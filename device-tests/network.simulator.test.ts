@@ -347,7 +347,7 @@ describe.skipIf(!udid)('the network probe on a simulator', () => {
     const read = await ok('capture_network', { action: 'read', status: '5xx' });
     console.log(read.text);
     expect(read.text).toMatch(/GET http:\/\/127\.0\.0\.1:\d+\/json 503 \d+ ms 16 B \[mocked\]/);
-    expect(read.text).toMatch(/^rule 1: .* \(1 taken\)$/m);
+    expect(read.text).toMatch(/^rule [0-9a-f]{6}: .* \(1 taken\)$/m);
   });
 
   it('takes a request by its method, its query and a pattern of its path, a file for its answer, and runs out', async () => {
@@ -398,7 +398,7 @@ describe.skipIf(!udid)('the network probe on a simulator', () => {
     expect(read.text).toMatch(/\/offline \d+ ms 0 B failed: .* \[failed by a rule\]/);
     expect(read.text).toMatch(/\/moved 200 .* \[sent to 127\.0\.0\.1\]/);
     expect(read.text).toMatch(/\/late 200 .* \[delayed by a rule\]/);
-    expect(read.text).toMatch(/^rule 4 \(off\): .* \(0 taken\)$/m);
+    expect(read.text).toMatch(/^rule [0-9a-f]{6} \(off\): .* \(0 taken\)$/m);
     // held back longer than the app's session waits: the app gives it up, and so does the log
     await rules(`${a.at}/headers delayMs=5000`);
     const given = await send(`http://${a.at}/headers`, 'config');
