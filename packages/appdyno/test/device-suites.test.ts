@@ -29,6 +29,7 @@ const OWN_GATE = [
   'hub.shared.test.ts',
   'mirror.pair.test.ts',
   'netpane-look.test.ts',
+  'netpane-shared.test.ts',
   'soak.test.ts',
   'trace-temp.test.ts',
 ];
