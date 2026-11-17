@@ -45,6 +45,11 @@ static AppdynoNetRouter *router;
 @property(nonatomic, copy) NSArray<NSRunLoopMode> *modes;
 /// What the app is still to be told, each with the time it is due.
 @property(nonatomic, strong) NSMutableArray<NSArray *> *waiting;
+/// A rule's failure once the server has answered, `stall` or `cut`; the bytes still let through before a cut.
+@property(nonatomic, copy) NSString *failing;
+@property(nonatomic) int64_t left;
+/// The end the probe gave it, in place of its task's: a stall's, or a cut's.
+@property(atomic, strong) NSError *ending;
 @end
 
 @implementation AppdynoNetProtocol
@@ -130,14 +135,14 @@ static AppdynoNetRouter *router;
   BOOL unruled = now && !self.rule && [now[@"unmatched"] isEqual:@"fail"];
   NSString *fail = lost ? @"reset" : unruled ? @"offline"
                                              : self.rule[@"fail"];
+  // a stall or a cut is of the server's answer: the request goes to it first
+  if ([fail isEqual:@"stall"] || [fail isEqual:@"cut"]) self.failing = fail;
   void (^go)(void) = ^{
     if (self.stopped) return;
-    if (fail) {
+    if (fail && !self.failing) {
       self.how = lost ? @"lost" : unruled ? @"unmatched"
                                           : @"failed";
-      NSInteger code = [fail isEqual:@"offline"] ? NSURLErrorNotConnectedToInternet : [fail isEqual:@"timeout"] ? NSURLErrorTimedOut
-                                                                                                                : NSURLErrorNetworkConnectionLost;
-      [self finish:[NSError errorWithDomain:NSURLErrorDomain code:code userInfo:@{NSURLErrorFailingURLErrorKey: self.request.URL}]];
+      [self finish:[NSError errorWithDomain:NSURLErrorDomain code:failCode(fail) userInfo:@{NSURLErrorFailingURLErrorKey: self.request.URL}]];
     } else if (self.rule[@"status"]) [self answerByRule];
     else {
       NSDictionary *to = self.rule[@"to"];
@@ -148,7 +153,7 @@ static AppdynoNetRouter *router;
         if (to[@"scheme"]) parts.scheme = to[@"scheme"];
         inner.URL = parts.URL;
         self.how = @"sent";
-      } else if (self.rule) self.how = @"delayed";
+      } else if (self.rule) self.how = self.failing ? @"failed" : @"delayed";
       self.task = [router.session dataTaskWithRequest:inner];
       @synchronized(router) {
         router.owners[@(self.task.taskIdentifier)] = self;
@@ -183,15 +188,44 @@ static AppdynoNetRouter *router;
         then:^{
           [self.client URLProtocol:self didReceiveResponse:response cacheStoragePolicy:NSURLCacheStorageNotAllowed];
         }];
+  // half of what it says it holds, or where it says nothing its first part
+  self.left = response.expectedContentLength > 1 ? response.expectedContentLength / 2 : -1;
+  if ([self.failing isEqual:@"stall"]) {
+    // its headers, then nothing more until the app gives up: at the latest when a proxy's would have
+    [self endWith:NSURLErrorTimedOut saying:@"its headers, then nothing until the app gave up"];
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(kHoldSeconds * NSEC_PER_SEC)), paced, ^{
+      [self pace:0
+            then:^{
+              [self finish:self.ending];
+            }];
+    });
+  }
+}
+
+/// The probe ends it from here on, with the error it says as the proxy says it: its task, which would end it, goes.
+- (void)endWith:(NSInteger)code saying:(NSString *)why {
+  self.ending = [NSError errorWithDomain:NSURLErrorDomain code:code userInfo:@{NSLocalizedDescriptionKey: why, NSURLErrorFailingURLErrorKey: self.request.URL}];
+  [self.task cancel];
 }
 
 - (void)loaded:(NSData *)data {
+  // what comes after the probe ended it is not the app's
+  if (self.ending) return;
+  BOOL cut = [self.failing isEqual:@"cut"] && (self.left < 0 || (int64_t)data.length >= self.left);
+  if (cut && self.left >= 0) data = [data subdataWithRange:NSMakeRange(0, (NSUInteger)self.left)];
+  if ([self.failing isEqual:@"cut"]) self.left -= data.length;
+  if (cut) [self endWith:NSURLErrorNetworkConnectionLost saying:@"its body cut half way, then the connection closed"];
   self.received += data.length;
   if (self.kept.length < kBodyCap) [self.kept appendData:[data subdataWithRange:NSMakeRange(0, MIN(data.length, kBodyCap - self.kept.length))]];
   [self pace:data.length
         then:^{
           [self.client URLProtocol:self didLoadData:data];
         }];
+  if (cut)
+    [self pace:0
+          then:^{
+            [self finish:self.ending];
+          }];
 }
 
 /// The request's line in the log, its headers and bodies beside it where they are kept, and its end told to the app.
@@ -245,6 +279,8 @@ static AppdynoNetRouter *router;
 
 - (void)stopLoading {
   self.stopped = YES;
+  // one the probe ended has its line as that end: a stall's is the app giving up on it
+  if (self.ending) [self finish:self.ending];
   if (self.task) [self.task cancel];
   // given up while it waited for a rule or the throttle, or while a rule's answer was on its way: no task ends it, and
   // without its last line it would stand as in flight for as long as the app runs
@@ -287,6 +323,8 @@ static AppdynoNetRouter *router;
   @synchronized(self) {
     [self.owners removeObjectForKey:@(task.taskIdentifier)];
   }
+  // one the probe ended has its end from the probe
+  if (owner.ending) return;
   // one the app gave up is told nothing, and is in the log all the same
   if (owner.stopped) [owner finish:error];
   else

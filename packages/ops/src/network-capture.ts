@@ -145,9 +145,6 @@ export async function startOwn(
 export const BY_APP =
   "strict goes by the probe: appdyno's proxy takes every app's requests, and another app's failure would fail an action";
 
-/** What a rule does to a request that only a proxy can: its connection is the proxy's own to fail. */
-const BY_PROXY: readonly string[] = ['dns', 'tls', 'stall', 'cut'];
-
 const NO_PROBE_HINT =
   "a simulator has the probe; an Android device takes them through appdyno's proxy, capture_network start via=proxy, and an Android device is slowed by set_device network too";
 
@@ -224,12 +221,7 @@ export async function setRules(
   rule?: string,
 ) {
   // refused before anything starts, where a line is no rule or sends requests where it may not
-  const proxied = rulesOf(lines).find((r) => r.fail && BY_PROXY.includes(r.fail));
-  if (proxied && !byOwnProxy(captures.read(s.device.serial)))
-    throw new ToolError(
-      `fail=${String(proxied.fail)} goes by appdyno's proxy, not by an app's probe, which fails a request with offline, timeout or reset`,
-      'UNSUPPORTED',
-    );
+  rulesOf(lines);
   checkSentTo(policy, lines);
   const given = lines.map(ruleLine);
   // a rule named is one a running capture holds: none is started to look for it

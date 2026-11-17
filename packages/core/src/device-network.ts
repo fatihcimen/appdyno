@@ -54,9 +54,9 @@ export type NetworkTimings = {
 };
 
 /**
- * How a rule makes a request fail: no network, no answer in time, the connection lost; and through appdyno's proxy
- * also a host with no address, a TLS handshake that fails, an answer whose headers come and then nothing, and one cut
- * half way through its body.
+ * How a rule makes a request fail, by the probe and appdyno's proxy alike: no network, no answer in time, the
+ * connection lost, a host with no address, a TLS handshake that fails, an answer whose headers come and then nothing,
+ * and one cut half way through its body.
  */
 export const NETWORK_FAILS = ['offline', 'timeout', 'reset', 'dns', 'tls', 'stall', 'cut'] as const;
 export type NetworkFail = (typeof NETWORK_FAILS)[number];

@@ -10,6 +10,20 @@ static NSString *const kHandled = @"dev.appdyno.netprobe.handled";
 /// A text body is kept to here, and all the bodies of a capture to there.
 static const NSUInteger kBodyCap = 64 * 1024;
 static const int64_t kCaptureCap = 20 * 1024 * 1024;
+/// A stalled request is held to here at the most, where the app never gives up: as long as appdyno's proxy holds one.
+static const double kHoldSeconds = 600;
+
+/// What the app is told of a rule's failure before any answer, as the system says each: no network, no answer in time,
+/// no address for the host, a TLS handshake that failed, else the connection lost.
+static NSInteger failCode(NSString *fail) {
+  NSDictionary<NSString *, NSNumber *> *codes = @{
+    @"offline": @(NSURLErrorNotConnectedToInternet),
+    @"timeout": @(NSURLErrorTimedOut),
+    @"dns": @(NSURLErrorCannotFindHost),
+    @"tls": @(NSURLErrorSecureConnectionFailed),
+  };
+  return codes[fail] ? codes[fail].integerValue : NSURLErrorNetworkConnectionLost;
+}
 
 static NSString *folder;
 static int logFd = -1;

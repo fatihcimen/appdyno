@@ -241,12 +241,13 @@ describe('the network probe through its tool and a flow', () => {
     expect((await rule('a.test body=@/etc/hosts')).code).toBe('POLICY_DENIED');
     expect((await rule('a.test body=@none.json')).code).toBe('NOT_FOUND');
     expect((await rule('a.test')).message).toMatch(/^not a rule: a\.test: say what it does/);
-    // what only a proxy can do to a connection is refused, never taken for a reset
-    for (const fail of ['dns', 'tls', 'stall', 'cut'])
-      expect((await rule(`a.test fail=${fail}`)).message).toBe(
-        `fail=${fail} goes by appdyno's proxy, not by an app's probe, which fails a request with offline, timeout or reset`,
-      );
     expect(probe.controls).toHaveLength(told);
+    // the probe fails a request each way the proxy does: each word is told to it as written
+    await call('capture_network', {
+      action: 'mock',
+      rules: ['a.test fail=dns', 'b.test fail=tls', 'c.test fail=stall', 'd.test fail=cut'],
+    });
+    expect(probe.controls.at(-1)?.rules.map((r) => r.fail)).toEqual(['dns', 'tls', 'stall', 'cut']);
   });
 
   it('sends requests only to this Mac or its own network, unless the person listed the host', async () => {

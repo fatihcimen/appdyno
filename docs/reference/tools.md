@@ -538,7 +538,7 @@ A `read` of all requests is folded: failed and refused requests first, each whol
 
 ### Mock rules
 
-`mock` sets rules: `host/path` with `*`, or `regex=` for the path, `method=`, `query=`; then `status=`, `type=`, `header=`, `body=` (`body=@file` inside the server's folder), or `fail=offline|timeout|reset`, and through [appdyno's proxy](#appdynos-network-proxy) `dns|tls|stall|cut` too, or `to=` a host on this Mac or its own network (any other needs `--allow-urls`; a bare `localhost` is `http://127.0.0.1`), with `delayMs=`, `times=` and `off`. Rules given replace the list, `add` adds to it, `[]` clears, none lists them with what each took, each by its id: `rule 2fe178: "api.example.com/pay" status=503 (2 taken)`.
+`mock` sets rules: `host/path` with `*`, or `regex=` for the path, `method=`, `query=`; then `status=`, `type=`, `header=`, `body=` (`body=@file` inside the server's folder), or `fail=offline|timeout|reset|dns|tls|stall|cut` (each [below](#appdynos-network-proxy)), or `to=` a host on this Mac or its own network (any other needs `--allow-urls`; a bare `localhost` is `http://127.0.0.1`), with `delayMs=`, `times=` and `off`. Rules given replace the list, `add` adds to it, `[]` clears, none lists them with what each took, each by its id: `rule 2fe178: "api.example.com/pay" status=503 (2 taken)`.
 
 `rule` changes one rule by that id and leaves the others where they are: with `rules` of one line, that line takes its place, and the same line with `off`, or without it, switches the rule off or on; with `rules: []` the rule is taken out. A rule that is not there is refused, `NOT_FOUND`, with the ids there are. A flow has no step for this, so a recording writes it as `unrecorded`. Every change to the rules, by a client, a flow or the Mac app's Network pane, reads the list as it stands and writes it under one lock, so a rule another client added a moment before is kept.
 
@@ -596,7 +596,7 @@ A rule's `fail=`, on the proxy's connection to the app:
 | `stall`   | the server's status and headers, then nothing                                                                                 |
 | `cut`     | half the body, or its first part where it states no length, then the connection closed                                        |
 
-An app's probe takes `offline`, `timeout` and `reset`, and refuses the other four.
+A simulator's probe fails a request the same seven ways, inside the app: the first five before any answer, as the system says each (`dns` a host it cannot find, `tls` a secure connection that failed), and `stall` and `cut` on the server's own answer, which goes to the server first. Its list says each as the proxy's does.
 
 The proxy sends a request only to the host it names, or to the one a rule names. Android sends a request for the device's own loopback (`localhost`, `127.0.0.1`) through it too. From an emulator, that and `10.0.2.2` go to this Mac's loopback, which the emulator reaches by itself, so a server it reaches through `adb reverse` still answers. From a phone, it answers 502, as on the Mac it would reach this Mac's own services: a server a phone reaches through `adb reverse` is not reached while the capture runs. A name that leads to a loopback answers 502 from either. Every server's certificate is checked.
 
