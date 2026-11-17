@@ -4,6 +4,7 @@ import { Devicectl, phoneFacts } from './devicectl.js';
 import { iphoneGuide } from './guide.js';
 import { IosPhoneDevice } from './phone.js';
 import type { PhoneSigning } from './signing.js';
+import { xcodeTools } from './simctl.js';
 import { listPhones, sameUdid, type UsbAttach } from './usbmux.js';
 import { pairedPhones } from './wifi-paired.js';
 
@@ -112,6 +113,7 @@ export function iphoneProvider(
       return usbPhoneNeed(serial, plugIn?.deviceId, devicectl(serial));
     },
     guide: iphoneGuide,
+    tools: xcodeTools,
     open: (serial) => new IosPhoneDevice(serial, signing),
   };
 }

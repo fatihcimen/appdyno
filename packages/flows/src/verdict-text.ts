@@ -122,7 +122,11 @@ export function factsOf(r: RunRecord) {
             : ''
         }`,
     ),
-    `appdyno ${r.tool.version} on ${r.host.os} ${r.host.arch}, load ${r.host.load1.toFixed(1)}`,
+    [
+      `appdyno ${r.tool.version} on ${r.host.os} ${r.host.arch}`,
+      ...Object.entries(r.host.tools ?? {}).map(([name, version]) => `${name} ${version}`),
+      `load ${r.host.load1.toFixed(1)}`,
+    ].join(', '),
   ];
 }
 

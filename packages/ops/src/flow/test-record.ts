@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, statSync } from 'node:fs';
 import { arch, loadavg, platform, release } from 'node:os';
 import { basename, dirname, extname, join, relative, resolve } from 'node:path';
-import { osName, writeWhole, type SettingName } from '@appdyno/core';
+import { osName, writeWhole, type DeviceProvider, type SettingName } from '@appdyno/core';
 import {
   junitXml,
   prBody,
@@ -15,6 +15,7 @@ import {
 import type { ServerContext } from '../context.js';
 import type { Session } from '../session.js';
 import { conditions, readCondition } from '../settings.js';
+import { readFlow } from './shared.js';
 import { testPage } from './test-page.js';
 
 /** How long a question to git may take: a run does not wait on a repository that does not answer. */
@@ -29,16 +30,22 @@ function repoOf(cwd: string, env: NodeJS.ProcessEnv): RunRecord['repo'] {
       encoding: 'utf8',
       stdio: ['ignore', 'pipe', 'ignore'],
     }).trim();
+  /** Its address, the user and token before the host left out: a CI checkout's holds them, and the record is sent. */
+  const remote = () => {
+    try {
+      return git('remote', 'get-url', 'origin').replace(/^([a-z][\w+.-]*:\/\/)[^/@]*@/i, '$1');
+    } catch {
+      return undefined;
+    }
+  };
   try {
     const commit = git('rev-parse', 'HEAD');
     const named = git('rev-parse', '--abbrev-ref', 'HEAD');
     // a CI job checks a commit out with no branch, and says in its environment which it was
     const branch = named === 'HEAD' ? env.GITHUB_HEAD_REF || env.GITHUB_REF_NAME : named;
-    return {
-      commit,
-      ...(branch && { branch }),
-      dirty: git('status', '--porcelain', '--untracked-files=no') !== '',
-    };
+    const dirty = git('status', '--porcelain', '--untracked-files=no') !== '';
+    const from = remote();
+    return { commit, ...(branch && { branch }), dirty, ...(from && { remote: from }) };
   } catch {
     return undefined;
   }
@@ -68,6 +75,21 @@ export const runFacts = (ctx: ServerContext, cwd = process.cwd(), env = process.
   };
 };
 
+/**
+ * The tools each driver of the run's devices works through on this machine, by name with their versions, asked once a
+ * run: a driver that cannot say gives none.
+ */
+export function toolsOf(ctx: ServerContext) {
+  const asked = new Map<DeviceProvider, Promise<Record<string, string>>>();
+  return (serial: string) => {
+    const provider = ctx.providers.findLast((p) => p.handles(serial));
+    if (!provider?.tools) return Promise.resolve({});
+    const tools = asked.get(provider) ?? provider.tools().catch(() => ({}));
+    asked.set(provider, tools);
+    return tools;
+  };
+}
+
 /** The conditions a record says a device stood in: few, and read once a run. */
 const READ: SettingName[] = ['locale', 'dark_mode', 'text_size', 'orientation', 'animations'];
 
@@ -95,6 +117,23 @@ export const changedOn = (serial: string): Record<string, string> =>
   Object.fromEntries(
     Object.entries(conditions.read(serial) ?? {}).map(([name, c]) => [name, `was ${c.was}`]),
   );
+
+/** A path by the folder the run was started in, as a person and a CI system find it; whole where it is outside. */
+export const fromHere = (path: string) => {
+  const near = relative(process.cwd(), path);
+  return near.startsWith('..') ? resolve(path) : near;
+};
+
+/** The files a file's setup is made of, in the order they run: none where it has none, or cannot be read. */
+export function setupOf(file: string) {
+  try {
+    const files = [...new Set((readFlow(file).setup ?? []).map((st) => st.file ?? file))];
+    return files.length > 0 ? files.map(fromHere) : undefined;
+  } catch {
+    // a file that cannot be read fails as its own case
+    return undefined;
+  }
+}
 
 /** The app's version and build as the device has it installed, asked once per device and app. */
 export function appFacts() {
@@ -212,16 +251,11 @@ export function saveRecord(dir: string, r: RunRecord) {
 export function writeRun(dir: string, r: RunRecord, o: RunFiles = {}) {
   saveRecord(dir, r);
   // by the working folder, where a CI system looks for a file a report names
-  const fromHere =
-    o.named ??
-    ((under: string) => {
-      const path = relative(process.cwd(), join(dir, under));
-      return path.startsWith('..') ? resolve(dir, under) : path;
-    });
+  const named = o.named ?? ((under: string) => fromHere(join(dir, under)));
   const junit = o.junit ?? join(dir, 'junit.xml');
-  put(junit, junitXml(suitesOf(r, fromHere), r.shard && `shard ${r.shard.i}/${r.shard.n}`));
+  put(junit, junitXml(suitesOf(r, named), r.shard && `shard ${r.shard.i}/${r.shard.n}`));
   if (o.report === false) return { junit };
-  put(join(dir, 'verdict.txt'), verdictText(r, fromHere));
+  put(join(dir, 'verdict.txt'), verdictText(r, named));
   const page = join(dir, 'index.html');
   put(page, testPage(r));
   put(o.prBody ?? join(dir, 'pr.md'), prBody(r));

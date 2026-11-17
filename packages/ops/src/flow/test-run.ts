@@ -28,6 +28,8 @@ import {
   rerunOf,
   runFacts,
   saveRecord,
+  setupOf,
+  toolsOf,
   writeRun,
   type RunFiles,
 } from './test-record.js';
@@ -167,7 +169,9 @@ export async function runTests(
   const run = fileRunner(ctx, runner, o, log);
   const began = new Date();
   const id = `${began.toISOString().replace(/[-:]|\.\d+/g, '')}-${randomBytes(2).toString('hex')}`;
-  const facts = runFacts(ctx);
+  const { host: here, ...facts } = runFacts(ctx);
+  const host: RunRecord['host'] = { ...here };
+  const toolOf = toolsOf(ctx);
   const appOf = appFacts();
   const devices: RunRecord['devices'] = [];
   const cases: RunCase[] = [];
@@ -180,6 +184,7 @@ export async function runTests(
     command: o.command ?? [],
     ...(o.shard && { shard: o.shard }),
     ...facts,
+    host,
     devices,
     cases,
     contents: contentsOf(o.artifacts, cases, ctx.policy.secrets.length),
@@ -197,11 +202,16 @@ export async function runTests(
     const serial = s?.device.serial ?? device ?? (await ctx.defaultSerial().catch(() => undefined));
     const name = serial ?? 'device';
     log(`${name}:`);
-    if (s) devices.push(await deviceFacts(s));
+    if (s) {
+      devices.push(await deviceFacts(s));
+      const tools = await toolOf(s.device.serial);
+      if (Object.keys(tools).length > 0) host.tools = { ...host.tools, ...tools };
+    }
     for (const file of files) {
       const label = labelOf(file);
       const evidence = join(o.artifacts, safeName(name), safeName(label));
       const changed = changedOn(name);
+      const setup = setupOf(file);
       const ran = await run(s, openError, file, label, evidence, (f) => relative(o.artifacts, f));
       const app = s && (await appOf(s));
       cases.push({
@@ -210,7 +220,7 @@ export async function runTests(
         label,
         ...ran,
         ...(app && { app }),
-        start: { changed },
+        start: { changed, ...(setup && { setup }) },
         ...rerunOf(file, serial, o),
       });
       saveRecord(o.artifacts, record());

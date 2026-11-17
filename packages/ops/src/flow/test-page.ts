@@ -75,6 +75,7 @@ function caseHtml(r: RunRecord, c: RunCase) {
         changed.length > 0
           ? `changed on the device by this tool when it began: ${changed.join(', ')}`
           : 'nothing on the device had been changed by this tool when it began',
+        ...(c.start.setup ? [`after the setup of ${c.start.setup.join(', ')}`] : []),
       ].join(' · '),
     )}</p>`,
     seen.rest,

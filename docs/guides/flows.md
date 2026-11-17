@@ -145,9 +145,11 @@ A run ends in one verdict, PASS or FAIL. The verdict is FAIL when a file failed 
 The record says what the run tested and on what:
 
 - the commit and the branch, from git, and whether tracked files had changes;
+- the repository's address, `origin`'s, with a user name or token before its host left out, as a CI checkout puts one there;
 - the CI run, from the `GITHUB_*` variables where they are set;
+- the versions of Xcode and adb the devices were driven through, asked once a run;
 - each device's model and OS, and the conditions `locale`, `dark_mode`, `text_size`, `orientation` and `animations`, read once when the run opened the device, where one a device cannot tell is left out;
-- for each file, the conditions appdyno had changed and not yet put back when the file began;
+- for each file, the conditions appdyno had changed and not yet put back when the file began, and the setup files that ran before its first step;
 - the installed app's version, and on Android its version code.
 
 The command that runs a file alone names the file, the device and the `--env-file`. It never holds a value given by `--param`. The names are listed beside it, for you to set in the environment or in an env file.

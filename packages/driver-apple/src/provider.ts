@@ -9,7 +9,7 @@ import { checkoutBehind, iosProducts } from './runner-build.js';
 import { fetchedFor } from './runner-fetch.js';
 import { DirectSim } from './simdirect.js';
 import { findPhoneSigning, phoneSigningFromEnv, readProfile } from './signing.js';
-import { Simctl, xcodeEnv, type Simulator } from './simctl.js';
+import { Simctl, xcodeEnv, xcodeTools, type Simulator } from './simctl.js';
 import { queryTraceFile } from './trace.js';
 import { listPhones } from './usbmux.js';
 
@@ -144,6 +144,7 @@ export function simulatorProvider(
       // a named simulator only: the helpers run inside it
       ...(serial ? await directChecks(serial) : []),
     ],
+    tools: xcodeTools,
     queryTrace: queryTraceFile,
   };
 }

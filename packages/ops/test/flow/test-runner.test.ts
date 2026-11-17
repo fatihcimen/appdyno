@@ -291,6 +291,7 @@ describe('flows', () => {
           ),
         handles: (serial) => devices.has(serial),
         open: (serial) => must(devices.get(serial), serial),
+        tools: () => Promise.resolve({ adb: '37.0.1-15733141' }),
       };
       const ctx = new ServerContext(DEFAULT_POLICY, [provider]);
       const artifacts = join(dir, 'artifacts');
@@ -308,7 +309,12 @@ describe('flows', () => {
         ['asleep', 'not_run'],
         ['two', 'passed'],
       ]);
-      expect(r.record).toMatchObject({ verdict: 'FAIL', why: ['2 not run'] });
+      expect(r.record).toMatchObject({
+        verdict: 'FAIL',
+        why: ['2 not run'],
+        host: { tools: { adb: '37.0.1-15733141' } },
+      });
+      expect(r.record.cases[0]?.start.setup).toBeUndefined();
       expect(r.record.cases[2]?.attempts[0]?.failure?.message).toContain('the agent did not start');
       expect(lines).toContainEqual(expect.stringMatching(/^ {2}NOT RUN a\.flow: .*did not start/));
       expect(lines.at(-1)).toBe('2 passed, 0 flaky, 0 failed, 2 not run');

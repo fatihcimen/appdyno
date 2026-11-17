@@ -1,6 +1,9 @@
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { DeviceError } from '@appdyno/protocol';
 import { describe, expect, it } from 'vitest';
-import type { Adb } from '../src/adb.js';
+import { Adb } from '../src/adb.js';
 import { androidNeed, androidProvider } from '../src/provider.js';
 
 const withAdb = (devices: Adb['devices']) => androidProvider({ devices } as Adb);
@@ -67,5 +70,19 @@ describe('what blocks a listed device', () => {
 
   it('an Android the agent does not run on', async () => {
     expect(await need('25\ndeviceLocked=0\n')).toBe('os-too-old');
+  });
+});
+
+describe("the tools of a run's record", () => {
+  it("names adb's own release, as adb version says it", async () => {
+    const bin = join(mkdtempSync(join(tmpdir(), 'appdyno-adb-')), 'adb');
+    writeFileSync(
+      bin,
+      "#!/bin/sh\nprintf 'Android Debug Bridge version 1.0.41\\nVersion 37.0.1-15733141\\nInstalled as /x/adb\\n'\n",
+      { mode: 0o755 },
+    );
+    await expect(androidProvider(new Adb({ bin })).tools?.()).resolves.toEqual({
+      adb: '37.0.1-15733141',
+    });
   });
 });

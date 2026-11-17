@@ -145,9 +145,11 @@ Bir çalıştırma tek bir kararla biter: PASS ya da FAIL. Bir dosya başarısı
 Kayıt, çalıştırmanın neyi, neyin üzerinde test ettiğini söyler:
 
 - git'ten commit ve dal, ve izlenen dosyalarda değişiklik olup olmadığı;
+- deponun adresi, `origin` adresi; bir CI checkout'unun koyduğu gibi, sunucu adından önceki kullanıcı adı ya da token dışarıda bırakılarak;
 - ayarlı oldukları yerde `GITHUB_*` değişkenlerinden CI çalıştırması;
+- cihazların sürüldüğü Xcode ve adb sürümleri, çalıştırma başına bir kez sorulur;
 - her cihazın modeli ve işletim sistemi, ve çalıştırma cihazı açtığında bir kez okunan `locale`, `dark_mode`, `text_size`, `orientation` ve `animations` koşulları; bir cihazın söyleyemediği koşul dışarıda kalır;
-- her dosya için, dosya başladığında appdyno'nun değiştirmiş ve henüz geri koymamış olduğu koşullar;
+- her dosya için, dosya başladığında appdyno'nun değiştirmiş ve henüz geri koymamış olduğu koşullar ve ilk adımından önce çalışan setup dosyaları;
 - yüklü uygulamanın sürümü, Android'de sürüm kodu da.
 
 Bir dosyayı tek başına çalıştıran komut dosyayı, cihazı ve `--env-file` yolunu adlandırır. `--param` ile verilen bir değeri asla tutmaz. Adlar yanında listelenir; onları ortamda ya da bir env dosyasında siz ayarlarsınız.

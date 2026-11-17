@@ -123,7 +123,13 @@ export const RunRecord = z.object({
   command: z.array(z.string()),
   shard: z.object({ i: z.number().int(), n: z.number().int() }).optional(),
   tool: z.object({ version: z.string() }),
-  host: z.object({ os: z.string(), arch: z.string(), load1: z.number() }),
+  host: z.object({
+    os: z.string(),
+    arch: z.string(),
+    /** The tools the run's devices were driven through, each by its name with its version, as their drivers say them. */
+    tools: z.record(z.string(), z.string()).optional(),
+    load1: z.number(),
+  }),
   repo: z
     .object({
       commit: z.string(),

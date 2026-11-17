@@ -1,8 +1,8 @@
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
-import { chooseDeveloperDir, xcodeEnv, xcodeTool } from '../src/simctl.js';
+import { describe, expect, it, vi } from 'vitest';
+import { chooseDeveloperDir, xcodeEnv, xcodeTool, xcodeTools } from '../src/simctl.js';
 
 const dev = (app: string) => `/Applications/${app}/Contents/Developer`;
 const CLT = '/Library/Developer/CommandLineTools';
@@ -49,5 +49,22 @@ describe("a command of Xcode's", () => {
       ['devicectl', 'list'],
     ]);
     expect(xcodeTool('simctl', ['list'], {})).toEqual(['xcrun', ['simctl', 'list']]);
+  });
+});
+
+describe("the Xcode of a run's record", () => {
+  it('is the version and build xcodebuild says', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'appdyno-xcodebuild-'));
+    writeFileSync(
+      join(dir, 'xcodebuild'),
+      "#!/bin/sh\nprintf 'Xcode 27.2\\nBuild version 27B52\\n'\n",
+      { mode: 0o755 },
+    );
+    vi.stubEnv('PATH', `${dir}:${String(process.env.PATH)}`);
+    try {
+      await expect(xcodeTools()).resolves.toEqual({ Xcode: '27.2 (27B52)' });
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 });

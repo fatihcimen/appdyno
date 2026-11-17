@@ -126,8 +126,10 @@ describe('a part of a test run', () => {
     const two = await run(2, 2);
     expect(one.record.cases.map((c) => c.label)).toEqual(['a/smoke.flow', 'c.flow']);
     expect(two.record.cases.map((c) => c.label)).toEqual(['b/smoke.flow']);
-    for (const c of [...one.record.cases, ...two.record.cases])
+    for (const c of [...one.record.cases, ...two.record.cases]) {
       expect(c.out, c.label).toContain('setup 1. open_link "app://setup"');
+      expect(c.start.setup, c.label).toEqual([join(dir, 'flows', '_setup.flow')]);
+    }
     expect(one.record.shard).toEqual({ i: 1, n: 2 });
     expect(one.lines[0]).toBe('shard 1/2: 2 of 3 files');
     expect(one.xml).toContain('<testsuites name="shard 1/2" tests="2"');

@@ -190,6 +190,13 @@ export async function ownSwitches(adb: Adb, serial: string) {
   return { input, install };
 }
 
+/** adb's own release, as the second line of `adb version` says it: what a test run's record names. */
+async function adbTools(adb: Adb): Promise<Record<string, string>> {
+  const { stdout } = await run(adb.bin, ['version'], { timeout: 10_000 });
+  const version = /^Version (\S+)/m.exec(stdout)?.[1];
+  return version ? { adb: version } : {};
+}
+
 /** Android devices over adb, which takes any serial no later provider claims. */
 /** A Mac set up for iOS alone has no adb, which is no failure of the list. */
 const noAdbNoDevices = (e: unknown): never[] => {
@@ -230,6 +237,7 @@ export function androidProvider(
         installAnswers: opts.installAnswers,
       }),
     doctor: (serial) => androidChecks(adb, serial),
+    tools: () => adbTools(adb),
     queryTrace,
   };
 }

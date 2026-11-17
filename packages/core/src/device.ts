@@ -300,6 +300,8 @@ export type DeviceProvider = {
   doctor?(serial?: string): Promise<Check[]>;
   /** What a person does for a phone of this kind in their hand: undefined for a phone of another kind. */
   guide?(look: PhoneLook): PhoneSteps | undefined;
+  /** The tools this driver works through on this machine, each by its own name with its version: a test run's record names them. */
+  tools?(): Promise<Record<string, string>>;
   /** A bounded table from a kept trace of this driver's kind: no device needed. */
   queryTrace?(
     tracePath: string,

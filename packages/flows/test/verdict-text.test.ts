@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { holdsLines, prBody, took, verdictLine, verdictText } from '../src/index.js';
+import { factsOf, holdsLines, prBody, took, verdictLine, verdictText } from '../src/index.js';
 import { aCase, aRecord, failed } from './record-fixture.js';
 
 const under = (path: string) => `appdyno-artifacts/${path}`;
@@ -61,6 +61,15 @@ describe("a pull request's text", () => {
     expect(body).toContain('- device: Pixel 8 (emulator-5554), Android 15, virtual; dark_mode off');
     expect(body).toContain("1 picture: a failure's is painted over");
     expect(body).toContain('2.0 MB. Listed secrets: 2.');
+    const host = {
+      os: 'darwin 25.6.0',
+      arch: 'arm64',
+      tools: { Xcode: '27.2 (27B52)', adb: '37.0.1' },
+      load1: 2.5,
+    };
+    expect(factsOf(aRecord([], { host })).at(-1)).toBe(
+      'appdyno 1.3.0 on darwin 25.6.0 arm64, Xcode 27.2 (27B52), adb 37.0.1, load 2.5',
+    );
   });
 });
 

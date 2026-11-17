@@ -68,6 +68,13 @@ export function xcodeEnv(env: NodeJS.ProcessEnv = process.env): NodeJS.ProcessEn
   return developerDir.dir ? { ...env, DEVELOPER_DIR: developerDir.dir } : env;
 }
 
+/** The Xcode this driver works through, as `27.2 (27B52)`: nothing where it does not say. */
+export async function xcodeTools(): Promise<Record<string, string>> {
+  const { stdout } = await run('xcodebuild', ['-version'], { timeout: 10_000, env: xcodeEnv() });
+  const [, version, build] = /^Xcode (\S+)\s+Build version (\S+)/m.exec(stdout) ?? [];
+  return version && build ? { Xcode: `${version} (${build})` } : {};
+}
+
 const toolPaths = new Map<string, string | undefined>();
 
 /**
