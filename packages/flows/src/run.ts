@@ -4,11 +4,11 @@ import {
   givesOf,
   namesOf,
   runsOn,
-  stepLine,
   stepsInOrder,
   type Flow,
   type FlowStep,
 } from './format.js';
+import { stepLine } from './flow-text.js';
 
 /** What a step's action did. */
 export type StepOutcome = {

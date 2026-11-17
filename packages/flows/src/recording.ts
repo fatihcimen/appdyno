@@ -2,7 +2,6 @@ import { createHash, randomBytes } from 'node:crypto';
 import type { Owner } from '@appdyno/core';
 import {
   escapeLiteral,
-  flowText,
   FlowError,
   isName,
   mapStrings,
@@ -10,6 +9,7 @@ import {
   type Flow,
   type FlowStep,
 } from './format.js';
+import { flowText } from './flow-text.js';
 
 /** A secret, or a param an agent named, by its salted digest: the recording, on disk and in memory, never holds the value. */
 type Known = { name: string; length: number; salt: string; digest: string; param?: boolean };
