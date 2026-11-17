@@ -128,6 +128,10 @@ export const DevicesOut = z.object({
       kind: z.enum(['phone', 'simulator', 'emulator']),
       allowed: z.boolean(),
       selected: z.boolean(),
+      /** Held by this session beside the selected one, which a tool's `device` names. */
+      held: z.boolean().optional(),
+      /** The name the device was held by, given with `use_device` `as`. */
+      as: z.string().optional(),
       heldBy: z.object({ pid: z.number(), tool: z.string(), since: z.string() }).optional(),
       /** A device of the pool, with how many wait for one of its kind. */
       pool: z.object({ waiting: z.number().int() }).optional(),
@@ -155,6 +159,9 @@ export const DeviceOut = z.object({
   app: z.string().optional(),
   /** How long `use_device` waited in line for it, in ms, where it was leased or waited for. */
   queuedMs: z.number().optional(),
+  /** The name it is held by, and whether it is the selected one, where `use_device` gave it one. */
+  as: z.string().optional(),
+  selected: z.boolean().optional(),
 });
 
 export const ScreenshotOut = z.object({

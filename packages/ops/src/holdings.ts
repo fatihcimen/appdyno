@@ -1,8 +1,13 @@
 import { release } from './claims.js';
 import type { ServerContext } from './context.js';
-import { claimNamed, leasePool, sharedPool } from './pool.js';
+import { claimNamed, isPoolName, leasePool, sharedPool } from './pool.js';
+import type { Session } from './session.js';
+import { ToolError } from './tool.js';
 
-/** What a context holds of the devices: each claimed or leased once, each let go once. */
+/** The most devices a session holds: each is a device another agent cannot have. */
+export const MOST_HELD = 4;
+
+/** What a context holds of the devices: each claimed or leased once, each let go once, and the names they were given. */
 export class Holdings {
   /** The devices this context claimed: each let go once, and one it shares is not its to let go. */
   private readonly claimed = new Set<string>();
@@ -10,12 +15,22 @@ export class Holdings {
   /** How long the lease or claim of each device waited in line, where it did. */
   readonly queued = new Map<string, number>();
 
-  /** The device leased for a pool name, by that name, while it is held: the same one each time it is asked. */
+  /**
+   * The device leased for a pool name, by the name given with `as`, else by the pool name, while it is held: the same one
+   * each time it is asked.
+   */
   private readonly leased = new Map<string, string>();
+
+  /** The names given with `as`, one a device: the device each holds, and what was asked for it. */
+  private readonly names = new Map<string, { serial: string; asked: string }>();
 
   private readonly leasing = new Map<string, Promise<string>>();
 
-  constructor(private readonly ctx: ServerContext) {}
+  constructor(
+    private readonly ctx: ServerContext,
+    /** The context's sessions, by serial: the devices it holds. */
+    private readonly sessions: ReadonlyMap<string, Session>,
+  ) {}
 
   private waiter(waitMs: number) {
     return {
@@ -31,22 +46,95 @@ export class Holdings {
     return this.leased.get(asked);
   }
 
-  /** The device of a pool name for this context: leased the first time it is asked, the same one after. */
-  pooled(asked: string, share: boolean): Promise<string> {
+  /** The device of a pool name for this context, by `key`: leased the first time it is asked, the same one after. */
+  pooled(asked: string, share: boolean, key = asked): Promise<string> {
     if (share) throw sharedPool();
-    const had = this.leased.get(asked);
+    const had = this.leased.get(key);
     if (had) return Promise.resolve(had);
     // calls come in parallel: the first leases, the others wait for it
     const leasing =
-      this.leasing.get(asked) ??
+      this.leasing.get(key) ??
       this.lease(asked)
         .then((serial) => {
-          this.leased.set(asked, serial);
+          this.leased.set(key, serial);
           return serial;
         })
-        .finally(() => this.leasing.delete(asked));
-    this.leasing.set(asked, leasing);
+        .finally(() => this.leasing.delete(key));
+    this.leasing.set(key, leasing);
     return leasing;
+  }
+
+  /** The device a name given with `as` holds, and what was asked for it. */
+  named(as: string) {
+    return this.names.get(as);
+  }
+
+  /** The name given to `serial` with `as`, where it has one. */
+  nameOf(serial: string): string | undefined {
+    for (const [as, n] of this.names) if (n.serial === serial) return as;
+    return undefined;
+  }
+
+  /**
+   * What `as` may hold, asked for `asked`: a name holds one device, the same one asked again, and is no pool name nor
+   * another held device's serial.
+   */
+  nameable(as: string, asked: string): string {
+    const had = this.names.get(as);
+    if (
+      had ? asked === had.asked || asked === had.serial : !this.sessions.has(as) && !isPoolName(as)
+    )
+      return had?.serial ?? asked;
+    throw new ToolError(
+      had
+        ? `${as} holds ${had.serial} already`
+        : `${as} is a ${isPoolName(as) ? 'pool name' : "held device's serial"}`,
+      'INVALID_ARGUMENT',
+      'give it another name',
+    );
+  }
+
+  /** Refuses a device past the most a session holds, naming those held: one held already is asked again freely. */
+  roomFor(asked: string, as?: string) {
+    if (this.sessions.size < MOST_HELD || this.sessions.has(asked)) return;
+    if (as ? this.names.has(as) : this.leased.has(asked)) return;
+    throw new ToolError(
+      `this session holds ${MOST_HELD} devices, the most it may: ${this.list()}`,
+      'INVALID_ARGUMENT',
+      "a tool's device acts on one of those",
+    );
+  }
+
+  /** The serial of a device this context holds, by its serial or the name it was given with `as`. */
+  heldSerial(said: string): string | undefined {
+    const serial = this.sessions.has(said) ? said : this.names.get(said)?.serial;
+    return serial && this.sessions.has(serial) ? serial : undefined;
+  }
+
+  /** Whether this context holds `serial`, with the name it was given with `as`. */
+  held(serial: string): { as?: string } | undefined {
+    if (!this.sessions.has(serial)) return undefined;
+    const as = this.nameOf(serial);
+    return as ? { as } : {};
+  }
+
+  /** The devices this context holds, by name and serial, the default one marked. */
+  list() {
+    const named = (serial: string) => {
+      const as = this.nameOf(serial);
+      return `${as ? `${as}: ${serial}` : serial}${serial === this.ctx.currentSerial ? ' (default)' : ''}`;
+    };
+    return [...this.sessions.keys()].map(named).join('; ') || 'none';
+  }
+
+  /** `serial` held by the name `as`, its earlier name gone. */
+  name(as: string, asked: string, serial: string) {
+    this.unname(serial);
+    this.names.set(as, { serial, asked });
+  }
+
+  private unname(serial: string) {
+    for (const [as, n] of this.names) if (n.serial === serial) this.names.delete(as);
   }
 
   /** A free device of the pool name `asked`, held for this context: a device of its own each time, waited for in line. */
@@ -67,10 +155,11 @@ export class Holdings {
     this.claimed.add(serial);
   }
 
-  /** What this context held of `serial`, by a claim or a lease, goes. */
+  /** What this context held of `serial`, by a claim, a lease or a name, goes. */
   letGo(serial: string) {
     if (this.claimed.delete(serial)) release(serial);
-    for (const [asked, leased] of this.leased) if (leased === serial) this.leased.delete(asked);
+    for (const [key, leased] of this.leased) if (leased === serial) this.leased.delete(key);
+    this.unname(serial);
   }
 
   letGoAll() {

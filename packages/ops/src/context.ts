@@ -168,7 +168,37 @@ export class ServerContext {
    * of the pool leased for this context. `launching`: the app a first call goes on to launch.
    */
   async use(asked: string, app?: string, share = false, launching?: string): Promise<Session> {
-    const serial = isPoolName(asked) ? await this.holdings.pooled(asked, share) : asked;
+    const [serial, s] = await this.open(asked, app, share, launching);
+    this.currentSerial = serial;
+    return s;
+  }
+
+  /**
+   * Opens `asked` beside the default device and holds it by the name `as`, which a call's `device` takes; the first
+   * device held is the default, where the server was started on none.
+   */
+  async hold(as: string, asked: string, app?: string, share = false): Promise<Session> {
+    const [serial, s] = await this.open(
+      this.holdings.nameable(as, asked),
+      app,
+      share,
+      undefined,
+      as,
+    );
+    this.holdings.name(as, asked, serial);
+    if (!this.currentSerial && !this.options.device) this.currentSerial = serial;
+    return s;
+  }
+
+  /** The serial and session of `asked`, opened where none is; `key`: what a pool name's lease is kept by. */
+  private async open(
+    asked: string,
+    app: string | undefined,
+    share: boolean,
+    launching: string | undefined,
+    key = asked,
+  ) {
+    const serial = isPoolName(asked) ? await this.holdings.pooled(asked, share, key) : asked;
     this.checkDevice(serial);
     if (app) checkApp(this.policy, app);
     let s = this.sessions.get(serial);
@@ -181,14 +211,13 @@ export class ServerContext {
       s = await start;
     }
     if (app) s.select(app);
-    this.currentSerial = serial;
-    return s;
+    return [serial, s] as const;
   }
 
   private readonly opening = new Map<string, Promise<Session>>();
 
-  /** What this context holds of the devices: claims and leases. */
-  private readonly holdings = new Holdings(this);
+  /** What this context holds of the devices: claims, leases and names. */
+  readonly holdings = new Holdings(this, this.sessions);
 
   /** What a wait for a device says: in a call's progress, and to a person on the command line. */
   readonly say = (line: string) => {

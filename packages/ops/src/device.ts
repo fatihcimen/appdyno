@@ -39,11 +39,15 @@ export function deviceOps(ctx: ServerContext, { info, changing, afterChange }: A
           const allowed = ctx.allowed(d.serial);
           // a block is read on the device itself, and a device this server may not drive is asked nothing
           const blocked = allowed ? await ctx.blockOf(d) : undefined;
+          const selected = d.serial === ctx.currentSerial;
+          const held = ctx.holdings.held(d.serial);
           return {
             ...d,
             kind: kindOf(d),
             allowed,
-            selected: d.serial === ctx.currentSerial,
+            selected,
+            ...(held && !selected && { held: true }),
+            ...(held?.as && { as: held.as }),
             ...(h && { heldBy: { pid: h.pid, tool: h.tool, since: h.since } }),
             ...(pooled && { pool: { waiting: waitingFor(pooled) } }),
             ...(blocked && { blocked }),
@@ -59,7 +63,7 @@ export function deviceOps(ctx: ServerContext, { info, changing, afterChange }: A
           devices
             .map(
               (d) =>
-                `${d.serial} ${d.state} ${d.model ?? ''} (${d.kind}${d.pool ? `, pool${d.pool.waiting ? `, ${d.pool.waiting} waiting` : ''}` : ''})${d.allowed ? '' : ' (not allowed on this server)'}${d.selected ? ' ← selected' : ''}${d.heldBy ? ` (held by pid ${d.heldBy.pid}, ${d.heldBy.tool}, since ${d.heldBy.since})` : ''}${d.blocked ? `: ${d.blocked.title}. ${d.blocked.fix}` : ''}`,
+                `${d.serial} ${d.state} ${d.model ?? ''} (${d.kind}${d.pool ? `, pool${d.pool.waiting ? `, ${d.pool.waiting} waiting` : ''}` : ''})${d.allowed ? '' : ' (not allowed on this server)'}${d.selected ? ' ← selected' : d.held ? ' ← held' : ''}${d.as ? ` as ${d.as}` : ''}${d.heldBy ? ` (held by pid ${d.heldBy.pid}, ${d.heldBy.tool}, since ${d.heldBy.since})` : ''}${d.blocked ? `: ${d.blocked.title}. ${d.blocked.fix}` : ''}`,
             )
             .join('\n'),
           { devices },
@@ -70,23 +74,30 @@ export function deviceOps(ctx: ServerContext, { info, changing, afterChange }: A
       name: 'use_device',
       title: 'Use device',
       description:
-        'Select the device later calls drive, by a serial list_devices gives, or pool:ios or pool:android: a free pool device, waited for; app: the app id under test. Not needed with one device connected. One server drives one device: for several in parallel, a server each. A device another process holds is refused, naming it; share: true drives it anyway. Returns what is selected.',
+        "Select the device later calls drive, by a serial list_devices gives, or pool:ios or pool:android: a free pool device, waited for; app: the app id under test. Not needed with one device connected. as: a name to hold it by, beside the selected one (up to 4), for a tool's device. A device another process holds is refused, naming it; share: true drives it anyway. Returns what is selected.",
       input: z
         .object({
           device: z.string().max(64),
+          as: z
+            .string()
+            .regex(/^[A-Za-z][\w.-]{0,31}$/, {
+              error: 'a short name: a letter, then letters, digits, ., - or _',
+            })
+            .optional(),
           app: z.string().max(200).optional(),
           share: z.boolean().optional(),
         })
         .strict(),
       output: DeviceOut,
       annotations: { destructiveHint: false, idempotentHint: true, openWorldHint: false },
-      run: async ({ device, app, share }) => {
-        const s = await ctx.use(
-          isPoolName(device) ? device : await deviceNamed(ctx, device),
-          app,
-          share,
-        );
+      run: async ({ device, as, app, share }) => {
+        const asked =
+          ctx.holdings.heldSerial(device) ??
+          (isPoolName(device) ? device : await deviceNamed(ctx, device));
+        ctx.holdings.roomFor(asked, as);
+        const s = as ? await ctx.hold(as, asked, app, share) : await ctx.use(asked, app, share);
         const serial = s.device.serial;
+        const selected = serial === ctx.currentSerial;
         const left = ctx.leftovers.get(serial);
         const queuedMs = ctx.queued.get(serial);
         const note = left
@@ -101,7 +112,7 @@ export function deviceOps(ctx: ServerContext, { info, changing, afterChange }: A
         // a device already open may have turned since its hello
         const screen = (await s.device.screenNow?.().catch(() => undefined)) ?? h.screen;
         return reply(
-          `selected ${serial === device ? device : `${device} (${serial})`}: ${h.model}, ${osName(s.device.platform, h.osVersion)}, screen ${screen.w}x${screen.h}` +
+          `${selected ? 'selected' : 'held'} ${serial === device ? device : `${device} (${serial})`}${as ? ` as ${as}` : ''}: ${h.model}, ${osName(s.device.platform, h.osVersion)}, screen ${screen.w}x${screen.h}` +
             `${s.device.lastStartWasCold ? ' (agent started)' : ''}${s.appId ? `; app ${s.appId}` : ''}${queuedMs && queuedMs >= 1_000 ? `; waited ${Math.round(queuedMs / 1_000)} s in line` : ''}${note}`,
           {
             ...info(s),
@@ -109,6 +120,7 @@ export function deviceOps(ctx: ServerContext, { info, changing, afterChange }: A
             agentStarted: s.device.lastStartWasCold,
             ...(s.appId && { app: s.appId }),
             ...(queuedMs !== undefined && { queuedMs }),
+            ...(as && { as, selected }),
           },
         );
       },
