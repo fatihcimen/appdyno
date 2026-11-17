@@ -82,8 +82,9 @@ function fixture(
     dashboard: vi.fn(() => Promise.resolve(undefined)),
     history: vi.fn(() => Promise.resolve([])),
   };
-  const controls = windowControls(whole, hardware, () => session, measures, policy);
-  return { controls, sent, told, device: whole, session, recording, measures };
+  const turned = vi.fn();
+  const controls = windowControls(whole, hardware, () => session, measures, policy, turned);
+  return { controls, sent, told, device: whole, session, recording, measures, turned };
 }
 
 describe("a window's look", () => {
@@ -124,19 +125,20 @@ describe("a window's controls", () => {
     expect(touches.at(-1)?.y).toBeGreaterThan(0.5);
   });
 
-  it('turns once per press, each way, around the four', async () => {
-    const { controls, device } = fixture('android');
+  it('turns once per press, each way, around the four, and says where each turn held', async () => {
+    const { controls, device, turned } = fixture('android');
     const turns = mocks(device).setOrientation.mock.calls;
     controls.press('rotateRight');
     await vi.waitFor(() => expect(turns).toEqual([[3]]), WAIT);
     controls.press('rotateLeft');
     await vi.waitFor(() => expect(turns).toEqual([[3], [0]]), WAIT);
+    await vi.waitFor(() => expect(turned.mock.calls).toEqual([[3], [0]]), WAIT);
   });
 
   it(
     'says so when the app in front does not turn, and asks for no turn it would keep',
     fakeTimed(async () => {
-      const { controls, told, device } = fixture('android', {
+      const { controls, told, device, turned } = fixture('android', {
         setOrientation: vi.fn(() => Promise.resolve(undefined)),
       });
       controls.press('rotateRight');
@@ -145,6 +147,8 @@ describe("a window's controls", () => {
         WAIT,
       );
       expect(mocks(device).setOrientation.mock.calls).toEqual([[3], [0]]);
+      // a turn the app took back is none: a recording writes nothing of it
+      expect(turned).not.toHaveBeenCalled();
       controls.press('rotateLeft');
       await vi.waitFor(() => expect(mocks(device).setOrientation.mock.calls[2]).toEqual([1]), WAIT);
     }),

@@ -4,7 +4,7 @@ import type { Point } from '@appdyno/protocol';
 import { type Direction, type Fraction, gestureOf, type Stroke } from './gestures.js';
 import type { TypingSteps } from './window-typing.js';
 import type { StepWriter, WindowStepsPort } from './window-writer.js';
-import { type Aim, aimAt, pointAim, type Size, stepOf } from '@appdyno/ops';
+import { type Aim, aimAt, dragStep, pointAim, type Size, stepOf } from '@appdyno/ops';
 
 /** Two taps this close, in time and place, are one double tap. */
 const DOUBLE_MS = 350;
@@ -26,6 +26,11 @@ const scrollerAt = (screen: Screen, p: Point) =>
       e.scrollable && e.rect && inside(p, e.rect) ? [{ ref: e.ref, rect: e.rect }] : [],
     )
     .sort((a, b) => a.rect.width * a.rect.height - b.rect.width * b.rect.height)[0]?.ref;
+
+/** A drag's hold and move as a replay takes them: to 50 ms, within what a drag step takes. */
+const DRAG = { hold: { least: 0, most: 5_000 }, move: { least: 50, most: 10_000 }, step: 50 };
+const dragMs = (ms: number, { least, most }: { least: number; most: number }) =>
+  Math.min(Math.max(Math.round(ms / DRAG.step) * DRAG.step, least), most);
 
 const heldFor = (ms: number) => {
   const { least, most, step } = LONG_PRESS_MS;
@@ -135,6 +140,16 @@ export class TouchSteps {
       return;
     }
     const a = aimAt(screen, p, size);
+    if (g.kind === 'drag') {
+      // where it was let go is a place on this screen alone: what lies there may be what was carried
+      const to = { x: Math.round(g.to.x * size.w), y: Math.round(g.to.y * size.h) };
+      this.steps.coordinatesTold(a);
+      this.reached(r, a);
+      const holdMs = g.heldMs === undefined ? undefined : dragMs(g.heldMs, DRAG.hold);
+      const durationMs = dragMs(g.ms, DRAG.move);
+      this.steps.write(r, dragStep(a, to, { holdMs, durationMs, screen: size }));
+      return;
+    }
     if (g.kind === 'tap') {
       this.onTap(r, a, g.at, when, screen);
       return;

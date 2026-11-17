@@ -25,6 +25,7 @@ export {
   type Aim,
   type Size,
 } from './flow/aim.js';
+export { dragStep } from './flow/recorder-gaps.js';
 export type { JourneyAnswer } from './flow/journey.js';
 export {
   activeRecording,

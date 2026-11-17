@@ -283,16 +283,16 @@ describe('a flow recorded in a window', () => {
     ]);
   });
 
-  it.each([
-    ['rotateLeft', 'rotate left'],
-    ['quickSettings', 'quick settings'],
-  ])('says %s has no step at that moment, and stops a replay there', async (name, words) => {
-    const t = setup();
-    await t.toggle();
-    await t.press(name);
-    expect(t.lines().at(-1)).toBe(`unrecorded "${words}"`);
-    expect(t.notes().at(-1)).toBe(`Not a step: ${words}. A replay stops there.`);
-  });
+  it.each([['quickSettings', 'quick settings']])(
+    'says %s has no step at that moment, and stops a replay there',
+    async (name, words) => {
+      const t = setup();
+      await t.toggle();
+      await t.press(name);
+      expect(t.lines().at(-1)).toBe(`unrecorded "${words}"`);
+      expect(t.notes().at(-1)).toBe(`Not a step: ${words}. A replay stops there.`);
+    },
+  );
 
   it('says a pinch has no step', async () => {
     const t = setup();

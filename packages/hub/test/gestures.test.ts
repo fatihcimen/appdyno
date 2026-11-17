@@ -60,21 +60,37 @@ describe("a window's strokes", () => {
     ).toMatchObject({ kind: 'swipe', direction: 'down' });
   });
 
-  it('has no step for a drag along neither axis, or one after a long press', () => {
+  it('reads a drag along neither axis, or one after a long press, as a finger carried to a place', () => {
     expect(
       kindOf([
         [0, 0.2, 0.2, 0],
         [1, 0.6, 0.4, 100],
         [2, 0.6, 0.4, 200],
       ]),
-    ).toMatchObject({ kind: 'other', what: 'a drag along no axis' });
+    ).toEqual({ kind: 'drag', at: { x: 0.2, y: 0.2 }, to: { x: 0.6, y: 0.4 }, ms: 100 });
     expect(
       kindOf([
         [0, 0.5, 0.5, 0],
         [1, 0.5, 0.7, 700],
         [2, 0.5, 0.7, 900],
       ]),
-    ).toMatchObject({ kind: 'other', what: 'a drag after a long press' });
+    ).toEqual({
+      kind: 'drag',
+      at: { x: 0.5, y: 0.5 },
+      to: { x: 0.5, y: 0.7 },
+      heldMs: 700,
+      ms: 200,
+    });
+    // a wheel's way along no axis carries nothing: there is no step for it
+    expect(
+      kindOf(
+        [
+          [0, 0.2, 0.2, 0],
+          [2, 0.6, 0.4, 100],
+        ],
+        { wheel: true },
+      ),
+    ).toMatchObject({ kind: 'other', what: 'a drag along no axis' });
   });
 
   it('knows a pinch by its second finger', () => {

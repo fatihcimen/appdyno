@@ -26,18 +26,28 @@ import { conditionSends, personal } from './window-conditions.js';
 const RECENT = 8;
 const recentLinks = deviceState('links', z.array(z.string()));
 
+/** What a person does through a pane that a recording writes, by the op's own step: in turn with the window's steps. */
+const ACTS: ReadonlySet<string> = new Set([
+  'openLink',
+  'push',
+  'deviceSet',
+  'deviceLocation',
+  'deviceRestore',
+]);
+
 /** What an op answered, as a pane shows it: what it did, or why not and what a person can do about it. */
 type Answer = { ok: boolean; text: string; hint?: string };
 
 /**
  * What a window sends to its device by the ops an agent calls, with the same arguments: a link, a push and the device's
  * conditions. Each line of progress goes back as it comes, then what the op did, or its refusal with what a person can
- * do. A push token goes by no op.
+ * do. A push token goes by no op. `inOrder` runs a person's action in turn with what a recording writes.
  */
 export function windowSends(
   ctx: ServerContext,
   device: Device,
   session: () => Pick<WindowSession, 'tell'>,
+  inOrder: (work: () => Promise<void>) => Promise<void> = (work) => work(),
 ) {
   const { serial } = device;
   let own: ServerContext | undefined;
@@ -170,7 +180,7 @@ export function windowSends(
       // each takes the control of its own name, which is the one it is found by
       const send = (sends as Record<string, (m: ViewerSaid<'control'>) => Promise<void>>)[name];
       if (!send) return false;
-      void send(m).catch((e: unknown) =>
+      void (ACTS.has(name) ? inOrder(() => send(m)) : send(m)).catch((e: unknown) =>
         tell(answering(name), { ok: false, text: e instanceof Error ? e.message : String(e) }),
       );
       return true;

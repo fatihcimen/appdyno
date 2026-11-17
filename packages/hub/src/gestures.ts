@@ -20,9 +20,14 @@ export type Stroke = {
   wheel: boolean;
 };
 
+/**
+ * A drag is a finger carried to a place: along no axis, or after it rested, as one picks up a card. `heldMs`: how long
+ * it rested first; `ms`: how long it then moved.
+ */
 export type Gesture =
   | { kind: 'tap' | 'long_press'; at: Fraction; ms: number }
   | { kind: 'swipe'; at: Fraction; direction: Direction }
+  | { kind: 'drag'; at: Fraction; to: Fraction; heldMs?: number; ms: number }
   | { kind: 'other'; at: Fraction; what: string };
 
 /** A hand on a mouse moves this share of the picture and means nothing by it: about 6 window points across a phone. */
@@ -72,13 +77,17 @@ export function gestureOf(s: Stroke, size: { w: number; h: number }): Gesture {
   if (s.pinch) return { kind: 'other', at, what: 'pinch' };
   if (s.restedMs === undefined && !s.wheel)
     return { kind: s.ms >= LONG_MS ? 'long_press' : 'tap', at, ms: s.ms };
-  if (!s.wheel && (s.restedMs ?? 0) >= LONG_MS)
-    return { kind: 'other', at, what: 'a drag after a long press' };
+  const rested = s.restedMs ?? 0;
+  if (!s.wheel && rested >= LONG_MS)
+    return { kind: 'drag', at, to: s.to, heldMs: rested, ms: s.ms - rested };
   const dx = (s.to.x - s.from.x) * size.w;
   const dy = (s.to.y - s.from.y) * size.h;
   const across = Math.abs(dx) >= Math.abs(dy);
+  // a wheel's way along no axis moves no finger to a place: there is no step for it
   if (Math.max(Math.abs(dx), Math.abs(dy)) < AXIS * Math.min(Math.abs(dx), Math.abs(dy)))
-    return { kind: 'other', at, what: 'a drag along no axis' };
+    return s.wheel
+      ? { kind: 'other', at, what: 'a drag along no axis' }
+      : { kind: 'drag', at, to: s.to, ms: s.ms - rested };
   if (across) return { kind: 'swipe', at, direction: dx < 0 ? 'left' : 'right' };
   return { kind: 'swipe', at, direction: dy < 0 ? 'up' : 'down' };
 }

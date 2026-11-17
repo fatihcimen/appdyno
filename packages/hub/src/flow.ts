@@ -2,6 +2,8 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 import {
   must,
+  ORIENTATIONS,
+  rotationOf,
   type Device,
   type DeviceHardware,
   type InputEvent,
@@ -42,6 +44,13 @@ const frontNote = (app: string | undefined) =>
 /** A save in the bar's capsule, which has room for few words: none to look at is no news. */
 const savedNote = (steps: number, notes: number) =>
   `Saved to the Desktop: ${steps} steps${notes ? `, ${notes} to look at` : ''}`;
+
+/** The orientation a window's turn left the device in, as `set_device` names it: what a recording writes of it. */
+const turnStep = (device: Device, rotation: 0 | 1 | 2 | 3) => {
+  const own = device.hello?.screen;
+  const value = ORIENTATIONS.find((o) => rotationOf(o, device.platform, own) === rotation);
+  return value && stepOf('setting', {}, { name: 'orientation', value });
+};
 
 /** A step from the window that is no input. */
 function fromPane(m: ViewerSaid<'app'>): FlowStep | undefined {
@@ -189,6 +198,15 @@ export function windowFlow(
 
     /** A recording runs: a step that restarts the app is refused by name. */
     recording: () => recording,
+
+    /** A pane's action whose op writes its own step, as the Push pane's send: in turn with a recording's steps. */
+    inOrder: <T>(work: () => Promise<T>) => (recording ? steps.act(work) : work()),
+
+    /** The window turned the device, and the turn held: a recording writes where it turned to. */
+    turned(rotation: 0 | 1 | 2 | 3) {
+      const step = recording && turnStep(device, rotation);
+      if (step) steps.add(step);
+    },
 
     /** What is the flow's of what the window says; false: it is another's. */
     onWindow(m: WindowControl): boolean {

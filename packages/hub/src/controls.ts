@@ -70,8 +70,12 @@ export type WindowParts = {
   stem: () => string;
 };
 
-/** Each turn of the picture, the first of which may start the device agent. */
-function windowTurns({ device, session, ready, note }: WindowParts, opened: () => boolean) {
+/** Each turn of the picture, the first of which may start the device agent; `turned` hears of each that held. */
+function windowTurns(
+  { device, session, ready, note }: WindowParts,
+  opened: () => boolean,
+  turned: (rotation: 0 | 1 | 2 | 3) => void,
+) {
   let rotation: 0 | 1 | 2 | 3 = 0;
   const sideways = () => {
     const { picture } = session().status;
@@ -87,7 +91,10 @@ function windowTurns({ device, session, ready, note }: WindowParts, opened: () =
     await device.setOrientation(rotation);
     const end = Date.now() + TURN_MS;
     while (sideways() === shape && Date.now() < end) await pause(TURN_LOOK_MS);
-    if (sideways() !== shape) return;
+    if (sideways() !== shape) {
+      turned(rotation);
+      return;
+    }
     // an app that holds the screen as it is, such as a launcher: a turn left asked for would wait for the next app
     rotation = was;
     await device.setOrientation(was);
@@ -155,7 +162,7 @@ function windowApps({ device, hardware, session, ready }: WindowParts, policy: P
 
 /**
  * What a window's controls do that is not one key to one device: gestures, captures and the Apps pane, which keeps to
- * `policy`'s apps as the Links and Push panes do.
+ * `policy`'s apps as the Links and Push panes do. `turned` hears of each turn of the device that held.
  */
 export function windowControls(
   device: Device,
@@ -163,6 +170,7 @@ export function windowControls(
   session: () => WindowSession,
   measures: WindowMeasures,
   policy: Policy,
+  turned: (rotation: 0 | 1 | 2 | 3) => void = () => undefined,
 ) {
   let opened: Promise<unknown> | undefined;
   const note = (text: string) => session().tell({ op: 'note', text });
@@ -181,7 +189,7 @@ export function windowControls(
     frontApp: () => frontApp(device),
     stem: () => `${fileName(device, hardware)} ${stamp()}`,
   };
-  const rotate = windowTurns(parts, () => opened !== undefined);
+  const rotate = windowTurns(parts, () => opened !== undefined, turned);
   const presses: Record<string, () => Promise<void>> = {
     rotateLeft: () => rotate(1),
     rotateRight: () => rotate(3),

@@ -41,6 +41,13 @@ export class StepWriter {
     return this.turn;
   }
 
+  /** Work in turn with the writes, recording or not: a pane's action, whose op writes its own step. */
+  inOrder<T>(work: () => Promise<T>): Promise<T> {
+    const done = this.turn.then(work);
+    this.turn = done.catch(() => undefined);
+    return done;
+  }
+
   write(r: Recording, step: FlowStep | FlowStep[]) {
     addSteps(r, step);
     this.o.wrote(r);

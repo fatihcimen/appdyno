@@ -1,4 +1,5 @@
 import { type Flag, type FlowSelector, type FlowStep, selectorLine } from '@appdyno/flows';
+import type { Point } from '@appdyno/protocol';
 import type { Session } from '../session.js';
 import type { Step } from '../step-schemas.js';
 import { type Aim, type Size, stepOf, unrecorded } from './aim.js';
@@ -69,26 +70,39 @@ export async function dragRecord(
   const from = await aim(s, st);
   const end = st.to.x !== undefined && st.to.y !== undefined ? undefined : await aim(s, st.to);
   const drop = end?.selector && !end.flags?.length ? selectorLine(end.selector) : undefined;
+  const { x, y } = st.to;
   const point = drop
     ? undefined
-    : (end?.element ?? (st.to.x !== undefined && st.to.y !== undefined ? st.to : undefined));
+    : (end?.element ?? (x !== undefined && y !== undefined ? { x, y } : undefined));
   const screen = point && (await size(s));
-  return () => {
-    const to = drop ?? (point && `${String(point.x)},${String(point.y)}`);
-    if (!(from.selector || from.args) || !to)
-      return unrecorded('swipe_screen to, of an element gone from the screen');
-    const flags: Flag[] = [
-      ...new Set<Flag>([...(from.flags ?? []), ...(point ? ['coordinates' as const] : [])]),
-    ];
-    return stepOf(
-      'drag',
-      { ...from, flags },
-      {
-        to,
-        holdMs: st.holdMs,
-        durationMs: st.durationMs,
-        ...(screen && { screen: `${screen.w}x${screen.h}` }),
-      },
-    );
-  };
+  return () =>
+    dragStep(from, drop ?? point, { holdMs: st.holdMs, durationMs: st.durationMs, screen });
+}
+
+/**
+ * A drag as its step: from its target in a straight line to `to`, an element's selector words or a point, which holds
+ * for a screen of `screen`'s size alone and is flagged so. An agent's drag and a person's in a window are written alike.
+ */
+export function dragStep(
+  from: Aim,
+  to: string | Point | undefined,
+  o: { holdMs?: number | undefined; durationMs?: number | undefined; screen?: Size | undefined },
+) {
+  const point = typeof to === 'object' ? to : undefined;
+  const line = typeof to === 'object' ? `${String(to.x)},${String(to.y)}` : to;
+  if (!(from.selector || from.args) || !line)
+    return unrecorded('swipe_screen to, of an element gone from the screen');
+  const flags: Flag[] = [
+    ...new Set<Flag>([...(from.flags ?? []), ...(point ? ['coordinates' as const] : [])]),
+  ];
+  return stepOf(
+    'drag',
+    { ...from, flags },
+    {
+      to: line,
+      holdMs: o.holdMs,
+      durationMs: o.durationMs,
+      ...(point && o.screen && { screen: `${o.screen.w}x${o.screen.h}` }),
+    },
+  );
 }

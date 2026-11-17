@@ -18,6 +18,9 @@ const VIEWS: Record<string, string> = {
   spotlight: 'spotlight',
 };
 
+/** A window's turns, which are written once the turn held: see `windowFlow`'s `turned`. */
+const TURNS = new Set(['rotateLeft', 'rotateRight']);
+
 const keyOfButton = (name: string) =>
   VIEWS[name] ?? (KEYS.includes(name as Key) ? keyName(name as Key) : undefined);
 
@@ -52,6 +55,7 @@ export function windowSteps(o: WindowStepsPort) {
   };
 
   const onButton = (r: Recording, name: string) => {
+    if (TURNS.has(name)) return;
     const key = keyOfButton(name);
     if (!key) {
       steps.told(
@@ -104,6 +108,24 @@ export function windowSteps(o: WindowStepsPort) {
       thenOnScreen(o.seen(), (r) => {
         if (aim) touches.reached(r, aim);
         steps.write(r, step);
+      });
+    },
+
+    /**
+     * A pane's action, once what is being typed has gone down: the step its op writes in the recording then comes
+     * after the typing's, and the pane shows it.
+     */
+    act<T>(work: () => Promise<T>): Promise<T> {
+      const after = o.seen();
+      typing.end(after);
+      steps.inTurn(async (r) => typing.endKeyed(r, await after));
+      return steps.inOrder(async () => {
+        try {
+          return await work();
+        } finally {
+          const r = o.recording();
+          if (r) o.wrote(r);
+        }
       });
     },
 
