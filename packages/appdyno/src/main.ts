@@ -116,7 +116,12 @@ function contextFrom(
       // a put-back's hold is one a server started meanwhile waits out
       tool: remember ? 'appdyno cli' : values[PUT_BACK_AFTER] ? PUT_BACK_TOOL : 'appdyno mcp',
       // a silent server sounds nowhere: a window that shows its request is told so
-      person: { ...(alertPerson ? { alertPerson } : { silent: true }), clientNamed },
+      person: {
+        ...(alertPerson ? { alertPerson } : { silent: true }),
+        // a device that waits for a person tells nobody unasked
+        ...((values.quiet || env.APPDYNO_QUIET === '1') && { quiet: true }),
+        clientNamed,
+      },
       version: SERVER_INFO.version,
       ...(flowEnv && { env: flowEnv }),
       ...(values['update-baselines'] && { updateBaselines: true }),

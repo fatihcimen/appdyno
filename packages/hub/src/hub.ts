@@ -9,7 +9,14 @@ import {
 import { HubList } from './hub-list.js';
 import { HubRoom } from './hub-room.js';
 import { Parent } from './parent.js';
-import { checkCreate, FOCUS_SIGNAL, type ServerContext, ToolError } from '@appdyno/ops';
+import {
+  checkCreate,
+  FOCUS_SIGNAL,
+  noticesOn,
+  setNotices,
+  type ServerContext,
+  ToolError,
+} from '@appdyno/ops';
 
 export type HubRun = {
   /** A person asked for the keyboard. */
@@ -72,17 +79,20 @@ export function stageLink(
   };
 }
 
+/** What the hub's own viewer is started with: the app's switch shows as it is, each time the window starts. */
+export const hubArgs = (o: Pick<HubRun, 'focus' | 'behind' | 'appearance'>) => [
+  '--hub',
+  ...(o.focus ? ['--focus'] : []),
+  ...(noticesOn() ? [] : ['--notices-off']),
+  ...(o.behind ? ['--behind'] : []),
+  ...(o.appearance ? ['--appearance', o.appearance] : []),
+];
+
 /** How the hub's window is made: by the caller, or a viewer of its own. */
 async function windowMaker(o: HubRun) {
   if (o.viewer) return o.viewer;
   const binary = await viewerBinary();
-  return () =>
-    new ViewerProcess(binary, [
-      '--hub',
-      ...(o.focus ? ['--focus'] : []),
-      ...(o.behind ? ['--behind'] : []),
-      ...(o.appearance ? ['--appearance', o.appearance] : []),
-    ]);
+  return () => new ViewerProcess(binary, hubArgs(o));
 }
 
 /**
@@ -133,6 +143,7 @@ export async function runHub(ctx: ServerContext, o: HubRun): Promise<number> {
       return ctx.providers.find((p) => p.virtual?.kind === m.kind)?.virtual?.create?.(m);
     },
     clients: (m) => o.services?.act(m, (said) => link.send({ op: 'clients', ...said })),
+    notices: (m) => setNotices(m.on),
   };
   let leaving = false;
   let windowGone = false;

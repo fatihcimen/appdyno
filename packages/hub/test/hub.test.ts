@@ -12,12 +12,13 @@ import type {
 } from '@appdyno/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { must, startOf } from '@appdyno/core';
-import { runHub, stageLink } from '../src/hub.js';
+import { hubArgs, runHub, stageLink } from '../src/hub.js';
 import { CREATE_REFUSED, hubDevices, type HubDevice } from '../src/hub-list.js';
 import { Parent } from '../src/parent.js';
 import {
   DEFAULT_POLICY,
   FOCUS_SIGNAL,
+  noticesOn,
   removeMirrorFile,
   ServerContext,
   writeMirrorFile,
@@ -223,6 +224,24 @@ describe('the hub', () => {
     await vi.waitFor(() => expect(virtual.shutdown).toHaveBeenCalledWith('B'));
     say({ op: 'hub', action: 'new', kind: 'simulator', name: 'n', model: 'm', system: 's' });
     await vi.waitFor(() => expect(virtual.create).toHaveBeenCalledOnce());
+    close();
+    expect(await done).toBe(0);
+  });
+
+  it("keeps the app's switch for notices where every server reads it, and starts its window showing it", async () => {
+    const { link, told, say, close } = window();
+    const done = runHub(context(new Simulated()), {
+      focus: false,
+      log: () => undefined,
+      viewer: () => link,
+    });
+    await vi.waitFor(() => expect(lastList(told)).toBeDefined());
+    expect(hubArgs({ focus: false })).toEqual(['--hub']);
+    say({ op: 'hub', action: 'notices', on: false });
+    await vi.waitFor(() => expect(noticesOn()).toBe(false));
+    expect(hubArgs({ focus: false, behind: true })).toEqual(['--hub', '--notices-off', '--behind']);
+    say({ op: 'hub', action: 'notices', on: true });
+    await vi.waitFor(() => expect(noticesOn()).toBe(true));
     close();
     expect(await done).toBe(0);
   });

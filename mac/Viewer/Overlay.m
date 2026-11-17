@@ -149,7 +149,8 @@ static NSString *symbolOf(NSString *state) {
   NSMutableArray<NSView *> *parts = [NSMutableArray arrayWithArray:@[
     symbol(@"hand.raised", MVOrange()),
     words(m[@"title"] ?: MVWord(@"Needs you"), 14, NSFontWeightSemibold, MVInkColor()),
-    words(m[@"text"] ?: MVWord(@"A person is needed"), 12, NSFontWeightRegular, MVInkColor()),
+    // an agent's own reason as it came; what a device waits for in the window's language
+    words(m[@"text"] ? MVSentence(m[@"text"]) : MVWord(@"A person is needed"), 12, NSFontWeightRegular, MVInkColor()),
   ]];
   if ([m[@"needsDone"] boolValue]) {
     NSButton *done = MVPlacePrimary(@"I'm Done", @"done", self, @selector(done:));

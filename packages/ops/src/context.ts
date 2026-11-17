@@ -19,6 +19,7 @@ import { endSession, leftHere, sweep, type Taken } from './leftovers.js';
 import { inputGuard } from './apps-guard.js';
 import type { ContextOptions, Person } from './context-options.js';
 import { DeviceOpener } from './device-open.js';
+import { noticePerson } from './mirror/notice.js';
 import { APP_ID, byPerson, checkApp, checkLaunch, type Policy } from './policy.js';
 import { Session } from './session.js';
 import { refused, ToolError } from './tool.js';
@@ -204,6 +205,7 @@ export class ServerContext {
       app ?? this.options.app ?? saved?.app,
       owner,
       inputGuard(this.policy),
+      (what) => noticePerson(this, s.device, what),
     );
     if (saved) s.carryOver(saved);
     this.sessions.set(serial, s);

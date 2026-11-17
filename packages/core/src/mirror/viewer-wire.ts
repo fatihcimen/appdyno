@@ -130,6 +130,8 @@ type HubAction =
   | { action: 'start' | 'stop'; id: string }
   | { action: 'pair'; serial: string; with: string }
   | { action: 'new'; kind: string; name: string; model: string; system: string }
+  /** The app's switch for the notices of a device that waits for a person. */
+  | { action: 'notices'; on: boolean }
   | {
       action: 'clients';
       /** What a Clients, Tools or Connect pane asks of the hub's services, with what it gives. */

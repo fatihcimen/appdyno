@@ -110,6 +110,13 @@ describe('the table of words', () => {
     expect(said.filter((w) => !english.has(w))).toEqual([]);
   });
 
+  it('has what a device waits for a person for, as a window says it', () => {
+    const alert = readFileSync(join(import.meta.dirname, '../../core/src/screen/alert.ts'), 'utf8');
+    const kinds = [...alert.matchAll(/^\s+\['([^']+)', \//gm)].map((m) => must(m[1], 'a kind'));
+    expect(kinds.length).toBeGreaterThanOrEqual(9);
+    expect(kinds.map((k) => `Waits for ${k}`).filter((w) => !english.has(w))).toEqual([]);
+  });
+
   it('has why the New sheet makes no device, in the words it says it in', () => {
     expect(known(CREATE_REFUSED)).toBe(true);
   });

@@ -328,7 +328,7 @@ yazılan metin uzunluğuyla, gizli değerler gizlenmiş olarak, `record_session`
 `activity/<serial>.jsonl` dosyasını okur: soket yok, süreçler arasında.
 
 Yalnızca bir kişinin yanıtlayabileceği bir uyarı (Face ID, Touch ID, bir parola, bir Apple Hesabı, Yapıştırmaya İzin Ver, bir VPN, bir profil, bir
-satın alma), ekranı okuyan yanıtta söylenir: `needs a person: Face ID`. `ask_person {reason, timeoutS}`, pencereye bir sesle, Dock'ta bir sıçramayla ve "Bitti" ile bir uyarı bandı koyar, `--silent` ile çalışan bir sunucuda ses ve sıçrama olmadan. Pencere
+satın alma), ekranı okuyan yanıtta söylenir: `needs a person: Face ID`. Kişiye de sorulmadan, her istem için bir kez haber verilir: cihazdaki bir pencere, istem son görüldükten sonra 15 s boyunca bir sesle "Face ID bekliyor" der; pencere yoksa bir bildirim cihazın adını verir. Aynı istem son görülüşünden sonraki bir dakika içinde yeniden görülürse hiçbir şey söylenmez. Sunucudaki `--quiet` ya da hub'ın appdyno menüsündeki Bir Cihaz Sizi Beklediğinde Bildir bunları kapatır; yanıt her iki durumda da aynıdır. `ask_person {reason, timeoutS}`, pencereye bir sesle, Dock'ta bir sıçramayla ve "Bitti" ile bir uyarı bandı koyar, `--silent` ile çalışan bir sunucuda ses ve sıçrama olmadan. Pencere
 yoksa bir ses ve elden geldiğince nedeni gösteren bir bildirim verir, böyle bir sunucuda hiçbirini vermez, ve ekranın değişmesini bekler. Beklemeyi kimin bitirdiğini
 ya da kimsenin bitirmediğini yanıtlar. Varsayılan olarak 300 s, en çok 3.600 s bekler.
 

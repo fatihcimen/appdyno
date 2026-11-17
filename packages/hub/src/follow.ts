@@ -4,6 +4,7 @@ import {
   type ActivityLine,
   approvalQuestion,
   approvalAnswer,
+  deviceNotice,
   handoffDone,
   handoffRequest,
 } from '@appdyno/ops';
@@ -13,6 +14,8 @@ const POLL_MS = 250;
 /** The pill goes this long after the last call. */
 const DRIVING_MS = 2_000;
 const ARGS_SHOWN = 200;
+/** A device that waits for a person shows it this long after it was last seen waiting. */
+export const NOTICE_SHOWN_MS = 15_000;
 
 /** What a tool said it did, as a person reads it: `tapped e12 "Sign in"` is `Tapped Sign in`. */
 export const spokenDone = (done: string | undefined) => {
@@ -53,6 +56,8 @@ export function followDevice(
   let driving = false;
   let banner: string | undefined;
   let asking: string | undefined;
+  /** A notice a request for a person stood over: what it said is the request's now, and it does not come back. */
+  let spent: string | undefined;
   const timer = setInterval(() => {
     each?.();
     const now = Date.now();
@@ -75,8 +80,13 @@ export function followDevice(
       session.tell({ op: 'agent', driving: false });
     }
     const request = handoffRequest(serial);
-    if (request?.id !== banner) {
-      banner = request?.id;
+    // a device that waits for a person, where no request for one stands or stood
+    const seen = deviceNotice(serial);
+    if (request && seen) spent = seen.id;
+    const notice =
+      !request && seen && seen.id !== spent && now - seen.seen < NOTICE_SHOWN_MS ? seen : undefined;
+    if ((request ?? notice)?.id !== banner) {
+      banner = (request ?? notice)?.id;
       session.tell(
         request
           ? {
@@ -86,7 +96,14 @@ export function followDevice(
               needsDone: true,
               sound: request.silent !== true,
             }
-          : { op: 'banner' },
+          : notice
+            ? {
+                op: 'banner',
+                id: notice.id,
+                text: `Waits for ${notice.what}`,
+                sound: notice.silent !== true,
+              }
+            : { op: 'banner' },
       );
     }
     const question = approvalQuestion(serial);

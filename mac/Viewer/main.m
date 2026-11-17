@@ -4,7 +4,7 @@
 //   appdyno-viewer --headless  the same, with no window and nothing that could raise one
 //   appdyno-viewer --behind    a real window kept off every screen, for a test on a Mac a person is using
 //   appdyno-viewer --behind --appearance light|dark [--not-key]   the same, drawn as in use or as behind others, to be looked at by `snapshot`
-//   appdyno-viewer --hub [--focus]   the window of `appdyno hub`, whose stages stand in its room
+//   appdyno-viewer --hub [--focus] [--notices-off]   the window of `appdyno hub`, whose stages stand in its room
 //   appdyno-viewer --selftest [fixtures dir]        a test build only, as what follows
 //   appdyno-viewer --encode <h264|hevc> <frames>
 #import "Place.h"

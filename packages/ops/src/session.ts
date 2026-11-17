@@ -191,6 +191,8 @@ export class Session {
     readonly owner?: Owner,
     /** What every input passes on its way to the device, whichever tool, step or replay sent it. */
     guard?: InputGuard,
+    /** The device waits for a person, for this (Face ID, a passcode): they are told, unasked. */
+    readonly personNeeded?: (what: string) => void,
   ) {
     this.app = appId;
     // what its launches hold from now is this session's to let go, as a condition it set is

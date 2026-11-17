@@ -137,6 +137,17 @@ const MVWordRow MVWordTableDevice[] = {
     {"%@ does not say it opens %@: links, so another app or the system takes it, and may install, send or run what it names.", "%1$@, %2$@: bağlantılarını açtığını söylemiyor; bu yüzden onu başka bir uygulama ya da sistem alır ve adını verdiği şeyi kurabilir, gönderebilir ya da çalıştırabilir."},
     {"appdyno knows Settings' reset and erase buttons by their words in English and Turkish, so in %@ a touch on them asks nothing.", "appdyno, Ayarlar'ın sıfırlama ve silme düğmelerini İngilizce ve Türkçe sözcüklerinden tanır; bu yüzden %@ dilinde onlara dokunmak hiçbir şey sormaz."},
     {"The device may power off, restart, place a call, call for help, or lose all it holds.", "Cihaz kapanabilir, yeniden başlayabilir, arama yapabilir, yardım çağırabilir ya da tuttuğu her şeyi kaybedebilir."},
+    // a device that waits for a person, told unasked, and the app's switch for it
+    {"Waits for Face ID", "Face ID bekliyor"},
+    {"Waits for Touch ID", "Touch ID bekliyor"},
+    {"Waits for a fingerprint", "Parmak izi bekliyor"},
+    {"Waits for a passcode", "Parola bekliyor"},
+    {"Waits for an Apple Account", "Bir Apple Hesabı bekliyor"},
+    {"Waits for Allow Paste", "Yapıştırma izni bekliyor"},
+    {"Waits for a VPN", "Bir VPN bekliyor"},
+    {"Waits for a profile", "Bir profil bekliyor"},
+    {"Waits for a purchase", "Bir satın alma bekliyor"},
+    {"Notify When a Device Waits for You", "Bir Cihaz Sizi Beklediğinde Bildir"},
 };
 
 const size_t MVWordCountDevice = sizeof MVWordTableDevice / sizeof MVWordTableDevice[0];

@@ -19,13 +19,20 @@ export const SUITE_POLICY = {
 };
 
 /** The operations on one device with stores of their own, as a client calls them. */
-export function opsOn(provider: DeviceProvider, device: string, app: string) {
+export function opsOn(
+  provider: DeviceProvider,
+  device: string,
+  app: string,
+  /** How the person is reached, where a suite watches that. */
+  person?: NonNullable<ConstructorParameters<typeof ServerContext>[2]>['person'],
+) {
   const measurements = mkdtempSync(join(tmpdir(), 'appdyno-measures-'));
   const perf = mkdtempSync(join(tmpdir(), 'appdyno-perf-'));
   const ctx = new ServerContext(SUITE_POLICY, [provider], {
     device,
     app,
     storage: { measurements, perf },
+    ...(person && { person }),
   });
   return { ctx, measurements, call: opCaller(checkedOps(ctx)) };
 }

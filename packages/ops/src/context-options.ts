@@ -2,6 +2,8 @@
 export type Person = {
   /** A server run --silent: a request for a person sounds nowhere, in a window or out of one. */
   silent?: boolean;
+  /** A server run --quiet: a device that waits for a person tells nobody unasked. */
+  quiet?: boolean;
   /** Reaches a person when there is no window to show a request in. */
   alertPerson?: (reason: string) => void;
   /** What a person calls the client that named itself this. */

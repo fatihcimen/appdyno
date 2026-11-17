@@ -11,7 +11,7 @@ import {
   writeMirrorFile,
 } from '@appdyno/ops';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { answerOf, followDevice } from '../src/follow.js';
+import { answerOf, followDevice, NOTICE_SHOWN_MS } from '../src/follow.js';
 
 const dir = mkdtempSync(join(tmpdir(), 'appdyno-follow-'));
 const before = process.env.APPDYNO_STATE_DIR;
@@ -148,7 +148,7 @@ describe('what a window is told', () => {
   });
 });
 
-describe("the app's question", () => {
+describe("the app's question and a device that waits for a person", () => {
   const write = (name: string, value: object) => {
     mkdirSync(join(dir, 'handoff'), { recursive: true });
     writeFileSync(join(dir, 'handoff', name), JSON.stringify(value));
@@ -175,6 +175,39 @@ describe("the app's question", () => {
       rmSync(join(dir, 'handoff', 'guarded.approval.json'));
       await vi.advanceTimersByTimeAsync(300);
       expect(told.at(-1)).toEqual({ op: 'approval' });
+      off();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('shows the device waiting a while after it was last seen so, and goes for good under a request for a person', async () => {
+    vi.useFakeTimers();
+    try {
+      const told: Record<string, unknown>[] = [];
+      const off = followDevice('guarded', { tell: (m) => told.push(m) });
+      const banners = () => told.filter((m) => m.op === 'banner');
+      write('guarded.notice.json', { id: 'n1', what: 'Face ID', seen: Date.now() });
+      await vi.advanceTimersByTimeAsync(600);
+      expect(banners()).toEqual([
+        { op: 'banner', id: 'n1', text: 'Waits for Face ID', sound: true },
+      ]);
+      await vi.advanceTimersByTimeAsync(NOTICE_SHOWN_MS);
+      expect(banners().at(-1)).toEqual({ op: 'banner' });
+      // seen again, as a read does while it stands, and then asked of the person by ask_person
+      write('guarded.notice.json', { id: 'n1', what: 'Face ID', seen: Date.now() });
+      await vi.advanceTimersByTimeAsync(300);
+      expect(banners().at(-1)).toMatchObject({ id: 'n1' });
+      write('guarded.json', { id: 'r3', reason: 'Face ID' });
+      await vi.advanceTimersByTimeAsync(300);
+      expect(banners().at(-1)).toMatchObject({ id: 'r3', needsDone: true });
+      // the person said done: the notice, theirs to answer as the request was, does not sound again
+      rmSync(join(dir, 'handoff', 'guarded.json'));
+      await vi.advanceTimersByTimeAsync(NOTICE_SHOWN_MS);
+      expect(banners().slice(-2)).toEqual([
+        expect.objectContaining({ id: 'r3' }),
+        { op: 'banner' },
+      ]);
       off();
     } finally {
       vi.useRealTimers();

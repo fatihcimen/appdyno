@@ -43,6 +43,7 @@ export const COMMANDS = {
       toolsets: value(TOOLSET_NAMES.join(',')),
       'no-home': on,
       silent: on,
+      quiet: on,
       takeover: on,
       share: on,
       animations: value('on|off'),

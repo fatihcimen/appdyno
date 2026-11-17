@@ -123,9 +123,36 @@ NSMenu *MVMainMenu(NSArray<NSString *> *_Nullable names) {
   return bar;
 }
 
+/// The app's switch for telling a person, unasked, that a device waits for them: its parent keeps it where every server
+/// on this Mac reads it, and starts the hub with `--notices-off` while it is off.
+@interface MVNoticesSwitch : NSObject
+@end
+
+@implementation MVNoticesSwitch
+- (void)toggle:(NSMenuItem *)item {
+  BOOL on = item.state != NSControlStateValueOn;
+  item.state = on ? NSControlStateValueOn : NSControlStateValueOff;
+  MVEmit(@{@"op": @"hub", @"action": @"notices", @"on": @(on)});
+}
+@end
+
+static NSMenuItem *noticesItem(void) {
+  // a menu item holds its target weakly
+  static MVNoticesSwitch *target;
+  target = target ?: [MVNoticesSwitch new];
+  NSMenuItem *item = [[NSMenuItem alloc] initWithTitle:MVWord(@"Notify When a Device Waits for You") action:@selector(toggle:) keyEquivalent:@""];
+  item.target = target;
+  item.identifier = @"notices";
+  item.state = [NSProcessInfo.processInfo.arguments containsObject:@"--notices-off"] ? NSControlStateValueOff : NSControlStateValueOn;
+  return item;
+}
+
 NSMenu *MVHubMenu(void) {
   NSMenu *bar = [NSMenu new];
-  menuOf(bar, @"appdyno", appMenu());
+  NSMenu *app = appMenu();
+  [app insertItem:NSMenuItem.separatorItem atIndex:0];
+  [app insertItem:noticesItem() atIndex:0];
+  menuOf(bar, @"appdyno", app);
   NSMenu *file = [[NSMenu alloc] initWithTitle:@"File"];
   // to the first that answers, which is the hub, as its window's delegate
   [file addItemWithTitle:MVWord(@"Open in New Window") action:NSSelectorFromString(@"openWindow:") keyEquivalent:@"N"];

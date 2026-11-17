@@ -328,7 +328,7 @@ typed text by its length and secrets hidden, by the code `record_session` uses. 
 `activity/<serial>.jsonl` in the state directory: no socket, across processes.
 
 An alert that only a person can answer (Face ID, Touch ID, a passcode, an Apple Account, Allow Paste, a VPN, a profile, a
-purchase) is said in the answer that read the screen: `needs a person: Face ID`. `ask_person {reason, timeoutS}` puts a banner on the window with a sound, a Dock bounce and "I'm Done", with no sound or bounce on a server run with `--silent`. With no
+purchase) is said in the answer that read the screen: `needs a person: Face ID`. The person is told too, unasked, once a prompt: a window on the device shows "Waits for Face ID" with a sound for 15 s after the prompt was last seen, and with no window a notification names the device. The same prompt seen again within a minute of its last sight says nothing. `--quiet` on the server, or the hub's Notify When a Device Waits for You in its appdyno menu, turns these off; the answer is the same either way. `ask_person {reason, timeoutS}` puts a banner on the window with a sound, a Dock bounce and "I'm Done", with no sound or bounce on a server run with `--silent`. With no
 window, a sound and a best-effort notification of the reason, neither on such a server, and it waits for the screen to change. It answers who ended the
 wait, or that no one did. It waits 300 s by default, and at most 3,600.
 

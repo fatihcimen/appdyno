@@ -40,7 +40,11 @@ export async function backFromAlert(s: Session, screen: Screen, at: Point) {
 const FAST_READ =
   '; read at the fast level: letters outside English, French, Italian, German, Spanish and Portuguese may be wrong';
 
-const needsPerson = (what: string) => `\nneeds a person: ${what}. ask_person asks yours, and waits`;
+/** The answer's line, and the person told of it unasked: the answer gains nothing by it. */
+function needsPerson(s: Session, what: string) {
+  s.personNeeded?.(what);
+  return `\nneeds a person: ${what}. ask_person asks yours, and waits`;
+}
 
 /** A system alert by its own words and buttons, whatever it asks: a permission, or a link's "Open in …?". */
 export const systemAsks = (a: SystemAlert) =>
@@ -54,7 +58,7 @@ function appCheck(s: Session, screen: Screen) {
   if (s.pictureFailed)
     return `\nno words in the tree, and none from the picture: ${s.pictureFailed}`;
   const person = s.device.platformScreen.personPrompt(screen.tree, screen.elements);
-  if (person) return needsPerson(person);
+  if (person) return needsPerson(s, person);
   // any the system shows over the app, a permission's or an app's crash ("keeps stopping"), by its words and buttons
   const asks = s.device.platformScreen.systemAlert(screen.tree, screen.elements);
   if (asks) return `\n${systemAsks(asks)}`;
@@ -86,7 +90,7 @@ export async function noticed(s: Session, screen: Screen, lookFurther = true) {
   if (fg || !lookFurther || !s.device.systemWords) return fg;
   const words = await s.device.systemWords().catch(() => []);
   const person = personNeeded({ texts: words, buttons: [] });
-  return person ? needsPerson(person) : '';
+  return person ? needsPerson(s, person) : '';
 }
 
 /** How long a launch that started its app is watched for what comes in bulk after its screen held still. */

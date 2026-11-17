@@ -3,7 +3,17 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { Adb, androidProvider, simulatorProvider, Simctl } from './workspace.js';
+import { liveMirror } from '@appdyno/ops';
+import { runMirrors } from '../packages/hub/src/index.js';
+import {
+  Adb,
+  androidProvider,
+  must,
+  simulatorProvider,
+  Simctl,
+  viewerBinary,
+  ViewerProcess,
+} from './workspace.js';
 import { type Answer, type Call, IPHONE, onIphone, opsOn, SIM_FIXTURE } from './helpers.js';
 
 /**
@@ -37,10 +47,16 @@ const asks = async (call: Call) => {
 
 describe.skipIf(!SIMULATOR)('a prompt on a simulator', () => {
   let o: ReturnType<typeof opsOn>;
+  /** Each notification the person got, and when: none reaches this Mac's screen. */
+  const told: [number, string][] = [];
   beforeAll(async () => {
     vi.stubEnv('APPDYNO_STATE_DIR', mkdtempSync(join(tmpdir(), 'appdyno-person-')));
     await new Simctl().install(SIMULATOR, SIM_FIXTURE);
-    o = opsOn(simulatorProvider(), SIMULATOR, APP);
+    o = opsOn(simulatorProvider(), SIMULATOR, APP, {
+      alertPerson: (line) => told.push([Date.now(), line]),
+      // a window kept behind sounds nothing on a Mac others use
+      silent: true,
+    });
     ok(await o.call('set_device', { name: 'biometric', value: 'enroll' }));
   }, 300_000);
   afterAll(() => o.ctx.close());
@@ -58,10 +74,19 @@ describe.skipIf(!SIMULATOR)('a prompt on a simulator', () => {
   // a run's first sheet took 3 to 5 s, after the tap's answer: the next read has it
   it('Face ID: a read and a picture say so, as does a tap once a sheet has been up', async () => {
     await asks(o.call);
+    let shown = 0;
     await vi.waitFor(
-      async () => expect(ok(await o.call('read_screen')).text).toContain('needs a person: Face ID'),
+      async () => {
+        expect(ok(await o.call('read_screen')).text).toContain('needs a person: Face ID');
+        shown = Date.now();
+      },
       { timeout: 10_000, interval: 1_000 },
     );
+    // the person is told once, within 2 s of the answer that showed it, and by none of the next three reads
+    for (let i = 0; i < 3; i++)
+      expect(ok(await o.call('read_screen')).text).toContain('needs a person: Face ID');
+    expect(told.map(([, line]) => line)).toEqual([expect.stringMatching(/ waits for Face ID$/)]);
+    expect(must(told[0], 'the notification')[0] - shown).toBeLessThan(2_000);
     // a simulator's picture takes the look past the app, which is quick there: a phone's does not
     expect(ok(await o.call('take_screenshot')).text).toContain('needs a person: Face ID');
     await passes();
@@ -69,7 +94,73 @@ describe.skipIf(!SIMULATOR)('a prompt on a simulator', () => {
     expect(r.text).toContain('needs a person: Face ID');
     await passes();
     expect(ok(await o.call('read_screen')).text).not.toContain('needs a person');
+    expect(told).toHaveLength(1);
   });
+
+  it('Face ID with its window kept behind: the window says the device waits, once, and nothing is posted', async () => {
+    // a state folder of its own: what the test before saw is no sight of this one's prompt
+    vi.stubEnv('APPDYNO_STATE_DIR', mkdtempSync(join(tmpdir(), 'appdyno-person-')));
+    told.length = 0;
+    const binary = await viewerBinary();
+    const sent: Record<string, unknown>[] = [];
+    let viewer: ViewerProcess | undefined;
+    let end: (v?: unknown) => void = () => undefined;
+    const windows = runMirrors(o.ctx, {
+      serials: [SIMULATOR],
+      max: 1,
+      options: { quality: 'auto' },
+      headless: false,
+      behind: true,
+      noInput: true,
+      focus: false,
+      inputOnClick: true,
+      log: () => undefined,
+      ends: new Promise((r) => (end = r)),
+      viewer: () => () => {
+        const v = new ViewerProcess(binary, ['--behind']);
+        const send = v.send.bind(v);
+        v.send = (m) => {
+          sent.push(m);
+          send(m);
+        };
+        viewer = v;
+        return Promise.resolve(v);
+      },
+    });
+    const banners = () => sent.filter((m) => m.op === 'banner' && m.id);
+    try {
+      await vi.waitFor(() => expect(liveMirror(SIMULATOR)?.status.state).toBe('live'), {
+        timeout: 120_000,
+        interval: 500,
+      });
+      await asks(o.call);
+      await vi.waitFor(
+        async () =>
+          expect(ok(await o.call('read_screen')).text).toContain('needs a person: Face ID'),
+        { timeout: 10_000, interval: 1_000 },
+      );
+      await vi.waitFor(
+        () =>
+          expect(banners()).toEqual([
+            expect.objectContaining({ text: 'Waits for Face ID', sound: false }),
+          ]),
+        { timeout: 2_000, interval: 100 },
+      );
+      for (let i = 0; i < 3; i++) ok(await o.call('read_screen'));
+      await new Promise((r) => setTimeout(r, 500));
+      expect(banners()).toHaveLength(1);
+      expect(told).toEqual([]);
+      const shots = process.env.APPDYNO_SHOTS;
+      if (shots && viewer) {
+        viewer.send({ op: 'snapshot', file: join(shots, 'notice-face-id.png') });
+        await new Promise((r) => setTimeout(r, 1_000));
+      }
+      await passes();
+    } finally {
+      end();
+      await windows;
+    }
+  }, 300_000);
 });
 
 describe.skipIf(!IPHONE)('a prompt on an iPhone', () => {
