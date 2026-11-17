@@ -17,6 +17,9 @@ export {
 } from './viewer.js';
 export {
   VIEWER_OPS,
+  type PathAsk,
+  type PathTold,
+  type PathView,
   type ViewerMessage,
   type ViewerOrder,
   type ViewerControl,

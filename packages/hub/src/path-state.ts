@@ -1,6 +1,6 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { deviceState, must, readState } from '@appdyno/core';
+import { deviceState, must, readState, type PathView } from '@appdyno/core';
 import { parseFlow, RunRecord } from '@appdyno/flows';
 import { activitySince, flightFolder, flowRecordings, type Session } from '@appdyno/ops';
 import { loadAnswer, loadBaseline, runFiles, runKeys } from '@appdyno/perf';
@@ -14,6 +14,7 @@ import {
   type StepNote,
 } from './path-checks.js';
 import { pathOf } from './paths.js';
+import { CAPABILITY_WORDS, seenOn, type DeviceKind } from './path-verified.js';
 
 const Note = z.object({
   at: z.number(),
@@ -240,3 +241,40 @@ function firstSeen(serial: string, s: PathState): OpenPath {
 /** Each step of the path with whether it is done, and what came of it. */
 export const ticks = (s: PathState) =>
   pathOf(s.open.path).steps.map((st) => ({ id: st.id, done: st.done(s), said: st.said?.(s) }));
+
+/**
+ * The path as a window or a program shows it: each step's words, its tick and what came of it, and, given the kind of
+ * device, whether a run of what it names is recorded on that kind, or it is only supported.
+ */
+export function viewOf(s: PathState, kind?: DeviceKind): PathView {
+  const path = pathOf(s.open.path);
+  return {
+    path: path.id,
+    title: path.title,
+    dir: s.open.dir,
+    began: new Date(s.open.began).toISOString(),
+    steps: path.steps.map((st) => {
+      const needs = typeof st.needs === 'function' ? st.needs(s.open) : st.needs;
+      const seen = needs && kind ? seenOn(needs, kind) : undefined;
+      const said = st.said?.(s);
+      return {
+        id: st.id,
+        title: st.title,
+        why: st.why,
+        doneWhen: st.doneWhen,
+        person: st.person === true,
+        optional: st.optional === true,
+        done: st.done(s),
+        ...(said && { said }),
+        ...(needs &&
+          kind && {
+            seen: {
+              what: CAPABILITY_WORDS[needs],
+              verified: seen !== undefined,
+              ...(seen && { date: seen.date }),
+            },
+          }),
+      };
+    }),
+  };
+}

@@ -10,6 +10,7 @@ import {
   openPath,
   pathState,
   ticks,
+  viewOf,
   type AppLook,
 } from '../src/path-state.js';
 
@@ -273,5 +274,28 @@ describe('a regression test, step by step from what is there', () => {
     expect(done(await pathState(SERIAL)).place).toBe(false);
     mkdirSync(join(dir, '.git'));
     expect(done(await pathState(SERIAL)).place).toBe(true);
+  });
+});
+
+describe('a path as a window shows it', () => {
+  it('gives each step its words and tick, and on a kind of device what is recorded of a run', async () => {
+    await open('reproduce_bug');
+    const s = await pathState(SERIAL);
+    const view = s && viewOf(s, 'iphone');
+    expect(view).toMatchObject({ path: 'reproduce_bug', title: 'Reproduce a bug', dir });
+    expect(view?.steps[1]).toMatchObject({
+      id: 'keep',
+      title: 'Keep the last seconds',
+      done: false,
+      person: false,
+      seen: { what: 'the flight recorder', verified: false },
+    });
+    expect(view?.steps[2]?.seen).toEqual({
+      what: 'recording a flow',
+      verified: true,
+      date: '2026-11-17',
+    });
+    expect(view?.steps[3]).toMatchObject({ id: 'do', person: true });
+    expect(s && viewOf(s).steps[2]?.seen).toBeUndefined();
   });
 });
