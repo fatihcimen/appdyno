@@ -113,14 +113,14 @@ jobs:
           APPDYNO_NOTARY_PASSWORD: ${{ secrets.APPDYNO_NOTARY_PASSWORD }}
           APPDYNO_NOTARY_TEAM: ${{ secrets.APPDYNO_NOTARY_TEAM }}
           APPDYNO_UPDATE_KEY: ${{ secrets.APPDYNO_UPDATE_KEY }}
-      # before anything that cannot be taken back: the changelog's section of this version, its links made whole, as a
-      # release page is no folder
+      # before anything that cannot be taken back: the changelog's section of this version, under a heading with its day,
+      # its links made whole, as a release page is no folder. A rehearsal says what a tag would lack, and goes on
       - name: The release notes
         run: |
           version="$(node -p "require('./packages/appdyno/package.json').version")"
-          awk -v v="## $version" '$0 == v { on = 1; next } /^## / { on = 0 } on' CHANGELOG.md |
-            sed -E "s#\]\(([A-Za-z][^):]*)\)#](${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/blob/v$version/\1)#g" >"$RUNNER_TEMP/notes.md"
-          grep -q '[^[:space:]]' "$RUNNER_TEMP/notes.md"
+          if ! node packages/appdyno/scripts/release-notes.mjs "$version" >"$RUNNER_TEMP/notes.md"; then
+            test "$GITHUB_EVENT_NAME" != push
+          fi
       # what the gate's simulator job said of this commit: a release file, beside what it vouches for
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:

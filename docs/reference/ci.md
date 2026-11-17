@@ -97,6 +97,8 @@ A tag publishes, and nothing else does. `.github/workflows/release.yml` runs on 
 
 Beside the gate, the `checks` job holds the tag's commit to the release before it, on a Linux runner with the repository's history. `node packages/appdyno/scripts/catalog-diff.mjs` compares the table of every tool in [Tools](tools.md#every-tool) with the one at the newest release tag below this version. A patch release that adds a tool, an input or a value an input takes publishes nothing, and neither does a release other than a major one that takes one away or makes an input required. A rehearsal says what it found and goes on.
 
+The release notes are the changelog's section under `## <version> - YYYY-MM-DD`, written by `node packages/appdyno/scripts/release-notes.mjs`, and both languages' changelogs need that heading with its date. A tag of a version whose heading has none publishes nothing, and a rehearsal says so and goes on.
+
 What a release depends on:
 
 - The repository is public. npm generates no provenance from a private repository, even for a public package, and `appdyno update` refuses a release with none.

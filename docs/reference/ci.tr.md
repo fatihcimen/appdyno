@@ -97,6 +97,8 @@ Bir tag yayımlar, başka hiçbir şey yayımlamaz. `.github/workflows/release.y
 
 Kapının yanında `checks` job'ı, bir Linux runner'ında deponun geçmişiyle, tag'in commit'ini ondan önceki sürüme bağlı tutar. `node packages/appdyno/scripts/catalog-diff.mjs`, [Araçlar](tools.tr.md#her-araç) sayfasındaki her aracın tablosunu bu sürümün altındaki en yeni sürüm tag'indekiyle karşılaştırır. Bir araç, bir girdi ya da bir girdinin aldığı bir değer ekleyen bir yama sürümü hiçbir şey yayımlamaz; bunlardan birini çıkaran ya da bir girdiyi zorunlu kılan, major olmayan bir sürüm de. Bir prova bulduğunu söyler ve devam eder.
 
+Sürüm notları, changelog'un `## <version> - YYYY-MM-DD` başlığı altındaki bölümüdür ve onları `node packages/appdyno/scripts/release-notes.mjs` yazar; iki dilin changelog'unda da bu başlık tarihiyle bulunmalıdır. Başlığında tarih olmayan bir sürümün tag'i hiçbir şey yayımlamaz, bir prova da bunu söyler ve devam eder.
+
 Bir sürüm şunlara dayanır:
 
 - Depo herkese açıktır. npm, paket herkese açık olsa bile özel bir depodan provenance üretmez ve `appdyno update` provenance'ı olmayan bir sürümü reddeder.

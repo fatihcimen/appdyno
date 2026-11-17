@@ -205,6 +205,14 @@ describe('the workflows', () => {
     expect(release).toMatch(/name: sim-smoke[^]*device-summary\.md[^]*>SHA256SUMS/);
   });
 
+  it("write a tag's notes from its dated heading before anything that cannot be taken back", () => {
+    const release = text('release.yml');
+    expect(release).toMatch(
+      /node packages\/appdyno\/scripts\/release-notes\.mjs "\$version" >"\$RUNNER_TEMP\/notes\.md"; then\n {12}test "\$GITHUB_EVENT_NAME" != push\n/,
+    );
+    expect(release.indexOf('release-notes.mjs')).toBeLessThan(release.indexOf('npm publish'));
+  });
+
   it("hold a tag's tools to the release before, with the history to find it, and a rehearsal goes on", () => {
     const checks = /\n {2}checks:\n([^]*?)\n {2}\w/.exec(text('release.yml'))?.[1] ?? '';
     expect(checks).toContain('fetch-depth: 0');
