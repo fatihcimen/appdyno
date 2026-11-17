@@ -44,17 +44,14 @@ export function stepLine(st: FlowStep): string {
 
 /** A flow as its file; `parseFlow` reads it back. */
 export const flowText = (flow: Flow) => {
-  const headed =
-    flow.app || flow.tags.length || flow.params.length || flow.secrets.length || flow.setupFile;
-  return [
+  const head = [
     ...(flow.app ? [`app ${show(flow.app)}`] : []),
     ...(flow.tags.length > 0 ? [`tag ${flow.tags.join(' ')}`] : []),
     ...flow.params.map((p) => `param ${p}`),
     ...flow.secrets.map((p) => `secret ${p}`),
+    ...(flow.fresh ? [`fresh ${flow.fresh}`] : []),
     ...(flow.setupFile ? [`setup ${show(flow.setupFile)}`] : []),
     ...(flow.teardownFile ? [`teardown ${show(flow.teardownFile)}`] : []),
-    ...(headed || flow.teardownFile ? [''] : []),
-    ...flow.steps.map(stepLine),
-    '',
-  ].join('\n');
+  ];
+  return [...head, ...(head.length > 0 ? [''] : []), ...flow.steps.map(stepLine), ''].join('\n');
 };

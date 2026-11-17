@@ -327,7 +327,7 @@ Her değişiklik geri okunur: yanıt `changed`'i yalnızca cihaz sonra öncekind
 Bunlar bir kişinin isteyebileceği bir şeyi kaybettirir, bu yüzden her biri kişinin evet demesini bekler:
 
 - `manage_app uninstall`: uygulama ve cihazda tuttuğu her şey
-- `manage_app clear`: uygulamanın tuttuğu her şey
+- `manage_app clear`: uygulamanın tuttuğu her şey; bu yüzden bir flow'un `fresh clear` satırı da, `run_flow` altında
 - `transfer_files push`: uygulamanın şu an tuttuğu her şey; yerini klasördeki veri alır
 - `manage_app revoke`: uygulamaya verilmiş bir izin
 - `manage_app grant`: yalnızca bir iPhone'da; orada `grant` izni "sor" durumuna sıfırlar ve kişinin daha önce verdiği yanıt kaybolur. Bir simulator'ınki ve Android'inki hiçbir şey kaybettirmez ve hiçbir şey sormaz

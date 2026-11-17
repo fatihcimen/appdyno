@@ -213,6 +213,7 @@ export function toMaestro(flow: Flow): string {
     `appId: ${JSON.stringify(flow.app)}`,
     ...(flow.tags.length > 0 ? ['tags:', ...flow.tags.map((t) => `  - ${t}`)] : []),
     '---',
+    ...(flow.fresh === 'stop' ? ['- stopApp'] : flow.fresh === 'clear' ? ['- clearState'] : []),
   ];
   for (const [i, st] of flow.steps.entries()) {
     try {

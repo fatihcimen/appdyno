@@ -65,6 +65,30 @@ describe('the files a setup and a teardown come from', () => {
     expect(() => composeFlow('/f/a.flow', load)).toThrow('/f/b.flow is for two, this flow for one');
   });
 
+  it("reads a fresh line, writes it back, keeps only the starting file's, and exports it", () => {
+    const text = 'app x\nfresh stop\nsetup in.flow\n\nlaunch\n';
+    expect(parseFlow(text).fresh).toBe('stop');
+    expect(flowText(parseFlow(text))).toBe(text);
+    expect(flowText(parseFlow('fresh keep\nlaunch\n'))).toBe('fresh keep\n\nlaunch\n');
+    expect(() => parseFlow('fresh stop\nfresh clear\nlaunch\n')).toThrow('line 2: one fresh');
+    expect(() => parseFlow('fresh wipe\nlaunch\n')).toThrow('fresh is keep, stop, clear: wipe');
+    expect(() => parseFlow('fresh "stop"\nlaunch\n')).toThrow('fresh is keep, stop, clear');
+    expect(() => parseFlow('launch\nfresh stop\n')).toThrow('fresh comes before the steps');
+    // a file another one runs, or a setup, brings its steps alone, as with its own setup line
+    const load = loader({
+      '/f/a.flow': 'app x\nsetup in.flow\nrun b.flow\n',
+      '/f/b.flow': 'fresh clear\ntap id=b\n',
+      '/f/in.flow': 'fresh clear\nlaunch\n',
+    });
+    expect(composeFlow('/f/a.flow', load).fresh).toBeUndefined();
+    const own = parseFlow('app x\nfresh stop\nlaunch\n');
+    expect(toMaestro(own)).toMatch(/^appId: "x"\n---\n- stopApp\n- launchApp:/);
+    expect(toMaestro({ ...own, fresh: 'clear' })).toMatch(
+      /^appId: "x"\n---\n- clearState\n- launchApp:/,
+    );
+    expect(toMaestro({ ...own, fresh: 'keep' })).toMatch(/^appId: "x"\n---\n- launchApp:/);
+  });
+
   it('refuses a setup that runs the flow it is the start of, and an export that would drop one', () => {
     const load = loader({ '/f/a.flow': 'setup b.flow\nlaunch\n', '/f/b.flow': 'run a.flow\n' });
     expect(() => composeFlow('/f/a.flow', load)).toThrow('a flow cannot run itself');

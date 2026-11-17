@@ -30,6 +30,7 @@ import { dropRules, heldNow } from '../network-capture.js';
 import { requestsFrom } from '../network-check.js';
 import { failedSince } from '../network-watch.js';
 import { mockLine, opCall, REPLAY_WAIT_MS, SHOTS_DIR, type StepPlace } from './op-call.js';
+import { freshen } from './fresh.js';
 import { auditWithin, checkedHere, checkHere } from './own-checks.js';
 import { prepared, preparedCommand, type PreparePlace } from './prepare.js';
 import { loadRecording } from './shared.js';
@@ -50,7 +51,10 @@ export type ReplayOptions = Pick<RunOptions, 'from' | 'onStep'> & {
   evidence?: string;
   /** Where a `screenshot` step saves: ./appdyno-screenshots unless a test run keeps its own. */
   shots?: string;
-  /** A person at a terminal started this run: a `prepare` step's command, the project's own, runs with nothing asked. */
+  /**
+   * A person at a terminal started this run: a `prepare` step's command, the project's own, runs with nothing asked,
+   * as does a `fresh clear` the project or the file says.
+   */
   prepares?: boolean;
 };
 
@@ -338,6 +342,7 @@ export function flowRunner(
       began: Date.now(),
     };
     try {
+      await freshen(ctx, s, flow.fresh, at.prepares);
       const result = await runSteps(flow, executor(s, was, at), {
         from,
         values,

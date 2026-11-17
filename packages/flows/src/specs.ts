@@ -11,6 +11,14 @@ export type Spec = {
   list?: string[];
 };
 
+/**
+ * What the app is made before each go at a flow, its setup's first step included: `keep` leaves it as it is, `stop`
+ * ends it so that a launch starts it cold, `clear` empties its data too. A `fresh` line says it for a file, over what
+ * the project's `.appdyno/test.json` says for all of them.
+ */
+export const FRESH = ['keep', 'stop', 'clear'] as const;
+export type Fresh = (typeof FRESH)[number];
+
 /** Each step of a flow's file, and the words and arguments its line takes. */
 export const SPECS = {
   /** `probe`: with the view probe in the app, as `launch_app` puts it in. */

@@ -18,7 +18,7 @@ import { z } from 'zod';
 import type { ServerContext } from '../context.js';
 import { ToolError } from '../tool.js';
 import { writeNew } from '../writes.js';
-import { preparedFlow, projectRoot } from './prepare.js';
+import { preparedFlow, projectFresh, projectRoot } from './prepare.js';
 
 export const FLOW_FILE = /\.flow$/;
 
@@ -163,10 +163,15 @@ function sharedFiles(file: string): SharedFiles {
   return { setup: there(SETUP_FILE), teardown: there(TEARDOWN_FILE).reverse() };
 }
 
-/** A flow file with the flows it runs in place, and its setup and teardown: all a run, a test or an export is given. */
+/**
+ * A flow file with the flows it runs in place, its setup and teardown, and what the app is made before them, by its
+ * own `fresh` line or else its project's: all a run, a test or an export is given.
+ */
 export const readFlow = (file: string): Flow => {
   try {
-    return composeFlow(file, parsedFile, sharedFiles(file));
+    const flow = composeFlow(file, parsedFile, sharedFiles(file));
+    const fresh = flow.fresh ?? projectFresh(file);
+    return fresh ? { ...flow, fresh } : flow;
   } catch (e) {
     if (e instanceof FlowError) throw new ToolError(e.message, 'INVALID_ARGUMENT');
     throw e;

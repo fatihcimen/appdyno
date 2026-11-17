@@ -327,7 +327,7 @@ Each change is read back: the answer says `changed` only when the device then re
 These lose what a person may want, so each waits for the person's yes:
 
 - `manage_app uninstall`: the app and all it keeps on the device
-- `manage_app clear`: all the app keeps
+- `manage_app clear`: all the app keeps, and so a flow's `fresh clear` under `run_flow`
 - `transfer_files push`: all the app keeps now, which the folder's data replaces
 - `manage_app revoke`: a permission the app was given
 - `manage_app grant`: on an iPhone only, where `grant` resets the permission to ask, which loses the answer the person gave. A simulator's and Android's lose nothing and ask nothing

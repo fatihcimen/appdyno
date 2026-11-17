@@ -19,17 +19,18 @@
  *   only ios tap text="Allow Once"
  *
  * `setup shared/sign-in.flow` and `teardown shared/sign-out.flow` among the first lines name a file whose steps run
- * before and after this one's: see `composeFlow`.
+ * before and after this one's: see `composeFlow`. `fresh stop` there says what the app is made before them: see `FRESH`.
  *
  * Values of `param` and `secret` come from `--param` or the environment and are never in the file. `$${`
  * is a literal `${`. `!flag` marks a step a person should look at.
  */
 
 import { checkDeviceStep } from './device-steps.js';
-import { SPECS, type Spec } from './specs.js';
+import { FRESH, SPECS, type Fresh, type Spec } from './specs.js';
 import { FlowError, tokens, WORD, type Token } from './tokens.js';
 
 export { FlowError } from './tokens.js';
+export { FRESH, type Fresh } from './specs.js';
 
 export type FlowSelector = { id?: string; role?: string; text?: string; index?: number };
 
@@ -76,6 +77,8 @@ export type Flow = {
   /** Their steps once read in, with the folders' own: what runs before the first step, and after the last or a failure. */
   setup?: FlowStep[];
   teardown?: FlowStep[];
+  /** Its `fresh` line, or once read for a run the project's word where it has none: see `FRESH`. */
+  fresh?: Fresh;
 };
 
 export type Action = keyof typeof SPECS;
@@ -210,12 +213,18 @@ export function parseFlow(text: string): Flow {
       flow.tags.push(...tags.map((t) => t.value));
       continue;
     }
-    if (word === 'app' || word === 'param' || word === 'secret' || isPhase(word)) {
+    if (['app', 'param', 'secret', 'fresh'].includes(word) || isPhase(word)) {
       if (flow.steps.length > 0 || block)
         throw new FlowError(`${word} comes before the steps`, line);
       const value = toks[1];
       if (!value || toks.length !== 2 || value.key !== undefined)
         throw new FlowError(`${word} takes one word`, line);
+      if (word === 'fresh') {
+        if (flow.fresh !== undefined) throw new FlowError('one fresh per flow', line);
+        flow.fresh = FRESH.find((f) => f === value.value && !value.quoted);
+        if (!flow.fresh) throw new FlowError(`fresh is ${FRESH.join(', ')}: ${value.value}`, line);
+        continue;
+      }
       if (isPhase(word)) {
         const key = word === 'setup' ? 'setupFile' : 'teardownFile';
         if (flow[key] !== undefined) throw new FlowError(`one ${word} per flow`, line);

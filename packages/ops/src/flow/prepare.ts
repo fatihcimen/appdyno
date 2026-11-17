@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { run } from '@appdyno/core';
-import type { FlowStep } from '@appdyno/flows';
+import { FRESH, type FlowStep } from '@appdyno/flows';
 import { z } from 'zod';
 import { approvePrepare } from '../approval.js';
 import type { ServerContext } from '../context.js';
@@ -16,8 +16,15 @@ const CONFIG = join('.appdyno', 'test.json');
 const PREPARE_MS = 120_000;
 
 const Config = z
-  .object({ prepare: z.record(z.string(), z.union([z.array(z.string()).min(1), z.string()])) })
+  .object({
+    prepare: z.record(z.string(), z.union([z.array(z.string()).min(1), z.string()])).optional(),
+    fresh: z.enum(FRESH).optional(),
+  })
   .strict();
+
+/** What a project's file holds, as its parts say it. */
+const SHAPE =
+  'it holds {"prepare": {"a-name": ["command", "argument"]}, "fresh": "keep, stop or clear"}, each part left out at will';
 
 /**
  * A project's root for a flow in `dir`: the nearest folder at or above it that holds `.appdyno` or `.git`; with
@@ -30,21 +37,30 @@ export function projectRoot(dir: string) {
   }
 }
 
-/** What the project of a flow's file names, a command or a flow each, and where. */
-function prepares(file: string) {
+/** The project's file of a flow's file, where it is, and what it says: nothing where there is none. */
+function projectOf(file: string) {
   const root = projectRoot(dirname(resolve(file)));
   const config = join(root, CONFIG);
-  if (!existsSync(config)) return { root, config, named: undefined };
+  if (!existsSync(config)) return { root, config, said: undefined };
   try {
-    return { root, config, named: Config.parse(JSON.parse(readFileSync(config, 'utf8'))).prepare };
+    return { root, config, said: Config.parse(JSON.parse(readFileSync(config, 'utf8'))) };
   } catch (e) {
     throw new ToolError(
       `${config}: ${e instanceof z.ZodError ? z.prettifyError(e) : (e as Error).message}`,
       'INVALID_ARGUMENT',
-      'it holds {"prepare": {"a-name": ["command", "argument"]}}',
+      SHAPE,
     );
   }
 }
+
+/** What the project of a flow's file names, a command or a flow each, and where. */
+function prepares(file: string) {
+  const { root, config, said } = projectOf(file);
+  return { root, config, named: said && (said.prepare ?? {}) };
+}
+
+/** What the project says of the app before each go at its flows, where it says it. */
+export const projectFresh = (file: string) => projectOf(file).said?.fresh;
 
 /** The flow a `prepare` step's name stands for, where the project names one: its steps go in the step's place. */
 export function preparedFlow(st: FlowStep, file: string): string | undefined {
@@ -62,7 +78,7 @@ export function preparedCommand(st: FlowStep, file: string) {
     throw new ToolError(
       `${st.file ?? file}:${st.line}: ${named ? `${config} names no preparation ${name}: ${Object.keys(named).join(', ') || 'it names none'}` : `prepare ${name} needs ${config}, which is not there`}`,
       'NOT_FOUND',
-      'it holds {"prepare": {"a-name": ["command", "argument"]}}: a flow names a preparation, and only the project says what it runs',
+      `${SHAPE}: a flow names a preparation, and only the project says what it runs`,
     );
   const [command, ...args] = argv as [string, ...string[]];
   return { root, config, name, command, args, line: argv.join(' ') };
