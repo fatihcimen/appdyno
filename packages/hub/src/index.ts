@@ -16,3 +16,11 @@ export {
   type PathStep,
   type StepNote,
 } from './path-checks.js';
+export {
+  CAPABILITY_WORDS,
+  deviceKind,
+  seenLine,
+  seenOn,
+  type DeviceKind,
+  type Seen,
+} from './path-verified.js';
