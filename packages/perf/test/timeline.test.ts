@@ -157,6 +157,35 @@ describe('the page', () => {
     expect(html).not.toContain('<video');
   });
 
+  it("draws a wrapped run's spans and the app's work apart from its waiting, and says it holds the spans' names", () => {
+    const html = renderTimeline(
+      timeline({
+        spans: {
+          marks: [
+            { at: FROM + 1_000, ms: 4_000, name: 'checkout.pay', activeMs: 1_200 },
+            { at: FROM + 6_000, ms: 4_000, name: 'list.crash', open: true },
+          ],
+        },
+        busy: { marks: [{ at: FROM + 1_200, ms: 1_200 }] },
+      }),
+    );
+    expect(html).toContain('checkout.pay: 4 s, the app at work 1.2 s of it');
+    expect(html).toContain('list.crash: 4 s, closed for it: it had no end of its own');
+    expect(html).toContain('App at work');
+    expect(html).toContain('the rest: waiting');
+    expect(html).toContain('2 spans, named by the run');
+    // a page of no wrapped run has neither row
+    expect(renderTimeline(timeline())).not.toContain('App at work');
+  });
+
+  it("says why the app's work could not be seen, where it could not", () => {
+    const why = 'no frames (no source) and no CPU reading (not read here)';
+    const html = renderTimeline(
+      timeline({ spans: { marks: [] }, busy: { marks: [], absent: why } }),
+    );
+    expect(html).toContain(why);
+  });
+
   it('draws thousands of frames small', () => {
     const marks = Array.from({ length: 10_800 }, (_, i) => ({ at: FROM + i * 16, ms: 16 }));
     const html = renderTimeline(timeline({ to: FROM + 172_800, frames: { marks } }));

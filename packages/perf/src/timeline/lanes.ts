@@ -1,6 +1,7 @@
 import { esc } from '@appdyno/core';
+import { withDigits } from '../dashboard/format.js';
 import { chip } from '../dashboard/marks.js';
-import type { Span, Timeline, TimelineRow } from './model.js';
+import type { MarkedSpan, Span, Timeline, TimelineRow } from './model.js';
 
 /** A plot's own units: it stretches to the page, and what is drawn in it does not care how wide that is. */
 const WIDTH = 1000;
@@ -63,12 +64,46 @@ function lane<T>(name: string, row: TimelineRow<T>, plot: () => string, info?: s
   return `<div class="lane"${note}><div class="name">${esc(name)}${info ? `<span class="m">${esc(info)}</span>` : ''}</div><div class="track">${body}</div></div>`;
 }
 
+const seconds = (ms: number) => `${withDigits(ms / 1_000, 1)} s`;
+
+const spanTitle = (m: MarkedSpan) =>
+  `${m.name}: ${seconds(m.ms)}${m.activeMs === undefined ? '' : `, the app at work ${seconds(m.activeMs)} of it`}${m.open ? ', closed for it: it had no end of its own' : ''}`;
+
+/** A wrapped run's spans, a few rows deep as they nest, and the stretches its app was at work. */
+function spanLanes(t: Timeline, p: Plot) {
+  const { spans, busy } = t;
+  return [
+    ...(spans
+      ? [
+          lane('Spans', spans, () =>
+            spans.marks
+              .map((m, i) =>
+                span(p, m, m.open ? 'tick' : 'step', 4 + (i % 3) * 12, 10, spanTitle(m)),
+              )
+              .join(''),
+          ),
+        ]
+      : []),
+    ...(busy
+      ? [
+          lane(
+            'App at work',
+            busy,
+            () => busy.marks.map((m) => span(p, m, 'touch')).join(''),
+            'the rest: waiting',
+          ),
+        ]
+      : []),
+  ];
+}
+
 /** Every row of the page, on one scale. Click anywhere on a plot to go to that moment. */
 export function lanes(t: Timeline) {
   const p = plotOf(t);
   const log = t.logs.marks;
   const spoken = log.flatMap(({ at, level }) => (level ? [{ at, level }] : []));
   return [
+    ...spanLanes(t, p),
     lane('Touches', t.touches, () => t.touches.marks.map((m) => span(p, m, 'touch')).join('')),
     lane('Steps', t.steps, () =>
       t.steps.marks.map((m) => span(p, m, m.ok ? 'step' : 'late', 8, HEIGHT - 16, m.name)).join(''),

@@ -96,6 +96,9 @@ function holds(t: Timeline) {
       ? [`${t.network.marks.length} requests: ${t.network.note ?? 'their names and timings'}`]
       : []),
     ...(t.steps.marks.length ? [`${t.steps.marks.length} steps, by name`] : []),
+    ...(t.spans?.marks.length
+      ? [`${t.spans.marks.length} spans, named by the run's marks and test cases`]
+      : []),
   ];
   return `<details class="note"><summary>What this file holds: read it before you send it</summary><ul class="holds">${items
     .map((i) => `<li>${esc(i)}</li>`)

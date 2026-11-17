@@ -149,13 +149,15 @@ export const KINDS = {
 
 /**
  * Those, and what is named at run time: a launch's phases, which answer `launch-why`; a journey's whole and its steps,
- * which answer `journey`; XCTest's own metrics, which answer no row and show as rows of their own.
+ * which answer `journey`; XCTest's own metrics, and the spans of a wrapped run, which answer no row and show as rows of
+ * their own.
  */
 export type Kind =
   | keyof typeof KINDS
   | `launch.phase.${string}_ms`
   | `journey.${string}`
   | `xct.${string}`
+  | `wrap.${string}`
   | `memory.anon_swap.${string}`
   | `memory.bitmap.${string}`;
 
@@ -164,7 +166,7 @@ export const isPhase = (kind: string) => kind.startsWith('launch.phase.');
 /** A kind a run may keep, as `Kind` has it: what a budget is set on. */
 export const isKind = (kind: string) =>
   Object.hasOwn(KINDS, kind) ||
-  /^(launch\.phase\..+_ms|journey\..+|xct\..+|memory\.(anon_swap|bitmap)\..+)$/.test(kind);
+  /^(launch\.phase\..+_ms|journey\..+|xct\..+|wrap\..+|memory\.(anon_swap|bitmap)\..+)$/.test(kind);
 
 /** A start's phase as it is kept. */
 export const phaseKind = (phase: string): Kind =>

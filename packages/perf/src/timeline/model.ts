@@ -8,6 +8,8 @@ export type Span = { at: number; ms: number };
 export type TimelineRow<T> = { marks: T[]; absent?: string; note?: string };
 
 export type FrameSpan = Span & { late?: boolean };
+/** A stretch a run was marked into, by a mark or a test case; `activeMs` of it the app was at work, where that was seen. */
+export type MarkedSpan = Span & { name: string; activeMs?: number; open?: boolean };
 export type StepSpan = Span & { name: string; ok: boolean };
 /** A long stop of the main thread that no frame shows: `how` says what saw it. */
 export type StallSpan = Span & { how: string };
@@ -65,6 +67,9 @@ export type Timeline = {
   traffic: TimelineRow<TrafficSample>;
   logs: TimelineRow<LogLine>;
   memory: TimelineRow<MemorySample>;
+  /** A wrapped run's spans, and the stretches its app was at work in: the rest of the time it waited. */
+  spans?: TimelineRow<MarkedSpan>;
+  busy?: TimelineRow<Span>;
 };
 
 /** What a frame this long is called, where a source calls none late: a screen that visibly stopped. */
