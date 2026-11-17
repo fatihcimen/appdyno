@@ -183,6 +183,13 @@ static BOOL isText(NSString *type) {
   return type && [type rangeOfString:@"^text/|json|xml|javascript|x-www-form-urlencoded|graphql" options:NSRegularExpressionSearch | NSCaseInsensitiveSearch].location != NSNotFound;
 }
 
+/// Bytes as text: a cut may fall inside a character, and the text then ends at the one before; no UTF-8, as Latin-1.
+static NSString *textOf(NSData *body) {
+  NSString *text = nil;
+  for (NSUInteger cut = 0; !text && cut < 4 && cut < body.length; cut++) text = [[NSString alloc] initWithData:[body subdataWithRange:NSMakeRange(0, body.length - cut)] encoding:NSUTF8StringEncoding];
+  return text ?: [[NSString alloc] initWithData:body encoding:NSISOLatin1StringEncoding];
+}
+
 /// A body as the detail keeps it: its text to the cap where its type is one, and its size and type always.
 static void keepBody(NSMutableDictionary *detail, NSString *key, NSData *body, int64_t size, NSString *type) {
   detail[[key stringByAppendingString:@"BodySize"]] = @(size);
@@ -194,10 +201,73 @@ static void keepBody(NSMutableDictionary *detail, NSString *key, NSData *body, i
     }
     bodiesKept += body.length;
   }
-  NSString *text = nil;
-  // a cut may fall inside a character: it ends at the one before
-  for (NSUInteger cut = 0; !text && cut < 4 && cut < body.length; cut++) text = [[NSString alloc] initWithData:[body subdataWithRange:NSMakeRange(0, body.length - cut)] encoding:NSUTF8StringEncoding];
-  detail[[key stringByAppendingString:@"Body"]] = text ?: [[NSString alloc] initWithData:body encoding:NSISOLatin1StringEncoding];
+  detail[[key stringByAppendingString:@"Body"]] = textOf(body);
+}
+
+/**
+ * A message of the socket or stream of `number`: a line of the log that counts it, and with `keeps` its text in a file
+ * of that connection's beside the bodies, to 64 kB, within the capture's 20 MB, which the line names. A binary one, or
+ * one past the cap, by its size alone.
+ */
+static void writeMessage(int number, NSString *dir, NSString *type, NSUInteger bytes, NSData *text, NSString *event, BOOL keeps) {
+  NSNumber *at = @([[NSDate date] timeIntervalSince1970] * 1000);
+  NSMutableDictionary *line = [@{@"msg": @(number),
+                                 @"at": at,
+                                 @"dir": dir,
+                                 @"type": type} mutableCopy];
+  NSData *cut = [type isEqual:@"binary"] ? nil : [text subdataWithRange:NSMakeRange(0, MIN(text.length, kBodyCap))];
+  @synchronized(lock) {
+    if (keeps && logFd >= 0 && bodiesKept + (int64_t)cut.length <= kCaptureCap) {
+      bodiesKept += cut.length;
+      NSString *name = [NSString stringWithFormat:@"%d-%d", getpid(), number];
+      NSMutableDictionary *record = [@{@"at": at,
+                                       @"dir": dir,
+                                       @"type": type,
+                                       @"bytes": @(bytes)} mutableCopy];
+      if (cut) record[@"text"] = textOf(cut);
+      if (event) record[@"event"] = event;
+      NSMutableData *json = [[NSJSONSerialization dataWithJSONObject:record options:0 error:nil] mutableCopy];
+      [json appendBytes:"\n" length:1];
+      int fd = open([NSString stringWithFormat:@"%@/bodies/%@.messages.jsonl", folder, name].fileSystemRepresentation, O_WRONLY | O_CREAT | O_APPEND, 0600);
+      if (fd >= 0 && write(fd, json.bytes, json.length) == (ssize_t)json.length) line[@"said"] = name;
+      if (fd >= 0) close(fd);
+    }
+  }
+  writeEntry(line);
+}
+
+/** Where the first blank line of `data` starts, and how long it is, whichever line end a server writes; none: NSNotFound. */
+static NSRange blankLine(NSData *data) {
+  NSRange first = NSMakeRange(NSNotFound, 0);
+  for (NSString *end in @[@"\r\n\r\n", @"\n\n", @"\r\r"]) {
+    NSRange at = [data rangeOfData:[end dataUsingEncoding:NSUTF8StringEncoding] options:0 range:NSMakeRange(0, data.length)];
+    if (at.location < first.location) first = at;
+  }
+  return first;
+}
+
+/**
+ * Each whole event of a stream of server-sent events that `rest` holds, taken out of it: its name where it has one, its
+ * data's lines joined, and its size as it came. A comment, or an event with no `data:`, is none. What is held past
+ * 1 MB with no event's end is let go.
+ */
+static void eventsIn(NSMutableData *rest, void (^each)(NSString *event, NSData *data, NSUInteger bytes)) {
+  for (NSRange end = blankLine(rest); end.location != NSNotFound; end = blankLine(rest)) {
+    NSString *block = textOf([rest subdataWithRange:NSMakeRange(0, end.location)]) ?: @"";
+    [rest replaceBytesInRange:NSMakeRange(0, NSMaxRange(end)) withBytes:NULL length:0];
+    NSString *name = nil;
+    NSMutableArray<NSString *> *data = [NSMutableArray array];
+    for (NSString *line in [block componentsSeparatedByCharactersInSet:NSCharacterSet.newlineCharacterSet]) {
+      NSRange colon = [line rangeOfString:@":"];
+      NSString *field = colon.location == NSNotFound ? line : [line substringToIndex:colon.location];
+      NSString *value = colon.location == NSNotFound ? @"" : [line substringFromIndex:NSMaxRange(colon)];
+      if ([value hasPrefix:@" "]) value = [value substringFromIndex:1];
+      if ([field isEqual:@"event"]) name = value;
+      else if ([field isEqual:@"data"]) [data addObject:value];
+    }
+    if (data.count) each(name, [[data componentsJoinedByString:@"\n"] dataUsingEncoding:NSUTF8StringEncoding], end.location);
+  }
+  if (rest.length > 1024 * 1024) rest.length = 0;
 }
 
 static NSData *drained(NSInputStream *stream) {

@@ -50,6 +50,8 @@ static AppdynoNetRouter *router;
 @property(nonatomic) int64_t left;
 /// The end the probe gave it, in place of its task's: a stall's, or a cut's.
 @property(atomic, strong) NSError *ending;
+/// A stream of server-sent events: what has come of an event not yet whole.
+@property(nonatomic, strong) NSMutableData *events;
 @end
 
 @implementation AppdynoNetProtocol
@@ -184,6 +186,9 @@ static AppdynoNetRouter *router;
 - (void)received:(NSURLResponse *)response {
   self.answer = [response isKindOfClass:NSHTTPURLResponse.class] ? (NSHTTPURLResponse *)response : nil;
   if (self.keeps && isText([self.answer valueForHTTPHeaderField:@"Content-Type"])) self.kept = [NSMutableData data];
+  // a stream of events, each read as it comes, as the session hands it over opened
+  NSString *type = [self.answer valueForHTTPHeaderField:@"Content-Type"] ?: @"";
+  if ([type rangeOfString:@"text/event-stream" options:NSAnchoredSearch | NSCaseInsensitiveSearch].location == 0) self.events = [NSMutableData data];
   [self pace:0
         then:^{
           [self.client URLProtocol:self didReceiveResponse:response cacheStoragePolicy:NSURLCacheStorageNotAllowed];
@@ -216,6 +221,12 @@ static AppdynoNetRouter *router;
   if ([self.failing isEqual:@"cut"]) self.left -= data.length;
   if (cut) [self endWith:NSURLErrorNetworkConnectionLost saying:@"its body cut half way, then the connection closed"];
   self.received += data.length;
+  if (self.events) {
+    [self.events appendData:data];
+    eventsIn(self.events, ^(NSString *event, NSData *text, NSUInteger bytes) {
+      writeMessage(self.number, @"in", @"event", bytes, text, event, self.keeps);
+    });
+  }
   if (self.kept.length < kBodyCap) [self.kept appendData:[data subdataWithRange:NSMakeRange(0, MIN(data.length, kBodyCap - self.kept.length))]];
   [self pace:data.length
         then:^{

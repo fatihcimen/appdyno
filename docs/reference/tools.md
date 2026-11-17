@@ -576,7 +576,9 @@ A rule also takes a request by `has=` (the request's body, as above) and `when="
 
 Limits: a WebSocket task is left to the system, so it opens as it does without the probe and none of it is listed; a request body sent as a stream is read for `has=` and `bodies` only up to 64 kB and only where it states its length.
 
-From sources and not tried here: Server-Sent Events show in flight until they end; gRPC over its own transport and media loaded by AVPlayer are not seen; React Native's `fetch` is URLSession and is seen, its WebSocket is not; Flutter's `dart:io` is not seen, and an app on `cupertino_http` is.
+A stream of server-sent events is listed `open` and read event by event as it comes, as a URLSession stream was on iOS 26.5.
+
+From sources and not tried here: gRPC over its own transport and media loaded by AVPlayer are not seen; React Native's `fetch` is URLSession and is seen, its WebSocket is not; Flutter's `dart:io` is not seen, and an app on `cupertino_http` is.
 
 Under the probe, requests go through one session of the default configuration, so connection limits, HTTP/3 choice and cache may differ from the app's own.
 

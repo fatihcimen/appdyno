@@ -576,7 +576,9 @@ Bir kural isteği `has=` (isteğin gövdesi, yukarıdaki gibi) ve `when="Name: v
 
 Sınırlar: bir WebSocket görevi sisteme bırakılır, bu yüzden probe yokken olduğu gibi açılır ve listede görünmez; akış olarak gönderilen bir istek gövdesi `has=` ve `bodies` için yalnızca 64 kB'ye kadar ve yalnızca uzunluğunu belirttiğinde okunur.
 
-Kaynaklardan, burada denenmedi: Server-Sent Events bitene kadar yolda görünür; kendi taşıması üzerinden gRPC ve AVPlayer'ın yüklediği medya görünmez; React Native'in `fetch`'i URLSession'dır ve görünür, WebSocket'i görünmez; Flutter'ın `dart:io`'su görünmez, `cupertino_http` kullanan bir uygulama görünür.
+Bir server-sent events akışı `open` olarak listelenir ve geldikçe olay olay okunur; iOS 26.5'te bir URLSession akışında böyle görüldü.
+
+Kaynaklardan, burada denenmedi: kendi taşıması üzerinden gRPC ve AVPlayer'ın yüklediği medya görünmez; React Native'in `fetch`'i URLSession'dır ve görünür, WebSocket'i görünmez; Flutter'ın `dart:io`'su görünmez, `cupertino_http` kullanan bir uygulama görünür.
 
 Probe altında istekler varsayılan yapılandırmanın tek bir oturumundan geçer; bu yüzden bağlantı sınırları, HTTP/3 seçimi ve önbellek uygulamanınkinden farklı olabilir.
 
