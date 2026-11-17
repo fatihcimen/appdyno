@@ -8,14 +8,16 @@ import WebKit
 /// Config goes by a session whose configuration adds headers and gives up after two seconds; Pin by a session whose
 /// delegate refuses every server's certificate, as an app that pins refuses all but its own; Others makes what no
 /// protocol of the URL loading system carries: a web view, a background session's configuration, and a WebSocket task
-/// to the address typed.
+/// to the address typed. Socket opens a WebSocket there, sends a text and three bytes, and counts what comes back;
+/// Events reads a stream of server-sent events as they come. A failure's code says which kind it was.
 struct NetworkScreen: View {
     @State private var url = ProcessInfo.processInfo.environment["APPDYNO_FIXTURE_FETCH_URL"] ?? ""
     @State private var result = ""
     @State private var answer = ""
+    @State private var code = ""
 
     private enum Way: String, CaseIterable {
-        case fetch, post, upload, config, pin, others
+        case fetch, post, upload, config, pin, others, socket, events
     }
 
     var body: some View {
@@ -24,13 +26,17 @@ struct NetworkScreen: View {
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
                 .accessibilityIdentifier("url_input")
-            HStack(spacing: 16) {
-                ForEach(Way.allCases, id: \.self) { way in
-                    Button(way.rawValue.capitalized) { send(way) }.accessibilityIdentifier(way.rawValue)
+            // two rows: eight in one are cut on a narrow screen
+            ForEach([Array(Way.allCases.prefix(4)), Array(Way.allCases.dropFirst(4))], id: \.self) { row in
+                HStack(spacing: 16) {
+                    ForEach(row, id: \.self) { way in
+                        Button(way.rawValue.capitalized) { send(way) }.accessibilityIdentifier(way.rawValue)
+                    }
                 }
             }
             Text(result).accessibilityIdentifier("fetch_result")
             Text(answer).accessibilityIdentifier("fetch_body")
+            Text(code).accessibilityIdentifier("fetch_code")
             Spacer()
         }
         .padding()
@@ -66,7 +72,9 @@ struct NetworkScreen: View {
             request.setValue("text/plain", forHTTPHeaderField: "Content-Type")
             request.setValue(String(body.count), forHTTPHeaderField: "Content-Length")
             request.httpBodyStream = InputStream(data: body)
-        case .fetch, .config, .pin, .others:
+        case .events:
+            request.setValue("text/event-stream", forHTTPHeaderField: "Accept")
+        case .fetch, .config, .pin, .others, .socket:
             break
         }
         return request
@@ -76,23 +84,31 @@ struct NetworkScreen: View {
         guard let address = URL(string: url) else { result = "failed: not a URL"; return }
         result = ""
         answer = ""
-        if way == .others {
-            others(address)
-            return
+        code = ""
+        switch way {
+        case .others: others(address)
+        case .socket: socket(address)
+        case .events: events(request(way, to: address))
+        case .fetch, .post, .upload, .config, .pin: fetch(way, address)
         }
+    }
+
+    private func fetch(_ way: Way, _ address: URL) {
         let started = Date()
         session(way).dataTask(with: request(way, to: address)) { data, response, error in
-            let code = (response as? HTTPURLResponse)?.statusCode ?? 0
+            let status = (response as? HTTPURLResponse)?.statusCode ?? 0
             let took = Int(Date().timeIntervalSince(started) * 1000)
             let text = error.map { "failed: \($0.localizedDescription) in \(took) ms" }
-                ?? "fetched \(code) \(data?.count ?? 0) in \(took) ms"
+                ?? "fetched \(status) \(data?.count ?? 0) in \(took) ms"
             // the start of what came, where it says it is text: a body of bytes says nothing here
             let type = (response as? HTTPURLResponse)?.value(forHTTPHeaderField: "Content-Type") ?? ""
             let isText = type.contains("text") || type.contains("json")
             let words = isText ? data.flatMap { String(data: $0.prefix(160), encoding: .utf8) } ?? "" : ""
+            let failure = (error as NSError?).map { "error \($0.code)" } ?? ""
             DispatchQueue.main.async {
                 result = text
                 answer = words
+                code = failure
             }
         }.resume()
     }
@@ -119,6 +135,57 @@ extension NetworkScreen {
             DispatchQueue.main.async { answer = words }
         }
         task.resume()
+    }
+}
+
+extension NetworkScreen {
+    /// A WebSocket to the address typed, as ws or wss: a text and three bytes sent, and what comes back counted.
+    fileprivate func socket(_ address: URL) {
+        var parts = URLComponents(url: address, resolvingAgainstBaseURL: false)
+        parts?.scheme = address.scheme == "https" ? "wss" : "ws"
+        guard let url = parts?.url else { return }
+        let task = session(.socket).webSocketTask(with: url)
+        task.resume()
+        task.send(.string("hello")) { _ in }
+        task.send(.data(Data([1, 2, 3]))) { _ in }
+        result = "socket open"
+        receive(task, got: 0)
+    }
+
+    /// Each message as it comes, and the socket's end with its code.
+    private func receive(_ task: URLSessionWebSocketTask, got: Int) {
+        task.receive { message in
+            DispatchQueue.main.async {
+                switch message {
+                case .success(.string(let text)): result = "socket got \(got + 1): \(text)"
+                case .success: result = "socket got \(got + 1): bytes"
+                case .failure(let error):
+                    result = "socket ended after \(got): \(error.localizedDescription)"
+                    code = "error \((error as NSError).code)"
+                    return
+                }
+                receive(task, got: got + 1)
+            }
+        }
+    }
+
+    /// A stream of server-sent events, each `data:` line counted as it comes, until the server ends it.
+    fileprivate func events(_ request: URLRequest) {
+        Task {
+            var count = 0
+            do {
+                let (bytes, _) = try await session(.events).bytes(for: request)
+                result = "events open"
+                for try await line in bytes.lines where line.hasPrefix("data:") {
+                    count += 1
+                    result = "events \(count): \(line.dropFirst(5).trimmingCharacters(in: .whitespaces))"
+                }
+                result = "events ended after \(count)"
+            } catch {
+                result = "events failed after \(count): \(error.localizedDescription)"
+                code = "error \((error as NSError).code)"
+            }
+        }
     }
 }
 

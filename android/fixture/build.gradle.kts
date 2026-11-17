@@ -52,4 +52,6 @@ dependencies {
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.foundation:foundation")
+    // the client most apps make requests with, WebSockets and streams included: in this test app alone
+    implementation("com.squareup.okhttp3:okhttp:4.12.0")
 }
