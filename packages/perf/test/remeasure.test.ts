@@ -48,19 +48,25 @@ const slower = (run: PerfRecord[], ms: number) =>
 /** The three runs of the Android history measured under no load. */
 const quietAndroid = [at(android, 0), at(android, 1), at(android, 6)];
 
-/** A fake `measure`: what it hands back, one go at a time, and a clock that moves 40 s a go. */
-function goes(runs: PerfRecord[][]) {
+/**
+ * A fake `measure`: what it hands back, one go at a time, `null` for a wait that ran out, and a clock that moves 40 s a
+ * go, or what was left where that is less.
+ */
+function goes(runs: (PerfRecord[] | null)[]) {
   const clock = { ms: 0 };
-  let n = 0;
+  const left: number[] = [];
   return {
-    measure: () => {
-      clock.ms += 40_000;
-      return Promise.resolve(must(runs[n++], 'a run to measure again'));
+    measure: (leftMs: number) => {
+      clock.ms += Math.min(40_000, leftMs);
+      const run = runs[left.push(leftMs) - 1];
+      if (run === undefined) throw new Error('no run to measure again');
+      return Promise.resolve(run ?? undefined);
     },
     now: () => clock.ms,
     get measured() {
-      return n;
+      return left.length;
     },
+    left,
   };
 }
 
@@ -163,7 +169,7 @@ describe('deciding on recorded histories', () => {
     );
   });
 
-  it('measures again at most 3 times, and begins none past its time', async () => {
+  it('measures again at most 3 times, all within its time', async () => {
     const base = baselineOf(quietAndroid);
     const key = keyOf(android);
     const loudRun = slower(at(android, 5), 1_500);
@@ -185,7 +191,18 @@ describe('deciding on recorded histories', () => {
       withinMs: 60_000,
       ...late,
     });
-    expect(late.measured).toBe(2);
-    expect(timed.says).toMatch(/; not again: 1 minute passed$/);
+    // each go is given what is left of the minute, so that its wait for a quiet Mac cannot outlast it
+    expect(late.left).toEqual([60_000, 20_000]);
+    expect(timed.says).toMatch(
+      /^measured again twice in 60 s: still noisy launch\.ttid_ms .*; not again: 1 minute passed$/,
+    );
+    // a wait that ran out measured nothing, and says so
+    const quietNever = goes([null]);
+    const waited = await remeasure({ key, run: loudRun, baseline: base, rules: [], ...quietNever });
+    expect([quietNever.measured, waited.goes, waited.says]).toEqual([
+      1,
+      1,
+      'not measured again: 10 minutes passed',
+    ]);
   });
 });

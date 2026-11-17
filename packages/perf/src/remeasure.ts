@@ -60,15 +60,16 @@ const timesWord = (n: number) => (n === 1 ? 'once' : n === 2 ? 'twice' : `${n} t
 
 /**
  * A key's run judged, and while it is `curable`, measured again and judged on every go pooled, newest first: at most
- * `times` more goes (`REMEASURE`), and none begun past `withinMs` from the start. `measure` is the caller's: it waits
- * for a quiet Mac and a cool device, measures the same again, keeps the run, and gives back its records.
+ * `times` more goes (`REMEASURE`), all within `withinMs`. `measure` is the caller's: within the time it is given, it
+ * waits for a quiet Mac and a cool device, measures the same again, keeps the run and gives back its records, or
+ * gives back none where its wait ran out.
  */
 export async function remeasure(o: {
   key: RunKey;
   run: PerfRecord[];
   baseline: Baseline | undefined;
   rules: BudgetRule[];
-  measure: () => Promise<PerfRecord[]>;
+  measure: (leftMs: number) => Promise<PerfRecord[] | undefined>;
   times?: number;
   withinMs?: number;
   now?: () => number;
@@ -80,26 +81,28 @@ export async function remeasure(o: {
   const goes = [o.run];
   const judge = () => reportKey(o.key, pooled(goes), o.baseline, o.rules);
   let report = judge();
-  const late = () => now() - start >= withinMs;
-  while (goes.length <= times && curable(report, o.baseline) && !late()) {
-    goes.unshift(await o.measure());
+  let late = false;
+  while (goes.length <= times && curable(report, o.baseline)) {
+    const leftMs = withinMs - (now() - start);
+    const run = leftMs > 0 ? await o.measure(leftMs) : undefined;
+    late = !run;
+    if (!run) break;
+    goes.unshift(run);
     report = judge();
   }
   const again = goes.length - 1;
-  if (again === 0) return { report, goes: 1 };
+  const minutes = Math.round(withinMs / 60_000);
+  const passed = `${minutes} ${minutes === 1 ? 'minute' : 'minutes'} passed`;
+  if (again === 0)
+    return { report, goes: 1, ...(late && { says: `not measured again: ${passed}` }) };
   const outcome = outcomeOf(report);
   const end =
     outcome === 'inconclusive'
       ? `still ${String(reasonsOf([report])[0])}`
       : `${outcome}, on ${goes.length} goes pooled`;
-  const minutes = Math.round(withinMs / 60_000);
-  const stopped =
-    again < times && curable(report, o.baseline)
-      ? `; not again: ${minutes} ${minutes === 1 ? 'minute' : 'minutes'} passed`
-      : '';
   return {
     report,
     goes: goes.length,
-    says: `measured again ${timesWord(again)} in ${Math.round((now() - start) / 1000)} s: ${end}${stopped}`,
+    says: `measured again ${timesWord(again)} in ${Math.round((now() - start) / 1000)} s: ${end}${late ? `; not again: ${passed}` : ''}`,
   };
 }
