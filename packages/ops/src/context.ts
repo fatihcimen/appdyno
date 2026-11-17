@@ -4,7 +4,6 @@ import {
   kindOf,
   must,
   readState,
-  reportProgress,
   stateDir,
   thisOwner,
   writeState,
@@ -18,41 +17,11 @@ import { z } from 'zod';
 import { claim, holder, release } from './claims.js';
 import { endSession, leftHere, sweep, type Taken } from './leftovers.js';
 import { inputGuard } from './apps-guard.js';
+import type { ContextOptions, Person } from './context-options.js';
+import { DeviceOpener } from './device-open.js';
 import { APP_ID, byPerson, checkApp, checkLaunch, type Policy } from './policy.js';
 import { Session } from './session.js';
 import { refused, ToolError } from './tool.js';
-
-/** How a person is reached, and what a client is called to one. */
-type Person = {
-  /** A server run --silent: a request for a person sounds nowhere, in a window or out of one. */
-  silent?: boolean;
-  /** Reaches a person when there is no window to show a request in. */
-  alertPerson?: (reason: string) => void;
-  /** What a person calls the client that named itself this. */
-  clientNamed?: (said: string) => string;
-};
-
-/** Where measures, baselines and a command line's state are kept, and what traces may take. */
-type Storage = {
-  /** Where measurements and their raw outputs are stored (this machine only). */
-  measurements?: string;
-  /** The project's baselines and budgets. */
-  perf?: string;
-  /** What traces and heap dumps may take on this Mac, in GB: `--trace-limit-gb`, `APPDYNO_TRACE_LIMIT_GB`. */
-  traceLimitGb?: number;
-  /** Only a user's own entry point sets this: a kept run looks at what traces take. */
-  autoPrune?: boolean;
-  /** A file to keep the selection and the diff baseline in between processes (the command line). */
-  remember?: string;
-};
-
-/** Holding a device for the session, refusing one another live process holds. */
-type Claims = {
-  /** Use a device another process holds. */
-  share: boolean;
-  /** How this caller shares one, where it is not a server's way. */
-  how?: string;
-};
 
 const Saved = z.object({
   serial: z.string(),
@@ -81,30 +50,7 @@ export class ServerContext {
     policy: Policy,
     /** Listed in this order; of those that handle a serial, the last one opens it. */
     readonly providers: DeviceProvider[],
-    readonly options: {
-      device?: string;
-      app?: string;
-      storage?: Storage;
-      /** What a flight recorder keeps, from a person's own flag: an agent is not the one to ask for more of a screen. */
-      flightSeconds?: number;
-      /** Whole URLs in a timeline, query and all, from a person's own flag: it is a file that gets sent to people. */
-      fullUrls?: boolean;
-      claims?: Claims;
-      /** This process as a holder and as the owner of what a session leaves, as it is shown. */
-      tool?: string;
-      /** This tool's version, as a test run's record names it. */
-      version?: string;
-      /** How to run this tool again, for a window that outlives the call that opened it. */
-      mirrorCommand?: string[];
-      person?: Person;
-      /**
-       * Where a flow's names find a value no param and no env file gives: a person's own command line's environment. A
-       * server has none, as its own environment is no flow's to type.
-       */
-      env?: Record<string, string | undefined>;
-      /** A person's own `--update-baselines`: a flow's `visual` steps save their baselines in place of comparing. */
-      updateBaselines?: boolean;
-    } = {},
+    readonly options: ContextOptions = {},
   ) {
     this.policy = { ...policy, secrets: [...policy.secrets] };
     this.person = options.person ?? {};
@@ -176,8 +122,8 @@ export class ServerContext {
     return need && { need, ...NEEDS[need] };
   }
 
-  /** Driver objects warmed before their session opened: it takes the same one. */
-  private readonly warmed = new Map<string, Device>();
+  /** Driver objects on their way to a session. */
+  private readonly opener = new DeviceOpener((serial) => this.deviceFor(serial));
 
   /**
    * What a first call on a selected device needs, started in the background: a simulator's helpers took about 400 ms of a
@@ -185,46 +131,16 @@ export class ServerContext {
    * drive is left for its call to refuse.
    */
   warm(serial: string) {
-    if (this.sessions.has(serial) || this.warmed.has(serial) || !this.allowed(serial)) return;
+    if (this.sessions.has(serial) || !this.allowed(serial)) return;
     // what another process holds, its runner with it, is left to it until a call here says otherwise
     const other = this.heldBy(serial);
     if (other && other.pid !== process.pid) return;
-    try {
-      const device = this.deviceFor(serial);
-      this.warmed.set(serial, device);
-      device.warm?.(this.options.app ?? this.saved?.app);
-    } catch {
-      // no driver takes it: its first call says so
-    }
+    this.opener.warm(serial, this.options.app ?? this.saved?.app);
   }
-
-  private async open(serial: string, launching: string | undefined, app?: string): Promise<Device> {
-    const device = this.warmed.get(serial) ?? this.deviceFor(serial);
-    this.warmed.delete(serial);
-    device.warm?.(app);
-    reportProgress(`connecting to ${serial}`);
-    if (launching) {
-      // the launch alongside would hide whether the app ran before it, which the launch's answer says
-      this.firstLaunch = {
-        serial,
-        app: launching,
-        ran: await device.appRunning(launching).catch(() => undefined),
-      };
-      device.launchAlongside(launching);
-    }
-    await device.open();
-    return device;
-  }
-
-  /** Whether the app of a first call's launch ran before that launch began alongside its device's start. */
-  private firstLaunch: { serial: string; app: string; ran: boolean | undefined } | undefined;
 
   /** Whether `app` runs before a launch of it, asked before the launch that began alongside a start; unknown: undefined. */
   ranBeforeLaunch(s: Session, app: string): Promise<boolean | undefined> {
-    const first = this.firstLaunch;
-    this.firstLaunch = undefined;
-    if (first?.serial === s.device.serial && first.app === app) return Promise.resolve(first.ran);
-    return s.device.appRunning(app).catch(() => undefined);
+    return this.opener.ranBeforeLaunch(s, app);
   }
 
   /**
@@ -279,12 +195,12 @@ export class ServerContext {
     const owner = this.options.storage?.remember ? undefined : thisOwner(tool);
     const s = new Session(
       // a replay, a test run and a survey ask for a session outside any op
-      await this.open(serial, launching, app ?? this.options.app ?? saved?.app).catch(
-        (e: unknown) => {
+      await this.opener
+        .open(serial, launching, app ?? this.options.app ?? saved?.app)
+        .catch((e: unknown) => {
           if (holds) release(serial);
           return refused(e);
-        },
-      ),
+        }),
       app ?? this.options.app ?? saved?.app,
       owner,
       inputGuard(this.policy),
@@ -326,8 +242,7 @@ export class ServerContext {
    * end, and its agent stops, as a runner left alive would boot a simulator again. What went back, or could not.
    */
   async forget(serial: string): Promise<Taken | undefined> {
-    this.warmed.get(serial)?.close();
-    this.warmed.delete(serial);
+    this.opener.drop(serial);
     const s = this.sessions.get(serial);
     if (!s) return undefined;
     const taken = this.options.storage?.remember ? undefined : await endSession(this, s);
@@ -403,7 +318,7 @@ export class ServerContext {
       });
     }
     for (const x of this.sessions.values()) x.device.close();
-    for (const device of this.warmed.values()) device.close();
+    this.opener.close();
     if (this.options.claims) for (const serial of this.sessions.keys()) release(serial);
   }
 }
