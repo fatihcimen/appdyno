@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import type { FakeDevice } from '@appdyno/testing/fake-device.js';
 import { DEFAULT_POLICY, ServerContext } from '../../src/index.js';
 import { captures } from '../../src/network-capture.js';
-import { throttleOf } from '../../src/network-rules.js';
+import { ruleId, throttleOf } from '../../src/network-rules.js';
 import { probeSetup, type FakeProbe } from './fake-probe.js';
 import { callerOf, flowsFor } from './harness.js';
 
@@ -215,15 +215,21 @@ describe('the network probe through its tool and a flow', () => {
     await call('capture_network', { action: 'mock', rules: ['*.test/new status=204'], add: true });
     expect(probe.started).toHaveLength(1);
     const listed = await call('capture_network', { action: 'mock' });
+    // each by its id, which the probe counts what it took by
+    const items = ruleId('api.test/items* body=@items.json');
+    const pay = ruleId('api.test/pay fail=timeout');
+    const added = ruleId('*.test/new status=204');
+    expect(items).toBe(first);
     expect(listed.text).toBe(
       [
-        'rule 1: "api.test/items*" body=@items.json (1 taken)',
-        'rule 2 (off): "api.test/pay" fail=timeout off (0 taken)',
-        'rule 3: "*.test/new" status=204 (0 taken)',
+        `rule ${items}: "api.test/items*" body=@items.json (1 taken)`,
+        `rule ${pay} (off): "api.test/pay" fail=timeout off (0 taken)`,
+        `rule ${added}: "*.test/new" status=204 (0 taken)`,
       ].join('\n'),
     );
+    expect(listed.data.rules?.map((r) => r.id)).toEqual([items, pay, added]);
     expect((await call('capture_network', { action: 'read' })).text).toMatch(
-      /\napi\.test:\n {2}0 POST \/login\?token 200 85 ms 31 B \[mocked\]\nrule 1: .*\nrule 2 .*\nrule 3: /,
+      /\napi\.test:\n {2}0 POST \/login\?token 200 85 ms 31 B \[mocked\]\nrule \w{6}: .*\nrule \w{6} \(off\): .*\nrule \w{6}: /,
     );
     await call('capture_network', { action: 'mock', rules: [] });
     expect(probe.told?.rules).toEqual([]);
@@ -344,9 +350,67 @@ describe('the network probe through its tool and a flow', () => {
       await call('capture_network', { action: 'mock', rules: ['api.test/pay fail=offline'] });
       await call('capture_network', { action: 'mock' });
       await call('capture_network', { action: 'throttle', throttle: 'slow' });
+      // a rule changed by its id has no step: a replay would add it beside the one it replaced
+      const pay = ruleId('api.test/pay fail=offline');
+      await call('capture_network', {
+        action: 'mock',
+        rule: pay,
+        rules: ['api.test/pay fail=offline off'],
+      });
     });
     expect(text).toContain('mock "api.test/pay" fail=offline\n');
     expect(text).toContain('unrecorded "capture_network throttle"');
+    expect(text).toContain('unrecorded "capture_network mock rule"');
     expect(text.match(/^mock /gm)).toHaveLength(1);
+  });
+
+  it('changes, switches and takes out one rule by its id, the others left where they are', async () => {
+    const call = callerOf(context());
+    const mock = (args: Record<string, unknown>) =>
+      call('capture_network', { action: 'mock', ...args });
+    // with no capture there is no rule to name, and none is started to look for one
+    expect(await refusal(mock({ rule: 'abcdef', rules: [] }))).toMatchObject({
+      code: 'NOT_FOUND',
+      message: 'no rule has that id: none is set',
+    });
+    expect(probe.started).toHaveLength(0);
+    await mock({
+      rules: ['a.test/one status=500', 'a.test/two fail=offline', 'a.test/three delayMs=300'],
+    });
+    const lines = () => captures.read(device.serial)?.rules;
+    // in its place
+    await mock({ rule: ruleId('a.test/two fail=offline'), rules: ['a.test/two status=404'] });
+    expect(lines()).toEqual([
+      '"a.test/one" status=500',
+      '"a.test/two" status=404',
+      '"a.test/three" delayMs=300',
+    ]);
+    // off is the same line with the word, by the same id
+    const two = ruleId('a.test/two status=404');
+    await mock({ rule: two, rules: ['a.test/two status=404 off'] });
+    expect(probe.told?.rules[1]).toMatchObject({ id: two, off: true });
+    // one changed into another that is there already is that one, once
+    await mock({ rule: ruleId('a.test/three delayMs=300'), rules: ['a.test/one status=500'] });
+    expect(lines()).toEqual(['"a.test/two" status=404 off', '"a.test/one" status=500']);
+    // and none takes it out
+    await mock({ rule: two, rules: [] });
+    expect(lines()).toEqual(['"a.test/one" status=500']);
+    // one that is not there is refused with the ids there are, and nothing is told
+    const told = probe.controls.length;
+    expect(await refusal(mock({ rule: two, rules: ['a.test/two status=200'] }))).toMatchObject({
+      code: 'NOT_FOUND',
+      message: `no rule has that id: the rules are ${ruleId('a.test/one status=500')}`,
+    });
+    // it goes with mock and rules of one line or none, and nothing else that sets rules
+    for (const args of [
+      { action: 'mock', rule: two },
+      { action: 'mock', rule: two, rules: ['a.test/x status=200', 'a.test/y status=200'] },
+      { action: 'mock', rule: two, rules: [], add: true },
+      { action: 'mock', rule: two, rules: [], from: '0' },
+      { action: 'throttle', rule: two, throttle: '3g' },
+    ])
+      expect((await refusal(call('capture_network', args))).code).toBe('INVALID_ARGUMENT');
+    expect(probe.controls).toHaveLength(told);
+    expect(lines()).toEqual(['"a.test/one" status=500']);
   });
 });

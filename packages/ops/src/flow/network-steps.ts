@@ -13,6 +13,8 @@ export function networkSteps(
   looks: readonly string[],
   data: Record<string, unknown> = {},
 ): FlowStep | FlowStep[] | undefined {
+  // one rule changed by its id: a flow has no step that changes a rule once set
+  if (a.rule !== undefined) return unrecorded('capture_network mock rule');
   // a request's id means nothing to another capture: its rule is written in its place
   const byId = typeof a.from === 'string' && /^\d+$/.test(a.from);
   const rules = [

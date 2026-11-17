@@ -66,7 +66,8 @@ export function networkOps(ctx: ServerContext) {
       // a read and a wait for a request change nothing: neither holds the device's turn, so a tap goes on beside a check
       readsOnly: ({ action }) => WAITS.includes(action),
       run: async ({ action, via, proxy, app, bodies, har, id, rules, add, throttle, ...given }) => {
-        const { strict, has, timeoutMs, from, unmatched, path, shape, diff, ...asked } = given;
+        const { strict, has, timeoutMs, from, unmatched, path, shape, diff, rule, ...asked } =
+          given;
         const s = await ctx.session();
         const serial = s.device.serial;
         const now = captures.read(serial);
@@ -86,14 +87,14 @@ export function networkOps(ctx: ServerContext) {
         }
         if (strict !== undefined && !SETS.includes(action))
           throw new ToolError('strict goes with start, mock or throttle', 'INVALID_ARGUMENT');
-        if (action !== 'mock' && (from ?? unmatched) !== undefined)
-          throw new ToolError('from and unmatched go with mock', 'INVALID_ARGUMENT');
+        if (action !== 'mock' && (from ?? unmatched ?? rule) !== undefined)
+          throw new ToolError('from, unmatched and rule go with mock', 'INVALID_ARGUMENT');
         if (action === 'mock' || action === 'throttle')
           return setting(
             s,
             now,
             target,
-            { action, rules, add, from, unmatched, strict, throttle },
+            { action, rules, add, rule, from, unmatched, strict, throttle },
             asked,
           );
         if (action === 'start') {

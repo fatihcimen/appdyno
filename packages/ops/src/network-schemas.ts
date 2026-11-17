@@ -33,6 +33,7 @@ export const NetworkIn = z
         'Each "host/path* [method=] [query=] [regex=] [has=] [when=]" then "status= body= (@file) type= header=", "fail=offline|timeout|reset" or "to=host", and delayMs= times= off. Replaces; [] clears; none lists',
       ),
     add: z.boolean().optional(),
+    rule: z.string().optional(),
     has: z.string().max(1_000).optional().describe('in its body: path=value or text'),
     timeoutMs: z.number().int().min(0).max(60_000).optional(),
     from: z.string().max(1_000).optional().describe('rules from a request id or a .har'),
@@ -92,7 +93,14 @@ export const NetworkOut = z.object({
   /** One request whole, as its lines. */
   detail: z.array(z.string()).optional(),
   rules: z
-    .array(z.object({ rule: z.string(), hits: z.number().int(), off: z.boolean().optional() }))
+    .array(
+      z.object({
+        rule: z.string(),
+        id: z.string(),
+        hits: z.number().int(),
+        off: z.boolean().optional(),
+      }),
+    )
     .optional(),
   throttle: z.string().optional(),
   /** The rules a `from` made, each as its line. */

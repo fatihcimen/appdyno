@@ -154,7 +154,7 @@ it('keeps the tool catalog within its budget', async () => {
   await client.connect(b);
   const { tools } = await client.listTools();
   expect(tools).toHaveLength(Object.keys(opsFor(ctx)).length);
-  expect(JSON.stringify({ tools }).length).toBeLessThanOrEqual(26_851);
+  expect(JSON.stringify({ tools }).length).toBeLessThanOrEqual(26_876);
   expect(JSON.stringify(tools)).not.toMatch(
     /\$schema|taskSupport|"additionalProperties":false|"(minimum|maximum)":/,
   );
@@ -284,16 +284,16 @@ it('has every tool in one group, and lists a group at the size it was measured',
     device: [4, 3_240],
     apps: [4, 3_645],
     evidence: [4, 4_100],
-    network: [1, 2_247],
+    network: [1, 2_272],
     perf: [2, 3_600],
   });
-  expect(await sizeOf(['core', 'network', 'perf'])).toEqual([16, 15_899]);
+  expect(await sizeOf(['core', 'network', 'perf'])).toEqual([16, 15_924]);
 });
 
 /** A page of the repository, as a reader is given it. */
 const page = (path: string) => readFileSync(new URL(`../../../${path}`, import.meta.url), 'utf8');
 
-/** A count as a page writes it: 26,851 in English, 26.851 in Turkish. */
+/** A count as a page writes it: 26,876 in English, 26.876 in Turkish. */
 const written = (n: number, mark: ',' | '.') => String(n).replace(/\B(?=(\d{3})+$)/g, mark);
 
 /**

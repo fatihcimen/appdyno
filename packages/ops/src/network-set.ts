@@ -20,6 +20,8 @@ export type Setting = {
   action: 'mock' | 'throttle';
   rules?: string[] | undefined;
   add?: boolean | undefined;
+  /** The id of the one rule `rules` replaces, or with none removes. */
+  rule?: string | undefined;
   from?: string | undefined;
   unmatched?: 'pass' | 'fail' | undefined;
   strict?: boolean | undefined;
@@ -52,9 +54,14 @@ export function networkSetting(
     s: Session,
     now: Capture | undefined,
     target: string | undefined,
-    { action, rules, add, from, unmatched, strict, throttle }: Setting,
+    { action, rules, add, rule, from, unmatched, strict, throttle }: Setting,
     asked: Asked,
   ) => {
+    if (rule !== undefined && (!rules || rules.length > 1 || (add ?? from) !== undefined))
+      throw new ToolError(
+        'rule goes with rules: one line takes its place, [] takes it out',
+        'INVALID_ARGUMENT',
+      );
     const made = from === undefined ? undefined : await rulesFrom(s, now, from, asked);
     const sets = action === 'mock' ? (rules ?? made?.lines) : throttle;
     const keeps = (strict ?? unmatched) !== undefined;
@@ -66,7 +73,7 @@ export function networkSetting(
         ? undefined
         : action === 'mock'
           ? // what was made of answers joins the rules that are there, unless rules came with it to replace them
-            await setRules(s, ctx.policy, target, lines, add ?? rules === undefined)
+            await setRules(s, ctx.policy, target, lines, add ?? rules === undefined, rule)
           : await setThrottle(s, target, throttle ?? 'full');
     const kept = keeps ? await setKept(s, target, { strict, unmatched }) : undefined;
     const capture = must(kept?.capture ?? set?.capture, 'the capture');

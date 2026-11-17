@@ -12,7 +12,7 @@ import {
 } from '@appdyno/core';
 import { z } from 'zod';
 import { harEntries } from './network-har.js';
-import { checkSentTo, ruleLine, rulesOf, throttleOf } from './network-rules.js';
+import { checkSentTo, ruleLine, rulesOf, throttleOf, withRule } from './network-rules.js';
 import type { Policy } from './policy.js';
 import { Handle } from './schemas.js';
 import type { Session } from './session.js';
@@ -165,26 +165,59 @@ function tellProbe(s: Session, c: Capture) {
     ...(c.unmatched && { unmatched: c.unmatched }),
     ...(throttle && { throttle }),
   });
-  captures.write(s.device.serial, c);
 }
 
-/** The capture's rules replaced by `lines`, or with `add` those after the ones there; `started`: the app restarted. */
+/**
+ * Every change to what the probe's capture holds, by anyone: read as it stands, changed, told to the probe and written,
+ * all under its file's lock, so that what another process changed a moment before is kept. `lenient`, as a flow's end
+ * is: a capture that has ended is left so, and a list the probe will not take is kept, for the next change to say why.
+ */
+function changeCapture(s: Session, change: (now: Capture) => Capture, lenient = false) {
+  const serial = s.device.serial;
+  return captures.update(serial, (now) => {
+    if (now?.via !== 'probe') {
+      if (lenient) return now;
+      throw new ToolError(`the capture on ${serial} ended meanwhile`, 'NOT_FOUND');
+    }
+    const next = change(now);
+    try {
+      tellProbe(s, next);
+    } catch (e) {
+      // a rule that stays has lost the file it answers with
+      if (!lenient) throw e;
+    }
+    return next;
+  });
+}
+
+/**
+ * The capture's rules replaced by `lines`; with `add` those after the ones there; with `rule` the rule of that id
+ * replaced in its place by the one line, or taken out by none. `started`: the app restarted.
+ */
 export async function setRules(
   s: Session,
   policy: Policy,
   app: string | undefined,
   lines: string[],
   add = false,
+  rule?: string,
 ) {
   // refused before anything starts, where a line is no rule or sends requests where it may not
   rulesOf(lines);
   checkSentTo(policy, lines);
   const given = lines.map(ruleLine);
-  const { capture, started } = await probeCapture(s, app, 'a rule');
-  const kept = add ? (capture.rules ?? []).filter((l) => !given.includes(l)) : [];
-  const next: Capture = { ...capture, rules: [...kept, ...given] };
-  tellProbe(s, next);
-  return { capture: next, started };
+  // a rule named is one a running capture holds: none is started to look for it
+  if (rule !== undefined && !captures.read(s.device.serial)) withRule([], rule);
+  const { started } = await probeCapture(s, app, 'a rule');
+  const capture = changeCapture(s, (c) => {
+    const now = c.rules ?? [];
+    const rules =
+      rule === undefined
+        ? [...(add ? now.filter((l) => !given.includes(l)) : []), ...given]
+        : withRule(now, rule, given[0]);
+    return { ...c, rules };
+  });
+  return { capture: must(capture, 'the capture'), started };
 }
 
 /** What a flow's steps change of a capture beside its rules, as it stood before the flow. */
@@ -203,29 +236,26 @@ export function dropRules(s: Session, lines: string[], was: Held = heldNow(s.dev
   if (now?.via !== 'probe' || !s.device.network?.control) return;
   if (lines.length === 0 && now.strict === was.strict && now.unmatched === was.unmatched) return;
   const gone = lines.map(ruleLine);
-  const { strict: _, unmatched: __, ...rest } = now;
-  const next: Capture = {
-    ...rest,
-    ...(now.rules && { rules: now.rules.filter((l) => !gone.includes(l)) }),
-    ...(was.strict && { strict: true }),
-    ...(was.unmatched && { unmatched: was.unmatched }),
-  };
-  try {
-    tellProbe(s, next);
-  } catch {
-    // a rule that stays has lost the file it answers with: the list is kept, and the next change says so
-    captures.write(s.device.serial, next);
-  }
+  changeCapture(
+    s,
+    ({ strict: _, unmatched: __, ...rest }) => ({
+      ...rest,
+      ...(rest.rules && { rules: rest.rules.filter((l) => !gone.includes(l)) }),
+      ...(was.strict && { strict: true }),
+      ...(was.unmatched && { unmatched: was.unmatched }),
+    }),
+    true,
+  );
 }
 
 /** How slow the capture's probe makes the app's network, by its word; `full` is no slower. */
 export async function setThrottle(s: Session, app: string | undefined, word: string) {
   const full = throttleOf(word) === undefined;
-  const { capture, started } = await probeCapture(s, app, 'a throttle');
-  const { throttle: _, ...rest } = capture;
-  const next: Capture = full ? rest : { ...rest, throttle: word.trim() };
-  tellProbe(s, next);
-  return { capture: next, started };
+  const { started } = await probeCapture(s, app, 'a throttle');
+  const capture = changeCapture(s, ({ throttle: _, ...rest }) =>
+    full ? rest : { ...rest, throttle: word.trim() },
+  );
+  return { capture: must(capture, 'the capture'), started };
 }
 
 /**
@@ -237,13 +267,11 @@ export async function setKept(
   app: string | undefined,
   to: { strict?: boolean | undefined; unmatched?: 'pass' | 'fail' | undefined },
 ) {
-  const { capture, started } = await probeCapture(s, app, 'strict and unmatched');
-  const { strict, unmatched, ...rest } = capture;
-  const next: Capture = {
+  const { started } = await probeCapture(s, app, 'strict and unmatched');
+  const capture = changeCapture(s, ({ strict, unmatched, ...rest }) => ({
     ...rest,
     ...((to.strict ?? strict) && { strict: true }),
     ...((to.unmatched ?? unmatched) === 'fail' && { unmatched: 'fail' as const }),
-  };
-  tellProbe(s, next);
-  return { capture: next, started };
+  }));
+  return { capture: must(capture, 'the capture'), started };
 }

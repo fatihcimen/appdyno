@@ -61,11 +61,14 @@ export function fits(e: NetworkEntry, { after, contains, method, status }: Filte
   return /^\dxx$/i.test(status) ? code.startsWith(status.charAt(0)) : code === status;
 }
 
-/** The capture's rules with what each took, and its throttle, as the last lines of an answer; none where it has neither. */
+/**
+ * The capture's rules, each by its id, with what each took, and its throttle, as the last lines of an answer; none
+ * where it has neither.
+ */
 export function controlLines(c: Capture | undefined, entries: NetworkEntry[]) {
   const hits = ruleHits(c?.rules ?? [], entries);
   return [
-    ...hits.map((h, i) => `rule ${i + 1}${h.off ? ' (off)' : ''}: ${h.rule} (${h.hits} taken)`),
+    ...hits.map((h) => `rule ${h.id}${h.off ? ' (off)' : ''}: ${h.rule} (${h.hits} taken)`),
     ...(c?.throttle ? [`throttle: ${c.throttle}`] : []),
     ...(c?.strict ? ['strict: on'] : []),
     ...(c?.unmatched ? [`unmatched: ${c.unmatched}`] : []),

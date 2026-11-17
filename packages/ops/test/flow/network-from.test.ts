@@ -68,7 +68,7 @@ describe('a rule made of an answer', () => {
     expect(bare.data.added).toEqual(['"api.test/v1/items" method=POST status=200']);
     expect(bare.text).toContain('its body was not kept (start with bodies: true)');
     expect((await refusal(call('capture_network', { action: 'read', from: '0' }))).message).toBe(
-      'from and unmatched go with mock',
+      'from, unmatched and rule go with mock',
     );
   });
 
