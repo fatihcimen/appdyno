@@ -132,6 +132,7 @@ describe('the table of words', () => {
     const said = [
       ...quoted('hub/src/window-logs.ts', sentence),
       ...quoted('hub/src/window-network.ts', sentence),
+      ...quoted('hub/src/window-network-capture.ts', sentence),
       ...quoted('driver-apple/src/network.ts', /note: '([^']+)'/g),
       ...quoted('driver-apple/src/logs.ts', /PHONE_LOGS_NOTE =\s*"([^"]+)"/g),
     ];

@@ -12,13 +12,8 @@ import type {
 } from '@appdyno/core';
 import { DEFAULT_POLICY, ServerContext, type Policy } from '@appdyno/ops';
 import { NO_PHONE_LOG, OPEN_AN_APP, windowLogs } from '../src/window-logs.js';
-import {
-  ANDROID_NEEDS,
-  IPHONE_NEEDS,
-  NO_PROBE,
-  PROBE_WHILE,
-  windowNetwork,
-} from '../src/window-network.js';
+import { NO_PROBE, windowNetwork } from '../src/window-network.js';
+import { ANDROID_NEEDS, IPHONE_NEEDS, PROBE_WHILE } from '../src/window-network-capture.js';
 import { NO_REQUEST } from '../src/window-network-tools.js';
 import { RULE_MOVED, ruleId } from '../src/window-network-rules.js';
 import { windowSends } from '../src/window-sends.js';

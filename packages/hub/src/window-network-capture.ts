@@ -1,0 +1,186 @@
+import type { Device, NetworkPath, NetworkVia, ViewerTold } from '@appdyno/core';
+import { captures } from '@appdyno/ops';
+import type { heldBy } from './window-network-rules.js';
+import { frontApp } from './controls.js';
+import type { windowSends } from './window-sends.js';
+
+type Called = Awaited<ReturnType<ReturnType<typeof windowSends>['call']>>;
+
+/** How often a probe's requests are read while the pane shows: it writes them to a file on this Mac. */
+const PROBE_LOOK_MS = 3_000;
+/** The ways that list requests; the others count bytes. */
+const REQUESTS: readonly NetworkVia[] = ['probe', 'proxy'];
+export const IPHONE_NEEDS =
+  "An iPhone's requests show only through an HTTP proxy you run, set in the iPhone's Wi-Fi settings, and then they show here. This window changes no setting on a phone.";
+export const ANDROID_NEEDS =
+  'Requests show only through an HTTP proxy you run, set on this device. This window changes no proxy: without one it counts what the app sends and receives.';
+export const PROBE_WHILE =
+  'The probe restarts the app: stop the recording first, or wait for the measure to end';
+const NO_APP = 'Open an app of yours to capture its requests';
+const PACKETS_LATER = 'Packets are counted when the capture stops';
+
+/**
+ * Each request with where it stands since the capture began, which the next read keeps as the oldest go: a window keeps
+ * the one a person chose by it, where its place in the list moves. The probe numbers its own, and a request's headers
+ * and bodies are asked for by that.
+ */
+/** How many requests the capture holds that ended: those a read lists, and the older it left out to list those. */
+const totalOf = (data: Record<string, unknown>) =>
+  Number(data.dropped ?? 0) + ((data.entries as unknown[] | undefined)?.length ?? 0);
+
+const numbered = (data: Record<string, unknown>) =>
+  ((data.entries as Record<string, unknown>[] | undefined) ?? []).map((e, i) => ({
+    ...e,
+    id: typeof e.id === 'number' ? e.id : Number(data.dropped ?? 0) + i,
+  }));
+
+/** What a device can see, read from it alone: listing them opens no session, and starts no agent. */
+async function waysOf(device: Device) {
+  const own: NetworkPath[] = (await device.network?.paths().catch(() => [])) ?? [];
+  const proxy = await device.settings.get('proxy').catch(() => 'none');
+  // the device's own first: a proxy the Mac or the device goes through is a person's, and is offered last
+  const usable = [
+    ...own.filter((p) => !p.refused).map((p) => p.via),
+    ...(proxy === 'none' ? [] : (['proxy'] as const)),
+  ];
+  // a device with no way of its own is an iPhone; one that only counts is an Android
+  const needs = usable.some((v) => REQUESTS.includes(v))
+    ? undefined
+    : device.network
+      ? ANDROID_NEEDS
+      : IPHONE_NEEDS;
+  return { ways: usable, ...(proxy !== 'none' && { proxy }), ...(needs && { needs }) };
+}
+
+/**
+ * The capture as the Network pane shows it: read by the op an agent reads it with, from where a person cleared the
+ * list; started and stopped for a person, and read again while a probe's requests come in and the pane shows.
+ */
+export function paneCapture(
+  device: Device,
+  held: ReturnType<typeof heldBy>,
+  tell: (m: ViewerTold<'network'>) => void,
+  answer: (m: Record<string, unknown>) => void,
+  op: (args: Record<string, unknown>) => Promise<Called>,
+  o: { wanted(): boolean; recording(): boolean; measuring(): boolean },
+) {
+  const { serial } = device;
+  let ours = false;
+  let reading = false;
+  /** The last request a person cleared the list to: a read gives what came after it. */
+  let cleared: number | undefined;
+  let looking: NodeJS.Timeout | undefined;
+
+  const ways = () => waysOf(device);
+
+  /** What the capture has seen so far, by the op an agent reads it with. */
+  const read = async () => {
+    const c = captures.read(serial);
+    if (!c || reading) return;
+    reading = true;
+    try {
+      const { answer: said, data } = await op({
+        action: 'read',
+        ...(cleared !== undefined && { after: cleared }),
+      });
+      if (!data) {
+        answer(said);
+        return;
+      }
+      // what is still under way stands with the rest, each by its own id
+      const entries = [...numbered(data), ...((data.inFlight as unknown[] | undefined) ?? [])];
+      const note = c.via === 'packets' && !entries.length ? PACKETS_LATER : data.note;
+      tell({
+        capturing: c.via,
+        since: c.since,
+        bodies: c.bodies === true,
+        entries,
+        total: totalOf(data),
+        ...(note ? { note } : {}),
+        ...(data.unseen ? { unseen: data.unseen } : {}),
+        ...(c.via === 'probe' ? await held.now() : {}),
+      });
+    } finally {
+      reading = false;
+    }
+  };
+
+  const look = async () => {
+    clearInterval(looking);
+    looking = undefined;
+    const c = captures.read(serial);
+    if (!c) {
+      tell({ capturing: false, ...(await ways()) });
+      return;
+    }
+    tell({ capturing: c.via, since: c.since });
+    await read();
+    if (c.via === 'probe' && o.wanted()) looking = setInterval(() => void read(), PROBE_LOOK_MS);
+  };
+
+  const start = async (via: NetworkVia, bodies = false) => {
+    if (via === 'probe' && (o.recording() || o.measuring())) {
+      answer({ ok: false, text: PROBE_WHILE });
+      return;
+    }
+    const front = await frontApp(device).catch(() => undefined);
+    const app = front?.mine ? front.app : undefined;
+    if (!app && via !== 'proxy') {
+      answer({ ok: false, text: NO_APP });
+      return;
+    }
+    answer({ line: via === 'probe' ? 'Restarting the app with the probe' : 'Starting' });
+    const { answer: said } = await op({
+      action: 'start',
+      via,
+      ...(app && { app }),
+      ...(bodies && via === 'probe' && { bodies }),
+    });
+    // what the op says it sees is the pane's to say, in its own words
+    answer(said.ok ? { ok: true, text: 'Capture started' } : said);
+    if (said.ok) ours = true;
+    // a new capture numbers its requests from the start, and holds nothing yet for anyone to have changed
+    cleared = undefined;
+    held.forget();
+    await look();
+  };
+
+  const stop = async () => {
+    const was = captures.read(serial);
+    const { answer: said, data } = await op({ action: 'stop' });
+    ours = false;
+    if (!data) {
+      answer(said);
+      return;
+    }
+    answer({ ok: true, text: 'Capture stopped' });
+    tell({
+      capturing: false,
+      ...(was && { was: was.via }),
+      entries: numbered(data),
+      total: totalOf(data),
+      ...(data.note ? { note: data.note } : {}),
+      ...(await ways()),
+    });
+  };
+
+  /** The list emptied for a person: what the capture holds stays, and a read gives what comes after. */
+  const clear = async () => {
+    const c = captures.read(serial);
+    const all = c && (await device.network?.read(c.handle ?? {}).catch(() => undefined));
+    cleared = all?.entries.at(-1)?.id ?? cleared;
+    await read();
+  };
+
+  return {
+    read,
+    look,
+    start,
+    stop,
+    clear,
+    /** The probe's requests are read no more: the pane hid, or the window closed. */
+    quiet: () => clearInterval(looking),
+    /** Whether this window started the capture there is, which it stops as it closes. */
+    ours: () => ours,
+  };
+}
