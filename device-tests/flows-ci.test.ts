@@ -341,6 +341,39 @@ for (const [platform, serial] of targets)
     );
 
     it(
+      'stops the app before each attempt where the project says fresh stop, so a retry starts as the first did',
+      async () => {
+        // in the state folder, which the command line may write in: a project of its own by its .appdyno
+        const project = join(dir, 'state', 'fresh');
+        mkdirSync(join(project, '.appdyno'), { recursive: true });
+        writeFileSync(join(project, '.appdyno', 'test.json'), JSON.stringify({ fresh: 'stop' }));
+        // the basket is the screen's own and counts on in a running app: only a cold start empties it
+        writeFileSync(
+          join(project, 'counts.flow'),
+          [
+            `app ${APP}`,
+            'launch',
+            'open_link "appdyno-fixture://open/list"',
+            'wait_for id=add_button',
+            'tap id=add_button index=2 !ambiguous',
+            'assert text="In basket: 2" timeoutMs=1500',
+            '',
+          ].join('\n'),
+        );
+        const r = await job('fresh', project, '--retries', '1');
+        expect(r.code).toBe(1);
+        expect(r.out.split('\n')[0]).toBe(
+          `fresh stop: ${APP} is stopped before the setup of each attempt at 1 file, so its launch starts it cold`,
+        );
+        expect(r.out).toContain('retry counts.flow (fresh stop), attempt 1 of 2: line 6, step 5:');
+        expect(r.out).toContain('between two attempts of a file:');
+        expect(r.out).toContain('FAIL counts.flow: line 6, step 5:');
+        expect(r.out).toContain('0 passed, 0 flaky, 1 failed');
+      },
+      LONG_MS,
+    );
+
+    it(
       'exits 1 when the tags select nothing',
       async () => {
         const r = await job('none', join(flows, 'a-form.flow'), '--tag', 'no-such-tag');
