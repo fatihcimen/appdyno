@@ -18,7 +18,7 @@ const running = new Map<string, RunningProxy>();
 
 /** What appdyno's proxy sees, as `paths` and a start say it. */
 export const SEES_OWN =
-  "With no proxy given, appdyno's own on this Mac: every app's HTTP whole; HTTPS whole where the app trusts the capture's CA, else by its host, its first connection failing; bodies, mock and throttle as the probe's. Not apps that name their own proxy or none, nor Flutter's dart:io; a pinned app's HTTPS by its host";
+  "With no proxy given, appdyno's own on this Mac: every app's HTTP whole; HTTPS whole where the app trusts the capture's CA, else by its host from its second connection, where the app's refusal said so (one that refuses silently fails each time); bodies, mock and throttle as the probe's. Not apps that name their own proxy or none, nor Flutter's dart:io; a pinned app's HTTPS by its host";
 
 /**
  * appdyno's proxy for a capture, in this process, in a folder of its own: its handle, which names the folder, the port
@@ -54,7 +54,7 @@ export function ownProxyStarted(
   const where = byPerson
     ? `appdyno's proxy listens on ${String(there)}: set this device's Wi-Fi proxy to it, which appdyno cannot`
     : `traffic goes through appdyno's proxy at 127.0.0.1:${port}, none before, put back at stop${there ? `; it listens on ${there} too` : ''}`;
-  return `${where}. HTTPS is read whole where the app trusts the capture's CA, ${String(h.caName)} (${String(h.ca)}); else by its host, its first connection failing`;
+  return `${where}. HTTPS is read whole where the app trusts the capture's CA, ${String(h.caName)} (${String(h.ca)}); else by its host from its second connection, where the app's refusal said so; one that refuses silently fails each time`;
 }
 
 const read = async (h: NetworkHandle): Promise<NetworkAnswer> => {

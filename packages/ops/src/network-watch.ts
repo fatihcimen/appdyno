@@ -1,6 +1,6 @@
 import type { NetworkEntry } from '@appdyno/core';
 import { howOf } from './network-answer.js';
-import { captures, takesRules, wayOf } from './network-capture.js';
+import { captures, wayOf } from './network-capture.js';
 import type { Session } from './session.js';
 import { ToolError } from './tool.js';
 
@@ -50,7 +50,8 @@ export async function failedSince(
   const { serial } = s.device;
   const c = captures.read(serial);
   const way = wayOf(s, c);
-  if (!c || !takesRules(c) || !c.handle || !way) return [];
+  // the probe's alone: appdyno's proxy takes every app's requests, and another app's are no action's
+  if (c?.via !== 'probe' || !c.handle || !way) return [];
   const { entries } = await way
     .read(c.handle, true)
     .catch(() => ({ entries: [] as NetworkEntry[] }));

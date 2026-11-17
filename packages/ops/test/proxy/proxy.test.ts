@@ -130,6 +130,27 @@ describe("appdyno's proxy", () => {
     expect(last(dir).bytes).toBeGreaterThan(0);
   });
 
+  it("checks a server's certificate, and fails a client that refuses the capture's with no alert each time", async () => {
+    set([]);
+    // a proxy that trusts no CA of the test's server
+    const checking = await proxyFor(folder());
+    const r = await viaTunnel(
+      checking.port,
+      https('/'),
+      readFileSync(checking.ca.certFile, 'utf8'),
+    );
+    expect(r).toMatchObject({ status: 502 });
+    checking.close();
+    // Node checks a certificate after its handshake and sends no alert: the proxy cannot tell it refused
+    for (let i = 0; i < 2; i++)
+      expect(await viaTunnel(proxy.port, https('/', 'silent.test'), web.ca)).toHaveProperty(
+        'error',
+      );
+    expect(
+      entries(dir).some((e) => e.url?.startsWith('https://silent.test') && e.how === 'passed'),
+    ).toBe(false);
+  });
+
   it('answers, fails, delays and sends elsewhere by the rules, the first that takes a request winning', async () => {
     set([
       'api.test/answer status=201 body="{\\"ok\\":true}" header="X-One: 1"',
