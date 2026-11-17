@@ -33,7 +33,8 @@ import {
   type Looking,
   type Place,
 } from './looks.js';
-import { deviceInfo, perfTools } from './shared.js';
+import { deviceInfo } from './keep-run.js';
+import { perfTools } from './shared.js';
 
 /** The session to look on, or why none can speak for this run. */
 async function lookingOn(ctx: ServerContext, key: RunKey, run: PerfRecord[]) {

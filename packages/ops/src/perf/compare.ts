@@ -34,7 +34,8 @@ import type { FlowRunner } from '../flow/runner.js';
 import { defined } from '../flow/shared.js';
 import { CompareOut } from './schemas.js';
 import { DESTRUCTIVE, definePart, reply, ToolError } from '../tool.js';
-import { Scenario, pruneNow, rewriteDashboard } from './shared.js';
+import { pruneNow, rewriteDashboard } from './keep-run.js';
+import { Scenario } from './shared.js';
 import { gateLooks } from './why.js';
 
 const MeasurementId = z.string().max(40).optional();

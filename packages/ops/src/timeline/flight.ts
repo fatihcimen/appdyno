@@ -15,7 +15,7 @@ import {
   type LiveSample,
 } from '@appdyno/core';
 import type { ServerContext } from '../context.js';
-import { pruneWhenDue } from '../perf/shared.js';
+import { pruneWhenDue } from '../perf/keep-run.js';
 import { filming } from '../record.js';
 import type { Session } from '../session.js';
 import { ToolError } from '../tool.js';

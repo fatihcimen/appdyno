@@ -6,7 +6,8 @@ export { flowFiles, flowsTagged, type TestOptions } from './flow/test-run.js';
 export { shardOf } from './flow/shard.js';
 export { commentRun, mergeRuns, readRun, shareLines, zipRun } from './flow/share.js';
 export { JOURNEY_ITERATIONS } from './flow/journey.js';
-export { keepRun, PROBE_HINT } from './perf/shared.js';
+export { keepRun } from './perf/keep-run.js';
+export { PROBE_HINT } from './perf/shared.js';
 export { survey } from './survey.js';
 export { RENAMED_NAMES, renamedHint } from './renamed.js';
 // what the hub, a package of its own, takes from the operations

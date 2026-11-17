@@ -14,7 +14,7 @@ import {
   type Unit,
 } from '@appdyno/perf';
 import type { ServerContext } from '../context.js';
-import { keepRun } from '../perf/shared.js';
+import { keepRun } from '../perf/keep-run.js';
 import { checkApp, NO_APP_HINT } from '../policy.js';
 import type { FlowOut } from './schemas.js';
 import type { Session } from '../session.js';

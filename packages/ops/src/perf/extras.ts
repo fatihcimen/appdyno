@@ -12,7 +12,8 @@ import type { ServerContext } from '../context.js';
 import { holdingCondition } from '../settings.js';
 import type { SnapshotOut } from './schemas.js';
 import type { Session } from '../session.js';
-import { kb, lastRunAt, unlessUnsupported, type perfTools } from './shared.js';
+import { lastRunAt } from './keep-run.js';
+import { kb, unlessUnsupported, type perfTools } from './shared.js';
 import { lastStartSeen, startLine } from './starts.js';
 import { playLine } from './vitals.js';
 

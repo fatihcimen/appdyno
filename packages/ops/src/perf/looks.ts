@@ -13,7 +13,8 @@ import type { ServerContext } from '../context.js';
 import { stepTime, type FlowRunner } from '../flow/runner.js';
 import { readFlow } from '../flow/shared.js';
 import type { Session } from '../session.js';
-import { hostIsVirtual, symbolsOf, unlessUnsupported, type perfTools } from './shared.js';
+import { hostIsVirtual } from './keep-run.js';
+import { symbolsOf, unlessUnsupported, type perfTools } from './shared.js';
 
 /** How long a look at what has no time of its own records. */
 const LOOK_SECONDS = 8;

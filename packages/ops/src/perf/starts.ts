@@ -2,7 +2,7 @@ import type { StartInfo } from '@appdyno/core';
 import { deviceClass, latestRuns } from '@appdyno/perf';
 import type { ServerContext } from '../context.js';
 import type { Session } from '../session.js';
-import { deviceInfo } from './shared.js';
+import { deviceInfo } from './keep-run.js';
 
 /** How far back a start is looked for, as a run that did not ask for one keeps none. */
 const RUNS_BACK = 50;

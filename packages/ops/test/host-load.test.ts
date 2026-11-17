@@ -5,7 +5,7 @@ import { must, type MeasureSource } from '@appdyno/core';
 import { latestRuns, runKeys } from '@appdyno/perf';
 import { assert, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_POLICY, keepRun, ServerContext } from '../src/index.js';
-import { hostIsVirtual } from '../src/perf/shared.js';
+import { hostIsVirtual } from '../src/perf/keep-run.js';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
 import { callerOf, checkedOps } from '@appdyno/testing/calls.js';
 

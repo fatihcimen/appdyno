@@ -22,7 +22,8 @@ import { LaunchOut } from './schemas.js';
 import type { Session } from '../session.js';
 import { definePart, DESTRUCTIVE, reply, ToolError } from '../tool.js';
 import { keepBaseline } from './compare.js';
-import { perfTools, App, Probe, Scenario, deviceInfo, rewriteDashboard } from './shared.js';
+import { deviceInfo, rewriteDashboard } from './keep-run.js';
+import { perfTools, App, Probe, Scenario } from './shared.js';
 import { baselineLines, baselineVerdict } from './baseline.js';
 import { dayLongest, playLine } from './vitals.js';
 

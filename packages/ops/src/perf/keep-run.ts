@@ -1,0 +1,196 @@
+import { execFileSync } from 'node:child_process';
+import { stat, writeFile } from 'node:fs/promises';
+import { loadavg, cpus } from 'node:os';
+import { join } from 'node:path';
+import { type CompileMode, stateDir } from '@appdyno/core';
+import {
+  type DeviceInfo,
+  type MeasureId,
+  saveRefusal,
+  deviceClass,
+  latestRuns,
+  writeDashboard,
+  type Metric,
+  recordsOf,
+  newId,
+  pruneTraces,
+  saveRun,
+} from '@appdyno/perf';
+import type { ServerContext } from '../context.js';
+import { liveMirror } from '../mirror-state.js';
+import type { Session } from '../session.js';
+import { ToolError } from '../tool.js';
+
+let virtualHost: boolean | undefined;
+
+/**
+ * Whether this Mac is itself a virtual machine, as macOS says of one; read once. `APPDYNO_HOST_VIRTUAL` 0 or 1 says
+ * it instead, for a virtual Mac whose load average does say how busy it is.
+ */
+export function hostIsVirtual() {
+  const said = process.env.APPDYNO_HOST_VIRTUAL;
+  if (said === '0' || said === '1') return said === '1';
+  if (virtualHost === undefined) {
+    try {
+      virtualHost =
+        process.platform === 'darwin' &&
+        execFileSync('/usr/sbin/sysctl', ['-n', 'kern.hv_vmm_present'], {
+          encoding: 'utf8',
+        }).trim() === '1';
+    } catch {
+      virtualHost = false;
+    }
+  }
+  return virtualHost;
+}
+
+export const deviceInfo = (s: Session): DeviceInfo => ({
+  serial: s.device.serial,
+  platform: s.device.platform,
+  model: s.device.hello?.model ?? 'unknown',
+  os: s.device.hello?.osVersion ?? 'unknown',
+  virtual: s.device.virtual,
+});
+
+/**
+ * When this key's last run was kept: where a reading of what happened in a run starts, when a run has no window of its
+ * own. Shortcut: a run's time is stamped after its reads, so what falls between the two belongs to neither run; a run
+ * would have to keep the time of its read to close that.
+ */
+export async function lastRunAt(ctx: ServerContext, s: Session, app: string, scenario: string) {
+  const key = { app, scenario, deviceClass: deviceClass(deviceInfo(s)) };
+  const [run] = await latestRuns(ctx.measurementsDir, key, 1).catch(() => []);
+  return run?.[0] && Date.parse(run[0].at);
+}
+
+/** That this device said it cannot give a measure, and why, for the dashboard. */
+export const keepRefusal = (
+  ctx: ServerContext,
+  s: Session,
+  app: string,
+  measure: MeasureId,
+  reason: string,
+) =>
+  saveRefusal(ctx.measurementsDir, {
+    deviceClass: deviceClass(deviceInfo(s)),
+    measure,
+    app,
+    reason,
+    at: new Date().toISOString(),
+  });
+
+/** The page an open browser reloads; a number is kept whatever becomes of it. */
+export const rewriteDashboard = async (ctx: ServerContext) => {
+  try {
+    await writeDashboard(ctx.measurementsDir, ctx.perfDir);
+  } catch {
+    // the next kept run, or `perf dashboard`, writes it again and says what is wrong
+  }
+};
+
+/** How often a kept run looks at what traces take: it walks the folder, and a run comes every few seconds. */
+const PRUNE_EVERY_MS = 3_600_000;
+
+/**
+ * Down to the limit, by one state folder's runs and only in it. A context that keeps its runs elsewhere does not know
+ * what those traces are for, so it is refused and not guessed at.
+ */
+export function pruneNow(ctx: ServerContext, limitGb: number, dryRun = false) {
+  const state = stateDir();
+  if (ctx.measurementsDir !== join(state, 'measurements'))
+    throw new ToolError(
+      `traces are in ${state} and this context keeps its runs in ${ctx.measurementsDir}: a prune goes by one folder's runs`,
+      'UNSUPPORTED',
+      'leave out --measurements',
+    );
+  return pruneTraces({
+    state,
+    project: ctx.perfDir,
+    limitBytes: limitGb * 2 ** 30,
+    dryRun,
+  });
+}
+
+/**
+ * At most hourly across processes, by a file's time, and only where the entry point asked (`autoPrune`): the server and
+ * the command line of a user. Nothing else that makes a context ever prunes by itself. A number is kept whatever becomes
+ * of this. After what writes a trace: a kept run, a measurement kept with none, a flight recorder's page.
+ */
+export async function pruneWhenDue(ctx: ServerContext) {
+  if (!ctx.options.storage?.autoPrune) return;
+  const stamp = join(stateDir(), 'traces-pruned');
+  try {
+    const last = await stat(stamp).then(
+      (x) => x.mtimeMs,
+      () => 0,
+    );
+    if (Date.now() - last < PRUNE_EVERY_MS) return;
+    await writeFile(stamp, '');
+    await pruneNow(ctx, ctx.traceLimitGb);
+  } catch {
+    // `perf prune` says what is wrong
+  }
+}
+
+/** What a measure keeps of a run. */
+export type KeptRun = {
+  app: string;
+  scenario: string;
+  /** What measured it. */
+  source: string;
+  /** The file with what the device said. */
+  raw: string;
+  metrics: Metric[];
+  compile?: CompileMode | undefined;
+  startedNs?: number | undefined;
+};
+
+/**
+ * A run's records, with the context each number is judged by; read after the measured window, so it does not
+ * disturb it. Whatever measures next (a flow's journey, step by step) keeps its numbers here and compare_performance
+ * reads them like any other: name the scenario and the metrics.
+ */
+export async function keepRun(
+  ctx: ServerContext,
+  s: Session,
+  { app, scenario, source, raw, metrics, compile, startedNs }: KeptRun,
+) {
+  const m = s.device.measure;
+  const vitals = (await m.vitals().catch(() => undefined))?.value;
+  const h = s.device.hello;
+  const records = recordsOf(
+    {
+      run: newId('run'),
+      app,
+      scenario,
+      source,
+      raw,
+      device: deviceInfo(s),
+      build: (await m.buildType(app).catch(() => undefined)) ?? 'unknown',
+      ...(compile && { compile }),
+      ...(startedNs !== undefined && { startedNs }),
+      load: {
+        host: loadavg(),
+        hostCpus: cpus().length,
+        ...(hostIsVirtual() && { hostVirtual: true }),
+        ...(vitals?.load && { device: vitals.load }),
+        ...(vitals?.parkedKernelThreads !== undefined && {
+          deviceParked: vitals.parkedKernelThreads,
+        }),
+        ...(vitals?.cpuPressure !== undefined && { devicePressure: vitals.cpuPressure }),
+        ...(vitals?.cpuBusyPercent !== undefined && { deviceBusy: vitals.cpuBusyPercent }),
+        // a timeline's or a flight recorder's video runs the same encoder on the device
+        ...((liveMirror(s.device.serial) ?? s.timeline ?? s.flight) && { mirrored: true }),
+      },
+      ...(vitals?.thermalStatus !== undefined && { thermal: vitals.thermalStatus }),
+      ...(vitals?.batteryTempC !== undefined && { batteryTempC: vitals.batteryTempC }),
+      tool: h?.agentVersion ?? 'unknown',
+      at: new Date().toISOString(),
+    },
+    metrics,
+  );
+  await saveRun(ctx.measurementsDir, records);
+  await rewriteDashboard(ctx);
+  await pruneWhenDue(ctx);
+  return [...new Set(records.flatMap((r) => r.noise))];
+}

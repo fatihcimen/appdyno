@@ -4,7 +4,8 @@ import { z } from 'zod';
 import type { ServerContext } from '../context.js';
 import { HeapOut } from './schemas.js';
 import { definePart, SAVES, reply } from '../tool.js';
-import { keepRefusal, perfTools, App } from './shared.js';
+import { keepRefusal } from './keep-run.js';
+import { perfTools, App } from './shared.js';
 
 const HEAP: Record<HeapReading['kind'], { store: string; label: string }> = {
   hprof: { store: 'heap-dump', label: 'heap dump' },
