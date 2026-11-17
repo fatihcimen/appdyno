@@ -9,6 +9,9 @@
 #   scripts/ci.sh --iphone <UDID>         + the iPhone runner build and the iPhone suites (APPDYNO_IOS_* signing, and
 #                                           APPDYNO_IPHONE_FIXTURE_APP: with no fixture its measures would not run)
 #   scripts/ci.sh --all-on <serial>       + every suite that device can take, one file at a time (docs/reference/ci.md)
+#   scripts/ci.sh --release-evidence --all-on <serial>
+#                                         + a half-hour soak of it, and the run kept for this version's release in
+#                                           docs/reference/evidence: of a committed tree only
 #
 # Exits 1 when a step failed, and 3 when none did and something was postponed: what never ran is no pass.
 #
@@ -21,6 +24,7 @@ nightly=0
 ios=""
 iphone=""
 all_on=""
+evidence=0
 while (($#)); do
   case $1 in
     --device)
@@ -43,6 +47,10 @@ while (($#)); do
       all_on=$2
       shift 2
       ;;
+    --release-evidence)
+      evidence=1
+      shift
+      ;;
     *)
       echo "unknown option $1" >&2
       exit 2
@@ -52,6 +60,14 @@ done
 if [[ -n $iphone && -z ${APPDYNO_IPHONE_FIXTURE_APP:-} ]]; then
   echo "--iphone needs APPDYNO_IPHONE_FIXTURE_APP: with no fixture its measures skip, and the step reads ok" >&2
   exit 2
+fi
+if ((evidence)); then
+  if [[ -z $all_on ]]; then
+    echo "--release-evidence takes --all-on <serial>: the device whose sweep and soak it keeps" >&2
+    exit 2
+  fi
+  mise exec -- node packages/appdyno/scripts/release-evidence.mjs ready || exit 2
+  head=$(git rev-parse HEAD)
 fi
 stamp=$(date -u +%Y%m%dT%H%M%SZ)
 mkdir -p .ci/runs .ci/logs
@@ -161,6 +177,15 @@ if [[ -n $all_on ]]; then
     step ${file:t:r} ran ${file:t:r} $file
   done
   sweeping=0
+  # a release's soak, on the fixture put back as the suites build it: an iPhone has none
+  if ((evidence)) && [[ $variable != APPDYNO_IPHONE_UDID ]]; then
+    case $variable in
+      APPDYNO_ANDROID_SERIAL) step soak-fixture install_fixture $all_on ;;
+      APPDYNO_IOS_UDID) step soak-fixture xcrun simctl install $all_on ios/.derived/Build/Products/Debug-iphonesimulator/Fixture.app ;;
+    esac
+    export APPDYNO_SOAK_DEVICE=$all_on APPDYNO_SOAK_OUT=$PWD/.ci/logs/$stamp-soak
+    step soak ran soak device-tests/soak.test.ts
+  fi
 fi
 
 {
@@ -168,6 +193,10 @@ fi
     "$stamp" "$(git rev-parse --short HEAD)" "$serial" "$( ((nightly)) && echo true || echo false)" "${(j:,:)results}"
 } >.ci/runs/$stamp.json
 echo "run: .ci/runs/$stamp.json"
+# what ran, passed or not, as a release is checked against it
+if ((evidence)); then
+  mise exec -- node packages/appdyno/scripts/release-evidence.mjs add .ci/runs/$stamp.json $all_on $head || failed=1
+fi
 if ((failed)); then exit 1; fi
 if ((postponed)); then
   echo "postponed steps did not run: this is no pass" >&2

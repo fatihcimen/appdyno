@@ -213,6 +213,17 @@ describe('the workflows', () => {
     expect(release.indexOf('release-notes.mjs')).toBeLessThan(release.indexOf('npm publish'));
   });
 
+  it("hold a tag to its devices' evidence, and attach it beside what the gate's simulator said", () => {
+    const release = text('release.yml');
+    const checks = /\n {2}checks:\n([^]*?)\n {2}\w/.exec(release)?.[1] ?? '';
+    expect(checks).toMatch(
+      /continue-on-error: \$\{\{ github\.event_name != 'push' \}\}\n {8}run: node packages\/appdyno\/scripts\/release-evidence\.mjs check\n/,
+    );
+    expect(release).toMatch(
+      /release-evidence\.mjs show "\$version" >release-evidence\.md\n.*release-evidence\.md >SHA256SUMS/,
+    );
+  });
+
   it("hold a tag's tools to the release before, with the history to find it, and a rehearsal goes on", () => {
     const checks = /\n {2}checks:\n([^]*?)\n {2}\w/.exec(text('release.yml'))?.[1] ?? '';
     expect(checks).toContain('fetch-depth: 0');

@@ -123,6 +123,18 @@ describe('ci.sh', () => {
     expect(r.stderr).toContain('APPDYNO_IPHONE_FIXTURE_APP');
   });
 
+  it("keeps a release's evidence of one device it sweeps, and says so before it starts anything", () => {
+    const r = spawnSync('zsh', [ci, '--release-evidence'], { encoding: 'utf8' });
+    expect(r.status).toBe(2);
+    expect(r.stderr).toContain('--release-evidence takes --all-on <serial>');
+    // its soak goes through the same check as every suite, and its run into the evidence, passed or not
+    const text = readFileSync(ci, 'utf8');
+    expect(text).toContain('step soak ran soak device-tests/soak.test.ts');
+    expect(text).toMatch(
+      /\n {2}mise exec -- node \S+release-evidence\.mjs add \.ci\/runs\/\$stamp\.json \$all_on \$head/,
+    );
+  });
+
   it('has every suite it names, as a path that moved would pass by skipping', () => {
     const named = [...readFileSync(ci, 'utf8').matchAll(/device-tests\/([\w.-]+\.test\.ts)/g)];
     expect(named.length).toBeGreaterThan(5);

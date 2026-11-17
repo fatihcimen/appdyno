@@ -18,6 +18,7 @@ measuring step was postponed, as what never ran is no pass. It needs `mise` and 
 | ios-build, ios-functional, ios-perf                 | with `--ios <simulator id>`: the runner, the contract and stdio suites, perf accuracy                                             |
 | iphone-build, iphone-functional                     | with `--iphone <UDID>`: the runner for phones, the iPhone suites (signing variables)                                              |
 | a step for each file                                | with `--all-on <serial>`: every suite that device can take                                                                        |
+| soak-fixture, soak                                  | with `--release-evidence` and `--all-on`: the fixture again, then 30 minutes of soak on that device, not on an iPhone             |
 
 **Which suites run where.** No device suite runs by itself: each gates on a variable, and every one a run must take has to be named.
 
@@ -61,6 +62,8 @@ APPDYNO_SOAK_DEVICE=<id> APPDYNO_SOAK_MINUTES=60 pnpm test:device device-tests/s
 
 `soak.json` holds every call, and `soak.md` what to read first: the success rate, p50 and p95 of each tool, each fault put in and whether it was reported, the recoveries, each call slower than 3 times its tool's median, the failures, and the host process's memory at the start and the end. The warm-up and the faults put in stay out of the rate and the times. It fails under that rate, or on a fault that was not reported as it should be.
 
+**Release evidence.** `scripts/ci.sh --release-evidence --all-on <serial>` makes what a release is held to, one device a run. It refuses to start on a tree with a change that is not committed, as a run of other code proves nothing of a commit. It runs every step `--all-on` runs, puts the fixture on the device again and runs the soak on it for 30 minutes, but on an iPhone. Then it writes the run into `docs/reference/evidence/<version>.json`: the whole commit, the device's model and OS, the Xcode, macOS and Node, each step's exit, each suite's counts and failures, and the soak's rate and length. It names no serial and no path of this Mac. A run of another device on the same commit joins it, a run again of the same device takes its place, and a run on another commit starts the file again. `node packages/appdyno/scripts/release-evidence.mjs show` prints it as a page.
+
 **Regression gate** (`scripts/ci-gate.mjs`): every operation's p50 against the median p50 of the last five
 passing runs in `.ci/history.jsonl`; slower by more than 20 % and 10 ms, or any failed operation, fails
 the run. Every run is appended to the history with its commit, its environment (host and device load,
@@ -76,6 +79,7 @@ scripts/ci.sh --device emulator-5580 --nightly     # + latency history and gate
 scripts/ci.sh --ios <simulator id>                 # + iOS simulator
 scripts/ci.sh --iphone <UDID>                      # + iPhone (APPDYNO_IOS_PROFILE, _KEYCHAIN, _KEYCHAIN_PASSWORD, APPDYNO_IPHONE_FIXTURE_APP)
 scripts/ci.sh --all-on <serial>                    # + every suite that device can take
+scripts/ci.sh --release-evidence --all-on <serial>  # + a soak, kept for this version's release
 ```
 
 ## Flows in your own pipeline
@@ -98,6 +102,8 @@ A tag publishes, and nothing else does. `.github/workflows/release.yml` runs on 
 Beside the gate, the `checks` job holds the tag's commit to the release before it, on a Linux runner with the repository's history. `node packages/appdyno/scripts/catalog-diff.mjs` compares the table of every tool in [Tools](tools.md#every-tool) with the one at the newest release tag below this version. A patch release that adds a tool, an input or a value an input takes publishes nothing, and neither does a release other than a major one that takes one away or makes an input required. A rehearsal says what it found and goes on.
 
 The release notes are the changelog's section under `## <version> - YYYY-MM-DD`, written by `node packages/appdyno/scripts/release-notes.mjs`, and both languages' changelogs need that heading with its date. A tag of a version whose heading has none publishes nothing, and a rehearsal says so and goes on.
+
+The `checks` job runs `node packages/appdyno/scripts/release-evidence.mjs check` too, which needs this version's evidence: a sweep of a simulator and one of an Android device, every suite each takes and none failed, and a soak of each of 30 minutes or more held to 99 % or more. All of it is run within the 7 days before the tagged commit, on that commit or on an earlier one whose changes since are only in `docs/`, `site/`, the changelogs and the READMEs. The release attaches it as `release-evidence.md`. So a release goes: the version raised and its changelog heading dated, committed; `--release-evidence` on a simulator and on an Android emulator; the evidence committed; the tag. The check stops a tag nobody ran on devices, and one whose run was of other code. It does not stop a file written by hand: it is a gate against haste.
 
 What a release depends on:
 

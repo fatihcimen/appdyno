@@ -3,12 +3,13 @@
 //
 //   node scripts/device-suites.mjs of <serial>         its variable, then a suite a line: each file that reads it
 //   node scripts/device-suites.mjs check <report>      exit 3 where a vitest JSON report ran nothing
-import { readdirSync, readFileSync } from 'node:fs';
+import { readdirSync, readFileSync, realpathSync } from 'node:fs';
 import { join } from 'node:path';
 
 const SUITES = join(import.meta.dirname, '../device-tests');
 
 /** What names a device to a suite. A suite gates on these, and never takes a device by default. */
+/** @type {Record<string, string>} */
 const VARIABLES = {
   android: 'APPDYNO_ANDROID_SERIAL',
   simulator: 'APPDYNO_IOS_UDID',
@@ -41,22 +42,31 @@ const suites = (variable) =>
     .map((f) => `device-tests/${f}`)
     .sort();
 
-const [command, argument] = process.argv.slice(2);
-if (command === 'of' && argument) {
-  const variable = VARIABLES[kindOf(argument)];
-  console.log([variable, ...suites(variable)].join('\n'));
-} else if (command === 'check' && argument) {
-  /** @type {unknown} */
-  const report = JSON.parse(readFileSync(argument, 'utf8'));
-  const { numPassedTests, numFailedTests, numTotalTests } =
-    /** @type {{ numPassedTests: number; numFailedTests: number; numTotalTests: number }} */ (
-      report
-    );
-  if (numPassedTests + numFailedTests === 0) {
-    console.log(`ran nothing: all ${numTotalTests} tests skipped`);
-    process.exit(3);
+/** The suites a kind of device takes, as `of` lists them: `simulator`, `android` or `iphone`. */
+/** @param {string} kind */
+export const suitesOf = (kind) => suites(VARIABLES[kind] ?? '');
+
+function main() {
+  const [command, argument] = process.argv.slice(2);
+  if (command === 'of' && argument) {
+    const variable = VARIABLES[kindOf(argument)] ?? '';
+    console.log([variable, ...suites(variable)].join('\n'));
+  } else if (command === 'check' && argument) {
+    /** @type {unknown} */
+    const report = JSON.parse(readFileSync(argument, 'utf8'));
+    const { numPassedTests, numFailedTests, numTotalTests } =
+      /** @type {{ numPassedTests: number; numFailedTests: number; numTotalTests: number }} */ (
+        report
+      );
+    if (numPassedTests + numFailedTests === 0) {
+      console.log(`ran nothing: all ${numTotalTests} tests skipped`);
+      process.exit(3);
+    }
+  } else {
+    console.error('usage: device-suites.mjs of <serial> | check <report.json>');
+    process.exit(2);
   }
-} else {
-  console.error('usage: device-suites.mjs of <serial> | check <report.json>');
-  process.exit(2);
 }
+
+// release-evidence.mjs reads the lists too
+if (realpathSync(process.argv[1] ?? '') === import.meta.filename) main();

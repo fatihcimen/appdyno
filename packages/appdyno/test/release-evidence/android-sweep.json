@@ -1,0 +1,327 @@
+{
+  "run": {
+    "stamp": "20261117T110000Z",
+    "commit": "4ab5f47",
+    "device": "",
+    "nightly": false,
+    "steps": [
+      { "step": "install", "exit": 0, "seconds": 60 },
+      { "step": "format", "exit": 0, "seconds": 60 },
+      { "step": "lint", "exit": 0, "seconds": 60 },
+      { "step": "lint-native", "exit": 0, "seconds": 60 },
+      { "step": "typecheck", "exit": 0, "seconds": 60 },
+      { "step": "unit", "exit": 0, "seconds": 60 },
+      { "step": "agent", "exit": 0, "seconds": 60 },
+      { "step": "build", "exit": 0, "seconds": 60 },
+      { "step": "runner-core", "exit": 0, "seconds": 60 },
+      { "step": "fixture-install", "exit": 0, "seconds": 60 },
+      { "step": "allow-apps.test", "exit": 0, "seconds": 6 },
+      { "step": "app-data.test", "exit": 0, "seconds": 1 },
+      { "step": "battery.test", "exit": 0, "seconds": 110 },
+      { "step": "build-and-run.test", "exit": 0, "seconds": 9 },
+      { "step": "crashes.test", "exit": 0, "seconds": 7 },
+      { "step": "diagnose.test", "exit": 0, "seconds": 41 },
+      { "step": "driving.test", "exit": 1, "seconds": 79 },
+      { "step": "evidence.test", "exit": 0, "seconds": 99 },
+      { "step": "exits.test", "exit": 0, "seconds": 32 },
+      { "step": "flows-ci.test", "exit": 0, "seconds": 82 },
+      { "step": "flows.test", "exit": 0, "seconds": 76 },
+      { "step": "fold.test", "exit": 3, "seconds": 1 },
+      { "step": "guards.test", "exit": 0, "seconds": 32 },
+      { "step": "hub.device.test", "exit": 0, "seconds": 34 },
+      { "step": "install-consent.test", "exit": 0, "seconds": 4 },
+      { "step": "keys.test", "exit": 0, "seconds": 35 },
+      { "step": "lifecycle.test", "exit": 0, "seconds": 24 },
+      { "step": "list-devices.test", "exit": 0, "seconds": 3 },
+      { "step": "mirror.android.test", "exit": 0, "seconds": 79 },
+      { "step": "mirror.hud.test", "exit": 1, "seconds": 238 },
+      { "step": "mirror.letters.test", "exit": 0, "seconds": 17 },
+      { "step": "mirror.record.test", "exit": 0, "seconds": 216 },
+      { "step": "mirror.window.android.test", "exit": 3, "seconds": 1 },
+      { "step": "open-settings.test", "exit": 1, "seconds": 26 },
+      { "step": "person-prompts.test", "exit": 0, "seconds": 6 },
+      { "step": "picture-words.test", "exit": 0, "seconds": 12 },
+      { "step": "push.test", "exit": 0, "seconds": 15 },
+      { "step": "scroll.test", "exit": 0, "seconds": 32 },
+      { "step": "settings.test", "exit": 1, "seconds": 79 },
+      { "step": "small-tools.test", "exit": 0, "seconds": 23 },
+      { "step": "steps.test", "exit": 0, "seconds": 18 },
+      { "step": "views.android.test", "exit": 0, "seconds": 23 },
+      { "step": "watch.test", "exit": 0, "seconds": 51 },
+      { "step": "window.sends.test", "exit": 0, "seconds": 5 }
+    ]
+  },
+  "reports": {
+    "allow-apps.test": {
+      "numPassedTests": 5,
+      "numFailedTests": 0,
+      "numPendingTests": 4,
+      "numTodoTests": 0,
+      "testResults": [{ "assertionResults": [] }]
+    },
+    "app-data.test": {
+      "numPassedTests": 2,
+      "numFailedTests": 0,
+      "numPendingTests": 2,
+      "numTodoTests": 0,
+      "testResults": [{ "assertionResults": [] }]
+    },
+    "battery.test": {
+      "numPassedTests": 3,
+      "numFailedTests": 0,
+      "numPendingTests": 0,
+      "numTodoTests": 0,
+      "testResults": [{ "assertionResults": [] }]
+    },
+    "build-and-run.test": {
+      "numPassedTests": 1,
+      "numFailedTests": 0,
+      "numPendingTests": 3,
+      "numTodoTests": 0,
+      "testResults": [{ "assertionResults": [] }]
+    },
+    "crashes.test": {
+      "numPassedTests": 2,
+      "numFailedTests": 0,
+      "numPendingTests": 2,
+      "numTodoTests": 0,
+      "testResults": [{ "assertionResults": [] }]
+    },
+    "diagnose.test": {
+      "numPassedTests": 8,
+      "numFailedTests": 0,
+      "numPendingTests": 5,
+      "numTodoTests": 0,
+      "testResults": [{ "assertionResults": [] }]
+    },
+    "driving.test": {
+      "numPassedTests": 22,
+      "numFailedTests": 1,
+      "numPendingTests": 40,
+      "numTodoTests": 0,
+      "testResults": [
+        {
+          "assertionResults": [
+            {
+              "status": "failed",
+              "fullName": "driving on Android says whether a launch started the app or brought it to the front as it was"
+            }
+          ]
+        }
+      ]
+    },
+    "evidence.test": {
+      "numPassedTests": 32,
+      "numFailedTests": 0,
+      "numPendingTests": 32,
+      "numTodoTests": 0,
+      "testResults": [{ "assertionResults": [] }]
+    },
+    "exits.test": {
+      "numPassedTests": 5,
+      "numFailedTests": 0,
+      "numPendingTests": 0,
+      "numTodoTests": 0,
+      "testResults": [{ "assertionResults": [] }]
+    },
+    "flows-ci.test": {
+      "numPassedTests": 7,
+      "numFailedTests": 0,
+      "numPendingTests": 7,
+      "numTodoTests": 0,
+      "testResults": [{ "assertionResults": [] }]
+    },
+    "flows.test": {
+      "numPassedTests": 8,
+      "numFailedTests": 0,
+      "numPendingTests": 22,
+      "numTodoTests": 0,
+      "testResults": [{ "assertionResults": [] }]
+    },
+    "fold.test": {
+      "numPassedTests": 0,
+      "numFailedTests": 0,
+      "numPendingTests": 12,
+      "numTodoTests": 0,
+      "testResults": [{ "assertionResults": [] }]
+    },
+    "guards.test": {
+      "numPassedTests": 2,
+      "numFailedTests": 0,
+      "numPendingTests": 8,
+      "numTodoTests": 0,
+      "testResults": [{ "assertionResults": [] }]
+    },
+    "hub.device.test": {
+      "numPassedTests": 1,
+      "numFailedTests": 0,
+      "numPendingTests": 0,
+      "numTodoTests": 0,
+      "testResults": [{ "assertionResults": [] }]
+    },
+    "install-consent.test": {
+      "numPassedTests": 1,
+      "numFailedTests": 0,
+      "numPendingTests": 6,
+      "numTodoTests": 0,
+      "testResults": [{ "assertionResults": [] }]
+    },
+    "keys.test": {
+      "numPassedTests": 9,
+      "numFailedTests": 0,
+      "numPendingTests": 16,
+      "numTodoTests": 0,
+      "testResults": [{ "assertionResults": [] }]
+    },
+    "lifecycle.test": {
+      "numPassedTests": 6,
+      "numFailedTests": 0,
+      "numPendingTests": 6,
+      "numTodoTests": 0,
+      "testResults": [{ "assertionResults": [] }]
+    },
+    "list-devices.test": {
+      "numPassedTests": 1,
+      "numFailedTests": 0,
+      "numPendingTests": 1,
+      "numTodoTests": 0,
+      "testResults": [{ "assertionResults": [] }]
+    },
+    "mirror.android.test": {
+      "numPassedTests": 17,
+      "numFailedTests": 0,
+      "numPendingTests": 3,
+      "numTodoTests": 0,
+      "testResults": [{ "assertionResults": [] }]
+    },
+    "mirror.hud.test": {
+      "numPassedTests": 1,
+      "numFailedTests": 1,
+      "numPendingTests": 0,
+      "numTodoTests": 0,
+      "testResults": [
+        {
+          "assertionResults": [
+            {
+              "status": "failed",
+              "fullName": "a window's live numbers reads nothing until asked, then a real app's numbers, and nothing after"
+            }
+          ]
+        }
+      ]
+    },
+    "mirror.letters.test": {
+      "numPassedTests": 1,
+      "numFailedTests": 0,
+      "numPendingTests": 6,
+      "numTodoTests": 0,
+      "testResults": [{ "assertionResults": [] }]
+    },
+    "mirror.record.test": {
+      "numPassedTests": 4,
+      "numFailedTests": 0,
+      "numPendingTests": 14,
+      "numTodoTests": 0,
+      "testResults": [{ "assertionResults": [] }]
+    },
+    "mirror.window.android.test": {
+      "numPassedTests": 0,
+      "numFailedTests": 0,
+      "numPendingTests": 12,
+      "numTodoTests": 0,
+      "testResults": [{ "assertionResults": [] }]
+    },
+    "open-settings.test": {
+      "numPassedTests": 23,
+      "numFailedTests": 1,
+      "numPendingTests": 29,
+      "numTodoTests": 0,
+      "testResults": [
+        {
+          "assertionResults": [
+            { "status": "failed", "fullName": "Settings on Android opens battery" }
+          ]
+        }
+      ]
+    },
+    "person-prompts.test": {
+      "numPassedTests": 2,
+      "numFailedTests": 0,
+      "numPendingTests": 3,
+      "numTodoTests": 0,
+      "testResults": [{ "assertionResults": [] }]
+    },
+    "picture-words.test": {
+      "numPassedTests": 2,
+      "numFailedTests": 0,
+      "numPendingTests": 4,
+      "numTodoTests": 0,
+      "testResults": [{ "assertionResults": [] }]
+    },
+    "push.test": {
+      "numPassedTests": 10,
+      "numFailedTests": 0,
+      "numPendingTests": 8,
+      "numTodoTests": 0,
+      "testResults": [{ "assertionResults": [] }]
+    },
+    "scroll.test": {
+      "numPassedTests": 3,
+      "numFailedTests": 0,
+      "numPendingTests": 6,
+      "numTodoTests": 0,
+      "testResults": [{ "assertionResults": [] }]
+    },
+    "settings.test": {
+      "numPassedTests": 13,
+      "numFailedTests": 1,
+      "numPendingTests": 6,
+      "numTodoTests": 0,
+      "testResults": [
+        {
+          "assertionResults": [
+            {
+              "status": "failed",
+              "fullName": "conditions on an emulator turns mobile data off and on, read back, and the device loses this Mac"
+            }
+          ]
+        }
+      ]
+    },
+    "small-tools.test": {
+      "numPassedTests": 10,
+      "numFailedTests": 0,
+      "numPendingTests": 21,
+      "numTodoTests": 0,
+      "testResults": [{ "assertionResults": [] }]
+    },
+    "steps.test": {
+      "numPassedTests": 2,
+      "numFailedTests": 0,
+      "numPendingTests": 4,
+      "numTodoTests": 0,
+      "testResults": [{ "assertionResults": [] }]
+    },
+    "views.android.test": {
+      "numPassedTests": 7,
+      "numFailedTests": 0,
+      "numPendingTests": 0,
+      "numTodoTests": 0,
+      "testResults": [{ "assertionResults": [] }]
+    },
+    "watch.test": {
+      "numPassedTests": 7,
+      "numFailedTests": 0,
+      "numPendingTests": 14,
+      "numTodoTests": 0,
+      "testResults": [{ "assertionResults": [] }]
+    },
+    "window.sends.test": {
+      "numPassedTests": 3,
+      "numFailedTests": 0,
+      "numPendingTests": 2,
+      "numTodoTests": 0,
+      "testResults": [{ "assertionResults": [] }]
+    }
+  }
+}

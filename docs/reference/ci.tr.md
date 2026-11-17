@@ -18,6 +18,7 @@
 | ios-build, ios-functional, ios-perf                 | `--ios <simulator id>` ile: runner, contract ve stdio suite'leri, perf doğruluğu                                                 |
 | iphone-build, iphone-functional                     | `--iphone <UDID>` ile: telefonlar için runner, iPhone suite'leri (imzalama değişkenleri)                                         |
 | her dosya için bir adım                             | `--all-on <serial>` ile: o cihazın alabildiği her suite                                                                          |
+| soak-fixture, soak                                  | `--release-evidence` ve `--all-on` ile: fixture yeniden, sonra o cihazda 30 dakika soak, bir iPhone'da değil                     |
 
 **Hangi suite nerede çalışır.** Hiçbir cihaz suite'i kendiliğinden çalışmaz: her biri bir değişkene bağlıdır ve bir çalıştırmanın alması gereken her birinin adı verilmelidir.
 
@@ -61,6 +62,8 @@ APPDYNO_SOAK_DEVICE=<id> APPDYNO_SOAK_MINUTES=60 pnpm test:device device-tests/s
 
 `soak.json` her çağrıyı tutar, `soak.md` de önce okunacak olanı: başarı oranı, her aracın p50 ve p95'i, bilerek konulan her hata ve bildirilip bildirilmediği, toparlanmalar, aracının medyanının 3 katından yavaş her çağrı, başarısızlıklar ve host sürecinin başta ve sondaki belleği. Isınma ve bilerek konulan hatalar orana ve sürelere girmez. O oranın altında ya da gerektiği gibi bildirilmeyen bir hatada başarısız olur.
 
+**Sürüm kanıtı.** `scripts/ci.sh --release-evidence --all-on <serial>`, bir sürümün tutulduğu şeyi, her çalıştırmada bir cihaz olmak üzere üretir. Commit edilmemiş bir değişiklik içeren bir ağaçta başlamayı reddeder, çünkü başka bir kodun çalıştırılması bir commit hakkında hiçbir şey kanıtlamaz. `--all-on`'un çalıştırdığı her adımı çalıştırır, fixture'ı cihaza yeniden koyar ve bir iPhone dışında onun üzerinde 30 dakika soak çalıştırır. Sonra çalıştırmayı `docs/reference/evidence/<version>.json` dosyasına yazar: commit'in tamamı, cihazın modeli ve OS'u, Xcode, macOS ve Node, her adımın çıkış kodu, her suite'in sayıları ve başarısızlıkları, soak'un oranı ve süresi. Hiçbir seri numarasını ve bu Mac'in hiçbir yolunu adlandırmaz. Aynı commit'te başka bir cihazın çalıştırması ona eklenir, aynı cihazın yeniden çalıştırması onun yerini alır, başka bir commit'teki çalıştırma dosyayı baştan başlatır. `node packages/appdyno/scripts/release-evidence.mjs show` onu bir sayfa olarak yazdırır.
+
 **Gerileme kapısı** (`scripts/ci-gate.mjs`): her işlemin p50'si, `.ci/history.jsonl` içindeki son beş
 başarılı çalıştırmanın medyan p50'sine karşı; %20 ve 10 ms'den fazla yavaşlama ya da başarısız herhangi bir işlem
 çalıştırmayı başarısız kılar. Her çalıştırma geçmişe commit'i, ortamı (host ve cihaz yükü,
@@ -76,6 +79,7 @@ scripts/ci.sh --device emulator-5580 --nightly     # + gecikme geçmişi ve kap�
 scripts/ci.sh --ios <simulator id>                 # + iOS simulator'ı
 scripts/ci.sh --iphone <UDID>                      # + iPhone (APPDYNO_IOS_PROFILE, _KEYCHAIN, _KEYCHAIN_PASSWORD, APPDYNO_IPHONE_FIXTURE_APP)
 scripts/ci.sh --all-on <serial>                    # + o cihazın alabildiği her suite
+scripts/ci.sh --release-evidence --all-on <serial>  # + bir soak, bu sürümün yayımı için saklanır
 ```
 
 ## Kendi pipeline'ınızda flow'lar
@@ -98,6 +102,8 @@ Bir tag yayımlar, başka hiçbir şey yayımlamaz. `.github/workflows/release.y
 Kapının yanında `checks` job'ı, bir Linux runner'ında deponun geçmişiyle, tag'in commit'ini ondan önceki sürüme bağlı tutar. `node packages/appdyno/scripts/catalog-diff.mjs`, [Araçlar](tools.tr.md#her-araç) sayfasındaki her aracın tablosunu bu sürümün altındaki en yeni sürüm tag'indekiyle karşılaştırır. Bir araç, bir girdi ya da bir girdinin aldığı bir değer ekleyen bir yama sürümü hiçbir şey yayımlamaz; bunlardan birini çıkaran ya da bir girdiyi zorunlu kılan, major olmayan bir sürüm de. Bir prova bulduğunu söyler ve devam eder.
 
 Sürüm notları, changelog'un `## <version> - YYYY-MM-DD` başlığı altındaki bölümüdür ve onları `node packages/appdyno/scripts/release-notes.mjs` yazar; iki dilin changelog'unda da bu başlık tarihiyle bulunmalıdır. Başlığında tarih olmayan bir sürümün tag'i hiçbir şey yayımlamaz, bir prova da bunu söyler ve devam eder.
+
+`checks` job'ı `node packages/appdyno/scripts/release-evidence.mjs check` komutunu da çalıştırır; bu komut bu sürümün kanıtını ister: bir simulator'ın ve bir Android cihazının taraması, her birinin aldığı her suite ve hiçbiri başarısız değil, ve her birinin %99 ya da daha yükseğe bağlı tutulan 30 dakika ya da daha uzun bir soak'u. Hepsi tag'lenen commit'ten önceki 7 gün içinde, o commit'te ya da o zamandan beri yalnızca `docs/`, `site/`, changelog'lar ve README'lerde değişiklik olan daha önceki bir commit'te çalıştırılmıştır. Sürüm onu `release-evidence.md` olarak ekler. Yani bir sürüm şöyle çıkar: sürüm yükseltilir ve changelog başlığı tarihlenir, commit edilir; bir simulator'da ve bir Android emulator'ında `--release-evidence`; kanıt commit edilir; tag. Denetim, kimsenin cihazlarda çalıştırmadığı bir tag'i ve çalıştırması başka bir kodun olan bir tag'i durdurur. Elle yazılmış bir dosyayı durdurmaz: aceleye karşı bir kapıdır.
 
 Bir sürüm şunlara dayanır:
 

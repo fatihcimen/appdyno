@@ -4,3 +4,5 @@ dist/
 .astro/
 # written by scripts/build-icons.mjs as JSON.stringify lays it out, and held to that by brand.test.ts
 mac/App/appdyno.icon/icon.json
+# written by packages/appdyno/scripts/release-evidence.mjs as JSON.stringify lays it out, and read by it alone
+docs/reference/evidence/

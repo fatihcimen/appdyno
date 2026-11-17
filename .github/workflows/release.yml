@@ -26,12 +26,17 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          # the release tags before this one
+          # the commit the device evidence ran on, and the release tags before this one
           fetch-depth: 0
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 26
           package-manager-cache: false
+      # what no hosted runner shows of this commit: every suite of a simulator and of an Android device, and a soak of
+      # each, run on a Mac and committed with the commit they ran on
+      - name: The device suites and the soak, on this commit
+        continue-on-error: ${{ github.event_name != 'push' }}
+        run: node packages/appdyno/scripts/release-evidence.mjs check
       # a patch release adds nothing to the tools and takes nothing, a minor one takes nothing
       - name: The tools, against the release before
         continue-on-error: ${{ github.event_name != 'push' }}
@@ -133,7 +138,9 @@ jobs:
           shopt -s nullglob
           version="$(node -p "require('../packages/appdyno/package.json').version")"
           cp "$RUNNER_TEMP/sim-smoke/device-summary.md" .
-          shasum -a 256 -- *.dmg "appdyno-$version.mcpb" appdyno-runner-simulator-*.zip appdyno.rb appcast.json* device-summary.md >SHA256SUMS
+          # the device suites and the soak run on a Mac, as committed for this version
+          node ../packages/appdyno/scripts/release-evidence.mjs show "$version" >release-evidence.md
+          shasum -a 256 -- *.dmg "appdyno-$version.mcpb" appdyno-runner-simulator-*.zip appdyno.rb appcast.json* device-summary.md release-evidence.md >SHA256SUMS
           cat SHA256SUMS
           # the runner the package names is the one attached
           grep -q "^$(node -p "require('../packages/appdyno/agents/ios-src/prebuilt.json').sha256")  appdyno-runner-simulator-" SHA256SUMS
@@ -149,6 +156,7 @@ jobs:
             .app-build/appdyno.rb
             .app-build/appcast.json*
             .app-build/device-summary.md
+            .app-build/release-evidence.md
             .app-build/SHA256SUMS
           if-no-files-found: error
           # .app-build is a hidden folder, which the upload leaves out unless told
