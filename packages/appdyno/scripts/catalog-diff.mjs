@@ -3,7 +3,7 @@
 // commit. A patch release adds nothing and takes nothing; a minor one takes nothing and makes no input required, so what
 // a client sent to the one before still works. `.github/workflows/release.yml` runs it on a tag.
 //   node packages/appdyno/scripts/catalog-diff.mjs [<tag>]      against that tag, else the newest release tag below this version
-// Exits 1 where this version may not make the changes it makes, 2 where it cannot tell.
+// Exits 1 where this version may not make the changes it makes, 2 where it cannot tell, a tag before it not found too.
 import { execFileSync } from 'node:child_process';
 import { readFileSync, realpathSync } from 'node:fs';
 import { join } from 'node:path';
@@ -105,9 +105,10 @@ function main() {
   const previous = given
     ? given.replace(/^v/, '')
     : previousOf(version, git('tag', '--list', 'v*').split('\n'));
+  // a clone with no tags would pass by comparing nothing
   if (!previous) {
-    console.log(`no release before ${version}: nothing to compare`);
-    return 0;
+    console.error(`no release tag below ${version} here: fetch the tags, or name one`);
+    return 2;
   }
   const before = catalogOf(git('show', `v${previous}:${PAGE}`));
   const after = catalogOf(readFileSync(join(repo, PAGE), 'utf8'));
