@@ -647,7 +647,7 @@ describe.skipIf(!udid)('the network probe on a simulator', () => {
     await ok('capture_network', { action: 'stop' });
   }, 180_000);
 
-  it('says what the app made that it cannot see: a web view, a background session, a WebSocket task', async () => {
+  it('says what the app made that it cannot see, a web view and a background session, and lists its WebSocket task', async () => {
     /** The fixture's Others pressed: what its WebSocket task was sent, or how it failed. */
     const others = async () => {
       await ok('open_link', { url: 'appdyno-fixture://open/network' });
@@ -674,13 +674,11 @@ describe.skipIf(!udid)('the network probe on a simulator', () => {
     const read = await ok('capture_network', { action: 'read' });
     out(`UNSEEN with the probe: ${said}`);
     out(`UNSEEN ${read.text.replaceAll('\n', ' | ')}`);
-    expect(read.text).toMatch(
-      /\nnot seen here: 1 web view, 1 background session, 1 WebSocket task$/,
-    );
-    expect(read.data.unseen).toEqual({ webview: 1, background: 1, websocket: 1 });
-    // left to the system, the socket opens as it does with no probe, and the list has no line of it
+    expect(read.text).toMatch(/\nnot seen here: 1 web view, 1 background session$/);
+    expect(read.data.unseen).toEqual({ webview: 1, background: 1 });
+    // the socket opens as it does with no probe, and is listed open with the message it was sent
     expect(said).toBe('socket said hello');
-    expect(read.text).not.toContain('/ws');
+    expect(read.text).toMatch(/GET ws:\/\/127\.0\.0\.1:\d+\/ws open \d+ m?s, 1 in, 0 out/);
     await ok('capture_network', { action: 'stop' });
   }, 180_000);
 

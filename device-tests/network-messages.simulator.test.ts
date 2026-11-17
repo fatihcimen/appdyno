@@ -9,8 +9,9 @@ import { screenNow, screenSays, talkServer } from './net-servers.js';
 import { Simctl, simulatorProvider } from './workspace.js';
 
 /**
- * The messages of a stream of server-sent events, by the probe in an app on a simulator (APPDYNO_IOS_UDID): listed open
- * with their count as they come, read by the connection's id, waited for by their text, and the stream's end.
+ * The messages of a stream of server-sent events and of a WebSocket task, by the probe in an app on a simulator
+ * (APPDYNO_IOS_UDID): listed open with their count as they come, read by the connection's id, waited for by their text,
+ * and the connection's end.
  */
 const udid = process.env.APPDYNO_IOS_UDID ?? '';
 const APP = 'dev.appdyno.fixture';
@@ -19,7 +20,7 @@ process.env.APPDYNO_STATE_DIR = join(
   'state',
 );
 
-describe.skipIf(!udid)("a stream's messages, by the probe on a simulator", () => {
+describe.skipIf(!udid)("a stream's and a socket's messages, by the probe on a simulator", () => {
   const ctx = new ServerContext(DEFAULT_POLICY, [simulatorProvider()], { device: udid, app: APP });
   const call = opCaller(checkedOps(ctx));
   const ok: Call = async (name, args = {}) => {
@@ -64,5 +65,39 @@ describe.skipIf(!udid)("a stream's messages, by the probe on a simulator", () =>
     expect(await screenNow(ok, /events ended after 3/)).toBe('events ended after 3');
     const ended = (await ok('capture_network', { action: 'read', contains: '/events' })).text;
     expect(ended).toMatch(/\/events 200 \d+ ms \d+ B, 3 in, 0 out$/m);
+  }, 240_000);
+
+  it('lists a WebSocket task open with the messages its app sends and receives, and its close', async () => {
+    const url = `http://127.0.0.1:${web.port}/talk`;
+    expect((await screenSays(ok, url, 'socket', /socket got 2: bytes/)).said).toBe(
+      'socket got 2: bytes',
+    );
+    web.say('from the server');
+    await screenNow(ok, /socket got 3: from the server/);
+    const read = await ok('capture_network', { action: 'read' });
+    const listed =
+      /^(\d+) GET ws:\/\/127\.0\.0\.1:\d+\/talk open \d+ m?s, 3 in, 2 out, last message/m.exec(
+        read.text,
+      );
+    expect(listed, read.text).not.toBeNull();
+    expect(read.data.unseen).toBeUndefined();
+    const said = (await ok('capture_network', { action: 'read', id: Number(listed?.[1]) })).text;
+    for (const m of [
+      / out text 5 B: hello$/m,
+      / out binary 3 B$/m,
+      / in text 5 B: hello$/m,
+      / in binary 3 B$/m,
+      / in text 15 B: from the server$/m,
+    ])
+      expect(said).toMatch(m);
+    web.closeSockets();
+    await screenNow(ok, /socket ended after 3/);
+    const ended = (await ok('capture_network', { action: 'read', contains: '/talk' })).text;
+    expect(ended).toMatch(/ws:\/\/127\.0\.0\.1:\d+\/talk 101 \d+ ms 23 B, 3 in, 2 out$/m);
+    // ended, it has its headers each way, as a request has, and its messages after them
+    const whole = (await ok('capture_network', { action: 'read', id: Number(listed?.[1]) })).text;
+    expect(whole).toMatch(/^response headers:\n {2}\S/m);
+    expect(whole).not.toMatch(/body/);
+    expect(whole).toContain('messages: the last 5 of 5 kept');
   }, 240_000);
 });

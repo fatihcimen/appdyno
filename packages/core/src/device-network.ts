@@ -126,7 +126,7 @@ export type NetworkDetail = {
   messages?: NetworkMessage[];
 };
 
-/** What the app made that this way cannot see, each kind with how many: `webview`, `background`, `websocket`. */
+/** What the app made that this way cannot see, each kind with how many: `webview`, `background`. */
 export type NetworkUnseen = Record<string, number>;
 
 export type NetworkAnswer = { entries: NetworkEntry[]; note?: string; unseen?: NetworkUnseen };

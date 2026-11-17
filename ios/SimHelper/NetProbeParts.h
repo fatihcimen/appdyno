@@ -190,6 +190,22 @@ static NSString *textOf(NSData *body) {
   return text ?: [[NSString alloc] initWithData:body encoding:NSISOLatin1StringEncoding];
 }
 
+/// A request's detail, its headers and what is kept of its bodies, in a file beside the log by a name of the process's
+/// own: that name, or nil where none was written.
+static NSString *keepDetail(NSDictionary *detail) {
+  NSString *name;
+  @synchronized(lock) {
+    name = [NSString stringWithFormat:@"%d-%d", getpid(), ++detailCount];
+  }
+  NSData *json = [NSJSONSerialization dataWithJSONObject:detail options:0 error:nil];
+  NSString *file = [NSString stringWithFormat:@"%@/bodies/%@.json", folder, name];
+  int fd = json ? open(file.fileSystemRepresentation, O_WRONLY | O_CREAT | O_EXCL, 0600) : -1;
+  if (fd < 0) return nil;
+  write(fd, json.bytes, json.length);
+  close(fd);
+  return name;
+}
+
 /// A body as the detail keeps it: its text to the cap where its type is one, and its size and type always.
 static void keepBody(NSMutableDictionary *detail, NSString *key, NSData *body, int64_t size, NSString *type) {
   detail[[key stringByAppendingString:@"BodySize"]] = @(size);
@@ -303,9 +319,9 @@ static NSDictionary *timingsOf(NSURLSessionTaskTransactionMetrics *m) {
   return t;
 }
 
-/// What this way cannot see, said in the log as the app makes it: a web view's requests run in WebKit's processes, a
-/// background session's in the system's, and a WebSocket task's go by no protocol of the URL loading system. A read
-/// then says how many there were, where an empty list would read as an app that asked for nothing.
+/// What this way cannot see, said in the log as the app makes it: a web view's requests run in WebKit's processes, and a
+/// background session's in the system's. A read then says how many there were, where an empty list would read as an app
+/// that asked for nothing. A WebSocket task, which no protocol of the URL loading system carries, NetProbeSockets.h lists.
 static _Thread_local int unseenDepth;
 static BOOL webViewsWatched;
 
@@ -328,7 +344,7 @@ static void *unseenBy(NSString *what, void * (^make)(void)) {
   return made;
 }
 
-/// A method that takes one object, as a session's of a WebSocket task for a URL or a request.
+/// A method that takes one object, as a configuration's for a background session, or a web view's init from a coder.
 static void watchOne(Class owner, SEL selector, BOOL ofClass, NSString *what) {
   watch(owner, selector, ofClass, ^id(IMP original) {
     return ^void *(void *self, void *one) {
@@ -355,18 +371,8 @@ static void watchWebViews(void) {
   watchOne(web, NSSelectorFromString(@"initWithCoder:"), NO, @"webview");
 }
 
-/// `session` is one as an app's own are: the class its WebSocket tasks are made by.
-static void watchUnseen(NSURLSession *session) {
+/// The background sessions and the web views an app makes.
+static void watchUnseen(void) {
   watchOne(NSURLSessionConfiguration.class, @selector(backgroundSessionConfigurationWithIdentifier:), YES, @"background");
-  watchOne(session.class, @selector(webSocketTaskWithURL:), NO, @"websocket");
-  watchOne(session.class, @selector(webSocketTaskWithRequest:), NO, @"websocket");
-  SEL spoken = @selector(webSocketTaskWithURL:protocols:);
-  watch(session.class, spoken, NO, ^id(IMP original) {
-    return ^void *(void *self, void *url, void *protocols) {
-      return unseenBy(@"websocket", ^{
-        return ((void *(*)(void *, SEL, void *, void *))original)(self, spoken, url, protocols);
-      });
-    };
-  });
   watchWebViews();
 }

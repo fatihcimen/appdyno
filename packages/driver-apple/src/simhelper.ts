@@ -1,5 +1,6 @@
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
-import { existsSync } from 'node:fs';
+import { existsSync, readdirSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import { assertUdid, xcodeEnv } from './simctl.js';
 import { jsonLines, nativeBinary, nativeFile } from '@appdyno/core';
 
@@ -59,9 +60,12 @@ export async function helperBinary(name: keyof typeof SDK_FLAGS): Promise<string
   // what SimOpen may do, in the section a simulator reads
   const allowed = source.replace(/\.m$/, '.plist');
   const linked = existsSync(allowed);
-  // what a helper reads into itself, where it is too long for one file
-  const parts = source.replace(/\.m$/, 'Parts.h');
-  const headers = [...(linked ? [allowed] : []), ...(existsSync(parts) ? [parts] : [])];
+  // what a helper reads into itself, where it is too long for one file: each header named after it
+  const folder = dirname(source);
+  const parts = readdirSync(folder)
+    .filter((f) => f.startsWith(name) && f.endsWith('.h'))
+    .map((f) => join(folder, f));
+  const headers = [...(linked ? [allowed] : []), ...parts];
   return nativeBinary({
     name,
     sources: [source],

@@ -139,13 +139,10 @@ describe('the network probe through its tool and a flow', () => {
     const call = callerOf(context());
     await call('capture_network', { action: 'start', via: 'probe' });
     expect((await call('capture_network', { action: 'read' })).text).not.toContain('not seen here');
-    probe.read = () =>
-      Promise.resolve({ entries: [], unseen: { background: 1, webview: 2, websocket: 3 } });
+    probe.read = () => Promise.resolve({ entries: [], unseen: { background: 1, webview: 2 } });
     const read = await call('capture_network', { action: 'read' });
-    expect(read.text).toMatch(
-      /\nnot seen here: 1 background session, 2 web views, 3 WebSocket tasks$/,
-    );
-    expect(read.data.unseen).toEqual({ background: 1, webview: 2, websocket: 3 });
+    expect(read.text).toMatch(/\nnot seen here: 1 background session, 2 web views$/);
+    expect(read.data.unseen).toEqual({ background: 1, webview: 2 });
   });
 
   it('writes a HAR that hides what an answer hides, and reads it back', async () => {

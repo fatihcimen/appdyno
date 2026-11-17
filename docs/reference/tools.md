@@ -570,11 +570,11 @@ A rule also takes a request by `has=` (the request's body, as above) and `when="
 
 ### One value, a shape, a diff
 
-`read` with `id` and `path` gives one value of the answer's body (`request:` before it for the request's), `shape` the keys and types with no values, and `diff` what differs from another request in address, status, query and bodies. `read` ends with what the app made that the probe cannot see: `not seen here: 1 web view, 1 background session, 1 WebSocket task`.
+`read` with `id` and `path` gives one value of the answer's body (`request:` before it for the request's), `shape` the keys and types with no values, and `diff` what differs from another request in address, status, query and bodies. `read` ends with what the app made that the probe cannot see: `not seen here: 1 web view, 1 background session`.
 
 ### Limits
 
-Limits: a WebSocket task is left to the system, so it opens as it does without the probe and none of it is listed; a request body sent as a stream is read for `has=` and `bodies` only up to 64 kB and only where it states its length.
+Limits: a WebSocket task is listed from its first `resume` to its close, or to a receive that failed, with the messages the app sends and receives on it; the rules and the throttle do not reach it. A request body sent as a stream is read for `has=` and `bodies` only up to 64 kB and only where it states its length.
 
 A stream of server-sent events is listed `open` and read event by event as it comes, as a URLSession stream was on iOS 26.5.
 

@@ -103,7 +103,6 @@ export function flightLine(entries: NetworkEntry[]) {
 const UNSEEN: Record<string, string> = {
   background: 'background session',
   webview: 'web view',
-  websocket: 'WebSocket task',
 };
 
 /**

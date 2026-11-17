@@ -570,11 +570,11 @@ Bir kural isteği `has=` (isteğin gövdesi, yukarıdaki gibi) ve `when="Name: v
 
 ### Tek değer, biçim, fark
 
-`id` ve `path` ile `read`, yanıt gövdesinden tek bir değer verir (isteğinki için başına `request:`); `shape` değerler olmadan anahtarları ve türleri, `diff` ise başka bir istekten adres, durum, sorgu ve gövdelerde neyin farklı olduğunu verir. `read`, uygulamanın yaptığı ama probe'un göremediği şeylerle biter: `not seen here: 1 web view, 1 background session, 1 WebSocket task`.
+`id` ve `path` ile `read`, yanıt gövdesinden tek bir değer verir (isteğinki için başına `request:`); `shape` değerler olmadan anahtarları ve türleri, `diff` ise başka bir istekten adres, durum, sorgu ve gövdelerde neyin farklı olduğunu verir. `read`, uygulamanın yaptığı ama probe'un göremediği şeylerle biter: `not seen here: 1 web view, 1 background session`.
 
 ### Sınırlar
 
-Sınırlar: bir WebSocket görevi sisteme bırakılır, bu yüzden probe yokken olduğu gibi açılır ve listede görünmez; akış olarak gönderilen bir istek gövdesi `has=` ve `bodies` için yalnızca 64 kB'ye kadar ve yalnızca uzunluğunu belirttiğinde okunur.
+Sınırlar: bir WebSocket görevi ilk `resume`'undan kapanışına ya da başarısız olan bir alımına kadar, uygulamanın onda gönderip aldığı mesajlarla listelenir; kurallar ve yavaşlatma ona ulaşmaz. Akış olarak gönderilen bir istek gövdesi `has=` ve `bodies` için yalnızca 64 kB'ye kadar ve yalnızca uzunluğunu belirttiğinde okunur.
 
 Bir server-sent events akışı `open` olarak listelenir ve geldikçe olay olay okunur; iOS 26.5'te bir URLSession akışında böyle görüldü.
 

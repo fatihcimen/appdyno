@@ -5,11 +5,13 @@
 // gone the probe does nothing more in this process. An NSURLProtocol sees what the URL loading system loads in the
 // app's process: not background sessions (their requests run in another process), not WKWebView (nor that), not
 // Network.framework (below it). A request has a line when it starts and one when it ends, by one number, so that
-// one still under way shows, and what it cannot see has a line as the app makes it. Its parts are in NetProbeParts.h.
+// one still under way shows, and what it cannot see has a line as the app makes it. Its parts are in NetProbeParts.h,
+// and a WebSocket task's, which no protocol carries, in NetProbeSockets.h.
 #import <Foundation/Foundation.h>
 #import <objc/runtime.h>
 
 #import "NetProbeParts.h"
+#import "NetProbeSockets.h"
 
 @class AppdynoNetProtocol;
 
@@ -64,7 +66,7 @@ static AppdynoNetRouter *router;
 }
 
 /// A WebSocket task asks for its upgrade as a request, and one taken here ends at the answer that upgrades it: the
-/// socket never opens. It is left to the system, and counted among what is not seen.
+/// socket never opens. It is left to the system, and listed with its messages by NetProbeSockets.h.
 + (BOOL)canInitWithTask:(NSURLSessionTask *)task {
   if ([task isKindOfClass:NSURLSessionWebSocketTask.class]) return NO;
   return [self canInitWithRequest:task.currentRequest];
@@ -268,18 +270,7 @@ static AppdynoNetRouter *router;
     detail[@"responseHeaders"] = self.answer.allHeaderFields ?: @{};
     keepBody(detail, @"request", self.sent.length > kBodyCap ? [self.sent subdataWithRange:NSMakeRange(0, kBodyCap)] : self.sent, self.sentSize, [self.request valueForHTTPHeaderField:@"Content-Type"]);
     keepBody(detail, @"response", self.kept, self.received, [self.answer valueForHTTPHeaderField:@"Content-Type"]);
-    NSString *name;
-    @synchronized(lock) {
-      name = [NSString stringWithFormat:@"%d-%d", getpid(), ++detailCount];
-    }
-    NSData *json = [NSJSONSerialization dataWithJSONObject:detail options:0 error:nil];
-    NSString *file = [NSString stringWithFormat:@"%@/bodies/%@.json", folder, name];
-    int fd = json ? open(file.fileSystemRepresentation, O_WRONLY | O_CREAT | O_EXCL, 0600) : -1;
-    if (fd >= 0) {
-      write(fd, json.bytes, json.length);
-      close(fd);
-      entry[@"detail"] = name;
-    }
+    entry[@"detail"] = keepDetail(detail);
   }
   writeEntry(entry);
   // one the app gave up is in the log, and the app hears no more of it
@@ -387,5 +378,6 @@ __attribute__((constructor)) static void start(void) {
   [NSURLProtocol registerClass:AppdynoNetProtocol.class];
   addToConfiguration(@selector(defaultSessionConfiguration));
   addToConfiguration(@selector(ephemeralSessionConfiguration));
-  watchUnseen(router.session);
+  watchUnseen();
+  watchSockets(router.session);
 }
