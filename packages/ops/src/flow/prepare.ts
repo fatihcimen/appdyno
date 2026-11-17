@@ -190,6 +190,7 @@ export async function cleanedUp(
   const { root, config, said } = projectOf(file);
   const argv = said?.cleanup;
   if (!argv) return false;
+  checkLocked(ctx.policy, 'cleanup');
   inside(ctx.policy, config);
   if (!at.prepares) await approvePrepare(ctx.policy, s, 'cleanup', argv.join(' '));
   const env = { ...envOf(s, file, at.attempt), APPDYNO_OUTCOME: at.outcome, ...at.printed };

@@ -173,6 +173,15 @@ describe('--locked', () => {
       );
   });
 
+  it("keeps a proxy address, which names one of this Mac's that a person chose and never every one", () => {
+    expect(policyOf({ ...lists, 'proxy-address': '192.168.1.20' }, {})).toMatchObject({
+      locked: true,
+      proxyAddress: '192.168.1.20',
+    });
+    for (const every of ['0.0.0.0', '::'])
+      expect(() => policyOf({ ...lists, 'proxy-address': every }, {})).toThrow('--proxy-address');
+  });
+
   it('is off unless given, and the server that puts a device back after it starts as it did', () => {
     expect(policyOf({}, {}).locked).toBeUndefined();
     // the same command line, with one flag more

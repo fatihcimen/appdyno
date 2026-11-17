@@ -50,10 +50,11 @@ A window shows what the screen shows, to whoever sits at this Mac. `--no-input` 
 `--locked` is the setting for a server nobody watches: a CI job, or a Mac that several people use. It starts only with `--allow-devices`, `--allow-apps` and `--allow-urls` all given, and refuses to start with `--allow-data-loss`, `--allow-power`, `--allow-build` or `--allow-write`, by flag, variable or the install form alike. Then:
 
 - What loses data is refused, every action of [the list](docs/reference/tools.md#what-asks-the-person-first), and nobody is asked.
-- `manage_app build_and_run` and a flow's `prepare` commands are refused: nothing of a project's own runs on this Mac.
+- `manage_app build_and_run`, a flow's `prepare` commands and the project's `cleanup` command are refused: nothing of a project's own runs on this Mac.
 - `inspect_app` `web_eval` is refused: no script of the caller's runs in a web view. Reading a page's elements and a click by a selector go on.
 - It drives only the devices, apps and links on its lists, as each list holds them above. An input on a power, emergency or erase control is asked of the person, and refused where nobody can be asked.
 - A tool writes a file only in the folder the server runs in and the state directory.
+- `--proxy-address` is kept: it names one address of this Mac's, never every one, and only the person who starts the server gives it, so the proxy listens only where they chose. Leave it out where nobody points a device at it by hand.
 
 A client may answer a question by itself, with no person shown it, so `--locked` refuses before anything is asked. The refusal says the server was started with `--locked`, and that the person who runs it can start it without. Each part is held by a test: [`serve.test.ts`](packages/appdyno/test/serve.test.ts) for the start, [`approval.test.ts`](packages/ops/test/approval.test.ts) and [`phases.test.ts`](packages/ops/test/flow/phases.test.ts) for each refusal.
 

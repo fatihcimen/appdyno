@@ -50,10 +50,11 @@ Bir pencere, ekranın gösterdiğini bu Mac'in başında oturan herkese gösteri
 `--locked`, kimsenin izlemediği bir sunucunun ayarıdır: bir CI işi ya da birkaç kişinin kullandığı bir Mac. Sunucu yalnızca `--allow-devices`, `--allow-apps` ve `--allow-urls` üçü de verildiğinde başlar; `--allow-data-loss`, `--allow-power`, `--allow-build` ya da `--allow-write` ile, seçenekle, değişkenle ya da kurulum formuyla verilmiş olsun, başlamayı reddeder. Ardından:
 
 - Veri kaybettiren her işlem, [listedeki](docs/reference/tools.tr.md#önce-kişiye-sorulanlar) her biri, reddedilir ve kimseye sorulmaz.
-- `manage_app build_and_run` ve bir flow'un `prepare` komutları reddedilir: bir projenin kendine ait hiçbir şeyi bu Mac'te çalışmaz.
+- `manage_app build_and_run`, bir flow'un `prepare` komutları ve projenin `cleanup` komutu reddedilir: bir projenin kendine ait hiçbir şeyi bu Mac'te çalışmaz.
 - `inspect_app` `web_eval` reddedilir: çağıranın hiçbir betiği bir web view'da çalışmaz. Bir sayfanın öğelerini okumak ve bir seçiciyle tıklamak sürer.
 - Yalnızca listelerindeki cihazları, uygulamaları ve bağlantıları, her liste onları yukarıda nasıl tutuyorsa öyle sürer. Bir güç, acil durum ya da silme denetimine bir girdi kişiye sorulur ve sorulacak kimse yoksa reddedilir.
 - Bir araç bir dosyayı yalnızca sunucunun çalıştığı klasöre ve durum dizinine yazar.
+- `--proxy-address` kalır: bu Mac'in tek bir adresini adlandırır, hiçbir zaman hepsini değil, ve onu yalnızca sunucuyu başlatan kişi verir; böylece proxy yalnızca onun seçtiği yerde dinler. Kimsenin bir cihazı elle ona yönlendirmediği yerde onu vermeyin.
 
 Bir istemci bir soruyu, kimseye göstermeden kendi kendine yanıtlayabilir; bu yüzden `--locked` hiçbir şey sorulmadan önce reddeder. Ret, sunucunun `--locked` ile başlatıldığını ve onu çalıştıran kişinin onu bu seçenek olmadan başlatabileceğini söyler. Her parçayı bir test tutar: başlangıcı [`serve.test.ts`](packages/appdyno/test/serve.test.ts), her reddi [`approval.test.ts`](packages/ops/test/approval.test.ts) ve [`phases.test.ts`](packages/ops/test/flow/phases.test.ts).
 

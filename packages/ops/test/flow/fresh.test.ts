@@ -261,5 +261,19 @@ describe('what stands around each go at a file: its fresh, a retry, --no-setup a
       expect(alone.record.cases[0]?.cleanup).toBeUndefined();
       expect(existsSync(mark)).toBe(false);
     });
+
+    it('runs none on a server started with --locked, whatever the person would say', async () => {
+      const mark = join(dir, 'cleaned');
+      project({ cleanup: cleanup(mark) });
+      const file = write('a.flow', 'app dev.app', 'launch');
+      const server = context();
+      // as the command line makes it, the folders it may write in aside, which keep the refusal --locked's own
+      Object.assign(server.policy, { locked: true, allowBuild: true });
+      const to = join(dir, 'artifacts', 'locked');
+      const run = await callerOf(server)('run_flow', { action: 'test', file, to });
+      expect(run.data.verdict).toBe('FAIL');
+      expect(run.text).toContain('cleanup is off on this server: it was started with --locked');
+      expect(existsSync(mark)).toBe(false);
+    });
   });
 });

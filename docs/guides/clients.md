@@ -277,7 +277,7 @@ Look for "MCP" in its settings. If it takes a command, give it the one above. Mo
 
 ## On CI or a shared Mac
 
-Start a server nobody watches with `--locked`: in a CI job, or on a Mac several people use. It is the setting to recommend there. It starts only with the three allow lists, `--allow-devices`, `--allow-apps` and `--allow-urls`, and with none of the flags that let more go ahead unasked. It refuses what loses data, a build, a flow's `prepare` and `inspect_app` `web_eval`, and asks nobody, as a client there may answer a question by itself. [SECURITY](../../SECURITY.md#--locked) says what each part holds.
+Start a server nobody watches with `--locked`: in a CI job, or on a Mac several people use. It is the setting to recommend there. It starts only with the three allow lists, `--allow-devices`, `--allow-apps` and `--allow-urls`, and with none of the flags that let more go ahead unasked. It refuses what loses data, a build, a flow's `prepare`, the project's `cleanup` and `inspect_app` `web_eval`, and asks nobody, as a client there may answer a question by itself. [SECURITY](../../SECURITY.md#--locked) says what each part holds.
 
 ```sh
 appdyno mcp --locked --allow-devices '^emulator-5554$' --allow-apps com.example.app --allow-urls '^example:'
