@@ -28,7 +28,14 @@ import {
 } from '@appdyno/cli';
 import { must } from '@appdyno/core';
 import { exitAs, isInconclusiveAs, writeComment, writeDashboard } from '@appdyno/perf';
-import { ServerContext, opsFor, renamedHint, survey, PUT_BACK_TOOL } from '@appdyno/ops';
+import {
+  ServerContext,
+  opsFor,
+  OWN_WAIT_MS,
+  renamedHint,
+  survey,
+  PUT_BACK_TOOL,
+} from '@appdyno/ops';
 import { runHub, runMirrors } from '@appdyno/hub';
 import { endWithHub, PUT_BACK_AFTER } from './lifetime.js';
 import { alertOf } from './alert.js';
@@ -68,7 +75,7 @@ const root = realpathSync(fileURLToPath(new URL('..', import.meta.url)));
  * command line's; a server's is no flow's.
  */
 function contextFrom(
-  values: ServerFlags & { 'update-baselines'?: boolean },
+  values: ServerFlags & { 'update-baselines'?: boolean; wait?: string },
   remember?: string,
   flowEnv?: NodeJS.ProcessEnv,
   oneCall = false,
@@ -86,6 +93,9 @@ function contextFrom(
   const traceLimitGb = limit === undefined ? undefined : Number(limit);
   if (traceLimitGb !== undefined && !(traceLimitGb >= 0))
     throw new Error(`--trace-limit-gb takes a number of GB, not ${String(limit)}`);
+  const wait = values.wait === undefined ? undefined : Number(values.wait);
+  if (wait !== undefined && !(wait >= 0))
+    throw new Error(`--wait takes a number of seconds, not ${String(values.wait)}`);
   const flight = values['flight-seconds'] ?? env.APPDYNO_FLIGHT_SECONDS;
   const flightSeconds = flight === undefined ? undefined : Number(flight);
   if (flightSeconds !== undefined && !(flightSeconds > 0))
@@ -114,6 +124,9 @@ function contextFrom(
       ...(flightSeconds !== undefined && { flightSeconds }),
       ...((values['full-urls'] || env.APPDYNO_FULL_URLS === '1') && { fullUrls: true }),
       claims: { share: values.share || env.APPDYNO_SHARE === '1' },
+      ...(wait !== undefined && { waitMs: wait * 1_000 }),
+      // a person's own command: no client's short call to keep to, and a wait said where they read
+      ...(flowEnv && { defaultWaitMs: OWN_WAIT_MS, say: err }),
       // a put-back's hold is one a server started meanwhile waits out
       tool: remember ? 'appdyno cli' : values[PUT_BACK_AFTER] ? PUT_BACK_TOOL : 'appdyno mcp',
       // a silent server sounds nowhere: a window that shows its request is told so
@@ -240,6 +253,7 @@ async function operationCommand(command: string | undefined, rest: string[]) {
   const shareAt = command === 'use-device' ? -1 : rest.indexOf('--share');
   if (shareAt >= 0) rest.splice(shareAt, 1);
   const measurements = takeFlag(rest, 'measurements');
+  const wait = takeFlag(rest, 'wait');
   // a person's word for this run, which no tool takes: a flow's visual steps make their baselines
   const updateAt =
     command === 'run-flow' && rest[0] === 'run' ? rest.indexOf('--update-baselines') : -1;
@@ -249,6 +263,7 @@ async function operationCommand(command: string | undefined, rest: string[]) {
       ...(device && { device }),
       ...(shareAt >= 0 && { share: true }),
       ...(measurements && { measurements }),
+      ...(wait !== undefined && { wait }),
       ...(updateAt >= 0 && { 'update-baselines': true }),
     },
     cliSessionFile(),
@@ -270,7 +285,7 @@ async function operationCommand(command: string | undefined, rest: string[]) {
 commands:
 ${commandList()}
 
-operations (--device S selects the device, also for the next commands in this folder; run-flow: appdyno run-flow run a.flow --from 3 --param NAME=value --env-file F --update-baselines):
+operations (--device S selects the device, also for the next commands in this folder, and pool:ios a free one of the pool; --wait S waits that many seconds for one another process holds; run-flow: appdyno run-flow run a.flow --from 3 --param NAME=value --env-file F --update-baselines):
 ${listOf(ops)}`,
     );
     return asked ? 0 : 2;

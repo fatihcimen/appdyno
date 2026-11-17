@@ -22,7 +22,7 @@ import { WAIT_MS, type ContextOptions, type Person } from './context-options.js'
 import { DeviceOpener } from './device-open.js';
 import { noticePerson } from './mirror/notice.js';
 import { APP_ID, byPerson, checkApp, checkLaunch, type Policy } from './policy.js';
-import { claimNamed, isPoolName, leasePool } from './pool.js';
+import { claimNamed, isPoolName, leasePool, sharedPool } from './pool.js';
 import { Session } from './session.js';
 import { refused, ToolError } from './tool.js';
 
@@ -214,12 +214,7 @@ export class ServerContext {
   private readonly leasing = new Map<string, Promise<string>>();
 
   private pooled(asked: string, share: boolean): Promise<string> {
-    if (share)
-      throw new ToolError(
-        'share is for a device named by its serial: a pool name leases a free one',
-        'INVALID_ARGUMENT',
-        'leave out share',
-      );
+    if (share) throw sharedPool();
     const had = this.leased.get(asked);
     if (had) return Promise.resolve(had);
     // calls come in parallel: the first leases, the others wait for it

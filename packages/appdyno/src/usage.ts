@@ -101,6 +101,7 @@ export const COMMANDS = {
       'pr-body': value('file'),
       'no-report': on,
       share: on,
+      wait: value('s'),
       retries: value('N'),
       'fail-on-flaky': { type: 'boolean', under: 'retries' },
       'update-baselines': on,
@@ -109,7 +110,7 @@ export const COMMANDS = {
       measurements: under('measure', 'dir'),
       'no-setup': on,
     },
-    what: 'replay flows, one after another, on each device, and leave one verdict, one page, JUnit and a pull request text in the artifacts folder (--no-report: the record and JUnit alone); --shard 2/4 runs the second of four parts of the files, the same parts on every machine, balanced by what each file took with --timings (a run.json, or the timings.json test merge writes); --retries runs a failed file again and calls it flaky, which --fail-on-flaky fails the run for (exit 1); --update-baselines saves what visual steps compare with; --measure keeps each as a scenario, by step; --no-setup runs the steps of each file alone on the app as it stands, with no setup, teardown, fresh or cleanup',
+    what: 'replay flows, one after another, on each device, and leave one verdict, one page, JUnit and a pull request text in the artifacts folder (--no-report: the record and JUnit alone); --shard 2/4 runs the second of four parts of the files, the same parts on every machine, balanced by what each file took with --timings (a run.json, or the timings.json test merge writes); --retries runs a failed file again and calls it flaky, which --fail-on-flaky fails the run for (exit 1); --update-baselines saves what visual steps compare with; --measure keeps each as a scenario, by step; --no-setup runs the steps of each file alone on the app as it stands, with no setup, teardown, fresh or cleanup; --device pool:ios leases a free device of the pool, waited for up to --wait seconds (300 unless given), as long as a device another process holds is waited for with --wait',
   },
   'test merge': {
     takes: '<dir>...',

@@ -62,6 +62,11 @@ export type OpenOptions = {
   /** Drive a device another process holds, and hold it from no one. */
   share?: boolean;
   /**
+   * How long a wait for what another process holds lasts, in ms: a free device of the pool, 5 minutes where none is
+   * given, and a device named by its serial, refused `DEVICE_CLAIMED` at once where none is given.
+   */
+  waitMs?: number;
+  /**
    * What this device may show and do. `secrets` are hidden in an element's `label`, `whole` and `id`, in log lines and
    * in an audit's words. `apps`: the only apps `launch`, `terminate`, `clearData` and `logs` take, and a link opens in.
    * `urls`: the only links `openLink` opens. `write`: folders `screenshot` may write a file in, beside the folder the

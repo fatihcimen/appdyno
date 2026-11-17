@@ -19,6 +19,14 @@ const POOL_NAME = new RegExp(`^pool(?::(${PLATFORMS.join('|')}))?$`);
 export const isPoolName = (said: string | undefined): said is string =>
   said !== undefined && POOL_NAME.test(said);
 
+/** `share` with a pool name: sharing is of a device another holds, and a lease is of one nobody holds. */
+export const sharedPool = () =>
+  new ToolError(
+    'share is for a device named by its serial: a pool name leases a free one',
+    'INVALID_ARGUMENT',
+    'leave out share',
+  );
+
 /** How often a waiter looks again: a folder read, and once it is first, whether a device came free. */
 const LOOK_MS = 500;
 

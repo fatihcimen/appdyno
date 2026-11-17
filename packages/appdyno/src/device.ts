@@ -1,7 +1,6 @@
 import {
   AGENT_REFUSES_STALE,
   buildScreen,
-  claim,
   frontChanged,
   frontOf,
   refName,
@@ -22,7 +21,7 @@ import {
   type ScreenElement as Listed,
   type Sought,
 } from '@appdyno/core';
-import { checkApp, redact, ServerContext } from '@appdyno/ops';
+import { checkApp, claimNamed, isPoolName, redact, ServerContext, sharedPool } from '@appdyno/ops';
 import {
   DeviceError,
   Settle,
@@ -31,7 +30,7 @@ import {
   type Traversal,
   type Tree,
 } from '@appdyno/protocol';
-import { policyFor, signingOf } from './allow.js';
+import { policyFor, signingOf, waitsOf } from './allow.js';
 import { keptOf, membersOf } from './device-members.js';
 import { deviceProviders } from './providers.js';
 import type {
@@ -73,26 +72,44 @@ function acts({ before, quietMs, maxMs, tree }: TouchOptions = {}): ActOptions {
 const READS_KEPT = 8;
 
 /**
- * A device by its serial, opened by the driver that takes it and held for this process until `close`: one another
- * process holds is refused `DEVICE_CLAIMED`, and one `allowDevices` does not name `POLICY_DENIED`.
+ * A device by its serial, or a free one of the pool by a pool name, opened by the driver that takes it and held for this
+ * process until `close`: one another process holds is refused `DEVICE_CLAIMED`, or waited for up to `waitMs`, and one
+ * `allowDevices` does not name `POLICY_DENIED`.
  */
-export async function openDevice(serial: string, options: OpenOptions = {}): Promise<Device> {
+export async function openDevice(asked: string, options: OpenOptions = {}): Promise<Device> {
   const { app, share = false } = options;
   const policy = policyFor(options);
   const clean = (text: string) => redact(policy, text);
-  const device = new ServerContext(
+  const ctx = new ServerContext(
     policy,
     deviceProviders(false, undefined, undefined, {}, signingOf(options.signing)),
-  ).deviceFor(serial);
+    { tool: 'appdyno device', claims: { share, how: SHARE_BY_LIBRARY }, ...waitsOf(options) },
+  );
+  if (share && isPoolName(asked)) throw sharedPool();
+  // a pool name is a device of the pool, held from its lease on
+  const serial = isPoolName(asked) ? await ctx.lease(asked) : asked;
   /** Whether this object holds the device: it lets go once, as `stopAgent` and then `close` both let go. */
-  let held = false;
+  let held = serial !== asked;
+  const device = (() => {
+    try {
+      return ctx.deviceFor(serial);
+    } catch (e) {
+      if (held) release(serial);
+      throw e;
+    }
+  })();
   const letGo = () => {
     device.close();
     if (held) release(serial);
     held = false;
   };
-  if (!share) {
-    await claim(serial, 'appdyno device', SHARE_BY_LIBRARY).catch((e: unknown) => {
+  if (!share && !held) {
+    await claimNamed(serial, {
+      tool: 'appdyno device',
+      how: SHARE_BY_LIBRARY,
+      waitMs: ctx.options.waitMs ?? 0,
+      say: ctx.say,
+    }).catch((e: unknown) => {
       letGo();
       throw e;
     });

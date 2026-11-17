@@ -1,5 +1,6 @@
 import {
   DEFAULT_POLICY,
+  OWN_WAIT_MS,
   secretsOf,
   ToolError,
   writeDirsOf,
@@ -60,6 +61,17 @@ export function policyFor(given: Allowed): ToolPolicy {
       ...texts(policy.write, 'policy.write'),
     ]),
   };
+}
+
+/**
+ * How long a program's waits for what another process holds last, as a context takes them: `waitMs` as it gave it,
+ * and 5 minutes for a pool device where it gave none, as a program is no client with a short call.
+ */
+export function waitsOf(given: { waitMs?: unknown }) {
+  const { waitMs } = given;
+  if (waitMs !== undefined && !(typeof waitMs === 'number' && waitMs >= 0))
+    throw new ToolError('waitMs is a number of ms, 0 or more', 'INVALID_ARGUMENT');
+  return { ...(waitMs !== undefined && { waitMs }), defaultWaitMs: OWN_WAIT_MS };
 }
 
 /** An iPhone's signing as a program gave it: a profile's path, and no other field but a keychain and its password. */

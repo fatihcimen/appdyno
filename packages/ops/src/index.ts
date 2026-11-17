@@ -15,6 +15,8 @@ export { RENAMED_NAMES, renamedHint } from './renamed.js';
 export { activityFollower, activitySince, appendActivity, type ActivityLine } from './activity.js';
 export { flightFolder } from './timeline/flight.js';
 export { claim, holder, PUT_BACK_TOOL, release, SHARE_BY_LIBRARY } from './claims.js';
+export { claimNamed, isPoolName, sharedPool } from './pool.js';
+export { OWN_WAIT_MS } from './context-options.js';
 export { rawNodes } from './read.js';
 export {
   aimAt,

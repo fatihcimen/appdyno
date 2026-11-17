@@ -97,7 +97,10 @@ describe('a tool and a device opened from code', () => {
     }
   });
 
-  /** What the device entry takes of the tool layer: the driver for a serial and the checks of the policy a server keeps, by name. */
+  /**
+   * What the device entry takes of the tool layer: the driver for a serial, the checks of the policy a server keeps, and
+   * a device held as a server holds one, by a lease or a claim, by name.
+   */
   const OF_THE_TOOLS = [
     'CALL_LINK',
     'Policy as ToolPolicy',
@@ -105,9 +108,12 @@ describe('a tool and a device opened from code', () => {
     'checkApp',
     'checkApp',
     'checkUrl',
+    'claimNamed',
     'inside',
+    'isPoolName',
     'redact',
     'redactLog',
+    'sharedPool',
   ];
 
   it('take of the tool layer, in the device entry, only what is named here', () => {

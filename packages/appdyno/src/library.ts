@@ -16,7 +16,7 @@ import {
   SHARE_BY_LIBRARY,
   ToolError,
 } from '@appdyno/ops';
-import { policyFor, signingOf } from './allow.js';
+import { policyFor, signingOf, waitsOf } from './allow.js';
 import { deviceProviders } from './providers.js';
 
 /**
@@ -32,7 +32,10 @@ export type Tools = Record<
 export type ToolName = keyof Tools & string;
 
 export type ConnectOptions = {
-  /** The device's serial; with none, the only one connected. */
+  /**
+   * The device's serial, or a pool name, `pool:ios`, `pool:android` or `pool`: a free device of appdyno's pool, leased
+   * in line. With none, the only one connected.
+   */
   device?: string;
   /** The app the tools act on, where a call names none. */
   app?: string;
@@ -46,6 +49,11 @@ export type ConnectOptions = {
   allowUrls?: RegExp;
   /** Drives a device another process holds, beside it, and holds it against none. `APPDYNO_SHARE=1` says so too. */
   share?: boolean;
+  /**
+   * How long a wait for what another process holds lasts, in ms: a free device of the pool, 5 minutes where none is
+   * given, and a device named by its serial, refused `DEVICE_CLAIMED` at once where none is given.
+   */
+  waitMs?: number;
   /**
    * Folders a tool may write in where a call names the path, beside the folder the program runs in and appdyno's own
    * state folder: a path anywhere else is refused, `POLICY_DENIED`. `APPDYNO_ALLOW_WRITE` lists more, as `PATH` does.
@@ -281,6 +289,7 @@ function contextOf(options: ConnectOptions) {
       ...(device && { device }),
       ...(app && { app }),
       claims: { share, how: SHARE_BY_LIBRARY },
+      ...waitsOf(options),
       tool: 'appdyno library',
       env: process.env,
       ...(version && { version }),
@@ -346,7 +355,7 @@ export type RunRecord = import('@appdyno/ops').RunRecord;
 export type RunTestsOptions = Omit<ConnectOptions, 'device'> & {
   /** `.flow` files, and folders whose files run in the order of their names. */
   files: string[];
-  /** Each file runs on each of these in turn; with none, on the only device connected. */
+  /** Each file runs on each of these in turn, a pool name as `connect` takes one; with none, on the only one connected. */
   devices?: string[];
   /** The run's folder: its record, verdict, page, JUnit and pull request text, and what each failure left. */
   artifacts?: string;

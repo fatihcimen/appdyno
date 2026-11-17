@@ -23,6 +23,7 @@ import { COMMANDS, usage } from './usage.js';
 /** What the command line's context takes of `test`'s flags. */
 type Opens = (values: {
   share?: boolean;
+  wait?: string;
   measurements?: string;
   'update-baselines'?: boolean;
 }) => ServerContext;
@@ -157,6 +158,7 @@ export async function testCommand(rest: string[], open: Opens, err: (line: strin
   const files = flowsTagged(flowFiles(positionals), values.tag, values['exclude-tag']);
   const ctx = open({
     ...(values.share && { share: true }),
+    ...(values.wait !== undefined && { wait: values.wait }),
     ...(values.measurements && { measurements: values.measurements }),
     ...(values['update-baselines'] && { 'update-baselines': true }),
   });
