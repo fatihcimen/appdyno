@@ -139,6 +139,12 @@ describe('a run under way', () => {
       },
     );
     expect(flows.at(-1)?.run.count).toEqual({ passed: 4, failed: 2, all: 6 });
+    const notRun = await ran(
+      script('console.log("3 passed, 1 flaky, 2 failed, 1 not run"); process.exit(1)'),
+      'flows',
+      { folder: '/f', device: 'S' },
+    );
+    expect(notRun.at(-1)?.run.count).toEqual({ passed: 4, failed: 3, all: 7 });
     const timeline = await ran(
       script('console.log("(0.2 MB; 1800 frames, 30 log lines)")'),
       'timeline',

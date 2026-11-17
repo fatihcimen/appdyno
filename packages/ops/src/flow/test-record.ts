@@ -129,7 +129,7 @@ const quoted = (word: string) =>
 /** The command that runs one file alone on one device. A param's value is never in it: its name is what `needs` holds. */
 export const rerunOf = (
   file: string,
-  serial: string,
+  serial: string | undefined,
   o: { envFile?: string; params?: Record<string, string> },
 ): Pick<RunCase, 'rerun' | 'needs'> => {
   const needs = Object.keys(o.params ?? {});
@@ -138,7 +138,7 @@ export const rerunOf = (
       'appdyno',
       'test',
       file,
-      ...['--device', serial],
+      ...(serial ? ['--device', serial] : []),
       ...(o.envFile ? ['--env-file', o.envFile] : []),
     ]
       .map(quoted)

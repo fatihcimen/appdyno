@@ -116,12 +116,14 @@ async function tested(
     ...(o.retries && { retries: o.retries }),
     command: ['run_flow', 'test', o.file],
   });
+  const notRun = record.cases.filter((c) => c.outcome === 'not_run').map((c) => c.label);
   return reply(readFileSync(join(artifacts, 'verdict.txt'), 'utf8').trimEnd(), {
     done: record.verdict,
     verdict: record.verdict,
     record: join(artifacts, 'run.json'),
     page: join(artifacts, 'index.html'),
     failed: record.cases.filter((c) => c.outcome === 'failed').map((c) => c.label),
+    ...(notRun.length > 0 && { notRun }),
   });
 }
 

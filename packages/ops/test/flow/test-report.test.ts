@@ -2,6 +2,7 @@ import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { decodePng, encodePng, must } from '@appdyno/core';
+import { DeviceError } from '@appdyno/protocol';
 import { RunRecord } from '@appdyno/flows';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { flowFiles, type TestOptions } from '../../src/index.js';
@@ -198,6 +199,18 @@ describe("a test run's report", () => {
       expect(
         RunRecord.parse(JSON.parse(readFileSync(join(to, 'run.json'), 'utf8'))).command,
       ).toEqual(['run_flow', 'test', expect.any(String)]);
+    });
+
+    it('names apart the files a device that would not open kept from running', async () => {
+      device.openError = new DeviceError('AGENT_UNAVAILABLE', 'the agent did not start');
+      const to = join(dir, 'artifacts', 'run');
+      const r = await callerOf(context())('run_flow', { action: 'test', file: flows(), to });
+      expect(r.data).toMatchObject({
+        verdict: 'FAIL',
+        failed: [],
+        notRun: ['a-good.flow', 'b-bad.flow'],
+      });
+      expect(r.text.split('\n')[2]).toMatch(/^NOT RUN emulator-5580 a-good\.flow .*did not start/);
     });
 
     it('runs the files its tags select, and writes nowhere this server may not', async () => {

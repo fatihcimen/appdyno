@@ -133,13 +133,14 @@ export function fileRunner(
           : `  ok   ${label} (${result.steps.length} steps, ${ms} ms)`,
       );
     else {
-      log(`  FAIL ${label}: ${failureOf(runner, file, go).message}`);
+      // what kept the device from opening is no failure of the file: it never ran
+      log(`  ${s ? 'FAIL' : 'NOT RUN'} ${label}: ${failureOf(runner, file, go).message}`);
       for (const x of result?.failure?.saved ?? []) log(`       ${x}`);
     }
     const left = leftBy(file, go);
     if (left[0] !== undefined) log(`  TEARDOWN FAILED ${label}: ${left[0]}`);
     return {
-      outcome: !result?.passed ? 'failed' : said ? 'flaky' : 'passed',
+      outcome: !s ? 'not_run' : !result?.passed ? 'failed' : said ? 'flaky' : 'passed',
       ms,
       attempts,
       ...(result && {

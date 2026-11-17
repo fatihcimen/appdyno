@@ -74,10 +74,23 @@ const forPerson = (text: string) => text.replace(/^\{"runner":.*"line":"([^"]*)"
 
 /** What a sentence needs of what a command printed, so that no one has to read it. */
 function countOf(name: string, said: string) {
-  const tally = name === 'flows' ? /(\d+) passed, (\d+) flaky, (\d+) failed/.exec(said) : null;
+  const tally =
+    name === 'flows'
+      ? /(\d+) passed, (\d+) flaky, (\d+) failed(?:, (\d+) not run)?/.exec(said)
+      : null;
   if (tally) {
-    const [passed, flaky, failed] = tally.slice(1).map(Number) as [number, number, number];
-    return { passed: passed + flaky, failed, all: passed + flaky + failed };
+    // a file a device that would not open kept from running has not passed
+    const [passed, flaky, failed, notRun] = tally.slice(1).map((n) => Number(n) || 0) as [
+      number,
+      number,
+      number,
+      number,
+    ];
+    return {
+      passed: passed + flaky,
+      failed: failed + notRun,
+      all: passed + flaky + failed + notRun,
+    };
   }
   const frames = name === 'timeline' ? /\b(\d+) frames\b/.exec(said) : null;
   return frames ? { frames: Number(frames[1]) } : undefined;

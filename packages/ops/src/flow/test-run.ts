@@ -193,7 +193,9 @@ export async function runTests(
     } catch (e) {
       openError = e as Error;
     }
-    const name = s?.device.serial ?? device ?? 'device';
+    // a default device that would not open is still the one a run again is for
+    const serial = s?.device.serial ?? device ?? (await ctx.defaultSerial().catch(() => undefined));
+    const name = serial ?? 'device';
     log(`${name}:`);
     if (s) devices.push(await deviceFacts(s));
     for (const file of files) {
@@ -209,7 +211,7 @@ export async function runTests(
         ...ran,
         ...(app && { app }),
         start: { changed },
-        ...rerunOf(file, name, o),
+        ...rerunOf(file, serial, o),
       });
       saveRecord(o.artifacts, record());
     }
@@ -219,11 +221,15 @@ export async function runTests(
   const suites = suitesOf(r, (under) => under);
   const flaky = suites.flatMap((x) => x.cases.filter(isFlaky).map((c) => `${x.name}/${c.name}`));
   const all = suites.flatMap((x) => x.cases);
-  const failed = all.filter((c) => c.failure).length;
+  const notRun = r.cases.filter((c) => c.outcome === 'not_run').length;
+  // a file that did not run is a JUnit failure too, and is said apart
+  const failed = all.filter((c) => c.failure).length - notRun;
   // before the counts, which stay the last of a run's lines but for the flaky files' names
   if (page) log(`report: ${page}`);
   // always, so that a run that exits 0 still shows what it took to
-  log(`${all.length - failed - flaky.length} passed, ${flaky.length} flaky, ${failed} failed`);
+  log(
+    `${all.length - failed - notRun - flaky.length} passed, ${flaky.length} flaky, ${failed} failed${notRun > 0 ? `, ${notRun} not run` : ''}`,
+  );
   if (flaky.length > 0)
     log(
       `${o.failOnFlaky ? 'failed by --fail-on-flaky: ' : ''}flaky, passed only on a retry: ${flaky.join(', ')}`,

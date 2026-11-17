@@ -2,6 +2,7 @@ import { existsSync, mkdtempSync, readFileSync, symlinkSync, writeFileSync } fro
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { must, type DeviceProvider } from '@appdyno/core';
+import { DeviceError } from '@appdyno/protocol';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_POLICY, flowFiles, flowsTagged, ServerContext } from '../../src/index.js';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
@@ -273,11 +274,14 @@ describe('flows', () => {
       });
     });
 
-    it('runs on each device in turn, and a device that will not open fails its files alone', async () => {
+    it('runs on each device in turn, and a device that will not open leaves its files not run', async () => {
       const tests = mkdtempSync(join(dir, 'tests-'));
       writeFileSync(join(tests, 'a.flow'), 'app dev.app\nlaunch\n');
+      const asleep = new FakeDevice('asleep');
+      asleep.openError = new DeviceError('AGENT_UNAVAILABLE', 'the agent did not start');
       const devices = new Map([
         ['one', new FakeDevice('one')],
+        ['asleep', asleep],
         ['two', new FakeDevice('two')],
       ]);
       const provider: DeviceProvider = {
@@ -290,20 +294,37 @@ describe('flows', () => {
       };
       const ctx = new ServerContext(DEFAULT_POLICY, [provider]);
       const artifacts = join(dir, 'artifacts');
+      const lines: string[] = [];
       const r = await flowsFor(ctx).test({
         files: flowFiles([tests]),
-        devices: ['one', 'gone', 'two'],
+        devices: ['one', 'gone', 'asleep', 'two'],
         artifacts,
         junit: join(artifacts, 'j.xml'),
+        log: (line) => lines.push(line),
       });
+      expect(r.record.cases.map((c) => [c.device, c.outcome])).toEqual([
+        ['one', 'passed'],
+        ['gone', 'not_run'],
+        ['asleep', 'not_run'],
+        ['two', 'passed'],
+      ]);
+      expect(r.record).toMatchObject({ verdict: 'FAIL', why: ['2 not run'] });
+      expect(r.record.cases[2]?.attempts[0]?.failure?.message).toContain('the agent did not start');
+      expect(lines).toContainEqual(expect.stringMatching(/^ {2}NOT RUN a\.flow: .*did not start/));
+      expect(lines.at(-1)).toBe('2 passed, 0 flaky, 0 failed, 2 not run');
+      expect(readFileSync(join(artifacts, 'verdict.txt'), 'utf8')).toMatch(
+        /^FAIL: 2 passed, 0 flaky, 0 failed, 2 not run on 4 devices in \d+s\nbecause: 2 not run\nNOT RUN gone a\.flow /,
+      );
       expect(
         r.suites.map((s) => [s.name, must(s.cases[0], 'its case').failure === undefined]),
       ).toEqual([
         ['one', true],
         ['gone', false],
+        ['asleep', false],
         ['two', true],
       ]);
-      for (const d of devices.values()) expect(d.calls.some((c) => c.name === 'launch')).toBe(true);
+      for (const d of ['one', 'two'])
+        expect(devices.get(d)?.calls.some((c) => c.name === 'launch')).toBe(true);
     });
   });
 });
