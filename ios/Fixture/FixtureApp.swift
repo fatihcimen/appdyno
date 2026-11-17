@@ -1,4 +1,7 @@
+import os
 import SwiftUI
+
+private let linkLog = Logger(subsystem: "dev.appdyno.fixture", category: "link")
 
 /// A known cost by name, from `APPDYNO_FIXTURE_<NAME>_MS`, or kept by `appdyno-fixture://cost/<name>/<ms>` (0 clears
 /// it): a phone's flow launches the app with no environment, so a cost has to outlive a stop.
@@ -10,7 +13,8 @@ func fixtureCost(_ name: String) -> Double? {
 }
 
 /// The iOS fixture: the same screens as the Android one, where the platform has them.
-/// `appdyno-fixture://open/<screen>` opens a screen directly.
+/// `appdyno-fixture://open/<screen>` opens a screen directly; `appdyno-fixture://log/<text>` writes `<text>` to the
+/// app's log, a line a phone's log reader can be checked against with the app left running.
 @main
 struct FixtureApp: App {
     @UIApplicationDelegateAdaptor(PushDelegate.self) private var pushes
@@ -32,6 +36,8 @@ struct FixtureApp: App {
             .onOpenURL { url in
                 lastLink = url.absoluteString
                 if url.host == "open", let key = url.pathComponents.last { path = [key] }
+                // public: a phone's log shows an NSLog line, or a string not marked so, as `<private>`
+                if url.host == "log" { linkLog.log("appdyno-fixture log \(url.lastPathComponent, privacy: .public)") }
                 if url.host == "cost", url.pathComponents.count == 3, let ms = Double(url.lastPathComponent) {
                     UserDefaults.standard.set(ms, forKey: "cost_\(url.pathComponents[1])")
                     UserDefaults.standard.synchronize()
