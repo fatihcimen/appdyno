@@ -2,11 +2,12 @@ import { inflateSync } from 'node:zlib';
 import { assert, describe, expect, it, vi } from 'vitest';
 import { must } from '@appdyno/core';
 import { readBplist } from '../../webinspector.js';
-import type { TcpConnection } from '../ipstack.js';
+import type { IpStack } from '../ipstack.js';
 import { touchReport, PhoneHid } from '../phone-hid.js';
 import { RemoteXpc } from '../remotexpc.js';
-import { errorWords, invoke } from '../services.js';
+import { errorWords, invoke, listProcesses } from '../services.js';
 import { DarkWatch, needOf } from '../stream-state.js';
+import { fakeConnection, framesOf, http2 } from './fake-connection.js';
 import { audioOffer, thisMac, videoOffer } from '../stream-offer.js';
 import { readTunnelAnswer, tunnelRequest } from '../tunnel.js';
 import {
@@ -17,46 +18,6 @@ import {
   XpcInt64,
   XpcUuid,
 } from '../xpc-codec.js';
-
-const http2 = (type: number, flags: number, stream: number, p: Buffer = Buffer.alloc(0)) => {
-  const h = Buffer.alloc(9);
-  h.writeUIntBE(p.length, 0, 3);
-  h[3] = type;
-  h[4] = flags;
-  h.writeUInt32BE(stream, 5);
-  return Buffer.concat([h, p]);
-};
-
-function fakeConnection() {
-  const written: Buffer[] = [];
-  let data: (d: Buffer) => void = () => undefined;
-  let closed: (why: string) => void = () => undefined;
-  const connection = {
-    write: (b: Buffer) => written.push(b),
-    onData: (l: typeof data) => (data = l),
-    onClose: (l: typeof closed) => (closed = l),
-    close: vi.fn(),
-  } as unknown as TcpConnection;
-  return { connection, written, feed: (d: Buffer) => data(d), end: (w: string) => closed(w) };
-}
-
-/** The frames of everything written, past the preface. */
-function framesOf(written: Buffer[]) {
-  let b = Buffer.concat(written);
-  if (b.toString('latin1', 0, 3) === 'PRI') b = b.subarray(24);
-  const out: { type: number; flags: number; stream: number; payload: Buffer }[] = [];
-  while (b.length >= 9) {
-    const n = b.readUIntBE(0, 3);
-    out.push({
-      type: b.readUInt8(3),
-      flags: b.readUInt8(4),
-      stream: b.readUInt32BE(5),
-      payload: b.subarray(9, 9 + n),
-    });
-    b = b.subarray(9 + n);
-  }
-  return out;
-}
 
 describe('XPC values', () => {
   it('come back as they went', () => {
@@ -250,6 +211,39 @@ describe('a service connection', () => {
       }),
     );
     await expect(refused).rejects.toThrow('microphone or camera');
+  });
+
+  it("lists the phone's processes, each its id and executable", async () => {
+    const { connection, feed, written } = fakeConnection();
+    const stack = { connect: () => Promise.resolve(connection) } as unknown as IpStack;
+    const services = {
+      ports: { 'com.apple.coredevice.appservice': 1 },
+      properties: {},
+      close: vi.fn(),
+    };
+    const listed = listProcesses(stack, services);
+    await new Promise((r) => setImmediate(r));
+    feed(
+      reply({
+        'CoreDevice.output': {
+          processTokens: [
+            { processIdentifier: 7n, executableURL: { relative: 'file:///A/App.app/App' } },
+            { processIdentifier: 8n },
+          ],
+        },
+      }),
+    );
+    expect(await listed).toEqual([
+      { processIdentifier: 7, executable: 'file:///A/App.app/App' },
+      { processIdentifier: 8 },
+    ]);
+    expect(
+      decodeObject(must(framesOf(written).at(-1), 'a frame').payload.subarray(24)),
+    ).toMatchObject({
+      'CoreDevice.featureIdentifier': 'com.apple.coredevice.feature.listprocesses',
+    });
+    services.ports = {} as typeof services.ports;
+    await expect(listProcesses(stack, services)).rejects.toThrow('no app service');
   });
 });
 

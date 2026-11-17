@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import type { PhoneProcess } from '../phone-stream-port.js';
 import { type IpStack } from './ipstack.js';
 import { RemoteXpc } from './remotexpc.js';
 import { XpcInt64, XpcUuid, type Decoded, type DecodedDict, type XpcValue } from './xpc-codec.js';
@@ -20,6 +21,7 @@ export type ServiceList = {
 
 export const DISPLAY = 'com.apple.coredevice.displayservice';
 const SCREEN_CAPTURE = 'com.apple.coredevice.screencaptureservice';
+const APP_SERVICE = 'com.apple.coredevice.appservice';
 export const HID_INDIGO = 'com.apple.coredevice.hid.indigo';
 export const HID_UNIVERSAL = 'com.apple.coredevice.hid.universalhidservice';
 
@@ -71,6 +73,30 @@ export async function takeScreenshot(
     );
     if (!Buffer.isBuffer(answer.image)) throw new Error('the screenshot came without its image');
     return answer.image;
+  } finally {
+    service.close();
+  }
+}
+
+/** The processes running on the phone, by CoreDevice's own list: about 80 ms, where a command takes a second. */
+export async function listProcesses(
+  stack: IpStack,
+  services: ServiceList,
+): Promise<PhoneProcess[]> {
+  const port = services.ports[APP_SERVICE];
+  if (!port) throw new Error('the phone lists no app service');
+  const service = RemoteXpc.start(await stack.connect(port));
+  try {
+    const answer = await invoke(service, 'com.apple.coredevice.feature.listprocesses', {});
+    const tokens = Array.isArray(answer.processTokens) ? answer.processTokens : [];
+    return tokens.map((t) => {
+      const p = t as { processIdentifier?: Decoded; executableURL?: { relative?: Decoded } };
+      const executable = p.executableURL?.relative;
+      return {
+        processIdentifier: Number(p.processIdentifier),
+        ...(typeof executable === 'string' && { executable }),
+      };
+    });
   } finally {
     service.close();
   }

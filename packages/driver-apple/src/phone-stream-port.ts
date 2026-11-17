@@ -35,6 +35,24 @@ export type PhoneCondition = { id: string; profiles: string[]; on?: string };
 
 export type PhoneStreamCheck = { ok: true } | { ok: false; need: Need; detail?: string };
 
+/** A line of one process's log, as the phone's log relay hands it on. */
+export type PhoneLogLine = {
+  pid: number;
+  /** Epoch ms by the phone's clock, to the microsecond. */
+  at: number;
+  level: 'default' | 'info' | 'debug' | 'error' | 'fault';
+  /** The process's executable, by its file name. */
+  process: string;
+  /** The library or executable whose code wrote it, by its file name. */
+  sender: string;
+  message: string;
+  subsystem?: string;
+  category?: string;
+};
+
+/** A process on the phone, as its own list names it. */
+export type PhoneProcess = { processIdentifier: number; executable?: string };
+
 export type PhoneStreamModule = {
   /** The screen by the phone's own service, with no stream and nothing on the phone. */
   screenshot(udid: string, format: 'png' | 'jpeg'): Promise<Buffer>;
@@ -48,6 +66,18 @@ export type PhoneStreamModule = {
     app: string | undefined,
     onSample: (s: LiveSample) => void,
   ): Promise<() => void>;
+  /**
+   * One process's log lines from now on, until the answer is called: nothing earlier is sent. `onEnd` says why, if the
+   * phone ends it first; a process that ends leaves it open and silent.
+   */
+  log(
+    udid: string,
+    pid: number,
+    onLine: (line: PhoneLogLine) => void,
+    onEnd: (why: string) => void,
+  ): Promise<() => void>;
+  /** The processes running on the phone. */
+  processes(udid: string): Promise<PhoneProcess[]>;
   /** The phone's own conditions: slow network, thermal state. */
   conditions(udid: string): Promise<PhoneCondition[]>;
   /** Turns the one on off, then turns this one on, its connection held while this process lives. */

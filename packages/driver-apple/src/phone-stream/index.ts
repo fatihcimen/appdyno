@@ -1,6 +1,8 @@
 import { Worker } from 'node:worker_threads';
 import type { InputEvent, LiveSample, MirrorQuality } from '@appdyno/core';
 import type {
+  PhoneLogLine,
+  PhoneProcess,
   PhoneStreamCheck,
   PhoneStreamEvent,
   PhoneStreamHandle,
@@ -10,7 +12,8 @@ import { listDevices, sameUdid } from '../usbmux.js';
 import { Audit, elementNamed, type AuditElement } from './audit.js';
 import { ConditionInducer } from './conditions.js';
 import { LiveReader, NO_HUB, unreadable } from './live.js';
-import { readServices, takeScreenshot } from './services.js';
+import { followLog } from './log-relay.js';
+import { listProcesses, readServices, takeScreenshot } from './services.js';
 import { openTunnel, PhoneRefusal, readPairRecord } from './tunnel.js';
 import type { ToWorker } from './stream-thread.js';
 import { isPaired, openWifiTunnel, pairOnCable, portOnWifi, wifiCheck } from './wifi.js';
@@ -110,6 +113,45 @@ async function live(
     reader.stop();
     stack.close();
   };
+}
+
+/** One process's log, on a tunnel of its own: what comes after a stop, in a closed port's linger, is not handed on. */
+async function log(
+  udid: string,
+  pid: number,
+  onLine: (line: PhoneLogLine) => void,
+  onEnd: (why: string) => void,
+): Promise<() => void> {
+  const { stack, rsdPort } = await tunnelTo(udid);
+  let stopped = false;
+  try {
+    const connection = await followLog(stack, await readServices(stack, rsdPort), pid, (l) => {
+      if (!stopped) onLine(l);
+    });
+    const stop = () => {
+      stopped = true;
+      connection.close();
+      stack.close();
+    };
+    connection.onClose((why) => {
+      if (stopped) return;
+      stop();
+      onEnd(why);
+    });
+    return stop;
+  } catch (e) {
+    stack.close();
+    throw e;
+  }
+}
+
+async function processes(udid: string): Promise<PhoneProcess[]> {
+  const { stack, rsdPort } = await tunnelTo(udid);
+  try {
+    return await listProcesses(stack, await readServices(stack, rsdPort));
+  } finally {
+    stack.close();
+  }
 }
 
 function start(
@@ -249,6 +291,8 @@ const phoneStream: PhoneStreamModule = {
   secureFocused,
   focusedField,
   live,
+  log,
+  processes,
   conditions,
   induce,
   start,

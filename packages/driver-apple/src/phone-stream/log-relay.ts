@@ -1,4 +1,5 @@
 import { basename } from 'node:path';
+import type { PhoneLogLine } from '../phone-stream-port.js';
 import { lockdownFrame, readPlist } from '../usbmux.js';
 import type { IpStack, TcpConnection } from './ipstack.js';
 import type { ServiceList } from './services.js';
@@ -20,19 +21,7 @@ const LEVELS: Record<number, RelayLine['level']> = {
   0x11: 'fault',
 };
 
-export type RelayLine = {
-  pid: number;
-  /** Epoch ms by the phone's clock, to the microsecond. */
-  at: number;
-  level: 'default' | 'info' | 'debug' | 'error' | 'fault';
-  /** The process's executable, by its file name. */
-  process: string;
-  /** The library or executable whose code wrote it, by its file name. */
-  sender: string;
-  message: string;
-  subsystem?: string;
-  category?: string;
-};
+export type RelayLine = PhoneLogLine;
 
 const ANSWER = 1;
 const ENTRY = 2;

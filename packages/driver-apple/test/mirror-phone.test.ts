@@ -37,6 +37,8 @@ function fake(
     secureFocused: () => Promise.resolve(false),
     focusedField: (): ReturnType<PhoneStreamModule['focusedField']> => Promise.resolve('a field'),
     live: () => Promise.resolve(() => undefined),
+    log: () => Promise.resolve(() => undefined),
+    processes: () => Promise.resolve([]),
     conditions: () => Promise.resolve([]),
     induce: () => Promise.resolve(undefined),
     start: vi.fn<PhoneStreamModule['start']>((_udid, _options, listener) => {
