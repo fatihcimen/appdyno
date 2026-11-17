@@ -5,8 +5,16 @@ import type { JourneyAnswer } from './journey.js';
 import type { FlowRunner } from './runner.js';
 import { evidenceOf } from './test-evidence.js';
 
-/** One go at a file: how its run ended, or what kept it from one. */
-export type Attempt = { result?: RunResult; journey?: JourneyAnswer; error?: Error };
+/**
+ * One go at a file: how its run ended, or what kept it from one; and, where the project names a cleanup command, what
+ * it said failing after the go, a line each: none where it ran clean.
+ */
+export type Attempt = {
+  result?: RunResult;
+  journey?: JourneyAnswer;
+  error?: Error;
+  cleanup?: string[];
+};
 
 /** What a report line shows of a message, whose next lines are for a person reading the one failure. */
 const firstLine = (s: string) => must(s.split('\n')[0], 'a first line');

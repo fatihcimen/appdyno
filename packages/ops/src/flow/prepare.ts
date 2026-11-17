@@ -18,13 +18,14 @@ const PREPARE_MS = 120_000;
 const Config = z
   .object({
     prepare: z.record(z.string(), z.union([z.array(z.string()).min(1), z.string()])).optional(),
+    cleanup: z.array(z.string()).min(1).optional(),
     fresh: z.enum(FRESH).optional(),
   })
   .strict();
 
 /** What a project's file holds, as its parts say it. */
 const SHAPE =
-  'it holds {"prepare": {"a-name": ["command", "argument"]}, "fresh": "keep, stop or clear"}, each part left out at will';
+  'it holds {"prepare": {"a-name": ["command", "argument"]}, "cleanup": ["command", "argument"], "fresh": "keep, stop or clear"}, each part left out at will';
 
 /**
  * A project's root for a flow in `dir`: the nearest folder at or above it that holds `.appdyno` or `.git`; with
@@ -92,11 +93,40 @@ export type PreparePlace = {
   prepares: boolean;
   /** Which go at the file this is, from 1: `APPDYNO_ATTEMPT`. */
   attempt: number;
+  /** What the run's `prepare` steps printed for the names they give, by name: the project's cleanup takes them after. */
+  printed: Record<string, string>;
   /** The flow's secrets: a value given for one is hidden as any of them is. */
   secrets: string[];
   /** The names a person gave a value for, which stay theirs. */
   kept: ReadonlySet<string>;
 };
+
+/** What a project's command has of a flow's run in its environment, beside this process's own. */
+const envOf = (s: Session, file: string, attempt: number) => ({
+  ...process.env,
+  APPDYNO_DEVICE: s.device.serial,
+  APPDYNO_PLATFORM: s.device.platform,
+  APPDYNO_APP: s.appId ?? '',
+  APPDYNO_FLOW: resolve(file),
+  APPDYNO_ATTEMPT: String(attempt),
+});
+
+/** One of the project's commands, on this Mac with no shell, in its root: what it printed, or why `what` failed. */
+async function projectCommand(
+  what: string,
+  argv: string[],
+  root: string,
+  env: NodeJS.ProcessEnv,
+  clean: (text: string) => string,
+) {
+  const [command = '', ...args] = argv;
+  return run(command, args, { cwd: root, env, timeout: PREPARE_MS }).catch((thrown: unknown) => {
+    const e = thrown as Error & { code?: unknown; killed?: boolean; stderr?: string };
+    const why = e.killed ? `did not end in ${PREPARE_MS / 1000} s` : `exit ${String(e.code)}`;
+    const said = clean((e.stderr ?? e.message).trim().split('\n').slice(-5).join('\n'));
+    throw new ToolError(`${what} failed (${argv.join(' ')}: ${why})\n${said}`, 'CHECK_FAILED');
+  });
+}
 
 /**
  * Runs a `prepare` step's command on this Mac, with no shell, in the project's root, and gives the values it printed
@@ -114,23 +144,9 @@ export async function prepared(
   const { file } = at;
   const { root, config, name, command, args, line } = preparedCommand(st, file);
   inside(ctx.policy, config);
-  if (!at.prepares) await approvePrepare(ctx.policy, s, name, line);
-  const env = {
-    ...process.env,
-    APPDYNO_DEVICE: s.device.serial,
-    APPDYNO_PLATFORM: s.device.platform,
-    APPDYNO_APP: s.appId ?? '',
-    APPDYNO_FLOW: resolve(file),
-    APPDYNO_ATTEMPT: String(at.attempt),
-  };
-  const out = await run(command, args, { cwd: root, env, timeout: PREPARE_MS }).catch(
-    (thrown: unknown) => {
-      const e = thrown as Error & { code?: unknown; killed?: boolean; stderr?: string };
-      const why = e.killed ? `did not end in ${PREPARE_MS / 1000} s` : `exit ${String(e.code)}`;
-      const said = clean((e.stderr ?? e.message).trim().split('\n').slice(-5).join('\n'));
-      throw new ToolError(`prepare ${name} failed (${line}: ${why})\n${said}`, 'CHECK_FAILED');
-    },
-  );
+  if (!at.prepares) await approvePrepare(ctx.policy, s, `prepare ${name}`, line);
+  const env = envOf(s, file, at.attempt);
+  const out = await projectCommand(`prepare ${name}`, [command, ...args], root, env, clean);
   const printed = new Map(
     out.stdout.split(/\r?\n/).flatMap((l): [string, string][] => {
       const at = l.indexOf('=');
@@ -145,7 +161,54 @@ export async function prepared(
       'CHECK_FAILED',
     );
   ctx.hide(at.secrets.flatMap((n) => printed.get(n) ?? []));
+  for (const n of gives) at.printed[n] = printed.get(n) ?? '';
   return Object.fromEntries(
     gives.filter((n) => !at.kept.has(n)).map((n) => [n, printed.get(n) ?? '']),
   );
+}
+
+/** What a cleanup after a go at a file needs of it: who started the run, which go it was, how it ended. */
+export type CleanupPlace = Pick<PreparePlace, 'prepares' | 'attempt' | 'printed'> & {
+  outcome: 'passed' | 'failed';
+};
+
+/**
+ * The project's cleanup command, after a test run's go at a flow's file, where the project names one: with the run's
+ * environment, `APPDYNO_OUTCOME` and the values the go's `prepare` steps printed, by their names. It runs as a
+ * `prepare` command does, asked of a person unless one started the run at a terminal. Whether it ran; what it says
+ * when it fails is the caller's to keep.
+ */
+export async function cleanedUp(
+  ctx: ServerContext,
+  s: Session,
+  file: string,
+  at: CleanupPlace,
+  clean: (text: string) => string,
+) {
+  const { root, config, said } = projectOf(file);
+  const argv = said?.cleanup;
+  if (!argv) return false;
+  inside(ctx.policy, config);
+  if (!at.prepares) await approvePrepare(ctx.policy, s, 'cleanup', argv.join(' '));
+  const env = { ...envOf(s, file, at.attempt), APPDYNO_OUTCOME: at.outcome, ...at.printed };
+  await projectCommand('cleanup', argv, root, env, clean);
+  return true;
+}
+
+/** The cleanup commands a test run of `files` will start, each said once, before any does. */
+export function cleanupsSaid(files: string[]) {
+  const said = new Set<string>();
+  for (const file of files) {
+    try {
+      const { root, said: config } = projectOf(file);
+      const argv = config?.cleanup;
+      if (argv)
+        said.add(
+          `cleanup runs the project's own command after each attempt: ${argv.join(' ')} (in ${root})`,
+        );
+    } catch {
+      // a project's file that cannot be read fails each of its files as its own case
+    }
+  }
+  return [...said];
 }

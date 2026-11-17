@@ -18,7 +18,7 @@ import type { Session } from '../session.js';
 import { ToolError } from '../tool.js';
 import type { FlowRunner } from './runner.js';
 import { freshSaid } from './fresh.js';
-import { preparedCommand } from './prepare.js';
+import { cleanupsSaid, preparedCommand } from './prepare.js';
 import { inShard, type Shard } from './shard.js';
 import { isShared, readFlow } from './shared.js';
 import { fileRunner, flowFor, type FileOptions } from './test-file.js';
@@ -168,7 +168,8 @@ export async function runTests(
       `shard ${o.shard.i}/${o.shard.n}: ${files.length} of ${o.files.length} files${timed ? `, dealt by time (${timed.length} of the ${o.files.length} timed)` : ''}`,
     );
   const read = (file: string) => flowFor(file, o);
-  for (const line of [...freshSaid(files, read), ...preparesOf(files, read)]) log(line);
+  const said = [...freshSaid(files, read), ...preparesOf(files, read)];
+  for (const line of [...said, ...(o.noSetup ? [] : cleanupsSaid(files))]) log(line);
   const run = fileRunner(ctx, runner, o, log);
   const began = new Date();
   const id = `${began.toISOString().replace(/[-:]|\.\d+/g, '')}-${randomBytes(2).toString('hex')}`;

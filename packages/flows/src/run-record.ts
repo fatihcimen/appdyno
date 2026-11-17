@@ -71,6 +71,8 @@ const Case = z.object({
   /** The last attempt's steps as a report shows them. */
   out: z.string().optional(),
   teardown: z.object({ ok: z.boolean(), failed: z.array(z.string()) }).optional(),
+  /** What was to be cleaned up after each go at the file and was not, the project's cleanup command among it. */
+  cleanup: z.object({ ok: z.boolean(), failed: z.array(z.string()) }).optional(),
   measured: z.object({ scenario: z.string(), outcome: z.string() }).optional(),
   /** The command that runs this file alone on this device: never a value of a param or a secret. */
   rerun: z.string(),
@@ -158,12 +160,13 @@ export const tally = (cases: RunCase[]) => {
     failed: of('failed'),
     notRun: of('not_run'),
     teardowns: cases.filter((c) => c.teardown && !c.teardown.ok).length,
+    cleanups: cases.filter((c) => c.cleanup && !c.cleanup.ok).length,
   };
 };
 
 /**
- * A run's verdict: FAIL for a case that failed or did not run, a flaky one under `failOnFlaky`, a teardown that failed
- * (the next file started from what it left), or any of `also`, as a shard that never ran.
+ * A run's verdict: FAIL for a case that failed or did not run, a flaky one under `failOnFlaky`, a teardown or a cleanup
+ * that failed (the next file started from what it left), or any of `also`, as a shard that never ran.
  */
 export function verdictOf(
   cases: RunCase[],
@@ -175,6 +178,7 @@ export function verdictOf(
     ...(t.notRun > 0 ? [`${t.notRun} not run`] : []),
     ...(failOnFlaky && t.flaky > 0 ? [`${FLAKY_FAILS}: ${t.flaky} flaky`] : []),
     ...(t.teardowns > 0 ? [`${t.teardowns} teardown failed`] : []),
+    ...(t.cleanups > 0 ? [`${t.cleanups} cleanup failed`] : []),
     ...also,
   ];
   return { verdict: why.length > 0 ? 'FAIL' : 'PASS', why };
@@ -263,8 +267,8 @@ export const attachmentsOf = (e: Evidence) =>
   [e.shotMarked, e.shot, e.video, e.tree, e.log, e.crash, e.har].flatMap((f) => f ?? []);
 
 /**
- * The record as JUnit takes it: a suite per device, a case per file, and one more for a teardown that failed. `pathOf`
- * turns a path under the run's folder into the one a CI system finds the file by.
+ * The record as JUnit takes it: a suite per device, a case per file, and one more each for a teardown and a cleanup
+ * that failed. `pathOf` turns a path under the run's folder into the one a CI system finds the file by.
  */
 export function suitesOf(r: RunRecord, pathOf: (under: string) => string): TestSuite[] {
   const names = [...new Set(r.cases.map((c) => c.device))];
@@ -279,7 +283,6 @@ export function suitesOf(r: RunRecord, pathOf: (under: string) => string): TestS
         const last = c.outcome === 'failed' || c.outcome === 'not_run' ? failed.at(-1) : undefined;
         const plain = ({ message, detail }: z.infer<typeof Failure>) => ({ message, detail });
         const retried = failed.filter((a) => a !== last).map((a) => plain(a.failure));
-        const left = c.teardown?.failed ?? [];
         return [
           {
             name: c.label,
@@ -295,15 +298,18 @@ export function suitesOf(r: RunRecord, pathOf: (under: string) => string): TestS
             },
             attachments: failed.flatMap((a) => attachmentsOf(a.evidence)).map(pathOf),
           },
-          ...(left[0] === undefined
-            ? []
-            : [
-                {
-                  name: `${c.label} (teardown)`,
-                  ms: 0,
-                  failure: { message: left[0], detail: left.join('\n') },
-                },
-              ]),
+          ...(['teardown', 'cleanup'] as const).flatMap((part) => {
+            const left = c[part]?.failed ?? [];
+            return left[0] === undefined
+              ? []
+              : [
+                  {
+                    name: `${c.label} (${part})`,
+                    ms: 0,
+                    failure: { message: left[0], detail: left.join('\n') },
+                  },
+                ];
+          }),
         ];
       }),
   }));

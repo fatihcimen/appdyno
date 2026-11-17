@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -7,7 +7,7 @@ import { RETRY_RESETS } from '../../src/flow/test-file.js';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
 import { callerOf, flowsFor, flowHelpers } from './harness.js';
 
-describe("the app as a flow's fresh has it, and what a retry resets", () => {
+describe('what stands around each go at a file: its fresh, a retry, --no-setup and the cleanup', () => {
   let dir: string;
   let tests: string;
   let device: FakeDevice;
@@ -191,5 +191,73 @@ describe("the app as a flow's fresh has it, and what a retry resets", () => {
     expect(r.record.cases[0]?.rerun).toBe(
       `appdyno test ${join(tests, 'a.flow')} --device ${device.serial} --no-setup`,
     );
+  });
+  describe("the project's cleanup", () => {
+    /** A cleanup that writes down each go it came after, and fails after one that passed. */
+    const cleanup = (mark: string) => [
+      process.execPath,
+      '-e',
+      [
+        'const e = process.env',
+        `require('fs').appendFileSync(${JSON.stringify(mark)}, [e.APPDYNO_ATTEMPT, e.APPDYNO_OUTCOME, e.WHO].join(' ') + '\\n')`,
+        "if (e.APPDYNO_OUTCOME === 'passed') { console.error('the user was gone already'); process.exit(3) }",
+      ].join('; '),
+    ];
+    const seed = 'console.log("WHO=ada-" + process.env.APPDYNO_ATTEMPT)';
+
+    it('runs after each go with what its prepare printed, and a failure is an entry of its own', async () => {
+      const mark = join(dir, 'cleaned');
+      project({ prepare: { seed: [process.execPath, '-e', seed] }, cleanup: cleanup(mark) });
+      write('_setup.flow', 'app dev.app', 'param WHO', 'prepare seed gives=WHO');
+      write('a.flow', FAILS);
+      write('b.flow', 'launch');
+      const r = await test(context(), { retries: 1 });
+      expect(readFileSync(mark, 'utf8')).toBe('1 failed ada-1\n2 failed ada-2\n1 passed ada-1\n');
+      expect(r.passed).toBe(false);
+      expect(r.record.why).toEqual(['1 failed', '1 cleanup failed']);
+      const [a, b] = r.record.cases;
+      expect(a).toMatchObject({ outcome: 'failed', cleanup: { ok: true, failed: [] } });
+      // the file's own result is what its steps came to
+      expect(b).toMatchObject({ outcome: 'passed', cleanup: { ok: false } });
+      expect(b?.cleanup?.failed).toEqual([
+        `cleanup failed (${cleanup(mark).join(' ')}: exit 3)`,
+        'the user was gone already',
+      ]);
+      expect(r.said).toContain('  ok   b.flow');
+      expect(r.said).toContain('  CLEANUP FAILED b.flow: cleanup failed (');
+      expect(r.said).toContain(
+        `cleanup runs the project's own command after each attempt: ${cleanup(mark).join(' ')} (in ${tests})`,
+      );
+      expect(r.suites[0]?.cases.map((c) => [c.name, !c.failure])).toEqual([
+        ['a.flow', false],
+        ['b.flow', true],
+        ['b.flow (cleanup)', false],
+      ]);
+      const kept = (name: string) => readFileSync(join(dir, 'artifacts', name), 'utf8');
+      expect(kept('verdict.txt')).toContain(`CLEANUP FAILED ${device.serial} b.flow`);
+      expect(kept('index.html')).toContain('<span class="bad">cleanup failed</span>');
+    });
+
+    it('asks a person first for a tool call, and is not run under noSetup', async () => {
+      const mark = join(dir, 'cleaned');
+      project({ cleanup: cleanup(mark) });
+      const file = write('a.flow', 'app dev.app', 'launch');
+      const to = join(dir, 'artifacts', 'asked');
+      const run = await callerOf(context())('run_flow', { action: 'test', file, to });
+      expect(run.data.verdict).toBe('FAIL');
+      expect(run.text).toContain('cleanup asks the person first');
+      expect(existsSync(mark)).toBe(false);
+      const artifacts = join(dir, 'artifacts', 'alone');
+      const alone = await flowsFor(context()).test({
+        files: [file],
+        devices: [],
+        artifacts,
+        junit: join(artifacts, 'j.xml'),
+        noSetup: true,
+      });
+      expect(alone.passed).toBe(true);
+      expect(alone.record.cases[0]?.cleanup).toBeUndefined();
+      expect(existsSync(mark)).toBe(false);
+    });
   });
 });

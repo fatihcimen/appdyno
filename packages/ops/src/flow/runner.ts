@@ -53,6 +53,8 @@ export type ReplayOptions = Pick<RunOptions, 'from' | 'onStep'> & {
   shots?: string;
   /** Which go at the file this is, from 1, as a test run's retries count them: a `prepare` command reads it. */
   attempt?: number;
+  /** Where the values `prepare` steps print are put, by name, for the project's cleanup after a test run's go. */
+  printed?: Record<string, string>;
   /**
    * A person at a terminal started this run: a `prepare` step's command, the project's own, runs with nothing asked,
    * as does a `fresh clear` the project or the file says.
@@ -169,6 +171,7 @@ function placeOf(
     platform,
     prepares: o.prepares === true,
     attempt: o.attempt ?? 1,
+    printed: o.printed ?? {},
     secrets: flow.secrets,
     kept: new Set(Object.keys(o.params ?? {})),
   };

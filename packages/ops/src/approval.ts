@@ -73,16 +73,17 @@ export async function approveBuild(policy: Policy, s: Session, project: string) 
 }
 
 /**
- * A flow's `prepare` step runs a command the project names in its own file, on this Mac, as this user: asked as a
- * build is, and allowed ahead by the same flag, since both run the project's own scripts.
+ * A flow's `prepare` step, or the project's cleanup after a test run's file, runs a command the project names in its
+ * own file, on this Mac, as this user: asked as a build is, and allowed ahead by the same flag, since both run the
+ * project's own scripts. `what` is which: `prepare seed-user`, `cleanup`.
  */
-export async function approvePrepare(policy: Policy, s: Session, name: string, command: string) {
+export async function approvePrepare(policy: Policy, s: Session, what: string, command: string) {
   if (policy.allowBuild) return;
   await askPerson(
     s,
-    `prepare ${name}`,
+    what,
     [
-      `Run the project's own command for prepare ${name} on this Mac (${onLine(command)}), for a flow`,
+      `Run the project's own command for ${what} on this Mac (${onLine(command)}), for a flow`,
       'It runs with all that this user may do',
     ],
     "appdyno test at a terminal runs a project's preparations, as the person who ran it asked; or a person allows them ahead in this server's own command line: --allow-build (APPDYNO_ALLOW_BUILD=1)",

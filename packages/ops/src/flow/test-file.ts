@@ -4,8 +4,10 @@ import type { Flow, RunCase } from '@appdyno/flows';
 import type { ServerContext } from '../context.js';
 import { mediaRestored } from '../media.js';
 import type { Session } from '../session.js';
+import { redact } from '../policy.js';
 import { restoreConditions } from '../settings.js';
 import { journeyText, measureJourney } from './journey.js';
+import { cleanedUp } from './prepare.js';
 import type { FlowRunner } from './runner.js';
 import { readFlow } from './shared.js';
 import { attemptOf, failureOf, leftBy, type Attempt } from './test-attempt.js';
@@ -43,6 +45,7 @@ export function flowFor(file: string, o: Pick<FileOptions, 'noSetup'>): Flow {
 export const RETRY_RESETS = [
   "the failed attempt's teardown: runs",
   'mock rules, device settings and added media its steps changed: put back',
+  "the project's cleanup command: runs, with the attempt's outcome and the values its prepare steps printed",
   "the app: as the file's fresh says, kept running with its data (keep), stopped (stop) or its data cleared (clear)",
   "the setup: runs again, a prepare step's command in it with APPDYNO_ATTEMPT the attempt's number, its new values in place of the old",
   'the file: runs from its first step',
@@ -60,7 +63,10 @@ const freshOf = (file: string, o: Pick<FileOptions, 'noSetup'>) => {
 };
 
 /** What running a file gives its case in the record: the rest is the run's to say. */
-export type FileRun = Pick<RunCase, 'outcome' | 'ms' | 'attempts' | 'steps' | 'out' | 'teardown'>;
+export type FileRun = Pick<
+  RunCase,
+  'outcome' | 'ms' | 'attempts' | 'steps' | 'out' | 'teardown' | 'cleanup'
+>;
 
 /** A file of a test run, with its retries: what it logs as it goes, and how it ended. */
 export function fileRunner(
@@ -70,6 +76,7 @@ export function fileRunner(
   log: (line: string) => void,
 ) {
   const retries = o.retries ?? 0;
+  const clean = (text: string) => redact(ctx.policy, text);
   let resetsSaid = false;
 
   /**
@@ -91,16 +98,20 @@ export function fileRunner(
     kept: string,
     attempt: number,
   ): Promise<Attempt> => {
+    const printed: Record<string, string> = {};
+    const prepares = o.prepares === true;
     const replay = {
       evidence: attempt > 1 ? join(kept, `attempt-${attempt}`) : kept,
       shots: kept,
       attempt,
-      prepares: o.prepares === true,
+      printed,
+      prepares,
       ...(o.params && { params: o.params }),
       ...(o.fromFile && { fromFile: o.fromFile }),
     };
+    let go: Attempt;
     try {
-      return o.iterations
+      go = o.iterations
         ? await measureJourney(ctx, runner, s, flowFor(file, o), file, {
             ...replay,
             iterations: o.iterations,
@@ -108,11 +119,34 @@ export function fileRunner(
         : { result: await runner.run(s, flowFor(file, o), file, replay) };
     } catch (e) {
       // a file that does not parse, a value missing: this file's failure, not the run's
-      return { error: e as Error };
-    } finally {
-      // after a measured file's iterations, not between them: each iteration starts as the one before it ended
-      await putBack(s, label);
+      go = { error: e as Error };
     }
+    // after a measured file's iterations, not between them: each iteration starts as the one before it ended
+    await putBack(s, label);
+    if (o.noSetup) return go;
+    const outcome = go.result?.passed ? 'passed' : 'failed';
+    const cleanup = await cleanedUp(
+      ctx,
+      s,
+      file,
+      { prepares, attempt, printed, outcome },
+      clean,
+    ).then(
+      (ran) => (ran ? [] : undefined),
+      (e: unknown) => (e as Error).message.split('\n'),
+    );
+    return cleanup ? { ...go, cleanup } : go;
+  };
+
+  /**
+   * What could not be cleaned up after a file, a line each: an entry of its own in the record, so a JUnit case and a
+   * reason of the verdict, beside the file's own result, which it leaves as it was. The project's cleanup command's
+   * failures come here; none, where it ran clean after each go.
+   */
+  const cleanupFailure = (label: string, failed: string[]): Pick<FileRun, 'cleanup'> => {
+    if (failed[0] !== undefined) log(`  CLEANUP FAILED ${label}: ${failed[0]}`);
+    for (const line of failed.slice(1)) log(`       ${line}`);
+    return { cleanup: { ok: failed.length === 0, failed } };
   };
 
   /**
@@ -131,8 +165,10 @@ export function fileRunner(
     const t0 = Date.now();
     const attempts: FileRun['attempts'] = [];
     let began = t0;
+    const cleaned: string[][] = [];
     const went = (go: Attempt) => {
       attempts.push(attemptOf(runner, file, go, attempts.length + 1, Date.now() - began, pathOf));
+      if (go.cleanup) cleaned.push(go.cleanup);
       began = Date.now();
       return go;
     };
@@ -176,6 +212,7 @@ export function fileRunner(
     }
     const left = leftBy(file, go);
     if (left[0] !== undefined) log(`  TEARDOWN FAILED ${label}: ${left[0]}`);
+    const cleanup = cleaned.length > 0 ? cleanupFailure(label, cleaned.flat()) : {};
     return {
       outcome: !s ? 'not_run' : !result?.passed ? 'failed' : said ? 'flaky' : 'passed',
       ms,
@@ -191,6 +228,7 @@ export function fileRunner(
       }),
       ...(out && { out }),
       ...(result?.teardown && { teardown: { ok: left.length === 0, failed: left } }),
+      ...cleanup,
     };
   };
 }

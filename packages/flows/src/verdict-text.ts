@@ -27,13 +27,19 @@ export function verdictLine(r: RunRecord) {
 export const notable = (r: RunRecord) => {
   const rank = (c: RunCase) => ['failed', 'not_run', 'flaky', 'passed'].indexOf(c.outcome);
   return r.cases
-    .filter((c) => c.outcome !== 'passed' || (c.teardown && !c.teardown.ok))
+    .filter((c) => c.outcome !== 'passed' || leftWrong(c))
     .sort((a, b) => rank(a) - rank(b));
 };
 
-/** What a case came to, in a word. */
+/** What a case left that was not cleaned up, by its teardown or after it: the first that failed, where any did. */
+const leftWrong = (c: RunCase) =>
+  (['teardown', 'cleanup'] as const).find((part) => c[part] && !c[part].ok);
+
+/** What a case came to, in a word: one that passed and left something wrong, by what left it. */
 export const wordOf = (c: RunCase) =>
-  ({ failed: 'FAIL', not_run: 'NOT RUN', flaky: 'FLAKY', passed: 'TEARDOWN FAILED' })[c.outcome];
+  c.outcome === 'passed'
+    ? `${(leftWrong(c) ?? 'teardown').toUpperCase()} FAILED`
+    : ({ failed: 'FAIL', not_run: 'NOT RUN', flaky: 'FLAKY' } as const)[c.outcome];
 
 /** The failure a line shows for a case: its last, or the teardown's where its own steps passed. */
 export const failureOf = (c: RunCase) => c.attempts.findLast((a) => a.failure);
@@ -44,8 +50,10 @@ const pictureOf = (c: RunCase) => {
   return e?.shotMarked ?? e?.shot;
 };
 
-export const saidOf = (c: RunCase) =>
-  (c.outcome === 'passed' ? c.teardown?.failed[0] : failureOf(c)?.failure?.message) ?? 'failed';
+export const saidOf = (c: RunCase) => {
+  const part = c.outcome === 'passed' ? leftWrong(c) : undefined;
+  return (part ? c[part]?.failed[0] : failureOf(c)?.failure?.message) ?? 'failed';
+};
 
 /** The names a rerun's line leaves out, as what to do about them. */
 export const needsLine = (needs: string[] | undefined) =>
