@@ -36,4 +36,5 @@ export const INSTRUCTIONS = [
   'On an iOS simulator its scroll and frames metrics put the frame probe in the app (probe: false: not), and launch does with probe: true; putting it in restarts the app once: open the screen again and call again.',
   `${DATA_LOSS_WORDS} ask the person first.`,
   'manage_app build_and_run asks the person each time, unless the server was started with --allow-build.',
+  'For a whole goal, the prompts reproduce_bug, check_slowdown and make_regression_test give its calls in order for the device in use, and appdyno goal prints the same.',
 ].join(' ');
