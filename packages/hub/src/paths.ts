@@ -17,6 +17,7 @@ import {
   type PathContext,
   type PathId,
 } from './path-checks.js';
+
 const app = (c: PathContext) => (c.app ? { app: c.app } : {});
 const repro = (c: PathContext) => `${c.dir}/repro.flow`;
 
@@ -67,7 +68,7 @@ const reproduceBug: Path = {
     {
       id: 'keep',
       title: 'Keep the last seconds',
-      why: 'The flight recorder holds the screen, frames and log before the moment it happened.',
+      why: 'The flight recorder holds the screen, frames and log before the moment; a network capture, where the device has a way, the requests.',
       doneWhen: 'a flight recorder runs on this device',
       calls: (c) => [
         { tool: 'record_session', args: { kind: 'flight', action: 'start', dir: c.dir } },
@@ -196,9 +197,10 @@ const checkSlowdown: Path = {
       person: true,
       needs: 'install',
       done: (s) =>
-        s.open.found?.build !== undefined &&
-        s.device?.build !== undefined &&
-        s.device.build !== s.open.found.build,
+        noted(s, 'install') ||
+        (s.open.found?.build !== undefined &&
+          s.device?.build !== undefined &&
+          s.device.build !== s.open.found.build),
     },
     {
       id: 'measure-after',

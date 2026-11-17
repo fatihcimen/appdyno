@@ -1,0 +1,232 @@
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { deviceState, must, readState } from '@appdyno/core';
+import { parseFlow, RunRecord } from '@appdyno/flows';
+import { activitySince, flightFolder, flowRecordings, type Session } from '@appdyno/ops';
+import { loadAnswer, loadBaseline, runFiles, runKeys } from '@appdyno/perf';
+import { z } from 'zod';
+import {
+  PATH_IDS,
+  scenarioOf,
+  type KeptRun,
+  type OpenPath,
+  type PathState,
+  type StepNote,
+} from './path-checks.js';
+import { pathOf } from './paths.js';
+
+const Note = z.object({
+  at: z.number(),
+  result: z.string().optional(),
+  file: z.string().optional(),
+});
+
+const Open: z.ZodType<OpenPath> = z.object({
+  path: z.enum(PATH_IDS),
+  dir: z.string(),
+  began: z.number(),
+  app: z.string().optional(),
+  flow: z.string().optional(),
+  measure: z.string().optional(),
+  found: z.object({ pid: z.string().optional(), build: z.string().optional() }).optional(),
+  steps: z.record(z.string(), Note),
+});
+
+/** The path open on each device, one at a time: the hub and a client's server each read and write it. */
+const openPaths = deviceState('paths', Open);
+
+/** What the device says of the path's app now: its process, where it runs, and its build. */
+export type AppLook = {
+  pid(app: string): Promise<string | undefined>;
+  build(app: string): Promise<string | undefined>;
+};
+
+/** A session's look at an app: a device that gives no process id says only that it runs. */
+export const lookOf = (s: Session): AppLook => ({
+  pid: async (app) =>
+    s.device.appPid
+      ? s.device.appPid(app)
+      : (await s.device.appRunning(app))
+        ? 'running'
+        : undefined,
+  build: async (app) => {
+    const info = await s.device.apps.appInfo?.(app).catch(() => undefined);
+    const build = info && 'build' in info ? info.build : undefined;
+    return info?.version && (build ? `${info.version} (${build})` : info.version);
+  },
+});
+
+export type Opened =
+  | { open: OpenPath; was: 'opened' | 'continued' }
+  /** Another path is open there: nothing changed. */
+  | { other: OpenPath };
+
+/**
+ * A path on a device: opened, the same one gone on with, or another left as it is. Opening reads the app as the path
+ * finds it, where `look` is given and an app is named.
+ */
+export async function openPath(
+  serial: string,
+  want: Omit<OpenPath, 'began' | 'steps' | 'found'>,
+  look?: AppLook,
+): Promise<Opened> {
+  const app = want.app;
+  const found =
+    !openPaths.read(serial) && look && app
+      ? { pid: await look.pid(app), build: await look.build(app) }
+      : undefined;
+  const result: { opened?: Opened } = {};
+  openPaths.update(serial, (o) => {
+    if (o && o.path !== want.path) {
+      result.opened = { other: o };
+      return o;
+    }
+    const open = o
+      ? { ...want, ...o }
+      : { ...want, began: Date.now(), steps: {}, ...(found && { found }) };
+    result.opened = { open, was: o ? 'continued' : 'opened' };
+    return open;
+  });
+  return must(result.opened, 'the path');
+}
+
+/** What a step left, written by whoever did it; nothing when no path is open there. */
+export const notePath = (serial: string, step: string, note: Omit<StepNote, 'at'> = {}) =>
+  openPaths.update(
+    serial,
+    (o) => o && { ...o, steps: { ...o.steps, [step]: { at: Date.now(), ...note } } },
+  );
+
+export const closePath = (serial: string) => openPaths.remove(serial);
+
+const mtime = (path: string) => {
+  try {
+    return statSync(path).mtimeMs;
+  } catch {
+    return undefined;
+  }
+};
+
+/** A file is in a git repository's folder: a `.git` in its folder or one above it. */
+function inRepository(file: string) {
+  for (let dir = dirname(file); ; dir = dirname(dir)) {
+    if (existsSync(join(dir, '.git'))) return true;
+    if (dirname(dir) === dir) return false;
+  }
+}
+
+/** The path's flow file as read now. */
+function flowAt(file: string | undefined): PathState['flow'] {
+  const at = file === undefined ? undefined : mtime(file);
+  if (file === undefined || at === undefined) return undefined;
+  const inRepo = inRepository(file);
+  try {
+    return { at, parsed: parseFlow(readFileSync(file, 'utf8')), inRepository: inRepo };
+  } catch (e) {
+    return { at, error: (e as Error).message, inRepository: inRepo };
+  }
+}
+
+/** The folder's files, and the test runs kept in its folders, oldest first. */
+function folderOf(dir: string) {
+  const files: Record<string, number> = {};
+  const runs: KeptRun[] = [];
+  const entries = existsSync(dir) ? readdirSync(dir, { withFileTypes: true }) : [];
+  for (const e of entries) {
+    const path = join(dir, e.name);
+    if (e.isFile()) files[e.name] = mtime(path) ?? 0;
+    const run = e.isDirectory() && existsSync(join(path, 'run.json')) ? readRun(path) : undefined;
+    if (run) runs.push(run);
+  }
+  return { files, runs: runs.sort((a, b) => a.began - b.began) };
+}
+
+function readRun(folder: string): KeptRun | undefined {
+  const record = readState(join(folder, 'run.json'), RunRecord);
+  if (!record) return undefined;
+  const failure = record.cases.flatMap((c) => c.attempts.at(-1)?.failure ?? [])[0];
+  return {
+    began: Date.parse(record.began),
+    passed: record.verdict === 'PASS',
+    ...(failure && { failed: failure.n === undefined ? failure.message : `step ${failure.n}` }),
+  };
+}
+
+/** What the gate keeps of the app's scenario, on any device class: a baseline, the runs and the why-answers by time. */
+async function perfOf(o: OpenPath, measurements: string, perfDir: string) {
+  if (!o.app) return undefined;
+  const keys = await runKeys(measurements, { app: o.app, scenario: scenarioOf(o) });
+  const runs: number[] = [];
+  const why: number[] = [];
+  let baseline = false;
+  for (const k of keys) {
+    baseline ||= (await loadBaseline(perfDir, k)) !== undefined;
+    for (const f of await runFiles(measurements, k))
+      runs.push(mtime(join(measurements, 'runs', k.app, k.scenario, k.deviceClass, f)) ?? 0);
+    const answer = await loadAnswer(measurements, k);
+    if (answer) why.push(Date.parse(answer.at));
+  }
+  return { baseline, runs, why };
+}
+
+/**
+ * The path open on a device with what is there now, for its steps' `done`. `look` asks the device about the app; left
+ * out, nothing of the device is read. What it sees first is kept in the file: when the recording was open, and when
+ * the new build was.
+ */
+export async function pathState(
+  serial: string,
+  o: { look?: AppLook; measurements?: string; perfDir?: string } = {},
+): Promise<PathState | undefined> {
+  const open = openPaths.read(serial);
+  if (!open) return undefined;
+  const recording = flowRecordings.read(serial);
+  const flight = mtime(flightFolder(serial));
+  const flowFile =
+    open.path === 'reproduce_bug'
+      ? join(open.dir, 'repro.flow')
+      : open.path === 'make_regression_test'
+        ? open.flow
+        : undefined;
+  const app = open.app;
+  const state: PathState = {
+    open,
+    calls: activitySince(serial, open.began).map((l) => ({
+      tool: l.tool,
+      at: l.at,
+      ok: l.ok,
+      args: (l.args ?? {}) as Record<string, unknown>,
+    })),
+    ...(recording?.running && { recording: { steps: recording.steps.length } }),
+    flying: flight !== undefined && flight >= open.began,
+    ...folderOf(open.dir),
+    ...(flowFile !== undefined && { flow: flowAt(flowFile) }),
+    ...(o.look &&
+      app && { device: { pid: await o.look.pid(app), build: await o.look.build(app) } }),
+    ...(open.path === 'check_slowdown' &&
+      o.measurements &&
+      o.perfDir && { perf: await perfOf(open, o.measurements, o.perfDir) }),
+  };
+  return { ...state, open: firstSeen(serial, state) };
+}
+
+/** Steps whose truth the device alone tells, kept once seen: the device need not be asked again. */
+const SEEN_ONCE: ReadonlySet<string> = new Set(['start', 'install']);
+
+/** What only seeing it says when it happened, kept in the file: a recording open, a restart, a new build. */
+function firstSeen(serial: string, s: PathState): OpenPath {
+  const seen = [
+    ...(s.open.path === 'reproduce_bug' && s.recording ? ['record'] : []),
+    ...pathOf(s.open.path)
+      .steps.filter((st) => SEEN_ONCE.has(st.id) && st.done(s))
+      .map((st) => st.id),
+  ].filter((id) => !s.open.steps[id]);
+  if (seen.length === 0) return s.open;
+  const at = Date.now();
+  const notes = Object.fromEntries(seen.map((id) => [id, { at }]));
+  return openPaths.update(serial, (o) => o && { ...o, steps: { ...notes, ...o.steps } }) ?? s.open;
+}
+
+/** Each step of the path with whether it is done, and what came of it. */
+export const ticks = (s: PathState) =>
+  pathOf(s.open.path).steps.map((st) => ({ id: st.id, done: st.done(s), said: st.said?.(s) }));

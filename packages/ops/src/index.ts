@@ -12,7 +12,8 @@ export { PROBE_HINT } from './perf/shared.js';
 export { survey } from './survey.js';
 export { RENAMED_NAMES, renamedHint } from './renamed.js';
 // what the hub, a package of its own, takes from the operations
-export { activityFollower, appendActivity, type ActivityLine } from './activity.js';
+export { activityFollower, activitySince, appendActivity, type ActivityLine } from './activity.js';
+export { flightFolder } from './timeline/flight.js';
 export { claim, holder, PUT_BACK_TOOL, release, SHARE_BY_LIBRARY } from './claims.js';
 export { rawNodes } from './read.js';
 export {

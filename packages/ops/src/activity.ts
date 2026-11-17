@@ -92,6 +92,16 @@ export function activityFor(ctx: ServerContext) {
         };
 }
 
+/** The lines that read as one, a line cut short by a write under way left out. */
+const linesOf = (lines: string[]) =>
+  lines.flatMap((l) => {
+    try {
+      return [JSON.parse(l) as ActivityLine];
+    } catch {
+      return [];
+    }
+  });
+
 /** The lines added since it began, for as long as it is called: a file that shrank starts over. */
 export function activityFollower(serial: string) {
   const file = fileOf(serial);
@@ -115,12 +125,15 @@ export function activityFollower(serial: string) {
     at = size;
     const lines = (partial + chunk.toString('utf8')).split('\n');
     partial = lines.pop() ?? '';
-    return lines.flatMap((l) => {
-      try {
-        return [JSON.parse(l) as ActivityLine];
-      } catch {
-        return [];
-      }
-    });
+    return linesOf(lines);
   };
+}
+
+/** A device's calls from `since` on, oldest first: what a step's check reads was done, by whoever did it. */
+export function activitySince(serial: string, since: number): ActivityLine[] {
+  try {
+    return linesOf(readFileSync(fileOf(serial), 'utf8').split('\n')).filter((l) => l.at >= since);
+  } catch {
+    return [];
+  }
 }
