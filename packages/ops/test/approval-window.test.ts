@@ -22,7 +22,12 @@ import { checkedOps, linkedClient, REVISIONS } from '@appdyno/testing/calls.js';
 import { fakeTimed } from '@appdyno/testing/fake-time.js';
 
 /** A device whose data a clear loses, on a server a client started here: `alert` is how it reaches the person. */
-function onDevice(alert = vi.fn(), mirrorCommand?: string[], serial = 'asked') {
+function onDevice(
+  alert = vi.fn(),
+  mirrorCommand?: string[],
+  serial = 'asked',
+  policy = DEFAULT_POLICY,
+) {
   const done: string[] = [];
   const device = Object.assign(new FakeDevice(serial), {
     virtual: true,
@@ -32,7 +37,7 @@ function onDevice(alert = vi.fn(), mirrorCommand?: string[], serial = 'asked') {
     },
   });
   const ctx = new ServerContext(
-    DEFAULT_POLICY,
+    policy,
     [
       {
         list: () => Promise.resolve([{ serial: device.serial, state: 'device', ready: true }]),
@@ -244,6 +249,25 @@ describe('with no window open', () => {
       ['A question went unanswered: Clear it on here? All is lost.'],
     ]);
     expect(approvalQuestion(serial)).toBeUndefined();
+  });
+});
+
+describe('on a server started --locked', () => {
+  it('refuses before anyone is asked: no sheet stands, as no client is a person there', async () => {
+    const { ctx, done, serial } = onDevice(vi.fn(), undefined, 'locked', {
+      ...DEFAULT_POLICY,
+      locked: true,
+    });
+    const inApp = vi.fn(askInApp(ctx));
+    const client = await linkedClient(ctx, undefined, undefined, undefined, inApp);
+    await withWindow(serial, async () => {
+      const r = await call(client, 'manage_app', { action: 'clear' });
+      expect(r.code).toBe('POLICY_DENIED');
+      expect(r.text).toContain('it was started with --locked');
+    });
+    expect(inApp).not.toHaveBeenCalled();
+    expect(approvalQuestion(serial)).toBeUndefined();
+    expect(done).toEqual([]);
   });
 });
 
