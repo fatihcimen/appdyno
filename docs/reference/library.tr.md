@@ -108,4 +108,8 @@ Araçların bunların üstüne eklediği şeyler `connect` tarafında kalır: si
 
 Bir minor ya da yama sürümü bir fonksiyon, bir üye, isteğe bağlı bir seçenek ya da isteğe bağlı bir alan ekleyebilir; `role`, `flags`, `why`, bir pencerenin ya da bir sorunun `type` alanına ve bir reddin `code` alanına yeni bir değer ekleyebilir; yanlış yere giden bir dokunuşu düzelttiği durumda `aim` fonksiyonunun verdiği noktayı ya da bir seçicinin adlandırdığı öğeyi değiştirebilir ve bunu değişiklik günlüğünde söyler. Bir fonksiyonu, bir üyeyi ya da bir alanı kaldıramaz ya da yeniden adlandıramaz, birinin tipini değiştiremez, isteğe bağlı olanı zorunlu yapamaz, bir `ref` değerinin, bir `hash` değerinin ve bir noktanın biriminin ne anlama geldiğini değiştiremez: bunlar bir major sürümü bekler.
 
+Ana girişin tipleri de aynı biçimde tutulur; bir aracın cevabı ise bir cevap olarak. Bir aracın `args` alanı bir programın verdiğidir: bir minor sürüm bir seçeneği yalnızca isteğe bağlı olarak ekleyebilir, bir tipi genişletebilir, asla daraltamaz. Bir aracın `data` alanı bir programın okuduğudur: hiçbir alanı gitmez ya da tipini değiştirmez; yeni bir alan her cevabın taşıdığı bir alan olabilir, çünkü onu hiç istemeyen bir program bundan etkilenmez.
+
+Her build iki girişi de 1.3.0'ın yayımladığı, npm'deki halleriyle `packages/appdyno/published/1.3.0` içinde tutulan tiplere bağlı tutar: kendi build ettikleriyle karşılaştırarak onları tip denetiminden geçirir ve 1.3.0 için yazılmış bir programın eskisi gibi kullanamayacağı bir export, alan, üye, seçenek ya da bir aracın cevabındaki bir alan için başarısız olur.
+
 Girişin dışa aktarmadığı her şey herhangi bir sürümde değişebilir: sürücüler, bir cihazın gönderdiği ağaç, araç katmanı ve `dist` altındaki diğer dosyalar.

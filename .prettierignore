@@ -1,6 +1,8 @@
 android/
 pnpm-lock.yaml
 dist/
+# the types a release published, as npm has them: what this release's are held to
+packages/appdyno/published/
 .astro/
 # written by scripts/build-icons.mjs as JSON.stringify lays it out, and held to that by brand.test.ts
 mac/App/appdyno.icon/icon.json

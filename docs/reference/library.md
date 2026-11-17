@@ -108,4 +108,8 @@ What the tools add on top stays with `connect`: the question asked before a touc
 
 A minor or patch release may add a function, a member, an optional option or an optional field; may add a value to `role`, `flags`, `why`, a window's or an issue's `type` and a refusal's `code`; and may move the point `aim` gives, or change the element a selector names, where that corrects a touch that went to the wrong place, which the changelog then says. It may not remove or rename a function, a member or a field, change the type of one, make an optional one required, or change what a `ref`, a `hash` and a point's units mean: those wait for a major release.
 
+The main entry's types are held the same way, and a tool's answer as an answer. A tool's `args` are what a program gives: a minor release may add an option only as an optional one, and widen a type, never narrow it. A tool's `data` is what a program reads: no field of it goes or changes its type, and a new field may be one every answer has, as a program that never asked for it is not changed by it.
+
+Each build holds both entries to the types 1.3.0 published, kept in `packages/appdyno/published/1.3.0` as npm has them: it type-checks them against the ones it builds, and fails on an export, a field, a member, an option or a field of a tool's answer that a program written for 1.3.0 could not use as it did.
+
 What the entry does not export may change in any release: the drivers, the tree a device sends, the tool layer and the other files under `dist`.

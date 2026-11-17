@@ -14,12 +14,14 @@ export const EXAMPLES = {
 };
 
 /**
- * Type-checks `files` of `project`, which has the package under its `node_modules`, by this repo's compiler.
+ * Type-checks `files` of `project`, which has the package under its `node_modules`, by this repo's compiler. With
+ * `stdio` `pipe`, what the compiler said is the thrown error's `stdout`.
  * @param {string} project
  * @param {string[]} files
  * @param {NodeJS.ProcessEnv} [env]
+ * @param {'inherit' | 'pipe'} [stdio]
  */
-export function checkAsStranger(project, files, env = process.env) {
+export function checkAsStranger(project, files, env = process.env, stdio = 'inherit') {
   writeFileSync(
     join(project, 'tsconfig.json'),
     JSON.stringify({
@@ -35,5 +37,5 @@ export function checkAsStranger(project, files, env = process.env) {
       files,
     }),
   );
-  execFileSync(tsc, ['-p', project], { stdio: 'inherit', env });
+  execFileSync(tsc, ['-p', project], { stdio, env, encoding: 'utf8' });
 }
