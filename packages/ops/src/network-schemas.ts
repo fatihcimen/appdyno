@@ -30,7 +30,7 @@ export const NetworkIn = z
       .max(MAX_RULES)
       .optional()
       .describe(
-        'Each "host/path* [method=] [query=] [regex=] [has=] [when=]" then "status= body= (@file) type= header=", "fail=offline|timeout|reset" or "to=host", and delayMs= times= off. Replaces; [] clears; none lists',
+        'Each "host/path* [method=] [query=] [regex=] [has=] [when=]" then "status= body= (@file) type= header=", "fail=offline|timeout|reset|dns|tls|stall|cut" or "to=host", and delayMs= times= off. Replaces; [] clears; none lists',
       ),
     add: z.boolean().optional(),
     rule: z.string().optional(),

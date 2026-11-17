@@ -1,10 +1,9 @@
 import { createHash } from 'node:crypto';
-import type { NetworkRule } from '@appdyno/core';
+import { NETWORK_FAILS, type NetworkRule } from '@appdyno/core';
 import { bodyMatch } from './body-match.js';
 import type { FlowStep } from './format.js';
 import { FlowError } from './tokens.js';
 
-const FAILS = ['offline', 'timeout', 'reset'] as const;
 const TO = /^(?:(https?):\/\/)?([\w.-]+)(?::(\d{1,5}))?$/;
 const MAX_DELAY_MS = 600_000;
 
@@ -41,8 +40,9 @@ export function mockRule(st: FlowStep, line = st.line): NetworkRule {
       throw wrong(`regex is not a pattern: ${String(a.regex)}`);
     }
   }
-  const fail = FAILS.find((f) => f === a.fail);
-  if (a.fail !== undefined && !fail) throw wrong(`fail is ${FAILS.join(', ')}: ${String(a.fail)}`);
+  const fail = NETWORK_FAILS.find((f) => f === a.fail);
+  if (a.fail !== undefined && !fail)
+    throw wrong(`fail is ${NETWORK_FAILS.join(', ')}: ${String(a.fail)}`);
   const to = a.to === undefined ? undefined : TO.exec(String(a.to));
   if (to === null) throw wrong(`to is a host, host:port or http://host:port: ${String(a.to)}`);
   const body = a.body === undefined ? undefined : String(a.body);

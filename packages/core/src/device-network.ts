@@ -53,6 +53,14 @@ export type NetworkTimings = {
   ip?: string;
 };
 
+/**
+ * How a rule makes a request fail: no network, no answer in time, the connection lost; and through appdyno's proxy
+ * also a host with no address, a TLS handshake that fails, an answer whose headers come and then nothing, and one cut
+ * half way through its body.
+ */
+export const NETWORK_FAILS = ['offline', 'timeout', 'reset', 'dns', 'tls', 'stall', 'cut'] as const;
+export type NetworkFail = (typeof NETWORK_FAILS)[number];
+
 /** A rule as the probe reads it: what it takes, by patterns over the whole host and path, and what it does. */
 export type NetworkRule = {
   /** By which a request in the capture names it. */
@@ -72,7 +80,7 @@ export type NetworkRule = {
   body?: string;
   bodyFile?: string;
   delayMs?: number;
-  fail?: 'offline' | 'timeout' | 'reset';
+  fail?: NetworkFail;
   to?: { scheme?: string; host: string; port?: number };
   times?: number;
 };

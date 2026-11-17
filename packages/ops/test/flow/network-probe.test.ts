@@ -241,6 +241,11 @@ describe('the network probe through its tool and a flow', () => {
     expect((await rule('a.test body=@/etc/hosts')).code).toBe('POLICY_DENIED');
     expect((await rule('a.test body=@none.json')).code).toBe('NOT_FOUND');
     expect((await rule('a.test')).message).toMatch(/^not a rule: a\.test: say what it does/);
+    // what only a proxy can do to a connection is refused, never taken for a reset
+    for (const fail of ['dns', 'tls', 'stall', 'cut'])
+      expect((await rule(`a.test fail=${fail}`)).message).toBe(
+        `fail=${fail} goes by appdyno's proxy, not by an app's probe, which fails a request with offline, timeout or reset`,
+      );
     expect(probe.controls).toHaveLength(told);
   });
 

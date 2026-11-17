@@ -94,7 +94,9 @@ describe('a mock step', () => {
       'line 2: mock: say what it does: status, body, fail, to or delayMs',
     );
     expect(refused('a.test status=200 fail=offline')).toMatch(/one of an answer .* fail or to/);
-    expect(refused('a.test fail=slow')).toMatch(/fail is offline, timeout, reset: slow/);
+    expect(refused('a.test fail=slow')).toMatch(
+      /fail is offline, timeout, reset, dns, tls, stall, cut: slow/,
+    );
     expect(refused('a.test/x regex=x status=200')).toMatch(/a path or regex, not both/);
     expect(refused('a.test regex="(" status=200')).toMatch(/regex is not a pattern/);
     expect(refused('a.test status=99')).toMatch(/status is a whole number from 100 to 599/);
