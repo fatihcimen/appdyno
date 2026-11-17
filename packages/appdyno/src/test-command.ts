@@ -179,6 +179,7 @@ export async function testCommand(rest: string[], open: Opens, err: (line: strin
       retries,
       ...(values['fail-on-flaky'] && { failOnFlaky: true }),
       ...(values.measure && { iterations }),
+      ...(values['no-setup'] && { noSetup: true }),
       log: (line) => console.log(line),
     });
     return passed ? 0 : 1;

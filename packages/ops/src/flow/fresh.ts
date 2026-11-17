@@ -1,10 +1,9 @@
-import type { Fresh } from '@appdyno/flows';
+import type { Flow, Fresh } from '@appdyno/flows';
 import { approve } from '../approval.js';
 import type { ServerContext } from '../context.js';
 import { checkApp } from '../policy.js';
 import type { Session } from '../session.js';
 import { ToolError } from '../tool.js';
-import { readFlow } from './shared.js';
 
 /**
  * The selected app as a flow's `fresh` has it before the setup's first step: `stop` ends it, `clear` empties its data
@@ -33,13 +32,13 @@ export async function freshen(
   s.forgetProcess();
 }
 
-/** What a test run of `files` will make of their apps, a line for each `fresh` and app, said before any runs. */
-export function freshSaid(files: string[]) {
+/** What a test run of `files`, each as `read` takes it, will make of their apps: a line for each `fresh` and app. */
+export function freshSaid(files: string[], read: (file: string) => Flow) {
   const counts = new Map<string, { fresh: Fresh; app: string; n: number }>();
   for (const file of files) {
     let flow;
     try {
-      flow = readFlow(file);
+      flow = read(file);
     } catch {
       // a file that cannot be read fails as its own case
       continue;

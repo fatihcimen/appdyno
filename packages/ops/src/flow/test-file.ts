@@ -1,6 +1,6 @@
 import { join } from 'node:path';
 import { isThisProcess } from '@appdyno/core';
-import type { RunCase } from '@appdyno/flows';
+import type { Flow, RunCase } from '@appdyno/flows';
 import type { ServerContext } from '../context.js';
 import { mediaRestored } from '../media.js';
 import type { Session } from '../session.js';
@@ -24,7 +24,20 @@ export type FileOptions = {
    * Else each asks the person, as a tool call's does.
    */
   prepares?: boolean;
+  /**
+   * Each file's own steps alone, on the app as it stands, for a person who set it up by hand to debug one: no setup,
+   * teardown or `fresh`, nor the project's cleanup. What appdyno itself changed on the device is put back all the same.
+   */
+  noSetup?: boolean;
 };
+
+/** A file as a run takes it: under `noSetup`, its own steps alone, with no setup, teardown or fresh. */
+export function flowFor(file: string, o: Pick<FileOptions, 'noSetup'>): Flow {
+  const flow = readFlow(file);
+  if (!o.noSetup) return flow;
+  const { setup: _setup, teardown: _teardown, fresh: _fresh, ...own } = flow;
+  return own;
+}
 
 /** What a retry does to each thing a failed attempt left, a line each: said once in a run, at its first retry. */
 export const RETRY_RESETS = [
@@ -38,9 +51,9 @@ export const RETRY_RESETS = [
 ];
 
 /** How a retry's file starts its app, for its retry line: nothing where it cannot be read, as its next go then fails. */
-const freshOf = (file: string) => {
+const freshOf = (file: string, o: Pick<FileOptions, 'noSetup'>) => {
   try {
-    return ` (fresh ${readFlow(file).fresh ?? 'keep'})`;
+    return ` (fresh ${flowFor(file, o).fresh ?? 'keep'})`;
   } catch {
     return '';
   }
@@ -88,11 +101,11 @@ export function fileRunner(
     };
     try {
       return o.iterations
-        ? await measureJourney(ctx, runner, s, readFlow(file), file, {
+        ? await measureJourney(ctx, runner, s, flowFor(file, o), file, {
             ...replay,
             iterations: o.iterations,
           })
-        : { result: await runner.run(s, readFlow(file), file, replay) };
+        : { result: await runner.run(s, flowFor(file, o), file, replay) };
     } catch (e) {
       // a file that does not parse, a value missing: this file's failure, not the run's
       return { error: e as Error };
@@ -130,7 +143,7 @@ export function fileRunner(
     while (s && go.result?.failure && attempts.length <= retries) {
       const failed = failureOf(runner, file, go);
       log(
-        `  retry ${label}${freshOf(file)}, attempt ${attempts.length} of ${retries + 1}: ${failed.message}`,
+        `  retry ${label}${freshOf(file, o)}, attempt ${attempts.length} of ${retries + 1}: ${failed.message}`,
       );
       for (const line of leftBy(file, go)) log(`       ${line}`);
       if (!resetsSaid)

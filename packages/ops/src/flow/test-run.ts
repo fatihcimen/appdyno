@@ -3,6 +3,7 @@ import { existsSync, statSync, readdirSync } from 'node:fs';
 import { extname, join, dirname, relative, resolve } from 'node:path';
 import { safeName } from '@appdyno/core';
 import {
+  type Flow,
   type RunCase,
   type RunRecord,
   type TestSuite,
@@ -20,7 +21,7 @@ import { freshSaid } from './fresh.js';
 import { preparedCommand } from './prepare.js';
 import { inShard, type Shard } from './shard.js';
 import { isShared, readFlow } from './shared.js';
-import { fileRunner, type FileOptions } from './test-file.js';
+import { fileRunner, flowFor, type FileOptions } from './test-file.js';
 import {
   appFacts,
   changedOn,
@@ -98,12 +99,12 @@ export type TestOptions = FileOptions &
     log?: (line: string) => void;
   };
 
-/** The project's own commands a run of `files` will start, each said once, before any does. */
-function preparesOf(files: string[]) {
+/** The project's own commands a run of `files`, each as `read` takes it, will start: each said once, before any does. */
+function preparesOf(files: string[], read: (file: string) => Flow) {
   const commands = new Set<string>();
   for (const file of files) {
     try {
-      for (const st of stepsInOrder(readFlow(file)))
+      for (const st of stepsInOrder(read(file)))
         if (st.action === 'prepare') {
           const c = preparedCommand(st, file);
           commands.add(
@@ -166,7 +167,8 @@ export async function runTests(
     log(
       `shard ${o.shard.i}/${o.shard.n}: ${files.length} of ${o.files.length} files${timed ? `, dealt by time (${timed.length} of the ${o.files.length} timed)` : ''}`,
     );
-  for (const line of [...freshSaid(files), ...preparesOf(files)]) log(line);
+  const read = (file: string) => flowFor(file, o);
+  for (const line of [...freshSaid(files, read), ...preparesOf(files, read)]) log(line);
   const run = fileRunner(ctx, runner, o, log);
   const began = new Date();
   const id = `${began.toISOString().replace(/[-:]|\.\d+/g, '')}-${randomBytes(2).toString('hex')}`;

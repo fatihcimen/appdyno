@@ -169,7 +169,7 @@ const quoted = (word: string) =>
 export const rerunOf = (
   file: string,
   serial: string | undefined,
-  o: { envFile?: string; params?: Record<string, string> },
+  o: { envFile?: string; params?: Record<string, string>; noSetup?: boolean },
 ): Pick<RunCase, 'rerun' | 'needs'> => {
   const needs = Object.keys(o.params ?? {});
   return {
@@ -179,6 +179,7 @@ export const rerunOf = (
       file,
       ...(serial ? ['--device', serial] : []),
       ...(o.envFile ? ['--env-file', o.envFile] : []),
+      ...(o.noSetup ? ['--no-setup'] : []),
     ]
       .map(quoted)
       .join(' '),

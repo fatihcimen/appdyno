@@ -49,7 +49,7 @@ A command that loses data asks on its terminal first, as [Tools](tools.md#what-a
 
 `test` takes `--fail-on-flaky` beside `--retries N`: a run with a file that passed only on a retry exits 1 and names each in its last line, where it exits 0 without the flag; see [Flows](../guides/flows.md#retries).
 
-`test` runs a folder's `_setup.flow` before each flow under it and its `_teardown.flow` after, and does not run a file whose name starts with `_` as a test. It runs a flow's `prepare` commands with nothing asked, as the person who ran it ran the project's own commands, and prints each first: see [Preparing data](../guides/flows.md#preparing-data).
+`test` runs a folder's `_setup.flow` before each flow under it and its `_teardown.flow` after, and does not run a file whose name starts with `_` as a test. It runs a flow's `prepare` commands with nothing asked, as the person who ran it ran the project's own commands, and prints each first: see [Preparing data](../guides/flows.md#preparing-data). `--no-setup` runs each file's own steps alone, on the app as it stands, for a file a person set up by hand to debug: no setup, no teardown and no `fresh`. What appdyno itself changed on the device, a setting or added media, is put back all the same.
 
 ## Server options
 

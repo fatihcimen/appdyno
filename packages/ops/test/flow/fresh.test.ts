@@ -159,4 +159,37 @@ describe("the app as a flow's fresh has it, and what a retry resets", () => {
     const kept = join(dir, 'artifacts', device.serial, 'a.flow');
     expect(existsSync(join(kept, 'attempt-2', 'tree.json'))).toBe(true);
   });
+  it('runs a file alone on the app as it stands under noSetup, and says what it then needs', async () => {
+    project({
+      prepare: { seed: [process.execPath, '-e', 'console.log("WHO=ada")'] },
+      fresh: 'clear',
+    });
+    write('_setup.flow', 'app dev.app', 'param WHO', 'prepare seed gives=WHO', 'launch');
+    write('_teardown.flow', 'open_link "app://clean"');
+    write('a.flow', 'app dev.app', 'param WHO', 'open_link "app://${WHO}"');
+    const artifacts = join(dir, 'artifacts');
+    const lines: string[] = [];
+    const alone = (params?: Record<string, string>) =>
+      flowsFor(context()).test({
+        files: flowFiles([tests]),
+        devices: [],
+        artifacts,
+        junit: join(artifacts, 'j.xml'),
+        noSetup: true,
+        log: (l) => void lines.push(l),
+        ...(params && { params }),
+      });
+    // the name the setup's prepare gives has no giver now: a person gives it
+    expect((await alone()).passed).toBe(false);
+    expect(lines.join('\n')).toContain('no value for WHO: give --param WHO=...');
+    lines.length = 0;
+    const r = await alone({ WHO: 'grace' });
+    expect(r.passed).toBe(true);
+    expect(did()).toEqual(['app://grace']);
+    // nothing is said of a clear or a command that will not run
+    expect(lines.join('\n')).not.toMatch(/fresh clear|prepare seed/);
+    expect(r.record.cases[0]?.rerun).toBe(
+      `appdyno test ${join(tests, 'a.flow')} --device ${device.serial} --no-setup`,
+    );
+  });
 });
