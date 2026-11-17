@@ -9,6 +9,8 @@ import {
   PAGE_MARK,
   renderScreen,
   reportProgress,
+  type PixelRect,
+  type Rect,
   type Screen,
 } from '@appdyno/core';
 import type { ServerContext } from './context.js';
@@ -25,34 +27,59 @@ type Clean = (s: string) => string;
 
 const pre = (s: string) => `<pre>${esc(s)}</pre>`;
 
+/** The red an element is outlined in. */
+const MARK: [number, number, number] = [255, 59, 48];
+
+/** A rect's four edges, `t` wide, just outside it: what marks an element and hides none of it. */
+const edgesOf = ({ x, y, w, h }: PixelRect, t: number): PixelRect[] => [
+  { x: x - t, y: y - t, w: w + 2 * t, h: t },
+  { x: x - t, y: y + h, w: w + 2 * t, h: t },
+  { x: x - t, y, w: t, h },
+  { x: x + w, y, w: t, h },
+];
+
 /**
  * An image of the screen, painted over where an element holds a secret or a password: a JPEG where nothing had to be,
- * a PNG where something was. None where it cannot be painted.
+ * a PNG where something was. None where it cannot be painted. With `outline`, also `marked`: that image with the rect
+ * outlined in red, a PNG, painted alike.
  */
 export async function paintedShot(
   ctx: ServerContext,
   s: Session,
   screen: Screen,
-  { maxPx = SHOT_PX, quality = 60 } = {},
-): Promise<{ data: Buffer; ext: 'jpg' | 'png' } | undefined> {
+  {
+    maxPx = SHOT_PX,
+    quality = 60,
+    outline,
+  }: { maxPx?: number; quality?: number; outline?: Rect } = {},
+): Promise<{ data: Buffer; ext: 'jpg' | 'png'; marked?: Buffer } | undefined> {
   const units = screen.window?.w ?? s.device.hello?.screen.w;
   const secret = (t?: string) => !!t && ctx.policy.secrets.some((x) => x && t.includes(x));
   const hiding = screen.elements.flatMap((e) =>
     e.rect && (e.password || [e.text, e.label, e.placeholder].some(secret)) ? [e.rect] : [],
   );
-  if (hiding.length === 0) {
-    const { data } = await s.device.screenshot({ format: 'jpeg', quality, maxPx });
-    return { data, ext: 'jpg' };
-  }
-  const { data } = await s.device.screenshot({ format: 'png', quality: 100, maxPx });
-  const img = decodePng(data);
-  if (!img || !units) return undefined;
+  const plain =
+    hiding.length === 0
+      ? {
+          data: (await s.device.screenshot({ format: 'jpeg', quality, maxPx })).data,
+          ext: 'jpg' as const,
+        }
+      : undefined;
+  // a mark is drawn on a PNG: where nothing was painted, one picture more is taken for it
+  if (plain && !outline) return plain;
+  // a picture that cannot be had for the mark leaves the plain one as it was
+  const png = await s.device
+    .screenshot({ format: 'png', quality: 100, maxPx })
+    .catch(() => undefined);
+  const img = png && decodePng(png.data);
+  if (!img || !units) return plain;
   const k = img.width / units;
-  paintRects(
-    img,
-    hiding.map((r) => ({ x: r.x * k, y: r.y * k, w: r.width * k, h: r.height * k })),
-  );
-  return { data: encodePng(img), ext: 'png' };
+  const px = (r: Rect): PixelRect => ({ x: r.x * k, y: r.y * k, w: r.width * k, h: r.height * k });
+  paintRects(img, hiding.map(px));
+  const shot = plain ?? { data: encodePng(img), ext: 'png' as const };
+  if (!outline) return shot;
+  paintRects(img, edgesOf(px(outline), Math.max(2, Math.round(img.width / 200))), MARK);
+  return { ...shot, marked: encodePng(img) };
 }
 
 /** That image as a report's file, by its path in the report. */

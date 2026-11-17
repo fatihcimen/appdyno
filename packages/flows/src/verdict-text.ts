@@ -38,6 +38,12 @@ export const wordOf = (c: RunCase) =>
 /** The failure a line shows for a case: its last, or the teardown's where its own steps passed. */
 export const failureOf = (c: RunCase) => c.attempts.findLast((a) => a.failure);
 
+/** The picture a line leads to: the one with the step's element outlined, where there is one. */
+const pictureOf = (c: RunCase) => {
+  const e = failureOf(c)?.evidence;
+  return e?.shotMarked ?? e?.shot;
+};
+
 export const saidOf = (c: RunCase) =>
   (c.outcome === 'passed' ? c.teardown?.failed[0] : failureOf(c)?.failure?.message) ?? 'failed';
 
@@ -53,7 +59,7 @@ export const needsLine = (needs: string[] | undefined) =>
 export function verdictText(r: RunRecord, pathOf: (under: string) => string) {
   const cases = notable(r);
   const lines = cases.slice(0, MAX_CASE_LINES).map((c) => {
-    const shot = failureOf(c)?.evidence.shot;
+    const shot = pictureOf(c);
     const needs = needsLine(c.needs);
     return [
       `${wordOf(c)} ${c.device} ${c.label} ${saidOf(c)}`,
@@ -82,7 +88,7 @@ export function holdsLines(c: Contents) {
           `${count(c.videos, 'video')}, NOT painted: anything shown on screen is in them, typed passwords included`,
         ]
       : []),
-    `${count(c.shots, 'picture')}: a failure's is painted over where an element is a password field or holds a listed secret (${c.painted} had one); text drawn with no element behind it is not, and neither is a picture a screenshot step saved`,
+    `${count(c.shots, 'picture')}: painted over where an element is a password field or holds a listed secret (${c.painted} had one); text drawn with no element behind it is not, and neither is a picture a screenshot step saved`,
     `${count(c.trees, 'screen tree')}, ${count(c.logs, 'log tail')} and ${count(c.crashes, 'crash report')}, with listed secrets and what looks like a credential hidden`,
     count(c.hars, 'network capture'),
     ...(c.without?.length ? [`left out of this copy: ${c.without.join(', ')}`] : []),
@@ -150,7 +156,7 @@ export function prBody(r: RunRecord) {
           '| | device | file | what | picture |',
           '| --- | --- | --- | --- | --- |',
           ...shown.map((c) => {
-            const shot = failureOf(c)?.evidence.shot;
+            const shot = pictureOf(c);
             return `| ${wordOf(c)} | ${cell(c.device)} | ${cell(c.label)} | ${cell(saidOf(c))} | ${shot ? `[picture](${shot})` : ''} |`;
           }),
           ...(cases.length > shown.length ? ['', `And ${cases.length - shown.length} more.`] : []),

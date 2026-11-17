@@ -212,9 +212,11 @@ export function contentsOf(dir: string, cases: RunCase[], secretsListed: number)
   const n = (kind: keyof Contents) => files.filter((f) => kindOf(f) === kind).length;
   return {
     shots: n('shots'),
+    // a marked picture is painted as its plain one is
     painted: cases
       .flatMap((c) => c.attempts)
-      .filter((a) => a.evidence.shot?.endsWith('.png') === true).length,
+      .flatMap(({ evidence: e }) => (e.shot?.endsWith('.png') ? [e.shot, e.shotMarked] : []))
+      .filter(Boolean).length,
     videos: n('videos'),
     trees: n('trees'),
     logs: n('logs'),

@@ -59,7 +59,7 @@ describe("a pull request's text", () => {
   it('says what was tested and what the report holds', () => {
     expect(body).toContain('- commit: aaaaaaaaaaaa on main');
     expect(body).toContain('- device: Pixel 8 (emulator-5554), Android 15, virtual; dark_mode off');
-    expect(body).toContain("1 picture: a failure's is painted over");
+    expect(body).toContain('1 picture: painted over where');
     expect(body).toContain('2.0 MB. Listed secrets: 2.');
     const host = {
       os: 'darwin 25.6.0',

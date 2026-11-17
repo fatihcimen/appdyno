@@ -91,6 +91,61 @@ describe("a test run's report", () => {
       },
     });
     expect(r.contents).toMatchObject({ shots: 1, painted: 1, trees: 1, logs: 1, videos: 0 });
+    // its selector matched nothing: there is nothing to outline
+    expect(failed.attempts[0]?.evidence.shotMarked).toBeUndefined();
+  });
+
+  it('outlines the element a failed step named, in a picture painted as the other is', async () => {
+    const tests = mkdtempSync(join(dir, 'tests-'));
+    writeFileSync(
+      join(tests, 'ok.flow'),
+      'app dev.app\nassert id=button1 check=text equals="Cancel" timeoutMs=300\n',
+    );
+    const artifacts = join(dir, 'artifacts');
+    const { record } = await flowsFor(context()).test({
+      files: flowFiles([tests]),
+      devices: [],
+      artifacts,
+    });
+    const kept = `${device.serial}/ok.flow`;
+    expect(record.cases[0]?.attempts[0]?.evidence).toMatchObject({
+      shot: `${kept}/screen.png`,
+      shotMarked: `${kept}/screen-marked.png`,
+    });
+    const img = must(decodePng(readFileSync(join(artifacts, kept, 'screen-marked.png'))), 'it');
+    const at = (x: number, y: number) => {
+      const i = (y * img.width + x) * img.channels;
+      return [...img.data.subarray(i, i + 3)];
+    };
+    expect(at(540, 697)).toEqual([255, 59, 48]); // just above the OK button, at 700 to 800
+    expect(at(540, 750)).toEqual([255, 255, 255]); // the button itself is not covered
+    expect(at(540, 350)).toEqual([0, 0, 0]); // the password field, painted as in screen.png
+    expect(record.contents).toMatchObject({ shots: 2, painted: 2 });
+    const page = readFileSync(join(artifacts, 'index.html'), 'utf8');
+    expect(page).toContain(`src="${kept}/screen-marked.png"`);
+    expect(readFileSync(join(artifacts, 'verdict.txt'), 'utf8')).toContain(
+      join(artifacts, kept, 'screen-marked.png'),
+    );
+  });
+
+  it('keeps the plain picture where the one to mark cannot be had', async () => {
+    device = new FakeDevice();
+    device.screen = 'home';
+    const tests = mkdtempSync(join(dir, 'tests-'));
+    writeFileSync(
+      join(tests, 'ok.flow'),
+      'app dev.app\nassert text="Form" check=text equals="Back" timeoutMs=300\n',
+    );
+    const artifacts = join(dir, 'artifacts');
+    const { record } = await flowsFor(context()).test({
+      files: flowFiles([tests]),
+      devices: [],
+      artifacts,
+    });
+    expect(record.cases[0]?.attempts[0]?.evidence).toEqual(
+      expect.objectContaining({ shot: `${device.serial}/ok.flow/screen.jpg` }),
+    );
+    expect(record.cases[0]?.attempts[0]?.evidence.shotMarked).toBeUndefined();
   });
 
   it('holds no secret in any file it writes, and no value of a param in a command', async () => {

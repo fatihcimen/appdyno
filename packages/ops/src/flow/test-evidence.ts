@@ -1,6 +1,6 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
-import type { Screen } from '@appdyno/core';
+import type { Rect, Screen } from '@appdyno/core';
 import type { Evidence } from '@appdyno/flows';
 import type { ServerContext } from '../context.js';
 import { paintedShot } from '../report-write.js';
@@ -16,18 +16,20 @@ type Moment = {
   /** When the run began: a crash before it is another run's. */
   since: number;
   clean: (s: string) => string;
+  /** The element the failed step named, where the screen still shows it: outlined in a picture of its own. */
+  outline?: Rect | undefined;
 };
 
 /**
  * The failure's moment on disk: the screen's picture, painted over where an element is a password field or holds a
- * secret, its tree, the app's last log lines and its crash reports, their secrets hidden. What cannot be had is left
+ * secret, the same with the step's element outlined, its tree, the app's last log lines and its crash reports, their secrets hidden. What cannot be had is left
  * out, the failure already says enough.
  */
 export async function keepEvidence(
   ctx: ServerContext,
   s: Session,
   dir: string,
-  { screen, since, clean }: Moment,
+  { screen, since, clean, outline }: Moment,
 ) {
   mkdirSync(dir, { recursive: true });
   const out: string[] = [];
@@ -38,8 +40,13 @@ export async function keepEvidence(
   };
   const shot =
     screen &&
-    (await paintedShot(ctx, s, screen, { maxPx: 1024, quality: 80 }).catch(() => undefined));
+    (await paintedShot(ctx, s, screen, {
+      maxPx: 1024,
+      quality: 80,
+      ...(outline && { outline }),
+    }).catch(() => undefined));
   if (shot) keep(`screen.${shot.ext}`, shot.data);
+  if (shot?.marked) keep('screen-marked.png', shot.marked);
   const tree = await s.device.tree().catch(() => undefined);
   if (tree)
     keep(
@@ -68,6 +75,7 @@ export function evidenceOf(saved: string[] = [], pathOf: (file: string) => strin
   const named = (name: RegExp) => saved.find((f) => name.test(basename(f)));
   const kinds = {
     shot: named(/^screen\.(jpg|png)$/),
+    shotMarked: named(/^screen-marked\.png$/),
     tree: named(/^tree\.json$/),
     log: named(/^log\.txt$/),
     crash: named(/^crash\.txt$/),

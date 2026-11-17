@@ -140,7 +140,7 @@ Bir çalıştırma tek bir kararla biter: PASS ya da FAIL. Bir dosya başarısı
 | `run.json`         | Öteki dosyaların yazıldığı kayıt. Her dosyadan sonra saklanır; bu yüzden öldürülen bir çalıştırma bitirdiğini bırakır                                                                                                                                                                                                                                                                                               |
 | `junit.xml`        | Cihaz başına bir suite, dosya başına bir case. `--junit` onu başka yere koyar                                                                                                                                                                                                                                                                                                                                       |
 | `pr.md`            | Karar, bakılacak dosyalar, commit, cihazlar ve yeniden çalıştırma komutları, Markdown olarak; CI'ınızın bir adımı bir pull request'e yazsın diye. `--pr-body` onu başka yere koyar                                                                                                                                                                                                                                  |
-| `<device>/<file>/` | Bir hatanın bıraktıkları: `screen.jpg` ya da `screen.png`, `tree.json`, uygulamanın son 200 log mesajıyla `log.txt` ve uygulama çalıştırma sırasında crash olduysa `crash.txt`. Bir yeniden denemenin dosyaları `attempt-<n>/` altındadır                                                                                                                                                                           |
+| `<device>/<file>/` | Bir hatanın bıraktıkları: `screen.jpg` ya da `screen.png`, `screen-marked.png`, `tree.json`, uygulamanın son 200 log mesajıyla `log.txt` ve uygulama çalıştırma sırasında crash olduysa `crash.txt`. Bir yeniden denemenin dosyaları `attempt-<n>/` altındadır                                                                                                                                                      |
 
 Kayıt, çalıştırmanın neyi, neyin üzerinde test ettiğini söyler:
 
@@ -154,7 +154,7 @@ Kayıt, çalıştırmanın neyi, neyin üzerinde test ettiğini söyler:
 
 Bir dosyayı tek başına çalıştıran komut dosyayı, cihazı ve `--env-file` yolunu adlandırır. `--param` ile verilen bir değeri asla tutmaz. Adlar yanında listelenir; onları ortamda ya da bir env dosyasında siz ayarlarsınız.
 
-Hatanın görüntüsü, bir öğenin parola alanı olduğu ya da bir gizli değer tuttuğu yerde boyanır. Bir şey boyandıysa `screen.png`, boyanacak bir şey yoksa `screen.jpg` olur. Üç şey boyanmaz: uygulamanın arkasında öğe olmadan çizdiği metin, bir `screenshot` adımının kaydettiği görüntü ve bir video. Hata anında ekran okunamıyorsa görüntü saklanmaz. Ağaçta ve log satırlarında, listelenen gizli değerler ve kimlik bilgisine benzeyenler gizlenir. Sayfa klasörün ne tuttuğunu listeler; klasörü birine göndermeden önce o listeyi okuyun.
+Hatanın görüntüsü, bir öğenin parola alanı olduğu ya da bir gizli değer tuttuğu yerde boyanır. Bir şey boyandıysa `screen.png`, boyanacak bir şey yoksa `screen.jpg` olur. Adım, ekranın hâlâ gösterdiği bir öğede başarısız olduysa, örneğin metninin denetiminde ya da ona dokunmada, `screen-marked.png` aynı görüntüdür, aynı biçimde boyanır ve o öğe kırmızıyla çerçevelenir; karar, sayfa ve pull request metni ona götürür. Hedefi bulunamayan bir adımın çerçevelenecek bir şeyi yoktur, böyle bir dosyası da olmaz. Üç şey boyanmaz: uygulamanın arkasında öğe olmadan çizdiği metin, bir `screenshot` adımının kaydettiği görüntü ve bir video. Hata anında ekran okunamıyorsa görüntü saklanmaz. Ağaçta ve log satırlarında, listelenen gizli değerler ve kimlik bilgisine benzeyenler gizlenir. Sayfa klasörün ne tuttuğunu listeler; klasörü birine göndermeden önce o listeyi okuyun.
 
 JUnit, bir hatanın her dosyasını iki biçimde adlandırır, çünkü ekleri gösteren CI sistemleri farklı biçimleri okur: vakanın `attachment` adlı bir özelliği ve `system-out` içinde bir `[[ATTACHMENT|path]]` satırı. Yol, komutun çalıştığı klasöre göredir. Her vakada ayrıca `appdyno.device`, `appdyno.commit` ve `appdyno.rerun` özellikleri vardır.
 
@@ -185,7 +185,7 @@ appdyno hiçbir şey yüklemez. `appdyno test share <dir>`, bir çalıştırman�
 ```
 This folder holds:
   2 videos, NOT painted: anything shown on screen is in them, typed passwords included
-  14 pictures: a failure's is painted over where an element is a password field or holds a listed secret (3 had one); text drawn with no element behind it is not, and neither is a picture a screenshot step saved
+  14 pictures: painted over where an element is a password field or holds a listed secret (3 had one); text drawn with no element behind it is not, and neither is a picture a screenshot step saved
   3 screen trees, 5 log tails and 0 crash reports, with listed secrets and what looks like a credential hidden
   0 network captures
   41.0 MB. Listed secrets: 2.

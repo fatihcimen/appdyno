@@ -1,4 +1,4 @@
-import { must, nearest, throwIfCancelled, reportProgress } from '@appdyno/core';
+import { must, nearest, selectIn, throwIfCancelled, reportProgress } from '@appdyno/core';
 import {
   type FlowStep,
   type RunOptions,
@@ -96,8 +96,11 @@ const teardownText = (file: string, r: RunResult) =>
 /** What a `prepare` step needs of its run beside a step's place. */
 type Place = StepPlace & PreparePlace & { platform: string };
 
-/** The app as the step began, and when the step before it began: a step that fails as the app is gone failed for its death. */
-type Was = ReturnType<typeof asStepBegan> & { since: number; began: number };
+/**
+ * The app as the step began, and when the step before it began: a step that fails as the app is gone failed for its
+ * death. `step`: the step under way, its values in, once it began.
+ */
+type Was = ReturnType<typeof asStepBegan> & { since: number; began: number; step?: FlowStep };
 
 /** The failure's own moment, read before a teardown changes the screen it left: its screen, the app's death, the evidence. */
 async function seenAsItFailed(
@@ -124,7 +127,16 @@ async function seenAsItFailed(
       code: 'APP_NOT_RUNNING',
       hint: diedHint(appDied),
     });
-  if (evidence) f.saved = await keepEvidence(ctx, s, evidence, { screen, since: was.ran, clean });
+  // what the step named, where the screen still shows it: none for a step that found nothing
+  const sel = was.step?.selector;
+  const named = screen && sel ? selectIn(screen.list, sel)[sel.index ?? 0] : undefined;
+  if (evidence)
+    f.saved = await keepEvidence(ctx, s, evidence, {
+      screen,
+      since: was.ran,
+      clean,
+      outline: named?.rect,
+    });
 }
 
 /** A run's place on this device: refused where no step of the flow is for its platform, as nothing would run. */
@@ -267,6 +279,7 @@ export function flowRunner(
         ...asStepBegan(s, s.fresh?.foreground),
         since: was.began,
         began: Date.now(),
+        step: st,
       });
       return prepare(s, st).catch(refused);
     },
@@ -330,6 +343,8 @@ export function flowRunner(
         onFailure: (f) => seenAsItFailed(ctx, s, f, was, o.evidence, answers),
         ...(o.onStep && { onStep: o.onStep }),
         checkpoint: (n, total, st) => {
+          // a step that fails before it begins, on a value missing, named nothing on the screen
+          was.step = undefined;
           throwIfCancelled('run_flow');
           reportProgress(`step ${n} of ${total}: ${st.action}`);
         },

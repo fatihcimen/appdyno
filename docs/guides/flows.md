@@ -140,7 +140,7 @@ A run ends in one verdict, PASS or FAIL. The verdict is FAIL when a file failed 
 | `run.json`         | The record the other files are written from. It is kept after each file, so a run that is killed leaves what it finished                                                                                                                                                                                                                                                                          |
 | `junit.xml`        | A suite per device and a case per file. `--junit` puts it elsewhere                                                                                                                                                                                                                                                                                                                               |
 | `pr.md`            | The verdict, the files to look at, the commit, the devices and the rerun commands as Markdown, for a step of your CI to post on a pull request. `--pr-body` puts it elsewhere                                                                                                                                                                                                                     |
-| `<device>/<file>/` | What a failure left: `screen.jpg` or `screen.png`, `tree.json`, `log.txt` with the app's last 200 log messages, and `crash.txt` when the app crashed during the run. A retry's files are under `attempt-<n>/`                                                                                                                                                                                     |
+| `<device>/<file>/` | What a failure left: `screen.jpg` or `screen.png`, `screen-marked.png`, `tree.json`, `log.txt` with the app's last 200 log messages, and `crash.txt` when the app crashed during the run. A retry's files are under `attempt-<n>/`                                                                                                                                                                |
 
 The record says what the run tested and on what:
 
@@ -154,7 +154,7 @@ The record says what the run tested and on what:
 
 The command that runs a file alone names the file, the device and the `--env-file`. It never holds a value given by `--param`. The names are listed beside it, for you to set in the environment or in an env file.
 
-The failure's picture is painted over where an element is a password field or holds a secret. It is `screen.png` when something was painted and `screen.jpg` when nothing had to be. Three things are not painted: text the app draws with no element behind it, a picture a `screenshot` step saved, and a video. When the screen cannot be read at the failure, no picture is kept. In the tree and the log lines, listed secrets and what looks like a credential are hidden. The page lists what the folder holds, so read that list before you send the folder to anyone.
+The failure's picture is painted over where an element is a password field or holds a secret. It is `screen.png` when something was painted and `screen.jpg` when nothing had to be. When the step failed on an element the screen still shows, as a check of its text or a tap on it, `screen-marked.png` is the same picture, painted alike, with that element outlined in red, and the verdict, the page and the pull request text lead to it. A step whose target was not found has nothing to outline and no such file. Three things are not painted: text the app draws with no element behind it, a picture a `screenshot` step saved, and a video. When the screen cannot be read at the failure, no picture is kept. In the tree and the log lines, listed secrets and what looks like a credential are hidden. The page lists what the folder holds, so read that list before you send the folder to anyone.
 
 JUnit names each of a failure's files in two forms, because the CI systems that show attachments read different ones: a property of the case called `attachment`, and a line `[[ATTACHMENT|path]]` in its `system-out`. The path is relative to the folder the command ran in. Each case also has the properties `appdyno.device`, `appdyno.commit` and `appdyno.rerun`.
 
@@ -185,7 +185,7 @@ appdyno uploads nothing. `appdyno test share <dir>` prints what a run's folder h
 ```
 This folder holds:
   2 videos, NOT painted: anything shown on screen is in them, typed passwords included
-  14 pictures: a failure's is painted over where an element is a password field or holds a listed secret (3 had one); text drawn with no element behind it is not, and neither is a picture a screenshot step saved
+  14 pictures: painted over where an element is a password field or holds a listed secret (3 had one); text drawn with no element behind it is not, and neither is a picture a screenshot step saved
   3 screen trees, 5 log tails and 0 crash reports, with listed secrets and what looks like a credential hidden
   0 network captures
   41.0 MB. Listed secrets: 2.
