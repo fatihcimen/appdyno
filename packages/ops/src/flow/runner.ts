@@ -127,9 +127,11 @@ async function seenAsItFailed(
       code: 'APP_NOT_RUNNING',
       hint: diedHint(appDied),
     });
-  // what the step named, where the screen still shows it: none for a step that found nothing
+  // what the step named, where the screen still shows it: alone, or by its index among several; none of a count of many
   const sel = was.step?.selector;
-  const named = screen && sel ? selectIn(screen.list, sel)[sel.index ?? 0] : undefined;
+  const hits = screen && sel ? selectIn(screen.list, sel) : [];
+  const named =
+    sel?.index === undefined ? (hits.length === 1 ? hits[0] : undefined) : hits[sel.index];
   if (evidence)
     f.saved = await keepEvidence(ctx, s, evidence, {
       screen,

@@ -128,6 +128,21 @@ describe("a test run's report", () => {
     );
   });
 
+  it('marks no element of several that a step named alike', async () => {
+    const tests = mkdtempSync(join(dir, 'tests-'));
+    writeFileSync(join(tests, 'many.flow'), 'app dev.app\nassert text=Add check=count equals=1\n');
+    const artifacts = join(dir, 'artifacts');
+    const { record } = await flowsFor(context()).test({
+      files: flowFiles([tests]),
+      devices: [],
+      artifacts,
+    });
+    expect(record.cases[0]?.attempts[0]?.evidence).toMatchObject({
+      shot: `${device.serial}/many.flow/screen.png`,
+    });
+    expect(record.cases[0]?.attempts[0]?.evidence.shotMarked).toBeUndefined();
+  });
+
   it('keeps the plain picture where the one to mark cannot be had', async () => {
     device = new FakeDevice();
     device.screen = 'home';
