@@ -35,6 +35,14 @@ export function headersOf(raw: string[]): Record<string, string> {
   return out;
 }
 
+/** Headers as they came, in pairs in one list, without those of one hop: a name given twice stays twice. */
+export function wireOf(raw: string[]) {
+  const out: string[] = [];
+  for (let i = 0; i + 1 < raw.length; i += 2)
+    if (!HOP.test(String(raw[i]))) out.push(String(raw[i]), String(raw[i + 1]));
+  return out;
+}
+
 export const valueOf = (h: Record<string, string>, name: string) =>
   Object.entries(h).find(([k]) => k.toLowerCase() === name.toLowerCase())?.[1];
 
@@ -82,7 +90,21 @@ export async function exchange(p: ProxyState, req: IncomingMessage, res: ServerR
   const length = Number(req.headers['content-length'] ?? 0);
   const book = p.book(c);
   const read = (c.bodies || book.readsBody) && length > 0 && length <= BODY_CAP;
-  const sent = read ? await whole(req) : undefined;
+  const sent = read ? await whole(req).catch(() => undefined) : undefined;
+  if (read && !sent) {
+    // the app went before its body had all come
+    p.folder.line({
+      at: Date.now(),
+      method,
+      url: url.href,
+      status: 0,
+      ms: Date.now() - started,
+      bytes: 0,
+      n,
+      error: 'the app closed the connection before the end',
+    });
+    return;
+  }
   const rule = book.take({
     method,
     url,
@@ -138,7 +160,7 @@ export async function exchange(p: ProxyState, req: IncomingMessage, res: ServerR
           : 'the app closed the connection before the end',
     ),
   );
-  const answerWith = (code: number, headers: Record<string, string>) => {
+  const answerWith = (code: number, headers: Record<string, string>, wire?: string[]) => {
     status = code;
     response = {
       ...response,
@@ -146,7 +168,7 @@ export async function exchange(p: ProxyState, req: IncomingMessage, res: ServerR
       type: valueOf(headers, 'content-type'),
       encoding: valueOf(headers, 'content-encoding'),
     };
-    res.writeHead(code, headers);
+    res.writeHead(code, wire ?? headers);
   };
   /** Bytes to the app at the throttle's pace down, kept to the cap. */
   const pass = async (chunk: Buffer) => {
@@ -216,7 +238,11 @@ export async function exchange(p: ProxyState, req: IncomingMessage, res: ServerR
     }
     end(e.message);
   });
-  out.on('response', (up: IncomingMessage) => void answered(up));
+  out.on('response', (up: IncomingMessage) => {
+    answered(up, { res, fail, holdMs: p.holdMs, pass, answerWith, end }).catch(() =>
+      socket.destroy(),
+    );
+  });
   if (sent) out.end(sent);
   else {
     // a body that was not read is kept as it goes, to the cap
@@ -232,38 +258,55 @@ export async function exchange(p: ProxyState, req: IncomingMessage, res: ServerR
     });
     req.pipe(out);
   }
+}
 
-  async function answered(up: IncomingMessage) {
-    answerWith(up.statusCode ?? 502, headersOf(up.rawHeaders));
-    if (fail === 'stall') {
-      res.flushHeaders();
-      up.destroy();
-      await heldUntil(res, p.holdMs);
-      socket.destroy();
-      end(FAILED.stall);
-      return;
-    }
-    const length = Number(up.headers['content-length'] ?? 0);
-    // half of what it says it is, or its first part where it says nothing
-    let left = fail !== 'cut' ? Infinity : length > 1 ? Math.floor(length / 2) : undefined;
-    try {
-      for await (const chunk of up as AsyncIterable<Buffer>) {
-        left ??= chunk.length;
-        if (res.destroyed) break;
-        await pass(chunk.subarray(0, left));
-        left -= chunk.length;
-        if (left <= 0) {
-          up.destroy();
-          socket.destroy();
-          end(FAILED.cut);
-          return;
-        }
-      }
-    } catch (e) {
-      socket.destroy();
-      end(e instanceof Error ? e.message : String(e));
-      return;
-    }
-    res.end(() => end());
+/** What a request's answer from its server is handed to the app with. */
+type Answering = {
+  res: ServerResponse;
+  fail: NetworkFail | undefined;
+  holdMs: number;
+  pass: (chunk: Buffer) => Promise<void>;
+  answerWith: (code: number, headers: Record<string, string>, wire?: string[]) => void;
+  end: (error?: string) => void;
+};
+
+/**
+ * The server's answer to the app: its status and headers as they came, then its body at the throttle's pace; under
+ * `stall` nothing after the headers, under `cut` half the body, or its first part where it states no length.
+ */
+async function answered(
+  up: IncomingMessage,
+  { res, fail, holdMs, pass, answerWith, end }: Answering,
+) {
+  const socket = res.socket;
+  answerWith(up.statusCode ?? 502, headersOf(up.rawHeaders), wireOf(up.rawHeaders));
+  if (fail === 'stall') {
+    res.flushHeaders();
+    up.destroy();
+    await heldUntil(res, holdMs);
+    socket?.destroy();
+    end(FAILED.stall);
+    return;
   }
+  const length = Number(up.headers['content-length'] ?? 0);
+  let left = fail !== 'cut' ? Infinity : length > 1 ? Math.floor(length / 2) : undefined;
+  try {
+    for await (const chunk of up as AsyncIterable<Buffer>) {
+      left ??= chunk.length;
+      if (res.destroyed) break;
+      await pass(chunk.subarray(0, left));
+      left -= chunk.length;
+      if (left <= 0) {
+        up.destroy();
+        socket?.destroy();
+        end(FAILED.cut);
+        return;
+      }
+    }
+  } catch (e) {
+    socket?.destroy();
+    end(e instanceof Error ? e.message : String(e));
+    return;
+  }
+  res.end(() => end());
 }

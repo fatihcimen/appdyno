@@ -105,4 +105,12 @@ describe.skipIf(!serial.startsWith('emulator-'))("appdyno's proxy on an emulator
     expect(await proxySetting()).toBe('null');
     expect(await adb.run(['-s', serial, 'reverse', '--list'])).not.toMatch(/tcp:\d+ tcp:\d+/);
   }, 240_000);
+
+  it("puts the device's proxy back at the session's end, as at stop", async () => {
+    await ok('capture_network', { action: 'start', via: 'proxy' });
+    expect(await proxySetting()).toMatch(/^127\.0\.0\.1:\d+$/);
+    await ctx.end();
+    expect(await proxySetting()).toBe('null');
+    expect(await adb.run(['-s', serial, 'reverse', '--list'])).not.toMatch(/tcp:\d+ tcp:\d+/);
+  }, 120_000);
 });

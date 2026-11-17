@@ -76,7 +76,7 @@ With no `proxy` given, on an Android device that is on none, `start` runs appdyn
 
 Otherwise the proxy is one you run. `read` lists what it saw: by the proxy's own export where this tool can call it, and from any proxy by a file,
 `har`, its session exported as HAR. A list holds what went through the proxy from any client, since `start`. No
-certificate is ever installed: to see HTTPS through a proxy, install its certificate yourself. An iPhone has only `read` with `har`: its proxy is in its Wi-Fi settings.
+certificate is ever installed: to see HTTPS through a proxy, install its certificate yourself. An iPhone's proxy is in its Wi-Fi settings: it has `read` with `har`, and appdyno's own where the server was started with `--proxy-address` and a person points the iPhone there.
 
 The probe does more than list. A `read` of all its requests is folded: the failed ones first, each host once, a path asked several times in one line, pictures counted; `contains`, `method` or `status` gives each request its own line, `after` what is new since an id, and `id` one request whole with what the session measured of it. A request that has started and not ended stands after the list as `in flight`. `save` writes the capture as HAR 1.2, cleaned as an answer is. `mock` sets rules that answer, fail, delay or send elsewhere the requests they take, or changes one by its id, and `throttle` slows the app's requests; both end with the capture. While the probe is in, the app's own check of a server's certificate (pinning) is not asked, so a server the app would refuse is let through.
 

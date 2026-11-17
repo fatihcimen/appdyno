@@ -10,6 +10,9 @@ import {
   readCapture,
   setKept,
   startOwn,
+  BY_APP,
+  ownProxyRefusal,
+  proxyNow,
   startOwnProxyCapture,
   VIA,
 } from './network-capture.js';
@@ -50,16 +53,20 @@ export function networkOps(ctx: ServerContext) {
 
   const paths = async (s: Session): Promise<NetworkPath[]> => {
     const own = (await s.device.network?.paths()) ?? [];
-    const proxy = await s.device.settings.get('proxy').then(
-      (now) => ({ via: 'proxy' as const, sees: `${SEES_PROXY}. Now: ${now}. ${SEES_OWN}` }),
-      (e: unknown) =>
-        ctx.policy.proxyAddress
-          ? {
-              via: 'proxy' as const,
-              sees: `${SEES_OWN}, on ${ctx.policy.proxyAddress}, where a person points this device's Wi-Fi`,
-            }
-          : { via: 'proxy' as const, refused: e instanceof Error ? e.message : String(e) },
+    const was = await proxyNow(s).catch((e: unknown) =>
+      e instanceof Error ? e : new Error(String(e)),
     );
+    // appdyno's own is said only where a start would run it
+    const ours = !(await ownProxyRefusal(s, ctx.policy, was));
+    const proxy: NetworkPath =
+      typeof was === 'string'
+        ? { via: 'proxy', sees: `${SEES_PROXY}. Now: ${was}.${ours ? ` ${SEES_OWN}` : ''}` }
+        : ours
+          ? {
+              via: 'proxy',
+              sees: `${SEES_OWN}, on ${String(ctx.policy.proxyAddress)}, where a person points this device's Wi-Fi`,
+            }
+          : { via: 'proxy', refused: was.message };
     return [proxy, ...own];
   };
 
@@ -118,8 +125,11 @@ export function networkOps(ctx: ServerContext) {
               'capture_network paths says what each sees, and what it costs',
             );
           }
-          if (strict !== undefined && via !== 'probe' && via !== 'proxy')
-            throw new ToolError(`strict goes by the probe, not by ${via}`, 'INVALID_ARGUMENT');
+          if (strict !== undefined && via !== 'probe')
+            throw new ToolError(
+              via === 'proxy' ? BY_APP : `strict goes by the probe, not by ${via}`,
+              'INVALID_ARGUMENT',
+            );
           if (now)
             throw new ToolError(
               `${now.via} has been capturing on ${serial} since ${new Date(now.since).toISOString()}: stop it first`,
@@ -127,21 +137,13 @@ export function networkOps(ctx: ServerContext) {
             );
           if (target) checkApp(ctx.policy, target);
           if (via === 'proxy') {
-            const was = await s.device.settings
-              .get('proxy')
-              .catch((e: unknown) => (e instanceof Error ? e : new Error(String(e))));
+            const was = await proxyNow(s);
             if (proxy === undefined && (was === 'none' || was instanceof Error)) {
               const c = await startOwnProxyCapture(s, ctx.policy, bodies === true, was);
-              if (strict !== undefined) await setKept(s, target, { strict });
-              const t = `${ownProxyStarted(c, was instanceof Error, ctx.policy.proxyAddress)}${strict ? `; ${STRICT_ON}` : ''}`;
+              const t = ownProxyStarted(c, was instanceof Error, ctx.policy.proxyAddress);
               return reply(t, { done: t });
             }
             if (was instanceof Error) throw was;
-            if (strict !== undefined)
-              throw new ToolError(
-                "strict goes by the probe or appdyno's proxy, not by one you run",
-                'INVALID_ARGUMENT',
-              );
             const want = proxy ?? was;
             if (want === 'none')
               throw new ToolError(

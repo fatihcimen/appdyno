@@ -22,6 +22,7 @@ import { EMULATOR_HOST, guardedLookup, isLoopback } from './reach.js';
 import { RuleBook } from './rules.js';
 import { sessionCa, type SessionCa } from './tls.js';
 import { tunnel } from './tunnel.js';
+import { upgrade } from './upgrade.js';
 
 /** How often the capture's folder is looked at: gone, the proxy ends. */
 const LOOK_MS = 1_000;
@@ -178,29 +179,6 @@ function urlOf(p: ProxyState, req: IncomingMessage) {
   }
 }
 
-/**
- * A WebSocket, or any other upgrade: passed through whole to its server, and counted in the log as what this capture
- * does not read the messages of.
- */
-function upgrade(p: ProxyState, req: IncomingMessage, client: Socket, head: Buffer) {
-  client.on('error', () => undefined);
-  const url = urlOf(p, req);
-  if (!url || !p.folder.control()) return void client.destroy();
-  p.folder.line({ unseen: 'websocket' });
-  if (p.refusal(url, false, client)) return void client.end('HTTP/1.1 502 Bad Gateway\r\n\r\n');
-  const server = p.dial(url, url.protocol === 'https:');
-  server.once('error', () => client.destroy());
-  client.once('close', () => server.destroy());
-  server.once('close', () => client.destroy());
-  const lines = [`${req.method ?? 'GET'} ${url.pathname}${url.search} HTTP/1.1`];
-  for (let i = 0; i + 1 < req.rawHeaders.length; i += 2)
-    lines.push(`${String(req.rawHeaders[i])}: ${String(req.rawHeaders[i + 1])}`);
-  server.write(`${lines.join('\r\n')}\r\n\r\n`);
-  if (head.length > 0) server.write(head);
-  server.pipe(client);
-  client.pipe(server);
-}
-
 const listening = (server: Server, port: number, host: string) =>
   new Promise<number>((resolve, reject) => {
     server.once('error', reject);
@@ -220,9 +198,10 @@ export async function startProxy(o: ProxyOptions): Promise<RunningProxy> {
   const p = new ProxyState(folder, ca, http, o);
   http.on('connection', (s: Socket) => p.track(s));
   http.on('clientError', (_, s: Socket) => s.destroy());
+  // what goes wrong with one request or connection ends it alone: the server the proxy runs in goes on
   http.on('request', (req, res) => {
     const url = urlOf(p, req);
-    if (url) void exchange(p, req, res, url);
+    if (url) exchange(p, req, res, url).catch(() => req.socket.destroy());
     else
       res
         .writeHead(400, { 'Content-Type': 'text/plain' })
@@ -230,12 +209,25 @@ export async function startProxy(o: ProxyOptions): Promise<RunningProxy> {
   });
   http.on(
     'connect',
-    (req: IncomingMessage, s: Socket, head: Buffer) => void tunnel(p, req, s, head),
+    (req: IncomingMessage, s: Socket, head: Buffer) =>
+      void tunnel(p, req, s, head).catch(() => s.destroy()),
   );
-  http.on('upgrade', (req: IncomingMessage, s: Socket, head: Buffer) => upgrade(p, req, s, head));
+  http.on(
+    'upgrade',
+    (req: IncomingMessage, s: Socket, head: Buffer) =>
+      void upgrade(p, req, s, head, urlOf(p, req)).catch(() => s.destroy()),
+  );
   p.port = await listening(http, 0, '127.0.0.1');
-  const extra = o.address ? createNetServer((s) => http.emit('connection', s)) : undefined;
-  if (extra && o.address) await listening(extra, p.port, o.address);
+  const address = o.address;
+  const extra = address ? createNetServer((s) => http.emit('connection', s)) : undefined;
+  if (extra && address)
+    await listening(extra, p.port, address).catch((e: unknown) => {
+      // the loopback's listener goes with it: nothing is left listening for a capture that did not start
+      http.close();
+      throw new Error(
+        `appdyno's proxy cannot listen on ${address}: ${e instanceof Error ? e.message : String(e)}`,
+      );
+    });
   let ended: () => void = () => undefined;
   const closed = new Promise<void>((r) => (ended = r));
   const look = setInterval(() => {

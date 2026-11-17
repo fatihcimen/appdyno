@@ -15,6 +15,7 @@ import { harEntries } from './network-har.js';
 import { ownProxy, startOwnProxy } from './network-own.js';
 import { checkSentTo, ruleLine, rulesOf, throttleOf, withRule } from './network-rules.js';
 import type { Policy } from './policy.js';
+import { DeviceError } from '@appdyno/protocol';
 import { Handle } from './schemas.js';
 import type { Session } from './session.js';
 import { restoreCondition, setCondition } from './settings.js';
@@ -140,6 +141,10 @@ export async function startOwn(
   return { capture, sees: way?.sees };
 }
 
+/** Why `strict` is the probe's alone. */
+export const BY_APP =
+  "strict goes by the probe: appdyno's proxy takes every app's requests, and another app's failure would fail an action";
+
 /** What a rule does to a request that only a proxy can: its connection is the proxy's own to fail. */
 const BY_PROXY: readonly string[] = ['dns', 'tls', 'stall', 'cut'];
 
@@ -241,6 +246,33 @@ export async function setRules(
   return { capture: must(capture, 'the capture'), started };
 }
 
+/** The device's proxy, or why this tool can neither read nor set it, as an iPhone's in its Wi-Fi settings; any other fault is thrown. */
+export const proxyNow = (s: Session) =>
+  s.device.settings.get('proxy').catch((e: unknown) => {
+    if (e instanceof DeviceError && e.code === 'UNSUPPORTED') return e;
+    throw e;
+  });
+
+/** Why appdyno's proxy cannot run for this device from here, if it cannot: what `paths` and `start` both go by. */
+export async function ownProxyRefusal(s: Session, policy: Policy, was: string | Error) {
+  if (!s.owner)
+    return new ToolError(
+      "appdyno's proxy runs in the server's process, and a command line's ends with its command",
+      'UNSUPPORTED',
+      'run it through appdyno mcp, or give proxy: one you run',
+    );
+  const cannot = await s.device.settings.cannotSet?.('proxy');
+  if (cannot)
+    return new ToolError(`${cannot}; the probe sees a simulator's app: via probe`, 'UNSUPPORTED');
+  if (was instanceof Error && !policy.proxyAddress)
+    return new ToolError(
+      was.message,
+      'UNSUPPORTED',
+      "a person points its Wi-Fi at appdyno's proxy where the server was started with --proxy-address",
+    );
+  return undefined;
+}
+
 /**
  * A capture by appdyno's own proxy on this Mac, the device pointed at it where its proxy can be set: through
  * the device's own reverse port, written down and put back as `set_device proxy` is. A device a person points there finds it on the
@@ -252,21 +284,8 @@ export async function startOwnProxyCapture(
   bodies: boolean,
   was: string | Error,
 ) {
-  if (!s.owner)
-    throw new ToolError(
-      "appdyno's proxy runs in the server's process, and a command line's ends with its command",
-      'UNSUPPORTED',
-      'run it through appdyno mcp, or give proxy: one you run',
-    );
-  const cannot = await s.device.settings.cannotSet?.('proxy');
-  if (cannot)
-    throw new ToolError(`${cannot}; the probe sees a simulator's app: via probe`, 'UNSUPPORTED');
-  if (was instanceof Error && !policy.proxyAddress)
-    throw new ToolError(
-      was.message,
-      'UNSUPPORTED',
-      "a person points its Wi-Fi at appdyno's proxy where the server was started with --proxy-address",
-    );
+  const refused = await ownProxyRefusal(s, policy, was);
+  if (refused) throw refused;
   reportProgress("starting appdyno's proxy");
   const handle = await startOwnProxy({
     bodies,
@@ -340,6 +359,8 @@ export async function setKept(
   app: string | undefined,
   to: { strict?: boolean | undefined; unmatched?: 'pass' | 'fail' | undefined },
 ) {
+  if (to.strict && byOwnProxy(captures.read(s.device.serial)))
+    throw new ToolError(BY_APP, 'UNSUPPORTED');
   const { started } = await probeCapture(s, app, 'strict and unmatched');
   const capture = changeCapture(s, ({ strict, unmatched, ...rest }) => ({
     ...rest,

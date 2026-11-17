@@ -1,11 +1,21 @@
 import { lookup as dnsLookup, type LookupAddress } from 'node:dns';
-import type { LookupFunction } from 'node:net';
+import { BlockList, isIP, type LookupFunction } from 'node:net';
+
+/** The loopback and the unspecified address, each way an address can be written: IPv4 mapped into IPv6 too. */
+const OWN = new BlockList();
+OWN.addSubnet('127.0.0.0', 8, 'ipv4');
+OWN.addSubnet('0.0.0.0', 8, 'ipv4');
+OWN.addAddress('::1', 'ipv6');
+OWN.addAddress('::', 'ipv6');
 
 /** An address that names whoever asks: on the Mac the proxy would take it for the Mac's own. */
-export const isLoopback = (host: string) =>
-  /^(localhost|.*\.localhost|127(\.\d{1,3}){3}|::1|0\.0\.0\.0|::|::ffff:127(\.\d{1,3}){3})$/i.test(
-    host.replace(/^\[(.*)\]$/, '$1'),
-  );
+export const isLoopback = (host: string) => {
+  const h = host.replace(/^\[(.*)\]$/, '$1');
+  const family = isIP(h);
+  return family === 0
+    ? /^(.*\.)?localhost\.?$/i.test(h)
+    : OWN.check(h, family === 6 ? 'ipv6' : 'ipv4');
+};
 
 /** The emulator's own name for the Mac's loopback, which an app on it reaches with no proxy too. */
 export const EMULATOR_HOST = '10.0.2.2';

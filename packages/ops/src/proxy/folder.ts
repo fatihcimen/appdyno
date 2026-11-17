@@ -13,7 +13,9 @@ export const isText = (type: string | undefined) =>
 
 /** A body as it came, read as the app reads it: what a server compressed, opened, as far as the part kept goes. */
 function opened(body: Buffer, encoding: string | undefined) {
-  const partial = { finishFlush: constants.Z_SYNC_FLUSH };
+  // shortcut: a body that opens past 4 MB is not kept as text; read it by a stream to the cap where that matters
+  const most = 4 * 1024 * 1024;
+  const partial = { finishFlush: constants.Z_SYNC_FLUSH, maxOutputLength: most };
   try {
     switch (encoding?.trim().toLowerCase()) {
       case 'gzip':
@@ -21,7 +23,10 @@ function opened(body: Buffer, encoding: string | undefined) {
       case 'deflate':
         return inflateSync(body, partial);
       case 'br':
-        return brotliDecompressSync(body, { finishFlush: constants.BROTLI_OPERATION_FLUSH });
+        return brotliDecompressSync(body, {
+          finishFlush: constants.BROTLI_OPERATION_FLUSH,
+          maxOutputLength: most,
+        });
       default:
         return body;
     }

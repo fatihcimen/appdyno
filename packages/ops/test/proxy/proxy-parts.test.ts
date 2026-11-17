@@ -95,9 +95,8 @@ describe('where the proxy sends', () => {
       );
     expect(await ask('192.0.2.7')).toBe('192.0.2.7');
     expect(await ask('127.0.0.1')).toBe("a.test leads to this Mac's own address");
-    expect(['localhost', 'x.localhost', '127.1.2.3', '[::1]', '0.0.0.0'].every(isLoopback)).toBe(
-      true,
-    );
+    const own = ['localhost', 'x.localhost', '127.1.2.3', '[::1]', '0.0.0.0', '::ffff:7f00:1'];
+    expect([...own, '[::ffff:127.0.0.1]'].every(isLoopback)).toBe(true);
     expect(['10.0.2.2', 'localhost.test', '192.168.1.2'].some(isLoopback)).toBe(false);
   });
 });

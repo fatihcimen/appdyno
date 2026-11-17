@@ -6,6 +6,7 @@ import type { DeviceProvider } from '@appdyno/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { callerOf } from '@appdyno/testing/calls.js';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
+import { DeviceError } from '@appdyno/protocol';
 import { DEFAULT_POLICY, ServerContext, ToolError } from '../../src/index.js';
 import { captures } from '../../src/network-capture.js';
 import { origin, viaProxy } from './proxy-net.js';
@@ -105,7 +106,24 @@ describe("capture_network by appdyno's proxy", () => {
       /runs in the server's process, and a command line's ends with its command/,
     );
     expect(proxySetting).toBe('none');
+    expect((await cli('capture_network', { action: 'paths' })).text).not.toContain("appdyno's own");
     const ctx = server();
+    // strict reads the app's requests, and the proxy takes every app's
+    expect(
+      await refused(
+        callerOf(ctx)('capture_network', { action: 'start', via: 'proxy', strict: true }),
+      ),
+    ).toMatch(/^strict goes by the probe: appdyno's proxy takes every app's requests/);
+    expect((await callerOf(ctx)('capture_network', { action: 'paths' })).text).toMatch(
+      /^proxy: .*Now: none\. With no proxy given, appdyno's own/m,
+    );
+    // a device that could not be asked is no device without a proxy
+    const settings = device.settings;
+    device.settings = { ...settings, get: () => Promise.reject(new Error('adb: device offline')) };
+    await expect(
+      callerOf(ctx)('capture_network', { action: 'start', via: 'proxy' }),
+    ).rejects.toThrow('adb: device offline');
+    device.settings = settings;
     device.settings.cannotSet = () => Promise.resolve("a simulator follows the Mac's proxy");
     expect(await refused(callerOf(ctx)('capture_network', { action: 'start', via: 'proxy' }))).toBe(
       "a simulator follows the Mac's proxy; the probe sees a simulator's app: via probe",
@@ -116,7 +134,7 @@ describe("capture_network by appdyno's proxy", () => {
   it("listens for a device a person points at it only on the address the server's flag names", async () => {
     // an iPhone: its proxy is in its Wi-Fi settings, which this tool does not change
     device.settings.get = () =>
-      Promise.reject(new Error("an iPhone's proxy is in its Wi-Fi settings"));
+      Promise.reject(new DeviceError('UNSUPPORTED', "an iPhone's proxy is in its Wi-Fi settings"));
     const without = server();
     const no = await callerOf(without)('capture_network', { action: 'start', via: 'proxy' }).then(
       () => undefined,

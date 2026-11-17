@@ -50,6 +50,11 @@ function respond(req: IncomingMessage, res: ServerResponse) {
   req.on('data', (c: Buffer) => parts.push(c));
   req.on('end', () => {
     const body = Buffer.concat(parts).toString();
+    if (req.url === '/cookies') {
+      res.setHeader('Set-Cookie', ['a=1; Path=/', 'b=2; Path=/']);
+      res.end('two');
+      return;
+    }
     if (req.url === '/big') {
       res.writeHead(200, { 'Content-Type': 'text/plain', 'Content-Length': '100000' });
       res.end('x'.repeat(100_000));

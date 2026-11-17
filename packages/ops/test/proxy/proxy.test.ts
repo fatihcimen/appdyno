@@ -79,6 +79,12 @@ describe("appdyno's proxy", () => {
     });
   });
 
+  it('passes a header given twice as it came, twice', async () => {
+    set([]);
+    const r = await viaProxy(proxy.port, http('/cookies'));
+    expect('headers' in r && r.headers['set-cookie']).toEqual(['a=1; Path=/', 'b=2; Path=/']);
+  });
+
   it('keeps 64 kB of a body, and the whole of what it passes on', async () => {
     set([]);
     const r = await viaProxy(proxy.port, http('/big'));
@@ -238,6 +244,11 @@ describe("appdyno's proxy", () => {
     expect(await viaProxy(proxy.port, `http://localhost:${proxy.port}/`)).toMatchObject({
       status: 502,
     });
+    // however the address is written
+    for (const host of ['[::ffff:127.0.0.1]', '[::1]', '0.0.0.0', '2130706433'])
+      expect(await viaProxy(proxy.port, `http://${host}:${web.http}/`), host).toMatchObject({
+        status: 502,
+      });
     expect(await viaProxy(proxy.port, http('/', 'ruled.test'))).toMatchObject({ status: 200 });
     // an emulator reaches this Mac's loopback by itself: by its own name for it, and by its own loopback's
     const emulator = await proxyFor(folder(), { emulator: true });
@@ -255,6 +266,26 @@ describe("appdyno's proxy", () => {
     });
     expect(upgraded).toMatch(/^HTTP\/1\.1 101 [\s\S]*echo$/);
     expect(probeUnseen(log(dir))).toEqual({ unseen: { websocket: 1 } });
+    // a WebSocket is taken by the rules as a request is: answered, or refused where no rule takes it
+    set(['ws.test/answered status=403'], { unmatched: 'fail' });
+    expect(
+      await raw(proxy.port, http('/answered', 'ws.test'), {
+        Upgrade: 'websocket',
+        Connection: 'Upgrade',
+      }),
+    ).toMatch(/^HTTP\/1\.1 403 Forbidden\r\n/);
+    expect(
+      await raw(proxy.port, http('/socket', 'ws.test'), {
+        Upgrade: 'websocket',
+        Connection: 'Upgrade',
+      }),
+    ).toBe('');
+  });
+
+  it('starts on no address of a flag that this Mac has not, and leaves nothing listening', async () => {
+    await expect(proxyFor(folder(), { address: '192.0.2.1' })).rejects.toThrow(
+      "appdyno's proxy cannot listen on 192.0.2.1",
+    );
   });
 
   it('ends by itself once its folder has gone', async () => {
