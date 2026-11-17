@@ -19,6 +19,7 @@ export * from './build.js';
 export * from './owner.js';
 export * from './claims.js';
 export * from './pool-state.js';
+export * from './host-gate.js';
 export { agentLeft, otherHosts, sharedAgent } from './agent-hosts.js';
 export * from './stats.js';
 export * from './must.js';

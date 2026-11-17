@@ -65,6 +65,10 @@ appdyno test flows/login.flow --measure --device <id>
 appdyno perf compare --app A --scenario journey-flows-login       # exit 1, naming the step
 ```
 
+## One measure at a time
+
+A measure has this Mac to itself. `appdyno test --measure`, `run_flow` `run` with `iterations`, `measure_performance` with `scenario` or `baseline`, and `appdyno bench` take the host first: one at a time across every appdyno process here, and none while another process runs flow files unmeasured, as `appdyno test` does. Such a run that comes to its next file while another process measures waits there, says whom it waits for, and goes on when the measure ends. A measure that waits says what for. It waits a minute over MCP and 5 minutes on the command line, or what `--wait S` gives; past that it measures nothing and is refused, `inconclusive: host busy`, with what kept the host busy, never with a number read under load. A person's open session is no such run: a measure does not wait for it, and the noise check still marks a loaded Mac. The lock and a file for each run are in `host/` in the state folder.
+
 ## On a pull request
 
 [`perf-gate.yml`](../examples/perf-gate.yml) is a job to copy to `.github/workflows/perf-gate.yml`. Set the values under its `env`: the app, the flow, the simulator and how the app builds.

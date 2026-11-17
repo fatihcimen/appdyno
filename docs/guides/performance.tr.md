@@ -65,6 +65,10 @@ appdyno test flows/login.flow --measure --device <id>
 appdyno perf compare --app A --scenario journey-flows-login       # 1 ile çıkar, adımı adıyla söyler
 ```
 
+## Bir seferde bir ölçüm
+
+Bir ölçüm bu Mac'i yalnız kullanır. `appdyno test --measure`, `iterations` ile `run_flow` `run`, `scenario` ya da `baseline` ile `measure_performance` ve `appdyno bench` önce host'u alır: buradaki bütün appdyno süreçleri arasında bir seferde biri, ve başka bir süreç `appdyno test` gibi flow dosyalarını ölçmeden çalıştırırken hiçbiri. Böyle bir çalıştırma, başka bir süreç ölçerken sıradaki dosyasına gelirse orada bekler, kimi beklediğini söyler ve ölçüm bitince sürer. Bekleyen bir ölçüm neyi beklediğini söyler. MCP üzerinden bir dakika, komut satırında 5 dakika ya da `--wait S` ne verirse o kadar bekler; sonrasında hiçbir şey ölçmez ve host'u neyin meşgul tuttuğuyla `inconclusive: host busy` olarak reddedilir, asla yük altında okunmuş bir sayıyla değil. Bir kişinin açık oturumu böyle bir çalıştırma değildir: bir ölçüm onu beklemez ve gürültü denetimi yüklü bir Mac'i yine işaretler. Kilit ve her çalıştırmanın dosyası durum klasöründeki `host/` içindedir.
+
 ## Bir pull request'te
 
 [`perf-gate.yml`](../examples/perf-gate.yml), `.github/workflows/perf-gate.yml` konumuna kopyalanacak bir job'dır. `env` altındaki değerleri ayarlayın: uygulama, flow, simulator ve uygulamanın nasıl derlendiği.

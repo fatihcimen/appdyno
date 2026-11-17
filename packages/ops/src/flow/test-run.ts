@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { existsSync, statSync, readdirSync } from 'node:fs';
 import { extname, join, dirname, relative, resolve } from 'node:path';
-import { safeName } from '@appdyno/core';
+import { functionalRun, safeName } from '@appdyno/core';
 import {
   type Flow,
   type RunCase,
@@ -193,42 +193,50 @@ export async function runTests(
     cases,
     contents: contentsOf(o.artifacts, cases, ctx.policy.secrets.length),
   });
-  // a part with no file opens no device
-  for (const device of files.length === 0 ? [] : o.devices.length > 0 ? o.devices : [undefined]) {
-    let s: Session | undefined;
-    let openError: Error | undefined;
-    try {
-      s = device ? await ctx.use(device) : await ctx.session();
-    } catch (e) {
-      openError = e as Error;
+  // a functional run keeps a measure off this Mac while it runs, and steps aside before a file while another measures
+  const lane = o.iterations ? undefined : functionalRun(ctx.options.tool ?? 'appdyno');
+  try {
+    // a part with no file opens no device
+    for (const device of files.length === 0 ? [] : o.devices.length > 0 ? o.devices : [undefined]) {
+      let s: Session | undefined;
+      let openError: Error | undefined;
+      try {
+        s = device ? await ctx.use(device) : await ctx.session();
+      } catch (e) {
+        openError = e as Error;
+      }
+      // a default device that would not open is still the one a run again is for
+      const serial =
+        s?.device.serial ?? device ?? (await ctx.defaultSerial().catch(() => undefined));
+      const name = serial ?? 'device';
+      log(`${name}:`);
+      if (s) {
+        devices.push(await deviceFacts(s));
+        const tools = await toolOf(s.device.serial);
+        if (Object.keys(tools).length > 0) host.tools = { ...host.tools, ...tools };
+      }
+      for (const file of files) {
+        await lane?.next(log);
+        const label = labelOf(file);
+        const evidence = join(o.artifacts, safeName(name), safeName(label));
+        const changed = changedOn(name);
+        const setup = o.noSetup ? undefined : setupOf(file);
+        const ran = await run(s, openError, file, label, evidence, (f) => relative(o.artifacts, f));
+        const app = s && (await appOf(s));
+        cases.push({
+          device: name,
+          file,
+          label,
+          ...ran,
+          ...(app && { app }),
+          start: { changed, ...(setup && { setup }) },
+          ...rerunOf(file, serial, o),
+        });
+        saveRecord(o.artifacts, record());
+      }
     }
-    // a default device that would not open is still the one a run again is for
-    const serial = s?.device.serial ?? device ?? (await ctx.defaultSerial().catch(() => undefined));
-    const name = serial ?? 'device';
-    log(`${name}:`);
-    if (s) {
-      devices.push(await deviceFacts(s));
-      const tools = await toolOf(s.device.serial);
-      if (Object.keys(tools).length > 0) host.tools = { ...host.tools, ...tools };
-    }
-    for (const file of files) {
-      const label = labelOf(file);
-      const evidence = join(o.artifacts, safeName(name), safeName(label));
-      const changed = changedOn(name);
-      const setup = o.noSetup ? undefined : setupOf(file);
-      const ran = await run(s, openError, file, label, evidence, (f) => relative(o.artifacts, f));
-      const app = s && (await appOf(s));
-      cases.push({
-        device: name,
-        file,
-        label,
-        ...ran,
-        ...(app && { app }),
-        start: { changed, ...(setup && { setup }) },
-        ...rerunOf(file, serial, o),
-      });
-      saveRecord(o.artifacts, record());
-    }
+  } finally {
+    lane?.end();
   }
   const r = record();
   const { page } = writeRun(o.artifacts, r, o);

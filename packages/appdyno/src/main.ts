@@ -26,7 +26,7 @@ import {
   serverOf,
   takeFlag,
 } from '@appdyno/cli';
-import { must } from '@appdyno/core';
+import { HostBusy, measureAlone, must } from '@appdyno/core';
 import { exitAs, isInconclusiveAs, writeComment, writeDashboard } from '@appdyno/perf';
 import {
   ServerContext,
@@ -394,9 +394,16 @@ async function main(): Promise<number> {
         );
         return 3;
       }
-      const results: BenchResult[] = [
-        await benchmark(appdynoDriver(serial), serial, { n: Number(values.n ?? 50), log: err }),
-      ];
+      // a benchmark has this Mac to itself, as every measure does: a host kept busy is no number, as a loaded one is not
+      const result = await measureAlone('appdyno bench', OWN_WAIT_MS, err, () =>
+        benchmark(appdynoDriver(serial), serial, { n: Number(values.n ?? 50), log: err }),
+      ).catch((e: unknown) => {
+        if (!(e instanceof HostBusy)) throw e;
+        err(e.message);
+        return undefined;
+      });
+      if (!result) return 3;
+      const results: BenchResult[] = [result];
       if (values.out) await writeFile(values.out, JSON.stringify(results, null, 2));
       console.log(table(results));
       for (const r of results)

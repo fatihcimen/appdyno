@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { stat, writeFile } from 'node:fs/promises';
 import { loadavg, cpus } from 'node:os';
 import { join } from 'node:path';
-import { type CompileMode, stateDir } from '@appdyno/core';
+import { measureAlone, type CompileMode, stateDir } from '@appdyno/core';
 import {
   type DeviceInfo,
   type MeasureId,
@@ -19,7 +19,7 @@ import {
 import type { ServerContext } from '../context.js';
 import { liveMirror } from '../mirror-state.js';
 import type { Session } from '../session.js';
-import { ToolError } from '../tool.js';
+import { refused, ToolError } from '../tool.js';
 
 let virtualHost: boolean | undefined;
 
@@ -131,6 +131,16 @@ export async function pruneWhenDue(ctx: ServerContext) {
     // `perf prune` says what is wrong
   }
 }
+
+/**
+ * `body` with this Mac to itself, as a measure that keeps a run has it: it waits up to `waitMs` while another process
+ * measures or runs functional files, and past that is refused, inconclusive, with nothing measured.
+ */
+export const measuredAlone = <T>(
+  ctx: ServerContext,
+  body: () => Promise<T>,
+  waitMs = ctx.waitsMs,
+) => measureAlone(ctx.options.tool ?? 'appdyno', waitMs, ctx.say, body).catch(refused);
 
 /** What a measure keeps of a run. */
 export type KeptRun = {

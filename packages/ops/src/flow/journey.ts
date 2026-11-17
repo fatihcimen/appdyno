@@ -14,7 +14,7 @@ import {
   type Unit,
 } from '@appdyno/perf';
 import type { ServerContext } from '../context.js';
-import { keepRun } from '../perf/keep-run.js';
+import { keepRun, measuredAlone } from '../perf/keep-run.js';
 import { checkApp, NO_APP_HINT } from '../policy.js';
 import type { FlowOut } from './schemas.js';
 import type { Session } from '../session.js';
@@ -125,6 +125,19 @@ export async function measureJourney(
       'INVALID_ARGUMENT',
       NO_APP_HINT,
     );
+  // from its warm-up to its kept run, with this Mac to itself
+  return measuredAlone(ctx, () => measured(ctx, runner, s, flow, file, o));
+}
+
+/** The iterations of `measureJourney`, read and kept. */
+async function measured(
+  ctx: ServerContext,
+  runner: FlowRunner,
+  s: Session,
+  flow: Flow,
+  file: string,
+  o: ReplayOptions & { iterations: number; scenario?: string },
+): Promise<{ result: RunResult; journey?: JourneyAnswer }> {
   const { iterations, scenario, ...replay } = o;
   const warmUp = await runner.run(s, flow, file, replay);
   if (!warmUp.passed) return { result: warmUp };
