@@ -1,0 +1,259 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { must, probeEntries, probeUnseen, sleep, type NetworkControl } from '@appdyno/core';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { MOCK_VECTORS } from '@appdyno/testing/mock-vectors.js';
+import { ruleLine, rulesOf } from '../../src/network-rules.js';
+import { FAILED } from '../../src/proxy/exchange.js';
+import type { RunningProxy } from '../../src/proxy/server.js';
+import { NOT_TRUSTED } from '../../src/proxy/tunnel.js';
+import {
+  curl,
+  folder,
+  log,
+  origin,
+  proxyFor,
+  raw,
+  tell,
+  viaProxy,
+  viaTunnel,
+} from './proxy-net.js';
+
+const entries = (dir: string) => probeEntries(log(dir));
+const last = (dir: string) => must(entries(dir).at(-1), 'an entry');
+/** The last request once every one has ended: a connection's line is written as its two sides close. */
+const ended = async (dir: string) => {
+  for (let i = 0; i < 100 && entries(dir).some((e) => e.inFlight); i++) await sleep(20);
+  return last(dir);
+};
+const detailOf = (dir: string) => {
+  const line = JSON.parse(log(dir).trim().split('\n').at(-1) ?? '{}') as { detail?: string };
+  const name = String(line.detail);
+  return JSON.parse(readFileSync(join(dir, 'bodies', `${name}.json`), 'utf8')) as Record<
+    string,
+    unknown
+  >;
+};
+const control = (rules: string[], more: Partial<NetworkControl> = {}): NetworkControl => ({
+  bodies: true,
+  rules: rulesOf(rules.map(ruleLine)),
+  ...more,
+});
+
+describe("appdyno's proxy", () => {
+  let web: Awaited<ReturnType<typeof origin>>;
+  let dir: string;
+  let proxy: RunningProxy;
+  const http = (path: string, host = 'api.test') => `http://${host}:${web.http}${path}`;
+  const https = (path: string, host = 'secure.test') => `https://${host}:${web.https}${path}`;
+  const set = (rules: string[], more?: Partial<NetworkControl>) => tell(dir, control(rules, more));
+  beforeAll(async () => {
+    web = await origin();
+    dir = folder();
+    proxy = await proxyFor(dir, { ca: web.ca });
+  });
+  afterAll(() => {
+    proxy.close();
+    web.close();
+  });
+
+  it("reads plain HTTP whole, and writes it as the probe's log and bodies", async () => {
+    set([]);
+    const r = await viaProxy(proxy.port, http('/v1/items?page=2'), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer abc' },
+      body: '{"a":1}',
+    });
+    expect(r).toMatchObject({ status: 200 });
+    expect(await ended(dir)).toMatchObject({
+      method: 'POST',
+      url: http('/v1/items?page=2'),
+      status: 200,
+    });
+    const d = detailOf(dir);
+    expect(d.requestBody).toBe('{"a":1}');
+    expect(d.requestHeaders).toMatchObject({ Authorization: 'Bearer abc' });
+    expect(JSON.parse(String(d.responseBody))).toMatchObject({
+      path: '/v1/items?page=2',
+      body: '{"a":1}',
+    });
+  });
+
+  it('keeps 64 kB of a body, and the whole of what it passes on', async () => {
+    set([]);
+    const r = await viaProxy(proxy.port, http('/big'));
+    expect('body' in r && r.body.length).toBe(100_000);
+    expect(await ended(dir)).toMatchObject({ bytes: 100_000 });
+    expect(String(detailOf(dir).responseBody)).toHaveLength(64 * 1024);
+    expect(detailOf(dir).responseBodySize).toBe(100_000);
+  });
+
+  it('reads HTTPS whole for a client that trusts the capture’s CA', async () => {
+    set([]);
+    const r = await viaTunnel(
+      proxy.port,
+      https('/secret?x=1'),
+      readFileSync(proxy.ca.certFile, 'utf8'),
+      {
+        method: 'POST',
+        body: 'hello',
+      },
+    );
+    expect(r).toMatchObject({ status: 200 });
+    expect(await ended(dir)).toMatchObject({
+      method: 'POST',
+      url: https('/secret?x=1'),
+      status: 200,
+    });
+    expect(JSON.parse(String(detailOf(dir).responseBody))).toMatchObject({ body: 'hello' });
+  });
+
+  it('takes a host whose client refuses its certificate by its host from then on, and passes it through', async () => {
+    set([]);
+    const host = 'refusing.test';
+    // the first fails in its handshake, as the app did not take the capture's certificate
+    expect(await curl(proxy.port, https('/', host), web.ca)).toMatch(/^error/);
+    expect(await ended(dir)).toMatchObject({
+      method: 'CONNECT',
+      url: `https://${host}:${web.https}`,
+      error: NOT_TRUSTED,
+    });
+    // the next goes to the server untouched, and the app's own trust takes the server's certificate
+    expect(await curl(proxy.port, https('/', host), web.ca)).toBe('200');
+    expect(await ended(dir)).toMatchObject({ method: 'CONNECT', status: 200, how: 'passed' });
+    expect(last(dir).bytes).toBeGreaterThan(0);
+  });
+
+  it('answers, fails, delays and sends elsewhere by the rules, the first that takes a request winning', async () => {
+    set([
+      'api.test/answer status=201 body="{\\"ok\\":true}" header="X-One: 1"',
+      'api.test/once times=1 status=202',
+      'api.test/slow delayMs=300',
+      'api.test/x method=post has=user.id=7 status=203',
+      'api.test/x query="a=1" when="X-Key: k*" status=204',
+      `elsewhere.test to=127.0.0.1:${web.http}`,
+      'api.test/dns fail=dns',
+    ]);
+    const answered = await viaProxy(proxy.port, http('/answer'));
+    expect(answered).toMatchObject({ status: 201, body: '{"ok":true}' });
+    expect('headers' in answered && answered.headers['x-one']).toBe('1');
+    expect(await ended(dir)).toMatchObject({ status: 201, how: 'mocked' });
+    expect(await viaProxy(proxy.port, http('/once'))).toMatchObject({ status: 202 });
+    // run out: the server answers
+    expect(await viaProxy(proxy.port, http('/once'))).toMatchObject({ status: 200 });
+    const before = Date.now();
+    expect(await viaProxy(proxy.port, http('/slow'))).toMatchObject({ status: 200 });
+    expect(Date.now() - before).toBeGreaterThanOrEqual(290);
+    expect(await ended(dir)).toMatchObject({ how: 'delayed' });
+    const post = (body: string) =>
+      viaProxy(proxy.port, http('/x'), {
+        method: 'POST',
+        body,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    expect(await post('{"user":{"id":7}}')).toMatchObject({ status: 203 });
+    expect(await post('{"user":{"id":8}}')).toMatchObject({ status: 200 });
+    expect(
+      await viaProxy(proxy.port, http('/x?a=1'), { headers: { 'X-Key': 'key' } }),
+    ).toMatchObject({
+      status: 204,
+    });
+    expect(
+      await viaProxy(proxy.port, http('/x?a=1'), { headers: { 'X-Key': 'nope' } }),
+    ).toMatchObject({
+      status: 200,
+    });
+    expect(await viaProxy(proxy.port, http('/moved', 'elsewhere.test'))).toMatchObject({
+      status: 200,
+    });
+    expect(await ended(dir)).toMatchObject({ how: 'sent', to: `127.0.0.1:${web.http}` });
+    expect(await viaProxy(proxy.port, http('/dns'))).toMatchObject({ status: 502 });
+    expect(await ended(dir)).toMatchObject({ how: 'failed', error: FAILED.dns });
+  });
+
+  it('fails a request each way a rule names, on its own connection', async () => {
+    set([
+      '*/offline fail=offline',
+      '*/reset fail=reset',
+      '*/timeout fail=timeout',
+      '*/stall fail=stall',
+      '*/cut fail=cut',
+      '*/tls fail=tls',
+    ]);
+    for (const fail of ['offline', 'reset', 'tls'] as const) {
+      expect(await viaProxy(proxy.port, http(`/${fail}`))).toHaveProperty('error');
+      expect(await ended(dir)).toMatchObject({ how: 'failed', error: FAILED[fail] });
+    }
+    // held until the app gives up, here the test's hold
+    expect(await viaProxy(proxy.port, http('/timeout'))).toHaveProperty('error');
+    expect(await ended(dir)).toMatchObject({ error: FAILED.timeout });
+    // the server's headers come, then nothing
+    const stalled = await raw(proxy.port, http('/stall'));
+    expect(stalled).toMatch(/^HTTP\/1\.1 200 /);
+    expect(stalled).not.toContain('"path"');
+    expect(await ended(dir)).toMatchObject({ status: 200, error: FAILED.stall });
+    const cut = await viaProxy(proxy.port, http('/big?cut').replace('/big?cut', '/cut'));
+    expect(cut).toHaveProperty('error');
+    expect(await ended(dir)).toMatchObject({ error: FAILED.cut });
+    expect(last(dir).bytes).toBeGreaterThan(0);
+  });
+
+  it('fails the TLS of a host a rule names, judged by the host as its connection opens', async () => {
+    set(['tlsfail.test fail=tls']);
+    const r = await viaTunnel(
+      proxy.port,
+      https('/', 'tlsfail.test'),
+      readFileSync(proxy.ca.certFile, 'utf8'),
+    );
+    expect(r).toHaveProperty('error');
+    expect(await ended(dir)).toMatchObject({ method: 'CONNECT', how: 'failed', error: FAILED.tls });
+  });
+
+  it('takes what the probe takes, by the same rules', async () => {
+    for (const [word, host, path, taken] of MOCK_VECTORS) {
+      // nothing leaves the Mac: a request no rule takes fails
+      set([`${word} status=299`], { unmatched: 'fail' });
+      const r = await viaProxy(proxy.port, `http://${host}${path}`);
+      expect('status' in r && r.status === 299, `${word} on ${host}${path}`).toBe(taken);
+    }
+  });
+
+  it('slows and loses requests by the throttle', async () => {
+    set([], { throttle: { delayMs: [200, 200], down: 100_000, up: 0, loss: 0 } });
+    const before = Date.now();
+    expect(await viaProxy(proxy.port, http('/big'))).toMatchObject({ status: 200 });
+    // a wait of 200 ms, then 100 kB at 100 kB a second
+    expect(Date.now() - before).toBeGreaterThanOrEqual(1_100);
+    set([], { throttle: { delayMs: [0, 0], down: 0, up: 0, loss: 100 } });
+    expect(await viaProxy(proxy.port, http('/x'))).toHaveProperty('error');
+    expect(await ended(dir)).toMatchObject({ how: 'lost', error: FAILED.reset });
+  });
+
+  it("refuses the device's own address, sends a rule's way there, and passes a WebSocket on unread", async () => {
+    set([`ruled.test to=127.0.0.1:${web.http}`]);
+    expect(await viaProxy(proxy.port, `http://127.0.0.1:${web.http}/`)).toMatchObject({
+      status: 502,
+    });
+    expect(last(dir).error).toMatch(/127\.0\.0\.1 is the device's own address/);
+    expect(await viaProxy(proxy.port, `http://localhost:${proxy.port}/`)).toMatchObject({
+      status: 502,
+    });
+    expect(await viaProxy(proxy.port, http('/', 'ruled.test'))).toMatchObject({ status: 200 });
+    const upgraded = await raw(proxy.port, http('/socket', 'ws.test'), {
+      Upgrade: 'websocket',
+      Connection: 'Upgrade',
+    });
+    expect(upgraded).toMatch(/^HTTP\/1\.1 101 [\s\S]*echo$/);
+    expect(probeUnseen(log(dir))).toEqual({ unseen: { websocket: 1 } });
+  });
+
+  it('ends by itself once its folder has gone', async () => {
+    const other = folder();
+    const p = await proxyFor(other);
+    tell(other, { bodies: false, rules: [] });
+    const { rmSync } = await import('node:fs');
+    rmSync(other, { recursive: true, force: true });
+    await p.closed;
+    expect(await viaProxy(p.port, http('/x'))).toHaveProperty('error');
+  });
+});

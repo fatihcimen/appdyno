@@ -1,5 +1,6 @@
 import { must } from '@appdyno/core';
 import { describe, expect, it } from 'vitest';
+import { MOCK_VECTORS } from '@appdyno/testing/mock-vectors.js';
 import { toMaestro, flowText, mockRule, parseFlow } from '../src/index.js';
 
 const rule = (line: string) => mockRule(must(parseFlow(`mock ${line}`).steps[0], 'a step'));
@@ -8,22 +9,7 @@ const takes = (pattern: string | undefined, text: string) =>
 
 describe('a mock step', () => {
   it('takes a request by its host and path, where a star is any run', () => {
-    // [the rule's first word, a host, a path, taken]
-    const vectors: [string, string, string, boolean][] = [
-      ['api.example.com', 'api.example.com', '/any/path', true],
-      ['api.example.com', 'www.api.example.com', '/', false],
-      ['*.example.com', 'api.example.com', '/', true],
-      ['*.example.com', 'example.com', '/', false],
-      ['API.Example.com/v1/items', 'api.example.com', '/v1/items', true],
-      ['api.example.com/v1/items', 'api.example.com', '/v1/items/7', false],
-      ['api.example.com/v1/items*', 'api.example.com', '/v1/items/7', true],
-      ['api.example.com/v1/*/photo', 'api.example.com', '/v1/7/photo', true],
-      ['api.example.com/a.b', 'api.example.com', '/aXb', false],
-      ['127.0.0.1:8080/x', '127.0.0.1:8080', '/x', true],
-      ['*', 'anything.test', '/whatever', true],
-      ['*/health', 'anything.test', '/health', true],
-    ];
-    for (const [word, host, path, taken] of vectors) {
+    for (const [word, host, path, taken] of MOCK_VECTORS) {
       const r = rule(`${word} status=200`);
       expect(takes(r.host, host) && takes(r.path, path), `${word} on ${host}${path}`).toBe(taken);
     }

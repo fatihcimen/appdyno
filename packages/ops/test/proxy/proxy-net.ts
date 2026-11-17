@@ -1,0 +1,229 @@
+import { execFile } from 'node:child_process';
+import { mkdirSync, mkdtempSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import {
+  createServer,
+  request,
+  type IncomingMessage,
+  type Server,
+  type ServerResponse,
+} from 'node:http';
+import { createServer as createHttpsServer } from 'node:https';
+import { connect, type AddressInfo, type LookupFunction, type Socket } from 'node:net';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { connect as tlsConnect } from 'node:tls';
+import { promisify } from 'node:util';
+import type { NetworkControl } from '@appdyno/core';
+import { startProxy, type ProxyOptions, type RunningProxy } from '../../src/proxy/server.js';
+import { sessionCa } from '../../src/proxy/tls.js';
+
+/** Every name is this Mac, where the test's servers listen. */
+export const testLookup: LookupFunction = (_host, options, done) => {
+  if ((options as { all?: boolean }).all)
+    (done as unknown as (e: null, a: { address: string; family: number }[]) => void)(null, [
+      { address: '127.0.0.1', family: 4 },
+    ]);
+  else done(null, '127.0.0.1', 4);
+};
+
+export function tell(dir: string, control: NetworkControl) {
+  writeFileSync(join(dir, 'control.json.new'), JSON.stringify(control));
+  renameSync(join(dir, 'control.json.new'), join(dir, 'control.json'));
+}
+
+/** A folder for a capture, as `captureFolder` makes one, told what the test says. */
+export function folder(control: NetworkControl = { bodies: true, rules: [] }) {
+  const dir = mkdtempSync(join(tmpdir(), 'appdyno-proxy-'));
+  mkdirSync(join(dir, 'bodies'));
+  tell(dir, control);
+  return dir;
+}
+
+export const log = (dir: string) => readFileSync(join(dir, 'log.jsonl'), 'utf8');
+
+const listen = (s: Server) =>
+  new Promise<number>((r) => s.listen(0, '127.0.0.1', () => r((s.address() as AddressInfo).port)));
+
+/** What a test's server answers: a big text, a request said back as JSON; a WebSocket's upgrade, then an echo. */
+function respond(req: IncomingMessage, res: ServerResponse) {
+  const parts: Buffer[] = [];
+  req.on('data', (c: Buffer) => parts.push(c));
+  req.on('end', () => {
+    const body = Buffer.concat(parts).toString();
+    if (req.url === '/big') {
+      res.writeHead(200, { 'Content-Type': 'text/plain', 'Content-Length': '100000' });
+      res.end('x'.repeat(100_000));
+      return;
+    }
+    const said = JSON.stringify({ path: req.url, method: req.method, body });
+    res.writeHead(200, {
+      'Content-Type': 'application/json',
+      'Content-Length': String(said.length),
+    });
+    res.end(said);
+  });
+}
+
+function upgraded(_: IncomingMessage, socket: Socket) {
+  socket.write(
+    'HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n\r\necho',
+  );
+  socket.end();
+}
+
+/** A server for every host: plain on one port, TLS on another, with a certificate of a CA of its own. */
+export async function origin() {
+  const caDir = mkdtempSync(join(tmpdir(), 'appdyno-origin-'));
+  const ca = await sessionCa(caDir);
+  const plain = createServer(respond).on('upgrade', upgraded);
+  const secure = createHttpsServer(
+    {
+      SNICallback: (name, cb) =>
+        void ca.leaf(name).then(
+          (c) => cb(null, c),
+          (e: unknown) => cb(e as Error),
+        ),
+    },
+    respond,
+  );
+  const [http, https] = await Promise.all([listen(plain), listen(secure)]);
+  return {
+    http,
+    https,
+    ca: readFileSync(ca.certFile, 'utf8'),
+    close: () => {
+      for (const s of [plain, secure]) {
+        s.closeAllConnections();
+        s.close();
+      }
+    },
+  };
+}
+
+export type Answer =
+  | { status: number; headers: Record<string, string | string[] | undefined>; body: string }
+  | { error: string };
+
+const collect = (res: IncomingMessage, done: (a: Answer) => void) => {
+  const parts: Buffer[] = [];
+  res.on('data', (c: Buffer) => parts.push(c));
+  res.on('end', () =>
+    done({
+      status: res.statusCode ?? 0,
+      headers: res.headers,
+      body: Buffer.concat(parts).toString(),
+    }),
+  );
+  res.on('error', (e) => done({ error: e.message }));
+};
+
+/** A plain request through the proxy, as an app that keeps the system's proxy sends one. */
+export function viaProxy(
+  port: number,
+  url: string,
+  o: { method?: string; headers?: Record<string, string>; body?: string } = {},
+): Promise<Answer> {
+  return new Promise((resolve) => {
+    const r = request({
+      host: '127.0.0.1',
+      port,
+      method: o.method ?? 'GET',
+      path: url,
+      headers: { Host: new URL(url).host, ...o.headers },
+      agent: false,
+    });
+    r.on('response', (res) => collect(res, resolve));
+    r.on('error', (e) => resolve({ error: e.message }));
+    r.end(o.body);
+  });
+}
+
+/** An HTTPS request through the proxy's tunnel, by a client that trusts `ca`. */
+export function viaTunnel(
+  port: number,
+  url: string,
+  ca: string,
+  o: { method?: string; body?: string } = {},
+): Promise<Answer> {
+  const u = new URL(url);
+  return new Promise((resolve) => {
+    const c = request({
+      host: '127.0.0.1',
+      port,
+      method: 'CONNECT',
+      path: `${u.hostname}:${u.port || 443}`,
+      agent: false,
+    });
+    c.on('error', (e) => resolve({ error: e.message }));
+    c.on('connect', (res, socket) => {
+      if (res.statusCode !== 200) {
+        resolve({ status: res.statusCode ?? 0, headers: res.headers, body: '' });
+        return;
+      }
+      const secure = tlsConnect({ socket, servername: u.hostname, ca });
+      secure.on('error', (e: Error) => resolve({ error: e.message }));
+      const r = request({
+        createConnection: () => secure,
+        method: o.method ?? 'GET',
+        path: `${u.pathname}${u.search}`,
+        headers: { Host: u.host },
+      });
+      r.on('response', (out) =>
+        collect(out, (a) => {
+          resolve(a);
+          secure.destroy();
+        }),
+      );
+      r.on('error', (e) => resolve({ error: e.message }));
+      r.end(o.body);
+    });
+    c.end();
+  });
+}
+
+/** A request written by hand to the proxy, and all that comes back until it closes or a second has passed. */
+export function raw(port: number, url: string, headers: Record<string, string> = {}) {
+  return new Promise<string>((resolve) => {
+    const s = connect(port, '127.0.0.1');
+    let got = '';
+    s.on('data', (d: Buffer) => (got += d.toString()));
+    s.on('error', () => undefined);
+    s.on('close', () => resolve(got));
+    setTimeout(() => s.destroy(), 1_000);
+    const lines = [
+      `GET ${url} HTTP/1.1`,
+      `Host: ${new URL(url).host}`,
+      ...Object.entries(headers).map(([k, v]) => `${k}: ${v}`),
+    ];
+    s.write(`${lines.join('\r\n')}\r\n\r\n`);
+  });
+}
+
+const run = promisify(execFile);
+
+/** curl through the proxy, trusting only `ca`: it refuses the capture's certificate in its handshake. */
+export const curl = (port: number, url: string, ca: string) => {
+  const file = join(mkdtempSync(join(tmpdir(), 'appdyno-ca-')), 'ca.pem');
+  writeFileSync(file, ca);
+  return run('/usr/bin/curl', [
+    '-sS',
+    '--max-time',
+    '10',
+    '-o',
+    '/dev/null',
+    '-w',
+    '%{http_code}',
+    '--cacert',
+    file,
+    '--proxy',
+    `http://127.0.0.1:${port}`,
+    url,
+  ]).then(
+    (r) => r.stdout,
+    (e: unknown) => `error: ${(e as { stderr?: string }).stderr ?? ''}`,
+  );
+};
+
+/** A proxy on a folder for a test, every name this Mac, a failure that holds held a short while. */
+export const proxyFor = (dir: string, o: Partial<ProxyOptions> = {}): Promise<RunningProxy> =>
+  startProxy({ dir, lookup: testLookup, holdMs: 1_000, ...o });

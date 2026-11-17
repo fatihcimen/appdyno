@@ -1,0 +1,116 @@
+import { appendFileSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { brotliDecompressSync, constants, gunzipSync, inflateSync } from 'node:zlib';
+import type { NetworkControl } from '@appdyno/core';
+
+/** A text body is kept to here, and all the bodies of a capture to there: the probe's own caps. */
+export const BODY_CAP = 64 * 1024;
+const CAPTURE_CAP = 20 * 1024 * 1024;
+
+/** A type whose body is kept as text: the probe's own list. */
+export const isText = (type: string | undefined) =>
+  !!type && /^text\/|json|xml|javascript|x-www-form-urlencoded|graphql/i.test(type);
+
+/** A body as it came, read as the app reads it: what a server compressed, opened, as far as the part kept goes. */
+function opened(body: Buffer, encoding: string | undefined) {
+  const partial = { finishFlush: constants.Z_SYNC_FLUSH };
+  try {
+    switch (encoding?.trim().toLowerCase()) {
+      case 'gzip':
+        return gunzipSync(body, partial);
+      case 'deflate':
+        return inflateSync(body, partial);
+      case 'br':
+        return brotliDecompressSync(body, { finishFlush: constants.BROTLI_OPERATION_FLUSH });
+      default:
+        return body;
+    }
+  } catch {
+    return undefined;
+  }
+}
+
+/** One side of a request as the detail keeps it: its headers, and its body's text where its type is one. */
+export type Side = {
+  headers: Record<string, string>;
+  type?: string | undefined;
+  body?: Buffer | undefined;
+  size: number;
+};
+
+/**
+ * The capture's folder, written as the simulator's probe writes it, so that one reader reads both: `log.jsonl`, a line
+ * as each request starts and one as it ends, by its number; `bodies/<pid>-<n>.json` for what is kept; and
+ * `control.json` read again whenever it changes, until it is gone, from when on the capture does nothing more.
+ */
+export class Folder {
+  private changed = '';
+  private told: NetworkControl | undefined;
+  private kept = 0;
+  private details = 0;
+
+  constructor(readonly dir: string) {}
+
+  /** What it is told now; nothing once its control file is gone. A file half written: what held before holds. */
+  control(): NetworkControl | undefined {
+    const file = join(this.dir, 'control.json');
+    let at: string;
+    try {
+      // a new file moved into place, or one written again within a millisecond, is another
+      const s = statSync(file, { bigint: true });
+      at = `${s.ino}-${s.mtimeNs}`;
+    } catch {
+      return (this.told = undefined);
+    }
+    if (at === this.changed && this.told) return this.told;
+    try {
+      this.told = JSON.parse(readFileSync(file, 'utf8')) as NetworkControl;
+      this.changed = at;
+    } catch {
+      this.told ??= { bodies: false, rules: [] };
+    }
+    return this.told;
+  }
+
+  /** A line of the log, in one write of a file opened to append: the lines of requests at once do not mix. */
+  line(entry: object) {
+    try {
+      appendFileSync(join(this.dir, 'log.jsonl'), `${JSON.stringify(entry)}\n`, { mode: 0o600 });
+    } catch {
+      // the folder went with a stop: what is under way ends with nothing more written
+    }
+  }
+
+  /** A request's headers and bodies kept, within the caps; the name its last line gives them by. */
+  keep(request: Side, response: Side & { encoding?: string | undefined }) {
+    const detail: Record<string, unknown> = {
+      requestHeaders: request.headers,
+      responseHeaders: response.headers,
+    };
+    const body = (key: string, side: Side, body: Buffer | undefined) => {
+      detail[`${key}BodySize`] = side.size;
+      if (!body?.length || !isText(side.type)) return;
+      if (this.kept + body.length > CAPTURE_CAP) {
+        detail.note = "over the capture's 20 MB of bodies: not kept";
+        return;
+      }
+      this.kept += body.length;
+      // a cut may fall inside a character: the decoder then ends with the one before
+      detail[`${key}Body`] = new TextDecoder()
+        .decode(body.subarray(0, BODY_CAP))
+        .replace(/�+$/, '');
+    };
+    body('request', request, request.body);
+    body('response', response, response.body && opened(response.body, response.encoding));
+    const name = `${process.pid}-${++this.details}`;
+    try {
+      writeFileSync(join(this.dir, 'bodies', `${name}.json`), JSON.stringify(detail), {
+        mode: 0o600,
+        flag: 'wx',
+      });
+      return name;
+    } catch {
+      return undefined;
+    }
+  }
+}

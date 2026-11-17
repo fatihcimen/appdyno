@@ -1,0 +1,103 @@
+import { X509Certificate } from 'node:crypto';
+import type { lookup } from 'node:dns';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { gzipSync } from 'node:zlib';
+import { describe, expect, it } from 'vitest';
+import { Folder } from '../../src/proxy/folder.js';
+import { guardedLookup, isLoopback } from '../../src/proxy/reach.js';
+import { sessionCa, WRONG_HOST } from '../../src/proxy/tls.js';
+
+const fresh = () => mkdtempSync(join(tmpdir(), 'appdyno-proxy-parts-'));
+
+describe("a capture's CA", () => {
+  it('signs a certificate a client checks against it, for the host asked, its files this user’s alone', async () => {
+    const dir = fresh();
+    const ca = await sessionCa(dir);
+    expect(ca.name).toMatch(/^appdyno session [0-9a-f]{8}$/);
+    const root = new X509Certificate(readFileSync(ca.certFile));
+    expect(root.ca).toBe(true);
+    expect(root.subject).toBe(`CN=${ca.name}`);
+    expect(ca.sha256).toBe(root.fingerprint256);
+    // a week, and no more
+    expect(Date.parse(root.validTo) - Date.now()).toBeLessThan(7.1 * 86_400_000);
+    // asked for at once, made once
+    const [a, b] = [ca.leaf('api.example.test'), ca.leaf('API.example.test')];
+    expect(a).toBe(b);
+    await a;
+    await ca.leaf('192.0.2.7');
+    const leaves = readdirSync(join(dir, 'ca')).filter((f) => /^[0-9a-f]{16}\.pem$/.test(f));
+    const certs = leaves.map((f) => new X509Certificate(readFileSync(join(dir, 'ca', f))));
+    expect(certs.map((c) => c.verify(root.publicKey))).toEqual([true, true]);
+    expect(certs.some((c) => c.checkHost('api.example.test'))).toBe(true);
+    expect(certs.some((c) => c.checkIP('192.0.2.7'))).toBe(true);
+    for (const f of readdirSync(join(dir, 'ca')))
+      expect(statSync(join(dir, 'ca', f)).mode & 0o077, f).toBe(0);
+    // what would be more than a host goes nowhere near openssl's configuration
+    await expect(ca.leaf('a.test\nsubjectAltName = DNS:*')).rejects.toThrow(/not a host/);
+    expect(WRONG_HOST.endsWith('.invalid')).toBe(true);
+  });
+});
+
+describe("the proxy's folder", () => {
+  it('keeps text bodies to their cap, opened where a server compressed them, and stops at 20 MB', () => {
+    const dir = fresh();
+    mkdirSync(join(dir, 'bodies'));
+    const f = new Folder(dir);
+    const json = Buffer.from('{"ok":true}');
+    const name = f.keep(
+      { headers: { A: '1' }, type: 'application/json', body: json, size: json.length },
+      { headers: {}, type: 'text/plain', body: gzipSync('opened'), size: 26, encoding: 'gzip' },
+    );
+    const d = JSON.parse(
+      readFileSync(join(dir, 'bodies', `${String(name)}.json`), 'utf8'),
+    ) as Record<string, unknown>;
+    expect(d).toMatchObject({
+      requestBody: '{"ok":true}',
+      responseBody: 'opened',
+      responseBodySize: 26,
+    });
+    const picture = f.keep(
+      { headers: {}, size: 0 },
+      { headers: {}, type: 'image/png', body: Buffer.alloc(10), size: 10 },
+    );
+    expect(
+      JSON.parse(readFileSync(join(dir, 'bodies', `${String(picture)}.json`), 'utf8')),
+    ).not.toHaveProperty('responseBody');
+    const full = Buffer.alloc(64 * 1024, 'a');
+    let note: unknown;
+    for (let i = 0; i < 330 && note === undefined; i++) {
+      const kept = f.keep(
+        { headers: {}, size: 0 },
+        { headers: {}, type: 'text/plain', body: full, size: full.length },
+      );
+      note = (
+        JSON.parse(readFileSync(join(dir, 'bodies', `${String(kept)}.json`), 'utf8')) as {
+          note?: string;
+        }
+      ).note;
+    }
+    expect(note).toBe("over the capture's 20 MB of bodies: not kept");
+  });
+});
+
+describe('where the proxy sends', () => {
+  it("takes a name that leads to this Mac's loopback for none", async () => {
+    const answering = (address: string): typeof lookup =>
+      ((_: string, __: unknown, done: (e: null, a: string, f: number) => void) =>
+        done(null, address, 4)) as unknown as typeof lookup;
+    const ask = (address: string) =>
+      new Promise<string>((resolve) =>
+        guardedLookup(answering(address))('a.test', {}, (e, a) =>
+          resolve(e ? e.message : typeof a === 'string' ? a : JSON.stringify(a)),
+        ),
+      );
+    expect(await ask('192.0.2.7')).toBe('192.0.2.7');
+    expect(await ask('127.0.0.1')).toBe("a.test leads to this Mac's own address");
+    expect(['localhost', 'x.localhost', '127.1.2.3', '[::1]', '0.0.0.0'].every(isLoopback)).toBe(
+      true,
+    );
+    expect(['10.0.2.2', 'localhost.test', '192.168.1.2'].some(isLoopback)).toBe(false);
+  });
+});
