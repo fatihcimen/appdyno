@@ -17,7 +17,7 @@ Başka cihazlar da bağlı olabileceği için `APPDYNO_DEVICE` cihazı `appdyno 
 
 ## Yapılandırma
 
-Bir seferde bir dosya: ikinci bir dosya da cihazı açar ve `DEVICE_CLAIMED` ile reddedilirdi. Bir cihazın ajanının ilk başlatılması yavaş bir makinede bir dakika sürebilir; bu yüzden fixture'ın kurulumuna üç dakika verilir.
+Bir seferde bir dosya: ikinci bir dosya da cihazı açar ve `DEVICE_CLAIMED` ile reddedilirdi. Bir dosyanın ilk testi fixture'ını da bekler; bir cihazın ajanının ilk başlatılması yavaş bir makinede bir dakika ya da daha uzun, iOS runner'ı orada derleniyorsa daha da uzun sürebilir; bu yüzden her teste üç dakika verilir.
 
 ```ts
 import { defineConfig } from 'vitest/config';
@@ -26,9 +26,8 @@ export default defineConfig({
   test: {
     // one device: one file at a time, as a second would find it held
     fileParallelism: false,
-    // the first start of a device's agent takes a minute on a slow machine
-    hookTimeout: 180_000,
-    testTimeout: 120_000,
+    // a file's first test waits for its fixture too, and a device's agent can take minutes to start the first time
+    testTimeout: 180_000,
   },
 });
 ```
@@ -128,4 +127,4 @@ assert id=result check=text equals="Sent: Grace Hopper"
 
 ## CI'da
 
-`node scripts/sim-smoke.mjs` bu klasörü kendine ait bir projeye kopyalar, deponun build ettiği paketi npm'in kurduğu düzende içine koyar ve kendi durumlarından sonra kendi simulator'ında çalıştırır. Sayıları smoke'un `device-summary.md` dosyasındadır; başarısız olan ya da çalışmayan bir testi job'ı başarısız kılar.
+`node scripts/sim-smoke.mjs` bu klasörü kendine ait bir projeye kopyalar, deponun build ettiği paketi npm'in kurduğu düzende içine koyar ve onu, kendi durumlarından sonra kendi simulator'ında, durumların çalıştığı iOS runner'ıyla çalıştırır; yayımlanmış bir paket kendi runner'ını indirir. Sayıları smoke'un `device-summary.md` dosyasındadır; başarısız olan ya da çalışmayan bir testi job'ı başarısız kılar.

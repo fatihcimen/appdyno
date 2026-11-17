@@ -4,8 +4,7 @@ export default defineConfig({
   test: {
     // one device: one file at a time, as a second would find it held
     fileParallelism: false,
-    // the first start of a device's agent takes a minute on a slow machine
-    hookTimeout: 180_000,
-    testTimeout: 120_000,
+    // a file's first test waits for its fixture too, and a device's agent can take minutes to start the first time
+    testTimeout: 180_000,
   },
 });

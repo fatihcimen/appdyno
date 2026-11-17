@@ -17,7 +17,7 @@ APPDYNO_DEVICE=<serial> npm test
 
 ## The config
 
-One file at a time: a second file would open the device too, and be refused `DEVICE_CLAIMED`. The first start of a device's agent can take a minute on a slow machine, so the fixture's setup is given three.
+One file at a time: a second file would open the device too, and be refused `DEVICE_CLAIMED`. A file's first test also waits for its fixture, and the first start of a device's agent can take a minute or more on a slow machine, more where the iOS runner is built there, so each test is given three.
 
 ```ts
 import { defineConfig } from 'vitest/config';
@@ -26,9 +26,8 @@ export default defineConfig({
   test: {
     // one device: one file at a time, as a second would find it held
     fileParallelism: false,
-    // the first start of a device's agent takes a minute on a slow machine
-    hookTimeout: 180_000,
-    testTimeout: 120_000,
+    // a file's first test waits for its fixture too, and a device's agent can take minutes to start the first time
+    testTimeout: 180_000,
   },
 });
 ```
@@ -128,4 +127,4 @@ assert id=result check=text equals="Sent: Grace Hopper"
 
 ## In CI
 
-`node scripts/sim-smoke.mjs` copies this folder into a project of its own, puts in it the package the repository built, laid out as npm installs it, and runs it on its simulator after its cases. Its counts are in the smoke's `device-summary.md`, and a test of it that failed or did not run fails the job.
+`node scripts/sim-smoke.mjs` copies this folder into a project of its own, puts in it the package the repository built, laid out as npm installs it, and runs it on its simulator after its cases, with the iOS runner the cases ran, as a released package fetches its own. Its counts are in the smoke's `device-summary.md`, and a test of it that failed or did not run fails the job.

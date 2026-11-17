@@ -66,7 +66,9 @@ const SUITES = Object.keys(CASES).map((name) => `device-tests/${name}.test.ts`);
 const TITLES = Object.values(CASES).flat();
 /** The cases alone, by the end of a test's whole name. */
 const ONLY = `(?:${TITLES.map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})$`;
-const FIXTURE_APP = 'ios/.derived/Build/Products/Debug-iphonesimulator/Fixture.app';
+/** What the build below leaves: the runner and the fixture. */
+const PRODUCTS = 'ios/.derived/Build/Products';
+const FIXTURE_APP = `${PRODUCTS}/Debug-iphonesimulator/Fixture.app`;
 /** The library's example under a test runner, and how many tests it has: one that skipped itself passes vitest. */
 const EXAMPLE = { dir: 'docs/examples/vitest', tests: 3 };
 
@@ -305,7 +307,8 @@ function main() {
         ...['exec', 'vitest', 'run', '--root', String(project)],
         ...['--config', join(String(project), 'vitest.config.ts'), ...json(exampleReport)],
       ],
-      { ...env, APPDYNO_DEVICE: udid, ...helpers },
+      // the runner the cases ran, as a released package fetches its own: one not released would build it again
+      { ...env, APPDYNO_DEVICE: udid, APPDYNO_IOS_PRODUCTS: join(repo, PRODUCTS), ...helpers },
     );
   // what its runTests wrote, a failure's screen among it, goes with the run
   const left = project && join(project, 'appdyno-artifacts');

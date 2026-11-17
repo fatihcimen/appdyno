@@ -36,7 +36,7 @@ for word in "$@"; do
   if [ "$prev" = --root ]; then
     report=example.json
     code=$FAKE_EXAMPLE
-    echo "example in a project with: $(ls "$word/node_modules" | tr '\n' ' ')device=$APPDYNO_DEVICE" >>"$FAKE/log"
+    echo "example in a project with: $(ls "$word/node_modules" | tr '\n' ' ')device=$APPDYNO_DEVICE runner=$APPDYNO_IOS_PRODUCTS" >>"$FAKE/log"
   fi
   prev=$word
 done
@@ -140,7 +140,9 @@ describe('the simulator smoke', () => {
     expect(r.summary).toContain('Commit `abc`. 21 cases of 4 suites.');
     expect(r.summary).toContain('| ios.test.ts | 10 | 0 | 0 | 61 |');
     // the library's example after them, on the same simulator, in a project with the package as npm installs it
-    expect(r.log).toContain('example in a project with: appdyno vitest device=FAKE-UDID');
+    expect(r.log).toContain(
+      `example in a project with: appdyno vitest device=FAKE-UDID runner=${join(root, 'ios/.derived/Build/Products')}`,
+    );
     expect(r.summary).toContain(
       "The library's Vitest example, 3 tests: 3 passed, 0 failed, 0 skipped.",
     );
