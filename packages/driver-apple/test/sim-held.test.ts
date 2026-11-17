@@ -9,10 +9,10 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { cannot } from '@appdyno/core';
+import { cannot, probeEntries, probeUnseen } from '@appdyno/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { holdAppLanguage } from '../src/manage.js';
-import { SimulatorNetwork, probeEntries, probeUnseen } from '../src/network.js';
+import { SimulatorNetwork } from '../src/network.js';
 import { IosSimulatorPerf } from '../src/perf.js';
 import { ProbedFrames } from '../src/sim-frames.js';
 import { HeldLaunches, heldLaunch, joinEnv } from '../src/sim-held.js';
