@@ -1,3 +1,9 @@
+/** How long a wait for a pool device or the host lasts where none is given: a client's call has a short limit. */
+export const WAIT_MS = 60_000;
+
+/** The same for a person's command line and a program's own, which no client cuts short. */
+export const OWN_WAIT_MS = 300_000;
+
 /** How a person is reached, and what a client is called to one. */
 export type Person = {
   /** A server run --silent: a request for a person sounds nowhere, in a window or out of one. */
@@ -42,6 +48,15 @@ export type ContextOptions = {
   /** Whole URLs in a timeline, query and all, from a person's own flag: it is a file that gets sent to people. */
   fullUrls?: boolean;
   claims?: Claims;
+  /**
+   * How long a wait for what another process holds lasts, in ms, as a person gave it: a free device of the pool, the
+   * host for a measure, and a device named by its serial, which with none given is refused at once.
+   */
+  waitMs?: number;
+  /** The same for a pool device and the host where none was given: `WAIT_MS` unless said. */
+  defaultWaitMs?: number;
+  /** Where a person who reads no client's progress is told what a wait is for: a command line's own lines. */
+  say?: (line: string) => void;
   /** This process as a holder and as the owner of what a session leaves, as it is shown. */
   tool?: string;
   /** This tool's version, as a test run's record names it. */

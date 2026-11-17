@@ -4,6 +4,7 @@ import {
   kindOf,
   must,
   readState,
+  reportProgress,
   stateDir,
   thisOwner,
   writeState,
@@ -14,13 +15,14 @@ import {
 } from '@appdyno/core';
 import { DEFAULT_TRACE_LIMIT_GB } from '@appdyno/perf';
 import { z } from 'zod';
-import { claim, holder, release } from './claims.js';
+import { holder, release } from './claims.js';
 import { endSession, leftHere, sweep, type Taken } from './leftovers.js';
 import { inputGuard } from './apps-guard.js';
-import type { ContextOptions, Person } from './context-options.js';
+import { WAIT_MS, type ContextOptions, type Person } from './context-options.js';
 import { DeviceOpener } from './device-open.js';
 import { noticePerson } from './mirror/notice.js';
 import { APP_ID, byPerson, checkApp, checkLaunch, type Policy } from './policy.js';
+import { claimNamed, isPoolName, leasePool } from './pool.js';
 import { Session } from './session.js';
 import { refused, ToolError } from './tool.js';
 
@@ -161,10 +163,11 @@ export class ServerContext {
   }
 
   /**
-   * Opens `serial` (starting its agent) and makes it the default device. `launching`: the app a first call
-   * goes on to launch.
+   * Opens `asked` (starting its agent) and makes it the default device: a serial, or a pool name, which is a free device
+   * of the pool leased for this context. `launching`: the app a first call goes on to launch.
    */
-  async use(serial: string, app?: string, share = false, launching?: string): Promise<Session> {
+  async use(asked: string, app?: string, share = false, launching?: string): Promise<Session> {
+    const serial = isPoolName(asked) ? await this.pooled(asked, share) : asked;
     this.checkDevice(serial);
     if (app) checkApp(this.policy, app);
     let s = this.sessions.get(serial);
@@ -188,6 +191,62 @@ export class ServerContext {
 
   private letGo(serial: string) {
     if (this.held.delete(serial)) release(serial);
+    for (const [asked, leased] of this.leased) if (leased === serial) this.leased.delete(asked);
+  }
+
+  /** What a wait for a device says: in a call's progress, and to a person on the command line. */
+  readonly say = (line: string) => {
+    reportProgress(line);
+    this.options.say?.(line);
+  };
+
+  /** How long a wait for a free pool device, or for the host to measure on, lasts. */
+  get waitsMs(): number {
+    return this.options.waitMs ?? this.options.defaultWaitMs ?? WAIT_MS;
+  }
+
+  /** How long the lease of each device waited in line, where it did. */
+  readonly queued = new Map<string, number>();
+
+  /** The device leased for a pool name, by that name, while it is held: the same one each time it is asked. */
+  private readonly leased = new Map<string, string>();
+
+  private readonly leasing = new Map<string, Promise<string>>();
+
+  private pooled(asked: string, share: boolean): Promise<string> {
+    if (share)
+      throw new ToolError(
+        'share is for a device named by its serial: a pool name leases a free one',
+        'INVALID_ARGUMENT',
+        'leave out share',
+      );
+    const had = this.leased.get(asked);
+    if (had) return Promise.resolve(had);
+    // calls come in parallel: the first leases, the others wait for it
+    const leasing =
+      this.leasing.get(asked) ??
+      this.lease(asked)
+        .then((serial) => {
+          this.leased.set(asked, serial);
+          return serial;
+        })
+        .finally(() => this.leasing.delete(asked));
+    this.leasing.set(asked, leasing);
+    return leasing;
+  }
+
+  /** A free device of the pool name `asked`, held for this context: a device of its own each time, waited for in line. */
+  async lease(asked: string): Promise<string> {
+    const { serial, queuedMs } = await leasePool(this, asked, {
+      tool: this.options.tool ?? 'appdyno',
+      how: this.options.claims?.how,
+      waitMs: this.waitsMs,
+      say: this.say,
+    });
+    this.held.add(serial);
+    this.allowAs(serial);
+    this.queued.set(serial, queuedMs);
+    return serial;
   }
 
   private async start(
@@ -197,10 +256,18 @@ export class ServerContext {
     launching: string | undefined,
   ) {
     const saved = this.saved?.serial === serial ? this.saved : undefined;
-    const holds = this.options.claims && !share && !this.options.claims.share;
+    // a leased device is held already
+    const holds =
+      this.options.claims && !share && !this.options.claims.share && !this.held.has(serial);
     const tool = this.options.tool ?? 'appdyno';
     if (holds) {
-      await claim(serial, tool, this.options.claims?.how);
+      const queuedMs = await claimNamed(serial, {
+        tool,
+        how: this.options.claims?.how,
+        waitMs: this.options.waitMs ?? 0,
+        say: this.say,
+      });
+      if (queuedMs !== undefined) this.queued.set(serial, queuedMs);
       this.held.add(serial);
     }
     const owner = this.options.storage?.remember ? undefined : thisOwner(tool);
@@ -209,7 +276,8 @@ export class ServerContext {
       await this.opener
         .open(serial, launching, app ?? this.options.app ?? saved?.app)
         .catch((e: unknown) => {
-          if (holds) this.letGo(serial);
+          // what this context held for it, by a claim or a lease, goes with it
+          this.letGo(serial);
           return refused(e);
         }),
       app ?? this.options.app ?? saved?.app,
@@ -266,9 +334,12 @@ export class ServerContext {
     return taken;
   }
 
-  /** The device in use or named, known with nothing opened. */
+  /** The device in use or named, known with nothing opened: a pool name is none until it is leased. */
   get selected(): string | undefined {
-    return this.currentSerial ?? this.options.device ?? this.saved?.serial;
+    const named = this.options.device;
+    if (this.currentSerial || !isPoolName(named))
+      return this.currentSerial ?? named ?? this.saved?.serial;
+    return this.leased.get(named);
   }
 
   /** A device's driver object, cold: nothing on the device has started. */
@@ -292,9 +363,10 @@ export class ServerContext {
     return this.use(await this.defaultSerial(), undefined, false, launching);
   }
 
-  /** The device a call means when it names none. Opens nothing. */
+  /** The device a call means when it names none. Opens nothing, but for a pool name's lease. */
   async defaultSerial(): Promise<string> {
     if (this.selected) return this.selected;
+    if (isPoolName(this.options.device)) return this.pooled(this.options.device, false);
     const ready = (await this.devices().catch(refused)).filter(
       (d) => d.ready && this.allowed(d.serial),
     );

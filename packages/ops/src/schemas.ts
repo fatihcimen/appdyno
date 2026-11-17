@@ -129,6 +129,8 @@ export const DevicesOut = z.object({
       allowed: z.boolean(),
       selected: z.boolean(),
       heldBy: z.object({ pid: z.number(), tool: z.string(), since: z.string() }).optional(),
+      /** A device of the pool, with how many wait for one of its kind. */
+      pool: z.object({ waiting: z.number().int() }).optional(),
       /** What a person must do before it can be driven. */
       blocked: z.object({ need: z.string(), title: z.string(), fix: z.string() }).optional(),
     }),
@@ -151,6 +153,8 @@ export const DeviceOut = z.object({
   foreground: z.string().optional(),
   agentStarted: z.boolean().optional(),
   app: z.string().optional(),
+  /** How long `use_device` waited in line for it, in ms, where it was leased or waited for. */
+  queuedMs: z.number().optional(),
 });
 
 export const ScreenshotOut = z.object({

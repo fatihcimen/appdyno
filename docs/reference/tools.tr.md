@@ -162,11 +162,11 @@ Ayrıntılar: [Performans ölçümü](perf.tr.md) ve [Performansı ölçmek](../
 
 ## Yalnızca bazı araçları listelemek
 
-Bir istemci her oturumda araç listesinin tümünü okur. `--toolsets` ile ya da ortamında `APPDYNO_TOOLSETS` ile başlatılan bir sunucu, yalnızca adı verilen grupları listeler; gruplar virgülle ayrılır: `appdyno mcp --toolsets core,network,perf`. Verilmezse her aracı listeler. Hiçbir grubun adı olmayan bir sözcük reddedilir ve sunucu başlamaz. Boyutlar, istemciye gönderilen listenin karakter sayısıdır; listenin tümü 26.894 karakterdir.
+Bir istemci her oturumda araç listesinin tümünü okur. `--toolsets` ile ya da ortamında `APPDYNO_TOOLSETS` ile başlatılan bir sunucu, yalnızca adı verilen grupları listeler; gruplar virgülle ayrılır: `appdyno mcp --toolsets core,network,perf`. Verilmezse her aracı listeler. Hiçbir grubun adı olmayan bir sözcük reddedilir ve sunucu başlamaz. Boyutlar, istemciye gönderilen listenin karakter sayısıdır; listenin tümü 26.955 karakterdir.
 
 | grup       | araçlar                                                                                                                                                                                         | boyut  |
 | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
-| `core`     | `list_devices`, `use_device`, `read_screen`, `take_screenshot`, `check_element`, `tap_screen`, `swipe_screen`, `type_text`, `press_key`, `run_steps`, `answer_alert`, `launch_app`, `open_link` | 10.074 |
+| `core`     | `list_devices`, `use_device`, `read_screen`, `take_screenshot`, `check_element`, `tap_screen`, `swipe_screen`, `type_text`, `press_key`, `run_steps`, `answer_alert`, `launch_app`, `open_link` | 10.135 |
 | `device`   | `manage_simulator`, `set_device`, `ask_person`, `show_mirror`                                                                                                                                   | 3.240  |
 | `apps`     | `manage_app`, `transfer_files`, `send_push`, `inspect_app`                                                                                                                                      | 3.645  |
 | `evidence` | `read_logs`, `check_screen`, `record_session`, `run_flow`                                                                                                                                       | 4.100  |
@@ -749,6 +749,8 @@ Bir simulator'da, bir uygulama verildiğinde ya da seçiliyken `locale`, bu arac
 ## Bir cihazı paylaşmak
 
 Bir cihazı yöneten süreç onu tutar: durum klasöründe pid'ini ve başlangıç zamanını taşıyan bir dosya. Ölü bir sahibin talebi geçersizdir. İkinci bir süreç, paylaşmak istemedikçe sahibin pid'i ve adıyla reddedilir: `share: true` ile `use_device`, iki komut satırından birinde `--share` ya da `APPDYNO_SHARE=1`.
+
+`use_device` seri numarası yerine bir pool adı alır: `pool:ios`, `pool:android` ya da ikisinden biri için `pool`. Pool, appdyno'nun paralel çalıştırmalar için yaptığı simulator'lar ve emulator'lardır; durum klasöründeki `pool/pool.json` onları listeler. Bir pool adı, onun hiçbir sürecin, bu süreç de dahil, tutmadığı ilk açık cihazını kiralar; böylece bir sunucudaki iki kiralama iki cihazdır, aynı ad yeniden sorulduğunda aynı cihaz verilir. Hepsi tutuluyorsa çağrı sırada bekler, önce gelen önce alır; ilerlemesi sıradaki yerini ve her birini kimin tuttuğunu söyler: `queued: 2nd of 3 for pool:ios; held: pool-a by pid 4121 (appdyno test) since …`. MCP üzerinden bir dakika bekler, sonra aynı satırla `DEVICE_CLAIMED` olarak reddedilir. Yanıttaki `queuedMs` ne kadar beklediğini söyler. Seri numarasıyla adlandırılan bir cihaz, eskisi gibi hemen reddedilir. `--allow-devices` altında bir pool adı, liste onu eşlemedikçe reddedilir, `pool` gibi; kiraladığı pool cihazına o zaman seri numarasıyla da izin verilir. `list_devices` pool'un bir cihazını `pool` olarak, onu bekleyenlerin sayısıyla işaretler.
 
 `list_devices` kimin neyi tuttuğunu gösterir. Daemon yoktur. Bitmiş bir sunucunun bıraktığını geri koyan süreç, bunu yaparken cihazı `appdyno put-back` olarak tutar; bu arada başlayan bir oturum onu en çok 40 s bekler, oysa başka her tutucu onu hemen reddettirir.
 

@@ -1,0 +1,202 @@
+import { execFileSync, spawn, type ChildProcess } from 'node:child_process';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { must, poolFile, type DeviceProvider } from '@appdyno/core';
+import { DEFAULT_POLICY, holder, ServerContext, type Policy } from '../../src/index.js';
+import { checkedOps, opCaller } from '@appdyno/testing/calls.js';
+import { FakeDevice } from '@appdyno/testing/fake-device.js';
+
+const was = process.env.APPDYNO_STATE_DIR;
+// claims and lines of their own: another test's devices are not this one's
+beforeAll(() => {
+  process.env.APPDYNO_STATE_DIR = mkdtempSync(join(tmpdir(), 'appdyno-lease-'));
+});
+afterAll(() => {
+  process.env.APPDYNO_STATE_DIR = was;
+});
+
+/** Pool devices by serial, each with its name, the booted ones listed by the fake driver beside one of no pool's. */
+const POOL = { 'emulator-5560': 'pool-a', 'emulator-5562': 'pool-b', 'emulator-5564': 'pool-c' };
+let booted = ['emulator-5560', 'emulator-5562'];
+
+const provider: DeviceProvider = {
+  list: () =>
+    Promise.resolve(
+      [...booted, 'emulator-5554'].map((serial) => ({ serial, state: 'device', ready: true })),
+    ),
+  handles: () => true,
+  open: (serial) => new FakeDevice(serial),
+};
+
+const contexts: ServerContext[] = [];
+const children: ChildProcess[] = [];
+
+beforeEach(() => {
+  booted = ['emulator-5560', 'emulator-5562'];
+  mkdirSync(dirname(poolFile()), { recursive: true });
+  writeFileSync(
+    poolFile(),
+    JSON.stringify({
+      devices: Object.entries(POOL).map(([serial, name]) => ({
+        serial,
+        platform: 'android',
+        name,
+        from: 'Pixel_9',
+        made: '2026-11-18T10:00:00.000Z',
+      })),
+    }),
+  );
+});
+
+afterEach(() => {
+  for (const ctx of contexts.splice(0)) ctx.close();
+  for (const c of children.splice(0)) c.kill('SIGKILL');
+});
+
+function server(o: { policy?: Partial<Policy>; said?: string[]; waitMs?: number } = {}) {
+  const ctx = new ServerContext({ ...DEFAULT_POLICY, ...o.policy }, [provider], {
+    claims: { share: false },
+    tool: 'appdyno mcp',
+    defaultWaitMs: o.waitMs ?? 1_500,
+    ...(o.waitMs !== undefined && { waitMs: o.waitMs }),
+    ...(o.said && { say: (line: string) => o.said?.push(line) }),
+  });
+  contexts.push(ctx);
+  return { ctx, call: opCaller(checkedOps(ctx)) };
+}
+
+/** A claim on `serial` by a live process of this test's, as another server's would be. */
+function heldElsewhere(serial: string) {
+  const child = spawn(process.execPath, ['-e', 'setTimeout(() => {}, 60000)']);
+  children.push(child);
+  const pid = must(child.pid, "the child's pid");
+  const started = execFileSync('ps', ['-o', 'lstart=', '-p', String(pid)], {
+    encoding: 'utf8',
+  }).trim();
+  const file = join(must(process.env.APPDYNO_STATE_DIR, 'the state'), 'claims', `${serial}.json`);
+  mkdirSync(dirname(file), { recursive: true });
+  writeFileSync(file, JSON.stringify({ pid, started, tool: 'appdyno test', since: '10:02' }));
+  return child;
+}
+
+const until = async (met: () => boolean) => {
+  for (let i = 0; i < 100 && !met(); i++) await new Promise((r) => setTimeout(r, 50));
+  expect(met()).toBe(true);
+};
+
+describe('a pool name', () => {
+  it('leases a free booted device, the same one asked again, another for a second lease here, and lists them', async () => {
+    const a = server();
+    const first = await a.call('use_device', { device: 'pool:android' });
+    expect(first.text).toContain('selected pool:android (emulator-5560)');
+    expect(first.data).toMatchObject({
+      serial: 'emulator-5560',
+      queuedMs: expect.any(Number) as unknown,
+    });
+    expect(holder('emulator-5560')).toMatchObject({ pid: process.pid, tool: 'appdyno mcp' });
+    expect((await a.call('use_device', { device: 'pool:android' })).data.serial).toBe(
+      'emulator-5560',
+    );
+    // another holder in this process is a holder all the same: a lease never takes what this one holds
+    const b = server();
+    expect((await b.call('use_device', { device: 'pool' })).data.serial).toBe('emulator-5562');
+    const listed = await a.call('list_devices');
+    expect(listed.data.devices.map((d) => [d.serial, d.pool])).toEqual([
+      ['emulator-5560', { waiting: 0 }],
+      ['emulator-5562', { waiting: 0 }],
+      ['emulator-5554', undefined],
+    ]);
+    expect(listed.text).toContain('emulator-5560 device  (emulator, pool) ← selected');
+  });
+
+  it('waits in line with every pool device held, first come first, saying its place, and is refused at its limit', async () => {
+    heldElsewhere('emulator-5560');
+    const other = heldElsewhere('emulator-5562');
+    const one: string[] = [];
+    const two: string[] = [];
+    const first = server({ said: one, waitMs: 20_000 }).call('use_device', {
+      device: 'pool:android',
+    });
+    await until(() => one.length > 0);
+    const second = server({ said: two, waitMs: 1_500 });
+    const refused = second.call('use_device', { device: 'pool:android' });
+    await until(() => two.length > 0);
+    expect(one[0]).toBe(
+      'queued: 1st of 1 for pool:android; held: pool-a by pid ' +
+        `${String(children[0]?.pid)} (appdyno test) since 10:02, pool-b by pid ${String(other.pid)} (appdyno test) since 10:02`,
+    );
+    expect(two[0]).toMatch(/^queued: 2nd of 2 for pool:android; held: pool-a by pid \d+/);
+    other.kill('SIGKILL');
+    const got = await first;
+    expect(got.data).toMatchObject({ serial: 'emulator-5562' });
+    expect(got.data.queuedMs).toBeGreaterThan(0);
+    const late = await refused;
+    expect(late).toMatchObject({ error: true, data: { code: 'DEVICE_CLAIMED' } });
+    expect(late.text).toContain('queued: 1st of 1 for pool:android; held: pool-a by pid');
+    expect(late.text).toContain('ask again, or name a device');
+  });
+
+  it('is refused at once with no pool, with none of it booted, with share, and off the allow list, --locked or not', async () => {
+    const { call } = server();
+    booted = [];
+    expect((await call('use_device', { device: 'pool:android' })).text).toContain(
+      'no android device of the pool is booted',
+    );
+    expect((await call('use_device', { device: 'pool:ios' })).text).toMatch(
+      /NOT_FOUND.*the pool has no ios device.*appdyno pool up makes them/s,
+    );
+    booted = ['emulator-5560'];
+    expect((await call('use_device', { device: 'pool', share: true })).data.code).toBe(
+      'INVALID_ARGUMENT',
+    );
+    for (const locked of [false, true]) {
+      const off = server({ policy: { devices: /^emulator-5554$/, locked } });
+      expect((await off.call('use_device', { device: 'pool:android' })).data.code).toBe(
+        'POLICY_DENIED',
+      );
+    }
+    // a list that names the pool lets in the device it leases, by its serial
+    const named = server({ policy: { devices: /^pool|^emulator-5554$/ } });
+    expect((await named.call('use_device', { device: 'pool' })).data.serial).toBe('emulator-5560');
+  });
+
+  it('is leased once by calls at once, where it is the default device', async () => {
+    const ctx = new ServerContext(DEFAULT_POLICY, [provider], {
+      claims: { share: false },
+      device: 'pool:android',
+    });
+    contexts.push(ctx);
+    expect(ctx.selected).toBeUndefined();
+    const sessions = await Promise.all([ctx.session(), ctx.session(), ctx.defaultSerial()]);
+    expect(sessions.map((s) => (typeof s === 'string' ? s : s.device.serial))).toEqual([
+      'emulator-5560',
+      'emulator-5560',
+      'emulator-5560',
+    ]);
+    expect(ctx.selected).toBe('emulator-5560');
+    expect(holder('emulator-5562')).toBeUndefined();
+    ctx.close();
+    expect(holder('emulator-5560')).toBeUndefined();
+  });
+});
+
+describe('a device named by its serial', () => {
+  it('is waited for in line where a wait is given, and refused at once where none is', async () => {
+    const child = heldElsewhere('emulator-5554');
+    const said: string[] = [];
+    const now = await server({}).call('use_device', { device: 'emulator-5554' });
+    expect(now.data.code).toBe('DEVICE_CLAIMED');
+    const waiting = server({ said, waitMs: 20_000 }).call('use_device', {
+      device: 'emulator-5554',
+    });
+    await until(() => said.length > 0);
+    expect(said[0]).toMatch(/^queued: 1st of 1 for emulator-5554; held: emulator-5554 by pid \d+/);
+    child.kill('SIGKILL');
+    expect((await waiting).data).toMatchObject({
+      serial: 'emulator-5554',
+      queuedMs: expect.any(Number) as unknown,
+    });
+  });
+});

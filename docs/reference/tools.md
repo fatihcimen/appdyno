@@ -162,11 +162,11 @@ More: [Performance](perf.md), and the guide [Measuring performance](../guides/pe
 
 ## Listing only some tools
 
-A client reads the whole list of tools in every session. A server started with `--toolsets`, or with `APPDYNO_TOOLSETS` in its environment, lists only the groups it names, with a comma between them, as `appdyno mcp --toolsets core,network,perf`. Left out, it lists every tool. A word that names no group is refused, and the server does not start. The sizes are characters of the list a client is sent; the whole list is 26,894.
+A client reads the whole list of tools in every session. A server started with `--toolsets`, or with `APPDYNO_TOOLSETS` in its environment, lists only the groups it names, with a comma between them, as `appdyno mcp --toolsets core,network,perf`. Left out, it lists every tool. A word that names no group is refused, and the server does not start. The sizes are characters of the list a client is sent; the whole list is 26,955.
 
 | group      | tools                                                                                                                                                                                           | size   |
 | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
-| `core`     | `list_devices`, `use_device`, `read_screen`, `take_screenshot`, `check_element`, `tap_screen`, `swipe_screen`, `type_text`, `press_key`, `run_steps`, `answer_alert`, `launch_app`, `open_link` | 10,074 |
+| `core`     | `list_devices`, `use_device`, `read_screen`, `take_screenshot`, `check_element`, `tap_screen`, `swipe_screen`, `type_text`, `press_key`, `run_steps`, `answer_alert`, `launch_app`, `open_link` | 10,135 |
 | `device`   | `manage_simulator`, `set_device`, `ask_person`, `show_mirror`                                                                                                                                   | 3,240  |
 | `apps`     | `manage_app`, `transfer_files`, `send_push`, `inspect_app`                                                                                                                                      | 3,645  |
 | `evidence` | `read_logs`, `check_screen`, `record_session`, `run_flow`                                                                                                                                       | 4,100  |
@@ -749,6 +749,8 @@ On a simulator, with an app given or selected, `locale` holds that app in a lang
 ## Sharing a device
 
 A process that drives a device holds it: a file in the state directory with its pid and start time. A dead owner's claim is free. A second process is refused with the owner's pid and name unless it asks to share: `use_device` with `share: true`, `--share` on either command line, or `APPDYNO_SHARE=1`.
+
+In place of a serial, `use_device` takes a pool name: `pool:ios`, `pool:android`, or `pool` for either. The pool is the simulators and emulators appdyno made for parallel runs, listed in `pool/pool.json` in its state folder. A pool name leases the first booted device of it that no process holds, this one included, so two leases in one server are two devices; asked again, it gives the same one. With every one held, the call waits in line, first come first, and its progress says its place and who holds each: `queued: 2nd of 3 for pool:ios; held: pool-a by pid 4121 (appdyno test) since …`. Over MCP it waits a minute, then is refused `DEVICE_CLAIMED` with that line. The answer's `queuedMs` says how long it waited. A device named by its serial is refused at once, as before. Under `--allow-devices` a pool name is refused unless the list matches it, as `pool` does; a pool device it leases is then allowed by its serial. `list_devices` marks a device of the pool `pool`, with how many wait for one.
 
 `list_devices` shows who holds what. There is no daemon. The process that puts back what an ended server left holds the device as `appdyno put-back` while it does, and a session that starts meanwhile waits for it, up to 40 s, where it is refused at once by any other holder.
 
