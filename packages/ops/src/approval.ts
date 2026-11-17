@@ -1,5 +1,5 @@
 import { callAsk, callYes, onLine } from '@appdyno/core';
-import { byPerson, type Policy } from './policy.js';
+import { byPerson, checkLocked, type Policy } from './policy.js';
 import type { Session } from './session.js';
 import { ToolError } from './tool.js';
 
@@ -50,6 +50,7 @@ const AHEAD =
 
 /** Returns once the person said yes, or the policy allows it on this device; else refuses, with nothing done. */
 export async function approve(policy: Policy, s: Session, action: DataLoss, app = '', also = '') {
+  checkLocked(policy, action);
   if (allows(policy.allowDataLoss, s)) return;
   await askPerson(s, action, DATA_LOSS[action](app, also), AHEAD);
 }

@@ -275,6 +275,16 @@ Ayarlarında "MCP" kelimesini arayın. Bir komut istiyorsa yukarıdakini verin. 
 }
 ```
 
+## CI'da ya da paylaşılan bir Mac'te
+
+Kimsenin izlemediği bir sunucuyu `--locked` ile başlatın: bir CI işinde ya da birkaç kişinin kullandığı bir Mac'te. Orada önerilecek ayar budur. Sunucu yalnızca üç izin listesiyle, `--allow-devices`, `--allow-apps` ve `--allow-urls` ile, ve daha fazlasının sorulmadan yapılmasına izin veren seçeneklerin hiçbiri olmadan başlar. Veri kaybettiren işlemi, derlemeyi, bir flow'un `prepare`'ini ve `inspect_app` `web_eval`'i reddeder ve kimseye sormaz, çünkü orada bir istemci bir soruyu kendi kendine yanıtlayabilir. Her parçanın neyi tuttuğunu [SECURITY](../../SECURITY.tr.md#--locked) söyler.
+
+```sh
+appdyno mcp --locked --allow-devices '^emulator-5554$' --allow-apps com.example.app --allow-urls '^example:'
+```
+
+Bir uygulamanın verisinin temizlenmesini ya da uygulamanın derlenmesini gerektiren bir çalıştırma bunu sunucu başlamadan önce, platformun kendi araçlarıyla yapar. `appdyno test` bir kişinin kendi komutudur ve bir CI dosyasının adlandırdığı flow'ları o dosyanın dediği gibi çalıştırır.
+
 ## Tarayıcıdaki istemciler
 
 Bunlar üreticisinin bulutunda çalışır. Mac'inizde bir program başlatamaz, `127.0.0.1` adresini de göremezler. appdyno'ya ulaşmaları için bir giriş kapısı gerekir ve appdyno bunu kendiliğinden açmaz: arada bize ait bir servis yoktur, tüneli siz çalıştırır, siz kapatırsınız.

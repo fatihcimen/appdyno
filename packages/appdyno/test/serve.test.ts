@@ -1,7 +1,7 @@
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
-import { expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { allowFlags, ownPaths, policyOf, tokenFromEnv } from '../src/serve.js';
 import { COMMANDS } from '../src/usage.js';
 
@@ -128,4 +128,67 @@ it('gives a server it starts the devices and apps it keeps to, by flag, which th
   expect(server.devices?.source).toBe('^emulator-5554$');
   expect(server.apps).toEqual(['a.b', 'c.d']);
   expect(allowFlags(policyOf({}, {}))).toEqual([]);
+});
+
+describe('--locked', () => {
+  const lists = {
+    locked: true,
+    'allow-devices': '^emulator-5554$',
+    'allow-apps': 'a.b',
+    'allow-urls': '^a:',
+  };
+
+  it('starts with every allow list given, and is held to them', () => {
+    const policy = policyOf(lists, {});
+    expect(policy).toMatchObject({ locked: true, apps: ['a.b'], writeDirs: [] });
+    expect([policy.devices?.source, policy.urls?.source]).toEqual(['^emulator-5554$', '^a:']);
+    // by the variables and the install form alike
+    const env = { APPDYNO_ALLOW_DEVICES: '^emulator-', APPDYNO_FORM_ALLOW_APPS: 'a.b' };
+    expect(policyOf({ locked: true, 'allow-urls': '^a:' }, env).locked).toBe(true);
+  });
+
+  it('refuses to start with an allow list left out, naming each', () => {
+    expect(() => policyOf({ locked: true }, {})).toThrow(
+      '--locked needs --allow-devices, --allow-apps, --allow-urls: a locked server drives only the devices, apps and links it was given',
+    );
+    const { 'allow-urls': _urls, ...noLinks } = lists;
+    expect(() => policyOf(noLinks, {})).toThrow('--locked needs --allow-urls:');
+  });
+
+  it('refuses to start with what lets more go ahead unasked, by flag, variable or form', () => {
+    const refused: [Parameters<typeof policyOf>[0], NodeJS.ProcessEnv, string][] = [
+      [{ 'allow-data-loss': 'virtual' }, {}, '--allow-data-loss'],
+      [{}, { APPDYNO_ALLOW_DATA_LOSS: 'all' }, '--allow-data-loss'],
+      [{ 'allow-power': 'virtual' }, {}, '--allow-power'],
+      [{}, { APPDYNO_ALLOW_POWER: 'all' }, '--allow-power'],
+      [{ 'allow-build': true }, {}, '--allow-build'],
+      [{}, { APPDYNO_ALLOW_BUILD: '1' }, '--allow-build'],
+      [{ 'allow-write': ['/tmp'] }, {}, '--allow-write'],
+      [{}, { APPDYNO_ALLOW_WRITE: '/tmp' }, '--allow-write'],
+      [{}, { APPDYNO_FORM_ALLOW_WRITE: '/tmp' }, '--allow-write'],
+    ];
+    for (const [values, env, flag] of refused)
+      expect(() => policyOf({ ...lists, ...values }, env), flag).toThrow(
+        `--locked refuses ${flag} (or its variable)`,
+      );
+  });
+
+  it('is off unless given, and the server that puts a device back after it starts as it did', () => {
+    expect(policyOf({}, {}).locked).toBeUndefined();
+    // the same command line, with one flag more
+    const args = [
+      '--locked',
+      '--allow-devices',
+      '^e$',
+      '--allow-apps',
+      'a.b',
+      '--allow-urls',
+      '^a:',
+    ];
+    const { values } = parseArgs({
+      args: [...args, '--put-back-after', '1'],
+      options: COMMANDS.mcp.flags,
+    });
+    expect(policyOf(values, {}).locked).toBe(true);
+  });
 });

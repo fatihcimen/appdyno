@@ -8,7 +8,7 @@ import { approve, approveBuild } from './approval.js';
 import { holder } from './claims.js';
 import type { ServerContext } from './context.js';
 import { checkVirtual, namedVirtual, RanAs, ranAsFile, virtuals } from './device-names.js';
-import { byPerson, checkApp, checkCreate, noApp, type Policy } from './policy.js';
+import { byPerson, checkApp, checkCreate, checkLocked, noApp, type Policy } from './policy.js';
 import { AppOut, DoneOut, VirtualOut } from './schemas.js';
 import type { Session } from './session.js';
 import { Read } from './step-schemas.js';
@@ -132,6 +132,7 @@ function appOp(ctx: ServerContext, { changing, afterChange }: Answers) {
         }
         case 'build_and_run': {
           if (!path) throw new ToolError('build_and_run needs path', 'INVALID_ARGUMENT');
+          checkLocked(policy, 'manage_app build_and_run');
           // a project's build runs its own scripts, and what it installs is not known before
           if (policy.apps.length > 0)
             throw new ToolError(

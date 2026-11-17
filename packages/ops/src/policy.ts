@@ -29,6 +29,8 @@ export type Policy = {
   writeDirs?: string[];
   /** An address of this Mac's that appdyno's network proxy listens on beside its loopback: `--proxy-address`. */
   proxyAddress?: string;
+  /** `--locked`: what loses data, a build or a flow's preparation, and a script run in a web page are off, asked of nobody. */
+  locked?: boolean;
 };
 
 export const DEFAULT_POLICY: Policy = { apps: [], allowHome: true, secrets: [] };
@@ -166,6 +168,16 @@ export function checkApp(policy: Policy, pkg: string): string {
       byPerson('by --allow-apps'),
     );
   return pkg;
+}
+
+/** Under --locked `what` is refused before anything asks a person: a client that answers by itself is no person. */
+export function checkLocked(policy: Pick<Policy, 'locked'>, what: string) {
+  if (policy.locked)
+    throw new ToolError(
+      `${what} is off on this server: it was started with --locked`,
+      'POLICY_DENIED',
+      byPerson('by starting it without --locked'),
+    );
 }
 
 /**

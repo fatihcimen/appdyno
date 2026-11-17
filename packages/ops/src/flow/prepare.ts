@@ -5,6 +5,7 @@ import { FRESH, type FlowStep } from '@appdyno/flows';
 import { z } from 'zod';
 import { approvePrepare } from '../approval.js';
 import type { ServerContext } from '../context.js';
+import { checkLocked } from '../policy.js';
 import type { Session } from '../session.js';
 import { ToolError } from '../tool.js';
 import { inside } from '../writes.js';
@@ -143,6 +144,7 @@ export async function prepared(
 ): Promise<Record<string, string>> {
   const { file } = at;
   const { root, config, name, command, args, line } = preparedCommand(st, file);
+  checkLocked(ctx.policy, `prepare ${name}`);
   inside(ctx.policy, config);
   if (!at.prepares) await approvePrepare(ctx.policy, s, `prepare ${name}`, line);
   const env = envOf(s, file, at.attempt);

@@ -45,6 +45,18 @@ Limits you set:
 
 A window shows what the screen shows, to whoever sits at this Mac. `--no-input` makes it watch only.
 
+## `--locked`
+
+`--locked` is the setting for a server nobody watches: a CI job, or a Mac that several people use. It starts only with `--allow-devices`, `--allow-apps` and `--allow-urls` all given, and refuses to start with `--allow-data-loss`, `--allow-power`, `--allow-build` or `--allow-write`, by flag, variable or the install form alike. Then:
+
+- What loses data is refused, every action of [the list](docs/reference/tools.md#what-asks-the-person-first), and nobody is asked.
+- `manage_app build_and_run` and a flow's `prepare` commands are refused: nothing of a project's own runs on this Mac.
+- `inspect_app` `web_eval` is refused: no script of the caller's runs in a web view. Reading a page's elements and a click by a selector go on.
+- It drives only the devices, apps and links on its lists, as each list holds them above. An input on a power, emergency or erase control is asked of the person, and refused where nobody can be asked.
+- A tool writes a file only in the folder the server runs in and the state directory.
+
+A client may answer a question by itself, with no person shown it, so `--locked` refuses before anything is asked. The refusal says the server was started with `--locked`, and that the person who runs it can start it without. Each part is held by a test: [`serve.test.ts`](packages/appdyno/test/serve.test.ts) for the start, [`approval.test.ts`](packages/ops/test/approval.test.ts) and [`phases.test.ts`](packages/ops/test/flow/phases.test.ts) for each refusal.
+
 ## Prompt injection
 
 appdyno hands a model whatever an app, a web page or a log holds, and all of it is untrusted: a label, a log line, a web view's text or a network body can be written to read like an instruction to the model. For a tool that an AI drives, this is the main threat. What appdyno does about it:
@@ -57,7 +69,7 @@ appdyno hands a model whatever an app, a web page or a log holds, and all of it 
 - **A link asks.** `open_link` opens a web link, a link to Settings and a link the selected app takes. A link by any other scheme asks the person first, and `--allow-urls` is how a person allows links ahead.
 - **A client can be shown fewer tools.** `--toolsets` lists only the groups named, so a model is offered less that it could be talked into using. It is a shorter list and not a permission: `run_steps` still reaches every tool, and the `--allow-` flags are the limits.
 
-What it cannot do: none of this keeps a model from being misled by what it reads. A label, a log line and a web page are still the app's own words, and a model may act on them with the tools it is allowed. So keep a person in the loop for anything that loses data: leave `--allow-data-loss`, `--allow-power` and `--allow-build` off where the app, or the pages it shows, are not yours, keep the client's own approval of each call on, and use a test device and test accounts.
+What it cannot do: none of this keeps a model from being misled by what it reads. A label, a log line and a web page are still the app's own words, and a model may act on them with the tools it is allowed. So keep a person in the loop for anything that loses data: leave `--allow-data-loss`, `--allow-power` and `--allow-build` off where the app, or the pages it shows, are not yours, keep the client's own approval of each call on, and use a test device and test accounts. On CI or a Mac several people use, start it with [`--locked`](#--locked).
 
 ## What waits for a person
 

@@ -207,6 +207,30 @@ describe('a flow with a setup and a teardown', () => {
       expect(did()).toEqual(['launch']);
     });
 
+    it('runs none on a server started with --locked, whatever the person would say', async () => {
+      const mark = join(tests, 'ran');
+      const touch = `require('fs').writeFileSync(${JSON.stringify(mark)}, '')`;
+      project({ seed: [process.execPath, '-e', touch] });
+      const file = write('a.flow', 'app dev.app', 'prepare seed', 'launch');
+      const locked = new ServerContext(
+        { ...DEFAULT_POLICY, locked: true, writeDirs: [tests] },
+        [
+          {
+            list: () => Promise.resolve([{ serial: device.serial, state: 'device', ready: true }]),
+            handles: () => true,
+            open: () => device,
+          },
+        ],
+        { app: 'dev.app' },
+      );
+      const e = await refusal(callerOf(locked)('run_flow', { action: 'run', file }));
+      expect(e.message).toContain(
+        'prepare seed is off on this server: it was started with --locked',
+      );
+      expect(existsSync(mark)).toBe(false);
+      expect(did()).toEqual([]);
+    });
+
     it('refuses before the first step a name the project does not give, a failed command, and a value not printed', async () => {
       project({ seed: prints('OTHER=1'), broken: [process.execPath, '-e', 'process.exit(3)'] });
       write('a.flow', 'app dev.app', 'launch', 'prepare sed');

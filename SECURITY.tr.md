@@ -45,6 +45,18 @@ Sizin koyduğunuz sınırlar:
 
 Bir pencere, ekranın gösterdiğini bu Mac'in başında oturan herkese gösterir. `--no-input` ile pencere yalnızca izler.
 
+## `--locked`
+
+`--locked`, kimsenin izlemediği bir sunucunun ayarıdır: bir CI işi ya da birkaç kişinin kullandığı bir Mac. Sunucu yalnızca `--allow-devices`, `--allow-apps` ve `--allow-urls` üçü de verildiğinde başlar; `--allow-data-loss`, `--allow-power`, `--allow-build` ya da `--allow-write` ile, seçenekle, değişkenle ya da kurulum formuyla verilmiş olsun, başlamayı reddeder. Ardından:
+
+- Veri kaybettiren her işlem, [listedeki](docs/reference/tools.tr.md#önce-kişiye-sorulanlar) her biri, reddedilir ve kimseye sorulmaz.
+- `manage_app build_and_run` ve bir flow'un `prepare` komutları reddedilir: bir projenin kendine ait hiçbir şeyi bu Mac'te çalışmaz.
+- `inspect_app` `web_eval` reddedilir: çağıranın hiçbir betiği bir web view'da çalışmaz. Bir sayfanın öğelerini okumak ve bir seçiciyle tıklamak sürer.
+- Yalnızca listelerindeki cihazları, uygulamaları ve bağlantıları, her liste onları yukarıda nasıl tutuyorsa öyle sürer. Bir güç, acil durum ya da silme denetimine bir girdi kişiye sorulur ve sorulacak kimse yoksa reddedilir.
+- Bir araç bir dosyayı yalnızca sunucunun çalıştığı klasöre ve durum dizinine yazar.
+
+Bir istemci bir soruyu, kimseye göstermeden kendi kendine yanıtlayabilir; bu yüzden `--locked` hiçbir şey sorulmadan önce reddeder. Ret, sunucunun `--locked` ile başlatıldığını ve onu çalıştıran kişinin onu bu seçenek olmadan başlatabileceğini söyler. Her parçayı bir test tutar: başlangıcı [`serve.test.ts`](packages/appdyno/test/serve.test.ts), her reddi [`approval.test.ts`](packages/ops/test/approval.test.ts) ve [`phases.test.ts`](packages/ops/test/flow/phases.test.ts).
+
 ## Prompt injection
 
 appdyno bir modele, bir uygulamanın, bir web sayfasının ya da bir logun içerdiği her şeyi verir ve bunların hepsi güvenilmezdir (untrusted): bir etiket, bir log satırı, bir web view'ın metni ya da bir ağ gövdesi, modele verilmiş bir talimat gibi okunacak biçimde yazılmış olabilir. Bir yapay zekânın kullandığı bir araç için asıl tehdit budur. appdyno'nun buna karşı yaptıkları:
@@ -57,7 +69,7 @@ appdyno bir modele, bir uygulamanın, bir web sayfasının ya da bir logun içer
 - **Bir bağlantı sorar.** `open_link` bir web bağlantısını, Ayarlar'a giden bir bağlantıyı ve seçili uygulamanın aldığı bir bağlantıyı açar. Başka bir şemayla gelen bağlantı önce kişiye sorar; bağlantılara önceden `--allow-urls` ile izin verilir.
 - **Bir istemciye daha az araç gösterilebilir.** `--toolsets` yalnızca adı verilen grupları listeler; böylece bir modele, kandırılıp kullanabileceği daha az şey sunulur. Bu daha kısa bir listedir, bir izin değildir: `run_steps` yine her araca ulaşır ve sınırlar `--allow-` seçenekleridir.
 
-Yapamadığı: bunların hiçbiri bir modelin okuduğu şeyle yanıltılmasını engellemez. Bir etiket, bir log satırı ve bir web sayfası yine uygulamanın kendi sözleridir ve bir model, izin verilen araçlarla bunlara göre davranabilir. Bu yüzden veri kaybettiren her şey için döngüde bir kişi bulundurun: uygulama ya da gösterdiği sayfalar sizin değilse `--allow-data-loss`, `--allow-power` ve `--allow-build` seçeneklerini kapalı bırakın, istemcinin her çağrı için kendi onayını açık tutun, bir test cihazı ve test hesapları kullanın.
+Yapamadığı: bunların hiçbiri bir modelin okuduğu şeyle yanıltılmasını engellemez. Bir etiket, bir log satırı ve bir web sayfası yine uygulamanın kendi sözleridir ve bir model, izin verilen araçlarla bunlara göre davranabilir. Bu yüzden veri kaybettiren her şey için döngüde bir kişi bulundurun: uygulama ya da gösterdiği sayfalar sizin değilse `--allow-data-loss`, `--allow-power` ve `--allow-build` seçeneklerini kapalı bırakın, istemcinin her çağrı için kendi onayını açık tutun, bir test cihazı ve test hesapları kullanın. CI'da ya da birkaç kişinin kullandığı bir Mac'te onu [`--locked`](#--locked) ile başlatın.
 
 ## Bir kişiyi bekleyenler
 

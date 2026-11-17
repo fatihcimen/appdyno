@@ -275,6 +275,16 @@ Look for "MCP" in its settings. If it takes a command, give it the one above. Mo
 }
 ```
 
+## On CI or a shared Mac
+
+Start a server nobody watches with `--locked`: in a CI job, or on a Mac several people use. It is the setting to recommend there. It starts only with the three allow lists, `--allow-devices`, `--allow-apps` and `--allow-urls`, and with none of the flags that let more go ahead unasked. It refuses what loses data, a build, a flow's `prepare` and `inspect_app` `web_eval`, and asks nobody, as a client there may answer a question by itself. [SECURITY](../../SECURITY.md#--locked) says what each part holds.
+
+```sh
+appdyno mcp --locked --allow-devices '^emulator-5554$' --allow-apps com.example.app --allow-urls '^example:'
+```
+
+A run that needs an app's data cleared or the app built does it before the server starts, with the platform's own tools. `appdyno test` is a person's own command, and runs the flows a CI file names as that file says.
+
 ## Clients in a browser
 
 These run in their maker's cloud, so they cannot start a program on your Mac, and they cannot see `127.0.0.1`. To reach appdyno they need a way in, and appdyno opens none itself: no service of ours sits in between, and any tunnel is one you run and stop.

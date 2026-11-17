@@ -10,7 +10,7 @@ import {
 } from '@appdyno/core';
 import { z } from 'zod';
 import type { ServerContext } from './context.js';
-import { checkApp, redactLog } from './policy.js';
+import { checkApp, checkLocked, redactLog } from './policy.js';
 import { WebOut } from './schemas.js';
 import type { Session } from './session.js';
 import { NO_MATCH_WAIT_MS } from './targets.js';
@@ -189,6 +189,8 @@ export function webOps(ctx: ServerContext) {
       output: WebOut,
       annotations: DESTRUCTIVE,
       run: async ({ action, page, selector, js, app }) => {
+        // a script of the caller's runs in the page with all it holds, a signed-in session's among it
+        if (action === 'eval') checkLocked(ctx.policy, 'inspect_app web_eval');
         const s = await ctx.session();
         const target = checkApp(ctx.policy, app ?? s.appId ?? '') || undefined;
         if (action === 'pages') {

@@ -325,6 +325,70 @@ describe.each(REVISIONS)('what loses data, on %s', (revision) => {
     });
   });
 
+  describe('on a server started with --locked', () => {
+    // as the command line makes it: every list given, and nothing more allowed ahead
+    const locked = { locked: true, devices: /./, apps: ['dev.app'], urls: /^dev:/ };
+    /** A client that says yes to all it is asked: none of this may reach it. */
+    const yes = (kind: Kind = {}) => on({ ...kind, policy: locked, answer: 'accept' });
+    const refusedHere = (r: { code?: string; text: string }) => {
+      expect(r.code).toBe('POLICY_DENIED');
+      expect(r.text).toContain('it was started with --locked');
+      expect(r.text).toContain('by starting it without --locked');
+    };
+
+    it.each(GATED)('refuses %s, asking nobody', async (action, tool, args, _driver, kind) => {
+      const { call, done, asked } = await yes(kind);
+      refusedHere(await call(tool, args));
+      expect([asked, done]).toEqual([[], []]);
+    });
+
+    it('builds nothing, and says why by --locked, not by its app list', async () => {
+      const { call, done, asked } = await yes();
+      const r = await call('manage_app', { action: 'build_and_run', path: 'My.xcodeproj' });
+      refusedHere(r);
+      expect(r.text).toContain('manage_app build_and_run is off');
+      expect([asked, done]).toEqual([[], []]);
+    });
+
+    it('runs no script in a web page, by itself or in steps', async () => {
+      const d = await yes();
+      const evaluated: string[] = [];
+      Object.assign(d.device, {
+        web: {
+          pages: () =>
+            Promise.resolve([{ id: 'p1', title: 'T', url: 'https://a.test/', app: 'dev.app' }]),
+          evaluate: (_page: unknown, js: string) => (evaluated.push(js), Promise.resolve(1)),
+        },
+      });
+      refusedHere(await d.call('inspect_app', { action: 'web_eval', js: 'document.cookie' }));
+      const steps = await d.call('run_steps', {
+        steps: [{ tool: 'inspect_app', action: 'web_eval', js: 'document.cookie' }],
+      });
+      expect(steps.error).toBe(true);
+      expect(steps.text).toContain('inspect_app web_eval is off on this server');
+      expect(evaluated).toEqual([]);
+      // the page is read as before
+      expect((await d.call('inspect_app', { action: 'web_pages' })).error).toBe(false);
+    });
+
+    it('opens no link off its list, launches no app off its list, and writes nowhere else', async () => {
+      const d = await yes();
+      expect((await d.call('open_link', { url: 'other://x', read: 'none' })).code).toBe(
+        'POLICY_DENIED',
+      );
+      expect((await d.call('launch_app', { app: 'other.app' })).code).toBe('POLICY_DENIED');
+      expect((await d.call('take_screenshot', { file: join(folder, 'a.png') })).code).toBe(
+        'POLICY_DENIED',
+      );
+      expect(d.asked).toEqual([]);
+      // one on its list, which the device says opens in an allowed app, opens unasked
+      Object.assign(d.device.apps, {
+        opener: (_url: string, app?: string) => Promise.resolve(app),
+      });
+      expect((await d.call('open_link', { url: 'dev://screen', read: 'none' })).error).toBe(false);
+    });
+  });
+
   it("asks nothing of a grant that loses nothing, as a simulator's and Android's", async () => {
     const { call, done, asked } = await on({ answer: 'decline' });
     expect((await call('manage_app', { action: 'grant', service: 'camera' })).error).toBe(false);

@@ -39,6 +39,7 @@ export const COMMANDS = {
       'allow-power': value('virtual|all'),
       'allow-write': values('dir'),
       'allow-build': on,
+      locked: on,
       toolsets: value(TOOLSET_NAMES.join(',')),
       'no-home': on,
       silent: on,

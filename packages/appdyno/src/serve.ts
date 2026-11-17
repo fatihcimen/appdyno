@@ -99,7 +99,7 @@ export function policyOf(values: ServerFlags, env: NodeJS.ProcessEnv = process.e
   const power = values['allow-power'] ?? env.APPDYNO_ALLOW_POWER;
   if (power !== undefined && power !== 'virtual' && power !== 'all')
     throw new Error(`--allow-power takes virtual or all, not ${power}`);
-  return {
+  const policy: Policy = {
     ...DEFAULT_POLICY,
     ...(devices && { devices }),
     ...(urls && { urls }),
@@ -115,6 +115,44 @@ export function policyOf(values: ServerFlags, env: NodeJS.ProcessEnv = process.e
       env,
     ),
   };
+  return values.locked ? locked(policy) : policy;
+}
+
+/**
+ * `--locked`, for a server nobody watches, as on CI or a Mac several people use: every allow list given, and none of
+ * what lets more go ahead unasked, by flag, variable or form alike. What it turns off at a call, the ops refuse.
+ */
+function locked(policy: Policy): Policy {
+  const flags = (said: Record<string, unknown>, set: boolean) =>
+    Object.entries(said)
+      .filter(([, value]) => Boolean(value) === set)
+      .map(([flag]) => flag);
+  const missing = flags(
+    {
+      '--allow-devices': policy.devices,
+      '--allow-apps': policy.apps[0],
+      '--allow-urls': policy.urls,
+    },
+    false,
+  );
+  if (missing.length > 0)
+    throw new Error(
+      `--locked needs ${missing.join(', ')}: a locked server drives only the devices, apps and links it was given`,
+    );
+  const given = flags(
+    {
+      '--allow-data-loss': policy.allowDataLoss,
+      '--allow-power': policy.allowPower,
+      '--allow-build': policy.allowBuild,
+      '--allow-write': policy.writeDirs?.[0],
+    },
+    true,
+  );
+  if (given.length > 0)
+    throw new Error(
+      `--locked refuses ${given.join(', ')} (or its variable): a locked server loses no data, builds nothing, asks before a power control and writes only in its own folders`,
+    );
+  return { ...policy, locked: true };
 }
 
 /**
