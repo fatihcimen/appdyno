@@ -3,6 +3,7 @@ export {
   runTests,
   type Answer,
   type Appdyno,
+  type CallOptions,
   type ConnectOptions,
   type ErrorCode,
   type Policy,
@@ -13,8 +14,10 @@ export {
   type ReplayStep,
   type RunRecord,
   type RunTestsOptions,
+  type ScreenNode,
   type Signing,
   type StepEvent,
+  type StopSignal,
   type ToolName,
   type Tools,
 } from './library.js';
