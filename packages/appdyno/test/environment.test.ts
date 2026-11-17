@@ -28,10 +28,22 @@ const own = new Set(
   [...table.matchAll(/^\| `(APPDYNO_[A-Z0-9_]+)`/gm)].map((m) => must(m[1], 'a name')),
 );
 
+/**
+ * Names that are no variable but a word a person writes, which no command reads yet: each stays until a page says it,
+ * and is a name the sources use.
+ */
+const UNREAD: Record<string, string> = {
+  APPDYNO_MARK: "a test's or an app's mark of a span, in its log or its output",
+};
+
 describe('an environment variable the sources name', () => {
   it('is said in the docs, or is in the table of those that are appdyno’s own', () => {
     expect(named.size).toBeGreaterThan(30);
-    expect([...named].filter((n) => !documented.has(n) && !own.has(n))).toEqual([]);
+    expect([...named].filter((n) => !documented.has(n) && !own.has(n) && !UNREAD[n])).toEqual([]);
+  });
+
+  it('is named as unread only while the sources use it and no page says it', () => {
+    expect(Object.keys(UNREAD).filter((n) => !named.has(n) || documented.has(n))).toEqual([]);
   });
 
   it('is one or the other: a page names none of appdyno’s own', () => {
