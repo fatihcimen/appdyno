@@ -69,7 +69,7 @@ appdyno perf compare --app A --scenario journey-flows-login       # 1 ile çıka
 
 [`perf-gate.yml`](../examples/perf-gate.yml), `.github/workflows/perf-gate.yml` konumuna kopyalanacak bir job'dır. `env` altındaki değerleri ayarlayın: uygulama, flow, simulator ve uygulamanın nasıl derlendiği.
 
-Job GitHub'ın `macos-latest` runner'ında, Xcode 26.6 ve iOS 26.5'li bir iPhone 17 simulator'ıyla çalıştı: hiç kod değiştirmeyen bir pull request gerileme olmadan geçti, bir adımı yavaşlatan bir pull request ise job'ı o adımda, adıyla bir gerileme olarak başarısız kıldı. Son adımları o zamandan beri kapının çıkış kodunu okuyor ve bunlar bir GitHub runner'ında değil, bir Mac'te çalıştı. Sizinkinde başarısız olursa lütfen bildirin.
+Job GitHub'ın `macos-latest` runner'ında, Xcode 26.6 ve iOS 26.5'li bir iPhone 17 simulator'ıyla çalıştı: hiç kod değiştirmeyen bir pull request gerileme olmadan geçti, bir adımı yavaşlatan bir pull request ise job'ı o adımda, adıyla bir gerileme olarak başarısız kıldı. Kapı adımı o zamandan beri kapının çıkış kodunu saklıyor: o adımın `run:` bloğu bir Mac'te çalıştı ve karar veremediği bir değişiklik için 3, yavaşlamış biri için 1 sakladı; kodu okuyan iki adım henüz çalışmadı. Sizinkinde başarısız olursa lütfen bildirin.
 
 Job, simulator'lı bir macOS runner'ında çalışır, bu yüzden sayıları o runner'a göredir. Yaptığı iş, tek bir makinede iki build arasındaki bir değişikliği yakalamak ve nedenini söylemektir.
 
