@@ -5,6 +5,7 @@ import {
   mergeRecords,
   RunRecord,
   suitesOf,
+  timingsOf,
   verdictOf,
 } from '../src/index.js';
 import { aCase, aRecord, failed } from './record-fixture.js';
@@ -134,5 +135,19 @@ describe('a record as JUnit', () => {
   it('keeps a teardown that failed a case of its own, and a passed case as it was', () => {
     expect(xml).toContain('<testcase name="c.flow (teardown)"');
     expect(xml).toContain('<system-out>1. launch: 5 ms</system-out>');
+  });
+});
+
+describe("a run's timings", () => {
+  it("are each file's middle time over its devices, a case that did not run aside", () => {
+    const on = (device: string, ms: number) => ({ device, ms });
+    const r = aRecord([
+      aCase('a.flow', on('one', 1000)),
+      aCase('a.flow', on('two', 3001)),
+      failed('b.flow', on('one', 400)),
+      aCase('b.flow', { ...on('two', 0), outcome: 'not_run' }),
+      aCase('c.flow', { ...on('one', 0), outcome: 'not_run' }),
+    ]);
+    expect(timingsOf(r)).toEqual({ 'a.flow': 2001, 'b.flow': 400 });
   });
 });

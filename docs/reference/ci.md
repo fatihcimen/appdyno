@@ -87,6 +87,8 @@ appdyno test flows/ --shard 2/4 --artifacts part-2             # in each of the 
 appdyno test merge part-1 part-2 part-3 part-4 --out report    # in a last job, with the four folders downloaded
 ```
 
+The merge leaves `report/timings.json`. Keep the one from the main branch's last run where the jobs can fetch it, and give it to each as `--timings timings.json`: the parts are then dealt by time, and each takes about as long as the others.
+
 Have each job upload its folder whether it passed or not, since a failed part's folder is what the last job needs. The last job fails when a part failed or is missing. `report/pr.md` is the text to post on the pull request, and `report/junit.xml` names each failure's picture by its path under the folder the command ran in. appdyno posts and uploads nothing. [Flows](../guides/flows.md#a-runs-report) says what each file holds.
 
 ## Release

@@ -3,7 +3,15 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { commentRun, mergeRuns, readRun, shareLines, ToolError, zipRun } from '../../src/index.js';
+import {
+  commentRun,
+  mergeRuns,
+  readRun,
+  readTimings,
+  shareLines,
+  ToolError,
+  zipRun,
+} from '../../src/index.js';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
 import { flowsFor, flowHelpers } from './harness.js';
 
@@ -80,6 +88,29 @@ describe('runs that are already there', () => {
       const xml = readFileSync(join(out, 'junit.xml'), 'utf8');
       expect(xml).toContain('<testsuites tests="3" failures="1"');
       expect(xml).toContain(`[[ATTACHMENT|${join(out, String(shot))}]]`);
+    });
+
+    it("leave each file's time for the next split, which reads it there or from a run's record", async () => {
+      const parts = [await part(1, 2), await part(2, 2)];
+      const out = join(dir, 'whole');
+      const { record } = mergeRuns(parts, out);
+      const timings = JSON.parse(readFileSync(join(out, 'timings.json'), 'utf8')) as unknown;
+      expect(timings).toEqual(Object.fromEntries(record.cases.map((c) => [c.label, c.ms])));
+      expect(readTimings(join(out, 'timings.json'))).toEqual(timings);
+      const first = readRun(parts[0] ?? '');
+      expect(readTimings(join(parts[0] ?? '', 'run.json'))).toEqual(
+        Object.fromEntries(first.cases.map((c) => [c.label, c.ms])),
+      );
+      expect(Object.keys(readTimings(join(parts[0] ?? '', 'run.json')))).toEqual([
+        'a.flow',
+        'c.flow',
+      ]);
+      // a merge of merged folders writes its own
+      mergeRuns([out], join(dir, 'again'));
+      expect(readTimings(join(dir, 'again', 'timings.json'))).toEqual(timings);
+      writeFileSync(join(dir, 'bad.json'), '{"a.flow": -1}');
+      for (const file of [join(dir, 'bad.json'), join(dir, 'none.json')])
+        expect(refused(() => readTimings(file)).code, file).toBe('INVALID_ARGUMENT');
     });
 
     it('fail where a part of the split is not among them, and say which', async () => {

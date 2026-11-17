@@ -6,6 +6,7 @@ import {
   type RunCase,
   type RunRecord,
   type TestSuite,
+  type Timings,
   isFlaky,
   stepsInOrder,
   suitesOf,
@@ -85,6 +86,8 @@ export type TestOptions = FileOptions &
      * passes, as the split is the same on every machine and another part has each file.
      */
     shard?: Shard;
+    /** What each file took on an earlier run: a shard's files are then dealt by time, not in turn. */
+    timings?: Timings;
     /** The env file `fromFile` was read from, for the command that runs a file again. */
     envFile?: string;
     /** The command as it was run, a param's value left out: what the record says ran. */
@@ -154,8 +157,12 @@ export async function runTests(
   const log = o.log ?? (() => undefined);
   const shared = sharedBy(o.files);
   const labelOf = (file: string) => relative(shared, resolve(file));
-  const files = o.shard ? inShard(o.files, labelOf, o.shard) : o.files;
-  if (o.shard) log(`shard ${o.shard.i}/${o.shard.n}: ${files.length} of ${o.files.length} files`);
+  const files = o.shard ? inShard(o.files, labelOf, o.shard, o.timings) : o.files;
+  const timed = o.timings && o.files.filter((f) => Object.hasOwn(o.timings ?? {}, labelOf(f)));
+  if (o.shard)
+    log(
+      `shard ${o.shard.i}/${o.shard.n}: ${files.length} of ${o.files.length} files${timed ? `, dealt by time (${timed.length} of the ${o.files.length} timed)` : ''}`,
+    );
   for (const line of preparesOf(files)) log(line);
   const run = fileRunner(ctx, runner, o, log);
   const began = new Date();

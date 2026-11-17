@@ -1,3 +1,4 @@
+import { median } from '@appdyno/core';
 import { z } from 'zod';
 import type { TestCase, TestSuite } from './junit.js';
 
@@ -236,6 +237,19 @@ export function mergeRecords(parts: RunRecord[], { allowMixed = false } = {}): R
       secretsListed: Math.max(...parts.map((p) => p.contents.secretsListed)),
     },
   };
+}
+
+/** What each file took on an earlier run, in ms, by its name in the run: what a split by time reads. */
+export const Timings = z.record(z.string(), z.number().nonnegative());
+export type Timings = z.infer<typeof Timings>;
+
+/** Each file's time in a run, the middle of its cases' where it ran on several devices: a case that did not run aside. */
+export function timingsOf(r: RunRecord): Timings {
+  const ran = r.cases.filter((c) => c.outcome !== 'not_run');
+  const labels = [...new Set(ran.map((c) => c.label))];
+  return Object.fromEntries(
+    labels.map((l) => [l, Math.round(median(ran.filter((c) => c.label === l).map((c) => c.ms)))]),
+  );
 }
 
 /** A failed attempt's files, the picture first: what a report attaches to its case. */

@@ -11,6 +11,7 @@ import {
   mergeRuns,
   paramsOf,
   readRun,
+  readTimings,
   shardOf,
   shareLines,
   ToolError,
@@ -104,14 +105,19 @@ const OF_RUNS: Record<string, (rest: string[], err: (line: string) => void) => n
   },
 };
 
-/** One of them, by its word: what it was given wrong is a usage error, exit 2, as a wrong flag is. */
+/** What a command was given wrong is a usage error, exit 2, as a wrong flag is. */
+function usageError(e: unknown, err: (line: string) => void) {
+  if (!(e instanceof ToolError) || e.code !== 'INVALID_ARGUMENT') throw e;
+  err(e.message);
+  return 2;
+}
+
+/** One of them, by its word. */
 function ofRuns(run: (typeof OF_RUNS)[string], rest: string[], err: (line: string) => void) {
   try {
     return run(rest, err);
   } catch (e) {
-    if (!(e instanceof ToolError) || e.code !== 'INVALID_ARGUMENT') throw e;
-    err(e.message);
-    return 2;
+    return usageError(e, err);
   }
 }
 
@@ -141,6 +147,12 @@ export async function testCommand(rest: string[], open: Opens, err: (line: strin
     err(usage('test'));
     return 2;
   }
+  let timings;
+  try {
+    timings = values.timings === undefined ? undefined : readTimings(values.timings);
+  } catch (e) {
+    return usageError(e, err);
+  }
   const artifacts = values.artifacts ?? 'appdyno-artifacts';
   const files = flowsTagged(flowFiles(positionals), values.tag, values['exclude-tag']);
   const ctx = open({
@@ -161,6 +173,7 @@ export async function testCommand(rest: string[], open: Opens, err: (line: strin
       }),
       command: asRun(rest),
       ...(shard && { shard }),
+      ...(timings && { timings }),
       ...(values['pr-body'] && { prBody: values['pr-body'] }),
       ...(values['no-report'] && { report: false }),
       retries,

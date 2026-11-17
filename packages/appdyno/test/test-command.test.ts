@@ -115,4 +115,11 @@ describe('appdyno test, of runs that are already there', () => {
       expect(await run(join(dir, 'none'), '--shard', words), words).toBe(2);
     expect(errors.at(-1)).toContain('usage: appdyno test <dir or files>');
   });
+
+  it('exits 2 for timings it cannot read, before it opens a device', async () => {
+    writeFileSync(join(dir, 'timings.json'), '["a.flow"]');
+    for (const file of [join(dir, 'timings.json'), join(dir, 'none.json')])
+      expect(await run(join(dir, 'none'), '--shard', '1/2', '--timings', file), file).toBe(2);
+    expect(errors.at(-1)).toContain(`--timings ${join(dir, 'none.json')}`);
+  });
 });

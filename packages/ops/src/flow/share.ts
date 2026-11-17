@@ -8,6 +8,8 @@ import {
   mergeRecords,
   prBody,
   RunRecord,
+  Timings,
+  timingsOf,
   type Contents,
   type Evidence,
 } from '@appdyno/flows';
@@ -15,7 +17,7 @@ import { ToolError } from '../tool.js';
 import { contentsOf, kindOf, put, writeRun, type RunFiles } from './test-record.js';
 
 /** What a run writes at the top of its folder from its record: a merge or a copy writes its own. */
-const WRITTEN = ['run.json', 'verdict.txt', 'index.html', 'junit.xml', 'pr.md'];
+const WRITTEN = ['run.json', 'verdict.txt', 'index.html', 'junit.xml', 'pr.md', 'timings.json'];
 
 /** The record of the run a folder holds. */
 export function readRun(dir: string): RunRecord {
@@ -29,6 +31,27 @@ export function readRun(dir: string): RunRecord {
       'INVALID_ARGUMENT',
     );
   return read.data;
+}
+
+/**
+ * What each file took, from a `timings.json` that `test merge` wrote or from a run's `run.json`. One that cannot be
+ * read is refused, never split by path instead: two jobs that split two ways run a file twice, or never.
+ */
+export function readTimings(file: string): Timings {
+  let read: unknown;
+  try {
+    read = JSON.parse(readFileSync(file, 'utf8'));
+  } catch (e) {
+    throw new ToolError(`--timings ${file}: ${(e as Error).message}`, 'INVALID_ARGUMENT');
+  }
+  const run = RunRecord.safeParse(read);
+  if (run.success) return timingsOf(run.data);
+  const timings = Timings.safeParse(read);
+  if (timings.success) return timings.data;
+  throw new ToolError(
+    `--timings ${file} is neither a run's run.json nor the timings.json test merge writes`,
+    'INVALID_ARGUMENT',
+  );
 }
 
 /** A run's folder into another, the files written from the record aside, and those `skip` names. */
@@ -61,6 +84,8 @@ export function mergeRuns(
     command: ['appdyno', 'test', 'merge', ...dirs, '--out', out],
     contents: contentsOf(out, merged.cases, merged.contents.secretsListed),
   };
+  // for the next run's --timings, which a job finds beside the merged report
+  put(join(out, 'timings.json'), `${JSON.stringify(timingsOf(record), null, 1)}\n`);
   return { record, ...writeRun(out, record, o) };
 }
 

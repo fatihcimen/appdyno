@@ -35,6 +35,44 @@ describe('a split of files', () => {
     expect(parts(['a.flow', 'b.flow'], 4).map((p) => p.length)).toEqual([1, 1, 0, 0]);
   });
 
+  it('deals by time, the longest first to the part with least so far, the same for one file of timings', () => {
+    const timings = { 'a.flow': 600, 'b.flow': 500, 'c.flow': 400, 'd.flow': 300, 'e.flow': 100 };
+    const all = Object.keys(timings).toReversed();
+    const split = Array.from({ length: 2 }, (_, k) =>
+      inShard(all, same, { i: k + 1, n: 2 }, timings),
+    );
+    // 600 to 1; 500 to 2; 400 to 2 (500 < 600); 300 to 1 (600 < 900); 100 to 1 (900 = 900, the first)
+    expect(split.map((p) => [...p].sort())).toEqual([
+      ['a.flow', 'd.flow', 'e.flow'],
+      ['b.flow', 'c.flow'],
+    ]);
+    expect(split[0]).toEqual(['e.flow', 'd.flow', 'a.flow']);
+    expect(
+      Array.from({ length: 2 }, (_, k) => inShard(all, same, { i: k + 1, n: 2 }, timings)),
+    ).toEqual(split);
+  });
+
+  it('counts a file no run timed as the middle of those it did, and ties by name', () => {
+    const timings = { 'a.flow': 100, 'b.flow': 300, 'c.flow': 200 };
+    const all = ['new.flow', 'a.flow', 'b.flow', 'c.flow'];
+    // b 300 to 1; c 200 and new 200 (the middle) by name: c to 2, new to 2 (200 < 300); a 100 to 1 (300 < 400)
+    expect(inShard(all, same, { i: 1, n: 2 }, timings)).toEqual(['a.flow', 'b.flow']);
+    expect(inShard(all, same, { i: 2, n: 2 }, timings)).toEqual(['new.flow', 'c.flow']);
+    for (const n of [1, 3, 5])
+      expect(
+        Array.from({ length: n }, (_, k) => inShard(all, same, { i: k + 1, n }, timings))
+          .flat()
+          .sort(),
+      ).toEqual([...all].sort());
+  });
+
+  it('splits as in turn where no file has a time', () => {
+    for (const n of [2, 3])
+      expect(
+        Array.from({ length: n }, (_, k) => inShard(names, same, { i: k + 1, n }, {})),
+      ).toEqual(parts(names, n));
+  });
+
   it('reads i/n, from 1, and nothing else', () => {
     expect(shardOf('2/4')).toEqual({ i: 2, n: 4 });
     for (const words of ['0/4', '5/4', '2', '2/', 'a/b', '1/0', '-1/2', '1/2/3'])
@@ -61,7 +99,7 @@ describe('a part of a test run', () => {
   });
 
   /** Two folders with a file of one name in each, and one more: what a part runs of them. */
-  const run = async (i: number, n: number) => {
+  const run = async (i: number, n: number, timings?: Record<string, number>) => {
     const files = ['a/smoke.flow', 'b/smoke.flow', 'c.flow'].map((f) => {
       mkdirSync(join(dir, 'flows', f, '..'), { recursive: true });
       writeFileSync(join(dir, 'flows', f), 'app dev.app\nopen_link "app://x"\n');
@@ -77,6 +115,7 @@ describe('a part of a test run', () => {
       devices: [],
       artifacts,
       shard: { i, n },
+      ...(timings && { timings }),
       log: (l) => lines.push(l),
     });
     return { ...r, lines, artifacts, xml: readFileSync(join(artifacts, 'junit.xml'), 'utf8') };
@@ -97,6 +136,12 @@ describe('a part of a test run', () => {
       /^PASS: 2 passed, 0 flaky, 0 failed on 1 device in \d+s, shard 1\/2\n/,
     );
     expect(readFileSync(join(one.artifacts, 'index.html'), 'utf8')).toContain('shard 1/2');
+  });
+
+  it('deals its files by the times it was given, and says how many had one', async () => {
+    const one = await run(1, 2, { 'c.flow': 9_000, 'a/smoke.flow': 10 });
+    expect(one.record.cases.map((c) => c.label)).toEqual(['c.flow']);
+    expect(one.lines[0]).toBe('shard 1/2: 1 of 3 files, dealt by time (2 of the 3 timed)');
   });
 
   it('passes with nothing run where no file falls to it, and opens no device', async () => {
