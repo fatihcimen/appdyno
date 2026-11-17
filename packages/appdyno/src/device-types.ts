@@ -156,6 +156,24 @@ export type LogsQuery = {
 export type Logs = { lines: LogLine[]; source: string; note?: string };
 
 /**
+ * One crash of the app, as the platform kept it. `at`: when, as the platform says it. `detail`: the first lines of its
+ * stack or description. `file`: the whole report, on this Mac.
+ */
+export type CrashReport = { at: string; reason: string; detail?: string; file?: string };
+
+export type CrashesQuery = {
+  /** With none, the app the device was opened for. */
+  app?: string;
+  /** Crashes from this time on, in ms since the epoch; with none, any. */
+  since?: number;
+  /** 5 with none given, 20 at most. */
+  limit?: number;
+};
+
+/** `reports`: the newest first. `source`: where they came from. `note`: what the platform could not give. */
+export type Crashes = { reports: CrashReport[]; source: string; note?: string };
+
+/**
  * One window of the screen, as the device lists it: `layer`, higher over lower; `active`, the one a person acts in;
  * `focused`, the one keys go to. An iPhone lists the app in front and, over it, the system's alert.
  */
@@ -231,6 +249,8 @@ export type Device = {
   screenshot(options?: ShotOptions): Promise<Shot & { data: Uint8Array }>;
   /** The app's own log lines, the oldest first, each a line of data. */
   logs(query?: LogsQuery): Promise<Logs>;
+  /** The app's crashes the platform kept, secrets hidden in their words. */
+  crashes(query?: CrashesQuery): Promise<Crashes>;
   /**
    * Opens a link, in `app` where one is given, and waits for the screen to come to rest: with `before`, for another
    * screen than the one it names, as a link may take a second to open its app. Refused
@@ -247,6 +267,16 @@ export type Device = {
   audit(options?: { types?: string[]; maxIssues?: number }): Promise<Audit>;
   /** Clears the app's data, on an emulator or a simulator alone: on a phone it is refused `UNSUPPORTED`. */
   clearData(app: string): Promise<void>;
+  /** Puts text on the device's clipboard. A text that holds a secret is refused `POLICY_DENIED`, as a tool refuses it. */
+  setClipboard(text: string): Promise<void>;
+  /** The text on the device's clipboard, secrets hidden; none where it is empty. */
+  clipboard(): Promise<string | undefined>;
+  /**
+   * Whether this object's link to the device's agent is up, as the last call left it: the device is asked nothing and
+   * nothing is started. False before a call that needs the agent, as a simulator reads by its helpers, and after
+   * `stopAgent`.
+   */
+  agentRunning(): Promise<boolean>;
   /**
    * Ends the device's agent, the iOS runner or the Android agent, and lets the device go, as `close` does: what a
    * test does at its end, so that another driver can take the device. While another live process of this Mac uses

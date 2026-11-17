@@ -242,6 +242,63 @@ describe('the log of an app', () => {
   });
 });
 
+describe('the crashes of an app', () => {
+  it('are the reports the device kept, secrets hidden, for the app the device was opened for', async () => {
+    device.crashReports = [
+      { at: '10:02', reason: 'SIGSEGV for hunter2', detail: 'at pay(hunter2)', file: '/r/a.ips' },
+      { at: '10:01', reason: 'SIGABRT' },
+    ];
+    const asked = vi.spyOn(device, 'crashes');
+    const d = await openDevice(SERIAL, {
+      app: 'dev.app',
+      share: true,
+      policy: { secrets: ['hunter2'] },
+    });
+    expect(await d.crashes({ since: 5, limit: 1 })).toEqual({
+      reports: [
+        { at: '10:02', reason: 'SIGSEGV for •••', detail: 'at pay(•••)', file: '/r/a.ips' },
+      ],
+      source: 'fake reports',
+    });
+    expect((await d.crashes()).reports).toEqual([
+      expect.objectContaining({ at: '10:02' }),
+      { at: '10:01', reason: 'SIGABRT' },
+    ]);
+    expect(asked.mock.calls).toEqual([
+      [{ app: 'dev.app', limit: 1, since: 5 }],
+      [{ app: 'dev.app', limit: 5 }],
+    ]);
+    await d.close();
+  });
+
+  it('are refused with no app to read, a count out of range, or an app the policy does not list', async () => {
+    const none = await openDevice(SERIAL, { share: true, policy: { apps: ['dev.app'] } });
+    await expect(none.crashes()).rejects.toMatchObject({ code: 'INVALID_ARGUMENT' });
+    for (const limit of [0, 21, 1.5])
+      await expect(none.crashes({ app: 'dev.app', limit })).rejects.toMatchObject({
+        code: 'INVALID_ARGUMENT',
+      });
+    await expect(none.crashes({ app: 'other.app' })).rejects.toMatchObject({
+      code: 'POLICY_DENIED',
+    });
+    await none.close();
+  });
+});
+
+describe('the clipboard', () => {
+  it('takes a text and gives it back, and a secret is neither put there nor shown', async () => {
+    const put = vi.spyOn(device, 'setClipboard');
+    const d = await openDevice(SERIAL, { share: true, policy: { secrets: ['hunter2'] } });
+    await d.setClipboard('hello');
+    await expect(d.setClipboard('pw hunter2')).rejects.toMatchObject({ code: 'POLICY_DENIED' });
+    expect(put.mock.calls).toEqual([['hello']]);
+    expect(await d.clipboard()).toBeUndefined();
+    device.getClipboard = () => Promise.resolve('copied hunter2');
+    expect(await d.clipboard()).toBe('copied •••');
+    await d.close();
+  });
+});
+
 describe('a link', () => {
   const opens = () => device.calls.filter((c) => c.name === 'openUrl').map((c) => c.args);
 
@@ -424,6 +481,15 @@ describe("the device's agent", () => {
     const again = await openDevice(SERIAL);
     await again.close();
     expect(stops).toHaveBeenCalledTimes(1);
+  });
+
+  it('is said running while the link to it is up, with nothing asked of the device', async () => {
+    const d = await opened();
+    expect(await d.agentRunning()).toBe(false);
+    device.agentUp = true;
+    expect(await d.agentRunning()).toBe(true);
+    await d.stopAgent();
+    expect(await d.agentRunning()).toBe(false);
   });
 
   it('is not ended under another live process that uses it, unless forced', async () => {

@@ -51,6 +51,9 @@ const WINDOW_TYPES: Record<number, DeviceWindow['type']> = {
 
 const LINES = { given: 200, most: 1_000 };
 
+/** How many crash reports are given, as `read_logs` gives them. */
+const CRASHES = { given: 5, most: 20 };
+
 const wrong = (message: string, hint?: string) =>
   new DeviceError('INVALID_ARGUMENT', message, hint);
 
@@ -212,5 +215,50 @@ export function membersOf({
       await device.stopAgent();
       letGo();
     },
+  };
+}
+
+/** What a device kept of the app and holds for it: its crashes, its clipboard, and whether its agent is up. */
+export function keptOf({
+  device,
+  policy,
+  app,
+  clean,
+}: Pick<Opened, 'device' | 'policy' | 'app' | 'clean'>): Pick<
+  Device,
+  'crashes' | 'setClipboard' | 'clipboard' | 'agentRunning'
+> {
+  return {
+    async crashes({ since, limit = CRASHES.given, ...q } = {}) {
+      const of = q.app ?? app;
+      if (!of) throw wrong('crashes takes an app', 'give app, or open the device with one');
+      if (!Number.isInteger(limit) || limit < 1 || limit > CRASHES.most)
+        throw wrong(`limit is a whole number from 1 to ${CRASHES.most}`);
+      const { reports, source, note } = await device.crashes({
+        app: checkApp(policy, of),
+        limit,
+        ...(since !== undefined && { since }),
+      });
+      return {
+        reports: reports.map(({ at, reason, detail, file }) => ({
+          at,
+          reason: clean(reason),
+          ...(detail && { detail: redactLog(policy, detail) }),
+          ...(file && { file }),
+        })),
+        source,
+        ...(note && { note }),
+      };
+    },
+    async setClipboard(text) {
+      if (policy.secrets.some((x) => x && text.includes(x)))
+        throw new DeviceError('POLICY_DENIED', 'a secret is never put on the clipboard');
+      await device.setClipboard(text);
+    },
+    async clipboard() {
+      const now = await device.getClipboard();
+      return now === undefined ? undefined : clean(now);
+    },
+    agentRunning: () => Promise.resolve(device.agentUp),
   };
 }

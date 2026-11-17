@@ -32,7 +32,7 @@ import {
   type Tree,
 } from '@appdyno/protocol';
 import { policyFor, signingOf } from './allow.js';
-import { membersOf } from './device-members.js';
+import { keptOf, membersOf } from './device-members.js';
 import { deviceProviders } from './providers.js';
 import type {
   Aimed,
@@ -204,6 +204,7 @@ export async function openDevice(serial: string, options: OpenOptions = {}): Pro
     aim: async (target, { waitMs = AIM_WAIT_MS } = {}) =>
       aimed(await seek({ now: screen, until }, target, READS, waitMs), target),
     ...membersOf({ device, policy, app, reads, clean, shown, screen, rested, letGo }),
+    ...keptOf({ device, policy, app, clean }),
     close() {
       letGo();
       return Promise.resolve();
