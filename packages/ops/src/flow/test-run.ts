@@ -215,7 +215,7 @@ export async function runTests(
       const label = labelOf(file);
       const evidence = join(o.artifacts, safeName(name), safeName(label));
       const changed = changedOn(name);
-      const setup = setupOf(file);
+      const setup = o.noSetup ? undefined : setupOf(file);
       const ran = await run(s, openError, file, label, evidence, (f) => relative(o.artifacts, f));
       const app = s && (await appOf(s));
       cases.push({

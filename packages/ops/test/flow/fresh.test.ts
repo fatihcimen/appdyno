@@ -188,6 +188,8 @@ describe('what stands around each go at a file: its fresh, a retry, --no-setup a
     expect(did()).toEqual(['app://grace']);
     // nothing is said of a clear or a command that will not run
     expect(lines.join('\n')).not.toMatch(/fresh clear|prepare seed/);
+    // the record names no setup that did not run
+    expect(r.record.cases[0]?.start.setup).toBeUndefined();
     expect(r.record.cases[0]?.rerun).toBe(
       `appdyno test ${join(tests, 'a.flow')} --device ${device.serial} --no-setup`,
     );
