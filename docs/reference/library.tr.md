@@ -2,7 +2,7 @@
 
 [English](library.md)
 
-`appdyno` tek bir fonksiyon dışa aktarır: `connect`; ikinci bir giriş noktası olan `appdyno/device` ise cihazın kendisini verir ve bu sayfanın sonunda anlatılır. `connect` fonksiyonunun verdiği nesne her aracı adıyla çağırır, argümanları ve yanıtı aracın kendi şemasından tiplenir; flow'ları da yeniden oynatır. Reddedilen bir çağrı `code`, `hint` ve `dispatched` ile birlikte hata fırlatır. Tipler kendi başına yeter: bir projenin zod dahil başka hiçbir şey kurması gerekmez.
+`appdyno` iki fonksiyon dışa aktarır: `connect` ve `runTests`; ikinci bir giriş noktası olan `appdyno/device` ise cihazın kendisini verir ve bu sayfanın sonunda anlatılır. `connect` fonksiyonunun verdiği nesne her aracı adıyla çağırır, argümanları ve yanıtı aracın kendi şemasından tiplenir; flow'ları da yeniden oynatır. Reddedilen bir çağrı `code`, `hint` ve `dispatched` ile birlikte hata fırlatır. Tipler kendi başına yeter: bir projenin zod dahil başka hiçbir şey kurması gerekmez.
 
 `connect` şunları alır: `device` (seri numarası; verilmezse bağlı tek cihaz), `app` (bir çağrı uygulama belirtmediğinde araçların kullandığı uygulama), `allowDevices` (kullanabileceği cihazları belirleyen bir düzenli ifade), `allowBuild`, `allowUrls`, `allowWrite`, `secrets` ve `share`. `allowBuild: true`, `manage_app build_and_run`'ın, yazdığı klasörlerin içindeki bir projenin kendi derleme betiklerini bu Mac'te çalıştırmasına izin verir; verilmezse bu çağrı `PERMISSION_REQUIRED` ile reddedilir. `allowUrls`, bir sunucu için `--allow-urls` gibi, `open_link`'in açtığı bağlantıları belirleyen bir düzenli ifadedir: verilmezse bir web bağlantısını ve seçili uygulamanın açtığını söylediği bir şemayı açar, başka her bağlantıyı `PERMISSION_REQUIRED` ile reddeder. `secrets`, bir sunucu için `APPDYNO_SECRETS`'ın yaptığı gibi, hiçbir yanıtın geri göstermediği metinleri sayar; `connect` o değişkeni ve `APPDYNO_SECRETS_FILE`'ı da okur. Bunlar metinde gizlenir, bir ekran görüntüsünde ya da videoda değil. Bir araç, `take_screenshot` `file` ya da `record_session` `dir` gibi bir çağrının söylediği yere yalnızca programın çalıştığı klasörün, appdyno'nun durum dizininin ya da `allowWrite`'ın saydığı bir klasörün içinde dosya yazar (`APPDYNO_ALLOW_WRITE`, `PATH` gibi, başka klasörler de sayar); başka bir yerdeki yol `POLICY_DENIED` ile reddedilir. Başka bir sürecin tuttuğu bir cihaz `DEVICE_CLAIMED` ile reddedilir; `share: true` ile program onu o sürecin yanında kullanır ve kimseye karşı tutmaz, tıpkı bir sunucu için `use_device`'ın `share: true` ile yaptığı gibi; `APPDYNO_SHARE=1` de `share` vermeyen bir program için aynısını ister. `replay`; `from` (başlanacak adım), `params`, `onStep` ve bir hatanın ekran görüntüsüyle ağacının yazılacağı klasör olan `evidence` alır. `dispatched`, reddedilen çağrının dokunuşunun cihaza gidip gitmediğini söyler. Bir reddin `code` değeri, iki giriş noktasının da dışa verdiği `ErrorCode` türündendir. Veri kaybettiren ya da sistemin güç denetimlerine dokunacak bir araç `PERMISSION_REQUIRED` ile reddedilir: bir programın soracağı bir kişi yoktur ve `connect` buna önceden izin veren bir seçenek almaz.
 
@@ -45,6 +45,22 @@ Bir `AbortSignal` bir çağrıyı durdurur: `tool` üçüncü argümanı olarak 
 Bir modelin okuduğu katlanmış liste yerine ağacın kendisine ihtiyaç duyan bir program `read_screen`'i `raw: true` ile çağırır: cevabının `data.nodes` alanı ağacın her öğesini `type`, sözleri, `rect`, `flags` ve `parent` sırasıyla tutar. Bir eylemden sonra ikinci bir çağrı gerekmez: üçüncü argümanı `{ raw: true }` olan `tool`, cevaba `nodes` ekler; bu, eylemin bıraktığı ekran için aynı listedir, cevabın yaptığı okumadan alınır ve aynı şekilde temizlenir. `read: 'none'` ile yapılan bir eylem gibi hiçbir şey okumayan bir çağrıdan sonra bir okumaya mal olur. Ekranın gösterdiği her öğenin bir `ref`'i vardır ve `tap_screen` onu alır; listenin adlandırmadığı bir öğeye ortasından dokunur. Bir öğenin ref'i yoksa ya uygulamanın değildir (klavye ve sistemin çubukları gibi), ya görünmez olarak işaretlenmiştir, ya boyutu yoktur, ya yarısından azı ekrandadır, ya iOS'te durum çubuğunun ya da üstteki bir gezinme çubuğunun altındadır, ya da bir listenin henüz yerleştirmediği, tek bir noktaya yığılmış satırlarındandır.
 
 Bir araç burada MCP üzerinden ve komut satırında aldığı argümanların aynısını alır: `device.tool('manage_app', { action: 'install', files: ['app.apk', 'app.dm'] })` bir Android uygulamasının APK'sını `.dm` dosyaları ya da split APK'larıyla birlikte kurar ve telefonun sorularını tek bir dosyada olduğu gibi yanıtlar.
+
+## Test çalıştırmaları
+
+`runTests`, flow dosyalarını cihazlarda `appdyno test` gibi çalıştırır ve aynı klasörü bırakır; `artifacts` başka birini adlandırmadıkça bu `appdyno-artifacts` klasörüdür: `run.json`, `verdict.txt`, `index.html`, `junit.xml`, `pr.md` ve her hatanın bıraktıkları, [Bir çalıştırmanın raporu](../guides/flows.tr.md#bir-çalıştırmanın-raporu) bölümünün söylediği gibi. Kaydı, `RunRecord` tipinde yanıt olarak verir: `verdict` ve `why`, her vaka için de `outcome`, her hatanın adımı ve dosyalarıyla `attempts` ve o dosyayı tek başına çalıştıran komut olan `rerun`. Başarısız olan bir çalıştırma, `verdict` değeri `FAIL` olan bir kayıtla yanıt verir; yalnızca başlayamadığında hata fırlatır, örneğin hiç flow tutmayan bir klasör için. `device` dışında `connect` seçeneklerini, bir de `appdyno test` komutunun `--device`, `--tag` ve öteki seçenekleri aldığı gibi `devices`, `tags`, `excludeTags`, `params`, `envFile`, `retries`, `failOnFlaky`, `shard` ve `timings` alır; `log`, komutun yazacağı her satırı alır.
+
+```ts
+import { runTests, type RunRecord } from 'appdyno';
+
+/** Runs a folder of flows, a failed file once more, and says each that did not pass and how to run it alone. */
+export async function check(folder: string, artifacts: string, log: (line: string) => void) {
+  const run: RunRecord = await runTests({ files: [folder], artifacts, retries: 1 });
+  for (const c of run.cases)
+    if (c.outcome !== 'passed') log(`${c.outcome} ${c.device} ${c.label}: ${c.rerun}`);
+  return run.verdict === 'PASS';
+}
+```
 
 ## Cihazın kendisi
 

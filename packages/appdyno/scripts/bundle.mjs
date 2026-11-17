@@ -16,12 +16,12 @@ import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { NATIVE_PARTS, VIEWER_TEST_FILES } from '@appdyno/core';
-import { DEFAULT_POLICY, opsFor, ServerContext } from '@appdyno/ops';
+import { DEFAULT_POLICY, opsFor, RunRecord, ServerContext } from '@appdyno/ops';
 import { build } from 'esbuild';
 import { bundledPackages, inlinedPackages, noticesFor } from './notices.mjs';
 import { publishedReadme } from './published-readme.mjs';
 import { checkAsStranger, EXAMPLES } from './stranger.mjs';
-import { toolsInterface } from './tool-types.mjs';
+import { outputType, toolsInterface } from './tool-types.mjs';
 
 const pkg = join(dirname(fileURLToPath(import.meta.url)), '..');
 const dist = join(pkg, 'dist');
@@ -74,10 +74,17 @@ for (const f of readdirSync(dist))
 const face = join(dist, 'library.d.ts');
 // the source's stand-in as tsc writes it, which the published interface replaces
 const interfaceInSource = /export type Tools = Record<string, \{[\s\S]*?\n\}>;/;
+const recordInSource = "export type RunRecord = import('@appdyno/ops').RunRecord;";
 const declared = readFileSync(face, 'utf8');
 if (!interfaceInSource.test(declared)) throw new Error('library.d.ts has no Tools to fill in');
+if (!declared.includes(recordInSource)) throw new Error('library.d.ts has no RunRecord to fill in');
 const ops = Object.values(opsFor(new ServerContext(DEFAULT_POLICY, [])));
-writeFileSync(face, declared.replace(interfaceInSource, toolsInterface(ops)));
+writeFileSync(
+  face,
+  declared
+    .replace(interfaceInSource, toolsInterface(ops))
+    .replace(recordInSource, `export type RunRecord = ${outputType(RunRecord)};`),
+);
 
 // a stranger's project: this package's types alone, by each entry point's example
 const stranger = mkdtempSync(join(tmpdir(), 'appdyno-types-'));

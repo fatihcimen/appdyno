@@ -4,9 +4,11 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { must } from '@appdyno/core';
+import { SERVER_INFO } from '@appdyno/mcp';
 import { DeviceError, type ErrorCode } from '@appdyno/protocol';
 import * as library from '../src/index.js';
 import { drive } from '../examples/drive.js';
+import { check } from '../examples/tests.js';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
 
 const device = new FakeDevice();
@@ -42,6 +44,38 @@ describe('the library', () => {
     );
     const example = readFileSync(new URL('../examples/drive.ts', import.meta.url), 'utf8');
     expect(shown).toContain(example.trim());
+  });
+
+  it('runs flows as appdyno test does, and answers with the run record the docs show', async () => {
+    const folder = mkdtempSync(join(tmpdir(), 'appdyno-tests-'));
+    writeFileSync(join(folder, 'a.flow'), 'app dev.app\nlaunch\n');
+    writeFileSync(join(folder, 'b.flow'), 'app dev.app\nassert text="Not on it" timeoutMs=100\n');
+    const artifacts = join(folder, 'out');
+    const lines: string[] = [];
+    await expect(check(folder, artifacts, (l) => lines.push(l))).resolves.toBe(false);
+    expect(lines).toEqual([
+      `failed ${device.serial} b.flow: appdyno test ${join(folder, 'b.flow')} --device ${device.serial}`,
+    ]);
+    const kept = JSON.parse(readFileSync(join(artifacts, 'run.json'), 'utf8')) as library.RunRecord;
+    expect(kept).toMatchObject({
+      verdict: 'FAIL',
+      why: ['1 failed'],
+      command: ['runTests', folder],
+      tool: { version: SERVER_INFO.version },
+    });
+    expect(kept.cases[1]?.attempts.map((a) => a.outcome)).toEqual(['failed', 'failed']);
+    const shown = readFileSync(
+      new URL('../../../docs/reference/library.md', import.meta.url),
+      'utf8',
+    );
+    const example = readFileSync(new URL('../examples/tests.ts', import.meta.url), 'utf8');
+    expect(shown).toContain(example.trim());
+    await expect(library.runTests({ files: 'flows' as never })).rejects.toMatchObject({
+      code: 'INVALID_ARGUMENT',
+    });
+    await expect(
+      library.runTests({ files: [folder], shard: { i: 3, n: 2 } }),
+    ).rejects.toMatchObject({ code: 'INVALID_ARGUMENT' });
   });
 
   it('refuses an allowDevices that is no regular expression, saying what it takes', () => {
@@ -303,7 +337,7 @@ describe('the library', () => {
     }
   });
 
-  it('has one name to call, and the rest are types', () => {
-    expect(Object.keys(library)).toEqual(['connect']);
+  it('has two names to call, and the rest are types', () => {
+    expect(Object.keys(library).sort()).toEqual(['connect', 'runTests']);
   });
 });

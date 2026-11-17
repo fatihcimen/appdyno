@@ -2,7 +2,7 @@
 
 [Türkçe](library.tr.md)
 
-`appdyno` exports one function, `connect`; a second entry point, `appdyno/device`, gives the device itself, and is described at the end of this page. The object `connect` returns calls any tool by name, with its arguments and its answer typed from the tool's own schema, and replays flows. A refused call throws, with `code`, `hint` and `dispatched`. The types stand alone: a project needs nothing else installed, zod included.
+`appdyno` exports two functions, `connect` and `runTests`; a second entry point, `appdyno/device`, gives the device itself, and is described at the end of this page. The object `connect` returns calls any tool by name, with its arguments and its answer typed from the tool's own schema, and replays flows. A refused call throws, with `code`, `hint` and `dispatched`. The types stand alone: a project needs nothing else installed, zod included.
 
 `connect` takes `device` (a serial; with none, the only device connected), `app` (the app the tools act on when a call names none), `allowDevices` (a regular expression of the devices it may drive), `allowBuild`, `allowUrls`, `allowWrite`, `secrets` and `share`. `allowBuild: true` lets `manage_app build_and_run` run a project's own build scripts on this Mac, for a project inside the folders it writes in; without it that call is refused `PERMISSION_REQUIRED`. `allowUrls` is a regular expression of the links `open_link` opens, as `--allow-urls` is for a server: with none it opens a web link and a scheme the selected app says it opens, and refuses any other `PERMISSION_REQUIRED`. `secrets` lists texts no answer shows back, as `APPDYNO_SECRETS` does for a server, and `connect` reads that variable and `APPDYNO_SECRETS_FILE` too; they are hidden in text, not in a screenshot or a video. A tool writes a file where a call says, as `take_screenshot` `file` or `record_session` `dir`, only inside the folder the program runs in, appdyno's state directory or a folder `allowWrite` lists (`APPDYNO_ALLOW_WRITE` lists more, as `PATH` does); a path elsewhere is refused `POLICY_DENIED`. A device another process holds is refused with `DEVICE_CLAIMED`; with `share: true` the program drives it beside that process and holds it against none, as `use_device` with `share: true` does for a server, and `APPDYNO_SHARE=1` asks the same of a program that names no `share`. `replay` takes `from` (the step to begin at), `params`, `onStep` and `evidence`, a folder for a failure's screenshot and tree. `dispatched` says whether the refused call's touch had already gone out. A refusal's `code` is one of the `ErrorCode` type, which both entry points export. A tool that loses data, or would touch the system's power controls, is refused with `PERMISSION_REQUIRED`: a program has no person to ask, and `connect` takes no option that allows it ahead.
 
@@ -45,6 +45,22 @@ An `AbortSignal` stops a call: `tool` takes `{ signal }` as its third argument, 
 A program that needs the tree itself, rather than the folded list a model reads, asks `read_screen` with `raw: true`: its answer's `data.nodes` holds every element of the tree with its `type`, words, `rect`, `flags` and the index of its `parent`. After an action no second call is needed: `tool` with `{ raw: true }` as its third argument adds `nodes` to the answer, the same list for the screen the action left, taken from the read its answer made and cleaned the same way. After a call that read nothing, as an action with `read: 'none'`, it costs one read. Each element the screen shows carries a `ref`, and `tap_screen` takes it, at the element's middle where the list does not name it. An element has none when it is not the app's, as the keyboard and the system's bars, is marked not visible, has no size, is less than half on the screen, lies under the status bar or a navigation bar at the top on iOS, or is one of the rows a list has not placed yet, piled at one point.
 
 A tool takes here the arguments it takes over MCP and on the command line: `device.tool('manage_app', { action: 'install', files: ['app.apk', 'app.dm'] })` installs an Android app's APK with its `.dm` files or split APKs together, and answers the phone's prompts as for one file.
+
+## Test runs
+
+`runTests` runs flow files on devices as `appdyno test` does and leaves the same folder, `appdyno-artifacts` unless `artifacts` names another: `run.json`, `verdict.txt`, `index.html`, `junit.xml`, `pr.md` and what each failure left, as [A run's report](../guides/flows.md#a-runs-report) says. It answers with the record, of the type `RunRecord`: the `verdict` and `why`, and for each case its `outcome`, its `attempts` with each failure's step and files, and `rerun`, the command that runs that file alone. A run that failed answers with a record whose `verdict` is `FAIL`; it throws only when it cannot begin, as for a folder that holds no flow. It takes `connect`'s options but `device`, and `devices`, `tags`, `excludeTags`, `params`, `envFile`, `retries`, `failOnFlaky`, `shard` and `timings`, as `appdyno test` takes `--device`, `--tag` and its other flags; `log` is given each line the command would print.
+
+```ts
+import { runTests, type RunRecord } from 'appdyno';
+
+/** Runs a folder of flows, a failed file once more, and says each that did not pass and how to run it alone. */
+export async function check(folder: string, artifacts: string, log: (line: string) => void) {
+  const run: RunRecord = await runTests({ files: [folder], artifacts, retries: 1 });
+  for (const c of run.cases)
+    if (c.outcome !== 'passed') log(`${c.outcome} ${c.device} ${c.label}: ${c.rerun}`);
+  return run.verdict === 'PASS';
+}
+```
 
 ## The device itself
 

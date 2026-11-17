@@ -1,12 +1,18 @@
+import { readFileSync } from 'node:fs';
 import {
   argumentsFor,
+  envValues,
+  flowFiles,
   flowsFor,
+  flowsTagged,
   givenUp,
   inCall,
   opsFor,
+  readTimings,
   renamedHint,
   rawNodes,
   ServerContext,
+  shardOf,
   SHARE_BY_LIBRARY,
   ToolError,
 } from '@appdyno/ops';
@@ -254,21 +260,37 @@ function stoppedBy<T>(signal: StopSignal | undefined, what: string, run: () => P
   return inCall({ signal: signal as AbortSignal }, run);
 }
 
-/** A device to drive from code: nothing is opened until the first call. */
-export function connect(options: ConnectOptions = {}): Appdyno {
+/** This package's version, from its own manifest, which `src` and `dist` both sit beside: none where it cannot be read. */
+function ownVersion() {
+  try {
+    const manifest = readFileSync(new URL('../package.json', import.meta.url), 'utf8');
+    return (JSON.parse(manifest) as { version?: string }).version;
+  } catch {
+    return undefined;
+  }
+}
+
+/** The context a program's calls go through: the program is the person's own, as a command line is. */
+function contextOf(options: ConnectOptions) {
+  const version = ownVersion();
   const { device, app, share = process.env.APPDYNO_SHARE === '1' } = options;
-  const ctx = new ServerContext(
+  return new ServerContext(
     policyFor(options),
     deviceProviders(false, undefined, undefined, {}, signingOf(options.signing)),
-    // the program that calls this is the person's own, as a command line is
     {
       ...(device && { device }),
       ...(app && { app }),
       claims: { share, how: SHARE_BY_LIBRARY },
       tool: 'appdyno library',
       env: process.env,
+      ...(version && { version }),
     },
   );
+}
+
+/** A device to drive from code: nothing is opened until the first call. */
+export function connect(options: ConnectOptions = {}): Appdyno {
+  const ctx = contextOf(options);
   const ops = opsFor(ctx);
   const flows = flowsFor(ctx);
   return {
@@ -315,4 +337,68 @@ export function connect(options: ConnectOptions = {}): Appdyno {
       ctx.close();
     },
   };
+}
+
+/** One test run, whole: what its `run.json` holds. The build writes it out from the record's own schema. */
+export type RunRecord = import('@appdyno/ops').RunRecord;
+
+/** What `runTests` takes: `connect`'s options but `device`, and what `appdyno test` takes as flags. */
+export type RunTestsOptions = Omit<ConnectOptions, 'device'> & {
+  /** `.flow` files, and folders whose files run in the order of their names. */
+  files: string[];
+  /** Each file runs on each of these in turn; with none, on the only device connected. */
+  devices?: string[];
+  /** The run's folder: its record, verdict, page, JUnit and pull request text, and what each failure left. */
+  artifacts?: string;
+  /** Only the files that hold one of these tags, and none of `excludeTags`. */
+  tags?: string[];
+  excludeTags?: string[];
+  params?: Record<string, string>;
+  /** A file of `NAME=value` lines, as `--env-file` is. */
+  envFile?: string;
+  /** How many times a file that failed runs again: one that then passes is `flaky`, and fails the run with `failOnFlaky`. */
+  retries?: number;
+  failOnFlaky?: boolean;
+  /** This part of the files split in `n`, the same on every machine, as `--shard i/n` is. */
+  shard?: { i: number; n: number };
+  /** A `run.json` or the `timings.json` that `appdyno test merge` writes: the parts are then dealt by time. */
+  timings?: string;
+  /** Each line the run says as it goes, as `appdyno test` prints them. */
+  log?: (line: string) => void;
+};
+
+/**
+ * Flow files on devices, as `appdyno test` runs them, with the same folder of report files: the record is the answer.
+ * A run that failed is a record whose `verdict` is `FAIL`; what throws is a run that could not begin.
+ */
+export async function runTests(options: RunTestsOptions): Promise<RunRecord> {
+  const { files, devices = [], artifacts = 'appdyno-artifacts', shard, timings } = options;
+  // plain JavaScript can give anything
+  if (!Array.isArray(files))
+    throw new ToolError(
+      'runTests takes files: a list of .flow files and folders',
+      'INVALID_ARGUMENT',
+    );
+  if (shard && !shardOf(`${String(shard.i)}/${String(shard.n)}`))
+    throw new ToolError('shard is { i, n }, with i from 1 to n', 'INVALID_ARGUMENT');
+  const ctx = contextOf(options);
+  try {
+    const { record } = await flowsFor(ctx).test({
+      files: flowsTagged(flowFiles(files), options.tags, options.excludeTags),
+      devices,
+      artifacts,
+      params: options.params ?? {},
+      ...(options.envFile && { fromFile: envValues(options.envFile), envFile: options.envFile }),
+      ...(options.retries && { retries: options.retries }),
+      ...(options.failOnFlaky && { failOnFlaky: true }),
+      ...(shard && { shard }),
+      ...(timings && { timings: readTimings(timings) }),
+      command: ['runTests', ...files],
+      ...(options.log && { log: options.log }),
+    });
+    return record;
+  } finally {
+    await ctx.end().catch(() => []);
+    ctx.close();
+  }
 }

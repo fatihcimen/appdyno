@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
-import { toolsInterface, typeOf } from '../scripts/tool-types.mjs';
+import { RunRecord } from '@appdyno/ops';
+import { outputType, toolsInterface, typeOf } from '../scripts/tool-types.mjs';
 
 describe('the published types of the tools', () => {
   it('writes a schema as a type, and unknown for what it does not say', () => {
@@ -31,5 +32,15 @@ describe('the published types of the tools', () => {
       },
     ]);
     expect(text).toContain('tap: { args: { x: number; read?: string }; data: { ok: boolean } };');
+  });
+});
+
+describe("the published type of a run's record", () => {
+  it('is written out whole from its schema, with nothing left unknown', () => {
+    const text = outputType(RunRecord);
+    expect(text).not.toContain('unknown');
+    expect(text).toContain('verdict: "PASS" | "FAIL"');
+    expect(text).toContain('outcome: "passed" | "failed" | "flaky" | "not_run"');
+    expect(text).toContain('conditions: Record<string, string>');
   });
 });

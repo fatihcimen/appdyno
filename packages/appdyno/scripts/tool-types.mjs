@@ -44,6 +44,12 @@ export function typeOf(part = {}) {
 }
 
 /**
+ * A schema's whole type, as a program reads what it describes.
+ * @param {import('zod').ZodType} schema
+ */
+export const outputType = (schema) => typeOf(z.toJSONSchema(schema, { unrepresentable: 'any' }));
+
+/**
  * What `Tools` holds in the source's place: each op's arguments as a caller writes them, and its data.
  * @param {{ name: string; input: import('zod').ZodType; output: import('zod').ZodType }[]} ops
  */

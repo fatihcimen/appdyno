@@ -1,5 +1,6 @@
 export {
   connect,
+  runTests,
   type Answer,
   type Appdyno,
   type ConnectOptions,
@@ -10,6 +11,8 @@ export {
   type ReplayOptions,
   type ReplayResult,
   type ReplayStep,
+  type RunRecord,
+  type RunTestsOptions,
   type Signing,
   type StepEvent,
   type ToolName,
