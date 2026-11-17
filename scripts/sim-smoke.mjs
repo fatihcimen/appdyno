@@ -1,13 +1,26 @@
 // The simulator smoke: a few cases of the device suites on an iOS simulator this makes for itself, boots with no window
 // and deletes after, whatever happened. It builds the runner and the fixture as scripts/ci.sh does, asks once whether
 // the simulator's helpers answer on this host, and where one does not it runs the cases by the runner alone and says so.
-// It writes what ran to .ci/smoke: report.json as vitest gives it, and device-summary.md, which names the device, its
-// OS, the Xcode and the date, the path the input and the reads took, and each suite's counts. Exits as vitest did, and 3
-// where a case did not run, which vitest calls a pass. `.github/workflows/ci.yml` runs it; on a Mac, after `pnpm build`:
+// After them it runs the library's Vitest example, docs/examples/vitest, as a project that installed appdyno has it.
+// It writes what ran to .ci/smoke: report.json and example.json as vitest gives them, and device-summary.md, which names
+// the device, its OS, the Xcode and the date, the path the input and the reads took, and each suite's counts. Exits as
+// vitest did, and 3 where a case or a test of the example did not run, which vitest calls a pass.
+// `.github/workflows/ci.yml` runs it; on a Mac, after `pnpm build`:
 //   node scripts/sim-smoke.mjs [a folder for what it writes, in place of .ci/smoke]
 // APPDYNO_SIM_DIRECT=off runs it by the runner alone on a Mac whose helpers answer, as a hosted runner's do not.
 import { spawnSync } from 'node:child_process';
-import { appendFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  appendFileSync,
+  cpSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -54,6 +67,8 @@ const TITLES = Object.values(CASES).flat();
 /** The cases alone, by the end of a test's whole name. */
 const ONLY = `(?:${TITLES.map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})$`;
 const FIXTURE_APP = 'ios/.derived/Build/Products/Debug-iphonesimulator/Fixture.app';
+/** The library's example under a test runner, and how many tests it has: one that skipped itself passes vitest. */
+const EXAMPLE = { dir: 'docs/examples/vitest', tests: 3 };
 
 /**
  * A runtime as `simctl list runtimes -j` lists it, a file of vitest's JSON report, and what a summary says of a run.
@@ -102,8 +117,9 @@ const counts = (files) =>
  * device-summary.md: the first table is the row docs/reference/tools-tested.md keeps of a pair that was run.
  * @param {FileResult[]} files
  * @param {Facts} facts
+ * @param {FileResult[]} example the example's files
  */
-function summary(files, facts) {
+function summary(files, facts, example) {
   /** @param {(string | number)[][]} rows */
   const table = (rows) =>
     rows
@@ -111,6 +127,8 @@ function summary(files, facts) {
       .map((r) => `| ${r.join(' | ')} |`)
       .join('\n');
   const suites = counts(files);
+  /** @param {'passed' | 'failed' | 'skipped'} k */
+  const ofExample = (k) => counts(example).reduce((n, f) => n + f[k], 0);
   return [
     '# Device summary',
     table([
@@ -127,6 +145,7 @@ function summary(files, facts) {
       ['suite', 'passed', 'failed', 'skipped', 'seconds'],
       ...suites.map((s) => [s.suite, s.passed, s.failed, s.skipped, s.seconds]),
     ]),
+    `The library's Vitest example, ${String(EXAMPLE.tests)} tests: ${String(ofExample('passed'))} passed, ${String(ofExample('failed'))} failed, ${String(ofExample('skipped'))} skipped.`,
     '',
   ].join('\n\n');
 }
@@ -171,6 +190,36 @@ function noHelpers(udid) {
   return `no direct ${String(which)} on this host (${String(why).slice(0, 160)})`;
 }
 
+/**
+ * The example copied into a project of its own, as one that installed appdyno and vitest has them: appdyno is this
+ * repository's build, laid out as npm installs the package, and vitest the repository's own.
+ */
+function exampleProject() {
+  const project = mkdtempSync(join(tmpdir(), 'appdyno-example-'));
+  cpSync(join(repo, EXAMPLE.dir), project, { recursive: true });
+  const installed = join(project, 'node_modules/appdyno');
+  mkdirSync(installed, { recursive: true });
+  // a build that is not there leaves the example nothing to import, which its run says
+  for (const f of ['package.json', 'dist', 'agents'].map((f) => join(repo, 'packages/appdyno', f)))
+    if (existsSync(f)) cpSync(f, join(installed, basename(f)), { recursive: true });
+  symlinkSync(join(repo, 'node_modules/vitest'), join(project, 'node_modules/vitest'));
+  return project;
+}
+
+/**
+ * The files of a report vitest wrote, none where it wrote none: a boot or a build that failed leaves none.
+ * @param {string} report
+ * @returns {FileResult[]}
+ */
+function resultsIn(report) {
+  try {
+    return /** @type {{ testResults: FileResult[] }} */ (parsed(readFileSync(report, 'utf8')))
+      .testResults;
+  } catch {
+    return [];
+  }
+}
+
 function main() {
   const out = resolve(process.argv[2] ?? join(repo, '.ci/smoke'));
   rmSync(out, { recursive: true, force: true });
@@ -212,6 +261,7 @@ function main() {
     return status ?? 1;
   };
   const report = join(out, 'report.json');
+  const exampleReport = join(out, 'example.json');
   // an Android device named to this shell is no part of this run
   const { APPDYNO_ANDROID_SERIAL: _android, ...env } = process.env;
   const ready =
@@ -225,6 +275,12 @@ function main() {
     step('install', 'xcrun', ['simctl', 'install', udid, FIXTURE_APP]);
   // a helper that does not answer is not asked again by each case, which would wait for it and then prove nothing of it
   const why = ready === 0 ? noHelpers(udid) : undefined;
+  const helpers = why ? { APPDYNO_SIM_DIRECT: 'off', APPDYNO_SIM_NO_DIRECT: why } : {};
+  const json = /** @param {string} to */ (to) => [
+    '--reporter=default',
+    '--reporter=json',
+    `--outputFile.json=${to}`,
+  ];
   const code =
     ready ||
     step(
@@ -232,45 +288,62 @@ function main() {
       'pnpm',
       [
         ...['exec', 'vitest', 'run', '--config', 'vitest.device.config.ts', '-t', ONLY],
-        ...['--reporter=default', '--reporter=json', `--outputFile.json=${report}`, ...SUITES],
+        ...json(report),
+        ...SUITES,
       ],
-      {
-        ...env,
-        APPDYNO_IOS_UDID: udid,
-        ...(why ? { APPDYNO_SIM_DIRECT: 'off', APPDYNO_SIM_NO_DIRECT: why } : {}),
-      },
+      { ...env, APPDYNO_IOS_UDID: udid, ...helpers },
     );
+  // the example on the same simulator after them, whatever they gave
+  const project = ready ? undefined : exampleProject();
+  if (project) process.once('exit', () => rmSync(project, { recursive: true, force: true }));
+  const tried =
+    ready ||
+    step(
+      'example',
+      'pnpm',
+      [
+        ...['exec', 'vitest', 'run', '--root', String(project)],
+        ...['--config', join(String(project), 'vitest.config.ts'), ...json(exampleReport)],
+      ],
+      { ...env, APPDYNO_DEVICE: udid, ...helpers },
+    );
+  // what its runTests wrote, a failure's screen among it, goes with the run
+  const left = project && join(project, 'appdyno-artifacts');
+  if (left && existsSync(left)) cpSync(left, join(out, 'example-artifacts'), { recursive: true });
 
-  /** @type {FileResult[]} */
-  let files = [];
-  try {
-    ({ testResults: files } = /** @type {{ testResults: FileResult[] }} */ (
-      parsed(readFileSync(report, 'utf8'))
-    ));
-  } catch {
-    // a boot or a build that failed left no report: the summary says the pair and the seconds alone
-  }
-  const text = summary(files, {
-    device: `${type.name} simulator`,
-    os: `${runtime.name} (${runtime.buildversion})`,
-    xcode: xcode ? `${String(xcode[1])} (${String(xcode[2])})` : 'unknown',
-    date: new Date().toISOString().slice(0, 10),
-    commit: process.env.GITHUB_SHA ?? said('git', 'rev-parse', 'HEAD'),
-    path: why ? `runner only: ${why}` : "the simulator's helpers, and the runner behind them",
-    seconds,
-  });
+  // a boot or a build that failed left no report: the summary says the pair and the seconds alone
+  const files = resultsIn(report);
+  const example = resultsIn(exampleReport);
+  const text = summary(
+    files,
+    {
+      device: `${type.name} simulator`,
+      os: `${runtime.name} (${runtime.buildversion})`,
+      xcode: xcode ? `${String(xcode[1])} (${String(xcode[2])})` : 'unknown',
+      date: new Date().toISOString().slice(0, 10),
+      commit: process.env.GITHUB_SHA ?? said('git', 'rev-parse', 'HEAD'),
+      path: why ? `runner only: ${why}` : "the simulator's helpers, and the runner behind them",
+      seconds,
+    },
+    example,
+  );
   writeFileSync(join(out, 'device-summary.md'), text);
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, text);
   console.log(text);
 
-  const ran = counts(files).reduce((n, f) => n + f.passed + f.failed, 0);
-  if (code === 0 && ran < TITLES.length) {
+  /** @param {FileResult[]} of */
+  const ran = (of) => counts(of).reduce((n, f) => n + f.passed + f.failed, 0);
+  if (code === 0 && ran(files) < TITLES.length) {
     console.error(
-      `ran ${String(ran)} of ${String(TITLES.length)} cases: one was renamed, or skipped itself`,
+      `ran ${String(ran(files))} of ${String(TITLES.length)} cases: one was renamed, or skipped itself`,
     );
     process.exit(3);
   }
-  process.exit(code);
+  if (tried === 0 && ran(example) < EXAMPLE.tests) {
+    console.error(`the example ran ${String(ran(example))} of its ${String(EXAMPLE.tests)} tests`);
+    process.exit(3);
+  }
+  process.exit(code || tried);
 }
 
 main();

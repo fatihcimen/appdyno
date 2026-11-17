@@ -78,6 +78,20 @@ describe('the library', () => {
     ).rejects.toMatchObject({ code: 'INVALID_ARGUMENT' });
   });
 
+  it('shows the Vitest example whole on its pages, each file as it is', () => {
+    const dir = new URL('../../../docs/examples/vitest/', import.meta.url);
+    const text = (f: string) => readFileSync(new URL(f, dir), 'utf8');
+    const files = [
+      'vitest.config.ts',
+      'fixtures.ts',
+      'app.test.ts',
+      'flows.test.ts',
+      'flows/form.flow',
+    ];
+    for (const page of ['README.md', 'README.tr.md'])
+      for (const f of files) expect(text(page), `${page}: ${f}`).toContain(text(f).trim());
+  });
+
   it('refuses an allowDevices that is no regular expression, saying what it takes', () => {
     // plain JavaScript can give anything: a string failed every call with a TypeError
     expect(() => library.connect({ allowDevices: '^emulator-' as never })).toThrow(

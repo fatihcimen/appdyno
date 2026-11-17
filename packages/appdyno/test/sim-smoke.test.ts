@@ -27,11 +27,23 @@ exit 0`,
   // doctor, as it says the two helpers of a simulator just booted: the read helper answers that no app is in front
   node: `echo "warn simulator $4 direct input: $FAKE_INPUT"
 echo "warn simulator $4 direct read: no-foreground; the runner does this instead"`,
+  // the suites, or the library's example in the project the script made for it
   pnpm: `echo "helpers: direct=$APPDYNO_SIM_DIRECT why=$APPDYNO_SIM_NO_DIRECT" >>"$FAKE/log"
+report=report.json
+code=$FAKE_VITEST
+prev=
 for word in "$@"; do
-  case $word in --outputFile.json=*) cp "$FAKE/report.json" "\${word#*=}" ;; esac
+  if [ "$prev" = --root ]; then
+    report=example.json
+    code=$FAKE_EXAMPLE
+    echo "example in a project with: $(ls "$word/node_modules" | tr '\n' ' ')device=$APPDYNO_DEVICE" >>"$FAKE/log"
+  fi
+  prev=$word
 done
-exit "$FAKE_VITEST"`,
+for word in "$@"; do
+  case $word in --outputFile.json=*) cp "$FAKE/$report" "\${word#*=}" ;; esac
+done
+exit "$code"`,
 };
 
 const runtime = (version: string, isAvailable = true) => ({
@@ -45,12 +57,23 @@ const runtime = (version: string, isAvailable = true) => ({
   ),
 });
 
+/** The tests of the library's example, which the script runs after the suites. */
+const EXAMPLE_TESTS = 3;
+
 /**
  * A run of the script on those tools: a suite's tests by their statuses where they are not its cases passed, what
- * vitest exits with, what doctor says of the input helper, and what the shell sets.
+ * vitest exits with, the example's tests and exit likewise, what doctor says of the input helper, and what the shell
+ * sets.
  */
 function run(
-  o: { statuses?: (string[] | undefined)[]; vitest?: number; input?: string; env?: object } = {},
+  o: {
+    statuses?: (string[] | undefined)[];
+    vitest?: number;
+    example?: string[];
+    exampleExit?: number;
+    input?: string;
+    env?: object;
+  } = {},
 ) {
   const fake = mkdtempSync(join(tmpdir(), 'appdyno-smoke-'));
   for (const [name, body] of Object.entries(FAKES)) {
@@ -68,12 +91,21 @@ function run(
     ).map((status) => ({ status })),
   }));
   writeFileSync(join(fake, 'report.json'), JSON.stringify({ testResults }));
+  const example = o.example ?? Array.from({ length: EXAMPLE_TESTS }, () => 'passed');
+  const exampleFile = { name: 'app.test.ts', startTime: 1_000, endTime: 21_000 };
+  writeFileSync(
+    join(fake, 'example.json'),
+    JSON.stringify({
+      testResults: [{ ...exampleFile, assertionResults: example.map((status) => ({ status })) }],
+    }),
+  );
   const r = spawnSync(process.execPath, [join(root, 'scripts/sim-smoke.mjs'), join(fake, 'out')], {
     encoding: 'utf8',
     env: {
       PATH: `${fake}:/usr/bin:/bin`,
       FAKE: fake,
       FAKE_VITEST: String(o.vitest ?? 0),
+      FAKE_EXAMPLE: String(o.exampleExit ?? 0),
       FAKE_INPUT: o.input ?? 'answers',
       GITHUB_SHA: 'abc',
       ...o.env,
@@ -107,6 +139,25 @@ describe('the simulator smoke', () => {
     );
     expect(r.summary).toContain('Commit `abc`. 21 cases of 4 suites.');
     expect(r.summary).toContain('| ios.test.ts | 10 | 0 | 0 | 61 |');
+    // the library's example after them, on the same simulator, in a project with the package as npm installs it
+    expect(r.log).toContain('example in a project with: appdyno vitest device=FAKE-UDID');
+    expect(r.summary).toContain(
+      "The library's Vitest example, 3 tests: 3 passed, 0 failed, 0 skipped.",
+    );
+  });
+
+  it("runs each test the library's example has, and fails where one did not run or did not pass", () => {
+    const tests = ['app.test.ts', 'flows.test.ts'].map((f) =>
+      readFileSync(join(root, 'docs/examples/vitest', f), 'utf8'),
+    );
+    expect(tests.join('\n').match(/^test\(/gm)).toHaveLength(EXAMPLE_TESTS);
+    const skipped = run({ example: ['passed', 'skipped'] });
+    expect(skipped.status).toBe(3);
+    expect(skipped.stderr).toContain('the example ran 1 of its 3 tests');
+    const failed = run({ example: ['passed', 'failed', 'passed'], exampleExit: 1 });
+    expect(failed.status).toBe(1);
+    expect(failed.summary).toContain('3 tests: 2 passed, 1 failed, 0 skipped.');
+    expect(failed.log.at(-1)).toBe('xcrun simctl delete FAKE-UDID');
   });
 
   it('names cases that are there, each in a suite it runs: one renamed would run no more', () => {

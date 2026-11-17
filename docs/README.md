@@ -47,10 +47,11 @@ Look things up here.
 
 Each one runs as it is.
 
-| example                                   | try it to                                                                  |
-| ----------------------------------------- | -------------------------------------------------------------------------- |
-| [Shop](examples/shop/README.md)           | find the crash in a checkout with an agent, then keep it fixed with a flow |
-| [`perf-gate.yml`](examples/perf-gate.yml) | fail a pull request that makes the app slower, on a GitHub runner          |
+| example                                   | try it to                                                                         |
+| ----------------------------------------- | --------------------------------------------------------------------------------- |
+| [Shop](examples/shop/README.md)           | find the crash in a checkout with an agent, then keep it fixed with a flow        |
+| [`perf-gate.yml`](examples/perf-gate.yml) | fail a pull request that makes the app slower, on a GitHub runner                 |
+| [Vitest](examples/vitest/README.md)       | test an app in Vitest, the device opened by a fixture and flows run by `runTests` |
 
 ## How it works
 

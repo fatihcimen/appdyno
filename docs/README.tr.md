@@ -47,10 +47,11 @@ Bir şeye bakmak için burası.
 
 Her biri olduğu gibi çalışır.
 
-| örnek                                     | şunun için deneyin                                                               |
-| ----------------------------------------- | -------------------------------------------------------------------------------- |
-| [Shop](examples/shop/README.tr.md)        | bir ödemedeki crash'i bir ajanla bulmak, sonra bir flow'la düzeltilmiş tutmak    |
-| [`perf-gate.yml`](examples/perf-gate.yml) | uygulamayı yavaşlatan bir pull request'i bir GitHub runner'ında başarısız saymak |
+| örnek                                     | şunun için deneyin                                                                                  |
+| ----------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| [Shop](examples/shop/README.tr.md)        | bir ödemedeki crash'i bir ajanla bulmak, sonra bir flow'la düzeltilmiş tutmak                       |
+| [`perf-gate.yml`](examples/perf-gate.yml) | uygulamayı yavaşlatan bir pull request'i bir GitHub runner'ında başarısız saymak                    |
+| [Vitest](examples/vitest/README.tr.md)    | bir uygulamayı Vitest'te, cihazı bir fixture açarak ve flow'ları `runTests` çalıştırarak test etmek |
 
 ## Nasıl çalışır
 
