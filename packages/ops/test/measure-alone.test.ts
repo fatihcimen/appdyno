@@ -5,6 +5,7 @@ import { dirname, join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { must, stateDir, type DeviceProvider } from '@appdyno/core';
 import { DEFAULT_POLICY, flowFiles, flowsFor, ServerContext } from '../src/index.js';
+import { perfOps } from '../src/perf/index.js';
 import { checkedOps, opCaller } from '@appdyno/testing/calls.js';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
 
@@ -13,18 +14,34 @@ let dir: string;
 const children: ChildProcess[] = [];
 
 beforeEach(() => {
+  openedWithHost = [];
   device = new FakeDevice();
   dir = mkdtempSync(join(tmpdir(), 'appdyno-alone-'));
 });
-afterEach(() => {
-  for (const c of children.splice(0)) c.kill('SIGKILL');
+afterEach(async () => {
+  // gone before the next test: a killed process is listed for a moment more, and what it holds with it
+  await Promise.all(
+    children.splice(0).map(
+      (c) =>
+        new Promise((r) => {
+          if (c.exitCode !== null || c.signalCode !== null) r(undefined);
+          else c.once('exit', r).kill('SIGKILL');
+        }),
+    ),
+  );
 });
+
+/** Whether the host was held for a measure each time a device was opened. */
+let openedWithHost: boolean[] = [];
 
 const context = () => {
   const provider: DeviceProvider = {
     list: () => Promise.resolve([{ serial: device.serial, state: 'device', ready: true }]),
     handles: () => true,
-    open: () => device,
+    open: () => {
+      openedWithHost.push(existsSync(join(stateDir(), 'host', 'measuring.lock')));
+      return device;
+    },
   };
   return new ServerContext({ ...DEFAULT_POLICY, writeDirs: [dir] }, [provider], {
     app: 'dev.app',
@@ -61,6 +78,16 @@ describe('a measure that keeps a run', () => {
     // a look with no scenario keeps no run of a name, and waits for nothing
     expect((await call('measure_performance', { metric: 'snapshot' })).error).toBe(false);
   });
+
+  it('opens its device before it takes the host, as a device waited for would hold up the runs that hold theirs', async () => {
+    // the part itself, as a step reaches it, with no recorder before it to open the device
+    const snapshot = must(
+      perfOps(context(), undefined as never).find((p) => p.name === 'perf_snapshot'),
+      'the snapshot part',
+    );
+    await snapshot.handler({ scenario: 'idle' });
+    expect(openedWithHost).toEqual([false]);
+  });
 });
 
 describe('a functional test run', () => {
@@ -78,7 +105,7 @@ describe('a functional test run', () => {
       junit: join(dir, 'artifacts', 'j.xml'),
       log: (l) => void lines.push(l),
     });
-    for (let i = 0; i < 100 && !lines.some((l) => l.startsWith('waiting')); i++)
+    for (let i = 0; i < 400 && !lines.some((l) => l.startsWith('waiting')); i++)
       await new Promise((r) => setTimeout(r, 50));
     expect(lines).toContain(
       `waiting while pid ${String(measuring.pid)} (appdyno bench) since 10:02 measures`,

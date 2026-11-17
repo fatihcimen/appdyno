@@ -46,13 +46,13 @@ const measuring = () => {
 let runs = 0;
 
 /**
- * A functional run on this host, until `end`: before each of its files, `next` steps aside while another process
- * measures, its file away meanwhile, as it runs nothing then.
+ * A functional run on this host, until `end`: its file is written before its first file runs, not while it waits for a
+ * device, and before each file `next` steps aside while another process measures, its file away meanwhile, as it runs
+ * nothing then.
  */
 export function functionalRun(tool: string) {
   const file = join(busyDir(), `${process.pid}-${runs++}.json`);
   const owner = thisOwner(tool);
-  writeState(file, owner);
   return {
     async next(say: (line: string) => void) {
       for (let told = false; ; told = true) {
@@ -77,6 +77,8 @@ export class HostBusy extends DeviceError {
       `inconclusive: host busy, ${what}: nothing was measured`,
       'measure again once it has ended',
     );
+    // nothing of the measure began: no touch went out
+    this.unsent = true;
   }
 }
 

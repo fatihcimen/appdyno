@@ -11,13 +11,17 @@ import { perfTraceOp } from './trace.js';
 import { perfCompareOp } from './compare.js';
 import { perfQueryOp } from './query.js';
 
-/** A part whose call keeps a run, under the scenario it names or as a baseline, measures with this Mac to itself. */
+/**
+ * A part whose call keeps a run, under the scenario it names or as a baseline, measures with this Mac to itself. Its
+ * device is opened first: a lease that waits in line while holding the host would hold up the runs that hold devices.
+ */
 const alone = <P extends Pick<Part, 'handler'>>(ctx: ServerContext, p: P): P => ({
   ...p,
-  handler: (a) =>
-    a.scenario === undefined && a.baseline !== true
-      ? p.handler(a)
-      : measuredAlone(ctx, () => p.handler(a)),
+  handler: async (a) => {
+    if (a.scenario === undefined && a.baseline !== true) return p.handler(a);
+    await ctx.session();
+    return measuredAlone(ctx, () => p.handler(a));
+  },
 });
 
 export function perfOps(ctx: ServerContext, runner: FlowRunner) {

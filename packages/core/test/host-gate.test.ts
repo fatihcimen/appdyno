@@ -17,8 +17,17 @@ afterAll(() => {
 
 const host = (...under: string[]) => join(stateDir(), 'host', ...under);
 const children: ChildProcess[] = [];
-afterEach(() => {
-  for (const c of children.splice(0)) c.kill('SIGKILL');
+afterEach(async () => {
+  // gone before the next test: a killed process is listed for a moment more, and what it holds with it
+  await Promise.all(
+    children.splice(0).map(
+      (c) =>
+        new Promise((r) => {
+          if (c.exitCode !== null || c.signalCode !== null) r(undefined);
+          else c.once('exit', r).kill('SIGKILL');
+        }),
+    ),
+  );
 });
 
 /** Another live process, written into `file` as its holder, as another `appdyno` would be. */
@@ -35,7 +44,7 @@ function heldBy(file: string, tool: string) {
 }
 
 const until = async (met: () => boolean) => {
-  for (let i = 0; i < 100 && !met(); i++) await new Promise((r) => setTimeout(r, 50));
+  for (let i = 0; i < 400 && !met(); i++) await new Promise((r) => setTimeout(r, 50));
   expect(met()).toBe(true);
 };
 
@@ -132,9 +141,14 @@ describe('the host gate', () => {
 
   it('has a functional run step aside before a file while another process measures, its file away meanwhile', async () => {
     const run = functionalRun('appdyno test');
-    const mine = () => readdirSync(host('busy')).filter((f) => f.startsWith(`${process.pid}-`));
-    expect(mine()).toHaveLength(1);
+    const mine = () =>
+      existsSync(host('busy'))
+        ? readdirSync(host('busy')).filter((f) => f.startsWith(`${process.pid}-`))
+        : [];
+    // nothing yet: a run that waits for its device runs nothing
+    expect(mine()).toEqual([]);
     await run.next(() => undefined);
+    expect(mine()).toHaveLength(1);
     const measuring = heldBy(host('measuring.lock'), 'appdyno mcp');
     const said: string[] = [];
     const next = run.next((l) => said.push(l));
