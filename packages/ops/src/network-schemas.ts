@@ -3,7 +3,6 @@ import { VIA } from './network-capture.js';
 import { MAX_RULES } from './network-rules.js';
 
 const MAX_ENTRIES = 200;
-const DEFAULT_ENTRIES = 50;
 const ACTIONS = ['paths', 'start', 'read', 'stop', 'mock', 'throttle', 'check'] as const;
 
 export const NetworkIn = z
@@ -22,7 +21,7 @@ export const NetworkIn = z
     contains: z.string().max(200).optional(),
     method: z.string().max(10).optional(),
     status: z.string().max(6).optional().describe('404, 4xx, failed'),
-    limit: z.number().int().min(1).max(MAX_ENTRIES).default(DEFAULT_ENTRIES),
+    limit: z.number().int().min(1).max(MAX_ENTRIES).optional(),
     save: z.string().max(1_000).optional(),
     overwrite: z.boolean().optional(),
     rules: z
@@ -34,7 +33,7 @@ export const NetworkIn = z
       ),
     add: z.boolean().optional(),
     rule: z.string().optional(),
-    has: z.string().max(1_000).optional().describe('in its body: path=value or text'),
+    has: z.string().max(1_000).optional().describe('in its body or a message: path=value or text'),
     timeoutMs: z.number().int().min(0).max(60_000).optional(),
     from: z.string().max(1_000).optional().describe('rules from a request id or a .har'),
     unmatched: z.enum(['pass', 'fail']).optional().describe('a request no rule takes'),
@@ -67,6 +66,11 @@ const Entry = z.object({
   to: z.string().optional(),
   inFlight: z.boolean().optional(),
   timings: z.record(z.string(), z.union([z.number(), z.boolean(), z.string()])).optional(),
+  /** A WebSocket or a stream of server-sent events, its messages counted each way. */
+  kind: z.enum(['ws', 'sse']).optional(),
+  messages: z
+    .object({ in: z.number().int(), out: z.number().int(), lastAt: z.string().optional() })
+    .optional(),
 });
 
 export const NetworkOut = z.object({

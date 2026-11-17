@@ -29,10 +29,10 @@ export type ListLine = { text: string; requests: number };
 
 /**
  * The requests of a capture as few lines as tell them apart, for a reader who pays for each: those that failed or
- * were refused first, each whole, as they are what a list is read for; then each host once, with under it each
- * method and path once, a query by its names, and the ones asked several times folded into one line with how many,
- * their statuses and their median time; pictures last, counted. `whole` writes a request's own line, and `mark` what
- * a rule did to it.
+ * were refused first, each whole, as they are what a list is read for; each socket and stream whole; then each host
+ * once, with under it each method and path once, a query by its names, and the ones asked several times folded into
+ * one line with how many, their statuses and their median time; pictures last, counted. `whole` writes a request's
+ * own line, and `mark` what a rule did to it.
  */
 export function compactList(
   entries: NetworkEntry[],
@@ -40,7 +40,9 @@ export function compactList(
   mark: (e: NetworkEntry) => string = () => '',
 ): ListLine[] {
   const bad = entries.filter(failed);
-  const good = entries.filter((e) => !failed(e));
+  // a socket or a stream is one connection whose messages are what is read of it
+  const open = entries.filter((e) => !failed(e) && e.kind);
+  const good = entries.filter((e) => !failed(e) && !e.kind);
   const images = good.filter((e) => placeOf(e.url ?? '').image);
   const hosts = new Map<string, Map<string, NetworkEntry[]>>();
   for (const e of good) {
@@ -79,6 +81,7 @@ export function compactList(
         ]
       : []),
     ...bad.slice(-MAX_FAILED).map((e) => ({ text: `! ${whole(e)}`, requests: 1 })),
+    ...open.map((e) => ({ text: whole(e), requests: 1 })),
     ...[...hosts].flatMap(([host, paths]) => [
       { text: `${host}:`, requests: 0 },
       ...[...paths].map(([key, group]) => one(key, group)),

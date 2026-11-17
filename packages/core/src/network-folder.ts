@@ -7,6 +7,7 @@ import type {
   NetworkDetail,
   NetworkEntry,
   NetworkHandle,
+  NetworkMessage,
 } from './device-network.js';
 import { stateDir } from './state.js';
 
@@ -27,30 +28,71 @@ export function writeControl(dir: string, control: NetworkControl) {
   renameSync(`${file}.new`, file);
 }
 
-/** One request's headers and bodies, as its last line names the file they were kept in. */
+/** The most messages of one socket or stream a detail gives: its latest. */
+const MESSAGES_KEPT = 200;
+
+/** A file of the capture's own making in its `bodies` folder, by a name a line gave: nothing that leaves the folder. */
+const bodiesFile = (h: NetworkHandle, name: string | undefined, suffix: string) =>
+  name && /^[\d-]+$/.test(name)
+    ? readFile(join(String(h.dir), 'bodies', `${name}${suffix}`), 'utf8').catch(() => undefined)
+    : Promise.resolve(undefined);
+
+/**
+ * One request's headers and bodies, as its last line names the file they were kept in; and a socket's or a stream's
+ * last messages, as its message lines name theirs, there before it ends.
+ */
 export async function folderDetail(
   h: NetworkHandle,
   id: number,
 ): Promise<NetworkDetail | undefined> {
-  const name = probeEntries(await readFile(String(h.log), 'utf8').catch(() => '')).find(
+  const e = probeEntries(await readFile(String(h.log), 'utf8').catch(() => '')).find(
     (e) => e.id === id,
-  )?.detail;
-  // a name of the capture's own making, and nothing that leaves the folder
-  if (!name || !/^[\d-]+$/.test(name)) return undefined;
-  const text = await readFile(join(String(h.dir), 'bodies', `${name}.json`), 'utf8').catch(
-    () => undefined,
   );
-  return text === undefined ? undefined : (JSON.parse(text) as NetworkDetail);
+  const [text, said] = await Promise.all([
+    bodiesFile(h, e?.detail, '.json'),
+    bodiesFile(h, e?.said, '.messages.jsonl'),
+  ]);
+  const messages = (said ?? '')
+    .split('\n')
+    .flatMap((l) => {
+      try {
+        const m = JSON.parse(l) as Omit<NetworkMessage, 'at'> & { at: number };
+        return [{ ...m, at: new Date(m.at).toISOString() }];
+      } catch {
+        // empty, or the last line half written
+        return [];
+      }
+    })
+    .slice(-MESSAGES_KEPT);
+  const told = messages.length > 0 ? { messages } : {};
+  if (text !== undefined) return { ...(JSON.parse(text) as NetworkDetail), ...told };
+  return messages.length > 0 ? { requestHeaders: {}, responseHeaders: {}, messages } : undefined;
 }
 
-type Probed = NetworkEntry & { detail?: string };
+type Probed = NetworkEntry & { detail?: string; said?: string };
 type Line = Probed & {
   at: number;
   loaded?: string;
   begin?: number;
   n?: number;
   unseen?: string;
+  /** A message of the socket or stream of that number: which way, of what type. */
+  msg?: number;
+  dir?: NetworkMessage['dir'];
+  type?: NetworkMessage['type'];
 };
+
+/** A message counted on its socket or stream, which tells its kind, and the file its text is kept in named. */
+function counted(on: Probed, m: Line) {
+  const was = on.messages ?? { in: 0, out: 0 };
+  on.messages = {
+    in: was.in + (m.dir === 'out' ? 0 : 1),
+    out: was.out + (m.dir === 'out' ? 1 : 0),
+    lastAt: new Date(m.at).toISOString(),
+  };
+  on.kind ??= m.type === 'event' ? 'sse' : 'ws';
+  if (m.said) on.said = m.said;
+}
 
 /** What the probe's log says the app made that the probe cannot see, each kind counted; nothing where it made none. */
 export function probeUnseen(text: string): { unseen?: Record<string, number> } {
@@ -78,6 +120,12 @@ export function probeEntries(text: string, now = Date.now()): Probed[] {
     }
     // what the probe cannot see is counted apart, and is no request
     if (e.unseen !== undefined) continue;
+    // a message is its socket's or stream's, which has not ended
+    if (e.msg !== undefined) {
+      const on = open.get(e.msg);
+      if (on) counted(on, e);
+      continue;
+    }
     if (e.loaded !== undefined) {
       for (const left of open.values())
         Object.assign(left, { inFlight: undefined, error: 'the app ended before it did' });

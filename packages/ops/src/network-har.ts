@@ -1,5 +1,6 @@
 import { createReadStream } from 'node:fs';
 import { must, type NetworkDetail, type NetworkEntry } from '@appdyno/core';
+import { harMessages } from './network-messages.js';
 import { ToolError } from './tool.js';
 
 type HarEntry = {
@@ -122,7 +123,8 @@ const queryOf = (url: string) => {
 /**
  * A capture as HAR 1.2, what a proxy's viewer or `capture_network` `read` with `har` opens: each request with its headers and
  * text bodies where the capture kept them, all of it cleaned as an answer is, with the phases, the protocol and the
- * address the session measured where it sent the request; what a rule did to one is in `_how`.
+ * address the session measured where it sent the request; what a rule did to one is in `_how`, and a WebSocket's messages
+ * in `_webSocketMessages`, as Chrome writes them. A stream's events are in its body.
  */
 export async function harOf(
   entries: NetworkEntry[],
@@ -182,6 +184,7 @@ export async function harOf(
         ...(t?.ip && { serverIPAddress: t.ip }),
         ...(e.how && { _how: e.how }),
         ...(e.error && { _error: clean(e.error) }),
+        ...harMessages(e, d, clean),
       };
     }),
   );

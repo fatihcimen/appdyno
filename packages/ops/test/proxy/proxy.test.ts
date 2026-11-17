@@ -256,7 +256,7 @@ describe("appdyno's proxy", () => {
     expect(await ended(dir)).toMatchObject({ how: 'lost', error: FAILED.reset });
   });
 
-  it("refuses the device's own address, sends a rule's way there, and passes a WebSocket on unread", async () => {
+  it("refuses the device's own address, sends a rule's way there, and passes a WebSocket on, listed as it is", async () => {
     set([`ruled.test to=127.0.0.1:${web.http}`]);
     expect(await viaProxy(proxy.port, `http://127.0.0.1:${web.http}/`)).toMatchObject({
       status: 502,
@@ -286,7 +286,13 @@ describe("appdyno's proxy", () => {
       Connection: 'Upgrade',
     });
     expect(upgraded).toMatch(/^HTTP\/1\.1 101 [\s\S]*echo$/);
-    expect(probeUnseen(log(dir))).toEqual({ unseen: { websocket: 1 } });
+    // what follows its answer is no frame: it passes, unread
+    expect(await ended(dir)).toMatchObject({
+      kind: 'ws',
+      status: 101,
+      url: `ws://ws.test:${web.http}/socket`,
+    });
+    expect(probeUnseen(log(dir))).toEqual({});
     // a WebSocket is taken by the rules as a request is: answered, or refused where no rule takes it
     set(['ws.test/answered status=403'], { unmatched: 'fail' });
     expect(

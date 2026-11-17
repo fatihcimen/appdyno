@@ -5,6 +5,7 @@ import { boundLines } from './diagnose.js';
 import { readCapture, takesRules, wayOf, type Capture } from './network-capture.js';
 import { cleanHeaders, harOf } from './network-har.js';
 import { compactList } from './network-list.js';
+import { messageLines, streamPart, streams } from './network-messages.js';
 import { ruleHits } from './network-rules.js';
 import { redact, redactLog } from './policy.js';
 import type { Session } from './session.js';
@@ -13,6 +14,9 @@ import { reply } from './tool.js';
 
 /** Where a HAR named with no folder is written, under the folder this server runs in: one line keeps it out of git. */
 export const HAR_DIR = 'appdyno-network';
+
+/** The requests a list gives where `limit` does not say: with `id`, a socket gives its last 10 messages. */
+const DEFAULT_ENTRIES = 50;
 
 /** The most requests an answer's data holds: the latest. */
 const MAX_LISTED = 200;
@@ -38,9 +42,9 @@ const since = (ms = 0) => (ms < 10_000 ? `${ms} ms` : `${Math.round(ms / 1000)} 
 /** A request, or a count, as one line; a request whose headers and bodies can be asked for starts with its id. */
 export const line = (e: NetworkEntry, ids = false) =>
   e.inFlight
-    ? `${ids && e.id !== undefined ? `${e.id} ` : ''}${e.method ?? 'GET'} ${e.url ?? ''} in flight ${since(e.ms)}`
+    ? `${ids && e.id !== undefined ? `${e.id} ` : ''}${e.method ?? 'GET'} ${e.url ?? ''} ${e.kind ? 'open' : 'in flight'} ${since(e.ms)}${streamPart(e)}`
     : e.url
-      ? `${ids && e.id !== undefined ? `${e.id} ` : ''}${e.method ?? 'GET'} ${e.url}${e.status ? ` ${e.status}` : ''}${e.ms !== undefined ? ` ${e.ms} ms` : ''}${e.bytes !== undefined ? ` ${e.bytes} B` : ''}${e.body ? ' (body in the export)' : ''}${e.error ? ` failed: ${e.error}` : ''}${howOf(e)}`
+      ? `${ids && e.id !== undefined ? `${e.id} ` : ''}${e.method ?? 'GET'} ${e.url}${e.status ? ` ${e.status}` : ''}${e.ms !== undefined ? ` ${e.ms} ms` : ''}${e.bytes !== undefined ? ` ${e.bytes} B` : ''}${streamPart(e)}${e.body ? ' (body in the export)' : ''}${e.error ? ` failed: ${e.error}` : ''}${howOf(e)}`
       : `${e.direction ?? ''} ${e.host ?? ''}: ${e.packets !== undefined ? `${e.packets} packets, ` : ''}${e.bytes ?? 0} B`.trim();
 
 export type Filter = {
@@ -86,9 +90,9 @@ const body = (what: string, text: string | undefined, size: number | undefined) 
         text.slice(0, BODY_CHARS),
       ];
 
-/** The requests that have started and not ended, as an answer's last line: one that hangs, a stream that stays open. */
+/** The requests that have started and not ended, as an answer's last line: one that hangs; a socket is listed, open. */
 export function flightLine(entries: NetworkEntry[]) {
-  const flying = entries.filter((e) => e.inFlight);
+  const flying = entries.filter((e) => e.inFlight && !streams(e));
   const shown = flying
     .slice(-5)
     .map((e) => `${e.method ?? 'GET'} ${e.url ?? ''} ${since(e.ms)}`)
@@ -136,19 +140,25 @@ export function timingLine(t: NetworkTimings | undefined) {
   return [`${parts.join(', ')} (the probe's own connection, not the app's)`];
 }
 
-/** One request whole: its line, then its headers and bodies as they were kept, cleaned. */
+/**
+ * One request whole: its line, then its headers and bodies as they were kept, cleaned; a socket's or a stream's last
+ * messages after them, `asked` narrowing them, which come before it ends, as its headers do not.
+ */
 export function detailLines(
   e: NetworkEntry,
   d: NetworkDetail | undefined,
   clean: (text: string) => string,
+  asked?: { contains?: string | undefined; limit?: number | undefined },
 ) {
-  if (!d)
+  const said = messageLines(e, d, clean, asked);
+  if (!d || e.inFlight)
     return [
       line(e, true),
       ...timingLine(e.timings),
       e.inFlight
         ? 'it has not ended: its headers and bodies are kept when it does'
         : 'its headers and bodies were not kept: start with bodies: true',
+      ...said,
     ];
   const headers = (h: Record<string, string>) =>
     cleanHeaders(clean, h).map(({ name, value }) => `  ${name}: ${value}`);
@@ -162,12 +172,14 @@ export function detailLines(
     ...headers(d.responseHeaders),
     ...body('response', d.responseBody && clean(d.responseBody), d.responseBodySize),
     ...(d.note ? [d.note] : []),
+    ...said,
   ];
 }
 
 /** What an answer shows of a capture: the requests asked for, to a limit, and a file to write them to. */
 export type Asked = Filter & {
-  limit: number;
+  /** The most requests listed: 50 where it is not said. */
+  limit?: number | undefined;
   save?: string | undefined;
   overwrite?: boolean | undefined;
 };
@@ -217,8 +229,10 @@ export function networkAnswers(ctx: ServerContext) {
     saved?: string,
   ) => {
     saved ??= await exportHar(s, c, entries, asked);
-    const hits = entries.map(shownOf).filter((e) => !e.inFlight && fits(e, asked));
-    const under = entries.map(shownOf).filter((e) => e.inFlight);
+    const limit = asked.limit ?? DEFAULT_ENTRIES;
+    // a socket or a stream is listed open, as its messages come while it is
+    const hits = entries.map(shownOf).filter((e) => (!e.inFlight || streams(e)) && fits(e, asked));
+    const under = entries.map(shownOf).filter((e) => e.inFlight && !streams(e));
     const flying = flightLine(under);
     const ids = c?.bodies === true;
     // asked for by a part of an address, a method or a status, each request has its own line, whole; a read of all of
@@ -227,12 +241,12 @@ export function networkAnswers(ctx: ServerContext) {
     const folded = sifted === undefined && hits.some((e) => e.url);
     const all = folded ? compactList(hits, (e) => line(e, true), howOf) : [];
     const { kept, dropped } = folded
-      ? { kept: all.slice(0, asked.limit).map((l) => l.text), dropped: 0 }
+      ? { kept: all.slice(0, limit).map((l) => l.text), dropped: 0 }
       : boundLines(
           hits.map((e) => line(e, ids)),
-          asked.limit,
+          limit,
         );
-    const told = all.slice(0, asked.limit).reduce((n, l) => n + l.requests, 0);
+    const told = all.slice(0, limit).reduce((n, l) => n + l.requests, 0);
     const list = folded ? hits.slice(-MAX_LISTED) : hits.slice(hits.length - kept.length);
     const last = hits.at(-1)?.id;
     const withBody = list.filter((e) => e.body).length;

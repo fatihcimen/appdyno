@@ -7,12 +7,14 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { DEFAULT_POLICY, ServerContext } from '@appdyno/ops';
 import { checkedOps } from '@appdyno/testing/calls.js';
 import { opCaller, type Call } from './helpers.js';
+import { screenNow, screenSays, talkServer } from './net-servers.js';
 import { Adb, androidProvider, sleep } from './workspace.js';
 
 /**
  * appdyno's own proxy on an emulator (APPDYNO_ANDROID_SERIAL, an emulator alone: a phone's proxy is no test's to
  * change): the fixture's requests through it, read whole, ruled and failed; an HTTPS host the app does not trust
- * read by its host from its second connection; and the device's proxy as it was at the end.
+ * read by its host from its second connection; OkHttp's WebSocket and stream of events, their messages read each way;
+ * and the device's proxy as it was at the end.
  */
 const serial = process.env.APPDYNO_ANDROID_SERIAL ?? '';
 const APP = 'dev.appdyno.fixture';
@@ -104,6 +106,47 @@ describe.skipIf(!serial.startsWith('emulator-'))("appdyno's proxy on an emulator
     await ok('capture_network', { action: 'stop' });
     expect(await proxySetting()).toBe('null');
     expect(await adb.run(['-s', serial, 'reverse', '--list'])).not.toMatch(/tcp:\d+ tcp:\d+/);
+  }, 240_000);
+
+  it("reads OkHttp's WebSocket and its stream of events through it, their messages each way, open and ended", async () => {
+    const talk = await talkServer();
+    const base = `http://10.0.2.2:${talk.port}`;
+    try {
+      await ok('capture_network', { action: 'start', via: 'proxy', bodies: true });
+      expect((await screenSays(ok, `${base}/events`, 'events', /events 2: two/)).said).toBe(
+        'events 2: two',
+      );
+      expect((await screenSays(ok, `${base}/talk`, 'socket', /socket got 2: bytes/)).said).toBe(
+        'socket got 2: bytes',
+      );
+      talk.say('from the server');
+      await screenNow(ok, /socket got 3: from the server/);
+      const open = (await ok('capture_network', { action: 'read' })).text;
+      const socket =
+        /^(\d+) GET ws:\/\/10\.0\.2\.2:\d+\/talk open \d+ m?s, 3 in, 2 out, last message/m.exec(
+          open,
+        );
+      expect(socket, open).not.toBeNull();
+      expect(open).toMatch(/^\d+ GET http:\/\/10\.0\.2\.2:\d+\/events open \d+ m?s, 2 in, 0 out/m);
+      const said = (await ok('capture_network', { action: 'read', id: Number(socket?.[1]) })).text;
+      for (const m of [
+        / out text 5 B: hello$/m,
+        / out binary 3 B$/m,
+        / in text 5 B: hello$/m,
+        / in binary 3 B$/m,
+        / in text 15 B: from the server$/m,
+      ])
+        expect(said).toMatch(m);
+      talk.closeSockets();
+      talk.endStreams();
+      await screenNow(ok, /socket ended after 3/);
+      const ended = (await ok('capture_network', { action: 'read', contains: '10.0.2.2' })).text;
+      expect(ended).toMatch(/ws:\/\/10\.0\.2\.2:\d+\/talk 101 \d+ ms \d+ B, 3 in, 2 out$/m);
+      expect(ended).toMatch(/\/events 200 \d+ ms \d+ B, 3 in, 0 out$/m);
+    } finally {
+      await call('capture_network', { action: 'stop' });
+      talk.close();
+    }
   }, 240_000);
 
   it("puts the device's proxy back at the session's end, as at stop", async () => {

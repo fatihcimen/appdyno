@@ -3,6 +3,7 @@ import type { IncomingMessage, OutgoingHttpHeaders, ServerResponse } from 'node:
 import { sleep, type NetworkFail, type NetworkRule } from '@appdyno/core';
 import { BODY_CAP, type Side } from './folder.js';
 import { DOWN, Link } from './link.js';
+import { EventReader } from './sse.js';
 import type { ProxyState } from './server.js';
 
 /** What the app is told and the log says of each way a rule fails a request here, on the proxy's own connection. */
@@ -57,8 +58,40 @@ async function whole(req: IncomingMessage) {
   return Buffer.concat(parts);
 }
 
+/** How a request ended, as its last line in the log has it. */
+type Ended = {
+  status: number;
+  bytes: number;
+  error?: string | undefined;
+  how?: string | undefined;
+  rule?: NetworkRule | undefined;
+  to?: string | undefined;
+  detail?: string | undefined;
+};
+
+/** A request as it began: its number, when, and what it asked for. */
+type Begun = { n: number; started: number; method: string; url: string };
+
+/** A request's last line, by its number: how it ended, what a rule did to it, and the name of what was kept of it. */
+export const lastLine = (
+  { n, started, method, url }: Begun,
+  { rule, error, how, to, detail, ...e }: Ended,
+) => ({
+  at: Date.now(),
+  method,
+  url,
+  ...e,
+  ms: Date.now() - started,
+  n,
+  ...(error && { error }),
+  ...(how && { how }),
+  ...(rule && { rule: rule.id }),
+  ...(to && { to }),
+  ...(detail && { detail }),
+});
+
 /** What a rule or the throttle did, as the log names it. */
-const howOf = (lost: boolean, unruled: boolean, rule: NetworkRule | undefined) =>
+export const howOf = (lost: boolean, unruled: boolean, rule: NetworkRule | undefined) =>
   lost
     ? 'lost'
     : unruled
@@ -85,6 +118,7 @@ export async function exchange(p: ProxyState, req: IncomingMessage, res: ServerR
   const method = req.method ?? 'GET';
   const started = Date.now();
   const n = p.next();
+  const begun = { n, started, method, url: url.href };
   p.folder.line({ begin: n, at: started, method, url: url.href });
   const requestHeaders = headersOf(req.rawHeaders);
   const length = Number(req.headers['content-length'] ?? 0);
@@ -93,16 +127,13 @@ export async function exchange(p: ProxyState, req: IncomingMessage, res: ServerR
   const sent = read ? await whole(req).catch(() => undefined) : undefined;
   if (read && !sent) {
     // the app went before its body had all come
-    p.folder.line({
-      at: Date.now(),
-      method,
-      url: url.href,
-      status: 0,
-      ms: Date.now() - started,
-      bytes: 0,
-      n,
-      error: 'the app closed the connection before the end',
-    });
+    p.folder.line(
+      lastLine(begun, {
+        status: 0,
+        bytes: 0,
+        error: 'the app closed the connection before the end',
+      }),
+    );
     return;
   }
   const rule = book.take({
@@ -134,20 +165,9 @@ export async function exchange(p: ProxyState, req: IncomingMessage, res: ServerR
     const detail = c.bodies
       ? p.folder.keep(request, { ...response, body: Buffer.concat(kept), size: received })
       : undefined;
-    p.folder.line({
-      at: Date.now(),
-      method,
-      url: url.href,
-      status: status ?? 0,
-      ms: Date.now() - started,
-      bytes: received,
-      n,
-      ...(error && { error }),
-      ...(how && { how }),
-      ...(rule && { rule: rule.id }),
-      ...(to && { to }),
-      ...(detail && { detail }),
-    });
+    p.folder.line(
+      lastLine(begun, { status: status ?? 0, bytes: received, error, how, rule, to, detail }),
+    );
   };
   // the app gave up: what is under way goes no further, and its line says so
   res.once('close', () =>
@@ -160,6 +180,7 @@ export async function exchange(p: ProxyState, req: IncomingMessage, res: ServerR
           : 'the app closed the connection before the end',
     ),
   );
+  let events: EventReader | undefined;
   const answerWith = (code: number, headers: Record<string, string>, wire?: string[]) => {
     status = code;
     response = {
@@ -169,10 +190,27 @@ export async function exchange(p: ProxyState, req: IncomingMessage, res: ServerR
       encoding: valueOf(headers, 'content-encoding'),
     };
     res.writeHead(code, wire ?? headers);
+    // a stream of events, read as it passes, each counted as the probe counts it; one compressed is passed unread
+    const encoded = (response.encoding ?? 'identity').trim().toLowerCase() !== 'identity';
+    if (/^text\/event-stream/i.test(response.type ?? '') && !encoded)
+      events = new EventReader((e) =>
+        p.folder.said(
+          n,
+          {
+            dir: 'in',
+            type: 'event',
+            bytes: e.bytes,
+            text: Buffer.from(e.data),
+            ...(e.event && { event: e.event }),
+          },
+          c.bodies,
+        ),
+      );
   };
   /** Bytes to the app at the throttle's pace down, kept to the cap. */
   const pass = async (chunk: Buffer) => {
     received += chunk.length;
+    events?.push(chunk);
     if (keptBytes < BODY_CAP) {
       kept.push(chunk.subarray(0, BODY_CAP - keptBytes));
       keptBytes += Math.min(chunk.length, BODY_CAP - keptBytes);

@@ -76,6 +76,7 @@ export function networkTools(
       ...(e.how && { how: e.how }),
       ...(e.to && { to: e.to }),
       ...(e.inFlight && { inFlight: true }),
+      ...(e.kind && { kind: e.kind, messages: e.messages ?? { in: 0, out: 0 } }),
     },
     ...(e.timings && { timings: e.timings }),
     kept: d !== undefined,
@@ -86,6 +87,13 @@ export function networkTools(
       ...(d.requestBodySize !== undefined && { requestBodySize: d.requestBodySize }),
       ...(d.responseBody !== undefined && { responseBody: show(d.responseBody) }),
       ...(d.responseBodySize !== undefined && { responseBodySize: d.responseBodySize }),
+    }),
+    // a socket's or a stream's messages, before it ends as after
+    ...(d?.messages && {
+      messages: d.messages.map((m) => ({
+        ...m,
+        ...(m.text !== undefined && { text: show(m.text) }),
+      })),
     }),
   });
 

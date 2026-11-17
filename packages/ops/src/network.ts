@@ -219,7 +219,8 @@ export function networkOps(ctx: ServerContext) {
         const shown = shownOf(one);
         const detail = await detailOf(s, now)(id);
         if (!cuts) {
-          const lines = detailLines(shown, detail, clean);
+          // a socket's messages by their text, as many as asked
+          const lines = detailLines(shown, detail, clean, asked);
           return reply(lines.join('\n'), { entries: [shown], source: now.via, detail: lines });
         }
         if (!now.bodies)

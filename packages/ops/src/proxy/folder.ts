@@ -1,7 +1,7 @@
 import { appendFileSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { brotliDecompressSync, constants, gunzipSync, inflateSync } from 'node:zlib';
-import type { NetworkControl } from '@appdyno/core';
+import type { NetworkControl, NetworkMessage } from '@appdyno/core';
 
 /** A text body is kept to here, and all the bodies of a capture to there: the probe's own caps. */
 export const BODY_CAP = 64 * 1024;
@@ -34,6 +34,10 @@ function opened(body: Buffer, encoding: string | undefined) {
     return undefined;
   }
 }
+
+/** A body's text to the cap: a cut may fall inside a character, and the decoder then ends with the one before. */
+const textOf = (body: Buffer) =>
+  new TextDecoder().decode(body.subarray(0, BODY_CAP)).replace(/\uFFFD+$/, '');
 
 /** One side of a request as the detail keeps it: its headers, and its body's text where its type is one. */
 export type Side = {
@@ -86,6 +90,36 @@ export class Folder {
     }
   }
 
+  /**
+   * A message of the socket or stream of number `n`, a line of the log that counts it; with `keep`, its text beside it
+   * in a file of that connection's, to 64 kB, within the capture's 20 MB, named in the line. A binary one by its size.
+   */
+  said(
+    n: number,
+    m: Omit<NetworkMessage, 'at' | 'text'> & { text?: Buffer | undefined },
+    keep: boolean,
+  ) {
+    const at = Date.now();
+    const text = m.type === 'binary' || !m.text ? undefined : m.text.subarray(0, BODY_CAP);
+    const name = `${process.pid}-${n}`;
+    let kept = keep && this.kept + (text?.length ?? 0) <= CAPTURE_CAP;
+    if (kept) {
+      this.kept += text?.length ?? 0;
+      const { text: _, ...rest } = m;
+      const record = { at, ...rest, ...(text && { text: textOf(text) }) };
+      try {
+        appendFileSync(
+          join(this.dir, 'bodies', `${name}.messages.jsonl`),
+          `${JSON.stringify(record)}\n`,
+          { mode: 0o600 },
+        );
+      } catch {
+        kept = false;
+      }
+    }
+    this.line({ msg: n, at, dir: m.dir, type: m.type, ...(kept && { said: name }) });
+  }
+
   /** A request's headers and bodies kept, within the caps; the name its last line gives them by. */
   keep(request: Side, response: Side & { encoding?: string | undefined }) {
     const detail: Record<string, unknown> = {
@@ -100,10 +134,7 @@ export class Folder {
         return;
       }
       this.kept += body.length;
-      // a cut may fall inside a character: the decoder then ends with the one before
-      detail[`${key}Body`] = new TextDecoder()
-        .decode(body.subarray(0, BODY_CAP))
-        .replace(/�+$/, '');
+      detail[`${key}Body`] = textOf(body);
     };
     body('request', request, request.body);
     body('response', response, response.body && opened(response.body, response.encoding));

@@ -33,6 +33,22 @@ export type NetworkEntry = {
   /** It has started and not ended: `ms` is how long ago. */
   inFlight?: boolean;
   timings?: NetworkTimings;
+  /** A WebSocket, or a stream of server-sent events, with its messages counted each way and the time of the last. */
+  kind?: 'ws' | 'sse';
+  messages?: { in: number; out: number; lastAt?: string };
+};
+
+/**
+ * One message of a WebSocket, or one event of a stream, as it was kept: its text only where the capture keeps bodies,
+ * to 64 kB, and a binary one by its size alone; an event with its name where it has one.
+ */
+export type NetworkMessage = {
+  at: string;
+  dir: 'in' | 'out';
+  type: 'text' | 'binary' | 'event';
+  bytes: number;
+  text?: string;
+  event?: string;
 };
 
 /**
@@ -106,6 +122,8 @@ export type NetworkDetail = {
   responseBody?: string;
   responseBodySize?: number;
   note?: string;
+  /** A socket's or a stream's last 200 messages kept, the oldest first. */
+  messages?: NetworkMessage[];
 };
 
 /** What the app made that this way cannot see, each kind with how many: `webview`, `background`, `websocket`. */

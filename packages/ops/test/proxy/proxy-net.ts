@@ -55,6 +55,14 @@ function respond(req: IncomingMessage, res: ServerResponse) {
       res.end('two');
       return;
     }
+    // a stream of events, in writes that split them anywhere
+    if (req.url === '/events') {
+      res.writeHead(200, { 'Content-Type': 'text/event-stream' });
+      res.write('event: tick\ndata: one\n');
+      setTimeout(() => res.write('\ndata: two\ndata: lines\n\n: a comment\n\n'), 20);
+      setTimeout(() => res.end('data: three\r\n\r\n'), 40);
+      return;
+    }
     if (req.url === '/big') {
       res.writeHead(200, { 'Content-Type': 'text/plain', 'Content-Length': '100000' });
       res.end('x'.repeat(100_000));
@@ -69,7 +77,51 @@ function respond(req: IncomingMessage, res: ServerResponse) {
   });
 }
 
-function upgraded(_: IncomingMessage, socket: Socket) {
+/** A WebSocket frame as a server sends one, or masked as a client does. */
+export function frame(
+  opcode: number,
+  payload: Buffer | string,
+  o: { fin?: boolean; mask?: boolean } = {},
+) {
+  const body = Buffer.from(payload);
+  const n = body.length;
+  const size = n > 0xffff ? 127 : n > 125 ? 126 : n;
+  const length = Buffer.alloc(size === 127 ? 8 : size === 126 ? 2 : 0);
+  if (size === 127) length.writeBigUInt64BE(BigInt(n));
+  else if (size === 126) length.writeUInt16BE(n);
+  const mask = o.mask ? Buffer.from([0x37, 0xfa, 0x21, 0x3d]) : Buffer.alloc(0);
+  const head = Buffer.from([(o.fin === false ? 0 : 0x80) | opcode, (o.mask ? 0x80 : 0) | size]);
+  return Buffer.concat([
+    head,
+    length,
+    mask,
+    o.mask ? body.map((b, i) => b ^ (mask[i % 4] ?? 0)) : body,
+  ]);
+}
+
+/** The headers of each WebSocket upgrade the test server was asked for. */
+export const upgradesAsked: IncomingMessage['headers'][] = [];
+
+function upgraded(req: IncomingMessage, socket: Socket) {
+  upgradesAsked.push(req.headers);
+  // a socket that talks: a text, three bytes, a text in two parts with a ping between, then a close when the app ends
+  if (req.url === '/talk') {
+    socket.write(
+      'HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n\r\n',
+    );
+    socket.write(
+      Buffer.concat([
+        frame(1, 'hello'),
+        frame(2, Buffer.from([1, 2, 3])),
+        frame(1, 'par', { fin: false }),
+        frame(9, ''),
+        frame(0, 'ts'),
+      ]),
+    );
+    socket.on('data', () => undefined);
+    socket.on('end', () => socket.end(frame(8, Buffer.from([0x03, 0xe8]))));
+    return;
+  }
   socket.write(
     'HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n\r\necho',
   );

@@ -1,6 +1,7 @@
 import { pause, type NetworkDetail, type NetworkEntry } from '@appdyno/core';
 import { bodyHas, bodyMatch, jsonOf, valueAt, valueText } from '@appdyno/flows';
 import { fits, type Filter } from './network-answer.js';
+import { textsOf } from './network-messages.js';
 import { captures } from './network-capture.js';
 import { shortLine } from './network-watch.js';
 import type { Session } from './session.js';
@@ -43,17 +44,19 @@ export async function awaitRequest(
   const timeoutMs = w.timeoutMs ?? CHECK_WAIT_MS;
   const body = w.has === undefined ? undefined : sideOf(w.has, 'request');
   const match = body && bodyMatch(body.rest);
-  const holds = async (e: NetworkEntry) =>
-    !body ||
-    !match ||
-    bodyHas(bodyOf(e.id === undefined ? undefined : await detail(e.id), body.side), match);
+  const holds = async (e: NetworkEntry) => {
+    if (!body || !match) return true;
+    const d = e.id === undefined ? undefined : await detail(e.id);
+    return textsOf(e, d, bodyOf(d, body.side)).some((t) => bodyHas(t, match));
+  };
   const end = Date.now() + timeoutMs;
   let scoped: NetworkEntry[];
   for (;;) {
     scoped = (await read()).filter(
       (e) => e.url && (w.after === undefined || (e.id ?? Infinity) > w.after),
     );
-    for (const e of scoped) if (!e.inFlight && fits(e, w) && (await holds(e))) return e;
+    // a socket or a stream is looked in while it is open, as its messages come then
+    for (const e of scoped) if ((!e.inFlight || e.kind) && fits(e, w) && (await holds(e))) return e;
     if (Date.now() >= end) break;
     await pause(Math.min(POLL_MS, Math.max(1, end - Date.now())));
   }
@@ -80,13 +83,24 @@ export async function awaitRequest(
   const differs = [
     ...(fits(near, { contains: w.contains }) ? [] : [`its address has no ${w.contains ?? ''}`]),
     ...(fits(near, { method: w.method }) ? [] : [`${near.method ?? 'GET'}, not ${w.method ?? ''}`]),
-    ...(near.inFlight
+    ...(near.inFlight && !near.kind
       ? ['it has not ended']
       : fits(near, { status: w.status })
         ? []
         : [`${near.error ? 'failed' : (near.status ?? 0)}, not ${w.status ?? ''}`]),
   ];
-  if (differs.length === 0 && body && match) {
+  if (differs.length === 0 && body && match && near.kind) {
+    const said = textsOf(
+      near,
+      near.id === undefined ? undefined : await detail(near.id),
+      undefined,
+    );
+    differs.push(
+      said.length === 0
+        ? 'its messages were not kept, or are no text'
+        : `none of its ${said.length} messages kept has ${clean(body.rest)}`,
+    );
+  } else if (differs.length === 0 && body && match) {
     const text = bodyOf(near.id === undefined ? undefined : await detail(near.id), body.side);
     const json = match.path ? jsonOf(text) : undefined;
     const found = json && match.path ? valueAt(json.value, match.path) : undefined;
