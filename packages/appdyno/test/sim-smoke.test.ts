@@ -201,7 +201,15 @@ describe('the workflows', () => {
     const release = text('release.yml');
     expect(text('ci.yml')).toMatch(/\n {2}sim-smoke:\n(?! {4}(if|continue-on-error):)/);
     expect(release).toMatch(/gate:\n {4}uses: \.\/\.github\/workflows\/ci\.yml/);
-    expect(release).toMatch(/publish:\n {4}needs: gate/);
+    expect(release).toMatch(/publish:\n {4}needs: \[gate, checks\]/);
     expect(release).toMatch(/name: sim-smoke[^]*device-summary\.md[^]*>SHA256SUMS/);
+  });
+
+  it("hold a tag's tools to the release before, with the history to find it, and a rehearsal goes on", () => {
+    const checks = /\n {2}checks:\n([^]*?)\n {2}\w/.exec(text('release.yml'))?.[1] ?? '';
+    expect(checks).toContain('fetch-depth: 0');
+    expect(checks).toMatch(
+      /continue-on-error: \$\{\{ github\.event_name != 'push' \}\}\n {8}run: node packages\/appdyno\/scripts\/catalog-diff\.mjs\n/,
+    );
   });
 });

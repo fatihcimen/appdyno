@@ -17,8 +17,28 @@ jobs:
   gate:
     uses: ./.github/workflows/ci.yml # zizmor: ignore[self-repository] actionlint 1.7.12, the newest, refuses GitHub's newer $/ form
 
+  # what the tag's commit is held to beside the gate, by the repository's history alone. A rehearsal says what a tag
+  # would lack, and goes on
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # the release tags before this one
+          fetch-depth: 0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 26
+          package-manager-cache: false
+      # a patch release adds nothing to the tools and takes nothing, a minor one takes nothing
+      - name: The tools, against the release before
+        continue-on-error: ${{ github.event_name != 'push' }}
+        run: node packages/appdyno/scripts/catalog-diff.mjs
+
   publish:
-    needs: gate
+    needs: [gate, checks]
     runs-on: macos-latest
     # a notarization that never answers ends the run here, not after GitHub's 6 hours
     timeout-minutes: 120
