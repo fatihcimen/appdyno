@@ -166,7 +166,7 @@ export class IosPhoneDevice extends IosDevice {
       await this.call('permission.reset', { pkg, service }, TIMEOUTS.action);
     });
     this.settings = new PhoneSettings(ctl);
-    this.events = new PhoneEvents(ctl, builds);
+    this.events = new PhoneEvents(ctl, builds, logs);
     this.inspector = new PhoneInspector(ctl);
     this.liveMetrics = new PhoneLive(serial);
     this.recorder = phoneRecorder(serial);

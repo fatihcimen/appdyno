@@ -7,6 +7,7 @@ import { PassThrough } from 'node:stream';
 import { describe, expect, it, vi } from 'vitest';
 import type { Devicectl } from '../src/devicectl.js';
 import { keepApnsKey } from '../src/apns-key.js';
+import { ApnsPush } from '../src/apns-push.js';
 import { apsEnvironment, PhoneApnsTarget, readBuild } from '../src/phone-apns.js';
 import { PhoneEvents } from '../src/phone-manage.js';
 
@@ -96,6 +97,49 @@ describe("an iPhone's app, to APNs", () => {
     await read;
     target.close();
     expect(child.kill).toHaveBeenCalledWith('SIGKILL');
+  });
+
+  it('takes the token its log kept in this session, with the app left running', async () => {
+    const follow = vi.fn();
+    const line = `2026-11-18 10:42:07.120 Df [dev.app:push] device token: ${DEVICE}`;
+    const log = { kept: () => ['2026-11-18 10:42:07.100 Df (App) launched', line] };
+    const target = new PhoneApnsTarget({ udid: 'U' } as Devicectl, new Map(), follow, log);
+    expect(await target.lines('dev.app', 'device')).toEqual({ lines: [line] });
+    expect(follow).not.toHaveBeenCalled();
+    // and a push by it says nothing of a relaunch
+    const key = generateKeyPairSync('ec', { namedCurve: 'prime256v1' }).privateKey;
+    const sent: string[] = [];
+    const at = Date.UTC(2026, 10, 18, 7, 42, 9);
+    const push = new ApnsPush(Object.assign(target, { installed: () => Promise.resolve(true) }), {
+      key: () => ({
+        key: key.export({ type: 'pkcs8', format: 'pem' }) as string,
+        keyId: 'ABC123DEFG',
+        teamId: 'DEF123GHIJ',
+        production: false,
+      }),
+      send: (_e, r) => {
+        sent.push(String(r.headers[':path']));
+        return Promise.resolve({ status: 200, apnsId: 'A1' });
+      },
+      now: () => at,
+    });
+    expect(await push.push('dev.app', { type: 'alert', title: 'T' })).toBe(
+      `pushed to dev.app by APNs' sandbox by the device token its log gave at ${new Date(at).toTimeString().slice(0, 8)}: APNs took it, A1`,
+    );
+    expect(sent).toEqual([`/3/device/${DEVICE}`]);
+  });
+
+  it("relaunches as before where its log has no token of the kind, nor any but another line's hex", async () => {
+    const child = console_();
+    const follow = vi.fn(() => child as never);
+    const log = {
+      kept: () => [`Live Activity token ${DEVICE}`, `NSURLSession sha256 ${'9'.repeat(64)}`],
+    };
+    const target = new PhoneApnsTarget({ udid: 'U' } as Devicectl, new Map(), follow, log);
+    const read = target.lines('dev.app', 'device');
+    child.stdout.write(`device token: ${DEVICE}\n`);
+    expect(await read).toMatchObject({ relaunched: true });
+    expect(follow).toHaveBeenCalledTimes(1);
   });
 
   it('is a known build only when this tool installed it', async () => {

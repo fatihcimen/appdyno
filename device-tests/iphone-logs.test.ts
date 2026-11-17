@@ -1,6 +1,8 @@
-import { describe, beforeAll, expect, it } from 'vitest';
+import { describe, beforeAll, expect, it, vi } from 'vitest';
 import { sleep } from '@appdyno/core';
+import { tokensIn } from '../packages/driver-apple/src/apns-push.js';
 import { Devicectl, launched } from '../packages/driver-apple/src/devicectl.js';
+import { PhoneApnsTarget } from '../packages/driver-apple/src/phone-apns.js';
 import { PhoneLogs } from '../packages/driver-apple/src/phone-logs.js';
 import { IPHONE, IPHONE_FIXTURE } from './helpers.js';
 
@@ -72,4 +74,30 @@ describe.runIf(IPHONE)("an iPhone app's log, with the app left running", () => {
     // a line that says what was not seen has its words right after its time
     expect(read.lines.filter((l) => l.slice(24).startsWith('-- '))).toEqual([]);
   }, 1_200_000);
+
+  it('gives a push its token from the log, with the app left running', async () => {
+    // made up, as no fixture signed here can register for pushes, and no push is sent
+    const token = 'ab'.repeat(32);
+    expect(await link(`device-token-${token}`)).toBe(pid);
+    expect((await until(token, 2_000)).line).toBeDefined();
+    const follow = vi.fn();
+    const target = new PhoneApnsTarget(ctl, new Map(), follow, logs);
+    const read = await target.lines(FIXTURE, 'device');
+    expect(read).not.toHaveProperty('relaunched');
+    expect(tokensIn(read.lines)).toContainEqual({ token, kind: 'device' });
+    expect(follow).not.toHaveBeenCalled();
+    expect(await now()).toBe(pid);
+  }, 60_000);
+
+  it('relaunches for a token the log has not, and the log follows the new process, saying what it did not see', async () => {
+    const target = new PhoneApnsTarget(ctl, new Map(), undefined, logs);
+    const read = await target.lines(FIXTURE, 'voip');
+    target.close();
+    expect(read).toMatchObject({ relaunched: true });
+    const again = await now();
+    expect(again).not.toBe(pid);
+    const { line, read: after } = await until(`process ${pid} is gone`, 2_000);
+    expect(line).toContain(`process ${pid} is gone, and process ${again} is followed from`);
+    expect(after.source).toBe(`os_trace_relay pid ${again}`);
+  }, 120_000);
 });

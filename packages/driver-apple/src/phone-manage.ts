@@ -23,6 +23,7 @@ import { PhoneConditions } from './phone-conditions.js';
 import type { PhoneStreamModule } from './phone-stream-port.js';
 import type { Devicectl } from './devicectl.js';
 import { PhoneApnsTarget, readBuild, type PhoneBuild } from './phone-apns.js';
+import type { PhoneLogs } from './phone-logs.js';
 import { assertBundle } from './simctl.js';
 import {
   DATA_FOLDERS,
@@ -295,8 +296,8 @@ export class PhoneEvents implements DeviceEvents {
   private readonly target: PhoneApnsTarget;
   private readonly apns: ApnsPush;
 
-  constructor(ctl: Devicectl, builds: Map<string, PhoneBuild>) {
-    this.target = new PhoneApnsTarget(ctl, builds);
+  constructor(ctl: Devicectl, builds: Map<string, PhoneBuild>, logs?: PhoneLogs) {
+    this.target = new PhoneApnsTarget(ctl, builds, undefined, logs);
     this.apns = new ApnsPush(this.target);
   }
 

@@ -78,7 +78,7 @@ export const tokensIn = (lines: string[]) => {
 };
 
 const HOW_A_TOKEN_IS_FOUND =
-  'the app prints it in its own log, by NSLog or os_log, in a line that names a push to start, an activity, VoIP or a widget for those tokens, any other for the device token; or a person types it in the window';
+  'the app prints it in its own log, by NSLog or os_log, in a line that names a push to start, an activity, VoIP or a widget for those tokens, any other for the device token (on an iPhone, an os_log line marked public is read with no relaunch); or a person types it in the window';
 
 /** Apple's reasons that say a token is no good: it is dropped, and the next push reads the app's log again. */
 const SPENT = /^(BadDeviceToken|DeviceTokenNotForTopic|ExpiredToken|Unregistered)$/;

@@ -4,6 +4,7 @@ import { run, type PushTokenKind } from '@appdyno/core';
 import { tokensIn, type ApnsTarget } from './apns-push.js';
 import { phoneFacts, type Devicectl } from './devicectl.js';
 import { devicectlReady } from './first-launch.js';
+import type { PhoneLogs } from './phone-logs.js';
 import { infoValue } from './sim-links.js';
 import { assertBundle, xcodeEnv } from './simctl.js';
 
@@ -59,9 +60,9 @@ async function followConsole(udid: string, app: string): Promise<ChildProcess> {
 }
 
 /**
- * An iPhone, to APNs. This tool reads no running app's log there, so an app's tokens are what it prints once relaunched
- * with its console followed: only at a push that has none, and the answer says it was relaunched. Reading the phone's
- * own log through its developer services would spare the relaunch, and is not done yet.
+ * An iPhone, to APNs. An app's tokens are what its log kept in this session, followed from its launch, says in a line
+ * written public: an NSLog line, or a string not marked so, comes as `<private>`. Where it has none of the kind asked
+ * for, the app is relaunched with its console followed, which shows such a line too, and the answer says so.
  */
 export class PhoneApnsTarget implements ApnsTarget {
   readonly name = 'iPhone';
@@ -73,6 +74,7 @@ export class PhoneApnsTarget implements ApnsTarget {
     private readonly ctl: Devicectl,
     private readonly builds: Map<string, PhoneBuild>,
     private readonly follow = followConsole,
+    private readonly log: Pick<PhoneLogs, 'kept'> = { kept: () => [] },
   ) {}
 
   async installed(app: string) {
@@ -94,6 +96,9 @@ export class PhoneApnsTarget implements ApnsTarget {
   }
 
   async lines(app: string, wanted: PushTokenKind) {
+    // a line that names a token: the rest of a log has other hex as long
+    const logged = this.log.kept(app).filter((l) => /token/i.test(l));
+    if (tokensIn(logged).some((t) => t.kind === wanted)) return { lines: logged };
     const kept = this.followed.get(app);
     // one console an app: a call beside one starting or running takes what it has read
     if (kept && (kept.child?.exitCode ?? null) === null) return { lines: kept.lines };
