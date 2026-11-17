@@ -37,6 +37,14 @@ it("writes where a command line's own path says, and holds a server's tool calls
   expect(policyOf(ownPaths({ 'allow-write': ['/a'] }), {}).writeDirs).toEqual(['/a', '/']);
 });
 
+it("listens for appdyno's proxy on one address of this Mac's a person names, and on no other", () => {
+  expect(policyOf({}, {}).proxyAddress).toBeUndefined();
+  expect(policyOf({ 'proxy-address': '192.168.1.20' }, {}).proxyAddress).toBe('192.168.1.20');
+  expect(policyOf({}, { APPDYNO_PROXY_ADDRESS: 'fd00::2' }).proxyAddress).toBe('fd00::2');
+  for (const bad of ['0.0.0.0', '::', 'my-mac.local', '192.168.1.20:8080'])
+    expect(() => policyOf({ 'proxy-address': bad }, {})).toThrow('takes one address');
+});
+
 it('allows a build ahead by its own flag or variable, and by no other', () => {
   expect(policyOf({ 'allow-build': true }, {}).allowBuild).toBe(true);
   expect(policyOf({}, { APPDYNO_ALLOW_BUILD: '1' }).allowBuild).toBe(true);

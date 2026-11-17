@@ -1,6 +1,6 @@
 import type { NetworkEntry } from '@appdyno/core';
 import { howOf } from './network-answer.js';
-import { captures } from './network-capture.js';
+import { captures, takesRules, wayOf } from './network-capture.js';
 import type { Session } from './session.js';
 import { ToolError } from './tool.js';
 
@@ -49,8 +49,9 @@ export async function failedSince(
 ): Promise<string[]> {
   const { serial } = s.device;
   const c = captures.read(serial);
-  if (c?.via !== 'probe' || !c.handle || !s.device.network) return [];
-  const { entries } = await s.device.network
+  const way = wayOf(s, c);
+  if (!c || !takesRules(c) || !c.handle || !way) return [];
+  const { entries } = await way
     .read(c.handle, true)
     .catch(() => ({ entries: [] as NetworkEntry[] }));
   const ended = entries.filter((e) => !e.inFlight && e.id !== undefined);

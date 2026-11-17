@@ -4,10 +4,19 @@ import { must, reportProgress, type NetworkPath } from '@appdyno/core';
 import { STATUS } from '@appdyno/flows';
 import type { ServerContext } from './context.js';
 import { detailLines, line, networkAnswers } from './network-answer.js';
-import { captures, endCapture, readCapture, setKept, startOwn, VIA } from './network-capture.js';
+import {
+  captures,
+  endCapture,
+  readCapture,
+  setKept,
+  startOwn,
+  startOwnProxyCapture,
+  VIA,
+} from './network-capture.js';
 import { diffLines, shapeLines, valueLine } from './network-body.js';
 import { awaitRequest } from './network-check.js';
 import { harEntries } from './network-har.js';
+import { ownProxyStarted, SEES_OWN } from './network-own.js';
 import { NetworkIn, NetworkOut } from './network-schemas.js';
 import { networkSetting, STRICT_ON } from './network-set.js';
 import { checkApp } from './policy.js';
@@ -42,11 +51,14 @@ export function networkOps(ctx: ServerContext) {
   const paths = async (s: Session): Promise<NetworkPath[]> => {
     const own = (await s.device.network?.paths()) ?? [];
     const proxy = await s.device.settings.get('proxy').then(
-      (now) => ({ via: 'proxy' as const, sees: `${SEES_PROXY}. Now: ${now}` }),
-      (e: unknown) => ({
-        via: 'proxy' as const,
-        refused: e instanceof Error ? e.message : String(e),
-      }),
+      (now) => ({ via: 'proxy' as const, sees: `${SEES_PROXY}. Now: ${now}. ${SEES_OWN}` }),
+      (e: unknown) =>
+        ctx.policy.proxyAddress
+          ? {
+              via: 'proxy' as const,
+              sees: `${SEES_OWN}, on ${ctx.policy.proxyAddress}, where a person points this device's Wi-Fi`,
+            }
+          : { via: 'proxy' as const, refused: e instanceof Error ? e.message : String(e) },
     );
     return [proxy, ...own];
   };
@@ -58,7 +70,7 @@ export function networkOps(ctx: ServerContext) {
       name: 'capture_network',
       title: 'Network traffic',
       description:
-        "Capture an app's network traffic (HTTP), mock its answers, throttle it. paths: what each way sees here, or why not; start (via proxy: at proxy host:port; probe: restarts the app; bodies; strict); read (id: one request whole; contains, method, status; har: a proxy's export; save: a .har); check: waits for a request, failing with the nearest; mock (rules; add; from: a file of answers; unmatched); throttle; stop. The whole device: set_device network. Returns requests, bounded; installs no certificate.",
+        "Capture an app's network traffic (HTTP), mock its answers, throttle it. paths: what each way sees here, or why not; start (via proxy: host:port or appdyno's own; probe: restarts the app; bodies; strict); read (id: one request whole; contains, method, status; har: a proxy's export; save: a .har); check: waits for a request, else the nearest; mock (rules; add; from: a file of answers; unmatched); throttle; stop. The whole device: set_device network. Returns requests, bounded; installs no certificate.",
       input: NetworkIn,
       output: NetworkOut,
       // it stands between the app and the hosts it talks to
@@ -106,7 +118,7 @@ export function networkOps(ctx: ServerContext) {
               'capture_network paths says what each sees, and what it costs',
             );
           }
-          if (strict !== undefined && via !== 'probe')
+          if (strict !== undefined && via !== 'probe' && via !== 'proxy')
             throw new ToolError(`strict goes by the probe, not by ${via}`, 'INVALID_ARGUMENT');
           if (now)
             throw new ToolError(
@@ -115,7 +127,21 @@ export function networkOps(ctx: ServerContext) {
             );
           if (target) checkApp(ctx.policy, target);
           if (via === 'proxy') {
-            const was = await s.device.settings.get('proxy');
+            const was = await s.device.settings
+              .get('proxy')
+              .catch((e: unknown) => (e instanceof Error ? e : new Error(String(e))));
+            if (proxy === undefined && (was === 'none' || was instanceof Error)) {
+              const c = await startOwnProxyCapture(s, ctx.policy, bodies === true, was);
+              if (strict !== undefined) await setKept(s, target, { strict });
+              const t = `${ownProxyStarted(c, was instanceof Error, ctx.policy.proxyAddress)}${strict ? `; ${STRICT_ON}` : ''}`;
+              return reply(t, { done: t });
+            }
+            if (was instanceof Error) throw was;
+            if (strict !== undefined)
+              throw new ToolError(
+                "strict goes by the probe or appdyno's proxy, not by one you run",
+                'INVALID_ARGUMENT',
+              );
             const want = proxy ?? was;
             if (want === 'none')
               throw new ToolError(
@@ -160,7 +186,7 @@ export function networkOps(ctx: ServerContext) {
             `no capture runs on ${serial}: start one, or give har (a proxy's export)`,
             'NOT_FOUND',
           );
-        if (now.via === 'proxy') reportProgress('exporting from the proxy');
+        if (now.via === 'proxy' && !now.handle) reportProgress('exporting from the proxy');
         const read = await readCapture(s, now);
         if (!read)
           throw new ToolError(

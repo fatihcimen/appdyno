@@ -2,7 +2,7 @@ import type { NetworkAnswer, NetworkDetail, NetworkEntry, NetworkTimings } from 
 import { isAbsolute, join } from 'node:path';
 import type { ServerContext } from './context.js';
 import { boundLines } from './diagnose.js';
-import { readCapture, type Capture } from './network-capture.js';
+import { readCapture, takesRules, wayOf, type Capture } from './network-capture.js';
 import { cleanHeaders, harOf } from './network-har.js';
 import { compactList } from './network-list.js';
 import { ruleHits } from './network-rules.js';
@@ -28,6 +28,7 @@ const HOW: Record<string, (e: NetworkEntry) => string> = {
   sent: (e) => `sent to ${e.to ?? 'another host'}`,
   lost: () => 'lost by the throttle',
   unmatched: () => 'failed: no rule took it',
+  passed: () => 'host only: the app takes no certificate of the capture',
 };
 export const howOf = (e: NetworkEntry) => (e.how ? ` [${HOW[e.how]?.(e) ?? e.how}]` : '');
 
@@ -177,7 +178,7 @@ export function networkAnswers(ctx: ServerContext) {
 
   /** A request's headers and bodies, where the capture's way keeps them. */
   const detailOf = (s: Session, c: Capture | undefined) => async (id: number) =>
-    c?.handle ? await s.device.network?.detail?.(c.handle, id) : undefined;
+    c?.handle ? await wayOf(s, c)?.detail?.(c.handle, id) : undefined;
 
   const shownOf = (e: NetworkEntry) => ({
     ...e,
@@ -239,7 +240,7 @@ export function networkAnswers(ctx: ServerContext) {
       ? 'bodies: read with id gives one request whole'
       : list.some((e) => e.url) && list.some((e) => e.body !== undefined)
         ? `bodies: ${withBody} of ${list.length} in the export`
-        : c?.via === 'probe'
+        : takesRules(c)
           ? 'bodies: not kept: start with bodies keeps them'
           : 'bodies: not by this way';
     const head = [

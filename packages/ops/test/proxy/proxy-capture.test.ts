@@ -1,0 +1,155 @@
+import { existsSync, mkdtempSync, realpathSync } from 'node:fs';
+import { request } from 'node:http';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import type { DeviceProvider } from '@appdyno/core';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { callerOf } from '@appdyno/testing/calls.js';
+import { FakeDevice } from '@appdyno/testing/fake-device.js';
+import { DEFAULT_POLICY, ServerContext, ToolError } from '../../src/index.js';
+import { captures } from '../../src/network-capture.js';
+import { origin, viaProxy } from './proxy-net.js';
+
+describe("capture_network by appdyno's proxy", () => {
+  let dir: string;
+  let device: FakeDevice;
+  let proxySetting: string;
+  let web: Awaited<ReturnType<typeof origin>>;
+  const provider = (): DeviceProvider => ({
+    list: () => Promise.resolve([{ serial: device.serial, state: 'device', ready: true }]),
+    handles: () => true,
+    open: () => device,
+  });
+  const server = (storage?: { remember: string }, proxyAddress?: string) =>
+    new ServerContext(
+      { ...DEFAULT_POLICY, secrets: ['s3cr3t'], ...(proxyAddress && { proxyAddress }) },
+      [provider()],
+      {
+        app: 'dev.app',
+        ...(storage && { storage }),
+      },
+    );
+  const refused = async (p: Promise<unknown>) => {
+    const e = await p.then(
+      () => undefined,
+      (x: unknown) => x,
+    );
+    expect(e).toBeInstanceOf(ToolError);
+    return (e as ToolError).message;
+  };
+  beforeEach(async () => {
+    dir = realpathSync(mkdtempSync(join(tmpdir(), 'appdyno-own-proxy-')));
+    vi.stubEnv('APPDYNO_STATE_DIR', join(dir, 'state'));
+    vi.spyOn(process, 'cwd').mockReturnValue(dir);
+    device = new FakeDevice();
+    proxySetting = 'none';
+    device.settings = {
+      get: (name) => Promise.resolve(name === 'proxy' ? proxySetting : 'none'),
+      set: (name, value) => {
+        if (name === 'proxy') proxySetting = value;
+        return Promise.resolve(undefined);
+      },
+    };
+    web = await origin();
+  });
+  afterEach(() => {
+    web.close();
+    vi.unstubAllEnvs();
+    vi.restoreAllMocks();
+  });
+
+  it('points the device at it, reads and rules what passes, hides credentials, and puts all back', async () => {
+    const ctx = server();
+    const call = callerOf(ctx);
+    const started = await call('capture_network', { action: 'start', via: 'proxy', bodies: true });
+    expect(started.text).toMatch(
+      /^traffic goes through appdyno's proxy at 127\.0\.0\.1:\d+, none before, put back at stop\. HTTPS is read whole where the app trusts the capture's CA, appdyno session [0-9a-f]{8} \(/,
+    );
+    expect(proxySetting).toMatch(/^127\.0\.0\.1:\d+$/);
+    const port = Number(proxySetting.split(':')[1]);
+    const folder = String(captures.read(device.serial)?.handle?.dir);
+    await call('capture_network', {
+      action: 'mock',
+      rules: [`api.test/pay fail=dns`, `api.test to=127.0.0.1:${web.http}`],
+    });
+    expect(
+      await viaProxy(port, 'http://api.test/login?token=abc123', {
+        method: 'POST',
+        headers: { Authorization: 'Bearer abcdefgh12345678', 'Content-Type': 'application/json' },
+        body: '{"password":"s3cr3t"}',
+      }),
+    ).toMatchObject({ status: 200 });
+    expect(await viaProxy(port, 'http://api.test/pay')).toMatchObject({ status: 502 });
+    const list = await call('capture_network', { action: 'read' });
+    expect(list.text).toContain(
+      'failed: answered 502 by the proxy: no such host [failed by a rule]',
+    );
+    expect(list.text).toMatch(/POST \/login\?token 200 .*\[sent to 127\.0\.0\.1:\d+\]/);
+    expect(list.text).not.toContain('abc123');
+    const one = await call('capture_network', { action: 'read', id: 0 });
+    expect(one.text).toContain('  Authorization: •••');
+    expect(one.text).not.toContain('s3cr3t');
+    expect(one.text).not.toContain('abc123');
+    const stopped = await call('capture_network', { action: 'stop' });
+    expect(stopped.text).toMatch(/^2 of 2 from proxy since /);
+    expect(proxySetting).toBe('none');
+    expect(existsSync(folder)).toBe(false);
+    expect(await viaProxy(port, 'http://api.test/login')).toHaveProperty('error');
+    ctx.close();
+  });
+
+  it('is refused where it cannot run or a device cannot be pointed at it', async () => {
+    // a command line's process ends with its command, and a proxy in it would leave the device on nothing
+    const cli = callerOf(server({ remember: join(dir, 'cli.json') }));
+    expect(await refused(cli('capture_network', { action: 'start', via: 'proxy' }))).toMatch(
+      /runs in the server's process, and a command line's ends with its command/,
+    );
+    expect(proxySetting).toBe('none');
+    const ctx = server();
+    device.settings.cannotSet = () => Promise.resolve("a simulator follows the Mac's proxy");
+    expect(await refused(callerOf(ctx)('capture_network', { action: 'start', via: 'proxy' }))).toBe(
+      "a simulator follows the Mac's proxy; the probe sees a simulator's app: via probe",
+    );
+    ctx.close();
+  });
+
+  it("listens for a device a person points at it only on the address the server's flag names", async () => {
+    // an iPhone: its proxy is in its Wi-Fi settings, which this tool does not change
+    device.settings.get = () =>
+      Promise.reject(new Error("an iPhone's proxy is in its Wi-Fi settings"));
+    const without = server();
+    const no = await callerOf(without)('capture_network', { action: 'start', via: 'proxy' }).then(
+      () => undefined,
+      (e: unknown) => e as ToolError,
+    );
+    expect(no?.message).toBe("an iPhone's proxy is in its Wi-Fi settings");
+    expect(no?.hint).toMatch(/--proxy-address/);
+    without.close();
+    const ctx = server(undefined, '::1');
+    const call = callerOf(ctx);
+    const started = await call('capture_network', { action: 'start', via: 'proxy' });
+    const port = /\[::1\]:(\d+): set this device's Wi-Fi proxy to it, which appdyno cannot/.exec(
+      started.text,
+    )?.[1];
+    expect(port).toBeDefined();
+    await call('capture_network', { action: 'mock', rules: ['phone.test status=204'] });
+    // reached on that address, as a phone on this Mac's network would reach it
+    const status = await new Promise<number | undefined>((resolve) => {
+      const r = request({
+        host: '::1',
+        port: Number(port),
+        path: 'http://phone.test/',
+        headers: { Host: 'phone.test' },
+      });
+      r.on('response', (res) => {
+        res.resume();
+        resolve(res.statusCode);
+      });
+      r.on('error', () => resolve(undefined));
+      r.end();
+    });
+    expect(status).toBe(204);
+    await call('capture_network', { action: 'stop' });
+    ctx.close();
+  });
+});

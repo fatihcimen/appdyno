@@ -534,7 +534,7 @@ A `read` of all requests is folded: failed and refused requests first, each whol
 
 ### Mock rules
 
-`mock` sets rules: `host/path` with `*`, or `regex=` for the path, `method=`, `query=`; then `status=`, `type=`, `header=`, `body=` (`body=@file` inside the server's folder), or `fail=offline|timeout|reset`, or `to=` a host on this Mac or its own network (any other needs `--allow-urls`; a bare `localhost` is `http://127.0.0.1`), with `delayMs=`, `times=` and `off`. Rules given replace the list, `add` adds to it, `[]` clears, none lists them with what each took, each by its id: `rule 2fe178: "api.example.com/pay" status=503 (2 taken)`.
+`mock` sets rules: `host/path` with `*`, or `regex=` for the path, `method=`, `query=`; then `status=`, `type=`, `header=`, `body=` (`body=@file` inside the server's folder), or `fail=offline|timeout|reset`, and through [appdyno's proxy](#appdynos-network-proxy) `dns|tls|stall|cut` too, or `to=` a host on this Mac or its own network (any other needs `--allow-urls`; a bare `localhost` is `http://127.0.0.1`), with `delayMs=`, `times=` and `off`. Rules given replace the list, `add` adds to it, `[]` clears, none lists them with what each took, each by its id: `rule 2fe178: "api.example.com/pay" status=503 (2 taken)`.
 
 `rule` changes one rule by that id and leaves the others where they are: with `rules` of one line, that line takes its place, and the same line with `off`, or without it, switches the rule off or on; with `rules: []` the rule is taken out. A rule that is not there is refused, `NOT_FOUND`, with the ids there are. A flow has no step for this, so a recording writes it as `unrecorded`. Every change to the rules, by a client, a flow or the Mac app's Network pane, reads the list as it stands and writes it under one lock, so a rule another client added a moment before is kept.
 
@@ -573,6 +573,30 @@ Limits: a WebSocket task is left to the system, so it opens as it does without t
 From sources and not tried here: Server-Sent Events show in flight until they end; gRPC over its own transport and media loaded by AVPlayer are not seen; React Native's `fetch` is URLSession and is seen, its WebSocket is not; Flutter's `dart:io` is not seen, and an app on `cupertino_http` is.
 
 Under the probe, requests go through one session of the default configuration, so connection limits, HTTP/3 choice and cache may differ from the app's own.
+
+## appdyno's network proxy
+
+`capture_network` `start` `via: proxy` with no `proxy`, on a device that is on none, runs appdyno's own HTTP proxy in the server's process, on this Mac's loopback at a free port, and points the device at it: an Android device by `set_device proxy`, through `adb reverse`, put back at `stop` and at the session's end. It is refused from a command line, whose process ends with its command, and on a simulator, whose way is the probe. A device whose proxy appdyno cannot set, as an iPhone, is pointed at it by a person in its Wi-Fi settings, and only where the server was started with `--proxy-address`, an address of this Mac's it then listens on too.
+
+It sees every app on the device that keeps the system's proxy. HTTP is read whole. HTTPS is read whole where the app trusts the capture's own CA, `appdyno session <8 hex>`, whose file the start names; this tool installs it on no device. Where the app does not, its first connection to a host fails in the TLS handshake, and the host's later connections pass through untouched: `CONNECT https://host` with its time and bytes, `[host only: the app takes no certificate of the capture]`. `bodies`, `read`, `check`, `save`, `mock` with `from` and `unmatched`, `throttle` and `strict` work as with the probe, the same rules taking the same requests. A connection read by its host alone is taken only by a rule that names nothing but a host, and only to fail, wait or go elsewhere.
+
+A rule's `fail=`, on the proxy's connection to the app:
+
+| word      | the app gets                                                                                                                  |
+| --------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `offline` | the connection closed with no answer                                                                                          |
+| `timeout` | no answer, until it gives up (10 minutes at most)                                                                             |
+| `reset`   | the connection reset                                                                                                          |
+| `dns`     | a 502 from the proxy, as a proxy answers for a host it cannot find                                                            |
+| `tls`     | a certificate for no host it asked for, judged by the host alone as the connection opens; a plain or open connection is reset |
+| `stall`   | the server's status and headers, then nothing                                                                                 |
+| `cut`     | half the body, or its first part where it states no length, then the connection closed                                        |
+
+An app's probe takes `offline`, `timeout` and `reset`, and refuses the other four.
+
+The proxy sends a request only to the host it names, or to the one a rule names. Android sends a request for the device's own loopback (`localhost`, `127.0.0.1`) through it too. From an emulator, that and `10.0.2.2` go to this Mac's loopback, which the emulator reaches by itself, so a server it reaches through `adb reverse` still answers. From a phone, it answers 502, as on the Mac it would reach this Mac's own services: a server a phone reaches through `adb reverse` is not reached while the capture runs. A name that leads to a loopback answers 502 from either. Every server's certificate is checked.
+
+Limits: an app that names its own proxy or none (`Proxy.NO_PROXY`), and Flutter's `dart:io`, go around it; an app that pins its certificates refuses the capture's, and its hosts are then read by their host alone. A server sees this Mac's address, and the app speaks HTTP/1.1 to the proxy. A WebSocket goes through unread, counted in `not seen here`. If the server dies, the device stays on a proxy that is gone until a session starts on it and puts its proxy back.
 
 ## Logs and crashes
 

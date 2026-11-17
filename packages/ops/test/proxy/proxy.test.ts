@@ -239,6 +239,16 @@ describe("appdyno's proxy", () => {
       status: 502,
     });
     expect(await viaProxy(proxy.port, http('/', 'ruled.test'))).toMatchObject({ status: 200 });
+    // an emulator reaches this Mac's loopback by itself: by its own name for it, and by its own loopback's
+    const emulator = await proxyFor(folder(), { emulator: true });
+    for (const host of ['10.0.2.2', '127.0.0.1', 'localhost'])
+      expect(await viaProxy(emulator.port, `http://${host}:${web.http}/`), host).toMatchObject({
+        status: 200,
+      });
+    expect(await viaProxy(emulator.port, `http://localhost:${emulator.port}/`)).toMatchObject({
+      status: 502,
+    });
+    emulator.close();
     const upgraded = await raw(proxy.port, http('/socket', 'ws.test'), {
       Upgrade: 'websocket',
       Connection: 'Upgrade',

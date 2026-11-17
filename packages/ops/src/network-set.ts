@@ -1,7 +1,14 @@
 import { must } from '@appdyno/core';
 import type { ServerContext } from './context.js';
 import type { Asked, networkAnswers } from './network-answer.js';
-import { readCapture, setKept, setRules, setThrottle, type Capture } from './network-capture.js';
+import {
+  byOwnProxy,
+  readCapture,
+  setKept,
+  setRules,
+  setThrottle,
+  type Capture,
+} from './network-capture.js';
 import { ruleFromRequest, rulesFromHar } from './network-from.js';
 import { checkApp } from './policy.js';
 import type { Session } from './session.js';
@@ -10,6 +17,9 @@ import { ToolError } from './tool.js';
 /** What a rule that fails a request, or a throttle, does not reach: said with each. */
 const APP_ONLY =
   "only the app's URLSession requests: the system still reads the Mac's network as it is";
+/** What appdyno's proxy reaches of a device. */
+const PROXIED =
+  "every app's requests through appdyno's proxy, which an app that names its own proxy or none skips";
 export const STRICT_ON =
   'strict on: an action fails when a request of the app got a 5xx or failed on its way, unless a rule made it';
 const UNMATCHED_FAIL =
@@ -83,7 +93,7 @@ export function networkSetting(
         : []),
       ...(set
         ? [
-            `${action === 'mock' ? 'rules set' : `throttle ${capture.throttle ?? 'full'}`}: for ${APP_ONLY}; ended by capture_network stop`,
+            `${action === 'mock' ? 'rules set' : `throttle ${capture.throttle ?? 'full'}`}: for ${byOwnProxy(capture) ? PROXIED : APP_ONLY}; ended by capture_network stop`,
           ]
         : []),
       ...(made?.notes ?? []),

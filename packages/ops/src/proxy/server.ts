@@ -98,14 +98,18 @@ export class ProxyState {
   }
 
   /**
-   * Why a request may not go where it asks, if it may not; where it may, its address as the proxy dials it. The device's
-   * own loopback is no address of this Mac's, and the proxy does not hand the Mac's to it, unless a rule sent it there;
-   * an emulator's name for this Mac's loopback is the Mac's, for a request from the device; and the proxy does not send
-   * to itself. `target` is changed to the address it dials.
+   * Why a request may not go where it asks, if it may not; where it may, its address as the proxy dials it. A phone's own
+   * loopback is no address of this Mac's, and the proxy does not hand the Mac's to it, unless a rule sent it there. An
+   * emulator reaches this Mac's loopback by itself, at `10.0.2.2`: a request from it for that, or for its own loopback,
+   * which Android sends through the proxy too, goes there. The proxy does not send to itself. `target` is changed to the
+   * address it dials.
    */
   refusal(target: URL, byRule: boolean, from: Socket) {
     const fromDevice = isLoopback((this.raw.get(from) ?? from).localAddress ?? '');
-    const mac = !!this.o.emulator && fromDevice && target.hostname === EMULATOR_HOST;
+    const mac =
+      !!this.o.emulator &&
+      fromDevice &&
+      (target.hostname === EMULATOR_HOST || isLoopback(target.hostname));
     if (!mac && !isLoopback(target.hostname)) return undefined;
     const port = Number(target.port || (target.protocol === 'https:' ? 443 : 80));
     if (port === this.port) return 'this is the proxy itself';

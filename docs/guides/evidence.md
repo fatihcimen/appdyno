@@ -72,7 +72,9 @@ More to read, each in the [performance reference](../reference/perf.md):
 | `bytes`   | Android: `dumpsys netstats`                                                                                                                                                                           | an app's bytes and packets; not the loopback                                                                      | no                                                    |
 | `packets` | Android 14+: Perfetto's `android.network_packets`                                                                                                                                                     | an app's packets by remote port and direction, read at `stop`                                                     | no                                                    |
 
-The proxy is one you run. `read` lists what it saw: by the proxy's own export where this tool can call it, and from any proxy by a file,
+With no `proxy` given, on an Android device that is on none, `start` runs appdyno's own proxy on this Mac and points the device at it, until `stop`: it reads every app's HTTP whole, and HTTPS whole where the app trusts the capture's own CA, else by its host, its first connection to the host failing. Its `read`, `bodies`, `mock`, `throttle` and `check` are the probe's, the same rules taking the same requests, with `fail=dns`, `tls`, `stall` and `cut` beside the probe's three. See [appdyno's network proxy](../reference/tools.md#appdynos-network-proxy) for what each does and what it does not see, and [SECURITY.md](../../SECURITY.md) for what it can read.
+
+Otherwise the proxy is one you run. `read` lists what it saw: by the proxy's own export where this tool can call it, and from any proxy by a file,
 `har`, its session exported as HAR. A list holds what went through the proxy from any client, since `start`. No
 certificate is ever installed: to see HTTPS through a proxy, install its certificate yourself. An iPhone has only `read` with `har`: its proxy is in its Wi-Fi settings.
 

@@ -49,6 +49,7 @@ export const COMMANDS = {
       'trace-limit-gb': value('N'),
       'flight-seconds': value('N'),
       'full-urls': on,
+      'proxy-address': value('IP'),
       'no-install-consent': on,
       'accept-install-warnings': on,
       'no-fetch': on,

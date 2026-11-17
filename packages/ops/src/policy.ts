@@ -27,6 +27,8 @@ export type Policy = {
   allowBuild?: boolean;
   /** Folders a tool call may write in beside the project's and the state folder: `--allow-write`. */
   writeDirs?: string[];
+  /** An address of this Mac's that appdyno's network proxy listens on beside its loopback: `--proxy-address`. */
+  proxyAddress?: string;
 };
 
 export const DEFAULT_POLICY: Policy = { apps: [], allowHome: true, secrets: [] };

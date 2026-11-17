@@ -534,7 +534,7 @@ Bütün isteklerin bir `read` çağrısı katlanmış gelir: önce başarısız 
 
 ### Mock kuralları
 
-`mock` kuralları koyar: `*` ile `host/path` ya da yol için `regex=`, `method=`, `query=`; ardından `status=`, `type=`, `header=`, `body=` (sunucunun klasörü içinde `body=@file`) ya da `fail=offline|timeout|reset` ya da bu Mac'te veya onun kendi ağında bir ana makineye `to=` (başkası için `--allow-urls` gerekir; yalın bir `localhost`, `http://127.0.0.1` demektir); `delayMs=`, `times=` ve `off` ile birlikte. Verilen kurallar listenin yerini alır, `add` listeye ekler, `[]` temizler, hiçbiri verilmezse her biri kendi kimliğiyle ve aldıklarıyla listelenir: `rule 2fe178: "api.example.com/pay" status=503 (2 taken)`.
+`mock` kuralları koyar: `*` ile `host/path` ya da yol için `regex=`, `method=`, `query=`; ardından `status=`, `type=`, `header=`, `body=` (sunucunun klasörü içinde `body=@file`) ya da `fail=offline|timeout|reset`, [appdyno'nun proxy'si](#appdynonun-ağ-proxysi) üzerinden ayrıca `dns|tls|stall|cut` ya da bu Mac'te veya onun kendi ağında bir ana makineye `to=` (başkası için `--allow-urls` gerekir; yalın bir `localhost`, `http://127.0.0.1` demektir); `delayMs=`, `times=` ve `off` ile birlikte. Verilen kurallar listenin yerini alır, `add` listeye ekler, `[]` temizler, hiçbiri verilmezse her biri kendi kimliğiyle ve aldıklarıyla listelenir: `rule 2fe178: "api.example.com/pay" status=503 (2 taken)`.
 
 `rule`, o kimlikteki tek kuralı değiştirir, ötekileri yerinde bırakır: tek satırlık `rules` ile o satır kuralın yerini alır; aynı satır `off` ile ya da onsuz verilince kural kapanır ya da açılır. `rules: []` ile kural çıkarılır. Listede olmayan bir kural, var olan kimliklerle birlikte `NOT_FOUND` ile reddedilir. Bir flow'da bunun bir adımı yoktur, bu yüzden bir kayıt onu `unrecorded` olarak yazar. Kurallardaki her değişiklik, bir istemciden, bir flow'dan ya da Mac uygulamasının Ağ panelinden gelse de, listeyi o anki haliyle okur ve tek bir kilit altında yazar; böylece başka bir istemcinin bir an önce eklediği kural korunur.
 
@@ -573,6 +573,30 @@ Sınırlar: bir WebSocket görevi sisteme bırakılır, bu yüzden probe yokken 
 Kaynaklardan, burada denenmedi: Server-Sent Events bitene kadar yolda görünür; kendi taşıması üzerinden gRPC ve AVPlayer'ın yüklediği medya görünmez; React Native'in `fetch`'i URLSession'dır ve görünür, WebSocket'i görünmez; Flutter'ın `dart:io`'su görünmez, `cupertino_http` kullanan bir uygulama görünür.
 
 Probe altında istekler varsayılan yapılandırmanın tek bir oturumundan geçer; bu yüzden bağlantı sınırları, HTTP/3 seçimi ve önbellek uygulamanınkinden farklı olabilir.
+
+## appdyno'nun ağ proxy'si
+
+`capture_network` `start` `via: proxy`, `proxy` verilmeden ve cihaz hiçbir proxy'de değilken, appdyno'nun kendi HTTP proxy'sini sunucunun sürecinde, bu Mac'in loopback'inde boş bir portta çalıştırır ve cihazı ona yöneltir: bir Android cihazı `set_device proxy` ile, `adb reverse` üzerinden; `stop`'ta ve oturumun sonunda geri alınır. Süreci komutla biten komut satırından ve yolu probe olan bir simulator'da reddedilir. appdyno'nun proxy'sini ayarlayamadığı bir cihazı, bir iPhone gibi, bir kişi Wi-Fi ayarlarından ona yöneltir; bu da yalnızca sunucu `--proxy-address` ile, bu Mac'in o zaman ayrıca dinlediği bir adresiyle başlatıldıysa olur.
+
+Cihazda sistemin proxy'sini kullanan her uygulamayı görür. HTTP bütünüyle okunur. HTTPS, uygulamanın yakalamanın kendi CA'sına, dosyasını başlangıcın söylediği `appdyno session <8 hex>`'e güvendiği yerde bütünüyle okunur; bu araç onu hiçbir cihaza kurmaz. Güvenmediği yerde, bir ana makineye ilk bağlantısı TLS el sıkışmasında başarısız olur ve o ana makineye sonraki bağlantıları dokunulmadan geçer: süresi ve baytlarıyla `CONNECT https://host`, `[host only: the app takes no certificate of the capture]`. `bodies`, `read`, `check`, `save`, `from` ve `unmatched` ile `mock`, `throttle` ve `strict` probe'daki gibi çalışır; aynı kurallar aynı istekleri alır. Yalnızca ana makinesiyle okunan bir bağlantıyı yalnızca bir ana makineden başka hiçbir şey adlandırmayan bir kural alır, o da yalnızca başarısız kılmak, bekletmek ya da başka yere göndermek için.
+
+Bir kuralın `fail=`'i, proxy'nin uygulamaya olan bağlantısında:
+
+| sözcük    | uygulamanın aldığı                                                                                                                                       |
+| --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `offline` | yanıtsız kapatılan bağlantı                                                                                                                              |
+| `timeout` | vazgeçene kadar yanıt yok (en çok 10 dakika)                                                                                                             |
+| `reset`   | sıfırlanan bağlantı                                                                                                                                      |
+| `dns`     | proxy'den bir 502; bir proxy'nin bulamadığı bir ana makine için verdiği yanıt gibi                                                                       |
+| `tls`     | istediği hiçbir ana makinenin olmayan bir sertifika; bağlantı açılırken yalnızca ana makineye göre karar verilir. Düz ya da açık bir bağlantı sıfırlanır |
+| `stall`   | sunucunun durumu ve başlıkları, sonra hiçbir şey                                                                                                         |
+| `cut`     | gövdenin yarısı, uzunluğunu söylemediği yerde ilk parçası, sonra kapatılan bağlantı                                                                      |
+
+Bir uygulamanın probe'u `offline`, `timeout` ve `reset`'i alır, diğer dördünü reddeder.
+
+Proxy bir isteği yalnızca adlandırdığı ana makineye ya da bir kuralın adlandırdığına gönderir. Android, cihazın kendi loopback'i (`localhost`, `127.0.0.1`) için bir isteği de onun üzerinden gönderir. Bir emulator'dan bu istek ve `10.0.2.2`, emulator'ın kendiliğinden ulaştığı bu Mac'in loopback'ine gider; böylece onun `adb reverse` üzerinden ulaştığı bir sunucu yine yanıt verir. Bir telefondan 502 alır, çünkü Mac'te bu Mac'in kendi servislerine ulaşırdı: bir telefonun `adb reverse` üzerinden ulaştığı bir sunucuya yakalama sürerken ulaşılmaz. Bir loopback'e çıkan bir ad ikisinden de 502 alır. Her sunucunun sertifikası denetlenir.
+
+Sınırlar: kendi proxy'sini ya da hiçbirini (`Proxy.NO_PROXY`) adlandıran bir uygulama ve Flutter'ın `dart:io`'su onun dışından gider; sertifikalarını sabitleyen (pinning) bir uygulama yakalamanınkini reddeder ve ana makineleri o zaman yalnızca ana makineleriyle okunur. Bir sunucu bu Mac'in adresini görür, uygulama da proxy'yle HTTP/1.1 konuşur. Bir WebSocket okunmadan geçer ve `not seen here`'da sayılır. Sunucu ölürse cihaz, üzerinde bir oturum başlayıp proxy'sini geri alana kadar artık olmayan bir proxy'de kalır.
 
 ## Loglar ve crash'ler
 

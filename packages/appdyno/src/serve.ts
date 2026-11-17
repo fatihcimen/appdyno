@@ -1,4 +1,5 @@
 import { randomBytes } from 'node:crypto';
+import { isIP } from 'node:net';
 import { homedir } from 'node:os';
 import { delimiter, isAbsolute, join, parse } from 'node:path';
 import { parseArgs } from 'node:util';
@@ -89,6 +90,12 @@ export function policyOf(values: ServerFlags, env: NodeJS.ProcessEnv = process.e
   const loss = values['allow-data-loss'] ?? env.APPDYNO_ALLOW_DATA_LOSS;
   if (loss !== undefined && loss !== 'virtual' && loss !== 'all')
     throw new Error(`--allow-data-loss takes virtual or all, not ${loss}`);
+  const proxyAddress = values['proxy-address'] ?? env.APPDYNO_PROXY_ADDRESS;
+  // one interface a person chose: every address at once is no choice
+  if (proxyAddress !== undefined && (!isIP(proxyAddress) || /^(0\.0\.0\.0|::)$/.test(proxyAddress)))
+    throw new Error(
+      `--proxy-address takes one address of this Mac's, as 192.168.1.20, not ${proxyAddress}`,
+    );
   const power = values['allow-power'] ?? env.APPDYNO_ALLOW_POWER;
   if (power !== undefined && power !== 'virtual' && power !== 'all')
     throw new Error(`--allow-power takes virtual or all, not ${power}`);
@@ -102,6 +109,7 @@ export function policyOf(values: ServerFlags, env: NodeJS.ProcessEnv = process.e
     ...(loss && { allowDataLoss: loss }),
     ...(power && { allowPower: power }),
     ...((values['allow-build'] || env.APPDYNO_ALLOW_BUILD === '1') && { allowBuild: true }),
+    ...(proxyAddress && { proxyAddress }),
     writeDirs: writeDirsOf(
       [...(values['allow-write'] ?? []), ...formFolders(env.APPDYNO_FORM_ALLOW_WRITE)],
       env,

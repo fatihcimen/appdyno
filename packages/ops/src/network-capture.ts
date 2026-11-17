@@ -12,11 +12,12 @@ import {
 } from '@appdyno/core';
 import { z } from 'zod';
 import { harEntries } from './network-har.js';
+import { ownProxy, startOwnProxy } from './network-own.js';
 import { checkSentTo, ruleLine, rulesOf, throttleOf, withRule } from './network-rules.js';
 import type { Policy } from './policy.js';
 import { Handle } from './schemas.js';
 import type { Session } from './session.js';
-import { restoreCondition } from './settings.js';
+import { restoreCondition, setCondition } from './settings.js';
 import { ToolError } from './tool.js';
 
 export const VIA = ['proxy', 'probe', 'packets', 'bytes'] as const;
@@ -41,6 +42,17 @@ export type Capture = z.infer<typeof Capture>;
 
 /** The device's capture. */
 export const captures = deviceState('network', Capture);
+
+/** A capture by appdyno's own proxy, whose folder this tool reads as it reads a probe's. */
+export const byOwnProxy = (c: Capture | undefined) =>
+  c?.via === 'proxy' && c.handle?.port !== undefined;
+
+/** A capture that takes rules, a throttle and bodies of its own: the probe's, or appdyno's proxy's. */
+export const takesRules = (c: Capture | undefined) => c?.via === 'probe' || byOwnProxy(c);
+
+/** What reads and tells a capture: appdyno's proxy, or the device's own way. */
+export const wayOf = (s: Session, c: Capture | undefined) =>
+  byOwnProxy(c) ? ownProxy : s.device.network;
 
 /** The app whose network probe a running capture reads: a restore and a session's end leave that probe held. */
 export const capturingApp = (serial: string) => {
@@ -76,8 +88,8 @@ export async function readCapture(
   c: Capture,
   bare = false,
 ): Promise<NetworkAnswer | undefined> {
-  if (c.via !== 'proxy')
-    return must(s.device.network, "the device's capture").read(
+  if (c.via !== 'proxy' || byOwnProxy(c))
+    return must(wayOf(s, c), "the device's capture").read(
       must(c.handle, "the capture's handle"),
       bare,
     );
@@ -92,7 +104,8 @@ export async function endCapture(s: Session): Promise<NetworkAnswer | undefined>
   if (!c) return undefined;
   let answer: NetworkAnswer = { entries: [] };
   try {
-    if (c.handle && s.device.network) answer = await s.device.network.stop(c.handle);
+    const way = wayOf(s, c);
+    if (c.handle && way) answer = await way.stop(c.handle);
   } finally {
     if (c.via === 'proxy') await restoreCondition(s, 'proxy');
     captures.remove(serial);
@@ -131,7 +144,7 @@ export async function startOwn(
 const BY_PROXY: readonly string[] = ['dns', 'tls', 'stall', 'cut'];
 
 const NO_PROBE_HINT =
-  'a simulator has the probe; an Android device is slowed by set_device network';
+  "a simulator has the probe; an Android device takes them through appdyno's proxy, capture_network start via=proxy, and an Android device is slowed by set_device network too";
 
 /**
  * The probe's capture, which its rules and its throttle live in: the one that runs, or one started for `app`, which
@@ -140,12 +153,12 @@ const NO_PROBE_HINT =
 async function probeCapture(s: Session, app: string | undefined, what: string) {
   const serial = s.device.serial;
   const now = captures.read(serial);
-  if (now && now.via !== 'probe')
+  if (now && !takesRules(now))
     throw new ToolError(
-      `${what} goes by the probe, and ${now.via} is capturing on ${serial}: stop it first`,
+      `${what} goes by the probe or appdyno's proxy, and ${now.via}${now.proxy ? ` through ${now.proxy}` : ''} is capturing on ${serial}: stop it first`,
       'INVALID_ARGUMENT',
     );
-  if (!s.device.network?.control)
+  if (!wayOf(s, now)?.control)
     throw new ToolError(
       `${what} goes by the probe, which this device has not`,
       'UNSUPPORTED',
@@ -159,7 +172,7 @@ async function probeCapture(s: Session, app: string | undefined, what: string) {
 /** What the capture's probe does from now on, as the capture has it. */
 function tellProbe(s: Session, c: Capture) {
   const throttle = c.throttle === undefined ? undefined : throttleOf(c.throttle);
-  const network = must(s.device.network, 'a capture');
+  const network = must(wayOf(s, c), 'a capture');
   if (!network.control)
     throw new ToolError('this device has no probe', 'UNSUPPORTED', NO_PROBE_HINT);
   network.control(must(c.handle, 'its handle'), {
@@ -178,7 +191,7 @@ function tellProbe(s: Session, c: Capture) {
 function changeCapture(s: Session, change: (now: Capture) => Capture, lenient = false) {
   const serial = s.device.serial;
   return captures.update(serial, (now) => {
-    if (now?.via !== 'probe') {
+    if (!now || !takesRules(now)) {
       if (lenient) return now;
       throw new ToolError(`the capture on ${serial} ended meanwhile`, 'NOT_FOUND');
     }
@@ -207,7 +220,7 @@ export async function setRules(
 ) {
   // refused before anything starts, where a line is no rule or sends requests where it may not
   const proxied = rulesOf(lines).find((r) => r.fail && BY_PROXY.includes(r.fail));
-  if (proxied)
+  if (proxied && !byOwnProxy(captures.read(s.device.serial)))
     throw new ToolError(
       `fail=${String(proxied.fail)} goes by appdyno's proxy, not by an app's probe, which fails a request with offline, timeout or reset`,
       'UNSUPPORTED',
@@ -228,6 +241,58 @@ export async function setRules(
   return { capture: must(capture, 'the capture'), started };
 }
 
+/**
+ * A capture by appdyno's own proxy on this Mac, the device pointed at it where its proxy can be set: through
+ * the device's own reverse port, written down and put back as `set_device proxy` is. A device a person points there finds it on the
+ * address `--proxy-address` gives. It runs in this process, as a command line's ends with its command.
+ */
+export async function startOwnProxyCapture(
+  s: Session,
+  policy: Policy,
+  bodies: boolean,
+  was: string | Error,
+) {
+  if (!s.owner)
+    throw new ToolError(
+      "appdyno's proxy runs in the server's process, and a command line's ends with its command",
+      'UNSUPPORTED',
+      'run it through appdyno mcp, or give proxy: one you run',
+    );
+  const cannot = await s.device.settings.cannotSet?.('proxy');
+  if (cannot)
+    throw new ToolError(`${cannot}; the probe sees a simulator's app: via probe`, 'UNSUPPORTED');
+  if (was instanceof Error && !policy.proxyAddress)
+    throw new ToolError(
+      was.message,
+      'UNSUPPORTED',
+      "a person points its Wi-Fi at appdyno's proxy where the server was started with --proxy-address",
+    );
+  reportProgress("starting appdyno's proxy");
+  const handle = await startOwnProxy({
+    bodies,
+    address: policy.proxyAddress,
+    // a simulator is refused above: a virtual device here is an emulator
+    emulator: s.device.virtual,
+  });
+  const proxy = `127.0.0.1:${String(handle.port)}`;
+  try {
+    if (!(was instanceof Error)) await setCondition(s, 'proxy', proxy);
+  } catch (e) {
+    await ownProxy.stop(handle);
+    throw e;
+  }
+  const capture: Capture = {
+    via: 'proxy',
+    since: Date.now(),
+    handle,
+    proxy,
+    ...(bodies && { bodies }),
+    owner: s.owner,
+  };
+  captures.write(s.device.serial, capture);
+  return capture;
+}
+
 /** What a flow's steps change of a capture beside its rules, as it stood before the flow. */
 export type Held = Pick<Capture, 'strict' | 'unmatched'>;
 export const heldNow = (serial: string): Held => {
@@ -241,7 +306,7 @@ export const heldNow = (serial: string): Held => {
  */
 export function dropRules(s: Session, lines: string[], was: Held = heldNow(s.device.serial)) {
   const now = captures.read(s.device.serial);
-  if (now?.via !== 'probe' || !s.device.network?.control) return;
+  if (!now || !takesRules(now) || !wayOf(s, now)?.control) return;
   if (lines.length === 0 && now.strict === was.strict && now.unmatched === was.unmatched) return;
   const gone = lines.map(ruleLine);
   changeCapture(
