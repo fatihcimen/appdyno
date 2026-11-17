@@ -5,7 +5,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { DeviceError } from '@appdyno/protocol';
-import { Adb, assertSerial, cableSerial, overNetwork, parseDevices, shq } from '../src/adb.js';
+import { Adb, assertSerial, cableSerial, overNetwork, shq } from '../src/adb.js';
+import { parseDevices } from '../src/adb-wire.js';
 import { heldForDialog } from '../src/crashes.js';
 import { AndroidDevice } from '../src/device.js';
 
