@@ -2,7 +2,7 @@ import { isAbsolute, join, relative, resolve } from 'node:path';
 import { kindOf, must, stateDir } from '@appdyno/core';
 import { inside, ToolError, type ServerContext } from '@appdyno/ops';
 import { PATH_IDS, type OpenPath, type PathId, type PathState } from './path-checks.js';
-import { lookOf, openPath, pathState, type Opened } from './path-state.js';
+import { lookOf, openPath, pathOn, pathState, type Opened } from './path-state.js';
 import { deviceKind, seenLine, type DeviceKind } from './path-verified.js';
 import { pathOf, paths } from './paths.js';
 
@@ -93,7 +93,7 @@ function stepsText(
   return [...head, ...lines].join('\n');
 }
 
-/** Why nothing was opened: another goal open there, or this one asked for on another file, app or measure. */
+/** Nothing opened: another goal open there, or this one asked for on another file, app or measure. */
 function leftOpen(
   { other: o, differs }: Extract<Opened, { other: OpenPath }>,
   goal: PathId,
@@ -102,8 +102,18 @@ function leftOpen(
   const what = differs
     ? `${goal} is open on ${serial} with ${differs} ${String(o[differs])} since ${since(o)}`
     : `${o.path} is open on ${serial} since ${since(o)}, its folder ${o.dir}`;
-  return `Nothing opened: ${what}. Go on with it as it is, or ask again with new: yes to close it and begin this one.`;
+  return new ToolError(
+    `nothing opened: ${what}`,
+    'INVALID_ARGUMENT',
+    'go on with it as it is, or ask again with new: yes (appdyno goal --new) to close it and begin this one',
+  );
 }
+
+/** What a goal cannot begin without: the file a test is made of, what a slowdown is measured by. */
+const NEEDS: Partial<Record<PathId, { name: 'flow' | 'measure'; what: string }>> = {
+  make_regression_test: { name: 'flow', what: 'the .flow file to make a test of' },
+  check_slowdown: { name: 'measure', what: 'launch, scroll, or a .flow file to measure by' },
+};
 
 /**
  * A goal on a device: opened there, or gone on with where it is open already, with its steps for an agent. What is open
@@ -113,28 +123,34 @@ export async function goalText(ctx: ServerContext, id: string, ask: GoalAsk): Pr
   if (!(PATH_IDS as readonly string[]).includes(id))
     throw new ToolError(`no goal ${id}`, 'INVALID_ARGUMENT', `the goals: ${PATH_IDS.join(', ')}`);
   const goal = id as PathId;
-  // a goal's calls name no device: the one it is for is the one in use
-  const s = ask.device ? await ctx.use(ask.device) : await ctx.session();
+  // a goal's calls name no device, and record_session no app: the ones it is for are the ones in use, as use_device makes them
+  const s = await ctx.use(ask.device || (await ctx.defaultSerial()), ask.app || undefined);
   const serial = s.device.serial;
-  // a client sends an argument left blank as an empty one
-  const app = ask.app || s.appId;
+  const needs = NEEDS[goal];
+  const goesOn = !ask.new && pathOn(serial)?.path === goal;
+  if (needs && !ask[needs.name] && !goesOn)
+    throw new ToolError(
+      `${goal} begins with ${needs.name}`,
+      'INVALID_ARGUMENT',
+      `give ${needs.name}: ${needs.what}`,
+    );
   const look = lookOf(s);
   const opened = await openPath(
     serial,
     {
       path: goal,
       dir: folderFor(ctx, pathOf(goal).out),
-      ...(app && { app }),
+      // a client sends an argument left blank as an empty one
+      ...(ask.app && { app: ask.app }),
       // a file as the asker named it, from where it was asked, for whoever reads the path from elsewhere
       ...(ask.flow && { flow: resolve(ask.flow) }),
       ...(ask.measure && {
         measure: ask.measure.endsWith('.flow') ? resolve(ask.measure) : ask.measure,
       }),
     },
-    look,
-    ask.new === true,
+    { look, fresh: ask.new === true, ...(s.appId && { app: s.appId }) },
   );
-  if ('other' in opened) return leftOpen(opened, goal, serial);
+  if ('other' in opened) throw leftOpen(opened, goal, serial);
   const state = must(
     await pathState(serial, { look, measurements: ctx.measurementsDir, perfDir: ctx.perfDir }),
     'the path just opened',

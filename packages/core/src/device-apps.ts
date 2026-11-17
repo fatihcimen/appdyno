@@ -79,3 +79,10 @@ export type AppManager = {
    */
   opener(url: string, app?: string): Promise<string | undefined>;
 };
+
+/** The installed app's version and build where one read tells them, else the version its list gives; none it cannot read. */
+export const installedApp = (apps: AppManager, app: string) =>
+  (apps.appInfo
+    ? apps.appInfo(app)
+    : apps.listApps(false).then((all) => all.find((a) => a.id === app))
+  ).catch(() => undefined);

@@ -1,9 +1,16 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { deviceState, must, readState, type PathView } from '@appdyno/core';
+import { deviceState, installedApp, must, readState, type PathView } from '@appdyno/core';
 import { parseFlow, RunRecord } from '@appdyno/flows';
 import { activitySince, flightFolder, flowRecordings, type Session } from '@appdyno/ops';
-import { loadAnswer, loadBaseline, runFiles, runKeys } from '@appdyno/perf';
+import {
+  loadAnswer,
+  loadBaseline,
+  MIN_BASELINE_RUNS,
+  runFiles,
+  runKeys,
+  runsIn,
+} from '@appdyno/perf';
 import { z } from 'zod';
 import {
   PATH_IDS,
@@ -51,7 +58,7 @@ export const lookOf = (s: Session): AppLook => ({
         ? 'running'
         : undefined,
   build: async (app) => {
-    const info = await s.device.apps.appInfo?.(app).catch(() => undefined);
+    const info = await installedApp(s.device.apps, app);
     const build = info && 'build' in info ? info.build : undefined;
     return info?.version && (build ? `${info.version} (${build})` : info.version);
   },
@@ -69,17 +76,19 @@ const differing = (o: OpenPath, want: Partial<OpenPath>) =>
     (k) => want[k] !== undefined && o[k] !== undefined && want[k] !== o[k],
   );
 
+/** The path open on a device, as its file holds it. */
+export const pathOn = (serial: string) => openPaths.read(serial);
+
 /**
- * A path on a device: opened, the same one gone on with, or what is open there left as it is. `fresh` closes what is
- * open and opens this one. Opening reads the app as the path finds it, where `look` is given and an app is named.
+ * A path on a device: opened, the same one gone on with, or what is open there left as it is. `want` holds what the
+ * asker named, and only that is held against the open one; `app` is the one a new path opens with where none is named.
+ * `fresh` closes what is open and opens this one. Opening reads the app as the path finds it, where `look` is given.
  */
 export async function openPath(
   serial: string,
   want: Omit<OpenPath, 'began' | 'steps' | 'found'>,
-  look?: AppLook,
-  fresh = false,
+  { look, fresh = false, app = want.app }: { look?: AppLook; fresh?: boolean; app?: string } = {},
 ): Promise<Opened> {
-  const app = want.app;
   const found =
     (fresh || !openPaths.read(serial)) && look && app
       ? { pid: await look.pid(app), build: await look.build(app) }
@@ -94,7 +103,7 @@ export async function openPath(
     const goOn = o && !fresh;
     const open = goOn
       ? { ...want, ...o }
-      : { ...want, began: Date.now(), steps: {}, ...(found && { found }) };
+      : { ...want, ...(app && { app }), began: Date.now(), steps: {}, ...(found && { found }) };
     result.opened = { open, was: goOn ? 'continued' : 'opened', ...(o && fresh && { closed: o }) };
     return open;
   });
@@ -171,7 +180,7 @@ async function perfOf(o: OpenPath, measurements: string, perfDir: string) {
   const why: number[] = [];
   let baseline = false;
   for (const k of keys) {
-    baseline ||= (await loadBaseline(perfDir, k)) !== undefined;
+    baseline ||= runsIn(await loadBaseline(perfDir, k)) >= MIN_BASELINE_RUNS;
     for (const f of await runFiles(measurements, k))
       runs.push(mtime(join(measurements, 'runs', k.app, k.scenario, k.deviceClass, f)) ?? 0);
     const answer = await loadAnswer(measurements, k);

@@ -52,9 +52,13 @@ describe('a goal for an agent', () => {
     expect(await goalText(ctx, 'make_regression_test', {})).toMatch(
       /Gone on with, since .*: 0 of 7 done/,
     );
-    expect(await goalText(ctx, 'check_slowdown', { measure: 'launch' })).toMatch(
-      /^Nothing opened: make_regression_test is open on emulator-5554 since .*ask again with new: yes/,
-    );
+    await expect(goalText(ctx, 'check_slowdown', { measure: 'launch' })).rejects.toMatchObject({
+      code: 'INVALID_ARGUMENT',
+      message: expect.stringMatching(
+        /^nothing opened: make_regression_test is open on emulator-5554 since /,
+      ) as unknown,
+      hint: expect.stringContaining('new: yes') as unknown,
+    });
     expect((await pathState(SERIAL))?.open.path).toBe('make_regression_test');
     ctx.close();
   });
@@ -62,9 +66,9 @@ describe('a goal for an agent', () => {
   it('opens nothing for the goal open on another file, and names the file it is on', async () => {
     const ctx = contextOf();
     await goalText(ctx, 'make_regression_test', { flow: 'flows/a.flow' });
-    expect(await goalText(ctx, 'make_regression_test', { flow: 'flows/b.flow' })).toMatch(
+    await expect(goalText(ctx, 'make_regression_test', { flow: 'flows/b.flow' })).rejects.toThrow(
       new RegExp(
-        `^Nothing opened: make_regression_test is open on ${SERIAL} with flow .*flows/a\\.flow since `,
+        `^nothing opened: make_regression_test is open on ${SERIAL} with flow .*flows/a\\.flow since `,
       ),
     );
     expect((await pathState(SERIAL))?.open.flow).toMatch(/flows\/a\.flow$/);
@@ -88,6 +92,32 @@ describe('a goal for an agent', () => {
     expect(await goalText(ctx, 'reproduce_bug', { app: '' })).toContain(
       'launch_app {"restart":true}',
     );
+    ctx.close();
+  });
+
+  it('begins a test with its flow and a slowdown with its measure, and goes on with either without', async () => {
+    const ctx = contextOf();
+    await expect(goalText(ctx, 'check_slowdown', {})).rejects.toMatchObject({
+      message: 'check_slowdown begins with measure',
+      hint: 'give measure: launch, scroll, or a .flow file to measure by',
+    });
+    await expect(goalText(ctx, 'make_regression_test', {})).rejects.toThrow(
+      'make_regression_test begins with flow',
+    );
+    expect(await pathState(SERIAL)).toBeUndefined();
+    await goalText(ctx, 'check_slowdown', { measure: 'launch' });
+    expect(await goalText(ctx, 'check_slowdown', {})).toContain('1. [done] What to measure');
+    ctx.close();
+  });
+
+  it('reads the build the path found from the list of apps, where a device tells no more', async () => {
+    const device = new FakeDevice(SERIAL);
+    device.apps = {
+      listApps: () => Promise.resolve([{ id: 'com.example', version: '5.2.0' }]),
+    } as unknown as FakeDevice['apps'];
+    const ctx = contextOf(device);
+    await goalText(ctx, 'check_slowdown', { app: 'com.example', measure: 'launch' });
+    expect((await pathState(SERIAL))?.open.found?.build).toBe('5.2.0');
     ctx.close();
   });
 

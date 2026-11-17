@@ -467,7 +467,7 @@ export APPDYNO_IOS_KEYCHAIN_PASSWORD=...
 
 ## Goals
 
-Three goals give an agent the calls it needs in order, as MCP prompts: `reproduce_bug`, `check_slowdown` and `make_regression_test`. A client that shows prompts lists them under appdyno. Asking for one opens that goal on the device in use, or on the one its `device` names, and answers with its steps: each call with its arguments filled in, what shows the step done, and which steps are a person's. `app` names the app, `measure` what `check_slowdown` measures (`launch`, `scroll`, or a `.flow` file), and `flow` the file `make_regression_test` works on. A prompt is not in the list of tools, so a client that never asks for one pays nothing for it. A server whose `--toolsets` leaves a group out offers none, as a goal calls tools from several.
+Three goals give an agent the calls it needs in order, as MCP prompts: `reproduce_bug`, `check_slowdown` and `make_regression_test`. A client that shows prompts lists them under appdyno. Asking for one opens that goal on the device in use, or on the one its `device` names, selects the `app` it names as `use_device` does, and answers with its steps: each call with its arguments filled in, what shows the step done, and which steps are a person's. `app` names the app, `measure` what `check_slowdown` measures (`launch`, `scroll`, or a `.flow` file), and `flow` the file `make_regression_test` works on: each of these two begins only with its own. A prompt is not in the list of tools, so a client that never asks for one pays nothing for it. A server whose `--toolsets` leaves a group out offers none, as a goal calls tools from several.
 
 A client with no prompts gets the same text from the command line:
 

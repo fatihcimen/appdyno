@@ -1,6 +1,7 @@
 import { dirname } from 'node:path';
 import { must } from '@appdyno/core';
 import { flagged, JOURNEY_ITERATIONS } from '@appdyno/ops';
+import { MIN_BASELINE_RUNS } from '@appdyno/perf';
 import {
   called,
   calledAt,
@@ -22,23 +23,32 @@ import {
 const app = (c: PathContext) => (c.app ? { app: c.app } : {});
 const repro = (c: PathContext) => `${c.dir}/repro.flow`;
 
-/** A measure of the slowdown's scenario: kept for the gate, or added to its baseline. */
+/**
+ * A measure of the slowdown's scenario, kept for the gate; for a baseline, as many as it takes: a launch measures them
+ * by itself with baseline, a scroll and a flow are measured that many times and then added.
+ */
 function measuring(c: PathContext, baseline: boolean): PathCall[] {
   const scenario = scenarioOf(c);
-  if (scenario === 'launch' || scenario === 'scroll')
+  if (scenario === 'launch')
     return [
       {
         tool: 'measure_performance',
         args: { metric: scenario, scenario, ...app(c), ...(baseline && { baseline }) },
       },
     ];
-  const run: PathCall = {
-    tool: 'run_flow',
-    args: { action: 'run', file: c.measure, iterations: JOURNEY_ITERATIONS, scenario },
+  const run: PathCall =
+    scenario === 'scroll'
+      ? { tool: 'measure_performance', args: { metric: scenario, scenario, ...app(c) } }
+      : {
+          tool: 'run_flow',
+          args: { action: 'run', file: c.measure, iterations: JOURNEY_ITERATIONS, scenario },
+        };
+  if (!baseline) return [run];
+  const add: PathCall = {
+    tool: 'compare_performance',
+    args: { action: 'baseline', scenario, last: MIN_BASELINE_RUNS, ...app(c) },
   };
-  return baseline
-    ? [run, { tool: 'compare_performance', args: { action: 'baseline', scenario, ...app(c) } }]
-    : [run];
+  return [...Array<PathCall>(MIN_BASELINE_RUNS).fill(run), add];
 }
 
 const measured = (c: PathContext): Capability => {

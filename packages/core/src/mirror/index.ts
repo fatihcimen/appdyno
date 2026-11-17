@@ -17,9 +17,6 @@ export {
 } from './viewer.js';
 export {
   VIEWER_OPS,
-  type PathAsk,
-  type PathTold,
-  type PathView,
   type ViewerMessage,
   type ViewerOrder,
   type ViewerControl,
@@ -27,4 +24,5 @@ export {
   type ViewerSaid,
   type ViewerTold,
 } from './viewer-wire.js';
+export type { PathAsk, PathTold, PathView } from './path-wire.js';
 export type { RecordingResult } from './recording.js';

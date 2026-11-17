@@ -36,7 +36,7 @@ const lookAt = (now: { pid?: string; build?: string }): AppLook => ({
 });
 
 const open = (path: PathId, look?: AppLook, more = {}) =>
-  openPath(SERIAL, { path, dir, app: 'com.example', ...more }, look);
+  openPath(SERIAL, { path, dir, app: 'com.example', ...more }, { look });
 
 /** A file in the folder, changed `ago` ms before now. */
 const file = (name: string, text: string, ago = 0) => {

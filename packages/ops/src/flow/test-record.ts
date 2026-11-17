@@ -2,7 +2,13 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, statSync } from 'node:fs';
 import { arch, loadavg, platform, release } from 'node:os';
 import { basename, dirname, extname, join, relative, resolve } from 'node:path';
-import { osName, writeWhole, type DeviceProvider, type SettingName } from '@appdyno/core';
+import {
+  installedApp,
+  osName,
+  writeWhole,
+  type DeviceProvider,
+  type SettingName,
+} from '@appdyno/core';
 import {
   junitXml,
   prBody,
@@ -145,12 +151,7 @@ export function appFacts() {
     const asked =
       known.get(key) ??
       (async () => {
-        const { apps } = s.device;
-        const info = await (
-          apps.appInfo
-            ? apps.appInfo(id)
-            : apps.listApps(false).then((all) => all.find((a) => a.id === id))
-        ).catch(() => undefined);
+        const info = await installedApp(s.device.apps, id);
         return {
           id,
           ...(info?.version && { version: info.version }),
