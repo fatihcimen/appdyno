@@ -31,6 +31,7 @@ import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildDmgBackground, buildGlassIcon, buildIcns, buildMenuGlyph } from './build-icons.mjs';
 import { download } from './download.mjs';
+import { wholeMain } from '../packages/appdyno/scripts/bundling.mjs';
 import { DMG } from './icon-art.mjs';
 
 /** The runtime, as nodejs.org publishes its digest: the long-term release in active support, which asks no newer macOS. */
@@ -237,13 +238,17 @@ ${entries.join('\n')}
   );
 }
 
-/** What runs a package: nothing of its types or its library, which no Mac app reads. */
-function thePackage() {
+/**
+ * What runs a package: its command line built whole in one file, as the app loads it, and nothing of its types or its
+ * library, which no Mac app reads.
+ */
+async function thePackage() {
   const to = join(resources, 'app');
   /** @param {string} f */
   const needed = (f) =>
-    !f.endsWith('.d.ts') && !f.endsWith('dist/types') && !f.endsWith('dist/index.js');
+    !f.endsWith('.d.ts') && !f.endsWith('dist/types') && !/\/dist\/[^/]+\.js$/.test(f);
   cpSync(join(pkg, 'dist'), join(to, 'dist'), { recursive: true, filter: needed });
+  await wholeMain(join(to, 'dist/main.js'));
   cpSync(join(pkg, 'agents'), join(to, 'agents'), { recursive: true });
   const { name, type } = manifest;
   const kept = { name, version, type, repository: manifest.repository };
@@ -442,7 +447,7 @@ await runtime();
 await helperBinaries();
 await traceProcessorBinary();
 icon();
-thePackage();
+await thePackage();
 signAll();
 if (notary) notarizeApp();
 const dmg = await diskImage();

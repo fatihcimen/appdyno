@@ -239,7 +239,7 @@ try {
       ],
       project,
     ).trim();
-    if (names !== 'appdyno connect\nappdyno/device aim nameOf openDevice select')
+    if (names !== 'appdyno connect runTests\nappdyno/device aim nameOf openDevice select')
       throw new Error(`the entry points export: ${names}`);
     return names.replace('\n', '; ');
   });

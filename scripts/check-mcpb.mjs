@@ -105,6 +105,10 @@ async function main() {
     if (!have.has(must(manifest.icon, "the manifest's icon")))
       throw new Error('the extension has no icon');
     console.log(`ok   ${have.size} files, all the package's but its .d.ts, and the icon`);
+    // a desktop client loads the command line as one file: one that imports a chunk of the package is not that
+    if (/ from "\.\/chunk-\w+\.js"/.test(readFileSync(join(unpacked, 'dist/main.js'), 'utf8')))
+      throw new Error("the extension's dist/main.js imports the package's chunks");
+    console.log('ok   its command line is one file');
 
     const want = JSON.stringify(manifest.tools);
     const env = strangerEnv(temp);

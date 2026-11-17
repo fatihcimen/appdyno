@@ -1,5 +1,5 @@
-// The one package: the workspace and every dependency inlined in dist (installing it needs no registry),
-// the workspace's types beside them, and the agents the driver packages made.
+// The one package: the workspace and every dependency inlined in dist (installing it needs no registry), its entry
+// points sharing their code in chunks there, the workspace's types beside them, and the agents the driver packages made.
 import {
   chmodSync,
   cpSync,
@@ -13,55 +13,44 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { basename, dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { basename, join } from 'node:path';
 import { NATIVE_PARTS, VIEWER_TEST_FILES } from '@appdyno/core';
 import { DEFAULT_POLICY, opsFor, RunRecord, ServerContext } from '@appdyno/ops';
 import { build } from 'esbuild';
+import { options, pkg } from './bundling.mjs';
 import { bundledPackages, inlinedPackages, noticesFor } from './notices.mjs';
 import { publishedReadme } from './published-readme.mjs';
 import { checkAsStranger, EXAMPLES } from './stranger.mjs';
 import { outputType, toolsInterface } from './tool-types.mjs';
 
-const pkg = join(dirname(fileURLToPath(import.meta.url)), '..');
 const dist = join(pkg, 'dist');
-/** @type {import('esbuild').BuildOptions} */
-const options = {
-  absWorkingDir: pkg,
-  // not tsconfig.json: its paths lead to the sources, and what was type-checked is each package's dist
-  tsconfig: 'tsconfig.build.json',
-  platform: 'node',
-  format: 'esm',
-  target: 'node22',
-  outdir: 'dist',
-  logLevel: 'warning',
-};
 
 const main = await build({
   ...options,
+  outdir: 'dist',
   entryPoints: ['src/main.ts', 'src/index.ts', 'src/device.ts'],
-  bundle: true,
+  // once in the package, not once in each: in chunks beside them, so a file found by its own place is found from any
+  splitting: true,
   metafile: true,
-  // the CJS code inside (ajv) requires Node's modules
-  banner: {
-    js: "import { createRequire as __createRequire } from 'node:module';\nconst require = __createRequire(import.meta.url);",
-  },
 });
+// what a process holds is counted in one place: two copies, one by entry, would each count their own holders
+const counting = readdirSync(dist).filter(
+  (f) => f.endsWith('.js') && readFileSync(join(dist, f), 'utf8').includes(' is held by pid '),
+);
+if (counting.length !== 1)
+  throw new Error(`the claims are in ${counting.join(', ')}, not in one file`);
 // their own files, found at run time: what a build with this folder gone simply does not have
 const metafiles = [main.metafile];
 const stream = '../driver-apple/src/phone-stream';
 if (existsSync(stream)) {
   const worker = await build({
     ...options,
+    outdir: 'dist',
     entryPoints: ['index', 'worker'].map((f) => ({
       in: `${stream}/${f}.ts`,
       out: `phone-stream/${f}`,
     })),
-    bundle: true,
     metafile: true,
-    banner: {
-      js: "import { createRequire as __createRequire } from 'node:module';\nconst require = __createRequire(import.meta.url);",
-    },
   });
   metafiles.push(worker.metafile);
 }
@@ -134,5 +123,8 @@ writeFileSync(
   ]),
 );
 
-for (const f of ['main.js', 'index.js', 'device.js'])
-  console.log(`${f} ${(statSync(join(dist, f)).size / 1e6).toFixed(1)} MB`);
+const sizes = readdirSync(dist)
+  .filter((f) => f.endsWith('.js'))
+  .map((f) => /** @type {const} */ ([f, statSync(join(dist, f)).size / 1e6]));
+for (const [f, mb] of sizes) console.log(`${f} ${mb.toFixed(1)} MB`);
+console.log(`${sizes.reduce((n, [, mb]) => n + mb, 0).toFixed(1)} MB in all`);
