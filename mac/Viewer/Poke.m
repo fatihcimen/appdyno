@@ -54,7 +54,8 @@ NSDictionary *MVClickControl(NSWindow *window, NSButton *_Nullable button, NSStr
   // a sheet holds the window's clicks while it stands, as it does a person's
   NSWindow *sheet = self.nsWindow.attachedSheet;
   NSButton *inSheet = sheet ? MVFindControl(sheet.contentView, name) : nil;
-  NSButton *button = inSheet ?: [self.bar buttonNamed:name] ?: MVFindControl(self.nsWindow.contentView, name);
+  NSButton *button = inSheet ?: [self.bar buttonNamed:name] ?
+                                                            : MVFindControl(self.nsWindow.contentView, name);
   MVEmitFrom(self.screenView, MVClickControl(inSheet ? sheet : self.nsWindow, button, name));
 }
 

@@ -80,12 +80,19 @@ static void checkQuestion(MVWindow *window, NSMutableArray<NSDictionary *> *said
   MVPump(0.3);
   // a boolean, which JSON says as true and the server takes, and not a number that equals one
   BOOL boolean = said.lastObject[@"allow"] == (id)kCFBooleanTrue;
-  MVCheck(@"approval: Allow Once says yes under the question's id, as a boolean, and the sheet goes", boolean && [said.lastObject isEqual:@{@"op": @"done", @"id": @"q1", @"allow": @YES}] && !window.nsWindow.attachedSheet, said.description);
+  MVCheck(@"approval: Allow Once says yes under the question's id, as a boolean, and the sheet goes", boolean && [said.lastObject isEqual:@{@"op": @"done",
+                                                                                                                                            @"id": @"q1",
+                                                                                                                                            @"allow": @YES}] &&
+                                                                                                          !window.nsWindow.attachedSheet,
+          said.description);
   [window askApproval:question(@"q2")];
   MVPump(0.3);
   [window pokeClick:@"approvalDeny"];
   MVPump(0.3);
-  MVCheck(@"approval: Deny says no under its id", [said.lastObject isEqual:@{@"op": @"done", @"id": @"q2", @"allow": @NO}], said.description);
+  MVCheck(@"approval: Deny says no under its id", [said.lastObject isEqual:@{@"op": @"done",
+                                                                             @"id": @"q2",
+                                                                             @"allow": @NO}],
+          said.description);
   [said removeAllObjects];
   [window askApproval:question(@"q3")];
   MVPump(0.3);
@@ -117,7 +124,9 @@ static NSString *shown(NSView *view) {
 
 static void checkNotice(MVWindow *window) {
   MVTestTurkish(YES);
-  [window askPerson:@{@"id": @"n1", @"text": @"Waits for Face ID", @"sound": @NO}];
+  [window askPerson:@{@"id": @"n1",
+                      @"text": @"Waits for Face ID",
+                      @"sound": @NO}];
   MVPump(0.2);
   NSString *words = shown(window.nsWindow.contentView);
   [window askPerson:@{}];
@@ -134,15 +143,21 @@ static void checkSwitch(NSMutableArray<NSDictionary *> *said) {
   NSMenuItem *item = at >= 0 ? [app itemAtIndex:at] : nil;
   MVCheck(@"notices: the hub's app menu has its switch, on unless the hub was started with it off", item && item.state == NSControlStateValueOn && [item.title isEqual:@"Notify When a Device Waits for You"], item.title);
   [app performActionForItemAtIndex:at];
-  BOOL off = item.state == NSControlStateValueOff && [said.lastObject isEqual:@{@"op": @"hub", @"action": @"notices", @"on": @NO}];
+  BOOL off = item.state == NSControlStateValueOff && [said.lastObject isEqual:@{@"op": @"hub",
+                                                                                @"action": @"notices",
+                                                                                @"on": @NO}];
   [app performActionForItemAtIndex:at];
-  MVCheck(@"notices: the switch says each change to the hub", off && item.state == NSControlStateValueOn && [said.lastObject isEqual:@{@"op": @"hub", @"action": @"notices", @"on": @YES}], said.description);
+  MVCheck(@"notices: the switch says each change to the hub", off && item.state == NSControlStateValueOn && [said.lastObject isEqual:@{@"op": @"hub",
+                                                                                                                                       @"action": @"notices",
+                                                                                                                                       @"on": @YES}],
+          said.description);
 }
 
 void MVCheckAsk(void) {
   MVWindow *window = [MVWindow new];
   window.behind = YES;
-  [window configure:@{@"title": @"asks", @"look": @{@"controls": @[@"home"]}}];
+  [window configure:@{@"title": @"asks",
+                      @"look": @{@"controls": @[@"home"]}}];
   NSMutableArray<NSDictionary *> *said = [NSMutableArray array];
   MVTapEmits(^(NSDictionary *message) {
     if ([message[@"op"] isEqual:@"done"] || [message[@"op"] isEqual:@"hub"]) [said addObject:message];
