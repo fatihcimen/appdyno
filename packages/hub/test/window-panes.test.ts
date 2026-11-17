@@ -143,6 +143,28 @@ describe("a window's Logs pane", () => {
     three.end();
   });
 
+  it("shows an iPhone's log, and what works on it, once a read gives one after its relay could not be followed", async () => {
+    const phone = on();
+    phone.device.logNote = "devicectl cannot read a running app's log on an iPhone.";
+    const logs = windowLogs(phone.ctx, phone.device, phone.session);
+    logs.onWindow({ op: 'paneWatch', pane: 'logs', on: true });
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(phone.of('logs').find((m) => m.note === NO_PHONE_LOG)).toMatchObject({ none: true });
+    const before = phone.of('logs').length;
+    phone.device.logNote = 'the log is kept from 10:42:07: earlier lines were not seen';
+    phone.device.logLines = ['2026-11-18 10:42:07.120 Df [dev.app:link] it works'];
+    await vi.advanceTimersByTimeAsync(5_000);
+    const after = phone.of('logs').slice(before);
+    expect(after[0]).toMatchObject({ note: phone.device.logNote });
+    expect(after.some((m) => m.none)).toBe(false);
+    const shown = after.flatMap((m) => (m.lines as { text: string }[] | undefined) ?? []);
+    expect(shown.map((l) => l.text)).toContain(phone.device.logLines[0]);
+    // a log that came is no longer one that never comes: another level starts over with its own note
+    logs.onWindow({ op: 'paneWatch', pane: 'logs', on: true, level: 'debug' });
+    expect(phone.of('logs').at(-1)).toMatchObject({ reset: true, note: '' });
+    logs.end();
+  });
+
   it('keeps a device that gives no log so as another app comes to the front, where its controls came back for a read', async () => {
     const phone = on();
     phone.device.apps = {

@@ -18,7 +18,7 @@ const LONGEST = 2_000;
 const CRASHES = 5;
 const LEVELS: readonly LogLevel[] = ['verbose', 'debug', 'info', 'warn', 'error'];
 export const OPEN_AN_APP = 'Open an app of yours to read its log';
-/** What an iPhone's driver tells an agent of a running app's log, its commands and tool names left out. */
+/** What an iPhone's driver tells an agent where it cannot follow an app's log, its commands and tool names left out. */
 export const NO_PHONE_LOG =
   "An iPhone gives this Mac no log of an app while it runs. Its crash reports are under Crashes, and Console on this Mac shows the phone's own log.";
 const personal = (said: string) =>
@@ -47,7 +47,7 @@ export function windowLogs(
   /** What a read began under: one that answers after the app or the level changed is of what no longer shows. */
   let turn = 0;
   let said = '';
-  /** The device said it gives no log of a running app at all, which holds for each app that comes to the front. */
+  /** The device said it gives no log of a running app: so for each app in front, until a read gives one. */
   let noLog = false;
 
   const tell = (m: ViewerTold<'logs'>) => session().tell({ op: 'logs', ...m });
@@ -154,7 +154,8 @@ export function windowLogs(
       ...(mark?.level && { level: mark.level }),
     }));
     const why = personal(r.note ?? '');
-    noLog ||= why === NO_PHONE_LOG;
+    // an iPhone's log relay that could not be followed once may be at the next read
+    noLog = why === NO_PHONE_LOG;
     const noted = note(why);
     // `none`: no log comes here at all, so the pane hides what works on one
     if (lines.length || 'note' in noted)
