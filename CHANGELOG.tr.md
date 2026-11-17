@@ -4,7 +4,7 @@
 
 ## Yayımlanmamış
 
-## 1.3.0
+## 1.3.0 - 2026-11-17
 
 appdyno 1.3.0 araçlarına yeni adlar verir ve bir uygulamanın ağıyla daha fazlasını yapar. 48 araç artık 28'dir, hepsi fiil_ad biçiminde adlandırılmıştır ve eski adlar kaldırılmıştır: eski bir adla yapılan çağrı, ipucunda yeni ad söylenerek reddedilir. Bir iOS simulator'ında uygulamanın isteklerini inceler, mock'lar ve yavaşlatır. Katlanabilir cihazlar iki platformda da katlanır, bir araç yalnızca bir kişinin izin verdiği yere yazar ve yalnızca orada derler, her sürüm de CI'da bir simulator üzerindeki çalıştırmaya bağlıdır. Uyumluluğu bozan bir sürümdür: eski ve yeni adların tablosu "Uyumluluğu bozan değişiklikler" başlığının altındadır.
 
@@ -198,7 +198,7 @@ appdyno 1.3.0 araçlarına yeni adlar verir ve bir uygulamanın ağıyla daha fa
 - **iOS: durmadan hareket eden bir parçanın yanındaki dokunuş artık duruluyor.** Bir carousel ya da dönen bir afiş yerleşimi her okumada oynatıyordu; böyle bir ekranda bir dokunuş `maxMs`'e kadar sürüyor ve `settled: false` yanıtını veriyordu. Runner ve ana makinenin simulator için yaptığı durulma, Android ajanının 1.2.0'dan beri yaptığı gibi, artık parçayı öğreniyor: yalnızca ekranın yarısından küçük tek bir görünümün altında, ya da SwiftUI bir sıraya kendi görünümünü vermediğinde yalnızca ekranı boydan boya geçen tek bir şeritte, iki okuma arasında 300 ms geçmeden 1 s boyunca farklılaşan okumalar parçanın döndüğünü 30 s için bilinir kılıyor ve yalnızca onun altındaki bir değişiklik durulmayı artık tutmuyor. Bunu yalnızca, öncesindeki 3 s içinde hiçbir işlem gitmemiş bir dokunuş, basılı tutuş ya da tuş öğretebilir; bir kaydırmanın fırlattığı satır, biten bir kayma ve başka her yerdeki bir değişiklik eskisi gibi beklenir. Fixture'ın carousel ekranında, iOS 26.5 simulator'ında bir dokunuş 3,1 s sürüyor ve hiç durulmuyordu; yerleşimi değiştiren bir dokunuş artık ilk seferde 1,4 s'den sonra yaklaşık 0,3 s (yalnızca runner ile 0,66 s) sürüyor ve her seferinde duruluyor. Orada yerleşimde hiçbir şeyi değiştirmeyen bir dokunuş, durgun bir ekrandaki gibi bir sistem uyarısı için 800 ms izlenir; böylece dokunuştan sonra gelen bir izin istemi yanıtta yer alır. Böyle bir ekrana yapılan bir başlatma ya da açılan bir bağlantı hâlâ `maxMs`'in tamamını bekler.
 - Ağ probe'u uygulamadayken bir WebSocket görevi açılır. Probe el sıkışmasını alıyordu ve soket hiç açılmıyordu.
 
-## 1.2.0
+## 1.2.0 - 2026-11-16
 
 appdyno 1.2.0 bir ekranın neyden yapıldığını okur ve uygulamaya daha fazlasını yapar: bir iOS simülatöründeki uygulamanın ya da bir Android activity'sinin native view'ları, bellek uyarıları, sallama, eklenen fotoğraf ve videolar, ve sistemin sonlandırdığı gibi sonlandırılan bir uygulama. Bir program `appdyno/device` ile cihazın kendisini alır, masaüstü kurulumu tek bir `.mcpb` dosyasıyla gelir ve hiç durmadan hareket eden bir parçası olan ekran artık Android'i yavaşlatmaz. Xcode 26.5 ve Xcode 27.2'de test edildi.
 
@@ -275,7 +275,7 @@ appdyno 1.2.0 bir ekranın neyden yapıldığını okur ve uygulamaya daha fazla
 - Bir kayıt, dokunulan kontrolü tek başına bulan metni korur: bir kontrol ile içindeki kendi metni iki eşleşme sayılıyordu, bu yüzden `tap text="For you"`, `tap id=NiaNavItem index=0 !ambiguous` olarak kaydediliyordu; o id'nin eşleşmeleri değiştiğinde bu index başka bir öğeyi gösterir.
 - `--update-baselines` ile `appdyno test` ve `flow run`, bir `visual` adımı index'iyle seçilmiş bir hedefe (`!ambiguous`) işlem yapan bir adımdan sonra gelen akışın temel görüntüsünü kaydetmez: akış ilk adımından önce, iki satırı da söyleyerek reddedilir; önceden başka bir öğenin götürdüğü ekranı kaydedip geçiyordu.
 
-## 1.1.3
+## 1.1.3 - 2026-11-15
 
 appdyno 1.1.3, 1.1.2'nin Android'deki bir gerilemesini düzeltir: `since` verilmeyen `logs` en yeni mesajı dışarıda bırakabiliyordu.
 
@@ -283,7 +283,7 @@ appdyno 1.1.3, 1.1.2'nin Android'deki bir gerilemesini düzeltir: `since` verilm
 
 - Android'de `since` verilmeyen `logs`, `maxLines`'ın istediği kadar en yeni mesajı verir: 1.1.2'den beri logcat istenen kadar satır verdiğinde en eski mesajı dışarıda bırakıyordu; bu yüzden `maxLines` 1 hiç satır vermiyordu, tek bir `E App: Checkout failed` için `[]` gibi, `maxLines` 3 de iki mesaj veriyordu. Artık sayının 200 satır ötesini okur; böylece sayının ortasında başladığı bir mesaj dışarıda kalırken bütün mesajlar korunur.
 
-## 1.1.2
+## 1.1.2 - 2026-11-15
 
 appdyno 1.1.2, 1.1.1'den sonra iOS simülatörlerinde ve Android emülatörlerinde sürülen başka açık kaynak uygulamaların gösterdiklerini düzeltir. Düzeltmelerden ikisi güvenlikle ilgili: `screen raw` ve `find` bir öğenin kimliğindeki sırrı gizlemeden veriyordu, `record` da kendisine verilen her dosyanın üstüne yazıyordu.
 
@@ -324,7 +324,7 @@ appdyno 1.1.2, 1.1.1'den sonra iOS simülatörlerinde ve Android emülatörlerin
 - `react_native` `logs` ve runtime üzerinden bir `reload`, Metro'ya React Native 0.88'den beri bir hata ayıklayıcıdan istediği Origin'i (`http://localhost:<port>`) gönderir: Metro, Origin'i olmadığı için bağlantıyı reddediyordu ve ret cihazı ve ajanını suçluyordu. Metro'nun açmadığı bir runtime soketi, okunacak terminaliyle birlikte Metro'nunki olarak söylenir.
 - Kütüphanenin `connect`'i, düzenli ifade olmayan bir `allowDevices`'ı ne aldığını söyleyerek `INVALID_ARGUMENT` ile reddeder: düz JavaScript'ten gelen bir dize her çağrıyı `TypeError: this.policy.devices.test is not a function` ile düşürüyordu.
 
-## 1.1.1
+## 1.1.1 - 2026-11-14
 
 appdyno 1.1.1, beş açık kaynak uygulamanın yedi build'inin dört boyutta iOS simülatöründe ve telefon ile tablet Android emülatörlerinde uzun süre sürülmesinin gösterdiklerini düzeltir ve ekranın ağacının kendisine ihtiyaç duyan bir program için `screen raw` ekler.
 
@@ -418,7 +418,7 @@ appdyno 1.1.1, beş açık kaynak uygulamanın yedi build'inin dört boyutta iOS
 - `audit`, kuralı türünden fazlasını söylemeyen bir sorunun türünü bir kez söyler: `textClipped XCUIAccessibilityAuditType.textClipped` artık `textClipped` diye okunur.
 - Bir uygulamayı hiçbir dilde tutmayan `locale`'i okuyan `device_setting` `none set` der, `device_setting restore` da önceden boş okunan bir koşulu yalnızca adıyla söyler: ikisi de arkasında hiçbir şey olmayan `locale: ` diyordu.
 
-## 1.1.0
+## 1.1.0 - 2026-11-13
 
 appdyno 1.1.0, beş açık kaynak uygulamanın yedi build'ini sürmenin gösterdiklerini düzeltir, Android'de bir Flutter uygulaması gibi kendi yüzeyine çizen bir uygulamanın kaydırmasını ölçer ve bir ajanın üzerinde denenebileceği bir alışveriş örneği ekler.
 
@@ -466,7 +466,7 @@ appdyno 1.1.0, beş açık kaynak uygulamanın yedi build'ini sürmenin gösterd
 - Android'de takıldığı için yeniden başlatılan agent, sistem yanıt vermeyen bir uygulamayı soruyorsa bunu söyler: o uygulamaya bir dokunuş agent'ı bekletmişti ve cevap yalnızca takıldığını söylüyordu.
 - `perf_snapshot`, takılan kare payının sistemin saydığı biçimde son zamanına geç kalan kareler olduğunu söyler; Play'in 16 ms üstü kare payı onun yanında durur. Cihazın vermediği CPU baskısını, ısı durumunu ya da grafik belleğini yazmaz: `?` ve `0.0 MB` gösteriyordu.
 
-## 1.0.0
+## 1.0.0 - 2026-11-12
 
 appdyno 1.0.0 ilk herkese açık sürümdür: simülatörlerde, emülatörlerde ve gerçek telefonlarda iOS ve Android uygulamalarını kullanan, test eden ve ölçen bir MCP sunucusu, bir komut satırı aracı ve bir Mac uygulaması. 48 aracının her biri aynı zamanda bir komut ve kütüphanede bir çağrıdır; 0.6.0'dan geçiyorsanız önce Değişenler'i okuyun.
 

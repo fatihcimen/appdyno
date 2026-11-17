@@ -4,7 +4,7 @@
 
 ## Unreleased
 
-## 1.3.0
+## 1.3.0 - 2026-11-17
 
 appdyno 1.3.0 renames its tools and does more with an app's network. The 48 tools are now 28, named verb_noun, and the old names are gone: a call by one is refused, with the new name in its hint. On an iOS simulator it inspects, mocks and throttles an app's requests. Foldables fold on both platforms, a tool writes and builds only where a person allowed, and each release is held to a run on a simulator in CI. It is a breaking release: the table of old and new names is under Breaking.
 
@@ -198,7 +198,7 @@ appdyno 1.3.0 renames its tools and does more with an app's network. The 48 tool
 - **iOS: a tap beside a part that never stops moving settles.** A carousel or a turning banner moved the layout at every read, so a tap on such a screen ran to `maxMs` and answered `settled: false`. The runner and the host's settle of a simulator now learn the part, as the Android agent does since 1.2.0: reads that differ only under one view under half the screen, or, where SwiftUI gives a row no view of its own, only in one strip across it, for 1 s with never 300 ms between two reads, make the part known to cycle for 30 s, and a change under it alone no longer holds the settle. Only a tap, a press or a key with no action in the 3 s before can teach it; a row thrown by a swipe, a slide that ends and a change anywhere else are waited for as before. On the fixture's carousel on an iOS 26.5 simulator a tap took 3.1 s and never settled; a tap that changes the layout now takes about 0.3 s (0.66 s by the runner alone), settled every time, after 1.4 s the first time. A tap there that changes nothing in the layout is watched 800 ms for a system alert, as on a still screen, so a permission prompt that comes after the tap is in the answer. A launch or a link onto such a screen still waits its full `maxMs`.
 - A WebSocket task opens with the network probe in the app. The probe took its handshake, and the socket never opened.
 
-## 1.2.0
+## 1.2.0 - 2026-11-16
 
 appdyno 1.2.0 reads what a screen is made of and does more to the app: the native views under an iOS simulator's app or an Android activity, memory warnings, a shake, photos and videos added, and an app ended as the system ends it. A program gets the device itself through `appdyno/device`, desktop installs come as one `.mcpb` file, and a screen with a part that never stops moving no longer slows Android down. It is tested on Xcode 26.5 and Xcode 27.2.
 
@@ -275,7 +275,7 @@ appdyno 1.2.0 reads what a screen is made of and does more to the app: the nativ
 - A recording keeps a text that finds a tapped control alone: a control and its own text inside it were counted as two matches, so `tap text="For you"` was recorded as `tap id=NiaNavItem index=0 !ambiguous`, an index that names another element where that id's matches differ.
 - `appdyno test` and `flow run` with `--update-baselines` save no baseline of a flow whose `visual` step comes after a step that acts on a target picked by its index (`!ambiguous`): the flow is refused before its first step, naming both lines, where it saved the screen another element led to and passed.
 
-## 1.1.3
+## 1.1.3 - 2026-11-15
 
 appdyno 1.1.3 fixes one regression of 1.1.2 on Android: `logs` with no `since` could leave out the newest message.
 
@@ -283,7 +283,7 @@ appdyno 1.1.3 fixes one regression of 1.1.2 on Android: `logs` with no `since` c
 
 - On Android, `logs` with no `since` gives as many of the newest messages as `maxLines` asks: since 1.1.2 it left out the oldest message whenever logcat gave as many lines as were asked, so `maxLines` 1 gave no line, as `[]` for a lone `E App: Checkout failed`, and `maxLines` 3 gave two. It now reads 200 lines past the count, so that a message the count begins inside is left out while whole ones are kept.
 
-## 1.1.2
+## 1.1.2 - 2026-11-15
 
 appdyno 1.1.2 fixes what more open-source apps showed after 1.1.1 on iOS simulators and Android emulators. Two of the fixes are about safety: `screen raw` and `find` gave a secret in an element's id uncleaned, and `record` wrote over whatever file it was given.
 
@@ -324,7 +324,7 @@ appdyno 1.1.2 fixes what more open-source apps showed after 1.1.1 on iOS simulat
 - `react_native` `logs`, and a `reload` through the runtime, send Metro the Origin it asks of a debugger since React Native 0.88 (`http://localhost:<port>`): Metro refused the connection for having none, and the refusal blamed the device and its agent. A runtime socket Metro does not open is said to be Metro's, with its terminal to read.
 - The library's `connect` refuses an `allowDevices` that is not a regular expression with `INVALID_ARGUMENT`, saying what it takes: a string from plain JavaScript made every call throw `TypeError: this.policy.devices.test is not a function`.
 
-## 1.1.1
+## 1.1.1 - 2026-11-14
 
 appdyno 1.1.1 fixes what a long run of seven builds of five open-source apps showed on iOS simulators of four sizes and on Android emulators, phone and tablet, and adds `screen raw` for a program that needs the screen's tree itself.
 
@@ -418,7 +418,7 @@ appdyno 1.1.1 fixes what a long run of seven builds of five open-source apps sho
 - `audit` names an issue's kind once where its rule says no more: `textClipped XCUIAccessibilityAuditType.textClipped` reads `textClipped`.
 - `device_setting` reading an app's `locale` that none holds it in says `none set`, and `device_setting restore` names a condition that read empty before by its name alone: each said `locale: ` with nothing after it.
 
-## 1.1.0
+## 1.1.0 - 2026-11-13
 
 appdyno 1.1.0 fixes what driving seven builds of five open-source apps showed, measures the scroll of an app that draws on its own surface, as a Flutter app does on Android, and adds a shop example to try an agent on.
 
@@ -466,7 +466,7 @@ appdyno 1.1.0 fixes what driving seven builds of five open-source apps showed, m
 - On Android, an agent restarted as stuck says when the system is asking about an app that is not responding: a touch on that app had held the agent up, and the answer said only that it was stuck.
 - `perf_snapshot` says its janky share is of frames late for their deadline, as the system counts them, beside Play's share of frames over 16 ms, and leaves out a CPU pressure, a thermal state or a graphics memory the device did not give: it showed `?` and `0.0 MB`.
 
-## 1.0.0
+## 1.0.0 - 2026-11-12
 
 appdyno 1.0.0 is the first public release: an MCP server, a command line and a Mac app that drive, test and measure iOS and Android apps on simulators, emulators and real phones. Each of its 48 tools is also a command and a call in the library; coming from 0.6.0, read Changed first.
 
