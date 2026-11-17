@@ -465,6 +465,22 @@ export APPDYNO_IOS_KEYCHAIN=/path/to/build.keychain-db
 export APPDYNO_IOS_KEYCHAIN_PASSWORD=...
 ```
 
+## Hedefler
+
+Üç hedef, bir ajana gereken çağrıları sırasıyla MCP prompt'ları olarak verir: `reproduce_bug`, `check_slowdown` ve `make_regression_test`. Prompt gösteren bir istemci bunları appdyno altında listeler. Birini istemek o hedefi kullanılan cihazda, ya da `device`'ın adını verdiği cihazda açar ve adımlarıyla yanıt verir: her çağrı argümanları doldurulmuş olarak, adımın bittiğini ne gösterdiği ve hangi adımların bir kişiye ait olduğu. `app` uygulamayı, `measure` `check_slowdown`'ın neyi ölçtüğünü (`launch`, `scroll` ya da bir `.flow` dosyası), `flow` da `make_regression_test`'in üzerinde çalıştığı dosyayı adlandırır. Bir prompt araç listesinde yer almaz, bu yüzden hiç istemeyen bir istemci bunun için hiçbir şey ödemez. `--toolsets`'i bir grubu dışarıda bırakan bir sunucu hiçbirini sunmaz, çünkü bir hedef birkaç gruptan araç çağırır.
+
+Prompt'u olmayan bir istemci aynı metni komut satırından alır:
+
+```sh
+appdyno goal reproduce_bug --device emulator-5554
+appdyno goal check_slowdown --measure launch --app com.example.shop
+appdyno goal make_regression_test --flow flows/checkout.flow
+```
+
+Bir hedef ürettiklerini projede bir klasörde, `appdyno-repro`, `appdyno-perf` ya da `appdyno-test` içinde başladığı zamanın adıyla tutar; projeye yazamadığı yerde appdyno'nun durum klasöründe. Bir adım, bıraktığı şey orada olduğunda biter ve bu cihazdan ve klasörden okunur: çalışan bir flight recorder, flow olarak okunan bir `repro.flow`, flow son değiştiğinden beri geçen iki çalıştırma. Hiçbir adım biri bitti dediği için işaretlenmez; yalnızca bir kişinin sözü olan adımlar, CI komutunu almak gibi, böyledir. Bir cihazda aynı anda bir hedef açıktır: başka birini ya da aynısını başka bir `flow`, `measure` veya `app` ile istemek hiçbir şey açmaz ve neyin açık olduğunu söyler. Aynısını yeniden istemek onunla devam eder, biten adımları işaretli olarak; `new`'i `yes` yapmak (komut satırında `--new`) açık olanı kapatır ve istenen hedefi başlatır.
+
+Bir adım bir cihazın yaptığı bir şeyi adlandırdığında metin, [Araçların nasıl test edildiği](../reference/tools-tested.tr.md) sayfasının o tür cihazda bunun bir çalıştırmasını kaydedip kaydetmediğini söyler, "the flight recorder: verified on an emulator, 2026-11-17" gibi; ya da kodun desteklediğini ve henüz bir çalıştırma kaydedilmediğini, "the flight recorder: supported, not yet run on an iPhone" gibi.
+
 ## Çalışmıyorsa
 
 ### Uygulama npx'i veya adb'yi bulamıyor

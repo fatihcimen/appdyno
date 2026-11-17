@@ -49,6 +49,7 @@ import {
   toolsCommand,
   updateCommand,
 } from './setup.js';
+import { goalCommand } from './goal-command.js';
 import { testCommand } from './test-command.js';
 import { flightCommand, timelineCommand } from './timeline.js';
 
@@ -358,6 +359,8 @@ async function main(): Promise<number> {
     }
     case 'test':
       return testCommand(rest, commandLine, err);
+    case 'goal':
+      return goalCommand(rest, (values, remember) => commandLine(values, remember, true), err);
     case 'bench': {
       const { values } = parseArgs({ args: rest, options: COMMANDS.bench.flags });
       const serial = values.serial;

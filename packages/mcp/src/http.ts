@@ -13,6 +13,7 @@ import {
   type McpServer,
 } from '@modelcontextprotocol/server';
 import type { Op } from '@appdyno/ops';
+import type { Prompts } from './prompts.js';
 import { createServer } from './server.js';
 
 const PATH = '/mcp';
@@ -21,8 +22,8 @@ const MAX_BODY = 4 * 1024 * 1024;
 const IDLE_MS = 10 * 60_000;
 const LOOPBACK = ['127.0.0.1', 'localhost', '[::1]'];
 
-/** One client's tools, and how its time with the devices ends. */
-export type Seat = { ops: Record<string, Op>; end(): Promise<void> };
+/** One client's tools and prompts, and how its time with the devices ends. */
+export type Seat = { ops: Record<string, Op>; prompts?: Prompts; end(): Promise<void> };
 
 export type HttpOptions = {
   host: string;
@@ -144,7 +145,10 @@ export async function serveHttp({ host, port, token, open, log, idleMs = IDLE_MS
     let server: McpServer | undefined;
     // either revision, by the request: a 2025 one served stateless, as before, a 2026-07-28 one as it comes
     const serve = toNodeHandler(
-      createMcpHandler(() => (server = createServer(seat.ops, log, { client: seat.client }))),
+      createMcpHandler(
+        () =>
+          (server = createServer(seat.ops, log, { client: seat.client }, undefined, seat.prompts)),
+      ),
     );
     if (isInitializeRequest(body) && client !== undefined)
       res.setHeader(SESSION, Buffer.from(client).toString('base64url'));

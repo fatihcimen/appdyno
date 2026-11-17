@@ -168,6 +168,25 @@ describe('reproducing a bug, step by step from what is there', () => {
     expect(done(await pathState(SERIAL)).happened).toBe(true);
   });
 
+  it("takes the recording's start from the call that began it, where nothing saw it open", async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    const began = Date.now();
+    await open('reproduce_bug');
+    vi.setSystemTime(began + 10_000);
+    file('com.example-flight-before.timeline.html', '<html>');
+    appendActivity(SERIAL, {
+      at: began + 20_000,
+      tool: 'run_flow',
+      ms: 1,
+      ok: true,
+      args: { action: 'record' },
+    });
+    vi.setSystemTime(began + 30_000);
+    expect(done(await pathState(SERIAL)).happened).toBe(false);
+    file('com.example-flight-after.timeline.html', '<html>');
+    expect(done(await pathState(SERIAL)).happened).toBe(true);
+  });
+
   it('saves a flow that reads, and says what its replay showed', async () => {
     await open('reproduce_bug');
     file('repro.flow', 'app com.example\nnot a step\n', 10_000);
@@ -189,6 +208,26 @@ describe('reproducing a bug, step by step from what is there', () => {
 });
 
 describe('a slowdown, step by step from what is there', () => {
+  it('takes a compare an agent called after the new build for the verdict, and none before it', async () => {
+    const compare = (at: number) =>
+      appendActivity(SERIAL, {
+        at,
+        tool: 'compare_performance',
+        ms: 1,
+        ok: true,
+        args: { action: 'compare' },
+      });
+    await open('check_slowdown', lookAt({ build: '1.0 (1)' }), { measure: 'launch' });
+    compare(Date.now());
+    expect(done(await pathState(SERIAL)).verdict).toBe(false);
+    expect(done(await pathState(SERIAL, { look: lookAt({ build: '1.1 (2)' }) }))).toMatchObject({
+      install: true,
+      verdict: false,
+    });
+    compare(Date.now() + 1_000);
+    expect(done(await pathState(SERIAL)).verdict).toBe(true);
+  });
+
   it('does not take an unchanged build for the new one, and does take a changed one', async () => {
     await open('check_slowdown', lookAt({ build: '5.2.0 (812)' }), { measure: 'launch' });
     const same = await pathState(SERIAL, { look: lookAt({ build: '5.2.0 (812)' }) });

@@ -465,6 +465,22 @@ export APPDYNO_IOS_KEYCHAIN=/path/to/build.keychain-db
 export APPDYNO_IOS_KEYCHAIN_PASSWORD=...
 ```
 
+## Goals
+
+Three goals give an agent the calls it needs in order, as MCP prompts: `reproduce_bug`, `check_slowdown` and `make_regression_test`. A client that shows prompts lists them under appdyno. Asking for one opens that goal on the device in use, or on the one its `device` names, and answers with its steps: each call with its arguments filled in, what shows the step done, and which steps are a person's. `app` names the app, `measure` what `check_slowdown` measures (`launch`, `scroll`, or a `.flow` file), and `flow` the file `make_regression_test` works on. A prompt is not in the list of tools, so a client that never asks for one pays nothing for it. A server whose `--toolsets` leaves a group out offers none, as a goal calls tools from several.
+
+A client with no prompts gets the same text from the command line:
+
+```sh
+appdyno goal reproduce_bug --device emulator-5554
+appdyno goal check_slowdown --measure launch --app com.example.shop
+appdyno goal make_regression_test --flow flows/checkout.flow
+```
+
+A goal keeps what it makes in a folder of the project, `appdyno-repro`, `appdyno-perf` or `appdyno-test`, under the time it began, or in appdyno's state directory where it may not write in the project. A step is done when what it leaves is there, read from the device and the folder: a flight recorder running, `repro.flow` that reads as a flow, two runs that passed since the flow last changed. Nothing ticks a step because someone said it was done, but the steps that are a person's word, as taking the command for CI. A device has one goal open at a time: asking for another, or for the same one on another `flow`, `measure` or `app`, opens nothing and says what is open. Asking for the same one again goes on with it, its done steps marked, and `new` set to `yes` (`--new` on the command line) closes what is open and begins the goal asked for.
+
+Where a step names something a device does, the text says whether [How the tools were tested](../reference/tools-tested.md) records a run of it on that kind of device, as "the flight recorder: verified on an emulator, 2026-11-17", or the code supports it and no run is recorded yet, as "the flight recorder: supported, not yet run on an iPhone".
+
 ## When it does not work
 
 ### An app cannot find npx or adb

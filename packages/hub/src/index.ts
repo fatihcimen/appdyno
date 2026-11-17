@@ -5,6 +5,7 @@ export { MEASURE_YOURS, PERSON_HINTS, WAKE_AND_OPEN } from './measures.js';
 export { PERSON_REASONS } from './window-conditions.js';
 export { CREATE_REFUSED } from './hub-list.js';
 export { paths, pathOf } from './paths.js';
+export { goalPrompts, goalText, type GoalAsk } from './goal.js';
 export {
   PATH_IDS,
   type Capability,

@@ -4,6 +4,7 @@ import { homedir } from 'node:os';
 import { delimiter, isAbsolute, join, parse } from 'node:path';
 import { parseArgs } from 'node:util';
 import { serveStdio } from '@modelcontextprotocol/server/stdio';
+import { goalPrompts } from '@appdyno/hub';
 import { createServer, listenOn, serveHttp } from '@appdyno/mcp';
 import {
   askInApp,
@@ -11,10 +12,12 @@ import {
   inToolsets,
   opsFor,
   toolsetsOf,
+  TOOLSET_NAMES,
   secretsOf,
   writeDirsOf,
   type Policy,
   type ServerContext,
+  type Toolset,
 } from '@appdyno/ops';
 import { endWithClient, handOff, putBack, putBackAfter, PUT_BACK_AFTER } from './lifetime.js';
 import { COMMANDS } from './usage.js';
@@ -185,6 +188,10 @@ export function tokenFromEnv(token = process.env.APPDYNO_HTTP_TOKEN) {
   return token;
 }
 
+/** The goals as prompts, for a server with every group of tools: a goal calls tools of several. */
+export const goalsOf = (ctx: ServerContext, listed: readonly Toolset[]) =>
+  listed.length === TOOLSET_NAMES.length ? goalPrompts(ctx) : undefined;
+
 /**
  * `appdyno mcp`: the MCP server over stdio, until its client closes stdin or a signal ends it. With `--http`,
  * the same server on this Mac's loopback until a signal ends it, with a context for each client in turn.
@@ -217,7 +224,7 @@ export async function serveCommand(
     // either revision, as the client's first message says
     const ops = inToolsets(opsFor(ctx), listed);
     // the person who started the client is at this Mac: where it cannot ask, the app's own window does
-    serveStdio(() => createServer(ops, log, undefined, askInApp(ctx)));
+    serveStdio(() => createServer(ops, log, undefined, askInApp(ctx), goalsOf(ctx, listed)));
     return;
   }
   const listen = listenOn(values.http);
@@ -230,7 +237,11 @@ export async function serveCommand(
     token,
     open: () => {
       const ctx = started(context(values));
-      return { ops: inToolsets(opsFor(ctx), listed), end: () => putBack(ctx, log) };
+      return {
+        ops: inToolsets(opsFor(ctx), listed),
+        prompts: goalsOf(ctx, listed),
+        end: () => putBack(ctx, log),
+      };
     },
     log,
   });

@@ -1,0 +1,156 @@
+import { isAbsolute, join, relative, resolve } from 'node:path';
+import { kindOf, must, stateDir } from '@appdyno/core';
+import { inside, ToolError, type ServerContext } from '@appdyno/ops';
+import { PATH_IDS, type OpenPath, type PathId, type PathState } from './path-checks.js';
+import { lookOf, openPath, pathState, type Opened } from './path-state.js';
+import { deviceKind, seenLine, type DeviceKind } from './path-verified.js';
+import { pathOf, paths } from './paths.js';
+
+/** What a goal is asked for with: each may be left out. `new` closes what is open on the device and begins this one. */
+export type GoalAsk = {
+  device?: string;
+  app?: string;
+  flow?: string;
+  measure?: string;
+  new?: boolean;
+};
+
+const ARGUMENTS = {
+  device: 'the device, as list_devices names it; default: the one in use',
+  app: 'the app; default: the selected app',
+  flow: 'the .flow file to make a test of',
+  measure: 'launch, scroll, or a .flow file to measure by',
+  new: 'yes: close the goal open on the device, and begin this one',
+};
+
+/** What each goal is asked with, as a prompt lists it. */
+const argumentsOf = (id: PathId) => {
+  const names: (keyof typeof ARGUMENTS)[] = ['device', 'app'];
+  if (id === 'make_regression_test') names.push('flow');
+  if (id === 'check_slowdown') names.push('measure');
+  return [...names, 'new' as const].map((name) => ({ name, description: ARGUMENTS[name] }));
+};
+
+/** Where a path keeps what it makes: in the project, else in the state folder where the server may write none there. */
+function folderFor(ctx: ServerContext, out: string) {
+  const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+  try {
+    return inside(ctx.policy, join(process.cwd(), out, stamp));
+  } catch {
+    return join(stateDir(), out, stamp);
+  }
+}
+
+/** A path under the folder the server runs in as a call may name it there: the same file, in fewer words. */
+const shortened = (p: string) => {
+  const under = isAbsolute(p) ? relative(process.cwd(), p) : '';
+  return under && !under.startsWith('..') && !isAbsolute(under) ? under : p;
+};
+
+const json = (args: Record<string, unknown>) =>
+  JSON.stringify(
+    Object.fromEntries(
+      Object.entries(args).map(([k, v]) => [k, typeof v === 'string' ? shortened(v) : v]),
+    ),
+  );
+
+const since = (o: OpenPath) => new Date(o.began).toISOString();
+
+/** The goal's steps for an agent: what to call for each not done, what shows it done, and which are a person's. */
+function stepsText(
+  s: PathState,
+  serial: string,
+  kind: DeviceKind,
+  opened: Extract<Opened, { was: string }>,
+) {
+  const path = pathOf(s.open.path);
+  const c = s.open;
+  const done = path.steps.map((st) => st.done(s));
+  const head = [
+    `${path.id}: ${path.title}, on ${serial}${c.app ? `, app ${c.app}` : ''}. Folder: ${c.dir}.`,
+    ...(opened.closed ? [`Closed ${opened.closed.path}, open since ${since(opened.closed)}.`] : []),
+    opened.was === 'opened'
+      ? 'Opened now.'
+      : `Gone on with, since ${since(c)}: ${done.filter(Boolean).length} of ${path.steps.length} done.`,
+    'A step is done when its "done when" holds on the device and in the folder; (person): the person does it where you cannot, and ask_person asks them.',
+  ];
+  const lines = path.steps.map((st, i) => {
+    const calls = done[i] ? [] : (st.calls?.(c, s).map((x) => `${x.tool} ${json(x.args)}`) ?? []);
+    const command = st.command?.(c).map(shortened).join(' ');
+    const now = st.said?.(s);
+    const needs = typeof st.needs === 'function' ? st.needs(c) : st.needs;
+    return [
+      `${i + 1}. ${done[i] ? '[done] ' : ''}${st.title}${st.person ? ' (person)' : ''}${st.optional ? ' (optional)' : ''}:`,
+      ...(calls.length > 0 ? [`${calls.join('; then ')}.`] : []),
+      // with nothing to call, what the step is for says what to do
+      ...(calls.length === 0 && !command && !done[i] ? [st.why] : []),
+      ...(command ? [`Command: ${command}.`] : []),
+      `Done when ${st.doneWhen}.`,
+      ...(now ? [`Now: ${now}.`] : []),
+      ...(needs ? [`${seenLine(needs, kind)}.`] : []),
+    ].join(' ');
+  });
+  return [...head, ...lines].join('\n');
+}
+
+/** Why nothing was opened: another goal open there, or this one asked for on another file, app or measure. */
+function leftOpen(
+  { other: o, differs }: Extract<Opened, { other: OpenPath }>,
+  goal: PathId,
+  serial: string,
+) {
+  const what = differs
+    ? `${goal} is open on ${serial} with ${differs} ${String(o[differs])} since ${since(o)}`
+    : `${o.path} is open on ${serial} since ${since(o)}, its folder ${o.dir}`;
+  return `Nothing opened: ${what}. Go on with it as it is, or ask again with new: yes to close it and begin this one.`;
+}
+
+/**
+ * A goal on a device: opened there, or gone on with where it is open already, with its steps for an agent. What is open
+ * there on other terms is left as it is, and said, unless `new` closes it.
+ */
+export async function goalText(ctx: ServerContext, id: string, ask: GoalAsk): Promise<string> {
+  if (!(PATH_IDS as readonly string[]).includes(id))
+    throw new ToolError(`no goal ${id}`, 'INVALID_ARGUMENT', `the goals: ${PATH_IDS.join(', ')}`);
+  const goal = id as PathId;
+  // a goal's calls name no device: the one it is for is the one in use
+  const s = ask.device ? await ctx.use(ask.device) : await ctx.session();
+  const serial = s.device.serial;
+  // a client sends an argument left blank as an empty one
+  const app = ask.app || s.appId;
+  const look = lookOf(s);
+  const opened = await openPath(
+    serial,
+    {
+      path: goal,
+      dir: folderFor(ctx, pathOf(goal).out),
+      ...(app && { app }),
+      // a file as the asker named it, from where it was asked, for whoever reads the path from elsewhere
+      ...(ask.flow && { flow: resolve(ask.flow) }),
+      ...(ask.measure && {
+        measure: ask.measure.endsWith('.flow') ? resolve(ask.measure) : ask.measure,
+      }),
+    },
+    look,
+    ask.new === true,
+  );
+  if ('other' in opened) return leftOpen(opened, goal, serial);
+  const state = must(
+    await pathState(serial, { look, measurements: ctx.measurementsDir, perfDir: ctx.perfDir }),
+    'the path just opened',
+  );
+  const listed = (await ctx.devices()).find((d) => d.serial === serial) ?? { serial, state: '' };
+  return stepsText(state, serial, deviceKind(kindOf(listed), s.device.platform), opened);
+}
+
+/** The goals as MCP prompts: their list, and each one's text for this context's device. */
+export const goalPrompts = (ctx: ServerContext) => ({
+  list: paths.map((p) => ({
+    name: p.id,
+    title: p.title,
+    description: p.summary,
+    arguments: argumentsOf(p.id),
+  })),
+  get: (name: string, { new: again, ...args }: Record<string, string>) =>
+    goalText(ctx, name, { ...args, new: again === 'yes' || again === 'true' }),
+});

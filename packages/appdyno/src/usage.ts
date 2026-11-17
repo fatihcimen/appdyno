@@ -75,6 +75,17 @@ export const COMMANDS = {
   },
   devices: { flags: { json: unsaidOn }, what: 'the connected devices' },
   version: { what: 'which version this is' },
+  goal: {
+    takes: 'reproduce_bug|check_slowdown|make_regression_test',
+    flags: {
+      device: value('S'),
+      app: value('A'),
+      flow: value('file'),
+      measure: value('launch|scroll|file'),
+      new: on,
+    },
+    what: "a goal's steps for the device and app in use, each call filled in, as its MCP prompt gives them; it opens the goal on the device, or goes on with it; --new closes the one open there and begins this one",
+  },
   test: {
     takes: '<dir or files>',
     flags: {

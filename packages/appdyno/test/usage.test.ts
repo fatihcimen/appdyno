@@ -35,7 +35,17 @@ describe('usage', () => {
   });
 
   it('answers --help on every command of the tables, and leaves an operation its own', () => {
-    for (const command of ['mcp', 'install', 'doctor', 'bench', 'test', 'devices', 'hub', 'mirror'])
+    for (const command of [
+      'mcp',
+      'install',
+      'doctor',
+      'bench',
+      'test',
+      'goal',
+      'devices',
+      'hub',
+      'mirror',
+    ])
       expect(helpFor(command, ['--help']), command).toContain(`usage: appdyno ${command}`);
     expect(helpFor('ios', ['-h'])).toContain('appdyno ios build');
     expect(helpFor('tools', ['--help'])).toContain('appdyno tools install');

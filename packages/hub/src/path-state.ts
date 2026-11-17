@@ -57,34 +57,44 @@ export const lookOf = (s: Session): AppLook => ({
 });
 
 export type Opened =
-  | { open: OpenPath; was: 'opened' | 'continued' }
-  /** Another path is open there: nothing changed. */
-  | { other: OpenPath };
+  /** `closed`: the path `fresh` closed to open this one. */
+  | { open: OpenPath; was: 'opened' | 'continued'; closed?: OpenPath }
+  /** Another path is open there, or this one on another file, app or measure, which `differs` names: nothing changed. */
+  | { other: OpenPath; differs?: 'app' | 'flow' | 'measure' };
+
+/** What the open path was asked with that this ask names otherwise. */
+const differing = (o: OpenPath, want: Partial<OpenPath>) =>
+  (['app', 'flow', 'measure'] as const).find(
+    (k) => want[k] !== undefined && o[k] !== undefined && want[k] !== o[k],
+  );
 
 /**
- * A path on a device: opened, the same one gone on with, or another left as it is. Opening reads the app as the path
- * finds it, where `look` is given and an app is named.
+ * A path on a device: opened, the same one gone on with, or what is open there left as it is. `fresh` closes what is
+ * open and opens this one. Opening reads the app as the path finds it, where `look` is given and an app is named.
  */
 export async function openPath(
   serial: string,
   want: Omit<OpenPath, 'began' | 'steps' | 'found'>,
   look?: AppLook,
+  fresh = false,
 ): Promise<Opened> {
   const app = want.app;
   const found =
-    !openPaths.read(serial) && look && app
+    (fresh || !openPaths.read(serial)) && look && app
       ? { pid: await look.pid(app), build: await look.build(app) }
       : undefined;
   const result: { opened?: Opened } = {};
   openPaths.update(serial, (o) => {
-    if (o && o.path !== want.path) {
-      result.opened = { other: o };
+    const differs = o && !fresh ? differing(o, want) : undefined;
+    if (o && !fresh && (o.path !== want.path || differs)) {
+      result.opened = { other: o, ...(differs && { differs }) };
       return o;
     }
-    const open = o
+    const goOn = o && !fresh;
+    const open = goOn
       ? { ...want, ...o }
       : { ...want, began: Date.now(), steps: {}, ...(found && { found }) };
-    result.opened = { open, was: o ? 'continued' : 'opened' };
+    result.opened = { open, was: goOn ? 'continued' : 'opened', ...(o && fresh && { closed: o }) };
     return open;
   });
   return must(result.opened, 'the path');

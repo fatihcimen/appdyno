@@ -49,7 +49,6 @@ export const SEEN: Record<Capability, Partial<Record<DeviceKind, string>>> = {
   record: { simulator: 'flows', emulator: 'flows', iphone: 'flows', 'android phone': 'flows' },
   test: { simulator: 'flows-ci', emulator: 'flows-ci', 'android phone': 'flows-ci' },
   flight: { simulator: 'timeline', emulator: 'timeline', 'android phone': 'timeline' },
-  network: { simulator: 'network.simulator', emulator: 'evidence' },
   install: {
     simulator: 'install-ipa',
     emulator: 'driving',
@@ -67,7 +66,6 @@ export const CAPABILITY_WORDS: Record<Capability, string> = {
   record: 'recording a flow',
   test: 'a flow run as a test',
   flight: 'the flight recorder',
-  network: 'network capture',
   install: 'installing a build',
   launch: 'launch time',
   scroll: 'scroll frames',

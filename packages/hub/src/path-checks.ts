@@ -58,16 +58,7 @@ export type PathState = {
 
 /** What a step names that a device may or may not have been seen to do, for the record of where each was run. */
 export type Capability =
-  | 'drive'
-  | 'record'
-  | 'test'
-  | 'flight'
-  | 'network'
-  | 'install'
-  | 'launch'
-  | 'scroll'
-  | 'journey'
-  | 'gate';
+  'drive' | 'record' | 'test' | 'flight' | 'install' | 'launch' | 'scroll' | 'journey' | 'gate';
 
 /** A pane of a device's Inspector in the Mac app. */
 export type Pane = 'perf' | 'flow' | 'apps';
@@ -80,8 +71,8 @@ export type PathStep = {
   why: string;
   /** What `done` reads, in words. */
   doneWhen: string;
-  /** What an agent calls, in order. */
-  calls?: (c: PathContext) => PathCall[];
+  /** What an agent calls, in order, as things stand where the state is given. */
+  calls?: (c: PathContext, s?: PathState) => PathCall[];
   /** What the hub opens for a person, or the Tools row it runs. */
   pane?: Pane;
   run?: string;
@@ -96,17 +87,34 @@ export type PathStep = {
   said?: (s: PathState) => string | undefined;
 };
 
-export type Path = { id: PathId; title: string; out: string; steps: PathStep[] };
+/** `summary`: what it is for, as its prompt says it; `out`: the folder its runs are kept under. */
+export type Path = { id: PathId; title: string; summary: string; out: string; steps: PathStep[] };
 
 /** A note of the step, made after the file it is about last changed. */
 export const noted = (s: PathState, step: string, after = 0) =>
   (s.open.steps[step]?.at ?? -1) >= after;
 
-/** A call that did what was asked since the path began. */
-export const called = (s: PathState, tool: string, args: Record<string, unknown>) =>
-  s.calls.some(
-    (c) => c.ok && c.tool === tool && Object.entries(args).every(([k, v]) => c.args[k] === v),
-  );
+/** When a call first did what was asked since the path began, or later than `after`: one in the same millisecond is not. */
+export const calledAt = (
+  s: PathState,
+  tool: string,
+  args: Record<string, unknown>,
+  after = -Infinity,
+) =>
+  s.calls.find(
+    (c) =>
+      c.ok &&
+      c.tool === tool &&
+      c.at > after &&
+      Object.entries(args).every(([k, v]) => c.args[k] === v),
+  )?.at;
+
+export const called = (
+  s: PathState,
+  tool: string,
+  args: Record<string, unknown>,
+  after = -Infinity,
+) => calledAt(s, tool, args, after) !== undefined;
 
 export const newer = (times: number[] | undefined, than: number | undefined) =>
   than !== undefined && (times ?? []).some((at) => at > than);

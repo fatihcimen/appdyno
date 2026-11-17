@@ -3,6 +3,7 @@ import { must } from '@appdyno/core';
 import { flagged, JOURNEY_ITERATIONS } from '@appdyno/ops';
 import {
   called,
+  calledAt,
   checksAtEnd,
   failedLine,
   looksSecret,
@@ -48,6 +49,8 @@ const measured = (c: PathContext): Capability => {
 const reproduceBug: Path = {
   id: 'reproduce_bug',
   title: 'Reproduce a bug',
+  summary:
+    'The calls in order to reproduce a bug: a fresh start, the last seconds kept, what is done recorded and replayed, one folder of evidence.',
   out: 'appdyno-repro',
   steps: [
     {
@@ -68,11 +71,11 @@ const reproduceBug: Path = {
     {
       id: 'keep',
       title: 'Keep the last seconds',
-      why: 'The flight recorder holds the screen, frames and log before the moment; a network capture, where the device has a way, the requests.',
+      why: 'The flight recorder holds the screen, frames and log before the moment; capture_network start, by a way paths names, the requests.',
       doneWhen: 'a flight recorder runs on this device',
       calls: (c) => [
         { tool: 'record_session', args: { kind: 'flight', action: 'start', dir: c.dir } },
-        { tool: 'capture_network', args: { action: 'start', ...app(c) } },
+        { tool: 'capture_network', args: { action: 'paths' } },
       ],
       run: 'flight',
       needs: 'flight',
@@ -106,7 +109,7 @@ const reproduceBug: Path = {
       done: (s) =>
         newer(
           Object.entries(s.files).flatMap(([f, at]) => (f.includes('-flight-') ? [at] : [])),
-          s.open.steps.record?.at,
+          calledAt(s, 'run_flow', { action: 'record' }) ?? s.open.steps.record?.at,
         ),
     },
     {
@@ -155,6 +158,8 @@ const reproduceBug: Path = {
 const checkSlowdown: Path = {
   id: 'check_slowdown',
   title: 'Did this change slow it down',
+  summary:
+    "The calls in order to tell whether a new build is slower: the build before measured, the new one installed and measured, the gate's verdict and why.",
   out: 'appdyno-perf',
   steps: [
     {
@@ -222,7 +227,14 @@ const checkSlowdown: Path = {
       ],
       run: 'compare',
       needs: 'gate',
-      done: (s) => noted(s, 'verdict', s.open.steps.install?.at),
+      done: (s) => {
+        const after = s.open.steps.install?.at;
+        return (
+          after !== undefined &&
+          (noted(s, 'verdict', after) ||
+            called(s, 'compare_performance', { action: 'compare' }, after))
+        );
+      },
       said: (s) => s.open.steps.verdict?.result,
     },
     {
@@ -246,6 +258,8 @@ const flowOf = (c: PathContext) => c.flow ?? 'flows/<name>.flow';
 const makeRegressionTest: Path = {
   id: 'make_regression_test',
   title: 'Turn this flow into a regression test',
+  summary:
+    'The calls in order to make a recorded flow a regression test: in the project, no secrets, no fragile steps, a check at the end, two passes, the command for CI.',
   out: 'appdyno-test',
   steps: [
     {
@@ -253,7 +267,8 @@ const makeRegressionTest: Path = {
       title: 'Put it in the project',
       why: 'A test lives beside the code it tests.',
       doneWhen: "the flow is in a git repository's folder and reads as a flow",
-      calls: (c) => [{ tool: 'run_flow', args: { action: 'save', file: flowOf(c) } }],
+      calls: (c, s) =>
+        s?.flow ? [] : [{ tool: 'run_flow', args: { action: 'save', file: flowOf(c) } }],
       pane: 'flow',
       needs: 'record',
       done: (s) => s.flow?.parsed !== undefined && s.flow.inRepository,
@@ -281,9 +296,8 @@ const makeRegressionTest: Path = {
     {
       id: 'check',
       title: 'It checks something',
-      why: 'A flow with no check passes whatever the app shows.',
+      why: 'A flow with no check passes whatever the app shows: find what proves it worked with check_element, and write it as an assert line at the end.',
       doneWhen: 'an assert or a visual step comes after the last action',
-      calls: () => [{ tool: 'check_element', args: {} }],
       pane: 'flow',
       needs: 'drive',
       done: (s) => s.flow?.parsed !== undefined && checksAtEnd(s.flow.parsed),

@@ -10,6 +10,7 @@ import {
 } from '@modelcontextprotocol/server';
 import { noteClientCall, type Approval } from '@appdyno/core';
 import { INSTRUCTIONS, SERVER_INFO } from './brand.js';
+import { servePrompts, type Prompts } from './prompts.js';
 import { ASK_MS, inRound, verifyRound } from './rounds.js';
 import {
   ANY_ARGUMENTS,
@@ -120,12 +121,14 @@ function slim(schema: unknown): unknown {
  * the token answers what it is asked, so what loses data or acts on a device's power goes ahead only by the person's
  * own flag, as SECURITY.md has it. `inApp` is how the Mac app asks the person where the client cannot: a server a client
  * started on this Mac over stdio gives it, and over `--http` it is never asked, as that client may be on another machine.
+ * `prompts`, where given, are listed and filled in beside the tools.
  */
 export function createServer(
   ops: Record<string, Op>,
   log: (line: object) => void,
   http?: { client: string | undefined },
   inApp?: (question: string, about: Approval) => Promise<boolean>,
+  prompts?: Prompts,
 ): McpServer {
   const server = new McpServer(SERVER_INFO, {
     instructions: INSTRUCTIONS,
@@ -212,5 +215,6 @@ export function createServer(
       annotations: op.annotations,
     })),
   }));
+  if (prompts) servePrompts(server, prompts);
   return server;
 }

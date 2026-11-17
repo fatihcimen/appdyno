@@ -15,6 +15,14 @@ const section = (heading: string) => {
   return page.slice(start, end < 0 ? undefined : end);
 };
 
+/** What a suite takes to run on each kind of device. */
+const RUNS_ON: Record<DeviceKind, RegExp> = {
+  simulator: /APPDYNO_IOS_UDID/,
+  emulator: /APPDYNO_ANDROID_SERIAL/,
+  iphone: /APPDYNO_IPHONE_UDID|\bIPHONE\b/,
+  'android phone': /APPDYNO_ANDROID_SERIAL/,
+};
+
 describe('where each capability was run', () => {
   it('is a section of the tested page, of that date, for each kind of device', () => {
     for (const run of Object.values(RUNS)) {
@@ -29,7 +37,12 @@ describe('where each capability was run', () => {
     for (const [capability, kinds] of Object.entries(SEEN))
       for (const [kind, suite] of Object.entries(kinds)) {
         const run = RUNS[kind as DeviceKind];
-        expect(existsSync(join(root, `device-tests/${suite}.test.ts`)), suite).toBe(true);
+        const file = join(root, `device-tests/${suite}.test.ts`);
+        expect(existsSync(file), suite).toBe(true);
+        // a suite that runs on that kind of device: what a section that names no suite cannot say
+        expect(readFileSync(file, 'utf8'), `${suite} on ${kind}`).toMatch(
+          RUNS_ON[kind as DeviceKind],
+        );
         const text = section(run.section) ?? '';
         expect(
           text.includes(`\`${suite}\``) || (run.every && text.includes(run.every)),

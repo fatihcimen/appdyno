@@ -2,8 +2,19 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { describe, expect, it } from 'vitest';
-import { allowFlags, ownPaths, policyOf, tokenFromEnv } from '../src/serve.js';
+import { DEFAULT_POLICY, ServerContext, toolsetsOf } from '@appdyno/ops';
+import { allowFlags, goalsOf, ownPaths, policyOf, tokenFromEnv } from '../src/serve.js';
 import { COMMANDS } from '../src/usage.js';
+
+it('offers the goals as prompts with every group of tools, and none with fewer', () => {
+  const ctx = new ServerContext(DEFAULT_POLICY, []);
+  expect(goalsOf(ctx, toolsetsOf(undefined))?.list.map((p) => p.name)).toEqual([
+    'reproduce_bug',
+    'check_slowdown',
+    'make_regression_test',
+  ]);
+  expect(goalsOf(ctx, toolsetsOf('core,evidence'))).toBeUndefined();
+});
 
 it('takes a token that is long enough and fits in a URL, and refuses any other by its fix', () => {
   expect(tokenFromEnv(undefined)).toBeUndefined();
