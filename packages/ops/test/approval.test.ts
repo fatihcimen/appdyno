@@ -381,6 +381,10 @@ describe.each(REVISIONS)('what loses data, on %s', (revision) => {
         'POLICY_DENIED',
       );
       expect(d.asked).toEqual([]);
+      // a device off its list is not driven at all
+      const off = await on({ policy: { ...locked, devices: /^not-this-one$/ }, answer: 'accept' });
+      expect((await off.call('use_device', { device: off.serial })).code).toBe('POLICY_DENIED');
+      expect((await off.call('read_screen', {})).error).toBe(true);
       // one on its list, which the device says opens in an allowed app, opens unasked
       Object.assign(d.device.apps, {
         opener: (_url: string, app?: string) => Promise.resolve(app),
