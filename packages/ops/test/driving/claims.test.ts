@@ -3,7 +3,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { must } from '@appdyno/core';
 import { describe, expect, it } from 'vitest';
-import { claim, PUT_BACK_TOOL } from '../../src/index.js';
+import { claim, holder, PUT_BACK_TOOL, release } from '../../src/index.js';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
 import { connect } from './shared.js';
 
@@ -98,5 +98,20 @@ describe('device claims', () => {
     expect(
       must((await second.call('list_devices')).data.devices?.[0], 'the device').heldBy,
     ).toBeUndefined();
+  });
+
+  it('stays held by this process until its last holder lets go, so one session’s end leaves another’s hold', async () => {
+    const d = new FakeDevice('emulator-5581');
+    await claim(d.serial, 'appdyno device');
+    // a test run beside a device a program opened, as the library's two entries do in one process
+    for (const share of [false, true]) {
+      const { call, ctx } = await connect(d, { defaults: { claims: { share }, tool: 'run' } });
+      expect((await call('use_device', { device: d.serial })).error).toBe(false);
+      ctx.close();
+      ctx.close();
+      expect(holder(d.serial)).toMatchObject({ pid: process.pid, tool: 'appdyno device' });
+    }
+    release(d.serial);
+    expect(holder(d.serial)).toBeUndefined();
   });
 });

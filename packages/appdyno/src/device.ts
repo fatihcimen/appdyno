@@ -84,15 +84,20 @@ export async function openDevice(serial: string, options: OpenOptions = {}): Pro
     policy,
     deviceProviders(false, undefined, undefined, {}, signingOf(options.signing)),
   ).deviceFor(serial);
-  const letGo = (held = !share) => {
+  /** Whether this object holds the device: it lets go once, as `stopAgent` and then `close` both let go. */
+  let held = false;
+  const letGo = () => {
     device.close();
     if (held) release(serial);
+    held = false;
   };
-  if (!share)
+  if (!share) {
     await claim(serial, 'appdyno device', SHARE_BY_LIBRARY).catch((e: unknown) => {
-      letGo(false);
+      letGo();
       throw e;
     });
+    held = true;
+  }
   await device.open().catch((e: unknown) => {
     letGo();
     throw e;

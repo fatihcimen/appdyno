@@ -183,6 +183,13 @@ export class ServerContext {
 
   private readonly opening = new Map<string, Promise<Session>>();
 
+  /** The devices this context holds: each let go once, and one it shares is not its to let go. */
+  private readonly held = new Set<string>();
+
+  private letGo(serial: string) {
+    if (this.held.delete(serial)) release(serial);
+  }
+
   private async start(
     serial: string,
     app: string | undefined,
@@ -192,14 +199,17 @@ export class ServerContext {
     const saved = this.saved?.serial === serial ? this.saved : undefined;
     const holds = this.options.claims && !share && !this.options.claims.share;
     const tool = this.options.tool ?? 'appdyno';
-    if (holds) await claim(serial, tool, this.options.claims?.how);
+    if (holds) {
+      await claim(serial, tool, this.options.claims?.how);
+      this.held.add(serial);
+    }
     const owner = this.options.storage?.remember ? undefined : thisOwner(tool);
     const s = new Session(
       // a replay, a test run and a survey ask for a session outside any op
       await this.opener
         .open(serial, launching, app ?? this.options.app ?? saved?.app)
         .catch((e: unknown) => {
-          if (holds) release(serial);
+          if (holds) this.letGo(serial);
           return refused(e);
         }),
       app ?? this.options.app ?? saved?.app,
@@ -251,7 +261,7 @@ export class ServerContext {
     await s.device.stopAgent().catch(() => undefined);
     s.device.close();
     this.sessions.delete(serial);
-    if (this.options.claims) release(serial);
+    this.letGo(serial);
     if (this.currentSerial === serial) this.currentSerial = undefined;
     return taken;
   }
@@ -321,6 +331,6 @@ export class ServerContext {
     }
     for (const x of this.sessions.values()) x.device.close();
     this.opener.close();
-    if (this.options.claims) for (const serial of this.sessions.keys()) release(serial);
+    for (const serial of [...this.held]) this.letGo(serial);
   }
 }

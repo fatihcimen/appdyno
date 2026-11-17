@@ -455,6 +455,18 @@ describe("the device's agent", () => {
   });
 });
 
+describe('a device two holders in this process open', () => {
+  it('stays held until both let go, however each lets go', async () => {
+    const one = await openDevice(SERIAL);
+    const two = await openDevice(SERIAL);
+    await one.stopAgent();
+    await one.close();
+    expect(holder(SERIAL)).toMatchObject({ pid: process.pid, tool: 'appdyno device' });
+    await two.close();
+    expect(holder(SERIAL)).toBeUndefined();
+  });
+});
+
 describe('what a touch waits for and answers', () => {
   const acts = () => device.calls.filter((c) => c.name === 'act').map((c) => c.args[1]);
 
