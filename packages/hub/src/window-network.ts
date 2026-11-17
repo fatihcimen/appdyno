@@ -1,5 +1,5 @@
 import type { Device, ViewerControl, ViewerSaid, ViewerTold, WindowControl } from '@appdyno/core';
-import { captures, type Policy } from '@appdyno/ops';
+import { captures, ruleId, type Policy } from '@appdyno/ops';
 import { paneCapture } from './window-network-capture.js';
 import { heldBy, RULE_MOVED, ruleControls } from './window-network-rules.js';
 import { networkTools } from './window-network-tools.js';
@@ -38,6 +38,9 @@ export function windowNetwork(
   });
   const tools = networkTools(device, policy, tell, answer, op);
 
+  /** Whether the capture holds the rule of that id now. */
+  const holds = (id: unknown) =>
+    captures.read(serial)?.rules?.some((line) => ruleId(line) === id) === true;
   /** The rule a person changed is no longer in the list: nothing is set, and the list as it stands is told again. */
   const moved = async () => {
     answer({ ok: false, text: RULE_MOVED });
@@ -52,8 +55,8 @@ export function windowNetwork(
     }
     const set = await held.changing(async () => {
       const { answer: said, code } = await op(args);
-      // the rule named went a moment before: nothing was set
-      if (args.rule !== undefined && code === 'NOT_FOUND') return false;
+      // the rule named went a moment before: nothing was set. What else is not found, a rule's file, is said as it is
+      if (code === 'NOT_FOUND' && args.rule !== undefined && !holds(args.rule)) return false;
       answer(said.ok ? { ok: true, text: done } : said);
       await capture.read();
       return true;

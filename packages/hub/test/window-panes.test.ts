@@ -568,6 +568,17 @@ describe("a window's Network pane", () => {
       await expect.poll(() => lines()[0]).toBe(`"a.test/mine" status=${String(200 + i)}`);
     }
     expect(lines()).toHaveLength(21);
+    // a file a rule would answer with that is not there is said as the op says it, the rule being there still
+    pane.onWindow({
+      op: 'control',
+      name: 'networkRuleSave',
+      id: ruleId(lines()[0] ?? ''),
+      rule: 'a.test/mine body=@none.json',
+    });
+    await expect
+      .poll(() => answered(t))
+      .toMatchObject({ ok: false, text: expect.stringMatching(/no such file/) as unknown });
+    expect(lines()).toHaveLength(21);
     // the agent takes them all out, and then the window one of them: nothing is set, and the window is told
     const gone = ruleId(lines()[1] ?? '');
     await agent({ rules: [] });

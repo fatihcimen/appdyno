@@ -124,7 +124,9 @@ export function heldBy(
     /** What holds once `change` has set something is this window's own doing; what changed before it is not. */
     async changing(change: () => Promise<boolean>) {
       const before = (await listed())?.key;
-      missed ||= known !== undefined && before !== undefined && before !== known && before !== own;
+      // a change of this window's own still under way is not another's
+      missed ||=
+        !mine && known !== undefined && before !== undefined && before !== known && before !== own;
       mine = true;
       try {
         const set = await change();
