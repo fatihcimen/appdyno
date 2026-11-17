@@ -70,7 +70,7 @@ describe("a socket's and a stream's messages through the tool", () => {
   it('gives the last ten messages with id, cut and cleaned, the ones with a text, and up to fifty', async () => {
     const call = callerOf(context([SECRET]));
     await call('capture_network', { action: 'start', via: 'probe', bodies: true });
-    probe.entries = [{ ...SOCKET, id: 0 }];
+    probe.entries = [{ ...SOCKET, messages: { in: 340, out: 2, lastAt: at(59) } }];
     probe.details = { 0: { requestHeaders: {}, responseHeaders: {}, messages: said(60) } };
     const one = (await call('capture_network', { action: 'read', id: 0 })).text.split('\n');
     expect(one.slice(0, 3)).toEqual([
@@ -93,6 +93,12 @@ describe("a socket's and a stream's messages through the tool", () => {
     expect(hidden.text).toContain('messages with •••: the last 0 of 0 kept');
     const many = await call('capture_network', { action: 'read', id: 0, limit: 200 });
     expect(many.text).toContain('messages: the last 50 of 60 kept');
+    expect(many.text).not.toContain('were not kept');
+    // what came once the capture's 20 MB were full is counted, and said not to be there
+    probe.entries = [SOCKET];
+    expect((await call('capture_network', { action: 'read', id: 0 })).text.split('\n').at(-1)).toBe(
+      "its messages after 12:00:59.000 were not kept: the capture's 20 MB of bodies is full",
+    );
   });
 
   it('says a socket whose texts were not kept, and lists requests to fifty where no limit is given', async () => {

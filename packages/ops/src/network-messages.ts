@@ -53,9 +53,17 @@ export function messageLines(
     ? all.filter((m) => m.text !== undefined && clean(m.text).includes(contains))
     : all;
   const shown = hits.slice(-Math.min(limit ?? MESSAGES_SHOWN, MAX_MESSAGES_SHOWN));
+  // a capture keeps what comes until its 20 MB are full: what came after is counted, and not there to read
+  const last = e.messages?.lastAt;
+  const later = last !== undefined && Date.parse(last) > Date.parse(all.at(-1)?.at ?? last);
   return [
     `messages${contains ? ` with ${clean(contains)}` : ''}: the last ${shown.length} of ${hits.length} kept`,
     ...shown.map((m) => messageLine(m, clean)),
+    ...(later
+      ? [
+          `its messages after ${all.at(-1)?.at.slice(11, 23) ?? ''} were not kept: the capture's 20 MB of bodies is full`,
+        ]
+      : []),
   ];
 }
 

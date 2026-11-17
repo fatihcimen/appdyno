@@ -1,5 +1,8 @@
 import { randomBytes } from 'node:crypto';
-import { connect } from 'node:net';
+import { readFileSync } from 'node:fs';
+import { request } from 'node:http';
+import { connect, type Socket } from 'node:net';
+import { connect as tlsConnect, type TLSSocket } from 'node:tls';
 import { join } from 'node:path';
 import { folderDetail, probeEntries, sleep } from '@appdyno/core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -148,6 +151,50 @@ describe("appdyno's proxy, of a socket's and a stream's messages", () => {
       ]),
     );
     expect(d?.responseHeaders).toBeDefined();
+  });
+
+  it("reads a WebSocket over TLS through its tunnel, for a client that trusts the capture's CA", async () => {
+    const before = probeEntries(log(dir)).length;
+    const ca = readFileSync(proxy.ca.certFile, 'utf8');
+    const s = await new Promise<TLSSocket>((resolve, reject) => {
+      const c = request({
+        host: '127.0.0.1',
+        port: proxy.port,
+        method: 'CONNECT',
+        path: `wss.test:${web.https}`,
+        agent: false,
+      });
+      c.on('connect', (_, raw: Socket) =>
+        resolve(tlsConnect({ socket: raw, servername: 'wss.test', ca })),
+      );
+      c.on('error', reject);
+      c.end();
+    });
+    const got: Buffer[] = [];
+    s.on('data', (d: Buffer) => got.push(d));
+    const closed = new Promise((r) => s.on('close', r));
+    s.write(
+      [
+        'GET /talk HTTP/1.1',
+        `Host: wss.test:${web.https}`,
+        'Upgrade: websocket',
+        'Connection: Upgrade',
+        '',
+        '',
+      ].join('\r\n'),
+    );
+    for (let i = 0; i < 100 && !Buffer.concat(got).includes('parts'); i++) await sleep(10);
+    s.end(frame(1, 'over tls', { mask: true }));
+    await closed;
+    for (let i = 0; i < 100 && last()?.inFlight; i++) await sleep(10);
+    expect(probeEntries(log(dir)).slice(before)).toMatchObject([
+      {
+        url: `wss://wss.test:${web.https}/talk`,
+        kind: 'ws',
+        status: 101,
+        messages: { in: 3, out: 1 },
+      },
+    ]);
   });
 
   it("splits a stream's events as they pass, whole to the app", async () => {

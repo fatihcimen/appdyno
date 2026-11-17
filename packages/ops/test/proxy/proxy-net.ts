@@ -142,7 +142,7 @@ export async function origin() {
         ),
     },
     respond,
-  );
+  ).on('upgrade', upgraded);
   const [http, https] = await Promise.all([listen(plain), listen(secure)]);
   return {
     http,

@@ -71,10 +71,7 @@ export async function upgrade(
     ended = true;
     const how = howOf(lost, unruled, rule);
     const detail = c.bodies
-      ? p.folder.keep(
-          { headers: headersOf(req.rawHeaders), size: 0 },
-          { headers: answer, size: received },
-        )
+      ? p.folder.keep({ headers: headersOf(req.rawHeaders), size: 0 }, { headers: answer, size: 0 })
       : undefined;
     p.folder.line(lastLine(begun, { status, bytes: received, error, how, rule, to, detail }));
   };
