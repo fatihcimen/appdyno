@@ -1,0 +1,345 @@
+import { dirname } from 'node:path';
+import { must } from '@appdyno/core';
+import { flagged, JOURNEY_ITERATIONS } from '@appdyno/ops';
+import {
+  called,
+  checksAtEnd,
+  failedLine,
+  looksSecret,
+  newer,
+  noted,
+  scenarioOf,
+  sinceChange,
+  twice,
+  type Capability,
+  type Path,
+  type PathCall,
+  type PathContext,
+  type PathId,
+} from './path-checks.js';
+const app = (c: PathContext) => (c.app ? { app: c.app } : {});
+const repro = (c: PathContext) => `${c.dir}/repro.flow`;
+
+/** A measure of the slowdown's scenario: kept for the gate, or added to its baseline. */
+function measuring(c: PathContext, baseline: boolean): PathCall[] {
+  const scenario = scenarioOf(c);
+  if (scenario === 'launch' || scenario === 'scroll')
+    return [
+      {
+        tool: 'measure_performance',
+        args: { metric: scenario, scenario, ...app(c), ...(baseline && { baseline }) },
+      },
+    ];
+  const run: PathCall = {
+    tool: 'run_flow',
+    args: { action: 'run', file: c.measure, iterations: JOURNEY_ITERATIONS, scenario },
+  };
+  return baseline
+    ? [run, { tool: 'compare_performance', args: { action: 'baseline', scenario, ...app(c) } }]
+    : [run];
+}
+
+const measured = (c: PathContext): Capability => {
+  const scenario = scenarioOf(c);
+  return scenario === 'launch' || scenario === 'scroll' ? scenario : 'journey';
+};
+
+const reproduceBug: Path = {
+  id: 'reproduce_bug',
+  title: 'Reproduce a bug',
+  out: 'appdyno-repro',
+  steps: [
+    {
+      id: 'start',
+      title: 'Start from a known place',
+      why: 'A bug that shows from a fresh start is one anyone can follow.',
+      doneWhen: 'the app was started after the path began',
+      calls: (c) => [{ tool: 'launch_app', args: { ...app(c), restart: true } }],
+      pane: 'apps',
+      needs: 'drive',
+      done: (s) =>
+        (s.open.found !== undefined &&
+          s.device?.pid !== undefined &&
+          s.device.pid !== s.open.found.pid) ||
+        called(s, 'launch_app', { restart: true }) ||
+        noted(s, 'start'),
+    },
+    {
+      id: 'keep',
+      title: 'Keep the last seconds',
+      why: 'The flight recorder holds the screen, frames and log before the moment it happened.',
+      doneWhen: 'a flight recorder runs on this device',
+      calls: (c) => [
+        { tool: 'record_session', args: { kind: 'flight', action: 'start', dir: c.dir } },
+        { tool: 'capture_network', args: { action: 'start', ...app(c) } },
+      ],
+      run: 'flight',
+      needs: 'flight',
+      done: (s) => s.flying || noted(s, 'keep'),
+    },
+    {
+      id: 'record',
+      title: 'Record what you do',
+      why: 'The steps become a flow that replays.',
+      doneWhen: 'a recording is open',
+      calls: () => [{ tool: 'run_flow', args: { action: 'record' } }],
+      pane: 'flow',
+      needs: 'record',
+      done: (s) => s.recording !== undefined || s.flow?.parsed !== undefined,
+    },
+    {
+      id: 'do',
+      title: 'Do it',
+      why: 'By hand on the live window, or by the agent: the recording takes either.',
+      doneWhen: 'the recording holds a step',
+      person: true,
+      done: (s) => (s.recording?.steps ?? s.flow?.parsed?.steps.length ?? 0) > 0,
+    },
+    {
+      id: 'happened',
+      title: 'It happened',
+      why: 'A crash or a stall saves itself; anything else is saved when you say so.',
+      doneWhen: 'a flight page was saved after the recording began',
+      calls: () => [{ tool: 'record_session', args: { kind: 'flight', action: 'write' } }],
+      needs: 'flight',
+      done: (s) =>
+        newer(
+          Object.entries(s.files).flatMap(([f, at]) => (f.includes('-flight-') ? [at] : [])),
+          s.open.steps.record?.at,
+        ),
+    },
+    {
+      id: 'save',
+      title: 'Save the steps',
+      why: 'The flow is what someone else runs to see it.',
+      doneWhen: 'repro.flow is in the folder and reads as a flow',
+      calls: (c) => [{ tool: 'run_flow', args: { action: 'stop', file: repro(c) } }],
+      pane: 'flow',
+      needs: 'record',
+      done: (s) => s.flow?.parsed !== undefined,
+    },
+    {
+      id: 'replay',
+      title: 'Does it happen again',
+      why: 'A replay that passes is a finding too: the folder says it did not reproduce.',
+      doneWhen: 'a replay of repro.flow ran after it was saved',
+      calls: (c) => [
+        { tool: 'launch_app', args: { ...app(c), restart: true } },
+        {
+          tool: 'run_flow',
+          args: { action: 'test', file: repro(c), to: `${c.dir}/replay`, retries: 0 },
+        },
+      ],
+      needs: 'test',
+      done: (s) => sinceChange(s).length > 0,
+      said: (s) => {
+        const r = sinceChange(s).at(-1);
+        if (!r) return undefined;
+        return r.passed
+          ? 'did not reproduce on replay'
+          : `reproduced on replay: it failed${failedLine(r)}`;
+      },
+    },
+    {
+      id: 'bundle',
+      title: 'Review and share',
+      why: 'Check what the folder holds before it goes to anyone.',
+      doneWhen: 'the folder has its index.html',
+      person: true,
+      done: (s) => 'index.html' in s.files,
+    },
+  ],
+};
+
+const checkSlowdown: Path = {
+  id: 'check_slowdown',
+  title: 'Did this change slow it down',
+  out: 'appdyno-perf',
+  steps: [
+    {
+      id: 'what',
+      title: 'What to measure',
+      why: 'A launch, a list scrolled, or a flow: the same before and after.',
+      doneWhen: 'a measure is chosen',
+      person: true,
+      done: (s) => s.open.measure !== undefined,
+    },
+    {
+      id: 'before',
+      title: 'The build before',
+      why: 'A kept baseline of an older build saves measuring it again.',
+      doneWhen: 'the installed build was read, or a baseline is kept',
+      pane: 'perf',
+      done: (s) => s.open.found?.build !== undefined || s.perf?.baseline === true,
+    },
+    {
+      id: 'measure-before',
+      title: 'Measure the build before',
+      why: 'Three runs make the baseline the next build is held to.',
+      doneWhen: 'a baseline is kept for this scenario',
+      calls: (c) => measuring(c, true),
+      pane: 'perf',
+      needs: measured,
+      done: (s) => s.perf?.baseline === true,
+    },
+    {
+      id: 'install',
+      title: 'Install the build after',
+      why: 'By hand, or by manage_app install with its file: the path sees the new build by itself.',
+      doneWhen: 'the installed build differs from the one the path found',
+      calls: (c) => [
+        {
+          tool: 'ask_person',
+          args: { reason: `Install the new build of ${c.app ?? 'the app'}, then say done` },
+        },
+      ],
+      person: true,
+      needs: 'install',
+      done: (s) =>
+        s.open.found?.build !== undefined &&
+        s.device?.build !== undefined &&
+        s.device.build !== s.open.found.build,
+    },
+    {
+      id: 'measure-after',
+      title: 'Measure the build after',
+      why: 'The same scenario on the same device.',
+      doneWhen: 'a run is kept after the new build was seen',
+      calls: (c) => measuring(c, false),
+      pane: 'perf',
+      needs: measured,
+      done: (s) => newer(s.perf?.runs, s.open.steps.install?.at),
+    },
+    {
+      id: 'verdict',
+      title: 'The verdict',
+      why: 'Slower, fine, or could not decide, and why.',
+      doneWhen: 'the gate answered after the new run',
+      calls: (c) => [
+        { tool: 'compare_performance', args: { action: 'compare', scenario: scenarioOf(c) } },
+      ],
+      run: 'compare',
+      needs: 'gate',
+      done: (s) => noted(s, 'verdict', s.open.steps.install?.at),
+      said: (s) => s.open.steps.verdict?.result,
+    },
+    {
+      id: 'why',
+      title: 'Find why',
+      why: 'Only when it is slower: what the time went to.',
+      doneWhen: 'a why answer is kept after the new build was seen',
+      calls: (c) => [
+        { tool: 'compare_performance', args: { action: 'why', scenario: scenarioOf(c) } },
+      ],
+      run: 'why',
+      optional: true,
+      needs: 'gate',
+      done: (s) => newer(s.perf?.why, s.open.steps.install?.at),
+    },
+  ],
+};
+
+const flowOf = (c: PathContext) => c.flow ?? 'flows/<name>.flow';
+
+const makeRegressionTest: Path = {
+  id: 'make_regression_test',
+  title: 'Turn this flow into a regression test',
+  out: 'appdyno-test',
+  steps: [
+    {
+      id: 'place',
+      title: 'Put it in the project',
+      why: 'A test lives beside the code it tests.',
+      doneWhen: "the flow is in a git repository's folder and reads as a flow",
+      calls: (c) => [{ tool: 'run_flow', args: { action: 'save', file: flowOf(c) } }],
+      pane: 'flow',
+      needs: 'record',
+      done: (s) => s.flow?.parsed !== undefined && s.flow.inRepository,
+    },
+    {
+      id: 'secrets',
+      title: 'No secrets in the file',
+      why: 'Typed into a password field, a literal is a secret in the repository.',
+      doneWhen: 'no step types a literal that looks like a secret',
+      person: true,
+      done: (s) => s.flow?.parsed !== undefined && looksSecret(s.flow.parsed).length === 0,
+      said: (s) => s.flow?.parsed && looksSecret(s.flow.parsed).join(', '),
+    },
+    {
+      id: 'fragile',
+      title: 'No fragile steps',
+      why: 'A step picked by index, coordinates or a running app breaks on the next layout.',
+      doneWhen: 'no step is flagged, or each one kept was kept after the last change',
+      pane: 'flow',
+      done: (s) =>
+        s.flow?.parsed !== undefined &&
+        (flagged(s.flow.parsed).length === 0 || noted(s, 'fragile', s.flow.at)),
+      said: (s) => s.flow?.parsed && flagged(s.flow.parsed).join('; '),
+    },
+    {
+      id: 'check',
+      title: 'It checks something',
+      why: 'A flow with no check passes whatever the app shows.',
+      doneWhen: 'an assert or a visual step comes after the last action',
+      calls: () => [{ tool: 'check_element', args: {} }],
+      pane: 'flow',
+      needs: 'drive',
+      done: (s) => s.flow?.parsed !== undefined && checksAtEnd(s.flow.parsed),
+    },
+    {
+      id: 'clean',
+      title: 'Start and end clean',
+      why: 'A flow that starts signed in needs a setup file, or a fresh line.',
+      doneWhen: 'the flow has a fresh or setup line, or this was looked at',
+      optional: true,
+      pane: 'flow',
+      done: (s) =>
+        s.flow?.parsed?.fresh !== undefined ||
+        s.flow?.parsed?.setupFile !== undefined ||
+        noted(s, 'clean'),
+    },
+    {
+      id: 'twice',
+      title: 'It passes twice',
+      why: 'Nothing is a test until it passed twice from a cold start.',
+      doneWhen: 'the last two runs since the flow changed both passed',
+      calls: (c) =>
+        [1, 2].map((n) => ({
+          tool: 'run_flow' as const,
+          args: { action: 'test', file: flowOf(c), to: `${c.dir}/run-${n}`, retries: 0 },
+        })),
+      needs: 'test',
+      done: (s) => twice(s) === 'stable',
+      said: (s) => {
+        const was = twice(s);
+        const failed = sinceChange(s).findLast((r) => !r.passed);
+        return was && failed ? `${was}${failedLine(failed)}` : was;
+      },
+    },
+    {
+      id: 'ci',
+      title: 'Hand it to CI',
+      why: 'The same command a pipeline runs.',
+      doneWhen: 'the command was taken',
+      command: (c) => [
+        'appdyno',
+        'test',
+        c.flow ? dirname(c.flow) : 'flows',
+        '--retries',
+        '1',
+        '--fail-on-flaky',
+      ],
+      person: true,
+      done: (s) => noted(s, 'ci'),
+    },
+  ],
+};
+
+/** The three paths, in the order the hub shows them. */
+export const paths: readonly Path[] = [reproduceBug, checkSlowdown, makeRegressionTest];
+
+export const pathOf = (id: PathId) =>
+  must(
+    paths.find((p) => p.id === id),
+    id,
+  );
