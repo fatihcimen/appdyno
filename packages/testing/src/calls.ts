@@ -145,6 +145,8 @@ export async function linkedClient(
   log: Parameters<typeof createServer>[1] = () => undefined,
   answer?: (question: string) => ElicitResult['action'],
   revision: Revision = '2025-11-25',
+  /** How the Mac app asks where the client cannot, as a server a client started over stdio has it. */
+  inApp?: Parameters<typeof createServer>[3],
 ) {
   const ops = checkedOps(ctx);
   const client = new Client(
@@ -157,14 +159,14 @@ export async function linkedClient(
   if (answer)
     client.setRequestHandler('elicitation/create', (r) => ({ action: answer(r.params.message) }));
   if (revision === '2026-07-28') {
-    const handler = createMcpHandler(() => createServer(ops, log));
+    const handler = createMcpHandler(() => createServer(ops, log, undefined, inApp));
     const fetch = (url: string | URL, init?: RequestInit) => handler.fetch(new Request(url, init));
     await client.connect(
       new StreamableHTTPClientTransport(new URL('http://in.process/mcp'), { fetch }),
     );
   } else {
     const [a, b] = InMemoryTransport.createLinkedPair();
-    await createServer(ops, log).connect(a);
+    await createServer(ops, log, undefined, inApp).connect(a);
     await client.connect(b);
   }
   return client;

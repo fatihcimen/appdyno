@@ -16,7 +16,10 @@ const MAX_S = 3_600;
 const Request = z.object({ id: z.string(), reason: z.string(), silent: z.boolean().optional() });
 const Done = z.object({ id: z.string() });
 
-const requestFile = (serial: string) => deviceStateFile('handoff', serial);
+/** The state folder's folder where a server and a window say what concerns a person: no tool call writes in it. */
+export const HANDOFF = 'handoff';
+
+const requestFile = (serial: string) => deviceStateFile(HANDOFF, serial);
 const doneFile = (serial: string) => `${requestFile(serial)}.done`;
 
 /** What a mirror's parent shows: the request on this device, if one is open. */

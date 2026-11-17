@@ -10,7 +10,7 @@ import {
 import { windowControls, windowLook } from './controls.js';
 import type { MovieEnd } from './window-movie.js';
 import { windowFlow } from './flow.js';
-import { followDevice } from './follow.js';
+import { answerOf, followDevice } from './follow.js';
 import { windowMeasures } from './measures.js';
 import { pairWindows, type PairSide, type WindowPair } from './pair.js';
 import { windowLogs } from './window-logs.js';
@@ -20,7 +20,6 @@ import {
   answerWatches,
   deviceNamed,
   FOCUS_SIGNAL,
-  handoffDone,
   liveMirror,
   removeMirrorFile,
   type ServerContext,
@@ -156,7 +155,7 @@ export class Parent {
       noInput: this.o.noInput,
       focus: this.o.focus,
       inputOnClick: this.o.inputOnClick,
-      onDone: (id) => handoffDone(serial, id),
+      onDone: answerOf(serial),
       onChange: (status) => {
         if (this.o.record && status.state === 'live' && !this.movies.has(serial)) {
           this.o.log(`${serial}: recording to ${this.o.record}`);

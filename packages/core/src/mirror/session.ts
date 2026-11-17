@@ -304,7 +304,7 @@ export class MirrorSession {
     input: (e) => this.onInput(e),
     zoom: (scale) => (this.zoom = scale),
     control: (m) => this.o.onWindow?.(m),
-    done: (id) => this.o.onDone?.(id),
+    done: (id, allow) => this.o.onDone?.(id, allow),
     marked: (ms) => this.requests.marked(ms),
     watched: (m) => this.requests.watched(m),
     closed: () => (this.closedByPerson = true),

@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { must, NEEDS } from '@appdyno/core';
+import { ASKED, DATA_LOSS } from '@appdyno/ops';
 import {
   CREATE_REFUSED,
   MEASURE_YOURS,
@@ -98,6 +99,15 @@ describe('the table of words', () => {
       'com.apple.springboard is in front',
     ];
     expect(said.filter((w) => !known(w))).toEqual([]);
+  });
+
+  it("has each question the app's sheet asks, and what may come of it, as the sheet says them", () => {
+    const asked = [...Object.values(DATA_LOSS), ...Object.values(ASKED)].map((question) =>
+      (question as (...values: string[]) => [string, string])('%@', '%@', '%@'),
+    );
+    expect(asked.length).toBeGreaterThanOrEqual(11);
+    const said = asked.flatMap(([doing, lost]) => [`${doing}?`, `${lost}.`]);
+    expect(said.filter((w) => !english.has(w))).toEqual([]);
   });
 
   it('has why the New sheet makes no device, in the words it says it in', () => {

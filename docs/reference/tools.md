@@ -363,9 +363,13 @@ A no or a closed prompt does nothing, and the answer says its question got no ye
 
 On 2026-07-28 no request goes back to a client, so the call ends its round with the question and the client brings the answer back with the call: the call waits where it stopped, so a step before it in the same `run_steps` is not done again, and an answer that does not come in 5 minutes is a no.
 
+### Where the client cannot ask
+
+A client started on this Mac over stdio that cannot ask, as it declared no elicitation, has the Mac app ask in its place. The device's live window shows the question as a sheet: which client asks, what, on which device, what is lost, and Allow Once or Deny, never more, as allowing ahead is a person's flag. Where no window is open on the device, the server opens one, as `show_mirror` does, and asks there. The window writes the click back under the question's one-time id, in the state folder's `handoff/`, where no tool writes: a file a tool call names there is refused `POLICY_DENIED`. Deny, and 2 minutes with no answer, are a no, said as above. Where no window can open, as on a Mac with no screen, it is refused as below, and a notification says a question went unanswered.
+
 ### Where nobody can be asked
 
-A client that cannot ask is refused with `PERMISSION_REQUIRED` and how a person allows it, and so is every client over `--http`, a 2026-07-28 one too: whoever holds the token would answer the question it is asked, so nothing a caller answers there is a person's yes, and only the server's own flags let these go ahead.
+Over `--http` no one is asked: every client there is refused with `PERMISSION_REQUIRED` and how a person allows it, a 2026-07-28 one too, as whoever holds the token would answer the question it is asked and the person at this Mac may not be that client's. Nothing a caller answers there is a person's yes, and only the server's own flags let these go ahead. A command line with no terminal, and `connect`, are refused the same way.
 
 ### Allowing ahead of time
 
@@ -375,7 +379,7 @@ A client that cannot ask is refused with `PERMISSION_REQUIRED` and how a person 
 
 `manage_app install` is not among them: it removes no app first.
 
-`manage_app build_and_run` asks too, each time and on any device, as a project's build runs its own Gradle or Xcode scripts on this Mac: the question names the project. Only `--allow-build` on the server's command line lets it build with nothing asked, never `--allow-data-loss`; without it, where the client cannot ask, it is refused, and a person builds the project and `manage_app install` takes what the build made. Its `path` is a project inside the folders the server writes in, with the flag too.
+`manage_app build_and_run` asks too, each time and on any device, as a project's build runs its own Gradle or Xcode scripts on this Mac: the question names the project. Only `--allow-build` on the server's command line lets it build with nothing asked, never `--allow-data-loss`; without it, where nobody can be asked, it is refused, and a person builds the project and `manage_app install` takes what the build made. Its `path` is a project inside the folders the server writes in, with the flag too.
 
 `manage_app install` names the app it installed by the id the file holds. Under `--allow-apps`, `manage_app install` installs only an app the list names, by the id the file holds, read before anything reaches the device, and refuses another, naming it; `build_and_run` is refused, as what a project builds is not known before it is built.
 

@@ -38,6 +38,7 @@ export {
   startRecording,
 } from './flow/shared.js';
 export { handoffDone, handoffRequest } from './mirror/handoff.js';
+export { approvalAnswer, approvalQuestion, askInApp } from './mirror/approval-window.js';
 export {
   FOCUS_SIGNAL,
   liveMirror,
@@ -65,7 +66,7 @@ export { Session, shownSize } from './session.js';
 export * from './policy.js';
 export { inToolsets, TOOLSET_NAMES, TOOLSETS, toolsetsOf, type Toolset } from './toolsets.js';
 export { inside } from './writes.js';
-export { DATA_LOSS, DATA_LOSS_WORDS, type DataLoss } from './approval.js';
+export { ASKED, DATA_LOSS, DATA_LOSS_WORDS, type DataLoss } from './approval.js';
 export { powerControlAt } from './power.js';
 export * from './tool.js';
 export { inCall } from '@appdyno/core';

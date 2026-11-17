@@ -375,6 +375,7 @@ int MVSelfTest(NSString *fixtures) {
   MVCheckPush();
   MVCheckDevice();
   MVCheckPanes();
+  MVCheckAsk();
   checkBroken();
   checkCodec(NO);
   checkCodec(YES);

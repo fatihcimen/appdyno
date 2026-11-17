@@ -1,0 +1,288 @@
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { InMemoryTransport, Client } from '@modelcontextprotocol/client';
+import { must, stateDir, startOf, type Approval } from '@appdyno/core';
+import { createServer } from '@appdyno/mcp';
+import { describe, expect, it, vi } from 'vitest';
+import {
+  approvalAnswer,
+  approvalQuestion,
+  askInApp,
+  DEFAULT_POLICY,
+  handoffDone,
+  liveMirror,
+  mirrorLog,
+  removeMirrorFile,
+  ServerContext,
+  writeMirrorFile,
+} from '../src/index.js';
+import { APPROVAL_MS } from '../src/mirror/approval-window.js';
+import { FakeDevice } from '@appdyno/testing/fake-device.js';
+import { checkedOps, linkedClient, REVISIONS } from '@appdyno/testing/calls.js';
+import { fakeTimed } from '@appdyno/testing/fake-time.js';
+
+/** A device whose data a clear loses, on a server a client started here: `alert` is how it reaches the person. */
+function onDevice(alert = vi.fn(), mirrorCommand?: string[], serial = 'asked') {
+  const done: string[] = [];
+  const device = Object.assign(new FakeDevice(serial), {
+    virtual: true,
+    apps: {
+      opener: () => Promise.resolve(undefined),
+      clearData: () => (done.push('clear'), Promise.resolve()),
+    },
+  });
+  const ctx = new ServerContext(
+    DEFAULT_POLICY,
+    [
+      {
+        list: () => Promise.resolve([{ serial: device.serial, state: 'device', ready: true }]),
+        handles: () => true,
+        open: () => device,
+      },
+    ],
+    {
+      app: 'dev.app',
+      person: { alertPerson: alert, clientNamed: (said) => `${said} by name` },
+      ...(mirrorCommand && { mirrorCommand }),
+    },
+  );
+  return { ctx, done, alert, serial: device.serial };
+}
+
+/** A live window on `serial`, as its parent's file says, while `run` runs. */
+async function withWindow<T>(serial: string, run: () => Promise<T>) {
+  writeMirrorFile({
+    pid: process.pid,
+    started: startOf(process.pid),
+    session: 's',
+    serial,
+    status: { state: 'live', since: 1, inputDropped: 0, inputFailed: 0 },
+  });
+  try {
+    return await run();
+  } finally {
+    removeMirrorFile(serial);
+  }
+}
+
+/** The question once it stands, as a window reads it. */
+async function standing(serial: string) {
+  await vi.waitFor(() => expect(approvalQuestion(serial)).toBeDefined(), { timeout: 5_000 });
+  return must(approvalQuestion(serial), 'the question');
+}
+
+const about = (serial: string): Approval => ({
+  serial,
+  device: `Fake Phone (${serial})`,
+  name: 'manage_app clear',
+  doing: 'Clear the data of dev.app',
+  lost: 'All it keeps there is lost for good',
+});
+
+const call = async (client: Client, name: string, args: Record<string, unknown>) => {
+  const r = (await client.callTool({ name, arguments: args })) as {
+    isError?: boolean;
+    content: { text?: string }[];
+    structuredContent?: { code?: string };
+  };
+  return {
+    error: r.isError === true,
+    text: r.content.map((c) => c.text).join('\n'),
+    ...r.structuredContent,
+  };
+};
+
+describe.each(REVISIONS)('the Mac app asks where the client cannot, on %s', (revision) => {
+  it('lays out the question in its parts in the live window, and clears on Allow Once', async () => {
+    const { ctx, done, serial } = onDevice();
+    const client = await linkedClient(ctx, undefined, undefined, revision, askInApp(ctx));
+    await withWindow(serial, async () => {
+      const r = call(client, 'manage_app', { action: 'clear' });
+      const q = await standing(serial);
+      expect(q).toMatchObject({
+        client: 'test by name',
+        name: 'manage_app clear',
+        doing: 'Clear the data of dev.app',
+        lost: 'All it keeps there is lost for good',
+        device: `Fake Phone (${serial})`,
+      });
+      expect(q).not.toHaveProperty('silent');
+      approvalAnswer(serial, q.id, true);
+      expect((await r).error).toBe(false);
+    });
+    expect(done).toEqual(['clear']);
+    expect(approvalQuestion(serial)).toBeUndefined();
+  });
+
+  it('does nothing on Deny, in the words of a question that got no yes', async () => {
+    const { ctx, done, serial } = onDevice();
+    const client = await linkedClient(ctx, undefined, undefined, revision, askInApp(ctx));
+    await withWindow(serial, async () => {
+      const r = call(client, 'manage_app', { action: 'clear' });
+      approvalAnswer(serial, (await standing(serial)).id, false);
+      const said = await r;
+      expect(said.code).toBe('PERMISSION_REQUIRED');
+      expect(said.text).toMatch(
+        /^PERMISSION_REQUIRED: manage_app clear on .* was not allowed: its question got no yes, and nothing was done/,
+      );
+    });
+    expect(done).toEqual([]);
+  });
+
+  it('with no window and none to open, refuses as before and tells the person once', async () => {
+    const { ctx, done, alert, serial } = onDevice();
+    const client = await linkedClient(ctx, undefined, undefined, revision, askInApp(ctx));
+    const r = await call(client, 'manage_app', { action: 'clear' });
+    expect(r.code).toBe('PERMISSION_REQUIRED');
+    expect(r.text).toMatch(
+      /^PERMISSION_REQUIRED: manage_app clear asks the person first, and this client cannot ask, nor could appdyno's window on this Mac \(this host cannot start a window\): nothing was done\nhint: a person allows it ahead/,
+    );
+    expect(alert.mock.calls).toEqual([
+      [
+        `A question went unanswered: Clear the data of dev.app on Fake Phone (${serial})? All it keeps there is lost for good.`,
+      ],
+    ]);
+    expect(done).toEqual([]);
+    expect(approvalQuestion(serial)).toBeUndefined();
+  });
+});
+
+describe("the app's question", () => {
+  it(
+    'takes no answer but its own: an I am Done, another id or a word other than a yes is none, and 120 s of nothing is a no',
+    fakeTimed(async () => {
+      const { ctx, serial } = onDevice();
+      await withWindow(serial, async () => {
+        const said = askInApp(ctx)('q', about(serial));
+        const q = await standing(serial);
+        handoffDone(serial, q.id);
+        approvalAnswer(serial, 'another', true);
+        const file = join(stateDir(), 'handoff', `${serial}.approval.json.answer`);
+        writeFileSync(file, JSON.stringify({ id: q.id, allow: 'yes' }));
+        await vi.advanceTimersByTimeAsync(APPROVAL_MS / 2);
+        expect(approvalQuestion(serial)).toBeDefined();
+        writeFileSync(file, JSON.stringify({ id: q.id }));
+        const from = Date.now();
+        await expect(said).resolves.toBe(false);
+        expect(Date.now() - from).toBeLessThanOrEqual(APPROVAL_MS / 2 + 1_000);
+        expect(approvalQuestion(serial)).toBeUndefined();
+      });
+    }),
+  );
+
+  it('is said on a server run --silent with no sound', async () => {
+    const { ctx, serial } = onDevice();
+    Object.assign(ctx.person, { silent: true });
+    await withWindow(serial, async () => {
+      const said = askInApp(ctx)('q', about(serial));
+      const q = await standing(serial);
+      expect(q.silent).toBe(true);
+      approvalAnswer(serial, q.id, true);
+      await expect(said).resolves.toBe(true);
+    });
+  });
+
+  it('is no yes once its window closes, as a prompt closed is', async () => {
+    const { ctx, serial } = onDevice();
+    await withWindow(serial, async () => {
+      const said = askInApp(ctx)('q', about(serial));
+      await standing(serial);
+      removeMirrorFile(serial);
+      await expect(said).resolves.toBe(false);
+      expect(approvalQuestion(serial)).toBeUndefined();
+    });
+  });
+});
+
+describe('with no window open', () => {
+  /** What a window's parent does: writes its file, says how it was started, and stays until told. */
+  const PARENT = `
+    const { execFileSync } = require('node:child_process');
+    const { mkdirSync, renameSync, rmSync, writeFileSync } = require('node:fs');
+    const { join } = require('node:path');
+    const started = execFileSync('ps', ['-o', 'lstart=', '-p', String(process.pid)], { encoding: 'utf8' }).trim();
+    const serial = process.argv[process.argv.indexOf('--device') + 1];
+    const to = join(process.env.APPDYNO_STATE_DIR, 'mirror', serial + '.json');
+    mkdirSync(join(process.env.APPDYNO_STATE_DIR, 'mirror'), { recursive: true });
+    writeFileSync(to + '.t', JSON.stringify({ pid: process.pid, started, session: 's', serial,
+      status: { state: 'live', since: 1, inputDropped: 0, inputFailed: 0 } }));
+    renameSync(to + '.t', to);
+    console.log(process.argv.slice(2).join(' '));
+    process.on('SIGTERM', () => { rmSync(to, { force: true }); process.exit(0); });
+    setInterval(() => {}, 1000);
+  `;
+
+  it("opens the device's own window, its input waiting for a person's click, and asks there", async () => {
+    const script = join(stateDir(), 'parent.cjs');
+    writeFileSync(script, PARENT);
+    const { ctx, serial } = onDevice(vi.fn(), [process.execPath, script], 'opened');
+    const said = askInApp(ctx)('q', about(serial));
+    const q = await standing(serial);
+    const window = must(liveMirror(serial), 'the window');
+    try {
+      expect(window.pid).not.toBe(process.pid);
+      expect(readFileSync(mirrorLog(serial), 'utf8')).toContain(
+        `--device ${serial} --input-on-click`,
+      );
+      approvalAnswer(serial, q.id, true);
+      await expect(said).resolves.toBe(true);
+    } finally {
+      process.kill(window.pid, 'SIGTERM');
+    }
+  });
+
+  it('where none can start, as on a Mac with no screen, refuses with its last word and one notification', async () => {
+    const script = join(stateDir(), 'ends.cjs');
+    writeFileSync(script, `console.log('stopped: no screen to open a window on');`);
+    const { ctx, alert, serial } = onDevice(vi.fn(), [process.execPath, script], 'screenless');
+    const said = askInApp(ctx)('Clear it on here? All is lost.', about(serial));
+    await expect(said).rejects.toMatchObject({
+      code: 'PERMISSION_REQUIRED',
+      message: expect.stringContaining('no screen to open a window on') as string,
+    });
+    expect(alert.mock.calls).toEqual([
+      ['A question went unanswered: Clear it on here? All is lost.'],
+    ]);
+    expect(approvalQuestion(serial)).toBeUndefined();
+  });
+});
+
+describe('over --http', () => {
+  it('is never asked in the app: refused as before, with nothing written', async () => {
+    const { ctx, done, serial } = onDevice();
+    const inApp = vi.fn(askInApp(ctx));
+    const [a, b] = InMemoryTransport.createLinkedPair();
+    await createServer(checkedOps(ctx), () => undefined, { client: 'far' }, inApp).connect(a);
+    const client = new Client({ name: 'far', version: '0' });
+    await client.connect(b);
+    await withWindow(serial, async () => {
+      const r = await call(client, 'manage_app', { action: 'clear' });
+      expect(r.text).toMatch(
+        /^PERMISSION_REQUIRED: manage_app clear asks the person first, and this client cannot ask: nothing was done/,
+      );
+    });
+    expect(inApp).not.toHaveBeenCalled();
+    expect(done).toEqual([]);
+  });
+});
+
+describe("the hand-off's folder", () => {
+  it("takes no file a tool call writes: the answer a window gives cannot be a model's", async () => {
+    const { ctx, serial } = onDevice();
+    const client = await linkedClient(ctx);
+    const folder = join(stateDir(), 'handoff');
+    mkdirSync(folder, { recursive: true });
+    for (const file of [
+      join(folder, `${serial}.approval.json.answer`),
+      join(stateDir(), 'HandOff', 'x.png'),
+      folder,
+    ]) {
+      const r = await call(client, 'take_screenshot', { file });
+      expect(r.code, file).toBe('POLICY_DENIED');
+      expect(r.text, file).toContain(
+        "is in the folder where appdyno's window answers for the person",
+      );
+    }
+    expect(() => readFileSync(join(folder, `${serial}.approval.json.answer`))).toThrow();
+  });
+});

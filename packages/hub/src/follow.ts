@@ -1,5 +1,12 @@
 import type { MirrorSession } from '@appdyno/core';
-import { activityFollower, type ActivityLine, handoffRequest } from '@appdyno/ops';
+import {
+  activityFollower,
+  type ActivityLine,
+  approvalQuestion,
+  approvalAnswer,
+  handoffDone,
+  handoffRequest,
+} from '@appdyno/ops';
 import { WINDOW } from './measures.js';
 
 const POLL_MS = 250;
@@ -27,9 +34,13 @@ const forWindow = ({ at, tool, ms, ok, args, done }: ActivityLine) => ({
   ...(done && { done: spokenDone(done) }),
 });
 
+/** What a window's person said back: I'm Done to a request, or Allow Once or Deny to the app's question. */
+export const answerOf = (serial: string) => (id: string, allow?: boolean) =>
+  allow === undefined ? handoffDone(serial, id) : approvalAnswer(serial, id, allow);
+
 /**
- * Tells a window what other processes do on its device: calls, and a request for a person. No socket. `heard` has each
- * call an agent made.
+ * Tells a window what other processes do on its device: calls, a request for a person, and the app's own question. No
+ * socket. `heard` has each call an agent made.
  */
 export function followDevice(
   serial: string,
@@ -41,6 +52,7 @@ export function followDevice(
   let lastCall = 0;
   let driving = false;
   let banner: string | undefined;
+  let asking: string | undefined;
   const timer = setInterval(() => {
     each?.();
     const now = Date.now();
@@ -76,6 +88,14 @@ export function followDevice(
             }
           : { op: 'banner' },
       );
+    }
+    const question = approvalQuestion(serial);
+    if (question?.id !== asking) {
+      asking = question?.id;
+      if (question) {
+        const { silent, ...asked } = question;
+        session.tell({ op: 'approval', ...asked, sound: silent !== true });
+      } else session.tell({ op: 'approval' });
     }
   }, POLL_MS);
   timer.unref();

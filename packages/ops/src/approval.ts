@@ -36,6 +36,31 @@ export const DATA_LOSS = {
 
 export type DataLoss = keyof typeof DATA_LOSS;
 
+/** What else asks the person, by what it is: what it asks, and what may come of it. */
+export const ASKED = {
+  build: (project: string) => [
+    `Build ${project} on this Mac and run what it makes`,
+    "Its build runs the project's own scripts on this Mac, with all that this user may do",
+  ],
+  /** `what`: `prepare seed-user`, or `cleanup`. */
+  prepare: (what: string, command: string) => [
+    `Run the project's own command for ${what} on this Mac (${onLine(command)}), for a flow`,
+    'It runs with all that this user may do',
+  ],
+  link: (href: string, scheme: string, app = 'No selected app') => [
+    `Open ${onLine(href)}`,
+    `${app} does not say it opens ${scheme}: links, so another app or the system takes it, and may install, send or run what it names`,
+  ],
+  language: (target: string, language: string) => [
+    `Let appdyno put ${target} in ${language}`,
+    `appdyno knows Settings' reset and erase buttons by their words in English and Turkish, so in ${language} a touch on them asks nothing`,
+  ],
+  power: (what: string) => [
+    `Let appdyno act on ${what}`,
+    'The device may power off, restart, place a call, call for help, or lose all it holds',
+  ],
+} satisfies Record<string, (...values: string[]) => [string, string]>;
+
 /** What loses data only on some devices, and on which: a driver says so of its own. */
 const ONLY: Partial<Record<DataLoss, string>> = { 'manage_app grant': 'on an iPhone' };
 
@@ -65,10 +90,7 @@ export async function approveBuild(policy: Policy, s: Session, project: string) 
   await askPerson(
     s,
     'manage_app build_and_run',
-    [
-      `Build ${project} on this Mac and run what it makes`,
-      "Its build runs the project's own scripts on this Mac, with all that this user may do",
-    ],
+    ASKED.build(project),
     "a person builds it, and manage_app install takes what the build made; or a person allows builds ahead in this server's own command line: --allow-build (APPDYNO_ALLOW_BUILD=1)",
   );
 }
@@ -83,10 +105,7 @@ export async function approvePrepare(policy: Policy, s: Session, what: string, c
   await askPerson(
     s,
     what,
-    [
-      `Run the project's own command for ${what} on this Mac (${onLine(command)}), for a flow`,
-      'It runs with all that this user may do',
-    ],
+    ASKED.prepare(what, command),
     "appdyno test at a terminal runs a project's preparations, as the person who ran it asked; or a person allows them ahead in this server's own command line: --allow-build (APPDYNO_ALLOW_BUILD=1)",
   );
 }
@@ -100,10 +119,7 @@ export const approveLink = (s: Session, href: string, scheme: string, app: strin
   askPerson(
     s,
     `the link ${onLine(href)}`,
-    [
-      `Open ${onLine(href)}`,
-      `${app ?? 'No selected app'} does not say it opens ${scheme}: links, so another app or the system takes it, and may install, send or run what it names`,
-    ],
+    ASKED.link(href, scheme, app),
     `open_link opens a web link and a scheme the selected app says it opens (open_link links: lists them) with nothing asked; ${byPerson('by --allow-urls with a pattern the link matches (APPDYNO_ALLOW_URLS)')}`,
   );
 
@@ -131,10 +147,7 @@ export async function approveLanguage(
   await askPerson(
     s,
     `putting ${target} in ${language}`,
-    [
-      `Let appdyno put ${target} in ${language}`,
-      `appdyno knows Settings' reset and erase buttons by their words in English and Turkish, so in ${language} a touch on them asks nothing`,
-    ],
+    ASKED.language(target, language),
     `a person sets that language on the device, or allows it ahead in this server's own command line: ${ALLOW_POWER}`,
   );
 }
@@ -145,15 +158,7 @@ export async function approveLanguage(
  */
 export async function approvePower(policy: Policy, s: Session, what: string, ahead = POWER_AHEAD) {
   if (powerAllowed(policy, s)) return;
-  await askPerson(
-    s,
-    what,
-    [
-      `Let appdyno act on ${what}`,
-      'The device may power off, restart, place a call, call for help, or lose all it holds',
-    ],
-    ahead,
-  );
+  await askPerson(s, what, ASKED.power(what), ahead);
 }
 
 const allows = (flag: Policy['allowDataLoss'], s: Session) =>
@@ -169,14 +174,22 @@ async function askPerson(s: Session, name: string, [doing, lost]: [string, strin
   const device = model ? `${model} (${s.device.serial})` : s.device.serial;
   const ask = callAsk();
   const yes = callYes();
-  if (!ask)
-    throw new ToolError(
-      `${name} asks the person first, and this client cannot ask: nothing was done`,
+  const cannot = (why = '') =>
+    new ToolError(
+      `${name} asks the person first, and this client cannot ask${why}: nothing was done`,
       'PERMISSION_REQUIRED',
       yes ? `${ahead}; on the command line, ${yes}` : ahead,
     );
+  if (!ask) throw cannot();
   // a prompt closed, or one that never came back, is no yes: and a client may answer one itself, with no person shown it
-  if (!(await ask(`${doing} on ${device}? ${lost}.`).catch(() => false)))
+  const about = { serial: s.device.serial, device, name, doing, lost };
+  const said = await ask(`${doing} on ${device}? ${lost}.`, about).catch((e: unknown) => {
+    // the app's own window, where it could not open
+    if (e instanceof ToolError)
+      throw cannot(`, nor could appdyno's window on this Mac (${e.message})`);
+    return false;
+  });
+  if (!said)
     throw new ToolError(
       `${name} on ${device} was not allowed: its question got no yes, and nothing was done`,
       'PERMISSION_REQUIRED',

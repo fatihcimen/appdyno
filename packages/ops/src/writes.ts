@@ -2,6 +2,7 @@ import { lstatSync, mkdirSync, realpathSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, isAbsolute, join, parse, relative, resolve } from 'node:path';
 import { stateDir } from '@appdyno/core';
+import { HANDOFF } from './mirror/handoff.js';
 import { byPerson, type Policy } from './policy.js';
 import { ToolError } from './tool.js';
 
@@ -60,6 +61,19 @@ export function inside(policy: Folders, path: string, itself = false) {
       `${to} is outside the folders this server writes to`,
       'POLICY_DENIED',
       `give a path inside ${roots.join(' or ')}; ${byPerson('by starting it with --allow-write and that folder (APPDYNO_ALLOW_WRITE)')}`,
+    );
+  // a window's answer for the person is a file there, so a model that wrote one would answer itself; a Mac's disk
+  // takes a name in any case, so the names are compared in one
+  const hand = join(stateDir(), HANDOFF);
+  const within = (p: string | undefined, root: string | undefined) => {
+    const r =
+      p !== undefined && root !== undefined ? relative(root.toLowerCase(), p.toLowerCase()) : '..';
+    return !r.startsWith('..') && !isAbsolute(r);
+  };
+  if (within(to, hand) || within(real(to), real(hand)))
+    throw new ToolError(
+      `${to} is in the folder where appdyno's window answers for the person, which no tool writes in`,
+      'POLICY_DENIED',
     );
   return to;
 }

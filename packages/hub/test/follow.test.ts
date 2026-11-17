@@ -1,9 +1,17 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { appendActivity } from '@appdyno/ops';
+import { startOf } from '@appdyno/core';
+import {
+  appendActivity,
+  askInApp,
+  DEFAULT_POLICY,
+  removeMirrorFile,
+  ServerContext,
+  writeMirrorFile,
+} from '@appdyno/ops';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { followDevice } from '../src/follow.js';
+import { answerOf, followDevice } from '../src/follow.js';
 
 const dir = mkdtempSync(join(tmpdir(), 'appdyno-follow-'));
 const before = process.env.APPDYNO_STATE_DIR;
@@ -136,6 +144,69 @@ describe('what a window is told', () => {
       off();
     } finally {
       vi.useRealTimers();
+    }
+  });
+});
+
+describe("the app's question", () => {
+  const write = (name: string, value: object) => {
+    mkdirSync(join(dir, 'handoff'), { recursive: true });
+    writeFileSync(join(dir, 'handoff', name), JSON.stringify(value));
+  };
+
+  it('puts up the question in its parts once, with no sound on a server run --silent, and ends it when it goes', async () => {
+    vi.useFakeTimers();
+    try {
+      const told: Record<string, unknown>[] = [];
+      const off = followDevice('guarded', { tell: (m) => told.push(m) });
+      const asked = {
+        id: 'q1',
+        device: 'Fake Phone (guarded)',
+        name: 'manage_app clear',
+        doing: 'Clear the data of dev.app',
+        lost: 'All it keeps there is lost for good',
+        client: 'Test Client',
+      };
+      write('guarded.approval.json', { ...asked, silent: true });
+      await vi.advanceTimersByTimeAsync(600);
+      expect(told.filter((m) => m.op === 'approval')).toEqual([
+        { op: 'approval', ...asked, sound: false },
+      ]);
+      rmSync(join(dir, 'handoff', 'guarded.approval.json'));
+      await vi.advanceTimersByTimeAsync(300);
+      expect(told.at(-1)).toEqual({ op: 'approval' });
+      off();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("takes the window's Allow Once or Deny to the question it answers", async () => {
+    const ctx = new ServerContext(DEFAULT_POLICY, []);
+    writeMirrorFile({
+      pid: process.pid,
+      started: startOf(process.pid),
+      session: 's',
+      serial: 'answered',
+      status: { state: 'live', since: 1, inputDropped: 0, inputFailed: 0 },
+    });
+    const ask = askInApp(ctx);
+    const about = { serial: 'answered', device: 'd', name: 'n', doing: 'Do it', lost: 'All' };
+    const window = (allow: boolean) =>
+      followDevice('answered', {
+        tell: (m) => {
+          if (m.op === 'approval' && typeof m.id === 'string') answerOf('answered')(m.id, allow);
+        },
+      });
+    try {
+      let off = window(true);
+      await expect(ask('q', about)).resolves.toBe(true);
+      off();
+      off = window(false);
+      await expect(ask('q', about)).resolves.toBe(false);
+      off();
+    } finally {
+      removeMirrorFile('answered');
     }
   });
 });

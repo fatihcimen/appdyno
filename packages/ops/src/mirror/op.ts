@@ -57,6 +57,62 @@ function lastWord(serial: string): string {
   }
 }
 
+/**
+ * A window of the device's own, as a person opens one, its input waiting for a person's click: once it is past
+ * connecting, as a word told before then would reach no window. Refused where no window can start, as on a Mac with no
+ * screen to open one on.
+ */
+export async function openWindow(
+  ctx: ServerContext,
+  serial: string,
+  quality = 'auto',
+  wifi = false,
+) {
+  const command = ctx.options.mirrorCommand;
+  if (!command)
+    throw new ToolError(
+      'this host cannot start a window',
+      'UNSUPPORTED',
+      'appdyno mirror, in a terminal',
+    );
+  const log = mirrorLog(serial);
+  mkdirSync(dirname(log), { recursive: true, mode: 0o700 });
+  const out = openSync(log, 'w', 0o600);
+  const child = spawn(
+    must(command[0], "the window's command"),
+    [
+      ...command.slice(1),
+      '--device',
+      serial,
+      '--input-on-click',
+      '--quality',
+      quality,
+      ...(wifi ? ['--wifi'] : []),
+    ],
+    { detached: true, stdio: ['ignore', out, out] },
+  );
+  closeSync(out);
+  child.unref();
+  // the child's events set it, which the compiler cannot follow into the loop
+  let ended = false as boolean;
+  child.on('exit', () => (ended = true));
+  child.on('error', () => (ended = true));
+  reportProgress(`opening a window on ${serial}`);
+  const end = Date.now() + OPEN_MS;
+  while (Date.now() < end && !ended) {
+    const f = liveMirror(serial);
+    if (f && f.status.state !== 'connecting') {
+      child.removeAllListeners('exit');
+      return f;
+    }
+    await pause(POLL_MS);
+  }
+  throw new ToolError(
+    `no window on ${serial}: ${lastWord(serial) || 'the viewer did not say why'}`,
+    ended ? 'UNSUPPORTED' : 'TIMEOUT',
+  );
+}
+
 export function mirrorOps(ctx: ServerContext) {
   const open = async (quality: string, wifi: boolean) => {
     const serial = await ctx.defaultSerial();
@@ -69,49 +125,8 @@ export function mirrorOps(ctx: ServerContext) {
         mirrors: [asData(running)],
       });
     }
-    const command = ctx.options.mirrorCommand;
-    if (!command)
-      throw new ToolError(
-        'this host cannot start a window',
-        'UNSUPPORTED',
-        'appdyno mirror, in a terminal',
-      );
-    const log = mirrorLog(serial);
-    mkdirSync(dirname(log), { recursive: true, mode: 0o700 });
-    const out = openSync(log, 'w', 0o600);
-    const child = spawn(
-      must(command[0], "the window's command"),
-      [
-        ...command.slice(1),
-        '--device',
-        serial,
-        '--input-on-click',
-        '--quality',
-        quality,
-        ...(wifi ? ['--wifi'] : []),
-      ],
-      { detached: true, stdio: ['ignore', out, out] },
-    );
-    closeSync(out);
-    child.unref();
-    // the child's events set it, which the compiler cannot follow into the loop
-    let ended = false as boolean;
-    child.on('exit', () => (ended = true));
-    child.on('error', () => (ended = true));
-    reportProgress(`opening a window on ${serial}`);
-    const end = Date.now() + OPEN_MS;
-    while (Date.now() < end && !ended) {
-      const f = liveMirror(serial);
-      if (f && f.status.state !== 'connecting') {
-        child.removeAllListeners('exit');
-        return reply(line(f), { done: 'open', mirrors: [asData(f)] });
-      }
-      await pause(POLL_MS);
-    }
-    throw new ToolError(
-      `no window on ${serial}: ${lastWord(serial) || 'the viewer did not say why'}`,
-      ended ? 'UNSUPPORTED' : 'TIMEOUT',
-    );
+    const f = await openWindow(ctx, serial, quality, wifi);
+    return reply(line(f), { done: 'open', mirrors: [asData(f)] });
   };
 
   const close = async () => {

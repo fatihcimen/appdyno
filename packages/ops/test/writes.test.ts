@@ -83,6 +83,27 @@ describe('a file a tool writes where its caller says', () => {
     ]);
   });
 
+  it("is refused in the state folder's hand-off folder, by any name or link to it: a window's answer is a person's", () => {
+    const policy = { writeDirs: writeDirsOf([out], {}) };
+    const hand = join(out, '..', 'state', 'handoff');
+    mkdirSync(hand, { recursive: true });
+    // a link in a folder it writes in, to the hand-off's
+    symlinkSync(hand, join(out, '..', 'state', 'hand'));
+    for (const to of [
+      join(hand, 'a.approval.json.answer'),
+      join(hand, 'notices.json'),
+      hand,
+      join(out, '..', 'state', 'HANDOFF', 'a.json'),
+      join(out, '..', 'state', 'hand', 'a.json'),
+    ])
+      expect(() => inside(policy, to), to).toThrow(
+        /is in the folder where appdyno's window answers for the person/,
+      );
+    expect(inside(policy, join(out, '..', 'state', 'handoffs.png'))).toContain(
+      '/state/handoffs.png',
+    );
+  });
+
   it('takes a server started at the root of the disk or in the home folder as one with no project', () => {
     for (const cwd of ['/', homedir()]) {
       vi.spyOn(process, 'cwd').mockReturnValue(cwd);

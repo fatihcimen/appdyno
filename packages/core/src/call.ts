@@ -1,14 +1,28 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { DeviceError } from '@appdyno/protocol';
 
+/** A question for the person in its parts, for an asker that lays it out itself: what, on which device, losing what. */
+export type Approval = {
+  serial: string;
+  /** The device as a person names it. */
+  device: string;
+  /** The tool and its action, or what else asks. */
+  name: string;
+  doing: string;
+  lost: string;
+};
+
 /** What a client's request brings to every device call under it, however deep. */
 export type CallScope = {
   signal?: AbortSignal;
   progress?: (message: string) => void;
   /** Who is calling, as it named itself. */
   client?: string;
-  /** Puts a yes or no question to the person, by the client's own prompt or a terminal: none where nobody can be asked. */
-  ask?: (question: string) => Promise<boolean>;
+  /**
+   * Puts a yes or no question about a device to the person, by the client's own prompt, a terminal, or the Mac app's own
+   * window for a client that cannot ask: none where nobody can be asked.
+   */
+  ask?: (question: string, about: Approval) => Promise<boolean>;
   /** What the call did on the way that its answer says: a tool it fetched. */
   notes?: string[];
   /** When the op being served began, in ms since the epoch: what it set off on the device dates from then. */

@@ -16,8 +16,8 @@ export type MirrorSessionOptions = {
   inputOnClick?: boolean;
   clock?: MirrorClock;
   onChange?: (s: MirrorStatus) => void;
-  /** A person answered a banner. */
-  onDone?: (id: string) => void;
+  /** A person answered a banner, or with `allow` the app's question. */
+  onDone?: (id: string, allow?: boolean) => void;
   /** How the window draws this device; a viewer that has none draws its own plain frame. */
   look?: Record<string, unknown>;
   /** A press of what is more than one key to the device; `false` leaves it to the device. */

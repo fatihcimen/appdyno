@@ -363,9 +363,13 @@ Hayır yanıtında ya da kapatılan bir soruda hiçbir şey yapılmaz; yanıt, s
 
 2026-07-28'de hiçbir istek istemciye geri gitmez, bu yüzden çağrı turunu soruyla bitirir ve istemci yanıtı çağrıyla geri getirir: çağrı durduğu yerde bekler, böylece aynı `run_steps` içinde ondan önceki bir adım yeniden yapılmaz; 5 dakika içinde gelmeyen bir yanıt hayır sayılır.
 
+### İstemci soramıyorsa
+
+Bu Mac'te stdio üzerinden başlatılmış ve elicitation bildirmediği için soramayan bir istemcinin yerine Mac uygulaması sorar. Soruyu cihazın canlı penceresi bir sayfa olarak gösterir: hangi istemcinin, neyi, hangi cihazda sorduğunu, neyin kaybolacağını ve Bir Kez İzin Ver ya da Reddet'i, fazlasını değil, çünkü önceden izin vermek bir kişinin seçeneğidir. Cihazda açık bir pencere yoksa sunucu, `show_mirror`'ın yaptığı gibi bir pencere açar ve orada sorar. Pencere tıklamayı, sorunun tek seferlik kimliğiyle durum klasörünün hiçbir aracın yazmadığı `handoff/` klasörüne geri yazar: bir araç çağrısının orada adını verdiği bir dosya `POLICY_DENIED` ile reddedilir. Reddet ve yanıtsız geçen 2 dakika, yukarıda söylendiği gibi bir hayırdır. Hiçbir pencerenin açılamadığı yerde, ekranı olmayan bir Mac'te olduğu gibi, aşağıdaki gibi reddedilir ve bir bildirim bir sorunun yanıtsız kaldığını söyler.
+
 ### Sorulacak kimse yoksa
 
-Soramayan bir istemci `PERMISSION_REQUIRED` ve bir kişinin buna nasıl izin vereceğiyle reddedilir; `--http` üzerinden her istemci de öyle, bir 2026-07-28 istemcisi de: token'ı elinde tutan, kendisine sorulan soruyu kendisi yanıtlardı, bu yüzden orada bir çağıranın verdiği hiçbir yanıt bir kişinin evet'i değildir ve bunların yapılmasına yalnızca sunucunun kendi seçenekleri izin verir.
+`--http` üzerinden kimseye sorulmaz: oradaki her istemci, bir 2026-07-28 istemcisi de, `PERMISSION_REQUIRED` ve bir kişinin buna nasıl izin vereceğiyle reddedilir; çünkü token'ı elinde tutan, kendisine sorulan soruyu kendisi yanıtlardı ve bu Mac'in başındaki kişi o istemcinin kişisi olmayabilir. Orada bir çağıranın verdiği hiçbir yanıt bir kişinin evet'i değildir ve bunların yapılmasına yalnızca sunucunun kendi seçenekleri izin verir. Terminali olmayan bir komut satırı ve `connect` de aynı biçimde reddedilir.
 
 ### Önceden izin vermek
 
@@ -375,7 +379,7 @@ Sunucunun komut satırındaki `--allow-data-loss virtual`, bunların simulator'l
 
 `manage_app install` bunlardan biri değildir: önce bir uygulamayı kaldırmaz.
 
-`manage_app build_and_run` da sorar; her seferinde ve her cihazda, çünkü bir projenin derlemesi kendi Gradle ya da Xcode betiklerini bu Mac'te çalıştırır: soru projenin adını verir. Sormadan derlemesine yalnızca sunucunun komut satırındaki `--allow-build` izin verir, `--allow-data-loss` asla; bu seçenek yokken istemci soramıyorsa reddedilir, projeyi bir kişi derler ve `manage_app install` derlemenin ürettiğini kurar. `path`, bu seçenek verilse de, sunucunun yazdığı klasörlerin içindeki bir projedir.
+`manage_app build_and_run` da sorar; her seferinde ve her cihazda, çünkü bir projenin derlemesi kendi Gradle ya da Xcode betiklerini bu Mac'te çalıştırır: soru projenin adını verir. Sormadan derlemesine yalnızca sunucunun komut satırındaki `--allow-build` izin verir, `--allow-data-loss` asla; bu seçenek yokken kimseye sorulamıyorsa reddedilir, projeyi bir kişi derler ve `manage_app install` derlemenin ürettiğini kurar. `path`, bu seçenek verilse de, sunucunun yazdığı klasörlerin içindeki bir projedir.
 
 `manage_app install`, kurduğu uygulamayı dosyanın tuttuğu kimlikle adlandırır. `--allow-apps` ile `manage_app install` yalnızca listenin adlandırdığı bir uygulamayı, dosyanın tuttuğu kimlikle, cihaza bir şey ulaşmadan okuyarak kurar, başkasını da adlandırarak reddeder; `build_and_run` reddedilir, çünkü bir projenin ne derlediği derlenmeden bilinmez.
 

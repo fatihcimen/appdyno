@@ -11,6 +11,7 @@ export const VIEWER_OPS = {
     'activity',
     'agent',
     'answer',
+    'approval',
     'apps',
     'attach',
     'audit',
@@ -159,7 +160,8 @@ export type ViewerMessage = Staged &
     | { op: 'clicked'; name: string; found: boolean; under?: string; isIt?: boolean }
     | { op: 'closed' }
     | ({ op: 'control' } & Control)
-    | { op: 'done'; id: string }
+    /** A banner's I'm Done; with `allow`, Allow Once or Deny in the app's question. */
+    | { op: 'done'; id: string; allow?: boolean }
     | { op: 'fired'; name: string; found: boolean; enabled: boolean }
     | { op: 'first'; w: number; h: number; codec: string }
     | { op: 'hover'; x: number; y: number }
@@ -241,6 +243,17 @@ export type ViewerOrder = Staged &
         string,
         unknown
       >)
+    /** The app's own question for a client that cannot ask, in its parts; with no id, it is over. */
+    | {
+        op: 'approval';
+        id?: string;
+        client?: string;
+        name?: string;
+        device?: string;
+        doing?: string;
+        lost?: string;
+        sound?: boolean;
+      }
     | { op: 'apps'; apps: unknown[]; note?: string }
     | {
         op: 'attach';

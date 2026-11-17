@@ -189,6 +189,7 @@ Aldıkları:
 | `activity`   | Etkinlik paneli için bir satır.                                         |
 | `agent`      | Cihazı şimdi kimin, hangi araçla yönettiği.                             |
 | `answer`     | Bir panelden istenen bir bağlantının, push'un ya da yakalamanın sonucu. |
+| `approval`   | Soramayan bir istemci için uygulamanın sorusu ya da sonu.               |
 | `apps`       | Uygulamalar panelinin listelediği.                                      |
 | `attach`     | Bu kaynağı göster.                                                      |
 | `audit`      | Denetimin gösterilen ekranda bulduğu ya da nerede olduğu.               |
@@ -233,7 +234,7 @@ Söyledikleri:
 | `clicked`   | Bir testin tıklamasına yanıt.                             |
 | `closed`    | Pencere kapandı.                                          |
 | `control`   | Girdi olmayan bir denetim.                                |
-| `done`      | Bir kişi bir uyarı bandını yanıtladı.                     |
+| `done`      | Bir kişi bir bandı ya da uygulamanın sorusunu yanıtladı.  |
 | `fired`     | Bir testin menü öğesine yanıt.                            |
 | `first`     | Bir kaynağın ilk görüntüsü.                               |
 | `hover`     | İmleç burada duruyor.                                     |

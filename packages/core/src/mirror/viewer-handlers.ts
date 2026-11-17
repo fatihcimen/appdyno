@@ -20,7 +20,8 @@ export type ViewerHandlers = {
   zoom(scale: number): void;
   /** A control of the window that is no input. */
   control(m: WindowControl): void;
-  done(id: string): void;
+  /** A banner's I'm Done; with `allow`, a click in the app's question. */
+  done(id: string, allow?: boolean): void;
   marked(ms: number): void;
   watched(m: ViewerSaid<'watched'>): void;
   closed(): void;
@@ -69,7 +70,7 @@ export function handleViewerMessage(m: ViewerMessage, on: ViewerHandlers) {
       on.control(m);
       break;
     case 'done':
-      on.done(m.id);
+      on.done(m.id, m.allow);
       break;
     case 'marked':
       on.marked(m.ms);

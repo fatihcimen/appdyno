@@ -189,6 +189,7 @@ What it takes:
 | `activity`   | A line for the Activity pane.                                 |
 | `agent`      | Who drives the device now, and by what tool.                  |
 | `answer`     | What came of a link, a push or a capture asked for in a pane. |
+| `approval`   | The app's question for a client that cannot ask, or its end.  |
 | `apps`       | What the Apps pane lists.                                     |
 | `attach`     | Show this source.                                             |
 | `audit`      | What an audit found on the screen shown, or where it stands.  |
@@ -233,7 +234,7 @@ What it says:
 | `clicked`   | The answer to a test's click.                      |
 | `closed`    | The window closed.                                 |
 | `control`   | A control that is no input.                        |
-| `done`      | A person answered a banner.                        |
+| `done`      | A person answered a banner, or the app's question. |
 | `fired`     | The answer to a test's menu item.                  |
 | `first`     | The first picture of a source.                     |
 | `hover`     | The pointer rests here.                            |

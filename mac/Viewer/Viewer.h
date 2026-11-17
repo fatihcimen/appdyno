@@ -240,6 +240,11 @@ void MVLayoutTurned(CALayer *layer, CGSize parent, int turns);
 - (BOOL)snapshotScreen:(NSString *)file;
 @end
 
+/// The app's own question, for a client that cannot ask: Allow Once or Deny, as a sheet. A message with no id ends it.
+@interface MVWindow (Approval)
+- (void)askApproval:(NSDictionary *)message;
+@end
+
 /// Two windows side by side.
 @interface MVWindow (Pair)
 /// How this window stands with the one beside it.

@@ -6,6 +6,7 @@ import { parseArgs } from 'node:util';
 import { serveStdio } from '@modelcontextprotocol/server/stdio';
 import { createServer, listenOn, serveHttp } from '@appdyno/mcp';
 import {
+  askInApp,
   DEFAULT_POLICY,
   inToolsets,
   opsFor,
@@ -215,7 +216,8 @@ export async function serveCommand(
     endWithClient(ctx, log, undefined, undefined, handOff);
     // either revision, as the client's first message says
     const ops = inToolsets(opsFor(ctx), listed);
-    serveStdio(() => createServer(ops, log));
+    // the person who started the client is at this Mac: where it cannot ask, the app's own window does
+    serveStdio(() => createServer(ops, log, undefined, askInApp(ctx)));
     return;
   }
   const listen = listenOn(values.http);

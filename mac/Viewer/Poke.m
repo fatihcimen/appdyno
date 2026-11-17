@@ -51,8 +51,11 @@ NSDictionary *MVClickControl(NSWindow *window, NSButton *_Nullable button, NSStr
 
 /// A click on a control where it stands, as a mouse's: through the window's own hit testing, and no shortcut to what it does.
 - (void)pokeClick:(NSString *)name {
-  NSButton *button = [self.bar buttonNamed:name] ?: MVFindControl(self.nsWindow.contentView, name);
-  MVEmitFrom(self.screenView, MVClickControl(self.nsWindow, button, name));
+  // a sheet holds the window's clicks while it stands, as it does a person's
+  NSWindow *sheet = self.nsWindow.attachedSheet;
+  NSButton *inSheet = sheet ? MVFindControl(sheet.contentView, name) : nil;
+  NSButton *button = inSheet ?: [self.bar buttonNamed:name] ?: MVFindControl(self.nsWindow.contentView, name);
+  MVEmitFrom(self.screenView, MVClickControl(inSheet ? sheet : self.nsWindow, button, name));
 }
 
 /// The menu's own wiring and no click: a menu kept off every screen would open on a person's, and its loop would hold their mouse.
