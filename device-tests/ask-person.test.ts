@@ -9,7 +9,7 @@ import { REVISIONS } from '@appdyno/testing/calls.js';
 import { viewerBinary, ViewerProcess, type ViewerMessage } from '../packages/core/src/index.js';
 import { simulatorProvider } from '../packages/driver-apple/src/index.js';
 import { runHub } from '../packages/hub/src/index.js';
-import { DEFAULT_POLICY, ServerContext } from '../packages/ops/src/index.js';
+import { DEFAULT_POLICY, liveMirror, ServerContext } from '../packages/ops/src/index.js';
 import { toolCaller } from './helpers.js';
 import { untilWithin } from './until.js';
 
@@ -146,7 +146,10 @@ describe.skipIf(!SIMULATOR)("where the client cannot ask, the app's window", () 
     const args = [MAIN, 'mcp', '--device', SIMULATOR, '--allow-devices', `^${SIMULATOR}$`];
     const { APPDYNO_ALLOW_DATA_LOSS: _, ...env } = process.env as Record<string, string>;
     await client.connect(new StdioClientTransport({ command: process.execPath, args, env }));
-  }, LIVE_MS + 60_000);
+    // its first call opens the session and starts the runner, which a question's wait is not for
+    const read = await toolCaller(() => client)('read_screen', {});
+    expect(read.error ? read.text : '').toBe('');
+  }, LIVE_MS + 420_000);
 
   afterAll(async () => {
     await client.close();
@@ -162,11 +165,23 @@ describe.skipIf(!SIMULATOR)("where the client cannot ask, the app's window", () 
 
   /** `manage_app clear`, answered by a click on the sheet's `button` once it stands, with what the sheet was told. */
   async function answered(button: 'approvalAllow' | 'approvalDeny') {
+    // the hub's room is the window the server finds: with none it would open one in front
+    expect(liveMirror(SIMULATOR)?.pid).toBe(process.pid);
     const from = sent.length;
     const call = toolCaller(() => client)('manage_app', { action: 'clear', app: APP });
     await until('the question', () => sent.slice(from).some((m) => m.op === 'approval' && m.id));
     const question = sent.slice(from).find((m) => m.op === 'approval' && m.id);
-    link.send({ op: 'poke', stage: SIMULATOR, clickOn: button });
+    // the sheet comes on the heels of its order: a click is sent until one lands on its button
+    await until('a click on the sheet', async () => {
+      const heard = told.length;
+      link.send({ op: 'poke', stage: SIMULATOR, clickOn: button });
+      await new Promise((r) => setTimeout(r, 500));
+      return told.slice(heard).some((m) => m.op === 'clicked' && m.name === button && m.found);
+    });
+    // what the sheet said back, which the hub's room takes to the server
+    await until('the answer', () =>
+      told.some((m) => m.op === 'done' && m.id === question?.id && typeof m.allow === 'boolean'),
+    );
     return { r: await call, question };
   }
 

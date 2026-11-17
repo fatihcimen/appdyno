@@ -77,7 +77,9 @@ static void checkQuestion(MVWindow *window, NSMutableArray<NSDictionary *> *said
   MVCheck(@"approval: Return presses Deny, never Allow Once", standing.defaultButtonCell && standing.defaultButtonCell == MVFindControl(standing.contentView, @"approvalDeny").cell, nil);
   [window pokeClick:@"approvalAllow"];
   MVPump(0.3);
-  MVCheck(@"approval: Allow Once says yes under the question's id, and the sheet goes", [said.lastObject isEqual:@{@"op": @"done", @"id": @"q1", @"allow": @YES}] && !window.nsWindow.attachedSheet, said.description);
+  // a boolean, which JSON says as true and the server takes, and not a number that equals one
+  BOOL boolean = said.lastObject[@"allow"] == (id)kCFBooleanTrue;
+  MVCheck(@"approval: Allow Once says yes under the question's id, as a boolean, and the sheet goes", boolean && [said.lastObject isEqual:@{@"op": @"done", @"id": @"q1", @"allow": @YES}] && !window.nsWindow.attachedSheet, said.description);
   [window askApproval:question(@"q2")];
   MVPump(0.3);
   [window pokeClick:@"approvalDeny"];

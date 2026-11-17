@@ -37,7 +37,8 @@ static NSString *const kSheet = @"approval";
   [alert beginSheetModalForWindow:window
                 completionHandler:^(NSModalResponse answer) {
                   if (answer == NSModalResponseAbort) return;
-                  MVEmitFrom(view, @{@"op": @"done", @"id": asked, @"allow": @(answer == NSAlertSecondButtonReturn)});
+                  // a boolean on the wire, as the server takes nothing less for a yes
+                  MVEmitFrom(view, @{@"op": @"done", @"id": asked, @"allow": answer == NSAlertSecondButtonReturn ? @YES : @NO});
                 }];
   [self raise];
   if ([m[@"sound"] boolValue]) {
