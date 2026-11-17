@@ -2,6 +2,7 @@ import { DeviceError } from '@appdyno/protocol';
 import { run } from '@appdyno/core';
 import { devicectlReady } from './first-launch.js';
 import { launchLanguage } from './manage.js';
+import type { PhoneProcess } from './phone-stream-port.js';
 import { xcodeEnv, xcodeTool, assertBundle, notRunning } from './simctl.js';
 
 /** An app's own arguments: what starts with a dash is the app's, not this tool's. */
@@ -50,6 +51,20 @@ export function phoneFacts(d: ListedPhone) {
     developerModeStatus: (mode && Object.keys(mode)[0]) ?? d.deviceProperties?.developerModeStatus,
     osVersion: p?.software?.osVersionNumber?.stringValue ?? d.deviceProperties?.osVersionNumber,
   };
+}
+
+/** Of a phone's processes, those of the app at that URL: its own, not an extension inside its bundle (Settings has some). */
+export function appProcesses(procs: PhoneProcess[], url: string): number[] {
+  const base = url.endsWith('/') ? url : `${url}/`;
+  return procs
+    .filter((x) => x.executable?.startsWith(base) && !x.executable.slice(base.length).includes('/'))
+    .map((x) => x.processIdentifier);
+}
+
+/** The process a launch started or brought forward, by its JSON. */
+export function launched(j: Record<string, unknown>): PhoneProcess | undefined {
+  const p = (j.result as { process?: PhoneProcess } | undefined)?.process;
+  return typeof p?.processIdentifier === 'number' ? p : undefined;
 }
 
 /** Xcode's device tool for one phone; JSON results. */
@@ -118,7 +133,7 @@ export class Devicectl {
    * Starts the app (`env` goes into its environment), or brings it forward as it is; with `url`, hands
    * the link to it (its state kept).
    */
-  async launch(bundle: string, url?: string, env?: Record<string, string>) {
+  async launch(bundle: string, url?: string, env?: Record<string, string>, stopped = false) {
     return this.json([
       'device',
       'process',
@@ -127,9 +142,16 @@ export class Devicectl {
       this.udid,
       ...(url ? ['--payload-url', url] : []),
       ...(env ? ['--environment-variables', JSON.stringify(env)] : []),
+      // for an app that is not running: one that is, it ends and starts again
+      ...(stopped ? ['--start-stopped'] : []),
       assertBundle(bundle),
       ...andArgs(launchLanguage(this.udid, bundle)),
     ]);
+  }
+
+  /** Lets a process launched stopped run. */
+  async resume(pid: number) {
+    await this.json(['device', 'process', 'resume', '--device', this.udid, '--pid', String(pid)]);
   }
 
   /** The phone's name as people know it. */
@@ -201,17 +223,8 @@ export class Devicectl {
     if (!app?.url) return [];
     const j = await this.json(['device', 'info', 'processes', '--device', this.udid]);
     const procs =
-      (
-        j.result as
-          { runningProcesses?: { processIdentifier: number; executable?: string }[] } | undefined
-      )?.runningProcesses ?? [];
-    // the app's own process, not an extension inside its bundle (Settings has some)
-    const base = app.url.endsWith('/') ? app.url : `${app.url}/`;
-    return procs
-      .filter(
-        (x) => x.executable?.startsWith(base) && !x.executable.slice(base.length).includes('/'),
-      )
-      .map((x) => x.processIdentifier);
+      (j.result as { runningProcesses?: PhoneProcess[] } | undefined)?.runningProcesses ?? [];
+    return appProcesses(procs, app.url);
   }
 
   /** The newest process of the app (right after a relaunch the old one may still be listed). */

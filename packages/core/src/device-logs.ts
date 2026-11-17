@@ -12,6 +12,12 @@ export type LogsQuery = {
   pid?: string;
 };
 
+/** What a log read says of an app with no process: none to read by, or the lines of the one that ended. */
+export const notRunningLog = (app: string, ended: boolean) =>
+  ended
+    ? `${app} is not running: these are the lines of its process that ended; its crash and exit reports say why it ended`
+    : `${app} is not running, so it has no log to read by process; its crash and exit reports say why it ended`;
+
 /** A line's place on the device's clock, in ms since the epoch, and how the platform ranked it. */
 export type LogMark = { at: number; level?: 'warn' | 'error' };
 

@@ -4,7 +4,7 @@ import { assertUdid, type Simctl } from './simctl.js';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 /** `log`'s --start format, in this machine's time zone (a simulator shares it). */
-const localTime = (ms: number) => {
+export const localTime = (ms: number) => {
   const d = new Date(ms);
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
 };
@@ -57,7 +57,7 @@ export function logShowArgs(udid: string, appPath: string, q: LogsQuery): string
 
 /** `2026-11-05 04:46:59.959 Df …`, in this Mac's time zone, which is a simulator's. */
 const STAMPED = /^(\d{4})-(\d\d)-(\d\d) (\d\d):(\d\d):(\d\d)\.(\d{3}) (\w+)\s/;
-const STAMP_CHARS = '2026-11-05 04:46:59.959 '.length;
+export const STAMP_CHARS = '2026-11-05 04:46:59.959 '.length;
 
 /**
  * Lines with their place on the clock. A message of several lines has its time on the first alone, so the rest go on
@@ -115,9 +115,6 @@ export async function simulatorLogs(
   return { lines: placed.map((p) => p.line), marks: placed.map((p) => p.mark), source };
 }
 
-/** The whole of what devicectl offers about a running app's log. */
+/** All devicectl offers of a running app's log: what an iPhone's read says where its log relay cannot be followed. */
 export const PHONE_LOGS_NOTE =
   "devicectl cannot read a running app's log on an iPhone. It can restart the app and follow what it prints: `xcrun devicectl device process launch --console --terminate-existing --device <udid> <bundle>`. The system log is in Console.app; the app's crash reports can be read from here. A person can collect the phone's log with `sudo log collect --device-udid <udid> --last 5m --output x.logarchive`: it needs root, so this tool does not.";
-
-export const phoneLogs = (): Promise<LogsAnswer> =>
-  Promise.resolve({ lines: [], source: 'devicectl', note: PHONE_LOGS_NOTE });

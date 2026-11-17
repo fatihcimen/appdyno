@@ -1,4 +1,11 @@
-import { must, type LogLevel, type LogMark, type LogsAnswer, type LogsQuery } from '@appdyno/core';
+import {
+  must,
+  notRunningLog,
+  type LogLevel,
+  type LogMark,
+  type LogsAnswer,
+  type LogsQuery,
+} from '@appdyno/core';
 import { type Adb, shq } from './adb.js';
 import { parseExitInfo } from './crashes.js';
 
@@ -65,7 +72,7 @@ export async function androidLogs(adb: Adb, serial: string, q: LogsQuery): Promi
     return {
       lines: [],
       source: 'logcat',
-      note: `${q.app} is not running, so it has no log to read by process; its crash and exit reports say why it ended`,
+      note: notRunningLog(q.app, false),
     };
   // shortcut: an ended pid the system gave another process is left out only while that one runs; `since` keeps the
   // rest to the time after the last action
@@ -78,9 +85,7 @@ export async function androidLogs(adb: Adb, serial: string, q: LogsQuery): Promi
     ].join('; '),
   );
   const source = `logcat --pid=${[ended, live].filter(Boolean).join(',')}`;
-  const note = live
-    ? undefined
-    : `${q.app} is not running: these are the lines of its process that ended; its crash and exit reports say why it ended`;
+  const note = live ? undefined : notRunningLog(q.app, true);
   const printed = out.split(/\r?\n/).filter((l) => l && !l.startsWith('--------- beginning of'));
   const messages = messagesOf(printed);
   // the newest as many as asked, of more read: a message the count began inside is among those left out. shortcut: one

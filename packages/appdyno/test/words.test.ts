@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { must, NEEDS } from '@appdyno/core';
+import { must, NEEDS, notRunningLog } from '@appdyno/core';
 import { ASKED, DATA_LOSS } from '@appdyno/ops';
 import {
   CREATE_REFUSED,
@@ -152,6 +152,12 @@ describe('the table of words', () => {
       ...quoted('hub/src/window-network-capture.ts', sentence),
       ...quoted('driver-apple/src/network.ts', /note: '([^']+)'/g),
       ...quoted('driver-apple/src/logs.ts', /PHONE_LOGS_NOTE =\s*"([^"]+)"/g),
+      // what an iPhone's log is said to hold, its values as an answer fills them, begun as the pane begins a sentence
+      ...quoted('driver-apple/src/phone-logs.ts', /`(the log is [^`]+)`/g).map(
+        (n) => `T${n.slice(1).replace(/\$\{[^}]+\}/g, '10:42:07')}`,
+      ),
+      notRunningLog('dev.app', false),
+      notRunningLog('dev.app', true),
     ];
     expect(said.length).toBeGreaterThanOrEqual(10);
     expect(said.filter((w) => !known(w))).toEqual([]);

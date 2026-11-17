@@ -117,7 +117,7 @@ Denetçi (⌥⌘I) sistemin kendi denetçisidir, 320 nokta genişliğinde ve ken
 - Öndeki uygulamayı Performans gibi izler, her 5 s'de bir sorar ve başka bir uygulama için baştan başlar. Kişinin kendi uygulaması olmayan ya da sunucunun uygulama listesinde bulunmayan bir uygulama adıyla söylenir ve hiçbir şey okunmaz.
 - Ayrıntılı'dan Hatalar'a bir düzeyi, bir araması, durduğu yerden okumayı sürdüren Duraklat ve Sürdür'ü, bir seçimin dokunduğu satırların tamamını alan Kopyala'sı ve görünümü boşaltıp cihazın logunu asla silmeyen Temizle'si vardır.
 - Yanındaki **Crash'ler**, uygulamanın son 5 raporunu `read_logs` aracının `source: crashes` ile verdiği gibi listeler; her biri ilk satırlarına ve raporun tamamının bu Mac'teki yoluna açılır.
-- Log yalnızca panel görünürken ve duraklatılmamışken 2 s'de bir okunur ve arkada çalışan bir şey bırakılmaz. Bir iPhone'da çalışan uygulamanın bu Mac'in okuyabileceği bir logu yoktur; panel bunu, neyin okunabildiğiyle birlikte söyler.
+- Log yalnızca panel görünürken ve duraklatılmamışken 2 s'de bir okunur ve arkada çalışan bir şey bırakılmaz. Bir iPhone'daki uygulamanın logu, telefonun log relay'i ile, uygulamanın oturumdaki ilk başlatılışından ya da okunuşundan beri gelir ve panel ne zamandan beri olduğunu söyler; relay izlenemiyorsa panel bunu, neyin okunabildiğiyle birlikte söyler.
 
 #### Ağ
 

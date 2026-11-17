@@ -251,10 +251,9 @@ export class IosPhonePerf extends IosPerf implements MeasureSource {
       },
       launch: async () => {
         const t = performance.now();
-        if (opts.env) {
-          await phone.ctl.launch(bundle, undefined, opts.env);
-          await phone.target(bundle);
-        } else await phone.launch(bundle);
+        // as it is: a launch that follows the app's log first would add that to the number
+        await phone.ctl.launch(bundle, undefined, opts.env);
+        await phone.target(bundle);
         await untilShown(bundle, () => phone.appShown(bundle), t);
         return Math.round(performance.now() - t);
       },

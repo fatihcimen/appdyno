@@ -158,7 +158,7 @@ fi
 if [[ -n $iphone ]]; then
   step iphone-build iphone_build
   export APPDYNO_IPHONE_UDID=$iphone
-  step iphone-functional ran iphone-functional device-tests/iphone.test.ts device-tests/iphone-mcp.test.ts
+  step iphone-functional ran iphone-functional device-tests/iphone.test.ts device-tests/iphone-mcp.test.ts device-tests/iphone-logs.test.ts
 fi
 
 if [[ -n $all_on ]]; then

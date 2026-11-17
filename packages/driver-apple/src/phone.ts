@@ -1,7 +1,7 @@
 import { phoneCrashes } from './crashes.js';
-import { phoneLogs } from './logs.js';
 import { loadPhoneStream, PhoneMirror } from './mirror-phone.js';
 import { PhoneApps, PhoneEvents, PhoneSettings } from './phone-manage.js';
+import { PhoneLogs } from './phone-logs.js';
 import type { PhoneBuild } from './phone-apns.js';
 import { existsSync, statSync } from 'node:fs';
 import { mkdir, writeFile } from 'node:fs/promises';
@@ -101,15 +101,14 @@ function phoneTransport(
 /** A phone paired for Wi-Fi with no cable, whose stream is in this build: the network is what reaches it. */
 const wifiOnly = async (udid: string) => (await loadPhoneStream())?.onWifi(udid) ?? false;
 
-function phoneOps(udid: string, ctl: Devicectl): IosDeviceOps {
+function phoneOps(udid: string, ctl: Devicectl, logs: PhoneLogs): IosDeviceOps {
   return {
     up: async () =>
       (await listDevices()).some(
         (d) => d.connection === 'USB' && d.serial.replace(/-/g, '') === udid.replace(/-/g, ''),
       ) || wifiOnly(udid),
-    launch: async (b) => {
-      await ctl.launch(b);
-    },
+    // the app's log is followed from its launch
+    launch: (b) => logs.launch(b),
     terminate: (b) => ctl.terminate(b),
     openUrl: async (url, b) => {
       if (!b)
@@ -127,7 +126,7 @@ function phoneOps(udid: string, ctl: Devicectl): IosDeviceOps {
     openSettings: async (link) => {
       await ctl.launch('com.apple.Preferences', link);
     },
-    logs: phoneLogs,
+    logs: (q) => logs.read(q),
     crashes: (q) => phoneCrashes(ctl, q),
     name: `iPhone ${udid}`,
     pid: (b) => ctl.pid(b),
@@ -153,9 +152,11 @@ export class IosPhoneDevice extends IosDevice {
   constructor(serial: string, signing?: PhoneSigning) {
     const transport = phoneTransport(serial, signing);
     const ctl = new Devicectl(serial);
-    super(serial, phoneOps(serial, ctl), new IosRunnerLauncher(serial, transport));
+    const logs = new PhoneLogs(ctl);
+    super(serial, phoneOps(serial, ctl, logs), new IosRunnerLauncher(serial, transport));
     this.transport = transport;
     this.ctl = ctl;
+    this.logKept = logs;
     this.mirror = new PhoneMirror(serial, undefined, undefined, undefined, undefined, {
       fieldAt: (x, y) => this.fieldAt(x, y),
       keys: (text, into) => this.keys(text, into),
@@ -219,8 +220,12 @@ export class IosPhoneDevice extends IosDevice {
   readonly settings: PhoneSettings;
   readonly events: PhoneEvents;
 
+  /** The app's log as this session followed it, dropped as the session ends. */
+  private readonly logKept: PhoneLogs;
+
   override close() {
     this.events.close();
+    this.logKept.close();
     super.close();
   }
   readonly inspector: PhoneInspector;

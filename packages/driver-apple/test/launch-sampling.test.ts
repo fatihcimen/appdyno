@@ -120,18 +120,15 @@ describe('a launch on a phone', () => {
         did.push('stop');
         return Promise.resolve();
       },
-      launch: () => {
-        did.push('launch');
-        return Promise.resolve();
-      },
       target: () => {
         did.push('target');
         return Promise.resolve();
       },
       tree: read,
       ctl: {
+        // a measured launch is devicectl's own, which follows no log first
         launch: (app: string, _url?: string, env?: object) => {
-          did.push(env ? `env ${app}` : `front ${app}`);
+          did.push(env ? `env ${app}` : app === APP ? 'launch' : `front ${app}`);
           return Promise.resolve();
         },
       },

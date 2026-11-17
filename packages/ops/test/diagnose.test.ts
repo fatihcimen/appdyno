@@ -73,6 +73,24 @@ describe('logs', () => {
     expect((await call('read_logs')).text).toContain('devicectl cannot read this');
   });
 
+  it("says an iPhone's lines as a simulator's: their day once, found by their words, redacted", async () => {
+    const device = new FakeDevice();
+    device.logLines = [
+      '2026-11-18 10:42:07.120 Df [dev.app:link] appdyno-fixture log i1-a',
+      '2026-11-18 10:42:07.300 I (Foundation) <private>',
+      '2026-11-18 10:42:08.001 Df [dev.app:link] password=hunter2 i1-b',
+    ];
+    device.logNote = 'the log is kept from 10:42:06: earlier lines were not seen';
+    const { call } = await connect(device);
+    const all = await call('read_logs');
+    expect(all.text).toContain('every line: 2026-11-18, left out below');
+    expect(all.text).toContain('\n10:42:07.120 Df [dev.app:link] appdyno-fixture log i1-a');
+    expect(all.text).toContain(device.logNote);
+    const found = await call('read_logs', { contains: 'I1-' });
+    expect(found.structuredContent).toMatchObject({ lines: 2 });
+    expect(found.text).not.toContain('hunter2');
+  });
+
   it('takes a time as long ago, 30s, 5m or 2h, for logs and crashes alike', async () => {
     const device = new FakeDevice();
     const { call } = await connect(device);

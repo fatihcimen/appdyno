@@ -117,7 +117,7 @@ The Inspector (⌥⌘I) is the system's own, 320 points wide and edge to edge, a
 - It follows the app in front as Performance does, asking every 5 s, and starts over for another app. An app that is not a person's own, or not on the server's list of apps, is named and nothing is read.
 - It has a level from Verbose to Errors, a search, Pause and Resume, which reads on from where it stopped, Copy, which takes the whole lines a selection touches, and Clear, which empties the view and never the device's log.
 - **Crashes**, beside it, lists the app's last 5 reports as `read_logs` with `source: crashes` gives them, each opening to its first lines and the path of the whole report on this Mac.
-- The log is read every 2 s only while the pane shows and is not paused, and nothing is left running. An iPhone's running app has no log this Mac can read, and the pane says so, with what can.
+- The log is read every 2 s only while the pane shows and is not paused, and nothing is left running. An iPhone's app log comes by the phone's log relay, from the session's first launch or read of the app, and the pane says from when; where the relay cannot be followed, the pane says so, with what can.
 
 #### Network
 
