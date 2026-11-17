@@ -48,6 +48,24 @@ const byDevice = (d: Device, target: Selector | { ref: string }): Promise<Outcom
   d.aim(target, { waitMs: 0 }).then(({ point }: Aimed) => point, refusal);
 
 describe('a tool and a device opened from code', () => {
+  it('say alike what is drawn over a target: the device in its aim, the tool in its answer', async () => {
+    device = new FakeDevice(SERIAL);
+    device.screen = 'tabs';
+    const opened = await openDevice(SERIAL, { app: 'dev.app', share: true });
+    const aimed = await opened.aim({ text: 'Siparişler' }, { waitMs: 0 });
+    await opened.close();
+    expect(aimed).toMatchObject({ why: 'covered', other: { label: 'Hesap' } });
+    const tools = connect({ device: SERIAL, app: 'dev.app', share: true });
+    try {
+      const { text } = await tools.tool('tap_screen', { selector: { text: 'Siparişler' } });
+      expect(text).toContain(
+        `, whose middle is ${String(aimed.other?.ref)} "Hesap"'s, which may take the touch`,
+      );
+    } finally {
+      await tools.close();
+    }
+  });
+
   let points = 0;
 
   it.each(Object.keys(SCREENS))('aim at the same point on the screen %s', async (screen) => {

@@ -8,6 +8,7 @@ import {
   refName,
   seek,
   touchPoint,
+  withFamily,
   type Reads,
   type Screen,
   type ScreenElement,
@@ -113,8 +114,11 @@ export const partly = (e: ScreenElement, sel: SelectorOf) =>
     ? ` (only a part of its words: nothing here reads ${JSON.stringify(sel.text)} alone)`
     : '';
 
-/** An element as a touch aims at it; the keyboard is listed whole, and a touch on it would type one key. */
-function aimedAt(e: ScreenElement, clean: Words['clean'], list: ScreenElement[]) {
+/**
+ * An element as a touch aims at it, on the read it was found on; the keyboard is listed whole, and a touch on it would
+ * type one key.
+ */
+function aimedAt(e: ScreenElement, clean: Words['clean'], screen: Screen) {
   if (e.ref === KEYBOARD_REF)
     throw new ToolError(
       `${KEYBOARD_REF} is the on-screen keyboard: type_text types, press_key enter presses its return key, and press_key hide_keyboard closes it`,
@@ -123,7 +127,11 @@ function aimedAt(e: ScreenElement, clean: Words['clean'], list: ScreenElement[])
       false,
     );
   const named = (c: ScreenElement) => refName(c.ref, shownLabel(c, clean));
-  const { point, why, other } = touchPoint(e, list);
+  // what the tree tells of each, which says what is drawn over what, as a device opened from code has it
+  const listed = screen.list.indexOf(e);
+  const family = withFamily(screen.list, screen.elements);
+  const twin = family[listed];
+  const { point, why, other } = twin ? touchPoint(twin, family) : touchPoint(e, screen.list);
   if (!why || !other) return { point, name: named(e) };
   const note = {
     own: ` by its own ${other.role} ${named(other)}`,
@@ -159,7 +167,7 @@ export async function aim(s: Session, a: Aim, words: Words): Promise<Aimed> {
     NO_MATCH_WAIT_MS,
   );
   if ('element' in got) {
-    const aimed = aimedAt(got.element, clean, got.list);
+    const aimed = aimedAt(got.element, clean, got.screen);
     if (!a.selector || a.ref) return aimed;
     return {
       ...aimed,

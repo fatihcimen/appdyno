@@ -207,7 +207,7 @@ Metin, `selector` ile `read_screen`'deki gibi büyük-küçük harfe ve aksanlar
 
 ### Dokunuş nereye düşer
 
-Öğesini, kaydırmalarının yeni şeyleri getirdiği kenarın, benzer komşularının gösterdiğinin yarısından azına kestiği halde bulan `until` ile bir `swipe_screen` bir kez daha kaydırır, çünkü bu kadar azına dokunulamaz. Ortası, başka sözcükleri olan daha küçük bir denetimin olduğu bir denetime dokunuş, bir mini oynatıcının Pause'u gibi, onun o denetimden uzak bir noktasına gider ve nereye gittiğini söyler, uzak bir nokta yoksa ortanın kimin olduğunu söyler; kendi anahtarını tutan bir anahtar satırına, SwiftUI'ın Toggle'ı gibi, o anahtardan dokunulur.
+Öğesini, kaydırmalarının yeni şeyleri getirdiği kenarın, benzer komşularının gösterdiğinin yarısından azına kestiği halde bulan `until` ile bir `swipe_screen` bir kez daha kaydırır, çünkü bu kadar azına dokunulamaz. Ortası, başka sözcükleri olan daha küçük bir denetimin olduğu bir denetime dokunuş, bir mini oynatıcının Pause'u gibi, onun o denetimden uzak bir noktasına gider ve nereye gittiğini söyler, uzak bir nokta yoksa ortanın kimin olduğunu söyler; ortasını üstünde çizilen bir başkasının tuttuğu bir denetime, altına kaydırılmış bir satırın üstündeki bir sekme çubuğu gibi, yine ortasından dokunulur ve cevap dokunuşu o başkasının alabileceğini söyler; kendi anahtarını tutan bir anahtar satırına, SwiftUI'ın Toggle'ı gibi, o anahtardan dokunulur.
 
 ### Eşleşme yoksa ya da birden çoksa
 

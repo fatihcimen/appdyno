@@ -207,7 +207,7 @@ Text matches as `read_screen` with `selector` does, without case or accents ("İ
 
 ### Where the touch lands
 
-A `swipe_screen` with `until` that finds its element cut by the edge its swipes bring things in from, to less than half of what its like neighbours show, swipes once more, as so little of it takes no touch. A touch on a control whose middle is a smaller control of other words, as a mini player's Pause, goes to a point of it clear of that one and says where, or says whose middle it is where none is clear; a switch row that holds its own switch, as SwiftUI's Toggle, is touched on that switch.
+A `swipe_screen` with `until` that finds its element cut by the edge its swipes bring things in from, to less than half of what its like neighbours show, swipes once more, as so little of it takes no touch. A touch on a control whose middle is a smaller control of other words, as a mini player's Pause, goes to a point of it clear of that one and says where, or says whose middle it is where none is clear; a control whose middle another drawn over it holds, as a tab bar over a row scrolled under it, is touched at its middle still, and the answer says that one may take the touch; a switch row that holds its own switch, as SwiftUI's Toggle, is touched on that switch.
 
 ### No match, or several
 

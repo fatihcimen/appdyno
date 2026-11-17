@@ -101,6 +101,11 @@ export const SCREENS: Record<string, Node[]> = {
     { c: 'android.widget.Button', t: 'Form', b: [0, 300, 1080, 400], f: 19, go: 'form' },
     { c: 'android.widget.Button', t: 'İzin', b: [0, 500, 1080, 600], f: 19, go: 'permission' },
   ],
+  // a row scrolled under a bar of tabs, which the tree has after the list, so it is drawn over it
+  tabs: [
+    { c: 'android.widget.Button', t: 'Siparişler', b: [0, 2150, 1080, 2350], f: 19 },
+    { c: 'android.widget.Button', t: 'Hesap', b: [400, 2200, 800, 2400], f: 19 },
+  ],
   form: FORM,
   sent: [...FORM, { t: 'Gönderildi', id: 'dev.app:id/result', b: [0, 700, 1080, 800] }],
 };

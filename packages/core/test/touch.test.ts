@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
   byRef,
@@ -106,6 +107,52 @@ describe('where a touch on an element goes', () => {
       why: 'covered',
       other: wide,
     });
+  });
+
+  it('stays at the middle where a control drawn over it has it, and says whose it is', () => {
+    // a row scrolled under a bar of tabs, which comes after the list in the tree's order, so it is drawn over it
+    const row = el('@row', 'Orders', [0, 2150, 1080, 200], { order: 3 });
+    const tab = el('@tab', 'Account', [400, 2200, 400, 200], { order: 7 });
+    expect(touchPoint(row, [row, tab])).toEqual({
+      point: { x: 540, y: 2250 },
+      why: 'covered',
+      other: tab,
+    });
+    // a field takes the touch as a control does; the last drawn of several is on top
+    const field = el('@field', 'Search', [300, 2210, 600, 100], {
+      order: 9,
+      role: 'textField',
+      flags: [],
+    });
+    expect(touchPoint(row, [row, tab, field]).other).toBe(field);
+    // drawn before it, inside it, taking no touch, or the row again in its very box, it says nothing
+    for (const c of [
+      { ...tab, order: 1 },
+      { ...tab, parent: 0 },
+      { ...tab, flags: [] },
+      { ...tab, rect: row.rect },
+    ])
+      expect(touchPoint(row, [row, c]).why).toBeUndefined();
+    // a list with no order says nothing of what is on top
+    const bare = { ...row, order: undefined };
+    expect(touchPoint(bare, [bare, tab]).why).toBeUndefined();
+  });
+
+  it("is said of the rows Health's search bar is drawn over, as an iPhone 17 simulator on iOS 26.5 reads them", () => {
+    const { elements } = JSON.parse(
+      readFileSync(new URL('fixtures/health-search.json', import.meta.url), 'utf8'),
+    ) as { elements: ScreenElement[] };
+    const covered = elements.flatMap((e) => {
+      const { why, other } = touchPoint(e, elements);
+      return why && other ? [`${e.role} ${e.label} ${why} by ${other.role} ${other.label}`] : [];
+    });
+    expect(covered).toEqual([
+      'text Tab Bar covered by textField Health',
+      'cell Symptoms covered by textField Health',
+      'image figure.arms.open.and.exclamationmark.magnifyingglass covered by button Summary',
+      'text Symptoms covered by textField Health',
+      'image Forward covered by textField Health',
+    ]);
   });
 
   it('is the own switch of a switch row, whose middle is its label', () => {

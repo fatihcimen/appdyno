@@ -2,10 +2,10 @@ import type { Point } from '@appdyno/protocol';
 import type { Rect, UiElement } from './elements.js';
 import { bare, type ScreenElement } from './model.js';
 
-/** What the rules of a touch read of an element. */
+/** What the rules of a touch read of an element: `order` and `parent` where `withFamily` gave them. */
 export type Touchable = Pick<
   ScreenElement,
-  'role' | 'label' | 'whole' | 'rect' | 'x' | 'y' | 'flags'
+  'role' | 'label' | 'whole' | 'rect' | 'x' | 'y' | 'flags' | 'order' | 'parent'
 >;
 
 /** `a` lies wholly inside `b`, or stands out of it by no more than `slack`. */
@@ -117,8 +117,8 @@ const holds = (r: Rect, p: Point) =>
 /**
  * Where a touch on an element goes. `own`: on its own switch, `other`, where the row's middle is its label, as is a
  * cell's that holds one switch. `clear`: at a point clear of `other`, a smaller control of other words at its middle,
- * which would take the touch (a mini player's Pause). `covered`: at its middle still, as no point of it is clear of
- * such controls, and `other` may take the touch.
+ * which would take the touch (a mini player's Pause). `covered`: at its middle still, and `other` may take the touch:
+ * no point of it is clear of such controls, or `other` is drawn over it there, as a search bar over a row under it.
  */
 export type TouchPoint<E extends Touchable = ScreenElement> = {
   point: Point;
@@ -165,9 +165,48 @@ function ownPoint<E extends Touchable>(e: E, list: E[]): TouchPoint<E> | undefin
     : { point: { x: e.x, y: e.y }, why: 'covered', other: over };
 }
 
-/** Where a touch on `e`, one of `list`, goes: a point of its own where its middle is another control's, else `landing`. */
-export const touchPoint = <E extends Touchable>(e: E, list: E[]): TouchPoint<E> =>
-  ownPoint(e, list) ?? { point: landing(e, list) };
+const sameBox = (a: Rect, b: Rect) =>
+  a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height;
+
+/**
+ * The control drawn over `e` at `p`, the last drawn where several are: one that takes a touch, as a field does, comes
+ * after `e` in its tree's order (`order`), and is not inside it (`parent`), nor `e` again in the same box, as a row and
+ * the button of its words at its very place are one. None where the list has no order: its place in the list says
+ * nothing of what is on top, as a read lists a tree level by level.
+ */
+function drawnOver<E extends Touchable>(e: E, list: E[], p: Point): E | undefined {
+  const at = e.order;
+  if (at === undefined || e.flags.includes('web')) return undefined;
+  const inside = (c: E) => {
+    for (let up = c.parent; up !== undefined; up = list[up]?.parent)
+      if (list[up] === e) return true;
+    return false;
+  };
+  let top: E | undefined;
+  for (const c of list)
+    if (
+      c.order !== undefined &&
+      c.order > Math.max(at, top?.order ?? at) &&
+      (c.flags.includes('clickable') || c.role === 'textField') &&
+      holds(c.rect, p) &&
+      !sameBox(c.rect, e.rect) &&
+      !inside(c)
+    )
+      top = c;
+  return top;
+}
+
+/**
+ * Where a touch on `e`, one of `list`, goes: a point of its own where its middle is another control's, else `landing`,
+ * with what is drawn over it there. The point does not move for that: a touch that lands today lands there still.
+ */
+export function touchPoint<E extends Touchable>(e: E, list: E[]): TouchPoint<E> {
+  const own = ownPoint(e, list);
+  if (own) return own;
+  const point = landing(e, list);
+  const over = drawnOver(e, list, point);
+  return over ? { point, why: 'covered', other: over } : { point };
+}
 
 /** An element as an answer names it: its ref and its words. */
 export const refName = (ref: string, words: string) => `${ref} ${JSON.stringify(words)}`;
