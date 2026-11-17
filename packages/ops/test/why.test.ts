@@ -205,6 +205,7 @@ describe('the gate, asked why', () => {
     expect(same.data.exitCode).toBe(0);
     expect(answers(same.data)[0]?.status).toBe('clear');
     expect(same.text).toContain('no regression');
+    expect(same.text.split('\n')[0]).toBe('PASS');
     expect(t.looks).toEqual([]);
 
     t.device.formMs = 1_100;
@@ -213,6 +214,7 @@ describe('the gate, asked why', () => {
     const r = await why(t);
     expect(r.data.exitCode).toBe(1);
     expect(r.data.failed).toBe(true);
+    expect(r.text.split('\n')[0]).toMatch(/^REGRESSION: regression /);
     const f = finding(r.data);
     expect(f.place).toBe(STEP);
     expect(f.causes[0]).toMatchObject({ kind: 'function', name: 'knownCost' });
@@ -367,8 +369,13 @@ describe('the gate, asked why', () => {
       t.call('compare_performance', { action: 'why', scenario: SCENARIO, format });
     const json = await asked('json');
     expect(json.data.exitCode).toBe(1);
-    const held = JSON.parse(json.text) as { failed: boolean; answers: GateAnswer[] };
+    const held = JSON.parse(json.text) as {
+      failed: boolean;
+      outcome: string;
+      answers: GateAnswer[];
+    };
     expect(held.failed).toBe(true);
+    expect(held.outcome).toBe('regression');
     expect(held.answers[0]?.findings[0]?.place).toBe(STEP);
     const junit = await asked('junit');
     expect(junit.data.exitCode).toBe(1);
@@ -507,9 +514,12 @@ describe('the gate, asked why', () => {
     await measure();
     t.looks.length = 0;
     const r = await why(t);
-    expect(r.data.exitCode).toBe(1);
+    expect(r.data.exitCode).toBe(3);
+    expect(r.data.outcome).toBe('inconclusive');
+    expect(r.text.split('\n')[0]).toMatch(/^INCONCLUSIVE: noisy /);
     expect(answers(r.data)[0]?.status).toBe('noisy');
     expect(answers(r.data)[0]?.notes.join()).toContain('a change under noise, not called');
+    expect(r.text).toContain('to decide: measure again once this Mac and the device are quiet');
     expect(t.looks).toEqual([]);
   });
 

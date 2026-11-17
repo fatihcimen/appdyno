@@ -102,13 +102,19 @@ describe('a run under way', () => {
       return said.at(-1)?.run.verdict;
     };
     const line = 'a launch-cold on c (run 1, now)\n  ';
-    expect(await gate(`${line}regression  launch: 900 ms against 300 ms`, 1)).toBe('regression');
-    expect(await gate(`${line}over budget launch: 900 (500)`, 1)).toBe('regression');
-    const cannot = `${line}noisy       launch: 9 ms\nthe gate could not judge 1 of these: no pass`;
-    expect(await gate(cannot, 1)).toBe('unjudged');
-    const few = `${line}few-samples launch: 9 ms\nthe gate could not judge 1 of these: no pass`;
-    expect(await gate(few, 0)).toBe('unjudged');
-    expect(await gate(`${line}ok          launch: 300 ms against 300 ms`, 0)).toBe('clear');
+    const worse = `REGRESSION: regression launch in a launch-cold: +600 ms\n${line}regression  launch: 900 ms against 300 ms`;
+    expect(await gate(worse, 1)).toBe('regression');
+    const over = `REGRESSION: over-budget launch in a launch-cold: 900 (max 500)\n${line}over budget launch: 900 (max 500)`;
+    expect(await gate(over, 1)).toBe('regression');
+    const cannot = `INCONCLUSIVE: noisy launch in a launch-cold: measure again\n${line}noisy       launch: 9 ms`;
+    expect(await gate(cannot, 3)).toBe('unjudged');
+    // its own word, whatever --inconclusive made of the exit code
+    expect(await gate(cannot, 0)).toBe('unjudged');
+    expect(await gate(`PASS\n${line}ok          launch: 300 ms against 300 ms`, 0)).toBe('clear');
+    // a command that failed before it judged anything said no word of the gate's: no regression is not among them
+    expect(
+      await gate('NOT_FOUND: no measured runs: run a perf_ operation first', 1),
+    ).toBeUndefined();
   });
 
   it('shows a person the words in a runner progress, not its JSON', async () => {

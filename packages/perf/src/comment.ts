@@ -1,7 +1,8 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
-import { answerOf, type GateAnswer, type GateStatus } from './answer.js';
+import { answerOf, type GateAnswer } from './answer.js';
 import { answerMarkdown } from './answer-text.js';
+import { OUTCOME_OF, STATUSES, type GateStatus, type Outcome } from './outcome.js';
 import { reportKey } from './report.js';
 import {
   latestRuns,
@@ -14,16 +15,6 @@ import {
 
 /** A pull request's comment holds 65,536 characters at most, and the body is cut well under it. */
 const MOST_CHARACTERS = 60_000;
-
-const ORDER: GateStatus[] = [
-  'regression',
-  'over-budget',
-  'noisy',
-  'refused',
-  'few-samples',
-  'no-baseline',
-  'clear',
-];
 
 /** Each key's newest run as the gate reads it, with what `perf why` kept of that very run. No device is touched. */
 export async function gateAnswers(
@@ -40,26 +31,46 @@ export async function gateAnswers(
     const kept = await loadAnswer(dir, key);
     answers.push(kept?.run === report.run ? kept : answerOf(report, run, baseline));
   }
-  return answers.toSorted((a, b) => ORDER.indexOf(a.status) - ORDER.indexOf(b.status));
+  return answers.toSorted((a, b) => STATUSES.indexOf(a.status) - STATUSES.indexOf(b.status));
 }
+
+const outcomeOfAnswer = (a: GateAnswer) => OUTCOME_OF[a.status];
 
 /** Only what the gate called reads as called: a run under noise or with no baseline is no pass, here of all places. */
 const headline = (answers: GateAnswer[]) => {
   const all = answers.length;
-  const scenarios = all === 1 ? 'scenario' : 'scenarios';
+  const of = (n: number) => `${n} of ${all} ${all === 1 ? 'scenario' : 'scenarios'}`;
   const count = (status: GateStatus) => answers.filter((a) => a.status === status).length;
+  const open = answers.filter((a) => outcomeOfAnswer(a) === 'inconclusive').length;
   if (all === 0) return 'no measured run';
-  if (count('regression')) return `${count('regression')} of ${all} ${scenarios} got worse`;
-  if (count('over-budget')) return `${count('over-budget')} of ${all} ${scenarios} over budget`;
-  const open = all - count('clear');
+  const worse = count('regression')
+    ? `${of(count('regression'))} got worse`
+    : count('over-budget')
+      ? `${of(count('over-budget'))} over budget`
+      : undefined;
+  if (worse) return open ? `${worse}; ${open} could not be decided` : worse;
   return open
-    ? `${open} of ${all} ${scenarios} not called`
-    : `no regression in ${all} ${scenarios}`;
+    ? `${of(open)} could not be decided`
+    : `no regression in ${all} ${all === 1 ? 'scenario' : 'scenarios'}`;
 };
 
-/** A pull request's comment as Markdown: every word that comes from the app is escaped by `answerMarkdown`. */
+const UNDECIDED = `## Could not decide
+
+Neither slower nor a pass: each says why, and what would decide it.`;
+
+/**
+ * A pull request's comment as Markdown: what got worse first, and what the gate could not decide under a heading of its
+ * own, as it is neither. Every word that comes from the app is escaped by `answerMarkdown`.
+ */
 export function commentOf(answers: GateAnswer[]): string {
-  const body = [`## appdyno: ${headline(answers)}`, ...answers.map(answerMarkdown)].join('\n\n');
+  const part = (o: Outcome) => answers.filter((a) => outcomeOfAnswer(a) === o).map(answerMarkdown);
+  const open = part('inconclusive');
+  const body = [
+    `## appdyno: ${headline(answers)}`,
+    ...part('regression'),
+    ...part('pass'),
+    ...(open.length ? [UNDECIDED, ...open] : []),
+  ].join('\n\n');
   return body.length <= MOST_CHARACTERS
     ? `${body}\n`
     : `${body.slice(0, MOST_CHARACTERS)}\n\nCut here: the kept answers hold the rest.\n`;

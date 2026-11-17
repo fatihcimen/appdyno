@@ -1,8 +1,8 @@
 # A performance gate on a pull request: copy this file to .github/workflows/perf-gate.yml and set the values under `env`.
 #
-# It has run as it is on GitHub's macos-latest runner (Xcode 26.6, an iPhone 17 simulator on iOS 26.5): a pull request
-# that changed no code passed, and one that made a step slower failed as a regression at that step. If it fails on
-# yours, please report it.
+# It has run on GitHub's macos-latest runner (Xcode 26.6, an iPhone 17 simulator on iOS 26.5): a pull request that
+# changed no code passed, and one that made a step slower failed as a regression at that step. The gate's exit code is
+# read in its last steps since, and those ran on a Mac, not on a GitHub runner. If it fails on yours, please report it.
 #
 # REAL MEASUREMENT NEEDS A REAL DEVICE. This job runs on a simulator: its numbers are relative to the runner they were
 # read on, and real frame rates, frozen frames, hitches and energy need a phone. What it can do is catch a change between
@@ -12,8 +12,10 @@
 # appdyno has no service and no token: it writes a file, and this job posts that file with the repository's own token.
 # A pull request from a fork gets a token that cannot comment: the comment is then only in the job's artifacts.
 #
-# A change the gate could not judge fails the job, as a judgement that never happened must not go green: `noisy`, seen
-# under load, says to measure again, and `few-samples`, with too little to call it, to measure more.
+# The gate exits 0 with no regression, 1 on a regression or a broken budget, and 3 on a change it could not decide:
+# `noisy`, seen under load, says to measure again, `few-samples`, with too little to call it, to measure more. That
+# fails the job too, as a judgement that never happened must not go green, but in a step of its own, so that nobody
+# reads it as slower. `perf why --inconclusive pass` would let it through, and `--inconclusive fail` exits 1 for it.
 #
 # An Android emulator needs a hypervisor, which GitHub's arm64 macOS runners do not give, and `macos-latest` is one of
 # those. For Android use an Intel macOS label or a Mac of your own, boot an AVD with `-gpu host` where this boots a
@@ -99,10 +101,13 @@ jobs:
           sh "$RUNNER_TEMP/settle"
           $APPDYNO test "$FLOW" --device "$UDID" --measure --iterations 7
 
+      # Its exit code is kept for the last steps, and the step itself passes, so that the comment is written.
       - name: The gate, and on a regression its cause
         id: gate
-        continue-on-error: true
-        run: $APPDYNO perf why --app "$APP" --device "$UDID"
+        run: |
+          code=0
+          $APPDYNO perf why --app "$APP" --device "$UDID" || code=$?
+          echo "code=$code" >> "$GITHUB_OUTPUT"
 
       - name: The comment, as a file
         if: always()
@@ -131,6 +136,13 @@ jobs:
           PR: ${{ github.event.pull_request.number }}
         run: gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --body-file perf-comment.md
 
-      - name: Fail on a regression, a broken budget or a change it could not judge
-        if: steps.gate.outcome == 'failure'
+      # 1 is also what a call refused before the gate judged anything exits with: its words are in the gate's log.
+      - name: Fail on a regression or a broken budget
+        if: steps.gate.outputs.code != '0' && steps.gate.outputs.code != '3'
         run: exit 1
+
+      - name: Fail as not decided, which is neither slower nor a pass
+        if: steps.gate.outputs.code == '3'
+        run: |
+          echo "::warning title=Performance gate::could not decide: the comment says why, and what would decide it"
+          exit 3

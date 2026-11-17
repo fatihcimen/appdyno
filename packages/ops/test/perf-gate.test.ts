@@ -71,6 +71,8 @@ const text = (r: { blocks: { type: string; text?: string }[] }) =>
 const gateJson = (r: Parameters<typeof text>[0]) =>
   JSON.parse(text(r)) as {
     failed: boolean;
+    outcome: string;
+    reasons: string[];
     reports: { scenario: string; deviceClass: string; comparisons: { verdict: string }[] }[];
   };
 
@@ -88,16 +90,22 @@ describe('the gate', () => {
     const same = await ops.gate.handler({ action: 'compare', format: 'text', last: 1 });
     expect(text(same)).toMatch(/^\s+ok\s+launch\.ttid_ms/m);
     expect(same.data.exitCode).toBe(0);
+    expect(same.data).toMatchObject({ outcome: 'pass', reasons: [] });
+    expect(text(same).split('\n')[0]).toBe('PASS');
 
     startup.ms = 900;
     await ops.launch.handler({ mode: 'cold', repeats: 5 });
     const worse = await ops.gate.handler({ action: 'compare', format: 'text', last: 1 });
     expect(text(worse)).toMatch(/regression\s+launch\.ttid_ms: 902.5 ms against 502.5/);
     expect(worse.data.exitCode).toBe(1);
+    expect(worse.data.outcome).toBe('regression');
+    expect(text(worse).split('\n')[0]).toMatch(
+      /^REGRESSION: regression launch\.ttid_ms in dev\.appdyno\.fixture launch-cold: \+400/,
+    );
     const junit = await ops.gate.handler({ action: 'compare', format: 'junit', last: 1 });
     expect(text(junit)).toContain('<failure message="regression');
     const json = await ops.gate.handler({ action: 'compare', format: 'json', last: 1 });
-    expect(gateJson(json).failed).toBe(true);
+    expect(gateJson(json)).toMatchObject({ failed: true, outcome: 'regression' });
 
     writeFileSync(
       join(project, 'budgets.json'),
@@ -249,10 +257,16 @@ describe('the gate', () => {
     const said = await asked('text');
     expect(text(said)).toMatch(/few-samples\s+launch\.ttid_ms/);
     expect(text(said)).toMatch(/^the gate could not judge \d+ of these: this is no pass/m);
-    expect(said.data.exitCode).toBe(1);
+    expect(said.data.exitCode).toBe(3);
     expect(said.data.failed).toBe(true);
-    expect(gateJson(await asked('json')).failed).toBe(true);
-    expect(text(await asked('junit'))).toContain('<failure message="few-samples');
+    expect(said.data.outcome).toBe('inconclusive');
+    expect(text(said).split('\n')[0]).toMatch(
+      /^INCONCLUSIVE: few-samples launch\.ttid_ms in dev\.appdyno\.fixture launch-cold: the baseline has 1 of the 3 runs/,
+    );
+    expect(gateJson(await asked('json'))).toMatchObject({ failed: true, outcome: 'inconclusive' });
+    const junit = text(await asked('junit'));
+    expect(junit).toContain('<skipped message="inconclusive: few-samples');
+    expect(junit).not.toContain('<failure');
   });
 
   it('takes a change it saw under noise for no pass, and says to measure again', async () => {
@@ -272,10 +286,14 @@ describe('the gate', () => {
       /^the gate could not judge \d+ of these: measured under load or noise/m,
     );
     expect(text(said)).toContain('measure again');
-    expect(said.data.exitCode).toBe(1);
+    expect(said.data.exitCode).toBe(3);
     expect(said.data.failed).toBe(true);
+    expect(said.data.reasons).toEqual([
+      'noisy launch.ttid_ms in dev.appdyno.fixture launch-cold: measured with hot-device: measure again',
+      'few-samples launch.worst_cold_ms in dev.appdyno.fixture launch-cold: 1 against 3 samples: at least 5 each are needed to call it',
+    ]);
     expect(gateJson(await asked('json')).failed).toBe(true);
-    expect(text(await asked('junit'))).toContain('<failure message="noisy');
+    expect(text(await asked('junit'))).toContain('<skipped message="inconclusive: noisy');
   });
 
   it('says which classes have runs when the one asked for has none', async () => {

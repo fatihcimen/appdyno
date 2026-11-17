@@ -28,7 +28,7 @@ Bir kapı, bir çalıştırmayı daha önce sakladığınızla karşılaştırı
 appdyno measure-performance launch --app A --mode cold --repeats 6  # üç kez, sonra:
 appdyno perf baseline --app A --last 3
 appdyno measure-performance launch --app A --mode cold --repeats 6  # değişikliğinizden sonra
-appdyno perf compare --app A                                        # gerilemede 1 ile çıkar
+appdyno perf compare --app A                                        # gerilemede 1, karar veremezse 3 ile çıkar
 ```
 
 Ajanınız üzerinden `baseline` ile `measure_performance launch` üç çalıştırmayı ölçer ve onları tek çağrıda baseline olarak saklar. Diğer her çalıştırmanın yanıtındaki `next` satırı, çalıştırmanın ne olarak saklandığını ve onu hangi çağrının baseline yapacağını söyler: tek bir çalıştırma baseline değildir.
@@ -48,7 +48,7 @@ Ajanınız üzerinden "cold launch'ı 200 ms'nin altında tut", `kind` ve `max` 
   <img src="../images/perf-gate.tr.svg" alt="Kapı nasıl karar verir: sırayla yedi soru, her biri bir kararla biter: new, refused, ok, few-samples, improvement, noisy ya da regression">
 </picture>
 
-Karar veremeyen bir kapı geçit vermez. `few-samples`, `noisy` ve `refused`, üçü de 1 ile çıkar; ne baseline'ı ne bütçesi olan bir senaryo da öyle. Her biri ne yapılacağını söyler. Yöntem ve neden üç testin de gerektiği [Kapı](../reference/perf.tr.md#kapı) bölümünde.
+Bir kapı üç sonuçtan birine varır ve hangisi olduğunu ilk satırında söyler: `PASS` (0 ile çıkar), bir gerilemede ya da aşılan bir bütçede `REGRESSION` (1 ile çıkar), karar veremediğinde `INCONCLUSIVE` (3 ile çıkar). Karar veremeyen bir kapı geçit vermez, ama bu bir gerileme de değildir: `few-samples`, `noisy` ve `refused` 3 ile çıkar; ne baseline'ı ne bütçesi olan bir senaryo da öyle. Her biri nedenini ve neyin karar verdireceğini söyler. Bir yerdeki gerileme kazanır: bir senaryo yavaşlamış, bir başkası kararsızsa 1 ile çıkar. İki durum isteyen bir pipeline için `--inconclusive fail`, 3 yerine 1 ile, `--inconclusive pass` 0 ile çıkar. Yöntem ve neden üç testin de gerektiği [Kapı](../reference/perf.tr.md#kapı) bölümünde.
 
 ## Neden kötüleşti
 
@@ -69,7 +69,7 @@ appdyno perf compare --app A --scenario journey-flows-login       # 1 ile çıka
 
 [`perf-gate.yml`](../examples/perf-gate.yml), `.github/workflows/perf-gate.yml` konumuna kopyalanacak bir job'dır. `env` altındaki değerleri ayarlayın: uygulama, flow, simulator ve uygulamanın nasıl derlendiği.
 
-Job olduğu gibi GitHub'ın `macos-latest` runner'ında, Xcode 26.6 ve iOS 26.5'li bir iPhone 17 simulator'ıyla çalıştı: hiç kod değiştirmeyen bir pull request gerileme olmadan geçti, bir adımı yavaşlatan bir pull request ise job'ı o adımda, adıyla bir gerileme olarak başarısız kıldı. Sizinkinde başarısız olursa lütfen bildirin.
+Job GitHub'ın `macos-latest` runner'ında, Xcode 26.6 ve iOS 26.5'li bir iPhone 17 simulator'ıyla çalıştı: hiç kod değiştirmeyen bir pull request gerileme olmadan geçti, bir adımı yavaşlatan bir pull request ise job'ı o adımda, adıyla bir gerileme olarak başarısız kıldı. Son adımları o zamandan beri kapının çıkış kodunu okuyor ve bunlar bir GitHub runner'ında değil, bir Mac'te çalıştı. Sizinkinde başarısız olursa lütfen bildirin.
 
 Job, simulator'lı bir macOS runner'ında çalışır, bu yüzden sayıları o runner'a göredir. Yaptığı iş, tek bir makinede iki build arasındaki bir değişikliği yakalamak ve nedenini söylemektir.
 
@@ -77,15 +77,16 @@ Pull request'in base'ini ve head'ini tek bir job'da ölçer, çünkü başka bir
 
 1. base'i derler, baseline'da üç çalıştırma olana kadar flow'u ölçer ve [referansı](../reference/perf.tr.md#neden-kötüleşti) alır;
 2. head'i derler ve flow'u ölçer;
-3. `appdyno perf why`; bir gerilemede, aşılan bir bütçede ya da karar veremediği bir değişiklikte (`few-samples`, `noisy`, `refused` ya da hiç baseline yoksa) job'ı en sonda başarısız kılar;
+3. `appdyno perf why`; job onun çıkış kodunu saklar;
 4. kapı ne demiş olursa olsun `appdyno perf comment --out perf-comment.md`;
-5. o dosyayı yükler ve `gh pr comment` ile, deponun kendi token'ıyla gönderir.
+5. o dosyayı yükler ve `gh pr comment` ile, deponun kendi token'ıyla gönderir;
+6. job'ı o çıkış koduna göre, her biri için ayrı bir adımda başarısız kılar: bir gerilemede ya da aşılan bir bütçede 1, karar veremediği bir değişiklikte (`few-samples`, `noisy`, `refused` ya da hiç baseline yoksa) 3. Bu da geçit olmadığı için başarısız kılar, ama bunun bir gerileme olmadığını söyleyen bir uyarıyla. Yorum, karar veremediklerini kendi başlığı altına, "Could not decide" altına koyar; her birinde neyin karar verdireceği yazar.
 
 appdyno'nun servisi de token'ı da yoktur ve hiçbir şey göndermez. Bir dosya yazar, onu sizin job'ınız gönderir. Bir fork'tan gelen pull request yorum yapamayan bir token alır, bu yüzden orada yorum yalnızca job'ın artifact'lerindedir. Her çalıştırma yeni bir yorum yazar, çünkü `gh pr comment --edit-last` token'ın son yorumunu düzenler, bu yorum da başka bir workflow'a ait olabilir.
 
 ### Bir runner'dan ne beklenir
 
-- Yük altında görülen bir değişiklik `noisy` sayılır, job'ı başarısız kılar ve yanıt yeniden ölçmenizi söyler. Yük altındaki bir çalıştırma baseline olarak reddedilir.
+- Yük altında görülen bir değişiklik `noisy` sayılır: 3 ile çıkar, job'ı yavaşlamış olarak değil karar verilemedi olarak başarısız kılar ve yanıt yeniden ölçmenizi söyler. Yük altındaki bir çalıştırma baseline olarak reddedilir.
 - GitHub'ın arm64 runner'larında 3 çekirdek vardır, bu da sınırı 2,4 yük yapar; bir build arkasında bundan fazlasını bırakır. Job'ın üç çalıştırma tamamlanana kadar ölçmesinin nedeni budur.
 - Yeni bir simulator başta kendi kendine meşguldür: iOS 27.2 ile bir M5 Pro'da yaklaşık 3 dakika ve 7 çekirdek. Bu yüzden job önce yükün düşmesini bekler, her build'den sonra da yeniden.
 - `macos-latest` bir arm64 runner'ıdır ve [bunlarda iç içe sanallaştırma yoktur](https://docs.github.com/en/actions/reference/runners/github-hosted-runners). Bir Android emulator'ı bir Intel etiketi ya da size ait bir Mac ister.

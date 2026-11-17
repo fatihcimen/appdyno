@@ -261,11 +261,11 @@ describe('what stops the gate', () => {
 
   it('takes two sides that are not alike for no pass, and says how they differ', () => {
     const unlike = report('refused', 'baseline is debug; this run is release');
-    expect(exitCode([unlike])).toBe(1);
+    expect(exitCode([unlike])).toBe(3);
     expect(toText([unlike])).toMatch(
       /^the gate could not judge 1 of these: the two sides are not comparable, baseline is debug; this run is release: this is no pass$/m,
     );
-    expect(toJUnit([unlike])).toContain('<failure message="refused');
+    expect(toJUnit([unlike])).toContain('<skipped message="inconclusive: refused');
   });
 
   it('lets through a step put in, and what got better', () => {
@@ -275,10 +275,12 @@ describe('what stops the gate', () => {
 
   it('takes a scenario with neither a baseline nor a budget for no pass, as nothing judged it', () => {
     const none = { ...(report('new') as object), baselined: false } as never;
-    expect(exitCode([none])).toBe(1);
+    expect(exitCode([none])).toBe(3);
     expect(toText([none])).toContain('the gate could not judge a s: no baseline and no budget');
     expect(gateVerdict(toText([none]))).toBe('unjudged');
-    expect(toJUnit([none])).toContain('name="baseline"><failure');
+    expect(toJUnit([none])).toContain(
+      'name="baseline"><skipped message="inconclusive: no baseline',
+    );
   });
 
   it('reads back in its own words what its text says, which an exit code cannot', () => {
@@ -469,7 +471,7 @@ describe('store and reports', () => {
       exitCode([
         reportKey(key, newest, undefined, [{ kind: 'launch.ttid_ms', max: 1, scenario: 'other' }]),
       ]),
-    ).toBe(1);
+    ).toBe(3);
   });
 
   it('pools the newest runs of a metric', async () => {
@@ -532,7 +534,7 @@ describe('store and reports', () => {
         baseline: 101,
         n: { current: 0, baseline: 9 },
       });
-      expect(exitCode([r])).toBe(1);
+      expect(exitCode([r])).toBe(3);
       const text = toText([r]);
       expect(text).toContain('frames.p95_ms: ? ms against 101 [n 0/9]');
       expect(text).toContain('the gate could not judge 1 of these');
@@ -574,7 +576,7 @@ describe('store and reports', () => {
       expect(c?.verdict).toBe('refused');
       expect(c?.note).toContain('more than one build, release and debug');
     }
-    expect(exitCode([reportKey(key, [newest, debug], undefined, [])])).toBe(1);
+    expect(exitCode([reportKey(key, [newest, debug], undefined, [])])).toBe(3);
     expect(
       must(reportKey(key, [newest], baseline, []).comparisons[0], 'a comparison').verdict,
     ).not.toBe('refused');

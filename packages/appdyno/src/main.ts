@@ -27,7 +27,7 @@ import {
   takeFlag,
 } from '@appdyno/cli';
 import { must } from '@appdyno/core';
-import { writeComment, writeDashboard } from '@appdyno/perf';
+import { exitAs, isInconclusiveAs, writeComment, writeDashboard } from '@appdyno/perf';
 import { ServerContext, opsFor, renamedHint, survey, PUT_BACK_TOOL } from '@appdyno/ops';
 import { runHub, runMirrors } from '@appdyno/hub';
 import { endWithHub, PUT_BACK_AFTER } from './lifetime.js';
@@ -221,6 +221,12 @@ async function operationCommand(command: string | undefined, rest: string[]) {
     err(usage('perf '));
     return 2;
   }
+  // a pipeline's word for a gate that could not decide, which no tool takes: its exit code, 3 unless asked
+  const inconclusive = gate ? takeFlag(rest, 'inconclusive') : undefined;
+  if (inconclusive !== undefined && !isInconclusiveAs(inconclusive)) {
+    err(usage('perf '));
+    return 2;
+  }
   if (gate) rest.push('--action', gate);
   const name = gate ? 'compare-performance' : command;
   const device = deviceFlag(command, rest);
@@ -266,7 +272,8 @@ ${listOf(ops)}`,
   try {
     // piped words are no person: what would ask them is refused, but for --yes
     const ask = process.stdin.isTTY ? askOnTerminal : undefined;
-    return await op.run(rest, { out: (s) => console.log(s), err, ...(ask && { ask }) });
+    const code = await op.run(rest, { out: (s) => console.log(s), err, ...(ask && { ask }) });
+    return exitAs(code, inconclusive);
   } finally {
     ctx.close();
   }

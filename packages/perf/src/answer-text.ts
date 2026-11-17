@@ -1,5 +1,7 @@
-import { WHOLE_RUN, type Finding, type GateAnswer, type GateStatus } from './answer.js';
+import { WHOLE_RUN, type Finding, type GateAnswer } from './answer.js';
+import { MIN_BASELINE_RUNS, MIN_SAMPLES } from './compare.js';
 import { deviceLabel, deviceName, when } from './dashboard/format.js';
+import type { GateStatus } from './outcome.js';
 import { stepName } from './record.js';
 import { comparisonLine } from './report.js';
 
@@ -15,6 +17,15 @@ const STATUS: Record<GateStatus, string> = {
   'few-samples': 'too little to call',
   'no-baseline': 'no baseline yet',
   clear: 'no regression',
+};
+
+/** What would decide what the gate could not, said beside it wherever its answer goes. */
+const TO_DECIDE: Partial<Record<GateStatus, string>> = {
+  noisy: 'measure again once this Mac and the device are quiet, with more repeats',
+  'few-samples': `measure more: ${MIN_SAMPLES} samples a side, against a baseline of ${MIN_BASELINE_RUNS} runs`,
+  refused:
+    'measure the build the baseline was measured on, or take a new baseline: appdyno perf baseline --replace',
+  'no-baseline': 'keep a baseline: appdyno perf baseline',
 };
 
 /** One fact of an answer: text, Markdown and the page each set these their own way, and hold nothing else. */
@@ -36,6 +47,7 @@ export const answerTitle = (a: GateAnswer) =>
 export const answerRows = (a: GateAnswer): Row[] => [
   ...a.findings.flatMap(findingRows),
   ...a.notes.map((text) => ({ label: 'Note', text })),
+  ...[TO_DECIDE[a.status]].flatMap((text) => (text ? [{ label: 'To decide', text }] : [])),
   ...(a.baseline
     ? [
         {

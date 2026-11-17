@@ -12,6 +12,16 @@ import type { Noise, PerfRecord } from './record.js';
 import { median } from './stats.js';
 import type { RunKey } from './store.js';
 import { xmlText } from '@appdyno/core';
+import {
+  EXIT,
+  gateOutcome,
+  judged,
+  NO_BASELINE,
+  outcomeLine,
+  reasonsOf,
+  unjudged,
+  verdictOutcome,
+} from './outcome.js';
 
 /** What one key's newest run says against its baseline and the budgets. */
 export type KeyReport = RunKey & {
@@ -61,35 +71,8 @@ export function reportKey(
   };
 }
 
-/** What lets a gate through; anything else stops it, as a judgement that never happened is no pass. */
-const PASSES: Comparison['verdict'][] = ['ok', 'improvement', 'new'];
-
-const stops = (c: Comparison) => !PASSES.includes(c.verdict);
-
-/**
- * What the gate goes by. A phone's gate goes by the phone: where it called its own numbers, one timed through a loaded Mac
- * is a note and stops nothing. A virtual device's numbers all share the Mac's load, and a phone with none of its own
- * called nothing.
- */
-export const judged = (r: KeyReport) => {
-  const called = r.comparisons.some((c) => !c.throughHost && c.verdict === 'ok');
-  return r.deviceClass.includes('-physical-') && called
-    ? r.comparisons.filter((c) => !(c.throughHost && c.verdict === 'noisy'))
-    : r.comparisons;
-};
-
-const failed = (r: KeyReport) => [...judged(r).filter(stops), ...r.budgets.filter((b) => !b.ok)];
-
-/** A key with numbers and neither a baseline nor a budget was judged by nothing: that is no pass either. */
-const unjudged = (r: KeyReport) =>
-  !r.baselined && r.budgets.length === 0 && r.comparisons.length > 0;
-
-const NO_BASELINE =
-  'no baseline and no budget, so nothing judged it: keep one with `perf baseline`';
-
-/** Non-zero on a regression, a broken budget or a change the gate could not judge. */
-export const exitCode = (reports: KeyReport[]) =>
-  reports.some((r) => failed(r).length || unjudged(r)) ? 1 : 0;
+/** 1 on a regression or a broken budget, 3 on a change the gate could not decide, else 0. */
+export const exitCode = (reports: KeyReport[]) => EXIT[gateOutcome(reports)];
 
 const shown = (x: number | undefined) =>
   x === undefined || Number.isNaN(x) ? '?' : String(Math.round(x * 100) / 100);
@@ -126,6 +109,7 @@ export function toText(reports: KeyReport[]): string {
     ),
   ]);
   return [
+    outcomeLine(reports),
     ...lines,
     ...cannot('few-samples', 'this is no pass, measure more'),
     ...cannot('noisy', 'measured under load or noise, this is no pass, measure again'),
@@ -138,19 +122,29 @@ export function toText(reports: KeyReport[]): string {
   ].join('\n');
 }
 
+const VERDICT_OF = { PASS: 'clear', REGRESSION: 'regression', INCONCLUSIVE: 'unjudged' } as const;
+
 /**
- * What `toText` found, for a window that shows that text and must not call it by the exit code alone: a change the gate
- * could not judge exits 1 as a regression does, and is not one.
+ * What the gate came to by its text's first line, which `perf compare` and `perf why` both open with, for a window that
+ * shows that text. None where there is no such line: a command that failed before it judged anything.
  */
-export const gateVerdict = (text: string): 'regression' | 'unjudged' | 'clear' =>
-  /^\s+(regression|over budget) /m.test(text)
-    ? 'regression'
-    : /^the gate could not judge /m.test(text)
-      ? 'unjudged'
-      : 'clear';
+export const gateVerdict = (text: string) => {
+  const word = /^(PASS|REGRESSION|INCONCLUSIVE)\b/m.exec(text)?.[1] as
+    keyof typeof VERDICT_OF | undefined;
+  return word && VERDICT_OF[word];
+};
 
 export const toJson = (reports: KeyReport[]) =>
-  JSON.stringify({ failed: exitCode(reports) !== 0, reports }, null, 2);
+  JSON.stringify(
+    {
+      failed: exitCode(reports) !== 0,
+      outcome: gateOutcome(reports),
+      reasons: reasonsOf(reports),
+      reports,
+    },
+    null,
+    2,
+  );
 
 export function toJUnit(reports: KeyReport[]): string {
   const suites = reports.map((r) => {
@@ -158,12 +152,15 @@ export function toJUnit(reports: KeyReport[]): string {
     const heard = judged(r);
     const cases = [
       ...r.comparisons.map((c) => {
+        const outcome = heard.includes(c) ? verdictOutcome(c.verdict) : undefined;
         const body =
-          stops(c) && heard.includes(c)
+          outcome === 'regression'
             ? `<failure message="${xmlText(line(c))}"/>`
-            : c.verdict === 'ok' || c.verdict === 'improvement'
-              ? ''
-              : `<skipped message="${xmlText(line(c))}"/>`;
+            : outcome === 'inconclusive'
+              ? `<skipped message="${xmlText(`inconclusive: ${line(c)}`)}"/>`
+              : c.verdict === 'ok' || c.verdict === 'improvement'
+                ? ''
+                : `<skipped message="${xmlText(line(c))}"/>`;
         return `<testcase classname="${name}" name="${xmlText(c.kind)}">${body}</testcase>`;
       }),
       ...r.budgets.map(
@@ -172,11 +169,13 @@ export function toJUnit(reports: KeyReport[]): string {
       ),
       ...(unjudged(r)
         ? [
-            `<testcase classname="${name}" name="baseline"><failure message="${xmlText(NO_BASELINE)}"/></testcase>`,
+            `<testcase classname="${name}" name="baseline"><skipped message="${xmlText(`inconclusive: ${NO_BASELINE}`)}"/></testcase>`,
           ]
         : []),
     ];
-    const failures = failed(r).length + (unjudged(r) ? 1 : 0);
+    const failures =
+      heard.filter((c) => c.verdict === 'regression').length +
+      r.budgets.filter((b) => !b.ok).length;
     return `<testsuite name="${name}" tests="${cases.length}" failures="${failures}">${cases.join('')}</testsuite>`;
   });
   return `<?xml version="1.0" encoding="UTF-8"?>\n<testsuites>${suites.join('')}</testsuites>\n`;

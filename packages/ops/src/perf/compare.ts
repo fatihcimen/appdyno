@@ -24,6 +24,9 @@ import {
   type RunKey,
   reportKey,
   exitCode,
+  gateOutcome,
+  outcomeLine,
+  reasonsOf,
   toJson,
   toJUnit,
   toText,
@@ -331,6 +334,11 @@ export function perfCompareOp(ctx: ServerContext, runner: FlowRunner) {
         }),
       );
       const code = exitCode(reports);
+      const said = {
+        failed: code !== 0,
+        outcome: gateOutcome(reports),
+        reasons: reasonsOf(reports),
+      };
       if (action === 'why') {
         const answers: Awaited<ReturnType<typeof looks.why>>[] = [];
         for (const [i, report] of reports.entries()) {
@@ -341,11 +349,11 @@ export function perfCompareOp(ctx: ServerContext, runner: FlowRunner) {
         await rewriteDashboard(ctx);
         const words =
           format === 'json'
-            ? JSON.stringify({ failed: code !== 0, answers }, null, 2)
+            ? JSON.stringify({ ...said, answers }, null, 2)
             : format === 'junit'
               ? toJUnit(reports)
-              : answers.map(answerText).join('\n\n');
-        return reply(words, { failed: code !== 0, exitCode: code, reports, answers });
+              : [outcomeLine(reports), ...answers.map(answerText)].join('\n\n');
+        return reply(words, { ...said, exitCode: code, reports, answers });
       }
       const out =
         format === 'json'
@@ -353,12 +361,12 @@ export function perfCompareOp(ctx: ServerContext, runner: FlowRunner) {
           : format === 'junit'
             ? toJUnit(reports)
             : toText(reports);
-      if (!set) return reply(out, { failed: code !== 0, exitCode: code, reports });
+      if (!set) return reply(out, { ...said, exitCode: code, reports });
       const held = kinds.has(set.kind)
         ? []
         : [`no run kept here has ${set.kind}: they have ${[...kinds].join(', ')}`];
       return reply([set.line, ...held, out].join('\n'), {
-        failed: code !== 0,
+        ...said,
         exitCode: code,
         reports,
         file: set.file,

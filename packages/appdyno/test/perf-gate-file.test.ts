@@ -89,15 +89,21 @@ describe('the workflow file', () => {
     expect(base).not.toContain('added');
   });
 
-  it('writes the comment and fails the job whatever the gate said', () => {
+  it('writes the comment whatever the gate said, and fails a regression and what it could not decide apart', () => {
     const steps = code.split('- name: ');
     const named = (start: string) =>
       must(
         steps.find((s) => s.startsWith(start)),
         start,
       );
-    expect(named('The gate')).toContain('continue-on-error: true');
+    // a step that fails stops those after it: the gate's keeps its code and passes
+    expect(named('The gate')).toContain('|| code=$?');
+    expect(named('The gate')).toContain('echo "code=$code" >> "$GITHUB_OUTPUT"');
     expect(named('The comment')).toContain('if: always()');
-    expect(named('Fail on')).toContain("steps.gate.outcome == 'failure'");
+    expect(named('Fail on a regression')).toContain(
+      "if: steps.gate.outputs.code != '0' && steps.gate.outputs.code != '3'",
+    );
+    expect(named('Fail as not decided')).toContain("if: steps.gate.outputs.code == '3'");
+    expect(named('Fail as not decided')).toContain('exit 3');
   });
 });

@@ -28,7 +28,7 @@ A gate compares a run against what you kept before. It needs three runs to know 
 appdyno measure-performance launch --app A --mode cold --repeats 6  # three times, then:
 appdyno perf baseline --app A --last 3
 appdyno measure-performance launch --app A --mode cold --repeats 6  # after your change
-appdyno perf compare --app A                                        # exit 1 on a regression
+appdyno perf compare --app A                                        # exit 1 on a regression, 3 if undecided
 ```
 
 Through your agent, `measure_performance launch` with `baseline` measures the three runs and keeps them as the baseline in one call. Every other run's answer has a `next` line that says what the run was kept as, and which call makes a baseline of it: one run alone is no baseline.
@@ -48,7 +48,7 @@ Through your agent, "keep the cold launch under 200 ms" is `compare_performance`
   <img src="../images/perf-gate.svg" alt="How the gate decides: seven questions in order, each ending in a verdict: new, refused, ok, few-samples, improvement, noisy or regression">
 </picture>
 
-A gate that cannot judge does not pass. `few-samples`, `noisy` and `refused` all exit 1, and so does a scenario with neither a baseline nor a budget, and each says what to do. [The gate](../reference/perf.md#the-gate) has the method, and why it needs all three tests.
+A gate comes to one of three outcomes, and says which on its first line: `PASS` (exit 0), `REGRESSION` on a regression or a broken budget (exit 1), or `INCONCLUSIVE` when it could not decide (exit 3). A gate that could not decide does not pass, and it is not a regression either: `few-samples`, `noisy` and `refused` exit 3, and so does a scenario with neither a baseline nor a budget. Each says why, and what would decide it. A regression anywhere wins: one scenario slower and another undecided exits 1. For a pipeline that wants two states, `--inconclusive fail` exits 1 where it would exit 3, and `--inconclusive pass` exits 0. [The gate](../reference/perf.md#the-gate) has the method, and why it needs all three tests.
 
 ## Why it got worse
 
@@ -69,7 +69,7 @@ appdyno perf compare --app A --scenario journey-flows-login       # exit 1, nami
 
 [`perf-gate.yml`](../examples/perf-gate.yml) is a job to copy to `.github/workflows/perf-gate.yml`. Set the values under its `env`: the app, the flow, the simulator and how the app builds.
 
-The job has run as it is on GitHub's `macos-latest` runner, with Xcode 26.6 and an iPhone 17 simulator on iOS 26.5: a pull request that changed no code passed with no regression, and one that made a step slower failed the job as a regression at that step, by name. If it fails on yours, please report it.
+The job has run on GitHub's `macos-latest` runner, with Xcode 26.6 and an iPhone 17 simulator on iOS 26.5: a pull request that changed no code passed with no regression, and one that made a step slower failed the job as a regression at that step, by name. Its last steps have read the gate's exit code since, and those ran on a Mac, not on a GitHub runner. If it fails on yours, please report it.
 
 The job runs on a macOS runner with a simulator, so its numbers are relative to that runner. What it does is catch a change between two builds on one machine, and say why.
 
@@ -77,15 +77,16 @@ It measures the pull request's base and head in one job, because a baseline from
 
 1. builds the base, measures the flow until three runs are in the baseline, and takes the [reference](../reference/perf.md#why-it-got-worse);
 2. builds the head and measures the flow;
-3. `appdyno perf why`, which fails the job at its end on a regression, a broken budget or a change it could not judge (`few-samples`, `noisy`, `refused`, or no baseline at all);
+3. `appdyno perf why`, whose exit code the job keeps;
 4. `appdyno perf comment --out perf-comment.md`, whatever the gate said;
-5. uploads that file, and posts it with `gh pr comment` and the repository's own token.
+5. uploads that file, and posts it with `gh pr comment` and the repository's own token;
+6. fails the job by that exit code, in a step of its own for each: 1 on a regression or a broken budget, 3 on a change it could not decide (`few-samples`, `noisy`, `refused`, or no baseline at all), which fails too, as no pass, with a warning that says it is not a regression. The comment puts what it could not decide under a heading of its own, "Could not decide", each with what would decide it.
 
 appdyno has no service and no token, and posts nothing. It writes a file, and your job posts it. A pull request from a fork gets a token that cannot comment, so there the comment is only in the job's artifacts. Each run writes a new comment, because `gh pr comment --edit-last` edits the token's last comment, which may belong to another workflow.
 
 ### What to expect of a runner
 
-- A change seen under load is `noisy`: it fails the job, and the answer tells you to measure again. A run under load is refused as a baseline.
+- A change seen under load is `noisy`: it exits 3 and fails the job as not decided, not as slower, and the answer tells you to measure again. A run under load is refused as a baseline.
 - GitHub's arm64 runners have 3 cores, which makes the limit a load of 2.4, and a build leaves more than that behind. That is why the job measures until three runs are in.
 - A new simulator is busy by itself at first: about 3 minutes and 7 cores on an M5 Pro with iOS 27.2. So the job waits for the load to fall first, and again after each build.
 - `macos-latest` is an arm64 runner, and [those have no nested virtualization](https://docs.github.com/en/actions/reference/runners/github-hosted-runners). An Android emulator needs an Intel label or a Mac of your own.

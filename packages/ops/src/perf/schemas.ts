@@ -240,7 +240,12 @@ export const CompareOut = z.object({
     )
     .optional(),
   failed: z.boolean(),
+  /** 0 pass, 1 regression, 3 inconclusive: a change the gate could not decide either way. */
   exitCode: z.number(),
+  /** What the gate came to, `compare` and `why`: a regression anywhere wins over what it could not decide. */
+  outcome: z.enum(['pass', 'regression', 'inconclusive']).optional(),
+  /** Each number and budget that is no pass, and why, the most severe first. */
+  reasons: z.array(z.string()).optional(),
   reports: z.array(z.record(z.string(), z.unknown())),
   /** What the gate says of each run, and why: `why`. */
   answers: z.array(z.record(z.string(), z.unknown())).optional(),

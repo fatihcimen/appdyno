@@ -402,12 +402,12 @@ describe('how sure', () => {
     expect(toJUnit([onPhone([own, mac])])).not.toContain('<failure');
     // a virtual device's numbers all share that load, and with none of its own a phone called nothing
     expect(answerOf(report([own, mac]), run, baseline).status).toBe('noisy');
-    expect(exitCode([report([own, mac])])).toBe(1);
+    expect(exitCode([report([own, mac])])).toBe(3);
     expect(answerOf(onPhone([mac]), run, baseline).status).toBe('noisy');
-    expect(exitCode([onPhone([mac])])).toBe(1);
+    expect(exitCode([onPhone([mac])])).toBe(3);
     const loud = worse('journey.04_tap.ms', { verdict: 'noisy', note: 'measure again' });
     expect(answerOf(onPhone([own, mac, loud]), run, baseline).status).toBe('noisy');
-    expect(exitCode([onPhone([own, mac, loud])])).toBe(1);
+    expect(exitCode([onPhone([own, mac, loud])])).toBe(3);
   });
 
   it('keeps too few samples, unlike builds and a budget apart from a regression', () => {
@@ -416,7 +416,20 @@ describe('how sure', () => {
     expect(says([worse('a', { verdict: 'few-samples', note: 'n' })])).toBe('few-samples');
     expect(says([worse('a', { verdict: 'refused', note: 'n' })])).toBe('refused');
     expect(says([worse('a', { verdict: 'ok' })])).toBe('clear');
-    expect(says([worse('a', { verdict: 'new' })])).toBe('no-baseline');
+    // only what nothing judged has no baseline, as its exit code says: a step put in passes, and a budget judges
+    const fresh = [worse('a', { verdict: 'new' })];
+    const unbased = (b: KeyReport['budgets'] = []) =>
+      answerOf({ ...report(fresh, b), baselined: false }, run, undefined).status;
+    expect(unbased()).toBe('no-baseline');
+    expect(exitCode([{ ...report(fresh), baselined: false }])).toBe(3);
+    expect(says(fresh)).toBe('clear');
+    expect(exitCode([report(fresh)])).toBe(0);
+    expect(unbased([{ kind: 'a', value: 1, ok: true, limit: 'max 2' }])).toBe('clear');
+    expect(
+      exitCode([
+        { ...report(fresh, [{ kind: 'a', value: 1, ok: true, limit: 'max 2' }]), baselined: false },
+      ]),
+    ).toBe(0);
     expect(
       says([worse('a', { verdict: 'ok' })], [{ kind: 'a', value: 3, ok: false, limit: 'max 2' }]),
     ).toBe('over-budget');
@@ -482,9 +495,19 @@ describe('the answer, written once', () => {
       baseline,
     );
     expect(commentOf([clear, noisy]).split('\n')[0]).toBe(
-      '## appdyno: 1 of 2 scenarios not called',
+      '## appdyno: 1 of 2 scenarios could not be decided',
     );
     expect(commentOf([noisy])).not.toContain('no regression:');
+    // neither slower nor a pass: under a heading of its own, after both, with what would decide it
+    const both = commentOf([noisy, clear, full]);
+    expect(both.split('\n')[0]).toBe(
+      '## appdyno: 1 of 3 scenarios got worse; 1 could not be decided',
+    );
+    const [, open = ''] = both.split('## Could not decide');
+    expect(open).toContain('### noisy, measure again');
+    expect(open).not.toMatch(/### (regression|no regression)/);
+    expect(open).toContain('- **To decide:** measure again once this Mac and the device are quiet');
+    expect(commentOf([clear, full])).not.toContain('Could not decide');
     const long = { ...full, notes: Array.from({ length: 3_000 }, () => 'x'.repeat(40)) };
     const cut = commentOf([long]);
     expect(cut.length).toBeLessThan(65_536);
@@ -545,7 +568,7 @@ describe('what is kept of an answer', () => {
     await saveRun(dir, records('run-1', 100));
     const out = join(fresh(), 'in/a/folder/comment.md');
     expect(await writeComment(dir, project, out)).toBe(out);
-    expect(readFileSync(out, 'utf8')).toContain('## appdyno: 1 of 1 scenario not called');
+    expect(readFileSync(out, 'utf8')).toContain('## appdyno: 1 of 1 scenario could not be decided');
   });
 
   it('keeps a reference where a project can commit it, and reads it back', async () => {

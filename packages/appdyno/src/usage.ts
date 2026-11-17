@@ -186,9 +186,10 @@ export const COMMANDS = {
       last: value('N'),
       replace: on,
       format: value('text|json|junit'),
+      inconclusive: value('fail|pass'),
       measurements: value('dir'),
     },
-    what: 'the performance gate: non-zero on a regression or a broken budget',
+    what: 'the performance gate: exit 1 on a regression or a broken budget, 3 on a change it could not decide (--inconclusive fail: 1, pass: 0)',
   },
   'perf why|reference': {
     flags: {
@@ -198,6 +199,7 @@ export const COMMANDS = {
       device: value('S'),
       dsym: value('path'),
       format: value('text|json|junit'),
+      inconclusive: value('fail|pass'),
       measurements: value('dir'),
       share: on,
     },

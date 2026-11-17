@@ -15,7 +15,8 @@ import {
   type MeasureId,
   type PerfRecord,
 } from './record.js';
-import { judged, type KeyReport } from './report.js';
+import { statusOf, type GateStatus } from './outcome.js';
+import type { KeyReport } from './report.js';
 import type { RunKey } from './store.js';
 
 /** What a device is asked about a change: a start's phases, why frames were late or the main thread stood, a CPU profile. */
@@ -117,9 +118,6 @@ export type Finding = {
   cannot: string[];
 };
 
-export type GateStatus =
-  'regression' | 'over-budget' | 'noisy' | 'refused' | 'few-samples' | 'no-baseline' | 'clear';
-
 /** What the gate says of a key's newest run, and why: the command line, the tool, the comment and the page read this. */
 export type GateAnswer = RunKey & {
   schema: 1;
@@ -147,17 +145,6 @@ const NOTHING_NAMED =
 /** A phone cannot say what a build signed for development was built as. */
 export const buildWords = (build: Build) =>
   build === 'unknown' ? 'a build of no known type' : `a ${build} build`;
-
-const statusOf = (r: KeyReport): GateStatus => {
-  const heard = judged(r);
-  const says = (v: Comparison['verdict']) => heard.some((c) => c.verdict === v);
-  if (says('regression')) return 'regression';
-  if (r.budgets.some((b) => !b.ok)) return 'over-budget';
-  if (says('noisy')) return 'noisy';
-  if (says('refused')) return 'refused';
-  if (says('few-samples')) return 'few-samples';
-  return r.comparisons.every((c) => c.verdict === 'new') ? 'no-baseline' : 'clear';
-};
 
 const shareOf = (changeMs: number, lead: Comparison) =>
   lead.unit === 'ms' && lead.shift ? changeMs / lead.shift : undefined;

@@ -169,7 +169,7 @@ for (const t of targets)
           `${t.name} unchanged ${i + 1}: ${c.verdict} ${c.current} ms against ${String(c.baseline)}, shift ${String(c.shift)}, floor ${String(c.floor)}, load ${lastMinute().toFixed(1)}`,
         );
         // a run the gate could not judge is no pass, and no false alarm
-        expect(code).toBe(c.verdict === 'noisy' ? 1 : 0);
+        expect(code).toBe(c.verdict === 'noisy' ? 3 : 0);
       }
 
       const [key] = await runKeys(dir, { app: APP });

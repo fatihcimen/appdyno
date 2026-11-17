@@ -3,6 +3,7 @@ export * from './record.js';
 export * from './compare.js';
 export * from './store.js';
 export * from './report.js';
+export * from './outcome.js';
 export * from './vitals.js';
 export * from './functions.js';
 export * from './answer.js';
