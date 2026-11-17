@@ -80,7 +80,7 @@ const Case = z.object({
 export type RunCase = z.infer<typeof Case>;
 
 /** What a run's folder holds, for whoever is about to send it to someone. */
-const Contents = z.object({
+export const Contents = z.object({
   shots: z.number().int(),
   /** Of `shots`, those painted over somewhere. */
   painted: z.number().int(),

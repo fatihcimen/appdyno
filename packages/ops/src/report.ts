@@ -137,6 +137,7 @@ async function finishReport(
     dir: dirOf(r.file),
     file: r.file,
     steps: r.steps,
+    contents: r.contents,
     ...(timeline && { timeline: timeline.file, timelineBytes: timeline.bytes }),
   });
 }

@@ -30,6 +30,10 @@ Sayfa hiçbir şey yüklemez: betiği yoktur ve içerik politikası yalnızca ke
 kimlik bilgisine benzeyen her şey bütün metinlerde gizlenir. Yazılan metin ve bir şeyi adlandırdığı bilinmeyen her argüman uzunluğuyla gösterilir. Bir öğenin gizli bir değer tuttuğu ya da
 parola alanı olduğu yerde görüntünün üstü boyanır; üstü boyanamıyorsa görüntü dışarıda bırakılır. Arkasında öğe olmadan çizilen metin ayırt edilemez ve bir videonun üstü boyanmaz.
 
+Sayfanın başı, bir test çalıştırmasınınki gibi, klasörün ne tuttuğunu söyler; klasörü birine göndermeden önce onu okuyun: önce video,
+çünkü üstü boyanmaz, sonra görüntüler ve kaçında bir şeyin üstünün boyandığı, gizli değerleri saklanmış metin olarak ekranlar, log ve crash
+raporları, ve boyut. `write` ve `stop` yanıtı aynı sayıları `contents` içinde verir.
+
 ## Zaman çizelgesi
 
 `record_session` `timeline` `start`, ardından yolculuk, ardından `record_session` `timeline` `stop`, raporun yanına `timeline.html` yazar: video, dokunuşlar, kareler, istekler, log ve bellek tek bir saatte, gönderilebilecek tek bir dosyada. `record_session` `flight` `start`, bir uygulamanın son saniyelerini tutar ve bir crash'te ya da takılmada kaydeder. Terminalden: `appdyno timeline` ve `appdyno flight`. Bkz. performans başvurusunda [Tek bir zaman çizelgesi](../reference/perf.tr.md#tek-bir-zaman-çizelgesi); dosyayı göndermeden önce içinde ne olduğunu da orada söyler.

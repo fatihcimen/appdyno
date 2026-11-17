@@ -30,6 +30,10 @@ The page loads nothing: it has no script, and its content policy allows only its
 like a credential are hidden in all text. Typed text, and any argument not known to name something, is shown by its length. An image is painted over where an
 element holds a secret or is a password field, and left out if it cannot be painted over. Text drawn with no element behind it cannot be told, and a video is not painted over.
 
+The page's head says what the folder holds, as a test run's does, so read it before you send the folder to anyone: a video first,
+as it is not painted over, then the pictures and how many of them had something painted over, the screens, the log and the crash
+reports as text, with their secrets hidden, and the size. The answer to `write` and `stop` has the same counts in `contents`.
+
 ## Timeline
 
 `record_session` `timeline` `start`, then the journey, then `record_session` `timeline` `stop` writes `timeline.html` beside the report: the video, touches, frames, requests, the log and memory on one clock, in one file to send. `record_session` `flight` `start` keeps the last seconds of an app and saves them on a crash or a stall. From a terminal: `appdyno timeline` and `appdyno flight`. See [One timeline](../reference/perf.md#one-timeline) in the performance reference, which also says what the file holds before you send it.

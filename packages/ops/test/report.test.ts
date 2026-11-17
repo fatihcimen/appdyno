@@ -202,6 +202,30 @@ describe('report', () => {
     expect(red(540, 150)).toBe(255); // a field holding neither
   });
 
+  it('says at its head what the folder holds, and answers with the same counts', async () => {
+    const device = new ImagingDevice();
+    const { call } = connect(device);
+    device.screen = 'login';
+    device.logLines = ['drew the list'];
+    await call('record_session', { kind: 'report', action: 'start', dir });
+    await call('tap_screen', { selector: { text: 'Add', index: 0 } });
+    const r = await call('record_session', { kind: 'report', action: 'write' });
+    expect(r.data.contents).toMatchObject({
+      shots: 1,
+      painted: 1,
+      videos: 0,
+      trees: 1,
+      logs: 1,
+      crashes: 0,
+      secretsListed: 1,
+    });
+    const html = readFileSync(join(dir, 'index.html'), 'utf8');
+    expect(html).toContain('<h2>What this folder holds</h2>');
+    expect(html).toContain('1 picture: painted over where');
+    expect(html).toContain('1 screen tree, 1 log tail and 0 crash reports');
+    expect(html).not.toContain('NOT painted');
+  });
+
   it('leaves out an image it cannot paint over', async () => {
     const { call, device } = connect();
     device.screen = 'login';

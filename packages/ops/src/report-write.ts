@@ -13,7 +13,9 @@ import {
   type Rect,
   type Screen,
 } from '@appdyno/core';
+import { holdsLines, type Contents } from '@appdyno/flows';
 import type { ServerContext } from './context.js';
+import { contentsOf, filesUnder } from './flow/test-record.js';
 import { redactLog } from './policy.js';
 import { reportPage as page } from './report-page.js';
 import { stepsIn, type Step } from './report-state.js';
@@ -97,7 +99,7 @@ export async function reportShot(
   return `shots/${name}.${shot.ext}`;
 }
 
-function headSection(s: Session, since: number | undefined) {
+function headSection(s: Session, since: number | undefined, contents: Contents) {
   const hello = s.device.hello;
   return [
     `<header class="bar"><h1>${PAGE_MARK}appdyno <span>report</span></h1></header>`,
@@ -112,6 +114,10 @@ function headSection(s: Session, since: number | undefined) {
         .join(' · '),
     )}</p>`,
     `<p class="note">Listed secrets and what looks like a credential are hidden in the text. Images are painted over where an element holds a secret or is a password field; text drawn with no element behind it cannot be told, and a video is not painted over.</p>`,
+    '<h2>What this folder holds</h2>',
+    `<ul class="note">${holdsLines(contents)
+      .map((l) => `<li>${esc(l)}</li>`)
+      .join('')}</ul>`,
   ];
 }
 
@@ -171,7 +177,7 @@ function videoSection(steps: Step[], dir: string) {
 
 async function logSection(s: Session, since: number | undefined, clean: Clean) {
   const app = s.appId;
-  if (!app) return [`<h2>Log</h2>`, `<p class="note">no app selected: no log</p>`];
+  if (!app) return { n: 0, html: [`<h2>Log</h2>`, `<p class="note">no app selected: no log</p>`] };
   const logs = await s.device
     .logs({
       app,
@@ -184,16 +190,23 @@ async function logSection(s: Session, since: number | undefined, clean: Clean) {
       source: '',
       note: e instanceof Error ? e.message : String(e),
     }));
-  return [
-    `<h2>Log</h2>`,
-    `<p class="note">${esc(`${logs.lines.length} lines${logs.source ? ` from ${logs.source}` : ''}${logs.note ? `: ${logs.note}` : ''}`)}</p>`,
-    ...(logs.lines.length ? [pre(logs.lines.map(clean).join('\n'))] : []),
-  ];
+  return {
+    n: logs.lines.length,
+    html: [
+      `<h2>Log</h2>`,
+      `<p class="note">${esc(`${logs.lines.length} lines${logs.source ? ` from ${logs.source}` : ''}${logs.note ? `: ${logs.note}` : ''}`)}</p>`,
+      ...(logs.lines.length ? [pre(logs.lines.map(clean).join('\n'))] : []),
+    ],
+  };
 }
 
 async function crashSection(s: Session, since: number | undefined, clean: Clean) {
   const app = s.appId;
-  if (!app) return [`<h2>Crashes</h2>`, `<p class="note">no app selected: no crash reports</p>`];
+  if (!app)
+    return {
+      n: 0,
+      html: [`<h2>Crashes</h2>`, `<p class="note">no app selected: no crash reports</p>`],
+    };
   const c = await s.device
     .crashes({ app, limit: MAX_CRASHES, ...(since !== undefined && { since }) })
     .catch((e: unknown) => ({
@@ -201,11 +214,14 @@ async function crashSection(s: Session, since: number | undefined, clean: Clean)
       source: '',
       note: e instanceof Error ? e.message : String(e),
     }));
-  return [
-    `<h2>Crashes</h2>`,
-    `<p class="note">${esc(`${c.reports.length} reports${c.source ? ` from ${c.source}` : ''}${c.note ? `: ${c.note}` : ''}`)}</p>`,
-    ...c.reports.map((r) => pre(clean(`${r.at} ${r.reason}${r.detail ? `\n${r.detail}` : ''}`))),
-  ];
+  return {
+    n: c.reports.length,
+    html: [
+      `<h2>Crashes</h2>`,
+      `<p class="note">${esc(`${c.reports.length} reports${c.source ? ` from ${c.source}` : ''}${c.note ? `: ${c.note}` : ''}`)}</p>`,
+      ...c.reports.map((r) => pre(clean(`${r.at} ${r.reason}${r.detail ? `\n${r.detail}` : ''}`))),
+    ],
+  };
 }
 
 /** The device's measurements since `since`, as they were stored. */
@@ -225,7 +241,10 @@ function measurementsSince(ctx: ServerContext, since: number) {
     .sort((a, b) => String(a.at).localeCompare(String(b.at)));
 }
 
-/** Writes the report in `dir`: every section says what it has, or why it has nothing. */
+/**
+ * Writes the report in `dir`: every section says what it has, or why it has nothing, and its head what the folder holds,
+ * counted as a test run's is. The screens, the log and the crash reports are text in the page, and counted as such.
+ */
 export async function writeReport(
   ctx: ServerContext,
   s: Session,
@@ -237,17 +256,28 @@ export async function writeReport(
   mkdirSync(dir, { recursive: true });
   const steps = stepsIn(dir);
   const measured = since !== undefined ? measurementsSince(ctx, since) : [];
+  const now = steps.length === 0 ? await screenNowSection(ctx, s, dir, clean) : [];
+  const log = await logSection(s, since, clean);
+  const crashes = await crashSection(s, since, clean);
+  const contents: Contents = {
+    ...contentsOf(dir, [], ctx.policy.secrets.length),
+    // each of its pictures is a PNG where it was painted over
+    painted: filesUnder(join(dir, 'shots')).filter((f) => f.endsWith('.png')).length,
+    trees: steps.filter((st) => st.screen).length + (now.length > 0 ? 1 : 0),
+    logs: log.n > 0 ? 1 : 0,
+    crashes: crashes.n,
+  };
   const out = [
-    ...headSection(s, since),
+    ...headSection(s, since, contents),
     ...stepsSection(steps, since),
-    ...(steps.length === 0 ? await screenNowSection(ctx, s, dir, clean) : []),
+    ...now,
     ...videoSection(steps, dir),
-    ...(await logSection(s, since, clean)),
-    ...(await crashSection(s, since, clean)),
+    ...log.html,
+    ...crashes.html,
     `<h2>Measurements (${measured.length})</h2>`,
     ...measured.map((m) => pre(clean(JSON.stringify(m, null, 1)))),
   ];
   const file = join(dir, 'index.html');
   writeFileSync(file, page(`appdyno report ${basename(dir)}`, out.join('\n')));
-  return { file, steps: steps.length, measurements: measured.length };
+  return { file, steps: steps.length, measurements: measured.length, contents };
 }

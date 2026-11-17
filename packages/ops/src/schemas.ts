@@ -1,3 +1,4 @@
+import { Contents } from '@appdyno/flows';
 import { z } from 'zod';
 
 /**
@@ -215,6 +216,8 @@ export const ReportOut = z.object({
   timelineBytes: z.number().int().optional(),
   /** The pages a flight recorder kept. */
   saved: z.array(z.string()).optional(),
+  /** What a report's folder holds, to read before it is sent to anyone. */
+  contents: Contents.optional(),
 });
 
 export const RecordOut = z.object({
