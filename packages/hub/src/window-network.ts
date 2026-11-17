@@ -38,6 +38,11 @@ export function windowNetwork(
   });
   const tools = networkTools(device, policy, tell, answer, op);
 
+  /** The rule a person changed is no longer in the list: nothing is set, and the list as it stands is told again. */
+  const moved = async () => {
+    answer({ ok: false, text: RULE_MOVED });
+    await capture.read();
+  };
   /** A change of the probe's rules or throttle, by the op an agent makes it with; then what holds now. */
   const change = async (args: Record<string, unknown>, done: string) => {
     // no capture: the op would start one, and restart the app under a person who asked for a rule
@@ -45,16 +50,15 @@ export function windowNetwork(
       answer({ ok: false, text: NO_PROBE });
       return;
     }
-    await held.changing(async () => {
-      const { answer: said } = await op(args);
+    const set = await held.changing(async () => {
+      const { answer: said, code } = await op(args);
+      // the rule named went a moment before: nothing was set
+      if (args.rule !== undefined && code === 'NOT_FOUND') return false;
       answer(said.ok ? { ok: true, text: done } : said);
       await capture.read();
+      return true;
     });
-  };
-  /** The rule a person changed is no longer in the list: nothing is set, and the list as it stands is told again. */
-  const moved = async () => {
-    answer({ ok: false, text: RULE_MOVED });
-    await capture.read();
+    if (!set) await moved();
   };
   const controls = {
     networkStart: (m: ViewerControl<'networkStart'>) => capture.start(m.via, m.bodies),

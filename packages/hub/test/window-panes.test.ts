@@ -10,12 +10,12 @@ import type {
   NetworkHandle,
   NetworkSource,
 } from '@appdyno/core';
-import { DEFAULT_POLICY, ServerContext, type Policy } from '@appdyno/ops';
+import { captures, DEFAULT_POLICY, ruleId, ServerContext, type Policy } from '@appdyno/ops';
 import { NO_PHONE_LOG, OPEN_AN_APP, windowLogs } from '../src/window-logs.js';
 import { NO_PROBE, windowNetwork } from '../src/window-network.js';
 import { ANDROID_NEEDS, IPHONE_NEEDS, PROBE_WHILE } from '../src/window-network-capture.js';
 import { NO_REQUEST } from '../src/window-network-tools.js';
-import { RULE_MOVED, ruleId } from '../src/window-network-rules.js';
+import { RULE_MOVED } from '../src/window-network-rules.js';
 import { windowSends } from '../src/window-sends.js';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
 
@@ -471,7 +471,7 @@ describe("a window's Network pane", () => {
     await pane.end();
   });
 
-  it("changes one rule by its name in the list as it stands, so an agent's rule is kept, and says what changed elsewhere", async () => {
+  it("changes one rule by its id in the list as it stands, so an agent's rule is kept, and says what changed elsewhere", async () => {
     const t = on();
     const told: NetworkControl[] = [];
     Object.assign(t.device, {
@@ -498,6 +498,8 @@ describe("a window's Network pane", () => {
       rule: 'a.test/mine status=404',
     });
     await expect.poll(lines).toEqual(['"a.test/mine" status=404', '"a.test/agents" fail=offline']);
+    // and the agent's rule, found as the person made their change, is said to be another's
+    expect(t.of('network').filter((m) => m.elsewhere)).toHaveLength(1);
     pane.onWindow({
       op: 'control',
       name: 'networkRuleSwitch',
@@ -528,8 +530,8 @@ describe("a window's Network pane", () => {
     await expect.poll(() => answered(t)).toMatchObject({ ok: false, text: RULE_MOVED });
     await expect.poll(lines).toEqual(['"a.test/other" status=200']);
     expect(told.at(-1)?.rules).toHaveLength(1);
-    // and that read says the list changed elsewhere, once
-    expect(t.of('network').filter((m) => m.elsewhere)).toHaveLength(1);
+    // and that read says the list changed elsewhere, once more
+    expect(t.of('network').filter((m) => m.elsewhere)).toHaveLength(2);
     pane.onWindow({
       op: 'control',
       name: 'networkRuleRemove',
@@ -537,7 +539,41 @@ describe("a window's Network pane", () => {
     });
     await expect.poll(lines).toEqual([]);
     expect(answered(t)).toMatchObject({ ok: true, text: 'Rule removed' });
-    expect(t.of('network').filter((m) => m.elsewhere)).toHaveLength(1);
+    expect(t.of('network').filter((m) => m.elsewhere)).toHaveLength(2);
+    await pane.end();
+  });
+
+  it("keeps an agent's rule added at the moment the window changes another, and says one taken out before is", async () => {
+    const t = on();
+    Object.assign(t.device, { network: { ...probe(), control: () => undefined } });
+    const pane = open(t);
+    const sends = windowSends(t.ctx, t.device, t.session);
+    const agent = (args: Record<string, unknown>) =>
+      sends.call('capture_network', 'capture_network', { action: 'mock', ...args });
+    const lines = () => captures.read(t.device.serial)?.rules ?? [];
+    pane.onWindow({ op: 'control', name: 'networkStart', via: 'probe' });
+    await expect.poll(() => said(t)).toMatchObject({ capturing: 'probe', rules: [] });
+    await agent({ rules: ['a.test/mine status=200'] });
+    for (let i = 1; i <= 20; i++) {
+      const mine = ruleId(lines()[0] ?? '');
+      // in the same turn: neither waits for the other
+      const added = agent({ rules: [`a.test/agent${String(i)} status=200`], add: true });
+      pane.onWindow({
+        op: 'control',
+        name: 'networkRuleSave',
+        id: mine,
+        rule: `a.test/mine status=${String(200 + i)}`,
+      });
+      await added;
+      await expect.poll(() => lines()[0]).toBe(`"a.test/mine" status=${String(200 + i)}`);
+    }
+    expect(lines()).toHaveLength(21);
+    // the agent takes them all out, and then the window one of them: nothing is set, and the window is told
+    const gone = ruleId(lines()[1] ?? '');
+    await agent({ rules: [] });
+    pane.onWindow({ op: 'control', name: 'networkRuleRemove', id: gone });
+    await expect.poll(() => answered(t)).toMatchObject({ ok: false, text: RULE_MOVED });
+    await expect.poll(() => said(t)).toMatchObject({ rules: [], elsewhere: true });
     await pane.end();
   });
 

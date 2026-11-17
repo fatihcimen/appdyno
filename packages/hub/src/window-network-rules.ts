@@ -1,6 +1,6 @@
 import type { ViewerControl } from '@appdyno/core';
-import { mockRule, stepLine } from '@appdyno/flows';
-import { captures, ruleLine, ruleStep, ruleSwitched } from '@appdyno/ops';
+import { stepLine } from '@appdyno/flows';
+import { captures, ruleId, ruleLine, ruleStep, ruleSwitched } from '@appdyno/ops';
 
 /** The parts of a rule a window has a field for; what has none stays as the words of its line, in `match`. */
 const FIELDS = [
@@ -75,13 +75,10 @@ export function fieldsLine(f: RuleFields): string {
 
 export const RULE_MOVED = 'That rule was changed elsewhere';
 
-/** A rule's own name: the same on and off, and another once what it takes or does is changed. */
-export const ruleId = (line: string) => mockRule(ruleStep(line)).id;
-
-/** A rule with its name and its parts, for a window's fields: its line alone where that reads as no rule. */
+/** A rule with its id, as the op lists it, and its parts, for a window's fields: no parts where its line reads as no rule. */
 export const withFields = (rule: { rule: string }) => {
   try {
-    return { ...rule, id: ruleId(rule.rule), fields: ruleFields(rule.rule) };
+    return { ...rule, fields: ruleFields(rule.rule) };
   } catch {
     return rule;
   }
@@ -101,43 +98,52 @@ export function heldBy(
   /** What held after this window's own last change: a read that was under way then may tell it late. */
   let own: string | undefined;
   let mine = false;
+  /** Another's change, found as this window began one of its own: said with what holds after both. */
+  let missed = false;
+  /** What holds as the op lists it, and the same as one string, which tells two apart. */
+  const listed = async () => {
+    const { data } = await op({ action: 'mock' });
+    const c = captures.read(serial);
+    if (!data) return undefined;
+    const holds = {
+      rules: ((data.rules as { rule: string }[] | undefined) ?? []).map(withFields),
+      throttle: typeof data.throttle === 'string' ? data.throttle : 'full',
+      strict: c?.strict === true,
+      unmatched: c?.unmatched ?? ('pass' as const),
+    };
+    const rules = holds.rules.map((r) => r.rule);
+    return { holds, key: JSON.stringify([rules, holds.throttle, holds.strict, holds.unmatched]) };
+  };
   const held = {
     /** A new capture holds nothing yet for anyone to have changed. */
     forget: () => {
       known = undefined;
       own = undefined;
+      missed = false;
     },
-    /** What holds once `change` is done is this window's own doing. */
-    async changing(change: () => Promise<void>) {
+    /** What holds once `change` has set something is this window's own doing; what changed before it is not. */
+    async changing(change: () => Promise<boolean>) {
+      const before = (await listed())?.key;
+      missed ||= known !== undefined && before !== undefined && before !== known && before !== own;
       mine = true;
       try {
-        await change();
-        // read here too: the window's own read may have been skipped for one already under way
-        await held.now();
+        const set = await change();
+        // here too: the window's own read may have been skipped for one already under way
+        if (set) own = (await listed())?.key;
+        return set;
       } finally {
         mine = false;
       }
     },
     async now() {
-      const { data } = await op({ action: 'mock' });
-      const c = captures.read(serial);
-      if (!data) return {};
-      const holds = {
-        rules: ((data.rules as { rule: string }[] | undefined) ?? []).map(withFields),
-        throttle: typeof data.throttle === 'string' ? data.throttle : 'full',
-        strict: c?.strict === true,
-        unmatched: c?.unmatched ?? ('pass' as const),
-      };
-      const now = JSON.stringify([
-        holds.rules.map((r) => r.rule),
-        holds.throttle,
-        holds.strict,
-        holds.unmatched,
-      ]);
-      if (mine) own = now;
-      const elsewhere = known !== undefined && now !== known && !mine && now !== own;
-      known = now;
-      return { ...holds, ...(elsewhere && { elsewhere }) };
+      const now = await listed();
+      if (!now) return {};
+      if (mine) own = now.key;
+      const elsewhere =
+        missed || (known !== undefined && now.key !== known && !mine && now.key !== own);
+      missed = false;
+      known = now.key;
+      return { ...now.holds, ...(elsewhere && { elsewhere }) };
     },
   };
   return held;
@@ -145,27 +151,21 @@ export function heldBy(
 
 /**
  * What a person changes of the probe's rules, its speed and what it holds beside them, each by the op an agent makes
- * the change with, through `change`. One rule at a time, by its name, in the list as it stands the moment the change
- * is made: a rule an agent added since the window last read is kept, and a rule that is no longer there is said to
- * have been changed elsewhere, through `moved`, with nothing set.
+ * the change with, through `change`. One rule at a time, by its id, which the op changes alone in the list as it stands
+ * then, under the lock every change takes: a rule an agent added a moment before is kept, and a rule that is no longer
+ * there is said to have been changed elsewhere, through `moved`, with nothing set.
  */
 export function ruleControls(
   serial: string,
   change: (args: Record<string, unknown>, done: string) => Promise<void>,
   moved: () => Promise<void>,
 ) {
-  const lines = () => captures.read(serial)?.rules ?? [];
-  /** The list with the rule of that name changed by `to`, or taken out where it gives none; nothing where it is gone. */
+  /** The rule of that id changed by `to`, from its line as it stands, or taken out where it gives none. */
   const one = async (id: string, done: string, to: (line: string) => string | undefined) => {
-    const now = lines();
-    const at = now.findIndex((line) => ruleId(line) === id);
-    if (at < 0) return moved();
-    const next = to(now[at] ?? '');
-    const rules = now.flatMap((line, i) =>
-      // a rule changed into one that is there already is that one, once
-      i === at ? (next === undefined ? [] : [next]) : line === next ? [] : [line],
-    );
-    await change({ action: 'mock', rules }, done);
+    const was = captures.read(serial)?.rules?.find((line) => ruleId(line) === id);
+    if (was === undefined) return moved();
+    const next = to(was);
+    await change({ action: 'mock', rule: id, rules: next === undefined ? [] : [next] }, done);
   };
   return {
     /** A new rule after the rest, as the op adds one; with `id`, in place of the rule of that name, on or off as it was. */
@@ -179,8 +179,9 @@ export function ruleControls(
           : line,
       );
     },
+    // what is taken out needs nothing of its line: the op says where it is gone already
     networkRuleRemove: ({ id }: ViewerControl<'networkRuleRemove'>) =>
-      one(id, 'Rule removed', () => undefined),
+      change({ action: 'mock', rule: id, rules: [] }, 'Rule removed'),
     networkRuleSwitch: ({ id, on }: ViewerControl<'networkRuleSwitch'>) =>
       one(id, on ? 'Rule turned on' : 'Rule turned off', (was) => ruleSwitched(was, on)),
     networkKeep: ({ strict, unmatched }: ViewerControl<'networkKeep'>) =>

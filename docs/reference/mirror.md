@@ -126,6 +126,7 @@ The Inspector (⌥⌘I) is the system's own, 320 points wide and edge to edge, a
 - A proxy is offered only where the device already goes through one, and its list is read where this tool can read the proxy's own export. No window sets a proxy, on any device.
 - Where nothing lists requests, on an iPhone or an Android with no proxy, the pane says what a person needs.
 - A probe's list is read every 3 s while the pane shows, and any other on Read Again. A capture started here stops as the window closes.
+- A rule added, changed, switched or removed here is changed alone, by its id, as `capture_network` `rule` changes one, under the lock every change to the rules takes: a rule an agent added a moment before stays. A change made elsewhere is said once, also when it is found as a person makes one here. A rule changed here that has gone meanwhile is not set again, and the pane says so.
 
 #### Accessibility
 

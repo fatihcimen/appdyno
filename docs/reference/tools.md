@@ -536,7 +536,7 @@ A `read` of all requests is folded: failed and refused requests first, each whol
 
 `mock` sets rules: `host/path` with `*`, or `regex=` for the path, `method=`, `query=`; then `status=`, `type=`, `header=`, `body=` (`body=@file` inside the server's folder), or `fail=offline|timeout|reset`, or `to=` a host on this Mac or its own network (any other needs `--allow-urls`; a bare `localhost` is `http://127.0.0.1`), with `delayMs=`, `times=` and `off`. Rules given replace the list, `add` adds to it, `[]` clears, none lists them with what each took, each by its id: `rule 2fe178: "api.example.com/pay" status=503 (2 taken)`.
 
-`rule` changes one rule by that id and leaves the others where they are: with `rules` of one line, that line takes its place, and the same line with `off`, or without it, switches the rule off or on; with `rules: []` the rule is taken out. A rule that is not there is refused, `NOT_FOUND`, with the ids there are. A flow has no step for this, so a recording writes it as `unrecorded`. Every change to the rules, by a client or a flow, reads the list as it stands and writes it under one lock, so a rule another client added a moment before is kept.
+`rule` changes one rule by that id and leaves the others where they are: with `rules` of one line, that line takes its place, and the same line with `off`, or without it, switches the rule off or on; with `rules: []` the rule is taken out. A rule that is not there is refused, `NOT_FOUND`, with the ids there are. A flow has no step for this, so a recording writes it as `unrecorded`. Every change to the rules, by a client, a flow or the Mac app's Network pane, reads the list as it stands and writes it under one lock, so a rule another client added a moment before is kept.
 
 ### Throttle
 

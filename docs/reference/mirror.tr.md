@@ -126,6 +126,7 @@ Denetçi (⌥⌘I) sistemin kendi denetçisidir, 320 nokta genişliğinde ve ken
 - Proxy yalnızca cihaz zaten birinden geçiyorsa sunulur ve listesi, bu araç proxy'nin kendi dışa aktarımını okuyabiliyorsa okunur. Hiçbir pencere, hiçbir cihazda proxy ayarlamaz.
 - Hiçbir yolun istekleri listelemediği yerde, bir iPhone'da ya da proxy'si olmayan bir Android'de, panel kişinin neye ihtiyacı olduğunu söyler.
 - Sondanın listesi panel görünürken 3 s'de bir, diğerleri Yeniden Oku ile okunur. Burada başlatılan bir yakalama pencere kapanınca durur.
+- Burada eklenen, değiştirilen, açılıp kapatılan ya da çıkarılan bir kural, `capture_network` `rule` ile olduğu gibi kimliğiyle ve tek başına değişir; bu, kurallardaki her değişikliğin aldığı kilidin altında olur: bir ajanın bir an önce eklediği kural kalır. Başka bir yerde yapılan bir değişiklik, kişi burada bir değişiklik yaparken fark edilse de bir kez söylenir. Burada değiştirilen ama bu arada gitmiş bir kural yeniden konmaz ve panel bunu söyler.
 
 #### Erişilebilirlik
 

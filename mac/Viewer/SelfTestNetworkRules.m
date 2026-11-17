@@ -84,6 +84,31 @@ void MVCheckNetworkRules(MVWindow *window, MVNetworkPane *pane, NSMutableArray<N
   MVPump(0.1);
   NSDictionary *removed = @{@"op": @"control", @"name": @"networkRuleRemove", @"id": @"bb2222"};
   MVCheck(@"rules: and one is removed by its name, the rest left as they are", [sent.lastObject isEqual:removed], [sent.lastObject description]);
+  // an agent's rule comes in at the top while one is open and typed in
+  NSDictionary *agents = rule(@"\"a.test/z\" fail=timeout", @"cc3333", 0, NO, @{@"host": @"a.test", @"path": @"/z", @"fail": @"timeout"});
+  [pane show:holding(@[first, second], @{})];
+  [window pokeClick:@"networkRule.0"];
+  MVPump(0.1);
+  status.stringValue = @"429";
+  [NSNotificationCenter.defaultCenter postNotificationName:NSControlTextDidChangeNotification object:status];
+  [pane show:holding(@[agents, first, second], @{@"elsewhere": @YES})];
+  NSArray *rows = [[rules valueForKey:@"_rows"] arrangedSubviews];
+  MVCheck(@"rules: one an agent adds while another is open is listed, and the open one keeps what was typed and follows its name to its new place", rules.count == 3 && rules.editing && !rules.moved && [[rows[1] valueForKey:@"chosen"] boolValue] && ![[rows[0] valueForKey:@"chosen"] boolValue] && [form.fields[@"status"] isEqual:@"429"] && [pane.answer.said isEqual:MVWord(@"The rules or the speed were changed elsewhere")], form.fields.description);
+  [sent removeAllObjects];
+  [window pokeClick:@"networkRuleSave"];
+  MVPump(0.1);
+  // what was saved before, as typed now: `saved` holds these fields
+  changed[@"status"] = @"429";
+  MVCheck(@"rules: and is saved by its name, wherever the list moved it, and nothing of the agent's is sent", sent.count == 1 && [sent.lastObject isEqual:saved], sent.description);
+  NSSwitch *third = [rows[2] valueForKey:@"on"];
+  third.state = NSControlStateValueOn;
+  [third sendAction:third.action to:third.target];
+  MVCheck(@"rules: a switch is of the rule in its row now, by its name", [sent.lastObject isEqual:switched], [sent.lastObject description]);
+  [pane show:@{@"op": @"answer",
+               @"name": @"network",
+               @"ok": @NO,
+               @"text": @"That rule was changed elsewhere"}];
+  MVCheck(@"rules: a change the parent found no rule for is said in the window's words", [pane.answer.said isEqual:MVWord(@"That rule was changed elsewhere")], pane.answer.said);
   [pane show:holding(@[first, second], @{})];
   [window pokeClick:@"networkRule.0"];
   MVPump(0.1);

@@ -78,7 +78,8 @@ export function windowSends(
       // what to do is the person's here: said in their words, or not at all
       const hint = e instanceof ToolError && e.hint ? PERSON_HINTS.get(e.hint) : undefined;
       const answer: Answer = { ok: false, text: message, ...(hint && { hint }) };
-      return { answer, data: undefined };
+      // which refusal it was, for the pane that acts on one: it is not told to the window
+      return { answer, data: undefined, code: e instanceof ToolError ? e.code : undefined };
     }
   };
 
