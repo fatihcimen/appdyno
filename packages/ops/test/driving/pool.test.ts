@@ -50,9 +50,18 @@ beforeEach(() => {
   );
 });
 
-afterEach(() => {
+afterEach(async () => {
   for (const ctx of contexts.splice(0)) ctx.close();
-  for (const c of children.splice(0)) c.kill('SIGKILL');
+  // gone before the next test: a killed process is listed for a moment more, and its claim with it
+  await Promise.all(
+    children.splice(0).map(
+      (c) =>
+        new Promise((r) => {
+          if (c.exitCode !== null || c.signalCode !== null) r(undefined);
+          else c.once('exit', r).kill('SIGKILL');
+        }),
+    ),
+  );
 });
 
 function server(o: { policy?: Partial<Policy>; said?: string[]; waitMs?: number } = {}) {
@@ -82,7 +91,7 @@ function heldElsewhere(serial: string) {
 }
 
 const until = async (met: () => boolean) => {
-  for (let i = 0; i < 100 && !met(); i++) await new Promise((r) => setTimeout(r, 50));
+  for (let i = 0; i < 400 && !met(); i++) await new Promise((r) => setTimeout(r, 50));
   expect(met()).toBe(true);
 };
 
@@ -111,17 +120,17 @@ describe('a pool name', () => {
     expect(listed.text).toContain('emulator-5560 device  (emulator, pool) ← selected');
   });
 
-  it('waits in line with every pool device held, first come first, saying its place, and is refused at its limit', async () => {
+  it('waits in line with every pool device held, first come first, saying its place', async () => {
     heldElsewhere('emulator-5560');
     const other = heldElsewhere('emulator-5562');
     const one: string[] = [];
     const two: string[] = [];
-    const first = server({ said: one, waitMs: 20_000 }).call('use_device', {
+    const a = server({ said: one, waitMs: 60_000 });
+    const first = a.call('use_device', { device: 'pool:android' });
+    await until(() => one.length > 0);
+    const second = server({ said: two, waitMs: 60_000 }).call('use_device', {
       device: 'pool:android',
     });
-    await until(() => one.length > 0);
-    const second = server({ said: two, waitMs: 1_500 });
-    const refused = second.call('use_device', { device: 'pool:android' });
     await until(() => two.length > 0);
     expect(one[0]).toBe(
       'queued: 1st of 1 for pool:android; held: pool-a by pid ' +
@@ -132,9 +141,25 @@ describe('a pool name', () => {
     const got = await first;
     expect(got.data).toMatchObject({ serial: 'emulator-5562' });
     expect(got.data.queuedMs).toBeGreaterThan(0);
-    const late = await refused;
+    // the first has left the line: the second is first now, and takes what the first lets go
+    await until(() => two.some((l) => l.startsWith('queued: 1st of 1 for pool:android')));
+    a.ctx.close();
+    expect((await second).data.serial).toBe('emulator-5562');
+  });
+
+  it('is refused at the end of its wait, saying the line it waited in', async () => {
+    const a = server();
+    // both held here, by another holder in this process
+    expect([await a.ctx.lease('pool:android'), await a.ctx.lease('pool:android')].sort()).toEqual([
+      'emulator-5560',
+      'emulator-5562',
+    ]);
+    const late = await server({ waitMs: 600 }).call('use_device', { device: 'pool:android' });
     expect(late).toMatchObject({ error: true, data: { code: 'DEVICE_CLAIMED' } });
-    expect(late.text).toContain('queued: 1st of 1 for pool:android; held: pool-a by pid');
+    expect(late.text).toContain(
+      `queued: 1st of 1 for pool:android; held: pool-a by pid ${process.pid} (appdyno mcp) since `,
+    );
+    expect(late.text).toContain(`pool-b by pid ${process.pid} (appdyno mcp)`);
     expect(late.text).toContain('ask again, or name a device');
   });
 

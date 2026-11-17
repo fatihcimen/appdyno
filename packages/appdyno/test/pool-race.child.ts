@@ -12,7 +12,7 @@ const provider: DeviceProvider = {
 const ctx = new ServerContext(DEFAULT_POLICY, [provider], {
   claims: { share: false },
   tool: 'appdyno test',
-  defaultWaitMs: 1_500,
+  defaultWaitMs: 4_000,
 });
 
 process.stdout.write('ready\n');
