@@ -306,7 +306,7 @@ for (const [platform, serial] of targets)
         expect(r.out).toMatch(
           /FAIL b-fails\.flow: line 2, step 2: \d+ elements match id=add_button, not 0/,
         );
-        expect(r.out).toContain("the failed attempt's teardown runs");
+        expect(r.out).toContain("the failed attempt's teardown: runs");
         expect(r.out).toContain('1 passed, 0 flaky, 1 failed');
         expect(r.junit).toContain('setup 1. stop');
         expect(r.junit).toContain('Sent: ${WHO}');

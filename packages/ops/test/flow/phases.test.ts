@@ -133,14 +133,12 @@ describe('a flow with a setup and a teardown', () => {
     expect(r.xml).not.toContain('--from');
   });
 
-  it('runs the teardown and the setup again for a retry, and says once what stands between two goes', async () => {
+  it('runs the teardown and the setup again for each retry', async () => {
     write('_setup.flow', 'app dev.app', 'launch');
     write('_teardown.flow', 'stop');
     write('a.flow', FAILS);
-    const r = await test(context(), 2);
+    await test(context(), 2);
     expect(did()).toEqual(Array(3).fill(['launch', 'terminate']).flat());
-    expect(r.said.split("the failed attempt's teardown runs")).toHaveLength(2);
-    expect(r.said).toContain('then the setup runs again');
   });
 
   describe('a prepare step', () => {

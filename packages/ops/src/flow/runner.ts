@@ -51,6 +51,8 @@ export type ReplayOptions = Pick<RunOptions, 'from' | 'onStep'> & {
   evidence?: string;
   /** Where a `screenshot` step saves: ./appdyno-screenshots unless a test run keeps its own. */
   shots?: string;
+  /** Which go at the file this is, from 1, as a test run's retries count them: a `prepare` command reads it. */
+  attempt?: number;
   /**
    * A person at a terminal started this run: a `prepare` step's command, the project's own, runs with nothing asked,
    * as does a `fresh clear` the project or the file says.
@@ -166,6 +168,7 @@ function placeOf(
     mocked: [],
     platform,
     prepares: o.prepares === true,
+    attempt: o.attempt ?? 1,
     secrets: flow.secrets,
     kept: new Set(Object.keys(o.params ?? {})),
   };

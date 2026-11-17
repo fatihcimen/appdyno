@@ -90,6 +90,8 @@ export type PreparePlace = {
   file: string;
   /** A person at a terminal started the run: the command runs with nothing asked. */
   prepares: boolean;
+  /** Which go at the file this is, from 1: `APPDYNO_ATTEMPT`. */
+  attempt: number;
   /** The flow's secrets: a value given for one is hidden as any of them is. */
   secrets: string[];
   /** The names a person gave a value for, which stay theirs. */
@@ -119,6 +121,7 @@ export async function prepared(
     APPDYNO_PLATFORM: s.device.platform,
     APPDYNO_APP: s.appId ?? '',
     APPDYNO_FLOW: resolve(file),
+    APPDYNO_ATTEMPT: String(at.attempt),
   };
   const out = await run(command, args, { cwd: root, env, timeout: PREPARE_MS }).catch(
     (thrown: unknown) => {

@@ -26,9 +26,25 @@ export type FileOptions = {
   prepares?: boolean;
 };
 
-/** What stands between two goes at a file, said at the first retry of a run. */
-const RETRY_RESETS =
-  "a retry is a new run of the whole file: the failed attempt's teardown runs, the mock rules, device settings and added media its steps changed are put back, then the setup runs again and the file from its first step; the app keeps running with its data unless the setup stops or clears it, and other apps and a server's data are not touched";
+/** What a retry does to each thing a failed attempt left, a line each: said once in a run, at its first retry. */
+export const RETRY_RESETS = [
+  "the failed attempt's teardown: runs",
+  'mock rules, device settings and added media its steps changed: put back',
+  "the app: as the file's fresh says, kept running with its data (keep), stopped (stop) or its data cleared (clear)",
+  "the setup: runs again, a prepare step's command in it with APPDYNO_ATTEMPT the attempt's number, its new values in place of the old",
+  'the file: runs from its first step',
+  "the device, other apps and a server's data: not touched, but by what a prepare step's command does",
+  'evidence: each attempt keeps its own, the later ones under attempt-<n>/',
+];
+
+/** How a retry's file starts its app, for its retry line: nothing where it cannot be read, as its next go then fails. */
+const freshOf = (file: string) => {
+  try {
+    return ` (fresh ${readFlow(file).fresh ?? 'keep'})`;
+  } catch {
+    return '';
+  }
+};
 
 /** What running a file gives its case in the record: the rest is the run's to say. */
 export type FileRun = Pick<RunCase, 'outcome' | 'ms' | 'attempts' | 'steps' | 'out' | 'teardown'>;
@@ -65,6 +81,7 @@ export function fileRunner(
     const replay = {
       evidence: attempt > 1 ? join(kept, `attempt-${attempt}`) : kept,
       shots: kept,
+      attempt,
       prepares: o.prepares === true,
       ...(o.params && { params: o.params }),
       ...(o.fromFile && { fromFile: o.fromFile }),
@@ -112,9 +129,16 @@ export function fileRunner(
     // a run that ended on a step may end otherwise; what kept a file from running would again
     while (s && go.result?.failure && attempts.length <= retries) {
       const failed = failureOf(runner, file, go);
-      log(`  retry ${label}, attempt ${attempts.length} of ${retries + 1}: ${failed.message}`);
+      log(
+        `  retry ${label}${freshOf(file)}, attempt ${attempts.length} of ${retries + 1}: ${failed.message}`,
+      );
       for (const line of leftBy(file, go)) log(`       ${line}`);
-      if (!resetsSaid) log(`       ${RETRY_RESETS}`);
+      if (!resetsSaid)
+        for (const line of [
+          'between two attempts of a file:',
+          ...RETRY_RESETS.map((r) => `  ${r}`),
+        ])
+          log(`       ${line}`);
       resetsSaid = true;
       go = went(await once(s, file, label, evidence, attempts.length + 1));
     }

@@ -1,12 +1,13 @@
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_POLICY, flowFiles, ServerContext } from '../../src/index.js';
+import { RETRY_RESETS } from '../../src/flow/test-file.js';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
 import { callerOf, flowsFor, flowHelpers } from './harness.js';
 
-describe("the app as a flow's fresh has it", () => {
+describe("the app as a flow's fresh has it, and what a retry resets", () => {
   let dir: string;
   let tests: string;
   let device: FakeDevice;
@@ -40,7 +41,7 @@ describe("the app as a flow's fresh has it", () => {
     mkdirSync(join(tests, '.appdyno'), { recursive: true });
     writeFileSync(join(tests, '.appdyno', 'test.json'), JSON.stringify(said));
   };
-  const test = async (ctx: ServerContext, o: { iterations?: number } = {}) => {
+  const test = async (ctx: ServerContext, o: { iterations?: number; retries?: number } = {}) => {
     const artifacts = join(dir, 'artifacts');
     const lines: string[] = [];
     const r = await flowsFor(ctx).test({
@@ -61,6 +62,7 @@ describe("the app as a flow's fresh has it", () => {
           ? [String(c.args[0])]
           : [],
     );
+  const FAILS = 'assert text="Yok" timeoutMs=300';
 
   it("stops the app before each file's setup by the project's word, and a file's own line stands over it", async () => {
     project({ fresh: 'stop' });
@@ -126,5 +128,35 @@ describe("the app as a flow's fresh has it", () => {
     expect(wrong.passed).toBe(false);
     expect(wrong.said).toContain(`FAIL a.flow: ${join(tests, '.appdyno', 'test.json')}:`);
     expect(did()).toEqual([]);
+  });
+  it('says once what a retry resets, and does each of it between two attempts', async () => {
+    const seed = 'console.log("WHO=ada-" + process.env.APPDYNO_ATTEMPT)';
+    project({ prepare: { seed: [process.execPath, '-e', seed] }, fresh: 'stop' });
+    write('_setup.flow', 'app dev.app', 'param WHO', 'prepare seed gives=WHO', 'launch');
+    write('_teardown.flow', 'open_link "app://clean"');
+    write('a.flow', 'param WHO', 'open_link "app://${WHO}"', FAILS);
+    write('b.flow', 'fresh clear', FAILS);
+    write('c.flow', 'fresh keep', FAILS);
+    const r = await test(context(), { retries: 1 });
+    expect(r.passed).toBe(false);
+    const go = (app: string[], n: number, own: string[] = []) => [
+      ...app,
+      'launch dev.app',
+      ...own.map((x) => x.replace('%', String(n))),
+      'app://clean',
+    ];
+    // every start, stop and clear of the run, by app: no other app, and nothing installed or removed
+    expect(did()).toEqual([
+      ...[1, 2].flatMap((n) => go(['terminate dev.app'], n, ['app://ada-%'])),
+      ...[1, 2].flatMap((n) => go(['clearData dev.app'], n)),
+      ...[1, 2].flatMap((n) => go([], n)),
+    ]);
+    expect(r.said.split('between two attempts of a file:')).toHaveLength(2);
+    for (const row of RETRY_RESETS) expect(r.said).toContain(`         ${row}`);
+    expect(r.said).toContain('  retry a.flow (fresh stop), attempt 1 of 2: line 3, step 2:');
+    expect(r.said).toContain('  retry b.flow (fresh clear), attempt 1 of 2:');
+    expect(r.said).toContain('  retry c.flow (fresh keep), attempt 1 of 2:');
+    const kept = join(dir, 'artifacts', device.serial, 'a.flow');
+    expect(existsSync(join(kept, 'attempt-2', 'tree.json'))).toBe(true);
   });
 });
