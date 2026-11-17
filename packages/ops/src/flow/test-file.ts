@@ -1,14 +1,14 @@
-import { basename, join } from 'node:path';
-import { isThisProcess, must } from '@appdyno/core';
-import type { CaseFailure, RunCase, RunResult } from '@appdyno/flows';
+import { join } from 'node:path';
+import { isThisProcess } from '@appdyno/core';
+import type { RunCase } from '@appdyno/flows';
 import type { ServerContext } from '../context.js';
 import { mediaRestored } from '../media.js';
 import type { Session } from '../session.js';
 import { restoreConditions } from '../settings.js';
-import { journeyText, measureJourney, type JourneyAnswer } from './journey.js';
+import { journeyText, measureJourney } from './journey.js';
 import type { FlowRunner } from './runner.js';
 import { readFlow } from './shared.js';
-import { evidenceOf } from './test-evidence.js';
+import { attemptOf, failureOf, leftBy, type Attempt } from './test-attempt.js';
 
 /** What a test run takes of its options to run one file. */
 export type FileOptions = {
@@ -29,12 +29,6 @@ export type FileOptions = {
 /** What stands between two goes at a file, said at the first retry of a run. */
 const RETRY_RESETS =
   "a retry is a new run of the whole file: the failed attempt's teardown runs, the mock rules, device settings and added media its steps changed are put back, then the setup runs again and the file from its first step; the app keeps running with its data unless the setup stops or clears it, and other apps and a server's data are not touched";
-
-/** What a report line shows of a message, whose next lines are for a person reading the one failure. */
-const firstLine = (s: string) => must(s.split('\n')[0], 'a first line');
-
-/** One go at a file: how its run ended, or what kept it from one. */
-type Attempt = { result?: RunResult; journey?: JourneyAnswer; error?: Error };
 
 /** What running a file gives its case in the record: the rest is the run's to say. */
 export type FileRun = Pick<RunCase, 'outcome' | 'ms' | 'attempts' | 'steps' | 'out' | 'teardown'>;
@@ -91,54 +85,6 @@ export function fileRunner(
     }
   };
 
-  /** What a go's teardown could not clean up, a line a failure: none where it ran clean or there is none. */
-  const leftBy = (file: string, { result }: Attempt) =>
-    (result?.teardown?.failed ?? []).map(
-      (f) =>
-        `teardown ${basename(f.file ?? file)} line ${f.line}, step ${f.n}: ${firstLine(f.message)}`,
-    );
-
-  const failureOf = (file: string, { result, error }: Attempt): CaseFailure => {
-    const f = result?.failure;
-    return {
-      message: f
-        ? `${f.file ? `${basename(f.file)} ` : ''}line ${f.line}, step ${f.n}: ${firstLine(f.message)}`
-        : firstLine(error?.message ?? 'failed'),
-      // the files it left are the record's to name, by where the run's folder is read
-      detail: f ? runner.failureText(file, f) : (error?.message ?? ''),
-    };
-  };
-
-  /** A go as the record keeps it: how it ended, and what its failure left, by `pathOf`. */
-  const attemptOf = (
-    file: string,
-    go: Attempt,
-    n: number,
-    ms: number,
-    pathOf: (file: string) => string,
-  ): RunCase['attempts'][number] => {
-    const f = go.result?.failure;
-    if (go.result?.passed) return { n, outcome: 'passed', ms, evidence: {} };
-    return {
-      n,
-      outcome: 'failed',
-      ms,
-      failure: {
-        ...failureOf(file, go),
-        ...(f && {
-          line: f.line,
-          n: f.n,
-          step: f.step,
-          ...(f.code && { code: f.code }),
-          ...(f.file && { file: f.file }),
-          ...(f.phase && { phase: f.phase }),
-          ...(f.screen && { screen: f.screen }),
-        }),
-      },
-      evidence: evidenceOf(f?.saved, pathOf),
-    };
-  };
-
   /**
    * The file on the session's device, with `evidence` for what a failure leaves, named in the record by `pathOf`: how
    * it ended, each go at it, and what its teardown left. With no session, `openError` is what kept the device from one,
@@ -156,7 +102,7 @@ export function fileRunner(
     const attempts: FileRun['attempts'] = [];
     let began = t0;
     const went = (go: Attempt) => {
-      attempts.push(attemptOf(file, go, attempts.length + 1, Date.now() - began, pathOf));
+      attempts.push(attemptOf(runner, file, go, attempts.length + 1, Date.now() - began, pathOf));
       began = Date.now();
       return go;
     };
@@ -165,7 +111,7 @@ export function fileRunner(
     );
     // a run that ended on a step may end otherwise; what kept a file from running would again
     while (s && go.result?.failure && attempts.length <= retries) {
-      const failed = failureOf(file, go);
+      const failed = failureOf(runner, file, go);
       log(`  retry ${label}, attempt ${attempts.length} of ${retries + 1}: ${failed.message}`);
       for (const line of leftBy(file, go)) log(`       ${line}`);
       if (!resetsSaid) log(`       ${RETRY_RESETS}`);
@@ -187,7 +133,7 @@ export function fileRunner(
           : `  ok   ${label} (${result.steps.length} steps, ${ms} ms)`,
       );
     else {
-      log(`  FAIL ${label}: ${failureOf(file, go).message}`);
+      log(`  FAIL ${label}: ${failureOf(runner, file, go).message}`);
       for (const x of result?.failure?.saved ?? []) log(`       ${x}`);
     }
     const left = leftBy(file, go);
