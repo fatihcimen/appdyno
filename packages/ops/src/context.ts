@@ -15,14 +15,15 @@ import {
 } from '@appdyno/core';
 import { DEFAULT_TRACE_LIMIT_GB } from '@appdyno/perf';
 import { z } from 'zod';
-import { holder, release } from './claims.js';
+import { holder } from './claims.js';
 import { endSession, leftHere, sweep, type Taken } from './leftovers.js';
 import { inputGuard } from './apps-guard.js';
 import { WAIT_MS, type ContextOptions, type Person } from './context-options.js';
 import { DeviceOpener } from './device-open.js';
 import { noticePerson } from './mirror/notice.js';
 import { APP_ID, byPerson, checkApp, checkLaunch, type Policy } from './policy.js';
-import { claimNamed, isPoolName, leasePool, sharedPool } from './pool.js';
+import { Holdings } from './holdings.js';
+import { isPoolName } from './pool.js';
 import { Session } from './session.js';
 import { refused, ToolError } from './tool.js';
 
@@ -167,7 +168,7 @@ export class ServerContext {
    * of the pool leased for this context. `launching`: the app a first call goes on to launch.
    */
   async use(asked: string, app?: string, share = false, launching?: string): Promise<Session> {
-    const serial = isPoolName(asked) ? await this.pooled(asked, share) : asked;
+    const serial = isPoolName(asked) ? await this.holdings.pooled(asked, share) : asked;
     this.checkDevice(serial);
     if (app) checkApp(this.policy, app);
     let s = this.sessions.get(serial);
@@ -186,13 +187,8 @@ export class ServerContext {
 
   private readonly opening = new Map<string, Promise<Session>>();
 
-  /** The devices this context holds: each let go once, and one it shares is not its to let go. */
-  private readonly held = new Set<string>();
-
-  private letGo(serial: string) {
-    if (this.held.delete(serial)) release(serial);
-    for (const [asked, leased] of this.leased) if (leased === serial) this.leased.delete(asked);
-  }
+  /** What this context holds of the devices: claims and leases. */
+  private readonly holdings = new Holdings(this);
 
   /** What a wait for a device says: in a call's progress, and to a person on the command line. */
   readonly say = (line: string) => {
@@ -206,42 +202,13 @@ export class ServerContext {
   }
 
   /** How long the lease of each device waited in line, where it did. */
-  readonly queued = new Map<string, number>();
-
-  /** The device leased for a pool name, by that name, while it is held: the same one each time it is asked. */
-  private readonly leased = new Map<string, string>();
-
-  private readonly leasing = new Map<string, Promise<string>>();
-
-  private pooled(asked: string, share: boolean): Promise<string> {
-    if (share) throw sharedPool();
-    const had = this.leased.get(asked);
-    if (had) return Promise.resolve(had);
-    // calls come in parallel: the first leases, the others wait for it
-    const leasing =
-      this.leasing.get(asked) ??
-      this.lease(asked)
-        .then((serial) => {
-          this.leased.set(asked, serial);
-          return serial;
-        })
-        .finally(() => this.leasing.delete(asked));
-    this.leasing.set(asked, leasing);
-    return leasing;
+  get queued(): ReadonlyMap<string, number> {
+    return this.holdings.queued;
   }
 
   /** A free device of the pool name `asked`, held for this context: a device of its own each time, waited for in line. */
-  async lease(asked: string): Promise<string> {
-    const { serial, queuedMs } = await leasePool(this, asked, {
-      tool: this.options.tool ?? 'appdyno',
-      how: this.options.claims?.how,
-      waitMs: this.waitsMs,
-      say: this.say,
-    });
-    this.held.add(serial);
-    this.allowAs(serial);
-    this.queued.set(serial, queuedMs);
-    return serial;
+  lease(asked: string): Promise<string> {
+    return this.holdings.lease(asked);
   }
 
   private async start(
@@ -251,20 +218,8 @@ export class ServerContext {
     launching: string | undefined,
   ) {
     const saved = this.saved?.serial === serial ? this.saved : undefined;
-    // a leased device is held already
-    const holds =
-      this.options.claims && !share && !this.options.claims.share && !this.held.has(serial);
+    await this.holdings.claim(serial, share);
     const tool = this.options.tool ?? 'appdyno';
-    if (holds) {
-      const queuedMs = await claimNamed(serial, {
-        tool,
-        how: this.options.claims?.how,
-        waitMs: this.options.waitMs ?? 0,
-        say: this.say,
-      });
-      if (queuedMs !== undefined) this.queued.set(serial, queuedMs);
-      this.held.add(serial);
-    }
     const owner = this.options.storage?.remember ? undefined : thisOwner(tool);
     const s = new Session(
       // a replay, a test run and a survey ask for a session outside any op
@@ -272,7 +227,7 @@ export class ServerContext {
         .open(serial, launching, app ?? this.options.app ?? saved?.app)
         .catch((e: unknown) => {
           // what this context held for it, by a claim or a lease, goes with it
-          this.letGo(serial);
+          this.holdings.letGo(serial);
           return refused(e);
         }),
       app ?? this.options.app ?? saved?.app,
@@ -324,7 +279,7 @@ export class ServerContext {
     await s.device.stopAgent().catch(() => undefined);
     s.device.close();
     this.sessions.delete(serial);
-    this.letGo(serial);
+    this.holdings.letGo(serial);
     if (this.currentSerial === serial) this.currentSerial = undefined;
     return taken;
   }
@@ -334,7 +289,7 @@ export class ServerContext {
     const named = this.options.device;
     if (this.currentSerial || !isPoolName(named))
       return this.currentSerial ?? named ?? this.saved?.serial;
-    return this.leased.get(named);
+    return this.holdings.leasedFor(named);
   }
 
   /** A device's driver object, cold: nothing on the device has started. */
@@ -361,7 +316,7 @@ export class ServerContext {
   /** The device a call means when it names none. Opens nothing, but for a pool name's lease. */
   async defaultSerial(): Promise<string> {
     if (this.selected) return this.selected;
-    if (isPoolName(this.options.device)) return this.pooled(this.options.device, false);
+    if (isPoolName(this.options.device)) return this.holdings.pooled(this.options.device, false);
     const ready = (await this.devices().catch(refused)).filter(
       (d) => d.ready && this.allowed(d.serial),
     );
@@ -398,6 +353,6 @@ export class ServerContext {
     }
     for (const x of this.sessions.values()) x.device.close();
     this.opener.close();
-    for (const serial of [...this.held]) this.letGo(serial);
+    this.holdings.letGoAll();
   }
 }
