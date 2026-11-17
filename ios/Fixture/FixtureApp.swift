@@ -21,8 +21,10 @@ struct FixtureApp: App {
     @State private var path: [String] = []
     @State private var lastLink = ""
 
-    /// A slow start of a known length: a launch reading must rise by it.
+    /// A slow start of a known length: a launch reading must rise by it. Its first line says it started, which a log
+    /// followed from the launch has, and one followed from later has not.
     init() {
+        linkLog.log("appdyno-fixture started")
         if let ms = fixtureCost("startup") { usleep(UInt32(ms) * 1000) }
         if let ms = fixtureCost("cpu") { DispatchQueue.global(qos: .userInitiated).async { knownCpuCost(ms) } }
     }

@@ -1,6 +1,9 @@
+import os
 import SwiftUI
 import UIKit
 import UserNotifications
+
+private let tokenLog = Logger(subsystem: "dev.appdyno.fixture", category: "push")
 
 /// What a push brought, as the app's own code saw it: the push screen shows the last, and the log has each.
 final class PushDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDelegate, ObservableObject {
@@ -20,7 +23,9 @@ final class PushDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCen
     }
 
     func application(_: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken token: Data) {
-        NSLog("appdyno-fixture device token: %@", token.map { String(format: "%02x", $0) }.joined())
+        // public: a phone's log shows an NSLog line as `<private>`, where no token can be read from it
+        let hex = token.map { String(format: "%02x", $0) }.joined()
+        tokenLog.log("appdyno-fixture device token: \(hex, privacy: .public)")
     }
 
     func application(_: UIApplication, didReceiveRemoteNotification info: [AnyHashable: Any],
