@@ -2,7 +2,6 @@ import { join } from 'node:path';
 import {
   DeviceQueue,
   kindOf,
-  must,
   readState,
   reportProgress,
   stateDir,
@@ -41,7 +40,24 @@ type FreshStart = (typeof FRESH_STARTS)[number];
 
 export class ServerContext {
   private readonly sessions = new Map<string, Session>();
-  currentSerial: string | undefined;
+
+  /** The device use_device selected: what a call that names none acts on. */
+  private chosen: string | undefined;
+
+  /** The device the call being served acts on: the one it named, else the selected one. Set, it selects. */
+  get currentSerial(): string | undefined {
+    return this.holdings.callDevice ?? this.chosen;
+  }
+
+  set currentSerial(serial: string | undefined) {
+    this.chosen = serial;
+  }
+
+  /** The device use_device selected, whatever device the call being served named. */
+  get selection(): string | undefined {
+    return this.chosen;
+  }
+
   /** This client's calls that act, one at a time: two sent at once both aimed at the screen before either. */
   readonly acting = new DeviceQueue();
 
@@ -186,7 +202,7 @@ export class ServerContext {
       as,
     );
     this.holdings.name(as, asked, serial);
-    if (!this.currentSerial && !this.options.device) this.currentSerial = serial;
+    if (!this.chosen && !this.options.device) this.chosen = serial;
     return s;
   }
 
@@ -309,7 +325,7 @@ export class ServerContext {
     s.device.close();
     this.sessions.delete(serial);
     this.holdings.letGo(serial);
-    if (this.currentSerial === serial) this.currentSerial = undefined;
+    if (this.chosen === serial) this.chosen = undefined;
     return taken;
   }
 
@@ -337,8 +353,13 @@ export class ServerContext {
   /** The session of `serial`, else the default device (the configured one, or the only allowed one). */
   async session(serial?: string, launching?: string): Promise<Session> {
     if (serial) return this.sessions.get(serial) ?? this.use(serial, undefined, false, launching);
-    if (this.currentSerial)
-      return must(this.sessions.get(this.currentSerial), 'the selected session');
+    const current = this.currentSerial;
+    if (current) {
+      // a device the call named may have gone since it was named
+      const s = this.sessions.get(current);
+      if (!s) throw this.holdings.notHeld(current);
+      return s;
+    }
     return this.use(await this.defaultSerial(), undefined, false, launching);
   }
 
@@ -370,7 +391,7 @@ export class ServerContext {
   }
 
   close() {
-    const s = this.openSession;
+    const s = this.chosen ? this.sessions.get(this.chosen) : undefined;
     const remember = this.options.storage?.remember;
     if (s && remember) {
       writeState(remember, {

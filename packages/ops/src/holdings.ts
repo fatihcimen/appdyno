@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { release } from './claims.js';
 import type { ServerContext } from './context.js';
 import { claimNamed, isPoolName, leasePool, sharedPool } from './pool.js';
@@ -25,6 +26,9 @@ export class Holdings {
   private readonly names = new Map<string, { serial: string; asked: string }>();
 
   private readonly leasing = new Map<string, Promise<string>>();
+
+  /** The device the call being served named with `device`, by its serial. */
+  private readonly call = new AsyncLocalStorage<string>();
 
   constructor(
     private readonly ctx: ServerContext,
@@ -111,6 +115,35 @@ export class Holdings {
     return serial && this.sessions.has(serial) ? serial : undefined;
   }
 
+  /** The device the call being served named, where it named one. */
+  get callDevice(): string | undefined {
+    return this.call.getStore();
+  }
+
+  /**
+   * `fn` on the device a call's `device` names, by its serial or the name it was held by: what `fn` calls, deep as it
+   * goes, finds that device's session. One this context does not hold is refused, naming those it does, and nothing is
+   * opened; the device a call that names none would open is that call.
+   */
+  onDevice<T>(said: string, fn: () => Promise<T>): Promise<T> {
+    const serial = this.heldSerial(said);
+    if (!serial) {
+      if (said === this.ctx.selected) return fn();
+      throw this.notHeld(said);
+    }
+    this.ctx.checkDevice(serial);
+    return this.call.run(serial, fn);
+  }
+
+  /** The refusal of a device this context does not hold. */
+  notHeld(said: string) {
+    return new ToolError(
+      `no device here is held as ${said}; held: ${this.list()}`,
+      'NOT_FOUND',
+      'use_device holds a device, and as names it',
+    );
+  }
+
   /** Whether this context holds `serial`, with the name it was given with `as`. */
   held(serial: string): { as?: string } | undefined {
     if (!this.sessions.has(serial)) return undefined;
@@ -122,7 +155,7 @@ export class Holdings {
   list() {
     const named = (serial: string) => {
       const as = this.nameOf(serial);
-      return `${as ? `${as}: ${serial}` : serial}${serial === this.ctx.currentSerial ? ' (default)' : ''}`;
+      return `${as ? `${as}: ${serial}` : serial}${serial === this.ctx.selection ? ' (default)' : ''}`;
     };
     return [...this.sessions.keys()].map(named).join('; ') || 'none';
   }

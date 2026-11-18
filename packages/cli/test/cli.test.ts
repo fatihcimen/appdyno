@@ -227,7 +227,11 @@ describe('commands from the operations', () => {
   it('lists the device flag once, as an op that takes a device has its own', async () => {
     const help = (await run('use-device', '--help')).out.join('\n');
     expect(help.match(/^ {2}--device /gm)).toHaveLength(1);
-    expect((await run('tap-screen', '--help')).out.join('\n')).toContain('--device <serial>');
+    // a tool's device is the process's on the command line
+    const tap = (await run('tap-screen', '--help')).out.join('\n');
+    expect(tap.match(/^ {2}--device .*$/gm)).toEqual([
+      '  --device <serial>  the device, for this command and the next ones',
+    ]);
     expect((await run('manage-app', '--help')).out.join('\n')).toContain('--yes  yes to what');
     expect((await run('tap-screen', '--help')).out.join('\n')).not.toContain('--yes');
   });

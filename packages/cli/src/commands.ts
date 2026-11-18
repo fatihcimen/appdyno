@@ -54,14 +54,19 @@ const schemaOf = (op: Op) =>
 /** An op's flags in words, from its schema. */
 function helpOf(op: Op): string {
   const { properties = {}, required = [] } = schemaOf(op);
-  const flags = Object.entries(properties).map(([key, p]) => {
+  // a command's device is the process's, the --device below: use-device alone takes its own
+  const own = op.name === 'use_device';
+  const flags = Object.entries(properties).flatMap(([key, p]) => {
+    if (key === 'device' && !own) return [];
     const value = p.enum ? p.enum.join('|') : (p.type ?? 'json');
     const notes = [
       required.includes(key) ? 'required' : undefined,
       p.description,
       p.default !== undefined ? `default ${JSON.stringify(p.default)}` : undefined,
     ].filter(Boolean);
-    return `  --${dashed(key)}${p.type === 'boolean' ? '' : ` <${value}>`}${notes.length ? `  ${notes.join('; ')}` : ''}`;
+    return [
+      `  --${dashed(key)}${p.type === 'boolean' ? '' : ` <${value}>`}${notes.length ? `  ${notes.join('; ')}` : ''}`,
+    ];
   });
   return [
     `appdyno ${op.name.replaceAll('_', '-')} [flags]`,
@@ -71,9 +76,7 @@ function helpOf(op: Op): string {
     ...flags,
     `  --json '{...}'  the arguments as JSON`,
     '  --out <file>  where an image goes',
-    ...(properties.device
-      ? []
-      : ['  --device <serial>  the device, for this command and the next ones']),
+    ...(own ? [] : ['  --device <serial>  the device, for this command and the next ones']),
     ...(Object.keys(DATA_LOSS).some((k) => k.startsWith(`${op.name} `))
       ? ['  --yes  yes to what would ask before it loses data']
       : []),

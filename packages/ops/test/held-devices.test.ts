@@ -2,7 +2,7 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { must, type DeviceProvider } from '@appdyno/core';
+import { inCall, must, type DeviceProvider } from '@appdyno/core';
 import { DEFAULT_POLICY, holder, opsFor, ServerContext, type Policy } from '../src/index.js';
 import { checkedOps, opCaller } from '@appdyno/testing/calls.js';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
@@ -146,5 +146,129 @@ describe('a device held beside the selected one', () => {
     expect(await ctx.end()).toEqual([]);
     ctx.close();
     expect([holder('A'), holder('B')]).toEqual([undefined, undefined]);
+  });
+});
+
+describe("a tool's device", () => {
+  /** A and B held as ios and android, A the selected one. */
+  async function held(serials = ['A', 'B']) {
+    const d = devicesOf(serials, {}, { app: 'dev.app' });
+    await d.call('use_device', { device: 'A', as: 'ios' });
+    await d.call('use_device', { device: 'B', as: 'android' });
+    return d;
+  }
+
+  it('acts on the device it names, by its name or serial, and a call that names none on the selected one', async () => {
+    const { call, device } = await held();
+    const tapped = await call('tap_screen', { selector: { text: 'Form' }, device: 'android' });
+    expect(tapped.text).toMatch(/^tapped @\w+ "Form"\n/);
+    expect([device('A').screen, device('B').screen]).toEqual(['home', 'form']);
+    expect((await call('read_screen', { device: 'B' })).text).toContain('Gönder');
+    expect((await call('read_screen')).text).toContain('Ana sayfa');
+    expect((await call('list_devices', { selected: true })).text).toMatch(/^A: /);
+  });
+
+  it('is refused where no device is held by that name, naming those held, and opens nothing', async () => {
+    const { call, opened } = await held(['A', 'B', 'C']);
+    expect((await call('read_screen', { device: 'C' })).text).toBe(
+      'NOT_FOUND: no device here is held as C; held: ios: A (default); android: B\nhint: use_device holds a device, and as names it',
+    );
+    expect(opened).toEqual(['A', 'B']);
+  });
+
+  it('reaches no device off the allow list', async () => {
+    const { call, opened } = devicesOf(['one', 'two'], { devices: /^one$/ });
+    await call('use_device', { device: 'one', as: 'ios' });
+    expect((await call('read_screen', { device: 'two' })).data.code).toBe('NOT_FOUND');
+    expect(opened).toEqual(['one']);
+  });
+
+  it('asks the person of what loses data on the device it acts on, naming that one', async () => {
+    const { call, device } = await held();
+    const cleared: string[] = [];
+    for (const serial of ['A', 'B'])
+      Object.assign(device(serial), {
+        apps: { clearData: () => (cleared.push(serial), Promise.resolve()) },
+      });
+    const asked: string[] = [];
+    const r = await inCall(
+      {
+        ask: (question, about) => {
+          asked.push(about.serial, question);
+          return Promise.resolve(true);
+        },
+      },
+      () => call('manage_app', { action: 'clear', device: 'android' }),
+    );
+    expect([r.error, asked[0], cleared]).toEqual([false, 'B', ['B']]);
+    expect(asked[1]).toContain('(B)');
+  });
+});
+
+describe('run_steps on several devices', () => {
+  async function held(serials = ['A', 'B']) {
+    const d = devicesOf(serials);
+    await d.call('use_device', { device: 'A', as: 'ios' });
+    await d.call('use_device', { device: 'B', as: 'android' });
+    return d;
+  }
+
+  it('runs each step on its device in turn, names each by its device, and shows each screen once', async () => {
+    const { call, device } = await held();
+    const r = await call('run_steps', {
+      steps: [
+        { tool: 'tap_screen', selector: { text: 'Form' } },
+        { tool: 'tap_screen', selector: { text: 'Form' }, device: 'android' },
+        { tool: 'tap_screen', selector: { text: 'Gönder' }, device: 'android' },
+        { tool: 'check_element', selector: { text: 'Gönder' }, check: 'exists' },
+      ],
+    });
+    expect(r.error).toBe(false);
+    expect([device('A').screen, device('B').screen]).toEqual(['form', 'sent']);
+    expect(
+      r.text
+        .split('\n')
+        .filter((l) => /^\d\. /.test(l))
+        .map((l) => l.split(':')[0]),
+    ).toEqual(['1. ios', '2. android', '3. android', '4. ios']);
+    // android's screen after its last step, once: the call's last step reads none
+    expect(r.text.match(/Gönderildi/g)).toHaveLength(1);
+  });
+
+  it('answers as before with every step on one device, named or not', async () => {
+    const { call } = await held();
+    const r = await call('run_steps', {
+      device: 'android',
+      steps: [
+        { tool: 'tap_screen', selector: { text: 'Form' } },
+        { tool: 'check_element', selector: { text: 'Gönder' }, check: 'exists', device: 'B' },
+      ],
+    });
+    const lines = r.text.split('\n').filter((l) => /^\d\. /.test(l));
+    expect(lines.map((l) => l.replace(/@\w+ /, ''))).toEqual([
+      '1. tapped "Form"',
+      '2. check passed: text="Gönder" is on the screen',
+    ]);
+  });
+
+  it('refuses a step on a device not held before any step acts, and takes one a step before it holds', async () => {
+    const { call, device } = await held(['A', 'B', 'C']);
+    const r = await call('run_steps', {
+      steps: [
+        { tool: 'tap_screen', selector: { text: 'Form' } },
+        { tool: 'tap_screen', selector: { text: 'Form' }, device: 'web' },
+      ],
+    });
+    expect(r.text.split('\n')[0]).toBe(
+      'NOT_FOUND: step 2: no device here is held as web; held: ios: A (default); android: B',
+    );
+    expect(device('A').screen).toBe('home');
+    const later = await call('run_steps', {
+      steps: [
+        { tool: 'use_device', device: 'C', as: 'web' },
+        { tool: 'tap_screen', selector: { text: 'Form' }, device: 'web' },
+      ],
+    });
+    expect([later.error, device('C').screen]).toEqual([false, 'form']);
   });
 });

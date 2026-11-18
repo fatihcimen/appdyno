@@ -14,6 +14,7 @@ const NOT_STEP_NAMES = [
 ] as const;
 const NOT_ACTION_NAMES = [...NOT_STEP_NAMES, 'use_device', 'run_flow'] as const;
 const BY_STEP_NAMES = ['tap_screen', 'type_text', 'run_steps'] as const;
+const NO_DEVICE_NAMES = ['use_device', 'list_devices'] as const;
 
 /** Every name of the lists here, for registry.ts to hold to the tools there are. */
 export const KIND_NAMES = [
@@ -21,6 +22,7 @@ export const KIND_NAMES = [
   ...NOT_ACTIVITY_NAMES,
   ...NOT_ACTION_NAMES,
   ...BY_STEP_NAMES,
+  ...NO_DEVICE_NAMES,
 ] as const;
 
 /** What cannot be a step of `run_steps`: `run_steps` in itself, and a flow's own sequence. */
@@ -38,6 +40,9 @@ export const notAStepOfAReport = (name: string, args: unknown) =>
 
 /** No action of a flow, as they pick the device, film it or run the recording; nor is what a report leaves out. */
 export const NOT_ACTIONS: ReadonlySet<string> = new Set(NOT_ACTION_NAMES);
+
+/** Tools that take no `device`: use_device names its own, and list_devices lists every one. */
+export const NO_DEVICE: ReadonlySet<string> = new Set(NO_DEVICE_NAMES);
 
 /** Every step these run passes the recorder's `through`; swipe_screen and press_key have a way each that is no step. */
 export const BY_STEP: ReadonlySet<string> = new Set(BY_STEP_NAMES);

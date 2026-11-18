@@ -220,7 +220,7 @@ async function call(
     case 'tap': {
       const t = await target(s, st, patient);
       const screen = s.device.hello?.screen;
-      if (screen) noteTouch(t.point.x / screen.w, t.point.y / screen.h);
+      if (screen) noteTouch(s.device.serial, t.point.x / screen.w, t.point.y / screen.h);
       const back = await closes(s, t.point);
       return {
         r: await s.device.tap(t.point, aimedOn(opts, t)),

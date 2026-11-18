@@ -1,6 +1,6 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { callSignal, reportProgress, type DeviceQueue } from '@appdyno/core';
-import type { z } from 'zod';
+import { z } from 'zod';
 import { activityFor } from './activity.js';
 import { answersFor, type Answers } from './answers.js';
 import { catalogOf, piecesOf } from './catalog.js';
@@ -12,7 +12,7 @@ import { runLanes } from './flow/test-lanes.js';
 import { runTests, type TestOptions } from './flow/test-run.js';
 import { reportFor } from './report.js';
 import { stepsFor, type Steps } from './steps.js';
-import { KIND_NAMES } from './tool-kinds.js';
+import { KIND_NAMES, NO_DEVICE } from './tool-kinds.js';
 import { givenUp, onlyReads, refused, type Op } from './tool.js';
 
 const everyOp = (
@@ -50,6 +50,23 @@ const inTurn = (queue: DeviceQueue, op: Op): Op =>
         },
       };
 
+/**
+ * Every tool that acts on a device takes `device`, here and nowhere else: a device the session holds, by its serial or
+ * the name use_device gave it, which its call acts on, and all it calls in turn. What it means is in the server's
+ * instructions, said once for every tool.
+ */
+const onDevice = (ctx: ServerContext, op: Op): Op =>
+  NO_DEVICE.has(op.name)
+    ? op
+    : {
+        ...op,
+        input: op.input.extend({ device: z.string().max(64).optional() }),
+        handler: ({ device, ...args }) =>
+          typeof device === 'string'
+            ? ctx.holdings.onDevice(device, () => op.handler(args))
+            : op.handler(args),
+      };
+
 function build(ctx: ServerContext) {
   const answers = answersFor(ctx);
   const recorder = flowRecorder(ctx);
@@ -66,7 +83,7 @@ function build(ctx: ServerContext) {
     ]),
   );
   ops = Object.fromEntries(
-    Object.values(raw).map((op) => [op.name, inTurn(ctx.acting, recorder.wrap(op))]),
+    Object.values(raw).map((op) => [op.name, onDevice(ctx, inTurn(ctx.acting, recorder.wrap(op)))]),
   );
   return { ops, runner };
 }

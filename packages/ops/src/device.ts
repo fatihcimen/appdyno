@@ -39,7 +39,7 @@ export function deviceOps(ctx: ServerContext, { info, changing, afterChange }: A
           const allowed = ctx.allowed(d.serial);
           // a block is read on the device itself, and a device this server may not drive is asked nothing
           const blocked = allowed ? await ctx.blockOf(d) : undefined;
-          const selected = d.serial === ctx.currentSerial;
+          const selected = d.serial === ctx.selection;
           const held = ctx.holdings.held(d.serial);
           return {
             ...d,
@@ -97,7 +97,7 @@ export function deviceOps(ctx: ServerContext, { info, changing, afterChange }: A
         ctx.holdings.roomFor(asked, as);
         const s = as ? await ctx.hold(as, asked, app, share) : await ctx.use(asked, app, share);
         const serial = s.device.serial;
-        const selected = serial === ctx.currentSerial;
+        const selected = serial === ctx.selection;
         const left = ctx.leftovers.get(serial);
         const queuedMs = ctx.queued.get(serial);
         const note = left

@@ -23,7 +23,7 @@ export const SERVER_INFO = {
 export const INSTRUCTIONS = [
   'Tests, drives and measures iOS and Android apps on simulators, emulators and real phones: read the screen, tap, type, swipe, screenshots, video, logs, crashes, accessibility, network, and performance (frames, memory, CPU, launch time).',
   'Use these tools for anything on a phone, a simulator, an emulator or a mobile app.',
-  'It drives one device: the one use_device selected, or the only one connected.',
+  "It drives the device use_device selected, or the only one connected. A tool's device acts on another that use_device holds, by the name it gave with as or its serial; so may each step of run_steps.",
   'Act on elements by ref or selector (tap_screen, swipe_screen, type_text, run_steps).',
   "A selector's text matches a label whatever its case or accents: the exact label if one matches, else every label that contains it; index picks one of several, from 0.",
   'launch_app, open_link and every action return the settled screen after them (read: diff by default), with changed: false when nothing moved and settled: false when it kept moving: call read_screen only when no answer has shown the screen.',

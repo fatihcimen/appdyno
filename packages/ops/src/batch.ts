@@ -18,7 +18,7 @@ import { renamedHint } from './renamed.js';
 import { ActionOut } from './schemas.js';
 import { LOOKS_ONLY, Read, Step } from './step-schemas.js';
 import { hintWithScreen, type Steps } from './steps.js';
-import { NOT_A_STEP } from './tool-kinds.js';
+import { NO_DEVICE, NOT_A_STEP } from './tool-kinds.js';
 import {
   ACT,
   beyond,
@@ -37,10 +37,14 @@ import {
 // 30 took 13 s on an emulator and 21 s on a simulator at load 12, and up to 56 s on a loaded Mac, near a client's usual 60 s: each step says its progress
 const MAX_STEPS = 30;
 
-/** One step, whole before anything acts: the touch or check a tool's call is, or another tool's call. */
-type Planned =
+/**
+ * One step, whole before anything acts: the touch or check a tool's call is, or another tool's call; on the device it
+ * names, or the call's.
+ */
+type Planned = (
   | { tool: string; st: Step; read?: ReadMode; op?: undefined }
-  | { tool: string; op: Op; args: Record<string, unknown>; st?: undefined; ownRead: boolean };
+  | { tool: string; op: Op; args: Record<string, unknown>; st?: undefined; ownRead: boolean }
+) & { device?: string | undefined };
 
 const answerText = (r: ToolResult) =>
   r.blocks.flatMap((b) => (b.type === 'text' ? [b.text] : [])).join('\n');
@@ -75,7 +79,12 @@ function planned(
       inSelector(op.input, shown, p.error.issues) ?? argumentsHint(p.error.issues),
     );
   const ownRead = 'read' in args;
-  const { read, ...touch } = p.data as { read?: ReadMode } & Record<string, unknown>;
+  const { read, device, ...touch } = p.data as { read?: ReadMode; device?: string } & Record<
+    string,
+    unknown
+  >;
+  // use_device's own device is the one it selects or holds, no device it runs on
+  const on = NO_DEVICE.has(tool) ? undefined : device;
   let st: Step | undefined;
   try {
     st = op.step?.(touch);
@@ -83,7 +92,36 @@ function planned(
     if (!(e instanceof ToolError)) throw e;
     throw fail(e.message, e.hint);
   }
-  return st ? { tool, st, ...(ownRead && read && { read }) } : { tool, op, args: p.data, ownRead };
+  return st
+    ? { tool, st, device: on, ...(ownRead && read && { read }) }
+    : { tool, op, args: p.data, ownRead, device: on };
+}
+
+/**
+ * Where each step runs, by serial where it is known, and how its line names it: by its name, where the steps are on more
+ * than one device. A device a step names is held, or held by a use_device step before it; else the call is refused
+ * before anything acts.
+ */
+function devicesOf(ctx: ServerContext, plan: Planned[], first: string) {
+  const { holdings } = ctx;
+  const given = new Set<string>();
+  const keys = plan.map((p, i) => {
+    if (p.device !== undefined && !given.has(p.device) && !holdings.heldSerial(p.device)) {
+      const e = holdings.notHeld(p.device);
+      throw new ToolError(`step ${i + 1}: ${e.message}`, e.code, e.hint, false);
+    }
+    if (p.op && p.tool === 'use_device')
+      for (const v of [p.args.device, p.args.as]) if (typeof v === 'string') given.add(v);
+    return p.device === undefined ? first : (holdings.heldSerial(p.device) ?? p.device);
+  });
+  const key = (i: number) => keys[i] ?? first;
+  const several = new Set(keys).size > 1;
+  return {
+    /** No later step runs on this step's device: its screen is read after it, as the last step's is. */
+    lastOn: (i: number) => keys.lastIndexOf(key(i)) === i,
+    line: (i: number, said: string) =>
+      `${i + 1}. ${several ? `${holdings.nameOf(key(i)) ?? key(i)}: ` : ''}${said}`,
+  };
 }
 
 /** Several actions in one call, each a touch of the screen or another tool. */
@@ -114,8 +152,10 @@ export function stepsOp(
     // as far as the tools it runs reach
     annotations: beyond(ACT),
     run: async ({ steps: raw, read }) => {
+      const { holdings } = ctx;
       const plan = raw.map((x, i) => planned(tools, x, i));
       let s = await ctx.session();
+      const on = devicesOf(ctx, plan, s.device.serial);
       const done: string[] = [];
       const images: Block[] = [];
       let ending: ToolResult<ActionOut> | undefined;
@@ -128,8 +168,16 @@ export function stepsOp(
       /** What was last known in front, through the steps that read nothing. */
       let seen = s.fresh?.foreground;
       for (const [i, p] of plan.entries()) {
-        const last = i === plan.length - 1;
+        const last = on.lastOn(i);
         const name = p.tool;
+        // each step on its device: what was in front is that device's
+        const next = await (
+          p.device === undefined ? ctx.session() : holdings.onDevice(p.device, () => ctx.session())
+        ).catch((e: unknown) => {
+          if (!(e instanceof ToolError)) throw e;
+          throw new ToolError([...done, on.line(i, e.message)].join('\n'), e.code, e.hint, false);
+        });
+        if (next !== s) [s, front, seen] = [next, undefined, undefined];
         seen = front ?? s.fresh?.foreground ?? seen;
         const was = asStepBegan(s, seen);
         [since, began] = [began, Date.now()];
@@ -144,10 +192,8 @@ export function stepsOp(
             const r = await p.op.handler(
               reads ? { ...p.args, read: last ? read : 'none' } : p.args,
             );
-            done.push(`${i + 1}. ${answerText(r)}`);
+            done.push(on.line(i, answerText(r)));
             images.push(...r.blocks.filter((b) => b.type === 'image'));
-            // it may have selected another device
-            s = await ctx.session();
             front = (r.data as Partial<ActionOut>).foreground;
             continue;
           }
@@ -200,7 +246,7 @@ export function stepsOp(
                 clean,
                 cleanLog,
               });
-            done.push(`${i + 1}. ${x.done}`);
+            done.push(on.line(i, x.done));
             continue;
           }
           let stepDone = '';
@@ -224,8 +270,8 @@ export function stepsOp(
             (x) => back?.(x) ?? true,
             () => at,
           );
-          done.push(`${i + 1}. ${answerText(r)}`);
-          if (last) ending = r;
+          done.push(on.line(i, answerText(r)));
+          if (i === plan.length - 1) ending = r;
           front = r.data.foreground;
         } catch (e) {
           if (!(e instanceof ToolError)) throw e;
@@ -237,9 +283,12 @@ export function stepsOp(
           throw new ToolError(
             [
               ...done,
-              own
-                ? `${i + 1}. ${e.message}\nthe app died in step ${i + 1}, ${name}: the rest were not run`
-                : `${i + 1}. ${name} failed, the rest were not run: ${e.message}`,
+              on.line(
+                i,
+                own
+                  ? `${e.message}\nthe app died in step ${i + 1}, ${name}: the rest were not run`
+                  : `${name} failed, the rest were not run: ${e.message}`,
+              ),
               ...(appDied ? [`${diedLine(appDied)}, by step ${i + 1}`] : []),
               // as the call asked to read: what differs from the screen shown last, or all of it
               ...(screen ? [left(s, screen, read === 'diff' ? 'diff' : 'full')] : []),
