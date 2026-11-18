@@ -27,12 +27,13 @@ const cures = (c: Comparison) =>
 
 /**
  * Whether measuring the same again can decide a key: the gate could not, and one of its reasons is one samples cure.
- * A regression is never measured again, nor a key whose every reason is one no sample cures: no baseline, a baseline
- * short of runs or samples, a build unlike the baseline's.
+ * A regression is never measured again, nor a key with a reason no sample cures: no baseline, steps that changed since
+ * it, a baseline short of runs or samples, a build unlike the baseline's.
  */
 export const curable = (r: KeyReport, baseline: Baseline | undefined) =>
   outcomeOf(r) === 'inconclusive' &&
   !unjudged(r) &&
+  !r.stepsChanged &&
   runsIn(baseline) >= MIN_BASELINE_RUNS &&
   judged(r).some(cures);
 

@@ -8,7 +8,14 @@ import type { KeyReport } from './report.js';
 export type Outcome = 'pass' | 'regression' | 'inconclusive';
 
 export type GateStatus =
-  'regression' | 'over-budget' | 'noisy' | 'refused' | 'few-samples' | 'no-baseline' | 'clear';
+  | 'regression'
+  | 'over-budget'
+  | 'noisy'
+  | 'refused'
+  | 'steps-changed'
+  | 'few-samples'
+  | 'no-baseline'
+  | 'clear';
 
 /** Most severe first: a key's status is the first of these that any of its numbers says. */
 export const STATUSES: GateStatus[] = [
@@ -16,6 +23,7 @@ export const STATUSES: GateStatus[] = [
   'over-budget',
   'noisy',
   'refused',
+  'steps-changed',
   'few-samples',
   'no-baseline',
   'clear',
@@ -37,6 +45,7 @@ export const OUTCOME_OF: Record<GateStatus, Outcome> = {
   'over-budget': 'regression',
   noisy: 'inconclusive',
   refused: 'inconclusive',
+  'steps-changed': 'inconclusive',
   'few-samples': 'inconclusive',
   'no-baseline': 'inconclusive',
   clear: 'pass',
@@ -83,6 +92,7 @@ export function statusOf(r: KeyReport): GateStatus {
   const said = new Set<GateStatus>([
     ...judged(r).map((c) => STATUS_OF[c.verdict]),
     ...(r.budgets.some((b) => !b.ok) ? (['over-budget'] as const) : []),
+    ...(r.stepsChanged ? (['steps-changed'] as const) : []),
     ...(unjudged(r) ? (['no-baseline'] as const) : []),
   ]);
   return STATUSES.find((s) => said.has(s)) ?? 'clear';
@@ -117,6 +127,14 @@ export function reasonsOf(reports: KeyReport[]): string[] {
           status: 'over-budget' as const,
           text: `over-budget ${b.kind} in ${where}: ${b.value} (${b.limit})`,
         })),
+      ...(r.stepsChanged
+        ? [
+            {
+              status: 'steps-changed' as const,
+              text: `steps-changed in ${where}: ${r.stepsChanged}`,
+            },
+          ]
+        : []),
       ...(unjudged(r)
         ? [{ status: 'no-baseline' as const, text: `${where}: ${NO_BASELINE}` }]
         : []),

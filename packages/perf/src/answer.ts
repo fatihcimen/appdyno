@@ -349,6 +349,7 @@ function notesOf(r: KeyReport) {
   return [
     ...r.comparisons.flatMap((c) => NOTE_OF[c.verdict]?.(c) ?? []),
     ...r.budgets.filter((b) => !b.ok).map((b) => `over budget: ${b.kind} ${b.value} (${b.limit})`),
+    ...(r.stepsChanged ? [r.stepsChanged] : []),
     ...(fresh ? [`${fresh} ${fresh === 1 ? 'number has' : 'numbers have'} no baseline yet`] : []),
   ];
 }

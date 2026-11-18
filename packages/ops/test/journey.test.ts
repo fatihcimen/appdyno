@@ -331,13 +331,51 @@ describe('a journey as a performance scenario', () => {
     ).rejects.toThrow(/names no app/);
   });
 
-  it('keeps a named step by its name, and an unnamed one by its place', async () => {
+  it('keeps a named step by its name: one put in before it is new, and it keeps its history', async () => {
     const { call, measurements } = phone();
-    const file = flowFile('launch as=open\ntap text="Form" as=form.open\nassert text="Bilgiler"\n');
-    await call('run_flow', { action: 'run', file, iterations: 1 });
-    const run = await newestRun(measurements);
-    expect(named(run, 'journey.form.open.ms')).toBeDefined();
-    expect(named(run, 'journey.03_assert_text_Bilgiler.ms')).toBeDefined();
+    const rest = 'tap text="Form" as=form.open\nassert text="Bilgiler" as=form.shown\n';
+    const file = flowFile(`launch as=open\n${rest}`);
+    for (let i = 0; i < 3; i++) {
+      await call('run_flow', { action: 'run', file, iterations: 5 });
+      await call('compare_performance', { action: 'baseline', scenario: 'journey-checkout' });
+    }
+    expect(named(await newestRun(measurements), 'journey.form.open.ms')?.steps).toEqual([
+      { key: 'open', action: 'launch', whole: true, line: 'launch as=open' },
+      { key: 'form.open', action: 'tap', whole: false, line: 'tap text="Form" as=form.open' },
+      {
+        key: 'form.shown',
+        action: 'assert',
+        whole: false,
+        line: 'assert text="Bilgiler" as=form.shown',
+      },
+    ]);
+    // every step named: one put in is new, and the whole is another journey's
+    writeFileSync(file, `launch as=open\nwait_for text="Form" as=form.ready\n${rest}`);
+    await call('run_flow', { action: 'run', file, iterations: 5 });
+    const kept = await call('compare_performance', { action: 'compare' });
+    expect(kept.data.exitCode).toBe(0);
+    expect(kept.text).toMatch(/ok\s+journey\.form\.open\.ms: 40\d ms against 40/);
+    expect(kept.text).toMatch(/new\s+journey\.form\.ready\.ms/);
+    expect(kept.text).toMatch(/new\s+journey\.total_ms: .*the flow's steps changed/);
+    // the dashboard shows a step's name as it was given
+    const page = await call('compare_performance', { action: 'dashboard' });
+    const html = readFileSync(must(page.data.file, 'the dashboard'), 'utf8');
+    expect(html).toContain('<tr><td>form.open</td>');
+    expect(html).not.toContain('form open');
+    // one unnamed: the steps kept by their place moved, and the flow says so once
+    writeFileSync(file, `launch as=open\nwait_for text="Form"\n${rest}`);
+    await call('run_flow', { action: 'run', file, iterations: 5 });
+    const moved = await call('compare_performance', { action: 'compare' });
+    expect(moved.data.exitCode).toBe(3);
+    expect(moved.data.reasons).toContain(
+      "steps-changed in dev.app journey-checkout: the flow's steps changed since its baseline (step 02 wait for text Form inserted); unnamed steps are compared by position. Name the steps you gate on with as=, then appdyno perf baseline --replace",
+    );
+    expect(moved.text).toMatch(/ok\s+journey\.form\.open\.ms/);
+    const again = await call('compare_performance', {
+      action: 'baseline',
+      scenario: 'journey-checkout',
+    });
+    expect(again.text).toContain("not added, the flow's steps changed since its baseline");
   });
 
   it('a value given for a step does not change its key', async () => {

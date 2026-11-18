@@ -48,7 +48,7 @@ Through your agent, "keep the cold launch under 200 ms" is `compare_performance`
   <img src="../images/perf-gate.svg" alt="How the gate decides: seven questions in order, each ending in a verdict: new, refused, ok, few-samples, improvement, noisy or regression">
 </picture>
 
-A gate comes to one of three outcomes, and says which on its first line: `PASS` (exit 0), `REGRESSION` on a regression or a broken budget (exit 1), or `INCONCLUSIVE` when it could not decide (exit 3). A gate that could not decide does not pass, and it is not a regression either: `few-samples`, `noisy` and `refused` exit 3, and so does a scenario with neither a baseline nor a budget. Each says why, and what would decide it. A regression anywhere wins: one scenario slower and another undecided exits 1. For a pipeline that wants two states, `--inconclusive fail` exits 1 where it would exit 3, and `--inconclusive pass` exits 0. [The gate](../reference/perf.md#the-gate) has the method, and why it needs all three tests.
+A gate comes to one of three outcomes, and says which on its first line: `PASS` (exit 0), `REGRESSION` on a regression or a broken budget (exit 1), or `INCONCLUSIVE` when it could not decide (exit 3). A gate that could not decide does not pass, and it is not a regression either: `few-samples`, `noisy`, `refused` and `steps-changed` (a flow's unnamed steps moved since its baseline) exit 3, and so does a scenario with neither a baseline nor a budget. Each says why, and what would decide it. A regression anywhere wins: one scenario slower and another undecided exits 1. For a pipeline that wants two states, `--inconclusive fail` exits 1 where it would exit 3, and `--inconclusive pass` exits 0. [The gate](../reference/perf.md#the-gate) has the method, and why it needs all three tests.
 
 ## Why it got worse
 
@@ -84,7 +84,7 @@ It measures the pull request's base and head in one job, because a baseline from
 3. `appdyno perf why`, whose exit code the job keeps;
 4. `appdyno perf comment --out perf-comment.md`, whatever the gate said;
 5. uploads that file, and posts it with `gh pr comment` and the repository's own token;
-6. fails the job by that exit code, in a step of its own for each: 1 on a regression or a broken budget, 3 on a change it could not decide (`few-samples`, `noisy`, `refused`, or no baseline at all), which fails too, as no pass, with a warning that says it is not a regression. The comment puts what it could not decide under a heading of its own, "Could not decide", each with what would decide it.
+6. fails the job by that exit code, in a step of its own for each: 1 on a regression or a broken budget, 3 on a change it could not decide (`few-samples`, `noisy`, `refused`, `steps-changed`, or no baseline at all), which fails too, as no pass, with a warning that says it is not a regression. The comment puts what it could not decide under a heading of its own, "Could not decide", each with what would decide it.
 
 appdyno has no service and no token, and posts nothing. It writes a file, and your job posts it. A pull request from a fork gets a token that cannot comment, so there the comment is only in the job's artifacts. Each run writes a new comment, because `gh pr comment --edit-last` edits the token's last comment, which may belong to another workflow.
 

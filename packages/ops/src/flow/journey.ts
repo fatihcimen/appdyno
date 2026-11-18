@@ -16,6 +16,7 @@ import {
 } from '@appdyno/perf';
 import type { ServerContext } from '../context.js';
 import { keepRun, measuredAlone } from '../perf/keep-run.js';
+import { WHOLE_STEP } from '../tool-kinds.js';
 import { checkApp, NO_APP_HINT } from '../policy.js';
 import type { FlowOut } from './schemas.js';
 import type { Session } from '../session.js';
@@ -217,6 +218,12 @@ async function measured(
     source: 'flow measure',
     raw: saved.txt,
     metrics,
+    // a step of the other platform's has no number, and no history
+    steps: ran.flatMap((r) => {
+      const { action } = must(flow.steps[r.n - 1], `step ${r.n}`);
+      const key = stepKey(r.n, r.step, r.id);
+      return r.skipped ? [] : [{ key, action, whole: WHOLE_STEP.has(action), line: r.step }];
+    }),
   });
   const unread = (['frames', 'memory'] as const).filter((k) => !reader.quick(k));
   const notes = [

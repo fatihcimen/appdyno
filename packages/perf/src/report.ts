@@ -10,6 +10,7 @@ import {
 } from './compare.js';
 import type { Noise, PerfRecord } from './record.js';
 import { median } from './stats.js';
+import { bySteps, stepsOf } from './steps-check.js';
 import type { RunKey } from './store.js';
 import { xmlText } from '@appdyno/core';
 import {
@@ -32,6 +33,8 @@ export type KeyReport = RunKey & {
   noise: Noise[];
   comparisons: Comparison[];
   budgets: BudgetResult[];
+  /** Why the steps kept by their place are not judged: they moved since the baseline. */
+  stepsChanged?: string;
 };
 
 /** The newest `runs` (newest first) of a key against its baseline; runs of a metric are pooled. */
@@ -42,8 +45,12 @@ export function reportKey(
   rules: BudgetRule[],
 ): KeyReport {
   const newest = runs[0] ?? [];
+  // a run of other steps, or of a wrapped command where the newest is not, measured something else: it is no sample
+  const shape = (run: PerfRecord[]) =>
+    JSON.stringify([run.some((r) => r.wrapped), stepsOf(run)?.map((s) => [s.key, s.action])]);
   const byKind = new Map<string, PerfRecord[]>();
-  for (const r of runs.flat()) byKind.set(r.kind, [...(byKind.get(r.kind) ?? []), r]);
+  for (const r of runs.filter((run) => shape(run) === shape(newest)).flat())
+    byKind.set(r.kind, [...(byKind.get(r.kind) ?? []), r]);
   const pooled = [...byKind.values()].map((rs) => ({
     ...must(rs[0], 'a record'),
     samples: rs.flatMap((r) => r.samples),
@@ -53,21 +60,28 @@ export function reportKey(
     // what any run of a pool is, the pool is: the newest alone would wash a mark off
     ...(rs.some((r) => r.modelled) && { modelled: true }),
     ...(rs.some((r) => r.throughHost) && { throughHost: true }),
+    ...(rs.some((r) => r.wrapped) && { wrapped: true as const }),
   }));
-  return {
-    ...key,
-    run: newest[0]?.run ?? '',
-    at: newest[0]?.at ?? '',
-    baselined: baseline !== undefined,
-    noise: [...new Set(pooled.flatMap((r) => r.noise))],
-    comparisons: [
+  const { comparisons, changed } = bySteps(
+    [
       ...pooled.map((r) => compareMetric(r.kind, r, baseline?.metrics[r.kind], r.unit, r.better)),
       ...unmeasured(
         baseline,
         pooled.map((r) => r.kind),
       ),
     ],
+    baseline,
+    stepsOf(newest),
+  );
+  return {
+    ...key,
+    run: newest[0]?.run ?? '',
+    at: newest[0]?.at ?? '',
+    baselined: baseline !== undefined,
+    noise: [...new Set(pooled.flatMap((r) => r.noise))],
+    comparisons,
     budgets: checkBudgets(pooled, rules),
+    ...(changed && { stepsChanged: changed }),
   };
 }
 
@@ -107,6 +121,7 @@ export function toText(reports: KeyReport[]): string {
     ...r.budgets.map(
       (b) => `  ${b.ok ? 'ok         ' : 'over budget'} ${b.kind}: ${shown(b.value)} (${b.limit})`,
     ),
+    ...(r.stepsChanged ? [`  steps-changed ${r.stepsChanged}`] : []),
   ]);
   return [
     outcomeLine(reports),
@@ -170,6 +185,11 @@ export function toJUnit(reports: KeyReport[]): string {
       ...(unjudged(r)
         ? [
             `<testcase classname="${name}" name="baseline"><skipped message="${xmlText(`inconclusive: ${NO_BASELINE}`)}"/></testcase>`,
+          ]
+        : []),
+      ...(r.stepsChanged
+        ? [
+            `<testcase classname="${name}" name="steps"><skipped message="${xmlText(`inconclusive: ${r.stepsChanged}`)}"/></testcase>`,
           ]
         : []),
     ];

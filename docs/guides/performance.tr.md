@@ -48,7 +48,7 @@ Ajanınız üzerinden "cold launch'ı 200 ms'nin altında tut", `kind` ve `max` 
   <img src="../images/perf-gate.tr.svg" alt="Kapı nasıl karar verir: sırayla yedi soru, her biri bir kararla biter: new, refused, ok, few-samples, improvement, noisy ya da regression">
 </picture>
 
-Bir kapı üç sonuçtan birine varır ve hangisi olduğunu ilk satırında söyler: `PASS` (0 ile çıkar), bir gerilemede ya da aşılan bir bütçede `REGRESSION` (1 ile çıkar), karar veremediğinde `INCONCLUSIVE` (3 ile çıkar). Karar veremeyen bir kapı geçit vermez, ama bu bir gerileme de değildir: `few-samples`, `noisy` ve `refused` 3 ile çıkar; ne baseline'ı ne bütçesi olan bir senaryo da öyle. Her biri nedenini ve neyin karar verdireceğini söyler. Bir yerdeki gerileme kazanır: bir senaryo yavaşlamış, bir başkası kararsızsa 1 ile çıkar. İki durum isteyen bir pipeline için `--inconclusive fail`, 3 yerine 1 ile, `--inconclusive pass` 0 ile çıkar. Yöntem ve neden üç testin de gerektiği [Kapı](../reference/perf.tr.md#kapı) bölümünde.
+Bir kapı üç sonuçtan birine varır ve hangisi olduğunu ilk satırında söyler: `PASS` (0 ile çıkar), bir gerilemede ya da aşılan bir bütçede `REGRESSION` (1 ile çıkar), karar veremediğinde `INCONCLUSIVE` (3 ile çıkar). Karar veremeyen bir kapı geçit vermez, ama bu bir gerileme de değildir: `few-samples`, `noisy`, `refused` ve `steps-changed` (bir flow'un adsız adımlarının baseline'dan beri yer değiştirmesi) 3 ile çıkar; ne baseline'ı ne bütçesi olan bir senaryo da öyle. Her biri nedenini ve neyin karar verdireceğini söyler. Bir yerdeki gerileme kazanır: bir senaryo yavaşlamış, bir başkası kararsızsa 1 ile çıkar. İki durum isteyen bir pipeline için `--inconclusive fail`, 3 yerine 1 ile, `--inconclusive pass` 0 ile çıkar. Yöntem ve neden üç testin de gerektiği [Kapı](../reference/perf.tr.md#kapı) bölümünde.
 
 ## Neden kötüleşti
 
@@ -84,7 +84,7 @@ Pull request'in base'ini ve head'ini tek bir job'da ölçer, çünkü başka bir
 3. `appdyno perf why`; job onun çıkış kodunu saklar;
 4. kapı ne demiş olursa olsun `appdyno perf comment --out perf-comment.md`;
 5. o dosyayı yükler ve `gh pr comment` ile, deponun kendi token'ıyla gönderir;
-6. job'ı o çıkış koduna göre, her biri için ayrı bir adımda başarısız kılar: bir gerilemede ya da aşılan bir bütçede 1, karar veremediği bir değişiklikte (`few-samples`, `noisy`, `refused` ya da hiç baseline yoksa) 3. Bu da geçit olmadığı için başarısız kılar, ama bunun bir gerileme olmadığını söyleyen bir uyarıyla. Yorum, karar veremediklerini kendi başlığı altına, "Could not decide" altına koyar; her birinde neyin karar verdireceği yazar.
+6. job'ı o çıkış koduna göre, her biri için ayrı bir adımda başarısız kılar: bir gerilemede ya da aşılan bir bütçede 1, karar veremediği bir değişiklikte (`few-samples`, `noisy`, `refused`, `steps-changed` ya da hiç baseline yoksa) 3. Bu da geçit olmadığı için başarısız kılar, ama bunun bir gerileme olmadığını söyleyen bir uyarıyla. Yorum, karar veremediklerini kendi başlığı altına, "Could not decide" altına koyar; her birinde neyin karar verdireceği yazar.
 
 appdyno'nun servisi de token'ı da yoktur ve hiçbir şey göndermez. Bir dosya yazar, onu sizin job'ınız gönderir. Bir fork'tan gelen pull request yorum yapamayan bir token alır, bu yüzden orada yorum yalnızca job'ın artifact'lerindedir. Her çalıştırma yeni bir yorum yazar, çünkü `gh pr comment --edit-last` token'ın son yorumunu düzenler, bu yorum da başka bir workflow'a ait olabilir.
 

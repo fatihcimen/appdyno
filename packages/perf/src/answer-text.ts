@@ -14,6 +14,7 @@ const STATUS: Record<GateStatus, string> = {
   'over-budget': 'over budget',
   noisy: 'noisy, measure again',
   refused: 'not comparable',
+  'steps-changed': 'steps changed',
   'few-samples': 'too little to call',
   'no-baseline': 'no baseline yet',
   clear: 'no regression',
@@ -25,6 +26,8 @@ const TO_DECIDE: Partial<Record<GateStatus, string>> = {
   'few-samples': `measure more: ${MIN_SAMPLES} samples a side, against a baseline of ${MIN_BASELINE_RUNS} runs`,
   refused:
     'measure the build the baseline was measured on, or take a new baseline: appdyno perf baseline --replace',
+  'steps-changed':
+    'name the steps you gate on with as=, then take a new baseline: appdyno perf baseline --replace',
   'no-baseline': 'keep a baseline: appdyno perf baseline',
 };
 

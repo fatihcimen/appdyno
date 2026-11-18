@@ -10,6 +10,7 @@ import {
   loud,
   saveBaseline,
   addToBaseline,
+  cannotJoin,
   loadBaseline,
   loadBudgets,
   isKind,
@@ -68,6 +69,11 @@ export async function keepBaseline(
     const said = [...new Set(noisy.flatMap((r) => loud(r.noise)))].join(', ');
     if (clean.length === 0) {
       lines.push(`not added, ${said}: measure ${k.scenario} again`);
+      continue;
+    }
+    const apart = anew ? undefined : cannotJoin(base, run);
+    if (apart) {
+      lines.push(`not added, ${apart}`);
       continue;
     }
     const before = runsIn(base);

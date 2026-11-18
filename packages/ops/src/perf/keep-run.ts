@@ -15,6 +15,7 @@ import {
   newId,
   pruneTraces,
   saveRun,
+  type StepKey,
 } from '@appdyno/perf';
 import type { ServerContext } from '../context.js';
 import { liveMirror } from '../mirror-state.js';
@@ -153,7 +154,12 @@ export type KeptRun = {
   metrics: Metric[];
   compile?: CompileMode | undefined;
   startedNs?: number | undefined;
+  /** The steps or spans measured, in order: what the gate checks the run's history by. */
+  steps?: StepKey[];
 };
+
+/** What a wrapped command's run is kept as: only such runs compare with it. */
+export const WRAPPED_SOURCE = 'measure';
 
 /**
  * A run's records, with the context each number is judged by; read after the measured window, so it does not
@@ -163,7 +169,7 @@ export type KeptRun = {
 export async function keepRun(
   ctx: ServerContext,
   s: Session,
-  { app, scenario, source, raw, metrics, compile, startedNs }: KeptRun,
+  { app, scenario, source, raw, metrics, compile, startedNs, steps }: KeptRun,
 ) {
   const m = s.device.measure;
   const vitals = (await m.vitals().catch(() => undefined))?.value;
@@ -196,6 +202,8 @@ export async function keepRun(
       ...(vitals?.batteryTempC !== undefined && { batteryTempC: vitals.batteryTempC }),
       tool: h?.agentVersion ?? 'unknown',
       at: new Date().toISOString(),
+      ...(steps && { steps }),
+      ...(source === WRAPPED_SOURCE && { wrapped: true }),
     },
     metrics,
   );

@@ -24,6 +24,12 @@ export type Noise =
   | 'device-state-unread'
   | 'host-load-unread';
 
+/**
+ * A measured step of a run, as its history is checked: the key its kinds are kept by, its action (`span` for a span of
+ * a wrapped command), whether it is timed whole, and its line as written, with its placeholders.
+ */
+export type StepKey = { key: string; action: string; whole: boolean; line?: string };
+
 /** One number of one measurement, with everything needed to judge it later. */
 export type PerfRecord = {
   schema: 1;
@@ -71,6 +77,10 @@ export type PerfRecord = {
   modelled?: boolean;
   /** Timed on this Mac and not on the device; always shown as such. */
   throughHost?: boolean;
+  /** The run's measured steps, in order, on each of its records: what its history is checked by. */
+  steps?: StepKey[];
+  /** Of a command appdyno wrapped and did not drive: compared only with such runs. */
+  wrapped?: true;
 };
 
 /** The rows of the performance table, in its order: what a device can be asked, and what the page calls it. */

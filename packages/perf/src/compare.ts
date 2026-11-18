@@ -1,5 +1,6 @@
-import type { Build, Noise, PerfRecord, Unit } from './record.js';
+import type { Build, Noise, PerfRecord, StepKey, Unit } from './record.js';
 import { median, rankTest, shift } from './stats.js';
+import { checkSteps, wholeOf } from './steps-check.js';
 
 /** One run's readings of a metric in a baseline. */
 export type BaselineRun = {
@@ -8,6 +9,7 @@ export type BaselineRun = {
   build: Build;
   compile?: string;
   noise: Noise[];
+  wrapped?: true;
 };
 
 export type BaselineMetric = {
@@ -23,6 +25,8 @@ export type Baseline = {
   scenario: string;
   deviceClass: string;
   metrics: Record<string, BaselineMetric>;
+  /** Its newest run's steps: none in a baseline kept before 1.4.0, whose steps are not checked. */
+  steps?: StepKey[];
 };
 
 export type Verdict =
@@ -93,6 +97,10 @@ export const FLOOR: Record<Unit, { percent: number; absolute: number }> = {
   ratio: { percent: 25, absolute: 0.05 },
 };
 
+/** What a side of a comparison is, for a refusal that names both. */
+const sideOf = (x: { build: Build; compile?: string; wrapped?: boolean }) =>
+  `${x.build}${x.compile ? `, compile ${x.compile}` : ''}${x.wrapped ? ', of a wrapped command' : ''}`;
+
 const BLOCKING: Noise[] = ['high-host-load', 'high-device-load', 'hot-device', 'mirrored'];
 const blocks = (noise: Noise[]) => noise.filter((n) => BLOCKING.includes(n));
 const percentChange = (d: number, base: number) =>
@@ -117,6 +125,7 @@ export function compareMetric(
     throughHost?: boolean;
     /** What a pool of runs was built as: more than one, and its median is of no build. */
     builds?: string[];
+    wrapped?: boolean;
   },
   base: BaselineMetric | undefined,
   unit: Unit,
@@ -151,13 +160,16 @@ export function compareMetric(
   const n = { current: current.samples.length, baseline: samples.length };
   const head = { kind, unit, current: value, baseline: reference, n, ...marks };
   const unlike = base.runs.find(
-    (r) => r.build !== current.build || (r.compile ?? '') !== (current.compile ?? ''),
+    (r) =>
+      r.build !== current.build ||
+      (r.compile ?? '') !== (current.compile ?? '') ||
+      !!r.wrapped !== !!current.wrapped,
   );
   if (unlike)
     return {
       ...head,
       verdict: 'refused',
-      note: `baseline is ${unlike.build}${unlike.compile ? `, compile ${unlike.compile}` : ''}; this run is ${current.build}${current.compile ? `, compile ${current.compile}` : ''}`,
+      note: `baseline is ${sideOf(unlike)}; this run is ${sideOf(current)}`,
     };
   const moved = shift(samples, current.samples);
   const medians = base.runs.map((r) => median(r.samples));
@@ -243,7 +255,14 @@ export function addToBaseline(
   records: PerfRecord[],
   replace = false,
 ): Baseline {
-  const metrics: Record<string, BaselineMetric> = replace ? {} : { ...previous?.metrics };
+  const now = records.find((r) => r.steps)?.steps;
+  // a journey of other steps: its whole is another journey's, and its history begins again
+  const other = !replace && checkSteps(previous?.steps, now)?.same === false;
+  const metrics: Record<string, BaselineMetric> = Object.fromEntries(
+    Object.entries(replace ? {} : (previous?.metrics ?? {})).filter(
+      ([k]) => !(other && wholeOf(k)),
+    ),
+  );
   for (const r of records) {
     const run: BaselineRun = {
       at: r.at,
@@ -251,12 +270,14 @@ export function addToBaseline(
       build: r.build,
       ...(r.compile && { compile: r.compile }),
       noise: r.noise,
+      ...(r.wrapped && { wrapped: true }),
     };
     const held = metrics[r.kind]?.runs ?? [];
     if (held.some((x) => x.at === r.at)) continue;
     metrics[r.kind] = { unit: r.unit, better: r.better, runs: [...held, run] };
   }
-  return { schema: 1, ...key, metrics };
+  const steps = now ?? (replace ? undefined : previous?.steps);
+  return { schema: 1, ...key, metrics, ...(steps && { steps }) };
 }
 
 /** How many runs a baseline holds: of the metric that has most. */
