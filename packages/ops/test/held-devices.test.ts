@@ -138,12 +138,27 @@ describe('a device held beside the selected one', () => {
     expect(opened).toEqual([]);
   });
 
-  it('is claimed as a selected one is, and every claim goes with the session', async () => {
-    const { ctx, call } = devicesOf(['A', 'B'], {}, { claims: { share: false } });
+  it('is claimed as a selected one is, and the session puts back what it changed on each and frees each claim', async () => {
+    const { ctx, call, device } = devicesOf(['A', 'B'], {}, { claims: { share: false } });
+    const values = (serial: string) => {
+      const kept: Record<string, string> = { dark_mode: 'no' };
+      Object.assign(device(serial), {
+        settings: {
+          get: (name: string) => Promise.resolve(must(kept[name], name)),
+          set: (name: string, value: string) => ((kept[name] = value), Promise.resolve(undefined)),
+        },
+      });
+      return kept;
+    };
+    const [a, b] = [values('A'), values('B')];
     await call('use_device', { device: 'A', as: 'ios' });
     await call('use_device', { device: 'B', as: 'android' });
     expect([holder('A')?.pid, holder('B')?.pid]).toEqual([process.pid, process.pid]);
+    await call('set_device', { name: 'dark_mode', value: 'on' });
+    await call('set_device', { name: 'dark_mode', value: 'on', device: 'android' });
+    expect([a.dark_mode === 'no', b.dark_mode === 'no']).toEqual([false, false]);
     expect(await ctx.end()).toEqual([]);
+    expect([a.dark_mode, b.dark_mode]).toEqual(['no', 'no']);
     ctx.close();
     expect([holder('A'), holder('B')]).toEqual([undefined, undefined]);
   });
