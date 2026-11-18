@@ -1,3 +1,4 @@
+import { spawn } from 'node:child_process';
 import { homedir } from 'node:os';
 import { isAbsolute, join } from 'node:path';
 import { DeviceError } from '@appdyno/protocol';
@@ -55,3 +56,13 @@ export function userDir(kind: keyof typeof XDG) {
 
 /** Where Android Studio puts the SDK on this host. */
 export const studioSdk = () => join(homedir(), onMac() ? 'Library/Android/sdk' : 'Android/Sdk');
+
+/**
+ * Opens a file as a person would, by `open` on a Mac and `xdg-open` elsewhere, left to run on its own: where neither
+ * opens it, the path the caller printed stands.
+ */
+export function openPath(path: string) {
+  const opener = spawn(onMac() ? 'open' : 'xdg-open', [path], { detached: true, stdio: 'ignore' });
+  opener.on('error', () => undefined);
+  opener.unref();
+}

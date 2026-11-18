@@ -12,6 +12,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { Tree } from '@appdyno/protocol';
 import { assert, beforeEach, describe, expect, it, vi } from 'vitest';
+import { onHost } from '@appdyno/testing/fake-host.js';
 import { hostCan } from '../src/host.js';
 import { must } from '../src/must.js';
 import { fastWords, PICTURE_TEXT, readPicture, withPictureText } from '../src/ocr.js';
@@ -149,4 +150,15 @@ printf '${ACCURATE}' "$3" > "$2/accurate.json"
     const running = join(state(), 'picture-words/running');
     expect(readFileSync(running, 'utf8')).toBe(createHash('sha256').update('a').digest('hex'));
   }, 15_000);
+});
+
+describe("a picture's words on Linux", () => {
+  it('are refused in one sentence, before anything is compiled', async () => {
+    await onHost('linux', () =>
+      expect(readPicture(Buffer.from('a picture'))).rejects.toMatchObject({
+        code: 'UNSUPPORTED',
+        message: "reading a picture's words needs a Mac; this host is Linux",
+      }),
+    );
+  });
 });

@@ -2,6 +2,7 @@ import type { DeviceProvider } from '@appdyno/core';
 import { DEFAULT_POLICY, opsFor, ServerContext } from '@appdyno/ops';
 import { onHost } from '@appdyno/testing/fake-host.js';
 import { describe, expect, it } from 'vitest';
+import { hubCommand, mirrorCommand } from '../src/mirror-args.js';
 import { deviceProviders } from '../src/providers.js';
 
 const SIMULATOR = '068C4966-8472-4807-976C-981BBE157DCA';
@@ -37,5 +38,26 @@ describe("a host's drivers", () => {
       );
     }
     ctx.close();
+  });
+
+  it("on Linux refuse the live window's and the hub's commands before they make anything", async () => {
+    const made: string[] = [];
+    const use = {
+      context: () => (made.push('context'), { close: () => undefined }),
+      tool: () => Promise.resolve(0),
+      windows: () => Promise.resolve(0),
+      hub: () => Promise.resolve(0),
+    };
+    await onHost('linux', async () => {
+      await expect(mirrorCommand([], use)).rejects.toMatchObject({
+        code: 'UNSUPPORTED',
+        message: 'the live window needs a Mac; this host is Linux',
+      });
+      await expect(hubCommand([], use)).rejects.toMatchObject({
+        code: 'UNSUPPORTED',
+        message: 'the hub needs a Mac; this host is Linux',
+      });
+    });
+    expect(made).toEqual([]);
   });
 });

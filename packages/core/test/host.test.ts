@@ -1,5 +1,12 @@
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
-import { homedir } from 'node:os';
+import {
+  existsSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
+import { homedir, tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 import { onHost } from '@appdyno/testing/fake-host.js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -9,6 +16,7 @@ import {
   hostName,
   needsMac,
   onMac,
+  openPath,
   studioSdk,
   userDir,
   type MacOnly,
@@ -166,5 +174,32 @@ describe("a person's folders", () => {
         readFileSync(join(root, f), 'utf8').includes('Library/'),
     );
     expect(naming.sort()).toEqual(Object.keys(MAC_FOLDERS).sort());
+  });
+});
+
+describe('a file opened for a person', () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("goes to each host's own opener, and to none, with no error, where there is none", async () => {
+    const bin = mkdtempSync(join(tmpdir(), 'appdyno-opener-'));
+    // the only openers this test can reach: each writes down what it was given
+    for (const opener of ['open', 'xdg-open'])
+      writeFileSync(join(bin, opener), `#!/bin/sh\necho "$1" > "${bin}/${opener}.said"\n`, {
+        mode: 0o755,
+      });
+    vi.stubEnv('PATH', bin);
+    const page = '/no/such/folder/page.html';
+    for (const [host, opener] of [
+      ['darwin', 'open'],
+      ['linux', 'xdg-open'],
+    ] as const) {
+      await onHost(host, () => openPath(page));
+      await vi.waitFor(
+        () => expect(readFileSync(join(bin, `${opener}.said`), 'utf8')).toBe(`${page}\n`),
+        { timeout: 5_000 },
+      );
+    }
+    vi.stubEnv('PATH', mkdtempSync(join(tmpdir(), 'appdyno-no-opener-')));
+    await onHost('linux', () => expect(() => openPath(page)).not.toThrow());
   });
 });

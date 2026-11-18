@@ -11,9 +11,10 @@ import { DEFAULT_POLICY, holder, ServerContext } from '@appdyno/ops';
 import { fakeTimed } from '@appdyno/testing/fake-time.js';
 
 const opened = vi.hoisted(() => vi.fn());
-vi.mock('node:child_process', async (real) => ({
-  ...(await real<typeof import('node:child_process')>()),
-  execFile: opened,
+// the page goes to the host's opener, which a test never reaches
+vi.mock('@appdyno/core', async (real) => ({
+  ...(await real<typeof import('@appdyno/core')>()),
+  openPath: opened,
 }));
 
 describe('what a window measures', () => {
@@ -161,7 +162,7 @@ describe('what a window measures', () => {
 
   it('opens the page of every kept run', async () => {
     await measuresOn(new FakeDevice()).dashboard();
-    expect(opened.mock.calls[0]?.[0]).toBe('open');
-    expect(String(opened.mock.calls[0]?.[1])).toContain('index.html');
+    expect(opened).toHaveBeenCalledTimes(1);
+    expect(String(opened.mock.calls[0]?.[0])).toContain('index.html');
   });
 });

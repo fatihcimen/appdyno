@@ -1,5 +1,6 @@
 import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
+import { hostMust } from '@appdyno/core';
 import { STOP_MS } from './lifetime.js';
 import { COMMANDS, usage } from './usage.js';
 
@@ -60,6 +61,7 @@ export async function mirrorCommand<Context extends { close(): void }>(
     windows(ctx: Context, run: ReturnType<typeof mirrorRun>): Promise<number>;
   },
 ) {
+  hostMust('window');
   const words = mirrorArgs(args);
   const { values, action, quality, usage } = words;
   if (usage) {
@@ -91,6 +93,7 @@ export async function hubCommand<Context extends { close(): void }>(
     ): Promise<number>;
   },
 ) {
+  hostMust('hub');
   const { values } = parseArgs({ args, options: COMMANDS.hub.flags });
   const ctx = use.context({
     ...(values['allow-devices'] !== undefined && { 'allow-devices': values['allow-devices'] }),

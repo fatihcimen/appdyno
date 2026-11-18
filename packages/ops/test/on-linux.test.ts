@@ -21,7 +21,9 @@ const call = async (
   tool: string,
   args: Record<string, unknown> = {},
 ) => {
-  const op = opsFor(new ServerContext(DEFAULT_POLICY, providers))[tool];
+  // a window's command that would fail if it ran: the host refuses it first
+  const ctx = new ServerContext(DEFAULT_POLICY, providers, { mirrorCommand: ['/no/such/appdyno'] });
+  const op = opsFor(ctx)[tool];
   if (!op) throw new Error(`no ${tool}`);
   return op.handler(args);
 };
@@ -53,6 +55,15 @@ describe('a Linux host', () => {
       ).rejects.toMatchObject({
         code: 'UNSUPPORTED',
         message: 'iOS devices need a Mac; this host is Linux',
+      }),
+    );
+  });
+
+  it('refuses the live window in one sentence, before it starts anything', async () => {
+    await onHost('linux', () =>
+      expect(call([emulator], 'show_mirror', { action: 'open' })).rejects.toMatchObject({
+        code: 'UNSUPPORTED',
+        message: 'the live window needs a Mac; this host is Linux',
       }),
     );
   });

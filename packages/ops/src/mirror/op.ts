@@ -1,7 +1,7 @@
 import { spawn } from 'node:child_process';
 import { closeSync, mkdirSync, openSync, readFileSync } from 'node:fs';
 import { dirname } from 'node:path';
-import { must, NEEDS, pause, reportProgress, isAlive } from '@appdyno/core';
+import { hostCan, must, NEEDS, needsMac, pause, reportProgress, isAlive } from '@appdyno/core';
 import { z } from 'zod';
 import type { ServerContext } from '../context.js';
 import { MirrorOut } from '../schemas.js';
@@ -68,6 +68,7 @@ export async function openWindow(
   quality = 'auto',
   wifi = false,
 ) {
+  if (!hostCan('window')) throw new ToolError(needsMac('window'), 'UNSUPPORTED');
   const command = ctx.options.mirrorCommand;
   if (!command)
     throw new ToolError(

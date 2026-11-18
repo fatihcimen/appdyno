@@ -13,6 +13,7 @@ import {
   zipRun,
 } from '../../src/index.js';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
+import { onHost } from '@appdyno/testing/fake-host.js';
 import { flowsFor, flowHelpers } from './harness.js';
 
 describe('runs that are already there', () => {
@@ -167,6 +168,21 @@ describe('runs that are already there', () => {
       writeFileSync(join(run, device.serial, 'b.flow', 'video.mp4'), 'a video');
       expect(shareLines(readRun(run))[1]).toMatch(/^ {2}1 video, NOT painted: /);
       expect(refused(() => zipRun(run, join(dir, 'run.zip'))).message).toContain('--without video');
+    });
+
+    it('on Linux are packed by the zip on the PATH, and a host with none is told so by its name', async () => {
+      const run = await part(2, 2);
+      const zip = join(dir, 'run.zip');
+      await onHost('linux', () => {
+        expect(namesIn(zipRun(run, zip).file)).toContain('run.json');
+        vi.stubEnv('PATH', dir);
+        const e = refused(() => zipRun(run, zip));
+        expect([e.code, e.message, e.hint]).toEqual([
+          'UNSUPPORTED',
+          'this host has no zip to pack the copy',
+          'install zip',
+        ]);
+      });
     });
 
     it('are packed without the kinds named, and the copy says so and names no file it lacks', async () => {

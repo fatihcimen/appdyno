@@ -13,6 +13,7 @@ import {
   type Contents,
   type Evidence,
 } from '@appdyno/flows';
+import { onMac } from '@appdyno/core';
 import { ToolError } from '../tool.js';
 import { contentsOf, filesUnder, kindOf, put, writeRun, type RunFiles } from './test-record.js';
 
@@ -153,7 +154,13 @@ export function zipRun(dir: string, file: string, o: { with?: string; without?: 
     writeRun(copy, { ...r, cases, contents }, { named: (under) => under });
     const to = resolve(file);
     rmSync(to, { force: true });
-    execFileSync('/usr/bin/zip', ['-r', '-q', to, '.'], { cwd: copy });
+    // the Mac's own; elsewhere the one on the PATH
+    try {
+      execFileSync(onMac() ? '/usr/bin/zip' : 'zip', ['-r', '-q', to, '.'], { cwd: copy });
+    } catch (e) {
+      if ((e as NodeJS.ErrnoException).code !== 'ENOENT') throw e;
+      throw new ToolError('this host has no zip to pack the copy', 'UNSUPPORTED', 'install zip');
+    }
     return { file: to, contents };
   } finally {
     rmSync(copy, { recursive: true, force: true });

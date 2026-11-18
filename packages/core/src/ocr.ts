@@ -5,6 +5,7 @@ import { mkdir, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { NODE_FLAGS, type Tree, type WireNode } from '@appdyno/protocol';
+import { hostMust } from './host.js';
 import { nativeBinary, nativeFile } from './native.js';
 import { pause } from './call.js';
 import { run } from './run.js';
@@ -41,9 +42,15 @@ export const PICTURE_TEXT = 'PictureText';
 
 const FLAGS = ['clang', '-fobjc-arc', '-framework', 'Foundation', '-framework', 'Vision'];
 
-/** The scanner, ready to run. */
-export const textScanner = () =>
-  nativeBinary({ name: 'TextScan', sources: [nativeFile('mac', 'TextScan.m')], flags: FLAGS });
+/** The scanner, ready to run: Vision is the Mac's. */
+export const textScanner = async () => {
+  hostMust('textscan');
+  return nativeBinary({
+    name: 'TextScan',
+    sources: [nativeFile('mac', 'TextScan.m')],
+    flags: FLAGS,
+  });
+};
 
 /** The fast level: no gate or person waits on a system service. The picture is a file for this user alone, and is gone after. */
 export async function fastWords(image: Buffer, binary?: string): Promise<PictureText[]> {

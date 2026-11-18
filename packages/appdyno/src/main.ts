@@ -1,7 +1,6 @@
 #!/usr/bin/env node
 // appdyno: the MCP server (`appdyno mcp`), devices, doctor, bench. Output on stdout, diagnostics on stderr; in
 // `mcp` stdout is the MCP channel, so logs go to stderr only.
-import { execFileSync } from 'node:child_process';
 import { realpathSync } from 'node:fs';
 import { writeFile } from 'node:fs/promises';
 import { homedir, loadavg } from 'node:os';
@@ -22,7 +21,7 @@ import {
   serverOf,
   takeFlag,
 } from '@appdyno/cli';
-import { HostBusy, hostMust, measureAlone, must } from '@appdyno/core';
+import { HostBusy, hostMust, measureAlone, must, openPath } from '@appdyno/core';
 import { exitAs, isInconclusiveAs, writeComment, writeDashboard } from '@appdyno/perf';
 import {
   ServerContext,
@@ -184,7 +183,7 @@ async function dashboardCommand(args: string[]) {
   });
   ctx.close();
   console.log(file);
-  if (values.open) execFileSync('open', [file]);
+  if (values.open) openPath(file);
   return 0;
 }
 

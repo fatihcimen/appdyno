@@ -20,6 +20,7 @@ import { APPROVAL_MS } from '../src/mirror/approval-window.js';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
 import { checkedOps, linkedClient, REVISIONS } from '@appdyno/testing/calls.js';
 import { fakeTimed } from '@appdyno/testing/fake-time.js';
+import { onHost } from '@appdyno/testing/fake-host.js';
 
 /** A device whose data a clear loses, on a server a client started here: `alert` is how it reaches the person. */
 function onDevice(
@@ -149,6 +150,16 @@ describe.each(REVISIONS)('the Mac app asks where the client cannot, on %s', (rev
     ]);
     expect(done).toEqual([]);
     expect(approvalQuestion(serial)).toBeUndefined();
+  });
+
+  it('on Linux, where a window could be started, refuses at once in the words of the host, and tells the person once', async () => {
+    const { ctx, done, alert } = onDevice(vi.fn(), ['/no/such/appdyno', 'mirror']);
+    const client = await linkedClient(ctx, undefined, undefined, revision, askInApp(ctx));
+    const r = await onHost('linux', () => call(client, 'manage_app', { action: 'clear' }));
+    expect(r.code).toBe('PERMISSION_REQUIRED');
+    expect(r.text).toContain('(the live window needs a Mac; this host is Linux)');
+    expect(alert).toHaveBeenCalledTimes(1);
+    expect(done).toEqual([]);
   });
 });
 

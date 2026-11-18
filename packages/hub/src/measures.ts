@@ -1,5 +1,4 @@
-import { execFile } from 'node:child_process';
-import { inCall, must, type Device } from '@appdyno/core';
+import { inCall, must, openPath, type Device } from '@appdyno/core';
 import { loud, writeDashboard, type Noise } from '@appdyno/perf';
 import { measureHistory, type PastMeasure } from './history.js';
 import {
@@ -204,7 +203,7 @@ export function windowMeasures(ctx: ServerContext, device: Device): WindowMeasur
     history: (app) => measureHistory(ctx.measurementsDir, app, serial),
     dashboard: async () => {
       const file = await writeDashboard(ctx.measurementsDir, ctx.perfDir);
-      execFile('open', [file]);
+      openPath(file);
     },
   };
 }
