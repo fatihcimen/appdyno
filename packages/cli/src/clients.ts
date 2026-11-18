@@ -98,7 +98,8 @@ export const CLIENTS: Client[] = [
       en: 'Accept the prompt that asks whether you trust the server, then Chat: Open Customizations, MCP Servers.',
       tr: 'Sunucuya güvenip güvenmediğinizi soran istemi onaylayın, sonra Chat: Open Customizations, MCP Servers.',
     },
-    files: ['Library/Application Support/Code/User/mcp.json'],
+    // a Mac's, then Linux's
+    files: ['Library/Application Support/Code/User/mcp.json', '.config/Code/User/mcp.json'],
     format: 'jsonc',
     key: 'servers',
     entry: (server) => ({ type: 'stdio', ...server }),

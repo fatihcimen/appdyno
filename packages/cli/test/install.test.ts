@@ -193,6 +193,24 @@ describe.each(CLIENTS)('$name', (client) => {
   });
 });
 
+describe('a client with a file on a Mac and another elsewhere', () => {
+  it("takes the Mac's where its folder is, and else the next, as on Linux", () => {
+    const both = CLIENTS.filter(
+      (c) => !c.ownFile && c.files.length > 1 && c.files[0]?.startsWith('Library/'),
+    );
+    expect(both.length).toBeGreaterThan(0);
+    for (const client of both) {
+      const [mac, other] = client.files as [string, string];
+      const home = mkdtempSync(join(tmpdir(), 'appdyno-home-'));
+      homes.push(home);
+      mkdirSync(join(home, dirname(other)), { recursive: true });
+      expect(fileOf(client, { home, env: {} })).toBe(join(home, other));
+      mkdirSync(join(home, dirname(mac)), { recursive: true });
+      expect(fileOf(client, { home, env: {} })).toBe(join(home, mac));
+    }
+  });
+});
+
 describe('install', () => {
   const [json, , cursor] = CLIENTS.filter((c) => c.format !== 'toml');
   assert(json && cursor);
