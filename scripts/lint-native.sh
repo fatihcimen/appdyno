@@ -15,7 +15,7 @@ check() { # name, command…
 }
 
 # android/gradlew is Gradle's own, written again by `gradle wrapper`
-posix=(scripts/install.sh scripts/lint-native.sh mac/App/appdyno mac/App/no-tool)
+posix=(scripts/install.sh scripts/lint-native.sh scripts/homebrew-tap.sh mac/App/appdyno mac/App/no-tool)
 check shellcheck shellcheck "${posix[@]}"
 check shfmt shfmt -i 2 -ci -d "${posix[@]}"
 # ShellCheck reads no zsh: ci.sh is zsh's to parse, and shfmt's to format

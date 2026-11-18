@@ -195,3 +195,45 @@ jobs:
         run: cut -d' ' -f3 SHA256SUMS | xargs gh release create "$GITHUB_REF_NAME" --notes-file "$RUNNER_TEMP/notes.md" SHA256SUMS
         env:
           GH_TOKEN: ${{ github.token }}
+
+  # the release's cask, pushed to the Homebrew tap once the release is public, so that `brew install --cask
+  # fatihcimen/appdyno/appdyno` installs it. A job of its own: it writes nothing here, and a run again of it alone pushes
+  # what did not go. A rehearsal says what a tag would write, and pushes nothing
+  tap:
+    needs: publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      # the script, the tag's commit, whose author the tap's commit is written by, and the release's files
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: The release's cask
+        if: github.event_name == 'push'
+        run: gh release download "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --dir "$RUNNER_TEMP/cask" --pattern appdyno.rb --pattern SHA256SUMS
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - name: The rehearsal's cask
+        if: github.event_name != 'push'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: rehearsal
+          path: ${{ runner.temp }}/cask
+      - name: The tap
+        if: github.event_name == 'push'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: fatihcimen/homebrew-appdyno
+          path: tap
+          # its deploy key, which writes to the tap and to nothing else: kept for the push, and gone when the job ends
+          ssh-key: ${{ secrets.HOMEBREW_TAP_DEPLOY_KEY }}
+          persist-credentials: true
+      # each by the sha256 SHA256SUMS names
+      - name: The cask into the tap
+        if: github.event_name == 'push'
+        run: scripts/homebrew-tap.sh "$RUNNER_TEMP/cask" tap
+      - name: What a tag writes to the tap
+        if: github.event_name != 'push'
+        run: scripts/homebrew-tap.sh "$RUNNER_TEMP/cask"

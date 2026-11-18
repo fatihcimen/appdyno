@@ -162,6 +162,8 @@ Diagrams are hand-written SVG in `docs/images`, with no generator. Each has its 
 
 A tag publishes, as [the CI reference](docs/reference/ci.md#release) says, and npm takes the publish from the workflow with no token. That rests on one setting, made once on npmjs.com by whoever holds the package there: on the Settings page of the `appdyno` package, under Trusted Publisher, choose GitHub Actions and give the user `fatihcimen`, the repository `appdyno` and the workflow file `release.yml`, with no environment. npm checks none of these when they are saved, so a wrong letter shows only at the next publish. Releases go out this way since 1.3.0, and the repository keeps no npm token. The package's publishing access can also be set to require two-factor authentication and disallow tokens.
 
+The Homebrew tap rests on a key pair, made once: its public half is a deploy key of `fatihcimen/homebrew-appdyno` with write access, under that repository's Settings, Deploy keys, and its private half is this repository's secret `HOMEBREW_TAP_DEPLOY_KEY`. It can write to the tap and to nothing else, and `release.yml` gives it only to the step that checks the tap out on a tag.
+
 A release goes in this order, as the workflow checks each step: the version raised in every package and the changelog's heading dated as `## 1.4.0 - 2026-11-20`, in both languages, and committed; `scripts/ci.sh --release-evidence --all-on <id>` on a simulator, then on an Android emulator, on that commit; `docs/reference/evidence/<version>.json`, which those runs wrote, committed; then the tag. A patch release adds nothing to the tools and takes nothing from them, and a minor one takes nothing. [Release](docs/reference/ci.md#release) says what each check holds.
 
 ## The site
