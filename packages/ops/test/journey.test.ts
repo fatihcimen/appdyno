@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { must, type ActOptions, type MeasureSource } from '@appdyno/core';
 import { latestRuns, runKeys, type PerfRecord } from '@appdyno/perf';
+import { RunRecord } from '@appdyno/flows';
 import { DeviceError, type ActParams } from '@appdyno/protocol';
 import { afterEach, assert, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_POLICY, flowsFor, ServerContext, ToolError } from '../src/index.js';
@@ -330,6 +331,15 @@ describe('a journey as a performance scenario', () => {
     ).rejects.toThrow(/names no app/);
   });
 
+  it('keeps a named step by its name, and an unnamed one by its place', async () => {
+    const { call, measurements } = phone();
+    const file = flowFile('launch as=open\ntap text="Form" as=form.open\nassert text="Bilgiler"\n');
+    await call('run_flow', { action: 'run', file, iterations: 1 });
+    const run = await newestRun(measurements);
+    expect(named(run, 'journey.form.open.ms')).toBeDefined();
+    expect(named(run, 'journey.03_assert_text_Bilgiler.ms')).toBeDefined();
+  });
+
   it('a value given for a step does not change its key', async () => {
     const { call, measurements } = phone();
     const file = flowFile('param WHERE\nlaunch\ntap text="${WHERE}"\n');
@@ -344,7 +354,9 @@ describe('a journey as a performance scenario', () => {
     const logged: string[] = [];
     const r = await onFakeTime(
       flowsFor(ctx).test({
-        files: [flowFile(JOURNEY, 'a.flow')],
+        files: [
+          flowFile('launch\ntap text="Form" as=form.open\nassert text="Bilgiler"\n', 'a.flow'),
+        ],
         devices: [],
         artifacts,
         junit,
@@ -356,6 +368,11 @@ describe('a journey as a performance scenario', () => {
     expect(logged.join('\n')).toContain('journey-a: 2 iterations');
     expect(readFileSync(junit, 'utf8')).toContain('journey-a: 2 iterations');
     expect((await newestRun(measurements))[0]?.scenario).toBe('journey-a');
+    // the record names each step that has a name
+    const [kept] = RunRecord.parse(
+      JSON.parse(readFileSync(join(artifacts, 'run.json'), 'utf8')),
+    ).cases;
+    expect(kept?.steps?.map((x) => x.id)).toEqual([undefined, 'form.open', undefined]);
   });
 
   it('keeps two files of one name in two folders apart: their evidence, their cases and their scenarios', async () => {

@@ -37,9 +37,16 @@ export function stepLine(st: FlowStep): string {
     });
   const selector = selectorWords(st.selector);
   const only = st.only ? ['only', st.only] : [];
-  return [...only, st.action, ...words, ...selector, ...rest, ...st.flags.map((f) => `!${f}`)].join(
-    ' ',
-  );
+  const id = st.id ? [`as=${st.id}`] : [];
+  return [
+    ...only,
+    st.action,
+    ...words,
+    ...selector,
+    ...rest,
+    ...id,
+    ...st.flags.map((f) => `!${f}`),
+  ].join(' ');
 }
 
 /** A flow as its file; `parseFlow` reads it back. */

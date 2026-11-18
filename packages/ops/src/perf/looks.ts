@@ -1,9 +1,10 @@
 import { loadavg } from 'node:os';
 import { must, pause, type CompileMode, type CpuProfile, type LaunchMode } from '@appdyno/core';
-import { stepLine, type Flow, type StepEvent } from '@appdyno/flows';
+import { runsOn, stepLine, type Flow, type StepEvent } from '@appdyno/flows';
 import {
-  journeyKind,
+  byPlace,
   loadMeasurement,
+  stepKey,
   type Look,
   type PerfRecord,
   type Profile,
@@ -234,11 +235,17 @@ export async function lookAtSteps(
     return;
   }
   const steps = places.flatMap((p) => {
-    const n = Number(p.name.split('_')[0]);
+    // a name is the step's wherever it is, and a step of the other platform's is none of this device's
+    const n =
+      1 +
+      flow.steps.findIndex(
+        (st, i) => runsOn(st, s.device.platform) && stepKey(i + 1, stepLine(st), st.id) === p.name,
+      );
     const step = flow.steps[n - 1];
-    if (step && journeyKind(n, stepLine(step), 'ms') === `journey.${p.name}.ms`)
-      return [{ ...p, n, action: step.action, after: flow.steps[n - 2]?.action }];
-    seenAt(p.name).cannot.push(`${file} has changed: this is no longer its step ${n}`);
+    if (n > 0 && step) return [{ ...p, n, action: step.action, after: flow.steps[n - 2]?.action }];
+    seenAt(p.name).cannot.push(
+      `${file} has changed: ${byPlace(p.name) ? `this is no longer its step ${Number(p.name.split('_')[0])}` : `no step of it is as=${p.name} now`}`,
+    );
     return [];
   });
   for (const p of steps.filter((x) => x.action === 'stop')) seenAt(p.name).cannot.push(NOT_RUNNING);

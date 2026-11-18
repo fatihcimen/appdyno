@@ -10,6 +10,22 @@ export const TEARDOWN_FILE = '_teardown.flow';
 /** The folders' shared files that hold for one flow, each list in the order it runs. */
 export type SharedFiles = { setup: string[]; teardown: string[] };
 
+/** A name is one step's in a flow, whatever file it is written in, but for one step of each platform. */
+function checkNames(file: string, steps: FlowStep[]) {
+  const where = (st: FlowStep) => `${st.file ?? file}:${st.line}`;
+  const named: FlowStep[] = [];
+  for (const st of steps) {
+    if (st.id === undefined) continue;
+    const twice = named.find((x) => x.id === st.id && (!x.only || !st.only || x.only === st.only));
+    if (twice)
+      throw new FlowError(
+        `as=${st.id} names two steps, ${where(twice)} and ${where(st)}: a name is one step's`,
+        0,
+      );
+    named.push(st);
+  }
+}
+
 /**
  * A flow with each `run other.flow` replaced by that file's steps, so that one that cannot run is refused
  * before its first step acts, wherever the fault lies. A path is relative to the file that names it. A step
@@ -81,6 +97,7 @@ export function composeFlow(
   const named = (name: string | undefined) => (name ? [resolve(dirname(file), name)] : []);
   const setup = phase([...shared.setup, ...named(whole.setupFile)]);
   const teardown = phase([...named(whole.teardownFile), ...shared.teardown]);
+  checkNames(file, [...setup, ...whole.steps, ...teardown]);
   return {
     ...whole,
     ...(setup.length > 0 && { setup }),

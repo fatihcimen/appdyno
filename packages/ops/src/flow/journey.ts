@@ -8,6 +8,7 @@ import {
   JOURNEY_UNSETTLED,
   journeyKind,
   keyName,
+  stepKey,
   store,
   type Kind,
   type Metric,
@@ -75,7 +76,7 @@ function journeyReader(s: Session) {
       return;
     }
     const line = e.result.step;
-    const kind = (what: string) => journeyKind(e.n, line, what);
+    const kind = (what: string) => journeyKind(stepKey(e.n, line, e.step.id), what);
     const { ms, throughHost } = stepTime(e.step.action, e.result);
     // a step that never settled answers at the tool's own deadline, which it took at least: counted so, it says slower
     // as surely as its own time would, and it can make no change look better than it was
@@ -170,8 +171,10 @@ async function measured(
     );
   }
   if (passed === 0) return { result };
-  const steps = (result.passed ? result : warmUp).steps.map((r) => {
-    const of = (what: string) => medianOf(reader.held, journeyKind(r.n, r.step, what));
+  const ran = (result.passed ? result : warmUp).steps;
+  const steps = ran.map((r) => {
+    const of = (what: string) =>
+      medianOf(reader.held, journeyKind(stepKey(r.n, r.step, r.id), what));
     const [ms, framesP95Ms, framesWorstMs, memoryKb] = [
       of('ms'),
       of('frames_p95_ms'),

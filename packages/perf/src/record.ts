@@ -189,21 +189,29 @@ export const JOURNEY_TOTAL = 'journey.total_ms';
  */
 export const JOURNEY_UNSETTLED = 'journey.unsettled';
 
-/** A step's kind: `journey.<number>_<its line>.<what>`. What a line holds that is no word reads as `_`. */
-export const journeyKind = (n: number, line: string, what: string): `journey.${string}` =>
-  `journey.${String(n).padStart(2, '0')}_${line
-    .replace(/\W+/g, '_')
-    .replace(/^_|_$/g, '')
-    .slice(0, 48)}.${what}`;
+/**
+ * What a step's numbers are kept by: its `as=` name, which starts with a letter, else `<number>_<its line>`, which a
+ * step put in before it changes. What a line holds that is no word reads as `_`.
+ */
+export const stepKey = (n: number, line: string, id?: string) =>
+  id ??
+  `${String(n).padStart(2, '0')}_${line.replace(/\W+/g, '_').replace(/^_|_$/g, '').slice(0, 48)}`;
+
+/** Kept by its place, not by a name. */
+export const byPlace = (key: string) => /^\d+_/.test(key);
+
+/** A step's kind: `journey.<its key>.<what>`. */
+export const journeyKind = (key: string, what: string): `journey.${string}` =>
+  `journey.${key}.${what}`;
 
 /** The two parts of a step's kind; none for the journey's whole, or a kind from elsewhere. */
 export function journeyStep(kind: string): { step: string; what: string } | undefined {
-  const [, step, what] = /^journey\.(\d+_.*)\.(\w+)$/.exec(kind) ?? [];
+  const [, step, what] = /^journey\.(.+)\.(\w+)$/.exec(kind) ?? [];
   return step !== undefined && what !== undefined ? { step, what } : undefined;
 }
 
-/** A step's name in words, from its kind. */
-export const stepName = (step: string) => step.replaceAll('_', ' ');
+/** A step's name in words, from its key: a name as it was given. */
+export const stepName = (step: string) => (byPlace(step) ? step.replaceAll('_', ' ') : step);
 
 /** A run of odd characters as one: stored runs and baselines already have these names. */
 export const keyName = (s: string) => s.replace(/[^\w.-]+/g, '_');

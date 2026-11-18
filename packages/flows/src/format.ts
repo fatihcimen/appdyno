@@ -18,6 +18,8 @@
  *   run shared/logout.flow
  *   only ios tap text="Allow Once"
  *
+ * `as=checkout.submit` on a step names it: a measure keeps its numbers by that name, not by its place. See `STEP_ID`.
+ *
  * `setup shared/sign-in.flow` and `teardown shared/sign-out.flow` among the first lines name a file whose steps run
  * before and after this one's: see `composeFlow`. `fresh stop` there says what the app is made before them: see `FRESH`.
  *
@@ -26,11 +28,11 @@
  */
 
 import { checkDeviceStep } from './device-steps.js';
-import { FRESH, SPECS, type Fresh, type Spec } from './specs.js';
+import { FRESH, SPECS, STEP_ID, type Fresh, type Spec } from './specs.js';
 import { FlowError, tokens, WORD, type Token } from './tokens.js';
 
 export { FlowError } from './tokens.js';
-export { FRESH, type Fresh } from './specs.js';
+export { FRESH, STEP_ID, type Fresh } from './specs.js';
 
 export type FlowSelector = { id?: string; role?: string; text?: string; index?: number };
 
@@ -59,6 +61,8 @@ export type FlowStep = {
   file?: string;
   /** The one platform it runs on: on the other it is skipped, and said to be. */
   only?: Only;
+  /** Its `as=` name, unique in the flow but for a step of each platform. */
+  id?: string;
   selector?: FlowSelector;
   args: Record<string, Scalar | string[]>;
   flags: Flag[];
@@ -127,6 +131,17 @@ function parseStep(action: string, rest: Token[], line: number): FlowStep {
       continue;
     }
     const k = t.key;
+    if (k === 'as') {
+      if (action === 'run')
+        throw new FlowError('run brings in steps of its own: name them in their file', line);
+      if (step.id !== undefined || !STEP_ID.test(t.value))
+        throw new FlowError(
+          `as= is one name of lowercase words joined by dots, the first starting with a letter: as=checkout.submit, not as=${t.value}`,
+          line,
+        );
+      step.id = t.value;
+      continue;
+    }
     if (k === 'ref')
       throw new FlowError('a ref names an element for one session: use a selector', line);
     if (select && (SELECTOR_KEYS as readonly string[]).includes(k)) {

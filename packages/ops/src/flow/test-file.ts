@@ -224,6 +224,7 @@ export function fileRunner(
           step: r.step,
           ms: r.ms,
           ...(r.settledMs !== undefined && { settledMs: r.settledMs }),
+          ...(r.id && { id: r.id }),
         })),
       }),
       ...(out && { out }),

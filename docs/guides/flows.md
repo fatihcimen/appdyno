@@ -57,7 +57,7 @@ tap id=add_button index=1 !ambiguous
 
 A selector is any of `id=`, `role=`, `text=`, `index=`; text matches as it does in the tools. `launch` takes a `language=`, an `arg=` for each argument, an `env=NAME=value` for each variable and `probe`, as `launch_app` takes `language`, `args`, `env` and `probe`. `stop background` ends the app as the system ends one in the background, as `manage_app stop` with `background` does.
 
-A `#` starts a comment, to the end of its line. Where a step takes a target, `tap`, `long_press`, `double_tap`, `type`, `swipe` and `drag` also take `x= y=` with `screen=` and `!coordinates`, which a recording writes where nothing names the place. A `ref=` is refused, as a ref names an element for one session only. Four flags mark a step to look at: `!ambiguous`, `!coordinates`, `!running` and `!review`, each explained in [Recording](#recording).
+A `#` starts a comment, to the end of its line. Where a step takes a target, `tap`, `long_press`, `double_tap`, `type`, `swipe` and `drag` also take `x= y=` with `screen=` and `!coordinates`, which a recording writes where nothing names the place. A `ref=` is refused, as a ref names an element for one session only. Four flags mark a step to look at: `!ambiguous`, `!coordinates`, `!running` and `!review`, each explained in [Recording](#recording). `as=checkout.submit` names a step, for a measure: see [A journey, measured and gated](#a-journey-measured-and-gated).
 
 ## Recording
 
@@ -150,7 +150,8 @@ The record says what the run tested and on what:
 - the versions of Xcode and adb the devices were driven through, asked once a run;
 - each device's model and OS, and the conditions `locale`, `dark_mode`, `text_size`, `orientation` and `animations`, read once when the run opened the device, where one a device cannot tell is left out;
 - for each file, the conditions appdyno had changed and not yet put back when the file began, and the setup files that ran before its first step;
-- the installed app's version, and on Android its version code.
+- the installed app's version, and on Android its version code;
+- each step's `as=` name, where it has one.
 
 The command that runs a file alone names the file, the device and the `--env-file`. It never holds a value given by `--param`. The names are listed beside it, for you to set in the environment or in an env file.
 
@@ -327,7 +328,7 @@ appdyno test flows/login.flow --measure --device <id>
 appdyno perf compare --app A --scenario journey-flows-login       # exit 1, naming the step that got slower
 ```
 
-A step's kind comes from its line, `journey.04_tap_id_load.ms`, with a `${NAME}` as it is written, so a value does not change it, and a step put in renumbers the ones after it. On Android a step has its frames (p95, worst) and memory, and on an iPhone its time only, because a read of its memory is a recording of seconds. The answer says so. Both are proven on a phone against a known cost, and an iOS simulator has run one too, here and on a GitHub runner; an emulator has not yet. Start a flow with `stop` and `launch` to have every iteration start alike. An iteration that fails ends the run: what passed before it is kept, and the file's case fails. On the [dashboard](../reference/perf.md#the-dashboard) a journey is one bar split by step, with a table of each step's numbers.
+A step's kind comes from its line, `journey.04_tap_id_load.ms`, with a `${NAME}` as it is written, so a value does not change it, and a step put in renumbers the ones after it. A step named with `as=`, as `tap id=pay as=checkout.submit`, is kept by its name, `journey.checkout.submit.ms`, wherever it moves: a step put in before it keeps its history. A name is lowercase words joined by dots, the first starting with a letter. Two steps of a flow, the files it runs and its setup and teardown counted, may not have one name, but for one step of each platform (`only ios`, `only android`), and a `run` line takes none, as the file it brings in names its own. The record's `steps` give each step's name. On Android a step has its frames (p95, worst) and memory, and on an iPhone its time only, because a read of its memory is a recording of seconds. The answer says so. Both are proven on a phone against a known cost, and an iOS simulator has run one too, here and on a GitHub runner; an emulator has not yet. Start a flow with `stop` and `launch` to have every iteration start alike. An iteration that fails ends the run: what passed before it is kept, and the file's case fails. On the [dashboard](../reference/perf.md#the-dashboard) a journey is one bar split by step, with a table of each step's numbers.
 
 From code, `replay(file, { onStep })` of [the library](../reference/library.md) calls `onStep` around each step's action, awaited:
 `before` once its target is on the screen, `after` with its time once the screen settled.

@@ -19,6 +19,12 @@ export type Spec = {
 export const FRESH = ['keep', 'stop', 'clear'] as const;
 export type Fresh = (typeof FRESH)[number];
 
+/**
+ * A step's name, `as=checkout.submit`: lowercase words joined by dots, the first starting with a letter, so that it
+ * never reads as a step's number. A measure keeps the step's numbers by it, wherever the step moves.
+ */
+export const STEP_ID = /^[a-z][a-z0-9_]*(\.[a-z0-9_]+)*$/;
+
 /** Each step of a flow's file, and the words and arguments its line takes. */
 export const SPECS = {
   /** `probe`: with the view probe in the app, as `launch_app` puts it in. */

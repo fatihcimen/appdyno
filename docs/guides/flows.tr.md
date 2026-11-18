@@ -57,7 +57,7 @@ tap id=add_button index=1 !ambiguous
 
 Bir seçici `id=`, `role=`, `text=`, `index=` alanlarından herhangi biridir; metin, araçlarda olduğu gibi eşleşir. `launch` bir `language=`, her argüman için bir `arg=`, her değişken için bir `env=NAME=value` ve `probe` alır; `launch_app` da `language`, `args`, `env` ve `probe` alır. `stop background` uygulamayı sistemin arka plandaki bir uygulamayı sonlandırdığı gibi sonlandırır; `background` ile `manage_app stop` da öyle yapar.
 
-Bir `#`, satırın sonuna kadar süren bir yorum başlatır. Bir adımın hedef aldığı yerde `tap`, `long_press`, `double_tap`, `type`, `swipe` ve `drag`, `screen=` ve `!coordinates` ile birlikte `x= y=` de alır; bir kayıt bunu, yeri hiçbir şeyin adlandırmadığı yerde yazar. Bir `ref=` reddedilir, çünkü bir ref bir öğeyi yalnızca tek bir oturum için adlandırır. Dört işaret bakılması gereken bir adımı gösterir: `!ambiguous`, `!coordinates`, `!running` ve `!review`; her biri [Kaydetmek](#kaydetmek) bölümünde açıklanır.
+Bir `#`, satırın sonuna kadar süren bir yorum başlatır. Bir adımın hedef aldığı yerde `tap`, `long_press`, `double_tap`, `type`, `swipe` ve `drag`, `screen=` ve `!coordinates` ile birlikte `x= y=` de alır; bir kayıt bunu, yeri hiçbir şeyin adlandırmadığı yerde yazar. Bir `ref=` reddedilir, çünkü bir ref bir öğeyi yalnızca tek bir oturum için adlandırır. Dört işaret bakılması gereken bir adımı gösterir: `!ambiguous`, `!coordinates`, `!running` ve `!review`; her biri [Kaydetmek](#kaydetmek) bölümünde açıklanır. `as=checkout.submit` bir adıma, bir ölçüm için ad verir: bkz. [Ölçülen ve kapıyla denetlenen bir yolculuk](#ölçülen-ve-kapıyla-denetlenen-bir-yolculuk).
 
 ## Kaydetmek
 
@@ -150,7 +150,8 @@ Kayıt, çalıştırmanın neyi, neyin üzerinde test ettiğini söyler:
 - cihazların sürüldüğü Xcode ve adb sürümleri, çalıştırma başına bir kez sorulur;
 - her cihazın modeli ve işletim sistemi, ve çalıştırma cihazı açtığında bir kez okunan `locale`, `dark_mode`, `text_size`, `orientation` ve `animations` koşulları; bir cihazın söyleyemediği koşul dışarıda kalır;
 - her dosya için, dosya başladığında appdyno'nun değiştirmiş ve henüz geri koymamış olduğu koşullar ve ilk adımından önce çalışan setup dosyaları;
-- yüklü uygulamanın sürümü, Android'de sürüm kodu da.
+- yüklü uygulamanın sürümü, Android'de sürüm kodu da;
+- varsa her adımın `as=` adı.
 
 Bir dosyayı tek başına çalıştıran komut dosyayı, cihazı ve `--env-file` yolunu adlandırır. `--param` ile verilen bir değeri asla tutmaz. Adlar yanında listelenir; onları ortamda ya da bir env dosyasında siz ayarlarsınız.
 
@@ -327,7 +328,7 @@ appdyno test flows/login.flow --measure --device <id>
 appdyno perf compare --app A --scenario journey-flows-login       # 1 ile çıkar, yavaşlayan adımı adıyla söyler
 ```
 
-Bir adımın türü satırından gelir, `journey.04_tap_id_load.ms`; bir `${NAME}` yazıldığı gibi kalır, böylece bir değer türü değiştirmez, araya eklenen bir adım da kendisinden sonrakileri yeniden numaralar. Android'de bir adımın kareleri (p95, en kötü) ve belleği vardır, bir iPhone'da ise yalnızca süresi, çünkü belleğini okumak saniyeler süren bir kayıttır. Yanıt bunu söyler. İkisi de bir telefonda, bilinen bir maliyete karşı kanıtlandı; bir iOS simulator'ı de, burada ve bir GitHub runner'ında, bir tane çalıştırdı; bir emulator henüz çalıştırmadı. Her yinelemenin aynı biçimde başlaması için bir flow'a `stop` ve `launch` ile başlayın. Başarısız olan bir yineleme çalıştırmayı bitirir: ondan önce geçenler saklanır ve dosyanın case'i başarısız olur. [Dashboard](../reference/perf.tr.md#dashboard) üzerinde bir yolculuk, adımlara bölünmüş tek bir çubuktur ve her adımın sayılarını içeren bir tablosu vardır.
+Bir adımın türü satırından gelir, `journey.04_tap_id_load.ms`; bir `${NAME}` yazıldığı gibi kalır, böylece bir değer türü değiştirmez, araya eklenen bir adım da kendisinden sonrakileri yeniden numaralar. `tap id=pay as=checkout.submit` gibi `as=` ile adlandırılan bir adım, nereye taşınırsa taşınsın adıyla saklanır, `journey.checkout.submit.ms`: önüne eklenen bir adım onun geçmişini bozmaz. Bir ad, noktalarla birleşen küçük harfli sözcüklerdir ve ilki bir harfle başlar. Bir flow'un iki adımı, çalıştırdığı dosyalar, setup'ı ve teardown'ı da sayılarak, aynı adı taşıyamaz; her platformdan birer adım (`only ios`, `only android`) bunun dışındadır. Bir `run` satırı ad almaz, çünkü getirdiği dosya kendi adımlarını adlandırır. Kaydın `steps` alanı her adımın adını verir. Android'de bir adımın kareleri (p95, en kötü) ve belleği vardır, bir iPhone'da ise yalnızca süresi, çünkü belleğini okumak saniyeler süren bir kayıttır. Yanıt bunu söyler. İkisi de bir telefonda, bilinen bir maliyete karşı kanıtlandı; bir iOS simulator'ı de, burada ve bir GitHub runner'ında, bir tane çalıştırdı; bir emulator henüz çalıştırmadı. Her yinelemenin aynı biçimde başlaması için bir flow'a `stop` ve `launch` ile başlayın. Başarısız olan bir yineleme çalıştırmayı bitirir: ondan önce geçenler saklanır ve dosyanın case'i başarısız olur. [Dashboard](../reference/perf.tr.md#dashboard) üzerinde bir yolculuk, adımlara bölünmüş tek bir çubuktur ve her adımın sayılarını içeren bir tablosu vardır.
 
 Koddan, [kütüphanenin](../reference/library.tr.md) `replay(file, { onStep })` çağrısı her adımın işleminin etrafında `onStep`'i çağırır ve bekler:
 hedefi ekrana geldiğinde `before`, ekran durulduğunda süresiyle `after`.

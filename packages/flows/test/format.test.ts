@@ -82,6 +82,19 @@ describe('the flow format', () => {
     expect(flowText(f)).toContain('İstanbul');
   });
 
+  it("reads a step's name, writes it back, and refuses one that is no name", () => {
+    const f = parseFlow('tap id=pay as=checkout.submit\nonly ios tap id=x as=a_1.b2 !ambiguous\n');
+    expect(f.steps.map((s) => s.id)).toEqual(['checkout.submit', 'a_1.b2']);
+    expect(flowText(f)).toBe(
+      'tap id=pay as=checkout.submit\nonly ios tap id=x as=a_1.b2 !ambiguous\n',
+    );
+    expect(parseFlow('tap id=pay\n').steps[0]?.id).toBeUndefined();
+    for (const bad of ['Checkout', '03_tap', '.a', 'a..b', 'a.', '-a'])
+      expect(() => parseFlow(`tap id=pay as=${bad}\n`)).toThrow(/as= is one name/);
+    expect(() => parseFlow('tap id=pay as=a as=b\n')).toThrow(/as= is one name/);
+    expect(() => parseFlow('run b.flow as=b\n')).toThrow(/name them in their file/);
+  });
+
   it('reads tags on one line or several, and writes them back', () => {
     const f = parseFlow('app dev.app\ntag smoke login\ntag nightly\n\nlaunch\n');
     expect(f.tags).toEqual(['smoke', 'login', 'nightly']);

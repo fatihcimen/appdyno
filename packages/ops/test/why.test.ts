@@ -122,9 +122,9 @@ const SCENARIO = 'journey-checkout';
 const STEP = '02_tap_text_Form';
 const STEPS = ['01_launch', STEP, '03_assert_text_Bilgiler'];
 
-const flowFile = () => {
+const flowFile = (text = 'launch\ntap text="Form"\nassert text="Bilgiler"\n') => {
   const file = join(fresh(), 'checkout.flow');
-  writeFileSync(file, 'launch\ntap text="Form"\nassert text="Bilgiler"\n');
+  writeFileSync(file, text);
   return file;
 };
 
@@ -157,14 +157,15 @@ const five = (ms: number) => [0, 1, 2, 3, 4].map((i) => ms + i);
  * A journey with a baseline of three runs and a newest run 700 ms slower in one step, as a measured flow keeps them: what
  * is tested here is what happens after the gate calls it, and a test that replayed all that took 14 s.
  */
-async function regressed(t: Phone, o: { reference?: boolean } = {}) {
-  const file = flowFile();
+async function regressed(t: Phone, o: { reference?: boolean; named?: string } = {}) {
+  const file = flowFile(o.named);
   const { txt } = await store(t.measurements, 'journey', { file }, '');
+  const slow = o.named ? 'form.open' : STEP;
   const run = (n: number, formMs: number) =>
     kept(t, n, txt, [
       { kind: 'journey.total_ms', unit: 'ms', samples: five(400 + formMs) },
       ...STEPS.map((step): Metric => ({
-        kind: `journey.${step}.ms`,
+        kind: `journey.${step === STEP ? slow : step}.ms`,
         unit: 'ms',
         samples: five(step === STEP ? formMs : 200),
       })),
@@ -320,6 +321,25 @@ describe('the gate, asked why', () => {
     writeFileSync(file, 'launch\nassert text="Bilgiler"\n');
     expect(finding((await why(t)).data).cannot.join()).toContain('has changed');
     expect(t.looks).toEqual([]);
+  });
+
+  it('finds a named step by its name where it has moved, and looks at it', async () => {
+    const t = phone();
+    const file = await regressed(t, {
+      named: 'launch\ntap text="Form" as=form.open\nassert text="Bilgiler"\n',
+    });
+    writeFileSync(
+      file,
+      'launch\nhide_keyboard\ntap text="Form" as=form.open\nassert text="Bilgiler"\n',
+    );
+    const f = finding((await why(t)).data);
+    expect(f.place).toBe('form.open');
+    expect(f.cannot.join()).not.toContain('has changed');
+    expect(t.looks).not.toEqual([]);
+    writeFileSync(file, 'launch\ntap text="Form"\nassert text="Bilgiler"\n');
+    expect(finding((await why(t)).data).cannot.join()).toContain(
+      'has changed: no step of it is as=form.open now',
+    );
   });
 
   it('reads a phone’s names from the dSYM it is given, and says so where a device takes none', async () => {

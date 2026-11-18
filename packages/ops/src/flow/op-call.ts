@@ -59,7 +59,9 @@ export function mockLine(st: FlowStep, at: Pick<StepPlace, 'file'>) {
       ? `@${resolve(dirname(st.file ?? at.file), body.slice(1))}`
       : body;
   const args = { ...st.args, ...(placed !== undefined && { body: placed }) };
-  return stepLine({ ...st, args }).replace(/^mock /, '');
+  // a step's name is the flow's, and no part of the rule
+  const { id: _id, ...rule } = st;
+  return stepLine({ ...rule, args }).replace(/^mock /, '');
 }
 
 /** `NAME=value` words as a record, the name up to the first `=`. */

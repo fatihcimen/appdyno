@@ -101,6 +101,22 @@ describe('a flow that runs another', () => {
     expect(composeFlow('/f/d.flow', load).app).toBe('two');
   });
 
+  it('refuses a name on two steps, wherever they are written, but for one of each platform', () => {
+    const { load } = files({
+      '/f/a.flow': 'tap id=a as=pay\nrun b.flow\n',
+      '/f/b.flow': 'tap id=b as=pay\n',
+      '/f/c.flow': 'only ios tap id=a as=pay\nonly android tap id=b as=pay\n',
+      '/f/d.flow': 'only ios tap id=a as=pay\ntap id=b as=pay\n',
+      '/f/e.flow': 'run c.flow\nrun c.flow\n',
+    });
+    expect(() => composeFlow('/f/a.flow', load)).toThrow(
+      'as=pay names two steps, /f/a.flow:1 and /f/b.flow:1',
+    );
+    expect(composeFlow('/f/c.flow', load).steps.map((s) => s.id)).toEqual(['pay', 'pay']);
+    expect(() => composeFlow('/f/d.flow', load)).toThrow('as=pay names two steps');
+    expect(() => composeFlow('/f/e.flow', load)).toThrow('as=pay names two steps');
+  });
+
   it('keeps the step as it was written in a file', () => {
     expect(flowText(parseFlow('run "my flows/b.flow"\n'))).toBe('run "my flows/b.flow"\n');
   });

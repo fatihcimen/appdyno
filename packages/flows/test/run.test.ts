@@ -36,6 +36,15 @@ describe('running a flow', () => {
     expect(r.steps[1]).toMatchObject({ n: 2, line: 4, step: 'type "${P}"' });
   });
 
+  it("says each step's name, where it has one", async () => {
+    const named = parseFlow('tap id=one as=checkout.open\nassert id=two\n');
+    const r = await runSteps(named, ok);
+    expect(r.steps.map((x) => [x.step, x.id])).toEqual([
+      ['tap id=one as=checkout.open', 'checkout.open'],
+      ['assert id=two', undefined],
+    ]);
+  });
+
   it('stops at the first failure with the step and the line', async () => {
     const seen: string[] = [];
     const r = await runSteps(flow, {

@@ -35,6 +35,8 @@ export type StepResult = Omit<StepOutcome, 'values'> & {
   phase?: Phase;
   /** The line of the file, with its placeholders: never a value. */
   step: string;
+  /** Its `as=` name. */
+  id?: string;
   /** All of the step, its lookup included. */
   ms: number;
   /** Why it did not run, where it is another platform's: nothing of it reached the device. */
@@ -126,6 +128,7 @@ export async function runSteps(
       ...(written.file && { file: written.file }),
       ...(phase && { phase }),
       step: stepLine(written),
+      ...(written.id && { id: written.id }),
     };
     if (!runsOn(written, platform))
       return { result: { ...at, ms: 0, skipped: `${String(written.only)} only` } };
