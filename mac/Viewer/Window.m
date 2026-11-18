@@ -104,7 +104,8 @@ MVShow MVShowOf(BOOL focus, BOOL behind) {
     _inspector.audit.onMark = ^(NSDictionary *rect) {
       [(MVView *)weak.screenView showMark:rect];
     };
-    _hud = [[MVHud alloc] initWithFrame:NSZeroRect];
+    // its width from the start: a frame of none broke its cards' constraints, and AppKit's log of each held the window
+    _hud = [[MVHud alloc] initWithFrame:NSMakeRect(0, 0, MVHudWidth, 0)];
     _hud.hidden = YES;
     [root addSubview:_hud];
   }

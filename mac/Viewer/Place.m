@@ -38,13 +38,16 @@ NSScrollView *MVPlacePage(NSView *column) {
   NSClipView *clip = scroll.contentView;
   NSLayoutConstraint *wide = [column.widthAnchor constraintEqualToConstant:kPageWide];
   wide.priority = NSLayoutPriorityDefaultHigh;
+  // a page not yet given its width has none: a margin required there broke a constraint, and AppKit's log of it held
+  // the main thread for a tenth of a second as a place came
+  NSLayoutConstraint *margins = [column.widthAnchor constraintLessThanOrEqualToAnchor:page.widthAnchor constant:-2 * kMargin];
+  margins.priority = NSLayoutPriorityRequired - 1;
   [NSLayoutConstraint activateConstraints:@[
     [page.topAnchor constraintEqualToAnchor:clip.topAnchor],
     [page.leadingAnchor constraintEqualToAnchor:clip.leadingAnchor],
     [page.trailingAnchor constraintEqualToAnchor:clip.trailingAnchor],
     wide,
-    [column.widthAnchor constraintLessThanOrEqualToAnchor:page.widthAnchor
-                                                 constant:-2 * kMargin],
+    margins,
     [column.centerXAnchor constraintEqualToAnchor:page.centerXAnchor],
     [column.topAnchor constraintEqualToAnchor:page.topAnchor
                                      constant:kMargin],
