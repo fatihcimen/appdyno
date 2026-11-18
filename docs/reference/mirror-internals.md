@@ -129,6 +129,26 @@ A real click's release to the first changed picture in the window, on a Samsung 
 
 Here only is what each phone reads alone, so a second stream costs nothing measurable, and what To both adds is that wait. The reads were not timed apart from it.
 
+## The window's own speed
+
+Timed by the test build's probe ([Measuring a mirror](#measuring-a-mirror)), on an M1 Pro with its 120 Hz display, in a window kept behind, at load 4: on an iPhone 17 Pro simulator with iOS 27.2 Settings scrolled into the window at 100 frames a second, and 72 a second reached the glass, as the simulator presents some two inside one tick. A frame waited 0.1 ms for the main thread and 7.5 ms for a tick, p95, a click was on the glass in 66 ms, p50, and no pass of the main thread reached 50 ms. Held for 30 minutes, the window's memory went from 123 MB to 119 and its descriptors stayed at 45. On an API 34 emulator at 1080x2400, at load 8, the fixture's frames screen came at the guest's 60 frames a second and 59 reached the glass, none replaced by the next; a frame waited 0.4 ms for the main thread and 7.9 ms for a tick, p95, and a click was on the glass in 49 ms, p50.
+
+What a person does to the hub, timed by the viewer's self test from the act to the window drawn and committed, at loads of 4 to 10:
+
+| act                                     | before, ms | now, ms    |
+| --------------------------------------- | ---------- | ---------- |
+| the Inspector opened                    | 247 to 339 | 53 to 63   |
+| Tools, the first time                   | 158 to 192 | 101 to 115 |
+| Help, the first time                    | 91 to 107  | 65 to 76   |
+| a pane of the Inspector, the first time | 5 to 12    | 9 to 136   |
+| thirty devices, a step of a scroll, p95 | 6.6 to 8.1 | 6.7 to 8.6 |
+
+The Inspector laid out all ten of its panes as it first opened, and now lays out each the first time it is shown. A page not yet given its width broke a constraint, and AppKit's log of each break held the main thread: 344 in one pass over the hub and an Inspector, now 29.
+
+`device-tests/mac-speed.test.ts` judges these in a release's sweep, on the Mac it is made on, with `APPDYNO_SPEED_BUDGETS` set: the hub opens in 1 s, a place or a pane comes in 150 ms the first time and 100 ms after, and a step of a scroll takes a 60 Hz frame. A device's stream is held to 50 frames a second on the glass, 20 ms from the Mac to the tick and 4 ms for the main thread, p95, a click on the glass in 120 ms on a simulator and 150 ms on an emulator, p50, no pass over 100 ms, and the viewer under 2 % of a core on a still screen. A first pane comes near its time on a busy Mac, so the hub's acts pass on one clean run of 3. A phone's stream is said and judged nowhere, as its encoder sets what a click takes. Above load 60 it says the numbers and judges none, and so does the self test anywhere else.
+
+A hub at rest with no device asked `simctl list` 2.6 times a second, from its several lists, and with what it started took 31 % of a core. One answer now serves every ask while no simulator's file has changed, and it takes 5.5 %.
+
 ## The keyboard
 
 On an iPhone this takes a runner set up for it. By default XCTest writes a line for each key, a secure field's too, and each field value it reads, into the result bundle `xcodebuild` keeps, and its own typing writes the text into `xcodebuild`'s output. The runner turns those lines off, types by XCTest's event synthesizer, and `xcodebuild` keeps one folder for each device, `ios-<udid>.kept` in the state folder, replaced at each start and gone at a stop. A device test searches it.

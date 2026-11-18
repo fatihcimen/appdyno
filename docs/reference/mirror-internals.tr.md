@@ -129,6 +129,26 @@ Gerçek bir tıklamanın bırakılmasından penceredeki ilk değişen görüntü
 
 Yalnızca burada, her telefonun tek başına okuduğudur; bu yüzden ikinci bir yayın ölçülebilir bir bedel getirmez ve İkisine de'nin eklediği o beklemedir. Okumalar ondan ayrı olarak zamanlanmadı.
 
+## Pencerenin kendi hızı
+
+Test build'inin ölçeriyle ([Bir yansıtmayı ölçmek](#bir-yansıtmayı-ölçmek)), M1 Pro'da, 120 Hz ekranıyla, arkada tutulan bir pencerede, yük 4: iOS 27.2'li bir iPhone 17 Pro simulator'ında kaydırılan Ayarlar pencereye saniyede 100 kare geldi ve saniyede 72'si cama ulaştı, çünkü simulator bazılarını tek bir tıkın içinde ikişer sunar. Bir kare ana iş parçacığını 0,1 ms, bir tıkı 7,5 ms bekledi, p95; bir tıklama 66 ms'de camdaydı, p50, ve ana iş parçacığının hiçbir geçişi 50 ms'ye ulaşmadı. 30 dakika tutulduğunda pencerenin belleği 123 MB'tan 119'a indi ve tanımlayıcıları 45'te kaldı. 1080x2400'de bir API 34 emulator'ında, yük 8, fixture'ın frames ekranı guest'in saniyedeki 60 karesiyle geldi ve 59'u cama ulaştı, hiçbirinin yerini bir sonraki almadı; bir kare ana iş parçacığını 0,4 ms, bir tıkı 7,9 ms bekledi, p95; bir tıklama 49 ms'de camdaydı, p50.
+
+Bir kişinin hub'a yaptığı, görüntüleyicinin self test'iyle, eylemden pencerenin çizilip commit edilmesine kadar ölçülmüş, 4 ile 10 arası yüklerde:
+
+| eylem                                  | önce, ms    | şimdi, ms   |
+| -------------------------------------- | ----------- | ----------- |
+| Inspector'ın açılması                  | 247 ile 339 | 53 ile 63   |
+| Araçlar, ilk kez                       | 158 ile 192 | 101 ile 115 |
+| Yardım, ilk kez                        | 91 ile 107  | 65 ile 76   |
+| Inspector'ın bir paneli, ilk kez       | 5 ile 12    | 9 ile 136   |
+| otuz cihaz, kaydırmanın bir adımı, p95 | 6,6 ile 8,1 | 6,7 ile 8,6 |
+
+Inspector ilk açılışında on panelinin hepsini yerleştiriyordu; şimdi her birini ilk gösterildiğinde yerleştirir. Henüz genişliği verilmemiş bir sayfa bir constraint'i bozuyordu ve AppKit'in her bozulmanın kaydı ana iş parçacığını tutuyordu: hub'ın ve bir Inspector'ın bir turunda 344, şimdi 29.
+
+`device-tests/mac-speed.test.ts` bunları bir sürümün taramasında, yapıldığı Mac'te, `APPDYNO_SPEED_BUDGETS` ayarlıyken değerlendirir: hub 1 s'de açılır, bir yer ya da panel ilk kez 150 ms'de, sonra 100 ms'de gelir ve kaydırmanın bir adımı 60 Hz'lik bir kare sürer. Bir cihazın yayını camda saniyede 50 kareye, Mac'ten tıka 20 ms'ye ve ana iş parçacığı için 4 ms'ye tutulur, p95; bir tıklama camda bir simulator'da 120 ms'de, bir emulator'da 150 ms'de, p50; 100 ms'yi aşan geçiş yok ve hareketsiz bir ekranda görüntüleyici bir çekirdeğin % 2'sinin altında. Yoğun bir Mac'te ilk panel süresine yaklaşır; bu yüzden hub'ın eylemleri 3 çalıştırmanın temiz bir tanesiyle geçer. Bir telefonun yayını söylenir ve hiçbir yerde değerlendirilmez, çünkü bir tıklamanın süresini kodlayıcısı belirler. 60 yükünün üstünde sayıları söyler ve hiçbirini değerlendirmez; self test de başka her yerde öyle yapar.
+
+Cihaz yokken dinlenen bir hub, kendi listelerinden saniyede 2,6 kez `simctl list` istiyordu ve başlattıklarıyla birlikte bir çekirdeğin % 31'ini alıyordu. Şimdi hiçbir simulator'ın dosyası değişmediği sürece tek bir yanıt her isteğe yeter ve % 5,5 alır.
+
 ## Klavye
 
 Bir iPhone'da bu, buna göre ayarlanmış bir runner gerektirir. XCTest varsayılan olarak her tuş için, güvenli bir alanınki dahil, bir satırı ve okuduğu her alan değerini `xcodebuild`'in tuttuğu sonuç paketine yazar; kendi yazması da metni `xcodebuild`'in çıktısına yazar. Runner bu satırları kapatır, XCTest'in olay sentezleyicisiyle yazar ve `xcodebuild` her cihaz için durum klasöründe bir klasör tutar, `ios-<udid>.kept`; her başlangıçta değiştirilir ve bir durdurmada gider. Bir cihaz testi onu arar.

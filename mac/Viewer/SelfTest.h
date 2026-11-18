@@ -67,6 +67,8 @@ void MVCheckWelcome(void);
 void MVCheckRunPage(void);
 /// The pool in Tools: what `pool status` says, Boot, Shut Down and Remove by real clicks, the run sheet, lanes as they go.
 void MVCheckPool(void);
+/// What a person does to the hub, timed from the act to the window drawn.
+void MVCheckSpeed(void);
 void MVCheckHevc444(NSString *_Nullable fixtures);
 /// What a window says to its parent goes to `tap` in place of stdout, until nil; a check's line goes out still.
 void MVTapEmits(void (^_Nullable tap)(NSDictionary *message));
