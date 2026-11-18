@@ -1,7 +1,13 @@
 import { rmSync } from 'node:fs';
-import { readFile } from 'node:fs/promises';
 import { basename } from 'node:path';
-import { inCall, probeEntries, type NetworkAnswer, type NetworkHandle } from '@appdyno/core';
+import {
+  inCall,
+  probeEntries,
+  readLog,
+  unreadLog,
+  type NetworkAnswer,
+  type NetworkHandle,
+} from '@appdyno/core';
 import { DeviceError } from '@appdyno/protocol';
 import { assertPkg, shq, type Adb } from './adb.js';
 import {
@@ -72,7 +78,7 @@ export class ProbeCapture {
 
   /** The requests; with notes, whether any has ended, and whether the app runs as a process the probe is not in. */
   async read(h: NetworkHandle, bare = false): Promise<NetworkAnswer> {
-    const entries = probeEntries(await readFile(String(h.log), 'utf8').catch(() => ''));
+    const entries = probeEntries(await readLog(h));
     if (bare) return { entries };
     const app = assertPkg(String(h.app));
     const now = Number((await this.sh(`pidof ${shq(app)}`)).trim().split(/\s+/)[0]) || undefined;
@@ -88,15 +94,18 @@ export class ProbeCapture {
     return { entries, ...(notes.length > 0 && { note: notes.join('; ') }) };
   }
 
-  /** What it saw; its file, port and folder gone, so the probe left in a running app does nothing more. */
+  /**
+   * What it saw; its file, port and folder gone, so the probe left in a running app does nothing more. They are taken
+   * back first: a log that cannot be read leaves nothing on the device, and the answer says why.
+   */
   async stop(h: NetworkHandle): Promise<NetworkAnswer> {
-    const answer = await this.read(h, true);
     await this.takeBack({
       app: String(h.app),
       port: Number(h.port),
       ca: String(h.ca),
       marker: String(h.marker),
     });
+    const answer = await this.read(h, true).catch(unreadLog);
     rmSync(String(h.dir), { recursive: true, force: true });
     return {
       ...answer,

@@ -98,17 +98,20 @@ export async function readCapture(
   return entries && { entries };
 }
 
-/** Ends a device's capture, its proxy put back; what the way saw to the end. */
+/**
+ * Ends a device's capture, its proxy put back; what the way saw to the end. A log that could not be read is in the
+ * answer's `unread`, once all is taken back: a stop that throws for it would leave the rest where it is.
+ */
 export async function endCapture(s: Session): Promise<NetworkAnswer | undefined> {
   const serial = s.device.serial;
   const c = captures.read(serial);
   if (!c) return undefined;
   let answer: NetworkAnswer = { entries: [] };
   try {
+    // a probe's proxy, where it runs here, first: it would end by itself once it saw its folder gone
+    if (c.via === 'probe' && c.handle?.port !== undefined) closeOwnProxy(c.handle);
     const way = wayOf(s, c);
     if (c.handle && way) answer = await way.stop(c.handle);
-    // a probe's proxy, where it runs here: it would end by itself once it saw its folder gone
-    if (c.via === 'probe' && c.handle?.port !== undefined) closeOwnProxy(c.handle);
   } finally {
     if (c.via === 'proxy') await restoreCondition(s, 'proxy');
     captures.remove(serial);

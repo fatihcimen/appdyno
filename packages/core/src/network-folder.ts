@@ -1,8 +1,10 @@
 import { randomBytes } from 'node:crypto';
-import { mkdirSync, renameSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, renameSync, writeFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
+import { DeviceError } from '@appdyno/protocol';
 import type {
+  NetworkAnswer,
   NetworkControl,
   NetworkDetail,
   NetworkEntry,
@@ -27,6 +29,28 @@ export function writeControl(dir: string, control: NetworkControl) {
   writeFileSync(`${file}.new`, JSON.stringify(control), { mode: 0o600 });
   renameSync(`${file}.new`, file);
 }
+
+/**
+ * A capture's log, as the simulator's probe and appdyno's proxy write it: none yet, in the capture's folder, is no
+ * request yet. A folder gone or a log that cannot be read is refused, as a list read as empty would pass what no one
+ * checked.
+ */
+export const readLog = (h: NetworkHandle) =>
+  readFile(String(h.log), 'utf8').catch((e: unknown) => {
+    const dir = dirname(String(h.log));
+    const gone = (e as NodeJS.ErrnoException).code === 'ENOENT';
+    if (gone && existsSync(dir)) return '';
+    throw new DeviceError(
+      'NOT_FOUND',
+      gone ? `the capture's folder is gone: ${dir}` : (e as Error).message,
+    );
+  });
+
+/** What a stop answers where it could not read the log: no list, and why, said once all it took back is back. */
+export const unreadLog = (e: unknown): NetworkAnswer => ({
+  entries: [],
+  unread: e instanceof Error ? e.message : String(e),
+});
 
 /** The most messages of one socket or stream a detail gives: its latest. */
 const MESSAGES_KEPT = 200;

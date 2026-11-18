@@ -129,7 +129,13 @@ export type NetworkDetail = {
 /** What the app made that this way cannot see, each kind with how many: `webview`, `background`. */
 export type NetworkUnseen = Record<string, number>;
 
-export type NetworkAnswer = { entries: NetworkEntry[]; note?: string; unseen?: NetworkUnseen };
+export type NetworkAnswer = {
+  entries: NetworkEntry[];
+  note?: string;
+  unseen?: NetworkUnseen;
+  /** Why a stop could not read the capture's log, once it had taken all back: its list is not known, never none. */
+  unread?: string;
+};
 
 /** What later calls need: plain values, as they may be other processes. */
 export type NetworkHandle = Record<string, string | number>;

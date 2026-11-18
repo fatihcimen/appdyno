@@ -1,12 +1,12 @@
-import { existsSync, rmSync } from 'node:fs';
-import { readFile } from 'node:fs/promises';
-import { dirname } from 'node:path';
+import { rmSync } from 'node:fs';
 import {
   captureFolder,
   folderDetail,
   probeEntries,
   probeUnseen,
+  readLog,
   run,
+  unreadLog,
   writeControl,
   type NetworkAnswer,
   type NetworkControl,
@@ -24,21 +24,6 @@ import { assertBundle, type Simctl } from './simctl.js';
 
 /** The network probe's name among what an app's launches carry. */
 const PROBE = NETWORK_PROBE;
-
-/**
- * The probe's log: none yet, in the capture's folder, is no request yet. A folder gone or a log that cannot be read is
- * refused, as a list read as empty would pass what no one checked.
- */
-const logOf = (h: NetworkHandle) =>
-  readFile(String(h.log), 'utf8').catch((e: unknown) => {
-    const dir = dirname(String(h.log));
-    const gone = (e as NodeJS.ErrnoException).code === 'ENOENT';
-    if (gone && existsSync(dir)) return '';
-    throw new DeviceError(
-      'NOT_FOUND',
-      gone ? `the capture's folder is gone: ${dir}` : (e as Error).message,
-    );
-  });
 
 /** The Mac's HTTP proxy as `host:port`, or `none`: what a simulator's apps go through. */
 export async function macProxy(): Promise<string> {
@@ -101,7 +86,7 @@ export class SimulatorNetwork implements NetworkSource {
   }
 
   async read(h: NetworkHandle, bare = false): Promise<NetworkAnswer> {
-    const text = await logOf(h);
+    const text = await readLog(h);
     const entries = probeEntries(text);
     const unseen = probeUnseen(text);
     if (bare) return { entries, ...unseen };
@@ -124,11 +109,12 @@ export class SimulatorNetwork implements NetworkSource {
   }
 
   async stop(h: NetworkHandle): Promise<NetworkAnswer> {
-    const answer = await this.read(h);
+    // let go of first: a log that cannot be read leaves the probe in no launch, and says why after
+    if (h.app) this.holds.drop(String(h.app), PROBE);
+    const answer = await this.read(h).catch(unreadLog);
     // with its folder gone the probe in a running app does nothing more: no rule, no delay, no file
     if (h.dir) rmSync(String(h.dir), { recursive: true, force: true });
     else rmSync(String(h.log), { force: true });
-    if (h.app) this.holds.drop(String(h.app), PROBE);
     return {
       ...answer,
       note: 'the probe stays in the app until it next starts, and does nothing more there',

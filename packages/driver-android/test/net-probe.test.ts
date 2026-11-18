@@ -116,6 +116,34 @@ describe('the probe of an Android app', () => {
     expect(ran.some((c) => c.includes('reboot'))).toBe(false);
   });
 
+  it('refuses a log it cannot read, and at stop takes back its file and port first and says why after', async () => {
+    const { adb, ran } = fakeAdb([]);
+    const net = new AndroidNetwork(adb, SERIAL);
+    const proxy = proxyFor();
+    const handle = {
+      ...proxy,
+      via: 'probe',
+      app: APP,
+      marker: '/data/user/0/dev.app/code_cache/appdyno-net-0a1b2c3d',
+    };
+    // none yet in its folder is no request yet
+    expect((await net.read(handle, true)).entries).toEqual([]);
+    // a log that cannot be read, as a disk that refuses it: never a list of none
+    mkdirSync(proxy.log);
+    await expect(net.read(handle, true)).rejects.toThrow(/EISDIR/);
+    const stopped = await net.stop(handle);
+    expect(stopped).toMatchObject({
+      entries: [],
+      unread: expect.stringMatching(/EISDIR/) as string,
+    });
+    expect(ran).toEqual([
+      "run-as 'dev.app' rm -f code_cache/appdyno-net-0a1b2c3d 2>&1",
+      'adb reverse --remove tcp:40123',
+    ]);
+    expect(existsSync(proxy.dir)).toBe(false);
+    await expect(net.read(handle, true)).rejects.toThrow("the capture's folder is gone");
+  });
+
   it('puts the probe back in a launch by this tool of a new process of its app, and only of that app', async () => {
     const { adb, ran } = fakeAdb([
       [/resolve-activity/, 'dev.app/.Main\n'],

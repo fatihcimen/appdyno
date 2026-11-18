@@ -1,12 +1,14 @@
 import { spawn } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, realpathSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
   captureFolder,
   folderDetail,
   probeEntries,
+  readLog,
   startOf,
+  unreadLog,
   writeControl,
   type DeviceProvider,
   type NetworkHandle,
@@ -17,16 +19,17 @@ import { callerOf } from '@appdyno/testing/calls.js';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
 import { DEFAULT_POLICY, ServerContext, ToolError } from '../../src/index.js';
 import { captures } from '../../src/network-capture.js';
+import { requestsFrom } from '../../src/network-check.js';
 import { origin, viaProxy } from './proxy-net.js';
 
-/** An Android device's probe as the operations see it: it takes appdyno's proxy at its start, and reads its folder. */
-function probeOnProxy(fail?: Error) {
+/**
+ * An Android device's probe as the operations see it: it takes appdyno's proxy at its start, reads its folder as the
+ * device's does, and at stop takes back first and says a log it could not read after.
+ */
+function probeOnProxy(fail?: Error, stopFails?: Error) {
   const started: (NetworkHandle | undefined)[] = [];
   const stopped: NetworkHandle[] = [];
-  const read = (h: NetworkHandle) =>
-    Promise.resolve({
-      entries: probeEntries(existsSync(String(h.log)) ? readFileSync(String(h.log), 'utf8') : ''),
-    });
+  const read = async (h: NetworkHandle) => ({ entries: probeEntries(await readLog(h)) });
   const network: NetworkSource = {
     probesThroughProxy: true,
     paths: () => Promise.resolve([{ via: 'probe', sees: 'the app in its process' }]),
@@ -38,7 +41,8 @@ function probeOnProxy(fail?: Error) {
     read,
     stop: async (h) => {
       stopped.push(h);
-      const answer = await read(h);
+      if (stopFails) throw stopFails;
+      const answer = await read(h).catch(unreadLog);
       rmSync(String(h.dir), { recursive: true, force: true });
       return answer;
     },
@@ -111,6 +115,59 @@ describe("an Android probe through appdyno's proxy", () => {
     expect(probe.stopped).toHaveLength(1);
     expect(existsSync(String(given.dir))).toBe(false);
     expect(await viaProxy(port, 'http://api.test/login')).toHaveProperty('error');
+    ctx.close();
+  });
+
+  it('fails strict, a check and request steps on a log it cannot read, and stop takes back the probe and the proxy first', async () => {
+    const probe = probeOnProxy();
+    Object.assign(device, { network: probe.network });
+    const ctx = server();
+    const call = callerOf(ctx);
+    await call('capture_network', { action: 'start', via: 'probe', strict: true });
+    await call('capture_network', { action: 'mock', rules: [`api.test to=127.0.0.1:${web.http}`] });
+    const given = probe.started[0] ?? {};
+    const port = Number(given.port);
+    await viaProxy(port, 'http://api.test/login');
+    // a log that cannot be read, as a disk that refuses it: never a list of none that failed
+    rmSync(String(given.log));
+    mkdirSync(String(given.log));
+    const refusal = (p: Promise<unknown>) =>
+      p.then(
+        () => undefined,
+        (e: unknown) => e as ToolError,
+      );
+    const tapped = await refusal(call('tap_screen', { x: 5, y: 5 }));
+    expect(tapped?.code).toBe('CHECK_FAILED');
+    expect(tapped?.message).toMatch(/\nnetwork strict: the capture could not be read: EISDIR/);
+    const check = await refusal(call('capture_network', { action: 'check', contains: '/login' }));
+    expect(check?.message).toMatch(/EISDIR/);
+    await expect(requestsFrom(await ctx.session())).rejects.toThrow(
+      /cannot tell this run's requests from earlier ones: EISDIR/,
+    );
+    const stop = await refusal(call('capture_network', { action: 'stop' }));
+    expect(stop?.code).toBe('CHECK_FAILED');
+    expect(stop?.message).toMatch(
+      /^stopped the capture by probe, and took back what it set\nnetwork strict: the capture could not be read: EISDIR/,
+    );
+    expect(probe.stopped).toHaveLength(1);
+    expect(existsSync(String(given.dir))).toBe(false);
+    expect(await viaProxy(port, 'http://api.test/login')).toHaveProperty('error');
+    expect(captures.read(device.serial)).toBeUndefined();
+    ctx.close();
+  });
+
+  it("ends the probe's proxy where the device's own stop fails", async () => {
+    const probe = probeOnProxy(undefined, new Error('adb: device offline'));
+    Object.assign(device, { network: probe.network });
+    const ctx = server();
+    const call = callerOf(ctx);
+    await call('capture_network', { action: 'start', via: 'probe' });
+    const port = Number(probe.started[0]?.port);
+    await expect(call('capture_network', { action: 'stop' })).rejects.toThrow(
+      'adb: device offline',
+    );
+    expect(await viaProxy(port, 'http://api.test/')).toHaveProperty('error');
+    expect(captures.read(device.serial)).toBeUndefined();
     ctx.close();
   });
 

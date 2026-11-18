@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs';
 import { connect } from 'node:net';
-import { must, reportProgress, type NetworkPath } from '@appdyno/core';
+import { must, reportProgress, unreadLog, type NetworkPath } from '@appdyno/core';
 import { STATUS } from '@appdyno/flows';
 import type { ServerContext } from './context.js';
 import { detailLines, line, networkAnswers } from './network-answer.js';
@@ -19,6 +19,7 @@ import {
 } from './network-capture.js';
 import { diffLines, shapeLines, valueLine } from './network-body.js';
 import { awaitRequest } from './network-check.js';
+import { notRead } from './network-watch.js';
 import { harEntries } from './network-har.js';
 import { ownProxyStarted, SEES_OWN } from './network-own.js';
 import { NetworkIn, NetworkOut } from './network-schemas.js';
@@ -178,12 +179,27 @@ export function networkOps(ctx: ServerContext) {
         }
         if (action === 'stop') {
           if (!now) throw new ToolError(`no capture runs on ${serial}`, 'NOT_FOUND');
-          // written before it ends: its bodies go with it
-          const last = asked.save ? await readCapture(s, now) : undefined;
-          const saved = await exportHar(s, now, last?.entries ?? [], asked);
-          const end = await endCapture(s);
+          // written before it ends, as its bodies go with it; one that cannot be read ends all the same, unsaved
+          const last = asked.save ? await readCapture(s, now).catch(unreadLog) : undefined;
+          const saved =
+            last?.unread === undefined
+              ? await exportHar(s, now, last?.entries ?? [], asked)
+              : undefined;
+          const end = (await endCapture(s)) ?? { entries: [] };
           const { save: _, ...rest } = asked;
-          return answer(s, now, end ?? { entries: [] }, rest, now.via, saved);
+          const unread = last?.unread ?? end.unread;
+          const why =
+            unread === undefined
+              ? undefined
+              : notRead(
+                  now,
+                  `stopped the capture by ${now.via}, and took back what it set`,
+                  unread,
+                  clean,
+                  'capture_network start begins one anew',
+                );
+          const told = why ? { ...end, note: [why, end.note].filter(Boolean).join('; ') } : end;
+          return answer(s, now, told, rest, now.via, saved);
         }
         // read
         if (har) {

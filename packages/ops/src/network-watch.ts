@@ -1,6 +1,6 @@
 import type { NetworkEntry } from '@appdyno/core';
 import { howOf } from './network-answer.js';
-import { captures, wayOf } from './network-capture.js';
+import { captures, wayOf, type Capture } from './network-capture.js';
 import type { Session } from './session.js';
 import { ToolError } from './tool.js';
 
@@ -36,6 +36,28 @@ export const shortLine = (e: NetworkEntry, clean: (text: string) => string) =>
   `${e.method ?? 'GET'} ${clean(placeOf(e.url))} ${e.inFlight ? 'in flight' : e.error ? `failed: ${clean(e.error)}` : (e.status ?? 0)}${howOf(e)}`;
 
 /**
+ * Why a capture could not be read, as an answer says it. A list not read is no list of none that failed: under the
+ * capture's strict that is no pass, refused with what was done.
+ */
+export function notRead(
+  c: Capture,
+  done: string,
+  message: string,
+  clean: (text: string) => string,
+  hint: string,
+  dispatched?: true,
+): string {
+  const why = `the capture could not be read: ${clean(message)}`;
+  if (!c.strict) return why;
+  throw new ToolError(
+    [...(done ? [done] : []), `network strict: ${why}`].join('\n'),
+    'CHECK_FAILED',
+    hint,
+    dispatched,
+  );
+}
+
+/**
  * The requests that failed since an action began, while the probe's capture runs: a line each for an action's answer,
  * so that a tap that got a 500 says so with no read of the list. Each is told once: one that ended after the answer of
  * the action before is told with the next, and says it came before. Under the capture's `strict`, one that no rule
@@ -57,15 +79,15 @@ export async function failedSince(
     if (!c.handle || !way) throw new Error('this device has no capture by the probe to read');
     ({ entries } = await way.read(c.handle, true));
   } catch (e) {
-    // a list not read is no list of none that failed: under strict that is no pass
-    const why = `the capture could not be read: ${clean((e as Error).message)}`;
-    if (!c.strict) return [`network: ${why}`];
-    throw new ToolError(
-      [...(done ? [done] : []), `network strict: ${why}`].join('\n'),
-      'CHECK_FAILED',
+    const why = notRead(
+      c,
+      done,
+      (e as Error).message,
+      clean,
       'what it did stands; capture_network read says what the capture holds, capture_network start begins it anew, and capture_network mock strict: false ends this',
       true,
     );
+    return [`network: ${why}`];
   }
   const ended = entries.filter((e) => !e.inFlight && e.id !== undefined);
   const at = (e: NetworkEntry) => Date.parse(e.at ?? '') - (e.ms ?? 0);

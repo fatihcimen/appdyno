@@ -1,11 +1,12 @@
 import { rmSync } from 'node:fs';
 import { isIP } from 'node:net';
-import { readFile } from 'node:fs/promises';
 import {
   captureFolder,
   folderDetail,
   probeEntries,
   probeUnseen,
+  readLog,
+  unreadLog,
   writeControl,
   type NetworkAnswer,
   type NetworkHandle,
@@ -61,19 +62,20 @@ export function ownProxyStarted(
 }
 
 const read = async (h: NetworkHandle): Promise<NetworkAnswer> => {
-  const text = await readFile(String(h.log), 'utf8').catch(() => '');
+  const text = await readLog(h);
   return { entries: probeEntries(text), ...probeUnseen(text) };
 };
 
 /**
  * appdyno's proxy as a capture's way: its folder read and told as the simulator's probe's is. Its stop ends the proxy
- * where this process runs it; where another does, the folder gone ends it there.
+ * where this process runs it, first, so that a log that cannot be read leaves none running and is said after; where
+ * another process runs it, the folder gone ends it there.
  */
 export const ownProxy: Required<Pick<NetworkSource, 'read' | 'stop' | 'control' | 'detail'>> = {
   read,
   async stop(h) {
-    const answer = await read(h);
     closeOwnProxy(h);
+    const answer = await read(h).catch(unreadLog);
     rmSync(String(h.dir), { recursive: true, force: true });
     return answer;
   },

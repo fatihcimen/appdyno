@@ -16,7 +16,7 @@ import { holdAppLanguage } from '../src/manage.js';
 import { SimulatorNetwork } from '../src/network.js';
 import { IosSimulatorPerf } from '../src/perf.js';
 import { ProbedFrames } from '../src/sim-frames.js';
-import { HeldLaunches, heldLaunch, joinEnv } from '../src/sim-held.js';
+import { HeldLaunches, heldLaunch, joinEnv, NETWORK_PROBE } from '../src/sim-held.js';
 import { SimulatorSettings } from '../src/sim-settings.js';
 import { Simctl } from '../src/simctl.js';
 import { SimulatorApps } from '../src/simulator-manage.js';
@@ -293,6 +293,13 @@ describe('a capture by the network probe', () => {
     expect((await network.read(capture, true)).entries).toEqual([]);
     rmSync(String(capture.dir), { recursive: true });
     await expect(network.read(capture, true)).rejects.toThrow("the capture's folder is gone");
+    // its stop lets the probe go all the same, and says why it read nothing
+    expect(new HeldLaunches(SIM).appsWith(NETWORK_PROBE)).toEqual([APP]);
+    expect(await network.stop(capture)).toMatchObject({
+      entries: [],
+      unread: expect.stringMatching(/^the capture's folder is gone/) as string,
+    });
+    expect(new HeldLaunches(SIM).appsWith(NETWORK_PROBE)).toEqual([]);
   });
 
   it('numbers a request as it starts, has one with no end yet in flight, and ends it with its process', () => {

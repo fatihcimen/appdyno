@@ -1,8 +1,8 @@
-import { existsSync, mkdtempSync, realpathSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync } from 'node:fs';
 import { request } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import type { DeviceProvider } from '@appdyno/core';
+import { must, type DeviceProvider } from '@appdyno/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { callerOf } from '@appdyno/testing/calls.js';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
@@ -110,6 +110,33 @@ describe("capture_network by appdyno's proxy", () => {
     await viaProxy(port, 'http://api.test/me');
     expect((await requestsFrom(await ctx.session()))()).toBe(1);
     await call('capture_network', { action: 'stop' });
+    ctx.close();
+  });
+
+  it('refuses a read, a check and a run of request steps on a log it cannot read, and stop still puts all back', async () => {
+    const ctx = server();
+    const call = callerOf(ctx);
+    await call('capture_network', { action: 'start', via: 'proxy' });
+    await call('capture_network', { action: 'mock', rules: [`api.test to=127.0.0.1:${web.http}`] });
+    const port = Number(proxySetting.split(':')[1]);
+    await viaProxy(port, 'http://api.test/login');
+    const { dir: folder, log } = must(captures.read(device.serial)?.handle, 'the handle');
+    // a log that cannot be read, as a disk that refuses it: never a list of none
+    rmSync(String(log));
+    mkdirSync(String(log));
+    for (const asked of [{ action: 'read' }, { action: 'check', contains: '/login' }])
+      expect(await refused(call('capture_network', asked))).toMatch(/EISDIR/);
+    await expect(requestsFrom(await ctx.session())).rejects.toThrow(
+      /cannot tell this run's requests from earlier ones: EISDIR/,
+    );
+    const stopped = await call('capture_network', { action: 'stop' });
+    expect(stopped.text).toMatch(
+      /^0 of 0 from proxy since .*\nthe capture could not be read: EISDIR/,
+    );
+    expect(proxySetting).toBe('none');
+    expect(existsSync(String(folder))).toBe(false);
+    expect(await viaProxy(port, 'http://api.test/login')).toHaveProperty('error');
+    expect(captures.read(device.serial)).toBeUndefined();
     ctx.close();
   });
 
