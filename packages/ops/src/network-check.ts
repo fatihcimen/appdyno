@@ -2,7 +2,7 @@ import { pause, type NetworkDetail, type NetworkEntry } from '@appdyno/core';
 import { bodyHas, bodyMatch, jsonOf, valueAt, valueText } from '@appdyno/flows';
 import { fits, type Filter } from './network-answer.js';
 import { textsOf } from './network-messages.js';
-import { captures } from './network-capture.js';
+import { captures, wayOf } from './network-capture.js';
 import { shortLine } from './network-watch.js';
 import type { Session } from './session.js';
 import { ToolError } from './tool.js';
@@ -124,11 +124,12 @@ export async function awaitRequest(
  * the run alone. A capture the run itself starts has only the run's own, and is looked at whole.
  */
 export async function requestsFrom(s: Session) {
-  const { serial, network } = s.device;
+  const { serial } = s.device;
   const c = captures.read(serial);
-  if (!c?.handle || !network) return () => undefined;
+  const way = wayOf(s, c);
+  if (!c?.handle || !way) return () => undefined;
   // with no newest request known, a step would take one from before the run for the run's own
-  const { entries } = await network.read(c.handle, true).catch((e: unknown) => {
+  const { entries } = await way.read(c.handle, true).catch((e: unknown) => {
     throw new ToolError(
       `the capture could not be read as the run began, so a request step cannot tell this run's requests from earlier ones: ${(e as Error).message}`,
       'CHECK_FAILED',

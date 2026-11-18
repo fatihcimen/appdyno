@@ -9,6 +9,7 @@ import { FakeDevice } from '@appdyno/testing/fake-device.js';
 import { DeviceError } from '@appdyno/protocol';
 import { DEFAULT_POLICY, ServerContext, ToolError } from '../../src/index.js';
 import { captures } from '../../src/network-capture.js';
+import { requestsFrom } from '../../src/network-check.js';
 import { origin, viaProxy } from './proxy-net.js';
 
 describe("capture_network by appdyno's proxy", () => {
@@ -96,6 +97,19 @@ describe("capture_network by appdyno's proxy", () => {
     expect(proxySetting).toBe('none');
     expect(existsSync(folder)).toBe(false);
     expect(await viaProxy(port, 'http://api.test/login')).toHaveProperty('error');
+    ctx.close();
+  });
+
+  it("starts a flow's request steps past the newest request it holds, as the probe's does", async () => {
+    const ctx = server();
+    const call = callerOf(ctx);
+    await call('capture_network', { action: 'start', via: 'proxy' });
+    await call('capture_network', { action: 'mock', rules: [`api.test to=127.0.0.1:${web.http}`] });
+    const port = Number(proxySetting.split(':')[1]);
+    await viaProxy(port, 'http://api.test/login');
+    await viaProxy(port, 'http://api.test/me');
+    expect((await requestsFrom(await ctx.session()))()).toBe(1);
+    await call('capture_network', { action: 'stop' });
     ctx.close();
   });
 
