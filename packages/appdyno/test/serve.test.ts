@@ -56,6 +56,16 @@ it("listens for appdyno's proxy on one address of this Mac's a person names, and
     expect(() => policyOf({ 'proxy-address': bad }, {})).toThrow('takes one address');
 });
 
+it('lets a lease make devices of the pool only up to the number --pool-max gives', () => {
+  expect(policyOf({}, {}).poolMax).toBeUndefined();
+  expect(policyOf({ 'pool-max': '3' }, {}).poolMax).toBe(3);
+  expect(policyOf({}, { APPDYNO_POOL_MAX: '2' }).poolMax).toBe(2);
+  for (const bad of ['0', '-1', '1.5', 'x'])
+    expect(() => policyOf({ 'pool-max': bad }, {})).toThrow(
+      `--pool-max takes a number of devices, not ${bad}`,
+    );
+});
+
 it('allows a build ahead by its own flag or variable, and by no other', () => {
   expect(policyOf({ 'allow-build': true }, {}).allowBuild).toBe(true);
   expect(policyOf({}, { APPDYNO_ALLOW_BUILD: '1' }).allowBuild).toBe(true);
