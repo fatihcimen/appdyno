@@ -378,6 +378,37 @@ describe('a lease of a pool name', () => {
   });
 });
 
+describe('a device of the pool named by its serial', () => {
+  it('is booted where it was shut down, within the room, as a lane’s file run again names it', async () => {
+    await poolUp(server().ctx, { ios: { n: 1, from: BASE } }, false);
+    await poolDown(server().ctx);
+    vi.mocked(checkRoom).mockClear();
+    const { ctx, call } = server();
+    expect((await call('use_device', { device: udid(1) })).data.serial).toBe(udid(1));
+    expect([running(), holder(udid(1))?.pid]).toEqual([[udid(1)], process.pid]);
+    expect(ctx.holdings.booted.get(udid(1))).toEqual(expect.any(Number));
+    expect(vi.mocked(checkRoom)).toHaveBeenCalledWith({ ios: 1 }, 0, 'appdyno pool up --force');
+  });
+
+  it('is booted past no room, and let go; a device the pool no longer has is not booted', async () => {
+    await poolUp(server().ctx, { ios: { n: 1, from: BASE } }, false);
+    await poolDown(server().ctx);
+    vi.mocked(checkRoom).mockImplementationOnce(() => {
+      throw new ToolError('1 more need about 4.0 GB', 'INVALID_ARGUMENT', 'goes past it');
+    });
+    const refused = await server().call('use_device', { device: udid(1) });
+    expect([refused.text, running(), holder(udid(1))]).toEqual([
+      expect.stringContaining('1 more need about 4.0 GB') as unknown,
+      [],
+      undefined,
+    ]);
+    await poolRemove(server().ctx);
+    sims.set(udid(1), { name: 'appdyno-pool-1', state: 'stopped' });
+    await server().call('use_device', { device: udid(1) });
+    expect(running()).toEqual([]);
+  });
+});
+
 it('manage_simulator list shows the pool apart, after a person’s own', async () => {
   const { ctx, call } = server();
   await poolUp(ctx, { ios: { n: 1, from: BASE }, android: { n: 1, from: 'Pixel_9' } }, false);

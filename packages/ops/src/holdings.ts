@@ -2,6 +2,7 @@ import { AsyncLocalStorage } from 'node:async_hooks';
 import { release } from './claims.js';
 import type { ServerContext } from './context.js';
 import { claimNamed, isPoolName, leasePool, sharedPool } from './pool.js';
+import { wakePooled } from './pool-make.js';
 import type { Session } from './session.js';
 import { ToolError } from './tool.js';
 
@@ -191,6 +192,12 @@ export class Holdings {
     const queuedMs = await claimNamed(serial, this.waiter(this.ctx.options.waitMs ?? 0));
     if (queuedMs !== undefined) this.queued.set(serial, queuedMs);
     this.claimed.add(serial);
+    // claimed first, so that two who name it boot it once
+    const bootMs = await wakePooled(this.ctx, serial).catch((e: unknown) => {
+      this.letGo(serial);
+      throw e;
+    });
+    if (bootMs !== undefined) this.booted.set(serial, bootMs);
   }
 
   /** What this context held of `serial`, by a claim, a lease or a name, goes. */

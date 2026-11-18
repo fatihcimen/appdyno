@@ -176,6 +176,20 @@ export async function another(
   return one;
 }
 
+/**
+ * A device of the pool named by its serial, as a lane's file run again names one, booted where it was shut down, within
+ * this Mac's room, as a lease boots one; its boot time where it booted it. Nothing for a serial the pool does not keep.
+ */
+export async function wakePooled(ctx: ServerContext, serial: string) {
+  // a read of a file: a serial of no pool lists no device
+  if (!poolDevices().some((d) => d.serial === serial)) return undefined;
+  const { devices, up } = await poolNow(ctx);
+  const d = devices.find((x) => x.serial === serial);
+  if (!d || up.includes(d)) return undefined;
+  checkRoom({ [d.platform]: 1 }, up.length, 'appdyno pool up --force');
+  return (await booted(ctx, d)).bootMs;
+}
+
 /** Each platform's count and what to copy, as `pool up` is asked. */
 export type Wanted = Partial<Record<Platform, { n: number; from?: string | undefined }>>;
 
