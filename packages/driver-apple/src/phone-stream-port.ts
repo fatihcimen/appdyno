@@ -54,8 +54,8 @@ export type PhoneLogLine = {
 export type PhoneProcess = { processIdentifier: number; executable?: string };
 
 export type PhoneStreamModule = {
-  /** The screen by the phone's own service, with no stream and nothing on the phone. */
-  screenshot(udid: string, format: 'png' | 'jpeg'): Promise<Buffer>;
+  /** The screen by the phone's own service, with no stream and nothing on the phone: a PNG, the one form it gives. */
+  screenshot(udid: string): Promise<Buffer>;
   /** The screen by the phone's accessibility service, with no runner. */
   elements(udid: string): Promise<InspectedElement[]>;
   /** Activates what the screen, read now, has by that id or those words. */

@@ -1,5 +1,7 @@
 import { execFile } from 'node:child_process';
 import { mkdirSync, readdirSync, rmSync } from 'node:fs';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
 import {
@@ -62,6 +64,20 @@ async function makeFrames(file: string) {
     if (pid && startOf(Number(pid)) === '') rmSync(join(dir, name), { force: true });
   }
   await run('/usr/bin/mkfifo', ['-m', '600', file]);
+}
+
+/** A picture in another form, or at most `maxPx` on its long side, by the Mac's own tool: the phone gives PNG only. */
+async function reshaped(png: Buffer, format: 'png' | 'jpeg', maxPx?: number) {
+  const dir = await mkdtemp(join(tmpdir(), 'appdyno-shot-'));
+  try {
+    const [from, to] = [join(dir, 'shot.png'), join(dir, `out.${format}`)];
+    await writeFile(from, png, { mode: 0o600 });
+    const size = maxPx ? ['-Z', String(maxPx)] : [];
+    await run('/usr/bin/sips', ['-s', 'format', format, ...size, from, '--out', to]);
+    return await readFile(to);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
 }
 
 /** A stream that ended for this need is not tried again for this long, however often it is checked. */
@@ -145,11 +161,19 @@ export class PhoneMirror implements Mirror {
     return this.module;
   }
 
-  /** The screen with no runner; undefined with no stream in this build, or a phone that does not offer it. */
-  async screenshot(format: 'png' | 'jpeg') {
+  /**
+   * The screen with no runner, in the form and size asked, made here from the phone's PNG; undefined with no stream in
+   * this build, or a phone that does not offer it.
+   */
+  async screenshot(format: 'png' | 'jpeg', maxPx?: number) {
     const stream = await this.stream();
     if (!stream) return undefined;
-    const data = await stream.screenshot(this.udid, format).catch(() => undefined);
+    const png = await stream.screenshot(this.udid).catch(() => undefined);
+    const data =
+      png &&
+      (format === 'png' && !maxPx
+        ? png
+        : await reshaped(png, format, maxPx).catch(() => undefined));
     const size = data && imageSize(data);
     return size && { meta: { ...size, format, bytes: data.length }, data };
   }

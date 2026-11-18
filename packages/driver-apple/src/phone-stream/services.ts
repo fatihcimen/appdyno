@@ -55,12 +55,20 @@ export async function readServices(stack: IpStack, rsdPort: number): Promise<Ser
   }
 }
 
-/** The screen as the phone's own service has it, with no stream. */
-export async function takeScreenshot(
-  stack: IpStack,
-  services: ServiceList,
-  format: 'png' | 'jpeg',
-): Promise<Buffer> {
+const capturing = new Map<string, Promise<unknown>>();
+
+/** One capture of a phone's screen at a time from this process: the phone refuses a second while one runs. */
+export function oneCapture<T>(udid: string, work: () => Promise<T>): Promise<T> {
+  const turn = (capturing.get(udid) ?? Promise.resolve()).catch(() => undefined).then(work);
+  capturing.set(udid, turn);
+  void turn
+    .finally(() => capturing.get(udid) === turn && capturing.delete(udid))
+    .catch(() => undefined);
+  return turn;
+}
+
+/** The screen as the phone's own service has it, with no stream: a PNG, as iOS 27.2 refuses every other form. */
+export async function takeScreenshot(stack: IpStack, services: ServiceList): Promise<Buffer> {
   const port = services.ports[SCREEN_CAPTURE];
   if (!port) throw new Error('the phone lists no screenshot service');
   const service = RemoteXpc.start(await stack.connect(port));
@@ -68,7 +76,7 @@ export async function takeScreenshot(
     const answer = await invoke(
       service,
       'com.apple.coredevice.feature.capturescreenshot',
-      { requestedFormat: format },
+      { requestedFormat: 'png' },
       'com.apple.coredevice.action.capturescreenshot',
     );
     if (!Buffer.isBuffer(answer.image)) throw new Error('the screenshot came without its image');

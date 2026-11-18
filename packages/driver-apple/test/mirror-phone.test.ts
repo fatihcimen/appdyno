@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path';
 import { assert, describe, expect, it, vi } from 'vitest';
 import { must, NeedError, stateDir, type DeviceState, type InputEvent } from '@appdyno/core';
-import { imageSize } from '@appdyno/core';
+import { encodePng, imageSize } from '@appdyno/core';
 import { loadPhoneStream, PhoneMirror, type PhoneRunner } from '../src/mirror-phone.js';
 import type { PhoneStreamEvent, PhoneStreamModule } from '../src/phone-stream-port.js';
 
@@ -24,7 +24,7 @@ function fake(
     check: () => Promise.resolve(check),
     onWifi: (_udid, asked = false) => Promise.resolve(asked),
     portOnWifi: () => Promise.resolve({ socket: {} as never }),
-    screenshot: vi.fn(() => {
+    screenshot: vi.fn((_udid: string): Promise<Buffer> => {
       const png = Buffer.alloc(24);
       png[0] = 0x89;
       png.writeUInt32BE(100, 16);
@@ -411,6 +411,26 @@ describe('a screenshot by the phone service', () => {
     await expect(
       new PhoneMirror(UDID, () => Promise.resolve(undefined)).screenshot('png'),
     ).resolves.toBeUndefined();
+  });
+
+  it('makes a JPEG, or a smaller one, of the PNG the phone gives, which is all it gives', async () => {
+    const { mirror, module } = fake();
+    const pixels = {
+      width: 40,
+      height: 80,
+      channels: 3 as const,
+      data: new Uint8Array(40 * 80 * 3).fill(90),
+    };
+    vi.mocked(module.screenshot).mockResolvedValue(encodePng(pixels));
+    const jpeg = await mirror.screenshot('jpeg');
+    expect(jpeg?.meta).toMatchObject({ w: 40, h: 80, format: 'jpeg' });
+    expect(jpeg?.data[0]).toBe(0xff);
+    expect((await mirror.screenshot('png', 20))?.meta).toMatchObject({
+      w: 10,
+      h: 20,
+      format: 'png',
+    });
+    expect(module.screenshot).toHaveBeenCalledWith(UDID);
   });
 });
 

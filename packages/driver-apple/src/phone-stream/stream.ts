@@ -237,7 +237,6 @@ export class PhoneStream {
       await this.parts.takeScreenshot(
         must(this.stack, 'the tunnel'),
         must(this.services, 'the services'),
-        'png',
       ),
     );
     if (!size) throw new Error('a screenshot with no size');

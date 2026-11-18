@@ -13,7 +13,7 @@ import { Audit, elementNamed, type AuditElement } from './audit.js';
 import { ConditionInducer } from './conditions.js';
 import { LiveReader, NO_HUB, unreadable } from './live.js';
 import { followLog } from './log-relay.js';
-import { listProcesses, readServices, takeScreenshot } from './services.js';
+import { listProcesses, oneCapture, readServices, takeScreenshot } from './services.js';
 import { openTunnel, PhoneRefusal, readPairRecord } from './tunnel.js';
 import type { ToWorker } from './stream-thread.js';
 import { isPaired, openWifiTunnel, pairOnCable, portOnWifi, wifiCheck } from './wifi.js';
@@ -47,10 +47,12 @@ async function check(udid: string, options?: { wifi?: boolean }): Promise<PhoneS
   }
 }
 
-async function screenshot(udid: string, format: 'png' | 'jpeg'): Promise<Buffer> {
+async function screenshot(udid: string): Promise<Buffer> {
   const { stack, rsdPort } = await tunnelTo(udid);
   try {
-    return await takeScreenshot(stack, await readServices(stack, rsdPort), format);
+    return await oneCapture(udid, async () =>
+      takeScreenshot(stack, await readServices(stack, rsdPort)),
+    );
   } finally {
     stack.close();
   }
