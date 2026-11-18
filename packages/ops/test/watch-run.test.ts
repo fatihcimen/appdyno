@@ -1,4 +1,11 @@
-import { existsSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { must, sleep, type PassiveSource } from '@appdyno/core';
@@ -24,13 +31,15 @@ const localStamp = (ms: number) => {
  * A device whose passive source draws a burst, logs a span with an error in it, and crashes inside the span; one that
  * opens its agent, or is touched by anything but a reading of CPU and memory, fails the test.
  */
-function watchedDevice(dir: string, ended = true) {
-  const device = new FakeDevice('emulator-5590');
+function watchedDevice(dir: string, ended = true, serial = 'emulator-5590', held = false) {
+  const device = new FakeDevice(serial);
   let opened = false;
-  device.open = () => {
-    opened = true;
-    return Promise.reject(new Error('a passive measure opened the device'));
-  };
+  // a device a session holds is opened by its use_device, and by nothing that measures it
+  if (!held)
+    device.open = () => {
+      opened = true;
+      return Promise.reject(new Error('a passive measure opened the device'));
+    };
   let t0 = 0;
   const report = join(dir, 'report.txt');
   writeFileSync(report, 'the crash report');
@@ -105,7 +114,7 @@ describe('a measure with nothing on the device', () => {
     const out = join(dir, 'out');
     const running = await startMeasure(ctx, device, { app: APP, dir: out, marks: 'both' });
     await sleep(150);
-    const done = await running.stop({ command: ['true'], exit: 0 });
+    const done = await running.stop({ command: ['./run-tests', 'token=abc'], exit: 0 });
     expect(opened()).toBe(false);
     // a reading of CPU and memory each second, and nothing else asked of the device
     expect(new Set(device.calls.map((c) => c.name))).toEqual(new Set(['perf.cpu', 'perf.memory']));
@@ -119,6 +128,7 @@ describe('a measure with nothing on the device', () => {
       crashes: unknown[];
       notSeen: string[];
       device: { model: string };
+      command: string[];
     };
     const [span] = record.spans;
     expect(span?.id).toBe('checkout.pay');
@@ -135,6 +145,9 @@ describe('a measure with nothing on the device', () => {
     expect(existsSync(must(crash.file, 'its copy'))).toBe(true);
     expect(record.crashes).toEqual([]);
     expect(record.device.model).toBe('Fake Phone');
+    // what ran, with what looks like a secret hidden as in a log line
+    expect(record.command[0]).toBe('./run-tests');
+    expect(record.command.join(' ')).not.toContain('abc');
     // nothing reached the app that it answered, said with its reason and never as 0
     expect(record.notSeen.some((n) => n.startsWith('response: '))).toBe(true);
     expect(read(join(out, 'index.html'))).toContain('Crashes');
@@ -195,6 +208,28 @@ describe('a measure with nothing on the device', () => {
     // no marks read: the run is one span, by its scenario
     expect(verdict[1]).toMatch(/^tests exit 1; 1 span;/);
   });
+
+  it.each([
+    ['passes a span under its budget', 1e9, 'pass', /^PASS$/],
+    ['calls a span over its budget a regression', 1, 'regression', /^REGRESSION: over-budget /],
+  ])('%s, from one run alone', async (_, max, outcome, first) => {
+    const { dir, device, ctx } = setUp();
+    mkdirSync(join(dir, 'perf'), { recursive: true });
+    writeFileSync(
+      join(dir, 'perf', 'budgets.json'),
+      JSON.stringify([{ kind: 'wrap.checkout.pay.active_ms', max }]),
+    );
+    const running = await startMeasure(ctx, device, {
+      app: APP,
+      dir: join(dir, 'out'),
+      marks: 'log',
+      scenario: 'checkout',
+    });
+    await sleep(120);
+    const done = await running.stop({ exit: 0, gate: true });
+    expect(done.gate?.outcome).toBe(outcome);
+    expect(read(join(dir, 'out', 'verdict.txt')).split('\n')[0]).toMatch(first);
+  });
 });
 
 describe("a crash's time", () => {
@@ -210,6 +245,44 @@ describe("a crash's time", () => {
 describe('record_session kind measure', () => {
   const text = (r: { blocks: { type: string; text?: string }[] }) =>
     must(r.blocks[0]?.text, 'its text');
+
+  it('measures the device a call names beside the selected one, and stops the one measured', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'appdyno-measure-'));
+    const one = watchedDevice(dir, true, 'emulator-5590', true).device;
+    const two = watchedDevice(dir, true, 'emulator-5592', true).device;
+    const devices = new Map([one, two].map((d) => [d.serial, d]));
+    const ctx = new ServerContext(
+      DEFAULT_POLICY,
+      [
+        {
+          list: () =>
+            Promise.resolve(
+              [...devices.keys()].map((serial) => ({ serial, state: 'device', ready: true })),
+            ),
+          handles: () => true,
+          open: (serial) => must(devices.get(serial), serial),
+        },
+      ],
+      { storage: { measurements: join(dir, 'measurements'), perf: join(dir, 'perf') } },
+    );
+    const ops = checkedOps(ctx);
+    const use = must(ops.use_device, 'use_device');
+    await use.handler({ device: one.serial, as: 'one' });
+    await use.handler({ device: two.serial, as: 'two' });
+    const record = must(ops.record_session, 'record_session');
+    const started = await record.handler({
+      kind: 'measure',
+      action: 'start',
+      app: APP,
+      device: 'two',
+    });
+    expect(text(started)).toContain(`on ${two.serial} with nothing of this tool's on it`);
+    await sleep(120);
+    const stopped = await record.handler({ kind: 'measure', action: 'stop' });
+    expect(text(stopped)).toMatch(/^1 span; /);
+    expect(two.calls.some((c) => c.name === 'perf.cpu')).toBe(true);
+    expect(one.calls.some((c) => c.name === 'perf.cpu')).toBe(false);
+  });
 
   it('watches with nothing opened while the tests run elsewhere, and answers the line and the folder', async () => {
     const { device, ctx, opened } = setUp();

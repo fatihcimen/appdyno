@@ -1,5 +1,5 @@
 import { EventEmitter } from 'node:events';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { Adb } from '../src/adb.js';
 import { androidPassive, keepNewest } from '../src/passive.js';
 
@@ -66,6 +66,33 @@ describe("an Android app's log, followed with nothing on the device", () => {
     ]);
     expect(log.marks).toEqual([{ at: 1794960001000 }, { at: 1794960002500, level: 'error' }]);
     expect(log.source).toBe('logcat --uid=10207');
+  });
+
+  it('follows the app installed after the run began, and again under the user id a new install gives it', async () => {
+    vi.useFakeTimers();
+    try {
+      const uid: { now: string | undefined } = { now: undefined };
+      const { adb, streams } = fakeAdb(uid);
+      const following = await androidPassive(adb, 'emulator-5590').log('dev.appdyno.fixture');
+      expect(streams).toEqual([]);
+      uid.now = '10207';
+      await vi.advanceTimersByTimeAsync(5_000);
+      uid.now = '10300';
+      await vi.advanceTimersByTimeAsync(5_000);
+      // each from the run's start, as the ring may still hold what came before it was found
+      expect(streams.map((s) => s.service)).toEqual([
+        "exec:logcat --uid=10207 -v threadtime -v epoch -T 1794960000.123 '*:I'",
+        "exec:logcat --uid=10300 -v threadtime -v epoch -T 1794960000.123 '*:I'",
+      ]);
+      streams[0]?.stream.emit('data', Buffer.from(line('1794960003.000', 300, 'second')));
+      streams[1]?.stream.emit('data', Buffer.from(line('1794960001.000', 100, 'first')));
+      const log = await following.stop();
+      // the two in order of time, whichever stream each came by
+      expect(log.lines).toEqual(['100  100 I Test    : first', '300  300 I Test    : second']);
+      expect(log.source).toBe('logcat --uid=10207,10300');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('says so of an app that was never installed while it ran', async () => {

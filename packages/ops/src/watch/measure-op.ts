@@ -99,8 +99,16 @@ export function measureOps(ctx: ServerContext) {
   };
 
   const stop = async () => {
-    const serial = ctx.openSession?.device.serial ?? ctx.selected ?? [...running.keys()][0];
-    if (serial === undefined) throw new ToolError('no measure runs here', 'NOT_FOUND');
+    // the device the call names, else the one measured: a measure may run on a device beside the selected one
+    const named = ctx.currentSerial;
+    const serial = named !== undefined && running.has(named) ? named : [...running.keys()][0];
+    if (serial === undefined || (running.size > 1 && serial !== named))
+      throw new ToolError(
+        running.size
+          ? `measures run on ${[...running.keys()].join(', ')}: name one with device`
+          : 'no measure runs here',
+        running.size ? 'INVALID_ARGUMENT' : 'NOT_FOUND',
+      );
     const done = await finish(serial).finally(() => running.delete(serial));
     const t = [done.line, ...done.files].join('\n');
     return reply(t, { done: t, dir: done.dir, file: join(done.dir, 'index.html') });

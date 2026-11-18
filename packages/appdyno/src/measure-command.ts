@@ -169,7 +169,7 @@ export async function measureCommand(args: string[], context: Opens, err: (line:
     ).catch((e: unknown) => {
       if (!(e instanceof HostBusy)) throw e;
       // nothing ran: no pass, whatever a pipeline asked an undecided gate to be
-      err(`INCONCLUSIVE: ${e.message}; the command was not run`);
+      err(`INCONCLUSIVE: ${e.message.replace(/^inconclusive: /, '')}; the command was not run`);
       return undefined;
     });
     if (!ended) return as === 'fail' ? EXIT.regression : EXIT.inconclusive;

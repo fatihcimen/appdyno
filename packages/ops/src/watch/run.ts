@@ -187,7 +187,8 @@ export async function startMeasure(
       const record = {
         app: o.app,
         device: infoOf(device, run),
-        ...(end.command && { command: end.command }),
+        // a word of it may be a token: kept as a log line is
+        ...(end.command && { command: end.command.map(clean) }),
         ...(end.exit !== undefined && { exit: end.exit }),
         from: new Date(run.from - first.offsetMs).toISOString(),
         to: new Date(run.to - first.offsetMs).toISOString(),
