@@ -84,6 +84,8 @@ export function paneCapture(
 ) {
   const { serial } = device;
   let ours = false;
+  /** The way of the capture the pane was last told runs: one that went meanwhile, by an agent's stop, is told as ended. */
+  let shown: NetworkVia | undefined;
   let reading = false;
   /** A read asked for while one was under way: it runs once that one ends, with what was asked meanwhile. */
   let again = false;
@@ -121,7 +123,13 @@ export function paneCapture(
   /** What the capture has seen so far, by the op an agent reads it with. */
   const read = async () => {
     const c = captures.read(serial);
-    if (!c) return;
+    if (!c) {
+      // stopped elsewhere: the list the pane read stays, as after its own stop, and Start is offered again
+      const was = shown;
+      shown = undefined;
+      if (was) tell({ capturing: false, was, ...(await ways()) });
+      return;
+    }
     if (reading) {
       again = true;
       return;
@@ -153,6 +161,7 @@ export function paneCapture(
         ...(await finding(data)),
         ...(c.via === 'probe' ? await held.now() : {}),
       });
+      shown = c.via;
     } finally {
       reading = false;
     }
@@ -212,6 +221,7 @@ export function paneCapture(
       ...(save && { save, overwrite: true }),
     });
     ours = false;
+    shown = undefined;
     // a stop refused once it took all back, or one that could not read the log: the capture has ended, and the list
     // the pane holds stays as it was read, with why there is no more of it
     const unread = typeof data?.unread === 'string' ? data.unread : undefined;

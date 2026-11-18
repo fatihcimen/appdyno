@@ -194,8 +194,13 @@ describe.runIf(udid)('the Network pane and an agent, changing rules at once', ()
       }
       expect(lost).toEqual([]);
       expect(captures.read(udid)?.rules).toEqual([`"${PERSON}" status=${String(200 + ROUNDS)}`]);
-      // a rule set from here is a command line's, which the pane's Stop would ask about first
+      // a rule set from here is a command line's, which the pane's Stop would ask about first: stopped by the op, the
+      // pane is told it ended
+      const stopping = sent.length;
       await ok('capture_network', { action: 'stop' });
+      await until('the pane told the capture ended', () =>
+        sent.slice(stopping).some((m) => m.op === 'network' && m.capturing === false),
+      );
     },
     6 * LIVE_MS,
   );

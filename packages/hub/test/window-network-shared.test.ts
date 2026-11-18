@@ -157,6 +157,21 @@ describe('the Network pane and an agent on one capture', () => {
     await p.network.end();
   });
 
+  it('tells the pane a capture an agent stopped has ended, keeping the list it read', async () => {
+    const p = pane([{ method: 'GET', url: 'https://a.test/x', status: 200, ms: 1 }]);
+    p.control({ name: 'networkRead' });
+    await expect.poll(() => p.last().entries).toHaveLength(1);
+    await agentCall(p, { action: 'stop' });
+    const told = p.said.length;
+    p.control({ name: 'networkRead' });
+    await expect.poll(() => p.last()).toMatchObject({ capturing: false, was: 'probe' });
+    expect(p.last()).not.toHaveProperty('entries');
+    // and once only
+    p.control({ name: 'networkRead' });
+    await expect.poll(() => p.said.length).toBeGreaterThan(told);
+    expect(p.said.slice(told).filter((m) => m.op === 'network')).toHaveLength(1);
+  });
+
   it('ends a capture saved first where a person asked, the HAR on their Desktop', async () => {
     const p = pane([{ method: 'GET', url: 'https://a.test/x', status: 200, ms: 1 }]);
     p.control({ name: 'networkStop', save: true });
