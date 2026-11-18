@@ -197,7 +197,8 @@ export async function pruneIosBuilds(keep?: string): Promise<number> {
   const root = join(stateDir(), 'ios-build');
   if (!existsSync(root)) return 0;
   const kept = keep ?? (await sourcesId());
-  const { stdout } = await run('ps', ['-Axww', '-o', 'command='], {
+  // -A alone takes in processes with no terminal: -Axww read nothing where procps is the ps
+  const { stdout } = await run('ps', ['-Aww', '-o', 'command='], {
     maxBuffer: 64 * 1024 * 1024,
   }).catch(() => ({ stdout: undefined }));
   if (stdout === undefined) return 0;
