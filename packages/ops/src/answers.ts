@@ -5,11 +5,8 @@ import {
   diffText,
   renderFolded,
   reportProgress,
-  UNCHANGED,
   type ActOptions,
   type Screen,
-  type ScreenDiff,
-  onLine,
 } from '@appdyno/core';
 import { DeviceError, SETTLE_DEFAULT, type ActResult, type TextResult } from '@appdyno/protocol';
 import {
@@ -21,40 +18,26 @@ import {
   pidInAnswer,
   watched,
 } from './app-death.js';
+import {
+  busyReasons,
+  differs,
+  noChange,
+  settleWords,
+  summaryOf,
+  type Clean,
+  type Findings,
+} from './answer-summary.js';
 import type { ServerContext } from './context.js';
 import { failedSince } from './network-watch.js';
 import { broughtUp, lateContent, lateReaction, noticed, type TappedAt } from './noticed.js';
 import { redact, redactLog } from './policy.js';
-import type { ActionOut } from './schemas.js';
 import type { Session } from './session.js';
 import { refusedAction, reply } from './tool.js';
 
 /** After an action: quiet window and cap of the on-device settle (the window: docs/reference/protocol.md, measured). */
 export const SETTLE = SETTLE_DEFAULT;
-const MAYBE_MOVING = 'the screen may still be changing';
-
-/** `earlier`: the diff shown, from the last answer, has a change the screen had before the action. */
-const noChange = (ms: number, watchedMs?: number, earlier = false) =>
-  `no change seen in ${ms} ms${watchedMs ? `, and no system alert in ${(watchedMs / 1000).toFixed(1)} s` : ''}${earlier ? ' after the action: the screen changed before it' : ''}; if a slow reaction is expected, use check_element with timeoutMs`;
-const differs = (d: ScreenDiff) => d.added.length + d.removed.length + d.changed.length > 0;
-
-/** What is known to keep a screen busy: the agent's own reasons, the wait its settle took, a spinner on the screen. */
-export function busyReasons(r: ActResult | undefined, screen: Screen): string[] {
-  const spinner = screen.list.find((e) => /progress|spinner|activity.?indicator/i.test(e.role));
-  return [
-    ...(r?.settle?.quietMs && r.settle.quietMs > SETTLE.quietMs
-      ? [`the device is loaded (quiet window stretched to ${r.settle.quietMs} ms)`]
-      : []),
-    ...(r?.animationWaitMs ? [`the app's animations ran ${Math.round(r.animationWaitMs)} ms`] : []),
-    ...(spinner
-      ? [`a progress indicator is showing${spinner.label ? ` (${onLine(spinner.label)})` : ''}`]
-      : []),
-  ];
-}
 
 export type ReadMode = 'diff' | 'full' | 'none';
-
-type Clean = (s: string) => string;
 
 function info(s: Session) {
   const h = must(s.device.hello, "the agent's hello");
@@ -77,52 +60,6 @@ function show(s: Session, screen: Screen) {
 const settleRead = (s: Session, maxMs: number = SETTLE.maxMs) => s.settle(SETTLE.quietMs, maxMs);
 
 type Shown = Session['shown'];
-
-/** What an action's answer says beside what it did. */
-type Findings = {
-  diff?: string | undefined;
-  d?: ScreenDiff | undefined;
-  fg?: string;
-  settled?: boolean | undefined;
-  changed?: boolean | undefined;
-  busy?: string[];
-  notes?: string[];
-  settleMs?: number | undefined;
-  moving?: boolean | undefined;
-  found?: boolean | undefined;
-};
-
-/** The structured answer of an action (ActionOut). */
-const summaryOf = (clean: Clean, done: string, screen?: Screen, o: Findings = {}): ActionOut => ({
-  done: clean(done),
-  screen: !screen
-    ? 'none'
-    : o.diff === undefined
-      ? 'full'
-      : o.diff.startsWith(UNCHANGED)
-        ? 'unchanged'
-        : 'diff',
-  ...(o.d && {
-    changes: {
-      added: o.d.added.length,
-      removed: o.d.removed.length,
-      changed: o.d.changed.length,
-    },
-  }),
-  ...(screen && { elements: screen.list.length }),
-  ...(screen?.foreground && { foreground: screen.foreground }),
-  ...(o.settled !== undefined && { settled: o.settled }),
-  ...(o.moving && { moving: true }),
-  ...(o.settleMs !== undefined && { settleMs: o.settleMs }),
-  ...(o.changed !== undefined && { changed: o.changed }),
-  ...(o.busy?.length && { busy: o.busy }),
-  ...(o.found && { found: true }),
-  warnings: [
-    ...(o.fg ? [o.fg.trim()] : []),
-    ...(o.settled === false ? [MAYBE_MOVING] : []),
-    ...(o.notes ?? []),
-  ],
-});
 
 /** How an action went, for the answer that reads the screen after it. */
 type Aftermath = {
@@ -209,8 +146,7 @@ async function afterAction(
   const seen = await noticed(s, screen, changed === false || !!o.launched);
   const fg = o.ran ? broughtUp(s, screen, seen) : seen;
   const busy = o.settled === false ? o.busy : [];
-  const moving =
-    o.settled === false ? ` (${MAYBE_MOVING}${busy.length ? `: ${busy.join('; ')}` : ''})` : '';
+  const moving = settleWords(o.settled, busy);
   const notes = [
     ...(o.notes ?? []),
     ...(changed === false && !o.launched ? [noChange(o.ms, o.idleMs, !!d && differs(d))] : []),

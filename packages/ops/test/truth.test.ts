@@ -2,7 +2,7 @@ import { must, noteInAnswer, reportProgress, type ActOptions } from '@appdyno/co
 import { DeviceError, type ActParams } from '@appdyno/protocol';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
-import { busyReasons } from '../src/answers.js';
+import { busyReasons } from '../src/answer-summary.js';
 import { ActionOut } from '../src/schemas.js';
 import { defineOp, READ, reply, ToolError } from '../src/tool.js';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
