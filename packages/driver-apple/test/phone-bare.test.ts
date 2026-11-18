@@ -1,8 +1,15 @@
-import { TIMEOUTS, type InputEvent } from '@appdyno/core';
+import { encodePng, must, readPicture, TIMEOUTS, type InputEvent } from '@appdyno/core';
 import { fakeTimed } from '@appdyno/testing/fake-time.js';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { IosBarePhone } from '../src/phone-bare.js';
 import type { BarePhoneLink } from '../src/phone-stream-port.js';
+
+// the Mac's own scanner and its diagnostics folder are no unit test's: the words are given here, and no read is kept
+vi.mock(import('@appdyno/core'), async (actual) => ({
+  ...(await actual()),
+  readPicture: vi.fn(),
+}));
+vi.mock(import('../src/tree-dump.js'), () => ({ keepTreeDump: () => Promise.resolve() }));
 
 const UDID = '00001234-0123456789ABCDEF';
 
@@ -116,6 +123,50 @@ describe('an iPhone driven with nothing installed', () => {
       phone.close();
     }),
   );
+
+  describe('reading a screen whose picture did not change', () => {
+    /** A picture of one shade, as the phone's capture gives one: the same shade, the same bytes. */
+    const shade = (v: number) =>
+      encodePng({ width: 4, height: 4, channels: 3, data: new Uint8Array(48).fill(v) });
+    const said = [{ text: 'Merhaba', x: 0.1, y: 0.3, w: 0.3, h: 0.05, confidence: 1 }];
+    /** A phone whose pictures are `shades` in turn, with how often it was scanned and walked. */
+    function reads(shades: number[], walk = () => Promise.resolve([])) {
+      const walked = vi.fn(walk);
+      const { phone } = fakeLink({
+        picture: () => Promise.resolve(shade(must(shades.shift(), 'a picture'))),
+        elements: walked,
+      });
+      const counts = () => [vi.mocked(readPicture).mock.calls.length, walked.mock.calls.length];
+      return { phone, counts };
+    }
+
+    it('reads it by its picture alone, with no scan and no walk, as the read before it, until it changes', async () => {
+      vi.mocked(readPicture).mockReset().mockResolvedValue({ words: said, level: 'accurate' });
+      const { phone, counts } = reads([1, 1, 2]);
+      const first = await phone.tree();
+      expect(first.nodes.map((n) => n.t)).toContain('Merhaba');
+      expect((await phone.tree()).nodes).toEqual(first.nodes);
+      expect(counts()).toEqual([1, 1]);
+      await phone.tree();
+      expect(counts()).toEqual([2, 2]);
+      phone.close();
+    });
+
+    it('reads it again where the scan before was the fast one, or the walk failed', async () => {
+      vi.mocked(readPicture).mockReset().mockResolvedValue({ words: said, level: 'fast' });
+      const fast = reads([1, 1]);
+      await fast.phone.tree();
+      await fast.phone.tree();
+      expect(fast.counts()).toEqual([2, 2]);
+      fast.phone.close();
+      vi.mocked(readPicture).mockReset().mockResolvedValue({ words: said, level: 'accurate' });
+      const unwalked = reads([1, 1], () => Promise.reject(new Error('the walk failed')));
+      await unwalked.phone.tree();
+      await unwalked.phone.tree();
+      expect(unwalked.counts()).toEqual([2, 2]);
+      unwalked.phone.close();
+    });
+  });
 
   it('says the phone is gone once its connection ended, and opens it again for a read asked once more', async () => {
     const { phone, opened, end } = fakeLink();

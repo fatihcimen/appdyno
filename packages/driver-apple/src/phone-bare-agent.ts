@@ -62,24 +62,37 @@ const isDark = (png: Buffer) => {
   return true;
 };
 
+/**
+ * Each phone's last read, while its picture is the screen's to the byte: a look at a screen that did not change, as a
+ * wait's hold, is the picture alone, with no scan, no walk and no app in front asked. Kept only where the scan was the
+ * accurate one and the walk answered: a second look at a fast scan's picture finds the accurate words.
+ */
+const lastRead = new WeakMap<BarePhoneLink, { picture: Buffer; tree: Tree }>();
+
 /** The screen as its picture shows it, named where the walk names it; `shot`: a picture just taken of it. */
 export async function readScreen(link: BarePhoneLink, shot?: Buffer): Promise<Tree> {
   const start = Date.now();
   const picture = shot ?? (await link.picture());
+  const kept = lastRead.get(link);
+  if (kept && pngChange(kept.picture, picture) === 0)
+    return { ...kept.tree, elapsedMs: Date.now() - start };
   const [{ words, level }, walk, front] = await Promise.all([
     readPicture(picture),
-    link.elements().catch(() => []),
+    link.elements().catch(() => undefined),
     link.front(),
   ]);
-  return bareTree({
+  const tree = bareTree({
     words,
-    walk,
+    walk: walk ?? [],
     size: link.screen,
     front,
     level,
     dark: !words.length && isDark(picture),
     elapsedMs: Date.now() - start,
   });
+  if (level === 'accurate' && walk) lastRead.set(link, { picture, tree });
+  else lastRead.delete(link);
+  return tree;
 }
 
 type Point = { x: number; y: number; t: number };
