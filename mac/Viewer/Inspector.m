@@ -132,23 +132,9 @@ static NSString *ms(id v) {
       [head.trailingAnchor constraintEqualToAnchor:self.trailingAnchor
                                           constant:-kInset],
     ]];
-    for (int i = 0; i < MVPanes; i++) {
-      NSView *pane = _panes[i];
-      pane.translatesAutoresizingMaskIntoConstraints = NO;
-      pane.hidden = i != MVPanePerf;
-      [self addSubview:pane];
-      [rules addObjectsFromArray:@[
-        [pane.topAnchor constraintEqualToAnchor:head.bottomAnchor
-                                       constant:12],
-        [pane.leadingAnchor constraintEqualToAnchor:self.leadingAnchor
-                                           constant:kInset],
-        [pane.trailingAnchor constraintEqualToAnchor:self.trailingAnchor
-                                            constant:-kInset],
-        [pane.bottomAnchor constraintEqualToAnchor:self.bottomAnchor
-                                          constant:-kInset],
-      ]];
-    }
     [NSLayoutConstraint activateConstraints:rules];
+    // a pane not shown yet is the Inspector's still: what it sends names the Inspector's device
+    for (int i = 0; i < MVPanes; i++) _panes[i].nextResponder = self;
     [self showPane:MVPanePerf];
   }
   return self;
@@ -331,11 +317,29 @@ static NSString *ms(id v) {
       [_paneTool.centerYAnchor constraintEqualToAnchor:_paneName.centerYAnchor],
     ]];
   }
+  if (!_panes[pane].superview) [self place:_panes[pane]];
   for (int i = 0; i < MVPanes; i++) _panes[i].hidden = i != pane;
   _chosen = pane;
   [self watchPanes];
   if (self.onPane) self.onPane();
   if (pane == MVPaneLinks || pane == MVPanePush || pane == MVPaneDevice) [(id<MVSendPane>)_panes[pane] ask];
+}
+
+/// A pane stands in the Inspector from the first time it is shown: all ten laid out as it first opened held the window
+/// for a quarter of a second.
+- (void)place:(NSView *)pane {
+  pane.translatesAutoresizingMaskIntoConstraints = NO;
+  [self addSubview:pane];
+  [NSLayoutConstraint activateConstraints:@[
+    [pane.topAnchor constraintEqualToAnchor:_paneName.bottomAnchor
+                                   constant:12],
+    [pane.leadingAnchor constraintEqualToAnchor:self.leadingAnchor
+                                       constant:kInset],
+    [pane.trailingAnchor constraintEqualToAnchor:self.trailingAnchor
+                                        constant:-kInset],
+    [pane.bottomAnchor constraintEqualToAnchor:self.bottomAnchor
+                                      constant:-kInset],
+  ]];
 }
 
 - (void)showStats:(NSDictionary *)s {

@@ -19,8 +19,14 @@
 
 static NSLock *gOut;
 
+/// What a view stands in; one not standing anywhere yet answers to its next responder, as an Inspector's pane not shown does.
+static NSView *_Nullable holderOf(NSView *view) {
+  return view.superview ?: [view.nextResponder isKindOfClass:NSView.class] ? (NSView *)view.nextResponder
+                                                                           : nil;
+}
+
 NSString *_Nullable MVStageOf(NSView *_Nullable view) {
-  for (NSView *above = view; above; above = above.superview)
+  for (NSView *above = view; above; above = holderOf(above))
     if ([above conformsToProtocol:@protocol(MVStaged)]) return ((id<MVStaged>)above).stage;
   return nil;
 }
