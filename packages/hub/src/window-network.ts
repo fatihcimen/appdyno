@@ -85,7 +85,7 @@ export function windowNetwork(
     networkStop: async ({ save }: ViewerControl<'networkStop'>) => {
       const har = save ? tools.har(stamp()) : undefined;
       const data = await capture.stop(har?.made);
-      if (har && data && !har.keep(data, 'Capture stopped. Saved to the Desktop'))
+      if (har && data && !data.unread && !har.keep(data, 'Capture stopped. Saved to the Desktop'))
         answer({ ok: true, text: 'Capture stopped' });
     },
     networkRead: capture.read,

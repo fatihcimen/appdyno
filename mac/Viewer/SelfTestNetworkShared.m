@@ -259,9 +259,27 @@ static void checkStop(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSDi
   [pane show:capture(@[], @{})];
 }
 
+/// A stop that could not read the capture's log: the refusal stands at the foot, and the list read before stays.
+static void checkUnread(MVNetworkPane *pane) {
+  [pane show:capture(@[request(1, @"a.test", 200), request(2, @"a.test", 500)], @{})];
+  [pane show:@{@"op": @"answer",
+               @"ok": @NO,
+               @"text": @"the capture could not be read: EISDIR"}];
+  [pane show:@{@"op": @"network",
+               @"capturing": @NO,
+               @"was": @"probe",
+               @"ways": @[@"probe"]}];
+  MVCheck(@"unread: a stop that could not read the log leaves the list read before, and says why at the foot, never a list of none", [keys(pane) isEqual:@"1 2"] && [pane.answer.said isEqual:@"the capture could not be read: EISDIR"] && !pane.answer.hidden, [NSString stringWithFormat:@"%@ | %@", keys(pane), pane.answer.said]);
+  [pane show:@{@"op": @"network",
+               @"capturing": @NO,
+               @"ways": @[@"probe"]}];
+  MVCheck(@"unread: a pane told of no capture, with no stop, holds nothing", !pane.rows.count, keys(pane));
+}
+
 void MVCheckNetworkShared(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent) {
   checkMakers(window, pane);
   checkWhole(window, pane, sent);
   checkByTime(window, pane);
   checkStop(window, pane, sent);
+  checkUnread(pane);
 }

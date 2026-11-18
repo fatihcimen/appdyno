@@ -197,7 +197,9 @@ export function networkOps(ctx: ServerContext) {
             unread === undefined
               ? undefined
               : notRead(now, done, unread, clean, 'capture_network start begins one anew');
-          const told = why ? { ...end, note: [why, end.note].filter(Boolean).join('; ') } : end;
+          const told = why
+            ? { ...end, unread: why, note: [why, end.note].filter(Boolean).join('; ') }
+            : end;
           return answer(s, now, told, rest, now.via, saved, true);
         }
         // read

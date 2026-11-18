@@ -118,4 +118,6 @@ export const NetworkOut = z.object({
     })
     .optional(),
   failing: z.array(Entry).optional(),
+  /** Why a stop could not read the capture's log, apart from its note: never a list of none. */
+  unread: z.string().optional(),
 });

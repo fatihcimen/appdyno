@@ -286,7 +286,8 @@ static NSString *const kBodiesKept = @"networkBodies";
     _found = [m[@"found"] isKindOfClass:NSArray.class] ? m[@"found"] : @[];
     _matched = [m[@"matched"] isKindOfClass:NSNumber.class] ? m[@"matched"] : nil;
     _counts = [m[@"counts"] isKindOfClass:NSDictionary.class] ? m[@"counts"] : nil;
-  } else if (!capturing) {
+  } else if (!capturing && !m[@"was"]) {
+    // a stop that could not read its log tells no list: the one read before stands, never a list of none
     _told = _found = @[];
     _matched = nil;
     _counts = nil;

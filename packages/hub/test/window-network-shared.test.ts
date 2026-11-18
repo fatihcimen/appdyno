@@ -77,7 +77,7 @@ function pane(entries: NetworkEntry[] = []) {
   const answered = () => said.filter((m) => m.op === 'answer' && 'ok' in m).at(-1);
   const control = (m: Record<string, unknown>) =>
     network.onWindow({ op: 'control', ...m } as Parameters<typeof network.onWindow>[0]);
-  return { t, told, said, asked, network, last, answered, control };
+  return { t, source, told, said, asked, network, last, answered, control };
 }
 
 /** An agent's call on the same device, by the op it calls, as a client that named itself. */
@@ -153,6 +153,28 @@ describe('the Network pane and an agent on one capture', () => {
     const file = String(p.answered()?.file);
     expect(file.startsWith(join(home, 'Desktop'))).toBe(true);
     expect(existsSync(file)).toBe(true);
+    expect(captures.read(p.t.device.serial)).toBeUndefined();
+  });
+});
+
+describe('a stop on a log that cannot be read', () => {
+  it('says why and tells no list, so the pane keeps what it read: never a list of none', async () => {
+    const p = pane([{ method: 'GET', url: 'https://a.test/x', status: 200, ms: 1 }]);
+    Object.assign(p.source, {
+      stop: () =>
+        Promise.resolve({ entries: [], unread: 'EISDIR: illegal operation on a directory' }),
+    });
+    p.control({ name: 'networkStop' });
+    await expect
+      .poll(() => p.answered())
+      .toMatchObject({
+        ok: false,
+        text: expect.stringMatching(/^the capture could not be read: EISDIR/) as unknown,
+      });
+    await expect.poll(() => p.last()).toMatchObject({ capturing: false, was: 'probe' });
+    expect(
+      p.said.filter((m) => m.op === 'network' && m.capturing === false).at(-1),
+    ).not.toHaveProperty('entries');
     expect(captures.read(p.t.device.serial)).toBeUndefined();
   });
 });

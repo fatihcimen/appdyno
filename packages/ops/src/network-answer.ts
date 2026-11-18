@@ -266,7 +266,7 @@ export function networkAnswers(ctx: ServerContext) {
   const answer = async (
     s: Session,
     c: Capture | undefined,
-    { entries, note, unseen }: NetworkAnswer,
+    { entries, note, unseen, unread }: NetworkAnswer,
     asked: Asked,
     source: string,
     saved?: string,
@@ -310,15 +310,16 @@ export function networkAnswers(ctx: ServerContext) {
       ...(saved ? [saved] : []),
     ];
     const rules = controlLines(c, entries).map((l) => redact(ctx.policy, l));
-    // a person's window counts the whole of what it lists the latest of: no agent's answer grows by it
-    const whole =
-      callClient() === WINDOW
-        ? windowCounts(
-            entries
-              .map(shownOf)
-              .filter((e) => (!e.inFlight || streams(e)) && fits(e, { after: asked.after })),
-          )
-        : undefined;
+    // a person's window counts the whole of what it lists the latest of, and is told a log not read apart from a list
+    // of none: no agent's answer grows by either
+    const window = callClient() === WINDOW;
+    const whole = window
+      ? windowCounts(
+          entries
+            .map(shownOf)
+            .filter((e) => (!e.inFlight || streams(e)) && fits(e, { after: asked.after })),
+        )
+      : undefined;
     return reply([...head, ...kept, ...flying, ...unseenLine(unseen), ...rules].join('\n'), {
       entries: list,
       dropped: folded ? hits.length - list.length : dropped,
@@ -329,6 +330,7 @@ export function networkAnswers(ctx: ServerContext) {
       ...(unseen && { unseen }),
       ...(under.length > 0 && { inFlight: under.slice(-MAX_LISTED) }),
       ...whole,
+      ...(window && unread && { unread }),
     });
   };
 

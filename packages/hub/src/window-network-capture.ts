@@ -210,9 +210,14 @@ export function paneCapture(
       ...(save && { save, overwrite: true }),
     });
     ours = false;
-    if (!data) {
-      answer(said);
-      return undefined;
+    // a stop refused once it took all back, or one that could not read the log: the capture has ended, and the list
+    // the pane holds stays as it was read, with why there is no more of it
+    const unread = typeof data?.unread === 'string' ? data.unread : undefined;
+    if (!data || unread) {
+      answer(unread ? { ok: false, text: unread } : said);
+      if (was && !captures.read(serial))
+        tell({ capturing: false, was: was.via, ...(await ways()) });
+      return data;
     }
     if (!save) answer({ ok: true, text: 'Capture stopped' });
     tell({
