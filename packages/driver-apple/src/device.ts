@@ -26,6 +26,7 @@ import {
   type SystemView,
   must,
   INSTALLED_APPS,
+  type PlatformScreen,
 } from '@appdyno/core';
 import { APPLE_CONTROLS } from './mirror-press.js';
 import {
@@ -50,6 +51,7 @@ import {
 } from './platform-screen.js';
 import type { SettingsLinks } from './settings-pages.js';
 import { assertBundle, runsBy } from './simctl.js';
+import { launchSettling } from './simsettle.js';
 
 const SETTINGS_APP = 'com.apple.Preferences';
 const ANOTHER_SECTION = 'prefs:root=SCREEN_TIME';
@@ -93,7 +95,7 @@ export type IosDeviceOps = {
  */
 export abstract class IosDevice extends RpcDevice implements Device {
   readonly platform = 'ios' as const;
-  readonly platformScreen = iosScreen;
+  readonly platformScreen: PlatformScreen = { ...iosScreen, settling: launchSettling };
   abstract readonly virtual: boolean;
   abstract readonly apps: AppManager;
   abstract readonly settings: DeviceSettings;

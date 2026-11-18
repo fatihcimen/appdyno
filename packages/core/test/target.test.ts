@@ -124,6 +124,40 @@ describe('a settle by reads', () => {
     expect(never).toMatchObject({ settled: false });
     expect(never.ms).toBeGreaterThanOrEqual(150);
   });
+
+  const treeOf = (hash: string) => ({
+    windows: [],
+    nodes: [],
+    truncated: false,
+    elapsedMs: 0,
+    hash,
+  });
+
+  it('holds while the platform says the screen is busy', async () => {
+    let busyFor = 4;
+    const tree = treeOf('spinner');
+    const r = await settleBy(
+      () => Promise.resolve({ hash: tree.hash, tree }),
+      20,
+      2_000,
+      undefined,
+      {
+        busy: () => busyFor-- > 0,
+      },
+    );
+    expect(r).toMatchObject({ settled: true });
+    expect(busyFor).toBeLessThan(0);
+    const never = await settleBy(
+      () => Promise.resolve({ hash: tree.hash, tree }),
+      20,
+      150,
+      undefined,
+      {
+        busy: () => true,
+      },
+    );
+    expect(never).toMatchObject({ settled: false });
+  });
 });
 
 describe('a wait for a screen', () => {

@@ -1,4 +1,6 @@
+import type { Tree } from '@appdyno/protocol';
 import { pause, throwIfCancelled } from '../call.js';
+import type { Settling } from './port.js';
 import { selectIn, type Selectable, type Selector } from './select.js';
 import { oneOf, type Touchable } from './touch.js';
 
@@ -10,14 +12,16 @@ const SETTLE_POLL_MS = 40;
  * settle's rule: a read of another layout starts the window again, other words in the same layout do not, and a read
  * proves the layout still up to when it began. Reads come SETTLE_POLL_MS apart, so a read's own time counts towards
  * the window. Not by the device's `wait`: on a simulator that is the runner's, far slower than its helper's reads.
- * `not`: a layout that is no rest however long it holds, as the screen a launch began on. `ms`: from the call to the
- * read it answers with.
+ * `not`: a layout that is no rest however long it holds, as the screen a launch began on. `settling`: the platform's
+ * word on a read, as a spinner on it, which holds the window as a change does. `ms`: from the call to the read it
+ * answers with.
  */
-export async function settleBy<S extends { hash: string }>(
+export async function settleBy<S extends { hash: string; tree?: Tree }>(
   read: () => Promise<S>,
   quietMs: number,
   maxMs: number,
   not?: string,
+  settling?: Settling,
 ): Promise<{ screen: S; settled: boolean; ms: number }> {
   const began = Date.now();
   const end = began + maxMs;
@@ -28,7 +32,8 @@ export async function settleBy<S extends { hash: string }>(
     if (screen) await pause(Math.min(SETTLE_POLL_MS, Math.max(0, end - Date.now())));
     const readAt = Date.now();
     const next = await read();
-    if (next.hash !== screen?.hash) changedAt = readAt;
+    const busy = !!next.tree && !!settling?.busy(next.tree);
+    if (busy || next.hash !== screen?.hash) changedAt = readAt;
     screen = next;
     const ms = Date.now() - began;
     if (next.hash !== not && readAt - changedAt >= quietMs) return { screen, settled: true, ms };

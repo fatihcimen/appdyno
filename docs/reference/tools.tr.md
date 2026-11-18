@@ -181,6 +181,8 @@ Bir grup daha kısa bir listedir, bir izin değildir. Bir sunucunun ne yapabilec
 
 Bir işlem durulmuş ekranla yanıt verir. `settled`, ekranın bekleme süresi boyunca durgun kaldığı anlamına gelir. `changed`, ekranın işlemden öncekinden düzende ya da metinde farklı olduğu anlamına gelir; farka işlemin yol açtığını söylemez.
 
+Bir açılış ya da bir bağlantı da aynı biçimde, okumalarla, ekranının 200 ms durgun kalmasını bekler: en çok 3 s, bir bağlantı 5 s. iOS'ta ekrandaki bir spinner, bir işleminkini tuttuğu gibi bu beklemeyi de tutar; böylece yüklenen bir ekran, yüklediğiyle yanıtlanır.
+
 Hiçbir şey değişmediyse yanıt "no change seen in N ms; if a slow reaction is expected, use check_element with timeoutMs" der; listelediği ekran işlemden önce değişmişse "no change seen in N ms after the action: the screen changed before it" der.
 
 ### Yapılandırılmış yanıt

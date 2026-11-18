@@ -88,9 +88,10 @@ export class Session {
     );
   }
 
-  /** This session's reads until the layout has held for `quietMs`, at most `maxMs`: see `settleBy`. */
-  settle(quietMs: number, maxMs: number): Promise<{ screen: Screen; settled: boolean }> {
-    return settleBy(() => this.read(), quietMs, maxMs);
+  /** This session's reads until the layout has held for `quietMs`, at most `maxMs`, by the platform's word: see `settleBy`. */
+  settle(quietMs: number, maxMs: number) {
+    const settling = this.device.platformScreen.settling?.();
+    return settleBy(() => this.read(), quietMs, maxMs, undefined, settling);
   }
 
   // what the agent was shown, and what records: written only by what knows it

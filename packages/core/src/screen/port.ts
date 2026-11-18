@@ -55,6 +55,17 @@ export type PlatformScreen = {
   readonly watchesTaps?: boolean;
   /** What a launch that starts the app shows may come in bulk after its screen held still, as a first-run sheet. */
   readonly lateAfterLaunch?: boolean;
+  /**
+   * What a launch's or a link's settle asks of each read, where the layout digest alone does not tell: a new one for
+   * each settle.
+   */
+  settling?(): Settling;
+};
+
+/** A platform's word on the reads of a screen settling after a launch or a link. */
+export type Settling = {
+  /** The screen says it is not yet what it will show, as a spinner that turns. */
+  busy(t: Tree): boolean;
 };
 
 /** What makes a tree a screen: its platform's rules, and the app it is read for. */

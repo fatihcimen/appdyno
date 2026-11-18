@@ -1,4 +1,4 @@
-import { sleep as wait, type ActOptions } from '@appdyno/core';
+import { sleep as wait, type ActOptions, type Settling } from '@appdyno/core';
 import { Settle, type ActParams, type Tree } from '@appdyno/protocol';
 import { type Cycling, regionBetween } from './simcycling.js';
 import {
@@ -17,6 +17,9 @@ export type Capture = { tree: Tree; busy: boolean; byRunner?: boolean; askRunner
 
 export const nodesBusy = (t: Tree) =>
   t.nodes.some((n) => n.c === 'ActivityIndicator' && (n.f & 1) !== 0);
+
+/** A launch's or a link's settle on iOS: a spinner holds it, as it holds an action's. */
+export const launchSettling = (): Settling => ({ busy: nodesBusy });
 
 /** Reads cost about 30 ms here: the settle can look far more often than the runner's 80 ms. */
 const POLL_MS = 20;

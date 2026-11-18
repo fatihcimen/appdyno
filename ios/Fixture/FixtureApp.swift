@@ -14,11 +14,12 @@ func fixtureCost(_ name: String) -> Double? {
 
 /// The iOS fixture: the same screens as the Android one, where the platform has them.
 /// `appdyno-fixture://open/<screen>` opens a screen directly; `appdyno-fixture://log/<text>` writes `<text>` to the
-/// app's log, a line a phone's log reader can be checked against with the app left running.
+/// app's log, a line a phone's log reader can be checked against with the app left running. `APPDYNO_FIXTURE_SCREEN`
+/// names the screen a start shows first, as an app whose first screen is its carousel.
 @main
 struct FixtureApp: App {
     @UIApplicationDelegateAdaptor(PushDelegate.self) private var pushes
-    @State private var path: [String] = []
+    @State private var path = ProcessInfo.processInfo.environment["APPDYNO_FIXTURE_SCREEN"].map { [$0] } ?? []
     @State private var lastLink = ""
 
     /// A slow start of a known length: a launch reading must rise by it. Its first line says it started, which a log

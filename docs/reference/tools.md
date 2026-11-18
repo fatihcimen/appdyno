@@ -181,6 +181,8 @@ A group is a shorter list, not a permission. What a server may do is said by its
 
 An action answers with the settled screen. `settled` means the screen was still for the window. `changed` means the screen differs from before the action, in layout or text; it does not say the action caused it.
 
+A launch or a link waits the same way, by reads, for its screen to hold still for 200 ms, at most 3 s, a link 5 s. On iOS a spinner on the screen holds that wait, as it holds an action's, so that a screen that loads is answered with what it loaded.
+
 If nothing changed the answer says "no change seen in N ms; if a slow reaction is expected, use check_element with timeoutMs"; where the screen it lists had changed before the action, it says "no change seen in N ms after the action: the screen changed before it".
 
 ### The structured answer
