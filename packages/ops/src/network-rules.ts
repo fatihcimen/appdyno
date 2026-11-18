@@ -3,6 +3,7 @@ import { isAbsolute, relative, resolve } from 'node:path';
 import type { NetworkEntry, NetworkRule, NetworkThrottle } from '@appdyno/core';
 import { FlowError, mockRule, parseFlow, stepLine, type FlowStep } from '@appdyno/flows';
 import { byPerson, type Policy } from './policy.js';
+import { RuleBook } from './proxy/rules.js';
 import { ToolError } from './tool.js';
 
 export const MAX_RULES = 50;
@@ -113,6 +114,22 @@ export function rulesOf(lines: string[]): NetworkRule[] {
     const rule = mockRule(ruleStep(line));
     return rule.bodyFile ? { ...rule, bodyFile: fileInside(rule.bodyFile) } : rule;
   });
+}
+
+/**
+ * The ids of the rules that name a host whose connections appdyno's proxy passed unread, and ask more of a request
+ * than its host: they take none of its requests, as only the host of a connection there is seen.
+ */
+export function unreadRules(lines: string[], entries: NetworkEntry[]) {
+  const passed = entries.flatMap((e) =>
+    e.how === 'passed' && e.url && URL.canParse(e.url) ? [new URL(e.url)] : [],
+  );
+  if (passed.length === 0) return new Set<string>();
+  const book = new RuleBook(
+    lines.map((line) => mockRule(ruleStep(line))),
+    new Map(),
+  );
+  return new Set(passed.flatMap((url) => book.unread(url)));
 }
 
 /** Each rule's line, its id, and what it took of the requests seen. */

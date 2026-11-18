@@ -1,6 +1,15 @@
 import type { ViewerControl } from '@appdyno/core';
 import { stepLine } from '@appdyno/flows';
-import { captures, ruleId, ruleLine, ruleStep, ruleSwitched, WINDOW } from '@appdyno/ops';
+import type { NetworkEntry } from '@appdyno/core';
+import {
+  captures,
+  ruleId,
+  ruleLine,
+  ruleStep,
+  ruleSwitched,
+  unreadRules,
+  WINDOW,
+} from '@appdyno/ops';
 
 /** The parts of a rule a window has a field for; what has none stays as the words of its line, in `match`. */
 const FIELDS = [
@@ -115,18 +124,30 @@ export function heldBy(
   let mine = false;
   /** Another's change, found as this window began one of its own: said with what holds after both. */
   let missed = false;
-  /** What holds as the op lists it, and the same as one string, which tells two apart. */
-  const listed = async () => {
+  /**
+   * What holds as the op lists it, and the same as one string, which tells two apart; a rule no request of `entries`
+   * can reach, as its host's connections pass unread, is marked.
+   */
+  const listed = async (entries: NetworkEntry[] = []) => {
     const { data } = await op({ action: 'mock' });
     const c = captures.read(serial);
     if (!data) return undefined;
     const by = (made: string | undefined) => madeBy(made, named);
     const throttleBy = by(c?.throttleBy);
+    const listedRules = (data.rules as { rule: string; id: string }[] | undefined) ?? [];
+    const unread = unreadRules(
+      listedRules.map((r) => r.rule),
+      entries,
+    );
     const holds = {
       // each with who made it, where that was not a window
-      rules: ((data.rules as { rule: string; id: string }[] | undefined) ?? []).map((r) => {
+      rules: listedRules.map((r) => {
         const maker = by(c?.rulesBy?.[r.id]);
-        return { ...withFields(r), ...(maker && { by: maker }) };
+        return {
+          ...withFields(r),
+          ...(maker && { by: maker }),
+          ...(unread.has(r.id) && { unread: true }),
+        };
       }),
       throttle: typeof data.throttle === 'string' ? data.throttle : 'full',
       ...(throttleBy && { throttleBy }),
@@ -159,8 +180,8 @@ export function heldBy(
         mine = false;
       }
     },
-    async now() {
-      const now = await listed();
+    async now(entries?: NetworkEntry[]) {
+      const now = await listed(entries);
       if (!now) return {};
       if (mine) own = now.key;
       const elsewhere =

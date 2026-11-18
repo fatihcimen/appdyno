@@ -234,6 +234,7 @@ const MVWordRow MVWordTablePanes[] = {
     {"Its messages are counted. Start a capture with headers and bodies kept to read them.", "Mesajları sayılıyor. Okumak için başlıkları ve gövdeleri saklayan bir yakalama başlatın."},
     {"The capture has ended, and the messages it kept went with it.", "Yakalama bitti; sakladığı mesajlar da onunla gitti."},
     {"Host only", "Yalnızca host"},
+    {"Its host's connections pass unread, as the app takes no certificate of the capture: only a rule of its host alone takes them.", "Host'unun bağlantıları okunmadan geçiyor, çünkü uygulama yakalamanın sertifikasını kabul etmiyor: onları yalnızca host'tan başka bir şey sormayan bir kural alır."},
     {"Only its host is seen: the app took no certificate of this capture. Trust the capture's CA in the Device pane to read it whole.", "Yalnızca host'u görülüyor: uygulama bu yakalamanın sertifikasını kabul etmedi. Tamamını okumak için Cihaz panelinde yakalamanın CA'sına güvenin."},
     {"Received", "Alınan"},
     {"Transmitted", "Gönderilen"},

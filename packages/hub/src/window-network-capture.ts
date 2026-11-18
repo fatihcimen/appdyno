@@ -163,7 +163,7 @@ export function paneCapture(
         ...(data.counts ? { counts: data.counts } : {}),
         ...(by && { by }),
         ...(await finding(data)),
-        ...(takesRules(c) ? await held.now() : {}),
+        ...(takesRules(c) ? await held.now(entries as NetworkEntry[]) : {}),
       });
       shown = c;
     } finally {

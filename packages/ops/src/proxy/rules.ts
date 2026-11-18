@@ -94,6 +94,13 @@ export class RuleBook {
     return first && when(first) && this.counted(first) ? first : undefined;
   }
 
+  /** The rules on that name `url`'s host and ask more of a request than it: none takes a connection there read unread. */
+  unread(url: URL) {
+    return this.rules
+      .filter((r) => !r.off && r.hostRe && !byHost(r) && this.hostTakes(r, url))
+      .map((r) => r.id);
+  }
+
   private spent(r: Compiled) {
     return r.times !== undefined && (this.uses.get(r.id) ?? 0) >= r.times;
   }

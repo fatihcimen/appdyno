@@ -137,6 +137,19 @@ static void checkOwn(MVWindow *window, MVNetworkPane *pane) {
   MVNetworkDetailView *card = [pane valueForKey:@"_detailView"];
   MVCheck(@"own: its card says why only its host is seen, and what reads it whole, and offers no rule of an answer it never saw", [card.shown hasPrefix:MVWord(@"Only its host is seen")] && [card.shown containsString:@"CA"] && MVFindControl(card, @"networkMockFrom").hidden && MVFindControl(card, @"networkCurl").hidden, card.shown);
   MVLook(window, @"own-host-only");
+  NSMutableDictionary *ruled = [socketCapture(@"proxy", YES, 2, 1) mutableCopy];
+  ruled[@"rules"] = @[@{@"rule": @"\"pinned.example.test/v1/pay\" status=503",
+                        @"id": @"aa1111",
+                        @"hits": @0,
+                        @"unread": @YES,
+                        @"fields": @{@"host": @"pinned.example.test", @"path": @"/v1/pay", @"status": @"503"}},
+                      @{@"rule": @"\"pinned.example.test\" fail=offline",
+                        @"id": @"bb2222",
+                        @"hits": @1,
+                        @"fields": @{@"host": @"pinned.example.test", @"fail": @"offline"}}];
+  [pane show:ruled];
+  NSArray<NSString *> *says = pane.rules.says;
+  MVCheck(@"own: a rule that asks more than the host of one read by its host alone stands greyed, and says so", says.count == 2 && [says[0] containsString:MVWord(@"Host only")] && ![says[1] containsString:MVWord(@"Host only")], [says componentsJoinedByString:@" | "]);
   [pane show:@{@"op": @"network",
                @"capturing": @NO,
                @"was": @"proxy",

@@ -49,14 +49,18 @@ static NSString *markOf(NSDictionary *rule) {
 - (instancetype)initWithRule:(NSDictionary *)rule at:(NSUInteger)at target:(id)target {
   if ((self = [super initWithFrame:NSZeroRect])) {
     BOOL off = [rule[@"off"] boolValue];
-    MVInk *mark = [[MVInk alloc] initWithSymbol:markOf(rule) color:off ? MVQuietColor() : MVAgent() size:13];
+    // one that names a host whose connections pass unread takes none of them: greyed, with why
+    BOOL unread = [rule[@"unread"] boolValue];
+    MVInk *mark = [[MVInk alloc] initWithSymbol:markOf(rule) color:off || unread ? MVQuietColor() : MVAgent() size:13];
     NSTextField *says = MVContentText(MVNetworkRuleSentence(rule), MVStyleBody);
     says.lineBreakMode = NSLineBreakByTruncatingMiddle;
-    says.toolTip = [rule[@"rule"] description];
+    says.toolTip = unread ? [NSString stringWithFormat:@"%@\n%@", [rule[@"rule"] description], MVWord(@"Its host's connections pass unread, as the app takes no certificate of the capture: only a rule of its host alone takes them.")] : [rule[@"rule"] description];
+    if (unread) says.textColor = MVQuietColor();
     NSString *taken = MVFormat([rule[@"hits"] integerValue] == 1 ? @"took %@ request" : @"took %@ requests", @[MVCount([rule[@"hits"] unsignedIntegerValue])]);
     // and who made it, where that was not a window: a client by its name, a flow by its file, a command line as `cli`
     NSMutableArray<NSString *> *quiet = [NSMutableArray arrayWithObject:taken];
     if (off) [quiet insertObject:MVWord(@"Off") atIndex:0];
+    if (unread) [quiet insertObject:MVWord(@"Host only") atIndex:0];
     if ([rule[@"by"] isKindOfClass:NSString.class]) [quiet addObject:MVFormat(@"by %@", @[rule[@"by"]])];
     NSTextField *took = MVContentText([quiet componentsJoinedByString:@" · "], MVStyleSub);
     NSStackView *lines = MVPaneStack(@[says, took], 1);

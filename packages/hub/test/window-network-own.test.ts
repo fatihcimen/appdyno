@@ -42,6 +42,8 @@ function pane() {
       { msg: 1, at: 1_200, dir: 'in', type: 'text', said: '7-1' },
       { msg: 1, at: 1_300, dir: 'in', type: 'binary', said: '7-1' },
       { at: 1_400, method: 'GET', url: 'http://a.test/x', status: 200, ms: 3, bytes: 2 },
+      // a host whose app took no certificate of the capture: its connections pass, read by their host alone
+      { at: 1_500, method: 'CONNECT', url: 'https://pin.test', status: 200, ms: 40, how: 'passed' },
     ),
   );
   writeFileSync(
@@ -95,6 +97,7 @@ describe("the Network pane on a capture by appdyno's own proxy", () => {
     expect((p.told('entries').entries as { url?: string }[]).map((e) => e.url)).toEqual([
       'ws://live.test/talk',
       'http://a.test/x',
+      'https://pin.test',
     ]);
     p.control({ name: 'networkRuleSave', rule: 'a.test/x status=503' });
     await expect.poll(() => (p.told('rules').rules as unknown[] | undefined)?.length).toBe(1);
@@ -105,6 +108,16 @@ describe("the Network pane on a capture by appdyno's own proxy", () => {
     expect(control.rules.map((r) => r.id)).toEqual([ruleId('a.test/x status=503')]);
     p.control({ name: 'networkThrottle', value: '3g' });
     await expect.poll(() => p.told('throttle').throttle).toBe('3g');
+    // a rule that asks more than the host of one whose connections pass unread takes none of them, and is said to
+    p.control({ name: 'networkRuleSave', rule: '"pin.test/v1/pay" status=503' });
+    p.control({ name: 'networkRuleSave', rule: 'pin.test fail=offline' });
+    await expect.poll(() => (p.told('rules').rules as unknown[] | undefined)?.length).toBe(3);
+    const rules = p.told('rules').rules as { rule: string; unread?: boolean }[];
+    expect(rules.map((r) => [r.rule, r.unread === true])).toEqual([
+      ['"a.test/x" status=503', false],
+      ['"pin.test/v1/pay" status=503', true],
+      ['"pin.test" fail=offline', false],
+    ]);
     await p.network.end();
   });
 
