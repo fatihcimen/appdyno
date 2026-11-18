@@ -269,15 +269,34 @@ describe.runIf(udid && shots)('the Network pane, looked at', () => {
       await looked('changed-elsewhere');
       await click('networkRuleCancel');
 
+      // who made each rule, where that was not this window: these are a command line's
+      await until(
+        'who made the rules',
+        () =>
+          network(
+            (m) => Array.isArray(m.rules) && (m.rules as { by?: string }[]).every((r) => r.by),
+          ).length > 0,
+      );
+      await looked('rules-by');
       await click('networkShowRequests');
       await ok('capture_network', { action: 'throttle', throttle: '3g' });
       await until('the speed set', () => network((m) => m.throttle === '3g').length > 0);
       await looked('speed');
+      poke({ choose: 'networkByTime' });
+      await looked('by-time');
+      poke({ choose: 'networkByHost' });
 
       for (const answer of held.splice(0)) answer();
+      const full = sent.length;
       await ok('capture_network', { action: 'throttle', throttle: 'full' });
+      await until('the speed back to full', () =>
+        sent.slice(full).some((m) => m.op === 'network' && m.throttle === 'full'),
+      );
       const stopping = sent.length;
+      // the rules end with it, and are another's: Stop asks first
       await click('networkGo');
+      await looked('stop-asks');
+      await click('networkStopNow');
       await until('the capture to stop', () =>
         sent.slice(stopping).some((m) => m.op === 'network' && m.capturing === false),
       );
