@@ -378,6 +378,8 @@ export async function runTests(
         const setup = o.noSetup || stopped ? undefined : setupOf(file);
         if (stopped) log(`  NOT RUN ${label}: ${stopped}`);
         else await busy?.next(log);
+        // a lane says which file it took, for one who watches the lanes go
+        if (o.lane && !stopped) log(`  starting ${label}`);
         const { stops, ...ran }: FileRun = stopped
           ? { outcome: 'not_run', ms: 0, attempts: [] }
           : await run(s, openError, file, label, evidence, (f) => relative(o.artifacts, f));

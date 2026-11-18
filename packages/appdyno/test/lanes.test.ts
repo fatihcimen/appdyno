@@ -85,6 +85,10 @@ describe('a parallel run', () => {
     // every line of a lane is whole, under the device it ran on
     const laneLines = out.filter((l) => l.startsWith('['));
     expect(laneLines.some((l) => /^\[emulator-555[46]\] {3}ok {3}a\.flow /.test(l))).toBe(true);
+    // and says which file it takes, before it runs it
+    const took = laneLines.findIndex((l) => /^\[emulator-555[46]\] {3}starting a\.flow$/.test(l));
+    const ran = laneLines.findIndex((l) => / {3}ok {3}a\.flow /.test(l));
+    expect([took >= 0, took < ran]).toEqual([true, true]);
     expect(laneLines.every((l) => /^\[(emulator-555[46])\] /.test(l))).toBe(true);
     expect(out).toEqual(
       expect.arrayContaining([
