@@ -62,6 +62,14 @@ export { detailLines } from './network-answer.js';
 export { ruleFromRequest } from './network-from.js';
 export { cleanHeaders } from './network-har.js';
 export { answerWatches } from './watch.js';
+export {
+  MARKS,
+  startMeasure,
+  type Marks,
+  type MeasureDone,
+  type RunningMeasure,
+} from './watch/run.js';
+export type { ReadLine } from './watch/spans.js';
 export { swipeLine, pinchPaths } from './gesture-paths.js';
 export { SETTLE } from './answers.js';
 export { ServerContext } from './context.js';

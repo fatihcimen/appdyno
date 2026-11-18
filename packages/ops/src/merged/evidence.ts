@@ -48,25 +48,32 @@ export const checkScreen = ({ audit, visual }: Pick<Pieces, 'audit' | 'visual'>)
         : [visual, { ...a, action: check === 'visual' ? 'compare' : 'baseline' }],
   });
 
-export const recordSession = ({ record, report }: Pick<Pieces, 'record' | 'report'>) =>
+export const recordSession = ({
+  record,
+  report,
+  measure,
+}: Pick<Pieces, 'record' | 'report' | 'measure'>) =>
   mergeOp({
     name: 'record_session',
     title: 'Video and report',
     description:
-      'Keep evidence. kind video: screen video, one per device; start, stop. report: a test report, index.html with steps, video, logs, crashes, measurements, secrets hidden; start, write, stop. timeline: start, the journey, stop: timeline.html, with video, touches, frames, requests, log and memory on one clock. flight: the last seconds, kept on a crash or stall. To replay actions: run_flow. Returns the file.',
+      'Keep evidence. kind video: screen video, one per device; start, stop. report: a test report, index.html with steps, video, logs, crashes, measurements, secrets hidden; start, write, stop. timeline: start, the journey, stop: timeline.html, with video, touches, frames, requests, log and memory on one clock. flight: the last seconds, kept on a crash or stall. measure: start, run tests anywhere, stop: spans, crashes, app busy time; nothing on the device. To replay actions: run_flow. Returns the file.',
     input: z
       .object({
-        kind: z.enum(['video', 'report', 'timeline', 'flight']),
+        kind: z.enum(['video', 'report', 'timeline', 'flight', 'measure']),
         action: z.enum(['start', 'stop', 'write']),
         ...record.input.omit({ action: true }).shape,
         ...report.input.omit({ action: true }).shape,
+        ...measure.input.omit({ action: true, dir: true }).shape,
       })
       .strict(),
     annotations: DESTRUCTIVE,
-    parts: [record, report],
+    parts: [record, report, measure],
     // a timeline and a flight recorder begin under their own word, and end and write as a report does
     pick: ({ kind, action, ...a }) =>
       kind === 'video'
         ? [record, { ...a, action }]
-        : [report, { ...a, action: kind !== 'report' && action === 'start' ? kind : action }],
+        : kind === 'measure'
+          ? [measure, { ...a, action }]
+          : [report, { ...a, action: kind !== 'report' && action === 'start' ? kind : action }],
   });

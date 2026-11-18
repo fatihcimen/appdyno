@@ -45,7 +45,7 @@ export function hostIsVirtual() {
   return virtualHost;
 }
 
-export const deviceInfo = (s: Session): DeviceInfo => ({
+export const deviceInfo = (s: Pick<Session, 'device'>): DeviceInfo => ({
   serial: s.device.serial,
   platform: s.device.platform,
   model: s.device.hello?.model ?? 'unknown',
@@ -156,6 +156,8 @@ export type KeptRun = {
   startedNs?: number | undefined;
   /** The steps or spans measured, in order: what the gate checks the run's history by. */
   steps?: StepKey[];
+  /** The device as it named itself, where no agent's hello did: a run measured with nothing on the device. */
+  device?: DeviceInfo;
 };
 
 /** What a wrapped command's run is kept as: only such runs compare with it. */
@@ -168,8 +170,8 @@ export const WRAPPED_SOURCE = 'measure';
  */
 export async function keepRun(
   ctx: ServerContext,
-  s: Session,
-  { app, scenario, source, raw, metrics, compile, startedNs, steps }: KeptRun,
+  s: Pick<Session, 'device' | 'timeline' | 'flight'>,
+  { app, scenario, source, raw, metrics, compile, startedNs, steps, device }: KeptRun,
 ) {
   const m = s.device.measure;
   const vitals = (await m.vitals().catch(() => undefined))?.value;
@@ -181,7 +183,7 @@ export async function keepRun(
       scenario,
       source,
       raw,
-      device: deviceInfo(s),
+      device: device ?? deviceInfo(s),
       build: (await m.buildType(app).catch(() => undefined)) ?? 'unknown',
       ...(compile && { compile }),
       ...(startedNs !== undefined && { startedNs }),

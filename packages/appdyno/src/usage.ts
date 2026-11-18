@@ -265,6 +265,22 @@ export const COMMANDS = {
     },
     what: 'keeps the last N seconds of an app as a timeline, saved on a crash or a stall, until Ctrl-C',
   },
+  measure: {
+    takes: '-- command [args]',
+    flags: {
+      app: needed('A'),
+      device: value('S'),
+      scenario: value('name'),
+      gate: on,
+      inconclusive: under('gate', 'fail|pass'),
+      dir: value('dir'),
+      marks: value('both|log|stdout|off'),
+      'until-stopped': on,
+      wait: value('S'),
+      measurements: value('dir'),
+    },
+    what: "watches the app with nothing of appdyno's on the device while your own test command runs: spans, crashes, the app's time at work; exits with the command's code",
+  },
   'perf dashboard': {
     flags: { app: value('A'), out: value('dir'), open: on, measurements: value('dir') },
     what: 'one page: what can be read on each device, what changed, what needs attention',

@@ -70,6 +70,8 @@ export type Timeline = {
   /** A wrapped run's spans, and the stretches its app was at work in: the rest of the time it waited. */
   spans?: TimelineRow<MarkedSpan>;
   busy?: TimelineRow<Span>;
+  /** Where the app crashed, by the reason its report gives. */
+  crashes?: TimelineRow<Span & { name: string }>;
 };
 
 /** What a frame this long is called, where a source calls none late: a screen that visibly stopped. */

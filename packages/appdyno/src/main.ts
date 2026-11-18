@@ -57,6 +57,7 @@ import {
   updateCommand,
 } from './setup.js';
 import { goalCommand } from './goal-command.js';
+import { measureCommand } from './measure-command.js';
 import { testCommand } from './test-command.js';
 import { flightCommand, timelineCommand } from './timeline.js';
 
@@ -372,6 +373,8 @@ async function main(): Promise<number> {
         );
       return checks.some((c) => !c.ok && !c.warn) ? 1 : 0;
     }
+    case 'measure':
+      return measureCommand(rest, commandLine, err);
     case 'test':
       return testCommand(rest, commandLine, err, [
         process.execPath,

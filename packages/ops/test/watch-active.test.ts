@@ -159,4 +159,15 @@ describe("a span's frames and memory", () => {
     expect(idle).toMatchObject({ frozen: 0, absent: { frames: 'no frame in this span' } });
     expect(idle?.absent.memory).toBe('no memory reading in this span');
   });
+
+  it('say why only of a run that never had the reading, not a span that fell between two', () => {
+    const gone = { at: T + 9_000, absent: { memoryMb: 'dev.appdyno.fixture is not running' } };
+    const [between] = measureSpans(
+      [span('between', 2_000, 1_000)],
+      watched({ samples: [reading(100, { memoryMb: 120 }), gone] }),
+    );
+    expect(between?.absent.memory).toBe('no memory reading in this span');
+    const [never] = measureSpans([span('never', 2_000, 1_000)], watched({ samples: [gone] }));
+    expect(never?.absent.memory).toBe('dev.appdyno.fixture is not running');
+  });
 });

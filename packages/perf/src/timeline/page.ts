@@ -99,6 +99,7 @@ function holds(t: Timeline) {
     ...(t.spans?.marks.length
       ? [`${t.spans.marks.length} spans, named by the run's marks and test cases`]
       : []),
+    ...(t.crashes?.marks.length ? [`${t.crashes.marks.length} crashes, each by its reason`] : []),
   ];
   return `<details class="note"><summary>What this file holds: read it before you send it</summary><ul class="holds">${items
     .map((i) => `<li>${esc(i)}</li>`)

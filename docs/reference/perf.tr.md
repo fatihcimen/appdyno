@@ -283,6 +283,29 @@ Bunun nasıl ve hangi cihazlarda sınandığı: [kanıtlar](perf-evidence.tr.md#
 
 Bunun nasıl ve hangi cihazlarda sınandığı: [kanıtlar](perf-evidence.tr.md#bir-yolculuk).
 
+## Başka bir runner'ın testleri
+
+`appdyno measure -- <command>` ve sunucu üzerinden `record_session` `measure`, cihazına appdyno'dan hiçbir şey koymadan bir uygulamayı izler: agent yok, runner yok, uygulamada probe yok ve claim yok; böylece başka bir runner'ın UI testleri cihazı yalnız kullanır. Her kaynak bu Mac'ten okunur ve hiçbiri cihazı açmaz. Nasıl çalıştırılacağını [rehber](../guides/performance.tr.md#zaten-sahip-olduğunuz-testler) anlatır.
+
+| sayı, satır          | Android                                                                                                                                         | iOS simulator                                                                                                                      |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| frame'ler            | Perfetto'nun frame timeline'ı, çalıştırma boyunca kendi dosyasına yazılan tek bir trace: uygulamanın çizdiği her frame, Android 12'den itibaren | simulator ekranının her değiştiği an, CoreSimulator'ın geri çağrısıyla: uygulamanın ya da üstüne çizenin çizdiği frame'ler         |
+| frozen frame'ler     | frame'lerden                                                                                                                                    | görülmez: bir değişim ne zaman olduğunu söyler, frame'inin ne kadar sürdüğünü değil; frozen bir frame durgun bir ekran gibi okunur |
+| input, `response_ms` | kim yaptıysa uygulamaya verilen her input olayı                                                                                                 | görülmez                                                                                                                           |
+| CPU                  | her saniye `/proc/<pid>/stat`                                                                                                                   | her saniye `ps`                                                                                                                    |
+| bellek               | 5 saniyede bir `/proc/<pid>/status` içindeki `RssAnon` ve `VmSwap`: anonim bellek ve swap'i, PSS değil                                          | 5 saniyede bir `footprint`                                                                                                         |
+| log, işaretler       | uygulamanın user id'siyle, başlangıçtan izlenen `logcat`: her süreci ve uzun bir çalıştırma da                                                  | simulator'ın kendi log deposu, sonda okunur                                                                                        |
+| crash'ler            | sistemin çıkış nedenleri ve dropbox                                                                                                             | `~/Library/Logs/DiagnosticReports`                                                                                                 |
+| saat                 | `adb shell date`, her uçta 8 okumanın en kısası                                                                                                 | bu Mac'inki                                                                                                                        |
+
+**Uygulamaya maliyeti.** Okuduklarının hiçbiri uygulamaya sormaz: diğer ölçümlerin belleği okuduğu `dumpsys meminfo`, uygulamanın kendi thread'lerinde yanıt vermesini ister ve 5 saniyede bir okunduğunda bir emulator'da fixture listesinin kaydırılırken p95 frame süresini 22 ms'den 38 ms'ye çıkardı; bu yüzden izlenen bir çalıştırmanın Android'deki `memory_kb`'si anonim bellek ve swap'tir. Olduğu gibi okunan izlemenin tamamı, o p95'te emulator'ın çalıştırmadan çalıştırmaya kendi dağılımının gösterebileceği hiçbir değişiklik bırakmadı. Sayılar ve neyi ayırt edemedikleri [kanıtlarda](perf-evidence.tr.md#başka-bir-runnerın-testleri).
+
+Bir iPhone bu yolla izlenmez: `appdyno measure` onu reddeder, çünkü üzerinde hiçbir şey yokken frame'leri, CPU'su ve belleği buradan okunamaz. Bir cihazın vermediği bir sayı, nedeniyle birlikte `measure.json`'da, `verdict.txt`'de ve sayfada dışarıda bırakılır, asla 0 olarak yazılmaz. Çalıştırma başladığında çalışmayan bir uygulama başladığı andan itibaren izlenir; runner'ın kurduğu ya da yeniden kurduğu bir uygulama yeni user id'siyle izlenir.
+
+**Saklananlar.** `--scenario` ile sonuna ulaşan her span, görüldüğü yerde `wrap.<span>.active_ms`, `.response_p50_ms`, `.response_p95_ms`, `.frames_p95_ms`, `.frozen` ve `.memory_kb` saklar; span her geldiğinde bir örnek, `source: measure` altında. Asla bir span'in çoğu runner'a ait olan duvar saati süresini, ne de beklemesini. Yalnızca çalıştırmanın sonuyla kapanan bir span hiçbir şey saklamaz, çünkü sayıları yarıda kesilmiş bir aralığındır.
+
+Bunun nasıl ve hangi cihazlarda sınandığı: [kanıtlar](perf-evidence.tr.md#başka-bir-runnerın-testleri).
+
 ## Tek bir zaman çizelgesi
 
 Bir zaman çizelgesi bir yolculukta olanları tek bir saatte, tek bir HTML dosyasında toplar: video, dokunuşlar, adımlar, kareler, istekler, trafik, log ve bellek. Yavaş bir kareye tıklayın, video çevresindeki istekler ve log satırlarıyla birlikte o ana gider. Dosya sunucusuz ve ağsız açılır ve birine gönderilebilir.

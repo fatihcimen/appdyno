@@ -283,6 +283,29 @@ A step named with `as=checkout.submit` has `journey.checkout.submit.<what>` in p
 
 How this was checked, and on which devices: [the evidence](perf-evidence.md#a-journey).
 
+## Another runner's tests
+
+`appdyno measure -- <command>`, and `record_session` `measure` through the server, watch an app with nothing of appdyno's on its device: no agent, no runner, no probe in the app, and no claim, so another runner's UI tests have the device to themselves. Every source is read from this Mac, and none of them opens the device. [The guide](../guides/performance.md#tests-you-already-have) says how to run one.
+
+| number, row          | Android                                                                                                                     | iOS simulator                                                                                                                     |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| frames               | Perfetto's frame timeline, one trace for the run written into its file as it goes: each frame the app drew, from Android 12 | each time the simulator's screen changed, as CoreSimulator calls back: the frames something drew, the app's or what draws over it |
+| frozen frames        | from the frames                                                                                                             | not seen: a change says when, not how long its frame took, and a frozen frame reads as a still screen                             |
+| input, `response_ms` | each input event the app was handed, whoever made it                                                                        | not seen                                                                                                                          |
+| CPU                  | `/proc/<pid>/stat` each second                                                                                              | `ps` each second                                                                                                                  |
+| memory               | `RssAnon` and `VmSwap` of `/proc/<pid>/status` every 5 s: anonymous memory and its swap, not PSS                            | `footprint` every 5 s                                                                                                             |
+| log, marks           | `logcat` by the app's user id, followed from the start, so every process of it and a long run alike                         | the simulator's own log store, read at the end                                                                                    |
+| crashes              | the system's exit reasons and dropbox                                                                                       | `~/Library/Logs/DiagnosticReports`                                                                                                |
+| clock                | `adb shell date`, the shortest of 8 reads at each end                                                                       | this Mac's                                                                                                                        |
+
+**What it costs the app.** Nothing it reads asks the app: `dumpsys meminfo`, which the other measures read memory by, has the app answer on its own threads, and every 5 s it took the p95 frame time of the fixture's list under scrolling from 22 ms to 38 ms on an emulator, which is why a watched run's `memory_kb` on Android is anonymous memory and swap. Read as it is, the whole watch left no change in that p95 that the emulator's own run-to-run spread could show. [The evidence](perf-evidence.md#another-runners-tests) has the numbers and what they cannot resolve.
+
+An iPhone is not watched this way: `appdyno measure` refuses one, as with nothing on it its frames, CPU and memory cannot be read here. A number a device does not give is left out with its reason in `measure.json`, in `verdict.txt` and on the page, never written as 0. An app that is not running when the run begins is watched from when it starts, and one the runner installs or reinstalls is followed by its new user id.
+
+**What is kept.** With `--scenario`, each span that came to an end keeps `wrap.<span>.active_ms`, `.response_p50_ms`, `.response_p95_ms`, `.frames_p95_ms`, `.frozen` and `.memory_kb`, where each was seen, as one sample a time the span came, under `source: measure`. Never a span's wall time, which is mostly the runner's, nor its waiting. A span closed only by the run's end keeps nothing, as its numbers are of a stretch cut short.
+
+How this was checked, and on which devices: [the evidence](perf-evidence.md#another-runners-tests).
+
 ## One timeline
 
 A timeline puts what happened in a journey on one clock, in one HTML file: the video, touches, steps, frames, requests, traffic, the log and memory. Click a slow frame and the video goes to that moment, with the requests and the log lines around it. The file opens with no server and no network, and can be sent to someone.

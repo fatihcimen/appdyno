@@ -71,8 +71,15 @@ const spanTitle = (m: MarkedSpan) =>
 
 /** A wrapped run's spans, a few rows deep as they nest, and the stretches its app was at work. */
 function spanLanes(t: Timeline, p: Plot) {
-  const { spans, busy } = t;
+  const { spans, busy, crashes } = t;
   return [
+    ...(crashes
+      ? [
+          lane('Crashes', crashes, () =>
+            crashes.marks.map((m) => span(p, m, 'late', 4, HEIGHT - 8, m.name)).join(''),
+          ),
+        ]
+      : []),
     ...(spans
       ? [
           lane('Spans', spans, () =>

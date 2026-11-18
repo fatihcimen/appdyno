@@ -32,9 +32,7 @@ const own = new Set(
  * Names that are no variable but a word a person writes, which no command reads yet: each stays until a page says it,
  * and is a name the sources use.
  */
-const UNREAD: Record<string, string> = {
-  APPDYNO_MARK: "a test's or an app's mark of a span, in its log or its output",
-};
+const UNREAD: Record<string, string> = {};
 
 describe('an environment variable the sources name', () => {
   it('is said in the docs, or is in the table of those that are appdyno’s own', () => {

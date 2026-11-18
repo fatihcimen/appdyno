@@ -21,6 +21,7 @@ import { pushOps } from './push.js';
 import { reactNativeOps } from './reactnative.js';
 import { readOps } from './read.js';
 import { recordOps } from './record.js';
+import { measureOps } from './watch/measure-op.js';
 import type { reportFor } from './report.js';
 import { settingOps } from './settings.js';
 import type { Steps } from './steps.js';
@@ -54,6 +55,7 @@ export const piecesOf = (
     ...inspectorOps(ctx),
     ...handoffOps(ctx),
     ...report.ops(),
+    ...measureOps(ctx),
     ...networkOps(ctx),
     ...webOps(ctx),
     ...reactNativeOps(ctx),

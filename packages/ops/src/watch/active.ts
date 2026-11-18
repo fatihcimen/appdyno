@@ -36,7 +36,7 @@ export type MeasuredSpan = RunSpan & {
   frozen?: number;
   /** The most the app held in a reading inside the span. */
   memoryKb?: number;
-  absent: Partial<Record<'active' | 'response' | 'frames' | 'memory', string>>;
+  absent: Partial<Record<'active' | 'response' | 'frames' | 'frozen' | 'memory', string>>;
 };
 
 /** Over this share of one core the app is at work, whether or not it draws. */
@@ -94,8 +94,11 @@ function responses(input: InputMark[], drawn: Stretch[]) {
   });
 }
 
+/** Why the run never had a reading of `field`: one it had elsewhere says nothing of why a span had none. */
 const reason = (w: Watched, field: 'cpuPercent' | 'memoryMb') =>
-  w.samples.findLast((s) => s.absent?.[field])?.absent?.[field];
+  w.samples.some((s) => s[field] !== undefined)
+    ? undefined
+    : w.samples.findLast((s) => s.absent?.[field])?.absent?.[field];
 
 function responseOf(marks: FrameMarks | undefined, drawn: Stretch[], s: Stretch) {
   if (!marks) return { why: 'no frames' };
@@ -132,7 +135,8 @@ export function measureSpans(spans: RunSpan[], w: Watched): MeasuredSpan[] {
       f.at >= s.at && f.at < s.end ? [f.ms] : [],
     );
     // a span the app drew nothing in froze nothing, and has no slowest frames
-    if (marks) out.frozen = times.filter((ms) => ms >= FROZEN_FRAME_MS).length;
+    if (marks?.untimed) absent.frozen = marks.untimed;
+    else if (marks) out.frozen = times.filter((ms) => ms >= FROZEN_FRAME_MS).length;
     if (times.length) out.framesP95Ms = Math.round(quantile(times, 0.95));
     else absent.frames = noFrames ?? 'no frame in this span';
     const response = responseOf(marks, drawn, s);
