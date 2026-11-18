@@ -19,7 +19,11 @@ android {
         versionCode = 1
         versionName = "0.1.0"
         ndk { abiFilters += listOf("arm64-v8a", "x86_64") }
+        // the platform's own runner, which `am instrument -r` reports case by case: a runner that is not appdyno's
+        testInstrumentationRunner = "android.test.InstrumentationTestRunner"
     }
+    useLibrary("android.test.runner")
+    useLibrary("android.test.base")
     externalNativeBuild {
         cmake {
             path = file("src/main/cpp/CMakeLists.txt")

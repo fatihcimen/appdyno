@@ -12,9 +12,20 @@ func fixtureCost(_ name: String) -> Double? {
     return kept > 0 ? kept : nil
 }
 
+/// `APPDYNO_MARK <id> begin` and `end` in the app's log around a sleep of `ms`, off the main thread: a span of a known
+/// length on the device's own clock, for `appdyno measure --marks log`.
+func markAround(_ id: String, ms: UInt32) {
+    DispatchQueue.global(qos: .userInitiated).async {
+        linkLog.log("APPDYNO_MARK \(id, privacy: .public) begin")
+        usleep(ms * 1000)
+        linkLog.log("APPDYNO_MARK \(id, privacy: .public) end")
+    }
+}
+
 /// The iOS fixture: the same screens as the Android one, where the platform has them.
 /// `appdyno-fixture://open/<screen>` opens a screen directly; `appdyno-fixture://log/<text>` writes `<text>` to the
-/// app's log, a line a phone's log reader can be checked against with the app left running. `APPDYNO_FIXTURE_SCREEN`
+/// app's log, a line a phone's log reader can be checked against with the app left running;
+/// `appdyno-fixture://mark/<id>/<ms>` marks a span of `ms` there. `APPDYNO_FIXTURE_SCREEN`
 /// names the screen a start shows first, as an app whose first screen is its carousel.
 @main
 struct FixtureApp: App {
@@ -41,6 +52,9 @@ struct FixtureApp: App {
                 if url.host == "open", let key = url.pathComponents.last { path = [key] }
                 // public: a phone's log shows an NSLog line, or a string not marked so, as `<private>`
                 if url.host == "log" { linkLog.log("appdyno-fixture log \(url.lastPathComponent, privacy: .public)") }
+                if url.host == "mark", url.pathComponents.count == 3, let ms = UInt32(url.lastPathComponent) {
+                    markAround(url.pathComponents[1], ms: ms)
+                }
                 if url.host == "cost", url.pathComponents.count == 3, let ms = Double(url.lastPathComponent) {
                     UserDefaults.standard.set(ms, forKey: "cost_\(url.pathComponents[1])")
                     UserDefaults.standard.synchronize()

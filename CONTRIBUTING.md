@@ -70,7 +70,7 @@ Perfetto's trace processor, which reads Android's traces, is pinned in `packages
 The suites in `device-tests` run on a real emulator, simulator or phone, and you name it. There is never a default device, because other devices may be attached. Build the agent, the fixture apps and the iOS runner, install the Android fixtures, then run the suites:
 
 ```sh
-(cd android && ./gradlew :agent:assembleDebug :netprobe:assembleRelease :fixture:assembleDebug :push-fixture:assembleDebug)
+(cd android && ./gradlew :agent:assembleDebug :netprobe:assembleRelease :fixture:assembleDebug :fixture:assembleDebugAndroidTest :push-fixture:assembleDebug)
 adb -s <serial> install -r -g android/fixture/build/outputs/apk/debug/fixture-debug.apk
 adb -s <serial> install -r -g android/push-fixture/build/outputs/apk/debug/push-fixture-debug.apk
 (cd ios && xcodebuild build-for-testing -project Appdyno.xcodeproj -scheme Runner \
@@ -78,7 +78,7 @@ adb -s <serial> install -r -g android/push-fixture/build/outputs/apk/debug/push-
 APPDYNO_ANDROID_SERIAL=<serial> APPDYNO_IOS_UDID=<udid> pnpm test:device
 ```
 
-Set only the variable of the device you have: `APPDYNO_ANDROID_SERIAL` for an emulator or an Android phone, `APPDYNO_IOS_UDID` for a simulator, and `APPDYNO_IPHONE_UDID` for an iPhone, which also needs the signing variables in [Tools](docs/reference/tools.md#reaching-a-phone). A suite whose device is not named skips. `pnpm test:device device-tests/smoke.test.ts` runs one file. The iOS build makes the runner and the fixture app, which each simulator suite installs. See `vitest.device.config.ts` and [the CI reference](docs/reference/ci.md), which also says which suites run where; `scripts/ci.sh` runs every check locally and records the results.
+Set only the variable of the device you have: `APPDYNO_ANDROID_SERIAL` for an emulator or an Android phone, `APPDYNO_IOS_UDID` for a simulator, and `APPDYNO_IPHONE_UDID` for an iPhone, which also needs the signing variables in [Tools](docs/reference/tools.md#reaching-a-phone). A suite whose device is not named skips. `pnpm test:device device-tests/smoke.test.ts` runs one file. The iOS build makes the runner and the fixture app, which each simulator suite installs. The fixture's own test cases, which `measure-wrap.test.ts` runs as a runner that is not appdyno, are its test APK on Android and `ios/FixtureTests` on iOS, which that suite builds. See `vitest.device.config.ts` and [the CI reference](docs/reference/ci.md), which also says which suites run where; `scripts/ci.sh` runs every check locally and records the results.
 
 Close the hub, the window of `appdyno hub` and of the Mac app, before a suite uses a device. A suite keeps its state in its own folder (`APPDYNO_STATE_DIR`) and the hub in the default one, so neither can read the other's token, and a device runs one agent at a time: whichever comes second stops with `AGENT_CONFLICT`. An open hub also takes any running emulator or simulator by itself, and can take a suite's device between two of its connections.
 

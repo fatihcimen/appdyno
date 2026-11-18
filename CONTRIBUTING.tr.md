@@ -70,7 +70,7 @@ Android'in trace'lerini okuyan Perfetto trace processor'ı `packages/driver-andr
 `device-tests` içindeki suite'ler gerçek bir emulator'da, simulator'da ya da telefonda çalışır ve onun adını siz verirsiniz. Hiçbir zaman varsayılan bir cihaz yoktur, çünkü başka cihazlar da bağlı olabilir. Ajanı, fixture uygulamalarını ve iOS runner'ını derleyin, Android fixture'larını kurun, sonra suite'leri çalıştırın:
 
 ```sh
-(cd android && ./gradlew :agent:assembleDebug :netprobe:assembleRelease :fixture:assembleDebug :push-fixture:assembleDebug)
+(cd android && ./gradlew :agent:assembleDebug :netprobe:assembleRelease :fixture:assembleDebug :fixture:assembleDebugAndroidTest :push-fixture:assembleDebug)
 adb -s <serial> install -r -g android/fixture/build/outputs/apk/debug/fixture-debug.apk
 adb -s <serial> install -r -g android/push-fixture/build/outputs/apk/debug/push-fixture-debug.apk
 (cd ios && xcodebuild build-for-testing -project Appdyno.xcodeproj -scheme Runner \
@@ -78,7 +78,7 @@ adb -s <serial> install -r -g android/push-fixture/build/outputs/apk/debug/push-
 APPDYNO_ANDROID_SERIAL=<serial> APPDYNO_IOS_UDID=<udid> pnpm test:device
 ```
 
-Yalnızca elinizdeki cihazın değişkenini ayarlayın: bir emulator ya da Android telefon için `APPDYNO_ANDROID_SERIAL`, bir simulator için `APPDYNO_IOS_UDID`, bir iPhone için `APPDYNO_IPHONE_UDID`; sonuncusu [Araçlar](docs/reference/tools.tr.md#bir-telefona-ulaşmak) sayfasındaki imzalama değişkenlerini de ister. Cihazı adlandırılmamış bir suite atlanır. `pnpm test:device device-tests/smoke.test.ts` tek bir dosyayı çalıştırır. iOS derlemesi runner'ı ve her simulator suite'inin kurduğu fixture uygulamasını yapar. Bkz. `vitest.device.config.ts` ve hangi suite'in nerede çalıştığını da söyleyen [CI başvurusu](docs/reference/ci.tr.md); `scripts/ci.sh` her kontrolü yerelde çalıştırır ve sonuçları kaydeder.
+Yalnızca elinizdeki cihazın değişkenini ayarlayın: bir emulator ya da Android telefon için `APPDYNO_ANDROID_SERIAL`, bir simulator için `APPDYNO_IOS_UDID`, bir iPhone için `APPDYNO_IPHONE_UDID`; sonuncusu [Araçlar](docs/reference/tools.tr.md#bir-telefona-ulaşmak) sayfasındaki imzalama değişkenlerini de ister. Cihazı adlandırılmamış bir suite atlanır. `pnpm test:device device-tests/smoke.test.ts` tek bir dosyayı çalıştırır. iOS derlemesi runner'ı ve her simulator suite'inin kurduğu fixture uygulamasını yapar. Fixture'ın, `measure-wrap.test.ts` suite'inin appdyno olmayan bir runner olarak çalıştırdığı kendi test case'leri Android'de test APK'sı, iOS'ta ise o suite'in derlediği `ios/FixtureTests`'tir. Bkz. `vitest.device.config.ts` ve hangi suite'in nerede çalıştığını da söyleyen [CI başvurusu](docs/reference/ci.tr.md); `scripts/ci.sh` her kontrolü yerelde çalıştırır ve sonuçları kaydeder.
 
 Bir suite bir cihazı kullanmadan önce hub'ı, yani `appdyno hub`'ın ve Mac uygulamasının penceresini kapatın. Bir suite durumunu kendi klasöründe (`APPDYNO_STATE_DIR`), hub ise varsayılan klasörde tutar; bu yüzden hiçbiri diğerinin token'ını okuyamaz ve bir cihazda aynı anda tek bir ajan çalışır: ikinci gelen `AGENT_CONFLICT` ile durur. Açık bir hub ayrıca çalışan her emulator'ı ve simulator'ı kendiliğinden alır; bir suite'in cihazını da iki bağlantısı arasında alabilir.
 

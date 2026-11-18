@@ -119,7 +119,7 @@ step lint mise exec -- pnpm lint
 step lint-native mise exec -- scripts/lint-native.sh
 step typecheck mise exec -- pnpm typecheck
 step unit mise exec -- pnpm test
-step agent zsh -c 'cd android && mise exec -- ./gradlew --console=plain :agent:testDebugUnitTest :agent:assembleDebug :netprobe:assembleRelease :fixture:assembleDebug :push-fixture:assembleDebug'
+step agent zsh -c 'cd android && mise exec -- ./gradlew --console=plain :agent:testDebugUnitTest :agent:assembleDebug :netprobe:assembleRelease :fixture:assembleDebug :fixture:assembleDebugAndroidTest :push-fixture:assembleDebug'
 step build mise exec -- pnpm build
 # the runner's platform-independent core (Xcode's Swift: the command line tools have no XCTest; skipped
 # where there is no Xcode)
