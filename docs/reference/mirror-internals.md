@@ -209,6 +209,7 @@ What it takes:
 | `network`    | The capture, what it saw and the ways the device has.         |
 | `note`       | A line for a person.                                          |
 | `pair`       | The other device of a pair.                                   |
+| `path`       | Where a device's goal stands, or which goal is open there.    |
 | `perf`       | Live numbers.                                                 |
 | `poke`       | What a test does to the window, as a person would.            |
 | `quit`       | Close and exit.                                               |

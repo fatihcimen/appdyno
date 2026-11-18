@@ -1,4 +1,5 @@
 // The hub's parts, for the files it is split across.
+#import "Paths.h"
 #import "Place.h"
 #import "Window.h"
 
@@ -43,6 +44,10 @@ NSArray<NSString *> *MVNamedParts(NSString *name);
   MVHelpPane *_help;
   MVConnectPane *_connect;
   MVToolsPane *_tools;
+  MVGoalsPane *_goals;
+  MVPathPane *_path;
+  /// The device a goal was just asked to open on: its answer stands that device up.
+  NSString *_pathOpening;
   MVPlace *_connectPlace;
   BOOL _placeByItself;
   NSString *_opening;

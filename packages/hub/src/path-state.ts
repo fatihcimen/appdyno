@@ -50,7 +50,7 @@ export type AppLook = {
 };
 
 /** A session's look at an app: a device that gives no process id says only that it runs. */
-export const lookOf = (s: Session): AppLook => ({
+export const lookOf = (s: Pick<Session, 'device'>): AppLook => ({
   pid: async (app) =>
     s.device.appPid
       ? s.device.appPid(app)
@@ -275,6 +275,7 @@ export function viewOf(s: PathState, kind?: DeviceKind): PathView {
         optional: st.optional === true,
         done: st.done(s),
         ...(said && { said }),
+        ...(st.pane && { pane: st.pane }),
         ...(needs &&
           kind && {
             seen: {

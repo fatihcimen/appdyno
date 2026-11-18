@@ -8,6 +8,7 @@ import {
   type ViewerSaid,
 } from '@appdyno/core';
 import { hubChoices, HubList, NOTHING_MADE, problemOf } from './hub-list.js';
+import { hubPaths } from './hub-paths.js';
 import { HubRoom } from './hub-room.js';
 import { Parent } from './parent.js';
 import {
@@ -138,8 +139,10 @@ export async function runHub(ctx: ServerContext, o: HubRun): Promise<number> {
     windowUp: (serial) => room.windowUp(serial),
     tell: (m) => link.send(m),
   });
+  const paths = hubPaths(ctx, (m) => link.send(m));
   const acts: { [A in HubAsk['action']]: (m: ViewerHubAsk<A>) => unknown } = {
-    select: (m) => room.select(m),
+    // the device chosen is the one whose goal the window shows
+    select: (m) => Promise.all([room.select(m), paths.watch(m.serial)]),
     open: (m) => room.open(m),
     pair: (m) => room.pair(m),
     close: (m) => room.close(m),
@@ -171,6 +174,7 @@ export async function runHub(ctx: ServerContext, o: HubRun): Promise<number> {
     },
     clients: (m) => o.services?.act(m, (said) => link.send({ op: 'clients', ...said })),
     notices: (m) => setNotices(m.on),
+    path: (m) => paths.ask(m),
   };
   let leaving = false;
   let windowGone = false;
@@ -217,7 +221,10 @@ export async function runHub(ctx: ServerContext, o: HubRun): Promise<number> {
   process.on('SIGTERM', onStop);
   // what stands here has its file in this pid's name, and with no handler this signal ends the process
   process.on(FOCUS_SIGNAL, parent.raise);
-  const timer = setInterval(() => void list.refresh().catch(() => undefined), POLL_MS);
+  const timer = setInterval(() => {
+    void list.refresh().catch(() => undefined);
+    void paths.refresh().catch(() => undefined);
+  }, POLL_MS);
   await list.refresh().catch((e: unknown) => o.log(e instanceof Error ? e.message : String(e)));
   await new Promise<void>((done) => {
     ended = done;

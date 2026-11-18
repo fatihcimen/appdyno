@@ -105,7 +105,7 @@ static NSArray<NSDictionary *> *sections(BOOL fromApp) {
   for (NSView *view in _index.arrangedSubviews) [view removeFromSuperview];
   _rows = [NSMutableDictionary dictionary];
   _sectionViews = [NSMutableArray array];
-  [_column addArrangedSubview:MVPlaceHead(@"wrench.and.screwdriver", MVHueTile(2), @"Tools", @"What a terminal would do, from here: measure, compare, record and report.")];
+  [_column addArrangedSubview:MVPlaceHead(@"wrench.and.screwdriver", MVHueTile(3), @"Tools", @"What a terminal would do, from here: measure, compare, record and report.")];
   [_column addArrangedSubview:[self subjectCard]];
   [sections(_fromApp) enumerateObjectsUsingBlock:^(NSDictionary *section, NSUInteger at, __unused BOOL *stop) {
     NSStackView *rows = MVPlaceColumn(@[], 0);

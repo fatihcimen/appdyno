@@ -332,6 +332,8 @@ void MVGiveWay(NSSplitViewItem *item, BOOL narrow, BOOL *gaveWay);
 @property(nonatomic, nullable) NSView *place;
 /// What lies over a device for a moment.
 @property(nonatomic, nullable) NSView *note;
+/// A goal's steps, at the side of what stands in it.
+@property(nonatomic, nullable) NSView *path;
 @end
 
 typedef NS_ENUM(NSInteger, MVShow) { MVShowBehind,

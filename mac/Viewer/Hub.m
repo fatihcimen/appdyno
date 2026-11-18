@@ -15,6 +15,7 @@ static const double kSidebar = 260;
 // a window's three buttons stand above the sidebar's first line
 static const double kBelowLights = 46;
 static const double kNoteGap = 10;
+static const double kPathWide = 340;
 /// The kinds a person folded in the sidebar.
 static NSString *const kFoldsKept = @"foldedKinds";
 
@@ -57,19 +58,23 @@ static NSString *stateWords(NSDictionary *device) {
 - (void)layout {
   [super layout];
   NSArray<NSView *> *stages = self.stages;
+  // a goal's steps stand at the leading side, and only beside a device
+  BOOL steps = self.path && !self.place && stages.count > 0;
   // what the room says of itself stands only while nothing else does
   for (NSView *view in self.subviews)
-    view.hidden = self.place ? view != self.place : view != self.note && ![stages containsObject:view] && stages.count > 0;
+    view.hidden = self.place ? view != self.place : view == self.path ? !steps
+                                                                      : view != self.note && ![stages containsObject:view] && stages.count > 0;
   // the room runs on under the sidebar and the Inspector, and the end stages take that too, for their backdrops
   NSEdgeInsets under = self.safeAreaInsets;
-  double all = self.bounds.size.width, wide = (all - under.left - under.right) / MAX(stages.count, 1);
+  double all = self.bounds.size.width, from = under.left + (steps ? kPathWide : 0), wide = (all - from - under.right) / MAX(stages.count, 1);
   self.place.frame = NSMakeRect(under.left, 0, all - under.left - under.right, self.bounds.size.height);
   // a band of its own: what is said never lies on the device
   NSSize note = self.note.fittingSize;
   double band = self.note ? under.top + note.height + 2 * kNoteGap : 0;
   self.note.frame = NSMakeRect(under.left + (all - under.left - under.right - note.width) / 2, self.bounds.size.height - under.top - note.height - kNoteGap, note.width, note.height);
+  self.path.frame = NSMakeRect(under.left, 0, steps ? kPathWide : 0, self.bounds.size.height - band);
   [stages enumerateObjectsUsingBlock:^(NSView *stage, NSUInteger i, __unused BOOL *stop) {
-    double left = i == 0 ? 0 : under.left + i * wide, right = i + 1 == stages.count ? all : under.left + (i + 1) * wide;
+    double left = i == 0 && !steps ? 0 : from + i * wide, right = i + 1 == stages.count ? all : from + (i + 1) * wide;
     stage.frame = NSMakeRect(left, 0, right - left, self.bounds.size.height - band);
   }];
 }
@@ -282,6 +287,7 @@ static NSString *stateWords(NSDictionary *device) {
 - (void)tellChosen:(nullable NSString *)serial {
   if (_chosen == serial || [_chosen isEqual:serial]) return;
   _chosen = serial;
+  [self standPath:NO];
   MVEmit(serial ? @{@"op": @"hub", @"action": @"select", @"serial": serial} : @{@"op": @"hub", @"action": @"select"});
 }
 

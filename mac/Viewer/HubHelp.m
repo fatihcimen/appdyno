@@ -48,7 +48,8 @@ static NSArray<NSDictionary *> *cards(void) {
       @"symbol": @"hand.tap",
       @"does": MVWord(@"Changes the device: it taps and types as you would."),
       @"tools": @"tap_screen, type_text, take_screenshot",
-      @"kinds": @[@"acts", @"picture"]},
+      @"kinds": @[@"acts", @"picture"],
+      @"follow": @YES},
     @{@"goal": MVWord(@"Measure launch"),
       @"symbol": @"timer",
       @"does": MVWord(@"Restarts the app: a cold launch starts from closed."),
@@ -58,12 +59,14 @@ static NSArray<NSDictionary *> *cards(void) {
       @"symbol": @"chart.line.downtrend.xyaxis",
       @"does": MVWord(@"Restarts the app: it measures again, then looks at where the time went."),
       @"tools": @"compare_performance, measure_performance",
-      @"kinds": @[@"long"]},
+      @"kinds": @[@"long"],
+      @"follow": @YES},
     @{@"goal": MVWord(@"Compare two builds"),
       @"symbol": @"square.split.2x1",
       @"does": MVWord(@"Changes the device: it installs each build, and restarts the app to measure it."),
       @"tools": @"manage_app, measure_performance, compare_performance",
-      @"kinds": @[@"long", @"acts"]},
+      @"kinds": @[@"long", @"acts"],
+      @"follow": @YES},
   ];
 }
 
@@ -80,7 +83,7 @@ static NSArray<NSDictionary *> *cards(void) {
     _prompts = [NSMutableArray array];
     _cardNotes = [NSMutableArray array];
     _checks = MVPlaceColumn(@[], 6);
-    NSView *head = MVPlaceHead(@"questionmark.circle", MVHueTile(4), @"Help", @"What to ask for, what each word means, and what to do when something fails.");
+    NSView *head = MVPlaceHead(@"questionmark.circle", MVHueTile(5), @"Help", @"What to ask for, what each word means, and what to do when something fails.");
     NSStackView *column = MVPlaceColumn(@[head, [self about], [self prompts], [self meanings], [self failing]], kBetweenSections);
     NSScrollView *page = MVPlacePage(column);
     page.frame = self.bounds;
@@ -113,6 +116,8 @@ static NSArray<NSDictionary *> *cards(void) {
   MVAccentButton *copy = (MVAccentButton *)MVPlaceButton(@"Copy", [NSString stringWithFormat:@"copyPrompt:%lu", (unsigned long)at], self, @selector(copyPrompt:));
   copy.hue = MVHue((NSInteger)at);
   [head addView:[NSView new] inGravity:NSStackViewGravityTrailing];
+  // a prompt that is a goal of Goals leads there too, for a person to follow it step by step
+  if (card[@"follow"]) [head addView:MVPlaceButton(@"Follow the Goal", [NSString stringWithFormat:@"followGoal:%lu", (unsigned long)at], self, @selector(followGoal:)) inGravity:NSStackViewGravityTrailing];
   [head addView:copy inGravity:NSStackViewGravityTrailing];
   NSTextField *prompt = MVParagraph(@"", MVStyleBody);
   // a prompt is said whole where it is made, with the device's and the app's names as they are
@@ -124,6 +129,10 @@ static NSArray<NSDictionary *> *cards(void) {
   NSTextField *does = MVParagraph(card[@"does"], MVStyleSub);
   NSTextField *tools = MVParagraph(MVFormat(@"Tools: %@", @[card[@"tools"]]), MVStyleSub);
   return MVCard(MVPlaceColumn(@[head, prompt, does, tools, notes], 6), 12);
+}
+
+- (void)followGoal:(id)sender {
+  if (self.onPlace) self.onPlace(@"Goals");
 }
 
 - (void)fillDevice:(nullable NSDictionary *)device app:(nullable NSString *)app {

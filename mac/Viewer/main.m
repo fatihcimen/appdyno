@@ -7,6 +7,7 @@
 //   appdyno-viewer --hub [--focus] [--notices-off]   the window of `appdyno hub`, whose stages stand in its room
 //   appdyno-viewer --selftest [fixtures dir]        a test build only, as what follows
 //   appdyno-viewer --encode <h264|hevc> <frames>
+#import "Paths.h"
 #import "Place.h"
 #ifdef MV_SELFTEST
 #import "SelfTest.h"
@@ -169,6 +170,7 @@ NSDictionary<NSString *, Class> *MVSourceClasses(void) {
 - (void)handleHub:(NSString *)op message:(NSDictionary *)m {
   if ([op isEqual:@"hub"]) return [_hub show:m];
   if ([op isEqual:@"clients"]) return [_hub showClients:m];
+  if ([op isEqual:@"path"]) return [_hub showPath:m];
   if ([op isEqual:@"note"]) return [_hub sayNote:m[@"text"] ?: @""];
   if ([op isEqual:@"poke"]) return [_hub poke:m];
   if ([op isEqual:@"snapshot"]) {

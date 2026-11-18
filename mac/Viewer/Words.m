@@ -22,6 +22,17 @@ static NSLocale *locale(void) {
   return [NSLocale localeWithLocaleIdentifier:turkish() ? @"tr_TR" : @"en_US"];
 }
 
+/// Each table in its order, but Help's: its rows with a `%@` are filled by name and never guessed from a label.
+static void eachTable(void (^take)(const MVWordRow *, size_t)) {
+  take(MVWordTable, MVWordCount);
+  take(MVWordTableClients, MVWordCountClients);
+  take(MVWordTableConnect, MVWordCountConnect);
+  take(MVWordTableDevice, MVWordCountDevice);
+  take(MVWordTablePanes, MVWordCountPanes);
+  take(MVWordTableMenus, MVWordCountMenus);
+  take(MVWordTablePaths, MVWordCountPaths);
+}
+
 /// What has no `%@` is found at once; what has one is a pattern, in the table's order, so a longer row may stand first.
 static NSDictionary<NSString *, NSString *> *exact(void) {
   static NSDictionary *words;
@@ -32,13 +43,8 @@ static NSDictionary<NSString *, NSString *> *exact(void) {
       for (size_t i = 0; i < count; i++)
         if (!strstr(table[i].en, "%@")) all[@(table[i].en)] = @(table[i].tr);
     };
-    take(MVWordTable, MVWordCount);
-    take(MVWordTableClients, MVWordCountClients);
     take(MVWordTableHelp, MVWordCountHelp);
-    take(MVWordTableConnect, MVWordCountConnect);
-    take(MVWordTableDevice, MVWordCountDevice);
-    take(MVWordTablePanes, MVWordCountPanes);
-    take(MVWordTableMenus, MVWordCountMenus);
+    eachTable(take);
     words = all;
   });
   return words;
@@ -71,12 +77,7 @@ static NSArray<NSArray *> *patterns(void) {
         if (english) [all addObject:@[english, @(table[i].tr)]];
       }
     };
-    take(MVWordTable, MVWordCount);
-    take(MVWordTableClients, MVWordCountClients);
-    take(MVWordTableConnect, MVWordCountConnect);
-    take(MVWordTableDevice, MVWordCountDevice);
-    take(MVWordTablePanes, MVWordCountPanes);
-    take(MVWordTableMenus, MVWordCountMenus);
+    eachTable(take);
     rows = all;
   });
   return rows;
@@ -92,12 +93,7 @@ static NSDictionary<NSString *, NSString *> *templates(void) {
       for (size_t i = 0; i < count; i++)
         if (strstr(table[i].en, "%@")) all[@(table[i].en)] = @(table[i].tr);
     };
-    take(MVWordTable, MVWordCount);
-    take(MVWordTableClients, MVWordCountClients);
-    take(MVWordTableConnect, MVWordCountConnect);
-    take(MVWordTableDevice, MVWordCountDevice);
-    take(MVWordTablePanes, MVWordCountPanes);
-    take(MVWordTableMenus, MVWordCountMenus);
+    eachTable(take);
     [all addEntriesFromDictionary:forms()];
     words = all;
   });

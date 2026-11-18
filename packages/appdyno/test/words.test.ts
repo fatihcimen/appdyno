@@ -5,10 +5,12 @@ import { must, NEEDS, notRunningLog } from '@appdyno/core';
 import { NO_RUNTIME, NOT_READY } from '@appdyno/driver-apple';
 import { ASKED, DATA_LOSS } from '@appdyno/ops';
 import {
+  CAPABILITY_WORDS,
   CREATE_REFUSED,
   NO_TOOLS,
   NOTHING_MADE,
   NOT_SHAKEN,
+  paths,
   SLOW,
   MEASURE_YOURS,
   PERSON_HINTS,
@@ -30,6 +32,7 @@ const rows = [
   'WordsDevice.m',
   'WordsPanes.m',
   'WordsMenus.m',
+  'WordsPaths.m',
 ]
   .flatMap((file) => [
     ...source(file).matchAll(/^\s*\{"((?:[^"\\]|\\.)*)", "((?:[^"\\]|\\.)*)"\},$/gm),
@@ -207,6 +210,24 @@ describe('the table of words', () => {
     expect(said.filter((w) => !known(w))).toEqual([]);
   });
 
+  it("has each goal's words, its steps' and what each step names, as the parent sends them", () => {
+    const said = [
+      ...paths.flatMap((p) => [
+        p.title,
+        ...p.steps.flatMap((st) => [st.title, st.why, st.doneWhen]),
+      ]),
+      ...Object.values(CAPABILITY_WORDS),
+      // what came of a step, its values as the parent fills them
+      'did not reproduce on replay',
+      'reproduced on replay: it failed',
+      'reproduced on replay: it failed, at step 3',
+      'stable',
+      'flaky, at step 2',
+      'failing',
+    ];
+    expect(said.filter((w) => !known(w))).toEqual([]);
+  });
+
   it('has what a recording says in the bar, as it comes', () => {
     const said = [
       'Saved to the Desktop: 4 steps',
@@ -233,7 +254,14 @@ describe('the table of words', () => {
   });
 
   it('has every sentence of the client and help panes, in whatever shape they are kept', () => {
-    const missed = ['HubClients.m', 'HubHelp.m', 'HubConnect.m', 'HubTools.m'].flatMap((file) =>
+    const missed = [
+      'HubClients.m',
+      'HubHelp.m',
+      'HubConnect.m',
+      'HubTools.m',
+      'HubGoals.m',
+      'PathPane.m',
+    ].flatMap((file) =>
       [...source(file).matchAll(/@"([A-Z][^"]* [^"]*)"/g)]
         .map((m) => must(m[1], 'a sentence'))
         .filter((word) => !known(word))

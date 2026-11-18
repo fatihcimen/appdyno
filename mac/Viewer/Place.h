@@ -142,6 +142,8 @@ NSString *MVSaid(NSDictionary *said);
 - (void)fillDevice:(nullable NSDictionary *)device app:(nullable NSString *)app;
 - (void)showNotes:(NSArray<NSDictionary *> *)notes;
 - (void)showDoctor:(NSArray<NSDictionary *> *)checks;
+/// A prompt's own goal, by the title of its place.
+@property(nonatomic, copy, nullable) void (^onPlace)(NSString *title);
 @end
 
 /// A step's picture: a plain phone and what to do on it, drawn here.

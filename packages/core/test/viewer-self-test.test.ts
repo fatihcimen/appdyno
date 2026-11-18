@@ -52,5 +52,7 @@ describe('the viewer, compiled by its first-use path', () => {
     expect(named).toContain('pixels: a size past the file is refused, unread');
     expect(named).toContain('stream: a frame over the limit ends it');
     expect(named).toContain('pasteboard: a viewer kept behind copies to a board of its own');
+    expect(named).toContain('flow: once saved, a name goes to the file the pane shows');
+    expect(named).toContain('steps: a state told ticks a step, and the next is now');
   }, 200_000);
 });

@@ -1,0 +1,153 @@
+// Goals and a goal's steps with no parent: what each real click asks of it, what a state it is told shows, and that no
+// word of the window's own is cut, in English or Turkish, at a narrow width.
+#import "Paths.h"
+#import "SelfTest.h"
+#import "Words.h"
+
+static NSMutableArray<NSDictionary *> *gSent;
+
+/// What the window last asked of a goal.
+static NSDictionary *asked(void) {
+  for (NSDictionary *m in gSent.reverseObjectEnumerator)
+    if ([m[@"action"] isEqual:@"path"]) return m;
+  return @{};
+}
+
+static NSMutableDictionary *step(NSString *id, NSString *title, NSString *pane, BOOL done) {
+  NSMutableDictionary *one = [@{@"id": id,
+                                @"title": title,
+                                @"why": @"The steps become a flow that replays.",
+                                @"doneWhen": @"a recording is open",
+                                @"person": @NO,
+                                @"optional": @NO,
+                                @"done": @(done)} mutableCopy];
+  if (pane) one[@"pane"] = pane;
+  return one;
+}
+
+/// A goal as the parent tells it, the first `done` steps done.
+static NSDictionary *goal(NSUInteger done) {
+  NSMutableArray *steps = [@[step(@"start", @"Start from a known place", @"apps", done > 0), step(@"keep", @"Keep the last seconds", nil, done > 1), step(@"record", @"Record what you do", @"flow", done > 2)] mutableCopy];
+  steps[0][@"seen"] = @{@"what": @"driving the app",
+                        @"verified": @YES,
+                        @"date": @"2026-11-17"};
+  NSMutableDictionary *replay = step(@"replay", @"Does it happen again", nil, YES);
+  replay[@"said"] = @"reproduced on replay: it failed, at step 3";
+  [steps addObject:replay];
+  NSMutableDictionary *why = step(@"why", @"Find why", nil, NO);
+  why[@"optional"] = @YES;
+  [steps addObject:why];
+  return @{@"path": @"reproduce_bug", @"title": @"Reproduce a bug", @"dir": @"/x/appdyno-repro/1", @"began": @"2026-11-18T10:00:00.000Z", @"steps": steps};
+}
+
+static NSString *states(MVPathPane *pane) {
+  return [[pane.items valueForKey:@"state"] componentsJoinedByString:@" "];
+}
+
+/// Nothing of the window's own words cut, made anew in each language in a window of that width, which never shows.
+static void checkFits(CGFloat wide, NSString *name, NSView * (^make)(void)) {
+  for (NSNumber *turkish in @[@NO, @YES]) {
+    MVTestTurkish(turkish.boolValue);
+    NSView *view = make();
+    NSWindow *window = [[NSWindow alloc] initWithContentRect:NSMakeRect(0, 0, wide, 900) styleMask:NSWindowStyleMaskBorderless backing:NSBackingStoreBuffered defer:YES];
+    window.releasedWhenClosed = NO;
+    window.contentView = view;
+    [window layoutIfNeeded];
+    NSMutableArray<NSString *> *found = [NSMutableArray array];
+    MVCutWords(view, view, found);
+    MVCheck([NSString stringWithFormat:@"goals: %@ cuts no word at %.0f wide, in %@", name, wide, turkish.boolValue ? @"Turkish" : @"English"], found.count == 0, [found componentsJoinedByString:@" | "]);
+  }
+  MVTestTurkish(NO);
+}
+
+static void checkPlace(MVHub *hub) {
+  MVPokeRow(hub, @"Goals");
+  MVPump(0.2);
+  MVCheckRowClick(@"goals: a real click on its row takes the room", [hub.placeShown isKindOfClass:MVGoalsPane.class], nil);
+  MVGoalsPane *goals = [hub valueForKey:@"_goals"];
+  NSButton *test = MVFindControl(goals, @"goal:make_regression_test");
+  MVCheck(@"goals: three cards, each with its Open", MVFindControl(goals, @"goal:reproduce_bug") && MVFindControl(goals, @"goal:check_slowdown") && test, nil);
+  MVCheck(@"goals: a test is made of a flow, and opens only once one is chosen", !test.enabled, nil);
+  [hub pokeClick:@"measure:flow"];
+  MVPump(0.1);
+  MVCheck(@"goals: a flow is picked in a panel, which a window kept behind does not open", [MVLastOpened() isEqual:@"flow panel"], MVLastOpened());
+  [hub pokeClick:@"measure:scroll"];
+  [hub pokeClick:@"goal:check_slowdown"];
+  MVPump(0.1);
+  NSDictionary *slow = asked();
+  MVCheck(@"goals: a slowdown opens on the device chosen, measured as chosen", [slow[@"do"] isEqual:@"open"] && [slow[@"path"] isEqual:@"check_slowdown"] && [slow[@"serial"] isEqual:@"u"] && [slow[@"measure"] isEqual:@"scroll"], slow.description);
+  [goals chooseFlow:@"/x/pay.flow" for:@"make_regression_test"];
+  [hub pokeClick:@"goal:make_regression_test"];
+  MVPump(0.1);
+  MVCheck(@"goals: a test opens with its flow", [asked()[@"flow"] isEqual:@"/x/pay.flow"], asked().description);
+  [hub showPath:@{@"serial": @"u", @"other": @"reproduce_bug", @"view": goal(1)}];
+  MVPump(0.1);
+  NSString *words = [[hub.parts valueForKey:@"text"] componentsJoinedByString:@"|"];
+  MVCheck(@"goals: another goal open on the device is said on the card, and the place stays", [words containsString:MVFormat(@"%@ is open on this device.", @[MVWord(@"Reproduce a bug")])] && hub.placeShown == goals, words);
+  [gSent removeAllObjects];
+  [hub pokeClick:@"reopen:make_regression_test"];
+  MVPump(0.1);
+  NSArray *both = [[gSent filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"action == 'path'"]] valueForKey:@"do"];
+  MVCheck(@"goals: Close It and Open This One closes the one open, then opens this", [both isEqual:@[@"close", @"open"]], [both description]);
+}
+
+static void checkSteps(MVHub *hub) {
+  MVPathPane *pane = [hub valueForKey:@"_path"];
+  [hub pokeClick:@"goal:reproduce_bug"];
+  MVPump(0.1);
+  [hub showPath:@{@"serial": @"u", @"view": goal(0)}];
+  MVPump(0.2);
+  MVCheck(@"steps: the goal just opened stands its device up, with its steps beside it", hub.placeShown == nil && [hub.chosen isEqual:@"u"] && ((MVRoomView *)hub.room).path == pane, hub.chosen);
+  MVCheck(@"steps: the first not done is now; done, later and the one to leave out read so", [states(pane) isEqual:@"now later later done later"], states(pane));
+  NSString *first = pane.items[0][@"detail"];
+  MVCheck(@"steps: the one now says why", [first containsString:MVSentence(@"The steps become a flow that replays.")], first);
+  MVCheck(@"steps: and that it is verified on this kind of device, with when", [first containsString:MVFormat(@"%@: verified on this kind of device, %@", @[MVWord(@"driving the app"), @"2026-11-17"])], first);
+  MVCheck(@"steps: what came of a step stands under it", [pane.items[3][@"detail"] isEqual:MVSentence(@"reproduced on replay: it failed, at step 3")], pane.items[3][@"detail"]);
+  MVCheck(@"steps: one that may be left out says so", [pane.items[4][@"title"] isEqual:MVFormat(@"%@ (optional)", @[MVWord(@"Find why")])], pane.items[4][@"title"]);
+  [hub showPath:@{@"serial": @"u", @"view": goal(1)}];
+  MVCheck(@"steps: a state told ticks a step, and the next is now", [states(pane) isEqual:@"done now later done later"], states(pane));
+  MVCheck(@"steps: a step done has no button left", !MVFindControl(pane, @"step:start") && MVFindControl(pane, @"step:record"), nil);
+  [(NSButton *)MVFindControl(pane, @"step:record") performClick:nil];
+  NSDictionary *did = asked();
+  MVCheck(@"steps: a step's button asks for that step of that goal on that device", [did[@"do"] isEqual:@"step"] && [did[@"step"] isEqual:@"record"] && [did[@"path"] isEqual:@"reproduce_bug"] && [did[@"serial"] isEqual:@"u"], did.description);
+  [hub showPath:@{@"serial": @"v", @"view": goal(3)}];
+  MVCheck(@"steps: a goal told of another device leaves these as they are", [states(pane) isEqual:@"done now later done later"], states(pane));
+  [(NSButton *)MVFindControl(pane, @"closeGoal") performClick:nil];
+  MVCheck(@"steps: Close Goal asks for it", [asked()[@"do"] isEqual:@"close"], asked().description);
+  [hub showPath:@{@"serial": @"u"}];
+  MVCheck(@"steps: a device with no goal has no steps beside it", ((MVRoomView *)hub.room).path == nil, nil);
+  MVPokeRow(hub, @"Goals");
+  MVPump(0.2);
+  [hub showPath:@{@"serial": @"u", @"view": goal(2)}];
+  MVCheck(@"steps: a goal told of while a place stands takes no one from it", [hub.placeShown isKindOfClass:MVGoalsPane.class], nil);
+  checkFits(340, @"a goal's steps", ^NSView * {
+    MVPathPane *fresh = [MVPathPane new];
+    [fresh show:goal(1) serial:@"u"];
+    return fresh;
+  });
+}
+
+void MVCheckPaths(void) {
+  MVPlaceBehind(YES);
+  gSent = [NSMutableArray array];
+  MVTapEmits(^(NSDictionary *message) {
+    [gSent addObject:message];
+  });
+  MVHub *hub = [[MVHub alloc] initWithShow:MVShowBehind poses:NO];
+  [hub show:@{@"devices": @[@{@"id": @"u", @"serial": @"u", @"kind": @"simulator", @"state": @"running", @"name": @"A Simulator"}]}];
+  MVPump(0.2);
+  MVCheck(@"goals: a device chosen has no steps beside it until the parent tells of its goal", [hub.chosen isEqual:@"u"] && ((MVRoomView *)hub.room).path == nil, hub.chosen);
+  checkPlace(hub);
+  checkSteps(hub);
+  MVPokeRow(hub, @"Help");
+  MVPump(0.2);
+  [hub pokeClick:@"followGoal:1"];
+  MVPump(0.2);
+  MVCheck(@"help: a prompt with a goal of its own leads to it", [hub.placeShown isKindOfClass:MVGoalsPane.class], nil);
+  checkFits(520, @"the place", ^NSView * {
+    MVGoalsPane *fresh = [MVGoalsPane new];
+    [fresh fillDevice:@{@"id": @"u", @"serial": @"u", @"kind": @"simulator", @"state": @"running", @"name": @"iPhone 17 Pro Max (26.5)"}];
+    return fresh;
+  });
+  MVTapEmits(nil);
+}

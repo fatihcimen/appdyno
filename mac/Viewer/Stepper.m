@@ -18,8 +18,9 @@ static const double kPulseSeconds = 1.4, kPulses = 3, kPulseGrows = 1.7, kPassed
   CAShapeLayer *_pulse;
 }
 
+/// On the line of its title, at its top: a step with words under its title is a taller row.
 - (NSRect)circle {
-  return NSMakeRect(NSMidX(self.bounds) - kRadius, NSMidY(self.bounds) - kRadius, 2 * kRadius, 2 * kRadius);
+  return NSMakeRect(NSMidX(self.bounds) - kRadius, NSMaxY(self.bounds) - kRowHigh / 2 - kRadius, 2 * kRadius, 2 * kRadius);
 }
 
 - (void)drawJoints {
@@ -79,7 +80,7 @@ static const double kPulseSeconds = 1.4, kPulses = 3, kPulseGrows = 1.7, kPassed
   _pulse.path = path;
   CGPathRelease(path);
   _pulse.bounds = CGRectMake(0, 0, 2 * kRadius, 2 * kRadius);
-  _pulse.position = CGPointMake(NSMidX(self.bounds), NSMidY(self.bounds));
+  _pulse.position = CGPointMake(NSMidX(self.circle), NSMidY(self.circle));
   _pulse.fillColor = NSColor.clearColor.CGColor;
   _pulse.strokeColor = color.CGColor;
   _pulse.lineWidth = kLine;
@@ -129,7 +130,7 @@ static const double kPulseSeconds = 1.4, kPulses = 3, kPulseGrows = 1.7, kPassed
 
 - (void)showItems:(NSArray<NSDictionary *> *)items {
   NSMutableArray<NSString *> *key = [NSMutableArray array];
-  for (NSDictionary *item in items) [key addObject:[NSString stringWithFormat:@"%@=%@", item[@"title"], item[@"state"]]];
+  for (NSDictionary *item in items) [key addObject:[NSString stringWithFormat:@"%@=%@=%@", item[@"title"], item[@"state"], item[@"detail"] ?: @""]];
   NSString *drawn = [key componentsJoinedByString:@"|"];
   // a look at a phone that changed nothing changes nothing, a pulse least of all
   if ([drawn isEqual:_drawn]) return;
@@ -146,16 +147,42 @@ static const double kPulseSeconds = 1.4, kPulses = 3, kPulseGrows = 1.7, kPassed
     mark.joinsUp = at > 0;
     mark.joinsDown = at + 1 < items.count;
     [mark.widthAnchor constraintEqualToConstant:kMarkWide].active = YES;
-    [mark.heightAnchor constraintEqualToConstant:kRowHigh].active = YES;
+    [mark.heightAnchor constraintGreaterThanOrEqualToConstant:kRowHigh].active = YES;
     BOOL now = [item[@"state"] isEqual:@"now"], later = [item[@"state"] isEqual:@"later"];
     NSTextField *words = MVText(item[@"title"], now ? MVStyleStrong : MVStyleBody);
     if (later) words.textColor = MVQuietColor();
-    NSStackView *line = [NSStackView stackViewWithViews:@[mark, words]];
+    NSStackView *line = [NSStackView stackViewWithViews:@[mark, [self wordsOf:item title:words]]];
     line.spacing = 8;
+    line.alignment = NSLayoutAttributeTop;
+    line.distribution = NSStackViewDistributionFill;
+    // the line that joins the marks runs the row's whole height
+    [mark.heightAnchor constraintEqualToAnchor:line.heightAnchor].active = YES;
     NSView *row = MVPlaceRow(line, item[@"end"] ? @[item[@"end"]] : @[]);
     [self addArrangedSubview:row];
     [row.widthAnchor constraintEqualToAnchor:self.widthAnchor].active = YES;
   }];
+}
+
+/// A title on the line of its mark, and what an item says under it: its `detail`, which wraps, and its `below`, a view.
+- (NSView *)wordsOf:(NSDictionary *)item title:(NSTextField *)title {
+  NSStackView *words = [NSStackView stackViewWithViews:@[title]];
+  words.orientation = NSUserInterfaceLayoutOrientationVertical;
+  words.alignment = NSLayoutAttributeLeading;
+  words.spacing = 4;
+  CGFloat inset = (kRowHigh - title.fittingSize.height) / 2;
+  words.edgeInsets = NSEdgeInsetsMake(inset, 0, inset, 0);
+  // it takes the row's width beside the mark, for what wraps under the title to wrap there
+  [words setHuggingPriority:NSLayoutPriorityDefaultLow forOrientation:NSLayoutConstraintOrientationHorizontal];
+  if ([item[@"detail"] length]) {
+    NSTextField *detail = MVParagraph(@"", MVStyleSub);
+    // said where it is made: an app's name in it stays as it came
+    MVHoldContent(detail);
+    detail.stringValue = item[@"detail"];
+    [words addArrangedSubview:detail];
+    [detail.widthAnchor constraintEqualToAnchor:words.widthAnchor].active = YES;
+  }
+  if (item[@"below"]) [words addArrangedSubview:item[@"below"]];
+  return words;
 }
 
 @end

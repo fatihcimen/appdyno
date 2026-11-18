@@ -152,3 +152,7 @@ void MVCheckNetworkFits(MVWindow *window, MVNetworkPane *pane) {
                @"hint": @"allow it by --allow-urls with example.org in it"}];
   MVCheck(@"refused: what a person's settings do not allow stays at the pane's foot with what would allow it", [pane.answer.said hasPrefix:@"a rule sends requests only to this Mac"] && [pane.answer.hint containsString:@"--allow-urls"] && MVStands(pane.answer, pane), pane.answer.hint);
 }
+
+void MVCutWords(NSView *view, NSView *pane, NSMutableArray<NSString *> *found) {
+  cut(view, pane, found);
+}

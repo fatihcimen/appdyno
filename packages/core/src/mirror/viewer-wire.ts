@@ -1,5 +1,6 @@
 import type { NetworkVia } from '../device-network.js';
 import type { Need } from './need.js';
+import type { PathAsk, PathTold } from './path-wire.js';
 import type { MotionWatch } from './port.js';
 
 /**
@@ -31,6 +32,7 @@ export const VIEWER_OPS = {
     'network',
     'note',
     'pair',
+    'path',
     'perf',
     'poke',
     'quit',
@@ -136,6 +138,7 @@ type HubAction =
   /** The app's switch for the notices of a device that waits for a person. */
   | { action: 'notices'; on: boolean }
   | { action: 'choices'; kind: string }
+  | PathAsk
   | {
       action: 'clients';
       /** What a Clients, Tools or Connect pane asks of the hub's services, with what it gives. */
@@ -371,6 +374,7 @@ export type ViewerOrder = Staged &
       }
     | { op: 'note'; text: string }
     | { op: 'pair'; both?: boolean; with?: string; failing?: string; ended?: boolean }
+    | PathTold
     | { op: 'perf'; sample: unknown; noise: unknown }
     | ({ op: 'poke' } & Poke)
     | { op: 'quit' }

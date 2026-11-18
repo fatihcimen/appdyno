@@ -32,7 +32,7 @@ const argumentsOf = (id: PathId) => {
 };
 
 /** Where a path keeps what it makes: in the project, else in the state folder where the server may write none there. */
-function folderFor(ctx: ServerContext, out: string) {
+export function folderFor(ctx: ServerContext, out: string) {
   const stamp = new Date().toISOString().replace(/[:.]/g, '-');
   try {
     return inside(ctx.policy, join(process.cwd(), out, stamp));

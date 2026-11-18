@@ -47,6 +47,10 @@ void MVCheckPerfPane(void);
 void MVCheckFlow(void);
 void MVCheckShell(void);
 void MVCheckPlaces(void);
+/// Goals, a goal's steps beside its device, and Help's way to them.
+void MVCheckPaths(void);
+/// Every word of the window's own under `view` that shows and is cut, or stands past `pane`'s edges.
+void MVCutWords(NSView *view, NSView *pane, NSMutableArray<NSString *> *found);
 void MVCheckConnect(void);
 /// The hub's sections of devices, their Start, and the sheet that makes one.
 void MVCheckHubDevices(void);

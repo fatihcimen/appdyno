@@ -77,7 +77,7 @@ static NSString *shownName(NSDictionary *row) {
     _awayGroup = MVPlaceColumn(@[MVText(@"Not on This Mac", MVStyleHeading), MVCard(MVPlaceColumn(@[_awayNames, MVParagraph(@"Open one once, and it comes up above.", MVStyleSub)], 2), 10)], 6);
     _hereGroup = [self group:@"On This Mac" rows:_here];
     _browserGroup = [self group:@"In a Browser" rows:_browser];
-    NSStackView *column = MVPlaceColumn(@[MVPlaceHead(@"sparkles", MVHueTile(3), @"AI Clients", @"Connect an AI app, and it can see and drive your devices."), _hereGroup, _awayGroup, _browserGroup, [self serverCard]], 8);
+    NSStackView *column = MVPlaceColumn(@[MVPlaceHead(@"sparkles", MVHueTile(4), @"AI Clients", @"Connect an AI app, and it can see and drive your devices."), _hereGroup, _awayGroup, _browserGroup, [self serverCard]], 8);
     [column setCustomSpacing:16 afterView:column.arrangedSubviews[0]];
     for (NSView *group in @[_hereGroup, _awayGroup, _browserGroup]) [column setCustomSpacing:16 afterView:group];
     NSScrollView *page = MVPlacePage(column);

@@ -1,4 +1,4 @@
-// The hub's two places: how a person comes to AI Clients and Help, and what they are told as they do.
+// The hub's places: how a person comes to each, and what they are told as they do.
 #import "HubParts.h"
 #import "Place.h"
 #import "Settings.h"
@@ -13,6 +13,7 @@ static const double kNoteSeconds = 12;
   _help = [MVHelpPane new];
   _connect = [MVConnectPane new];
   _tools = [MVToolsPane new];
+  [self addGoals];
   __weak MVHub *weak = self;
   _connect.onReady = ^(NSString *serial) {
     [weak openGuided:serial];
@@ -26,6 +27,7 @@ static const double kNoteSeconds = 12;
   _connect.onPlace = ^(NSString *title) {
     [weak goTo:title];
   };
+  _help.onPlace = _connect.onPlace;
   __weak MVHelpPane *help = _help;
   _clients.onNotes = ^(NSArray *notes) {
     [help showNotes:notes];
@@ -33,7 +35,7 @@ static const double kNoteSeconds = 12;
   _clients.onDoctor = ^(NSArray *checks) {
     [help showDoctor:checks];
   };
-  NSArray *own = @[@[@"Connect a Phone", @"cable.connector", _connect], @[@"Tools", @"wrench.and.screwdriver", _tools], @[@"AI Clients", @"sparkles", _clients], @[@"Help", @"questionmark.circle", _help]];
+  NSArray *own = @[@[@"Connect a Phone", @"cable.connector", _connect], @[@"Goals", @"flag.checkered", _goals], @[@"Tools", @"wrench.and.screwdriver", _tools], @[@"AI Clients", @"sparkles", _clients], @[@"Help", @"questionmark.circle", _help]];
   for (NSArray *one in own) {
     MVPlace *place = [MVPlace new];
     place.title = MVWord(one[0]);

@@ -370,6 +370,7 @@ int MVSelfTest(NSString *fixtures) {
   MVCheckFlow();
   MVCheckShell();
   MVCheckPlaces();
+  MVCheckPaths();
   MVCheckConnect();
   MVCheckHubDevices();
   MVCheckUpdates();

@@ -1,0 +1,102 @@
+import { resolve } from 'node:path';
+import { kindOf, type Device, type PathAsk, type PathTold } from '@appdyno/core';
+import { ToolError, type ServerContext } from '@appdyno/ops';
+import { folderFor } from './goal.js';
+import { PATH_IDS, type PathId } from './path-checks.js';
+import { closePath, lookOf, openPath, pathOn, pathState, viewOf } from './path-state.js';
+import { deviceKind, type DeviceKind } from './path-verified.js';
+import { pathOf } from './paths.js';
+
+const isPath = (id: string | undefined): id is PathId =>
+  (PATH_IDS as readonly (string | undefined)[]).includes(id);
+
+/**
+ * The goals of the hub's window: one opened on a device, closed, a step asked for, and where the one on the device the
+ * window shows stands, told as it comes to show it and again whenever that changed. Every tick is read from the device and the goal's folder:
+ * none is a click. A step asked for is read again here; what does it is the pane the window opened for it.
+ */
+export function hubPaths(ctx: ServerContext, tell: (m: PathTold) => void) {
+  /** The device whose goal the window shows, and what it was last told of it. */
+  let watched: string | undefined;
+  let told = '';
+  const devices = new Map<string, Device>();
+  const kinds = new Map<string, DeviceKind>();
+
+  const deviceOf = (serial: string) => {
+    const known = devices.get(serial) ?? ctx.deviceFor(serial);
+    devices.set(serial, known);
+    return known;
+  };
+
+  /** The kind of device a run of what a step names is looked up by: listed once, as it does not change. */
+  const kindOn = async (serial: string) => {
+    if (kinds.has(serial)) return kinds.get(serial);
+    const listed = (await ctx.devices()).find((d) => d.serial === serial);
+    const kind = listed && deviceKind(kindOf(listed), deviceOf(serial).platform);
+    if (kind) kinds.set(serial, kind);
+    return kind;
+  };
+
+  const look = (serial: string) => lookOf({ device: deviceOf(serial) });
+
+  /** A device with no goal open is not asked anything, nor opened: its own window may be on its way. */
+  const standing = async (serial: string, other?: string): Promise<PathTold> => {
+    const s = await pathState(serial, {
+      ...(pathOn(serial) && { look: look(serial) }),
+      measurements: ctx.measurementsDir,
+      perfDir: ctx.perfDir,
+    });
+    const view = s && viewOf(s, await kindOn(serial));
+    return { op: 'path', serial, ...(view && { view }), ...(other && { other }) };
+  };
+
+  const say = async (serial: string, other?: string) => {
+    const m = await standing(serial, other);
+    if (serial === watched) told = JSON.stringify(m);
+    tell(m);
+  };
+
+  /** A goal opened, or gone on with; the goal open there instead, by its name, where it is another. */
+  const open = async (m: PathAsk) => {
+    if (!isPath(m.path)) throw new ToolError(`no goal ${String(m.path)}`, 'INVALID_ARGUMENT');
+    const opened = await openPath(
+      m.serial,
+      {
+        path: m.path,
+        dir: folderFor(ctx, pathOf(m.path).out),
+        ...(m.app && { app: m.app }),
+        ...(m.flow && { flow: resolve(m.flow) }),
+        ...(m.measure && {
+          measure: m.measure.endsWith('.flow') ? resolve(m.measure) : m.measure,
+        }),
+      },
+      { look: look(m.serial) },
+    );
+    return 'other' in opened ? opened.other.path : undefined;
+  };
+
+  return {
+    /** The device the window shows now, or none: its goal is told at once, and on each `refresh` where it changed. */
+    watch(serial: string | undefined) {
+      watched = serial;
+      told = '';
+      return serial ? say(serial) : Promise.resolve();
+    },
+
+    async ask(m: PathAsk) {
+      if (m.do === 'open') return say(m.serial, await open(m));
+      if (m.do === 'close') closePath(m.serial);
+      return say(m.serial);
+    },
+
+    /** Where the goal on the device the window shows stands, told only where that changed. */
+    async refresh() {
+      if (!watched) return;
+      const m = await standing(watched);
+      const now = JSON.stringify(m);
+      if (now === told) return;
+      told = now;
+      tell(m);
+    },
+  };
+}

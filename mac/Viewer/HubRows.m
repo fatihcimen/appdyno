@@ -209,6 +209,7 @@ static MVRow *sayRow(NSString *kind, NSString *title, NSString *detail, NSString
   [((MVRoomView *)_room).backdrop showPlace:(NSInteger)[_places indexOfObject:place] + 1];
   [_help fillDevice:_lastDevice app:MVFrontApp()];
   [_tools fillDevice:_lastDevice];
+  [_goals fillDevice:_lastDevice];
   // a backdrop fades as a device's would; a person who asked for less motion has a cut
   _placeShown.wantsLayer = YES;
   MVFade(_placeShown.layer, 0, 1, kPlaceSeconds);

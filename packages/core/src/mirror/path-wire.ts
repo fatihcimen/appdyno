@@ -17,6 +17,8 @@ export type PathView = {
     done: boolean;
     said?: string;
     seen?: { what: string; verified: boolean; date?: string };
+    /** The pane of the device's Inspector that does it, where one does. */
+    pane?: string;
   }[];
 };
 
@@ -30,6 +32,10 @@ export type PathAsk = {
   serial: string;
   path?: string;
   step?: string;
+  /** What a goal opens with, where it takes one: its app, the flow a test is made of, what a slowdown is measured by. */
+  app?: string;
+  flow?: string;
+  measure?: string;
 };
 
 /**

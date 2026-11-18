@@ -364,6 +364,25 @@ describe('the hub', () => {
     await done;
   });
 
+  it('tells the goal of the device chosen, and opens and closes one as the window asks', async () => {
+    const { link, told, say, close } = window();
+    const done = runHub(context(new Simulated()), {
+      focus: false,
+      log: () => undefined,
+      viewer: () => link,
+    });
+    await vi.waitFor(() => expect(lastList(told)).toBeDefined());
+    const goals = () => told.filter((m) => m.op === 'path');
+    say({ op: 'hub', action: 'select', serial: 'R58M' });
+    await vi.waitFor(() => expect(goals()).toEqual([{ op: 'path', serial: 'R58M' }]));
+    say({ op: 'hub', action: 'path', do: 'open', serial: 'R58M', path: 'reproduce_bug' });
+    await vi.waitFor(() => expect(goals().at(-1)?.view).toMatchObject({ path: 'reproduce_bug' }));
+    say({ op: 'hub', action: 'path', do: 'close', serial: 'R58M' });
+    await vi.waitFor(() => expect(goals().at(-1)).toEqual({ op: 'path', serial: 'R58M' }));
+    close();
+    await done;
+  });
+
   it('says at once that a stage has ended once its window has, as a limit would hold the hub up for nothing', () => {
     let gone = false;
     const stage = stageLink(
