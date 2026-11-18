@@ -1,15 +1,17 @@
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { startOf } from '@appdyno/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { ServerContext } from '../../src/context.js';
 import {
   countedOf,
   laneDir,
   laneQueue,
   lanesOf,
   laneValues,
+  openLane,
   queuesOf,
   takenDir,
 } from '../../src/flow/lane.js';
@@ -103,6 +105,34 @@ describe('lanes', () => {
     expect(two.again(1, 'b.flow')).toBe(false);
     expect(two.again(2, 'c.flow')).toBe(false);
     expect(two.again(3, 'd.flow')).toBe(false);
+  });
+
+  it("start a lane's device while no other lane on this Mac starts one, its pool device leased before its turn", async () => {
+    const lock = join(dir, 'state', 'pool', 'starting.lock');
+    mkdirSync(join(dir, 'state', 'pool'), { recursive: true });
+    // another lane, alive, starting its device
+    const other = process.ppid;
+    writeFileSync(
+      lock,
+      JSON.stringify({ pid: other, started: startOf(other), tool: 'appdyno test', since: '10:00' }),
+    );
+    const did: string[] = [];
+    const ctx = {
+      options: { tool: 'appdyno test' },
+      lease: (asked: string) => (did.push(`lease ${asked}`), Promise.resolve('A1')),
+      use: (serial: string) => (
+        did.push(`use ${serial}`, String(existsSync(lock))),
+        Promise.resolve(serial)
+      ),
+    } as unknown as ServerContext;
+    const opened = openLane(ctx, 'pool:ios');
+    await new Promise((r) => setTimeout(r, 1_200));
+    expect(did).toEqual(['lease pool:ios']);
+    rmSync(lock);
+    expect(await opened).toBe('A1');
+    // used with the turn held, and the turn let go after
+    expect(did).toEqual(['lease pool:ios', 'use A1', 'true']);
+    expect(existsSync(lock)).toBe(false);
   });
 
   it('split a run that measures into the files the lanes run and those measured after, named over all of them', () => {

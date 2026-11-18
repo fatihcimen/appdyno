@@ -60,11 +60,13 @@ function startLane(o: LaneRun, k: number, n: number, device: string | undefined,
     { stdio: ['ignore', 'pipe', 'pipe'] },
   );
   // a pool's lane is named by the device it leased once it says which, as it does before its files: `[lane 2] A1:`
-  let name = device && !isPoolName(device) ? device : `lane ${String(k)}`;
-  const say = (line: string) => log(`[${name}] ${line}`);
+  let name: string | undefined = device && !isPoolName(device) ? device : undefined;
+  const say = (line: string) => log(`[${name ?? `lane ${String(k)}`}] ${line}`);
   createInterface({ input: child.stdout }).on('line', (line) => {
     say(line);
-    if (/^\S+:$/.test(line)) name = line.slice(0, -1);
+    // once, and never by the pool name of a lane that leased none
+    const said = /^(\S+):$/.exec(line)?.[1];
+    if (!name && said && !isPoolName(said)) name = said;
   });
   createInterface({ input: child.stderr }).on('line', say);
   return new Promise<Ended>((done) => {
@@ -106,10 +108,10 @@ async function unrun(
   ctx: ServerContext,
   runner: FlowRunner,
   o: LaneRun,
+  { files, labelOf }: ReturnType<typeof planOf>,
   ended: Ended[],
   reasons: string[],
 ): Promise<RunCase[]> {
-  const { files, labelOf } = planOf({ ...o, iterations: undefined });
   const queues = queuesOf(o.artifacts);
   const groups: {
     devices: string[];
@@ -191,12 +193,14 @@ export async function runLanes(ctx: ServerContext, runner: FlowRunner, o: LaneRu
   for (const f of existsSync(o.artifacts) ? readdirSync(o.artifacts) : [])
     if (/^(lane-\d+|\.taken|measured)$/.test(f))
       rmSync(join(o.artifacts, f), { recursive: true, force: true });
+  // the lanes' files, as each lane plans them: the run's part, the measured files left out
+  const plan = planOf({ ...o, measureTag: tag, iterations: undefined });
   const load = { start: loadavg()[0] ?? 0, peak: loadavg()[0] ?? 0 };
   const look = setInterval(() => (load.peak = Math.max(load.peak, loadavg()[0] ?? 0)), LOOK_MS);
   let ended: Ended[] = [];
   try {
     // a part with no file to run in lanes starts none
-    if (planOf({ ...o, measureTag: tag, iterations: undefined }).files.length > 0)
+    if (plan.files.length > 0)
       ended = await Promise.all(lanes.map((d, k) => startLane(o, k + 1, lanes.length, d, tag)));
   } finally {
     clearInterval(look);
@@ -233,7 +237,7 @@ export async function runLanes(ctx: ServerContext, runner: FlowRunner, o: LaneRu
         ? e.record.why
         : [],
   );
-  const cases = [...merged.cases, ...(await unrun(ctx, runner, o, ended, reasons))];
+  const cases = [...merged.cases, ...(await unrun(ctx, runner, o, plan, ended, reasons))];
   // the lanes' marks were for them alone
   rmSync(takenDir(o.artifacts), { recursive: true, force: true });
   const tools = Object.assign({}, ...parts.map((p) => p.host.tools ?? {})) as Record<

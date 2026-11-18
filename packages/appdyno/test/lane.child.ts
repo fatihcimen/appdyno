@@ -37,12 +37,13 @@ const err = (line: string) => process.stderr.write(`${line}\n`);
 // started as the command line is, with the command's word first
 process.exitCode = await testCommand(
   process.argv.slice(3),
-  () =>
+  ({ wait }) =>
     new ServerContext(DEFAULT_POLICY, [provider], {
       claims: { share: false },
       tool: 'appdyno test',
       app: 'dev.app',
       say: err,
+      ...(wait !== undefined && { waitMs: Number(wait) * 1_000 }),
     }),
   err,
   [process.execPath, process.argv[1] ?? ''],

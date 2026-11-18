@@ -107,19 +107,21 @@ describe('a parallel run', () => {
     expect(record.why[0]).toBe('1 not run');
   });
 
-  it('leases a device of the pool for each lane of pool:android:2, and says its lines under it once leased', async () => {
+  /** appdyno's pool, of these emulators. */
+  const pool = (...serials: string[]) => {
     mkdirSync(join(dir, 'state', 'pool'), { recursive: true });
-    const pooled = (serial: string) => ({
+    const devices = serials.map((serial) => ({
       serial,
       platform: 'android',
       name: serial,
       from: 'Pixel_9',
       made: '2026-11-18T10:00:00.000Z',
-    });
-    writeFileSync(
-      join(dir, 'state', 'pool', 'pool.json'),
-      JSON.stringify({ devices: [pooled('emulator-5554'), pooled('emulator-5556')] }),
-    );
+    }));
+    writeFileSync(join(dir, 'state', 'pool', 'pool.json'), JSON.stringify({ devices }));
+  };
+
+  it('leases a device of the pool for each lane of pool:android:2, and says its lines under it once leased', async () => {
+    pool('emulator-5554', 'emulator-5556');
     for (const name of ['a.flow', 'b.flow', 'c.flow']) flow(name, 'open_link "app://slow"');
     const { code, record } = await run('--device', 'pool:android:2');
     expect(code).toBe(0);
@@ -133,6 +135,61 @@ describe('a parallel run', () => {
       expect.arrayContaining([expect.stringMatching(/^\[lane [12]\] emulator-555[46]:$/)]),
     );
     expect(out.some((l) => /^\[emulator-555[46]\] {3}ok {3}[abc]\.flow /.test(l))).toBe(true);
+  });
+
+  it('fails a run with a lane that opened no device, its files run by the other', async () => {
+    pool('emulator-5554');
+    for (const name of ['a.flow', 'b.flow', 'c.flow', 'd.flow', 'e.flow'])
+      flow(name, 'open_link "app://slow"');
+    const { code, record } = await run('--device', 'pool:android:2', '--wait', '1');
+    expect(code).toBe(1);
+    expect(record.cases.map((c) => [c.device, c.outcome])).toEqual(
+      Array.from({ length: 5 }, () => ['emulator-5554', 'passed']),
+    );
+    expect(record.why).toEqual([
+      expect.stringMatching(
+        /^pool:android opened no device: queued: 1st of 1 for pool:android; held: emulator-5554 by pid/,
+      ),
+    ]);
+    // the lane that leased none keeps its number
+    expect(out).toEqual(
+      expect.arrayContaining([expect.stringMatching(/^\[lane [12]\] pool:android:$/)]),
+    );
+  });
+
+  it('measures the files tagged perf in this process once the lanes have ended, and runs the rest in lanes', async () => {
+    writeFileSync(join(flows, 'a-perf.flow'), 'tag perf\napp dev.app\nassert text="Ana sayfa"\n');
+    for (const name of ['b.flow', 'c.flow']) flow(name, 'assert text="Ana sayfa"');
+    const { record } = await run('--device', 'emulator-5554', '--measure', '--iterations', '1');
+    expect(record.cases.map((c) => [c.label, c.outcome]).sort()).toEqual([
+      // this test's own process has no device to measure on
+      ['a-perf.flow', 'not_run'],
+      ['b.flow', 'passed'],
+      ['c.flow', 'passed'],
+    ]);
+    const lane = out.findLastIndex((l) => l.startsWith('[emulator-5554]'));
+    const measured = out.findIndex((l) => l.startsWith('[measured]'));
+    expect(lane).toBeLessThan(measured);
+    expect(out.some((l) => l.startsWith('[emulator-5554]') && l.includes('a-perf.flow'))).toBe(
+      false,
+    );
+    expect(out[measured - 1]).toBe('measuring the 1 files tagged perf, one device at a time:');
+  });
+
+  it('runs its part of a split in lanes, and is that part', async () => {
+    for (const name of ['a.flow', 'b.flow', 'c.flow', 'd.flow'])
+      flow(name, 'assert text="Ana sayfa"');
+    const { record } = await run(
+      '--device',
+      'emulator-5554',
+      '--device',
+      'emulator-5556',
+      '--shard',
+      '1/2',
+    );
+    expect(record.shard).toEqual({ i: 1, n: 2 });
+    expect(record.cases.map((c) => c.label).sort()).toEqual(['a.flow', 'c.flow']);
+    expect(record.verdict).toBe('PASS');
   });
 
   it('runs every file on each device with --each-device', async () => {
