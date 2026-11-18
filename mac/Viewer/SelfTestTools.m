@@ -1,6 +1,7 @@
 // Tools with no parent: every control is pressed by a real click through the window's hit testing, and what a click
 // asks of the parent is heard here. A device run has the parent.
 #import "Place.h"
+#import "RunPage.h"
 #import "SelfTest.h"
 #import "Words.h"
 
@@ -121,6 +122,18 @@ void MVCheckTools(MVHub *hub) {
   [hub pokeClick:@"open:timeline"];
   MVPump(0.1);
   MVCheck(@"tools: any other page waits for a click", [MVLastOpened() isEqual:@"/x/timeline.html"], MVLastOpened());
+  // a test run's page, its record beside it, opens on the run page
+  NSString *runFolder = [NSTemporaryDirectory() stringByAppendingPathComponent:[NSString stringWithFormat:@"appdyno-tools-%d/My Flows/appdyno-artifacts", getpid()]];
+  [NSFileManager.defaultManager createDirectoryAtPath:runFolder withIntermediateDirectories:YES attributes:nil error:NULL];
+  NSString *page = [runFolder stringByAppendingPathComponent:@"index.html"];
+  for (NSString *file in @[page, [runFolder stringByAppendingPathComponent:@"run.json"]]) [@"{}" writeToFile:file atomically:YES encoding:NSUTF8StringEncoding error:NULL];
+  [hub showClients:@{@"run": @{@"name": @"flows", @"started": @YES, @"command": @"appdyno test"}}];
+  [hub showClients:@{@"run": @{@"name": @"flows", @"code": @1, @"file": page}}];
+  MVPump(0.1);
+  [hub pokeClick:@"open:flows"];
+  MVPump(0.2);
+  MVCheck(@"tools: Run Flows' Open shows a run's page on the run page", [MVRunPage.shown.file isEqual:page], MVRunPage.shown.file);
+  [NSFileManager.defaultManager removeItemAtPath:runFolder.stringByDeletingLastPathComponent.stringByDeletingLastPathComponent error:NULL];
   [hub showClients:@{@"run": @{@"name": @"clients-preview", @"started": @YES, @"command": @"appdyno install --dry-run"}}];
   [hub showClients:@{@"run": @{@"name": @"clients-preview", @"text": @"+ a line\n"}}];
   [hub showClients:@{@"run": @{@"name": @"clients-preview", @"code": @0}}];

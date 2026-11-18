@@ -124,7 +124,7 @@ void MVCheckRunPage(void) {
   NSString *folder = [root stringByAppendingPathComponent:@"My Flows/appdyno-artifacts"];
   NSString *page = runIn(folder);
   MVOpenPage(page);
-  MVCheck(@"run page: a page with no run's record beside it opens outside, as before", [MVLastOpened() isEqual:page] && !MVRunPage.shown, MVLastOpened());
+  MVCheck(@"run page: a page with no run's record beside it opens outside, as before", [MVLastOpened() isEqual:page] && ![MVRunPage.shown.file isEqual:page], MVLastOpened());
   record(page);
   MVOpenPage(page);
   MVRunPage *shown = MVRunPage.shown;

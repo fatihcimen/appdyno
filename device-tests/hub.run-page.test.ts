@@ -14,8 +14,8 @@ import { untilWithin } from './until.js';
 /**
  * The run page in the hub's real window, kept off every screen, on our own running simulator (APPDYNO_IOS_UDID), with
  * Settings as the app: Run Flows on a folder whose name has a space, a file that passes and one that fails, asked of the
- * hub's services as the Tools row asks (the viewer's self test holds the row to that ask); the run's page opened in the
- * app; Share packing a copy by `test share`; Run Again running the failed file by the line its page shows; a run on video
+ * hub's services as the Tools row asks; the run's page opened in the app by the poke that stands for the row's Open (the
+ * viewer's self test holds the row to that ask, and its Open to that page); Share packing a copy by `test share`; Run Again running the failed file by the line its page shows; a run on video
  * shared without its video and with it; and Stop, after which dark mode is as it was before the run. Each control of the
  * run page is pressed by a real click through the window's hit testing.
  */
