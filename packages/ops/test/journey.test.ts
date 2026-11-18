@@ -1,16 +1,15 @@
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { must, type ActOptions, type MeasureSource } from '@appdyno/core';
+import { must } from '@appdyno/core';
 import { latestRuns, runKeys, type PerfRecord } from '@appdyno/perf';
 import { RunRecord } from '@appdyno/flows';
-import { DeviceError, type ActParams } from '@appdyno/protocol';
+import { DeviceError } from '@appdyno/protocol';
 import { afterEach, assert, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_POLICY, flowsFor, ServerContext, ToolError } from '../src/index.js';
 import { journeyScenario } from '../src/flow/journey.js';
-import { FakeDevice } from '@appdyno/testing/fake-device.js';
 import { callerOf } from '@appdyno/testing/calls.js';
 import { onFakeTime } from '@appdyno/testing/fake-time.js';
+import { flowFile, fresh, phone } from './journey-phone.js';
 
 // the Mac's load is this test's to set: what the gate says under it is part of what is tested
 const host = vi.hoisted(() => ({ load: 1 }));
@@ -18,8 +17,6 @@ vi.mock('node:os', async (original) => ({
   ...(await original<typeof import('node:os')>()),
   loadavg: () => [host.load, host.load, host.load],
 }));
-
-const fresh = () => mkdtempSync(join(tmpdir(), 'appdyno-journey-'));
 
 beforeEach(() => {
   host.load = 1;
@@ -30,59 +27,6 @@ afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllEnvs();
 });
-
-/**
- * A phone whose tap on "Form" takes `formMs` and any other touch 200 ms, a little apart from one to the next. Its tap on
- * "Form" stops settling for as many times as `formNeverSettles` says, and answers at the tool's 3 s.
- */
-class TimedPhone extends FakeDevice {
-  formMs = 400;
-  formNeverSettles = 0;
-  private tick = 0;
-  override async act(action: ActParams, opts: ActOptions = {}) {
-    const onForm = action.kind === 'tap' && action.y >= 300 && action.y <= 400;
-    const moving = onForm && this.formNeverSettles > 0;
-    if (moving) this.formNeverSettles--;
-    const r = await super.act(action, opts);
-    const ms = moving ? 3_000 : (onForm ? this.formMs : 200) + (this.tick++ % 3);
-    return { ...r, ...(r.settle && { settle: { ...r.settle, ms, settled: !moving } }) };
-  }
-}
-
-function phone(overrides: Partial<MeasureSource> = {}, say?: (line: string) => void) {
-  const device = new TimedPhone();
-  device.virtual = false;
-  Object.defineProperty(device, 'measure', {
-    value: {
-      ...device.measure,
-      buildType: () => Promise.resolve('release'),
-      vitals: () => Promise.resolve({ value: {}, raw: '', at: new Date().toISOString() }),
-      ...overrides,
-    } satisfies MeasureSource,
-  });
-  const measurements = fresh();
-  const perf = fresh();
-  const ctx = new ServerContext(
-    DEFAULT_POLICY,
-    [
-      {
-        list: () => Promise.resolve([{ serial: device.serial, state: 'device', ready: true }]),
-        handles: () => true,
-        open: () => device,
-      },
-    ],
-    { device: device.serial, app: 'dev.app', storage: { measurements, perf }, ...(say && { say }) },
-  );
-  return { device, ctx, measurements, perf, call: callerOf(ctx, onFakeTime) };
-}
-
-const JOURNEY = 'launch\ntap text="Form"\nassert text="Bilgiler"\n';
-
-const flowFile = (text = JOURNEY, name = 'checkout.flow') => {
-  const file = join(fresh(), name);
-  writeFileSync(file, text);
-  return file;
-};
 
 const newestRun = async (measurements: string) => {
   const [key] = await runKeys(measurements);
@@ -456,135 +400,6 @@ describe('a journey as a performance scenario', () => {
       'checkout_smoke.flow',
       'login_smoke.flow',
     ]);
-  });
-});
-
-describe('a journey the gate could not decide', () => {
-  /** Three runs of five kept as the baseline, as compare_performance keeps one. */
-  const baselined = async (call: ReturnType<typeof phone>['call'], file: string) => {
-    for (let i = 0; i < 3; i++) {
-      await call('run_flow', { action: 'run', file, iterations: 5 });
-      await call('compare_performance', { action: 'baseline', scenario: 'journey-checkout' });
-    }
-  };
-  const launches = (device: FakeDevice) => device.calls.filter((c) => c.name === 'launch').length;
-
-  it('measures a slower run short of samples again, and calls it on both goes pooled', async () => {
-    const { device, call, ctx } = phone();
-    const file = flowFile();
-    await baselined(call, file);
-    // past the floor, with three samples against fifteen: too few to call it
-    device.formMs = 1_100;
-    const once = await call('run_flow', { action: 'run', file, iterations: 3, remeasure: 0 });
-    expect(once.data.journey).toMatchObject({ outcome: 'inconclusive' });
-    expect(once.data.journey).not.toHaveProperty('goes');
-    expect(once.data.journey).not.toHaveProperty('remeasured');
-    expect(once.text).toMatch(
-      /the gate: INCONCLUSIVE: few-samples journey\..*: 3 against 15 samples: .*; \d+ more in compare_performance\n/,
-    );
-    const before = launches(device);
-    const r = await call('run_flow', { action: 'run', file, iterations: 3 });
-    // a warm-up and three iterations, twice
-    expect(launches(device) - before).toBe(8);
-    expect(r.data.journey).toMatchObject({ outcome: 'regression', goes: 2 });
-    expect(r.data.journey?.reasons).toContainEqual(
-      expect.stringMatching(/^regression journey\.02_tap_text_Form\.ms in .*: \+70\d ms/),
-    );
-    expect(r.data.journey?.remeasured).toMatch(
-      /^measured again once in \d+ s: regression, on 2 goes pooled$/,
-    );
-    expect(r.text).toMatch(
-      /\nkept as journey-checkout; the gate: REGRESSION: .*\nmeasured again once in \d+ s: regression/,
-    );
-    // a test run keeps both in its record, and fails on it
-    const artifacts = fresh();
-    const { record } = await onFakeTime(
-      flowsFor(ctx).test({ files: [file], devices: [], artifacts, iterations: 3 }),
-    );
-    expect(record.cases[0]?.measured).toMatchObject({ outcome: 'regression', goes: 2 });
-    expect(record.cases[0]?.measured?.remeasured).toMatch(/^measured again once in \d+ s: /);
-    expect(record.why).toEqual(['1 measured slower']);
-  });
-
-  it('ends with the failure of a go measured again, keeping what the first go kept', async () => {
-    const { device, call } = phone();
-    const file = flowFile();
-    await baselined(call, file);
-    device.formMs = 1_100;
-    // the first go's warm-up and three iterations pass; the second's warm-up does not
-    const failAt = launches(device) + 5;
-    const launch = device.launch.bind(device);
-    device.launch = async (pkg: string) => {
-      if (launches(device) + 1 === failAt)
-        device.fail = new DeviceError('TIMEOUT', 'the phone went away');
-      return launch(pkg);
-    };
-    const e = await call('run_flow', { action: 'run', file, iterations: 3 }).then(
-      () => undefined,
-      (x: unknown) => x as ToolError,
-    );
-    device.fail = undefined;
-    expect(e).toBeInstanceOf(ToolError);
-    expect(e?.message).toContain('the phone went away');
-    expect(e?.message).toContain('measured again: that go failed, and the file with it');
-    expect(e?.message).toMatch(/the gate: INCONCLUSIVE: few-samples /);
-  });
-
-  it('never measures again a flow whose steps changed since its baseline, and says why', async () => {
-    const { device, call } = phone();
-    const file = flowFile();
-    await baselined(call, file);
-    writeFileSync(file, `launch\nwait_for text="Form"\n${JOURNEY.split('\n').slice(1).join('\n')}`);
-    const before = launches(device);
-    const r = await call('run_flow', { action: 'run', file, iterations: 5 });
-    expect(launches(device) - before).toBe(6);
-    expect(r.data.journey).toMatchObject({
-      outcome: 'inconclusive',
-      remeasured: 'not measured again: more samples decide none of its reasons',
-    });
-    expect(r.data.journey?.reasons).toContainEqual(expect.stringMatching(/^steps-changed /));
-    expect(r.data.journey).not.toHaveProperty('goes');
-  });
-
-  it('measures nothing again while the Mac stays loaded, past the wait a client has for a host', async () => {
-    const { device, call } = phone();
-    device.virtual = true;
-    const file = flowFile();
-    await baselined(call, file);
-    const before = launches(device);
-    device.formMs = 1_100;
-    host.load = 10_000;
-    const r = await call('run_flow', { action: 'run', file, iterations: 5 });
-    expect(launches(device) - before).toBe(6);
-    expect(r.data.journey).toMatchObject({
-      outcome: 'inconclusive',
-      remeasured: 'not measured again: 1 minute passed',
-    });
-    expect(r.data.journey?.reasons[0]).toMatch(/^noisy .*: measured with high-host-load/);
-  });
-
-  it('waits for a quiet Mac before it measures a change seen under load again, and calls it then', async () => {
-    const said: string[] = [];
-    const { device, call } = phone({}, (line) => {
-      said.push(line);
-      // the load passes while it waits
-      if (line.startsWith('waiting to measure again')) host.load = 1;
-    });
-    // every number of a virtual device shares this Mac's load
-    device.virtual = true;
-    const file = flowFile();
-    await baselined(call, file);
-    device.formMs = 1_100;
-    host.load = 10_000;
-    const r = await call('run_flow', { action: 'run', file, iterations: 5 });
-    expect(said).toContain('waiting to measure again: high-host-load');
-    expect(r.data.journey).toMatchObject({ outcome: 'regression', goes: 2 });
-    expect(r.data.journey?.reasons).toContainEqual(
-      expect.stringMatching(/^regression journey\.02_tap_text_Form\.ms/),
-    );
-    expect(r.data.journey?.remeasured).toMatch(
-      /^measured again once in \d+ s: regression, on 2 goes pooled$/,
-    );
   });
 });
 
