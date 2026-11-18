@@ -6,6 +6,7 @@ import { createInterface } from 'node:readline';
 import { mergeRecords, verdictOf, type RunCase, type RunRecord } from '@appdyno/flows';
 import type { ServerContext } from '../context.js';
 import { isPoolName } from '../pool.js';
+import { checkRoom, freeMb } from '../pool-room.js';
 import { ToolError } from '../tool.js';
 import { laneDir, lanesOf, queuesOf, takenDir } from './lane.js';
 import type { FlowRunner } from './runner.js';
@@ -19,7 +20,7 @@ type LaneRun = TestOptions & { parallel: NonNullable<TestOptions['parallel']> };
 /** The folder of a parallel run's measured files, beside its lanes'. */
 const MEASURED = 'measured';
 
-/** How often the run looks at the host's load while its lanes run. */
+/** How often the run looks at the host's load and free memory while its lanes run. */
 const LOOK_MS = 5_000;
 
 /** How a lane ended: the device it asked for, its record where it wrote one, and its process's exit. */
@@ -146,18 +147,25 @@ async function unrun(
   return left;
 }
 
-/** Each lane's device, files and wait in line, and the host's load over the lanes: what makes a slow run explainable. */
-function summaryOf(ended: Ended[], load: { start: number; peak: number }) {
+/** The host over the lanes: its load at the start and at the peak, and its free memory at the lowest. */
+type Host = { start: number; peak: number; lowestMb: number };
+
+/**
+ * Each lane's device, how long it took to boot where the lease booted it, its files and wait in line, and the host
+ * over the lanes: what makes a slow run explainable.
+ */
+function summaryOf(ended: Ended[], host: Host) {
   const at = (n: number) => n.toFixed(1);
+  const s = (ms: number) => `${String(Math.round(ms / 1_000))} s`;
   return [
     ...ended.map(({ k, device, code, record: r }) => {
       const d = r?.devices[0];
       const waited = r?.cases.find((c) => c.queuedMs !== undefined)?.queuedMs ?? 0;
-      const ran = `${String(r?.cases.length ?? 0)} files${waited >= 1_000 ? `, waited ${String(Math.round(waited / 1_000))} s in line` : ''}`;
+      const ran = `${d?.bootMs === undefined ? '' : `booted in ${s(d.bootMs)}, `}${String(r?.cases.length ?? 0)} files${waited >= 1_000 ? `, waited ${s(waited)} in line` : ''}`;
       const what = !r ? `left no record (exit ${String(code)})` : d ? ran : `opened none`;
       return `lane ${String(k)}: ${d?.serial ?? device ?? 'device'}, ${what}`;
     }),
-    `host load ${at(load.start)} at the start, ${at(load.peak)} at the peak, ${at(loadavg()[0] ?? 0)} at the end`,
+    `host load ${at(host.start)} at the start, ${at(host.peak)} at the peak, ${at(loadavg()[0] ?? 0)} at the end; free memory ${(host.lowestMb / 1024).toFixed(1)} GB at the lowest`,
   ];
 }
 
@@ -181,6 +189,8 @@ export async function runLanes(ctx: ServerContext, runner: FlowRunner, o: LaneRu
   const twice = lanes.find((d, k) => d && !isPoolName(d) && lanes.indexOf(d) !== k);
   if (twice)
     throw new ToolError(`${twice} is named twice: a device is one lane`, 'INVALID_ARGUMENT');
+  // each lane drives a device on this Mac, whoever booted it
+  if (!o.parallel.force) checkRoom({}, lanes.length, '--force');
   if (o.eachDevice && lanes.some((d) => d && isPoolName(d)))
     throw new ToolError(
       "--each-device runs every file on each device: a pool's devices are alike, so name the devices",
@@ -195,8 +205,11 @@ export async function runLanes(ctx: ServerContext, runner: FlowRunner, o: LaneRu
       rmSync(join(o.artifacts, f), { recursive: true, force: true });
   // the lanes' files, as each lane plans them: the run's part, the measured files left out
   const plan = planOf({ ...o, measureTag: tag, iterations: undefined });
-  const load = { start: loadavg()[0] ?? 0, peak: loadavg()[0] ?? 0 };
-  const look = setInterval(() => (load.peak = Math.max(load.peak, loadavg()[0] ?? 0)), LOOK_MS);
+  const host: Host = { start: loadavg()[0] ?? 0, peak: loadavg()[0] ?? 0, lowestMb: freeMb() };
+  const look = setInterval(() => {
+    host.peak = Math.max(host.peak, loadavg()[0] ?? 0);
+    host.lowestMb = Math.min(host.lowestMb, freeMb());
+  }, LOOK_MS);
   let ended: Ended[] = [];
   try {
     // a part with no file to run in lanes starts none
@@ -256,6 +269,6 @@ export async function runLanes(ctx: ServerContext, runner: FlowRunner, o: LaneRu
     cases,
     contents: contentsOf(o.artifacts, cases, ctx.policy.secrets.length),
   };
-  for (const line of ended.length > 0 ? summaryOf(ended, load) : []) log(line);
+  for (const line of ended.length > 0 ? summaryOf(ended, host) : []) log(line);
   return endOf(r, o, log);
 }

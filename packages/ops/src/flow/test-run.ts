@@ -113,8 +113,11 @@ export type TestOptions = FileOptions &
     lane?: Shard;
     /** Every file on every device, as a matrix across OS versions, where lanes would share the files. */
     eachDevice?: boolean;
-    /** Lanes, a child process each, started by `command` with the run's own `words`: see `runLanes`. */
-    parallel?: { command: string[]; words: string[] };
+    /**
+     * Lanes, a child process each, started by `command` with the run's own `words`: see `runLanes`. `force`: more lanes
+     * than this Mac's cores allow.
+     */
+    parallel?: { command: string[]; words: string[]; force?: boolean };
     log?: (line: string) => void;
   };
 
@@ -336,9 +339,11 @@ export async function runTests(
         continue;
       }
       if (s) {
+        const bootMs = ctx.holdings.booted.get(s.device.serial);
         devices.push({
           ...(await deviceFacts(s)),
           ...(device && isPoolName(device) && { pool: true }),
+          ...(bootMs !== undefined && { bootMs }),
           ...(o.lane && { lane: o.lane.i }),
         });
         const tools = await toolOf(s.device.serial);

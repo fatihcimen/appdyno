@@ -99,6 +99,7 @@ export const COMMANDS = {
       timings: under('shard', 'file'),
       parallel: on,
       'each-device': { type: 'boolean', under: 'parallel' },
+      force: { type: 'boolean', under: 'parallel' },
       artifacts: value('dir'),
       junit: value('file'),
       'pr-body': value('file'),

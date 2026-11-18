@@ -1,5 +1,5 @@
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { availableParallelism, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DEFAULT_POLICY, RunRecord, ServerContext } from '@appdyno/ops';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -19,11 +19,14 @@ describe('a parallel run', () => {
   let dir: string;
   let flows: string;
   let out: string[];
-  /** `appdyno test --parallel` with lanes that are processes of the fake lane: its record. */
+  /**
+   * `appdyno test --parallel` with lanes that are processes of the fake lane: its record. Past this Mac's cores, as a
+   * runner with few has them.
+   */
   const run = async (...words: string[]) => {
     const artifacts = join(dir, 'artifacts');
     const code = await testCommand(
-      [flows, '--parallel', '--artifacts', artifacts, ...words],
+      [flows, '--parallel', '--force', '--artifacts', artifacts, ...words],
       () => new ServerContext(DEFAULT_POLICY, [], { tool: 'appdyno test', app: 'dev.app' }),
       (line) => out.push(line),
       [process.execPath, child],
@@ -84,9 +87,37 @@ describe('a parallel run', () => {
     expect(laneLines.some((l) => /^\[emulator-555[46]\] {3}ok {3}a\.flow /.test(l))).toBe(true);
     expect(laneLines.every((l) => /^\[(emulator-555[46])\] /.test(l))).toBe(true);
     expect(out).toEqual(
-      expect.arrayContaining([expect.stringMatching(/^lane 1: emulator-5554, \d files$/)]),
+      expect.arrayContaining([
+        expect.stringMatching(/^lane 1: emulator-5554, \d files$/),
+        expect.stringMatching(/ at the end; free memory \d+\.\d GB at the lowest$/),
+      ]),
     );
     expect(out.at(-1)).toBe('4 passed, 0 flaky, 1 failed');
+  });
+
+  it('refuses more lanes than one for each two of this Mac’s cores before any starts', async () => {
+    flow('a.flow', 'assert text="Ana sayfa"');
+    const most = Math.max(1, Math.floor(availableParallelism() / 2));
+    const artifacts = join(dir, 'artifacts');
+    await expect(
+      testCommand(
+        [
+          flows,
+          '--parallel',
+          '--artifacts',
+          artifacts,
+          '--device',
+          `pool:android:${String(most + 1)}`,
+        ],
+        () => new ServerContext(DEFAULT_POLICY, [], { tool: 'appdyno test' }),
+        (line) => out.push(line),
+        [process.execPath, child],
+      ),
+    ).rejects.toMatchObject({
+      message: `${String(most + 1)} devices up would pass ${String(most)}, one for each two of this Mac's ${String(availableParallelism())} cores`,
+      hint: '--force goes past it',
+    });
+    expect(existsSync(join(artifacts, 'lane-1'))).toBe(false);
   });
 
   it("leaves a dead lane's untaken files to the others, and the one it ran not run", async () => {

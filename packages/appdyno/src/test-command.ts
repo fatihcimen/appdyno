@@ -140,6 +140,7 @@ const RUN_OWN = new Set([
   'remeasure',
   'inconclusive',
   'lane',
+  'force',
 ]);
 
 /** The words of a parallel run that each of its lanes takes: its files, its selection, its split and its values. */
@@ -231,7 +232,13 @@ export async function testCommand(
       ...(values['fail-on-flaky'] && { failOnFlaky: true }),
       ...(values.measure && { iterations, remeasure }),
       ...(values['no-setup'] && { noSetup: true }),
-      ...(values.parallel && { parallel: { command: [...self, 'test'], words: laneWords(rest) } }),
+      ...(values.parallel && {
+        parallel: {
+          command: [...self, 'test'],
+          words: laneWords(rest),
+          ...(values.force && { force: true }),
+        },
+      }),
       ...(lane && { lane }),
       ...(values['each-device'] && { eachDevice: true }),
       // the phases of a parallel run that measures: a lane runs the files without the tag

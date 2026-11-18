@@ -50,7 +50,7 @@ Veri kaybettiren bir komut önce kendi terminalinde sorar; hangileri olduğu [Ar
 
 `test`, bir CI işinde dosyaların bir parçasını çalıştırmak için `--shard i/n` alır; parçalar her makinede aynıdır. Parçaları her dosyanın önceki bir çalıştırmada ne kadar sürdüğüne göre dengelemek için `--timings file` alır: bkz. [Bir çalıştırmayı CI işlerine bölmek](../guides/flows.tr.md#bir-çalıştırmayı-ci-işlerine-bölmek).
 
-`test --parallel` dosyaları her biri bir süreç ve bir cihaz olan lane'lerde çalıştırır ve tek bir kararla biter: `--device pool:ios:3` pool'un cihazlarında üç lane'dir, `--each-device` her dosyayı her cihazda çalıştırır, `--measure` ile de `perf` etiketli dosyalar (`--measure-tag T`) lane'lerden sonra, bir seferde bir cihazda ölçülür: bkz. [Lane'lerde çalıştırmak](../guides/flows.tr.md#lanelerde-çalıştırmak).
+`test --parallel` dosyaları her biri bir süreç ve bir cihaz olan lane'lerde çalıştırır ve tek bir kararla biter: `--device pool:ios:3` pool'un cihazlarında üç lane'dir, `--each-device` her dosyayı her cihazda çalıştırır, `--measure` ile de `perf` etiketli dosyalar (`--measure-tag T`) lane'lerden sonra, bir seferde bir cihazda ölçülür: bkz. [Lane'lerde çalıştırmak](../guides/flows.tr.md#lanelerde-çalıştırmak). Bu Mac'in her iki çekirdeği için birden fazla lane almaz; `--force` bunu aşar.
 
 `test` ve her araç komutu `--device pool:ios`, `pool:android` ya da `pool` alır: appdyno'nun pool'undan boş bir cihaz, [`use_device`](tools.tr.md#bir-cihazı-paylaşmak) gibi kiralanır ve sırada en çok 300 s beklenir. `--wait S` bu beklemeyi saniye olarak verir ve başka bir sürecin tuttuğu, seri numarasıyla adlandırılan bir cihazı da o kadar bekletir; o olmadan bu cihaz hemen reddedilir. Sıradaki yerin her değişimi stderr'de bir satırdır.
 
