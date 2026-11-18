@@ -8,19 +8,23 @@ const OTHER = 7;
 describe("one capture of a phone's screen at a time, from any thread of this process", () => {
   it('waits while another thread holds the phone, and runs once that thread lets it go', async () => {
     const word = captureWord('one');
-    // a thread of its own takes the word, holds it 300 ms and lets it go, as a stream's start that captures does
+    // a thread of its own takes the word, and lets it go when told, as a stream's start that captures does
     const other = new Worker(
       `const { parentPort, workerData } = require('node:worker_threads');
       const word = workerData.word;
       Atomics.store(word, 0, ${OTHER + 1});
-      parentPort.postMessage('held');
-      setTimeout(() => { Atomics.store(word, 0, 0); Atomics.notify(word, 0); }, 300);`,
+      parentPort.on('message', () => { Atomics.store(word, 0, 0); Atomics.notify(word, 0); });
+      parentPort.postMessage('held');`,
       { eval: true, workerData: { word } },
     );
     await new Promise((held) => other.once('message', held));
-    const began = Date.now();
-    const ran = await oneCapture('one', () => Promise.resolve(Date.now()));
-    expect(ran - began).toBeGreaterThanOrEqual(250);
+    let ran = false;
+    const capture = oneCapture('one', () => Promise.resolve((ran = true)));
+    await new Promise((later) => setTimeout(later, 100));
+    expect(ran).toBe(false);
+    other.postMessage('let go');
+    await capture;
+    expect(ran).toBe(true);
     expect(Atomics.load(word, 0)).toBe(0);
     await other.terminate();
   });
