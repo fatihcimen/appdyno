@@ -6,6 +6,7 @@ import { inCall, must, type DeviceProvider } from '@appdyno/core';
 import { DEFAULT_POLICY, holder, opsFor, ServerContext, type Policy } from '../src/index.js';
 import { checkedOps, opCaller } from '@appdyno/testing/calls.js';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
+import { fakeTimed } from '@appdyno/testing/fake-time.js';
 
 // claims of their own: another test's devices are not this one's
 beforeEach(() => {
@@ -265,6 +266,24 @@ describe('run_steps on several devices', () => {
       '2. check passed: text="Gönder" is on the screen',
     ]);
   });
+
+  it(
+    'says nothing of a wait on one device where a step on another misses the same target',
+    fakeTimed(async () => {
+      const { call } = await held();
+      const r = await call('run_steps', {
+        steps: [
+          { tool: 'check_element', selector: { text: 'Form' }, timeoutMs: 3_000 },
+          { tool: 'tap_screen', selector: { text: 'Form' }, device: 'android' },
+          { tool: 'tap_screen', selector: { text: 'Form' }, device: 'android' },
+        ],
+        read: 'none',
+      });
+      expect(r.data.code).toBe('NOT_FOUND');
+      expect(r.text.split('\n')[2]).toMatch(/^3\. android: tap_screen failed/);
+      expect(r.text).not.toContain('was shown at step');
+    }),
+  );
 
   it('refuses a step on a device not held before any step acts, and takes one a step before it holds', async () => {
     const { call, device } = await held(['A', 'B', 'C']);

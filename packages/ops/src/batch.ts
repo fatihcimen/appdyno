@@ -270,7 +270,7 @@ export function stepsOp(
                 cleanLog,
               });
             if (x.screen && st.action === 'wait_for' && !st.gone)
-              waits.passed(targetOf(st), i + 1, x.screen);
+              waits.passed(s.device.serial, targetOf(st), i + 1, x.screen);
             done.push(on.line(i, told(st, x.done, fg)));
             continue;
           }
@@ -299,7 +299,7 @@ export function stepsOp(
             () => at,
           );
           if (found && st.action === 'wait_for' && !st.gone)
-            waits.passed(targetOf(st), i + 1, found);
+            waits.passed(s.device.serial, targetOf(st), i + 1, found);
           done.push(on.line(i, told(st, answerText(r), fg)));
           if (i === plan.length - 1) ending = r;
           front = r.data.foreground;
@@ -311,7 +311,7 @@ export function stepsOp(
           const appDied = own
             ? undefined
             : await diedUnder(s, was.app, screen?.foreground, was.pid, since, clean, was.up);
-          const between = waits.since(targetOf(p.st), i + 1, e.code, screen);
+          const between = waits.since(s.device.serial, targetOf(p.st), i + 1, e.code, screen);
           throw new ToolError(
             [
               ...done,

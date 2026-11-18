@@ -37,19 +37,25 @@ export const wentAgain = (screen: Screen, clean: Clean) => {
 const MISSED = new Set(['NOT_FOUND', 'STALE', 'CHECK_FAILED']);
 
 /**
- * What the waits of one call's steps showed, by what they named it: a later step refused for that same target says what
- * came between, as a screen that moved on by itself after the wait.
+ * What the waits of one call's steps showed, by the device and what they named it: a later step on that device refused
+ * for that same target says what came between, as a screen that moved on by itself after the wait.
  */
 export function shownByWaits(clean: Clean) {
   const shown = new Map<string, { step: number; page: string | undefined }>();
   return {
-    /** Step `n` waited for its element to show, and it did, on `screen`. */
-    passed(what: string | undefined, n: number, screen: Screen) {
-      if (what) shown.set(what, { step: n, page: firstWords(screen, clean) });
+    /** Step `n` waited for its element to show on the device `on`, and it did, on `screen`. */
+    passed(on: string, what: string | undefined, n: number, screen: Screen) {
+      if (what) shown.set(`${on}\n${what}`, { step: n, page: firstWords(screen, clean) });
     },
-    /** The line for step `n`, refused with `code` for `what`, on `screen`; none where no wait showed it. */
-    since(what: string | undefined, n: number, code: string, screen: Screen | undefined) {
-      const was = what === undefined || !MISSED.has(code) ? undefined : shown.get(what);
+    /** The line for step `n` on `on`, refused with `code` for `what`, on `screen`; none where no wait there showed it. */
+    since(
+      on: string,
+      what: string | undefined,
+      n: number,
+      code: string,
+      screen: Screen | undefined,
+    ) {
+      const was = what === undefined || !MISSED.has(code) ? undefined : shown.get(`${on}\n${what}`);
       if (what === undefined || !was) return undefined;
       const page = screen && firstWords(screen, clean);
       return page && page !== was.page
