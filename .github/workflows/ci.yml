@@ -1,7 +1,8 @@
 name: ci
 
 on:
-  # main as it moves; any other branch runs once, by its pull request. A ci-trial branch runs the simulator job alone
+  # main as it moves; any other branch runs once, by its pull request. A ci-trial branch runs the simulator job alone,
+  # and one named ci-trial/linux-* the Linux jobs beside it
   push:
     branches: [main, 'ci-trial/**']
   pull_request:
@@ -102,5 +103,165 @@ jobs:
           # .ci is a hidden folder, which the upload leaves out unless told
           include-hidden-files: true
           # a job run again leaves its own
+          overwrite: true
+          retention-days: 30
+
+  # Android from a Linux host, on a branch named ci-trial/linux-* alone until its trial has passed: lint, types, the
+  # unit suite and the build on the hosted Linux image. A step after install runs whatever the one before it said, so a
+  # run lists all that fails here
+  linux-unit:
+    if: ${{ startsWith(github.ref, 'refs/heads/ci-trial/linux-') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 26
+          package-manager-cache: false
+      # what the image has of what a test calls, read with the run
+      - name: Host
+        run: |
+          grep PRETTY_NAME /etc/os-release
+          echo "$(nproc) cores, $(free -g | awk '/Mem/ { print $2 }') GB"
+          ps --version
+          for c in zsh zip openssl; do echo "$c: $(command -v $c || echo missing)"; done
+      - id: install
+        run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+      - run: pnpm typecheck
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+      - run: pnpm test
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+      - run: pnpm build
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+
+  # the device half of the same trial: an API 34 emulator under KVM, the fixture, a read, a tap and a flow by the built
+  # command line, and the Android contract suite whole. Each device step runs whatever the one before it said; what the
+  # run leaves is its artifact
+  linux-emulator:
+    if: ${{ startsWith(github.ref, 'refs/heads/ci-trial/linux-') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    permissions:
+      contents: read
+    env:
+      IMAGE: system-images;android-34;google_apis;x86_64
+      SERIAL: emulator-5554
+      OUT: ${{ github.workspace }}/.ci/linux
+      # appdyno's own folders in the run's, as its paths on a Linux host are not this trial's
+      APPDYNO_STATE_DIR: ${{ github.workspace }}/.ci/linux/state
+      APPDYNO_TOOLS_DIR: ${{ github.workspace }}/.ci/linux/tools
+      APPDYNO_SILENT: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 26
+          package-manager-cache: false
+      - uses: actions/setup-java@77dd5b2ce225ea11469928ac317850245a74ae78 # v6.2.0
+        with:
+          distribution: temurin
+          java-version: 25
+      - name: KVM for the emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          ls -l /dev/kvm
+      # the fixture's NDK and CMake, which the Mac's job never builds, the emulator and its image, timed apart from its boot
+      - name: SDK packages
+        run: |
+          mkdir -p "$OUT"
+          for d in cmdline-tools/latest/bin platform-tools emulator; do echo "$ANDROID_HOME/$d" >>"$GITHUB_PATH"; done
+          start=$(date +%s)
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install 'platforms;android-37.2' \
+            'build-tools;37.0.0' 'ndk;30.0.16248370' 'cmake;4.1.2' emulator "$IMAGE" >"$OUT/sdkmanager.log" ||
+            { tail -40 "$OUT/sdkmanager.log"; exit 1; }
+          echo "fetched in $(($(date +%s) - start)) s"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --list_installed
+      - run: pnpm install --frozen-lockfile
+      - name: Android agent, network probe and fixture
+        run: cd android && ./gradlew --console=plain :agent:testDebugUnitTest :agent:assembleDebug :netprobe:assembleRelease :fixture:assembleDebug
+      - run: pnpm build
+      # the claim code's start time of a process, by procps
+      - name: Start time
+        run: |
+          ps -o lstart= -p $$
+          ps -axo args >"$OUT/ps.txt"
+          head -3 "$OUT/ps.txt"
+          node --input-type=module -e "import { startOf, isAlive } from '@appdyno/core';
+            const started = startOf(process.pid);
+            console.log(JSON.stringify(started), isAlive({ pid: process.pid, started }));
+            if (!isAlive({ pid: process.pid, started })) process.exit(1);"
+      - name: Boot an API 34 emulator under KVM, timed from its start
+        id: boot
+        timeout-minutes: 15
+        run: |
+          echo no | avdmanager create avd --name appdyno-x0-1 --package "$IMAGE" --device pixel_6
+          emulator -accel-check
+          start=$(date +%s)
+          nohup emulator -avd appdyno-x0-1 -port 5554 -no-window -no-audio -no-boot-anim -no-snapshot \
+            -gpu swiftshader_indirect >"$OUT/emulator.log" 2>&1 &
+          adb -s "$SERIAL" wait-for-device
+          until [ "$(adb -s "$SERIAL" shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; do sleep 2; done
+          echo "booted in $(($(date +%s) - start)) s"
+      - name: Install the fixture
+        id: fixture
+        run: adb -s "$SERIAL" install -r -g android/fixture/build/outputs/apk/debug/fixture-debug.apk
+      # how a list and doctor answer on a host with no xcrun: read with the run, no pass line of its own
+      - name: Devices and doctor
+        if: ${{ !cancelled() && steps.fixture.outcome == 'success' }}
+        continue-on-error: true
+        run: |
+          set +e
+          node packages/appdyno/dist/main.js devices
+          echo "devices: exit $?"
+          node packages/appdyno/dist/main.js doctor --serial "$SERIAL"
+          echo "doctor: exit $?"
+      - name: read_screen
+        if: ${{ !cancelled() && steps.fixture.outcome == 'success' }}
+        run: node packages/appdyno/dist/main.js read-screen --device "$SERIAL"
+      - name: tap_screen on the fixture
+        if: ${{ !cancelled() && steps.fixture.outcome == 'success' }}
+        run: |
+          node packages/appdyno/dist/main.js launch-app --app dev.appdyno.fixture --restart --device "$SERIAL"
+          node packages/appdyno/dist/main.js tap-screen --selector '{"text":"Form"}' --device "$SERIAL"
+      - name: run_flow run of the fixture's flow
+        if: ${{ !cancelled() && steps.fixture.outcome == 'success' }}
+        run: node packages/appdyno/dist/main.js run-flow run --file docs/examples/vitest/flows/form.flow --device "$SERIAL"
+      - name: The Android contract suite, whole
+        if: ${{ !cancelled() && steps.fixture.outcome == 'success' }}
+        timeout-minutes: 40
+        env:
+          APPDYNO_ANDROID_SERIAL: emulator-5554
+        run: |
+          adb -s "$SERIAL" install -r -g android/fixture/build/outputs/apk/debug/fixture-debug.apk
+          pnpm exec vitest run --config vitest.device.config.ts --reporter=default --reporter=json \
+            --outputFile.json="$OUT/android.json" device-tests/android.test.ts
+          node scripts/device-suites.mjs check "$OUT/android.json"
+      - name: The emulator's log
+        if: ${{ !cancelled() && steps.boot.outcome != 'skipped' }}
+        run: adb -s "$SERIAL" logcat -d >"$OUT/logcat.txt" || true
+      # the state folder holds the agent's launch token: it stays with the run
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: linux-emulator
+          path: |
+            .ci/linux
+            !.ci/linux/state
+            !.ci/linux/tools
+          if-no-files-found: warn
+          include-hidden-files: true
           overwrite: true
           retention-days: 30
