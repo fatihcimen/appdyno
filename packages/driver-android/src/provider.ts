@@ -1,4 +1,4 @@
-import type { Check, DeviceProvider, Need } from '@appdyno/core';
+import { onMac, type Check, type DeviceProvider, type Need } from '@appdyno/core';
 import { DeviceError } from '@appdyno/protocol';
 import { Adb, cableSerial, overNetwork } from './adb.js';
 import { androidGuide } from './guide.js';
@@ -8,6 +8,7 @@ import { PoolEmulators } from './emulator-pool.js';
 import type { InstallAnswers } from './install-consent.js';
 import { needOfState } from './mirror.js';
 import { queryTrace } from './perf/perfetto.js';
+import { linuxChecks } from './linux-checks.js';
 import { traceProcessorCheck } from './tools.js';
 import { kindOf, must, run } from '@appdyno/core';
 
@@ -29,6 +30,8 @@ export async function androidChecks(adb: Adb, serial?: string): Promise<Check[]>
           fix: 'set ANDROID_HOME to the Android SDK (Android only)',
         },
   );
+  // what an emulator needs of a Linux host, which a phone does not
+  if (!onMac()) checks.push(...(await linuxChecks()));
   try {
     const { stdout } = await run(adb.bin, ['version'], { timeout: 10_000 });
     checks.push({ name: 'adb', ok: true, detail: must(stdout.split('\n')[0], 'a line').trim() });

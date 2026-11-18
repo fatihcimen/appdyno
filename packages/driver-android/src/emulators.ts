@@ -23,7 +23,8 @@ export const avdDir = () => process.env.ANDROID_AVD_HOME ?? join(homedir(), '.an
 const BOOT_MS = 300_000;
 
 const AVD_NAME = /^[\w.-]+$/;
-const avdmanager = () => join(sdkDir(), 'cmdline-tools/latest/bin/avdmanager');
+export const avdmanager = () => join(sdkDir(), 'cmdline-tools/latest/bin/avdmanager');
+export const emulatorBin = () => join(sdkDir(), 'emulator/emulator');
 /** Of the many profiles `avdmanager` has, what a person making a phone or a tablet would pick. */
 const PROFILE = /^(pixel_|medium_|small_phone)/;
 const profileName = (id: string) =>
@@ -63,6 +64,25 @@ const freePort = () =>
  */
 export const grpcArgs = (extra: string[], port: number) =>
   extra.includes('-grpc') ? [] : ['-grpc', String(port), '-grpc-use-token'];
+
+/** The AVDs the emulator lists, which are those it can start. */
+export const avdNames = () =>
+  new Promise<string[]>((resolve, reject) => {
+    const p = spawn(emulatorBin(), ['-list-avds'], { stdio: ['ignore', 'pipe', 'ignore'] });
+    let out = '';
+    p.stdout.on('data', (b: Buffer) => (out += b.toString()));
+    p.on('error', () =>
+      reject(
+        new DeviceError(
+          'UNSUPPORTED',
+          // which file was missing says nothing a person can act on
+          'the Android emulator is not installed',
+          "Android Studio's SDK Manager installs it, under SDK Tools",
+        ),
+      ),
+    );
+    p.on('close', () => resolve(out.split(/\r?\n/).filter((l) => /^[\w.-]+$/.test(l))));
+  });
 
 /** The hardware profile an AVD was made from, as people name it. */
 function avdModel(avd: string) {
@@ -130,27 +150,6 @@ export class AndroidEmulators implements VirtualDevices {
     return avd;
   }
 
-  private run(args: string[]) {
-    return new Promise<string>((resolve, reject) => {
-      const p = spawn(join(sdkDir(), 'emulator/emulator'), args, {
-        stdio: ['ignore', 'pipe', 'ignore'],
-      });
-      let out = '';
-      p.stdout.on('data', (b: Buffer) => (out += b.toString()));
-      p.on('error', () =>
-        reject(
-          new DeviceError(
-            'UNSUPPORTED',
-            // which file was missing says nothing a person can act on
-            'the Android emulator is not installed',
-            "Android Studio's SDK Manager installs it, under SDK Tools",
-          ),
-        ),
-      );
-      p.on('close', () => resolve(out));
-    });
-  }
-
   private async running() {
     const avds = new Map<string, string>();
     for (const d of await this.adb.devices()) {
@@ -165,9 +164,7 @@ export class AndroidEmulators implements VirtualDevices {
   }
 
   async startable(): Promise<Startable[]> {
-    const names = (await this.run(['-list-avds']))
-      .split(/\r?\n/)
-      .filter((l) => /^[\w.-]+$/.test(l));
+    const names = await avdNames();
     const running = await this.running();
     for (const [serial, avd] of running) this.lastSerial.set(avd, serial);
     const withModel = (avd: string) => {
@@ -198,7 +195,7 @@ export class AndroidEmulators implements VirtualDevices {
     ];
     const grpc = grpcArgs(extra, extra.includes('-grpc') ? 0 : await freePort());
     const child = spawn(
-      join(sdkDir(), 'emulator/emulator'),
+      emulatorBin(),
       ['-avd', id, '-port', String(port), ...extra, ...this.own, ...grpc],
       {
         detached: true,

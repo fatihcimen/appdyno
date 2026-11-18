@@ -1,5 +1,6 @@
 import type { Check, DeviceProvider } from '@appdyno/core';
-import { describe, expect, it } from 'vitest';
+import { onHost } from '@appdyno/testing/fake-host.js';
+import { describe, expect, it, vi } from 'vitest';
 import { doctor } from '../src/doctor.js';
 
 /** A driver that notes which serial it was asked about, as the last of two takes what is its own. */
@@ -60,5 +61,21 @@ describe('doctor', () => {
     expect(failing(some)).toEqual([]);
     const none = await doctor({ providers: [lacking('adb', false), lacking('xcode', false)] });
     expect(failing(none)).toContain('devices');
+  });
+
+  it("on Linux says in one line what the host cannot do, in place of the Mac's compiler and its advice", async () => {
+    const linux = await onHost('linux', () => doctor({ providers: [] }));
+    expect(linux.map((c) => c.name)).toEqual(['node', 'host']);
+    expect(linux[1]).toEqual({
+      name: 'host',
+      ok: true,
+      detail:
+        "Linux, for Android: iOS devices, the live window, the hub and reading a picture's words need a Mac",
+    });
+    // the app's helpers, which a Mac with them compiles nothing for: no host line there
+    vi.stubEnv('APPDYNO_HELPERS', '/Applications/Appdyno.app/Contents/Helpers');
+    const mac = await onHost('darwin', () => doctor({ providers: [] }));
+    vi.unstubAllEnvs();
+    expect(mac.map((c) => c.name)).toEqual(['node']);
   });
 });

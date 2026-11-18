@@ -1,4 +1,4 @@
-import { compilerCheck, type Check, type DeviceProvider } from '@appdyno/core';
+import { compilerCheck, hostName, onMac, type Check, type DeviceProvider } from '@appdyno/core';
 
 /** What this machine needs: Node, then what each driver asks of it and, with `serial`, of that device. */
 export async function doctor(opts: {
@@ -16,8 +16,15 @@ export async function doctor(opts: {
       }),
     },
   ];
+  // elsewhere than a Mac nothing is compiled: what the host cannot do is said, in place of Xcode's advice
+  if (!onMac())
+    checks.push({
+      name: 'host',
+      ok: true,
+      detail: `${hostName()}, for Android: iOS devices, the live window, the hub and reading a picture's words need a Mac`,
+    });
   // the app's helpers are built already
-  if (!process.env.APPDYNO_HELPERS) checks.push(await compilerCheck());
+  else if (!process.env.APPDYNO_HELPERS) checks.push(await compilerCheck());
   // the driver that would open it, as any other has no such device to speak of
   const { serial } = opts;
   const owner =
