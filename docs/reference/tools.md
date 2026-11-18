@@ -154,9 +154,9 @@ More: [Performance](perf.md), and the guide [Measuring performance](../guides/pe
 
 ### Replaying
 
-| tool       | what it does                                                                                                                         | inputs                                                                                                                                                                         |
-| ---------- | ------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `run_flow` | Records actions as a repeatable test, replays it with no model, runs a folder of them to one verdict, and exports it as Maestro YAML | **`action`**: `record`, `stop`, `save`, `run`, `test`, `export`; `file`; `to`; `from`; `params`; `envFile`; `overwrite`; `iterations`; `retries`; `tags`; `scenario`; `device` |
+| tool       | what it does                                                                                                                         | inputs                                                                                                                                                                                      |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `run_flow` | Records actions as a repeatable test, replays it with no model, runs a folder of them to one verdict, and exports it as Maestro YAML | **`action`**: `record`, `stop`, `save`, `run`, `test`, `export`; `file`; `to`; `from`; `params`; `envFile`; `overwrite`; `iterations`; `remeasure`; `retries`; `tags`; `scenario`; `device` |
 
 `run_flow` `test` runs a `.flow` file or a folder of them on the selected device, as `appdyno test` does, and writes [the run's report](../guides/flows.md#a-runs-report) in the folder `to` names, `appdyno-artifacts` unless given. It answers with the lines of `verdict.txt`, and its data holds `verdict`, the paths of `record` and `page`, the files that `failed`, and in `notRun` those a device that would not open kept from running. A run that fails is an answer and not a refused call. `tags` selects the files that hold one of them, and `retries` runs a failed file again. A run on several devices is a command line's: `appdyno test --device`.
 
@@ -164,14 +164,14 @@ More: [Performance](perf.md), and the guide [Measuring performance](../guides/pe
 
 ## Listing only some tools
 
-A client reads the whole list of tools in every session. A server started with `--toolsets`, or with `APPDYNO_TOOLSETS` in its environment, lists only the groups it names, with a comma between them, as `appdyno mcp --toolsets core,network,perf`. Left out, it lists every tool. A word that names no group is refused, and the server does not start. The sizes are characters of the list a client is sent; the whole list is 27,851.
+A client reads the whole list of tools in every session. A server started with `--toolsets`, or with `APPDYNO_TOOLSETS` in its environment, lists only the groups it names, with a comma between them, as `appdyno mcp --toolsets core,network,perf`. Left out, it lists every tool. A word that names no group is refused, and the server does not start. The sizes are characters of the list a client is sent; the whole list is 27,882.
 
 | group      | tools                                                                                                                                                                                           | size   |
 | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
 | `core`     | `list_devices`, `use_device`, `read_screen`, `take_screenshot`, `check_element`, `tap_screen`, `swipe_screen`, `type_text`, `press_key`, `run_steps`, `answer_alert`, `launch_app`, `open_link` | 10,467 |
 | `device`   | `manage_simulator`, `set_device`, `ask_person`, `show_mirror`                                                                                                                                   | 3,348  |
 | `apps`     | `manage_app`, `transfer_files`, `send_push`, `inspect_app`                                                                                                                                      | 3,753  |
-| `evidence` | `read_logs`, `check_screen`, `record_session`, `run_flow`                                                                                                                                       | 4,367  |
+| `evidence` | `read_logs`, `check_screen`, `record_session`, `run_flow`                                                                                                                                       | 4,398  |
 | `network`  | `capture_network`                                                                                                                                                                               | 2,317  |
 | `perf`     | `measure_performance`, `compare_performance`                                                                                                                                                    | 3,654  |
 

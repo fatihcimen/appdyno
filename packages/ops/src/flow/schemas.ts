@@ -56,6 +56,10 @@ export const FlowOut = z.object({
       /** What the gate says of the run kept, against its baseline and budgets, and why. */
       outcome: z.enum(['pass', 'regression', 'inconclusive']),
       reasons: z.array(z.string()),
+      /** How many goes were measured and judged pooled, where it was measured again. */
+      goes: z.number().int().optional(),
+      /** What measuring again did, or why it was not measured again. */
+      remeasured: z.string().optional(),
     })
     .optional(),
 });

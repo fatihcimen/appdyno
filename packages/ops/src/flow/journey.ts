@@ -1,9 +1,18 @@
 import { createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
-import { measureAlone, median, must, round1, type Capability, type Measured } from '@appdyno/core';
+import {
+  HostBusy,
+  measureAlone,
+  median,
+  must,
+  round1,
+  type Capability,
+  type Measured,
+} from '@appdyno/core';
 import type { Flow, RunResult, StepEvent } from '@appdyno/flows';
 import {
+  curable,
   deviceClass,
   JOURNEY_TOTAL,
   JOURNEY_UNSETTLED,
@@ -14,15 +23,17 @@ import {
   loadBudgets,
   outcomeOf,
   reasonsOf,
+  remeasure,
   reportKey,
   stepKey,
   store,
   type Kind,
   type Metric,
+  type RunKey,
   type Unit,
 } from '@appdyno/perf';
 import type { ServerContext } from '../context.js';
-import { deviceInfo, keepRun } from '../perf/keep-run.js';
+import { deviceInfo, keepRun, quietFor } from '../perf/keep-run.js';
 import { WHOLE_STEP } from '../tool-kinds.js';
 import { checkApp, NO_APP_HINT } from '../policy.js';
 import type { FlowOut } from './schemas.js';
@@ -34,6 +45,16 @@ import { stepTime, type FlowRunner, type ReplayOptions } from './runner.js';
 export const JOURNEY_ITERATIONS = 5;
 
 export type JourneyAnswer = NonNullable<import('zod').infer<typeof FlowOut>['journey']>;
+
+/** One go at a measured flow: how its last run ended, and the journey it kept, by the key the gate keeps it under. */
+type Go = {
+  result: RunResult;
+  journey?: Omit<JourneyAnswer, 'outcome' | 'reasons' | 'goes' | 'remeasured'>;
+  key?: RunKey;
+};
+
+/** What an undecided journey says where measuring again would not decide it. */
+const NOT_AGAIN = 'not measured again: more samples decide none of its reasons';
 
 /** The repository a flow is in, by its .git, so that its name is the same from any folder; else its own folder. */
 function rootOf(file: string) {
@@ -124,7 +145,7 @@ export async function measureJourney(
   s: Session,
   flow: Flow,
   file: string,
-  o: ReplayOptions & { iterations: number; scenario?: string },
+  o: ReplayOptions & { iterations: number; scenario?: string; remeasure?: number },
 ): Promise<{ result: RunResult; journey?: JourneyAnswer }> {
   if (o.from !== undefined)
     throw new ToolError('a measured flow runs whole: leave out from', 'INVALID_ARGUMENT');
@@ -134,14 +155,68 @@ export async function measureJourney(
       'INVALID_ARGUMENT',
       NO_APP_HINT,
     );
-  // from its warm-up to its kept run, with this Mac to itself: a busy host is `HostBusy`, which a test run tells apart
-  // from a failure, and a tool's answer refuses as any device error
-  return measureAlone(ctx.options.tool ?? 'appdyno', ctx.waitsMs, ctx.say, () =>
-    measured(ctx, runner, s, flow, file, o),
-  );
+  const { remeasure: times, ...asked } = o;
+  // a go, from its warm-up to its kept run, with this Mac to itself: a busy host is `HostBusy`, which a test run tells
+  // apart from a failure, and a tool's answer refuses as any device error
+  const alone = (waitMs = ctx.waitsMs) =>
+    measureAlone(ctx.options.tool ?? 'appdyno', waitMs, ctx.say, () =>
+      measured(ctx, runner, s, flow, file, asked),
+    );
+  const first = await alone();
+  const { key, journey } = first;
+  if (!key || !journey) return { result: first.result };
+  const newest = async () => (await latestRuns(ctx.measurementsDir, key, 1))[0] ?? [];
+  const run = await newest();
+  const baseline = await loadBaseline(ctx.perfDir, key);
+  const rules = await loadBudgets(ctx.perfDir);
+  let last = first;
+  let failed: Go | undefined;
+  let marks = run.flatMap((r) => r.noise);
+  // what more samples can decide is measured again, once the Mac and the device are as quiet as the first go's noise
+  // asks, within the bound `remeasure` keeps; a go that fails ends it, as the file's failure
+  const judged = first.result.passed
+    ? await remeasure({
+        key,
+        run,
+        baseline,
+        rules,
+        ...(times !== undefined && { times }),
+        measure: async (leftMs) => {
+          const end = Date.now() + leftMs;
+          if (!(await quietFor(ctx, s, marks, leftMs))) return undefined;
+          const go = await alone(Math.max(0, end - Date.now())).catch((e: unknown) => {
+            if (e instanceof HostBusy) return undefined;
+            throw e;
+          });
+          if (go && !go.result.passed) failed = go;
+          if (!go?.result.passed) return undefined;
+          last = go;
+          const kept = await newest();
+          marks = kept.flatMap((r) => r.noise);
+          return kept;
+        },
+      })
+    : { report: reportKey(key, [run], baseline, rules), goes: 1 };
+  const { report, goes } = judged;
+  const outcome = outcomeOf(report);
+  const remeasured = failed
+    ? 'measured again: that go failed, and the file with it'
+    : (judged.says ??
+      (outcome === 'inconclusive' && !curable(report, baseline) ? NOT_AGAIN : undefined));
+  const shown = failed ?? last;
+  return {
+    result: shown.result,
+    journey: {
+      ...(shown.journey ?? journey),
+      outcome,
+      reasons: reasonsOf([report]),
+      ...(goes > 1 && { goes }),
+      ...(remeasured && { remeasured }),
+    },
+  };
 }
 
-/** The iterations of `measureJourney`, read and kept. */
+/** The iterations of one go of `measureJourney`, read and kept. */
 async function measured(
   ctx: ServerContext,
   runner: FlowRunner,
@@ -149,7 +224,7 @@ async function measured(
   flow: Flow,
   file: string,
   o: ReplayOptions & { iterations: number; scenario?: string },
-): Promise<{ result: RunResult; journey?: JourneyAnswer }> {
+): Promise<Go> {
   const { iterations, scenario, ...replay } = o;
   const warmUp = await runner.run(s, flow, file, replay);
   if (!warmUp.passed) return { result: warmUp };
@@ -235,15 +310,6 @@ async function measured(
       return r.skipped ? [] : [{ key, action, whole: WHOLE_STEP.has(action), line: r.step }];
     }),
   });
-  // the gate's word on what was kept, as `compare_performance` would say it now
-  const key = { app, scenario: name, deviceClass: deviceClass(deviceInfo(s)) };
-  const [kept = []] = await latestRuns(ctx.measurementsDir, key, 1);
-  const report = reportKey(
-    key,
-    [kept],
-    await loadBaseline(ctx.perfDir, key),
-    await loadBudgets(ctx.perfDir),
-  );
   const unread = (['frames', 'memory'] as const).filter((k) => !reader.quick(k));
   const notes = [
     ...(unread.length
@@ -260,6 +326,7 @@ async function measured(
   const totalMs = medianOf(reader.held, JOURNEY_TOTAL);
   return {
     result,
+    key: { app, scenario: name, deviceClass: deviceClass(deviceInfo(s)) },
     journey: {
       id: saved.id,
       raw: saved.txt,
@@ -270,13 +337,17 @@ async function measured(
       steps,
       ...(notes.length && { note: notes.join('; ') }),
       noise,
-      outcome: outcomeOf(report),
-      reasons: reasonsOf([report]),
     },
   };
 }
 
 const shown = (v: number) => new Intl.NumberFormat('en-US').format(Math.round(v));
+
+/** What the gate said of a journey's run, its first reason first, as `compare_performance` says the rest. */
+const gateSaid = ({ outcome, reasons: [first, ...more] }: JourneyAnswer) =>
+  outcome === 'pass'
+    ? 'PASS'
+    : `${outcome.toUpperCase()}: ${first ?? ''}${more.length ? `; ${more.length} more in compare_performance` : ''}`;
 
 /** A journey in words, a line a step. */
 export const journeyText = (j: JourneyAnswer) =>
@@ -288,6 +359,7 @@ export const journeyText = (j: JourneyAnswer) =>
     ),
     ...(j.note ? [j.note] : []),
     ...(j.noise.length ? [`noise: ${j.noise.join(', ')}`] : []),
-    `kept as ${j.scenario}: compare_performance gates it, by step`,
+    `kept as ${j.scenario}; the gate: ${gateSaid(j)}`,
+    ...(j.remeasured ? [j.remeasured] : []),
     `raw output: ${j.raw}`,
   ].join('\n');

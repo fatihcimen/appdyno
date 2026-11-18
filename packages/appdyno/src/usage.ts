@@ -111,6 +111,7 @@ export const COMMANDS = {
       iterations: under('measure', 'N'),
       measurements: under('measure', 'dir'),
       'measure-tag': under('measure', 'T'),
+      remeasure: under('measure', 'N'),
       inconclusive: under('measure', 'fail|pass'),
       'no-setup': on,
       lane: unsaidValue,

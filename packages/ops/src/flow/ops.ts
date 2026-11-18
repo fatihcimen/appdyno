@@ -6,6 +6,7 @@ import type { ErrorCode } from '@appdyno/protocol';
 import { z } from 'zod';
 import type { ServerContext } from '../context.js';
 import { FlowOut } from './schemas.js';
+import { REMEASURE } from '@appdyno/perf';
 import { Scenario } from '../perf/shared.js';
 import { beyond, ToolError, reply, defineOp, DESTRUCTIVE } from '../tool.js';
 import { journeyText, measureJourney } from './journey.js';
@@ -145,6 +146,7 @@ export function flowOps(ctx: ServerContext, runner: FlowRunner) {
           envFile: z.string().max(1_000).optional(),
           overwrite: z.boolean().optional(),
           iterations: z.number().int().min(1).max(50).optional(),
+          remeasure: z.number().int().min(0).max(REMEASURE.most).optional(),
           retries: z.number().int().min(0).max(5).optional(),
           tags: z.array(z.string().max(100)).optional(),
           scenario: Scenario,
@@ -154,7 +156,18 @@ export function flowOps(ctx: ServerContext, runner: FlowRunner) {
       // as far as the steps of a flow reach
       annotations: beyond(DESTRUCTIVE),
       run: async (input) => {
-        const { action, file, to, from, params, envFile, overwrite, iterations, scenario } = input;
+        const {
+          action,
+          file,
+          to,
+          from,
+          params,
+          envFile,
+          overwrite,
+          iterations,
+          scenario,
+          remeasure,
+        } = input;
         const need = () => {
           if (!file)
             throw new ToolError(`${action} needs file: a path ending in .flow`, 'INVALID_ARGUMENT');
@@ -240,6 +253,7 @@ export function flowOps(ctx: ServerContext, runner: FlowRunner) {
                   ...replay,
                   iterations,
                   ...(scenario && { scenario }),
+                  ...(remeasure !== undefined && { remeasure }),
                 })
               : { result: await runner.run(s, readFlow(path), path, replay), journey: undefined };
             // what a teardown could not clean up is said beside the failure, and is the refusal after a pass

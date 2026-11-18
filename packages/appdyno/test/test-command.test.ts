@@ -114,9 +114,11 @@ describe('appdyno test, of runs that are already there', () => {
     expect(out.join('\n')).toContain('because: 1 measured slower');
   });
 
-  it('exits 2 for an --inconclusive that is neither fail nor pass, before it looks for a file', async () => {
+  it('exits 2 for an --inconclusive that is neither fail nor pass, or a --remeasure past 3, before it looks for a file', async () => {
     expect(await run(join(dir, 'none'), '--measure', '--inconclusive', 'maybe')).toBe(2);
-    expect(errors.at(-1)).toContain('[--inconclusive fail|pass]');
+    expect(errors.at(-1)).toContain('[--remeasure N] [--inconclusive fail|pass]');
+    for (const n of ['4', '-1', '1.5', 'once'])
+      expect(await run(join(dir, 'none'), '--measure', `--remeasure=${n}`), n).toBe(2);
   });
 
   it('says what a folder holds, and packs none with a video until told which way', async () => {

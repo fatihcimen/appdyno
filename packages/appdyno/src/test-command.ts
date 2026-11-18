@@ -19,7 +19,7 @@ import {
   zipRun,
   type ServerContext,
 } from '@appdyno/ops';
-import { isInconclusiveAs } from '@appdyno/perf';
+import { isInconclusiveAs, REMEASURE } from '@appdyno/perf';
 import { COMMANDS, usage } from './usage.js';
 
 /** What the command line's context takes of `test`'s flags. */
@@ -137,6 +137,7 @@ const RUN_OWN = new Set([
   'iterations',
   'measurements',
   'measure-tag',
+  'remeasure',
   'inconclusive',
   'lane',
 ]);
@@ -177,6 +178,7 @@ export async function testCommand(
   });
   const iterations = Number(values.iterations ?? JOURNEY_ITERATIONS);
   const retries = Number(values.retries ?? 0);
+  const remeasure = Number(values.remeasure ?? REMEASURE.times);
   const shard = values.shard === undefined ? undefined : shardOf(values.shard);
   const lane = values.lane === undefined ? undefined : shardOf(values.lane);
   if (
@@ -187,6 +189,9 @@ export async function testCommand(
     iterations < 1 ||
     !Number.isInteger(retries) ||
     retries < 0 ||
+    !Number.isInteger(remeasure) ||
+    remeasure < 0 ||
+    remeasure > REMEASURE.most ||
     (values.inconclusive !== undefined && !isInconclusiveAs(values.inconclusive))
   ) {
     err(usage('test'));
@@ -224,7 +229,7 @@ export async function testCommand(
       ...(values['no-report'] && { report: false }),
       retries,
       ...(values['fail-on-flaky'] && { failOnFlaky: true }),
-      ...(values.measure && { iterations }),
+      ...(values.measure && { iterations, remeasure }),
       ...(values['no-setup'] && { noSetup: true }),
       ...(values.parallel && { parallel: { command: [...self, 'test'], words: laneWords(rest) } }),
       ...(lane && { lane }),

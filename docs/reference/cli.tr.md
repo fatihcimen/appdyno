@@ -53,7 +53,7 @@ Veri kaybettiren bir komut önce kendi terminalinde sorar; hangileri olduğu [Ar
 
 `test` ve her araç komutu `--device pool:ios`, `pool:android` ya da `pool` alır: appdyno'nun pool'undan boş bir cihaz, [`use_device`](tools.tr.md#bir-cihazı-paylaşmak) gibi kiralanır ve sırada en çok 300 s beklenir. `--wait S` bu beklemeyi saniye olarak verir ve başka bir sürecin tuttuğu, seri numarasıyla adlandırılan bir cihazı da o kadar bekletir; o olmadan bu cihaz hemen reddedilir. Sıradaki yerin her değişimi stderr'de bir satırdır.
 
-`test --measure` ölçtüğü her dosyayı `perf compare`'in yargılayacağı gibi yargılar: kapının daha yavaş dediği bir dosya çalıştırmayı başarısız kılar, 1 ile çıkar; karar veremediği bir dosya 3 ile çıkar, `--inconclusive fail` ya da `pass` bunu 1 ya da 0 yapar. Bkz. [Ölçülen ve kapıyla denetlenen bir yolculuk](../guides/flows.tr.md#ölçülen-ve-kapıyla-denetlenen-bir-yolculuk).
+`test --measure` ölçtüğü her dosyayı `perf compare`'in yargılayacağı gibi yargılar: kapının daha yavaş dediği bir dosya çalıştırmayı başarısız kılar, 1 ile çıkar; karar veremediği bir dosya 3 ile çıkar, `--inconclusive fail` ya da `pass` bunu 1 ya da 0 yapar. Örnek azlığından ya da gürültü altında karar veremediği bir dosya önce bir kez yeniden ölçülür; `--remeasure N` en çok 3 kez, `0` hiç. Bkz. [Ölçülen ve kapıyla denetlenen bir yolculuk](../guides/flows.tr.md#ölçülen-ve-kapıyla-denetlenen-bir-yolculuk).
 
 `test`, `--retries N` yanında `--fail-on-flaky` alır: bir dosyanın yalnızca yeniden denemede geçtiği bir çalıştırma 1 ile çıkar ve son satırında her birini adıyla söyler; bayrak olmadan 0 ile çıkar. Bkz. [Flow'lar](../guides/flows.tr.md#yeniden-denemeler).
 

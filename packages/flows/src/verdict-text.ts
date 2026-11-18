@@ -20,13 +20,18 @@ export const verdictWord = (r: RunRecord) =>
     ? 'INCONCLUSIVE'
     : r.verdict;
 
-/** What the gate said of each measured file that ran and did not pass, a line each: `REGRESSION` or `INCONCLUSIVE`, and why. */
+/**
+ * What the gate said of each measured file that ran and did not pass, a line each: `REGRESSION` or `INCONCLUSIVE`, its
+ * first reason, and what measuring it again did.
+ */
 export const gateLines = (r: RunRecord) =>
   r.cases.flatMap((c) => {
     const m = c.measured;
     return !m || m.outcome === 'pass' || c.outcome === 'not_run'
       ? []
-      : [`${m.outcome.toUpperCase()} ${c.device} ${c.label}: ${m.reasons?.[0] ?? m.scenario}`];
+      : [
+          `${m.outcome.toUpperCase()} ${c.device} ${c.label}: ${m.reasons?.[0] ?? m.scenario}${m.remeasured ? `; ${m.remeasured}` : ''}`,
+        ];
   });
 
 /** The run in one line, the verdict first: what a job's log, a pull request and the page all open with. */

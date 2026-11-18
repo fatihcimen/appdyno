@@ -49,7 +49,7 @@ class TimedPhone extends FakeDevice {
   }
 }
 
-function phone(overrides: Partial<MeasureSource> = {}) {
+function phone(overrides: Partial<MeasureSource> = {}, say?: (line: string) => void) {
   const device = new TimedPhone();
   device.virtual = false;
   Object.defineProperty(device, 'measure', {
@@ -71,7 +71,7 @@ function phone(overrides: Partial<MeasureSource> = {}) {
         open: () => device,
       },
     ],
-    { device: device.serial, app: 'dev.app', storage: { measurements, perf } },
+    { device: device.serial, app: 'dev.app', storage: { measurements, perf }, ...(say && { say }) },
   );
   return { device, ctx, measurements, perf, call: callerOf(ctx, onFakeTime) };
 }
@@ -417,6 +417,7 @@ describe('a journey as a performance scenario', () => {
       reasons: [
         'dev.app journey-a: no baseline and no budget, so nothing judged it: keep one with `perf baseline`',
       ],
+      remeasured: 'not measured again: more samples decide none of its reasons',
     });
   });
 
@@ -455,6 +456,118 @@ describe('a journey as a performance scenario', () => {
       'checkout_smoke.flow',
       'login_smoke.flow',
     ]);
+  });
+});
+
+describe('a journey the gate could not decide', () => {
+  /** Three runs of five kept as the baseline, as compare_performance keeps one. */
+  const baselined = async (call: ReturnType<typeof phone>['call'], file: string) => {
+    for (let i = 0; i < 3; i++) {
+      await call('run_flow', { action: 'run', file, iterations: 5 });
+      await call('compare_performance', { action: 'baseline', scenario: 'journey-checkout' });
+    }
+  };
+  const launches = (device: FakeDevice) => device.calls.filter((c) => c.name === 'launch').length;
+
+  it('measures a slower run short of samples again, and calls it on both goes pooled', async () => {
+    const { device, call, ctx } = phone();
+    const file = flowFile();
+    await baselined(call, file);
+    // past the floor, with three samples against fifteen: too few to call it
+    device.formMs = 1_100;
+    const once = await call('run_flow', { action: 'run', file, iterations: 3, remeasure: 0 });
+    expect(once.data.journey).toMatchObject({ outcome: 'inconclusive' });
+    expect(once.data.journey).not.toHaveProperty('goes');
+    expect(once.data.journey).not.toHaveProperty('remeasured');
+    expect(once.text).toMatch(
+      /the gate: INCONCLUSIVE: few-samples journey\..*: 3 against 15 samples: .*; \d+ more in compare_performance\n/,
+    );
+    const before = launches(device);
+    const r = await call('run_flow', { action: 'run', file, iterations: 3 });
+    // a warm-up and three iterations, twice
+    expect(launches(device) - before).toBe(8);
+    expect(r.data.journey).toMatchObject({ outcome: 'regression', goes: 2 });
+    expect(r.data.journey?.reasons).toContainEqual(
+      expect.stringMatching(/^regression journey\.02_tap_text_Form\.ms in .*: \+70\d ms/),
+    );
+    expect(r.data.journey?.remeasured).toMatch(
+      /^measured again once in \d+ s: regression, on 2 goes pooled$/,
+    );
+    expect(r.text).toMatch(
+      /\nkept as journey-checkout; the gate: REGRESSION: .*\nmeasured again once in \d+ s: regression/,
+    );
+    // a test run keeps both in its record, and fails on it
+    const artifacts = fresh();
+    const { record } = await onFakeTime(
+      flowsFor(ctx).test({ files: [file], devices: [], artifacts, iterations: 3 }),
+    );
+    expect(record.cases[0]?.measured).toMatchObject({ outcome: 'regression', goes: 2 });
+    expect(record.cases[0]?.measured?.remeasured).toMatch(/^measured again once in \d+ s: /);
+    expect(record.why).toEqual(['1 measured slower']);
+  });
+
+  it('ends with the failure of a go measured again, keeping what the first go kept', async () => {
+    const { device, call } = phone();
+    const file = flowFile();
+    await baselined(call, file);
+    device.formMs = 1_100;
+    // the first go's warm-up and three iterations pass; the second's warm-up does not
+    const failAt = launches(device) + 5;
+    const launch = device.launch.bind(device);
+    device.launch = async (pkg: string) => {
+      if (launches(device) + 1 === failAt)
+        device.fail = new DeviceError('TIMEOUT', 'the phone went away');
+      return launch(pkg);
+    };
+    const e = await call('run_flow', { action: 'run', file, iterations: 3 }).then(
+      () => undefined,
+      (x: unknown) => x as ToolError,
+    );
+    device.fail = undefined;
+    expect(e).toBeInstanceOf(ToolError);
+    expect(e?.message).toContain('the phone went away');
+    expect(e?.message).toContain('measured again: that go failed, and the file with it');
+    expect(e?.message).toMatch(/the gate: INCONCLUSIVE: few-samples /);
+  });
+
+  it('never measures again a flow whose steps changed since its baseline, and says why', async () => {
+    const { device, call } = phone();
+    const file = flowFile();
+    await baselined(call, file);
+    writeFileSync(file, `launch\nwait_for text="Form"\n${JOURNEY.split('\n').slice(1).join('\n')}`);
+    const before = launches(device);
+    const r = await call('run_flow', { action: 'run', file, iterations: 5 });
+    expect(launches(device) - before).toBe(6);
+    expect(r.data.journey).toMatchObject({
+      outcome: 'inconclusive',
+      remeasured: 'not measured again: more samples decide none of its reasons',
+    });
+    expect(r.data.journey?.reasons).toContainEqual(expect.stringMatching(/^steps-changed /));
+    expect(r.data.journey).not.toHaveProperty('goes');
+  });
+
+  it('waits for a quiet Mac before it measures a change seen under load again, and calls it then', async () => {
+    const said: string[] = [];
+    const { device, call } = phone({}, (line) => {
+      said.push(line);
+      // the load passes while it waits
+      if (line.startsWith('waiting to measure again')) host.load = 1;
+    });
+    // every number of a virtual device shares this Mac's load
+    device.virtual = true;
+    const file = flowFile();
+    await baselined(call, file);
+    device.formMs = 1_100;
+    host.load = 10_000;
+    const r = await call('run_flow', { action: 'run', file, iterations: 5 });
+    expect(said).toContain('waiting to measure again: high-host-load');
+    expect(r.data.journey).toMatchObject({ outcome: 'regression', goes: 2 });
+    expect(r.data.journey?.reasons).toContainEqual(
+      expect.stringMatching(/^regression journey\.02_tap_text_Form\.ms/),
+    );
+    expect(r.data.journey?.remeasured).toMatch(
+      /^measured again once in \d+ s: regression, on 2 goes pooled$/,
+    );
   });
 });
 

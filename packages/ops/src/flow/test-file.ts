@@ -19,6 +19,8 @@ export type FileOptions = {
   fromFile?: Record<string, string>;
   /** Each file as a performance scenario, this many times: see `measureJourney`. */
   iterations?: number;
+  /** How many times at most a measured file the gate could not decide is measured again: see `remeasure`. */
+  remeasure?: number;
   /** How many times a file that failed on a step runs again, whole, from its first step. */
   retries?: number;
   /**
@@ -115,6 +117,7 @@ export function fileRunner(
         ? await measureJourney(ctx, runner, s, flowFor(file, o), file, {
             ...replay,
             iterations: o.iterations,
+            ...(o.remeasure !== undefined && { remeasure: o.remeasure }),
           })
         : { result: await runner.run(s, flowFor(file, o), file, replay) };
     } catch (e) {
@@ -242,6 +245,8 @@ export function fileRunner(
           scenario: journey.scenario,
           outcome: journey.outcome,
           ...(journey.reasons.length > 0 && { reasons: journey.reasons }),
+          ...(journey.goes && { goes: journey.goes }),
+          ...(journey.remeasured && { remeasured: journey.remeasured }),
         },
       }),
     };

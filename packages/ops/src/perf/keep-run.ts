@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { stat, writeFile } from 'node:fs/promises';
 import { loadavg, cpus } from 'node:os';
 import { join } from 'node:path';
-import { measureAlone, type CompileMode, stateDir } from '@appdyno/core';
+import { measureAlone, pause, type CompileMode, stateDir } from '@appdyno/core';
 import {
   type DeviceInfo,
   type MeasureId,
@@ -13,6 +13,8 @@ import {
   type Metric,
   recordsOf,
   newId,
+  noiseOf,
+  type Noise,
   pruneTraces,
   saveRun,
   type StepKey,
@@ -143,6 +145,61 @@ export const measuredAlone = <T>(
   waitMs = ctx.waitsMs,
 ) => measureAlone(ctx.options.tool ?? 'appdyno', waitMs, ctx.say, body).catch(refused);
 
+/** What a run's numbers are judged beside, as they are now: this Mac's load, the device's, its heat, a mirror. */
+async function conditionsOf(s: Pick<Session, 'device' | 'timeline' | 'flight'>) {
+  const vitals = (await s.device.measure.vitals().catch(() => undefined))?.value;
+  return {
+    load: {
+      host: loadavg(),
+      hostCpus: cpus().length,
+      ...(hostIsVirtual() && { hostVirtual: true }),
+      ...(vitals?.load && { device: vitals.load }),
+      ...(vitals?.parkedKernelThreads !== undefined && {
+        deviceParked: vitals.parkedKernelThreads,
+      }),
+      ...(vitals?.cpuPressure !== undefined && { devicePressure: vitals.cpuPressure }),
+      ...(vitals?.cpuBusyPercent !== undefined && { deviceBusy: vitals.cpuBusyPercent }),
+      // a timeline's or a flight recorder's video runs the same encoder on the device
+      ...((liveMirror(s.device.serial) ?? s.timeline ?? s.flight) && { mirrored: true }),
+    },
+    ...(vitals?.thermalStatus !== undefined && { thermal: vitals.thermalStatus }),
+    ...(vitals?.batteryTempC !== undefined && { batteryTempC: vitals.batteryTempC }),
+  };
+}
+
+/** The marks a wait can see go: a loaded Mac, a busy or hot device. A mirror, a build, a state not read stay. */
+const PASSING: Noise[] = ['high-host-load', 'high-device-load', 'hot-device'];
+
+/** How often a wait for a quiet Mac and a cool device looks again. */
+const QUIET_LOOK_MS = 5_000;
+
+/**
+ * Until none of `marks` that pass with time is on this Mac or the device any longer, looking every few seconds, up to
+ * `waitMs`: whether they went. It says once what it waits for.
+ */
+export async function quietFor(
+  ctx: ServerContext,
+  s: Pick<Session, 'device' | 'timeline' | 'flight'>,
+  marks: Noise[],
+  waitMs: number,
+) {
+  const end = Date.now() + waitMs;
+  const waited = PASSING.filter((m) => marks.includes(m));
+  for (let told = false; waited.length > 0; told = true) {
+    // as a number timed on this Mac would be marked, whatever the device
+    const now = noiseOf(
+      { ...(await conditionsOf(s)), build: 'unknown', device: deviceInfo(s) },
+      true,
+    );
+    const still = waited.filter((m) => now.includes(m));
+    if (still.length === 0) return true;
+    if (Date.now() >= end) return false;
+    if (!told) ctx.say(`waiting to measure again: ${still.join(', ')}`);
+    await pause(Math.min(QUIET_LOOK_MS, end - Date.now()));
+  }
+  return true;
+}
+
 /** What a measure keeps of a run. */
 export type KeptRun = {
   app: string;
@@ -174,7 +231,7 @@ export async function keepRun(
   { app, scenario, source, raw, metrics, compile, startedNs, steps, device }: KeptRun,
 ) {
   const m = s.device.measure;
-  const vitals = (await m.vitals().catch(() => undefined))?.value;
+  const now = await conditionsOf(s);
   const h = s.device.hello;
   const records = recordsOf(
     {
@@ -187,21 +244,7 @@ export async function keepRun(
       build: (await m.buildType(app).catch(() => undefined)) ?? 'unknown',
       ...(compile && { compile }),
       ...(startedNs !== undefined && { startedNs }),
-      load: {
-        host: loadavg(),
-        hostCpus: cpus().length,
-        ...(hostIsVirtual() && { hostVirtual: true }),
-        ...(vitals?.load && { device: vitals.load }),
-        ...(vitals?.parkedKernelThreads !== undefined && {
-          deviceParked: vitals.parkedKernelThreads,
-        }),
-        ...(vitals?.cpuPressure !== undefined && { devicePressure: vitals.cpuPressure }),
-        ...(vitals?.cpuBusyPercent !== undefined && { deviceBusy: vitals.cpuBusyPercent }),
-        // a timeline's or a flight recorder's video runs the same encoder on the device
-        ...((liveMirror(s.device.serial) ?? s.timeline ?? s.flight) && { mirrored: true }),
-      },
-      ...(vitals?.thermalStatus !== undefined && { thermal: vitals.thermalStatus }),
-      ...(vitals?.batteryTempC !== undefined && { batteryTempC: vitals.batteryTempC }),
+      ...now,
       tool: h?.agentVersion ?? 'unknown',
       at: new Date().toISOString(),
       ...(steps && { steps }),

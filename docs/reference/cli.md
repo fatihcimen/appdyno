@@ -53,7 +53,7 @@ A command that loses data asks on its terminal first, as [Tools](tools.md#what-a
 
 `test` and every tool command take `--device pool:ios`, `pool:android` or `pool`: a free device of appdyno's pool, leased as [`use_device`](tools.md#sharing-a-device) leases one, and waited for in line up to 300 s. `--wait S` gives that wait in seconds, and makes a device named by its serial that another process holds wait as long, where without it that one is refused at once. Each change of place in line is a line on stderr.
 
-`test --measure` judges each file it measured as `perf compare` would: a file the gate calls slower fails the run, exit 1, and one it could not decide exits 3, which `--inconclusive fail` or `pass` turns into 1 or 0; see [A journey, measured and gated](../guides/flows.md#a-journey-measured-and-gated).
+`test --measure` judges each file it measured as `perf compare` would: a file the gate calls slower fails the run, exit 1, and one it could not decide exits 3, which `--inconclusive fail` or `pass` turns into 1 or 0. A file it could not decide for want of samples, or under noise, is measured again once first, `--remeasure N` up to 3 times, `0` never; see [A journey, measured and gated](../guides/flows.md#a-journey-measured-and-gated).
 
 `test` takes `--fail-on-flaky` beside `--retries N`: a run with a file that passed only on a retry exits 1 and names each in its last line, where it exits 0 without the flag; see [Flows](../guides/flows.md#retries).
 
