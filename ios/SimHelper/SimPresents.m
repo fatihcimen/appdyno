@@ -50,7 +50,7 @@ int main(int argc, char **argv) {
                                               printf("%.1f\n", NSDate.date.timeIntervalSince1970 * 1000);
                                               fflush(stdout);
                                             }
-                                            surfacesChangedCallback:^(__unused id surface, __unused id masked){}
+                                            surfacesChangedCallback:^(__unused id surface, __unused id masked) {}
                                             propertiesChangedCallback:^(__unused id properties){}];
                                       }
                                     }];
