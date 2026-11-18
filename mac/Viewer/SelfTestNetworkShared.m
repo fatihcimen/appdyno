@@ -276,10 +276,28 @@ static void checkUnread(MVNetworkPane *pane) {
   MVCheck(@"unread: a pane told of no capture, with no stop, holds nothing", !pane.rows.count, keys(pane));
 }
 
+/// What a person looks for is asked anew of a capture that begins; and a window with none running closes at once.
+static void checkAnew(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent) {
+  [sent removeAllObjects];
+  pane.filter.words = @"feed";
+  MVPump(0.45);
+  BOOL quiet = !sent.count;
+  [pane show:capture(@[], @{})];
+  MVPump(0.45);
+  MVCheck(@"anew: words typed while nothing captures are asked of the capture that begins, and of none before", quiet && sent.count == 1 && [sent[0] isEqual:(@{@"op": @"control", @"name": @"networkFind", @"words": @"feed"})], sent.description);
+  pane.filter.words = @"";
+  MVPump(0.45);
+  [pane show:@{@"op": @"network",
+               @"capturing": @NO,
+               @"ways": @[@"probe"]}];
+  MVCheck(@"close: a window with no capture closes at once, as its own delegate is asked", [(id<NSWindowDelegate>)window.nsWindow.delegate windowShouldClose:window.nsWindow] && !window.nsWindow.attachedSheet, nil);
+}
+
 void MVCheckNetworkShared(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent) {
   checkMakers(window, pane);
   checkWhole(window, pane, sent);
   checkByTime(window, pane);
   checkStop(window, pane, sent);
   checkUnread(pane);
+  checkAnew(window, pane, sent);
 }

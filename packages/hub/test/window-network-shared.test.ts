@@ -144,6 +144,19 @@ describe('the Network pane and an agent on one capture', () => {
     await p.network.end();
   });
 
+  it('looks in a new capture for nothing a person asked of the one before', async () => {
+    const p = pane([{ method: 'GET', url: 'https://a.test/x', status: 500, ms: 1 }]);
+    p.control({ name: 'networkFind', words: 'a.test' });
+    await expect.poll(() => p.last().found).toHaveLength(1);
+    p.control({ name: 'networkStop' });
+    await expect.poll(() => captures.read(p.t.device.serial)).toBeUndefined();
+    p.control({ name: 'networkStart', via: 'probe' });
+    await expect.poll(() => p.last().capturing).toBe('probe');
+    await expect.poll(() => p.last().entries).toHaveLength(1);
+    expect(p.last()).not.toHaveProperty('found');
+    await p.network.end();
+  });
+
   it('ends a capture saved first where a person asked, the HAR on their Desktop', async () => {
     const p = pane([{ method: 'GET', url: 'https://a.test/x', status: 200, ms: 1 }]);
     p.control({ name: 'networkStop', save: true });
@@ -176,6 +189,41 @@ describe('a stop on a log that cannot be read', () => {
       p.said.filter((m) => m.op === 'network' && m.capturing === false).at(-1),
     ).not.toHaveProperty('entries');
     expect(captures.read(p.t.device.serial)).toBeUndefined();
+  });
+});
+
+describe('a log that cannot be read', () => {
+  it('says why at a read, and tells no list in place of the one read before', async () => {
+    const p = pane([{ method: 'GET', url: 'https://a.test/x', status: 200, ms: 1 }]);
+    p.network.onWindow({ op: 'paneWatch', pane: 'network', on: true });
+    await expect.poll(() => p.last().entries).toHaveLength(1);
+    const told = p.said.length;
+    Object.assign(p.source, { read: () => Promise.reject(new Error('EISDIR: illegal operation')) });
+    p.control({ name: 'networkRead' });
+    await expect
+      .poll(() => p.answered())
+      .toMatchObject({ ok: false, text: expect.stringMatching(/EISDIR/) as unknown });
+    expect(p.said.slice(told).filter((m) => m.op === 'network' && 'entries' in m)).toEqual([]);
+    await p.network.end();
+  });
+
+  it('under strict, a stop refused once it took all back still tells the pane the capture ended', async () => {
+    const p = pane([{ method: 'GET', url: 'https://a.test/x', status: 200, ms: 1 }]);
+    const serial = p.t.device.serial;
+    captures.write(serial, { ...must(captures.read(serial), 'the capture'), strict: true });
+    Object.assign(p.source, {
+      stop: () => Promise.resolve({ entries: [], unread: 'EISDIR: illegal operation' }),
+    });
+    p.control({ name: 'networkStop' });
+    await expect
+      .poll(() => p.answered())
+      .toMatchObject({
+        ok: false,
+        text: expect.stringMatching(/network strict: the capture could not be read/) as unknown,
+      });
+    await expect.poll(() => p.last()).toMatchObject({ capturing: false, was: 'probe' });
+    expect(p.last()).not.toHaveProperty('entries');
+    expect(captures.read(serial)).toBeUndefined();
   });
 });
 

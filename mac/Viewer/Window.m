@@ -414,7 +414,8 @@ void MVPresent(MVOffscreenWindow *window, MVShow how) {
 
 /// A capture the window started ends with it: asked first where it holds a rule or a speed the window did not set.
 - (BOOL)windowShouldClose:(NSWindow *)sender {
-  return [_inspector.network closes];
+  MVNetworkPane *network = _inspector.network;
+  return !network || [network closes];
 }
 
 - (void)windowWillClose:(NSNotification *)notification {

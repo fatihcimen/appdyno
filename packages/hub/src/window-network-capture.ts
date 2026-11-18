@@ -196,8 +196,10 @@ export function paneCapture(
     // what the op says it sees is the pane's to say, in its own words
     answer(said.ok ? { ok: true, text: 'Capture started' } : said);
     if (said.ok) ours = true;
-    // a new capture numbers its requests from the start, and holds nothing yet for anyone to have changed
+    // a new capture numbers its requests from the start, holds nothing yet for anyone to have changed, and is looked
+    // in for what the pane asks of it
     cleared = undefined;
+    sought = {};
     held.forget();
     await look();
   };

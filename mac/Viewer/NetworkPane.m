@@ -276,7 +276,13 @@ static NSString *const kBodiesKept = @"networkBodies";
   else if (m[@"was"]) _wasProbe = [m[@"was"] isEqual:@"probe"];
   if (_capturing && !capturing) _stopped = NSDate.date;
   if (!capturing && _real) self.real = NO;
+  BOOL began = capturing && !_capturing;
   _capturing = capturing;
+  // a capture that begins is looked in anew for what the filter holds
+  if (began) {
+    _soughtKey = nil;
+    [self seek];
+  }
   _since = [m[@"since"] isKindOfClass:NSNumber.class] ? [NSDate dateWithTimeIntervalSince1970:[m[@"since"] doubleValue] / 1000] : _since;
   _noteSaid = [m[@"note"] isKindOfClass:NSString.class] ? m[@"note"] : nil;
   _unseen = [m[@"unseen"] isKindOfClass:NSDictionary.class] ? MVNetworkUnseenLine(m[@"unseen"]) : nil;
