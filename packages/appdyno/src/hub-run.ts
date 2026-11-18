@@ -2,7 +2,7 @@ import { spawn, type ChildProcess } from 'node:child_process';
 import { join } from 'node:path';
 import { endChild, must } from '@appdyno/core';
 import { gateVerdict } from '@appdyno/perf';
-import { HELD_BY_HUB, STOP_MS } from './lifetime.js';
+import { HELD_BY_HUB, HUB_STOP_MS } from './lifetime.js';
 import type { COMMANDS } from './usage.js';
 
 /** What a person chose in the window, for a command to take. */
@@ -162,13 +162,16 @@ export class HubRuns {
     return undefined;
   }
 
-  /** A person's Stop: Ctrl-C, as at a terminal, and only then an end it cannot refuse. */
+  /**
+   * A person's Stop: Ctrl-C, as at a terminal, and only then an end it cannot refuse. One signal: a second would reach
+   * what puts the run's changes back, as it runs in the same group.
+   */
   private ending(run: Run) {
     run.stopped = true;
     run.ending ??= endChild(run.child, {
       group: true,
-      signals: ['SIGINT', 'SIGTERM'],
-      graceMs: STOP_MS,
+      signals: ['SIGINT'],
+      graceMs: HUB_STOP_MS,
     });
     return run.ending;
   }

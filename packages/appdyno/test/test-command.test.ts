@@ -1,6 +1,7 @@
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { DEFAULT_POLICY, ServerContext } from '@appdyno/ops';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { testCommand } from '../src/test-command.js';
 
@@ -190,5 +191,33 @@ describe('appdyno test, of runs that are already there', () => {
     for (const file of [join(dir, 'timings.json'), join(dir, 'none.json')])
       expect(await run(join(dir, 'none'), '--shard', '1/2', '--timings', file), file).toBe(2);
     expect(errors.at(-1)).toContain(`--timings ${join(dir, 'none.json')}`);
+  });
+});
+
+describe('appdyno test, stopped', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllEnvs();
+  });
+
+  it('puts back once and exits 130, a second signal of the other kind starting nothing more', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'appdyno-test-stop-'));
+    writeFileSync(join(dir, 'a.flow'), 'app dev.app\nassert text="Ana sayfa"\n');
+    vi.stubEnv('APPDYNO_STATE_DIR', join(dir, 'state'));
+    vi.spyOn(console, 'log').mockImplementation(() => undefined);
+    const exit = vi.spyOn(process, 'exit').mockImplementation(() => undefined as never);
+    const ctx = new ServerContext(DEFAULT_POLICY, [], { tool: 'appdyno test', app: 'dev.app' });
+    const running = testCommand(
+      [dir, '--artifacts', join(dir, 'out')],
+      () => ctx,
+      () => undefined,
+      [],
+    );
+    // as the hub's Stop and then a runner's own end would come
+    process.emit('SIGINT');
+    process.emit('SIGTERM');
+    await running;
+    await vi.waitFor(() => expect(exit).toHaveBeenCalledWith(130));
+    expect(exit).toHaveBeenCalledOnce();
   });
 });

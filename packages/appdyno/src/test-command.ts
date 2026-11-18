@@ -249,13 +249,18 @@ export async function testCommand(
     ...(values.measurements && { measurements: values.measurements }),
     ...(values['update-baselines'] && { 'update-baselines': true }),
   });
-  // a recorder runs apart from this process: a Ctrl-C ends the session, which stops it and puts back what the run changed
-  const stop = () =>
+  // a recorder runs apart from this process: a Ctrl-C ends the session, which stops it and puts back what the run changed,
+  // once: a second signal of the other kind does not start it again, and one of the same kind finds no listener
+  let stopping = false;
+  const stop = () => {
+    if (stopping) return;
+    stopping = true;
     void endVideos()
       .then(() =>
         putBack(ctx, (line) => err(`could not put back: ${Object.values(line).join(' ')}`)),
       )
       .then(() => process.exit(130));
+  };
   process.once('SIGINT', stop);
   process.once('SIGTERM', stop);
   try {

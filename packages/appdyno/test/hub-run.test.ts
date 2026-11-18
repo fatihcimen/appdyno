@@ -221,6 +221,26 @@ describe('a run under way', () => {
     expect(said.at(-1)?.run).toMatchObject({ code: 0, stopped: true });
   });
 
+  it('gives a stopped run the time its put-back takes, with no second signal to cut it short', async () => {
+    // past the 5 s a command had once, as an emulator's text size takes seconds to go back
+    const body = `process.on('SIGINT', () => setTimeout(() => { console.log('put back'); process.exit(130); }, 6000));
+      process.on('SIGTERM', () => console.log('a second signal'));
+      console.log('up'); setInterval(() => {}, 1000);`;
+    const runs = script(body);
+    const said: Said[] = [];
+    await new Promise<void>((done) =>
+      runs.start('flows', { folder: '/f', device: 'S' }, (s) => {
+        said.push(s as Said);
+        const { run } = s as Said;
+        if (String(run.text).includes('up')) runs.stop('flows');
+        if (typeof run.code === 'number') done();
+      }),
+    );
+    expect(textOf(said)).toContain('put back');
+    expect(textOf(said)).not.toContain('a second signal');
+    expect(said.at(-1)?.run).toMatchObject({ code: 130, stopped: true });
+  }, 15_000);
+
   it('stops all a command started, as Ctrl-C at a terminal does', async () => {
     const body = `const { spawn } = require('node:child_process');
       const under = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { stdio: 'ignore' });

@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, assert, beforeAll, describe, expect, it, vi } from 'vitest';
-import { HELD_BY_HUB, endWithHub } from '../src/lifetime.js';
+import { HELD_BY_HUB, HUB_STOP_MS, STOP_MS, endWithHub } from '../src/lifetime.js';
 import { childFile } from './child-file.js';
 
 const dir = mkdtempSync(join(tmpdir(), 'appdyno-hub-dies-'));
@@ -94,7 +94,11 @@ describe('a command', () => {
     assert(closed);
     closed[1]();
     expect(signal.mock.calls).toEqual([['SIGINT']]);
-    vi.advanceTimersByTime(60_000);
+    // a test run's put-back is let finish: the kill comes long after a flight recorder's few seconds
+    vi.advanceTimersByTime(HUB_STOP_MS - 1);
+    expect(HUB_STOP_MS).toBeGreaterThan(4 * STOP_MS);
+    expect(signal.mock.calls).toEqual([['SIGINT']]);
+    vi.advanceTimersByTime(1);
     expect(signal.mock.calls).toEqual([['SIGINT'], ['SIGKILL']]);
     vi.useRealTimers();
     vi.unstubAllEnvs();

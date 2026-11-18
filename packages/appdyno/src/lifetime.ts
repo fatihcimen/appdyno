@@ -6,6 +6,11 @@ import { deviceNamed, type ServerContext } from '@appdyno/ops';
 const END_MS = 20_000;
 /** How long a command has to end its own way, as a flight recorder saves on its way out. */
 export const STOP_MS = 5_000;
+/**
+ * How long a command the hub stops has after its Ctrl-C, before an end it cannot refuse: a test run puts back what it
+ * changed, which may take END_MS, after its recording has stopped.
+ */
+export const HUB_STOP_MS = END_MS + STOP_MS;
 /** Says that a command's stdin is the hub's, held for as long as the hub lives. */
 export const HELD_BY_HUB = 'APPDYNO_HELD_BY_HUB';
 
@@ -127,7 +132,7 @@ export function endWithHub(
   const stdin = given ?? process.stdin;
   stdin.once('close', () => {
     signal('SIGINT');
-    setTimeout(() => signal('SIGKILL'), STOP_MS).unref();
+    setTimeout(() => signal('SIGKILL'), HUB_STOP_MS).unref();
   });
   stdin.resume();
   stdin.unref();
