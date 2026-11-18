@@ -14,7 +14,7 @@ import {
   type Evidence,
 } from '@appdyno/flows';
 import { ToolError } from '../tool.js';
-import { contentsOf, kindOf, put, writeRun, type RunFiles } from './test-record.js';
+import { contentsOf, filesUnder, kindOf, put, writeRun, type RunFiles } from './test-record.js';
 
 /** What a run writes at the top of its folder from its record: a merge or a copy writes its own. */
 const WRITTEN = ['run.json', 'verdict.txt', 'index.html', 'junit.xml', 'pr.md', 'timings.json'];
@@ -30,7 +30,9 @@ export function readRun(dir: string): RunRecord {
       `${file} is not a run's record as this version writes it`,
       'INVALID_ARGUMENT',
     );
-  return read.data;
+  // a run stopped midway leaves the video of its last file, which its record never named: they are counted as they are
+  const videos = filesUnder(dir).filter((f) => kindOf(f) === 'videos').length;
+  return { ...read.data, contents: { ...read.data.contents, videos } };
 }
 
 /**

@@ -8,7 +8,7 @@ What an agent can leave behind to show what happened, and how it looks inside an
 
 `record_session` with `kind` `video` and `action` `start` (`file`, `maxSeconds`, default 1,800) and `stop`, one recording per device. It
 outlives the process that started it, so `appdyno record-session video start` and `appdyno record-session video stop` work as two commands. A session's
-end stops a recording it left running.
+end stops a recording it left running. `appdyno test --video` records each file of a run: see [A run's report](flows.md#a-runs-report).
 
 `stop` reads the file, and a file that does not play is a refusal saying why (a recorder killed before it ended leaves no
 index). The answer gives how long the file plays, its frames and size.

@@ -60,6 +60,8 @@ Veri kaybettiren bir komut önce kendi terminalinde sorar; hangileri olduğu [Ar
 
 `test`, bir klasörün `_setup.flow` dosyasını altındaki her flow'dan önce, `_teardown.flow` dosyasını da sonra çalıştırır; adı `_` ile başlayan bir dosyayı test olarak çalıştırmaz. Bir flow'un `prepare` komutlarını ve projenin `cleanup` komutunu sormadan çalıştırır, çünkü onu çalıştıran kişi projenin kendi komutlarını çalıştırmıştır, ve her birini önce yazdırır: bkz. [Veri hazırlamak](../guides/flows.tr.md#veri-hazırlamak). `--no-setup`, kişinin hata ayıklamak için elle hazırladığı bir dosya için, her dosyanın yalnızca kendi adımlarını uygulama olduğu gibiyken çalıştırır: kurulum yok, temizlik yok, `fresh` yok, projenin `cleanup` komutu yok. appdyno'nun cihazda kendisinin değiştirdiği, bir ayar ya da eklenen medya, yine de geri konur.
 
+`test --video on-failure`, başarısız olan her dosyanın, `always` her dosyanın videosunu saklar; video cihazın kendi kaydedicisiyle yapılır ve boyanmaz: bkz. [Bir çalıştırmanın raporu](../guides/flows.tr.md#bir-çalıştırmanın-raporu). Ctrl-C çalıştırmanın oturumunu bitirir; bu, kaydını durdurur ve değiştirdiklerini geri koyar, sonra 130 ile çıkar.
+
 ## Sunucu seçenekleri
 
 `appdyno mcp [flags]`. Seçeneklerin çoğunun bir ortam değişkeni de vardır; birkaç ayarın ise yalnızca değişkeni vardır.

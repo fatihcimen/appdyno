@@ -246,6 +246,13 @@ describe('a parallel run', () => {
     expect(record.cases[0]?.attempts[0]?.failure?.message).toContain('qa+1-emulator-5556');
   });
 
+  it('records in each lane with --video, where its device has a recorder', async () => {
+    flow('a.flow', 'assert text="Ana sayfa"');
+    const { record } = await run('--device', 'emulator-5556', '--video', 'always');
+    expect(record.cases.map((c) => c.outcome)).toEqual(['passed']);
+    expect(out.join('\n')).toContain('no video on emulator-5556: this fake has no recorder');
+  });
+
   it('refuses what two lanes cannot share, before a lane starts', async () => {
     flow('a.flow', 'assert text="Ana sayfa"');
     const refused = (...words: string[]) =>
@@ -264,6 +271,7 @@ describe('a parallel run', () => {
     );
     await expect(refused('--device', 'pool:ios:2', '--each-device')).rejects.toThrow(/alike/);
     await expect(refused('--measure', '--retries', '1')).rejects.toThrow(/not retried/);
+    await expect(refused('--measure', '--video', 'on-failure')).rejects.toThrow(/not recorded/);
     expect(out.filter((l) => l.startsWith('['))).toEqual([]);
   });
 });

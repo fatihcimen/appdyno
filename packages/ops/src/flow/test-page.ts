@@ -55,6 +55,16 @@ function evidenceHtml(e: Evidence) {
   };
 }
 
+/** The video of each go at a case that passed, kept with `--video always`: a link each. */
+const passedVideos = (c: RunCase) =>
+  c.attempts
+    .filter((a) => a.outcome === 'passed' && a.evidence.video !== undefined)
+    .map(
+      (a) =>
+        `<p class="note"><a href="${esc(String(a.evidence.video))}">${c.attempts.length > 1 ? `attempt ${a.n}'s video` : 'its video'}</a>, NOT painted over</p>`,
+    )
+    .join('');
+
 function caseHtml(r: RunRecord, c: RunCase) {
   const last = failureOf(c);
   const seen = last ? evidenceHtml(last.evidence) : { shot: '', rest: '' };
@@ -88,6 +98,7 @@ function caseHtml(r: RunRecord, c: RunCase) {
       (a) =>
         `<details><summary>attempt ${a.n}: ${esc(a.failure?.message ?? '')}</summary>${pre(a.failure?.detail ?? '')}${evidenceHtml(a.evidence).rest}</details>`,
     ),
+    passedVideos(c),
     ...(c.out ? [`<details><summary>the steps that ran</summary>${pre(c.out)}</details>`] : []),
   ].join('');
   return `<article class="step card failed"><div>${words}</div>${seen.shot}</article>`;
@@ -151,7 +162,7 @@ export function testPage(r: RunRecord) {
     `<details><summary>Passed (${passed.length})</summary>`,
     ...passed.map(
       (c) =>
-        `<h3 id="${anchorOf(r, c)}">${esc(c.label)} <span class="note">${esc(c.device)}, ${c.ms} ms</span></h3>${c.out ? pre(c.out) : ''}`,
+        `<h3 id="${anchorOf(r, c)}">${esc(c.label)} <span class="note">${esc(c.device)}, ${c.ms} ms</span></h3>${passedVideos(c)}${c.out ? pre(c.out) : ''}`,
     ),
     '</details>',
   ];

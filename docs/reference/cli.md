@@ -60,6 +60,8 @@ A command that loses data asks on its terminal first, as [Tools](tools.md#what-a
 
 `test` runs a folder's `_setup.flow` before each flow under it and its `_teardown.flow` after, and does not run a file whose name starts with `_` as a test. It runs a flow's `prepare` commands and the project's `cleanup` with nothing asked, as the person who ran it ran the project's own commands, and prints each first: see [Preparing data](../guides/flows.md#preparing-data). `--no-setup` runs each file's own steps alone, on the app as it stands, for a file a person set up by hand to debug: no setup, no teardown, no `fresh` and no project `cleanup`. What appdyno itself changed on the device, a setting or added media, is put back all the same.
 
+`test --video on-failure` keeps a video of each file that failed, `always` of every file, made by the device's own recorder and not painted over: see [A run's report](../guides/flows.md#a-runs-report). Ctrl-C ends a run's session, which stops its recording and puts back what it changed, and exits 130.
+
 ## Server options
 
 `appdyno mcp [flags]`. Most flags have an environment variable too, and a few settings have only a variable.

@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { testCommand } from '../src/test-command.js';
 
-/** A run's folder as a part of a split left it: one file that passed, and `videos` it says it holds. */
+/** A run's folder as a part of a split left it: one file that passed, and `videos` it holds. */
 function partIn(dir: string, i: number, n: number, videos = 0) {
   const label = `f${i}.flow`;
   const record = {
@@ -47,6 +47,7 @@ function partIn(dir: string, i: number, n: number, videos = 0) {
   const part = join(dir, `part-${i}`);
   mkdirSync(part, { recursive: true });
   writeFileSync(join(part, 'run.json'), JSON.stringify(record));
+  for (let k = 1; k <= videos; k++) writeFileSync(join(part, `clip-${k}.mp4`), 'a video');
   return part;
 }
 
@@ -140,6 +141,11 @@ describe('appdyno test, of runs that are already there', () => {
     expect(errors.at(-1)).toContain('[--remeasure N] [--inconclusive fail|pass]');
     for (const n of ['4', '-1', '1.5', 'once'])
       expect(await run(join(dir, 'none'), '--measure', `--remeasure=${n}`), n).toBe(2);
+  });
+
+  it('exits 2 for a --video that is not off, on-failure or always, before it looks for a file', async () => {
+    expect(await run(join(dir, 'none'), '--video', 'sometimes')).toBe(2);
+    expect(errors.at(-1)).toContain('[--video off|on-failure|always]');
   });
 
   it('says what a folder holds, and packs none with a video until told which way', async () => {

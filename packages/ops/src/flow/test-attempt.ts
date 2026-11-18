@@ -14,6 +14,8 @@ export type Attempt = {
   journey?: JourneyAnswer;
   error?: Error;
   cleanup?: string[];
+  /** Its video, where the run kept one: see `videosOf`. */
+  video?: string;
 };
 
 /** What a report line shows of a message, whose next lines are for a person reading the one failure. */
@@ -51,7 +53,8 @@ export const attemptOf = (
   pathOf: (file: string) => string,
 ): RunCase['attempts'][number] => {
   const f = go.result?.failure;
-  if (go.result?.passed) return { n, outcome: 'passed', ms, evidence: {} };
+  const video = go.video === undefined ? {} : { video: pathOf(go.video) };
+  if (go.result?.passed) return { n, outcome: 'passed', ms, evidence: video };
   return {
     n,
     outcome: 'failed',
@@ -68,6 +71,6 @@ export const attemptOf = (
         ...(f.screen && { screen: f.screen }),
       }),
     },
-    evidence: evidenceOf(f?.saved, pathOf),
+    evidence: { ...evidenceOf(f?.saved, pathOf), ...video },
   };
 };

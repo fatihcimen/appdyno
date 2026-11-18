@@ -121,11 +121,20 @@ export type TestOptions = FileOptions &
     log?: (line: string) => void;
   };
 
-/** What a run refuses before it begins: a measured file retried, and lanes of a pool outside a parallel run. */
-export function checkTest(o: Pick<TestOptions, 'retries' | 'iterations' | 'devices' | 'parallel'>) {
+/**
+ * What a run refuses before it begins: a measured file retried or on video, and lanes of a pool outside a parallel run.
+ */
+export function checkTest(
+  o: Pick<TestOptions, 'retries' | 'iterations' | 'devices' | 'parallel' | 'video'>,
+) {
   if (o.retries && o.iterations)
     throw new ToolError(
       'a measured flow is not retried: the gate would compare what a failed go left with what a later one read',
+      'INVALID_ARGUMENT',
+    );
+  if (o.iterations && o.video && o.video !== 'off')
+    throw new ToolError(
+      "a measured flow is not recorded: the recorder's work would be in its numbers",
       'INVALID_ARGUMENT',
     );
   const counted = o.parallel ? undefined : o.devices.find((d) => countedOf(d));

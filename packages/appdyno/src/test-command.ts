@@ -3,10 +3,12 @@ import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 import {
   commentRun,
+  endVideos,
   envValues,
   flowFiles,
   flowsFor,
   flowsTagged,
+  isVideoMode,
   JOURNEY_ITERATIONS,
   mergeRuns,
   paramsOf,
@@ -20,6 +22,7 @@ import {
   type ServerContext,
 } from '@appdyno/ops';
 import { isInconclusiveAs, REMEASURE } from '@appdyno/perf';
+import { putBack } from './lifetime.js';
 import { COMMANDS, usage } from './usage.js';
 
 /** What the command line's context takes of `test`'s flags. */
@@ -182,6 +185,7 @@ export async function testCommand(
   const remeasure = Number(values.remeasure ?? REMEASURE.times);
   const shard = values.shard === undefined ? undefined : shardOf(values.shard);
   const lane = values.lane === undefined ? undefined : shardOf(values.lane);
+  const video = values.video === undefined || isVideoMode(values.video) ? values.video : null;
   if (
     positionals.length === 0 ||
     (values.shard !== undefined && !shard) ||
@@ -193,7 +197,8 @@ export async function testCommand(
     !Number.isInteger(remeasure) ||
     remeasure < 0 ||
     remeasure > REMEASURE.most ||
-    (values.inconclusive !== undefined && !isInconclusiveAs(values.inconclusive))
+    (values.inconclusive !== undefined && !isInconclusiveAs(values.inconclusive)) ||
+    video === null
   ) {
     err(usage('test'));
     return 2;
@@ -212,6 +217,15 @@ export async function testCommand(
     ...(values.measurements && { measurements: values.measurements }),
     ...(values['update-baselines'] && { 'update-baselines': true }),
   });
+  // a recorder runs apart from this process: a Ctrl-C ends the session, which stops it and puts back what the run changed
+  const stop = () =>
+    void endVideos()
+      .then(() =>
+        putBack(ctx, (line) => err(`could not put back: ${Object.values(line).join(' ')}`)),
+      )
+      .then(() => process.exit(130));
+  process.once('SIGINT', stop);
+  process.once('SIGTERM', stop);
   try {
     const { record } = await flowsFor(ctx).test({
       files,
@@ -232,6 +246,7 @@ export async function testCommand(
       ...(values['fail-on-flaky'] && { failOnFlaky: true }),
       ...(values.measure && { iterations, remeasure }),
       ...(values['no-setup'] && { noSetup: true }),
+      ...(video && { video }),
       ...(values.parallel && {
         parallel: {
           command: [...self, 'test'],
@@ -248,6 +263,8 @@ export async function testCommand(
     });
     return testExit(record, values.inconclusive);
   } finally {
+    process.off('SIGINT', stop);
+    process.off('SIGTERM', stop);
     await ctx.end().catch(() => []);
     ctx.close();
   }

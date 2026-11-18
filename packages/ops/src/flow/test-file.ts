@@ -11,6 +11,7 @@ import { cleanedUp } from './prepare.js';
 import type { FlowRunner } from './runner.js';
 import { readFlow } from './shared.js';
 import { attemptOf, failureOf, leftBy, type Attempt } from './test-attempt.js';
+import { videosOf, type VideoMode } from './test-video.js';
 
 /** What a test run takes of its options to run one file. */
 export type FileOptions = {
@@ -33,6 +34,8 @@ export type FileOptions = {
    * teardown or `fresh`, nor the project's cleanup. What appdyno itself changed on the device is put back all the same.
    */
   noSetup?: boolean;
+  /** Each go at a file on video, kept where it failed or always: see `videosOf`. */
+  video?: VideoMode;
 };
 
 /** A file as a run takes it: under `noSetup`, its own steps alone, with no setup, teardown or fresh. */
@@ -79,6 +82,7 @@ export function fileRunner(
 ) {
   const retries = o.retries ?? 0;
   const clean = (text: string) => redact(ctx.policy, text);
+  const filmed = videosOf(o.video, log);
   let resetsSaid = false;
 
   /**
@@ -111,6 +115,7 @@ export function fileRunner(
       ...(o.params && { params: o.params }),
       ...(o.fromFile && { fromFile: o.fromFile }),
     };
+    const film = await filmed(s, replay.evidence);
     let go: Attempt;
     try {
       go = o.iterations
@@ -124,6 +129,8 @@ export function fileRunner(
       // a file that does not parse, a value missing: this file's failure, not the run's
       go = { error: e as Error };
     }
+    const video = await film?.(go);
+    if (video) go = { ...go, video };
     // after a measured file's iterations, not between them: each iteration starts as the one before it ended
     await putBack(s, label);
     if (o.noSetup) return go;
@@ -215,7 +222,8 @@ export function fileRunner(
     else {
       // what kept the device from opening is no failure of the file: it never ran
       log(`  ${s ? 'FAIL' : 'NOT RUN'} ${label}: ${failureOf(runner, file, go).message}`);
-      for (const x of result?.failure?.saved ?? []) log(`       ${x}`);
+      for (const x of [...(result?.failure?.saved ?? []), ...(go.video ? [go.video] : [])])
+        log(`       ${x}`);
     }
     const left = leftBy(file, go);
     if (left[0] !== undefined) log(`  TEARDOWN FAILED ${label}: ${left[0]}`);

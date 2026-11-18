@@ -8,7 +8,7 @@ Bir ajanın ne olduğunu göstermek için geride bırakabildikleri ve bunun bir 
 
 `record_session`, `kind` olarak `video` ve `action` olarak `start` (`file`, `maxSeconds`, varsayılan 1.800) ve `stop` alır; cihaz başına bir kayıt. Kayıt,
 onu başlatan süreçten uzun yaşar; bu yüzden `appdyno record-session video start` ve `appdyno record-session video stop` iki ayrı komut olarak çalışır. Bir oturumun
-sonu, oturumun çalışır bıraktığı bir kaydı durdurur.
+sonu, oturumun çalışır bıraktığı bir kaydı durdurur. `appdyno test --video` bir çalıştırmanın her dosyasını kaydeder: bkz. [Bir çalıştırmanın raporu](flows.tr.md#bir-çalıştırmanın-raporu).
 
 `stop` dosyayı okur; oynatılamayan bir dosya nedenini söyleyen bir rettir (bitmeden öldürülen bir kaydedici hiç
 index bırakmaz). Yanıt dosyanın ne kadar oynadığını, karelerini ve boyutunu verir.

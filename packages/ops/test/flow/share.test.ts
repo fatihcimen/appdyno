@@ -162,6 +162,13 @@ describe('runs that are already there', () => {
       );
     });
 
+    it('count a video the record never named, as a run stopped midway leaves one', async () => {
+      const run = await part(2, 2);
+      writeFileSync(join(run, device.serial, 'b.flow', 'video.mp4'), 'a video');
+      expect(shareLines(readRun(run))[1]).toMatch(/^ {2}1 video, NOT painted: /);
+      expect(refused(() => zipRun(run, join(dir, 'run.zip'))).message).toContain('--without video');
+    });
+
     it('are packed without the kinds named, and the copy says so and names no file it lacks', async () => {
       const run = await part(2, 2, video);
       const zip = join(dir, 'run.zip');
