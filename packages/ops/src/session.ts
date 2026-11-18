@@ -20,6 +20,7 @@ import {
 import type { Tree } from '@appdyno/protocol';
 import { appInFront } from './apps-guard.js';
 import { guardInputs, type InputGuard } from './power.js';
+import { shownSize, type Size } from './shown-size.js';
 import type { RunningFlight } from './timeline/flight.js';
 import type { RunningTimeline } from './timeline/run.js';
 
@@ -40,15 +41,6 @@ type Latest = { screen: Screen; at: number; taken: number; others: number };
  * a read one took is not the screen once the other's input went.
  */
 const inputsTo = new Map<string, number>();
-
-type Size = { w: number; h: number };
-
-/** A screen's size as the picture stands: a window's may leave out a bar, and a device's own does not turn with it. */
-export function shownSize(own: Size | undefined, window: Size | undefined) {
-  if (!own) return window;
-  const wide = window ? window.w > window.h : own.w > own.h;
-  return wide === own.w > own.h ? { w: own.w, h: own.h } : { w: own.h, h: own.w };
-}
 
 /**
  * One device the server drives and what its agent was shown: the screen the diffs are against, the
@@ -75,17 +67,38 @@ export class Session {
           if (this.wordless) return undefined;
           const r = await this.device.waitChange(since, ms).catch(() => undefined);
           if (!r?.tree) return r && { sig: r.sig, unchanged: true };
-          // no app window: a dark screen, which only the device's own read wakes
-          const now = r.tree.windows.some((w) => w.type === 1)
-            ? await this.seen(r.tree)
-            : await this.read().catch(() => undefined);
-          if (now) this.remember(now);
+          const now = await this.waited(r.tree);
+          if (now) this.signed.set(now, r.sig);
           return { sig: r.sig, screen: now };
         },
       },
       met,
       timeoutMs,
     );
+  }
+
+  /** What the device's wait said of the screens it gave: a wait from one crosses no tree while it stays. */
+  private readonly signed = new WeakMap<Screen, string>();
+
+  /** A tree a wait gave, as a screen; with no app window a dark screen, which only the device's own read wakes. */
+  private async waited(tree: Tree) {
+    const now = tree.windows.some((w) => w.type === 1)
+      ? await this.seen(tree)
+      : await this.read().catch(() => undefined);
+    if (now) this.remember(now);
+    return now;
+  }
+
+  /**
+   * The screen `ms` after `first`, by the device's own wait where it gave `first`: one that stayed is `first`, and no
+   * tree crosses for it. Else a read; undefined where that failed.
+   */
+  async after(first: Screen, ms: number): Promise<Screen | undefined> {
+    const sig = this.signed.get(first);
+    const r = sig && (await this.device.waitChange(sig, ms).catch(() => undefined));
+    if (r) return r.tree ? this.waited(r.tree) : first;
+    await pause(ms);
+    return this.read().catch(() => undefined);
   }
 
   /**

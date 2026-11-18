@@ -18,6 +18,7 @@ import { basename } from 'node:path';
 import { z } from 'zod';
 import type { Answers } from '../answers.js';
 import { asStepBegan, diedHint, diedLine, diedUnder } from '../app-death.js';
+import { overApp } from '../between.js';
 import type { ServerContext } from '../context.js';
 import { checkApp } from '../policy.js';
 import { LOOKS_ONLY } from '../step-schemas.js';
@@ -185,6 +186,25 @@ function placeOf(
   };
 }
 
+/** What a step waits for before it acts: a still screen for a picture, the screen it is for, and its target, still. */
+async function prepareStep(steps: Steps, s: Session, st: FlowStep) {
+  // the visual tool waits for a still screen itself
+  if (st.action === 'screenshot') await looksStill(s);
+  if (st.args.screen) {
+    const w = await steps.windowSize(s);
+    if (st.args.screen !== `${w.w}x${w.h}`)
+      throw new ToolError(
+        `this step is for a ${String(st.args.screen)} screen and this one is ${w.w}x${w.h}: name its target in the flow`,
+        'INVALID_ARGUMENT',
+      );
+  }
+  if (!st.selector || LOOKS_ONLY.has(st.action) || st.action === 'scroll_to') return;
+  await keyboardFirst(s, st.selector);
+  // no error here: if it never comes, the op itself refuses, with the nearest candidates
+  await steps.waitFor(s, { selector: st.selector, gone: false, timeoutMs: REPLAY_WAIT_MS }, false);
+  await steps.holdsStill(s, st.selector);
+}
+
 /** Runs flows through the operations themselves, as an agent's calls would. */
 export function flowRunner(
   ctx: ServerContext,
@@ -227,24 +247,6 @@ export function flowRunner(
     }
   };
 
-  const prepare = async (s: Session, st: FlowStep) => {
-    // the visual tool waits for a still screen itself
-    if (st.action === 'screenshot') await looksStill(s);
-    if (st.args.screen) {
-      const w = await steps.windowSize(s);
-      if (st.args.screen !== `${w.w}x${w.h}`)
-        throw new ToolError(
-          `this step is for a ${String(st.args.screen)} screen and this one is ${w.w}x${w.h}: name its target in the flow`,
-          'INVALID_ARGUMENT',
-        );
-    }
-    if (!st.selector || LOOKS_ONLY.has(st.action) || st.action === 'scroll_to') return;
-    await keyboardFirst(s, st.selector);
-    // no error here: if it never comes, the op itself refuses, with the nearest candidates
-    await steps.waitFor(s, { selector: st.selector, gone: false, timeoutMs: REPLAY_WAIT_MS });
-    await steps.holdsStill(s, st.selector);
-  };
-
   const act = async (s: Session, st: FlowStep, at: Place): Promise<StepOutcome> => {
     const t0 = Date.now();
     if (st.action === 'prepare') {
@@ -268,7 +270,7 @@ export function flowRunner(
       const screen = await s.read();
       const near = nearest(screen.list, st.selector?.text ?? st.selector?.id).map(steps.line);
       throw new ToolError(
-        `${st.args.gone ? 'still there' : 'not shown'} after ${String(st.args.timeoutMs ?? REPLAY_WAIT_MS)} ms${near.length > 0 ? `; nearest: ${near.join('; ')}` : ''}`,
+        `${st.args.gone ? '' : overApp(s, screen, clean)}${st.args.gone ? 'still there' : 'not shown'} after ${String(st.args.timeoutMs ?? REPLAY_WAIT_MS)} ms${near.length > 0 ? `; nearest: ${near.join('; ')}` : ''}`,
         'TIMEOUT',
       );
     });
@@ -303,7 +305,7 @@ export function flowRunner(
         began: Date.now(),
         step: st,
       });
-      return prepare(s, st).catch(refused);
+      return prepareStep(steps, s, st).catch(refused);
     },
     act: (st) => act(s, st, at).catch(refused),
   });

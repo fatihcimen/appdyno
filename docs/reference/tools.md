@@ -246,6 +246,8 @@ A `swipe_screen` with `until` that finds its element cut by the edge its swipes 
 
 Several matches refuse with `AMBIGUOUS` and list them with their refs, and an index past the last match says how many there are; no match waits a moment, then refuses with the nearest labels, or, where another app is in front and the app did not leave on purpose, says that the app is not; a `check_element` with `timeoutMs` that runs out says the same, and that calling again waits longer.
 
+Where the app shows a sheet or a dialog over the rest of its screen, a read lists nothing of the app under it. A target not found, a wait that ran out and a check that found nothing then say so first, with the first words in it and how it closes: `a bottom sheet is open over the app: "Choose a plan"; close it (back, or a tap outside) or act in it`. On Android that is Material's modal bottom sheet, by its `touch_outside` and `design_bottom_sheet`, and a dialog, by its window standing clear of the screen's sides and below the status bar; on iOS the app's own alert or action sheet, and a sheet, by the region a tap outside it closes it by. A system alert is said as before, as the system asking.
+
 A touch refused as `NOT_FOUND` or `STALE` holds the screen as it is now, as an answer does: what differs from the screen shown last, or all of it with `read` `full` or another app in front, and none with `read` `none`. No read of the screen is needed before the next try.
 
 ### A target under the keyboard
@@ -323,6 +325,8 @@ With `file` it saves the picture at full size, or as wide as `width` asks, and s
 
 `run_steps` runs up to 30 steps across screens. A ref or selector need exist only when its step runs. It stops at the first failure, says which step and why, and shows the screen as the call's `read` asks: what differs from the screen shown last, all of it, or, with `none`, nothing past the failing step's own line. A step that is no tool refuses the whole call before anything is done, and says so. A step may name its own `device`, else it runs on the call's; the steps run in turn, in the order written, and a step on a device that is not held, nor named by a `use_device` step before it, refuses the call before anything is done. Where the steps are on more than one device, each step's line starts with its device's name, and each device's screen is shown once, as it stood after its last step.
 
+A step refused because its target is not there, after a wait in the same call showed that target, says what came between on the next line: `id="begin_button" was shown at step 2, and the screen changed to "Details" before step 4`, as an app that moves on by itself after its screen held still. A tap on the home screen, as on an app's icon there, adds once a call that `launch_app` opens an app more steadily, as it waits for the app in front and settles.
+
 `check_element` with `timeoutMs` and selectors wait on the device, so the tree crosses the wire only when the screen changed.
 
 ### When the app dies under an action
@@ -331,11 +335,13 @@ If the app dies under an action, the action is refused with `APP_NOT_RUNNING`: t
 
 The app watched is the selected one, else the one in front as the touch was aimed, which a launch or a link earlier in the call may have opened. A later step that fails because an earlier crash left no app adds `APP_NOT_RUNNING` and what to do to its own error, and so does a flow's step.
 
-An action still running after a second has its app's process watched, and is refused as soon as the process is gone, whatever the device answers after: a crash under a touch could hold the device's answer for its whole 15 s, which read as a stuck agent.
+An action still running after a second has its app's process watched, and is refused as soon as the process is gone, whatever the device answers after: a crash under a touch could hold the device's answer for its whole time, which read as a stuck agent.
 
 ### Waits and selectors
 
 `check_element` waits 15000 ms at most a call, as its description says, and a number past an argument's limit is refused with the limit in the hint. `check` `moves` watches the element, or the whole screen, for `timeoutMs`, 2000 ms unless given, and with `expect: false` passes only where it keeps still; `equals` is the text a `text` check wants, and `expect: false` asks the opposite of any check.
+
+A wait for an element to show passes once the element is still there after the settle's quiet window, 200 ms, with the same windows in front and, on Android, none sliding: a frame of a screen on its way in or out passes no wait. On a still screen that adds the quiet window and a wait or read: on 2026-11-18 a wait alone took 226 ms where it took 13 ms before on an API 36 emulator, and 251 ms where it took 20 ms on an iOS 26.5 simulator, at host load 10 to 24. A wait that saw its element go before it held says so: `it was shown, then the screen changed to "Details"`. A screen whose content keeps moving, as a banner, holds while the element stays.
 
 A selector goes in `selector` in every tool and step that takes one, `read_screen` and `check_element` among them, as `{"tool":"tap_screen","selector":{"text":"OK"}}`: its words given at the top are refused, with the call in that shape in the hint.
 

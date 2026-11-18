@@ -14,9 +14,11 @@ import {
   pidInAnswer,
 } from './app-death.js';
 import type { ServerContext } from './context.js';
+import { shownByWaits } from './between.js';
+import { selectorOf } from './checks.js';
 import { renamedHint } from './renamed.js';
 import { ActionOut } from './schemas.js';
-import { LOOKS_ONLY, Read, Step } from './step-schemas.js';
+import { LOOKS_ONLY, Read, showSelector, Step } from './step-schemas.js';
 import { hintWithScreen, type Steps } from './steps.js';
 import { NO_DEVICE, NOT_A_STEP } from './tool-kinds.js';
 import {
@@ -48,6 +50,18 @@ type Planned = (
 
 const answerText = (r: ToolResult) =>
   r.blocks.flatMap((b) => (b.type === 'text' ? [b.text] : [])).join('\n');
+
+/** What a tap on an icon of the home screen adds to its answer, once a call. */
+const LAUNCH_HINT =
+  'launch_app opens an app more steadily than its icon: it waits for the app in front, and settles';
+
+/** What a step names its element by, as its refusal says it: a ref, or a selector. */
+const targetOf = (st: Step | undefined) =>
+  st && 'ref' in st && st.ref
+    ? st.ref
+    : st && 'selector' in st && st.selector
+      ? showSelector(selectorOf(st.selector) ?? {})
+      : undefined;
 
 /** Whether a step looks at the screen, so that the step before it must have settled. */
 const readsScreen = (st: Step | undefined) =>
@@ -167,6 +181,15 @@ export function stepsOp(
       let began = since;
       /** What was last known in front, through the steps that read nothing. */
       let seen = s.fresh?.foreground;
+      const waits = shownByWaits(clean);
+      let hinted = false;
+      /** A step's answer, with what a tap on an icon of the home screen says once. */
+      const told = (st: Step, said: string, fg: string | undefined) => {
+        const home = st.action === 'tap' && !!fg && !!s.device.platformScreen.homeScreen?.(fg);
+        if (!home || hinted) return said;
+        hinted = true;
+        return `${said}; ${LAUNCH_HINT}`;
+      };
       for (const [i, p] of plan.entries()) {
         const last = on.lastOn(i);
         const name = p.tool;
@@ -246,7 +269,9 @@ export function stepsOp(
                 clean,
                 cleanLog,
               });
-            done.push(on.line(i, x.done));
+            if (x.screen && st.action === 'wait_for' && !st.gone)
+              waits.passed(targetOf(st), i + 1, x.screen);
+            done.push(on.line(i, told(st, x.done, fg)));
             continue;
           }
           let stepDone = '';
@@ -254,6 +279,8 @@ export function stepsOp(
           let said = LOOKS_ONLY.has(st.action);
           let back: ((x: Screen) => boolean) | undefined;
           let at: Point | undefined;
+          let found: Screen | undefined;
+          const fg = front ?? seen;
           const r = await act(
             s,
             reads,
@@ -263,6 +290,7 @@ export function stepsOp(
               said ||= x.found === true;
               back = x.back;
               at = x.at;
+              found = x.screen;
               return x.r;
             },
             () => stepDone,
@@ -270,7 +298,9 @@ export function stepsOp(
             (x) => back?.(x) ?? true,
             () => at,
           );
-          done.push(on.line(i, answerText(r)));
+          if (found && st.action === 'wait_for' && !st.gone)
+            waits.passed(targetOf(st), i + 1, found);
+          done.push(on.line(i, told(st, answerText(r), fg)));
           if (i === plan.length - 1) ending = r;
           front = r.data.foreground;
         } catch (e) {
@@ -281,6 +311,7 @@ export function stepsOp(
           const appDied = own
             ? undefined
             : await diedUnder(s, was.app, screen?.foreground, was.pid, since, clean, was.up);
+          const between = waits.since(targetOf(p.st), i + 1, e.code, screen);
           throw new ToolError(
             [
               ...done,
@@ -290,6 +321,7 @@ export function stepsOp(
                   ? `${e.message}\nthe app died in step ${i + 1}, ${name}: the rest were not run`
                   : `${name} failed, the rest were not run: ${e.message}`,
               ),
+              ...(between ? [between] : []),
               ...(appDied ? [`${diedLine(appDied)}, by step ${i + 1}`] : []),
               // as the call asked to read: what differs from the screen shown last, all of it, or none of it
               ...(shown ? [left(s, shown, read === 'diff' ? 'diff' : 'full')] : []),

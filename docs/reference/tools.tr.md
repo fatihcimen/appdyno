@@ -246,6 +246,8 @@ Metin, `selector` ile `read_screen`'deki gibi büyük-küçük harfe ve aksanlar
 
 Birden çok eşleşmede işlem `AMBIGUOUS` ile reddedilir ve eşleşmeler ref'leriyle listelenir, son eşleşmenin ötesindeki bir index de kaç eşleşme olduğunu söyler; eşleşme yoksa bir an beklenir, sonra en yakın etiketlerle reddedilir; önde başka bir uygulama varsa ve uygulama bilerek ayrılmadıysa, bunun yerine uygulamanın önde olmadığı söylenir. Süresi dolan `timeoutMs` ile bir `check_element` de aynısını ve yeniden çağırmanın daha uzun beklediğini söyler.
 
+Uygulama ekranının geri kalanının üstünde bir sheet ya da dialog gösterdiğinde, bir okuma altındaki uygulamadan hiçbir şey listelemez. O zaman bulunamayan bir hedef, süresi dolan bir bekleme ve hiçbir şey bulamayan bir denetim bunu önce söyler, içindeki ilk sözcüklerle ve nasıl kapandığıyla: `a bottom sheet is open over the app: "Choose a plan"; close it (back, or a tap outside) or act in it`. Android'de bu, `touch_outside` ve `design_bottom_sheet`'iyle Material'ın modal bottom sheet'i ve penceresi ekranın kenarlarından ve durum çubuğunun altından uzak duran bir dialog'dur; iOS'ta uygulamanın kendi alert'i ya da action sheet'i ve dışına dokunmanın onu kapattığı bölgeyle tanınan bir sheet. Bir sistem uyarısı eskisi gibi, sistemin sorduğu olarak söylenir.
+
 `NOT_FOUND` ya da `STALE` ile reddedilen bir dokunuş, bir yanıtın yaptığı gibi ekranı şimdiki haliyle içerir: son gösterilen ekrandan farkını, `read` `full` ise ya da önde başka bir uygulama varsa tamamını, `read` `none` ise hiçbirini. Bir sonraki denemeden önce ekranı okumak gerekmez.
 
 ### Klavyenin altındaki bir hedef
@@ -323,6 +325,8 @@ Bir ekran görüntüsünün yanıtı, pikselinin nereye dokunulacağını söyle
 
 `run_steps`, ekranlar arasında en fazla 30 adım çalıştırır. Bir ref ya da seçicinin yalnızca kendi adımı çalıştığında var olması gerekir. İlk başarısızlıkta durur, hangi adımda ve neden olduğunu söyler ve ekranı çağrının `read`'inin istediği gibi gösterir: son gösterilen ekrandan farkını, tamamını ya da `none` ile başarısız adımın kendi satırından başka hiçbir şeyi. Araç olmayan bir adım, hiçbir şey yapılmadan bütün çağrıyı reddettirir ve yanıt bunu söyler. Bir adım kendi `device`'ını verebilir, vermezse çağrınınkinde çalışır; adımlar yazıldıkları sırayla, birbiri ardınca çalışır. Tutulmayan ve kendinden önceki bir `use_device` adımının da adını vermediği bir cihazdaki adım, hiçbir şey yapılmadan çağrıyı reddettirir. Adımlar birden çok cihazdaysa her adımın satırı cihazının adıyla başlar ve her cihazın ekranı bir kez, son adımından sonra olduğu gibi gösterilir.
 
+Aynı çağrıdaki bir bekleme hedefini gösterdikten sonra hedefi orada olmadığı için reddedilen bir adım, aradan ne geçtiğini sonraki satırda söyler: `id="begin_button" was shown at step 2, and the screen changed to "Details" before step 4`; ekranı durulduktan sonra kendiliğinden ilerleyen bir uygulamada olduğu gibi. Ana ekrana, oradaki bir uygulama simgesine olduğu gibi, bir dokunuş, çağrı başına bir kez, `launch_app`'in bir uygulamayı daha sağlam açtığını ekler, çünkü uygulama öne gelene ve ekran durulana kadar bekler.
+
 `timeoutMs` ile `check_element` ve seçiciler cihazda bekler, böylece ağaç bağlantı üzerinden yalnızca ekran değiştiğinde gönderilir.
 
 ### Uygulama bir işlemin altında ölürse
@@ -331,11 +335,13 @@ Uygulama bir işlemin altında ölürse işlem `APP_NOT_RUNNING` ile reddedilir:
 
 İzlenen uygulama seçili olandır, yoksa dokunuş hedeflenirken önde olandır; onu aynı çağrıda daha önceki bir başlatma ya da bağlantı açmış olabilir. Önceki bir crash geride uygulama bırakmadığı için başarısız olan sonraki bir adım, kendi hatasına `APP_NOT_RUNNING`'i ve ne yapılacağını ekler; bir flow'un adımı da öyle.
 
-Bir saniyeden uzun süren bir işlemde uygulamanın süreci izlenir ve süreç gider gitmez, cihaz sonra ne yanıtlarsa yanıtlasın, işlem reddedilir: bir dokunuşun altındaki bir crash cihazın yanıtını tam 15 s tutabiliyordu, bu da takılmış bir ajan gibi okunuyordu.
+Bir saniyeden uzun süren bir işlemde uygulamanın süreci izlenir ve süreç gider gitmez, cihaz sonra ne yanıtlarsa yanıtlasın, işlem reddedilir: bir dokunuşun altındaki bir crash cihazın yanıtını süresinin sonuna kadar tutabiliyordu, bu da takılmış bir ajan gibi okunuyordu.
 
 ### Beklemeler ve seçiciler
 
 `check_element`, açıklamasının söylediği gibi, bir çağrıda en fazla 15000 ms bekler; bir argümanın sınırını aşan bir sayı, ipucunda sınırıyla reddedilir. `check` `moves`, öğeyi ya da öğe verilmezse bütün ekranı `timeoutMs` boyunca, verilmezse 2000 ms, izler ve `expect: false` ile yalnızca kıpırdamadığında geçer; `equals`, bir `text` denetiminin beklediği metindir, `expect: false` ise her denetimin tersini ister.
+
+Bir öğenin görünmesini bekleyen bir bekleme, öğe durulmanın sessiz penceresi olan 200 ms'den sonra, önde aynı pencerelerle ve Android'de kayan bir pencere olmadan hâlâ oradaysa geçer: gelmekte ya da gitmekte olan bir ekranın bir karesi hiçbir beklemeyi geçirmez. Duran bir ekranda bu, sessiz pencereyi ve bir bekleme ya da okuma ekler: 2026-11-18'de tek başına bir bekleme, bir API 36 emulator'ünde önce 13 ms sürerken 226 ms, bir iOS 26.5 simulator'ünde önce 20 ms sürerken 251 ms sürdü, host load 10 ile 24 arasındaydı. Öğesinin yerleşmeden gittiğini gören bir bekleme bunu söyler: `it was shown, then the screen changed to "Details"`. İçeriği durmadan kıpırdayan bir ekran, bir banner gibi, öğe kaldıkça yerleşmiş sayılır.
 
 Bir seçici, onu alan her araçta ve adımda, aralarında `read_screen` ve `check_element` de olmak üzere, `selector`'a girer, `{"tool":"tap_screen","selector":{"text":"OK"}}` gibi: sözcükleri en üstte verildiğinde, ipucunda çağrı bu biçimde gösterilerek reddedilir.
 

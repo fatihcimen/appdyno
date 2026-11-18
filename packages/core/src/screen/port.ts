@@ -2,6 +2,9 @@ import type { AuditType, Tree } from '@appdyno/protocol';
 import type { AlertAction, AlertButton, AlertWords, SystemAlert } from './alert.js';
 import type { Rect, UiElement } from './elements.js';
 
+/** What the app shows over its own screen, keeping the rest from a read and a touch: its kind, where, and how it closes. */
+export type Overlay = { kind: string; rect: Rect; close: string };
+
 /** What only a platform knows about what its screen shows. */
 export type PlatformScreen = {
   /** What of this platform's audit is about contrast: a type it does not have refuses the whole audit. */
@@ -60,6 +63,10 @@ export type PlatformScreen = {
    * each settle, as it learns from the reads it is shown.
    */
   settling?(): Settling;
+  /** The app's own sheet or dialog over the rest of its screen; a system alert is `systemAlert`'s. */
+  overlay?(tree: Tree, elements: UiElement[]): Overlay | undefined;
+  /** The app that shows the home screen, where a tap on an icon opens another app. */
+  homeScreen?(pkg: string): boolean;
 };
 
 /** A platform's word on the reads of a screen settling after a launch or a link. */

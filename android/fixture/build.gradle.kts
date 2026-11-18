@@ -54,4 +54,6 @@ dependencies {
     implementation("androidx.compose.foundation:foundation")
     // the client most apps make requests with, WebSockets and streams included: in this test app alone
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
+    // a bottom sheet as Material's views build it: the window and the ids an app's sheet has
+    implementation("com.google.android.material:material:1.14.0")
 }
