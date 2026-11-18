@@ -13,8 +13,9 @@ const SETTLE_POLL_MS = 40;
  * proves the layout still up to when it began. Reads come SETTLE_POLL_MS apart, so a read's own time counts towards
  * the window. Not by the device's `wait`: on a simulator that is the runner's, far slower than its helper's reads.
  * `not`: a layout that is no rest however long it holds, as the screen a launch began on. `settling`: the platform's
- * word on a read, as a spinner on it, which holds the window as a change does. `ms`: from the call to the read it
- * answers with.
+ * word on a read: a spinner on it holds the window as a change does, and a part that moves by itself, where the layout
+ * digest keeps it, is let go of once the platform knows it, the rest held to the read before it moved; `moving` names
+ * that part. `ms`: from the call to the read it answers with.
  */
 export async function settleBy<S extends { hash: string; tree?: Tree }>(
   read: () => Promise<S>,
@@ -22,21 +23,34 @@ export async function settleBy<S extends { hash: string; tree?: Tree }>(
   maxMs: number,
   not?: string,
   settling?: Settling,
-): Promise<{ screen: S; settled: boolean; ms: number }> {
+): Promise<{ screen: S; settled: boolean; ms: number; moving?: string }> {
   const began = Date.now();
   const end = began + maxMs;
   let screen: S | undefined;
+  // the read at the last change: a part that moves by itself is told apart from it, so the rest holds to one read
+  let anchor: S | undefined;
   let changedAt = 0;
+  let moving: string | undefined;
   for (;;) {
     throwIfCancelled('settle');
     if (screen) await pause(Math.min(SETTLE_POLL_MS, Math.max(0, end - Date.now())));
     const readAt = Date.now();
     const next = await read();
     const busy = !!next.tree && !!settling?.busy(next.tree);
-    if (busy || next.hash !== screen?.hash) changedAt = readAt;
+    if (busy || next.hash !== anchor?.hash) {
+      moving =
+        !busy && anchor?.tree && next.tree
+          ? settling?.moving(anchor.tree, next.tree, readAt, Date.now())
+          : undefined;
+      if (moving === undefined) {
+        changedAt = readAt;
+        anchor = next;
+      }
+    }
     screen = next;
     const ms = Date.now() - began;
-    if (next.hash !== not && readAt - changedAt >= quietMs) return { screen, settled: true, ms };
+    if (next.hash !== not && readAt - changedAt >= quietMs)
+      return { screen, settled: true, ms, ...(moving && { moving }) };
     if (Date.now() >= end) return { screen, settled: false, ms };
   }
 }

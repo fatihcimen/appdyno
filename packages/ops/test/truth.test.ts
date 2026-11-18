@@ -146,6 +146,30 @@ describe('changed', () => {
     expect(never.structuredContent).toMatchObject({ settled: false });
   }, 20_000);
 
+  it('settles a link beside a part its platform says moves by itself, and names the part', async () => {
+    const device = new FakeDevice();
+    const shown = device.current.bind(device);
+    let reads = 0;
+    // a banner that is elsewhere at every read, which the platform knows from the third read on
+    device.current = () => {
+      const t = shown();
+      return { ...t, hash: `${t.hash}+${String(reads++)}` };
+    };
+    Object.assign(device, {
+      platformScreen: {
+        ...device.platformScreen,
+        settling: () => ({
+          busy: () => false,
+          moving: () => (reads > 3 ? 'banner at y 100-300' : undefined),
+        }),
+      },
+    });
+    const r = await (await connect(device)).call('open_link', { url: 'https://example.test/' });
+    expect(r.structuredContent).toMatchObject({ settled: true });
+    expect(r.text.split('\n')[0]).toMatch(/^opened .* \(moving: banner at y 100-300\)$/);
+    expect(r.text).not.toContain('the screen may still be changing');
+  });
+
   it('names what kept the screen busy, where known', () => {
     const screen = {
       list: [{ ref: '@a', role: 'progressbar', label: 'Loading', x: 1, y: 1, flags: [] }],

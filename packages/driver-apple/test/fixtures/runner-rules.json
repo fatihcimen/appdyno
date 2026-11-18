@@ -1724,6 +1724,43 @@
         { "at": 1100, "region": "Button#slide|160,180", "byItself": false, "same": true },
         { "at": 1200, "region": "Other#banner@0,100,400,300", "byItself": false, "same": false }
       ]
+    },
+    {
+      "why": "a launch's splash whose logo moves for less than a transition lasts, then gives way to the screen, is never known",
+      "reads": [
+        { "at": 0, "region": "Image#logo|400,460", "same": false },
+        { "at": 100, "region": "Image#logo|400,460", "same": false },
+        { "at": 200, "region": "Image#logo|400,460", "same": false },
+        { "at": 300, "region": "Image#logo|400,460", "same": false },
+        { "at": 400, "region": "Image#logo|400,460", "same": false },
+        { "at": 500, "region": "Image#logo|400,460", "same": false },
+        { "at": 600, "region": "Image#logo|400,460", "same": false },
+        { "at": 700, "region": "", "same": false },
+        { "at": 800, "region": null, "same": true },
+        { "at": 900, "region": null, "same": true },
+        { "at": 1000, "region": null, "same": true }
+      ]
+    },
+    {
+      "why": "two parts that keep moving are a change at every read, however long they go on",
+      "reads": [
+        { "at": 0, "region": "", "same": false },
+        { "at": 100, "region": "", "same": false },
+        { "at": 200, "region": "", "same": false },
+        { "at": 300, "region": "", "same": false },
+        { "at": 400, "region": "", "same": false },
+        { "at": 500, "region": "", "same": false },
+        { "at": 600, "region": "", "same": false },
+        { "at": 700, "region": "", "same": false },
+        { "at": 800, "region": "", "same": false },
+        { "at": 900, "region": "", "same": false },
+        { "at": 1000, "region": "", "same": false },
+        { "at": 1100, "region": "", "same": false },
+        { "at": 1200, "region": "", "same": false },
+        { "at": 1300, "region": "", "same": false },
+        { "at": 1400, "region": "", "same": false },
+        { "at": 1500, "region": "", "same": false }
+      ]
     }
   ]
 }

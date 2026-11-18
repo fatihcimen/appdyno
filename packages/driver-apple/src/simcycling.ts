@@ -4,11 +4,15 @@ import { meant, plainText, sameContent } from './simtree.js';
 
 type Node = Tree['nodes'][number];
 
-/** A part of the screen by its name, and a layout's nodes that are not of it. */
-export type Region = { name: string; rest: (l: Node[]) => Node[] };
+/** A part of the screen by its name, as an answer says it, and a layout's nodes that are not of it. */
+export type Region = { name: string; said: string; rest: (l: Node[]) => Node[] };
 
 /** No one part under half the screen holds what differs. */
-export const WHOLE: Region = { name: '', rest: (l) => l };
+export const WHOLE: Region = { name: '', said: '', rest: (l) => l };
+
+/** Nodes by their ids, else their types, and the band of the screen they lie in. */
+const saidOf = (nodes: Node[], top: number, bottom: number) =>
+  `${[...new Set(nodes.map((n) => n.id ?? n.c))].join(', ')} at y ${String(top)}-${String(bottom)}`;
 
 const kind = (n: Node) => `${n.c}#${n.id ?? ''}`;
 
@@ -51,7 +55,8 @@ export function regionBetween(a: Node[], b: Node[]): Region | undefined {
     const view = a[at(a)];
     if (!view || at(b) < 0 || !sameContent(rest(a), rest(b))) continue;
     const area = (n: Node) => (n.b[2] - n.b[0]) * (n.b[3] - n.b[1]);
-    if (area(view) * 2 <= area(screen)) return { name, rest };
+    if (area(view) * 2 <= area(screen))
+      return { name, said: saidOf([view], view.b[1], view.b[3]), rest };
     break;
   }
   const moved = [...inA, ...inB];
@@ -62,7 +67,11 @@ export function regionBetween(a: Node[], b: Node[]): Region | undefined {
   const rest = (x: Node[]) =>
     x.filter((n) => !(kinds.has(kind(n)) && n.b[1] >= top && n.b[3] <= bottom));
   if (!sameContent(rest(a), rest(b))) return WHOLE;
-  return { name: `${[...kinds].sort().join(',')}|${String(top)},${String(bottom)}`, rest };
+  return {
+    name: `${[...kinds].sort().join(',')}|${String(top)},${String(bottom)}`,
+    said: saidOf(moved, top, bottom),
+    rest,
+  };
 }
 
 export const CYCLE_MS = 1_000;

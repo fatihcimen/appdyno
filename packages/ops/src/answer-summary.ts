@@ -25,9 +25,16 @@ export function busyReasons(r: ActResult | undefined, screen: Screen): string[] 
   ];
 }
 
-/** What the first line of an action's answer adds of its settle: why the screen may still be changing. */
-export const settleWords = (settled: boolean | undefined, busy: string[]) =>
-  settled === false ? ` (${MAYBE_MOVING}${busy.length ? `: ${busy.join('; ')}` : ''})` : '';
+/**
+ * What the first line of an action's answer adds of its settle: why the screen may still be changing, or the part that
+ * kept moving by itself beside a screen that held still.
+ */
+export const settleWords = (settled: boolean | undefined, busy: string[], part?: string) =>
+  settled === false
+    ? ` (${MAYBE_MOVING}${busy.length ? `: ${busy.join('; ')}` : ''})`
+    : part
+      ? ` (moving: ${part})`
+      : '';
 
 /** What an action's answer says beside what it did. */
 export type Findings = {

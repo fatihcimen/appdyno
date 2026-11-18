@@ -133,6 +133,26 @@ describe('a settle by reads', () => {
     hash,
   });
 
+  it('lets go of a part the platform says moves by itself, against the read before it moved', async () => {
+    let n = 0;
+    const next = () => {
+      const tree = treeOf(`h${String(n++)}`);
+      return Promise.resolve({ hash: tree.hash, tree });
+    };
+    const seen: string[] = [];
+    // every read differs; from the fourth on, the platform names the part, held to the third
+    const rested = await settleBy(next, 60, 2_000, undefined, {
+      busy: () => false,
+      moving: (prev, now) => {
+        seen.push(`${prev.hash}>${now.hash}`);
+        return n > 3 ? 'the banner' : undefined;
+      },
+    });
+    expect(rested).toMatchObject({ settled: true, moving: 'the banner' });
+    expect(seen.slice(3).every((s) => s.startsWith('h2>'))).toBe(true);
+    expect(rested.screen.hash).toBe(`h${String(n - 1)}`);
+  });
+
   it('holds while the platform says the screen is busy', async () => {
     let busyFor = 4;
     const tree = treeOf('spinner');
@@ -143,9 +163,11 @@ describe('a settle by reads', () => {
       undefined,
       {
         busy: () => busyFor-- > 0,
+        moving: () => undefined,
       },
     );
     expect(r).toMatchObject({ settled: true });
+    expect(r.moving).toBeUndefined();
     expect(busyFor).toBeLessThan(0);
     const never = await settleBy(
       () => Promise.resolve({ hash: tree.hash, tree }),
@@ -154,6 +176,7 @@ describe('a settle by reads', () => {
       undefined,
       {
         busy: () => true,
+        moving: () => undefined,
       },
     );
     expect(never).toMatchObject({ settled: false });

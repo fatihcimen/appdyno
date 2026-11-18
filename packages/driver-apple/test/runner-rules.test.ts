@@ -171,7 +171,8 @@ describe('the rules the direct read shares with the runner', () => {
     for (const t of rules.cyclingTraces) {
       const cycling = new Cycling();
       for (const r of t.reads) {
-        const region = r.region === null ? undefined : { name: r.region, rest: (l: Node[]) => l };
+        const region =
+          r.region === null ? undefined : { name: r.region, said: '', rest: (l: Node[]) => l };
         expect(
           cycling.same(region, r.byItself ?? true, r.at - (r.took ?? 0), r.at),
           `${t.why}, at ${String(r.at)}`,

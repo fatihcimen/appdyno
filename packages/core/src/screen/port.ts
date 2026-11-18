@@ -57,7 +57,7 @@ export type PlatformScreen = {
   readonly lateAfterLaunch?: boolean;
   /**
    * What a launch's or a link's settle asks of each read, where the layout digest alone does not tell: a new one for
-   * each settle.
+   * each settle, as it learns from the reads it is shown.
    */
   settling?(): Settling;
 };
@@ -66,6 +66,11 @@ export type PlatformScreen = {
 export type Settling = {
   /** The screen says it is not yet what it will show, as a spinner that turns. */
   busy(t: Tree): boolean;
+  /**
+   * `next`, read from `readAt` to `now`, differs from `prev` under one part only, which has moved by itself long enough
+   * to be no reason to wait, as a carousel: that part, as an answer names it; else undefined.
+   */
+  moving(prev: Tree, next: Tree, readAt: number, now: number): string | undefined;
 };
 
 /** What makes a tree a screen: its platform's rules, and the app it is read for. */

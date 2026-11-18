@@ -181,7 +181,7 @@ Bir grup daha kısa bir listedir, bir izin değildir. Bir sunucunun ne yapabilec
 
 Bir işlem durulmuş ekranla yanıt verir. `settled`, ekranın bekleme süresi boyunca durgun kaldığı anlamına gelir. `changed`, ekranın işlemden öncekinden düzende ya da metinde farklı olduğu anlamına gelir; farka işlemin yol açtığını söylemez.
 
-Bir açılış ya da bir bağlantı da aynı biçimde, okumalarla, ekranının 200 ms durgun kalmasını bekler: en çok 3 s, bir bağlantı 5 s. iOS'ta ekrandaki bir spinner, bir işleminkini tuttuğu gibi bu beklemeyi de tutar; böylece yüklenen bir ekran, yüklediğiyle yanıtlanır.
+Bir açılış ya da bir bağlantı da aynı biçimde, okumalarla, ekranının 200 ms durgun kalmasını bekler: en çok 3 s, bir bağlantı 5 s. iOS'ta ekrandaki bir spinner, bir işleminkini tuttuğu gibi bu beklemeyi de tutar; böylece yüklenen bir ekran, yüklediğiyle yanıtlanır. Kendi kendine kıpırdayan, ekranın yarısından küçük bir bölüm, bir uygulamanın ilk ekranındaki bir carousel gibi, okumalar geri kalan durgunken yalnızca o bölümün 1 s boyunca kıpırdadığını görünce bu beklemeyi artık tutmaz: yanıt `settled` olur ve ilk satırı bölümü adlandırır, `(moving: promo_slide at y 162-182)` gibi. Kıpırdayan iki bölüm ya da ekranın yarısından büyük bir bölüm eskisi gibi beklenir ve bir açılışın bir bölüm hakkında öğrendiği sonraki işleme kalmaz. Android'in okumaları böyle bir bölümü zaten dışarıda bırakır.
 
 Hiçbir şey değişmediyse yanıt "no change seen in N ms; if a slow reaction is expected, use check_element with timeoutMs" der; listelediği ekran işlemden önce değişmişse "no change seen in N ms after the action: the screen changed before it" der.
 

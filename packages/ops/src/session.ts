@@ -88,10 +88,15 @@ export class Session {
     );
   }
 
+  /** What kept moving by itself beside the screen the last settle held still, as `settleBy` names it. */
+  movedLast: string | undefined;
+
   /** This session's reads until the layout has held for `quietMs`, at most `maxMs`, by the platform's word: see `settleBy`. */
-  settle(quietMs: number, maxMs: number) {
+  async settle(quietMs: number, maxMs: number) {
     const settling = this.device.platformScreen.settling?.();
-    return settleBy(() => this.read(), quietMs, maxMs, undefined, settling);
+    const r = await settleBy(() => this.read(), quietMs, maxMs, undefined, settling);
+    this.movedLast = r.moving;
+    return r;
   }
 
   // what the agent was shown, and what records: written only by what knows it

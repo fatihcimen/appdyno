@@ -1,6 +1,6 @@
 import { sleep as wait, type ActOptions, type Settling } from '@appdyno/core';
 import { Settle, type ActParams, type Tree } from '@appdyno/protocol';
-import { type Cycling, regionBetween } from './simcycling.js';
+import { Cycling, regionBetween } from './simcycling.js';
 import {
   actionable,
   hasAlert,
@@ -18,8 +18,22 @@ export type Capture = { tree: Tree; busy: boolean; byRunner?: boolean; askRunner
 export const nodesBusy = (t: Tree) =>
   t.nodes.some((n) => n.c === 'ActivityIndicator' && (n.f & 1) !== 0);
 
-/** A launch's or a link's settle on iOS: a spinner holds it, as it holds an action's. */
-export const launchSettling = (): Settling => ({ busy: nodesBusy });
+/**
+ * A launch's or a link's settle on iOS: a spinner holds it, and a part of the new screen that moves under itself alone,
+ * as a carousel does, holds it no longer once its reads have seen it do so for CYCLE_MS. What it learns goes with it,
+ * well within the 5 s a launch may teach for: a splash teaches no tap, whose settle learns by the rule for actions.
+ */
+export function launchSettling(): Settling {
+  const cycling = new Cycling();
+  return {
+    busy: nodesBusy,
+    moving: (prev, next, readAt, now) => {
+      const region = regionBetween(prev.nodes, next.nodes);
+      // a change of the whole screen is shown too: it ends what was moving
+      return region && cycling.same(region, true, readAt, now) ? region.said : undefined;
+    },
+  };
+}
 
 /** Reads cost about 30 ms here: the settle can look far more often than the runner's 80 ms. */
 const POLL_MS = 20;
