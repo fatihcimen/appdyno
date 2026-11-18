@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { sleep, run, callSignal, cancelled, must, type LaunchOptions } from '@appdyno/core';
 import { DeviceError } from '@appdyno/protocol';
 import { heldLaunch } from './sim-held.js';
+import { heldList } from './sim-list.js';
 import { xcodeNotReady } from './xcode-said.js';
 
 /** An app with no process, where one was to be read. */
@@ -283,7 +284,15 @@ export class Simctl {
     }
   }
 
-  async list(): Promise<Simulator[]> {
+  /** This Mac's simulators, asked of the tool only where its last answer may have changed (sim-list.ts). */
+  list(): Promise<Simulator[]> {
+    // a stand-in's answer is its own
+    if (this.exec !== Simctl.prototype.exec) return this.listNow();
+    return heldList(this.env.DEVELOPER_DIR ?? '', () => this.listNow());
+  }
+
+  /** The tool's answer now: a wait for a state reads this. */
+  async listNow(): Promise<Simulator[]> {
     const j = JSON.parse(await this.exec(['list', '-j', 'devices'])) as {
       devices: Record<
         string,
@@ -327,7 +336,7 @@ export class Simctl {
   }
 
   async state(udid: string): Promise<string | undefined> {
-    return (await this.list()).find((d) => d.udid === assertUdid(udid))?.state;
+    return (await this.listNow()).find((d) => d.udid === assertUdid(udid))?.state;
   }
 
   /** Boots and waits until the simulator has finished booting. */
