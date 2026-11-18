@@ -239,6 +239,8 @@ type Poke = {
   id?: string;
   /** A page to open as Run Flows' Open does. */
   page?: string;
+  /** A place of the hub by its title, as Help's links reach one: this macOS gives a table no click a test sends. */
+  place?: string;
 };
 
 /**

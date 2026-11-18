@@ -30,7 +30,7 @@ const until = untilWithin(60_000);
 
 const APP = 'dev.appdyno.fixture';
 const FLOWS = {
-  'a-home.flow': `app ${APP}\nstop\nlaunch\nwait_for id=add_button\n`,
+  'a-home.flow': `app ${APP}\nstop\nlaunch\nwait_for text="appdyno fixture"\n`,
   'b-list.flow': `app ${APP}\nlaunch\nopen_link "appdyno-fixture://open/list"\nwait_for id=add_button\n`,
 };
 
@@ -79,7 +79,11 @@ describe.runIf(base)('the pool in the hub', () => {
         .slice(from)
         .map((m) => m.pool as { devices: unknown[] } | undefined)
         .findLast((p) => p !== undefined && test(p));
-    await until('the pool told', () => of() !== undefined);
+    await until('the pool told', () => of() !== undefined).catch((e: unknown) => {
+      // what the window said and asked meanwhile says where it stopped
+      const said = JSON.stringify(told.filter((m) => m.op !== 'stats').slice(-8));
+      throw new Error(`${(e as Error).message}; the window said ${said.slice(-1_500)}`);
+    });
     return of();
   };
 
@@ -137,8 +141,9 @@ describe.runIf(base)('the pool in the hub', () => {
       const flows = join(root, 'My Flows');
       mkdirSync(flows);
       for (const [file, text] of Object.entries(FLOWS)) writeFileSync(join(flows, file), text);
-      // a place a person chose stays: no device comes to stand in the room by itself
-      link.send({ op: 'poke', clickRow: 'Tools' });
+      // a place a person chose stays, and no device comes to stand in the room by itself; the place by its title, as
+      // this macOS gives the sidebar's table no click a test sends
+      link.send({ op: 'poke', place: 'Tools' });
       let from = sent.length;
       await pool(from, () => true);
       await click('run:pool-up');
