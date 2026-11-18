@@ -70,7 +70,7 @@ describe('reading a trace', () => {
   });
 
   // the recording tool's folder is the Mac's own temporary one, which getconf names
-  it.runIf(hostCan('ios'))(
+  it.runIf(hostCan('iOS'))(
     'refuses a process the recording tool keeps not finding, saying why and what to do',
     async () => {
       const tries = fakeTool(`echo 'Cannot find process for provided pid: 42' >&2\nexit 1`);

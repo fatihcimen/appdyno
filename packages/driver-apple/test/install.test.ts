@@ -28,7 +28,7 @@ const ipaOf = (dir: string) => {
 
 describe('what an iOS device installs', () => {
   // macOS's plutil reads an app's Info.plist
-  it.runIf(hostCan('ios'))('takes an .app as it is', async () => {
+  it.runIf(hostCan('iOS'))('takes an .app as it is', async () => {
     const { app } = appFor('iPhoneSimulator');
     const given: string[] = [];
     await installingApp(app, 'iPhoneSimulator', (a) => Promise.resolve(given.push(a)));
@@ -36,7 +36,7 @@ describe('what an iOS device installs', () => {
   });
 
   // macOS's plutil reads an app's Info.plist
-  it.runIf(hostCan('ios'))('takes the app inside an .ipa, and leaves no copy of it', async () => {
+  it.runIf(hostCan('iOS'))('takes the app inside an .ipa, and leaves no copy of it', async () => {
     const { dir } = appFor('iPhoneOS');
     let inside = '';
     await installingApp(ipaOf(dir), 'iPhoneOS', (a) => {
@@ -49,7 +49,7 @@ describe('what an iOS device installs', () => {
   });
 
   // macOS's plutil reads an app's Info.plist
-  it.runIf(hostCan('ios'))(
+  it.runIf(hostCan('iOS'))(
     'asks whether the app may go in, by its bundle id, before it is installed',
     async () => {
       const { dir } = appFor('iPhoneOS');
@@ -71,7 +71,7 @@ describe('what an iOS device installs', () => {
   );
 
   // macOS's plutil reads an app's Info.plist
-  it.runIf(hostCan('ios'))(
+  it.runIf(hostCan('iOS'))(
     'refuses a build for another kind of device, saying which it is for',
     async () => {
       const { dir } = appFor('iPhoneOS');

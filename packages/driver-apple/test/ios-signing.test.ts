@@ -120,7 +120,7 @@ describe('iPhone runner signing', () => {
   });
 
   // macOS's security lists the signing identities
-  it.runIf(hostCan('ios'))('asks Xcode to provision only with a team named', async () => {
+  it.runIf(hostCan('iOS'))('asks Xcode to provision only with a team named', async () => {
     const provision = vi.fn(() => Promise.resolve(undefined));
     await findPhoneSigning('no-such-phone', {}, provision).catch(() => undefined);
     expect(provision).not.toHaveBeenCalled();

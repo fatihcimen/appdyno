@@ -1,7 +1,23 @@
 import { Adb, androidProvider, type InstallAnswers } from '@appdyno/driver-android';
-import { iphoneProvider, simulatorProvider, type PhoneSigning } from '@appdyno/driver-apple';
+import {
+  iosSerial,
+  iphoneProvider,
+  simulatorProvider,
+  type PhoneSigning,
+} from '@appdyno/driver-apple';
+import { hostCan, needsMac, type DeviceProvider } from '@appdyno/core';
+import { DeviceError } from '@appdyno/protocol';
 
-/** What this Mac reaches devices by: of those that take a serial, the last one opens it. */
+/** Elsewhere than a Mac an iOS device is listed by nothing, and refused by its serial in one sentence, not left to adb. */
+const iosElsewhere: DeviceProvider = {
+  list: () => Promise.resolve([]),
+  handles: iosSerial,
+  open: () => {
+    throw new DeviceError('UNSUPPORTED', needsMac('iOS'));
+  },
+};
+
+/** What this host reaches devices by: of those that take a serial, the last one opens it. */
 export const deviceProviders = (
   takeover = false,
   animations?: 'on' | 'off',
@@ -14,6 +30,7 @@ export const deviceProviders = (
     ...(animations && { animations }),
     ...(installAnswers && { installAnswers }),
   }),
-  simulatorProvider(undefined, simulator),
-  iphoneProvider(undefined, signing),
+  ...(hostCan('iOS')
+    ? [simulatorProvider(undefined, simulator), iphoneProvider(undefined, signing)]
+    : [iosElsewhere]),
 ];

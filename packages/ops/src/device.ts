@@ -1,6 +1,8 @@
 import {
+  hostCan,
   kindOf,
   must,
+  needsMac,
   osName,
   poolDevices,
   ORIENTATIONS as ROTATIONS,
@@ -69,17 +71,20 @@ export function deviceOps(ctx: ServerContext, { info, changing, afterChange }: A
         const devices = (
           await Promise.all(ctx.providers.map(async (p) => Promise.all((await p.list()).map(row))))
         ).flat();
-        if (devices.length === 0)
-          return reply('no device connected, and no simulator booted', { devices });
-        return reply(
-          devices
-            .map(
-              (d) =>
-                `${d.serial} ${d.state} ${d.model ?? ''} (${d.kind}${d.pool ? `, pool${d.pool.waiting ? `, ${d.pool.waiting} waiting` : ''}` : ''})${d.allowed ? '' : ' (not allowed on this server)'}${d.selected ? ' ← selected' : d.held ? ' ← held' : ''}${d.as ? ` as ${d.as}` : ''}${d.heldBy ? ` (held by pid ${d.heldBy.pid}, ${d.heldBy.tool}, since ${d.heldBy.since})` : ''}${d.blocked ? `: ${d.blocked.title}. ${d.blocked.fix}` : ''}`,
-            )
-            .join('\n'),
-          { devices },
-        );
+        const lines =
+          devices.length > 0
+            ? devices.map(
+                (d) =>
+                  `${d.serial} ${d.state} ${d.model ?? ''} (${d.kind}${d.pool ? `, pool${d.pool.waiting ? `, ${d.pool.waiting} waiting` : ''}` : ''})${d.allowed ? '' : ' (not allowed on this server)'}${d.selected ? ' ← selected' : d.held ? ' ← held' : ''}${d.as ? ` as ${d.as}` : ''}${d.heldBy ? ` (held by pid ${d.heldBy.pid}, ${d.heldBy.tool}, since ${d.heldBy.since})` : ''}${d.blocked ? `: ${d.blocked.title}. ${d.blocked.fix}` : ''}`,
+              )
+            : [
+                hostCan('iOS')
+                  ? 'no device connected, and no simulator booted'
+                  : 'no device connected',
+              ];
+        // elsewhere than a Mac no iOS device is listed, and the answer says why, once
+        const elsewhere = hostCan('iOS') ? [] : [needsMac('iOS')];
+        return reply([...lines, ...elsewhere].join('\n'), { devices });
       },
     }),
     defineOp({

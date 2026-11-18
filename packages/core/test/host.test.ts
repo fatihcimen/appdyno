@@ -16,7 +16,7 @@ import {
 import { stateDir } from '../src/state.js';
 
 const root = join(import.meta.dirname, '../../..');
-const MAC_ONLY: MacOnly[] = ['ios', 'window', 'hub', 'textscan'];
+const MAC_ONLY: MacOnly[] = ['iOS', 'window', 'hub', 'textscan'];
 
 const filesIn = (dir: string): string[] =>
   existsSync(dir)
@@ -71,7 +71,7 @@ describe('the host', () => {
     await onHost('linux', () => {
       expect(onMac()).toBe(false);
       expect(hostName()).toBe('Linux');
-      expect(needsMac('ios')).toBe('iOS devices need a Mac; this host is Linux');
+      expect(needsMac('iOS')).toBe('iOS devices need a Mac; this host is Linux');
       for (const what of MAC_ONLY) {
         expect(hostCan(what)).toBe(false);
         expect(() => hostMust(what)).toThrow(

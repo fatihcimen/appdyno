@@ -12,7 +12,7 @@ import { pairedPhones } from './wifi-paired.js';
 const RUNNER_MIN_IOS = 17;
 
 /** An iPhone's UDID. */
-const PHONE_ID = /^[0-9A-F]{8}-[0-9A-F]{16}$|^[0-9a-f]{40}$/;
+export const PHONE_ID = /^[0-9A-F]{8}-[0-9A-F]{16}$|^[0-9a-f]{40}$/;
 
 /**
  * What keeps a phone from being driven: what the Mac knows of it, then its lock, which asks the phone. `trusted`: it

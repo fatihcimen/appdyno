@@ -61,7 +61,7 @@ describe('a build’s names for its frames', () => {
   });
 
   // Xcode's tools read a dSYM
-  it.runIf(hostCan('ios'))(
+  it.runIf(hostCan('iOS'))(
     'refuses a dSYM of another build, rather than naming the wrong thing',
     async () => {
       const dsym = join(mkdtempSync(join(tmpdir(), 'appdyno-dsym-')), 'Other.dSYM');

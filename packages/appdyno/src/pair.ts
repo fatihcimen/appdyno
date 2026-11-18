@@ -1,7 +1,7 @@
 import { parseArgs } from 'node:util';
 import { Adb, overNetwork } from '@appdyno/driver-android';
 import { assertPhoneUdid, forgetPhone, pairPhone } from '@appdyno/driver-apple';
-import { pause } from '@appdyno/core';
+import { hostMust, pause } from '@appdyno/core';
 import { COMMANDS, usage } from './usage.js';
 
 /** How long adb takes to connect by itself to a phone it has just paired with, as it finds it on the network. */
@@ -36,12 +36,14 @@ export async function pairCommand(
     return 0;
   }
   if (values.device && values.forget) {
+    hostMust('iOS');
     // an Android phone's pairing is kept on the phone: only an iPhone has anything here to forget
     use.forget(assertPhoneUdid(values.device));
     use.say(FORGOTTEN);
     return 0;
   }
   if (values.device && !address) {
+    hostMust('iOS');
     await use.phone(values.device, use.say);
     return 0;
   }

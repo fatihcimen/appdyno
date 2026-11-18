@@ -372,7 +372,7 @@ describe('binary plists', () => {
   });
 
   // macOS's plutil is what Apple reads and writes with
-  it.runIf(hostCan('ios'))('writes what Apple reads, and reads what Apple writes', () => {
+  it.runIf(hostCan('iOS'))('writes what Apple reads, and reads what Apple writes', () => {
     const dir = mkdtempSync(join(tmpdir(), 'appdyno-plist-'));
     const file = join(dir, 'x.plist');
     writeFileSync(file, writeBplist(value));

@@ -1,0 +1,59 @@
+import type { DeviceProvider } from '@appdyno/core';
+import { onHost } from '@appdyno/testing/fake-host.js';
+import { describe, expect, it } from 'vitest';
+import { DEFAULT_POLICY, opsFor, ServerContext, textOf } from '../src/index.js';
+
+/** One emulator, which no call here opens. */
+const emulator: DeviceProvider = {
+  list: () =>
+    Promise.resolve([
+      { serial: 'emulator-5554', state: 'device', ready: true, model: 'sdk_gphone64_x86_64' },
+    ]),
+  handles: () => true,
+  open: () => {
+    throw new Error('no call here opens a device');
+  },
+};
+const none: DeviceProvider = { ...emulator, list: () => Promise.resolve([]) };
+
+const call = async (
+  providers: DeviceProvider[],
+  tool: string,
+  args: Record<string, unknown> = {},
+) => {
+  const op = opsFor(new ServerContext(DEFAULT_POLICY, providers))[tool];
+  if (!op) throw new Error(`no ${tool}`);
+  return op.handler(args);
+};
+const said = async (
+  providers: DeviceProvider[],
+  tool: string,
+  args: Record<string, unknown> = {},
+) => textOf((await call(providers, tool, args)).blocks);
+
+describe('a Linux host', () => {
+  it('lists its Android devices, and says once why no iOS device is there; a Mac says what it said', async () => {
+    const line = 'emulator-5554 device sdk_gphone64_x86_64 (emulator)';
+    expect(await onHost('darwin', () => said([emulator], 'list_devices'))).toBe(line);
+    expect(await onHost('linux', () => said([emulator], 'list_devices'))).toBe(
+      `${line}\niOS devices need a Mac; this host is Linux`,
+    );
+    expect(await onHost('darwin', () => said([none], 'list_devices'))).toBe(
+      'no device connected, and no simulator booted',
+    );
+    expect(await onHost('linux', () => said([none], 'list_devices'))).toBe(
+      'no device connected\niOS devices need a Mac; this host is Linux',
+    );
+  });
+
+  it('refuses to make a simulator in one sentence', async () => {
+    await onHost('linux', () =>
+      expect(
+        call([none], 'manage_simulator', { action: 'create', name: 'iPhone 17' }),
+      ).rejects.toMatchObject({
+        code: 'UNSUPPORTED',
+        message: 'iOS devices need a Mac; this host is Linux',
+      }),
+    );
+  });
+});

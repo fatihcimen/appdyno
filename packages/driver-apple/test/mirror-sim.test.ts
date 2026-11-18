@@ -257,7 +257,7 @@ describe("a simulator's picture", () => {
   };
 
   // macOS's sips turns the picture
-  it.runIf(hostCan('ios'))(
+  it.runIf(hostCan('iOS'))(
     'stands up as the app in front does, as the surface it is taken from does not turn',
     async () => {
       const exec = vi.fn((args: string[]) => {

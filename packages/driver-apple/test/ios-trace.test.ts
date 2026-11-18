@@ -26,7 +26,7 @@ import { noteWatcher, startWord } from '../src/trace-processes.js';
 const fixture = (f: string) => readFileSync(join(import.meta.dirname, 'fixtures', f), 'utf8');
 
 // the trace tool's word is a macOS notification, which notifyutil posts and waits for
-describe.runIf(hostCan('ios'))("the wait for the trace tool's word that it started", () => {
+describe.runIf(hostCan('iOS'))("the wait for the trace tool's word that it started", () => {
   const note = () => `dev.appdyno.test.${randomBytes(6).toString('hex')}`;
 
   it('ends at the word', async () => {

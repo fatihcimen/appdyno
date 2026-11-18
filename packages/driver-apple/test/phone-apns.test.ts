@@ -35,7 +35,7 @@ describe("an iPhone's app, to APNs", () => {
   });
 
   // macOS's plutil and codesign read an app's Info.plist and entitlements
-  it.runIf(hostCan('ios'))(
+  it.runIf(hostCan('iOS'))(
     'read from a build before it is installed: its id, whether it declares VoIP, and no environment unsigned',
     async () => {
       const app = join(mkdtempSync(join(tmpdir(), 'appdyno-build-')), 'App.app');

@@ -422,7 +422,7 @@ describe('a screenshot by the phone service', () => {
   });
 
   // macOS's sips makes the JPEG
-  it.runIf(hostCan('ios'))(
+  it.runIf(hostCan('iOS'))(
     'makes a JPEG, or a smaller one, of the PNG the phone gives, which is all it gives',
     async () => {
       const { mirror, module } = fake();

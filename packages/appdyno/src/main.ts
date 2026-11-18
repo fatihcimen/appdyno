@@ -8,12 +8,7 @@ import { homedir, loadavg } from 'node:os';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
-import {
-  iosProducts,
-  iphoneProvider,
-  pruneIosBuilds,
-  simulatorProvider,
-} from '@appdyno/driver-apple';
+import { iosProducts, iosSerial, pruneIosBuilds } from '@appdyno/driver-apple';
 import {
   askOnTerminal,
   clientNamed,
@@ -27,7 +22,7 @@ import {
   serverOf,
   takeFlag,
 } from '@appdyno/cli';
-import { HostBusy, measureAlone, must } from '@appdyno/core';
+import { HostBusy, hostMust, measureAlone, must } from '@appdyno/core';
 import { exitAs, isInconclusiveAs, writeComment, writeDashboard } from '@appdyno/perf';
 import {
   ServerContext,
@@ -353,6 +348,7 @@ async function main(): Promise<number> {
         err(usage('ios build'));
         return 2;
       }
+      hostMust('iOS');
       if (
         parseArgs({ args: rest.slice(1), options: COMMANDS['ios build'].flags }).values['no-fetch']
       )
@@ -400,7 +396,7 @@ async function main(): Promise<number> {
         err('--serial is required (never a default: other devices may be attached)');
         return 2;
       }
-      if ([simulatorProvider(), iphoneProvider()].some((p) => p.handles(serial))) {
+      if (iosSerial(serial)) {
         err(`bench drives an Android device: ${serial} is an iOS one`);
         return 2;
       }

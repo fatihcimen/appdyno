@@ -1,6 +1,8 @@
 import { existsSync, mkdirSync, readdirSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import {
+  hostCan,
+  needsMac,
   onLine,
   poolDevices,
   quoted,
@@ -229,7 +231,7 @@ async function createVirtual(ctx: ServerContext, device: string | undefined) {
   const maker = ctx.providers.find((p) => p.virtual?.kind === 'simulator')?.virtual;
   if (!maker?.create)
     throw new ToolError(
-      'this Mac has no driver that creates a simulator',
+      hostCan('iOS') ? 'this Mac has no driver that creates a simulator' : needsMac('iOS'),
       'UNSUPPORTED',
       'an Android emulator is made with avdmanager or in Android Studio',
     );

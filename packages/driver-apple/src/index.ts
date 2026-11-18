@@ -1,4 +1,4 @@
-export { iosChecks, simulatorProvider } from './provider.js';
+export { iosChecks, iosSerial, simulatorProvider } from './provider.js';
 export { NO_RUNTIME } from './simulators.js';
 export { NOT_READY } from './xcode-said.js';
 export { iphoneProvider } from './phone-provider.js';

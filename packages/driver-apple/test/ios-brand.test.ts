@@ -8,7 +8,7 @@ import { brandRunner, branded, RUNNER_NAME } from '../src/brand.js';
 
 describe('runner branding', () => {
   // macOS's plutil and codesign brand the runner
-  it.runIf(hostCan('ios'))('names the runner appdyno and gives it its icon', async () => {
+  it.runIf(hostCan('iOS'))('names the runner appdyno and gives it its icon', async () => {
     const app = join(mkdtempSync(join(tmpdir(), 'appdyno-brand-')), 'Runner-Runner.app');
     mkdirSync(app);
     writeFileSync(

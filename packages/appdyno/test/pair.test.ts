@@ -1,4 +1,5 @@
 import { must } from '@appdyno/core';
+import { onHost } from '@appdyno/testing/fake-host.js';
 import { describe, expect, it, vi } from 'vitest';
 import { pairCommand } from '../src/pair.js';
 
@@ -41,6 +42,25 @@ describe('appdyno pair', () => {
     expect(f.forget).toHaveBeenCalledWith(udid);
     expect(f.phone).not.toHaveBeenCalled();
     expect(f.said[0]).toContain('The phone keeps its half');
+  });
+
+  it('on Linux refuses an iPhone in one sentence, and pairs an Android phone as before', async () => {
+    const f = fake([[], [{ serial: '192.168.1.5:41111' }]]);
+    const udid = '00001234-0123456789ABCDEF';
+    await onHost('linux', async () => {
+      for (const words of [
+        ['--device', udid],
+        ['--forget', '--device', udid],
+      ])
+        await expect(pairCommand(words, f.use as never)).rejects.toMatchObject({
+          code: 'UNSUPPORTED',
+          message: 'iOS devices need a Mac; this host is Linux',
+        });
+      expect(await pairCommand(['192.168.1.5:37000', '123456'], f.use as never)).toBe(0);
+    });
+    expect(f.phone).not.toHaveBeenCalled();
+    expect(f.forget).not.toHaveBeenCalled();
+    expect(f.said).toEqual(['Paired: 192.168.1.5:41111']);
   });
 
   it('does not say it forgot what is not an iPhone', async () => {

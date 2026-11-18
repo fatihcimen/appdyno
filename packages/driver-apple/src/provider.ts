@@ -12,12 +12,16 @@ import { findPhoneSigning, phoneSigningFromEnv, readProfile } from './signing.js
 import { Simctl, xcodeEnv, xcodeTools, type Simulator } from './simctl.js';
 import { queryTraceFile } from './trace.js';
 import { listPhones } from './usbmux.js';
+import { PHONE_ID } from './phone-provider.js';
 
 const RUNNER_NOT_BUILT =
   "at first use a simulator's is fetched or built, and an iPhone's built (a few minutes); or now: appdyno ios build";
 
 /** A simulator is named by its id. */
 const SIMULATOR_ID = /^[0-9A-F]{8}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{12}$/;
+
+/** A serial an iOS device goes by: a simulator's UDID, or an iPhone's. */
+export const iosSerial = (serial: string) => SIMULATOR_ID.test(serial) || PHONE_ID.test(serial);
 
 /** iOS (optional, so warnings): Xcode, the runner builds, the iPhone signing and the connected phones. */
 export async function iosChecks(now = Date.now()): Promise<Check[]> {

@@ -9,7 +9,7 @@ import { DeviceError } from '@appdyno/protocol';
 
 /** What only a Mac does, in the words a refusal of it says: Xcode drives iOS, AppKit draws the windows, Vision reads. */
 const MAC_ONLY = {
-  ios: 'iOS devices need a Mac',
+  iOS: 'iOS devices need a Mac',
   window: 'the live window needs a Mac',
   hub: 'the hub needs a Mac',
   textscan: "reading a picture's words needs a Mac",
