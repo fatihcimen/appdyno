@@ -3,6 +3,7 @@ import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
+import { hostCan } from '@appdyno/core';
 import { installingApp } from '../src/manage.js';
 
 const plist = (platform: string) => `<?xml version="1.0" encoding="UTF-8"?>
@@ -27,7 +28,7 @@ const ipaOf = (dir: string) => {
 
 describe('what an iOS device installs', () => {
   // macOS's plutil reads an app's Info.plist
-  it.runIf(process.platform === 'darwin')('takes an .app as it is', async () => {
+  it.runIf(hostCan('ios'))('takes an .app as it is', async () => {
     const { app } = appFor('iPhoneSimulator');
     const given: string[] = [];
     await installingApp(app, 'iPhoneSimulator', (a) => Promise.resolve(given.push(a)));
@@ -35,23 +36,20 @@ describe('what an iOS device installs', () => {
   });
 
   // macOS's plutil reads an app's Info.plist
-  it.runIf(process.platform === 'darwin')(
-    'takes the app inside an .ipa, and leaves no copy of it',
-    async () => {
-      const { dir } = appFor('iPhoneOS');
-      let inside = '';
-      await installingApp(ipaOf(dir), 'iPhoneOS', (a) => {
-        inside = a;
-        expect(execFileSync('ls', [a]).toString()).toContain('Info.plist');
-        return Promise.resolve();
-      });
-      expect(inside).toMatch(/Payload\/Thing\.app$/);
-      expect(() => execFileSync('ls', [inside], { stdio: 'ignore' })).toThrow();
-    },
-  );
+  it.runIf(hostCan('ios'))('takes the app inside an .ipa, and leaves no copy of it', async () => {
+    const { dir } = appFor('iPhoneOS');
+    let inside = '';
+    await installingApp(ipaOf(dir), 'iPhoneOS', (a) => {
+      inside = a;
+      expect(execFileSync('ls', [a]).toString()).toContain('Info.plist');
+      return Promise.resolve();
+    });
+    expect(inside).toMatch(/Payload\/Thing\.app$/);
+    expect(() => execFileSync('ls', [inside], { stdio: 'ignore' })).toThrow();
+  });
 
   // macOS's plutil reads an app's Info.plist
-  it.runIf(process.platform === 'darwin')(
+  it.runIf(hostCan('ios'))(
     'asks whether the app may go in, by its bundle id, before it is installed',
     async () => {
       const { dir } = appFor('iPhoneOS');
@@ -73,7 +71,7 @@ describe('what an iOS device installs', () => {
   );
 
   // macOS's plutil reads an app's Info.plist
-  it.runIf(process.platform === 'darwin')(
+  it.runIf(hostCan('ios'))(
     'refuses a build for another kind of device, saying which it is for',
     async () => {
       const { dir } = appFor('iPhoneOS');

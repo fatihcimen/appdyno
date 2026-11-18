@@ -1,5 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { availableParallelism, freemem } from 'node:os';
+import { onMac } from '@appdyno/core';
 import type { Platform } from '@appdyno/protocol';
 import { ToolError } from './tool.js';
 
@@ -15,7 +16,7 @@ export const NEEDS_MB: Record<Platform, number> = { ios: 4096, android: 3072 };
  * counts free pages alone); elsewhere what the system calls available.
  */
 export function freeMb(): number {
-  if (process.platform === 'darwin') {
+  if (onMac()) {
     const out = execFileSync('vm_stat', { encoding: 'utf8' });
     const pages = (what: string) =>
       Number(new RegExp(`Pages ${what}:\\s+(\\d+)`).exec(out)?.[1] ?? 0);

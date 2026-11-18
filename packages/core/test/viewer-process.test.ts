@@ -2,6 +2,7 @@ import { spawn } from 'node:child_process';
 import { chmodSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { hostCan } from '../src/host.js';
 import { must } from '../src/must.js';
 import type { ViewerProcess } from '../src/index.js';
 import { COMPILE_MS, compiled, viewer, WAIT_MS } from './viewer-helpers.js';
@@ -11,7 +12,7 @@ const built = compiled();
 const exited = (v: ViewerProcess) => new Promise<string>((r) => v.onExit(r));
 
 // the viewer is compiled for the Mac, with its compilers and frameworks
-describe.runIf(process.platform === 'darwin')('the viewer, compiled by its first-use path', () => {
+describe.runIf(hostCan('window'))('the viewer, compiled by its first-use path', () => {
   it(
     'says it is ready, and ends with its stdin',
     async () => {

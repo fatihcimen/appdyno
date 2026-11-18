@@ -1,0 +1,36 @@
+import { DeviceError } from '@appdyno/protocol';
+
+/**
+ * What this host is and can do, read here alone: a test fakes `process.platform` to be another host
+ * (`@appdyno/testing/fake-host.js`). A Mac runs all of appdyno; Linux drives Android.
+ */
+
+/** What only a Mac does, in the words a refusal of it says: Xcode drives iOS, AppKit draws the windows, Vision reads. */
+const MAC_ONLY = {
+  ios: 'iOS devices need a Mac',
+  window: 'the live window needs a Mac',
+  hub: 'the hub needs a Mac',
+  textscan: "reading a picture's words needs a Mac",
+} as const;
+
+export type MacOnly = keyof typeof MAC_ONLY;
+
+/** The platform as Node names it, `darwin` or `linux`: a download's key, a record's word. */
+export const hostOs = () => process.platform;
+
+/** This host is a Mac, with its own tools: `vm_stat`, `osascript`, `open`, Xcode's. */
+export const onMac = () => hostOs() === 'darwin';
+
+/** This host as a person names it. */
+export const hostName = () => (onMac() ? 'macOS' : hostOs() === 'linux' ? 'Linux' : hostOs());
+
+/** Whether this host does `what`: a Mac does each of them, and no other host does any. */
+export const hostCan = (_what: MacOnly) => onMac();
+
+/** The one sentence that refuses `what` on this host: `iOS devices need a Mac; this host is Linux`. */
+export const needsMac = (what: MacOnly) => `${MAC_ONLY[what]}; this host is ${hostName()}`;
+
+/** Refuses `what` in that sentence, `UNSUPPORTED`, where this host cannot do it. */
+export function hostMust(what: MacOnly) {
+  if (!hostCan(what)) throw new DeviceError('UNSUPPORTED', needsMac(what));
+}

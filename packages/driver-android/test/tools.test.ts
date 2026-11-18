@@ -9,9 +9,9 @@ import {
   statSync,
   writeFileSync,
 } from 'node:fs';
-import { arch, platform, tmpdir } from 'node:os';
+import { arch, tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { noting } from '@appdyno/core';
+import { hostOs, noting } from '@appdyno/core';
 import { DeviceError } from '@appdyno/protocol';
 import { afterEach, assert, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -24,7 +24,7 @@ import {
 } from '../src/tools.js';
 
 const BIN = 'trace_processor_shell';
-const pin = PERFETTO.assets[`${platform()}-${arch()}`];
+const pin = PERFETTO.assets[`${hostOs()}-${arch()}`];
 assert(pin, 'Perfetto has a build for this Mac');
 const folder = pin.name.replace(/\.zip$/, '');
 const pinned = pin.sha256;

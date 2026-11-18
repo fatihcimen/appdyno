@@ -1,9 +1,16 @@
 import { existsSync } from 'node:fs';
 import { chmod, mkdir, mkdtemp, rename, rm, stat, writeFile } from 'node:fs/promises';
-import { arch, homedir, platform } from 'node:os';
+import { arch, homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { DeviceError } from '@appdyno/protocol';
-import { type Check, downloadPinned, noteInAnswer, reportProgress, run } from '@appdyno/core';
+import {
+  type Check,
+  downloadPinned,
+  hostOs,
+  noteInAnswer,
+  reportProgress,
+  run,
+} from '@appdyno/core';
 
 /**
  * Host tools some measurements need, pinned by version and sha256 (the digests the release publishes);
@@ -54,7 +61,7 @@ const toolDir = () => join(toolsDir(), `perfetto-${PERFETTO.version}`);
 const adbDir = () => join(toolsDir(), `platform-tools-${PLATFORM_TOOLS.version}`);
 /** Where a person's download of adb is. */
 export const downloadedAdb = () => join(adbDir(), 'platform-tools/adb');
-const asset = () => PERFETTO.assets[`${platform()}-${arch()}`];
+const asset = () => PERFETTO.assets[`${hostOs()}-${arch()}`];
 /** The folder of a release's zip, which holds its programs. */
 const folderOf = (a: { name: string }) => a.name.replace(/\.zip$/, '');
 
@@ -81,7 +88,7 @@ export function traceProcessorCheck(): Check {
       name: 'trace processor',
       ok: false,
       warn: true,
-      detail: `Perfetto has no build for ${platform()}-${arch()}: Android's traces are not read`,
+      detail: `Perfetto has no build for ${hostOs()}-${arch()}: Android's traces are not read`,
       fix: `set APPDYNO_TRACE_PROCESSOR to a ${TRACE_PROCESSOR} ${PERFETTO.version}`,
     };
   return {
@@ -170,7 +177,7 @@ export async function installTools(log: (s: string) => void = () => undefined): 
   const found = foundTraceProcessor();
   if (found) return found;
   const a = asset();
-  if (!a) throw new DeviceError('UNSUPPORTED', `no Perfetto build for ${platform()}-${arch()}`);
+  if (!a) throw new DeviceError('UNSUPPORTED', `no Perfetto build for ${hostOs()}-${arch()}`);
   const dir = toolDir();
   const folder = folderOf(a);
   const bin = join(dir, folder, TRACE_PROCESSOR);

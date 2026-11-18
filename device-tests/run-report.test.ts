@@ -5,7 +5,7 @@ import { extname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { RunRecord } from '@appdyno/flows';
 import { assert, describe, expect, it } from 'vitest';
-import { Adb, decodePng, readVideo } from './workspace.js';
+import { Adb, decodePng, onMac, readVideo } from './workspace.js';
 import { untilWithin } from './until.js';
 
 /**
@@ -137,7 +137,7 @@ for (const [platform, serial] of targets)
         const v = await readVideo(form);
         expect(v.frames).toBeGreaterThan(0);
         // AVFoundation's reader decodes it, as a person's player would, where there is one: a Mac
-        if (process.platform === 'darwin')
+        if (onMac())
           expect(execFileSync('avmediainfo', [form], { encoding: 'utf8' })).toContain(
             'System support for decoding this track: Yes',
           );

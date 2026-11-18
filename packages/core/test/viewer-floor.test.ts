@@ -3,6 +3,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
 import { describe, expect, it } from 'vitest';
+import { hostCan } from '../src/host.js';
 import { must } from '../src/must.js';
 import { VIEWER_TEST_FILES } from '../src/index.js';
 
@@ -20,7 +21,7 @@ const SYMBOLS =
   '/System/Library/PrivateFrameworks/SFSymbols.framework/Versions/A/Resources/CoreGlyphs.bundle/Contents/Resources/name_availability.plist';
 const COMPILE_MS = 300_000;
 
-describe.runIf(process.platform === 'darwin')(`the viewer at macOS ${floor}`, () => {
+describe.runIf(hostCan('window'))(`the viewer at macOS ${floor}`, () => {
   it(
     'calls nothing newer without a guard: it would end the process there',
     async () => {

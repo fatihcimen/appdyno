@@ -2,6 +2,7 @@ import { copyFileSync, mkdirSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { hostCan } from '@appdyno/core';
 import { functionOf, nameFrames, nameFramesOf, renamed } from '../src/frame-names.js';
 import { parseTimeProfile } from '../src/trace-parse.js';
 
@@ -60,7 +61,7 @@ describe('a build’s names for its frames', () => {
   });
 
   // Xcode's tools read a dSYM
-  it.runIf(process.platform === 'darwin')(
+  it.runIf(hostCan('ios'))(
     'refuses a dSYM of another build, rather than naming the wrong thing',
     async () => {
       const dsym = join(mkdtempSync(join(tmpdir(), 'appdyno-dsym-')), 'Other.dSYM');

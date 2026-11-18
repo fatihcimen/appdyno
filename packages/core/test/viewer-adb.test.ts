@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs';
 import { createServer, type Server, type Socket } from 'node:net';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { hostCan } from '../src/host.js';
 import { must } from '../src/must.js';
 import { COMPILE_MS, compiled, run, viewer } from './viewer-helpers.js';
 
@@ -90,7 +91,7 @@ const framesOf = (buf: Buffer) => {
 };
 
 // the viewer is compiled for the Mac, with its compilers and frameworks
-describe.runIf(process.platform === 'darwin')('the viewer on an agent stream, through adb', () => {
+describe.runIf(hostCan('window'))('the viewer on an agent stream, through adb', () => {
   const agent = new FakeAgent();
   let frames: Buffer[] = [];
 

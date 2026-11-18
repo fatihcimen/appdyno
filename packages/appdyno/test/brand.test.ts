@@ -3,7 +3,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { decodePng, must } from '@appdyno/core';
+import { decodePng, must, onMac } from '@appdyno/core';
 
 type Point = [number, number];
 const root = join(import.meta.dirname, '../../..');
@@ -65,7 +65,7 @@ describe("the disk image's window", () => {
     }
   });
 
-  it.runIf(process.platform === 'darwin')(
+  it.runIf(onMac())(
     'has plates where a name reads at 4.5:1 in black and in white, as sips draws them at either scale',
     async () => {
       const icons = (await import(join(root, 'scripts/build-icons.mjs'))) as {

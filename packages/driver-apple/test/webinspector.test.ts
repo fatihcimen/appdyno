@@ -3,7 +3,7 @@ import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { createServer, type Socket } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { inCall, must } from '@appdyno/core';
+import { hostCan, inCall, must } from '@appdyno/core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { readBplist, SimulatorWeb, writeBplist, type Plist } from '../src/webinspector.js';
 import type { Simctl } from '../src/simctl.js';
@@ -372,28 +372,25 @@ describe('binary plists', () => {
   });
 
   // macOS's plutil is what Apple reads and writes with
-  it.runIf(process.platform === 'darwin')(
-    'writes what Apple reads, and reads what Apple writes',
-    () => {
-      const dir = mkdtempSync(join(tmpdir(), 'appdyno-plist-'));
-      const file = join(dir, 'x.plist');
-      writeFileSync(file, writeBplist(value));
-      const xml = execFileSync('plutil', ['-convert', 'xml1', '-o', '-', file], {
-        encoding: 'utf8',
-      });
-      expect(xml).toContain('<string>İstanbul</string>');
-      expect(xml).toContain('<integer>70000</integer>');
-      expect(xml).toContain('<integer>-5</integer>');
-      expect(xml).toContain(Buffer.from('{"id":1}').toString('base64'));
-      writeFileSync(file, JSON.stringify({ a: 'İstanbul', b: [1, 2.5, true], c: { d: 300 } }));
-      execFileSync('plutil', ['-convert', 'binary1', file]);
-      expect(readBplist(readFileSync(file))).toEqual({
-        a: 'İstanbul',
-        b: [1, 2.5, true],
-        c: { d: 300 },
-      });
-    },
-  );
+  it.runIf(hostCan('ios'))('writes what Apple reads, and reads what Apple writes', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'appdyno-plist-'));
+    const file = join(dir, 'x.plist');
+    writeFileSync(file, writeBplist(value));
+    const xml = execFileSync('plutil', ['-convert', 'xml1', '-o', '-', file], {
+      encoding: 'utf8',
+    });
+    expect(xml).toContain('<string>İstanbul</string>');
+    expect(xml).toContain('<integer>70000</integer>');
+    expect(xml).toContain('<integer>-5</integer>');
+    expect(xml).toContain(Buffer.from('{"id":1}').toString('base64'));
+    writeFileSync(file, JSON.stringify({ a: 'İstanbul', b: [1, 2.5, true], c: { d: 300 } }));
+    execFileSync('plutil', ['-convert', 'binary1', file]);
+    expect(readBplist(readFileSync(file))).toEqual({
+      a: 'İstanbul',
+      b: [1, 2.5, true],
+      c: { d: 300 },
+    });
+  });
 
   it('calls anything else what it is', () => {
     expect(() => readBplist(Buffer.from('not a plist at all, not at all, not at all'))).toThrow(

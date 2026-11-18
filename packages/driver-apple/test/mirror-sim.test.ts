@@ -1,6 +1,6 @@
 import { writeFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { decodePng, encodePng, must } from '@appdyno/core';
+import { hostCan, decodePng, encodePng, must } from '@appdyno/core';
 import { Simctl } from '../src/simctl.js';
 import { HelperProcess } from '../src/simhelper.js';
 import { onSurface, SimulatorMirror, turnsOf } from '../src/mirror-sim.js';
@@ -257,7 +257,7 @@ describe("a simulator's picture", () => {
   };
 
   // macOS's sips turns the picture
-  it.runIf(process.platform === 'darwin')(
+  it.runIf(hostCan('ios'))(
     'stands up as the app in front does, as the surface it is taken from does not turn',
     async () => {
       const exec = vi.fn((args: string[]) => {

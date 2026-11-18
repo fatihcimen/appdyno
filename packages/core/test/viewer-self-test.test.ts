@@ -1,13 +1,14 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { hostCan } from '../src/host.js';
 import { VIEWER_TEST_FILES } from '../src/index.js';
 import { compiled, run, VIEWER } from './viewer-helpers.js';
 
 const built = compiled();
 
 // the viewer is compiled for the Mac, with its compilers and frameworks
-describe.runIf(process.platform === 'darwin')('the viewer, compiled by its first-use path', () => {
+describe.runIf(hostCan('window'))('the viewer, compiled by its first-use path', () => {
   it('has no test in what a person runs, and nothing of it in what is published', () => {
     expect(readFileSync(built.binary).includes('--selftest')).toBe(false);
     expect(readFileSync(built.binary).includes('--encode')).toBe(false);

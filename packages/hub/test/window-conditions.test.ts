@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { must, startOf, type DeviceEvents, type WindowControl } from '@appdyno/core';
+import { hostCan, must, startOf, type DeviceEvents, type WindowControl } from '@appdyno/core';
 import { DeviceError } from '@appdyno/protocol';
 import { conditions, DEFAULT_POLICY, ServerContext } from '@appdyno/ops';
 import { windowSends } from '../src/window-sends.js';
@@ -223,7 +223,7 @@ describe("a window's Device pane", () => {
   });
 
   // the Device pane is the Mac app's, and a simulator's proxy is the Mac's, which scutil reads
-  it.runIf(process.platform === 'darwin')(
+  it.runIf(hostCan('hub'))(
     "says each reason a driver gives for what the pane shows in a person's words, with no setting id",
     async () => {
       const refusal = (asked: Promise<unknown>) =>

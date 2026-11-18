@@ -12,6 +12,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { Tree } from '@appdyno/protocol';
 import { assert, beforeEach, describe, expect, it, vi } from 'vitest';
+import { hostCan } from '../src/host.js';
 import { must } from '../src/must.js';
 import { fastWords, PICTURE_TEXT, readPicture, withPictureText } from '../src/ocr.js';
 
@@ -30,7 +31,7 @@ const tree = (): Tree => ({
 
 describe('the words of a picture', () => {
   // macOS's Vision reads them, in a scanner compiled for the Mac
-  it.runIf(process.platform === 'darwin')(
+  it.runIf(hostCan('textscan'))(
     'reads them with their places, by the Mac alone',
     async () => {
       const found = await fastWords(readFileSync(join(import.meta.dirname, 'fixtures/words.png')));

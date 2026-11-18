@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { describe, expect, it, vi } from 'vitest';
+import { hostCan } from '@appdyno/core';
 import {
   chooseProfile,
   developmentIdentities,
@@ -119,16 +120,13 @@ describe('iPhone runner signing', () => {
   });
 
   // macOS's security lists the signing identities
-  it.runIf(process.platform === 'darwin')(
-    'asks Xcode to provision only with a team named',
-    async () => {
-      const provision = vi.fn(() => Promise.resolve(undefined));
-      await findPhoneSigning('no-such-phone', {}, provision).catch(() => undefined);
-      expect(provision).not.toHaveBeenCalled();
-      await expect(
-        findPhoneSigning('no-such-phone', { APPDYNO_IOS_TEAM: 'TEAM' }, provision),
-      ).rejects.toThrow(/no signing for the iPhone runner/);
-      expect(provision).toHaveBeenCalledWith('TEAM');
-    },
-  );
+  it.runIf(hostCan('ios'))('asks Xcode to provision only with a team named', async () => {
+    const provision = vi.fn(() => Promise.resolve(undefined));
+    await findPhoneSigning('no-such-phone', {}, provision).catch(() => undefined);
+    expect(provision).not.toHaveBeenCalled();
+    await expect(
+      findPhoneSigning('no-such-phone', { APPDYNO_IOS_TEAM: 'TEAM' }, provision),
+    ).rejects.toThrow(/no signing for the iPhone runner/);
+    expect(provision).toHaveBeenCalledWith('TEAM');
+  });
 });

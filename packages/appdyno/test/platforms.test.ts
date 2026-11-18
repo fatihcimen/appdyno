@@ -16,6 +16,8 @@ const NAMES_A_PLATFORM = [
   'packages/appdyno/src/device-types.ts',
   'packages/appdyno/src/main.ts',
   'packages/core/src/device.ts',
+  // what only a Mac does, iOS among it, and the words that refuse it on another host
+  'packages/core/src/host.ts',
   'packages/core/src/native.ts',
   // a flow's `only` keeps a step to one platform, by its name
   'packages/flows/src/format.ts',

@@ -1,7 +1,14 @@
 import { existsSync, mkdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { assert, describe, expect, it, vi } from 'vitest';
-import { must, NeedError, stateDir, type DeviceState, type InputEvent } from '@appdyno/core';
+import {
+  hostCan,
+  must,
+  NeedError,
+  stateDir,
+  type DeviceState,
+  type InputEvent,
+} from '@appdyno/core';
 import { encodePng, imageSize, noting } from '@appdyno/core';
 import { loadPhoneStream, PhoneMirror, type PhoneRunner } from '../src/mirror-phone.js';
 import type { PhoneStreamEvent, PhoneStreamModule } from '../src/phone-stream-port.js';
@@ -415,7 +422,7 @@ describe('a screenshot by the phone service', () => {
   });
 
   // macOS's sips makes the JPEG
-  it.runIf(process.platform === 'darwin')(
+  it.runIf(hostCan('ios'))(
     'makes a JPEG, or a smaller one, of the PNG the phone gives, which is all it gives',
     async () => {
       const { mirror, module } = fake();

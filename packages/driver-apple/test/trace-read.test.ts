@@ -2,6 +2,7 @@ import { chmodSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
+import { hostCan } from '@appdyno/core';
 import { DeviceError } from '@appdyno/protocol';
 import { queryTraceFile, recordTrace, traceTable } from '../src/trace.js';
 import { againHint, stoppedLate } from '../src/trace-read.js';
@@ -69,7 +70,7 @@ describe('reading a trace', () => {
   });
 
   // the recording tool's folder is the Mac's own temporary one, which getconf names
-  it.runIf(process.platform === 'darwin')(
+  it.runIf(hostCan('ios'))(
     'refuses a process the recording tool keeps not finding, saying why and what to do',
     async () => {
       const tries = fakeTool(`echo 'Cannot find process for provided pid: 42' >&2\nexit 1`);

@@ -2,13 +2,14 @@ import { spawn } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { hostCan } from '../src/host.js';
 import { ViewerProcess } from '../src/index.js';
 import { compiled, run, WAIT_MS } from './viewer-helpers.js';
 
 const built = compiled();
 
 // the viewer is compiled for the Mac, and macOS keeps it behind
-describe.runIf(process.platform === 'darwin')('the viewer, compiled by its first-use path', () => {
+describe.runIf(hostCan('window'))('the viewer, compiled by its first-use path', () => {
   it('kept behind, it is one the system can never put in front, whoever started it', async () => {
     const viewer = spawn(built.binary, ['--hub', '--behind'], {
       stdio: ['pipe', 'ignore', 'ignore'],

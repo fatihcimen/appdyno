@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { stat, writeFile } from 'node:fs/promises';
 import { loadavg, cpus } from 'node:os';
 import { join } from 'node:path';
-import { measureAlone, pause, type CompileMode, stateDir } from '@appdyno/core';
+import { measureAlone, onMac, pause, type CompileMode, stateDir } from '@appdyno/core';
 import {
   type DeviceInfo,
   type MeasureId,
@@ -36,7 +36,7 @@ export function hostIsVirtual() {
   if (virtualHost === undefined) {
     try {
       virtualHost =
-        process.platform === 'darwin' &&
+        onMac() &&
         execFileSync('/usr/sbin/sysctl', ['-n', 'kern.hv_vmm_present'], {
           encoding: 'utf8',
         }).trim() === '1';

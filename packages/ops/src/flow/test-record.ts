@@ -1,8 +1,9 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, statSync } from 'node:fs';
-import { arch, loadavg, platform, release } from 'node:os';
+import { arch, loadavg, release } from 'node:os';
 import { basename, dirname, extname, join, relative, resolve } from 'node:path';
 import {
+  hostOs,
   installedApp,
   osName,
   writeWhole,
@@ -78,7 +79,7 @@ export const runFacts = (ctx: ServerContext, cwd = process.cwd(), env = process.
   const ci = ciOf(env);
   return {
     tool: { version: ctx.options.version ?? 'unknown' },
-    host: { os: `${platform()} ${release()}`, arch: arch(), load1: loadavg()[0] ?? 0 },
+    host: { os: `${hostOs()} ${release()}`, arch: arch(), load1: loadavg()[0] ?? 0 },
     ...(repo && { repo }),
     ...(ci && { ci }),
   };

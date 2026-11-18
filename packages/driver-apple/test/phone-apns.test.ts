@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { PassThrough } from 'node:stream';
 import { describe, expect, it, vi } from 'vitest';
+import { hostCan } from '@appdyno/core';
 import type { Devicectl } from '../src/devicectl.js';
 import { keepApnsKey } from '../src/apns-key.js';
 import { ApnsPush } from '../src/apns-push.js';
@@ -34,7 +35,7 @@ describe("an iPhone's app, to APNs", () => {
   });
 
   // macOS's plutil and codesign read an app's Info.plist and entitlements
-  it.runIf(process.platform === 'darwin')(
+  it.runIf(hostCan('ios'))(
     'read from a build before it is installed: its id, whether it declares VoIP, and no environment unsigned',
     async () => {
       const app = join(mkdtempSync(join(tmpdir(), 'appdyno-build-')), 'App.app');
