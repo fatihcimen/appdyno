@@ -1,4 +1,8 @@
+import { REMEASURE } from '@appdyno/perf';
 import { z } from 'zod';
+
+/** How many times at most a run kept under a scenario that the gate could not decide is measured again. */
+export const Remeasure = z.number().int().min(0).max(REMEASURE.most).optional();
 
 const Kept = { id: z.string(), raw: z.string(), virtualDevice: z.boolean() };
 
@@ -10,7 +14,21 @@ const PlayShares = {
   frozenPercent: z.number().optional(),
 };
 
+/**
+ * What the gate said of a run kept under a scenario, against its baseline and budgets, and why; where it was measured
+ * again, how many goes were judged pooled, and what measuring again did or why it was not done.
+ */
+const Gate = z
+  .object({
+    outcome: z.enum(['pass', 'regression', 'inconclusive']),
+    reasons: z.array(z.string()),
+    goes: z.number().int().optional(),
+    remeasured: z.string().optional(),
+  })
+  .optional();
+
 export const SnapshotOut = z.object({
+  gate: Gate,
   ...Measurement,
   surface: z
     .object({
@@ -100,6 +118,7 @@ export const SnapshotOut = z.object({
 });
 
 export const ScrollOut = z.object({
+  gate: Gate,
   ...Measurement,
   rounds: z.array(
     z.object({
@@ -135,6 +154,7 @@ export const ScrollOut = z.object({
 });
 
 export const LaunchOut = z.object({
+  gate: Gate,
   ...Measurement,
   mode: z.enum(['cold', 'warm', 'hot']),
   samples: z.array(z.object({ totalMs: z.number().optional(), state: z.string().optional() })),

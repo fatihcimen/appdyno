@@ -6,7 +6,7 @@ import type { ErrorCode } from '@appdyno/protocol';
 import { z } from 'zod';
 import type { ServerContext } from '../context.js';
 import { FlowOut } from './schemas.js';
-import { REMEASURE } from '@appdyno/perf';
+import { Remeasure } from '../perf/schemas.js';
 import { Scenario } from '../perf/shared.js';
 import { beyond, ToolError, reply, defineOp, DESTRUCTIVE } from '../tool.js';
 import { journeyText, measureJourney } from './journey.js';
@@ -146,7 +146,7 @@ export function flowOps(ctx: ServerContext, runner: FlowRunner) {
           envFile: z.string().max(1_000).optional(),
           overwrite: z.boolean().optional(),
           iterations: z.number().int().min(1).max(50).optional(),
-          remeasure: z.number().int().min(0).max(REMEASURE.most).optional(),
+          remeasure: Remeasure,
           retries: z.number().int().min(0).max(5).optional(),
           tags: z.array(z.string().max(100)).optional(),
           scenario: Scenario,

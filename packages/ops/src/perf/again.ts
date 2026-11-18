@@ -1,0 +1,101 @@
+import { HostBusy, measureAlone } from '@appdyno/core';
+import {
+  curable,
+  latestRuns,
+  loadBaseline,
+  loadBudgets,
+  outcomeOf,
+  reasonsOf,
+  remeasure,
+  reportKey,
+  type Remeasured,
+  type RunKey,
+} from '@appdyno/perf';
+import type { ServerContext } from '../context.js';
+import type { Session } from '../session.js';
+import { quietFor } from './keep-run.js';
+
+/** What an undecided run says where measuring again would not decide it. */
+const NOT_AGAIN = 'not measured again: more samples decide none of its reasons';
+
+/**
+ * `body` with this Mac to itself, as a measure that keeps a run has it, waited for up to `waitMs`. A busy host is
+ * `HostBusy`: a test run tells it apart from a failure, and a tool's answer refuses it as any device error.
+ */
+export const hostAlone = <T>(ctx: ServerContext, body: () => Promise<T>, waitMs = ctx.waitsMs) =>
+  measureAlone(ctx.options.tool ?? 'appdyno', waitMs, ctx.say, body);
+
+/**
+ * The run `first` just kept under `key`, judged against its baseline and budgets as `compare_performance` would judge
+ * it, and while the gate could not decide it for a reason more samples cure, measured again by `go`, as `remeasure`
+ * bounds it: each time once this Mac and the device are as quiet as the last go's noise asks, and with the host to
+ * itself. A go that `passed` turns down ends it, as `failed`: what it kept is not judged. `last` is the go to show.
+ */
+export async function judgedAgain<T>(
+  ctx: ServerContext,
+  s: Session,
+  key: RunKey,
+  o: { first: T; go: () => Promise<T>; passed: (go: T) => boolean; times?: number | undefined },
+) {
+  const newest = async () => (await latestRuns(ctx.measurementsDir, key, 1))[0] ?? [];
+  const run = await newest();
+  const baseline = await loadBaseline(ctx.perfDir, key);
+  const rules = await loadBudgets(ctx.perfDir);
+  let last = o.first;
+  let failed: T | undefined;
+  let marks = run.flatMap((r) => r.noise);
+  const judged: Remeasured = o.passed(o.first)
+    ? await remeasure({
+        key,
+        run,
+        baseline,
+        rules,
+        ...(o.times !== undefined && { times: o.times }),
+        measure: async (leftMs) => {
+          const end = Date.now() + leftMs;
+          if (!(await quietFor(ctx, s, marks, leftMs))) return undefined;
+          const go = await hostAlone(ctx, o.go, Math.max(0, end - Date.now())).catch(
+            (e: unknown) => {
+              if (e instanceof HostBusy) return undefined;
+              throw e;
+            },
+          );
+          if (go === undefined) return undefined;
+          if (!o.passed(go)) {
+            failed = go;
+            return undefined;
+          }
+          last = go;
+          const kept = await newest();
+          marks = kept.flatMap((r) => r.noise);
+          return kept;
+        },
+      })
+    : { report: reportKey(key, [run], baseline, rules), goes: 1 };
+  const { report, goes, says } = judged;
+  const outcome = outcomeOf(report);
+  const remeasured =
+    says ?? (outcome === 'inconclusive' && !curable(report, baseline) ? NOT_AGAIN : undefined);
+  return {
+    last,
+    failed,
+    gate: {
+      outcome,
+      reasons: reasonsOf([report]),
+      ...(goes > 1 && { goes }),
+      ...(remeasured && { remeasured }),
+    },
+  };
+}
+
+/** What the gate said of a kept run, its first reason first, as `compare_performance` says the rest. */
+export const gateLine = ({
+  outcome,
+  reasons: [first, ...more],
+}: {
+  outcome: string;
+  reasons: string[];
+}) =>
+  outcome === 'pass'
+    ? 'PASS'
+    : `${outcome.toUpperCase()}: ${first ?? ''}${more.length ? `; ${more.length} more in compare_performance` : ''}`;

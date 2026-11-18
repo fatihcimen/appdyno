@@ -12,7 +12,7 @@ import { checkedOps } from '@appdyno/testing/calls.js';
 
 const fresh = () => mkdtempSync(join(tmpdir(), 'appdyno-gate-'));
 
-/** Launches of a set length, as a device's measure would answer them. */
+/** Launches of a set length, as a device's measure would answer them, counted, of a build that can be changed. */
 function context(
   startup: { ms: number },
   measurements: string,
@@ -22,15 +22,17 @@ function context(
 ) {
   const device = new FakeDevice();
   const m = device.measure;
+  const build = { type: 'release' as 'release' | 'debug' };
+  let launched = 0;
   device.virtual = false;
   Object.defineProperty(device, 'measure', {
     value: {
       ...m,
       // a physical device: the host's load, whatever it is right now, does not make its numbers noisy
-      buildType: () => Promise.resolve('release'),
+      buildType: () => Promise.resolve(build.type),
       vitals: () => Promise.resolve({ value: vitals, raw: '', at: new Date().toISOString() }),
       launch: () =>
-        Promise.resolve({
+        Promise.resolve(++launched).then(() => ({
           value: {
             mode: 'cold',
             samples: Array.from({ length: samples }, (_, i) => ({
@@ -41,7 +43,7 @@ function context(
           },
           raw: 'TotalTime',
           at: new Date().toISOString(),
-        }),
+        })),
     } satisfies MeasureSource,
   });
   const ctx = new ServerContext(
@@ -62,6 +64,8 @@ function context(
       handler: (args: Record<string, unknown>) => measure.handler({ metric: 'launch', ...args }),
     },
     gate: must(ops.compare_performance, 'compare_performance'),
+    launches: () => launched,
+    build,
   };
 }
 
@@ -341,6 +345,64 @@ describe('the gate', () => {
     expect(r?.scenario).toBe('first-open');
     expect(r?.deviceClass).toMatch(/physical/);
     expect(r?.comparisons[0]?.verdict).toBe('new');
+  });
+});
+
+describe('a run kept under a scenario', () => {
+  /** Every text block of an answer, as a client reads them in turn. */
+  const said = (r: Parameters<typeof text>[0]) => r.blocks.map((b) => b.text ?? '').join('\n');
+
+  /** Three runs of three starts each as the baseline, and a counter of the starts measured. */
+  const based = async (startup: { ms: number }) => {
+    const ops = context(startup, fresh(), fresh(), {}, 3);
+    for (let i = 0; i < 3; i++) await ops.launch.handler({ mode: 'cold', repeats: 3 });
+    await ops.gate.handler({ action: 'baseline', format: 'text', last: 3 });
+    return ops;
+  };
+
+  it('is judged as it is kept, and measured again where too few samples could not call a change', async () => {
+    const startup = { ms: 500 };
+    const ops = await based(startup);
+    const same = await ops.launch.handler({ mode: 'cold', repeats: 3, scenario: 'launch-cold' });
+    expect(same.data.gate).toEqual({ outcome: 'pass', reasons: [] });
+    expect(said(same)).toContain('\nkept as launch-cold; the gate: PASS');
+    startup.ms = 900;
+    const once = await ops.launch.handler({
+      mode: 'cold',
+      repeats: 3,
+      scenario: 'launch-cold',
+      remeasure: 0,
+    });
+    expect(once.data.gate).toMatchObject({ outcome: 'inconclusive' });
+    expect(once.data.gate).not.toHaveProperty('goes');
+    const before = ops.launches();
+    const again = await ops.launch.handler({ mode: 'cold', repeats: 3, scenario: 'launch-cold' });
+    // three against nine starts, then six, pooled from two goes
+    expect(ops.launches() - before).toBe(2);
+    const gate = again.data.gate as { outcome: string; goes?: number; remeasured?: string };
+    expect([gate.outcome, gate.goes]).toEqual(['regression', 2]);
+    expect(gate.remeasured).toMatch(/^measured again once in \d+ s: regression, on 2 goes pooled$/);
+    expect(said(again)).toMatch(
+      /\nkept as launch-cold; the gate: REGRESSION: regression launch\.ttid_ms in .*\nmeasured again once in \d+ s: regression/,
+    );
+  });
+
+  it('never measures again what no sample decides, and is asked for 3 goes more at most', async () => {
+    const startup = { ms: 500 };
+    const ops = await based(startup);
+    startup.ms = 900;
+    // a run of a debug build, against a baseline of release builds: refused, whatever is measured
+    ops.build.type = 'debug';
+    const before = ops.launches();
+    const refused = await ops.launch.handler({ mode: 'cold', repeats: 3, scenario: 'launch-cold' });
+    expect(ops.launches() - before).toBe(1);
+    expect(refused.data.gate).toMatchObject({
+      outcome: 'inconclusive',
+      remeasured: 'not measured again: more samples decide none of its reasons',
+    });
+    await expect(
+      ops.launch.handler({ mode: 'cold', repeats: 3, scenario: 'launch-cold', remeasure: 4 }),
+    ).rejects.toThrow();
   });
 });
 

@@ -22,7 +22,7 @@ import { redact } from '../policy.js';
 import { moved } from '../scroll.js';
 import { Coord, NAME_AN_ELEMENT, Selector } from '../step-schemas.js';
 import { aim, wordsOf } from '../targets.js';
-import { ScrollOut } from './schemas.js';
+import { Remeasure, ScrollOut } from './schemas.js';
 import { definePart, ACT, reply, ToolError } from '../tool.js';
 import { perfTools, App, byHeldProbe, Probe, Scenario, kb, BAD_ROWS, appTopOf } from './shared.js';
 import { frameVitals, playLine } from './vitals.js';
@@ -266,6 +266,7 @@ export function perfScrollOp(ctx: ServerContext) {
         selector: Selector.optional(),
         probe: Probe,
         scenario: Scenario,
+        remeasure: Remeasure,
       })
       .strict(),
     output: ScrollOut,

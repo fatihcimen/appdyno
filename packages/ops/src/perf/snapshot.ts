@@ -1,7 +1,7 @@
 import type { MemoryReading } from '@appdyno/core';
 import { z } from 'zod';
 import type { ServerContext } from '../context.js';
-import { SnapshotOut } from './schemas.js';
+import { Remeasure, SnapshotOut } from './schemas.js';
 import { definePart, READ, reply } from '../tool.js';
 import { EXTRA_NAMES, EXTRAS, type Answered, type ExtraName, type Got } from './extras.js';
 import { perfTools, App, Scenario, unlessUnsupported, kb, BAD_ROWS } from './shared.js';
@@ -26,6 +26,7 @@ export function perfSnapshotOp(ctx: ServerContext) {
           ),
         batteryWindowMs: z.number().int().min(1_000).max(600_000).default(30_000),
         scenario: Scenario,
+        remeasure: Remeasure,
       })
       .strict(),
     output: SnapshotOut,

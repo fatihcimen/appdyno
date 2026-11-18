@@ -18,7 +18,7 @@ import {
 } from '@appdyno/perf';
 import { z } from 'zod';
 import type { ServerContext } from '../context.js';
-import { LaunchOut } from './schemas.js';
+import { LaunchOut, Remeasure } from './schemas.js';
 import type { Session } from '../session.js';
 import { definePart, DESTRUCTIVE, reply, ToolError } from '../tool.js';
 import { keepBaseline } from './compare.js';
@@ -208,6 +208,7 @@ export function perfLaunchOp(ctx: ServerContext) {
           .describe('Android, a release build: in the APK, applied, cold starts with and without'),
         probe: Probe,
         scenario: Scenario,
+        remeasure: Remeasure,
         baseline: z
           .boolean()
           .optional()
