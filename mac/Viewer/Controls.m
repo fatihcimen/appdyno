@@ -31,6 +31,8 @@ static const MVControlRow kControls[] = {
     {"measureScroll", "Measure Scroll", "scroll", 0, 0, "View"},
     {"dashboard", "Open Dashboard", "chart.line.uptrend.xyaxis", 0, 0, "View"},
     {"journey", "Measure Journey…", "point.topleft.down.to.point.bottomright.curvepath", 0, 0, "View"},
+    // the Performance pane's alone, while what it measured last could be decided by one more go
+    {"measureAgain", "Measure Again", "arrow.clockwise", 0, 0, "None"},
     {"both", "Touches Go to Both", "link", 0, 0, "None"},
     {"more", "More Controls", "ellipsis", 0, 0, "None"},
     {"reconnect", "Reconnect", "arrow.clockwise", 'r', kCmd | kShift, "View"},

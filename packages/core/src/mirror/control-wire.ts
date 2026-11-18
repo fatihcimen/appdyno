@@ -1,0 +1,50 @@
+import type { NetworkVia } from '../device-network.js';
+import type { PaneControl } from './pane-wire.js';
+
+/** The fields a pane's control gives, by its name: most give none. It joins the viewer's `control` message. */
+export type Control =
+  | {
+      name:
+        | 'auditAgain'
+        | 'both'
+        | 'copy'
+        | 'dashboard'
+        | 'deviceList'
+        | 'measureLaunch'
+        | 'measureScroll'
+        /** The journey the Perf pane measured last, measured once more and judged on both goes pooled. */
+        | 'measureAgain'
+        | 'networkClear'
+        | 'networkRead'
+        | 'networkSave'
+        | 'reconnect'
+        | 'record'
+        | 'recordFlow'
+        | 'screenshot'
+        | 'shake';
+    }
+  | {
+      name: 'deviceSet' | 'deviceLocation' | 'deviceRestore' | 'push';
+      args: Record<string, unknown>;
+    }
+  | { name: 'journey'; file: string }
+  /** The Flow pane's step, from 1, named `as`: in the file it shows, where it shows one, else in the recording. */
+  | { name: 'nameStep'; step: number; as: string; file?: string }
+  | { name: 'links'; app?: string }
+  | { name: 'networkStart'; via: NetworkVia; bodies?: boolean }
+  | { name: 'networkDetail' | 'networkCurl'; id: number; real?: boolean }
+  | { name: 'networkMockFrom'; id: number }
+  /** One rule, by the name the window was told it by: with none, a new one after the rest. */
+  | { name: 'networkRuleSave'; id?: string; rule?: string; fields?: Record<string, string> }
+  | { name: 'networkRuleRemove'; id: string }
+  | { name: 'networkRuleSwitch'; id: string; on: boolean }
+  | { name: 'networkKeep'; strict?: boolean; unmatched?: 'pass' | 'fail' }
+  | { name: 'networkThrottle'; value: string }
+  /** The capture ended, saved as a HAR on the Desktop first where `save` says so. */
+  | { name: 'networkStop'; save?: boolean }
+  /** What a person looks for, by words and by what failed: the op is asked past the latest the list holds. */
+  | { name: 'networkFind'; words?: string; failed?: boolean }
+  | { name: 'openLink'; url?: string; app?: string }
+  | { name: 'pushes'; app?: string }
+  | { name: 'pushToken'; app?: string; token?: string; kind?: string }
+  | PaneControl;

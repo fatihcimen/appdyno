@@ -256,6 +256,7 @@ export function windowControls(
       else if (m.name === 'measureLaunch') trying(() => perf.measure(measures.launch));
       else if (m.name === 'measureScroll') trying(() => perf.measure(measures.scroll));
       else if (m.name === 'journey') trying(() => perf.journey(m.file));
+      else if (m.name === 'measureAgain') trying(perf.again);
       else if (m.name === 'dashboard') trying(measures.dashboard);
       else if (m.name === 'screenshot' || m.name === 'copy')
         trying(() => screenshotOf(parts, m.name === 'copy'));

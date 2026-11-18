@@ -13,8 +13,10 @@ import {
   paths,
   SLOW,
   MEASURE_YOURS,
+  NOT_AGAIN,
   PERSON_HINTS,
   PERSON_REASONS,
+  UNDECIDED,
   WAKE_AND_OPEN,
 } from '@appdyno/hub';
 import { TRIED } from '../src/hub-services.js';
@@ -118,6 +120,20 @@ describe('the table of words', () => {
       WAKE_AND_OPEN,
       'No app is in front',
       'com.apple.springboard is in front',
+    ];
+    expect(said.filter((w) => !known(w))).toEqual([]);
+  });
+
+  it("has what the Performance pane says of a journey's gate, and of measuring it again", () => {
+    const said = [
+      ...Object.values(UNDECIDED),
+      ...Object.values(NOT_AGAIN),
+      'No regression',
+      'Regression found',
+      'Could not judge',
+      'measured again',
+      'Not measured again',
+      'Measure Again',
     ];
     expect(said.filter((w) => !known(w))).toEqual([]);
   });

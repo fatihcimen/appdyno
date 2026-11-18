@@ -309,6 +309,8 @@ Her cihaz bir dokunuşun nereye gittiğini ve ona ne olduğunu söyler. Alt baş
 
 Performans'taki **Yolculuğu Ölç…**, bir flow'u `iterations` ile `run_flow` `run`'ın yaptığı gibi ölçer: ilk çalıştırma dışarıda bırakılır, beşi saklanır, aynı depoda: `compare_performance` onu kapıdan geçirir ve dashboard onu diğer her cihazın yanında gösterir. Uygulama adı vermeyen bir flow öndeki uygulamanızı alır, böylece iki kimlik altındaki build'ler tek bir dosyayı çalıştırabilir. İki pencerede önce bir cihazda sonra diğerinde çalışır, çünkü ikisi aynı anda birbirine yük bindirirdi; bu arada dokunuşlar kendi pencerelerinde kalır. Her pencere sonra durumunu söyler: "97 % slower, 1641 ms there" ve en çok değişen adım, kapının sırayla ölçülen iki koşul için kullandığı sıra testi ve tabana göre; ya da "Belirgin fark yok". Her adımın sayıları satırın araç ipucundadır. Yolculuğun başarısız olduğu pencere bunu kırmızıyla söyler, diğerinin karşılaştıracak bir şeyi yoktur.
 
+Tek bir pencerede yolculuğun satırı, kapının ondan ne çıkardığını üç renkten biriyle söyler: yeşil **Gerileme yok**, kırmızı **Gerileme bulundu** ya da turuncu **Karar verilemedi** ve nedeni: yoğunluk altında ölçüldü, örnek çok az, flow'un adımları temel ölçümden bu yana değişti, geçerli olmayan bir temel ölçüm ya da henüz hiç yok. Bir kez ölçülür. Daha çok örneğin karar verdireceği yerde **Yeniden Ölç** onu bir kez daha ölçer ve iki turu birlikte değerlendirir, `run_flow` `remeasure`'ın tek bir çağrıda yaptığı gibi; bir tur için sunulur, hiçbir örneğin karar verdirmeyeceği yerde sunulmaz.
+
 ## İmleç ve trackpad
 
 | pencerede                        | cihazda                                                                                         |

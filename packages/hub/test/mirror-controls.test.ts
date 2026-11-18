@@ -10,7 +10,12 @@ import {
   windowLook,
   type WindowSession,
 } from '../src/controls.js';
-import { MEASURE_YOURS, WAKE_AND_OPEN } from '../src/measures.js';
+import {
+  MEASURE_YOURS,
+  WAKE_AND_OPEN,
+  type JourneyKept,
+  type MeasureWords,
+} from '../src/measures.js';
 import { DEFAULT_POLICY, PROBE_HINT, type JourneyAnswer, type Policy } from '@appdyno/ops';
 import { fakeTimed } from '@appdyno/testing/fake-time.js';
 
@@ -82,8 +87,11 @@ function fixture(
     journey: vi.fn((_file: string, _app: string | undefined) =>
       Promise.resolve({
         said: measured,
-        ran: { totalMs: 412 } as JourneyAnswer,
+        ran: { totalMs: 412, scenario: 'journey-x' } as JourneyAnswer,
       }),
+    ),
+    again: vi.fn((_kept: JourneyKept) =>
+      Promise.resolve<MeasureWords>({ ...measured, verdict: 'pass', title: 'Journey' }),
     ),
     dashboard: vi.fn(() => Promise.resolve(undefined)),
     history: vi.fn(() => Promise.resolve([])),
@@ -527,7 +535,7 @@ describe("a window's measures", () => {
 
   it('run a journey as any other, and hand back what it ran', async () => {
     const { controls, told, measures } = fixture('ios', yours as unknown as Partial<Device>);
-    expect(await controls.journey('x.flow')).toEqual({ totalMs: 412 });
+    expect(await controls.journey('x.flow')).toEqual({ totalMs: 412, scenario: 'journey-x' });
     expect(measures.journey.mock.calls[0]?.slice(0, 2)).toEqual(['x.flow', 'dev.app']);
     expect(answer(told)).toMatchObject({ ok: true, value: '412 ms' });
   });
@@ -557,6 +565,33 @@ describe("a window's measures", () => {
     );
     expect(await controls.journey('sign in.flow')).toBeUndefined();
     expect(answer(told)).toMatchObject({ detail: 'step 2 failed: tap id=open_form' });
+  });
+
+  it('measure again the journey measured last, at a click, and say what the gate made of both goes', async () => {
+    const { controls, told, measures } = fixture('ios', yours as unknown as Partial<Device>);
+    controls.onWindow({ op: 'control', name: 'measureAgain' });
+    // nothing measured yet: nothing to measure again
+    await new Promise((r) => setTimeout(r, 50));
+    expect(measures.again).not.toHaveBeenCalled();
+    await controls.journey('x.flow');
+    told.length = 0;
+    controls.onWindow({ op: 'control', name: 'measureAgain' });
+    await vi.waitFor(() => expect(answer(told)).toBeDefined(), WAIT);
+    expect(measures.again.mock.calls[0]?.[0]).toEqual({
+      file: 'x.flow',
+      app: 'dev.app',
+      scenario: 'journey-x',
+    });
+    expect(answer(told)).toMatchObject({ ok: true, title: 'Journey', verdict: 'pass' });
+    // one that measured nothing says so, and is no result
+    measures.again.mockResolvedValueOnce({
+      title: 'Not measured again',
+      detail: 'More',
+    } as MeasureWords);
+    told.length = 0;
+    controls.onWindow({ op: 'control', name: 'measureAgain' });
+    await vi.waitFor(() => expect(answer(told)).toBeDefined(), WAIT);
+    expect(answer(told)).toMatchObject({ ok: false, title: 'Not measured again' });
   });
 
   it('take a journey from the window with the file a person chose', async () => {

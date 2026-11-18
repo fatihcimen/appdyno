@@ -3,9 +3,9 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { must, startOf } from '@appdyno/core';
-import { latestRuns, runKeys } from '@appdyno/perf';
+import { latestRuns, NO_BASELINE, runKeys, type Outcome } from '@appdyno/perf';
 import { afterEach, assert, beforeEach, describe, expect, it, vi } from 'vitest';
-import { windowMeasures } from '../src/measures.js';
+import { gateWords, NOT_AGAIN, UNDECIDED, windowMeasures } from '../src/measures.js';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
 import { DEFAULT_POLICY, holder, ServerContext } from '@appdyno/ops';
 import { fakeTimed } from '@appdyno/testing/fake-time.js';
@@ -164,5 +164,37 @@ describe('what a window measures', () => {
     await measuresOn(new FakeDevice()).dashboard();
     expect(opened).toHaveBeenCalledTimes(1);
     expect(String(opened.mock.calls[0]?.[0])).toContain('index.html');
+  });
+
+  it(
+    'says what the gate made of a journey, and measures none again where no go would decide it',
+    fakeTimed(async () => {
+      const file = join(state, 'form.flow');
+      writeFileSync(file, 'launch\ntap text="Form"\n');
+      const measures = measuresOn(new FakeDevice());
+      const { ran, said } = await measures.journey(file, 'dev.app', () => undefined);
+      // no baseline: nothing judged it, and more samples would not either
+      expect(said).toMatchObject({ verdict: 'inconclusive', again: false });
+      expect(said.detail).toMatch(/^Could not judge: no baseline yet, median of 5/);
+      const kept = { file, app: 'dev.app', scenario: ran.scenario };
+      expect(await measures.again(kept, () => undefined)).toEqual({
+        title: 'Not measured again',
+        detail: NOT_AGAIN.cure,
+      });
+    }),
+  );
+});
+
+describe("a journey's gate in a person's words", () => {
+  it('says no regression, one, or what it could not decide by its first reason', () => {
+    const judged = (outcome: Outcome, reason = '') => gateWords({ outcome, reasons: [reason] });
+    expect(judged('pass')).toBe('No regression');
+    expect(judged('regression', 'regression journey.x.ms in a s: +9 ms')).toBe('Regression found');
+    expect(judged('inconclusive', 'noisy journey.x.ms in a s: +9 ms')).toBe(UNDECIDED.noisy);
+    expect(judged('inconclusive', "steps-changed in a s: the flow's steps changed")).toBe(
+      UNDECIDED['steps-changed'],
+    );
+    expect(judged('inconclusive', `a s: ${NO_BASELINE}`)).toBe(UNDECIDED['no-baseline']);
+    expect(judged('inconclusive', 'what no later version says')).toBe('Could not judge');
   });
 });

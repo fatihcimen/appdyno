@@ -1,6 +1,7 @@
 import { HostBusy, measureAlone } from '@appdyno/core';
 import {
   curable,
+  deviceClass,
   latestRuns,
   loadBaseline,
   loadBudgets,
@@ -13,8 +14,9 @@ import {
   type RunKey,
 } from '@appdyno/perf';
 import type { ServerContext } from '../context.js';
+import { checkApp } from '../policy.js';
 import type { Session } from '../session.js';
-import { quietFor } from './keep-run.js';
+import { deviceInfo, quietFor } from './keep-run.js';
 
 /** The least time a go measured again may begin in, whatever a context waits for a host. */
 const ONE_MINUTE = 60_000;
@@ -94,6 +96,30 @@ export async function judgedAgain<T>(
     },
   };
 }
+
+/**
+ * A person's Measure Again, after a call kept a run under `scenario` and was told not to measure it again: that run, the
+ * newest kept for the session's app on its device, measured once more by `go` where more samples would decide it, and
+ * judged on both goes pooled, as `judgedAgain` does within one call. `last` is null where no go was measured.
+ */
+export const measuredAgain = <T extends object | undefined>(
+  ctx: ServerContext,
+  s: Session,
+  scenario: string,
+  go: () => Promise<T>,
+  passed: (go: T) => boolean,
+) =>
+  judgedAgain<T | null>(
+    ctx,
+    s,
+    {
+      app: checkApp(ctx.policy, s.appId ?? ''),
+      scenario,
+      deviceClass: deviceClass(deviceInfo(s)),
+    },
+    // the go before is kept already, and passed
+    { first: null, go, passed: (g) => g === null || passed(g), times: 1 },
+  );
 
 /** What the gate said of a kept run, its first reason first, as `compare_performance` says the rest. */
 export const gateLine = ({

@@ -92,7 +92,7 @@
   if ([name isEqual:@"frame"]) return [self setFrameShown:!_frame.showsFrame];
   if ([name isEqual:@"inspector"]) return [self toggleInspector];
   if ([name isEqual:@"hud"]) return [self toggleHud];
-  if ([@[@"screenshot", @"copy", @"record", @"recordFlow", @"reconnect", @"measureLaunch", @"measureScroll", @"dashboard", @"shake"] containsObject:name]) return MVEmitFrom(_view, @{@"op": @"control", @"name": name});
+  if ([@[@"screenshot", @"copy", @"record", @"recordFlow", @"reconnect", @"measureLaunch", @"measureScroll", @"measureAgain", @"dashboard", @"shake"] containsObject:name]) return MVEmitFrom(_view, @{@"op": @"control", @"name": name});
   // the Network pane's filter takes the keyboard: a key typed anywhere else goes to the device
   if ([name isEqual:@"find"]) {
     [self showPane:MVPaneNetwork];

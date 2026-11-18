@@ -1,5 +1,5 @@
 import { inCall, must, openPath, type Device } from '@appdyno/core';
-import { loud, writeDashboard, type Noise } from '@appdyno/perf';
+import { loud, NO_BASELINE, writeDashboard, type Noise, type Outcome } from '@appdyno/perf';
 import { measureHistory, type PastMeasure } from './history.js';
 import {
   byPerson,
@@ -8,6 +8,7 @@ import {
   CONNECTION_HINT,
   JOURNEY_ITERATIONS,
   type JourneyAnswer,
+  measuredAgain,
   NO_ANSWER_HINT,
   NO_APP_HINT,
   opsFor,
@@ -28,7 +29,13 @@ export type MeasureWords = {
   why: string;
   /** The tool itself found something in it: that a measure ran says nothing of how it came out. */
   flagged: boolean;
+  /** What the gate made of a journey kept, and whether one more go could decide what it could not. */
+  verdict?: Outcome;
+  again?: boolean;
 };
+
+/** Where a journey measured once was kept, for Measure Again. */
+export type JourneyKept = { file: string; app: string | undefined; scenario: string };
 
 /** The real measures of a window: the ones an agent calls, kept with the same runs. */
 export type WindowMeasures = {
@@ -40,6 +47,11 @@ export type WindowMeasures = {
     app: string | undefined,
     say: (line: string) => void,
   ) => Promise<{ said: MeasureWords; ran: JourneyAnswer }>;
+  /** That journey once more, where more samples would decide what the gate could not, judged on both goes pooled. */
+  again: (
+    kept: JourneyKept,
+    say: (line: string) => void,
+  ) => Promise<MeasureWords | { title: string; detail: string }>;
   dashboard: () => Promise<void>;
   /** What was measured here before, for an app. */
   history: (app: string) => Promise<PastMeasure[]>;
@@ -98,6 +110,33 @@ const judged = (app: string, runs: string, data: { virtualDevice: boolean; noise
   };
 };
 
+/** What the gate could not decide, by the status its first reason begins with, in a person's words. */
+export const UNDECIDED: Record<string, string> = {
+  noisy: 'Could not judge: measured under load',
+  'few-samples': 'Could not judge: too few samples',
+  'steps-changed': "Could not judge: the flow's steps changed since its baseline",
+  refused: 'Could not judge: its baseline does not apply',
+  'no-baseline': 'Could not judge: no baseline yet',
+};
+
+/** The gate's word on a journey kept: no regression, one, or what it could not decide and why. */
+export const gateWords = ({
+  outcome,
+  reasons: [first = ''],
+}: Pick<JourneyAnswer, 'outcome' | 'reasons'>) =>
+  outcome === 'pass'
+    ? 'No regression'
+    : outcome === 'regression'
+      ? 'Regression found'
+      : (UNDECIDED[first.includes(NO_BASELINE) ? 'no-baseline' : (first.split(' ', 1)[0] ?? '')] ??
+        'Could not judge');
+
+/** Why a person's Measure Again measured nothing: what the go before still holds is all there is. */
+export const NOT_AGAIN = {
+  cure: 'More samples would not decide what it could not',
+  busy: 'The Mac stayed busy: measure again later',
+};
+
 export { WINDOW };
 
 /** Operations over a device already open in a window: a second driver object would be a second agent on it. */
@@ -123,21 +162,61 @@ export function windowMeasures(ctx: ServerContext, device: Device): WindowMeasur
   const launch = perfLaunchOp(own);
   const scroll = perfScrollOp(own);
 
-  const held = async <T>(say: (line: string) => void, work: () => Promise<ToolResult<T>>) => {
+  const held = async <T>(say: (line: string) => void, work: () => Promise<T>) => {
     // a window has no way to share: its measure waits for the other to end
     await claim(serial, WINDOW, '');
     try {
-      return (await inCall({ progress: say }, work)).data;
+      return await inCall({ progress: say }, work);
     } finally {
       release(serial);
     }
+  };
+  const data = async <T>(r: Promise<ToolResult<T>>) => (await r).data;
+
+  /** One go of a flow as a journey, measured once: measuring again is the person's to ask for. */
+  const journeyGo = async (file: string, app: string | undefined) => {
+    const flow = must(opsFor(own).run_flow, 'run_flow');
+    const input = flow.input.parse({
+      action: 'run',
+      file,
+      iterations: JOURNEY_ITERATIONS,
+      remeasure: 0,
+    });
+    // a flow that names no app takes the one in front, so that two builds can run one file
+    (await own.session()).select(app);
+    return (flow.output.parse((await flow.handler(input)).data) as { journey?: JourneyAnswer })
+      .journey;
+  };
+
+  /** A journey in a pane's words, with the gate's: `again`, where one more go could decide what it could not. */
+  const journeyWords = (ran: JourneyAnswer, more: string[] = []): MeasureWords => {
+    // a step that never settled is counted at its deadline: the whole took at least that
+    const capped = ran.steps.some((x) => x.unsettled);
+    const said = judged(ran.scenario, `median of ${ran.iterations}`, {
+      virtualDevice: device.virtual,
+      noise: ran.noise,
+    });
+    return {
+      title: 'Journey',
+      value:
+        ran.totalMs === undefined
+          ? 'not measured'
+          : capped
+            ? `at least ${Math.round(ran.totalMs)} ms`
+            : `${Math.round(ran.totalMs)} ms`,
+      flagged: ran.totalMs === undefined || capped,
+      detail: [gateWords(ran), ...more, said.detail].join(', '),
+      why: [said.why, ...ran.reasons].join('\n'),
+      verdict: ran.outcome,
+      // measured once and undecided, with no word on measuring again: more samples would decide it (`judgedAgain`)
+      again: ran.outcome === 'inconclusive' && ran.remeasured === undefined,
+    };
   };
 
   return {
     launch: async (app, say) => {
       const input = launch.input.parse({ app });
-      const data = await held(say, () => launch.handler(input));
-      const out = launch.output.parse(data);
+      const out = launch.output.parse(await held(say, () => data(launch.handler(input))));
       return {
         title: 'Cold launch',
         value: out.medianMs === undefined ? 'not measured' : `${out.medianMs} ms`,
@@ -148,8 +227,7 @@ export function windowMeasures(ctx: ServerContext, device: Device): WindowMeasur
     scroll: async (app, say) => {
       // the window keeps what it measures to judge the next one by, as a baseline is kept
       const input = scroll.input.parse({ app, repeats: 3 });
-      const data = await held(say, () => scroll.handler(input));
-      const out = scroll.output.parse(data);
+      const out = scroll.output.parse(await held(say, () => data(scroll.handler(input))));
       const jank = out.jankMedianPercent;
       const ran = out.rounds.length;
       // a list that stopped moving ends the rounds early, after progress said each one asked for
@@ -164,41 +242,29 @@ export function windowMeasures(ctx: ServerContext, device: Device): WindowMeasur
         ...judged(app, rounds, out),
       };
     },
+    // measured once, as a pair of builds measures in turns
     journey: async (file, app, say) => {
-      const flow = must(opsFor(own).run_flow, 'run_flow');
-      // measured once: measuring again is the person's to ask for, and a pair of builds measures in turns
-      const input = flow.input.parse({
-        action: 'run',
-        file,
-        iterations: JOURNEY_ITERATIONS,
-        remeasure: 0,
-      });
-      const data = await held(say, async () => {
-        // a flow that names no app takes the one in front, so that two builds can run one file
-        (await own.session()).select(app);
-        return flow.handler(input);
-      });
-      const { journey: ran } = flow.output.parse(data) as { journey?: JourneyAnswer };
+      const ran = await held(say, () => journeyGo(file, app));
       if (!ran) throw new Error('that flow kept no journey');
-      // a step that never settled is counted at its deadline: the whole took at least that
-      const capped = ran.steps.some((x) => x.unsettled);
-      return {
-        ran,
-        said: {
-          title: 'Journey',
-          value:
-            ran.totalMs === undefined
-              ? 'not measured'
-              : capped
-                ? `at least ${Math.round(ran.totalMs)} ms`
-                : `${Math.round(ran.totalMs)} ms`,
-          flagged: ran.totalMs === undefined || capped,
-          ...judged(ran.scenario, `median of ${ran.iterations}`, {
-            virtualDevice: device.virtual,
-            noise: ran.noise,
-          }),
-        },
-      };
+      return { ran, said: journeyWords(ran) };
+    },
+    again: async ({ file, app, scenario }, say) => {
+      const { last, failed, gate } = await held(say, async () =>
+        measuredAgain(
+          own,
+          await own.session(),
+          scenario,
+          () => journeyGo(file, app),
+          (go) => go !== undefined,
+        ),
+      );
+      if (failed !== undefined) throw new Error('that flow kept no journey');
+      if (!last)
+        return {
+          title: 'Not measured again',
+          detail: gate.remeasured?.endsWith('passed') ? NOT_AGAIN.busy : NOT_AGAIN.cure,
+        };
+      return journeyWords({ ...last, ...gate }, ['measured again']);
     },
     history: (app) => measureHistory(ctx.measurementsDir, app, serial),
     dashboard: async () => {

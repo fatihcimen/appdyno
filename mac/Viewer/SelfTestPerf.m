@@ -108,7 +108,54 @@ static void checkSaidJoined(void) {
   MVCheck(@"performance: a result's line is said in Turkish, each part of it", [row.detail isEqual:@"5 ölçümün ortancası, yayın açık"], row.detail);
 }
 
+/// A colour as its sRGB parts: a tint is a dynamic colour, equal to another only by what it draws.
+static NSString *partsOf(NSColor *color) {
+  NSColor *plain = [color colorUsingColorSpace:NSColorSpace.sRGBColorSpace];
+  return [NSString stringWithFormat:@"%.2f %.2f %.2f", plain.redComponent, plain.greenComponent, plain.blueComponent];
+}
+
+/// A journey the gate judged: slower, fine, or could not decide with why, and Measure Again only while one more go could decide it.
+static void checkJourneyVerdicts(void) {
+  NSWindow *window;
+  MVPerfPane *pane = tallPane(&window);
+  NSView *again = [pane valueForKey:@"_againCard"];
+  MVRow * (^shown)(void) = ^{
+    return ((MVList *)[pane valueForKey:@"_results"]).rows.firstObject;
+  };
+  MVTestTurkish(YES);
+  [pane showMeasured:@{@"ok": @YES,
+                       @"title": @"Journey",
+                       @"value": @"1840 ms",
+                       @"verdict": @"inconclusive",
+                       @"again": @YES,
+                       @"detail": @"Could not judge: too few samples, median of 5, loaded Mac"}];
+  MVTestTurkish(NO);
+  MVCheck(@"performance: a journey the gate could not decide says why, whole, in orange", [shown().symbol isEqual:@"questionmark.circle.fill"] && [partsOf(shown().tint) isEqual:partsOf(MVOrange())] && shown().wraps && [shown().detail isEqual:@"Karar verilemedi: örnek çok az, 5 ölçümün ortancası, Mac yoğun"], shown().detail);
+  MVCheck(@"performance: and offers one more go", !again.hidden && MVFindControl(pane, @"measureAgain") != nil, nil);
+  [pane showMeasuring:@"Measuring journey 1 of 5"];
+  MVCheck(@"performance: which waits while a measure runs", !MVFindControl(pane, @"measureAgain").enabled, nil);
+  [pane showMeasured:@{@"ok": @YES,
+                       @"title": @"Journey",
+                       @"value": @"1910 ms",
+                       @"verdict": @"inconclusive",
+                       @"detail": @"Could not judge: the flow's steps changed since its baseline, median of 5"}];
+  MVCheck(@"performance: steps that changed are said, and no go cures them", [shown().detail hasPrefix:@"Could not judge: the flow's steps changed"] && again.hidden, shown().detail);
+  [pane showMeasured:@{@"ok": @YES,
+                       @"title": @"Journey",
+                       @"value": @"2400 ms",
+                       @"verdict": @"regression",
+                       @"detail": @"Regression found, measured again, median of 5"}];
+  MVCheck(@"performance: a journey called slower is red", [shown().symbol isEqual:@"arrow.up.circle.fill"] && [partsOf(shown().tint) isEqual:partsOf(MVRed())] && again.hidden, partsOf(shown().tint));
+  [pane showMeasured:@{@"ok": @YES,
+                       @"title": @"Journey",
+                       @"value": @"1200 ms",
+                       @"verdict": @"pass",
+                       @"detail": @"No regression, median of 5"}];
+  MVCheck(@"performance: and one with no regression is green", [shown().symbol isEqual:@"checkmark.circle.fill"] && [partsOf(shown().tint) isEqual:partsOf(MVGreen())], partsOf(shown().tint));
+}
+
 void MVCheckPerfPane(void) {
+  checkJourneyVerdicts();
   checkSaidJoined();
   checkDisplayRate();
   checkHeldByApp();

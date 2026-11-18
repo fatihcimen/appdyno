@@ -22,7 +22,8 @@ import { untilWithin } from './until.js';
  * APPDYNO_HUB_LANGUAGE say how it is drawn. APPDYNO_HUB_MAKE=1 makes a simulator and an emulator by the sheet, as a
  * person does, and starts them: they are named `appdyno-mac-1` and `appdyno-mac-2`, and left for the caller to delete.
  * APPDYNO_HUB_OURS names ours that run already, by id, serial or name, comma between: each is shown, every pane of its
- * Inspector pictured, and the window narrowed to where the Inspector and then the sidebar give way.
+ * Inspector pictured, and the window narrowed to where the Inspector and then the sidebar give way. APPDYNO_HUB_JOURNEY
+ * names a flow the Performance pane then measures as a journey on each, pictured with the gate's word on it.
  *
  * What another runs is no one's to look at: the lists keep to what is shut down and what this run made, no phone is
  * listed, and nothing the window asks of a device that is not ours reaches the hub.
@@ -31,6 +32,7 @@ const shots = process.env.APPDYNO_HUB_SHOTS ?? '';
 const look = process.env.APPDYNO_HUB_LOOK ?? 'light';
 const language = process.env.APPDYNO_HUB_LANGUAGE ?? 'en';
 const make = process.env.APPDYNO_HUB_MAKE === '1';
+const journey = process.env.APPDYNO_HUB_JOURNEY ?? '';
 const BOOT_MS = 300_000;
 
 const until = untilWithin(60_000);
@@ -241,6 +243,18 @@ describe.runIf(shots)('the hub, looked at', () => {
           );
           await quiet(2_500);
           await looked(`pane-${device.kind}-${pane.slice(3).toLowerCase()}`);
+        }
+        // a journey's row as the gate judged it, with what it could not decide said whole
+        if (journey) {
+          link.send({ op: 'poke', stage, clickOn: 'tabPerformance' });
+          const at = sent.length;
+          link.send({ op: 'poke', stage, journey });
+          await until(
+            'a journey measured',
+            () => sent.slice(at).some((m) => m.op === 'measured'),
+            BOOT_MS,
+          );
+          await looked(`pane-${device.kind}-performance-journey`);
         }
       }
       for (const [w, h] of [

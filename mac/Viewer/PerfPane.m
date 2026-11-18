@@ -109,7 +109,7 @@ static MVTrend *trendOf(const MVTrendRow *row, NSInteger hue) {
   NSMutableArray<MVTrend *> *_trends;
   NSTextField *_sentence, *_app, *_hint;
   NSString *_shownApp;
-  NSView *_slack, *_none, *_resultsCard;
+  NSView *_slack, *_none, *_resultsCard, *_againCard;
   NSArray<NSButton *> *_measures;
   NSMutableArray<NSDictionary *> *_kept;
   NSArray<NSDictionary *> *_past;
@@ -138,17 +138,20 @@ static MVTrend *trendOf(const MVTrendRow *row, NSInteger hue) {
     _hint = MVPaneNote(@"");
     _hint.textColor = MVOrange();
     _hint.hidden = YES;
-    _measures = @[rowButton(@"measureLaunch", 0, target), rowButton(@"measureScroll", 1, target), rowButton(@"journey", 2, target)];
+    _measures = @[rowButton(@"measureLaunch", 0, target), rowButton(@"measureScroll", 1, target), rowButton(@"journey", 2, target), rowButton(@"measureAgain", 2, target)];
+    // one more go of the journey the gate could not decide, offered only while that could decide it
+    _againCard = grouped(@[_measures.lastObject]);
+    _againCard.hidden = YES;
     _none = MVEmptyCard(@"chart.bar.xaxis", @"No results yet. A measure gives you a number to compare against.");
     _results = [MVList new];
     [_results letRowsArrive];
     _resultsCard = MVCardInset(_results, 2, 0);
     _slack = [NSView new];
     [_slack setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationVertical];
-    NSView *measures = grouped(_measures);
+    NSView *measures = grouped([_measures subarrayWithRange:NSMakeRange(0, 3)]);
     NSMutableArray<NSView *> *all = [NSMutableArray arrayWithObject:_sentence];
     [all addObjectsFromArray:lines];
-    [all addObjectsFromArray:@[MVPaneHeading(@"Measure"), measures, _app, _hint, MVPaneHeading(@"Results"), _none, _resultsCard, _slack, grouped(@[rowButton(@"dashboard", 3, target)])]];
+    [all addObjectsFromArray:@[MVPaneHeading(@"Measure"), measures, _app, _hint, MVPaneHeading(@"Results"), _none, _resultsCard, _againCard, _slack, grouped(@[rowButton(@"dashboard", 3, target)])]];
     NSStackView *stack = [NSStackView stackViewWithViews:all];
     stack.orientation = NSUserInterfaceLayoutOrientationVertical;
     stack.alignment = NSLayoutAttributeLeading;
@@ -247,8 +250,11 @@ static MVTrend *trendOf(const MVTrendRow *row, NSInteger hue) {
 
 static MVRow *rowOfResult(NSDictionary *result) {
   MVRow *row = [MVRow new];
-  // that it ran is no verdict: only what its tool found in it, or that it did not run, gets a mark of its own
-  BOOL plain = [result[@"ok"] boolValue] && ![result[@"flagged"] boolValue], regression = [result[@"verdict"] isEqual:@"regression"];
+  // that it ran is no verdict: only what its tool found in it, or that it did not run, gets a mark of its own. A journey
+  // the gate judged has one of three: slower, fine, or could not decide
+  NSString *verdict = result[@"verdict"];
+  BOOL plain = [result[@"ok"] boolValue] && ![result[@"flagged"] boolValue], regression = [verdict isEqual:@"regression"];
+  BOOL undecided = [verdict isEqual:@"inconclusive"], fine = plain && [verdict isEqual:@"pass"];
   NSString *title = result[@"title"] ?: @"";
   if ([result[@"value"] length]) title = [NSString stringWithFormat:@"%@  %@", title, result[@"value"]];
   row.title = MVWord(title);
@@ -256,12 +262,17 @@ static MVRow *rowOfResult(NSDictionary *result) {
   // the hub's own words, its runs and what stands behind the number, joined: no name is in it
   NSString *detail = result[@"detail"] ?: @"";
   row.detail = [result[@"ok"] boolValue] ? MVWord(detail) : MVSentence(detail);
-  row.wraps = !result[@"ok"];
+  // a refusal, and what the gate made of a journey and why, are read whole: a cut would leave the reason unread
+  row.wraps = !result[@"ok"] || verdict != nil;
   row.help = result[@"why"];
-  row.symbol = regression ? @"arrow.up.circle.fill" : plain ? @"chart.bar"
-                                                            : @"exclamationmark.triangle.fill";
-  row.tint = regression ? MVRed() : plain ? MVHue(0)
-                                          : MVOrange();
+  row.symbol = regression ? @"arrow.up.circle.fill" : undecided ? @"questionmark.circle.fill"
+                                                  : fine        ? @"checkmark.circle.fill"
+                                                  : plain       ? @"chart.bar"
+                                                                : @"exclamationmark.triangle.fill";
+  row.tint = regression ? MVRed() : undecided ? MVOrange()
+                                : fine        ? MVGreen()
+                                : plain       ? MVHue(0)
+                                              : MVOrange();
   return row;
 }
 
@@ -286,6 +297,7 @@ static MVRow *rowOfResult(NSDictionary *result) {
     measure.alphaValue = 1;
   }
   [_kept insertObject:result atIndex:0];
+  _againCard.hidden = ![result[@"again"] boolValue];
   _measured = YES;
   _measuring = NO;
   _heldSince = 0;
@@ -304,7 +316,7 @@ static MVRow *rowOfResult(NSDictionary *result) {
   // what was measured of the app before stays with it: another app in front starts from its own
   if (!(app == _shownApp || [app isEqual:_shownApp])) {
     [_kept removeAllObjects];
-    _hint.hidden = YES;
+    _hint.hidden = _againCard.hidden = YES;
   }
   _shownApp = app;
   // a line the Mac kept stands in for this session's own: one it has no number of to keep stays

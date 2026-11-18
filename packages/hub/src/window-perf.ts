@@ -1,6 +1,12 @@
 import { measuredLive, perfMessage, type ViewerTold } from '@appdyno/core';
 import type { WindowParts } from './controls.js';
-import { MEASURE_YOURS, PERSON_HINTS, WAKE_AND_OPEN, type WindowMeasures } from './measures.js';
+import {
+  MEASURE_YOURS,
+  PERSON_HINTS,
+  WAKE_AND_OPEN,
+  type JourneyKept,
+  type WindowMeasures,
+} from './measures.js';
 
 /** How often a device's own source is told what is in front: one call to its agent while that stays the same. */
 const APP_LOOK_MS = 5_000;
@@ -15,6 +21,8 @@ export function windowPerf(parts: WindowParts, measures: WindowMeasures) {
   let readingsWanted = false;
   let measuring = false;
   let readingsTurn: Promise<void> = Promise.resolve();
+  /** The journey measured last, for Measure Again. */
+  let kept: JourneyKept | undefined;
 
   const inFront = () => device.frontApp?.() ?? device.foreground();
 
@@ -148,13 +156,19 @@ export function windowPerf(parts: WindowParts, measures: WindowMeasures) {
     journey: (file: string) =>
       alone(async () => {
         const front = await parts.frontApp().catch(() => undefined);
-        const { said, ran } = await measures.journey(
-          file,
-          front?.mine ? front.app : undefined,
-          saying,
-        );
+        const app = front?.mine ? front.app : undefined;
+        const { said, ran } = await measures.journey(file, app, saying);
+        kept = { file, app, scenario: ran.scenario };
         tellMeasured({ ok: true, ...said });
         return ran;
+      }),
+
+    /** The journey measured last, once more where that could decide it: the person's Measure Again. */
+    again: () =>
+      alone(async () => {
+        if (!kept) return;
+        const said = await measures.again(kept, saying);
+        tellMeasured({ ok: 'value' in said, ...said });
       }),
 
     /** The numbers stop with the window. */

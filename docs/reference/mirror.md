@@ -309,6 +309,8 @@ Each device says where a touch goes, and what became of it. The subtitle says **
 
 **Measure Journey…** in Performance measures a flow as `run_flow` `run` with `iterations` does, a first run left out and five kept, in the same store: `compare_performance` gates it, and the dashboard has it beside every other device. A flow that names no app takes your app in front, so builds under two ids can run one file. On two windows it runs on one device and then the other, as two at once would load each other, and touches stay on their own window meanwhile. Each window then says how it stands: "97 % slower, 1641 ms there", and the step that moved most, by the rank test and the floor the gate uses for two conditions measured in turns, or "No clear difference". Every step's numbers are in the row's tooltip. A window where the journey failed says so in red, and the other has nothing to compare.
 
+On one window the journey's row says what the gate made of it, in one of three colours: **No regression** in green, **Regression found** in red, or **Could not judge** in orange with why: measured under load, too few samples, the flow's steps changed since its baseline, a baseline that does not apply, or none yet. It is measured once. Where more samples would decide it, **Measure Again** measures it once more and judges both goes together, as `run_flow` `remeasure` does within one call; it is offered for one go, and not where no sample would decide it.
+
 ## Pointer and trackpad
 
 | on the window             | on the device                                                                                          |

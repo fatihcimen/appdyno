@@ -10,6 +10,7 @@ export { commentRun, mergeRuns, readRun, readTimings, shareLines, zipRun } from 
 export { rerunWords } from './flow/test-record.js';
 export { JOURNEY_ITERATIONS } from './flow/journey.js';
 export { keepRun } from './perf/keep-run.js';
+export { measuredAgain } from './perf/again.js';
 export { PROBE_HINT } from './perf/shared.js';
 export { survey } from './survey.js';
 export { RENAMED_NAMES, renamedHint } from './renamed.js';

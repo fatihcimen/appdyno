@@ -4,7 +4,7 @@ import { must, xmlText } from '@appdyno/core';
 import { gateLines } from '@appdyno/flows';
 import { DeviceError } from '@appdyno/protocol';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { flowsFor, testExit, ToolError } from '../src/index.js';
+import { flowsFor, measuredAgain, testExit, ToolError } from '../src/index.js';
 import type { FakeDevice } from '@appdyno/testing/fake-device.js';
 import { onFakeTime } from '@appdyno/testing/fake-time.js';
 import { flowFile, fresh, JOURNEY, phone } from './journey-phone.js';
@@ -137,6 +137,28 @@ describe('a journey the gate could not decide', () => {
     expect(e?.message).toContain('the phone went away');
     expect(e?.message).toContain('measured again: that go failed, and the file with it');
     expect(e?.message).toMatch(/the gate: INCONCLUSIVE: few-samples /);
+  });
+
+  it("measures again at a person's ask the run a call kept once, and calls both goes pooled", async () => {
+    const { device, call, ctx } = phone();
+    const file = flowFile();
+    await baselined(call, file);
+    device.formMs = 1_100;
+    const once = await call('run_flow', { action: 'run', file, iterations: 3, remeasure: 0 });
+    expect(once.data.journey).toMatchObject({ outcome: 'inconclusive' });
+    const before = launches(device);
+    const go = async () =>
+      (await call('run_flow', { action: 'run', file, iterations: 3, remeasure: 0 })).data.journey;
+    const s = must(ctx.openSession, 'its session');
+    const { last, gate } = await onFakeTime(
+      measuredAgain(ctx, s, 'journey-checkout', go, (j) => j !== undefined),
+    );
+    // one go: a warm-up and three iterations
+    expect(launches(device) - before).toBe(4);
+    // the go alone could not call it; with the one before it can
+    expect(last).toMatchObject({ outcome: 'inconclusive' });
+    expect(gate).toMatchObject({ outcome: 'regression', goes: 2 });
+    expect(gate.remeasured).toMatch(/^measured again once in \d+ s: regression, on 2 goes pooled$/);
   });
 
   it('never measures again a flow whose steps changed since its baseline, and says why', async () => {
