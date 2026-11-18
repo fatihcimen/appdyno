@@ -14,7 +14,7 @@ import {
 import { loadPhoneStream } from './mirror-phone.js';
 import { bareAgent, type BareAgent } from './phone-bare-agent.js';
 import { RUNNER_HINT } from './phone-keys.js';
-import type { BarePhoneLink } from './phone-stream-port.js';
+import type { BarePhoneLink, PhoneStreamModule } from './phone-stream-port.js';
 import { IosPhoneDevice } from './phone.js';
 import { HOME_SCREEN_APP } from './platform-screen.js';
 
@@ -72,8 +72,17 @@ function inProcess(agent: BareAgent, link: BarePhoneLink): RpcClient {
 export class IosBarePhone extends IosPhoneDevice {
   private link: BarePhoneLink | undefined;
 
+  constructor(
+    serial: string,
+    private readonly load: () => Promise<
+      Pick<PhoneStreamModule, 'bare'> | undefined
+    > = loadPhoneStream,
+  ) {
+    super(serial);
+  }
+
   protected override async startAgent() {
-    const stream = await loadPhoneStream();
+    const stream = await this.load();
     if (!stream)
       throw new DeviceError(
         'UNSUPPORTED',

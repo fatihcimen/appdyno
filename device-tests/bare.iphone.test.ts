@@ -4,22 +4,24 @@ import { Devicectl, IosBarePhone, iphoneProvider, sleep as pause } from './works
 
 /**
  * Our own iPhone on iOS 27 (APPDYNO_IPHONE_UDID, the fixture from APPDYNO_IPHONE_FIXTURE_APP) driven with nothing
- * installed: read by its picture, touched and typed into by its input services, through the tools a client calls. No
- * runner is installed for it, before or after.
+ * installed: read by its picture, touched and typed into by its input services, through the tools a client calls. A
+ * runner another suite left on the phone is left as it was, and none is installed. What the home screen and a lock screen
+ * show is a person's: a failure here prints none of it.
  */
 const APP = 'dev.appdyno.fixture';
 const RUNNER = 'dev.appdyno.Runner.xctrunner';
 
 describe.runIf(IPHONE)('an iPhone driven with nothing installed', () => {
   let call: Call;
-  const runnerOn = async () => (await new Devicectl(IPHONE).app(RUNNER)) !== undefined;
+  let runnerBefore: string;
+  const runner = async () => JSON.stringify((await new Devicectl(IPHONE).app(RUNNER)) ?? null);
   const open = async (screen: string) => {
     await call('manage_app', { action: 'stop' });
     await call('open_link', { url: `appdyno-fixture://open/${screen}` });
   };
 
   beforeAll(async () => {
-    expect(await runnerOn()).toBe(false);
+    runnerBefore = await runner();
     const provider = { ...iphoneProvider(), open: (serial: string) => new IosBarePhone(serial) };
     call = (await onIphone(APP, provider)).call;
     return async () => {
@@ -84,7 +86,8 @@ describe.runIf(IPHONE)('an iPhone driven with nothing installed', () => {
     } finally {
       await phone.stopAgent();
     }
-    expect((await call('read_screen')).text).toContain('"Form"');
+    const woken = (await call('read_screen')).text;
+    expect(woken.includes('"Form"'), 'the app is read once its screen woke').toBe(true);
     const r = await call('tap_screen', { selector: { id: 'open_form' } });
     expect(r.text).toContain('Enter your details');
   }, 90_000);
@@ -93,12 +96,15 @@ describe.runIf(IPHONE)('an iPhone driven with nothing installed', () => {
     await call('launch_app');
     const r = await call('press_key', { key: 'home' });
     expect(r.error).toBe(false);
-    expect((await call('read_screen')).text).toContain('foreground: com.apple.springboard');
+    const [first] = (await call('read_screen')).text.split('\n');
+    expect(first).toBe('foreground: com.apple.springboard');
   }, 60_000);
 
-  it('refuses what only the runner does, naming the command that builds it', async () => {
+  it('names the app in front from its first answer, and refuses what only the runner does, naming the command that builds it', async () => {
+    await call('launch_app');
     const phone = new IosBarePhone(IPHONE);
     try {
+      expect(await phone.foreground()).toBe(APP);
       await expect(phone.audit()).rejects.toMatchObject({
         code: 'UNSUPPORTED',
         hint: expect.stringContaining('appdyno ios build') as unknown,
@@ -106,6 +112,6 @@ describe.runIf(IPHONE)('an iPhone driven with nothing installed', () => {
     } finally {
       await phone.stopAgent();
     }
-    expect(await runnerOn()).toBe(false);
+    expect(await runner()).toBe(runnerBefore);
   }, 60_000);
 });
