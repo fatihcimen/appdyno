@@ -136,10 +136,11 @@ for (const [platform, serial] of targets)
         expect(extname(form)).toBe(platform === 'ios' ? '.mov' : '.mp4');
         const v = await readVideo(form);
         expect(v.frames).toBeGreaterThan(0);
-        // AVFoundation's reader decodes it, as a person's player would
-        expect(execFileSync('avmediainfo', [form], { encoding: 'utf8' })).toContain(
-          'System support for decoding this track: Yes',
-        );
+        // AVFoundation's reader decodes it, as a person's player would, where there is one: a Mac
+        if (process.platform === 'darwin')
+          expect(execFileSync('avmediainfo', [form], { encoding: 'utf8' })).toContain(
+            'System support for decoding this track: Yes',
+          );
         expect(run.contents.videos).toBe(videos.length);
         expect(readFileSync(join(artifacts, 'index.html'), 'utf8')).toContain(
           'A video is NOT painted over',
