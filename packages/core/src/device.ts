@@ -17,6 +17,7 @@ import type {
 } from '@appdyno/protocol';
 import type { TraceDigest } from './measure.js';
 import type { MeasureSource } from './measure-source.js';
+import type { PassiveSource } from './passive.js';
 import type { LiveMetrics } from './mirror/live-metrics.js';
 import type { PlatformScreen } from './screen/port.js';
 import type { Need } from './mirror/need.js';
@@ -150,6 +151,8 @@ export type Device = {
   readonly mirror: Mirror;
   /** Numbers a second, for a person watching: none where this kind of device has no source. */
   readonly liveMetrics?: LiveMetrics;
+  /** What can be read of an app with nothing of this tool's on the device: none where this kind of device has no way. */
+  readonly passive?: PassiveSource;
   hardware(): Promise<DeviceHardware>;
   /** One attempt to close an open keyboard; the caller reads whether it went. */
   dismissKeyboard(): Promise<void>;

@@ -1,6 +1,7 @@
 import {
   sleep,
   type LogsQuery,
+  type PassiveSource,
   type LogsAnswer,
   type CrashesQuery,
   type CrashesAnswer,
@@ -81,6 +82,8 @@ export type IosDeviceOps = {
   openSettings(link: string): Promise<void>;
   logs(q: LogsQuery): Promise<LogsAnswer>;
   crashes(q: CrashesQuery): Promise<CrashesAnswer>;
+  /** What is read with nothing of this tool's on the device, where this kind of device has a way. */
+  passive?: PassiveSource;
 };
 
 /**
@@ -112,6 +115,9 @@ export abstract class IosDevice extends RpcDevice implements Device {
 
   logs = (q: LogsQuery) => this.ops.logs(q);
   crashes = (q: CrashesQuery) => this.ops.crashes(q);
+  get passive() {
+    return this.ops.passive;
+  }
   appRunning = (app: string) => runsBy(this.ops.pid(app));
 
   /** iOS has no call to close a keyboard: a touch where one closes it (`keyboardCloser`). */

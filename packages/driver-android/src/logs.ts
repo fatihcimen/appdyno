@@ -47,7 +47,7 @@ const HEAD = /^\s*\S+(?: \S+)?\s+\d+\s+\d+ [VDIWEFA] .*?: /;
 const PAST = 200;
 
 /** Each message whole: logcat prints every line of one with its head, and those after the first are joined without. */
-function messagesOf(lines: string[]) {
+export function messagesOf(lines: string[]) {
   const out: string[] = [];
   let last: string | undefined;
   for (const line of lines) {
@@ -92,15 +92,15 @@ export async function androidLogs(adb: Adb, serial: string, q: LogsQuery): Promi
   // of more than PAST lines, that the count began inside, is given from where the count began
   const lines = q.since ? messages : messages.slice(-q.maxLines);
   if (!q.timed) return { lines, source, ...(note && { note }) };
-  const placed = lines.flatMap((line) => {
+  return { ...placedLines(lines), source, ...(note && { note }) };
+}
+
+/** Messages as `-v epoch` prints them, each with its time; one of no such shape has no place, and is left out. */
+export function placedLines(messages: string[]): Required<Pick<LogsAnswer, 'lines' | 'marks'>> {
+  const placed = messages.flatMap((line) => {
     const mark = markOfLine(line);
     // its time is in its mark, and stands on the page's clock: here it would be a long number to read past
     return mark ? [{ line: line.replace(/^\s*\d+\.\d{3}\s+/, ''), mark }] : [];
   });
-  return {
-    lines: placed.map((p) => p.line),
-    marks: placed.map((p) => p.mark),
-    source,
-    ...(note && { note }),
-  };
+  return { lines: placed.map((p) => p.line), marks: placed.map((p) => p.mark) };
 }

@@ -33,11 +33,15 @@ const ringKb = (keepSeconds?: number) =>
  * Lean, so that it can run for minutes: no scheduler or binder events, which fill a ring in under a minute, and which
  * only say why a frame was late. `view` holds the frames' doFrame and every input event the app is handed.
  */
-const config = (pkg: string, ms: number, keepSeconds?: number) => [
-  `buffers { size_kb: ${ringKb(keepSeconds)} fill_policy: RING_BUFFER }`,
+export const frameSources = (pkg: string) => [
   'data_sources { config { name: "android.surfaceflinger.frametimeline" } }',
   `data_sources { config { name: "linux.ftrace" ftrace_config { ${NAME_NEW_PROCESSES} atrace_categories: "view" atrace_apps: "${pkg}" } } }`,
   PROCESS_STATS,
+];
+
+const config = (pkg: string, ms: number, keepSeconds?: number) => [
+  `buffers { size_kb: ${ringKb(keepSeconds)} fill_policy: RING_BUFFER }`,
+  ...frameSources(pkg),
   `duration_ms: ${ms}`,
 ];
 
@@ -112,16 +116,17 @@ export async function frameMarks(
     config(pkg, seconds * 1000, keepSeconds),
     { during, stop: true },
   );
+  return { ...(await marksIn(tracePath, pkg)), at: at(), source: 'perfetto frame timeline' };
+}
+
+/** The app's frames and input in a trace of `frameSources`, with the frames query's rows. */
+export async function marksIn(tracePath: string, pkg: string) {
   const raw = await queryFile(tracePath, framesSql(pkg));
-  return {
-    value: {
-      frames: parseFrameMarks(raw),
-      input: parseInputMarks(await queryFile(tracePath, inputSql(pkg))),
-      limits: LIMITS,
-      tracePath,
-    },
-    raw,
-    at: at(),
-    source: 'perfetto frame timeline',
+  const value: FrameMarks = {
+    frames: parseFrameMarks(raw),
+    input: parseInputMarks(await queryFile(tracePath, inputSql(pkg))),
+    limits: LIMITS,
+    tracePath,
   };
+  return { value, raw };
 }

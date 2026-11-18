@@ -166,6 +166,11 @@ export type FrameMarks = {
   limits?: string;
   /** How they came to the clock, where that is no clock of the device's own, and how far that was found to hold. */
   placed?: { by: string; withinMs: number };
+  /**
+   * Why a frame's own length is not seen here, only when the screen changed: a frame's `ms` is then the time to the
+   * next change, and a frozen frame cannot be told from a screen held still.
+   */
+  untimed?: string;
   tracePath?: string;
 };
 

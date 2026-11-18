@@ -22,6 +22,7 @@ import {
   type CrashesQuery,
   type Device,
   type LogsQuery,
+  type PassiveSource,
   type Mirror,
   type RpcClient,
   type SettingsPage,
@@ -41,6 +42,7 @@ import { AndroidSettings, emulatorConsole } from './settings.js';
 import { AndroidLifecycle } from './lifecycle.js';
 import { AndroidMedia } from './media.js';
 import { AndroidNetwork } from './network.js';
+import { androidPassive } from './passive.js';
 import { AndroidPerf } from './perf/index.js';
 import { AndroidMirror } from './mirror.js';
 import { androidHardware } from './hardware.js';
@@ -124,6 +126,7 @@ export class AndroidDevice extends RpcDevice implements Device {
     this.addedMedia = new AndroidMedia(adb, serial, sh);
     this.recorder = new AndroidRecorder(adb, serial);
     this.network = new AndroidNetwork(adb, serial);
+    this.passive = androidPassive(adb, serial);
     this.web = new AndroidWeb(adb, serial);
     const mirror = new AndroidMirror(adb, serial, this.launcher);
     this.mirror = this.virtual ? new EmulatorMirror(serial, mirror) : mirror;
@@ -136,6 +139,7 @@ export class AndroidDevice extends RpcDevice implements Device {
   readonly mirror: Mirror;
   readonly recorder: AndroidRecorder;
   readonly network: AndroidNetwork;
+  readonly passive: PassiveSource;
   readonly web: AndroidWeb;
   logs = (q: LogsQuery) => androidLogs(this.adb, this.serial, q);
   crashes = (q: CrashesQuery) => androidCrashes(this.adb, this.serial, q);
