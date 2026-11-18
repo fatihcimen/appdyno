@@ -237,12 +237,11 @@ What this phone showed:
 - Ctrl-C in the second file of a run stopped its recorder, put dark mode back as the run had found it, and exited 130. The video of that file, which its record never named, was counted, and asked about before packing.
 - Recording cost a file about a second: on the emulator one file took 8.2 s against 7.6 s, means of 15 runs each way at host load 3 to 4; on the simulator two files took 21 s against 20 s, means of 4 runs each way at host load 80 to 190.
 - A simulator whose screen did not change through a failed file gave a video that plays, 7.2 s.
-- The system's own Settings, as real apps, on each: AOSP Settings (`com.android.settings`) on the emulator and Settings (`com.apple.Preferences`) on the simulator, three flows each, one made to fail on the screen's title. The title was outlined, and the failed file's video kept: 631 KB for 3.0 s on the emulator, 4.0 MB for 11.5 s on the simulator. Neither was signed in to anything. No app built from source ran in this pass.
+- The system's own Settings, as real apps, on each: the image's own Settings (`com.android.settings`) on the emulator and Settings (`com.apple.Preferences`) on the simulator, three flows each, one made to fail on the screen's title. The title was outlined, and the failed file's video kept: 631 KB for 3.0 s on the emulator, 4.0 MB for 11.5 s on the simulator. Neither was signed in to anything. No app built from source ran in this pass.
 
-What the runs found, each fixed and run again:
+What the runs found, fixed and run again: a Ctrl-C while a recorder was starting left it recording on the emulator, up to its 10 minutes. A run now waits for a recorder being started before its session ends, and starts none after.
 
-- A Ctrl-C while a recorder was starting left it recording on the emulator, up to its 10 minutes. A run now waits for a recorder being started before its session ends, and starts none after.
-- A run stopped midway left the video of its last file, which `run.json` never named, so `test share --zip` would have packed it unasked. A video in the folder is now counted whether the record names it or not.
+Fixed beside them, and then run: a run stopped midway leaves the video of its last file, which `run.json` never names, and `test share --zip` read its count of videos from the record alone, so it would have packed that video unasked. A video in the folder is now counted whether the record names it or not.
 
 Still open: on the emulator, `launch` read "no window to read: the app in front is not answering" in two runs of the suites: once at the first file on a new emulator with no video, at host load 27 to 130, and once at both files of `run-report.test.ts` run straight after `flows-ci.test.ts` with video, at host load 11 to 7. Neither came back in the runs after, nor in 15 runs of one `stop` and `launch` with `--video on-failure` and 15 without, at host load 3 to 4. An iPhone and an Android phone were not run.
 
