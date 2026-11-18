@@ -152,9 +152,26 @@ typedef NS_ENUM(NSInteger, MVRowKind) { MVRowSwitch,
 /// The device's conditions as it reads them, each changed by `set_device`, the op an agent calls, and put back with
 /// the rest of what this session changed; what the device cannot do stands disabled, with why.
 @interface MVDevicePane : NSView <MVSendPane>
-/// For a test: a condition set as a person sets its control, by the op's names; what it shows, or why it cannot.
+/// For a test: a condition set as a person sets its control, by the op's names; what it shows, or why it cannot. A
+/// certificate is set by its file, as a panel gives it.
 - (void)set:(NSString *)name to:(NSString *)value;
 - (NSString *)shown:(NSString *)name;
+/// A change sent to the parent, one at a time: the pane waits for its answer, saying `words` meanwhile.
+- (void)send:(NSString *)what args:(NSDictionary *)args asked:(NSDictionary *)asked saying:(NSString *)words;
+@end
+
+/// The Device pane's Trust a Certificate: a CA a person picks, shown whole in a sheet before it is trusted, a badge
+/// while one put on from here is, and Take Back; on a device appdyno puts none on, the steps a person takes there.
+@interface MVCertificateRow : NSObject
+- (instancetype)initWithPane:(MVDevicePane *)pane;
+@property(nonatomic, readonly) NSView *view;
+/// What the parent said of the certificate, or a certificate it read; and a file picked, as a panel gives it.
+- (void)show:(NSDictionary *)message;
+- (void)picked:(NSString *)file;
+- (void)enable:(BOOL)on;
+/// One put on from here is trusted; and what the row shows, for a test.
+@property(nonatomic, readonly) BOOL held;
+@property(nonatomic, readonly) NSString *shown;
 @end
 
 /// A pane that reads the device only while it shows: it says so to the parent, as its reads cost the device.

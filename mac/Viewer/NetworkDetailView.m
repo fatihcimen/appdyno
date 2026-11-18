@@ -58,6 +58,10 @@ static const double kBar = 6, kBarRound = 3, kWellRound = 9, kWellInset = 10;
 }
 @end
 
+/// Its messages are sought as a person types, once they pause.
+@interface MVNetworkDetailView () <NSSearchFieldDelegate>
+@end
+
 @implementation MVNetworkDetailView {
   MVInk *_mark;
   NSTextField *_code, *_reason, *_address, *_legend, *_kind, *_none;
@@ -107,6 +111,7 @@ static const double kBar = 6, kBarRound = 3, kWellRound = 9, kWellInset = 10;
       if (at == 3) [weak seek:nil];
     };
     _find = MVNetworkMessagesFind(self, @selector(seek:));
+    _find.delegate = self;
     NSScrollView *scroll = [NSTextView scrollableTextView];
     _text = scroll.documentView;
     _text.identifier = @"networkDetail";
@@ -174,6 +179,11 @@ static const double kBar = 6, kBarRound = 3, kWellRound = 9, kWellInset = 10;
 }
 
 /// The messages are asked for again: their tab chosen, or the words they are sought by changed.
+- (void)controlTextDidChange:(NSNotification *)note {
+  [NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(seek:) object:nil];
+  [self performSelector:@selector(seek:) withObject:nil afterDelay:0.3];
+}
+
 - (void)seek:(id)sender {
   if (self.onAct) self.onAct(@"networkMessages");
 }

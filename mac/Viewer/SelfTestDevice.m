@@ -175,4 +175,5 @@ void MVCheckDevice(void) {
                                   @"value": @"1.3",
                                   @"changed": @YES}]}];
   MVCheck(@"device: and one it took clears it", note.hidden && spin.hidden, note.stringValue);
+  MVCheckCertificate(window, pane, sent);
 }

@@ -89,8 +89,10 @@ static void checkSocket(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NS
   [pane show:socketCapture(@"probe", NO, 3, 1)];
   MVCheck(@"messages: read again as its row counts more, and not before", before == 1 && asked(sent).count == 2, sent.description);
   NSSearchField *find = [card valueForKey:@"_find"];
+  // typed, as a person types: the op is asked once they pause
   find.stringValue = @"late ";
-  [find sendAction:find.action to:find.target];
+  [NSNotificationCenter.defaultCenter postNotificationName:NSControlTextDidChangeNotification object:find];
+  MVPump(0.5);
   MVCheck(@"messages: a person's words are the op's to choose by", [asked(sent).lastObject isEqual:@{@"op": @"control",
                                                                                                      @"name": @"networkMessages",
                                                                                                      @"id": @3,

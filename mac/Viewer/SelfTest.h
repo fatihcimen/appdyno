@@ -59,6 +59,12 @@ void MVCheckUpdates(void);
 void MVCheckLinks(void);
 void MVCheckPush(void);
 void MVCheckDevice(void);
+@class MVDevicePane, MVWindow;
+/// The Device pane's Trust a Certificate: its row, its sheets, its badge.
+void MVCheckCertificate(MVWindow *window, MVDevicePane *pane, NSMutableArray<NSDictionary *> *sent);
+/// What the sheet on a window says, its words and its buttons, and its buttons whose words are cut; ended with
+/// `answer`, or left where none.
+NSArray<NSString *> *MVSheetSays(MVWindow *window, NSModalResponse answer, NSString *_Nullable *_Nullable cut);
 void MVCheckPanes(void);
 /// The app's own question, a device that waits for a person, and the hub's switch for telling one.
 void MVCheckAsk(void);

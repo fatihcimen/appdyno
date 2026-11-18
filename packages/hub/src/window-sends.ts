@@ -20,6 +20,7 @@ import { z } from 'zod';
 import { frontApp, type WindowSession } from './controls.js';
 import { spokenDone } from './follow.js';
 import { PERSON_HINTS, WINDOW, windowContext } from './measures.js';
+import { certificateSends } from './window-certificate.js';
 import { conditionSends, personal } from './window-conditions.js';
 
 /** A device's links a person opened, newest first. */
@@ -33,6 +34,8 @@ const ACTS: ReadonlySet<string> = new Set([
   'deviceSet',
   'deviceLocation',
   'deviceRestore',
+  'deviceCaTrust',
+  'deviceCaBack',
 ]);
 
 /** What an op answered, as a pane shows it: what it did, or why not and what a person can do about it. */
@@ -165,6 +168,7 @@ export function windowSends(
     push: (m: ViewerControl<'push'>) => push(m.args),
     pushToken,
     ...conditionSends(device, () => context().session(), call, tell),
+    ...certificateSends(device, call, tell),
   };
   const answering = (name: string) =>
     name.startsWith('push') ? 'push' : name.startsWith('device') ? 'device' : 'openLink';

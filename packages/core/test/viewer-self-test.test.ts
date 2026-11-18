@@ -62,6 +62,11 @@ describe.runIf(process.platform === 'darwin')('the viewer, compiled by its first
     expect(named).toContain(
       "lanes: the run's page opens at its end, failed or not, on the run page",
     );
-    expect(named).toContain('messages: each says when, which way, what and how long, then its text');
+    expect(named).toContain(
+      'messages: each says when, which way, what and how long, then its text',
+    );
+    expect(named).toContain(
+      'certificate: Trust sends the one shown, by its SHA-256, and waits for the device',
+    );
   }, 200_000);
 });

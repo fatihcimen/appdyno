@@ -27,6 +27,7 @@ static const double kBetween = 10, kHeadingGap = 18;
   NSButton *_back;
   NSDictionary *_asked;
   NSSet<NSString *> *_changedBefore;
+  MVCertificateRow *_certificate;
   BOOL _android;
 }
 
@@ -40,6 +41,7 @@ static const double kBetween = 10, kHeadingGap = 18;
     NSStackView *column = MVPlaceColumn(@[back, _reading], 8);
     [column setCustomSpacing:kHeadingGap afterView:back];
     _ordered = [MVConditionRow rowsFor:self];
+    _certificate = [[MVCertificateRow alloc] initWithPane:self];
     for (MVConditionRow *row in _ordered) {
       _rows[row.name] = row;
       if (row.heading) {
@@ -50,6 +52,8 @@ static const double kBetween = 10, kHeadingGap = 18;
         [column setCustomSpacing:6 afterView:heading];
       }
       [column addArrangedSubview:row.view];
+      // a CA trusted is how a proxy reads HTTPS: it stands under the proxy
+      if ([row.name isEqual:@"proxy"]) [column addArrangedSubview:_certificate.view];
     }
     NSScrollView *scroll = [self scrolling:column];
     _answer = [MVAnswerView new];
@@ -133,6 +137,7 @@ static const double kBetween = 10, kHeadingGap = 18;
     changing.warning = MVFormat(@"The device reads %@, not %@", @[changing.state, [changing titleFor:asked[@"value"]]]);
     [changing fill];
   }
+  [_certificate show:m];
   if (m[@"conditions"]) _reading.hidden = YES;
   [_answer show:[m[@"ok"] boolValue] && asked ? [self done:asked said:m] : m];
   [self enable:!_answer.waiting];
@@ -140,6 +145,8 @@ static const double kBetween = 10, kHeadingGap = 18;
 
 /// What was done, in a person's words; the op's own stay for what went wrong.
 - (NSDictionary *)done:(NSDictionary *)asked said:(NSDictionary *)m {
+  // a certificate's answer is in a person's words already, and its row says whose
+  if ([asked[@"what"] hasPrefix:@"deviceCa"]) return m;
   NSMutableDictionary *said = [m mutableCopy];
   MVConditionRow *row = _rows[asked[@"name"]];
   NSString *value = asked[@"value"];
@@ -151,6 +158,8 @@ static const double kBetween = 10, kHeadingGap = 18;
       if ([_changedBefore containsObject:each.name] && !each.changed) [back addObject:each.title];
       left = left || each.changed;
     }
+    if ([_changedBefore containsObject:@"certificate"] && !_certificate.held) [back addObject:MVWord(@"Certificate")];
+    left = left || _certificate.held;
     // what could not go back, or another program's, is said by the op whole
     if (left) return m;
     words = back.count ? MVFormat(@"Put back: %@", @[[back componentsJoinedByString:@", "]]) : MVWord(@"Nothing here was changed");
@@ -178,6 +187,8 @@ static const double kBetween = 10, kHeadingGap = 18;
     [row enable:on];
     changed = changed || row.changed;
   }
+  [_certificate enable:on];
+  changed = changed || _certificate.held;
   _back.enabled = on && changed;
 }
 
@@ -272,11 +283,13 @@ static const double kBetween = 10, kHeadingGap = 18;
   NSMutableSet<NSString *> *changed = [NSMutableSet set];
   for (MVConditionRow *row in _ordered)
     if (row.changed) [changed addObject:row.name];
+  if (_certificate.held) [changed addObject:@"certificate"];
   _changedBefore = changed;
   [self send:@"deviceRestore" args:@{} asked:@{} saying:MVWord(@"Putting back what changed")];
 }
 
 - (void)set:(NSString *)name to:(NSString *)value {
+  if ([name isEqual:@"certificate"]) return [_certificate picked:value];
   MVConditionRow *row = _rows[name];
   if (row.kind == MVRowSwitch) {
     [(NSSwitch *)row.control setState:[value isEqual:@"on"] ? NSControlStateValueOn : NSControlStateValueOff];
@@ -293,6 +306,7 @@ static const double kBetween = 10, kHeadingGap = 18;
 }
 
 - (NSString *)shown:(NSString *)name {
+  if ([name isEqual:@"certificate"]) return _certificate.shown;
   return _rows[name].shown;
 }
 

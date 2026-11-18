@@ -7,6 +7,7 @@ import {
   type ViewerControl,
 } from '@appdyno/core';
 import { conditions, readCondition, type Session } from '@appdyno/ops';
+import { certificateNow } from './window-certificate.js';
 
 /** What a phone's way to this Mac may go through: its Wi-Fi, adb over Wi-Fi, a proxy between. */
 const CUTS: readonly string[] = ['wifi', 'airplane', 'mobile_data', 'proxy'];
@@ -177,6 +178,7 @@ export function conditionSends(
       tell('device', {
         platform: device.platform,
         conditions: [...(await rows()), ...events(), location()],
+        certificate: certificateNow(device.serial),
       }),
 
     /** One condition or event, by the op's own arguments; a condition comes back as the device then reads it. */
@@ -212,7 +214,11 @@ export function conditionSends(
       // what went back is as the restore read it back, and nothing else moved: a refusal reads every row again
       const reads = readBack(data);
       const back = answer.ok ? SETTINGS.filter((n) => n in reads) : SETTINGS;
-      tell('device', { ...answer, conditions: [...(await rows(back, reads)), location()] });
+      tell('device', {
+        ...answer,
+        conditions: [...(await rows(back, reads)), location()],
+        certificate: certificateNow(device.serial),
+      });
     },
   };
 }

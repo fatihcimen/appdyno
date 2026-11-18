@@ -61,7 +61,7 @@ static NSString *cutButtons(NSWindow *sheet) {
 }
 
 /// The sheet Stop opened, its words and its buttons; ended with the button at `answer`, or left where none.
-static NSArray<NSString *> *sheetSays(MVWindow *window, NSModalResponse answer, NSString *_Nullable *_Nullable cut) {
+NSArray<NSString *> *MVSheetSays(MVWindow *window, NSModalResponse answer, NSString *_Nullable *_Nullable cut) {
   NSWindow *sheet = window.nsWindow.attachedSheet;
   if (!sheet) return @[];
   NSMutableArray<NSString *> *says = [NSMutableArray array];
@@ -217,7 +217,7 @@ static void checkStop(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSDi
     MVPump(0.2);
     looks(window, turkish.boolValue ? @"stop-tr" : @"stop");
     NSString *cut = nil;
-    NSArray<NSString *> *says = sheetSays(window, NSAlertThirdButtonReturn, &cut);
+    NSArray<NSString *> *says = MVSheetSays(window, NSAlertThirdButtonReturn, &cut);
     NSString *question = turkish.boolValue ? @"Durdurmak bunları da bitirir: 2 kural ve 3G. Önce HAR kaydedilsin mi?" : @"Stops 2 rules and 3G. Save HAR first?";
     NSArray<NSString *> *buttons = @[[@"button: " stringByAppendingString:MVWord(@"Save and Stop")], [@"button: " stringByAppendingString:MVWord(@"Stop")], [@"button: " stringByAppendingString:MVWord(@"Cancel")]];
     MVCheck([NSString stringWithFormat:@"stop: with an agent's two rules and 3G on, Stop asks first, with Save and Stop, Stop and Cancel, whole, in %@", turkish.boolValue ? @"Turkish" : @"English"], [says containsObject:question] && [[NSSet setWithArray:buttons] isSubsetOfSet:[NSSet setWithArray:says]] && !cut.length, [NSString stringWithFormat:@"%@ | %@", [says componentsJoinedByString:@" | "], cut]);
@@ -226,7 +226,7 @@ static void checkStop(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSDi
   MVTestTurkish(NO);
   [window pokeClick:@"networkGo"];
   MVPump(0.2);
-  sheetSays(window, NSAlertFirstButtonReturn, nil);
+  MVSheetSays(window, NSAlertFirstButtonReturn, nil);
   MVCheck(@"stop: Save and Stop asks for one stop that saves first", [sent.lastObject isEqual:(@{@"op": @"control",
                                                                                                  @"name": @"networkStop",
                                                                                                  @"save": @YES})],
@@ -238,7 +238,7 @@ static void checkStop(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSDi
   [sent removeAllObjects];
   [window pokeClick:@"networkGo"];
   MVPump(0.2);
-  NSArray<NSString *> *another = sheetSays(window, NSAlertSecondButtonReturn, nil);
+  NSArray<NSString *> *another = MVSheetSays(window, NSAlertSecondButtonReturn, nil);
   MVCheck(@"stop: a capture another started asks too, by its name, and Stop stops it", [another containsObject:@"Stops the capture Acme Agent started. Save HAR first?"] && [sent.lastObject isEqual:stop], [another componentsJoinedByString:@" | "]);
   [pane show:@{@"op": @"answer",
                @"ok": @YES,
@@ -247,7 +247,7 @@ static void checkStop(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSDi
   [pane show:capture(@[], @{@"rules": @[rules[0]]})];
   [sent removeAllObjects];
   BOOL closes = [pane closes];
-  NSArray<NSString *> *closing = sheetSays(window, NSAlertThirdButtonReturn, nil);
+  NSArray<NSString *> *closing = MVSheetSays(window, NSAlertThirdButtonReturn, nil);
   [pane show:capture(@[], @{@"rules": @[@{@"rule": @"\"a.test/me\" status=401",
                                           @"id": @"cc3333",
                                           @"hits": @0}],
