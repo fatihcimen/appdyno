@@ -99,6 +99,8 @@ static NSString *const kSheet = @"certificate";
 - (void)ask:(NSDictionary *)ca {
   NSWindow *window = _pane.window;
   if (!window || [window.attachedSheet.identifier isEqual:kSheet]) return;
+  // the row it is about stands in sight while it asks, and when it is answered
+  [_view scrollRectToVisible:_view.bounds];
   NSString *steps = [ca[@"steps"] isKindOfClass:NSString.class] ? ca[@"steps"] : nil;
   NSAlert *alert = [NSAlert new];
   alert.alertStyle = steps ? NSAlertStyleInformational : NSAlertStyleWarning;

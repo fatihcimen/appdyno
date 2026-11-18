@@ -29,9 +29,15 @@ static NSDictionary *socketCapture(NSString *via, BOOL own, NSInteger in, NSInte
                                             @{@"id": @5,
                                               @"method": @"CONNECT",
                                               @"url": @"https://pinned.example.test",
+                                              @"status": @200,
                                               @"how": @"passed",
                                               @"ms": @40,
-                                              @"bytes": @5200}]} mutableCopy];
+                                              @"bytes": @5200},
+                                            @{@"id": @6,
+                                              @"method": @"CONNECT",
+                                              @"url": @"https://cdn.example.test:8443",
+                                              @"inFlight": @YES,
+                                              @"ms": @900}]} mutableCopy];
   if (own) [m addEntriesFromDictionary:@{@"own": @YES,
                                          @"rules": @[],
                                          @"throttle": @"full"}];
@@ -99,7 +105,8 @@ static void checkSocket(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NS
                                                                                                      @"words": @"late"}],
           sent.description);
   [pane show:messages(@"late")];
-  MVCheck(@"messages: what the op found is shown, and how many of those kept match", [card.shown containsString:@"late"] && ![card.shown containsString:@"hello"], card.shown);
+  NSString *count = [[card valueForKey:@"_count"] stringValue];
+  MVCheck(@"messages: what the op found is shown, and how many of those kept match, beside the words", [card.shown containsString:@"late"] && ![card.shown containsString:@"hello"] && [count isEqual:MVFormat(@"%@ of %@ messages match", @[@"1", @"3"])], count);
   NSMutableDictionary *none = [messages(@"nothing")[@"messages"] mutableCopy];
   none[@"list"] = @[];
   none[@"matched"] = @0;
@@ -113,6 +120,25 @@ static void checkSocket(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NS
   [find sendAction:find.action to:find.target];
   [pane show:messages(nil)];
   MVLook(window, @"messages");
+  // more than the well holds: it opens at the newest, and follows the end as more come
+  NSMutableArray *many = [NSMutableArray array];
+  for (int i = 0; i < 41; i++) [many addObject:@{@"at": @"2026-11-18T10:00:01.000Z",
+                                                 @"dir": @"in",
+                                                 @"type": @"text",
+                                                 @"bytes": @9,
+                                                 @"text": [NSString stringWithFormat:@"update %d", i]}];
+  NSTextView *well = [card valueForKey:@"_text"];
+  BOOL (^atEnd)(void) = ^BOOL {
+    MVPump(0.1);
+    return NSMaxY(well.enclosingScrollView.contentView.documentVisibleRect) >= NSHeight(well.frame) - 2 && NSHeight(well.frame) > NSHeight(well.enclosingScrollView.bounds);
+  };
+  [pane show:@{@"op": @"network",
+               @"messages": @{@"id": @3, @"list": [many subarrayWithRange:NSMakeRange(0, 40)], @"matched": @40, @"kept": @40}}];
+  BOOL opened = atEnd();
+  NSString *first = [NSString stringWithFormat:@"%d %@ %.0f", opened, NSStringFromRect(well.enclosingScrollView.contentView.documentVisibleRect), NSHeight(well.frame)];
+  [pane show:@{@"op": @"network",
+               @"messages": @{@"id": @3, @"list": many, @"matched": @41, @"kept": @41}}];
+  MVCheck(@"messages: more than the well holds open at the newest, and follow the end as more come", opened && atEnd() && [card.shown hasSuffix:@"update 40"], [NSString stringWithFormat:@"%@ | %@ %.0f %@", first, NSStringFromRect(well.enclosingScrollView.contentView.documentVisibleRect), NSHeight(well.frame), [card.shown substringFromIndex:MAX((NSInteger)card.shown.length - 12, 0)]]);
 }
 
 /// A capture by appdyno's own proxy, beside one through a person's proxy.
@@ -128,10 +154,13 @@ static void checkOwn(MVWindow *window, MVNetworkPane *pane) {
   [pane show:socketCapture(@"proxy", YES, 2, 1)];
   MVCheck(@"own: appdyno's own proxy's capture has its rules, its speed and its More menu, as the probe's", !sections.hidden && !throttle.hidden && !more.hidden && more.enabled && allowed(@"Save HAR") && allowed(@"By Time"), nil);
   MVList *list = [pane valueForKey:@"_list"];
-  MVRow *passed = nil;
-  for (MVRow *row in pane.rows)
+  MVRow *passed = nil, *tunnel = nil;
+  for (MVRow *row in pane.rows) {
     if ([row.key isEqual:@"5"]) passed = row;
-  MVCheck(@"own: a host whose connections passed unread is no rule's doing and nothing that failed, and says so", [passed.symbol isEqual:@"lock.fill"] && !passed.bad && !passed.method && [passed.line isEqual:[@"pinned.example.test · " stringByAppendingString:MVWord(@"Host only")]] && [passed.detail containsString:MVWord(@"Host only")], passed.line);
+    if ([row.key isEqual:@"6"]) tunnel = row;
+  }
+  MVCheck(@"own: a connection through the proxy is named by its host, with no request's method or status", !tunnel.method && !tunnel.code && [tunnel.line isEqual:@"cdn.example.test"], tunnel.line);
+  MVCheck(@"own: a host whose connections passed unread is no rule's doing and nothing that failed, and says so", [passed.symbol isEqual:@"lock.fill"] && !passed.bad && !passed.method && !passed.code && [passed.line isEqual:[@"pinned.example.test · " stringByAppendingString:MVWord(@"Host only")]] && [passed.detail containsString:MVWord(@"Host only")], passed.line);
   [list selectKey:@"5"];
   list.onSelect(list.selected);
   MVNetworkDetailView *card = [pane valueForKey:@"_detailView"];

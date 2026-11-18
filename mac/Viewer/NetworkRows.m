@@ -98,17 +98,20 @@ MVRow *MVNetworkRow(NSDictionary *e, NSUInteger at) {
   // its host is the heading it stands under
   NSURL *parsed = [NSURL URLWithString:url];
   NSString *where = parsed.host ? (parsed.path.length ? parsed.path : @"/") : url;
-  // a host whose connections passed unread has no request of its own to name: only the host
-  BOOL passed = [e[@"how"] isEqual:@"passed"];
-  row.method = passed ? nil : [e[@"method"] description] ?
+  // a connection through a proxy names no request of its own, only its host: one that passed unread says so
+  BOOL passed = [e[@"how"] isEqual:@"passed"], tunnel = passed || [e[@"method"] isEqual:@"CONNECT"];
+  NSString *host = parsed.host ?: url;
+  row.method = tunnel ? nil : [e[@"method"] description] ?
                                                          : @"GET";
-  row.line = passed ? [NSString stringWithFormat:@"%@ · %@", parsed.host ?: url, MVWord(@"Host only")] : where;
-  row.title = passed ? row.line : [NSString stringWithFormat:@"%@ %@", row.method, where];
+  row.line = passed ? [NSString stringWithFormat:@"%@ · %@", host, MVWord(@"Host only")] : tunnel ? host
+                                                                                                  : where;
+  row.title = tunnel ? row.line : [NSString stringWithFormat:@"%@ %@", row.method, where];
   row.help = [NSString stringWithFormat:@"#%@ %@", row.key, url];
   NSInteger status = [e[@"status"] integerValue];
   BOOL here = endedHere(e), flying = [e[@"inFlight"] boolValue];
   row.bad = MVNetworkFailed(e);
-  if (status > 0) row.code = @(status).stringValue;
+  // a connection's words stand where a status would: it has none of a request's
+  if (status > 0 && !tunnel) row.code = @(status).stringValue;
   row.strong = status >= 400 || [e[@"how"] isKindOfClass:NSString.class];
   // one that never had an answer has no time of its own to show
   row.ends = here || (!flying && [e[@"error"] length] && status == 0) ? @"—" : took(e);

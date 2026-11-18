@@ -69,6 +69,9 @@ static const double kBar = 6, kBarRound = 3, kWellRound = 9, kWellInset = 10;
   MVTimingBar *_bar;
   MVSegments *_sections;
   NSSearchField *_find;
+  /// How many messages there are and match, beside the words they are sought by: over the well, it would hide one.
+  NSTextField *_count;
+  NSStackView *_findRow;
   NSTextView *_text;
   NSView *_well;
   NSDictionary *_entry, *_parts, *_said;
@@ -112,6 +115,15 @@ static const double kBar = 6, kBarRound = 3, kWellRound = 9, kWellInset = 10;
     };
     _find = MVNetworkMessagesFind(self, @selector(seek:));
     _find.delegate = self;
+    [_find setContentCompressionResistancePriority:NSLayoutPriorityDefaultLow forOrientation:NSLayoutConstraintOrientationHorizontal];
+    _count = MVText(@"", MVStyleSub);
+    MVHoldContent(_count);
+    _count.font = [NSFont monospacedDigitSystemFontOfSize:10 weight:NSFontWeightRegular];
+    [_count setContentHuggingPriority:NSLayoutPriorityRequired forOrientation:NSLayoutConstraintOrientationHorizontal];
+    [_count setContentCompressionResistancePriority:NSLayoutPriorityRequired forOrientation:NSLayoutConstraintOrientationHorizontal];
+    _findRow = [NSStackView stackViewWithViews:@[_find, _count]];
+    _findRow.spacing = 8;
+    _findRow.hidden = YES;
     NSScrollView *scroll = [NSTextView scrollableTextView];
     _text = scroll.documentView;
     _text.identifier = @"networkDetail";
@@ -157,7 +169,7 @@ static const double kBar = 6, kBarRound = 3, kWellRound = 9, kWellInset = 10;
       [_well.heightAnchor constraintGreaterThanOrEqualToConstant:44],
     ]];
     [_well setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationVertical];
-    NSStackView *rows = MVPaneStack(@[head, _address, _bar, _legend, _sections, _find, _well], 8);
+    NSStackView *rows = MVPaneStack(@[head, _address, _bar, _legend, _sections, _findRow, _well], 8);
     // as wide as the card, whatever it holds: a text view asks for no width of its own
     [_well.widthAnchor constraintEqualToAnchor:rows.widthAnchor].active = YES;
     NSView *card = MVCard(rows, 12);
@@ -303,11 +315,11 @@ static const double kBar = 6, kBarRound = 3, kWellRound = 9, kWellInset = 10;
   NSAttributedString *text = [NSAttributedString new];
   NSInteger at = _sections.chosen;
   NSString *lost = _parts ? MVNetworkNotKept(_parts) : nil;
-  _find.hidden = at != 3;
+  _findRow.hidden = at != 3;
   if (at == 3) {
     text = MVNetworkMessagesText(_said[@"list"]);
     none = MVNetworkMessagesNone(_said, _entry, _live);
-    if (_said) kind = MVNetworkMessagesCount(_said);
+    _count.stringValue = _said ? MVNetworkMessagesCount(_said) : @"";
   } else if ([_entry[@"how"] isEqual:@"passed"]) none = MVWord(@"Only its host is seen: the app took no certificate of this capture. Trust the capture's CA in the Device pane to read it whole.");
   else if (_reading) none = MVWord(@"Reading");
   else if (lost) none = lost;
@@ -325,19 +337,34 @@ static const double kBar = 6, kBarRound = 3, kWellRound = 9, kWellInset = 10;
     else if (at == 2 && [@[@"failed", @"unmatched", @"lost"] containsObject:_entry[@"how"] ?: @""]) none = MVWord(@"A rule ended it, and nothing came back.");
     else none = MVWord(at == 1 ? @"It sent no body." : @"Nothing came back in its body.");
   }
-  // the same words again keep what a person selected in them, and where they had scrolled to
-  // by their letters: two colours made apart are never one to the text's own comparison
-  // messages follow their end while a person is at it, as a list does
-  NSRect seen = _text.enclosingScrollView.contentView.documentVisibleRect;
-  BOOL atEnd = NSMaxY(seen) >= NSHeight(_text.frame) - 2;
-  if (![_text.string isEqual:text.string]) {
-    [_text.textStorage setAttributedString:text];
-    if (at == 3 && atEnd) [_text scrollToEndOfDocument:nil];
-  }
+  // messages follow their end while a person is at it, as a list does, and start there
+  NSScrollView *scroll = _text.enclosingScrollView;
+  if (at == 3) [self fitText];
+  BOOL atEnd = scroll.hidden || NSMaxY(scroll.contentView.documentVisibleRect) >= NSHeight(_text.frame) - 2;
   _kind.stringValue = kind;
   _none.stringValue = none ?: @"";
   _none.hidden = !none;
-  _text.enclosingScrollView.hidden = none != nil;
+  scroll.hidden = none != nil;
+  // what the well's corner says of it stands over the text, not on its first line
+  _text.textContainerInset = NSMakeSize(kWellInset - 5, kind.length ? kWellInset + 14 : kWellInset);
+  // the same words again keep what a person selected in them, and where they had scrolled to
+  // by their letters: two colours made apart are never one to the text's own comparison
+  if (![_text.string isEqual:text.string]) {
+    [_text.textStorage setAttributedString:text];
+    if (at == 3 && atEnd) {
+      [self fitText];
+      // the text view is flipped: its end is its height less what the well shows
+      NSClipView *clip = scroll.contentView;
+      [clip scrollToPoint:NSMakePoint(0, MAX(0, NSHeight(_text.frame) - NSHeight(clip.bounds)))];
+      [scroll reflectScrolledClipView:clip];
+    }
+  }
+}
+
+/// The text view as tall as its text now, not at the next pass: where its end is, is read and scrolled to by that.
+- (void)fitText {
+  [_text.layoutManager ensureLayoutForTextContainer:_text.textContainer];
+  [_text sizeToFit];
 }
 
 - (NSString *)text {

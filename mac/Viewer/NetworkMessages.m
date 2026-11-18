@@ -67,6 +67,5 @@ NSSearchField *MVNetworkMessagesFind(id target, SEL action) {
   find.sendsWholeSearchString = NO;
   find.target = target;
   find.action = action;
-  find.hidden = YES;
   return find;
 }
