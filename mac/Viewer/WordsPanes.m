@@ -197,7 +197,6 @@ const MVWordRow MVWordTablePanes[] = {
     {"Not seen here: %@", "Burada görünmeyenler: %@"},
     {"web views: %@", "web görünümleri: %@"},
     {"background sessions: %@", "arka plan oturumları: %@"},
-    {"WebSocket tasks: %@", "WebSocket görevleri: %@"},
     {"Speed set", "Hız ayarlandı"},
     {"Start a capture by the probe first", "Önce sondayla bir yakalama başlatın"},
     {"Stopping the capture", "Yakalama durduruluyor"},

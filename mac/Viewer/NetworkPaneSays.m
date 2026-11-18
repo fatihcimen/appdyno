@@ -45,7 +45,6 @@ static NSInteger wayAt(NSString *via) {
 static NSString *const kUnseen[][2] = {
     {@"webview", @"web views: %@"},
     {@"background", @"background sessions: %@"},
-    {@"websocket", @"WebSocket tasks: %@"},
 };
 
 /// Those counts as one line, or none where the app made none of them.

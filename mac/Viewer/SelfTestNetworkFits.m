@@ -96,7 +96,7 @@ void MVCheckNetworkFits(MVWindow *window, MVNetworkPane *pane) {
                   @"throttle": @"full",
                   @"rules": @[],
                   @"entries": @[],
-                  @"unseen": @{@"webview": @2, @"background": @1, @"websocket": @3}}];
+                  @"unseen": @{@"webview": @2, @"background": @1}}];
     state(@"listening");
     [fresh show:probing];
     fresh.filter.failedOnly = YES;
