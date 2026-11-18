@@ -14,6 +14,7 @@ import { answerOf, followDevice } from './follow.js';
 import { windowMeasures } from './measures.js';
 import { pairWindows, type PairSide, type WindowPair } from './pair.js';
 import { windowLogs } from './window-logs.js';
+import { windowNaming } from './window-naming.js';
 import { windowNetwork } from './window-network.js';
 import { windowSends } from './window-sends.js';
 import {
@@ -135,8 +136,9 @@ export class Parent {
       recording: flow.recording,
       measuring: controls.measuring,
     });
+    const naming = windowNaming(this.ctx, device, () => session, flow.inOrder);
     /** Each part takes what is its own, and the controls what is left. */
-    const parts = [flow, sends, logs, network];
+    const parts = [flow, sends, logs, network, naming];
     const session: MirrorSession = new MirrorSession({
       mirror: device.mirror,
       viewer: this.o.viewer?.(serial) ?? startViewer(this.o.headless, undefined, this.o.behind),

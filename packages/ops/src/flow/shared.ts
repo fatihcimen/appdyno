@@ -130,10 +130,10 @@ const textOf = (file: string) => {
 /** A file of `NAME=value` lines, as a flow's values. What it holds is never said back. */
 export const envValues = (file: string) => parseEnv(textOf(file)) as Record<string, string>;
 
-const parsedFile = (file: string): Flow => {
+const parsedFile = (file: string, text?: string): Flow => {
   if (!file.endsWith('.flow'))
     throw new ToolError(`a flow's file ends in .flow: ${file}`, 'INVALID_ARGUMENT');
-  const text = textOf(file);
+  text ??= textOf(file);
   try {
     const flow = parseFlow(text);
     // a preparation the project names as a flow is that flow run in its place, as `run` with its path would
@@ -172,11 +172,17 @@ function sharedFiles(file: string): SharedFiles {
 
 /**
  * A flow file with the flows it runs in place, its setup and teardown, and what the app is made before them, by its
- * own `fresh` line or else its project's: all a run, a test or an export is given.
+ * own `fresh` line or else its project's: all a run, a test or an export is given. `text`, where given, is read as
+ * the file's own, for what a change to it would make of the whole before the change is written.
  */
-export const readFlow = (file: string): Flow => {
+export const readFlow = (file: string, text?: string): Flow => {
+  const own = resolve(file);
   try {
-    const flow = composeFlow(file, parsedFile, sharedFiles(file));
+    const flow = composeFlow(
+      file,
+      (path) => parsedFile(path, resolve(path) === own ? text : undefined),
+      sharedFiles(file),
+    );
     const fresh = flow.fresh ?? projectFresh(file);
     return fresh ? { ...flow, fresh } : flow;
   } catch (e) {

@@ -1,6 +1,6 @@
-import type { Flow, FlowSelector, FlowStep } from './format.js';
+import { parseFlow, type Flow, type FlowSelector, type FlowStep } from './format.js';
 import { SPECS, type Spec } from './specs.js';
-import { quote, show } from './tokens.js';
+import { FlowError, quote, show } from './tokens.js';
 
 /** A flow as its file is written: `parseFlow` reads back what these write. */
 
@@ -37,7 +37,8 @@ export function stepLine(st: FlowStep): string {
     });
   const selector = selectorWords(st.selector);
   const only = st.only ? ['only', st.only] : [];
-  const id = st.id ? [`as=${st.id}`] : [];
+  // a name the parser refuses goes in as one token, for its refusal to say it whole
+  const id = st.id ? [`as=${show(st.id)}`] : [];
   return [
     ...only,
     st.action,
@@ -62,3 +63,23 @@ export const flowText = (flow: Flow) => {
   ];
   return [...head, ...(head.length > 0 ? [''] : []), ...flow.steps.map(stepLine), ''].join('\n');
 };
+
+/**
+ * A flow's text with its step at `at` (from 0) named `as=<name>`, or its name taken off for an empty one: that line is
+ * written anew and every other kept as it was. What the parser refuses of it, a name that is no name or a step that
+ * takes none, throws as the parser says it.
+ */
+export function nameStep(text: string, at: number, name: string): string {
+  const step = parseFlow(text).steps[at];
+  if (!step) throw new FlowError(`there is no step ${at + 1}`, 0);
+  const lines = text.split('\n');
+  const raw = lines[step.line - 1] ?? '';
+  // a step of an `only` block takes its platform from the block, not its own line
+  const { only, ...rest } = step;
+  const own = /^\s*only\b/.test(raw) ? { only } : {};
+  const line = stepLine({ ...rest, ...own, id: name || undefined });
+  lines[step.line - 1] = `${/^\s*/.exec(raw)?.[0] ?? ''}${line}${raw.endsWith('\r') ? '\r' : ''}`;
+  const named = lines.join('\n');
+  parseFlow(named);
+  return named;
+}

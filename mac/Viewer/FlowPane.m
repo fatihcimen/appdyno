@@ -21,6 +21,12 @@ static NSString *clickNamed(NSInteger segment) {
   NSInteger _clickChosen;
   MVList *_steps;
   NSArray<NSString *> *_look;
+  NSTextField *_naming, *_name;
+  NSView *_nameRow;
+  /// The file the steps are of, once saved: a name is written there, else in the recording.
+  NSString *_file;
+  /// The step whose name the field holds.
+  NSString *_nameOf;
 }
 
 - (instancetype)initWithFrame:(NSRect)frame target:(id)target {
@@ -51,8 +57,17 @@ static NSString *clickNamed(NSInteger segment) {
     click.spacing = 6;
     click.accessibilityLabel = MVWord(@"What a click on the device does");
     _steps = [MVList new];
+    __weak MVFlowPane *weak = self;
+    _steps.onSelect = ^(MVRow *row) {
+      [weak chose:row];
+    };
     _look = @[];
-    NSStackView *stack = [NSStackView stackViewWithViews:@[_record, _state, MVPaneHeading(@"Under the pointer"), _what, _ids, _writes, _contrast, MVPaneHeading(@"A click on the device"), click, MVPaneHeading(@"Steps"), _steps]];
+    _naming = MVPaneNote(@"Click a step to name it: a measure keeps its numbers by the name.");
+    _name = MVSendField(@"stepName", @"checkout.submit", @"The step's name", self, @selector(nameStep:));
+    NSStackView *nameRow = [NSStackView stackViewWithViews:@[_name, MVPlaceButton(@"Name Step", @"nameStep", self, @selector(nameStep:))]];
+    nameRow.spacing = 6;
+    _nameRow = nameRow;
+    NSStackView *stack = [NSStackView stackViewWithViews:@[_record, _state, MVPaneHeading(@"Under the pointer"), _what, _ids, _writes, _contrast, MVPaneHeading(@"A click on the device"), click, MVPaneHeading(@"Steps"), _steps, _naming, nameRow]];
     stack.orientation = NSUserInterfaceLayoutOrientationVertical;
     stack.alignment = NSLayoutAttributeLeading;
     stack.spacing = 4;
@@ -74,9 +89,12 @@ static NSString *clickNamed(NSInteger segment) {
       [_writes.widthAnchor constraintEqualToAnchor:stack.widthAnchor],
       [_contrast.widthAnchor constraintEqualToAnchor:stack.widthAnchor],
       [_state.widthAnchor constraintEqualToAnchor:stack.widthAnchor],
+      [_naming.widthAnchor constraintEqualToAnchor:stack.widthAnchor],
+      [nameRow.widthAnchor constraintEqualToAnchor:stack.widthAnchor],
     ]];
     [_steps setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationVertical];
     [self showClick];
+    [self chose:nil];
   }
   return self;
 }
@@ -144,12 +162,37 @@ static NSString *clickNamed(NSInteger segment) {
     row.title = line;
     row.detail = why ? MVSentence(why) : MVWord([NSString stringWithFormat:@"Step %lu", (unsigned long)i + 1]);
     row.help = line;
+    row.key = [NSString stringWithFormat:@"%lu", (unsigned long)i + 1];
     row.symbol = why ? @"exclamationmark.triangle.fill" : @"checkmark.circle.fill";
     row.tint = why ? MVOrange() : MVGreen();
     [rows addObject:row];
   }];
+  NSString *chosen = _steps.selected.key;
+  _file = m[@"file"];
   _steps.rows = rows;
-  [_steps scrollToEnd];
+  // the step being named stays chosen as its line comes back with its name
+  if (chosen.integerValue <= (NSInteger)rows.count) [_steps selectKey:chosen];
+  if (!_steps.selected) [_steps scrollToEnd];
+  [self chose:_steps.selected];
+}
+
+/// A step chosen is one to name: its field holds the name it has as it is chosen, and what a person types stays while
+/// the recording's lines come.
+- (void)chose:(nullable MVRow *)row {
+  _naming.hidden = _steps.rows.count == 0 || row != nil;
+  _nameRow.hidden = row == nil;
+  BOOL same = [row.key isEqual:_nameOf];
+  _nameOf = row.key;
+  if (!row || same) return;
+  NSRange named = [row.title rangeOfString:@"(?<=\\sas=)\\S+" options:NSRegularExpressionSearch];
+  _name.stringValue = named.location == NSNotFound ? @"" : [row.title substringWithRange:named];
+}
+
+- (void)nameStep:(id)sender {
+  if (!_steps.selected) return;
+  NSMutableDictionary *named = [@{@"op": @"control", @"name": @"nameStep", @"step": @(_steps.selected.key.integerValue), @"as": _name.stringValue} mutableCopy];
+  if (_file) named[@"file"] = _file;
+  MVEmitFrom(self, named);
 }
 
 - (void)showElement:(NSDictionary *)m {

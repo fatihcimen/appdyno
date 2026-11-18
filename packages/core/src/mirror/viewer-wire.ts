@@ -109,6 +109,8 @@ type Control =
       args: Record<string, unknown>;
     }
   | { name: 'journey'; file: string }
+  /** The Flow pane's step, from 1, named `as`: in the file it shows, where it shows one, else in the recording. */
+  | { name: 'nameStep'; step: number; as: string; file?: string }
   | { name: 'links'; app?: string }
   | { name: 'networkStart'; via: NetworkVia; bodies?: boolean }
   | { name: 'networkDetail' | 'networkCurl'; id: number; real?: boolean }

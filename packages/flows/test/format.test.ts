@@ -4,6 +4,7 @@ import {
   fillStep,
   flowText,
   FlowError,
+  nameStep,
   parseFlow,
   valuesFor,
   type Flow,
@@ -93,6 +94,27 @@ describe('the flow format', () => {
       expect(() => parseFlow(`tap id=pay as=${bad}\n`)).toThrow(/as= is one name/);
     expect(() => parseFlow('tap id=pay as=a as=b\n')).toThrow(/as= is one name/);
     expect(() => parseFlow('run b.flow as=b\n')).toThrow(/name them in their file/);
+  });
+
+  it('names a step on its own line, keeps every other line as it was, and refuses what the parser refuses', () => {
+    const text =
+      '# sign in\napp dev.app\n\nlaunch\ntap id=pay  # the button\nonly ios\n  tap id=x !ambiguous\nend\n';
+    const named = nameStep(text, 1, 'checkout.submit');
+    expect(named).toBe(text.replace('tap id=pay  # the button', 'tap id=pay as=checkout.submit'));
+    expect(parseFlow(named).steps[1]?.id).toBe('checkout.submit');
+    // a step of a block keeps its platform from the block, and its indent
+    const inBlock = nameStep(text, 2, 'pick.x');
+    expect(inBlock).toContain('\n  tap id=x as=pick.x !ambiguous\nend\n');
+    expect(parseFlow(inBlock).steps[2]).toMatchObject({ id: 'pick.x', only: 'ios' });
+    expect(nameStep('only android tap id=a\n', 0, 'a')).toBe('only android tap id=a as=a\n');
+    // named again, and a name taken off
+    expect(nameStep(named, 1, 'checkout.pay')).toContain('tap id=pay as=checkout.pay\n');
+    expect(nameStep(named, 1, '')).toContain('\ntap id=pay\n');
+    expect(nameStep('launch\r\ntap id=pay\r\n', 1, 'pay')).toBe('launch\r\ntap id=pay as=pay\r\n');
+    for (const bad of ['Checkout', 'check out', '03_tap', 'a..b', 'as=b'])
+      expect(() => nameStep(text, 1, bad)).toThrow(/as= is one name/);
+    expect(() => nameStep('run b.flow\n', 0, 'b')).toThrow(/name them in their file/);
+    expect(() => nameStep(text, 9, 'a')).toThrow('there is no step 10');
   });
 
   it('reads tags on one line or several, and writes them back', () => {
