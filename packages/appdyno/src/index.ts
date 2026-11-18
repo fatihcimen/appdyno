@@ -1,5 +1,6 @@
 export {
   connect,
+  poolStatus,
   runTests,
   type Answer,
   type Appdyno,
@@ -7,6 +8,7 @@ export {
   type ConnectOptions,
   type ErrorCode,
   type Policy,
+  type PoolStatus,
   type Refusal,
   type ReplayFailure,
   type ReplayOptions,

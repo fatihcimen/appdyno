@@ -351,7 +351,7 @@ describe('the library', () => {
     }
   });
 
-  it('has two names to call, and the rest are types', () => {
-    expect(Object.keys(library).sort()).toEqual(['connect', 'runTests']);
+  it('has three names to call, and the rest are types', () => {
+    expect(Object.keys(library).sort()).toEqual(['connect', 'poolStatus', 'runTests']);
   });
 });

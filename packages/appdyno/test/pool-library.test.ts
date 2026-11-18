@@ -7,7 +7,7 @@ import { must } from '@appdyno/core';
 import { holder } from '@appdyno/ops';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
 import { openDevice } from '../src/device.js';
-import { connect } from '../src/library.js';
+import { connect, poolStatus } from '../src/library.js';
 
 vi.mock('../src/providers.js', () => ({
   deviceProviders: () => [
@@ -97,6 +97,22 @@ describe('a program', () => {
     } finally {
       other.kill('SIGKILL');
     }
+  });
+
+  it('reads the pool as appdyno pool status --json gives it', async () => {
+    const status = await poolStatus();
+    expect(status.devices).toEqual([
+      {
+        serial: 'emulator-5560',
+        platform: 'android',
+        name: 'pool-a',
+        from: 'Pixel_9',
+        made: '2026-11-18T10:00:00.000Z',
+        state: 'running',
+      },
+    ]);
+    expect(status.waiting).toEqual([]);
+    expect(status.host.mostUp).toBeGreaterThan(0);
   });
 
   it('is refused a wait that is no number of ms', async () => {

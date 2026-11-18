@@ -8,6 +8,7 @@ import {
   givenUp,
   inCall,
   opsFor,
+  poolStatus as statusOfPool,
   readTimings,
   renamedHint,
   rawNodes,
@@ -17,6 +18,7 @@ import {
   ToolError,
 } from '@appdyno/ops';
 import { policyFor, signingOf, waitsOf } from './allow.js';
+import type { Device } from './device-types.js';
 import { deviceProviders } from './providers.js';
 
 /**
@@ -408,6 +410,37 @@ export async function runTests(options: RunTestsOptions): Promise<RunRecord> {
     return record;
   } finally {
     await ctx.end().catch(() => []);
+    ctx.close();
+  }
+}
+
+/** appdyno's pool of devices for lanes, as `poolStatus()` reads it. */
+export type PoolStatus = {
+  /** Each device `pool/pool.json` lists, running or stopped, and who holds it. */
+  devices: {
+    serial: string;
+    platform: Device['platform'];
+    name: string;
+    /** The simulator or AVD it was made from. */
+    from: string;
+    made: string;
+    state: 'running' | 'stopped';
+    heldBy?: { pid: number; tool: string; since: string };
+  }[];
+  /** In line, first first, for a pool name or a device of the pool by its serial. */
+  waiting: { for: string; pid: number; tool: string; since: string }[];
+  host: { freeMb: number; load: number; cores: number; mostUp: number };
+};
+
+/**
+ * appdyno's pool of devices for lanes, as `appdyno pool status --json` gives it: each device, running or not and who
+ * holds it, who waits in line for one, and this Mac's free memory, load and cores.
+ */
+export async function poolStatus(): Promise<PoolStatus> {
+  const ctx = contextOf({});
+  try {
+    return await statusOfPool(ctx);
+  } finally {
     ctx.close();
   }
 }
