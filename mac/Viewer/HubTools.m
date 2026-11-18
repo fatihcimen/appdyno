@@ -296,7 +296,7 @@ static NSArray<NSDictionary *> *sections(BOOL fromApp) {
 - (void)askRemove {
   NSAlert *alert = [NSAlert new];
   alert.messageText = MVWord(@"Remove the Pool?");
-  alert.informativeText = MVFormat(@"Its %@ devices are shut down and deleted, with what their apps hold. Nothing else is touched.", @[@(_pool.size).stringValue]);
+  alert.informativeText = _pool.size == 1 ? MVWord(@"Its one device is shut down and deleted, with what its apps hold. Nothing else is touched.") : MVFormat(@"Its %@ devices are shut down and deleted, with what their apps hold. Nothing else is touched.", @[@(_pool.size).stringValue]);
   NSButton *remove = [alert addButtonWithTitle:MVWord(@"Remove")];
   remove.identifier = @"poolRemoveGo";
   // Return deletes nothing: only a click on Remove does

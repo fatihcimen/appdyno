@@ -162,6 +162,11 @@ static void checkSheet(MVHub *hub, MVToolsPane *tools) {
   BOOL armed = [MVFindControl(window.contentView, @"run:lanes").title isEqual:MVWord(@"Run Anyway")];
   NSDictionary *again = clicked(hub, @"run:lanes");
   MVCheck(@"lanes: past this Mac's cores, Run Anyway asks the same again, forced", armed && [again[@"force"] boolValue] && [again[@"devices"] isEqual:@"emulator-5554"] && !window.attachedSheet, again.description);
+  // exit 3: a file measured after the lanes the gate could not decide, which the tally counts with the failed
+  [hub showClients:@{@"run": @{@"name": @"lanes", @"started": @YES, @"command": @"appdyno test --parallel --measure"}}];
+  [hub showClients:@{@"run": @{@"name": @"lanes", @"code": @3, @"count": @{@"passed": @1, @"failed": @1, @"all": @2}}}];
+  MVPump(0.1);
+  MVCheck(@"lanes: what the gate could not decide is said so, and is no failure", [wordsOf(hub) containsString:MVWord(@"Could not judge")] && ![wordsOf(hub) containsString:MVFormat(@"%@ of %@ flows passed.", @[@"1", @"2"])], wordsOf(hub));
 }
 
 static void checkLanes(MVHub *hub, MVToolsPane *tools) {

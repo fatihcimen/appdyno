@@ -126,7 +126,8 @@ static NSButton *tick(NSString *title, NSString *name) {
 }
 
 - (void)countChanged:(id)sender {
-  _count.stringValue = MVFormat(@"%@ lanes", @[@(_stepper.integerValue).stringValue]);
+  NSInteger n = _stepper.integerValue;
+  _count.stringValue = n == 1 ? MVWord(@"1 lane") : MVFormat(@"%@ lanes", @[@(n).stringValue]);
 }
 
 - (NSArray<NSString *> *)devices {

@@ -25,6 +25,8 @@ static NSString *sentenceOf(NSDictionary *run) {
   NSDictionary *count = run[@"count"];
   // a run in lanes ends in one verdict, as a run of one device does
   BOOL flows = [name isEqual:@"flows"] || [name isEqual:@"lanes"];
+  // exit 3: nothing failed, and the gate could not decide a file measured after the lanes
+  if (flows && code == 3) return @"Could not judge";
   if (flows && [count[@"failed"] intValue]) return [NSString stringWithFormat:@"%@ of %@ flows passed.", count[@"passed"], count[@"all"]];
   if (code) return code == 1 && flows ? @"Some failed" : @"It failed. Show Details says why.";
   if (flows) return @"All passed";
