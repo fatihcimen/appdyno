@@ -1,9 +1,8 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { homedir } from 'node:os';
 import { spawn } from 'node:child_process';
 import { connect, type Socket } from 'node:net';
-import { callSignal, cancelled } from '@appdyno/core';
+import { callSignal, cancelled, studioSdk } from '@appdyno/core';
 import { DeviceError } from '@appdyno/protocol';
 import { type AdbDevice, gone, okay, parseDevices, Reader, send } from './adb-wire.js';
 import { downloadedAdb } from './tools.js';
@@ -328,8 +327,7 @@ export class Adb {
 function defaultAdb(): string {
   const sdk = process.env.ANDROID_HOME ?? process.env.ANDROID_SDK_ROOT;
   if (sdk) return `${sdk}/platform-tools/adb`;
-  // where Android Studio puts the SDK on a Mac
-  const studio = join(homedir(), 'Library/Android/sdk/platform-tools/adb');
+  const studio = join(studioSdk(), 'platform-tools/adb');
   if (existsSync(studio)) return studio;
   return existsSync(downloadedAdb()) ? downloadedAdb() : 'adb';
 }

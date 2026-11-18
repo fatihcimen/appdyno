@@ -1,10 +1,10 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { chmod, mkdir, readFile, rename } from 'node:fs/promises';
-import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Check } from './device.js';
+import { userDir } from './host.js';
 import { NEEDS, NeedError } from './mirror/need.js';
 import { run } from './run.js';
 
@@ -71,7 +71,7 @@ export async function nativeBinary(build: NativeBuild): Promise<string> {
     hash.update(await readFile(file));
   const id = hash.update(build.flags.join(' ')).digest('hex').slice(0, 16);
   // whatever the state directory: a build is the same build for every one of them
-  const root = process.env.APPDYNO_NATIVE_DIR ?? join(homedir(), 'Library/Caches/appdyno/native');
+  const root = process.env.APPDYNO_NATIVE_DIR ?? join(userDir('cache'), 'appdyno/native');
   const dir = join(root, id);
   const binary = join(dir, build.name);
   if (existsSync(binary)) return binary;

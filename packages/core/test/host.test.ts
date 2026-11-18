@@ -1,8 +1,19 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { homedir } from 'node:os';
 import { join, relative } from 'node:path';
 import { onHost } from '@appdyno/testing/fake-host.js';
-import { describe, expect, it } from 'vitest';
-import { hostCan, hostMust, hostName, needsMac, onMac, type MacOnly } from '../src/host.js';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import {
+  hostCan,
+  hostMust,
+  hostName,
+  needsMac,
+  onMac,
+  studioSdk,
+  userDir,
+  type MacOnly,
+} from '../src/host.js';
+import { stateDir } from '../src/state.js';
 
 const root = join(import.meta.dirname, '../../..');
 const MAC_ONLY: MacOnly[] = ['ios', 'window', 'hub', 'textscan'];
@@ -33,6 +44,16 @@ const READS_PLATFORM = [
 ];
 /** The host's one reader, and the fake a test is another host by. */
 const READERS = ['packages/core/src/host.ts', 'packages/testing/src/fake-host.ts'];
+
+/** Outside the iOS driver, which is the Mac's alone, what names a folder of the Mac's own, and why. */
+const MAC_FOLDERS: Record<string, string> = {
+  'packages/core/src/host.ts': "a person's folders on each host",
+  'packages/appdyno/src/alert.ts': "the Mac's own sound: elsewhere a line on the terminal",
+  'packages/cli/src/clients.ts': "a Mac client's own file, where its maker keeps it",
+  'packages/cli/src/on-path.ts': "the Mac app's link, which the app alone makes",
+  'packages/driver-android/src/mirror-emulator.ts':
+    "an emulator's own run files on a Mac, read for the live window alone",
+};
 
 describe('the host', () => {
   it('on a Mac does all of it', async () => {
@@ -91,5 +112,59 @@ describe('the host', () => {
     expect(reads('os.platform()')).toBe(true);
     expect(reads("import type { Platform } from '@appdyno/protocol';")).toBe(false);
     expect(reads('d.platform')).toBe(false);
+  });
+});
+
+describe("a person's folders", () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("on a Mac are its caches whatever XDG's variables say, and the SDK is Android Studio's", async () => {
+    vi.stubEnv('XDG_STATE_HOME', '/x/state');
+    vi.stubEnv('XDG_CACHE_HOME', '/x/cache');
+    await onHost('darwin', () => {
+      expect(userDir('state')).toBe(join(homedir(), 'Library/Caches'));
+      expect(userDir('cache')).toBe(join(homedir(), 'Library/Caches'));
+      expect(studioSdk()).toBe(join(homedir(), 'Library/Android/sdk'));
+    });
+  });
+
+  it("on Linux are XDG's, or its defaults where a variable is unset or not absolute", async () => {
+    await onHost('linux', () => {
+      vi.stubEnv('XDG_STATE_HOME', '/x/state');
+      vi.stubEnv('XDG_CACHE_HOME', '/x/cache');
+      expect([userDir('state'), userDir('cache')]).toEqual(['/x/state', '/x/cache']);
+      vi.stubEnv('XDG_STATE_HOME', '');
+      vi.stubEnv('XDG_CACHE_HOME', 'relative/cache');
+      expect([userDir('state'), userDir('cache')]).toEqual([
+        join(homedir(), '.local/state'),
+        join(homedir(), '.cache'),
+      ]);
+      expect(studioSdk()).toBe(join(homedir(), 'Android/Sdk'));
+    });
+  });
+
+  it('keep the state where they always were on a Mac, and in XDG_STATE_HOME on Linux, unless APPDYNO_STATE_DIR says', async () => {
+    const said = process.env.APPDYNO_STATE_DIR;
+    delete process.env.APPDYNO_STATE_DIR;
+    try {
+      vi.stubEnv('XDG_STATE_HOME', '/x/state');
+      await onHost('darwin', () =>
+        expect(stateDir()).toBe(join(homedir(), 'Library/Caches/appdyno')),
+      );
+      await onHost('linux', () => expect(stateDir()).toBe('/x/state/appdyno'));
+    } finally {
+      process.env.APPDYNO_STATE_DIR = said;
+    }
+    await onHost('linux', () => expect(stateDir()).toBe(said));
+  });
+
+  it("are named in a path only where the Mac's own are meant", () => {
+    const naming = code.filter(
+      (f) =>
+        /^packages\/[^/]+\/src\//.test(f) &&
+        !f.startsWith('packages/driver-apple/') &&
+        readFileSync(join(root, f), 'utf8').includes('Library/'),
+    );
+    expect(naming.sort()).toEqual(Object.keys(MAC_FOLDERS).sort());
   });
 });

@@ -3,15 +3,22 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
-import { type NewDevice, type VirtualDevices, type Startable, pause, run } from '@appdyno/core';
+import {
+  type NewDevice,
+  type VirtualDevices,
+  type Startable,
+  pause,
+  run,
+  studioSdk,
+} from '@appdyno/core';
 import { DeviceError } from '@appdyno/protocol';
 import type { Adb } from './adb.js';
 import { ON_DISK } from './settings.js';
 
-export const sdkDir = () =>
-  process.env.ANDROID_HOME ??
-  process.env.ANDROID_SDK_ROOT ??
-  join(homedir(), 'Library/Android/sdk');
+export const sdkDir = () => process.env.ANDROID_HOME ?? process.env.ANDROID_SDK_ROOT ?? studioSdk();
+
+/** The AVDs' folder: ANDROID_AVD_HOME, where both `avdmanager` and the emulator look when it is set. */
+export const avdDir = () => process.env.ANDROID_AVD_HOME ?? join(homedir(), '.android/avd');
 
 const BOOT_MS = 300_000;
 
@@ -60,7 +67,7 @@ export const grpcArgs = (extra: string[], port: number) =>
 /** The hardware profile an AVD was made from, as people name it. */
 function avdModel(avd: string) {
   try {
-    const config = readFileSync(join(homedir(), '.android/avd', `${avd}.avd/config.ini`), 'utf8');
+    const config = readFileSync(join(avdDir(), `${avd}.avd/config.ini`), 'utf8');
     const profile = /^hw\.device\.name\s*=\s*(.+)$/m.exec(config)?.[1]?.trim();
     return profile && profileName(profile);
   } catch {

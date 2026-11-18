@@ -43,6 +43,23 @@ describe('an emulator started', () => {
     then.push('emulator-5554', 'emulator-5556', 'emulator-5642');
     expect(await emulators.boot('Pixel_34')).toBe('emulator-5642');
   });
+
+  it("names an AVD's model from the folder ANDROID_AVD_HOME names, where avdmanager and the emulator both keep it", async () => {
+    const sdk = mkdtempSync(join(tmpdir(), 'appdyno-sdk-'));
+    mkdirSync(join(sdk, 'emulator'));
+    writeFileSync(join(sdk, 'emulator/emulator'), '#!/bin/sh\necho Pixel_34\n', { mode: 0o755 });
+    const avds = mkdtempSync(join(tmpdir(), 'appdyno-avd-'));
+    mkdirSync(join(avds, 'Pixel_34.avd'));
+    writeFileSync(join(avds, 'Pixel_34.avd/config.ini'), 'hw.device.name=pixel_6\n');
+    vi.stubEnv('ANDROID_HOME', sdk);
+    vi.stubEnv('ANDROID_AVD_HOME', avds);
+    const adb = { devices: () => Promise.resolve([]) };
+    const emulators = new AndroidEmulators(adb as unknown as Adb);
+    expect(await emulators.startable()).toEqual([
+      { id: 'Pixel_34', name: 'Pixel_34', model: 'Pixel 6', state: 'stopped' },
+    ]);
+    vi.unstubAllEnvs();
+  });
 });
 
 describe('an emulator shut down', () => {

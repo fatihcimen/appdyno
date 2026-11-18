@@ -13,6 +13,7 @@ import { arch, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { hostOs, noting } from '@appdyno/core';
 import { DeviceError } from '@appdyno/protocol';
+import { onHost } from '@appdyno/testing/fake-host.js';
 import { afterEach, assert, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   installAdb,
@@ -157,6 +158,17 @@ describe('the trace processor, fetched on first need', () => {
     expect(fetches).toBe(0);
   });
 
+  it('refuses by its name a host with no unzip, and leaves nothing behind', async () => {
+    const zip = pinRelease();
+    serve(() => Promise.resolve(new Response(zip)));
+    vi.stubEnv('PATH', mkdtempSync(join(tmpdir(), 'appdyno-no-unzip-')));
+    await expect(installTools()).rejects.toMatchObject({
+      code: 'UNSUPPORTED',
+      message: 'this host has no unzip to unpack it',
+    });
+    expect(readdirSync(tools)).toEqual([]);
+  });
+
   it('tools install never unpacks a download whose sha256 is not the pinned one', async () => {
     serve(() => Promise.resolve(new Response(Buffer.from('not the release'))));
     await expect(installTools()).rejects.toMatchObject({ code: 'POLICY_DENIED' });
@@ -170,17 +182,48 @@ describe('adb, from Google', () => {
     vi.unstubAllEnvs();
   });
 
-  it('is pinned to terms that let a person take it, and a digest', () => {
-    expect(PLATFORM_TOOLS.url).toContain('platform-tools_r37.0.1-darwin.zip');
-    expect(PLATFORM_TOOLS.sha256).toMatch(/^[0-9a-f]{64}$/);
+  it('is pinned for each build Google makes, to terms that let a person take it, and a digest', () => {
+    const { zips } = PLATFORM_TOOLS;
+    expect(Object.keys(zips).sort()).toEqual(['darwin-arm64', 'darwin-x64', 'linux-x64']);
+    // the Mac's one zip holds both of its processors
+    expect(zips['darwin-arm64']).toBe(zips['darwin-x64']);
+    for (const [build, zip] of Object.entries(zips)) {
+      const os = build.split('-')[0] ?? '';
+      expect(zip?.url).toBe(
+        `https://dl.google.com/android/repository/platform-tools_r37.0.1-${os}.zip`,
+      );
+      expect(zip?.sha256).toMatch(/^[0-9a-f]{64}$/);
+    }
     expect(PLATFORM_TOOLS.terms).toMatch(/^https:/);
   });
 
-  it('is never unpacked when its digest differs', async () => {
-    const tools = join(mkdtempSync(join(tmpdir(), 'appdyno-adb-')), 'tools');
-    vi.stubEnv('APPDYNO_TOOLS_DIR', tools);
-    vi.stubGlobal('fetch', () => Promise.resolve(new Response(Buffer.from('not the zip'))));
-    await expect(installAdb()).rejects.toMatchObject({ code: 'POLICY_DENIED' });
-    expect(existsSync(tools)).toBe(false);
+  it.each(['darwin-arm64', 'linux-x64'] as const)(
+    'on %s, fetches its own zip, and never unpacks it when its digest differs',
+    async (build) => {
+      const tools = join(mkdtempSync(join(tmpdir(), 'appdyno-adb-')), 'tools');
+      vi.stubEnv('APPDYNO_TOOLS_DIR', tools);
+      const asked: string[] = [];
+      vi.stubGlobal('fetch', (url: string) => {
+        asked.push(url);
+        return Promise.resolve(new Response(Buffer.from('not the zip')));
+      });
+      await onHost(build, () =>
+        expect(installAdb()).rejects.toMatchObject({ code: 'POLICY_DENIED' }),
+      );
+      expect(asked).toEqual([PLATFORM_TOOLS.zips[build]?.url]);
+      expect(existsSync(tools)).toBe(false);
+    },
+  );
+
+  it('is refused, fetching nothing, where Google makes no build', async () => {
+    vi.stubEnv('APPDYNO_TOOLS_DIR', join(mkdtempSync(join(tmpdir(), 'appdyno-adb-')), 'tools'));
+    vi.stubGlobal('fetch', () => Promise.reject(new Error('no fetch')));
+    await onHost('linux-arm64', () =>
+      expect(installAdb()).rejects.toMatchObject({
+        code: 'UNSUPPORTED',
+        message: "Google's platform-tools have no build for linux-arm64",
+        hint: expect.stringContaining('ADB') as unknown,
+      }),
+    );
   });
 });

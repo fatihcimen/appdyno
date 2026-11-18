@@ -1,3 +1,5 @@
+import { homedir } from 'node:os';
+import { isAbsolute, join } from 'node:path';
 import { DeviceError } from '@appdyno/protocol';
 
 /**
@@ -34,3 +36,22 @@ export const needsMac = (what: MacOnly) => `${MAC_ONLY[what]}; this host is ${ho
 export function hostMust(what: MacOnly) {
   if (!hostCan(what)) throw new DeviceError('UNSUPPORTED', needsMac(what));
 }
+
+const XDG = {
+  state: { name: 'XDG_STATE_HOME', home: '.local/state' },
+  cache: { name: 'XDG_CACHE_HOME', home: '.cache' },
+} as const;
+
+/**
+ * A person's folder for files of a kind: on a Mac `~/Library/Caches` for both, whatever XDG's variables say; elsewhere
+ * XDG's, `state` for what is kept (tokens, measurements, a push service's key) and `cache` for what is fetched or built
+ * again. A variable that is not an absolute path is passed over, as XDG says.
+ */
+export function userDir(kind: keyof typeof XDG) {
+  if (onMac()) return join(homedir(), 'Library/Caches');
+  const said = process.env[XDG[kind].name];
+  return said && isAbsolute(said) ? said : join(homedir(), XDG[kind].home);
+}
+
+/** Where Android Studio puts the SDK on this host. */
+export const studioSdk = () => join(homedir(), onMac() ? 'Library/Android/sdk' : 'Android/Sdk');

@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs';
 import { chmod, mkdir, mkdtemp, rename, rm, stat, writeFile } from 'node:fs/promises';
-import { arch, homedir } from 'node:os';
+import { arch } from 'node:os';
 import { dirname, join } from 'node:path';
 import { DeviceError } from '@appdyno/protocol';
 import {
@@ -10,6 +10,7 @@ import {
   noteInAnswer,
   reportProgress,
   run,
+  userDir,
 } from '@appdyno/core';
 
 /**
@@ -39,14 +40,27 @@ export const PERFETTO = {
   } as Record<string, { name: string; sha256: string }>,
 } as const;
 
+/** The Mac's zip, which holds both of a Mac's processors. */
+const MAC_ADB = {
+  url: 'https://dl.google.com/android/repository/platform-tools_r37.0.1-darwin.zip',
+  sha256: 'ee39ad5967e95c2a07f04dbcbde96b1a0c916ba376096db5d2f498b7727a5d1d',
+};
+
 /**
- * Google's own zip. Its terms forbid passing it on, and its adb holds LGPL code, so the app does not ship it: a person
- * takes it from Google, agreeing to these terms. r37.0.1, as r37.0.2 came under the preview terms.
+ * Google's own zips. Their terms forbid passing them on, and their adb holds LGPL code, so the app does not ship one: a
+ * person takes it from Google, agreeing to these terms. r37.0.1, as r37.0.2 came under the preview terms. By this host's
+ * build, as Perfetto's are: Linux's zip holds x86-64 alone.
  */
 export const PLATFORM_TOOLS = {
   version: '37.0.1',
-  url: 'https://dl.google.com/android/repository/platform-tools_r37.0.1-darwin.zip',
-  sha256: 'ee39ad5967e95c2a07f04dbcbde96b1a0c916ba376096db5d2f498b7727a5d1d',
+  zips: {
+    'darwin-arm64': MAC_ADB,
+    'darwin-x64': MAC_ADB,
+    'linux-x64': {
+      url: 'https://dl.google.com/android/repository/platform-tools_r37.0.1-linux.zip',
+      sha256: 'd230f13842f60f782a8645f9c813f8f845bf36089ea7289f28c48f17979313f1',
+    },
+  } as Record<string, { url: string; sha256: string } | undefined>,
   terms: 'https://developer.android.com/studio/terms',
 } as const;
 
@@ -54,14 +68,15 @@ export const PLATFORM_TOOLS = {
 const DOWNLOAD_MS = 300_000;
 const TRACE_PROCESSOR = 'trace_processor_shell';
 
-/** Downloaded tools: a cache of this Mac, the same whatever state folder a server keeps. */
-const toolsDir = () =>
-  process.env.APPDYNO_TOOLS_DIR ?? join(homedir(), 'Library/Caches/appdyno/tools');
+/** Downloaded tools: a cache of this host, the same whatever state folder a server keeps. */
+const toolsDir = () => process.env.APPDYNO_TOOLS_DIR ?? join(userDir('cache'), 'appdyno/tools');
 const toolDir = () => join(toolsDir(), `perfetto-${PERFETTO.version}`);
 const adbDir = () => join(toolsDir(), `platform-tools-${PLATFORM_TOOLS.version}`);
 /** Where a person's download of adb is. */
 export const downloadedAdb = () => join(adbDir(), 'platform-tools/adb');
-const asset = () => PERFETTO.assets[`${hostOs()}-${arch()}`];
+/** This host's build, as a release names it: `darwin-arm64`, `linux-x64`. */
+const build = () => `${hostOs()}-${arch()}`;
+const asset = () => PERFETTO.assets[build()];
 /** The folder of a release's zip, which holds its programs. */
 const folderOf = (a: { name: string }) => a.name.replace(/\.zip$/, '');
 
@@ -88,7 +103,7 @@ export function traceProcessorCheck(): Check {
       name: 'trace processor',
       ok: false,
       warn: true,
-      detail: `Perfetto has no build for ${hostOs()}-${arch()}: Android's traces are not read`,
+      detail: `Perfetto has no build for ${build()}: Android's traces are not read`,
       fix: `set APPDYNO_TRACE_PROCESSOR to a ${TRACE_PROCESSOR} ${PERFETTO.version}`,
     };
   return {
@@ -158,7 +173,16 @@ async function fetchPinned(
   try {
     const zip = join(tmp, 'download.zip');
     await writeFile(zip, data);
-    await run('unzip', ['-q', zip, program, ...notices, '-d', tmp], { timeout: 120_000 });
+    await run('unzip', ['-q', zip, program, ...notices, '-d', tmp], { timeout: 120_000 }).catch(
+      (e: unknown) => {
+        if ((e as NodeJS.ErrnoException).code !== 'ENOENT') throw e;
+        throw new DeviceError(
+          'UNSUPPORTED',
+          'this host has no unzip to unpack it',
+          'install unzip',
+        );
+      },
+    );
     await chmod(join(tmp, program), 0o755);
     for (const f of [...notices, program]) {
       await mkdir(dirname(join(dir, f)), { recursive: true });
@@ -177,7 +201,7 @@ export async function installTools(log: (s: string) => void = () => undefined): 
   const found = foundTraceProcessor();
   if (found) return found;
   const a = asset();
-  if (!a) throw new DeviceError('UNSUPPORTED', `no Perfetto build for ${hostOs()}-${arch()}`);
+  if (!a) throw new DeviceError('UNSUPPORTED', `no Perfetto build for ${build()}`);
   const dir = toolDir();
   const folder = folderOf(a);
   const bin = join(dir, folder, TRACE_PROCESSOR);
@@ -191,15 +215,15 @@ export async function installTools(log: (s: string) => void = () => undefined): 
 export async function installAdb(log: (s: string) => void = () => undefined): Promise<string> {
   const bin = downloadedAdb();
   if (existsSync(bin)) return bin;
+  const zip = PLATFORM_TOOLS.zips[build()];
+  if (!zip)
+    throw new DeviceError(
+      'UNSUPPORTED',
+      `Google's platform-tools have no build for ${build()}`,
+      "install this host's own adb, on its PATH or named by ADB",
+    );
   const notices = ['platform-tools/NOTICE.txt'];
-  await fetchPinned(
-    PLATFORM_TOOLS.url,
-    PLATFORM_TOOLS.sha256,
-    adbDir(),
-    'platform-tools/adb',
-    notices,
-    log,
-  );
+  await fetchPinned(zip.url, zip.sha256, adbDir(), 'platform-tools/adb', notices, log);
   log(`installed ${bin}`);
   return bin;
 }

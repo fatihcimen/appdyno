@@ -12,16 +12,15 @@ import {
   statSync,
   writeFileSync,
 } from 'node:fs';
-import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { DeviceError } from '@appdyno/protocol';
+import { userDir } from './host.js';
 
 const LOCK_STALE_MS = 5_000;
 const LOCK_WAIT_MS = 2_000;
 
 /** This machine's state: agent tokens, downloaded tools, measurements. */
-export const stateDir = () =>
-  process.env.APPDYNO_STATE_DIR ?? join(homedir(), 'Library/Caches/appdyno');
+export const stateDir = () => process.env.APPDYNO_STATE_DIR ?? join(userDir('state'), 'appdyno');
 
 /** Where traces are kept, and from where the prune takes them. */
 export const tracesDir = (state = stateDir()) => join(state, 'traces');
