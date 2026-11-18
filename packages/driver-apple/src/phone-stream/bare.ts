@@ -1,0 +1,204 @@
+import type { InputEvent, InspectedElement } from '@appdyno/core';
+import type { BarePhoneLink } from '../phone-stream-port.js';
+import { Audit } from './audit.js';
+import { DtxInt, greeted, type DtxClient } from './dtx.js';
+import type { IpStack } from './ipstack.js';
+import { isDict } from './keyed-archive.js';
+import { PhoneHid } from './phone-hid.js';
+import { RemoteXpc } from './remotexpc.js';
+import { HID_INDIGO, HID_UNIVERSAL, oneCapture, readServices, takeScreenshot } from './services.js';
+import { askShim, checkIn } from './shim.js';
+import { INPUT_IDLE_MS } from './stream.js';
+import type { Tunnel } from './tunnel.js';
+
+/**
+ * An iPhone driven with nothing installed on it: one tunnel held, and on it its input, its picture, its accessibility
+ * walk, its lockdown values and the app in front, each a service of the phone's own.
+ */
+
+const LOCKDOWN = 'com.apple.mobile.lockdown.remote.trusted';
+const HUB = 'com.apple.instruments.dtservicehub';
+const SERVICES = 'com.apple.instruments.server.services.';
+const DEVICE_INFO = 1;
+const APP_STATES = 2;
+/** A press within about 0.3 s of the input services opening was lost once; 1 s after, none of a long run was. */
+const INPUT_READY_MS = 1_000;
+/** What an app in front is said to be, by the phone's own notices. */
+const IN_FRONT = 'Running';
+
+/**
+ * The app in front, by the phone's notices of each app's state: the last to start running is the one. The first notice
+ * after asking lists every app as it is.
+ * shortcut: an app that goes on running behind another, as one playing sound may, would read as in front; upgrade if a
+ * notice tells front from behind.
+ */
+class FrontApp {
+  /** The processes running, the latest last. */
+  private readonly running = new Set<number>();
+  private readonly bundles = new Map<number, string>();
+
+  constructor(private readonly dtx: DtxClient) {
+    dtx.onPush = (m) => {
+      const notice = m.args.find((a) => isDict(a) && typeof a.pid === 'number');
+      if (!isDict(notice) || typeof notice.pid !== 'number') return;
+      this.running.delete(notice.pid);
+      if (notice.state_description === IN_FRONT) this.running.add(notice.pid);
+    };
+  }
+
+  static async open(stack: IpStack, port: number) {
+    const dtx = await greeted(await stack.connect(port), undefined, {
+      'com.apple.private.DTXBlockCompression': 0,
+      'com.apple.private.DTXConnection': 1,
+    });
+    const front = new FrontApp(dtx);
+    for (const [code, name] of [
+      [DEVICE_INFO, 'deviceinfo'],
+      [APP_STATES, 'mobilenotifications'],
+    ] as const)
+      await dtx.call('_requestChannelWithCode:identifier:', new DtxInt(code), SERVICES + name);
+    await dtx.callOn(APP_STATES, 'setApplicationStateNotificationsEnabled:', true);
+    return front;
+  }
+
+  /** The bundle of the app in front; undefined for none, as on the home screen. */
+  async bundle(): Promise<string | undefined> {
+    const pid = [...this.running].pop();
+    if (pid === undefined) return undefined;
+    if (!this.bundles.has(pid)) {
+      const processes = await this.dtx.callOn(DEVICE_INFO, 'runningProcesses');
+      for (const p of Array.isArray(processes) ? processes : [])
+        if (isDict(p) && typeof p.pid === 'number' && typeof p.bundleIdentifier === 'string')
+          this.bundles.set(p.pid, p.bundleIdentifier);
+    }
+    return this.bundles.get(pid);
+  }
+}
+
+type Opened = { hid: PhoneHid; close(): void };
+
+/**
+ * The input services, opened on the first input and again where the phone may have let them go with no word: a finger
+ * sent 20 s after the one before went nowhere (seen; 5 s after went through), and a screen that went dark drops what
+ * comes on connections opened before it.
+ */
+class Input {
+  private opened: Promise<Opened> | undefined;
+  private readonly last = { touch: 0, keys: 0 };
+
+  constructor(private readonly open: () => Promise<Opened>) {}
+
+  async send(e: InputEvent) {
+    // a finger and a key go by different connections, each idle on its own
+    const way = e.kind === 'touch' ? 'touch' : 'keys';
+    if (Date.now() - this.last[way] > INPUT_IDLE_MS) this.fresh();
+    this.last[way] = Date.now();
+    if (!this.opened) {
+      const opening = (this.opened = this.open());
+      opening.catch(() => {
+        if (this.opened === opening) this.opened = undefined;
+      });
+    }
+    await (await this.opened).hid.send(e);
+  }
+
+  fresh() {
+    void this.opened?.then(
+      (o) => o.close(),
+      () => undefined,
+    );
+    this.opened = undefined;
+  }
+}
+
+/** Lockdown's values over the tunnel: what the phone is, and what keyboard it types by. */
+async function lockdownValues(stack: IpStack, port: number | undefined) {
+  if (!port) throw new Error('the phone lists no lockdown service');
+  const connection = await stack.connect(port);
+  try {
+    await checkIn(connection);
+    const value = async (Domain: string | undefined, Key: string) =>
+      (await askShim(connection, { Request: 'GetValue', Key, ...(Domain && { Domain }) })).Value;
+    const number = async (Key: string) => Number(await value('com.apple.mobile.iTunes', Key));
+    const [w, h, density] = [
+      await number('ScreenWidth'),
+      await number('ScreenHeight'),
+      await number('ScreenScaleFactor'),
+    ];
+    const keyboard = await value('com.apple.international', 'Keyboard');
+    return {
+      screen: { w: w / density, h: h / density, density },
+      keyboard: typeof keyboard === 'string' ? keyboard : undefined,
+      osVersion: String(await value(undefined, 'ProductVersion')),
+      model: String(await value(undefined, 'ProductType')),
+    };
+  } finally {
+    connection.close();
+  }
+}
+
+export async function openBare(udid: string, tunnel: Tunnel): Promise<BarePhoneLink> {
+  const { stack, rsdPort } = tunnel;
+  try {
+    const services = await readServices(stack, rsdPort);
+    const facts = await lockdownValues(stack, services.ports[LOCKDOWN]);
+    const hub = services.ports[HUB];
+    if (!hub) throw new Error("the phone's developer disk image is not mounted");
+    const front = await FrontApp.open(stack, hub);
+    let ended: string | undefined;
+    stack.onEnded((why) => (ended = why));
+    const live = () => {
+      if (ended) throw new Error(`the connection to the phone ended: ${ended}`);
+    };
+    const input = new Input(async () => {
+      const port = (name: string) => {
+        const p = services.ports[name];
+        if (!p) throw new Error('the phone lists no input service');
+        return p;
+      };
+      const indigo = RemoteXpc.start(await stack.connect(port(HID_INDIGO)));
+      const universal = RemoteXpc.start(await stack.connect(port(HID_UNIVERSAL)));
+      await new Promise((r) => setTimeout(r, INPUT_READY_MS));
+      return {
+        hid: new PhoneHid(indigo, universal),
+        close: () => {
+          indigo.close();
+          universal.close();
+        },
+      };
+    });
+    return {
+      ...facts,
+      ended: () => ended,
+      front: () => (live(), front.bundle()),
+      input: (e: InputEvent) => (live(), input.send(e)),
+      freshInput: () => input.fresh(),
+      picture: () => (live(), oneCapture(udid, () => takeScreenshot(stack, services))),
+      elements: async (): Promise<InspectedElement[]> => {
+        live();
+        const audit = await Audit.open(stack, services);
+        try {
+          return (await audit.elements()).map(({ caption, identifier }) => ({
+            caption,
+            ...(identifier && { identifier }),
+          }));
+        } finally {
+          await audit.close();
+        }
+      },
+      typedValue: async () => {
+        live();
+        const audit = await Audit.open(stack, services);
+        try {
+          return await audit.focusedValue();
+        } finally {
+          await audit.close();
+        }
+      },
+      close: () => stack.close(),
+    };
+  } catch (e) {
+    stack.close();
+    throw e;
+  }
+}

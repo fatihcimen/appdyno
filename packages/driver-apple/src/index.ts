@@ -6,6 +6,7 @@ export { IosSimulatorDevice } from './simulator.js';
 export { simulatorOps } from './simulator-ops.js';
 export { Devicectl, assertPhoneUdid } from './devicectl.js';
 export { IosPhoneDevice, phoneRunnerApp } from './phone.js';
+export { IosBarePhone } from './phone-bare.js';
 export { pairPhone } from './mirror-phone.js';
 export { forgetPhone } from './wifi-paired.js';
 export { apnsKey, keepApnsKey, type ApnsKey } from './apns-key.js';

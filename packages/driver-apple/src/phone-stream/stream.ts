@@ -44,7 +44,7 @@ const SUPPORTED_FEATURES = 140n;
 const RATE_CONTROL_MS = 50;
 const LAG_RESOLUTION_MS = 5;
 const TURNS_CHECK_MS = 250;
-const INPUT_IDLE_MS = 15_000;
+export const INPUT_IDLE_MS = 15_000;
 const ALIVE_MS = 1_000;
 const WATCH_MS = 2_000;
 /** On a network: the phone's answers to `WATCH_MS` stop coming, with or without a picture. */

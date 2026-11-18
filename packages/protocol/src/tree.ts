@@ -62,5 +62,7 @@ export const Tree = z.object({
   dark: z.boolean().optional(),
   /** A window is still sliding to its place: places given are those it comes to rest at. */
   moving: z.boolean().optional(),
+  /** Its words and their places are a text scan of the screen's picture, at this level: no agent of the device read them. */
+  picture: z.enum(['accurate', 'fast']).optional(),
 });
 export type Tree = z.infer<typeof Tree>;

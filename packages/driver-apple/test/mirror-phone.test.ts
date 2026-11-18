@@ -41,6 +41,7 @@ function fake(
     processes: () => Promise.resolve([]),
     conditions: () => Promise.resolve([]),
     induce: () => Promise.resolve(undefined),
+    bare: () => Promise.reject(new Error('no phone')),
     start: vi.fn<PhoneStreamModule['start']>((_udid, _options, listener) => {
       onEvent = listener;
       return handle;

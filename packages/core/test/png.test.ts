@@ -1,7 +1,7 @@
 import { deflateSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
 import { must } from '../src/must.js';
-import { decodePng, diffImages, encodePng, paintRects, type Image } from '../src/png.js';
+import { decodePng, diffImages, encodePng, paintRects, pngChange, type Image } from '../src/png.js';
 
 const image = (w: number, h: number, channels: 3 | 4 = 3, v = 200): Image => ({
   width: w,
@@ -44,6 +44,17 @@ describe('PNG', () => {
     const back = must(decodePng(png), 'a PNG');
     expect([back.width, back.height, back.channels]).toEqual([2, 1, 4]);
     expect([...back.data]).toEqual([0x12, 0x56, 0x9a, 0xff, 0x13, 0x57, 0x9b, 0xff]);
+  });
+
+  it('counts the stored bytes two pictures differ by, and none of different sizes', () => {
+    const a = image(6, 5);
+    const b = image(6, 5);
+    b.data[3 * 7] = 10;
+    expect(pngChange(encodePng(a), encodePng(a))).toBe(0);
+    // one byte of one pixel, stored with no filter: one byte
+    expect(pngChange(encodePng(a), encodePng(b))).toBe(1);
+    expect(pngChange(encodePng(a), encodePng(image(5, 6)))).toBe(Infinity);
+    expect(pngChange(encodePng(a), Buffer.from('not a picture'))).toBe(Infinity);
   });
 
   it('paints a rect, cut to the image', () => {

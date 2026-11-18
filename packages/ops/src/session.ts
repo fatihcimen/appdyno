@@ -244,6 +244,13 @@ export class Session {
   async seen(tree: Tree, again = () => this.device.tree()): Promise<Screen> {
     const worded = (x: Screen) => x.list.some((e) => e.label);
     let screen = this.screenOf(tree);
+    // a device that reads its screen by the picture alone has read it already
+    if (tree.picture) {
+      this.wordless = true;
+      this.pictureFailed = undefined;
+      this.pictureLevel = tree.picture;
+      return screen;
+    }
     // a screen on its way in, as a sheet or a page that loads, has no words for a moment where the last had: its
     // picture would be read in the middle of the move, and give words with no control to touch
     if (!worded(screen) && !this.wordless) {

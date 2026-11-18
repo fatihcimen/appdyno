@@ -1,0 +1,111 @@
+import { beforeAll, describe, expect, it } from 'vitest';
+import { IPHONE, onIphone, type Call } from './helpers.js';
+import { Devicectl, IosBarePhone, iphoneProvider, sleep as pause } from './workspace.js';
+
+/**
+ * Our own iPhone on iOS 27 (APPDYNO_IPHONE_UDID, the fixture from APPDYNO_IPHONE_FIXTURE_APP) driven with nothing
+ * installed: read by its picture, touched and typed into by its input services, through the tools a client calls. No
+ * runner is installed for it, before or after.
+ */
+const APP = 'dev.appdyno.fixture';
+const RUNNER = 'dev.appdyno.Runner.xctrunner';
+
+describe.runIf(IPHONE)('an iPhone driven with nothing installed', () => {
+  let call: Call;
+  const runnerOn = async () => (await new Devicectl(IPHONE).app(RUNNER)) !== undefined;
+  const open = async (screen: string) => {
+    await call('manage_app', { action: 'stop' });
+    await call('open_link', { url: `appdyno-fixture://open/${screen}` });
+  };
+
+  beforeAll(async () => {
+    expect(await runnerOn()).toBe(false);
+    const provider = { ...iphoneProvider(), open: (serial: string) => new IosBarePhone(serial) };
+    call = (await onIphone(APP, provider)).call;
+    return async () => {
+      await call('manage_app', { action: 'stop' }).catch(() => undefined);
+    };
+  }, 120_000);
+
+  it('reads the screen by its picture, with the ids the walk gives its words, and says the places are near', async () => {
+    await call('manage_app', { action: 'stop' });
+    await call('launch_app');
+    const r = await call('read_screen');
+    expect(r.text).toMatch(/"Form"/);
+    expect(r.text).toContain('read from the picture');
+  }, 60_000);
+
+  it('taps by the id the walk gives words, at their place, and settles on the page they open', async () => {
+    const r = await call('tap_screen', { selector: { id: 'open_form' } });
+    expect(r.error).toBe(false);
+    expect(r.text).toContain('Enter your details');
+  }, 60_000);
+
+  it('types Turkish letters true by the keys of the phone layout, read back from the field', async () => {
+    await open('turkish');
+    const text = 'Iğdır ılık şiş öğütücü çiçek';
+    const r = await call('type_text', { text, selector: { text: 'Yazı' } });
+    expect(r.error).toBe(false);
+    expect(r.text).not.toContain('holds other text');
+    expect(r.text).not.toContain('not read back');
+    expect((await call('read_screen')).text).toContain(`Yazılan: ${text}`);
+  }, 90_000);
+
+  it("taps a name the scan reads without its mark, by the walk's words", async () => {
+    const r = await call('tap_screen', { selector: { text: 'İptal' } });
+    expect(r.error, r.text).toBe(false);
+    expect((await call('read_screen')).text).toContain('Basılan: İptal');
+  }, 60_000);
+
+  it('swipes a list on', async () => {
+    await open('list');
+    const r = await call('swipe_screen', { direction: 'up' });
+    expect(r.error).toBe(false);
+    expect(r.text).not.toContain('"Product 1"');
+    expect(r.text).toMatch(/"Product (1[0-9]|[2-9][0-9])"/);
+  }, 60_000);
+
+  it("answers the app's alert by its button's words", async () => {
+    await open('dialog');
+    const asked = await call('tap_screen', { selector: { text: 'Open dialog' } });
+    expect(asked.text).toContain('Emin misiniz?');
+    await call('tap_screen', { selector: { text: 'OK' } });
+    expect((await call('read_screen')).text).toContain('Confirmed');
+  }, 60_000);
+
+  it('wakes a dark screen and opens its lock screen to read it, as no passcode asks, and taps after', async () => {
+    await call('manage_app', { action: 'stop' });
+    await call('launch_app');
+    const phone = new IosBarePhone(IPHONE);
+    try {
+      await phone.key('lock', { settle: false });
+      await pause(2_000);
+      expect((await phone.tree({ asItIs: true })).dark).toBe(true);
+    } finally {
+      await phone.stopAgent();
+    }
+    expect((await call('read_screen')).text).toContain('"Form"');
+    const r = await call('tap_screen', { selector: { id: 'open_form' } });
+    expect(r.text).toContain('Enter your details');
+  }, 90_000);
+
+  it('presses home, and the home screen is in front', async () => {
+    await call('launch_app');
+    const r = await call('press_key', { key: 'home' });
+    expect(r.error).toBe(false);
+    expect((await call('read_screen')).text).toContain('foreground: com.apple.springboard');
+  }, 60_000);
+
+  it('refuses what only the runner does, naming the command that builds it', async () => {
+    const phone = new IosBarePhone(IPHONE);
+    try {
+      await expect(phone.audit()).rejects.toMatchObject({
+        code: 'UNSUPPORTED',
+        hint: expect.stringContaining('appdyno ios build') as unknown,
+      });
+    } finally {
+      await phone.stopAgent();
+    }
+    expect(await runnerOn()).toBe(false);
+  }, 60_000);
+});

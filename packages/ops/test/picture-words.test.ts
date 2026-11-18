@@ -117,6 +117,28 @@ describe('a screen with no words in its tree', () => {
   });
 });
 
+describe("a device that reads its screen by the picture's words itself", () => {
+  it('says so, at the level it read them, and reads no picture of its own', async () => {
+    let reads = 0;
+    const { call, device } = await connect('scanned', () => {
+      reads++;
+      return Promise.resolve([]);
+    });
+    const tree = device.tree.bind(device);
+    device.tree = async (...args) => ({ ...(await tree(...args)), picture: 'fast' as const });
+    const r = await call('read_screen');
+    expect(r.text).toContain('"Giriş yap"');
+    expect(r.text).toContain('read from the picture');
+    expect(r.text).toContain('letters outside English');
+    expect(reads).toBe(0);
+  });
+});
+
+SCREENS.scanned = [
+  { c: 'android.view.View', b: [0, 0, 1080, 2400] },
+  { c: 'PictureText', t: 'Giriş yap', b: [100, 200, 400, 260] },
+];
+
 describe('a screen with words in its tree', () => {
   it('takes no picture for them', async () => {
     let reads = 0;

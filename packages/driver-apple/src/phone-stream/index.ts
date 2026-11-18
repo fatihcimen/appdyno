@@ -14,6 +14,7 @@ import { ConditionInducer } from './conditions.js';
 import { LiveReader, NO_HUB, unreadable } from './live.js';
 import { followLog } from './log-relay.js';
 import { listProcesses, oneCapture, readServices, takeScreenshot } from './services.js';
+import { openBare } from './bare.js';
 import { openTunnel, PhoneRefusal, readPairRecord } from './tunnel.js';
 import type { ToWorker } from './stream-thread.js';
 import { isPaired, openWifiTunnel, pairOnCable, portOnWifi, wifiCheck } from './wifi.js';
@@ -301,5 +302,6 @@ const phoneStream: PhoneStreamModule = {
   onWifi,
   portOnWifi,
   pair: pairOnCable,
+  bare: async (udid: string) => openBare(udid, await tunnelTo(udid)),
 };
 export default phoneStream;

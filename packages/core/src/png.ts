@@ -6,6 +6,51 @@ export type Image = { width: number; height: number; channels: 3 | 4; data: Uint
 
 const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 
+/** A PNG's rows as stored: each a filter byte, then the filtered bytes. Null for what `decodePng` cannot read. */
+function storedRows(buf: Buffer) {
+  if (buf.length < 33 || !buf.subarray(0, 8).equals(PNG)) return null;
+  let p = 8;
+  let width = 0;
+  let height = 0;
+  let c: 3 | 4 | undefined;
+  let sample = 1;
+  const idat: Buffer[] = [];
+  while (p + 8 <= buf.length) {
+    const len = buf.readUInt32BE(p);
+    const type = buf.toString('latin1', p + 4, p + 8);
+    const data = buf.subarray(p + 8, p + 8 + len);
+    if (type === 'IHDR') {
+      width = data.readUInt32BE(0);
+      height = data.readUInt32BE(4);
+      const [depth, color, , , interlace] = data.subarray(8, 13);
+      if ((depth !== 8 && depth !== 16) || interlace !== 0 || (color !== 2 && color !== 6))
+        return null;
+      c = color === 6 ? 4 : 3;
+      sample = depth / 8;
+    } else if (type === 'IDAT') idat.push(data);
+    else if (type === 'IEND') break;
+    p += 12 + len;
+  }
+  if (!c || width === 0 || height === 0 || width * height > 16e6) return null;
+  const stride = width * c * sample;
+  const raw = inflateSync(Buffer.concat(idat), { maxOutputLength: height * (stride + 1) });
+  if (raw.length < height * (stride + 1)) return null;
+  return { width, height, c, sample, stride, raw };
+}
+
+/**
+ * How many stored bytes two PNGs of one size differ by, with nothing decoded: a few changed pixels change a few bytes (a
+ * filter takes the pixel left and the one above), and an iPhone's picture is compared in a fraction of its decode's time.
+ * Infinity where their sizes or forms differ, or either is not one `decodePng` reads.
+ */
+export function pngChange(a: Buffer, b: Buffer): number {
+  const [x, y] = [storedRows(a), storedRows(b)];
+  if (!x || x.raw.length !== y?.raw.length || x.width !== y.width || x.c !== y.c) return Infinity;
+  let n = 0;
+  for (let i = 0; i < x.raw.length; i++) if (x.raw[i] !== y.raw[i]) n++;
+  return n;
+}
+
 /**
  * PNG screenshots as pixels (zlib and the five row filters, no dependency). 16 bits a sample, as an iPhone's own screenshot
  * is, come out as their high byte.
@@ -13,35 +58,11 @@ const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
  */
 export function decodePng(buf: Buffer): Image | null {
   try {
-    if (buf.length < 33 || !buf.subarray(0, 8).equals(PNG)) return null;
-    let p = 8;
-    let width = 0;
-    let height = 0;
-    let c: 3 | 4 | undefined;
-    let sample = 1;
-    const idat: Buffer[] = [];
-    while (p + 8 <= buf.length) {
-      const len = buf.readUInt32BE(p);
-      const type = buf.toString('latin1', p + 4, p + 8);
-      const data = buf.subarray(p + 8, p + 8 + len);
-      if (type === 'IHDR') {
-        width = data.readUInt32BE(0);
-        height = data.readUInt32BE(4);
-        const [depth, color, , , interlace] = data.subarray(8, 13);
-        if ((depth !== 8 && depth !== 16) || interlace !== 0 || (color !== 2 && color !== 6))
-          return null;
-        c = color === 6 ? 4 : 3;
-        sample = depth / 8;
-      } else if (type === 'IDAT') idat.push(data);
-      else if (type === 'IEND') break;
-      p += 12 + len;
-    }
-    if (!c || width === 0 || height === 0 || width * height > 16e6) return null;
+    const rows = storedRows(buf);
+    if (!rows) return null;
+    const { width, height, c, sample, stride, raw } = rows;
     // a filter works on bytes, a pixel back: the pixel's bytes, whatever a sample's depth
     const pixel = c * sample;
-    const stride = width * pixel;
-    const raw = inflateSync(Buffer.concat(idat), { maxOutputLength: height * (stride + 1) });
-    if (raw.length < height * (stride + 1)) return null;
     const out = new Uint8Array(height * stride);
     const left = (dst: number, x: number) =>
       x >= pixel ? must(out[dst + x - pixel], 'a byte') : 0;

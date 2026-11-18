@@ -53,6 +53,32 @@ export type PhoneLogLine = {
 /** A process on the phone, as its own list names it. */
 export type PhoneProcess = { processIdentifier: number; executable?: string };
 
+/** A phone driven with nothing installed on it: one connection held, until closed or the phone goes. */
+export type BarePhoneLink = {
+  /** In points, as a touch is given. */
+  screen: { w: number; h: number; density: number };
+  /** The keyboard the phone types by, as lockdown names it: `tr_TR@sw=Turkish-Q;hw=Automatic`. */
+  keyboard: string | undefined;
+  osVersion: string;
+  /** The phone's product type, as `iPhone14,3`. */
+  model: string;
+  /** Why the connection ended, once it has. */
+  ended(): string | undefined;
+  /** The app in front, by the phone's own notices; undefined for none, as on the home screen. */
+  front(): Promise<string | undefined>;
+  /** A touch, a key or a button, in the order given. */
+  input(e: InputEvent): Promise<void>;
+  /** Input opened anew for the next event, as a screen that went dark drops what comes on the old. */
+  freshInput(): void;
+  /** The screen, a PNG. */
+  picture(): Promise<Buffer>;
+  /** The accessibility service's walk of the screen. */
+  elements(): Promise<InspectedElement[]>;
+  /** What the field being typed in holds, where the walk reaches it and it is not secure. */
+  typedValue(): Promise<string | undefined>;
+  close(): void;
+};
+
 export type PhoneStreamModule = {
   /** The screen by the phone's own service, with no stream and nothing on the phone: a PNG, the one form it gives. */
   screenshot(udid: string): Promise<Buffer>;
@@ -99,4 +125,6 @@ export type PhoneStreamModule = {
   ): PhoneStreamHandle;
   /** Makes this Mac's own pairing for Wi-Fi, which a person accepts on the phone. */
   pair(udid: string, say: (words: string) => void): Promise<void>;
+  /** The phone, to be driven with nothing installed on it. */
+  bare(udid: string): Promise<BarePhoneLink>;
 };

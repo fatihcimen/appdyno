@@ -74,8 +74,10 @@ describe('what this folder must never do', () => {
       }
     }
     // RSDCheckin says who calls a service on our own tunnel: it asks lockdown nothing; StartActivity asks the log relay
-    // for one process's lines, and changes nothing
+    // for one process's lines, and changes nothing; GetValue reads what lockdown says of the phone (its screen, its
+    // keyboard), and writes nothing
     expect([...asked].sort()).toEqual([
+      'GetValue',
       'QueryType',
       'RSDCheckin',
       'StartActivity',

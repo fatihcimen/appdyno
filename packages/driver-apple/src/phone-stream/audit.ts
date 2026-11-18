@@ -140,15 +140,24 @@ export class Audit {
   /** The field being typed in, by its traits: reads the whole screen, so only when it matters. */
   private editing() {
     return this.inspecting(async () => {
-      let editing: { traits: number; name: string } | undefined;
+      let editing: { traits: number; name: string; value: Archived | undefined } | undefined;
       await this.walk(async (element) => {
         const traits = valueOf(await this.read(element.token, 'Traits'));
         if (typeof traits !== 'number' || !isEditing(traits)) return false;
-        editing = { traits, name: element.identifier ?? element.caption };
+        const value = valueOf(await this.read(element.token, 'Value'));
+        editing = { traits, name: element.identifier ?? element.caption, value };
         return true;
       });
       return editing;
     });
+  }
+
+  /** What the field being typed in holds; undefined with none, or a secure one, which keeps it. */
+  async focusedValue() {
+    const field = await this.editing();
+    return field && !isSecure(field.traits) && typeof field.value === 'string'
+      ? field.value
+      : undefined;
   }
 
   async secureFocused() {
