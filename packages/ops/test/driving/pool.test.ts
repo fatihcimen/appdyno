@@ -120,6 +120,23 @@ describe('a pool name', () => {
     expect(listed.text).toContain('emulator-5560 device  (emulator, pool) ← selected');
   });
 
+  it('leases a device of its own for each name given with as, the same one for a name asked again', async () => {
+    const { call } = server();
+    const one = await call('use_device', { device: 'pool:android', as: 'one' });
+    const two = await call('use_device', { device: 'pool:android', as: 'two' });
+    expect([one.data.serial, two.data.serial]).toEqual(['emulator-5560', 'emulator-5562']);
+    expect((await call('use_device', { device: 'pool:android', as: 'one' })).data.serial).toBe(
+      'emulator-5560',
+    );
+    expect((await call('use_device', { device: 'pool', as: 'two' })).text.split('\n')[0]).toBe(
+      'INVALID_ARGUMENT: two holds emulator-5562 already',
+    );
+    expect([holder('emulator-5560')?.pid, holder('emulator-5562')?.pid]).toEqual([
+      process.pid,
+      process.pid,
+    ]);
+  });
+
   it('waits in line with every pool device held, first come first, saying its place', async () => {
     heldElsewhere('emulator-5560');
     const other = heldElsewhere('emulator-5562');

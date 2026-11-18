@@ -288,6 +288,31 @@ describe('run_steps on several devices', () => {
   });
 });
 
+describe('calls sent at once', () => {
+  it('each act on the device it names, whichever is queued behind the other', async () => {
+    const { call, device } = devicesOf(['A', 'B']);
+    await call('use_device', { device: 'A', as: 'ios' });
+    await call('use_device', { device: 'B', as: 'android' });
+    const screens = () => [device('A').screen, device('B').screen];
+    await Promise.all([
+      call('tap_screen', { selector: { text: 'Form' }, device: 'android' }),
+      call('tap_screen', { selector: { text: 'Form' } }),
+    ]);
+    expect(screens()).toEqual(['form', 'form']);
+    await Promise.all([
+      call('tap_screen', { selector: { text: 'Gönder' } }),
+      call('tap_screen', { selector: { text: 'Gönder' }, device: 'B' }),
+    ]);
+    expect(screens()).toEqual(['sent', 'sent']);
+    // reads run beside the actions, each on its own device
+    const [a, b] = await Promise.all([
+      call('read_screen', { device: 'ios' }),
+      call('read_screen', { device: 'android' }),
+    ]);
+    expect([a.text.includes('Gönderildi'), b.text.includes('Gönderildi')]).toEqual([true, true]);
+  });
+});
+
 describe('run_steps refused at a step', () => {
   it('says what the steps before it did, where a use_device step held its device by another name', async () => {
     const { call, device } = devicesOf(['A', 'B']);
