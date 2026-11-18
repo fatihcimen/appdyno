@@ -62,6 +62,7 @@ describe('appdyno test, of runs that are already there', () => {
         throw new Error('a context was opened');
       },
       (line) => errors.push(line),
+      [],
     );
   beforeEach(() => {
     dir = mkdtempSync(join(tmpdir(), 'appdyno-test-command-'));

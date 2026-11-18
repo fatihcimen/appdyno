@@ -1,0 +1,257 @@
+import { spawn } from 'node:child_process';
+import { existsSync, readdirSync, rmSync } from 'node:fs';
+import { loadavg } from 'node:os';
+import { join } from 'node:path';
+import { createInterface } from 'node:readline';
+import { mergeRecords, verdictOf, type RunCase, type RunRecord } from '@appdyno/flows';
+import type { ServerContext } from '../context.js';
+import { isPoolName } from '../pool.js';
+import { ToolError } from '../tool.js';
+import { laneDir, lanesOf, queuesOf, takenDir } from './lane.js';
+import type { FlowRunner } from './runner.js';
+import { readRun } from './share.js';
+import { fileRunner } from './test-file.js';
+import { contentsOf, rerunOf } from './test-record.js';
+import { checkTest, endOf, planOf, recordOf, runTests, type TestOptions } from './test-run.js';
+
+type LaneRun = TestOptions & { parallel: NonNullable<TestOptions['parallel']> };
+
+/** The folder of a parallel run's measured files, beside its lanes'. */
+const MEASURED = 'measured';
+
+/** How often the run looks at the host's load while its lanes run. */
+const LOOK_MS = 5_000;
+
+/** How a lane ended: the device it asked for, its record where it wrote one, and its process's exit. */
+type Ended = { k: number; device: string | undefined; code: number | null; record?: RunRecord };
+
+const recordIn = (dir: string) => {
+  try {
+    return readRun(dir);
+  } catch {
+    // a lane killed before its first file, or as it wrote: what it left is said by the run's not-run files
+    return undefined;
+  }
+};
+
+/**
+ * Lane `k` of `n`: `appdyno test` on its one device in a process of its own, with the run's words. Its lines are said
+ * whole, each under its device's name, as several lanes' lines come between each other's.
+ */
+function startLane(o: LaneRun, k: number, n: number, device: string | undefined, tag?: string) {
+  const log = o.log ?? (() => undefined);
+  const [program = '', ...args] = o.parallel.command;
+  const child = spawn(
+    program,
+    [
+      ...args,
+      ...[
+        '--lane',
+        `${String(k)}/${String(n)}`,
+        '--artifacts',
+        laneDir(o.artifacts, k),
+        '--no-report',
+      ],
+      ...(device ? ['--device', device] : []),
+      ...(o.eachDevice ? ['--each-device'] : []),
+      ...(tag ? ['--measure-tag', tag] : []),
+      ...o.parallel.words,
+    ],
+    { stdio: ['ignore', 'pipe', 'pipe'] },
+  );
+  // a pool's lane is named by the device it leased once it says which, as it does before its files: `[lane 2] A1:`
+  let name = device && !isPoolName(device) ? device : `lane ${String(k)}`;
+  const say = (line: string) => log(`[${name}] ${line}`);
+  createInterface({ input: child.stdout }).on('line', (line) => {
+    say(line);
+    if (/^\S+:$/.test(line)) name = line.slice(0, -1);
+  });
+  createInterface({ input: child.stderr }).on('line', say);
+  return new Promise<Ended>((done) => {
+    const ended = (code: number | null) => {
+      const record = recordIn(laneDir(o.artifacts, k));
+      done({ k, device, code, ...(record && { record }) });
+    };
+    child.on('error', (e) => {
+      say(e.message);
+      ended(null);
+    });
+    child.on('close', ended);
+  });
+}
+
+/** A part's record, its files named under its folder in the run's, and as no shard: the run is the shard. */
+function under(dir: string, r: RunRecord): RunRecord {
+  const { shard: _shard, ...rest } = r;
+  return {
+    ...rest,
+    cases: r.cases.map((c) => ({
+      ...c,
+      attempts: c.attempts.map((a) => ({
+        ...a,
+        evidence: Object.fromEntries(
+          Object.entries(a.evidence).map(([kind, file]) => [kind, join(dir, file)]),
+        ),
+      })),
+    })),
+  };
+}
+
+/**
+ * The lanes' files that no lane ran to its end: each not run, on the device of the lane that took it and ended while it
+ * ran it, or else on a device of the lanes that would have shared it. With `--each-device`, a lane's every file on its
+ * device.
+ */
+async function unrun(
+  ctx: ServerContext,
+  runner: FlowRunner,
+  o: LaneRun,
+  ended: Ended[],
+  reasons: string[],
+): Promise<RunCase[]> {
+  const { files, labelOf } = planOf({ ...o, iterations: undefined });
+  const queues = queuesOf(o.artifacts);
+  const groups: {
+    devices: string[];
+    takerOf?: (i: number) => { lane: number; serial: string } | undefined;
+  }[] = o.eachDevice
+    ? ended.map((e) => ({ devices: [e.record?.devices[0]?.serial ?? e.device ?? 'device'] }))
+    : queues.length > 0
+      ? queues.map((q) => ({ devices: q.serials, takerOf: q.takerOf }))
+      : // no lane opened a device, to take a file with
+        [{ devices: [ended[0]?.device ?? 'device'] }];
+  const cases = ended.flatMap((e) => e.record?.cases ?? []);
+  const run = fileRunner(ctx, runner, o, o.log ?? (() => undefined));
+  const left: RunCase[] = [];
+  for (const g of groups)
+    for (const [i, file] of files.entries()) {
+      const label = labelOf(file);
+      if (cases.some((c) => c.label === label && g.devices.includes(c.device))) continue;
+      const taker = g.takerOf?.(i);
+      const device = taker?.serial ?? g.devices[0] ?? 'device';
+      const why = taker
+        ? `its lane, lane ${String(taker.lane)} on ${taker.serial}, ended while it ran it`
+        : `no lane ran it: ${reasons.join('; ') || 'its lanes had ended'}`;
+      left.push({
+        device,
+        file,
+        label,
+        ...(await run(undefined, new Error(why), file, label, '', (f) => f)),
+        start: { changed: {} },
+        ...rerunOf(file, device, o),
+      });
+    }
+  return left;
+}
+
+/** Each lane's device, files and wait in line, and the host's load over the lanes: what makes a slow run explainable. */
+function summaryOf(ended: Ended[], load: { start: number; peak: number }) {
+  const at = (n: number) => n.toFixed(1);
+  return [
+    ...ended.map(({ k, device, code, record: r }) => {
+      const d = r?.devices[0];
+      const waited = r?.cases.find((c) => c.queuedMs !== undefined)?.queuedMs ?? 0;
+      const ran = `${String(r?.cases.length ?? 0)} files${waited >= 1_000 ? `, waited ${String(Math.round(waited / 1_000))} s in line` : ''}`;
+      const what = !r ? `left no record (exit ${String(code)})` : d ? ran : `opened none`;
+      return `lane ${String(k)}: ${d?.serial ?? device ?? 'device'}, ${what}`;
+    }),
+    `host load ${at(load.start)} at the start, ${at(load.peak)} at the peak, ${at(loadavg()[0] ?? 0)} at the end`,
+  ];
+}
+
+/**
+ * `files` in lanes, a child process each on a device of its own, so that a lane's crash, agent and command queue are
+ * its own. The lanes of one platform share the files, each taking the next as it is free, unless `eachDevice`. With
+ * `iterations`, the files that hold the measure tag (`perf` unless given) are measured once every lane has ended, one
+ * device at a time, with the host to themselves. The lanes' records and the measured files' are one record in the run's
+ * folder, with one verdict, in which a file no lane ran to its end is not run, and a lane that opened no device fails
+ * the run.
+ */
+export async function runLanes(ctx: ServerContext, runner: FlowRunner, o: LaneRun) {
+  checkTest(o);
+  if (ctx.options.updateBaselines)
+    throw new ToolError(
+      'a parallel run does not save baselines: two lanes would write one file',
+      'INVALID_ARGUMENT',
+      'save them in a run of one device, without --parallel',
+    );
+  const lanes = o.devices.length > 0 ? lanesOf(o.devices) : [undefined];
+  const twice = lanes.find((d, k) => d && !isPoolName(d) && lanes.indexOf(d) !== k);
+  if (twice)
+    throw new ToolError(`${twice} is named twice: a device is one lane`, 'INVALID_ARGUMENT');
+  if (o.eachDevice && lanes.some((d) => d && isPoolName(d)))
+    throw new ToolError(
+      "--each-device runs every file on each device: a pool's devices are alike, so name the devices",
+      'INVALID_ARGUMENT',
+    );
+  const log = o.log ?? (() => undefined);
+  const base = recordOf(ctx, o);
+  const tag = o.iterations ? (o.measureTag ?? 'perf') : undefined;
+  // what an earlier run left in the folder would be read as this one's
+  for (const f of existsSync(o.artifacts) ? readdirSync(o.artifacts) : [])
+    if (/^(lane-\d+|\.taken|measured)$/.test(f))
+      rmSync(join(o.artifacts, f), { recursive: true, force: true });
+  const load = { start: loadavg()[0] ?? 0, peak: loadavg()[0] ?? 0 };
+  const look = setInterval(() => (load.peak = Math.max(load.peak, loadavg()[0] ?? 0)), LOOK_MS);
+  let ended: Ended[] = [];
+  try {
+    // a part with no file to run in lanes starts none
+    if (planOf({ ...o, measureTag: tag, iterations: undefined }).files.length > 0)
+      ended = await Promise.all(lanes.map((d, k) => startLane(o, k + 1, lanes.length, d, tag)));
+  } finally {
+    clearInterval(look);
+  }
+  const measuring = tag ? planOf({ ...o, measureTag: tag }).files : [];
+  if (tag && measuring.length === 0)
+    log(`--measure: no file holds the tag ${tag}, so none is measured`);
+  let measured: RunRecord | undefined;
+  if (tag && measuring.length > 0) {
+    log(`measuring the ${String(measuring.length)} files tagged ${tag}, one device at a time:`);
+    const { parallel: _lanes, prBody: _pr, ...apart } = o;
+    measured = (
+      await runTests(ctx, runner, {
+        ...apart,
+        measureTag: tag,
+        devices: [...new Set(lanes.flatMap((d) => d ?? []))],
+        artifacts: join(o.artifacts, MEASURED),
+        junit: join(o.artifacts, MEASURED, 'junit.xml'),
+        report: false,
+        log: (line) => log(`[${MEASURED}] ${line}`),
+      })
+    ).record;
+  }
+  const parts = [
+    ...ended.flatMap((e) => (e.record ? [under(`lane-${String(e.k)}`, e.record)] : [])),
+    ...(measured ? [under(MEASURED, measured)] : []),
+  ];
+  const merged = mergeRecords([base, ...parts], { allowMixed: true });
+  // a lane that ran nothing of what it was there for: none of its platform's files may have run
+  const reasons = ended.flatMap((e) =>
+    !e.record
+      ? [`lane ${String(e.k)} left no record (exit ${String(e.code)})`]
+      : e.record.devices.length === 0 && e.record.cases.length === 0
+        ? e.record.why
+        : [],
+  );
+  const cases = [...merged.cases, ...(await unrun(ctx, runner, o, ended, reasons))];
+  // the lanes' marks were for them alone
+  rmSync(takenDir(o.artifacts), { recursive: true, force: true });
+  const tools = Object.assign({}, ...parts.map((p) => p.host.tools ?? {})) as Record<
+    string,
+    string
+  >;
+  const r: RunRecord = {
+    ...merged,
+    ...verdictOf(cases, { failOnFlaky: o.failOnFlaky === true, also: reasons }),
+    ...(o.shard && { shard: o.shard }),
+    host: { ...merged.host, ...(Object.keys(tools).length > 0 && { tools }) },
+    // a device the lanes and the measured files both ran on is one device
+    devices: merged.devices.filter(
+      (d, k, all) => all.findIndex((x) => x.serial === d.serial) === k,
+    ),
+    cases,
+    contents: contentsOf(o.artifacts, cases, ctx.policy.secrets.length),
+  };
+  for (const line of ended.length > 0 ? summaryOf(ended, load) : []) log(line);
+  return endOf(r, o, log);
+}

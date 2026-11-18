@@ -48,6 +48,8 @@ A command that loses data asks on its terminal first, as [Tools](tools.md#what-a
 
 `test` takes `--shard i/n` to run one part of the files in a CI job, the same parts on every machine, and `--timings file` to balance the parts by what each file took on an earlier run: see [Splitting a run across CI jobs](../guides/flows.md#splitting-a-run-across-ci-jobs).
 
+`test --parallel` runs the files in lanes, a process and a device each, and ends in one verdict: `--device pool:ios:3` is three lanes on devices of the pool, `--each-device` runs every file on each device, and with `--measure` the files tagged `perf` (`--measure-tag T`) are measured after the lanes, one device at a time: see [Running in lanes](../guides/flows.md#running-in-lanes).
+
 `test` and every tool command take `--device pool:ios`, `pool:android` or `pool`: a free device of appdyno's pool, leased as [`use_device`](tools.md#sharing-a-device) leases one, and waited for in line up to 300 s. `--wait S` gives that wait in seconds, and makes a device named by its serial that another process holds wait as long, where without it that one is refused at once. Each change of place in line is a line on stderr.
 
 `test` takes `--fail-on-flaky` beside `--retries N`: a run with a file that passed only on a retry exits 1 and names each in its last line, where it exits 0 without the flag; see [Flows](../guides/flows.md#retries).

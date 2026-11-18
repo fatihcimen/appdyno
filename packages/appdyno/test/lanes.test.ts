@@ -1,0 +1,181 @@
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { DEFAULT_POLICY, RunRecord, ServerContext } from '@appdyno/ops';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { testCommand } from '../src/test-command.js';
+import { childFile } from './child-file.js';
+
+let child: string;
+
+beforeAll(async () => {
+  child = await childFile(
+    'test/lane.child.ts',
+    join(mkdtempSync(join(tmpdir(), 'appdyno-lane-')), 'lane.mjs'),
+  );
+});
+
+describe('a parallel run', () => {
+  let dir: string;
+  let flows: string;
+  let out: string[];
+  /** `appdyno test --parallel` with lanes that are processes of the fake lane: its record. */
+  const run = async (...words: string[]) => {
+    const artifacts = join(dir, 'artifacts');
+    const code = await testCommand(
+      [flows, '--parallel', '--artifacts', artifacts, ...words],
+      () => new ServerContext(DEFAULT_POLICY, [], { tool: 'appdyno test', app: 'dev.app' }),
+      (line) => out.push(line),
+      [process.execPath, child],
+    );
+    const record = RunRecord.parse(JSON.parse(readFileSync(join(artifacts, 'run.json'), 'utf8')));
+    return { code, record, artifacts };
+  };
+  const flow = (name: string, text: string) =>
+    writeFileSync(join(flows, name), `app dev.app\n${text}\n`);
+  beforeEach(() => {
+    dir = mkdtempSync(join(tmpdir(), 'appdyno-lanes-'));
+    flows = join(dir, 'flows');
+    mkdirSync(flows);
+    vi.stubEnv('APPDYNO_STATE_DIR', join(dir, 'state'));
+    out = [];
+    vi.spyOn(console, 'log').mockImplementation((line: string) => out.push(line));
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllEnvs();
+  });
+
+  it('runs each file once across its lanes, says their lines whole under each device, and merges one verdict', async () => {
+    for (const name of ['a.flow', 'b.flow', 'c.flow', 'd.flow'])
+      flow(name, 'assert text="Ana sayfa"');
+    flow('e.flow', 'assert text="Yok" timeoutMs=200');
+    const { code, record, artifacts } = await run(
+      '--device',
+      'emulator-5554',
+      '--device',
+      'emulator-5556',
+    );
+    expect(code).toBe(1);
+    expect(record.cases.map((c) => c.label).sort()).toEqual([
+      'a.flow',
+      'b.flow',
+      'c.flow',
+      'd.flow',
+      'e.flow',
+    ]);
+    expect(record).toMatchObject({ verdict: 'FAIL', why: ['1 failed'] });
+    expect(record.command).toEqual(expect.arrayContaining(['--parallel']));
+    expect(record.devices.map((d) => [d.serial, d.lane]).sort()).toEqual([
+      ['emulator-5554', 1],
+      ['emulator-5556', 2],
+    ]);
+    // a lane's evidence is under its folder, and the run's record names it there
+    const failed = record.cases.find((c) => c.label === 'e.flow');
+    const lane = record.devices.find((d) => d.serial === failed?.device)?.lane;
+    expect(failed?.attempts[0]?.evidence.tree).toBe(
+      `lane-${String(lane)}/${String(failed?.device)}/e.flow/tree.json`,
+    );
+    expect(
+      readFileSync(join(artifacts, String(failed?.attempts[0]?.evidence.tree)), 'utf8'),
+    ).toContain('Ana sayfa');
+    // every line of a lane is whole, under the device it ran on
+    const laneLines = out.filter((l) => l.startsWith('['));
+    expect(laneLines.some((l) => /^\[emulator-555[46]\] {3}ok {3}a\.flow /.test(l))).toBe(true);
+    expect(laneLines.every((l) => /^\[(emulator-555[46])\] /.test(l))).toBe(true);
+    expect(out).toEqual(
+      expect.arrayContaining([expect.stringMatching(/^lane 1: emulator-5554, \d files$/)]),
+    );
+    expect(out.at(-1)).toBe('4 passed, 0 flaky, 1 failed');
+  });
+
+  it("leaves a dead lane's untaken files to the others, and the one it ran not run", async () => {
+    for (const name of ['a.flow', 'c.flow', 'd.flow']) flow(name, 'assert text="Ana sayfa"');
+    flow('b.flow', 'open_link "app://die"');
+    const { code, record } = await run('--device', 'emulator-5554', '--device', 'emulator-5556');
+    expect(code).toBe(1);
+    expect(record.cases.map((c) => [c.label, c.outcome]).sort()).toEqual([
+      ['a.flow', 'passed'],
+      ['b.flow', 'not_run'],
+      ['c.flow', 'passed'],
+      ['d.flow', 'passed'],
+    ]);
+    const dead = record.cases.find((c) => c.label === 'b.flow');
+    expect(dead?.attempts[0]?.failure?.message).toMatch(
+      new RegExp(`^its lane, lane [12] on ${String(dead?.device)}, ended while it ran it$`),
+    );
+    expect(record.why[0]).toBe('1 not run');
+  });
+
+  it('leases a device of the pool for each lane of pool:android:2, and says its lines under it once leased', async () => {
+    mkdirSync(join(dir, 'state', 'pool'), { recursive: true });
+    const pooled = (serial: string) => ({
+      serial,
+      platform: 'android',
+      name: serial,
+      from: 'Pixel_9',
+      made: '2026-11-18T10:00:00.000Z',
+    });
+    writeFileSync(
+      join(dir, 'state', 'pool', 'pool.json'),
+      JSON.stringify({ devices: [pooled('emulator-5554'), pooled('emulator-5556')] }),
+    );
+    for (const name of ['a.flow', 'b.flow', 'c.flow']) flow(name, 'open_link "app://slow"');
+    const { code, record } = await run('--device', 'pool:android:2');
+    expect(code).toBe(0);
+    expect(record.devices.map((d) => [d.serial, d.pool]).sort()).toEqual([
+      ['emulator-5554', true],
+      ['emulator-5556', true],
+    ]);
+    expect(record.cases.map((c) => c.label).sort()).toEqual(['a.flow', 'b.flow', 'c.flow']);
+    // a lane is its number until it says the device it leased, then that device
+    expect(out).toEqual(
+      expect.arrayContaining([expect.stringMatching(/^\[lane [12]\] emulator-555[46]:$/)]),
+    );
+    expect(out.some((l) => /^\[emulator-555[46]\] {3}ok {3}[abc]\.flow /.test(l))).toBe(true);
+  });
+
+  it('runs every file on each device with --each-device', async () => {
+    for (const name of ['a.flow', 'b.flow']) flow(name, 'assert text="Ana sayfa"');
+    const { record } = await run(
+      '--device',
+      'emulator-5554',
+      '--device',
+      'emulator-5556',
+      '--each-device',
+    );
+    expect(record.cases.map((c) => `${c.device} ${c.label}`).sort()).toEqual([
+      'emulator-5554 a.flow',
+      'emulator-5554 b.flow',
+      'emulator-5556 a.flow',
+      'emulator-5556 b.flow',
+    ]);
+  });
+
+  it('gives each lane its own account, by {lane} and {serial} in a value', async () => {
+    flow('a.flow', 'param WHO\nassert text="${WHO}" timeoutMs=200');
+    const { record } = await run('--device', 'emulator-5556', '--param', 'WHO=qa+{lane}-{serial}');
+    expect(record.cases[0]?.attempts[0]?.failure?.message).toContain('qa+1-emulator-5556');
+  });
+
+  it('refuses what two lanes cannot share, before a lane starts', async () => {
+    flow('a.flow', 'assert text="Ana sayfa"');
+    const refused = (...words: string[]) =>
+      testCommand(
+        [flows, '--parallel', '--artifacts', join(dir, 'artifacts'), ...words],
+        () =>
+          new ServerContext(DEFAULT_POLICY, [], {
+            ...(words.includes('--update-baselines') && { updateBaselines: true }),
+          }),
+        (line) => out.push(line),
+        [process.execPath, child],
+      );
+    await expect(refused('--update-baselines')).rejects.toThrow(/two lanes would write one file/);
+    await expect(refused('--device', 'emulator-5554', '--device', 'emulator-5554')).rejects.toThrow(
+      /named twice/,
+    );
+    await expect(refused('--device', 'pool:ios:2', '--each-device')).rejects.toThrow(/alike/);
+    await expect(refused('--measure', '--retries', '1')).rejects.toThrow(/not retried/);
+    expect(out.filter((l) => l.startsWith('['))).toEqual([]);
+  });
+});

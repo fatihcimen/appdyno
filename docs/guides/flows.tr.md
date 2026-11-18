@@ -127,7 +127,7 @@ audit types="contrast,hitRegion" max=2
 
 ## Flow'ları CI'da çalıştırmak
 
-`appdyno test`, `.flow` dosyalarını ya da klasörlerini her `--device` üzerinde sırayla, birer birer çalıştırır. Bir hatadan sonra sonraki dosyaya geçer. Çalıştırmanın kararı FAIL ise ya da çalıştırılacak bir şey yoksa 1 ile çıkar. Doğrulamalar birer adımdır. `--artifacts` altında (varsayılan `appdyno-artifacts`) bıraktığı şey [çalıştırmanın raporudur](#bir-çalıştırmanın-raporu).
+`appdyno test`, `.flow` dosyalarını ya da klasörlerini her `--device` üzerinde sırayla, birer birer, `--parallel` ile de [lane'lerde](#lanelerde-çalıştırmak) çalıştırır. Bir hatadan sonra sonraki dosyaya geçer. Çalıştırmanın kararı FAIL ise ya da çalıştırılacak bir şey yoksa 1 ile çıkar. Doğrulamalar birer adımdır. `--artifacts` altında (varsayılan `appdyno-artifacts`) bıraktığı şey [çalıştırmanın raporudur](#bir-çalıştırmanın-raporu).
 
 ## Bir çalıştırmanın raporu
 
@@ -177,6 +177,20 @@ Klasörler tek bir çalıştırma olamıyorsa `merge` 2 ile çıkar ve hiçbir �
 - ikisi aynı dosyayı aynı cihazda tutuyorsa;
 - ikisi aynı parçaysa ya da farklı bölmelerin parçalarıysa;
 - farklı commit'lere aitlerse. `--allow-mixed` bunları yine de birleştirir.
+
+## Lane'lerde çalıştırmak
+
+`--parallel` dosyaları lane'lerde çalıştırır; her lane kendi sürecinde ve kendi cihazındadır, çalıştırma da tek bir kararla biter: `appdyno test flows/ --device pool:ios:3 --parallel`, her biri appdyno'nun pool'undaki boş bir simulator'da olan üç lane çalıştırır; `--device emulator-5554 --device emulator-5556 --parallel` her emulator'da bir lane çalıştırır. Bir platformun lane'leri dosyaları paylaşır: her biri boşaldıkça sıradaki dosyayı alır; böylece uzun bir dosya ötekileri bekletmez ve süre bilgisi gerekmez. `--each-device` bunun yerine her dosyayı her cihazda çalıştırır, OS sürümleri boyunca bir çalıştırmanın istediği gibi; pool'un cihazları birbirinin aynısı olduğundan, seri numarasıyla adlandırılmış cihazlar alır. `--parallel` olmadan `pool:ios:3` reddedilir; iki kez adlandırılmış bir cihaz da.
+
+Bir lane'in yazdığı her satır, köşeli parantez içinde cihazının adından sonra bütün olarak gelir: `[emulator-5554]   ok   login.flow (12 steps, 8412 ms)`; pool'un bir lane'i cihazını kiralayana dek `[lane 2]` olarak görünür. Bu Mac'te cihazının agent'ını bir seferde tek bir lane başlatır, çünkü aynı anda başlatılan üç runner sırayla başlatılan üçünden yavaş başlar; sırada pool'un bir cihazını bekleyen bir lane de hiçbir ötekini bekletmez. Sonda çalıştırma her lane için cihazını, çalıştırdığı dosyaları ve sırada ne kadar beklediğini söyleyen bir satır, bir de host'un başlangıçtaki, en yüksek ve sondaki yükünü yazar.
+
+Her lane, hatalarının bıraktıklarını ve kendi `run.json` dosyasını artifacts klasöründeki `lane-<k>/` altında tutar; çalıştırma hepsinin üzerine tek bir `run.json`, `verdict.txt`, `index.html`, `junit.xml` ve `pr.md` yazar. Kayıt her lane'in cihazını lane'inin numarasıyla, pool'un bir cihazını da öyle adlandırır. Süreci bir dosyanın ortasında biten bir lane o dosyayı çalışmamış bırakır, `its lane, lane 2 on emulator-5556, ended while it ran it`, almadığı dosyaları da öteki lane'lere bırakır; `--retries` ile hâlâ çalışan bir lane o dosyayı bir kez daha alır. Hiçbir cihaz açamayan bir lane hiçbir dosya almaz ve çalıştırma başarısız olur, onu `because:` satırında adlandırır, çünkü onun için orada olduğu dosyalar hiçbir yerde çalışmamış olabilir.
+
+Lane'ler aynı anda çalışır; bu yüzden bir testin değiştirdiği bir hesabı paylaşmamalıdırlar. `--param` ya da `--env-file` değerleri `{lane}` ve `{serial}` tutabilir; her lane bunların yerine kendi numarasını ve cihazının seri numarasını koyar: `--param USER=qa+{lane}@example.com`. Paralel olmayan bir çalıştırmada `{lane}` 1'dir. İki lane tek bir baseline'ı yazacağından `--update-baselines`, `--parallel` ile reddedilir.
+
+`--shard i/n` ile `--parallel` birlikte kullanılır: önce işin dosya parçası alınır, sonra lane'lerine dağıtılır; birleşik kayıt da `appdyno test merge` için o parçadır.
+
+`--measure` ile paralel bir çalıştırmanın iki aşaması vardır. Önce lane'ler `perf` etiketini taşımayan dosyaları çalıştırır (`--measure-tag T` başka bir etiket adlandırır). Sonra, her lane bittiğinde, etiketi taşıyan dosyalar journey olarak, bir seferde bir cihazda ve her biri [Performans](performance.tr.md#bir-seferde-bir-ölçüm) sayfasının dediği gibi host'u yalnız kullanarak ölçülür ve `measured/` altında tutulur. İki aşama da tek kararla biter. Etiketi taşıyan hiçbir dosyanın olmadığı bir çalıştırma bunu söyler ve hiçbirini ölçmez. `--parallel` olmadan `--measure` her zaman olduğu gibi her dosyayı ölçer; `--retries` her iki durumda da onunla reddedilir.
 
 ## Bir raporu birine göndermek
 

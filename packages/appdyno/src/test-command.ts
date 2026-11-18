@@ -122,11 +122,49 @@ function ofRuns(run: (typeof OF_RUNS)[string], rest: string[], err: (line: strin
   }
 }
 
+/** The run's own flags, and those it gives each lane: a lane is given the rest of the run's words as they were typed. */
+const RUN_OWN = new Set([
+  'parallel',
+  'device',
+  'each-device',
+  'artifacts',
+  'junit',
+  'pr-body',
+  'no-report',
+  'measure',
+  'iterations',
+  'measurements',
+  'measure-tag',
+  'lane',
+]);
+
+/** The words of a parallel run that each of its lanes takes: its files, its selection, its split and its values. */
+const laneWords = (rest: string[]) =>
+  parseArgs({
+    args: rest,
+    allowPositionals: true,
+    options: COMMANDS.test.flags,
+    tokens: true,
+  }).tokens.flatMap((t) =>
+    t.kind === 'positional'
+      ? [t.value]
+      : t.kind === 'option-terminator'
+        ? ['--']
+        : RUN_OWN.has(t.name)
+          ? []
+          : [t.rawName, ...(t.value === undefined ? [] : [t.value])],
+  );
+
 /**
  * `test`: flow files on one or more devices, with the run's record, verdict, page, JUnit and pull request text in its
- * artifacts folder; exit 1 when the verdict is FAIL.
+ * artifacts folder; exit 1 when the verdict is FAIL. `self` starts this command line again, as a lane of a parallel run.
  */
-export async function testCommand(rest: string[], open: Opens, err: (line: string) => void) {
+export async function testCommand(
+  rest: string[],
+  open: Opens,
+  err: (line: string) => void,
+  self: string[],
+) {
   const ofRun = Object.hasOwn(OF_RUNS, rest[0] ?? '') ? OF_RUNS[rest[0] ?? ''] : undefined;
   if (ofRun) return ofRuns(ofRun, rest.slice(1), err);
   const { values, positionals } = parseArgs({
@@ -137,9 +175,11 @@ export async function testCommand(rest: string[], open: Opens, err: (line: strin
   const iterations = Number(values.iterations ?? JOURNEY_ITERATIONS);
   const retries = Number(values.retries ?? 0);
   const shard = values.shard === undefined ? undefined : shardOf(values.shard);
+  const lane = values.lane === undefined ? undefined : shardOf(values.lane);
   if (
     positionals.length === 0 ||
     (values.shard !== undefined && !shard) ||
+    (values.lane !== undefined && !lane) ||
     !Number.isInteger(iterations) ||
     iterations < 1 ||
     !Number.isInteger(retries) ||
@@ -182,6 +222,12 @@ export async function testCommand(rest: string[], open: Opens, err: (line: strin
       ...(values['fail-on-flaky'] && { failOnFlaky: true }),
       ...(values.measure && { iterations }),
       ...(values['no-setup'] && { noSetup: true }),
+      ...(values.parallel && { parallel: { command: [...self, 'test'], words: laneWords(rest) } }),
+      ...(lane && { lane }),
+      ...(values['each-device'] && { eachDevice: true }),
+      // the phases of a parallel run that measures: a lane runs the files without the tag
+      ...((values.parallel || lane) &&
+        values['measure-tag'] !== undefined && { measureTag: values['measure-tag'] }),
       log: (line) => console.log(line),
     });
     return passed ? 0 : 1;

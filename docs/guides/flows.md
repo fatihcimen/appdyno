@@ -127,7 +127,7 @@ audit types="contrast,hitRegion" max=2
 
 ## Running flows in CI
 
-`appdyno test` runs files or directories of `.flow` one at a time on each `--device` in turn. After a failure it goes on to the next file. It exits 1 if the run's verdict is FAIL or if there was nothing to run. Assertions are steps. What it leaves under `--artifacts` (default `appdyno-artifacts`) is [the run's report](#a-runs-report).
+`appdyno test` runs files or directories of `.flow` one at a time on each `--device` in turn, or in [lanes](#running-in-lanes) with `--parallel`. After a failure it goes on to the next file. It exits 1 if the run's verdict is FAIL or if there was nothing to run. Assertions are steps. What it leaves under `--artifacts` (default `appdyno-artifacts`) is [the run's report](#a-runs-report).
 
 ## A run's report
 
@@ -177,6 +177,20 @@ When every job has run, `appdyno test merge part-1 part-2 --out report` makes on
 - two of them hold the same file on the same device;
 - two of them are the same part, or they are parts of different splits;
 - they are of different commits. `--allow-mixed` merges those all the same.
+
+## Running in lanes
+
+`--parallel` runs the files in lanes, each a process of its own on a device of its own, and ends in one verdict: `appdyno test flows/ --device pool:ios:3 --parallel` runs three lanes, each on a free simulator of appdyno's pool, and `--device emulator-5554 --device emulator-5556 --parallel` runs one on each emulator. The lanes of one platform share the files: each takes the next file as it becomes free, so a long file does not hold the others up and no timings are needed. `--each-device` runs every file on each device instead, as a run across OS versions wants; it takes devices named by their serial, as the devices of a pool are alike. Without `--parallel`, `pool:ios:3` is refused, and so is a device named twice.
+
+Each line a lane prints comes whole, after the name of its device in brackets, as `[emulator-5554]   ok   login.flow (12 steps, 8412 ms)`; a lane of the pool is `[lane 2]` until it has leased its device. One lane at a time starts its device's agent on this Mac, as three runners started at once start slower than three in turn, and a lane that waits in line for a device of the pool holds no other up. At the end the run prints a line for each lane, with its device, the files it ran and how long it waited in line, and the host's load at the start, at its peak and at the end.
+
+Each lane keeps what its failures left and its own `run.json` under `lane-<k>/` in the artifacts folder, and the run writes one `run.json`, `verdict.txt`, `index.html`, `junit.xml` and `pr.md` over them all. The record names each lane's device with its lane's number, and a device of the pool as one. A lane whose process ends in the middle of a file leaves that file not run, `its lane, lane 2 on emulator-5556, ended while it ran it`, and the files it had not taken to the other lanes; with `--retries`, a lane still running takes that file once more. A lane that opens no device takes no file, and the run fails, naming it in `because:`, as the files it was there for may have run nowhere.
+
+Lanes run at once, so they must not share an account a test changes. A value of `--param` or `--env-file` may hold `{lane}` and `{serial}`, which each lane replaces with its number and its device's serial: `--param USER=qa+{lane}@example.com`. Outside a parallel run `{lane}` is 1. `--update-baselines` is refused with `--parallel`, as two lanes would write one baseline.
+
+`--shard i/n` and `--parallel` go together: the job's part of the files is taken first, then dealt to its lanes, and the merged record is that part, for `appdyno test merge`.
+
+With `--measure`, a parallel run has two phases. First the lanes run the files that do not hold the tag `perf` (`--measure-tag T` names another). Then, once every lane has ended, the files that hold it are measured as journeys, one device at a time, each with the host to itself as [Performance](performance.md#one-measure-at-a-time) says, and kept under `measured/`. Both phases end in the one verdict. A run where no file holds the tag says so and measures none. Without `--parallel`, `--measure` measures every file, as it always has, and `--retries` is refused with it either way.
 
 ## Sending a report to someone
 

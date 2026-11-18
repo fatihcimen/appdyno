@@ -373,7 +373,10 @@ async function main(): Promise<number> {
       return checks.some((c) => !c.ok && !c.warn) ? 1 : 0;
     }
     case 'test':
-      return testCommand(rest, commandLine, err);
+      return testCommand(rest, commandLine, err, [
+        process.execPath,
+        fileURLToPath(import.meta.url),
+      ]);
     case 'goal':
       return goalCommand(rest, (values, remember) => commandLine(values, remember, true), err);
     case 'bench': {

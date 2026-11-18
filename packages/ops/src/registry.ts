@@ -8,6 +8,7 @@ import type { ServerContext } from './context.js';
 import { flowRecorder } from './flow/recorder.js';
 import { flowRunner, type FlowRunner, type ReplayOptions } from './flow/runner.js';
 import { readFlow } from './flow/shared.js';
+import { runLanes } from './flow/test-lanes.js';
 import { runTests, type TestOptions } from './flow/test-run.js';
 import { reportFor } from './report.js';
 import { stepsFor, type Steps } from './steps.js';
@@ -100,6 +101,9 @@ export function flowsFor(ctx: ServerContext) {
     replay: async (file: string, o?: ReplayOptions) =>
       runner.run(await ctx.session(), readFlow(file), file, o),
     // from code as from a command line: the caller is who runs the project's own commands
-    test: (o: TestOptions) => runTests(ctx, runner, { prepares: true, ...o }),
+    test: ({ parallel, ...o }: TestOptions) =>
+      parallel
+        ? runLanes(ctx, runner, { prepares: true, ...o, parallel })
+        : runTests(ctx, runner, { prepares: true, ...o }),
   };
 }

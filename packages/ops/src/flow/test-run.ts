@@ -14,10 +14,12 @@ import {
   verdictOf,
 } from '@appdyno/flows';
 import type { ServerContext } from '../context.js';
+import { isPoolName } from '../pool.js';
 import type { Session } from '../session.js';
 import { ToolError } from '../tool.js';
 import type { FlowRunner } from './runner.js';
 import { freshSaid } from './fresh.js';
+import { countedOf, laneQueue, laneValues, openLane } from './lane.js';
 import { cleanupsSaid, preparedCommand } from './prepare.js';
 import { inShard, type Shard } from './shard.js';
 import { isShared, readFlow } from './shared.js';
@@ -96,8 +98,121 @@ export type TestOptions = FileOptions &
     envFile?: string;
     /** The command as it was run, a param's value left out: what the record says ran. */
     command?: string[];
+    /**
+     * With it, a measured run takes the files that hold this tag and an unmeasured one the rest: the two phases of a
+     * parallel run that measures.
+     */
+    measureTag?: string;
+    /**
+     * Lane `i` of `n` of a parallel run, on its one device, in a folder under the run's: it takes its files from the
+     * queue the run's lanes of its platform share, unless `eachDevice`.
+     */
+    lane?: Shard;
+    /** Every file on every device, as a matrix across OS versions, where lanes would share the files. */
+    eachDevice?: boolean;
+    /** Lanes, a child process each, started by `command` with the run's own `words`: see `runLanes`. */
+    parallel?: { command: string[]; words: string[] };
     log?: (line: string) => void;
   };
+
+/** What a run refuses before it begins: a measured file retried, and lanes of a pool outside a parallel run. */
+export function checkTest(o: Pick<TestOptions, 'retries' | 'iterations' | 'devices' | 'parallel'>) {
+  if (o.retries && o.iterations)
+    throw new ToolError(
+      'a measured flow is not retried: the gate would compare what a failed go left with what a later one read',
+      'INVALID_ARGUMENT',
+    );
+  const counted = o.parallel ? undefined : o.devices.find((d) => countedOf(d));
+  if (counted)
+    throw new ToolError(
+      `${counted} is lanes of a parallel run, each a device of the pool: add --parallel, or name one device`,
+      'INVALID_ARGUMENT',
+    );
+}
+
+/** The folder all of a run's files share: a file is named by its path under it, so two smoke.flow in two folders are two. */
+const sharedBy = (files: string[]) =>
+  files
+    .map((f) => dirname(resolve(f)))
+    .reduce(
+      (a, b) => {
+        while (relative(a, b).startsWith('..')) a = dirname(a);
+        return a;
+      },
+      dirname(resolve(files[0] ?? '.')),
+    );
+
+/** Whether a file holds a tag: one that cannot be read holds none, and fails where it runs. */
+const holds = (file: string, tag: string) => {
+  try {
+    return readFlow(file).tags.includes(tag);
+  } catch {
+    return false;
+  }
+};
+
+/**
+ * The files a run takes, its shard's and then its phase's by the measure tag, each named by its path under the folder
+ * all of `files` share: the same in a parallel run's parent and in each of its lanes.
+ */
+export function planOf(
+  o: Pick<TestOptions, 'files' | 'shard' | 'timings' | 'measureTag' | 'iterations'>,
+) {
+  const shared = sharedBy(o.files);
+  const labelOf = (file: string) => relative(shared, resolve(file));
+  const part = o.shard ? inShard(o.files, labelOf, o.shard, o.timings) : o.files;
+  const tag = o.measureTag;
+  const files = tag === undefined ? part : part.filter((f) => holds(f, tag) === !!o.iterations);
+  return { part, files, labelOf };
+}
+
+/** A run's record before its first case: what ran, where, of which commit. */
+export function recordOf(
+  ctx: ServerContext,
+  o: Pick<TestOptions, 'command' | 'artifacts'>,
+): RunRecord {
+  const began = new Date().toISOString();
+  return {
+    schema: 1,
+    id: `${began.replace(/[-:]|\.\d+/g, '')}-${randomBytes(2).toString('hex')}`,
+    began,
+    ended: began,
+    ...verdictOf([]),
+    command: o.command ?? [],
+    ...runFacts(ctx),
+    devices: [],
+    cases: [],
+    contents: contentsOf(o.artifacts, [], ctx.policy.secrets.length),
+  };
+}
+
+/**
+ * A run's end, from its record: its folder's files written, what to look at and the counts said, the counts the last
+ * line but for the flaky files' names.
+ */
+export function endOf(
+  r: RunRecord,
+  o: Pick<TestOptions, 'artifacts' | 'failOnFlaky'> & RunFiles,
+  log: (line: string) => void,
+) {
+  const { page } = writeRun(o.artifacts, r, o);
+  const suites = suitesOf(r, (under) => under);
+  const flaky = suites.flatMap((x) => x.cases.filter(isFlaky).map((c) => `${x.name}/${c.name}`));
+  const all = suites.flatMap((x) => x.cases);
+  const notRun = r.cases.filter((c) => c.outcome === 'not_run').length;
+  // a file that did not run is a JUnit failure too, and is said apart
+  const failed = all.filter((c) => c.failure).length - notRun;
+  if (page) log(`report: ${page}`);
+  // always, so that a run that exits 0 still shows what it took to
+  log(
+    `${all.length - failed - notRun - flaky.length} passed, ${flaky.length} flaky, ${failed} failed${notRun > 0 ? `, ${notRun} not run` : ''}`,
+  );
+  if (flaky.length > 0)
+    log(
+      `${o.failOnFlaky ? 'failed by --fail-on-flaky: ' : ''}flaky, passed only on a retry: ${flaky.join(', ')}`,
+    );
+  return { passed: r.verdict === 'PASS', flaky, suites, record: r, ...(page && { page }) };
+}
 
 /** The project's own commands a run of `files`, each as `read` takes it, will start: each said once, before any does. */
 function preparesOf(files: string[], read: (file: string) => Flow) {
@@ -118,20 +233,9 @@ function preparesOf(files: string[], read: (file: string) => Flow) {
   return commands;
 }
 
-/** The folder all of a run's files share: a file is named by its path under it, so two smoke.flow in two folders are two. */
-const sharedBy = (files: string[]) =>
-  files
-    .map((f) => dirname(resolve(f)))
-    .reduce(
-      (a, b) => {
-        while (relative(a, b).startsWith('..')) a = dirname(a);
-        return a;
-      },
-      dirname(resolve(files[0] ?? '.')),
-    );
-
 /**
- * Every file on every device, one after another. A failure leaves the picture, tree and log of its moment
+ * Every file on every device, one after another; a lane of a parallel run, each file its queue gives it on its one
+ * device. A failure leaves the picture, tree and log of its moment
  * under `artifacts`, and the next file still runs, on the settings this run found. The picture is painted over where
  * an element is a password field or holds a secret; what the app drew with no element behind it still shows. A retry
  * is a new run of the whole file, so a failed step never passes within one, and a file that passed only on a retry is
@@ -153,55 +257,49 @@ export async function runTests(
   /** The run's page, where one was written. */
   page?: string;
 }> {
-  if (o.retries && o.iterations)
-    throw new ToolError(
-      'a measured flow is not retried: the gate would compare what a failed go left with what a later one read',
-      'INVALID_ARGUMENT',
-    );
+  checkTest(o);
   const log = o.log ?? (() => undefined);
-  const shared = sharedBy(o.files);
-  const labelOf = (file: string) => relative(shared, resolve(file));
-  const files = o.shard ? inShard(o.files, labelOf, o.shard, o.timings) : o.files;
+  const { part, files, labelOf } = planOf(o);
   const timed = o.timings && o.files.filter((f) => Object.hasOwn(o.timings ?? {}, labelOf(f)));
   if (o.shard)
     log(
-      `shard ${o.shard.i}/${o.shard.n}: ${files.length} of ${o.files.length} files${timed ? `, dealt by time (${timed.length} of the ${o.files.length} timed)` : ''}`,
+      `shard ${o.shard.i}/${o.shard.n}: ${part.length} of ${o.files.length} files${timed ? `, dealt by time (${timed.length} of the ${o.files.length} timed)` : ''}`,
     );
   const read = (file: string) => flowFor(file, o);
   const said = [...freshSaid(files, read), ...preparesOf(files, read)];
   for (const line of [...said, ...(o.noSetup ? [] : cleanupsSaid(files))]) log(line);
-  const run = fileRunner(ctx, runner, o, log);
-  const began = new Date();
-  const id = `${began.toISOString().replace(/[-:]|\.\d+/g, '')}-${randomBytes(2).toString('hex')}`;
-  const { host: here, ...facts } = runFacts(ctx);
+  const { host: here, ...start } = recordOf(ctx, o);
   const host: RunRecord['host'] = { ...here };
   const toolOf = toolsOf(ctx);
   const appOf = appFacts();
   const devices: RunRecord['devices'] = [];
   const cases: RunCase[] = [];
+  /** Why the run failed beside its cases: a lane that opened no device ran none of what it was there for. */
+  const also: string[] = [];
   const record = (): RunRecord => ({
-    schema: 1,
-    id,
-    began: began.toISOString(),
+    ...start,
     ended: new Date().toISOString(),
-    ...verdictOf(cases, { failOnFlaky: o.failOnFlaky === true }),
-    command: o.command ?? [],
+    ...verdictOf(cases, { failOnFlaky: o.failOnFlaky === true, also }),
     ...(o.shard && { shard: o.shard }),
-    ...facts,
     host,
     devices,
     cases,
     contents: contentsOf(o.artifacts, cases, ctx.policy.secrets.length),
   });
+  const tool = ctx.options.tool ?? 'appdyno';
   // a functional run keeps a measure off this Mac while it runs, and steps aside before a file while another measures
-  const lane = o.iterations ? undefined : functionalRun(ctx.options.tool ?? 'appdyno');
+  const busy = o.iterations ? undefined : functionalRun(tool);
   try {
     // a part with no file opens no device
     for (const device of files.length === 0 ? [] : o.devices.length > 0 ? o.devices : [undefined]) {
       let s: Session | undefined;
       let openError: Error | undefined;
       try {
-        s = device ? await ctx.use(device) : await ctx.session();
+        s = o.lane
+          ? await openLane(ctx, device)
+          : device
+            ? await ctx.use(device)
+            : await ctx.session();
       } catch (e) {
         openError = e as Error;
       }
@@ -210,13 +308,35 @@ export async function runTests(
         s?.device.serial ?? device ?? (await ctx.defaultSerial().catch(() => undefined));
       const name = serial ?? 'device';
       log(`${name}:`);
+      // a lane takes its files from its platform's queue: one with no device takes none, and the others run them
+      const shares = o.lane && !o.eachDevice ? o.lane : undefined;
+      const queue = shares && s && laneQueue(dirname(o.artifacts), s.device, shares.i, tool);
+      if (shares && !queue) {
+        const why = `${name} opened no device: ${openError?.message ?? 'none'}`;
+        log(`  ${why}`);
+        also.push(why);
+        continue;
+      }
       if (s) {
-        devices.push(await deviceFacts(s));
+        devices.push({
+          ...(await deviceFacts(s)),
+          ...(device && isPoolName(device) && { pool: true }),
+          ...(o.lane && { lane: o.lane.i }),
+        });
         const tools = await toolOf(s.device.serial);
         if (Object.keys(tools).length > 0) host.tools = { ...host.tools, ...tools };
       }
-      for (const file of files) {
-        await lane?.next(log);
+      // a lane's own account, where a value holds `{lane}` or `{serial}`
+      const k = o.lane?.i ?? 1;
+      const own = {
+        params: laneValues(o.params, k, name),
+        fromFile: laneValues(o.fromFile, k, name),
+      };
+      const run = fileRunner(ctx, runner, { ...o, ...own }, log);
+      // its wait for the device came before its first file
+      let queuedMs = serial === undefined ? undefined : ctx.queued.get(serial);
+      const one = async (file: string) => {
+        await busy?.next(log);
         const label = labelOf(file);
         const evidence = join(o.artifacts, safeName(name), safeName(label));
         const changed = changedOn(name);
@@ -228,33 +348,21 @@ export async function runTests(
           file,
           label,
           ...ran,
+          ...(queuedMs !== undefined && { queuedMs }),
           ...(app && { app }),
           start: { changed, ...(setup && { setup }) },
           ...rerunOf(file, serial, o),
         });
+        queuedMs = undefined;
         saveRecord(o.artifacts, record());
-      }
+      };
+      for (const [i, file] of files.entries()) if (!queue || queue.take(i)) await one(file);
+      // a file a lane that died was running is another lane's to retry, where the run retries
+      if (queue && o.retries)
+        for (const [i, file] of files.entries()) if (queue.again(i, labelOf(file))) await one(file);
     }
   } finally {
-    lane?.end();
+    busy?.end();
   }
-  const r = record();
-  const { page } = writeRun(o.artifacts, r, o);
-  const suites = suitesOf(r, (under) => under);
-  const flaky = suites.flatMap((x) => x.cases.filter(isFlaky).map((c) => `${x.name}/${c.name}`));
-  const all = suites.flatMap((x) => x.cases);
-  const notRun = r.cases.filter((c) => c.outcome === 'not_run').length;
-  // a file that did not run is a JUnit failure too, and is said apart
-  const failed = all.filter((c) => c.failure).length - notRun;
-  // before the counts, which stay the last of a run's lines but for the flaky files' names
-  if (page) log(`report: ${page}`);
-  // always, so that a run that exits 0 still shows what it took to
-  log(
-    `${all.length - failed - notRun - flaky.length} passed, ${flaky.length} flaky, ${failed} failed${notRun > 0 ? `, ${notRun} not run` : ''}`,
-  );
-  if (flaky.length > 0)
-    log(
-      `${o.failOnFlaky ? 'failed by --fail-on-flaky: ' : ''}flaky, passed only on a retry: ${flaky.join(', ')}`,
-    );
-  return { passed: r.verdict === 'PASS', flaky, suites, record: r, ...(page && { page }) };
+  return endOf(record(), o, log);
 }
