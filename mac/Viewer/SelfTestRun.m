@@ -1,0 +1,233 @@
+// The run page with no hub: a run's folder under a path with a space in it, its page loaded behind, Share and Run Again
+// each by a real click, and what they ask of the hub heard here. In English and Turkish, light and dark, no word cut.
+#import "Place.h"
+#import "RunPage.h"
+#import "SelfTest.h"
+#import "Window.h"
+#import "Words.h"
+#import <WebKit/WebKit.h>
+
+/// What `test share` says of a folder of one failed and one passed file, with a video, as the hub sends it.
+static NSArray<NSString *> *holds(void) {
+  return @[@"This folder holds:",
+           @"  1 video, NOT painted: anything shown on screen is in them, typed passwords included",
+           @"  2 pictures: painted over where an element is a password field or holds a listed secret (1 had one); text drawn with no element behind it is not, and neither is a picture a screenshot step saved",
+           @"  1 screen tree, 1 log tail and 0 crash reports, with listed secrets and what looks like a credential hidden",
+           @"  0 network captures",
+           @"  0.8 MB. Listed secrets: 1."];
+}
+
+static NSDictionary *factsOf(NSString *folder) {
+  return @{@"folder": folder,
+           @"verdict": @"FAIL",
+           @"passed": @1,
+           @"all": @2,
+           @"cases": @[@{@"n": @1,
+                         @"label": @"b.flow",
+                         @"device": @"S",
+                         @"outcome": @"failed",
+                         @"look": @YES},
+                       @{@"n": @0,
+                         @"label": @"a.flow",
+                         @"device": @"S",
+                         @"outcome": @"passed",
+                         @"look": @NO}],
+           @"holds": holds(),
+           @"kinds": @{@"video": @1, @"logs": @1, @"trees": @1}};
+}
+
+/// A run's folder: its page, with a link to a file of a failure's beside it, which WebKit follows only where it is.
+static NSString *runIn(NSString *folder) {
+  NSString *failed = [folder stringByAppendingPathComponent:@"S/b.flow"];
+  [NSFileManager.defaultManager createDirectoryAtPath:failed withIntermediateDirectories:YES attributes:nil error:NULL];
+  [@"{}" writeToFile:[failed stringByAppendingPathComponent:@"tree.json"] atomically:YES encoding:NSUTF8StringEncoding error:NULL];
+  NSString *page = [folder stringByAppendingPathComponent:@"index.html"];
+  [@"<!DOCTYPE html><title>run</title><h1>FAIL</h1><a id=\"tree\" href=\"S/b.flow/tree.json\">tree</a>" writeToFile:page atomically:YES encoding:NSUTF8StringEncoding error:NULL];
+  return page;
+}
+
+static void record(NSString *page) {
+  [@"{}" writeToFile:[page.stringByDeletingLastPathComponent stringByAppendingPathComponent:@"run.json"] atomically:YES encoding:NSUTF8StringEncoding error:NULL];
+}
+
+/// Every word under a view that shows and is cut, or stands past its window's edge: what a command said may be cut.
+static void cutIn(NSView *view, NSView *top, NSMutableArray<NSString *> *found) {
+  if (view.isHiddenOrHasHiddenAncestor) return;
+  NSString *words = nil;
+  CGFloat needs = 0;
+  if ([view isKindOfClass:NSButton.class]) {
+    words = ((NSButton *)view).title;
+    needs = view.intrinsicContentSize.width;
+  } else if ([view isKindOfClass:NSTextField.class] && ![[view valueForKey:@"content"] boolValue]) {
+    words = ((NSTextField *)view).stringValue;
+    needs = [((NSTextField *)view).cell cellSizeForBounds:NSMakeRect(0, 0, 10000, 100)].width;
+  }
+  NSRect at = [view convertRect:view.bounds toView:top];
+  if (words.length && (needs > NSWidth(view.frame) + 1 || NSMaxX(at) > NSWidth(top.bounds) + 0.5)) [found addObject:words];
+  for (NSView *sub in view.subviews) cutIn(sub, top, found);
+}
+
+static NSString *cutOf(NSWindow *window) {
+  [window setContentSize:window.contentMinSize];
+  [window.contentView layoutSubtreeIfNeeded];
+  NSMutableArray<NSString *> *found = [NSMutableArray array];
+  cutIn(window.contentView, window.contentView, found);
+  return [found componentsJoinedByString:@"|"];
+}
+
+/// Each word of the sheet standing on the window.
+static NSString *sheetWords(NSWindow *window) {
+  NSWindow *sheet = window.attachedSheet;
+  NSMutableArray<NSString *> *words = [NSMutableArray array];
+  __block void (^walk)(NSView *) = nil;
+  void (^each)(NSView *) = ^(NSView *view) {
+    if ([view isKindOfClass:NSTextField.class]) [words addObject:((NSTextField *)view).stringValue];
+    if ([view isKindOfClass:NSButton.class]) [words addObject:((NSButton *)view).title];
+    for (NSView *sub in view.subviews) walk(sub);
+  };
+  walk = each;
+  if (sheet) each(sheet.contentView);
+  walk = nil;
+  return [words componentsJoinedByString:@"\n"];
+}
+
+/// What the window last asked the hub to run: other parts of the app ask it things meanwhile.
+static NSDictionary *lastRun(NSArray<NSDictionary *> *asked) {
+  return [asked filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"do == 'run'"]].lastObject;
+}
+
+static NSDictionary *poke(NSString *name) {
+  __block NSDictionary *said = nil;
+  MVTapEmits(^(NSDictionary *message) {
+    if ([message[@"op"] isEqual:@"clicked"]) said = message;
+  });
+  MVRunPagePoke(@{@"clickOn": name});
+  MVPump(0.2);
+  MVTapEmits(nil);
+  return said;
+}
+
+/// A picture of the window, for a look by eye, into the folder APPDYNO_RUNPAGE_LOOK names: with none named, nothing.
+static void look(NSWindow *window, NSString *name) {
+  NSString *folder = NSProcessInfo.processInfo.environment[@"APPDYNO_RUNPAGE_LOOK"];
+  if (folder.length) MVWriteWindow(window, [folder stringByAppendingPathComponent:[name stringByAppendingString:@".png"]]);
+}
+
+void MVCheckRunPage(void) {
+  NSMutableArray<NSDictionary *> *asked = [NSMutableArray array];
+  MVTapAsks(^(NSDictionary *message) {
+    [asked addObject:message];
+  });
+  NSString *root = [NSTemporaryDirectory() stringByAppendingPathComponent:[NSString stringWithFormat:@"appdyno-run-page-%d", getpid()]];
+  NSString *folder = [root stringByAppendingPathComponent:@"My Flows/appdyno-artifacts"];
+  NSString *page = runIn(folder);
+  MVOpenPage(page);
+  MVCheck(@"run page: a page with no run's record beside it opens outside, as before", [MVLastOpened() isEqual:page] && !MVRunPage.shown, MVLastOpened());
+  record(page);
+  MVOpenPage(page);
+  MVRunPage *shown = MVRunPage.shown;
+  NSWindow *window = shown.window;
+  MVCheck(@"run page: a run's page opens in the app, kept behind with the hub", [window isKindOfClass:MVOffscreenWindow.class] && ((MVOffscreenWindow *)window).offscreen, nil);
+  MVCheck(@"run page: it asks the hub what the folder holds, by its whole path, a space in it", [asked.lastObject[@"do"] isEqual:@"runPage"] && [asked.lastObject[@"folder"] isEqual:folder], asked.lastObject.description);
+  for (int i = 0; i < 100 && ![shown.pageURL.path isEqual:page]; i++) MVPump(0.1);
+  MVCheck(@"run page: WebKit shows the page from a folder whose name has a space", [shown.pageURL.path isEqual:page], shown.pageURL.path);
+  MVCheck(@"run page: Share and Run Again wait for what the hub says", !MVFindControl(window.contentView, @"pageShare").enabled && !MVFindControl(window.contentView, @"pageAgain").enabled, nil);
+  MVRunPageHeard(@{@"runPage": factsOf(@"/another/folder")});
+  MVCheck(@"run page: an answer for a folder it no longer shows changes nothing", shown.facts == nil, nil);
+  MVRunPageHeard(@{@"runPage": factsOf(folder)});
+  MVPump(0.1);
+  NSArray<NSString *> *titles = [shown.cases.itemArray valueForKey:@"title"];
+  MVCheck(@"run page: Run Again lists the file that failed first, then the rest apart", [titles isEqual:@[@"b.flow on S: failed", @"", @"a.flow on S: passed"]], titles.description);
+  MVCheck(@"run page: its head says the verdict and the count", [shown.facts[@"verdict"] isEqual:@"FAIL"] && MVFindControl(window.contentView, @"pageShare").enabled, nil);
+  // a link on the page opens outside, and the page stays
+  MVOpenOutside(@"");
+  // clicked as soon as the page has its link, as its load may still be under way
+  for (int i = 0; i < 100 && ![MVLastOpened() hasSuffix:@"tree.json"]; i++) {
+    [(WKWebView *)shown.web evaluateJavaScript:@"document.getElementById('tree')?.click()" completionHandler:nil];
+    MVPump(0.1);
+  }
+  NSString *tree = [folder stringByAppendingPathComponent:@"S/b.flow/tree.json"];
+  MVCheck(@"run page: what the page links to opens outside, and the page stays", [MVLastOpened() isEqual:tree] && [shown.pageURL.path isEqual:page], MVLastOpened());
+
+  [asked removeAllObjects];
+  NSDictionary *chosen = poke(@"pageAgain:1");
+  MVCheck(@"run page: a file of Run Again's list runs it again by its number in the run, in its folder", [chosen[@"found"] boolValue] && [lastRun(asked) isEqual:@{@"op": @"hub",
+                                                                                                                                                                   @"action": @"clients",
+                                                                                                                                                                   @"do": @"run",
+                                                                                                                                                                   @"name": @"again",
+                                                                                                                                                                   @"folder": folder,
+                                                                                                                                                                   @"case": @1}],
+          lastRun(asked).description);
+  MVRunPageHeard(@{@"run": @{@"name": @"again", @"started": @YES, @"command": @"appdyno test"}});
+  MVPump(0.1);
+  NSButton *stop = MVFindControl(window.contentView, @"pageStop");
+  MVCheck(@"run page: a run under way says so, has Stop, and takes no other", [shown.status isEqual:@"Running again…"] && !stop.hiddenOrHasHiddenAncestor && !MVFindControl(window.contentView, @"pageShare").enabled, shown.status);
+  NSString *narrow = cutOf(window);
+  look(window, @"run-page-running");
+  MVCheck(@"run page: at its narrowest, no word of its own is cut", !narrow.length, narrow);
+  [asked removeAllObjects];
+  poke(@"pageStop");
+  MVCheck(@"run page: Stop stops the run again", [lastRun(asked)[@"stop"] boolValue] && [lastRun(asked)[@"name"] isEqual:@"again"], lastRun(asked).description);
+  NSString *again = runIn([root stringByAppendingPathComponent:@"My Flows/appdyno-again"]);
+  record(again);
+  [asked removeAllObjects];
+  MVRunPageHeard(@{@"run": @{@"name": @"again", @"code": @1, @"file": again}});
+  MVPump(0.1);
+  NSDictionary *read = [asked filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"do == 'runPage'"]].lastObject;
+  MVCheck(@"run page: a run again ends in a sentence, its page shown in the page's place", [shown.status isEqual:@"Failed again."] && [shown.file isEqual:again] && [read[@"folder"] isEqual:again.stringByDeletingLastPathComponent], shown.status);
+  MVRunPageHeard(@{@"run": @{@"name": @"again", @"code": @2, @"line": @"again: the run named a.flow by a path relative to the folder it ran in"}});
+  MVCheck(@"run page: one it could not start says why, in the command's words", [shown.status hasPrefix:@"again: the run named"], shown.status);
+
+  MVOpenPage(page);
+  MVRunPageHeard(@{@"runPage": factsOf(folder)});
+  MVPump(0.1);
+  MVCheck(@"run page: a page opened anew says nothing of the last run", shown.status.length == 0, shown.status);
+  poke(@"pageShare");
+  NSString *said = sheetWords(window);
+  MVCheck(@"run page: Share first says what the folder holds, as test share says it", [said containsString:@"1 video, NOT painted"] && [said containsString:@"Listed secrets: 1."], said);
+  NSButton *video = MVFindControl(window.attachedSheet.contentView, @"pageKind:video"), *logs = MVFindControl(window.attachedSheet.contentView, @"pageKind:logs");
+  MVCheck(@"run page: videos are not ticked, as no video is painted over; logs and trees are", video && video.state == NSControlStateValueOff && logs.state == NSControlStateValueOn && MVFindControl(window.attachedSheet.contentView, @"pageKind:trees").state == NSControlStateValueOn, nil);
+  [asked removeAllObjects];
+  poke(@"pageShareGo");
+  MVCheck(@"run page: a copy as it stands leaves the videos out, said so", [lastRun(asked) isEqual:@{@"op": @"hub", @"action": @"clients", @"do": @"run", @"name": @"share", @"folder": folder, @"without": @"video"}], lastRun(asked).description);
+  poke(@"pageShare");
+  poke(@"pageKind:video");
+  poke(@"pageKind:logs");
+  [asked removeAllObjects];
+  poke(@"pageShareGo");
+  MVCheck(@"run page: a video ticked goes, said so, and a kind unticked stays out", [lastRun(asked)[@"with"] isEqual:@"video"] && [lastRun(asked)[@"without"] isEqual:@"logs"], lastRun(asked).description);
+  poke(@"pageShare");
+  [asked removeAllObjects];
+  poke(@"pageShareCancel");
+  MVCheck(@"run page: Cancel packs nothing", !lastRun(asked) && !window.attachedSheet, asked.description);
+  MVRunPageHeard(@{@"run": @{@"name": @"share", @"started": @YES, @"command": @"appdyno test share"}});
+  MVCheck(@"run page: packing says so", [shown.status isEqual:@"Packing…"], shown.status);
+  MVRunPageHeard(@{@"run": @{@"name": @"share", @"code": @0, @"file": @"/tmp/appdyno-artifacts.zip"}});
+  MVCheck(@"run page: the copy goes to the system's share sheet, which a window kept behind only notes", [MVLastOpened() isEqual:@"share /tmp/appdyno-artifacts.zip"], MVLastOpened());
+
+  for (NSString *name in @[NSAppearanceNameAqua, NSAppearanceNameDarkAqua]) {
+    window.appearance = [NSAppearance appearanceNamed:name];
+    MVTestTurkish(YES);
+    MVOpenPage(page);
+    MVRunPageHeard(@{@"runPage": factsOf(folder)});
+    MVRunPageHeard(@{@"run": @{@"name": @"again", @"started": @YES, @"command": @"appdyno test"}});
+    MVPump(0.1);
+    NSString *cut = cutOf(window);
+    look(window, [@"run-page-tr-" stringByAppendingString:name]);
+    NSString *title = MVFindControl(window.contentView, @"pageAgain").title;
+    MVCheck([NSString stringWithFormat:@"run page: in Turkish, %@, its words are the Mac's language and none is cut", name], [title isEqual:@"Yeniden Çalıştır"] && [shown.status isEqual:@"Yeniden çalışıyor…"] && !cut.length, [@[title, shown.status, cut] componentsJoinedByString:@" | "]);
+    MVRunPageHeard(@{@"run": @{@"name": @"again", @"code": @130, @"stopped": @YES}});
+    poke(@"pageShare");
+    NSString *turkish = sheetWords(window);
+    NSArray *english = [holds() valueForKey:@"description"];
+    BOOL left = NO;
+    for (NSString *line in english) left |= [turkish containsString:[line stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceCharacterSet]];
+    MVCheck([NSString stringWithFormat:@"run page: in Turkish, %@, the sheet says what the folder holds in Turkish", name], !left && [turkish containsString:@"Videolar"], turkish);
+    poke(@"pageShareCancel");
+    MVTestTurkish(NO);
+  }
+  window.appearance = nil;
+  [window close];
+  MVTapAsks(nil);
+  [NSFileManager.defaultManager removeItemAtPath:root error:NULL];
+}

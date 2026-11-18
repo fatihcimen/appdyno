@@ -380,6 +380,7 @@ int MVSelfTest(NSString *fixtures) {
   MVCheckPanes();
   MVCheckAsk();
   MVCheckWelcome();
+  MVCheckRunPage();
   checkBroken();
   checkCodec(NO);
   checkCodec(YES);

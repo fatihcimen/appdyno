@@ -54,5 +54,6 @@ describe('the viewer, compiled by its first-use path', () => {
     expect(named).toContain('pasteboard: a viewer kept behind copies to a board of its own');
     expect(named).toContain('flow: once saved, a name goes to the file the pane shows');
     expect(named).toContain('steps: a state told ticks a step, and the next is now');
+    expect(named).toContain('run page: WebKit shows the page from a folder whose name has a space');
   }, 200_000);
 });

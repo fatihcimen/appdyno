@@ -1,6 +1,7 @@
 // Tools: what appdyno does at a terminal, from the window. Each row is a command of the parent's own table, run by the parent
 // as a person would run it. A section has its colour, and an index that stays in sight while the page scrolls.
 #import "HubParts.h"
+#import "RunPage.h"
 #import "Window.h"
 #import "Words.h"
 
@@ -253,7 +254,7 @@ static NSArray<NSDictionary *> *sections(BOOL fromApp) {
 
 - (void)openClicked:(NSButton *)sender {
   NSString *file = _rows[[sender.identifier substringFromIndex:@"open:".length]].file;
-  if (file) MVOpenOutside(file);
+  if (file) MVOpenPage(file);
 }
 
 - (void)chooseFolder:(id)sender {

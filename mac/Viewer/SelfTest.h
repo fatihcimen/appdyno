@@ -63,6 +63,8 @@ void MVCheckPanes(void);
 /// The app's own question, a device that waits for a person, and the hub's switch for telling one.
 void MVCheckAsk(void);
 void MVCheckWelcome(void);
+/// The run page: a run's page behind, Share and Run Again by real clicks, what each asks of the hub.
+void MVCheckRunPage(void);
 void MVCheckHevc444(NSString *_Nullable fixtures);
 /// What a window says to its parent goes to `tap` in place of stdout, until nil; a check's line goes out still.
 void MVTapEmits(void (^_Nullable tap)(NSDictionary *message));

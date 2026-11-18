@@ -1,0 +1,352 @@
+// The run page: a test run's own page in a window of the app, and what a person does with a run at its head. Share lists
+// what the folder holds as `test share` says it and packs a copy of what is ticked, a video only where a person ticks it,
+// as no video is painted over; the system's share sheet takes the copy from there. Run Again runs one file again on its
+// device, by the command the page shows for it. What a run holds comes from the hub, which reads the folder as
+// `test share` does: this window reads no record of its own.
+#import "RunPage.h"
+#import "Place.h"
+#import "Window.h"
+#import "Words.h"
+#import <WebKit/WebKit.h>
+
+static const double kWide = 1000, kTall = 760, kLeastWide = 720, kLeastTall = 420, kBarHigh = 52, kBarSide = 14;
+static NSString *const kKind = @"pageKind:";
+
+/// The kinds a copy may leave out, by the word `test share` takes, with the tick's words and whether it starts ticked.
+static NSArray<NSArray *> *shareKinds(void) {
+  return @[@[@"video", @"Videos", @NO], @[@"logs", @"Logs and crash reports", @YES], @[@"trees", @"Screen trees", @YES]];
+}
+
+/// A file's outcome, as Run Again's list says it.
+static NSString *outcomeWord(NSString *outcome) {
+  return @{@"failed": @"failed", @"flaky": @"flaky", @"not_run": @"not run"}[outcome] ?: @"passed";
+}
+
+/// What a Run Again came to, in a sentence of the window's: its exit code is the verdict of its run. Nil where the
+/// command could not run it, which its own last line says.
+static NSString *_Nullable againSaid(int code, BOOL stopped) {
+  if (stopped) return @"Stopped";
+  return @{@0: @"Passed this time.",
+           @1: @"Failed again.",
+           @3: @"Could not judge"}[@(code)];
+}
+
+/// The last line a command said, as it said it.
+static NSString *lastLine(NSString *_Nullable said) {
+  NSArray<NSString *> *lines = [[said ?: @"" stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet] componentsSeparatedByString:@"\n"];
+  return lines.lastObject ?: @"";
+}
+
+static MVRunPage *gShown;
+
+@interface MVRunPage () <WKNavigationDelegate>
+@end
+
+@implementation MVRunPage {
+  MVOffscreenWindow *_window;
+  WKWebView *_web;
+  NSStackView *_words;
+  NSView *_verdict;
+  NSTextField *_counted, *_said;
+  NSProgressIndicator *_turning;
+  NSButton *_share, *_stop, *_again;
+  NSMenu *_cases;
+  NSString *_running;
+  NSMutableString *_heard;
+}
+
++ (MVRunPage *)shown {
+  return gShown;
+}
+
+- (instancetype)init {
+  if ((self = [super init])) {
+    NSWindowStyleMask style = NSWindowStyleMaskTitled | NSWindowStyleMaskClosable | NSWindowStyleMaskMiniaturizable | NSWindowStyleMaskResizable;
+    _window = [[MVOffscreenWindow alloc] initWithContentRect:NSMakeRect(160, 140, kWide, kTall) styleMask:style backing:NSBackingStoreBuffered defer:NO];
+    _window.releasedWhenClosed = NO;
+    _window.contentMinSize = NSMakeSize(kLeastWide, kLeastTall);
+    _web = [[WKWebView alloc] initWithFrame:NSZeroRect configuration:[WKWebViewConfiguration new]];
+    _web.navigationDelegate = self;
+    _cases = [[NSMenu alloc] initWithTitle:@""];
+    NSView *bar = [self bar], *ground = [NSView new];
+    for (NSView *part in @[bar, _web]) {
+      part.translatesAutoresizingMaskIntoConstraints = NO;
+      [ground addSubview:part];
+    }
+    [NSLayoutConstraint activateConstraints:@[
+      [bar.topAnchor constraintEqualToAnchor:ground.topAnchor],
+      [bar.leadingAnchor constraintEqualToAnchor:ground.leadingAnchor
+                                        constant:kBarSide],
+      [bar.trailingAnchor constraintEqualToAnchor:ground.trailingAnchor
+                                         constant:-kBarSide],
+      [bar.heightAnchor constraintEqualToConstant:kBarHigh],
+      [_web.topAnchor constraintEqualToAnchor:bar.bottomAnchor],
+      [_web.leadingAnchor constraintEqualToAnchor:ground.leadingAnchor],
+      [_web.trailingAnchor constraintEqualToAnchor:ground.trailingAnchor],
+      [_web.bottomAnchor constraintEqualToAnchor:ground.bottomAnchor],
+    ]];
+    _window.contentView = ground;
+  }
+  return self;
+}
+
+/// The verdict and its count, what a Share or a Run Again is doing, and the buttons.
+- (NSView *)bar {
+  _verdict = [NSView new];
+  _counted = MVText(@"", MVStyleBody);
+  _turning = [NSProgressIndicator new];
+  _turning.style = NSProgressIndicatorStyleSpinning;
+  _turning.controlSize = NSControlSizeSmall;
+  _turning.hidden = YES;
+  // a sentence of the window's, put in the Mac's language before it is set, or what a command said, as it said it
+  _said = MVContentText(@"", MVStyleSub);
+  _words = [NSStackView stackViewWithViews:@[_verdict, _counted, _turning, _said]];
+  _words.spacing = 10;
+  [_said setContentCompressionResistancePriority:NSLayoutPriorityDefaultLow forOrientation:NSLayoutConstraintOrientationHorizontal];
+  _stop = MVPlaceButton(@"Stop", @"pageStop", self, @selector(stopClicked:));
+  _stop.hidden = YES;
+  _again = MVPlaceButton(@"Run Again", @"pageAgain", self, @selector(againClicked:));
+  _share = MVPlacePrimary(@"Share…", @"pageShare", self, @selector(shareClicked:));
+  return MVPlaceRow(_words, @[_stop, _again, _share]);
+}
+
+- (NSWindow *)window {
+  return _window;
+}
+
+- (NSString *)folder {
+  return _file.stringByDeletingLastPathComponent;
+}
+
+- (NSView *)web {
+  return _web;
+}
+
+- (nullable NSURL *)pageURL {
+  return _web.URL;
+}
+
+- (NSString *)status {
+  return _said.stringValue;
+}
+
+- (NSMenu *)cases {
+  return _cases;
+}
+
+/// A page into the window, and a question to the hub for what its folder holds.
+- (void)load:(NSString *)file {
+  _file = [file copy];
+  _facts = nil;
+  NSURL *page = [NSURL fileURLWithPath:file];
+  _window.title = page.URLByDeletingLastPathComponent.lastPathComponent;
+  _window.subtitle = self.folder.stringByDeletingLastPathComponent;
+  [_web loadFileURL:page allowingReadAccessToURL:page.URLByDeletingLastPathComponent];
+  // in the Mac's language as it is when a page opens
+  _stop.title = MVWord(@"Stop");
+  _again.title = MVWord(@"Run Again");
+  _share.title = MVWord(@"Share…");
+  [_cases removeAllItems];
+  [self showVerdict:nil];
+  [self enable];
+  MVAskClients(@"runPage", @{@"folder": self.folder});
+}
+
+- (void)showVerdict:(nullable NSDictionary *)facts {
+  NSString *word = facts[@"verdict"];
+  BOOL pass = [word isEqual:@"PASS"], undecided = [word isEqual:@"INCONCLUSIVE"];
+  NSView *chip = word ? MVChip(pass ? @"checkmark.circle.fill" : undecided ? @"exclamationmark.triangle.fill"
+                                                                           : @"xmark.octagon.fill",
+                               word, pass ? MVGreen() : undecided ? MVOrange()
+                                                                  : MVRed())
+                      : [NSView new];
+  [_words insertArrangedSubview:chip atIndex:0];
+  [_verdict removeFromSuperview];
+  _verdict = chip;
+  int passed = [facts[@"passed"] intValue], all = [facts[@"all"] intValue];
+  _counted.stringValue = !word ? @"" : passed == all ? @"All passed"
+                                                     : MVFormat(@"%@ of %@ flows passed.", @[@(passed).stringValue, @(all).stringValue]);
+}
+
+/// What the hub read of the folder shown: the verdict, Run Again's list with the files to look at first, and Share.
+- (void)showFacts:(NSDictionary *)facts {
+  // an answer for a page this window has since left
+  if (![facts[@"folder"] isEqual:self.folder]) return;
+  _facts = facts;
+  if (facts[@"error"]) [self tell:MVSentence(facts[@"error"])];
+  [self showVerdict:facts[@"error"] ? nil : facts];
+  [_cases removeAllItems];
+  BOOL looked = NO;
+  for (NSDictionary *c in facts[@"cases"]) {
+    if (looked && ![c[@"look"] boolValue]) {
+      NSMenuItem *gap = NSMenuItem.separatorItem;
+      gap.tag = -1;
+      [_cases addItem:gap];
+    }
+    looked = [c[@"look"] boolValue];
+    NSString *title = MVFormat(@"%@ on %@: %@", @[c[@"label"] ?: @"", c[@"device"] ?: @"", MVWord(outcomeWord(c[@"outcome"]))]);
+    NSMenuItem *item = [_cases addItemWithTitle:title action:@selector(againPicked:) keyEquivalent:@""];
+    item.target = self;
+    item.tag = [c[@"n"] integerValue];
+  }
+  [self enable];
+}
+
+- (void)enable {
+  BOOL ready = _facts && !_facts[@"error"] && !_running;
+  _share.enabled = ready;
+  _again.enabled = ready && _cases.numberOfItems > 0;
+}
+
+- (void)tell:(NSString *)words {
+  _said.stringValue = words;
+  _said.toolTip = words.length ? words : nil;
+  if (words.length) MVAnnounce(words);
+}
+
+/// Something turns only while a command runs, and a person who asked for less motion has the words.
+- (void)turn:(BOOL)on {
+  _turning.hidden = !(on && MVMoves());
+  if (_turning.hidden) [_turning stopAnimation:nil];
+  else [_turning startAnimation:nil];
+}
+
+/// Run Again's list, on a click: a menu takes the screen, which a window kept behind never does.
+- (void)againClicked:(NSButton *)sender {
+  if (MVPlaceIsBehind() || !sender.enabled) return;
+  [_cases popUpMenuPositioningItem:nil atLocation:NSMakePoint(0, NSHeight(sender.bounds) + 6) inView:sender];
+}
+
+- (void)againPicked:(NSMenuItem *)item {
+  if (_running || !_facts) return;
+  MVAskClients(@"run", @{@"name": @"again", @"folder": self.folder, @"case": @(item.tag)});
+}
+
+- (void)stopClicked:(id)sender {
+  MVAskClients(@"run", @{@"name": @"again", @"stop": @YES});
+}
+
+/// The sheet that says what the folder holds before a copy of it goes anywhere, with a tick for each kind it may leave out.
+- (void)shareClicked:(id)sender {
+  if (!_share.enabled) return;
+  NSAlert *alert = [NSAlert new];
+  alert.messageText = MVWord(@"Share This Run");
+  NSMutableArray<NSString *> *lines = [NSMutableArray array];
+  for (NSString *line in _facts[@"holds"]) [lines addObject:MVSentence([line stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceCharacterSet])];
+  alert.informativeText = [lines componentsJoinedByString:@"\n"];
+  NSStackView *ticks = [NSStackView new];
+  ticks.orientation = NSUserInterfaceLayoutOrientationVertical;
+  ticks.alignment = NSLayoutAttributeLeading;
+  for (NSArray *kind in shareKinds()) {
+    if ([_facts[@"kinds"][kind[0]] integerValue] == 0) continue;
+    NSButton *tick = [NSButton checkboxWithTitle:MVWord(kind[1]) target:nil action:nil];
+    tick.identifier = [kKind stringByAppendingString:kind[0]];
+    tick.state = [kind[2] boolValue] ? NSControlStateValueOn : NSControlStateValueOff;
+    [ticks addArrangedSubview:tick];
+  }
+  if (ticks.arrangedSubviews.count) {
+    [ticks setFrameSize:ticks.fittingSize];
+    alert.accessoryView = ticks;
+  }
+  [alert addButtonWithTitle:MVWord(@"Share…")].identifier = @"pageShareGo";
+  [alert addButtonWithTitle:MVWord(@"Cancel")].identifier = @"pageShareCancel";
+  NSString *folder = self.folder;
+  [alert beginSheetModalForWindow:_window
+                completionHandler:^(NSModalResponse answer) {
+                  if (answer != NSAlertFirstButtonReturn) return;
+                  NSMutableArray<NSString *> *with = [NSMutableArray array], *without = [NSMutableArray array];
+                  for (NSButton *tick in ticks.arrangedSubviews) {
+                    NSString *kind = [tick.identifier substringFromIndex:kKind.length];
+                    // what is not ticked is left out; a video ticked is said to go, as `test share` packs none unasked
+                    if (tick.state != NSControlStateValueOn) [without addObject:kind];
+                    else if ([kind isEqual:@"video"]) [with addObject:kind];
+                  }
+                  NSMutableDictionary *asked = [@{@"name": @"share", @"folder": folder} mutableCopy];
+                  if (with.count) asked[@"with"] = [with componentsJoinedByString:@","];
+                  if (without.count) asked[@"without"] = [without componentsJoinedByString:@","];
+                  MVAskClients(@"run", asked);
+                }];
+}
+
+/// A copy packed, to the system's share sheet: a window kept behind only notes it.
+- (void)offer:(NSString *)zip {
+  if (MVPlaceIsBehind()) return MVOpenOutside([@"share " stringByAppendingString:zip]);
+  NSSharingServicePicker *picker = [[NSSharingServicePicker alloc] initWithItems:@[[NSURL fileURLWithPath:zip]]];
+  [picker showRelativeToRect:_share.bounds ofView:_share preferredEdge:NSRectEdgeMinY];
+}
+
+/// How a Share or a Run Again goes: a run again that wrote its page is shown in its place.
+- (void)heard:(NSDictionary *)run {
+  NSString *name = run[@"name"];
+  if (run[@"started"]) {
+    _running = name;
+    _heard = [NSMutableString string];
+    [self tell:MVWord([name isEqual:@"share"] ? @"Packing…" : @"Running again…")];
+    [self turn:YES];
+    _stop.hidden = ![name isEqual:@"again"];
+    [self enable];
+  }
+  if ([run[@"text"] isKindOfClass:NSString.class]) [_heard appendString:run[@"text"]];
+  if (!run[@"code"]) return;
+  _running = nil;
+  [self turn:NO];
+  _stop.hidden = YES;
+  [self enable];
+  int code = [run[@"code"] intValue];
+  NSString *file = run[@"file"];
+  if ([name isEqual:@"share"] && code == 0 && file) {
+    [self tell:@""];
+    return [self offer:file];
+  }
+  NSString *said = [name isEqual:@"again"] ? againSaid(code, [run[@"stopped"] boolValue]) : nil;
+  NSString *last = run[@"line"] ?: lastLine(_heard);
+  [self tell:said ? MVWord(said) : last];
+  if ([name isEqual:@"again"] && file) [self load:file];
+}
+
+/// The page itself, at any place on it; whatever it links to, as a log or a video, opens outside in what the Mac has for it.
+- (void)webView:(WKWebView *)web decidePolicyForNavigationAction:(WKNavigationAction *)action decisionHandler:(void (^)(WKNavigationActionPolicy))decide {
+  NSURL *to = action.request.URL;
+  if ([to.path isEqual:_file]) return decide(WKNavigationActionPolicyAllow);
+  decide(WKNavigationActionPolicyCancel);
+  MVOpenOutside(to.isFileURL ? to.path : to.absoluteString);
+}
+
+@end
+
+void MVOpenPage(NSString *file) {
+  NSString *record = [file.stringByDeletingLastPathComponent stringByAppendingPathComponent:@"run.json"];
+  if (![file.lastPathComponent isEqual:@"index.html"] || ![NSFileManager.defaultManager fileExistsAtPath:record]) return MVOpenOutside(file);
+  if (!gShown) gShown = [MVRunPage new];
+  [gShown tell:@""];
+  [gShown load:file];
+  MVPresent((MVOffscreenWindow *)gShown.window, MVPlaceIsBehind() ? MVShowBehind : MVShowFocused);
+}
+
+BOOL MVRunPageHeard(NSDictionary *message) {
+  if ([message[@"runPage"] isKindOfClass:NSDictionary.class]) {
+    [gShown showFacts:message[@"runPage"]];
+    return YES;
+  }
+  NSDictionary *run = message[@"run"];
+  if (![run isKindOfClass:NSDictionary.class] || !([run[@"name"] isEqual:@"again"] || [run[@"name"] isEqual:@"share"])) return NO;
+  [gShown heard:run];
+  return YES;
+}
+
+BOOL MVRunPagePoke(NSDictionary *message) {
+  NSString *name = message[@"clickOn"];
+  if (!gShown || ![name isKindOfClass:NSString.class] || ![name hasPrefix:@"page"]) return NO;
+  if ([name hasPrefix:@"pageAgain:"]) {
+    // a file of Run Again's list, chosen as its menu would choose it
+    NSInteger at = [gShown.cases indexOfItemWithTag:[name substringFromIndex:@"pageAgain:".length].integerValue];
+    if (at >= 0) [gShown.cases performActionForItemAtIndex:at];
+    MVEmit(@{@"op": @"clicked",
+             @"name": name,
+             @"found": @(at >= 0)});
+    return YES;
+  }
+  NSWindow *window = gShown.window.attachedSheet ?: gShown.window;
+  MVEmit(MVClickControl(window, MVFindControl(window.contentView, name), name));
+  return YES;
+}

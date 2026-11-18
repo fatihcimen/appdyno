@@ -2,25 +2,17 @@ import { spawn, type ChildProcess } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { basename, dirname, isAbsolute, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
-import { endChild, must } from '@appdyno/core';
+import { endChild, must, type ViewerHubAsk } from '@appdyno/core';
 import { readRun, rerunWords } from '@appdyno/ops';
 import { gateVerdict } from '@appdyno/perf';
 import { HELD_BY_HUB, HUB_STOP_MS } from './lifetime.js';
 import { COMMANDS } from './usage.js';
 
-/** What a person chose in the window, for a command to take. */
-type Asked = {
-  app?: string;
-  device?: string;
-  folder?: string;
-  seconds?: string;
-  address?: string;
-  code?: string;
-  /** The kinds a copy keeps or leaves out, and a run's file by its number in the run. */
-  with?: string;
-  without?: string;
-  case?: number;
-};
+/** What a person chose in the window, for a command to take, as the wire has it. */
+type Asked = Pick<
+  ViewerHubAsk<'clients'>,
+  'app' | 'device' | 'folder' | 'seconds' | 'address' | 'code' | 'with' | 'without' | 'case'
+>;
 
 /** A command of the table by its name, which cannot be renamed under this. */
 const RUNNER = 'ios build' satisfies keyof typeof COMMANDS;

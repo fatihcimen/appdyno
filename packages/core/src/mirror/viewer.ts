@@ -28,6 +28,9 @@ const VIEWER_FLAGS = [
   'Accelerate',
   '-framework',
   'Carbon',
+  // the run page shows a test run's own page
+  '-framework',
+  'WebKit',
 ];
 
 /** What tests the viewer: in no build a person runs, and not in the published package. */

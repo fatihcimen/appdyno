@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { must, NEEDS, notRunningLog } from '@appdyno/core';
 import { NO_RUNTIME, NOT_READY } from '@appdyno/driver-apple';
-import { ASKED, DATA_LOSS } from '@appdyno/ops';
+import { ASKED, DATA_LOSS, shareLines, type RunRecord } from '@appdyno/ops';
 import {
   CAPABILITY_WORDS,
   CREATE_REFUSED,
@@ -128,6 +128,21 @@ describe('the table of words', () => {
     expect(asked.length).toBeGreaterThanOrEqual(11);
     const said = asked.flatMap(([doing, lost]) => [`${doing}?`, `${lost}.`]);
     expect(said.filter((w) => !english.has(w))).toEqual([]);
+  });
+
+  it("has what the run page's Share says a run's folder holds, of one file and of many", () => {
+    const holds = (n: number, without?: string[]) =>
+      shareLines({
+        contents: {
+          ...{ shots: n, painted: n, videos: n, trees: n, logs: n, crashes: n, hars: n },
+          ...{ bytes: n * 1_000_000, secretsListed: n, ...(without && { without }) },
+        },
+      } as RunRecord).map((line) => line.trim());
+    const said = [...holds(1), ...holds(2, ['video'])];
+    // a line's parts are said by the table too: the window takes a count as a pattern of its own
+    const parts = said.flatMap((line) => line.match(/\b\d+ [a-z ]+?(?=[,:.]| and|$)/g) ?? []);
+    expect(parts.length).toBeGreaterThan(10);
+    expect([...said, ...parts].filter((w) => !known(w))).toEqual([]);
   });
 
   it('has what a device waits for a person for, as a window says it', () => {

@@ -12,6 +12,7 @@
 #ifdef MV_SELFTEST
 #import "SelfTest.h"
 #endif
+#import "RunPage.h"
 #import "Viewer.h"
 #import "Window.h"
 #import <CoreGraphics/CoreGraphics.h>
@@ -169,9 +170,11 @@ NSDictionary<NSString *, Class> *MVSourceClasses(void) {
 
 - (void)handleHub:(NSString *)op message:(NSDictionary *)m {
   if ([op isEqual:@"hub"]) return [_hub show:m];
+  if ([op isEqual:@"clients"] && MVRunPageHeard(m)) return;
   if ([op isEqual:@"clients"]) return [_hub showClients:m];
   if ([op isEqual:@"path"]) return [_hub showPath:m];
   if ([op isEqual:@"note"]) return [_hub sayNote:m[@"text"] ?: @""];
+  if ([op isEqual:@"poke"] && MVRunPagePoke(m)) return;
   if ([op isEqual:@"poke"]) return [_hub poke:m];
   if ([op isEqual:@"snapshot"]) {
     NSString *file = m[@"file"] ?: @"";

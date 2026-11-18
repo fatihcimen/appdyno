@@ -1,5 +1,6 @@
 // What a person asks of a device from the hub: start and stop it, make one, open it in a window, pair it.
 #import "HubParts.h"
+#import "RunPage.h"
 #import "Viewer.h"
 #import "Words.h"
 
@@ -92,14 +93,14 @@
   [self goTo:@"Connect a Phone"];
 }
 
-/// A run's page, as `run-flow` leaves one, opened in the browser.
+/// A run's page, as `appdyno test` leaves one, on the run page; any other page in the browser.
 - (void)openReport:(id)sender {
   if (MVPlaceIsBehind()) return MVOpenOutside(@"report panel");
   NSOpenPanel *panel = NSOpenPanel.openPanel;
   panel.message = MVWord(@"Choose a run's index.html.");
   [panel beginSheetModalForWindow:_window
                 completionHandler:^(NSModalResponse answer) {
-                  if (answer == NSModalResponseOK && panel.URL) MVOpenOutside(panel.URL.path);
+                  if (answer == NSModalResponseOK && panel.URL) MVOpenPage(panel.URL.path);
                 }];
 }
 

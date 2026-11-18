@@ -157,6 +157,10 @@ type HubAction =
       seconds?: string;
       address?: string;
       code?: string;
+      /** The run page's: the kinds a copy keeps or leaves out, and a run's file by its number in the run. */
+      with?: string;
+      without?: string;
+      case?: number;
     };
 
 /**
