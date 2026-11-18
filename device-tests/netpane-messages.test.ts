@@ -221,4 +221,52 @@ describe.runIf(device && shots)("a socket's messages and a CA, in the hub's wind
     },
     6 * LIVE_MS,
   );
+
+  it.runIf(android)(
+    "starts the probe from the pane's own Start on an emulator, lists the app's requests and the rule that took one",
+    async () => {
+      await call('capture_network', { action: 'stop' });
+      await ok('launch_app');
+      await click('tabNetwork');
+      // what lists requests stands first, so Start is the probe's
+      await until('the probe offered first', () =>
+        toPane('network', (m) => Array.isArray(m.ways)).some(
+          (m) => (m.ways as string[])[0] === 'probe' && m.platform === 'android',
+        ),
+      );
+      await looked('probe-card');
+      await click('networkGo');
+      await until(
+        'a capture by the probe',
+        () => toPane('network', (m) => m.capturing === 'probe').length > 0,
+        120_000,
+      );
+      const base = `http://10.0.2.2:${String(web.port)}`;
+      await ok('capture_network', {
+        action: 'mock',
+        // an answer the platform's client reads as one: it throws on a 4xx
+        rules: [`"10.0.2.2:${String(web.port)}/ruled" status=200 body=ruled`],
+      });
+      // the server's answer is 11 bytes, the rule's 5: the line the screen held before is neither
+      expect((await screenSays(ok, `${base}/plain`, 'fetch', /fetched 200 11\b/)).said).toBe(
+        'fetched 200 11',
+      );
+      expect((await screenSays(ok, `${base}/ruled`, 'fetch', /fetched 200 5\b/)).said).toBe(
+        'fetched 200 5',
+      );
+      type Listed = { url?: string; status?: number; how?: string };
+      const listed = () =>
+        toPane('network', (m) => Array.isArray(m.entries)).flatMap((m) => m.entries as Listed[]);
+      await until("both in the pane, the rule's by its doing", () =>
+        listed().some((e) => e.url === `${base}/ruled` && e.how === 'mocked'),
+      );
+      expect(listed().some((e) => e.url === `${base}/plain` && e.status === 200)).toBe(true);
+      expect(
+        toPane('network', (m) => Array.isArray(m.rules)).at(-1)?.rules as { hits: number }[],
+      ).toEqual([expect.objectContaining({ hits: 1 })]);
+      await looked('probe-list');
+      await ok('capture_network', { action: 'stop' });
+    },
+    3 * LIVE_MS,
+  );
 });
