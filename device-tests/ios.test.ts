@@ -127,7 +127,10 @@ describe.skipIf(!udid)('ios runner on a simulator', () => {
     // the runner's own: the digest of the sources it was built from, or a checkout's build
     expect(helloOf(d).agentVersion).toMatch(/^(checkout|[0-9a-f]{16})$/);
     expect(d.hello?.screen).toEqual(size);
-    expect((await d.waitChange(undefined, 0))?.sig).toBeTruthy();
+    // the runner waits on the device only where the helper cannot read, as when the runner works alone
+    const waited = await d.waitChange(undefined, 0);
+    if (NO_DIRECT) expect(waited?.sig).toBeTruthy();
+    else expect(waited).toBeUndefined();
     // the idle shim's replacements were each called at start with a BOOL in every slot (a crash otherwise)
     expect(d.hello?.idleShimChecked).toBe(true);
   });
@@ -411,9 +414,10 @@ describe.skipIf(!udid)('ios runner on a simulator', () => {
   });
 
   it('opens a deep link into the app', async () => {
-    await d.openUrl('appdyno-fixture://open/late', APP);
-    // the link is handed over at once and the app pushes its screen when it gets to it: a hosted runner can take
-    // longer than a second, so the screen is waited for, not slept for
+    const answer = await d.openUrl('appdyno-fixture://open/late', APP);
+    // a link returns with its "Open in …?" answered and its app in front, by the runner once the app's screen moved;
+    // the screen it pushes may come a read later. Said for a failure, a read's or one that never answered in time
+    console.log(`the link answered ${JSON.stringify(answer ?? null)}`);
     await vi.waitFor(async () => expect(labels(await d.read(APP))).toContain('Clear'), {
       timeout: 10_000,
       interval: 500,

@@ -21,12 +21,12 @@ index bırakmaz). Yanıt dosyanın ne kadar oynadığını, karelerini ve boyutu
 
 ## Rapor
 
-`record_session` `report` `start` (`dir`) o andan itibaren her çağrıyı saklar: argümanlarını, yanıtını ve düz bir okuma olmayan her şeyden sonra
-ekranı ve onun bir görüntüsünü. `stop` o klasöre, bu arada kaydedilen videoyla, uygulamanın loguyla, crash'leriyle
+`record_session` `report` `start` (`dir`, henüz `index.html` tutmayan bir klasör) o andan itibaren her çağrıyı saklar: argümanlarını, yanıtını ve düz bir okuma olmayan her şeyden sonra
+ekranı ve onun bir görüntüsünü (bir zaman çizelgesi çalışırken değil: onun videosu her ekranı tutar). `stop` o klasöre, bu arada kaydedilen videoyla, uygulamanın loguyla, crash'leriyle
 ve alınan ölçümlerle birlikte `index.html` yazar. Bir oturumun sonu da yazar. `write` onu herhangi bir anda yazar; `start` olmadan ise ekranın
 o anki halinin raporudur.
 
-Sayfa hiçbir şey yüklemez: betiği yoktur ve içerik politikası yalnızca kendi klasörüne izin verir. Listelenen gizli değerler ve
+Sayfa hiçbir şey yüklemez: betiği yoktur, içerik politikası yalnızca dosyalardan resim ve videoya izin verir ve sayfa yalnızca kendi klasöründekileri adlandırır. Listelenen gizli değerler ve
 kimlik bilgisine benzeyen her şey bütün metinlerde gizlenir. Yazılan metin ve bir şeyi adlandırdığı bilinmeyen her argüman uzunluğuyla gösterilir. Bir öğenin gizli bir değer tuttuğu ya da
 parola alanı olduğu yerde görüntünün üstü boyanır; üstü boyanamıyorsa görüntü dışarıda bırakılır. Arkasında öğe olmadan çizilen metin ayırt edilemez ve bir videonun üstü boyanmaz.
 
@@ -36,7 +36,7 @@ raporları, ve boyut. `write` ve `stop` yanıtı aynı sayıları `contents` iç
 
 ## Zaman çizelgesi
 
-`record_session` `timeline` `start`, ardından yolculuk, ardından `record_session` `timeline` `stop`, raporun yanına `timeline.html` yazar: video, dokunuşlar, kareler, istekler, log ve bellek tek bir saatte, gönderilebilecek tek bir dosyada. `record_session` `flight` `start`, bir uygulamanın son saniyelerini tutar ve bir crash'te ya da takılmada kaydeder. Terminalden: `appdyno timeline` ve `appdyno flight`. Bkz. performans başvurusunda [Tek bir zaman çizelgesi](../reference/perf.tr.md#tek-bir-zaman-çizelgesi); dosyayı göndermeden önce içinde ne olduğunu da orada söyler.
+`record_session` `timeline` `start`, ardından yolculuk, ardından `record_session` `timeline` `stop`, raporun yanına `timeline.html` yazar: video, dokunuşlar, kareler, istekler, log ve bellek tek bir saatte, gönderilebilecek tek bir dosyada. `record_session` `flight` `start`, bir uygulamanın son saniyelerini tutar ve bir crash'te ya da takılmada kaydeder. Terminalden: `appdyno timeline` ve `appdyno flight`; `--dir` yazdıkları klasörü adlandırır. Bkz. performans başvurusunda [Tek bir zaman çizelgesi](../reference/perf.tr.md#tek-bir-zaman-çizelgesi); dosyayı göndermeden önce içinde ne olduğunu da orada söyler.
 
 ## Dashboard
 
@@ -45,7 +45,7 @@ appdyno perf survey --app A [--device S]               # o cihazdaki her ölçü
 appdyno perf dashboard [--app A] [--out dir] [--open]  # yalnızca sayfa, saklananlardan
 ```
 
-Bir uygulamanın bütün cihazlarınızdaki performansı tek sayfada: neyin ilgi beklediği, Google Play'in yavaş ya da donmuş oturum sayacağı şey (burada tek bir oturum, kullanıcılar arasında bir oran değil), cihaza göre her ölçüm (en yeni değeri; bir tahminse ya da gürültü altında alındıysa işaretli, ya da o cihazın onu neden okuyamadığı) ve her birinin baseline bandı ve bütçesiyle eğilimi.
+Bir uygulamanın bütün cihazlarınızdaki performansı tek sayfada: neyin dikkat gerektirdiği, Google Play'in yavaş ya da donmuş oturum sayacağı şey (burada tek bir oturum, kullanıcılar arasında bir oran değil), cihaza göre her ölçüm (en yeni değeri; bir tahminse ya da gürültü altında alındıysa işaretli, ya da o cihazın onu neden okuyamadığı) ve her birinin baseline bandı ve bütçesiyle eğilimi.
 
 Bir emulator'ın ya da simulator'ın sayılarının bu Mac'e göre olduğunu ve gerçek kare hızlarının, donmuş karelerin, takılmaların ve enerjinin bir telefon gerektirdiğini söyler. Bir sayı bir cihazda başka bir şey anlatıyorsa neyi anlattığını söyler: bir simulator'ın kareleri ana thread'in temposudur, enerjisi de bu Mac'inkidir. Bir uygulama için hiçbir telefon ölçülmemişse bunun komutunu verir.
 
@@ -59,7 +59,7 @@ Okunacak başka şeyler, her biri [performans başvurusunda](../reference/perf.t
 - `measure_performance snapshot` `also: anonMemory`, belleğini Google Play'in değerlendirdiği haliyle verir: süreç durumuna göre anon RSS ve swap, bir de bitmap'ler.
 - `measure_performance snapshot` `also: startInfo`, Android 15'ten itibaren uygulamanın en son neden başladığını söyler.
 - `measure_performance frames`, yavaş karelerin ve donmaların neden yavaş olduğunu söyler.
-- `compare_performance` `action: functions`, iki profil arasında hangi fonksiyonların kaydığını söyler.
+- `compare_performance` `action: functions`, iki profil arasında hangi fonksiyonların değiştiğini söyler.
 
 ## Ağ
 
@@ -72,13 +72,13 @@ Okunacak başka şeyler, her biri [performans başvurusunda](../reference/perf.t
 | `bytes`   | Android: `dumpsys netstats`                                                                                                                                                                                          | bir uygulamanın baytları ve paketleri; loopback değil                                                                                                                                                                   | hayır                                                                 |
 | `packets` | Android 14+: Perfetto'nun `android.network_packets`'i                                                                                                                                                                | bir uygulamanın paketleri, uzak porta ve yöne göre, `stop`'ta okunur                                                                                                                                                    | hayır                                                                 |
 
-`proxy` verilmeden, hiçbir proxy'de olmayan bir Android cihazında `start`, appdyno'nun kendi proxy'sini bu Mac'te çalıştırır ve cihazı `stop`'a kadar ona yöneltir: her uygulamanın HTTP'sini bütünüyle, HTTPS'i de uygulamanın yakalamanın kendi CA'sına güvendiği yerde bütünüyle, güvenmediği yerde, uygulamanın reddi bunu söylediğinde, o ana makineye ikinci bağlantısından itibaren ana makinesiyle okur. `read`, `bodies`, `mock`, `throttle` ve `check`'i probe'unkilerdir, aynı kurallar aynı istekleri alır; `fail=`'in yedi sözcüğü de aynıdır. Her birinin ne yaptığı ve neyi görmediği için [appdyno'nun ağ proxy'si](../reference/tools.tr.md#appdynonun-ağ-proxysi), neyi okuyabildiği için [SECURITY.tr.md](../../SECURITY.tr.md) bölümüne bakın.
+`proxy` verilmeden, hiçbir proxy'de olmayan bir Android cihazında `start`, appdyno'nun kendi proxy'sini bu Mac'te çalıştırır ve cihazı `stop`'a kadar ona yöneltir: her uygulamanın HTTP'sini bütünüyle, HTTPS'i de uygulamanın yakalamanın kendi CA'sına güvendiği yerde bütünüyle, güvenmediği yerde, uygulamanın reddi bunu söylediğinde, o host'a ikinci bağlantısından itibaren host'uyla okur. `read`, `bodies`, `mock`, `throttle` ve `check`'i probe'unkilerdir, aynı kurallar aynı istekleri alır; `fail=`'in yedi sözcüğü de aynıdır. Her birinin ne yaptığı ve neyi görmediği için [appdyno'nun ağ proxy'si](../reference/tools.tr.md#appdynonun-ağ-proxysi), neyi okuyabildiği için [SECURITY.tr.md](../../SECURITY.tr.md) bölümüne bakın.
 
 Aksi halde proxy sizin çalıştırdığınız bir proxy'dir. `read` onun gördüklerini listeler: bu aracın çağırabildiği yerde proxy'nin kendi dışa aktarımıyla, herhangi bir proxy'den de bir dosyayla,
 `har`, yani HAR olarak dışa aktarılmış oturumuyla. Bir liste, `start`'tan bu yana herhangi bir istemciden proxy'den geçeni tutar. Hiçbir
 sertifika asla kurulmaz: HTTPS'i bir proxy üzerinden görmek için onun sertifikasını kendiniz kurun. Bir iPhone'un proxy'si Wi-Fi ayarlarındadır: onda `har` ile `read` vardır, sunucu `--proxy-address` ile başlatıldıysa ve bir kişi iPhone'u oraya yönelttiyse appdyno'nun kendi proxy'si de.
 
-Sonda listelemekten fazlasını yapar. Bütün isteklerinin bir `read` çağrısı katlanmış gelir: önce başarısız olanlar, her ana makine bir kez, birkaç kez istenen bir yol tek satırda, görseller sayılmış olarak; `contains`, `method` ya da `status` her isteğe kendi satırını verir, `after` bir kimlikten sonra yeni olanı, `id` ise oturumun ölçtükleriyle birlikte tek bir isteğin tamamını. Başlamış ve bitmemiş bir istek listenin ardından `in flight` olarak durur. `save` yakalamayı, bir yanıt gibi temizlenmiş olarak HAR 1.2 biçiminde yazar. `mock`, aldığı istekleri yanıtlayan, başarısız kılan, geciktiren ya da başka yere gönderen kurallar koyar ya da birini kimliğiyle değiştirir; `throttle` ise uygulamanın isteklerini yavaşlatır; ikisi de yakalamayla birlikte biter. Bir simulator'da sonda içindeyken uygulamanın bir sunucunun sertifikasına ilişkin kendi denetimi (pinning) sorulmaz, bu yüzden uygulamanın reddedeceği bir sunucu geçirilir. Android'de uygulamanın kendi denetimleri kalır ve kendi bir pin'i isteği başarısız kılar: [Bir Android uygulamasında probe](../reference/tools.tr.md#bir-android-uygulamasında-probe), neye mal olduğunu ve neyi görmediğini söyler.
+Probe listelemekten fazlasını yapar. Bütün isteklerinin bir `read` çağrısı katlanmış gelir: önce başarısız olanlar, her host bir kez, birkaç kez istenen bir yol tek satırda, görseller sayılmış olarak; `contains`, `method` ya da `status` her isteğe kendi satırını verir, `after` bir kimlikten sonra yeni olanı, `id` ise oturumun ölçtükleriyle birlikte tek bir isteğin tamamını. Başlamış ve bitmemiş bir istek listenin ardından `in flight` olarak durur. `save` yakalamayı, bir yanıt gibi temizlenmiş olarak HAR 1.2 biçiminde yazar. `mock`, eşleştikleri istekleri yanıtlayan, başarısız kılan, geciktiren ya da başka yere gönderen kurallar koyar ya da birini kimliğiyle değiştirir; `throttle` ise uygulamanın isteklerini yavaşlatır; ikisi de yakalamayla birlikte biter. `check`, bir flow'un `request` adımı gibi, uyan bir isteği bekler. Bir simulator'da probe içindeyken uygulamanın bir sunucunun sertifikasına ilişkin kendi denetimi (pinning) sorulmaz, bu yüzden uygulamanın reddedeceği bir sunucu geçirilir. Android'de uygulamanın kendi denetimleri kalır ve kendi bir pin'i isteği başarısız kılar: [Bir Android uygulamasında probe](../reference/tools.tr.md#bir-android-uygulamasında-probe), neye mal olduğunu ve neyi görmediğini söyler.
 
 ## Web görünümleri
 
@@ -93,7 +93,7 @@ seçiciyle ekler; sayfayı en çok 3 s bekler ve okumadan bıraktığında bunu 
 ## Flutter
 
 Bir Flutter uygulamasının semantiği erişilebilirlik ağacındadır, bu yüzden `read_screen`, seçiciler ve dokunuşlar onda çalışır. Dart VM
-servisinin daha zengin ağacı henüz yapılmadı: bu araç yalnızca test ettiğini gönderir ve onu test edecek bir Flutter test uygulaması yok.
+servisinin daha zengin ağacı henüz yapılmadı: bu araç yalnızca test ettiği özellikleri sunar ve onu test edecek bir Flutter test uygulaması yok.
 `inspect_app`'in bir web görünümü için yaptığı gibi olurdu: bir debug build'in logunda `Observatory` ya da `Dart VM service` satırını bulmak, portunu
 yönlendirmek ve WebSocket'i üzerinden `ext.flutter.inspector.getRootWidgetSummaryTree` çağırmak.
 
@@ -107,5 +107,5 @@ bileşen ağacı ve JS profilleri. Android'de bir cihaz Metro'ya sizin kendi `ad
 
 `check_screen` `visual_baseline` ekranı `dir` altında `name` olarak kaydeder (varsayılan `./appdyno-baselines`, projenizle commit etmek için). `visual`,
 `tolerance` aşılınca `CHECK_FAILED` ile reddeder (piksellerin yüzdesi, varsayılan 0,1; bir kanal 16'dan fazla farklıysa piksel sayılır) ve
-`name.diff.png` (farklı olan kırmızı, maskeler mavi) ile `name.actual.png` yazar. `masks`, dokunma birimlerinde `x,y,w,h` ya da `text`, `id`, `role`'dür; durum çubuğu her zaman dışarıda bırakılır.
+`name.diff.png` (farklı olan kırmızı, maskeler mavi) ile `name.actual.png` yazar. `masks`, dokunma birimlerinde `x,y,w,h` ya da `text`, `id`, `role`'dür ve hiçbir öğeyi adlandırmazlarsa `NOT_FOUND` ile reddedilir; durum çubuğu her zaman dışarıda bırakılır.
 Bir baseline tek bir ekran boyutu için geçerlidir ve ret bunu söyler.

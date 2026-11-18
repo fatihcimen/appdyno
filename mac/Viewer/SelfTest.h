@@ -48,12 +48,17 @@ void MVCheckFlow(void);
 void MVCheckShell(void);
 void MVCheckPlaces(void);
 void MVCheckConnect(void);
+/// The hub's sections of devices, their Start, and the sheet that makes one.
+void MVCheckHubDevices(void);
+/// About, Check for Updates and Settings, and what a look for a release says.
+void MVCheckUpdates(void);
 void MVCheckLinks(void);
 void MVCheckPush(void);
 void MVCheckDevice(void);
 void MVCheckPanes(void);
 /// The app's own question, a device that waits for a person, and the hub's switch for telling one.
 void MVCheckAsk(void);
+void MVCheckWelcome(void);
 void MVCheckHevc444(NSString *_Nullable fixtures);
 /// What a window says to its parent goes to `tap` in place of stdout, until nil; a check's line goes out still.
 void MVTapEmits(void (^_Nullable tap)(NSDictionary *message));

@@ -7,6 +7,7 @@ import { promisify } from 'node:util';
 import {
   imageSize,
   NeedError,
+  noteInAnswer,
   pause,
   safeName,
   startOf,
@@ -163,19 +164,20 @@ export class PhoneMirror implements Mirror {
 
   /**
    * The screen with no runner, in the form and size asked, made here from the phone's PNG; undefined with no stream in
-   * this build, or a phone that does not offer it.
+   * this build, or a phone that does not offer it. The answer says where it was made.
    */
   async screenshot(format: 'png' | 'jpeg', maxPx?: number) {
     const stream = await this.stream();
     if (!stream) return undefined;
     const png = await stream.screenshot(this.udid).catch(() => undefined);
-    const data =
-      png &&
-      (format === 'png' && !maxPx
-        ? png
-        : await reshaped(png, format, maxPx).catch(() => undefined));
+    const made = format !== 'png' || !!maxPx;
+    const data = png && (made ? await reshaped(png, format, maxPx).catch(() => undefined) : png);
     const size = data && imageSize(data);
-    return size && { meta: { ...size, format, bytes: data.length }, data };
+    if (!data || !size) return undefined;
+    noteInAnswer(
+      `taken by the phone's capture service${made ? `, its PNG made ${format.toUpperCase()} here` : ''}`,
+    );
+    return { meta: { ...size, format, bytes: data.length }, data };
   }
 
   async check(options?: MirrorOptions): Promise<MirrorCheck> {

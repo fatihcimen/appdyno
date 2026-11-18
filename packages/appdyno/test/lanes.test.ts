@@ -270,7 +270,8 @@ describe('a parallel run', () => {
       /named twice/,
     );
     await expect(refused('--device', 'pool:ios:2', '--each-device')).rejects.toThrow(/alike/);
-    await expect(refused('--measure', '--retries', '1')).rejects.toThrow(/not retried/);
+    // a usage error, said before anything opens
+    await expect(refused('--measure', '--retries', '1')).resolves.toBe(2);
     await expect(refused('--measure', '--video', 'on-failure')).rejects.toThrow(/not recorded/);
     expect(out.filter((l) => l.startsWith('['))).toEqual([]);
   });

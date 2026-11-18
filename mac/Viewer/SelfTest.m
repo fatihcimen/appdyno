@@ -371,11 +371,14 @@ int MVSelfTest(NSString *fixtures) {
   MVCheckShell();
   MVCheckPlaces();
   MVCheckConnect();
+  MVCheckHubDevices();
+  MVCheckUpdates();
   MVCheckLinks();
   MVCheckPush();
   MVCheckDevice();
   MVCheckPanes();
   MVCheckAsk();
+  MVCheckWelcome();
   checkBroken();
   checkCodec(NO);
   checkCodec(YES);

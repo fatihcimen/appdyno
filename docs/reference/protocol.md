@@ -4,7 +4,7 @@
 
 The host library talks to an on-device agent over one byte stream: on Android an abstract unix socket
 of the agent opened through the adb server (`localabstract:<name>`), on iOS a TCP connection
-(simulator loopback, or a usbmux connection to a phone). The source of truth for message shapes is
+(simulator loopback, a usbmux connection to a phone on its cable, or a tunnel to one paired for Wi-Fi). The source of truth for message shapes is
 `packages/protocol/src/messages.ts`, with the screen's tree in `tree.ts` and an audit's findings in `audit.ts`. The host parses a request's params by it, so a default there is what goes on
 the wire and an agent has none of its own: a value missing is `INVALID_ARGUMENT`. `packages/protocol/fixtures` has
 every request, result and error as canonical JSON, which the protocol's tests hold to the schemas and the Android
@@ -28,7 +28,7 @@ A frame larger than 64 MiB, an unknown type or a JSON frame that does not parse 
 ## Handshake
 
 The first request on a connection must be `hello` with the launch token the agent was started with
-(from `--token-file`, a file only the shell user reads, which the agent deletes once read; at least 16 characters, compared in constant time). Anything else closes the connection.
+(on Android from `--token-file`, a file only the shell user reads, which the agent deletes once read, and on iOS from the runner's launch environment; at least 16 characters, compared in constant time). Anything else closes the connection.
 
 ```json
 { "jsonrpc": "2.0", "id": 1, "method": "hello", "params": { "token": "…", "protocol": 2 } }
@@ -40,11 +40,11 @@ build, so an agent has no other versions to answer for.
 
 ## Deadlines and cancellation
 
-Every request carries `params._deadlineMs`; one that goes to the device's work without it ends the connection. The agent answers `TIMEOUT` when the work takes longer and
+Every request carries `params._deadlineMs`; one that goes to the device's work without it ends the connection to the iOS runner, and the Android agent answers it `INVALID_ARGUMENT`. The agent answers `TIMEOUT` when the work takes longer and
 tells the work to stop (long loops poll a cancel flag; a call blocked inside the framework still returns
 when the framework gives up). The host waits one second longer than the deadline, then fails the call
 itself and sends `cancel {id}`. Device work runs on one thread in arrival order; `hello`, `ping` and
-`cancel` are answered at once. A call that times out is followed by a quick one through the same lane, `app.foreground`, given 3 s: no answer at all means the agent is stuck, and it is restarted and the call's `TIMEOUT` says so; any answer, the agent's own `TIMEOUT` for a call that came too late to start among them, says the lane moved, and nothing is restarted. An iOS runner restarted as stuck twice in a row, with nothing answered between, is left running at the third, as a screen that held every new runner as it held the last made a loop of starts, and the `TIMEOUT` says it was left and why. A runner restarted as stuck is not asked to `shutdown` first, as that is a job of the stuck lane.
+`cancel` are answered at once. A call that times out is followed by a quick one through the same lane, `app.foreground`, given 3 s: no answer at all means the agent is stuck, and it is restarted and the call's `TIMEOUT` says so; any answer, the agent's own `TIMEOUT` for a call that came too late to start among them, says the lane moved, and nothing is restarted. An Android agent or an iOS runner restarted as stuck twice in a row, with nothing answered between, is left running at the third, as a screen that held every new runner as it held the last made a loop of starts, and the `TIMEOUT` says it was left and why. A runner restarted as stuck is not asked to `shutdown` first, as that is a job of the stuck lane.
 
 ## Methods
 
@@ -54,7 +54,7 @@ itself and sends `cancel {id}`. Device work runs on one thread in arrival order;
 | `ping`                            | –                                                                                                        | `uptimeMs`, `atMs` (the device's wall clock)                                          |
 | `tree.get`                        | `maxDepth` (128), `maxNodes` (5000), `pkg?` (iOS)                                                        | `Tree`                                                                                |
 | `act`                             | `action`, `settle?`, `read` (`none`/`hash`/`tree`), `before?`, `pidOf?`                                  | `settle?`, `animationWaitMs?` (iOS), `hash?`, `tree?`, `pid?`                         |
-| `text.set`                        | `text`, `replace`, `submit`, `at?`, `focusTimeoutMs` (5000; the iOS driver asks 2000), `settle?`, `read` | as `act`, plus `mode` (`setText`/`paste`/`keys`), `verified`, `submitted?`, `focusMs` |
+| `text.set`                        | `text`, `replace`, `submit`, `at?`, `focusTimeoutMs` (5000; the iOS driver asks 2000), `settle?`, `read` | as `act`, and `mode` (`setText`/`paste`/`keys`), `verified?`, `submitted?`, `focusMs` |
 | `text.keys` (iOS)                 | `text`, `into?`, `focusTimeoutMs` (6000)                                                                 | `focusMs`                                                                             |
 | `screenshot`                      | `format` (`jpeg`/`png`), `quality` (80), `maxPx?`                                                        | `w`, `h`, `format`, `bytes`, plus the image as an attachment                          |
 | `app.foreground`                  | –                                                                                                        | `pkg?`                                                                                |
@@ -64,9 +64,9 @@ itself and sends `cancel {id}`. Device work runs on one thread in arrival order;
 | `clipboard.set` / `clipboard.get` | `text` / –                                                                                               | – / `text?`                                                                           |
 | `animations.wait` (iOS)           | `x`, `y`                                                                                                 | `ms?`                                                                                 |
 | `orientation.set`                 | `rotation` 0–3 (frozen), `kept?`                                                                         | –                                                                                     |
-| `animations.set`                  | `off`                                                                                                    | –                                                                                     |
+| `animations.set` (Android)        | `off`                                                                                                    | –                                                                                     |
 | `locales` (Android)               | `set?`                                                                                                   | `tags`                                                                                |
-| `rest.wait`                       | –                                                                                                        | –                                                                                     |
+| `rest.wait` (Android)             | –                                                                                                        | –                                                                                     |
 | `audit` (iOS)                     | `types?`, `maxIssues` (50)                                                                               | `issues`, `truncated`, `elapsedMs`                                                    |
 | `a11y.read` (Android)             | `maxNodes` (60)                                                                                          | `tree`, `clips` (`n`, `chars`, `hidden`), `traversal` (`n`, `before?`, `after?`)      |
 | `touch` (Android)                 | `p` (0 down, 1 moved, 2 up), `x`, `y`, `x2?`, `y2?`: fractions of the screen, no settle                  | –                                                                                     |
@@ -347,6 +347,10 @@ lock and the user rotation it found (`accelerometer_rotation`, `user_rotation`) 
 `set_device restore` and at the session's end, a command line's at restore only. The system puts back the rotation
 it found when UI automation last connected once the agent lets it go, so the agent writes back a turn sent with
 `kept`, which the host wrote down; any other goes back to how it was before it, as a person's turn in a window.
+
+`orientation.get` (iOS) answers `{rotation}`, the device's turn as `orientation.set` takes it, 0 for one lying flat. On a
+simulator, which has no rotation lock, the host writes that turn down before a turn and puts it back with
+`orientation.set`, as it puts the lock back on Android.
 
 ### Accessibility audit
 

@@ -33,7 +33,7 @@ export const en = {
     title: 'Ask. Watch it drive.',
     sub: 'Pick a job. The agent makes the same calls on your simulator, emulator or phone.',
     jobs: 'Jobs to try',
-    phone: 'An iPhone simulator running the shop example',
+    phone: 'An example coffee shop app on an iPhone simulator',
     client: 'agent → appdyno',
     ready: 'ready',
     running: 'running',
@@ -134,7 +134,8 @@ export const en = {
       },
     ],
     download: 'Download the Mac app',
-    after: 'Apple silicon, macOS 13.5 or newer. The app updates itself.',
+    after:
+      'Apple silicon, macOS 13.5 or newer: the .dmg file of the release. The app updates itself once you say so.',
     shot: 'The hub in its dark look: an iPhone simulator live in Settings while an AI client scrolls it, and the Performance pane reading the picture at 84 frames a second, CPU and memory',
   },
   source: {
@@ -158,11 +159,11 @@ export const en = {
       },
       {
         q: 'Which AI clients can use it?',
-        a: 'Any MCP client. One command, npx -y appdyno install, finds the clients on your Mac and adds appdyno to the ones you pick.',
+        a: 'Any MCP client that starts a local server, and one in a browser through a tunnel you run. One command, npx -y appdyno install, finds the clients on your Mac and adds appdyno to the ones you pick.',
       },
       {
         q: 'What do I need to run it?',
-        a: 'A Mac, and Node 22 or newer. The Mac app carries its own Node, and runs on Apple silicon with macOS 13.5 or newer.',
+        a: 'A Mac, and Node 22 or newer. The Mac app carries its own Node, and runs on Apple silicon with macOS 13.5 or newer. iOS takes Xcode, and Android takes adb.',
       },
       {
         q: 'Is it free, and where does my data go?',

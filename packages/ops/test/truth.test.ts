@@ -166,7 +166,8 @@ describe('changed', () => {
     });
     const r = await (await connect(device)).call('open_link', { url: 'https://example.test/' });
     expect(r.structuredContent).toMatchObject({ settled: true });
-    expect(r.text.split('\n')[0]).toMatch(/^opened .* \(moving: banner at y 100-300\)$/);
+    // the link changed nothing the list reads, so it was sent, not opened
+    expect(r.text.split('\n')[0]).toMatch(/^sent .* \(moving: banner at y 100-300\)$/);
     expect(r.text).not.toContain('the screen may still be changing');
   });
 

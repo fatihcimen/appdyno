@@ -227,11 +227,14 @@ export const COMMANDS = {
       'device-class': value('C'),
       last: value('N'),
       replace: on,
+      kind: value('K'),
+      max: value('N'),
+      min: value('N'),
       format: value('text|json|junit'),
       inconclusive: value('fail|pass'),
       measurements: value('dir'),
     },
-    what: 'the performance gate: exit 1 on a regression or a broken budget, 3 on a change it could not decide (--inconclusive fail: 1, pass: 0)',
+    what: 'the performance gate: exit 1 on a regression or a broken budget, 3 on a change it could not decide (--inconclusive fail: 1, pass: 0); budget takes --kind with --max or --min',
   },
   'perf why|reference': {
     flags: {
@@ -262,7 +265,7 @@ export const COMMANDS = {
     what: 'which functions moved between two kept profiles',
   },
   'perf prune': {
-    flags: { 'limit-gb': value('N'), 'dry-run': on, measurements: value('dir') },
+    flags: { 'limit-gb': value('N'), 'dry-run': on },
     what: 'kept traces and heap dumps down to the limit, 10 GB by default',
   },
   timeline: {

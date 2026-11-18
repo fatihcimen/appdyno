@@ -94,20 +94,22 @@ Two scripts measure what an agent pays to get a task done, in calls and in what 
 
 What a person may set is in [the CLI reference](docs/reference/cli.md#server-options) and the pages it leads to. The variables below are internal: one appdyno process hands them to another, or a test sets them. Nothing else should set one, and any of them may change. `packages/appdyno/test/environment.test.ts` holds every `APPDYNO_` name in the TypeScript sources to the docs or to this table.
 
-| variable                     | set by                                | for                                                                                                              |
-| ---------------------------- | ------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `APPDYNO_HELPERS`            | the Mac app's `appdyno` command       | where the app's viewer and helpers are, built already: nothing is compiled on first use                          |
-| `APPDYNO_NATIVE_DIR`         | the tests and `scripts/build-app.mjs` | where the viewer and the helpers are compiled, in place of `~/Library/Caches/appdyno/native`                     |
-| `APPDYNO_RUNNER_URL`         | the tests                             | where the simulator runner's zip is asked for, in place of the release's page: its sha256 is still the package's |
-| `APPDYNO_HELD_BY_HUB`        | the hub, for a command it runs        | the command ends with the hub                                                                                    |
-| `APPDYNO_FORM_ALLOW_DEVICES` | the desktop extension's manifest      | its install form's field for `--allow-devices`: left empty, it is no list                                        |
-| `APPDYNO_FORM_ALLOW_APPS`    | the desktop extension's manifest      | the same, for `--allow-apps`                                                                                     |
-| `APPDYNO_FORM_ALLOW_URLS`    | the desktop extension's manifest      | the same, for `--allow-urls`                                                                                     |
-| `APPDYNO_FORM_ALLOW_WRITE`   | the desktop extension's manifest      | the same, for `--allow-write`: folders with a colon between them, `~` for the home folder                        |
-| `APPDYNO_FORM_TOOLSETS`      | the desktop extension's manifest      | the same, for `--toolsets`: groups of tools with a comma between them                                            |
-| `APPDYNO_PROBE_OUT`          | the frame probe's launch, for the app | the file the probe in the app writes its frames to                                                               |
-| `APPDYNO_VIEW_SOCKET`        | the view probe's launch, for the app  | the socket the probe in the app answers on                                                                       |
-| `APPDYNO_RECORD_SEGMENT_S`   | `device-tests/evidence.test.ts`       | an Android recording's segment, 180 s otherwise, so that a test of a long one is short                           |
+| variable                     | set by                                   | for                                                                                                              |
+| ---------------------------- | ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `APPDYNO_HELPERS`            | the Mac app's `appdyno` command          | where the app's viewer and helpers are, built already: nothing is compiled on first use                          |
+| `APPDYNO_DEFAULTS`           | `scripts/check-app.mjs` and the tests    | a preferences domain of the run's own, for the app and its windows: a person's stay as they are                  |
+| `APPDYNO_VERSION`            | every `appdyno` command, for its windows | the version a window's About says, where a viewer compiled on first use has no bundle to read it from            |
+| `APPDYNO_NATIVE_DIR`         | the tests and `scripts/build-app.mjs`    | where the viewer and the helpers are compiled, in place of `~/Library/Caches/appdyno/native`                     |
+| `APPDYNO_RUNNER_URL`         | the tests                                | where the simulator runner's zip is asked for, in place of the release's page: its sha256 is still the package's |
+| `APPDYNO_HELD_BY_HUB`        | the hub, for a command it runs           | the command ends with the hub                                                                                    |
+| `APPDYNO_FORM_ALLOW_DEVICES` | the desktop extension's manifest         | its install form's field for `--allow-devices`: left empty, it is no list                                        |
+| `APPDYNO_FORM_ALLOW_APPS`    | the desktop extension's manifest         | the same, for `--allow-apps`                                                                                     |
+| `APPDYNO_FORM_ALLOW_URLS`    | the desktop extension's manifest         | the same, for `--allow-urls`                                                                                     |
+| `APPDYNO_FORM_ALLOW_WRITE`   | the desktop extension's manifest         | the same, for `--allow-write`: folders with a colon between them, `~` for the home folder                        |
+| `APPDYNO_FORM_TOOLSETS`      | the desktop extension's manifest         | the same, for `--toolsets`: groups of tools with a comma between them                                            |
+| `APPDYNO_PROBE_OUT`          | the frame probe's launch, for the app    | the file the probe in the app writes its frames to                                                               |
+| `APPDYNO_VIEW_SOCKET`        | the view probe's launch, for the app     | the socket the probe in the app answers on                                                                       |
+| `APPDYNO_RECORD_SEGMENT_S`   | `device-tests/evidence.test.ts`          | an Android recording's segment, 180 s otherwise, so that a test of a long one is short                           |
 
 ## Modules
 
@@ -150,13 +152,15 @@ The code meets typescript-eslint's type-checked rules by itself: a rule is turne
 
 Every doc is in English and in Turkish, `X.md` and `X.tr.md`, and a change to one is made in both: `docs.test.ts` holds the two to the same lines, code, numbers and links, each in its own language. The changelog is so in each released section, and its Unreleased is in English alone, as [Commits](#commits) says.
 
+In Turkish, the pages and the Mac app's words keep these terms in English: cold launch, warm launch, crash, flow, simulator, emulator, runner, deep link, push, setup, teardown and host, as in `Flow'u Kayda Al`, `Flow'lar` and `Crash'ler`. Common words are Turkish: rapor, ajan, dokunuş, kaydırma. `docs.test.ts` and `words.test.ts` refuse the Turkish words these terms replaced.
+
 Diagrams are hand-written SVG in `docs/images`, with no generator. Each has its own ground, so it reads on any page, and comes as two files, `X.svg` light and `X.dark.svg` dark, which a page shows in a `<picture>` whose `<source media="(prefers-color-scheme: dark)">` picks by GitHub's theme: a media query inside an SVG follows the system's theme, not GitHub's. A Turkish page shows `X.tr.svg` and `X.tr.dark.svg`. To draw one, copy the style block of another and keep to its shapes: blue is your Mac, teal or violet the device, pink whoever is asking. Look at it in both themes.
 
 `packages/appdyno/test/docs.test.ts` holds the diagrams to the code, and every link in the docs to a real target.
 
 ## Releases
 
-A tag publishes, as [the CI reference](docs/reference/ci.md#release) says, and npm takes the publish from the workflow with no token. That rests on one setting, made once on npmjs.com by whoever holds the package there: on the Settings page of the `appdyno` package, under Trusted Publisher, choose GitHub Actions and give the user `fatihcimen`, the repository `appdyno` and the workflow file `release.yml`, with no environment. npm checks none of these when they are saved, so a wrong letter shows only at the next publish. Once a release has gone out this way, the repository's `NPM_TOKEN` secret can be deleted and its token revoked on npmjs.com, and the package's publishing access set to require two-factor authentication and disallow tokens.
+A tag publishes, as [the CI reference](docs/reference/ci.md#release) says, and npm takes the publish from the workflow with no token. That rests on one setting, made once on npmjs.com by whoever holds the package there: on the Settings page of the `appdyno` package, under Trusted Publisher, choose GitHub Actions and give the user `fatihcimen`, the repository `appdyno` and the workflow file `release.yml`, with no environment. npm checks none of these when they are saved, so a wrong letter shows only at the next publish. Releases go out this way since 1.3.0, and the repository keeps no npm token. The package's publishing access can also be set to require two-factor authentication and disallow tokens.
 
 A release goes in this order, as the workflow checks each step: the version raised in every package and the changelog's heading dated as `## 1.4.0 - 2026-11-20`, in both languages, and committed; `scripts/ci.sh --release-evidence --all-on <id>` on a simulator, then on an Android emulator, on that commit; `docs/reference/evidence/<version>.json`, which those runs wrote, committed; then the tag. A patch release adds nothing to the tools and takes nothing from them, and a minor one takes nothing. [Release](docs/reference/ci.md#release) says what each check holds.
 

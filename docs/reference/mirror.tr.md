@@ -6,7 +6,7 @@
 da aynı cihazı yönetebilir. Pencere küçük bir Objective-C programıdır ve simulator yardımcıları gibi ilk kullanımda `clang` ile
 derlenir: Command Line Tools yeterlidir. Kontrol düzlemi Node'dur: yayınları başlatır ve durdurur,
 girdiyi taşır, neyin yanlış olduğunu söyler ve yeniden bağlanır. Bize ait bir sunucu, daemon ya da dinleyici yoktur.
-Bir pencerenin içte nasıl çalıştığı ve her iddiayı tutmak için neyin çalıştırıldığı [Pencere nasıl çalışır](mirror-internals.tr.md) sayfasındadır.
+Bir pencerenin içte nasıl çalıştığı ve her iddiayı desteklemek için neyin çalıştırıldığı [Pencere nasıl çalışır](mirror-internals.tr.md) sayfasındadır.
 
 ```sh
 appdyno mirror                     # bu cihazın penceresini açar ve çalışmayı sürdürür
@@ -18,7 +18,7 @@ appdyno mirror close | status | stats
   --seconds N  --takeover  --record file.mp4  --focus  --allow-devices RE
 ```
 
-`--detach` ile pencere `--quality` ve `--wifi` seçeneklerini alır; bu komutun yanında kaldığı bir pencere için olan `--codec`, `--no-input`, `--headless`, `--seconds`, `--record` ve `--focus` seçeneklerinin hiçbirini almaz. `--pair` tam iki `--device` ister ve `--detach` ile kullanılmaz.
+`--detach` ile pencere `--quality` ve `--wifi` seçeneklerini alır; bu komutun yanında kaldığı bir pencere için olan `--codec`, `--no-input`, `--headless`, `--seconds`, `--record` ve `--focus` seçeneklerinin hiçbirini almaz. `--pair` tam iki `--device` ister ve `--detach` ile kullanılmaz. `--headless` görüntüleyiciyi penceresiz çalıştırır, `--seconds N` her pencereyi N saniye sonra kapatır, `--record file.mp4` ise akışın gönderdiğini ilk resminden başlayarak bir filme kaydeder.
 
 `show_mirror` aracında `open`, `close`, `status` ve `stats` vardır. MCP üzerinden hiçbir kare geçmez: bir ajanın `take_screenshot`
 ve `record_session` araçları vardır. `ask_person`, bir ajanın yapamadığını bir kişiden ister.
@@ -61,7 +61,7 @@ Sözleri Mac'in diline göre Türkçe ya da İngilizcedir. Cihazın çerçevesi 
 
 Çerçevedeki düğmeler çalışır: bir tıklama onlara basar, yan düğmeyi basılı tutmak Siri'dir. Bir pencere boyutunu ve yerini cihaz başına korur. Herhangi bir boyutta olabilir: cihaz var olan alanı alır, yakınlaştırma da pencereyi ona sığacak biçimde ayarlar.
 
-Pencere en çok basılanları gösterir; geri kalanı **Diğer Denetimler** içinde ve menü çubuğunda bir tık uzaklıktadır. İkisi de tek bir tablodan gelir, böylece hiçbir denetim birinde olup diğerinde eksik kalmaz. Bir cihazda olmayanı pencere göstermez: Android'de Geri ve Hızlı Ayarlar vardır, Siri yoktur.
+Pencere en çok basılanları gösterir; geri kalanı **Diğer Denetimler** içinde ve menü çubuğunda bir tık uzaklıktadır. İkisi de tek bir tablodan gelir, böylece hiçbir denetim birinde olup diğerinde eksik kalmaz. Menü çubuğu bir Mac uygulamasınınki gibidir: Hakkında, Güncellemeleri Denetle ve Ayarlar ile Appdyno, sonra Dosya, Düzen, Görünüm, Cihaz, Pencere ve Yardım. Hub'da Dosya bir simulator ya da emulator oluşturur (⌘N, ⌥⌘N), bir telefon bağlar ve bir koşunun raporunu açar (⇧⌘O); Cihaz seçili cihazı başlatır ya da kapatır, diğer öğeleri ona gider ya da neden bir cihaz beklediklerini söyler. Bir cihazda olmayanı pencere göstermez: Android'de Geri ve Hızlı Ayarlar vardır, Siri yoktur.
 
 | denetim                                                                           | kısayol         | cihazda                                                                                                                           |
 | --------------------------------------------------------------------------------- | --------------- | --------------------------------------------------------------------------------------------------------------------------------- |
@@ -71,7 +71,7 @@ Pencere en çok basılanları gösterir; geri kalanı **Diğer Denetimler** içi
 | Siri                                                                              | ⇧⌘K             | iOS: yan düğme basılı tutulur                                                                                                     |
 | Denetim Merkezi (iOS) ya da Hızlı Ayarlar (Android), Bildirimler, Spotlight (iOS) | ⌃⌘C, ⌃⌘N, ⌃⌘F   | bir parmağın sürüklemesi                                                                                                          |
 | Sola Döndür, Sağa Döndür                                                          | ⌘←, ⌘→          | cihazın kendi yönü: ilk döndürme ajanı başlatır, bir simulator'ın önce onu derlemesi gerekebilir                                  |
-| Ekran Görüntüsünü Kaydet, Ekranı Kopyala                                          | ⌘S, ⌘C          | cihazın kendi kayıpsız görüntüsü, Masaüstüne ve panoya ya da yalnızca panoya. Cihazın ajansız bir yolu olduğu yerde ajan gerekmez |
+| Ekran Görüntüsünü Kaydet, Ekranı Kopyala                                          | ⌘S, ⇧⌘C         | cihazın kendi kayıpsız görüntüsü, Masaüstüne ve panoya ya da yalnızca panoya. Cihazın ajansız bir yolu olduğu yerde ajan gerekmez |
 | Ekranı Kayda Al                                                                   | ⌥⌘R             | Filmler'e: bir yayının kendi kareleri ya da görüntüsü yayın olmayan yerde cihazın kaydedicisi                                     |
 | Flow'u Kayda Al                                                                   | ⌥⌘T             | bir kişinin yaptığı, bir flow olarak: bkz. [Bir flow kaydetmek](#bir-flow-kaydetmek)                                              |
 | Bağlantı Aç…                                                                      | ⌘O              | aşağıdaki Bağlantılar paneli                                                                                                      |
@@ -79,7 +79,9 @@ Pencere en çok basılanları gösterir; geri kalanı **Diğer Denetimler** içi
 | Sığacak Kadar Büyüt, Gerçek Boyut, Yakınlaştır, Uzaklaştır                        | ⌘9, ⌘0, ⌘=, ⌘-  | Gerçek Boyut, bir cihaz noktasını bir Mac noktasına eşler                                                                         |
 | Yeniden Bağlan                                                                    | ⇧⌘R             | yeni bir yayın                                                                                                                    |
 | Denetçiyi Göster, Performansı Göster, Cihaz Çerçevesini Göster                    | ⌥⌘I, ⌥⌘P, ⌥⌘F   | yalnızca pencere                                                                                                                  |
-| Yapıştır                                                                          | ⌘V              | Mac'teki metin, cihaza yazılır                                                                                                    |
+| Salla                                                                             | ⌃⌘Z             | bir Android emulator'ün ivmeölçeri; simulator'de gönderilecek bir sarsıntı yoktur, menü bunu söyler                               |
+| Yapıştır                                                                          | ⌘V              | Mac'teki metin, klavye cihazdayken cihaza yazılır; bir alanda, Kes, Kopyala, Geri Al ve Tümünü Seç gibi alanın kendisine          |
+| İsteklerde Bul                                                                    | ⌘F              | Ağ panelinin filtresi                                                                                                             |
 
 Bir ajan yönetirken ekranın çevresinde mor bir halka döner, kapsül bunu söyler, istemci kim olduğunu söylüyorsa onun adını verir, her dokunuşun indiği yerde de bir nokta solar. Bir kişiye yöneltilen bir istek halkayı turuncuya çevirir.
 
@@ -103,7 +105,7 @@ Denetçi (⌥⌘I) sistemin kendi denetçisidir, 320 nokta genişliğinde ve ken
 
 #### Uygulamalar
 
-- Uygulamaları listeler, açar, kapatır ve kaldırır; birini ancak onunla birlikte neyin gittiğini söyleyen bir sayfadan sonra kaldırır.
+- Uygulamaları listeler, açar, kapatır ve kaldırır; birini ancak onunla birlikte neyin gideceğini söyleyen bir onay penceresinden sonra kaldırır.
 - iOS'ta liste sistemin uygulamalarını da içerir, çünkü yeni bir simulator'da başkası yoktur; Android'de yalnızca kurulmuş olanları.
 
 #### Etkinlik
@@ -113,7 +115,7 @@ Denetçi (⌥⌘I) sistemin kendi denetçisidir, 320 nokta genişliğinde ve ken
 
 #### Loglar ve Crash'ler
 
-- **Loglar**, öndeki uygulamanın logunu geldikçe gösterir: `read_logs` aracının okuduğu satırları aynı gizlemeyle; bir satırdaki belirteç, parola ya da anahtar gizlenir.
+- **Loglar**, öndeki uygulamanın logunu geldikçe gösterir: `read_logs` aracının okuduğu satırları aynı gizlemeyle; bir satırdaki token, parola ya da anahtar gizlenir.
 - Öndeki uygulamayı Performans gibi izler, her 5 s'de bir sorar ve başka bir uygulama için baştan başlar. Kişinin kendi uygulaması olmayan ya da sunucunun uygulama listesinde bulunmayan bir uygulama adıyla söylenir ve hiçbir şey okunmaz.
 - Ayrıntılı'dan Hatalar'a bir düzeyi, bir araması, durduğu yerden okumayı sürdüren Duraklat ve Sürdür'ü, bir seçimin dokunduğu satırların tamamını alan Kopyala'sı ve görünümü boşaltıp cihazın logunu asla silmeyen Temizle'si vardır.
 - Yanındaki **Crash'ler**, uygulamanın son 5 raporunu `read_logs` aracının `source: crashes` ile verdiği gibi listeler; her biri ilk satırlarına ve raporun tamamının bu Mac'teki yoluna açılır.
@@ -122,10 +124,10 @@ Denetçi (⌥⌘I) sistemin kendi denetçisidir, 320 nokta genişliğinde ve ken
 #### Ağ
 
 - Uygulamanın isteklerini `capture_network` aracının verdiği gibi, o aracın cihaz için tuttuğu yakalamadan gösterir: bir ajanın başlattığı yakalama burada, burada başlatılan da ajana görünür ve ikisi de aynı biçimde gizlenir. Her isteğin yöntemi, adresi, durumu, süresi ve boyutu vardır; seçilen istek tam olarak görünür.
-- Yalnızca bu cihazın sahip olduğu yolları sunar: simulator'da uygulamayı yeniden başlatan, bu yüzden bir kayıt ya da ölçüm sürerken reddedilen sonda; Android'de baytlar ve build'in kaydettiği yerlerde Android 14'ten itibaren paketler; ikisi de adres olmadan sayar.
+- Yalnızca bu cihazın sahip olduğu yolları sunar: simulator'da uygulamayı yeniden başlatan, bu yüzden bir kayıt ya da ölçüm sürerken reddedilen probe; Android'de baytlar ve build'in kaydettiği yerlerde Android 14'ten itibaren paketler; ikisi de adres olmadan sayar.
 - Proxy yalnızca cihaz zaten birinden geçiyorsa sunulur ve listesi, bu araç proxy'nin kendi dışa aktarımını okuyabiliyorsa okunur. Hiçbir pencere, hiçbir cihazda proxy ayarlamaz.
 - Hiçbir yolun istekleri listelemediği yerde, bir iPhone'da ya da proxy'si olmayan bir Android'de, panel kişinin neye ihtiyacı olduğunu söyler.
-- Sondanın listesi panel görünürken 3 s'de bir, diğerleri Yeniden Oku ile okunur. Burada başlatılan bir yakalama pencere kapanınca durur.
+- Probe'un listesi panel görünürken 3 s'de bir, diğerleri Yeniden Oku ile okunur. Burada başlatılan bir yakalama pencere kapanınca durur. Sonda varken panel, eşleştiği istekleri yanıtlayan, başarısız kılan, geciktiren ya da başka yere gönderen kurallarını ve hız sınırını da tutar; bunlar bir ajanın ayarladıklarıyla aynıdır. **İsteklerde Bul** (⌘F) paneli filtresinde açar.
 - Burada eklenen, değiştirilen, açılıp kapatılan ya da çıkarılan bir kural, `capture_network` `rule` ile olduğu gibi kimliğiyle ve tek başına değişir; bu, kurallardaki her değişikliğin aldığı kilidin altında olur: bir ajanın bir an önce eklediği kural kalır. Başka bir yerde yapılan bir değişiklik, kişi burada bir değişiklik yaparken fark edilse de bir kez söylenir. Burada değiştirilen ama bu arada gitmiş bir kural yeniden konmaz ve panel bunu söyler.
 
 #### Erişilebilirlik
@@ -166,12 +168,12 @@ Denetçi (⌥⌘I) sistemin kendi denetçisidir, 320 nokta genişliğinde ve ken
 
 Bir cihaz her saniye kendi ölçümlerinin okuduğunu, `perf_*`'ın kullandığı aynı okuyucularla verir; belleğini ise her beş saniyede bir, çünkü en ağırı odur. Bir okuma yalnızca bakar: bir kişinin kapattığı ekran kapalı kalır. Veremediği şey nedeniyle birlikte bir tiredir, asla 0 değil. Bir cihazın kare saymadığı yerde kare hızı pencerenin kendisinin gösterdiğidir ve durgun bir ekran Durgun der. Bir kare hızının doğru bir değeri yoktur, çünkü bir ekran ne çizmesi gerekiyorsa onu çizer: yalnızca karelerinin ne kadarının geç geldiğine göre değerlendirilir; geç karelerin sayılmadığı yerde karar olmadan durur.
 
-| cihaz              | kare hızı  | takılma, donma               | CPU, bellek, ağ |
-| ------------------ | ---------- | ---------------------------- | --------------- |
-| simulator          | pencerenin | yalnızca kare ölçeri altında | okunur          |
-| Android emulator'ı | cihazın    | okunur                       | okunur          |
-| Android telefon    | cihazın    | okunur                       | okunur          |
-| iPhone             | ekranın    | hayır                        | CPU ve bellek   |
+| cihaz              | kare hızı  | takılma, donma                | CPU, bellek, ağ |
+| ------------------ | ---------- | ----------------------------- | --------------- |
+| simulator          | pencerenin | yalnızca kare probe'u altında | okunur          |
+| Android emulator'ı | cihazın    | okunur                        | okunur          |
+| Android telefon    | cihazın    | okunur                        | okunur          |
+| iPhone             | ekranın    | hayır                         | CPU ve bellek   |
 
 Bir iPhone'un kare hızı ekranınınkidir; tek başına bir yansıtma onu 20 civarında tutar ve bu, sayının yanında yazar. Runner'ı yalnızca kendisine verilen uygulama hakkında bilgi verebilir, bu yüzden bir pencere bunu bir kişinin uygulamalarının her biri için sorar ve onları izlemek için her beş saniyede bir yeniden sorar: aynı uygulama önde kaldıkça tek çağrı.
 
@@ -213,13 +215,13 @@ Kayıt, `run_flow`'un tuttuğu kayıttır, cihaz başına bir dosya. Bu yüzden 
 
 ## Hub
 
-`appdyno hub` tek bir penceredir: bu Mac'in ulaşabildiği her cihaz bir kenar çubuğunda, önce telefonlar, sonra çalışanlar, kapalı olanlar katlanmış halde; seçilen cihaz da yanında canlıdır ve orada denetlenir. Yalnızca pencerede duran yayın yapar ve bir telefon yalnızca bir kişi onu seçtiğinde başlar: zaten çalışan bir simulator ya da emulator hemen görünebilir ve hiçbir seçim bir açılıştan diğerine saklanmaz. Araç çubuğu sistemin kendi araç çubuğudur; kendi penceresindekiyle aynı denetimleri taşır ve yalnızca o cihazda olanları. Denetçi bir tık uzaklıktadır, önce Performans. Arama katlanmış olanları da kapsar. Hub sanal olanları başlatır ve durdurur, bu Mac'te kurulu olandan yeni bir simulator ya da emulator oluşturur. Gösterilecek bir şey olmayan yerde sıradaki adımı söyler.
+`appdyno hub`, `--focus` ve `--allow-devices` bayraklarını `mirror` gibi alan tek bir penceredir: bu Mac'in ulaşabildiği her cihaz bir kenar çubuğunda, önce telefonlar, sonra bir simulator ve bir emulator bölümü; her bölümde önce çalışanlar, altında kapalı olanların her biri Başlat düğmesiyle; seçilen cihaz da yanında canlıdır ve orada denetlenir. Sekizden fazla cihazı olan bir bölüm başlığından katlanır ve bıraktığınız gibi kalır. Xcode ya da Android'in araçları bir türü listeleyemediğinde, örneğin Xcode seçili değilken, lisansı kabul edilmemişken ya da hiç runtime kurulu değilken, o bölüm nedenini ve ne yapılacağını söyler. Yalnızca pencerede duran yayın yapar ve bir telefon yalnızca bir kişi onu seçtiğinde başlar: zaten çalışan bir simulator ya da emulator hemen görünebilir ve hiçbir seçim bir açılıştan diğerine saklanmaz. Araç çubuğu sistemin kendi araç çubuğudur; kendi penceresindekiyle aynı denetimleri taşır ve yalnızca o cihazda olanları. Denetçi bir tık uzaklıktadır, önce Performans. Arama katlanmış olanları da kapsar. Hub sanal olanları başlatır ve durdurur, bu Mac'te kurulu olandan yeni bir simulator ya da emulator oluşturur: penceresi açılırken neyin oluşturulabileceğini sorar, her sistem için yalnızca onun çalıştırdığı modelleri sunar, bir hata olursa bunu kendi içinde söyler, oluşturulanı başlatır ve seçer. Gösterilecek bir şey olmayan yerde sıradaki adımı söyler.
 
 Cihazların altındaki **Yapay Zekâ İstemcileri**, `appdyno install`'ın bildiği her MCP istemcisini gerçek durumuyla listeler. Bağlı sözünü yalnızca gerçek bir çağrı kazandırır: sunucu her istemcinin adını, sürümünü, giriş yolunu ve son çağrısını tutar, gönderdiği hiçbir şeyi tutmaz. Ekle ve Kaldır önce satırların tam halini gösterir ve ikinci bir tıklama ister; Geri Al da o tek girdiyi geri alır. Test Et, bir girdinin çalıştırdığını araç listesine kadar çalıştırır ve başarısız olursa ne yapılacağını söyler; hiçbir araç çağırmaz. Tarayıcıdaki bir istemci için `appdyno mcp --http`'yi, hub ile biten bir süreçte, token istenene kadar gizli olarak başlatır ve durdurur. Bkz. [İstemci bağlamak](../guides/clients.tr.md).
 
-Yapay Zekâ İstemcileri'nin altındaki **Yardım** ya da command-? ağ gerektirmez. appdyno'nun ne olduğunu söyler, en son önde olan cihaz ve uygulamayla doldurulmuş, hedefe göre istemler sunar, her biri cihaza ne yaptığını söyler; her panelin ve sayının ne anlama geldiğini anlatır ve `doctor`'ı çalıştırır. Uygulama, Performans panelinin en son adını verdiği uygulamadır; bu yüzden bir sistem uygulaması ya da bir simulator'da yayını başladıktan sonra açılan bir uygulama, `my app` diyen bir istem bırakır. Bir yer, bir cihazın duracağı yerde durur, bu yüzden cihazın yayını biter ve bir cihaz seçilene kadar Denetçi kapanır. Yardım görünürken istemci listesi her 2 s'de bir okunur, görünmezken hiçbir şey çalışmaz.
+Yapay Zekâ İstemcileri'nin altındaki **Yardım** ya da command-? ağ gerektirmez. appdyno'nun ne olduğunu söyler, en son önde olan cihaz ve uygulamayla doldurulmuş, hedefe göre istemler sunar, her biri cihaza ne yaptığını söyler; her panelin ve sayının ne anlama geldiğini anlatır ve `doctor`'ı çalıştırır. Uygulama, Performans panelinin en son adını verdiği uygulamadır; bu yüzden bir sistem uygulaması ya da bir simulator'da yayını başladıktan sonra açılan bir uygulama, `my app` diyen bir istem bırakır. Yardım, Yapay Zekâ İstemcileri gibi, bir cihazın duracağı yerde durur, bu yüzden cihazın yayını biter ve bir cihaz seçilene kadar Denetçi kapanır. Yardım görünürken istemci listesi her 2 s'de bir okunur, görünmezken hiçbir şey çalışmaz.
 
-Diğer Denetimler menüsünde, bir satırın menüsünde ya da shift-command-N ile bulunan **Yeni Pencerede Aç**, bir cihaza kendi penceresini verir; bu, `appdyno mirror`'ın aynı kodla açtığı penceredir: hub onun orada olduğunu gösterir ve onu kapatabilir. Ölen bir görüntüleyici içinde duranı da götürür ve hub onu sahip olduğu cihazla geri getirir. Bir dakikada üç kez olunca durur.
+Diğer Denetimler menüsünde, bir satırın menüsünde ya da shift-command-N ile bulunan **Yeni Pencerede Aç**, bir cihaza kendi penceresini verir; bu, `appdyno mirror`'ın aynı kodla açtığı penceredir: hub onun orada olduğunu gösterir ve onu kapatabilir. Ölen bir görüntüleyici içinde duranı da götürür ve hub onu sahip olduğu cihazla geri getirir. Bir dakikada üç kez geri gelir ve dördüncüsünde durur.
 
 ### Telefon Bağla
 
@@ -235,15 +237,15 @@ Geçerli adım kısa bir cümle ve bir diyagramdır ve telefonun durumu değişt
 |         | Geliştirici seçenekleri, USB hata ayıklama                   | adb telefondan haberdar olur. Bir Mac'ten bakınca bu ikisi tek bir durumdur, bu yüzden bir kişi aralarında İleri ile geçer                    |
 |         | USB hata ayıklamaya izin verin                               | adb'nin durumu `unauthorized`'dan `device`'a geçer                                                                                            |
 | Xiaomi  | USB hata ayıklama (Güvenlik ayarları), USB üzerinden yükleme | `persist.security.adbinput` ve `adbinstall` `1` olarak okunur. İkisi de telefonu bekletmez: öyle okunmadıkları yerde bir kişi İleri ile geçer |
-| iPhone  | Xcode'u edinin, Güven, Geliştirici Modu                      | `devicectl`'ın eşleştirme ve Geliştirici Modu durumu                                                                                          |
+| iPhone  | Xcode'u edinin, Güvenin, Geliştirici Modu                    | `devicectl`'ın eşleştirme ve Geliştirici Modu durumu                                                                                          |
 
-Derleme numarasının yeri Samsung, Xiaomi ve Pixel için adıyla söylenir; başka bir üreticinin telefonunda nerede olabileceği söylenir. Geliştirici Modu, öncesinde telefonun yeniden başlayacağını söyler. Bir kilit ya da karanlık bir ekran yalnızca telefon okunabildiğinde söylenir. Bu Mac'e izin vermemiş bir telefonda hiçbir şey okunamaz, bu yüzden o adım telefonu uyandırmayı söyler. Bir runner'ın neye ihtiyacı olduğu, yanında Çalıştırıcıyı Derle ile, `doctor`'dan gelir.
+Derleme numarasının yeri Samsung, Xiaomi ve Pixel için adıyla söylenir; başka bir üreticinin telefonunda nerede olabileceği söylenir. Geliştirici Modu, öncesinde telefonun yeniden başlayacağını söyler. Bir kilit ya da karanlık bir ekran yalnızca telefon okunabildiğinde söylenir. Bu Mac'e izin vermemiş bir telefonda hiçbir şey okunamaz, bu yüzden o adım telefonu uyandırmayı söyler. Bir runner'ın neye ihtiyacı olduğu, yanında Runner'ı Derle ile, `doctor`'dan gelir.
 
 Bu yer gösterilirken, sahnede hiçbir cihaz yokken hazır hale gelen bir telefon kendiliğinden açılır. Sahne, neyin deneneceğine dair tek bir cümleye yer açar, Yapay Zekâ İstemcileri bir tık uzaklıktadır; cümle 12 s sonra kendiliğinden gider. Bir kişi başka bir yerdeyken hazır hale gelen bir telefon satırını alır ve hiçbir şey kıpırdamaz; iki telefondan ilki açılır, ikincisi satırını alır. Baştan beri hazır olan bir telefon, diğer her telefon gibi satırını ya da Aç'ı bekler: bir telefona yalnızca bir kişi onunla çalıştığında ya da onu seçtiğinde dokunulur. Sizi Bekleyenler altındaki bir telefon burada, kendi adımında açılır. Bu yer görünürken telefon her 3 s'de bir okunur, görünmezken hiçbir şey okunmaz.
 
 ### Hub'daki araçlar
 
-Araçlar, appdyno'nun bir terminalde yaptığını çalıştırır; her satır komutun kendisidir ve hub onu bir terminalin çalıştıracağı gibi çalıştırır; aynı işi yapan ikinci bir kod yoktur. Bir pencerenin gönderdiği hiçbir şey kendi başına komut olmaz. Bir satır, cihazı, ne kadar sürdüğü ve sayfasıyla birlikte bir kişiye yönelik bir cümleyle biter. Komut ve söylediği her şey Ayrıntıları Göster'in arkasında durur, böylece hiçbir cihaz kimliği ya da geçici yol araya girmez. Bir uygulaması, cihazı ya da klasörü eksik olan satır soluk durur ve eksik olan en üstte bir kez söylenir. Durdur, komutun başlattığı her şeye Ctrl-C gönderir, böylece bir uçuş kaydedici tuttuğunu kaydeder. Kapının satırı, kapının çıkış koduna göre değil yazdırdığına göre davranır; çıkış kodu bir gerileme için de karar veremediği bir değişiklik için de aynı biçimde 1, çok az örnek için 0'dır: bir gerileme kırmızı, karar veremediği turuncu, yalnızca net bir yanıt yeşildir. Çalıştırması eksik bir baseline kaydedilir ve bunu söyler.
+Araçlar, appdyno'nun bir terminalde yaptığını çalıştırır; her satır komutun kendisidir ve hub onu bir terminalin çalıştıracağı gibi çalıştırır; aynı işi yapan ikinci bir kod yoktur. Bir pencerenin gönderdiği hiçbir şey kendi başına komut olmaz. Bir satır, cihazı, ne kadar sürdüğü ve sayfasıyla birlikte bir kişiye yönelik bir cümleyle biter. Komut ve söylediği her şey Ayrıntıları Göster'in arkasında durur, böylece hiçbir cihaz kimliği ya da geçici yol araya girmez. Bir uygulaması, cihazı ya da klasörü eksik olan satır soluk durur ve eksik olan en üstte bir kez söylenir. Durdur, komutun başlattığı her şeye Ctrl-C gönderir, böylece bir uçuş kaydedici tuttuğunu kaydeder. Kapının satırı, kapının çıkış koduna göre değil yazdırdığına göre davranır; çıkış kodu bir gerileme, karar veremediği bir değişiklik ve çok az örnek için aynı biçimde 1'dir: bir gerileme kırmızı, karar veremediği turuncu, yalnızca net bir yanıt yeşildir. Çalıştırması eksik bir baseline kaydedilir ve bunu söyler.
 
 | Hub'da                                                             | Komut                                                 |
 | ------------------------------------------------------------------ | ----------------------------------------------------- |
@@ -257,7 +259,7 @@ Araçlar, appdyno'nun bir terminalde yaptığını çalıştırır; her satır k
 | Tüm Yapay Zekâ İstemcilerine Ekle                                  | önce `install --dry-run`, sonra `install --yes`       |
 | PATH'e Ekle, PATH'ten Çıkar                                        | `path`, `path --remove`, yalnızca uygulamadan         |
 | Güncellemeleri Denetle, Güncelle                                   | `update --check`, `update`                            |
-| Telefon Bağla içinde Çalıştırıcıyı Derle                           | `ios build`                                           |
+| Telefon Bağla içinde Runner'ı Derle                                | `ios build`                                           |
 
 Hub'ın başka yerlerinde: Doktor Yardım'dadır; kenar çubuğunda `devices`, yeni bir simulator ya da emulator oluşturma ve birini başlatıp kapatma vardır; Yapay Zekâ İstemcileri'nde de `mcp --http` ve her istemcinin `install`'ı vardır.
 

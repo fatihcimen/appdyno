@@ -14,6 +14,11 @@ export type Attempt = {
   journey?: JourneyAnswer;
   error?: Error;
   cleanup?: string[];
+  /**
+   * What appdyno could not put back after the go, a line each, as a setting or the mock rules its steps added: the
+   * next go and the next file on the device would start from it.
+   */
+  unrestored?: string[];
   /** Its video, where the run kept one: see `videosOf`. */
   video?: string;
 };

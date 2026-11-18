@@ -8,8 +8,8 @@ typedef struct {
 } MVWordRow;
 
 /// One table, in a file for each of the larger parts.
-extern const MVWordRow MVWordTable[], MVWordTableClients[], MVWordTableHelp[], MVWordTableConnect[], MVWordTableDevice[], MVWordTablePanes[];
-extern const size_t MVWordCount, MVWordCountClients, MVWordCountHelp, MVWordCountConnect, MVWordCountDevice, MVWordCountPanes;
+extern const MVWordRow MVWordTable[], MVWordTableClients[], MVWordTableHelp[], MVWordTableConnect[], MVWordTableDevice[], MVWordTablePanes[], MVWordTableMenus[];
+extern const size_t MVWordCount, MVWordCountClients, MVWordCountHelp, MVWordCountConnect, MVWordCountDevice, MVWordCountPanes, MVWordCountMenus;
 
 /// Words in the Mac's language: English comes back as it went in, and so does anything the table does not have, such as a name.
 NSString *MVWord(NSString *english);
@@ -24,6 +24,8 @@ NSString *MVSentence(NSString *english);
 NSString *MVFormat(NSString *english, NSArray<NSString *> *values);
 /// For a test: speaks Turkish whatever the Mac's language, or goes back to it.
 void MVTestTurkish(BOOL on);
+/// Words begun as a sentence, where the first is no name that keeps its own case, as iOS does.
+NSString *MVCapitalized(NSString *words);
 /// A number with the Mac's decimal mark, and `%` on the side its language puts it.
 NSString *MVPercent(double value);
 /// The same for a number with one decimal.

@@ -1,12 +1,16 @@
+import { readFileSync } from 'node:fs';
 import {
   DEFAULT_POLICY,
   OWN_WAIT_MS,
   secretsOf,
+  ServerContext,
+  SHARE_BY_LIBRARY,
   ToolError,
   writeDirsOf,
   type Policy as ToolPolicy,
 } from '@appdyno/ops';
 import type { ConnectOptions, Policy, Signing } from './library.js';
+import { deviceProviders } from './providers.js';
 
 /** An `allowDevices` or `allowUrls` as a program gave it: plain JavaScript can give anything, said here, not as a TypeError on every call. */
 export function regularExpression(
@@ -89,4 +93,33 @@ export function signingOf(given: unknown): Signing | undefined {
     ...(keychain !== undefined && { keychain }),
     ...(keychainPassword !== undefined && { keychainPassword }),
   };
+}
+
+/** This package's version, from its own manifest, which `src` and `dist` both sit beside: none where it cannot be read. */
+function ownVersion() {
+  try {
+    const manifest = readFileSync(new URL('../package.json', import.meta.url), 'utf8');
+    return (JSON.parse(manifest) as { version?: string }).version;
+  } catch {
+    return undefined;
+  }
+}
+
+/** The context a program's calls go through, of its options: the program is the person's own, as a command line is. */
+export function contextOf(options: ConnectOptions) {
+  const version = ownVersion();
+  const { device, app, share = process.env.APPDYNO_SHARE === '1' } = options;
+  return new ServerContext(
+    policyFor(options),
+    deviceProviders(false, undefined, undefined, {}, signingOf(options.signing)),
+    {
+      ...(device && { device }),
+      ...(app && { app }),
+      claims: { share, how: SHARE_BY_LIBRARY },
+      ...waitsOf(options),
+      tool: 'appdyno library',
+      env: process.env,
+      ...(version && { version }),
+    },
+  );
 }

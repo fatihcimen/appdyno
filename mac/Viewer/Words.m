@@ -38,6 +38,7 @@ static NSDictionary<NSString *, NSString *> *exact(void) {
     take(MVWordTableConnect, MVWordCountConnect);
     take(MVWordTableDevice, MVWordCountDevice);
     take(MVWordTablePanes, MVWordCountPanes);
+    take(MVWordTableMenus, MVWordCountMenus);
     words = all;
   });
   return words;
@@ -75,6 +76,7 @@ static NSArray<NSArray *> *patterns(void) {
     take(MVWordTableConnect, MVWordCountConnect);
     take(MVWordTableDevice, MVWordCountDevice);
     take(MVWordTablePanes, MVWordCountPanes);
+    take(MVWordTableMenus, MVWordCountMenus);
     rows = all;
   });
   return rows;
@@ -95,6 +97,7 @@ static NSDictionary<NSString *, NSString *> *templates(void) {
     take(MVWordTableConnect, MVWordCountConnect);
     take(MVWordTableDevice, MVWordCountDevice);
     take(MVWordTablePanes, MVWordCountPanes);
+    take(MVWordTableMenus, MVWordCountMenus);
     [all addEntriesFromDictionary:forms()];
     words = all;
   });
@@ -202,4 +205,10 @@ NSString *MVCount(NSUInteger count) {
 NSString *MVPercent(double value) {
   NSString *number = value == round(value) ? [NSString stringWithFormat:@"%.0f", value] : MVDecimal(value);
   return turkish() ? [@"%" stringByAppendingString:number] : [number stringByAppendingString:@" %"];
+}
+
+NSString *MVCapitalized(NSString *words) {
+  NSString *first = [words componentsSeparatedByString:@" "].firstObject;
+  if (!words.length || ![first isEqual:first.lowercaseString]) return words;
+  return [[words substringToIndex:1].uppercaseString stringByAppendingString:[words substringFromIndex:1]];
 }

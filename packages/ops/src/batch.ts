@@ -134,7 +134,7 @@ export function stepsOp(
   return defineOp({
     name: 'run_steps',
     title: 'Run steps',
-    description: `Run known actions as one call: at most ${MAX_STEPS}, each { tool: a tool's name, ...its arguments }, as { tool: tap_screen, selector: { text: OK } }; any tool but run_steps and run_flow. Stops at the first failure, saying which and why. Returns every answer, images too; a step reads the screen only with read on it, or last. A saved sequence: run_flow.`,
+    description: `Run known actions as one call: at most ${MAX_STEPS}, each { tool: a tool's name, ...its arguments }, as { tool: tap_screen, selector: { text: OK } }; any tool but run_steps and run_flow. Stops at the first failure, saying which and why. Returns every answer, images too; a step reads the screen only with read on it, or last. As a test: run_flow.`,
     input: z
       .object({
         steps: z
@@ -276,6 +276,7 @@ export function stepsOp(
         } catch (e) {
           if (!(e instanceof ToolError)) throw e;
           const screen = await s.read().catch(() => undefined);
+          const shown = read === 'none' ? undefined : screen;
           const own = e instanceof AppDied;
           const appDied = own
             ? undefined
@@ -290,11 +291,11 @@ export function stepsOp(
                   : `${name} failed, the rest were not run: ${e.message}`,
               ),
               ...(appDied ? [`${diedLine(appDied)}, by step ${i + 1}`] : []),
-              // as the call asked to read: what differs from the screen shown last, or all of it
-              ...(screen ? [left(s, screen, read === 'diff' ? 'diff' : 'full')] : []),
+              // as the call asked to read: what differs from the screen shown last, all of it, or none of it
+              ...(shown ? [left(s, shown, read === 'diff' ? 'diff' : 'full')] : []),
             ].join('\n'),
             own || appDied ? 'APP_NOT_RUNNING' : e.code,
-            appDied ? diedHint(appDied) : screen ? hintWithScreen(e.hint) : e.hint,
+            appDied ? diedHint(appDied) : shown ? hintWithScreen(e.hint) : e.hint,
             e.dispatched,
           );
         }

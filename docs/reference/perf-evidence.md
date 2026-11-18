@@ -18,13 +18,13 @@ Xcode 27.1, iOS 27.0.1 on a cable, iOS 26.5 on the simulator, 2026-11-03. Host l
 
 **Network, iPhone.**
 
-| variant                                            | what it did                                                                                                                                                                                                                                        |
-| -------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Network template, a stop or a time limit           | crashes `xctrace` at the end, `NetworkConnectionStatsModeling`, no trace                                                                                                                                                                           |
-| `--instrument "Network Connections"`, a time limit | the same, exit 133                                                                                                                                                                                                                                 |
-| `--instrument "HTTP Traffic"`, a time limit        | records; `response.content.size` in its HAR rows. Left out: it covers the URL Loading System only, and Apple says it stores encrypted traffic unencrypted in the trace                                                                             |
-| Activity Monitor's tables                          | disk bytes, no network column                                                                                                                                                                                                                      |
-| `--instrument "Power Profiler"`, attached          | **works**: `wifi-received` and `cellular-received` by process, in periods of 5 s: 5,322,769 bytes for a download of 5,000,000 (+6.5 %), and 10,432 sent, the fetch going straight to this Mac with no proxy on its path. Needs no `get-task-allow` |
+| variant                                            | what it did                                                                                                                                                                                                                                                                |
+| -------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Network template, a stop or a time limit           | crashes `xctrace` at the end, `NetworkConnectionStatsModeling`, no trace                                                                                                                                                                                                   |
+| `--instrument "Network Connections"`, a time limit | the same, exit 133                                                                                                                                                                                                                                                         |
+| `--instrument "HTTP Traffic"`, a time limit        | records; `response.content.size` in its HAR rows. Left out: it covers the URL Loading System only, and Apple says it stores encrypted traffic unencrypted in the trace                                                                                                     |
+| Activity Monitor's tables                          | disk bytes, no network column                                                                                                                                                                                                                                              |
+| `--instrument "Power Profiler"`, attached          | **works**: `wifi-received` and `cellular-received` by process, in periods of 5 s: 5,322,769 bytes for a download of 5,000,000 (+6.5 %), in a run on 2026-11-04, and 10,432 sent, the fetch going straight to this Mac with no proxy on its path. Needs no `get-task-allow` |
 
 `rvictl` and `tcpdump` were not tried: `/dev/bpf0` is root-only.
 
@@ -57,7 +57,7 @@ On an emulator with API 37 on 2026-11-08 the same test passed, the `.dm` of anot
 
 ## The gate
 
-**Why that method.** Samples of one run share its load and heat, so two runs of an unchanged app differ "significantly". Across 72
+**Why that method.** Samples of one run share its load and heat, so two runs of an unchanged app differ "significantly". Across the
 ordered pairs of unchanged runs, a rank test alone and a 10 % difference of medians alone would have alarmed:
 
 | device, clean runs                           | pairs | rank test alone | 10 % of medians alone | the gate's calls, 6 runs |
@@ -169,7 +169,7 @@ On an iPhone the number is Activity Monitor's own `cpu-percent`. A core kept at 
 
 A scroll on an iPhone takes about 10 minutes for 5 rounds. Each round goes on into new rows while the list moves, so a list of 60 rows ends in its first round and the rest run after it is brought back. A phone that reads hot (thermal 2) after hours of traces with a mirror open on it is refused, `hot-device`: in such a go the heavy list read 32.5 % janky against 0.5 %, and was rightly not called.
 
-[`perf-gate.yml`](../examples/perf-gate.yml) was run by its own `run:` blocks, in order, on this Mac and an iPhone 17 simulator with iOS 27.2, at load 7 to 13, with `gh` stubbed and the `actions/*` steps skipped: three runs into the baseline, 800 ms put into the head's run only, the gate failed the job on +797 ms, and the comment was written and handed to `gh` all the same. As the cost was in the measured run and not in the look, the answer said it did not show again and named nothing, which is the honest answer to that. An earlier go on a simulator just booted stopped at the base, 8 of 8 runs refused for load, and still wrote its comment, "1 of 1 scenario not called". The wait for load that this added to the job ran by itself and not within the job. **Not run:** on a GitHub runner, and the Android job on an Intel runner.
+[`perf-gate.yml`](../examples/perf-gate.yml) was run by its own `run:` blocks, in order, on this Mac and an iPhone 17 simulator with iOS 27.2, at load 7 to 13, with `gh` stubbed and the `actions/*` steps skipped: three runs into the baseline, 800 ms put into the head's run only, the gate failed the job on +797 ms, and the comment was written and handed to `gh` all the same. As the cost was in the measured run and not in the look, the answer said it did not show again and named nothing, which is the honest answer to that. An earlier go on a simulator just booted stopped at the base, 8 of 8 runs refused for load, and still wrote its comment, "1 of 1 scenario not called". The wait for load that this added to the job ran by itself and not within the job. **Not run:** the Android job on an Intel runner.
 
 ## Why an app started
 
@@ -324,13 +324,13 @@ Tried and dropped:
 
 A server named its simulator (`--device`, `use_device`, or the first call that opens it) and started nothing until a call needed it: the read helper took about 400 ms of the first read, and the input helper about 200 of the first touch, as its first message to the simulator took 120 ms more than the next, even with the helper up. Both now start in the background once the device is named, and the input helper is sent a ping no app sees. Nothing waits on that and nothing is refused by it, and a device the server may not drive is left alone. On an iPhone 17 Pro simulator with iOS 27.2, before at `52726c2e` and after in turn, medians in ms:
 
-| ms, median                                                      | before | after | host load, before; after |
-| --------------------------------------------------------------- | ------ | ----- | ------------------------ |
-| `read_screen`, first of a server, in the speed table (5 runs)   | 555    | 347   | 6.3-7.6; 5.9-8.4         |
-| `read_screen`, first of a server, the client 1 s after its list | 505    | 98    | 6.5-6.6; 5.4-5.6         |
-| `read_screen`, first of a server, the client at once (7 runs)   | 488    | 490   | 6.9-7.1; 5.6-6.1         |
-| first touch, `read: none`, the client at once (7 runs)          | 263    | 65-71 | 6.9-7.1; 5.6-6.1         |
-| first touch, `read: none`, the client 1 s after its list        | 261    | 70    | 6.5-6.6; 5.4-5.6         |
+| ms, median                                                                         | before | after | host load, before; after |
+| ---------------------------------------------------------------------------------- | ------ | ----- | ------------------------ |
+| `read_screen`, first of a server, as the speed table ran it on 2026-11-08 (5 runs) | 555    | 347   | 6.3-7.6; 5.9-8.4         |
+| `read_screen`, first of a server, the client 1 s after its list                    | 505    | 98    | 6.5-6.6; 5.4-5.6         |
+| `read_screen`, first of a server, the client at once (7 runs)                      | 488    | 490   | 6.9-7.1; 5.6-6.1         |
+| first touch, `read: none`, the client at once (7 runs)                             | 263    | 65-71 | 6.9-7.1; 5.6-6.1         |
+| first touch, `read: none`, the client 1 s after its list                           | 261    | 70    | 6.5-6.6; 5.4-5.6         |
 
 The speed table's first read comes after `list_devices`, which the start runs beside. A client that calls the moment it has the list still waits for the read helper. One first touch of 21 took 1,010 ms after, none before; it did not come again in 14 more. Every answer of the speed table was the same, proved by its words.
 

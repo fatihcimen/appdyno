@@ -2,7 +2,7 @@
 
 [Türkçe](clients.tr.md)
 
-appdyno runs on your Mac, beside the phone or simulator it drives. A client is the app you talk to. This page says how to join the two, client by client, and how to get a phone ready from nothing. What each client offers was read from its own documentation on 2026-11-04. They change often, so if a menu has moved, trust the client's page. Phone settings are named as stock Android and iOS name them; a maker or a version may name them otherwise.
+appdyno runs on your Mac, beside the phone or simulator it drives. A client is the app you talk to, such as Claude Code or Cursor, and it reaches appdyno by MCP, the Model Context Protocol. This page says how to join the two, client by client, and how to get a phone ready from nothing. What each client offers was read from its own documentation on 2026-11-04. They change often, so if a menu has moved, trust the client's page. Phone settings are named as stock Android and iOS name them; a maker or a version may name them otherwise.
 
 Most clients start appdyno themselves on your Mac, and once it is installed that needs no network. There is one exception: without the Mac app, the first Android trace downloads its trace processor, once. A client that lives in a browser cannot start anything on your Mac, and that is the hard case.
 
@@ -23,11 +23,12 @@ The Mac app is for most people, and needs no terminal. The npm package is for CI
 
 ### The Mac app
 
-You need a Mac with Apple silicon and macOS 13.5 or newer. You do not need Node, Xcode or a terminal: the app carries its own Node, the Android agent and its window.
+You need a Mac with Apple silicon and macOS 13.5 or newer. You do not need Node or a terminal, and the app itself needs no Xcode: it carries its own Node, the Android agent and its window. An iOS simulator or an iPhone still needs Xcode, and Android needs adb, as below.
 
 1. Download `Appdyno-<version>-arm64.dmg` from the [releases](https://github.com/fatihcimen/appdyno/releases) and open it.
 2. Drag Appdyno to Applications.
-3. Open Appdyno. The hub opens, and an icon stays in the menu bar with your devices. The Dock shows Appdyno only while a window is open.
+3. Open Appdyno. The hub opens, and an icon stays in the menu bar with your devices. The Dock shows Appdyno only while a window is open. The first time, a welcome window shows the three first steps, each a button that does it: connect your AI client, start a simulator, connect a phone. Help → Welcome opens it again.
+4. In the menu bar, choose Add to MCP Clients. Restart your client, and ask it to list the devices.
 
 **The first open.** A release is signed with a Developer ID and notarized by Apple, so a double click opens it. macOS asks once whether to open an app from the internet: click Open.
 
@@ -37,7 +38,7 @@ You need a Mac with Apple silicon and macOS 13.5 or newer. You do not need Node,
 
 **In the menu bar**, Put appdyno on the PATH makes `appdyno` work in every terminal, with a link at `/usr/local/bin/appdyno`, and macOS may ask for your password. Add to MCP Clients shows what it would change and does what `appdyno install` does. If you move the app, your clients and the link follow it the next time you open it.
 
-**With Homebrew.** A release carries a cask, `appdyno.rb`. Copy it into a tap of your own:
+**With Homebrew.** A release carries a cask, `appdyno.rb`. Download it from the [latest release](https://github.com/fatihcimen/appdyno/releases/latest), then copy it into a tap of your own, here `you/tools`, any name of yours:
 
 ```sh
 brew tap-new you/tools
@@ -45,6 +46,8 @@ mkdir -p "$(brew --repository you/tools)/Casks"
 cp appdyno.rb "$(brew --repository you/tools)/Casks/"
 brew install --cask you/tools/appdyno
 ```
+
+Then open Appdyno, from step 3 above.
 
 ### The npm package
 
@@ -84,7 +87,7 @@ It then upgrades with whatever installed appdyno. `appdyno doctor` shows which, 
 
 A failed install leaves the old version working. `update` never moves to an older version, and never to a prerelease, even when the registry's `latest` points at one.
 
-**The Mac app** updates itself with the same guarantee, with Check for Updates in the menu bar, or `appdyno update`. It looks for one when it opens and once a day while it runs, and offers a newer release once: nothing is installed until you click Install, and Check for Updates Automatically in the menu turns the look off. The look reads only the small signed file described next, and sends nothing of yours. A release publishes a small file, its appcast, signed with a key whose public half is in your app. The app believes nothing else: it downloads the disk image that file names, checks its hash and size, unpacks it beside the app, and checks its code signature, that it is the same program from the same signer, and that it is the version signed. Only then does it swap the two. If any of this fails, your app stays as it was, and a build made with no update key refuses to update at all. Open the app again afterwards.
+**The Mac app** updates itself with the same guarantee, with Check for Updates in the Appdyno menu of its window or in its item in the menu bar, or `appdyno update`. It looks for one when it opens, then once a day by the clock, an hour at most after a day has passed or as the Mac wakes, and offers a newer release once, on its window: nothing is installed until you click Install and Restart. Asked by hand, it also says when you are up to date, and why it cannot update a copy run from its disk image. The switch in Settings, or Check for Updates Automatically in the menu bar, turns the look off. About Appdyno says the version and how the copy is updated. The look reads only the small signed file described next, and sends nothing of yours. A release publishes a small file, its appcast, signed with a key whose public half is in your app. The app believes nothing else: it downloads the disk image that file names, checks its hash and size, unpacks it beside the app, and checks its code signature, that it is the same program from the same signer, and that it is the version signed. Only then does it swap the two. If any of this fails, your app stays as it was, and a build made with no update key refuses to update at all. Open the app again afterwards.
 
 **A client that runs `npx -y appdyno mcp`.** npx asks the registry at each start and moves to the latest release by itself, with none of the checks above. If appdyno is installed globally, npx runs that install instead. So run `npm install -g appdyno` once: what your clients run then changes only when you run `appdyno update`.
 
@@ -126,7 +129,7 @@ Flags go at the end of `args`. For example `"--device", "emulator-5554"`, or `"-
 
 **Add** and **Remove** go by the code of `appdyno install`. The exact lines show first, and nothing is written until the second click. Only that entry changes, and a backup stays beside the file. **Undo** takes that one entry back, flags and all, and does not restore the backup, as a client may have written its file since.
 
-**Test** runs what the client's entry runs, as far as asking for its list of tools, and says what it found and what to do next. It calls no tool, so it touches no device and does not make the client Connected. A client opened from the Dock is tried with the short `PATH` the Dock gives it.
+**Test** runs what the client's entry runs, as far as asking for its list of tools, and says what it found and what to do next. It calls no tool, so it touches no device and does not make the client Connected. A client opened from the Dock is tried with the short `PATH` the Dock gives it, and an entry that runs a command by name is said to fail there, untried, with Update beside it, which writes the command's full path and a `PATH` with Node. A client a terminal starts is tried with your terminal's `PATH`: the app asks your login shell for it once, so it finds what Homebrew, nvm, mise, Volta or Bun put there. A command it still cannot find is said by name, with where it looked.
 
 How it knows: the server keeps, for each client, the name and version it gave, whether it came over stdio or HTTP, and the time of its last call, in `~/Library/Caches/appdyno/clients`, and nothing it sent. A client that is not in this list still gets a row of its own once it has called. The names were read from each client's own call where one could be made: see [What this was tried on](#what-this-was-tried-on). Taking a client out forgets its calls.
 
@@ -142,7 +145,7 @@ The name a client gave is also what the status capsule says while it drives a de
 
 `--scope user` makes it available in every project. Without it the server is added to the current folder only.
 
-A permission saved for a tool by a name from before 1.3.0, such as `mcp__appdyno__screen`, no longer matches a tool: allow the whole server instead, as `mcp__appdyno` in `permissions.allow`.
+A permission saved for a tool by a name from before 1.3.0, such as `mcp__appdyno__screen`, no longer matches a tool: allow the whole server instead, as `mcp__appdyno` in `permissions.allow` of `~/.claude/settings.json`, or of a project's `.claude/settings.json`: see [Upgrading from 1.2](upgrade-1.3.md#saved-permissions).
 
 ### Claude Desktop
 
@@ -166,10 +169,10 @@ This is the first place to look if it fails with "spawn npx ENOENT" or a server 
 Or install it from one file, a desktop extension. Each release carries `appdyno-<version>.mcpb`, which holds the server, its agents and an icon, so no `npx` stands between the app and appdyno.
 
 1. Download it from the [latest release](https://github.com/fatihcimen/appdyno/releases/latest) and open it with the app, which shows an installation dialog.
-2. Fill in the form, or leave it empty. It has 3 fields: the devices it may drive, the apps it may touch and the links it may open. They are `--allow-devices`, `--allow-apps` and `--allow-urls` of [Server options](../reference/cli.md#server-options), and an empty field limits nothing.
+2. Fill in the form, or leave it empty. It has 5 fields: the devices it may drive, the apps it may touch, the links it may open, the folders it may write in and the groups of tools it lists. They are `--allow-devices`, `--allow-apps`, `--allow-urls`, `--allow-write` and `--toolsets` of [Server options](../reference/cli.md#server-options), and an empty field is the same as leaving its flag out.
 3. Check as above: appdyno is listed with its tools.
 
-The file is not signed. It needs Node 22 or newer, as every install does. Use the file or the entry above, not both, as each starts a server of its own.
+The file is not signed. It needs Node 22 or newer, as the npm package does. Use the file or the entry above, not both, as each starts a server of its own.
 
 The file brings no `appdyno` command and no entry to edit. It finds `adb` in `ANDROID_HOME`, then in Android Studio's SDK, `~/Library/Android/sdk`, then one that `appdyno tools install adb` downloaded, then on the `PATH`. Before a first iOS use, `npx -y appdyno ios build` builds the helpers for it too, when both are the same version: a build is kept by the sources it was made from, not by the copy that made it.
 
@@ -232,7 +235,7 @@ Antigravity replaced Gemini CLI in June 2026.
 
 ### Zed
 
-1. Run `appdyno install`, or add this to `settings.json`:
+1. Run `appdyno install`, or add this to `~/.config/zed/settings.json`:
 
    ```json
    {
@@ -493,7 +496,7 @@ Find where they are, in a terminal:
 command -v npx node adb
 ```
 
-Then give the entry the full path of `npx`, and a `PATH` that holds `node` and `adb` too. The full path alone is not enough, as `npx` itself needs to find `node`:
+Add and Update in AI Clients do this for a client opened from the Dock, from the `PATH` your terminal has. By hand, give the entry the full path of `npx`, and a `PATH` that holds `node` and `adb` too. The full path alone is not enough, as `npx` itself needs to find `node`:
 
 ```json
 {

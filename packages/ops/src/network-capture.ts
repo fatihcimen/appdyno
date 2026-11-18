@@ -201,9 +201,14 @@ function tellProbe(s: Session, c: Capture) {
 /**
  * Every change to what the probe's capture holds, by anyone: read as it stands, changed, told to the probe and written,
  * all under its file's lock, so that what another process changed a moment before is kept. `lenient`, as a flow's end
- * is: a capture that has ended is left so, and a list the probe will not take is kept, for the next change to say why.
+ * is: a capture that has ended is left so, and a list the probe will not take is kept, for the next change to say why,
+ * and `lenient` hears why.
  */
-function changeCapture(s: Session, change: (now: Capture) => Capture, lenient = false) {
+function changeCapture(
+  s: Session,
+  change: (now: Capture) => Capture,
+  lenient?: (untold: Error) => void,
+) {
   const serial = s.device.serial;
   return captures.update(serial, (now) => {
     if (!now || !takesRules(now)) {
@@ -216,6 +221,7 @@ function changeCapture(s: Session, change: (now: Capture) => Capture, lenient = 
     } catch (e) {
       // a rule that stays has lost the file it answers with
       if (!lenient) throw e;
+      lenient(e as Error);
     }
     return next;
   });
@@ -326,13 +332,19 @@ export const heldNow = (serial: string): Held => {
 
 /**
  * Takes out the rules of those lines, as a flow's end takes out what its steps added, and puts back what else its
- * steps changed; the rest stay.
+ * steps changed; the rest stay. What kept the probe from being told, which then answers as it did; none where it was.
  */
-export function dropRules(s: Session, lines: string[], was: Held = heldNow(s.device.serial)) {
+export function dropRules(
+  s: Session,
+  lines: string[],
+  was: Held = heldNow(s.device.serial),
+): string | undefined {
   const now = captures.read(s.device.serial);
-  if (!now || !takesRules(now) || !wayOf(s, now)?.control) return;
-  if (lines.length === 0 && now.strict === was.strict && now.unmatched === was.unmatched) return;
+  if (!now || !takesRules(now) || !wayOf(s, now)?.control) return undefined;
+  if (lines.length === 0 && now.strict === was.strict && now.unmatched === was.unmatched)
+    return undefined;
   const gone = lines.map(ruleLine);
+  let untold: string | undefined;
   changeCapture(
     s,
     ({ strict: _, unmatched: __, ...rest }) => ({
@@ -341,8 +353,9 @@ export function dropRules(s: Session, lines: string[], was: Held = heldNow(s.dev
       ...(was.strict && { strict: true }),
       ...(was.unmatched && { unmatched: was.unmatched }),
     }),
-    true,
+    (e) => (untold = `the probe still answers by the rules it had: ${e.message}`),
   );
+  return untold;
 }
 
 /** How slow the capture's probe makes the app's network, by its word; `full` is no slower. */

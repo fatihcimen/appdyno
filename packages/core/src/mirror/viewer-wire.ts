@@ -101,7 +101,8 @@ type Control =
         | 'reconnect'
         | 'record'
         | 'recordFlow'
-        | 'screenshot';
+        | 'screenshot'
+        | 'shake';
     }
   | {
       name: 'deviceSet' | 'deviceLocation' | 'deviceRestore' | 'push';
@@ -132,6 +133,7 @@ type HubAction =
   | { action: 'new'; kind: string; name: string; model: string; system: string }
   /** The app's switch for the notices of a device that waits for a person. */
   | { action: 'notices'; on: boolean }
+  | { action: 'choices'; kind: string }
   | {
       action: 'clients';
       /** What a Clients, Tools or Connect pane asks of the hub's services, with what it gives. */
@@ -293,7 +295,9 @@ export type ViewerOrder = Staged &
         look: unknown[];
         file?: string;
       }
-    | { op: 'hub'; devices: unknown[]; choices: unknown; showing?: string }
+    | { op: 'hub'; devices: unknown[]; kinds: unknown[]; showing?: string }
+    | { op: 'hub'; choices: Record<string, unknown> }
+    | { op: 'hub'; made: Record<string, unknown> }
     | {
         op: 'logs';
         reset?: boolean;

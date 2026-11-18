@@ -85,12 +85,12 @@ try {
   writeFileSync(join(installed, 'package.json'), readFileSync(join(pkg, 'package.json')));
   for (const [to, from] of Object.entries(EXAMPLES)) cpSync(join(pkg, from), join(stranger, to));
   checkAsStranger(stranger, Object.keys(EXAMPLES));
-  // and what 1.3.0 published beside it: a program written for that still type-checks
-  install(stranger, WAS, join(pkg, 'published/1.3.0'));
+  // and what 1.3.1 published beside it: a program written for that still type-checks
+  install(stranger, WAS, join(pkg, 'published/1.3.1'));
   const lost = notKept(stranger);
   if (lost.length > 0)
     throw new Error(
-      `what 1.3.0 published is not kept: ${lost.join('; ')} (docs/reference/library.md, What a release may change)`,
+      `what 1.3.1 published is not kept: ${lost.join('; ')} (docs/reference/library.md, What a release may change)`,
     );
 } finally {
   rmSync(stranger, { recursive: true, force: true });

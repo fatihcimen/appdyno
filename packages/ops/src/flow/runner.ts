@@ -26,6 +26,7 @@ import type { Steps } from '../steps.js';
 import { keyboardFirst } from '../keyboard.js';
 import { refused, ToolError, type Op } from '../tool.js';
 import { WHOLE_STEP } from '../tool-kinds.js';
+import { NO_ALERT } from '../act.js';
 import { dropRules, heldNow } from '../network-capture.js';
 import { requestsFrom } from '../network-check.js';
 import { failedSince } from '../network-watch.js';
@@ -33,7 +34,7 @@ import { mockLine, opCall, REPLAY_WAIT_MS, SHOTS_DIR, type StepPlace } from './o
 import { freshen } from './fresh.js';
 import { auditWithin, checkedHere, checkHere } from './own-checks.js';
 import { prepared, preparedCommand, type PreparePlace } from './prepare.js';
-import { loadRecording } from './shared.js';
+import { cleanupLine, loadRecording } from './shared.js';
 import { looksStill } from './still.js';
 import { keepEvidence } from './test-evidence.js';
 
@@ -43,7 +44,7 @@ export const stepTime = (action: FlowStep['action'], r: StepResult) =>
     ? { ms: r.settledMs, throughHost: false }
     : { ms: r.actMs ?? r.ms, throughHost: true };
 
-export type ReplayOptions = Pick<RunOptions, 'from' | 'onStep'> & {
+export type ReplayOptions = Pick<RunOptions, 'from' | 'onStep' | 'progress'> & {
   params?: Record<string, string>;
   /** An env file's values: under `params`, over the context's environment, and hidden as a secret is once used. */
   fromFile?: Record<string, string>;
@@ -251,8 +252,10 @@ export function flowRunner(
     const op = must(ops()[name], `the op ${name}`);
     const answered = await op.handler(opInput(name, args, st.action)).catch(async (e: unknown) => {
       if (!(e instanceof ToolError)) throw e;
-      // a prompt comes once: a run after the one that answered it finds none, and that is no failure of the run
-      if (st.action === 'alert' && e.code === 'NOT_FOUND') return undefined;
+      // a prompt comes once: a run after the one that answered it finds none, and that is no failure of the run; a
+      // button not on it, or a screen not read, is
+      if (st.action === 'alert' && e.code === 'NOT_FOUND' && e.message.startsWith(NO_ALERT))
+        return undefined;
       // a wait that ran out fails as a check does, and a flow says it as the time it is
       if (st.action !== 'wait_for' || e.code !== 'CHECK_FAILED') throw e;
       const screen = await s.read();
@@ -347,14 +350,16 @@ export function flowRunner(
       since: Date.now(),
       began: Date.now(),
     };
+    let result: RunResult | undefined;
     try {
       await freshen(ctx, s, flow.fresh, at.prepares);
-      const result = await runSteps(flow, executor(s, was, at), {
+      result = await runSteps(flow, executor(s, was, at), {
         from,
         values,
         platform: at.platform,
         onFailure: (f) => seenAsItFailed(ctx, s, f, was, o.evidence, answers),
         ...(o.onStep && { onStep: o.onStep }),
+        ...(o.progress && { progress: o.progress }),
         checkpoint: (n, total, st) => {
           // a step that fails before it begins, on a value missing, named nothing on the screen
           was.step = undefined;
@@ -367,7 +372,8 @@ export function flowRunner(
     } finally {
       undo();
       // the rules its mock steps added, on a pass and on a failure alike: one a person or an agent set stays
-      dropRules(s, at.mocked, held);
+      const left = dropRules(s, at.mocked, held);
+      if (left && result) result.cleanup = [cleanupLine('take out its mock rules', clean(left))];
     }
   };
 

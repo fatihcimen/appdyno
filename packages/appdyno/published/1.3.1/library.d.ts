@@ -224,14 +224,24 @@ export type ReplayResult = {
         steps: ReplayStep[];
         failed: ReplayFailure[];
     };
+    /**
+     * What the replay could not clean up after its steps, a line each, as the mock rules they added: `passed` is then
+     * false, as the next run starts from what it left.
+     */
+    cleanup?: string[];
 };
 export type Appdyno = {
     /** A tool of the MCP server, by its name. A refusal throws: see `Refusal`. */
     tool<N extends ToolName>(name: N, args: Tools[N]['args'], options?: CallOptions): Promise<Answer<N>>;
     /** Runs a flow file on this device. */
     replay(file: string, options?: ReplayOptions): Promise<ReplayResult>;
-    /** Puts back what it changed on the device, and lets it go. */
-    close(): Promise<void>;
+    /**
+     * Puts back what it changed on the device, and lets it go. `cleanup`: what it could not put back, a line each, also
+     * written to stderr; it does not reject for them.
+     */
+    close(): Promise<{
+        cleanup: string[];
+    }>;
 };
 /** A device to drive from code: nothing is opened until the first call. */
 export declare function connect(options?: ConnectOptions): Appdyno;

@@ -274,6 +274,11 @@ function assemble() {
   }
   const sdk = `-mmacosx-version-min=${MIN_MACOS}`;
   const menu = join(macos, NAME);
+  // the menu says the window's words, and puts what a look for a release found as the window does
+  const viewer = join(repo, 'mac/Viewer');
+  const shared = readdirSync(viewer)
+    .filter((f) => /^(Words\w*|Updates|Defaults)\.m$/.test(f))
+    .map((f) => join(viewer, f));
   sh(
     'xcrun',
     'clang',
@@ -285,6 +290,7 @@ function assemble() {
     '-o',
     menu,
     join(repo, 'mac/App/Menu.m'),
+    ...shared,
   );
   sh('strip', '-x', menu);
 }
@@ -395,8 +401,16 @@ async function diskImage() {
     background: join(art, 'background.png'),
     icon_size: DMG.icon,
     text_size: DMG.text,
-    window_rect: [[200, 120], DMG.size],
-    icon_locations: { [`${NAME}.app`]: DMG.app, Applications: DMG.applications },
+    window_rect: [
+      [200, 120],
+      [DMG.size[0], DMG.size[1] + DMG.title],
+    ],
+    icon_locations: {
+      [`${NAME}.app`]: DMG.app,
+      Applications: DMG.applications,
+      '.background.tiff': DMG.hidden,
+      '.VolumeIcon.icns': DMG.hidden,
+    },
   };
   // its settings are Python, and these values read the same in JSON
   const file = join(art, 'settings.py');

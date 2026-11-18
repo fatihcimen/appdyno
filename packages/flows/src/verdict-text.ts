@@ -71,9 +71,15 @@ const pictureOf = (c: RunCase) => {
   return e?.shotMarked ?? e?.shot;
 };
 
+/**
+ * Why a case is to be looked at: why it did not run, its failure or, where its own steps passed, what it left wrong;
+ * and what it left uncleaned, where that is not already said.
+ */
 export const saidOf = (c: RunCase) => {
   const part = c.outcome === 'passed' ? leftWrong(c) : undefined;
-  return (part ? c[part]?.failed[0] : failureOf(c)?.failure?.message) ?? 'failed';
+  const own = c.why ?? (part ? c[part]?.failed[0] : failureOf(c)?.failure?.message);
+  const left = part !== 'cleanup' && c.cleanup?.ok === false ? c.cleanup.failed[0] : undefined;
+  return [own, left].filter(Boolean).join('; ') || 'failed';
 };
 
 /** The names a rerun's line leaves out, as what to do about them. */

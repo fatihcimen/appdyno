@@ -4,6 +4,7 @@ import {
   existsSync,
   mkdtempSync,
   readFileSync,
+  rmSync,
   statSync,
   writeFileSync,
 } from 'node:fs';
@@ -282,6 +283,18 @@ describe('a capture by the network probe', () => {
     );
   });
 
+  it('reads no log yet as no request, and refuses a capture whose folder is gone', async () => {
+    const simctl = Object.assign(new Simctl({}), {
+      exec: () => Promise.resolve(''),
+      pid: () => Promise.resolve(1),
+    });
+    const network = new SimulatorNetwork(simctl, SIM, new HeldLaunches(SIM));
+    const capture = await network.start('probe', APP);
+    expect((await network.read(capture, true)).entries).toEqual([]);
+    rmSync(String(capture.dir), { recursive: true });
+    await expect(network.read(capture, true)).rejects.toThrow("the capture's folder is gone");
+  });
+
   it('numbers a request as it starts, has one with no end yet in flight, and ends it with its process', () => {
     const at = (ms: number) => new Date(ms).toISOString();
     const log = [
@@ -327,7 +340,11 @@ describe('a capture by the network probe', () => {
   });
 
   it('keeps all of a capture in one folder of its own, for this user alone, and leaves none of it', async () => {
-    const simctl = Object.assign(new Simctl({}), { exec: () => Promise.resolve(`${APP}: 1`) });
+    // the app's process as the neighbours give it: a look at this Mac's own list is no part of a capture
+    const simctl = Object.assign(new Simctl({}), {
+      exec: () => Promise.resolve(`${APP}: 1`),
+      pid: () => Promise.resolve(1),
+    });
     const network = new SimulatorNetwork(simctl, SIM, new HeldLaunches(SIM));
     const capture = await network.start('probe', APP, true);
     const dir = String(capture.dir);

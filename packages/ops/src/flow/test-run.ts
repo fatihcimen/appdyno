@@ -26,7 +26,7 @@ import { countedOf, laneQueue, laneValues, openLane } from './lane.js';
 import { cleanupsSaid, preparedCommand } from './prepare.js';
 import { inShard, type Shard } from './shard.js';
 import { isShared, readFlow } from './shared.js';
-import { fileRunner, flowFor, type FileOptions } from './test-file.js';
+import { fileRunner, flowFor, type FileOptions, type FileRun } from './test-file.js';
 import {
   appFacts,
   changedOn,
@@ -272,7 +272,9 @@ function preparesOf(files: string[], read: (file: string) => Flow) {
  * reported as flaky with what failed. Such a file leaves the run passed, unless `failOnFlaky`. A file's setup and
  * teardown run around each go at it, and a teardown that failed is a case of its own in JUnit, beside the file's: the
  * file's own result stays what its steps came to, and the run fails, as the next file starts from what the teardown
- * left. The run's record is kept after each file, and the folder's verdict, page, JUnit and pull request text are
+ * left. What this tool could not put back after a file, as a setting, is a cleanup failure of its own the same way:
+ * that file is not retried, and the files after it on that device are not run, each with why, or left to the other
+ * lanes. The run's record is kept after each file, and the folder's verdict, page, JUnit and pull request text are
  * written from it at the end.
  */
 export async function runTests(
@@ -367,31 +369,43 @@ export async function runTests(
       const run = fileRunner(ctx, runner, { ...o, ...own }, log);
       // its wait for the device came before its first file
       let queuedMs = serial === undefined ? undefined : ctx.queued.get(serial);
+      /** Why the files left on this device do not run: one before them was not put back after. */
+      let stopped: string | undefined;
       const one = async (file: string) => {
-        await busy?.next(log);
         const label = labelOf(file);
         const evidence = join(o.artifacts, safeName(name), safeName(label));
         const changed = changedOn(name);
-        const setup = o.noSetup ? undefined : setupOf(file);
-        const ran = await run(s, openError, file, label, evidence, (f) => relative(o.artifacts, f));
+        const setup = o.noSetup || stopped ? undefined : setupOf(file);
+        if (stopped) log(`  NOT RUN ${label}: ${stopped}`);
+        else await busy?.next(log);
+        const { stops, ...ran }: FileRun = stopped
+          ? { outcome: 'not_run', ms: 0, attempts: [] }
+          : await run(s, openError, file, label, evidence, (f) => relative(o.artifacts, f));
         const app = s && (await appOf(s));
         cases.push({
           device: name,
           file,
           label,
           ...ran,
+          ...(stopped && { why: stopped }),
           ...(queuedMs !== undefined && { queuedMs }),
           ...(app && { app }),
           start: { changed, ...(setup && { setup }) },
           ...rerunOf(file, serial, o),
         });
         queuedMs = undefined;
+        stopped ??=
+          stops &&
+          `${label} was not cleaned up after (${stops}), and a file after it would start from what it left`;
         saveRecord(o.artifacts, record());
       };
-      for (const [i, file] of files.entries()) if (!queue || queue.take(i)) await one(file);
+      // a lane whose device was not put back takes no more of its queue: the other lanes run the rest
+      for (const [i, file] of files.entries())
+        if (!queue || (!stopped && queue.take(i))) await one(file);
       // a file a lane that died was running is another lane's to retry, where the run retries
       if (queue && o.retries)
-        for (const [i, file] of files.entries()) if (queue.again(i, labelOf(file))) await one(file);
+        for (const [i, file] of files.entries())
+          if (!stopped && queue.again(i, labelOf(file))) await one(file);
     }
   } finally {
     busy?.end();

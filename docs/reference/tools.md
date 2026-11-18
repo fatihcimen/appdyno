@@ -43,12 +43,12 @@ Where to look next:
 - [What an action answers](#what-an-action-answers) and [Targets](#targets) say how every touch behaves.
 - [What asks the person first](#what-asks-the-person-first) lists what a model cannot do alone.
 - [What each platform can do](#what-each-platform-can-do) is one table of Android, a simulator and an iPhone.
-- [Names before 1.3.0](#names-before-130) maps each old tool to its new one.
+- [Upgrading from 1.2](../guides/upgrade-1.3.md) maps each old tool to its new one, with the commands and permissions that changed.
 
 ## How a call runs
 
 - On this page a _window_ is a live window of a device, which `show_mirror`, the hub or the Mac app opens.
-- The _runner_ is appdyno's helper app on an iPhone or a simulator, and the _agent_ is its helper on Android.
+- The _runner_ is appdyno's helper app on an iPhone or a simulator, and the _agent_ is its helper on Android. The _fixture_ is appdyno's own test app, `dev.appdyno.fixture`.
 - A _condition_ is a device setting that appdyno changed and puts back.
 - The _allow list_ is what `--allow-devices`, `--allow-apps` and `--allow-urls` let this server touch.
 
@@ -117,7 +117,7 @@ More: [What an action answers](#what-an-action-answers), [Steps, gestures, apps 
 | `transfer_files` | Moves files between this Mac and the device: an app's data out or in, and photos or videos into the gallery | **`action`**: `pull`, `push`, `media`; **`path`**; `app`; `device`                                                                                                                                                                                                                  |
 | `send_push`      | Sends the app a push notification; with no `type`, says what this device takes                              | `app`; `type`; `title`; `body`; `image`; `data`; `payload`; `read`: `diff` (default), `full`, `none`; `device`                                                                                                                                                                      |
 
-More: [What asks the person first](#what-asks-the-person-first), [Push notifications](#push-notifications), [Links](#links), [Memory warnings, shakes, photos and an end in the background](#memory-warnings-shakes-photos-and-an-end-in-the-background).
+More: [What asks the person first](#what-asks-the-person-first), [Push notifications](#push-notifications), [Links](#links), [Memory warnings, shakes, photos and an app ended in the background](#memory-warnings-shakes-photos-and-an-app-ended-in-the-background).
 
 ### Checks
 
@@ -126,7 +126,7 @@ More: [What asks the person first](#what-asks-the-person-first), [Push notificat
 | `check_screen` | Checks the whole screen: its accessibility issues, or the screen against a saved image       | **`check`**: `accessibility`, `visual`, `visual_baseline`; `name`; `dir`; `tolerance`: `0.1` (default); `masks`; `types`: `contrast`, `elementDetection`, `hitRegion`, `sufficientElementDescription`, `dynamicType`, `textClipped`, `trait`, `imageContrast`, `duplicateLabel`; `maxIssues`: `50` (default); `device` |
 | `read_logs`    | The app's log with secrets hidden, or with `source: crashes` its crash, ANR and exit reports | `source`: `app` (default), `crashes`; `app`; `since`; `level`: `verbose`, `debug`, `info` (default), `warn`, `error`; `contains`; `limit`; `symbols`; `device`                                                                                                                                                         |
 
-More: [Logs and crashes](#logs-and-crashes).
+More: [Logs and crashes](#logs-and-crashes), and for `check_screen` the guide [Evidence](../guides/evidence.md).
 
 ### Evidence
 
@@ -135,7 +135,7 @@ More: [Logs and crashes](#logs-and-crashes).
 | `record_session`  | Keeps evidence: a video of the screen, a test report in one HTML file, a timeline, an app's last seconds, kept on a crash or a stall, or what an app did while tests run elsewhere, with nothing on its device | **`kind`**: `video`, `report`, `timeline`, `flight`, `measure`; **`action`**: `start`, `stop`, `write`; `file`; `overwrite`; `maxSeconds`: `1800` (default); `dir`; `app`; `scenario`; `device`                                                                                                                                                                                  |
 | `capture_network` | The app's HTTP traffic                                                                                                                                                                                         | **`action`**: `paths`, `start`, `read`, `stop`, `mock`, `throttle`, `check`; `via`: `proxy`, `probe`, `packets`, `bytes`; `proxy`; `app`; `bodies`; `har`; `id`; `path`; `shape`; `diff`; `after`; `contains`; `method`; `status`; `limit`; `save`; `overwrite`; `rules`; `add`; `rule`; `has`; `timeoutMs`; `from`; `unmatched`: `pass`, `fail`; `strict`; `throttle`; `device` |
 
-More: [Network on a simulator](#network-on-a-simulator), [appdyno's network proxy](#appdynos-network-proxy), [The probe in an Android app](#the-probe-in-an-android-app).
+More: [Network on a simulator](#network-on-a-simulator), [appdyno's network proxy](#appdynos-network-proxy), [The probe in an Android app](#the-probe-in-an-android-app), and the guide [Evidence](../guides/evidence.md), for `record_session` and `inspect_app`: a `video` takes `start` and `stop` alone.
 
 ### Inside an app
 
@@ -164,18 +164,18 @@ More: [Performance](perf.md), and the guide [Measuring performance](../guides/pe
 
 ## Listing only some tools
 
-A client reads the whole list of tools in every session. A server started with `--toolsets`, or with `APPDYNO_TOOLSETS` in its environment, lists only the groups it names, with a comma between them, as `appdyno mcp --toolsets core,network,perf`. Left out, it lists every tool. A word that names no group is refused, and the server does not start. The sizes are characters of the list a client is sent; the whole list is 27,913.
+A client reads the whole list of tools in every session. A server started with `--toolsets`, or with `APPDYNO_TOOLSETS` in its environment, lists only the groups it names, with a comma between them, as `appdyno mcp --toolsets core,network,perf`. Left out, it lists every tool. A word that names no group is refused, and the server does not start. The sizes are characters of the list a client is sent; the whole list is 27,900.
 
 | group      | tools                                                                                                                                                                                           | size   |
 | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
-| `core`     | `list_devices`, `use_device`, `read_screen`, `take_screenshot`, `check_element`, `tap_screen`, `swipe_screen`, `type_text`, `press_key`, `run_steps`, `answer_alert`, `launch_app`, `open_link` | 10,467 |
+| `core`     | `list_devices`, `use_device`, `read_screen`, `take_screenshot`, `check_element`, `tap_screen`, `swipe_screen`, `type_text`, `press_key`, `run_steps`, `answer_alert`, `launch_app`, `open_link` | 10,497 |
 | `device`   | `manage_simulator`, `set_device`, `ask_person`, `show_mirror`                                                                                                                                   | 3,348  |
 | `apps`     | `manage_app`, `transfer_files`, `send_push`, `inspect_app`                                                                                                                                      | 3,753  |
-| `evidence` | `read_logs`, `check_screen`, `record_session`, `run_flow`                                                                                                                                       | 4,398  |
+| `evidence` | `read_logs`, `check_screen`, `record_session`, `run_flow`                                                                                                                                       | 4,354  |
 | `network`  | `capture_network`                                                                                                                                                                               | 2,317  |
-| `perf`     | `measure_performance`, `compare_performance`                                                                                                                                                    | 3,685  |
+| `perf`     | `measure_performance`, `compare_performance`                                                                                                                                                    | 3,686  |
 
-A group is a shorter list, not a permission. What a server may do is said by its `--allow-` flags. `run_steps`, [the command line](cli.md) and [the library](library.md) reach every tool, whatever is listed. The server's instructions name tools of every group, so a client that lists `core` alone may read of a tool it does not have.
+A group is a shorter list, not a permission. What a server may do is said by its `--allow-` flags. [The command line](cli.md) and [the library](library.md) reach every tool, whatever is listed, and `run_steps` every tool but `run_steps` and `run_flow`. The server's instructions name tools of every group, so a client that lists `core` alone may read of a tool it does not have.
 
 ## What an action answers
 
@@ -197,9 +197,38 @@ An answer warns that the app is not in front when it left by itself, naming the 
 
 **A failed action says whether it touched anything.** Its answer ends "no touch was sent", "the touch was sent", or, for a device that stopped answering, "the touch may have been sent: read the screen before trying again", and a client has `dispatched`: `true`, `false` or `unknown`. A target that is not there and a refusal by the device come before any touch; a scroll that ran out of list swiped first. A read after an action can fail too, on a dark screen or a frozen app: the action had gone out, so that answer says it may have been sent, whatever else it says.
 
-**A touch looks first.** Every action reads the screen unless a read was taken since the last action and under 20 s ago, as a phone locks itself about a minute after the last touch, and a blind swipe can open Spotlight from a lock screen. It costs a read only where there was none. A read that is refused leaves nothing to go on, so the next touch reads again. Within those 20 s a screen that locked while on is still touched; one that went dark is refused by the agent.
+**A touch looks first.** Every action reads the screen unless a read was taken since the last action and under 20 s ago, as a phone locks itself about a minute after the last touch, and a blind swipe can open Spotlight from a lock screen. It costs a read only where there was none. A read that is refused leaves nothing to go on, so the next touch reads again. Within those 20 s a screen that locked while on is still touched; one that went dark is refused by the agent, and on Android is then woken and touched again, or refused `DEVICE_LOCKED` where a lock stays.
 
 **A locked phone is refused with `DEVICE_LOCKED`**, reads and touches alike. On Android that is a keyguard that stays after a wake and a dismissal. An iPhone with no passcode gets past its lock screen with the home button: on a dark screen the first press only wakes it, with the lock screen still up, so it presses up to three times, and the app comes back. An iPhone with a passcode refuses the read, by `devicectl device info lockState`. What was run is in [How the tools were tested](tools-tested.md#a-locked-phone).
+
+### Refusal codes
+
+A refused call's `code` is one of these, and its `hint` says what to do next. `TIMEOUT`, `DEVICE_GONE` and `AGENT_UNAVAILABLE` are worth one more try, as the device may answer the next time; the others fail the same way until something changes. The library exports them as `ErrorCode`, and [Protocol](protocol.md#errors) has each one's number on the wire.
+
+| code                     | what it means                                                                                                                               | what to do                                                                                                          |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `TIMEOUT`                | the device did not answer in time, or the call waited 5 minutes for its turn on it                                                          | read the screen, as the touch may have gone, then try once more                                                     |
+| `CANCELLED`              | the client cancelled the call                                                                                                               | read the screen: the touch may have gone                                                                            |
+| `DEVICE_GONE`            | the device was disconnected, or stopped answering                                                                                           | try once more; `list_devices` says whether it is still there                                                        |
+| `AGENT_UNAVAILABLE`      | appdyno's helper on the device, the agent or the runner, could not be reached                                                               | try once more                                                                                                       |
+| `AGENT_CONFLICT`         | another UI automation tool holds an Android device, or another process uses its agent                                                       | the answer names it and how to stop it; a server started with `--takeover` stops it itself                          |
+| `AGENT_VERSION_MISMATCH` | the helper on the device, or the one built here, is of another version than this appdyno                                                    | the hint says which: build it again, or update or close the process that uses it                                    |
+| `UNSUPPORTED`            | this device or platform cannot do it                                                                                                        | the hint says what to use instead, where there is something                                                         |
+| `PERMISSION_REQUIRED`    | it waits for a person: what loses data, the power controls, a build, a link that asks, or a prompt on the device that only a person answers | a person answers, or allows it ahead of time: [What asks the person first](#what-asks-the-person-first)             |
+| `NOT_FOUND`              | nothing matches the target, or no app or file has that name                                                                                 | a touch's answer shows the screen as it is now; `manage_app` `list` names the apps                                  |
+| `NO_FOCUS`               | there is text to type and no field has the focus                                                                                            | tap the field first, or give it as the target                                                                       |
+| `APP_NOT_RUNNING`        | the app is not running, or died under the action                                                                                            | the answer says why it died, with its last log lines; `launch_app` starts it again                                  |
+| `POLICY_DENIED`          | it is outside what the server allows: its devices, apps, links and folders, or `--no-home`                                                  | a path can be one inside the allowed folders; the rest only the person who starts the server changes, by its flags  |
+| `INVALID_ARGUMENT`       | the arguments are wrong                                                                                                                     | the hint says which one, and what it takes                                                                          |
+| `STALE`                  | the target was read on a screen that has since been replaced                                                                                | read the screen again, then act                                                                                     |
+| `SCREEN_OFF`             | the screen is dark, so a touch would reach no window                                                                                        | on Android the host wakes the phone and touches again by itself; where it still comes, wake the phone and try again |
+| `INTERNAL`               | appdyno failed in a way it did not expect                                                                                                   | read the screen; if it comes again, report it with its message                                                      |
+| `AMBIGUOUS`              | more than one element matches the selector                                                                                                  | narrow the selector, or use a ref: [No match, or several](#no-match-or-several)                                     |
+| `CHECK_FAILED`           | a check does not hold, or a wait for one ran out                                                                                            | the answer says what it found                                                                                       |
+| `BUILD_FAILED`           | the project's own build failed                                                                                                              | the answer quotes what the build said                                                                               |
+| `DEVICE_CLAIMED`         | another live process holds the device                                                                                                       | stop it, or share the device: [Sharing a device](#sharing-a-device)                                                 |
+| `DEVICE_LOCKED`          | the phone is locked behind what appdyno cannot answer, as a passcode                                                                        | unlock it                                                                                                           |
+| `OFFLINE`                | the package registry, or a pinned tool's release, cannot be reached                                                                         | try again when online                                                                                               |
 
 ## Targets
 
@@ -215,7 +244,7 @@ A `swipe_screen` with `until` that finds its element cut by the edge its swipes 
 
 ### No match, or several
 
-Several matches refuse and list them with their refs, and an index past the last match says how many there are; no match waits a moment, then refuses with the nearest labels, or, where another app is in front and the app did not leave on purpose, says that the app is not; a `check_element` with `timeoutMs` that runs out says the same, and that calling again waits longer.
+Several matches refuse with `AMBIGUOUS` and list them with their refs, and an index past the last match says how many there are; no match waits a moment, then refuses with the nearest labels, or, where another app is in front and the app did not leave on purpose, says that the app is not; a `check_element` with `timeoutMs` that runs out says the same, and that calling again waits longer.
 
 A touch refused as `NOT_FOUND` or `STALE` holds the screen as it is now, as an answer does: what differs from the screen shown last, or all of it with `read` `full` or another app in front, and none with `read` `none`. No read of the screen is needed before the next try.
 
@@ -256,7 +285,7 @@ Only the text is folded: `read_screen` with `selector`, selectors, refs, diffs, 
 
 ### Native views on Android
 
-`read_screen` with `views` on Android reads the activity in front from the system's own dump of it, of any build, debuggable or not, with no probe: each view's class, its place in tap units, its resource id and its flags (`clickable`, `disabled`, `focused`, `selected`, `gone`, `invisible`), under the framework that draws most of the screen. It gives no words: `read_screen` reads them.
+`read_screen` with `views` on Android reads the activity in front from the system's own dump of it, of any build, debuggable or not, with no probe: each view's class, its place in tap units, its resource id and its flags (`clickable`, `disabled`, `focused`, `selected`, `gone`, `invisible`), headed by the framework that draws most of the screen. It gives no words: `read_screen` reads them.
 
 The answer ends with what the views leave out: under a scroll view or a view pager that holds more than it shows, places are its layout's, as its scroll moves what it draws and not its views; a dialog or a menu over the activity is a window of its own and is not there; and where views a minified build's shrinker named hold the screen, as R8 names Flutter's `V4.v` and Compose's `p3`, the framework is told by what the app's package ships: Flutter's or React Native's engine (`libflutter.so`, `libreactnative*.so`, `libhermes*.so`), or Compose where a renamed view takes the focus and draws as Compose's own does. The note says what the label goes by; where the package tells nothing, the label stays Android views and the note says that no name tells what draws there.
 
@@ -270,7 +299,7 @@ An app whose main thread does not answer the system within 5 s is refused with `
 
 `read_screen` with `views` on a simulator reads the app's views by the view probe, which `launch_app` with `probe` puts in the app and this tool's later launches of it keep until the session ends; a read only asks the probe, and never starts the app again.
 
-It asks at once the app reads take, each app the probe is held in and the app in front, and gives the views of the one on the screen: each view's class, a Swift name demangled, its place in tap units, its accessibility identifier and label, its text (a label's, a field's, a button's title; never a secure field's, nor that of anything in one), how clear it is, and the view controller where it changes, under the framework that draws most of the screen, SwiftUI told from UIKit. SwiftUI draws its own text and shapes, so a SwiftUI screen has few views and fewer words: its hosting views, the UIKit views it is built on, as a field, a list or a navigation bar, and what the app gives as UIKit.
+It asks at once the app reads take, each app the probe is held in and the app in front, and gives the views of the one on the screen: each view's class, a Swift name demangled, its place in tap units, its accessibility identifier and label, its text (a label's, a field's, a button's title; never a secure field's, nor that of anything in one), how clear it is, and the view controller where it changes, headed by the framework that draws most of the screen, SwiftUI told from UIKit. SwiftUI draws its own text and shapes, so a SwiftUI screen has few views and fewer words: its hosting views, the UIKit views it is built on, as a field, a list or a navigation bar, and what the app gives as UIKit.
 
 A read of an app without the probe is refused with `UNSUPPORTED`, saying what the app's bundle holds (Flutter, by `Flutter.framework`; React Native, by Hermes or `main.jsbundle`), with `launch_app restart:true probe:true` in its hint; an app whose main thread has not answered within 2 s is refused with `TIMEOUT`, and one behind another, which iOS suspends, with `APP_NOT_RUNNING`.
 
@@ -286,19 +315,19 @@ The views are the app's own: when a system alert is in front of them, the answer
 
 A screenshot's answer says where its pixel is tapped: its x and y times its scale to tap units, said as a division where that is a whole one, `x/3` for an iPhone's picture at full size. The scale and `width` are of the screen as it stands now, turned or not, and a simulator's picture is stood up as its app in front stands; a picture that still stands otherwise than the screen gets no scale, and the answer says the screen's size in tap units.
 
-With `file` it saves the picture at full size, or as wide as `width` asks, and shows the image as a screenshot does beside it, whose size and scale the answer gives, so that the file need not be read back; `inline: false` saves the file alone.
+With `file` it saves the picture at full size, or as wide as `width` asks, and shows the image as a screenshot does beside it, whose size and scale the answer gives, so that the file need not be read back; `inline: false` saves the file alone. Without `file` the image is at most 800 px on its long side, unless `width` or `points` asks otherwise, and a second image of a screen that has not changed is refused `INVALID_ARGUMENT`, as the last one still holds. `watchMs` gives no image but what moved in that many ms, and `strip` adds timed frames of it.
 
 ## Steps, gestures, apps and settings
 
 ### Steps in one call
 
-`run_steps` runs up to 30 steps across screens. A ref or selector need exist only when its step runs. It stops at the first failure, says which step and why, and shows the screen as the call's `read` asks: what differs from the screen shown last, or all of it. A step that is no tool refuses the whole call before anything is done, and says so. A step may name its own `device`, else it runs on the call's; the steps run in turn, in the order written, and a step on a device that is not held, nor named by a `use_device` step before it, refuses the call before anything is done. Where the steps are on more than one device, each step's line starts with its device's name, and each device's screen is shown once, as it stood after its last step.
+`run_steps` runs up to 30 steps across screens. A ref or selector need exist only when its step runs. It stops at the first failure, says which step and why, and shows the screen as the call's `read` asks: what differs from the screen shown last, all of it, or, with `none`, nothing past the failing step's own line. A step that is no tool refuses the whole call before anything is done, and says so. A step may name its own `device`, else it runs on the call's; the steps run in turn, in the order written, and a step on a device that is not held, nor named by a `use_device` step before it, refuses the call before anything is done. Where the steps are on more than one device, each step's line starts with its device's name, and each device's screen is shown once, as it stood after its last step.
 
 `check_element` with `timeoutMs` and selectors wait on the device, so the tree crosses the wire only when the screen changed.
 
 ### When the app dies under an action
 
-If the app dies under an action, the action is refused with `APP_NOT_RUNNING`: the answer says what the action did, the crash report's reason and the app's last log lines, from the first line that says why. In `run_steps` this ends the call, naming the step.
+If the app dies under an action, the action is refused with `APP_NOT_RUNNING`: the answer says what the action did, the crash report's reason and the app's last log lines, from the first line that says why. In `run_steps` this ends the call, naming the step. Where the look for the app's end could not read what it needed, as whether the app still runs or its crash reports, no death is known, and the answer says so in a line: `not checked for a crash: could not read whether it still runs: …`.
 
 The app watched is the selected one, else the one in front as the touch was aimed, which a launch or a link earlier in the call may have opened. A later step that fails because an earlier crash left no app adds `APP_NOT_RUNNING` and what to do to its own error, and so does a flow's step.
 
@@ -306,17 +335,17 @@ An action still running after a second has its app's process watched, and is ref
 
 ### Waits and selectors
 
-`check_element` waits 15000 ms at most a call, as its description says, and a number past an argument's limit is refused with the limit in the hint.
+`check_element` waits 15000 ms at most a call, as its description says, and a number past an argument's limit is refused with the limit in the hint. `check` `moves` watches the element, or the whole screen, for `timeoutMs`, 2000 ms unless given, and with `expect: false` passes only where it keeps still; `equals` is the text a `text` check wants, and `expect: false` asks the opposite of any check.
 
 A selector goes in `selector` in every tool and step that takes one, `read_screen` and `check_element` among them, as `{"tool":"tap_screen","selector":{"text":"OK"}}`: its words given at the top are refused, with the call in that shape in the hint.
 
 ### What each tool holds
 
-- `tap_screen` holds a double tap, as `count: 2`, and a long press, as `holdMs`; `swipe_screen` holds a drag, as `to`, a pinch, as `scale`, and free paths, as `pointers`.
-- `press_key` holds the buttons (`back`, `home`, `app_switch`, `volume_up`, `volume_down`, `mute`, `siri`, `power`, `lock`), a keyboard's keys (`enter`, `delete`, `tab`, `escape`, `space`, the arrows `arrow_up`, `arrow_down`, `arrow_left` and `arrow_right`, and a letter or digit with the keys held first, as `command+a`, where `command` is Ctrl on Android), and `control_center`, `notification_center` and `spotlight`, which `home` closes. A key's name is read whatever its case, and `return` is `enter`, `esc` `escape` and `backspace` `delete`; a letter is a small one, as a capital would be a shift too.
+- `tap_screen` holds a double tap, as `count: 2`, and a long press, as `holdMs`; `swipe_screen` holds a drag, as `to`, a pinch, as `scale`, and free paths, as `pointers`, one way a call: two are refused. A swipe's `direction` is the way the content moves, `up` moving it up, and `until` swipes up to `maxSwipes` times, 10 unless given.
+- `press_key` holds the buttons (`back`, `home`, `app_switch`, `volume_up`, `volume_down`, `mute`, `siri`, `power`, `lock`), a keyboard's keys (`enter`, `delete`, `tab`, `escape`, `space`, the arrows `arrow_up`, `arrow_down`, `arrow_left` and `arrow_right`, and a letter or digit with the keys held first, as `command+a`, where `command` is Ctrl on Android), and `control_center`, `notification_center` and `spotlight`, which `home` closes. A key's name is read whatever its case, and `return` is `enter`, `esc` `escape` and `backspace` `delete`; a letter is a small one, as a capital would be a shift too. `count` presses it again, up to 100 times, and `type_text` takes `replace`, for its text in place of the field's, and `submit`, for an `enter` after it.
 - `manage_app` holds `list`, `state`, `install`, `uninstall`, `clear`, `grant`, `revoke`, `stop` and `build_and_run` from a project on this Mac: an Xcode project with `scheme` and `configuration`, or a Gradle folder with `scheme` as its module and `configuration` as its variant. `install` takes one file as `path`, or as `files` an Android app's APK with its `.dm` files or split APKs.
 - `transfer_files` holds `pull`, an app's data into a new or empty folder, `push` from one, which stops the app and takes away what the folder does not hold, and `media`.
-- `set_device` holds `orientation`, `location`, `clipboard`, `dark_mode`, `text_size`, `reduce_motion`, `increase_contrast`, `reduce_transparency`, `animations`, `locale`, `network`, `thermal`, `proxy`, `battery`, `airplane`, `wifi`, `mobile_data` and `fold`; the one-shot `biometric`, `call`, `sms`, `keychain`, `memory_warning` and `shake`; and `restore`, which puts back what was changed. `dark_mode` reads as it is set, `on` or `off`, on both platforms.
+- `set_device` holds `orientation`, `location`, `clipboard`, `dark_mode`, `text_size`, `reduce_motion`, `increase_contrast`, `reduce_transparency`, `animations`, `locale`, `network`, `thermal`, `proxy`, `battery`, `airplane`, `wifi`, `mobile_data` and `fold`; the one-shot `biometric`, `call`, `sms`, `keychain`, `memory_warning` and `shake`; and `restore`, which puts back what was changed. `dark_mode` reads as it is set, `on` or `off`, on both platforms. `orientation` reads as the device stands, or only tall or wide where it does not say which way, as an iPhone; `location` reads the place this tool fixed, as a device does not tell its own. `call` takes a phone number, and `end` with the number hangs up; `sms` takes the text, from the number in `title`, 5551234 unless given.
 
 ### Launching an app
 
@@ -363,7 +392,7 @@ Putting Settings, or the whole device, in a language other than English or Turki
 
 The server asks by the client's own prompt, MCP elicitation, where the client declared it can, at `initialize` on a 2025 revision and on each request on 2026-07-28, and names the device, the app and what is lost. The model cannot answer it.
 
-A no or a closed prompt does nothing, and the answer says its question got no yes, never that a person declined: a client may answer by itself, as one run headless answered no in 9 ms, with no person shown the question. Each refusal's hint, a no's too, says how a person allows it ahead of time, by the flags below.
+A no or a closed prompt does nothing, and the answer, `PERMISSION_REQUIRED`, says its question got no yes, never that a person declined: a client may answer by itself, as one run headless answered no in 9 ms, with no person shown the question. Each refusal's hint, a no's too, says how a person allows it ahead of time, by the flags below.
 
 On 2026-07-28 no request goes back to a client, so the call ends its round with the question and the client brings the answer back with the call: the call waits where it stopped, so a step before it in the same `run_steps` is not done again, and an answer that does not come in 5 minutes is a no.
 
@@ -383,7 +412,7 @@ Over `--http` no one is asked: every client there is refused with `PERMISSION_RE
 
 `manage_app install` is not among them: it removes no app first.
 
-`manage_app build_and_run` asks too, each time and on any device, as a project's build runs its own Gradle or Xcode scripts on this Mac: the question names the project. Only `--allow-build` on the server's command line lets it build with nothing asked, never `--allow-data-loss`; without it, where nobody can be asked, it is refused, and a person builds the project and `manage_app install` takes what the build made. Its `path` is a project inside the folders the server writes in, with the flag too.
+`manage_app build_and_run` asks too, each time and on any device, as a project's build runs its own Gradle or Xcode scripts on this Mac: the question names the project. Only `--allow-build` on the server's command line lets it build with nothing asked, never `--allow-data-loss`; without it, where nobody can be asked, it is refused, and a person builds the project and `manage_app install` takes what the build made. Its `path` is a project inside the folders the server writes in, with the flag too. A build that fails is refused `BUILD_FAILED`, with what the build said.
 
 `manage_app install` names the app it installed by the id the file holds. Under `--allow-apps`, `manage_app install` installs only an app the list names, by the id the file holds, read before anything reaches the device, and refuses another, naming it; `build_and_run` is refused, as what a project builds is not known before it is built.
 
@@ -393,7 +422,7 @@ On Android an install the device refuses says why and what a person can do: an a
 
 ### Where a tool writes
 
-A tool writes a file where its caller says only inside the folder the server runs in, appdyno's state folder, or a folder given with `--allow-write`: `take_screenshot` `file`, `check_screen` `dir`, `record_session` `file` and `dir`, `transfer_files` `pull` `path`, `capture_network` `save`, `run_flow` `file` and `to`. A path elsewhere is refused `POLICY_DENIED`. This holds a tool call a client makes; a path typed on a command line is written where it says.
+A tool writes a file where its caller says only inside the folder the server runs in, unless that is the disk's root or the home folder, appdyno's state folder, or a folder given with `--allow-write`: `take_screenshot` `file`, `check_screen` `dir`, `record_session` `file` and `dir`, `transfer_files` `pull` `path`, `capture_network` `save`, `run_flow` `file` and `to`. A path elsewhere is refused `POLICY_DENIED`. This holds a tool call a client makes; a path typed on a command line is written where it says.
 
 Listed secrets are hidden in text only: a screenshot, a `watchMs` strip and a video show the screen as it was, and their answers say so where secrets are listed.
 
@@ -430,7 +459,7 @@ What a platform cannot do is refused with the reason (`UNSUPPORTED`):
 | memory warning                       | a trim level above the app's                       | every app on it, one a call                                                                          | `devicectl` (not yet run on a phone)         |
 | shake                                | an emulator's accelerometer                        | yes                                                                                                  | no: only by hand                             |
 | photos and videos into the library   | pushed, scanned, taken out at `restore`            | `simctl addmedia`, no delete                                                                         | no                                           |
-| end in the background                | `am kill`                                          | SIGKILL of its process                                                                               | `devicectl` (not yet run on a phone)         |
+| app ended in the background          | `am kill`                                          | SIGKILL of its process                                                                               | `devicectl` (not yet run on a phone)         |
 
 An Android app that targets API 37 reaches this Mac, at `10.0.2.2` from an emulator, or the local network only with the `ACCESS_LOCAL_NETWORK` permission: without it, its requests hang, and `measure_performance snapshot` and `capture_network` count 0 bytes.
 
@@ -511,15 +540,15 @@ On Android a link goes to the selected app, held there; with no `--allow-apps`, 
 
 ### When a link has opened
 
-`open_link` says `opened` only when no system alert stands over the screen the link left, which it reads once it has held still, up to 5 s, as an app a link starts goes on drawing after it is in front; an action waits 3 s.
+`open_link` says `opened` only when no system alert stands over the screen the link left, which it reads once it has held still, up to 5 s, as an app a link starts goes on drawing after it is in front; an action waits 3 s. A link held to the selected app that left the screen as it was before the link says `sent`, its prompt's answer or not, and that no change was seen: it may never have reached the app.
 
-A simulator asks "Open in …?" before an app's scheme first opens it, and nothing opens until that is answered. A link in a scheme of the selected app's own is followed until that app is in front, up to 15 s, and its prompt is answered on the way when it is that prompt, one line that names that app, so that one call answers with the app's screen, and says it answered it. One that comes over the app already in front is watched for a second. The touch that answers a prompt goes by the runner where the simulator's helper sends none, and the runner reads the prompt itself before it touches Open, so that it answers in landscape as in portrait.
+A simulator asks "Open in …?" before an app's scheme first opens it, and nothing opens until that is answered. A link in a scheme of the selected app's own is followed until that app is in front, up to 15 s, and its prompt is answered on the way when it is that prompt, one line that names that app, so that one call answers with the app's screen, and says it answered it. One that comes over the app already in front is watched for a second. The touch that answers a prompt goes by the runner where the simulator's helper sends none, and the runner reads the prompt itself before it touches Open, so that it answers in landscape as in portrait. Where the helper does not read, the app's screen is read before the link, and the link is followed until that screen differs, no sooner than a second and up to 10 s, with the prompt answered on the way whenever it comes.
 
 Any other prompt is left, and the answer then says `sent`, with the alert's words and buttons, and to answer it with `answer_alert`. With `read: none` nothing is read, and it says `opened`.
 
 ### System alerts
 
-Every answer that reads the screen names a system alert over it so, an Android app's crash dialog ("keeps stopping") among them, with `answer_alert` to answer it; on an iOS device in landscape the alert is read where the screen shows it, though the home screen app that draws it keeps its windows upright. `answer_alert`'s answer to an iOS alert over an app, and a `tap_screen`, with `count: 2` or `holdMs` too, that closes one, read that app once it is in front again: as the alert goes, the home screen app is in front a moment, showing only the app's card.
+Every answer that reads the screen names a system alert over it so, an Android app's crash dialog ("keeps stopping") among them, with `answer_alert` to answer it; on an iOS device in landscape the alert is read where the screen shows it, though the home screen app that draws it keeps its windows upright. `answer_alert`'s answer to an iOS alert over an app, and a `tap_screen`, with `count: 2` or `holdMs` too, that closes one, read that app once it is in front again: as the alert goes, the home screen app is in front a moment, showing only the app's card. `answer` is a button's label, or `allow` or `deny` in any language, where `allow` takes the least the alert offers, once, else while using; with no alert open it is refused `NOT_FOUND`, and a label that several buttons match `AMBIGUOUS`.
 
 ### Settings pages
 
@@ -527,7 +556,7 @@ Every answer that reads the screen names a system alert over it so, an Android a
 
 ## Network on a simulator
 
-`capture_network` on a simulator works through the probe.
+`capture_network` on a simulator works through the probe. `paths` says what each way sees on this device, or why it is refused: `proxy`, through a proxy you run at `proxy` host:port; `probe`, on a simulator; and on Android `bytes`, and `packets` from Android 14, both with no bodies.
 
 ### Starting a capture
 
@@ -687,7 +716,7 @@ On an iPhone `devicectl device simulate biometrics` answers `Device does not sup
 
 `keychain` `reset` empties a simulator's keychain, and says how many items apps held, from the store's own rows, which also prove it empty after. The system's own rows stay and are not counted. It is one-shot: nothing brings them back.
 
-## Memory warnings, shakes, photos and an end in the background
+## Memory warnings, shakes, photos and an app ended in the background
 
 ### Memory warnings
 
@@ -709,7 +738,7 @@ A simulator takes them by `simctl addmedia`, and the answer counts what Photos t
 
 Android's are each written down by path and size, pushed into `Pictures/appdyno` and scanned by MediaProvider's own `scan_file`, as a pushed file stays out of the library's sight until it is scanned, and the answer counts how many of them the library then lists. `restore` and the session's end delete exactly those, each only while it has the size it was pushed with, and name any that changed. An iPhone refuses it.
 
-### An end in the background
+### An app ended in the background
 
 `manage_app stop` with `background` ends an app as the system ends one in the background for memory: home, 1.5 s once the app has left the front to save its state, then its process killed, by SIGKILL on a simulator, `am kill` on Android and `devicectl device process terminate --kill` on an iPhone, which has not been run on a phone yet. A process that still runs is refused, as `am kill` ends only a process the system may end, and a foreground service keeps one.
 
@@ -763,7 +792,7 @@ On a simulator, with an app given or selected, `locale` holds that app in a lang
 
 ## Sharing a device
 
-A process that drives a device holds it: a file in the state directory with its pid and start time. A dead owner's claim is free. A second process is refused with the owner's pid and name unless it asks to share: `use_device` with `share: true`, `--share` on either command line, or `APPDYNO_SHARE=1`.
+A process that drives a device holds it: a file in the state folder with its pid and start time. A dead owner's claim is free. A second process is refused `DEVICE_CLAIMED`, with the owner's pid and name, unless it asks to share: `use_device` with `share: true`, `--share` on either command line, or `APPDYNO_SHARE=1`.
 
 In place of a serial, `use_device` takes a pool name: `pool:ios`, `pool:android`, or `pool` for either. The pool is the simulators and emulators appdyno made for parallel runs, listed in `pool/pool.json` in its state folder. A pool name leases the first booted device of it that no process holds, this one included, so two leases in one server are two devices; asked again, it gives the same one, and with `as` each name leases its own. Where none booted is free, it boots a stopped one of the pool, and with `--pool-max N` makes one more like the others, up to N of a platform: see [The pool](../guides/flows.md#the-pool). With every one held, the call waits in line, first come first, and its progress says its place and who holds each: `queued: 2nd of 3 for pool:ios; held: pool-a by pid 4121 (appdyno test) since …`. Over MCP it waits a minute, then is refused `DEVICE_CLAIMED` with that line. The answer's `queuedMs` says how long it waited. A device named by its serial is refused at once, as before. Under `--allow-devices` a pool name is refused unless the list matches it, as `pool` does; a pool device it leases is then allowed by its serial. `list_devices` marks a device of the pool `pool`, with how many wait for one.
 
@@ -800,54 +829,3 @@ Turn on developer mode. A phone needs a development signing identity and a provi
 The phone is reached over USB. Only a window goes by the network.
 
 A phone's clipboard goes by Xcode's `devicectl`, with no runner and nothing asked on the phone, and a simulator's is read from the Mac. Text goes in as keys on iOS: a paste brings up iOS's "Allow Paste" alert.
-
-## Names before 1.3.0
-
-In 1.3.0 the 48 tools became 28, and the old names are gone: a call by one is refused, with a hint that names the new one. Below, "same" means the arguments did not change.
-
-| before            | now                   | arguments                                                                                                                                                                                                    |
-| ----------------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `device_info`     | `list_devices`        | `{ selected: true }`                                                                                                                                                                                         |
-| `set_orientation` | `set_device`          | `{ orientation, read }` becomes `{ name: 'orientation', value: orientation, read }`                                                                                                                          |
-| `set_location`    | `set_device`          | `{ lat, lon }` becomes `{ name: 'location', value: '<lat>,<lon>' }`; `{ clear: true }` becomes `value: 'none'`                                                                                               |
-| `clipboard`       | `set_device`          | `{}` becomes `{ name: 'clipboard' }`; `{ text }` becomes `{ name: 'clipboard', value: text }`                                                                                                                |
-| `device_setting`  | `set_device`          | same; but `{ name: 'media', value }` becomes `transfer_files` `{ action: 'media', path: value }`                                                                                                             |
-| `simulator`       | `manage_simulator`    | same                                                                                                                                                                                                         |
-| `screen`          | `read_screen`         | same                                                                                                                                                                                                         |
-| `find`            | `read_screen`         | same (`selector`)                                                                                                                                                                                            |
-| `wait_for`        | `check_element`       | `{ ref, selector, read }` same; `gone: true` becomes `check: 'absent'`; `timeoutMs` must be given (it was 5000 by default); a wait that runs out is `CHECK_FAILED`, not `TIMEOUT`                            |
-| `assert`          | `check_element`       | same                                                                                                                                                                                                         |
-| `screenshot`      | `take_screenshot`     | same                                                                                                                                                                                                         |
-| `audit`           | `check_screen`        | `{ check: 'accessibility', types, maxIssues }`                                                                                                                                                               |
-| `visual`          | `check_screen`        | `action: 'compare'` becomes `check: 'visual'`; `action: 'baseline'` becomes `check: 'visual_baseline'`; the rest same                                                                                        |
-| `tap`             | `tap_screen`          | same                                                                                                                                                                                                         |
-| `gesture`         | `tap_screen`          | `kind: 'double_tap'` becomes `count: 2`; `kind: 'long_press'` with `durationMs` becomes `holdMs`; target and `read` same                                                                                     |
-| `gesture`         | `swipe_screen`        | `kind: 'drag'`: `kind` dropped, `to`, `durationMs`, `holdMs` same; `kind: 'pinch'`: `scale`, `x`, `y` same; `kind: 'plan'`: `pointers` same                                                                  |
-| `swipe`           | `swipe_screen`        | same                                                                                                                                                                                                         |
-| `scroll_to`       | `swipe_screen`        | `selector` becomes `until`; `direction`, `maxSwipes`, `x`, `y`, `read` same                                                                                                                                  |
-| `keyboard`        | `press_key`           | `dismiss` becomes `{ key: 'hide_keyboard' }`; `enter` becomes `{ key: 'enter' }`; `status`: `read_screen`, which lists `@keyboard` when it is open                                                           |
-| `steps`           | `run_steps`           | each step's `action` becomes `tool`, with the name and arguments of this table; the bare kinds `double_tap`, `long_press` and `drag` become `tap_screen` and `swipe_screen` steps, as `gesture`'s rows above |
-| `alert`           | `answer_alert`        | same                                                                                                                                                                                                         |
-| `terminate_app`   | `manage_app`          | `{ action: 'stop', app, background }`                                                                                                                                                                        |
-| `app`             | `manage_app`          | same for `list`, `state`, `install`, `uninstall`, `clear`, `grant`, `revoke`, `build_and_run`                                                                                                                |
-| `app`             | `transfer_files`      | `download_data` becomes `{ action: 'pull', app, path }`; `replace_data` becomes `{ action: 'push', app, path }`                                                                                              |
-| `push`            | `send_push`           | same                                                                                                                                                                                                         |
-| `logs`            | `read_logs`           | `maxLines` becomes `limit`; the rest same                                                                                                                                                                    |
-| `crashes`         | `read_logs`           | `{ source: 'crashes', app, since, limit, symbols }`                                                                                                                                                          |
-| `record`          | `record_session`      | `{ kind: 'video', action, file, overwrite, maxSeconds }`                                                                                                                                                     |
-| `report`          | `record_session`      | `start`, `write`, `stop` become `{ kind: 'report', action, dir }`; `timeline` becomes `{ kind: 'timeline', action: 'start', dir }`; `flight` becomes `{ kind: 'flight', action: 'start', dir }`              |
-| `mirror`          | `show_mirror`         | same                                                                                                                                                                                                         |
-| `inspector`       | `inspect_app`         | `list` becomes `ax_list`; `press` becomes `ax_press`, `name` same                                                                                                                                            |
-| `hand_off`        | `ask_person`          | same                                                                                                                                                                                                         |
-| `network`         | `capture_network`     | same                                                                                                                                                                                                         |
-| `webview`         | `inspect_app`         | `pages`, `elements`, `click`, `eval` become `web_pages`, `web_elements`, `web_click`, `web_eval`; the rest same                                                                                              |
-| `react_native`    | `inspect_app`         | `targets`, `logs`, `reload` become `rn_targets`, `rn_logs`, `rn_reload`; the rest same                                                                                                                       |
-| `perf_snapshot`   | `measure_performance` | `{ metric: 'snapshot', ... }` same                                                                                                                                                                           |
-| `perf_launch`     | `measure_performance` | `{ metric: 'launch', ... }` same                                                                                                                                                                             |
-| `perf_scroll`     | `measure_performance` | `{ metric: 'scroll', ... }` same                                                                                                                                                                             |
-| `perf_trace`      | `measure_performance` | `{ metric: 'frames', ... }`; `scroll` becomes `direction`                                                                                                                                                    |
-| `perf_profile`    | `measure_performance` | `{ metric: 'cpu', ... }`; `scroll` becomes `direction`                                                                                                                                                       |
-| `perf_heap`       | `measure_performance` | `{ metric: 'heap', ... }` same                                                                                                                                                                               |
-| `perf_compare`    | `compare_performance` | same                                                                                                                                                                                                         |
-| `perf_query`      | `compare_performance` | `{ action: 'query', trace, sql, table, limit }`                                                                                                                                                              |
-| `flow`            | `run_flow`            | `start` becomes `record`; `stop`, `save`, `run`, `export` same                                                                                                                                               |

@@ -18,17 +18,18 @@ const folder = (bundle: string) =>
     ? `${RUNTIME}/${bundle}.app`
     : `/Users/me/Library/Developer/CoreSimulator/Devices/${UDID}/data/Containers/Bundle/Application/${bundle}/App.app`;
 
-/** A simulator with this launchctl list, and this Mac with these processes. */
+/** A simulator with this launchctl list, and this Mac with these processes, and these with their parents. */
 class Listed extends Simctl {
   constructor(
     private readonly listing: string,
     private readonly ps = '',
+    private readonly parents = '',
   ) {
     super({});
   }
   override exec = (args: string[]) =>
     Promise.resolve(args[0] === 'get_app_container' ? `${folder(args[2] ?? '')}\n` : this.listing);
-  override processes = () => Promise.resolve(this.ps);
+  override processes = (parents = false) => Promise.resolve(parents ? this.parents : this.ps);
 }
 
 const LISTING = [
@@ -53,8 +54,27 @@ describe('a running app on a simulator', () => {
     expect(await new Listed(LISTING, RUNNING).pid(UDID, 'dev.app')).toBe(29658);
   });
 
-  it("is asked of the simulator when it is the system's, which every simulator of the runtime runs from one folder", async () => {
+  it("is asked of the simulator when it is the system's and the Mac's list has no launchd_sim of it", async () => {
     expect(await new Listed(LISTING, RUNNING).pid(UDID, 'com.apple.Preferences')).toBe(7712);
+  });
+
+  it("is found as a child of this simulator's launchd_sim when it is the system's, with no look into the simulator", async () => {
+    const parents = [
+      '  300     1 S    launchd_sim /Users/me/Library/Developer/CoreSimulator/Devices/FAC55233-3F44-498D-A3A6-9EE0DE3EAFFF/data/var/run/launchd_bootstrap.plist',
+      `  301     1 S    launchd_sim /Users/me/Library/Developer/CoreSimulator/Devices/${UDID}/data/var/run/launchd_bootstrap.plist`,
+      `  999   300 Ss   ${folder('com.apple.Preferences')}/Preferences`,
+      ` 7712   301 Ss   ${folder('com.apple.Preferences')}/Preferences`,
+      ` 7713   301 Ss   ${folder('com.apple.Preferences')}/PlugIns/Widget.appex/Widget`,
+    ].join('\n');
+    // launchctl would say another pid: it is not asked
+    const listed = new Listed(LISTING.replace('7712', '1'), '', parents);
+    expect(await listed.pid(UDID, 'com.apple.Preferences')).toBe(7712);
+    await expect(listed.pid(UDID, 'com.apple.Maps')).rejects.toThrow(
+      'com.apple.Maps is not running',
+    );
+    // one the list does not show, as from a folder it names otherwise, is asked of the simulator
+    const missing = parents.split('\n').slice(0, 2).join('\n');
+    expect(await new Listed(LISTING, '', missing).pid(UDID, 'com.apple.Preferences')).toBe(7712);
   });
 
   it('includes the home screen, which is a service with a label of its own', async () => {
@@ -154,6 +174,36 @@ describe('an app just opened on a simulator', () => {
   it('takes no touch while it opens, as the helper or the runner saw it come to the front', async () => {
     expect(await touchFrom(true)).toBeGreaterThanOrEqual(TRANSITION_MS);
     expect(await touchFrom(false)).toBeGreaterThanOrEqual(TRANSITION_MS);
+  });
+
+  it('started afresh is waited for in front by the helper, so that no read goes to a runner meanwhile', async () => {
+    const fronts = ['com.apple.springboard', 'com.apple.springboard', 'dev.app'];
+    const front = vi.fn(() => Promise.resolve(fronts.shift() ?? 'dev.app'));
+    const direct = { reads: true, front, close: vi.fn() };
+    const simctl = Object.assign(new Listed(''), { restart: vi.fn(() => Promise.resolve()) });
+    const device = new IosSimulatorDevice(UDID, simctl, direct as never);
+    const callNow = vi.fn(() => Promise.reject(new Error('the runner is starting')));
+    Object.assign(device, { callNow });
+    await device.apps.launchWith('dev.app', {});
+    expect(front).toHaveBeenCalledTimes(3);
+    expect(callNow).not.toHaveBeenCalled();
+  });
+
+  it('started afresh under a system alert is left to the runner at once, as no wait brings it in front', async () => {
+    // the home screen stays in front under an alert over the app: 3 s and a look at the runner, before
+    const front = () => Promise.resolve('com.apple.springboard');
+    const prompt = { words: ['Allow “App” to use your location?'], buttons: [] };
+    const read = vi.fn(() => Promise.resolve({ refused: 'not-foreground', prompt }));
+    const direct = { reads: true, front, read, close: vi.fn() };
+    const simctl = Object.assign(new Listed(''), { restart: vi.fn(() => Promise.resolve()) });
+    const device = new IosSimulatorDevice(UDID, simctl, direct as never);
+    const callNow = vi.fn(() => Promise.reject(new Error('the runner is starting')));
+    Object.assign(device, { callNow });
+    const began = Date.now();
+    await device.apps.launchWith('dev.app', {});
+    expect(Date.now() - began).toBeLessThan(2_000);
+    expect(read).toHaveBeenCalledWith('com.apple.springboard');
+    expect(callNow).not.toHaveBeenCalled();
   });
 
   it('is not waited for by the runner once the home screen stays and its process is gone', async () => {
@@ -265,6 +315,21 @@ describe('what is in front of a simulator with no runner', () => {
 
   it('is nothing yet when the helper has no answer, and no refusal', async () => {
     await expect(withFront(undefined).foreground()).resolves.toBeUndefined();
+  });
+
+  it('is waited on by reads of the helper, not by the runner’s wait, where the helper reads', async () => {
+    const waits = (reads: boolean) => {
+      const device = new IosSimulatorDevice(UDID, new Listed(''), { reads } as never);
+      Object.defineProperty(device, 'runnerUp', { value: true });
+      const callNow = vi.fn(() => Promise.resolve({ result: { sig: 's' } }));
+      Object.assign(device, { callNow });
+      return { device, callNow };
+    };
+    const helper = waits(true);
+    await expect(helper.device.waitChange(undefined, 0)).resolves.toBeUndefined();
+    expect(helper.callNow).not.toHaveBeenCalled();
+    const runner = waits(false);
+    await expect(runner.device.waitChange(undefined, 0)).resolves.toMatchObject({ sig: 's' });
   });
 });
 

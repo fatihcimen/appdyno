@@ -73,6 +73,8 @@ const Case = z.object({
   teardown: z.object({ ok: z.boolean(), failed: z.array(z.string()) }).optional(),
   /** What was to be cleaned up after each go at the file and was not, the project's cleanup command among it. */
   cleanup: z.object({ ok: z.boolean(), failed: z.array(z.string()) }).optional(),
+  /** Why it did not run, where a file before it on its device was not put back after and nothing else says. */
+  why: z.string().optional(),
   /**
    * A measured file's scenario, and what the gate said of the run it kept: `pass`, `regression` or `inconclusive`; where
    * it was measured again, how many goes were judged pooled, and what measuring again did or why it was not done.
@@ -316,9 +318,9 @@ function gateCase(c: RunCase): TestCase[] {
 
 /**
  * The record as JUnit takes it: a suite per device, a case per file, one more each for a teardown and a cleanup that
- * failed, and one for a measured file's gate that did not pass. A file a busy host kept from being measured is skipped,
- * not failed: the gate could not decide it. `pathOf` turns a path under the run's folder into the one a CI system finds
- * the file by.
+ * failed, and one for a measured file's gate that did not pass. A file that did not run fails with why. A file a busy
+ * host kept from being measured is skipped, not failed: the gate could not decide it. `pathOf` turns a path under the
+ * run's folder into the one a CI system finds the file by.
  */
 export function suitesOf(r: RunRecord, pathOf: (under: string) => string): TestSuite[] {
   const names = [...new Set(r.cases.map((c) => c.device))];
@@ -337,11 +339,14 @@ export function suitesOf(r: RunRecord, pathOf: (under: string) => string): TestS
         const last = c.outcome === 'failed' || c.outcome === 'not_run' ? failed.at(-1) : undefined;
         const plain = ({ message, detail }: z.infer<typeof Failure>) => ({ message, detail });
         const retried = failed.filter((a) => a !== last).map((a) => plain(a.failure));
+        const failure = last
+          ? plain(last.failure)
+          : c.why && { message: `not run: ${c.why}`, detail: c.why };
         return [
           {
             name: c.label,
             ms: c.ms,
-            ...(last && { failure: plain(last.failure) }),
+            ...(failure && { failure }),
             ...(busy && c.measured && { skipped: `inconclusive: ${gateSaid(c.measured)}` }),
             ...(retried.length > 0 && { retried }),
             ...(c.out && { out: c.out }),

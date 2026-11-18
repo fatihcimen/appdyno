@@ -213,12 +213,15 @@ function assertOp(ctx: ServerContext, { summary, clean }: Answers, { checkNow }:
   });
 }
 
+/** How an answer asked of no alert begins: the one refusal a flow's `alert` step passes, as a prompt comes once. */
+export const NO_ALERT = 'no system alert is open';
+
 function alertOp(ctx: ServerContext, { act, summary, clean }: Answers) {
   return defineOp({
     name: 'answer_alert',
     title: 'System alert',
     description:
-      "Read or answer the open system alert, as a permission prompt. No answer: its text and buttons. answer: a button's label, or in any language allow (the least it offers: once, else while using) or deny. The app's own dialogs: tap_screen. Returns the screen after.",
+      "Read or answer the open system alert, as a permission prompt; an app's own dialog: tap_screen. answer: a button's label to touch, or allow (least: once, else while using) or deny, in any language. Returns its text and buttons, or the screen after; NOT_FOUND if none is open.",
     input: z.object({ answer: z.string().min(1).max(200).optional(), read: Read }).strict(),
     output: ActionOut,
     annotations: ACT,
@@ -229,8 +232,8 @@ function alertOp(ctx: ServerContext, { act, summary, clean }: Answers) {
       const a = facts.systemAlert(screen.tree, screen.elements);
       if (!a) {
         const t = answer
-          ? "no system alert is open, so no button was touched (the app's own dialogs are not touched)"
-          : "no system alert is open (the app's own dialogs are not touched)";
+          ? `${NO_ALERT}, so no button was touched (the app's own dialogs are not touched)`
+          : `${NO_ALERT} (the app's own dialogs are not touched)`;
         // an answer asked for and not given; a question has its answer here
         if (answer) throw new ToolError(t, 'NOT_FOUND', undefined, false);
         return reply(t, summary(t));

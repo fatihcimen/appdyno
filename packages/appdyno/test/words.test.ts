@@ -2,15 +2,21 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { must, NEEDS, notRunningLog } from '@appdyno/core';
+import { NO_RUNTIME, NOT_READY } from '@appdyno/driver-apple';
 import { ASKED, DATA_LOSS } from '@appdyno/ops';
 import {
   CREATE_REFUSED,
+  NO_TOOLS,
+  NOTHING_MADE,
+  NOT_SHAKEN,
+  SLOW,
   MEASURE_YOURS,
   PERSON_HINTS,
   PERSON_REASONS,
   WAKE_AND_OPEN,
 } from '@appdyno/hub';
 import { TRIED } from '../src/hub-services.js';
+import { KEPT_IN_ENGLISH, REPLACED_IN_TURKISH } from './turkish-terms.js';
 
 const viewer = join(import.meta.dirname, '../../../mac/Viewer');
 const source = (file: string) => readFileSync(join(viewer, file), 'utf8');
@@ -23,6 +29,7 @@ const rows = [
   'WordsConnect.m',
   'WordsDevice.m',
   'WordsPanes.m',
+  'WordsMenus.m',
 ]
   .flatMap((file) => [
     ...source(file).matchAll(/^\s*\{"((?:[^"\\]|\\.)*)", "((?:[^"\\]|\\.)*)"\},$/gm),
@@ -55,6 +62,16 @@ describe('the table of words', () => {
   it('numbers what changes where a row has two: each value keeps its own place', () => {
     const places = (s: string) => (s.match(/%(\d\$)?@/g) ?? []).length;
     expect(rows.filter((r) => places(r.tr) > 1 && !r.tr.includes('%1$@'))).toEqual([]);
+  });
+
+  it('keeps in Turkish the terms the docs keep in English, as CONTRIBUTING lists them', () => {
+    const said = (text: string, term: string) => new RegExp(`\\b${term}`, 'i').test(text);
+    expect(
+      rows
+        .filter((r) => KEPT_IN_ENGLISH.some((term) => said(r.en, term) && !said(r.tr, term)))
+        .map((r) => r.en),
+    ).toEqual([]);
+    expect(rows.filter((r) => REPLACED_IN_TURKISH.test(r.tr)).map((r) => r.tr)).toEqual([]);
   });
 
   it('writes Turkish with all its letters', () => {
@@ -119,6 +136,23 @@ describe('the table of words', () => {
 
   it('has why the New sheet makes no device, in the words it says it in', () => {
     expect(known(CREATE_REFUSED)).toBe(true);
+  });
+
+  it('has why a kind of device has nothing to list or make, and what to do, in the words a sidebar and a sheet say', () => {
+    const said = [
+      ...NOT_READY.flatMap(([, problem, fix]) => [problem, fix]),
+      ...Object.values(NO_TOOLS).flatMap((p) => [p.said, p.fix ?? '']),
+      ...Object.values(NO_RUNTIME),
+      SLOW.said,
+      SLOW.fix ?? '',
+      NOTHING_MADE,
+      NOT_SHAKEN,
+      'Shaken',
+      'Shaken: the reading is back',
+      'the Android emulator is not installed',
+      "Android Studio's SDK Manager installs it, under SDK Tools",
+    ];
+    expect(said.filter((w) => !known(w))).toEqual([]);
   });
 
   it('has why the Device pane cannot change a condition, in the words it says it in', () => {
@@ -210,12 +244,14 @@ describe('the table of words', () => {
 
   it('is what every control and label on a window says: nothing is written past it', () => {
     const shown =
-      /(?:buttonWithTitle|addItemWithTitle|addButtonWithTitle|labelWithString|initWithTitle):@"([^"]+)"|(?:placeholderString|toolTip|accessibilityLabel|messageText|informativeText) = @"([^"]+)"|(?:MVText|MVWrappedText|MVPaneNote|MVPaneHeading|MVParagraph|MVFormat|MVPlaceButton|MVPlacePrimary|MVWord|caption|note|heading|line)\(@"([^"]+)"/g;
+      /(?:buttonWithTitle|addItemWithTitle|addButtonWithTitle|labelWithString|initWithTitle):@"([^"]+)"|(?:placeholderString|toolTip|accessibilityLabel|messageText|informativeText) = @"([^"]+)"|(?:MVText|MVWrappedText|MVPaneNote|MVPaneHeading|MVParagraph|MVFormat|MVPlaceButton|MVPlacePrimary|MVWord|caption|note|heading|line|add)\(@"([^"]+)"|\badd:@"([^"]+)"/g;
     const missed: string[] = [];
-    for (const file of readdirSync(viewer).filter((f) => f.endsWith('.m'))) {
+    // the app's item in the menu bar says the window's words
+    const files = [...readdirSync(viewer).filter((f) => f.endsWith('.m')), '../App/Menu.m'];
+    for (const file of files) {
       if (file.startsWith('SelfTest') || file.startsWith('Words')) continue;
       for (const m of source(file).matchAll(shown)) {
-        const word = must(m[1] ?? m[2] ?? m[3], 'a word');
+        const word = must(m[1] ?? m[2] ?? m[3] ?? m[4], 'a word');
         // a dash for a figure not read yet, and a name to type: no word to put in another language
         if (word.startsWith('\\u') || !/[a-z]{2}/i.test(word) || word === 'appdyno_emulator')
           continue;

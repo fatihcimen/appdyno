@@ -23,6 +23,7 @@ import {
   installCheck,
   listOf,
   manifestOf,
+  personPath,
   serverOf,
   takeFlag,
 } from '@appdyno/cli';
@@ -55,6 +56,7 @@ import {
   pathCommand,
   toolsCommand,
   updateCommand,
+  updateLook,
 } from './setup.js';
 import { goalCommand } from './goal-command.js';
 import { measureCommand } from './measure-command.js';
@@ -168,6 +170,7 @@ const servicesOfHub = (ctx: ServerContext) => {
     mcpCommand: [process.execPath, fileURLToPath(import.meta.url), 'mcp'],
     policy: ctx.policy,
     doctor: async () => [installCheck(root), ...(await doctor({ providers: providers() }))],
+    lookForUpdate: () => updateLook(root),
     self: [process.execPath, fileURLToPath(import.meta.url)],
     providers: providers(),
     measurements: ctx.measurementsDir,
@@ -303,6 +306,8 @@ ${listOf(ops)}`,
 }
 
 async function main(): Promise<number> {
+  // a window's About says it: a viewer compiled on first use has no bundle to read it from
+  process.env.APPDYNO_VERSION = SERVER_INFO.version;
   if (['version', '--version', '-v'].includes(command ?? '')) {
     console.log(SERVER_INFO.version);
     return 0;
@@ -320,6 +325,8 @@ async function main(): Promise<number> {
         windows: runMirrors,
       });
     case 'hub':
+      // opened from the Dock, the app has no PATH of a person's: what its clients and tools run is found as a terminal finds it
+      if (process.env.APPDYNO_HELPERS) process.env.PATH = await personPath();
       return hubCommand(rest, {
         context: contextFrom,
         hub: (ctx, run) => runHub(ctx, { ...run, services: servicesOfHub(ctx) }),

@@ -9,7 +9,7 @@ import { restoreConditions } from '../settings.js';
 import { journeyScenario, journeyText, measureJourney } from './journey.js';
 import { cleanedUp } from './prepare.js';
 import type { FlowRunner } from './runner.js';
-import { readFlow } from './shared.js';
+import { cleanupLine, readFlow } from './shared.js';
 import { attemptOf, failureOf, leftBy, type Attempt } from './test-attempt.js';
 import { videosOf, type VideoMode } from './test-video.js';
 
@@ -67,11 +67,14 @@ const freshOf = (file: string, o: Pick<FileOptions, 'noSetup'>) => {
   }
 };
 
-/** What running a file gives its case in the record: the rest is the run's to say. */
+/**
+ * What running a file gives its case in the record: the rest is the run's to say. `stops`, kept out of the record: the
+ * first thing appdyno could not put back after it, from which the files after it on its device would start.
+ */
 export type FileRun = Pick<
   RunCase,
   'outcome' | 'ms' | 'attempts' | 'steps' | 'out' | 'teardown' | 'cleanup' | 'measured'
->;
+> & { stops?: string };
 
 /** A file of a test run, with its retries: what it logs as it goes, and how it ended. */
 export function fileRunner(
@@ -87,20 +90,19 @@ export function fileRunner(
 
   /**
    * What a file changed on the device goes back once it has run, so that its dark mode is no other file's, and the
-   * photos it added come out where the device takes them out.
+   * photos it added come out where the device takes them out: what could not, a line each.
    */
-  const putBack = async (s: Session, label: string) => {
+  const putBack = async (s: Session) => {
     const not = (e: unknown) => ({ failed: [(e as Error).message] });
     const { failed } = await restoreConditions(s, isThisProcess).catch(not);
     const media = await mediaRestored(s.device.addedMedia, isThisProcess).catch(not);
-    for (const f of [...failed, ...media.failed]) log(`  could not put back after ${label}: ${f}`);
+    return [...failed, ...media.failed].map((f) => cleanupLine('put back', f));
   };
 
   /** One go at a file: its pictures in `kept`, a retry's evidence in a folder of its own. */
   const once = async (
     s: Session,
     file: string,
-    label: string,
     kept: string,
     attempt: number,
   ): Promise<Attempt> => {
@@ -132,7 +134,8 @@ export function fileRunner(
     const video = await film?.(go);
     if (video) go = { ...go, video };
     // after a measured file's iterations, not between them: each iteration starts as the one before it ended
-    await putBack(s, label);
+    const unrestored = [...(go.result?.cleanup ?? []), ...(await putBack(s))];
+    if (unrestored.length > 0) go = { ...go, unrestored };
     if (o.noSetup) return go;
     const outcome = go.result?.passed ? 'passed' : 'failed';
     const cleanup = await cleanedUp(
@@ -150,8 +153,8 @@ export function fileRunner(
 
   /**
    * What could not be cleaned up after a file, a line each: an entry of its own in the record, so a JUnit case and a
-   * reason of the verdict, beside the file's own result, which it leaves as it was. The project's cleanup command's
-   * failures come here; none, where it ran clean after each go.
+   * reason of the verdict, beside the file's own result, which it leaves as it was. What appdyno could not put back
+   * and the project's cleanup command's failures come here; none, where neither left anything after each go.
    */
   const cleanupFailure = (label: string, failed: string[]): Pick<FileRun, 'cleanup'> => {
     if (failed[0] !== undefined) log(`  CLEANUP FAILED ${label}: ${failed[0]}`);
@@ -176,17 +179,21 @@ export function fileRunner(
     const attempts: FileRun['attempts'] = [];
     let began = t0;
     const cleaned: string[][] = [];
+    let stops: string | undefined;
     const went = (go: Attempt) => {
       attempts.push(attemptOf(runner, file, go, attempts.length + 1, Date.now() - began, pathOf));
-      if (go.cleanup) cleaned.push(go.cleanup);
+      if (go.unrestored || go.cleanup)
+        cleaned.push([...(go.unrestored ?? []), ...(go.cleanup ?? [])]);
+      stops ??= go.unrestored?.[0];
       began = Date.now();
       return go;
     };
     let go: Attempt = went(
-      s ? await once(s, file, label, evidence, 1) : { ...(openError && { error: openError }) },
+      s ? await once(s, file, evidence, 1) : { ...(openError && { error: openError }) },
     );
-    // a run that ended on a step may end otherwise; what kept a file from running would again
-    while (s && go.result?.failure && attempts.length <= retries) {
+    // a run that ended on a step may end otherwise; what kept a file from running would again, and a device not put
+    // back would start the retry from what the last go left
+    while (s && go.result?.failure && attempts.length <= retries && !stops) {
       const failed = failureOf(runner, file, go);
       log(
         `  retry ${label}${freshOf(file, o)}, attempt ${attempts.length} of ${retries + 1}: ${failed.message}`,
@@ -199,7 +206,7 @@ export function fileRunner(
         ])
           log(`       ${line}`);
       resetsSaid = true;
-      go = went(await once(s, file, label, evidence, attempts.length + 1));
+      go = went(await once(s, file, evidence, attempts.length + 1));
     }
     const { result, journey } = go;
     // a measured file a busy host kept from running: the gate could not decide it, and the file did not fail
@@ -257,6 +264,7 @@ export function fileRunner(
           ...(journey.remeasured && { remeasured: journey.remeasured }),
         },
       }),
+      ...(stops && { stops }),
     };
   };
 }

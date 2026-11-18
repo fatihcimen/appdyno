@@ -3,8 +3,9 @@
 // the simulator's helpers answer on this host, and where one does not it runs the cases by the runner alone and says so.
 // After them it runs the library's Vitest example, docs/examples/vitest, as a project that installed appdyno has it.
 // It writes what ran to .ci/smoke: report.json and example.json as vitest gives them, and device-summary.md, which names
-// the device, its OS, the Xcode and the date, the path the input and the reads took, and each suite's counts. Exits as
-// vitest did, and 3 where a case or a test of the example did not run, which vitest calls a pass.
+// the device, its OS, the Xcode and the date, the path the input and the reads took, and each suite's counts; beside
+// them, for each case that failed, the screen and the runner's log as it failed (device-tests/failed-screen.ts). Exits
+// as vitest did, and 3 where a case or a test of the example did not run, which vitest calls a pass.
 // `.github/workflows/ci.yml` runs it; on a Mac, after `pnpm build`:
 //   node scripts/sim-smoke.mjs [a folder for what it writes, in place of .ci/smoke]
 // APPDYNO_SIM_DIRECT=off runs it by the runner alone on a Mac whose helpers answer, as a hosted runner's do not.
@@ -86,17 +87,21 @@ const newestFirst = (a, b) => b.localeCompare(a, undefined, { numeric: true });
 /**
  * The iOS runtime of the Xcode in use, by its SDK's version, else the newest there is, and on it the newest iPhone
  * with a plain name: an image's own simulators differ from one image to the next, and this pair is said in the summary.
+ * A runtime made for one model, as the iPhone Duo's beside iOS 27.2's own, runs no such iPhone and is passed over.
  * @param {Runtime[]} runtimes
  * @param {string} sdk
  */
 function pick(runtimes, sdk) {
+  /** @param {Runtime} r */
+  const iphone = (r) =>
+    r.supportedDeviceTypes
+      .filter((t) => /^iPhone \d+$/.test(t.name))
+      .sort((a, b) => newestFirst(a.name, b.name))[0];
   const ios = runtimes
-    .filter((r) => r.isAvailable && r.name.startsWith('iOS '))
+    .filter((r) => r.isAvailable && r.name.startsWith('iOS ') && iphone(r))
     .sort((a, b) => newestFirst(a.version, b.version));
   const runtime = ios.find((r) => r.version === sdk) ?? ios[0];
-  const type = runtime?.supportedDeviceTypes
-    .filter((t) => /^iPhone \d+$/.test(t.name))
-    .sort((a, b) => newestFirst(a.name, b.name))[0];
+  const type = runtime && iphone(runtime);
   if (!runtime || !type) throw new Error('no iOS runtime with an iPhone on this Mac');
   return { runtime, type };
 }
@@ -293,7 +298,7 @@ function main() {
         ...json(report),
         ...SUITES,
       ],
-      { ...env, APPDYNO_IOS_UDID: udid, ...helpers },
+      { ...env, APPDYNO_IOS_UDID: udid, APPDYNO_SMOKE_OUT: out, ...helpers },
     );
   // the example on the same simulator after them, whatever they gave
   const project = ready ? undefined : exampleProject();

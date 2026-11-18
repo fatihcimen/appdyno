@@ -135,7 +135,8 @@ static void checkNotice(MVWindow *window) {
 }
 
 static void checkSwitch(NSMutableArray<NSDictionary *> *said) {
-  NSMenu *app = MVHubMenu().itemArray.firstObject.submenu;
+  MVHub *hub = [[MVHub alloc] initWithShow:MVShowBehind poses:NO];
+  NSMenu *app = MVHubMenu(hub).itemArray.firstObject.submenu;
   NSInteger at = [app.itemArray indexOfObjectPassingTest:^BOOL(NSMenuItem *one, __unused NSUInteger i, __unused BOOL *stop) {
     return [one.identifier isEqual:@"notices"];
   }];
@@ -160,7 +161,8 @@ void MVCheckAsk(void) {
                       @"look": @{@"controls": @[@"home"]}}];
   NSMutableArray<NSDictionary *> *said = [NSMutableArray array];
   MVTapEmits(^(NSDictionary *message) {
-    if ([message[@"op"] isEqual:@"done"] || [message[@"op"] isEqual:@"hub"]) [said addObject:message];
+    // the answers and the switch alone: a hub another check left standing still asks its own
+    if ([message[@"op"] isEqual:@"done"] || [message[@"action"] isEqual:@"notices"]) [said addObject:message];
   });
   checkQuestion(window, said);
   checkTurkish(window);
