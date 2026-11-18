@@ -63,8 +63,11 @@ export const HUB_RUNS: Record<string, (a: Asked) => string[] | undefined> = {
   update: () => ['update'],
 };
 
-/** The last page, or report, a command wrote and named. */
-const MADE = /(\/[^\s'"]+\.html)\b/g;
+/**
+ * A page, or report, a command wrote and named: from a word's start to `.html` at the end of its line or before its size
+ * in brackets. A folder's name may hold a space.
+ */
+const MADE = /(?:^|\s)(\/[^\n]*?\.html)(?=$| \()/gm;
 
 /** What the gate says by its words, as its exit code cannot. */
 const GATE = new Set(['compare', 'why']);
@@ -98,7 +101,6 @@ function countOf(name: string, said: string) {
 
 type Run = {
   child: ChildProcess;
-  file?: string;
   stopped: boolean;
   said: string;
   ending?: Promise<void>;
@@ -137,7 +139,6 @@ export class HubRuns {
     const heard = (chunk: Buffer) => {
       const text = chunk.toString();
       run.said += text;
-      run.file = [...text.matchAll(MADE)].at(-1)?.[1] ?? run.file;
       say({ run: { name, text: forPerson(text) } });
     };
     child.stdout.on('data', heard);
@@ -145,12 +146,14 @@ export class HubRuns {
     child.on('error', (e) => say({ run: { name, text: `${e.message}\n` } }));
     child.on('close', (code) => {
       this.runs.delete(name);
+      // read whole, as a line may come in two pieces
+      const file = [...run.said.matchAll(MADE)].at(-1)?.[1];
       say({
         run: {
           name,
           code: code ?? 1,
           ...(run.stopped && { stopped: true }),
-          ...(run.file && { file: run.file }),
+          ...(file && { file }),
           ...(GATE.has(name) && { verdict: gateVerdict(run.said) }),
           ...(countOf(name, run.said) && { count: countOf(name, run.said) }),
         },

@@ -181,6 +181,19 @@ describe('a run under way', () => {
     });
   });
 
+  it('names a page whose folder has a space in its name, however its line came in', async () => {
+    // the line in two pieces, as a pipe may hand it over
+    const body = `process.stdout.write("report: /Users/a/My Flows/appdyno"); setTimeout(() => console.log("-artifacts/index.html"), 50);`;
+    const said = await ran(script(body), 'flows', { folder: '/Users/a/My Flows', device: 'S' });
+    expect(said.at(-1)?.run.file).toBe('/Users/a/My Flows/appdyno-artifacts/index.html');
+    const timeline = await ran(
+      script('console.log("timeline: /a b/t.timeline.html (0.2 MB; 1800 frames, 30 log lines)")'),
+      'timeline',
+      { app: 'a', device: 'S' },
+    );
+    expect(timeline.at(-1)?.run.file).toBe('/a b/t.timeline.html');
+  });
+
   it('takes no second click, and a second run comes only after the first', async () => {
     const runs = script('setTimeout(() => process.exit(0), 300)');
     const first = ran(runs, 'tools');
