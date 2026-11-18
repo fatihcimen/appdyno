@@ -173,6 +173,8 @@ describe('a journey the gate could not decide', () => {
       flowsFor(ctx).test({ files: [file], devices: [], artifacts, iterations: 5, log: quiet }),
     );
     expect(record.cases[0]?.measured).toMatchObject({ outcome: 'pass', goes: 2 });
+    // run again, it is measured again, as JUnit's appdyno.rerun and the page say
+    expect(record.cases[0]?.rerun).toMatch(/ --measure$/);
     const read = (f: string) => readFileSync(join(artifacts, f), 'utf8');
     const said = must(gateLines(record)[0], "the gate's line");
     expect(said).toMatch(

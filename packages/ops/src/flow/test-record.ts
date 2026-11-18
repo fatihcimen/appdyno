@@ -18,10 +18,13 @@ import {
   type RunCase,
   type RunRecord,
 } from '@appdyno/flows';
+import { REMEASURE } from '@appdyno/perf';
 import type { ServerContext } from '../context.js';
 import type { Session } from '../session.js';
 import { conditions, readCondition } from '../settings.js';
+import { JOURNEY_ITERATIONS } from './journey.js';
 import { readFlow } from './shared.js';
+import type { VideoMode } from './test-video.js';
 import { testPage } from './test-page.js';
 
 /** How long a question to git may take: a run does not wait on a repository that does not answer. */
@@ -166,13 +169,42 @@ export function appFacts() {
 const quoted = (word: string) =>
   /^[\w@%+=:,./-]+$/.test(word) ? word : `'${word.replace(/'/g, `'\\''`)}'`;
 
-/** The command that runs one file alone on one device. A param's value is never in it: its name is what `needs` holds. */
+/** A word as `quoted` wrote it, plain or in single quotes, and the space or end after it. */
+const QUOTED = /(?:([\w@%+=:,./-]+)|'((?:[^']|'\\'')*)')(?: |$)/y;
+
+/**
+ * The words of a line `rerunOf` wrote, as its quoting gives them back: undefined for a line it could not have written,
+ * as one edited by hand. No shell reads it.
+ */
+export function rerunWords(line: string): string[] | undefined {
+  const words: string[] = [];
+  QUOTED.lastIndex = 0;
+  while (QUOTED.lastIndex < line.length) {
+    const word = QUOTED.exec(line);
+    if (!word) return undefined;
+    words.push(word[1] ?? (word[2] ?? '').replaceAll(`'\\''`, `'`));
+  }
+  return words;
+}
+
+/**
+ * The command that runs one file alone on one device, as the run was asked: on video, measured. A param's value is
+ * never in it: its name is what `needs` holds.
+ */
 export const rerunOf = (
   file: string,
   serial: string | undefined,
-  o: { envFile?: string; params?: Record<string, string>; noSetup?: boolean },
+  o: {
+    envFile?: string;
+    params?: Record<string, string>;
+    noSetup?: boolean;
+    video?: VideoMode;
+    iterations?: number;
+    remeasure?: number;
+  },
 ): Pick<RunCase, 'rerun' | 'needs'> => {
   const needs = Object.keys(o.params ?? {});
+  const { iterations, remeasure = REMEASURE.times } = o;
   return {
     rerun: [
       'appdyno',
@@ -181,6 +213,12 @@ export const rerunOf = (
       ...(serial ? ['--device', serial] : []),
       ...(o.envFile ? ['--env-file', o.envFile] : []),
       ...(o.noSetup ? ['--no-setup'] : []),
+      ...(o.video && o.video !== 'off' ? ['--video', o.video] : []),
+      ...(iterations ? ['--measure'] : []),
+      ...(iterations && iterations !== JOURNEY_ITERATIONS
+        ? ['--iterations', String(iterations)]
+        : []),
+      ...(iterations && remeasure !== REMEASURE.times ? ['--remeasure', String(remeasure)] : []),
     ]
       .map(quoted)
       .join(' '),

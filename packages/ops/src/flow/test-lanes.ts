@@ -141,7 +141,8 @@ async function unrun(
         label,
         ...(await run(undefined, new Error(why), file, label, '', (f) => f)),
         start: { changed: {} },
-        ...rerunOf(file, device, o),
+        // a lane's file is one the run does not measure
+        ...rerunOf(file, device, { ...o, iterations: undefined }),
       });
     }
   return left;

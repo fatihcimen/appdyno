@@ -85,6 +85,8 @@ describe("a test run's videos", () => {
     expect(readFileSync(join(artifacts, 'index.html'), 'utf8')).toContain(
       `<video controls src="${device.serial}/b-bad.flow/video.mp4"></video>`,
     );
+    // run again, it is filmed again
+    expect(bad?.rerun).toMatch(/ --video on-failure$/);
     expect(readFileSync(join(artifacts, 'junit.xml'), 'utf8')).toContain(
       `[[ATTACHMENT|${join(under('b-bad.flow'), 'video.mp4')}]]`,
     );

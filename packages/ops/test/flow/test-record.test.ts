@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import type { DeviceProvider } from '@appdyno/core';
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_POLICY, ServerContext } from '../../src/index.js';
-import { runFacts, toolsOf } from '../../src/flow/test-record.js';
+import { rerunOf, rerunWords, runFacts, toolsOf } from '../../src/flow/test-record.js';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
 
 /** No CI's variables: the facts of a run on a person's Mac. */
@@ -73,5 +73,47 @@ describe("what a run's record says of where it ran", () => {
     ]);
     expect(asked).toBe(1);
     expect([await of('b'), await of('c')]).toEqual([{}, {}]);
+  });
+});
+
+describe('the command that runs one file again', () => {
+  it('is the run as it was asked: on video, measured, with a count or a re-measure that are not the default', () => {
+    expect(rerunOf('a.flow', 'S', { video: 'on-failure' }).rerun).toBe(
+      'appdyno test a.flow --device S --video on-failure',
+    );
+    expect(rerunOf('a.flow', 'S', { video: 'off' }).rerun).toBe('appdyno test a.flow --device S');
+    expect(rerunOf('a.flow', 'S', { iterations: 5, remeasure: 1 }).rerun).toBe(
+      'appdyno test a.flow --device S --measure',
+    );
+    expect(rerunOf('a.flow', undefined, { iterations: 8, remeasure: 0 }).rerun).toBe(
+      'appdyno test a.flow --measure --iterations 8 --remeasure 0',
+    );
+    // a re-measure means nothing to a file not measured
+    expect(rerunOf('a.flow', 'S', { remeasure: 0 }).rerun).toBe('appdyno test a.flow --device S');
+  });
+
+  it('gives its words back exactly, and nothing for a line it could not have written', () => {
+    const file = "/Users/a/My Flows/it's $(x) `y` şöyle.flow";
+    const { rerun } = rerunOf(file, 'emulator-5554', { envFile: "c i'.env" });
+    expect(rerunWords(rerun)).toEqual([
+      'appdyno',
+      'test',
+      file,
+      '--device',
+      'emulator-5554',
+      '--env-file',
+      "c i'.env",
+    ]);
+    expect(rerunWords("appdyno test ''")).toEqual(['appdyno', 'test', '']);
+    for (const line of [
+      'appdyno test "a b.flow"',
+      'appdyno test a.flow; rm -rf x',
+      'appdyno test a.flow | tee',
+      'appdyno test $(x)',
+      "appdyno test 'a.flow",
+      'appdyno test a\\ b.flow',
+      'appdyno  test',
+    ])
+      expect(rerunWords(line), line).toBeUndefined();
   });
 });
