@@ -167,6 +167,13 @@ const FLAKY_FAILS = 'failed by --fail-on-flaky';
 export const unmeasured = (c: RunCase) =>
   c.outcome === 'not_run' && c.measured?.outcome === 'inconclusive';
 
+/**
+ * What the gate said of a measured file, as each report of the run says it: its first reason, and what measuring it
+ * again did.
+ */
+export const gateSaid = (m: NonNullable<RunCase['measured']>) =>
+  `${m.reasons?.[0] ?? m.scenario}${m.remeasured ? `; ${m.remeasured}` : ''}`;
+
 /** How many cases ended each way. */
 export const tally = (cases: RunCase[]) => {
   const of = (o: RunCase['outcome']) => cases.filter((c) => c.outcome === o).length;
@@ -287,8 +294,31 @@ export const attachmentsOf = (e: Evidence) =>
   [e.shotMarked, e.shot, e.video, e.tree, e.log, e.crash, e.har].flatMap((f) => f ?? []);
 
 /**
- * The record as JUnit takes it: a suite per device, a case per file, and one more each for a teardown and a cleanup
- * that failed. `pathOf` turns a path under the run's folder into the one a CI system finds the file by.
+ * A measured file's gate as a case of its own, beside the file's, which stays what its steps came to: failed where the
+ * gate calls it slower, skipped where it could not decide, and none where it passed.
+ */
+function gateCase(c: RunCase): TestCase[] {
+  const m = c.measured;
+  if (!m || unmeasured(c) || (m.outcome !== 'regression' && m.outcome !== 'inconclusive'))
+    return [];
+  const said = gateSaid(m);
+  const all = [...(m.reasons ?? []), ...(m.remeasured ? [m.remeasured] : [])].join('\n');
+  return [
+    {
+      name: `${c.label} (measure)`,
+      ms: 0,
+      ...(m.outcome === 'regression'
+        ? { failure: { message: said, detail: all } }
+        : { skipped: `inconclusive: ${said}`, ...(all && { out: all }) }),
+    },
+  ];
+}
+
+/**
+ * The record as JUnit takes it: a suite per device, a case per file, one more each for a teardown and a cleanup that
+ * failed, and one for a measured file's gate that did not pass. A file a busy host kept from being measured is skipped,
+ * not failed: the gate could not decide it. `pathOf` turns a path under the run's folder into the one a CI system finds
+ * the file by.
  */
 export function suitesOf(r: RunRecord, pathOf: (under: string) => string): TestSuite[] {
   const names = [...new Set(r.cases.map((c) => c.device))];
@@ -297,9 +327,13 @@ export function suitesOf(r: RunRecord, pathOf: (under: string) => string): TestS
     cases: r.cases
       .filter((c) => c.device === device)
       .flatMap((c): TestCase[] => {
-        const failed = c.attempts.flatMap((a) =>
-          a.failure ? [{ evidence: a.evidence, failure: a.failure }] : [],
-        );
+        const busy = unmeasured(c);
+        // what kept a busy host's file from running is no failed attempt, nor a retried one
+        const failed = busy
+          ? []
+          : c.attempts.flatMap((a) =>
+              a.failure ? [{ evidence: a.evidence, failure: a.failure }] : [],
+            );
         const last = c.outcome === 'failed' || c.outcome === 'not_run' ? failed.at(-1) : undefined;
         const plain = ({ message, detail }: z.infer<typeof Failure>) => ({ message, detail });
         const retried = failed.filter((a) => a !== last).map((a) => plain(a.failure));
@@ -308,6 +342,7 @@ export function suitesOf(r: RunRecord, pathOf: (under: string) => string): TestS
             name: c.label,
             ms: c.ms,
             ...(last && { failure: plain(last.failure) }),
+            ...(busy && c.measured && { skipped: `inconclusive: ${gateSaid(c.measured)}` }),
             ...(retried.length > 0 && { retried }),
             ...(c.out && { out: c.out }),
             properties: {
@@ -318,6 +353,7 @@ export function suitesOf(r: RunRecord, pathOf: (under: string) => string): TestS
             },
             attachments: failed.flatMap((a) => attachmentsOf(a.evidence)).map(pathOf),
           },
+          ...gateCase(c),
           ...(['teardown', 'cleanup'] as const).flatMap((part) => {
             const left = c[part]?.failed ?? [];
             return left[0] === undefined

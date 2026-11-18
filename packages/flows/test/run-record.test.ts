@@ -187,6 +187,119 @@ describe('a record as JUnit', () => {
   it('keeps a teardown that failed a case of its own, and a passed case as it was', () => {
     expect(xml).toContain('<testcase name="c.flow (teardown)"');
     expect(xml).toContain('<system-out>1. launch: 5 ms</system-out>');
+    // a run that skipped nothing reads as it did before a case could be skipped
+    expect(xml).not.toContain('skipped');
+  });
+});
+
+describe('a measured run as JUnit', () => {
+  const gate = (
+    outcome: string,
+    reasons: string[],
+    more: { goes?: number; remeasured?: string } = {},
+  ) => ({ scenario: 'journey-flows-a', outcome, reasons, ...more });
+  const slower = aCase('slower.flow', {
+    measured: gate(
+      'regression',
+      [
+        'regression journey.total_ms in dev.app journey-flows-a: +40 ms',
+        'over-budget journey.02_tap.ms in dev.app journey-flows-a: 900 (800)',
+      ],
+      { goes: 2, remeasured: 'measured again once in 52 s: regression, on 2 goes pooled' },
+    ),
+  });
+  const noisy = aCase('noisy.flow', {
+    measured: gate(
+      'inconclusive',
+      ['noisy journey.total_ms in dev.app journey-flows-a: measure again'],
+      { goes: 2, remeasured: 'measured again once in 40 s: still noisy' },
+    ),
+  });
+  const changed = aCase('changed.flow', {
+    measured: gate('inconclusive', [
+      'steps-changed in dev.app journey-flows-a: the flow’s steps changed since its baseline (step 3 inserted)',
+    ]),
+  });
+  const passed = aCase('passed.flow', { measured: gate('pass', []) });
+  const twice = aCase('twice.flow', {
+    measured: gate('pass', [], {
+      goes: 2,
+      remeasured: 'measured again once in 40 s: pass, on 2 goes pooled',
+    }),
+  });
+  const busyReason = 'host busy, pid 7 (appdyno test) runs functional files: nothing was measured';
+  const busy = aCase('busy.flow', {
+    outcome: 'not_run',
+    measured: gate('inconclusive', [busyReason]),
+    attempts: [
+      {
+        n: 1,
+        outcome: 'failed',
+        ms: 0,
+        failure: { message: `inconclusive: ${busyReason}`, detail: `inconclusive: ${busyReason}` },
+        evidence: {},
+      },
+    ],
+  });
+  const record = aRecord([slower, noisy, changed, passed, twice, busy], {
+    verdict: 'FAIL',
+    why: ['1 measured slower'],
+  });
+  const suites = suitesOf(record, (under) => under);
+  const xml = junitXml(suites);
+  const caseOf = (name: string) => {
+    const c = suites[0]?.cases.find((x) => x.name === name);
+    if (!c) throw new Error(`no case ${name}`);
+    return c;
+  };
+
+  it("fails a case of the gate's own where it calls a file slower, its reason and what measuring again did the message", () => {
+    expect(caseOf('slower.flow').failure).toBeUndefined();
+    expect(caseOf('slower.flow (measure)').failure).toEqual({
+      message:
+        'regression journey.total_ms in dev.app journey-flows-a: +40 ms; measured again once in 52 s: regression, on 2 goes pooled',
+      detail: [...(slower.measured?.reasons ?? []), slower.measured?.remeasured].join('\n'),
+    });
+    expect(xml).toContain('<testsuites tests="9" failures="1" errors="0" skipped="3"');
+  });
+
+  it('skips a case of its own, inconclusive, where the gate could not decide: noisy, measured again, or steps changed', () => {
+    expect(caseOf('noisy.flow (measure)').skipped).toBe(
+      'inconclusive: noisy journey.total_ms in dev.app journey-flows-a: measure again; measured again once in 40 s: still noisy',
+    );
+    expect(xml).toContain(
+      '<skipped message="inconclusive: steps-changed in dev.app journey-flows-a: the flow’s steps changed since its baseline (step 3 inserted)"/>',
+    );
+    for (const name of ['noisy.flow', 'changed.flow']) expect(caseOf(name).skipped).toBeUndefined();
+  });
+
+  it('adds no case for a gate that passed, on one go or on more, whose file says it', () => {
+    const names = suites[0]?.cases.map((c) => c.name);
+    expect(names).not.toContain('passed.flow (measure)');
+    expect(names).not.toContain('twice.flow (measure)');
+  });
+
+  it('skips the file a busy host kept from being measured, with the inconclusive line, and fails nothing for it', () => {
+    expect(caseOf('busy.flow')).toMatchObject({ skipped: `inconclusive: ${busyReason}` });
+    expect(caseOf('busy.flow').failure).toBeUndefined();
+    expect(caseOf('busy.flow').retried).toBeUndefined();
+    expect(suites[0]?.cases.map((c) => c.name)).not.toContain('busy.flow (measure)');
+    expect(xml).toContain(`<skipped message="inconclusive: ${busyReason}"/>`);
+    expect(xml).toContain('flakes="0" skipped="3"');
+  });
+
+  it('says the same once merged with another part', () => {
+    const other = aRecord([{ ...noisy, device: 'emulator-5556' }]);
+    const merged = suitesOf(mergeRecords([aRecord([slower, busy]), other]), (u) => u);
+    expect(
+      merged.flatMap((s) => s.cases).map((c) => [c.name, !!c.failure, c.skipped !== undefined]),
+    ).toEqual([
+      ['slower.flow', false, false],
+      ['slower.flow (measure)', true, false],
+      ['busy.flow', false, true],
+      ['noisy.flow', false, false],
+      ['noisy.flow (measure)', false, true],
+    ]);
   });
 });
 

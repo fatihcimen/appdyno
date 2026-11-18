@@ -1,4 +1,4 @@
-import { tally, type Contents, type RunCase, type RunRecord } from './run-record.js';
+import { gateSaid, tally, type Contents, type RunCase, type RunRecord } from './run-record.js';
 
 /** How many cases a verdict names before it sends its reader to the page. */
 const MAX_CASE_LINES = 30;
@@ -29,9 +29,7 @@ export const gateLines = (r: RunRecord) =>
     const m = c.measured;
     return !m || m.outcome === 'pass' || c.outcome === 'not_run'
       ? []
-      : [
-          `${m.outcome.toUpperCase()} ${c.device} ${c.label}: ${m.reasons?.[0] ?? m.scenario}${m.remeasured ? `; ${m.remeasured}` : ''}`,
-        ];
+      : [`${m.outcome.toUpperCase()} ${c.device} ${c.label}: ${gateSaid(m)}`];
   });
 
 /** The run in one line, the verdict first: what a job's log, a pull request and the page all open with. */

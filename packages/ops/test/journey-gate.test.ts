@@ -1,7 +1,10 @@
-import { writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { must, xmlText } from '@appdyno/core';
+import { gateLines } from '@appdyno/flows';
 import { DeviceError } from '@appdyno/protocol';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { flowsFor, ToolError } from '../src/index.js';
+import { flowsFor, testExit, ToolError } from '../src/index.js';
 import type { FakeDevice } from '@appdyno/testing/fake-device.js';
 import { onFakeTime } from '@appdyno/testing/fake-time.js';
 import { flowFile, fresh, JOURNEY, phone } from './journey-phone.js';
@@ -68,6 +71,23 @@ describe('a journey the gate could not decide', () => {
     expect(record.cases[0]?.measured).toMatchObject({ outcome: 'regression', goes: 2 });
     expect(record.cases[0]?.measured?.remeasured).toMatch(/^measured again once in \d+ s: /);
     expect(record.why).toEqual(['1 measured slower']);
+    // every report of the run says it: a failing case of the gate's own in JUnit, its line, the page, the exit code
+    const read = (f: string) => readFileSync(join(artifacts, f), 'utf8');
+    const said = must(gateLines(record)[0], "the gate's line");
+    expect(said).toMatch(
+      /^REGRESSION .* checkout\.flow: regression journey\..*; measured again once in \d+ s: regression, on 2 goes pooled$/,
+    );
+    const reason = said.slice(said.indexOf('checkout.flow: ') + 'checkout.flow: '.length);
+    // the file's own case passed, as its steps did
+    const [own, gate] = read('junit.xml').split('<testcase name="checkout.flow (measure)"');
+    expect(own).toContain('<testcase name="checkout.flow" ');
+    expect(own).not.toContain('<failure');
+    expect(gate).toContain(`<failure message="${reason}">`);
+    expect(own).toContain('<testsuites tests="2" failures="1"');
+    expect(read('verdict.txt')).toContain(`because: 1 measured slower\n${said}\n`);
+    expect(read('pr.md')).toContain(`- ${said}`);
+    expect(read('index.html')).toContain('<span class="bad">measured: regression</span>');
+    expect([testExit(record), testExit(record, 'pass')]).toEqual([1, 1]);
   });
 
   it('ends with the failure of a go measured again, keeping what the first go kept', async () => {
@@ -108,6 +128,46 @@ describe('a journey the gate could not decide', () => {
     });
     expect(r.data.journey?.reasons).toContainEqual(expect.stringMatching(/^steps-changed /));
     expect(r.data.journey).not.toHaveProperty('goes');
+  });
+
+  it("says steps changed in every report of a test run, alone and in a parallel run's measured phase", async () => {
+    const { call, ctx } = phone();
+    const file = flowFile();
+    await baselined(call, file);
+    const steps = JOURNEY.split('\n').slice(1).join('\n');
+    writeFileSync(file, `tag perf\nlaunch\nwait_for text="Form"\n${steps}`);
+    const [alone, lanes] = [fresh(), fresh()];
+    const run = (artifacts: string, more = {}) =>
+      onFakeTime(
+        flowsFor(ctx).test({ files: [file], devices: [], artifacts, iterations: 5, ...more }),
+      );
+    const one = await run(alone);
+    // every file holds the tag: no lane starts, and the measured phase runs it here
+    const both = await run(lanes, { parallel: { command: ['false'], words: [] } });
+    for (const [dir, r] of [
+      [alone, one.record],
+      [lanes, both.record],
+    ] as const) {
+      const read = (f: string) => readFileSync(join(dir, f), 'utf8');
+      const said = must(gateLines(r)[0], "the gate's line");
+      expect(said).toMatch(
+        /^INCONCLUSIVE .* checkout\.flow: steps-changed in .*; not measured again: more samples decide none of its reasons$/,
+      );
+      const reason = said.slice(said.indexOf('checkout.flow: ') + 'checkout.flow: '.length);
+      const [own, gate] = read('junit.xml').split('<testcase name="checkout.flow (measure)"');
+      expect(own).not.toMatch(/<failure|<skipped/);
+      expect(gate).toContain(`<skipped message="inconclusive: ${xmlText(reason)}"/>`);
+      expect(own).toContain('failures="0" errors="0" skipped="1"');
+      expect(read('verdict.txt')).toMatch(/^INCONCLUSIVE: 1 passed, 0 flaky, 0 failed /);
+      expect(read('verdict.txt')).toContain(`\n${said}\n`);
+      expect(read('pr.md')).toContain(`- ${said}`);
+      expect(read('index.html')).toContain('<span class="flaky">measured: inconclusive</span>');
+      // a pipeline that wants two states changes the exit code alone
+      expect([testExit(r), testExit(r, 'fail'), testExit(r, 'pass')]).toEqual([3, 1, 0]);
+    }
+    expect(readFileSync(join(lanes, 'measured', 'junit.xml'), 'utf8')).toContain(
+      '<testcase name="checkout.flow (measure)"',
+    );
   });
 
   it('measures nothing again while the Mac stays loaded, past the wait a client has for a host', async () => {

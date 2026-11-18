@@ -168,6 +168,15 @@ describe('a measured test run on a busy host', () => {
       3, 3, 1,
     ]);
     expect(existsSync(join(dir, 'measurements'))).toBe(false);
+    // JUnit skips it, inconclusive, as a CI system shows what was not decided: no failure, no retry, no case of the gate's
+    const xml = readFileSync(join(dir, 'artifacts', 'j.xml'), 'utf8');
+    expect(xml).toContain(`<skipped message="inconclusive: ${busy}"/>`);
+    expect(xml).not.toMatch(/<failure|Failure|\(measure\)/);
+    expect(xml).toContain('failures="0" errors="0" flakes="0" skipped="1"');
+    expect(lines.at(-1)).toBe('0 passed, 0 flaky, 0 failed, 1 not run');
+    expect(readFileSync(join(dir, 'artifacts', 'index.html'), 'utf8')).toContain(
+      '<td class="flaky"><a href="#c1">not run</a></td>',
+    );
   });
 
   it('leaves a file of a parallel run’s measured phase not run and undecided as well', async () => {
@@ -187,6 +196,13 @@ describe('a measured test run on a busy host', () => {
       { outcome: 'not_run', measured: { scenario: 'journey-a', outcome: 'inconclusive' } },
     ]);
     expect([record.verdict, testExit(record)]).toEqual(['PASS', 3]);
+    // the run's JUnit and its measured phase's own
+    for (const xml of ['j.xml', join('measured', 'junit.xml')].map((f) =>
+      readFileSync(join(dir, 'artifacts', f), 'utf8'),
+    )) {
+      expect(xml).toContain('<skipped message="inconclusive: host busy, ');
+      expect(xml).not.toContain('<failure');
+    }
   });
 
   it('refuses run_flow run with iterations as measure_performance is refused, word for word', async () => {

@@ -7,6 +7,7 @@ import {
   needsLine,
   notable,
   saidOf,
+  unmeasured,
   verdictLine,
   verdictWord,
   wordOf,
@@ -99,9 +100,12 @@ function gridHtml(r: RunRecord) {
   const cell = (label: string, device: string) => {
     const c = r.cases.find((x) => x.label === label && x.device === device);
     if (!c) return '<td class="note">not on it</td>';
-    const failed = c.outcome !== 'passed' && c.outcome !== 'flaky';
+    // a file a busy host kept from being measured is as undecided as the run, not failed
+    const busy = unmeasured(c);
+    const failed = c.outcome !== 'passed' && c.outcome !== 'flaky' && !busy;
     const word = c.outcome === 'not_run' ? 'not run' : c.outcome;
-    return `<td class="${failed ? 'bad' : c.outcome === 'flaky' ? 'flaky' : 'ok'}"><a href="#${anchorOf(r, c)}">${word}</a>${c.teardown && !c.teardown.ok ? ' <span class="bad">teardown failed</span>' : ''}${c.cleanup && !c.cleanup.ok ? ' <span class="bad">cleanup failed</span>' : ''}</td>`;
+    const gate = busy ? undefined : c.measured?.outcome;
+    return `<td class="${failed ? 'bad' : c.outcome === 'flaky' || busy ? 'flaky' : 'ok'}"><a href="#${anchorOf(r, c)}">${word}</a>${c.teardown && !c.teardown.ok ? ' <span class="bad">teardown failed</span>' : ''}${c.cleanup && !c.cleanup.ok ? ' <span class="bad">cleanup failed</span>' : ''}${gate === 'regression' || gate === 'inconclusive' ? ` <span class="${gate === 'regression' ? 'bad' : 'flaky'}">measured: ${gate}</span>` : ''}</td>`;
   };
   return [
     '<table>',
@@ -138,7 +142,11 @@ export function testPage(r: RunRecord) {
     '<h2>Files and devices</h2>',
     ...gridHtml(r),
     `<h2>To look at (${look.length})</h2>`,
-    ...(look.length === 0 ? ['<p class="note">nothing failed, and nothing was flaky</p>'] : []),
+    ...(look.length === 0
+      ? [
+          `<p class="note">no file failed, and none was flaky${gateLines(r).length > 0 ? ': what the gate said of the measured files is above' : ''}</p>`,
+        ]
+      : []),
     ...look.map((c) => caseHtml(r, c)),
     `<details><summary>Passed (${passed.length})</summary>`,
     ...passed.map(

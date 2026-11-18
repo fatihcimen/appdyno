@@ -203,12 +203,14 @@ export function endOf(
   const flaky = suites.flatMap((x) => x.cases.filter(isFlaky).map((c) => `${x.name}/${c.name}`));
   const all = suites.flatMap((x) => x.cases);
   const notRun = r.cases.filter((c) => c.outcome === 'not_run').length;
-  // a file that did not run is a JUnit failure too, and is said apart
-  const failed = all.filter((c) => c.failure).length - notRun;
+  // a file that did not run is a JUnit failure too, and is said apart; one a busy host kept from being measured is
+  // skipped, as a gate that could not decide is, and neither is a pass
+  const failed = all.filter((c) => c.failure).length - notRun + r.cases.filter(unmeasured).length;
+  const passed = all.filter((c) => !c.failure && c.skipped === undefined).length - flaky.length;
   if (page) log(`report: ${page}`);
   // always, so that a run that exits 0 still shows what it took to
   log(
-    `${all.length - failed - notRun - flaky.length} passed, ${flaky.length} flaky, ${failed} failed${notRun > 0 ? `, ${notRun} not run` : ''}`,
+    `${passed} passed, ${flaky.length} flaky, ${failed} failed${notRun > 0 ? `, ${notRun} not run` : ''}`,
   );
   if (flaky.length > 0)
     log(

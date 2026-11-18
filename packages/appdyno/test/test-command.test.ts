@@ -92,26 +92,47 @@ describe('appdyno test, of runs that are already there', () => {
   });
 
   it('exits 3 where the gate could not decide a file a part measured, and 1 where it calls one slower', async () => {
-    const measured = (i: number, outcome: string) => {
-      const part = partIn(dir, i, 2);
+    const measured = (i: number, outcome: string, over: Record<string, unknown> = {}, at = dir) => {
+      const part = partIn(at, i, 2);
       const file = join(part, 'run.json');
       const r = JSON.parse(readFileSync(file, 'utf8')) as { cases: Record<string, unknown>[] };
       r.cases[0] = {
         ...r.cases[0],
         measured: { scenario: `journey-f${i}`, outcome, reasons: ['x'] },
+        ...over,
       };
       writeFileSync(file, JSON.stringify(r));
       return part;
     };
     const [undecided, slower] = [measured(1, 'inconclusive'), measured(2, 'regression')];
     const plain = partIn(join(dir, 'plain'), 2, 2);
+    const read = (out: string, f: string) => readFileSync(join(dir, out, f), 'utf8');
     expect(await run('merge', undecided, plain, '--out', join(dir, 'a'))).toBe(3);
     expect(out[0]?.split('\n')).toEqual([
       'INCONCLUSIVE: 2 passed, 0 flaky, 0 failed on 1 device in 42s',
       'INCONCLUSIVE emulator-5554 f1.flow: x',
     ]);
+    expect(read('a', 'junit.xml')).toContain(
+      '<testcase name="f1.flow (measure)" classname="emulator-5554" time="0.000">\n      <skipped message="inconclusive: x"/>',
+    );
+    expect(read('a', 'index.html')).toContain('<span class="flaky">measured: inconclusive</span>');
     expect(await run('merge', undecided, slower, '--out', join(dir, 'b'))).toBe(1);
     expect(out.join('\n')).toContain('because: 1 measured slower');
+    expect(read('b', 'junit.xml')).toContain(
+      '<testcase name="f2.flow (measure)" classname="emulator-5554" time="0.000">\n      <failure message="x">x</failure>',
+    );
+    expect(read('b', 'junit.xml')).toContain('failures="1" errors="0" skipped="1"');
+    expect(read('b', 'index.html')).toContain('<span class="bad">measured: regression</span>');
+    // a part's file a busy host kept from being measured: not run, skipped, and 3
+    const busy = measured(2, 'inconclusive', { outcome: 'not_run' }, join(dir, 'busy'));
+    expect(await run('merge', partIn(join(dir, 'one'), 1, 2), busy, '--out', join(dir, 'c'))).toBe(
+      3,
+    );
+    expect(read('c', 'verdict.txt')).toMatch(
+      /^INCONCLUSIVE: 1 passed, 0 flaky, 0 failed, 1 not run /,
+    );
+    expect(read('c', 'junit.xml')).toContain('<skipped message="inconclusive: x"/>');
+    expect(read('c', 'junit.xml')).not.toContain('<failure');
   });
 
   it('exits 2 for an --inconclusive that is neither fail nor pass, or a --remeasure past 3, before it looks for a file', async () => {
