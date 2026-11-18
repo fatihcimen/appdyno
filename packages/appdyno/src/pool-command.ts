@@ -50,7 +50,7 @@ export function statusText({ devices, waiting, host }: PoolStatus) {
     ),
     `this Mac: ${gb(host.freeMb)} free, load ${host.load.toFixed(1)}, ${String(host.mostUp)} devices up at most for its ${String(host.cores)} cores`,
     ...(devices.length > 0
-      ? [`the pool's simulators show in Xcode and in xcrun simctl list as ${POOL_PREFIX}N`]
+      ? [`a simulator of the pool shows in Xcode and in xcrun simctl list as ${POOL_PREFIX}N`]
       : []),
   ];
 }

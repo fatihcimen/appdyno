@@ -62,7 +62,7 @@ it('says a line a device, a line a waiter, and where the pool’s simulators sho
     'appdyno-pool-2 emulator-5560 android running, free; from Pixel_9',
     `waiting 1: for pool:ios, pid 4130 (appdyno mcp) since ${since}`,
     'this Mac: 12.4 GB free, load 3.2, 5 devices up at most for its 10 cores',
-    "the pool's simulators show in Xcode and in xcrun simctl list as appdyno-pool-N",
+    'a simulator of the pool shows in Xcode and in xcrun simctl list as appdyno-pool-N',
   ]);
   expect(
     statusText({
