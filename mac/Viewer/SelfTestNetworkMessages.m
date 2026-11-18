@@ -120,6 +120,13 @@ static void checkSocket(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NS
   [find sendAction:find.action to:find.target];
   [pane show:messages(nil)];
   MVLook(window, @"messages");
+  [sent removeAllObjects];
+  [list selectKey:@"4"];
+  list.onSelect(list.selected);
+  [list selectKey:@"3"];
+  list.onSelect(list.selected);
+  MVCheck(@"messages: a socket left for another request and chosen again asks for its messages again", asked(sent).count == 1, sent.description);
+  [pane show:messages(nil)];
   // more than the well holds: it opens at the newest, and follows the end as more come
   NSMutableArray *many = [NSMutableArray array];
   for (int i = 0; i < 41; i++) [many addObject:@{@"at": @"2026-11-18T10:00:01.000Z",
@@ -129,16 +136,15 @@ static void checkSocket(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NS
                                                  @"text": [NSString stringWithFormat:@"update %d", i]}];
   NSTextView *well = [card valueForKey:@"_text"];
   BOOL (^atEnd)(void) = ^BOOL {
-    MVPump(0.1);
+    [card layoutSubtreeIfNeeded];
     return NSMaxY(well.enclosingScrollView.contentView.documentVisibleRect) >= NSHeight(well.frame) - 2 && NSHeight(well.frame) > NSHeight(well.enclosingScrollView.bounds);
   };
   [pane show:@{@"op": @"network",
                @"messages": @{@"id": @3, @"list": [many subarrayWithRange:NSMakeRange(0, 40)], @"matched": @40, @"kept": @40}}];
   BOOL opened = atEnd();
-  NSString *first = [NSString stringWithFormat:@"%d %@ %.0f", opened, NSStringFromRect(well.enclosingScrollView.contentView.documentVisibleRect), NSHeight(well.frame)];
   [pane show:@{@"op": @"network",
                @"messages": @{@"id": @3, @"list": many, @"matched": @41, @"kept": @41}}];
-  MVCheck(@"messages: more than the well holds open at the newest, and follow the end as more come", opened && atEnd() && [card.shown hasSuffix:@"update 40"], [NSString stringWithFormat:@"%@ | %@ %.0f %@", first, NSStringFromRect(well.enclosingScrollView.contentView.documentVisibleRect), NSHeight(well.frame), [card.shown substringFromIndex:MAX((NSInteger)card.shown.length - 12, 0)]]);
+  MVCheck(@"messages: more than the well holds open at the newest, and follow the end as more come", opened && atEnd() && [card.shown hasSuffix:@"update 40"], NSStringFromRect(well.enclosingScrollView.contentView.documentVisibleRect));
 }
 
 /// A capture by appdyno's own proxy, beside one through a person's proxy.
@@ -206,9 +212,29 @@ static void checkFits(MVWindow *window) {
       MVList *list = [fresh valueForKey:@"_list"];
       [list selectKey:@"3"];
       list.onSelect(list.selected);
+      NSMutableArray<NSString *> *here = [NSMutableArray array];
+      // a busy socket: the latest 50 of 340 kept, by none and by words, its count beside the search kept whole, and the
+      // search left room to type in
+      NSMutableArray *fifty = [NSMutableArray array];
+      for (int i = 0; i < 50; i++) [fifty addObject:@{@"at": @"2026-11-18T10:00:01.000Z",
+                                                      @"dir": @"in",
+                                                      @"type": @"text",
+                                                      @"bytes": @12,
+                                                      @"text": @"order shipped"}];
+      for (NSString *words in @[@"", @"shipped"]) {
+        [fresh show:@{@"op": @"network",
+                      @"messages": @{@"id": @3, @"list": fifty, @"matched": words.length ? @120 : @340, @"kept": @340, @"words": words}}];
+        [fresh layoutSubtreeIfNeeded];
+        MVNetworkDetailView *card = [fresh valueForKey:@"_detailView"];
+        NSTextField *count = [card valueForKey:@"_count"];
+        NSView *find = [card valueForKey:@"_find"];
+        // the count wraps where it must: cut is a line it needs and has not got
+        CGFloat needs = [count.cell cellSizeForBounds:NSMakeRect(0, 0, NSWidth(count.frame), 10000)].height;
+        if (needs > NSHeight(count.frame) + 1 || NSWidth(find.frame) < 200) [here addObject:[NSString stringWithFormat:@"%@ (%.0f of %.0f high), search %.0f", count.stringValue, NSHeight(count.frame), needs, NSWidth(find.frame)]];
+      }
       [fresh show:messages(@"late")];
       [fresh layoutSubtreeIfNeeded];
-      NSMutableArray<NSString *> *here = [NSMutableArray array];
+      MVLook(window, [NSString stringWithFormat:@"messages-%@-%@", turkish.boolValue ? @"tr" : @"en", look]);
       MVCutWords(fresh, fresh, here);
       if (here.count) [found addObject:[NSString stringWithFormat:@"%@ %@: %@", turkish.boolValue ? @"tr" : @"en", look, [here componentsJoinedByString:@", "]]];
       [fresh removeFromSuperview];
@@ -218,7 +244,28 @@ static void checkFits(MVWindow *window) {
   MVCheck(@"messages: a socket's card and its messages fit the Inspector's width, no word cut, in English and Turkish, light and dark", found.count == 0, [found componentsJoinedByString:@" | "]);
 }
 
+/// The probe's card on each platform: what goes in and what it asks of a pin differ.
+static void checkProbeCard(MVWindow *window) {
+  MVNetworkPane *fresh = [[MVNetworkPane alloc] initWithFrame:NSMakeRect(0, 0, MVInspectorWidth - 32, 640)];
+  fresh.onSend = ^(__unused NSDictionary *message) {
+  };
+  [window.nsWindow.contentView addSubview:fresh];
+  [fresh show:@{@"op": @"network",
+                @"capturing": @NO,
+                @"ways": @[@"probe", @"bytes"],
+                @"platform": @"android"}];
+  NSString *android = fresh.said;
+  [fresh show:@{@"op": @"network",
+                @"capturing": @NO,
+                @"ways": @[@"probe"],
+                @"platform": @"ios"}];
+  NSString *ios = fresh.said;
+  [fresh removeFromSuperview];
+  MVCheck(@"probe: on Android its card offers it first and says it goes through the system's proxy and fails a pinned host; on iOS, URLSession", [android containsString:@"HttpURLConnection and OkHttp"] && [android containsString:@"pins a certificate"] && ![android containsString:@"URLSession"] && [ios containsString:@"URLSession"], [NSString stringWithFormat:@"%@ | %@", android, ios]);
+}
+
 void MVCheckNetworkMessages(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent) {
+  checkProbeCard(window);
   checkSocket(window, pane, sent);
   checkOwn(window, pane);
   checkFits(window);

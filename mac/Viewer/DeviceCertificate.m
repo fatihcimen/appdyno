@@ -112,7 +112,7 @@ static NSString *const kSheet = @"certificate";
   alert.informativeText = [NSString stringWithFormat:@"%@\n\n%@", about, steps ? MVCapitalized(MVSentence(steps)) : MVWord(@"Whoever holds its key can read and change this device's HTTPS. It is taken back when the device leaves this window.")];
   if (steps) {
     [alert addButtonWithTitle:MVWord(@"Done")].identifier = @"certificateDone";
-    if (![ca[@"file"] isEqual:@"appdyno"]) [alert addButtonWithTitle:MVWord(@"Show in Finder")].identifier = @"certificateFinder";
+    [alert addButtonWithTitle:MVWord(@"Show in Finder")].identifier = @"certificateFinder";
   } else {
     NSButton *cancel = [alert addButtonWithTitle:MVWord(@"Cancel")];
     cancel.identifier = @"certificateCancel";
@@ -124,7 +124,8 @@ static NSString *const kSheet = @"certificate";
                 completionHandler:^(NSModalResponse answer) {
                   if (answer != NSAlertSecondButtonReturn) return;
                   if (!steps) return [pane send:@"deviceCaTrust" args:@{@"file": ca[@"file"], @"sha256": ca[@"sha256"]} asked:@{} saying:MVWord(@"Trusting the certificate")];
-                  NSURL *file = [NSURL fileURLWithPath:ca[@"file"]];
+                  // the file the steps name, which for the capture's CA is a copy of the certificate alone
+                  NSURL *file = [NSURL fileURLWithPath:ca[@"path"] ?: ca[@"file"]];
                   if (MVPlaceIsBehind()) MVOpenOutside(file.path);
                   else [NSWorkspace.sharedWorkspace activateFileViewerSelectingURLs:@[file]];
                 }];

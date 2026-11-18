@@ -32,6 +32,8 @@ static NSString *const kWays[][4] = {
 
 enum { kWayCount = sizeof kWays / sizeof kWays[0] };
 
+static NSString *const kAndroidProbe = @"Restarts a debug build of the app with a probe in it, then lists each request it makes through the system's proxy, as HttpURLConnection and OkHttp do: method, address, status, time and size. A request to a host the app pins a certificate for fails while it is in.";
+
 /// What a capture by this way is doing, from a time: what a screen reader is told of the line that shows the time gone.
 static NSString *const kCapturing[kWayCount] = {@"Capturing by the probe since %@", @"Capturing through the proxy since %@", @"Counting bytes since %@", @"Counting packets since %@"};
 
@@ -150,6 +152,8 @@ NSString *MVNetworkWayTitle(NSString *via) {
 - (void)sayCard:(NSString *)via {
   NSInteger chosen = wayAt(via ?: @"");
   NSString *title = chosen >= 0 ? MVWord(kWays[chosen][2]) : MVWord(@"No requests to show on this device"), *words = chosen >= 0 ? MVWord(kWays[chosen][3]) : @"";
+  // Android's probe goes in another way, and a pin of the app's own is asked there
+  if (_android && [via isEqual:@"probe"]) words = MVWord(kAndroidProbe);
   BOOL counts = _capturing && ![@[@"probe", @"proxy"] containsObject:_capturing];
   if (_capturing && !counts) {
     title = MVWord(@"Listening");

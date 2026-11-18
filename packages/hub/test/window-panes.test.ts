@@ -277,6 +277,7 @@ describe("a window's Network pane", () => {
         op: 'network',
         capturing: false,
         ways: [],
+        platform: android.device.platform,
         needs: ANDROID_NEEDS,
       });
     const iphone = on();
@@ -298,8 +299,24 @@ describe("a window's Network pane", () => {
         op: 'network',
         capturing: false,
         ways: ['proxy'],
+        platform: proxied.device.platform,
         proxy: '127.0.0.1:9090',
       });
+    // what lists requests is offered first, before what counts: a person's Start takes the first
+    const counted = on();
+    Object.assign(counted.device, {
+      network: {
+        ...probe(),
+        paths: () =>
+          Promise.resolve([
+            { via: 'bytes', sees: 'bytes' },
+            { via: 'packets', refused: 'no trace here' },
+            { via: 'probe', sees: 'the requests' },
+          ]),
+      },
+    });
+    open(counted).onWindow({ op: 'paneWatch', pane: 'network', on: true });
+    await expect.poll(() => said(counted)).toMatchObject({ ways: ['probe', 'bytes'] });
   });
 
   it('captures by the op an agent calls, for the app in front, redacted, and stops what it started as the window closes', async () => {

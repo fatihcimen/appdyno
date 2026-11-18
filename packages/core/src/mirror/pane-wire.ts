@@ -15,6 +15,8 @@ export type PaneControl =
 export type NetworkToldMore = {
   /** The capture is appdyno's own proxy's, which takes rules, a throttle and bodies as the probe's does. */
   own?: boolean;
+  /** With the ways it has: the device's platform, as a way such as the probe sees otherwise on each. */
+  platform?: string;
   /** A socket's or a stream's messages, as `networkMessages` asked for them. */
   messages?: unknown;
 };

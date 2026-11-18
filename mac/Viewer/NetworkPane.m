@@ -267,6 +267,7 @@ static NSString *const kBodiesKept = @"networkBodies";
     _ways = [m[@"ways"] isKindOfClass:NSArray.class] ? m[@"ways"] : @[];
     _proxy = [m[@"proxy"] isKindOfClass:NSString.class] ? m[@"proxy"] : nil;
     _needs = [m[@"needs"] isKindOfClass:NSString.class] ? m[@"needs"] : nil;
+    _android = [m[@"platform"] isEqual:@"android"];
     [_way removeAllItems];
     for (NSString *via in _ways) {
       NSString *title = MVNetworkWayTitle(via);

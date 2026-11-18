@@ -174,6 +174,32 @@ describe('the table of words', () => {
     expect(said.filter((w) => !known(w))).toEqual([]);
   });
 
+  it('has the steps a person takes where appdyno puts no CA on a device, as the certificate sheet says them', () => {
+    // each driver's own words, read from its source as the window is given them
+    const source = (path: string) => readFileSync(join(import.meta.dirname, '../..', path), 'utf8');
+    const quoted = (text: string, pattern: RegExp) =>
+      must(pattern.exec(text)?.[1], String(pattern));
+    const phone = source('driver-apple/src/phone-manage.ts');
+    const android = source('driver-android/src/certificate.ts');
+    const iphone = quoted(phone, /const byHand = \(file: string\) =>\s*`([^`]+)`/);
+    const where = quoted(android, /const TRUSTED_WHERE =\s*'([^']+)'/);
+    const emulator = quoted(
+      android,
+      /export const caByHand = \(serial: string, file: string\) =>\s*`([^`]+)`/,
+    );
+    const file = '/Users/a/Downloads/proxy-ca.pem';
+    // the sheet begins them as a sentence begins
+    const begun = (s: string) => `${s.charAt(0).toUpperCase()}${s.slice(1)}`;
+    const said = [
+      begun(iphone.replace('${file}', file)),
+      emulator
+        .replace('${serial}', 'emulator-5554')
+        .replace('${file}', file)
+        .replace('${TRUSTED_WHERE}', where),
+    ];
+    expect(said.filter((w) => !known(w))).toEqual([]);
+  });
+
   it('has why the Device pane cannot change a condition, in the words it says it in', () => {
     expect(PERSON_REASONS.map(([, words]) => words).filter((w) => !known(w))).toEqual([]);
   });

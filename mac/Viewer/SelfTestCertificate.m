@@ -138,7 +138,11 @@ void MVCheckCertificate(MVWindow *window, MVDevicePane *pane, NSMutableArray<NSD
       [pane show:caRead(@"/Users/a/Downloads/proxy-ca.pem", nil)];
       sheetSays(window, NSAlertFirstButtonReturn, found);
       [pane show:caRead(@"/Users/a/Downloads/proxy-ca.pem", steps)];
-      sheetSays(window, NSAlertFirstButtonReturn, found);
+      // a person's steps in the window's language, the file's path as it came
+      if (folder.length) MVWriteWindow(window.nsWindow.attachedSheet, [folder stringByAppendingPathComponent:[NSString stringWithFormat:@"certificate-steps-%@-%@.png", turkish.boolValue ? @"tr" : @"en", look]]);
+      NSString *said = sheetSays(window, NSAlertFirstButtonReturn, found);
+      NSString *begun = turkish.boolValue ? @"Bir iPhone bir CA'ya yalnızca bir kişinin eliyle güvenir: /Users/a/Downloads/proxy-ca.pem dosyasını" : @"An iPhone trusts a CA only by a person's hands: open /Users/a/Downloads/proxy-ca.pem";
+      if (![said containsString:begun]) [found addObject:[@"steps: " stringByAppendingString:said]];
     }
   MVTestTurkish(NO);
   window.nsWindow.appearance = was;

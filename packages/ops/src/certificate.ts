@@ -68,14 +68,15 @@ export const keptCaDir = () => join(stateDir(), 'certificates');
 
 /**
  * The CA a person picked in a window, kept as the certificate alone in a file of its own for this op to read: the one
- * the person was shown, by its SHA-256, or none. The caller removes it once the op has read it.
+ * the person was shown, by its SHA-256, or none. The caller removes it once the op has read it. `name`, where given,
+ * is the file's, the same each time for the same CA.
  */
-export function keepCa(file: string, sha256: string) {
+export function keepCa(file: string, sha256: string, name?: string) {
   const ca = readCa(file);
   if (ca.sha256 !== sha256)
     throw new ToolError(`${file} is not the certificate that was read`, 'INVALID_ARGUMENT');
   mkdirSync(keptCaDir(), { recursive: true, mode: 0o700 });
-  const kept = join(keptCaDir(), `${randomBytes(8).toString('hex')}.pem`);
+  const kept = join(keptCaDir(), name ?? `${randomBytes(8).toString('hex')}.pem`);
   writeFileSync(kept, ca.pem, { mode: 0o600 });
   return kept;
 }

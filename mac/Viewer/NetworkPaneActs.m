@@ -31,7 +31,11 @@ static NSString *const kBodiesKept = @"networkBodies";
 - (void)followMessages {
   NSString *key = _list.selected.key;
   NSDictionary *e = [self entryOf:key];
-  if (!self.probing || ![e[@"kind"] isKindOfClass:NSString.class] || _detailView.section != 3) return;
+  // what was asked of one shown before is asked again when it is shown again: the card forgot it as another was chosen
+  if (!self.probing || ![e[@"kind"] isKindOfClass:NSString.class] || _detailView.section != 3) {
+    _messagesAsked = nil;
+    return;
+  }
   NSDictionary *counted = [e[@"messages"] isKindOfClass:NSDictionary.class] ? e[@"messages"] : @{};
   NSString *words = _detailView.messageWords;
   NSString *asked = [NSString stringWithFormat:@"%@ %@ %@ %@", key, counted[@"in"], counted[@"out"], words];

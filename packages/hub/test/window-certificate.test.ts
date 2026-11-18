@@ -34,12 +34,12 @@ beforeEach(() => {
 afterEach(() => rmSync(state, { recursive: true, force: true }));
 
 /** The Device pane's sends on a device whose trust store is a set, where a person's steps stand where `byHand` says. */
-function pane(byHand?: string) {
+function pane(byHand?: string | ((file: string) => string)) {
   const device = new FakeDevice();
   const trusted = new Set<string>();
   const added: string[] = [];
   const certificates: DeviceCertificates = {
-    cannot: () => Promise.resolve(byHand),
+    cannot: (file) => Promise.resolve(typeof byHand === 'function' ? byHand(file) : byHand),
     trusts: (sha) => Promise.resolve(trusted.has(sha)),
     add: (file, sha) => {
       added.push(file);
@@ -150,6 +150,25 @@ describe('Trust a Certificate in the Device pane', () => {
         steps: expect.stringMatching(/^an iPhone/) as unknown,
       });
     expect(p.added).toEqual([]);
+  });
+
+  it("gives a phone the capture's CA as a copy of the certificate alone, the steps naming it", async () => {
+    const p = pane((file) => `open ${file} on it`);
+    captures.write(p.device.serial, {
+      via: 'proxy',
+      since: Date.now(),
+      handle: { via: 'proxy', dir: home, port: 1, ca: at('ca.pem') },
+    });
+    p.control('deviceCaRead', { file: 'appdyno' });
+    await expect.poll(() => p.last().ca).toMatchObject({ file: 'appdyno', sha256 });
+    const { path, steps } = p.last().ca as { path: string; steps: string };
+    // beside the capture's CA is its key: the steps never send a person there
+    expect(path.startsWith(join(state, 'certificates'))).toBe(true);
+    expect(steps).toBe(`open ${path} on it`);
+    expect(readFileSync(path, 'utf8')).not.toContain('PRIVATE KEY');
+    expect(new X509Certificate(readFileSync(path)).fingerprint256).toBe(sha256);
+    expect(p.added).toEqual([]);
+    captures.remove(p.device.serial);
   });
 
   it("offers the CA of the capture appdyno's proxy runs, and trusts it by the op's own word for it", async () => {

@@ -68,11 +68,29 @@ export function certificateSends(
         const certificates = device.settings.certificates;
         if (!certificates)
           throw new ToolError('This device takes no CA certificate from appdyno', 'UNSUPPORTED');
-        const ca = readCa(fileOf(file));
-        // the steps name the file as the person knows it
-        const steps = await certificates.cannot(file);
+        const at = fileOf(file);
+        const ca = readCa(at);
+        // the steps name the file the person sends the device; the capture's CA sits beside its key, so a person is
+        // given a copy of the certificate alone, named by it, to send
+        let path = at;
+        let steps = await certificates.cannot(path);
+        if (steps && file === 'appdyno') {
+          path = keepCa(
+            at,
+            ca.sha256,
+            `ca-${ca.sha256.replaceAll(':', '').slice(0, 12).toLowerCase()}.pem`,
+          );
+          steps = await certificates.cannot(path);
+        }
         tell('device', {
-          ca: { file, who: ca.who, valid: ca.valid, sha256: ca.sha256, ...(steps && { steps }) },
+          ca: {
+            file,
+            path,
+            who: ca.who,
+            valid: ca.valid,
+            sha256: ca.sha256,
+            ...(steps && { steps }),
+          },
         });
       } catch (e) {
         tell('device', { ok: false, text: (e as Error).message });

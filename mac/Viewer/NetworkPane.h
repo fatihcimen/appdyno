@@ -34,7 +34,7 @@ NS_ASSUME_NONNULL_BEGIN
   NSArray<MVRow *> *_allRows;
   NSArray<NSString *> *_ways;
   NSString *_capturing, *_needs, *_noteSaid, *_unseen, *_proxy, *_wholeKey, *_askedKey, *_cutSays;
-  BOOL _onRules, _keeps, _real;
+  BOOL _onRules, _keeps, _real, _android;
   /// The capture that ended was the probe's or appdyno's proxy's, and its requests still stand in the list; the one that
   /// runs is appdyno's proxy's, which takes rules, a speed and bodies as the probe's does.
   BOOL _wasProbe, _own;

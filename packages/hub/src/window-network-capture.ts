@@ -59,9 +59,13 @@ const owned = (c: Capture | undefined) => (byOwnProxy(c) ? { own: true } : {});
 async function waysOf(device: Device) {
   const own: NetworkPath[] = (await device.network?.paths().catch(() => [])) ?? [];
   const proxy = await device.settings.get('proxy').catch(() => 'none');
-  // the device's own first: a proxy the Mac or the device goes through is a person's, and is offered last
+  // the device's own first, those that list requests before those that count: a proxy the Mac or the device goes
+  // through is a person's, and is offered last
   const usable = [
-    ...own.filter((p) => !p.refused).map((p) => p.via),
+    ...own
+      .filter((p) => !p.refused)
+      .map((p) => p.via)
+      .sort((a, b) => Number(REQUESTS.includes(b)) - Number(REQUESTS.includes(a))),
     ...(proxy === 'none' ? [] : (['proxy'] as const)),
   ];
   // a device with no way of its own is an iPhone; one that only counts is an Android
@@ -70,7 +74,12 @@ async function waysOf(device: Device) {
     : device.network
       ? ANDROID_NEEDS
       : IPHONE_NEEDS;
-  return { ways: usable, ...(proxy !== 'none' && { proxy }), ...(needs && { needs }) };
+  return {
+    ways: usable,
+    platform: device.platform,
+    ...(proxy !== 'none' && { proxy }),
+    ...(needs && { needs }),
+  };
 }
 
 /**
