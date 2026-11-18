@@ -174,9 +174,13 @@ describe('a measured test run on a busy host', () => {
     expect(xml).not.toMatch(/<failure|Failure|\(measure\)/);
     expect(xml).toContain('failures="0" errors="0" flakes="0" skipped="1"');
     expect(lines.at(-1)).toBe('0 passed, 0 flaky, 0 failed, 1 not run');
-    expect(readFileSync(join(dir, 'artifacts', 'index.html'), 'utf8')).toContain(
-      '<td class="flaky"><a href="#c1">not run</a></td>',
+    const page = readFileSync(join(dir, 'artifacts', 'index.html'), 'utf8');
+    expect(page).toContain('<td class="flaky"><a href="#c1">not run</a></td>');
+    // its card to look at is as amber as its cell: undecided, not failed
+    expect(page).toContain(
+      '<article class="step card undecided"><div><h3 id="c1"><span class="flaky">NOT RUN</span>',
     );
+    expect(page).not.toMatch(/class="step card failed"|<span class="bad">NOT RUN/);
   });
 
   it('leaves a file of a parallel run’s measured phase not run and undecided as well', async () => {

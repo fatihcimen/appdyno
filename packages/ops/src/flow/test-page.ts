@@ -23,6 +23,7 @@ const STYLE = `
 .verdict.undecided{background:var(--warning)}
 table{border-collapse:collapse;font-size:.86rem}th,td{text-align:left;padding:.3rem .8rem;border-bottom:1px solid var(--edge)}
 td a{color:inherit}.ok{color:var(--good)}.flaky{color:var(--warning)}
+.step.undecided{border-color:var(--warning)}
 ul{padding-left:1.2rem;margin:.4rem 0}`;
 
 const pre = (s: string) => `<pre>${esc(s)}</pre>`;
@@ -71,8 +72,10 @@ function caseHtml(r: RunRecord, c: RunCase) {
   const needs = needsLine(c.needs);
   const changed = Object.entries(c.start.changed).map(([k, v]) => `${k} (${v})`);
   const earlier = c.attempts.filter((a) => a !== last && a.failure);
+  // a file a busy host kept from being measured is as undecided as the run, not failed, as its cell in the grid says
+  const busy = unmeasured(c);
   const words = [
-    `<h3 id="${anchorOf(r, c)}"><span class="bad">${wordOf(c)}</span>${esc(c.label)} <span class="note">${esc(c.device)}, ${c.ms} ms${c.attempts.length > 1 ? `, ${c.attempts.length} attempts` : ''}</span></h3>`,
+    `<h3 id="${anchorOf(r, c)}"><span class="${busy ? 'flaky' : 'bad'}">${wordOf(c)}</span>${esc(c.label)} <span class="note">${esc(c.device)}, ${c.ms} ms${c.attempts.length > 1 ? `, ${c.attempts.length} attempts` : ''}</span></h3>`,
     `<p>${esc(saidOf(c))}</p>`,
     ...(last?.failure?.step ? [pre(last.failure.step)] : []),
     ...(last?.failure ? [pre(last.failure.detail)] : []),
@@ -101,7 +104,7 @@ function caseHtml(r: RunRecord, c: RunCase) {
     passedVideos(c),
     ...(c.out ? [`<details><summary>the steps that ran</summary>${pre(c.out)}</details>`] : []),
   ].join('');
-  return `<article class="step card failed"><div>${words}</div>${seen.shot}</article>`;
+  return `<article class="step card ${busy ? 'undecided' : 'failed'}"><div>${words}</div>${seen.shot}</article>`;
 }
 
 /** Every file against every device, each cell leading to its case. */
