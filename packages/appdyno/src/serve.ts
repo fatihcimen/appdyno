@@ -100,6 +100,10 @@ export function policyOf(values: ServerFlags, env: NodeJS.ProcessEnv = process.e
     throw new Error(
       `--proxy-address takes one address of this Mac's, as 192.168.1.20, not ${proxyAddress}`,
     );
+  const most = values['pool-max'] ?? env.APPDYNO_POOL_MAX;
+  const poolMax = most === undefined ? undefined : Number(most);
+  if (poolMax !== undefined && !(Number.isInteger(poolMax) && poolMax > 0))
+    throw new Error(`--pool-max takes a number of devices, not ${String(most)}`);
   const power = values['allow-power'] ?? env.APPDYNO_ALLOW_POWER;
   if (power !== undefined && power !== 'virtual' && power !== 'all')
     throw new Error(`--allow-power takes virtual or all, not ${power}`);
@@ -114,6 +118,7 @@ export function policyOf(values: ServerFlags, env: NodeJS.ProcessEnv = process.e
     ...(power && { allowPower: power }),
     ...((values['allow-build'] || env.APPDYNO_ALLOW_BUILD === '1') && { allowBuild: true }),
     ...(proxyAddress && { proxyAddress }),
+    ...(poolMax && { poolMax }),
     writeDirs: writeDirsOf(
       [...(values['allow-write'] ?? []), ...formFolders(env.APPDYNO_FORM_ALLOW_WRITE)],
       env,

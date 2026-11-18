@@ -196,6 +196,16 @@ Lanes run at once, so they must not share an account a test changes. A value of 
 
 With `--measure`, a parallel run has two phases. First the lanes run the files that do not hold the tag `perf` (`--measure-tag T` names another). Then, once every lane has ended, the files that hold it are measured as journeys, one device at a time, each with the host to itself as [Performance](performance.md#one-measure-at-a-time) says, and kept under `measured/`. Both phases end in the one verdict and one exit code, 3 for a measured file the gate could not decide, as a file a busy host kept from being measured. A run where no file holds the tag says so and measures none. Without `--parallel`, `--measure` measures every file, as it always has, and `--retries` is refused with it either way.
 
+## The pool
+
+The pool is the simulators and emulators appdyno makes for lanes, listed in `pool/pool.json` in its state folder; its commands shut down and delete only those.
+
+`appdyno pool up --ios 2 --from "iPhone 17"` brings the pool to two simulators up: those of it that are stopped are booted first, then clones of `--from`, a simulator shut down named by its id or name, are made and booted. A clone carries the apps installed on the simulator it was made of, and is named `appdyno-pool-1`, `appdyno-pool-2` and on. It is in the default set, so Xcode and `xcrun simctl list` show it, as the runner reaches no simulator kept in a set of its own. `--android 2 --from Pixel_9` starts two instances of that AVD, each read-only on a port of its own: what a lane changes on one is gone when it stops, so each starts from the AVD as it was. A `--from` belongs to the count before it; without one, what the pool's others were made of is copied again. `appdyno pool status` names each device, running or stopped, who holds it, who waits in line, and this Mac's free memory, load and cores (`--json` for a program). `appdyno pool down` shuts the pool down and keeps the clones; `appdyno pool remove` deletes them, after a yes at the terminal or `--yes`. Neither touches a device another process holds.
+
+A device takes this Mac's memory and a share of its cores, and a swapping Mac fails tests for no reason of theirs. `pool up` boots no more than its free memory holds, about 4 GB a simulator and 3 GB an emulator, nor more than one device up for each two cores, and says the numbers; `--force` goes past both. A clone is made only where the disk holds it grown to the size of what it was made of.
+
+A lease of a pool name that finds no booted device free boots a stopped one of the pool. Over MCP no device is made unless the server was started with `--pool-max N` (`APPDYNO_POOL_MAX`): then a lease that finds none free makes one more like the pool's others, up to N of a platform. Under `--locked`, or with `--allow-devices`, none is made. Past this Mac's free memory a lease boots none and waits for a device to come free, or is refused with the numbers where none of the pool is up.
+
 ## Sending a report to someone
 
 appdyno uploads nothing. `appdyno test share <dir>` prints what a run's folder holds, the least hidden first:

@@ -1,9 +1,17 @@
-import type { NewDevice, Startable, VirtualDevices } from '@appdyno/core';
+import { statfsSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { join } from 'node:path';
+import { run, type NewDevice, type Startable, type VirtualDevices } from '@appdyno/core';
 import { DeviceError } from '@appdyno/protocol';
 import { IosRunnerLauncher } from './runner.js';
-import type { Simctl } from './simctl.js';
+import { assertUdid, type Simctl } from './simctl.js';
 
 const SIMULATOR_ID = /^[0-9A-F]{8}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{12}$/;
+
+/** The default set's simulators, each a folder by its id. */
+const DEVICES = () => join(homedir(), 'Library/Developer/CoreSimulator/Devices');
+
+const gb = (bytes: number) => `${(bytes / 2 ** 30).toFixed(1)} GB`;
 
 /** Kinds of simulator this Mac may have that nothing here drives. */
 const NOT_DRIVEN = /Apple-(Watch|TV|Vision)/;
@@ -61,6 +69,29 @@ export class Simulators implements VirtualDevices {
   async create({ name, model, system }: NewDevice) {
     const runtime = system || (await this.simctl.runtimeFor(model));
     return (await this.simctl.exec(['create', name || typeName(model), model, runtime])).trim();
+  }
+
+  /**
+   * A clone of the simulator `from`, shut down, in the default set: one in a set of its own is out of reach, as
+   * xcodebuild's `-destination` and the helpers and live window find a simulator in the default set alone. A clone
+   * shares its disk with `from` until it changes, and may grow to `from`'s size: the disk must hold that.
+   */
+  async copy(from: string, name: string) {
+    const base = join(DEVICES(), assertUdid(from));
+    const { stdout } = await run('du', ['-sk', base], { timeout: 120_000 });
+    const needs = Number(stdout.split('\t')[0]) * 1024;
+    const { bavail, bsize } = statfsSync(DEVICES());
+    if (needs > bavail * bsize)
+      throw new DeviceError(
+        'UNSUPPORTED',
+        `a clone of ${from} may grow to its ${gb(needs)}, and this disk has ${gb(bavail * bsize)} free`,
+        'free some disk first',
+      );
+    return (await this.simctl.exec(['clone', from, name], 120_000)).trim();
+  }
+
+  async remove(id: string) {
+    await this.simctl.exec(['delete', assertUdid(id)], 120_000);
   }
 
   async startable(): Promise<Startable[]> {

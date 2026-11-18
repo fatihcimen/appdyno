@@ -1,6 +1,14 @@
 import { existsSync, mkdirSync, readdirSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { onLine, quoted, readState, reportProgress, stateDir, updateState } from '@appdyno/core';
+import {
+  onLine,
+  poolDevices,
+  quoted,
+  readState,
+  reportProgress,
+  stateDir,
+  updateState,
+} from '@appdyno/core';
 import { DeviceError } from '@appdyno/protocol';
 import { z } from 'zod';
 import type { Answers } from './answers.js';
@@ -196,18 +204,23 @@ function appOp(ctx: ServerContext, { changing, afterChange }: Answers) {
   });
 }
 
+/** Each virtual device, those of appdyno's pool after a person's own and apart: the pool's commands manage them. */
 async function listVirtual(ctx: ServerContext, mine: string[]) {
-  const devices = (await virtuals(ctx)).map(({ d }) => ({
+  const pool = new Set(poolDevices().map((d) => d.serial));
+  const all = (await virtuals(ctx)).map(({ d }) => ({
     ...d,
     startedHere: mine.includes(d.id),
+    ...(pool.has(d.serial ?? d.id) && { pool: true }),
   }));
+  const devices = [...all.filter((d) => !d.pool), ...all.filter((d) => d.pool)];
+  const line = (d: (typeof all)[number]) =>
+    `${d.id} "${d.name}" ${d.state}${d.serial && d.serial !== d.id ? ` as ${d.serial}` : ''}${d.startedHere ? ' (started by this tool)' : ''}`;
+  const pooled = devices.filter((d) => d.pool).map(line);
   const t =
-    devices
-      .map(
-        (d) =>
-          `${d.id} "${d.name}" ${d.state}${d.serial && d.serial !== d.id ? ` as ${d.serial}` : ''}${d.startedHere ? ' (started by this tool)' : ''}`,
-      )
-      .join('\n') || 'none can be started';
+    [
+      ...devices.filter((d) => !d.pool).map(line),
+      ...(pooled.length > 0 ? ["appdyno's pool, for lanes (appdyno pool status):", ...pooled] : []),
+    ].join('\n') || 'none can be started';
   return reply(t, { done: t, devices });
 }
 

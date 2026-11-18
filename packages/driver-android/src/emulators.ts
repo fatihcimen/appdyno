@@ -73,7 +73,11 @@ export class AndroidEmulators implements VirtualDevices {
   readonly kind = 'emulator';
   readonly platform = 'android';
 
-  constructor(private readonly adb: Adb) {}
+  constructor(
+    private readonly adb: Adb,
+    /** Flags every start of this one adds to the emulator's, as `-read-only` for the pool's instances. */
+    private readonly own: string[] = [],
+  ) {}
 
   /** The serial each AVD was last listed running as: a window, like an allow list, knows it by that serial. */
   private readonly lastSerial = new Map<string, string>();
@@ -187,7 +191,7 @@ export class AndroidEmulators implements VirtualDevices {
     const grpc = grpcArgs(extra, extra.includes('-grpc') ? 0 : await freePort());
     const child = spawn(
       join(sdkDir(), 'emulator/emulator'),
-      ['-avd', id, '-port', String(port), ...extra, ...grpc],
+      ['-avd', id, '-port', String(port), ...extra, ...this.own, ...grpc],
       {
         detached: true,
         stdio: 'ignore',

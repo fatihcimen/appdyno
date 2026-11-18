@@ -4,7 +4,7 @@ import { Adb, cableSerial, overNetwork } from './adb.js';
 import { androidGuide } from './guide.js';
 import { agentApk } from './agent.js';
 import { AndroidDevice } from './device.js';
-import { AndroidEmulators } from './emulators.js';
+import { PoolEmulators } from './emulator-pool.js';
 import type { InstallAnswers } from './install-consent.js';
 import { needOfState } from './mirror.js';
 import { queryTrace } from './perf/perfetto.js';
@@ -227,7 +227,7 @@ export function androidProvider(
     handles: () => true,
     need: (d) => androidNeed(adb, d),
     guide: androidGuide,
-    virtual: new AndroidEmulators(adb),
+    virtual: new PoolEmulators(adb),
     // a phone unplugged for a moment (or rebooting) is waited for, up to 30 s, on read-only calls
     open: (serial) =>
       new AndroidDevice(serial, new Adb(), {

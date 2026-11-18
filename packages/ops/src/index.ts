@@ -16,6 +16,15 @@ export { activityFollower, activitySince, appendActivity, type ActivityLine } fr
 export { flightFolder } from './timeline/flight.js';
 export { claim, holder, PUT_BACK_TOOL, release, SHARE_BY_LIBRARY } from './claims.js';
 export { claimNamed, isPoolName, sharedPool } from './pool.js';
+export {
+  POOL_PREFIX,
+  poolDown,
+  poolRemove,
+  poolStatus,
+  poolUp,
+  type PoolStatus,
+  type Wanted,
+} from './pool-make.js';
 export { OWN_WAIT_MS } from './context-options.js';
 export { rawNodes } from './read.js';
 export {

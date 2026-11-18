@@ -34,4 +34,11 @@ export type VirtualDevices = {
   create?(device: NewDevice): Promise<string>;
   /** What a person runs to remove one that was made: there is no tool for it here. */
   removedBy?(id: string): string;
+  /**
+   * A device like `from`, for appdyno's pool, named `name` where the driver names it: its id, to boot. A simulator's
+   * clone carries the apps installed on `from`; an emulator's is an instance of the AVD that keeps nothing, running.
+   */
+  copy?(from: string, name: string): Promise<string>;
+  /** Deletes a copy, shut down: one that is gone with its last run has nothing to delete. */
+  remove?(id: string): Promise<void>;
 };

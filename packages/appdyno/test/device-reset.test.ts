@@ -23,11 +23,16 @@ const FORBIDDEN: Record<string, RegExp> = {
 
 /**
  * Each simulator deleted, by who made it, and nothing else: each line here, in its file. `create` says how to remove what
- * it made and runs none of it; a device suite deletes the one it made, by the id `create` answered or by the name it
- * gave one that was not there before, and the simulator smoke the one it made, by the id it was given.
+ * it made and runs none of it; the pool deletes the clones it made, by the ids `pool.json` lists; a device suite deletes
+ * the one it made, by the id `create` answered or by the name it gave one that was not there before, and the simulator
+ * smoke the one it made, by the id it was given.
  */
 const OWN: [string, RegExp][] = [
   ['packages/driver-apple/src/simulators.ts', /^return `xcrun simctl delete \$\{id\}`;$/],
+  [
+    'packages/driver-apple/src/simulators.ts',
+    /^await this\.simctl\.exec\(\['delete', assertUdid\(id\)\], 120_000\);$/,
+  ],
   ['device-tests/simulator-create.test.ts', /^await simctl\.exec\(\['delete', made\]\);$/],
   [
     'device-tests/simulator-create.test.ts',

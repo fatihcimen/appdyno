@@ -16,6 +16,9 @@ export class Holdings {
   /** How long the lease or claim of each device waited in line, where it did. */
   readonly queued = new Map<string, number>();
 
+  /** How long each device a lease booted took, from asking until it could be driven. */
+  readonly booted = new Map<string, number>();
+
   /**
    * The device leased for a pool name, by the name given with `as`, else by the pool name, while it is held: the same one
    * each time it is asked.
@@ -169,10 +172,15 @@ export class Holdings {
 
   /** A free device of the pool name `asked`, held for this context: a device of its own each time, waited for in line. */
   async lease(asked: string): Promise<string> {
-    const { serial, queuedMs } = await leasePool(this.ctx, asked, this.waiter(this.ctx.waitsMs));
+    const { serial, queuedMs, bootMs } = await leasePool(
+      this.ctx,
+      asked,
+      this.waiter(this.ctx.waitsMs),
+    );
     this.claimed.add(serial);
     this.ctx.allowAs(serial);
     this.queued.set(serial, queuedMs);
+    if (bootMs !== undefined) this.booted.set(serial, bootMs);
     return serial;
   }
 

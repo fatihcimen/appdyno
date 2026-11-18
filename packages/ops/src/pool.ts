@@ -11,6 +11,7 @@ import {
 import { PLATFORMS } from '@appdyno/protocol';
 import { claim } from './claims.js';
 import type { ServerContext } from './context.js';
+import { another, growable, growth, upIn, type Up } from './pool-make.js';
 import { ToolError } from './tool.js';
 
 /** `pool`, a device of any platform, or `pool:ios`, `pool:android`: a free device of the pool, waited for. */
@@ -61,7 +62,7 @@ const heldIn = (devices: Pick<PoolDevice, 'serial' | 'name'>[]) =>
 async function inLine(
   asked: string,
   w: Waiter,
-  take: () => Promise<string | undefined>,
+  take: () => Promise<Up | undefined>,
   holders: () => string,
 ) {
   const began = Date.now();
@@ -72,8 +73,9 @@ async function inLine(
       const ahead = line.findIndex((x) => x.file === place.file);
       // a place another waiter read as dead, as `ps` failing under load would say: taken back, where it was
       if (ahead < 0) writeState(place.file, thisOwner(w.tool));
-      const serial = ahead === 0 ? await take() : undefined;
-      if (serial) return { serial, queuedMs: Date.now() - began };
+      const got = ahead === 0 ? await take() : undefined;
+      // a boot is no wait in line
+      if (got) return { ...got, queuedMs: Date.now() - began - (got.bootMs ?? 0) };
       const [at, of] = ahead < 0 ? [line.length + 1, line.length + 1] : [ahead + 1, line.length];
       const now = `queued: ${ordinal(at)} of ${of} for ${asked}; held: ${holders()}`;
       if (Date.now() - began >= w.waitMs)
@@ -101,7 +103,7 @@ export async function claimNamed(serial: string, w: Waiter): Promise<number | un
     await claim(serial, w.tool, w.how);
     return undefined;
   }
-  const take = () => claim(serial, w.tool, w.how).then(() => serial, unlessHeld);
+  const take = () => claim(serial, w.tool, w.how).then(() => ({ serial }), unlessHeld);
   return (await inLine(serial, w, take, () => heldIn([{ serial, name: serial }]))).queuedMs;
 }
 
@@ -113,7 +115,9 @@ export async function claimNamed(serial: string, w: Waiter): Promise<number | un
 export async function leasePool(ctx: ServerContext, asked: string, w: Waiter) {
   ctx.checkDevice(asked);
   const platform = POOL_NAME.exec(asked)?.[1];
-  const devices = poolDevices().filter((d) => !platform || d.platform === platform);
+  // read at each look: another process may make or remove one meanwhile
+  const ours = () => poolDevices().filter((d) => !platform || d.platform === platform);
+  const devices = ours();
   const which = `${platform ? `${platform} ` : ''}device`;
   if (devices.length === 0)
     throw new ToolError(
@@ -121,28 +125,27 @@ export async function leasePool(ctx: ServerContext, asked: string, w: Waiter) {
       'NOT_FOUND',
       'appdyno pool up makes them, or name a device',
     );
-  const booted = async (of: PoolDevice[]) => {
-    const up = new Set((await ctx.devices()).flatMap((d) => (d.ready ? [d.serial] : [])));
-    return of.filter((d) => up.has(d.serial));
-  };
-  // shortcut: a stopped pool device is not booted here, nor one made within --pool-max: the pool's own commands
-  // add both, at this point, before a lease waits for a device that nothing would free
-  if ((await booted(devices)).length === 0)
+  if ((await upIn(ctx, devices)).length === 0 && !growable(ctx, devices))
     throw new ToolError(
       `no ${which} of the pool is booted`,
       'NOT_FOUND',
       'appdyno pool up boots them',
     );
   const take = async () => {
-    const free = devices.filter((d) => !holder(d.serial));
-    for (const d of free.length ? await booted(free) : []) {
+    const now = ours();
+    // with every one held and none to make, nothing is listed: a look in line is a read of files
+    if (now.every((d) => holder(d.serial)) && !growth(ctx, now, []).like) return undefined;
+    const up = await upIn(ctx, now);
+    for (const d of up) {
       // read again with nothing awaited before the claim: a holder in this process makes it no free one
       if (holder(d.serial)) continue;
-      if (await claim(d.serial, w.tool, w.how).then(() => true, unlessHeld)) return d.serial;
+      if (await claim(d.serial, w.tool, w.how).then(() => true, unlessHeld))
+        return { serial: d.serial };
     }
-    return undefined;
+    // none booted is free: a stopped one booted, or within --pool-max one made, as another process may be doing
+    return another(ctx, now, up, w).catch(unlessHeld);
   };
-  return inLine(asked, w, take, () => heldIn(devices));
+  return inLine(asked, w, take, () => heldIn(ours()));
 }
 
 /** The waiters for a pool device of `platform`: those for its platform's name and for any device of the pool. */

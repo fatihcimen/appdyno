@@ -274,6 +274,8 @@ export const VirtualOut = z.object({
         state: z.enum(['running', 'stopped']),
         serial: z.string().optional(),
         startedHere: z.boolean(),
+        /** One of appdyno's pool, which its commands manage. */
+        pool: z.boolean().optional(),
       }),
     )
     .optional(),

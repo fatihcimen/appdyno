@@ -52,6 +52,7 @@ export const COMMANDS = {
       'flight-seconds': value('N'),
       'full-urls': on,
       'proxy-address': value('IP'),
+      'pool-max': value('N'),
       'no-install-consent': on,
       'accept-install-warnings': on,
       'no-fetch': on,
@@ -137,6 +138,22 @@ export const COMMANDS = {
     takes: '<dir>',
     flags: { out: value('file') },
     what: "the pull request text again, from a run's record; no device",
+  },
+  'pool up': {
+    flags: { ios: value('N'), android: value('N'), from: values('S'), force: on },
+    what: "appdyno's pool of devices for lanes brought to N simulators and M emulators up: its stopped ones booted first, then copies made of the --from after each count, a simulator's id or name or an AVD's, or of what the pool's others were made of; a simulator's copy is a clone named appdyno-pool-N, which Xcode lists, an emulator's an instance of the AVD that keeps nothing; refused past this Mac's free memory or one device for each two cores, unless --force",
+  },
+  'pool status': {
+    flags: { json: on },
+    what: "each device of the pool, running or not and who holds it, who waits for one, and this Mac's free memory and load",
+  },
+  'pool down': {
+    flags: {},
+    what: "the pool's devices shut down: a simulator's clone is kept to boot again",
+  },
+  'pool remove': {
+    flags: { yes: on },
+    what: "the pool's devices deleted, after a yes at the terminal or --yes: only those the pool made",
   },
   doctor: { flags: { serial: value('S') }, what: 'what this machine and that device lack' },
   'ios build': {

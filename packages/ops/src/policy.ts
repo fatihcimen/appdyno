@@ -31,6 +31,11 @@ export type Policy = {
   proxyAddress?: string;
   /** `--locked`: what loses data, a build or a flow's preparation, and a script run in a web page are off, asked of nobody. */
   locked?: boolean;
+  /**
+   * How many devices of a platform the pool may grow to where a lease finds none free, a copy made like the others:
+   * `--pool-max`. With none, a lease makes none.
+   */
+  poolMax?: number;
 };
 
 export const DEFAULT_POLICY: Policy = { apps: [], allowHome: true, secrets: [] };

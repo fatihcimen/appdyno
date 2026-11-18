@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { PLATFORMS } from '@appdyno/protocol';
 import { z } from 'zod';
 import { isAlive, Owner, thisOwner } from './owner.js';
-import { readState, safeName, stateDir, writeState } from './state.js';
+import { readState, safeName, stateDir, updateState, writeState } from './state.js';
 
 /** A device appdyno made for lanes: only what `pool.json` lists is ever shut down or deleted by the pool. */
 export const PoolDevice = z.object({
@@ -26,6 +26,10 @@ export const poolFile = () => join(poolDir(), 'pool.json');
 
 /** The pool's devices: none where no pool was made. */
 export const poolDevices = (): PoolDevice[] => readState(poolFile(), Pool)?.devices ?? [];
+
+/** `pool.json` changed whole under its lock: what the pool's commands add and take out. */
+export const changePool = (change: (devices: PoolDevice[]) => PoolDevice[]) =>
+  updateState(poolFile(), Pool, (now) => ({ devices: change(now?.devices ?? []) }));
 
 /** The folder of those who wait for what `line` names: a pool name, or a device's serial. */
 const queueOf = (line: string) => join(poolDir(), 'queue', safeName(line));

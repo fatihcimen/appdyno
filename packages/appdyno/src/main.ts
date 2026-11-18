@@ -58,6 +58,7 @@ import {
 } from './setup.js';
 import { goalCommand } from './goal-command.js';
 import { measureCommand } from './measure-command.js';
+import { poolCommand } from './pool-command.js';
 import { testCommand } from './test-command.js';
 import { flightCommand, timelineCommand } from './timeline.js';
 
@@ -380,6 +381,8 @@ async function main(): Promise<number> {
         process.execPath,
         fileURLToPath(import.meta.url),
       ]);
+    case 'pool':
+      return poolCommand(rest, () => commandLine({}), err);
     case 'goal':
       return goalCommand(rest, (values, remember) => commandLine(values, remember, true), err);
     case 'bench': {
