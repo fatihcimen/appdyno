@@ -29,6 +29,18 @@ const provider: DeviceProvider = {
   open: (serial) => {
     const d = new Mortal(serial);
     d.screen = 'home';
+    // the first emulator turns dark mode on and cannot put it back, as a device that refuses a restore
+    if (serial === 'emulator-5554') {
+      let dark = 'off';
+      d.settings = {
+        get: () => Promise.resolve(dark),
+        set: (_name, value) => {
+          if (value !== 'on') return Promise.reject(new Error('restore failed'));
+          dark = value;
+          return Promise.resolve(undefined);
+        },
+      };
+    }
     return d;
   },
 };

@@ -168,6 +168,19 @@ describe('a parallel run', () => {
     expect(out.some((l) => /^\[emulator-555[46]\] {3}ok {3}[abc]\.flow /.test(l))).toBe(true);
   });
 
+  it('takes no more files on a lane whose device was not put back, and the other lane runs them', async () => {
+    const names = ['a', 'b', 'c', 'd', 'e', 'f'].map((n) => `${n}.flow`);
+    for (const name of names) flow(name, 'open_link "app://slow"\nsetting dark_mode on');
+    const { code, record } = await run('--device', 'emulator-5554', '--device', 'emulator-5556');
+    expect(code).toBe(1);
+    expect(record.cases.map((c) => c.label).sort()).toEqual(names);
+    const on = (serial: string) => record.cases.filter((c) => c.device === serial);
+    // the one file that left emulator-5554 as it was, and nothing after it there
+    expect(on('emulator-5554').map((c) => [c.outcome, c.cleanup?.ok])).toEqual([['passed', false]]);
+    expect(on('emulator-5556').every((c) => c.outcome === 'passed' && !c.cleanup)).toBe(true);
+    expect(record.why).toEqual(['1 cleanup failed']);
+  });
+
   it('fails a run with a lane that opened no device, its files run by the other', async () => {
     pool('emulator-5554');
     for (const name of ['a.flow', 'b.flow', 'c.flow', 'd.flow', 'e.flow'])

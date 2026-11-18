@@ -240,6 +240,18 @@ describe('what stands around each go at a file: its fresh, a retry, --no-setup a
       expect(kept('index.html')).toContain('<span class="bad">cleanup failed</span>');
     });
 
+    it('stops no later file where it fails, unlike what appdyno could not put back', async () => {
+      project({ cleanup: cleanup(join(dir, 'cleaned')) });
+      write('a.flow', 'app dev.app', 'launch');
+      write('b.flow', 'app dev.app', 'launch');
+      const r = await test(context());
+      expect(r.record.why).toEqual(['2 cleanup failed']);
+      expect(r.record.cases.map((c) => [c.label, c.outcome, c.cleanup?.ok, c.why])).toEqual([
+        ['a.flow', 'passed', false, undefined],
+        ['b.flow', 'passed', false, undefined],
+      ]);
+    });
+
     it('asks a person first for a tool call, and is not run under noSetup', async () => {
       const mark = join(dir, 'cleaned');
       project({ cleanup: cleanup(mark) });
