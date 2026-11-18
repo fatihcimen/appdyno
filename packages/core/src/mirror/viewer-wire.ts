@@ -1,6 +1,7 @@
 import type { NetworkVia } from '../device-network.js';
 import type { Need } from './need.js';
 import type { PathAsk, PathTold } from './path-wire.js';
+import type { PoolAsk } from './pool-wire.js';
 import type { MotionWatch } from './port.js';
 
 /**
@@ -142,7 +143,7 @@ type HubAction =
   | { action: 'notices'; on: boolean }
   | { action: 'choices'; kind: string }
   | PathAsk
-  | {
+  | (PoolAsk & {
       action: 'clients';
       /** What a Clients, Tools or Connect pane asks of the hub's services, with what it gives. */
       do: string;
@@ -161,7 +162,7 @@ type HubAction =
       with?: string;
       without?: string;
       case?: number;
-    };
+    });
 
 /**
  * What a viewer says, one member for each name with the fields the viewer's sources give it, held to them by a test.

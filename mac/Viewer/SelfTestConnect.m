@@ -349,7 +349,7 @@ void MVCheckConnect(void) {
   gAsked = [NSMutableArray array];
   MVTapAsks(^(NSDictionary *message) {
     NSString *what = message[@"do"];
-    if (![what isEqual:@"list"] && ![what isEqual:@"apps"] && !([what isEqual:@"connect"] && ![message[@"fresh"] boolValue])) [gAsked addObject:message];
+    if (![what isEqual:@"list"] && ![what isEqual:@"apps"] && ![what isEqual:@"pool"] && !([what isEqual:@"connect"] && ![message[@"fresh"] boolValue])) [gAsked addObject:message];
   });
   MVHub *hub = [[MVHub alloc] initWithShow:MVShowBehind poses:NO];
   [hub show:@{@"devices": @[]}];

@@ -35,6 +35,17 @@ static NSArray<NSDictionary *> *sections(BOOL fromApp) {
       @"symbol": @"arrow.triangle.branch",
       @"hue": @1,
       @"rows": @[@[@"flows", @"Run Flows", @"Replay every flow in the folder on the device.", @"df", @"Run"]]},
+    // appdyno's own simulators and emulators for lanes, with what `pool status` says of them above its rows
+    @{@"title": @"Pool",
+      @"symbol": @"square.stack.3d.down.right",
+      @"hue": @5,
+      @"pool": @YES,
+      @"rows": @[
+        @[@"pool-up", @"Boot the Pool", @"Bring the pool to the counts above: its stopped devices first, then copies.", @"", @"Boot"],
+        @[@"pool-down", @"Shut Down the Pool", @"Shut down what the pool booted, and keep its copies to boot again.", @"p", @"Shut Down"],
+        @[@"pool-remove", @"Remove the Pool", @"Delete the pool's devices and what their apps hold, after you say yes.", @"p", @"Remove…"],
+        @[@"lanes", @"Run Flows in Lanes", @"Share a folder's flows among devices, a lane each, and open one page at the end.", @"", @"Run…"],
+      ]},
     @{@"title": @"Record",
       @"symbol": @"record.circle",
       @"hue": @2,
@@ -65,6 +76,10 @@ static NSArray<NSDictionary *> *sections(BOOL fromApp) {
   NSScrollView *_page;
   NSDictionary *_shownDevice;
   BOOL _fromApp;
+  MVPoolPane *_pool;
+  MVRunSheet *_sheet;
+  /// What the run in lanes last asked, for Run Anyway.
+  NSDictionary *_lanesAsked;
 }
 
 - (instancetype)initWithFrame:(NSRect)frame {
@@ -90,6 +105,7 @@ static NSArray<NSDictionary *> *sections(BOOL fromApp) {
       [_page.trailingAnchor constraintEqualToAnchor:self.trailingAnchor],
       [_page.bottomAnchor constraintEqualToAnchor:self.bottomAnchor],
     ]];
+    _pool = [MVPoolPane new];
     [self build];
   }
   return self;
@@ -109,7 +125,7 @@ static NSArray<NSDictionary *> *sections(BOOL fromApp) {
   [_column addArrangedSubview:MVPlaceHead(@"wrench.and.screwdriver", MVHueTile(3), @"Tools", @"What a terminal would do, from here: measure, compare, record and report.")];
   [_column addArrangedSubview:[self subjectCard]];
   [sections(_fromApp) enumerateObjectsUsingBlock:^(NSDictionary *section, NSUInteger at, __unused BOOL *stop) {
-    NSStackView *rows = MVPlaceColumn(@[], 0);
+    NSStackView *rows = MVPlaceColumn(section[@"pool"] ? @[_pool.view] : @[], 0);
     for (NSArray<NSString *> *row in section[@"rows"]) {
       if (rows.arrangedSubviews.count) [rows addArrangedSubview:MVSeparator()];
       [rows addArrangedSubview:[self rowFor:row hue:[section[@"hue"] integerValue]]];
@@ -191,11 +207,29 @@ static NSArray<NSDictionary *> *sections(BOOL fromApp) {
 }
 
 - (void)viewDidMoveToWindow {
-  if (self.window) MVAskClients(@"apps", @{});
+  if (!self.window) return;
+  MVAskClients(@"apps", @{});
+  // the pool is told while Tools shows, as other processes boot and hold its devices
+  MVAskClients(@"pool", @{@"watch": @YES});
+}
+
+/// And not once it has left for another place: a window that closes ends the hub, and what it asked with it.
+- (void)viewWillMoveToWindow:(nullable NSWindow *)window {
+  if (!window && self.window.visible) MVAskClients(@"pool", @{@"watch": @NO});
+}
+
+- (MVPoolPane *)poolPane {
+  return _pool;
+}
+
+- (void)showPool:(NSDictionary *)pool {
+  [_pool show:pool];
+  [self refreshRows];
 }
 
 - (void)fillDevice:(nullable NSDictionary *)device {
   _shownDevice = device;
+  _pool.chosen = device[@"id"];
   _device.stringValue = device ? MVDeviceRow(device).title : MVWord(@"No device chosen");
   [self refreshRows];
 }
@@ -214,6 +248,7 @@ static NSArray<NSDictionary *> *sections(BOOL fromApp) {
   if ([row.needs containsString:@"a"] && !_app.stringValue.length) return @"Needs an app";
   if ([row.needs containsString:@"d"] && !_shownDevice) return @"Needs a device";
   if ([row.needs containsString:@"f"] && !_folder.stringValue.length) return @"Needs a folder";
+  if ([row.needs containsString:@"p"] && !_pool.size) return @"Needs a pool";
   return nil;
 }
 
@@ -244,12 +279,54 @@ static NSArray<NSDictionary *> *sections(BOOL fromApp) {
   MVToolRow *row = _rows[name];
   if (row.running) return MVAskClients(@"run", @{@"name": row.running, @"stop": @YES});
   if ([self lackOf:row]) return;
-  NSMutableDictionary *asked = [@{@"name": row.armed ? @"clients" : name} mutableCopy];
+  if ([name isEqual:@"pool-remove"]) return [self askRemove];
+  // a run in lanes is asked in its sheet; past this Mac's room, the same again goes past it
+  if ([name isEqual:@"lanes"]) return row.armed ? [self runLanes:_lanesAsked forced:YES] : [self askLanes];
+  NSMutableDictionary *asked = [@{@"name": row.armed && [name isEqual:@"clients-preview"] ? @"clients" : name} mutableCopy];
   if (_app.stringValue.length) asked[@"app"] = _app.stringValue;
   if (_shownDevice) asked[@"device"] = _shownDevice[@"serial"] ?: _shownDevice[@"id"];
   if (_folder.stringValue.length) asked[@"folder"] = _folder.stringValue;
   if ([name isEqual:@"timeline"]) asked[@"seconds"] = @"30";
+  if ([name isEqual:@"pool-up"]) [asked addEntriesFromDictionary:_pool.asked];
+  if ([name isEqual:@"pool-up"] && row.armed) asked[@"force"] = @YES;
   MVAskClients(@"run", asked);
+}
+
+/// The pool's devices go only on the person's yes, in a sheet that says how many and what goes with them.
+- (void)askRemove {
+  NSAlert *alert = [NSAlert new];
+  alert.messageText = MVWord(@"Remove the Pool?");
+  alert.informativeText = MVFormat(@"Its %@ devices are shut down and deleted, with what their apps hold. Nothing else is touched.", @[@(_pool.size).stringValue]);
+  NSButton *remove = [alert addButtonWithTitle:MVWord(@"Remove")];
+  remove.identifier = @"poolRemoveGo";
+  // Return deletes nothing: only a click on Remove does
+  remove.keyEquivalent = @"";
+  NSButton *cancel = [alert addButtonWithTitle:MVWord(@"Cancel")];
+  cancel.identifier = @"poolRemoveCancel";
+  cancel.keyEquivalent = @"\e";
+  [alert beginSheetModalForWindow:self.window
+                completionHandler:^(NSModalResponse answer) {
+                  if (answer == NSAlertFirstButtonReturn) MVAskClients(@"run", @{@"name": @"pool-remove",
+                                                                                 @"yes": @YES});
+                }];
+}
+
+- (void)askLanes {
+  _sheet = [MVRunSheet new];
+  __weak MVToolsPane *weak = self;
+  [_sheet askIn:self.window
+         folder:_folder.stringValue
+           pool:_pool.pool
+           done:^(NSDictionary *asked) {
+             [weak runLanes:asked forced:NO];
+           }];
+}
+
+- (void)runLanes:(NSDictionary *)asked forced:(BOOL)forced {
+  _lanesAsked = asked;
+  NSMutableDictionary *run = [asked mutableCopy];
+  if (forced) run[@"force"] = @YES;
+  MVAskClients(@"run", run);
 }
 
 - (void)openClicked:(NSButton *)sender {
@@ -272,18 +349,27 @@ static NSArray<NSDictionary *> *sections(BOOL fromApp) {
 }
 
 - (void)heard:(NSDictionary *)run {
-  MVToolRow *row = _rows[run[@"name"]];
+  NSString *name = run[@"name"];
+  MVToolRow *row = _rows[name];
   if (!row) return;
-  if (run[@"started"]) [row began:run device:_shownDevice ? MVDeviceRow(_shownDevice).title : nil];
+  // the pool's rows run on devices of their own, not on the one chosen
+  BOOL pooled = [name hasPrefix:@"pool-"] || [name isEqual:@"lanes"];
+  if ([name isEqual:@"lanes"]) [_pool heard:run];
+  if (run[@"started"]) [row began:run device:_shownDevice && !pooled ? MVDeviceRow(_shownDevice).title : nil];
   if (run[@"text"]) [row heardText:run[@"text"]];
   if (run[@"line"]) [row heardText:[run[@"line"] stringByAppendingString:@"\n"]];
   if (!run[@"code"]) return;
   [row ended:run];
   [self refreshRows];
   BOOL good = [run[@"code"] intValue] == 0, stopped = [run[@"stopped"] boolValue];
-  if (good && !stopped && [run[@"name"] isEqual:@"clients-preview"]) [row armAs:@"Add to All"];
-  // a page asked for by name opens as it is done; any other waits for a click
-  if (good && row.file && [run[@"name"] isEqual:@"dashboard"]) MVOpenOutside(row.file);
+  if (good && !stopped && [name isEqual:@"clients-preview"]) [row armAs:@"Add to All"];
+  // past this Mac's room the command said its numbers, which Show Details shows, and the same button goes past it
+  if (!good && pooled && [row.said containsString:@"--force goes past it"]) [row armAs:[name isEqual:@"lanes"] ? @"Run Anyway" : @"Boot Anyway"];
+  // the pool as a command left it, at once
+  if (pooled && self.window) MVAskClients(@"pool", @{@"watch": @YES});
+  // a page asked for by name opens as it is done, and a run's in lanes as it ends, failed or not; any other waits for a click
+  if (good && row.file && [name isEqual:@"dashboard"]) MVOpenOutside(row.file);
+  if (row.file && [name isEqual:@"lanes"]) MVOpenPage(row.file);
 }
 
 - (void)chooseApp:(NSString *)app folder:(NSString *)folder {

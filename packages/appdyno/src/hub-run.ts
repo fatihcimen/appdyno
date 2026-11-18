@@ -9,10 +9,7 @@ import { HELD_BY_HUB, HUB_STOP_MS } from './lifetime.js';
 import { COMMANDS } from './usage.js';
 
 /** What a person chose in the window, for a command to take, as the wire has it. */
-type Asked = Pick<
-  ViewerHubAsk<'clients'>,
-  'app' | 'device' | 'folder' | 'seconds' | 'address' | 'code' | 'with' | 'without' | 'case'
->;
+type Asked = Omit<ViewerHubAsk<'clients'>, 'op' | 'action' | 'do' | 'stage'>;
 
 /** A command of the table by its name, which cannot be renamed under this. */
 const RUNNER = 'ios build' satisfies keyof typeof COMMANDS;
@@ -26,6 +23,29 @@ const seconds = (a: Asked) =>
   a.seconds !== undefined && /^\d+$/.test(a.seconds) ? ['--seconds', a.seconds] : [];
 /** What a command cannot run without: nothing, where one is missing. */
 const needs = (ok: boolean, words: string[]) => (ok ? words : undefined);
+/** A kind's count of devices for `pool up`, as the window's stepper gives it, and what its first is copied from. */
+const counted = (flag: string, n: unknown, from: unknown) =>
+  typeof n === 'string' && /^[1-9]$/.test(n)
+    ? [flag, n, ...(plain(from) ? ['--from', from] : [])]
+    : [];
+const forced = (a: Asked) => (a.force === true ? ['--force'] : []);
+/** A run in lanes as its sheet asks it, each device a lane or a pool name with its count, and its folder's artifacts. */
+function lanes(a: Asked) {
+  const devices = a.devices?.split(',') ?? [];
+  if (!plain(a.folder) || devices.length === 0 || !devices.every(plain)) return undefined;
+  return [
+    'test',
+    a.folder,
+    '--parallel',
+    ...devices.flatMap((d) => ['--device', d]),
+    ...(a.each === true ? ['--each-device'] : []),
+    ...(a.shard !== undefined && /^[1-9]\d*\/[1-9]\d*$/.test(a.shard) ? ['--shard', a.shard] : []),
+    ...(a.measure === true ? ['--measure'] : []),
+    ...forced(a),
+    '--artifacts',
+    join(a.folder, 'appdyno-artifacts'),
+  ];
+}
 /** The kinds a copy of a run's folder keeps or leaves out, as `test share` names them, and nothing else. */
 const kinds = (flag: string, v: unknown) =>
   typeof v === 'string' && /^(video|logs|trees)(,(video|logs|trees))*$/.test(v) ? [flag, v] : [];
@@ -113,6 +133,17 @@ export const HUB_RUNS: Record<string, (a: Asked) => string[] | undefined> = {
         ]
       : undefined,
   again,
+  'pool-up': (a) => {
+    const counts = [
+      ...counted('--ios', a.ios, a.iosFrom),
+      ...counted('--android', a.android, a.androidFrom),
+    ];
+    return needs(counts.length > 0, ['pool', 'up', ...counts, ...forced(a)]);
+  },
+  'pool-down': () => ['pool', 'down'],
+  // the person's yes, in the window's own sheet, and nothing less
+  'pool-remove': (a) => needs(a.yes === true, ['pool', 'remove', '--yes']),
+  lanes,
   timeline: (a) =>
     needs(plain(a.app) && plain(a.device), ['timeline', ...app(a), ...device(a), ...seconds(a)]),
   flight: (a) => needs(plain(a.app) && plain(a.device), ['flight', ...app(a), ...device(a)]),
@@ -152,7 +183,7 @@ const forPerson = (text: string) => text.replace(/^\{"runner":.*"line":"([^"]*)"
 /** What a sentence needs of what a command printed, so that no one has to read it. */
 function countOf(name: string, said: string) {
   const tally =
-    name === 'flows'
+    name === 'flows' || name === 'lanes'
       ? /(\d+) passed, (\d+) flaky, (\d+) failed(?:, (\d+) not run)?/.exec(said)
       : null;
   if (tally) {

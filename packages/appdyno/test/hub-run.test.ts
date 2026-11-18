@@ -71,7 +71,15 @@ const ran = (runs: HubRuns, name: string, asked = {}) =>
 
 describe('what a person can run from the hub', () => {
   it('is each a command of this tool, with flags it has', () => {
-    const asked = { app: 'com.a', device: 'S', folder: '/f', seconds: '5' };
+    const asked = {
+      app: 'com.a',
+      device: 'S',
+      folder: '/f',
+      seconds: '5',
+      ios: '5',
+      yes: true,
+      devices: 'S',
+    };
     const run = runIn('appdyno test /f/a.flow --device S');
     for (const [name, words] of Object.entries(HUB_RUNS)) {
       // a file of a run again is the run's, by its number
@@ -89,6 +97,71 @@ describe('what a person can run from the hub', () => {
       const known = command ?? (said[0] === 'perf' ? `perf ${String(said[1])}` : undefined);
       expect(known, name).toBeDefined();
     }
+  });
+
+  it("brings the pool up by the window's counts, and removes it only on the person's yes", () => {
+    const { 'pool-up': up, 'pool-down': down, 'pool-remove': remove } = HUB_RUNS;
+    assert(up && down && remove);
+    expect(up({ ios: '2', iosFrom: 'A-1', android: '1' })).toEqual([
+      'pool',
+      'up',
+      '--ios',
+      '2',
+      '--from',
+      'A-1',
+      '--android',
+      '1',
+    ]);
+    expect(up({ android: '3', androidFrom: 'Pixel_9', force: true })).toEqual([
+      'pool',
+      'up',
+      '--android',
+      '3',
+      '--from',
+      'Pixel_9',
+      '--force',
+    ]);
+    // a count is a digit, and what reads as a flag is no device to copy
+    expect(up({ ios: '0' })).toBeUndefined();
+    expect(up({ ios: '--yes' })).toBeUndefined();
+    expect(up({ ios: '1', iosFrom: '--force' })).toEqual(['pool', 'up', '--ios', '1']);
+    expect(down({})).toEqual(['pool', 'down']);
+    expect(remove({})).toBeUndefined();
+    expect(remove({ yes: true })).toEqual(['pool', 'remove', '--yes']);
+  });
+
+  it('runs a folder in lanes as its sheet asks, and takes nothing else', () => {
+    const { lanes } = HUB_RUNS;
+    assert(lanes);
+    expect(lanes({ folder: '/My Flows', devices: 'pool:ios:2' })).toEqual([
+      'test',
+      '/My Flows',
+      '--parallel',
+      '--device',
+      'pool:ios:2',
+      '--artifacts',
+      '/My Flows/appdyno-artifacts',
+    ]);
+    const all = { folder: '/f', devices: 'S1,emulator-5554', each: true, measure: true };
+    expect(lanes({ ...all, shard: '1/2', force: true })).toEqual([
+      'test',
+      '/f',
+      '--parallel',
+      '--device',
+      'S1',
+      '--device',
+      'emulator-5554',
+      '--each-device',
+      '--shard',
+      '1/2',
+      '--measure',
+      '--force',
+      '--artifacts',
+      '/f/appdyno-artifacts',
+    ]);
+    expect(lanes({ folder: '/f', devices: 'S1,--update-baselines' })).toBeUndefined();
+    expect(lanes({ folder: '/f', devices: '' })).toBeUndefined();
+    expect(lanes({ folder: '/f', devices: 'S', shard: '1/2 --rm' })).not.toContain('--shard');
   });
 
   it("holds each Tools row a goal's step runs", () => {

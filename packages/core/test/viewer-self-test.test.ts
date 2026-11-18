@@ -55,5 +55,8 @@ describe('the viewer, compiled by its first-use path', () => {
     expect(named).toContain('flow: once saved, a name goes to the file the pane shows');
     expect(named).toContain('steps: a state told ticks a step, and the next is now');
     expect(named).toContain('run page: WebKit shows the page from a folder whose name has a space');
+    expect(named).toContain(
+      "lanes: the run's page opens at its end, failed or not, on the run page",
+    );
   }, 200_000);
 });

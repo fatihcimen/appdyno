@@ -33,6 +33,7 @@ const rows = [
   'WordsPanes.m',
   'WordsMenus.m',
   'WordsPaths.m',
+  'WordsPool.m',
 ]
   .flatMap((file) => [
     ...source(file).matchAll(/^\s*\{"((?:[^"\\]|\\.)*)", "((?:[^"\\]|\\.)*)"\},$/gm),
@@ -276,6 +277,8 @@ describe('the table of words', () => {
       'HubTools.m',
       'HubGoals.m',
       'PathPane.m',
+      'PoolPane.m',
+      'RunSheet.m',
     ].flatMap((file) =>
       [...source(file).matchAll(/@"([A-Z][^"]* [^"]*)"/g)]
         .map((m) => must(m[1], 'a sentence'))

@@ -119,7 +119,12 @@ export type ServicesOptions = {
   allowed?: (serial: string) => boolean;
   /** Where kept runs are, for the apps they were made of. */
   measurements?: string;
+  /** The pool as Tools shows it: `pool status`, with what this Mac can copy and what runs. */
+  pool?(): Promise<unknown>;
 };
+
+/** How often the pool is told to a window that shows it: other processes boot, hold and wait for its devices. */
+const POOL_MS = 2_000;
 
 type Message = Record<string, unknown>;
 type Say = (said: Message) => void;
@@ -231,6 +236,23 @@ export function hubServices(o: ServicesOptions): HubServices {
 
   const look = async (fresh: boolean) => connectPlace(o, where, await found(fresh), fromApp);
 
+  /** The pool, told while a window watches it, one read at a time: a read that fails is told at the next. */
+  let watching: ReturnType<typeof setInterval> | undefined;
+  let reading = false;
+  const tellPool = async (say: Say) => {
+    if (reading || !o.pool) return;
+    reading = true;
+    await o
+      .pool()
+      .then(
+        (pool) => say({ pool }),
+        () => undefined,
+      )
+      .finally(() => {
+        reading = false;
+      });
+  };
+
   const acts: Record<string, (m: Message, say: Say) => Promise<unknown> | undefined> = {
     list: (_, say) => {
       say(status());
@@ -253,6 +275,13 @@ export function hubServices(o: ServicesOptions): HubServices {
           say(said);
         });
       return undefined;
+    },
+    pool: async (m, say) => {
+      clearInterval(watching);
+      watching = undefined;
+      if (m.watch !== true) return;
+      watching = setInterval(() => void tellPool(say), POOL_MS);
+      await tellPool(say);
     },
     runPage: (m, say) => {
       say({ runPage: runPageOf(String(m.folder)) });
@@ -344,6 +373,9 @@ export function hubServices(o: ServicesOptions): HubServices {
 
   return {
     act: (m, say) => acts[String(m.do)]?.(m, say),
-    end: () => Promise.all([http.stop(), runs.end()]).then(() => undefined),
+    end: () => {
+      clearInterval(watching);
+      return Promise.all([http.stop(), runs.end()]).then(() => undefined);
+    },
   };
 }

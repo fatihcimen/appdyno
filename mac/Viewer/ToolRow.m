@@ -8,7 +8,7 @@ static const double kRowLeast = 40, kRowInset = 7, kShowSeconds = 0.2, kTileSide
 
 /// A row's own mark.
 static NSString *symbolOf(NSString *name) {
-  NSDictionary *symbols = @{@"baseline": @"flag", @"compare": @"arrow.left.arrow.right", @"why": @"magnifyingglass", @"survey": @"square.stack.3d.up", @"flows": @"play", @"timeline": @"film", @"flight": @"clock.arrow.circlepath", @"dashboard": @"chart.bar.doc.horizontal", @"tools": @"arrow.down.circle", @"clients-preview": @"sparkles", @"update-check": @"arrow.clockwise", @"update": @"arrow.up.circle", @"path-on": @"terminal", @"path-off": @"terminal"};
+  NSDictionary *symbols = @{@"baseline": @"flag", @"compare": @"arrow.left.arrow.right", @"why": @"magnifyingglass", @"survey": @"square.stack.3d.up", @"flows": @"play", @"timeline": @"film", @"flight": @"clock.arrow.circlepath", @"dashboard": @"chart.bar.doc.horizontal", @"tools": @"arrow.down.circle", @"clients-preview": @"sparkles", @"update-check": @"arrow.clockwise", @"update": @"arrow.up.circle", @"path-on": @"terminal", @"path-off": @"terminal", @"pool-up": @"power", @"pool-down": @"stop.circle", @"pool-remove": @"trash", @"lanes": @"rectangle.split.3x1"};
   return symbols[name] ?: @"gearshape";
 }
 
@@ -23,10 +23,13 @@ static NSString *sentenceOf(NSDictionary *run) {
   if ([verdict isEqual:@"clear"]) return @"No regression";
   if (code == 1 && [name isEqual:@"baseline"]) return @"Saved, but it needs more runs to compare with.";
   NSDictionary *count = run[@"count"];
-  if ([name isEqual:@"flows"] && [count[@"failed"] intValue]) return [NSString stringWithFormat:@"%@ of %@ flows passed.", count[@"passed"], count[@"all"]];
-  if (code) return code == 1 && [name isEqual:@"flows"] ? @"Some failed" : @"It failed. Show Details says why.";
+  // a run in lanes ends in one verdict, as a run of one device does
+  BOOL flows = [name isEqual:@"flows"] || [name isEqual:@"lanes"];
+  if (flows && [count[@"failed"] intValue]) return [NSString stringWithFormat:@"%@ of %@ flows passed.", count[@"passed"], count[@"all"]];
+  if (code) return code == 1 && flows ? @"Some failed" : @"It failed. Show Details says why.";
+  if (flows) return @"All passed";
   if ([name isEqual:@"timeline"] && count[@"frames"]) return [NSString stringWithFormat:@"Timeline saved, with %@ frames.", count[@"frames"]];
-  NSDictionary *done = @{@"baseline": @"Baseline saved.", @"survey": @"Every measure ran.", @"flows": @"All passed", @"timeline": @"Timeline saved.", @"flight": @"Flight recorder ended.", @"dashboard": @"Dashboard written.", @"tools": @"Trace tools are here.", @"clients-preview": @"These lines go into your clients.", @"clients": @"Added to your clients.", @"path-on": @"On the PATH.", @"path-off": @"Off the PATH.", @"update-check": @"Checked. Show Details says what it found.", @"update": @"Updated."};
+  NSDictionary *done = @{@"baseline": @"Baseline saved.", @"survey": @"Every measure ran.", @"timeline": @"Timeline saved.", @"flight": @"Flight recorder ended.", @"dashboard": @"Dashboard written.", @"tools": @"Trace tools are here.", @"clients-preview": @"These lines go into your clients.", @"clients": @"Added to your clients.", @"path-on": @"On the PATH.", @"path-off": @"Off the PATH.", @"update-check": @"Checked. Show Details says what it found.", @"update": @"Updated.", @"pool-up": @"The pool is up.", @"pool-down": @"The pool is shut down.", @"pool-remove": @"The pool is removed."};
   return done[name] ?: @"Done";
 }
 
@@ -95,6 +98,10 @@ static NSString *durationOf(double seconds) {
     _view = whole;
   }
   return self;
+}
+
+- (NSString *)said {
+  return [_said copy] ?: @"";
 }
 
 - (void)needs:(nullable NSString *)lack {

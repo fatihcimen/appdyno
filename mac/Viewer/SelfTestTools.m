@@ -49,7 +49,7 @@ void MVCheckTools(MVHub *hub) {
   gAsked = [NSMutableArray array];
   MVTapAsks(^(NSDictionary *message) {
     NSString *what = message[@"do"];
-    if (![what isEqual:@"list"] && ![what isEqual:@"apps"] && !([what isEqual:@"connect"] && ![message[@"fresh"] boolValue])) [gAsked addObject:message];
+    if (![what isEqual:@"list"] && ![what isEqual:@"apps"] && ![what isEqual:@"pool"] && !([what isEqual:@"connect"] && ![message[@"fresh"] boolValue])) [gAsked addObject:message];
   });
   MVToolsPane *tools = hub.toolsPane;
   MVPokeRow(hub, @"Tools");

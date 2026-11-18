@@ -178,6 +178,8 @@ NSString *MVSaid(NSDictionary *said);
 @property(nonatomic, readonly) MVAccentButton *button;
 @property(nonatomic, readonly, copy) NSString *needs, *verb;
 @property(nonatomic, copy, nullable) NSString *running, *file;
+/// All its command said, its last run's or this one's.
+@property(nonatomic, readonly, copy) NSString *said;
 /// Its button now does what its preview showed.
 @property(nonatomic) BOOL armed;
 /// What it lacks, in a word: it cannot run, and says so where its button stands.
@@ -188,13 +190,37 @@ NSString *MVSaid(NSDictionary *said);
 - (void)armAs:(NSString *)title;
 @end
 
+/// The pool in Tools: its devices and who holds them, how many of each kind Boot brings up, and a run's lanes as they go.
+@interface MVPoolPane : NSObject
+@property(nonatomic, readonly) NSView *view;
+/// What the parent says of the pool: `pool status --json`, with what this Mac can copy (`bases`) and what runs (`running`).
+- (void)show:(NSDictionary *)pool;
+@property(nonatomic, readonly) NSDictionary *pool;
+@property(nonatomic, readonly) NSUInteger size;
+/// The device chosen last, by its id: what a kind's first is copied from, where it is one this Mac can copy.
+@property(nonatomic, copy, nullable) NSString *chosen;
+/// What Boot asks with: each kind's count, and what its first is copied from where the pool has none of it.
+- (NSDictionary *)asked;
+/// A run in lanes as it goes.
+- (void)heard:(NSDictionary *)run;
+/// For a test: each lane's newest line after its name, then the run's own last lines.
+@property(nonatomic, readonly) NSArray<NSString *> *laneLines;
+@end
+
+/// The sheet a run in lanes starts from: what it asks is given to `done`, once, if it is not cancelled.
+@interface MVRunSheet : NSObject
+- (void)askIn:(NSWindow *)window folder:(NSString *)folder pool:(NSDictionary *)pool done:(void (^)(NSDictionary *asked))done;
+@end
+
 /// Tools: what appdyno does at a terminal, from the window.
 @interface MVToolsPane : NSView
 - (void)heard:(NSDictionary *)run;
 - (void)showApps:(NSDictionary *)message;
+- (void)showPool:(NSDictionary *)pool;
 - (void)fillDevice:(nullable NSDictionary *)device;
 /// For a test: what a person would pick.
 - (void)chooseApp:(NSString *)app folder:(NSString *)folder;
+@property(nonatomic, readonly) MVPoolPane *poolPane;
 @end
 
 NS_ASSUME_NONNULL_END

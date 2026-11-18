@@ -22,10 +22,12 @@ static NSString *outcomeWord(NSString *outcome) {
   return @{@"failed": @"failed", @"flaky": @"flaky", @"not_run": @"not run"}[outcome] ?: @"passed";
 }
 
-/// What a Run Again came to, in a sentence of the window's: its exit code is the verdict of its run. Nil where the
-/// command could not run it, which its own last line says.
-static NSString *_Nullable againSaid(int code, BOOL stopped) {
+/// What a Run Again came to, in a sentence of the window's: its exit code is the verdict of its run, but for a file its
+/// device kept from running, which did not fail, as its count says. Nil where the command could not run it, which its
+/// own last line says.
+static NSString *_Nullable againSaid(int code, BOOL stopped, NSString *_Nullable said) {
   if (stopped) return @"Stopped";
+  if (code == 1 && [said containsString:@", 0 failed, 1 not run"]) return @"Not run: its device did not open.";
   return @{@0: @"Passed this time.",
            @1: @"Failed again.",
            @3: @"Could not judge"}[@(code)];
@@ -302,7 +304,7 @@ static MVRunPage *gShown;
     [self tell:@""];
     return [self offer:file];
   }
-  NSString *said = [name isEqual:@"again"] ? againSaid(code, [run[@"stopped"] boolValue]) : nil;
+  NSString *said = [name isEqual:@"again"] ? againSaid(code, [run[@"stopped"] boolValue], _heard) : nil;
   NSString *last = run[@"line"] ?: lastLine(_heard);
   [self tell:said ? MVWord(said) : last];
   if ([name isEqual:@"again"] && file) [self load:file];

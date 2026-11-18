@@ -259,19 +259,24 @@ A step ticks by what is on the device and in the goal's folder, as an agent's do
 
 Tools runs what appdyno does at a terminal, each row the very command, run by the hub as a terminal would run it, with no second implementation. Nothing a window sends becomes a command by itself. A row ends in a person's sentence, with its device, how long it took and its page. The command and all it said stay behind Show Details, so that no device id or temporary path stands in the way. A row that lacks an app, a device or a folder stands dimmed, and what is missing is said once, at the top. Stop is Ctrl-C to all the command started, so a flight recorder saves what it holds, and a test run puts back what it changed on its devices. Only Ctrl-C reaches it, as a second signal would reach what puts the changes back, and it has 25 s to end its own way before it is ended; so has a command whose hub closed under it. The gate's row goes by what the gate printed and not by its exit code, which is 1 for a regression, for a change it could not judge and for too few samples alike: a regression is red, what it could not judge is orange, and only a clear answer is green. A baseline short of runs is saved and says so.
 
-| In the hub                                            | Command                                               |
-| ----------------------------------------------------- | ----------------------------------------------------- |
-| Save as Baseline, Compare with Baseline, Find Out Why | `perf baseline`, `perf compare`, `perf why`           |
-| Measure Everything                                    | `perf survey`                                         |
-| Run Flows                                             | `test`, with its artifacts in the folder chosen       |
-| Timeline, Flight Recorder                             | `timeline`, `flight`                                  |
-| Dashboard                                             | `perf dashboard`, and it opens                        |
-| Get Trace Tools, outside the app, Get adb             | `tools install`, `tools install adb --accept-license` |
-| Pair for Wi-Fi, Forget Pairing, in Connect a Phone    | `pair`, `pair --forget`                               |
-| Add to All AI Clients                                 | `install --dry-run` first, then `install --yes`       |
-| Add to PATH, Take off PATH                            | `path`, `path --remove`, from the app only            |
-| Check for Updates, Update                             | `update --check`, `update`                            |
-| Build Runner, in Connect a Phone                      | `ios build`                                           |
+| In the hub                                            | Command                                                                                                      |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| Save as Baseline, Compare with Baseline, Find Out Why | `perf baseline`, `perf compare`, `perf why`                                                                  |
+| Measure Everything                                    | `perf survey`                                                                                                |
+| Run Flows                                             | `test`, with its artifacts in the folder chosen                                                              |
+| Boot the Pool, Shut Down the Pool                     | `pool up --ios N --android M`, with `--from` for a kind the pool has none of, `pool down`                    |
+| Remove the Pool, after its sheet's yes                | `pool remove --yes`                                                                                          |
+| Run Flows in Lanes, as its sheet asks                 | `test --parallel`, with `--device pool:ios:N` or each device ticked, `--each-device`, `--shard`, `--measure` |
+| Timeline, Flight Recorder                             | `timeline`, `flight`                                                                                         |
+| Dashboard                                             | `perf dashboard`, and it opens                                                                               |
+| Get Trace Tools, outside the app, Get adb             | `tools install`, `tools install adb --accept-license`                                                        |
+| Pair for Wi-Fi, Forget Pairing, in Connect a Phone    | `pair`, `pair --forget`                                                                                      |
+| Add to All AI Clients                                 | `install --dry-run` first, then `install --yes`                                                              |
+| Add to PATH, Take off PATH                            | `path`, `path --remove`, from the app only                                                                   |
+| Check for Updates, Update                             | `update --check`, `update`                                                                                   |
+| Build Runner, in Connect a Phone                      | `ios build`                                                                                                  |
+
+Tools' Pool is appdyno's own simulators and emulators for lanes (see [The pool](../guides/flows.md#the-pool)), as `pool status` says them: each device, running or shut down, free or held and by whom, who waits in line, and this Mac's free memory, load and cores. It says that Xcode and `xcrun simctl list` show the pool's simulators, as `appdyno-pool-N`. While Tools shows, the pool is read every 2 s, and nothing is read when it does not. Boot brings each kind to the count beside it, one more than runs unless a person sets it, and for a kind the pool has none of, it copies the simulator or emulator chosen in the menu beside it, one shut down, the device chosen last where it is one. Past this Mac's room the row says the numbers, and Boot Anyway adds `--force`. Remove asks first, in a sheet that says how many devices go with what their apps hold, and only that sheet's Remove runs `pool remove --yes`; nothing else in the hub or over MCP removes the pool. Run Flows in Lanes asks in a sheet: the folder, lanes on the pool's simulators or emulators, as many as it has or fewer, or on devices that run, ticked, every file on each where asked, a shard, and the files tagged `perf` measured after the lanes. While it runs, each lane's newest line stands under its device, a lane of the pool under its number until it has leased one; at the end come each lane's boot time and the host's lowest free memory, and the run's page opens on the run page, passed or failed.
 
 Elsewhere in the hub: Doctor is in Help, the sidebar has `devices`, making a new simulator or emulator, and starting and shutting one down, and AI Clients has `mcp --http` and each client's `install`.
 

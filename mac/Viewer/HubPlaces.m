@@ -118,6 +118,7 @@ static const double kNoteSeconds = 12;
   if (message[@"connect"]) return [_connect show:message[@"connect"]];
   if ([message[@"update"] isKindOfClass:NSString.class]) return [self heardUpdate:message[@"update"]];
   if (message[@"apps"]) return [_tools showApps:message];
+  if ([message[@"pool"] isKindOfClass:NSDictionary.class]) return [_tools showPool:message[@"pool"]];
   if (!message[@"run"]) return [_clients show:message];
   [_tools heard:message[@"run"]];
   [_connect heard:message[@"run"]];

@@ -1,0 +1,273 @@
+// The pool in Tools with no parent: what `pool status` says shown, each row and sheet pressed by a real click through the
+// window's hit testing, what each asks of the hub heard here, a run's lanes as their lines come, and its page at the end.
+// In English and Turkish, light and dark, no word of the window's own cut.
+#import "Place.h"
+#import "RunPage.h"
+#import "SelfTest.h"
+#import "Window.h"
+#import "Words.h"
+
+static NSMutableArray<NSDictionary *> *gAsked;
+static NSString *const kBase = @"0A000000-0000-4000-8000-000000000001";
+/// The hub's room at its narrowest, its sidebar given way.
+static const double kNarrow = 520;
+
+/// What the window last asked the hub to run.
+static NSDictionary *lastRun(void) {
+  return [gAsked filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"do == 'run'"]].lastObject;
+}
+
+static NSDictionary *clicked(MVHub *hub, NSString *name) {
+  [gAsked removeAllObjects];
+  [hub pokeClick:name];
+  MVPump(0.1);
+  return lastRun();
+}
+
+/// A picture of a window, for a look by eye, into the folder APPDYNO_POOL_LOOK names: with none named, nothing.
+static void picture(NSWindow *window, NSString *name) {
+  NSString *folder = NSProcessInfo.processInfo.environment[@"APPDYNO_POOL_LOOK"];
+  if (!folder.length) return;
+  NSString *file = [folder stringByAppendingPathComponent:[name stringByAppendingString:@".png"]];
+  if (MVWriteWindow(window, file)) return;
+  // a window never shown has no picture of its own: what it holds is drawn
+  NSView *view = window.contentView;
+  NSBitmapImageRep *rep = [view bitmapImageRepForCachingDisplayInRect:view.visibleRect];
+  [view cacheDisplayInRect:view.visibleRect toBitmapImageRep:rep];
+  [[rep representationUsingType:NSBitmapImageFileTypePNG properties:@{}] writeToFile:file atomically:YES];
+}
+
+/// A sheet comes and goes with a move of its own: waited for, as a person waits.
+static BOOL sheetOn(NSWindow *window, BOOL up) {
+  for (int i = 0; i < 40 && (window.attachedSheet != nil) != up; i++) MVPump(0.05);
+  return (window.attachedSheet != nil) == up;
+}
+
+static NSString *wordsOf(MVHub *hub) {
+  return [[hub.parts valueForKey:@"text"] componentsJoinedByString:@"|"];
+}
+
+/// What `pool status --json` says of two clones, one held by a lane, with one in line, and what the hub adds.
+static NSDictionary *status(void) {
+  return @{@"devices": @[@{@"serial": @"C1",
+                           @"name": @"appdyno-pool-1",
+                           @"platform": @"ios",
+                           @"state": @"running",
+                           @"heldBy": @{@"pid": @4121, @"tool": @"appdyno test", @"since": @"10:02"}},
+                         @{@"serial": @"C2", @"name": @"appdyno-pool-2", @"platform": @"ios", @"state": @"stopped"}],
+           @"waiting": @[@{@"for": @"pool:ios",
+                           @"pid": @4130,
+                           @"tool": @"appdyno mcp",
+                           @"since": @"10:05"}],
+           @"host": @{@"freeMb": @18432, @"load": @2.5, @"cores": @10, @"mostUp": @5},
+           @"bases": @[@{@"id": kBase, @"name": @"iPhone 17 (iOS 27.2)", @"platform": @"ios"}, @{@"id": @"Pixel_9", @"name": @"Pixel_9", @"platform": @"android"}],
+           @"running": @[@{@"serial": @"C1", @"name": @"appdyno-pool-1"}, @{@"serial": @"emulator-5554", @"name": @"Pixel_9"}]};
+}
+
+static NSDictionary *empty(void) {
+  return @{@"devices": @[],
+           @"waiting": @[],
+           @"host": @{@"freeMb": @18432, @"load": @1, @"cores": @10, @"mostUp": @5},
+           @"bases": @[@{@"id": kBase, @"name": @"iPhone 17 (iOS 27.2)", @"platform": @"ios"}],
+           @"running": @[]};
+}
+
+static void checkStatus(MVHub *hub) {
+  // as the parent says it, on the word the hub's services answer by
+  [hub showClients:@{@"pool": status()}];
+  MVPump(0.1);
+  NSString *said = wordsOf(hub);
+  MVCheck(@"pool: each device, how it stands and who holds it", [said containsString:@"appdyno-pool-1"] && [said containsString:MVFormat(@"Held by pid %@ (%@) since %@", @[@"4121", @"appdyno test", @"10:02"])] && [said containsString:MVWord(@"Free")] && [said containsString:MVWord(@"Shut down")], said);
+  MVCheck(@"pool: who waits, in line, and this Mac's room", [said containsString:MVFormat(@"Waiting for %@: pid %@ (%@) since %@", @[@"pool:ios", @"4130", @"appdyno mcp", @"10:05"])] && [said containsString:[NSString localizedStringWithFormat:@"%.1f GB", 18.0]], said);
+  MVCheck(@"pool: it says that Xcode lists its simulators", [said containsString:MVWord(@"Xcode and xcrun simctl list show the pool's simulators, named appdyno-pool-N.")], said);
+  NSDictionary *boot = clicked(hub, @"run:pool-up");
+  // the pool has simulators, so none is copied; it has no emulator, so none is asked for
+  MVCheck(@"pool: Boot brings one more up than runs, of each kind the pool has", [boot[@"name"] isEqual:@"pool-up"] && [boot[@"ios"] isEqual:@"2"] && !boot[@"iosFrom"] && !boot[@"android"] && !boot[@"force"], boot.description);
+  MVCheck(@"pool: Shut Down asks pool down", [clicked(hub, @"run:pool-down")[@"name"] isEqual:@"pool-down"], lastRun().description);
+}
+
+static void checkBoot(MVHub *hub, MVToolsPane *tools) {
+  [tools fillDevice:@{@"id": kBase, @"serial": kBase, @"name": @"iPhone 17 (iOS 27.2)", @"kind": @"simulator", @"state": @"stopped"}];
+  [tools showPool:empty()];
+  MVPump(0.1);
+  MVCheck(@"pool: with none, it says so, and Shut Down and Remove need a pool", [wordsOf(hub) containsString:MVWord(@"The pool has no device yet.")] && [wordsOf(hub) containsString:MVWord(@"Needs a pool")] && !clicked(hub, @"run:pool-remove"), wordsOf(hub));
+  MVCheck(@"pool: that Xcode will list its simulators is said before the first Boot", [wordsOf(hub) containsString:MVWord(@"Xcode and xcrun simctl list show the pool's simulators, named appdyno-pool-N.")], wordsOf(hub));
+  NSDictionary *boot = clicked(hub, @"run:pool-up");
+  MVCheck(@"pool: a first Boot copies the device chosen, where it can be copied", [boot[@"ios"] isEqual:@"1"] && [boot[@"iosFrom"] isEqual:kBase] && !boot[@"android"], boot.description);
+  [hub showClients:@{@"run": @{@"name": @"pool-up", @"started": @YES, @"command": @"appdyno pool up --ios 1"}}];
+  [hub showClients:@{@"run": @{@"name": @"pool-up", @"text": @"appdyno: 1 more need about 4.0 GB of free memory and this Mac has 2.1 GB (4.0 GB a simulator, 3.0 GB an emulator)\n  --force goes past it\n"}}];
+  [hub showClients:@{@"run": @{@"name": @"pool-up", @"code": @1}}];
+  MVPump(0.1);
+  MVCheck(@"pool: past this Mac's room it shows the numbers, and offers to boot anyway", [wordsOf(hub) containsString:@"this Mac has 2.1 GB"] && [MVFindControl(hub.room.window.contentView, @"run:pool-up").title isEqual:MVWord(@"Boot Anyway")], wordsOf(hub));
+  MVCheck(@"pool: which goes past it", [clicked(hub, @"run:pool-up")[@"force"] boolValue], lastRun().description);
+}
+
+static void checkRemove(MVHub *hub, MVToolsPane *tools) {
+  [tools showPool:status()];
+  MVPump(0.1);
+  NSWindow *window = hub.room.window;
+  MVCheck(@"pool: Remove asks nothing of the hub by itself", clicked(hub, @"run:pool-remove") == nil && sheetOn(window, YES), lastRun().description);
+  NSString *sheet = wordsOf(hub);
+  MVCheck(@"pool: it asks first, in a sheet that says what goes", [sheet containsString:MVWord(@"Remove the Pool?")] && [sheet containsString:MVFormat(@"Its %@ devices are shut down and deleted, with what their apps hold. Nothing else is touched.", @[@"2"])], sheet);
+  MVCheck(@"pool: Cancel removes nothing", clicked(hub, @"poolRemoveCancel") == nil && sheetOn(window, NO), lastRun().description);
+  clicked(hub, @"run:pool-remove");
+  sheetOn(window, YES);
+  clicked(hub, @"poolRemoveGo");
+  // the sheet's answer comes once it has gone
+  BOOL gone = sheetOn(window, NO);
+  MVPump(0.1);
+  NSDictionary *yes = lastRun();
+  MVCheck(@"pool: the person's yes removes the pool, saying so", gone && [yes isEqual:@{@"op": @"hub",
+                                                                                        @"action": @"clients",
+                                                                                        @"do": @"run",
+                                                                                        @"name": @"pool-remove",
+                                                                                        @"yes": @YES}],
+          yes.description);
+}
+
+static void checkSheet(MVHub *hub, MVToolsPane *tools) {
+  [tools showPool:status()];
+  [tools chooseApp:@"" folder:@"/My Flows"];
+  MVPump(0.1);
+  NSWindow *window = hub.room.window;
+  MVCheck(@"lanes: Run asks nothing until its sheet says what", clicked(hub, @"run:lanes") == nil && sheetOn(window, YES), nil);
+  NSPopUpButton *on = (NSPopUpButton *)MVFindControl(window.attachedSheet.contentView, @"runSheetOn");
+  MVCheck(@"lanes: the pool's kind first, as many lanes as it has", [on.titleOfSelectedItem isEqual:MVWord(@"The pool's simulators")], on.titleOfSelectedItem);
+  NSDictionary *pooled = clicked(hub, @"runSheetStart");
+  MVCheck(@"lanes: Start runs the folder in the pool's lanes", [pooled isEqual:@{@"op": @"hub", @"action": @"clients", @"do": @"run", @"name": @"lanes", @"folder": @"/My Flows", @"devices": @"pool:ios:2"}] && sheetOn(window, NO), pooled.description);
+  clicked(hub, @"run:lanes");
+  sheetOn(window, YES);
+  on = (NSPopUpButton *)MVFindControl(window.attachedSheet.contentView, @"runSheetOn");
+  [on selectItemAtIndex:on.numberOfItems - 1];
+  [on sendAction:on.action to:on.target];
+  NSButton *start = MVFindControl(window.attachedSheet.contentView, @"runSheetStart");
+  MVCheck(@"lanes: on devices that run, Start waits for one ticked", !start.enabled, nil);
+  for (NSString *name in @[@"runSheetDevice:emulator-5554", @"runSheetEach", @"runSheetMeasure"]) [hub pokeClick:name];
+  MVPump(0.1);
+  NSDictionary *ticked = clicked(hub, @"runSheetStart");
+  MVCheck(@"lanes: on devices that run, each ticked is a lane, every file on each where asked, measured after", [ticked isEqual:@{@"op": @"hub",
+                                                                                                                                  @"action": @"clients",
+                                                                                                                                  @"do": @"run",
+                                                                                                                                  @"name": @"lanes",
+                                                                                                                                  @"folder": @"/My Flows",
+                                                                                                                                  @"devices": @"emulator-5554",
+                                                                                                                                  @"each": @YES,
+                                                                                                                                  @"measure": @YES}] &&
+                                                                                                                    sheetOn(window, NO),
+          ticked.description);
+  [hub showClients:@{@"run": @{@"name": @"lanes", @"started": @YES, @"command": @"appdyno test --parallel"}}];
+  [hub showClients:@{@"run": @{@"name": @"lanes", @"text": @"appdyno: 6 devices up would pass 5, one for each two of this Mac's 10 cores\n  --force goes past it\n"}}];
+  [hub showClients:@{@"run": @{@"name": @"lanes", @"code": @1}}];
+  MVPump(0.1);
+  BOOL armed = [MVFindControl(window.contentView, @"run:lanes").title isEqual:MVWord(@"Run Anyway")];
+  NSDictionary *again = clicked(hub, @"run:lanes");
+  MVCheck(@"lanes: past this Mac's cores, Run Anyway asks the same again, forced", armed && [again[@"force"] boolValue] && [again[@"devices"] isEqual:@"emulator-5554"] && !window.attachedSheet, again.description);
+}
+
+static void checkLanes(MVHub *hub, MVToolsPane *tools) {
+  NSString *folder = [NSTemporaryDirectory() stringByAppendingPathComponent:[NSString stringWithFormat:@"appdyno-pool-%d/appdyno-artifacts", getpid()]];
+  [NSFileManager.defaultManager createDirectoryAtPath:folder withIntermediateDirectories:YES attributes:nil error:NULL];
+  NSString *page = [folder stringByAppendingPathComponent:@"index.html"];
+  for (NSString *file in @[page, [folder stringByAppendingPathComponent:@"run.json"]]) [@"{}" writeToFile:file atomically:YES encoding:NSUTF8StringEncoding error:NULL];
+  [hub showClients:@{@"run": @{@"name": @"lanes", @"started": @YES, @"command": @"appdyno test /My Flows --parallel --device pool:ios:2"}}];
+  // lines come in pieces, a lane's split across two
+  [hub showClients:@{@"run": @{@"name": @"lanes", @"text": @"[lane 1] C1:\n[C1]   starting a.flow\n[lane 2] C"}}];
+  [hub showClients:@{@"run": @{@"name": @"lanes", @"text": @"2:\n[C2]   ok   b.flow (3 steps, 900 ms)\n"}}];
+  MVPump(0.1);
+  NSArray<NSString *> *lanes = tools.poolPane.laneLines;
+  MVCheck(@"lanes: each lane's newest line under the device it leased, whole however it came", [lanes isEqual:@[@"C1 starting a.flow", @"C2 ok   b.flow (3 steps, 900 ms)"]], lanes.description);
+  [hub showClients:@{@"run": @{@"name": @"lanes", @"text": @"lane 1: C1, booted in 12 s, 1 files\nhost load 2.0 at the start, 3.1 at the peak, 2.2 at the end; free memory 9.5 GB at the lowest\n"}}];
+  [hub showClients:@{@"run": @{@"name": @"lanes", @"code": @1, @"file": page, @"count": @{@"passed": @1, @"failed": @1, @"all": @2}}}];
+  MVPump(0.2);
+  NSString *said = wordsOf(hub);
+  MVCheck(@"lanes: the run's last lines say each lane's boot and the lowest free memory", [tools.poolPane.laneLines.lastObject hasSuffix:@"free memory 9.5 GB at the lowest"] && [said containsString:MVFormat(@"%@ of %@ flows passed.", @[@"1", @"2"])], said);
+  MVCheck(@"lanes: the run's page opens at its end, failed or not, on the run page", [MVRunPage.shown.file isEqual:page], MVRunPage.shown.file);
+  // a lane's file run again, whose device would not open: it did not run, which is no failure
+  MVRunPageHeard(@{@"run": @{@"name": @"again", @"started": @YES, @"command": @"appdyno test /f/a.flow --device C1"}});
+  MVRunPageHeard(@{@"run": @{@"name": @"again", @"text": @"C1:\n  NOT RUN a.flow: simulator C1 is not up\n0 passed, 0 flaky, 0 failed, 1 not run\n"}});
+  MVRunPageHeard(@{@"run": @{@"name": @"again", @"code": @1}});
+  MVCheck(@"run page: a file run again that its device kept from running is said not run, not failed", [MVRunPage.shown.status isEqual:MVWord(@"Not run: its device did not open.")], MVRunPage.shown.status);
+  [MVRunPage.shown.window close];
+  [NSFileManager.defaultManager removeItemAtPath:folder.stringByDeletingLastPathComponent error:NULL];
+}
+
+/// Nothing of the window's own words cut in the Tools page, and in each sheet, in either language and look.
+static void checkFits(MVHub *hub) {
+  NSWindow *window = hub.room.window;
+  for (NSString *look in @[NSAppearanceNameAqua, NSAppearanceNameDarkAqua])
+    for (NSNumber *turkish in @[@NO, @YES]) {
+      window.appearance = [NSAppearance appearanceNamed:look];
+      MVTestTurkish(turkish.boolValue);
+      // the page made anew in each language, as wide as the hub's room is with its sidebar given way
+      MVToolsPane *fresh = [MVToolsPane new];
+      [fresh showPool:status()];
+      [fresh heard:@{@"name": @"lanes",
+                     @"started": @YES,
+                     @"command": @"appdyno test"}];
+      [fresh heard:@{@"name": @"lanes", @"text": @"[C1]   ok   a-long-name-for-a-flow.flow (12 steps, 8412 ms)\n"}];
+      MVOffscreenWindow *page = [[MVOffscreenWindow alloc] initWithContentRect:NSMakeRect(0, 0, kNarrow, 900) styleMask:NSWindowStyleMaskBorderless backing:NSBackingStoreBuffered defer:YES];
+      page.releasedWhenClosed = NO;
+      page.appearance = window.appearance;
+      page.contentView = fresh;
+      MVPresent(page, MVShowBehind);
+      [page layoutIfNeeded];
+      NSMutableArray<NSString *> *found = [NSMutableArray array];
+      // the Pool section: what the pool holds, and its rows
+      MVCutWords(fresh.poolPane.view.superview, fresh, found);
+      NSString *said = [[MVWindowParts(page) valueForKey:@"text"] componentsJoinedByString:@"|"];
+      picture(page, [NSString stringWithFormat:@"pool-%@-%@", turkish.boolValue ? @"tr" : @"en", look]);
+      // the hub's own, as a person sees it there
+      [hub.toolsPane.poolPane.view scrollRectToVisible:hub.toolsPane.poolPane.view.bounds];
+      MVPump(0.1);
+      picture(window, [NSString stringWithFormat:@"hub-%@", look]);
+      [hub pokeClick:@"run:lanes"];
+      sheetOn(window, YES);
+      NSView *sheet = window.attachedSheet.contentView;
+      [sheet layoutSubtreeIfNeeded];
+      MVCutWords(sheet, sheet, found);
+      picture(window.attachedSheet, [NSString stringWithFormat:@"lanes-%@-%@", turkish.boolValue ? @"tr" : @"en", look]);
+      if (turkish.boolValue && ![[[MVWindowParts(window.attachedSheet) valueForKey:@"text"] componentsJoinedByString:@"|"] containsString:@"Flow'ları Lane'lerde Çalıştır"]) [found addObject:@"the sheet in English"];
+      [hub pokeClick:@"runSheetCancel"];
+      sheetOn(window, NO);
+      [hub pokeClick:@"run:pool-remove"];
+      sheetOn(window, YES);
+      sheet = window.attachedSheet.contentView;
+      MVCutWords(sheet, sheet, found);
+      picture(window.attachedSheet, [NSString stringWithFormat:@"remove-%@-%@", turkish.boolValue ? @"tr" : @"en", look]);
+      [hub pokeClick:@"poolRemoveCancel"];
+      sheetOn(window, NO);
+      [page close];
+      MVCheck([NSString stringWithFormat:@"pool: in %@, %@, no word of the page or its sheets is cut", turkish.boolValue ? @"Turkish" : @"English", look], !found.count && (!turkish.boolValue || [said containsString:@"Pool'u Başlat"]), [found componentsJoinedByString:@" | "]);
+    }
+  MVTestTurkish(NO);
+  window.appearance = nil;
+}
+
+void MVCheckPool(void) {
+  MVPlaceBehind(YES);
+  gAsked = [NSMutableArray array];
+  MVTapAsks(^(NSDictionary *message) {
+    [gAsked addObject:message];
+  });
+  MVHub *hub = [[MVHub alloc] initWithShow:MVShowBehind poses:NO];
+  [hub show:@{@"devices": @[]}];
+  MVPump(0.2);
+  MVPokeRow(hub, @"Tools");
+  MVPump(0.2);
+  MVToolsPane *tools = hub.toolsPane;
+  NSDictionary *watch = [gAsked filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"do == 'pool'"]].lastObject;
+  MVCheck(@"pool: Tools asks the hub to tell it the pool while it shows", [watch[@"watch"] boolValue], watch.description);
+  MVCheck(@"pool: a section of its own in Tools' index", MVFindControl(hub.room.window.contentView, @"index:2") && MVFindControl(hub.room.window.contentView, @"run:pool-up"), nil);
+  checkStatus(hub);
+  checkBoot(hub, tools);
+  checkRemove(hub, tools);
+  checkSheet(hub, tools);
+  checkLanes(hub, tools);
+  checkFits(hub);
+  [gAsked removeAllObjects];
+  MVPokeRow(hub, @"Help");
+  MVPump(0.2);
+  watch = [gAsked filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"do == 'pool'"]].lastObject;
+  MVCheck(@"pool: and to stop once it has left", watch && ![watch[@"watch"] boolValue], watch.description);
+  MVTapAsks(nil);
+}

@@ -37,7 +37,7 @@ import {
   survey,
   PUT_BACK_TOOL,
 } from '@appdyno/ops';
-import { runHub, runMirrors } from '@appdyno/hub';
+import { hubPool, runHub, runMirrors } from '@appdyno/hub';
 import { endWithHub, PUT_BACK_AFTER } from './lifetime.js';
 import { alertOf } from './alert.js';
 import { benchmark, appdynoDriver, table, type BenchResult } from './bench.js';
@@ -175,6 +175,7 @@ const servicesOfHub = (ctx: ServerContext) => {
     providers: providers(),
     measurements: ctx.measurementsDir,
     allowed: (serial) => ctx.allowed(serial),
+    pool: () => hubPool(ctx),
   });
 };
 

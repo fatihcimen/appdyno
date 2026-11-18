@@ -9,6 +9,7 @@ export { paths, pathOf } from './paths.js';
 export { goalPrompts, goalText, type GoalAsk } from './goal.js';
 export { pathState, viewOf } from './path-state.js';
 export { runPageOf } from './window-run.js';
+export { hubPool } from './hub-pool.js';
 export {
   PATH_IDS,
   type Capability,

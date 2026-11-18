@@ -458,3 +458,31 @@ describe('the run page', () => {
     });
   });
 });
+
+describe('the pool in Tools', () => {
+  it('is told at once and every 2 s while a window watches it, and not once it stops', async () => {
+    vi.useFakeTimers();
+    try {
+      let reads = 0;
+      const made = hubServices({
+        home,
+        env: {},
+        mcpCommand: [process.execPath, fake, 'http'],
+        policy: policyOf({}, {}),
+        doctor: () => Promise.resolve([]),
+        pool: () => Promise.resolve({ devices: [], read: ++reads }),
+      });
+      services.push(made);
+      const said: Record<string, unknown>[] = [];
+      await made.act({ do: 'pool', watch: true }, (s) => said.push(s));
+      expect(said).toEqual([{ pool: { devices: [], read: 1 } }]);
+      await vi.advanceTimersByTimeAsync(4_100);
+      expect(said).toHaveLength(3);
+      await made.act({ do: 'pool', watch: false }, (s) => said.push(s));
+      await vi.advanceTimersByTimeAsync(6_000);
+      expect([said.length, reads]).toEqual([3, 3]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
