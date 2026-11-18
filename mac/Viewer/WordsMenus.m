@@ -85,7 +85,6 @@ const MVWordRow MVWordTableMenus[] = {
     {"Passed this time.", "Bu kez geçti."},
     {"Failed again.", "Yine başarısız oldu."},
     {"passed", "geçti"},
-    {"flaky", "kararsız"},
     {"not run", "çalışmadı"},
     {"%@ on %@: %@", "%2$@ üzerinde %1$@: %3$@"},
     {"This folder holds:", "Bu klasör şunları tutar:"},
