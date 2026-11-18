@@ -4,8 +4,16 @@ import { meant, plainText, sameContent } from './simtree.js';
 
 type Node = Tree['nodes'][number];
 
-/** A part of the screen by its name, as an answer says it, and a layout's nodes that are not of it. */
-export type Region = { name: string; said: string; rest: (l: Node[]) => Node[] };
+/**
+ * A part of the screen by its name, as an answer says it, the band of the screen it lies in from its top to its bottom,
+ * and a layout's nodes that are not of it.
+ */
+export type Region = {
+  name: string;
+  said: string;
+  band?: readonly [number, number];
+  rest: (l: Node[]) => Node[];
+};
 
 /** No one part under half the screen holds what differs. */
 export const WHOLE: Region = { name: '', said: '', rest: (l) => l };
@@ -56,7 +64,12 @@ export function regionBetween(a: Node[], b: Node[]): Region | undefined {
     if (!view || at(b) < 0 || !sameContent(rest(a), rest(b))) continue;
     const area = (n: Node) => (n.b[2] - n.b[0]) * (n.b[3] - n.b[1]);
     if (area(view) * 2 <= area(screen))
-      return { name, said: saidOf([view], view.b[1], view.b[3]), rest };
+      return {
+        name,
+        said: saidOf([view], view.b[1], view.b[3]),
+        band: [view.b[1], view.b[3]],
+        rest,
+      };
     break;
   }
   const moved = [...inA, ...inB];
@@ -70,6 +83,7 @@ export function regionBetween(a: Node[], b: Node[]): Region | undefined {
   return {
     name: `${[...kinds].sort().join(',')}|${String(top)},${String(bottom)}`,
     said: saidOf(moved, top, bottom),
+    band: [top, bottom],
     rest,
   };
 }
@@ -122,8 +136,18 @@ export class Cycling {
     return true;
   }
 
+  /** The part known to cycle, while it is. */
+  private part(now: number) {
+    return this.known && now - this.knownAt <= KEPT_MS ? this.known : undefined;
+  }
+
   /** A layout's nodes without what the part known to cycle holds. */
   rest(l: Node[], now: number): Node[] {
-    return this.known && now - this.knownAt <= KEPT_MS ? this.known.rest(l) : l;
+    return this.part(now)?.rest(l) ?? l;
+  }
+
+  /** The band of the screen the part known to cycle lies in, from its top to its bottom. */
+  band(now: number) {
+    return this.part(now)?.band;
   }
 }

@@ -1,4 +1,11 @@
-import { onLine, UNCHANGED, type Screen, type ScreenDiff } from '@appdyno/core';
+import {
+  diffScreens,
+  onLine,
+  UNCHANGED,
+  type Screen,
+  type ScreenDiff,
+  type ScreenElement,
+} from '@appdyno/core';
 import { SETTLE_DEFAULT, type ActResult } from '@appdyno/protocol';
 import type { ActionOut } from './schemas.js';
 
@@ -14,6 +21,20 @@ const unsettled = (turning?: string) =>
 export const noChange = (ms: number, watchedMs?: number, earlier = false) =>
   `no change seen in ${ms} ms${watchedMs ? `, and no system alert in ${(watchedMs / 1000).toFixed(1)} s` : ''}${earlier ? ' after the action: the screen changed before it' : ''}; if a slow reaction is expected, use check_element with timeoutMs`;
 export const differs = (d: ScreenDiff) => d.added.length + d.removed.length + d.changed.length > 0;
+
+/**
+ * Whether the screen changed from `a` to `b` beside `band`, from its top to its bottom, where a part that moves by
+ * itself lies, as a carousel: what lies within it changes with nothing done at all.
+ */
+export const changedBeside = (
+  a: ScreenElement[],
+  b: ScreenElement[],
+  band?: readonly [number, number],
+) => {
+  const beside = (l: ScreenElement[]) =>
+    band ? l.filter((e) => e.rect.y < band[0] || e.rect.y + e.rect.height > band[1]) : l;
+  return differs(diffScreens(beside(a), beside(b)));
+};
 
 /** What is known to keep a screen busy: the agent's own reasons, the wait its settle took, a spinner on the screen. */
 export function busyReasons(r: ActResult | undefined, screen: Screen): string[] {

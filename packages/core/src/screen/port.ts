@@ -74,6 +74,11 @@ export type Settling = {
    * to be no reason to wait, as a carousel: that part, as an answer names it; else undefined.
    */
   moving(prev: Tree, next: Tree, readAt: number, now: number): string | undefined;
+  /**
+   * The band of the screen, from its top to its bottom, that the part `moving` named lies in, while it is known: what
+   * changes there changes by itself, so a link's answer compares the screens beside it.
+   */
+  band?(): readonly [number, number] | undefined;
 };
 
 /** What makes a tree a screen: its platform's rules, and the app it is read for. */

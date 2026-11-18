@@ -171,6 +171,73 @@ describe('changed', () => {
     expect(r.text).not.toContain('the screen may still be changing');
   });
 
+  it('says sent for a link onto a carousel the app did not take, and opened for one it took', async () => {
+    /** Slides at y 150-190, elsewhere at every read, which the platform knows to move from the fourth read on. */
+    const carousel = (taken: boolean) => {
+      const device = new FakeDevice();
+      const shown = device.current.bind(device);
+      let reads = 0;
+      let linked = false;
+      device.openUrl = () => Promise.resolve(void (linked = taken));
+      device.current = () => {
+        const t = shown();
+        const x = (reads++ * 37) % 600;
+        t.nodes.push({
+          p: 0,
+          w: 0,
+          c: 'android.widget.Button',
+          id: 'promo',
+          t: 'Kampanya',
+          b: [x, 150, x + 180, 190],
+          f: 17,
+        });
+        if (linked)
+          t.nodes.push({
+            p: 0,
+            w: 0,
+            c: 'android.widget.TextView',
+            t: 'Sipariş 42',
+            b: [0, 900, 1080, 1000],
+            f: 17,
+          });
+        return { ...t, hash: `${t.hash}+${String(reads)}` };
+      };
+      Object.assign(device, {
+        platformScreen: {
+          ...device.platformScreen,
+          settling: () => ({
+            turning: () => undefined,
+            moving: () => (reads > 3 ? 'promo at y 150-190' : undefined),
+            band: () => [150, 190],
+          }),
+        },
+      });
+      return connect(device);
+    };
+    const sent = await (await carousel(false)).call('open_link', { url: 'https://example.test/' });
+    // the slides moved, and are listed with the screen: the link changed nothing beside them
+    const screen = [
+      'foreground: dev.app',
+      '4 elements: ref role "label" x,y flags',
+      '@qnpy text "Ana sayfa" 540,150',
+      '@34wz button "Form" 540,350 clickable',
+      '@ytc6 button "İzin" 540,550 clickable',
+      '@lr71 button "Kampanya" 349,170',
+    ];
+    expect(sent.text).toBe(
+      ['sent https://example.test/ (moving: promo at y 150-190)', ...screen].join('\n'),
+    );
+    expect(sent.structuredContent).toMatchObject({ settled: true, changed: true });
+    const opened = await (await carousel(true)).call('open_link', { url: 'https://example.test/' });
+    expect(opened.text.split('\n')).toEqual([
+      'opened https://example.test/ (moving: promo at y 150-190)',
+      'foreground: dev.app',
+      '5 elements: ref role "label" x,y flags',
+      ...screen.slice(2),
+      '@j1ib text "Sipariş 42" 540,950',
+    ]);
+  });
+
   it('says the spinner that kept a launch from settling, in no more words than it said before', async () => {
     /** A launch whose screen shows a spinner that never stops, as the platform tells it, or as it did not. */
     const turning = async (said: string | undefined) => {

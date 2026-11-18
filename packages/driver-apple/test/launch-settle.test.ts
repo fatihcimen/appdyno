@@ -25,7 +25,7 @@ const logo = (at: number): RawAx => ({
 });
 
 /** A launch's or a link's settle on the screens `at` gives from its start, as `launch_app` waits. */
-const settleOn = (at: (ms: number) => Tree, maxMs = 3_000) => {
+const settleOn = (at: (ms: number) => Tree, maxMs = 3_000, settling = launchSettling()) => {
   const start = Date.now();
   return settleBy(
     () => {
@@ -35,7 +35,7 @@ const settleOn = (at: (ms: number) => Tree, maxMs = 3_000) => {
     200,
     maxMs,
     undefined,
-    launchSettling(),
+    settling,
   );
 };
 
@@ -50,6 +50,19 @@ describe('a launch onto a screen that keeps moving', () => {
       expect(r.moving).toBe('slide at y 100-140');
       // the screen it answers with is the newest read, the slides where they are now
       expect(r.screen.tree.nodes.filter((n) => n.id === 'slide')).toHaveLength(3);
+    }),
+  );
+
+  it(
+    'gives the band of the screen the slides lie in, and none where nothing moved by itself',
+    fakeTimed(async () => {
+      const settling = launchSettling();
+      const r = await settleOn((ms) => read(...slides(ms), cell('A', 300)), 3_000, settling);
+      expect(r.moving).toBe('slide at y 100-140');
+      expect(settling.band?.()).toEqual([100, 140]);
+      const still = launchSettling();
+      await settleOn(() => read(cell('A', 300)), 3_000, still);
+      expect(still.band?.()).toBeUndefined();
     }),
   );
 

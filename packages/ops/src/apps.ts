@@ -1,5 +1,4 @@
 import {
-  diffScreens,
   fold,
   INSTALLED_APPS,
   must,
@@ -10,7 +9,7 @@ import {
 } from '@appdyno/core';
 import { DeviceError } from '@appdyno/protocol';
 import { z } from 'zod';
-import { differs } from './answer-summary.js';
+import { changedBeside } from './answer-summary.js';
 import { type Answers, type ReadMode } from './answers.js';
 import { systemAsks } from './noticed.js';
 import type { ServerContext } from './context.js';
@@ -118,15 +117,15 @@ const LINK_SETTLE_MS = 5_000;
 /**
  * What a link did, by the screen it left: iOS asks before a scheme first opens an app, and nothing opens until then.
  * `answered`: the app whose "Open in …?" the device answered on the way. `before`: the screen before a link held to
- * the app, where one that changed nothing on it is not said opened, answered or not, and the answer says no change was
- * seen.
+ * the app, where one that changed nothing on it is not said opened, answered or not. A part the settle found moving by
+ * itself, as a carousel, changes with no link taken: only a change beside it counts.
  */
 const linkSaid =
   (s: Session, href: string, answered?: string, notIn?: string, before?: Screen) =>
   (screen: Screen | undefined) => {
     const asks = screen && s.device.platformScreen.systemAlert(screen.tree, screen.elements);
     if (asks) return `sent ${href}, and ${systemAsks(asks)}`;
-    const same = before && screen && !differs(diffScreens(before.list, screen.list));
+    const same = before && screen && !changedBeside(before.list, screen.list, s.lastSettle.band);
     return `${same ? 'sent' : 'opened'} ${href}${notIn ? ` in another app: ${notIn} does not open it` : ''}${answered ? `, answering the system's "Open in …?" for ${answered} on the way` : ''}`;
   };
 

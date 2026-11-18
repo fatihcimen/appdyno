@@ -27,6 +27,7 @@ export const nodesBusy = (t: Tree) => spinnerOf(t) !== undefined;
  * A launch's or a link's settle on iOS: a spinner holds it, and a part of the new screen that moves under itself alone,
  * as a carousel does, holds it no longer once its reads have seen it do so for CYCLE_MS. What it learns goes with it,
  * well within the 5 s a launch may teach for: a splash teaches no tap, whose settle learns by the rule for actions.
+ * The band the part lies in is what a link's answer compares the screens beside.
  */
 export function launchSettling(): Settling {
   const cycling = new Cycling();
@@ -37,6 +38,7 @@ export function launchSettling(): Settling {
       // a change of the whole screen is shown too: it ends what was moving
       return region && cycling.same(region, true, readAt, now) ? region.said : undefined;
     },
+    band: () => cycling.band(Date.now()),
   };
 }
 

@@ -88,14 +88,25 @@ export class Session {
     );
   }
 
-  /** What the last settle named beside its screen, as `settleBy` does: what kept moving by itself, or turning. */
-  lastSettle: { moving?: string | undefined; turning?: string | undefined } = {};
+  /**
+   * What the last settle named beside its screen, as `settleBy` does: what kept moving by itself, and the band of the
+   * screen it lies in; or the spinner that kept turning.
+   */
+  lastSettle: {
+    moving?: string | undefined;
+    band?: readonly [number, number] | undefined;
+    turning?: string | undefined;
+  } = {};
 
   /** This session's reads until the layout has held for `quietMs`, at most `maxMs`, by the platform's word: see `settleBy`. */
   async settle(quietMs: number, maxMs: number) {
     const settling = this.device.platformScreen.settling?.();
     const r = await settleBy(() => this.read(), quietMs, maxMs, undefined, settling);
-    this.lastSettle = { moving: r.moving, turning: r.turning };
+    this.lastSettle = {
+      moving: r.moving,
+      band: r.moving === undefined ? undefined : settling?.band?.(),
+      turning: r.turning,
+    };
     return r;
   }
 
