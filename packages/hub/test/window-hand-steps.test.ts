@@ -1,9 +1,11 @@
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import type { DeviceEvents } from '@appdyno/core';
+import type { DeviceEvents, NetworkControl, NetworkHandle } from '@appdyno/core';
 import { parseFlow } from '@appdyno/flows';
+import { captures } from '@appdyno/ops';
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { windowNetwork } from '../src/window-network.js';
 import { windowSends } from '../src/window-sends.js';
 import { FORM_BUTTON, setup } from './window-setup.js';
 
@@ -46,6 +48,50 @@ describe('what a person does by hand while a window records, beyond a touch on t
       'type "ada" replace',
       'push alert title="Order 42"',
     ]);
+  });
+
+  it("writes a rule the Network pane adds after what was being typed, as an agent's same call", async () => {
+    const t = setup();
+    const told: NetworkControl[] = [];
+    Object.assign(t.device, {
+      network: {
+        paths: () => Promise.resolve([{ via: 'probe', sees: 'the requests' }]),
+        start: () => Promise.resolve<NetworkHandle>({ via: 'probe' }),
+        read: () => Promise.resolve({ entries: [] }),
+        stop: () => Promise.resolve({ entries: [] }),
+        control: (_: NetworkHandle, c: NetworkControl) => void told.push(c),
+      },
+    });
+    captures.write(t.device.serial, {
+      via: 'probe',
+      since: Date.now(),
+      handle: { via: 'probe', app: 'dev.app' },
+    });
+    const sends = windowSends(t.ctx, t.device, () => ({ tell: () => undefined }), t.flow.inOrder);
+    const pane = windowNetwork(
+      t.device,
+      t.ctx.policy,
+      () => ({ tell: () => undefined }),
+      sends.call,
+      {
+        recording: t.flow.recording,
+        measuring: () => false,
+        inOrder: t.flow.inOrder,
+      },
+    );
+    t.device.screen = 'login';
+    await t.toggle();
+    await t.click(540, 150);
+    await t.type('ada');
+    pane.onWindow({ op: 'control', name: 'networkRuleSave', rule: 'a.test/x status=503' });
+    await vi.waitFor(() => expect(t.lines().at(-1)).toBe('mock "a.test/x" status=503'));
+    expect(t.lines()).toEqual([
+      'launch',
+      'tap id=user',
+      'type "ada" replace',
+      'mock "a.test/x" status=503',
+    ]);
+    expect(told.at(-1)?.rules).toHaveLength(1);
   });
 
   it('writes a turn by the window as the orientation it came to, and only once it held', async () => {

@@ -20,15 +20,27 @@ export function windowNetwork(
   policy: Policy,
   session: () => Pick<WindowSession, 'tell'>,
   call: Call,
-  o: { recording(): boolean; measuring(): boolean },
+  o: {
+    recording(): boolean;
+    measuring(): boolean;
+    /** A change a recording writes, in turn with what it writes, as the same call of an agent's is. */
+    inOrder?: <T>(work: () => Promise<T>) => Promise<T>;
+  },
 ) {
   const { serial } = device;
   let wanted = false;
   const tell = (m: ViewerTold<'network'>) => session().tell({ op: 'network', ...m });
   const answer = (m: Record<string, unknown>) =>
     session().tell({ op: 'answer', name: 'network', ...m });
-  const op = (args: Record<string, unknown>) =>
+  const read = (args: Record<string, unknown>) =>
     call('network', 'capture_network', { ...args, limit: MOST });
+  // what changes the capture lands in a recording where the person made it; a read writes nothing, and waits on nothing
+  const op = (args: Record<string, unknown>) =>
+    args.action === 'read' ||
+    (args.action === 'mock' && Object.keys(args).length === 1) ||
+    !o.inOrder
+      ? read(args)
+      : o.inOrder(() => read(args));
 
   const held = heldBy(serial, op);
   const capture = paneCapture(device, held, tell, answer, op, {

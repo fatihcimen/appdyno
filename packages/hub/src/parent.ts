@@ -135,6 +135,7 @@ export class Parent {
     const network = windowNetwork(device, this.ctx.policy, () => session, sends.call, {
       recording: flow.recording,
       measuring: controls.measuring,
+      inOrder: flow.inOrder,
     });
     const naming = windowNaming(this.ctx, device, () => session, flow.inOrder);
     /** Each part takes what is its own, and the controls what is left. */
