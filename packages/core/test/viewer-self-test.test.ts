@@ -10,6 +10,9 @@ describe('the viewer, compiled by its first-use path', () => {
   it('has no test in what a person runs, and nothing of it in what is published', () => {
     expect(readFileSync(built.binary).includes('--selftest')).toBe(false);
     expect(readFileSync(built.binary).includes('--encode')).toBe(false);
+    // what a test run times is in the test build alone
+    expect(readFileSync(built.binary).includes('APPDYNO_VIEWER_PROBE')).toBe(false);
+    expect(readFileSync(built.testBinary).includes('APPDYNO_VIEWER_PROBE')).toBe(true);
     expect(readFileSync(built.testBinary).includes('--selftest')).toBe(true);
     expect(readdirSync(VIEWER).filter((f) => VIEWER_TEST_FILES.test(f)).length).toBeGreaterThan(5);
   });

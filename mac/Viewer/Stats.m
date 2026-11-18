@@ -87,6 +87,7 @@ static int openDescriptors(void) {
     _quietBytes = _quietBytes > 0 ? _quietBytes * 0.9 + bytes * 0.1 : bytes;
   }
   os_unfair_lock_unlock(&_lock);
+  MV_PROBE(if (markedAt > 0) MVProbeMarked(self));
   if (markedAt > 0) MVEmit(self.stage ? @{@"op": @"marked", @"ms": @(round((now - markedAt) * 10) / 10), @"stage": self.stage} : @{@"op": @"marked", @"ms": @(round((now - markedAt) * 10) / 10)});
 }
 

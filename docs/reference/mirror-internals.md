@@ -174,6 +174,8 @@ What an encoder publishes of itself could not decide this: scaled as Android sca
 iOS, reads the screen before it touches, and says each target's verdict with the host's load beside it. All figures are the time a frame reaches this Mac,
 not the time it shows on the phone's glass. A miss above load 60 says "run it later". The numbers are in [Mirror](perf-evidence.md#mirror), on the page of how the measures were validated.
 
+What the window does with a frame on this Mac is timed by a test build of the viewer. `APPDYNO_VIEWER_PROBE` names a file, and each frame goes in it with when its source handed it over, when the main thread gave it to the layer and the tick of the display that took it, beside the main thread's passes of 17 ms or more, each touch, key or button the window sent, and each poke from its start to the tick after the window was drawn again. A build a person runs has none of it: each call compiles to nothing there, and a test holds that the name is not in it. With `--probe <file>` the bench runs that build in a window kept behind, clicks through the window as a person does, and reads the file back. The tick is the display's, so what it says ends where the glass begins.
+
 ## Looking at a window
 
 A viewer kept behind, or with no window at all, copies to a board of its own, `dev.appdyno.behind`, as this Mac's pasteboard is a person's. `packages/core/test/viewer-behind.test.ts` reads the Mac's own count around a copy, and the viewer's self test around all it does.

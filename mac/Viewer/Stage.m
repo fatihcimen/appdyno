@@ -251,10 +251,12 @@
 
 - (void)source:(id)from surface:(IOSurfaceRef)surface {
   id held = (__bridge id)surface;
+  MV_PROBE(double handed = MVNowMs());
   dispatch_async(dispatch_get_main_queue(), ^{
     if (![self isCurrent:from]) return;
     [self->_window showSurface:(__bridge IOSurfaceRef)held];
     [self->_stats shown];
+    MV_PROBE(MVProbeShown(self->_stats, NULL, handed));
     CVPixelBufferRef image = NULL;
     if (self->_watch && CVPixelBufferCreateWithIOSurface(NULL, (__bridge IOSurfaceRef)held, NULL, &image) == kCVReturnSuccess) {
       [self watchImage:image];
@@ -265,10 +267,12 @@
 
 - (void)source:(id)from image:(CVImageBufferRef)image {
   CVBufferRetain(image);
+  MV_PROBE(double handed = MVNowMs());
   dispatch_async(dispatch_get_main_queue(), ^{
     if ([self isCurrent:from]) {
       if (self->_window) self->_stats.layer = [self->_window showImage:image] ? @"ok" : @"failed";
       [self->_stats shown];
+      MV_PROBE(MVProbeShown(self->_stats, image, handed));
       if (self->_watch) [self watchImage:image];
     }
     CVBufferRelease(image);

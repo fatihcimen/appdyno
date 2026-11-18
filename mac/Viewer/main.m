@@ -43,6 +43,7 @@ void MVTapEmits(void (^_Nullable tap)(NSDictionary *message)) {
 
 void MVEmit(NSDictionary *message) {
 #ifdef MV_SELFTEST
+  MVProbeEmitted(message);
   if (gEmitTap && !message[@"check"]) return gEmitTap(message);
 #endif
   NSData *line = [NSJSONSerialization dataWithJSONObject:message options:0 error:NULL];
@@ -187,6 +188,7 @@ NSDictionary<NSString *, Class> *MVSourceClasses(void) {
 }
 
 - (void)handle:(NSString *)op message:(NSDictionary *)m {
+  MV_PROBE(if ([op isEqual:@"poke"]) MVProbeAction(m, MVNowMs()));
   NSString *name = m[@"stage"];
   if (_hub && !name) return [self handleHub:op message:m];
   MVStage *stage = [self stageNamed:name];
@@ -256,6 +258,7 @@ int main(__unused int argc, __unused char **argv) {
       }
       CFRelease(session);
     }
+    MV_PROBE(MVProbeStart());
     MVEmit(@{@"op": @"ready"});
     [NSThread detachNewThreadWithBlock:^{
       readParent(app);
@@ -277,6 +280,7 @@ int main(__unused int argc, __unused char **argv) {
       app.poses = ![args containsObject:@"--not-key"];
     }
     if ([args containsObject:@"--hub"]) [app openHub:[args containsObject:@"--focus"]];
+    MV_PROBE(MVProbeAction(@"open", MVNowMs()));
     [application run];
   }
   return 0;

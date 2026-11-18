@@ -312,6 +312,7 @@ static NSString *askAdb(int fd, NSString *request) {
       } else if (head[4] == kFrameVideo && length >= kVideoHeader) {
         double capture = _haveOffset ? MVNowMs() - (big64(buffer) / 1000.0 - _offsetMs) : -1;
         [sink.stats arrived:length - kVideoHeader captureMs:capture];
+        MV_PROBE(MVProbeArrived(sink.stats, big64(buffer) / 1000.0, capture));
         if (_hidden && !_decoder.recorder) [sink.stats dropped:1];
         else {
           _decoder.capturedMs = big64(buffer) / 1000.0;

@@ -49,6 +49,25 @@ NSString *_Nullable MVStageOf(NSView *_Nullable view);
 - (NSDictionary *)report;
 @end
 
+#ifdef MV_SELFTEST
+/// What a test run times in a real window, to the file APPDYNO_VIEWER_PROBE names: nothing without it, and nothing of it
+/// in a build a person runs, where each MV_PROBE is no code at all.
+void MVProbeStart(void);
+/// A stream's frame in from the device, by the device's capture time, which its decoded picture carries.
+void MVProbeArrived(MVStats *stats, double capturedMs, double captureLatencyMs);
+/// A frame given to the window's layer; `handedMs` is when its source gave it, before the main thread had it.
+void MVProbeShown(MVStats *stats, CVImageBufferRef _Nullable image, double handedMs);
+/// The frame `mark` waited for arrived.
+void MVProbeMarked(MVStats *stats);
+/// A line to the parent: a touch, a key or a button is a person's input.
+void MVProbeEmitted(NSDictionary *message);
+/// Something done to the window, a poke's order or a name, from `sinceMs` to the display's tick after it is drawn again.
+void MVProbeAction(id what, double sinceMs);
+#define MV_PROBE(...) __VA_ARGS__
+#else
+#define MV_PROBE(...)
+#endif
+
 /// Where a source gives what it has. Any thread; `from` lets a detached source's late calls be ignored.
 @protocol MVSink <NSObject>
 @property(readonly) MVStats *stats;

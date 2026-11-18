@@ -1,0 +1,152 @@
+// What a test build's viewer timed (APPDYNO_VIEWER_PROBE, mac/Viewer/SelfTestProbe.m), read back for a span of a
+// run: frames from the Mac's hand-off to the display's tick, a person's click to the frame it changed on the glass,
+// the main thread's stalls, and actions on the window. Times are on the viewer's clock, which is this process's
+// `process.hrtime`.
+import { readFileSync } from 'node:fs';
+
+/** The clock the viewer's lines are on. */
+export const nowMs = () => Number(process.hrtime.bigint()) / 1e6;
+
+/**
+ * @param {number[]} values
+ * @param {number} p
+ */
+const at = (values, p) => {
+  const sorted = [...values].sort((a, b) => a - b);
+  return sorted.length
+    ? Math.round(
+        /** @type {number} */ (sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * p))]) *
+          10,
+      ) / 10
+    : -1;
+};
+
+/** @param {number[]} values */
+export const spread = (values) => ({
+  n: values.length,
+  p50: at(values, 0.5),
+  p95: at(values, 0.95),
+  max: at(values, 1),
+});
+
+/**
+ * A line of the probe, by its kind `e`: each kind has the fields its comment in SelfTestProbe.m names; a frame that is no
+ * stream's has `in` and `cap` of -1.
+ * @typedef {{ e: string; st: string; at: number; h: number; sh: number; c: number; t: number; v: number;
+ *   sup: boolean; in: number; cap: number; n: number; ms: number; w?: unknown }} Line
+ */
+
+/** @param {string} file */
+export const readProbe = (file) =>
+  readFileSync(file, 'utf8')
+    .split('\n')
+    .filter(Boolean)
+    .map((l) => {
+      /** @type {unknown} */
+      const line = JSON.parse(l);
+      return /** @type {Line} */ ({
+        in: -1,
+        cap: -1,
+        sup: false,
+        .../** @type {Partial<Line>} */ (line),
+      });
+    });
+
+/**
+ * The time between frames on the glass, each device's apart.
+ * @param {Line[]} shown
+ */
+const gapsOf = (shown) => {
+  /** @type {Map<string, number>} */
+  const last = new Map();
+  const gaps = [];
+  for (const l of shown) {
+    const before = last.get(l.st);
+    if (before !== undefined) gaps.push(l.v - before);
+    last.set(l.st, l.v);
+  }
+  return gaps;
+};
+
+/** Two 60 Hz frames: a frame later than this after the Mac had it is a frame a person sees late. */
+const LATE_MS = 33.4;
+
+/**
+ * Frames between `from` and `to`, with what became of them.
+ * @param {Line[]} lines
+ * @param {number} from
+ * @param {number} to
+ */
+export function frames(lines, from, to) {
+  const all = lines.filter((l) => l.e === 'f' && l.h >= from && l.h < to);
+  const shown = all.filter((l) => !l.sup);
+  const seconds = (to - from) / 1000;
+  const glass = shown.map((l) => l.v - l.h);
+  const streamed = shown.filter((l) => l.in >= 0);
+  const ticks = lines.filter((l) => l.e === 'hz' && l.at >= from && l.at < to).map((l) => l.n);
+  return {
+    handed: all.length,
+    perSecond: Math.round((shown.length / seconds) * 10) / 10,
+    /** given to the layer and never on the glass: a later one took its tick */
+    superseded: all.length - shown.length,
+    late: glass.filter((ms) => ms > LATE_MS).length,
+    /** the Mac had it, to the tick that shows it */
+    toGlass: spread(glass),
+    /** of which the main thread's wait to take it, and the wait for a tick once it was committed */
+    toMain: spread(shown.map((l) => l.sh - l.h)),
+    toTick: spread(shown.map((l) => l.t - l.h)),
+    /** between one frame on the glass and the next, for a device: a hole is a frame a person misses */
+    glassGaps: spread(gapsOf(shown)),
+    /** a stream's: arrival on the Mac, and the device's capture, to the glass */
+    arrivalToGlass: spread(streamed.map((l) => l.v - l.in)),
+    deviceToGlass: spread(streamed.filter((l) => l.cap >= 0).map((l) => l.cap + l.v - l.in)),
+    displayHz: ticks.length ? at(ticks, 0.5) : -1,
+  };
+}
+
+/**
+ * The main thread awake at once, between `from` and `to`.
+ * @param {Line[]} lines
+ * @param {number} from
+ * @param {number} to
+ */
+export function stalls(lines, from, to) {
+  const spans = lines.filter((l) => l.e === 'busy' && l.at >= from && l.at < to).map((l) => l.ms);
+  return {
+    over50: spans.filter((ms) => ms > 50).length,
+    over100: spans.filter((ms) => ms > 100).length,
+    over250: spans.filter((ms) => ms > 250).length,
+    longest: Math.round(Math.max(0, ...spans)),
+  };
+}
+
+/**
+ * Each click or key the window sent, to the first frame after it that `mark` was answered by, on the glass.
+ * @param {Line[]} lines
+ * @param {number} from
+ * @param {number} to
+ */
+export function inputs(lines, from, to) {
+  const marks = lines.filter((l) => l.e === 'mk' && l.at >= from && l.at < to);
+  const sent = lines.filter((l) => l.e === 'in');
+  const shown = lines.filter((l) => l.e === 'f' && !l.sup);
+  const toArrival = [];
+  const toGlass = [];
+  for (const m of marks) {
+    const input = sent.findLast((l) => l.at <= m.at && l.st === m.st);
+    const frame = shown.find((l) => l.st === m.st && l.h >= m.at);
+    if (!input) continue;
+    toArrival.push(m.at - input.at);
+    if (frame) toGlass.push(frame.v - input.at);
+  }
+  return { toArrival: spread(toArrival), toGlass: spread(toGlass) };
+}
+
+/**
+ * Actions on the window: from each start to the tick after the window was drawn again.
+ * @param {Line[]} lines
+ */
+export const actions = (lines) =>
+  lines
+    .filter((l) => l.e === 'ui')
+    .map((l) => ({ what: l.w, ms: Math.round((l.v - l.at) * 10) / 10, at: l.at }));

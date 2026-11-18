@@ -5,6 +5,9 @@
 //
 // Usage: node scripts/mirror-bench.mjs <device> [--seconds 12] [--taps 10] [--out file] [--window] [--wifi] [--max-size lines]
 //        node scripts/mirror-bench.mjs <device> --soak <minutes>
+//        node scripts/mirror-bench.mjs <device> --probe <file>
+// With --probe the window is the test build's, kept behind, which writes what it timed to the file: touches go through
+// the window as a person's clicks do, and each figure is also taken to the display's tick (mirror-bench-probe.mjs).
 // A soak holds a stream and touches the screen now and then: its memory and descriptors must stay flat, and
 // frames must still move at its end.
 // Build first. No device is ever a default.
@@ -13,7 +16,15 @@ import { writeFileSync } from 'node:fs';
 import { loadavg } from 'node:os';
 import { parseArgs } from 'node:util';
 import { byMinute, quietAndBusy } from './mirror-bench-minutes.mjs';
-import { MirrorSession, must, startViewer, ViewerProcess, viewerBinary } from '@appdyno/core';
+import { frames, inputs, nowMs, readProbe, stalls } from './mirror-bench-probe.mjs';
+import {
+  MirrorSession,
+  must,
+  startViewer,
+  ViewerProcess,
+  viewerBinary,
+  viewerTestBinary,
+} from '@appdyno/core';
 import { Adb, AndroidDevice } from '@appdyno/driver-android';
 import { IosPhoneDevice, IosSimulatorDevice } from '@appdyno/driver-apple';
 
@@ -27,6 +38,9 @@ const { values, positionals } = parseArgs({
     wifi: { type: 'boolean', default: false },
     soak: { type: 'string' },
     'max-size': { type: 'string' },
+    probe: { type: 'string' },
+    // an iPhone with no fixture: flicks between its home screen's pages, there and back, and nothing opened
+    home: { type: 'boolean', default: false },
   },
 });
 const serial = positionals[0];
@@ -86,9 +100,15 @@ let lastStats;
 const session = new MirrorSession({
   mirror: device.mirror,
   // a real window stays behind the others, on a Mac someone is using
-  viewer: values.window
-    ? async () => new ViewerProcess(await viewerBinary(), ['--behind'])
-    : startViewer(true),
+  viewer: values.probe
+    ? async () =>
+        new ViewerProcess(await viewerTestBinary(), ['--behind'], {
+          ...process.env,
+          APPDYNO_VIEWER_PROBE: must(values.probe, 'the probe file'),
+        })
+    : values.window
+      ? async () => new ViewerProcess(await viewerBinary(), ['--behind'])
+      : startViewer(true),
   options: { quality: 'auto', ...(values.wifi && { wifi: true }) },
   title: `bench ${serial}`,
   onChange: (s) => {
@@ -216,6 +236,7 @@ const showOnIphone = async (screen, wanted) => {
 const isRow = (e) => e.id === 'row_name';
 
 async function prepareIphone() {
+  if (values.home) return { on: 'the home screen' };
   await showOnIphone('list', isRow);
   return { on: 'the fixture list' };
 }
@@ -225,6 +246,11 @@ async function prepareIphone() {
  * @param {number} y
  */
 const tapAt = (x, y) => {
+  // a click on the window, as a person's goes
+  if (values.probe) {
+    session.tell({ op: 'poke', x, y });
+    return;
+  }
   session.send({ kind: 'touch', p: 0, x, y });
   session.send({ kind: 'touch', p: 2, x, y });
 };
@@ -239,6 +265,16 @@ const drag = async () => {
   const steps = 24;
   const [from, to] = dragUp ? [0.8, 0.2] : [0.2, 0.8];
   dragUp = !dragUp;
+  if (values.home) {
+    session.tell({ op: 'poke', x: from, y: 0.5, x2: to, y2: 0.5, seconds: 0.25 });
+    await pause(250);
+    return;
+  }
+  if (values.probe) {
+    session.tell({ op: 'poke', x, y: from, x2: x, y2: to, seconds: (steps * 16) / 1000 });
+    await pause(steps * 16);
+    return;
+  }
   session.send({ kind: 'touch', p: 0, x, y: from });
   for (let i = 1; i <= steps; i++) {
     session.send({ kind: 'touch', p: 1, x, y: from + ((to - from) * i) / steps });
@@ -340,7 +376,9 @@ note('picture', `${picture.w}x${picture.h} ${picture.codec}`);
 
 // the viewer on a still screen, after what starting it cost has passed
 await pause(3_000);
+const stillFrom = nowMs();
 const quiet = await during(5_000);
+const stillTo = nowMs();
 const cpu = median(quiet.map((n) => Number(n.cpu)));
 const cpuLimit = isIphone ? 10 : 2;
 note('still screen, viewer CPU', `${cpu} % of a core`, `<= ${cpuLimit}`, cpu <= cpuLimit);
@@ -362,7 +400,7 @@ await settled().catch(() =>
 
 if (values.soak) {
   // the heaviest a phone sends: nothing touches it, and a held stream was seen to keep it awake
-  if (isIphone) await showOnIphone('noise');
+  if (isIphone && !values.home) await showOnIphone('noise');
   const act = async () => {
     if (button) tapAt(button.x, button.y);
     else if (isUdid) await drag();
@@ -418,6 +456,7 @@ if (values.soak) {
 }
 
 // touch to first changed frame: from a still screen, so that the next frame is the touch's own
+const touchesFrom = nowMs();
 const touches = [];
 for (let i = 0; i < TAPS; i++) {
   await settled();
@@ -437,9 +476,11 @@ note(
 );
 
 // frames per second while it moves: on Android the animation is kept going, so that every second is motion
-if (isIphone) await showOnIphone('noise');
+if (isIphone && !values.home) await showOnIphone('noise');
 await settled();
+const touchesTo = nowMs();
 const moved = [];
+const movingFrom = nowMs();
 const guestBefore = kind === 'emulator' ? await guestFrames() : 0;
 const start = Date.now();
 while (Date.now() - start < SECONDS * 1000) {
@@ -507,6 +548,61 @@ note(
   `${String(fullSeconds.at(-1)?.source)} ${String(fullSeconds.at(-1)?.mode)}, ${String(fullSeconds.at(-1)?.decoder)}`,
 );
 note('inputs', `${session.status.inputFailed} failed, ${session.status.inputDropped} moves merged`);
+
+if (values.probe) {
+  const movingTo = nowMs();
+  const lines = readProbe(values.probe);
+  const f = frames(lines, movingFrom, movingTo);
+  note('probe: display ticks/s', f.displayHz);
+  note('probe: frames on the glass/s while moving', f.perSecond);
+  note(
+    'probe: handed, superseded, late (> 33 ms to the glass)',
+    `${f.handed}, ${f.superseded}, ${f.late}`,
+  );
+  note(
+    'probe: Mac to the glass, p50/p95/max ms',
+    `${f.toGlass.p50}/${f.toGlass.p95}/${f.toGlass.max}`,
+  );
+  note(
+    'probe: of which waiting for the main thread',
+    `${f.toMain.p50}/${f.toMain.p95}/${f.toMain.max}`,
+  );
+  note('probe: of which waiting for a tick', `${f.toTick.p50}/${f.toTick.p95}/${f.toTick.max}`);
+  note(
+    'probe: between frames on the glass',
+    `${f.glassGaps.p50}/${f.glassGaps.p95}/${f.glassGaps.max}`,
+  );
+  if (f.arrivalToGlass.n) {
+    note(
+      'probe: arrival to the glass',
+      `${f.arrivalToGlass.p50}/${f.arrivalToGlass.p95}/${f.arrivalToGlass.max}`,
+    );
+    note(
+      'probe: device to the glass',
+      `${f.deviceToGlass.p50}/${f.deviceToGlass.p95}/${f.deviceToGlass.max}`,
+    );
+  }
+  const clicks = inputs(lines, touchesFrom, touchesTo);
+  note(
+    'probe: click to arrival, p50/p95',
+    `${clicks.toArrival.p50}/${clicks.toArrival.p95} (${clicks.toArrival.n})`,
+  );
+  note(
+    'probe: click to the glass, p50/p95',
+    `${clicks.toGlass.p50}/${clicks.toGlass.p95} (${clicks.toGlass.n})`,
+  );
+  for (const [name, from, to] of /** @type {const} */ ([
+    ['still', stillFrom, stillTo],
+    ['touches', touchesFrom, touchesTo],
+    ['moving', movingFrom, movingTo],
+  ])) {
+    const s = stalls(lines, from, to);
+    note(
+      `probe: main thread stalls, ${name}`,
+      `${s.over50} > 50 ms, ${s.over100} > 100, ${s.over250} > 250, longest ${s.longest}`,
+    );
+  }
+}
 
 await finish('the bench ended');
 if (values.out) writeFileSync(values.out, JSON.stringify(result, null, 2));

@@ -174,6 +174,8 @@ Bir kodlayıcının kendisi hakkında yayımladıkları buna karar veremezdi: An
 listeyi çalıştırır, dokunmadan önce ekranı okur ve her hedefin kararını host'un yükü yanında söyler. Bütün değerler bir karenin bu Mac'e ulaştığı
 zamandır, telefonun camında göründüğü zaman değil. 60 yükünün üstündeki bir ıskalama "run it later" der. Sayılar, ölçümlerin nasıl doğrulandığını anlatan sayfadaki [Yansıtma](perf-evidence.tr.md#yansıtma) bölümündedir.
 
+Pencerenin bu Mac'te bir kareyle yaptığını görüntüleyicinin bir test build'i ölçer. `APPDYNO_VIEWER_PROBE` bir dosya adı verir ve her kare oraya, kaynağının onu ne zaman verdiği, ana iş parçacığının onu katmana ne zaman verdiği ve onu alan ekran tıkı ile yazılır; yanında ana iş parçacığının 17 ms ve üstü geçişleri, pencerenin gönderdiği her dokunuş, tuş ya da düğme ve her poke'un başlangıcından pencere yeniden çizildikten sonraki tıka kadarki süresi. Bir kişinin çalıştırdığı build'de bunların hiçbiri yoktur: orada her çağrı hiçbir koda derlenmez ve bir test adın orada olmadığını tutar. `--probe <file>` ile bench bu build'i arkada tutulan bir pencerede çalıştırır, pencere üzerinden bir kişinin yaptığı gibi tıklar ve dosyayı geri okur. Tık ekranındır; söylediği, camın başladığı yerde biter.
+
 ## Bir pencereye bakmak
 
 Arkada tutulan ya da hiç penceresi olmayan bir görüntüleyici kendine ait bir panoya, `dev.appdyno.behind`'a kopyalar, çünkü bu Mac'in panosu bir kişinindir. `packages/core/test/viewer-behind.test.ts`, bir kopyalamanın öncesinde ve sonrasında Mac'in kendi sayacını okur; görüntüleyicinin öz testi de yaptığı her şeyin çevresinde.
