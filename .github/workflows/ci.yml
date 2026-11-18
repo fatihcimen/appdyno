@@ -131,6 +131,13 @@ jobs:
           echo "$(nproc) cores, $(free -g | awk '/Mem/ { print $2 }') GB"
           ps --version
           for c in zsh zip openssl; do echo "$c: $(command -v $c || echo missing)"; done
+          # -Axww, which the runner's builds were pruned by, beside -Aww, which they are now
+          for o in -Aww -Axww; do
+            if ps "$o" -o command= >/dev/null; then echo "ps $o: read"; else echo "ps $o: refused"; fi
+          done
+      # what scripts/ci.sh is written in, which a test runs; the image has none
+      - name: zsh
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq zsh
       - id: install
         run: pnpm install --frozen-lockfile
       - run: pnpm lint
@@ -209,11 +216,22 @@ jobs:
         run: |
           echo no | avdmanager create avd --name appdyno-x0-1 --package "$IMAGE" --device pixel_6
           emulator -accel-check
+          emulator -version | head -1
+          df -h "$HOME" | tail -1
           start=$(date +%s)
           nohup emulator -avd appdyno-x0-1 -port 5554 -no-window -no-audio -no-boot-anim -no-snapshot \
             -gpu swiftshader_indirect >"$OUT/emulator.log" 2>&1 &
-          adb -s "$SERIAL" wait-for-device
-          until [ "$(adb -s "$SERIAL" shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; do sleep 2; done
+          pid=$!
+          # ten minutes, or the emulator's end, and then what it said: a step's own limit leaves nothing to read
+          until [ "$(timeout 10 adb -s "$SERIAL" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; do
+            if ! kill -0 $pid 2>/dev/null || (($(date +%s) - start > 600)); then
+              echo "no boot after $(($(date +%s) - start)) s; the emulator $(kill -0 $pid 2>/dev/null && echo runs || echo ended)"
+              timeout 10 adb devices
+              tail -80 "$OUT/emulator.log"
+              exit 1
+            fi
+            sleep 5
+          done
           echo "booted in $(($(date +%s) - start)) s"
       - name: Install the fixture
         id: fixture
@@ -249,9 +267,11 @@ jobs:
           pnpm exec vitest run --config vitest.device.config.ts --reporter=default --reporter=json \
             --outputFile.json="$OUT/android.json" device-tests/android.test.ts
           node scripts/device-suites.mjs check "$OUT/android.json"
+      # an emulator that never came up leaves adb waiting on it: bounded, so the artifact still goes up
       - name: The emulator's log
         if: ${{ !cancelled() && steps.boot.outcome != 'skipped' }}
-        run: adb -s "$SERIAL" logcat -d >"$OUT/logcat.txt" || true
+        timeout-minutes: 2
+        run: timeout 60 adb -s "$SERIAL" logcat -d >"$OUT/logcat.txt" || true
       # the state folder holds the agent's launch token: it stays with the run
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
