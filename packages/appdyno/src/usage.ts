@@ -128,8 +128,9 @@ export const COMMANDS = {
       'allow-mixed': on,
       junit: value('file'),
       'pr-body': value('file'),
+      inconclusive: value('fail|pass'),
     },
-    what: "several runs' folders, as shards leave them, into one record, verdict, page, JUnit and pull request text, and timings.json for the next split's --timings; exit 1 when any part failed or a shard is missing, 3 when the gate could not decide a measured file, 2 when they cannot be one run",
+    what: "several runs' folders, as shards leave them, into one record, verdict, page, JUnit and pull request text, and timings.json for the next split's --timings; exit 1 when any part failed or a shard is missing, 3 when the gate could not decide a measured file (--inconclusive fail: 1, pass: 0), 2 when they cannot be one run",
   },
   'test share': {
     takes: '<dir>',

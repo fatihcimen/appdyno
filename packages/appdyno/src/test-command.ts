@@ -77,7 +77,11 @@ const OF_RUNS: Record<string, (rest: string[], err: (line: string) => void) => n
     );
     if (!words) return 2;
     const { values, positionals } = words;
-    if (positionals.length === 0 || !values.out) {
+    if (
+      positionals.length === 0 ||
+      !values.out ||
+      (values.inconclusive !== undefined && !isInconclusiveAs(values.inconclusive))
+    ) {
       err(usage('test merge'));
       return 2;
     }
@@ -88,7 +92,7 @@ const OF_RUNS: Record<string, (rest: string[], err: (line: string) => void) => n
     });
     console.log(readFileSync(join(values.out, 'verdict.txt'), 'utf8').trimEnd());
     console.log(`report: ${String(page)}`);
-    return testExit(record);
+    return testExit(record, values.inconclusive);
   },
   share: (rest, err) => {
     const words = wordsOf(

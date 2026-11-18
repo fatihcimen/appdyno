@@ -52,6 +52,20 @@ function partIn(dir: string, i: number, n: number, videos = 0) {
   return part;
 }
 
+/** The `i`th of two parts, in `dir`, whose file the gate measured to `outcome`, with what `over` sets on its case. */
+function measuredIn(dir: string, i: number, outcome: string, over: Record<string, unknown> = {}) {
+  const part = partIn(dir, i, 2);
+  const file = join(part, 'run.json');
+  const r = JSON.parse(readFileSync(file, 'utf8')) as { cases: Record<string, unknown>[] };
+  r.cases[0] = {
+    ...r.cases[0],
+    measured: { scenario: `journey-f${i}`, outcome, reasons: ['x'] },
+    ...over,
+  };
+  writeFileSync(file, JSON.stringify(r));
+  return part;
+}
+
 describe('appdyno test, of runs that are already there', () => {
   let dir: string;
   let out: string[];
@@ -94,18 +108,8 @@ describe('appdyno test, of runs that are already there', () => {
   });
 
   it('exits 3 where the gate could not decide a file a part measured, and 1 where it calls one slower', async () => {
-    const measured = (i: number, outcome: string, over: Record<string, unknown> = {}, at = dir) => {
-      const part = partIn(at, i, 2);
-      const file = join(part, 'run.json');
-      const r = JSON.parse(readFileSync(file, 'utf8')) as { cases: Record<string, unknown>[] };
-      r.cases[0] = {
-        ...r.cases[0],
-        measured: { scenario: `journey-f${i}`, outcome, reasons: ['x'] },
-        ...over,
-      };
-      writeFileSync(file, JSON.stringify(r));
-      return part;
-    };
+    const measured = (i: number, outcome: string, over: Record<string, unknown> = {}, at = dir) =>
+      measuredIn(at, i, outcome, over);
     const [undecided, slower] = [measured(1, 'inconclusive'), measured(2, 'regression')];
     const plain = partIn(join(dir, 'plain'), 2, 2);
     const read = (out: string, f: string) => readFileSync(join(dir, out, f), 'utf8');
@@ -135,6 +139,31 @@ describe('appdyno test, of runs that are already there', () => {
     );
     expect(read('c', 'junit.xml')).toContain('<skipped message="inconclusive: x"/>');
     expect(read('c', 'junit.xml')).not.toContain('<failure');
+  });
+
+  it('takes --inconclusive as test does: an undecided merge exits 1 or 0 by it, one a busy host kept from running stays 3 under pass', async () => {
+    const parts = [measuredIn(dir, 1, 'inconclusive'), partIn(join(dir, 'plain'), 2, 2)];
+    const merged = (as: string) =>
+      run('merge', ...parts, '--out', join(dir, as), '--inconclusive', as);
+    expect([await merged('fail'), await merged('pass')]).toEqual([1, 0]);
+    // the verdict and JUnit stay as they were: the flag decides the exit alone
+    expect(readFileSync(join(dir, 'pass', 'verdict.txt'), 'utf8')).toMatch(/^INCONCLUSIVE: /);
+    expect(readFileSync(join(dir, 'pass', 'junit.xml'), 'utf8')).toContain(
+      '<skipped message="inconclusive: x"/>',
+    );
+    const busy = measuredIn(join(dir, 'busy'), 2, 'inconclusive', { outcome: 'not_run' });
+    const one = partIn(join(dir, 'one'), 1, 2);
+    expect(await run('merge', one, busy, '--out', join(dir, 'c'), '--inconclusive', 'pass')).toBe(
+      3,
+    );
+    expect(await run('merge', one, busy, '--out', join(dir, 'd'), '--inconclusive', 'fail')).toBe(
+      1,
+    );
+    expect(await run('merge', one, busy, '--out', join(dir, 'e'), '--inconclusive', 'maybe')).toBe(
+      2,
+    );
+    expect(errors.at(-1)).toContain('[--inconclusive fail|pass]');
+    expect(existsSync(join(dir, 'e'))).toBe(false);
   });
 
   it('exits 2 for an --inconclusive that is neither fail nor pass, or a --remeasure past 3, before it looks for a file', async () => {
