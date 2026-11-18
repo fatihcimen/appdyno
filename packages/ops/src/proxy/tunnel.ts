@@ -17,6 +17,10 @@ const REFUSED_CERT =
 export const NOT_TRUSTED =
   "the app did not accept appdyno's certificate for it: later connections to this host pass through, host only";
 
+/** A connection the app ended after its handshake with no request: what a pin of its own does, the handshake taken. */
+export const PINNED =
+  "the app ended the connection after its TLS handshake, with no request: a pin of its own refused appdyno's certificate, as OkHttp's CertificatePinner does, or its trust did with no alert";
+
 /** A connection the app opened through the proxy: `https://host[:port]`, as an entry names it. */
 const addressOf = (url: URL) => `https://${url.host}`;
 
@@ -72,6 +76,9 @@ export async function tunnel(p: ProxyState, req: IncomingMessage, client: Socket
   }
   let secured = false;
   secure.once('secure', () => (secured = true));
+  secure.once('close', () => {
+    if (secured && !p.asked.has(secure)) unopened(p, url, PINNED);
+  });
   secure.on('error', (e: NodeJS.ErrnoException) => {
     if (secured) return;
     const refused = REFUSED_CERT.test(String(e.code));

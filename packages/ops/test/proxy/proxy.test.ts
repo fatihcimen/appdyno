@@ -1,3 +1,5 @@
+import { request } from 'node:http';
+import { connect as tlsConnect } from 'node:tls';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { must, probeEntries, probeUnseen, sleep, type NetworkControl } from '@appdyno/core';
@@ -6,7 +8,7 @@ import { MOCK_VECTORS } from '@appdyno/testing/mock-vectors.js';
 import { ruleLine, rulesOf } from '../../src/network-rules.js';
 import { FAILED } from '../../src/proxy/exchange.js';
 import type { RunningProxy } from '../../src/proxy/server.js';
-import { NOT_TRUSTED } from '../../src/proxy/tunnel.js';
+import { NOT_TRUSTED, PINNED } from '../../src/proxy/tunnel.js';
 import {
   curl,
   folder,
@@ -149,6 +151,33 @@ describe("appdyno's proxy", () => {
     expect(
       entries(dir).some((e) => e.url?.startsWith('https://silent.test') && e.how === 'passed'),
     ).toBe(false);
+  });
+
+  it('says a connection the app ended after its handshake with no request, as a pin of its own ends it', async () => {
+    set([]);
+    const ca = readFileSync(proxy.ca.certFile, 'utf8');
+    const host = 'pinned.test';
+    await new Promise<void>((resolve) => {
+      const c = request({
+        host: '127.0.0.1',
+        port: proxy.port,
+        method: 'CONNECT',
+        path: `${host}:443`,
+        agent: false,
+      });
+      c.on('connect', (_, socket) => {
+        // the handshake taken, then nothing asked, as OkHttp's CertificatePinner does
+        const secure = tlsConnect({ socket, servername: host, ca }, () => secure.end());
+        secure.on('close', () => resolve());
+      });
+      c.end();
+    });
+    await sleep(200);
+    expect(last(dir)).toMatchObject({ method: 'CONNECT', url: `https://${host}`, error: PINNED });
+    // a connection that asked is no such one
+    expect(await viaTunnel(proxy.port, https('/'), ca)).toMatchObject({ status: 200 });
+    await sleep(200);
+    expect(entries(dir).filter((e) => e.error === PINNED)).toHaveLength(1);
   });
 
   it('answers, fails, delays and sends elsewhere by the rules, the first that takes a request winning', async () => {

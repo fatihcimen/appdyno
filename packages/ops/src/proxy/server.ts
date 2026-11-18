@@ -53,6 +53,8 @@ export class ProxyState {
   readonly raw = new WeakMap<Socket, Socket>();
   /** Where a tunnel's requests go: what their paths are of. */
   readonly origins = new WeakMap<Socket, string>();
+  /** The sockets a request or an upgrade came on. */
+  readonly asked = new WeakSet<Socket>();
   readonly sockets = new Set<Socket>();
   readonly holdMs: number;
   private readonly uses = new Map<string, number>();
@@ -200,6 +202,7 @@ export async function startProxy(o: ProxyOptions): Promise<RunningProxy> {
   http.on('clientError', (_, s: Socket) => s.destroy());
   // what goes wrong with one request or connection ends it alone: the server the proxy runs in goes on
   http.on('request', (req, res) => {
+    p.asked.add(req.socket);
     const url = urlOf(p, req);
     if (url) exchange(p, req, res, url).catch(() => req.socket.destroy());
     else
@@ -212,11 +215,10 @@ export async function startProxy(o: ProxyOptions): Promise<RunningProxy> {
     (req: IncomingMessage, s: Socket, head: Buffer) =>
       void tunnel(p, req, s, head).catch(() => s.destroy()),
   );
-  http.on(
-    'upgrade',
-    (req: IncomingMessage, s: Socket, head: Buffer) =>
-      void upgrade(p, req, s, head, urlOf(p, req)).catch(() => s.destroy()),
-  );
+  http.on('upgrade', (req: IncomingMessage, s: Socket, head: Buffer) => {
+    p.asked.add(s);
+    void upgrade(p, req, s, head, urlOf(p, req)).catch(() => s.destroy());
+  });
   p.port = await listening(http, 0, '127.0.0.1');
   const address = o.address;
   const extra = address ? createNetServer((s) => http.emit('connection', s)) : undefined;
