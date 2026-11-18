@@ -69,8 +69,10 @@ başarılı çalıştırmanın medyan p50'sine karşı; %20 ve 10 ms'den fazla y
 çalıştırmayı başarısız kılar. Her çalıştırma geçmişe commit'i, ortamı (host ve cihaz yükü,
 GPU modu) ve sayılarıyla eklenir; başarısız bir çalıştırma saklanır ama asla baseline olmaz.
 
-**Paylaşılan bir makinede**: ölçüm yapan adımlar (device-perf, latency) `APPDYNO_BUSY_FILE` var olduğu sürece atlanır
-ve çalışırken `APPDYNO_LOCK_FILE` yazar. Bir cihaz hiçbir zaman varsayılan olarak seçilmez: onu `--device` belirtir.
+**Paylaşılan bir makinede**: ölçüm yapan bir adım (device-perf, ios-perf, latency), appdyno'nun her ölçümü gibi, appdyno'nun
+host kapısı altında Mac'i yalnız kullanır: başka bir appdyno süreci ölçerken ya da flow dosyalarını ölçmeden çalıştırırken
+bekler, log'u kimi beklediğini söyler. Host 5 dakikadan uzun meşgul kalırsa hiçbir şey ölçmez ve ertelenir, log'uyla bir
+`skip` satırı yazar, çalıştırma da 3 ile çıkar. Bir cihaz hiçbir zaman varsayılan olarak seçilmez: onu `--device` belirtir.
 
 ```sh
 scripts/ci.sh                                      # cihaz yok

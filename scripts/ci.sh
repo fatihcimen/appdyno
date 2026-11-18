@@ -15,8 +15,9 @@
 #
 # Exits 1 when a step failed, and 3 when none did and something was postponed: what never ran is no pass.
 #
-# Coordination (optional): APPDYNO_BUSY_FILE — while it exists, measuring steps are skipped (reported as
-# postponed); APPDYNO_LOCK_FILE — written while a measuring step runs, removed after.
+# A measuring step (device-perf, ios-perf, latency) has this Mac to itself under appdyno's host gate, as every measure
+# of appdyno's does: it waits while another appdyno process measures or runs flow files unmeasured, and is postponed
+# when the host stays busy past 5 minutes.
 set -u
 cd "${0:A:h}/.."
 serial=""
@@ -79,12 +80,19 @@ step() { # name, command…
   local name=$1
   shift
   local t0=$(date +%s)
-  "$@" >.ci/logs/$stamp-$name.log 2>&1
+  local log=.ci/logs/$stamp-$name.log
+  "$@" >$log 2>&1
   local code=$?
   local secs=$(($(date +%s) - t0))
-  results+=("{\"step\":\"$name\",\"exit\":$code,\"seconds\":$secs}")
+  # a measure the host gate kept off a busy host measured nothing: postponed, not failed
+  local busy=0
+  ((code == 3)) && grep -q 'inconclusive: host busy' $log && busy=1
+  results+=("{\"step\":\"$name\",\"exit\":$code,\"seconds\":$secs$( ((busy)) && echo ',"postponed":true')}")
   if ((code == 0)); then
     echo "ok   $name (${secs}s)"
+  elif ((busy)); then
+    echo "skip $name (${secs}s): the host stayed busy, postponed: $log"
+    postponed=1
   elif ((code == 3 && sweeping)); then
     echo "none $name (${secs}s): ran nothing here, .ci/logs/$stamp-$name.log"
   else
@@ -93,27 +101,16 @@ step() { # name, command…
   fi
   return $code
 }
-busy() { [[ -n ${APPDYNO_BUSY_FILE:-} && -e $APPDYNO_BUSY_FILE ]]; }
+gated=()
 ran() { # report name, test files…: exit 3 for a run that skipped all it holds, which vitest calls a pass
   local report=.ci/logs/$stamp-$1.json
   shift
-  mise exec -- npx vitest run --config vitest.device.config.ts --reporter=default --reporter=json --outputFile.json=$report "$@" || return $?
+  $gated mise exec -- npx vitest run --config vitest.device.config.ts --reporter=default --reporter=json --outputFile.json=$report "$@" || return $?
   mise exec -- node scripts/device-suites.mjs check $report
 }
-measuring() { # name, command…: skipped while busy, holds the lock while it runs
-  local name=$1
-  shift
-  if busy; then
-    echo "skip $name (machine busy: $APPDYNO_BUSY_FILE)"
-    results+=("{\"step\":\"$name\",\"exit\":null,\"postponed\":true}")
-    postponed=1
-    return 0
-  fi
-  [[ -n ${APPDYNO_LOCK_FILE:-} ]] && echo "start=$(date -u +%FT%TZ) what=ci-$name pid=$$" >$APPDYNO_LOCK_FILE
-  step "$name" "$@"
-  local code=$?
-  [[ -n ${APPDYNO_LOCK_FILE:-} ]] && rm -f $APPDYNO_LOCK_FILE
-  return $code
+measured() { # report name, test files…: as ran, with this Mac to itself under appdyno's host gate
+  local gated=(mise exec -- node scripts/host-gate.mjs)
+  ran "$@"
 }
 
 step install mise exec -- pnpm install --frozen-lockfile
@@ -140,9 +137,10 @@ if [[ -n $serial ]]; then
   export APPDYNO_ANDROID_SERIAL=$serial
   step fixture-install install_fixture $serial
   step device-functional ran device-functional device-tests/android.test.ts device-tests/smoke.test.ts device-tests/mcp-stdio.test.ts
-  measuring device-perf ran device-perf device-tests/perf.test.ts
+  step device-perf measured device-perf device-tests/perf.test.ts
   if ((nightly)); then
-    measuring latency mise exec -- node packages/appdyno/dist/main.js bench --serial $serial --n 30 --max-load 8 --out .ci/runs/$stamp-latency.json
+    # the benchmark takes the host gate itself
+    step latency mise exec -- node packages/appdyno/dist/main.js bench --serial $serial --n 30 --max-load 8 --out .ci/runs/$stamp-latency.json
     if [[ -e .ci/runs/$stamp-latency.json ]]; then
       step regression-gate mise exec -- node scripts/ci-gate.mjs .ci/runs/$stamp-latency.json .ci/history.jsonl
     fi
@@ -153,7 +151,7 @@ if [[ -n $ios ]]; then
   step ios-build ios_build
   export APPDYNO_IOS_UDID=$ios
   step ios-functional ran ios-functional device-tests/ios.test.ts device-tests/mcp-stdio.test.ts
-  measuring ios-perf ran ios-perf device-tests/ios-perf.test.ts
+  step ios-perf measured ios-perf device-tests/ios-perf.test.ts
 fi
 if [[ -n $iphone ]]; then
   step iphone-build iphone_build

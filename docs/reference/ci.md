@@ -69,8 +69,10 @@ passing runs in `.ci/history.jsonl`; slower by more than 20 % and 10 ms, or any 
 the run. Every run is appended to the history with its commit, its environment (host and device load,
 GPU mode) and its numbers; a failing run is kept but never becomes a baseline.
 
-**On a shared machine**: measuring steps (device-perf, latency) are skipped while `APPDYNO_BUSY_FILE` exists
-and write `APPDYNO_LOCK_FILE` while they run. A device is never chosen by default: `--device` names it.
+**On a shared machine**: a measuring step (device-perf, ios-perf, latency) has the Mac to itself under appdyno's host
+gate, as every measure of appdyno's has: it waits while another appdyno process measures or runs flow files unmeasured,
+its log saying whom for. When the host stays busy past 5 minutes it measures nothing and is postponed, a `skip` line with
+its log, and the run exits 3. A device is never chosen by default: `--device` names it.
 
 ```sh
 scripts/ci.sh                                      # no device

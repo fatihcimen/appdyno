@@ -142,6 +142,14 @@ describe('ci.sh', () => {
     expect(named.map((m) => must(m[1], 'a suite')).filter((f) => !all.includes(f))).toEqual([]);
   });
 
+  it('measures with the host to itself, and postpones a step that measured nothing on a busy host', () => {
+    const text = readFileSync(ci, 'utf8');
+    expect(text).toMatch(/measured\(\) \{[^}]*scripts\/host-gate\.mjs/);
+    expect(text.match(/step \S+-perf measured /g)).toHaveLength(2);
+    expect(text).toContain("grep -q 'inconclusive: host busy'");
+    expect(text).not.toMatch(/APPDYNO_(BUSY|LOCK)_FILE/);
+  });
+
   it('goes through the check that tells nothing from a pass, on every suite it names', () => {
     const text = readFileSync(ci, 'utf8');
     expect(text.match(/vitest run --config/g)).toHaveLength(1);
