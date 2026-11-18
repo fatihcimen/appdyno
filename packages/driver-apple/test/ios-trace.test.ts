@@ -25,50 +25,54 @@ import { noteWatcher, startWord } from '../src/trace-processes.js';
 
 const fixture = (f: string) => readFileSync(join(import.meta.dirname, 'fixtures', f), 'utf8');
 
-describe("the wait for the trace tool's word that it started", () => {
-  const note = () => `dev.appdyno.test.${randomBytes(6).toString('hex')}`;
+// the trace tool's word is a macOS notification, which notifyutil posts and waits for
+describe.runIf(process.platform === 'darwin')(
+  "the wait for the trace tool's word that it started",
+  () => {
+    const note = () => `dev.appdyno.test.${randomBytes(6).toString('hex')}`;
 
-  it('ends at the word', async () => {
-    const name = note();
-    const watcher = noteWatcher(name, 60);
-    const heard = once(watcher.stdout, 'data');
-    const exited = once(watcher, 'exit');
-    // posted until it is heard: notifyutil says nothing of when it has registered
-    const post = setInterval(() => execFileSync('/usr/bin/notifyutil', ['-p', name]), 200);
-    try {
-      expect(String((await heard)[0])).toContain(name);
-    } finally {
-      clearInterval(post);
-    }
-    expect(await exited).toEqual([0, null]);
-  });
+    it('ends at the word', async () => {
+      const name = note();
+      const watcher = noteWatcher(name, 60);
+      const heard = once(watcher.stdout, 'data');
+      const exited = once(watcher, 'exit');
+      // posted until it is heard: notifyutil says nothing of when it has registered
+      const post = setInterval(() => execFileSync('/usr/bin/notifyutil', ['-p', name]), 200);
+      try {
+        expect(String((await heard)[0])).toContain(name);
+      } finally {
+        clearInterval(post);
+      }
+      expect(await exited).toEqual([0, null]);
+    });
 
-  it('says whether the word came, or its wait ran out with none', async () => {
-    const silent = startWord(note(), 300);
-    try {
-      expect(await silent.started).toBe(false);
-    } finally {
-      silent.end();
-    }
-    const name = note();
-    const heard = startWord(name, 30_000);
-    const post = setInterval(() => execFileSync('/usr/bin/notifyutil', ['-p', name]), 200);
-    try {
-      expect(await heard.started).toBe(true);
-    } finally {
-      clearInterval(post);
-      heard.end();
-    }
-  });
+    it('says whether the word came, or its wait ran out with none', async () => {
+      const silent = startWord(note(), 300);
+      try {
+        expect(await silent.started).toBe(false);
+      } finally {
+        silent.end();
+      }
+      const name = note();
+      const heard = startWord(name, 30_000);
+      const post = setInterval(() => execFileSync('/usr/bin/notifyutil', ['-p', name]), 200);
+      try {
+        expect(await heard.started).toBe(true);
+      } finally {
+        clearInterval(post);
+        heard.end();
+      }
+    });
 
-  // a server killed mid-recording runs no `finally`: nothing but the watcher itself can end it
-  it('ends by itself at its cap, with no word and no one to end it', async () => {
-    const watcher = noteWatcher(note(), 1);
-    const started = Date.now();
-    expect(await once(watcher, 'exit')).toEqual([null, 'SIGALRM']);
-    expect(Date.now() - started).toBeLessThan(10_000);
-  });
-});
+    // a server killed mid-recording runs no `finally`: nothing but the watcher itself can end it
+    it('ends by itself at its cap, with no word and no one to end it', async () => {
+      const watcher = noteWatcher(note(), 1);
+      const started = Date.now();
+      expect(await once(watcher, 'exit')).toEqual([null, 'SIGALRM']);
+      expect(Date.now() - started).toBeLessThan(10_000);
+    });
+  },
+);
 
 describe('what the trace tool leaves behind', () => {
   const alive = (pid: number) => {

@@ -29,7 +29,8 @@ const tree = (): Tree => ({
 });
 
 describe('the words of a picture', () => {
-  it(
+  // macOS's Vision reads them, in a scanner compiled for the Mac
+  it.runIf(process.platform === 'darwin')(
     'reads them with their places, by the Mac alone',
     async () => {
       const found = await fastWords(readFileSync(join(import.meta.dirname, 'fixtures/words.png')));

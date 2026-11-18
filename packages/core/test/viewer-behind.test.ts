@@ -7,7 +7,8 @@ import { compiled, run, WAIT_MS } from './viewer-helpers.js';
 
 const built = compiled();
 
-describe('the viewer, compiled by its first-use path', () => {
+// the viewer is compiled for the Mac, and macOS keeps it behind
+describe.runIf(process.platform === 'darwin')('the viewer, compiled by its first-use path', () => {
   it('kept behind, it is one the system can never put in front, whoever started it', async () => {
     const viewer = spawn(built.binary, ['--hub', '--behind'], {
       stdio: ['pipe', 'ignore', 'ignore'],

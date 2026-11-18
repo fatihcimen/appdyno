@@ -33,15 +33,19 @@ describe("an iPhone's app, to APNs", () => {
     expect(apsEnvironment('<plist><dict/></plist>')).toBeUndefined();
   });
 
-  it('read from a build before it is installed: its id, whether it declares VoIP, and no environment unsigned', async () => {
-    const app = join(mkdtempSync(join(tmpdir(), 'appdyno-build-')), 'App.app');
-    mkdirSync(app);
-    writeFileSync(
-      join(app, 'Info.plist'),
-      `<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>CFBundleIdentifier</key><string>dev.app</string><key>UIBackgroundModes</key><array><string>voip</string></array></dict></plist>`,
-    );
-    expect(await readBuild(app)).toEqual(['dev.app', { voip: true }]);
-  });
+  // macOS's plutil and codesign read an app's Info.plist and entitlements
+  it.runIf(process.platform === 'darwin')(
+    'read from a build before it is installed: its id, whether it declares VoIP, and no environment unsigned',
+    async () => {
+      const app = join(mkdtempSync(join(tmpdir(), 'appdyno-build-')), 'App.app');
+      mkdirSync(app);
+      writeFileSync(
+        join(app, 'Info.plist'),
+        `<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>CFBundleIdentifier</key><string>dev.app</string><key>UIBackgroundModes</key><array><string>voip</string></array></dict></plist>`,
+      );
+      expect(await readBuild(app)).toEqual(['dev.app', { voip: true }]);
+    },
+  );
 
   it('has its token read once it is relaunched with its console followed, and then from the same console', async () => {
     const child = console_();

@@ -190,14 +190,18 @@ describe('a start that cannot come', () => {
     'says a start that ran out of time did not start, and how far it got, not that it stopped',
     fakeTimed(async () => {
       const leftOver = vi.fn(() => Promise.resolve());
-      await expect(
-        new IosRunnerLauncher(UDID, { ...silent(''), leftOver }).connect(),
-      ).rejects.toMatchObject({
+      const failure = await new IosRunnerLauncher(UDID, { ...silent(''), leftOver })
+        .connect()
+        .catch((e: unknown) => e);
+      expect(failure).toMatchObject({
         code: 'AGENT_UNAVAILABLE',
         message: expect.stringMatching(
-          /^the iOS runner did not start within 18\d s: xcodebuild is preparing the device/,
+          /^the iOS runner did not start within \d+ s: xcodebuild is preparing the device/,
         ) as unknown,
       });
+      // its 180 s at the least, and no more is held to: the fake clock runs on while a real read of the log is under way
+      const ranS = /within (\d+) s/.exec((failure as Error).message)?.[1];
+      expect(Number(ranS)).toBeGreaterThanOrEqual(180);
       // the runner app its xcodebuild was launching is ended too, not left running in the simulator
       expect(leftOver).toHaveBeenCalledWith(UDID);
     }),

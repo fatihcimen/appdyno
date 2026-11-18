@@ -222,47 +222,51 @@ describe("a window's Device pane", () => {
     });
   });
 
-  it("says each reason a driver gives for what the pane shows in a person's words, with no setting id", async () => {
-    const refusal = (asked: Promise<unknown>) =>
-      asked.then(
-        () => '',
-        (e: unknown) => (e instanceof Error ? e.message : String(e)),
-      );
-    const simulator = new IosSimulatorDevice('00000000-0000-4000-8000-000000000001');
-    const iphone = new IosPhoneDevice('00008110-0011223344556677');
-    const emulator = new AndroidDevice('emulator-5999', new Adb());
-    const phone = new AndroidDevice('R5PHONE0SERIAL', new Adb());
-    const said = [
-      ...(await Promise.all(
-        (['animations', 'network', 'battery', 'wifi', 'fold', 'thermal'] as const).map((name) =>
-          refusal(simulator.settings.get(name)),
-        ),
-      )),
-      must(await simulator.settings.cannotSet('proxy'), 'the proxy'),
-      ...(await Promise.all(
-        (['reduce_transparency', 'thermal'] as const).map((name) =>
-          refusal(emulator.settings.get(name)),
-        ),
-      )),
-      ...(await Promise.all(
-        (['animations', 'battery', 'fold', 'locale'] as const).map((name) =>
-          refusal(iphone.settings.get(name)),
-        ),
-      )),
-      ...(['call', 'sms'] as const).map((e) => simulator.events.cannot(e)),
-      ...(['biometric', 'call', 'sms'] as const).map((e) => phone.events.cannot(e)),
-      ...(['biometric', 'call', 'sms'] as const).map((e) => iphone.events.cannot(e)),
-      'this device does not fold: its states are default',
-      CUTS_WHY,
-    ].map((why) => must(why, 'a reason'));
-    iphone.close();
-    emulator.close();
-    phone.close();
-    simulator.close();
-    expect(said.filter((why) => !why)).toEqual([]);
-    // CUTS_WHY is the window's own, a person's already
-    expect(said.filter((why) => why !== CUTS_WHY && personal(why) === why)).toEqual([]);
-    expect(said.map(personal).filter((words) => /_|^(?!iOS)[a-z]/.test(words))).toEqual([]);
-    expect(personal('the device did something else')).toBe('the device did something else');
-  });
+  // the Device pane is the Mac app's, and a simulator's proxy is the Mac's, which scutil reads
+  it.runIf(process.platform === 'darwin')(
+    "says each reason a driver gives for what the pane shows in a person's words, with no setting id",
+    async () => {
+      const refusal = (asked: Promise<unknown>) =>
+        asked.then(
+          () => '',
+          (e: unknown) => (e instanceof Error ? e.message : String(e)),
+        );
+      const simulator = new IosSimulatorDevice('00000000-0000-4000-8000-000000000001');
+      const iphone = new IosPhoneDevice('00008110-0011223344556677');
+      const emulator = new AndroidDevice('emulator-5999', new Adb());
+      const phone = new AndroidDevice('R5PHONE0SERIAL', new Adb());
+      const said = [
+        ...(await Promise.all(
+          (['animations', 'network', 'battery', 'wifi', 'fold', 'thermal'] as const).map((name) =>
+            refusal(simulator.settings.get(name)),
+          ),
+        )),
+        must(await simulator.settings.cannotSet('proxy'), 'the proxy'),
+        ...(await Promise.all(
+          (['reduce_transparency', 'thermal'] as const).map((name) =>
+            refusal(emulator.settings.get(name)),
+          ),
+        )),
+        ...(await Promise.all(
+          (['animations', 'battery', 'fold', 'locale'] as const).map((name) =>
+            refusal(iphone.settings.get(name)),
+          ),
+        )),
+        ...(['call', 'sms'] as const).map((e) => simulator.events.cannot(e)),
+        ...(['biometric', 'call', 'sms'] as const).map((e) => phone.events.cannot(e)),
+        ...(['biometric', 'call', 'sms'] as const).map((e) => iphone.events.cannot(e)),
+        'this device does not fold: its states are default',
+        CUTS_WHY,
+      ].map((why) => must(why, 'a reason'));
+      iphone.close();
+      emulator.close();
+      phone.close();
+      simulator.close();
+      expect(said.filter((why) => !why)).toEqual([]);
+      // CUTS_WHY is the window's own, a person's already
+      expect(said.filter((why) => why !== CUTS_WHY && personal(why) === why)).toEqual([]);
+      expect(said.map(personal).filter((words) => /_|^(?!iOS)[a-z]/.test(words))).toEqual([]);
+      expect(personal('the device did something else')).toBe('the device did something else');
+    },
+  );
 });

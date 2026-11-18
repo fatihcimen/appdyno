@@ -59,15 +59,19 @@ describe('a build’s names for its frames', () => {
     });
   });
 
-  it('refuses a dSYM of another build, rather than naming the wrong thing', async () => {
-    const dsym = join(mkdtempSync(join(tmpdir(), 'appdyno-dsym-')), 'Other.dSYM');
-    const dwarfs = join(dsym, 'Contents/Resources/DWARF');
-    mkdirSync(dwarfs, { recursive: true });
-    // a real Mach-O, so with a UUID of its own, which this trace has not
-    copyFileSync('/usr/bin/true', join(dwarfs, 'Other'));
-    await expect(nameFrames(TABLE, dsym)).rejects.toMatchObject({
-      code: 'NOT_FOUND',
-      message: expect.stringContaining('is of no build in this trace') as unknown,
-    });
-  });
+  // Xcode's tools read a dSYM
+  it.runIf(process.platform === 'darwin')(
+    'refuses a dSYM of another build, rather than naming the wrong thing',
+    async () => {
+      const dsym = join(mkdtempSync(join(tmpdir(), 'appdyno-dsym-')), 'Other.dSYM');
+      const dwarfs = join(dsym, 'Contents/Resources/DWARF');
+      mkdirSync(dwarfs, { recursive: true });
+      // a real Mach-O, so with a UUID of its own, which this trace has not
+      copyFileSync('/usr/bin/true', join(dwarfs, 'Other'));
+      await expect(nameFrames(TABLE, dsym)).rejects.toMatchObject({
+        code: 'NOT_FOUND',
+        message: expect.stringContaining('is of no build in this trace') as unknown,
+      });
+    },
+  );
 });

@@ -89,7 +89,8 @@ const framesOf = (buf: Buffer) => {
   return out;
 };
 
-describe('the viewer on an agent stream, through adb', () => {
+// the viewer is compiled for the Mac, with its compilers and frameworks
+describe.runIf(process.platform === 'darwin')('the viewer on an agent stream, through adb', () => {
   const agent = new FakeAgent();
   let frames: Buffer[] = [];
 

@@ -30,6 +30,8 @@ import { fakeTimed } from '@appdyno/testing/fake-time.js';
 
 const dir = mkdtempSync(join(tmpdir(), 'appdyno-mirror-'));
 const before = process.env.APPDYNO_STATE_DIR;
+/** Every mirror here runs through the real viewer, which is compiled for the Mac with its compilers and frameworks. */
+const onMac = process.platform === 'darwin';
 
 // a first use compiles the viewer, on a Mac that may be busy; here it is once, under the state directory
 beforeAll(async () => {
@@ -72,7 +74,7 @@ function pixelsDevice(serial: string, recorder?: object) {
   return { serial, mirror, hardware, recorder, close: vi.fn() } as unknown as Device;
 }
 
-describe('--wifi', () => {
+describe.runIf(onMac)('--wifi', () => {
   it('is refused in words on a device that does not take it', async () => {
     const ctx = context(['a-device']);
     const log = vi.fn();
@@ -156,7 +158,7 @@ const file = (serial: string, pid: number, status: object): MirrorFile => ({
 // a file a failed test left would be read by the next, which would then fail for no fault of its own
 afterEach(() => rmSync(join(dir, 'mirror'), { recursive: true, force: true }));
 
-describe('a movie asked for by --record, where the picture is no stream', () => {
+describe.runIf(onMac)('a movie asked for by --record, where the picture is no stream', () => {
   const recorder = (over: object = {}) => ({
     extension: 'mp4',
     start: vi.fn((file: string, _o: object) => Promise.resolve({ file })),
@@ -206,7 +208,7 @@ describe('a movie asked for by --record, where the picture is no stream', () => 
   }, 300_000);
 });
 
-describe('a mirror parent', () => {
+describe.runIf(onMac)('a mirror parent', () => {
   it('stops by its seconds, at any point of its start', async () => {
     const { lines, done } = run(context(['device-t']), { seconds: 0.05 });
     await expect(done).resolves.toBe(0);
@@ -318,7 +320,7 @@ describe('a mirror parent', () => {
   }, 300_000);
 });
 
-describe('what other processes read', () => {
+describe.runIf(onMac)('what other processes read', () => {
   it('a dead parent is no mirror, and its file goes', () => {
     const dead = { ...file('device-i', process.pid, {}), started: 'long ago' };
     writeMirrorFile(dead);
@@ -399,7 +401,7 @@ describe('what other processes read', () => {
   });
 });
 
-describe('open and close from a tool', () => {
+describe.runIf(onMac)('open and close from a tool', () => {
   /** What the detached parent would do: writes its file, stays until told, and goes. */
   const parentScript = (serial: string) => `
     const { execFileSync } = require('node:child_process');

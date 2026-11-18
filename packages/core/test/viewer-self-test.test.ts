@@ -6,7 +6,8 @@ import { compiled, run, VIEWER } from './viewer-helpers.js';
 
 const built = compiled();
 
-describe('the viewer, compiled by its first-use path', () => {
+// the viewer is compiled for the Mac, with its compilers and frameworks
+describe.runIf(process.platform === 'darwin')('the viewer, compiled by its first-use path', () => {
   it('has no test in what a person runs, and nothing of it in what is published', () => {
     expect(readFileSync(built.binary).includes('--selftest')).toBe(false);
     expect(readFileSync(built.binary).includes('--encode')).toBe(false);

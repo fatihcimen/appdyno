@@ -256,26 +256,30 @@ describe("a simulator's picture", () => {
     return { w: image.width, h: image.height, at };
   };
 
-  it('stands up as the app in front does, as the surface it is taken from does not turn', async () => {
-    const exec = vi.fn((args: string[]) => {
-      writeFileSync(must(args.at(-1), 'a file'), surface);
-      return Promise.resolve('');
-    });
-    const { mirror, reader } = setup('Booted', exec);
-    const shot = async () => pixels(must(await mirror.screenshot('png'), 'a picture').data);
-    expect(await shot()).toEqual({ w: 2, h: 1, at: ['red', 'blue'] });
-    // turned right, as a quarter turn to the left stands it up: its right edge goes to the top
-    reader.orientation = 3;
-    expect(await shot()).toEqual({ w: 1, h: 2, at: ['blue', 'red'] });
-    reader.orientation = 4;
-    expect(await shot()).toEqual({ w: 1, h: 2, at: ['red', 'blue'] });
-    reader.orientation = 2;
-    expect(await shot()).toEqual({ w: 2, h: 1, at: ['blue', 'red'] });
-    // what will not say how it stands leaves the picture as it is
-    reader.answer = false;
-    expect(await shot()).toEqual({ w: 2, h: 1, at: ['red', 'blue'] });
-    await mirror.close();
-  });
+  // macOS's sips turns the picture
+  it.runIf(process.platform === 'darwin')(
+    'stands up as the app in front does, as the surface it is taken from does not turn',
+    async () => {
+      const exec = vi.fn((args: string[]) => {
+        writeFileSync(must(args.at(-1), 'a file'), surface);
+        return Promise.resolve('');
+      });
+      const { mirror, reader } = setup('Booted', exec);
+      const shot = async () => pixels(must(await mirror.screenshot('png'), 'a picture').data);
+      expect(await shot()).toEqual({ w: 2, h: 1, at: ['red', 'blue'] });
+      // turned right, as a quarter turn to the left stands it up: its right edge goes to the top
+      reader.orientation = 3;
+      expect(await shot()).toEqual({ w: 1, h: 2, at: ['blue', 'red'] });
+      reader.orientation = 4;
+      expect(await shot()).toEqual({ w: 1, h: 2, at: ['red', 'blue'] });
+      reader.orientation = 2;
+      expect(await shot()).toEqual({ w: 2, h: 1, at: ['blue', 'red'] });
+      // what will not say how it stands leaves the picture as it is
+      reader.answer = false;
+      expect(await shot()).toEqual({ w: 2, h: 1, at: ['red', 'blue'] });
+      await mirror.close();
+    },
+  );
 
   it('pictures and touches the display a foldable shows: simctl asks which, and it comes as it stands', async () => {
     const asked: string[][] = [];

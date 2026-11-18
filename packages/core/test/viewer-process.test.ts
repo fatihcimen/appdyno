@@ -10,7 +10,8 @@ const built = compiled();
 
 const exited = (v: ViewerProcess) => new Promise<string>((r) => v.onExit(r));
 
-describe('the viewer, compiled by its first-use path', () => {
+// the viewer is compiled for the Mac, with its compilers and frameworks
+describe.runIf(process.platform === 'darwin')('the viewer, compiled by its first-use path', () => {
   it(
     'says it is ready, and ends with its stdin',
     async () => {

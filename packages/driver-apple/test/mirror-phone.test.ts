@@ -414,26 +414,30 @@ describe('a screenshot by the phone service', () => {
     ).resolves.toBeUndefined();
   });
 
-  it('makes a JPEG, or a smaller one, of the PNG the phone gives, which is all it gives', async () => {
-    const { mirror, module } = fake();
-    const pixels = {
-      width: 40,
-      height: 80,
-      channels: 3 as const,
-      data: new Uint8Array(40 * 80 * 3).fill(90),
-    };
-    vi.mocked(module.screenshot).mockResolvedValue(encodePng(pixels));
-    const { value: jpeg, notes } = await noting(() => mirror.screenshot('jpeg'));
-    expect(jpeg?.meta).toMatchObject({ w: 40, h: 80, format: 'jpeg' });
-    expect([jpeg?.data[0], jpeg?.data[1]]).toEqual([0xff, 0xd8]);
-    expect(notes).toEqual(["taken by the phone's capture service, its PNG made JPEG here"]);
-    expect((await mirror.screenshot('png', 20))?.meta).toMatchObject({
-      w: 10,
-      h: 20,
-      format: 'png',
-    });
-    expect(module.screenshot).toHaveBeenCalledWith(UDID);
-  });
+  // macOS's sips makes the JPEG
+  it.runIf(process.platform === 'darwin')(
+    'makes a JPEG, or a smaller one, of the PNG the phone gives, which is all it gives',
+    async () => {
+      const { mirror, module } = fake();
+      const pixels = {
+        width: 40,
+        height: 80,
+        channels: 3 as const,
+        data: new Uint8Array(40 * 80 * 3).fill(90),
+      };
+      vi.mocked(module.screenshot).mockResolvedValue(encodePng(pixels));
+      const { value: jpeg, notes } = await noting(() => mirror.screenshot('jpeg'));
+      expect(jpeg?.meta).toMatchObject({ w: 40, h: 80, format: 'jpeg' });
+      expect([jpeg?.data[0], jpeg?.data[1]]).toEqual([0xff, 0xd8]);
+      expect(notes).toEqual(["taken by the phone's capture service, its PNG made JPEG here"]);
+      expect((await mirror.screenshot('png', 20))?.meta).toMatchObject({
+        w: 10,
+        h: 20,
+        format: 'png',
+      });
+      expect(module.screenshot).toHaveBeenCalledWith(UDID);
+    },
+  );
 });
 
 describe('a phone mirror', () => {
