@@ -21,13 +21,13 @@ export const verdictWord = (r: RunRecord) =>
     : r.verdict;
 
 /**
- * What the gate said of each measured file that ran and did not pass, a line each: `REGRESSION` or `INCONCLUSIVE`, its
- * first reason, and what measuring it again did.
+ * What the gate said of each measured file that ran and did not pass, or passed only once measured again, a line each:
+ * `REGRESSION`, `INCONCLUSIVE` or `PASS`, its first reason, and what measuring it again did.
  */
 export const gateLines = (r: RunRecord) =>
   r.cases.flatMap((c) => {
     const m = c.measured;
-    return !m || m.outcome === 'pass' || c.outcome === 'not_run'
+    return !m || (m.outcome === 'pass' && !m.remeasured) || c.outcome === 'not_run'
       ? []
       : [`${m.outcome.toUpperCase()} ${c.device} ${c.label}: ${gateSaid(m)}`];
   });

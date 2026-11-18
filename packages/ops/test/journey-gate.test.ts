@@ -130,6 +130,39 @@ describe('a journey the gate could not decide', () => {
     expect(r.data.journey).not.toHaveProperty('goes');
   });
 
+  it('says in every report of a test run that a file passed only once measured again', async () => {
+    // the load passes while it waits, and the slowness it made with it
+    const quiet = (line: string) => {
+      if (!line.includes('waiting to measure again')) return;
+      host.load = 1;
+      device.formMs = 400;
+    };
+    const { device, call, ctx } = phone({}, quiet);
+    device.virtual = true;
+    const file = flowFile();
+    await baselined(call, file);
+    device.formMs = 1_100;
+    host.load = 10_000;
+    const artifacts = fresh();
+    const { record } = await onFakeTime(
+      flowsFor(ctx).test({ files: [file], devices: [], artifacts, iterations: 5, log: quiet }),
+    );
+    expect(record.cases[0]?.measured).toMatchObject({ outcome: 'pass', goes: 2 });
+    const read = (f: string) => readFileSync(join(artifacts, f), 'utf8');
+    const said = must(gateLines(record)[0], "the gate's line");
+    expect(said).toMatch(
+      /^PASS .* checkout\.flow: journey-checkout; measured again once in \d+ s: pass, on 2 goes pooled$/,
+    );
+    expect(read('verdict.txt')).toMatch(/^PASS: 1 passed, 0 flaky, 0 failed /);
+    expect(read('verdict.txt')).toContain(`\n${said}\n`);
+    expect(read('pr.md')).toContain(`- ${said}`);
+    expect(read('index.html')).toContain(`<p class="facts">${said}</p>`);
+    // JUnit's case is the file's, passed, and its steps' text says the goes
+    expect(read('junit.xml')).not.toMatch(/\(measure\)|<failure|<skipped/);
+    expect(read('junit.xml')).toMatch(/measured again once in \d+ s: pass, on 2 goes pooled/);
+    expect(testExit(record)).toBe(0);
+  });
+
   it("says steps changed in every report of a test run, alone and in a parallel run's measured phase", async () => {
     const { call, ctx } = phone();
     const file = flowFile();

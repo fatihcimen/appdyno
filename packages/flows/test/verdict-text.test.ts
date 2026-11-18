@@ -108,6 +108,27 @@ describe('a measured run', () => {
       '- REGRESSION emulator-5554 c.flow: regression journey.total_ms in dev.app journey-flows-c: +40 ms',
     );
   });
+
+  it('says a pass that took more goes, and no pass on one', () => {
+    const once = aCase('d.flow', { measured: { scenario: 'journey-flows-d', outcome: 'pass' } });
+    const twice = aCase('e.flow', {
+      measured: {
+        scenario: 'journey-flows-e',
+        outcome: 'pass',
+        goes: 2,
+        remeasured: 'measured again once in 40 s: pass, on 2 goes pooled',
+      },
+    });
+    const r = aRecord([once, twice]);
+    const line =
+      'PASS emulator-5554 e.flow: journey-flows-e; measured again once in 40 s: pass, on 2 goes pooled';
+    expect(verdictText(r, under).split('\n')).toEqual([
+      'PASS: 2 passed, 0 flaky, 0 failed on 1 device in 6m12s',
+      line,
+      '',
+    ]);
+    expect(prBody(r)).toContain(`\n- ${line}\n`);
+  });
 });
 
 describe("a pull request's text", () => {
