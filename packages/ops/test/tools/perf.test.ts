@@ -419,7 +419,8 @@ describe('perf tools', () => {
     expect(r.text).toContain(
       "nothing judged: no round drew the 60 frames a share takes, nor did the app's own surface: 14 at most in a round",
     );
-    expect(r.text).not.toContain('127');
+    // the surface's lifetime count is never said as a round's; a measurement's random id may hold the digits
+    expect(r.text).not.toMatch(/\b127\b/);
     expect(r.text).not.toContain('no threshold exceeded');
   });
 
