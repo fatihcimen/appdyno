@@ -162,9 +162,7 @@ jobs:
       IMAGE: system-images;android-34;google_apis;x86_64
       SERIAL: emulator-5554
       OUT: ${{ github.workspace }}/.ci/linux
-      # appdyno's own folders in the run's, as its paths on a Linux host are not this trial's
-      APPDYNO_STATE_DIR: ${{ github.workspace }}/.ci/linux/state
-      APPDYNO_TOOLS_DIR: ${{ github.workspace }}/.ci/linux/tools
+      # appdyno's own folders are a Linux host's, under XDG's defaults, as a person's would be
       APPDYNO_SILENT: '1'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -185,8 +183,6 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
           ls -l /dev/kvm
-          # the emulator's QEMU is linked to PulseAudio's library, -no-audio or not, and the image has none
-          sudo apt-get update -qq && sudo apt-get install -y -qq libpulse0
       # the fixture's NDK and CMake, which the Mac's job never builds, the emulator and its image, timed apart from its boot
       - name: SDK packages
         run: |
@@ -212,6 +208,34 @@ jobs:
             const started = startOf(process.pid);
             console.log(JSON.stringify(started), isAlive({ pid: process.pid, started }));
             if (!isAlive({ pid: process.pid, started })) process.exit(1);"
+      # the host before the emulator's needs are met, read with the run: doctor with no PulseAudio and an AVD made where
+      # avdmanager puts one by default, the raw answers its checks read, each Mac-only entry's refusal, and the folders
+      - name: A Linux host, before the emulator's needs are met
+        continue-on-error: true
+        run: |
+          set +e
+          cli() { echo "\$ appdyno $*"; node packages/appdyno/dist/main.js "$@"; echo "exit $?"; }
+          echo no | avdmanager create avd --name appdyno-x1-probe --package "$IMAGE" --device pixel_6
+          avdmanager list avd
+          emulator -list-avds
+          echo "libpulse in ldconfig -p: $(/sbin/ldconfig -p | grep -c libpulse)"
+          cli doctor
+          cli devices
+          cli list-devices
+          cli use-device --device 00001234-0123456789ABCDEF
+          cli use-device --device 068C4966-8472-4807-976C-981BBE157DCA
+          cli manage-simulator create --name 'iPhone 17'
+          cli ios build
+          cli pair --device 00001234-0123456789ABCDEF
+          cli mirror --device "$SERIAL"
+          cli hub
+          cli tools install adb --accept-license
+          adb="${XDG_CACHE_HOME:-$HOME/.cache}/appdyno/tools/platform-tools-37.0.1/platform-tools/adb"
+          file "$adb" && "$adb" version | head -1
+          ls -la "${XDG_STATE_HOME:-$HOME/.local/state}/appdyno" "${XDG_CACHE_HOME:-$HOME/.cache}/appdyno"
+      # the emulator's QEMU is linked to PulseAudio's library, -no-audio or not, and the image has none
+      - name: PulseAudio's library
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq libpulse0
       - name: Boot an API 34 emulator under KVM, timed from its start
         id: boot
         timeout-minutes: 15
@@ -278,15 +302,12 @@ jobs:
         if: ${{ !cancelled() && steps.boot.outcome != 'skipped' }}
         timeout-minutes: 2
         run: timeout 60 adb -s "$SERIAL" logcat -d >"$OUT/logcat.txt" || true
-      # the state folder holds the agent's launch token: it stays with the run
+      # the state folder, which holds the agent's launch token, is under the runner's home and stays with the run
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
         with:
           name: linux-emulator
-          path: |
-            .ci/linux
-            !.ci/linux/state
-            !.ci/linux/tools
+          path: .ci/linux
           if-no-files-found: warn
           include-hidden-files: true
           overwrite: true
