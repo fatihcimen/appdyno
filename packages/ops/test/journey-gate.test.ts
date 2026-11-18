@@ -35,6 +35,27 @@ describe('a journey the gate could not decide', () => {
     }
   };
   const launches = (device: FakeDevice) => device.calls.filter((c) => c.name === 'launch').length;
+  /**
+   * `file` measured by a test run alone, then by a parallel one, whose measured phase runs it here as it holds the tag
+   * every lane leaves out: each run's record, the lines it said, and a file of its folder.
+   */
+  const aloneAndInLanes = async (
+    ctx: ReturnType<typeof phone>['ctx'],
+    file: string,
+    iterations: number,
+  ) => {
+    const go = async (more: { parallel?: { command: string[]; words: string[] } }) => {
+      const artifacts = fresh();
+      const lines: string[] = [];
+      const log = (line: string) => void lines.push(line);
+      const files = [file];
+      const { record } = await onFakeTime(
+        flowsFor(ctx).test({ files, devices: [], artifacts, iterations, log, ...more }),
+      );
+      return { record, lines, read: (f: string) => readFileSync(join(artifacts, f), 'utf8') };
+    };
+    return [await go({}), await go({ parallel: { command: ['false'], words: [] } })] as const;
+  };
 
   it('measures a slower run short of samples again, and calls it on both goes pooled', async () => {
     const { device, call, ctx } = phone();
@@ -63,31 +84,35 @@ describe('a journey the gate could not decide', () => {
     expect(r.text).toMatch(
       /\nkept as journey-checkout; the gate: REGRESSION: .*\nmeasured again once in \d+ s: regression/,
     );
-    // a test run keeps both in its record, and fails on it
-    const artifacts = fresh();
-    const { record } = await onFakeTime(
-      flowsFor(ctx).test({ files: [file], devices: [], artifacts, iterations: 3 }),
+    // a test run keeps both in its record, and fails on it, alone and in a parallel run's measured phase
+    writeFileSync(file, `tag perf\n${JOURNEY}`);
+    const runs = await aloneAndInLanes(ctx, file, 3);
+    for (const { record, lines, read } of runs) {
+      expect(record.cases[0]?.measured).toMatchObject({ outcome: 'regression', goes: 2 });
+      expect(record.cases[0]?.measured?.remeasured).toMatch(/^measured again once in \d+ s: /);
+      expect(record.why).toEqual(['1 measured slower']);
+      // every report of the run says it: a failing case of the gate's own in JUnit, its line, the page, the exit code
+      const said = must(gateLines(record)[0], "the gate's line");
+      expect(said).toMatch(
+        /^REGRESSION .* checkout\.flow: regression journey\..*; measured again once in \d+ s: regression, on 2 goes pooled$/,
+      );
+      const reason = said.slice(said.indexOf('checkout.flow: ') + 'checkout.flow: '.length);
+      // the file's own case passed, as its steps did
+      const [own, gate] = read('junit.xml').split('<testcase name="checkout.flow (measure)"');
+      expect(own).toContain('<testcase name="checkout.flow" ');
+      expect(own).not.toContain('<failure');
+      expect(gate).toContain(`<failure message="${reason}">`);
+      expect(own).toContain('<testsuites tests="2" failures="1"');
+      expect(read('verdict.txt')).toContain(`because: 1 measured slower\n${said}\n`);
+      expect(read('pr.md')).toContain(`- ${said}`);
+      expect(read('index.html')).toContain('<span class="bad">measured: regression</span>');
+      expect([testExit(record), testExit(record, 'pass')]).toEqual([1, 1]);
+      // the run's count is JUnit's: the file's case passed, and the gate's failed
+      expect(lines).toContain('1 passed, 0 flaky, 1 failed');
+    }
+    expect(runs[1].read(join('measured', 'junit.xml'))).toContain(
+      '<testcase name="checkout.flow (measure)" ',
     );
-    expect(record.cases[0]?.measured).toMatchObject({ outcome: 'regression', goes: 2 });
-    expect(record.cases[0]?.measured?.remeasured).toMatch(/^measured again once in \d+ s: /);
-    expect(record.why).toEqual(['1 measured slower']);
-    // every report of the run says it: a failing case of the gate's own in JUnit, its line, the page, the exit code
-    const read = (f: string) => readFileSync(join(artifacts, f), 'utf8');
-    const said = must(gateLines(record)[0], "the gate's line");
-    expect(said).toMatch(
-      /^REGRESSION .* checkout\.flow: regression journey\..*; measured again once in \d+ s: regression, on 2 goes pooled$/,
-    );
-    const reason = said.slice(said.indexOf('checkout.flow: ') + 'checkout.flow: '.length);
-    // the file's own case passed, as its steps did
-    const [own, gate] = read('junit.xml').split('<testcase name="checkout.flow (measure)"');
-    expect(own).toContain('<testcase name="checkout.flow" ');
-    expect(own).not.toContain('<failure');
-    expect(gate).toContain(`<failure message="${reason}">`);
-    expect(own).toContain('<testsuites tests="2" failures="1"');
-    expect(read('verdict.txt')).toContain(`because: 1 measured slower\n${said}\n`);
-    expect(read('pr.md')).toContain(`- ${said}`);
-    expect(read('index.html')).toContain('<span class="bad">measured: regression</span>');
-    expect([testExit(record), testExit(record, 'pass')]).toEqual([1, 1]);
   });
 
   it('ends with the failure of a go measured again, keeping what the first go kept', async () => {
@@ -169,19 +194,8 @@ describe('a journey the gate could not decide', () => {
     await baselined(call, file);
     const steps = JOURNEY.split('\n').slice(1).join('\n');
     writeFileSync(file, `tag perf\nlaunch\nwait_for text="Form"\n${steps}`);
-    const [alone, lanes] = [fresh(), fresh()];
-    const run = (artifacts: string, more = {}) =>
-      onFakeTime(
-        flowsFor(ctx).test({ files: [file], devices: [], artifacts, iterations: 5, ...more }),
-      );
-    const one = await run(alone);
-    // every file holds the tag: no lane starts, and the measured phase runs it here
-    const both = await run(lanes, { parallel: { command: ['false'], words: [] } });
-    for (const [dir, r] of [
-      [alone, one.record],
-      [lanes, both.record],
-    ] as const) {
-      const read = (f: string) => readFileSync(join(dir, f), 'utf8');
+    const runs = await aloneAndInLanes(ctx, file, 5);
+    for (const { record: r, lines, read } of runs) {
       const said = must(gateLines(r)[0], "the gate's line");
       expect(said).toMatch(
         /^INCONCLUSIVE .* checkout\.flow: steps-changed in .*; not measured again: more samples decide none of its reasons$/,
@@ -197,9 +211,11 @@ describe('a journey the gate could not decide', () => {
       expect(read('index.html')).toContain('<span class="flaky">measured: inconclusive</span>');
       // a pipeline that wants two states changes the exit code alone
       expect([testExit(r), testExit(r, 'fail'), testExit(r, 'pass')]).toEqual([3, 1, 0]);
+      // the run's count: the gate's skipped case is neither passed nor failed
+      expect(lines).toContain('1 passed, 0 flaky, 0 failed');
     }
-    expect(readFileSync(join(lanes, 'measured', 'junit.xml'), 'utf8')).toContain(
-      '<testcase name="checkout.flow (measure)"',
+    expect(runs[1].read(join('measured', 'junit.xml'))).toContain(
+      '<testcase name="checkout.flow (measure)" ',
     );
   });
 
