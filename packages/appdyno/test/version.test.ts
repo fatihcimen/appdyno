@@ -106,7 +106,7 @@ describe('release version', () => {
     expect(refusal(ours, '--release')).toContain('a release is signed and notarized');
   });
 
-  it('leaves this Mac only with its Android agent, which a build goes on without', () => {
+  it('leaves this Mac only with its Android agent and network probe, which a build goes on without', () => {
     const { prepack } = (
       JSON.parse(read('packages/appdyno/package.json')) as { scripts: { prepack: string } }
     ).scripts;
@@ -115,6 +115,8 @@ describe('release version', () => {
     expect(packs()).toBe(1);
     mkdirSync(join(folder, 'agents/android'), { recursive: true });
     writeFileSync(join(folder, 'agents/android/agent.apk'), '');
+    expect(packs()).toBe(1);
+    writeFileSync(join(folder, 'agents/android/netprobe.dex'), '');
     expect(packs()).toBe(0);
   });
 });

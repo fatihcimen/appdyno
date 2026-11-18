@@ -3,10 +3,13 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
+  folderDetail,
   must,
   run,
   pause,
+  writeControl,
   type NetworkAnswer,
+  type NetworkControl,
   type NetworkEntry,
   type NetworkHandle,
   type NetworkPath,
@@ -15,6 +18,7 @@ import {
 } from '@appdyno/core';
 import { DeviceError } from '@appdyno/protocol';
 import { assertPkg, shq, type Adb } from './adb.js';
+import { PROBE_SEES, ProbeCapture, probeRefusal } from './probe-capture.js';
 import { traceProcessor } from './tools.js';
 
 /** `android.network_packets` has no data before Android 14. */
@@ -74,17 +78,27 @@ export const registersPackets = (query: string) =>
 const NOT_REGISTERED =
   'this build does not register android.network_packets, so a trace would hold no packet: use bytes. A `user` build registers it only behind a flag (`device_config put tethering enable_network_tracing 1` and a reboot, not tried here, and this tool never sets it)';
 
-/** Android's own counts of an app's traffic: `dumpsys netstats`, and Perfetto's packet trace on 14+. */
+/**
+ * Android's own counts of an app's traffic: `dumpsys netstats`, and Perfetto's packet trace on 14+; and the probe in a
+ * debuggable app, through appdyno's proxy.
+ */
 export class AndroidNetwork implements NetworkSource {
+  readonly probesThroughProxy = true;
+  private readonly probe: ProbeCapture;
+
   constructor(
     private readonly adb: Adb,
     private readonly serial: string,
-  ) {}
+  ) {
+    this.probe = new ProbeCapture(adb, serial, this.sdk);
+  }
 
   private sh = (c: string, timeoutMs = 30_000) => this.adb.exec(this.serial, c, { timeoutMs });
+  private sdk = async () => Number((await this.sh('getprop ro.build.version.sdk')).trim());
 
   async paths(): Promise<NetworkPath[]> {
-    const sdk = Number((await this.sh('getprop ro.build.version.sdk')).trim());
+    const sdk = await this.sdk();
+    const noProbe = probeRefusal(sdk);
     const refused =
       sdk < PACKETS_SDK
         ? `the packet trace needs Android 14; this is SDK ${sdk}`
@@ -99,12 +113,15 @@ export class AndroidNetwork implements NetworkSource {
             via: 'packets',
             sees: `an app's packets by remote port and direction, read at stop; ${NO_BODIES}`,
           },
-      {
-        via: 'probe',
-        refused: 'the probe is for a simulator: an Android app takes no injected library here',
-      },
+      noProbe ? { via: 'probe', refused: noProbe } : { via: 'probe', sees: PROBE_SEES },
     ];
   }
+
+  control(h: NetworkHandle, control: NetworkControl) {
+    writeControl(String(h.dir), control);
+  }
+
+  detail = folderDetail;
 
   private async uid(app: string) {
     const out = await this.sh(`cmd package list packages -U ${shq(assertPkg(app))}`);
@@ -118,8 +135,14 @@ export class AndroidNetwork implements NetworkSource {
     return uidBytes(await this.sh('dumpsys netstats --uid', 60_000), uid);
   }
 
-  async start(via: NetworkVia, app: string | undefined): Promise<NetworkHandle> {
+  async start(
+    via: NetworkVia,
+    app: string | undefined,
+    _bodies?: boolean,
+    proxy?: NetworkHandle,
+  ): Promise<NetworkHandle> {
     if (!app) throw new DeviceError('INVALID_ARGUMENT', `${via} is about one app: give app`);
+    if (via === 'probe') return this.probe.start(assertPkg(app), proxy);
     const uid = await this.uid(app);
     if (via === 'bytes') return { via, uid, ...(await this.counts(uid)) };
     if (via !== 'packets')
@@ -142,7 +165,8 @@ export class AndroidNetwork implements NetworkSource {
     return { via, uid, remote, pid };
   }
 
-  async read(h: NetworkHandle): Promise<NetworkAnswer> {
+  async read(h: NetworkHandle, bare = false): Promise<NetworkAnswer> {
+    if (h.via === 'probe') return this.probe.read(h, bare);
     if (h.via === 'packets')
       return { entries: [], note: 'a packet trace can be read when it ends: action stop' };
     const now = await this.counts(String(h.uid));
@@ -158,6 +182,7 @@ export class AndroidNetwork implements NetworkSource {
   }
 
   async stop(h: NetworkHandle): Promise<NetworkAnswer> {
+    if (h.via === 'probe') return this.probe.stop(h);
     if (h.via !== 'packets') return this.read(h);
     const pid = String(h.pid);
     const remote = String(h.remote);

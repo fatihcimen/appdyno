@@ -103,15 +103,16 @@ A gate that cannot judge must not pass. So `few-samples`, `noisy` and `refused` 
 
 ## Native code
 
-| folder           | language    | what it is                                                        |
-| ---------------- | ----------- | ----------------------------------------------------------------- |
-| `android/agent`  | Kotlin      | The on-device agent: the tree, input, settling, the video stream. |
-| `ios/Runner`     | Swift       | The XCTest runner, on a simulator or a phone.                     |
-| `ios/RunnerCore` | Swift       | What the runner decides with no device, tested with `swift test`. |
-| `ios/SimHelper`  | Objective-C | Helpers a simulator needs: touch, accessibility, launch, probes.  |
-| `mac/Viewer`     | Objective-C | The window and the hub.                                           |
-| `mac/App`        | mixed       | The Mac app's shell: menu bar, launcher, icon, cask.              |
-| `mac/TextScan`   | Objective-C | `TextScan`, which reads the words of a screen with no tree.       |
+| folder             | language    | what it is                                                        |
+| ------------------ | ----------- | ----------------------------------------------------------------- |
+| `android/agent`    | Kotlin      | The on-device agent: the tree, input, settling, the video stream. |
+| `android/netprobe` | Java        | The network probe, loaded into a debuggable app as it starts.     |
+| `ios/Runner`       | Swift       | The XCTest runner, on a simulator or a phone.                     |
+| `ios/RunnerCore`   | Swift       | What the runner decides with no device, tested with `swift test`. |
+| `ios/SimHelper`    | Objective-C | Helpers a simulator needs: touch, accessibility, launch, probes.  |
+| `mac/Viewer`       | Objective-C | The window and the hub.                                           |
+| `mac/App`          | mixed       | The Mac app's shell: menu bar, launcher, icon, cask.              |
+| `mac/TextScan`     | Objective-C | `TextScan`, which reads the words of a screen with no tree.       |
 
 `android/fixture` and `ios/Fixture` are test apps. Each has known costs built in, so a measure can be checked against a truth: a screen that draws for 40 ms, a 50 MB allocation, a 500 ms stall.
 

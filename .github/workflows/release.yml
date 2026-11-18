@@ -80,8 +80,8 @@ jobs:
           checksum: 81b811b57e4624df7ed3aac148e0359100d9962f3d9dce00aec533dc2e086731
           enable-cache: false
       - run: pnpm install --frozen-lockfile
-      - name: Android agent
-        run: cd android && ./gradlew --console=plain :agent:assembleDebug
+      - name: Android agent and network probe
+        run: cd android && ./gradlew --console=plain :agent:assembleDebug :netprobe:assembleRelease
       - run: pnpm build
       # before anything packs the package, which names this runner by its sha256: a first use on a simulator fetches it
       # from the release and builds none

@@ -1,0 +1,158 @@
+import { existsSync, mkdtempSync, readFileSync, realpathSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import {
+  folderDetail,
+  probeEntries,
+  writeControl,
+  type DeviceProvider,
+  type NetworkHandle,
+  type NetworkSource,
+} from '@appdyno/core';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { callerOf } from '@appdyno/testing/calls.js';
+import { FakeDevice } from '@appdyno/testing/fake-device.js';
+import { DEFAULT_POLICY, ServerContext, ToolError } from '../../src/index.js';
+import { captures } from '../../src/network-capture.js';
+import { origin, viaProxy } from './proxy-net.js';
+
+/** An Android device's probe as the operations see it: it takes appdyno's proxy at its start, and reads its folder. */
+function probeOnProxy(fail?: Error) {
+  const started: (NetworkHandle | undefined)[] = [];
+  const stopped: NetworkHandle[] = [];
+  const read = (h: NetworkHandle) =>
+    Promise.resolve({
+      entries: probeEntries(existsSync(String(h.log)) ? readFileSync(String(h.log), 'utf8') : ''),
+    });
+  const network: NetworkSource = {
+    probesThroughProxy: true,
+    paths: () => Promise.resolve([{ via: 'probe', sees: 'the app in its process' }]),
+    start: (_via, app, _bodies, proxy) => {
+      started.push(proxy);
+      if (fail) return Promise.reject(fail);
+      return Promise.resolve({ ...proxy, via: 'probe', app: String(app) });
+    },
+    read,
+    stop: async (h) => {
+      stopped.push(h);
+      const answer = await read(h);
+      rmSync(String(h.dir), { recursive: true, force: true });
+      return answer;
+    },
+    control: (h, c) => writeControl(String(h.dir), c),
+    detail: folderDetail,
+  };
+  return { network, started, stopped };
+}
+
+describe("an Android probe through appdyno's proxy", () => {
+  let dir: string;
+  let device: FakeDevice;
+  let web: Awaited<ReturnType<typeof origin>>;
+  const provider = (): DeviceProvider => ({
+    list: () => Promise.resolve([{ serial: device.serial, state: 'device', ready: true }]),
+    handles: () => true,
+    open: () => device,
+  });
+  const server = (storage?: { remember: string }) =>
+    new ServerContext({ ...DEFAULT_POLICY, secrets: ['s3cr3t'] }, [provider()], {
+      app: 'dev.app',
+      ...(storage && { storage }),
+    });
+  beforeEach(async () => {
+    dir = realpathSync(mkdtempSync(join(tmpdir(), 'appdyno-probe-proxy-')));
+    vi.stubEnv('APPDYNO_STATE_DIR', join(dir, 'state'));
+    vi.spyOn(process, 'cwd').mockReturnValue(dir);
+    device = new FakeDevice();
+    web = await origin();
+  });
+  afterEach(() => {
+    web.close();
+    vi.unstubAllEnvs();
+    vi.restoreAllMocks();
+  });
+
+  it('starts the proxy for the probe, gives the device its port and CA, rules what passes, and ends it at stop', async () => {
+    const probe = probeOnProxy();
+    Object.assign(device, { network: probe.network });
+    const ctx = server();
+    const call = callerOf(ctx);
+    const started = await call('capture_network', { action: 'start', via: 'probe', bodies: true });
+    expect(started.text).toBe(
+      'capturing by probe: dev.app was restarted with it; it sees the app in its process',
+    );
+    const given = probe.started[0] ?? {};
+    expect(given).toMatchObject({ via: 'proxy', port: expect.any(Number) as number });
+    expect(readFileSync(String(given.ca), 'utf8')).toMatch(/^-----BEGIN CERTIFICATE-----/);
+    expect(captures.read(device.serial)).toMatchObject({ via: 'probe', bodies: true });
+    // the device's own proxy is not the probe's to change
+    expect(await device.settings.get('proxy')).toBe('none');
+    await call('capture_network', {
+      action: 'mock',
+      rules: ['api.test/gone fail=dns', `api.test to=127.0.0.1:${web.http}`],
+    });
+    const port = Number(given.port);
+    expect(await viaProxy(port, 'http://api.test/login?token=abc123')).toMatchObject({
+      status: 200,
+    });
+    expect(await viaProxy(port, 'http://api.test/gone')).toMatchObject({ status: 502 });
+    const list = await call('capture_network', { action: 'read' });
+    expect(list.text).toMatch(/GET \/login\?token 200 .*\[sent to 127\.0\.0\.1:\d+\]/);
+    expect(list.text).toContain('[failed by a rule]');
+    expect(list.text).not.toContain('abc123');
+    // strict reads the probe's requests, which are the app's alone
+    expect((await call('capture_network', { action: 'mock', strict: true })).text).toMatch(
+      /^strict on: /,
+    );
+    await call('capture_network', { action: 'stop' });
+    expect(probe.stopped).toHaveLength(1);
+    expect(existsSync(String(given.dir))).toBe(false);
+    expect(await viaProxy(port, 'http://api.test/login')).toHaveProperty('error');
+    ctx.close();
+  });
+
+  it('is refused from a command line before anything starts, and a device that fails its start ends the proxy', async () => {
+    const probe = probeOnProxy();
+    Object.assign(device, { network: probe.network });
+    const cli = callerOf(server({ remember: join(dir, 'cli.json') }));
+    const refused = await cli('capture_network', { action: 'start', via: 'probe' }).then(
+      () => undefined,
+      (e: unknown) => e as ToolError,
+    );
+    expect(refused).toBeInstanceOf(ToolError);
+    expect(refused?.message).toMatch(/appdyno's proxy, which runs in the server's process/);
+    expect(probe.started).toEqual([]);
+    expect((await cli('capture_network', { action: 'paths' })).text).toMatch(
+      /^probe: no: the probe sends the app's requests to appdyno's proxy, which runs in the server's process/m,
+    );
+    const broken = probeOnProxy(new Error('not a debuggable build'));
+    Object.assign(device, { network: broken.network });
+    const ctx = server();
+    await expect(
+      callerOf(ctx)('capture_network', { action: 'start', via: 'probe' }),
+    ).rejects.toThrow('not a debuggable build');
+    const given = broken.started[0] ?? {};
+    expect(existsSync(String(given.dir))).toBe(false);
+    expect(await viaProxy(Number(given.port), 'http://api.test/')).toHaveProperty('error');
+    expect(captures.read(device.serial)).toBeUndefined();
+    ctx.close();
+  });
+
+  it("starts the probe for a rule where no capture runs, and a session's end takes it back", async () => {
+    const probe = probeOnProxy();
+    Object.assign(device, { network: probe.network });
+    const ctx = server();
+    const set = await callerOf(ctx)('capture_network', {
+      action: 'mock',
+      rules: ['api.test status=204'],
+    });
+    expect(set.text).toMatch(/^started a capture by the probe: dev\.app was restarted with it/);
+    const port = Number(probe.started[0]?.port);
+    expect(await viaProxy(port, 'http://api.test/')).toMatchObject({ status: 204 });
+    await ctx.end();
+    expect(probe.stopped).toHaveLength(1);
+    expect(captures.read(device.serial)).toBeUndefined();
+    expect(await viaProxy(port, 'http://api.test/')).toHaveProperty('error');
+    ctx.close();
+  });
+});

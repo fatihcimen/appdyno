@@ -24,11 +24,11 @@ pnpm run ci         # lint, tipler, testler, derleme
 
 `pnpm run ci` temiz bir klonda çalışır; cihaz, Xcode projesi ya da JDK istemez.
 
-Bir cihaz üzerinde çalışmak için daha fazlası gerekir: iOS için Xcode; Android için `adb` ile birlikte Android SDK ve ajan için bir JDK 25. Ajanı bir kez derleyin, değiştirdiğinizde yeniden derleyin. Yayımlanan paketin kullanıcılarının JDK'ya ihtiyacı yoktur.
+Bir cihaz üzerinde çalışmak için daha fazlası gerekir: iOS için Xcode; Android için `adb` ile birlikte Android SDK ve ajan ile ağ probe'u için bir JDK 25. İkisini bir kez derleyin, birini değiştirdiğinizde yeniden derleyin. Yayımlanan paketin kullanıcılarının JDK'ya ihtiyacı yoktur.
 
 ```sh
-(cd android && ./gradlew :agent:assembleDebug)
-pnpm build          # ajanı pakete koyar; ajan yoksa `pnpm pack` başarısız olur
+(cd android && ./gradlew :agent:assembleDebug :netprobe:assembleRelease)
+pnpm build          # ikisini pakete koyar; onlar yoksa `pnpm pack` başarısız olur
 ```
 
 ## Kaynak koddan derlemek
@@ -70,7 +70,7 @@ Android'in trace'lerini okuyan Perfetto trace processor'ı `packages/driver-andr
 `device-tests` içindeki suite'ler gerçek bir emulator'da, simulator'da ya da telefonda çalışır ve onun adını siz verirsiniz. Hiçbir zaman varsayılan bir cihaz yoktur, çünkü başka cihazlar da bağlı olabilir. Ajanı, fixture uygulamalarını ve iOS runner'ını derleyin, Android fixture'larını kurun, sonra suite'leri çalıştırın:
 
 ```sh
-(cd android && ./gradlew :agent:assembleDebug :fixture:assembleDebug :push-fixture:assembleDebug)
+(cd android && ./gradlew :agent:assembleDebug :netprobe:assembleRelease :fixture:assembleDebug :push-fixture:assembleDebug)
 adb -s <serial> install -r -g android/fixture/build/outputs/apk/debug/fixture-debug.apk
 adb -s <serial> install -r -g android/push-fixture/build/outputs/apk/debug/push-fixture-debug.apk
 (cd ios && xcodebuild build-for-testing -project Appdyno.xcodeproj -scheme Runner \
@@ -113,7 +113,7 @@ Bir kişinin ayarlayabilecekleri [CLI başvurusunda](docs/reference/cli.tr.md#su
 
 `packages/` altındaki her paket yalnızca kendi kuralının izin verdiği paketleri içe aktarabilir. Örneğin `core` `protocol`'ü içe aktarabilir, başka hiçbir şeyi değil; `driver-android` ve `driver-apple` de birbirini hiçbir zaman içe aktarmaz. Kurallar ve onları uygulayan test `packages/appdyno/test/boundaries.test.ts` içindedir. Bir paketin testleri de aynı kurala uyar; yalnızca o testin adıyla saydığı birkaçı dışında. Mimari gerektiriyorsa kuralı orada değiştirin, etrafından dolaşmayın.
 
-`packages/appdyno/test/structure.test.ts`, `packages/*/src` içindeki her dosyayı ve bizim yazdığımız her `.kt`, `.swift`, `.m` ve `.h` dosyasını 450 satıra, bir paketin `test`'indeki ya da `device-tests`'teki her test dosyasını da 800 satıra bağlı tutar; bir gerekçeyle adını verdikleri dışında. Kaynaklarda iki kez geçen 8 satırlık bir diziyi de reddeder. İki sürücünün de yaptığı şey `core`'a aittir; iOS runner'ının cihaz olmadan verdiği kararlar `ios/RunnerCore`'a, Android ajanınınkiler ise içinde framework olmayan, birim testinin ulaştığı kendine ait bir sınıfa.
+`packages/appdyno/test/structure.test.ts`, `packages/*/src` içindeki her dosyayı ve bizim yazdığımız her `.kt`, `.java`, `.swift`, `.m` ve `.h` dosyasını 450 satıra, bir paketin `test`'indeki ya da `device-tests`'teki her test dosyasını da 800 satıra bağlı tutar; bir gerekçeyle adını verdikleri dışında. Kaynaklarda iki kez geçen 8 satırlık bir diziyi de reddeder. İki sürücünün de yaptığı şey `core`'a aittir; iOS runner'ının cihaz olmadan verdiği kararlar `ios/RunnerCore`'a, Android ajanınınkiler ise içinde framework olmayan, birim testinin ulaştığı kendine ait bir sınıfa.
 
 `packages/appdyno/test/function-size.test.ts` aynısını bir TypeScript fonksiyonu için 200 satırda yapar ve içindeki bir closure'ı da ayrıca sayar: bir dosyanın sınırı, bir sınıf kadar durum tutan tek bir closure'ı hiç görmez. Sınırı aşanların her biri, neyinin uzun olduğuyla birlikte adıyla anılır.
 

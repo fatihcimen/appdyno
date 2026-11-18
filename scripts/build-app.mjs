@@ -89,9 +89,9 @@ const helper = join(contents, 'Helpers', `${WINDOW}.app`);
 const helpers = join(helper, 'Contents/MacOS');
 const traceProcessor = join(helpers, 'trace_processor_shell');
 
-if (!existsSync(join(pkg, 'agents/android/agent.apk')))
+if (!['agent.apk', 'netprobe.dex'].every((f) => existsSync(join(pkg, 'agents/android', f))))
   throw new Error(
-    'no Android agent: run ./gradlew :agent:assembleDebug in android/, then pnpm build',
+    'no Android agent or network probe: run ./gradlew :agent:assembleDebug :netprobe:assembleRelease in android/, then pnpm build',
   );
 
 /** @type {unknown} */

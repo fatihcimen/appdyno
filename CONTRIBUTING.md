@@ -24,11 +24,11 @@ pnpm run ci         # lint, types, tests, build
 
 `pnpm run ci` runs on a clean clone and needs no device, no Xcode project and no JDK.
 
-To work on a device you need more: Xcode for iOS, and for Android the Android SDK with `adb` and a JDK 25 for the agent. Build the agent once, and again when you change it. Users of the published package need no JDK.
+To work on a device you need more: Xcode for iOS, and for Android the Android SDK with `adb` and a JDK 25 for the agent and the network probe. Build them once, and again when you change one. Users of the published package need no JDK.
 
 ```sh
-(cd android && ./gradlew :agent:assembleDebug)
-pnpm build          # puts the agent in the package; `pnpm pack` fails without it
+(cd android && ./gradlew :agent:assembleDebug :netprobe:assembleRelease)
+pnpm build          # puts them in the package; `pnpm pack` fails without them
 ```
 
 ## Building from a checkout
@@ -70,7 +70,7 @@ Perfetto's trace processor, which reads Android's traces, is pinned in `packages
 The suites in `device-tests` run on a real emulator, simulator or phone, and you name it. There is never a default device, because other devices may be attached. Build the agent, the fixture apps and the iOS runner, install the Android fixtures, then run the suites:
 
 ```sh
-(cd android && ./gradlew :agent:assembleDebug :fixture:assembleDebug :push-fixture:assembleDebug)
+(cd android && ./gradlew :agent:assembleDebug :netprobe:assembleRelease :fixture:assembleDebug :push-fixture:assembleDebug)
 adb -s <serial> install -r -g android/fixture/build/outputs/apk/debug/fixture-debug.apk
 adb -s <serial> install -r -g android/push-fixture/build/outputs/apk/debug/push-fixture-debug.apk
 (cd ios && xcodebuild build-for-testing -project Appdyno.xcodeproj -scheme Runner \
@@ -113,7 +113,7 @@ What a person may set is in [the CLI reference](docs/reference/cli.md#server-opt
 
 Each package under `packages/` may import only the packages its rule allows. For example `core` may import `protocol` and nothing else, and `driver-android` and `driver-apple` never import each other. The rules and the test that enforces them are in `packages/appdyno/test/boundaries.test.ts`. A package's tests follow the same rule, except the few that test lists by name. Change the rule there if the architecture needs it, not around it.
 
-`packages/appdyno/test/structure.test.ts` holds each file in `packages/*/src`, and every `.kt`, `.swift`, `.m` and `.h` we wrote, to 450 lines, and each test file, in a package's `test` or in `device-tests`, to 800 lines, except the ones it names with a reason. It also refuses a run of 8 lines that appears twice in the sources. What both drivers do belongs in `core`; what the iOS runner decides without a device belongs in `ios/RunnerCore`, and the Android agent's in a class of its own with no framework in it, where a unit test reaches it.
+`packages/appdyno/test/structure.test.ts` holds each file in `packages/*/src`, and every `.kt`, `.java`, `.swift`, `.m` and `.h` we wrote, to 450 lines, and each test file, in a package's `test` or in `device-tests`, to 800 lines, except the ones it names with a reason. It also refuses a run of 8 lines that appears twice in the sources. What both drivers do belongs in `core`; what the iOS runner decides without a device belongs in `ios/RunnerCore`, and the Android agent's in a class of its own with no framework in it, where a unit test reaches it.
 
 `packages/appdyno/test/function-size.test.ts` does the same for a TypeScript function, at 200 lines, and counts a closure inside it by itself too: a file's limit never sees one closure that holds a class's worth of state. The ones over it are named, each with what is long about it.
 

@@ -12,6 +12,7 @@ import {
   startOwn,
   BY_APP,
   ownProxyRefusal,
+  PROBE_IN_PROCESS,
   proxyNow,
   startOwnProxyCapture,
   VIA,
@@ -47,28 +48,35 @@ const listening = (hostPort: string) =>
     c.once('timeout', () => done(false));
   });
 
+/** What each way sees on the session's device, or why not: appdyno's proxy first, then the device's own. */
+async function pathsOf(ctx: ServerContext, s: Session): Promise<NetworkPath[]> {
+  const network = s.device.network;
+  // a probe that sends to appdyno's proxy has none where the server's process is a command line's
+  const own = ((await network?.paths()) ?? []).map((p) =>
+    p.via === 'probe' && p.sees && network?.probesThroughProxy && !s.owner
+      ? { via: p.via, refused: PROBE_IN_PROCESS }
+      : p,
+  );
+  const was = await proxyNow(s).catch((e: unknown) =>
+    e instanceof Error ? e : new Error(String(e)),
+  );
+  // appdyno's own is said only where a start would run it
+  const ours = !(await ownProxyRefusal(s, ctx.policy, was));
+  const proxy: NetworkPath =
+    typeof was === 'string'
+      ? { via: 'proxy', sees: `${SEES_PROXY}. Now: ${was}.${ours ? ` ${SEES_OWN}` : ''}` }
+      : ours
+        ? {
+            via: 'proxy',
+            sees: `${SEES_OWN}, on ${String(ctx.policy.proxyAddress)}, where a person points this device's Wi-Fi`,
+          }
+        : { via: 'proxy', refused: was.message };
+  return [proxy, ...own];
+}
+
 export function networkOps(ctx: ServerContext) {
   const answers = networkAnswers(ctx);
   const { clean, shownOf, detailOf, exportHar, answer } = answers;
-
-  const paths = async (s: Session): Promise<NetworkPath[]> => {
-    const own = (await s.device.network?.paths()) ?? [];
-    const was = await proxyNow(s).catch((e: unknown) =>
-      e instanceof Error ? e : new Error(String(e)),
-    );
-    // appdyno's own is said only where a start would run it
-    const ours = !(await ownProxyRefusal(s, ctx.policy, was));
-    const proxy: NetworkPath =
-      typeof was === 'string'
-        ? { via: 'proxy', sees: `${SEES_PROXY}. Now: ${was}.${ours ? ` ${SEES_OWN}` : ''}` }
-        : ours
-          ? {
-              via: 'proxy',
-              sees: `${SEES_OWN}, on ${String(ctx.policy.proxyAddress)}, where a person points this device's Wi-Fi`,
-            }
-          : { via: 'proxy', refused: was.message };
-    return [proxy, ...own];
-  };
 
   const setting = networkSetting(ctx, answers);
 
@@ -100,7 +108,7 @@ export function networkOps(ctx: ServerContext) {
         if (cuts && (action !== 'read' || id === undefined || har))
           throw new ToolError('path, shape and diff go with read and id', 'INVALID_ARGUMENT');
         if (action === 'paths') {
-          const ways = await paths(s);
+          const ways = await pathsOf(ctx, s);
           const t = ways.map((p) => `${p.via}: ${p.sees ?? `no: ${String(p.refused)}`}`).join('\n');
           return reply(clean(t), { done: clean(t), paths: ways });
         }
@@ -118,7 +126,7 @@ export function networkOps(ctx: ServerContext) {
           );
         if (action === 'start') {
           if (!via) {
-            const here = (await paths(s)).filter((p) => p.sees).map((p) => p.via);
+            const here = (await pathsOf(ctx, s)).filter((p) => p.sees).map((p) => p.via);
             throw new ToolError(
               `start needs via: ${here.length ? `this device has ${here.join(', ')}` : `none of ${VIA.join(', ')} works on this device`}`,
               'INVALID_ARGUMENT',

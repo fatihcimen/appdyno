@@ -104,6 +104,14 @@ Proxy verilmeden `capture_network` `start` `via: proxy`, yakalama sürdükçe ap
 - **Nereye gönderir.** Bir istek yalnızca adlandırdığı ana makineye ya da bir kuralın adlandırdığına gider; bu da `--allow-urls` onu adlandırmadıkça bu Mac ya da onun kendi ağıdır. Bir telefonun kendi loopback'i için, bir adresle ya da oraya çıkan bir adla gelen isteği reddedilir: Mac'te bu Mac'in kendi servislerine ulaşırdı. Bir emulator bu Mac'in loopback'ine kendiliğinden, `10.0.2.2`'de ulaşır: onun bunun ya da adresiyle kendi loopback'i için isteği oraya gider, yalnızca cihazdan gelen bir bağlantı için. Her sunucunun sertifikası denetlenir. Bir sunucu bu Mac'in adresini görür.
 - **Ne zaman biter.** `stop`'ta, oturumun sonunda ya da yakalamanın klasörü gittiğinde. Sunucu ölürse cihaz, üzerinde bir oturum başlayıp proxy'sini geri alana kadar artık olmayan bir proxy'de, ağsız kalır.
 
+## Bir Android uygulamasında ağ probe'u
+
+Android'de `capture_network` `start` `via: probe`, uygulamanın debuggable bir build'ine, başlarken debugger'ının bağlantısı üzerinden appdyno'nun bir sınıfını yükler ve o sürecin isteklerini yukarıdaki appdyno proxy'sine gönderir.
+
+- **Neyi değiştirir.** Yalnızca o süreçte, yakalaması sürerken: varsayılan proxy'sini ve varsayılan güvenini; bu güven, uygulamanın network security config'inin kendine ait bir güven vermediği bir ana makine için platformunkinin yanında yakalamanın CA'sını da kabul eder. Config'in sabitlediği ya da ayarladığı bir ana makine kendi güvenini korur, uygulamanın kodundaki bir pin yakalamanın sertifikasını yine reddeder ve başka bir yayıncının sertifikası yine reddedilir: cihaz testi sonuncusunu API 34'te ve Android 16'da kanıtlar. Cihaza hiçbir şey kurulmaz ya da ayarlanmaz: ne bir sertifika, ne bir proxy ayarı, ne başka bir uygulama.
+- **Ne bırakır.** Uygulamanın kod önbelleğindeki bir dosya onu açık tutar, bir `adb reverse` portu da proxy'ye götürür; `stop`, oturumun sonu ya da bir sunucu öldükten sonraki oturumun başlangıcı ikisini de kaldırır ve çalışan uygulamada kalan probe artık hiçbir şeye güvenmez, hiçbir şeyi yönlendirmez. Sınıf, uygulamanın süreciyle gider.
+- **Nereye girer.** Yalnızca `android:debuggable` diyen, `run-as`'in ve bir debugger'ın zaten ulaştığı bir build'e ve yalnızca çağrının adlandırdığı, `--allow-apps`'in sınırladığı uygulamaya.
+
 ## `--http`
 
 `appdyno mcp --http 127.0.0.1:PORT` aynı araçları MCP'nin Streamable HTTP taşıması üzerinden sunar. Yalnızca bu Mac'in loopback'ine bağlanır ve başka her adresi reddeder. Her istek token ister, token sabit sürede karşılaştırılır ve sunucununkinden başka bir `Origin` taşıyan istek reddedilir; böylece bir web sayfası ona ulaşamaz. Üretilen bir token bir kez, başlangıçta yazdırılır ve hiçbir token loga yazılmaz.

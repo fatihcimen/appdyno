@@ -137,7 +137,17 @@ export type NetworkHandle = Record<string, string | number>;
 /** The traffic a device can tell about by itself; a local proxy is the operations' own, through settings. */
 export type NetworkSource = {
   paths(): Promise<NetworkPath[]>;
-  start(via: NetworkVia, app: string | undefined, bodies?: boolean): Promise<NetworkHandle>;
+  /**
+   * The probe sends what the app asks for to appdyno's proxy on this Mac, which the operations start for it and give
+   * `start` as `proxy`: its folder, its port and its CA's file.
+   */
+  readonly probesThroughProxy?: boolean;
+  start(
+    via: NetworkVia,
+    app: string | undefined,
+    bodies?: boolean,
+    proxy?: NetworkHandle,
+  ): Promise<NetworkHandle>;
   /** `bare`: the requests alone, with nothing asked of the device for a note. */
   read(handle: NetworkHandle, bare?: boolean): Promise<NetworkAnswer>;
   stop(handle: NetworkHandle): Promise<NetworkAnswer>;

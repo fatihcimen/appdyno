@@ -17,6 +17,7 @@ const NATIVE = [
   'android/agent/src',
   'android/fixture/src',
   'android/push-fixture/src',
+  'android/netprobe/src',
   'ios/Fixture',
   'ios/Runner',
   'ios/RunnerCore/Sources',
@@ -29,7 +30,7 @@ const sources = [
   ...readdirSync(packages)
     .filter((p) => statSync(join(packages, p)).isDirectory())
     .flatMap((p) => sourcesIn(join(packages, p, 'src'), /\.ts$/)),
-  ...NATIVE.flatMap((dir) => sourcesIn(join(root, dir), /\.(kt|swift|m|h)$/)),
+  ...NATIVE.flatMap((dir) => sourcesIn(join(root, dir), /\.(kt|java|swift|m|h)$/)),
 ].map((file) => ({ name: relative(root, file), text: readFileSync(file, 'utf8') }));
 
 const lineCount = (text: string) => text.trimEnd().split('\n').length;
@@ -71,8 +72,8 @@ function logicLines(text: string): string[] {
     // a native file opens with the framework imports every other one has
     if (/^#(import|include|pragma)\b/.test(line)) continue;
     if (/^import\b/.test(line)) {
-      // a Kotlin import is whole on its line, and has no `from`
-      inImport = !/\bfrom '|^import '|^import\s+[\w.*]+(\s+as\s+\w+)?$/.test(line);
+      // a Kotlin or a Java import is whole on its line, and has no `from`
+      inImport = !/\bfrom '|^import '|^import\s+(static\s+)?[\w.*]+(\s+as\s+\w+)?;?$/.test(line);
       continue;
     }
     if (line && !/^(\/\/|\/\*|\*)/.test(line)) out.push(line);
@@ -155,9 +156,12 @@ describe('repeated code', () => {
     expect(repeatedRuns(twice, RUN_LINES)).toHaveLength(1);
   });
 
-  it('reads on past a Kotlin import', () => {
+  it('reads on past a Kotlin import, and a Java one', () => {
     expect(logicLines('import a.b.c\nimport a.b.d as e\nimport a.f.*\nval x = 1')).toEqual([
       'val x = 1',
+    ]);
+    expect(logicLines('import java.io.File;\nimport static a.B.c;\nint x = 1;')).toEqual([
+      'int x = 1;',
     ]);
     expect(logicLines("import {\n  a,\n} from 'b';\nconst x = 1;")).toEqual(['const x = 1;']);
   });
@@ -171,6 +175,7 @@ describe('repeated code', () => {
       'ios/Runner/Device.swift',
       'ios/Fixture/FixtureApp.swift',
       'ios/SimHelper/SimAX.m',
+      'android/netprobe/src/main/java/dev/appdyno/netprobe/Probe.java',
     ])
       expect(sources.some((f) => f.name === file)).toBe(true);
   });

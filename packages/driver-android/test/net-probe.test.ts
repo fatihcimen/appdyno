@@ -1,0 +1,147 @@
+import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Adb } from '../src/adb.js';
+import { AndroidApps } from '../src/apps.js';
+import { probed } from '../src/net-probe.js';
+import { AndroidNetwork } from '../src/network.js';
+
+const APP = 'dev.app';
+const SERIAL = 'emulator-5554';
+
+/** A device that answers by what each command starts with, and keeps every command it was sent. */
+function fakeAdb(answers: [RegExp, string][]) {
+  const ran: string[] = [];
+  const adb = {
+    exec: (_: string, c: string) => {
+      ran.push(c);
+      return Promise.resolve(answers.find(([re]) => re.test(c))?.[1] ?? '');
+    },
+    run: (args: string[]) => {
+      ran.push(`adb ${args.slice(2).join(' ')}`);
+      return Promise.resolve('');
+    },
+  } as unknown as Adb;
+  return { adb, ran };
+}
+
+/** A capture's folder and what appdyno's proxy gives the probe's start. */
+function proxyFor() {
+  const dir = join(mkdtempSync(join(tmpdir(), 'appdyno-probe-')), '0a1b2c3d');
+  mkdirSync(dir);
+  writeFileSync(join(dir, 'ca.pem'), 'PEM');
+  return { via: 'proxy', dir, log: join(dir, 'log.jsonl'), port: 40123, ca: join(dir, 'ca.pem') };
+}
+
+describe('the probe of an Android app', () => {
+  beforeEach(() => {
+    vi.stubEnv('APPDYNO_STATE_DIR', mkdtempSync(join(tmpdir(), 'appdyno-probe-state-')));
+    return () => vi.unstubAllEnvs();
+  });
+
+  it('is refused before Android 14, and for a build that is not debuggable before anything on the device changes', async () => {
+    const old = fakeAdb([[/getprop/, '33\n']]);
+    const paths = await new AndroidNetwork(old.adb, SERIAL).paths();
+    expect(paths.find((p) => p.via === 'probe')).toEqual({
+      via: 'probe',
+      refused: 'the probe needs Android 14; this is SDK 33',
+    });
+    await expect(
+      new AndroidNetwork(old.adb, SERIAL).start('probe', APP, false, proxyFor()),
+    ).rejects.toMatchObject({
+      code: 'UNSUPPORTED',
+    });
+    const release = fakeAdb([
+      [/getprop/, '34\n'],
+      [/^run-as /, 'run-as: package not debuggable: dev.app\n'],
+    ]);
+    const net = new AndroidNetwork(release.adb, SERIAL);
+    expect((await net.paths()).find((p) => p.via === 'probe')?.sees).toMatch(
+      /^the requests of a debuggable build/,
+    );
+    const refused = await net.start('probe', APP, false, proxyFor()).then(
+      () => undefined,
+      (e: unknown) => e as { code: string; message: string; hint?: string },
+    );
+    expect(refused).toMatchObject({
+      code: 'UNSUPPORTED',
+      message: 'dev.app is not a debuggable build: the probe goes into one alone',
+    });
+    expect(refused?.hint).toMatch(/via proxy/);
+    // a file staged in the app was the first thing asked, and nothing came after it
+    expect(release.ran.at(-1)).toMatch(/^run-as 'dev\.app' sh -c /);
+    expect(release.ran.some((c) => /reverse|am start/.test(c))).toBe(false);
+    expect(probed.read(SERIAL)).toBeUndefined();
+  });
+
+  it('takes back its file, its port and its hold where the start fails, and at stop each alone', async () => {
+    const { adb, ran } = fakeAdb([
+      [/getprop/, '34\n'],
+      [/^run-as 'dev\.app' sh -c /, 'dir=/data/user/0/dev.app\n'],
+      [/resolve-activity/, 'dev.app/.Main\n'],
+      [/^am start/, 'Error: Activity class {dev.app/.Main} does not exist.\n'],
+    ]);
+    const net = new AndroidNetwork(adb, SERIAL);
+    const proxy = proxyFor();
+    await expect(net.start('probe', APP, false, proxy)).rejects.toMatchObject({
+      code: 'APP_NOT_RUNNING',
+    });
+    expect(ran.find((c) => c.startsWith('am start'))).toMatch(
+      /^am start -S -D --suspend .* -n 'dev\.app\/\.Main'/,
+    );
+    expect(ran).toContain('adb reverse tcp:40123 tcp:40123');
+    expect(ran).toContain("run-as 'dev.app' rm -f code_cache/appdyno-net-0a1b2c3d 2>&1");
+    expect(ran).toContain('adb reverse --remove tcp:40123');
+    expect(probed.read(SERIAL)).toBeUndefined();
+    // a stop on the handle alone, as a sweep after a dead session makes it, with the app gone from the device
+    ran.length = 0;
+    const handle = {
+      ...proxy,
+      via: 'probe',
+      app: APP,
+      marker: '/data/user/0/dev.app/code_cache/appdyno-net-0a1b2c3d',
+    };
+    const stopped = await net.stop(handle);
+    expect(stopped.note).toMatch(
+      /stays in the app until it next starts, and does nothing more there/,
+    );
+    expect(ran).toEqual([
+      "run-as 'dev.app' rm -f code_cache/appdyno-net-0a1b2c3d 2>&1",
+      'adb reverse --remove tcp:40123',
+    ]);
+    expect(existsSync(proxy.dir)).toBe(false);
+    // a file named in a handle from disk goes into the device's shell only in the form a start writes
+    await net.stop({ ...handle, marker: '/x/appdyno-net-0a1b2c3d; reboot' });
+    expect(ran.some((c) => c.includes('reboot'))).toBe(false);
+  });
+
+  it('puts the probe back in a launch by this tool of a new process of its app, and only of that app', async () => {
+    const { adb, ran } = fakeAdb([
+      [/resolve-activity/, 'dev.app/.Main\n'],
+      [/^am start -S -D/, 'Error: stopped here\n'],
+      [/pidof 'dev\.app'/, '4242\n'],
+    ]);
+    const screen = {} as ConstructorParameters<typeof AndroidApps>[2];
+    const apps = new AndroidApps(adb, SERIAL, screen);
+    probed.write(SERIAL, {
+      app: APP,
+      port: 40123,
+      ca: '/x/ca.pem',
+      marker: '/m/appdyno-net-0a1b2c3d',
+    });
+    await expect(apps.launchWith(APP, { args: ['flag=on'] })).rejects.toMatchObject({
+      code: 'APP_NOT_RUNNING',
+    });
+    expect(ran.find((c) => c.startsWith('am start'))).toMatch(
+      /^am start -S -D --suspend .* -n 'dev\.app\/\.Main' --es 'flag' 'on' 2>&1/,
+    );
+    // a launch that brings a running app to the front starts no process, and the probe in it stays
+    ran.length = 0;
+    await apps.start(APP).catch(() => undefined);
+    expect(ran.some((c) => c.includes('-D --suspend'))).toBe(false);
+    ran.length = 0;
+    await apps.launchWith('dev.other', {}).catch(() => undefined);
+    expect(ran.some((c) => c.includes('-D --suspend'))).toBe(false);
+  });
+});

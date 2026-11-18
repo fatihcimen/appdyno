@@ -12,7 +12,7 @@ import {
 } from '@appdyno/core';
 import { z } from 'zod';
 import { harEntries } from './network-har.js';
-import { ownProxy, startOwnProxy } from './network-own.js';
+import { closeOwnProxy, ownProxy, startOwnProxy } from './network-own.js';
 import { checkSentTo, ruleLine, rulesOf, throttleOf, withRule } from './network-rules.js';
 import type { Policy } from './policy.js';
 import { DeviceError } from '@appdyno/protocol';
@@ -107,6 +107,8 @@ export async function endCapture(s: Session): Promise<NetworkAnswer | undefined>
   try {
     const way = wayOf(s, c);
     if (c.handle && way) answer = await way.stop(c.handle);
+    // a probe's proxy, where it runs here: it would end by itself once it saw its folder gone
+    if (c.via === 'probe' && c.handle?.port !== undefined) closeOwnProxy(c.handle);
   } finally {
     if (c.via === 'proxy') await restoreCondition(s, 'proxy');
     captures.remove(serial);
@@ -127,8 +129,14 @@ export async function startOwn(
   if (way?.refused) throw new ToolError(way.refused, 'UNSUPPORTED');
   if (bodies && via !== 'probe')
     throw new ToolError(`${via} keeps no bodies: only the probe does`, 'UNSUPPORTED');
+  const proxied = via === 'probe' && network.probesThroughProxy === true;
+  if (proxied && !s.owner) throw new ToolError(PROBE_IN_PROCESS, 'UNSUPPORTED', IN_PROCESS_HINT);
   reportProgress(`starting ${via}`);
-  const handle = await network.start(via, app, bodies);
+  const proxy = proxied ? await startOwnProxy({ bodies, emulator: s.device.virtual }) : undefined;
+  const handle = await network.start(via, app, bodies, proxy).catch(async (e: unknown) => {
+    if (proxy) await ownProxy.stop(proxy);
+    throw e;
+  });
   const capture: Capture = {
     via,
     since: Date.now(),
@@ -146,7 +154,12 @@ export const BY_APP =
   "strict goes by the probe: appdyno's proxy takes every app's requests, and another app's failure would fail an action";
 
 const NO_PROBE_HINT =
-  "a simulator has the probe; an Android device takes them through appdyno's proxy, capture_network start via=proxy, and an Android device is slowed by set_device network too";
+  "a simulator has the probe, and an Android device has it for a debuggable build; elsewhere appdyno's proxy takes them, capture_network start via=proxy, and an Android device is slowed by set_device network too";
+
+/** Why a probe that sends to appdyno's proxy does not start from a command line. */
+export const PROBE_IN_PROCESS =
+  "the probe sends the app's requests to appdyno's proxy, which runs in the server's process, and a command line's ends with its command";
+const IN_PROCESS_HINT = 'run it through appdyno mcp';
 
 /**
  * The probe's capture, which its rules and its throttle live in: the one that runs, or one started for `app`, which

@@ -42,6 +42,9 @@ export async function startOwnProxy(o: {
   }
 }
 
+/** Ends at once a proxy this process runs for the capture of that handle: one another process runs ends with its folder. */
+export const closeOwnProxy = (h: NetworkHandle) => running.get(String(h.dir))?.close();
+
 /** What a start of appdyno's proxy says: where it listens, what it set, and whose CA reads HTTPS. */
 export function ownProxyStarted(
   c: { handle?: NetworkHandle | undefined },
@@ -70,7 +73,7 @@ export const ownProxy: Required<Pick<NetworkSource, 'read' | 'stop' | 'control' 
   read,
   async stop(h) {
     const answer = await read(h);
-    running.get(String(h.dir))?.close();
+    closeOwnProxy(h);
     rmSync(String(h.dir), { recursive: true, force: true });
     return answer;
   },

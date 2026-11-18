@@ -208,6 +208,7 @@ try {
       'LICENSE',
       'THIRD_PARTY_NOTICES',
       'agents/android/agent.apk',
+      'agents/android/netprobe.dex',
       'agents/ios-src/Appdyno.xcodeproj/project.pbxproj',
     ])
       if (!files.includes(f)) throw new Error(`${f} is not in the package: pnpm build first`);

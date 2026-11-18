@@ -104,6 +104,14 @@ An iPhone's runner keeps to the phone's loopback unless the phone is paired so. 
 - **Where it sends.** A request goes only to the host it names, or to the one a rule names, which is this Mac or its own network unless `--allow-urls` names it. A phone's request for its own loopback, by an address or a name that leads there, is refused: on the Mac it would reach this Mac's own services. An emulator reaches this Mac's loopback by itself, at `10.0.2.2`: its request for that, or for its own loopback by address, goes there, and only for a connection from the device. Every server's certificate is checked. A server sees this Mac's address.
 - **When it ends.** At `stop`, at the session's end, or when its capture's folder is gone. If the server dies, the device stays on a proxy that is gone, with no network, until a session starts on it and puts its proxy back.
 
+## The network probe in an Android app
+
+`capture_network` `start` `via: probe` on Android loads a class of appdyno's into a debuggable build of the app, through its debugger's connection as it starts, and sends that process's requests to appdyno's proxy above.
+
+- **What it changes.** In that process alone, while its capture runs: its default proxy, and its default trust, which takes the capture's CA beside the platform's for a host the app's network security config gives no trust of its own. A host the config pins or configures keeps its own trust, a pin in the app's code still refuses the capture's certificate, and a certificate of another issuer is still refused: the device suite proves the last on API 34 and on Android 16. Nothing on the device is installed or set: no certificate, no proxy setting, no other app.
+- **What it leaves.** A file in the app's code cache keeps it on, and an `adb reverse` port leads to the proxy; `stop`, the session's end, or the next session's start after a server died, take both away, and the probe left in the running app trusts and redirects nothing more. The class goes with the app's process.
+- **Where it goes.** Only into a build that sets `android:debuggable`, which `run-as` and a debugger reach anyway, and only the app the call names, which `--allow-apps` holds to.
+
 ## `--http`
 
 `appdyno mcp --http 127.0.0.1:PORT` serves the same tools over MCP's Streamable HTTP. It binds only to this Mac's loopback and refuses any other address. Every request needs the token, compared in constant time, and one with an `Origin` other than the server's own is refused, so a web page cannot reach it. A generated token is printed once, at the start, and no token goes in the log.

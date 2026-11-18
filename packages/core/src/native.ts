@@ -17,6 +17,7 @@ export const NATIVE_PARTS = {
   mac: { repo: 'mac/TextScan', packaged: 'mac-src' },
   ios: { repo: 'ios', packaged: 'ios-src' },
   agent: { repo: 'android/agent/build/outputs/apk/debug', packaged: 'android' },
+  netprobe: { repo: 'android/netprobe/build/outputs/apk/release', packaged: 'android' },
 } as const;
 type NativePart = keyof typeof NATIVE_PARTS;
 

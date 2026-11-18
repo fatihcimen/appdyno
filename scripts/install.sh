@@ -19,7 +19,7 @@ if ! java -version >/dev/null 2>&1; then
   exit 1
 fi
 pnpm install --frozen-lockfile
-(cd android && ./gradlew --console=plain -q :agent:assembleDebug)
+(cd android && ./gradlew --console=plain -q :agent:assembleDebug :netprobe:assembleRelease)
 pnpm build
 out=$(mktemp -d)
 trap 'rm -rf "$out"' EXIT

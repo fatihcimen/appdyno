@@ -103,15 +103,16 @@ Karar veremeyen bir kapı geçirmemelidir. Bu yüzden `few-samples`, `noisy` ve 
 
 ## Native kod
 
-| klasör           | dil         | ne olduğu                                                                                    |
-| ---------------- | ----------- | -------------------------------------------------------------------------------------------- |
-| `android/agent`  | Kotlin      | Cihazdaki ajan: ağaç, girdi, durulma, video yayını.                                          |
-| `ios/Runner`     | Swift       | XCTest runner'ı, bir simulator'da ya da bir telefonda.                                       |
-| `ios/RunnerCore` | Swift       | Runner'ın cihaz olmadan verdiği kararlar, `swift test` ile test edilir.                      |
-| `ios/SimHelper`  | Objective-C | Bir simulator'ın ihtiyaç duyduğu yardımcılar: dokunma, erişilebilirlik, başlatma, probe'lar. |
-| `mac/Viewer`     | Objective-C | Pencere ve hub.                                                                              |
-| `mac/App`        | karışık     | Mac uygulamasının kabuğu: menü çubuğu, başlatıcı, simge, cask.                               |
-| `mac/TextScan`   | Objective-C | Bir ekranın sözcüklerini ağaç olmadan okuyan `TextScan`.                                     |
+| klasör             | dil         | ne olduğu                                                                                    |
+| ------------------ | ----------- | -------------------------------------------------------------------------------------------- |
+| `android/agent`    | Kotlin      | Cihazdaki ajan: ağaç, girdi, durulma, video yayını.                                          |
+| `android/netprobe` | Java        | Ağ probe'u, debuggable bir uygulamaya başlarken yüklenir.                                    |
+| `ios/Runner`       | Swift       | XCTest runner'ı, bir simulator'da ya da bir telefonda.                                       |
+| `ios/RunnerCore`   | Swift       | Runner'ın cihaz olmadan verdiği kararlar, `swift test` ile test edilir.                      |
+| `ios/SimHelper`    | Objective-C | Bir simulator'ın ihtiyaç duyduğu yardımcılar: dokunma, erişilebilirlik, başlatma, probe'lar. |
+| `mac/Viewer`       | Objective-C | Pencere ve hub.                                                                              |
+| `mac/App`          | karışık     | Mac uygulamasının kabuğu: menü çubuğu, başlatıcı, simge, cask.                               |
+| `mac/TextScan`     | Objective-C | Bir ekranın sözcüklerini ağaç olmadan okuyan `TextScan`.                                     |
 
 `android/fixture` ve `ios/Fixture` test uygulamalarıdır. Her birinde bilinen maliyetler yerleşiktir, böylece bir ölçüm bir doğruya karşı denetlenebilir: 40 ms çizen bir ekran, 50 MB'lık bir ayırma, 500 ms'lik bir takılma.
 

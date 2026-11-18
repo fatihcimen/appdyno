@@ -16,6 +16,7 @@ import { apkId, apkNames } from './apk-names.js';
 import { buildVariant } from './build.js';
 import { stopIfHeld } from './crashes.js';
 import { androidLinks } from './links.js';
+import { probed, startProbed } from './net-probe.js';
 import {
   answerInstallPrompts,
   CONSENT_TAPPED,
@@ -380,8 +381,25 @@ export class AndroidApps implements AppManager {
     await this.start(app, ['-S', ...extras]);
   }
 
-  /** Starts the app's launcher activity and waits for it (`am start -W`). */
+  /**
+   * Starts the app's launcher activity and waits for it (`am start -W`); a start of a new process puts in the network
+   * probe a capture holds for the app.
+   */
   async start(app: string, args: string[] = []) {
+    const probe = probed.read(this.serial);
+    if (
+      probe?.app === app &&
+      (args.includes('-S') || !(await this.sh(`pidof ${shq(app)}`)).trim())
+    ) {
+      const pid = await startProbed(
+        this.adb,
+        this.serial,
+        probe,
+        args.filter((a) => a !== '-S'),
+      );
+      probed.write(this.serial, { ...probe, pid });
+      return;
+    }
     const activity = await launcherArg((c) => this.sh(c), app);
     const pkg = shq(app);
     const out = await this.sh(
