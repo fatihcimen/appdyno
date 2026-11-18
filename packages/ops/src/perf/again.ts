@@ -16,6 +16,9 @@ import type { ServerContext } from '../context.js';
 import type { Session } from '../session.js';
 import { quietFor } from './keep-run.js';
 
+/** The least time a go measured again may begin in, whatever a context waits for a host. */
+const ONE_MINUTE = 60_000;
+
 /** What an undecided run says where measuring again would not decide it. */
 const NOT_AGAIN = 'not measured again: more samples decide none of its reasons';
 
@@ -30,7 +33,8 @@ export const hostAlone = <T>(ctx: ServerContext, body: () => Promise<T>, waitMs 
  * The run `first` just kept under `key`, judged against its baseline and budgets as `compare_performance` would judge
  * it, and while the gate could not decide it for a reason more samples cure, measured again by `go`, as `remeasure`
  * bounds it: each time once this Mac and the device are as quiet as the last go's noise asks, and with the host to
- * itself, and none begun later than this context waits for a host, 10 minutes at most, after the first was judged. A go that `passed` turns down ends it, as `failed`: what it kept is not judged. `last` is the go to show.
+ * itself, and none begun later than this context waits for a host, a minute at least and 10 at most, after the first
+ * was judged. A go that `passed` turns down ends it, as `failed`: what it kept is not judged. `last` is the go to show.
  */
 export async function judgedAgain<T>(
   ctx: ServerContext,
@@ -52,8 +56,8 @@ export async function judgedAgain<T>(
         baseline,
         rules,
         ...(o.times !== undefined && { times: o.times }),
-        // a client that waits a minute for a host is not held 10 for a quiet one
-        withinMs: Math.min(REMEASURE.withinMs, ctx.waitsMs),
+        // a client that waits a minute for a host is not held 10 for a quiet one, nor a run that waits none given none
+        withinMs: Math.min(REMEASURE.withinMs, Math.max(ctx.waitsMs, ONE_MINUTE)),
         measure: async (leftMs) => {
           const end = Date.now() + leftMs;
           if (!(await quietFor(ctx, s, marks, leftMs))) return undefined;

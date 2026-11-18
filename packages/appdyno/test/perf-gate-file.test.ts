@@ -77,7 +77,8 @@ describe('the workflow file', () => {
       code.split('- name: ').find((s) => s.startsWith('The pull request')),
       'the pull request step',
     );
-    expect(pr).toContain('--measure --iterations 7 || code=$?');
+    // measured once, as the gate step reads the newest run alone
+    expect(pr).toContain('--measure --iterations 7 --remeasure 0 || code=$?');
     expect(pr).toContain(
       `[ "$code" = 0 ] || jq -e 'all(.cases[]; .outcome == "passed")' appdyno-artifacts/run.json`,
     );
