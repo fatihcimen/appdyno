@@ -32,7 +32,7 @@ const IN_FRONT = 'Running';
  * shortcut: an app that goes on running behind another, as one playing sound may, would read as in front; upgrade if a
  * notice tells front from behind.
  */
-class FrontApp {
+export class FrontApp {
   /** The processes running, the latest last. */
   private readonly running = new Set<number>();
   private readonly bundles = new Map<number, string>();
@@ -82,16 +82,18 @@ type Opened = { hid: PhoneHid; close(): void };
  * sent 20 s after the one before went nowhere (seen; 5 s after went through), and a screen that went dark drops what
  * comes on connections opened before it.
  */
-class Input {
+export class Input {
   private opened: Promise<Opened> | undefined;
-  private readonly last = { touch: 0, keys: 0 };
+  /** When each way last sent on the connections open now. */
+  private last: { touch?: number; keys?: number } = {};
 
   constructor(private readonly open: () => Promise<Opened>) {}
 
   async send(e: InputEvent) {
     // a finger and a key go by different connections, each idle on its own
     const way = e.kind === 'touch' ? 'touch' : 'keys';
-    if (Date.now() - this.last[way] > INPUT_IDLE_MS) this.fresh();
+    const since = this.last[way];
+    if (since !== undefined && Date.now() - since > INPUT_IDLE_MS) this.fresh();
     this.last[way] = Date.now();
     if (!this.opened) {
       const opening = (this.opened = this.open());
@@ -108,6 +110,7 @@ class Input {
       () => undefined,
     );
     this.opened = undefined;
+    this.last = {};
   }
 }
 
