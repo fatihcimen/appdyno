@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { threadId } from 'node:worker_threads';
 import type { PhoneProcess } from '../phone-stream-port.js';
 import { type IpStack } from './ipstack.js';
 import { RemoteXpc } from './remotexpc.js';
@@ -55,16 +56,50 @@ export async function readServices(stack: IpStack, rsdPort: number): Promise<Ser
   }
 }
 
-const capturing = new Map<string, Promise<unknown>>();
+/** How long a capture waits for another of the same phone: one is given 15 s for its answer, and its connection. */
+const CAPTURE_WAIT_MS = 20_000;
 
-/** One capture of a phone's screen at a time from this process: the phone refuses a second while one runs. */
-export function oneCapture<T>(udid: string, work: () => Promise<T>): Promise<T> {
-  const turn = (capturing.get(udid) ?? Promise.resolve()).catch(() => undefined).then(work);
-  capturing.set(udid, turn);
-  void turn
-    .finally(() => capturing.get(udid) === turn && capturing.delete(udid))
-    .catch(() => undefined);
-  return turn;
+/**
+ * Each phone's capture word, shared with the threads this process starts for a phone's stream, which capture too: 0
+ * free, else the thread that holds it, by its id and 1.
+ */
+const words = new Map<string, Int32Array>();
+
+/** The capture word of `udid`: made here, or for a thread started for the phone, the one its starter gave it. */
+export function captureWord(udid: string, given?: Int32Array): Int32Array {
+  let word = words.get(udid);
+  if (!word) words.set(udid, (word = given ?? new Int32Array(new SharedArrayBuffer(4))));
+  return word;
+}
+
+/** Lets go of a capture word `thread` holds: its own capture's end, or a stream's thread that ended holding it. */
+export function freeCapture(word: Int32Array, thread: number) {
+  if (Atomics.compareExchange(word, 0, thread + 1, 0) === thread + 1) Atomics.notify(word, 0);
+}
+
+/**
+ * One capture of a phone's screen at a time from this process, from whichever of its threads: the phone refuses a
+ * second while one runs. One that waits past `waitMs` for another is refused, and runs nothing.
+ */
+export async function oneCapture<T>(
+  udid: string,
+  work: () => Promise<T>,
+  waitMs = CAPTURE_WAIT_MS,
+): Promise<T> {
+  const word = captureWord(udid);
+  const end = Date.now() + waitMs;
+  for (let held = Atomics.compareExchange(word, 0, 0, threadId + 1); held !== 0;) {
+    const left = end - Date.now();
+    if (left <= 0) throw new Error(`another capture of the phone's screen ran past ${waitMs} ms`);
+    // never Atomics.wait: a thread that blocks stops its stream, or this process's every call
+    await Atomics.waitAsync(word, 0, held, left).value;
+    held = Atomics.compareExchange(word, 0, 0, threadId + 1);
+  }
+  try {
+    return await work();
+  } finally {
+    freeCapture(word, threadId);
+  }
 }
 
 /** The screen as the phone's own service has it, with no stream: a PNG, as iOS 27.2 refuses every other form. */

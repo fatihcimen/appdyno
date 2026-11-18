@@ -13,7 +13,14 @@ import { Audit, elementNamed, type AuditElement } from './audit.js';
 import { ConditionInducer } from './conditions.js';
 import { LiveReader, NO_HUB, unreadable } from './live.js';
 import { followLog } from './log-relay.js';
-import { listProcesses, oneCapture, readServices, takeScreenshot } from './services.js';
+import {
+  captureWord,
+  freeCapture,
+  listProcesses,
+  oneCapture,
+  readServices,
+  takeScreenshot,
+} from './services.js';
 import { openBare } from './bare.js';
 import { openTunnel, PhoneRefusal, readPairRecord } from './tunnel.js';
 import type { ToWorker } from './stream-thread.js';
@@ -162,8 +169,9 @@ function start(
   options: { quality: MirrorQuality; wifi?: boolean },
   onEvent: (e: PhoneStreamEvent) => void,
 ): PhoneStreamHandle {
+  const word = captureWord(udid);
   const worker = new Worker(new URL('./worker.js', import.meta.url), {
-    workerData: { udid, quality: options.quality, wifi: options.wifi === true },
+    workerData: { udid, quality: options.quality, wifi: options.wifi === true, word },
     // the pipe's descriptor is the socket's to close: a thread that also closed it as it ended took the same number
     // from whatever had it by then, a new viewer's output as seen
     trackUnmanagedFds: false,
@@ -184,7 +192,12 @@ function start(
     onEvent({ kind: 'lost', why: `the stream's thread failed: ${e.message}` });
     end(false);
   });
-  worker.on('exit', () => end(false));
+  // a thread ended in the middle of a capture, as one stopped past its time, leaves the phone's captures to the rest
+  const thread = worker.threadId;
+  worker.on('exit', () => {
+    freeCapture(word, thread);
+    end(false);
+  });
   worker.unref();
   const send = (m: ToWorker) => worker.postMessage(m);
   return {

@@ -53,7 +53,7 @@ const SILENCE_MS = 6_000;
 type TurnsReader = Awaited<ReturnType<typeof orientationReader>>;
 
 /** All a stream reaches the phone and this Mac by: what a test stands in for, as nothing here needs a phone to be read. */
-const WIRE = {
+export const WIRE = {
   openTunnel,
   openWifiTunnel,
   readServices,
