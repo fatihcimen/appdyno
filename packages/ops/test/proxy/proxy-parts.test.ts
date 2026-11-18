@@ -7,7 +7,7 @@ import { gzipSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
 import { Folder } from '../../src/proxy/folder.js';
 import { guardedLookup, isLoopback } from '../../src/proxy/reach.js';
-import { sessionCa, WRONG_HOST } from '../../src/proxy/tls.js';
+import { EARLIER_MS, sessionCa, WRONG_HOST } from '../../src/proxy/tls.js';
 
 const fresh = () => mkdtempSync(join(tmpdir(), 'appdyno-proxy-parts-'));
 
@@ -32,6 +32,11 @@ describe("a capture's CA", () => {
     expect(certs.map((c) => c.verify(root.publicKey))).toEqual([true, true]);
     expect(certs.some((c) => c.checkHost('api.example.test'))).toBe(true);
     expect(certs.some((c) => c.checkIP('192.0.2.7'))).toBe(true);
+    // an hour back, so that a phone whose clock trails this Mac's takes it, and a week on
+    for (const c of certs) {
+      expect(Date.now() - Date.parse(c.validFrom)).toBeGreaterThan(EARLIER_MS - 2_000);
+      expect(Date.parse(c.validTo) - Date.now()).toBeLessThan(7.1 * 86_400_000);
+    }
     for (const f of readdirSync(join(dir, 'ca')))
       expect(statSync(join(dir, 'ca', f)).mode & 0o077, f).toBe(0);
     // what would be more than a host goes nowhere near openssl's configuration

@@ -1,6 +1,6 @@
 import { execFile } from 'node:child_process';
 import { createHash, randomBytes, X509Certificate } from 'node:crypto';
-import { chmodSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { isIP } from 'node:net';
 import { join } from 'node:path';
 import { createSecureContext, type SecureContext } from 'node:tls';
@@ -11,6 +11,9 @@ const run = promisify(execFile);
 /** On every Mac, and on a Linux host: Node issues no certificate of its own. */
 const OPENSSL = '/usr/bin/openssl';
 const DAYS = '7';
+const WEEK_MS = 7 * 86_400_000;
+/** A host's certificate starts this long before it is made: a phone whose clock trails this Mac's refuses one that starts after its now (a REDMI's trailed by 100-200 ms). */
+export const EARLIER_MS = 3_600_000;
 /** RSA: LibreSSL writes an EC key's curve out whole, which clients refuse, and every client takes RSA. */
 const KEY = ['-newkey', 'rsa:2048', '-nodes'];
 /** LibreSSL signs with SHA-1 unless told, which no current client takes. */
@@ -30,13 +33,31 @@ keyUsage = critical, keyCertSign, cRLSign
 subjectKeyIdentifier = hash
 `;
 
-const LEAF_CONFIG = (host: string) => `[leaf]
+/**
+ * `openssl ca`, the one command of LibreSSL's that sets when a certificate starts, with a database of its own in `db`
+ * for each host, so that two hosts are signed at once.
+ */
+const LEAF_CONFIG = (host: string, db: string) => `[ca]
+default_ca = leaves
+[leaves]
+database = ${db}/index
+serial = ${db}/serial
+new_certs_dir = ${db}
+default_md = sha256
+policy = any
+unique_subject = no
+[any]
+commonName = supplied
+[leaf]
 basicConstraints = critical, CA:FALSE
 keyUsage = critical, digitalSignature
 extendedKeyUsage = serverAuth
 subjectAltName = ${isIP(host) ? 'IP' : 'DNS'}:${host}
 authorityKeyIdentifier = keyid
 `;
+
+/** A time as `openssl ca` takes it: 20261118163435Z. */
+const stamp = (ms: number) => `${new Date(ms).toISOString().replace(/[-:T]|\.\d+Z$/g, '')}Z`;
 
 /** The capture's own CA: its name, its certificate's file and its SHA-256, and a certificate it signs for a host. */
 export type SessionCa = {
@@ -94,9 +115,18 @@ export async function sessionCa(dir: string): Promise<SessionCa> {
     if (!isIP(host) && !/^[a-z0-9_-]+(\.[a-z0-9_-]+)*$/.test(host))
       throw new Error(`not a host: ${host}`);
     const file = createHash('sha1').update(host).digest('hex').slice(0, 16);
-    writeFileSync(at(`${file}.cnf`), LEAF_CONFIG(host), { mode: 0o600 });
-    // prettier-ignore
-    await ssl('x509', '-req', SHA, '-in', at('leaf.csr'), '-CA', at('ca.pem'), '-CAkey', at('ca.key'), '-set_serial', `0x${randomBytes(8).toString('hex')}`, '-days', DAYS, '-extfile', at(`${file}.cnf`), '-extensions', 'leaf', '-out', at(`${file}.pem`));
+    // its database, and the copy openssl keeps of what it signs, go once the certificate is out
+    const db = mkdtempSync(join(home, 'sign-'));
+    try {
+      writeFileSync(join(db, 'leaf.cnf'), LEAF_CONFIG(host, db));
+      writeFileSync(join(db, 'index'), '');
+      writeFileSync(join(db, 'serial'), `${randomBytes(8).toString('hex')}\n`);
+      const now = Date.now();
+      // prettier-ignore
+      await ssl('ca', '-batch', '-notext', '-config', join(db, 'leaf.cnf'), '-in', at('leaf.csr'), '-cert', at('ca.pem'), '-keyfile', at('ca.key'), '-startdate', stamp(now - EARLIER_MS), '-enddate', stamp(now + WEEK_MS), '-extensions', 'leaf', '-out', at(`${file}.pem`));
+    } finally {
+      rmSync(db, { recursive: true, force: true });
+    }
     chmodSync(at(`${file}.pem`), 0o600);
     return createSecureContext({ key, cert: `${readFileSync(at(`${file}.pem`), 'utf8')}${pem}` });
   };
