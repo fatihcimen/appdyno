@@ -287,3 +287,23 @@ describe('run_steps on several devices', () => {
     expect([later.error, device('C').screen]).toEqual([false, 'form']);
   });
 });
+
+describe('run_steps refused at a step', () => {
+  it('says what the steps before it did, where a use_device step held its device by another name', async () => {
+    const { call, device } = devicesOf(['A', 'B']);
+    await call('use_device', { device: 'A' });
+    const r = await call('run_steps', {
+      steps: [
+        { tool: 'use_device', device: 'b' },
+        { tool: 'tap_screen', selector: { text: 'Form' }, device: 'b' },
+      ],
+    });
+    const lines = r.text.split('\n');
+    expect([r.data.code, lines[0]?.split(':').slice(0, 3).join(':')]).toEqual([
+      'NOT_FOUND',
+      'NOT_FOUND: 1. A: selected b (B)',
+    ]);
+    expect(lines[1]).toBe('2. b: no device here is held as b; held: A; B (default)');
+    expect(device('B').screen).toBe('home');
+  });
+});

@@ -123,14 +123,11 @@ export class Holdings {
   /**
    * `fn` on the device a call's `device` names, by its serial or the name it was held by: what `fn` calls, deep as it
    * goes, finds that device's session. One this context does not hold is refused, naming those it does, and nothing is
-   * opened; the device a call that names none would open is that call.
+   * opened.
    */
-  onDevice<T>(said: string, fn: () => Promise<T>): Promise<T> {
+  async onDevice<T>(said: string, fn: () => Promise<T>): Promise<T> {
     const serial = this.heldSerial(said);
-    if (!serial) {
-      if (said === this.ctx.selected) return fn();
-      throw this.notHeld(said);
-    }
+    if (!serial) throw this.notHeld(said);
     this.ctx.checkDevice(serial);
     return this.call.run(serial, fn);
   }
