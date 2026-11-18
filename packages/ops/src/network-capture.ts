@@ -86,7 +86,7 @@ export const byOwnProxy = (c: Capture | undefined) =>
 export const takesRules = (c: Capture | undefined) => c?.via === 'probe' || byOwnProxy(c);
 
 /** What reads and tells a capture: appdyno's proxy, or the device's own way. */
-export const wayOf = (s: Session, c: Capture | undefined) =>
+export const wayOf = (s: Pick<Session, 'device'>, c: Capture | undefined) =>
   byOwnProxy(c) ? ownProxy : s.device.network;
 
 /** The app whose network probe a running capture reads: a restore and a session's end leave that probe held. */

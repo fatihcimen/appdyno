@@ -3,7 +3,7 @@ import { connect } from 'node:net';
 import { must, reportProgress, unreadLog, type NetworkPath } from '@appdyno/core';
 import { STATUS } from '@appdyno/flows';
 import type { ServerContext } from './context.js';
-import { detailLines, endedLines, line, networkAnswers } from './network-answer.js';
+import { endedLines, line, networkAnswers } from './network-answer.js';
 import {
   captures,
   endCapture,
@@ -77,7 +77,7 @@ async function pathsOf(ctx: ServerContext, s: Session): Promise<NetworkPath[]> {
 
 export function networkOps(ctx: ServerContext) {
   const answers = networkAnswers(ctx);
-  const { clean, shownOf, detailOf, exportHar, answer } = answers;
+  const { clean, shownOf, detailOf, exportHar, answer, whole } = answers;
 
   const setting = networkSetting(ctx, answers);
 
@@ -243,11 +243,8 @@ export function networkOps(ctx: ServerContext) {
           );
         const shown = shownOf(one);
         const detail = await detailOf(s, now)(id);
-        if (!cuts) {
-          // a socket's messages by their text, as many as asked
-          const lines = detailLines(shown, detail, clean, asked);
-          return reply(lines.join('\n'), { entries: [shown], source: now.via, detail: lines });
-        }
+        // a socket's messages by their text, as many as asked
+        if (!cuts) return whole(shown, detail, asked, now.via);
         if (!now.bodies)
           throw new ToolError(
             'path, shape and diff read a body, and this capture keeps none: start with bodies: true',

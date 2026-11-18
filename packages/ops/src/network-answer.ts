@@ -12,7 +12,7 @@ import { boundLines } from './diagnose.js';
 import { readCapture, takesRules, wayOf, type Capture } from './network-capture.js';
 import { cleanHeaders, harOf } from './network-har.js';
 import { compactList } from './network-list.js';
-import { messageLines, streamPart, streams } from './network-messages.js';
+import { messageLines, streamPart, streams, windowMessages } from './network-messages.js';
 import { ruleHits } from './network-rules.js';
 import { redact, redactLog } from './policy.js';
 import type { Session } from './session.js';
@@ -353,5 +353,12 @@ export function networkAnswers(ctx: ServerContext) {
     });
   };
 
-  return { clean, shownOf, detailOf, exportHar, answer, controlAnswer };
+  /** One request whole, as its lines; a socket's or a stream's messages in their parts too, to a person's window. */
+  const whole = (e: NetworkEntry, d: NetworkDetail | undefined, asked: Asked, source: string) => {
+    const lines = detailLines(e, d, clean, asked);
+    const data = { entries: [e], source, detail: lines };
+    return reply(lines.join('\n'), { ...data, ...windowMessages(e, d, clean, asked) });
+  };
+
+  return { clean, shownOf, detailOf, exportHar, answer, controlAnswer, whole };
 }

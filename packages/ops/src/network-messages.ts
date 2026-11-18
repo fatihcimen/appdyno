@@ -1,4 +1,10 @@
-import type { NetworkDetail, NetworkEntry, NetworkMessage } from '@appdyno/core';
+import {
+  callClient,
+  type NetworkDetail,
+  type NetworkEntry,
+  type NetworkMessage,
+} from '@appdyno/core';
+import { WINDOW } from './context-options.js';
 
 /** A socket's messages a read with `id` gives where it is not told, and the most it gives. */
 export const MESSAGES_SHOWN = 10;
@@ -33,6 +39,18 @@ const messageLine = (m: NetworkMessage, clean: (text: string) => string) => {
   return `  ${m.at.slice(11, 23)} ${m.dir} ${what} ${m.bytes} B${text}`;
 };
 
+type Asked = { contains?: string | undefined; limit?: number | undefined };
+
+/** The messages a read gives of a socket or a stream: those whose text has `contains`, the last of them to `limit`. */
+function chosen(d: NetworkDetail | undefined, clean: (text: string) => string, asked: Asked) {
+  const { contains, limit } = asked;
+  const all = d?.messages ?? [];
+  const hits = contains
+    ? all.filter((m) => m.text !== undefined && clean(m.text).includes(contains))
+    : all;
+  return { all, hits, shown: hits.slice(-Math.min(limit ?? MESSAGES_SHOWN, MAX_MESSAGES_SHOWN)) };
+}
+
 /**
  * The last messages of a socket or a stream, a line each, `contains` only those whose text has it; with a word for a
  * socket whose texts were not kept.
@@ -41,18 +59,14 @@ export function messageLines(
   e: NetworkEntry,
   d: NetworkDetail | undefined,
   clean: (text: string) => string,
-  { contains, limit }: { contains?: string | undefined; limit?: number | undefined } = {},
+  { contains, limit }: Asked = {},
 ) {
   if (!e.kind) return [];
-  const all = d?.messages ?? [];
+  const { all, hits, shown } = chosen(d, clean, { contains, limit });
   if (all.length === 0)
     return e.messages && e.messages.in + e.messages.out > 0
       ? ['its messages are counted, and kept with bodies: true']
       : [];
-  const hits = contains
-    ? all.filter((m) => m.text !== undefined && clean(m.text).includes(contains))
-    : all;
-  const shown = hits.slice(-Math.min(limit ?? MESSAGES_SHOWN, MAX_MESSAGES_SHOWN));
   // a capture keeps what comes until its 20 MB are full: what came after is counted, and not there to read
   const last = e.messages?.lastAt;
   const later = last !== undefined && Date.parse(last) > Date.parse(all.at(-1)?.at ?? last);
@@ -65,6 +79,32 @@ export function messageLines(
         ]
       : []),
   ];
+}
+
+/** A message's text as a person's window is told it: as long as a body to here. */
+const WINDOW_CHARS = 4_000;
+
+/**
+ * The same messages for a person's window, in their parts, cleaned as the lines are and each text to a body's length;
+ * with how many have the words, and how many the capture kept. None for what is no socket or stream, and none for any
+ * caller but a window: no agent's answer grows by them.
+ */
+export function windowMessages(
+  e: NetworkEntry,
+  d: NetworkDetail | undefined,
+  clean: (text: string) => string,
+  asked: Asked = {},
+) {
+  if (!e.kind || callClient() !== WINDOW) return {};
+  const { all, hits, shown } = chosen(d, clean, asked);
+  return {
+    messages: shown.map((m) => ({
+      ...m,
+      ...(m.text !== undefined && { text: clean(m.text).slice(0, WINDOW_CHARS) }),
+    })),
+    matched: hits.length,
+    kept: all.length,
+  };
 }
 
 /** The texts a check looks in for `has`: a socket's or a stream's messages, else the one body. */

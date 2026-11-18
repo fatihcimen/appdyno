@@ -118,6 +118,21 @@ export const NetworkOut = z.object({
     })
     .optional(),
   failing: z.array(Entry).optional(),
+  /** And a socket's or a stream's messages read by its id, in their parts: how many have the words, and were kept. */
+  messages: z
+    .array(
+      z.object({
+        at: z.string(),
+        dir: z.enum(['in', 'out']),
+        type: z.enum(['text', 'binary', 'event']),
+        bytes: z.number().int(),
+        text: z.string().optional(),
+        event: z.string().optional(),
+      }),
+    )
+    .optional(),
+  matched: z.number().int().optional(),
+  kept: z.number().int().optional(),
   /** Why a stop could not read the capture's log, apart from its note: never a list of none. */
   unread: z.string().optional(),
 });
