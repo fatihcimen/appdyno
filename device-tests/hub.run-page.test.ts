@@ -13,24 +13,27 @@ import { untilWithin } from './until.js';
 
 /**
  * The run page in the hub's real window, kept off every screen, on our own running simulator (APPDYNO_IOS_UDID), with
- * Settings as the app: Run Flows on a folder whose name has a space, a file that passes and one that fails; the run's page
- * opened in the app; Share packing a copy by `test share`; Run Again running the failed file by the line its page shows;
- * a run on video shared without its video and with it; and Stop, which leaves dark mode as it was before the run.
- * Every control is pressed by a real click through the window's hit testing.
+ * Settings as the app: Run Flows on a folder whose name has a space, a file that passes and one that fails, asked of the
+ * hub's services as the Tools row asks (the viewer's self test holds the row to that ask); the run's page opened in the
+ * app; Share packing a copy by `test share`; Run Again running the failed file by the line its page shows; a run on video
+ * shared without its video and with it; and Stop, after which dark mode is as it was before the run. Each control of the
+ * run page is pressed by a real click through the window's hit testing.
  */
 const udid = process.env.APPDYNO_IOS_UDID ?? '';
 const main = join(import.meta.dirname, '../packages/appdyno/dist/main.js');
 const sh = promisify(execFile);
 /** A run's first file starts the device's agent, which may install its runner. */
-const RUN_MS = 420_000;
+const RUN_MS = 300_000;
 const until = untilWithin(60_000);
 
 const PASSES = 'app com.apple.Preferences\nlaunch\nassert text="General"\n';
 const FAILS =
   'app com.apple.Preferences\nlaunch\nassert text="No Such Row Anywhere" timeoutMs=2000\n';
-/** Dark mode on, then a wait long enough to be stopped in. */
-const WAITS =
-  'app com.apple.Preferences\nsetting dark_mode on\nlaunch\nwait_for text="No Such Row Anywhere" timeoutMs=120000\n';
+/** Dark mode on, then a wait long enough to be stopped in, of waits of the most a step takes. */
+const WAITS = `app com.apple.Preferences\nsetting dark_mode on\nlaunch\n${'wait_for text="No Such Row Anywhere" timeoutMs=15000\n'.repeat(6)}`;
+
+/** What the hub tells a window of a command it runs. */
+type Run = { name?: string; code?: number; text?: string; line?: string; file?: string };
 
 describe.runIf(udid)('the run page', () => {
   const told: ViewerMessage[] = [];
@@ -38,6 +41,7 @@ describe.runIf(udid)('the run page', () => {
   let root: string;
   let link: ViewerProcess;
   let done: Promise<number>;
+  let services: ReturnType<typeof hubServices>;
 
   const folderOf = (name: string, files: Record<string, string>) => {
     const folder = join(root, name);
@@ -45,26 +49,49 @@ describe.runIf(udid)('the run page', () => {
     for (const [file, text] of Object.entries(files)) writeFileSync(join(folder, file), text);
     return folder;
   };
+  /** What a Tools row asks of the hub, and the window told what comes of it, as the hub tells it. */
+  const ask = (m: Record<string, unknown>) =>
+    services.act({ do: 'run', ...m }, (said) => {
+      link.send({ op: 'clients', ...said });
+    });
+  /** A control of the run page by a real click, and what the window said of that click, by its name. */
   const click = async (name: string) => {
     told.length = 0;
     link.send({ op: 'poke', clickOn: name });
-    await until(`a click on ${name}`, () => told.some((m) => m.op === 'clicked'));
-    expect(
-      told.find((m) => m.op === 'clicked'),
-      name,
-    ).toMatchObject({ found: true });
+    const of = () => told.find((m) => m.op === 'clicked' && m.name === name);
+    await until(`a click on ${name}`, () => of() !== undefined);
+    const clicked = of();
+    expect(clicked, name).toMatchObject({ found: true });
+    // the click landed on the control, which a hidden one is not; a file of Run Again's list is chosen as its menu would
+    expect(clicked && 'isIt' in clicked ? clicked.isIt : true, name).toBeTruthy();
   };
-  /** How a command the window ran ended, said after `from`. */
+  /** What the hub told the window of a command since `from`. */
+  const runsOf = (name: string, from: number) =>
+    sent
+      .slice(from)
+      .map((m) => (m.run ?? {}) as Run)
+      .filter((r) => r.name === name);
+  /** A wait that says, when it runs out, what the command said. */
+  const watching = async (
+    name: string,
+    from: number,
+    what: string,
+    test: () => boolean | Promise<boolean>,
+    ms = RUN_MS,
+  ) =>
+    until(what, test, ms).catch((e: unknown) => {
+      const said = runsOf(name, from)
+        .map((r) => r.text ?? r.line ?? '')
+        .join('');
+      throw new Error(`${(e as Error).message}; ${name} said: ${said.slice(-1_500)}`);
+    });
+  /** How a command ended, said after `from`. */
   const ended = async (name: string, from: number, ms = RUN_MS) => {
-    const end = () =>
-      sent
-        .slice(from)
-        .map((m) => m.run as Record<string, unknown> | undefined)
-        .find((r) => r?.name === name && typeof r.code === 'number');
-    await until(`the end of ${name}`, () => end() !== undefined, ms);
+    const end = () => runsOf(name, from).find((r) => typeof r.code === 'number');
+    await watching(name, from, `the end of ${name}`, () => end() !== undefined, ms);
     return end() ?? {};
   };
-  /** What the hub said a folder holds, after `from`. */
+  /** What the hub told the run page a folder holds, after `from`. */
   const facts = async (folder: string, from: number) => {
     const of = () =>
       sent
@@ -81,19 +108,21 @@ describe.runIf(udid)('the run page', () => {
   beforeAll(async () => {
     root = mkdtempSync(join(tmpdir(), 'appdyno-run-page-'));
     const binary = await viewerBinary();
+    // the hub lists the simulator alone, and shows it live as a person's hub does
     const policy = { ...DEFAULT_POLICY, devices: new RegExp(`^${udid}$`) };
     const ctx = new ServerContext(policy, [simulatorProvider()]);
+    services = hubServices({
+      home: root,
+      env: process.env,
+      mcpCommand: [process.execPath, main, 'mcp'],
+      policy,
+      doctor: () => Promise.resolve([]),
+    });
     done = runHub(ctx, {
       focus: false,
       behind: true,
       log: () => undefined,
-      services: hubServices({
-        home: root,
-        env: process.env,
-        mcpCommand: [process.execPath, main, 'mcp'],
-        policy,
-        doctor: () => Promise.resolve([]),
-      }),
+      services,
       viewer: () => {
         link = new ViewerProcess(binary, ['--hub', '--behind', '--not-key']);
         link.onMessage((m) => told.push(m));
@@ -106,8 +135,6 @@ describe.runIf(udid)('the run page', () => {
       },
     });
     await until('the hub', () => sent.some((m) => m.op === 'hub'));
-    link.send({ op: 'poke', id: udid });
-    link.send({ op: 'poke', clickRow: 'Tools' });
   }, 120_000);
 
   afterAll(async () => {
@@ -122,19 +149,19 @@ describe.runIf(udid)('the run page', () => {
     async () => {
       const flows = folderOf('My Flows', { 'a-pass.flow': PASSES, 'b-fail.flow': FAILS });
       const run = join(flows, 'appdyno-artifacts');
-      link.send({ op: 'poke', fill: 'com.apple.Preferences', folder: flows });
       let from = sent.length;
-      await click('run:flows');
+      await ask({ name: 'flows', folder: flows, device: udid });
+      const page = join(run, 'index.html');
       expect(await ended('flows', from)).toMatchObject({
         code: 1,
-        file: join(run, 'index.html'),
+        file: page,
         count: { passed: 1, failed: 1, all: 2 },
       });
       from = sent.length;
-      await click('open:flows');
-      const page = await facts(run, from);
-      expect(page).toMatchObject({ verdict: 'FAIL', passed: 1, all: 2 });
-      const failed = (page.cases as { n: number; label: string; look: boolean }[])[0];
+      link.send({ op: 'poke', page });
+      const shown = await facts(run, from);
+      expect(shown).toMatchObject({ verdict: 'FAIL', passed: 1, all: 2 });
+      const failed = (shown.cases as { n: number; label: string; look: boolean }[])[0];
       expect(failed).toMatchObject({ label: 'b-fail.flow', look: true });
       from = sent.length;
       await click('pageShare');
@@ -161,24 +188,15 @@ describe.runIf(udid)('the run page', () => {
       const flows = folderOf('Video Run', { 'b-fail.flow': FAILS });
       const run = join(flows, 'appdyno-artifacts');
       // as a terminal runs it: the hub's Run Flows takes no --video
-      await sh(process.execPath, [
-        main,
-        'test',
-        flows,
-        '--device',
-        udid,
-        '--video',
-        'on-failure',
-        '--artifacts',
-        run,
-      ]).catch((e: unknown) => e);
-      expect(existsSync(join(run, 'run.json'))).toBe(true);
-      // the page as Run Flows names one, opened by its Open
-      link.send({ op: 'clients', run: { name: 'flows', started: true, command: 'appdyno test' } });
-      link.send({ op: 'clients', run: { name: 'flows', code: 1, file: join(run, 'index.html') } });
+      const words = ['test', flows, '--device', udid, '--video', 'on-failure', '--artifacts', run];
+      const said = await sh(process.execPath, [main, ...words]).then(
+        (r) => r.stdout,
+        (e: unknown) => String((e as { stdout?: string }).stdout),
+      );
+      expect(existsSync(join(run, 'run.json')), said).toBe(true);
       let from = sent.length;
-      await click('open:flows');
-      expect(await facts(run, from)).toMatchObject({ kinds: { video: 1 } });
+      link.send({ op: 'poke', page: join(run, 'index.html') });
+      expect(await facts(run, from), said).toMatchObject({ kinds: { video: 1 } });
       const pack = async (tick: boolean) => {
         const at = sent.length;
         await click('pageShare');
@@ -204,11 +222,16 @@ describe.runIf(udid)('the run page', () => {
     async () => {
       const was = await appearance();
       const flows = folderOf('Stop Run', { 'c-waits.flow': WAITS });
-      link.send({ op: 'poke', fill: 'com.apple.Preferences', folder: flows });
       const from = sent.length;
-      await click('run:flows');
-      await until('dark mode', async () => (await appearance()) === 'dark', RUN_MS);
-      await click('run:flows');
+      await ask({ name: 'flows', folder: flows, device: udid });
+      // asked every 2 s, as each ask starts simctl; a run that ended before it is said at once
+      await watching('flows', from, 'dark mode', async () => {
+        if (runsOf('flows', from).some((r) => r.code !== undefined))
+          throw new Error('the run ended before its dark mode');
+        await new Promise((r) => setTimeout(r, 2_000));
+        return (await appearance()) === 'dark';
+      });
+      await ask({ name: 'flows', stop: true });
       const stopped = await ended('flows', from, 60_000);
       expect(stopped).toMatchObject({ code: 130, stopped: true });
       // a stopped run wrote no page of its own to open
