@@ -1,4 +1,4 @@
-import { deviceClass } from '@appdyno/perf';
+import { deviceClass, latestRuns } from '@appdyno/perf';
 import type { ServerContext } from '../context.js';
 import type { FlowRunner } from '../flow/runner.js';
 import { checkApp } from '../policy.js';
@@ -32,6 +32,9 @@ const alone = <P extends Pick<Part, 'handler'>>(ctx: ServerContext, p: P): P => 
       scenario: a.scenario,
       deviceClass: deviceClass(deviceInfo(s)),
     };
+    // a part that kept nothing under that key has nothing for the gate: none of it reads as a pass
+    const [kept = []] = await latestRuns(ctx.measurementsDir, key, 1);
+    if (kept.length === 0) return first;
     // a go refused is the end of it: what the first kept is still the answer
     const go = (): Promise<ToolResult | Error> => p.handler(a).catch((e: unknown) => e as Error);
     const { last, failed, gate } = await judgedAgain<ToolResult | Error>(ctx, s, key, {

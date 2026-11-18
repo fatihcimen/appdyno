@@ -546,6 +546,23 @@ describe('a journey the gate could not decide', () => {
     expect(r.data.journey).not.toHaveProperty('goes');
   });
 
+  it('measures nothing again while the Mac stays loaded, past the wait a client has for a host', async () => {
+    const { device, call } = phone();
+    device.virtual = true;
+    const file = flowFile();
+    await baselined(call, file);
+    const before = launches(device);
+    device.formMs = 1_100;
+    host.load = 10_000;
+    const r = await call('run_flow', { action: 'run', file, iterations: 5 });
+    expect(launches(device) - before).toBe(6);
+    expect(r.data.journey).toMatchObject({
+      outcome: 'inconclusive',
+      remeasured: 'not measured again: 1 minute passed',
+    });
+    expect(r.data.journey?.reasons[0]).toMatch(/^noisy .*: measured with high-host-load/);
+  });
+
   it('waits for a quiet Mac before it measures a change seen under load again, and calls it then', async () => {
     const said: string[] = [];
     const { device, call } = phone({}, (line) => {

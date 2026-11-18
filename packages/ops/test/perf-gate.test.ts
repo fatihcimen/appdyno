@@ -63,6 +63,9 @@ function context(
     launch: {
       handler: (args: Record<string, unknown>) => measure.handler({ metric: 'launch', ...args }),
     },
+    snapshot: {
+      handler: (args: Record<string, unknown>) => measure.handler({ metric: 'snapshot', ...args }),
+    },
     gate: must(ops.compare_performance, 'compare_performance'),
     launches: () => launched,
     build,
@@ -385,6 +388,16 @@ describe('a run kept under a scenario', () => {
     expect(said(again)).toMatch(
       /\nkept as launch-cold; the gate: REGRESSION: regression launch\.ttid_ms in .*\nmeasured again once in \d+ s: regression/,
     );
+  });
+
+  it('is judged under the key it was kept by: a first snapshot is judged by nothing, and says so', async () => {
+    const ops = context({ ms: 500 }, fresh(), fresh());
+    const r = await ops.snapshot.handler({ scenario: 'idle' });
+    expect(r.data.gate).toMatchObject({
+      outcome: 'inconclusive',
+      reasons: [expect.stringMatching(/idle: no baseline and no budget, so nothing judged it/)],
+      remeasured: 'not measured again: more samples decide none of its reasons',
+    });
   });
 
   it('never measures again what no sample decides, and is asked for 3 goes more at most', async () => {

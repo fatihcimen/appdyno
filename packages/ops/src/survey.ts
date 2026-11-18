@@ -30,7 +30,10 @@ const TRACE: Call = { metric: 'frames', args: { direction: 'up' } };
 const READS: Record<MeasureId, Call[]> = {
   launch: [{ metric: 'launch' }],
   // its own scenario: a traced launch is not comparable with the plain ones
-  'launch-why': [{ metric: 'launch', args: { repeats: 1, trace: true, scenario: 'launch-why' } }],
+  'launch-why': [
+    // read once: a row's number, not a gate's call
+    { metric: 'launch', args: { repeats: 1, trace: true, scenario: 'launch-why', remeasure: 0 } },
+  ],
   frames: [SCROLL, TRACE],
   frozen: [SCROLL, TRACE],
   stalls: [SCROLL, TRACE, { metric: 'frames', args: { what: 'hangs', direction: 'up' } }],

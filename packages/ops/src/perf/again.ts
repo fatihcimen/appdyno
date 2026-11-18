@@ -6,6 +6,7 @@ import {
   loadBudgets,
   outcomeOf,
   reasonsOf,
+  REMEASURE,
   remeasure,
   reportKey,
   type Remeasured,
@@ -29,7 +30,7 @@ export const hostAlone = <T>(ctx: ServerContext, body: () => Promise<T>, waitMs 
  * The run `first` just kept under `key`, judged against its baseline and budgets as `compare_performance` would judge
  * it, and while the gate could not decide it for a reason more samples cure, measured again by `go`, as `remeasure`
  * bounds it: each time once this Mac and the device are as quiet as the last go's noise asks, and with the host to
- * itself. A go that `passed` turns down ends it, as `failed`: what it kept is not judged. `last` is the go to show.
+ * itself, and none begun later than this context waits for a host, 10 minutes at most, after the first was judged. A go that `passed` turns down ends it, as `failed`: what it kept is not judged. `last` is the go to show.
  */
 export async function judgedAgain<T>(
   ctx: ServerContext,
@@ -51,6 +52,8 @@ export async function judgedAgain<T>(
         baseline,
         rules,
         ...(o.times !== undefined && { times: o.times }),
+        // a client that waits a minute for a host is not held 10 for a quiet one
+        withinMs: Math.min(REMEASURE.withinMs, ctx.waitsMs),
         measure: async (leftMs) => {
           const end = Date.now() + leftMs;
           if (!(await quietFor(ctx, s, marks, leftMs))) return undefined;

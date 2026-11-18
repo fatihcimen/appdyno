@@ -170,6 +170,25 @@ describe('a measured test run on a busy host', () => {
     expect(existsSync(join(dir, 'measurements'))).toBe(false);
   });
 
+  it('leaves a file of a parallel run’s measured phase not run and undecided as well', async () => {
+    mkdirSync(join(dir, 'flows'));
+    writeFileSync(join(dir, 'flows', 'a.flow'), 'tag perf\nassert text="Ana sayfa"\n');
+    heldBy('busy/1-0.json', 'appdyno test');
+    // every file holds the tag: no lane starts, and the measured phase runs them here
+    const { record } = await flowsFor(context()).test({
+      files: flowFiles([join(dir, 'flows')]),
+      devices: [],
+      artifacts: join(dir, 'artifacts'),
+      junit: join(dir, 'artifacts', 'j.xml'),
+      iterations: 5,
+      parallel: { command: ['false'], words: [] },
+    });
+    expect(record.cases).toMatchObject([
+      { outcome: 'not_run', measured: { scenario: 'journey-a', outcome: 'inconclusive' } },
+    ]);
+    expect([record.verdict, testExit(record)]).toEqual(['PASS', 3]);
+  });
+
   it('refuses run_flow run with iterations as measure_performance is refused, word for word', async () => {
     const file = join(flows(), 'a.flow');
     heldBy('busy/1-0.json', 'appdyno test');
