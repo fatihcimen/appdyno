@@ -47,10 +47,7 @@ static const double kDetailHeight = 236, kListLeast = 96, kDetailLeast = 150;
 /// The request chosen, on its card under the list: drawn at once from its row, and its parts asked for once, where the
 /// capture keeps them. The card takes its room as it opens, and the row it belongs to stays in sight above it.
 - (void)showDetail:(nullable NSString *)key {
-  NSUInteger at = [_entries indexOfObjectPassingTest:^BOOL(NSDictionary *one, NSUInteger i, __unused BOOL *stop) {
-    return [one isKindOfClass:NSDictionary.class] && [MVNetworkKey(one, i) isEqual:key];
-  }];
-  NSDictionary *e = at == NSNotFound ? nil : _entries[at];
+  NSDictionary *e = [self entryOf:key];
   BOOL opens = _detailView.hidden && e && !_onRules;
   _detailView.hidden = !e || _onRules;
   if (!e) {
@@ -71,6 +68,7 @@ static const double kDetailHeight = 236, kListLeast = 96, kDetailLeast = 150;
   _detailView.real = _real;
   [_detailView showEntry:entry reading:_keeps && !has];
   if (has) [_detailView showParts:_parts];
+  [self followMessages];
   if (!opens) return;
   [self layoutSubtreeIfNeeded];
   [_split adjustSubviews];

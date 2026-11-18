@@ -5,6 +5,7 @@ import { stateDir, type Device, type NetworkDetail, type NetworkEntry } from '@a
 import {
   captures,
   cleanHeaders,
+  wayOf,
   detailLines,
   redactLog,
   ruleFromRequest,
@@ -45,10 +46,12 @@ export function networkTools(
   const as = (real: boolean) => (real ? (text: string) => text : clean);
 
   const whole = async (id: number): Promise<Whole | undefined> => {
-    const handle = captures.read(device.serial)?.handle;
-    if (!handle || !device.network) return undefined;
-    const entry = (await device.network.read(handle)).entries.find((e) => e.id === id);
-    return entry && { entry, detail: await device.network.detail?.(handle, id) };
+    const c = captures.read(device.serial);
+    // appdyno's proxy's capture is read from its folder, as the probe's
+    const way = wayOf({ device }, c);
+    if (!c?.handle || !way) return undefined;
+    const entry = (await way.read(c.handle)).entries.find((e) => e.id === id);
+    return entry && { entry, detail: await way.detail?.(c.handle, id) };
   };
   /** Runs `then` on the request of that id, or says it is gone. */
   const withRequest = async (id: number, then: (w: Whole) => void) => {
@@ -176,6 +179,32 @@ export function networkTools(
       }),
 
     har,
+
+    /**
+     * A socket's or a stream's messages by the op an agent reads them with, `words` choosing among them as its
+     * `contains` does: the latest the op gives, cleaned as an agent's.
+     */
+    async messages(id: number, words?: string) {
+      const contains = words?.trim();
+      const { answer: said, data } = await op({
+        action: 'read',
+        id,
+        ...(contains && { contains }),
+      });
+      if (!data) {
+        answer(said);
+        return;
+      }
+      tell({
+        messages: {
+          id,
+          list: data.messages ?? [],
+          matched: data.matched ?? 0,
+          kept: data.kept ?? 0,
+          ...(contains && { words: contains }),
+        },
+      });
+    },
 
     /** The capture as a HAR on the Desktop, by the op's own export: as clean as an agent's. */
     async save(stamp: string) {

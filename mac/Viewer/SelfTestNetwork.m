@@ -403,7 +403,7 @@ static void checkStopped(MVWindow *window, MVNetworkPane *pane, NSMutableArray<N
   [sent removeAllObjects];
   [pane choose:@"networkSave"];
   [pane choose:@"networkReal"];
-  MVCheck(@"stopped: what reads the capture is off, asks for nothing, and the pane says why", !curl.enabled && [curl.toolTip isEqual:pane.note] && !more.enabled && sent.count == 0 && !pane.real && [pane.note hasPrefix:MVWord(@"The capture has ended.")] && [more.toolTip isEqual:pane.note] && [pane.detail hasPrefix:@"POST https://b.test/pay"] && [pane.detail hasSuffix:MVWord(@"The capture has ended, and the headers and bodies it kept went with it.")], [NSString stringWithFormat:@"%@ | %@", sent, pane.note]);
+  MVCheck(@"stopped: what reads the capture is off, asks for nothing, and the pane says why; its list is still ordered by host or time", !curl.enabled && [curl.toolTip isEqual:pane.note] && more.enabled && sent.count == 0 && !pane.real && [pane.note hasPrefix:MVWord(@"The capture has ended.")] && [more.toolTip isEqual:pane.note] && [pane.detail hasPrefix:@"POST https://b.test/pay"] && [pane.detail hasSuffix:MVWord(@"The capture has ended, and the headers and bodies it kept went with it.")], [NSString stringWithFormat:@"%@ | %@", sent, pane.note]);
   MVLook(window, @"stopped");
   pane.filter.words = @"";
   [pane show:probing(left, @{})];
@@ -429,4 +429,5 @@ void MVCheckNetwork(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSDict
   checkStopped(window, pane, sent);
   MVCheckNetworkFits(window, pane);
   MVCheckNetworkShared(window, pane, sent);
+  MVCheckNetworkMessages(window, pane, sent);
 }

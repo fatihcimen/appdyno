@@ -1,5 +1,5 @@
 import type { Device, ViewerControl, ViewerSaid, ViewerTold, WindowControl } from '@appdyno/core';
-import { captures, ruleId, type Policy } from '@appdyno/ops';
+import { captures, ruleId, takesRules, type Policy } from '@appdyno/ops';
 import { paneCapture } from './window-network-capture.js';
 import { heldBy, RULE_MOVED, ruleControls, type Named } from './window-network-rules.js';
 import { networkTools } from './window-network-tools.js';
@@ -62,10 +62,10 @@ export function windowNetwork(
     answer({ ok: false, text: RULE_MOVED });
     await capture.read();
   };
-  /** A change of the probe's rules or throttle, by the op an agent makes it with; then what holds now. */
+  /** A change of the rules or throttle of the probe or appdyno's proxy, by the op an agent makes it with; then what holds now. */
   const change = async (args: Record<string, unknown>, done: string) => {
     // no capture: the op would start one, and restart the app under a person who asked for a rule
-    if (captures.read(serial)?.via !== 'probe') {
+    if (!takesRules(captures.read(serial))) {
       answer({ ok: false, text: NO_PROBE });
       return;
     }
@@ -91,6 +91,7 @@ export function windowNetwork(
     networkRead: capture.read,
     networkFind: ({ words, failed }: ViewerControl<'networkFind'>) => capture.find(words, failed),
     networkDetail: (m: ViewerControl<'networkDetail'>) => tools.detail(m.id, m.real),
+    networkMessages: (m: ViewerControl<'networkMessages'>) => tools.messages(m.id, m.words),
     networkCurl: (m: ViewerControl<'networkCurl'>) => tools.curl(m.id, m.real),
     networkMockFrom: (m: ViewerControl<'networkMockFrom'>) => tools.mockFrom(m.id),
     networkSave: () => tools.save(stamp()),

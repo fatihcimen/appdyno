@@ -1,0 +1,20 @@
+/**
+ * What the Network pane's messages and the Device pane's certificate say over the viewer's wire, beside the rest of
+ * `viewer-wire.ts`, which holds them as members of its own.
+ */
+export type PaneControl =
+  /** A socket's or a stream's messages, by its id, those with the words in their text, as `capture_network` reads them. */
+  | { name: 'networkMessages'; id: number; words?: string }
+  /**
+   * A CA certificate a person picked, read before anything is done with it; trusted, as the sheet showed it by its
+   * SHA-256; or the one put on from here taken back.
+   */
+  | { name: 'deviceCaRead' | 'deviceCaTrust' | 'deviceCaBack'; args: Record<string, unknown> };
+
+/** What the Network pane is told beside a capture's requests. */
+export type NetworkToldMore = {
+  /** The capture is appdyno's own proxy's, which takes rules, a throttle and bodies as the probe's does. */
+  own?: boolean;
+  /** A socket's or a stream's messages, as `networkMessages` asked for them. */
+  messages?: unknown;
+};

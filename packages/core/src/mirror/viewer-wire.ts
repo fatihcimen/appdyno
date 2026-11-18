@@ -1,5 +1,6 @@
 import type { NetworkVia } from '../device-network.js';
 import type { Need } from './need.js';
+import type { NetworkToldMore, PaneControl } from './pane-wire.js';
 import type { PathAsk, PathTold } from './path-wire.js';
 import type { PoolAsk } from './pool-wire.js';
 import type { MotionWatch } from './port.js';
@@ -129,7 +130,8 @@ type Control =
   | { name: 'networkFind'; words?: string; failed?: boolean }
   | { name: 'openLink'; url?: string; app?: string }
   | { name: 'pushes'; app?: string }
-  | { name: 'pushToken'; app?: string; token?: string; kind?: string };
+  | { name: 'pushToken'; app?: string; token?: string; kind?: string }
+  | PaneControl;
 
 /** What the hub's window asks of the hub, by its action. */
 type HubAction =
@@ -336,7 +338,7 @@ export type ViewerOrder = Staged &
         kept?: boolean;
       }
     | { op: 'measuring'; line: string }
-    | {
+    | ({
         op: 'network';
         capturing?: NetworkVia | false;
         was?: NetworkVia;
@@ -391,7 +393,7 @@ export type ViewerOrder = Staged &
         rule?: string;
         /** That rule's parts, for a window's fields. */
         fields?: Record<string, string>;
-      }
+      } & NetworkToldMore)
     | { op: 'note'; text: string }
     | { op: 'pair'; both?: boolean; with?: string; failing?: string; ended?: boolean }
     | PathTold

@@ -165,6 +165,10 @@ static const double kBand = 28, kSmallBand = 24, kSymbolSide = 24, kTrack = 0.09
   if (at >= 0 && at < (NSInteger)_buttons.count) _buttons[(NSUInteger)at].count = count;
 }
 
+- (void)setShown:(BOOL)shown at:(NSInteger)at {
+  if (at >= 0 && at < (NSInteger)_buttons.count) _buttons[(NSUInteger)at].hidden = !shown;
+}
+
 - (void)pressed:(NSButton *)sender {
   if (sender.tag == _chosen) return;
   self.chosen = sender.tag;

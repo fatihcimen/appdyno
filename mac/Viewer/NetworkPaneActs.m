@@ -16,7 +16,29 @@ static NSString *const kBodiesKept = @"networkBodies";
 }
 
 - (BOOL)probing {
-  return [_capturing isEqual:@"probe"];
+  return [_capturing isEqual:@"probe"] || (_capturing && _own);
+}
+
+- (nullable NSDictionary *)entryOf:(nullable NSString *)key {
+  NSUInteger at = [_entries indexOfObjectPassingTest:^BOOL(NSDictionary *one, NSUInteger i, __unused BOOL *stop) {
+    return [one isKindOfClass:NSDictionary.class] && [MVNetworkKey(one, i) isEqual:key];
+  }];
+  return at == NSNotFound ? nil : _entries[at];
+}
+
+/// A socket's or a stream's messages, asked of the op while its tab shows and a capture that keeps them runs: again as
+/// more come, as its row counts them, and as a person's words change.
+- (void)followMessages {
+  NSString *key = _list.selected.key;
+  NSDictionary *e = [self entryOf:key];
+  if (!self.probing || ![e[@"kind"] isKindOfClass:NSString.class] || _detailView.section != 3) return;
+  NSDictionary *counted = [e[@"messages"] isKindOfClass:NSDictionary.class] ? e[@"messages"] : @{};
+  NSString *words = _detailView.messageWords;
+  NSString *asked = [NSString stringWithFormat:@"%@ %@ %@ %@", key, counted[@"in"], counted[@"out"], words];
+  if ([asked isEqual:_messagesAsked]) return;
+  _messagesAsked = asked;
+  if (words.length) MVPaneSend(self, @{@"op": @"control", @"name": @"networkMessages", @"id": @(key.integerValue), @"words": words});
+  else MVPaneSend(self, @{@"op": @"control", @"name": @"networkMessages", @"id": @(key.integerValue)});
 }
 
 - (BOOL)validateMenuItem:(NSMenuItem *)item {
@@ -67,6 +89,7 @@ static NSString *const kBodiesKept = @"networkBodies";
 /// A button of the detail's head: the request it shows is the one chosen.
 - (void)detailAct:(NSString *)name {
   if ([name isEqual:@"networkFull"]) return [self openFull:!_full];
+  if ([name isEqual:@"networkMessages"]) return [self followMessages];
   [self act:name on:_list.selected.key];
 }
 
@@ -109,11 +132,9 @@ static NSString *const kBodiesKept = @"networkBodies";
 /// What is done to one request, by the name the parent takes it by, or here where the window can do it alone: its
 /// address copied, and the list narrowed to its host.
 - (void)act:(NSString *)name on:(nullable NSString *)key {
-  NSUInteger at = [_entries indexOfObjectPassingTest:^BOOL(NSDictionary *one, NSUInteger i, __unused BOOL *stop) {
-    return [one isKindOfClass:NSDictionary.class] && [MVNetworkKey(one, i) isEqual:key];
-  }];
-  if (at == NSNotFound) return;
-  NSURL *url = [NSURL URLWithString:[_entries[at][@"url"] description] ?: @""];
+  NSDictionary *e = [self entryOf:key];
+  if (!e) return;
+  NSURL *url = [NSURL URLWithString:[e[@"url"] description] ?: @""];
   if ([name isEqual:@"networkCopyUrl"]) return MVCopyText(url.absoluteString ?: @"", MVPlaceBoard());
   if ([name isEqual:@"networkOnlyHost"]) {
     _filter.words = url.host ?: @"";

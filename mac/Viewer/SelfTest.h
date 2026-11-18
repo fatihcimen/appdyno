@@ -96,6 +96,8 @@ void MVCheckNetworkFits(MVWindow *window, MVNetworkPane *pane);
 void MVCheckNetworkRules(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent);
 /// A capture an agent shares: who made what, the whole counted and found, the Stop question, and the list by time.
 void MVCheckNetworkShared(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent);
+/// A socket's messages, and a capture by appdyno's own proxy.
+void MVCheckNetworkMessages(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent);
 /// Tools, on the hub Connect a Phone's checks leave.
 void MVCheckTools(MVHub *hub);
 /// A check of what a real click on a table's row did: said by name, with why, where a table takes no click from this test.

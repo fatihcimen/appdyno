@@ -257,6 +257,8 @@ NSString *MVNetworkRuleSentence(NSDictionary *rule);
 /// A person chose another.
 @property(nonatomic, copy, nullable) void (^onChoose)(NSInteger at);
 - (void)setCount:(nullable NSString *)count at:(NSInteger)at;
+/// A section offered or not: one not offered takes no room, and the rest share it.
+- (void)setShown:(BOOL)shown at:(NSInteger)at;
 @end
 
 /// The words that narrow a list, with the scope of what failed beside them: its count, and whether it is on.
@@ -274,6 +276,12 @@ NSString *MVNetworkRuleSentence(NSDictionary *rule);
 NSAttributedString *MVNetworkHeadersText(NSArray<NSArray *> *groups);
 NSAttributedString *MVNetworkBodyText(NSString *text);
 NSString *MVNetworkBodyKind(NSString *text);
+/// A socket's or a stream's messages as the parent gives them: each with when, which way, what and how long, then its
+/// text; how many there are and match; why there are none to show; and the field whose words the op chooses them by.
+NSAttributedString *MVNetworkMessagesText(NSArray *messages);
+NSString *MVNetworkMessagesCount(NSDictionary *said);
+NSString *_Nullable MVNetworkMessagesNone(NSDictionary *_Nullable said, NSDictionary *entry, BOOL live);
+NSSearchField *MVNetworkMessagesFind(id target, SEL action);
 
 /// One request on a card: how it ended and what there is to do with it, its address, how its time was spent, and its
 /// headers, what it sent and what came back, one at a time.
@@ -288,9 +296,12 @@ NSString *MVNetworkBodyKind(NSString *text);
 @property(nonatomic, copy, nullable) NSString *why;
 /// A button of its head was pressed, by its name: `networkCurl`, `networkMockFrom`, `networkFull`.
 @property(nonatomic, copy, nullable) void (^onAct)(NSString *name);
-/// The section that shows: headers, request, response. All it holds as text; its head; and what its well shows.
+/// The section that shows: headers, request, response, messages. All it holds as text; its head; and what its well shows.
 @property(nonatomic, readonly) NSInteger section;
 @property(nonatomic, readonly) NSString *text, *head, *shown;
+/// A socket's or a stream's messages, as the parent gives them for the request shown; and the words they are sought by.
+- (void)showMessages:(NSDictionary *)said;
+@property(nonatomic, readonly) NSString *messageWords;
 @end
 
 /// A pane with a control of its own on the line of its name, which the Inspector places there while the pane shows.

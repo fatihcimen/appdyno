@@ -35,8 +35,11 @@ NS_ASSUME_NONNULL_BEGIN
   NSArray<NSString *> *_ways;
   NSString *_capturing, *_needs, *_noteSaid, *_unseen, *_proxy, *_wholeKey, *_askedKey, *_cutSays;
   BOOL _onRules, _keeps, _real;
-  /// The capture that ended was the probe's, and its requests still stand in the list.
-  BOOL _wasProbe;
+  /// The capture that ended was the probe's or appdyno's proxy's, and its requests still stand in the list; the one that
+  /// runs is appdyno's proxy's, which takes rules, a speed and bodies as the probe's does.
+  BOOL _wasProbe, _own;
+  /// What a socket's messages were last asked for with: the request, its count each way, and a person's words.
+  NSString *_messagesAsked;
   NSUInteger _total, _answered;
   NSDate *_since, *_stopped;
   /// What the list holds: the requests told, and those a search found past them. And how many of those told ended.
@@ -79,7 +82,11 @@ NSString *_Nullable MVNetworkUnseenLine(NSDictionary *unseen);
 
 /// What a person does in it.
 @interface MVNetworkPane (Acts)
+/// A capture that takes rules, a speed and bodies runs: the probe's, or appdyno's proxy's.
 @property(nonatomic, readonly) BOOL probing;
+/// The request listed by that key, where it is.
+- (nullable NSDictionary *)entryOf:(nullable NSString *)key;
+- (void)followMessages;
 - (void)setReal:(BOOL)real;
 - (void)send:(NSString *)name;
 - (void)go:(nullable id)sender;

@@ -9,7 +9,7 @@
 /// What a rule or the throttle did to a request, by the op's word for it; nil where neither did anything.
 static NSString *howEnglish(NSDictionary *e) {
   NSString *how = [e[@"how"] isKindOfClass:NSString.class] ? e[@"how"] : nil;
-  return @{@"mocked": @"Mocked", @"failed": @"Failed by a rule", @"delayed": @"Delayed by a rule", @"unmatched": @"Failed: no rule took it", @"sent": @"Sent to %@", @"lost": @"Lost by the throttle"}[how ?: @""];
+  return @{@"mocked": @"Mocked", @"failed": @"Failed by a rule", @"delayed": @"Delayed by a rule", @"unmatched": @"Failed: no rule took it", @"sent": @"Sent to %@", @"lost": @"Lost by the throttle", @"passed": @"Host only"}[how ?: @""];
 }
 
 /// The same in a person's words.
@@ -64,6 +64,9 @@ static void mark(MVRow *row, NSDictionary *e) {
     row.spins = YES;
   } else if ([how isEqual:@"lost"]) {
     row.symbol = @"tortoise.fill";
+  } else if ([how isEqual:@"passed"]) {
+    // through, unread: no rule's doing, and nothing that went wrong
+    row.symbol = @"lock.fill";
   } else if (how) {
     row.symbol = endedHere(e) ? @"xmark.diamond.fill" : @"arrow.triangle.turn.up.right.diamond.fill";
     row.tint = MVAgent();
@@ -95,9 +98,12 @@ MVRow *MVNetworkRow(NSDictionary *e, NSUInteger at) {
   // its host is the heading it stands under
   NSURL *parsed = [NSURL URLWithString:url];
   NSString *where = parsed.host ? (parsed.path.length ? parsed.path : @"/") : url;
-  row.method = [e[@"method"] description] ?: @"GET";
-  row.title = [NSString stringWithFormat:@"%@ %@", row.method, where];
-  row.line = where;
+  // a host whose connections passed unread has no request of its own to name: only the host
+  BOOL passed = [e[@"how"] isEqual:@"passed"];
+  row.method = passed ? nil : [e[@"method"] description] ?
+                                                         : @"GET";
+  row.line = passed ? [NSString stringWithFormat:@"%@ · %@", parsed.host ?: url, MVWord(@"Host only")] : where;
+  row.title = passed ? row.line : [NSString stringWithFormat:@"%@ %@", row.method, where];
   row.help = [NSString stringWithFormat:@"#%@ %@", row.key, url];
   NSInteger status = [e[@"status"] integerValue];
   BOOL here = endedHere(e), flying = [e[@"inFlight"] boolValue];

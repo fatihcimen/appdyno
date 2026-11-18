@@ -1,6 +1,7 @@
 // One request of the Network pane, on a card under the list: how it ended and what there is to do with it, its
 // address, how its time was spent, and its headers, what was sent and what came back, one of the three at a time in a
-// well of its own. It is drawn at once from what the list has of the request, and filled when the parent gives its parts.
+// well of its own; a socket's or a stream's headers and messages. It is drawn at once from what the list has of the
+// request, and filled when the parent gives its parts.
 #import "Place.h"
 #import "Window.h"
 #import "Words.h"
@@ -63,9 +64,10 @@ static const double kBar = 6, kBarRound = 3, kWellRound = 9, kWellInset = 10;
   MVSymbolButton *_curl, *_mock, *_wide;
   MVTimingBar *_bar;
   MVSegments *_sections;
+  NSSearchField *_find;
   NSTextView *_text;
   NSView *_well;
-  NSDictionary *_entry, *_parts;
+  NSDictionary *_entry, *_parts, *_said;
   BOOL _reading;
 }
 
@@ -98,11 +100,13 @@ static const double kBar = 6, kBarRound = 3, kWellRound = 9, kWellInset = 10;
     _legend.maximumNumberOfLines = 2;
     _legend.cell.wraps = YES;
     _legend.preferredMaxLayoutWidth = _address.preferredMaxLayoutWidth;
-    _sections = [[MVSegments alloc] initWithNames:@[@"networkHeaders", @"networkRequest", @"networkResponse"] titles:@[@"Headers", @"Request", @"Response"] small:YES];
+    _sections = [[MVSegments alloc] initWithNames:@[@"networkHeaders", @"networkRequest", @"networkResponse", @"networkMessages"] titles:@[@"Headers", @"Request", @"Response", @"Messages"] small:YES];
     __weak MVNetworkDetailView *weak = self;
-    _sections.onChoose = ^(__unused NSInteger at) {
+    _sections.onChoose = ^(NSInteger at) {
       [weak fill];
+      if (at == 3) [weak seek:nil];
     };
+    _find = MVNetworkMessagesFind(self, @selector(seek:));
     NSScrollView *scroll = [NSTextView scrollableTextView];
     _text = scroll.documentView;
     _text.identifier = @"networkDetail";
@@ -148,7 +152,7 @@ static const double kBar = 6, kBarRound = 3, kWellRound = 9, kWellInset = 10;
       [_well.heightAnchor constraintGreaterThanOrEqualToConstant:44],
     ]];
     [_well setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationVertical];
-    NSStackView *rows = MVPaneStack(@[head, _address, _bar, _legend, _sections, _well], 8);
+    NSStackView *rows = MVPaneStack(@[head, _address, _bar, _legend, _sections, _find, _well], 8);
     // as wide as the card, whatever it holds: a text view asks for no width of its own
     [_well.widthAnchor constraintEqualToAnchor:rows.widthAnchor].active = YES;
     NSView *card = MVCard(rows, 12);
@@ -167,6 +171,22 @@ static const double kBar = 6, kBarRound = 3, kWellRound = 9, kWellInset = 10;
 
 - (void)pressed:(NSButton *)sender {
   if (self.onAct) self.onAct(sender.identifier);
+}
+
+/// The messages are asked for again: their tab chosen, or the words they are sought by changed.
+- (void)seek:(id)sender {
+  if (self.onAct) self.onAct(@"networkMessages");
+}
+
+- (NSString *)messageWords {
+  return [_find.stringValue stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceCharacterSet];
+}
+
+/// A socket's messages, where they are the request's shown: one asked for before another was chosen is not.
+- (void)showMessages:(NSDictionary *)said {
+  if (![[said[@"id"] description] isEqual:[_entry[@"id"] description]]) return;
+  _said = said;
+  [self fill];
 }
 
 - (void)setLive:(BOOL)live {
@@ -200,10 +220,15 @@ static const double kBar = 6, kBarRound = 3, kWellRound = 9, kWellInset = 10;
   // by its name as words: the list names a request by a string, and its parts by a number
   BOOL same = _entry[@"id"] && [[_entry[@"id"] description] isEqual:[entry[@"id"] description]];
   _entry = entry;
+  // a socket or a stream has its headers and its messages, and no body of its own to read
+  BOOL socket = [entry[@"kind"] isKindOfClass:NSString.class];
+  for (NSInteger at = 1; at < 4; at++) [_sections setShown:(at == 3) == socket at:at];
   if (!same) {
-    _parts = nil;
-    // what failed is opened for what came back
-    _sections.chosen = MVNetworkFailed(entry) || [entry[@"how"] isKindOfClass:NSString.class] ? 2 : 0;
+    _parts = _said = nil;
+    _find.stringValue = @"";
+    // what failed is opened for what came back, and a socket for what it said
+    _sections.chosen = socket ? 3 : MVNetworkFailed(entry) || [entry[@"how"] isKindOfClass:NSString.class] ? 2
+                                                                                                           : 0;
   }
   _reading = reading && !_parts;
   [self fill];
@@ -237,6 +262,9 @@ static const double kBar = 6, kBarRound = 3, kWellRound = 9, kWellInset = 10;
   if (_entry[@"ms"] && ![_entry[@"inFlight"] boolValue] && [_entry[@"ms"] doubleValue] > 0) [says addObject:MVNetworkTook([_entry[@"ms"] doubleValue])];
   if ([_entry[@"bytes"] doubleValue] > 0) [says addObject:MVNetworkSize([_entry[@"bytes"] doubleValue])];
   _reason.stringValue = [says componentsJoinedByString:@" · "];
+  // an answer to make a rule of, or a request to make again, is not what a socket or a host passed unread has
+  _mock.hidden = [_entry[@"kind"] isKindOfClass:NSString.class] || [_entry[@"how"] isEqual:@"passed"];
+  _curl.hidden = [_entry[@"how"] isEqual:@"passed"];
   _reason.toolTip = _reason.stringValue;
   NSMutableAttributedString *address = [[NSMutableAttributedString alloc] initWithString:[[(_entry[@"method"] ?: @"GET") description].uppercaseString stringByAppendingString:@"  "] attributes:@{NSFontAttributeName: [NSFont systemFontOfSize:10 weight:NSFontWeightSemibold], NSForegroundColorAttributeName: MVQuietColor()}];
   [address appendAttributedString:[[NSAttributedString alloc] initWithString:[_entry[@"url"] description] ?: @"" attributes:@{NSFontAttributeName: [NSFont monospacedSystemFontOfSize:11 weight:NSFontWeightRegular], NSForegroundColorAttributeName: MVInkColor()}]];
@@ -265,7 +293,13 @@ static const double kBar = 6, kBarRound = 3, kWellRound = 9, kWellInset = 10;
   NSAttributedString *text = [NSAttributedString new];
   NSInteger at = _sections.chosen;
   NSString *lost = _parts ? MVNetworkNotKept(_parts) : nil;
-  if (_reading) none = MVWord(@"Reading");
+  _find.hidden = at != 3;
+  if (at == 3) {
+    text = MVNetworkMessagesText(_said[@"list"]);
+    none = MVNetworkMessagesNone(_said, _entry, _live);
+    if (_said) kind = MVNetworkMessagesCount(_said);
+  } else if ([_entry[@"how"] isEqual:@"passed"]) none = MVWord(@"Only its host is seen: the app took no certificate of this capture. Trust the capture's CA in the Device pane to read it whole.");
+  else if (_reading) none = MVWord(@"Reading");
   else if (lost) none = lost;
   else if (!_parts) none = [_entry[@"body"] boolValue] ? MVWord(@"Its body is in the proxy's export") : _why ?
                                                                                                              : MVWord(@"This way of capturing keeps no headers or bodies.");
@@ -283,7 +317,13 @@ static const double kBar = 6, kBarRound = 3, kWellRound = 9, kWellInset = 10;
   }
   // the same words again keep what a person selected in them, and where they had scrolled to
   // by their letters: two colours made apart are never one to the text's own comparison
-  if (![_text.string isEqual:text.string]) [_text.textStorage setAttributedString:text];
+  // messages follow their end while a person is at it, as a list does
+  NSRect seen = _text.enclosingScrollView.contentView.documentVisibleRect;
+  BOOL atEnd = NSMaxY(seen) >= NSHeight(_text.frame) - 2;
+  if (![_text.string isEqual:text.string]) {
+    [_text.textStorage setAttributedString:text];
+    if (at == 3 && atEnd) [_text scrollToEndOfDocument:nil];
+  }
   _kind.stringValue = kind;
   _none.stringValue = none ?: @"";
   _none.hidden = !none;

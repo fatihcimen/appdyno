@@ -1,0 +1,156 @@
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { captureFolder, writeControl, type NetworkSource } from '@appdyno/core';
+import { captures, ruleId } from '@appdyno/ops';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { FakeDevice } from '@appdyno/testing/fake-device.js';
+import { windowNetwork } from '../src/window-network.js';
+import { windowSends } from '../src/window-sends.js';
+import { setup } from './window-setup.js';
+
+let state: string;
+beforeEach(() => {
+  state = mkdtempSync(join(tmpdir(), 'appdyno-own-'));
+  process.env.APPDYNO_STATE_DIR = state;
+});
+afterEach(() => rmSync(state, { recursive: true, force: true }));
+
+const lines = (...l: object[]) => l.map((x) => JSON.stringify(x)).join('\n');
+
+/**
+ * A window's Network pane on an Android device whose capture is appdyno's own proxy's: its folder holds a WebSocket
+ * open with three messages, a plain request, and a host whose connections passed by their host. The device's own way
+ * counts bytes, and would answer a read of the proxy's handle with them.
+ */
+function pane() {
+  const t = setup(new FakeDevice());
+  const counts: NetworkSource = {
+    paths: () => Promise.resolve([{ via: 'bytes', sees: 'bytes' }]),
+    start: (via) => Promise.resolve({ via }),
+    read: () => Promise.resolve({ entries: [{ direction: 'Received', host: 'uid 1', bytes: 9 }] }),
+    stop: () => Promise.resolve({ entries: [] }),
+  };
+  Object.assign(t.device, { network: counts });
+  const { dir, log } = captureFolder();
+  writeControl(dir, { bodies: true, rules: [] });
+  writeFileSync(
+    log,
+    lines(
+      { begin: 1, at: 1_000, method: 'GET', url: 'ws://live.test/talk', kind: 'ws' },
+      { msg: 1, at: 1_100, dir: 'out', type: 'text', said: '7-1' },
+      { msg: 1, at: 1_200, dir: 'in', type: 'text', said: '7-1' },
+      { msg: 1, at: 1_300, dir: 'in', type: 'binary', said: '7-1' },
+      { at: 1_400, method: 'GET', url: 'http://a.test/x', status: 200, ms: 3, bytes: 2 },
+    ),
+  );
+  writeFileSync(
+    join(dir, 'bodies', '7-1.messages.jsonl'),
+    lines(
+      { at: 1_100, dir: 'out', type: 'text', bytes: 5, text: 'hello' },
+      { at: 1_200, dir: 'in', type: 'text', bytes: 13, text: 'order shipped' },
+      { at: 1_300, dir: 'in', type: 'binary', bytes: 3 },
+    ),
+  );
+  captures.write(t.device.serial, {
+    via: 'proxy',
+    since: Date.now(),
+    handle: { via: 'proxy', dir, log, port: 1, ca: join(dir, 'ca.pem') },
+    proxy: '127.0.0.1:1',
+    bodies: true,
+  });
+  const said: Record<string, unknown>[] = [];
+  const asked: Record<string, unknown>[] = [];
+  const sends = windowSends(t.ctx, t.device, () => ({ tell: () => undefined }), t.flow.inOrder);
+  const call: typeof sends.call = (name, op, args, ...rest) => {
+    asked.push(args);
+    return sends.call(name, op, args, ...rest);
+  };
+  const network = windowNetwork(
+    t.device,
+    t.ctx.policy,
+    () => ({ tell: (m: Record<string, unknown>) => void said.push(m) }),
+    call,
+    { recording: t.flow.recording, measuring: () => false, inOrder: t.flow.inOrder },
+  );
+  const told = (has: string) => said.filter((m) => m.op === 'network' && has in m).at(-1) ?? {};
+  const control = (m: Record<string, unknown>) =>
+    network.onWindow({ op: 'control', ...m } as Parameters<typeof network.onWindow>[0]);
+  return { t, dir, said, asked, network, told, control };
+}
+
+describe("the Network pane on a capture by appdyno's own proxy", () => {
+  it('lists it as the probe does, and takes rules and a speed on it', async () => {
+    const p = pane();
+    p.network.onWindow({ op: 'paneWatch', pane: 'network', on: true });
+    await expect
+      .poll(() => p.told('entries'))
+      .toMatchObject({
+        capturing: 'proxy',
+        own: true,
+        bodies: true,
+        rules: [],
+        throttle: 'full',
+      });
+    expect((p.told('entries').entries as { url?: string }[]).map((e) => e.url)).toEqual([
+      'ws://live.test/talk',
+      'http://a.test/x',
+    ]);
+    p.control({ name: 'networkRuleSave', rule: 'a.test/x status=503' });
+    await expect.poll(() => (p.told('rules').rules as unknown[] | undefined)?.length).toBe(1);
+    // the rule is the proxy's to take: written where it reads its rules
+    const control = JSON.parse(readFileSync(join(p.dir, 'control.json'), 'utf8')) as {
+      rules: { id: string }[];
+    };
+    expect(control.rules.map((r) => r.id)).toEqual([ruleId('a.test/x status=503')]);
+    p.control({ name: 'networkThrottle', value: '3g' });
+    await expect.poll(() => p.told('throttle').throttle).toBe('3g');
+    await p.network.end();
+  });
+
+  it("gives a socket's detail and its messages from the proxy's folder, its words chosen by the op", async () => {
+    const p = pane();
+    p.control({ name: 'networkDetail', id: 0 });
+    await expect
+      .poll(() => p.told('detail').detail)
+      .toMatchObject({ id: 0, request: { kind: 'ws', messages: { in: 2, out: 1 } } });
+    p.control({ name: 'networkMessages', id: 0 });
+    await expect
+      .poll(() => p.told('messages').messages)
+      .toMatchObject({
+        id: 0,
+        matched: 3,
+        kept: 3,
+        list: [
+          { dir: 'out', type: 'text', text: 'hello' },
+          { dir: 'in', type: 'text', text: 'order shipped' },
+          { dir: 'in', type: 'binary', bytes: 3 },
+        ],
+      });
+    p.control({ name: 'networkMessages', id: 0, words: ' shipped ' });
+    await expect
+      .poll(() => p.told('messages').messages)
+      .toMatchObject({
+        matched: 1,
+        kept: 3,
+        words: 'shipped',
+        list: [{ text: 'order shipped' }],
+      });
+    expect(p.asked).toContainEqual(
+      expect.objectContaining({ action: 'read', id: 0, contains: 'shipped' }),
+    );
+    // gone from the capture: said so, as a request is
+    p.control({ name: 'networkMessages', id: 9 });
+    await expect
+      .poll(() => p.said.filter((m) => m.op === 'answer').at(-1))
+      .toMatchObject({ ok: false, text: expect.stringMatching(/no request 9/) as unknown });
+  });
+
+  it("says it ended as appdyno's proxy's when it stops", async () => {
+    const p = pane();
+    p.control({ name: 'networkStop' });
+    await expect
+      .poll(() => p.told('was'))
+      .toMatchObject({ capturing: false, was: 'proxy', own: true });
+  });
+});

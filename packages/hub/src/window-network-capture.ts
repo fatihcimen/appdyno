@@ -1,12 +1,12 @@
 import type { Device, NetworkEntry, NetworkPath, NetworkVia, ViewerTold } from '@appdyno/core';
-import { captures, wentWrong } from '@appdyno/ops';
+import { byOwnProxy, captures, takesRules, wayOf, wentWrong, type Capture } from '@appdyno/ops';
 import { madeBy, type heldBy, type Named } from './window-network-rules.js';
 import { frontApp } from './controls.js';
 import type { windowSends } from './window-sends.js';
 
 type Called = Awaited<ReturnType<ReturnType<typeof windowSends>['call']>>;
 
-/** How often a probe's requests are read while the pane shows: it writes them to a file on this Mac. */
+/** How often a probe's or appdyno's proxy's requests are read while the pane shows: each writes them to a file on this Mac. */
 const PROBE_LOOK_MS = 3_000;
 /** The ways that list requests; the others count bytes. */
 const REQUESTS: readonly NetworkVia[] = ['probe', 'proxy'];
@@ -52,6 +52,9 @@ export function soughtOf(words: string) {
   return { asked, exact };
 }
 
+/** A capture by appdyno's own proxy, which takes rules, a throttle and bodies as the probe's does, is said to be. */
+const owned = (c: Capture | undefined) => (byOwnProxy(c) ? { own: true } : {});
+
 /** What a device can see, read from it alone: listing them opens no session, and starts no agent. */
 async function waysOf(device: Device) {
   const own: NetworkPath[] = (await device.network?.paths().catch(() => [])) ?? [];
@@ -84,8 +87,8 @@ export function paneCapture(
 ) {
   const { serial } = device;
   let ours = false;
-  /** The way of the capture the pane was last told runs: one that went meanwhile, by an agent's stop, is told as ended. */
-  let shown: NetworkVia | undefined;
+  /** The capture the pane was last told runs: one that went meanwhile, by an agent's stop, is told as ended. */
+  let shown: Capture | undefined;
   let reading = false;
   /** A read asked for while one was under way: it runs once that one ends, with what was asked meanwhile. */
   let again = false;
@@ -127,7 +130,7 @@ export function paneCapture(
       // stopped elsewhere: the list the pane read stays, as after its own stop, and Start is offered again
       const was = shown;
       shown = undefined;
-      if (was) tell({ capturing: false, was, ...(await ways()) });
+      if (was) tell({ capturing: false, was: was.via, ...owned(was), ...(await ways()) });
       return;
     }
     if (reading) {
@@ -150,6 +153,7 @@ export function paneCapture(
       const by = madeBy(c.by, o.named);
       tell({
         capturing: c.via,
+        ...owned(c),
         since: c.since,
         bodies: c.bodies === true,
         entries,
@@ -159,9 +163,9 @@ export function paneCapture(
         ...(data.counts ? { counts: data.counts } : {}),
         ...(by && { by }),
         ...(await finding(data)),
-        ...(c.via === 'probe' ? await held.now() : {}),
+        ...(takesRules(c) ? await held.now() : {}),
       });
-      shown = c.via;
+      shown = c;
     } finally {
       reading = false;
     }
@@ -179,9 +183,9 @@ export function paneCapture(
       tell({ capturing: false, ...(await ways()) });
       return;
     }
-    tell({ capturing: c.via, since: c.since });
+    tell({ capturing: c.via, ...owned(c), since: c.since });
     await read();
-    if (c.via === 'probe' && o.wanted()) looking = setInterval(() => void read(), PROBE_LOOK_MS);
+    if (takesRules(c) && o.wanted()) looking = setInterval(() => void read(), PROBE_LOOK_MS);
   };
 
   const start = async (via: NetworkVia, bodies = false) => {
@@ -228,13 +232,13 @@ export function paneCapture(
     if (!data || unread) {
       answer(unread ? { ok: false, text: unread } : said);
       if (was && !captures.read(serial))
-        tell({ capturing: false, was: was.via, ...(await ways()) });
+        tell({ capturing: false, was: was.via, ...owned(was), ...(await ways()) });
       return data;
     }
     if (!save) answer({ ok: true, text: 'Capture stopped' });
     tell({
       capturing: false,
-      ...(was && { was: was.via }),
+      ...(was && { was: was.via, ...owned(was) }),
       entries: numbered(data),
       total: totalOf(data),
       ...(data.counts ? { counts: data.counts } : {}),
@@ -247,7 +251,11 @@ export function paneCapture(
   /** The list emptied for a person: what the capture holds stays, and a read gives what comes after. */
   const clear = async () => {
     const c = captures.read(serial);
-    const all = c && (await device.network?.read(c.handle ?? {}).catch(() => undefined));
+    const all =
+      c &&
+      (await wayOf({ device }, c)
+        ?.read(c.handle ?? {})
+        .catch(() => undefined));
     cleared = all?.entries.at(-1)?.id ?? cleared;
     await read();
   };

@@ -232,6 +232,7 @@ static NSString *const kBodiesKept = @"networkBodies";
     [self showDetail:_list.selected.key];
     return;
   }
+  if ([m[@"messages"] isKindOfClass:NSDictionary.class]) return [_detailView showMessages:m[@"messages"]];
   if ([m[@"curl"] isKindOfClass:NSString.class]) {
     MVCopyText(m[@"curl"], MVPlaceBoard());
     NSButton *copied = MVFindControl(_detailView, @"networkCurl");
@@ -272,8 +273,9 @@ static NSString *const kBodiesKept = @"networkBodies";
       [_way addItemWithTitle:[via isEqual:@"proxy"] && _proxy ? [NSString stringWithFormat:@"%@ %@", title, _proxy] : title];
     }
   }
+  if (m[@"capturing"]) _own = capturing && [m[@"own"] boolValue];
   if (capturing) _wasProbe = NO;
-  else if (m[@"was"]) _wasProbe = [m[@"was"] isEqual:@"probe"];
+  else if (m[@"was"]) _wasProbe = [m[@"was"] isEqual:@"probe"] || [m[@"own"] boolValue];
   if (_capturing && !capturing) _stopped = NSDate.date;
   if (!capturing && _real) self.real = NO;
   BOOL began = capturing && !_capturing;
@@ -374,9 +376,11 @@ static void stand(NSView *view, NSStackView *stack, NSUInteger at, BOOL wide) {
   _listCard.hidden = _full;
   _detailView.full = _full;
   [_split adjustSubviews];
-  _more.hidden = !(probe || (left && _wasProbe));
-  _more.enabled = probe;
-  if (!probe) _more.toolTip = _wasProbe ? MVWord(@"The capture has ended. Its requests can still be searched; copying, mocking and saving need a capture that runs.") : MVWord(@"More");
+  // how the list is ordered is offered wherever there is a list; what acts on the capture, while one with rules runs
+  BOOL listed = [@[@"probe", @"proxy"] containsObject:_capturing ?: @""] || left;
+  _more.hidden = !listed;
+  _more.enabled = listed;
+  if (!probe) _more.toolTip = left && _wasProbe ? MVWord(@"The capture has ended. Its requests can still be searched; copying, mocking and saving need a capture that runs.") : MVWord(@"More");
 }
 
 - (void)focusFilter {
