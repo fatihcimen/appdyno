@@ -223,7 +223,6 @@ jobs:
           echo no | avdmanager create avd --name appdyno-x0-1 --package "$IMAGE" --device pixel_6
           emulator -list-avds
           emulator -accel-check
-          ldd "$ANDROID_HOME/emulator/qemu/linux-x86_64/qemu-system-x86_64" | grep 'not found' || echo 'no library missing'
           emulator -version | head -1
           start=$(date +%s)
           nohup emulator -avd appdyno-x0-1 -port 5554 -no-window -no-audio -no-boot-anim -no-snapshot \
