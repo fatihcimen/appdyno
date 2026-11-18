@@ -30,7 +30,7 @@ describe("what a run's record says of where it ran", () => {
   const ctx = new ServerContext(DEFAULT_POLICY, []);
 
   it("names the repository's address, never a token a CI checkout put in it", () => {
-    const token = 'ghs_0123456789abcdef';
+    const token = 'ghs_0123456789abcdef'; // gitleaks:allow
     const facts = runFacts(ctx, repoAt(`https://x-access-token:${token}@github.com/o/r.git`), HERE);
     expect(facts.repo).toMatchObject({
       branch: 'main',

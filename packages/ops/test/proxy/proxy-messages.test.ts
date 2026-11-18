@@ -113,7 +113,7 @@ describe("appdyno's proxy, of a socket's and a stream's messages", () => {
         `Host: ws.test:${web.http}`,
         'Upgrade: websocket',
         'Connection: Upgrade',
-        'Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==',
+        'Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==', // gitleaks:allow
         'Sec-WebSocket-Version: 13',
         'Sec-WebSocket-Extensions: permessage-deflate; client_max_window_bits',
         '',
