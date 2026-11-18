@@ -1,9 +1,12 @@
+import { spawn } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, realpathSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
+  captureFolder,
   folderDetail,
   probeEntries,
+  startOf,
   writeControl,
   type DeviceProvider,
   type NetworkHandle,
@@ -135,6 +138,35 @@ describe("an Android probe through appdyno's proxy", () => {
     expect(existsSync(String(given.dir))).toBe(false);
     expect(await viaProxy(Number(given.port), 'http://api.test/')).toHaveProperty('error');
     expect(captures.read(device.serial)).toBeUndefined();
+    ctx.close();
+  });
+
+  it('takes back a probe a server that died left on the device, by its handle alone, as the next session starts', async () => {
+    const probe = probeOnProxy();
+    Object.assign(device, { network: probe.network });
+    // a server killed outright: its process is gone, and so is the proxy it ran
+    const child = spawn(process.execPath, ['-e', 'setTimeout(() => {}, 60000)']);
+    const pid = Number(child.pid);
+    const started = startOf(pid);
+    child.kill('SIGKILL');
+    await new Promise((r) => child.once('exit', r));
+    const dead = { pid, started, tool: 'a server', since: '2026-11-18T00:00:00Z' };
+    const { dir: folder, log } = captureFolder();
+    const handle = {
+      via: 'probe',
+      dir: folder,
+      log,
+      port: 40123,
+      ca: '/gone/ca.pem',
+      app: 'dev.app',
+    };
+    captures.write(device.serial, { via: 'probe', since: 1, handle, owner: dead });
+    const ctx = server();
+    const used = await callerOf(ctx)('use_device', { device: device.serial });
+    expect(used.text).toContain('network capture stopped');
+    expect(probe.stopped).toEqual([handle]);
+    expect(captures.read(device.serial)).toBeUndefined();
+    expect(existsSync(folder)).toBe(false);
     ctx.close();
   });
 

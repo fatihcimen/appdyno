@@ -5,7 +5,8 @@ import { createServer, connect, type AddressInfo, type Server, type Socket } fro
 import { afterEach, describe, expect, it } from 'vitest';
 import type { Adb } from '../src/adb.js';
 import { Jdwp } from '../src/jdwp.js';
-import { injectProbe, loadProbe } from '../src/net-probe.js';
+import { callSignal, inCall } from '@appdyno/core';
+import { injectProbe, loadProbe, startProbed } from '../src/net-probe.js';
 
 const HANDSHAKE = 'JDWP-Handshake';
 const THREAD = 0x77n;
@@ -219,17 +220,34 @@ describe('the probe loaded over JDWP', () => {
     });
   });
 
-  it('stops the app where a load fails, so that it is never left held for a debugger', async () => {
+  it('stops the app where a load or a start fails, its call cancelled among them, so that it is never left held for a debugger', async () => {
     const gone = await vm('dies-at-start');
     const ran: string[] = [];
+    const cancel = new AbortController();
     const adb = {
       open: async () => ({ socket: await gone.open(), rest: Buffer.alloc(0) }),
-      exec: (_: string, c: string) => Promise.resolve((ran.push(c), '')),
+      // as the adb client does, a cancelled call sends nothing more; here the start is cancelled as it goes out
+      exec: (_: string, c: string) => {
+        if (callSignal()?.aborted) return Promise.reject(new Error('cancelled'));
+        ran.push(c);
+        if (!c.startsWith('am start'))
+          return Promise.resolve(c.includes('resolve-activity') ? 'a.b/.Main\n' : '');
+        cancel.abort();
+        return Promise.reject(new Error('cancelled'));
+      },
     } as unknown as Adb;
     const ca = join(mkdtempSync(join(tmpdir(), 'appdyno-jdwp-')), 'ca.pem');
     writeFileSync(ca, 'PEM');
     const p = { app: 'a.b', port: 1, ca, marker: '/m/appdyno-net-0a1b2c3d' };
-    await expect(loadProbe(adb, 'emulator-5554', p, '42')).rejects.toBeInstanceOf(Error);
-    expect(ran).toContain('am force-stop a.b');
+    const cancelled = { signal: AbortSignal.abort() };
+    await expect(
+      inCall(cancelled, () => loadProbe(adb, 'emulator-5554', p, '42')),
+    ).rejects.toBeInstanceOf(Error);
+    expect(ran).toEqual(['am force-stop a.b']);
+    ran.length = 0;
+    await expect(
+      inCall({ signal: cancel.signal }, () => startProbed(adb, 'emulator-5554', p)),
+    ).rejects.toThrow('cancelled');
+    expect(ran.at(-1)).toBe('am force-stop a.b');
   });
 });

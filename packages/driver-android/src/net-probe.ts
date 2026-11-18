@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises';
-import { deviceState, inPackage, pause } from '@appdyno/core';
+import { deviceState, inCall, inPackage, pause } from '@appdyno/core';
 import { DeviceError } from '@appdyno/protocol';
 import { z } from 'zod';
 import { amStartError, assertPkg, launcherArg, shq, type Adb } from './adb.js';
@@ -181,10 +181,14 @@ export async function loadProbe(adb: Adb, serial: string, p: Probed, first?: str
     return attached.pid;
   } catch (e) {
     j?.close();
-    await adb.exec(serial, `am force-stop ${app}`).catch(() => undefined);
+    await stopHeld(adb, serial, app);
     throw e;
   }
 }
+
+/** The app stopped, where a start held it for its debugger: outside the call, whose cancel would keep it held. */
+const stopHeld = (adb: Adb, serial: string, app: string) =>
+  inCall({}, () => adb.exec(serial, `am force-stop ${app}`)).catch(() => undefined);
 
 /**
  * `app` started anew with the probe in it: stopped, started under its debugger with `extra` for `am start`, and the
@@ -193,10 +197,17 @@ export async function loadProbe(adb: Adb, serial: string, p: Probed, first?: str
 export async function startProbed(adb: Adb, serial: string, p: Probed, extra: string[] = []) {
   const app = assertPkg(p.app);
   const activity = await launcherArg((c) => adb.exec(serial, c), app);
-  const out = await adb.exec(
-    serial,
-    `am start -S -D --suspend ${activity} ${extra.join(' ')} 2>&1; ${pidAfter(app)}`,
-  );
+  let out: string;
+  try {
+    out = await adb.exec(
+      serial,
+      `am start -S -D --suspend ${activity} ${extra.join(' ')} 2>&1; ${pidAfter(app)}`,
+    );
+  } catch (e) {
+    // a start sent and then cancelled holds the app all the same
+    await stopHeld(adb, serial, app);
+    throw e;
+  }
   const error = amStartError(out);
   if (error) throw new DeviceError('APP_NOT_RUNNING', `${app} did not start: ${error}`);
   return loadProbe(adb, serial, p, /^(\d+)\s*$/m.exec(out)?.[1]);

@@ -1,7 +1,7 @@
 import { rmSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { basename } from 'node:path';
-import { probeEntries, type NetworkAnswer, type NetworkHandle } from '@appdyno/core';
+import { inCall, probeEntries, type NetworkAnswer, type NetworkHandle } from '@appdyno/core';
 import { DeviceError } from '@appdyno/protocol';
 import { assertPkg, shq, type Adb } from './adb.js';
 import {
@@ -15,7 +15,7 @@ import {
 
 /** What the probe sees, and what not: `paths` says it, and the docs. */
 export const PROBE_SEES =
-  "the requests of a debuggable build, restarted with the probe in its main process, which holds its start 0.1 to 0.2 s on an emulator and about 0.3 s on a phone: each request of a client that asks the system's proxy (HttpURLConnection, OkHttp, their WebSockets and streams), through appdyno's proxy on this Mac by the device's reverse port, the device's settings untouched; bodies, mock and throttle as a simulator's. HTTPS whole for a host the app's network security config gives no trust of its own, by its host where it does; a pin in the app's code, as OkHttp's CertificatePinner, refuses the capture's certificate after the handshake: that request fails, never sent, and is listed by its host with why. HTTP/2 goes as HTTP/1.1, and a server sees this Mac's address. Not a release build (via proxy), a client that names its own proxy or none, Flutter's dart:io, gRPC's own transport, Cronet (not tried)";
+  "the requests of a debuggable build, restarted with the probe, which holds its start 0.1 to 0.2 s on an emulator, 0.3 s on a phone: each client that asks the system's proxy (HttpURLConnection, OkHttp, their WebSockets and streams), through appdyno's proxy by the device's reverse port, no device setting changed; bodies, mock and throttle as a simulator's. HTTPS whole but for a host the app's network security config gives trust of its own; a pin in the app's code (OkHttp's CertificatePinner) fails its request, never sent, and the host is listed with why. The app speaks HTTP/1.1 to the proxy; servers see this Mac's address. Not a release build (via proxy). Not tried: clients that name their own proxy or none, and Flutter's dart:io (unseen); gRPC and Cronet (may fail without HTTP/2)";
 
 /** Why a device takes no probe, if it does not. */
 export const probeRefusal = (sdk: number) =>
@@ -59,12 +59,15 @@ export class ProbeCapture {
   }
 
   /** The probe's file, its port and its hold taken back, each where it is there: a dead session's sweep does this too. */
-  private async takeBack(p: Probed) {
+  private takeBack(p: Probed) {
     if (probed.read(this.serial)?.marker === p.marker) probed.remove(this.serial);
-    await unstageProbe(this.adb, this.serial, p).catch(() => undefined);
-    await this.adb
-      .run(['-s', this.serial, 'reverse', '--remove', `tcp:${String(p.port)}`])
-      .catch(() => undefined);
+    // outside the call: a start its client cancelled leaves nothing on the device either
+    return inCall({}, async () => {
+      await unstageProbe(this.adb, this.serial, p).catch(() => undefined);
+      await this.adb
+        .run(['-s', this.serial, 'reverse', '--remove', `tcp:${String(p.port)}`])
+        .catch(() => undefined);
+    });
   }
 
   /** The requests; with notes, whether any has ended, and whether the app runs as a process the probe is not in. */
