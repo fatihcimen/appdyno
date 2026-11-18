@@ -1,6 +1,8 @@
 import { join } from 'node:path';
 import { availableParallelism, loadavg } from 'node:os';
 import {
+  hostCan,
+  needsMac,
   changePool,
   exclusively,
   holder,
@@ -84,7 +86,7 @@ async function made(
   checkLocked(ctx.policy, 'making a device of the pool');
   checkCreate(ctx.policy);
   const v = virtualOf(ctx, platform);
-  if (!v?.copy) throw new ToolError(`no driver here makes a ${platform} device`, 'UNSUPPORTED');
+  if (!v?.copy) throw noMaker(platform);
   const copy = v.copy.bind(v);
   const busy = (h: { pid: number; tool: string }) =>
     new ToolError(
@@ -110,6 +112,13 @@ async function made(
 }
 
 /** What a device of `platform` is made from: a simulator or an AVD this Mac has, shut down, by its id or name. */
+/** No driver here makes devices of `platform`: on a host with no iOS, that is iOS alone. */
+const noMaker = (platform: Platform) =>
+  new ToolError(
+    hostCan('iOS') ? `no driver here makes a ${platform} device` : needsMac('iOS'),
+    'UNSUPPORTED',
+  );
+
 async function baseOf(ctx: ServerContext, platform: Platform, from: string) {
   const x = await namedVirtual(ctx, from);
   const same = x.on.platform === platform;
@@ -203,6 +212,7 @@ export async function poolUp(ctx: ServerContext, want: Wanted, force: boolean) {
   for (const platform of PLATFORMS) {
     const asked = want[platform];
     if (!asked) continue;
+    if (!virtualOf(ctx, platform)) throw noMaker(platform);
     const mine = devices.filter((d) => d.platform === platform);
     const more = Math.max(0, asked.n - up.filter((d) => d.platform === platform).length);
     const stopped = mine.filter((d) => !up.includes(d)).slice(0, more);

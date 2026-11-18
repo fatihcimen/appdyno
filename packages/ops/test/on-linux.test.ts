@@ -1,7 +1,7 @@
 import type { DeviceProvider } from '@appdyno/core';
 import { onHost } from '@appdyno/testing/fake-host.js';
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_POLICY, opsFor, ServerContext, textOf } from '../src/index.js';
+import { DEFAULT_POLICY, opsFor, poolUp, ServerContext, textOf } from '../src/index.js';
 
 /** One emulator, which no call here opens. */
 const emulator: DeviceProvider = {
@@ -59,12 +59,26 @@ describe('a Linux host', () => {
     );
   });
 
-  it('refuses the live window in one sentence, before it starts anything', async () => {
+  it.each(['open', 'close', 'status', 'stats'])(
+    'refuses the live window, %s, in one sentence, before it starts anything',
+    async (action) => {
+      await onHost('linux', () =>
+        expect(call([emulator], 'show_mirror', { action })).rejects.toMatchObject({
+          code: 'UNSUPPORTED',
+          message: 'the live window needs a Mac; this host is Linux',
+        }),
+      );
+    },
+  );
+
+  it('refuses iOS devices for the pool in one sentence, making nothing', async () => {
+    const ctx = new ServerContext(DEFAULT_POLICY, [none]);
     await onHost('linux', () =>
-      expect(call([emulator], 'show_mirror', { action: 'open' })).rejects.toMatchObject({
+      expect(poolUp(ctx, { ios: { n: 1, from: 'iPhone 17' } }, true)).rejects.toMatchObject({
         code: 'UNSUPPORTED',
-        message: 'the live window needs a Mac; this host is Linux',
+        message: 'iOS devices need a Mac; this host is Linux',
       }),
     );
+    ctx.close();
   });
 });

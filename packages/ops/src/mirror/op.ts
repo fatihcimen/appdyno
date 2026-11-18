@@ -170,6 +170,8 @@ export function mirrorOps(ctx: ServerContext) {
       output: MirrorOut,
       annotations: ACT,
       run: async ({ action, quality, wifi }) => {
+        // no window opens here, so none is there to close or read
+        if (!hostCan('window')) throw new ToolError(needsMac('window'), 'UNSUPPORTED');
         if (action === 'open') return open(quality, wifi);
         if (action === 'close') return close();
         const mirrors = liveMirrors().filter((f) => ctx.allowed(f.serial));
