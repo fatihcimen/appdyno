@@ -10,6 +10,8 @@ Each device, OS and Xcode that a run on this page names whole, newest first. The
 
 | device                             | OS                                      | Xcode         | date       | what ran                                                                                                                                                                                      |
 | ---------------------------------- | --------------------------------------- | ------------- | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Android emulator, Pixel 7          | Android 14, API 34 (UE1A.230829.050)    | none          | 2026-11-18 | `flows-ci` 8 of 8, `run-report` 4 of 4, `appdyno test --video` on Settings: [A run's report with its videos](#a-runs-report-with-its-videos)                                                  |
+| iPhone 17 simulator                | iOS 26.5 (23F77)                        | 26.5 (17F42)  | 2026-11-18 | `flows-ci` 8 of 8, `run-report` 4 of 4, `appdyno test --video` on Settings: [A run's report with its videos](#a-runs-report-with-its-videos)                                                  |
 | Android emulator, Pixel 6          | Android 15, API 35 (AE3A.240806.043)    | none          | 2026-11-18 | the watch with nothing on the device for 30 minutes, then `appdyno measure` around a script three times and `record_session` `measure` once: [Another runner's tests](#another-runners-tests) |
 | iPhone 17 Pro simulator            | iOS 26.5 (23F77)                        | 26.5 (17F42)  | 2026-11-18 | the watch with nothing on the device for 30 minutes, then `appdyno measure` around a script: [Another runner's tests](#another-runners-tests)                                                 |
 | iPhone 17 simulator                | iOS 27.2 (24B8117)                      | 27.2 (27B52)  | 2026-11-17 | 41 suites, one file at a time: 292 passed, 2 failed: [1.3.0 on the simulators](#130-on-the-simulators)                                                                                        |
@@ -224,6 +226,25 @@ What this phone showed:
 - An `adb install` of the fixture that nobody answered on the phone came back refused after 90 s, `INSTALL_FAILED_USER_RESTRICTED`, and one a person answered took 6 s. A fixture signed by another Mac's debug key had to be uninstalled first: `INSTALL_FAILED_UPDATE_INCOMPATIBLE`.
 - The phone answers a new user rotation with a rotation lock of its own, written up to 3 s after. A turn put back, by `set_device restore`, at a flow's end or as the agent let go of UI automation, wrote the user rotation and then auto-rotate, and the phone's own write came after: auto-rotate stayed off. The first now writes the lock again until it reads as asked, and the agent writes it again each second for three. After each the phone read auto-rotate on, as it was found, and its own second key, `accelerometer_rotation_inner`, followed within 5 s.
 - Not fixed: after the cases of `android.test.ts` that kill the agent or hand UI automation to another process, with no turn made, auto-rotate read off and stayed off, where the phone had it on. `accelerometer_rotation` written to 1 by hand held, and `accelerometer_rotation_inner` was later found at 0 and written to 1 too. Which of the five cases does it is not known yet. In the second pass the keys were read after each suite: as found, but for `accelerometer_rotation_inner` at 0 after `small-tools.test.ts`.
+
+## A run's report with its videos
+
+`appdyno test --video`, the marked picture and the other files of a run's report ran on 2026-11-18 on a Mac with macOS 26.7.3 and 10 cores, at host load 3 to 190 while other lanes ran beside them: on an emulator with a Pixel 7's profile and Android 14, API 34 (`system-images;android-34;google_apis;arm64-v8a` revision 14, build `UE1A.230829.050`, emulator 37.2.12), and on an iPhone 17 simulator with iOS 26.5 (23F77) under Xcode 26.5 (17F42). In their last runs on each, `flows-ci.test.ts` passed 8 of 8 and the new `run-report.test.ts` 4 of 4.
+
+- With `--video on-failure`, of a file that passed and one that failed, only the failed one's video was kept: on the emulator a `.mp4` of 1080x2400 at 1 Mbps, 1.1 MB for 5.4 s; on the simulator a `.mov` of 1206x2622, 2.2 to 2.5 MB for 11 to 14 s. Each was decoded by AVFoundation.
+- `screen-marked.png` outlined the button the check failed on where `read_screen` puts it, scaled to the picture: 460 pixels wide for the emulator's 1080, and 471 for the simulator's 402 points. Its picture and the plain one differ in the outline alone.
+- `test share --zip` asked before packing a folder with a video, and left the video out when told.
+- Ctrl-C in the second file of a run stopped its recorder, put dark mode back as the run had found it, and exited 130. The video of that file, which its record never named, was counted, and asked about before packing.
+- Recording cost a file about a second: on the emulator one file took 8.2 s against 7.6 s, means of 15 runs each way at host load 3 to 4; on the simulator two files took 21 s against 20 s, means of 4 runs each way at host load 80 to 190.
+- A simulator whose screen did not change through a failed file gave a video that plays, 7.2 s.
+- The system's own Settings, as real apps, on each: AOSP Settings (`com.android.settings`) on the emulator and Settings (`com.apple.Preferences`) on the simulator, three flows each, one made to fail on the screen's title. The title was outlined, and the failed file's video kept: 631 KB for 3.0 s on the emulator, 4.0 MB for 11.5 s on the simulator. Neither was signed in to anything. No app built from source ran in this pass.
+
+What the runs found, each fixed and run again:
+
+- A Ctrl-C while a recorder was starting left it recording on the emulator, up to its 10 minutes. A run now waits for a recorder being started before its session ends, and starts none after.
+- A run stopped midway left the video of its last file, which `run.json` never named, so `test share --zip` would have packed it unasked. A video in the folder is now counted whether the record names it or not.
+
+Still open: on the emulator, `launch` read "no window to read: the app in front is not answering" in two runs of the suites: once at the first file on a new emulator with no video, at host load 27 to 130, and once at both files of `run-report.test.ts` run straight after `flows-ci.test.ts` with video, at host load 11 to 7. Neither came back in the runs after, nor in 15 runs of one `stop` and `launch` with `--video on-failure` and 15 without, at host load 3 to 4. An iPhone and an Android phone were not run.
 
 ## Open in 1.3.0
 
