@@ -1,9 +1,12 @@
 import { spawn, type ChildProcess } from 'node:child_process';
-import { join } from 'node:path';
+import { tmpdir } from 'node:os';
+import { basename, dirname, isAbsolute, join, resolve } from 'node:path';
+import { parseArgs } from 'node:util';
 import { endChild, must } from '@appdyno/core';
+import { readRun, rerunWords } from '@appdyno/ops';
 import { gateVerdict } from '@appdyno/perf';
 import { HELD_BY_HUB, HUB_STOP_MS } from './lifetime.js';
-import type { COMMANDS } from './usage.js';
+import { COMMANDS } from './usage.js';
 
 /** What a person chose in the window, for a command to take. */
 type Asked = {
@@ -13,6 +16,10 @@ type Asked = {
   seconds?: string;
   address?: string;
   code?: string;
+  /** The kinds a copy keeps or leaves out, and a run's file by its number in the run. */
+  with?: string;
+  without?: string;
+  case?: number;
 };
 
 /** A command of the table by its name, which cannot be renamed under this. */
@@ -27,6 +34,61 @@ const seconds = (a: Asked) =>
   a.seconds !== undefined && /^\d+$/.test(a.seconds) ? ['--seconds', a.seconds] : [];
 /** What a command cannot run without: nothing, where one is missing. */
 const needs = (ok: boolean, words: string[]) => (ok ? words : undefined);
+/** The kinds a copy of a run's folder keeps or leaves out, as `test share` names them, and nothing else. */
+const kinds = (flag: string, v: unknown) =>
+  typeof v === 'string' && /^(video|logs|trees)(,(video|logs|trees))*$/.test(v) ? [flag, v] : [];
+/** The flags of a line `rerunOf` writes: all Run Again takes from a run's record, which may be of anyone's copy. */
+const AGAIN = new Set([
+  'device',
+  'env-file',
+  'no-setup',
+  'video',
+  'measure',
+  'iterations',
+  'remeasure',
+]);
+
+/** Where a run's file run again leaves what it writes: beside the run's folder, as all inside it counts as the run's. */
+export const againIn = (folder: string) => join(dirname(resolve(folder)), 'appdyno-again');
+
+/**
+ * A run's file again, on its device, by the command its page shows for it, read back as `rerunOf` wrote it. Each flag is
+ * one that line holds and each path a whole one: a record may have come in anyone's copy, and a command started here
+ * stands in the hub's folder, not in the one the run stood in.
+ */
+function again(a: Asked) {
+  if (!plain(a.folder) || typeof a.case !== 'number') return undefined;
+  const c = readRun(a.folder).cases[a.case];
+  if (!c) throw new Error(`the run in ${a.folder} has no file ${String(a.case + 1)}`);
+  const [tool, command, ...rest] = rerunWords(c.rerun) ?? [];
+  const { tokens } = parseArgs({
+    args: rest,
+    allowPositionals: true,
+    options: COMMANDS.test.flags,
+    tokens: true,
+  });
+  const ours =
+    tool === 'appdyno' &&
+    command === 'test' &&
+    tokens.filter((t) => t.kind === 'positional').length === 1 &&
+    tokens.every(
+      (t) =>
+        t.kind === 'positional' ||
+        (t.kind === 'option' && AGAIN.has(t.name) && (t.value === undefined || plain(t.value))),
+    );
+  if (!ours) throw new Error(`${c.rerun}: not a line this version of appdyno writes`);
+  const relative = tokens
+    .flatMap((t) =>
+      t.kind === 'positional' || (t.kind === 'option' && t.name === 'env-file') ? [t.value] : [],
+    )
+    .find((path) => !isAbsolute(path));
+  if (relative !== undefined)
+    throw new Error(
+      `the run named ${relative} by a path from the folder it ran in: run it again from a terminal there`,
+    );
+  return ['test', ...rest, '--artifacts', againIn(a.folder)];
+}
+
 /** What Wireless debugging shows, and nothing that would read as anything else. */
 const shown = (a: Asked): a is Asked & { address: string; code: string } =>
   plain(a.address) && /^[\w.:[\]%-]{1,64}$/.test(a.address) && /^\d{6}$/.test(a.code ?? '');
@@ -45,6 +107,20 @@ export const HUB_RUNS: Record<string, (a: Asked) => string[] | undefined> = {
     plain(a.folder) && plain(a.device)
       ? ['test', a.folder, ...device(a), '--artifacts', join(a.folder, 'appdyno-artifacts')]
       : undefined,
+  // a copy into this Mac's own temporary folder: one beside the run could be checked in with the project
+  share: (a) =>
+    plain(a.folder) && isAbsolute(a.folder)
+      ? [
+          'test',
+          'share',
+          a.folder,
+          '--zip',
+          join(tmpdir(), `${basename(a.folder)}.zip`),
+          ...kinds('--with', a.with),
+          ...kinds('--without', a.without),
+        ]
+      : undefined,
+  again,
   timeline: (a) =>
     needs(plain(a.app) && plain(a.device), ['timeline', ...app(a), ...device(a), ...seconds(a)]),
   flight: (a) => needs(plain(a.app) && plain(a.device), ['flight', ...app(a), ...device(a)]),
@@ -64,10 +140,10 @@ export const HUB_RUNS: Record<string, (a: Asked) => string[] | undefined> = {
 };
 
 /**
- * A page, or report, a command wrote and named: from a word's start to `.html` at the end of its line or before its size
- * in brackets. A folder's name may hold a space.
+ * A page, a report or a packed copy a command wrote and named: from a word's start to `.html` or `.zip` at the end of its
+ * line or before its size in brackets. A folder's name may hold a space.
  */
-const MADE = /(?:^|\s)(\/[^\n]*?\.html)(?=$| \()/gm;
+const MADE = /(?:^|\s)(\/[^\n]*?\.(?:html|zip))(?=$| \()/gm;
 
 /** What the gate says by its words, as its exit code cannot. */
 const GATE = new Set(['compare', 'why']);
@@ -119,7 +195,16 @@ export class HubRuns {
   ) {}
 
   start(name: string, asked: Asked, say: Say) {
-    const words = Object.hasOwn(HUB_RUNS, name) ? HUB_RUNS[name]?.(asked) : undefined;
+    let words: string[] | undefined;
+    try {
+      words = Object.hasOwn(HUB_RUNS, name) ? HUB_RUNS[name]?.(asked) : undefined;
+    } catch (e) {
+      // what a run's folder holds says why its file cannot run again
+      say({
+        run: { name, code: 2, line: `${name}: ${e instanceof Error ? e.message : String(e)}` },
+      });
+      return undefined;
+    }
     if (!words) {
       say({ run: { name, code: 2, line: `${name}: something it needs is missing` } });
       return undefined;

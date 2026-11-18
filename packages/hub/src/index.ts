@@ -8,6 +8,7 @@ export { NOT_SHAKEN } from './controls.js';
 export { paths, pathOf } from './paths.js';
 export { goalPrompts, goalText, type GoalAsk } from './goal.js';
 export { pathState, viewOf } from './path-state.js';
+export { runPageOf } from './window-run.js';
 export {
   PATH_IDS,
   type Capability,

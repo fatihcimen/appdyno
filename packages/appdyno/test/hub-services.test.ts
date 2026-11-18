@@ -449,3 +449,12 @@ describe('a look for a release', () => {
     expect(await act(place(), 'update')).toEqual({ update: '' });
   });
 });
+
+describe('the run page', () => {
+  it("answers what a run's folder holds, or why it holds none", async () => {
+    const folder = join(home, 'My Flows', 'appdyno-artifacts');
+    expect(await act(place(), 'runPage', { folder })).toEqual({
+      runPage: { folder, error: `no run.json in ${folder}: it is not a test run's folder` },
+    });
+  });
+});

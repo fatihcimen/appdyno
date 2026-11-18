@@ -1,7 +1,9 @@
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { paths } from '@appdyno/hub';
 import { assert, describe, expect, it, vi } from 'vitest';
-import { HUB_RUNS, HubRuns } from '../src/hub-run.js';
+import { HUB_RUNS, HubRuns, againIn } from '../src/hub-run.js';
 import { COMMANDS } from '../src/usage.js';
 
 type Said = { run: Record<string, unknown> };
@@ -11,6 +13,51 @@ const script = (body: string) => new HubRuns([process.execPath, '-e', body], pro
 /** All a run said as it went. */
 const textOf = (said: Said[]) =>
   said.map((s) => (typeof s.run.text === 'string' ? s.run.text : '')).join('');
+
+/** A run's folder whose record holds a file for each line that runs it alone, under a folder with a space in its name. */
+function runIn(...reruns: string[]) {
+  const folder = join(
+    mkdtempSync(join(tmpdir(), 'appdyno-hub-run-')),
+    'My Flows',
+    'appdyno-artifacts',
+  );
+  mkdirSync(folder, { recursive: true });
+  const none = {
+    shots: 0,
+    painted: 0,
+    videos: 0,
+    trees: 0,
+    logs: 0,
+    crashes: 0,
+    hars: 0,
+    bytes: 0,
+  };
+  const record = {
+    schema: 1,
+    id: '20261118T101500Z-0001',
+    began: '2026-11-18T10:15:00.000Z',
+    ended: '2026-11-18T10:15:42.000Z',
+    verdict: 'FAIL',
+    why: ['1 failed'],
+    command: ['appdyno', 'test', 'flows'],
+    tool: { version: '1.4.0' },
+    host: { os: 'darwin 25.6.0', arch: 'arm64', load1: 1 },
+    devices: [],
+    cases: reruns.map((rerun, i) => ({
+      device: 'S',
+      file: `/f/${String(i)}.flow`,
+      label: `${String(i)}.flow`,
+      outcome: 'failed',
+      ms: 900,
+      start: { changed: {} },
+      attempts: [{ n: 1, outcome: 'failed', ms: 900, evidence: {} }],
+      rerun,
+    })),
+    contents: { ...none, secretsListed: 0 },
+  };
+  writeFileSync(join(folder, 'run.json'), JSON.stringify(record));
+  return folder;
+}
 
 /** Runs a named command of a stand-in, and answers with what it said. */
 const ran = (runs: HubRuns, name: string, asked = {}) =>
@@ -25,10 +72,14 @@ const ran = (runs: HubRuns, name: string, asked = {}) =>
 describe('what a person can run from the hub', () => {
   it('is each a command of this tool, with flags it has', () => {
     const asked = { app: 'com.a', device: 'S', folder: '/f', seconds: '5' };
+    const run = runIn('appdyno test /f/a.flow --device S');
     for (const [name, words] of Object.entries(HUB_RUNS)) {
-      const argv = words(asked);
+      // a file of a run again is the run's, by its number
+      const argv = words(name === 'again' ? { folder: run, case: 0 } : asked);
       assert(argv, name);
-      const said = argv.filter((w) => !w.startsWith('-') && !['com.a', 'S', '/f', '5'].includes(w));
+      const said = argv.filter(
+        (w) => !w.startsWith('-') && !['com.a', 'S', '/f', '5'].includes(w) && !w.startsWith('/'),
+      );
       const command = Object.keys(COMMANDS).find((c) =>
         c.split('|').some((one) => {
           const [first, second] = one.split(' ');
@@ -60,6 +111,79 @@ describe('what a person can run from the hub', () => {
     expect(pair({})).toBeUndefined();
     expect(forget({ device: 'U' })).toEqual(['pair', '--forget', '--device', 'U']);
     expect(forget({})).toBeUndefined();
+  });
+
+  it("packs a run's folder into this Mac's temporary folder, with only the kinds test share names", () => {
+    const { share } = HUB_RUNS;
+    assert(share);
+    const zip = join(tmpdir(), 'appdyno-artifacts.zip');
+    expect(share({ folder: '/My Flows/appdyno-artifacts', without: 'video,logs' })).toEqual([
+      'test',
+      'share',
+      '/My Flows/appdyno-artifacts',
+      '--zip',
+      zip,
+      '--without',
+      'video,logs',
+    ]);
+    expect(share({ folder: '/f/appdyno-artifacts', with: 'video', without: 'pictures' })).toEqual([
+      'test',
+      'share',
+      '/f/appdyno-artifacts',
+      '--zip',
+      zip,
+      '--with',
+      'video',
+    ]);
+    // a folder from the hub's own folder, or one that reads as a flag, is none
+    expect(share({ folder: 'appdyno-artifacts' })).toBeUndefined();
+    expect(share({ folder: '--zip' })).toBeUndefined();
+  });
+
+  it("runs a run's file again by the line its page shows, as the run was asked, beside the run's folder", () => {
+    const { again } = HUB_RUNS;
+    assert(again);
+    const line =
+      "appdyno test '/f/My Flows/b.flow' --device S --env-file /f/ci.env --video on-failure";
+    const run = runIn('appdyno test /f/a.flow --device S', line);
+    expect(again({ folder: run, case: 1 })).toEqual([
+      'test',
+      '/f/My Flows/b.flow',
+      '--device',
+      'S',
+      '--env-file',
+      '/f/ci.env',
+      '--video',
+      'on-failure',
+      '--artifacts',
+      join(run, '..', 'appdyno-again'),
+    ]);
+    expect(againIn(run)).toBe(join(run, '..', 'appdyno-again'));
+    expect(again({ folder: run })).toBeUndefined();
+  });
+
+  it("refuses a run's file it cannot run again as its page shows it, and says why", async () => {
+    const lines = [
+      'appdyno test flows/a.flow --device S',
+      'appdyno test /f/a.flow --env-file ci.env',
+      'appdyno test /f/a.flow --pr-body /etc/x',
+      'appdyno test /f/a.flow --artifacts /tmp/x',
+      'appdyno test /f/a.flow -- --device S',
+      'appdyno test /f/a.flow /f/b.flow',
+      'appdyno test /f/a.flow; rm -rf /',
+      'appdyno perf baseline --app a',
+    ];
+    const run = runIn(...lines);
+    const why = async (asked: object) =>
+      String((await ran(script('process.exit(0)'), 'again', asked)).at(-1)?.run.line);
+    expect(await why({ folder: run, case: 0 })).toBe(
+      'again: the run named flows/a.flow by a path from the folder it ran in: run it again from a terminal there',
+    );
+    expect(await why({ folder: run, case: 1 })).toContain('the run named ci.env by a path');
+    for (const [i, line] of lines.entries())
+      if (i >= 2) expect(await why({ folder: run, case: i }), line).toMatch(/^again: /);
+    expect(await why({ folder: run, case: 9 })).toBe(`again: the run in ${run} has no file 10`);
+    expect(await why({ folder: join(run, 'none'), case: 0 })).toContain('no run.json in');
   });
 
   it('takes nothing that would read as a flag, from a window or anywhere else', () => {
@@ -166,6 +290,13 @@ describe('a run under way', () => {
   it('names the page a command wrote', async () => {
     const said = await ran(script('console.log("wrote /tmp/x/index.html")'), 'dashboard');
     expect(said.at(-1)?.run.file).toBe('/tmp/x/index.html');
+  });
+
+  it('names the copy test share packed, its folder with a space in its name', async () => {
+    const said = await ran(script('console.log("packed in /a b/appdyno-artifacts.zip")'), 'share', {
+      folder: '/a b/appdyno-artifacts',
+    });
+    expect(said.at(-1)?.run.file).toBe('/a b/appdyno-artifacts.zip');
   });
 
   it("names a test run's page for Run Flows to open, of a run that failed too", async () => {

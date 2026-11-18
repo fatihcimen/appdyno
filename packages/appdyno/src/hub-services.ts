@@ -24,7 +24,7 @@ import { Adb, ownSwitches, PLATFORM_TOOLS } from '@appdyno/driver-android';
 import { probeCommand, probeHttp, type Probe } from '@appdyno/mcp';
 import type { Policy } from '@appdyno/ops';
 import { runKeys } from '@appdyno/perf';
-import { ago, type HubServices } from '@appdyno/hub';
+import { ago, runPageOf, type HubServices } from '@appdyno/hub';
 import { guideFor, listedPhones, runnerChecks } from './hub-connect.js';
 import { HubHttp, httpToken, renewHttpToken } from './hub-http.js';
 import { HubRuns } from './hub-run.js';
@@ -253,6 +253,9 @@ export function hubServices(o: ServicesOptions): HubServices {
           say(said);
         });
       return undefined;
+    },
+    runPage: (m, say) => {
+      say({ runPage: runPageOf(String(m.folder)) });
     },
     apps: async (_, say) => {
       const kept = o.measurements ? await runKeys(o.measurements).catch(() => []) : [];

@@ -7,6 +7,7 @@ export { RunRecord } from '@appdyno/flows';
 export { shardOf } from './flow/shard.js';
 export { endVideos, isVideoMode } from './flow/test-video.js';
 export { commentRun, mergeRuns, readRun, readTimings, shareLines, zipRun } from './flow/share.js';
+export { rerunWords } from './flow/test-record.js';
 export { JOURNEY_ITERATIONS } from './flow/journey.js';
 export { keepRun } from './perf/keep-run.js';
 export { PROBE_HINT } from './perf/shared.js';
