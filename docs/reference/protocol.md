@@ -482,7 +482,7 @@ CLASSPATH=<apk> app_process / dev.appdyno.agent.Main \
 ```
 
 The socket name and token are kept in a state file readable only by the user
-(`~/Library/Caches/appdyno/android-<serial>.json`, or `APPDYNO_STATE_DIR`), so the next host
+(`~/Library/Caches/appdyno/android-<serial>.json`, under `~/.local/state/appdyno` on Linux, or `APPDYNO_STATE_DIR`), so the next host
 process reconnects in one round trip. A different build on the device is stopped (by its process id,
 only when its command line is the agent's) and replaced, unless another live process of this Mac uses it. The hosts
 of a device share one agent, as a device has one UI automation connection to give, and two builds replacing each other's

@@ -4,7 +4,7 @@
 
 Every measurement is read from the platform's own tools and stored with the raw output it came from
 (`<measurements dir>/pm-<id>.json` and `.txt`; `--measurements` of the MCP server and of the command line, default
-`~/Library/Caches/appdyno/measurements`). Commands run in the C locale. Nothing leaves the machine.
+`~/Library/Caches/appdyno/measurements`, on Linux `~/.local/state/appdyno/measurements`). Commands run in the C locale. Nothing leaves the machine.
 
 Words this page uses. The **fixture** is this project's own test app (`dev.appdyno.fixture`), which can add a known cost, such as 500 ms at its start, so that a measure can be checked against it. **Host load** is the Mac's 1-minute load average, on 15 cores unless said otherwise. The **probe** is a small library put into a simulator app to time its frames ([below](#the-simulators-frame-probe)). A **kind** is the name a number is kept under, such as `launch.ttid_ms`. The gate **calls** a change when it judges the change real. A **hang** is a time in which the app's main thread did not answer; a **frozen frame** is one frame of 700 ms or longer.
 

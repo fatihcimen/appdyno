@@ -485,6 +485,19 @@ What a platform cannot do is refused with the reason (`UNSUPPORTED`):
 
 An Android app that targets API 37 reaches this Mac, at `10.0.2.2` from an emulator, or the local network only with the `ACCESS_LOCAL_NETWORK` permission: without it, its requests hang, and `measure_performance snapshot` and `capture_network` count 0 bytes.
 
+### On a Linux host
+
+On Linux appdyno drives Android alone, and what only a Mac does is refused `UNSUPPORTED`, in one sentence that names the host:
+
+| asked for                                                                                                                                                             | the answer                                                                                 |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| an iOS device: `use_device` with a simulator's or an iPhone's id, `manage_simulator` `create`, iOS devices for the pool, `appdyno ios build`, `appdyno pair --device` | `iOS devices need a Mac; this host is Linux`                                               |
+| `show_mirror`, each of its actions, and `appdyno mirror`                                                                                                              | `the live window needs a Mac; this host is Linux`                                          |
+| `appdyno hub`                                                                                                                                                         | `the hub needs a Mac; this host is Linux`                                                  |
+| the words of a screen whose tree has none, read from its picture                                                                                                      | the read says why it has none: `reading a picture's words needs a Mac; this host is Linux` |
+
+`list_devices` lists the Android devices and ends with the iOS line, once. A question for the person that only the window could ask, where the client cannot, is refused as on a Mac with no screen. `inspect_app` `ax_list` and `ax_press`, and `manage_app` `build_and_run` of an Xcode project, act on an iOS device, which Linux does not open. The other tools take an Android device as they do on a Mac.
+
 ## Push notifications
 
 `send_push` sends one to the app, by `type`, from fields (`title`, `body`, `image`, `data`) or from `payload`, the platform's own JSON: APNs' on iOS, an FCM message on Android. Given both, it refuses. A push is always the app's own: nothing shows a notification under any name but the app's, and where the app cannot be given one, `send_push` refuses, saying what it needs.

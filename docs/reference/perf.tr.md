@@ -4,7 +4,7 @@
 
 Her ölçüm platformun kendi araçlarından okunur ve geldiği ham çıktıyla birlikte saklanır
 (`<measurements dir>/pm-<id>.json` ve `.txt`; MCP sunucusunun ve komut satırının `--measurements` klasörü, varsayılan
-`~/Library/Caches/appdyno/measurements`). Komutlar C locale'inde çalışır. Makineden hiçbir şey çıkmaz.
+`~/Library/Caches/appdyno/measurements`, Linux'ta `~/.local/state/appdyno/measurements`). Komutlar C locale'inde çalışır. Makineden hiçbir şey çıkmaz.
 
 Bu sayfanın kullandığı sözcükler. **Fixture**, bu projenin kendi test uygulamasıdır (`dev.appdyno.fixture`); bir ölçüm ona karşı sınanabilsin diye, açılışına 500 ms gibi bilinen bir maliyet ekleyebilir. **Host yükü**, Mac'in 1 dakikalık yük ortalamasıdır; aksi söylenmedikçe 15 çekirdekte. **Probe**, bir simulator uygulamasına karelerini ölçmek için eklenen küçük bir kütüphanedir ([aşağıda](#simulatorın-kare-probeu)). **Tür** (kind), bir sayının saklandığı addır, örneğin `launch.ttid_ms`. Kapı bir değişikliği gerçek bulduğunda ona **karar verir**. **Donma** (hang), uygulamanın ana thread'inin yanıt vermediği süredir; **donmuş kare**, 700 ms ya da daha uzun süren tek bir karedir.
 

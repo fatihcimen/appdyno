@@ -482,7 +482,7 @@ CLASSPATH=<apk> app_process / dev.appdyno.agent.Main \
 ```
 
 Soket adı ve token yalnızca kullanıcının okuyabildiği bir durum dosyasında tutulur
-(`~/Library/Caches/appdyno/android-<serial>.json` ya da `APPDYNO_STATE_DIR`), böylece sonraki host
+(`~/Library/Caches/appdyno/android-<serial>.json`, Linux'ta `~/.local/state/appdyno` altında, ya da `APPDYNO_STATE_DIR`), böylece sonraki host
 süreci tek bir gidiş-dönüşte yeniden bağlanır. Cihazdaki farklı bir build durdurulur (süreç kimliğiyle,
 yalnızca komut satırı ajanınkiyse) ve değiştirilir; ancak bu Mac'in başka bir canlı süreci onu kullanıyorsa değiştirilmez. Bir cihazın
 host'ları tek bir ajanı paylaşır, çünkü bir cihazın verebileceği tek bir UI automation bağlantısı vardır ve birbirinin ajanını değiştiren

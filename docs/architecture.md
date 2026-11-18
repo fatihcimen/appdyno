@@ -118,11 +118,11 @@ A gate that cannot judge must not pass. So `few-samples`, `noisy` and `refused` 
 
 ## State
 
-| what                                | where                                              |
-| ----------------------------------- | -------------------------------------------------- |
-| who holds a device, agent addresses | `~/Library/Caches/appdyno`, or `APPDYNO_STATE_DIR` |
-| runs, traces                        | under the same folder, or `--measurements`         |
-| baselines and budgets               | `.appdyno/perf/` in your project, to commit        |
+| what                                | where                                                                                 |
+| ----------------------------------- | ------------------------------------------------------------------------------------- |
+| who holds a device, agent addresses | `~/Library/Caches/appdyno`, on Linux `~/.local/state/appdyno`, or `APPDYNO_STATE_DIR` |
+| runs, traces                        | under the same folder, or `--measurements`                                            |
+| baselines and budgets               | `.appdyno/perf/` in your project, to commit                                           |
 
 A claim on a device holds a pid and a start time, so a dead owner's claim is no claim, and there is nothing to clean up after a crash. Each unit-test run gets a folder of its own, and cannot reach your real state.
 

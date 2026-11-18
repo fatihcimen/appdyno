@@ -158,15 +158,15 @@ appdyno'yu nasıl kullanacağınıza göre en kısa yol:
 | terminalsiz, Mac uygulaması         | `Appdyno-<version>-arm64.dmg` dosyasını [sürümler](https://github.com/fatihcimen/appdyno/releases) sayfasından indirin, Applications'a sürükleyin ve menü çubuğundan Add to MCP Clients'ı seçin, ardından istemciyi yeniden başlatın               |
 | bir TypeScript projesinde kütüphane | `npm install appdyno`, ardından `import { connect } from 'appdyno'`: bkz. [Kütüphane](docs/reference/library.tr.md)                                                                                                                                |
 
-Her biri bir Mac ve kullanılacak bir cihaz ister: [4. adım](#4-cihazı-hazırlayın) bir cihazı hazırlar. `npx -y appdyno` çalıştıran bir istemci her açılışta npm'e son sürümü sorar: 2. ve 3. adımlar tek bir sürümü kurar ve onu korur. Aşağıdaki adımlar aynı yolların ayrıntılı halidir.
+Her biri bir Mac ve kullanılacak bir cihaz ister: [4. adım](#4-cihazı-hazırlayın) bir cihazı hazırlar. Android için istemcinin sunucusu ve kütüphane Linux'ta da çalışır: bkz. [Linux'ta](#linuxta). `npx -y appdyno` çalıştıran bir istemci her açılışta npm'e son sürümü sorar: 2. ve 3. adımlar tek bir sürümü kurar ve onu korur. Aşağıdaki adımlar aynı yolların ayrıntılı halidir.
 
 ### 1. Gerekenler
 
-| ne için                          | gereken                                                                                                                                         |
-| -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| appdyno                          | bir Mac ve Node 22 ya da üstü. Mac uygulaması kendi Node'unu taşır; npm'den kurulunca hub'ın penceresi Xcode'u ya da Command Line Tools'u ister |
-| iOS simulator'ı ya da iPhone     | Xcode ve iOS 17 ya da üstü                                                                                                                      |
-| Android emulator'ı ya da telefon | Android Studio'dan ya da Google'ın platform-tools paketinden gelen `adb` ve Android 8.0 (API 26) ya da üstü                                     |
+| ne için                          | gereken                                                                                                                                                                             |
+| -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| appdyno                          | bir Mac, ya da yalnızca Android için Linux, ve Node 22 ya da üstü. Mac uygulaması kendi Node'unu taşır; npm'den kurulunca hub'ın penceresi Xcode'u ya da Command Line Tools'u ister |
+| iOS simulator'ı ya da iPhone     | Xcode ve iOS 17 ya da üstü                                                                                                                                                          |
+| Android emulator'ı ya da telefon | Android Studio'dan ya da Google'ın platform-tools paketinden gelen `adb` ve Android 8.0 (API 26) ya da üstü                                                                         |
 
 ### 2. appdyno'yu edinin
 
@@ -221,6 +221,20 @@ appdyno perf survey --app com.example.app   # bu cihazdaki her ölçüm, ardınd
 ```
 
 [İstemci bağlamak](docs/guides/clients.tr.md) her istemciyi adım adım anlatır; hiçbir şey kurulu değilken bir telefonu, imzalama dahil, baştan nasıl hazırlayacağınızı gösterir.
+
+### Linux'ta
+
+appdyno, Android cihazlarını Linux'tan da sürer: MCP sunucusu, komut satırı ve kütüphane. iOS cihazları, canlı pencere, hub ve Mac uygulaması bir Mac ister; her biri tek satırla reddedilir, örneğin `iOS devices need a Mac; this host is Linux`. Kişi komut satırını ve bir test çalıştırmasının rapor sayfasını okur. Tek bir imaj denendi: GitHub'ın `ubuntu-latest` imajı, x86-64 üzerinde Ubuntu 24.04, KVM altında bir API 34 emulator'ı ile.
+
+1. Node 22 ya da üstü, ardından `npm install -g appdyno`.
+2. Android SDK ve onu gösteren `ANDROID_HOME`; o yoksa Android Studio'nun `~/Android/Sdk` klasörüne bakılır. Yalnızca `adb` için `appdyno tools install adb --accept-license`, Google'ın Linux için platform-tools paketini, yalnızca x86-64 için, sha256'sıyla doğrulayarak indirir.
+3. Bir emulator için ayrıca:
+   - KVM: `/dev/kvm` sizin okuyup yazabileceğiniz bir dosya olmalı. Firmware'de sanallaştırmayı açın, kendinizi `/dev/kvm` dosyasının sahibi olan gruba, çoğunlukla `kvm`, ekleyin ve yeniden oturum açın.
+   - PulseAudio'nun kütüphanesi: emulator'ın QEMU'su `libpulse.so.0` olmadan, `-no-audio` ile bile, hemen kapanır. Ubuntu'da: `sudo apt-get install libpulse0`.
+   - Tek bir AVD klasörü: `avdmanager`, bir AVD'yi emulator'ın bakmadığı bir yerde yapabilir. İkisi için de `ANDROID_AVD_HOME` ayarlayın, AVD'yi yapın ve `emulator -list-avds` onu listeliyor mu bakın.
+4. `appdyno doctor` bunların her birini denetler ve `avdmanager` aracının, emulator'ın görmediği bir AVD'yi tuttuğu klasörü söyler.
+
+Durum `$XDG_STATE_HOME/appdyno` altında, o yoksa `~/.local/state/appdyno` altında; indirilenler `$XDG_CACHE_HOME/appdyno` altında, o yoksa `~/.cache/appdyno` altında tutulur. İndirileni `unzip` açar, paylaşılacak bir test çalıştırmasının kopyasını da `zip` paketler. `--open` bir sayfayı varsa `xdg-open` ile açar; yolu her durumda yazdırılır. `ask_person` aracının sorduğu, terminalde bir satırdır.
 
 ## Gerçek uygulamalarda
 

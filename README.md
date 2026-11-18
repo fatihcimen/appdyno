@@ -158,15 +158,15 @@ The shortest path, by how you will use appdyno:
 | the Mac app, with no terminal           | download `Appdyno-<version>-arm64.dmg` from the [releases](https://github.com/fatihcimen/appdyno/releases), drag it to Applications, and choose Add to MCP Clients in its menu bar, then restart the client                                                         |
 | the library, in a TypeScript project    | `npm install appdyno`, then `import { connect } from 'appdyno'`: see [Library](docs/reference/library.md)                                                                                                                                                           |
 
-Each needs a Mac, and a device to drive: [step 4](#4-get-a-device-ready) gets one ready. A client that runs `npx -y appdyno` asks npm for the latest release at every start: steps 2 and 3 install one version and keep it. The steps below are the same paths in full.
+Each needs a Mac, and a device to drive: [step 4](#4-get-a-device-ready) gets one ready. For Android, the client's server and the library also run on Linux: see [On Linux](#on-linux). A client that runs `npx -y appdyno` asks npm for the latest release at every start: steps 2 and 3 install one version and keep it. The steps below are the same paths in full.
 
 ### 1. What you need
 
-| for                           | you need                                                                                                                        |
-| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| appdyno                       | a Mac, and Node 22 or newer. The Mac app carries its own Node; from npm, the hub's window needs Xcode or its Command Line Tools |
-| an iOS simulator or an iPhone | Xcode, and iOS 17 or newer                                                                                                      |
-| an Android emulator or phone  | `adb`, from Android Studio or Google's platform tools, and Android 8.0 (API 26) or newer                                        |
+| for                           | you need                                                                                                                                                    |
+| ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| appdyno                       | a Mac, or Linux for Android alone, and Node 22 or newer. The Mac app carries its own Node; from npm, the hub's window needs Xcode or its Command Line Tools |
+| an iOS simulator or an iPhone | Xcode, and iOS 17 or newer                                                                                                                                  |
+| an Android emulator or phone  | `adb`, from Android Studio or Google's platform tools, and Android 8.0 (API 26) or newer                                                                    |
 
 ### 2. Get appdyno
 
@@ -221,6 +221,20 @@ appdyno perf survey --app com.example.app   # every measure on this device, then
 ```
 
 [Connecting a client](docs/guides/clients.md) takes each client step by step, and gets a phone ready from nothing, signing included.
+
+### On Linux
+
+appdyno drives Android devices from Linux: the MCP server, the command line and the library. iOS devices, the live window, the hub and the Mac app need a Mac, and each is refused in one line, such as `iOS devices need a Mac; this host is Linux`. A person reads the command line and a test run's report page. One image was tried: GitHub's `ubuntu-latest`, Ubuntu 24.04 on x86-64, with an API 34 emulator under KVM.
+
+1. Node 22 or newer, then `npm install -g appdyno`.
+2. The Android SDK, with `ANDROID_HOME` naming it; without it, Android Studio's `~/Android/Sdk` is looked in. For `adb` alone, `appdyno tools install adb --accept-license` fetches Google's platform-tools for Linux, on x86-64 only, by their sha256.
+3. For an emulator, also:
+   - KVM: `/dev/kvm` must be yours to read and write. Turn on virtualization in the firmware, add yourself to the group that owns `/dev/kvm`, often `kvm`, and log in again.
+   - PulseAudio's library: the emulator's QEMU ends at once without `libpulse.so.0`, even with `-no-audio`. On Ubuntu: `sudo apt-get install libpulse0`.
+   - One AVD folder: `avdmanager` can make an AVD where the emulator does not look. Set `ANDROID_AVD_HOME` for both, make the AVD, and check that `emulator -list-avds` lists it.
+4. `appdyno doctor` checks each of these, and names the folder where `avdmanager` keeps an AVD the emulator does not see.
+
+State is kept under `$XDG_STATE_HOME/appdyno`, else `~/.local/state/appdyno`, and what is fetched under `$XDG_CACHE_HOME/appdyno`, else `~/.cache/appdyno`. `unzip` unpacks what is fetched, and `zip` packs a test run's copy to share. `--open` opens a page by `xdg-open` where there is one, and its path is printed either way. What `ask_person` asks is a line on the terminal.
 
 ## On real apps
 

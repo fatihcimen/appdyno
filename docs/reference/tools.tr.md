@@ -485,6 +485,19 @@ Bir platformun yapamadığı şey, nedeni söylenerek reddedilir (`UNSUPPORTED`)
 
 API 37'yi hedefleyen bir Android uygulaması bu Mac'e, bir emulator'dan `10.0.2.2` üzerinden, ya da yerel ağa yalnızca `ACCESS_LOCAL_NETWORK` izniyle ulaşır: o olmadan istekleri takılı kalır, `measure_performance snapshot` ve `capture_network` de 0 bayt sayar.
 
+### Linux host'ta
+
+Linux'ta appdyno yalnızca Android'i sürer; yalnızca bir Mac'in yaptığı şey, host'u adlandıran tek bir cümleyle `UNSUPPORTED` olarak reddedilir:
+
+| istenen                                                                                                                                                                           | yanıt                                                                                          |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| bir iOS cihazı: bir simulator'ın ya da bir iPhone'un kimliğiyle `use_device`, `manage_simulator` `create`, havuz için iOS cihazları, `appdyno ios build`, `appdyno pair --device` | `iOS devices need a Mac; this host is Linux`                                                   |
+| `show_mirror`, her eylemiyle, ve `appdyno mirror`                                                                                                                                 | `the live window needs a Mac; this host is Linux`                                              |
+| `appdyno hub`                                                                                                                                                                     | `the hub needs a Mac; this host is Linux`                                                      |
+| ağacında hiç sözcük olmayan bir ekranın, resminden okunan sözcükleri                                                                                                              | okuma neden hiç olmadığını söyler: `reading a picture's words needs a Mac; this host is Linux` |
+
+`list_devices` Android cihazlarını listeler ve sonunda iOS satırını bir kez söyler. Yalnızca pencerenin sorabileceği, istemcinin soramadığı bir soru, ekranı olmayan bir Mac'teki gibi reddedilir. `inspect_app` `ax_list` ve `ax_press` ile bir Xcode projesinin `manage_app` `build_and_run` işi bir iOS cihazında çalışır; Linux böyle bir cihazı açmaz. Diğer araçlar bir Android cihazını bir Mac'te olduğu gibi alır.
+
 ## Push bildirimleri
 
 `send_push` uygulamaya `type`'a göre bir push gönderir: alanlardan (`title`, `body`, `image`, `data`) ya da platformun kendi JSON'u olan `payload`'dan; iOS'ta APNs'inki, Android'de bir FCM mesajı. İkisi birden verilirse reddeder. Bir push her zaman uygulamanın kendisinindir: hiçbir şey bir bildirimi uygulamanınkinden başka bir adla göstermez; uygulamaya bir push verilemeyen yerde `send_push` neye ihtiyacı olduğunu söyleyerek reddeder.
