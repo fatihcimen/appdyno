@@ -65,7 +65,11 @@ static MVRunPage *gShown;
     _window = [[MVOffscreenWindow alloc] initWithContentRect:NSMakeRect(160, 140, kWide, kTall) styleMask:style backing:NSBackingStoreBuffered defer:NO];
     _window.releasedWhenClosed = NO;
     _window.contentMinSize = NSMakeSize(kLeastWide, kLeastTall);
-    _web = [[WKWebView alloc] initWithFrame:NSZeroRect configuration:[WKWebViewConfiguration new]];
+    // a page keeps nothing in the person's Library, and runs no script of its own: a run's folder may be anyone's copy
+    WKWebViewConfiguration *look = [WKWebViewConfiguration new];
+    look.websiteDataStore = WKWebsiteDataStore.nonPersistentDataStore;
+    look.defaultWebpagePreferences.allowsContentJavaScript = NO;
+    _web = [[WKWebView alloc] initWithFrame:NSZeroRect configuration:look];
     _web.navigationDelegate = self;
     _cases = [[NSMenu alloc] initWithTitle:@""];
     NSView *bar = [self bar], *ground = [NSView new];
@@ -304,12 +308,15 @@ static MVRunPage *gShown;
   if ([name isEqual:@"again"] && file) [self load:file];
 }
 
-/// The page itself, at any place on it; whatever it links to, as a log or a video, opens outside in what the Mac has for it.
+/// The page itself, at any place on it. A file of the run's it links to, as a log or a video, opens outside in what the Mac
+/// has for it; nothing else does, as a folder that came in a copy may link to anything.
 - (void)webView:(WKWebView *)web decidePolicyForNavigationAction:(WKNavigationAction *)action decisionHandler:(void (^)(WKNavigationActionPolicy))decide {
   NSURL *to = action.request.URL;
-  if ([to.path isEqual:_file]) return decide(WKNavigationActionPolicyAllow);
+  if (to.isFileURL && [to.path isEqual:_file]) return decide(WKNavigationActionPolicyAllow);
   decide(WKNavigationActionPolicyCancel);
-  MVOpenOutside(to.isFileURL ? to.path : to.absoluteString);
+  NSString *path = to.URLByStandardizingPath.path;
+  BOOL evidence = [@[@"png", @"jpg", @"jpeg", @"mov", @"mp4", @"json", @"txt", @"har"] containsObject:path.pathExtension.lowercaseString];
+  if (to.isFileURL && evidence && [path hasPrefix:[self.folder stringByAppendingString:@"/"]]) MVOpenOutside(path);
 }
 
 @end
@@ -335,6 +342,10 @@ BOOL MVRunPageHeard(NSDictionary *message) {
 }
 
 BOOL MVRunPagePoke(NSDictionary *message) {
+  if ([message[@"page"] isKindOfClass:NSString.class]) {
+    MVOpenPage(message[@"page"]);
+    return YES;
+  }
   NSString *name = message[@"clickOn"];
   if (!gShown || ![name isKindOfClass:NSString.class] || ![name hasPrefix:@"page"]) return NO;
   if ([name hasPrefix:@"pageAgain:"]) {
@@ -343,7 +354,7 @@ BOOL MVRunPagePoke(NSDictionary *message) {
     if (at >= 0) [gShown.cases performActionForItemAtIndex:at];
     MVEmit(@{@"op": @"clicked",
              @"name": name,
-             @"found": @(at >= 0)});
+             @"found": at >= 0 ? @YES : @NO});
     return YES;
   }
   NSWindow *window = gShown.window.attachedSheet ?: gShown.window;

@@ -36,13 +36,15 @@ static NSDictionary *factsOf(NSString *folder) {
            @"kinds": @{@"video": @1, @"logs": @1, @"trees": @1}};
 }
 
-/// A run's folder: its page, with a link to a file of a failure's beside it, which WebKit follows only where it is.
+/// A run's folder: its page, with links to a file of a failure's beside it, to a program beside it, and to a file outside
+/// it, each there, as WebKit follows a link only to what is.
 static NSString *runIn(NSString *folder) {
   NSString *failed = [folder stringByAppendingPathComponent:@"S/b.flow"];
   [NSFileManager.defaultManager createDirectoryAtPath:failed withIntermediateDirectories:YES attributes:nil error:NULL];
-  [@"{}" writeToFile:[failed stringByAppendingPathComponent:@"tree.json"] atomically:YES encoding:NSUTF8StringEncoding error:NULL];
+  for (NSString *file in @[[failed stringByAppendingPathComponent:@"tree.json"], [failed stringByAppendingPathComponent:@"go.command"], [folder.stringByDeletingLastPathComponent stringByAppendingPathComponent:@"away.json"]])
+    [@"{}" writeToFile:file atomically:YES encoding:NSUTF8StringEncoding error:NULL];
   NSString *page = [folder stringByAppendingPathComponent:@"index.html"];
-  [@"<!DOCTYPE html><title>run</title><h1>FAIL</h1><a id=\"tree\" href=\"S/b.flow/tree.json\">tree</a>" writeToFile:page atomically:YES encoding:NSUTF8StringEncoding error:NULL];
+  [@"<!DOCTYPE html><title>run</title><h1>FAIL</h1><a id=\"tree\" href=\"S/b.flow/tree.json\">tree</a> <a id=\"go\" href=\"S/b.flow/go.command\">go</a> <a id=\"away\" href=\"../away.json\">away</a>" writeToFile:page atomically:YES encoding:NSUTF8StringEncoding error:NULL];
   return page;
 }
 
@@ -148,6 +150,13 @@ void MVCheckRunPage(void) {
   }
   NSString *tree = [folder stringByAppendingPathComponent:@"S/b.flow/tree.json"];
   MVCheck(@"run page: what the page links to opens outside, and the page stays", [MVLastOpened() isEqual:tree] && [shown.pageURL.path isEqual:page], MVLastOpened());
+  // a program in the folder, and a file out of it, are no run's evidence: a folder may have come in anyone's copy
+  MVOpenOutside(@"");
+  for (NSString *link in @[@"go", @"away"]) {
+    [(WKWebView *)shown.web evaluateJavaScript:[NSString stringWithFormat:@"document.getElementById('%@').click()", link] completionHandler:nil];
+    MVPump(0.5);
+  }
+  MVCheck(@"run page: a link to a program, or out of the run's folder, opens nothing", [MVLastOpened() isEqual:@""] && [shown.pageURL.path isEqual:page], MVLastOpened());
 
   [asked removeAllObjects];
   NSDictionary *chosen = poke(@"pageAgain:1");
@@ -178,10 +187,11 @@ void MVCheckRunPage(void) {
   MVRunPageHeard(@{@"run": @{@"name": @"again", @"code": @2, @"line": @"again: the run named a.flow by a path relative to the folder it ran in"}});
   MVCheck(@"run page: one it could not start says why, in the command's words", [shown.status hasPrefix:@"again: the run named"], shown.status);
 
-  MVOpenPage(page);
+  // as a test opens one, by the poke Run Flows' Open stands for
+  MVRunPagePoke(@{@"page": page});
   MVRunPageHeard(@{@"runPage": factsOf(folder)});
   MVPump(0.1);
-  MVCheck(@"run page: a page opened anew says nothing of the last run", shown.status.length == 0, shown.status);
+  MVCheck(@"run page: a page opened anew says nothing of the last run", shown.status.length == 0 && [shown.file isEqual:page], shown.status);
   poke(@"pageShare");
   NSString *said = sheetWords(window);
   MVCheck(@"run page: Share first says what the folder holds, as test share says it", [said containsString:@"1 video, NOT painted"] && [said containsString:@"Listed secrets: 1."], said);

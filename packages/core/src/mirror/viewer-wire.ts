@@ -236,6 +236,8 @@ type Poke = {
   press?: string;
   name?: string;
   id?: string;
+  /** A page to open as Run Flows' Open does. */
+  page?: string;
 };
 
 /**

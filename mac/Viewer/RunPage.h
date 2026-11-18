@@ -8,7 +8,7 @@ void MVOpenPage(NSString *file);
 /// What the hub said, where it is the run page's: what its folder holds, or how its Share or Run Again went.
 BOOL MVRunPageHeard(NSDictionary *message);
 /// A control of the run page, or of the sheet on it, by a real click, as a test names it: a name of the page's begins
-/// `page`, and `pageAgain:<n>` is the run's file `n` in Run Again's list.
+/// `page`, and `pageAgain:<n>` is the run's file `n` in Run Again's list. `page` opens a page as Run Flows' Open does.
 BOOL MVRunPagePoke(NSDictionary *message);
 
 /// The window of the run page, once one has opened.
