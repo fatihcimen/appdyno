@@ -341,6 +341,7 @@ static NSString *stateWords(NSDictionary *device) {
 
 /// Of two standing here, the one whose bar and Inspector are up is the one chosen: the parent was told of both already.
 - (void)barTakenBy:(NSString *)serial {
+  if (![serial isEqual:_chosen]) [self askPathOf:serial];
   for (NSDictionary *device in _devices)
     if ([(device[@"serial"] ?: device[@"id"]) isEqual:serial]) {
       _shown = device;

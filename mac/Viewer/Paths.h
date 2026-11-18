@@ -32,6 +32,8 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)showPath:(NSDictionary *)message;
 /// A goal's steps stand beside the device chosen, or go: the parent tells the goal of each device as it is chosen.
 - (void)standPath:(BOOL)on;
+/// The bar went to the other of two devices standing, with no word to the parent that it was chosen: its goal is asked for.
+- (void)askPathOf:(NSString *)serial;
 @end
 
 NS_ASSUME_NONNULL_END

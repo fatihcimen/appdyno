@@ -112,9 +112,14 @@ static void checkSteps(MVHub *hub) {
   MVCheck(@"steps: a step's button asks for that step of that goal on that device", [did[@"do"] isEqual:@"step"] && [did[@"step"] isEqual:@"record"] && [did[@"path"] isEqual:@"reproduce_bug"] && [did[@"serial"] isEqual:@"u"], did.description);
   [hub showPath:@{@"serial": @"v", @"view": goal(3)}];
   MVCheck(@"steps: a goal told of another device leaves these as they are", [states(pane) isEqual:@"done now later done later"], states(pane));
+  MVRoomView *room = (MVRoomView *)hub.room;
+  room.tookBar(@"v");
+  MVCheck(@"steps: the other of two taking the bar asks for its goal, and the first one's steps go", [asked()[@"do"] isEqual:@"state"] && [asked()[@"serial"] isEqual:@"v"] && room.path == nil, asked().description);
+  [hub showPath:@{@"serial": @"v", @"view": goal(3)}];
+  MVCheck(@"steps: and its own stand there", room.path == pane && [states(pane) isEqual:@"done done done done later"], states(pane));
   [(NSButton *)MVFindControl(pane, @"closeGoal") performClick:nil];
-  MVCheck(@"steps: Close Goal asks for it", [asked()[@"do"] isEqual:@"close"], asked().description);
-  [hub showPath:@{@"serial": @"u"}];
+  MVCheck(@"steps: Close Goal asks for it, on the device it stands beside", [asked()[@"do"] isEqual:@"close"] && [asked()[@"serial"] isEqual:@"v"], asked().description);
+  [hub showPath:@{@"serial": @"v"}];
   MVCheck(@"steps: a device with no goal has no steps beside it", ((MVRoomView *)hub.room).path == nil, nil);
   MVPokeRow(hub, @"Goals");
   MVPump(0.2);
@@ -134,7 +139,7 @@ void MVCheckPaths(void) {
     [gSent addObject:message];
   });
   MVHub *hub = [[MVHub alloc] initWithShow:MVShowBehind poses:NO];
-  [hub show:@{@"devices": @[@{@"id": @"u", @"serial": @"u", @"kind": @"simulator", @"state": @"running", @"name": @"A Simulator"}]}];
+  [hub show:@{@"devices": @[@{@"id": @"u", @"serial": @"u", @"kind": @"simulator", @"state": @"running", @"name": @"A Simulator"}, @{@"id": @"v", @"serial": @"v", @"kind": @"simulator", @"state": @"running", @"name": @"Another Simulator"}]}];
   MVPump(0.2);
   MVCheck(@"goals: a device chosen has no steps beside it until the parent tells of its goal", [hub.chosen isEqual:@"u"] && ((MVRoomView *)hub.room).path == nil, hub.chosen);
   checkPlace(hub);

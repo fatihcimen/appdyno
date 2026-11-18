@@ -75,28 +75,40 @@ export function hubPaths(ctx: ServerContext, tell: (m: PathTold) => void) {
     return 'other' in opened ? opened.other.path : undefined;
   };
 
-  return {
-    /** The device the window shows now, or none: its goal is told at once, and on each `refresh` where it changed. */
-    watch(serial: string | undefined) {
-      watched = serial;
-      told = '';
-      return serial ? say(serial) : Promise.resolve();
-    },
+  /** The device the window shows now, or none: its goal is told at once, and on each `refresh` where it changed. */
+  const watch = (serial: string | undefined) => {
+    watched = serial;
+    told = '';
+    return serial ? say(serial) : Promise.resolve();
+  };
 
+  /** A read still out, as a phone's can be slow: the next waits for the one after it. */
+  let reading = false;
+
+  return {
+    watch,
+
+    /** `state`: the window shows this device's goal now, as when the bar went to the other of two. */
     async ask(m: PathAsk) {
       if (m.do === 'open') return say(m.serial, await open(m));
+      if (m.do === 'state') return watch(m.serial);
       if (m.do === 'close') closePath(m.serial);
       return say(m.serial);
     },
 
     /** Where the goal on the device the window shows stands, told only where that changed. */
     async refresh() {
-      if (!watched) return;
-      const m = await standing(watched);
-      const now = JSON.stringify(m);
-      if (now === told) return;
-      told = now;
-      tell(m);
+      if (!watched || reading) return;
+      reading = true;
+      try {
+        const m = await standing(watched);
+        const now = JSON.stringify(m);
+        if (now === told) return;
+        told = now;
+        tell(m);
+      } finally {
+        reading = false;
+      }
     },
   };
 }

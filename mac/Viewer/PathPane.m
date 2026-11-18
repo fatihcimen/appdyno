@@ -88,7 +88,7 @@ static NSString *seenLine(NSDictionary *seen) {
   _serial = serial;
   if (!view) return;
   _title.stringValue = view[@"title"] ?: @"";
-  _folder.stringValue = view[@"dir"] ?: @"";
+  _folder.stringValue = [view[@"dir"] ?: @"" stringByAbbreviatingWithTildeInPath];
   // the folder is made by the first step that writes in it
   _show.hidden = ![NSFileManager.defaultManager fileExistsAtPath:view[@"dir"] ?: @""];
   NSMutableArray<NSDictionary *> *items = [NSMutableArray array];

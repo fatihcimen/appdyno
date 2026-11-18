@@ -132,6 +132,7 @@ static NSString *titleOf(NSString *path) {
     choice.accessibilityValue = chosen ? MVWord(@"selected") : nil;
   }
   _files[kSlowdown].stringValue = [_measure hasSuffix:@".flow"] ? _measure : @"";
+  _files[kSlowdown].hidden = ![_measure hasSuffix:@".flow"];
   _files[kTest].stringValue = _flows[kTest] ?: MVWord(@"No flow chosen");
   for (NSString *path in _opens) _opens[path].enabled = _device && (![path isEqual:kTest] || _flows[kTest]);
 }
@@ -215,6 +216,12 @@ static NSString *titleOf(NSString *path) {
 
 - (void)openPane:(NSInteger)pane {
   [(MVWindow *)((MVRoomView *)_room).holder showPane:pane];
+}
+
+/// The other of two took the bar: its goal's steps stand beside it, not the first one's.
+- (void)askPathOf:(NSString *)serial {
+  [self standPath:NO];
+  MVEmit(@{@"op": @"hub", @"action": @"path", @"do": @"state", @"serial": serial});
 }
 
 - (void)standPath:(BOOL)on {

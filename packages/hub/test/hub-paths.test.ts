@@ -36,6 +36,15 @@ describe("the hub window's goals", () => {
     await t.paths.watch(undefined);
     await t.paths.refresh();
     expect(t.told).toHaveLength(1);
+    // the window asks for a device's goal as the other of two takes its bar: that one is watched from then on
+    await t.ask({ do: 'state' });
+    await t.ask({ do: 'open', path: 'reproduce_bug' });
+    const told = t.told.length;
+    await Promise.all([t.paths.refresh(), t.paths.refresh()]);
+    expect(t.told).toHaveLength(told);
+    closePath(t.device.serial);
+    await t.paths.refresh();
+    expect(t.told.at(-1)).toEqual({ op: 'path', serial: t.device.serial });
   });
 
   it('opens a goal, and ticks its steps only from what the device and the folder come to hold', async () => {

@@ -116,6 +116,8 @@ static const double kPulseSeconds = 1.4, kPulses = 3, kPulseGrows = 1.7, kPassed
 
 - (void)layout {
   [super layout];
+  // a row grows under its title after the first look: the ring stays on its circle
+  _pulse.position = CGPointMake(NSMidX(self.circle), NSMidY(self.circle));
   if ([self.state isEqual:@"now"]) [self ring:MVAccent() seconds:kPulseSeconds beats:kPulses];
   else if (self.passed) [self ring:MVGreen() seconds:kPassedSeconds beats:1];
 }
