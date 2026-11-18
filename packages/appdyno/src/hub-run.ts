@@ -132,10 +132,16 @@ export const HUB_RUNS: Record<string, (a: Asked) => string[] | undefined> = {
 };
 
 /**
- * A page, a report or a packed copy a command wrote and named: from a word's start to `.html` or `.zip` at the end of its
- * line or before its size in brackets. A folder's name may hold a space.
+ * A page or a report a command wrote and named: from a word's start to `.html` at the end of its line or before its size
+ * in brackets, as a folder's name may hold a space; else a path with no space wherever it stands.
  */
-const MADE = /(?:^|\s)(\/[^\n]*?\.(?:html|zip))(?=$| \()/gm;
+const MADE = [/(?:^|\s)(\/[^\n]*?\.html)(?=$| \()/gm, /(\/[^\s'"]+\.html)\b/g];
+/** The copy `test share` packed, as it names it. */
+const PACKED = [/^packed in (\/.+\.zip)$/gm];
+
+/** The last file of what a command said that one of `patterns` takes, the first pattern that takes one. */
+const lastOf = (said: string, patterns: RegExp[]) =>
+  patterns.map((p) => [...said.matchAll(p)].at(-1)?.[1]).find((file) => file !== undefined);
 
 /** What the gate says by its words, as its exit code cannot. */
 const GATE = new Set(['compare', 'why']);
@@ -224,7 +230,7 @@ export class HubRuns {
     child.on('close', (code) => {
       this.runs.delete(name);
       // read whole, as a line may come in two pieces
-      const file = [...run.said.matchAll(MADE)].at(-1)?.[1];
+      const file = lastOf(run.said, name === 'share' ? PACKED : MADE);
       say({
         run: {
           name,

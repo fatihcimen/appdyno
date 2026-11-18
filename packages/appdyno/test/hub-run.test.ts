@@ -297,6 +297,16 @@ describe('a run under way', () => {
       folder: '/a b/appdyno-artifacts',
     });
     expect(said.at(-1)?.run.file).toBe('/a b/appdyno-artifacts.zip');
+    // a copy is Share's: another row that names one has no page to open
+    const other = await ran(script('console.log("packed in /a/x.zip")'), 'tools');
+    expect(other.at(-1)?.run).not.toHaveProperty('file');
+  });
+
+  it('names a page a line names in its middle, by a path with no space, as before', async () => {
+    const said = await ran(script('console.log("kept /a/why.html, and its video")'), 'why', {
+      app: 'a',
+    });
+    expect(said.at(-1)?.run.file).toBe('/a/why.html');
   });
 
   it("names a test run's page for Run Flows to open, of a run that failed too", async () => {
