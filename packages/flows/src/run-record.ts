@@ -73,7 +73,10 @@ const Case = z.object({
   teardown: z.object({ ok: z.boolean(), failed: z.array(z.string()) }).optional(),
   /** What was to be cleaned up after each go at the file and was not, the project's cleanup command among it. */
   cleanup: z.object({ ok: z.boolean(), failed: z.array(z.string()) }).optional(),
-  measured: z.object({ scenario: z.string(), outcome: z.string() }).optional(),
+  /** A measured file's scenario, and what the gate said of the run it kept: `pass`, `regression` or `inconclusive`. */
+  measured: z
+    .object({ scenario: z.string(), outcome: z.string(), reasons: z.array(z.string()).optional() })
+    .optional(),
   /** The command that runs this file alone on this device: never a value of a param or a secret. */
   rerun: z.string(),
   /** The names whose values `rerun` leaves out: set in the environment or an env file. */

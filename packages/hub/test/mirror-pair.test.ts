@@ -67,6 +67,8 @@ const run = (totalMs: number, samples: number[], steps: [string, number][]): Jou
   samples,
   steps: steps.map(([step, ms]) => ({ step, ms })),
   noise: [],
+  outcome: 'pass',
+  reasons: [],
 });
 
 describe('two windows as one hand', () => {

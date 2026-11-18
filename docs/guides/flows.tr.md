@@ -151,7 +151,8 @@ Kayıt, çalıştırmanın neyi, neyin üzerinde test ettiğini söyler:
 - her cihazın modeli ve işletim sistemi, ve çalıştırma cihazı açtığında bir kez okunan `locale`, `dark_mode`, `text_size`, `orientation` ve `animations` koşulları; bir cihazın söyleyemediği koşul dışarıda kalır;
 - her dosya için, dosya başladığında appdyno'nun değiştirmiş ve henüz geri koymamış olduğu koşullar ve ilk adımından önce çalışan setup dosyaları;
 - yüklü uygulamanın sürümü, Android'de sürüm kodu da;
-- varsa her adımın `as=` adı.
+- varsa her adımın `as=` adı;
+- `--measure` ile ölçülen bir dosya için senaryosu ve kapının sakladığı çalıştırma için söylediği, `pass`, `regression` ya da `inconclusive`, nedenleriyle, `perf compare`'in o an söyleyeceği gibi.
 
 Bir dosyayı tek başına çalıştıran komut dosyayı, cihazı ve `--env-file` yolunu adlandırır. `--param` ile verilen bir değeri asla tutmaz. Adlar yanında listelenir; onları ortamda ya da bir env dosyasında siz ayarlarsınız.
 

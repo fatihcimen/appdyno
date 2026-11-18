@@ -60,6 +60,43 @@ describe('records merged', () => {
     expect(RunRecord.parse(whole)).toEqual(whole);
   });
 
+  it("of a parallel run keep its lanes' devices and what its measured files' steps and gate said", () => {
+    const lane = aRecord([aCase('a.flow')], {
+      devices: [
+        {
+          serial: 'emulator-5554',
+          name: 'Pixel 8',
+          platform: 'android',
+          os: 'Android 15',
+          virtual: true,
+          pool: true,
+          lane: 1,
+          conditions: {},
+        },
+      ],
+    });
+    const measured = aRecord([
+      aCase('checkout.flow', {
+        attempts: [{ n: 1, outcome: 'passed', ms: 1200, evidence: { shot: 'measured/x.png' } }],
+        steps: [
+          { n: 1, line: 1, step: 'launch', ms: 900 },
+          { n: 2, line: 2, step: 'tap id=pay as=checkout.pay', ms: 300, id: 'checkout.pay' },
+        ],
+        measured: {
+          scenario: 'journey-checkout',
+          outcome: 'inconclusive',
+          reasons: ['steps-changed in dev.app journey-checkout: ...'],
+        },
+      }),
+    ]);
+    const whole = RunRecord.parse(mergeRecords([lane, measured], { allowMixed: true }));
+    expect(whole.devices[0]).toMatchObject({ pool: true, lane: 1 });
+    const [, kept] = whole.cases;
+    expect(kept?.steps?.[1]?.id).toBe('checkout.pay');
+    expect(kept?.measured?.outcome).toBe('inconclusive');
+    expect(kept?.measured?.reasons).toHaveLength(1);
+  });
+
   it('fail when a part failed, and when a shard of the split is not among them', () => {
     const bad = aRecord([failed('b.flow')], { shard: { i: 2, n: 2 } });
     expect(mergeRecords([shard(1, 2, ['a.flow']), bad]).why).toEqual(['1 failed']);

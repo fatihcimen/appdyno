@@ -151,7 +151,8 @@ The record says what the run tested and on what:
 - each device's model and OS, and the conditions `locale`, `dark_mode`, `text_size`, `orientation` and `animations`, read once when the run opened the device, where one a device cannot tell is left out;
 - for each file, the conditions appdyno had changed and not yet put back when the file began, and the setup files that ran before its first step;
 - the installed app's version, and on Android its version code;
-- each step's `as=` name, where it has one.
+- each step's `as=` name, where it has one;
+- for a file measured with `--measure`, its scenario and what the gate said of the run it kept, `pass`, `regression` or `inconclusive`, with its reasons, as `perf compare` would say it then.
 
 The command that runs a file alone names the file, the device and the `--env-file`. It never holds a value given by `--param`. The names are listed beside it, for you to set in the environment or in an env file.
 

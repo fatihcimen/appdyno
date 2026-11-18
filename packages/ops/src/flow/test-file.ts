@@ -65,7 +65,7 @@ const freshOf = (file: string, o: Pick<FileOptions, 'noSetup'>) => {
 /** What running a file gives its case in the record: the rest is the run's to say. */
 export type FileRun = Pick<
   RunCase,
-  'outcome' | 'ms' | 'attempts' | 'steps' | 'out' | 'teardown' | 'cleanup'
+  'outcome' | 'ms' | 'attempts' | 'steps' | 'out' | 'teardown' | 'cleanup' | 'measured'
 >;
 
 /** A file of a test run, with its retries: what it logs as it goes, and how it ended. */
@@ -230,6 +230,13 @@ export function fileRunner(
       ...(out && { out }),
       ...(result?.teardown && { teardown: { ok: left.length === 0, failed: left } }),
       ...cleanup,
+      ...(journey && {
+        measured: {
+          scenario: journey.scenario,
+          outcome: journey.outcome,
+          ...(journey.reasons.length > 0 && { reasons: journey.reasons }),
+        },
+      }),
     };
   };
 }

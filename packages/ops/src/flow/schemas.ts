@@ -53,6 +53,9 @@ export const FlowOut = z.object({
       ),
       note: z.string().optional(),
       noise: z.array(z.string()),
+      /** What the gate says of the run kept, against its baseline and budgets, and why. */
+      outcome: z.enum(['pass', 'regression', 'inconclusive']),
+      reasons: z.array(z.string()),
     })
     .optional(),
 });

@@ -4,10 +4,17 @@ import { dirname, join, relative, resolve, sep } from 'node:path';
 import { median, must, round1, type Capability, type Measured } from '@appdyno/core';
 import type { Flow, RunResult, StepEvent } from '@appdyno/flows';
 import {
+  deviceClass,
   JOURNEY_TOTAL,
   JOURNEY_UNSETTLED,
   journeyKind,
   keyName,
+  latestRuns,
+  loadBaseline,
+  loadBudgets,
+  outcomeOf,
+  reasonsOf,
+  reportKey,
   stepKey,
   store,
   type Kind,
@@ -15,7 +22,7 @@ import {
   type Unit,
 } from '@appdyno/perf';
 import type { ServerContext } from '../context.js';
-import { keepRun, measuredAlone } from '../perf/keep-run.js';
+import { deviceInfo, keepRun, measuredAlone } from '../perf/keep-run.js';
 import { WHOLE_STEP } from '../tool-kinds.js';
 import { checkApp, NO_APP_HINT } from '../policy.js';
 import type { FlowOut } from './schemas.js';
@@ -225,6 +232,15 @@ async function measured(
       return r.skipped ? [] : [{ key, action, whole: WHOLE_STEP.has(action), line: r.step }];
     }),
   });
+  // the gate's word on what was kept, as `compare_performance` would say it now
+  const key = { app, scenario: name, deviceClass: deviceClass(deviceInfo(s)) };
+  const [kept = []] = await latestRuns(ctx.measurementsDir, key, 1);
+  const report = reportKey(
+    key,
+    [kept],
+    await loadBaseline(ctx.perfDir, key),
+    await loadBudgets(ctx.perfDir),
+  );
   const unread = (['frames', 'memory'] as const).filter((k) => !reader.quick(k));
   const notes = [
     ...(unread.length
@@ -251,6 +267,8 @@ async function measured(
       steps,
       ...(notes.length && { note: notes.join('; ') }),
       noise,
+      outcome: outcomeOf(report),
+      reasons: reasonsOf([report]),
     },
   };
 }

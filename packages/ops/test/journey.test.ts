@@ -406,11 +406,18 @@ describe('a journey as a performance scenario', () => {
     expect(logged.join('\n')).toContain('journey-a: 2 iterations');
     expect(readFileSync(junit, 'utf8')).toContain('journey-a: 2 iterations');
     expect((await newestRun(measurements))[0]?.scenario).toBe('journey-a');
-    // the record names each step that has a name
+    // the record names each step that has a name, and what the gate said of the run kept
     const [kept] = RunRecord.parse(
       JSON.parse(readFileSync(join(artifacts, 'run.json'), 'utf8')),
     ).cases;
     expect(kept?.steps?.map((x) => x.id)).toEqual([undefined, 'form.open', undefined]);
+    expect(kept?.measured).toEqual({
+      scenario: 'journey-a',
+      outcome: 'inconclusive',
+      reasons: [
+        'dev.app journey-a: no baseline and no budget, so nothing judged it: keep one with `perf baseline`',
+      ],
+    });
   });
 
   it('keeps two files of one name in two folders apart: their evidence, their cases and their scenarios', async () => {
