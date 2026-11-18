@@ -3,7 +3,7 @@ import { connect } from 'node:net';
 import { must, reportProgress, unreadLog, type NetworkPath } from '@appdyno/core';
 import { STATUS } from '@appdyno/flows';
 import type { ServerContext } from './context.js';
-import { detailLines, line, networkAnswers } from './network-answer.js';
+import { detailLines, endedLines, line, networkAnswers } from './network-answer.js';
 import {
   captures,
   endCapture,
@@ -188,18 +188,17 @@ export function networkOps(ctx: ServerContext) {
           const end = (await endCapture(s)) ?? { entries: [] };
           const { save: _, ...rest } = asked;
           const unread = last?.unread ?? end.unread;
+          // what ended with it first, then why its list could not be read
+          const done = [
+            ...endedLines(now),
+            `stopped the capture by ${now.via}, and took back what it set`,
+          ].join('\n');
           const why =
             unread === undefined
               ? undefined
-              : notRead(
-                  now,
-                  `stopped the capture by ${now.via}, and took back what it set`,
-                  unread,
-                  clean,
-                  'capture_network start begins one anew',
-                );
+              : notRead(now, done, unread, clean, 'capture_network start begins one anew');
           const told = why ? { ...end, note: [why, end.note].filter(Boolean).join('; ') } : end;
-          return answer(s, now, told, rest, now.via, saved);
+          return answer(s, now, told, rest, now.via, saved, true);
         }
         // read
         if (har) {

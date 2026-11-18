@@ -1,4 +1,4 @@
-import { must, nearest, selectIn, throwIfCancelled, reportProgress } from '@appdyno/core';
+import { inBy, must, nearest, selectIn, throwIfCancelled, reportProgress } from '@appdyno/core';
 import {
   type FlowStep,
   type RunOptions,
@@ -14,6 +14,7 @@ import {
   stepsInOrder,
   type RunFailure,
 } from '@appdyno/flows';
+import { basename } from 'node:path';
 import { z } from 'zod';
 import type { Answers } from '../answers.js';
 import { asStepBegan, diedHint, diedLine, diedUnder } from '../app-death.js';
@@ -104,6 +105,12 @@ const teardownText = (file: string, r: RunResult) =>
 
 /** What a `prepare` step needs of its run beside a step's place. */
 type Place = StepPlace & PreparePlace & { platform: string };
+
+/** A step's op: a rule a flow's `mock` sets is said to be its file's, beside a person's and a client's own. */
+const stepOp = (op: Op, st: FlowStep, at: Place): Op =>
+  st.action === 'mock'
+    ? { ...op, handler: (args) => inBy(`flow ${basename(at.file)}`, () => op.handler(args)) }
+    : op;
 
 /**
  * The app as the step began, and when the step before it began: a step that fails as the app is gone failed for its
@@ -249,7 +256,7 @@ export function flowRunner(
       return { actMs: Date.now() - t0 };
     }
     const [name, args] = opCall(st, at);
-    const op = must(ops()[name], `the op ${name}`);
+    const op = stepOp(must(ops()[name], `the op ${name}`), st, at);
     const answered = await op.handler(opInput(name, args, st.action)).catch(async (e: unknown) => {
       if (!(e instanceof ToolError)) throw e;
       // a prompt comes once: a run after the one that answered it finds none, and that is no failure of the run; a

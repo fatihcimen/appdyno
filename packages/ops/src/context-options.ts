@@ -4,6 +4,9 @@ export const WAIT_MS = 60_000;
 /** The same for a person's command line and a program's own, which no client cuts short. */
 export const OWN_WAIT_MS = 300_000;
 
+/** Who acts in a Mac app's window: a person, whose calls are no agent's to show. */
+export const WINDOW = 'appdyno window';
+
 /** How a person is reached, and what a client is called to one. */
 export type Person = {
   /** A server run --silent: a request for a person sounds nowhere, in a window or out of one. */

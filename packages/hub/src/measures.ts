@@ -18,6 +18,7 @@ import {
   release,
   ServerContext,
   type ToolResult,
+  WINDOW,
 } from '@appdyno/ops';
 
 /** What a window's pane says of a measure. */
@@ -98,8 +99,7 @@ const judged = (app: string, runs: string, data: { virtualDevice: boolean; noise
   };
 };
 
-/** Who acts in a window: a person, whose calls are no agent's to show. */
-export const WINDOW = 'appdyno window';
+export { WINDOW };
 
 /** Operations over a device already open in a window: a second driver object would be a second agent on it. */
 export const windowContext = (ctx: ServerContext, device: Device) => {
@@ -126,7 +126,7 @@ export function windowMeasures(ctx: ServerContext, device: Device): WindowMeasur
 
   const held = async <T>(say: (line: string) => void, work: () => Promise<ToolResult<T>>) => {
     // a window has no way to share: its measure waits for the other to end
-    await claim(serial, 'appdyno window', '');
+    await claim(serial, WINDOW, '');
     try {
       return (await inCall({ progress: say }, work)).data;
     } finally {

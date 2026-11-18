@@ -26,7 +26,7 @@ export {
   type PoolStatus,
   type Wanted,
 } from './pool-make.js';
-export { OWN_WAIT_MS } from './context-options.js';
+export { OWN_WAIT_MS, WINDOW } from './context-options.js';
 export { rawNodes } from './read.js';
 export {
   aimAt,
@@ -67,9 +67,9 @@ export { perfLaunchOp } from './perf/launch.js';
 export { perfScrollOp } from './perf/scroll.js';
 export { keyName } from './step-schemas.js';
 export { conditions, readCondition } from './settings.js';
-export { captures } from './network-capture.js';
+export { captures, type Capture } from './network-capture.js';
 export { ruleId, ruleLine, ruleStep, ruleSwitched } from './network-rules.js';
-export { detailLines } from './network-answer.js';
+export { detailLines, wentWrong } from './network-answer.js';
 export { ruleFromRequest } from './network-from.js';
 export { cleanHeaders } from './network-har.js';
 export { answerWatches } from './watch.js';

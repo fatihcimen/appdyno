@@ -146,8 +146,9 @@ describe("an Android probe through appdyno's proxy", () => {
     );
     const stop = await refusal(call('capture_network', { action: 'stop' }));
     expect(stop?.code).toBe('CHECK_FAILED');
+    // what ended with it first, then why its list could not be read
     expect(stop?.message).toMatch(
-      /^stopped the capture by probe, and took back what it set\nnetwork strict: the capture could not be read: EISDIR/,
+      /^stopped; 1 rule ended with it\nstopped the capture by probe, and took back what it set\nnetwork strict: the capture could not be read: EISDIR/,
     );
     expect(probe.stopped).toHaveLength(1);
     expect(existsSync(String(given.dir))).toBe(false);

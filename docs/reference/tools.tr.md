@@ -578,6 +578,8 @@ Bir WebSocket ya da server-sent events akışı kendi satırını alır: açık 
 
 `rule`, o kimlikteki tek kuralı değiştirir, ötekileri yerinde bırakır: tek satırlık `rules` ile o satır kuralın yerini alır; aynı satır `off` ile ya da onsuz verilince kural kapanır ya da açılır. `rules: []` ile kural çıkarılır. Listede olmayan bir kural, var olan kimliklerle birlikte `NOT_FOUND` ile reddedilir. Bir flow'da bunun bir adımı yoktur, bu yüzden bir kayıt onu `unrecorded` olarak yazar. Kurallardaki her değişiklik, bir istemciden, bir flow'dan ya da Mac uygulamasının Ağ panelinden gelse de, listeyi o anki haliyle okur ve tek bir kilit altında yazar; böylece başka bir istemcinin bir an önce eklediği kural korunur.
 
+`stop` kuralları ve yavaşlatmayı yakalamayla birlikte bitirir; yakalama bunlardan birini tutuyorduysa yanıtı bunu ilk satırda söyler: `stopped; 2 rules and the 3g throttle ended with it`.
+
 ### Yavaşlatma
 
 `throttle` şunları alır: `full`, `slow`, `gsm`, `gprs`, `edge`, `umts`, `3g`, `hsdpa`, `lte`, `offline`, saniyede indirilen bayt ya da `delayMs= down= up= loss=`.

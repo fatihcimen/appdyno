@@ -578,6 +578,8 @@ A WebSocket, or a stream of server-sent events, has a line of its own, `open` wh
 
 `rule` changes one rule by that id and leaves the others where they are: with `rules` of one line, that line takes its place, and the same line with `off`, or without it, switches the rule off or on; with `rules: []` the rule is taken out. A rule that is not there is refused, `NOT_FOUND`, with the ids there are. A flow has no step for this, so a recording writes it as `unrecorded`. Every change to the rules, by a client, a flow or the Mac app's Network pane, reads the list as it stands and writes it under one lock, so a rule another client added a moment before is kept.
 
+`stop` ends the rules and the throttle with the capture, and where it held either its answer says so first: `stopped; 2 rules and the 3g throttle ended with it`.
+
 ### Throttle
 
 `throttle` takes `full`, `slow`, `gsm`, `gprs`, `edge`, `umts`, `3g`, `hsdpa`, `lte`, `offline`, bytes a second down, or `delayMs= down= up= loss=`.

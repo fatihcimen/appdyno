@@ -1,6 +1,13 @@
-import type { NetworkAnswer, NetworkDetail, NetworkEntry, NetworkTimings } from '@appdyno/core';
+import {
+  callClient,
+  type NetworkAnswer,
+  type NetworkDetail,
+  type NetworkEntry,
+  type NetworkTimings,
+} from '@appdyno/core';
 import { isAbsolute, join } from 'node:path';
 import type { ServerContext } from './context.js';
+import { WINDOW } from './context-options.js';
 import { boundLines } from './diagnose.js';
 import { readCapture, takesRules, wayOf, type Capture } from './network-capture.js';
 import { cleanHeaders, harOf } from './network-har.js';
@@ -66,6 +73,33 @@ export function fits(e: NetworkEntry, { after, contains, method, status }: Filte
   return /^\dxx$/i.test(status) ? code.startsWith(status.charAt(0)) : code === status;
 }
 
+/** A request that went wrong as a person's list marks it: it failed on its way or the server refused it, and no rule made it. */
+export const wentWrong = (e: NetworkEntry) => !e.how && (!!e.error || (e.status ?? 0) >= 400);
+
+/** A request's host as a window heads it, with a port its address names. */
+const hostOf = (e: NetworkEntry) =>
+  e.url && URL.canParse(e.url) ? new URL(e.url).host : undefined;
+
+/**
+ * What a person's window is told of the whole capture beside the latest it lists: how many requests ended, how many
+ * went wrong, each host's of both, and the latest that went wrong, for its list of them.
+ */
+export function windowCounts(ended: NetworkEntry[]) {
+  const hosts: Record<string, [number, number]> = {};
+  for (const e of ended) {
+    const host = hostOf(e);
+    if (!host) continue;
+    const n = (hosts[host] ??= [0, 0]);
+    n[0]++;
+    if (wentWrong(e)) n[1]++;
+  }
+  const wrong = ended.filter(wentWrong);
+  return {
+    counts: { total: ended.length, failed: wrong.length, hosts },
+    failing: wrong.slice(-MAX_LISTED),
+  };
+}
+
 /**
  * The capture's rules, each by its id, with what each took, and its throttle, as the last lines of an answer; none
  * where it has neither.
@@ -78,6 +112,16 @@ export function controlLines(c: Capture | undefined, entries: NetworkEntry[]) {
     ...(c?.strict ? ['strict: on'] : []),
     ...(c?.unmatched ? [`unmatched: ${c.unmatched}`] : []),
   ];
+}
+
+/** What ended with a capture that held rules or a throttle, as its stop's first line: none where it held neither. */
+export function endedLines(c: Capture) {
+  const n = c.rules?.length ?? 0;
+  const parts = [
+    ...(n > 0 ? [`${n} rule${n === 1 ? '' : 's'}`] : []),
+    ...(c.throttle ? [`the ${c.throttle} throttle`] : []),
+  ];
+  return parts.length > 0 ? [`stopped; ${parts.join(' and ')} ended with it`] : [];
 }
 
 const body = (what: string, text: string | undefined, size: number | undefined) =>
@@ -226,6 +270,8 @@ export function networkAnswers(ctx: ServerContext) {
     asked: Asked,
     source: string,
     saved?: string,
+    /** The capture ended with this answer: what ended with it comes first. */
+    stopped = false,
   ) => {
     saved ??= await exportHar(s, c, entries, asked);
     const limit = asked.limit ?? DEFAULT_ENTRIES;
@@ -257,12 +303,22 @@ export function networkAnswers(ctx: ServerContext) {
           ? 'bodies: not kept: start with bodies keeps them'
           : 'bodies: not by this way';
     const head = [
+      ...(stopped && c ? endedLines(c) : []),
       `${folded ? told : list.length} of ${hits.length} from ${source}${c ? ` since ${new Date(c.since).toISOString()}` : ''}${last === undefined ? '' : `; last id ${last}`}${folded && told < hits.length ? ': contains, method, status or after narrows it' : ''}`,
       ...(note ? [note] : []),
       bodies,
       ...(saved ? [saved] : []),
     ];
     const rules = controlLines(c, entries).map((l) => redact(ctx.policy, l));
+    // a person's window counts the whole of what it lists the latest of: no agent's answer grows by it
+    const whole =
+      callClient() === WINDOW
+        ? windowCounts(
+            entries
+              .map(shownOf)
+              .filter((e) => (!e.inFlight || streams(e)) && fits(e, { after: asked.after })),
+          )
+        : undefined;
     return reply([...head, ...kept, ...flying, ...unseenLine(unseen), ...rules].join('\n'), {
       entries: list,
       dropped: folded ? hits.length - list.length : dropped,
@@ -272,6 +328,7 @@ export function networkAnswers(ctx: ServerContext) {
       ...(note && { note }),
       ...(unseen && { unseen }),
       ...(under.length > 0 && { inFlight: under.slice(-MAX_LISTED) }),
+      ...whole,
     });
   };
 

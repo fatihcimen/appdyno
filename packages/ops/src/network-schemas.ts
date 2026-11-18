@@ -109,4 +109,13 @@ export const NetworkOut = z.object({
   throttle: z.string().optional(),
   /** The rules a `from` made, each as its line. */
   added: z.array(z.string()).optional(),
+  /** A person's window alone is told these: the whole capture counted, each host's, and the latest that went wrong. */
+  counts: z
+    .object({
+      total: z.number().int(),
+      failed: z.number().int(),
+      hosts: z.record(z.string(), z.tuple([z.number().int(), z.number().int()])),
+    })
+    .optional(),
+  failing: z.array(Entry).optional(),
 });

@@ -2,6 +2,7 @@ import { existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
+  callBy,
   deviceState,
   must,
   Owner,
@@ -13,7 +14,7 @@ import {
 import { z } from 'zod';
 import { harEntries } from './network-har.js';
 import { closeOwnProxy, ownProxy, startOwnProxy } from './network-own.js';
-import { checkSentTo, ruleLine, rulesOf, throttleOf, withRule } from './network-rules.js';
+import { checkSentTo, ruleId, ruleLine, rulesOf, throttleOf, withRule } from './network-rules.js';
 import type { Policy } from './policy.js';
 import { DeviceError } from '@appdyno/protocol';
 import { Handle } from './schemas.js';
@@ -38,8 +39,41 @@ const Capture = z.object({
   /** A request no rule takes fails. */
   unmatched: z.literal('fail').optional(),
   owner: Owner.optional(),
+  /**
+   * Who started it, who set its throttle, and who made each rule, by the rule's id: a client by the name it gave, a
+   * flow by its file, `cli` for a command line. A label for a person, as a client names itself; never a check.
+   */
+  by: z.string().optional(),
+  throttleBy: z.string().optional(),
+  rulesBy: z.record(z.string(), z.string()).optional(),
 });
 export type Capture = z.infer<typeof Capture>;
+
+/** Who what this call sets is by. */
+export const byNow = () => callBy() ?? 'cli';
+
+/** A capture after a change, a rule new to it and a throttle new or changed by whoever made the change, the rest by whom they were. */
+function authored(was: Capture, next: Capture): Capture {
+  const by = byNow();
+  const { rulesBy: _, throttleBy: __, ...rest } = next;
+  const rulesBy = Object.fromEntries(
+    (next.rules ?? []).map((line) => {
+      const id = ruleId(line);
+      return [id, was.rulesBy?.[id] ?? by];
+    }),
+  );
+  const throttleBy =
+    next.throttle === undefined
+      ? undefined
+      : next.throttle === was.throttle
+        ? (was.throttleBy ?? by)
+        : by;
+  return {
+    ...rest,
+    ...(Object.keys(rulesBy).length > 0 && { rulesBy }),
+    ...(throttleBy && { throttleBy }),
+  };
+}
 
 /** The device's capture. */
 export const captures = deviceState('network', Capture);
@@ -146,6 +180,7 @@ export async function startOwn(
     handle,
     ...(bodies && { bodies }),
     owner: s.owner,
+    by: byNow(),
   };
   captures.write(s.device.serial, capture);
   if (via === 'probe') s.acted();
@@ -218,7 +253,7 @@ function changeCapture(
       if (lenient) return now;
       throw new ToolError(`the capture on ${serial} ended meanwhile`, 'NOT_FOUND');
     }
-    const next = change(now);
+    const next = authored(now, change(now));
     try {
       tellProbe(s, next);
     } catch (e) {
@@ -321,6 +356,7 @@ export async function startOwnProxyCapture(
     proxy,
     ...(bodies && { bodies }),
     owner: s.owner,
+    by: byNow(),
   };
   captures.write(s.device.serial, capture);
   return capture;

@@ -29,6 +29,8 @@ export type CallScope = {
   opStartedAt?: number;
   /** What says yes ahead on this caller's own line, the command line's --yes: none over MCP, as a model shown it could run that. */
   yes?: string;
+  /** Who what the call sets is said to be by, where that is not its client: a flow's step, by its file. */
+  by?: string;
 };
 
 const scope = new AsyncLocalStorage<CallScope>();
@@ -78,6 +80,13 @@ export async function noting<T>(fn: () => Promise<T>): Promise<{ value: T; notes
 
 /** The client whose request this is, if it gave a name. */
 export const callClient = () => scope.getStore()?.client;
+
+/** `fn` within the call it serves, what it sets said to be by `by`, as a flow's steps are by its file. */
+export const inBy = <T>(by: string, fn: () => Promise<T>): Promise<T> =>
+  scope.run({ ...scope.getStore(), by }, fn);
+
+/** Who what this call sets is by: a flow's file, or the client as it named itself; none from a command line. */
+export const callBy = () => scope.getStore()?.by ?? scope.getStore()?.client;
 
 /** How to ask the person behind this request, if anyone can be asked. */
 export const callAsk = () => scope.getStore()?.ask;
