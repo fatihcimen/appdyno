@@ -185,6 +185,8 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
           ls -l /dev/kvm
+          # the emulator's QEMU is linked to PulseAudio's library, -no-audio or not, and the image has none
+          sudo apt-get update -qq && sudo apt-get install -y -qq libpulse0
       # the fixture's NDK and CMake, which the Mac's job never builds, the emulator and its image, timed apart from its boot
       - name: SDK packages
         run: |
@@ -214,10 +216,15 @@ jobs:
         id: boot
         timeout-minutes: 15
         run: |
+          # one folder for the AVD, which avdmanager and the emulator looked for in different places
+          export ANDROID_AVD_HOME=$RUNNER_TEMP/avd
+          echo "ANDROID_AVD_HOME=$ANDROID_AVD_HOME" >>"$GITHUB_ENV"
+          mkdir -p "$ANDROID_AVD_HOME"
           echo no | avdmanager create avd --name appdyno-x0-1 --package "$IMAGE" --device pixel_6
+          emulator -list-avds
           emulator -accel-check
+          ldd "$ANDROID_HOME/emulator/qemu/linux-x86_64/qemu-system-x86_64" | grep 'not found' || echo 'no library missing'
           emulator -version | head -1
-          df -h "$HOME" | tail -1
           start=$(date +%s)
           nohup emulator -avd appdyno-x0-1 -port 5554 -no-window -no-audio -no-boot-anim -no-snapshot \
             -gpu swiftshader_indirect >"$OUT/emulator.log" 2>&1 &
