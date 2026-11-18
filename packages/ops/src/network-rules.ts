@@ -1,4 +1,4 @@
-import { realpathSync, statSync } from 'node:fs';
+import { existsSync, realpathSync, statSync } from 'node:fs';
 import { isAbsolute, relative, resolve } from 'node:path';
 import type { NetworkEntry, NetworkRule, NetworkThrottle } from '@appdyno/core';
 import { FlowError, mockRule, parseFlow, stepLine, type FlowStep } from '@appdyno/flows';
@@ -57,9 +57,10 @@ export function ruleSwitched(line: string, on: boolean) {
 
 /**
  * A file a rule answers with, or one rules are made of, inside the folder this server runs in once its links are followed, as `media` has it:
- * a client names the path, and what it reads goes to an app and from there into a capture.
+ * a client names the path, and what it reads goes to an app and from there into a capture. `also` is one more folder
+ * a caller of its own allows, its links followed alike.
  */
-export function fileInside(name: string) {
+export function fileInside(name: string, also?: string) {
   const root = realpathSync(process.cwd());
   const given = resolve(name);
   let real: string;
@@ -68,8 +69,12 @@ export function fileInside(name: string) {
   } catch {
     throw new ToolError(`${given}: no such file`, 'NOT_FOUND');
   }
-  const r = relative(root, real);
-  if (r.startsWith('..') || isAbsolute(r))
+  const under = (folder: string) => {
+    const r = relative(folder, real);
+    return !r.startsWith('..') && !isAbsolute(r);
+  };
+  const other = also !== undefined && existsSync(also) ? realpathSync(also) : undefined;
+  if (!under(root) && !(other !== undefined && under(other)))
     throw new ToolError(
       `${given} is outside the folder this server runs in`,
       'POLICY_DENIED',

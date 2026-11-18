@@ -1,6 +1,13 @@
 import { execFileSync } from 'node:child_process';
 import { X509Certificate } from 'node:crypto';
-import { mkdtempSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
+import {
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  statSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { ElicitResult } from '@modelcontextprotocol/client';
@@ -8,7 +15,10 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { DeviceCertificates, SettingName } from '@appdyno/core';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
 import { linkedClient } from '@appdyno/testing/calls.js';
+import { keepCa, keptCaDir } from '../src/certificate.js';
+import { toolStep } from '../src/flow/tool-steps.js';
 import { captures } from '../src/network-capture.js';
+import { rulesOf } from '../src/network-rules.js';
 import { sessionCa } from '../src/proxy/tls.js';
 import { conditions, DEFAULT_POLICY, ServerContext, type Policy } from '../src/index.js';
 
@@ -223,6 +233,35 @@ describe('set_device certificate', () => {
     expect((await d.cert()).text).toBe('certificate: none put on this device by appdyno');
     expect(d.done).toEqual(['remove']);
     expect(d.trusted.size).toBe(0);
+  });
+
+  it('takes the copy a window kept of a CA a person picked, and nothing else from the state folder', async () => {
+    const d = await onDevice({ answer: 'accept' });
+    // the person's file is anywhere: a window keeps what it showed them, the certificate alone
+    expect(() => keepCa(otherCa, sha256)).toThrow(/is not the certificate that was read/);
+    const kept = keepCa(at('ca.pem'), sha256);
+    expect(kept.startsWith(keptCaDir())).toBe(true);
+    expect(statSync(kept).mode & 0o777).toBe(0o600);
+    expect(readFileSync(kept, 'utf8')).not.toContain('PRIVATE KEY');
+    const r = await d.cert(kept);
+    expect(r.error ? r.text : '').toBe('');
+    expect(d.done).toEqual(['add true']);
+    await d.cert('none');
+    // a path outside both, and a link from the kept folder out of it, stay refused
+    expect((await d.cert(otherCa)).text).toMatch(/is outside the folder this server runs in/);
+    const link = join(keptCaDir(), 'out.pem');
+    symlinkSync(otherCa, link);
+    expect((await d.cert(link)).text).toMatch(/is outside the folder this server runs in/);
+    // what answers a rule is read from the server's folder alone: another capture's kept file is not one
+    expect(() => rulesOf([`"a.test/x" body=@${kept}`])).toThrow(/is outside the folder/);
+    // a recording names no copy that is gone: a replay asks for the person's file again
+    expect(toolStep('set_device')({ name: 'certificate', value: kept }, {})).toMatchObject({
+      action: 'unrecorded',
+      args: { what: 'set_device certificate of a file picked in the window' },
+    });
+    expect(toolStep('set_device')({ name: 'certificate', value: 'ca.pem' }, {})).toMatchObject({
+      action: 'setting',
+    });
   });
 
   it("takes appdyno as the CA of the capture appdyno's proxy runs, and refuses it with none running", async () => {

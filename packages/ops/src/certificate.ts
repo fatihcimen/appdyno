@@ -1,8 +1,8 @@
-import { X509Certificate } from 'node:crypto';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { randomBytes, X509Certificate } from 'node:crypto';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { CERTIFICATE, onLine } from '@appdyno/core';
+import { CERTIFICATE, onLine, stateDir } from '@appdyno/core';
 import { approveCertificate } from './approval.js';
 import { byOwnProxy, captures } from './network-capture.js';
 import { fileInside } from './network-rules.js';
@@ -60,6 +60,26 @@ export function readCa(file: string): CaFile {
   };
 }
 
+/**
+ * Where a window keeps a copy of the CA a person picked, for this op to read beside the server's folder: a person's
+ * file may be anywhere, and a client names only paths in that folder.
+ */
+export const keptCaDir = () => join(stateDir(), 'certificates');
+
+/**
+ * The CA a person picked in a window, kept as the certificate alone in a file of its own for this op to read: the one
+ * the person was shown, by its SHA-256, or none. The caller removes it once the op has read it.
+ */
+export function keepCa(file: string, sha256: string) {
+  const ca = readCa(file);
+  if (ca.sha256 !== sha256)
+    throw new ToolError(`${file} is not the certificate that was read`, 'INVALID_ARGUMENT');
+  mkdirSync(keptCaDir(), { recursive: true, mode: 0o700 });
+  const kept = join(keptCaDir(), `${randomBytes(8).toString('hex')}.pem`);
+  writeFileSync(kept, ca.pem, { mode: 0o600 });
+  return kept;
+}
+
 /** The CA this tool put on the device, as written down: its SHA-256 and what it is. */
 export function heldCa(serial: string) {
   const now = conditions.read(serial)?.[CERTIFICATE]?.now;
@@ -91,7 +111,7 @@ function captureCa(serial: string) {
 async function trust(policy: Policy, s: Session, value: string) {
   checkLocked(policy, 'set_device certificate');
   const serial = s.device.serial;
-  const file = value === 'appdyno' ? captureCa(serial) : fileInside(value);
+  const file = value === 'appdyno' ? captureCa(serial) : fileInside(value, keptCaDir());
   const ca = readCa(file);
   const certs = certificatesOf(s);
   const cannot = await certs.cannot(file);

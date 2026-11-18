@@ -1,6 +1,7 @@
 import { basename, extname } from 'node:path';
 import { safeName } from '@appdyno/core';
 import { type FlowStep, type Mask, maskText, VALUELESS_SETTINGS } from '@appdyno/flows';
+import { keptCaDir } from '../certificate.js';
 import { SCROLLER_SWIPES } from '../perf/shared.js';
 import { HIDE_KEYBOARD } from '../touch.js';
 import { DEFAULT_TOLERANCE } from '../visual.js';
@@ -136,6 +137,9 @@ const OPS: Record<string, ToStep> = {
     // a read of the clipboard changed nothing; a text put there is a step of its own
     if (a.name === 'clipboard')
       return value === undefined ? undefined : stepOf('clipboard', {}, { text: value });
+    // a CA a person picked in a window was read from a copy that is gone: a replay has no file to name
+    if (a.name === 'certificate' && value?.startsWith(keptCaDir()))
+      return unrecorded('set_device certificate of a file picked in the window');
     if (a.name === 'location') {
       const [lat, lon] = (value ?? '').split(',').map(Number);
       return value === 'none'
