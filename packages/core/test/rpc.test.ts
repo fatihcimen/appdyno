@@ -109,6 +109,24 @@ describe('rpc client', () => {
     );
 
     it(
+      'gives up at its own time on an agent that takes no ping, as one in this process refuses it at once',
+      fakeTimed(async () => {
+        const { rpc, seen } = fakeAgent({
+          'tree.get': never,
+          ping: () => ({ error: 'UNSUPPORTED', message: 'ping needs the signed runner' }),
+        });
+        await expect(
+          rpc.call('tree.get', {}, { timeoutMs: 50, lateMs: 60_000 }),
+        ).rejects.toMatchObject({
+          code: 'TIMEOUT',
+          message: 'tree.get did not answer within 50 ms',
+        });
+        // it was asked, and its refusal is what gave the call up
+        expect(seen.map((s) => s.method).slice(0, 2)).toEqual(['tree.get', 'ping']);
+      }),
+    );
+
+    it(
       'gives up at the end of its late time too, and asks the agent to cancel',
       fakeTimed(async () => {
         const { rpc, seen } = fakeAgent({ 'tree.get': never, ping: pong });

@@ -167,11 +167,16 @@ export class RpcClient {
     });
   }
 
-  /** Whether the agent answers at all: an error is an answer, a ping it does not answer in time or a closed stream none. */
+  /**
+   * Whether the agent answers at all: an error is an answer, a ping it does not answer in time or a closed stream none.
+   * One that takes no ping, as the agent of an iPhone driven with nothing installed, which runs in this process and
+   * refuses it at once, says nothing of its work: no answer either.
+   */
   private alive() {
     return this.callRaw('ping', { _deadlineMs: PING_MS }, PING_MS).then(
       () => true,
-      (e: unknown) => !noAnswer(e) && !this.closed,
+      (e: unknown) =>
+        !noAnswer(e) && !this.closed && !(e instanceof DeviceError && e.code === 'UNSUPPORTED'),
     );
   }
 

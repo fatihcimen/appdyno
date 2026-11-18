@@ -1,4 +1,5 @@
-import type { InputEvent } from '@appdyno/core';
+import { TIMEOUTS, type InputEvent } from '@appdyno/core';
+import { fakeTimed } from '@appdyno/testing/fake-time.js';
 import { describe, expect, it } from 'vitest';
 import { IosBarePhone } from '../src/phone-bare.js';
 import type { BarePhoneLink } from '../src/phone-stream-port.js';
@@ -99,6 +100,22 @@ describe('an iPhone driven with nothing installed', () => {
     expect(sent).toEqual([]);
     phone.close();
   });
+
+  it(
+    'gives up a read past its own time, as the agent here takes no ping and so says nothing of its work',
+    fakeTimed(async () => {
+      const { phone } = fakeLink({ picture: () => new Promise<never>(() => undefined) });
+      await phone.open();
+      const began = Date.now();
+      await expect(phone.tree()).rejects.toMatchObject({
+        code: 'TIMEOUT',
+        message: `tree.get did not answer within ${TIMEOUTS.read} ms`,
+      });
+      // its time and a second, then the ping refused at once: not the 15 s more a runner that answers it is given
+      expect(Date.now() - began).toBeLessThan(TIMEOUTS.read + 2 * 1_000);
+      phone.close();
+    }),
+  );
 
   it('says the phone is gone once its connection ended, and opens it again for a read asked once more', async () => {
     const { phone, opened, end } = fakeLink();
