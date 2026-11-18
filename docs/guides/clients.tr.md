@@ -23,12 +23,16 @@ Sonra cihazınızı hazırlayın: [Android](#android-telefon-veya-emulator), [iP
 
 ### Mac uygulaması
 
-Apple silicon işlemcili, macOS 13.5 ya da üstü bir Mac gerekir. Node ya da terminal gerekmez, uygulamanın kendisi de Xcode istemez: kendi Node'unu, Android ajanını ve penceresini içinde taşır. Bir iOS simulator'ı ya da bir iPhone yine de Xcode, Android de adb ister; ikisi de aşağıda.
+Apple silicon işlemcili, macOS 13.5 ya da üstü bir Mac gerekir. Node gerekmez, uygulamanın kendisi de Xcode istemez: kendi Node'unu, Android ajanını ve penceresini içinde taşır. Bir iOS simulator'ı ya da bir iPhone yine de Xcode, Android de adb ister; ikisi de aşağıda.
 
-1. `Appdyno-<version>-arm64.dmg` dosyasını [sürümler](https://github.com/fatihcimen/appdyno/releases) sayfasından indirip açın.
-2. Appdyno'yu Applications klasörüne sürükleyin.
-3. Appdyno'yu açın. Hub açılır, menü çubuğunda cihazlarınızla birlikte bir simge kalır. Dock'ta Appdyno yalnızca bir pencere açıkken görünür. İlk açılışta bir karşılama penceresi ilk üç adımı gösterir, her biri onu yapan bir düğmeyle: yapay zekâ istemcinizi bağlayın, bir simulator başlatın, bir telefon bağlayın. Yardım → Hoş geldiniz onu yeniden açar.
-4. Menü çubuğunda Add to MCP Clients'ı seçin. İstemcinizi yeniden başlatın ve ondan cihazları listelemesini isteyin.
+```sh
+brew install --cask fatihcimen/appdyno/appdyno
+```
+
+Ya da terminal olmadan, `Appdyno-<version>-arm64.dmg` dosyasını [sürümler](https://github.com/fatihcimen/appdyno/releases) sayfasından indirip açın ve Appdyno'yu Applications klasörüne sürükleyin. Ardından:
+
+1. Appdyno'yu açın. Hub açılır, menü çubuğunda cihazlarınızla birlikte bir simge kalır. Dock'ta Appdyno yalnızca bir pencere açıkken görünür. İlk açılışta bir karşılama penceresi ilk üç adımı gösterir, her biri onu yapan bir düğmeyle: yapay zekâ istemcinizi bağlayın, bir simulator başlatın, bir telefon bağlayın. Yardım → Hoş geldiniz onu yeniden açar.
+2. Menü çubuğunda Add to MCP Clients'ı seçin. İstemcinizi yeniden başlatın ve ondan cihazları listelemesini isteyin.
 
 **İlk açılış.** Bir sürüm Developer ID ile imzalıdır ve Apple'ın noter onayından geçmiştir, bu yüzden çift tıklamayla açılır. macOS internetten gelen bir uygulamayı açmak isteyip istemediğinizi bir kez sorar: Open'a tıklayın.
 
@@ -37,17 +41,6 @@ Apple silicon işlemcili, macOS 13.5 ya da üstü bir Mac gerekir. Node ya da te
 **Android** için adb gerekir ve uygulama onu içinde taşımaz: Google'ın koşulları buna izin vermez ve içinde LGPL kod vardır. Menü çubuğundaki Get adb for Android, Google'ın koşullarını kabul ettiğinizde Google'ın kendi platform-tools paketini (16 MB) indirir ve sabit bir hash ile doğrular. Android Studio ya da `ANDROID_HOME` size zaten adb sağlıyorsa uygulama onu kullanır ve bu öğe görünmez.
 
 **Menü çubuğunda**, Put appdyno on the PATH `/usr/local/bin/appdyno` konumuna bir bağlantı koyarak `appdyno` komutunun her terminalde çalışmasını sağlar, macOS parolanızı sorabilir. Add to MCP Clients neyi değiştireceğini gösterir ve `appdyno install` ile aynı işi yapar. Uygulamayı taşırsanız istemcileriniz ve bağlantı bir sonraki açılışta onu izler.
-
-**Homebrew ile.** Her sürüm bir cask dosyası taşır: `appdyno.rb`. Onu [son sürümden](https://github.com/fatihcimen/appdyno/releases/latest) indirin, ardından kendi tap'inize kopyalayın; burada `you/tools`, sizin seçeceğiniz herhangi bir addır:
-
-```sh
-brew tap-new you/tools
-mkdir -p "$(brew --repository you/tools)/Casks"
-cp appdyno.rb "$(brew --repository you/tools)/Casks/"
-brew install --cask you/tools/appdyno
-```
-
-Ardından yukarıdaki 3. adımdan devam edip Appdyno'yu açın.
 
 ### npm paketi
 

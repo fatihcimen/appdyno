@@ -23,12 +23,16 @@ The Mac app is for most people, and needs no terminal. The npm package is for CI
 
 ### The Mac app
 
-You need a Mac with Apple silicon and macOS 13.5 or newer. You do not need Node or a terminal, and the app itself needs no Xcode: it carries its own Node, the Android agent and its window. An iOS simulator or an iPhone still needs Xcode, and Android needs adb, as below.
+You need a Mac with Apple silicon and macOS 13.5 or newer. You do not need Node, and the app itself needs no Xcode: it carries its own Node, the Android agent and its window. An iOS simulator or an iPhone still needs Xcode, and Android needs adb, as below.
 
-1. Download `Appdyno-<version>-arm64.dmg` from the [releases](https://github.com/fatihcimen/appdyno/releases) and open it.
-2. Drag Appdyno to Applications.
-3. Open Appdyno. The hub opens, and an icon stays in the menu bar with your devices. The Dock shows Appdyno only while a window is open. The first time, a welcome window shows the three first steps, each a button that does it: connect your AI client, start a simulator, connect a phone. Help → Welcome opens it again.
-4. In the menu bar, choose Add to MCP Clients. Restart your client, and ask it to list the devices.
+```sh
+brew install --cask fatihcimen/appdyno/appdyno
+```
+
+Or, with no terminal, download `Appdyno-<version>-arm64.dmg` from the [releases](https://github.com/fatihcimen/appdyno/releases), open it, and drag Appdyno to Applications. Then:
+
+1. Open Appdyno. The hub opens, and an icon stays in the menu bar with your devices. The Dock shows Appdyno only while a window is open. The first time, a welcome window shows the three first steps, each a button that does it: connect your AI client, start a simulator, connect a phone. Help → Welcome opens it again.
+2. In the menu bar, choose Add to MCP Clients. Restart your client, and ask it to list the devices.
 
 **The first open.** A release is signed with a Developer ID and notarized by Apple, so a double click opens it. macOS asks once whether to open an app from the internet: click Open.
 
@@ -37,17 +41,6 @@ You need a Mac with Apple silicon and macOS 13.5 or newer. You do not need Node 
 **Android** needs adb, which the app does not carry: Google's terms keep it out, and it holds LGPL code. In the menu bar, Get adb for Android downloads Google's own platform-tools, 16 MB, and checks them against a pinned hash, once you accept Google's terms. If Android Studio or `ANDROID_HOME` already gives you adb, the app uses that, and the item does not appear.
 
 **In the menu bar**, Put appdyno on the PATH makes `appdyno` work in every terminal, with a link at `/usr/local/bin/appdyno`, and macOS may ask for your password. Add to MCP Clients shows what it would change and does what `appdyno install` does. If you move the app, your clients and the link follow it the next time you open it.
-
-**With Homebrew.** A release carries a cask, `appdyno.rb`. Download it from the [latest release](https://github.com/fatihcimen/appdyno/releases/latest), then copy it into a tap of your own, here `you/tools`, any name of yours:
-
-```sh
-brew tap-new you/tools
-mkdir -p "$(brew --repository you/tools)/Casks"
-cp appdyno.rb "$(brew --repository you/tools)/Casks/"
-brew install --cask you/tools/appdyno
-```
-
-Then open Appdyno, from step 3 above.
 
 ### The npm package
 
