@@ -126,6 +126,7 @@ const MVWordRow MVWordTableDevice[] = {
     {"Open %@?", "%@ açılsın mı?"},
     {"Let appdyno put %@ in %@?", "appdyno, %1$@ öğesini %2$@ diline alsın mı?"},
     {"Let appdyno act on %@?", "appdyno, %@ üzerinde işlem yapsın mı?"},
+    {"Trust the CA certificate %@ (SHA-256 %@, valid %@)?", "%1$@ CA sertifikasına güvenilsin mi (SHA-256 %2$@, geçerlilik %3$@)?"},
     {"The app and all it keeps there are lost for good.", "Uygulama ve orada tuttuğu her şey kalıcı olarak gider."},
     {"All it keeps there is lost for good.", "Orada tuttuğu her şey kalıcı olarak gider."},
     {"All it keeps there now is lost for good.", "Şu an orada tuttuğu her şey kalıcı olarak gider."},
@@ -137,6 +138,7 @@ const MVWordRow MVWordTableDevice[] = {
     {"%@ does not say it opens %@: links, so another app or the system takes it, and may install, send or run what it names.", "%1$@, %2$@: bağlantılarını açtığını söylemiyor; bu yüzden onu başka bir uygulama ya da sistem alır ve adını verdiği şeyi kurabilir, gönderebilir ya da çalıştırabilir."},
     {"appdyno knows Settings' reset and erase buttons by their words in English and Turkish, so in %@ a touch on them asks nothing.", "appdyno, Ayarlar'ın sıfırlama ve silme düğmelerini İngilizce ve Türkçe sözcüklerinden tanır; bu yüzden %@ dilinde onlara dokunmak hiçbir şey sormaz."},
     {"The device may power off, restart, place a call, call for help, or lose all it holds.", "Cihaz kapanabilir, yeniden başlayabilir, arama yapabilir, yardım çağırabilir ya da tuttuğu her şeyi kaybedebilir."},
+    {"Whoever holds its key can read and change what apps that trust it send over HTTPS, until appdyno takes it back.", "Anahtarını elinde tutan, ona güvenen uygulamaların HTTPS ile gönderdiklerini appdyno onu geri alana dek okuyabilir ve değiştirebilir."},
     // a device that waits for a person, told unasked, and the app's switch for it
     {"Waits for Face ID", "Face ID bekliyor"},
     {"Waits for Touch ID", "Touch ID bekliyor"},

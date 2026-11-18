@@ -92,6 +92,7 @@ export * from './policy.js';
 export { inToolsets, TOOLSET_NAMES, TOOLSETS, toolsetsOf, type Toolset } from './toolsets.js';
 export { inside } from './writes.js';
 export { ASKED, DATA_LOSS, DATA_LOSS_WORDS, type DataLoss } from './approval.js';
+export { heldCa, readCa, type CaFile } from './certificate.js';
 export { powerControlAt } from './power.js';
 export * from './tool.js';
 export { inCall } from '@appdyno/core';

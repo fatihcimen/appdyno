@@ -12,6 +12,7 @@ import type {
   BiometricAnswer,
   LaunchOptions,
   DeviceEvent,
+  DeviceCertificates,
   DeviceEvents,
   DeviceSettings,
   SettingName,
@@ -223,9 +224,20 @@ const noSwitch = (name: SettingName) =>
     name === 'fold' ? PHONE_CANNOT.fold : `an iPhone has no ${name} switch this tool can reach`,
   );
 
+/** What a person does on an iPhone for a CA, which appdyno can neither put there nor read. */
+const byHand = (file: string) =>
+  `an iPhone trusts a CA only by a person's hands: open ${file} on it (AirDrop it from this Mac, or mail it), install the profile in Settings, General, VPN & Device Management, then turn on full trust for it in Settings, General, About, Certificate Trust Settings. Remove Profile there takes it back`;
+
 /** A phone's appearance through `devicectl`; what it has no switch for says so. */
 export class PhoneSettings implements DeviceSettings {
   private readonly conditions: PhoneConditions;
+
+  readonly certificates: DeviceCertificates = {
+    cannot: (file) => Promise.resolve(byHand(file)),
+    trusts: () => Promise.reject(new DeviceError('UNSUPPORTED', byHand('the certificate'))),
+    add: (file) => Promise.reject(new DeviceError('UNSUPPORTED', byHand(file))),
+    remove: () => Promise.reject(new DeviceError('UNSUPPORTED', byHand('the certificate'))),
+  };
 
   constructor(
     private readonly ctl: Devicectl,

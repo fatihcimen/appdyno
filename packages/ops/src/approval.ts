@@ -59,6 +59,10 @@ export const ASKED = {
     `Let appdyno act on ${what}`,
     'The device may power off, restart, place a call, call for help, or lose all it holds',
   ],
+  certificate: (who: string, sha256: string, valid: string) => [
+    `Trust the CA certificate ${who} (SHA-256 ${sha256}, valid ${valid})`,
+    'Whoever holds its key can read and change what apps that trust it send over HTTPS, until appdyno takes it back',
+  ],
 } satisfies Record<string, (...values: string[]) => [string, string]>;
 
 /** What loses data only on some devices, and on which: a driver says so of its own. */
@@ -159,6 +163,24 @@ export async function approveLanguage(
 export async function approvePower(policy: Policy, s: Session, what: string, ahead = POWER_AHEAD) {
   if (powerAllowed(policy, s)) return;
   await askPerson(s, what, ASKED.power(what), ahead);
+}
+
+/**
+ * A CA put on a device: whoever holds its key reads what apps there send by HTTPS. Asked of the person each time, with
+ * what it is; no flag allows it ahead, and `--locked` refuses it before anyone is asked.
+ */
+export async function approveCertificate(
+  policy: Policy,
+  s: Session,
+  ca: { who: string; sha256: string; valid: string },
+) {
+  checkLocked(policy, 'set_device certificate');
+  await askPerson(
+    s,
+    'set_device certificate',
+    ASKED.certificate(ca.who, ca.sha256, ca.valid),
+    'no flag allows it ahead: a person trusts a CA on the device by hand, or says yes where appdyno can ask them',
+  );
 }
 
 const allows = (flag: Policy['allowDataLoss'], s: Session) =>

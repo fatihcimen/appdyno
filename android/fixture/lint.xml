@@ -10,6 +10,11 @@
     <issue id="SetJavaScriptEnabled">
         <ignore path="src/main/kotlin/dev/appdyno/fixture/WebActivity.kt" />
     </issue>
+    <!-- the suites fetch plain HTTP from the Mac, as the manifest's usesCleartextTraffic let them before a config of the
+         app's own took its place -->
+    <issue id="InsecureBaseConfiguration">
+        <ignore path="src/main/res/xml/network_security_config.xml" />
+    </issue>
     <!-- the receiver takes the suites' broadcasts from adb's shell, which a permission would keep out -->
     <issue id="ExportedReceiver">
         <ignore path="src/main/AndroidManifest.xml" />

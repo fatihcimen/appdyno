@@ -1,4 +1,5 @@
 import {
+  CERTIFICATE,
   deviceState,
   heldElsewhere,
   Owner,
@@ -9,6 +10,7 @@ import {
 import { DeviceError } from '@appdyno/protocol';
 import { z } from 'zod';
 import type { Answers } from './answers.js';
+import { certificateOp } from './certificate.js';
 import type { ServerContext } from './context.js';
 import { checkApp } from './policy.js';
 import { askLanguage } from './power.js';
@@ -83,7 +85,7 @@ const forget = (s: Session, name: string) =>
   });
 
 /** When a change goes back: a command line's stays for the next command, as each command is a process. */
-const back = (s: Session) =>
+export const whenBack = (s: Session) =>
   s.owner
     ? 'put back when this session ends, or by restore; it cannot be kept past the session'
     : 'it stays until restore';
@@ -113,7 +115,7 @@ export async function setCondition(s: Session, name: SettingName, value: string,
     const moved = !same(now, before);
     if (first && !moved) forget(s, name);
     // what did not move is not written down, so nothing goes back
-    const also = [said, ...(moved ? [back(s)] : [])].filter(Boolean).join('; ');
+    const also = [said, ...(moved ? [whenBack(s)] : [])].filter(Boolean).join('; ');
     return { also, moved, now };
   });
 }
@@ -192,14 +194,28 @@ export function endLocation(s: Session) {
   });
 }
 
+/** What is written down beside the conditions a device reads: a fixed location, and the CA this tool put on it. */
+type Kept = SettingName | typeof LOCATION | typeof CERTIFICATE;
+
 /** Puts `was` back and reads it: what the device reads where that is not `was`, which then stays written down. */
 async function putBack(
   s: Session,
-  name: SettingName | typeof LOCATION,
-  c: { was: string; app?: string | undefined },
+  name: Kept,
+  c: { was: string; app?: string | undefined; now?: string | undefined },
 ) {
   if (name === LOCATION) {
     await s.device.clearLocation();
+    forget(s, name);
+    return undefined;
+  }
+  if (name === CERTIFICATE) {
+    // by its SHA-256 alone: the file it came from may be gone, as a capture's CA is once it stops
+    const sha256 = c.now?.split(' ')[0] ?? '';
+    const certs = s.device.settings.certificates;
+    if (certs && sha256) {
+      await certs.remove(sha256);
+      if (await certs.trusts(sha256)) return `trusted (SHA-256 ${sha256})`;
+    }
     forget(s, name);
     return undefined;
   }
@@ -211,7 +227,7 @@ async function putBack(
 }
 
 /** Puts back one condition, if this tool changed it and no other live process did. */
-export async function restoreCondition(s: Session, name: SettingName) {
+export async function restoreCondition(s: Session, name: Exclude<Kept, typeof LOCATION>) {
   await s.conditions.run(async () => {
     const c = conditions.read(s.device.serial)?.[name];
     if (!c || heldElsewhere(c.owner)) return;
@@ -235,7 +251,7 @@ export function restoreConditions(s: Session, whose: Whose) {
         continue;
       }
       try {
-        const reads = await putBack(s, name as SettingName, c);
+        const reads = await putBack(s, name as Kept, c);
         // one that read empty, as a locale no app had set, is named alone
         if (reads === undefined) restored.push(c.was ? `${name}: ${wordOf(name, c.was)}` : name);
         else failed.push(`${name} (was ${c.was}): it reads ${reads}`);
@@ -292,12 +308,12 @@ export function settingOps(ctx: ServerContext, { clean }: Answers) {
       name: 'device_setting',
       input: z
         .object({
-          name: z.enum([...SETTINGS, 'restore', ...ONE_SHOT]),
+          name: z.enum([...SETTINGS, CERTIFICATE, 'restore', ...ONE_SHOT]),
           value: z
             .string()
             .max(500)
             .describe(
-              'Switch: on, off; text_size: Android 1.3, iOS extra-large; locale: tr-TR; network: slow, full; thermal: serious; proxy: host:port, none; battery: 0-100; fold: closed, half, open. One-shot: biometric (match, nomatch, enroll), call (number; end number), sms (value; title: number), keychain (reset), memory_warning (Android: trim level), shake.',
+              'Switch: on, off; text_size: Android 1.3, iOS extra-large; locale: tr-TR; network: slow, full; thermal: serious; proxy: host:port, none; certificate: a CA file, appdyno, none; battery: 0-100; fold: closed, half, open. One-shot: biometric (match, nomatch, enroll), call (number; end number), sms (value; title: number), keychain (reset), memory_warning (Android: trim level), shake.',
             )
             .optional(),
           title: z.string().max(200).optional(),
@@ -309,6 +325,7 @@ export function settingOps(ctx: ServerContext, { clean }: Answers) {
       run: async ({ name, value, title, app }) => {
         const s = await ctx.session();
         if (name === 'restore') return restoreAll(s);
+        if (name === CERTIFICATE) return certificateOp(policy, s, value);
         if (isOneShot(name))
           return oneShot(name, {
             policy,

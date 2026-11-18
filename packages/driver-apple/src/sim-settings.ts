@@ -2,6 +2,7 @@ import { ORIENTATIONS, type DeviceSettings, type SettingName } from '@appdyno/co
 import { DeviceError } from '@appdyno/protocol';
 import type { RunnerTurn } from './device.js';
 import { macProxy } from './network.js';
+import { SimulatorCertificates } from './sim-certificate.js';
 import { SIM_CANNOT } from './sim-events.js';
 import { SimulatorFold } from './sim-fold.js';
 import type { Simctl } from './simctl.js';
@@ -15,7 +16,11 @@ export class SimulatorSettings implements DeviceSettings {
     private readonly udid: string,
     private readonly fold = new SimulatorFold(udid),
     private readonly turn?: RunnerTurn,
-  ) {}
+  ) {
+    this.certificates = new SimulatorCertificates(simctl, udid);
+  }
+
+  readonly certificates: SimulatorCertificates;
 
   /** The runner comes up before a turn is written down, where a read alone would not start it. */
   async willChange(name: SettingName) {

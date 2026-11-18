@@ -90,6 +90,24 @@ export type DeviceSettings = {
   cannotSet?(name: SettingName): Promise<string | undefined>;
   /** What was set is on the device's disk, where a kill would lose what it took last. */
   persist?(): Promise<void>;
+  /** The CA certificates the device trusts beside the system's own, by their SHA-256 as `X509Certificate` writes it. */
+  readonly certificates?: DeviceCertificates;
+};
+
+/**
+ * set_device's name for a CA certificate a device is asked to trust: written down with the conditions by its SHA-256,
+ * and taken back by it alone.
+ */
+export const CERTIFICATE = 'certificate';
+
+export type DeviceCertificates = {
+  /** Why appdyno cannot put the CA in `file` on this device, with what a person does instead; none: it can. */
+  cannot(file: string): Promise<string | undefined>;
+  trusts(sha256: string): Promise<boolean>;
+  /** Trusts the one certificate in `file`, a PEM, whose SHA-256 is `sha256`; what the answer should add. */
+  add(file: string, sha256: string): Promise<string | undefined>;
+  /** Takes back that one and no other. */
+  remove(sha256: string): Promise<void>;
 };
 
 /**

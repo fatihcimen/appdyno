@@ -123,7 +123,7 @@ describe('the table of words', () => {
 
   it("has each question the app's sheet asks, and what may come of it, as the sheet says them", () => {
     const asked = [...Object.values(DATA_LOSS), ...Object.values(ASKED)].map((question) =>
-      (question as (...values: string[]) => [string, string])('%@', '%@', '%@'),
+      question('%@', '%@', '%@'),
     );
     expect(asked.length).toBeGreaterThanOrEqual(11);
     const said = asked.flatMap(([doing, lost]) => [`${doing}?`, `${lost}.`]);

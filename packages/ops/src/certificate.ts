@@ -1,0 +1,172 @@
+import { X509Certificate } from 'node:crypto';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { CERTIFICATE, onLine } from '@appdyno/core';
+import { approveCertificate } from './approval.js';
+import { byOwnProxy, captures } from './network-capture.js';
+import { fileInside } from './network-rules.js';
+import { checkLocked, type Policy } from './policy.js';
+import type { Session } from './session.js';
+import { conditions, restoreCondition, whenBack } from './settings.js';
+import { reply, ToolError } from './tool.js';
+
+/** A CA certificate as a person is asked about it: what it is, who issued it, until when, and its SHA-256. */
+export type CaFile = {
+  /** Its subject, and its issuer where that is another. */
+  who: string;
+  /** The days it is valid, first and last. */
+  valid: string;
+  sha256: string;
+  /** The certificate alone, as PEM: what goes on a device is what was asked about. */
+  pem: string;
+};
+
+/** A name the certificate gives itself, which anyone may write: on one line, and short enough that its SHA-256 stays in view. */
+const named = (dn: string) => {
+  const one = onLine(dn.split('\n').join(', '));
+  return one.length > NAME_MAX ? `${one.slice(0, NAME_MAX - 1)}…` : one;
+};
+const NAME_MAX = 120;
+/** What reads an app's HTTPS with no CA on the device at all, where the app is one it can go into. */
+const PROBE_INSTEAD =
+  "capture_network start via=probe reads an app's HTTPS in its own process, with no CA on the device: a simulator's app, or a debuggable Android build";
+const day = (date: string) => new Date(date).toISOString().slice(0, 10);
+
+/** The one CA certificate in a file, PEM or DER: one with a key, more than one, or none that is a CA's, is refused. */
+export function readCa(file: string): CaFile {
+  const bytes = readFileSync(file);
+  const text = bytes.toString('latin1');
+  const refuse = (why: string) => new ToolError(`${file} ${why}`, 'INVALID_ARGUMENT');
+  if (/-----BEGIN [A-Z ]*PRIVATE KEY-----/.test(text))
+    throw refuse('holds a private key: give the certificate alone');
+  if ((text.match(/-----BEGIN CERTIFICATE-----/g) ?? []).length > 1)
+    throw refuse("holds more than one certificate: give the CA's alone");
+  let x: X509Certificate;
+  try {
+    x = new X509Certificate(bytes);
+  } catch {
+    throw refuse('is no certificate, as PEM or DER');
+  }
+  if (!x.ca) throw refuse("is no CA's certificate: it signs no other");
+  if (Date.parse(x.validTo) < Date.now()) throw refuse(`expired on ${day(x.validTo)}`);
+  const subject = named(x.subject);
+  const issuer = named(x.issuer);
+  return {
+    who: issuer === subject ? subject : `${subject}, issued by ${issuer}`,
+    valid: `${day(x.validFrom)} to ${day(x.validTo)}`,
+    sha256: x.fingerprint256,
+    pem: x.toString(),
+  };
+}
+
+/** The CA this tool put on the device, as written down: its SHA-256 and what it is. */
+export function heldCa(serial: string) {
+  const now = conditions.read(serial)?.[CERTIFICATE]?.now;
+  if (!now) return undefined;
+  const [sha256 = '', ...who] = now.split(' ');
+  return { sha256, who: who.join(' ') };
+}
+
+function certificatesOf(s: Session) {
+  const c = s.device.settings.certificates;
+  if (!c) throw new ToolError('this device takes no CA certificate from appdyno', 'UNSUPPORTED');
+  return c;
+}
+
+/** The CA of the capture appdyno's proxy runs for this device. */
+function captureCa(serial: string) {
+  const c = captures.read(serial);
+  const file = byOwnProxy(c) ? c?.handle?.ca : undefined;
+  if (typeof file !== 'string')
+    throw new ToolError(
+      "no capture by appdyno's proxy runs on this device, whose CA appdyno would be",
+      'NOT_FOUND',
+      'capture_network start via=proxy makes one; or give a CA file',
+    );
+  return file;
+}
+
+/** Puts the CA on the device, written down first so that a crash cannot lose it; asked of the person each time. */
+async function trust(policy: Policy, s: Session, value: string) {
+  checkLocked(policy, 'set_device certificate');
+  const serial = s.device.serial;
+  const file = value === 'appdyno' ? captureCa(serial) : fileInside(value);
+  const ca = readCa(file);
+  const certs = certificatesOf(s);
+  const cannot = await certs.cannot(file);
+  if (cannot)
+    throw new ToolError(
+      cannot,
+      'UNSUPPORTED',
+      `ask_person shows a person these steps, and waits; ${PROBE_INSTEAD}`,
+    );
+  const held = heldCa(serial);
+  if (held && held.sha256 !== ca.sha256)
+    throw new ToolError(
+      `this tool's certificate on the device is ${held.who} until it is taken back`,
+      'INVALID_ARGUMENT',
+      'set_device certificate none first',
+    );
+  const about = `${ca.who} (SHA-256 ${ca.sha256})`;
+  // the person's own, or one put on before this tool came: never written down, so never taken back
+  if (held || (await certs.trusts(ca.sha256))) {
+    const t = `certificate: ${about} is trusted already${held ? `; ${whenBack(s)}` : ', and this tool will not take it back'}`;
+    return reply(t, { done: t, value: ca.sha256 });
+  }
+  await approveCertificate(policy, s, ca);
+  let said: string | undefined;
+  try {
+    said = await s.conditions.run(async () => {
+      conditions.update(serial, (now = {}) => ({
+        ...now,
+        [CERTIFICATE]: { was: 'none', now: `${ca.sha256} ${ca.who}`, owner: s.owner },
+      }));
+      const dir = mkdtempSync(join(tmpdir(), 'appdyno-ca-'));
+      try {
+        writeFileSync(join(dir, 'ca.pem'), ca.pem, { mode: 0o600 });
+        return await certs.add(join(dir, 'ca.pem'), ca.sha256);
+      } finally {
+        rmSync(dir, { recursive: true, force: true });
+      }
+    });
+    if (!(await certs.trusts(ca.sha256)))
+      throw new ToolError(`the device does not trust ${about} after it was added`, 'INTERNAL');
+  } catch (e) {
+    // whatever of it went on comes off, and nothing stays written down that the answer did not say
+    await restoreCondition(s, CERTIFICATE).catch(() => undefined);
+    throw e;
+  }
+  s.acted();
+  const t = [`certificate: ${about} is trusted`, said, PROBE_INSTEAD, whenBack(s)]
+    .filter(Boolean)
+    .join('; ');
+  return reply(t, { done: t, value: ca.sha256, changed: { [CERTIFICATE]: ca.sha256 } });
+}
+
+/**
+ * set_device certificate: `value` a CA's file in this server's folder, `appdyno` for the capture's own, `none` to take
+ * back what this tool put on; none reads it.
+ */
+export async function certificateOp(policy: Policy, s: Session, value: string | undefined) {
+  const held = heldCa(s.device.serial);
+  if (value === 'none') {
+    if (held) await restoreCondition(s, CERTIFICATE);
+    const t = held
+      ? heldCa(s.device.serial)
+        ? `certificate: ${held.who} is still trusted: another process holds it, or the device kept it`
+        : `certificate: ${held.who} taken back`
+      : 'certificate: none was put on this device by appdyno';
+    return reply(t, { done: t, value: 'none' });
+  }
+  if (value !== undefined) return trust(policy, s, value);
+  if (!held) {
+    const t = 'certificate: none put on this device by appdyno';
+    return reply(t, { done: t, value: 'none' });
+  }
+  const trusted = await certificatesOf(s)
+    .trusts(held.sha256)
+    .catch(() => undefined);
+  const t = `certificate: ${held.who} (SHA-256 ${held.sha256})${trusted === false ? ', which the device no longer trusts' : ''}; ${whenBack(s)}`;
+  return reply(t, { done: t, value: held.sha256 });
+}

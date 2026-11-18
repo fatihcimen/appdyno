@@ -1,6 +1,7 @@
 import { must, type DeviceSettings, sleep, TIMEOUTS, type SettingName } from '@appdyno/core';
 import { DeviceError } from '@appdyno/protocol';
 import { type Adb, shq } from './adb.js';
+import { AndroidCertificates } from './certificate.js';
 import { AndroidFold } from './fold.js';
 import { AndroidLocale } from './locale.js';
 import { AndroidScale } from './scale.js';
@@ -108,9 +109,11 @@ export class AndroidSettings implements DeviceSettings {
     });
     this.fold = new AndroidFold(this.sh);
     this.shaping = new AndroidShaping(serial, this.sh, this.emu);
+    this.certificates = new AndroidCertificates(adb, serial);
   }
 
   private sh = (c: string) => shellOf(this.adb, this.serial)(c);
+  readonly certificates: AndroidCertificates;
   private readonly locale: AndroidLocale;
   private readonly scale = new AndroidScale(this.sh);
   private readonly fold: AndroidFold;
