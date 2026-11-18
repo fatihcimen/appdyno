@@ -9,7 +9,7 @@ import {
   type Tree,
 } from '@appdyno/protocol';
 import { agentLeft } from '../src/agent-hosts.js';
-import { noting } from '../src/call.js';
+import { namingDevices, noting } from '../src/call.js';
 import { readStateFile, writeStateFile } from '../src/state.js';
 import { assertLatLon, RpcDevice } from '../src/rpc-device.js';
 import { greet, type RpcClient } from '../src/rpc.js';
@@ -475,6 +475,21 @@ describe('an agent slow to answer, as on a loaded Mac', () => {
         ),
       ]);
       expect(String(said.mock.calls[0]?.[0])).toMatch(/^a-device: the device was slow/);
+    }),
+  );
+
+  it(
+    'leads the line with the name its call gives the device, where it gives one',
+    fakeTimed(async () => {
+      vi.spyOn(process.stderr, 'write').mockImplementation(() => true);
+      const late: FakeHandler = () =>
+        new Promise((r) => setTimeout(() => r({ result: wireTree([]) }), 2_500));
+      const d = new Counted([
+        { 'tree.get': late, ping: () => ({ result: { uptimeMs: 1, atMs: 1 } }) },
+      ]);
+      const name = (serial: string) => (serial === 'a-device' ? 'android' : undefined);
+      const { notes } = await noting(() => namingDevices(name, () => d.tree()));
+      expect(notes).toEqual([expect.stringMatching(/^android: the device was slow: tree\.get /)]);
     }),
   );
 });

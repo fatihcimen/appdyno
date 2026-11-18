@@ -2,7 +2,7 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { inCall, must, type DeviceProvider } from '@appdyno/core';
+import { inCall, must, noteOnDevice, type DeviceProvider } from '@appdyno/core';
 import { DEFAULT_POLICY, holder, opsFor, ServerContext, type Policy } from '../src/index.js';
 import { checkedOps, opCaller } from '@appdyno/testing/calls.js';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
@@ -182,6 +182,27 @@ describe("a tool's device", () => {
     expect((await call('read_screen', { device: 'B' })).text).toContain('Gönder');
     expect((await call('read_screen')).text).toContain('Ana sayfa');
     expect((await call('list_devices', { selected: true })).text).toMatch(/^A: /);
+  });
+
+  it('names the device a line of its answer is about, as one that was slow, where the session holds several', async () => {
+    const slow =
+      'the device was slow: tree.get took 22.1 s, past its 15 s, and was waited for as its agent was still at it';
+    const slowed = (d: FakeDevice) => {
+      const tree = d.tree.bind(d);
+      d.tree = () => (noteOnDevice(d.serial, slow), tree());
+    };
+    const { call, device } = await held();
+    slowed(device('B'));
+    const lines = (await call('read_screen', { device: 'android' })).text.split('\n');
+    expect(lines).toContain(`android: ${slow}`);
+    expect(lines).not.toContain(slow);
+    // a session that holds one device says it in the words it always had
+    const one = devicesOf(['A']);
+    slowed(one.device('A'));
+    await one.call('use_device', { device: 'A' });
+    const alone = (await one.call('read_screen')).text.split('\n');
+    expect(alone).toContain(slow);
+    expect(alone).not.toContain(`A: ${slow}`);
   });
 
   it('is refused where no device is held by that name, naming those held, and opens nothing', async () => {

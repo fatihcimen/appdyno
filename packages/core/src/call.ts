@@ -31,6 +31,8 @@ export type CallScope = {
   yes?: string;
   /** Who what the call sets is said to be by, where that is not its client: a flow's step, by its file. */
   by?: string;
+  /** The name a line of the answer about one device leads with, where the call's session holds several. */
+  deviceName?: (serial: string) => string | undefined;
 };
 
 const scope = new AsyncLocalStorage<CallScope>();
@@ -65,6 +67,18 @@ export function noteInAnswer(line: string) {
   const notes = scope.getStore()?.notes;
   if (notes && !notes.includes(line)) notes.push(line);
 }
+
+/** Puts a line about the device `serial` in the answer, led by its name where the call's session holds several. */
+export function noteOnDevice(serial: string, line: string) {
+  const name = scope.getStore()?.deviceName?.(serial);
+  noteInAnswer(name ? `${name}: ${line}` : line);
+}
+
+/** `fn` within the call it serves, a line about a device led by the name `name` gives it, where it gives one. */
+export const namingDevices = <T>(
+  name: (serial: string) => string | undefined,
+  fn: () => Promise<T>,
+): Promise<T> => scope.run({ ...scope.getStore(), deviceName: name }, fn);
 
 /**
  * `fn` in the scope of the call it serves, with the lines it noted for its answer. Within another's, as a step or a

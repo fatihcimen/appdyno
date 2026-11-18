@@ -1,5 +1,5 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
-import { callSignal, reportProgress, type DeviceQueue } from '@appdyno/core';
+import { callSignal, namingDevices, reportProgress, type DeviceQueue } from '@appdyno/core';
 import { z } from 'zod';
 import { activityFor } from './activity.js';
 import { answersFor, type Answers } from './answers.js';
@@ -67,6 +67,12 @@ const onDevice = (ctx: ServerContext, op: Op): Op =>
             : op.handler(args),
       };
 
+/** A line of an answer about one device, as one that was slow, names it where the session holds several. */
+const naming = (ctx: ServerContext, op: Op): Op => ({
+  ...op,
+  handler: (args) => namingDevices(ctx.holdings.lineName, () => op.handler(args)),
+});
+
 function build(ctx: ServerContext) {
   const answers = answersFor(ctx);
   const recorder = flowRecorder(ctx);
@@ -83,7 +89,10 @@ function build(ctx: ServerContext) {
     ]),
   );
   ops = Object.fromEntries(
-    Object.values(raw).map((op) => [op.name, onDevice(ctx, inTurn(ctx.acting, recorder.wrap(op)))]),
+    Object.values(raw).map((op) => [
+      op.name,
+      naming(ctx, onDevice(ctx, inTurn(ctx.acting, recorder.wrap(op)))),
+    ]),
   );
   return { ops, runner };
 }

@@ -15,7 +15,7 @@ import {
   type Tree,
 } from '@appdyno/protocol';
 import { agentEnded, agentMet } from './agent-hosts.js';
-import { noteInAnswer } from './call.js';
+import { noteOnDevice } from './call.js';
 import { must } from './must.js';
 import { TIMEOUTS, type ActOptions, type TreeOptions } from './device.js';
 import { DeviceQueue } from './queue.js';
@@ -230,7 +230,7 @@ export abstract class RpcDevice extends DeviceActions {
     const ms = Date.now() - began;
     if (ms > timeoutMs) {
       const line = `the device was slow: ${method} took ${(ms / 1000).toFixed(1)} s, past its ${String(timeoutMs / 1000)} s, and was waited for as its agent was still at it`;
-      noteInAnswer(line);
+      noteOnDevice(this.serial, line);
       process.stderr.write(`${this.serial}: ${line}\n`);
     }
     return answer;

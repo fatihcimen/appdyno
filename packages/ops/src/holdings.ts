@@ -83,6 +83,10 @@ export class Holdings {
     return undefined;
   }
 
+  /** What a line of an answer about `serial` leads with where this context holds several devices: its name, else it. */
+  readonly lineName = (serial: string) =>
+    this.sessions.size > 1 ? (this.nameOf(serial) ?? serial) : undefined;
+
   /**
    * What `as` may hold, asked for `asked`: a name holds one device, the same one asked again, and is no pool name nor
    * another held device's serial.
