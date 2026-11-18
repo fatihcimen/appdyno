@@ -1,12 +1,12 @@
 import { join } from 'node:path';
-import { isThisProcess } from '@appdyno/core';
+import { HostBusy, isThisProcess } from '@appdyno/core';
 import type { Flow, RunCase } from '@appdyno/flows';
 import type { ServerContext } from '../context.js';
 import { mediaRestored } from '../media.js';
 import type { Session } from '../session.js';
 import { redact } from '../policy.js';
 import { restoreConditions } from '../settings.js';
-import { journeyText, measureJourney } from './journey.js';
+import { journeyScenario, journeyText, measureJourney } from './journey.js';
 import { cleanedUp } from './prepare.js';
 import type { FlowRunner } from './runner.js';
 import { readFlow } from './shared.js';
@@ -192,6 +192,9 @@ export function fileRunner(
       go = went(await once(s, file, label, evidence, attempts.length + 1));
     }
     const { result, journey } = go;
+    // a measured file a busy host kept from running: the gate could not decide it, and the file did not fail
+    const busy =
+      go.error instanceof HostBusy ? go.error.message.replace(/^inconclusive: /, '') : '';
     const ms = Date.now() - t0;
     const said = attempts.length > 1 && `passed on attempt ${attempts.length} of ${retries + 1}`;
     const steps = journey ? journeyText(journey) : result && runner.linesOf(result).join('\n');
@@ -205,6 +208,7 @@ export function fileRunner(
           ? `  FLAKY ${label}: ${said} (${result.steps.length} steps, ${ms} ms)`
           : `  ok   ${label} (${result.steps.length} steps, ${ms} ms)`,
       );
+    else if (busy) log(`  INCONCLUSIVE ${label}: ${busy}; the file was not run`);
     else {
       // what kept the device from opening is no failure of the file: it never ran
       log(`  ${s ? 'FAIL' : 'NOT RUN'} ${label}: ${failureOf(runner, file, go).message}`);
@@ -214,7 +218,7 @@ export function fileRunner(
     if (left[0] !== undefined) log(`  TEARDOWN FAILED ${label}: ${left[0]}`);
     const cleanup = cleaned.length > 0 ? cleanupFailure(label, cleaned.flat()) : {};
     return {
-      outcome: !s ? 'not_run' : !result?.passed ? 'failed' : said ? 'flaky' : 'passed',
+      outcome: !s || busy ? 'not_run' : !result?.passed ? 'failed' : said ? 'flaky' : 'passed',
       ms,
       attempts,
       ...(result && {
@@ -230,6 +234,9 @@ export function fileRunner(
       ...(out && { out }),
       ...(result?.teardown && { teardown: { ok: left.length === 0, failed: left } }),
       ...cleanup,
+      ...(busy && {
+        measured: { scenario: journeyScenario(file), outcome: 'inconclusive', reasons: [busy] },
+      }),
       ...(journey && {
         measured: {
           scenario: journey.scenario,

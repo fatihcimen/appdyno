@@ -11,12 +11,30 @@ export const took = (ms: number) => {
   return s < 60 ? `${s}s` : `${Math.floor(s / 60)}m${String(s % 60).padStart(2, '0')}s`;
 };
 
+/**
+ * A run's verdict in a word: INCONCLUSIVE for one that failed nothing where the gate could not decide a measured file,
+ * as its exit code is then 3.
+ */
+export const verdictWord = (r: RunRecord) =>
+  r.verdict === 'PASS' && r.cases.some((c) => c.measured?.outcome === 'inconclusive')
+    ? 'INCONCLUSIVE'
+    : r.verdict;
+
+/** What the gate said of each measured file that ran and did not pass, a line each: `REGRESSION` or `INCONCLUSIVE`, and why. */
+export const gateLines = (r: RunRecord) =>
+  r.cases.flatMap((c) => {
+    const m = c.measured;
+    return !m || m.outcome === 'pass' || c.outcome === 'not_run'
+      ? []
+      : [`${m.outcome.toUpperCase()} ${c.device} ${c.label}: ${m.reasons?.[0] ?? m.scenario}`];
+  });
+
 /** The run in one line, the verdict first: what a job's log, a pull request and the page all open with. */
 export function verdictLine(r: RunRecord) {
   const t = tally(r.cases);
   const devices = new Set(r.cases.map((c) => c.device)).size || r.devices.length;
   return [
-    `${r.verdict}: ${t.passed} passed, ${t.flaky} flaky, ${t.failed} failed`,
+    `${verdictWord(r)}: ${t.passed} passed, ${t.flaky} flaky, ${t.failed} failed`,
     ...(t.notRun > 0 ? [`, ${t.notRun} not run`] : []),
     ` on ${count(devices, 'device')} in ${took(Date.parse(r.ended) - Date.parse(r.began))}`,
     ...(r.shard ? [`, shard ${r.shard.i}/${r.shard.n}`] : []),
@@ -78,6 +96,7 @@ export function verdictText(r: RunRecord, pathOf: (under: string) => string) {
   return [
     verdictLine(r),
     ...(r.why.length > 0 ? [`because: ${r.why.join('; ')}`] : []),
+    ...gateLines(r),
     ...lines,
     ...(cases.length > lines.length
       ? [`and ${cases.length - lines.length} more: see ${pathOf('index.html')}`]
@@ -154,10 +173,11 @@ export function prBody(r: RunRecord) {
   const shown = cases.slice(0, MAX_CASE_LINES);
   const needs = needsLine([...new Set(shown.flatMap((c) => c.needs ?? []))]);
   return [
-    `## appdyno test: ${r.verdict}`,
+    `## appdyno test: ${verdictWord(r)}`,
     '',
     verdictLine(r),
     ...(r.why.length > 0 ? ['', `Because: ${r.why.join('; ')}.`] : []),
+    ...gateLines(r).flatMap((l, i) => [...(i === 0 ? [''] : []), `- ${l}`]),
     ...(shown.length > 0
       ? [
           '',

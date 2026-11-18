@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { factsOf, holdsLines, prBody, took, verdictLine, verdictText } from '../src/index.js';
+import {
+  factsOf,
+  holdsLines,
+  prBody,
+  took,
+  verdictLine,
+  verdictText,
+  verdictWord,
+} from '../src/index.js';
 import { aCase, aRecord, failed } from './record-fixture.js';
 
 const under = (path: string) => `appdyno-artifacts/${path}`;
@@ -38,6 +46,67 @@ describe('verdict.txt', () => {
     const lines = verdictText(aRecord(many), under).trimEnd().split('\n');
     expect(lines).toHaveLength(32);
     expect(lines.at(-1)).toBe('and 12 more: see appdyno-artifacts/index.html');
+  });
+});
+
+describe('a measured run', () => {
+  const gate = (outcome: string, reason: string) => ({
+    scenario: 'journey-flows-a',
+    outcome,
+    reasons: [reason],
+  });
+  const undecided = aCase('a.flow', {
+    measured: gate(
+      'inconclusive',
+      'noisy journey.total_ms in dev.app journey-flows-a: measure again',
+    ),
+  });
+  const busy = aCase('b.flow', {
+    outcome: 'not_run',
+    measured: gate('inconclusive', 'host busy, pid 7 (appdyno) measures: nothing was measured'),
+    attempts: [
+      {
+        n: 1,
+        outcome: 'failed',
+        ms: 0,
+        failure: {
+          message: 'inconclusive: host busy, pid 7 (appdyno) measures: nothing was measured',
+          detail: '',
+        },
+        evidence: {},
+      },
+    ],
+  });
+
+  it('opens INCONCLUSIVE where it failed nothing and the gate could not decide a file, with why', () => {
+    const r = aRecord([undecided, busy]);
+    expect(verdictWord(r)).toBe('INCONCLUSIVE');
+    expect(verdictText(r, under).split('\n')).toEqual([
+      'INCONCLUSIVE: 1 passed, 0 flaky, 0 failed, 1 not run on 1 device in 6m12s',
+      'INCONCLUSIVE emulator-5554 a.flow: noisy journey.total_ms in dev.app journey-flows-a: measure again',
+      'NOT RUN emulator-5554 b.flow inconclusive: host busy, pid 7 (appdyno) measures: nothing was measured | rerun: appdyno test flows/b.flow --device emulator-5554',
+      '',
+    ]);
+    expect(prBody(r)).toContain('## appdyno test: INCONCLUSIVE');
+  });
+
+  it('opens FAIL where the gate calls a file slower, which is the reason', () => {
+    const slower = aCase('c.flow', {
+      measured: gate(
+        'regression',
+        'regression journey.total_ms in dev.app journey-flows-c: +40 ms',
+      ),
+    });
+    const r = aRecord([undecided, slower], { verdict: 'FAIL', why: ['1 measured slower'] });
+    expect(verdictWord(r)).toBe('FAIL');
+    const text = verdictText(r, under);
+    expect(text).toContain('because: 1 measured slower\n');
+    expect(text).toContain(
+      'REGRESSION emulator-5554 c.flow: regression journey.total_ms in dev.app journey-flows-c: +40 ms',
+    );
+    expect(prBody(r)).toContain(
+      '- REGRESSION emulator-5554 c.flow: regression journey.total_ms in dev.app journey-flows-c: +40 ms',
+    );
   });
 });
 

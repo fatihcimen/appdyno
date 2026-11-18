@@ -2,11 +2,13 @@ import { esc, PAGE_MARK } from '@appdyno/core';
 import {
   factsOf,
   failureOf,
+  gateLines,
   holdsLines,
   needsLine,
   notable,
   saidOf,
   verdictLine,
+  verdictWord,
   wordOf,
   type Evidence,
   type RunCase,
@@ -17,6 +19,7 @@ import { reportPage } from '../report-page.js';
 const STYLE = `
 .verdict{display:inline-block;font-size:1.75rem;font-weight:700;letter-spacing:-.022em;margin:0;padding:.1rem .8rem;border-radius:10px;color:#fff;background:var(--good)}
 .verdict.fail{background:var(--critical)}
+.verdict.undecided{background:var(--warning)}
 table{border-collapse:collapse;font-size:.86rem}th,td{text-align:left;padding:.3rem .8rem;border-bottom:1px solid var(--edge)}
 td a{color:inherit}.ok{color:var(--good)}.flaky{color:var(--warning)}
 ul{padding-left:1.2rem;margin:.4rem 0}`;
@@ -118,9 +121,10 @@ export function testPage(r: RunRecord) {
   const passed = r.cases.filter((c) => !look.includes(c));
   const body = [
     `<header class="bar"><h1>${PAGE_MARK}appdyno <span>test report</span></h1></header>`,
-    `<p class="verdict${r.verdict === 'FAIL' ? ' fail' : ''}">${r.verdict}</p>`,
+    `<p class="verdict${{ FAIL: ' fail', INCONCLUSIVE: ' undecided', PASS: '' }[verdictWord(r)]}">${verdictWord(r)}</p>`,
     `<p class="facts">${esc(verdictLine(r))}</p>`,
     ...(r.why.length > 0 ? [`<p class="bad">${esc(r.why.join('; '))}</p>`] : []),
+    ...gateLines(r).map((l) => `<p class="facts">${esc(l)}</p>`),
     `<ul class="note">${factsOf(r)
       .map((f) => `<li>${esc(f)}</li>`)
       .join(

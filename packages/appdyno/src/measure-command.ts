@@ -4,7 +4,7 @@ import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { HostBusy, measureAlone } from '@appdyno/core';
 import { MARKS, startMeasure, type Marks, type ReadLine, type ServerContext } from '@appdyno/ops';
-import { EXIT, exitAs, isInconclusiveAs, type InconclusiveAs } from '@appdyno/perf';
+import { EXIT, exitAs, isInconclusiveAs, unmeasuredExit, type InconclusiveAs } from '@appdyno/perf';
 import { COMMANDS, usage } from './usage.js';
 
 /** What the command line's context takes of `measure`'s flags. */
@@ -172,7 +172,7 @@ export async function measureCommand(args: string[], context: Opens, err: (line:
       err(`INCONCLUSIVE: ${e.message.replace(/^inconclusive: /, '')}; the command was not run`);
       return undefined;
     });
-    if (!ended) return as === 'fail' ? EXIT.regression : EXIT.inconclusive;
+    if (!ended) return unmeasuredExit(as);
     const { done } = ended;
     if (done) {
       console.log(done.line);

@@ -154,6 +154,10 @@ export type RunRecord = z.infer<typeof RunRecord>;
 
 const FLAKY_FAILS = 'failed by --fail-on-flaky';
 
+/** A measured file a busy host kept from running: what the gate could not decide, and no failure of the file's. */
+export const unmeasured = (c: RunCase) =>
+  c.outcome === 'not_run' && c.measured?.outcome === 'inconclusive';
+
 /** How many cases ended each way. */
 export const tally = (cases: RunCase[]) => {
   const of = (o: RunCase['outcome']) => cases.filter((c) => c.outcome === o).length;
@@ -169,16 +173,20 @@ export const tally = (cases: RunCase[]) => {
 
 /**
  * A run's verdict: FAIL for a case that failed or did not run, a flaky one under `failOnFlaky`, a teardown or a cleanup
- * that failed (the next file started from what it left), or any of `also`, as a shard that never ran.
+ * that failed (the next file started from what it left), a measured file the gate calls slower, or any of `also`, as a
+ * shard that never ran. A measured file a busy host kept from running fails nothing: the gate could not decide it.
  */
 export function verdictOf(
   cases: RunCase[],
   { failOnFlaky = false, also = [] as string[] } = {},
 ): Pick<RunRecord, 'verdict' | 'why'> {
   const t = tally(cases);
+  const notRun = t.notRun - cases.filter(unmeasured).length;
+  const slower = cases.filter((c) => c.measured?.outcome === 'regression').length;
   const why = [
     ...(t.failed > 0 ? [`${t.failed} failed`] : []),
-    ...(t.notRun > 0 ? [`${t.notRun} not run`] : []),
+    ...(notRun > 0 ? [`${notRun} not run`] : []),
+    ...(slower > 0 ? [`${slower} measured slower`] : []),
     ...(failOnFlaky && t.flaky > 0 ? [`${FLAKY_FAILS}: ${t.flaky} flaky`] : []),
     ...(t.teardowns > 0 ? [`${t.teardowns} teardown failed`] : []),
     ...(t.cleanups > 0 ? [`${t.cleanups} cleanup failed`] : []),

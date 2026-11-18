@@ -59,11 +59,12 @@ A gate comes to one of three outcomes, and says which on its first line: `PASS` 
 To measure a whole path through your app, record a [flow](flows.md) and [run it with `--measure`](flows.md#a-journey-measured-and-gated). Each step gets its own time, so the gate can name the step that got slower.
 
 ```sh
-appdyno test flows/login.flow --measure --device <id>       # three times, then:
+appdyno test flows/login.flow --measure --device <id>       # three times, each exit 3: no baseline yet
 appdyno perf baseline --app A --scenario journey-flows-login --last 3
-appdyno test flows/login.flow --measure --device <id>
-appdyno perf compare --app A --scenario journey-flows-login       # exit 1, naming the step
+appdyno test flows/login.flow --measure --device <id>       # exit 1, naming the step
 ```
+
+The run judges each file it measured as `perf compare` would, and exits 1 for one slower and 3 for one the gate could not decide: see [A journey, measured and gated](flows.md#a-journey-measured-and-gated).
 
 ## Tests you already have
 
@@ -88,20 +89,20 @@ The line to read comes after the command's own output: `tests exit 0; 14 spans; 
 
 ## One measure at a time
 
-A measure has this Mac to itself. `appdyno test --measure`, `run_flow` `run` with `iterations`, `measure_performance` with `scenario` or `baseline`, `appdyno measure`, `record_session` `measure` and `appdyno bench` take the host first: one at a time across every appdyno process here, and none while another process runs flow files unmeasured, as `appdyno test` does. Such a run that comes to its next file while another process measures waits there, says whom it waits for, and goes on when the measure ends. A measure that waits says what for. It waits a minute over MCP and 5 minutes on the command line, or what `--wait S` gives; past that it measures nothing and is refused, `inconclusive: host busy`, with what kept the host busy, never with a number read under load. A person's open session is no such run: a measure does not wait for it, and the noise check still marks a loaded Mac. The lock and a file for each run are in `host/` in the state folder. `appdyno test --parallel --measure` measures its files tagged `perf` once its lanes have ended, one device at a time: see [Running in lanes](flows.md#running-in-lanes).
+A measure has this Mac to itself. `appdyno test --measure`, `run_flow` `run` with `iterations`, `measure_performance` with `scenario` or `baseline`, `appdyno measure`, `record_session` `measure` and `appdyno bench` take the host first: one at a time across every appdyno process here, and none while another process runs flow files unmeasured, as `appdyno test` does. Such a run that comes to its next file while another process measures waits there, says whom it waits for, and goes on when the measure ends. A measure that waits says what for. It waits a minute over MCP and 5 minutes on the command line, or what `--wait S` gives; past that it measures nothing and is refused, `inconclusive: host busy`, with what kept the host busy, never with a number read under load. `appdyno test --measure` leaves such a file not run and exits 3, as `appdyno measure` does. A person's open session is no such run: a measure does not wait for it, and the noise check still marks a loaded Mac. The lock and a file for each run are in `host/` in the state folder. `appdyno test --parallel --measure` measures its files tagged `perf` once its lanes have ended, one device at a time: see [Running in lanes](flows.md#running-in-lanes).
 
 ## On a pull request
 
 [`perf-gate.yml`](../examples/perf-gate.yml) is a job to copy to `.github/workflows/perf-gate.yml`. Set the values under its `env`: the app, the flow, the simulator and how the app builds.
 
-The job has run on GitHub's `macos-latest` runner, with Xcode 26.6 and an iPhone 17 simulator on iOS 26.5: a pull request that changed no code passed with no regression, and one that made a step slower failed the job as a regression at that step, by name. Its gate step keeps the gate's exit code since: that step's `run:` block ran on a Mac and kept 3 for a change it could not decide and 1 for a slower one, and the two steps that read the code have not run yet. If it fails on yours, please report it.
+The job has run on GitHub's `macos-latest` runner, with Xcode 26.6 and an iPhone 17 simulator on iOS 26.5: a pull request that changed no code passed with no regression, and one that made a step slower failed the job as a regression at that step, by name. Its gate step keeps the gate's exit code since: that step's `run:` block ran on a Mac and kept 3 for a change it could not decide and 1 for a slower one, and the two steps that read the code have not run yet. The measured step's check that the flow itself passed ran on a Mac too, and not yet on a runner. If it fails on yours, please report it.
 
 The job runs on a macOS runner with a simulator, so its numbers are relative to that runner. What it does is catch a change between two builds on one machine, and say why.
 
 It measures the pull request's base and head in one job, because a baseline from another machine does not compare:
 
 1. builds the base, measures the flow until three runs are in the baseline, and takes the [reference](../reference/perf.md#why-it-got-worse);
-2. builds the head and measures the flow;
+2. builds the head and measures the flow, which exits by the gate as well: 1 and 3 go on to the next step, and only a flow that did not pass stops the job there, as it kept nothing to judge;
 3. `appdyno perf why`, whose exit code the job keeps;
 4. `appdyno perf comment --out perf-comment.md`, whatever the gate said;
 5. uploads that file, and posts it with `gh pr comment` and the repository's own token;

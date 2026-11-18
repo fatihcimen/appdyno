@@ -1,10 +1,24 @@
 import { execFileSync, spawn, type ChildProcess } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { must, stateDir, type DeviceProvider } from '@appdyno/core';
-import { DEFAULT_POLICY, flowFiles, flowsFor, ServerContext } from '../src/index.js';
+import {
+  DEFAULT_POLICY,
+  flowFiles,
+  flowsFor,
+  ServerContext,
+  testExit,
+  type RunRecord,
+} from '../src/index.js';
 import { perfOps } from '../src/perf/index.js';
 import { checkedOps, opCaller } from '@appdyno/testing/calls.js';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
@@ -116,5 +130,79 @@ describe('a functional test run', () => {
     measuring.kill('SIGKILL');
     expect((await run).passed).toBe(true);
     expect(mine()).toEqual([]);
+  });
+});
+
+describe('a measured test run on a busy host', () => {
+  const flows = () => {
+    mkdirSync(join(dir, 'flows'));
+    writeFileSync(join(dir, 'flows', 'a.flow'), 'assert text="Ana sayfa"\n');
+    return join(dir, 'flows');
+  };
+
+  it('leaves the file not run and undecided, not failed, and exits 3, which --inconclusive pass does not make 0', async () => {
+    const lane = heldBy('busy/1-0.json', 'appdyno test');
+    const lines: string[] = [];
+    const { record } = await flowsFor(context()).test({
+      files: flowFiles([flows()]),
+      devices: [],
+      artifacts: join(dir, 'artifacts'),
+      junit: join(dir, 'artifacts', 'j.xml'),
+      iterations: 5,
+      log: (l) => void lines.push(l),
+    });
+    const busy = `host busy, pid ${String(lane.pid)} (appdyno test) since 10:02 runs functional files: nothing was measured`;
+    expect(record.cases).toMatchObject([
+      {
+        outcome: 'not_run',
+        measured: { scenario: 'journey-a', outcome: 'inconclusive', reasons: [busy] },
+      },
+    ]);
+    expect(record.verdict).toBe('PASS');
+    // in the words appdyno measure says it in
+    expect(lines).toContain(`  INCONCLUSIVE a.flow: ${busy}; the file was not run`);
+    expect(readFileSync(join(dir, 'artifacts', 'verdict.txt'), 'utf8')).toMatch(
+      /^INCONCLUSIVE: 0 passed, 0 flaky, 0 failed, 1 not run on 1 device in \d+s\nNOT RUN .* a\.flow inconclusive: host busy, /,
+    );
+    expect([testExit(record), testExit(record, 'pass'), testExit(record, 'fail')]).toEqual([
+      3, 3, 1,
+    ]);
+    expect(existsSync(join(dir, 'measurements'))).toBe(false);
+  });
+
+  it('refuses run_flow run with iterations as measure_performance is refused, word for word', async () => {
+    const file = join(flows(), 'a.flow');
+    heldBy('busy/1-0.json', 'appdyno test');
+    const call = opCaller(checkedOps(context()));
+    const run = await call('run_flow', { action: 'run', file, iterations: 5 });
+    const look = await call('measure_performance', { metric: 'snapshot', scenario: 'idle' });
+    expect(run).toMatchObject({ error: true, data: { code: 'TIMEOUT' } });
+    expect(run.text).toBe(look.text);
+    expect(run.text).toContain('nothing was measured');
+  });
+});
+
+describe("a test run's exit code", () => {
+  const gate = (outcome: string, ran = true): RunRecord['cases'][number] => ({
+    device: 'emulator-5554',
+    file: 'a.flow',
+    label: 'a.flow',
+    outcome: ran ? 'passed' : 'not_run',
+    ms: 1,
+    start: { changed: {} },
+    attempts: [],
+    rerun: 'appdyno test a.flow',
+    ...(outcome && { measured: { scenario: 'journey-a', outcome } }),
+  });
+  const run = (verdict: 'PASS' | 'FAIL', ...cases: RunRecord['cases']) =>
+    ({ verdict, cases }) as RunRecord;
+
+  it.each([
+    ['a FAIL, whatever else', run('FAIL', gate('inconclusive')), [1, 1, 1]],
+    ['a pass', run('PASS', gate('pass'), gate('')), [0, 0, 0]],
+    ['a file the gate could not decide', run('PASS', gate('inconclusive')), [3, 0, 1]],
+    ['a file a busy host kept from running', run('PASS', gate('inconclusive', false)), [3, 3, 1]],
+  ] as const)('%s', (_, r, codes) => {
+    expect([testExit(r), testExit(r, 'pass'), testExit(r, 'fail')]).toEqual(codes);
   });
 });

@@ -41,6 +41,21 @@ describe("a run's verdict", () => {
     });
     expect(verdictOf([left])).toEqual({ verdict: 'FAIL', why: ['1 teardown failed'] });
   });
+
+  it('fails for a measured file the gate calls slower, and not for one it could not decide', () => {
+    const gate = (outcome: string) => ({ scenario: 'journey-flows-a', outcome, reasons: ['x'] });
+    const slower = aCase('a.flow', { measured: gate('regression') });
+    const undecided = aCase('b.flow', { measured: gate('inconclusive') });
+    // a busy host kept it from running: the gate could not decide it, and the file did not fail
+    const busy = aCase('c.flow', { outcome: 'not_run', measured: gate('inconclusive') });
+    expect(verdictOf([slower, undecided, busy])).toEqual({
+      verdict: 'FAIL',
+      why: ['1 measured slower'],
+    });
+    expect(verdictOf([undecided, busy])).toEqual({ verdict: 'PASS', why: [] });
+    // a file a device that would not open kept from running is still no pass
+    expect(verdictOf([busy, aCase('d.flow', { outcome: 'not_run' })]).why).toEqual(['1 not run']);
+  });
 });
 
 describe('records merged', () => {

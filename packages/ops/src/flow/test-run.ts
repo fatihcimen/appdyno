@@ -8,11 +8,14 @@ import {
   type RunRecord,
   type TestSuite,
   type Timings,
+  gateLines,
   isFlaky,
   stepsInOrder,
   suitesOf,
+  unmeasured,
   verdictOf,
 } from '@appdyno/flows';
+import { EXIT, exitAs, unmeasuredExit, type InconclusiveAs } from '@appdyno/perf';
 import type { ServerContext } from '../context.js';
 import { isPoolName } from '../pool.js';
 import type { Session } from '../session.js';
@@ -211,7 +214,20 @@ export function endOf(
     log(
       `${o.failOnFlaky ? 'failed by --fail-on-flaky: ' : ''}flaky, passed only on a retry: ${flaky.join(', ')}`,
     );
+  for (const line of gateLines(r)) log(line);
   return { passed: r.verdict === 'PASS', flaky, suites, record: r, ...(page && { page }) };
+}
+
+/**
+ * A run's exit code: 1 for a FAIL, a measured file the gate calls slower among its reasons; else 3 where the gate could
+ * not decide a measured file, which `inconclusive` maps to 1 or 0, but a file a busy host kept from running, which no
+ * pass makes up for; else 0.
+ */
+export function testExit(r: RunRecord, inconclusive?: InconclusiveAs) {
+  if (r.verdict === 'FAIL') return EXIT.regression;
+  if (r.cases.some(unmeasured)) return unmeasuredExit(inconclusive);
+  const undecided = r.cases.some((c) => c.measured?.outcome === 'inconclusive');
+  return undecided ? exitAs(EXIT.inconclusive, inconclusive) : EXIT.pass;
 }
 
 /** The project's own commands a run of `files`, each as `read` takes it, will start: each said once, before any does. */

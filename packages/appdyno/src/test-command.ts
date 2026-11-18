@@ -15,9 +15,11 @@ import {
   shardOf,
   shareLines,
   ToolError,
+  testExit,
   zipRun,
   type ServerContext,
 } from '@appdyno/ops';
+import { isInconclusiveAs } from '@appdyno/perf';
 import { COMMANDS, usage } from './usage.js';
 
 /** What the command line's context takes of `test`'s flags. */
@@ -65,7 +67,7 @@ const OF_RUNS: Record<string, (rest: string[], err: (line: string) => void) => n
     });
     console.log(readFileSync(join(values.out, 'verdict.txt'), 'utf8').trimEnd());
     console.log(`report: ${String(page)}`);
-    return record.verdict === 'PASS' ? 0 : 1;
+    return testExit(record);
   },
   share: (rest, err) => {
     const { values, positionals } = parseArgs({
@@ -135,6 +137,7 @@ const RUN_OWN = new Set([
   'iterations',
   'measurements',
   'measure-tag',
+  'inconclusive',
   'lane',
 ]);
 
@@ -183,7 +186,8 @@ export async function testCommand(
     !Number.isInteger(iterations) ||
     iterations < 1 ||
     !Number.isInteger(retries) ||
-    retries < 0
+    retries < 0 ||
+    (values.inconclusive !== undefined && !isInconclusiveAs(values.inconclusive))
   ) {
     err(usage('test'));
     return 2;
@@ -203,7 +207,7 @@ export async function testCommand(
     ...(values['update-baselines'] && { 'update-baselines': true }),
   });
   try {
-    const { passed } = await flowsFor(ctx).test({
+    const { record } = await flowsFor(ctx).test({
       files,
       devices: values.device ?? [],
       artifacts,
@@ -230,7 +234,7 @@ export async function testCommand(
         values['measure-tag'] !== undefined && { measureTag: values['measure-tag'] }),
       log: (line) => console.log(line),
     });
-    return passed ? 0 : 1;
+    return testExit(record, values.inconclusive);
   } finally {
     await ctx.end().catch(() => []);
     ctx.close();

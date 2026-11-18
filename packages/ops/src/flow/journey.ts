@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
-import { median, must, round1, type Capability, type Measured } from '@appdyno/core';
+import { measureAlone, median, must, round1, type Capability, type Measured } from '@appdyno/core';
 import type { Flow, RunResult, StepEvent } from '@appdyno/flows';
 import {
   deviceClass,
@@ -22,7 +22,7 @@ import {
   type Unit,
 } from '@appdyno/perf';
 import type { ServerContext } from '../context.js';
-import { deviceInfo, keepRun, measuredAlone } from '../perf/keep-run.js';
+import { deviceInfo, keepRun } from '../perf/keep-run.js';
 import { WHOLE_STEP } from '../tool-kinds.js';
 import { checkApp, NO_APP_HINT } from '../policy.js';
 import type { FlowOut } from './schemas.js';
@@ -134,8 +134,11 @@ export async function measureJourney(
       'INVALID_ARGUMENT',
       NO_APP_HINT,
     );
-  // from its warm-up to its kept run, with this Mac to itself
-  return measuredAlone(ctx, () => measured(ctx, runner, s, flow, file, o));
+  // from its warm-up to its kept run, with this Mac to itself: a busy host is `HostBusy`, which a test run tells apart
+  // from a failure, and a tool's answer refuses as any device error
+  return measureAlone(ctx.options.tool ?? 'appdyno', ctx.waitsMs, ctx.say, () =>
+    measured(ctx, runner, s, flow, file, o),
+  );
 }
 
 /** The iterations of `measureJourney`, read and kept. */

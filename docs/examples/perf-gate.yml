@@ -3,7 +3,9 @@
 # It has run on GitHub's macos-latest runner (Xcode 26.6, an iPhone 17 simulator on iOS 26.5): a pull request that
 # changed no code passed, and one that made a step slower failed as a regression at that step. The gate step keeps the
 # gate's exit code since: its `run:` block ran on a Mac and kept 3 and 1, and the two steps that read it have not run
-# yet. If it fails on yours, please report it.
+# yet. The measured step's check of the flow, there since `appdyno test --measure` exits by the gate too, ran on a Mac
+# for a run that passed, one slower, one undecided and one whose flow failed, and not yet on a runner. If it fails on
+# yours, please report it.
 #
 # REAL MEASUREMENT NEEDS A REAL DEVICE. This job runs on a simulator: its numbers are relative to the runner they were
 # read on, and real frame rates, frozen frames, hitches and energy need a phone. What it can do is catch a change between
@@ -95,12 +97,16 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha }}
 
       # Seven: a step that runs past its deadline keeps no time, and the gate calls nothing under 5 samples a side.
+      # It exits by the gate too, 1 for slower and 3 for undecided, which the next step says why of. A flow that did
+      # not pass kept nothing to judge: that stops the job here.
       - name: The pull request, measured
         run: |
           $BUILD
           xcrun simctl install "$UDID" "$BUILT"
           sh "$RUNNER_TEMP/settle"
-          $APPDYNO test "$FLOW" --device "$UDID" --measure --iterations 7
+          code=0
+          $APPDYNO test "$FLOW" --device "$UDID" --measure --iterations 7 || code=$?
+          [ "$code" = 0 ] || jq -e 'all(.cases[]; .outcome == "passed")' appdyno-artifacts/run.json
 
       # Its exit code is kept for the last steps, and the step itself passes, so that the comment is written.
       - name: The gate, and on a regression its cause

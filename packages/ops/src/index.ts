@@ -2,7 +2,7 @@ export { opsFor, flowsFor, type OpData, type OpFields, type OpName } from './reg
 export { paramsOf } from './flow/ops.js';
 export type { ReplayOptions } from './flow/runner.js';
 export { envValues } from './flow/shared.js';
-export { flowFiles, flowsTagged, type TestOptions } from './flow/test-run.js';
+export { flowFiles, flowsTagged, testExit, type TestOptions } from './flow/test-run.js';
 export { RunRecord } from '@appdyno/flows';
 export { shardOf } from './flow/shard.js';
 export { commentRun, mergeRuns, readRun, readTimings, shareLines, zipRun } from './flow/share.js';

@@ -72,6 +72,17 @@ describe('the workflow file', () => {
     expect(pr.indexOf('settle')).toBeLessThan(pr.indexOf('$APPDYNO test'));
   });
 
+  it('goes on past the measured run’s own gate codes to the gate step, and stops on a flow that did not pass', () => {
+    const pr = must(
+      code.split('- name: ').find((s) => s.startsWith('The pull request')),
+      'the pull request step',
+    );
+    expect(pr).toContain('--measure --iterations 7 || code=$?');
+    expect(pr).toContain(
+      `[ "$code" = 0 ] || jq -e 'all(.cases[]; .outcome == "passed")' appdyno-artifacts/run.json`,
+    );
+  });
+
   it('says a run the gate could not judge fails the job', () => {
     expect(file).not.toContain('fails nothing');
     expect(file).toContain('`noisy`');

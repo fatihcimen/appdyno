@@ -68,6 +68,10 @@ export const isInconclusiveAs = (word: string): word is InconclusiveAs =>
 export const exitAs = (code: number, inconclusive?: InconclusiveAs) =>
   code === EXIT.inconclusive && inconclusive ? INCONCLUSIVE_AS[inconclusive] : code;
 
+/** A gate a busy host kept from measuring anything: no pass, whatever a pipeline asked an undecided gate to be. */
+export const unmeasuredExit = (inconclusive?: InconclusiveAs) =>
+  inconclusive === 'fail' ? EXIT.regression : EXIT.inconclusive;
+
 /**
  * What the gate goes by. A phone's gate goes by the phone: where it called its own numbers, one timed through a loaded Mac
  * is a note and stops nothing. A virtual device's numbers all share the Mac's load, and a phone with none of its own

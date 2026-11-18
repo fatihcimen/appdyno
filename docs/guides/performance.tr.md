@@ -59,11 +59,12 @@ Bir kapı üç sonuçtan birine varır ve hangisi olduğunu ilk satırında söy
 Uygulamanızın içinden geçen bütün bir yolu ölçmek için bir [flow](flows.tr.md) kaydedin ve [onu `--measure` ile çalıştırın](flows.tr.md#ölçülen-ve-kapıyla-denetlenen-bir-yolculuk). Her adım kendi süresini alır, böylece kapı yavaşlayan adımı adıyla söyleyebilir.
 
 ```sh
-appdyno test flows/login.flow --measure --device <id>       # üç kez, sonra:
+appdyno test flows/login.flow --measure --device <id>       # üç kez, her biri 3 ile çıkar: henüz baseline yok
 appdyno perf baseline --app A --scenario journey-flows-login --last 3
-appdyno test flows/login.flow --measure --device <id>
-appdyno perf compare --app A --scenario journey-flows-login       # 1 ile çıkar, adımı adıyla söyler
+appdyno test flows/login.flow --measure --device <id>       # 1 ile çıkar, adımı adıyla söyler
 ```
+
+Çalıştırma ölçtüğü her dosyayı `perf compare`'in yargılayacağı gibi yargılar; daha yavaş biri için 1, kapının karar veremediği biri için 3 ile çıkar: bkz. [Ölçülen ve kapıyla denetlenen bir yolculuk](flows.tr.md#ölçülen-ve-kapıyla-denetlenen-bir-yolculuk).
 
 ## Zaten sahip olduğunuz testler
 
@@ -88,20 +89,20 @@ Okunacak satır komutun kendi çıktısından sonra gelir: `tests exit 0; 14 spa
 
 ## Bir seferde bir ölçüm
 
-Bir ölçüm bu Mac'i yalnız kullanır. `appdyno test --measure`, `iterations` ile `run_flow` `run`, `scenario` ya da `baseline` ile `measure_performance`, `appdyno measure`, `record_session` `measure` ve `appdyno bench` önce host'u alır: buradaki bütün appdyno süreçleri arasında bir seferde biri, ve başka bir süreç `appdyno test` gibi flow dosyalarını ölçmeden çalıştırırken hiçbiri. Böyle bir çalıştırma, başka bir süreç ölçerken sıradaki dosyasına gelirse orada bekler, kimi beklediğini söyler ve ölçüm bitince sürer. Bekleyen bir ölçüm neyi beklediğini söyler. MCP üzerinden bir dakika, komut satırında 5 dakika ya da `--wait S` ne verirse o kadar bekler; sonrasında hiçbir şey ölçmez ve host'u neyin meşgul tuttuğuyla `inconclusive: host busy` olarak reddedilir, asla yük altında okunmuş bir sayıyla değil. Bir kişinin açık oturumu böyle bir çalıştırma değildir: bir ölçüm onu beklemez ve gürültü denetimi yüklü bir Mac'i yine işaretler. Kilit ve her çalıştırmanın dosyası durum klasöründeki `host/` içindedir. `appdyno test --parallel --measure`, `perf` etiketli dosyalarını lane'leri bittikten sonra, bir seferde bir cihazda ölçer: bkz. [Lane'lerde çalıştırmak](flows.tr.md#lanelerde-çalıştırmak).
+Bir ölçüm bu Mac'i yalnız kullanır. `appdyno test --measure`, `iterations` ile `run_flow` `run`, `scenario` ya da `baseline` ile `measure_performance`, `appdyno measure`, `record_session` `measure` ve `appdyno bench` önce host'u alır: buradaki bütün appdyno süreçleri arasında bir seferde biri, ve başka bir süreç `appdyno test` gibi flow dosyalarını ölçmeden çalıştırırken hiçbiri. Böyle bir çalıştırma, başka bir süreç ölçerken sıradaki dosyasına gelirse orada bekler, kimi beklediğini söyler ve ölçüm bitince sürer. Bekleyen bir ölçüm neyi beklediğini söyler. MCP üzerinden bir dakika, komut satırında 5 dakika ya da `--wait S` ne verirse o kadar bekler; sonrasında hiçbir şey ölçmez ve host'u neyin meşgul tuttuğuyla `inconclusive: host busy` olarak reddedilir, asla yük altında okunmuş bir sayıyla değil. `appdyno test --measure` böyle bir dosyayı çalışmamış bırakır ve `appdyno measure` gibi 3 ile çıkar. Bir kişinin açık oturumu böyle bir çalıştırma değildir: bir ölçüm onu beklemez ve gürültü denetimi yüklü bir Mac'i yine işaretler. Kilit ve her çalıştırmanın dosyası durum klasöründeki `host/` içindedir. `appdyno test --parallel --measure`, `perf` etiketli dosyalarını lane'leri bittikten sonra, bir seferde bir cihazda ölçer: bkz. [Lane'lerde çalıştırmak](flows.tr.md#lanelerde-çalıştırmak).
 
 ## Bir pull request'te
 
 [`perf-gate.yml`](../examples/perf-gate.yml), `.github/workflows/perf-gate.yml` konumuna kopyalanacak bir job'dır. `env` altındaki değerleri ayarlayın: uygulama, flow, simulator ve uygulamanın nasıl derlendiği.
 
-Job GitHub'ın `macos-latest` runner'ında, Xcode 26.6 ve iOS 26.5'li bir iPhone 17 simulator'ıyla çalıştı: hiç kod değiştirmeyen bir pull request gerileme olmadan geçti, bir adımı yavaşlatan bir pull request ise job'ı o adımda, adıyla bir gerileme olarak başarısız kıldı. Kapı adımı o zamandan beri kapının çıkış kodunu saklıyor: o adımın `run:` bloğu bir Mac'te çalıştı ve karar veremediği bir değişiklik için 3, yavaşlamış biri için 1 sakladı; kodu okuyan iki adım henüz çalışmadı. Sizinkinde başarısız olursa lütfen bildirin.
+Job GitHub'ın `macos-latest` runner'ında, Xcode 26.6 ve iOS 26.5'li bir iPhone 17 simulator'ıyla çalıştı: hiç kod değiştirmeyen bir pull request gerileme olmadan geçti, bir adımı yavaşlatan bir pull request ise job'ı o adımda, adıyla bir gerileme olarak başarısız kıldı. Kapı adımı o zamandan beri kapının çıkış kodunu saklıyor: o adımın `run:` bloğu bir Mac'te çalıştı ve karar veremediği bir değişiklik için 3, yavaşlamış biri için 1 sakladı; kodu okuyan iki adım henüz çalışmadı. Ölçülen adımın flow'un kendisinin geçtiğini denetlemesi de bir Mac'te çalıştı, henüz bir runner'da çalışmadı. Sizinkinde başarısız olursa lütfen bildirin.
 
 Job, simulator'lı bir macOS runner'ında çalışır, bu yüzden sayıları o runner'a göredir. Yaptığı iş, tek bir makinede iki build arasındaki bir değişikliği yakalamak ve nedenini söylemektir.
 
 Pull request'in base'ini ve head'ini tek bir job'da ölçer, çünkü başka bir makineden gelen bir baseline karşılaştırılamaz:
 
 1. base'i derler, baseline'da üç çalıştırma olana kadar flow'u ölçer ve [referansı](../reference/perf.tr.md#neden-kötüleşti) alır;
-2. head'i derler ve flow'u ölçer;
+2. head'i derler ve flow'u ölçer; bu ölçüm de kapıya göre çıkar: 1 ve 3 sonraki adıma geçer, job'ı orada yalnızca geçmeyen bir flow durdurur, çünkü yargılanacak hiçbir şey saklamamıştır;
 3. `appdyno perf why`; job onun çıkış kodunu saklar;
 4. kapı ne demiş olursa olsun `appdyno perf comment --out perf-comment.md`;
 5. o dosyayı yükler ve `gh pr comment` ile, deponun kendi token'ıyla gönderir;
