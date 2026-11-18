@@ -129,14 +129,37 @@ describe("capture_network by appdyno's proxy", () => {
     await expect(requestsFrom(await ctx.session())).rejects.toThrow(
       /cannot tell this run's requests from earlier ones: EISDIR/,
     );
-    const stopped = await call('capture_network', { action: 'stop' });
+    // a save asked of it saves nothing, and the capture ends all the same
+    const stopped = await call('capture_network', { action: 'stop', save: 'unread' });
     expect(stopped.text).toMatch(
       /^0 of 0 from proxy since .*\nthe capture could not be read: EISDIR/,
     );
+    expect(stopped.text).not.toContain('saved');
+    expect(existsSync(join(dir, 'appdyno-network', 'unread.har'))).toBe(false);
     expect(proxySetting).toBe('none');
     expect(existsSync(String(folder))).toBe(false);
     expect(await viaProxy(port, 'http://api.test/login')).toHaveProperty('error');
     expect(captures.read(device.serial)).toBeUndefined();
+    ctx.close();
+  });
+
+  it('lists a request still under way at stop as in flight: the proxy ends once its log is read', async () => {
+    const ctx = server();
+    const call = callerOf(ctx);
+    await call('capture_network', { action: 'start', via: 'proxy' });
+    await call('capture_network', {
+      action: 'mock',
+      rules: ['api.test/slow fail=timeout'],
+    });
+    const port = Number(proxySetting.split(':')[1]);
+    const slow = viaProxy(port, 'http://api.test/slow');
+    await vi.waitFor(async () =>
+      expect((await call('capture_network', { action: 'read' })).text).toContain('in flight: 1'),
+    );
+    const stopped = await call('capture_network', { action: 'stop' });
+    expect(stopped.text).toMatch(/\nin flight: 1 \(GET http:\/\/api\.test\/slow /);
+    expect(stopped.text).not.toContain('closed the connection');
+    await slow;
     ctx.close();
   });
 

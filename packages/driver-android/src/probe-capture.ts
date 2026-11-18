@@ -95,17 +95,18 @@ export class ProbeCapture {
   }
 
   /**
-   * What it saw; its file, port and folder gone, so the probe left in a running app does nothing more. They are taken
-   * back first: a log that cannot be read leaves nothing on the device, and the answer says why.
+   * What it saw; its file, port and folder gone, so the probe left in a running app does nothing more. A log that
+   * cannot be read takes back no less, and the answer says why.
    */
   async stop(h: NetworkHandle): Promise<NetworkAnswer> {
+    // read before its port goes, as a request that goes with it would read as failed
+    const answer = await this.read(h, true).catch(unreadLog);
     await this.takeBack({
       app: String(h.app),
       port: Number(h.port),
       ca: String(h.ca),
       marker: String(h.marker),
     });
-    const answer = await this.read(h, true).catch(unreadLog);
     rmSync(String(h.dir), { recursive: true, force: true });
     return {
       ...answer,

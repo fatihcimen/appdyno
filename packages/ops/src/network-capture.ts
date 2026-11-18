@@ -108,11 +108,11 @@ export async function endCapture(s: Session): Promise<NetworkAnswer | undefined>
   if (!c) return undefined;
   let answer: NetworkAnswer = { entries: [] };
   try {
-    // a probe's proxy, where it runs here, first: it would end by itself once it saw its folder gone
-    if (c.via === 'probe' && c.handle?.port !== undefined) closeOwnProxy(c.handle);
     const way = wayOf(s, c);
     if (c.handle && way) answer = await way.stop(c.handle);
   } finally {
+    // a probe's proxy, where it runs here, whatever its device did: it would end by itself once it saw its folder gone
+    if (c.via === 'probe' && c.handle?.port !== undefined) closeOwnProxy(c.handle);
     if (c.via === 'proxy') await restoreCondition(s, 'proxy');
     captures.remove(serial);
   }

@@ -590,7 +590,7 @@ Both start a probe capture if none runs, which restarts the app, and both end wi
 
 While a capture by the probe runs, an action's answer names the requests that failed since it began, a line each and three at most: `network: POST api.example.com/v1/pay 500 (id 44)`. A request counts when the server refused it (4xx, 5xx) or it failed on its way; one the app gave up does not. One that ended after the last answer is told with the next action and says `before this action`. `strict` (with `start`, `mock` or `throttle`) makes an action fail, `CHECK_FAILED`, for a 5xx or a failure on the way that no rule made.
 
-A capture whose log cannot be read, by a simulator's probe, an Android app's or appdyno's proxy, is never taken for one with no request: `read` and `check` are refused, an action's answer says `network: the capture could not be read: …`, and under `strict` the action fails with `network strict: the capture could not be read: …`. `stop` takes back the probe and the proxy first, and then says the same, failing under `strict`, so a read that failed leaves nothing on the device or this Mac.
+A capture whose log cannot be read, by a simulator's probe, an Android app's or appdyno's proxy, is never taken for one with no request: `read` and `check` are refused. While a probe's capture runs, an action's answer says `network: the capture could not be read: …`, and under `strict` the action fails with `network strict: the capture could not be read: …`. `stop` takes back the probe and the proxy all the same, and then says the capture could not be read, failing under `strict`, so a read that failed leaves nothing on the device or this Mac.
 
 ### Waiting for a request
 
