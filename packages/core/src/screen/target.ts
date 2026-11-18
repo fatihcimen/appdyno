@@ -15,7 +15,7 @@ const SETTLE_POLL_MS = 40;
  * `not`: a layout that is no rest however long it holds, as the screen a launch began on. `settling`: the platform's
  * word on a read: a spinner on it holds the window as a change does, and a part that moves by itself, where the layout
  * digest keeps it, is let go of once the platform knows it, the rest held to the read before it moved; `moving` names
- * that part. `ms`: from the call to the read it answers with.
+ * that part, and `turning` the spinner that held the window to `maxMs`. `ms`: from the call to the read it answers with.
  */
 export async function settleBy<S extends { hash: string; tree?: Tree }>(
   read: () => Promise<S>,
@@ -23,7 +23,7 @@ export async function settleBy<S extends { hash: string; tree?: Tree }>(
   maxMs: number,
   not?: string,
   settling?: Settling,
-): Promise<{ screen: S; settled: boolean; ms: number; moving?: string }> {
+): Promise<{ screen: S; settled: boolean; ms: number; moving?: string; turning?: string }> {
   const began = Date.now();
   const end = began + maxMs;
   let screen: S | undefined;
@@ -36,10 +36,10 @@ export async function settleBy<S extends { hash: string; tree?: Tree }>(
     if (screen) await pause(Math.min(SETTLE_POLL_MS, Math.max(0, end - Date.now())));
     const readAt = Date.now();
     const next = await read();
-    const busy = !!next.tree && !!settling?.busy(next.tree);
-    if (busy || next.hash !== anchor?.hash) {
+    const turning = next.tree ? settling?.turning(next.tree) : undefined;
+    if (turning !== undefined || next.hash !== anchor?.hash) {
       moving =
-        !busy && anchor?.tree && next.tree
+        turning === undefined && anchor?.tree && next.tree
           ? settling?.moving(anchor.tree, next.tree, readAt, Date.now())
           : undefined;
       if (moving === undefined) {
@@ -51,7 +51,8 @@ export async function settleBy<S extends { hash: string; tree?: Tree }>(
     const ms = Date.now() - began;
     if (next.hash !== not && readAt - changedAt >= quietMs)
       return { screen, settled: true, ms, ...(moving && { moving }) };
-    if (Date.now() >= end) return { screen, settled: false, ms };
+    if (Date.now() >= end)
+      return { screen, settled: false, ms, ...(turning !== undefined && { turning }) };
   }
 }
 

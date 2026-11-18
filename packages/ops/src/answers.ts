@@ -69,6 +69,8 @@ type Aftermath = {
   moving?: boolean | undefined;
   /** What kept moving by itself where the rest of the screen held still. */
   part?: string | undefined;
+  /** The spinner that held the settle to its end, by its id or label. */
+  turning?: string | undefined;
   ms: number;
   /** What the device watched for a system alert, past `ms`. */
   idleMs?: number | undefined;
@@ -148,7 +150,7 @@ async function afterAction(
   const seen = await noticed(s, screen, changed === false || !!o.launched);
   const fg = o.ran ? broughtUp(s, screen, seen) : seen;
   const busy = o.settled === false ? o.busy : [];
-  const moving = settleWords(o.settled, busy, o.part);
+  const moving = settleWords(o.settled, busy, o.part, o.turning);
   const notes = [
     ...(o.notes ?? []),
     ...(changed === false && !o.launched ? [noChange(o.ms, o.idleMs, !!d && differs(d))] : []),
@@ -168,6 +170,7 @@ async function afterAction(
       notes,
       settleMs: o.settleMs,
       found: o.found,
+      turning: o.turning,
     }),
   );
 }
@@ -335,7 +338,8 @@ async function afterChange(
     base,
     settled,
     // the last settle's, a second one's where content came late
-    part: s.movedLast,
+    part: s.lastSettle.moving,
+    turning: s.lastSettle.turning,
     ms: Date.now() - started,
     busy: busyReasons(undefined, screen),
     // a report written while the change waited is of its death: a launch waited 15 s for an app that died at once

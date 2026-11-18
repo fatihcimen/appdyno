@@ -6,6 +6,10 @@ export type Clean = (s: string) => string;
 
 const MAYBE_MOVING = 'the screen may still be changing';
 
+/** Why a settle did not end: the spinner that kept it from its end, by its id or label, where one did. */
+const unsettled = (turning?: string) =>
+  turning === undefined ? MAYBE_MOVING : `a spinner kept turning${turning ? `: ${turning}` : ''}`;
+
 /** `earlier`: the diff shown, from the last answer, has a change the screen had before the action. */
 export const noChange = (ms: number, watchedMs?: number, earlier = false) =>
   `no change seen in ${ms} ms${watchedMs ? `, and no system alert in ${(watchedMs / 1000).toFixed(1)} s` : ''}${earlier ? ' after the action: the screen changed before it' : ''}; if a slow reaction is expected, use check_element with timeoutMs`;
@@ -26,12 +30,19 @@ export function busyReasons(r: ActResult | undefined, screen: Screen): string[] 
 }
 
 /**
- * What the first line of an action's answer adds of its settle: why the screen may still be changing, or the part that
- * kept moving by itself beside a screen that held still.
+ * What the first line of an action's answer adds of its settle: the spinner that kept it from its end, else why the screen
+ * may still be changing; or the part that kept moving by itself beside a screen that held still.
  */
-export const settleWords = (settled: boolean | undefined, busy: string[], part?: string) =>
+export const settleWords = (
+  settled: boolean | undefined,
+  busy: string[],
+  part?: string,
+  turning?: string,
+) =>
   settled === false
-    ? ` (${MAYBE_MOVING}${busy.length ? `: ${busy.join('; ')}` : ''})`
+    ? turning !== undefined
+      ? ` (${unsettled(turning)})`
+      : ` (${MAYBE_MOVING}${busy.length ? `: ${busy.join('; ')}` : ''})`
     : part
       ? ` (moving: ${part})`
       : '';
@@ -48,6 +59,8 @@ export type Findings = {
   settleMs?: number | undefined;
   moving?: boolean | undefined;
   found?: boolean | undefined;
+  /** The spinner that kept the settle from its end. */
+  turning?: string | undefined;
 };
 
 /** The structured answer of an action (ActionOut). */
@@ -82,7 +95,7 @@ export const summaryOf = (
   ...(o.found && { found: true }),
   warnings: [
     ...(o.fg ? [o.fg.trim()] : []),
-    ...(o.settled === false ? [MAYBE_MOVING] : []),
+    ...(o.settled === false ? [unsettled(o.turning)] : []),
     ...(o.notes ?? []),
   ],
 });

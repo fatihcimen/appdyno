@@ -64,8 +64,11 @@ export type PlatformScreen = {
 
 /** A platform's word on the reads of a screen settling after a launch or a link. */
 export type Settling = {
-  /** The screen says it is not yet what it will show, as a spinner that turns. */
-  busy(t: Tree): boolean;
+  /**
+   * What says the screen is not yet what it will show, as a spinner that turns: its id or label, '' where it has neither;
+   * undefined where nothing does.
+   */
+  turning(t: Tree): string | undefined;
   /**
    * `next`, read from `readAt` to `now`, differs from `prev` under one part only, which has moved by itself long enough
    * to be no reason to wait, as a carousel: that part, as an answer names it; else undefined.

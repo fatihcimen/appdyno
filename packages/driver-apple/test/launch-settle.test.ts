@@ -114,6 +114,19 @@ describe('a launch onto a screen that keeps moving', () => {
       expect(r.settled).toBe(true);
       expect(r.ms).toBeGreaterThanOrEqual(1_700);
       expect(r.screen.tree.nodes.some((n) => n.d === 'Loaded')).toBe(true);
+      expect(r.turning).toBeUndefined();
+    }),
+  );
+
+  it(
+    'names a spinner that never stops by its id, else by nothing: its value is no name',
+    fakeTimed(async () => {
+      const named = await settleOn(() =>
+        read(cell('A', 100), { ...spinner, i: 'activity_indicator' }),
+      );
+      expect(named).toMatchObject({ settled: false, turning: 'activity_indicator' });
+      const nameless = await settleOn(() => read(cell('A', 100), spinner));
+      expect(nameless).toMatchObject({ settled: false, turning: '' });
     }),
   );
 });

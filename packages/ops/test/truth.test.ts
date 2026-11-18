@@ -159,7 +159,7 @@ describe('changed', () => {
       platformScreen: {
         ...device.platformScreen,
         settling: () => ({
-          busy: () => false,
+          turning: () => undefined,
           moving: () => (reads > 3 ? 'banner at y 100-300' : undefined),
         }),
       },
@@ -168,6 +168,40 @@ describe('changed', () => {
     expect(r.structuredContent).toMatchObject({ settled: true });
     expect(r.text.split('\n')[0]).toMatch(/^opened .* \(moving: banner at y 100-300\)$/);
     expect(r.text).not.toContain('the screen may still be changing');
+  });
+
+  it('says the spinner that kept a launch from settling, in no more words than it said before', async () => {
+    /** A launch whose screen shows a spinner that never stops, as the platform tells it, or as it did not. */
+    const turning = async (said: string | undefined) => {
+      const device = new FakeDevice();
+      if (said !== undefined)
+        Object.assign(device, {
+          platformScreen: {
+            ...device.platformScreen,
+            settling: () => ({ turning: () => said, moving: () => undefined }),
+          },
+        });
+      const shown = device.current.bind(device);
+      let reads = 0;
+      // where the platform says nothing, the screen changes at every read: no settle either way
+      if (said === undefined)
+        device.current = () => {
+          const t = shown();
+          return { ...t, hash: `${t.hash}+${String(reads++)}` };
+        };
+      return (await connect(device)).call('launch_app', { app: 'dev.appdyno.fixture' });
+    };
+    const named = await turning('activity_indicator');
+    expect(named.structuredContent).toMatchObject({ settled: false });
+    expect(named.text.split('\n')[0]).toMatch(/ \(a spinner kept turning: activity_indicator\)$/);
+    expect(named.text).not.toContain('the screen may still be changing');
+    const nameless = await turning('');
+    expect(nameless.text.split('\n')[0]).toMatch(/ \(a spinner kept turning\)$/);
+    const before = await turning(undefined);
+    expect(before.text.split('\n')[0]).toMatch(/ \(the screen may still be changing\)$/);
+    // the whole answer, as a client gets it, text and structured alike
+    const size = (r: typeof before) => r.text.length + JSON.stringify(r.structuredContent).length;
+    expect(size(nameless)).toBeLessThan(size(before));
   });
 
   it('names what kept the screen busy, where known', () => {

@@ -142,7 +142,7 @@ describe('a settle by reads', () => {
     const seen: string[] = [];
     // every read differs; from the fourth on, the platform names the part, held to the third
     const rested = await settleBy(next, 60, 2_000, undefined, {
-      busy: () => false,
+      turning: () => undefined,
       moving: (prev, now) => {
         seen.push(`${prev.hash}>${now.hash}`);
         return n > 3 ? 'the banner' : undefined;
@@ -153,7 +153,7 @@ describe('a settle by reads', () => {
     expect(rested.screen.hash).toBe(`h${String(n - 1)}`);
   });
 
-  it('holds while the platform says the screen is busy', async () => {
+  it('holds while a spinner turns, and names the one that held it to the end', async () => {
     let busyFor = 4;
     const tree = treeOf('spinner');
     const r = await settleBy(
@@ -162,12 +162,13 @@ describe('a settle by reads', () => {
       2_000,
       undefined,
       {
-        busy: () => busyFor-- > 0,
+        turning: () => (busyFor-- > 0 ? '' : undefined),
         moving: () => undefined,
       },
     );
     expect(r).toMatchObject({ settled: true });
     expect(r.moving).toBeUndefined();
+    expect(r.turning).toBeUndefined();
     expect(busyFor).toBeLessThan(0);
     const never = await settleBy(
       () => Promise.resolve({ hash: tree.hash, tree }),
@@ -175,11 +176,11 @@ describe('a settle by reads', () => {
       150,
       undefined,
       {
-        busy: () => true,
+        turning: () => 'activity_indicator',
         moving: () => undefined,
       },
     );
-    expect(never).toMatchObject({ settled: false });
+    expect(never).toMatchObject({ settled: false, turning: 'activity_indicator' });
   });
 });
 

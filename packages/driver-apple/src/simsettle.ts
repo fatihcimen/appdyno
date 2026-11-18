@@ -15,8 +15,13 @@ type Node = Tree['nodes'][number];
 /** One read: `askRunner`, what only the runner can tell of it is yet to be asked. */
 export type Capture = { tree: Tree; busy: boolean; byRunner?: boolean; askRunner?: boolean };
 
-export const nodesBusy = (t: Tree) =>
-  t.nodes.some((n) => n.c === 'ActivityIndicator' && (n.f & 1) !== 0);
+/** The spinner that turns on the screen, by its id or its label, never its value; '' with neither. */
+export const spinnerOf = (t: Tree) => {
+  const n = t.nodes.find((x) => x.c === 'ActivityIndicator' && (x.f & 1) !== 0);
+  return n && (n.id ?? n.d ?? '');
+};
+
+export const nodesBusy = (t: Tree) => spinnerOf(t) !== undefined;
 
 /**
  * A launch's or a link's settle on iOS: a spinner holds it, and a part of the new screen that moves under itself alone,
@@ -26,7 +31,7 @@ export const nodesBusy = (t: Tree) =>
 export function launchSettling(): Settling {
   const cycling = new Cycling();
   return {
-    busy: nodesBusy,
+    turning: spinnerOf,
     moving: (prev, next, readAt, now) => {
       const region = regionBetween(prev.nodes, next.nodes);
       // a change of the whole screen is shown too: it ends what was moving
