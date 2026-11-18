@@ -52,6 +52,7 @@ static NSArray<NSDictionary *> *sections(BOOL fromApp) {
       @"rows": @[
         @[@"timeline", @"Timeline", @"Keep video, touches, frames and requests on one clock for 30 s.", @"ad", @"Record"],
         @[@"flight", @"Flight Recorder", @"Keep the last seconds of the app, saved on a crash or a stall, until you stop it.", @"ad", @"Start"],
+        @[@"measure", @"Measure Around", @"Watch the app while you run your own tests elsewhere, until you stop it.", @"ad", @"Start"],
       ]},
     @{@"title": @"Reports",
       @"symbol": @"chart.bar.doc.horizontal",

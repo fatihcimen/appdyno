@@ -2,7 +2,7 @@ import { spawn, type ChildProcess } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { basename, dirname, isAbsolute, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
-import { endChild, must, type ViewerHubAsk } from '@appdyno/core';
+import { endChild, must, safeName, stateDir, type ViewerHubAsk } from '@appdyno/core';
 import { readRun, rerunWords } from '@appdyno/ops';
 import { gateVerdict } from '@appdyno/perf';
 import { HELD_BY_HUB, HUB_STOP_MS } from './lifetime.js';
@@ -147,6 +147,23 @@ export const HUB_RUNS: Record<string, (a: Asked) => string[] | undefined> = {
   timeline: (a) =>
     needs(plain(a.app) && plain(a.device), ['timeline', ...app(a), ...device(a), ...seconds(a)]),
   flight: (a) => needs(plain(a.app) && plain(a.device), ['flight', ...app(a), ...device(a)]),
+  // the person's own tests run wherever they like, and Stop ends it; its folder is the state folder's, as an agent's
+  // measure keeps it, not the person's home a window's command stands in
+  measure: (a) =>
+    plain(a.app) && plain(a.device)
+      ? [
+          'measure',
+          ...app(a),
+          ...device(a),
+          '--until-stopped',
+          '--dir',
+          join(
+            stateDir(),
+            'measures',
+            `${safeName(a.device)}-${new Date().toISOString().replace(/\W/g, '')}`,
+          ),
+        ]
+      : undefined,
   dashboard: (a) => ['perf', 'dashboard', ...app(a)],
   tools: () => ['tools', 'install'],
   adb: () => ['tools', 'install', 'adb', '--accept-license'],

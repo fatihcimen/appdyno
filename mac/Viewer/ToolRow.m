@@ -8,7 +8,7 @@ static const double kRowLeast = 40, kRowInset = 7, kShowSeconds = 0.2, kTileSide
 
 /// A row's own mark.
 static NSString *symbolOf(NSString *name) {
-  NSDictionary *symbols = @{@"baseline": @"flag", @"compare": @"arrow.left.arrow.right", @"why": @"magnifyingglass", @"survey": @"square.stack.3d.up", @"flows": @"play", @"timeline": @"film", @"flight": @"clock.arrow.circlepath", @"dashboard": @"chart.bar.doc.horizontal", @"tools": @"arrow.down.circle", @"clients-preview": @"sparkles", @"update-check": @"arrow.clockwise", @"update": @"arrow.up.circle", @"path-on": @"terminal", @"path-off": @"terminal", @"pool-up": @"power", @"pool-down": @"stop.circle", @"pool-remove": @"trash", @"lanes": @"rectangle.split.3x1"};
+  NSDictionary *symbols = @{@"baseline": @"flag", @"compare": @"arrow.left.arrow.right", @"why": @"magnifyingglass", @"survey": @"square.stack.3d.up", @"flows": @"play", @"timeline": @"film", @"flight": @"clock.arrow.circlepath", @"measure": @"waveform.path.ecg", @"dashboard": @"chart.bar.doc.horizontal", @"tools": @"arrow.down.circle", @"clients-preview": @"sparkles", @"update-check": @"arrow.clockwise", @"update": @"arrow.up.circle", @"path-on": @"terminal", @"path-off": @"terminal", @"pool-up": @"power", @"pool-down": @"stop.circle", @"pool-remove": @"trash", @"lanes": @"rectangle.split.3x1"};
   return symbols[name] ?: @"gearshape";
 }
 
@@ -17,6 +17,8 @@ static NSString *symbolOf(NSString *name) {
 static NSString *sentenceOf(NSDictionary *run) {
   int code = [run[@"code"] intValue];
   NSString *name = run[@"name"], *verdict = run[@"verdict"];
+  // a measure around a person's own tests ends at Stop, with its page where it could write one
+  if ([run[@"stopped"] boolValue] && [name isEqual:@"measure"] && run[@"file"]) return @"Measured. Open shows what the app did.";
   if ([run[@"stopped"] boolValue]) return [name isEqual:@"flight"] ? @"Stopped, and what it held is saved." : @"Stopped";
   if ([verdict isEqual:@"unjudged"]) return @"Could not judge";
   if ([verdict isEqual:@"regression"]) return @"Regression found";

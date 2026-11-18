@@ -138,6 +138,15 @@ describe('the table of words', () => {
     expect(said.filter((w) => !known(w))).toEqual([]);
   });
 
+  it("has what Tools' Measure Around says", () => {
+    const said = [
+      'Measure Around',
+      'Watch the app while you run your own tests elsewhere, until you stop it.',
+      'Measured. Open shows what the app did.',
+    ];
+    expect(said.filter((w) => !known(w))).toEqual([]);
+  });
+
   it("has each question the app's sheet asks, and what may come of it, as the sheet says them", () => {
     const asked = [...Object.values(DATA_LOSS), ...Object.values(ASKED)].map((question) =>
       question('%@', '%@', '%@'),

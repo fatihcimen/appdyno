@@ -69,7 +69,7 @@ void MVCheckTools(MVHub *hub) {
   MVCheck(@"tools: its index stays, and takes the page to a section", MVFindControl(hub.room.window.contentView, @"index:0") != nil, nil);
   [tools chooseApp:@"com.example.app" folder:@"/flows"];
   [tools fillDevice:@{@"id": @"S", @"serial": @"S", @"name": @"A Simulator", @"kind": @"simulator"}];
-  for (NSString *name in @[@"baseline", @"compare", @"why", @"survey", @"flows", @"timeline", @"flight", @"dashboard", @"tools", @"clients-preview", @"update-check", @"update"]) {
+  for (NSString *name in @[@"baseline", @"compare", @"why", @"survey", @"flows", @"timeline", @"flight", @"measure", @"dashboard", @"tools", @"clients-preview", @"update-check", @"update"]) {
     NSDictionary *asked = clicked(hub, [@"run:" stringByAppendingString:name]);
     MVCheck([@"tools: a click runs " stringByAppendingString:name], [asked[@"do"] isEqual:@"run"] && [asked[@"name"] isEqual:name], asked.description);
   }
@@ -122,6 +122,15 @@ void MVCheckTools(MVHub *hub) {
   [hub pokeClick:@"open:timeline"];
   MVPump(0.1);
   MVCheck(@"tools: any other page waits for a click", [MVLastOpened() isEqual:@"/x/timeline.html"], MVLastOpened());
+  // a measure around a person's tests ends at their Stop: with its page that is its end, and without one only a stop
+  [hub showClients:@{@"run": @{@"name": @"measure", @"started": @YES, @"command": @"appdyno measure --until-stopped"}}];
+  [hub showClients:@{@"run": @{@"name": @"measure", @"code": @0, @"stopped": @YES, @"file": @"/x/measure/index.html"}}];
+  MVPump(0.1);
+  MVCheck(@"tools: a measure stopped with its page says it measured", says(hub, @"Measured. Open shows what the app did.") && !MVFindControl(hub.room.window.contentView, @"open:measure").hidden, wordsOf(hub));
+  [hub showClients:@{@"run": @{@"name": @"measure", @"started": @YES, @"command": @"appdyno measure --until-stopped"}}];
+  [hub showClients:@{@"run": @{@"name": @"measure", @"code": @0, @"stopped": @YES}}];
+  MVPump(0.1);
+  MVCheck(@"tools: and stopped with none, only that it stopped", !says(hub, @"Measured. Open shows what the app did.") && MVFindControl(hub.room.window.contentView, @"open:measure").hidden, wordsOf(hub));
   // a test run's page, its record beside it, opens on the run page
   NSString *runFolder = [NSTemporaryDirectory() stringByAppendingPathComponent:[NSString stringWithFormat:@"appdyno-tools-%d/My Flows/appdyno-artifacts", getpid()]];
   [NSFileManager.defaultManager createDirectoryAtPath:runFolder withIntermediateDirectories:YES attributes:nil error:NULL];

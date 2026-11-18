@@ -1,6 +1,7 @@
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { stateDir } from '@appdyno/core';
 import { paths } from '@appdyno/hub';
 import { assert, describe, expect, it, vi } from 'vitest';
 import { HUB_RUNS, HubRuns, againIn } from '../src/hub-run.js';
@@ -271,6 +272,25 @@ describe('what a person can run from the hub', () => {
       '--device',
       'S',
     ]);
+  });
+
+  it('measures around a person’s own tests until Stop, running none of them', () => {
+    const { measure } = HUB_RUNS;
+    assert(measure);
+    expect(measure({ app: 'a', device: 'emulator-5554' })).toEqual([
+      'measure',
+      '--app',
+      'a',
+      '--device',
+      'emulator-5554',
+      '--until-stopped',
+      '--dir',
+      expect.stringMatching(
+        new RegExp(`^${join(stateDir(), 'measures', 'emulator-5554-')}\\d{8}T\\d{9}Z$`),
+      ),
+    ]);
+    expect(measure({ app: 'a' })).toBeUndefined();
+    expect(measure({ app: 'a', device: '--app' })).toBeUndefined();
   });
 
   it('runs nothing that is not in its table, and says what was missing', async () => {

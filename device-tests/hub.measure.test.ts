@@ -1,0 +1,179 @@
+import { execFile } from 'node:child_process';
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { hubServices } from '../packages/appdyno/src/hub-services.js';
+import { viewerBinary, ViewerProcess, type ViewerMessage } from '../packages/core/src/index.js';
+import { Adb, androidProvider } from '../packages/driver-android/src/index.js';
+import { DEFAULT_POLICY, ServerContext } from '../packages/ops/src/index.js';
+import { runHub } from '../packages/hub/src/index.js';
+import { untilWithin } from './until.js';
+
+/**
+ * Tools' Measure Around in the hub's real window, kept off every screen, on the emulator APPDYNO_ANDROID_SERIAL names
+ * with the fixture installed and its test APK built: the device chosen in the sidebar, Start pressed by a real click,
+ * the fixture's own cases run by `am instrument` as a person runs their tests elsewhere, then Stop. The run's page is
+ * Open's, the app's log marks a span, and the cases had the device's UI automation: the one that takes it passed, and the
+ * row started no agent of appdyno's. The window's own agent, started for the device shown, idles with none open.
+ */
+const serial = process.env.APPDYNO_ANDROID_SERIAL ?? '';
+const APP = 'dev.appdyno.fixture';
+const ADB = new Adb().bin;
+const main = join(import.meta.dirname, '../packages/appdyno/dist/main.js');
+const RUN_MS = 300_000;
+const until = untilWithin(60_000);
+
+type Run = { name?: string; code?: number; text?: string; stopped?: boolean; file?: string };
+
+describe.runIf(serial)("the hub's Measure Around", () => {
+  const told: ViewerMessage[] = [];
+  const sent: Record<string, unknown>[] = [];
+  let link: ViewerProcess;
+  let done: Promise<number>;
+  let page = '';
+  const home = mkdtempSync(join(tmpdir(), 'appdyno-hub-measure-'));
+
+  const click = async (name: string) => {
+    told.length = 0;
+    link.send({ op: 'poke', clickOn: name });
+    const of = () => told.find((m) => m.op === 'clicked' && m.name === name);
+    await until(`a click on ${name}`, () => of() !== undefined);
+    expect(of(), name).toMatchObject({ found: true });
+  };
+  const runs = (from: number) =>
+    sent
+      .slice(from)
+      .map((m) => (m.run ?? {}) as Run)
+      .filter((r) => r.name === 'measure');
+  const agents = async () =>
+    (await new Adb().exec(serial, 'ps -A -o PID,ARGS'))
+      .split('\n')
+      .filter((l) => l.includes('dev.appdyno.agent.Main'));
+  /** Whether a UI automation is connected: an agent's, or a test's own. */
+  const automated = async () =>
+    (await new Adb().exec(serial, 'dumpsys accessibility')).includes('Ui Automation[');
+
+  beforeAll(async () => {
+    // an agent an earlier suite left idles with no UI automation open, but it is appdyno's: none is on the device
+    for (const line of await agents())
+      await new Adb().exec(serial, `kill ${line.trim().split(/\s+/, 1)[0] ?? ''}`);
+    const binary = await viewerBinary();
+    const policy = { ...DEFAULT_POLICY, devices: new RegExp(`^${serial}$`) };
+    const ctx = new ServerContext(policy, [androidProvider(new Adb(), {})]);
+    done = runHub(ctx, {
+      focus: false,
+      behind: true,
+      log: () => undefined,
+      services: hubServices({
+        home,
+        env: process.env,
+        mcpCommand: [process.execPath, main, 'mcp'],
+        policy,
+        doctor: () => Promise.resolve([]),
+      }),
+      viewer: () => {
+        link = new ViewerProcess(binary, ['--hub', '--behind', '--not-key']);
+        link.onMessage((m) => told.push(m));
+        const send = link.send.bind(link);
+        link.send = (m) => {
+          sent.push(m);
+          send(m);
+        };
+        return link;
+      },
+    });
+    await until('the hub', () => sent.some((m) => m.op === 'hub'));
+  }, 120_000);
+
+  afterAll(async () => {
+    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- unset where beforeAll failed
+    link?.send({ op: 'quit' });
+    await done;
+    if (page) rmSync(dirname(page), { recursive: true, force: true });
+    rmSync(home, { recursive: true, force: true });
+  }, 120_000);
+
+  it(
+    'measures around tests run elsewhere until Stop, adds nothing to the device, and opens the page',
+    async () => {
+      // the device a person last showed is the one Tools runs on
+      link.send({ op: 'poke', id: serial });
+      await until(
+        'the device live',
+        () => told.some((m) => m.op === 'first' && m.stage === serial),
+        120_000,
+      );
+      const left = Date.now();
+      link.send({ op: 'poke', place: 'Tools' });
+      link.send({ op: 'poke', fill: APP });
+      // a place shown ends the device's stream, and its agent lets go of the device's one UI automation
+      await until('the UI automation free', async () => !(await automated()), 60_000);
+      console.log(`the UI automation free ${Date.now() - left} ms after Tools was shown`);
+      const from = sent.length;
+      const before = await agents();
+      await click('run:measure');
+      await until(
+        'the measure under way',
+        () => runs(from).some((r) => r.text?.includes('measuring ')),
+        RUN_MS,
+      );
+      const during = await agents();
+      const tests = await new Promise<string>((resolve) => {
+        execFile(
+          ADB,
+          [
+            '-s',
+            serial,
+            'shell',
+            'am',
+            'instrument',
+            '-w',
+            '-r',
+            '-e',
+            'class',
+            `${APP}.WrappedCases`,
+            `${APP}.test/android.test.InstrumentationTestRunner`,
+          ],
+          { timeout: RUN_MS },
+          (_, out) => resolve(out),
+        );
+      });
+      const after = await agents();
+      await click('run:measure');
+      await until(
+        'the measure ended',
+        () => runs(from).some((r) => typeof r.code === 'number'),
+        RUN_MS,
+      );
+      const end = runs(from).find((r) => typeof r.code === 'number') ?? {};
+      const said = runs(from)
+        .map((r) => r.text ?? '')
+        .join('');
+      console.log(
+        `${said.slice(-3_000)}\n${tests.slice(-2_000)}\nagents before ${before.length}, during ${during.length}, after ${after.length}`,
+      );
+      expect(end, said).toMatchObject({
+        code: 0,
+        stopped: true,
+        file: expect.stringMatching(/\/measures\/.+\/index\.html$/) as unknown,
+      });
+      page = end.file ?? '';
+      expect(existsSync(page)).toBe(true);
+      // the window's own agent may be up, idle: the row starts none, and the case that takes UiAutomation had it
+      expect(
+        [...during, ...after].filter((a) => !before.includes(a)),
+        'an agent the row started',
+      ).toEqual([]);
+      expect(tests).toMatch(/test=test1Scroll\r?\nINSTRUMENTATION_STATUS_CODE: 0\r?\n/);
+      const measured = JSON.parse(readFileSync(join(dirname(page), 'measure.json'), 'utf8')) as {
+        spans: { id: string }[];
+        crashes: unknown[];
+      };
+      // no command of its own to read: the app's log marks it, and the crash is the run's
+      expect(measured.spans.map((s) => s.id)).toEqual(['fixture.second']);
+      expect(measured.crashes.length).toBe(1);
+    },
+    RUN_MS * 3,
+  );
+});
