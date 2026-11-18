@@ -1,4 +1,6 @@
 import { mkdtempSync } from 'node:fs';
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Client } from '@modelcontextprotocol/client';
@@ -17,6 +19,8 @@ import { untilWithin } from './until.js';
  * The Network pane and an agent on one capture, on a simulator (APPDYNO_NETPANE_SIM): the hub's real window kept off
  * every screen changes one rule by its fields while an agent, an MCP server of its own process as a client starts one,
  * adds another at the same moment. Neither change is lost, round after round, and the agent takes its rule out by its id.
+ * Then the fixture asks past the most a read lists, a server here refusing one in ten: the pane counts the whole, finds
+ * request 12 and what failed by the op, names the agent's rule as its, and the agent's stop says what ended with it.
  */
 const udid = process.env.APPDYNO_NETPANE_SIM ?? '';
 const APP = 'dev.appdyno.fixture';
@@ -24,6 +28,8 @@ const main = join(import.meta.dirname, '../packages/appdyno/dist/main.js');
 const ROUNDS = 50;
 const LIVE_MS = 180_000;
 const PERSON = 'w1.test/person';
+/** More requests than a read lists, the most it does being 200. */
+const MANY = 250;
 
 const until = untilWithin(30_000);
 const quiet = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -54,6 +60,33 @@ describe.runIf(udid)('the Network pane and an agent, changing rules at once', ()
       sent.filter((m) => m.op === 'network' && m.stage === udid && Array.isArray(m.rules)).at(-1)
         ?.rules as { rule: string }[] | undefined
     )?.map((r) => r.rule) ?? [];
+  /** What the pane was last told of the capture, with its requests. */
+  const lastTold = () =>
+    sent.filter((m) => m.op === 'network' && m.stage === udid && Array.isArray(m.entries)).at(-1) ??
+    {};
+  /** The window live in the hub, its Network pane shown, and a capture by the probe it started. */
+  const capturing = async () => {
+    const live = () => told.some((m) => m.op === 'first' && m.stage === udid);
+    for (let tries = 0; !live() && tries < 18; tries++) {
+      link.send({ op: 'poke', id: udid });
+      await quiet(10_000);
+    }
+    await until('the simulator live in the hub', live, LIVE_MS);
+    await ok('launch_app');
+    await click('tabNetwork');
+    await until('the ways it has', () =>
+      sent.some((m) => m.op === 'network' && Array.isArray(m.ways)),
+    );
+    const from = sent.length;
+    await click('networkGo');
+    await until(
+      'a capture by the probe',
+      () => sent.slice(from).some((m) => m.op === 'network' && m.capturing === 'probe'),
+      120_000,
+    );
+    // the device is the hub's: the agent shares it, as a second client does
+    expect((await mcp('use_device', { device: udid, share: true })).error).toBe(false);
+  };
 
   beforeAll(async () => {
     // a state of its own, which the agent's server is given too: the capture is one file both change
@@ -126,25 +159,7 @@ describe.runIf(udid)('the Network pane and an agent, changing rules at once', ()
   it(
     `loses neither the window's change nor the agent's in ${String(ROUNDS)} rounds`,
     async () => {
-      const live = () => told.some((m) => m.op === 'first' && m.stage === udid);
-      for (let tries = 0; !live() && tries < 18; tries++) {
-        link.send({ op: 'poke', id: udid });
-        await quiet(10_000);
-      }
-      await until('the simulator live in the hub', live, LIVE_MS);
-      await ok('launch_app');
-      await click('tabNetwork');
-      await until('the ways it has', () =>
-        sent.some((m) => m.op === 'network' && Array.isArray(m.ways)),
-      );
-      await click('networkGo');
-      await until(
-        'a capture by the probe',
-        () => sent.some((m) => m.op === 'network' && m.capturing === 'probe'),
-        120_000,
-      );
-      // the device is the hub's: the agent shares it, as a second client does
-      expect((await mcp('use_device', { device: udid, share: true })).error).toBe(false);
+      await capturing();
       await ok('capture_network', { action: 'mock', rules: [`${PERSON} status=200`] });
       await until("the person's rule in the pane", () => shown().length === 1);
       await click('networkShowRules');
@@ -179,8 +194,69 @@ describe.runIf(udid)('the Network pane and an agent, changing rules at once', ()
       }
       expect(lost).toEqual([]);
       expect(captures.read(udid)?.rules).toEqual([`"${PERSON}" status=${String(200 + ROUNDS)}`]);
-      await click('networkGo');
+      // a rule set from here is a command line's, which the pane's Stop would ask about first
+      await ok('capture_network', { action: 'stop' });
     },
     6 * LIVE_MS,
+  );
+
+  it(
+    `counts and finds past the latest the pane lists, in ${String(MANY)} requests`,
+    async () => {
+      let asked = 0;
+      // one in ten refused, as a busy feed's server does now and then
+      const web = createServer((_, res) => {
+        asked++;
+        res.statusCode = asked % 10 === 0 ? 500 : 200;
+        res.end('{"ok":true}');
+      });
+      await new Promise<void>((r) => web.listen(0, '127.0.0.1', r));
+      try {
+        await capturing();
+        const port = (web.address() as AddressInfo).port;
+        const added = await mcp('capture_network', {
+          action: 'mock',
+          rules: ['w2.test/never status=204'],
+          add: true,
+        });
+        expect(added.error, added.text).toBe(false);
+        await ok('open_link', { url: 'appdyno-fixture://open/network' });
+        await ok('type_text', {
+          selector: { id: 'url_input' },
+          text: `http://127.0.0.1:${String(port)}/feed`,
+          replace: true,
+        });
+        for (let i = 0; i < MANY; i++) await ok('tap_screen', { selector: { id: 'fetch' } });
+        const whole = () => lastTold().counts as { total: number; failed: number } | undefined;
+        await until(
+          `the whole of ${String(MANY)} counted`,
+          () => (whole()?.total ?? 0) >= MANY,
+          60_000,
+        );
+        const failed = Math.floor(asked / 10);
+        expect(whole()).toMatchObject({ total: asked, failed });
+        expect(lastTold().entries).toHaveLength(200);
+        // who made the rule, by the name the agent's client gave itself; nothing of the window's capture
+        expect(lastTold().rules).toEqual([expect.objectContaining({ by: 'netshared-test' })]);
+        expect(lastTold()).not.toHaveProperty('by');
+        // request 12, of the start of the run, found by the op as a person types its number
+        poke({ field: 'networkFilter', value: '#12' });
+        await until('request 12 found', () =>
+          ((lastTold().found as { id: number }[] | undefined) ?? []).some((e) => e.id === 12),
+        );
+        poke({ field: 'networkFilter', value: '' });
+        await click('networkFailed');
+        await until('what failed found', () => lastTold().matched === failed);
+        const found = (lastTold().found as { id: number; status: number }[] | undefined) ?? [];
+        expect(found.length).toBe(failed);
+        expect(found.every((e) => e.status === 500)).toBe(true);
+        await click('networkFailed');
+        const stopped = await mcp('capture_network', { action: 'stop' });
+        expect(stopped.text.split('\n')[0]).toBe('stopped; 1 rule ended with it');
+      } finally {
+        web.close();
+      }
+    },
+    4 * LIVE_MS,
   );
 });

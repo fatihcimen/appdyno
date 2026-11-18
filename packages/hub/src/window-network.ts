@@ -1,7 +1,7 @@
 import type { Device, ViewerControl, ViewerSaid, ViewerTold, WindowControl } from '@appdyno/core';
 import { captures, ruleId, type Policy } from '@appdyno/ops';
 import { paneCapture } from './window-network-capture.js';
-import { heldBy, RULE_MOVED, ruleControls } from './window-network-rules.js';
+import { heldBy, RULE_MOVED, ruleControls, type Named } from './window-network-rules.js';
 import { networkTools } from './window-network-tools.js';
 import type { WindowSession } from './controls.js';
 import type { windowSends } from './window-sends.js';
@@ -25,6 +25,8 @@ export function windowNetwork(
     measuring(): boolean;
     /** A change a recording writes, in turn with what it writes, as the same call of an agent's is. */
     inOrder?: <T>(work: () => Promise<T>) => Promise<T>;
+    /** What a client calls itself, as a person knows it. */
+    named?: Named;
   },
 ) {
   const { serial } = device;
@@ -42,13 +44,15 @@ export function windowNetwork(
       ? read(args)
       : o.inOrder(() => read(args));
 
-  const held = heldBy(serial, op);
+  const held = heldBy(serial, op, o.named);
   const capture = paneCapture(device, held, tell, answer, op, {
     wanted: () => wanted,
     recording: () => o.recording(),
     measuring: () => o.measuring(),
+    ...(o.named && { named: o.named }),
   });
   const tools = networkTools(device, policy, tell, answer, op);
+  const stamp = () => new Date().toISOString().slice(0, 19).replace(/[T:]/g, '-');
 
   /** Whether the capture holds the rule of that id now. */
   const holds = (id: unknown) =>
@@ -77,12 +81,19 @@ export function windowNetwork(
   };
   const controls = {
     networkStart: (m: ViewerControl<'networkStart'>) => capture.start(m.via, m.bodies),
-    networkStop: capture.stop,
+    // saved first, where a person asked, as its bodies end with it
+    networkStop: async ({ save }: ViewerControl<'networkStop'>) => {
+      const har = save ? tools.har(stamp()) : undefined;
+      const data = await capture.stop(har?.made);
+      if (har && data && !har.keep(data, 'Capture stopped. Saved to the Desktop'))
+        answer({ ok: true, text: 'Capture stopped' });
+    },
     networkRead: capture.read,
+    networkFind: ({ words, failed }: ViewerControl<'networkFind'>) => capture.find(words, failed),
     networkDetail: (m: ViewerControl<'networkDetail'>) => tools.detail(m.id, m.real),
     networkCurl: (m: ViewerControl<'networkCurl'>) => tools.curl(m.id, m.real),
     networkMockFrom: (m: ViewerControl<'networkMockFrom'>) => tools.mockFrom(m.id),
-    networkSave: () => tools.save(new Date().toISOString().slice(0, 19).replace(/[T:]/g, '-')),
+    networkSave: () => tools.save(stamp()),
     networkClear: capture.clear,
     ...ruleControls(serial, change, moved),
   };

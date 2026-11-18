@@ -1,0 +1,267 @@
+// The Network pane on a capture an agent shares: who made each rule, the speed and the capture; what failed and what a
+// person looks for, past the latest requests the list holds, by the op; the question a stop asks before it ends what
+// another set; and the list by time.
+#import "Place.h"
+#import "SelfTest.h"
+#import "WindowParts.h"
+#import "Words.h"
+
+static NSDictionary *request(NSInteger number, NSString *host, NSInteger status) {
+  return @{@"id": @(number),
+           @"method": @"GET",
+           @"url": [NSString stringWithFormat:@"https://%@/item/%ld", host, (long)number],
+           @"status": @(status),
+           @"ms": @(number)};
+}
+
+/// A probe's capture, as the parent tells it, with what else it says.
+static NSDictionary *capture(NSArray<NSDictionary *> *entries, NSDictionary *more) {
+  NSMutableDictionary *m = [@{@"op": @"network",
+                              @"capturing": @"probe",
+                              @"since": @1793000000000,
+                              @"bodies": @YES,
+                              @"throttle": @"full",
+                              @"rules": @[],
+                              @"entries": entries} mutableCopy];
+  [m addEntriesFromDictionary:more];
+  return m;
+}
+
+/// Pictures of the window, and of a sheet on it, in light and in dark, into the folder APPDYNO_NETPANE_LOOK names: a state
+/// to be judged by eye. With no folder named it does nothing.
+static void looks(MVWindow *window, NSString *name) {
+  NSString *folder = NSProcessInfo.processInfo.environment[@"APPDYNO_NETPANE_LOOK"];
+  if (!folder.length) return;
+  NSAppearance *was = window.nsWindow.appearance;
+  for (NSAppearanceName look in @[NSAppearanceNameAqua, NSAppearanceNameDarkAqua]) {
+    window.nsWindow.appearance = [NSAppearance appearanceNamed:look];
+    NSString *named = [NSString stringWithFormat:@"%@-%@", name, [look isEqual:NSAppearanceNameAqua] ? @"light" : @"dark"];
+    MVLook(window, named);
+    NSWindow *sheet = window.nsWindow.attachedSheet;
+    if (sheet) MVWriteWindow(sheet, [folder stringByAppendingPathComponent:[named stringByAppendingString:@"-sheet.png"]]);
+  }
+  window.nsWindow.appearance = was;
+}
+
+static NSString *keys(MVNetworkPane *pane) {
+  return [[pane.rows valueForKey:@"key"] componentsJoinedByString:@" "];
+}
+
+/// The words of a sheet's buttons that have not the room for them, as `words (has of needs)`.
+static NSString *cutButtons(NSWindow *sheet) {
+  NSMutableArray<NSString *> *cut = [NSMutableArray array];
+  NSMutableArray<NSView *> *views = [NSMutableArray arrayWithObject:sheet.contentView];
+  while (views.count) {
+    NSView *view = views.lastObject;
+    [views removeLastObject];
+    [views addObjectsFromArray:view.subviews];
+    if ([view isKindOfClass:NSButton.class] && ((NSButton *)view).title.length && view.intrinsicContentSize.width > NSWidth(view.frame) + 1) [cut addObject:[NSString stringWithFormat:@"%@ (%.0f of %.0f)", ((NSButton *)view).title, NSWidth(view.frame), view.intrinsicContentSize.width]];
+  }
+  return [cut componentsJoinedByString:@", "];
+}
+
+/// The sheet Stop opened, its words and its buttons; ended with the button at `answer`, or left where none.
+static NSArray<NSString *> *sheetSays(MVWindow *window, NSModalResponse answer, NSString *_Nullable *_Nullable cut) {
+  NSWindow *sheet = window.nsWindow.attachedSheet;
+  if (!sheet) return @[];
+  NSMutableArray<NSString *> *says = [NSMutableArray array];
+  NSMutableArray<NSView *> *views = [NSMutableArray arrayWithObject:sheet.contentView];
+  while (views.count) {
+    NSView *view = views.firstObject;
+    [views removeObjectAtIndex:0];
+    [views addObjectsFromArray:view.subviews];
+    if (view.isHiddenOrHasHiddenAncestor) continue;
+    if ([view isKindOfClass:NSTextField.class] && ((NSTextField *)view).stringValue.length) [says addObject:((NSTextField *)view).stringValue];
+    if ([view isKindOfClass:NSButton.class] && ((NSButton *)view).title.length) [says addObject:[@"button: " stringByAppendingString:((NSButton *)view).title]];
+  }
+  if (cut) *cut = cutButtons(sheet);
+  if (answer) [window.nsWindow endSheet:sheet returnCode:answer];
+  MVPump(0.1);
+  return says;
+}
+
+/// Who made each rule, set the speed and started the capture, said where it was not this window.
+static void checkMakers(MVWindow *window, MVNetworkPane *pane) {
+  NSArray<NSDictionary *> *rules = @[@{@"rule": @"\"a.test/pay\" status=503",
+                                       @"id": @"aa1111",
+                                       @"hits": @2,
+                                       @"by": @"Acme Agent",
+                                       @"fields": @{@"host": @"a.test", @"path": @"/pay", @"status": @"503"}},
+                                     @{@"rule": @"\"a.test/feed\" fail=offline",
+                                       @"id": @"bb2222",
+                                       @"hits": @0,
+                                       @"fields": @{@"host": @"a.test", @"path": @"/feed", @"fail": @"offline"}},
+                                     @{@"rule": @"\"a.test/me\" status=401",
+                                       @"id": @"cc3333",
+                                       @"hits": @1,
+                                       @"by": @"cli",
+                                       @"off": @YES,
+                                       @"fields": @{@"host": @"a.test", @"path": @"/me", @"status": @"401"}}];
+  NSDictionary *told = capture(@[], @{@"by": @"Acme Agent", @"throttle": @"3g", @"throttleBy": @"Acme Agent", @"rules": rules});
+  [pane show:told];
+  NSArray<NSString *> *says = pane.rules.says;
+  NSTextField *state = [pane valueForKey:@"_state"];
+  NSView *tortoise = [pane valueForKey:@"_tortoise"];
+  MVCheck(@"makers: a rule says who made it under its sentence, a client's and a command line's, and nothing for the window's own", says.count == 3 && [says[0] hasSuffix:@"took 2 requests · by Acme Agent"] && [says[1] hasSuffix:@"took 0 requests"] && [says[2] hasSuffix:@"Off · took 1 request · by cli"], [says componentsJoinedByString:@" | "]);
+  MVCheck(@"makers: the capture's row and the mark of a slowed network say who started it and who slowed it", [state.toolTip isEqual:@"Started by Acme Agent"] && [tortoise.toolTip isEqual:@"Slowed by Acme Agent"], [NSString stringWithFormat:@"%@ | %@", state.toolTip, tortoise.toolTip]);
+  MVSegments *sections = [pane valueForKey:@"_sections"];
+  sections.chosen = 1;
+  sections.onChoose(1);
+  looks(window, @"makers");
+  MVTestTurkish(YES);
+  [pane show:told];
+  NSArray<NSString *> *turkish = pane.rules.says;
+  // the line under each rule's sentence has the room for its words, at the Inspector's width
+  NSMutableArray<NSString *> *cut = [NSMutableArray array];
+  [window.nsWindow layoutIfNeeded];
+  looks(window, @"makers-tr");
+  for (NSView *row in [[pane.rules valueForKey:@"_rows"] arrangedSubviews])
+    for (NSView *part in row.subviews)
+      if ([part isKindOfClass:NSStackView.class])
+        for (NSTextField *line in ((NSStackView *)part).arrangedSubviews)
+          if ([line.stringValue containsString:@"·"] && [line.cell cellSizeForBounds:NSMakeRect(0, 0, 10000, 100)].width > NSWidth(line.frame) + 1) [cut addObject:line.stringValue];
+  sections.chosen = 0;
+  sections.onChoose(0);
+  MVCheck(@"makers: and in Turkish, whole", [turkish[0] hasSuffix:@"2 istek aldı · Acme Agent tarafından"] && [turkish[2] hasSuffix:@"Kapalı · 1 istek aldı · cli tarafından"] && [state.toolTip isEqual:@"Acme Agent başlattı"] && !cut.count, [[turkish arrayByAddingObjectsFromArray:cut] componentsJoinedByString:@" | "]);
+  MVTestTurkish(NO);
+  [pane show:capture(@[], @{})];
+  MVCheck(@"makers: a capture this window started and slowed says nothing of it", !state.toolTip && [tortoise.toolTip isEqual:MVWord(@"The app's network is slowed")], state.toolTip);
+}
+
+/// What failed and what a person looks for: counted over the whole capture, and asked of the op past the latest.
+static void checkWhole(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent) {
+  NSMutableArray<NSDictionary *> *latest = [NSMutableArray array];
+  for (NSInteger i = 2800; i < 3000; i++) [latest addObject:request(i, i % 2 ? @"a.test" : @"b.test", i == 2990 ? 500 : 200)];
+  NSDictionary *counts = @{@"total": @3000,
+                           @"failed": @14,
+                           @"hosts": @{@"a.test": @[@1500, @9], @"b.test": @[@1500, @5]}};
+  [pane show:capture(latest, @{@"total": @3000,
+                               @"counts": counts})];
+  NSButton *failed = MVFindControl(pane, @"networkFailed");
+  NSArray<MVRow *> *heads = [[[pane valueForKey:@"_list"] rows] filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"header == YES"]];
+  MVCheck(@"whole: what failed is counted over the whole capture, and each host's heading counts all of its own", [failed.accessibilityLabel hasSuffix:@", 14"] && heads.count == 2 && heads[0].count == 1500 && heads[0].failed == 5 && heads[1].failed == 9 && [pane.note isEqual:@"Showing the latest 200 of 3,000 requests"], [NSString stringWithFormat:@"%@ | %lu", failed.accessibilityLabel, (unsigned long)heads.firstObject.count]);
+  [sent removeAllObjects];
+  pane.filter.words = @"item/12";
+  MVCheck(@"whole: words are not asked of the op while a person types", !sent.count, sent.description);
+  MVPump(0.45);
+  NSDictionary *asked = @{@"op": @"control", @"name": @"networkFind", @"words": @"item/12"};
+  MVCheck(@"whole: once typing stops, the op is asked for them past the latest", sent.count == 1 && [sent[0] isEqual:asked], sent.description);
+  [pane show:capture(latest, @{@"total": @3000,
+                               @"counts": counts,
+                               @"found": @[request(12, @"a.test", 500)],
+                               @"matched": @14})];
+  MVCheck(@"whole: request 12 of the start of the run stands in the list, and the note says how many of the whole match", [keys(pane) isEqual:@"12"] && [pane.note isEqual:@"14 of 3,000 match"], [NSString stringWithFormat:@"%@ | %@", keys(pane), pane.note]);
+  MVTestTurkish(YES);
+  [pane show:capture(latest, @{@"total": @3000,
+                               @"counts": counts,
+                               @"found": @[request(12, @"a.test", 500)],
+                               @"matched": @14})];
+  MVCheck(@"whole: and in Turkish", [pane.note isEqual:@"3.000 istekten 14 tanesi eşleşiyor"], pane.note);
+  MVTestTurkish(NO);
+  [sent removeAllObjects];
+  pane.filter.words = @"";
+  [window pokeClick:@"networkFailed"];
+  MVPump(0.45);
+  MVCheck(@"whole: the scope of what failed is asked of the op alone", sent.count == 1 && [sent[0] isEqual:(@{@"op": @"control",
+                                                                                                              @"name": @"networkFind",
+                                                                                                              @"failed": @YES})],
+          sent.description);
+  [pane show:capture(latest, @{@"total": @3000,
+                               @"counts": counts,
+                               @"found": @[request(12, @"a.test", 500), request(402, @"b.test", 503)],
+                               @"matched": @14})];
+  MVCheck(@"whole: what failed stands flat by when it began, the oldest first", [keys(pane) isEqual:@"12 402 2990"] && [pane.note isEqual:@"14 of 3,000 match"], keys(pane));
+  [sent removeAllObjects];
+  [window pokeClick:@"networkFailed"];
+  MVPump(0.45);
+  MVCheck(@"whole: and the op is told when nothing is looked for", sent.count == 1 && [sent[0] isEqual:(@{@"op": @"control", @"name": @"networkFind"})], sent.description);
+  [pane show:capture(latest, @{@"total": @3000,
+                               @"counts": counts})];
+  looks(window, @"whole");
+}
+
+/// The list by when each request began, from the pane's own menu; and back under its hosts.
+static void checkByTime(MVWindow *window, MVNetworkPane *pane) {
+  [pane show:capture(@[request(1, @"a.test", 200), request(2, @"b.test", 200), request(3, @"a.test", 200)], @{})];
+  MVList *list = [pane valueForKey:@"_list"];
+  MVCheck(@"time: the list stands under its hosts unless a person chooses otherwise", [[list.rows valueForKey:@"header"] containsObject:@YES] && [keys(pane) isEqual:@"1 3 2"], keys(pane));
+  [pane choose:@"networkByTime"];
+  NSMenu *menu = [pane valueForKey:@"_menu"];
+  NSMenuItem *byTime = menu.itemArray[[menu indexOfItemWithTitle:MVWord(@"By Time")]];
+  BOOL offered = [(id<NSMenuItemValidation>)pane validateMenuItem:byTime];
+  MVCheck(@"time: By Time is flat, the oldest first and the newest last, and the menu says it is chosen", ![[list.rows valueForKey:@"header"] containsObject:@YES] && [keys(pane) isEqual:@"1 2 3"] && byTime.state == NSControlStateValueOn && offered, keys(pane));
+  [pane show:capture(@[request(1, @"a.test", 200), request(2, @"b.test", 200), request(3, @"a.test", 200), request(4, @"b.test", 200)], @{})];
+  looks(window, @"by-time");
+  MVCheck(@"time: what comes after stands last", [keys(pane) isEqual:@"1 2 3 4"], keys(pane));
+  [pane choose:@"networkByHost"];
+  MVCheck(@"time: By Host puts them back under their hosts", [keys(pane) isEqual:@"1 3 2 4"], keys(pane));
+}
+
+/// Stop asks first where it ends rules, a speed or another's capture; and as a window closes on what it did not make.
+static void checkStop(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent) {
+  NSArray<NSDictionary *> *rules = @[@{@"rule": @"\"a.test/pay\" status=503",
+                                       @"id": @"aa1111",
+                                       @"hits": @0,
+                                       @"by": @"Acme Agent"},
+                                     @{@"rule": @"\"a.test/me\" status=401",
+                                       @"id": @"cc3333",
+                                       @"hits": @0,
+                                       @"by": @"Acme Agent"}];
+  NSDictionary *held = capture(@[request(1, @"a.test", 200)], @{@"rules": rules, @"throttle": @"3g", @"throttleBy": @"Acme Agent"});
+  NSDictionary *stop = @{@"op": @"control", @"name": @"networkStop"};
+  for (NSNumber *turkish in @[@NO, @YES]) {
+    MVTestTurkish(turkish.boolValue);
+    [pane show:held];
+    [sent removeAllObjects];
+    [window pokeClick:@"networkGo"];
+    MVPump(0.2);
+    looks(window, turkish.boolValue ? @"stop-tr" : @"stop");
+    NSString *cut = nil;
+    NSArray<NSString *> *says = sheetSays(window, NSAlertThirdButtonReturn, &cut);
+    NSString *question = turkish.boolValue ? @"Durdurmak bunları da bitirir: 2 kural ve 3G. Önce HAR kaydedilsin mi?" : @"Stops 2 rules and 3G. Save HAR first?";
+    NSArray<NSString *> *buttons = @[[@"button: " stringByAppendingString:MVWord(@"Save and Stop")], [@"button: " stringByAppendingString:MVWord(@"Stop")], [@"button: " stringByAppendingString:MVWord(@"Cancel")]];
+    MVCheck([NSString stringWithFormat:@"stop: with an agent's two rules and 3G on, Stop asks first, with Save and Stop, Stop and Cancel, whole, in %@", turkish.boolValue ? @"Turkish" : @"English"], [says containsObject:question] && [[NSSet setWithArray:buttons] isSubsetOfSet:[NSSet setWithArray:says]] && !cut.length, [NSString stringWithFormat:@"%@ | %@", [says componentsJoinedByString:@" | "], cut]);
+    MVCheck([NSString stringWithFormat:@"stop: Cancel leaves it running, and the button to press again, in %@", turkish.boolValue ? @"Turkish" : @"English"], !sent.count && ((NSButton *)[pane valueForKey:@"_go"]).enabled, sent.description);
+  }
+  MVTestTurkish(NO);
+  [window pokeClick:@"networkGo"];
+  MVPump(0.2);
+  sheetSays(window, NSAlertFirstButtonReturn, nil);
+  MVCheck(@"stop: Save and Stop asks for one stop that saves first", [sent.lastObject isEqual:(@{@"op": @"control",
+                                                                                                 @"name": @"networkStop",
+                                                                                                 @"save": @YES})],
+          sent.description);
+  [pane show:@{@"op": @"answer",
+               @"ok": @YES,
+               @"text": @"Capture stopped. Saved to the Desktop"}];
+  [pane show:capture(@[], @{@"by": @"Acme Agent"})];
+  [sent removeAllObjects];
+  [window pokeClick:@"networkGo"];
+  MVPump(0.2);
+  NSArray<NSString *> *another = sheetSays(window, NSAlertSecondButtonReturn, nil);
+  MVCheck(@"stop: a capture another started asks too, by its name, and Stop stops it", [another containsObject:@"Stops the capture Acme Agent started. Save HAR first?"] && [sent.lastObject isEqual:stop], [another componentsJoinedByString:@" | "]);
+  [pane show:@{@"op": @"answer",
+               @"ok": @YES,
+               @"text": @"Capture stopped"}];
+  // closing: a capture this window started asks only where it holds what another set
+  [pane show:capture(@[], @{@"rules": @[rules[0]]})];
+  [sent removeAllObjects];
+  BOOL closes = [pane closes];
+  NSArray<NSString *> *closing = sheetSays(window, NSAlertThirdButtonReturn, nil);
+  [pane show:capture(@[], @{@"rules": @[@{@"rule": @"\"a.test/me\" status=401",
+                                          @"id": @"cc3333",
+                                          @"hits": @0}],
+                            @"throttle": @"edge"})];
+  BOOL own = [pane closes];
+  [pane show:capture(@[], @{@"by": @"Acme Agent", @"rules": rules})];
+  BOOL theirs = [pane closes];
+  MVCheck(@"close: a window that started a capture holding an agent's rule asks before it closes, and Cancel keeps it open; its own rules and another's capture close at once", !closes && [closing containsObject:@"Stops 1 rule. Save HAR first?"] && own && theirs && !sent.count && !window.nsWindow.attachedSheet, [NSString stringWithFormat:@"%d %d %d %@", closes, own, theirs, [closing componentsJoinedByString:@" | "]]);
+  [pane show:capture(@[], @{})];
+}
+
+void MVCheckNetworkShared(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent) {
+  checkMakers(window, pane);
+  checkWhole(window, pane, sent);
+  checkByTime(window, pane);
+  checkStop(window, pane, sent);
+}

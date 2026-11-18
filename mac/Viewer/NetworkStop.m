@@ -1,0 +1,69 @@
+// The question the Network pane asks before a stop ends what a person may not mean to lose: the rules and the speed the
+// capture holds, an agent's as much as theirs, or a capture another started. Asked once, in a sheet, with Save and Stop,
+// Stop and Cancel; and as the window closes, where closing ends a capture it started that holds what it did not make.
+#import "NetworkPane.h"
+#import "Place.h"
+#import "Words.h"
+
+static NSString *const kSheet = @"networkStop";
+
+@implementation MVNetworkPane (Stop)
+
+/// What a stop ends beside the capture, as a person reads it: its rules and its speed; nil where it holds neither.
+- (nullable NSString *)ends {
+  NSMutableArray<NSString *> *parts = [NSMutableArray array];
+  NSUInteger rules = _rules.count;
+  if (rules) [parts addObject:MVFormat(rules == 1 ? @"%@ rule" : @"%@ rules", @[MVCount(rules)])];
+  if (_throttle.indexOfSelectedItem > 0) [parts addObject:_throttle.titleOfSelectedItem];
+  return parts.count == 2 ? MVFormat(@"%@ and %@", parts) : parts.firstObject;
+}
+
+- (void)askStop {
+  [self ask:NO];
+}
+
+/// The window may close at once unless closing ends a capture it started, holding a rule or a speed another set: then
+/// the question is asked, and the window closes once the stop it chose is answered.
+- (BOOL)closes {
+  BOOL others = _othersRules || (_throttleBy && _throttle.indexOfSelectedItem > 0);
+  if (_closing || !_capturing || _capturedBy || !others) return YES;
+  [self ask:YES];
+  return NO;
+}
+
+/// Asked where a stop ends rules, a speed or another's capture, and on a window that closes; otherwise stopped at once.
+- (void)ask:(BOOL)closing {
+  NSString *ends = self.ends;
+  if (!closing && !ends && !_capturedBy) return [self stop:NO closing:NO];
+  NSWindow *window = self.window;
+  if (!window || [window.attachedSheet.identifier isEqual:kSheet]) return;
+  // a HAR holds the requests a capture lists: one that only counts has none to keep
+  BOOL saves = [@[@"probe", @"proxy"] containsObject:_capturing ?: @""];
+  NSString *stops = ends ? MVFormat(@"Stops %@.", @[ends]) : MVFormat(@"Stops the capture %@ started.", @[_capturedBy ?: @""]);
+  NSAlert *alert = [NSAlert new];
+  alert.messageText = saves ? [NSString stringWithFormat:@"%@ %@", stops, MVWord(@"Save HAR first?")] : stops;
+  if (ends && _capturedBy) alert.informativeText = MVFormat(@"%@ started this capture.", @[_capturedBy]);
+  if (saves) [alert addButtonWithTitle:MVWord(@"Save and Stop")].identifier = @"networkSaveStop";
+  [alert addButtonWithTitle:MVWord(@"Stop")].identifier = @"networkStopNow";
+  NSButton *cancel = [alert addButtonWithTitle:MVWord(@"Cancel")];
+  cancel.identifier = @"networkStopCancel";
+  cancel.keyEquivalent = @"\033";
+  alert.window.identifier = kSheet;
+  __weak MVNetworkPane *weak = self;
+  [alert beginSheetModalForWindow:window
+                completionHandler:^(NSModalResponse answer) {
+                  NSModalResponse stop = saves ? NSAlertSecondButtonReturn : NSAlertFirstButtonReturn;
+                  if (saves && answer == NSAlertFirstButtonReturn) [weak stop:YES closing:closing];
+                  else if (answer == stop) [weak stop:NO closing:closing];
+                }];
+}
+
+/// The capture ended by the parent, saved as a HAR first where a person chose so.
+- (void)stop:(BOOL)save closing:(BOOL)closing {
+  _go.enabled = NO;
+  _closing = closing;
+  [self foot:@{@"sending": MVWord(@"Stopping the capture")}];
+  MVPaneSend(self, save ? @{@"op": @"control", @"name": @"networkStop", @"save": @YES} : @{@"op": @"control", @"name": @"networkStop"});
+}
+
+@end

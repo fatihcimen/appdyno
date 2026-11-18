@@ -39,7 +39,20 @@ NS_ASSUME_NONNULL_BEGIN
   BOOL _wasProbe;
   NSUInteger _total, _answered;
   NSDate *_since, *_stopped;
-  NSArray<NSDictionary *> *_entries;
+  /// What the list holds: the requests told, and those a search found past them. And how many of those told ended.
+  NSArray<NSDictionary *> *_entries, *_told, *_found;
+  NSUInteger _latest;
+  /// How many match of the whole where the op was asked all a person's words, and the whole counted, each host's too.
+  NSNumber *_matched;
+  NSDictionary *_counts;
+  /// Who started the capture and who set its speed, where not this window; whether a rule is another's.
+  NSString *_capturedBy, *_throttleBy;
+  BOOL _othersRules;
+  /// The list flat by when each request began; a stop asked for as the window closes, which closes it once answered.
+  BOOL _byTime, _closing;
+  /// What was last asked of the op for a person's words, and the wait after their last key.
+  NSString *_soughtKey;
+  NSTimer *_seeking;
 }
 @end
 
@@ -85,6 +98,14 @@ NSString *_Nullable MVNetworkUnseenLine(NSDictionary *unseen);
 /// A button of the detail's head; and the request chosen opened to the whole pane, or back.
 - (void)detailAct:(NSString *)name;
 - (void)openFull:(BOOL)full;
+@end
+
+/// What a person looks for past the latest the list holds, asked of the op once they stop typing; the requests told
+/// and those found, once each; and what the note says of how many match.
+@interface MVNetworkPane (Finds)
+- (void)seek;
+- (void)join;
+- (nullable NSString *)cutSays:(NSUInteger)shown narrowed:(BOOL)narrowed;
 @end
 
 /// What the pane says and offers, from what it was last told; and the time gone, kept only while it is looked at.

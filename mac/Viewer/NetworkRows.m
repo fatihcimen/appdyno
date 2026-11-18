@@ -130,7 +130,7 @@ static NSString *hostOf(MVRow *row) {
   return url.port ? [NSString stringWithFormat:@"%@:%@", url.host, url.port] : url.host;
 }
 
-NSArray<MVRow *> *MVNetworkGrouped(NSArray<MVRow *> *rows, NSSet<NSString *> *_Nullable closed) {
+NSArray<MVRow *> *MVNetworkGrouped(NSArray<MVRow *> *rows, NSSet<NSString *> *_Nullable closed, NSDictionary *_Nullable whole) {
   NSMutableArray<NSString *> *hosts = [NSMutableArray array];
   NSMutableDictionary<NSString *, NSMutableArray<MVRow *> *> *under = [NSMutableDictionary dictionary];
   NSMutableArray<MVRow *> *out = [NSMutableArray array];
@@ -153,8 +153,10 @@ NSArray<MVRow *> *MVNetworkGrouped(NSArray<MVRow *> *rows, NSSet<NSString *> *_N
     head.key = [@"host " stringByAppendingString:host];
     head.line = colon.location == NSNotFound ? host : [host substringToIndex:colon.location];
     head.ends = colon.location == NSNotFound ? nil : [host substringFromIndex:colon.location];
-    head.count = under[host].count;
-    head.failed = [under[host] filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"bad == YES"]].count;
+    // the whole capture's, where the list is the latest of it; else those it holds
+    NSArray *all = [whole[host] isKindOfClass:NSArray.class] && [whole[host] count] == 2 ? whole[host] : nil;
+    head.count = all ? [all[0] unsignedIntegerValue] : under[host].count;
+    head.failed = all ? [all[1] unsignedIntegerValue] : [under[host] filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"bad == YES"]].count;
     head.closed = [closed containsObject:host];
     head.finds = host;
     NSString *counted = MVFormat(head.count == 1 ? @"%@ request" : @"%@ requests", @[MVCount(head.count)]);

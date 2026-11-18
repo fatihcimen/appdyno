@@ -1,6 +1,6 @@
-import type { Device, NetworkPath, NetworkVia, ViewerTold } from '@appdyno/core';
-import { captures } from '@appdyno/ops';
-import type { heldBy } from './window-network-rules.js';
+import type { Device, NetworkEntry, NetworkPath, NetworkVia, ViewerTold } from '@appdyno/core';
+import { captures, wentWrong } from '@appdyno/ops';
+import { madeBy, type heldBy, type Named } from './window-network-rules.js';
 import { frontApp } from './controls.js';
 import type { windowSends } from './window-sends.js';
 
@@ -34,6 +34,24 @@ const numbered = (data: Record<string, unknown>) =>
     id: typeof e.id === 'number' ? e.id : Number(data.dropped ?? 0) + i,
   }));
 
+/**
+ * What the op is asked for a person's words, past the latest the list holds: `#12` is that request, a status or a class
+ * of one is its status, and the first other word a part of its address. `exact` where that is all the words say.
+ */
+export function soughtOf(words: string) {
+  const asked: { id?: number; status?: string; contains?: string } = {};
+  let exact = true;
+  for (const word of words.trim().split(/\s+/).filter(Boolean)) {
+    const id = /^#(\d+)$/.exec(word)?.[1];
+    if (id !== undefined && asked.id === undefined) asked.id = Number(id);
+    else if (/^[1-5](\d\d|xx)$/i.test(word) && asked.status === undefined)
+      asked.status = word.toLowerCase();
+    else if (asked.contains === undefined) asked.contains = word;
+    else exact = false;
+  }
+  return { asked, exact };
+}
+
 /** What a device can see, read from it alone: listing them opens no session, and starts no agent. */
 async function waysOf(device: Device) {
   const own: NetworkPath[] = (await device.network?.paths().catch(() => [])) ?? [];
@@ -62,21 +80,52 @@ export function paneCapture(
   tell: (m: ViewerTold<'network'>) => void,
   answer: (m: Record<string, unknown>) => void,
   op: (args: Record<string, unknown>) => Promise<Called>,
-  o: { wanted(): boolean; recording(): boolean; measuring(): boolean },
+  o: { wanted(): boolean; recording(): boolean; measuring(): boolean; named?: Named },
 ) {
   const { serial } = device;
   let ours = false;
   let reading = false;
+  /** A read asked for while one was under way: it runs once that one ends, with what was asked meanwhile. */
+  let again = false;
+  /** What a person looks for, by words or by what failed, which the op is asked for past the latest. */
+  let sought: { words?: string; failed?: boolean } = {};
   /** The last request a person cleared the list to: a read gives what came after it. */
   let cleared: number | undefined;
   let looking: NodeJS.Timeout | undefined;
 
   const ways = () => waysOf(device);
 
+  /**
+   * What a person's words or the scope of what failed find of the whole capture, by the op: the latest of them, past
+   * those the list holds, and how many match where the op was asked all the words say. None while neither is on.
+   */
+  const finding = async (data: Record<string, unknown>) => {
+    const { words, failed } = sought;
+    const counts = data.counts as { failed?: number } | undefined;
+    if (!words)
+      return failed
+        ? { found: (data.failing as unknown[] | undefined) ?? [], matched: counts?.failed }
+        : {};
+    const { asked, exact } = soughtOf(words);
+    const { data: hit } = await op({
+      action: 'read',
+      ...asked,
+      ...(cleared !== undefined && { after: cleared }),
+    });
+    const listed = (hit?.entries as NetworkEntry[] | undefined) ?? [];
+    const found = listed.filter((e) => typeof e.id === 'number' && (!failed || wentWrong(e)));
+    const all = asked.id === undefined ? Number(hit?.dropped ?? 0) + listed.length : listed.length;
+    return { found, ...(exact && !failed && { matched: all }) };
+  };
+
   /** What the capture has seen so far, by the op an agent reads it with. */
   const read = async () => {
     const c = captures.read(serial);
-    if (!c || reading) return;
+    if (!c) return;
+    if (reading) {
+      again = true;
+      return;
+    }
     reading = true;
     try {
       const { answer: said, data } = await op({
@@ -90,6 +139,7 @@ export function paneCapture(
       // what is still under way stands with the rest, each by its own id
       const entries = [...numbered(data), ...((data.inFlight as unknown[] | undefined) ?? [])];
       const note = c.via === 'packets' && !entries.length ? PACKETS_LATER : data.note;
+      const by = madeBy(c.by, o.named);
       tell({
         capturing: c.via,
         since: c.since,
@@ -98,10 +148,17 @@ export function paneCapture(
         total: totalOf(data),
         ...(note ? { note } : {}),
         ...(data.unseen ? { unseen: data.unseen } : {}),
+        ...(data.counts ? { counts: data.counts } : {}),
+        ...(by && { by }),
+        ...(await finding(data)),
         ...(c.via === 'probe' ? await held.now() : {}),
       });
     } finally {
       reading = false;
+    }
+    if (again) {
+      again = false;
+      await read();
     }
   };
 
@@ -145,23 +202,29 @@ export function paneCapture(
     await look();
   };
 
-  const stop = async () => {
+  /** The capture ended, and with `save` written as a HAR there first, as its bodies end with it: what the op said. */
+  const stop = async (save?: string) => {
     const was = captures.read(serial);
-    const { answer: said, data } = await op({ action: 'stop' });
+    const { answer: said, data } = await op({
+      action: 'stop',
+      ...(save && { save, overwrite: true }),
+    });
     ours = false;
     if (!data) {
       answer(said);
-      return;
+      return undefined;
     }
-    answer({ ok: true, text: 'Capture stopped' });
+    if (!save) answer({ ok: true, text: 'Capture stopped' });
     tell({
       capturing: false,
       ...(was && { was: was.via }),
       entries: numbered(data),
       total: totalOf(data),
+      ...(data.counts ? { counts: data.counts } : {}),
       ...(data.note ? { note: data.note } : {}),
       ...(await ways()),
     });
+    return data;
   };
 
   /** The list emptied for a person: what the capture holds stays, and a read gives what comes after. */
@@ -178,6 +241,11 @@ export function paneCapture(
     start,
     stop,
     clear,
+    /** What a person now looks for: the list is read again for it at once. */
+    find: (words: string | undefined, failed: boolean | undefined) => {
+      sought = { ...(words?.trim() && { words }), ...(failed && { failed }) };
+      return read();
+    },
     /** The probe's requests are read no more: the pane hid, or the window closed. */
     quiet: () => clearInterval(looking),
     /** Whether this window started the capture there is, which it stops as it closes. */

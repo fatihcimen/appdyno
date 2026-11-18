@@ -8,10 +8,12 @@ static const double kDetailHeight = 236, kListLeast = 96, kDetailLeast = 150;
 @implementation MVNetworkPane (Shows)
 
 /// The rows a person's words leave: each word in a row's method and address, in its figures or in how it stands, in any
-/// case and with or without the marks on a letter; and with the scope on, only what failed.
+/// case and with or without the marks on a letter; and with the scope on, only what failed. What failed is counted over
+/// the whole capture where the parent counted it.
 - (void)listRows {
   NSArray<NSString *> *words = [MVFolded(_filter.words) componentsSeparatedByCharactersInSet:NSCharacterSet.whitespaceCharacterSet];
-  _filter.failed = [_allRows filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"bad == YES"]].count;
+  NSNumber *failed = [_counts[@"failed"] isKindOfClass:NSNumber.class] ? _counts[@"failed"] : nil;
+  _filter.failed = failed ? failed.unsignedIntegerValue : [_allRows filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"bad == YES"]].count;
   BOOL scoped = _filter.failedOnly, narrowed = scoped || _filter.words.length;
   NSArray<MVRow *> *left = [_allRows filteredArrayUsingPredicate:[NSPredicate predicateWithBlock:^BOOL(MVRow *row, __unused NSDictionary *bindings) {
                                        if (scoped && !row.bad) return NO;
@@ -20,13 +22,23 @@ static const double kDetailHeight = 236, kListLeast = 96, kDetailLeast = 150;
                                          if (word.length && ![all containsString:word]) return NO;
                                        return YES;
                                      }]];
+  _cutSays = [self cutSays:left.count narrowed:narrowed];
+  // by time, and what failed in either order, stand flat as each began, the newest last
+  if (_byTime || scoped) {
+    _list.rows = [left sortedArrayWithOptions:NSSortStable
+                              usingComparator:^NSComparisonResult(MVRow *a, MVRow *b) {
+                                return [@(a.key.integerValue) compare:@(b.key.integerValue)];
+                              }];
+    return;
+  }
   // those left stand under their hosts, a host with none left gone with them; what a person looked for is not kept
-  // closed away from them
-  _list.rows = MVNetworkGrouped(left, narrowed ? nil : _closed);
+  // closed away from them, and is counted as it is found
+  _list.rows = MVNetworkGrouped(left, narrowed ? nil : _closed, narrowed ? nil : _counts[@"hosts"]);
 }
 
-/// The filter changed: the list again, and the request chosen as it stands in it.
+/// The filter changed: the list again, and the request chosen as it stands in it; the op is asked past it once typing stops.
 - (void)sifted {
+  [self seek];
   [self listRows];
   [self layOut];
   [self showDetail:_list.selected.key];

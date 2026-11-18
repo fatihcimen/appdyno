@@ -412,6 +412,11 @@ void MVPresent(MVOffscreenWindow *window, MVShow how) {
   if (self.onHidden) self.onHidden(!(_window.occlusionState & NSWindowOcclusionStateVisible));
 }
 
+/// A capture the window started ends with it: asked first where it holds a rule or a speed the window did not set.
+- (BOOL)windowShouldClose:(NSWindow *)sender {
+  return [_inspector.network closes];
+}
+
 - (void)windowWillClose:(NSNotification *)notification {
   MVEmit(@{@"op": @"closed"});
   exit(0);

@@ -21,8 +21,11 @@ static NSString *const kBodiesKept = @"networkBodies";
 
 - (BOOL)validateMenuItem:(NSMenuItem *)item {
   if (item.menu == _list.rowMenu) return YES;
-  item.state = [item.identifier isEqual:@"networkReal"] && _real ? NSControlStateValueOn : NSControlStateValueOff;
-  return self.probing;
+  NSString *name = item.identifier;
+  BOOL on = [name isEqual:@"networkReal"] ? _real : [name isEqual:@"networkByTime"] ? _byTime
+                                                                                    : [name isEqual:@"networkByHost"] && !_byTime;
+  item.state = on ? NSControlStateValueOn : NSControlStateValueOff;
+  return self.probing || [name hasPrefix:@"networkBy"];
 }
 
 - (void)menuChosen:(NSMenuItem *)item {
@@ -39,15 +42,16 @@ static NSString *const kBodiesKept = @"networkBodies";
   _parts = nil;
 }
 
-/// One at a time: a second press would race the first for what the pane says.
+/// One at a time: a second press would race the first for what the pane says. Stop asks first where it would end what
+/// a person may not mean to lose.
 - (void)go:(id)sender {
   if (_answer.waiting) return;
+  if (_capturing) return [self askStop];
   NSInteger chosen = _way.indexOfSelectedItem;
-  if (!_capturing && (chosen < 0 || chosen >= (NSInteger)_ways.count)) return;
+  if (chosen < 0 || chosen >= (NSInteger)_ways.count) return;
   _go.enabled = NO;
-  [self foot:@{@"sending": MVWord(_capturing ? @"Stopping the capture" : @"Starting the capture")}];
-  if (_capturing) MVPaneSend(self, @{@"op": @"control", @"name": @"networkStop"});
-  else if ([_ways[chosen] isEqual:@"probe"] && _bodies.state == NSControlStateValueOn) MVPaneSend(self, @{@"op": @"control", @"name": @"networkStart", @"via": _ways[chosen], @"bodies": @YES});
+  [self foot:@{@"sending": MVWord(@"Starting the capture")}];
+  if ([_ways[chosen] isEqual:@"probe"] && _bodies.state == NSControlStateValueOn) MVPaneSend(self, @{@"op": @"control", @"name": @"networkStart", @"via": _ways[chosen], @"bodies": @YES});
   else MVPaneSend(self, @{@"op": @"control", @"name": @"networkStart", @"via": _ways[chosen]});
 }
 

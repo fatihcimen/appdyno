@@ -1,6 +1,6 @@
 import type { ViewerControl } from '@appdyno/core';
 import { stepLine } from '@appdyno/flows';
-import { captures, ruleId, ruleLine, ruleStep, ruleSwitched } from '@appdyno/ops';
+import { captures, ruleId, ruleLine, ruleStep, ruleSwitched, WINDOW } from '@appdyno/ops';
 
 /** The parts of a rule a window has a field for; what has none stays as the words of its line, in `match`. */
 const FIELDS = [
@@ -75,6 +75,20 @@ export function fieldsLine(f: RuleFields): string {
 
 export const RULE_MOVED = 'That rule was changed elsewhere';
 
+/** What a client calls itself, as a person knows it. */
+export type Named = (said: string) => string;
+
+/**
+ * Who made something of a capture, as a window says it: nothing for a window's own, a flow by its file, a command line
+ * as `cli`, and a client by the name a person knows it by.
+ */
+export const madeBy = (by: string | undefined, named?: Named) =>
+  !by || by === WINDOW
+    ? undefined
+    : by === 'cli' || by.startsWith('flow ')
+      ? by
+      : (named?.(by) ?? by);
+
 /** A rule with its id, as the op lists it, and its parts, for a window's fields: no parts where its line reads as no rule. */
 export const withFields = (rule: { rule: string }) => {
   try {
@@ -93,6 +107,7 @@ export const withFields = (rule: { rule: string }) => {
 export function heldBy(
   serial: string,
   op: (args: Record<string, unknown>) => Promise<{ data: Record<string, unknown> | undefined }>,
+  named?: Named,
 ) {
   let known: string | undefined;
   /** What held after this window's own last change: a read that was under way then may tell it late. */
@@ -105,9 +120,16 @@ export function heldBy(
     const { data } = await op({ action: 'mock' });
     const c = captures.read(serial);
     if (!data) return undefined;
+    const by = (made: string | undefined) => madeBy(made, named);
+    const throttleBy = by(c?.throttleBy);
     const holds = {
-      rules: ((data.rules as { rule: string }[] | undefined) ?? []).map(withFields),
+      // each with who made it, where that was not a window
+      rules: ((data.rules as { rule: string; id: string }[] | undefined) ?? []).map((r) => {
+        const maker = by(c?.rulesBy?.[r.id]);
+        return { ...withFields(r), ...(maker && { by: maker }) };
+      }),
       throttle: typeof data.throttle === 'string' ? data.throttle : 'full',
+      ...(throttleBy && { throttleBy }),
       strict: c?.strict === true,
       unmatched: c?.unmatched ?? ('pass' as const),
     };

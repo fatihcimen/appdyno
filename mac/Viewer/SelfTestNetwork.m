@@ -428,4 +428,5 @@ void MVCheckNetwork(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSDict
   MVPump(0.1);
   checkStopped(window, pane, sent);
   MVCheckNetworkFits(window, pane);
+  MVCheckNetworkShared(window, pane, sent);
 }

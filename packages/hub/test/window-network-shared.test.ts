@@ -1,0 +1,172 @@
+import { existsSync, mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import type { NetworkControl, NetworkEntry, NetworkHandle, NetworkSource } from '@appdyno/core';
+import { inCall, must } from '@appdyno/core';
+import { captures, opsFor, ruleId, WINDOW } from '@appdyno/ops';
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { FakeDevice } from '@appdyno/testing/fake-device.js';
+import { soughtOf } from '../src/window-network-capture.js';
+import { madeBy } from '../src/window-network-rules.js';
+import { windowNetwork } from '../src/window-network.js';
+import { windowSends } from '../src/window-sends.js';
+import { setup } from './window-setup.js';
+
+const home = mkdtempSync(join(tmpdir(), 'appdyno-window-network-'));
+
+vi.mock('node:os', async (real) => ({
+  ...(await real<typeof import('node:os')>()),
+  homedir: () => home,
+}));
+
+afterAll(() => rmSync(home, { recursive: true, force: true }));
+
+let state: string;
+beforeEach(() => {
+  state = mkdtempSync(join(tmpdir(), 'appdyno-shared-'));
+  process.env.APPDYNO_STATE_DIR = state;
+});
+afterEach(() => {
+  vi.useRealTimers();
+  rmSync(state, { recursive: true, force: true });
+});
+
+/** A probe whose requests a test sets, and which keeps what it is told. */
+function probe(entries: NetworkEntry[] = []) {
+  const told: NetworkControl[] = [];
+  const source: NetworkSource = {
+    paths: () => Promise.resolve([{ via: 'probe', sees: 'the requests' }]),
+    start: (via) => Promise.resolve<NetworkHandle>({ via }),
+    read: () => Promise.resolve({ entries: entries.map((e, id) => ({ ...e, id })) }),
+    stop: () => Promise.resolve({ entries: entries.map((e, id) => ({ ...e, id })) }),
+    control: (_, c) => void told.push(c),
+  };
+  return { source, told, entries };
+}
+
+/** A window's Network pane on a device whose probe captures, with what it was told and asked. */
+function pane(entries: NetworkEntry[] = []) {
+  const t = setup(new FakeDevice());
+  const { source, told } = probe(entries);
+  Object.assign(t.device, { network: source });
+  captures.write(t.device.serial, {
+    via: 'probe',
+    since: Date.now(),
+    handle: { via: 'probe', app: 'dev.app' },
+  });
+  const said: Record<string, unknown>[] = [];
+  const asked: Record<string, unknown>[] = [];
+  const sends = windowSends(t.ctx, t.device, () => ({ tell: () => undefined }), t.flow.inOrder);
+  const call: typeof sends.call = (name, op, args, ...rest) => {
+    asked.push(args);
+    return sends.call(name, op, args, ...rest);
+  };
+  const network = windowNetwork(
+    t.device,
+    t.ctx.policy,
+    () => ({ tell: (m: Record<string, unknown>) => void said.push(m) }),
+    call,
+    {
+      recording: t.flow.recording,
+      measuring: () => false,
+      inOrder: t.flow.inOrder,
+      named: (by) => (by === 'acme-agent' ? 'Acme Agent' : by),
+    },
+  );
+  const last = () => said.filter((m) => m.op === 'network').at(-1) ?? {};
+  const answered = () => said.filter((m) => m.op === 'answer' && 'ok' in m).at(-1);
+  const control = (m: Record<string, unknown>) =>
+    network.onWindow({ op: 'control', ...m } as Parameters<typeof network.onWindow>[0]);
+  return { t, told, said, asked, network, last, answered, control };
+}
+
+/** An agent's call on the same device, by the op it calls, as a client that named itself. */
+const agentCall = (p: ReturnType<typeof pane>, args: Record<string, unknown>) =>
+  inCall({ client: 'acme-agent' }, () =>
+    must(opsFor(p.t.ctx).capture_network, 'the op').handler(args as never),
+  );
+
+describe('the Network pane and an agent on one capture', () => {
+  it('names who made a rule, set the speed and started the capture, and nothing for its own', async () => {
+    const p = pane();
+    const serial = p.t.device.serial;
+    captures.write(serial, { ...must(captures.read(serial), 'the capture'), by: 'acme-agent' });
+    await agentCall(p, { action: 'mock', rules: ['a.test/x status=503'], add: true });
+    await agentCall(p, { action: 'throttle', throttle: '3g' });
+    p.control({ name: 'networkRuleSave', rule: 'a.test/y fail=offline' });
+    await expect.poll(() => (p.last().rules as unknown[] | undefined)?.length).toBe(2);
+    expect(p.last()).toMatchObject({
+      by: 'Acme Agent',
+      throttleBy: 'Acme Agent',
+      rules: [
+        { id: ruleId('a.test/x status=503'), by: 'Acme Agent' },
+        { id: ruleId('a.test/y fail=offline') },
+      ],
+    });
+    expect((p.last().rules as Record<string, unknown>[])[1]).not.toHaveProperty('by');
+    expect(madeBy(WINDOW)).toBeUndefined();
+    expect(madeBy('flow login.flow', () => 'no')).toBe('flow login.flow');
+    expect(madeBy('cli', () => 'no')).toBe('cli');
+  });
+
+  it('counts the whole capture past the latest 200, and finds by the op what is older', async () => {
+    const entries = Array.from({ length: 3_000 }, (_, i) => ({
+      method: 'GET',
+      url: `https://a.test/item/${i}`,
+      status: i % 200 === 12 ? 500 : 200,
+      ms: 1,
+    }));
+    const p = pane(entries);
+    p.network.onWindow({ op: 'paneWatch', pane: 'network', on: true });
+    await expect.poll(() => p.last().counts).toMatchObject({ total: 3_000, failed: 15 });
+    expect(p.last()).toMatchObject({ total: 3_000 });
+    expect(p.last().entries).toHaveLength(200);
+    // what failed, as the list marks it: the op's own count and its latest, not those of the 200 listed
+    p.control({ name: 'networkFind', failed: true });
+    await expect.poll(() => p.last().matched).toBe(15);
+    expect((p.last().found as { id: number }[]).map((e) => e.id).slice(0, 2)).toEqual([12, 212]);
+    // a person's words go to the op as an agent's would: request 12, of the start of the run, is found by its number
+    p.control({ name: 'networkFind', words: '#12' });
+    await expect.poll(() => p.last().found).toEqual([expect.objectContaining({ id: 12 })]);
+    const asked = (args: Record<string, unknown>) =>
+      expect(p.asked).toContainEqual(expect.objectContaining({ action: 'read', ...args }));
+    asked({ id: 12 });
+    p.control({ name: 'networkFind', words: 'item/12 5xx' });
+    await expect.poll(() => p.last().matched).toBe(2);
+    expect((p.last().found as { id: number }[]).map((e) => e.id)).toEqual([12, 1212]);
+    asked({ contains: 'item/12', status: '5xx' });
+    // words the op is not asked all of are matched by the window alone
+    p.control({ name: 'networkFind', words: 'item/12 mocked' });
+    await expect.poll(() => p.last()).not.toHaveProperty('matched');
+    expect(p.last().found).toHaveLength(111);
+    p.control({ name: 'networkFind' });
+    await expect.poll(() => p.last()).not.toHaveProperty('found');
+    await p.network.end();
+  });
+
+  it('ends a capture saved first where a person asked, the HAR on their Desktop', async () => {
+    const p = pane([{ method: 'GET', url: 'https://a.test/x', status: 200, ms: 1 }]);
+    p.control({ name: 'networkStop', save: true });
+    await expect
+      .poll(() => p.answered())
+      .toMatchObject({ ok: true, text: 'Capture stopped. Saved to the Desktop' });
+    const file = String(p.answered()?.file);
+    expect(file.startsWith(join(home, 'Desktop'))).toBe(true);
+    expect(existsSync(file)).toBe(true);
+    expect(captures.read(p.t.device.serial)).toBeUndefined();
+  });
+});
+
+describe("a person's words as the op is asked them", () => {
+  it('takes a number, a status and the first other word, and says where that is not all', () => {
+    expect(soughtOf('#12')).toEqual({ asked: { id: 12 }, exact: true });
+    expect(soughtOf(' pay  404 ')).toEqual({
+      asked: { contains: 'pay', status: '404' },
+      exact: true,
+    });
+    expect(soughtOf('pay 5XX api')).toEqual({
+      asked: { contains: 'pay', status: '5xx' },
+      exact: false,
+    });
+  });
+});

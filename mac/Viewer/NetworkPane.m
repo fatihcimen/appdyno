@@ -32,7 +32,7 @@ static NSString *const kBodiesKept = @"networkBodies";
 - (instancetype)initWithFrame:(NSRect)frame {
   if ((self = [super initWithFrame:frame])) {
     _ways = @[];
-    _entries = @[];
+    _entries = _told = _found = @[];
     __weak MVNetworkPane *weak = self;
     _go = MVPlacePrimary(@"Start", @"networkGo", self, @selector(go:));
     _again = MVPlaceButton(@"Read Again", @"networkRead", self, @selector(readAgain:));
@@ -151,7 +151,9 @@ static NSString *const kBodiesKept = @"networkBodies";
 - (void)makeMenu {
   _menu = [NSMenu new];
   _menu.autoenablesItems = YES;
-  for (NSArray<NSString *> *one in @[@[@"networkSave", @"Save HAR", @"square.and.arrow.down"], @[@"networkClear", @"Clear List", @"trash"], @[@"networkReal", @"Show Real Values", @"eye"]]) {
+  for (NSArray<NSString *> *one in @[@[@"networkSave", @"Save HAR", @"square.and.arrow.down"], @[@"networkClear", @"Clear List", @"trash"], @[@"networkReal", @"Show Real Values", @"eye"], @[@"networkByHost", @"By Host", @"server.rack"], @[@"networkByTime", @"By Time", @"clock"]]) {
+    // how the list is ordered stands apart from what is done to the capture
+    if ([one[0] isEqual:@"networkByHost"]) [_menu addItem:NSMenuItem.separatorItem];
     NSMenuItem *item = [_menu addItemWithTitle:MVWord(one[1]) action:@selector(menuChosen:) keyEquivalent:@""];
     item.target = self;
     item.identifier = one[0];
@@ -199,6 +201,11 @@ static NSString *const kBodiesKept = @"networkBodies";
 }
 
 - (void)choose:(NSString *)name {
+  // the order is this window's, kept while it is open
+  if ([name isEqual:@"networkByHost"] || [name isEqual:@"networkByTime"]) {
+    _byTime = [name isEqual:@"networkByTime"];
+    return [self sifted];
+  }
   if (!self.probing) return;
   if (![name isEqual:@"networkReal"]) return [self send:name];
   self.real = !_real;
@@ -214,6 +221,8 @@ static NSString *const kBodiesKept = @"networkBodies";
   if ([m[@"op"] isEqual:@"answer"]) {
     [self foot:m];
     _go.enabled = !_answer.waiting;
+    // a stop asked for as the window closed: it closes once the stop is answered, whichever way
+    if (_closing && m[@"ok"]) [self.window close];
     return;
   }
   // one request whole, asked for as it was chosen: nothing else of the pane changes
@@ -240,8 +249,16 @@ static NSString *const kBodiesKept = @"networkBodies";
   _keeps = capturing && [m[@"bodies"] boolValue];
   if ([m[@"rules"] isKindOfClass:NSArray.class]) [_rules show:m[@"rules"]];
   else if (!capturing) [_rules show:@[]];
+  if ([m[@"rules"] isKindOfClass:NSArray.class] || !capturing) _othersRules = [[m[@"rules"] valueForKey:@"by"] indexOfObjectPassingTest:^BOOL(id by, __unused NSUInteger at, __unused BOOL *stop) {
+                                                                                return [by isKindOfClass:NSString.class];
+                                                                              }] != NSNotFound;
   if ([m[@"throttle"] isKindOfClass:NSString.class]) [self showThrottle:m[@"throttle"]];
   else if (!capturing) [self showThrottle:@"full"];
+  if (m[@"throttle"] || !capturing) _throttleBy = [m[@"throttleBy"] isKindOfClass:NSString.class] ? m[@"throttleBy"] : nil;
+  if (m[@"capturing"]) _capturedBy = capturing && [m[@"by"] isKindOfClass:NSString.class] ? m[@"by"] : nil;
+  // who started it, and who slowed it, where that was not this window
+  _state.toolTip = _capturedBy ? MVFormat(@"Started by %@", @[_capturedBy]) : nil;
+  _tortoise.toolTip = _throttleBy ? MVFormat(@"Slowed by %@", @[_throttleBy]) : MVWord(@"The app's network is slowed");
   // set by an agent, or in another window, since this one was last told: said once, and to a screen reader
   if ([m[@"elsewhere"] boolValue]) [self foot:@{@"ok": @YES, @"text": @"The rules or the speed were changed elsewhere"}];
   if (m[@"strict"] || m[@"unmatched"]) [_rules showStrict:[m[@"strict"] boolValue] unmatched:[m[@"unmatched"] isEqual:@"fail"]];
@@ -263,15 +280,25 @@ static NSString *const kBodiesKept = @"networkBodies";
   _since = [m[@"since"] isKindOfClass:NSNumber.class] ? [NSDate dateWithTimeIntervalSince1970:[m[@"since"] doubleValue] / 1000] : _since;
   _noteSaid = [m[@"note"] isKindOfClass:NSString.class] ? m[@"note"] : nil;
   _unseen = [m[@"unseen"] isKindOfClass:NSDictionary.class] ? MVNetworkUnseenLine(m[@"unseen"]) : nil;
-  if ([m[@"entries"] isKindOfClass:NSArray.class]) _entries = m[@"entries"];
-  else if (!capturing) _entries = @[];
+  // what the op found past the latest comes with them, and the whole counted
+  if ([m[@"entries"] isKindOfClass:NSArray.class]) {
+    _told = m[@"entries"];
+    _found = [m[@"found"] isKindOfClass:NSArray.class] ? m[@"found"] : @[];
+    _matched = [m[@"matched"] isKindOfClass:NSNumber.class] ? m[@"matched"] : nil;
+    _counts = [m[@"counts"] isKindOfClass:NSDictionary.class] ? m[@"counts"] : nil;
+  } else if (!capturing) {
+    _told = _found = @[];
+    _matched = nil;
+    _counts = nil;
+  }
   // the list is the latest of what the capture holds, and says so where it holds more
-  NSUInteger ended = [_entries filteredArrayUsingPredicate:[NSPredicate predicateWithBlock:^BOOL(NSDictionary *e, __unused NSDictionary *bindings) {
-                                 return [e isKindOfClass:NSDictionary.class] && ![e[@"inFlight"] boolValue];
-                               }]]
+  NSUInteger ended = [_told filteredArrayUsingPredicate:[NSPredicate predicateWithBlock:^BOOL(NSDictionary *e, __unused NSDictionary *bindings) {
+                              return [e isKindOfClass:NSDictionary.class] && ![e[@"inFlight"] boolValue];
+                            }]]
                          .count;
   _total = [m[@"total"] isKindOfClass:NSNumber.class] ? [m[@"total"] unsignedIntegerValue] : ended;
-  _cutSays = _total > ended && ended > 0 ? MVFormat(@"Showing the latest %@ of %@ requests", @[MVCount(ended), MVCount(_total)]) : nil;
+  _latest = _total > ended && ended > 0 ? ended : 0;
+  [self join];
   NSMutableArray<MVRow *> *rows = [NSMutableArray array];
   [_entries enumerateObjectsUsingBlock:^(NSDictionary *e, NSUInteger at, __unused BOOL *stop) {
     if ([e isKindOfClass:NSDictionary.class]) [rows addObject:MVNetworkRow(e, at)];

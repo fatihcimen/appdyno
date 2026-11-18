@@ -97,6 +97,26 @@ export function networkTools(
     }),
   });
 
+  /**
+   * Where the op writes a HAR for a person, by its name of that time, and what moves it to their Desktop once the op
+   * said it was written, with what the pane then says.
+   */
+  const har = (stamp: string) => {
+    const name = `appdyno network ${stamp}.har`;
+    const made = join(stateDir(), 'exports', name);
+    return {
+      made,
+      keep: (data: Record<string, unknown>, said: string) => {
+        if (!data.saved) return false;
+        const file = join(homedir(), 'Desktop', name);
+        mkdirSync(join(homedir(), 'Desktop'), { recursive: true });
+        renameSync(made, file);
+        answer({ ok: true, text: said, file });
+        return true;
+      },
+    };
+  };
+
   /** A rule made of a request's answer, with its parts for a window's fields. */
   const told = (rule: string) => tell({ rule, fields: ruleFields(rule) });
 
@@ -155,19 +175,14 @@ export function networkTools(
         }
       }),
 
+    har,
+
     /** The capture as a HAR on the Desktop, by the op's own export: as clean as an agent's. */
     async save(stamp: string) {
-      const name = `appdyno network ${stamp}.har`;
-      const made = join(stateDir(), 'exports', name);
+      const { made, keep } = har(stamp);
       const { answer: said, data } = await op({ action: 'read', save: made, overwrite: true });
-      if (!data?.saved) {
-        answer(said);
-        return;
-      }
-      const file = join(homedir(), 'Desktop', name);
-      mkdirSync(join(homedir(), 'Desktop'), { recursive: true });
-      renameSync(made, file);
-      answer({ ok: true, text: 'Saved to the Desktop', file });
+      if (data?.saved) keep(data, 'Saved to the Desktop');
+      else answer(said);
     },
   };
 }

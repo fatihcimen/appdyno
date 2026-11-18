@@ -136,6 +136,7 @@ export class Parent {
       recording: flow.recording,
       measuring: controls.measuring,
       inOrder: flow.inOrder,
+      ...(this.ctx.person.clientNamed && { named: this.ctx.person.clientNamed }),
     });
     const naming = windowNaming(this.ctx, device, () => session, flow.inOrder);
     /** Each part takes what is its own, and the controls what is left. */

@@ -188,8 +188,9 @@ void MVPaneWatch(NSView<MVAsks> *pane, NSString *name, BOOL on, NSString *_Nulla
 MVRow *MVNetworkRow(NSDictionary *entry, NSUInteger at);
 NSString *MVNetworkFigures(NSDictionary *entry);
 NSString *MVNetworkKey(NSDictionary *entry, NSUInteger at);
-/// Rows under the heading of their host, each heading with how many it has and how many failed; a host in `closed` keeps its heading alone.
-NSArray<MVRow *> *MVNetworkGrouped(NSArray<MVRow *> *rows, NSSet<NSString *> *_Nullable closed);
+/// Rows under the heading of their host, each heading with how many it has and how many failed, or as `whole` counts the
+/// whole capture by host where given; a host in `closed` keeps its heading alone.
+NSArray<MVRow *> *MVNetworkGrouped(NSArray<MVRow *> *rows, NSSet<NSString *> *_Nullable closed, NSDictionary *_Nullable whole);
 /// Whether a request failed: refused by its server or lost on its way, and not by a rule's doing.
 BOOL MVNetworkFailed(NSDictionary *entry);
 /// How long and how much, as a person reads them: ms, then seconds, then minutes; B, KB, MB to three figures.
@@ -315,6 +316,14 @@ NSString *MVNetworkBodyKind(NSString *text);
 - (void)choose:(NSString *)name;
 /// The filter takes the keyboard, where it shows.
 - (void)focusFilter;
+@end
+
+/// The question the pane asks where a stop ends rules, a speed or another's capture.
+@interface MVNetworkPane (Stop)
+/// Stop pressed: asked first where it ends what a person may not mean to lose, else stopped at once.
+- (void)askStop;
+/// Whether the window may close now: no, while it asks first, where closing ends a capture it started that holds what it did not make.
+- (BOOL)closes;
 @end
 
 /// What `audit` finds on the screen shown, by kind; one chosen is marked on the device's picture.

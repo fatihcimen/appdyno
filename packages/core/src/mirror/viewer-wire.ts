@@ -99,7 +99,6 @@ type Control =
         | 'networkClear'
         | 'networkRead'
         | 'networkSave'
-        | 'networkStop'
         | 'reconnect'
         | 'record'
         | 'recordFlow'
@@ -123,6 +122,10 @@ type Control =
   | { name: 'networkRuleSwitch'; id: string; on: boolean }
   | { name: 'networkKeep'; strict?: boolean; unmatched?: 'pass' | 'fail' }
   | { name: 'networkThrottle'; value: string }
+  /** The capture ended, saved as a HAR on the Desktop first where `save` says so. */
+  | { name: 'networkStop'; save?: boolean }
+  /** What a person looks for, by words and by what failed: the op is asked past the latest the list holds. */
+  | { name: 'networkFind'; words?: string; failed?: boolean }
   | { name: 'openLink'; url?: string; app?: string }
   | { name: 'pushes'; app?: string }
   | { name: 'pushToken'; app?: string; token?: string; kind?: string };
@@ -349,6 +352,14 @@ export type ViewerOrder = Staged &
         elsewhere?: boolean;
         /** What the app made that the capture cannot see, each kind counted. */
         unseen?: unknown;
+        /** Who started the capture and who set its speed, where not a window: a client by its name, a flow by its file. */
+        by?: string;
+        throttleBy?: string;
+        /** The whole capture counted past the latest `entries` holds: `total`, `failed`, and each host's as both. */
+        counts?: unknown;
+        /** What a person's search or the scope of what failed found of the whole, and how many match where known. */
+        found?: unknown[];
+        matched?: number;
         /**
          * One request whole: as its lines, and in its parts for a window to name in its own language. `kept` says
          * whether the capture kept its headers and bodies, and each list of headers has a hidden value as `•••`.

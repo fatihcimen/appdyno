@@ -54,7 +54,11 @@ static NSString *markOf(NSDictionary *rule) {
     says.lineBreakMode = NSLineBreakByTruncatingMiddle;
     says.toolTip = [rule[@"rule"] description];
     NSString *taken = MVFormat([rule[@"hits"] integerValue] == 1 ? @"took %@ request" : @"took %@ requests", @[MVCount([rule[@"hits"] unsignedIntegerValue])]);
-    NSTextField *took = MVContentText(off ? [NSString stringWithFormat:@"%@ · %@", MVWord(@"Off"), taken] : taken, MVStyleSub);
+    // and who made it, where that was not a window: a client by its name, a flow by its file, a command line as `cli`
+    NSMutableArray<NSString *> *quiet = [NSMutableArray arrayWithObject:taken];
+    if (off) [quiet insertObject:MVWord(@"Off") atIndex:0];
+    if ([rule[@"by"] isKindOfClass:NSString.class]) [quiet addObject:MVFormat(@"by %@", @[rule[@"by"]])];
+    NSTextField *took = MVContentText([quiet componentsJoinedByString:@" · "], MVStyleSub);
     NSStackView *lines = MVPaneStack(@[says, took], 1);
     // as wide as the row leaves it, and no narrower for the words being short
     [lines setHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationHorizontal];
