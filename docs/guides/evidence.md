@@ -34,6 +34,8 @@ The page's head says what the folder holds, as a test run's does, so read it bef
 as it is not painted over, then the pictures and how many of them had something painted over, the screens, the log and the crash
 reports as text, with their secrets hidden, and the size. The answer to `write` and `stop` has the same counts in `contents`.
 
+A report written in a folder that holds `repro.flow`, as the Reproduce a bug goal makes one, is the reproduction's page: what happened in one line (the app's first crash since the folder began, or what the flight recorder kept), what the replay under `replay/` showed, the device and the build, the command that runs it again, the steps, the flight recorder's pages, and the log and the crashes since the folder began. The `run.json` beside it is the replay's record with the whole folder counted, so `appdyno test share` and `appdyno test comment` take the folder as a run's. Each `write` writes it again. While a flight recorder runs, a `write` with no `dir` keeps a page of the last seconds, and a `write` that names a `dir` writes the report there.
+
 ## Timeline
 
 `record_session` `timeline` `start`, then the journey, then `record_session` `timeline` `stop` writes `timeline.html` beside the report: the video, touches, frames, requests, the log and memory on one clock, in one file to send. `record_session` `flight` `start` keeps the last seconds of an app and saves them on a crash or a stall. From a terminal: `appdyno timeline` and `appdyno flight`, where `--dir` names the folder they write in. See [One timeline](../reference/perf.md#one-timeline) in the performance reference, which also says what the file holds before you send it.

@@ -34,6 +34,8 @@ Sayfanın başı, bir test çalıştırmasınınki gibi, klasörün ne tuttuğun
 çünkü üstü boyanmaz, sonra görüntüler ve kaçında bir şeyin üstünün boyandığı, gizli değerleri saklanmış metin olarak ekranlar, log ve crash
 raporları, ve boyut. `write` ve `stop` yanıtı aynı sayıları `contents` içinde verir.
 
+`repro.flow` tutan bir klasöre, Reproduce a bug hedefinin yaptığı gibi, yazılan rapor yeniden üretmenin sayfasıdır: ne olduğu tek satırda (klasör başladığından beri uygulamanın ilk crash'i ya da flight recorder'ın tuttuğu), `replay/` altındaki yeniden oynatmanın ne gösterdiği, cihaz ve build, onu yeniden çalıştıran komut, adımlar, flight recorder'ın sayfaları, ve klasör başladığından beri log ve crash'ler. Yanındaki `run.json`, bütün klasör sayılmış olarak yeniden oynatmanın kaydıdır; böylece `appdyno test share` ve `appdyno test comment` klasörü bir çalıştırmanınki gibi alır. Her `write` onu yeniden yazar. Bir flight recorder çalışırken `dir` vermeyen bir `write` son saniyelerin bir sayfasını tutar, bir `dir` adlandıran `write` ise raporu oraya yazar.
+
 ## Zaman çizelgesi
 
 `record_session` `timeline` `start`, ardından yolculuk, ardından `record_session` `timeline` `stop`, raporun yanına `timeline.html` yazar: video, dokunuşlar, kareler, istekler, log ve bellek tek bir saatte, gönderilebilecek tek bir dosyada. `record_session` `flight` `start`, bir uygulamanın son saniyelerini tutar ve bir crash'te ya da takılmada kaydeder. Terminalden: `appdyno timeline` ve `appdyno flight`; `--dir` yazdıkları klasörü adlandırır. Bkz. performans başvurusunda [Tek bir zaman çizelgesi](../reference/perf.tr.md#tek-bir-zaman-çizelgesi); dosyayı göndermeden önce içinde ne olduğunu da orada söyler.

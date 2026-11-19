@@ -18,6 +18,7 @@ import type { ServerContext } from './context.js';
 import { contentsOf, filesUnder } from './flow/test-record.js';
 import { redactLog } from './policy.js';
 import { reportPage as page } from './report-page.js';
+import { reproOf } from './repro-page.js';
 import { stepsIn, type Step } from './report-state.js';
 import type { Session } from './session.js';
 
@@ -99,11 +100,16 @@ export async function reportShot(
   return `shots/${name}.${shot.ext}`;
 }
 
-function headSection(s: Session, since: number | undefined, contents: Contents) {
+function headSection(
+  s: Session,
+  since: number | undefined,
+  contents: Contents,
+  repro: string[] | undefined,
+) {
   const hello = s.device.hello;
   return [
-    `<header class="bar"><h1>${PAGE_MARK}appdyno <span>report</span></h1></header>`,
-    `<p class="who">${esc(s.appId ?? hello?.model ?? s.device.serial)}</p>`,
+    `<header class="bar"><h1>${PAGE_MARK}appdyno <span>${repro ? 'reproduction' : 'report'}</span></h1></header>`,
+    ...(repro ?? [`<p class="who">${esc(s.appId ?? hello?.model ?? s.device.serial)}</p>`]),
     `<p class="facts">${esc(
       [
         `${s.device.serial}${hello ? `: ${hello.model}, ${osName(s.device.platform, hello.osVersion)}` : ''}`,
@@ -205,6 +211,7 @@ async function crashSection(s: Session, since: number | undefined, clean: Clean)
   if (!app)
     return {
       n: 0,
+      first: undefined,
       html: [`<h2>Crashes</h2>`, `<p class="note">no app selected: no crash reports</p>`],
     };
   const c = await s.device
@@ -216,6 +223,7 @@ async function crashSection(s: Session, since: number | undefined, clean: Clean)
     }));
   return {
     n: c.reports.length,
+    first: c.reports.at(-1)?.reason,
     html: [
       `<h2>Crashes</h2>`,
       `<p class="note">${esc(`${c.reports.length} reports${c.source ? ` from ${c.source}` : ''}${c.note ? `: ${c.note}` : ''}`)}</p>`,
@@ -244,16 +252,19 @@ function measurementsSince(ctx: ServerContext, since: number) {
 /**
  * Writes the report in `dir`: every section says what it has, or why it has nothing, and its head what the folder holds,
  * counted as a test run's is. The screens, the log and the crash reports are text in the page, and counted as such.
+ * In a reproduction's folder it is the reproduction's page, from when the folder began, with its record beside it.
  */
 export async function writeReport(
   ctx: ServerContext,
   s: Session,
   dir: string,
-  since: number | undefined,
+  asked: number | undefined,
 ) {
   const clean = (t: string) => redactLog(ctx.policy, t);
   reportProgress(`writing the report in ${dir}`);
   mkdirSync(dir, { recursive: true });
+  const repro = reproOf(dir, clean, ctx.policy.secrets.length);
+  const since = asked ?? repro?.since;
   const steps = stepsIn(dir);
   const measured = since !== undefined ? measurementsSince(ctx, since) : [];
   const now = steps.length === 0 ? await screenNowSection(ctx, s, dir, clean) : [];
@@ -268,7 +279,7 @@ export async function writeReport(
     crashes: crashes.n,
   };
   const out = [
-    ...headSection(s, since, contents),
+    ...headSection(s, since, contents, repro?.head(crashes.first)),
     ...stepsSection(steps, since),
     ...now,
     ...videoSection(steps, dir),
@@ -279,5 +290,6 @@ export async function writeReport(
   ];
   const file = join(dir, 'index.html');
   writeFileSync(file, page(`appdyno report ${basename(dir)}`, out.join('\n')));
+  repro?.save();
   return { file, steps: steps.length, measurements: measured.length, contents };
 }

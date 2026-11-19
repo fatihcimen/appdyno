@@ -71,7 +71,7 @@ const MVWordRow MVWordTablePaths[] = {
     {"A replay that passes is a finding too: the folder says it did not reproduce.", "Geçen bir yeniden oynatma da bir bulgudur: klasör, hatanın yeniden oluşmadığını söyler."},
     {"a replay of repro.flow ran after it was saved", "repro.flow kaydedildikten sonra yeniden oynatıldı"},
     {"Review and share", "Gözden geçir ve paylaş"},
-    {"Check what the folder holds before it goes to anyone.", "Klasör birine gitmeden önce içinde ne olduğuna bakın."},
+    {"One page of the folder: what happened, the replay, the device and build, the steps, the moment, the log and the crash. Show what it holds before it goes to anyone.", "Klasörün tek sayfası: ne oldu, yeniden oynatma, cihaz ve derleme, adımlar, o an, log ve crash. Birine gitmeden önce içinde ne olduğunu gösterin."},
     {"the folder has its index.html", "klasörde index.html var"},
     // did this change slow it down
     {"Did this change slow it down", "Bu değişiklik yavaşlattı mı"},

@@ -157,9 +157,11 @@ const reproduceBug: Path = {
     {
       id: 'bundle',
       title: 'Review and share',
-      why: 'Check what the folder holds before it goes to anyone.',
+      why: 'One page of the folder: what happened, the replay, the device and build, the steps, the moment, the log and the crash. Show what it holds before it goes to anyone.',
       doneWhen: 'the folder has its index.html',
-      person: true,
+      calls: (c) => [
+        { tool: 'record_session', args: { kind: 'report', action: 'write', dir: c.dir } },
+      ],
       done: (s) => 'index.html' in s.files,
     },
   ],

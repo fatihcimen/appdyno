@@ -7,6 +7,7 @@ import { checkApp, NO_APP_HINT, type Policy } from './policy.js';
 import { journaled } from './report-journal.js';
 import { openReports } from './report-state.js';
 import { writeReport } from './report-write.js';
+import { REPRO_FLOW } from './repro-page.js';
 import { ReportOut } from './schemas.js';
 import type { Session } from './session.js';
 import {
@@ -68,9 +69,9 @@ async function keepFlight(flight: RunningFlight) {
 }
 
 /** Where a report goes that was not told. */
-/** A folder named by the caller that already holds a page of its own is not written over. */
+/** A folder named by the caller that already holds a page of its own is not written over: a reproduction's is its own. */
 function ownFolder(dir: string | undefined, to: string) {
-  if (dir && existsSync(join(to, 'index.html')))
+  if (dir && existsSync(join(to, 'index.html')) && !existsSync(join(to, REPRO_FLOW)))
     throw new ToolError(
       `${to} holds an index.html already: give a folder of its own`,
       'INVALID_ARGUMENT',
@@ -170,7 +171,8 @@ export function reportFor(ctx: ServerContext) {
         const s = await ctx.session();
         if (action === 'flight') return startFlightOn(ctx, s, dir);
         if (action === 'stop' && s.flight) return stopFlight(ctx, s, s.flight, dir);
-        if (action === 'write' && s.flight) return keepFlight(s.flight);
+        // the flight recorder keeps its pages where it was started: a write that names a folder is a report's
+        if (action === 'write' && s.flight && !dir) return keepFlight(s.flight);
         if (action === 'start' || action === 'timeline') return startReport(ctx, s, action, dir);
         return finishReport(ctx, s, action, dir);
       },

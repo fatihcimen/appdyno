@@ -416,6 +416,21 @@ describe('the flight recorder', () => {
     await call('record_session', { kind: 'report', action: 'stop' });
   });
 
+  it('writes a report where a write names its folder, and goes on keeping the last seconds', async () => {
+    // the folder was left out, and a page of the recorder was kept where it had been started
+    const d = new FlightDevice();
+    const { call } = connect(d, 20);
+    const dir = join(state, 'written');
+    await call('record_session', { kind: 'flight', action: 'start' });
+    const r = await call('record_session', { kind: 'report', action: 'write', dir });
+    expect(r.data).toMatchObject({ file: join(dir, 'index.html') });
+    expect(saved()).toHaveLength(0);
+    const kept = call('record_session', { kind: 'flight', action: 'write' });
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect((await kept).text).toContain('kept: ');
+    await call('record_session', { kind: 'report', action: 'stop' });
+  });
+
   it('ends with a report open beside it at one stop, which writes the report', async () => {
     // the first stop ended the recorder alone, said nothing of the report, and a second wrote it
     const d = new FlightDevice();
