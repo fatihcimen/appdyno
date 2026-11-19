@@ -16,6 +16,8 @@ const MEMORY_EVERY = 5;
  */
 const NETWORK_WINDOW_MS = 1_000;
 const NETWORK_FIELDS: LiveField[] = ['networkInKbps', 'networkOutKbps'];
+/** Said of the network until its first read for the app in front ends: a figure is never a 0 it did not read. */
+const READING = 'reading';
 
 const NOT_EACH_SECOND = 'too slow to read each second here';
 const NOT_ASKED = 'not read: each read costs the device';
@@ -133,9 +135,9 @@ async function sampleOf(
   const said =
     !network || (only && !only.some((f) => NETWORK_FIELDS.includes(f)))
       ? { why: NOT_ASKED }
-      : kept.network;
-  if (said && 'why' in said) Object.assign(absent, allAbsent(NETWORK_FIELDS, said.why));
-  else if (said) {
+      : (kept.network ?? { why: READING });
+  if ('why' in said) Object.assign(absent, allAbsent(NETWORK_FIELDS, said.why));
+  else {
     sample.networkInKbps = said.inKbps;
     sample.networkOutKbps = said.outKbps;
   }

@@ -248,6 +248,9 @@ describe("a device's numbers each second", () => {
         }),
       });
       const seen = await samples(d, 7);
+      // a dash with the reason until the first read ends, never a 0
+      expect(seen[0]?.absent?.networkInKbps).toBe('reading');
+      expect(seen[0]).not.toHaveProperty('networkInKbps');
       expect(most).toBe(1);
       expect(mocks(d).network.mock.calls.length).toBeGreaterThanOrEqual(3);
       expect(mocks(d).network).toHaveBeenCalledWith('dev.app', 1_000);
