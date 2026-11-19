@@ -39,7 +39,7 @@ static NSString *heardAs(NSView *view) {
 static void unnamed(NSView *view, NSMutableOrderedSet<NSString *> *found) {
   if (view.isHiddenOrHasHiddenAncestor) return;
   BOOL field = [view isKindOfClass:NSTextField.class] && ((NSTextField *)view).editable;
-  BOOL control = [view isKindOfClass:NSButton.class] || [view isKindOfClass:NSSegmentedControl.class] || [view isKindOfClass:NSSlider.class] || field;
+  BOOL control = [view isKindOfClass:NSButton.class] || [view isKindOfClass:NSSwitch.class] || [view isKindOfClass:NSSegmentedControl.class] || [view isKindOfClass:NSSlider.class] || field;
   if (control && !heardAs(view).length) [found addObject:[NSString stringWithFormat:@"%@ %@", view.className, view.identifier ?: @"(no name)"]];
   for (NSView *child in view.subviews) unnamed(child, found);
 }
@@ -174,6 +174,9 @@ static void fill(MVWindow *window, NSInteger pane) {
 static void sweepNetwork(MVWindow *window) {
   [window showPane:MVPaneNetwork];
   MVNetworkPane *pane = window.inspector.network;
+  // at the window's least the Inspector gives way, as it should; a pane has its fixed width at any other
+  [pane.window layoutIfNeeded];
+  if (pane.isHiddenOrHasHiddenAncestor || !window.inspecting) return;
   pane.onSend = ^(__unused NSDictionary *message) {
   };
   NSArray *entries = @[@{@"id": @1,
@@ -241,6 +244,8 @@ static void sweepWindow(NSAppearanceName appearance, NSSize size) {
   for (NSInteger pane = 0; pane < MVPanes; pane++) {
     [window showPane:pane];
     fill(window, pane);
+    // the Inspector opening fits the window to its device: the size asked comes after
+    [window.nsWindow setContentSize:size];
     MVPump(0.05);
     look(window.nsWindow, [NSString stringWithFormat:@"window: pane %@", kPanes[pane]]);
   }
