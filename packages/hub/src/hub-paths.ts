@@ -1,6 +1,7 @@
 import { resolve } from 'node:path';
 import { kindOf, type Device, type PathAsk, type PathTold } from '@appdyno/core';
 import { ToolError, type ServerContext } from '@appdyno/ops';
+import { frontApp } from './controls.js';
 import { folderFor } from './goal.js';
 import { PATH_IDS, type PathId } from './path-checks.js';
 import { closePath, lookOf, openPath, pathOn, pathState, viewOf } from './path-state.js';
@@ -39,6 +40,12 @@ export function hubPaths(ctx: ServerContext, tell: (m: PathTold) => void) {
 
   const look = (serial: string) => lookOf({ device: deviceOf(serial) });
 
+  /** The app in front, where it is the person's own: what a goal the window opens names none for. */
+  const front = async (serial: string) => {
+    const app = await frontApp(deviceOf(serial)).catch(() => undefined);
+    return app?.mine ? app.app : undefined;
+  };
+
   /** A device with no goal open is not asked anything, nor opened: its own window may be on its way. */
   const standing = async (serial: string, other?: string): Promise<PathTold> => {
     const s = await pathState(serial, {
@@ -70,7 +77,7 @@ export function hubPaths(ctx: ServerContext, tell: (m: PathTold) => void) {
           measure: m.measure.endsWith('.flow') ? resolve(m.measure) : m.measure,
         }),
       },
-      { look: look(m.serial) },
+      { look: look(m.serial), ...(!m.app && { app: await front(m.serial) }) },
     );
     return 'other' in opened ? opened.other.path : undefined;
   };

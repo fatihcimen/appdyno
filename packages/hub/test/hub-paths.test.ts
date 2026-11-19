@@ -4,7 +4,7 @@ import { FakeDevice } from '@appdyno/testing/fake-device.js';
 import { DEFAULT_POLICY, flightFolder, ServerContext } from '@appdyno/ops';
 import { describe, expect, it } from 'vitest';
 import { hubPaths } from '../src/hub-paths.js';
-import { closePath } from '../src/path-state.js';
+import { closePath, pathOn } from '../src/path-state.js';
 import { nextSerial, serialsFrom } from './window-setup.js';
 
 serialsFrom(7600);
@@ -94,5 +94,21 @@ describe("the hub window's goals", () => {
     await t.ask({ do: 'open', path: 'check_slowdown', measure: 'flows/pay.flow' });
     expect(t.told.at(-1)?.view?.steps[0]).toMatchObject({ id: 'what', done: true });
     closePath(t.device.serial);
+  });
+
+  it("opens on the app in front, where it is a person's own: the window knows its name alone", async () => {
+    // the window sent the app's name as its id, and no goal opened
+    for (const [own, app] of [
+      [['dev.app'], 'dev.app'],
+      [[], undefined],
+    ] as const) {
+      const t = setup();
+      t.device.apps = {
+        listApps: () => Promise.resolve(own.map((id) => ({ id }))),
+      } as unknown as FakeDevice['apps'];
+      await t.ask({ do: 'open', path: 'reproduce_bug' });
+      expect(pathOn(t.device.serial)?.app).toBe(app);
+      closePath(t.device.serial);
+    }
   });
 });

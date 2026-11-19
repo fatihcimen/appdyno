@@ -172,7 +172,7 @@ static NSString *titleOf(NSString *path) {
   NSString *path = [sender.identifier substringFromIndex:@"goal:".length];
   if (!_device) return;
   NSMutableDictionary *ask = [@{@"op": @"hub", @"action": @"path", @"do": @"open", @"serial": _device[@"serial"] ?: _device[@"id"], @"path": path} mutableCopy];
-  if (MVFrontApp().length) ask[@"app"] = MVFrontApp();
+  // the app in front is the parent's to read: what the window knows of it is its name, never its id
   if ([path isEqual:kSlowdown]) ask[@"measure"] = _measure;
   if (_flows[path]) ask[@"flow"] = _flows[path];
   _asked = path;
