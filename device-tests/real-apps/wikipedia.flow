@@ -1,14 +1,18 @@
-# Wikipedia's own Android app, as Wikimedia releases it, freshly installed: past its first screen, a search, an
+# Wikipedia's own Android app, as Wikimedia releases it, freshly installed: past its first screens, a search, an
 # article opened and scrolled, and back to the search. The Android smoke's job runs it by hand (ci.yml, real_app).
-# Its ids are those of the app's sources at r/50616-r-2026-11-03, the release the job installs
+# Its words and ids are those of the app's sources at r/50616-r-2026-11-03, the release the job installs
 app org.wikipedia
 tag real-app
 
 stop
 launch
-tap id=fragment_onboarding_skip_button
+# the first run's three pages, as the app's own onboarding test walks them, then its personalization's Skip
+tap text="Forward"
+tap text="Forward"
+tap text="Forward"
+tap text="Skip"
 tap id=nav_tab_search
-# the Search tab's first visit offers the app's search widget, where the launcher takes widgets
+# the Search tab's first visit offers the app's search widget, where the device takes widgets
 tap text="Close"
 tap id=search_text_view
 type "Istanbul" id=search_src_text
