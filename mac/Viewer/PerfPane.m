@@ -32,7 +32,11 @@ NSTextField *MVPaneHeading(NSString *text) {
 
 /// A row of a pane, the whole width of it: one of the measures, or the dashboard.
 static NSButton *rowButton(NSString *name, NSInteger hue, id target) {
-  NSButton *button = [MVBarButton buttonWithTitle:@"" target:target action:@selector(control:)];
+  // its size is its row's: `buttonWithTitle:` would size it by the system's cell first
+  NSButton *button = [[MVBarButton alloc] initWithFrame:NSZeroRect];
+  button.title = @"";
+  button.target = target;
+  button.action = @selector(control:);
   button.identifier = name;
   button.accessibilityLabel = MVControlTitle(name);
   button.bordered = NO;

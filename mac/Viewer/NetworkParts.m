@@ -14,7 +14,7 @@ static const double kBand = 28, kSmallBand = 24, kSymbolSide = 24, kTrack = 0.09
 }
 
 + (instancetype)buttonNamed:(NSString *)name symbol:(NSString *)symbol size:(CGFloat)size label:(NSString *)label target:(id)target action:(SEL)action {
-  MVSymbolButton *button = [MVSymbolButton buttonWithImage:[NSImage new] target:target action:action];
+  MVSymbolButton *button = MVMadeButton(MVSymbolButton.class, @"", target, action);
   button.identifier = name;
   button.bordered = NO;
   button.imagePosition = NSImageOnly;
@@ -113,7 +113,7 @@ static const double kBand = 28, kSmallBand = 24, kSymbolSide = 24, kTrack = 0.09
   if ((self = [super initWithFrame:NSZeroRect])) {
     NSMutableArray<MVSegmentButton *> *buttons = [NSMutableArray array];
     [names enumerateObjectsUsingBlock:^(NSString *name, NSUInteger at, __unused BOOL *stop) {
-      MVSegmentButton *button = [MVSegmentButton buttonWithTitle:MVWord(titles[at]) target:self action:@selector(pressed:)];
+      MVSegmentButton *button = MVMadeButton(MVSegmentButton.class, MVWord(titles[at]), self, @selector(pressed:));
       button.identifier = name;
       button.bordered = NO;
       button.tag = (NSInteger)at;
@@ -254,7 +254,7 @@ static const double kBand = 28, kSmallBand = 24, kSymbolSide = 24, kTrack = 0.09
     _field.usesSingleLineMode = YES;
     _field.lineBreakMode = NSLineBreakByTruncatingTail;
     _field.toolTip = MVWord(@"Filter by address, method or status");
-    _chip = [MVScopeChip buttonWithTitle:MVWord(@"Failed") target:self action:@selector(scoped:)];
+    _chip = MVMadeButton(MVScopeChip.class, MVWord(@"Failed"), self, @selector(scoped:));
     _chip.identifier = @"networkFailed";
     _chip.bordered = NO;
     _chip.toolTip = MVWord(@"Shows only the requests that failed");

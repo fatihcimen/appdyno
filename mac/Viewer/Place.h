@@ -88,6 +88,9 @@ NSTextField *MVNoteText(NSString *text);
 NSStackView *MVPlaceColumn(NSArray<NSView *> *views, CGFloat spacing);
 /// A control of a place, by the name a real click finds it by; it answers the first click, as this window is seldom the key one.
 NSButton *MVPlaceButton(NSString *title, NSString *name, id target, SEL action);
+/// A button of a kind that draws itself and says its own size, sized to that: `buttonWithTitle:` and its kin size each by
+/// the system's cell first, which on macOS 26 is a layout of its own at half a millisecond a button.
+id MVMadeButton(Class kind, NSString *title, id _Nullable target, SEL _Nullable action);
 /// The one button of a row or card a person came for.
 MVAccentButton *MVPlacePrimary(NSString *title, NSString *name, id target, SEL action);
 /// A quiet ground for what belongs together, `tall` above and below what it holds: no glass, as that is for controls.

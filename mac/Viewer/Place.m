@@ -95,8 +95,17 @@ NSTextField *MVNoteText(NSString *text) {
   return field;
 }
 
+id MVMadeButton(Class kind, NSString *title, id _Nullable target, SEL _Nullable action) {
+  NSButton *button = [[kind alloc] initWithFrame:NSZeroRect];
+  button.title = title;
+  button.target = target;
+  button.action = action;
+  [button setFrameSize:button.intrinsicContentSize];
+  return button;
+}
+
 static MVAccentButton *buttonNamed(NSString *title, NSString *name, id target, SEL action) {
-  MVAccentButton *button = [MVAccentButton buttonWithTitle:MVWord(title) target:target action:action];
+  MVAccentButton *button = MVMadeButton(MVAccentButton.class, MVWord(title), target, action);
   button.identifier = name;
   button.bordered = NO;
   [button setContentHuggingPriority:NSLayoutPriorityRequired forOrientation:NSLayoutConstraintOrientationHorizontal];
