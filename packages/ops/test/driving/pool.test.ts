@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { must, poolFile, type DeviceProvider } from '@appdyno/core';
+import { calledOn } from '../../src/claims.js';
 import { DEFAULT_POLICY, holder, ServerContext, type Policy } from '../../src/index.js';
 import { checkedOps, opCaller } from '@appdyno/testing/calls.js';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
@@ -171,10 +172,15 @@ describe('a pool name', () => {
       'emulator-5560',
       'emulator-5562',
     ]);
+    // a holder that made a call on one says when, as a refusal of a device by its serial does
+    calledOn('emulator-5560');
     const late = await server({ waitMs: 600 }).call('use_device', { device: 'pool:android' });
     expect(late).toMatchObject({ error: true, data: { code: 'DEVICE_CLAIMED' } });
     expect(late.text).toContain(
       `queued: 1st of 1 for pool:android; held: pool-a by pid ${process.pid} (appdyno mcp) since `,
+    );
+    expect(late.text).toMatch(
+      /pool-a by pid \d+ \(appdyno mcp\) since \S+, its last call \d+ seconds? ago, pool-b/,
     );
     expect(late.text).toContain(`pool-b by pid ${process.pid} (appdyno mcp)`);
     expect(late.text).toContain('ask again, or name a device');

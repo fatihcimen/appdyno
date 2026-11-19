@@ -132,7 +132,15 @@ export const DevicesOut = z.object({
       held: z.boolean().optional(),
       /** The name the device was held by, given with `use_device` `as`. */
       as: z.string().optional(),
-      heldBy: z.object({ pid: z.number(), tool: z.string(), since: z.string() }).optional(),
+      heldBy: z
+        .object({
+          pid: z.number(),
+          tool: z.string(),
+          since: z.string(),
+          /** Its last call on the device, kept at most once a minute: none from a holder before 1.3.3. */
+          lastCall: z.string().optional(),
+        })
+        .optional(),
       /** A device of the pool, with how many wait for one of its kind. */
       pool: z.object({ waiting: z.number().int() }).optional(),
       /** What a person must do before it can be driven. */

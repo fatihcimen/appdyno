@@ -1,6 +1,7 @@
 import {
   holder,
   joinLine,
+  lastCallText,
   pause,
   poolDevices,
   thisOwner,
@@ -50,7 +51,7 @@ const heldIn = (devices: Pick<PoolDevice, 'serial' | 'name'>[]) =>
   devices
     .flatMap((d) => {
       const h = holder(d.serial);
-      return h ? [`${d.name} by pid ${h.pid} (${h.tool}) since ${h.since}`] : [];
+      return h ? [`${d.name} by pid ${h.pid} (${h.tool}) since ${h.since}${lastCallText(h)}`] : [];
     })
     .join(', ') || 'none';
 

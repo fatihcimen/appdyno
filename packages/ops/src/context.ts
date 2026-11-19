@@ -14,8 +14,9 @@ import {
 } from '@appdyno/core';
 import { DEFAULT_TRACE_LIMIT_GB } from '@appdyno/perf';
 import { z } from 'zod';
-import { holder } from './claims.js';
+import { calledOn, holder } from './claims.js';
 import { endSession, leftHere, sweep, type Taken } from './leftovers.js';
+import { anotherDevice, letGo } from './replaced.js';
 import { inputGuard } from './apps-guard.js';
 import { WAIT_MS, type ContextOptions, type Person } from './context-options.js';
 import { DeviceOpener } from './device-open.js';
@@ -215,9 +216,11 @@ export class ServerContext {
     key = asked,
   ) {
     const serial = isPoolName(asked) ? await this.holdings.pooled(asked, share, key) : asked;
+    const was = await this.openOn(serial);
     this.checkDevice(serial);
+    app ??= was.app;
     if (app) checkApp(this.policy, app);
-    let s = this.sessions.get(serial);
+    let s = was.s;
     if (!s) {
       // calls come in parallel: the first opens the device, the others wait for it
       const start =
@@ -265,6 +268,8 @@ export class ServerContext {
     const saved = this.saved?.serial === serial ? this.saved : undefined;
     await this.holdings.claim(serial, share);
     const tool = this.options.tool ?? 'appdyno';
+    // a holder's first call, once it holds the device: one that never says it made a call keeps none
+    if (this.options.claims) calledOn(serial);
     const owner = this.options.storage?.remember ? undefined : thisOwner(tool);
     const s = new Session(
       // a replay, a test run and a survey ask for a session outside any op
@@ -281,6 +286,7 @@ export class ServerContext {
       (what) => noticePerson(this, s.device, what),
     );
     if (saved) s.carryOver(saved);
+    this.identities.set(serial, await s.device.identity?.().catch(() => undefined));
     this.sessions.set(serial, s);
     if (owner) this.leftovers.set(serial, await sweep(this, s));
     return s;
@@ -288,6 +294,27 @@ export class ServerContext {
 
   /** What the start of a session put back or could not, by device. */
   readonly leftovers = new Map<string, Taken>();
+
+  /** The device each session opened on, as `Device.identity` says it. */
+  private readonly identities = new Map<string, string | undefined>();
+
+  /**
+   * The session of `serial`, while the device behind the serial is the one it opened on. Another one's session goes, as
+   * an AVD's booted on the port of one that ended: nothing of it is this device's, and its app is the next one's.
+   */
+  private async openOn(serial: string): Promise<{ s?: Session; app?: string; anew?: true }> {
+    const s = this.sessions.get(serial);
+    if (s && this.options.claims) calledOn(serial);
+    const was = this.identities.get(serial);
+    const now = s && (await anotherDevice(s, was));
+    if (!s || !now || was === undefined) return { s };
+    this.sessions.delete(serial);
+    this.leftovers.delete(serial);
+    // let in by an AVD's name, which the device behind the serial no longer has
+    this.allowedAs.delete(serial);
+    await letGo(this, s, was, now);
+    return { anew: true, ...(s.appId && { app: s.appId }) };
+  }
 
   /** Who holds a device, when this server keeps to claims. */
   heldBy(serial: string) {
@@ -352,15 +379,15 @@ export class ServerContext {
 
   /** The session of `serial`, else the default device (the configured one, or the only allowed one). */
   async session(serial?: string, launching?: string): Promise<Session> {
-    if (serial) return this.sessions.get(serial) ?? this.use(serial, undefined, false, launching);
-    const current = this.currentSerial;
-    if (current) {
-      // a device the call named may have gone since it was named
-      const s = this.sessions.get(current);
-      if (!s) throw this.holdings.notHeld(current);
-      return s;
-    }
-    return this.use(await this.defaultSerial(), undefined, false, launching);
+    const on = serial ?? this.currentSerial;
+    if (on === undefined) return this.use(await this.defaultSerial(), undefined, false, launching);
+    const { s, app, anew } = await this.openOn(on);
+    if (s) return s;
+    if (serial) return this.use(serial, app, false, launching);
+    // a device the call named may have gone since it was named; another behind its serial, or a selected one whose
+    // start failed, opens again
+    if (!anew && on === this.holdings.callDevice) throw this.holdings.notHeld(on);
+    return (await this.open(on, app, false, launching))[1];
   }
 
   /** The device a call means when it names none. Opens nothing, but for a pool name's lease. */

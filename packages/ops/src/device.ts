@@ -1,6 +1,7 @@
 import {
   hostCan,
   kindOf,
+  lastCallText,
   must,
   needsMac,
   osName,
@@ -38,6 +39,14 @@ async function orientationNow(s: Session) {
 const turnedTo = (wide: boolean) => (x: Screen) =>
   !!x.window && x.window.w > x.window.h === wide && x.list.length > 0;
 
+/** Who holds a device, as list_devices gives it: its last call where it keeps one. */
+const holderOf = (h: NonNullable<ReturnType<ServerContext['heldBy']>>) => ({
+  pid: h.pid,
+  tool: h.tool,
+  since: h.since,
+  ...(h.lastCall && { lastCall: h.lastCall }),
+});
+
 export function deviceOps(ctx: ServerContext, { info, changing, afterChange }: Answers) {
   return [
     definePart({
@@ -62,7 +71,7 @@ export function deviceOps(ctx: ServerContext, { info, changing, afterChange }: A
             selected,
             ...(held && !selected && { held: true }),
             ...(held?.as && { as: held.as }),
-            ...(h && { heldBy: { pid: h.pid, tool: h.tool, since: h.since } }),
+            ...(h && { heldBy: holderOf(h) }),
             ...(pooled && { pool: { waiting: waitingFor(pooled) } }),
             ...(blocked && { blocked }),
           };
@@ -75,7 +84,7 @@ export function deviceOps(ctx: ServerContext, { info, changing, afterChange }: A
           devices.length > 0
             ? devices.map(
                 (d) =>
-                  `${d.serial} ${d.state} ${d.model ?? ''} (${d.kind}${d.pool ? `, pool${d.pool.waiting ? `, ${d.pool.waiting} waiting` : ''}` : ''})${d.allowed ? '' : ' (not allowed on this server)'}${d.selected ? ' ← selected' : d.held ? ' ← held' : ''}${d.as ? ` as ${d.as}` : ''}${d.heldBy ? ` (held by pid ${d.heldBy.pid}, ${d.heldBy.tool}, since ${d.heldBy.since})` : ''}${d.blocked ? `: ${d.blocked.title}. ${d.blocked.fix}` : ''}`,
+                  `${d.serial} ${d.state} ${d.model ?? ''} (${d.kind}${d.pool ? `, pool${d.pool.waiting ? `, ${d.pool.waiting} waiting` : ''}` : ''})${d.allowed ? '' : ' (not allowed on this server)'}${d.selected ? ' ← selected' : d.held ? ' ← held' : ''}${d.as ? ` as ${d.as}` : ''}${d.heldBy ? ` (held by pid ${d.heldBy.pid}, ${d.heldBy.tool}, since ${d.heldBy.since}${lastCallText(d.heldBy)})` : ''}${d.blocked ? `: ${d.blocked.title}. ${d.blocked.fix}` : ''}`,
               )
             : [
                 hostCan('iOS')
@@ -125,9 +134,10 @@ export function deviceOps(ctx: ServerContext, { info, changing, afterChange }: A
               ...left.failed.map((f) => `; could not restore ${f}`),
             ].join('')
           : '';
+        // a device already open may have turned since its hello, and one that lost its agent says it again on this way
+        const now = await s.device.screenNow?.().catch(() => undefined);
         const h = must(s.device.hello, "the agent's hello");
-        // a device already open may have turned since its hello
-        const screen = (await s.device.screenNow?.().catch(() => undefined)) ?? h.screen;
+        const screen = now ?? h.screen;
         return reply(
           `${selected ? 'selected' : 'held'} ${serial === device ? device : `${device} (${serial})`}${as ? ` as ${as}` : ''}: ${h.model}, ${osName(s.device.platform, h.osVersion)}, screen ${screen.w}x${screen.h}` +
             `${s.device.lastStartWasCold ? ' (agent started)' : ''}${s.appId ? `; app ${s.appId}` : ''}${queuedMs && queuedMs >= 1_000 ? `; waited ${Math.round(queuedMs / 1_000)} s in line` : ''}${note}`,

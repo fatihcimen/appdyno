@@ -2,7 +2,8 @@ import { readFile } from 'node:fs/promises';
 import { deviceState, inCall, inPackage, pause } from '@appdyno/core';
 import { DeviceError } from '@appdyno/protocol';
 import { z } from 'zod';
-import { amStartError, assertPkg, launcherArg, shq, type Adb } from './adb.js';
+import { amStartError, assertPkg, shq, type Adb } from './adb.js';
+import { launcherArg } from './launcher.js';
 import { EVENT, Jdwp } from './jdwp.js';
 
 /** Android 14 brought `am start --suspend`: the app waits for its debugger, held at once, with no time to settle. */
