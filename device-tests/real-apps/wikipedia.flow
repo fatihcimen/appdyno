@@ -1,5 +1,6 @@
 # Wikipedia's own Android app, as Wikimedia releases it, freshly installed: past its first screens, a search, an
-# article opened and scrolled, and back to the search. The Android smoke's job runs it by hand (ci.yml, real_app).
+# article opened and scrolled, back to the search, then an article by its App Link with the app behind the home screen
+# and with it stopped, and one by its own scheme. The Android smoke's job runs it by hand (ci.yml, real_app).
 # Its words and ids are those of the app's sources at r/50616-r-2026-11-03, the release the job installs
 app org.wikipedia
 tag real-app
@@ -26,3 +27,16 @@ swipe up
 swipe up
 press_key back
 wait_for id=search_src_text timeoutMs=10000
+# its App Link, a domain Android verified for it, with the app behind the home screen: an article by its title
+press_key home
+open_link "https://en.wikipedia.org/wiki/Ankara"
+wait_for text="Ankara" timeoutMs=15000
+wait_for id=pcs-edit-section-title-description timeoutMs=15000
+# and with the app stopped
+stop
+open_link "https://en.wikipedia.org/wiki/Izmir"
+wait_for text="Izmir" timeoutMs=15000
+# its own scheme
+press_key home
+open_link "wikipedia://en.wikipedia.org/wiki/Bursa"
+wait_for text="Bursa" timeoutMs=15000
