@@ -197,11 +197,12 @@ static NSString *looksOf(MVRow *row) {
     if (![looksOf(rows[at]) isEqual:looksOf(was[after[at]])]) [changed addIndex:at];
   }
   [_table endUpdates];
+  if (changed.count) {
+    [_table reloadDataForRowIndexes:changed columnIndexes:[NSIndexSet indexSetWithIndex:0]];
+    // a line beneath that wraps may now take more lines, or fewer
+    [_table noteHeightOfRowsWithIndexesChanged:changed];
+  }
   [NSAnimationContext endGrouping];
-  if (!changed.count) return YES;
-  [_table reloadDataForRowIndexes:changed columnIndexes:[NSIndexSet indexSetWithIndex:0]];
-  // a line beneath that wraps may now take more lines, or fewer
-  [_table noteHeightOfRowsWithIndexesChanged:changed];
   return YES;
 }
 
