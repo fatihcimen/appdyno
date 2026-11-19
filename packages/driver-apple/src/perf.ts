@@ -51,10 +51,13 @@ import {
 
 const at = () => new Date().toISOString();
 
-/** When a Mac process began, as ps says; empty where none runs by that id, or it has ended and waits to be reaped. */
+/**
+ * When a Mac process began, as ps says; empty where none runs by that id, or it is ending (E) or has ended and waits to
+ * be reaped (Z), as `pidOfApp` passes over both.
+ */
 const begun = (pid: number) =>
   run('ps', ['-o', 'stat=,lstart=', '-p', String(pid)]).then(
-    ({ stdout }) => (stdout.trim().startsWith('Z') ? '' : stdout.trim()),
+    ({ stdout }) => (/[EZ]/.test(stdout.trim().split(/\s+/)[0] ?? '') ? '' : stdout.trim()),
     () => '',
   );
 

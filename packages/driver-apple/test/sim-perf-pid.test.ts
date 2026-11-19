@@ -40,6 +40,11 @@ describe("a simulator app's process, read each second", () => {
     next = 70;
     ps.set(70, 'Ss   Thu Nov 19 11:02:00 2026');
     expect(await perf.pid('com.apple.Preferences')).toBe(70);
-    expect(pid).toHaveBeenCalledTimes(4);
+    // or ending, as a terminate leaves it a moment before a launch
+    ps.set(70, 'Es   Thu Nov 19 11:02:00 2026');
+    next = 77;
+    ps.set(77, 'Ss   Thu Nov 19 11:03:00 2026');
+    expect(await perf.pid('com.apple.Preferences')).toBe(77);
+    expect(pid).toHaveBeenCalledTimes(5);
   });
 });
