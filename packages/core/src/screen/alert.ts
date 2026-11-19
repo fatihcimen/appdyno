@@ -44,25 +44,54 @@ export function alertOf(
   return buttons.length > 0 || texts.length > 0 ? { texts, buttons } : undefined;
 }
 
-/** What an alert asks that only a person can give, by the words on it, as `fold` gives them. */
-const FOR_A_PERSON: [string, RegExp][] = [
-  ['Face ID', /face id/],
-  ['Touch ID', /touch id|parmak izi/],
-  ['a fingerprint', /fingerprint/],
-  ['a passcode', /passcode|password|sifre|parola/],
-  ['an Apple Account', /apple (account|id|hesab)/],
-  ['Allow Paste', /allow paste|would like to paste/],
-  ['a VPN', /\bvpn\b/],
-  ['a profile', /configuration profile|install profile/],
-  ['a purchase', /purchase|satin al/],
+/**
+ * What only a person can give: by an id the system's own view of it has, in any language, else by the words of an alert
+ * that asks it, in English and Turkish, as `fold` gives them (docs/reference/mirror.md says which is which).
+ */
+const FOR_A_PERSON: [string, { id?: RegExp; words?: RegExp }][] = [
+  ['Face ID', { words: /face id/ }],
+  ['Touch ID', { words: /touch id|parmak izi/ }],
+  [
+    'a passcode',
+    {
+      // Android's credential screens, and Android 17's inside the biometric prompt
+      id: /^com\.android\.(systemui:id\/(lockPassword|lockPattern|lockPIN|compose_credential_view)|settings:id\/(password_entry|lockPattern))/,
+      words: /passcode|password|sifre|parola/,
+    },
+  ],
+  // Android's biometric prompt, for whichever the device has: a credential's page in it is the passcode's, above
+  ['a fingerprint or a face', { id: /^com\.android\.systemui:id\/biometric_/ }],
+  ['a fingerprint', { words: /fingerprint/ }],
+  // iOS's sign-in, in Settings
+  [
+    'an Apple Account',
+    {
+      id: /^AUTH_(SIGN_IN_CHOICE_VIEW|MANUAL_SIGN_IN_CELL|PROX_SIGN_IN_CELL)$/,
+      words: /apple (account|id|hesab)/,
+    },
+  ],
+  // Google's sign-in, which adds an account to the device
+  ['a Google Account', { id: /^com\.google\.android\.gms:id\/minute_maid$/ }],
+  ['Allow Paste', { words: /allow paste|would like to paste/ }],
+  ['a VPN', { words: /\bvpn\b/ }],
+  ['a profile', { words: /configuration profile|install profile/ }],
+  ['a purchase', { words: /purchase|satin al/ }],
 ];
 
-/** What this alert wants of a person, if it wants one. */
-export function personNeeded(alert: SystemAlert | undefined): string | undefined {
+/**
+ * What the screen wants of a person, if it wants one: by `ids`, those of the system's own views on it, else by the words
+ * of `alert`, the system's alert there.
+ */
+export function personNeeded(
+  alert: SystemAlert | undefined,
+  ids: string[] = [],
+): string | undefined {
+  const byId = FOR_A_PERSON.find(([, { id }]) => id && ids.some((x) => id.test(x)));
+  if (byId) return byId[0];
   const words = fold(
     [...(alert?.texts ?? []), ...(alert?.buttons ?? []).map((b) => b.label)].join(' '),
   );
-  return FOR_A_PERSON.find(([, match]) => match.test(words))?.[0];
+  return FOR_A_PERSON.find(([, { words: match }]) => match?.test(words))?.[0];
 }
 
 /** The button of an open alert an answer names: `allow`, `deny` (in the device's language) or its label. */

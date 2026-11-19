@@ -18,11 +18,6 @@ const SHARE_SHEET = 'com.android.intentresolver';
 const ALLOW = /:id\/permission_allow(_foreground_only|_one_time)?_button$/;
 const DENY = /:id\/permission_deny(_and_dont_ask_again)?_button$/;
 const STATUS_BAND_DP = 56;
-/** The system's own prompt, by its ids, in any language. */
-const BIOMETRIC_PROMPT = 'com.android.systemui:id/biometric_';
-/** Android 17 asks for the credential inside the biometric prompt, by a view of its own there. */
-const CREDENTIAL_PROMPT =
-  /^com\.android\.(systemui:id\/(lockPassword|lockPattern|lockPIN|compose_credential_view)|settings:id\/(password_entry|lockPattern))/;
 const APP_WINDOW = 1;
 /** Material's modal bottom sheet, in the app's own package: the scrim a touch outside closes it by, and the sheet. */
 const SHEET_SCRIM = ':id/touch_outside';
@@ -77,13 +72,18 @@ export const androidScreen: PlatformScreen = {
     );
   },
 
-  /** A permission prompt is a system alert, answered as one, and the controller's own pages speak of passwords in passing. */
+  /**
+   * By the ids of every view, which name the app that drew it; by the words of a system alert, but the permission
+   * controller's: a permission prompt is answered as one, and the controller's own pages speak of passwords in passing.
+   */
   personPrompt(tree, elements) {
-    const ids = elements.map((e) => e.identifier ?? '');
-    if (ids.some((id) => CREDENTIAL_PROMPT.test(id))) return 'a passcode';
-    if (ids.some((id) => id.startsWith(BIOMETRIC_PROMPT))) return 'a fingerprint or a face';
-    if (tree.windows.some((w) => PERMISSION_PACKAGES.test(w.pkg ?? ''))) return undefined;
-    return personNeeded(androidScreen.systemAlert(tree, elements));
+    const asks = tree.windows.some((w) => PERMISSION_PACKAGES.test(w.pkg ?? ''))
+      ? undefined
+      : androidScreen.systemAlert(tree, elements);
+    return personNeeded(
+      asks,
+      elements.flatMap((e) => e.identifier ?? []),
+    );
   },
 
   /** A permission controller's allow or deny button, by id, in any language. */

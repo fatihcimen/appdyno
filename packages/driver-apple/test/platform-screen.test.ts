@@ -112,6 +112,18 @@ describe('system alerts', () => {
     });
     expect(iosScreen.systemAlert(tree, [root])).toBeUndefined();
   });
+
+  // as Settings' sign-in had them on iOS 26.5 and 27.2: no alert, and words an agent may type into
+  it('wants a person for the Apple Account sign-in by its ids, in a system app alone', () => {
+    const tree = { windows: [], nodes: [] } as unknown as Tree;
+    const signIn = (pkg: string): UiElement[] => [
+      { ...root, pkg },
+      { type: 'Other', identifier: 'AUTH_SIGN_IN_CHOICE_VIEW', pkg, parent: 0 },
+      { type: 'StaticText', label: 'Sign in Manually', pkg, parent: 1 },
+    ];
+    expect(iosScreen.personPrompt(tree, signIn('com.apple.Preferences'))).toBe('an Apple Account');
+    expect(iosScreen.personPrompt(tree, signIn('com.example.app'))).toBeUndefined();
+  });
 });
 
 describe('what the screen shows', () => {

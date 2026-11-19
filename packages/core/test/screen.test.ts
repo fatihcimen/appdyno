@@ -435,6 +435,19 @@ describe('what an alert wants of a person', () => {
     expect(personNeeded(alert('Allow "Maps" to use your location?'))).toBeUndefined();
     expect(personNeeded(undefined)).toBeUndefined();
   });
+
+  it("names a sign-in by the system's own ids, whatever the words, and before them", () => {
+    expect(personNeeded(undefined, ['com.google.android.gms:id/minute_maid'])).toBe(
+      'a Google Account',
+    );
+    expect(personNeeded(undefined, ['AUTH_SIGN_IN_CHOICE_VIEW', 'AUTH_MANUAL_SIGN_IN_CELL'])).toBe(
+      'an Apple Account',
+    );
+    // the ids as an emulator's Android 16 prompt had them, its words those of an app in Turkish
+    const bio = ['com.android.systemui:id/biometric_icon'];
+    expect(personNeeded(alert('Parolanızı onaylayın'), bio)).toBe('a fingerprint or a face');
+    expect(personNeeded(undefined, ['com.google.android.gms:id/container'])).toBeUndefined();
+  });
 });
 
 describe('rows not laid out yet', () => {

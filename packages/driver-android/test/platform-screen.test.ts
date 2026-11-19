@@ -167,6 +167,22 @@ describe('what wants a person', () => {
   it('what a system alert asks, by its words', () => {
     expect(prompt('android', [], ['Enter the password'])).toBe('a passcode');
   });
+
+  // as an Android 16 emulator showed it: an activity of Google Play services, in front of the app
+  it("Google's sign-in, by its view's id in an app window", () => {
+    const tree: Tree = {
+      ...treeOf([{ ...window(1, [0, 0, 1080, 2400], 'com.google.android.gms') }]),
+      nodes: ['container', 'minute_maid'].map((n) => ({
+        p: -1,
+        w: 0,
+        c: 'android.widget.FrameLayout',
+        id: `com.google.android.gms:id/${n}`,
+        b: [0, 0, 9, 9],
+        f: 17,
+      })),
+    };
+    expect(androidScreen.personPrompt(tree, elementsOf(tree))).toBe('a Google Account');
+  });
 });
 
 describe('what the screen shows', () => {

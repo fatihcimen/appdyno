@@ -31,6 +31,19 @@ const ok = <A extends Answer>(r: A) => {
   return r;
 };
 
+/** Each notification the person got, and when: none reaches this Mac's screen. */
+type Told = [number, string][];
+
+/**
+ * The person was told once that the device waits for `what`, within 2 s of `shown`, the answer that first said so: the
+ * notification goes beside the answers, which do not wait for it.
+ */
+const toldOnce = async (told: Told, what: string, shown: number) => {
+  await vi.waitFor(() => expect(told.length).toBeGreaterThan(0), { timeout: 2_000, interval: 100 });
+  expect(told.map(([, line]) => line)).toEqual([expect.stringMatching(` waits for ${what}`)]);
+  expect(must(told[0], 'the notification')[0] - shown).toBeLessThan(2_000);
+};
+
 const asks = async (call: Call) => {
   await call('manage_app', { action: 'stop' });
   ok(await call('open_link', { url: 'appdyno-fixture://open/biometric' }));
@@ -47,8 +60,7 @@ const asks = async (call: Call) => {
 
 describe.skipIf(!SIMULATOR)('a prompt on a simulator', () => {
   let o: ReturnType<typeof opsOn>;
-  /** Each notification the person got, and when: none reaches this Mac's screen. */
-  const told: [number, string][] = [];
+  const told: Told = [];
   beforeAll(async () => {
     vi.stubEnv('APPDYNO_STATE_DIR', mkdtempSync(join(tmpdir(), 'appdyno-person-')));
     await new Simctl().install(SIMULATOR, SIM_FIXTURE);
@@ -85,8 +97,7 @@ describe.skipIf(!SIMULATOR)('a prompt on a simulator', () => {
     // the person is told once, within 2 s of the answer that showed it, and by none of the next three reads
     for (let i = 0; i < 3; i++)
       expect(ok(await o.call('read_screen')).text).toContain('needs a person: Face ID');
-    expect(told.map(([, line]) => line)).toEqual([expect.stringMatching(/ waits for Face ID$/)]);
-    expect(must(told[0], 'the notification')[0] - shown).toBeLessThan(2_000);
+    await toldOnce(told, 'Face ID', shown);
     // a simulator's picture takes the look past the app, which is quick there: a phone's does not
     expect(ok(await o.call('take_screenshot')).text).toContain('needs a person: Face ID');
     await passes();
@@ -95,6 +106,28 @@ describe.skipIf(!SIMULATOR)('a prompt on a simulator', () => {
     await passes();
     expect(ok(await o.call('read_screen')).text).not.toContain('needs a person');
     expect(told).toHaveLength(1);
+  });
+
+  it('the Apple Account sign-in in Settings: the person is told once, by its ids', async () => {
+    vi.stubEnv('APPDYNO_STATE_DIR', mkdtempSync(join(tmpdir(), 'appdyno-person-')));
+    told.length = 0;
+    const settings = 'com.apple.Preferences';
+    await o.call('manage_app', { action: 'stop', app: settings });
+    ok(await o.call('launch_app', { app: settings }));
+    // the row that opens it is no sign-in: what wants the person is the page it opens
+    const said = 'needs a person: an Apple Account';
+    const tap = ok(await o.call('tap_screen', { selector: { text: 'Apple Account' } }));
+    let shown = tap.text.includes(said) ? Date.now() : 0;
+    await vi.waitFor(
+      async () => {
+        expect(ok(await o.call('read_screen')).text).toContain(said);
+        shown ||= Date.now();
+      },
+      { timeout: 10_000, interval: 1_000 },
+    );
+    for (let i = 0; i < 3; i++) expect(ok(await o.call('read_screen')).text).toContain(said);
+    await toldOnce(told, 'an Apple Account', shown);
+    await o.call('manage_app', { action: 'stop', app: settings });
   });
 
   it('Face ID with its window kept behind: the window says the device waits, once, and nothing is posted', async () => {
@@ -183,9 +216,13 @@ describe.skipIf(!EMULATOR)('a prompt on an emulator', () => {
   const enrolled = () => !adb('dumpsys', 'fingerprint').includes('"count":0');
   let o: ReturnType<typeof opsOn>;
   let ours = false;
+  const told: Told = [];
   beforeAll(async () => {
     vi.stubEnv('APPDYNO_STATE_DIR', mkdtempSync(join(tmpdir(), 'appdyno-person-')));
-    o = opsOn(androidProvider(new Adb()), ANDROID, APP);
+    o = opsOn(androidProvider(new Adb()), ANDROID, APP, {
+      alertPerson: (line) => told.push([Date.now(), line]),
+      silent: true,
+    });
     ok(await o.call('launch_app'));
     if (!enrolled()) adb('locksettings', 'set-pin', PIN);
     ours = !enrolled();
@@ -226,6 +263,34 @@ describe.skipIf(!EMULATOR)('a prompt on an emulator', () => {
         timeoutMs: 8_000,
       }),
     );
+  });
+
+  // Google's sign-in, which an image with Google Play services opens to add an account: nothing is typed in it
+  it("Google's sign-in: the person is told once, within 2 s of the answer that showed it", async (t) => {
+    if (!adb('pm', 'path', 'com.google.android.gms').includes('package:')) return t.skip();
+    told.length = 0;
+    adb(
+      'am',
+      'start',
+      '-a',
+      'android.settings.ADD_ACCOUNT_SETTINGS',
+      '--esa',
+      'account_types',
+      'com.google',
+    );
+    let shown = 0;
+    await vi.waitFor(
+      async () => {
+        expect(ok(await o.call('read_screen')).text).toContain('needs a person: a Google Account');
+        shown = Date.now();
+      },
+      { timeout: 20_000, interval: 1_000 },
+    );
+    for (let i = 0; i < 3; i++)
+      expect(ok(await o.call('read_screen')).text).toContain('needs a person: a Google Account');
+    await toldOnce(told, 'a Google Account', shown);
+    ok(await o.call('press_key', { key: 'back' }));
+    ok(await o.call('launch_app'));
   });
 
   it('a page of the permission controller wants no person for its words', async () => {

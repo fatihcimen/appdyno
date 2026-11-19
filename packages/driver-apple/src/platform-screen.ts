@@ -16,6 +16,9 @@ import type { Prompt } from './simtree.js';
 /** The home screen app, whose alerts are the system's (permission prompts), never the app's own. */
 export const HOME_SCREEN_APP = 'com.apple.springboard';
 
+/** Apple's own apps: an id in a view of another app is that app's own. */
+const SYSTEM_APPS = 'com.apple.';
+
 /** Spotlight, an app of its own over the home screen, in the simulators of iOS 17.5 to 27.2. */
 export const SPOTLIGHT_APP = 'com.apple.Spotlight';
 
@@ -157,7 +160,14 @@ export const iosScreen: PlatformScreen = {
     return root < 0 ? undefined : alertOf(insideOf(elements, root), isButton);
   },
 
-  personPrompt: (tree, elements) => personNeeded(iosScreen.systemAlert(tree, elements)),
+  /** By the ids of the system's own apps' views, and by the words of the home screen app's alert. */
+  personPrompt: (tree, elements) =>
+    personNeeded(
+      iosScreen.systemAlert(tree, elements),
+      elements.flatMap((e) =>
+        e.identifier && e.pkg?.startsWith(SYSTEM_APPS) ? [e.identifier] : [],
+      ),
+    ),
 
   /**
    * The home screen app's alert or sheet over the app, as a call's prompt may be, and no other of its windows; a keyboard
