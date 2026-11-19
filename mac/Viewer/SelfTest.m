@@ -357,9 +357,9 @@ int MVSelfTest(NSString *fixtures) {
   // motion as a Mac with it on has it, whatever this one asks: GitHub's runners ask for less. A check of a cut holds still
   MVHoldStill(NO);
   MVTestMotion();
-  // the release's sweep judges the window's times on this Mac, and asks for nothing else
-  if (getenv("APPDYNO_SPEED_BUDGETS")) {
-    MVCheckSpeed();
+  // the release's sweep judges the window's times on this Mac, and a sweep for pictures takes them: each asks nothing else
+  if (getenv("APPDYNO_SWEEP_LOOK") || getenv("APPDYNO_SPEED_BUDGETS")) {
+    getenv("APPDYNO_SWEEP_LOOK") ? MVCheckSweep() : MVCheckSpeed();
     MVEmit(@{@"selftest": @"done",
              @"ok": @(gFailed == 0),
              @"failed": @(gFailed)});
@@ -391,6 +391,7 @@ int MVSelfTest(NSString *fixtures) {
   MVCheckRunPage();
   MVCheckPool();
   MVCheckSpeed();
+  MVCheckSweep();
   checkBroken();
   checkCodec(NO);
   checkCodec(YES);

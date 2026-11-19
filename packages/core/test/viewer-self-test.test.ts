@@ -27,7 +27,7 @@ describe.runIf(hostCan('window'))('the viewer, compiled by its first-use path', 
       built.testBinary,
       ['--selftest', join(VIEWER, 'fixtures')],
       {
-        timeout: 180_000,
+        timeout: 300_000,
       },
     ).then(
       ({ stdout }) => ({ stdout, ended: '' }),
@@ -69,5 +69,15 @@ describe.runIf(hostCan('window'))('the viewer, compiled by its first-use path', 
     expect(named).toContain(
       'certificate: Trust sends the one shown, by its SHA-256, and waits for the device',
     );
-  }, 200_000);
+    // each surface swept in both languages, small and large
+    expect(named).toContain(
+      'hub: Tools: no word of its own cut, in English and Turkish, small and large',
+    );
+    expect(named).toContain(
+      'window: pane Device: each control has words for a person who hears the window',
+    );
+    expect(named).toContain(
+      'sheet: stop a capture: no word of its own cut, in English and Turkish, small and large',
+    );
+  }, 320_000);
 });

@@ -75,6 +75,8 @@ void MVCheckRunPage(void);
 void MVCheckPool(void);
 /// What a person does to the hub, timed from the act to the window drawn.
 void MVCheckSpeed(void);
+/// Every surface in both languages and looks, small and large: words whole, controls named, and pictures where asked.
+void MVCheckSweep(void);
 void MVCheckHevc444(NSString *_Nullable fixtures);
 /// What a window says to its parent goes to `tap` in place of stdout, until nil; a check's line goes out still.
 void MVTapEmits(void (^_Nullable tap)(NSDictionary *message));

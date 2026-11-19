@@ -1,0 +1,282 @@
+// Each surface a person meets in the hub and a device's window, in English and Turkish, at the window's smallest and at
+// a large size: no word of the window's own cut, and every control has words for a person who hears the window. With
+// APPDYNO_SWEEP_LOOK naming a folder, light and dark too, a picture of each into it to be judged by eye, and nothing else.
+#import "HubParts.h"
+#import "Place.h"
+#import "SelfTest.h"
+#import "Settings.h"
+#import "WindowParts.h"
+#import "Words.h"
+
+/// What each surface was found to have wrong, by surface, then by what: in any variant.
+static NSMutableDictionary<NSString *, NSMutableOrderedSet<NSString *> *> *gCut, *gUnnamed;
+static NSString *gVariant;
+/// The panes by the index `showPane:` takes, as the Inspector names them.
+static NSString *const kPanes[MVPanes] = {@"Performance", @"Flows", @"Apps", @"Activity", @"Logs", @"Network", @"Accessibility", @"Device", @"Links", @"Push"};
+
+/// What VoiceOver says a control is, or nothing where it would say nothing: its label, its words, or its symbol's.
+static NSString *heardAs(NSView *view) {
+  if (view.accessibilityLabel.length) return view.accessibilityLabel;
+  if ([view isKindOfClass:NSPopUpButton.class]) return ((NSPopUpButton *)view).titleOfSelectedItem ?: @"";
+  if ([view isKindOfClass:NSButton.class]) {
+    NSButton *button = (NSButton *)view;
+    return button.title.length ? button.title : button.image.accessibilityDescription ?
+                                                                                      : @"";
+  }
+  if ([view isKindOfClass:NSSegmentedControl.class]) {
+    NSSegmentedControl *segments = (NSSegmentedControl *)view;
+    for (NSInteger i = 0; i < segments.segmentCount; i++)
+      if (![segments labelForSegment:i].length && ![segments imageForSegment:i].accessibilityDescription.length) return @"";
+    return @"segments";
+  }
+  // a search field is heard as one, with its placeholder; another field's placeholder is gone once it holds words
+  if ([view isKindOfClass:NSSearchField.class]) return ((NSSearchField *)view).placeholderString ?: @"";
+  if ([view isKindOfClass:NSTextField.class]) return view.accessibilityTitleUIElement ? @"titled" : @"";
+  return @"";
+}
+
+/// Every control under a view that shows and that a person who hears the window would hear nothing of.
+static void unnamed(NSView *view, NSMutableOrderedSet<NSString *> *found) {
+  if (view.isHiddenOrHasHiddenAncestor) return;
+  BOOL field = [view isKindOfClass:NSTextField.class] && ((NSTextField *)view).editable;
+  BOOL control = [view isKindOfClass:NSButton.class] || [view isKindOfClass:NSSegmentedControl.class] || [view isKindOfClass:NSSlider.class] || field;
+  if (control && !heardAs(view).length) [found addObject:[NSString stringWithFormat:@"%@ %@", view.className, view.identifier ?: @"(no name)"]];
+  for (NSView *child in view.subviews) unnamed(child, found);
+}
+
+static NSMutableOrderedSet<NSString *> *of(NSMutableDictionary *by, NSString *surface) {
+  return by[surface] ?: (by[surface] = [NSMutableOrderedSet orderedSet]);
+}
+
+/// A surface as it stands: what is cut and what is unnamed, kept by its name; and its picture where one is asked for.
+static void look(NSWindow *window, NSString *surface) {
+  // drawn as the window in use, as a person at it sees it, and given to the window server before its picture
+  if ([window isKindOfClass:MVOffscreenWindow.class]) ((MVOffscreenWindow *)window).poses = YES;
+  [window.contentView.superview setNeedsDisplay:YES];
+  [window layoutIfNeeded];
+  [window displayIfNeeded];
+  MVPump(0.05);
+  NSView *top = window.contentView;
+  NSMutableArray<NSString *> *cut = [NSMutableArray array];
+  MVCutWords(top, top, cut);
+  for (NSString *one in cut) [of(gCut, surface) addObject:[NSString stringWithFormat:@"%@ (%@)", one, gVariant]];
+  unnamed(top, of(gUnnamed, surface));
+  NSString *folder = NSProcessInfo.processInfo.environment[@"APPDYNO_SWEEP_LOOK"];
+  if (!folder.length) return;
+  NSString *name = [[surface stringByReplacingOccurrencesOfString:@" " withString:@"-"] stringByReplacingOccurrencesOfString:@":" withString:@""].lowercaseString;
+  MVWriteWindow(window, [folder stringByAppendingPathComponent:[NSString stringWithFormat:@"%@-%@.png", name, gVariant]]);
+}
+
+static NSDictionary *device(NSString *id, NSString *kind, NSString *state, NSString *name, NSString *platform) {
+  return @{@"id": id, @"serial": id, @"kind": kind, @"state": state, @"name": name, @"platform": platform, @"detail": @""};
+}
+
+static NSDictionary *catalog(BOOL android) {
+  if (android) return @{@"models": @[@{@"name": @"Pixel 9 Pro XL", @"id": @"pixel_9_pro_xl"}],
+                        @"systems": @[@{@"id": @"system-images;android-36;google_apis_playstore;arm64-v8a"}, @{@"id": @"system-images;android-34;google_apis;arm64-v8a"}]};
+  return @{@"models": @[@{@"name": @"iPhone 17 Pro", @"id": @"a"}],
+           @"systems": @[@{@"name": @"iOS 26.5",
+                           @"id": @"s1",
+                           @"models": @[@"a"]},
+                         @{@"name": @"iOS 27.2",
+                           @"id": @"s2",
+                           @"models": @[@"a"]}]};
+}
+
+/// A sheet the hub raised, looked at, then put away by its Cancel.
+static void lookAtSheet(NSWindow *window, NSString *surface) {
+  NSWindow *sheet = window.attachedSheet;
+  if (!sheet) return (void)[of(gCut, surface) addObject:[@"no sheet stood " stringByAppendingString:gVariant]];
+  look(sheet, surface);
+  NSButton *cancel = MVFindControl(sheet.contentView, @"cancel");
+  if (cancel) [cancel performClick:nil];
+  else [window endSheet:sheet];
+  MVPump(0.1);
+}
+
+static void sweepHub(NSAppearanceName appearance, NSSize size) {
+  MVHub *hub = [[MVHub alloc] initWithShow:MVShowBehind poses:YES];
+  NSWindow *window = hub.room.window;
+  window.appearance = [NSAppearance appearanceNamed:appearance];
+  NSArray *devices = @[device(@"sim", @"simulator", @"running", @"iPhone 17 Pro Max (iOS 27.2)", @"ios"), device(@"old", @"simulator", @"stopped", @"iPhone 16e (iOS 26.5)", @"ios"),
+                       device(@"emu", @"emulator", @"stopped", @"Pixel 9 Pro XL (API 36)", @"android"), device(@"phone", @"phone", @"running", @"Samsung Galaxy S25 Ultra", @"android")];
+  [hub show:@{@"devices": devices,
+              @"kinds": @[@{@"kind": @"simulator"}, @{@"kind": @"emulator"}]}];
+  MVTapEmits(^(__unused NSDictionary *message){});
+  MVWindow *room = [[MVWindow alloc] initInRoom:hub.room];
+  room.behind = YES;
+  [room configure:@{@"title": @"sim",
+                    @"look": @{@"name": @"iPhone 17 Pro Max", @"frame": @{@"model": @"iPhone 17 Pro Max", @"platform": @"ios"}, @"controls": @[@"back", @"home", @"appSwitch", @"lock", @"rotateLeft", @"rotateRight"]}}];
+  [room setPicture:CGSizeMake(1320, 2868)];
+  [room useToolbar];
+  // after the device came, as a device's coming fits the window to it
+  [window setContentSize:size];
+  look(window, @"hub: a device chosen");
+  for (NSInteger pane = 0; pane < MVPanes; pane++) {
+    [room showPane:pane];
+    MVPump(0.05);
+    look(window, [NSString stringWithFormat:@"hub: pane %@", kPanes[pane]]);
+  }
+  for (NSString *place in @[@"Connect a Phone", @"Goals", @"Tools", @"AI Clients", @"Help"]) {
+    [hub goTo:place];
+    MVPump(0.05);
+    look(window, [@"hub: " stringByAppendingString:place]);
+  }
+  for (NSString *kind in @[@"simulator", @"emulator"]) {
+    [hub poke:@{@"ask": kind}];
+    [hub show:@{@"choices": @{kind: catalog([kind isEqual:@"emulator"])}}];
+    MVPump(0.1);
+    lookAtSheet(window, [@"sheet: new " stringByAppendingString:kind]);
+  }
+  [hub openWelcome:nil];
+  MVPump(0.1);
+  if (hub.welcomeWindow) {
+    hub.welcomeWindow.appearance = window.appearance;
+    look(hub.welcomeWindow, @"welcome");
+    [hub.welcomeWindow close];
+  }
+  MVTapEmits(nil);
+  [window orderOut:nil];
+}
+
+/// A pane as a person meets it in use, once it shows: the device's conditions read, its apps listed, an agent's calls, a log.
+static void fill(MVWindow *window, NSInteger pane) {
+  if (pane == MVPaneDevice)
+    [window.inspector.device show:@{@"op": @"answer",
+                                    @"name": @"device",
+                                    @"platform": @"android",
+                                    @"conditions": @[@{@"name": @"dark_mode",
+                                                       @"value": @"default (now off)",
+                                                       @"on": @NO},
+                                                     @{@"name": @"text_size",
+                                                       @"value": @"1.3",
+                                                       @"changed": @YES},
+                                                     @{@"name": @"reduce_transparency", @"why": @"Android has no Reduce Transparency setting."}, @{@"name": @"network", @"value": @"full (-1)"},
+                                                     @{@"name": @"battery", @"value": @"default (now 85)"}, @{@"name": @"proxy", @"value": @"none"}, @{@"name": @"location"}]}];
+  if (pane == MVPaneApps) [window.inspector showApps:@{@"apps": @[@{@"id": @"dev.appdyno.fixture", @"name": @"appdyno fixture"}, @{@"id": @"com.android.settings", @"name": @"Settings"}],
+                                                       @"note": @"Launched appdyno fixture"}];
+  if (pane == MVPaneActivity)
+    for (int i = 0; i < 3; i++) [window addActivity:@{@"at": @(i * 1000),
+                                                      @"tool": i ? @"tap" : @"read_screen",
+                                                      @"ok": @(i != 2),
+                                                      @"ms": @(40 * i + 3),
+                                                      @"time": @"12:00"}];
+  if (pane == MVPaneLogs) {
+    [window.inspector.logs show:@{@"op": @"logs",
+                                  @"reset": @YES,
+                                  @"app": @"appdyno fixture"}];
+    [window.inspector.logs show:@{@"op": @"logs",
+                                  @"lines": @[@{@"text": @"I Fixture: started"}, @{@"text": @"E Fixture: the feed failed to load", @"level": @"error"}]}];
+  }
+}
+
+/// The Network pane on a capture an agent shares: its requests, its rules with one open in its fields, and Stop's question.
+static void sweepNetwork(MVWindow *window) {
+  [window showPane:MVPaneNetwork];
+  MVNetworkPane *pane = window.inspector.network;
+  pane.onSend = ^(__unused NSDictionary *message) {
+  };
+  NSArray *entries = @[@{@"id": @1,
+                         @"method": @"GET",
+                         @"url": @"https://api.example.test/v1/feed?page=2",
+                         @"status": @200,
+                         @"ms": @84,
+                         @"bytes": @18420},
+                       @{@"id": @2,
+                         @"method": @"POST",
+                         @"url": @"https://pay.example.test/v1/pay",
+                         @"status": @503,
+                         @"ms": @12,
+                         @"rule": @"aa1111"}];
+  NSArray *rules = @[@{@"rule": @"\"pay.example.test/v1/pay\" method=POST status=503",
+                       @"id": @"aa1111",
+                       @"hits": @1,
+                       @"by": @"Acme Agent",
+                       @"fields": @{@"method": @"POST", @"host": @"pay.example.test", @"path": @"/v1/pay", @"status": @"503"}},
+                     @{@"rule": @"\"api.example.test/v1/feed\" fail=offline off",
+                       @"id": @"bb2222",
+                       @"hits": @0,
+                       @"off": @YES,
+                       @"fields": @{@"host": @"api.example.test", @"path": @"/v1/feed", @"fail": @"offline"}}];
+  [pane show:@{@"op": @"network",
+               @"capturing": @"probe",
+               @"since": @(NSDate.date.timeIntervalSince1970 * 1000 - 90000),
+               @"bodies": @YES,
+               @"throttle": @"3g",
+               @"throttleBy": @"Acme Agent",
+               @"total": @2,
+               @"rules": rules,
+               @"entries": entries}];
+  MVPump(0.05);
+  look(window.nsWindow, @"window: network capture shared with an agent");
+  [window pokeClick:@"networkShowRules"];
+  [window pokeClick:@"networkRule.0"];
+  MVPump(0.05);
+  look(window.nsWindow, @"window: network rules");
+  [window pokeClick:@"networkGo"];
+  MVPump(0.1);
+  NSWindow *sheet = window.nsWindow.attachedSheet;
+  if (sheet) look(sheet, @"sheet: stop a capture");
+  else [of(gCut, @"sheet: stop a capture") addObject:[@"no sheet stood " stringByAppendingString:gVariant]];
+  if (sheet) [window.nsWindow endSheet:sheet returnCode:NSAlertThirdButtonReturn];
+  [pane show:@{@"op": @"network",
+               @"capturing": @NO,
+               @"ways": @[@"probe"]}];
+}
+
+/// A device's window of its own, with its bar and the numbers beside it.
+static void sweepWindow(NSAppearanceName appearance, NSSize size) {
+  MVWindow *window = [MVWindow new];
+  window.behind = YES;
+  window.poses = YES;
+  [window configure:@{@"title": @"emulator-5554",
+                      @"look": @{@"name": @"Pixel 9 Pro XL", @"frame": @{@"model": @"Pixel 9 Pro XL", @"platform": @"android"}, @"controls": @[@"back", @"home", @"appSwitch", @"lock", @"rotateLeft", @"rotateRight", @"volumeUp", @"volumeDown"]}}];
+  [window setPicture:CGSizeMake(1344, 2992)];
+  window.nsWindow.appearance = [NSAppearance appearanceNamed:appearance];
+  [window.nsWindow setContentSize:size];
+  look(window.nsWindow, @"window: a device of its own");
+  [window toggleHud];
+  look(window.nsWindow, @"window: the numbers beside it");
+  [window toggleHud];
+  for (NSInteger pane = 0; pane < MVPanes; pane++) {
+    [window showPane:pane];
+    fill(window, pane);
+    MVPump(0.05);
+    look(window.nsWindow, [NSString stringWithFormat:@"window: pane %@", kPanes[pane]]);
+  }
+  sweepNetwork(window);
+  [window.nsWindow orderOut:nil];
+}
+
+static void sweepSettings(NSAppearanceName appearance) {
+  // made anew in each language: its words are set as it is made
+  [MVSettings.shared setValue:nil forKey:@"window"];
+  [MVSettings.shared show];
+  NSWindow *settings = MVSettings.shared.window;
+  settings.appearance = [NSAppearance appearanceNamed:appearance];
+  look(settings, @"settings");
+  [settings orderOut:nil];
+}
+
+void MVCheckSweep(void) {
+  gCut = [NSMutableDictionary dictionary];
+  gUnnamed = [NSMutableDictionary dictionary];
+  for (NSNumber *turkish in @[@NO, @YES]) {
+    MVTestTurkish(turkish.boolValue);
+    // a look changes no word and no label: dark is drawn only where pictures are asked for
+    for (NSAppearanceName appearance in getenv("APPDYNO_SWEEP_LOOK") ? @[NSAppearanceNameAqua, NSAppearanceNameDarkAqua] : @[NSAppearanceNameAqua])
+      for (NSValue *size in @[[NSValue valueWithSize:NSMakeSize(520, 520)], [NSValue valueWithSize:NSMakeSize(1600, 1000)]]) {
+        gVariant = [NSString stringWithFormat:@"%@-%@-%.0f", turkish.boolValue ? @"tr" : @"en", [appearance isEqual:NSAppearanceNameAqua] ? @"light" : @"dark", size.sizeValue.width];
+        sweepHub(appearance, size.sizeValue);
+        sweepWindow(appearance, size.sizeValue);
+        sweepSettings(appearance);
+      }
+  }
+  MVTestTurkish(NO);
+  NSMutableOrderedSet<NSString *> *surfaces = [NSMutableOrderedSet orderedSetWithArray:gCut.allKeys];
+  [surfaces addObjectsFromArray:gUnnamed.allKeys];
+  for (NSString *surface in [surfaces.array sortedArrayUsingSelector:@selector(compare:)]) {
+    MVCheck([surface stringByAppendingString:@": no word of its own cut, in English and Turkish, small and large"], !gCut[surface].count, [gCut[surface].array componentsJoinedByString:@"; "]);
+    MVCheck([surface stringByAppendingString:@": each control has words for a person who hears the window"], !gUnnamed[surface].count, [gUnnamed[surface].array componentsJoinedByString:@"; "]);
+  }
+}
