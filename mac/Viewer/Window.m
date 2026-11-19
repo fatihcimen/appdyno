@@ -102,11 +102,11 @@ MVShow MVShowOf(BOOL focus, BOOL behind) {
       [weak watchReadings];
       [weak watchElements];
     };
-    _inspector.flow.onClick = ^{
+    _inspector.onFlowClick = ^{
       [weak watchElements];
     };
     // an issue chosen is marked where it stands, as the element under the pointer is
-    _inspector.audit.onMark = ^(NSDictionary *rect) {
+    _inspector.onMark = ^(NSDictionary *rect) {
       [(MVView *)weak.screenView showMark:rect];
     };
     // its width from the start: a frame of none broke its cards' constraints, and AppKit's log of each held the window

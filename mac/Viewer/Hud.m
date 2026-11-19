@@ -239,57 +239,65 @@ static MVMeasureCard *cardOf(const MVMeasureRow *row) {
   _pictureRate = @(rate);
 }
 
-- (instancetype)initWithFrame:(NSRect)frame {
-  if ((self = [super initWithFrame:frame])) {
-    _cards = [NSMutableArray array];
-    NSMutableArray<NSView *> *panes = [NSMutableArray array];
-    for (size_t i = 0; i < sizeof kCards / sizeof kCards[0]; i++) {
-      [_cards addObject:cardOf(&kCards[i])];
-      [panes addObject:_cards.lastObject.pane];
-    }
-    _noise = small(@"Read with a stream running");
-    _noise.lineBreakMode = NSLineBreakByTruncatingMiddle;
-    MVHoldContent(_noise);
-    [_noise setContentCompressionResistancePriority:NSLayoutPriorityDefaultLow forOrientation:NSLayoutConstraintOrientationHorizontal];
-    NSStackView *stack = [NSStackView stackViewWithViews:panes];
-    stack.orientation = NSUserInterfaceLayoutOrientationVertical;
-    stack.alignment = NSLayoutAttributeLeading;
-    stack.spacing = 8;
-    [stack.widthAnchor constraintEqualToConstant:MVHudWidth].active = YES;
-    for (NSView *pane in panes) [pane.widthAnchor constraintEqualToConstant:MVHudWidth].active = YES;
-    NSView *group = MVGlassGroup(stack);
-    group.translatesAutoresizingMaskIntoConstraints = NO;
-    _noise.translatesAutoresizingMaskIntoConstraints = NO;
-    [self addSubview:group];
-    [self addSubview:_noise];
-    [NSLayoutConstraint activateConstraints:@[
-      [group.topAnchor constraintEqualToAnchor:self.topAnchor],
-      [group.leadingAnchor constraintEqualToAnchor:self.leadingAnchor],
-      [group.trailingAnchor constraintEqualToAnchor:self.trailingAnchor],
-      [_noise.topAnchor constraintEqualToAnchor:group.bottomAnchor
-                                       constant:6],
-      [_noise.leadingAnchor constraintEqualToAnchor:self.leadingAnchor
-                                           constant:6],
-      [_noise.trailingAnchor constraintLessThanOrEqualToAnchor:self.trailingAnchor
-                                                      constant:-6],
-    ]];
+/// Its cards, made the first time it shows or is told something: a device's room never shows it, as its numbers are the
+/// Inspector's there.
+- (void)build {
+  if (_cards) return;
+  _cards = [NSMutableArray array];
+  NSMutableArray<NSView *> *panes = [NSMutableArray array];
+  for (size_t i = 0; i < sizeof kCards / sizeof kCards[0]; i++) {
+    [_cards addObject:cardOf(&kCards[i])];
+    [panes addObject:_cards.lastObject.pane];
   }
-  return self;
+  _noise = small(@"Read with a stream running");
+  _noise.lineBreakMode = NSLineBreakByTruncatingMiddle;
+  MVHoldContent(_noise);
+  [_noise setContentCompressionResistancePriority:NSLayoutPriorityDefaultLow forOrientation:NSLayoutConstraintOrientationHorizontal];
+  NSStackView *stack = [NSStackView stackViewWithViews:panes];
+  stack.orientation = NSUserInterfaceLayoutOrientationVertical;
+  stack.alignment = NSLayoutAttributeLeading;
+  stack.spacing = 8;
+  [stack.widthAnchor constraintEqualToConstant:MVHudWidth].active = YES;
+  for (NSView *pane in panes) [pane.widthAnchor constraintEqualToConstant:MVHudWidth].active = YES;
+  NSView *group = MVGlassGroup(stack);
+  group.translatesAutoresizingMaskIntoConstraints = NO;
+  _noise.translatesAutoresizingMaskIntoConstraints = NO;
+  [self addSubview:group];
+  [self addSubview:_noise];
+  [NSLayoutConstraint activateConstraints:@[
+    [group.topAnchor constraintEqualToAnchor:self.topAnchor],
+    [group.leadingAnchor constraintEqualToAnchor:self.leadingAnchor],
+    [group.trailingAnchor constraintEqualToAnchor:self.trailingAnchor],
+    [_noise.topAnchor constraintEqualToAnchor:group.bottomAnchor
+                                     constant:6],
+    [_noise.leadingAnchor constraintEqualToAnchor:self.leadingAnchor
+                                         constant:6],
+    [_noise.trailingAnchor constraintLessThanOrEqualToAnchor:self.trailingAnchor
+                                                    constant:-6],
+  ]];
+}
+
+- (void)setHidden:(BOOL)hidden {
+  if (!hidden) [self build];
+  super.hidden = hidden;
 }
 
 - (NSString *)shownFor:(NSString *)field {
+  [self build];
   for (MVMeasureCard *card in _cards)
     if ([card.field isEqual:field]) return card.number.stringValue;
   return @"";
 }
 
 - (NSString *)whyFor:(NSString *)field {
+  [self build];
   for (MVMeasureCard *card in _cards)
     if ([card.field isEqual:field]) return card.why.hidden ? @"" : card.why.stringValue;
   return @"";
 }
 
 - (void)show:(NSDictionary *)message {
+  [self build];
   NSDictionary *sample = message[@"sample"];
   NSDictionary *absent = sample[@"absent"];
   BOOL stutter = [sample[@"worstFrameMs"] doubleValue] >= kStutterMs;

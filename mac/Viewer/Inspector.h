@@ -379,7 +379,14 @@ enum { MVPanePerf,
        MVPanePush,
        MVPanes };
 
-/// What goes in the Inspector: a row of symbols, one to a pane, and the name of the one chosen on a line of its own.
+/// The stream's numbers, as this process counts them each second.
+@interface MVNumbers : NSObject
+@property(nonatomic, readonly) NSView *view;
+- (void)showStats:(NSDictionary *)stats;
+@end
+
+/// What goes in the Inspector: a row of symbols, one to a pane, and the name of the one chosen on a line of its own. A pane
+/// is made the first time it is shown or told something.
 @interface MVInspector : NSView <MVStaged>
 - (instancetype)initWithFrame:(NSRect)frame target:(id)target;
 /// The device's own views, which name its stage: in the hub the Inspector stands apart from them, in the room's slot.
@@ -395,6 +402,9 @@ enum { MVPanePerf,
 @property(nonatomic, readonly) MVLogPane *logs;
 @property(nonatomic, readonly) MVNetworkPane *network;
 @property(nonatomic, readonly) MVAuditPane *audit;
+/// What the Flow pane's `onClick` and the Accessibility pane's `onMark` are, whether that pane is made yet or not.
+@property(nonatomic, copy, nullable) void (^onFlowClick)(void);
+@property(nonatomic, copy, nullable) void (^onMark)(NSDictionary *_Nullable rect);
 /// The pane an `answer` is for, by its name.
 - (id<MVAsks>)answering:(NSString *)name;
 /// Whether it shows at all, as its window says: a pane that reads the device does so only while it shows.
