@@ -145,8 +145,8 @@ jobs:
 
   # the Android twin of sim-smoke, on GitHub's Linux runner, as no macOS runner it has can start an emulator: an API 34
   # emulator under KVM, the agent, the network probe and the fixture built, then `scripts/ci.sh --smoke-android` on it.
-  # It publishes nothing. The SDK's packages and Gradle's are kept by main's runs alone, which every other run reads, as
-  # no other branch could; what a run leaves is its artifact. By hand, real_app runs Wikipedia's own app after it, once
+  # It publishes nothing and keeps no cache: what a run leaves is its artifact. By hand, real_app runs Wikipedia's own app
+  # after it, once
   android-smoke:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
@@ -184,36 +184,16 @@ jobs:
       # the image has neither
       - name: zsh and PulseAudio's library
         run: sudo apt-get update -qq && sudo apt-get install -y -qq zsh libpulse0
-      # each package's folder, which the cache keeps by the packages' names
-      - name: The SDK's folders
+      # timed apart from the boot: 28 and 33 s on its trials, which a cache of the same bytes would not better. The
+      # steps after it find the SDK's tools on the path
+      - name: SDK packages
         run: |
           mkdir -p "$LOGS"
           for d in cmdline-tools/latest/bin platform-tools emulator; do echo "$ANDROID_HOME/$d" >>"$GITHUB_PATH"; done
           read -ra packages <<<"$SDK_PACKAGES $IMAGE"
-          {
-            echo 'SDK_FOLDERS<<EOF'
-            for p in "${packages[@]}"; do echo "$ANDROID_HOME/${p//;//}"; done
-            echo EOF
-            echo "SDK_KEY=android-sdk-$(printf '%s\n' "${packages[@]}" | sha256sum | cut -c1-16)"
-          } >>"$GITHUB_ENV"
-      - id: sdk
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ${{ env.SDK_FOLDERS }}
-          key: ${{ env.SDK_KEY }}
-      - id: gradle
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: |
-            ~/.gradle/caches
-            ~/.gradle/wrapper
-          key: gradle-${{ hashFiles('android/**/*.gradle.kts', 'android/gradle/**') }}
-      # what the cache did not hold, timed apart from the boot
-      - name: SDK packages
-        run: |
-          read -ra packages <<<"$SDK_PACKAGES $IMAGE"
           start=$(date +%s)
-          yes | sdkmanager --install "${packages[@]}" >"$LOGS/sdkmanager.log" || { tail -40 "$LOGS/sdkmanager.log"; exit 1; }
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "${packages[@]}" >"$LOGS/sdkmanager.log" ||
+            { tail -40 "$LOGS/sdkmanager.log"; exit 1; }
           echo "in $(($(date +%s) - start)) s"
       - run: pnpm install --frozen-lockfile
       - name: Android agent, network probe and fixture
@@ -287,15 +267,3 @@ jobs:
           # a job run again leaves its own
           overwrite: true
           retention-days: 30
-      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        if: ${{ github.ref == 'refs/heads/main' && steps.sdk.outputs.cache-hit != 'true' }}
-        with:
-          path: ${{ env.SDK_FOLDERS }}
-          key: ${{ steps.sdk.outputs.cache-primary-key }}
-      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        if: ${{ github.ref == 'refs/heads/main' && steps.gradle.outputs.cache-hit != 'true' }}
-        with:
-          path: |
-            ~/.gradle/caches
-            ~/.gradle/wrapper
-          key: ${{ steps.gradle.outputs.cache-primary-key }}

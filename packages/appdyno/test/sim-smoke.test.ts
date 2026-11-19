@@ -285,9 +285,6 @@ describe('the workflows', () => {
     );
     expect(ci).toMatch(/\n {2}linux-unit:\n {4}runs-on: ubuntu-24\.04\n/);
     expect(ci).toContain('scripts/ci.sh --smoke-android "$SERIAL"');
-    // what the job built and fetched is kept by main's runs alone
-    expect(ci.match(/actions\/cache\/save@/g)).toHaveLength(2);
-    expect(ci.match(/if: \$\{\{ github\.ref == 'refs\/heads\/main' && /g)).toHaveLength(2);
     // its summary, under a name of its own beside the simulator's, among the files the release attaches
     expect(text('release.yml')).toMatch(
       /name: android-smoke[^]*smoke-android\/device-summary\.md" device-summary-android\.md\n[^]*device-summary\.md device-summary-android\.md [^\n]*>SHA256SUMS/,
