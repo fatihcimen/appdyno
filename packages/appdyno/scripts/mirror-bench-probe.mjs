@@ -150,3 +150,37 @@ export const actions = (lines) =>
   lines
     .filter((l) => l.e === 'ui')
     .map((l) => ({ what: l.w, ms: Math.round((l.v - l.at) * 10) / 10, at: l.at }));
+
+/**
+ * Each action on the window with the main thread's longest pass from it until the next action, what came of it too: the
+ * parent's answers, a pane's first layout. A pass under the probe's 17 ms is not written, and counts as 0.
+ * @param {Line[]} lines
+ */
+export function actionPasses(lines) {
+  const acts = actions(lines);
+  const busy = lines.filter((l) => l.e === 'busy');
+  return acts.map((a, i) => {
+    const until = acts[i + 1]?.at ?? Infinity;
+    const passes = busy.filter((b) => b.at + b.ms > a.at && b.at < until).map((b) => b.ms);
+    return { what: a.what, longest: Math.round(Math.max(0, ...passes)) };
+  });
+}
+
+/**
+ * Frames a window had time for and never showed, of those `frames` counts: a later one took the tick, though it came a
+ * whole tick or more after. Two inside one tick are the display's limit, and no drop.
+ * @param {Line[]} lines
+ * @param {number} from
+ * @param {number} to
+ */
+export function dropped(lines, from, to) {
+  const all = lines.filter((l) => l.e === 'f' && l.h >= from && l.h < to);
+  const ticks = lines.filter((l) => l.e === 'hz' && l.at >= from && l.at < to).map((l) => l.n);
+  const tick = 1000 / Math.max(1, at(ticks, 0.5));
+  const drops = all.filter((f, i) => {
+    if (!f.sup) return false;
+    const next = all.slice(i + 1).find((g) => g.st === f.st);
+    return !next || next.h - f.h >= tick;
+  }).length;
+  return { drops, percent: Math.round((drops / Math.max(1, all.length)) * 1000) / 10 };
+}
