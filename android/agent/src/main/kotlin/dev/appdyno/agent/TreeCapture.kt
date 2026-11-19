@@ -24,6 +24,9 @@ class CWindow(
     val fills: Boolean = false,
     /** Drawn smaller than it is, on its way (`Slide.scaled`): its places are not those at rest. */
     val scaled: Boolean = false,
+    /** Its root's box on the screen, and in the window (API 34; empty before): at rest, a window that fills has them alike. */
+    val rootScreen: Rect = Rect(),
+    val rootWindow: Rect = Rect(),
 ) {
     /** How far from its resting place it is: as reported, then as the walk finds it (a node's place on the screen against its place in the window). */
     var offsetX = 0
@@ -114,10 +117,15 @@ class Capture(
     /**
      * The windows whose places may not be those the screen comes to rest at, by id and where they are: drawn smaller than
      * they are (an app coming to the front grows from the launcher, a dialog grows in; an app the system scales to fit
-     * stays so), sticking out of the display, or sliding with nodes that have no place in them.
+     * stays so), sticking out of the display, sliding with nodes that have no place in them, or filling the display with
+     * no slide found in its nodes while its root stands elsewhere than its place (`Slide.short`).
      */
     val restless: List<String> by lazy {
-        windows.filter { (it.scaled && appWindow(it)) || outside(it) || (unplaced > 0 && it.sliding) }.map { "${it.id} ${it.bounds.left},${it.bounds.top},${it.bounds.right},${it.bounds.bottom} ${it.offsetX},${it.offsetY}" }
+        val keyboard = windows.any { it.type == TYPE_IME }
+        windows.filter {
+            (it.scaled && appWindow(it)) || outside(it) || (unplaced > 0 && it.sliding) ||
+                (it.fills && !it.sliding && Slide.short(it.rootScreen, it.rootWindow, keyboard))
+        }.map { "${it.id} ${it.bounds.left},${it.bounds.top},${it.bounds.right},${it.bounds.bottom} ${it.offsetX},${it.offsetY}" }
     }
 }
 
@@ -149,6 +157,15 @@ object Slide {
         val y = screenH.toDouble() / windowH
         return x < 0.99 && y < 0.99 && kotlin.math.abs(x - y) < 0.02
     }
+
+    /**
+     * A root standing elsewhere on the screen than in its window, which fills the display: at rest the two are one, and
+     * a transition's last frame can leave them a pixel apart with no node off its place to show the slide, as a back's
+     * left the root of the window coming in at (0,0,1079,2400) of 1080 on an emulator drawing in software. A keyboard's
+     * pan moves a window up at rest, so with one up only a difference across counts.
+     */
+    fun short(screen: Rect, window: Rect, keyboard: Boolean) = screen.left != window.left || screen.right != window.right ||
+        (!keyboard && (screen.top != window.top || screen.bottom != window.bottom))
 
     /**
      * An application window of the display's size: it slides at most, and comes to rest filling the display, where a place in the window is the place on the screen. Not known
@@ -211,7 +228,7 @@ class TreeCapture(private val automation: Automation) {
             val fills = Slide.fills(w.type, inIt.width(), inIt.height(), display)
             val onScreen = Rect().also { root.getBoundsInScreen(it) }
             val scaled = Slide.scaled(onScreen.width(), onScreen.height(), inIt.width(), inIt.height())
-            val window = CWindow(w.id, w.type, root.packageName?.toString(), w.layer, if (fills) Rect(0, 0, display.width, display.height) else b, w.isActive, w.isFocused, fills, scaled)
+            val window = CWindow(w.id, w.type, root.packageName?.toString(), w.layer, if (fills) Rect(0, 0, display.width, display.height) else b, w.isActive, w.isFocused, fills, scaled, onScreen, inIt)
             if (fills) {
                 window.offsetX = b.left
                 window.offsetY = b.top

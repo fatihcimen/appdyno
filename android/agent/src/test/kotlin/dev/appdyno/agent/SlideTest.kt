@@ -77,22 +77,25 @@ class SlideTest {
         assertFalse(Slide.scaled(966, 2144, 0, 0))
     }
 
+    private fun rect(l: Int, t: Int, r: Int, b: Int) = Rect().apply {
+        left = l
+        top = t
+        right = r
+        bottom = b
+    }
+
+    private val bar = CWindow(166, TYPE_SYSTEM, "com.android.systemui", 1, rect(0, 0, 1080, 74), false, false)
+
+    private fun shown(vararg windows: CWindow) = Capture(
+        listOf(*windows),
+        windows.indices.map { CNode(-1, it, "android.widget.FrameLayout", null, null, null, null, 0, 0, 10, 10, Flags.VISIBLE) },
+        false,
+        0,
+        d,
+    )
+
     @Test
     fun aScreenWhoseWindowGrowsOrSticksOutIsNotAtRest() {
-        fun rect(l: Int, t: Int, r: Int, b: Int) = Rect().apply {
-            left = l
-            top = t
-            right = r
-            bottom = b
-        }
-        val bar = CWindow(166, TYPE_SYSTEM, "com.android.systemui", 1, rect(0, 0, 1080, 74), false, false)
-        fun shown(vararg windows: CWindow) = Capture(
-            listOf(*windows),
-            windows.indices.map { CNode(-1, it, "android.widget.FrameLayout", null, null, null, null, 0, 0, 10, 10, Flags.VISIBLE) },
-            false,
-            0,
-            d,
-        )
         // a sign-in sheet over an app, read as it came in from past the right edge (its "Turn on" at x 1869), grew, and stood
         val past = CWindow(204, TYPE_APPLICATION, "sheet", 0, rect(1231, 477, 2107, 1987), true, true, scaled = true)
         val growing = CWindow(204, TYPE_APPLICATION, "sheet", 0, rect(97, 477, 973, 1987), true, true, scaled = true)
@@ -103,6 +106,27 @@ class SlideTest {
         assertEquals(emptyList<String>(), shown(still, bar).restless)
         // the status bar's is not the screen's place
         assertEquals(emptyList<String>(), shown(still, CWindow(166, TYPE_SYSTEM, "com.android.systemui", 1, rect(0, 0, 1080, 74), false, false, scaled = true)).restless)
+    }
+
+    @Test
+    fun aWindowWhoseRootStandsElsewhereThanItsPlaceIsNotAtRest() {
+        fun app(screen: Rect, offsetX: Int = 0) = CWindow(
+            9, TYPE_APPLICATION, "app", 0, rect(0, 0, 1080, 2400), true, true,
+            fills = true, rootScreen = screen, rootWindow = rect(0, 0, 1080, 2400),
+        ).apply { this.offsetX = offsetX }
+        // the last frame of a back's slide on a hosted emulator: the root of the window coming in a pixel short, and no
+        // node off its place to show the slide
+        assertEquals(listOf("9 0,0,1080,2400 0,0"), shown(app(rect(0, 0, 1079, 2400)), bar).restless)
+        assertEquals(emptyList<String>(), shown(app(rect(0, 0, 1080, 2400)), bar).restless)
+        // midway, as 160 answers of 240 on that emulator were given: the walk found the slide, and its places are those at rest
+        assertEquals(emptyList<String>(), shown(app(rect(-78, 0, 1001, 2400), offsetX = -78), bar).restless)
+        // a keyboard's pan moves the window up at rest; with no keyboard up, that is a transition's
+        val panned = app(rect(0, -640, 1080, 1760))
+        val keyboard = CWindow(31, TYPE_INPUT_METHOD, "ime", 2, rect(0, 1500, 1080, 2400), false, false)
+        assertEquals(emptyList<String>(), shown(panned, keyboard, bar).restless)
+        assertEquals(listOf("9 0,0,1080,2400 0,0"), shown(panned, bar).restless)
+        assertTrue(Slide.short(rect(1, 0, 1081, 2400), rect(0, 0, 1080, 2400), keyboard = true))
+        assertFalse(Slide.short(rect(0, 0, 1080, 2400), rect(0, 0, 1080, 2400), keyboard = false))
     }
 
     @Test
