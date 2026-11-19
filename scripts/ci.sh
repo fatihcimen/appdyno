@@ -12,6 +12,10 @@
 #   scripts/ci.sh --release-evidence --all-on <serial>
 #                                         + a half-hour soak of it, and the run kept for this version's release in
 #                                           docs/reference/evidence: of a committed tree only
+#   scripts/ci.sh --smoke-android <emulator serial>
+#                                         the Android smoke alone, on what is built, as ci.yml's android-smoke job runs
+#                                           it: no gate above, the fixture, the contract suite whole, keys, flows
+#                                           replayed and a run's report, and their device-summary.md in .ci/smoke-android
 #
 # Exits 1 when a step failed, and 3 when none did and something was postponed: what never ran is no pass.
 #
@@ -26,6 +30,7 @@ ios=""
 iphone=""
 all_on=""
 evidence=0
+smoke=""
 while (($#)); do
   case $1 in
     --device)
@@ -51,6 +56,10 @@ while (($#)); do
     --release-evidence)
       evidence=1
       shift
+      ;;
+    --smoke-android)
+      smoke=$2
+      shift 2
       ;;
     *)
       echo "unknown option $1" >&2
@@ -101,37 +110,53 @@ step() { # name, command…
   fi
   return $code
 }
+# what the suites run under: mise's pins, or where there is no mise, as on a CI job that set up its own Node, that Node
+mx=()
+(($+commands[mise])) && mx=(mise exec --)
 gated=()
 ran() { # report name, test files…: exit 3 for a run that skipped all it holds, which vitest calls a pass
   local report=.ci/logs/$stamp-$1.json
   shift
-  $gated mise exec -- npx vitest run --config vitest.device.config.ts --reporter=default --reporter=json --outputFile.json=$report "$@" || return $?
-  mise exec -- node scripts/device-suites.mjs check $report
+  $gated $mx npx vitest run --config vitest.device.config.ts --reporter=default --reporter=json --outputFile.json=$report "$@" || return $?
+  $mx node scripts/device-suites.mjs check $report
 }
 measured() { # report name, test files…: as ran, with this Mac to itself under appdyno's host gate
-  local gated=(mise exec -- node scripts/host-gate.mjs)
+  local gated=($mx node scripts/host-gate.mjs)
   ran "$@"
 }
 
-step install mise exec -- pnpm install --frozen-lockfile
-step format mise exec -- pnpm exec prettier --check .
-step lint mise exec -- pnpm lint
-step lint-native mise exec -- scripts/lint-native.sh
-step typecheck mise exec -- pnpm typecheck
-step unit mise exec -- pnpm test
-step agent zsh -c 'cd android && mise exec -- ./gradlew --console=plain :agent:testDebugUnitTest :agent:assembleDebug :netprobe:assembleRelease :fixture:assembleDebug :fixture:assembleDebugAndroidTest :push-fixture:assembleDebug'
-step build mise exec -- pnpm build
-# the runner's platform-independent core (Xcode's Swift: the command line tools have no XCTest; skipped
-# where there is no Xcode)
-xcode=${DEVELOPER_DIR:-$(xcode-select -p)}
-if [[ -d $xcode ]]; then
-  step runner-core env DEVELOPER_DIR=$xcode zsh -c 'cd ios/RunnerCore && swift test -j 2'
+# the smoke runs on what its job built and checked
+if [[ -z $smoke ]]; then
+  step install mise exec -- pnpm install --frozen-lockfile
+  step format mise exec -- pnpm exec prettier --check .
+  step lint mise exec -- pnpm lint
+  step lint-native mise exec -- scripts/lint-native.sh
+  step typecheck mise exec -- pnpm typecheck
+  step unit mise exec -- pnpm test
+  step agent zsh -c 'cd android && mise exec -- ./gradlew --console=plain :agent:testDebugUnitTest :agent:assembleDebug :netprobe:assembleRelease :fixture:assembleDebug :fixture:assembleDebugAndroidTest :push-fixture:assembleDebug'
+  step build mise exec -- pnpm build
+  # the runner's platform-independent core (Xcode's Swift: the command line tools have no XCTest; skipped
+  # where there is no Xcode)
+  xcode=${DEVELOPER_DIR:-$(xcode-select -p)}
+  if [[ -d $xcode ]]; then
+    step runner-core env DEVELOPER_DIR=$xcode zsh -c 'cd ios/RunnerCore && swift test -j 2'
+  fi
 fi
 
 install_fixture() { "${ANDROID_HOME:-$HOME/Library/Android/sdk}/platform-tools/adb" -s $1 install -r -g android/fixture/build/outputs/apk/debug/fixture-debug.apk; }
 xb() { DEVELOPER_DIR=${DEVELOPER_DIR:-$(xcode-select -p)} xcodebuild build-for-testing -project ios/Appdyno.xcodeproj -scheme Runner -jobs 2 -quiet "$@"; }
 ios_build() { xb -destination 'generic/platform=iOS Simulator' -derivedDataPath ios/.derived; }
 iphone_build() { xb -destination 'generic/platform=iOS' -derivedDataPath ios/.derived-device CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=; }
+
+# the Android twin of the simulator job (scripts/sim-smoke.mjs): its suites in one run, and its summary. The one case
+# left out opens the search of Google's app, which an image without Google's apps has not, as the job's has not
+if [[ -n $smoke ]]; then
+  export APPDYNO_ANDROID_SERIAL=$smoke APPDYNO_SMOKE_OUT=$PWD/.ci/smoke-android
+  rm -rf $APPDYNO_SMOKE_OUT
+  step fixture-install install_fixture $smoke
+  step smoke-android ran smoke-android -t '^(?!.*opens Spotlight by name$)' device-tests/android.test.ts device-tests/keys.test.ts device-tests/flows-ci.test.ts device-tests/run-report.test.ts
+  step smoke-summary $mx node scripts/device-summary.mjs $smoke .ci/logs/$stamp-smoke-android.json $APPDYNO_SMOKE_OUT
+fi
 
 if [[ -n $serial ]]; then
   export APPDYNO_ANDROID_SERIAL=$serial

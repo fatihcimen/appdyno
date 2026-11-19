@@ -155,6 +155,34 @@ describe('ci.sh', () => {
     expect(text).not.toMatch(/APPDYNO_(BUSY|LOCK)_FILE/);
   });
 
+  it("runs the Android smoke alone, on what its job built, and leaves Google's search out alone", () => {
+    const text = readFileSync(ci, 'utf8');
+    // none of the gates: its job built and checked the tree
+    expect(text).toMatch(/\nif \[\[ -z \$smoke \]\]; then\n {2}step install /);
+    const smoke = /\nif \[\[ -n \$smoke \]\]; then\n([^]*?)\nfi\n/.exec(text)?.[1] ?? '';
+    const run = /step smoke-android ran smoke-android -t '([^']+)' (.+)/.exec(smoke);
+    expect(run?.[2]?.split(' ')).toEqual(
+      ['android', 'keys', 'flows-ci', 'run-report'].map((s) => `device-tests/${s}.test.ts`),
+    );
+    const only = new RegExp(must(run?.[1], 'its pattern'));
+    expect(only.test('keys on Android opens Spotlight by name')).toBe(false);
+    expect(only.test('keys on Android opens Control Center by name, and reads what it shows')).toBe(
+      true,
+    );
+    expect(
+      only.test(
+        'android agent on a device a dropped adb connection: a read waits for the device and finds the running agent again',
+      ),
+    ).toBe(true);
+    // the case it leaves out is there to be left out
+    expect(readFileSync(join(suites, 'keys.test.ts'), 'utf8')).toContain(
+      "it('opens Spotlight by name'",
+    );
+    expect(smoke).toMatch(
+      /step smoke-summary \$mx node scripts\/device-summary\.mjs \$smoke \.ci\/logs\/\$stamp-smoke-android\.json /,
+    );
+  });
+
   it('goes through the check that tells nothing from a pass, on every suite it names', () => {
     const text = readFileSync(ci, 'utf8');
     expect(text.match(/vitest run --config/g)).toHaveLength(1);

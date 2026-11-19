@@ -10,20 +10,11 @@
 //   node scripts/sim-smoke.mjs [a folder for what it writes, in place of .ci/smoke]
 // APPDYNO_SIM_DIRECT=off runs it by the runner alone on a Mac whose helpers answer, as a hosted runner's do not.
 import { spawnSync } from 'node:child_process';
-import {
-  appendFileSync,
-  cpSync,
-  existsSync,
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  rmSync,
-  symlinkSync,
-  writeFileSync,
-} from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, rmSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { counts, resultsIn, summary, writeSummary } from './device-summary.mjs';
 
 const repo = join(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -78,7 +69,7 @@ const EXAMPLE = { dir: 'docs/examples/vitest', tests: 3 };
  * A runtime as `simctl list runtimes -j` lists it, a file of vitest's JSON report, and what a summary says of a run.
  * @typedef {{ name: string; identifier: string }} DeviceType
  * @typedef {{ name: string; version: string; buildversion: string; identifier: string; isAvailable: boolean; supportedDeviceTypes: DeviceType[] }} Runtime
- * @typedef {{ name: string; startTime: number; endTime: number; assertionResults: { status: string }[] }} FileResult
+ * @typedef {import('./device-summary.mjs').FileResult} FileResult
  * @typedef {{ device: string; os: string; xcode: string; date: string; commit: string; path: string; seconds: Record<string, number> }} Facts
  */
 
@@ -108,54 +99,29 @@ function pick(runtimes, sdk) {
 }
 
 /**
- * Each suite's tests that passed, failed and were skipped, and its seconds.
- * @param {FileResult[]} files
- */
-const counts = (files) =>
-  files.map((f) => {
-    /** @param {string} status */
-    const of = (status) => f.assertionResults.filter((a) => a.status === status).length;
-    const [passed, failed] = [of('passed'), of('failed')];
-    const skipped = f.assertionResults.length - passed - failed;
-    const seconds = Math.round((f.endTime - f.startTime) / 1000);
-    return { suite: basename(f.name), passed, failed, skipped, seconds };
-  });
-
-/**
  * device-summary.md: the first table is the row docs/reference/tools-tested.md keeps of a pair that was run.
  * @param {FileResult[]} files
  * @param {Facts} facts
  * @param {FileResult[]} example the example's files
  */
-function summary(files, facts, example) {
-  /** @param {(string | number)[][]} rows */
-  const table = (rows) =>
-    rows
-      .flatMap((r, i) => [r, ...(i ? [] : [r.map(() => '---')])])
-      .map((r) => `| ${r.join(' | ')} |`)
-      .join('\n');
-  const suites = counts(files);
+function simulatorSummary(files, facts, example) {
   /** @param {'passed' | 'failed' | 'skipped'} k */
   const ofExample = (k) => counts(example).reduce((n, f) => n + f[k], 0);
-  return [
-    '# Device summary',
-    table([
-      ['device', 'OS', 'Xcode', 'date'],
-      [facts.device, facts.os, facts.xcode, facts.date],
-    ]),
-    `Input and reads: ${facts.path}.`,
-    `Commit \`${facts.commit}\`. ${String(TITLES.length)} cases of ${String(SUITES.length)} suites. ${Object.entries(
-      facts.seconds,
-    )
-      .map(([what, s]) => `${what} ${String(s)} s`)
-      .join(', ')}.`,
-    table([
-      ['suite', 'passed', 'failed', 'skipped', 'seconds'],
-      ...suites.map((s) => [s.suite, s.passed, s.failed, s.skipped, s.seconds]),
-    ]),
-    `The library's Vitest example, ${String(EXAMPLE.tests)} tests: ${String(ofExample('passed'))} passed, ${String(ofExample('failed'))} failed, ${String(ofExample('skipped'))} skipped.`,
-    '',
-  ].join('\n\n');
+  return summary(
+    files,
+    { device: facts.device, OS: facts.os, Xcode: facts.xcode, date: facts.date },
+    [
+      `Input and reads: ${facts.path}.`,
+      `Commit \`${facts.commit}\`. ${String(TITLES.length)} cases of ${String(SUITES.length)} suites. ${Object.entries(
+        facts.seconds,
+      )
+        .map(([what, s]) => `${what} ${String(s)} s`)
+        .join(', ')}.`,
+    ],
+    [
+      `The library's Vitest example, ${String(EXAMPLE.tests)} tests: ${String(ofExample('passed'))} passed, ${String(ofExample('failed'))} failed, ${String(ofExample('skipped'))} skipped.`,
+    ],
+  );
 }
 
 /**
@@ -212,20 +178,6 @@ function exampleProject() {
     if (existsSync(f)) cpSync(f, join(installed, basename(f)), { recursive: true });
   symlinkSync(join(repo, 'node_modules/vitest'), join(project, 'node_modules/vitest'));
   return project;
-}
-
-/**
- * The files of a report vitest wrote, none where it wrote none: a boot or a build that failed leaves none.
- * @param {string} report
- * @returns {FileResult[]}
- */
-function resultsIn(report) {
-  try {
-    return /** @type {{ testResults: FileResult[] }} */ (parsed(readFileSync(report, 'utf8')))
-      .testResults;
-  } catch {
-    return [];
-  }
 }
 
 function main() {
@@ -323,7 +275,7 @@ function main() {
   // a boot or a build that failed left no report: the summary says the pair and the seconds alone
   const files = resultsIn(report);
   const example = resultsIn(exampleReport);
-  const text = summary(
+  const text = simulatorSummary(
     files,
     {
       device: `${type.name} simulator`,
@@ -336,9 +288,7 @@ function main() {
     },
     example,
   );
-  writeFileSync(join(out, 'device-summary.md'), text);
-  if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, text);
-  console.log(text);
+  writeSummary(out, text);
 
   /** @param {FileResult[]} of */
   const ran = (of) => counts(of).reduce((n, f) => n + f.passed + f.failed, 0);
