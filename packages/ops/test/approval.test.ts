@@ -12,6 +12,10 @@ import {
 } from '../src/index.js';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
 import { linkedClient, REVISIONS, type Revision } from '@appdyno/testing/calls.js';
+import { asHost } from '@appdyno/testing/fake-host.js';
+
+// an Xcode project is built on a Mac: this file holds what a Mac asks, on any host
+asHost('darwin');
 
 const folder = mkdtempSync(join(tmpdir(), 'appdyno-approval-'));
 
