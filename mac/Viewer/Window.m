@@ -420,7 +420,8 @@ void MVPresent(MVOffscreenWindow *window, MVShow how) {
 
 /// A capture the window started ends with it: asked first where it holds a rule or a speed the window did not set.
 - (BOOL)windowShouldClose:(NSWindow *)sender {
-  MVNetworkPane *network = _inspector.network;
+  // a pane never shown started nothing here to ask about: the parent ends what runs as the window goes
+  MVNetworkPane *network = (MVNetworkPane *)[_inspector madePane:MVPaneNetwork];
   return !network || [network closes];
 }
 

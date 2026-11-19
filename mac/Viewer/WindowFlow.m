@@ -7,7 +7,8 @@
 
 /// The pointer is asked about only while the Flow pane shows: an element's read costs the device.
 - (void)watchElements {
-  MVFlowPane *pane = self.inspector.flow;
+  // one not made yet holds no click and looks at nothing: Flow chosen has made it
+  MVFlowPane *pane = (MVFlowPane *)[self.inspector madePane:MVPaneFlow];
   MVView *view = (MVView *)self.screenView;
   BOOL wanted = self.inspecting && self.inspector.flowing;
   view.clickDoes = wanted ? pane.clickDoes : nil;

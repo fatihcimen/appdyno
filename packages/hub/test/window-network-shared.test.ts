@@ -157,6 +157,18 @@ describe('the Network pane and an agent on one capture', () => {
     await p.network.end();
   });
 
+  it('ends the capture it started as its window closes, though its pane never watched', async () => {
+    const p = pane([{ method: 'GET', url: 'https://a.test/x', status: 200, ms: 1 }]);
+    p.control({ name: 'networkStop' });
+    await expect.poll(() => captures.read(p.t.device.serial)).toBeUndefined();
+    p.control({ name: 'networkStart', via: 'probe' });
+    await expect.poll(() => captures.read(p.t.device.serial)?.via).toBe('probe');
+    // no paneWatch came: the window's pane was never made, and what it started still ends with it
+    expect(p.said.some((m) => m.op === 'paneWatch')).toBe(false);
+    await p.network.end();
+    expect(captures.read(p.t.device.serial)).toBeUndefined();
+  });
+
   it('tells the pane a capture an agent stopped has ended, keeping the list it read', async () => {
     const p = pane([{ method: 'GET', url: 'https://a.test/x', status: 200, ms: 1 }]);
     p.control({ name: 'networkRead' });

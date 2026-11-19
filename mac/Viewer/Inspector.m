@@ -149,6 +149,10 @@ static const struct {
   return pane;
 }
 
+- (nullable NSView *)madePane:(NSInteger)pane {
+  return _panes[pane];
+}
+
 - (MVPerfPane *)perf {
   return (MVPerfPane *)[self paneAt:MVPanePerf];
 }
