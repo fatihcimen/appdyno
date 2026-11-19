@@ -90,6 +90,33 @@ describe("a reproduction's page", () => {
     expect(html).toContain('The flight recorder kept 1 page of the moment.');
   });
 
+  it('reads a crash since a replay that passed as the bug again, as an app that dies after its last step', async () => {
+    // the run passed, as the step that killed the app had answered, and the page said it did not reproduce
+    const { call, device } = connect();
+    folder();
+    writeFileSync(join(dir, 'repro.flow'), 'app dev.app\nopen_link "app://x"\n');
+    await call('run_flow', {
+      action: 'test',
+      file: join(dir, 'repro.flow'),
+      to: join(dir, 'replay'),
+      retries: 0,
+    });
+    device.crashReports = [{ at: new Date().toISOString(), reason: 'EXC_BREAKPOINT' }];
+    await call('record_session', { kind: 'report', action: 'write', dir });
+    expect(readFileSync(join(dir, 'index.html'), 'utf8')).toContain(
+      'Reproduced on replay: the app crashed again: EXC_BREAKPOINT',
+    );
+  });
+
+  it('bundles the first time where the replay left a record it cannot read', async () => {
+    const { call } = connect();
+    folder();
+    mkdirSync(join(dir, 'replay'));
+    writeFileSync(join(dir, 'replay', 'run.json'), '{"schema": 1, "id"');
+    await call('record_session', { kind: 'report', action: 'write', dir });
+    expect(readFileSync(join(dir, 'index.html'), 'utf8')).toContain('Not replayed yet');
+  });
+
   it('is no reproduction where the folder holds no repro.flow: its page is its own', async () => {
     const { call } = connect();
     mkdirSync(dir, { recursive: true });

@@ -93,6 +93,7 @@ const MVWordRow MVWordTablePaths[] = {
     {"Slower, fine, or could not decide, and why.", "Daha yavaş, sorun yok ya da karar verilemedi, ve nedeni."},
     {"the gate answered after the new run", "kapı yeni çalıştırmadan sonra yanıt verdi"},
     {"Find why", "Nedenini bul"},
+    {"the replay passed, and the flight recorder kept a page while it ran", "yeniden oynatma geçti ve uçuş kaydedici o sürerken bir sayfa tuttu"},
     {"Saved in the goal's folder: %@ steps", "Hedefin klasörüne kaydedildi: %@ adım"},
     {"Saved in the goal's folder: %@ steps, %@ to look at", "Hedefin klasörüne kaydedildi: %1$@ adım, bakılacak %2$@ adım"},
     {"Only when it is slower: what the time went to.", "Yalnızca daha yavaşsa: zamanın nereye gittiği."},

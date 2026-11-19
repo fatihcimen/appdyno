@@ -18,9 +18,13 @@ import {
   type PathCall,
   type PathContext,
   type PathId,
+  type PathState,
 } from './path-checks.js';
 
 const app = (c: PathContext) => (c.app ? { app: c.app } : {});
+/** When each page the flight recorder kept in the goal's folder was saved. */
+const flights = (s: PathState) =>
+  Object.entries(s.files).flatMap(([f, at]) => (f.includes('-flight-') ? [at] : []));
 const repro = (c: PathContext) => `${c.dir}/repro.flow`;
 
 /**
@@ -117,10 +121,7 @@ const reproduceBug: Path = {
       calls: () => [{ tool: 'record_session', args: { kind: 'flight', action: 'write' } }],
       needs: 'flight',
       done: (s) =>
-        newer(
-          Object.entries(s.files).flatMap(([f, at]) => (f.includes('-flight-') ? [at] : [])),
-          calledAt(s, 'run_flow', { action: 'record' }) ?? s.open.steps.record?.at,
-        ),
+        newer(flights(s), calledAt(s, 'run_flow', { action: 'record' }) ?? s.open.steps.record?.at),
     },
     {
       id: 'save',
@@ -149,9 +150,11 @@ const reproduceBug: Path = {
       said: (s) => {
         const r = sinceChange(s).at(-1);
         if (!r) return undefined;
-        return r.passed
-          ? 'did not reproduce on replay'
-          : `reproduced on replay: it failed${failedLine(r)}`;
+        if (!r.passed) return `reproduced on replay: it failed${failedLine(r)}`;
+        // an app that dies after the step that killed it leaves the run passed: the flight recorder's page says
+        return newer(flights(s), r.began)
+          ? 'the replay passed, and the flight recorder kept a page while it ran'
+          : 'did not reproduce on replay';
       },
     },
     {

@@ -1,6 +1,7 @@
 import { mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { must } from '@appdyno/core';
 import { appendActivity, flightFolder, flowRecordings } from '@appdyno/ops';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PathId, PathState } from '../src/path-checks.js';
@@ -204,6 +205,21 @@ describe('reproducing a bug, step by step from what is there', () => {
     const failed = await pathState(SERIAL);
     expect(failed && ticks(failed).find((t) => t.id === 'replay')?.said).toBe(
       'reproduced on replay: it failed, at step 2',
+    );
+  });
+
+  it('says a replay that passed while the flight recorder kept a page, as an app that died after its last step', async () => {
+    // a crash after the tap that caused it left the run passed, and the replay read as one that did not reproduce
+    await open('reproduce_bug');
+    file('repro.flow', 'app com.example\nlaunch\ntap id=crash\n', 10_000);
+    file('com.example-flight-first.timeline.html', '<html>', 5_000);
+    run('replay', new Date(Date.now() - 2_000));
+    const said = async () =>
+      ticks(must(await pathState(SERIAL), 'the goal')).find((t) => t.id === 'replay')?.said;
+    expect(await said()).toBe('did not reproduce on replay');
+    file('com.example-flight-again.timeline.html', '<html>');
+    expect(await said()).toBe(
+      'the replay passed, and the flight recorder kept a page while it ran',
     );
   });
 });

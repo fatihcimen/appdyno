@@ -232,6 +232,13 @@ async function crashSection(s: Session, since: number | undefined, clean: Clean)
   };
 }
 
+/** The reason of the app's newest crash since `since`, where there was one. */
+const crashSince = async (s: Session, since: number | undefined) =>
+  since === undefined || !s.appId
+    ? undefined
+    : (await s.device.crashes({ app: s.appId, since, limit: 1 }).catch(() => undefined))?.reports[0]
+        ?.reason;
+
 /** The device's measurements since `since`, as they were stored. */
 function measurementsSince(ctx: ServerContext, since: number) {
   const dir = ctx.measurementsDir;
@@ -279,7 +286,12 @@ export async function writeReport(
     crashes: crashes.n,
   };
   const out = [
-    ...headSection(s, since, contents, repro?.head(crashes.first)),
+    ...headSection(
+      s,
+      since,
+      contents,
+      repro?.head(crashes.first, await crashSince(s, repro.replayed)),
+    ),
     ...stepsSection(steps, since),
     ...now,
     ...videoSection(steps, dir),

@@ -292,6 +292,7 @@ describe('the table of words', () => {
       'did not reproduce on replay',
       'reproduced on replay: it failed',
       'reproduced on replay: it failed, at step 3',
+      'the replay passed, and the flight recorder kept a page while it ran',
       'stable',
       'flaky, at step 2',
       'failing',
