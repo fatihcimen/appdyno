@@ -376,3 +376,25 @@ describe('run_steps refused at a step', () => {
     expect(device('B').screen).toBe('home');
   });
 });
+
+describe("a held device's claim", () => {
+  it('says the name it is held by, and which is the selected one, for the hub to mark it with', async () => {
+    const { call } = devicesOf(['A', 'B'], {}, { claims: { share: false } });
+    const marks = () =>
+      ['A', 'B'].map((serial) => {
+        const h = holder(serial);
+        return [h?.as, h?.selected];
+      });
+    await call('use_device', { device: 'A', as: 'ios' });
+    await call('use_device', { device: 'B', as: 'android' });
+    expect(marks()).toEqual([
+      ['ios', true],
+      ['android', undefined],
+    ]);
+    await call('use_device', { device: 'android' });
+    expect(marks()).toEqual([
+      ['ios', undefined],
+      ['android', true],
+    ]);
+  });
+});

@@ -175,10 +175,21 @@ describe.skipIf(!SIMULATOR || !ANDROID)('one session on a simulator and an Andro
     expect((await s.call('list_devices', { selected: true })).text).toContain(SIMULATOR);
   }, 600_000);
 
-  it("frees both claims and puts back what it changed on each at the session's end", async () => {
+  it("marks both claims with their names, and frees both and puts back what it changed on each at the session's end", async () => {
     const was = { ios: darkOf.ios(), android: darkOf.android() };
     const claim = (serial: string) => join(s.state, 'claims', `${safeName(serial)}.json`);
-    expect([existsSync(claim(SIMULATOR)), existsSync(claim(ANDROID))]).toEqual([true, true]);
+    // each says the name it is held by, and the selected one that it is, for the hub to mark it with
+    const marks = [SIMULATOR, ANDROID].map((serial) => {
+      const held = JSON.parse(readFileSync(claim(serial), 'utf8')) as {
+        as?: string;
+        selected?: true;
+      };
+      return [held.as, held.selected];
+    });
+    expect(marks).toEqual([
+      ['ios', true],
+      ['android', undefined],
+    ]);
     for (const device of ['ios', 'android']) {
       const r = await s.call('set_device', { name: 'dark_mode', value: 'on', device });
       expect(r.error, r.text).toBe(false);

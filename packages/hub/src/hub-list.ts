@@ -8,7 +8,7 @@ import type {
 } from '@appdyno/core';
 import { sleep } from '@appdyno/core';
 import type { Platform } from '@appdyno/protocol';
-import { checkCreate, liveMirrors, type ServerContext } from '@appdyno/ops';
+import { checkCreate, holder, liveMirrors, type ServerContext } from '@appdyno/ops';
 
 /** One row of the sidebar. */
 export type HubDevice = {
@@ -27,7 +27,33 @@ export type HubDevice = {
   sameAs?: string;
   /** What a person has to do before it can show. */
   need?: Need;
+  /**
+   * Who holds it beside the hub: the command, the name its client gave it, and where that holder holds more than one,
+   * that this is the one its calls act on by default.
+   */
+  held?: Held;
 };
+
+type Held = { by: string; as?: string; selected?: true };
+
+/** Who holds each of these devices beside the hub, as its row says it. */
+export function heldMarks(serials: string[]): Map<string, Held> {
+  const held = serials.flatMap((serial) => {
+    const h = holder(serial);
+    return h && h.pid !== process.pid ? [{ serial, h }] : [];
+  });
+  const several = (pid: number) => held.filter((x) => x.h.pid === pid).length > 1;
+  return new Map(
+    held.map(({ serial, h }) => [
+      serial,
+      {
+        by: h.tool,
+        ...(h.as && { as: h.as }),
+        ...(h.selected && several(h.pid) && { selected: true as const }),
+      },
+    ]),
+  );
+}
 
 /** Why a kind has nothing to list or make, in a person's words, and what to do. */
 export type Problem = { said: string; fix?: string };
@@ -145,7 +171,12 @@ export async function hubDevices(
       ...(need && { need }),
     });
   }
-  return [...phones, ...virtual].filter((d) => ctx.allowed(d.serial ?? d.id));
+  const rows = [...phones, ...virtual].filter((d) => ctx.allowed(d.serial ?? d.id));
+  const held = heldMarks(rows.flatMap((d) => d.serial ?? []));
+  return rows.map((d) => {
+    const h = d.serial === undefined ? undefined : held.get(d.serial);
+    return h ? { ...d, held: h } : d;
+  });
 }
 
 /** Why the New sheet makes none, as `checkCreate` refuses it, said to a person. */

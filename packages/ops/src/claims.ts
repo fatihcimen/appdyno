@@ -5,6 +5,7 @@ export {
   calledOn,
   heldText,
   holder,
+  markClaim,
   PUT_BACK_TOOL,
   release,
   SHARE_BY_LIBRARY,

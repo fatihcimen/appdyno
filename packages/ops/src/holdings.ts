@@ -1,5 +1,5 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
-import { release } from './claims.js';
+import { markClaim, release } from './claims.js';
 import type { ServerContext } from './context.js';
 import { claimNamed, isPoolName, leasePool, sharedPool } from './pool.js';
 import { wakePooled } from './pool-make.js';
@@ -202,6 +202,12 @@ export class Holdings {
       throw e;
     });
     if (bootMs !== undefined) this.booted.set(serial, bootMs);
+  }
+
+  /** Each device this context claimed says on its claim the name it is held by, and the selected one that it is. */
+  mark() {
+    for (const serial of this.claimed)
+      markClaim(serial, { as: this.nameOf(serial), selected: serial === this.ctx.selection });
   }
 
   /** What this context held of `serial`, by a claim, a lease or a name, goes. */

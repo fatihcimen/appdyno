@@ -182,6 +182,7 @@ export class ServerContext {
   async use(asked: string, app?: string, share = false, launching?: string): Promise<Session> {
     const [serial, s] = await this.open(asked, app, share, launching);
     this.currentSerial = serial;
+    this.holdings.mark();
     return s;
   }
 
@@ -199,6 +200,7 @@ export class ServerContext {
     );
     this.holdings.name(as, asked, serial);
     if (!this.chosen && !this.options.device) this.chosen = serial;
+    this.holdings.mark();
     return s;
   }
 

@@ -304,6 +304,8 @@ Left out on purpose, as they are for CI or scripts, or belong to a session:
 
 ## Two devices
 
+A device an agent holds is marked on its row of the hub's sidebar, by the name its client gave it with `use_device` `as`: **Held as android**, and **Held as ios, the default** for the one its calls act on where it holds more than one; a device another command holds says which, as **Held by appdyno test**. **Window**, **Side by Side** opens each running device held beside the hub, by an agent or another command, in a window of its own, up to 4, and lays them out in a row across the screen; a window already open on one opens again in its place. It mirrors no touch: each window is driven by itself.
+
 **Show Beside This One**, on a row of the hub's sidebar, splits its window between two devices: an iPhone and an Android phone, or one build on each of two devices. `appdyno mirror --device A --device B --pair` opens the same as two windows side by side from one process. Closing one leaves the other on its own. A window already open on either closes first.
 
 A touch on either window goes to both. It waits for both screens to be read, so that what it means is read as it was before it landed, and then goes to both at once. That wait is what **To both** costs: a read took 30 to 60 ms on a simulator and an Android emulator, and on two phones the wait comes to 150 to 250 ms. On the other device it goes to the same thing, by id or by words, and to the same one among those called alike, as two devices rarely have a thing in the same place. A finger on nothing with a name goes to the same place, and a drag keeps its length from where it landed. Keys, text and the window's device controls go to both.

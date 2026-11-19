@@ -95,6 +95,8 @@ type HubAction =
   | { action: 'close'; serial: string; id?: string }
   | { action: 'start' | 'stop'; id: string }
   | { action: 'pair'; serial: string; with: string }
+  /** Each of these devices' own windows, in a row across the screen in this order. */
+  | { action: 'side'; serials: string[] }
   | { action: 'new'; kind: string; name: string; model: string; system: string }
   /** The app's switch for the notices of a device that waits for a person. */
   | { action: 'notices'; on: boolean }

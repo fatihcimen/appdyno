@@ -7,9 +7,14 @@ import { liveMirror, mirrorLog, type ServerContext, ToolError } from '@appdyno/o
 
 const CLOSE_MS = 30_000;
 const OWN_WINDOW_MS = 20_000;
+/** As many windows as a session holds devices stand in a row. */
+const MOST_IN_ROW = 4;
 
-/** A window of its own for a device: a process of its own, which outlives the hub. */
-function openWindow(ctx: ServerContext, serial: string, behind: boolean) {
+/**
+ * A window of its own for a device: a process of its own, which outlives the hub. `row`: its place in a row of windows,
+ * `k/n`.
+ */
+function openWindow(ctx: ServerContext, serial: string, behind: boolean, row?: string) {
   const command = ctx.options.mirrorCommand;
   if (!command) throw new ToolError('this host cannot start a window', 'UNSUPPORTED');
   const log = mirrorLog(serial);
@@ -17,7 +22,12 @@ function openWindow(ctx: ServerContext, serial: string, behind: boolean) {
   const out = openSync(log, 'w', 0o600);
   const child = spawn(
     must(command[0], "the window's command"),
-    [...command.slice(1), '--device', serial, ...(behind ? ['--behind'] : [])],
+    [
+      ...command.slice(1),
+      ...['--device', serial],
+      ...(row ? ['--row', row] : []),
+      ...(behind ? ['--behind'] : []),
+    ],
     { detached: true, stdio: ['ignore', out, out] },
   );
   closeSync(out);
@@ -100,6 +110,22 @@ export class HubRoom {
     const serials = [m.serial, m.with];
     await Promise.all(serials.map(closeWindow));
     return this.choose(serials, true);
+  }
+
+  /**
+   * Each device's own window, in a row across the screen in the order given: one already open on it opens again in its
+   * place. What a window asks for is a serial each, and nothing that would read as a flag.
+   */
+  async side(m: ViewerHubAsk<'side'>) {
+    const serials = m.serials
+      .filter((s) => typeof s === 'string' && s !== '' && !s.startsWith('-'))
+      .slice(0, MOST_IN_ROW);
+    await this.choose([]);
+    await Promise.all(serials.map(closeWindow));
+    for (const [k, serial] of serials.entries()) {
+      this.ownWindows.set(serial, Date.now() + OWN_WINDOW_MS);
+      openWindow(this.ctx, serial, this.behind, `${String(k + 1)}/${String(serials.length)}`);
+    }
   }
 
   async close(m: ViewerHubAsk<'close'>) {

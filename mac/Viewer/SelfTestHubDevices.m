@@ -292,8 +292,31 @@ static void checkSheet(void) {
   MVTapEmits(nil);
 }
 
+/// What a row says of a device an agent holds, and Side by Side, which asks for the windows of those that run.
+static void checkHeld(void) {
+  MVHub *hub = [[MVHub alloc] initWithShow:MVShowBehind poses:NO];
+  NSMutableDictionary *ios = [device(@"sim", @"simulator", @"running") mutableCopy], *android = [device(@"emu", @"emulator", @"running") mutableCopy];
+  ios[@"held"] = @{@"by": @"appdyno mcp",
+                   @"as": @"ios",
+                   @"selected": @YES};
+  android[@"held"] = @{@"by": @"appdyno mcp", @"as": @"android"};
+  [hub show:@{@"devices": @[ios, android, device(@"other", @"simulator", @"running")],
+              @"kinds": @[@{@"kind": @"emulator"}, @{@"kind": @"simulator"}]}];
+  NSString *said = rowTitled(hub, @"sim").detail;
+  MVCheck(@"held: a device an agent holds says the name it gave it, and which is its default", [said containsString:MVFormat(@"Held as %@, the default", @[@"ios"])] && [rowTitled(hub, @"emu").detail containsString:MVFormat(@"Held as %@", @[@"android"])] && ![rowTitled(hub, @"other").detail containsString:MVWord(@"Held")], said);
+  gSaid = [NSMutableArray array];
+  MVTapEmits(^(NSDictionary *message) {
+    [gSaid addObject:message];
+  });
+  [hub sideBySide:nil];
+  NSArray *serials = [hubAsked(@"side").lastObject objectForKey:@"serials"];
+  MVCheck(@"held: Side by Side asks for the windows of the devices an agent holds, and of no other", [serials isEqual:@[@"emu", @"sim"]] || [serials isEqual:@[@"sim", @"emu"]], [gSaid description]);
+  MVTapEmits(nil);
+}
+
 void MVCheckHubDevices(void) {
   checkSections();
+  checkHeld();
   checkStartAtRest();
   checkNamesApart();
   checkSheet();

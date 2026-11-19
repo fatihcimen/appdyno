@@ -83,6 +83,7 @@ NSArray<NSString *> *MVNamedParts(NSString *name);
 - (void)openWindow:(nullable id)sender;
 - (NSArray<NSDictionary *> *)others;
 - (void)pairWith:(nullable NSDictionary *)device;
+- (void)sideBySide:(nullable id)sender;
 @end
 
 NS_ASSUME_NONNULL_END

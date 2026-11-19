@@ -149,6 +149,7 @@ export async function runHub(ctx: ServerContext, o: HubRun): Promise<number> {
     select: (m) => Promise.all([room.select(m), paths.watch(m.serial)]),
     open: (m) => room.open(m),
     pair: (m) => room.pair(m),
+    side: (m) => room.side(m),
     close: (m) => room.close(m),
     start: async (m) => (await ownerOf(ctx, m.id)).boot(m.id),
     stop: async (m) => (await ownerOf(ctx, m.id)).shutdown(m.id),

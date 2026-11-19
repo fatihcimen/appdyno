@@ -7,9 +7,15 @@ import { deviceState } from './state.js';
 
 /**
  * A process's hold on a device. `lastCall`: when it last made a call on it, kept at most once a minute, so that a person
- * tells a holder in use from one whose client was left open for days. A holder before 1.3.3 kept none.
+ * tells a holder in use from one whose client was left open for days. A holder before 1.3.3 kept none. `as` and
+ * `selected`: the name its client holds the device by, and that it is the one that client's calls act on by default,
+ * for the hub to mark it with; a holder before 1.4.0 kept neither.
  */
-const Claim = Owner.extend({ lastCall: z.string().optional() });
+const Claim = Owner.extend({
+  lastCall: z.string().optional(),
+  as: z.string().optional(),
+  selected: z.boolean().optional(),
+});
 type Claim = z.infer<typeof Claim>;
 
 const claims = deviceState('claims', Claim);
@@ -96,6 +102,15 @@ export function calledOn(serial: string, now = Date.now()) {
   claims.update(serial, (h) =>
     h && isThisProcess(h) ? { ...h, lastCall: new Date(now).toISOString() } : h,
   );
+}
+
+/** What this process's hold on a device says of it: the name it is held by, and whether it is the selected one. */
+export function markClaim(serial: string, mark: { as?: string | undefined; selected: boolean }) {
+  claims.update(serial, (h) => {
+    if (!h || !isThisProcess(h)) return h;
+    const { as: _as, selected: _selected, ...kept } = h;
+    return { ...kept, ...(mark.as && { as: mark.as }), ...(mark.selected && { selected: true }) };
+  });
 }
 
 /** One holder in this process lets the device go: the claim stays for the others, as one's `close` is not theirs. */

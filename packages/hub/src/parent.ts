@@ -47,6 +47,8 @@ export type MirrorRun = {
   viewer?: (serial: string) => ViewerStart;
   /** Two devices side by side, a touch on either going to both. */
   pair?: boolean;
+  /** Its place in a row of windows, `k/n`, as Side by Side lays out the devices an agent holds. */
+  row?: string;
   noInput: boolean;
   seconds?: number;
   /** Ends the run when it settles, as its time being up would: a caller's own clock. */
@@ -166,6 +168,7 @@ export class Parent {
       look: {
         ...windowLook(hardware),
         ...((this.o.pair || this.pairing) && { pair: this.sides.length === 0 ? 'left' : 'right' }),
+        ...(this.o.row && { row: this.o.row }),
       },
       press: controls.press,
       takeInput: (e) => this.pair?.input(serial, e) ?? false,

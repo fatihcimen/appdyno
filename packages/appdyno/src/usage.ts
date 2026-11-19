@@ -197,6 +197,7 @@ export const COMMANDS = {
       headless: on,
       behind: unsaidOn,
       pair: on,
+      row: unsaidValue,
       seconds: value('N'),
       takeover: on,
       record: value('file.mp4'),

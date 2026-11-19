@@ -242,7 +242,10 @@ NSMenu *MVHubMenu(id<NSMenuDelegate> devices) {
   NSMenu *device = [NSMenu new];
   device.delegate = devices;
   menuOf(bar, @"Device", device);
-  menuOf(bar, @"Window", windowMenu());
+  NSMenu *window = windowMenu();
+  [window addItem:NSMenuItem.separatorItem];
+  add(window, @"Side by Side", NSSelectorFromString(@"sideBySide:"), @"", 0);
+  menuOf(bar, @"Window", window);
   menuOf(bar, @"Help", helpMenu(YES));
   return bar;
 }

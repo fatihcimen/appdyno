@@ -143,6 +143,11 @@
     item.toolTip = virtual ? nil : MVWord(@"Choose a simulator or an emulator first.");
     return virtual && ![_starting isEqual:_shown[@"id"]];
   }
+  if (item.action == @selector(sideBySide:)) {
+    BOOL two = [self heldRunning].count > 1;
+    item.toolTip = MVWord(two ? @"Each held device in a window of its own, in a row" : @"No two running devices are held");
+    return two;
+  }
   if (item.action == @selector(openWindow:)) {
     item.toolTip = [_shown[@"state"] isEqual:@"running"] ? nil : MVWord(@"Choose a running device first.");
     return [_shown[@"state"] isEqual:@"running"];
@@ -178,6 +183,20 @@
   for (NSDictionary *device in _devices)
     if ([device[@"state"] isEqual:@"running"] && ![device[@"id"] isEqual:_shown[@"id"]]) [others addObject:device];
   return others;
+}
+
+/// The running devices held beside the hub, by an agent's server or another command, as their rows mark them.
+- (NSArray<NSString *> *)heldRunning {
+  NSMutableArray<NSString *> *held = [NSMutableArray array];
+  for (NSDictionary *device in _devices)
+    if (device[@"held"] && [device[@"state"] isEqual:@"running"]) [held addObject:device[@"serial"] ?: device[@"id"]];
+  return held;
+}
+
+/// The windows of the devices held beside the hub, each of its own, laid out in a row across the screen.
+- (void)sideBySide:(id)sender {
+  NSArray<NSString *> *held = [self heldRunning];
+  if (held.count > 1) MVEmit(@{@"op": @"hub", @"action": @"side", @"serials": held});
 }
 
 - (void)pairWith:(nullable NSDictionary *)device {

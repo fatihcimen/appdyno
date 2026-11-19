@@ -54,6 +54,8 @@ NS_ASSUME_NONNULL_BEGIN
 
 /// Where a window of two stands in this room: on its side of the middle, tops level, and never off its left.
 NSPoint MVBesideOrigin(NSRect room, NSSize size, BOOL left);
+/// Where a window stands in a row of `of` across the screen, at `at` from 1: in the middle of its place, on the screen.
+NSPoint MVRowOrigin(NSRect room, NSSize size, NSInteger at, NSInteger of);
 
 typedef NS_ENUM(NSInteger, MVTone) { MVToneLive,
                                      MVToneBusy,

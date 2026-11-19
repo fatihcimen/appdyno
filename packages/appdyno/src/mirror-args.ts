@@ -20,7 +20,8 @@ export function mirrorArgs(args: string[]) {
     !['open', 'close', 'status', 'stats'].includes(action) ||
     !['auto', 'high', 'standard'].includes(quality) ||
     (codec !== undefined && codec !== 'h264' && codec !== 'hevc') ||
-    (values.pair === true && (values.device?.length !== 2 || values.detach === true));
+    (values.pair === true && (values.device?.length !== 2 || values.detach === true)) ||
+    (values.row !== undefined && !/^[1-4]\/[1-4]$/.test(values.row));
   return {
     values,
     action,
@@ -41,6 +42,7 @@ export function mirrorRun({ values, quality, codec }: ReturnType<typeof mirrorAr
     headless: values.headless ?? false,
     behind: values.behind ?? false,
     pair: values.pair ?? false,
+    ...(values.row && { row: values.row }),
     noInput: values['no-input'] ?? false,
     ...(values.seconds && { seconds: Number(values.seconds) }),
     ...(values.record && { record: resolve(values.record) }),

@@ -36,6 +36,12 @@ describe('usage', () => {
     ).toBeDefined();
   });
 
+  it("takes a window's place in a row, k of n, as Side by Side gives it", () => {
+    expect(mirrorRun(mirrorArgs(['--device', 'A', '--row', '2/3']))).toMatchObject({ row: '2/3' });
+    for (const row of ['0/2', '5/5', '1', 'a/b'])
+      expect(mirrorArgs(['--device', 'A', '--row', row]).usage, row).toBeDefined();
+  });
+
   it('answers --help on every command of the tables, and leaves an operation its own', () => {
     for (const command of [
       'mcp',

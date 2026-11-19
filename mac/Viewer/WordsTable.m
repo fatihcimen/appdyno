@@ -108,6 +108,14 @@ const MVWordRow MVWordTable[] = {
     {"The model's name", "Modelin adı"},
     {"Show Beside This One", "Bunun Yanında Göster"},
     {"Open in New Window", "Yeni Pencerede Aç"},
+    // a device an agent holds, and their windows in a row
+    {"Held as %@, the default", "%@ adıyla tutuluyor, varsayılan"},
+    {"Held as %@", "%@ adıyla tutuluyor"},
+    {"Held, the default", "Tutuluyor, varsayılan"},
+    {"Held by %@", "%@ tutuyor"},
+    {"Side by Side", "Yan Yana"},
+    {"Each held device in a window of its own, in a row", "Tutulan her cihaz kendi penceresinde, yan yana"},
+    {"No two running devices are held", "Tutulan çalışan iki cihaz yok"},
     // menus and controls
     {"File", "Dosya"},
     {"Edit", "Düzen"},

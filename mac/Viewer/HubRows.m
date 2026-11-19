@@ -34,6 +34,17 @@ NSArray<NSString *> *MVNamedParts(NSString *name) {
   return system ? @[[name substringToIndex:open.location], inside] : @[name, @""];
 }
 
+/// Who holds it beside the hub, as its row says: the name an agent's client gave it, and its default where it holds more.
+static NSString *_Nullable heldWords(NSDictionary *device) {
+  NSDictionary *held = [device[@"held"] isKindOfClass:NSDictionary.class] ? device[@"held"] : nil;
+  if (!held) return nil;
+  NSString *as = [held[@"as"] isKindOfClass:NSString.class] ? held[@"as"] : nil;
+  BOOL selected = [held[@"selected"] boolValue];
+  if (as) return MVFormat(selected ? @"Held as %@, the default" : @"Held as %@", @[as]);
+  if (selected) return MVWord(@"Held, the default");
+  return MVFormat(@"Held by %@", @[[held[@"by"] isKindOfClass:NSString.class] ? held[@"by"] : @""]);
+}
+
 MVRow *MVDeviceRow(NSDictionary *device) {
   MVRow *row = [MVRow new];
   // one name everywhere: what it is, then its system and what this Mac calls it
@@ -47,6 +58,8 @@ MVRow *MVDeviceRow(NSDictionary *device) {
   if ([parts[1] length]) [about addObject:parts[1]];
   if (named) [about addObject:phone ? model : own];
   if ([device[@"detail"] length] && ![device[@"detail"] isEqual:model]) [about addObject:device[@"detail"]];
+  NSString *held = heldWords(device);
+  if (held) [about addObject:held];
   row.detail = [about componentsJoinedByString:@" · "];
   // whole where its Start leaves the line too little room
   row.help = row.detail.length ? [NSString stringWithFormat:@"%@\n%@", row.title, row.detail] : row.title;

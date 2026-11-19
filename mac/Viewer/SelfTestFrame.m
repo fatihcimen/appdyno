@@ -274,6 +274,9 @@ static void checkPair(void) {
   MVCheck(@"pair: two windows stand either side of the middle", left.x + 640 < 756 && right.x > 756, nil);
   MVCheck(@"pair: their tops are level", left.y + 800 == right.y + 600, nil);
   MVCheck(@"pair: a wide window stays on the screen", MVBesideOrigin(room, NSMakeSize(900, 600), YES).x == 0, nil);
+  NSPoint first = MVRowOrigin(room, NSMakeSize(360, 780), 1, 4), last = MVRowOrigin(room, NSMakeSize(360, 780), 4, 4);
+  MVCheck(@"side by side: four windows stand in a row, the first at the left and the last at the right, their tops level", first.x < 378 && last.x >= 1134 && last.x + 360 <= 1512 && first.y == last.y, nil);
+  MVCheck(@"side by side: a window wider than its place stays on the screen", MVRowOrigin(room, NSMakeSize(900, 600), 4, 4).x + 900 <= 1512, nil);
 }
 
 /// A window that keeps what its controls ask for, and does none of it.
