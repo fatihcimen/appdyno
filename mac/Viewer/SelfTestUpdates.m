@@ -68,6 +68,11 @@ static void checkHub(void) {
   MVCheck(@"about: from the app, it says a look is made daily", [[MVAboutOptions()[NSAboutPanelOptionCredits] string] isEqual:MVWord(@"Updated from appdyno's signed releases on GitHub, looked for as it opens and once a day.")], nil);
   [MVSettings.shared show];
   NSButton *byItself = MVFindControl(MVSettings.shared.window.contentView, @"updatesByItself");
+  NSView *content = MVSettings.shared.window.contentView;
+  [MVSettings.shared.window layoutIfNeeded];
+  NSMutableArray<NSString *> *cut = [NSMutableArray array];
+  MVCutWords(content, content, cut);
+  MVCheck(@"settings: its window keeps its width, and its words stand whole", NSWidth(content.frame) >= 400 && !cut.count, [NSString stringWithFormat:@"%.0f wide; %@", NSWidth(content.frame), [cut componentsJoinedByString:@"; "]]);
   [byItself performClick:nil];
   MVCheck(@"settings: the switch turns the daily look off, and About says so", byItself.enabled && !MVUpdatesByItselfOn() && [[MVAboutOptions()[NSAboutPanelOptionCredits] string] isEqual:MVWord(@"Updated from appdyno's signed releases on GitHub, looked for when you ask.")], nil);
   [byItself performClick:nil];

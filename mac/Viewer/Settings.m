@@ -96,6 +96,8 @@ NSDictionary *MVAboutOptions(void) {
   now.enabled = [MVAppItems.shared canCheck];
   NSStackView *column = MVPlaceColumn(@[MVText(@"Updates", MVStyleHeading), _byItself, about, now], 10);
   column.edgeInsets = NSEdgeInsetsMake(20, 20, 20, 20);
+  // its own width: a column of wrapping words fits the window to its narrowest, which cut the switch's words
+  [column.widthAnchor constraintEqualToConstant:460].active = YES;
   _window.contentView = column;
   [_window setContentSize:NSMakeSize(460, column.fittingSize.height)];
   [_window center];
