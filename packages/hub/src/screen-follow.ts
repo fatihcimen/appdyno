@@ -26,6 +26,9 @@ export function followScreen(o: FollowPort) {
   let reading: Promise<Screen | undefined> | undefined;
   let fingerDown = false;
   let lastInput = 0;
+  /** When the window last changed the screen itself; `wake` ends the rest after a read. */
+  let changedAt = 0;
+  let wake: () => void = () => undefined;
 
   const readOnce = async () => {
     const began = Date.now();
@@ -41,8 +44,15 @@ export function followScreen(o: FollowPort) {
     );
     await reading;
     reading = undefined;
-    // a slow device reads at most half of the time
-    await pause(Math.max(GAP_MS, Date.now() - began));
+    // a slow device reads at most half of the time, but what the window itself changed is read again at once
+    if (changedAt > began) return;
+    await new Promise<void>((done) => {
+      const rest = setTimeout(done, Math.max(GAP_MS, Date.now() - began));
+      wake = () => {
+        clearTimeout(rest);
+        done();
+      };
+    });
   };
 
   const loop = async () => {
@@ -59,6 +69,12 @@ export function followScreen(o: FollowPort) {
     want(on: boolean) {
       wanted = on;
       if (on) running ??= loop();
+    },
+
+    /** The window changed the screen, as by a turn: a read slowed by it, or the rest after one, holds the next back no more. */
+    changed() {
+      changedAt = Date.now();
+      wake();
     },
 
     /** Input came: the next read waits for the hand to leave. */

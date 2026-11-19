@@ -202,8 +202,9 @@ export function windowFlow(
     /** A pane's action whose op writes its own step, as the Push pane's send: in turn with a recording's steps. */
     inOrder: <T>(work: () => Promise<T>) => (recording ? steps.act(work) : work()),
 
-    /** The window turned the device, and the turn held: a recording writes where it turned to. */
+    /** The window turned the device, and the turn held: the screen is read anew, and a recording writes where it turned to. */
     turned(rotation: 0 | 1 | 2 | 3) {
+      follow.changed();
       const step = recording && turnStep(device, rotation);
       if (step) steps.add(step);
     },

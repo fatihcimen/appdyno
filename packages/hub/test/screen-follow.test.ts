@@ -118,6 +118,26 @@ describe('a screen followed beside a window', () => {
     expect(failures).toHaveLength(1);
   });
 
+  it('reads again at once after the window changed the screen, however long its last read took', async () => {
+    const { follow, reads } = setup();
+    follow.want(true);
+    await passes(0);
+    // a turn that started the device's agent holds the read under way, which then shows the screen before the turn
+    await passes(5_000);
+    follow.changed();
+    must(reads[0], 'a read').end(screen('turning'));
+    await passes(0);
+    expect(reads).toHaveLength(2);
+    // and while it rests after a slow read
+    await passes(3_000);
+    must(reads[1], 'a read').end(screen('turned'));
+    await passes(1_000);
+    expect(reads).toHaveLength(2);
+    follow.changed();
+    await passes(0);
+    expect(reads).toHaveLength(3);
+  });
+
   it('holds its reads while it may not: a read wakes a dark screen', async () => {
     let live = false;
     const { follow, reads } = setup(() => live);
