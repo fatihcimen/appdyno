@@ -369,9 +369,31 @@ static void checkStoppedWords(void) {
   [window.nsWindow orderOut:nil];
 }
 
+/// The bar measures each item's view as it is made: one of no size, as a title with no name yet, was a warning each run.
+static void checkBarSizes(void) {
+  MVWindow *window = [MVWindow new];
+  window.behind = YES;
+  [window configure:@{@"title": @"x",
+                      @"look": @{@"controls": @[@"home", @"lock"]}}];
+  MVToolbar *bar = [window valueForKey:@"_bar"];
+  NSToolbar *toolbar = [bar toolbar];
+  NSMutableArray<NSString *> *unsized = [NSMutableArray array];
+  for (NSString *name in [bar toolbarDefaultItemIdentifiers:toolbar]) {
+    NSToolbarItem *item = [bar toolbar:toolbar itemForItemIdentifier:name willBeInsertedIntoToolbar:NO];
+    NSArray<NSToolbarItem *> *items = item ? @[item] : @[];
+    if ([item isKindOfClass:NSToolbarItemGroup.class]) items = ((NSToolbarItemGroup *)item).subitems;
+    for (NSToolbarItem *one in items) {
+      NSSize size = one.view.fittingSize;
+      if (one.view && (size.width <= 0 || size.height <= 0)) [unsized addObject:one.itemIdentifier];
+    }
+  }
+  MVCheck(@"bar: each item's view has its size as it is made, the title with no name yet too", !unsized.count, [unsized componentsJoinedByString:@"|"]);
+}
+
 void MVCheckShell(void) {
   checkStoppedWords();
   checkOneName();
+  checkBarSizes();
   checkMotion();
   checkStateMoves();
   checkLine();

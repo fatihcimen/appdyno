@@ -3,7 +3,7 @@
 #import "Window.h"
 
 // narrow enough that what the capsule says while a measure runs folds no control away at the window's opening size
-static const double kSymbolSize = 14, kButtonWide = 28, kTitleWidest = 150;
+static const double kSymbolSize = 14, kButtonWide = 28, kTitleWidest = 150, kTitleNarrowest = 40;
 
 @implementation MVToolbar {
   NSArray<NSArray<NSString *> *> *_groups;
@@ -95,6 +95,8 @@ static const double kSymbolSize = 14, kButtonWide = 28, kTitleWidest = 150;
   lines.alignment = NSLayoutAttributeLeading;
   lines.spacing = 0;
   [lines.widthAnchor constraintLessThanOrEqualToConstant:kTitleWidest].active = YES;
+  // the bar measures it as it is made, with no name yet: of no width it is taken for a view without sizes, each run
+  [lines.widthAnchor constraintGreaterThanOrEqualToConstant:kTitleNarrowest].active = YES;
   NSToolbarItem *item = [[NSToolbarItem alloc] initWithItemIdentifier:@"title"];
   item.view = lines;
   item.bordered = NO;
