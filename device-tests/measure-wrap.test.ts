@@ -159,7 +159,7 @@ const targets: Target[] = [
     openList: async (call) => {
       // the frame probe goes in by a launch of its own, which shows the first screen and measures nothing
       await call('measure_performance', { metric: 'scroll', repeats: 1 });
-      await call('open_link', { url: 'appdyno-fixture://open/list', app: APP });
+      await call('open_link', { url: 'appdyno-fixture://open/list' });
       await sleep(1_500);
     },
   },
