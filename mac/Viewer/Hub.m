@@ -238,6 +238,7 @@ static NSString *stateWords(NSDictionary *device) {
 - (void)show:(NSDictionary *)message {
   if ([message[@"choices"] isKindOfClass:NSDictionary.class]) return [_asking heard:message[@"choices"]];
   if ([message[@"made"] isKindOfClass:NSDictionary.class]) return [self heardMade:message[@"made"]];
+  if ([message[@"making"] isKindOfClass:NSDictionary.class]) return [_asking making:message[@"making"]];
   _devices = [message[@"devices"] isKindOfClass:NSArray.class] ? message[@"devices"] : @[];
   _kinds = [message[@"kinds"] isKindOfClass:NSArray.class] ? message[@"kinds"] : nil;
   // a device stops starting once it runs, or once its row of a shut-down one is gone: an emulator runs under another

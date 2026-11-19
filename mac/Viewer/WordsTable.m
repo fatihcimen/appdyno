@@ -103,6 +103,11 @@ const MVWordRow MVWordTable[] = {
     {"New Simulator", "Yeni Simulator"},
     {"New Emulator", "Yeni Emulator"},
     {"Create", "Oluştur"},
+    // an emulator made of what is downloaded from Google first, on the person's press
+    {"Download and Create", "İndir ve Oluştur"},
+    {"Create an Android Emulator", "Bir Android Emulator'ı Oluştur"},
+    {"Downloading from Google, %@", "Google'dan indiriliyor, %@"},
+    {"Making it downloads %@ GB from Google first, and needs %@ GB free while it unpacks. Download and Create accepts Google's Android SDK License Agreement, with its clause on Arm's instruction set for the system image: https://developer.android.com/studio/terms", "Oluşturmak için önce Google'dan %1$@ GB indirilir, açılırken de %2$@ GB boş yer gerekir. İndir ve Oluştur, Google'ın Android SDK License Agreement'ını, system image için Arm'ın komut kümesiyle ilgili maddesiyle birlikte kabul eder: https://developer.android.com/studio/terms"},
     {"Name", "Ad"},
     {"Model", "Model"},
     {"The model's name", "Modelin adı"},

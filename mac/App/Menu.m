@@ -56,7 +56,7 @@ static void Ask(NSArray<NSString *> *words, void (^done)(int code, NSString *sai
   NSTask *_hub;
   BOOL _behind;
   NSArray<NSDictionary *> *_devices;
-  BOOL _noAdb;
+  BOOL _noAdb, _noEmulator;
   /// The release offered now, which is all an Install from the window may install, and what was said of it.
   NSString *_update;
   NSDictionary *_offered;
@@ -247,6 +247,7 @@ static void Ask(NSArray<NSString *> *words, void (^done)(int code, NSString *sai
     NSDictionary *read = data ? [NSJSONSerialization JSONObjectWithData:data options:0 error:NULL] : nil;
     self->_devices = read[@"devices"] ?: @[];
     self->_noAdb = ![read[@"adb"] boolValue];
+    self->_noEmulator = [read[@"emulator"] isEqual:@NO];
     done();
   });
 }
@@ -276,6 +277,8 @@ static void Ask(NSArray<NSString *> *words, void (^done)(int code, NSString *sai
     item.representedObject = device[@"serial"];
   }
   if (_noAdb) [self add:@"Get adb for Android…" to:menu action:@selector(getAdb)];
+  // the hub's sheet says what it downloads, whose terms, and how far along it is
+  if (_noEmulator) [self add:@"Create an Android Emulator…" to:menu action:@selector(openHub)];
   [menu addItem:NSMenuItem.separatorItem];
   [self add:@"Put appdyno on the PATH…" to:menu action:@selector(putOnPath)];
   [self add:@"Add to MCP Clients…" to:menu action:@selector(addToClients)];

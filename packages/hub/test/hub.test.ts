@@ -12,7 +12,7 @@ import type {
   VirtualDevices,
 } from '@appdyno/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { must, startOf } from '@appdyno/core';
+import { must, reportProgress, startOf } from '@appdyno/core';
 import { hubArgs, runHub, stageLink } from '../src/hub.js';
 import { CREATE_REFUSED, hubDevices, type HubDevice } from '../src/hub-list.js';
 import { Parent } from '../src/parent.js';
@@ -559,6 +559,33 @@ describe('the hub', () => {
     expect(made).toBeGreaterThan(-1);
     // listed before it is started, so the window can choose it
     expect(lastList(hub.told.slice(made))?.map((d) => d.id)).toContain('C');
+    hub.close();
+    await hub.done;
+  });
+
+  it("tells the sheet how far along one being made is, as its download goes, with the person's yes to that", async () => {
+    const virtual = new Simulated();
+    virtual.create.mockImplementationOnce((d: NewDevice) => {
+      reportProgress('downloading the emulator: 210 of 421 MB', 0.5);
+      return Promise.resolve(d.name);
+    });
+    const hub = await hubOn(virtual);
+    hub.say({
+      op: 'hub',
+      action: 'new',
+      kind: 'simulator',
+      name: 'C',
+      model: 'm',
+      system: 's',
+      fetch: true,
+    });
+    await vi.waitFor(() =>
+      expect(hub.told).toContainEqual({
+        op: 'hub',
+        making: { kind: 'simulator', said: 'downloading the emulator: 210 of 421 MB', done: 0.5 },
+      }),
+    );
+    expect(virtual.create).toHaveBeenCalledWith(expect.objectContaining({ fetch: true }));
     hub.close();
     await hub.done;
   });

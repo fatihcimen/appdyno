@@ -1,4 +1,5 @@
 import {
+  inCall,
   nativeFile,
   viewerBinary,
   ViewerProcess,
@@ -162,9 +163,16 @@ export async function runHub(ctx: ServerContext, o: HubRun): Promise<number> {
       };
       const driver = ctx.providers.find((p) => p.virtual?.kind === m.kind)?.virtual;
       let id: string | undefined;
+      // what its download says reaches the sheet, which shows how far along it is
+      const making = (said: string, done?: number) => {
+        link.send({
+          op: 'hub',
+          making: { kind: m.kind, said, ...(done !== undefined && { done }) },
+        });
+      };
       try {
         checkCreate(ctx.policy);
-        id = await driver?.create?.(m);
+        id = await inCall({ progress: making }, async () => driver?.create?.(m));
       } catch (e) {
         made({ problem: problemOf(e) });
         return;

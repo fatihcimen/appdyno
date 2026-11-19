@@ -314,8 +314,50 @@ static void checkHeld(void) {
   MVTapEmits(nil);
 }
 
+/// A system to download says how large and whose terms before Create, which says it downloads; a bar fills as it comes.
+static void checkDownload(void) {
+  MVHub *hub = [[MVHub alloc] initWithShow:MVShowBehind poses:NO];
+  [hub show:@{@"devices": @[],
+              @"kinds": @[@{@"kind": @"emulator"}]}];
+  NSWindow *window = hub.room.window;
+  gSaid = [NSMutableArray array];
+  MVTapEmits(^(NSDictionary *message) {
+    [gSaid addObject:message];
+  });
+  [hub poke:@{@"ask": @"emulator"}];
+  MVPump(0.2);
+  NSDictionary *fetch = @{@"parts": @[@"the emulator"],
+                          @"bytes": @2293321026,
+                          @"disk": @7789740007,
+                          @"terms": @"Google's terms"};
+  [hub show:@{@"choices": @{@"emulator": @{@"models": @[@{@"id": @"pixel_7", @"name": @"Pixel 7"}], @"systems": @[@{@"id": @"i",
+                                                                                                                    @"name": @"API 36, google apis",
+                                                                                                                    @"models": @[@"pixel_7"],
+                                                                                                                    @"fetch": fetch}]}}}];
+  MVPump(0.1);
+  NSView *sheet = window.attachedSheet.contentView;
+  if (!sheet) return MVCheck(@"download: the sheet stands", NO, nil);
+  NSTextField *said = (NSTextField *)viewNamed(sheet, @"newFetch");
+  NSButton *create = MVFindControl(sheet, @"create");
+  MVCheck(@"download: the sheet says how large and whose terms, whole, before its button, which says it downloads", !said.hidden && [said.stringValue containsString:MVDecimal(2.3)] && [said.stringValue containsString:@"https://developer.android.com/studio/terms"] && NSHeight(said.frame) > 30 && [create.title isEqual:MVWord(@"Download and Create")] && create.enabled, said.stringValue);
+  [hub poke:@{@"press": @"create", @"name": @""}];
+  MVCheck(@"download: the press says the person read what it downloads", [[hubAsked(@"new").lastObject objectForKey:@"fetch"] isEqual:@YES], [gSaid description]);
+  [hub show:@{@"making": @{@"kind": @"emulator", @"said": @"downloading", @"done": @0.25}}];
+  MVPump(0.1);
+  NSProgressIndicator *bar = (NSProgressIndicator *)viewNamed(sheet, @"newProgress");
+  NSString *status = ((NSTextField *)viewNamed(sheet, @"newStatus")).stringValue;
+  MVCheck(@"download: a bar fills as it comes, and the sheet stays", !bar.hidden && bar.doubleValue == 0.25 && window.attachedSheet && !create.enabled && [status isEqual:MVFormat(@"Downloading from Google, %@", @[MVPercent(25)])], status);
+  [hub show:@{@"made": @{@"kind": @"emulator", @"problem": @{@"said": @"The download failed"}}}];
+  MVPump(0.1);
+  MVCheck(@"download: one that failed leaves the bar, says why, and can be pressed again", bar.hidden && create.enabled, nil);
+  if (window.attachedSheet) [window endSheet:window.attachedSheet];
+  MVPump(0.2);
+  MVTapEmits(nil);
+}
+
 void MVCheckHubDevices(void) {
   checkSections();
+  checkDownload();
   checkHeld();
   checkStartAtRest();
   checkNamesApart();

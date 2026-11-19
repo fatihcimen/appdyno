@@ -15,6 +15,7 @@ const MVWordRow MVWordTableMenus[] = {
     {"No devices", "Cihaz yok"},
     {"Looking for devices…", "Cihazlar aranıyor…"},
     {"Get adb for Android…", "Android için adb'yi Edinin…"},
+    {"Create an Android Emulator…", "Bir Android Emulator'ı Oluştur…"},
     {"Put appdyno on the PATH…", "appdyno'yu PATH'e Ekle…"},
     {"Add to MCP Clients…", "MCP İstemcilerine Ekle…"},
     {"Update Available…", "Güncelleme Var…"},

@@ -97,7 +97,8 @@ type HubAction =
   | { action: 'pair'; serial: string; with: string }
   /** Each of these devices' own windows, in a row across the screen in this order. */
   | { action: 'side'; serials: string[] }
-  | { action: 'new'; kind: string; name: string; model: string; system: string }
+  /** `fetch`: the person pressed Create where it said what it downloads, and under which terms. */
+  | { action: 'new'; kind: string; name: string; model: string; system: string; fetch?: boolean }
   /** The app's switch for the notices of a device that waits for a person. */
   | { action: 'notices'; on: boolean }
   | { action: 'choices'; kind: string }
@@ -274,6 +275,8 @@ export type ViewerOrder = Staged &
     | { op: 'hub'; devices: unknown[]; kinds: unknown[]; showing?: string }
     | { op: 'hub'; choices: Record<string, unknown> }
     | { op: 'hub'; made: Record<string, unknown> }
+    /** How far along making one is, as its download goes: `done` from 0 to 1, where that is known. */
+    | { op: 'hub'; making: { kind: string; said: string; done?: number } }
     | {
         op: 'logs';
         reset?: boolean;

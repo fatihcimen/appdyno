@@ -139,7 +139,7 @@ static NSArray<NSString *> *wordsOf(NSString *step, NSString *maker) {
 
 - (NSView *)otherWays {
   NSStackView *words = MVPlaceColumn(@[MVText(@"No Phone?", MVStyleStrong), MVParagraph(@"A simulator or an emulator needs none of this.", MVStyleCallout)], 2);
-  return MVCard(MVPlaceRow(words, @[MVPlaceButton(@"New Simulator", @"newSimulator", self, @selector(newSimulator:)), MVPlaceButton(@"New Emulator", @"newEmulator", self, @selector(newEmulator:))]), 12);
+  return MVCard(MVPlaceRow(words, @[MVPlaceButton(@"New Simulator", @"newSimulator", self, @selector(newSimulator:)), MVPlaceButton(@"Create an Android Emulator", @"newEmulator", self, @selector(newEmulator:))]), 12);
 }
 
 - (NSView *)startedCard {

@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { createInterface } from 'node:readline/promises';
 import { parseArgs } from 'node:util';
@@ -14,7 +15,13 @@ import {
   update,
 } from '@appdyno/cli';
 import { run, type DeviceProvider } from '@appdyno/core';
-import { Adb, installAdb, installTools, PLATFORM_TOOLS } from '@appdyno/driver-android';
+import {
+  Adb,
+  emulatorBin,
+  installAdb,
+  installTools,
+  PLATFORM_TOOLS,
+} from '@appdyno/driver-android';
 import { COMMANDS, usage } from './usage.js';
 
 const out = (line: string) => console.log(line);
@@ -89,7 +96,7 @@ export async function toolsCommand(args: string[], err: (line: string) => void):
   return 0;
 }
 
-/** `devices`: a line each, or for the menu bar what it lists and whether adb is here at all. */
+/** `devices`: a line each, or for the menu bar what it lists, whether adb is here at all, and an emulator. */
 export async function devicesCommand(args: string[], providers: DeviceProvider[]) {
   const { values } = parseArgs({ args, options: COMMANDS.devices.flags });
   const found = (await Promise.all(providers.map((p) => p.list().catch(() => [])))).flat();
@@ -98,7 +105,7 @@ export async function devicesCommand(args: string[], providers: DeviceProvider[]
       () => true,
       () => false,
     );
-    out(JSON.stringify({ devices: found, adb }));
+    out(JSON.stringify({ devices: found, adb, emulator: existsSync(emulatorBin()) }));
   } else for (const d of found) out(`${d.serial}\t${d.state}\t${d.model ?? ''}`);
   return 0;
 }

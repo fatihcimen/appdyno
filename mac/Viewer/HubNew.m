@@ -6,9 +6,9 @@
 @implementation MVNewDevice {
   NSPanel *_sheet;
   NSStackView *_stack;
-  NSTextField *_name, *_status, *_why;
+  NSTextField *_name, *_status, *_why, *_fetch, *_title;
   NSPopUpButton *_model, *_os;
-  NSProgressIndicator *_spin;
+  NSProgressIndicator *_spin, *_bar;
   NSButton *_create, *_again;
   NSArray<NSDictionary *> *_models, *_systems;
   NSString *_kind;
@@ -85,14 +85,19 @@ NSString *MVSystemName(NSDictionary *row) {
   // at the sheet's trailing edge, the default last, as the system's own sheets stand
   NSStackView *buttons = [NSStackView new];
   [buttons setViews:@[_again, cancel, _create] inGravity:NSStackViewGravityTrailing];
-  NSTextField *title = MVText([kind isEqual:@"simulator"] ? @"New Simulator" : @"New Emulator", MVStyleTitle);
-  title.font = [NSFont systemFontOfSize:15 weight:NSFontWeightSemibold];
+  _title = MVText([kind isEqual:@"simulator"] ? @"New Simulator" : @"New Emulator", MVStyleTitle);
+  _title.font = [NSFont systemFontOfSize:15 weight:NSFontWeightSemibold];
   // why the hub makes none under an allow list, said before Create is pressed rather than after, behind the sheet
   _why = MVWrappedText(@"", MVStyleSub);
   _why.identifier = @"newRefused";
   _status = MVWrappedText(@"", MVStyleSub);
   _status.identifier = @"newStatus";
-  for (NSTextField *field in @[_why, _status]) {
+  // what a system to download takes and whose terms, said before Create is pressed, as the press accepts them
+  _fetch = MVWrappedText(@"", MVStyleSub);
+  _fetch.identifier = @"newFetch";
+  _fetch.selectable = YES;
+  _fetch.hidden = YES;
+  for (NSTextField *field in @[_why, _status, _fetch]) {
     field.maximumNumberOfLines = 0;
     field.preferredMaxLayoutWidth = 340;
   }
@@ -101,12 +106,19 @@ NSString *MVSystemName(NSDictionary *row) {
   _spin.controlSize = NSControlSizeSmall;
   NSStackView *line = [NSStackView stackViewWithViews:@[_spin, _status]];
   line.alignment = NSLayoutAttributeFirstBaseline;
-  _stack = [NSStackView stackViewWithViews:@[title, grid, _why, line, buttons]];
+  _bar = [NSProgressIndicator new];
+  _bar.style = NSProgressIndicatorStyleBar;
+  _bar.indeterminate = NO;
+  _bar.maxValue = 1;
+  _bar.identifier = @"newProgress";
+  _bar.hidden = YES;
+  _stack = [NSStackView stackViewWithViews:@[_title, grid, _why, _fetch, line, _bar, buttons]];
   _stack.orientation = NSUserInterfaceLayoutOrientationVertical;
   _stack.alignment = NSLayoutAttributeLeading;
   _stack.spacing = 16;
   _stack.edgeInsets = NSEdgeInsetsMake(20, 20, 20, 20);
   [buttons.trailingAnchor constraintEqualToAnchor:grid.trailingAnchor].active = YES;
+  [_bar.widthAnchor constraintEqualToAnchor:grid.widthAnchor].active = YES;
   [_name.widthAnchor constraintGreaterThanOrEqualToConstant:260].active = YES;
   _sheet = [[NSPanel alloc] initWithContentRect:NSMakeRect(0, 0, 380, 220) styleMask:NSWindowStyleMaskTitled backing:NSBackingStoreBuffered defer:NO];
   _sheet.contentView = _stack;
@@ -125,9 +137,43 @@ NSString *MVSystemName(NSDictionary *row) {
   _create.enabled = !waiting && filled && !_refused;
   _model.enabled = _os.enabled = _name.enabled = !waiting && filled;
   _again.hidden = waiting || filled;
-  // as tall as its rows, once a line hidden has left: room left over stood under the buttons
+  _bar.hidden = YES;
+  [self fit];
+}
+
+/// As tall as its rows, once a line hidden has left: room left over stood under the buttons.
+- (void)fit {
   [_stack layoutSubtreeIfNeeded];
   [_sheet setContentSize:_stack.fittingSize];
+}
+
+/// What the system chosen downloads before one is made of it, if anything.
+- (nullable NSDictionary *)fetchChosen {
+  NSInteger at = _os.indexOfSelectedItem;
+  NSDictionary *fetch = at >= 0 && (NSUInteger)at < _systems.count ? _systems[(NSUInteger)at][@"fetch"] : nil;
+  return [fetch isKindOfClass:NSDictionary.class] ? fetch : nil;
+}
+
+/// A system to download says how large, and that the press accepts Google's terms, which its button says it does.
+- (void)sayFetch {
+  NSDictionary *fetch = [self fetchChosen];
+  _fetch.hidden = !fetch;
+  _fetch.stringValue = fetch ? MVFormat(@"Making it downloads %@ GB from Google first, and needs %@ GB free while it unpacks. Download and Create accepts Google's Android SDK License Agreement, with its clause on Arm's instruction set for the system image: https://developer.android.com/studio/terms", @[MVDecimal([fetch[@"bytes"] doubleValue] / 1e9), MVDecimal([fetch[@"disk"] doubleValue] / 1e9)]) : @"";
+  _create.title = MVWord(fetch ? @"Download and Create" : @"Create");
+  _title.stringValue = MVWord(fetch ? @"Create an Android Emulator" : [_kind isEqual:@"simulator"] ? @"New Simulator"
+                                                                                                   : @"New Emulator");
+  [self fit];
+}
+
+/// How far along it is: a download fills the bar, and what has no measure, as unpacking, turns the wheel.
+- (void)making:(NSDictionary *)making {
+  if (![making[@"kind"] isEqual:_kind]) return;
+  NSNumber *done = [making[@"done"] isKindOfClass:NSNumber.class] ? making[@"done"] : nil;
+  [self say:done ? MVFormat(@"Downloading from Google, %@", @[MVPercent(round(done.doubleValue * 100))]) : MVWord(@"Making it…") waiting:YES];
+  _bar.hidden = !done;
+  _bar.doubleValue = done.doubleValue;
+  _spin.hidden = done != nil;
+  [self fit];
 }
 
 /// A failure in a person's words: what went wrong, then what to do.
@@ -181,6 +227,7 @@ static NSString *problemWords(NSDictionary *problem) {
     if ([item.representedObject isEqual:was]) [self->_model selectItem:item];
   }];
   _create.enabled = _model.numberOfItems > 0 && !_refused;
+  [self sayFetch];
 }
 
 - (void)failed:(nullable NSDictionary *)problem {
@@ -202,7 +249,10 @@ static NSString *problemWords(NSDictionary *problem) {
 /// The sheet stays until the hub says it made one, or why not.
 - (void)create:(id)sender {
   if (_model.indexOfSelectedItem < 0 || _os.indexOfSelectedItem < 0 || !_create.enabled) return;
-  MVEmit(@{@"op": @"hub", @"action": @"new", @"kind": _kind, @"name": _name.stringValue, @"model": _model.selectedItem.representedObject ?: @"", @"system": _systems[(NSUInteger)_os.indexOfSelectedItem][@"id"]});
+  NSMutableDictionary *ask = [@{@"op": @"hub", @"action": @"new", @"kind": _kind, @"name": _name.stringValue, @"model": _model.selectedItem.representedObject ?: @"", @"system": _systems[(NSUInteger)_os.indexOfSelectedItem][@"id"]} mutableCopy];
+  // the person read what it downloads and whose terms, and pressed the button that says so
+  if ([self fetchChosen]) ask[@"fetch"] = @YES;
+  MVEmit(ask);
   [self say:MVWord(@"Making it…") waiting:YES];
 }
 

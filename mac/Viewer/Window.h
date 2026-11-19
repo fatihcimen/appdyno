@@ -397,6 +397,8 @@ NSString *MVSystemName(NSDictionary *row);
 - (void)heard:(NSDictionary *)choices;
 /// Why Create failed, said in the sheet, which stays.
 - (void)failed:(nullable NSDictionary *)problem;
+/// How far along making one is, as its download goes.
+- (void)making:(NSDictionary *)making;
 - (void)done;
 - (void)create:(nullable id)sender;
 - (void)setName:(NSString *)name;
