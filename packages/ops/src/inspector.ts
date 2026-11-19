@@ -1,4 +1,4 @@
-import { asName, onLine } from '@appdyno/core';
+import { asName, hostCan, needsMac, onLine } from '@appdyno/core';
 import { z } from 'zod';
 import type { ServerContext } from './context.js';
 import { DoneOut } from './schemas.js';
@@ -23,10 +23,9 @@ export function inspectorOps(ctx: ServerContext) {
         const s = await ctx.session();
         const inspector = s.device.inspector;
         if (!inspector)
-          throw new ToolError(
-            'only an iPhone has this: read_screen reads this device',
-            'UNSUPPORTED',
-          );
+          throw hostCan('iOS')
+            ? new ToolError('only an iPhone has this: read_screen reads this device', 'UNSUPPORTED')
+            : new ToolError(needsMac('iOS'), 'UNSUPPORTED', 'read_screen reads this device');
         if (action === 'list') {
           const elements = await inspector.elements();
           const lines = elements.map(

@@ -1,4 +1,5 @@
 import type { DeviceProvider } from '@appdyno/core';
+import { FakeDevice } from '@appdyno/testing/fake-device.js';
 import { onHost } from '@appdyno/testing/fake-host.js';
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_POLICY, opsFor, poolUp, ServerContext, textOf } from '../src/index.js';
@@ -80,5 +81,30 @@ describe('a Linux host', () => {
       }),
     );
     ctx.close();
+  });
+
+  it("refuses on an Android device what only an iOS device does, an Xcode project's build and the iPhone's reach", async () => {
+    const device = new FakeDevice('emulator-5554');
+    const android: DeviceProvider = { ...emulator, open: () => device };
+    await onHost('linux', async () => {
+      for (const path of ['/work/App.xcodeproj', '/work/App.xcworkspace/'])
+        await expect(
+          call([android], 'manage_app', { action: 'build_and_run', path, scheme: 'App' }),
+        ).rejects.toMatchObject({
+          code: 'UNSUPPORTED',
+          message: 'iOS devices need a Mac; this host is Linux',
+        });
+      await expect(call([android], 'inspect_app', { action: 'ax_list' })).rejects.toMatchObject({
+        code: 'UNSUPPORTED',
+        message: 'iOS devices need a Mac; this host is Linux',
+        hint: 'read_screen reads this device',
+      });
+    });
+    // a Mac says of an Android device what it always said
+    await onHost('darwin', () =>
+      expect(call([android], 'inspect_app', { action: 'ax_list' })).rejects.toMatchObject({
+        message: 'only an iPhone has this: read_screen reads this device',
+      }),
+    );
   });
 });

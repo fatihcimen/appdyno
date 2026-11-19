@@ -142,6 +142,9 @@ function appOp(ctx: ServerContext, { changing, afterChange }: Answers) {
         }
         case 'build_and_run': {
           if (!path) throw new ToolError('build_and_run needs path', 'INVALID_ARGUMENT');
+          // an Xcode project builds for an iOS device alone
+          if (!hostCan('iOS') && /\.(xcodeproj|xcworkspace)\/?$/.test(path))
+            throw new ToolError(needsMac('iOS'), 'UNSUPPORTED');
           checkLocked(policy, 'manage_app build_and_run');
           // a project's build runs its own scripts, and what it installs is not known before
           if (policy.apps.length > 0)
