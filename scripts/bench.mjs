@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // What a model pays to do a task through this server: its calls, its tokens and its time, on a simulator.
 //   pnpm build && node scripts/bench.mjs <simulator id> [--tasks login,crash] [--model <name>] [--out <file.json>]
-//   [--keep <dir>: each run's stream as the client wrote it]
+//   [--keep <dir>: each run's stream as the client wrote it] [--android <emulator serial>: the two-device tasks too]
 //
 // Each task is one run of an MCP client's command line in print mode (`claude -p`), which must be signed in. The
 // client is given this checkout's server and nothing else: no other server, no tool of its own, none of this Mac's
@@ -10,7 +10,9 @@
 //
 // The simulator is always named, and needs the fixture (dev.appdyno.fixture) installed. Four tasks run on the
 // fixture; it has no settings screen, so `setting` runs in the simulator's own Settings app. A run costs model
-// usage: one run a task, and no more than --budget dollars each (2 unless given).
+// usage: one run a task, and no more than --budget dollars each (2 unless given). With --android, two more tasks run on
+// the simulator and that emulator, with the fixture on both, by a server that may drive both and selects neither: what
+// differs between the two, asked as a person would, and the same asked one device at a time by use_device.
 import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -33,24 +35,31 @@ const flag = (name) => {
 };
 if (!/^[0-9A-F]{8}-[0-9A-F-]{27}$/i.test(udid)) {
   console.error(
-    'usage: bench.mjs <simulator id> [--tasks a,b] [--model name] [--budget usd] [--out file.json] [--keep dir]',
+    'usage: bench.mjs <simulator id> [--tasks a,b] [--model name] [--budget usd] [--out file.json] [--keep dir] [--android serial]',
   );
   process.exit(2);
 }
 
+const android = flag('android') ?? '';
 const state = mkdtempSync(join(tmpdir(), 'appdyno-bench-'));
 const flowFile = join(state, 'form.flow');
-/** The server as the client and this script both start it: one device, the two apps, a state folder of its own. */
-const SERVER = {
+/**
+ * The server as the client and this script both start it: one device, the two apps, a state folder of its own; for a
+ * task on both, the simulator and the emulator, neither selected.
+ * @param {boolean} [both]
+ */
+const serverFor = (both) => ({
   command: process.execPath,
   args: [
     MAIN,
     'mcp',
-    ...['--device', udid, '--allow-devices', `^${udid}$`],
+    ...(both
+      ? ['--allow-devices', `^(${udid}|${android})$`]
+      : ['--device', udid, '--allow-devices', `^${udid}$`]),
     ...['--app', APP, '--allow-apps', `${APP},${SETTINGS}`],
   ],
   env: { APPDYNO_STATE_DIR: state, APPDYNO_SILENT: '1' },
-};
+});
 
 /**
  * A tool's answer as this script reads it.
@@ -66,9 +75,29 @@ const SERVER = {
 const simctl = (...args) =>
   spawnSync('xcrun', ['simctl', ...args], { encoding: 'utf8' }).stdout.trim();
 
+/** What two-device tasks ask: the form on both, and what differs. */
+const DIFFER = `The iOS simulator ${udid} and the Android emulator ${android} both have the app ${APP}. Open its link appdyno-fixture://open/form on both, and tell me what differs between the two screens.`;
+
 /**
- * The five tasks: what the model is asked, what is put back before it, and what proves it on the device after.
- * @type {Record<string, { ask: string; before?: () => void; done: (call: Call, said: string, since: string) => Promise<boolean> }>}
+ * Both devices show the fixture's form, asked of each by the name a hold gives it.
+ * @param {Call} call
+ */
+async function formOnBoth(call) {
+  await call('use_device', { device: udid, as: 'ios' });
+  await call('use_device', { device: android, as: 'android' });
+  const on = (/** @type {string} */ device) =>
+    call('check_element', { selector: { id: 'name_input' }, check: 'exists', device });
+  return !(await on('ios')).isError && !(await on('android')).isError;
+}
+
+/** The fixture stopped on the emulator too, as the simulator's is before each task. */
+const stopOnAndroid = () =>
+  void spawnSync('adb', ['-s', android, 'shell', 'am', 'force-stop', APP]);
+
+/**
+ * The tasks: what the model is asked, what is put back before it, and what proves it on the device after; `both`, a
+ * task on the simulator and the emulator.
+ * @type {Record<string, { ask: string; both?: boolean; before?: () => void; done: (call: Call, said: string, since: string) => Promise<boolean> }>}
  */
 const TASKS = {
   login: {
@@ -109,6 +138,18 @@ const TASKS = {
     ask: `Record a flow in the app ${APP}: open the Form screen, type Ada as the name and send the form. Save the flow as ${flowFile}, then replay that file and tell me whether it passed.`,
     done: async (call) =>
       existsSync(flowFile) && !(await call('run_flow', { action: 'run', file: flowFile })).isError,
+  },
+  differ: {
+    ask: DIFFER,
+    both: true,
+    before: stopOnAndroid,
+    done: async (call, said) => said.length > 0 && (await formOnBoth(call)),
+  },
+  'differ-turns': {
+    ask: `${DIFFER} Work on one device at a time: select it with use_device, give no other tool its device argument, and select the other after.`,
+    both: true,
+    before: stopOnAndroid,
+    done: async (call, said) => said.length > 0 && (await formOnBoth(call)),
   },
 };
 
@@ -180,12 +221,13 @@ function taken(stream) {
 }
 
 /**
- * The client's one run of a task: its stream, and how long it took.
+ * The client's one run of a task, on its server: its stream, and how long it took.
  * @param {string} ask
+ * @param {ReturnType<typeof serverFor>} server
  */
-async function runClient(ask) {
+async function runClient(ask, server) {
   const config = join(state, 'mcp.json');
-  writeFileSync(config, JSON.stringify({ mcpServers: { appdyno: SERVER } }));
+  writeFileSync(config, JSON.stringify({ mcpServers: { appdyno: server } }));
   const model = flag('model');
   const started = Date.now();
   const child = spawn(
@@ -206,13 +248,16 @@ async function runClient(ask) {
   return { stream, ms: Date.now() - started };
 }
 
-/** A client of this script's own on the same server, for what a task left on the device. */
-async function checker() {
+/**
+ * A client of this script's own on the same server, for what a task left on the device.
+ * @param {ReturnType<typeof serverFor>} server
+ */
+async function checker(server) {
   const client = new Client({ name: 'bench', version: '1' });
   await client.connect(
     new StdioClientTransport({
-      ...SERVER,
-      env: { ...process.env, ...SERVER.env },
+      ...server,
+      env: { ...process.env, ...server.env },
       stderr: 'ignore',
     }),
   );
@@ -224,19 +269,27 @@ async function checker() {
   return { call, close: () => client.close() };
 }
 
-const names = (flag('tasks') ?? Object.keys(TASKS).join(',')).split(',');
+const names = (
+  flag('tasks') ??
+  Object.keys(TASKS)
+    .filter((name) => android || !TASKS[name]?.both)
+    .join(',')
+).split(',');
 const rows = [];
 try {
   for (const name of names) {
     const task = must(TASKS[name], `the task ${name}, one of ${Object.keys(TASKS).join(', ')}`);
+    if (task.both && !android)
+      throw new Error(`${name} runs on two devices: give --android <serial>`);
+    const server = serverFor(task.both);
     simctl('terminate', udid, APP);
     rmSync(flowFile, { force: true });
     task.before?.();
     const since = new Date().toISOString();
-    const { stream, ms } = await runClient(task.ask);
+    const { stream, ms } = await runClient(task.ask, server);
     if (flag('keep')) writeFileSync(join(must(flag('keep'), 'a folder'), `${name}.jsonl`), stream);
     const { said, ...t } = taken(stream);
-    const { call, close } = await checker();
+    const { call, close } = await checker(server);
     const ok = await task.done(call, said, since).catch(() => false);
     await close();
     rows.push({ task: name, ok, ...t, calls: t.calls.length, tools: t.calls.join(' '), ms });
