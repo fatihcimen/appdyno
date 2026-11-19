@@ -1,4 +1,12 @@
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
@@ -13,6 +21,7 @@ import { fakeVideo } from '@appdyno/testing/fake-video.js';
 import { ServerContext } from '../src/context.js';
 import { DEFAULT_POLICY } from '../src/policy.js';
 import { filming } from '../src/record.js';
+import { flightFolder } from '../src/timeline/flight.js';
 import { VideoRing } from '../src/timeline/ring.js';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
 import { callerOf } from '@appdyno/testing/calls.js';
@@ -450,6 +459,26 @@ describe('the flight recorder', () => {
     expect((await r).text).toContain('kept: ');
     expect(saved()).toHaveLength(1);
     await call('record_session', { kind: 'report', action: 'stop' });
+  });
+
+  it('says no flight recorder runs here where a write asks one to keep, and writes no report instead', async () => {
+    // a report went to the state folder, said as done, and nothing of the moment was kept
+    const d = new FlightDevice();
+    const { call } = connect(d, 20);
+    await expect(call('record_session', { kind: 'flight', action: 'write' })).rejects.toMatchObject(
+      {
+        code: 'NOT_FOUND',
+        hint: 'record_session with kind flight and action start begins one',
+      },
+    );
+    // one another process runs keeps its folder on this Mac
+    mkdirSync(flightFolder(d.serial), { recursive: true });
+    await expect(call('record_session', { kind: 'flight', action: 'write' })).rejects.toMatchObject(
+      {
+        hint: expect.stringContaining('another process runs it') as unknown,
+      },
+    );
+    expect(existsSync(join(state, 'reports'))).toBe(false);
   });
 
   it('writes a report where a write names its folder, and goes on keeping the last seconds', async () => {

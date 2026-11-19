@@ -48,6 +48,17 @@ export const checkScreen = ({ audit, visual }: Pick<Pieces, 'audit' | 'visual'>)
         : [visual, { ...a, action: check === 'visual' ? 'compare' : 'baseline' }],
   });
 
+/** A report's part's action: a timeline and a flight recorder begin under their own word, and a recorder keeps its own. */
+const reportAction = (
+  kind: 'report' | 'timeline' | 'flight',
+  action: 'start' | 'stop' | 'write',
+) =>
+  kind === 'flight' && action === 'write'
+    ? 'keep'
+    : kind !== 'report' && action === 'start'
+      ? kind
+      : action;
+
 export const recordSession = ({
   record,
   report,
@@ -69,11 +80,11 @@ export const recordSession = ({
       .strict(),
     annotations: DESTRUCTIVE,
     parts: [record, report, measure],
-    // a timeline and a flight recorder begin under their own word, and end and write as a report does
+    // a timeline and a flight recorder end as a report does
     pick: ({ kind, action, ...a }) =>
       kind === 'video'
         ? [record, { ...a, action }]
         : kind === 'measure'
           ? [measure, { ...a, action }]
-          : [report, { ...a, action: kind !== 'report' && action === 'start' ? kind : action }],
+          : [report, { ...a, action: reportAction(kind, action) }],
   });

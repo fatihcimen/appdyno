@@ -12,6 +12,7 @@ import { ReportOut } from './schemas.js';
 import type { Session } from './session.js';
 import {
   DEFAULT_FLIGHT_SECONDS,
+  flightFolder,
   MAX_FLIGHT_SECONDS,
   MIN_FLIGHT_SECONDS,
   startFlight,
@@ -61,6 +62,18 @@ async function stopFlight(
   const both = `${t}\n${r.data.done}`;
   return reply(both, { ...r.data, done: both, saved: flight.saved });
 }
+
+/** The flight recorder this session runs: one another process runs keeps its own, and is asked there. */
+const ownFlight = (s: Session) => {
+  if (s.flight) return s.flight;
+  throw new ToolError(
+    `no flight recorder runs in this session on ${s.device.serial}`,
+    'NOT_FOUND',
+    existsSync(flightFolder(s.device.serial))
+      ? 'another process runs it: ask there, or stop it and start one here'
+      : 'record_session with kind flight and action start begins one',
+  );
+};
 
 async function keepFlight(flight: RunningFlight) {
   const page = await flight.save();
@@ -161,7 +174,8 @@ export function reportFor(ctx: ServerContext) {
       name: 'report',
       input: z
         .object({
-          action: z.enum(['start', 'timeline', 'flight', 'write', 'stop']),
+          // `keep`: a flight recorder's write, which keeps its last seconds now
+          action: z.enum(['start', 'timeline', 'flight', 'keep', 'write', 'stop']),
           dir: z.string().max(1_000).optional(),
         })
         .strict(),
@@ -170,6 +184,7 @@ export function reportFor(ctx: ServerContext) {
       run: async ({ action, dir }) => {
         const s = await ctx.session();
         if (action === 'flight') return startFlightOn(ctx, s, dir);
+        if (action === 'keep') return keepFlight(ownFlight(s));
         if (action === 'stop' && s.flight) return stopFlight(ctx, s, s.flight, dir);
         // the flight recorder keeps its pages where it was started: a write that names a folder is a report's
         if (action === 'write' && s.flight && !dir) return keepFlight(s.flight);
