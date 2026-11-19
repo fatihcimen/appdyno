@@ -152,7 +152,9 @@ iphone_build() { xb -destination 'generic/platform=iOS' -derivedDataPath ios/.de
 # left out opens the search of Google's app, which an image without Google's apps has not, as the job's has not
 if [[ -n $smoke ]]; then
   export APPDYNO_ANDROID_SERIAL=$smoke APPDYNO_SMOKE_OUT=$PWD/.ci/smoke-android
+  # the run's own: each case that fails leaves its screen in it
   rm -rf $APPDYNO_SMOKE_OUT
+  mkdir -p $APPDYNO_SMOKE_OUT
   step fixture-install install_fixture $smoke
   step smoke-android ran smoke-android -t '^(?!.*opens Spotlight by name$)' device-tests/android.test.ts device-tests/keys.test.ts device-tests/flows-ci.test.ts device-tests/run-report.test.ts
   step smoke-summary $mx node scripts/device-summary.mjs $smoke .ci/logs/$stamp-smoke-android.json $APPDYNO_SMOKE_OUT

@@ -183,6 +183,10 @@ describe('ci.sh', () => {
     expect(smoke).toMatch(
       /step smoke-summary \$mx node scripts\/device-summary\.mjs \$smoke \.ci\/logs\/\$stamp-smoke-android\.json /,
     );
+    // its folder is there before the suites, as a failed case's screen is written into it
+    expect(smoke).toMatch(
+      /rm -rf \$APPDYNO_SMOKE_OUT\n {2}mkdir -p \$APPDYNO_SMOKE_OUT\n {2}step fixture-install /,
+    );
   });
 
   it('goes through the check that tells nothing from a pass, on every suite it names', () => {
