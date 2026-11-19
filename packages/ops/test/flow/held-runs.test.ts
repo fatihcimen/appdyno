@@ -23,7 +23,7 @@ describe('a flow on several held devices at once', () => {
   });
 
   /** A server that holds A1 as ios, the selected one, and B2 as android beside it. */
-  const holding = async () => {
+  const holding = async (o: { updateBaselines?: boolean } = {}) => {
     const provider: DeviceProvider = {
       list: () =>
         Promise.resolve(
@@ -34,6 +34,7 @@ describe('a flow on several held devices at once', () => {
     };
     const ctx = new ServerContext({ ...DEFAULT_POLICY, writeDirs: [dir] }, [provider], {
       app: 'dev.app',
+      ...o,
     });
     const call = callerOf(ctx);
     await call('use_device', { device: 'A1', as: 'ios' });
@@ -135,6 +136,17 @@ describe('a flow on several held devices at once', () => {
       expect([e.code, e.message.includes(said)]).toEqual([code, true]);
     }
     expect([...devices.values()].map((d) => d.calls.length)).toEqual(before);
+  });
+
+  it('saves no baselines on several devices at once, as two would write one file', async () => {
+    const call = await holding({ updateBaselines: true });
+    const e = await refusal(
+      call('run_flow', { action: 'test', file: flow(), devices: ['ios', 'android'] }),
+    );
+    expect([e.code, e.message]).toEqual([
+      'INVALID_ARGUMENT',
+      'a run on several devices saves no baselines: two devices would write one file',
+    ]);
   });
 });
 

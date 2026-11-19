@@ -13,7 +13,8 @@ import { checkTest, endOf, recordOf, runTests, type TestOptions } from './test-r
 /**
  * The devices `run_flow` runs on at once, by serial: each one this server holds, by its serial or the name use_device
  * gave it, and each once. A measured flow is refused, as two measured at once would spoil each other's numbers, and so
- * is a device not held, naming those held: nothing runs before every one is known.
+ * are baselines saved, as two devices would write one file, and a device not held, naming those held: nothing runs
+ * before every one is known.
  */
 export function heldDevices(ctx: ServerContext, devices: string[], measured: boolean) {
   if (measured)
@@ -21,6 +22,12 @@ export function heldDevices(ctx: ServerContext, devices: string[], measured: boo
       "a measured flow runs on one device at a time: two at once would spoil each other's numbers",
       'INVALID_ARGUMENT',
       'measure it on each device in turn, with device',
+    );
+  if (ctx.options.updateBaselines)
+    throw new ToolError(
+      'a run on several devices saves no baselines: two devices would write one file',
+      'INVALID_ARGUMENT',
+      'save them on one device, with device',
     );
   const serials = devices.map((d) => {
     const serial = ctx.holdings.heldSerial(d);
