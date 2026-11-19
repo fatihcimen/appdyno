@@ -5,7 +5,13 @@ export * from './port.js';
 export * from './session.js';
 export * from './session-options.js';
 export type { WindowControl } from './viewer-handlers.js';
-export type { MirrorClock, MirrorState, MirrorStats, MirrorStatus } from './state.js';
+export {
+  wordsOf,
+  type MirrorClock,
+  type MirrorState,
+  type MirrorStats,
+  type MirrorStatus,
+} from './state.js';
 export {
   startViewer,
   VIEWER_TEST_FILES,

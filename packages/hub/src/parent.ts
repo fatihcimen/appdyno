@@ -125,7 +125,7 @@ export class Parent {
       device,
       hardware,
       () => session,
-      windowMeasures(this.ctx, device),
+      windowMeasures(this.ctx, device, () => session),
       this.ctx.policy,
       (rotation) => flow.turned(rotation),
       async () => {

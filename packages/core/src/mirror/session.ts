@@ -13,7 +13,7 @@ import {
   type MirrorStatus,
 } from './state.js';
 import type { ViewerLink } from './viewer.js';
-import type { ViewerMessage, ViewerOrder, ViewerSaid } from './viewer-wire.js';
+import type { ViewerOrder, ViewerSaid } from './viewer-wire.js';
 import { ViewerRequests } from './viewer-requests.js';
 import { handleViewerMessage, type ViewerHandlers } from './viewer-handlers.js';
 
@@ -51,7 +51,8 @@ export class MirrorSession {
   private closedByPerson = false;
   private encoded = false;
   private refusedNeed: Need | undefined;
-  private asleep = false;
+  /** Why the stream is ended by choice, and not by a fault: while any is, nothing connects. */
+  private readonly holds = new Set<'asleep' | 'measuring'>();
   private readonly requests = new ViewerRequests(
     () => this.viewer,
     () => this.o.mirror.sendsWhenStill === true,
@@ -107,8 +108,7 @@ export class MirrorSession {
   /** Ends it all: the viewer, then the stream, as a phone's goodbye takes seconds and no window waits on it. Safe twice. */
   async stop(why: string, need?: Need) {
     if (this.current.state === 'stopped') return;
-    this.run++;
-    this.cancelTimer?.();
+    this.letGo();
     this.abort.abort();
     this.unwatch?.();
     const v = this.viewer;
@@ -138,7 +138,33 @@ export class MirrorSession {
 
   /** A person asked for a new stream: on a dark screen, what they want is the screen back. */
   askAgain() {
-    if (!this.wakeIfDark() && this.current.state !== 'stopped') this.renew('a person asked');
+    if (!this.wakeIfDark() && this.current.state !== 'stopped' && !this.holds.size)
+      this.renew('a person asked');
+  }
+
+  /** A measure from the window has the device to itself until `resume`: resolved once the stream is closed. */
+  async pause() {
+    if (this.current.state === 'stopped') return;
+    this.set({ state: 'paused' });
+    await this.hold('measuring');
+  }
+
+  /** The stream again, once the measure ended or failed, or the device woke: asked for once nothing holds it. */
+  resume(why: 'asleep' | 'measuring' = 'measuring') {
+    if (this.holds.delete(why) && !this.holds.size) void this.connect();
+  }
+
+  private async hold(why: 'asleep' | 'measuring') {
+    if (this.holds.size) return void this.holds.add(why);
+    this.holds.add(why);
+    this.letGo();
+    await this.endStream();
+  }
+
+  /** The stream ends on both sides: the window lets go of its source, and the device of its encoder. */
+  private endStream() {
+    this.viewer?.send({ op: 'detach' });
+    return this.o.mirror.close().catch(() => undefined);
   }
 
   private wakeIfDark() {
@@ -170,7 +196,7 @@ export class MirrorSession {
       const v = await this.o.viewer();
       this.viewer = v;
       v.onMessage((m) => {
-        if (v === this.viewer) this.onViewer(m);
+        if (v === this.viewer) handleViewerMessage(m, this.handlers);
       });
       v.onExit((tail) => {
         if (v === this.viewer) void this.onViewerExit(tail);
@@ -181,12 +207,23 @@ export class MirrorSession {
     }
   }
 
+  /** What is under way, connecting or waiting, comes to nothing. */
+  private letGo() {
+    this.run++;
+    this.cancelTimer?.();
+  }
+
   private schedule(ms: number, then: () => void) {
     this.cancelTimer?.();
     this.cancelTimer = this.clock.after(ms, then);
   }
 
   private async connect() {
+    // a window that came back while the stream is held says so, and waits
+    if (this.holds.size || this.current.state === 'stopped') {
+      this.tellViewerState();
+      return;
+    }
     const run = ++this.run;
     const stale = () => run !== this.run;
     this.cancelTimer?.();
@@ -248,8 +285,7 @@ export class MirrorSession {
 
   /** Stops and asks again with `check` each second, until it says the way is clear. */
   private waitFor(need: Need) {
-    this.run++;
-    this.cancelTimer?.();
+    this.letGo();
     if (this.current.state !== 'waiting' || this.current.need !== need)
       this.set({ state: 'waiting', need });
     const run = this.run;
@@ -283,11 +319,7 @@ export class MirrorSession {
 
   /** The stream is ended on both sides, and a new one is asked for. */
   private renew(why: string, need?: Need) {
-    this.viewer?.send({ op: 'detach' });
-    void this.o.mirror
-      .close()
-      .catch(() => undefined)
-      .then(() => this.reconnect(why, need));
+    void this.endStream().then(() => this.reconnect(why, need));
   }
 
   private readonly handlers: ViewerHandlers = {
@@ -309,13 +341,9 @@ export class MirrorSession {
     watched: (m) => this.requests.watched(m),
     closed: () => (this.closedByPerson = true),
     refused: (need) => (this.refusedNeed = need),
-    sleep: () => this.onMacSleep(),
-    wake: () => this.onMacWake(),
+    sleep: () => void this.hold('asleep'),
+    wake: () => this.resume('asleep'),
   };
-
-  private onViewer(m: ViewerMessage) {
-    handleViewerMessage(m, this.handlers);
-  }
 
   private onFirst({ w, h, codec }: ViewerSaid<'first'>) {
     this.picture = { w, h, codec };
@@ -339,9 +367,8 @@ export class MirrorSession {
   }
 
   private onLost(why: string, fatal: boolean) {
-    if (this.current.state === 'stopped') return;
-    this.run++;
-    this.cancelTimer?.();
+    if (this.current.state === 'stopped' || this.holds.size) return;
+    this.letGo();
     // said at once: what comes next may be an agent's whole start
     if (!fatal) this.set({ state: 'reconnecting', attempt: this.retries.attempt + 1 });
     void this.o.mirror
@@ -385,44 +412,20 @@ export class MirrorSession {
     this.requests.gone();
     v?.kill();
     if (this.current.state === 'stopped') return;
-    if (this.closedByPerson) {
-      await this.stop('the window was closed');
-      return;
-    }
-    if (this.refusedNeed) {
-      await this.stop(NEEDS[this.refusedNeed].title, this.refusedNeed);
-      return;
-    }
-    if (this.retries.diedTooOften(this.clock.now())) {
-      await this.stop(
-        `the viewer died twice in a minute: ${tail.slice(-400) || 'it said nothing'}`,
-      );
+    const end = this.retries.ended(this.closedByPerson, this.refusedNeed, this.clock.now(), tail);
+    if (end) {
+      await this.stop(end.why, end.need);
       return;
     }
     // its connection ended with it, so the far end is made ready again
-    this.run++;
-    this.cancelTimer?.();
+    this.letGo();
     await this.o.mirror.close().catch(() => undefined);
     if (await this.openViewer()) void this.connect();
   }
 
-  private onMacSleep() {
-    this.asleep = true;
-    this.run++;
-    this.cancelTimer?.();
-    this.viewer?.send({ op: 'detach' });
-    void this.o.mirror.close().catch(() => undefined);
-  }
-
-  private onMacWake() {
-    if (!this.asleep) return;
-    this.asleep = false;
-    void this.connect();
-  }
-
   private onDevice(s: DeviceState) {
     const state = this.current.state;
-    if (state === 'stopped' || this.asleep) return;
+    if (state === 'stopped' || this.holds.size) return;
     if (s === this.o.mirror.holdsThrough) {
       if (state === 'live') this.set({ state: 'waiting', need: s as Need });
       this.held = state === 'live' || this.held;
@@ -440,8 +443,7 @@ export class MirrorSession {
       this.renew(`${NEEDS[s].title}. ${NEEDS[s].fix}`, s);
       return;
     }
-    this.viewer?.send({ op: 'detach' });
-    void this.o.mirror.close().catch(() => undefined);
+    void this.endStream();
     this.waitFor(s);
   }
 }

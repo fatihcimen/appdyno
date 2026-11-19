@@ -5,6 +5,11 @@ export type MirrorState =
   | { state: 'live' }
   | { state: 'waiting'; need: Need }
   | { state: 'reconnecting'; attempt: number }
+  /**
+   * A measure from its own window has the device: the stream is ended on both sides, so it is no mirror to what that
+   * measures, the window keeps its last picture under a line that says why, and a person's input goes nowhere.
+   */
+  | { state: 'paused' }
   | { state: 'stopped'; why: string; need?: Need };
 
 /** A second's numbers, as the viewer reports them. */
@@ -45,6 +50,8 @@ export function wordsOf(s: MirrorState): { title: string; fix: string } | undefi
       return { title: 'Reconnecting', fix: `try ${s.attempt}` };
     case 'connecting':
       return { title: 'Connecting', fix: '' };
+    case 'paused':
+      return { title: 'Paused while measuring', fix: '' };
     case 'stopped':
       // tries that each stopped as the device said: in words the window has, in either language
       if (s.need && s.why.startsWith('no picture after'))

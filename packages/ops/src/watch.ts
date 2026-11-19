@@ -12,7 +12,7 @@ import {
 } from '@appdyno/core';
 import { z } from 'zod';
 import type { ServerContext } from './context.js';
-import { liveMirror } from './mirror-state.js';
+import { streamingMirror } from './mirror-state.js';
 import type { Session } from './session.js';
 import { ToolError } from './tool.js';
 
@@ -105,7 +105,8 @@ async function byOwnStream(ctx: ServerContext, serial: string, ms: number, strip
 
 export async function watchScreen(ctx: ServerContext, s: Session, ms: number, strip: boolean) {
   const serial = s.device.serial;
-  const watched = await (liveMirror(serial)
+  // a window paused while it measures shows no frames: a stream of its own reads them
+  const watched = await (streamingMirror(serial)
     ? byWindow(serial, ms, strip)
     : byOwnStream(ctx, serial, ms, strip));
   if (watched.why) throw cannot(watched.why);

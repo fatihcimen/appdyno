@@ -95,7 +95,7 @@ Denetçi (⌥⌘I) sistemin kendi denetçisidir, 320 nokta genişliğinde ve ken
 
 - Ekranın nasıl olduğunu tek cümleyle söyler, sonra kare hızını, CPU'yu ve belleği her birinin bir dakikasıyla ve ölçümleri gösterir: bkz. [Canlı sayılar](#canlı-sayılar).
 - **Sonuçlar**, bu cihazda öndeki uygulama için daha önce ölçülenleri listeler; her biri kapının yöntemiyle, aynı türde build'in kendisinden önceki temiz çalıştırmalarına karşı değerlendirilir: "Gerileme +553 ms" ya da "Karar verilemedi: 3/5 örnek".
-- Bir pencereden alınan bir çalıştırmada kodlayıcı cihazda çalışmaktadır, bu yüzden hiçbir referansa girmez; daha kötü okunan böyle bir çalıştırma "Karar verilemedi: yansıtma açıkken ölçüldü" olarak görünür. Bir gerileme, pencere açık olmayan çalıştırmalarda bulunur.
+- Bu panelden bir ölçüm, sürdüğü sırada pencerenin görüntüsünü "Ölçüm sürerken duraklatıldı" yazısının altında durdurur; böylece çalıştırmanın arkasında bir yansıtma olmaz ve kapı onu diğerleri gibi değerlendirir. Yansıtma açıkken alınan bir çalıştırma, örneğin önceki bir sürümün penceresinden alınan, hiçbir referansa girmez; daha kötü okunan böyle bir çalıştırma "Karar verilemedi: yansıtma açıkken ölçüldü" olarak görünür.
 - Yalnızca dosya okur, bu yüzden bunun için bir telefona dokunulmaz.
 
 #### Flow'lar
@@ -186,7 +186,7 @@ Bir iPhone'un kare hızı ekranınınkidir; tek başına bir yansıtma onu 20 ci
 
 Bir simulator'ın bunların hiçbiri için runner'a ihtiyacı yoktur: öndeki uygulamayı okuma yardımcısıyla okur ve ana ekran da herhangi bir uygulama gibi ölçülür. Ajanı olmadan önde ne olduğunu söyleyemeyen bir cihaz, kartlar açılınca ajanı başlatır ve kartlar ajan ayağa kalkana kadar bunu söyler.
 
-Denetçi'deki **Performans**, aynı okumaları gösterildiği süre boyunca on dakikaya kadar tutar ve öndeki uygulamanın gerçek bir ölçümünü alır. **Açılışı Ölç** `measure_performance launch`, **Kaydırmayı Ölç** de `measure_performance scroll`'dur; bir ajanın çağırdığı gibi, varsayılanlarıyla: uygulama yeniden başlar ve çalıştırma diğer hepsiyle birlikte, yayın açıkken okunmuş olarak işaretlenip saklanır. **Gösterge Panelini Aç**, saklanan tüm çalıştırmaların sayfasını yazar ve açar. Bir ölçüm sürerken okumalar durur, çünkü ölçümün saydığını sıfırlarlardı. Bir ölçüm cihazı bir ajanın oturumu gibi tutar ve cihazı başka bir şey tutarken adıyla reddedilir. Sisteme ait olan, örneğin bir ana ekran, ölçülmez.
+Denetçi'deki **Performans**, aynı okumaları gösterildiği süre boyunca on dakikaya kadar tutar ve öndeki uygulamanın gerçek bir ölçümünü alır. **Açılışı Ölç** `measure_performance launch`, **Kaydırmayı Ölç** de `measure_performance scroll`'dur; bir ajanın çağırdığı gibi, varsayılanlarıyla: uygulama yeniden başlar ve çalıştırma diğer hepsiyle birlikte saklanır. Ölçüm sürerken pencerenin görüntüsü "Ölçüm sürerken duraklatıldı" yazısının altında durur ve bir dokunuş hiçbir yere gitmez; ölçüm bittiğinde ya da başarısız olduğunda görüntü geri gelir, böylece çalıştırmanın arkasında bir yansıtma olmaz. **Gösterge Panelini Aç**, saklanan tüm çalıştırmaların sayfasını yazar ve açar. Bir ölçüm sürerken okumalar durur, çünkü ölçümün saydığını sıfırlarlardı. Bir ölçüm cihazı bir ajanın oturumu gibi tutar ve cihazı başka bir şey tutarken adıyla reddedilir. Sisteme ait olan, örneğin bir ana ekran, ölçülmez.
 
 ## Bir flow kaydetmek
 

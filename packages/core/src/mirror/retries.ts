@@ -1,3 +1,5 @@
+import { NEEDS, type Need } from './need.js';
+
 /** A viewer that goes on dying is not started a third time. */
 const DEATHS_WINDOW_MS = 60_000;
 const MAX_DEATHS = 2;
@@ -24,5 +26,14 @@ export class MirrorRetries {
   diedTooOften(now: number) {
     this.deaths = [...this.deaths.filter((t) => now - t < DEATHS_WINDOW_MS), now];
     return this.deaths.length >= MAX_DEATHS;
+  }
+
+  /** What a viewer's exit at `now` ends the session with: a person closed it, it refused for a need, or it goes on dying. */
+  ended(byPerson: boolean, refused: Need | undefined, now: number, tail: string) {
+    if (byPerson) return { why: 'the window was closed' };
+    if (refused) return { why: NEEDS[refused].title, need: refused };
+    if (this.diedTooOften(now))
+      return { why: `the viewer died twice in a minute: ${tail.slice(-400) || 'it said nothing'}` };
+    return undefined;
   }
 }

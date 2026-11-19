@@ -1,4 +1,4 @@
-import { inCall, must, openPath, type Device } from '@appdyno/core';
+import { inCall, must, openPath, type Device, type MirrorSession } from '@appdyno/core';
 import { loud, NO_BASELINE, writeDashboard, type Noise, type Outcome } from '@appdyno/perf';
 import { measureHistory, type PastMeasure } from './history.js';
 import {
@@ -166,8 +166,15 @@ export const windowContext = (ctx: ServerContext, device: Device) => {
   return own;
 };
 
-/** A person's measure holds the device as an agent's session does, for as long as it runs. */
-export function windowMeasures(ctx: ServerContext, device: Device): WindowMeasures {
+/**
+ * A person's measure holds the device as an agent's session does, for as long as it runs. The window's own `stream`, where
+ * it has one, pauses meanwhile: running, it is a mirror, and the gate can call nothing measured beside one slower.
+ */
+export function windowMeasures(
+  ctx: ServerContext,
+  device: Device,
+  stream?: () => Pick<MirrorSession, 'pause' | 'resume'>,
+): WindowMeasures {
   const { serial } = device;
   const own = windowContext(ctx, device);
   const launch = perfLaunchOp(own);
@@ -177,8 +184,10 @@ export function windowMeasures(ctx: ServerContext, device: Device): WindowMeasur
     // a window has no way to share: its measure waits for the other to end
     await claim(serial, WINDOW, '');
     try {
+      await stream?.().pause();
       return await inCall({ progress: say }, work);
     } finally {
+      stream?.().resume();
       release(serial);
     }
   };

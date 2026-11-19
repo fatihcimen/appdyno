@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { must, NEEDS, notRunningLog } from '@appdyno/core';
+import { must, NEEDS, notRunningLog, wordsOf } from '@appdyno/core';
 import { NO_RUNTIME, NOT_READY } from '@appdyno/driver-apple';
 import { ASKED, DATA_LOSS, shareLines, type RunRecord } from '@appdyno/ops';
 import {
@@ -88,9 +88,12 @@ describe('the table of words', () => {
   });
 
   it('has every line that says what stands between a device and its picture', () => {
-    const said = Object.values(NEEDS).flatMap((n) => [n.title, n.fix]);
+    // and a window paused while it measures
+    const said = [...Object.values(NEEDS), wordsOf({ state: 'paused' })].flatMap((n) =>
+      n ? [n.title, n.fix] : [],
+    );
     // commands stay as they are typed
-    const words = said.filter((w) => !/^(xcode-select|xcrun) /.test(w));
+    const words = said.filter((w) => w && !/^(xcode-select|xcrun) /.test(w));
     expect(words.filter((w) => !known(w))).toEqual([]);
   });
 

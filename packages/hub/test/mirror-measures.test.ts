@@ -5,10 +5,13 @@ import { join } from 'node:path';
 import { must, startOf } from '@appdyno/core';
 import { latestRuns, NO_BASELINE, runKeys, type Outcome } from '@appdyno/perf';
 import { afterEach, assert, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { ActOptions } from '@appdyno/core';
+import type { ActParams } from '@appdyno/protocol';
 import { gateWords, NOT_AGAIN, UNDECIDED, windowMeasures } from '../src/measures.js';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
-import { DEFAULT_POLICY, holder, ServerContext } from '@appdyno/ops';
-import { fakeTimed } from '@appdyno/testing/fake-time.js';
+import { DEFAULT_POLICY, holder, liveMirror, ServerContext, writeMirrorFile } from '@appdyno/ops';
+import { callerOf } from '@appdyno/testing/calls.js';
+import { fakeTimed, onFakeTime } from '@appdyno/testing/fake-time.js';
 
 const opened = vi.hoisted(() => vi.fn());
 // the page goes to the host's opener, which a test never reaches
@@ -16,25 +19,138 @@ vi.mock('@appdyno/core', async (real) => ({
   ...(await real<typeof import('@appdyno/core')>()),
   openPath: opened,
 }));
+// the Mac's load is this test's to set: what the gate says under it is part of what is tested
+const host = vi.hoisted(() => ({ load: 1 }));
+vi.mock('node:os', async (original) => ({
+  ...(await original<typeof import('node:os')>()),
+  loadavg: () => [host.load, host.load, host.load],
+}));
+
+/**
+ * The window of a device, as its parent keeps it: a live mirror of this process, its file written with each status, and
+ * paused while a measure of its own runs.
+ */
+function windowOf(serial: string) {
+  const file = { pid: process.pid, started: startOf(process.pid), session: 'window', serial };
+  const say = (state: 'live' | 'paused') =>
+    writeMirrorFile({ ...file, status: { state, since: 0, inputDropped: 0, inputFailed: 0 } });
+  say('live');
+  const stream = {
+    paused: 0,
+    resumed: 0,
+    pause: () => {
+      stream.paused++;
+      say('paused');
+      return Promise.resolve();
+    },
+    resume: () => {
+      stream.resumed++;
+      say('live');
+    },
+  };
+  return stream;
+}
+
+/** A phone whose tap on "Form" settles in `formMs` and any other in 200 ms, a little apart from one to the next. */
+class TimedPhone extends FakeDevice {
+  formMs = 400;
+  private tick = 0;
+  override async act(action: ActParams, opts: ActOptions = {}) {
+    const r = await super.act(action, opts);
+    const ms =
+      (action.kind === 'tap' && action.y >= 300 && action.y <= 400 ? this.formMs : 200) +
+      (this.tick++ % 3);
+    return { ...r, ...(r.settle && { settle: { ...r.settle, ms } }) };
+  }
+}
 
 describe('what a window measures', () => {
   let state: string;
   let measurements: string;
 
   beforeEach(() => {
+    host.load = 1;
     state = mkdtempSync(join(tmpdir(), 'appdyno-state-'));
     measurements = join(state, 'runs');
     process.env.APPDYNO_STATE_DIR = state;
   });
   afterEach(() => rmSync(state, { recursive: true, force: true }));
 
-  const measuresOn = (device: FakeDevice) =>
+  const measuresOn = (device: FakeDevice, stream?: ReturnType<typeof windowOf>) =>
     windowMeasures(
       new ServerContext(DEFAULT_POLICY, [], {
         storage: { measurements, perf: join(state, 'perf') },
       }),
       device,
+      stream && (() => stream),
     );
+
+  it('pauses its window while it measures, and lets it go however the measure ends', async () => {
+    const device = new FakeDevice();
+    const stream = windowOf(device.serial);
+    let during: string | undefined;
+    const open = device.open.bind(device);
+    device.open = async () => {
+      during = liveMirror(device.serial)?.status.state;
+      return open();
+    };
+    await measuresOn(device, stream).launch('dev.app', () => undefined);
+    expect(during).toBe('paused');
+    expect(liveMirror(device.serial)?.status.state).toBe('live');
+    device.open = () => Promise.reject(new Error('the device went'));
+    await expect(measuresOn(device, stream).scroll('dev.app', () => undefined)).rejects.toThrow(
+      'the device went',
+    );
+    expect(stream).toMatchObject({ paused: 2, resumed: 2 });
+    expect(liveMirror(device.serial)?.status.state).toBe('live');
+  });
+
+  it(
+    'measures a journey with its window paused: no mirror stands behind it, the gate calls it slower, and Measure Again is offered where a wait would decide it',
+    fakeTimed(async () => {
+      // a virtual device's numbers are this Mac's to make: they are judged by its load
+      const device = new TimedPhone();
+      const file = join(state, 'checkout.flow');
+      writeFileSync(file, 'launch\ntap text="Form"\n');
+      const ctx = new ServerContext(
+        DEFAULT_POLICY,
+        [
+          {
+            list: () => Promise.resolve([{ serial: device.serial, state: 'device', ready: true }]),
+            handles: () => true,
+            open: () => device,
+          },
+        ],
+        { device: device.serial, storage: { measurements, perf: join(state, 'perf') } },
+      );
+      const call = callerOf(ctx, onFakeTime);
+      const stream = windowOf(device.serial);
+      const measures = windowMeasures(ctx, device, () => stream);
+      const journey = async () => (await measures.journey(file, 'dev.app', () => undefined)).said;
+      for (let i = 0; i < 3; i++) {
+        await journey();
+        await call('compare_performance', { action: 'baseline', scenario: 'journey-checkout' });
+      }
+      device.formMs = 1_100;
+      const slower = await measures.journey(file, 'dev.app', () => undefined);
+      expect(slower.ran.noise).not.toContain('mirrored');
+      expect(slower.said).toMatchObject({ verdict: 'regression', again: false });
+      expect(slower.said.detail).toMatch(/^Regression found, median of 5/);
+      host.load = 10_000;
+      expect(await journey()).toMatchObject({
+        verdict: 'inconclusive',
+        again: true,
+        detail: expect.stringMatching(/^Could not judge: measured under load/) as unknown,
+      });
+      // its window's picture running, as it ran before it paused: the gate can call nothing, and nothing more decides it
+      host.load = 1;
+      const beside = await windowMeasures(ctx, device).journey(file, 'dev.app', () => undefined);
+      expect(beside.ran.noise).toContain('mirrored');
+      expect(beside.said).toMatchObject({ verdict: 'inconclusive', again: false });
+      expect(beside.said.detail).toMatch(/^Could not judge: measured with a mirror running/);
+      expect(stream).toMatchObject({ paused: 5, resumed: 5 });
+    }),
+  );
 
   it('finds what it just measured among what was measured before', async () => {
     const device = new FakeDevice();

@@ -52,6 +52,12 @@ export function liveMirror(serial: string): MirrorFile | undefined {
   return undefined;
 }
 
+/** The live mirror of this device that streams: one its own window paused for a measure streams nothing. */
+export function streamingMirror(serial: string): MirrorFile | undefined {
+  const f = liveMirror(serial);
+  return f?.status.state === 'paused' ? undefined : f;
+}
+
 /** Every live mirror on this Mac. */
 export function liveMirrors(): MirrorFile[] {
   const dir = join(stateDir(), 'mirror');

@@ -20,7 +20,7 @@ import {
   type StepKey,
 } from '@appdyno/perf';
 import type { ServerContext } from '../context.js';
-import { liveMirror } from '../mirror-state.js';
+import { streamingMirror } from '../mirror-state.js';
 import type { Session } from '../session.js';
 import { refused, ToolError } from '../tool.js';
 
@@ -159,8 +159,8 @@ async function conditionsOf(s: Pick<Session, 'device' | 'timeline' | 'flight'>) 
       }),
       ...(vitals?.cpuPressure !== undefined && { devicePressure: vitals.cpuPressure }),
       ...(vitals?.cpuBusyPercent !== undefined && { deviceBusy: vitals.cpuBusyPercent }),
-      // a timeline's or a flight recorder's video runs the same encoder on the device
-      ...((liveMirror(s.device.serial) ?? s.timeline ?? s.flight) && { mirrored: true }),
+      // a timeline's or a flight recorder's video runs the same encoder on the device; a window paused for this runs none
+      ...((streamingMirror(s.device.serial) ?? s.timeline ?? s.flight) && { mirrored: true }),
     },
     ...(vitals?.thermalStatus !== undefined && { thermal: vitals.thermalStatus }),
     ...(vitals?.batteryTempC !== undefined && { batteryTempC: vitals.batteryTempC }),

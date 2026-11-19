@@ -292,6 +292,8 @@ const MVWordRow MVWordTablePanes[] = {
     {"Element has no description", "Öğenin açıklaması yok"},
     {"Dynamic Type font sizes are unsupported", "Dinamik Yazı Boyutu desteklenmiyor"},
     {"Text clipped", "Yazı kırpılmış"},
+    // the window's picture, held still while a measure from the Performance pane has the device
+    {"Paused while measuring", "Ölçüm sürerken duraklatıldı"},
 };
 
 const size_t MVWordCountPanes = sizeof MVWordTablePanes / sizeof MVWordTablePanes[0];
