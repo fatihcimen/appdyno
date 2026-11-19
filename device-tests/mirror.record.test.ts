@@ -17,6 +17,7 @@ import { IosSimulatorDevice } from '../packages/driver-apple/src/index.js';
 import { DEFAULT_POLICY, flowsFor, opsFor, ServerContext } from '../packages/ops/src/index.js';
 import { windowControls, windowLook } from '../packages/hub/src/controls.js';
 import { windowFlow } from '../packages/hub/src/flow.js';
+import { windowSends } from '../packages/hub/src/window-sends.js';
 import { windowMeasures } from '../packages/hub/src/measures.js';
 import { untilWithin } from './until.js';
 
@@ -36,6 +37,7 @@ const FORM = 'appdyno-fixture://open/form';
 const LIST = 'appdyno-fixture://open/list';
 const A11Y = 'appdyno-fixture://open/a11y';
 const FRAMES = 'appdyno-fixture://open/frames';
+const GESTURES = 'appdyno-fixture://open/gestures';
 const PASSWORD = 'p4ss-w0rd-7788';
 /** A first use may start a runner, and compile the viewer. */
 const LONG_MS = 300_000;
@@ -82,7 +84,7 @@ const providerOf = (device: Device): DeviceProvider => ({
   open: () => device,
 });
 
-/** The whole of a window's parent, as `appdyno mirror` makes it, with a window kept behind. */
+/** The whole of a window's parent, as the hub makes it (parent.ts), with a window kept behind. */
 async function windowOn(device: Device) {
   const ctx = new ServerContext(DEFAULT_POLICY, [providerOf(device)], {
     device: device.serial,
@@ -93,8 +95,16 @@ async function windowOn(device: Device) {
   const hardware = await device.hardware();
   const told: Record<string, unknown>[] = [];
   const measures = windowMeasures(ctx, device);
-  const controls = windowControls(device, hardware, () => session, measures, DEFAULT_POLICY);
+  const controls = windowControls(
+    device,
+    hardware,
+    () => session,
+    measures,
+    DEFAULT_POLICY,
+    (r) => flow.turned(r),
+  );
   const flow = windowFlow(ctx, device, hardware, () => session, controls.measuring);
+  const sends = windowSends(ctx, device, () => session, flow.inOrder);
   const session: MirrorSession = new MirrorSession({
     mirror: device.mirror,
     viewer: () =>
@@ -106,7 +116,7 @@ async function windowOn(device: Device) {
     look: windowLook(hardware),
     press: (name) => controls.press(name),
     onWindow: (m) => {
-      if (!flow.onWindow(m)) controls.onWindow(m);
+      if (!flow.onWindow(m) && !sends.onWindow(m)) controls.onWindow(m);
     },
     onInput: (e) => flow.input(e),
   });
@@ -150,6 +160,17 @@ async function windowOn(device: Device) {
     }
     await pause(500);
   };
+  /** A push filled in the Push pane and sent by its button, as a person does. */
+  const push = async (fields: Record<string, string>) => {
+    const answered = () => told.some((m) => m.op === 'answer' && 'ok' in m);
+    told.length = 0;
+    poke({ control: 'push' });
+    await until('the types', () => told.some((m) => m.op === 'answer' && 'types' in m));
+    told.length = 0;
+    poke({ push: { app: APP, ...fields } });
+    poke({ clickOn: 'pushGo' });
+    await until('an answer', answered);
+  };
   const startRecording = async () => {
     poke({ control: 'recordFlow' });
     await until('a recording', () => flowSaid()?.on === true);
@@ -181,6 +202,7 @@ async function windowOn(device: Device) {
     element,
     click,
     type,
+    push,
     startRecording,
     stopRecording,
     close: async () => {
@@ -422,6 +444,52 @@ describe.each(kinds)('a flow recorded in a window on $name', ({ name, serial, de
       expect(text).toMatch(/^tap .*text="Product \d+"/m);
       expect(text).toMatch(/^long_press .*text="Product \d+"/m);
       expect(text).toMatch(/^press_key home/m);
+      await replay(await device(), file);
+    },
+    LONG_MS,
+  );
+
+  it.runIf(serial && name !== 'iPhone')(
+    "writes a person's Push pane send, turn and drag along no axis as steps, and replays them",
+    async () => {
+      const d = await device();
+      await restart(d);
+      // a simulator's first turn starts its runner, and holds the read under way as long: what a touch after it is taken on
+      if (d instanceof IosSimulatorDevice) await d.stopAgent();
+      const w = await windowOn(d);
+      const written = (line: RegExp) => () =>
+        w.flowSaid()?.lines.some((l) => line.test(l)) === true;
+      let file: string;
+      try {
+        await w.startRecording();
+        // Android's fixture takes a push a tap opens, with no Firebase; a simulator's code an alert in front
+        await w.push(
+          name === 'Android'
+            ? { type: 'tapped', data: 'order=42' }
+            : { type: 'alert', title: 'Order 42' },
+        );
+        await until('the push written', written(/^push /));
+        w.poke({ button: 'rotateLeft' });
+        await until('the turn written', written(/^setting orientation landscape/));
+        w.poke({ button: 'rotateRight' });
+        await until('the turn back written', written(/^setting orientation portrait/));
+        await open(w, GESTURES);
+        const pad = w.place(await w.element((e) => e.label === 'Gesture pad', 'the pad'));
+        w.poke({ x: pad.x - 0.2, y: pad.y - 0.1, x2: pad.x + 0.2, y2: pad.y + 0.1, seconds: 0.5 });
+        await until('the drag written', written(/^drag /));
+        file = await w.stopRecording();
+      } finally {
+        await w.close();
+      }
+      const text = readFileSync(file, 'utf8');
+      console.log(`${name}, load ${load()}:\n${text}`);
+      expect(text).toMatch(
+        name === 'Android' ? /^push tapped data="?order=42"?$/m : /^push alert title="Order 42"$/m,
+      );
+      expect(text).toMatch(/^setting orientation landscape_(left|right)$/m);
+      expect(text).toMatch(/^setting orientation portrait$/m);
+      expect(text).toMatch(/^drag .*to="?\d+,\d+"?.* !coordinates$/m);
+      expect(text).not.toContain('unrecorded');
       await replay(await device(), file);
     },
     LONG_MS,
