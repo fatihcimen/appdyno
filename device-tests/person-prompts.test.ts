@@ -297,4 +297,22 @@ describe.skipIf(!EMULATOR)('a prompt on an emulator', () => {
     const r = ok(await o.call('open_link', { settings: 'privacy', read: 'full' }));
     expect(r.text).not.toContain('needs a person');
   });
+
+  // last: the lock stays until the PIN this suite gave goes with it
+  it('a lock behind the PIN: each read is refused, and the person is told once', async (t) => {
+    if (!ours) return t.skip();
+    told.length = 0;
+    adb('input', 'keyevent', 'KEYCODE_SLEEP');
+    // the lock comes a moment after the key
+    await vi.waitFor(() => expect(adb('dumpsys', 'window')).toContain('isKeyguardShowing=true'), {
+      timeout: 5_000,
+      interval: 200,
+    });
+    // the first read wakes the screen before it finds the lock
+    expect((await o.call('read_screen')).text).toContain('DEVICE_LOCKED');
+    const shown = Date.now();
+    for (let i = 0; i < 3; i++)
+      expect((await o.call('read_screen')).text).toContain('DEVICE_LOCKED');
+    await toldOnce(told, 'a passcode', shown);
+  });
 });

@@ -1,4 +1,5 @@
 import { startOf, type DeviceProvider } from '@appdyno/core';
+import { DeviceError } from '@appdyno/protocol';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   DEFAULT_POLICY,
@@ -101,6 +102,13 @@ describe('a device that waits for a person', () => {
     expect(await off.read()).toContain('needs a person: Face ID. ask_person asks yours, and waits');
     expect(await off.said()).toEqual([]);
     expect(deviceNotice('off')).toBeUndefined();
+  });
+
+  it('tells them of a device locked behind its passcode, once, as the read refuses', async () => {
+    const { read, said, device } = await connect('locked', []);
+    device.tree = () => Promise.reject(new DeviceError('DEVICE_LOCKED', 'locked is locked'));
+    for (let i = 0; i < 3; i++) expect(await read()).toContain('DEVICE_LOCKED');
+    expect(await said()).toEqual(['Fake Phone waits for a passcode']);
   });
 
   it('is told within 2 s of the answer where the device cannot say its name soon', async () => {

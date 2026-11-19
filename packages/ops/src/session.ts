@@ -17,7 +17,7 @@ import {
   type Screen,
   type ScreenElement,
 } from '@appdyno/core';
-import type { Tree } from '@appdyno/protocol';
+import { DeviceError, type Tree } from '@appdyno/protocol';
 import { appInFront } from './apps-guard.js';
 import { guardInputs, type InputGuard } from './power.js';
 import { shownSize, type Size } from './shown-size.js';
@@ -313,6 +313,8 @@ export class Session {
     // a read that fails has seen nothing: what was read before it says nothing of a screen that now refuses
     const tree = await this.device.tree().catch((e: unknown) => {
       this.keep(undefined);
+      // a lock that no tool opens, as one behind a passcode is
+      if (e instanceof DeviceError && e.code === 'DEVICE_LOCKED') this.personNeeded?.('a passcode');
       throw e;
     });
     const screen = await this.seen(tree);
