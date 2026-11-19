@@ -77,8 +77,10 @@ export function auditWithin(st: FlowStep, answered: ToolResult) {
   // an audit cut short found more than it lists: no count of it is under a threshold
   if (!truncated && issues.length <= max) return;
   const said = answered.blocks.flatMap((b) => (b.type === 'text' ? [b.text] : [])).join('\n');
+  const [count = '', ...found] = said.split('\n');
+  // one line, as a count's is: a run's verdict and JUnit keep a failure's first line alone
   throw new ToolError(
-    `${said.split('\n').slice(0, 6).join('\n')}\nthis step allows ${max}`,
+    `${count}, and this step allows ${max}${found.length > 0 ? `: ${found.slice(0, 5).join('; ')}` : ''}`,
     'CHECK_FAILED',
   );
 }
