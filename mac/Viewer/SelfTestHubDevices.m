@@ -131,7 +131,8 @@ static void checkStartAtRest(void) {
   NSTextField *name = ((MVRowCell *)longStart.superview).title;
   NSRect named = [name convertRect:name.bounds toView:longStart.superview];
   BOOL whole = name.attributedStringValue.size.width <= NSWidth(named) + 0.5;
-  MVCheck(@"devices: a name has the room a Start took, whole, and one too long is cut in its middle", whole && !((MVRowCell *)longStart.superview).clearOfPress.active && name.lineBreakMode == NSLineBreakByTruncatingMiddle, [NSString stringWithFormat:@"%@ by %@", NSStringFromRect(named), NSStringFromRect(longStart.frame)]);
+  MVCheck(@"devices: a name has the room a Start took, whole, and the whole name is its row's tooltip", whole && !((MVRowCell *)longStart.superview).clearOfPress.active && [longStart.superview.toolTip hasPrefix:@"iPhone 18 Pro Max"], [NSString stringWithFormat:@"%@ by %@", NSStringFromRect(named), NSStringFromRect(longStart.frame)]);
+  MVCheck(@"devices: its Start is a symbol, said and shown as Start", [longStart isKindOfClass:MVSymbolButton.class] && [longStart.accessibilityLabel isEqual:MVWord(@"Start")] && [longStart.toolTip isEqual:MVWord(@"Start")], longStart.className);
   [cell hover:YES];
   BOOL over = !start.hidden && (!cell.rest || cell.rest.hidden);
   [cell hover:NO];
@@ -163,6 +164,49 @@ static void checkStartAtRest(void) {
   [keys keyDown:[NSEvent keyEventWithType:NSEventTypeKeyDown location:NSZeroPoint modifierFlags:0 timestamp:0 windowNumber:other.room.window.windowNumber context:nil characters:@"\r" charactersIgnoringModifiers:@"\r" isARepeat:NO keyCode:36]];
   MVCheck(@"devices: Return on the row chosen presses its Start", [[hubAsked(@"start").lastObject objectForKey:@"id"] isEqual:@"off"], [gSaid description]);
   MVTapEmits(nil);
+}
+
+/// What a title field shows, cut at its end where its room ends, as AppKit cuts it.
+static NSString *shownOf(NSTextField *field) {
+  NSDictionary *font = @{NSFontAttributeName: field.font};
+  CGFloat room = NSWidth([field.cell titleRectForBounds:field.bounds]);
+  for (NSUInteger n = field.stringValue.length; n > 0; n--) {
+    NSString *cut = n == field.stringValue.length ? field.stringValue : [[field.stringValue substringToIndex:n] stringByAppendingString:@"…"];
+    if ([cut sizeWithAttributes:font].width <= room) return cut;
+  }
+  return @"…";
+}
+
+/// Cut at its end or in its middle, a name may read as the row's beside it: iPhone 18 Pro Max as iPhone 18 Pro, iPad Pro
+/// 13-inch (M5) as iPad Pro 11-inch (M5). No two rows in sight read the same, what is cut read up to its cut, the chosen
+/// one with its Start beside it, in Turkish, whose words ran widest.
+static void checkNamesApart(void) {
+  MVTestTurkish(YES);
+  NSMutableArray *devices = [NSMutableArray array];
+  for (NSString *name in @[@"iPhone 18 Pro", @"iPhone 18 Pro Max", @"iPad Pro 11-inch (M5)", @"iPad Pro 13-inch (M5)", @"iPad Air 11-inch (M4)", @"iPad Air 13-inch (M4)"]) [devices addObject:device(name, @"simulator", @"stopped")];
+  for (int i = 0; i < 24; i++) [devices addObject:device([NSString stringWithFormat:@"iPhone 17 Pro %d", i], @"simulator", @"stopped")];
+  MVHub *hub = [[MVHub alloc] initWithShow:MVShowBehind poses:NO];
+  [hub show:@{@"devices": devices}];
+  [hub.room.window layoutIfNeeded];
+  NSMutableArray<NSString *> *seen = [NSMutableArray array];
+  NSString *said = @"";
+  for (NSString *name in @[@"iPhone 18 Pro Max", @"iPad Pro 13-inch (M5)"]) {
+    [hub poke:@{@"id": name}];
+    MVPump(0.2);
+    [hub.room.window layoutIfNeeded];
+    NSTableView *table = [[hub valueForKey:@"_list"] valueForKey:@"_table"];
+    NSRange shown = [table rowsInRect:table.visibleRect];
+    NSMutableArray<NSString *> *read = [NSMutableArray array];
+    for (NSUInteger at = shown.location; at < NSMaxRange(shown); at++) {
+      MVRowCell *cell = [table viewAtColumn:0 row:(NSInteger)at makeIfNecessary:NO];
+      if ([cell isKindOfClass:MVRowCell.class] && cell.title && !cell.line.header) [read addObject:[shownOf(cell.title) stringByReplacingOccurrencesOfString:@"…" withString:@""]];
+    }
+    if ([NSSet setWithArray:read].count != read.count) [seen addObject:[read componentsJoinedByString:@"|"]];
+    said = [read componentsJoinedByString:@"|"];
+    if (![read containsObject:name]) [seen addObject:[@"cut: " stringByAppendingString:name]];
+  }
+  MVTestTurkish(NO);
+  MVCheck(@"devices: no two rows in sight read the same once cut, and the one chosen beside its Start is whole", !seen.count, seen.count ? [seen componentsJoinedByString:@" / "] : said);
 }
 
 static NSDictionary *catalog(void) {
@@ -251,5 +295,6 @@ static void checkSheet(void) {
 void MVCheckHubDevices(void) {
   checkSections();
   checkStartAtRest();
+  checkNamesApart();
   checkSheet();
 }

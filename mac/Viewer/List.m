@@ -330,14 +330,14 @@ static NSDictionary *subLine(void) {
   if (_lines) return row.header ? [self hostCell:row] : [self lineCell:row];
   MVRowCell *cell = [MVRowCell new];
   cell.toolTip = row.help;
+  BOOL sidebar = table.style == NSTableViewStyleSourceList;
+  // in a sidebar the whole name, as a long one is cut where the row ends
+  if (sidebar && !row.help) cell.toolTip = row.title;
   if (row.header) return [self headerCell:row.title in:cell];
   NSView *icon = row.tile ? MVTile(row.symbol, row.tile, kTileSide) : row.symbol ? [[MVInk alloc] initWithSymbol:row.symbol color:row.tint ?: MVInkColor() size:15]
                                                                                  : [NSView new];
   // a row may have no line beneath, as a note where a list would stand has none: a label of nothing is refused
   NSTextField *title = MVContentText(row.title ?: @"", MVStyleBody);
-  // a name too long for a sidebar is cut in its middle: iPhone 18 Pro Max cut at its end read as the iPhone 18 Pro above
-  BOOL sidebar = table.style == NSTableViewStyleSourceList;
-  if (sidebar) title.lineBreakMode = NSLineBreakByTruncatingMiddle;
   cell.title = title;
   // and one line beneath at most: a second, as a tool's failure brings, stood over the next row
   NSTextField *detail = MVContentText([row.detail ?: @"" stringByReplacingOccurrencesOfString:@"\n" withString:@" "], MVStyleSub);
@@ -355,7 +355,12 @@ static NSDictionary *subLine(void) {
   [lines setContentCompressionResistancePriority:NSLayoutPriorityDefaultLow forOrientation:NSLayoutConstraintOrientationHorizontal];
   NSStackView *stack = [NSStackView stackViewWithViews:@[icon, lines]];
   stack.spacing = row.tile ? 10 : 8;
-  NSButton *press = row.button ? MVPlaceButton(row.button, [NSString stringWithFormat:@"%@:%@", row.button, row.key ?: @""], self, @selector(rowButton:)) : nil;
+  NSString *pressName = [NSString stringWithFormat:@"%@:%@", row.button, row.key ?: @""];
+  BOOL pointed = row.button && row.buttonWhenPointed && sidebar;
+  NSButton *press = nil;
+  // a Start in words cut iPhone 18 Pro Max to read as the iPhone 18 Pro above it: a symbol leaves the name its room
+  if (pointed) press = [MVSymbolButton buttonNamed:pressName symbol:@"play.fill" size:13 label:row.button target:self action:@selector(rowButton:)];
+  else if (row.button) press = MVPlaceButton(row.button, pressName, self, @selector(rowButton:));
   MVInk *dot = nil;
   if (press) {
     press.translatesAutoresizingMaskIntoConstraints = NO;
@@ -365,6 +370,7 @@ static NSDictionary *subLine(void) {
                                            constant:-6],
       [press.centerYAnchor constraintEqualToAnchor:cell.centerYAnchor],
     ]];
+    if (pointed) [NSLayoutConstraint activateConstraints:@[[press.widthAnchor constraintEqualToConstant:22], [press.heightAnchor constraintEqualToConstant:22]]];
     __weak MVList *weak = self;
     cell.accessibilityCustomActions = @[[[NSAccessibilityCustomAction alloc] initWithName:MVWord(row.button)
                                                                                   handler:^BOOL {
@@ -374,7 +380,6 @@ static NSDictionary *subLine(void) {
   }
   // a button kept for where the pointer is or the row is chosen has the row's dot in its place the rest of the time;
   // elsewhere the button stands for the dot
-  BOOL pointed = press && row.buttonWhenPointed && sidebar;
   if (row.dot && (!press || pointed)) {
     // a dot says what it says by its colour: a person who asked for more than colour gets a mark to read
     dot = [[MVInk alloc] initWithSymbol:MVWithoutColor() ? row.dotShape ?: @"circle.fill" : @"circle.fill" color:row.dot size:MVWithoutColor() ? 12 : 8];

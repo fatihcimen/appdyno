@@ -200,6 +200,10 @@ describe.runIf(shots)('the hub, looked at', () => {
     if (longest) {
       poke({ id: longest.id });
       await looked('list-chosen');
+      // and narrowed, where a name has least room
+      poke({ size: [820, 700] });
+      await looked('list-chosen-820');
+      poke({ size: [1240, 820] });
     }
     for (const title of ['Connect a Phone', 'Tools', 'AI Clients', 'Help']) {
       expect(await clicked({ clickRow: title }), title).toBe(true);
