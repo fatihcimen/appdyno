@@ -224,7 +224,7 @@ appdyno perf survey --app com.example.app   # every measure on this device, then
 
 ### On Linux
 
-appdyno drives Android devices from Linux: the MCP server, the command line and the library. iOS devices, the live window, the hub and the Mac app need a Mac, and each is refused in one line, such as `iOS devices need a Mac; this host is Linux`. A person reads the command line and a test run's report page. One image was tried: GitHub's `ubuntu-latest`, Ubuntu 24.04 on x86-64, with an API 34 emulator under KVM.
+appdyno drives Android devices from Linux: the MCP server, the command line and the library. iOS devices, the live window, the hub and the Mac app need a Mac, and each is refused in one line, such as `iOS devices need a Mac; this host is Linux`. A person reads the command line and a test run's report page. It was tried on GitHub's `ubuntu-latest` as Ubuntu 24.04 and as 26.04, on x86-64, each with an API 34 emulator under KVM, and on no other distribution or processor.
 
 1. Node 22 or newer, then `npm install -g appdyno`.
 2. The Android SDK, with `ANDROID_HOME` naming it; without it, Android Studio's `~/Android/Sdk` is looked in. For `adb` alone, `appdyno tools install adb --accept-license` fetches Google's platform-tools for Linux, on x86-64 only, by their sha256.
@@ -234,7 +234,7 @@ appdyno drives Android devices from Linux: the MCP server, the command line and 
    - One AVD folder: `avdmanager` can make an AVD where the emulator does not look. Set `ANDROID_AVD_HOME` for both, make the AVD, and check that `emulator -list-avds` lists it.
 4. `appdyno doctor` checks each of these, and names the folder where `avdmanager` keeps an AVD the emulator does not see.
 
-State is kept under `$XDG_STATE_HOME/appdyno`, else `~/.local/state/appdyno`, and what is fetched under `$XDG_CACHE_HOME/appdyno`, else `~/.cache/appdyno`. `unzip` unpacks what is fetched, and `zip` packs a test run's copy to share. `--open` opens a page by `xdg-open` where there is one, and its path is printed either way. What `ask_person` asks is a line on the terminal.
+State is kept under `$XDG_STATE_HOME/appdyno`, else `~/.local/state/appdyno`, and what is fetched under `$XDG_CACHE_HOME/appdyno`, else `~/.cache/appdyno`. `unzip` reads an APK's id at its install and unpacks what is fetched, and `zip` packs a test run's copy to share. `--open` opens a page by `xdg-open` where there is one, and its path is printed either way. What `ask_person` asks is a line on the terminal.
 
 ## On real apps
 

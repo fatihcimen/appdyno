@@ -224,7 +224,7 @@ appdyno perf survey --app com.example.app   # bu cihazdaki her ölçüm, ardınd
 
 ### Linux'ta
 
-appdyno, Android cihazlarını Linux'tan da sürer: MCP sunucusu, komut satırı ve kütüphane. iOS cihazları, canlı pencere, hub ve Mac uygulaması bir Mac ister; her biri tek satırla reddedilir, örneğin `iOS devices need a Mac; this host is Linux`. Kişi komut satırını ve bir test çalıştırmasının rapor sayfasını okur. Tek bir imaj denendi: GitHub'ın `ubuntu-latest` imajı, x86-64 üzerinde Ubuntu 24.04, KVM altında bir API 34 emulator'ı ile.
+appdyno, Android cihazlarını Linux'tan da sürer: MCP sunucusu, komut satırı ve kütüphane. iOS cihazları, canlı pencere, hub ve Mac uygulaması bir Mac ister; her biri tek satırla reddedilir, örneğin `iOS devices need a Mac; this host is Linux`. Kişi komut satırını ve bir test çalıştırmasının rapor sayfasını okur. GitHub'ın `ubuntu-latest` imajında, Ubuntu 24.04 ve 26.04 olarak, x86-64 üzerinde, her birinde KVM altında bir API 34 emulator'ı ile denendi; başka bir dağıtımda ya da işlemcide denenmedi.
 
 1. Node 22 ya da üstü, ardından `npm install -g appdyno`.
 2. Android SDK ve onu gösteren `ANDROID_HOME`; o yoksa Android Studio'nun `~/Android/Sdk` klasörüne bakılır. Yalnızca `adb` için `appdyno tools install adb --accept-license`, Google'ın Linux için platform-tools paketini, yalnızca x86-64 için, sha256'sıyla doğrulayarak indirir.
@@ -234,7 +234,7 @@ appdyno, Android cihazlarını Linux'tan da sürer: MCP sunucusu, komut satırı
    - Tek bir AVD klasörü: `avdmanager`, bir AVD'yi emulator'ın bakmadığı bir yerde yapabilir. İkisi için de `ANDROID_AVD_HOME` ayarlayın, AVD'yi yapın ve `emulator -list-avds` onu listeliyor mu bakın.
 4. `appdyno doctor` bunların her birini denetler ve `avdmanager` aracının, emulator'ın görmediği bir AVD'yi tuttuğu klasörü söyler.
 
-Durum `$XDG_STATE_HOME/appdyno` altında, o yoksa `~/.local/state/appdyno` altında; indirilenler `$XDG_CACHE_HOME/appdyno` altında, o yoksa `~/.cache/appdyno` altında tutulur. İndirileni `unzip` açar, paylaşılacak bir test çalıştırmasının kopyasını da `zip` paketler. `--open` bir sayfayı varsa `xdg-open` ile açar; yolu her durumda yazdırılır. `ask_person` aracının sorduğu, terminalde bir satırdır.
+Durum `$XDG_STATE_HOME/appdyno` altında, o yoksa `~/.local/state/appdyno` altında; indirilenler `$XDG_CACHE_HOME/appdyno` altında, o yoksa `~/.cache/appdyno` altında tutulur. `unzip`, bir APK'nın kimliğini kurulurken okur ve indirileni açar; paylaşılacak bir test çalıştırmasının kopyasını da `zip` paketler. `--open` bir sayfayı varsa `xdg-open` ile açar; yolu her durumda yazdırılır. `ask_person` aracının sorduğu, terminalde bir satırdır.
 
 ## Gerçek uygulamalarda
 
