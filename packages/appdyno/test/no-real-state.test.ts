@@ -1,15 +1,15 @@
 import { readdirSync, writeFileSync } from 'node:fs';
 import { mkdir, readdir, rm } from 'node:fs/promises';
-import { userInfo } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 import { must, stateDir } from '@appdyno/core';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { provoked } from './no-real-state.setup.js';
+import { provoked, REAL as FOLDERS } from './no-real-state.setup.js';
 
-const REAL = join(userInfo().homedir, 'Library/Caches/appdyno');
+/** The Mac's. */
+const REAL = must(FOLDERS[0], "the Mac's state folder");
 /** Is not there: with the guard off, what these provoke must still do nothing to a real folder. */
 const NOWHERE = join(REAL, 'no-such-folder-for-a-test');
-const REFUSED = /reached this Mac's own state/;
+const REFUSED = /reached this host's own state/;
 
 describe('a unit test and this Mac’s own state', () => {
   beforeEach(() => {
@@ -43,6 +43,16 @@ describe('a unit test and this Mac’s own state', () => {
   it('is not fooled by a path that only looks away from it', () => {
     expect(() => readdirSync(join(REAL, '..', 'appdyno', 'no-such-folder'))).toThrow(REFUSED);
     expect(() => readdirSync(new URL(`file://${NOWHERE}`))).toThrow(REFUSED);
+  });
+
+  it("holds Linux's folders as it holds the Mac's, on either host", () => {
+    expect(FOLDERS.map((f) => f.split('/').slice(-2).join('/'))).toEqual([
+      'Caches/appdyno',
+      'state/appdyno',
+      '.cache/appdyno',
+    ]);
+    for (const folder of FOLDERS)
+      expect(() => readdirSync(join(folder, 'no-such-folder-for-a-test'))).toThrow(REFUSED);
   });
 
   it('leaves a folder that only shares its beginning alone', () => {

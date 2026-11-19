@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, rmSync } from 'node:fs';
 
 /**
- * Fails a unit test run that reached this Mac's own state, whatever became of the error it was given, and takes away the
+ * Fails a unit test run that reached this host's own state, whatever became of the error it was given, and takes away the
  * run's own folders.
  */
 export function teardown() {
@@ -15,6 +15,6 @@ export function teardown() {
     rmSync(dir, { recursive: true, force: true });
   if (breaches) {
     process.exitCode = 1;
-    throw new Error(`unit tests reached this Mac's own state:\n${breaches}`);
+    throw new Error(`unit tests reached this host's own state:\n${breaches}`);
   }
 }
