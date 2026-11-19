@@ -210,7 +210,6 @@ export abstract class RpcDevice extends DeviceActions {
       this.goneWhy ??= (e as Error).message;
       if (!this.retrySafe.has(method)) throw e;
       this.rpc = undefined;
-      await this.beforeRetry(e);
       const answer = await this.ask(await this.ensure(), method, params, timeoutMs);
       // an agent that answers, on a new connection too, is no longer stuck
       this.stuckInARow = 0;
@@ -248,12 +247,8 @@ export abstract class RpcDevice extends DeviceActions {
     return this.restartStuck(rpc);
   }
 
-  protected connectionLost(e: unknown, had: RpcClient | undefined) {
+  private connectionLost(e: unknown, had: RpcClient | undefined) {
     return !!had && e instanceof DeviceError && e.code === 'AGENT_UNAVAILABLE';
-  }
-
-  protected beforeRetry(_lost: unknown): Promise<void> {
-    return Promise.resolve();
   }
 
   /** The screen with stable refs. */

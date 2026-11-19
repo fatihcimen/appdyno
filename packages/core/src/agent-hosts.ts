@@ -95,6 +95,8 @@ export async function sharedAgent<State extends { sha256: string }>(
       return reach(state, TIMEOUTS.hello);
     })
     .catch(async (e: unknown) => {
+      // a device gone is no agent gone: what is ended or started now would end it, as it may still run there
+      if (e instanceof DeviceError && e.code === 'DEVICE_GONE') throw e;
       const [user] = others;
       if (e instanceof DeviceError && e.code === 'AGENT_VERSION_MISMATCH' && user)
         throw new DeviceError(
