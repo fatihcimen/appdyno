@@ -303,6 +303,8 @@ describe('the table of words', () => {
     const said = [
       'Saved to the Desktop: 4 steps',
       'Saved to the Desktop: 4 steps, 1 to look at',
+      "Saved in the goal's folder: 4 steps",
+      "Saved in the goal's folder: 4 steps, 1 to look at",
       'com.apple.springboard is in front: a replay must start there',
       'What is in front has no name: a replay must start there',
       'A measure restarts the app: stop the recording first',

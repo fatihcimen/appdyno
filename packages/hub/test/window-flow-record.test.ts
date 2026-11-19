@@ -8,6 +8,7 @@ import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vites
 import { FakeMirror, FakeViewer, flush } from '@appdyno/testing/mirror-fakes.js';
 import { WithKeyboard } from '@appdyno/testing/fake-device.js';
 import { flowRecordings, flowsFor } from '@appdyno/ops';
+import { closePath, openPath } from '../src/path-state.js';
 import { PASSWORD, nextSerial, setup, FORM_BUTTON, SEND } from './window-setup.js';
 
 const home = mkdtempSync(join(tmpdir(), 'appdyno-window-flow-'));
@@ -448,6 +449,25 @@ describe('a flow recorded in a window', () => {
     await t.flow.end();
     expect(readdirSync(join(home, 'Desktop')).filter((f) => f.endsWith('.flow'))).toHaveLength(1);
     expect(flowRecordings.read(t.device.serial)?.running).toBe(false);
+  });
+
+  it("saves a goal's repro.flow where one reproduces a bug on the device, and writes over none", async () => {
+    vi.stubEnv('APPDYNO_STATE_DIR', join(home, 'state'));
+    const t = setup();
+    const dir = join(home, 'appdyno-repro', '1');
+    await openPath(t.device.serial, { path: 'reproduce_bug', dir });
+    for (const where of [join(dir, 'repro.flow'), undefined]) {
+      await t.toggle();
+      await t.click(FORM_BUTTON.x, FORM_BUTTON.y);
+      await t.toggle();
+      expect(t.saved().file).toBe(where ?? t.saved().file);
+      expect(t.notes().at(-1)).toBe(
+        where ? "Saved in the goal's folder: 2 steps" : 'Saved to the Desktop: 2 steps',
+      );
+    }
+    expect(readdirSync(join(home, 'Desktop')).filter((f) => f.endsWith('.flow'))).toHaveLength(1);
+    closePath(t.device.serial);
+    vi.unstubAllEnvs();
   });
 
   it('says nothing was recorded, and leaves no file, where nothing was', async () => {

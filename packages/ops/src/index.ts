@@ -17,6 +17,7 @@ export { RENAMED_NAMES, renamedHint } from './renamed.js';
 // what the hub, a package of its own, takes from the operations
 export { activityFollower, activitySince, appendActivity, type ActivityLine } from './activity.js';
 export { flightFolder } from './timeline/flight.js';
+export { REPLAY, REPRO_FLOW } from './repro-page.js';
 export { claim, holder, PUT_BACK_TOOL, release, SHARE_BY_LIBRARY } from './claims.js';
 export { claimNamed, isPoolName, sharedPool } from './pool.js';
 export {

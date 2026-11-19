@@ -2,7 +2,13 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { deviceState, installedApp, must, readState, type PathView } from '@appdyno/core';
 import { parseFlow, RunRecord } from '@appdyno/flows';
-import { activitySince, flightFolder, flowRecordings, type Session } from '@appdyno/ops';
+import {
+  activitySince,
+  flightFolder,
+  flowRecordings,
+  REPRO_FLOW,
+  type Session,
+} from '@appdyno/ops';
 import {
   loadAnswer,
   loadBaseline,
@@ -204,7 +210,7 @@ export async function pathState(
   const flight = mtime(flightFolder(serial));
   const flowFile =
     open.path === 'reproduce_bug'
-      ? join(open.dir, 'repro.flow')
+      ? join(open.dir, REPRO_FLOW)
       : open.path === 'make_regression_test'
         ? open.flow
         : undefined;

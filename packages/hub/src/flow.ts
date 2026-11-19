@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import {
@@ -16,6 +17,7 @@ import { windowSteps } from './window-steps.js';
 import { fileName, frontApp, stamp, type WindowSession } from './controls.js';
 import { windowInspector } from './inspect.js';
 import { windowContext } from './measures.js';
+import { pathOn } from './path-state.js';
 import { followScreen } from './screen-follow.js';
 import {
   activeRecording,
@@ -25,6 +27,7 @@ import {
   loadRecording,
   saveRecording,
   redact,
+  REPRO_FLOW,
   type ServerContext,
   type Session,
   shownSize,
@@ -42,8 +45,20 @@ const frontNote = (app: string | undefined) =>
     : 'What is in front has no name: a replay must start there';
 
 /** A save in the bar's capsule, which has room for few words: none to look at is no news. */
-const savedNote = (steps: number, notes: number) =>
-  `Saved to the Desktop: ${steps} steps${notes ? `, ${notes} to look at` : ''}`;
+const savedNote = (where: string, steps: number, notes: number) =>
+  `Saved ${where}: ${steps} steps${notes ? `, ${notes} to look at` : ''}`;
+
+/**
+ * Where what the window recorded is saved: a goal reproducing a bug on the device takes it as its `repro.flow`, while
+ * it has none; else the Desktop, by the device's name.
+ */
+function savedTo(device: Device, hardware: DeviceHardware | undefined) {
+  const open = pathOn(device.serial);
+  const goal = open?.path === 'reproduce_bug' ? join(open.dir, REPRO_FLOW) : undefined;
+  if (goal && !existsSync(goal)) return { file: goal, where: "in the goal's folder" };
+  const name = `${fileName(device, hardware)} ${stamp()}.flow`;
+  return { file: join(homedir(), 'Desktop', name), where: 'to the Desktop' };
+}
 
 /** The orientation a window's turn left the device in, as `set_device` names it: what a recording writes of it. */
 const turnStep = (device: Device, rotation: 0 | 1 | 2 | 3) => {
@@ -180,9 +195,9 @@ export function windowFlow(
       tellFlow(undefined);
       return;
     }
-    const file = join(homedir(), 'Desktop', `${fileName(device, hardware)} ${stamp()}.flow`);
+    const { file, where } = savedTo(device, hardware);
     const notes = saveRecording(r, file, false);
-    say(savedNote(r.state.steps.length, notes.length));
+    say(savedNote(where, r.state.steps.length, notes.length));
     tellFlow(r, { file });
   };
 

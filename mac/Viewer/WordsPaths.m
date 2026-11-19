@@ -93,6 +93,8 @@ const MVWordRow MVWordTablePaths[] = {
     {"Slower, fine, or could not decide, and why.", "Daha yavaş, sorun yok ya da karar verilemedi, ve nedeni."},
     {"the gate answered after the new run", "kapı yeni çalıştırmadan sonra yanıt verdi"},
     {"Find why", "Nedenini bul"},
+    {"Saved in the goal's folder: %@ steps", "Hedefin klasörüne kaydedildi: %@ adım"},
+    {"Saved in the goal's folder: %@ steps, %@ to look at", "Hedefin klasörüne kaydedildi: %1$@ adım, bakılacak %2$@ adım"},
     {"Only when it is slower: what the time went to.", "Yalnızca daha yavaşsa: zamanın nereye gittiği."},
     {"a why answer is kept after the new build was seen", "yeni derleme görüldükten sonra bir neden yanıtı saklandı"},
     // turn this flow into a regression test
