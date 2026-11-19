@@ -15,6 +15,24 @@ static BOOL typesInto(NSWindow *window, NSTextField *field) {
   return [editing isKindOfClass:NSTextView.class] && [(NSTextView *)editing delegate] == (id)field;
 }
 
+/// Command and an arrow while a person types a link: the field's, where the menu's Rotate and Volume took them first.
+static void checkCaretKeys(MVWindow *window, NSTextField *field) {
+  NSMenu *device = MVControlMenu(@"Device", nil);
+  id<NSUserInterfaceValidations> validates = (id<NSUserInterfaceValidations>)window;
+  BOOL waits = YES;
+  for (NSString *name in @[@"rotateLeft", @"rotateRight", @"volumeUp", @"volumeDown"]) waits = waits && ![validates validateUserInterfaceItem:[device itemAtIndex:[device indexOfItemWithRepresentedObject:name]]];
+  NSMenuItem *home = [device itemAtIndex:[device indexOfItemWithRepresentedObject:@"home"]];
+  NSTextView *editor = (NSTextView *)window.nsWindow.firstResponder;
+  [editor insertText:@"https://example.test/a" replacementRange:NSMakeRange(NSNotFound, 0)];
+  NSString *left = [NSString stringWithFormat:@"%C", (unichar)NSLeftArrowFunctionKey];
+  [window.nsWindow sendEvent:[NSEvent keyEventWithType:NSEventTypeKeyDown location:NSZeroPoint modifierFlags:NSEventModifierFlagCommand | NSEventModifierFlagFunction timestamp:0 windowNumber:window.nsWindow.windowNumber context:nil characters:left charactersIgnoringModifiers:left isARepeat:NO keyCode:kVK_LeftArrow]];
+  MVCheck(@"keys: typing a link, Command and an arrow move its caret, and turn and sound nothing of the device", waits && [validates validateUserInterfaceItem:home] && editor.selectedRange.location == 0, [NSString stringWithFormat:@"caret at %lu", (unsigned long)editor.selectedRange.location]);
+  [window.nsWindow makeFirstResponder:window.screenView];
+  MVCheck(@"keys: and they are the device's again once it has the keyboard", [validates validateUserInterfaceItem:[device itemAtIndex:[device indexOfItemWithRepresentedObject:@"rotateLeft"]]], nil);
+  [window.nsWindow makeFirstResponder:field];
+  field.stringValue = @"";
+}
+
 static void checkAnswers(MVLinkPane *pane, NSMutableArray<NSDictionary *> *sent) {
   MVAnswerView *answer = pane.answer;
   [pane show:@{@"op": @"answer", @"name": @"openLink", @"line": @"Connecting to a device"}];
@@ -111,6 +129,7 @@ void MVCheckLinks(void) {
   NSTextField *field = [pane valueForKey:@"_field"];
   MVCheck(@"links: Open Link in More shows the pane, its field taking the keyboard", window.inspecting && window.inspector.chosen == MVPaneLinks && typesInto(window.nsWindow, field), NSStringFromClass([window.nsWindow.firstResponder class]));
   MVCheck(@"links: the pane asks for this device's recent links and the app in front as it shows", sent.count == 1 && [sent[0][@"name"] isEqual:@"links"], sent.description);
+  checkCaretKeys(window, field);
   [pane show:@{@"op": @"answer",
                @"name": @"openLink",
                @"recent": @[],

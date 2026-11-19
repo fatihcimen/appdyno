@@ -107,8 +107,17 @@
   [_view pressButton:name];
 }
 
+/// Command and an arrow move the caret of a field a person types in, and a menu's keys go before the field's: while one
+/// has the keyboard, the device's turn and volume on those keys wait, and the field has them.
+static BOOL caretKey(id<NSValidatedUserInterfaceItem> item, NSWindow *window) {
+  NSString *key = [(id)item isKindOfClass:NSMenuItem.class] ? ((NSMenuItem *)item).keyEquivalent : @"";
+  unichar c = key.length == 1 ? [key characterAtIndex:0] : 0;
+  return c >= NSUpArrowFunctionKey && c <= NSRightArrowFunctionKey && [window.firstResponder isKindOfClass:NSText.class];
+}
+
 - (BOOL)validateUserInterfaceItem:(id<NSValidatedUserInterfaceItem>)item {
   if (item.action != @selector(control:)) return YES;
+  if (caretKey(item, _window)) return NO;
   id object = [(id)item respondsToSelector:@selector(representedObject)] ? [(id)item representedObject] : nil;
   if ([object isEqual:@"frame"]) [(NSMenuItem *)item setState:_frame.showsFrame ? NSControlStateValueOn : NSControlStateValueOff];
   if ([object isEqual:@"inspector"]) [(NSMenuItem *)item setState:self.inspecting ? NSControlStateValueOn : NSControlStateValueOff];
