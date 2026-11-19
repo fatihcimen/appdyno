@@ -157,17 +157,20 @@ describe("an iPhone's app, to APNs", () => {
 });
 
 describe("an iPhone's push types", () => {
-  it('are refused, saying how, until a person sets APNs up; then go by APNs, but for a tap', async () => {
+  it("are refused, saying how, until a person sets APNs up; then go by APNs, but for a tap, which is a person's alone", async () => {
     const events = new PhoneEvents({ udid: 'U' } as Devicectl, new Map());
     const said = async () =>
       Object.fromEntries(
         (await events.pushRoutes()).map((r) => [r.type, 'route' in r ? r.route : r.why]),
       );
-    expect(new Set(Object.values(await said()))).toEqual(
+    const { tapped, ...others } = await said();
+    expect(new Set(Object.values(others))).toEqual(
       new Set([
         expect.stringContaining('once a person sets APNs up with `appdyno push setup apns`'),
       ]),
     );
+    // no setup makes a tap: it is not said to wait for one
+    expect(tapped).toContain('nothing taps a push on an iPhone but a person');
     const key = generateKeyPairSync('ec', { namedCurve: 'prime256v1' }).privateKey;
     keepApnsKey({
       key: key.export({ type: 'pkcs8', format: 'pem' }) as string,

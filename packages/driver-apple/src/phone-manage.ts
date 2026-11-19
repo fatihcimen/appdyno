@@ -319,10 +319,10 @@ export class PhoneEvents implements DeviceEvents {
       resolve(
         PUSH_TYPES.map(
           (type) =>
-            // APNs, once set up, takes every type but a tap
+            // APNs, once set up, takes every type but a tap, which no setup makes
             byApns.find((r) => r.type === type) ?? {
               type,
-              why: byApns.length === 0 ? PHONE_CANNOT.push : PHONE_CANNOT.tapped,
+              why: type === 'tapped' ? PHONE_CANNOT.tapped : PHONE_CANNOT.push,
             },
         ),
       );
