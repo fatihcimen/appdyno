@@ -293,7 +293,40 @@ static void checkAnew(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSDi
   MVCheck(@"close: a window with no capture closes at once, as its own delegate is asked", [(id<NSWindowDelegate>)window.nsWindow.delegate windowShouldClose:window.nsWindow] && !window.nsWindow.attachedSheet, nil);
 }
 
+/// The hub closed, or the app quit, while the device in it holds a capture its window started with an agent's rule on it:
+/// asked first, as a window of its own is, with a place standing in the device's stead too.
+static void checkHubCloses(void) {
+  MVHub *hub = [[MVHub alloc] initWithShow:MVShowBehind poses:NO];
+  [hub show:@{@"devices": @[@{@"id": @"s", @"serial": @"s", @"kind": @"simulator", @"state": @"running", @"name": @"S"}]}];
+  MVWindow *room = [[MVWindow alloc] initInRoom:hub.room];
+  room.behind = YES;
+  [room configure:@{@"title": @"s",
+                    @"look": @{@"controls": @[@"home"]}}];
+  [room useToolbar];
+  [room showPane:MVPaneNetwork];
+  MVNetworkPane *pane = room.inspector.network;
+  NSMutableArray<NSDictionary *> *sent = [NSMutableArray array];
+  pane.onSend = ^(NSDictionary *message) {
+    [sent addObject:message];
+  };
+  [pane show:capture(@[], @{@"rules": @[@{@"rule": @"\"a.test/pay\" status=503",
+                                          @"id": @"aa1111",
+                                          @"hits": @0,
+                                          @"by": @"Acme Agent"}]})];
+  NSWindow *window = hub.room.window;
+  BOOL closes = [(id<NSWindowDelegate>)hub windowShouldClose:window];
+  NSArray<NSString *> *asked = MVSheetSays(room, NSAlertThirdButtonReturn, nil);
+  [hub goTo:@"Tools"];
+  BOOL quits = MVCapturesClose(window);
+  NSArray<NSString *> *quitting = MVSheetSays(room, NSAlertThirdButtonReturn, nil);
+  MVCheck(@"close: the hub closed, or the app quit, asks before it ends an agent's rule on the window's capture, Tools standing or not, and Cancel keeps all", !closes && !quits && [asked containsObject:@"Stops 1 rule. Save HAR first?"] && [quitting isEqual:asked] && ![[sent valueForKey:@"name"] containsObject:@"networkStop"], [NSString stringWithFormat:@"%d %d %@ / %@", closes, quits, [asked componentsJoinedByString:@" | "], [quitting componentsJoinedByString:@" | "]]);
+  [pane show:capture(@[], @{})];
+  MVCheck(@"close: and with nothing another made on it, the hub closes at once", [(id<NSWindowDelegate>)hub windowShouldClose:window] && MVCapturesClose(window), nil);
+  [window orderOut:nil];
+}
+
 void MVCheckNetworkShared(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent) {
+  checkHubCloses();
   checkMakers(window, pane);
   checkWhole(window, pane, sent);
   checkByTime(window, pane);

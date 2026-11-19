@@ -353,6 +353,8 @@ NSSearchField *MVNetworkMessagesFind(id target, SEL action);
 /// Whether the window may close now: no, while it asks first, where closing ends a capture it started that holds what it did not make.
 - (BOOL)closes;
 @end
+/// The same of every Network pane in a window, as it closes or the app quits: no, while one asks first.
+BOOL MVCapturesClose(NSWindow *window);
 
 /// What `audit` finds on the screen shown, by kind; one chosen is marked on the device's picture.
 @interface MVAuditPane : NSView <MVWatches>

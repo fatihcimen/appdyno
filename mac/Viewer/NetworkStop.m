@@ -31,6 +31,19 @@ static NSString *const kSheet = @"networkStop";
   return NO;
 }
 
+// shortcut: the panes standing in the window, which in the hub are the device's that has the Inspector; a second device
+// beside it, or one not chosen now, ends its capture unasked. Ask each stage's pane if a person meets that.
+BOOL MVCapturesClose(NSWindow *window) {
+  NSMutableArray<NSView *> *under = [NSMutableArray arrayWithObject:window.contentView.superview ?: NSView.new];
+  while (under.count) {
+    NSView *view = under.lastObject;
+    [under removeLastObject];
+    if ([view isKindOfClass:MVNetworkPane.class] && ![(MVNetworkPane *)view closes]) return NO;
+    [under addObjectsFromArray:view.subviews];
+  }
+  return YES;
+}
+
 /// Asked where a stop ends rules, a speed or another's capture, and on a window that closes; otherwise stopped at once.
 - (void)ask:(BOOL)closing {
   NSString *ends = self.ends;
