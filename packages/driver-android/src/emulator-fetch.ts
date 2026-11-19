@@ -70,7 +70,7 @@ export const fetchedEmulator = () => join(fetchedSdk(), 'emulator/emulator');
 export const fetchable = (): (typeof EMULATOR_FETCH)[string] | undefined => EMULATOR_FETCH[build()];
 
 /** The one model an AVD is written for here, with the screen Android Studio gives it. */
-const PIXEL = { id: 'pixel_7', name: 'Pixel 7', width: 1080, height: 2400, density: 420 };
+export const PIXEL = { id: 'pixel_7', name: 'Pixel 7', width: 1080, height: 2400, density: 420 };
 
 /** An image by its id, as a list of them reads: `system-images;android-36;google_apis;arm64-v8a` is API 36, google apis. */
 export const systemName = (id: string) => {

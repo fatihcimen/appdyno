@@ -227,6 +227,48 @@ describe('an emulator on a Mac with no SDK', () => {
   });
 });
 
+describe('an emulator of an SDK already here', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+  });
+
+  it('is a Pixel 7 of its newest image, written with no Java where avdmanager cannot run, and nothing is fetched', async () => {
+    const sdk = mkdtempSync(join(tmpdir(), 'appdyno-sdk-'));
+    const avds = mkdtempSync(join(tmpdir(), 'appdyno-avd-'));
+    const files = {
+      'emulator/emulator': '#!/bin/sh\n',
+      // as on a Mac whose Android Studio keeps its Java to itself
+      'cmdline-tools/latest/bin/avdmanager':
+        '#!/bin/sh\necho "Unable to locate a Java Runtime" >&2\nexit 1\n',
+      'system-images/android-37.0/google_apis/arm64-v8a/system.img': '',
+      'system-images/android-36/google_apis/arm64-v8a/system.img': '',
+      'system-images/android-9/default/arm64-v8a/system.img': '',
+    };
+    for (const [name, text] of Object.entries(files)) {
+      mkdirSync(join(sdk, name, '..'), { recursive: true });
+      writeFileSync(join(sdk, name), text, { mode: 0o755 });
+    }
+    vi.stubEnv('ANDROID_HOME', sdk);
+    vi.stubEnv('ANDROID_AVD_HOME', avds);
+    vi.stubEnv('APPDYNO_TOOLS_DIR', mkdtempSync(join(tmpdir(), 'appdyno-tools-')));
+    vi.stubEnv('ADB', '/usr/bin/true');
+    vi.stubGlobal('fetch', () => Promise.reject(new Error('nothing is fetched')));
+    const emulators = new AndroidEmulators(adb);
+    const made = await emulators.catalog();
+    expect(made?.systems.map((s) => [s.id.split(';')[1], s.fetch])).toEqual([
+      ['android-9', undefined],
+      ['android-36', undefined],
+      ['android-37.0', undefined],
+    ]);
+    const system = 'system-images;android-37.0;google_apis;arm64-v8a';
+    expect(await emulators.create({ name: '', model: 'pixel_7', system })).toBe('appdyno_pixel_7');
+    expect(readFileSync(join(avds, 'appdyno_pixel_7.avd/config.ini'), 'utf8')).toContain(
+      `image.sysdir.1=${join(sdk, 'system-images/android-37.0/google_apis/arm64-v8a')}/\n`,
+    );
+  });
+});
+
 describe('an emulator on a host appdyno fetches none for', () => {
   it('is said missing, with Android Studio, as before', async () => {
     vi.stubEnv('ANDROID_HOME', mkdtempSync(join(tmpdir(), 'appdyno-nosdk-')));

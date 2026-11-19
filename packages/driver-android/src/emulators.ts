@@ -18,6 +18,7 @@ import {
   fetchable,
   fetchedEmulator,
   fetchedSdk,
+  PIXEL,
   systemName,
   writtenAvd,
   writtenCatalog,
@@ -107,14 +108,13 @@ function sdkImages() {
   if (!existsSync(root)) return [];
   const under = (...path: string[]) =>
     readdirSync(join(root, ...path)).filter((f) => !f.startsWith('.'));
-  return under().flatMap((api) =>
-    under(api).flatMap((tag) =>
-      under(api, tag).map((abi) => {
-        const id = `system-images;${api};${tag};${abi}`;
-        return { id, name: systemName(id) };
-      }),
-    ),
+  // the newest last, as a list of them reads and a new one is made of: android-37.0 after android-36
+  const ids = under().flatMap((api) =>
+    under(api).flatMap((tag) => under(api, tag).map((abi) => `system-images;${api};${tag};${abi}`)),
   );
+  return ids
+    .sort((a, b) => a.localeCompare(b, 'en', { numeric: true }))
+    .map((id) => ({ id, name: systemName(id) }));
 }
 
 /** The hardware profile an AVD was made from, as people name it. */
@@ -145,9 +145,14 @@ export class AndroidEmulators implements VirtualDevices {
   /** By avdmanager's own lists; where it is missing or has no image, what an AVD written here is made of. */
   async catalog(): Promise<VirtualCatalog | undefined> {
     const systems = sdkImages();
-    if (!existsSync(avdmanager()) || systems.length === 0)
-      return writtenCatalog(sdkDir(), emulatorBin(), systems);
-    const { stdout } = await run(avdmanager(), ['list', 'device', '-c'], { timeout: 60_000 });
+    const written = () => writtenCatalog(sdkDir(), emulatorBin(), systems);
+    if (!existsSync(avdmanager()) || systems.length === 0) return written();
+    // avdmanager runs on Java, which a Mac with Android Studio need not have on its own
+    const listed = await run(avdmanager(), ['list', 'device', '-c'], { timeout: 60_000 }).catch(
+      () => undefined,
+    );
+    if (!listed) return written();
+    const { stdout } = listed;
     const models = stdout
       .split(/\r?\n/)
       .filter((id) => PROFILE.test(id))
@@ -156,8 +161,8 @@ export class AndroidEmulators implements VirtualDevices {
   }
 
   /**
-   * `avdmanager` asks whether a custom hardware profile is wanted, and is told no. Where it is missing, or the image is
-   * not the SDK's, the AVD is written here. No name: the first `appdyno_<model>` free.
+   * `avdmanager` asks whether a custom hardware profile is wanted, and is told no. A Pixel 7, or one where avdmanager is
+   * missing or the image is not the SDK's, is written here, with no Java. No name: the first `appdyno_<model>` free.
    */
   async create({ name, model, system, fetch }: NewDevice) {
     let avd = name || `appdyno_${model}`;
@@ -165,7 +170,8 @@ export class AndroidEmulators implements VirtualDevices {
       avd = `appdyno_${model}_${String(i)}`;
     if (!AVD_NAME.test(avd))
       throw new DeviceError('INVALID_ARGUMENT', `an emulator's name has no spaces: ${avd}`);
-    if (!existsSync(avdmanager()) || !existsSync(join(sdkDir(), ...system.split(';'))))
+    const own = existsSync(join(sdkDir(), ...system.split(';')));
+    if (model === PIXEL.id || !existsSync(avdmanager()) || !own)
       return writtenAvd(sdkDir(), emulatorBin(), avdDir(), {
         name: avd,
         model,
