@@ -1,7 +1,10 @@
 import { must } from '@appdyno/core';
-import { onHost } from '@appdyno/testing/fake-host.js';
+import { asHost, onHost } from '@appdyno/testing/fake-host.js';
 import { describe, expect, it, vi } from 'vitest';
 import { pairCommand } from '../src/pair.js';
+
+// an iPhone pairs with a Mac: this file holds what a Mac does, on any host
+asHost('darwin');
 
 const fake = (seen: { serial: string }[][]) => {
   const said: string[] = [];

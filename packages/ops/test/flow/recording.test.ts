@@ -3,12 +3,16 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { must, type AppManager } from '@appdyno/core';
 import { parseFlow } from '@appdyno/flows';
+import { asHost } from '@appdyno/testing/fake-host.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import { flowRecorder } from '../../src/flow/recorder.js';
 import { ACT, defineOp, reply } from '../../src/index.js';
 import { FakeDevice, WithKeyboard } from '@appdyno/testing/fake-device.js';
 import { callerOf, SECRET, flowHelpers } from './harness.js';
+
+// a window and a person are a Mac's: this file holds what a Mac does, on any host
+asHost('darwin');
 
 describe('flows', () => {
   let dir: string;

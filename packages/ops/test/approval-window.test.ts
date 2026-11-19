@@ -20,7 +20,10 @@ import { APPROVAL_MS } from '../src/mirror/approval-window.js';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
 import { checkedOps, linkedClient, REVISIONS } from '@appdyno/testing/calls.js';
 import { fakeTimed } from '@appdyno/testing/fake-time.js';
-import { onHost } from '@appdyno/testing/fake-host.js';
+import { asHost, onHost } from '@appdyno/testing/fake-host.js';
+
+// the window is a Mac's: this file holds what a Mac does, on any host
+asHost('darwin');
 
 /** A device whose data a clear loses, on a server a client started here: `alert` is how it reaches the person. */
 function onDevice(

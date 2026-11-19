@@ -1,5 +1,6 @@
 import { must, type DeviceProvider } from '@appdyno/core';
 import { DeviceError, type Tree } from '@appdyno/protocol';
+import { asHost } from '@appdyno/testing/fake-host.js';
 import { describe, expect, it, vi } from 'vitest';
 import { ServerContext } from '../../src/context.js';
 import { DEFAULT_POLICY, type Policy } from '../../src/policy.js';
@@ -9,6 +10,9 @@ import { FakeDevice } from '@appdyno/testing/fake-device.js';
 import { LACKS } from '@appdyno/testing/fake-measures.js';
 import { linkedClient } from '@appdyno/testing/calls.js';
 import { type Result, connect, refOf } from './shared.js';
+
+// iOS is a Mac's: this file holds what a Mac does with its fakes, on any host
+asHost('darwin');
 
 // a virtual device's numbers are noisy under host load: these answers must not depend on this Mac's
 vi.mock('node:os', async (original) => ({

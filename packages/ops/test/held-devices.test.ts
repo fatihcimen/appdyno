@@ -1,12 +1,16 @@
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { asHost } from '@appdyno/testing/fake-host.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { inCall, must, noteOnDevice, type DeviceProvider } from '@appdyno/core';
 import { DEFAULT_POLICY, holder, opsFor, ServerContext, type Policy } from '../src/index.js';
 import { checkedOps, opCaller } from '@appdyno/testing/calls.js';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
 import { fakeTimed } from '@appdyno/testing/fake-time.js';
+
+// an iOS device is held as on a Mac, by its fakes, on any host
+asHost('darwin');
 
 // claims of their own: another test's devices are not this one's
 beforeEach(() => {

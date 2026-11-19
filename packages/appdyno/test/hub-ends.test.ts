@@ -2,6 +2,7 @@ import { spawn } from 'node:child_process';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { hostCan } from '@appdyno/core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { STOP_MS } from '../src/lifetime.js';
 import { childFile } from './child-file.js';
@@ -12,7 +13,8 @@ const hub = join(dir, 'hub.mjs');
 beforeAll(() => childFile('test/hub-ends.child.ts', hub));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
-describe('a hub whose window has closed', () => {
+// the hub is a Mac's, and this is a process of its own
+describe.runIf(hostCan('hub'))('a hub whose window has closed', () => {
   it('ends, whatever it started is still under way', async () => {
     const child = spawn(process.execPath, [hub], { stdio: ['ignore', 'pipe', 'inherit'] });
     let said = '';
