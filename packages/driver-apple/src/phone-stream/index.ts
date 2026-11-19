@@ -1,3 +1,5 @@
+import { existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { Worker } from 'node:worker_threads';
 import type { InputEvent, LiveSample, MirrorQuality } from '@appdyno/core';
 import type {
@@ -164,13 +166,25 @@ async function processes(udid: string): Promise<PhoneProcess[]> {
   }
 }
 
+/**
+ * The stream's thread, beside this file once built. A run from the TypeScript sources, as a test of the hub's is, has
+ * none beside it and takes the build's own: without it a phone's picture stopped as it started there, and so did tests.
+ */
+export function streamThread(
+  here = import.meta.url,
+  has = (url: URL) => existsSync(fileURLToPath(url)),
+) {
+  const beside = new URL('./worker.js', here);
+  return has(beside) ? beside : new URL('../../dist/phone-stream/worker.js', here);
+}
+
 function start(
   udid: string,
   options: { quality: MirrorQuality; wifi?: boolean },
   onEvent: (e: PhoneStreamEvent) => void,
 ): PhoneStreamHandle {
   const word = captureWord(udid);
-  const worker = new Worker(new URL('./worker.js', import.meta.url), {
+  const worker = new Worker(streamThread(), {
     workerData: { udid, quality: options.quality, wifi: options.wifi === true, word },
     // the pipe's descriptor is the socket's to close: a thread that also closed it as it ended took the same number
     // from whatever had it by then, a new viewer's output as seen

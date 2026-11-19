@@ -21,8 +21,8 @@ import { untilWithin } from './until.js';
 /**
  * The hub as one window, on devices we hold (APPDYNO_HUB_DEVICES=A,B; never a default, and only those are listed): its
  * real window kept off every screen, with the device chosen live in it. APPDYNO_SHOTS names a folder for pictures,
- * APPDYNO_HUB_LOOK and APPDYNO_HUB_LANGUAGE how they look. An iPhone cannot stand here: its stream's thread starts only
- * from built files, and this runs from sources. The panes' check drives the fixture, installed on the device.
+ * APPDYNO_HUB_LOOK and APPDYNO_HUB_LANGUAGE how they look. An iPhone stands here once `pnpm build` made its stream's
+ * thread, which a run from the sources takes from the build. The panes' check drives the fixture, installed on the device.
  */
 const serials = process.env.APPDYNO_HUB_DEVICES?.split(',') ?? [];
 const LIVE_MS = 180_000;
