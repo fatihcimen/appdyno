@@ -54,23 +54,35 @@ enum { kBooted = 3 };
 }
 
 - (void)start {
-  dispatch_async(dispatch_get_main_queue(), ^{
-    [self attachOnMain];
+  // CoreSimulator is loaded and its service asked for the device off the main thread: the first load and the service's
+  // answer held a room's window for a tenth of a second as it opened
+  dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
+    NSString *why = nil;
+    id device = [self deviceFound:&why];
+    dispatch_async(dispatch_get_main_queue(), ^{
+      [self attachOnMain:device why:why];
+    });
   });
 }
 
-- (void)attachOnMain {
-  if (_stopped) return;
+/// The booted simulator the options name, or why there is none.
+- (id<MVSimulator>)deviceFound:(NSString **)why {
   dlopen(kCoreSimulator, RTLD_NOW);
   Class contextClass = objc_getClass("SimServiceContext");
-  if (!contextClass) return [self lost:@"CoreSimulator is missing"];
+  *why = contextClass ? @"simulator-off" : @"CoreSimulator is missing";
+  if (!contextClass) return nil;
   NSError *error = nil;
   id<MVSimulator> context = [(id<MVSimulator>)contextClass sharedServiceContextForDeveloperDir:_options[@"developerDir"] error:&error];
   id<MVSimulator> set = [context defaultDeviceSetWithError:&error];
   NSUUID *udid = [[NSUUID alloc] initWithUUIDString:_options[@"udid"] ?: @""];
-  _device = udid ? set.devicesByUDID[udid] : nil;
-  if (!_device) return [self lost:@"simulator-off"];
-  if (_device.state != kBooted) return [self lost:@"simulator-off"];
+  id<MVSimulator> device = udid ? set.devicesByUDID[udid] : nil;
+  return device.state == kBooted ? device : nil;
+}
+
+- (void)attachOnMain:(id<MVSimulator>)device why:(NSString *)why {
+  if (_stopped) return;
+  if (!device) return [self lost:why];
+  _device = device;
   [self watchState];
   __weak MVSourceSurface *weak = self;
   id<MVSimulator> io = _device.io;
