@@ -40,7 +40,7 @@ async function connect(serial: string, words: string[], person: Person = {}) {
     await new Promise((r) => setTimeout(r, 50));
     return alert.mock.calls.map(([line]) => String(line));
   };
-  return { read, said, alert };
+  return { read, said, alert, device };
 }
 
 afterEach(() => {
@@ -101,6 +101,18 @@ describe('a device that waits for a person', () => {
     expect(await off.read()).toContain('needs a person: Face ID. ask_person asks yours, and waits');
     expect(await off.said()).toEqual([]);
     expect(deviceNotice('off')).toBeUndefined();
+  });
+
+  it('is told within 2 s of the answer where the device cannot say its name soon', async () => {
+    const { read, alert, device } = await connect('slow', ['Face ID']);
+    device.hardware = () => new Promise(() => undefined);
+    const from = Date.now();
+    await read();
+    await vi.waitFor(() => expect(alert).toHaveBeenCalledWith('Fake Phone waits for Face ID'), {
+      timeout: 2_000,
+      interval: 50,
+    });
+    expect(Date.now() - from).toBeLessThan(2_000);
   });
 
   it('says nothing of ordinary words', async () => {

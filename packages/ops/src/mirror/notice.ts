@@ -1,5 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { join } from 'node:path';
+import { setTimeout as sleep } from 'node:timers/promises';
 import { deviceStateFile, readState, stateDir, writeState, type Device } from '@appdyno/core';
 import { z } from 'zod';
 import type { ServerContext } from '../context.js';
@@ -8,6 +9,9 @@ import { HANDOFF } from './handoff.js';
 
 /** The same prompt seen again within this long of its last sight says nothing: once a prompt, not once a read. */
 export const ONCE_MS = 60_000;
+
+/** How long a notification waits for the device's name, a call of its own: the person is told within 2 s of the answer. */
+const NAME_MS = 1_000;
 
 const Notice = z.object({
   id: z.string(),
@@ -51,11 +55,11 @@ export function noticePerson(ctx: ServerContext, device: Device, what: string) {
   }
   const alert = ctx.person.alertPerson;
   if (again || !alert || liveMirror(device.serial)) return;
-  // as a person names it, iPhone 17 Pro and not its id
-  void device
-    .hardware()
-    .catch(() => undefined)
-    .then((hw) =>
-      alert(`${hw?.name ?? hw?.model ?? device.hello?.model ?? device.serial} waits for ${what}`),
-    );
+  // as a person names it, iPhone 17 Pro and not its id, where the device says so in time; else by what its agent said
+  void Promise.race([
+    device.hardware().catch(() => undefined),
+    sleep(NAME_MS, undefined, { ref: false }),
+  ]).then((hw) =>
+    alert(`${hw?.name ?? hw?.model ?? device.hello?.model ?? device.serial} waits for ${what}`),
+  );
 }
