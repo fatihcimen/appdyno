@@ -18,6 +18,8 @@ tap id=search_text_view
 type "Istanbul" id=search_src_text
 # the first result, by its Compose test tag, which the agent reads as an id
 tap id=search_list0
+# the first article's tip of how its toolbar is customized stands over the page until it is answered
+tap text="Got it"
 wait_for id=page_web_view timeoutMs=15000
 swipe up
 swipe up
