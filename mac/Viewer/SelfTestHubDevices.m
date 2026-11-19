@@ -97,6 +97,20 @@ static void checkSections(void) {
   [other poke:@{@"id": @"pixel"}];
   [other show:@{@"devices": @[device(@"up", @"simulator", @"running"), @{@"id": @"emulator-5554", @"serial": @"emulator-5554", @"kind": @"emulator", @"state": @"running", @"name": @"pixel"}]}];
   MVCheck(@"devices: an emulator chosen as it started stays chosen under its serial", [other.chosen isEqual:@"emulator-5554"], other.chosen);
+  // one chosen by a message, under the fold of a long list, is brought into view
+  NSMutableArray *many = [NSMutableArray array];
+  for (int i = 0; i < 26; i++) [many addObject:device([NSString stringWithFormat:@"sim%d", i], @"simulator", @"stopped")];
+  [many addObject:device(@"far", @"emulator", @"stopped")];
+  MVHub *tall = [[MVHub alloc] initWithShow:MVShowBehind poses:NO];
+  [tall show:@{@"devices": many}];
+  [tall.room.window layoutIfNeeded];
+  NSTableView *table = [[tall valueForKey:@"_list"] valueForKey:@"_table"];
+  NSRect far = [table rectOfRow:(NSInteger)[tall.rowTitles indexOfObject:@"far"]];
+  BOOL under = !NSContainsRect(table.visibleRect, far);
+  [tall poke:@{@"id": @"far"}];
+  MVPump(0.3);
+  far = [table rectOfRow:(NSInteger)[tall.rowTitles indexOfObject:@"far"]];
+  MVCheck(@"devices: one chosen by a message under the fold of a long list is brought into view", under && [((MVList *)[tall valueForKey:@"_list"]).selected.title isEqual:@"far"] && NSContainsRect(table.visibleRect, far), [NSString stringWithFormat:@"%@ in %@", NSStringFromRect(far), NSStringFromRect(table.visibleRect)]);
 }
 
 static NSDictionary *catalog(void) {

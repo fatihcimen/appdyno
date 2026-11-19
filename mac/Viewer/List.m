@@ -69,7 +69,10 @@ static NSString *identityOf(MVRow *row);
 }
 @end
 
-@implementation MVList
+@implementation MVList {
+  /// The row last chosen, by a click, a key or a message: one chosen anew is brought into view.
+  NSString *_chosenKey;
+}
 
 @synthesize rows = _rows;
 
@@ -207,10 +210,18 @@ static NSString *looksOf(MVRow *row) {
 }
 
 - (void)selectKey:(nullable NSString *)key {
-  if (!key) return [_table deselectAll:nil];
-  [_rows enumerateObjectsUsingBlock:^(MVRow *row, NSUInteger at, __unused BOOL *stop) {
-    if (!row.header && [row.key isEqual:key]) [self->_table selectRowIndexes:[NSIndexSet indexSetWithIndex:at] byExtendingSelection:NO];
+  if (!key) {
+    _chosenKey = nil;
+    return [_table deselectAll:nil];
+  }
+  NSUInteger at = [_rows indexOfObjectPassingTest:^BOOL(MVRow *row, __unused NSUInteger i, __unused BOOL *stop) {
+    return !row.header && [row.key isEqual:key];
   }];
+  if (at == NSNotFound) return;
+  [_table selectRowIndexes:[NSIndexSet indexSetWithIndex:at] byExtendingSelection:NO];
+  // one chosen by a message may stand under the fold; one chosen before is left where a person scrolled
+  if (![key isEqual:_chosenKey]) [_table scrollRowToVisible:(NSInteger)at];
+  _chosenKey = key;
 }
 
 - (void)setRowMenu:(nullable NSMenu *)menu {
