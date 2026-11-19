@@ -24,6 +24,7 @@ const NAMED = [
   'APPDYNO_HUB_DEVICES',
   'APPDYNO_NETPANE_SIM',
   'APPDYNO_PAIR',
+  'APPDYNO_SEVERAL',
 ];
 
 export const devicesOfRun = (env: Record<string, string | undefined> = process.env) => [
