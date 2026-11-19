@@ -106,7 +106,7 @@ function ownVersion() {
 }
 
 /** The context a program's calls go through, of its options: the program is the person's own, as a command line is. */
-export function contextOf(options: ConnectOptions) {
+export function contextOf(options: Omit<ConnectOptions, 'devices'>) {
   const version = ownVersion();
   const { device, app, share = process.env.APPDYNO_SHARE === '1' } = options;
   return new ServerContext(

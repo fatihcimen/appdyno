@@ -201,6 +201,7 @@ try {
       'dist/main.js',
       'dist/index.js',
       'dist/index.d.ts',
+      'dist/replay-types.d.ts',
       'dist/device.js',
       'dist/device.d.ts',
       'dist/device-types.d.ts',

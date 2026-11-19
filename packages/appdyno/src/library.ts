@@ -1,6 +1,7 @@
 import {
   argumentsFor,
   envValues,
+  heldDevices,
   flowFiles,
   flowsFor,
   flowsTagged,
@@ -14,8 +15,13 @@ import {
   shardOf,
   ToolError,
 } from '@appdyno/ops';
+import { must } from '@appdyno/core';
 import { contextOf } from './allow.js';
 import type { Device } from './device-types.js';
+import { holdingOf } from './library-held.js';
+import type { ReplayOptions, ReplayResult, StopSignal } from './replay-types.js';
+
+export type * from './replay-types.js';
 
 /**
  * Each tool's arguments and what it answers, by its name. The build writes this out from the tools' own schemas:
@@ -35,6 +41,12 @@ export type ConnectOptions = {
    * in line. With none, the only one connected.
    */
   device?: string;
+  /**
+   * Devices held beside it, each by a short name of the program's, as `{ ios: udid, android: serial }`: a serial or a pool
+   * name each, held at the first call, the first of them the default where `device` names none. `other(name)` drives
+   * one, and a tool's `device` names one, as it does a server's held device.
+   */
+  devices?: Record<string, string>;
   /** The app the tools act on, where a call names none. */
   app?: string;
   /** Devices it may drive; with none, any. */
@@ -166,36 +178,6 @@ const told = <R extends { passed: boolean; teardown?: { ok: boolean }; cleanup?:
 /** What a refused call throws. `dispatched`: whether its touch went out, where it had one. */
 export type Refusal = Error & { code: ErrorCode; hint?: string; dispatched?: boolean | 'unknown' };
 
-/** One step of a replay, before its action and after the screen settled. */
-export type StepEvent =
-  | { phase: 'before'; n: number; total: number; step: { action: string; line: number } }
-  | {
-      phase: 'after';
-      n: number;
-      total: number;
-      step: { action: string; line: number };
-      /** `step`: its line of the file, never a value. `ms`: all of the step. */
-      result: { step: string; ms: number; settledMs?: number };
-    };
-
-/** An `AbortSignal`, by what a call needs of it: these types stand without a library that declares one. */
-export type StopSignal = {
-  readonly aborted: boolean;
-  addEventListener(type: 'abort', listener: () => void): void;
-};
-
-export type ReplayOptions = {
-  /** The step to begin at, from 1. */
-  from?: number;
-  params?: Record<string, string>;
-  /** Around each step's action, awaited. A throw ends the run with its error. */
-  onStep?: (e: StepEvent) => void | Promise<void>;
-  /** Where a failure leaves its screenshot and tree. */
-  evidence?: string;
-  /** Stops the run as it stops a call: `dispatched` is `true` once a step's action was done. */
-  signal?: StopSignal;
-};
-
 /** What a call takes beside its arguments. */
 export type CallOptions = {
   /**
@@ -210,48 +192,6 @@ export type CallOptions = {
   raw?: boolean;
 };
 
-/** A step of a replay that ran to its end. `skipped`: why it did not run, where it is another platform's. */
-export type ReplayStep = {
-  n: number;
-  step: string;
-  ms: number;
-  settledMs?: number;
-  skipped?: string;
-};
-
-/** A step that failed. `phase`: of the setup or of the teardown; none: of the flow's own steps. */
-export type ReplayFailure = {
-  n: number;
-  step: string;
-  message: string;
-  code?: string;
-  hint?: string;
-  phase?: 'setup' | 'teardown';
-};
-
-export type ReplayResult = {
-  /** The setup and the flow's own steps passed, and the teardown cleaned up: a run a next one can start after. */
-  passed: boolean;
-  /**
-   * The teardown failed, so the next run starts from what it left. Where the flow's own steps passed, this is all
-   * that keeps `passed` false, and `failure` is absent: `teardown.failed` says why.
-   */
-  teardownFailed?: true;
-  /** The flow's own steps that ran to their end. */
-  steps: ReplayStep[];
-  /** The setup's, where the flow has one. */
-  setup?: ReplayStep[];
-  /** The first failure of the setup or of the flow's own steps, which ended them. */
-  failure?: ReplayFailure;
-  /** What the teardown did, where the flow has one: every step of it ran, and each that failed is here. */
-  teardown?: { ok: boolean; steps: ReplayStep[]; failed: ReplayFailure[] };
-  /**
-   * What the replay could not clean up after its steps, a line each, as the mock rules they added: `passed` is then
-   * false, as the next run starts from what it left.
-   */
-  cleanup?: string[];
-};
-
 export type Appdyno = {
   /** A tool of the MCP server, by its name. A refusal throws: see `Refusal`. */
   tool<N extends ToolName>(
@@ -259,13 +199,21 @@ export type Appdyno = {
     args: Tools[N]['args'],
     options?: CallOptions,
   ): Promise<Answer<N>>;
-  /** Runs a flow file on this device. */
+  /** Runs a flow file on this device, or on each of `devices` at the same time. */
   replay(file: string, options?: ReplayOptions): Promise<ReplayResult>;
+  /** A device held beside the default by its name in `devices`, or a held device's serial: the default stays the default. */
+  other(name: string): OtherDevice;
   /**
    * Puts back what it changed on the device, and lets it go. `cleanup`: what it could not put back, a line each, also
    * written to stderr; it does not reject for them.
    */
   close(): Promise<{ cleanup: string[] }>;
+};
+
+/** A device `connect` holds beside its default: its tools and a flow on it, as the default's are. */
+export type OtherDevice = {
+  tool: Appdyno['tool'];
+  replay(file: string, options?: Omit<ReplayOptions, 'devices'>): Promise<ReplayResult>;
 };
 
 /** `run` as a call that `signal` stops, the way a client's cancel stops a server's: one stopped before it began does nothing. */
@@ -281,45 +229,86 @@ export function connect(options: ConnectOptions = {}): Appdyno {
   const ctx = contextOf(options);
   const ops = opsFor(ctx);
   const flows = flowsFor(ctx);
+  const ready = holdingOf(ctx, options.devices);
+  const tool: Appdyno['tool'] = async (name, args, { signal, raw } = {}) => {
+    const op = ops[name];
+    if (!op) throw new ToolError(`no tool ${name}`, 'INVALID_ARGUMENT', renamedHint(name));
+    await ready();
+    const { blocks, data, nodes } = await stoppedBy(signal, name, async () => {
+      const answer = await op.handler(argumentsFor(op, args));
+      return { ...answer, ...(raw && { nodes: await rawNodes(ctx) }) };
+    });
+    return {
+      text: blocks.flatMap((b) => (b.type === 'text' ? [b.text] : [])).join('\n'),
+      images: blocks.flatMap((b) => (b.type === 'image' ? [b] : [])),
+      data,
+      ...(nodes && { nodes }),
+    };
+  };
+  const replayOne = async (
+    file: string,
+    { signal, ...o }: ReplayOptions = {},
+  ): Promise<ReplayResult> => {
+    await ready();
+    if (!signal) return told(await flows.replay(file, o));
+    const seen = { before: 0, after: 0 };
+    const stopped = () => {
+      const refusal = givenUp(file);
+      // a step that was done touched the screen, and one that had begun may have
+      refusal.dispatched = seen.after > 0 || (seen.before > 0 && 'unknown');
+      return refusal;
+    };
+    const run = await stoppedBy(signal, file, () =>
+      flows.replay(file, {
+        ...o,
+        // every step's action, a setup's too: one done touched the device, one begun may have
+        progress: (at) => {
+          seen[at]++;
+        },
+      }),
+    ).catch((e: unknown) => {
+      throw signal.aborted && (e as Refusal).code === 'CANCELLED' ? stopped() : e;
+    });
+    // a step its signal stopped is no failure of the flow
+    if (signal.aborted && run.failure?.code === 'CANCELLED') throw stopped();
+    return told(run);
+  };
+  /** `fn` on the held device `name`: all it calls finds that device's session. */
+  const on = <T>(name: string, fn: () => Promise<T>) =>
+    ready().then(() => ctx.holdings.onDevice(name, fn));
+  /** A flow on each device at the same time, each one's run kept until all have ended: one result of them all. */
+  const replayEach = async (
+    file: string,
+    devices: string[],
+    o: ReplayOptions,
+  ): Promise<ReplayResult> => {
+    await ready();
+    const serials = heldDevices(ctx, devices, false);
+    const ends = await Promise.allSettled(serials.map((s) => on(s, () => replayOne(file, o))));
+    const runs = ends.map((e) => {
+      if (e.status === 'rejected') throw e.reason;
+      return e.value;
+    });
+    const failed = runs.findIndex((r) => r.failure);
+    const failure = runs[failed]?.failure;
+    return {
+      passed: runs.every((r) => r.passed),
+      steps: [],
+      ...(failure && {
+        failure: { ...failure, message: `${devices[failed] ?? ''}: ${failure.message}` },
+      }),
+      devices: Object.fromEntries(devices.map((d, k) => [d, must(runs[k], d)])),
+    };
+  };
+  const replay: Appdyno['replay'] = (file, { devices, ...o } = {}) =>
+    devices ? replayEach(file, devices, o) : replayOne(file, o);
   return {
-    async tool(name, args, { signal, raw } = {}) {
-      const op = ops[name];
-      if (!op) throw new ToolError(`no tool ${name}`, 'INVALID_ARGUMENT', renamedHint(name));
-      const { blocks, data, nodes } = await stoppedBy(signal, name, async () => {
-        const answer = await op.handler(argumentsFor(op, args));
-        return { ...answer, ...(raw && { nodes: await rawNodes(ctx) }) };
-      });
-      return {
-        text: blocks.flatMap((b) => (b.type === 'text' ? [b.text] : [])).join('\n'),
-        images: blocks.flatMap((b) => (b.type === 'image' ? [b] : [])),
-        data,
-        ...(nodes && { nodes }),
-      };
-    },
-    async replay(file, { signal, ...o } = {}) {
-      if (!signal) return told(await flows.replay(file, o));
-      const seen = { before: 0, after: 0 };
-      const stopped = () => {
-        const refusal = givenUp(file);
-        // a step that was done touched the screen, and one that had begun may have
-        refusal.dispatched = seen.after > 0 || (seen.before > 0 && 'unknown');
-        return refusal;
-      };
-      const run = await stoppedBy(signal, file, () =>
-        flows.replay(file, {
-          ...o,
-          // every step's action, a setup's too: one done touched the device, one begun may have
-          progress: (at) => {
-            seen[at]++;
-          },
-        }),
-      ).catch((e: unknown) => {
-        throw signal.aborted && (e as Refusal).code === 'CANCELLED' ? stopped() : e;
-      });
-      // a step its signal stopped is no failure of the flow
-      if (signal.aborted && run.failure?.code === 'CANCELLED') throw stopped();
-      return told(run);
-    },
+    tool,
+    replay,
+    other: (name) => ({
+      tool: (n, args, o) => on(name, () => tool(n, args, o)),
+      replay: (file, o) => on(name, () => replayOne(file, o)),
+    }),
     async close() {
       const cleanup = await ctx.end().catch((e: unknown) => [(e as Error).message]);
       ctx.close();
@@ -333,8 +322,8 @@ export function connect(options: ConnectOptions = {}): Appdyno {
 /** One test run, whole: what its `run.json` holds. The build writes it out from the record's own schema. */
 export type RunRecord = import('@appdyno/ops').RunRecord;
 
-/** What `runTests` takes: `connect`'s options but `device`, and what `appdyno test` takes as flags. */
-export type RunTestsOptions = Omit<ConnectOptions, 'device'> & {
+/** What `runTests` takes: `connect`'s options but its devices, and what `appdyno test` takes as flags. */
+export type RunTestsOptions = Omit<ConnectOptions, 'device' | 'devices'> & {
   /** `.flow` files, and folders whose files run in the order of their names. */
   files: string[];
   /** Each file runs on each of these in turn, a pool name as `connect` takes one; with none, on the only one connected. */

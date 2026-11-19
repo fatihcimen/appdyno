@@ -7,6 +7,7 @@ export {
   type CallOptions,
   type ConnectOptions,
   type ErrorCode,
+  type OtherDevice,
   type Policy,
   type PoolStatus,
   type Refusal,
