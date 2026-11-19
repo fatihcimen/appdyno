@@ -28,6 +28,7 @@ const OWN_GATE = [
   'hub.connect.sim.test.ts',
   'hub.connect.test.ts',
   'hub.driving.test.ts',
+  'hub.paths.test.ts',
   'hub.pool.test.ts',
   'hub.room.test.ts',
   'hub.shared.test.ts',
