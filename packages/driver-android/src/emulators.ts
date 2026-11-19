@@ -7,12 +7,21 @@ import {
   type NewDevice,
   type VirtualDevices,
   type Startable,
+  type VirtualCatalog,
   pause,
   run,
   studioSdk,
 } from '@appdyno/core';
 import { DeviceError } from '@appdyno/protocol';
 import type { Adb } from './adb.js';
+import {
+  fetchable,
+  fetchedEmulator,
+  fetchedSdk,
+  systemName,
+  writtenAvd,
+  writtenCatalog,
+} from './emulator-fetch.js';
 import { ON_DISK } from './settings.js';
 
 export const sdkDir = () => process.env.ANDROID_HOME ?? process.env.ANDROID_SDK_ROOT ?? studioSdk();
@@ -24,7 +33,11 @@ const BOOT_MS = 300_000;
 
 const AVD_NAME = /^[\w.-]+$/;
 export const avdmanager = () => join(sdkDir(), 'cmdline-tools/latest/bin/avdmanager');
-export const emulatorBin = () => join(sdkDir(), 'emulator/emulator');
+/** The SDK's emulator, or where it has none, the one appdyno fetched, once there is one. */
+export const emulatorBin = () => {
+  const own = join(sdkDir(), 'emulator/emulator');
+  return existsSync(own) || !existsSync(fetchedEmulator()) ? own : fetchedEmulator();
+};
 /** Of the many profiles `avdmanager` has, what a person making a phone or a tablet would pick. */
 const PROFILE = /^(pixel_|medium_|small_phone)/;
 const profileName = (id: string) =>
@@ -65,9 +78,13 @@ const freePort = () =>
 export const grpcArgs = (extra: string[], port: number) =>
   extra.includes('-grpc') ? [] : ['-grpc', String(port), '-grpc-use-token'];
 
-/** The AVDs the emulator lists, which are those it can start. */
+/** The AVDs the emulator lists, which are those it can start: none yet where it is not here but can be fetched. */
 export const avdNames = () =>
   new Promise<string[]>((resolve, reject) => {
+    if (!existsSync(emulatorBin()) && fetchable()) {
+      resolve([]);
+      return;
+    }
     const p = spawn(emulatorBin(), ['-list-avds'], { stdio: ['ignore', 'pipe', 'ignore'] });
     let out = '';
     p.stdout.on('data', (b: Buffer) => (out += b.toString()));
@@ -83,6 +100,22 @@ export const avdNames = () =>
     );
     p.on('close', () => resolve(out.split(/\r?\n/).filter((l) => /^[\w.-]+$/.test(l))));
   });
+
+/** The system images the SDK has, by the ids avdmanager takes. */
+function sdkImages() {
+  const root = join(sdkDir(), 'system-images');
+  if (!existsSync(root)) return [];
+  const under = (...path: string[]) =>
+    readdirSync(join(root, ...path)).filter((f) => !f.startsWith('.'));
+  return under().flatMap((api) =>
+    under(api).flatMap((tag) =>
+      under(api, tag).map((abi) => {
+        const id = `system-images;${api};${tag};${abi}`;
+        return { id, name: systemName(id) };
+      }),
+    ),
+  );
+}
 
 /** The hardware profile an AVD was made from, as people name it. */
 function avdModel(avd: string) {
@@ -109,19 +142,11 @@ export class AndroidEmulators implements VirtualDevices {
   /** The serial each AVD was last listed running as: a window, like an allow list, knows it by that serial. */
   private readonly lastSerial = new Map<string, string>();
 
-  async catalog() {
-    const root = join(sdkDir(), 'system-images');
-    if (!existsSync(avdmanager()) || !existsSync(root)) return undefined;
-    const under = (...path: string[]) =>
-      readdirSync(join(root, ...path)).filter((f) => !f.startsWith('.'));
-    const systems = under().flatMap((api) =>
-      under(api).flatMap((tag) =>
-        under(api, tag).map((abi) => ({
-          id: `system-images;${api};${tag};${abi}`,
-          name: `${api.replace('android-', 'API ')}, ${tag.replaceAll('_', ' ')}`,
-        })),
-      ),
-    );
+  /** By avdmanager's own lists; where it is missing or has no image, what an AVD written here is made of. */
+  async catalog(): Promise<VirtualCatalog | undefined> {
+    const systems = sdkImages();
+    if (!existsSync(avdmanager()) || systems.length === 0)
+      return writtenCatalog(sdkDir(), emulatorBin(), systems);
     const { stdout } = await run(avdmanager(), ['list', 'device', '-c'], { timeout: 60_000 });
     const models = stdout
       .split(/\r?\n/)
@@ -130,11 +155,23 @@ export class AndroidEmulators implements VirtualDevices {
     return { models, systems };
   }
 
-  /** `avdmanager` asks whether a custom hardware profile is wanted, and is told no. */
-  async create({ name, model, system }: NewDevice) {
-    const avd = name || `appdyno_${model}`;
+  /**
+   * `avdmanager` asks whether a custom hardware profile is wanted, and is told no. Where it is missing, or the image is
+   * not the SDK's, the AVD is written here. No name: the first `appdyno_<model>` free.
+   */
+  async create({ name, model, system, fetch }: NewDevice) {
+    let avd = name || `appdyno_${model}`;
+    for (let i = 2; !name && existsSync(join(avdDir(), `${avd}.ini`)); i++)
+      avd = `appdyno_${model}_${String(i)}`;
     if (!AVD_NAME.test(avd))
       throw new DeviceError('INVALID_ARGUMENT', `an emulator's name has no spaces: ${avd}`);
+    if (!existsSync(avdmanager()) || !existsSync(join(sdkDir(), ...system.split(';'))))
+      return writtenAvd(sdkDir(), emulatorBin(), avdDir(), {
+        name: avd,
+        model,
+        system,
+        ...(fetch && { fetch }),
+      });
     await new Promise<void>((resolve, reject) => {
       const p = spawn(avdmanager(), ['create', 'avd', '-n', avd, '-k', system, '-d', model], {
         stdio: ['pipe', 'ignore', 'pipe'],
@@ -148,6 +185,12 @@ export class AndroidEmulators implements VirtualDevices {
       p.stdin.end('no\n');
     });
     return avd;
+  }
+
+  /** Android Studio's Device Manager deletes one too, where it is installed. */
+  removedBy(id: string) {
+    const avd = join(avdDir(), id);
+    return `rm -r ${avd}.avd ${avd}.ini`;
   }
 
   private async running() {
@@ -194,14 +237,13 @@ export class AndroidEmulators implements VirtualDevices {
       '-no-boot-anim',
     ];
     const grpc = grpcArgs(extra, extra.includes('-grpc') ? 0 : await freePort());
-    const child = spawn(
-      emulatorBin(),
-      ['-avd', id, '-port', String(port), ...extra, ...this.own, ...grpc],
-      {
-        detached: true,
-        stdio: 'ignore',
-      },
-    );
+    const bin = emulatorBin();
+    const child = spawn(bin, ['-avd', id, '-port', String(port), ...extra, ...this.own, ...grpc], {
+      detached: true,
+      stdio: 'ignore',
+      // its SDK's root, which the emulator takes from ANDROID_HOME first, whatever SDK a person's names
+      ...(bin === fetchedEmulator() && { env: { ...process.env, ANDROID_HOME: fetchedSdk() } }),
+    });
     let exited: number | null | undefined;
     child.on('exit', (code) => (exited = code));
     child.on('error', () => (exited = -1));

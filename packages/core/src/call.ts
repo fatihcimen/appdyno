@@ -3,6 +3,7 @@ import { DeviceError } from '@appdyno/protocol';
 
 /** A question for the person in its parts, for an asker that lays it out itself: what, on which device, losing what. */
 export type Approval = {
+  /** None, '', where it is about this Mac and no device. */
   serial: string;
   /** The device as a person names it. */
   device: string;
@@ -15,7 +16,8 @@ export type Approval = {
 /** What a client's request brings to every device call under it, however deep. */
 export type CallScope = {
   signal?: AbortSignal;
-  progress?: (message: string) => void;
+  /** `done`: how far along it is, from 0 to 1, where that is known, as a download's bytes. */
+  progress?: (message: string, done?: number) => void;
   /** Who is calling, as it named itself. */
   client?: string;
   /**
@@ -60,12 +62,16 @@ export const opStartedAt = () => scope.getStore()?.opStartedAt;
 export const callSignal = () => scope.getStore()?.signal;
 
 /** Tells the client what a long operation is doing, when it asked to be told. */
-export const reportProgress = (message: string) => scope.getStore()?.progress?.(message);
+export const reportProgress = (message: string, done?: number) =>
+  scope.getStore()?.progress?.(message, done);
 
 /** `fn` within the call it serves, each progress line led by `name`: what several devices do at once is told apart. */
 export function progressAs<T>(name: string, fn: () => Promise<T>): Promise<T> {
   const store = scope.getStore();
-  return scope.run({ ...store, progress: (m) => store?.progress?.(`${name}: ${m}`) }, fn);
+  return scope.run(
+    { ...store, progress: (m, done) => store?.progress?.(`${name}: ${m}`, done) },
+    fn,
+  );
 }
 
 /** Puts a line in the answer of the call being served, once, where an answer is made by `noting`. */

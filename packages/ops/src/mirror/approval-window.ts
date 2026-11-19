@@ -54,6 +54,11 @@ export const approvalAnswer = (serial: string, id: string, allow: boolean) =>
  */
 export const askInApp = (ctx: ServerContext) => async (question: string, about: Approval) => {
   const { serial, ...parts } = about;
+  if (!serial)
+    throw new ToolError(
+      'it asks in the window of a device, and this question is about no device',
+      'PERMISSION_REQUIRED',
+    );
   if (!liveMirror(serial))
     await openWindow(ctx, serial).catch((e: unknown) => {
       ctx.person.alertPerson?.(`A question went unanswered: ${question}`);

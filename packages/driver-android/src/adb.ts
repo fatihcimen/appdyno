@@ -306,7 +306,9 @@ export class Adb {
 
 function defaultAdb(): string {
   const sdk = process.env.ANDROID_HOME ?? process.env.ANDROID_SDK_ROOT;
-  if (sdk) return `${sdk}/platform-tools/adb`;
+  // an SDK named with no adb in it, as one that is empty, leaves the download to be found
+  if (sdk && (existsSync(`${sdk}/platform-tools/adb`) || !existsSync(downloadedAdb())))
+    return `${sdk}/platform-tools/adb`;
   const studio = join(studioSdk(), 'platform-tools/adb');
   if (existsSync(studio)) return studio;
   return existsSync(downloadedAdb()) ? downloadedAdb() : 'adb';

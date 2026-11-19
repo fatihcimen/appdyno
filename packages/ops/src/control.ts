@@ -10,11 +10,13 @@ import {
   reportProgress,
   stateDir,
   updateState,
+  type VirtualDevices,
 } from '@appdyno/core';
 import { DeviceError } from '@appdyno/protocol';
 import { z } from 'zod';
 import type { Answers } from './answers.js';
 import { approve, approveBuild } from './approval.js';
+import { makeEmulator } from './emulator-create.js';
 import { heldText, holder } from './claims.js';
 import type { ServerContext } from './context.js';
 import { checkVirtual, namedVirtual, RanAs, ranAsFile, virtuals } from './device-names.js';
@@ -230,22 +232,37 @@ async function listVirtual(ctx: ServerContext, mine: string[]) {
 }
 
 async function createVirtual(ctx: ServerContext, device: string | undefined) {
-  if (!device) throw new ToolError('create needs name: an iOS model', 'INVALID_ARGUMENT');
+  if (!device)
+    throw new ToolError('create needs name: an iOS model, or android', 'INVALID_ARGUMENT');
+  if (/^android$/i.test(device)) {
+    const { maker, id, label } = await makeEmulator(ctx);
+    return startMade(ctx, maker, id, label);
+  }
   const maker = ctx.providers.find((p) => p.virtual?.kind === 'simulator')?.virtual;
   if (!maker?.create)
     throw new ToolError(
       hostCan('iOS') ? 'this Mac has no driver that creates a simulator' : needsMac('iOS'),
       'UNSUPPORTED',
-      'an Android emulator is made with avdmanager or in Android Studio',
+      'name: android makes an Android emulator',
     );
   checkCreate(ctx.policy);
   reportProgress(`creating a ${device}`);
-  const id = await maker.create({ name: device, model: device, system: '' });
+  return startMade(
+    ctx,
+    maker,
+    await maker.create({ name: device, model: device, system: '' }),
+    device,
+  );
+}
+
+/** One just made, booted and selected; one that does not start says how a person removes it. */
+async function startMade(ctx: ServerContext, maker: VirtualDevices, id: string, device: string) {
   const removal = maker.removedBy ? `: ${maker.removedBy(id)} removes it` : '';
   try {
     reportProgress(`starting ${device}`);
     const serial = await maker.boot(id);
-    updateState(startedFile(), Started, (ids = []) => [...ids, id]);
+    // an emulator is listed by its serial once it runs
+    updateState(startedFile(), Started, (ids = []) => [...ids, ...new Set([id, serial])]);
     await ctx.use(serial);
     const t = `a new ${device} is up and selected as ${serial}${removal}`;
     return reply(t, { done: t, serial });
@@ -334,7 +351,7 @@ function simulatorOp(ctx: ServerContext) {
     name: 'manage_simulator',
     title: 'Simulators and emulators',
     description:
-      'Start or stop an iOS simulator or Android emulator, only on request. list: what can be started; boot (name: id or name); create (name: an iOS model; boots and selects it); shutdown (name; none: those this tool started). Connected devices: list_devices. Returns the device.',
+      'Start or stop an iOS simulator or Android emulator, only on request. list: what can be started; boot (name: id or name); create (name: an iOS model, or android; boots and selects it); shutdown (name; none: those this tool started). Connected devices: list_devices. Returns the device.',
     input: z
       .object({
         action: z.enum(['list', 'boot', 'create', 'shutdown']),

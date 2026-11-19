@@ -12,14 +12,24 @@ export type Startable = {
   bootable?: false;
 };
 
+/**
+ * What making one downloads first, which a person agrees to, with its terms: each part, how many bytes come, and how
+ * many the disk needs while they are unpacked.
+ */
+export type Download = { parts: string[]; bytes: number; disk: number; terms: string };
+
 /** What a new virtual device is made from, by the ids a driver's own tools take. */
 export type VirtualCatalog = {
   models: { id: string; name: string }[];
-  /** `models`: the ids of the models it runs, where its driver can tell; any model where it cannot. */
-  systems: { id: string; name: string; models?: string[] }[];
+  /**
+   * `models`: the ids of the models it runs, where its driver can tell; any model where it cannot. `fetch`: what is
+   * downloaded before one is made of it.
+   */
+  systems: { id: string; name: string; models?: string[]; fetch?: Download }[];
 };
 
-export type NewDevice = { name: string; model: string; system: string };
+/** `fetch`: the person said yes to the system's `fetch`, which is downloaded only then. */
+export type NewDevice = { name: string; model: string; system: string; fetch?: boolean };
 
 /** Starting and stopping the virtual devices of a driver. */
 export type VirtualDevices = {

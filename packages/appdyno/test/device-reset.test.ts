@@ -101,6 +101,7 @@ describe('a device', () => {
       .sort();
     expect(using).toEqual([
       'packages/core/src/virtual.ts',
+      'packages/driver-android/src/emulators.ts',
       'packages/driver-apple/src/simulators.ts',
       'packages/ops/src/control.ts',
     ]);

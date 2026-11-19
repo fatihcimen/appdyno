@@ -183,6 +183,24 @@ export async function approveCertificate(
   );
 }
 
+/**
+ * An Android emulator and its system image downloaded from Google to this Mac, to make an emulator of: asked of the
+ * person each time, with their size and Google's terms, which the yes accepts. It is about no device, so the app's
+ * window, which asks of one, does not ask it, nor has its words; `--locked` refuses it before anyone is asked.
+ */
+export async function approveDownload(policy: Policy, what: string, terms: string) {
+  checkLocked(policy, 'manage_simulator create downloading an emulator');
+  await askAbout(
+    { serial: '', device: 'this Mac' },
+    'manage_simulator create',
+    [
+      `Download ${what} from Google, and make an emulator of them`,
+      `By saying yes you accept ${terms}`,
+    ],
+    "a person makes one in appdyno's hub, by Create an Android Emulator, or in Android Studio's Device Manager",
+  );
+}
+
 const allows = (flag: Policy['allowDataLoss'], s: Session) =>
   flag === 'all' || (flag === 'virtual' && s.device.virtual);
 
@@ -190,10 +208,20 @@ const allows = (flag: Policy['allowDataLoss'], s: Session) =>
 export const powerAllowed = (policy: Policy, s: Session) => allows(policy.allowPower, s);
 
 /** The person's yes to `name`, asked as `doing` on this device and what is `lost`; else a refusal, with nothing done. */
-async function askPerson(s: Session, name: string, [doing, lost]: [string, string], ahead: string) {
+async function askPerson(s: Session, name: string, parts: [string, string], ahead: string) {
   // as a person names it, iPhone 17 and not iPhone18,3
   const model = (await s.device.hardware().catch(() => undefined))?.model ?? s.device.hello?.model;
   const device = model ? `${model} (${s.device.serial})` : s.device.serial;
+  await askAbout({ serial: s.device.serial, device }, name, parts, ahead);
+}
+
+/** As `askPerson`, of what `device` names: a device by its serial, or none, as this Mac. */
+async function askAbout(
+  { serial, device }: { serial: string; device: string },
+  name: string,
+  [doing, lost]: [string, string],
+  ahead: string,
+) {
   const ask = callAsk();
   const yes = callYes();
   const cannot = (why = '') =>
@@ -204,7 +232,7 @@ async function askPerson(s: Session, name: string, [doing, lost]: [string, strin
     );
   if (!ask) throw cannot();
   // a prompt closed, or one that never came back, is no yes: and a client may answer one itself, with no person shown it
-  const about = { serial: s.device.serial, device, name, doing, lost };
+  const about = { serial, device, name, doing, lost };
   const said = await ask(`${doing} on ${device}? ${lost}.`, about).catch((e: unknown) => {
     // the app's own window, where it could not open
     if (e instanceof ToolError)

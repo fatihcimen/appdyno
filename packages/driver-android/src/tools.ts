@@ -69,13 +69,14 @@ const DOWNLOAD_MS = 300_000;
 const TRACE_PROCESSOR = 'trace_processor_shell';
 
 /** Downloaded tools: a cache of this host, the same whatever state folder a server keeps. */
-const toolsDir = () => process.env.APPDYNO_TOOLS_DIR ?? join(userDir('cache'), 'appdyno/tools');
+export const toolsDir = () =>
+  process.env.APPDYNO_TOOLS_DIR ?? join(userDir('cache'), 'appdyno/tools');
 const toolDir = () => join(toolsDir(), `perfetto-${PERFETTO.version}`);
 const adbDir = () => join(toolsDir(), `platform-tools-${PLATFORM_TOOLS.version}`);
 /** Where a person's download of adb is. */
 export const downloadedAdb = () => join(adbDir(), 'platform-tools/adb');
 /** This host's build, as a release names it: `darwin-arm64`, `linux-x64`. */
-const build = () => `${hostOs()}-${arch()}`;
+export const build = () => `${hostOs()}-${arch()}`;
 const asset = () => PERFETTO.assets[build()];
 /** The folder of a release's zip, which holds its programs. */
 const folderOf = (a: { name: string }) => a.name.replace(/\.zip$/, '');
