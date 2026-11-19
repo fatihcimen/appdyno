@@ -1,4 +1,4 @@
-import { execFile, execFileSync } from 'node:child_process';
+import { execFile, execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { loadavg, tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -145,7 +145,8 @@ for (const { platform, from } of halves)
       for (const { serial } of left)
         if (platform === 'ios')
           for (const step of ['shutdown', 'delete'])
-            execFileSync('xcrun', ['simctl', step, serial], { stdio: 'ignore' });
+            // one already shut down fails its shutdown, and is deleted all the same
+            spawnSync('xcrun', ['simctl', step, serial], { stdio: 'ignore' });
         else await new Adb().run(['-s', serial, 'emu', 'kill'], 30_000).catch(() => undefined);
       rmSync(root, { recursive: true, force: true });
     }, RUN_MS);
