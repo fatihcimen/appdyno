@@ -233,15 +233,28 @@ export function flowRecorder(ctx: ServerContext) {
       const r = activeRecording(ctx, s.device.serial);
       if (!r) return run();
       const record = await recordOf(r, s, st);
-      const out = await run().catch((e: unknown) => {
-        // its app died under it, as the read after its touch tells: a crash's step is the one its replay must do again
-        const died =
-          e instanceof AppDied ||
-          (e instanceof DeviceError && e.code === 'APP_NOT_RUNNING' && !e.unsent);
-        const now = died ? activeRecording(ctx, s.device.serial) : undefined;
+      // its app died under it: a crash's step is the one its replay must do again, kept once
+      let kept = false;
+      const keep = () => {
+        const now = kept ? undefined : activeRecording(ctx, s.device.serial);
+        kept = true;
         if (now) addSteps(now, record());
-        throw e;
-      });
+      };
+      // its death may be known before its answer, which then never comes
+      s.cutOff = keep;
+      const out = await run()
+        .catch((e: unknown) => {
+          // as the read after its touch tells
+          if (
+            e instanceof AppDied ||
+            (e instanceof DeviceError && e.code === 'APP_NOT_RUNNING' && !e.unsent)
+          )
+            keep();
+          throw e;
+        })
+        .finally(() => {
+          if (s.cutOff === keep) s.cutOff = undefined;
+        });
       const step = record();
       addSteps(r, step);
       const line = notReplayed(step);

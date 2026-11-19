@@ -435,6 +435,9 @@ export class Session {
     return this.actedAt;
   }
 
+  /** What the action under way keeps where its app's death cuts it off before it answers: a recording's step. */
+  cutOff: (() => void) | undefined;
+
   /** A device action happened: refs read before it are resolved on a new read. */
   acted() {
     this.version++;

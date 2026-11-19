@@ -367,6 +367,9 @@ export async function watched<T>(
     acting.catch(() => undefined);
     // the touch went out, and what was read before it says nothing of the screen now
     s.acted();
+    const cut = s.cutOff;
+    s.cutOff = undefined;
+    cut?.();
     throw await diedRefusal(s, o.app, o.done, first.d, o);
   } finally {
     over = true;

@@ -66,6 +66,30 @@ describe('flows', () => {
       expect(text).toContain('tap role=button text="Form"');
     });
 
+    it('keeps the step its app died under when the death is known before the touch answers', async () => {
+      // as a runner holds its answer while the app it read goes down: the tap's answer never came, nor its step
+      const call = callerOf(context());
+      device.crashReports = [
+        { at: 'now', reason: 'APP CRASH(EXCEPTION)', file: '/tmp/report.txt' },
+      ];
+      const own = device.act.bind(device);
+      const { text } = await recorded(call, async () => {
+        await call('read_screen');
+        device.act = (a, o) => {
+          if (a.kind !== 'tap') return own(a, o);
+          device.running = false;
+          device.pid = undefined;
+          return new Promise(() => undefined);
+        };
+        expect((await refusal(call('tap_screen', { selector: { text: 'Form' } }))).code).toBe(
+          'APP_NOT_RUNNING',
+        );
+        device.act = own;
+        device.running = true;
+      });
+      expect(text.match(/tap role=button text="Form"/g)).toHaveLength(1);
+    });
+
     it('writes no step for the links an app opens: they are read, and nothing is opened', async () => {
       device.apps = {
         links: () => Promise.resolve([{ url: 'app://', kind: 'scheme' }]),
