@@ -1,14 +1,19 @@
 name: ci
 
 on:
-  # main as it moves; any other branch runs once, by its pull request. A ci-trial branch runs the simulator job alone,
-  # and one named ci-trial/linux-* the Linux jobs beside it
+  # main as it moves; any other branch runs once, by its pull request. A ci-trial branch runs the two device jobs and
+  # the Linux one, and not the Mac's check
   push:
     branches: [main, 'ci-trial/**']
   pull_request:
   # the gate of a release
   workflow_call:
   workflow_dispatch:
+    inputs:
+      real_app:
+        description: After the Android smoke, Wikipedia's own app on its emulator, by device-tests/real-apps
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -106,13 +111,13 @@ jobs:
           overwrite: true
           retention-days: 30
 
-  # Android from a Linux host, on a branch named ci-trial/linux-* alone until its trial has passed: lint, types, the
-  # unit suite and the build on the hosted Linux image. A step after install runs whatever the one before it said, so a
-  # run lists all that fails here
+  # lint, types, the unit suite and the build on Linux, as a person who drives Android from Linux has them. Ubuntu
+  # 24.04 by name: ubuntu-latest moved to 26.04 and back while it was tried, and three tests fail there, as
+  # docs/reference/ci.md says. A step after install runs whatever the one before it said, so a run lists all that fails
   linux-unit:
-    if: ${{ startsWith(github.ref, 'refs/heads/ci-trial/linux-') }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
+    runs-on: ubuntu-24.04
+    # 8 minutes on its trials: a hang ends here, not at GitHub's six hours
+    timeout-minutes: 30
     permissions:
       contents: read
     steps:
@@ -124,17 +129,6 @@ jobs:
         with:
           node-version: 26
           package-manager-cache: false
-      # what the image has of what a test calls, read with the run
-      - name: Host
-        run: |
-          grep PRETTY_NAME /etc/os-release
-          echo "$(nproc) cores, $(free -g | awk '/Mem/ { print $2 }') GB"
-          ps --version
-          for c in zsh zip openssl; do echo "$c: $(command -v $c || echo missing)"; done
-          # -Axww, which the runner's builds were pruned by, beside -Aww, which they are now
-          for o in -Aww -Axww; do
-            if ps "$o" -o command= >/dev/null; then echo "ps $o: read"; else echo "ps $o: refused"; fi
-          done
       # what scripts/ci.sh is written in, which a test runs; the image has none
       - name: zsh
         run: sudo apt-get update -qq && sudo apt-get install -y -qq zsh
@@ -149,20 +143,24 @@ jobs:
       - run: pnpm build
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
 
-  # the device half of the same trial: an API 34 emulator under KVM, the fixture, a read, a tap and a flow by the built
-  # command line, and the Android contract suite whole. Each device step runs whatever the one before it said; what the
-  # run leaves is its artifact
-  linux-emulator:
-    if: ${{ startsWith(github.ref, 'refs/heads/ci-trial/linux-') }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 75
+  # the Android twin of sim-smoke, on GitHub's Linux runner, as no macOS runner it has can start an emulator: an API 34
+  # emulator under KVM, the agent, the network probe and the fixture built, then `scripts/ci.sh --smoke-android` on it.
+  # It publishes nothing. The SDK's packages and Gradle's are kept by main's runs alone, which every other run reads, as
+  # no other branch could; what a run leaves is its artifact. By hand, real_app runs Wikipedia's own app after it, once
+  android-smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
     permissions:
       contents: read
     env:
-      IMAGE: system-images;android-34;google_apis;x86_64
+      # Android 14 with none of Google's apps: on a runner, the Google image's search app died of SIGILL in the
+      # background and took the system with it, and no suite of the smoke asks for one of them
+      IMAGE: system-images;android-34;default;x86_64
+      # what the agent, the probe and the fixture are built with, beside the emulator and its image
+      SDK_PACKAGES: platforms;android-37.2 build-tools;37.0.0 ndk;30.0.16248370 cmake;4.1.2 emulator
       SERIAL: emulator-5554
-      OUT: ${{ github.workspace }}/.ci/linux
-      # appdyno's own folders are a Linux host's, under XDG's defaults, as a person's would be
+      # the job's own files; scripts/ci.sh leaves its own in .ci/smoke-android, .ci/logs and .ci/runs
+      LOGS: ${{ github.workspace }}/.ci/android
       APPDYNO_SILENT: '1'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -182,133 +180,122 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-          ls -l /dev/kvm
-      # the fixture's NDK and CMake, which the Mac's job never builds, the emulator and its image, timed apart from its boot
+      # scripts/ci.sh is written in zsh, and the emulator's QEMU is linked to PulseAudio's library, -no-audio or not:
+      # the image has neither
+      - name: zsh and PulseAudio's library
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq zsh libpulse0
+      # each package's folder, which the cache keeps by the packages' names
+      - name: The SDK's folders
+        run: |
+          mkdir -p "$LOGS"
+          for d in cmdline-tools/latest/bin platform-tools emulator; do echo "$ANDROID_HOME/$d" >>"$GITHUB_PATH"; done
+          read -ra packages <<<"$SDK_PACKAGES $IMAGE"
+          {
+            echo 'SDK_FOLDERS<<EOF'
+            for p in "${packages[@]}"; do echo "$ANDROID_HOME/${p//;//}"; done
+            echo EOF
+            echo "SDK_KEY=android-sdk-$(printf '%s\n' "${packages[@]}" | sha256sum | cut -c1-16)"
+          } >>"$GITHUB_ENV"
+      - id: sdk
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ env.SDK_FOLDERS }}
+          key: ${{ env.SDK_KEY }}
+      - id: gradle
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ hashFiles('android/**/*.gradle.kts', 'android/gradle/**') }}
+      # what the cache did not hold, timed apart from the boot
       - name: SDK packages
         run: |
-          mkdir -p "$OUT"
-          for d in cmdline-tools/latest/bin platform-tools emulator; do echo "$ANDROID_HOME/$d" >>"$GITHUB_PATH"; done
+          read -ra packages <<<"$SDK_PACKAGES $IMAGE"
           start=$(date +%s)
-          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install 'platforms;android-37.2' \
-            'build-tools;37.0.0' 'ndk;30.0.16248370' 'cmake;4.1.2' emulator "$IMAGE" >"$OUT/sdkmanager.log" ||
-            { tail -40 "$OUT/sdkmanager.log"; exit 1; }
-          echo "fetched in $(($(date +%s) - start)) s"
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --list_installed
+          yes | sdkmanager --install "${packages[@]}" >"$LOGS/sdkmanager.log" || { tail -40 "$LOGS/sdkmanager.log"; exit 1; }
+          echo "in $(($(date +%s) - start)) s"
       - run: pnpm install --frozen-lockfile
       - name: Android agent, network probe and fixture
-        run: cd android && ./gradlew --console=plain :agent:testDebugUnitTest :agent:assembleDebug :netprobe:assembleRelease :fixture:assembleDebug
+        run: cd android && ./gradlew --console=plain :agent:assembleDebug :netprobe:assembleRelease :fixture:assembleDebug
       - run: pnpm build
-      # the claim code's start time of a process, by procps
-      - name: Start time
-        run: |
-          ps -o lstart= -p $$
-          ps -axo args >"$OUT/ps.txt"
-          head -3 "$OUT/ps.txt"
-          node --input-type=module -e "import { startOf, isAlive } from '@appdyno/core';
-            const started = startOf(process.pid);
-            console.log(JSON.stringify(started), isAlive({ pid: process.pid, started }));
-            if (!isAlive({ pid: process.pid, started })) process.exit(1);"
-      # the host before the emulator's needs are met, read with the run: doctor with no PulseAudio and an AVD made where
-      # avdmanager puts one by default, the raw answers its checks read, each Mac-only entry's refusal, and the folders
-      - name: A Linux host, before the emulator's needs are met
-        continue-on-error: true
-        run: |
-          set +e
-          cli() { echo "\$ appdyno $*"; node packages/appdyno/dist/main.js "$@"; echo "exit $?"; }
-          echo no | avdmanager create avd --name appdyno-x1-probe --package "$IMAGE" --device pixel_6
-          avdmanager list avd
-          emulator -list-avds
-          echo "libpulse in ldconfig -p: $(/sbin/ldconfig -p | grep -c libpulse)"
-          cli doctor
-          cli devices
-          cli list-devices
-          cli use-device --device 00001234-0123456789ABCDEF
-          cli use-device --device 068C4966-8472-4807-976C-981BBE157DCA
-          cli manage-simulator create --name 'iPhone 17'
-          cli ios build
-          cli pair --device 00001234-0123456789ABCDEF
-          cli mirror --device "$SERIAL"
-          cli hub
-          cli tools install adb --accept-license
-          adb="${XDG_CACHE_HOME:-$HOME/.cache}/appdyno/tools/platform-tools-37.0.1/platform-tools/adb"
-          file "$adb" && "$adb" version | head -1
-          ls -la "${XDG_STATE_HOME:-$HOME/.local/state}/appdyno" "${XDG_CACHE_HOME:-$HOME/.cache}/appdyno"
-      # the emulator's QEMU is linked to PulseAudio's library, -no-audio or not, and the image has none
-      - name: PulseAudio's library
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq libpulse0
       - name: Boot an API 34 emulator under KVM, timed from its start
         id: boot
         timeout-minutes: 15
         run: |
-          # one folder for the AVD, which avdmanager and the emulator looked for in different places
+          # one folder for the AVD, which avdmanager and the emulator look for in different places
           export ANDROID_AVD_HOME=$RUNNER_TEMP/avd
           echo "ANDROID_AVD_HOME=$ANDROID_AVD_HOME" >>"$GITHUB_ENV"
           mkdir -p "$ANDROID_AVD_HOME"
-          echo no | avdmanager create avd --name appdyno-x0-1 --package "$IMAGE" --device pixel_6
-          emulator -list-avds
-          emulator -accel-check
+          echo no | avdmanager create avd --name appdyno-smoke --package "$IMAGE" --device pixel_6
           emulator -version | head -1
           start=$(date +%s)
-          nohup emulator -avd appdyno-x0-1 -port 5554 -no-window -no-audio -no-boot-anim -no-snapshot \
-            -gpu swiftshader_indirect >"$OUT/emulator.log" 2>&1 &
+          # a cold boot each time: it took 41 s on its trial, and a snapshot is of one emulator build and processor
+          nohup emulator -avd appdyno-smoke -port 5554 -no-window -no-audio -no-boot-anim -no-snapshot \
+            -gpu swiftshader_indirect >"$LOGS/emulator.log" 2>&1 &
           pid=$!
           # ten minutes, or the emulator's end, and then what it said: a step's own limit leaves nothing to read
           until [ "$(timeout 10 adb -s "$SERIAL" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; do
             if ! kill -0 $pid 2>/dev/null || (($(date +%s) - start > 600)); then
               echo "no boot after $(($(date +%s) - start)) s; the emulator $(kill -0 $pid 2>/dev/null && echo runs || echo ended)"
               timeout 10 adb devices
-              tail -80 "$OUT/emulator.log"
+              tail -80 "$LOGS/emulator.log"
               exit 1
             fi
             sleep 5
           done
           echo "booted in $(($(date +%s) - start)) s"
-      - name: Install the fixture
-        id: fixture
-        run: adb -s "$SERIAL" install -r -g android/fixture/build/outputs/apk/debug/fixture-debug.apk
-      # how a list and doctor answer on a host with no xcrun: read with the run, no pass line of its own
-      - name: Devices and doctor
-        if: ${{ !cancelled() && steps.fixture.outcome == 'success' }}
-        continue-on-error: true
-        run: |
-          set +e
-          node packages/appdyno/dist/main.js devices
-          echo "devices: exit $?"
-          node packages/appdyno/dist/main.js doctor --serial "$SERIAL"
-          echo "doctor: exit $?"
-      - name: read_screen
-        if: ${{ !cancelled() && steps.fixture.outcome == 'success' }}
-        run: node packages/appdyno/dist/main.js read-screen --device "$SERIAL"
-      - name: tap_screen on the fixture
-        if: ${{ !cancelled() && steps.fixture.outcome == 'success' }}
-        run: |
-          node packages/appdyno/dist/main.js launch-app --app dev.appdyno.fixture --restart --device "$SERIAL"
-          node packages/appdyno/dist/main.js tap-screen --selector '{"text":"Form"}' --device "$SERIAL"
-      - name: run_flow run of the fixture's flow
-        if: ${{ !cancelled() && steps.fixture.outcome == 'success' }}
-        run: node packages/appdyno/dist/main.js run-flow run --file docs/examples/vitest/flows/form.flow --device "$SERIAL"
-      - name: The Android contract suite, whole
-        if: ${{ !cancelled() && steps.fixture.outcome == 'success' }}
+      # the twin of the simulator job's cases; a failure's test output is in the job's log, as the step's own is a file
+      - name: The Android smoke
         timeout-minutes: 40
-        env:
-          APPDYNO_ANDROID_SERIAL: emulator-5554
         run: |
-          adb -s "$SERIAL" install -r -g android/fixture/build/outputs/apk/debug/fixture-debug.apk
-          pnpm exec vitest run --config vitest.device.config.ts --reporter=default --reporter=json \
-            --outputFile.json="$OUT/android.json" device-tests/android.test.ts
-          node scripts/device-suites.mjs check "$OUT/android.json"
+          scripts/ci.sh --smoke-android "$SERIAL" || {
+            sed 's/\x1b\[[0-9;]*m//g' .ci/logs/*-smoke-android.log | tail -300
+            exit 1
+          }
+      # by hand: Wikipedia's own app, as Wikimedia releases it, held to its sha256, then its flow
+      - name: Wikipedia's own flow
+        if: ${{ !cancelled() && inputs.real_app && steps.boot.outcome == 'success' }}
+        timeout-minutes: 15
+        env:
+          APK: https://releases.wikimedia.org/mobile/android/wikipedia/stable/wikipedia-50617-r-2026-11-12.apk
+          APK_SHA256: ff96e6c8a0769f4e4630aab5f6d7e64f171e1181a1862fc315a6fe994c06a77e
+        run: |
+          curl -sSfL --max-time 600 -o "$RUNNER_TEMP/wikipedia.apk" "$APK"
+          echo "$APK_SHA256  $RUNNER_TEMP/wikipedia.apk" | sha256sum -c -
+          adb -s "$SERIAL" install -r "$RUNNER_TEMP/wikipedia.apk"
+          node packages/appdyno/dist/main.js test device-tests/real-apps --device "$SERIAL" --artifacts "$LOGS/wikipedia"
       # an emulator that never came up leaves adb waiting on it: bounded, so the artifact still goes up
       - name: The emulator's log
         if: ${{ !cancelled() && steps.boot.outcome != 'skipped' }}
         timeout-minutes: 2
-        run: timeout 60 adb -s "$SERIAL" logcat -d >"$OUT/logcat.txt" || true
-      # the state folder, which holds the agent's launch token, is under the runner's home and stays with the run
+        run: timeout 60 adb -s "$SERIAL" logcat -d >"$LOGS/logcat.txt" || true
+      # device-summary.md and report.json of a run that failed too; a release attaches the summary. The state folder,
+      # which holds the agent's launch token, is under the runner's home and stays with the run
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
         with:
-          name: linux-emulator
-          path: .ci/linux
-          if-no-files-found: warn
+          name: android-smoke
+          path: |
+            .ci/smoke-android
+            .ci/logs
+            .ci/runs
+            .ci/android
+          if-no-files-found: error
+          # .ci is a hidden folder, which the upload leaves out unless told
           include-hidden-files: true
+          # a job run again leaves its own
           overwrite: true
           retention-days: 30
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: ${{ github.ref == 'refs/heads/main' && steps.sdk.outputs.cache-hit != 'true' }}
+        with:
+          path: ${{ env.SDK_FOLDERS }}
+          key: ${{ steps.sdk.outputs.cache-primary-key }}
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: ${{ github.ref == 'refs/heads/main' && steps.gradle.outputs.cache-hit != 'true' }}
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ steps.gradle.outputs.cache-primary-key }}

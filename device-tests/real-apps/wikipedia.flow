@@ -1,0 +1,16 @@
+# Wikipedia's own Android app, as Wikimedia releases it, freshly installed: past its first screen, a search, an
+# article opened and scrolled, and back to the search. The Android smoke's job runs it by hand (ci.yml, real_app)
+app org.wikipedia
+tag real-app
+
+stop
+launch
+tap text="Skip"
+tap text="Search Wikipedia"
+type "Istanbul" id=search_src_text
+tap id=page_list_item_title text="Istanbul"
+wait_for id=page_web_view timeoutMs=20000
+swipe up
+swipe up
+press_key back
+assert id=search_src_text check=text equals="Istanbul"

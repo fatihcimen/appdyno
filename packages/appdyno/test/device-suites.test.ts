@@ -69,7 +69,9 @@ describe('which suites a device can take', () => {
   });
 
   it("gives a phone's radios, lock and fingerprint to an emulator alone, as a phone named on Android is a person's", () => {
+    // the sources, beside which a folder of flows stands
     const ungated = readdirSync(suites).filter((f) => {
+      if (!f.endsWith('.ts')) return false;
       const text = readFileSync(join(suites, f), 'utf8');
       return (
         text.includes('APPDYNO_ANDROID_SERIAL') &&
