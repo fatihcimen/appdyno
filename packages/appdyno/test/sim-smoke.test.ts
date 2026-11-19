@@ -2,6 +2,7 @@ import { spawnSync } from 'node:child_process';
 import { chmodSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { must } from '@appdyno/core';
 import { describe, expect, it } from 'vitest';
 
 const root = join(import.meta.dirname, '../../..');
@@ -289,6 +290,29 @@ describe('the workflows', () => {
     expect(text('release.yml')).toMatch(
       /name: android-smoke[^]*smoke-android\/device-summary\.md" device-summary-android\.md\n[^]*device-summary\.md device-summary-android\.md [^\n]*>SHA256SUMS/,
     );
+  });
+
+  it("try a fetch the Android job's build failed once more, saying why, and never a build that failed", () => {
+    const ci = text('ci.yml');
+    expect(ci.match(/::warning::retrying in 30 s, as /g)).toHaveLength(2);
+    const fetched = new RegExp(
+      must(/grep -m 1 -E '([^']+)' "\$LOGS\/gradle\.log"/.exec(ci)?.[1], 'its pattern'),
+    );
+    // as a runner whose network failed said it, and Gradle's wrapper with no network
+    for (const line of [
+      '   > Could not find org.jetbrains.kotlin:kotlin-stdlib:2.4.21.',
+      '      > Could not resolve com.android.tools:sdk-common:32.5.1.',
+      "> Could not GET 'https://dl.google.com/dl/android/maven2/com/android/tools/build/gradle/9.2.0/gradle-9.2.0.pom'.",
+      'java.io.IOException: Downloading from https://services.gradle.org/distributions/gradle-9.9.1-bin.zip failed: timeout',
+    ])
+      expect(fetched.test(line), line).toBe(true);
+    // a build script, a compile or a check that failed is the code's
+    for (const line of [
+      'Could not find method implementation() for arguments [libs.kotlin] on object of type DependencyHandler.',
+      "e: file:///android/agent/src/main/kotlin/A.kt:3:5 Unresolved reference 'x'.",
+      "Execution failed for task ':agent:compileDebugKotlin'.",
+    ])
+      expect(fetched.test(line), line).toBe(false);
   });
 
   it("write a tag's notes from its dated heading before anything that cannot be taken back", () => {
