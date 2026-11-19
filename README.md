@@ -162,11 +162,11 @@ Each needs a Mac, and a device to drive: [step 4](#4-get-a-device-ready) gets on
 
 ### 1. What you need
 
-| for                           | you need                                                                                                                                                    |
-| ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| appdyno                       | a Mac, or Linux for Android alone, and Node 22 or newer. The Mac app carries its own Node; from npm, the hub's window needs Xcode or its Command Line Tools |
-| an iOS simulator or an iPhone | Xcode, and iOS 17 or newer                                                                                                                                  |
-| an Android emulator or phone  | `adb`, from Android Studio or Google's platform tools, and Android 8.0 (API 26) or newer                                                                    |
+| for                           | you need                                                                                                                                                            |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| appdyno                       | a Mac for iOS; a Mac or Linux for Android; and Node 22 or newer. The Mac app carries its own Node; from npm, the hub's window needs Xcode or its Command Line Tools |
+| an iOS simulator or an iPhone | Xcode, and iOS 17 or newer                                                                                                                                          |
+| an Android emulator or phone  | `adb`, from Android Studio or Google's platform tools, and Android 8.0 (API 26) or newer                                                                            |
 
 ### 2. Get appdyno
 

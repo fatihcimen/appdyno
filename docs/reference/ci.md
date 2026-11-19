@@ -4,7 +4,7 @@
 
 `scripts/ci.sh` runs every check in order and does not stop at the first failure: each step's exit code and duration go to
 `.ci/runs/<stamp>.json`, its output to `.ci/logs/`. The script exits 1 when any step failed, and 3 when none did and a
-measuring step was postponed, as what never ran is no pass. It needs `mise` and zsh: each step runs under `mise exec`.
+measuring step was postponed, as what never ran is no pass. It needs zsh, and `mise`: each step runs under `mise exec`, but where there is no `mise`, as on a CI job that set up its own Node, `--smoke-android` runs its suites on that Node.
 
 | step                                                | what                                                                                                                              |
 | --------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
@@ -19,18 +19,20 @@ measuring step was postponed, as what never ran is no pass. It needs `mise` and 
 | iphone-build, iphone-functional                     | with `--iphone <UDID>`: the runner for phones, the iPhone suites (signing variables)                                              |
 | a step for each file                                | with `--all-on <serial>`: every suite that device can take                                                                        |
 | soak-fixture, soak                                  | with `--release-evidence` and `--all-on`: the fixture again, then 30 minutes of soak on that device, not on an iPhone             |
+| fixture-install, smoke-android, smoke-summary       | with `--smoke-android <serial>` alone, none of the steps above: the fixture, the Android smoke's suites, its `device-summary.md`  |
 
 **Which suites run where.** No device suite runs by itself: each gates on a variable, and every one a run must take has to be named.
 
-| where                                                          | what runs                                                                                                                                                                                                                                                 |
-| -------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `.github/workflows/ci.yml`, a push to `main` or a pull request | lint, types, unit tests, the agent's unit tests and build, the runner's core, and the simulator smoke: 22 cases of `ios`, `keys`, `views.simulator`, `flows-ci`. **No Android suite**, and no other suite of a simulator, so their rot is seen only below |
-| `scripts/ci.sh`, no option                                     | the same, on this Mac, but the simulator smoke, which `node scripts/sim-smoke.mjs` runs                                                                                                                                                                   |
-| `--device <serial>`                                            | `android`, `smoke`, `mcp-stdio`, then `perf`                                                                                                                                                                                                              |
-| `--ios <simulator id>`                                         | `ios`, `mcp-stdio`, then `ios-perf`                                                                                                                                                                                                                       |
-| `--iphone <UDID>`                                              | `iphone`, `iphone-mcp`, `iphone-logs`. Needs `APPDYNO_IPHONE_FIXTURE_APP` and refuses to start without it: with no fixture its measures would skip and the step read ok                                                                                   |
-| `--all-on <serial>`                                            | every file that reads that device's variable, one step each, so that nobody has to remember them: 59 on Android, 51 on a simulator, 31 on an iPhone                                                                                                       |
-| only when named, each by its own gate                          | `certificate`, `hub.clients`, `hub.connect`, `hub.connect.sim`, `hub.driving`, `hub.room`, `hub.shared`, `mirror.pair`, `netpane-look`, `trace-temp`, `soak`: their variables are at the head of each file                                                |
+| where                                                          | what runs                                                                                                                                                                                                                                                                                                                 |
+| -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `.github/workflows/ci.yml`, a push to `main` or a pull request | lint, types, unit tests, the agent's unit tests and build, the runner's core, and the simulator smoke: 22 cases of `ios`, `keys`, `views.simulator`, `flows-ci`; on Linux the unit suite and the Android smoke: `android` whole, `keys`, `flows-ci`, `run-report`. No other device suite, so their rot is seen only below |
+| `scripts/ci.sh`, no option                                     | the same, on this Mac, but the simulator smoke, which `node scripts/sim-smoke.mjs` runs                                                                                                                                                                                                                                   |
+| `--device <serial>`                                            | `android`, `smoke`, `mcp-stdio`, then `perf`                                                                                                                                                                                                                                                                              |
+| `--ios <simulator id>`                                         | `ios`, `mcp-stdio`, then `ios-perf`                                                                                                                                                                                                                                                                                       |
+| `--smoke-android <serial>`                                     | `android`, `keys` but its Spotlight case, `flows-ci` and `run-report`, in one run, then `device-summary.md` in `.ci/smoke-android`; with none of the steps above                                                                                                                                                          |
+| `--iphone <UDID>`                                              | `iphone`, `iphone-mcp`, `iphone-logs`. Needs `APPDYNO_IPHONE_FIXTURE_APP` and refuses to start without it: with no fixture its measures would skip and the step read ok                                                                                                                                                   |
+| `--all-on <serial>`                                            | every file that reads that device's variable, one step each, so that nobody has to remember them: 59 on Android, 51 on a simulator, 31 on an iPhone                                                                                                                                                                       |
+| only when named, each by its own gate                          | `certificate`, `hub.clients`, `hub.connect`, `hub.connect.sim`, `hub.driving`, `hub.room`, `hub.shared`, `mirror.pair`, `netpane-look`, `trace-temp`, `soak`: their variables are at the head of each file                                                                                                                |
 
 `--all-on` takes the kind of device from the id it is given, and asks nothing else of it. It runs what can reach a device you own, so give it no other: its suites install, crash and reset the fixture, and some change settings and put them back.
 
@@ -38,9 +40,27 @@ A vitest run that skips every test exits 0, so a step reads what the run reports
 
 **The simulator smoke.** The `sim-smoke` job of `ci.yml` runs `node scripts/sim-smoke.mjs` on GitHub's hosted macOS runner, with the Xcode its image selects: on a pull request, on a push to `main` or to a `ci-trial/**` branch, by hand from the Actions tab, and in a release's gate. The script makes a simulator of its own, the newest iPhone with a plain name on the iOS runtime of that Xcode's SDK, boots it with no window, builds the runner and the fixture, runs its cases and deletes the simulator, whatever happened. The cases are 22, named in the script, from four suites: of `ios.test.ts` the reads, taps, typing, an alert and a settle on a screen that keeps moving, of `keys.test.ts` the arrows, the shortcuts and text typed again into a field that let go of the focus, of `views.simulator.test.ts` SwiftUI, UIKit, a web view and a secure field, and of `flows-ci.test.ts` flows replayed by the built command line. The long cases, those of one iOS's own words and those that prove the simulator's helpers stay with `scripts/ci.sh --ios` and `--all-on`. A case that did not run fails it, with exit 3. After the cases it runs the library's [Vitest example](../examples/vitest/README.md) on the same simulator, in a project of its own with the package it built laid out as npm installs it: its tests open the device in a fixture and run a flow through `runTests`, by the runner the cases ran. The summary says how many passed, a test that failed fails the job, and one that did not run fails it with exit 3.
 
-Before the cases the script asks `doctor` once whether the simulator's helpers answer. On GitHub's runner they did not, on 2026-11-16 with Xcode 26.6: it has no HID service for a simulator. The cases then run by the runner alone, under `APPDYNO_SIM_DIRECT=off`, so that no case waits for a helper, and `APPDYNO_SIM_NO_DIRECT` holds why: a test of `ios.test.ts` that proves the helpers' path skips there and says it, where the runner in the helpers' place would prove nothing of them. `APPDYNO_SIM_DIRECT=off` set by hand runs the smoke so on a Mac. It measures nothing, as a hosted runner's timings say nothing of a Mac's. What it leaves is the run's `sim-smoke` artifact, kept 30 days: `report.json`, as vitest wrote it, and `device-summary.md`, which has the device, its OS, the Xcode and the date in the columns of [the tested versions](tools-tested.md#tested-versions), the path the input and the reads took, `runner only` with why where it was that, and each suite's counts and seconds; beside them, for each case that failed, a picture of the simulator's screen and the runner's own xcodebuild log as it failed, named by the case. The job asks for a token that only reads, publishes nothing and keeps no cache, and on a `ci-trial/**` branch no other job runs. On a Mac the same command runs it, after `pnpm build`.
+Before the cases the script asks `doctor` once whether the simulator's helpers answer. On GitHub's runner they did not, on 2026-11-16 with Xcode 26.6: it has no HID service for a simulator. The cases then run by the runner alone, under `APPDYNO_SIM_DIRECT=off`, so that no case waits for a helper, and `APPDYNO_SIM_NO_DIRECT` holds why: a test of `ios.test.ts` that proves the helpers' path skips there and says it, where the runner in the helpers' place would prove nothing of them. `APPDYNO_SIM_DIRECT=off` set by hand runs the smoke so on a Mac. It measures nothing, as a hosted runner's timings say nothing of a Mac's. What it leaves is the run's `sim-smoke` artifact, kept 30 days: `report.json`, as vitest wrote it, and `device-summary.md`, which has the device, its OS, the Xcode and the date in the columns of [the tested versions](tools-tested.md#tested-versions), the path the input and the reads took, `runner only` with why where it was that, and each suite's counts and seconds; beside them, for each case that failed, a picture of the simulator's screen and the runner's own xcodebuild log as it failed, named by the case. The job asks for a token that only reads, publishes nothing and keeps no cache. On a `ci-trial/**` branch the Linux jobs run beside it, and the Mac's other job does not. On a Mac the same command runs it, after `pnpm build`.
 
-**Android is not in it.** The runner this job takes is an Apple silicon virtual machine, where GitHub offers no nested virtualization, so an Android emulator cannot start on it. The Android suites run on a Mac, by `scripts/ci.sh --device` and `--all-on`.
+**Android is not in it.** The runner this job takes is an Apple silicon virtual machine, where GitHub offers no nested virtualization, so an Android emulator cannot start on it. The Android smoke runs on GitHub's Linux runner, below, and the other Android suites on a Mac, by `scripts/ci.sh --device` and `--all-on`.
+
+**On Linux.** Two jobs of `ci.yml` run on GitHub's Ubuntu 24.04 runner, on each pull request, on `main`, on a `ci-trial/**` branch and in a release's gate. The runner is named, not left to `ubuntu-latest`, which moved from 24.04 to 26.04 and back while the jobs were tried: on 26.04 three tests fail, by the image's own tools. What was seen of each, and what is only inferred:
+
+- `runner-shared`, "ends the DTServiceHub a simulator's killed xcodebuild left to launchd": its stand-in, `/bin/sleep` linked under another name, is not alive when first checked. Inferred: 26.04's coreutils, written in Rust, choose what they do by the name they are called by.
+- `proxy`, "takes a host whose client refuses its certificate by its host from then on": the refusal is taken for a connection ended after its TLS handshake with no request, not for one that did not accept appdyno's certificate. Inferred: 26.04's curl and OpenSSL end a refused handshake without the alert this reads.
+- `proxy`, "says a connection the app ended after its handshake with no request": two such connections are counted where one was made. Inferred: the same cause.
+
+`linux-unit` runs lint, types, the unit suite and the build there, as a person who drives Android from Linux has them.
+
+**The Android smoke.** The `android-smoke` job boots an Android 14 emulator, API 34 on x86-64, under KVM, with no window, no audio, no snapshot and software rendering. It builds the agent, the network probe and the fixture, and runs `scripts/ci.sh --smoke-android emulator-5554`: the Android twins of the simulator job, in one run. They are `android.test.ts`, the contract suite, whole; `keys.test.ts`; `flows-ci.test.ts`, flows replayed by the built command line; and `run-report.test.ts`, a run's report with its videos. A test of the contract suite that skipped itself fails the job with exit 3, as one that did not run proves nothing of it.
+
+- **The image** is `default`, with none of Google's apps. On a runner the Google image's search app died of SIGILL in the background and took the system with it, and no suite of the smoke needs one of Google's apps. The one case left out is the Spotlight of `keys.test.ts`, which opens Google's search app; it runs on a Mac, by `--all-on` on an image that has it.
+- **What the emulator needs** on Linux: KVM, PulseAudio's library `libpulse0`, which its QEMU is linked to whatever `-no-audio` says, and one AVD folder for `avdmanager` and the emulator alike, `ANDROID_AVD_HOME`. `appdyno doctor` says each.
+- **What it keeps:** the job asks for a token that only reads and publishes nothing. It caches the SDK's packages, the emulator and its image among them, and Gradle's, as runs on `main` saved them. A pull request, a trial branch and a release's gate read those, and no other branch's run saves any, as no other branch could read it.
+- **What it leaves** is the run's `android-smoke` artifact, kept 30 days: `device-summary.md` in `smoke-android/`, the vitest report and `scripts/ci.sh`'s logs, the emulator's log and its logcat. The summary has the emulator's model, its Android, `none` for Xcode and the date in the columns of [the tested versions](tools-tested.md#tested-versions), then the commit, the host and the emulator's version, and each suite's counts and seconds.
+- **By hand**, from the Actions tab with `real_app` ticked, it then installs Wikipedia's own app as Wikimedia releases it, held to its sha256, and runs `device-tests/real-apps/wikipedia.flow` on it. No push and no release runs it.
+
+**Not required until it has earned it.** `android-smoke` runs on each pull request, and is not a required check there until it has passed 20 runs in a row on `main`, as the simulator job began. A release needs it from the first: see [Release](#release).
 
 **Mirror.** `device-tests/mirror.simulator.test.ts` and `mirror.android.test.ts`, with the same variables, are
 headless. `APPDYNO_MIRROR_WINDOW=1` adds the one real window, closed right after. `APPDYNO_MIRROR_ROTATE=1` turns the simulator under its stream, which takes the runner. `APPDYNO_MIRROR_RESTART=1` shuts the named simulator down under its window and boots it, and `APPDYNO_MIRROR_RESTART_AVD=<avd>` kills the named emulator under its stream and boots that AVD by `manage_simulator`'s path: each costs a whole boot of a device you own. A person is needed for these,
@@ -97,9 +117,61 @@ The merge leaves `report/timings.json`. Keep the one from the main branch's last
 
 Have each job upload its folder whether it passed or not, since a failed part's folder is what the last job needs. The last job fails when a part failed or is missing. `report/pr.md` is the text to post on the pull request, and `report/junit.xml` names each failure's picture by its path under the folder the command ran in. appdyno posts and uploads nothing. [Flows](../guides/flows.md#a-runs-report) says what each file holds.
 
+### An Android emulator on GitHub's Linux runner
+
+The steps `android-smoke` takes before its suites, with your app and your flows in their place, from appdyno 1.4.0. Each action is pinned by its commit, as this repository pins them.
+
+```yaml
+name: android-flows
+on: [pull_request]
+permissions:
+  contents: read
+jobs:
+  flows:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      IMAGE: system-images;android-34;default;x86_64
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+      # KVM for the emulator, and PulseAudio's library, which its QEMU will not start without
+      - run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          sudo apt-get update -qq && sudo apt-get install -y -qq libpulse0
+      # one AVD folder for avdmanager and the emulator, which look in different places by default
+      - run: |
+          for d in cmdline-tools/latest/bin platform-tools emulator; do echo "$ANDROID_HOME/$d" >>"$GITHUB_PATH"; done
+          echo "ANDROID_AVD_HOME=$RUNNER_TEMP/avd" >>"$GITHUB_ENV"
+          mkdir -p "$RUNNER_TEMP/avd"
+      - run: |
+          yes | sdkmanager --install emulator "$IMAGE" >/dev/null
+          echo no | avdmanager create avd --name ci --package "$IMAGE" --device pixel_6
+          nohup emulator -avd ci -port 5554 -no-window -no-audio -no-boot-anim -no-snapshot \
+            -gpu swiftshader_indirect >"$RUNNER_TEMP/emulator.log" 2>&1 &
+          until [ "$(timeout 10 adb -s emulator-5554 shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; do
+            sleep 5
+          done
+      - run: adb -s emulator-5554 install -r -g app/build/outputs/apk/debug/app-debug.apk
+      - run: npx -y appdyno test flows/ --device emulator-5554 --artifacts report
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: flows
+          path: report
+```
+
+The image has none of Google's apps; a flow that needs one wants `google_apis` in its place, whose search app has died in the background on a runner. `appdyno doctor --serial emulator-5554` says what the host lacks. Only GitHub's Ubuntu 24.04 on x86-64 was tried.
+
 ## Release
 
-A tag publishes, and nothing else does. `.github/workflows/release.yml` runs on `v1.2.3`: `ci.yml` as its gate, the simulator smoke in it, so a tag whose commit failed a device suite there publishes nothing; then a check that the tag is the version in `packages/appdyno/package.json`, the agent and the package built, the simulator runner built and zipped by `scripts/build-runner.mjs`, its sha256 named in the package, the desktop extension built and run, the Mac app, the smoke's `device-summary.md` taken from the gate, `SHA256SUMS`, a build provenance for the disk image and the desktop extension, `npm publish --provenance --access public`, and a GitHub release with the disk image, the desktop extension, the simulator runner zip, the cask, the appcast, `device-summary.md` and `SHA256SUMS`. The release notes are written before anything that cannot be taken back, and a run again after a later step failed finds the version on npm and goes on to the release. Run by hand from the Actions tab, `release.yml` is a rehearsal: the gate, the Mac app, signed and notarized, and the desktop extension, kept with the run for 3 days to open, with nothing published and nothing attested.
+A tag publishes, and nothing else does. `.github/workflows/release.yml` runs on `v1.2.3`: `ci.yml` as its gate, the simulator smoke and the Android smoke in it, so a tag whose commit failed either publishes nothing; then a check that the tag is the version in `packages/appdyno/package.json`, the agent and the package built, the simulator runner built and zipped by `scripts/build-runner.mjs`, its sha256 named in the package, the desktop extension built and run, the Mac app, the two smokes' summaries taken from the gate as `device-summary.md` and `device-summary-android.md`, `SHA256SUMS`, a build provenance for the disk image and the desktop extension, `npm publish --provenance --access public`, and a GitHub release with the disk image, the desktop extension, the simulator runner zip, the cask, the appcast, `device-summary.md`, `device-summary-android.md` and `SHA256SUMS`. The release notes are written before anything that cannot be taken back, and a run again after a later step failed finds the version on npm and goes on to the release. Run by hand from the Actions tab, `release.yml` is a rehearsal: the gate, the Mac app, signed and notarized, and the desktop extension, kept with the run for 3 days to open, with nothing published and nothing attested.
 
 Once the release is public, the `tap` job puts its cask in the Homebrew tap, [fatihcimen/homebrew-appdyno](https://github.com/fatihcimen/homebrew-appdyno), which `brew install --cask fatihcimen/appdyno/appdyno` installs from. It takes `appdyno.rb` and `SHA256SUMS` from the release, and `scripts/homebrew-tap.sh` refuses a cask whose sha256 is not the one `SHA256SUMS` names. It writes the cask as `Casks/appdyno.rb`, commits it as `appdyno <version>` by the author of the tag's commit, and pushes it by the tap's deploy key, which only this job is given, and only on a tag. A tap that holds that cask already is left as it is, so the job alone can be run again when its push failed. A rehearsal takes the cask from its own run, holds it to its `SHA256SUMS` the same way, and prints what a tag would write, with nothing pushed.
 

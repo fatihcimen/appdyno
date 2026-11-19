@@ -162,11 +162,11 @@ Her biri bir Mac ve kullanılacak bir cihaz ister: [4. adım](#4-cihazı-hazırl
 
 ### 1. Gerekenler
 
-| ne için                          | gereken                                                                                                                                                                             |
-| -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| appdyno                          | bir Mac, ya da yalnızca Android için Linux, ve Node 22 ya da üstü. Mac uygulaması kendi Node'unu taşır; npm'den kurulunca hub'ın penceresi Xcode'u ya da Command Line Tools'u ister |
-| iOS simulator'ı ya da iPhone     | Xcode ve iOS 17 ya da üstü                                                                                                                                                          |
-| Android emulator'ı ya da telefon | Android Studio'dan ya da Google'ın platform-tools paketinden gelen `adb` ve Android 8.0 (API 26) ya da üstü                                                                         |
+| ne için                          | gereken                                                                                                                                                                                     |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| appdyno                          | iOS için bir Mac; Android için bir Mac ya da Linux; ve Node 22 ya da üstü. Mac uygulaması kendi Node'unu taşır; npm'den kurulunca hub'ın penceresi Xcode'u ya da Command Line Tools'u ister |
+| iOS simulator'ı ya da iPhone     | Xcode ve iOS 17 ya da üstü                                                                                                                                                                  |
+| Android emulator'ı ya da telefon | Android Studio'dan ya da Google'ın platform-tools paketinden gelen `adb` ve Android 8.0 (API 26) ya da üstü                                                                                 |
 
 ### 2. appdyno'yu edinin
 
