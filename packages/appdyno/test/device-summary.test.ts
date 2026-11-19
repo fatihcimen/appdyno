@@ -79,4 +79,10 @@ describe("the Android smoke's summary", () => {
     expect(missing.status).toBe(3);
     expect(missing.stderr).toContain('the contract suite did not run whole: not in the report');
   });
+
+  it('fails where a suite beside it ran nothing, which the check of the whole report passes', () => {
+    const r = summarize({ 'android.test.ts': passed(47), 'keys.test.ts': ['skipped', 'skipped'] });
+    expect(r.status).toBe(3);
+    expect(r.stderr.trim()).toBe('keys.test.ts ran nothing');
+  });
 });

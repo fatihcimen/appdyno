@@ -3,7 +3,8 @@
 // counts and seconds. scripts/sim-smoke.mjs writes a simulator's with these; after the Android smoke's suites,
 // scripts/ci.sh --smoke-android runs, for an emulator:
 //   node scripts/device-summary.mjs <serial> <vitest JSON report> <folder>
-// It exits 3 where the contract suite did not run whole: a test of it that skipped itself is one the smoke did not try.
+// It exits 3 where the contract suite did not run whole, a test of it that skipped itself being one the smoke did not
+// try, and where any suite of the report ran nothing.
 import { spawnSync } from 'node:child_process';
 import {
   appendFileSync,
@@ -136,12 +137,19 @@ function android(serial, report, folder) {
       `Commit \`${commit}\`, on ${host()}${by}. The contract suite whole, keys, flows replayed by the built command line and a run's report.`,
     ]),
   );
-  const contract = counts(files).find((s) => s.suite === 'android.test.ts');
-  if (!contract || contract.passed + contract.failed === 0 || contract.skipped > 0) {
-    const ran = contract
-      ? `${String(contract.passed + contract.failed)} ran, ${String(contract.skipped)} skipped`
-      : 'not in the report';
-    console.error(`the contract suite did not run whole: ${ran}`);
+  const suites = counts(files);
+  const contract = suites.find((s) => s.suite === 'android.test.ts');
+  const short = [
+    ...(!contract || contract.passed + contract.failed === 0 || contract.skipped > 0
+      ? [
+          `the contract suite did not run whole: ${contract ? `${String(contract.passed + contract.failed)} ran, ${String(contract.skipped)} skipped` : 'not in the report'}`,
+        ]
+      : []),
+    // the check of the whole report passes a run in which one suite tried something
+    ...suites.filter((s) => s.passed + s.failed === 0).map((s) => `${s.suite} ran nothing`),
+  ];
+  if (short.length > 0) {
+    console.error(short.join('\n'));
     process.exit(3);
   }
 }
