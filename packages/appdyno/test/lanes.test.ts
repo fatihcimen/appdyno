@@ -1,7 +1,14 @@
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  writeFileSync,
+} from 'node:fs';
 import { availableParallelism, tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { DEFAULT_POLICY, RunRecord, ServerContext } from '@appdyno/ops';
+import { DEFAULT_POLICY, RunRecord, secretsOf, ServerContext } from '@appdyno/ops';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { testCommand } from '../src/test-command.js';
 import { childFile } from './child-file.js';
@@ -27,7 +34,11 @@ describe('a parallel run', () => {
     const artifacts = join(dir, 'artifacts');
     const code = await testCommand(
       [flows, '--parallel', '--force', '--artifacts', artifacts, ...words],
-      () => new ServerContext(DEFAULT_POLICY, [], { tool: 'appdyno test', app: 'dev.app' }),
+      () =>
+        new ServerContext({ ...DEFAULT_POLICY, secrets: secretsOf() }, [], {
+          tool: 'appdyno test',
+          app: 'dev.app',
+        }),
       (line) => out.push(line),
       [process.execPath, child],
     );
@@ -261,6 +272,49 @@ describe('a parallel run', () => {
     flow('a.flow', 'param WHO\nassert text="${WHO}" timeoutMs=200');
     const { record } = await run('--device', 'emulator-5556', '--param', 'WHO=qa+{lane}-{serial}');
     expect(record.cases[0]?.attempts[0]?.failure?.message).toContain('qa+1-emulator-5556');
+  });
+
+  it('keeps no secret its files hold as they are, in a lane’s record, the merged one or a line it says', async () => {
+    const LISTED = 'fake-listed-4242';
+    const PIN = 'fake-pin-7777';
+    vi.stubEnv('APPDYNO_SECRETS', LISTED);
+    flow(
+      'a.flow',
+      `secret PIN\nopen_link "app://x?pin=\${PIN}"\nopen_link "app://x?token=${LISTED}"\nassert text="Ana sayfa"`,
+    );
+    flow(
+      'b.flow',
+      `secret PIN\nopen_link "app://x?pin=\${PIN}"\nassert text="${PIN} ${LISTED}" timeoutMs=200`,
+    );
+    const { record, artifacts } = await run(
+      '--device',
+      'emulator-5554',
+      '--device',
+      'emulator-5556',
+      '--param',
+      `PIN=${PIN}`,
+    );
+    const files = readdirSync(artifacts, { recursive: true, withFileTypes: true })
+      .filter((f) => f.isFile())
+      .map((f) => join(f.parentPath, f.name));
+    const said = [...files.map((f) => [f, readFileSync(f, 'utf8')]), ['its lines', out.join('\n')]];
+    expect(said.filter(([, text]) => [LISTED, PIN].some((v) => text?.includes(v)))).toEqual([]);
+    // the steps ran and are kept, with the values hidden, by the lane that ran them and in the run's own record
+    const lines = (r: RunRecord) =>
+      r.cases.flatMap((c) => [
+        ...(c.steps ?? []).map((st) => st.step),
+        ...c.attempts.flatMap((a) => a.failure?.step ?? []),
+      ]);
+    const hidden = ['open_link "app://x?token=•••"', 'assert text="••• •••" timeoutMs=200'];
+    const lanes = files.filter((f) => /lane-\d+\/run\.json$/.test(f));
+    expect(
+      lanes.flatMap((f) => lines(RunRecord.parse(JSON.parse(readFileSync(f, 'utf8'))))),
+    ).toEqual(expect.arrayContaining(hidden));
+    expect(lines(record)).toEqual(expect.arrayContaining(hidden));
+    expect(record.cases.map((c) => [c.label, c.outcome]).sort()).toEqual([
+      ['a.flow', 'passed'],
+      ['b.flow', 'failed'],
+    ]);
   });
 
   it('records in each lane with --video, where its device has a recorder', async () => {

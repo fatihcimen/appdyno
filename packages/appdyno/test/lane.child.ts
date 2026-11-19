@@ -1,6 +1,6 @@
 // A lane of lanes.test.ts: `appdyno test` as the command line runs it, on fake devices, in a process of its own.
 import type { DeviceProvider } from '@appdyno/core';
-import { DEFAULT_POLICY, ServerContext } from '@appdyno/ops';
+import { DEFAULT_POLICY, secretsOf, ServerContext } from '@appdyno/ops';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
 import { testCommand } from '../src/test-command.js';
 
@@ -50,7 +50,8 @@ const err = (line: string) => process.stderr.write(`${line}\n`);
 process.exitCode = await testCommand(
   process.argv.slice(3),
   ({ wait }) =>
-    new ServerContext(DEFAULT_POLICY, [provider], {
+    // its secrets from the environment it inherits, as the command line's are
+    new ServerContext({ ...DEFAULT_POLICY, secrets: secretsOf() }, [provider], {
       claims: { share: false },
       tool: 'appdyno test',
       app: 'dev.app',

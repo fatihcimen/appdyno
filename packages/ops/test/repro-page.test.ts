@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { DeviceProvider } from '@appdyno/core';
@@ -70,6 +70,34 @@ describe("a reproduction's page", () => {
     for (const file of evidence) expect(file).toMatch(/^replay\//);
     expect(shareLines(readRun(dir)).join('\n')).toContain('This folder holds:');
     expect(readFileSync(join(dir, 'run.json'), 'utf8')).not.toContain(SECRET);
+  });
+
+  it('holds no secret its steps have as they are, in its page, its record or its replay', async () => {
+    const { call } = connect();
+    writeFileSync(
+      join(dir, 'repro.flow'),
+      `app dev.app\nopen_link "app://x?token=${SECRET}"\nassert text="Nowhere ${SECRET}" timeoutMs=200\n`,
+    );
+    await call('run_flow', {
+      action: 'test',
+      file: join(dir, 'repro.flow'),
+      to: join(dir, 'replay'),
+      retries: 0,
+    });
+    await call('record_session', { kind: 'report', action: 'write', dir });
+    // the steps themselves are the folder's to replay
+    const files = readdirSync(dir, { recursive: true, withFileTypes: true })
+      .filter((f) => f.isFile() && f.name !== 'repro.flow')
+      .map((f) => join(f.parentPath, f.name));
+    expect(files.filter((f) => readFileSync(f, 'utf8').includes(SECRET))).toEqual([]);
+    expect(readFileSync(join(dir, 'index.html'), 'utf8')).toMatch(
+      /Reproduced on replay: it failed at step 2/,
+    );
+    for (const r of [readRun(dir), readRun(join(dir, 'replay'))]) {
+      const c = r.cases[0];
+      expect(c?.steps?.map((st) => st.step)).toContain('open_link "app://x?token=•••"');
+      expect(c?.attempts.at(-1)?.failure?.step).toBe('assert text="Nowhere •••" timeoutMs=200');
+    }
   });
 
   it('is written again as the folder grows, and says a replay that passed did not reproduce', async () => {
