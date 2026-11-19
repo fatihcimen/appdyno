@@ -9,7 +9,7 @@ import type { RunRecord } from '@appdyno/flows';
 import type { PoolStatus } from '@appdyno/ops';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { avdNames } from '../packages/driver-android/src/emulators.js';
-import { Adb } from './workspace.js';
+import { Adb, isAlive, Owner, pause, readState } from './workspace.js';
 import { untilWithin } from './until.js';
 
 /**
@@ -209,12 +209,26 @@ for (const { platform, from } of halves)
       async () => {
         const artifacts = join(root, 'lanes');
         const began = Date.now();
-        const r = await appdyno(
+        const lanes = { ended: false };
+        const running = appdyno(
           ...['test', flows, '--device', `${name}:2`, '--parallel', '--artifacts', artifacts],
           ...['--exclude-tag', 'perf'],
-        );
+        ).finally(() => (lanes.ended = true));
+        // who holds each device while the lanes run, as a waiter's line would name them
+        const holders = new Set<string>();
+        while (!lanes.ended) {
+          for (const s of serials) {
+            const h = readState(join(state, 'claims', `${s}.json`), Owner);
+            if (h && isAlive(h)) holders.add(h.tool);
+          }
+          await pause(500);
+        }
+        const r = await running;
         log(`two lanes, ${String(Math.round((Date.now() - began) / 1000))} s`, r.out);
         expect(r.code, r.out).toBe(0);
+        // a server's put-back may still hold one as the lanes start, never a server itself
+        expect(holders).toContain('appdyno test');
+        expect(holders).not.toContain('appdyno mcp');
         const run = JSON.parse(readFileSync(join(artifacts, 'run.json'), 'utf8')) as RunRecord;
         expect(run.cases.map((c) => [c.label, c.outcome]).sort()).toEqual(
           FILES.map((f) => [f, 'passed']),
@@ -247,7 +261,7 @@ for (const { platform, from } of halves)
           ...['test', flows, '--device', `${name}:2`, '--parallel', '--artifacts', artifacts],
           ...['--measure', '--iterations', '2', '--remeasure', '0'],
         );
-        log('lanes, then the measured file', r.out);
+        log(`lanes, then the measured file, exit ${String(r.code)}`, r.out);
         // no baseline yet: the gate may not decide it, which is 3, and the lanes passed
         expect([0, 3], r.out).toContain(r.code);
         const read = (...under: string[]) =>

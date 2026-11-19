@@ -125,8 +125,15 @@ function contextFrom(
       ...(wait !== undefined && { waitMs: wait * 1_000 }),
       // a person's own command: no client's short call to keep to, and a wait said where they read
       ...(flowEnv && { defaultWaitMs: OWN_WAIT_MS, say: err }),
-      // a put-back's hold is one a server started meanwhile waits out
-      tool: remember ? 'appdyno cli' : values[PUT_BACK_AFTER] ? PUT_BACK_TOOL : 'appdyno mcp',
+      // a put-back's hold is one a server started meanwhile waits out; a person's own command holds by its name, as
+      // `appdyno test`, so that one waiting in line knows a lane from a server
+      tool: remember
+        ? 'appdyno cli'
+        : values[PUT_BACK_AFTER]
+          ? PUT_BACK_TOOL
+          : flowEnv
+            ? `appdyno ${command ?? 'cli'}`
+            : 'appdyno mcp',
       // a silent server sounds nowhere: a window that shows its request is told so
       person: {
         ...(alertPerson ? { alertPerson } : { silent: true }),
