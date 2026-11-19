@@ -84,7 +84,7 @@ function startLane(o: LaneRun, k: number, n: number, device: string | undefined,
 }
 
 /** A part's record, its files named under its folder in the run's, and as no shard: the run is the shard. */
-function under(dir: string, r: RunRecord): RunRecord {
+export function under(dir: string, r: RunRecord): RunRecord {
   const { shard: _shard, ...rest } = r;
   return {
     ...rest,

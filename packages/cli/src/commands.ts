@@ -189,6 +189,7 @@ const FLOW_VALUES = new Set([
   '--retries',
   '--tags',
   '--scenario',
+  '--devices',
   '--json',
   '--out',
 ]);

@@ -62,6 +62,12 @@ export const callSignal = () => scope.getStore()?.signal;
 /** Tells the client what a long operation is doing, when it asked to be told. */
 export const reportProgress = (message: string) => scope.getStore()?.progress?.(message);
 
+/** `fn` within the call it serves, each progress line led by `name`: what several devices do at once is told apart. */
+export function progressAs<T>(name: string, fn: () => Promise<T>): Promise<T> {
+  const store = scope.getStore();
+  return scope.run({ ...store, progress: (m) => store?.progress?.(`${name}: ${m}`) }, fn);
+}
+
 /** Puts a line in the answer of the call being served, once, where an answer is made by `noting`. */
 export function noteInAnswer(line: string) {
   const notes = scope.getStore()?.notes;

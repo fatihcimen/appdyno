@@ -65,6 +65,31 @@ export function secretsOf(
   );
 }
 
+/**
+ * What hides texts in `secrets` for a while, each until the function it returns is called; one listed already is left
+ * alone. A text two hide at once, as one file's secrets on two devices together, stays hidden until both have ended.
+ */
+export function hiding(secrets: string[]) {
+  const held = new Map<string, number>();
+  return (values: string[]) => {
+    const added = values.filter((v) => held.has(v) || !secrets.includes(v));
+    for (const v of added) {
+      if (!held.has(v)) secrets.push(v);
+      held.set(v, (held.get(v) ?? 0) + 1);
+    }
+    return () => {
+      for (const v of added) {
+        const left = (held.get(v) ?? 1) - 1;
+        if (left > 0) held.set(v, left);
+        else {
+          held.delete(v);
+          secrets.splice(secrets.indexOf(v), 1);
+        }
+      }
+    };
+  };
+}
+
 function secretLines(file: string) {
   try {
     return readFileSync(file, 'utf8').split(/\r?\n/);

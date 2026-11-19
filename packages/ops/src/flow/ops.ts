@@ -22,6 +22,8 @@ import {
   startRecording,
 } from './shared.js';
 import { inside, writeInside } from '../writes.js';
+import { MOST_HELD } from '../holdings.js';
+import { deviceLines, heldDevices, replayHeld, runHeld } from './test-held.js';
 import { flowFiles, flowsTagged, runTests } from './test-run.js';
 
 /** `NAME=value` words as a record. */
@@ -91,7 +93,8 @@ function saved(
 
 /**
  * `test`: a file or a folder of flows on the selected device, as `appdyno test` runs them, with the report in a folder
- * this server may write in. A run that fails is an answer, not a refusal: its verdict and each failure are what was asked.
+ * this server may write in; with `serials`, on each of those held devices at the same time, a line a device after the
+ * verdict. A run that fails is an answer, not a refusal: its verdict and each failure are what was asked.
  */
 async function tested(
   ctx: ServerContext,
@@ -104,11 +107,12 @@ async function tested(
     retries?: number;
     tags?: string[];
   },
+  serials?: string[],
 ) {
   if (!o.file)
     throw new ToolError('test needs file: a .flow file, or a folder of them', 'INVALID_ARGUMENT');
   const artifacts = inside(ctx.policy, o.to ?? 'appdyno-artifacts');
-  const { record } = await runTests(ctx, runner, {
+  const run = {
     files: flowsTagged(flowFiles([o.file]), o.tags),
     devices: [],
     artifacts,
@@ -116,9 +120,16 @@ async function tested(
     ...(o.envFile && { fromFile: envValues(o.envFile), envFile: o.envFile }),
     ...(o.retries && { retries: o.retries }),
     command: ['run_flow', 'test', o.file],
-  });
+  };
+  const { record } = await (serials
+    ? runHeld(ctx, runner, run, serials)
+    : runTests(ctx, runner, run));
   const notRun = record.cases.filter((c) => c.outcome === 'not_run').map((c) => c.label);
-  return reply(readFileSync(join(artifacts, 'verdict.txt'), 'utf8').trimEnd(), {
+  const [verdict = '', ...rest] = readFileSync(join(artifacts, 'verdict.txt'), 'utf8')
+    .trimEnd()
+    .split('\n');
+  const each = serials ? deviceLines(ctx, record, serials) : [];
+  return reply([verdict, ...each, ...rest].join('\n'), {
     done: record.verdict,
     verdict: record.verdict,
     record: join(artifacts, 'run.json'),
@@ -135,7 +146,7 @@ export function flowOps(ctx: ServerContext, runner: FlowRunner) {
       name: 'run_flow',
       title: 'Record and replay a flow',
       description:
-        'Record your calls as a repeatable test, a .flow file replayed with no model: record, then stop to write it to file (save: later); run replays file (from: a step; iterations: per step for compare_performance); test: a file or folder to one verdict, report in to; export: Maestro YAML. params NAME=value: recorded, a value becomes ${NAME}; run fills it. One-off calls: run_steps. Returns the steps, times or verdict.',
+        'Record your calls as a repeatable test, a .flow file replayed with no model: record, then stop to write it to file (save: later); run replays file (from: a step; iterations: per step for compare_performance); test: a file or folder to one verdict, report in to; devices: on held devices at once; export: Maestro YAML. params NAME=value: recorded, a value becomes ${NAME}; run fills it. One-off calls: run_steps. Returns the steps, times or verdict.',
       input: z
         .object({
           action: z.enum(['record', 'stop', 'save', 'run', 'test', 'export']),
@@ -150,6 +161,7 @@ export function flowOps(ctx: ServerContext, runner: FlowRunner) {
           retries: z.number().int().min(0).max(5).optional(),
           tags: z.array(z.string().max(100)).optional(),
           scenario: Scenario,
+          devices: z.array(z.string().max(64)).min(2).max(MOST_HELD).optional(),
         })
         .strict(),
       output: FlowOut,
@@ -175,6 +187,11 @@ export function flowOps(ctx: ServerContext, runner: FlowRunner) {
             throw new ToolError(`a flow's file ends in .flow: ${file}`, 'INVALID_ARGUMENT');
           return file;
         };
+        if (input.devices && action !== 'test' && action !== 'run')
+          throw new ToolError(
+            `devices runs a flow on several devices at once: test and run take it, ${action} does not`,
+            'INVALID_ARGUMENT',
+          );
         if (action === 'export') {
           if (params)
             throw new ToolError(
@@ -193,7 +210,17 @@ export function flowOps(ctx: ServerContext, runner: FlowRunner) {
             throw e;
           }
         }
-        if (action === 'test') return tested(ctx, runner, input);
+        const measured = [iterations, scenario, remeasure].some((x) => x !== undefined);
+        const serials = input.devices && heldDevices(ctx, input.devices, measured);
+        if (action === 'test') return tested(ctx, runner, input, serials);
+        // a run's alone: record, stop and save read params their own way, and no env file
+        const replayOf = () => ({
+          params: paramsOf(params),
+          ...(envFile && { fromFile: envValues(envFile) }),
+          ...(from !== undefined && { from }),
+        });
+        if (action === 'run' && serials)
+          return replayHeld(ctx, runner, need(), replayOf(), serials);
         const s = await ctx.session();
         const serial = s.device.serial;
         const held = loadRecording(ctx, serial);
@@ -243,11 +270,7 @@ export function flowOps(ctx: ServerContext, runner: FlowRunner) {
           }
           case 'run': {
             const path = need();
-            const replay = {
-              params: paramsOf(params),
-              ...(envFile && { fromFile: envValues(envFile) }),
-              ...(from !== undefined && { from }),
-            };
+            const replay = replayOf();
             const { result, journey } = iterations
               ? await measureJourney(ctx, runner, s, readFlow(path, ctx.policy), path, {
                   ...replay,

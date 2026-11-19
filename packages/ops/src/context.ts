@@ -21,7 +21,7 @@ import { inputGuard } from './apps-guard.js';
 import { WAIT_MS, type ContextOptions, type Person } from './context-options.js';
 import { DeviceOpener } from './device-open.js';
 import { noticePerson } from './mirror/notice.js';
-import { APP_ID, byPerson, checkApp, checkLaunch, type Policy } from './policy.js';
+import { APP_ID, byPerson, checkApp, checkLaunch, hiding, type Policy } from './policy.js';
 import { Holdings } from './holdings.js';
 import { isPoolName } from './pool.js';
 import { Session } from './session.js';
@@ -74,19 +74,14 @@ export class ServerContext {
     readonly options: ContextOptions = {},
   ) {
     this.policy = { ...policy, secrets: [...policy.secrets] };
+    this.hide = hiding(this.policy.secrets);
     this.person = options.person ?? {};
     const remember = options.storage?.remember;
     this.saved = remember ? readState(remember, Saved) : undefined;
   }
 
   /** These texts are not shown back until the returned function is called. */
-  hide(values: string[]) {
-    const added = values.filter((v) => !this.policy.secrets.includes(v));
-    this.policy.secrets.push(...added);
-    return () => {
-      for (const v of added) this.policy.secrets.splice(this.policy.secrets.indexOf(v), 1);
-    };
-  }
+  readonly hide: (values: string[]) => () => void;
 
   private readonly saved: z.infer<typeof Saved> | undefined;
 

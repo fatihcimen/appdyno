@@ -127,7 +127,7 @@ audit types="contrast,hitRegion" max=2
 
 ## Running flows in CI
 
-`appdyno test` runs files or directories of `.flow` one at a time on each `--device` in turn, or in [lanes](#running-in-lanes) with `--parallel`; `run_flow` `test` does the same from an agent, on the selected device. After a failure it goes on to the next file. It exits 1 if the run's verdict is FAIL or if there was nothing to run. With `--measure` it exits 3 when nothing failed and the gate could not decide a measured file: see [A journey, measured and gated](#a-journey-measured-and-gated). Assertions are steps. `--share` drives a device another process holds, and `--measurements dir` keeps what `--measure` reads there. What it leaves under `--artifacts` (default `appdyno-artifacts`) is [the run's report](#a-runs-report).
+`appdyno test` runs files or directories of `.flow` one at a time on each `--device` in turn, or in [lanes](#running-in-lanes) with `--parallel`; `run_flow` `test` does the same from an agent, on the selected device, or with `devices` on several devices the session holds, at the same time, to one report. After a failure it goes on to the next file. It exits 1 if the run's verdict is FAIL or if there was nothing to run. With `--measure` it exits 3 when nothing failed and the gate could not decide a measured file: see [A journey, measured and gated](#a-journey-measured-and-gated). Assertions are steps. `--share` drives a device another process holds, and `--measurements dir` keeps what `--measure` reads there. What it leaves under `--artifacts` (default `appdyno-artifacts`) is [the run's report](#a-runs-report).
 
 ## A run's report
 
