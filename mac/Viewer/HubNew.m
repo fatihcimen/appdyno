@@ -57,6 +57,8 @@ NSString *MVSystemName(NSDictionary *row) {
   _owner = window;
   _name = [NSTextField textFieldWithString:@""];
   _name.placeholderString = [kind isEqual:@"simulator"] ? MVWord(@"The model's name") : @"appdyno_emulator";
+  // heard by the name beside it, as a placeholder is gone once a name is typed
+  _name.accessibilityLabel = MVWord(@"Name");
   _model = popUp(@"model");
   _os = popUp(@"system");
   _os.target = self;

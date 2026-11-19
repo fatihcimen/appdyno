@@ -162,6 +162,8 @@ static NSArray<NSDictionary *> *sections(BOOL fromApp) {
                                                                : @""];
   _app.identifier = @"app";
   _app.placeholderString = MVWord(@"Choose an app, or type its id");
+  // heard by the name beside it, as the placeholder is gone once an app is in it
+  _app.accessibilityLabel = MVWord(@"App");
   _app.delegate = self;
   NSButton *list = [MVBarButton buttonWithImage:MVSymbol(@"chevron.down", MVQuietColor(), 11, NSFontWeightSemibold) target:self action:@selector(listApps:)];
   list.bordered = NO;
@@ -173,6 +175,7 @@ static NSArray<NSDictionary *> *sections(BOOL fromApp) {
   _folder = [NSTextField textFieldWithString:where ?: @""];
   _folder.identifier = @"folder";
   _folder.placeholderString = MVWord(@"A folder of .flow files");
+  _folder.accessibilityLabel = MVWord(@"Folder");
   _folder.delegate = self;
   NSView *folderPlate = MVFieldPlate(_folder, nil);
   [folderPlate.widthAnchor constraintEqualToConstant:kFieldWide - 86].active = YES;

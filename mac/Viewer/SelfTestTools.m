@@ -62,6 +62,8 @@ void MVCheckTools(MVHub *hub) {
   NSView *appName = labelSaying(top, MVWord(@"App")), *appList = MVFindControl(top, @"appList");
   double nameMid = NSMidY([appName convertRect:appName.bounds toView:nil]), listMid = NSMidY([appList convertRect:appList.bounds toView:nil]);
   MVCheck(@"tools: App stands on the line of its field", appName && appList && fabs(nameMid - listMid) < 1.5, [NSString stringWithFormat:@"%.1f, %.1f", nameMid, listMid]);
+  NSView *app = [tools valueForKey:@"_app"], *folder = [tools valueForKey:@"_folder"];
+  MVCheck(@"tools: the app's and the folder's fields are heard by their names, filled or not", [app.accessibilityLabel isEqual:MVWord(@"App")] && [folder.accessibilityLabel isEqual:MVWord(@"Folder")], app.accessibilityLabel);
   MVCheck(@"tools: a row says what it lacks where its button stood", says(hub, @"Needs an app") && !MVFindControl(hub.room.window.contentView, @"run:baseline").enabled, wordsOf(hub));
   MVCheck(@"tools: a row that lacks something asks nothing", clicked(hub, @"run:baseline") == nil, nil);
   [hub pokeClick:@"index:4"];

@@ -34,6 +34,14 @@ static NSView *_Nullable viewNamed(NSView *view, NSString *name) {
   return nil;
 }
 
+/// The first field a person types in under a view.
+static NSTextField *_Nullable fieldIn(NSView *view) {
+  if ([view isKindOfClass:NSTextField.class] && ((NSTextField *)view).editable) return (NSTextField *)view;
+  for (NSView *sub in view.subviews)
+    if (fieldIn(sub)) return fieldIn(sub);
+  return nil;
+}
+
 static void checkSections(void) {
   MVHub *hub = [[MVHub alloc] initWithShow:MVShowBehind poses:NO];
   NSMutableArray *devices = [NSMutableArray arrayWithObject:device(@"up", @"simulator", @"running")];
@@ -120,6 +128,8 @@ static void checkSheet(void) {
   if (!panel || !sheet) return MVCheck(@"sheet: it stands at once", NO, nil);
   NSButton *create = MVFindControl(sheet, @"create");
   MVCheck(@"sheet: it stands at once, asks what can be made, and waits", sheet && [[hubAsked(@"choices").lastObject objectForKey:@"kind"] isEqual:@"simulator"] && !create.enabled && [((NSTextField *)viewNamed(sheet, @"newStatus")).stringValue isEqual:MVWord(@"Reading what this Mac can make…")], [gSaid description]);
+  NSTextField *name = fieldIn(sheet);
+  MVCheck(@"sheet: its name field is heard by the name beside it, typed in or not", [name.accessibilityLabel isEqual:MVWord(@"Name")], name.accessibilityLabel);
   [hub show:@{@"choices": @{@"simulator": @{@"problem": @{@"said": @"No iOS runtime is installed", @"fix": @"Xcode, Settings, Components: get iOS, then try again"}}}}];
   MVPump(0.1);
   NSString *status = ((NSTextField *)viewNamed(sheet, @"newStatus")).stringValue;
