@@ -359,6 +359,8 @@ typedef NS_ENUM(NSInteger, MVShow) { MVShowBehind,
 /// The device it is, where a process holds more than one.
 @property(nonatomic, copy, nullable) NSString *stage;
 @property(nonatomic, copy, nullable) void (^onResize)(void);
+/// The ground it paints in a window of its own, painted again as the Mac goes light or dark; a room paints its own.
+@property(nonatomic, weak, nullable) MVBackdrop *backdrop;
 @end
 
 /// One device's stream and what shows it. A process with one has one stage, with no name.

@@ -21,6 +21,11 @@ MVShow MVShowOf(BOOL focus, BOOL behind) {
 }
 
 @implementation MVRootView
+- (void)viewDidChangeEffectiveAppearance {
+  [super viewDidChangeEffectiveAppearance];
+  [self.backdrop repaint];
+}
+
 - (void)setFrameSize:(NSSize)size {
   [super setFrameSize:size];
   if (self.onResize) self.onResize();

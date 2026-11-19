@@ -1,4 +1,5 @@
-// The backdrop's mood, drawn from a device's own picture, with no window: from a surface and from each kind of stream.
+// The backdrop's mood, drawn from a device's own picture, with no window: from a surface and from each kind of stream;
+// and a window's ground as the Mac goes light or dark.
 #import "SelfTest.h"
 #import "Window.h"
 
@@ -70,7 +71,32 @@ static void checkStreamMood(void) {
   CVPixelBufferRelease(ten);
 }
 
+/// How light the ground a window paints is, at its middle, from 0 to 1.
+static double groundLight(MVWindow *window) {
+  CALayer *layer = [[window valueForKey:@"_backdrop"] valueForKey:@"_layer"];
+  NSBitmapImageRep *rep = layer.contents ? [[NSBitmapImageRep alloc] initWithCGImage:(__bridge CGImageRef)layer.contents] : nil;
+  NSColor *middle = [[rep colorAtX:rep.pixelsWide / 2 y:rep.pixelsHigh / 2] colorUsingColorSpace:NSColorSpace.sRGBColorSpace];
+  return middle ? (middle.redComponent + middle.greenComponent + middle.blueComponent) / 3 : -1;
+}
+
+/// The Mac goes dark with a window open, as it does by itself at night where its look is Auto: the ground goes with it.
+static void checkLookChanged(void) {
+  MVWindow *window = [MVWindow new];
+  window.behind = YES;
+  [window configure:@{@"title": @"look",
+                      @"look": @{@"controls": @[@"home"]}}];
+  window.nsWindow.appearance = [NSAppearance appearanceNamed:NSAppearanceNameAqua];
+  MVPump(0.1);
+  double light = groundLight(window);
+  window.nsWindow.appearance = [NSAppearance appearanceNamed:NSAppearanceNameDarkAqua];
+  MVPump(0.1);
+  double dark = groundLight(window);
+  MVCheck(@"backdrop: a window of its own goes dark with the Mac, where its words went light on a light ground", light > 0.6 && dark >= 0 && dark < 0.4, [NSString stringWithFormat:@"%.2f, then %.2f", light, dark]);
+  [window.nsWindow orderOut:nil];
+}
+
 void MVCheckMood(void) {
   checkMood();
   checkStreamMood();
+  checkLookChanged();
 }

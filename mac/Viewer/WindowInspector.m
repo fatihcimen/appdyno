@@ -84,6 +84,8 @@ void MVGiveWay(NSSplitViewItem *item, BOOL narrow, BOOL *gaveWay) {
 
 /// A window of its own: the device, and the Inspector beside it, closed until asked for.
 - (void)splitAround:(NSView *)root {
+  // a window of its own: its ground is its root's to paint again, where a room paints its own
+  ((MVRootView *)root).backdrop = _backdrop;
   _slot = [MVInspectorSlot new];
   _slot.item.collapsed = YES;
   NSViewController *main = [NSViewController new];
