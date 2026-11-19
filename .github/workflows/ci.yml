@@ -238,12 +238,12 @@ jobs:
         if: ${{ !cancelled() && inputs.real_app && steps.boot.outcome == 'success' }}
         timeout-minutes: 15
         env:
-          APK: https://releases.wikimedia.org/mobile/android/wikipedia/stable/wikipedia-50617-r-2026-11-12.apk
-          APK_SHA256: ff96e6c8a0769f4e4630aab5f6d7e64f171e1181a1862fc315a6fe994c06a77e
+          APK: https://releases.wikimedia.org/mobile/android/wikipedia/stable/wikipedia-50616-r-2026-11-03.apk
+          APK_SHA256: a11fcbd8561979f22af8c53da552f778a3118ba95e143e4a9bcc5e503d7557e6
         run: |
           curl -sSfL --max-time 600 -o "$RUNNER_TEMP/wikipedia.apk" "$APK"
           echo "$APK_SHA256  $RUNNER_TEMP/wikipedia.apk" | sha256sum -c -
-          adb -s "$SERIAL" install -r "$RUNNER_TEMP/wikipedia.apk"
+          adb -s "$SERIAL" install -r -g "$RUNNER_TEMP/wikipedia.apk"
           node packages/appdyno/dist/main.js test device-tests/real-apps --device "$SERIAL" --artifacts "$LOGS/wikipedia"
       # an emulator that never came up leaves adb waiting on it: bounded, so the artifact still goes up
       - name: The emulator's log

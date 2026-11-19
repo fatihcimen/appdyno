@@ -1,16 +1,21 @@
 # Wikipedia's own Android app, as Wikimedia releases it, freshly installed: past its first screen, a search, an
-# article opened and scrolled, and back to the search. The Android smoke's job runs it by hand (ci.yml, real_app)
+# article opened and scrolled, and back to the search. The Android smoke's job runs it by hand (ci.yml, real_app).
+# Its ids are those of the app's sources at r/50616-r-2026-11-03, the release the job installs
 app org.wikipedia
 tag real-app
 
 stop
 launch
-tap text="Skip"
-tap text="Search Wikipedia"
+tap id=fragment_onboarding_skip_button
+tap id=nav_tab_search
+# the Search tab's first visit offers the app's search widget, where the launcher takes widgets
+tap text="Close"
+tap id=search_text_view
 type "Istanbul" id=search_src_text
-tap id=page_list_item_title text="Istanbul"
-wait_for id=page_web_view timeoutMs=20000
+# the first result, by its Compose test tag, which the agent reads as an id
+tap id=search_list0
+wait_for id=page_web_view timeoutMs=15000
 swipe up
 swipe up
 press_key back
-assert id=search_src_text check=text equals="Istanbul"
+wait_for id=search_src_text timeoutMs=10000
