@@ -16,6 +16,8 @@
   CGSize _sourceSize;
   int _turns;
   MVWatch *_watch;
+  /// Counts each attach and detach: an attach handed to a later pass is dropped where another came first.
+  NSUInteger _attaching;
 }
 
 - (instancetype)initNamed:(nullable NSString *)name room:(nullable NSView *)room windowless:(BOOL)windowless {
@@ -178,6 +180,7 @@
 }
 
 - (void)detach {
+  _attaching++;
   id<MVSource> source;
   @synchronized(self) {
     source = _source;
@@ -191,6 +194,8 @@
 }
 
 - (void)attach:(NSDictionary *)m {
+  // a room made for its first device is timed as an act of its own
+  MV_PROBE(MVProbeAction(_window ? @"attach" : @"room", MVNowMs()));
   [self detach];
   NSDictionary *options = m[@"source"];
   Class kind = [options isKindOfClass:NSDictionary.class] ? MVSourceClasses()[options[@"kind"]] : nil;
@@ -206,7 +211,21 @@
         [weak setHidden:hidden];
       };
     }
+    // a window of its own is made in one pass and ordered in the next: the two at once held the main thread for a
+    // fifth of a second as the process began. A detach or another attach meanwhile takes this one's place
+    if (!_room) {
+      NSUInteger attaching = _attaching;
+      dispatch_async(dispatch_get_main_queue(), ^{
+        if (attaching == self->_attaching) [self attached:m kind:kind];
+      });
+      return;
+    }
   }
+  [self attached:m kind:kind];
+}
+
+- (void)attached:(NSDictionary *)m kind:(Class)kind {
+  NSDictionary *options = m[@"source"];
   [_window configure:m];
   _stats.source = options[@"kind"];
   _stats.mode = @"";
@@ -243,6 +262,7 @@
   NSString *sized = [NSString stringWithFormat:@"%.0fx%.0f %@", size.width, size.height, _codec];
   if (!_codec || [sized isEqual:_lastSized]) return;
   _lastSized = sized;
+  MV_PROBE(MVProbeAction(@"picture", MVNowMs()));
   _stats.size = size;
   [_window setTurns:_turns];
   [_window setPicture:size];
