@@ -36,6 +36,7 @@ const OWN_GATE = [
   'netpane-look.test.ts',
   'netpane-messages.test.ts',
   'netpane-shared.test.ts',
+  'pool.test.ts',
   'soak.test.ts',
   'trace-temp.test.ts',
 ];
