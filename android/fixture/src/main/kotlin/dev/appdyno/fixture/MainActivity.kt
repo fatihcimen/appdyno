@@ -104,9 +104,11 @@ class MainActivity : Activity() {
         route(intent)
     }
 
+    /** A link opens its screen, as one a tapped push carries in its `link` extra does, as an app's own code reads it. */
     private fun route(intent: Intent?) {
         showExtras(intent)
-        val key = intent?.data?.lastPathSegment ?: return
-        (SCREENS[key]?.second ?: LINKED[key])?.let { startActivity(Intent(this, it).setData(intent.data)) }
+        val link = intent?.data ?: intent?.getStringExtra("link")?.let(android.net.Uri::parse)
+        val key = link?.lastPathSegment ?: return
+        (SCREENS[key]?.second ?: LINKED[key])?.let { startActivity(Intent(this, it).setData(link)) }
     }
 }

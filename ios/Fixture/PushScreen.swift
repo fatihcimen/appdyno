@@ -45,7 +45,12 @@ final class PushDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCen
 
     nonisolated func userNotificationCenter(_: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
                                             withCompletionHandler done: @escaping () -> Void) {
-        PushDelegate.record("opened \(response.actionIdentifier)", response.notification.request.content.userInfo)
+        let info = response.notification.request.content.userInfo
+        PushDelegate.record("opened \(response.actionIdentifier)", info)
+        // a tapped push opens the link its data carries, as an app's own code reads it
+        if let link = (info["link"] as? String).flatMap(URL.init(string:)) {
+            Task { @MainActor in UIApplication.shared.open(link) }
+        }
         done()
     }
 
