@@ -2,6 +2,7 @@ import { existsSync, mkdtempSync, readFileSync, symlinkSync, writeFileSync } fro
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { must, type AppManager } from '@appdyno/core';
+import { DeviceError } from '@appdyno/protocol';
 import { parseFlow } from '@appdyno/flows';
 import { asHost } from '@appdyno/testing/fake-host.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -42,6 +43,27 @@ describe('flows', () => {
       });
       expect(text).toContain('text="Wi-Fi"');
       expect(text).not.toMatch(/@\w/);
+    });
+
+    it('keeps the step its app died under: the crash is what a replay must do again', async () => {
+      // the read after the tap found the app gone, the tap was refused, and its step was left out
+      const call = callerOf(context());
+      device.crashReports = [
+        { at: 'now', reason: 'APP CRASH(EXCEPTION)', file: '/tmp/report.txt' },
+      ];
+      const own = device.act.bind(device);
+      const { text } = await recorded(call, async () => {
+        await call('read_screen');
+        device.act = (a, o) => {
+          if (a.kind !== 'tap') return own(a, o);
+          device.running = false;
+          return Promise.reject(new DeviceError('APP_NOT_RUNNING', 'the app it read is gone'));
+        };
+        await refusal(call('tap_screen', { selector: { text: 'Form' } }));
+        device.act = own;
+        device.running = true;
+      });
+      expect(text).toContain('tap role=button text="Form"');
     });
 
     it('writes no step for the links an app opens: they are read, and nothing is opened', async () => {

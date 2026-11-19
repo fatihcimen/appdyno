@@ -1,5 +1,7 @@
 import { byRef, must, type Screen, type ScreenElement, selectIn } from '@appdyno/core';
 import { type FlowSelector, type FlowStep, type Flag, Recording } from '@appdyno/flows';
+import { DeviceError } from '@appdyno/protocol';
+import { AppDied } from '../app-death.js';
 import type { ServerContext } from '../context.js';
 import type { Session } from '../session.js';
 import { LONG_PRESS_MS, SCROLL_MAX, type Step, WAIT_MS } from '../step-schemas.js';
@@ -231,7 +233,15 @@ export function flowRecorder(ctx: ServerContext) {
       const r = activeRecording(ctx, s.device.serial);
       if (!r) return run();
       const record = await recordOf(r, s, st);
-      const out = await run();
+      const out = await run().catch((e: unknown) => {
+        // its app died under it, as the read after its touch tells: a crash's step is the one its replay must do again
+        const died =
+          e instanceof AppDied ||
+          (e instanceof DeviceError && e.code === 'APP_NOT_RUNNING' && !e.unsent);
+        const now = died ? activeRecording(ctx, s.device.serial) : undefined;
+        if (now) addSteps(now, record());
+        throw e;
+      });
       const step = record();
       addSteps(r, step);
       const line = notReplayed(step);
