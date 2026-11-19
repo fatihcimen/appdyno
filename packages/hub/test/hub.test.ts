@@ -12,7 +12,7 @@ import type {
   VirtualDevices,
 } from '@appdyno/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { must, reportProgress, startOf } from '@appdyno/core';
+import { callSignal, must, reportProgress, startOf } from '@appdyno/core';
 import { hubArgs, runHub, stageLink } from '../src/hub.js';
 import { CREATE_REFUSED, hubDevices, type HubDevice } from '../src/hub-list.js';
 import { Parent } from '../src/parent.js';
@@ -586,6 +586,39 @@ describe('the hub', () => {
       }),
     );
     expect(virtual.create).toHaveBeenCalledWith(expect.objectContaining({ fetch: true }));
+    hub.close();
+    await hub.done;
+  });
+
+  it('stops what the sheet makes at its Cancel, download and all, and makes and starts none', async () => {
+    const virtual = new Simulated();
+    virtual.create.mockImplementationOnce(
+      () =>
+        new Promise<string>((_, reject) => {
+          callSignal()?.addEventListener('abort', () =>
+            reject(new Error('cancelled by the client')),
+          );
+        }),
+    );
+    const hub = await hubOn(virtual);
+    hub.say({
+      op: 'hub',
+      action: 'new',
+      kind: 'simulator',
+      name: 'C',
+      model: 'm',
+      system: 's',
+      fetch: true,
+    });
+    await vi.waitFor(() => expect(virtual.create).toHaveBeenCalledOnce());
+    hub.say({ op: 'hub', action: 'cancel', kind: 'simulator' });
+    await vi.waitFor(() =>
+      expect(hub.told).toContainEqual({
+        op: 'hub',
+        made: { kind: 'simulator', problem: { said: 'cancelled by the client' } },
+      }),
+    );
+    expect(virtual.boot).not.toHaveBeenCalled();
     hub.close();
     await hub.done;
   });

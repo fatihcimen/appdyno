@@ -99,6 +99,8 @@ type HubAction =
   | { action: 'side'; serials: string[] }
   /** `fetch`: the person pressed Create where it said what it downloads, and under which terms. */
   | { action: 'new'; kind: string; name: string; model: string; system: string; fetch?: boolean }
+  /** The sheet's Cancel while it makes one: what it downloads stops, and none is made. */
+  | { action: 'cancel'; kind: string }
   /** The app's switch for the notices of a device that waits for a person. */
   | { action: 'notices'; on: boolean }
   | { action: 'choices'; kind: string }

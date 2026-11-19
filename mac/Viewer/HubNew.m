@@ -12,7 +12,7 @@
   NSButton *_create, *_again;
   NSArray<NSDictionary *> *_models, *_systems;
   NSString *_kind;
-  BOOL _refused;
+  BOOL _refused, _making;
   __weak NSWindow *_owner;
 }
 
@@ -231,10 +231,12 @@ static NSString *problemWords(NSDictionary *problem) {
 }
 
 - (void)failed:(nullable NSDictionary *)problem {
+  _making = NO;
   [self say:problemWords(problem ?: @{}) waiting:NO];
 }
 
 - (void)done {
+  _making = NO;
   [_owner endSheet:_sheet];
 }
 
@@ -242,7 +244,10 @@ static NSString *problemWords(NSDictionary *problem) {
   _name.stringValue = name;
 }
 
+/// What it was making stops with it: a download left to go on made and started one after the sheet had gone.
 - (void)cancel:(id)sender {
+  if (_making) MVEmit(@{@"op": @"hub", @"action": @"cancel", @"kind": _kind});
+  _making = NO;
   [_owner endSheet:_sheet];
 }
 
@@ -253,6 +258,7 @@ static NSString *problemWords(NSDictionary *problem) {
   // the person read what it downloads and whose terms, and pressed the button that says so
   if ([self fetchChosen]) ask[@"fetch"] = @YES;
   MVEmit(ask);
+  _making = YES;
   [self say:MVWord(@"Making it…") waiting:YES];
 }
 

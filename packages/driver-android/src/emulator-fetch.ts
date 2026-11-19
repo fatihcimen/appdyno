@@ -8,6 +8,7 @@ import {
   type Pin,
   processAlive,
   reportProgress,
+  throwIfCancelled,
   run,
 } from '@appdyno/core';
 import { DeviceError } from '@appdyno/protocol';
@@ -191,6 +192,8 @@ async function fetchParts({ parts, adb }: Awaited<ReturnType<typeof missingFor>>
   if (adb) await installAdb((line) => reportProgress(line));
 }
 
+let fetching: Promise<void> | undefined;
+
 /** The processor an image's ABI runs on, as an AVD names it. */
 const cpuOf = (abi: string) => (abi === 'arm64-v8a' ? 'arm64' : abi);
 
@@ -287,7 +290,10 @@ export async function writtenAvd(
       `making it downloads ${download.parts.join(', ')} from Google first, which a person agrees to: nothing was downloaded`,
       `ask the person: their yes accepts ${TERMS}`,
     );
-  if (download) await fetchParts(missing);
+  // one fetch at a time in a process: who asks meanwhile waits for it, and finds it here
+  if (download) await (fetching ??= fetchParts(missing).finally(() => (fetching = undefined)));
+  // a call cancelled as it unpacked keeps what came, and makes nothing of it
+  throwIfCancelled('making the emulator');
   await writeAvd(avds, name, system, image);
   return name;
 }

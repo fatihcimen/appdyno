@@ -350,6 +350,10 @@ static void checkDownload(void) {
   [hub show:@{@"made": @{@"kind": @"emulator", @"problem": @{@"said": @"The download failed"}}}];
   MVPump(0.1);
   MVCheck(@"download: one that failed leaves the bar, says why, and can be pressed again", bar.hidden && create.enabled, nil);
+  [hub poke:@{@"press": @"create", @"name": @""}];
+  MVClickControl(window.attachedSheet, MVFindControl(sheet, @"cancel"), @"cancel");
+  MVPump(0.1);
+  MVCheck(@"download: Cancel while it downloads stops it, and the sheet goes", [[hubAsked(@"cancel").lastObject objectForKey:@"kind"] isEqual:@"emulator"] && !window.attachedSheet, [gSaid description]);
   if (window.attachedSheet) [window endSheet:window.attachedSheet];
   MVPump(0.2);
   MVTapEmits(nil);

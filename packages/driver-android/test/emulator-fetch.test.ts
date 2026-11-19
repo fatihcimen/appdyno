@@ -189,6 +189,17 @@ describe('an emulator on a Mac with no SDK', () => {
     ]);
   });
 
+  it('makes nothing of what came once its call is cancelled', async () => {
+    serve(pinParts());
+    await make(true);
+    const stop = new AbortController();
+    stop.abort();
+    await expect(inCall({ signal: stop.signal }, () => make())).rejects.toMatchObject({
+      code: 'CANCELLED',
+    });
+    expect(readdirSync(avds)).toEqual(['appdyno_pixel_7.avd', 'appdyno_pixel_7.ini']);
+  });
+
   it('downloads nothing to a disk without room for it unpacked', async () => {
     serve(pinParts());
     pins.image.unpacked = Number.MAX_SAFE_INTEGER;

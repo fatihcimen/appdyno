@@ -145,6 +145,8 @@ export async function runHub(ctx: ServerContext, o: HubRun): Promise<number> {
     (m) => link.send(m),
     (serial) => parent.paths.get(serial),
   );
+  /** What each kind's sheet is making now, to stop. */
+  const makings = new Map<string, AbortController>();
   const acts: { [A in HubAsk['action']]: (m: ViewerHubAsk<A>) => unknown } = {
     // the device chosen is the one whose goal the window shows
     select: (m) => Promise.all([room.select(m), paths.watch(m.serial)]),
@@ -170,12 +172,19 @@ export async function runHub(ctx: ServerContext, o: HubRun): Promise<number> {
           making: { kind: m.kind, said, ...(done !== undefined && { done }) },
         });
       };
+      // the sheet's Cancel stops it, download and all: one left to go on was made and started
+      const stop = new AbortController();
+      makings.set(m.kind, stop);
       try {
         checkCreate(ctx.policy);
-        id = await inCall({ progress: making }, async () => driver?.create?.(m));
+        id = await inCall({ progress: making, signal: stop.signal }, async () =>
+          driver?.create?.(m),
+        );
       } catch (e) {
         made({ problem: problemOf(e) });
         return;
+      } finally {
+        makings.delete(m.kind);
       }
       if (!driver || !id) {
         made({ problem: { said: NOTHING_MADE } });
@@ -185,6 +194,7 @@ export async function runHub(ctx: ServerContext, o: HubRun): Promise<number> {
       await list.refresh();
       return driver.boot(id);
     },
+    cancel: (m) => makings.get(m.kind)?.abort(),
     clients: (m) => o.services?.act(m, (said) => link.send({ op: 'clients', ...said })),
     notices: (m) => setNotices(m.on),
     path: (m) => paths.ask(m),
