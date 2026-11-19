@@ -49,6 +49,8 @@ static const double kWrapMargins = 28;
 
 - (void)didAddSubview:(NSView *)subview {
   [super didAddSubview:subview];
+  // what a screen reader may do on the row is its cell's: a Start it has, whether or not the button stands
+  if ([subview isKindOfClass:MVRowCell.class]) self.accessibilityCustomActions = subview.accessibilityCustomActions;
   [self weigh];
 }
 @end
@@ -287,6 +289,15 @@ static NSDictionary *subLine(void) {
   _table.style = NSTableViewStyleSourceList;
   _table.rowHeight = 44;
   _arrives = YES;
+  __weak MVList *weak = self;
+  // the chosen row's button by Return or Space, as it stands only where the pointer is or the row is chosen
+  _table.onKey = ^BOOL(NSString *key) {
+    MVList *list = weak;
+    MVRow *row = list.selected;
+    if (![key isEqual:@"open"] || !row.button || !list.onButton) return NO;
+    list.onButton(row);
+    return YES;
+  };
 }
 
 - (void)letRowsArrive {
@@ -324,6 +335,9 @@ static NSDictionary *subLine(void) {
                                                                                  : [NSView new];
   // a row may have no line beneath, as a note where a list would stand has none: a label of nothing is refused
   NSTextField *title = MVContentText(row.title ?: @"", MVStyleBody);
+  // a name too long for a sidebar is cut in its middle: iPhone 18 Pro Max cut at its end read as the iPhone 18 Pro above
+  BOOL sidebar = table.style == NSTableViewStyleSourceList;
+  if (sidebar) title.lineBreakMode = NSLineBreakByTruncatingMiddle;
   cell.title = title;
   // and one line beneath at most: a second, as a tool's failure brings, stood over the next row
   NSTextField *detail = MVContentText([row.detail ?: @"" stringByReplacingOccurrencesOfString:@"\n" withString:@" "], MVStyleSub);
@@ -342,6 +356,7 @@ static NSDictionary *subLine(void) {
   NSStackView *stack = [NSStackView stackViewWithViews:@[icon, lines]];
   stack.spacing = row.tile ? 10 : 8;
   NSButton *press = row.button ? MVPlaceButton(row.button, [NSString stringWithFormat:@"%@:%@", row.button, row.key ?: @""], self, @selector(rowButton:)) : nil;
+  MVInk *dot = nil;
   if (press) {
     press.translatesAutoresizingMaskIntoConstraints = NO;
     [cell addSubview:press];
@@ -350,9 +365,19 @@ static NSDictionary *subLine(void) {
                                            constant:-6],
       [press.centerYAnchor constraintEqualToAnchor:cell.centerYAnchor],
     ]];
-  } else if (row.dot) {
+    __weak MVList *weak = self;
+    cell.accessibilityCustomActions = @[[[NSAccessibilityCustomAction alloc] initWithName:MVWord(row.button)
+                                                                                  handler:^BOOL {
+                                                                                    [weak rowButton:press];
+                                                                                    return YES;
+                                                                                  }]];
+  }
+  // a button kept for where the pointer is or the row is chosen has the row's dot in its place the rest of the time;
+  // elsewhere the button stands for the dot
+  BOOL pointed = press && row.buttonWhenPointed && sidebar;
+  if (row.dot && (!press || pointed)) {
     // a dot says what it says by its colour: a person who asked for more than colour gets a mark to read
-    MVInk *dot = [[MVInk alloc] initWithSymbol:MVWithoutColor() ? row.dotShape ?: @"circle.fill" : @"circle.fill" color:row.dot size:MVWithoutColor() ? 12 : 8];
+    dot = [[MVInk alloc] initWithSymbol:MVWithoutColor() ? row.dotShape ?: @"circle.fill" : @"circle.fill" color:row.dot size:MVWithoutColor() ? 12 : 8];
     dot.translatesAutoresizingMaskIntoConstraints = NO;
     [cell addSubview:dot];
     [NSLayoutConstraint activateConstraints:@[
@@ -368,10 +393,17 @@ static NSDictionary *subLine(void) {
     [icon.widthAnchor constraintEqualToConstant:row.tile ? kTileSide : 18],
     [stack.leadingAnchor constraintEqualToAnchor:cell.leadingAnchor
                                         constant:row.tile ? 8 : 6],
-    [stack.trailingAnchor constraintLessThanOrEqualToAnchor:press ? press.leadingAnchor : cell.trailingAnchor
+    [stack.trailingAnchor constraintLessThanOrEqualToAnchor:dot ? dot.leadingAnchor : cell.trailingAnchor
                                                    constant:-4],
     [stack.centerYAnchor constraintEqualToAnchor:cell.centerYAnchor],
   ]];
+  if (!press) return cell;
+  NSLayoutConstraint *clear = [stack.trailingAnchor constraintLessThanOrEqualToAnchor:press.leadingAnchor constant:-4];
+  if (!pointed) clear.active = YES;
+  cell.press = pointed ? press : nil;
+  cell.rest = dot;
+  cell.clearOfPress = pointed ? clear : nil;
+  [cell choose:NO];
   return cell;
 }
 

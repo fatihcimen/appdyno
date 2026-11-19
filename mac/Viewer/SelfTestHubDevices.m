@@ -1,6 +1,7 @@
 // The hub's devices as a person finds them: a section for each kind with every one listed and its Start, why a kind has
 // none, and the sheet that makes one, which asks as it opens and says in itself what went wrong.
 #import "HubParts.h"
+#import "List.h"
 #import "SelfTest.h"
 #import "Words.h"
 
@@ -113,6 +114,57 @@ static void checkSections(void) {
   MVCheck(@"devices: one chosen by a message under the fold of a long list is brought into view", under && [((MVList *)[tall valueForKey:@"_list"]).selected.title isEqual:@"far"] && NSContainsRect(table.visibleRect, far), [NSString stringWithFormat:@"%@ in %@", NSStringFromRect(far), NSStringFromRect(table.visibleRect)]);
 }
 
+/// A Start at a row's end cut iPhone 18 Pro Max to iPhone 18 Pro… in Turkish, which then read as the row above: it stands
+/// only where the pointer is or the row is chosen, the row's dot in its place, and a name too long is cut in its middle.
+/// Return on the row chosen presses it, and a screen reader has it as an action of every row that has one.
+static void checkStartAtRest(void) {
+  NSArray *devices = @[device(@"up", @"simulator", @"running"), device(@"iPhone 18 Pro Max", @"simulator", @"stopped"), device(@"off", @"simulator", @"stopped")];
+  MVHub *hub = [[MVHub alloc] initWithShow:MVShowBehind poses:NO];
+  [hub show:@{@"devices": devices}];
+  NSWindow *window = hub.room.window;
+  [window layoutIfNeeded];
+  NSTableView *table = [[hub valueForKey:@"_list"] valueForKey:@"_table"];
+  NSButton *start = MVFindControl(window.contentView, @"Start:off");
+  MVRowCell *cell = (MVRowCell *)start.superview;
+  MVCheck(@"devices: a shut-down row not chosen shows no Start", start.hidden && (!cell.rest || !cell.rest.hidden), nil);
+  NSButton *longStart = MVFindControl(window.contentView, @"Start:iPhone 18 Pro Max");
+  NSTextField *name = ((MVRowCell *)longStart.superview).title;
+  NSRect named = [name convertRect:name.bounds toView:longStart.superview];
+  BOOL whole = name.attributedStringValue.size.width <= NSWidth(named) + 0.5;
+  MVCheck(@"devices: a name has the room a Start took, whole, and one too long is cut in its middle", whole && !((MVRowCell *)longStart.superview).clearOfPress.active && name.lineBreakMode == NSLineBreakByTruncatingMiddle, [NSString stringWithFormat:@"%@ by %@", NSStringFromRect(named), NSStringFromRect(longStart.frame)]);
+  [cell hover:YES];
+  BOOL over = !start.hidden && (!cell.rest || cell.rest.hidden);
+  [cell hover:NO];
+  MVCheck(@"devices: its Start stands where the pointer is, and goes as it leaves", over && start.hidden, nil);
+  NSUInteger at = [hub.rowTitles indexOfObject:@"off"];
+  [table selectRowIndexes:[NSIndexSet indexSetWithIndex:at] byExtendingSelection:NO];
+  MVPump(0.1);
+  start = MVFindControl(window.contentView, @"Start:off");
+  MVCheck(@"devices: and where the row is chosen", !start.hidden, nil);
+  NSMutableArray<NSString *> *unsaid = [NSMutableArray array];
+  [hub.rowTitles enumerateObjectsUsingBlock:^(NSString *title, NSUInteger row, __unused BOOL *stop) {
+    NSString *button = rowTitled(hub, title).button;
+    NSArray *actions = [[table rowViewAtRow:(NSInteger)row makeIfNecessary:NO] accessibilityCustomActions];
+    if (button && ![[actions valueForKey:@"name"] containsObject:MVWord(button)]) [unsaid addObject:title];
+  }];
+  NSAccessibilityCustomAction *said = [[table rowViewAtRow:(NSInteger)[hub.rowTitles indexOfObject:@"iPhone 18 Pro Max"] makeIfNecessary:NO] accessibilityCustomActions].firstObject;
+  gSaid = [NSMutableArray array];
+  MVTapEmits(^(NSDictionary *message) {
+    [gSaid addObject:message];
+  });
+  BOOL done = said.handler && said.handler();
+  MVCheck(@"devices: each row's Start is a screen reader's action on it, which starts it", !unsaid.count && done && [[hubAsked(@"start").lastObject objectForKey:@"id"] isEqual:@"iPhone 18 Pro Max"], [unsaid componentsJoinedByString:@"|"]);
+  // Return on the row chosen, in a sidebar of its own
+  MVHub *other = [[MVHub alloc] initWithShow:MVShowBehind poses:NO];
+  [other show:@{@"devices": devices}];
+  [other.room.window layoutIfNeeded];
+  NSTableView *keys = [[other valueForKey:@"_list"] valueForKey:@"_table"];
+  [keys selectRowIndexes:[NSIndexSet indexSetWithIndex:[other.rowTitles indexOfObject:@"off"]] byExtendingSelection:NO];
+  [keys keyDown:[NSEvent keyEventWithType:NSEventTypeKeyDown location:NSZeroPoint modifierFlags:0 timestamp:0 windowNumber:other.room.window.windowNumber context:nil characters:@"\r" charactersIgnoringModifiers:@"\r" isARepeat:NO keyCode:36]];
+  MVCheck(@"devices: Return on the row chosen presses its Start", [[hubAsked(@"start").lastObject objectForKey:@"id"] isEqual:@"off"], [gSaid description]);
+  MVTapEmits(nil);
+}
+
 static NSDictionary *catalog(void) {
   return @{@"models": @[@{@"name": @"iPhone 18 Pro", @"id": @"a"}, @{@"name": @"iPhone Duo", @"id": @"b"}],
            @"systems": @[@{@"name": @"iOS 26.5",
@@ -198,5 +250,6 @@ static void checkSheet(void) {
 
 void MVCheckHubDevices(void) {
   checkSections();
+  checkStartAtRest();
   checkSheet();
 }

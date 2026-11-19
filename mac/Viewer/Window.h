@@ -247,6 +247,8 @@ NSColor *MVMarkRed(void);
 @property(nonatomic) BOOL wraps;
 /// What a button at its end says, in English: pressed, it is the list's `onButton`, and chooses nothing.
 @property(nonatomic, copy, nullable) NSString *button;
+/// In a sidebar its button stands only where the pointer is or the row is chosen, so that its title has the room.
+@property(nonatomic) BOOL buttonWhenPointed;
 + (instancetype)headerNamed:(NSString *)title;
 @end
 

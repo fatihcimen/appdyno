@@ -192,6 +192,15 @@ describe.runIf(shots)('the hub, looked at', () => {
       ),
     );
     await looked('first');
+    // a shut-down one chosen, the longest named and no lane's: its Start stands on its row alone, and the list is brought
+    // to it
+    const longest = listed()
+      .filter((d) => d.state === 'stopped' && !d.name.startsWith('appdyno-'))
+      .sort((a, b) => b.name.length - a.name.length)[0];
+    if (longest) {
+      poke({ id: longest.id });
+      await looked('list-chosen');
+    }
     for (const title of ['Connect a Phone', 'Tools', 'AI Clients', 'Help']) {
       expect(await clicked({ clickRow: title }), title).toBe(true);
       await looked(`place-${title.replaceAll(' ', '-').toLowerCase()}`);

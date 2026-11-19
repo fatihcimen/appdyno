@@ -11,7 +11,13 @@ NS_ASSUME_NONNULL_BEGIN
 @property(nonatomic, nullable) NSView *mark;
 @property(nonatomic, nullable) NSArray<NSTextField *> *figures;
 @property(nonatomic, copy, nullable) void (^onPress)(void);
+/// A button that stands only where the pointer is or the row is chosen, a dot standing in its place at rest, so that the
+/// row's words have the room; and what keeps the words clear of it while it stands.
+@property(nonatomic, nullable) NSButton *press;
+@property(nonatomic, nullable) NSView *rest;
+@property(nonatomic, nullable) NSLayoutConstraint *clearOfPress;
 - (void)choose:(BOOL)chosen;
+- (void)hover:(BOOL)over;
 @end
 
 /// The table of a list: a key pressed while it has the keyboard is the list's to act on, and reaches nothing else.

@@ -7,11 +7,16 @@
 
 static const double kLineMark = 17, kLineCode = 28, kLineMethod = 54, kLineWords = 98, kLineEnd = 12;
 
-@implementation MVRowCell
+@implementation MVRowCell {
+  BOOL _chosen, _over;
+  NSTrackingArea *_hovering;
+}
 
 /// On the mark of a chosen row a colour falls under 3:1, and so does the quiet ink: all of it is the main ink there, and
 /// the colour comes back as the row is left.
 - (void)choose:(BOOL)chosen {
+  _chosen = chosen;
+  [self standPress];
   if (!_line || _line.header) return;
   if ([_mark isKindOfClass:MVInk.class]) [(MVInk *)_mark paint:_line.symbol color:chosen ? MVInkColor() : _line.tint ?
                                                                                                                      : MVQuietColor()];
@@ -24,6 +29,34 @@ static const double kLineMark = 17, kLineCode = 28, kLineMethod = 54, kLineWords
   if (!_onPress) return NO;
   _onPress();
   return YES;
+}
+
+- (void)standPress {
+  if (!_press) return;
+  BOOL shown = _chosen || _over;
+  _press.hidden = !shown;
+  _rest.hidden = shown;
+  _clearOfPress.active = shown;
+}
+
+- (void)hover:(BOOL)over {
+  _over = over;
+  [self standPress];
+}
+
+- (void)updateTrackingAreas {
+  [super updateTrackingAreas];
+  if (!_press || _hovering) return;
+  _hovering = [[NSTrackingArea alloc] initWithRect:NSZeroRect options:NSTrackingMouseEnteredAndExited | NSTrackingActiveAlways | NSTrackingInVisibleRect owner:self userInfo:nil];
+  [self addTrackingArea:_hovering];
+}
+
+- (void)mouseEntered:(NSEvent *)event {
+  [self hover:YES];
+}
+
+- (void)mouseExited:(NSEvent *)event {
+  [self hover:NO];
 }
 
 @end

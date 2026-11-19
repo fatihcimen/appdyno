@@ -112,7 +112,11 @@ static MVRow *sayRow(NSString *kind, NSString *title, NSString *detail, NSString
     MVRow *row = MVDeviceRow(device);
     BOOL up = [device[@"state"] isEqual:@"running"];
     if (!up && [_starting isEqual:device[@"id"]]) row.detail = MVWord(@"Starting…");
-    else if (!up) row.button = @"Start";
+    else if (!up) {
+      row.button = @"Start";
+      // a Start on every row cut iPhone 18 Pro Max to iPhone 18 Pro…, which read as the row above
+      row.buttonWhenPointed = YES;
+    }
     [up ? running : off addObject:row];
   }
   NSUInteger count = running.count + off.count;
