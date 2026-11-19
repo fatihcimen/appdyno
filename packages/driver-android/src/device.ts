@@ -8,7 +8,6 @@ import {
   type Tree,
 } from '@appdyno/protocol';
 import {
-  sleep,
   assertLatLon,
   must,
   decodePng,
@@ -33,6 +32,7 @@ import { androidCrashes, androidCrashing, androidRunning, stopIfHeld } from './c
 import { androidLogs } from './logs.js';
 import { auditAndroid } from './audit.js';
 import { AndroidAgentLauncher } from './agent.js';
+import { AgentReach } from './reach.js';
 import { clearStaleTestLocation, clearTestLocation, setTestLocation } from './location.js';
 import { AndroidApps } from './apps.js';
 import type { InstallAnswers } from './install-consent.js';
@@ -58,13 +58,12 @@ import { noWindowHint } from './window-dump.js';
 /** The AVD's name as an emulator of API 30 and later says it, as one before, and a device's serial number. */
 const IDENTITY =
   'getprop ro.boot.qemu.avd_name; getprop ro.kernel.qemu.avd_name; getprop ro.serialno';
-/** How often a device briefly gone is looked for again: adb's reconnect leaves one for about 110 ms. */
-const RECONNECT_POLL_MS = 250;
 
 export type AndroidOptions = {
   /**
-   * How long a call waits for an unplugged or rebooting device to come back before it reaches the agent (0: not at
-   * all). Only a read is sent again on a connection that dropped under it: an action may have happened.
+   * How long the first call after a drop waits for an unplugged or rebooting device to come back before it reaches the
+   * agent (0: not at all); later calls are refused at once until adb lists it again. Only a read is sent again on a
+   * connection that dropped under it: an action may have happened.
    */
   reconnectWaitMs?: number;
   takeover?: boolean | undefined;
@@ -86,7 +85,7 @@ export class AndroidDevice extends RpcDevice implements Device {
   protected readonly retrySafe = new Set<Method>([...RETRY_SAFE, 'a11y.read']);
   private readonly launcher: AndroidAgentLauncher;
 
-  private readonly reconnectWaitMs: number;
+  private readonly reach: AgentReach;
   private animations: 'on' | 'off';
 
   constructor(
@@ -101,9 +100,9 @@ export class AndroidDevice extends RpcDevice implements Device {
   ) {
     super();
     assertSerial(serial);
-    this.reconnectWaitMs = reconnectWaitMs;
     this.animations = animations;
     this.launcher = new AndroidAgentLauncher(adb, serial, takeover);
+    this.reach = new AgentReach(adb, serial, this.launcher, reconnectWaitMs);
     this.apps = new AndroidApps(
       adb,
       serial,
@@ -177,7 +176,7 @@ export class AndroidDevice extends RpcDevice implements Device {
   };
 
   protected async startAgent() {
-    const agent = await this.reachAgent();
+    const agent = await this.reach.connect();
     if (this.animations === 'off')
       await agent.rpc
         .call('animations.set', { off: true }, { timeoutMs: TIMEOUTS.action })
@@ -212,30 +211,6 @@ export class AndroidDevice extends RpcDevice implements Device {
       app &&
       `${app} is not responding, and the system asks whether to wait for it or close it: that alert is answered as any of the system's`
     );
-  }
-
-  /**
-   * The agent, where the device may be briefly gone (an unplugged cable, a reboot, adb's reconnect): the agent may still
-   * run there, and its state file finds it. Every way to the agent starts here, so each waits as long, at most
-   * reconnectWaitMs, and ends at the first connect that does not find the device gone.
-   */
-  private async reachAgent() {
-    const end = Date.now() + this.reconnectWaitMs;
-    for (;;) {
-      try {
-        return await this.launcher.connect();
-      } catch (e) {
-        if (!(e instanceof DeviceError && e.code === 'DEVICE_GONE') || Date.now() >= end) throw e;
-        // a moment, then until adb lists it again: one it lists may still be connecting
-        do await sleep(Math.min(RECONNECT_POLL_MS, end - Date.now()));
-        while (Date.now() < end && !(await this.listed()));
-      }
-    }
-  }
-
-  private async listed() {
-    const all = await this.adb.devices().catch(() => []);
-    return all.some((d) => d.serial === this.serial && d.state === 'device');
   }
 
   /** A screen that went dark or locked comes back, and says what it did (`wake.ts`). */

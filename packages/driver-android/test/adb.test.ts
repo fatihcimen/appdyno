@@ -28,7 +28,7 @@ describe('an agent reached', () => {
     } as unknown as Adb;
     const device = new AndroidDevice('emulator-5640', adb, { animations });
     Object.assign(device, {
-      launcher: { connect: () => Promise.resolve({ rpc, hello, started }) },
+      reach: { connect: () => Promise.resolve({ rpc, hello, started }) },
     });
     return { asked, ran, device, hello };
   };
@@ -53,7 +53,7 @@ describe('an agent reached', () => {
     const adb = { exec: () => Promise.resolve('mWakefulness=Awake') } as unknown as Adb;
     const device = new AndroidDevice('emulator-5640', adb);
     Object.assign(device, {
-      launcher: { connect: () => Promise.resolve({ rpc, hello: {}, started: false }) },
+      reach: { connect: () => Promise.resolve({ rpc, hello: {}, started: false }) },
     });
     // with what to do, which the agent does not say
     const hint = expect.stringMatching(
@@ -91,7 +91,7 @@ describe('an agent reached', () => {
     const hello = { screen: { w: 1080, h: 2400, density: 420, rotation: 0 } };
     const device = new AndroidDevice('emulator-5640', {} as Adb);
     Object.assign(device, {
-      launcher: { connect: () => Promise.resolve({ rpc, hello, started: false }) },
+      reach: { connect: () => Promise.resolve({ rpc, hello, started: false }) },
     });
     expect(await device.screenNow()).toEqual({ w: 2400, h: 1080, density: 420, rotation: 1 });
   });

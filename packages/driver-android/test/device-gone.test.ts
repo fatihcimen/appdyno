@@ -19,12 +19,17 @@ const lost = () => ({
 
 /**
  * A device whose agent runs, reached through an adb that says `device not found` for as many calls as `goAway` gives
- * it, or 3 once the first connection drops, as adb's reconnect leaves a device for about 110 ms: what was run on the
- * device is in `ran`.
+ * it, or 3 once the first connection drops, as adb's reconnect leaves a device for about 110 ms; or for as long as
+ * `goneFor` says, or until `back`: what was run on the device is in `ran`, how many connections adb refused in
+ * `refused`.
  */
 function device(reconnectWaitMs: number) {
   const ran: string[] = [];
-  let away = 0;
+  let calls = 0;
+  let until = 0;
+  let forever = false;
+  const seen = { refused: 0 };
+  const away = () => forever || Date.now() < until || (calls > 0 && calls-- > 0);
   const notFound = () => gone(`device '${SERIAL}' not found`, SERIAL);
   const agents = [0, 1].map((n) =>
     fakeAgentStream({
@@ -32,14 +37,20 @@ function device(reconnectWaitMs: number) {
       // the first connection drops under its read, and the device goes with it
       'tree.get': () => {
         if (n > 0) return tree();
-        away = 3;
+        calls = 3;
         return lost();
       },
+      'stream.status': () => ({
+        result: { active: 0, on: true, w: 1080, h: 2400, rotation: 0, modes: [], dropped: 0 },
+      }),
     }),
   );
   const adb = {
     open: () => {
-      if (away > 0 && away--) return Promise.reject(notFound());
+      if (away()) {
+        seen.refused++;
+        return Promise.reject(notFound());
+      }
       const agent = agents.shift();
       return agent
         ? Promise.resolve({ socket: agent.host, rest: Buffer.alloc(0) })
@@ -47,7 +58,7 @@ function device(reconnectWaitMs: number) {
     },
     exec: (_: string, command: string) => {
       ran.push(command);
-      return away > 0 && away-- ? Promise.reject(notFound()) : Promise.resolve('');
+      return away() ? Promise.reject(notFound()) : Promise.resolve('');
     },
     execIn: (_: string, command: string) => {
       ran.push(command);
@@ -62,10 +73,18 @@ function device(reconnectWaitMs: number) {
       return Promise.reject(notFound());
     },
     // a device adb has dropped is not in its list
-    devices: () => Promise.resolve(away > 0 && away-- ? [] : [{ serial: SERIAL, state: 'device' }]),
+    devices: () => Promise.resolve(away() ? [] : [{ serial: SERIAL, state: 'device' }]),
   } as unknown as Adb;
   const d = new AndroidDevice(SERIAL, adb, { reconnectWaitMs });
-  return { d, ran, goAway: (calls: number) => (away = calls) };
+  return {
+    d,
+    ran,
+    seen,
+    goAway: (n: number) => (calls = n),
+    goneFor: (ms: number) => (until = Date.now() + ms),
+    goneForGood: () => (forever = true),
+    back: () => (forever = false),
+  };
 }
 
 describe('a device briefly gone, as adb reconnect leaves it', () => {
@@ -104,6 +123,42 @@ describe('a device briefly gone, as adb reconnect leaves it', () => {
   it('a first call waits for it as well, before it reaches the agent', async () => {
     const { d, ran, goAway } = device(30_000);
     goAway(2);
+    await d.open();
+    expect(d.hello?.pid).toBe(PID);
+    leftAlone(ran);
+    d.close();
+  });
+
+  it('comes back within the wait once, for calls that find it gone at the same time', async () => {
+    const { d, seen, goneFor } = device(30_000);
+    goneFor(300);
+    const began = Date.now();
+    await Promise.all([d.open(), d.screenNow()]);
+    expect(Date.now() - began).toBeLessThan(2_000);
+    // one start, one wait: a second would have asked adb again while the device was away
+    expect(seen.refused).toBe(1);
+    expect(d.hello?.pid).toBe(PID);
+    d.close();
+  });
+
+  it('waited for once a drop: a device still gone is refused at once after, until adb lists it again', async () => {
+    const { d, ran, seen, goneForGood, back } = device(1_500);
+    goneForGood();
+    let began = Date.now();
+    await expect(d.open()).rejects.toMatchObject({ code: 'DEVICE_GONE' });
+    expect(Date.now() - began).toBeGreaterThanOrEqual(1_500);
+    const refused = seen.refused;
+    began = Date.now();
+    await expect(d.open()).rejects.toMatchObject({
+      code: 'DEVICE_GONE',
+      message: expect.stringMatching(
+        /^emulator-5640 is gone: adb has not listed it since \d\d:\d\d:\d\d UTC, when 1\.5 s/,
+      ) as unknown,
+    });
+    expect(Date.now() - began).toBeLessThan(1_000);
+    // a look at adb's list, and no connection asked for
+    expect(seen.refused).toBe(refused);
+    back();
     await d.open();
     expect(d.hello?.pid).toBe(PID);
     leftAlone(ran);
