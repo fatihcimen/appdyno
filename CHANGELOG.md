@@ -4,7 +4,7 @@
 
 ## Unreleased
 
-## 1.3.5 - 2026-11-21
+## 1.3.5 - 2026-11-19
 
 appdyno 1.3.5 leaves the Mac's clipboard alone, and keeps it out of appdyno's answers, while Simulator.app syncs a simulator's; on an iOS simulator it reads back each key pressed into a field, presses again one that did not go in, says one that still did not, and types a letter pressed after text in the case it has.
 
@@ -14,7 +14,7 @@ appdyno 1.3.5 leaves the Mac's clipboard alone, and keeps it out of appdyno's an
 - **iOS: a key pressed into a field could be lost on a slow Mac, and nothing said so.** On a hosted Mac XCTest's keys now and then reached no app: `command+a` selected nothing, so the `delete` after it took one letter and the field read "h5" for "5", and a letter pressed after an arrow went nowhere. XCTest's first key with a modifier to an app just started came without its modifier, which a key sent before it made rare, not gone: `command+a` then did nothing and `shift+arrow_left` moved the cursor alone. On a simulator, with its helpers or without them, a keyboard's key into the field with the focus is now read back by the runner, from the field's text and selection; an iPhone's keys go as before, as no run on a phone has proven it there yet. One the field shows nothing of after 1.5 s is pressed again, and the field is read 1.5 s more, so that a first that comes late is taken back and the key goes in once. One gone in as its plain key is taken back and pressed again, and one still not shown is said in the answer, "but the field read back does not show it", of each press of a `count`. A key whose doing cannot be read, as `enter`, `escape` or another shortcut, is pressed once, as before. A key pressed with no field holding the keyboard focus goes to the screen as before, and the answer now says so, but for `enter`, `escape` and `tab`, whose doing is the app's.
 - **iOS: a letter pressed after `type_text` could come as a capital.** The keyboard's shift stays on for a while after text is typed into an empty field, and `press_key` `x` then typed "X", in four goes of four on iOS 26.5. A plain letter or digit pressed into a field on a simulator now goes as typed text, in the case it has.
 
-## 1.3.4 - 2026-11-20
+## 1.3.4 - 2026-11-19
 
 appdyno 1.3.4 lets a recording that has ended by itself give way to the next, keeps text typed on a simulator as typed, tries a phone's stopped picture again for a while, no longer for ever, and makes its Try Again work, names the switch a Xiaomi refuses installs over USB by, and names the device window Appdyno.
 
@@ -31,7 +31,7 @@ appdyno 1.3.4 lets a recording that has ended by itself give way to the next, ke
 - **Android: an install a Xiaomi refused with no prompt said no one had answered it.** With Developer options › "Install via USB" off, a Xiaomi, Redmi or POCO refuses each install over USB at once and asks nothing, and the refusal said the phone had asked on its screen. It now reads the phone's switch and names it, with that HyperOS can ask for a Mi account to be signed in before it turns on. Any phone that refuses before anyone could answer is told the same, and a phone that asked keeps the words it had.
 - **A device's window was named Appdyno Window.** A device's window and the hub's are a helper app inside Appdyno.app, in a folder named `Appdyno Window.app`. Its bundle named it Appdyno, but macOS shows a bundle by its folder's name where that differs from the name the bundle gives, as for an app a person renamed. The helper's display name is now localized as Appdyno, which macOS takes whole; its folder and bundle identifier stay as they were. Its app menu has had the hub's own About Appdyno, Check for Updates… and Settings… since 1.3.1, and the viewer's self-test now checks a device window's menu as it does the hub's.
 
-## 1.3.3 - 2026-11-20
+## 1.3.3 - 2026-11-19
 
 appdyno 1.3.3 types into a search field that moves as it takes the focus again, taps a selector on the dialog in front, gives another emulator behind a serial a session of its own, and ends a server whose client has gone.
 

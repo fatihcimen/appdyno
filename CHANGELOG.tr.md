@@ -4,7 +4,7 @@
 
 ## Yayımlanmamış
 
-## 1.3.5 - 2026-11-21
+## 1.3.5 - 2026-11-19
 
 appdyno 1.3.5, Simulator.app bir simulator'ın panosunu eşitlerken Mac'in panosuna dokunmaz ve onu appdyno'nun yanıtlarının dışında tutar; bir iOS simulator'ında bir alana basılan her tuşu geri okur, girmeyen bir tuşa yeniden basar, hâlâ girmeyeni söyler ve metinden sonra basılan bir harfi kendi büyüklüğünde yazar.
 
@@ -14,7 +14,7 @@ appdyno 1.3.5, Simulator.app bir simulator'ın panosunu eşitlerken Mac'in panos
 - **iOS: bir alana basılan bir tuş yavaş bir Mac'te kaybolabiliyordu ve hiçbir şey bunu söylemiyordu.** Barındırılan bir Mac'te XCTest'in tuşları ara sıra hiçbir uygulamaya ulaşmıyordu: `command+a` hiçbir şey seçmedi, bu yüzden ardından gelen `delete` bir harf aldı ve alan "5" yerine "h5" okudu; bir oktan sonra basılan bir harf de hiçbir yere gitmedi. XCTest'in az önce başlamış bir uygulamaya değiştiricili ilk tuşu değiştiricisi olmadan geliyordu; önünden gönderilen bir tuş bunu seyrekleştirmişti, ortadan kaldırmamıştı: `command+a` o zaman hiçbir şey yapmadı, `shift+arrow_left` ise imleci tek başına kaydırdı. Bir simulator'da, yardımcılarıyla ya da onlarsız, odaktaki alana basılan bir klavye tuşu artık runner tarafından alanın metninden ve seçiminden geri okunur; bir iPhone'un tuşları önceden olduğu gibi gider, çünkü bunu orada henüz bir telefon çalıştırması kanıtlamadı. Alanın 1,5 s sonra hiçbir izini göstermediği bir tuşa yeniden basılır ve alan 1,5 s daha okunur; geç gelen ilk tuş geri alınır, böylece tuş bir kez girer. Düz tuşu olarak giren bir tuş geri alınır ve ona yeniden basılır; hâlâ görünmeyen bir tuş ise yanıtta söylenir: "but the field read back does not show it"; bir `count`'un her basışı için de. Ne yaptığı okunamayan bir tuşa, `enter`, `escape` ya da başka bir kısayol gibi, önceden olduğu gibi bir kez basılır. Klavye odağı hiçbir alandayken basılan bir tuş önceden olduğu gibi ekrana gider ve yanıt artık bunu söyler; ne yaptıkları uygulamanın olan `enter`, `escape` ve `tab` dışında.
 - **iOS: `type_text`'ten sonra basılan bir harf büyük harf olarak gelebiliyordu.** Boş bir alana metin yazıldıktan sonra klavyenin shift'i bir süre açık kalır ve `press_key` `x` o zaman "X" yazdı; iOS 26.5'te dört denemenin dördünde. Bir simulator'da bir alana basılan düz bir harf ya da rakam artık yazılmış metin olarak, kendi büyüklüğünde gider.
 
-## 1.3.4 - 2026-11-20
+## 1.3.4 - 2026-11-19
 
 appdyno 1.3.4 kendiliğinden biten bir kaydın yerini bir sonrakine bırakmasını sağlar, bir simulator'da yazılan metni yazıldığı gibi tutar, bir telefonun duran görüntüsünü sonsuza dek değil bir süre yeniden dener ve Yeniden Dene'yi işe yarar kılar, bir Xiaomi'nin USB üzerinden kurulumları reddetmesine yol açan anahtarın adını verir ve cihaz penceresine Appdyno adını verir.
 
@@ -31,7 +31,7 @@ appdyno 1.3.4 kendiliğinden biten bir kaydın yerini bir sonrakine bırakmasın
 - **Android: bir Xiaomi'nin soru sormadan reddettiği bir kurulum, kimsenin yanıtlamadığını söylüyordu.** Developer options › "Install via USB" kapalıyken bir Xiaomi, Redmi ya da POCO, USB üzerinden her kurulumu hemen ve hiçbir şey sormadan reddeder; ret ise telefonun ekranında sorduğunu söylüyordu. Artık telefonun anahtarını okur ve adını verir; HyperOS'un anahtar açılmadan önce bir Mi hesabıyla oturum açılmasını isteyebileceğini de söyler. Kimse yanıtlayamadan reddeden her telefona aynısı söylenir; soran bir telefon eski sözlerini korur.
 - **Bir cihazın penceresinin adı Appdyno Window'du.** Bir cihazın penceresi ve hub'ınki, Appdyno.app'in içinde `Appdyno Window.app` adlı bir klasördeki yardımcı bir uygulamadır. Bundle'ı ona Appdyno diyordu, ama macOS bir bundle'ı, klasörünün adı bundle'ın verdiği addan farklıysa, bir kişinin adını değiştirdiği bir uygulamadaki gibi klasörünün adıyla gösterir. Yardımcının görünen adı artık Appdyno olarak yerelleştirilmiştir ve macOS bunu olduğu gibi alır; klasörü ve bundle kimliği olduğu gibi kalır. Uygulama menüsünde 1.3.1'den beri hub'ın kendi Appdyno Hakkında, Güncellemeleri Denetle… ve Ayarlar… öğeleri vardır; viewer'ın kendi testi artık bir cihaz penceresinin menüsünü de hub'ınki gibi denetler.
 
-## 1.3.3 - 2026-11-20
+## 1.3.3 - 2026-11-19
 
 appdyno 1.3.3 odağı alırken yer değiştiren bir arama alanına yeniden yazar, öndeki diyalogda bir selector'a dokunur, bir serial'ın arkasındaki başka bir emulator'a kendi oturumunu verir ve istemcisi gitmiş bir sunucuyu bitirir.
 
