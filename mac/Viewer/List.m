@@ -157,8 +157,52 @@ static NSString *identityOf(MVRow *row) {
 - (void)setRows:(NSArray<MVRow *> *)rows {
   if (_lines) return [self setLines:rows];
   if (_arrives && MVMoves() && _rows.count && [self changeTo:rows]) return;
+  if ([self changeWhereDiffers:rows]) return;
   _rows = [rows copy];
   [_table reloadData];
+}
+
+/// A colour as it is drawn now: the palette makes its colours anew each time they are asked for.
+static NSString *drawnColor(NSColor *_Nullable color) {
+  NSColor *rgb = [color colorUsingColorSpace:NSColorSpace.sRGBColorSpace];
+  return rgb ? [NSString stringWithFormat:@"%.4f %.4f %.4f %.4f", rgb.redComponent, rgb.greenComponent, rgb.blueComponent, rgb.alphaComponent] : @"";
+}
+
+/// All a row of a title and a line beneath shows: two that are alike here are drawn alike.
+static NSString *looksOf(MVRow *row) {
+  return [@[row.title ?: @"", row.detail ?: @"", row.help ?: @"", row.symbol ?: @"", drawnColor(row.tint), drawnColor(row.tile), drawnColor(row.dot), row.dotShape ?: @"", row.button ?: @"", @(row.wraps), @(row.header)] componentsJoinedByString:@"\x1f"];
+}
+
+/// The same rows told again: one that moved is moved, and only those that differ are drawn anew. A list of thirty devices
+/// told again as one of them started laid all thirty out again, for a twentieth of a second.
+- (BOOL)changeWhereDiffers:(NSArray<MVRow *> *)rows {
+  NSArray *before = [_rows valueForKey:@"identity"], *after = [rows valueForKey:@"identity"];
+  NSSet *same = [NSSet setWithArray:after];
+  if (!_rows.count || before.count != after.count || same.count != after.count || ![same isEqualToSet:[NSSet setWithArray:before]]) return NO;
+  NSDictionary<NSString *, MVRow *> *was = [NSDictionary dictionaryWithObjects:_rows forKeys:before];
+  NSMutableArray *order = [before mutableCopy];
+  NSMutableIndexSet *changed = [NSMutableIndexSet indexSet];
+  _rows = [rows copy];
+  // a move is a jump unless rows that come and go are shown coming and going
+  [NSAnimationContext beginGrouping];
+  NSAnimationContext.currentContext.duration = _arrives && MVMoves() ? kChangeSeconds : 0;
+  [_table beginUpdates];
+  for (NSUInteger at = 0; at < after.count; at++) {
+    NSUInteger from = [order indexOfObject:after[at]];
+    if (from != at) {
+      [_table moveRowAtIndex:(NSInteger)from toIndex:(NSInteger)at];
+      [order removeObjectAtIndex:from];
+      [order insertObject:after[at] atIndex:at];
+    }
+    if (![looksOf(rows[at]) isEqual:looksOf(was[after[at]])]) [changed addIndex:at];
+  }
+  [_table endUpdates];
+  [NSAnimationContext endGrouping];
+  if (!changed.count) return YES;
+  [_table reloadDataForRowIndexes:changed columnIndexes:[NSIndexSet indexSetWithIndex:0]];
+  // a line beneath that wraps may now take more lines, or fewer
+  [_table noteHeightOfRowsWithIndexesChanged:changed];
+  return YES;
 }
 
 - (void)selectKey:(nullable NSString *)key {
