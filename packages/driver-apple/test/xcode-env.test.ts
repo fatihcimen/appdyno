@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
-import { chooseDeveloperDir, xcodeEnv, xcodeTool, xcodeTools } from '../src/simctl.js';
+import { chooseDeveloperDir, xcodeEnv, xcodeTool, xcodeTools } from '../src/xcode-env.js';
 
 const dev = (app: string) => `/Applications/${app}/Contents/Developer`;
 const CLT = '/Library/Developer/CommandLineTools';

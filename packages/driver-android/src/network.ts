@@ -17,7 +17,7 @@ import {
   type NetworkVia,
 } from '@appdyno/core';
 import { DeviceError } from '@appdyno/protocol';
-import { assertPkg, shq, type Adb } from './adb.js';
+import { assertPkg, endedAgo, shq, type Adb } from './adb.js';
 import { PROBE_SEES, ProbeCapture, probeRefusal } from './probe-capture.js';
 import { traceProcessor } from './tools.js';
 
@@ -77,6 +77,21 @@ export const registersPackets = (query: string) =>
 
 const NOT_REGISTERED =
   'this build does not register android.network_packets, so a trace would hold no packet: use bytes. A `user` build registers it only behind a flag (`device_config put tethering enable_network_tracing 1` and a reboot, not tried here, and this tool never sets it)';
+
+/** A handle's trace, whose pid and file go into the device's shell from a state file: only the forms `start` writes. */
+function traceOf(h: NetworkHandle) {
+  const pid = String(h.pid);
+  const remote = String(h.remote);
+  if (!/^\d+$/.test(pid) || !PACKET_TRACE.test(remote))
+    throw new DeviceError('INVALID_ARGUMENT', `not a packet trace of this tool: ${pid} ${remote}`);
+  return { pid, remote };
+}
+
+/**
+ * Whether the trace's process runs, as `stop` waits for it. shortcut: by its pid alone, so one that took its number
+ * reads as the trace; read its command line where a device proves the shell may, as a recording's is read.
+ */
+const traceUp = (pid: string) => `[ -d /proc/${pid} ]`;
 
 /**
  * Android's own counts of an app's traffic: `dumpsys netstats`, and Perfetto's packet trace on 14+; and the probe in a
@@ -181,20 +196,27 @@ export class AndroidNetwork implements NetworkSource {
     };
   }
 
+  /**
+   * A packet trace ends by itself at its duration, when its own process goes, at its file's last write; the device's
+   * counts and the probe run until they are stopped.
+   */
+  async endedAt(h: NetworkHandle): Promise<number | undefined> {
+    if (h.via !== 'packets') return undefined;
+    const { pid, remote } = traceOf(h);
+    return endedAgo(
+      await this.sh(
+        `${traceUp(pid)} && exit; t=$(stat -c %Y ${remote} 2>/dev/null) && echo $(($(date +%s) - t)) || echo gone`,
+      ),
+    );
+  }
+
   async stop(h: NetworkHandle): Promise<NetworkAnswer> {
     if (h.via === 'probe') return this.probe.stop(h);
     if (h.via !== 'packets') return this.read(h);
-    const pid = String(h.pid);
-    const remote = String(h.remote);
-    // both go into the device's shell, from a state file: only the forms `start` writes
-    if (!/^\d+$/.test(pid) || !PACKET_TRACE.test(remote))
-      throw new DeviceError(
-        'INVALID_ARGUMENT',
-        `not a packet trace of this tool: ${pid} ${remote}`,
-      );
+    const { pid, remote } = traceOf(h);
     await this.sh(`kill ${pid}`);
     const end = Date.now() + 15_000;
-    while (Date.now() < end && (await this.sh(`[ -d /proc/${pid} ] && echo up`)).includes('up'))
+    while (Date.now() < end && (await this.sh(`${traceUp(pid)} && echo up`)).includes('up'))
       await pause(200);
     const dir = await mkdtemp(join(tmpdir(), 'appdyno-net-'));
     try {

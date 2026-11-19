@@ -10,6 +10,8 @@ Bir ajanın ne olduğunu göstermek için geride bırakabildikleri ve bunun bir 
 onu başlatan süreçten uzun yaşar; bu yüzden `appdyno record-session video start` ve `appdyno record-session video stop` iki ayrı komut olarak çalışır. Bir oturumun
 sonu, oturumun çalışır bıraktığı bir kaydı durdurur. `appdyno test --video` bir çalıştırmanın her dosyasını kaydeder: bkz. [Bir çalıştırmanın raporu](flows.tr.md#bir-çalıştırmanın-raporu).
 
+Bir kayıt çalışırken gelen bir `start` `DEVICE_CLAIMED` ile reddedilir ve ipucu o kaydın nasıl bittiğini söyler. Kendiliğinden, `maxSeconds`'ında ya da kaydedicisi gidince biten bir kayıt hiçbir şeyi tutmaz: sonraki `start` onun dosyasını `stop`'un yapacağı gibi saklar ve yanıtı kaydın ne zaman bittiğini ve dosyanın nerede olduğunu söyler. Bir timeline'ın ya da flight recorder'ın başlangıcı da aynısını yapar; onlarınki ise onlar çalıştıkça reddedilir.
+
 `stop` dosyayı okur; oynatılamayan bir dosya nedenini söyleyen bir rettir (bitmeden öldürülen bir kaydedici hiç
 index bırakmaz). Yanıt dosyanın ne kadar oynadığını, karelerini ve boyutunu verir.
 
@@ -82,6 +84,8 @@ bir proxy üzerinden görmek için cihaz onun CA'sına güvenir: `set_device` `c
 ve geri alır, bir telefonda ise bir kişinin ne yapacağını söyler ([Bir cihazın güvendiği CA](../reference/tools.tr.md#bir-cihazın-güvendiği-ca)). Bir iPhone'un proxy'si Wi-Fi ayarlarındadır: onda `har` ile `read` vardır, sunucu `--proxy-address` ile başlatıldıysa ve bir kişi iPhone'u oraya yönelttiyse appdyno'nun kendi proxy'si de.
 
 Probe listelemekten fazlasını yapar. Bütün isteklerinin bir `read` çağrısı katlanmış gelir: önce başarısız olanlar, her host bir kez, birkaç kez istenen bir yol tek satırda, görseller sayılmış olarak; `contains`, `method` ya da `status` her isteğe kendi satırını verir, `after` bir kimlikten sonra yeni olanı, `id` ise oturumun ölçtükleriyle birlikte tek bir isteğin tamamını. Başlamış ve bitmemiş bir istek listenin ardından `in flight` olarak durur. `save` yakalamayı, bir yanıt gibi temizlenmiş olarak HAR 1.2 biçiminde yazar. `mock`, eşleştikleri istekleri yanıtlayan, başarısız kılan, geciktiren ya da başka yere gönderen kurallar koyar ya da birini kimliğiyle değiştirir; `throttle` ise uygulamanın isteklerini yavaşlatır; ikisi de yakalamayla birlikte biter. `check`, bir flow'un `request` adımı gibi, uyan bir isteği bekler. Bir simulator'da probe içindeyken uygulamanın bir sunucunun sertifikasına ilişkin kendi denetimi (pinning) sorulmaz, bu yüzden uygulamanın reddedeceği bir sunucu geçirilir. Android'de uygulamanın kendi denetimleri kalır ve kendi bir pin'i isteği başarısız kılar: [Bir Android uygulamasında probe](../reference/tools.tr.md#bir-android-uygulamasında-probe), neye mal olduğunu ve neyi görmediğini söyler.
+
+Bir cihazda aynı anda bir yakalama çalışır: biri çalışırken gelen bir `start` `DEVICE_CLAIMED` ile reddedilir ve onu `stop` bitirir. Bir paket trace'i 10 dakika sonra kendiliğinden biter ve gördüklerini `stop` için saklar: ondan sonra gelen bir `start` onu `stop`'un yapacağı gibi okur, gördüklerini yanıtında söyler ve yenisini başlatır.
 
 ## Web görünümleri
 

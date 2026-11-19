@@ -6,13 +6,20 @@ import {
   TRANSITION_MS,
   type ActOptions,
 } from '@appdyno/core';
-import type { ActParams, ActResult, Tree } from '@appdyno/protocol';
+import {
+  KEY_USAGES,
+  NODE_FLAGS as F,
+  type ActParams,
+  type ActResult,
+  type Tree,
+} from '@appdyno/protocol';
+import { pasteboardKey, refuseWhereSynced } from './sim-clipboard.js';
 import type { HelperReads } from './sim-read.js';
 import { typeByKeys } from './sim-keys.js';
 import type { DirectSim } from './simdirect.js';
 import { Cycling, OWN_MS } from './simcycling.js';
 import { type Capture, settleAfter } from './simsettle.js';
-import { firstPoint } from './simtouch.js';
+import { firstPoint, hidKey } from './simtouch.js';
 import { onKeyboard } from './simtree.js';
 
 type Node = Tree['nodes'][number];
@@ -51,6 +58,12 @@ export class HelperActs {
   private settledAt = 0;
 
   constructor(private readonly p: ActsPort) {}
+
+  /** Whether a field has the focus in the layout last answered. */
+  private intoField() {
+    const nodes = [...this.recent.values()].pop() ?? [];
+    return nodes.some((n) => (n.f & F.focused) !== 0 && (n.f & F.editable) !== 0);
+  }
 
   remember(t: Tree) {
     this.recent.delete(t.hash);
@@ -101,6 +114,13 @@ export class HelperActs {
     const helperInput = this.p.helperInput();
     // the helper looks at no signal: a stroke of a call stopped meanwhile, as its app died, goes no further than this
     throwIfCancelled('the action');
+    // before a key goes by either, the runner too: a copy would reach the Mac's clipboard, a paste bring it into a field
+    const asks = pasteboardKey(action);
+    if (asks) await refuseWhereSynced(asks);
+    // a keyboard's key into a field goes by the runner, which reads it back from the field (`verified`); with none
+    // focused the helper's goes, and says so
+    const typing = action.kind === 'key' && hidKey(action.key)?.page === KEY_USAGES.enter.page;
+    if (typing && this.intoField()) return this.p.byRunner(action, opts);
     if (helperInput && !direct.screenKnown) await reads.read(true);
     const touch = action.kind !== 'key';
     const at = touch ? firstPoint(action) : undefined;
@@ -126,6 +146,10 @@ export class HelperActs {
       out = await settled();
     }
     this.transitionEnds = out.moved ? touchedAt + TRANSITION_MS : 0;
-    return { ...out.result, ...(waited !== undefined && { animationWaitMs: waited }) };
+    return {
+      ...out.result,
+      ...(waited !== undefined && { animationWaitMs: waited }),
+      ...(typing && { noFocus: true }),
+    };
   }
 }

@@ -91,6 +91,42 @@ describe('gestures, keys, clipboard', () => {
     );
   });
 
+  it('says a key the field read back does not show, of one press and of several', async () => {
+    const d = new FakeDevice();
+    const { call } = await connect(d);
+    // as an iOS runner reads each key back: seen, not seen even pressed again, or not to be read
+    const seen: (boolean | undefined)[] = [true, false, undefined, true, false, true];
+    const act = d.act.bind(d);
+    d.act = async (a, o) => {
+      const verified = a.kind === 'key' ? seen.shift() : undefined;
+      return { ...(await act(a, o)), ...(verified !== undefined && { verified }) };
+    };
+    expect((await call('press_key', { key: 'd' })).text).toMatch(/^pressed d\n/);
+    expect((await call('press_key', { key: 'd' })).text).toMatch(
+      /^pressed d, but the field read back does not show it\n/,
+    );
+    expect((await call('press_key', { key: 'escape' })).text).toMatch(/^pressed escape\n/);
+    expect((await call('press_key', { key: 'delete', count: 3 })).text).toMatch(
+      /^pressed delete 3 times, but the field read back does not show 1 of them\n/,
+    );
+  });
+
+  it('says a typing key went with no field focused, and nothing was read back; not Return, Escape nor Tab', async () => {
+    const d = new FakeDevice();
+    const { call } = await connect(d);
+    const act = d.act.bind(d);
+    d.act = async (a, o) => ({ ...(await act(a, o)), ...(a.kind === 'key' && { noFocus: true }) });
+    const blind =
+      /; no field had the keyboard focus: (\S+) went to the screen, and nothing was read back\n/;
+    for (const key of ['b', 'arrow_left', 'delete', 'command+a', 'space'])
+      expect((await call('press_key', { key })).text).toMatch(blind);
+    expect((await call('press_key', { key: 'delete', count: 2 })).text).toMatch(
+      /^pressed delete 2 times; no field had the keyboard focus: delete went/,
+    );
+    for (const key of ['enter', 'escape', 'tab'])
+      expect((await call('press_key', { key })).text).not.toMatch(blind);
+  });
+
   it('presses count times with one settle, the last', async () => {
     const d = new FakeDevice();
     const { call } = await connect(d);

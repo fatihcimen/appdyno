@@ -10,6 +10,8 @@ What an agent can leave behind to show what happened, and how it looks inside an
 outlives the process that started it, so `appdyno record-session video start` and `appdyno record-session video stop` work as two commands. A session's
 end stops a recording it left running. `appdyno test --video` records each file of a run: see [A run's report](flows.md#a-runs-report).
 
+A `start` while a recording runs is refused `DEVICE_CLAIMED`, and its hint says how that one ends. One that has ended by itself, at its `maxSeconds` or as its recorder went, holds nothing: the next `start` keeps its file as `stop` would, and its answer says when it ended and where the file is. So does a timeline's or the flight recorder's start; theirs is refused while they run.
+
 `stop` reads the file, and a file that does not play is a refusal saying why (a recorder killed before it ended leaves no
 index). The answer gives how long the file plays, its frames and size.
 
@@ -82,6 +84,8 @@ through a proxy, the device trusts its CA: `set_device` `certificate` puts one o
 first, and takes it back, and on a phone says what a person does ([A CA a device trusts](../reference/tools.md#a-ca-a-device-trusts)). An iPhone's proxy is in its Wi-Fi settings: it has `read` with `har`, and appdyno's own where the server was started with `--proxy-address` and a person points the iPhone there.
 
 The probe does more than list. A `read` of all its requests is folded: the failed ones first, each host once, a path asked several times in one line, pictures counted; `contains`, `method` or `status` gives each request its own line, `after` what is new since an id, and `id` one request whole with what the session measured of it. A request that has started and not ended stands after the list as `in flight`. `save` writes the capture as HAR 1.2, cleaned as an answer is. `mock` sets rules that answer, fail, delay or send elsewhere the requests they take, or changes one by its id, and `throttle` slows the app's requests; both end with the capture. `check` waits for a request that fits, as a flow's `request` step does. On a simulator, while the probe is in, the app's own check of a server's certificate (pinning) is not asked, so a server the app would refuse is let through. On Android the app's own checks stay, and a pin of its own fails the request: [The probe in an Android app](../reference/tools.md#the-probe-in-an-android-app) says what it costs and what it does not see.
+
+One capture runs on a device at a time: a `start` while one runs is refused `DEVICE_CLAIMED`, and `stop` ends it. A packet trace ends by itself after 10 minutes, and keeps what it saw for `stop`: a `start` after that reads it as `stop` would, says what it saw in its answer, and begins the new one.
 
 ## Web views
 

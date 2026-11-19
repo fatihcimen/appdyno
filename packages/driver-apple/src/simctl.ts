@@ -1,11 +1,14 @@
-import { execFileSync, spawn } from 'node:child_process';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { spawn } from 'node:child_process';
+import { existsSync } from 'node:fs';
 import { sleep, run, callSignal, cancelled, must, type LaunchOptions } from '@appdyno/core';
 import { DeviceError } from '@appdyno/protocol';
+import { refuseWhereSynced } from './sim-clipboard.js';
 import { heldLaunch } from './sim-held.js';
 import { heldList } from './sim-list.js';
+import { xcodeEnv, xcodeTool } from './xcode-env.js';
 import { xcodeNotReady } from './xcode-said.js';
+
+export { chooseDeveloperDir, xcodeEnv, xcodeTool, xcodeTools } from './xcode-env.js';
 
 /** An app with no process, where one was to be read. */
 export const notRunning = (bundle: string) =>
@@ -20,80 +23,6 @@ export const runsBy = (pid: Promise<number>) =>
       throw e;
     },
   );
-
-/**
- * The developer folder for Xcode's tools without DEVELOPER_DIR: the selected one when it is a full
- * Xcode (it may be the command line tools, which have no simulator tool), else the newest installed.
- */
-export function chooseDeveloperDir(
-  selected: string | undefined,
-  installed: { dir: string; version: string }[],
-): string | undefined {
-  if (selected && /\.app\/Contents\/Developer\/?$/.test(selected)) return selected;
-  return installed
-    .toSorted((a, b) => a.version.localeCompare(b.version, undefined, { numeric: true }))
-    .at(-1)?.dir;
-}
-
-function selectedDeveloperDir(): string | undefined {
-  try {
-    return execFileSync('xcode-select', ['-p'], {
-      encoding: 'utf8',
-      stdio: ['ignore', 'pipe', 'ignore'],
-    }).trim();
-  } catch {
-    return undefined;
-  }
-}
-
-/** Xcode*.app in /Applications that are Xcodes (Xcodes.app, a version manager, has no developer folder). */
-function installedXcodes(): { dir: string; version: string }[] {
-  const apps = '/Applications';
-  if (!existsSync(apps)) return [];
-  return readdirSync(apps)
-    .filter((f) => /^Xcode.*\.app$/.test(f) && existsSync(join(apps, f, 'Contents/Developer')))
-    .map((f) => {
-      const plist = join(apps, f, 'Contents/version.plist');
-      const version = existsSync(plist)
-        ? /CFBundleShortVersionString<\/key>\s*<string>([^<]*)/.exec(readFileSync(plist, 'utf8'))
-        : null;
-      return { dir: join(apps, f, 'Contents/Developer'), version: version?.[1] ?? '' };
-    });
-}
-
-let developerDir: { dir: string | undefined } | undefined;
-
-/** The environment for Xcode's tools; without any Xcode it is unchanged, and doctor says so. */
-export function xcodeEnv(env: NodeJS.ProcessEnv = process.env): NodeJS.ProcessEnv {
-  if (env.DEVELOPER_DIR) return env;
-  developerDir ??= { dir: chooseDeveloperDir(selectedDeveloperDir(), installedXcodes()) };
-  return developerDir.dir ? { ...env, DEVELOPER_DIR: developerDir.dir } : env;
-}
-
-/** The Xcode this driver works through, as `27.2 (27B52)`: nothing where it does not say. */
-export async function xcodeTools(): Promise<Record<string, string>> {
-  const { stdout } = await run('xcodebuild', ['-version'], { timeout: 10_000, env: xcodeEnv() });
-  const [, version, build] = /^Xcode (\S+)\s+Build version (\S+)/m.exec(stdout) ?? [];
-  return version && build ? { Xcode: `${version} (${build})` } : {};
-}
-
-const toolPaths = new Map<string, string | undefined>();
-
-/**
- * A command of Xcode's developer folder as a file and its arguments: its own path there, looked for once, as xcrun's
- * lookup costs 4-5 ms a call; xcrun where `env` names no such folder, or one without it, as before.
- */
-export function xcodeTool(
-  tool: string,
-  args: string[],
-  env: NodeJS.ProcessEnv,
-): [string, string[]] {
-  const dir = env.DEVELOPER_DIR;
-  const key = dir && `${dir}/usr/bin/${tool}`;
-  if (key && !toolPaths.has(key)) toolPaths.set(key, existsSync(key) ? key : undefined);
-  const path = key && toolPaths.get(key);
-  return path ? [path, args] : ['xcrun', [tool, ...args]];
-}
 
 const UDID = /^[0-9A-F]{8}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{12}$/;
 export const assertUdid = (u: string) => {
@@ -370,10 +299,19 @@ export class Simctl {
   install(udid: string, appPath: string) {
     return this.exec(['install', assertUdid(udid), appPath], 300_000);
   }
-  /** Puts `text` on the simulator's clipboard, from the Mac. */
-  pbcopy(udid: string, text: string) {
+  /** The simulator's clipboard, read from the Mac: refused where Simulator.app puts the Mac's own there. */
+  async pbpaste(udid: string) {
+    const id = assertUdid(udid);
+    await refuseWhereSynced('read');
+    return this.exec(['pbpaste', id]);
+  }
+
+  /** Puts `text` on the simulator's clipboard, from the Mac: refused where Simulator.app would put it on the Mac's. */
+  async pbcopy(udid: string, text: string) {
+    const id = assertUdid(udid);
+    await refuseWhereSynced('write');
     return new Promise<void>((resolve, reject) => {
-      const p = spawn(...xcodeTool('simctl', ['pbcopy', assertUdid(udid)], this.env), {
+      const p = spawn(...xcodeTool('simctl', ['pbcopy', id], this.env), {
         env: this.env,
         stdio: ['pipe', 'ignore', 'ignore'],
       });
