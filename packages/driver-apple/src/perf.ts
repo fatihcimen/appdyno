@@ -51,6 +51,13 @@ import {
 
 const at = () => new Date().toISOString();
 
+/** When a Mac process began, as ps says; empty where none runs by that id, or it has ended and waits to be reaped. */
+const begun = (pid: number) =>
+  run('ps', ['-o', 'stat=,lstart=', '-p', String(pid)]).then(
+    ({ stdout }) => (stdout.trim().startsWith('Z') ? '' : stdout.trim()),
+    () => '',
+  );
+
 /**
  * Performance of an app on a simulator, measured from the Mac (a simulator app is a Mac process):
  * memory (physical footprint), CPU over a window, launch time (until the app's first screen reads),
@@ -79,9 +86,21 @@ export class IosSimulatorPerf extends IosPerf implements MeasureSource {
     this.probe = new ProbedFrames(udid, simctl, (bundle) => this.pid(bundle), holds);
   }
 
-  /** The app's process id (it must be running). */
-  pid(bundle: string) {
-    return this.simctl.pid(this.udid, bundle);
+  /** Each app's process as last found, and when it began: the same id begun then is the same process. */
+  private readonly found = new Map<string, { pid: number; began: string }>();
+
+  /**
+   * The app's process id (it must be running). A system app's is found by the simulator's launchctl, which with the
+   * xcodebuild its spawn starts took a sixth of a core when the live numbers read it each second: one found is kept
+   * while ps says it runs, begun when it was.
+   */
+  async pid(bundle: string) {
+    const found = this.found.get(bundle);
+    if (found?.began && (await begun(found.pid)) === found.began) return found.pid;
+    const pid = await this.simctl.pid(this.udid, bundle);
+    const began = await begun(pid);
+    if (began) this.found.set(bundle, { pid, began });
+    return pid;
   }
 
   async memory(bundle: string): Promise<Measured<IosMemory & MemoryReading>> {
