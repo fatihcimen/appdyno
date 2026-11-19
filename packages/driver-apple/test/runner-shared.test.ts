@@ -190,6 +190,8 @@ describe('a start that cannot come', () => {
     'says a start that ran out of time did not start, and how far it got, not that it stopped',
     fakeTimed(async () => {
       const leftOver = vi.fn(() => Promise.resolve());
+      // the start sets its deadline after this, never before
+      const called = Date.now();
       const failure = await new IosRunnerLauncher(UDID, { ...silent(''), leftOver })
         .connect()
         .catch((e: unknown) => e);
@@ -199,9 +201,12 @@ describe('a start that cannot come', () => {
           /^the iOS runner did not start within \d+ s: xcodebuild is preparing the device/,
         ) as unknown,
       });
-      // its 180 s at the least, and no more is held to: the fake clock runs on while a real read of the log is under way
-      const ranS = /within (\d+) s/.exec((failure as Error).message)?.[1];
-      expect(Number(ranS)).toBeGreaterThanOrEqual(180);
+      // its 180 s at the least, from the deadline's base, and no more is held to: the fake clock runs on while the
+      // start's own files are read and written on the real one, and "within N s" counts from after them
+      expect(Date.now() - called).toBeGreaterThanOrEqual(180_000);
+      const ranS = Number(/within (\d+) s/.exec((failure as Error).message)?.[1]);
+      // what the message says is of the same run, to its rounding
+      expect(ranS * 1000).toBeLessThanOrEqual(Date.now() - called + 500);
       // the runner app its xcodebuild was launching is ended too, not left running in the simulator
       expect(leftOver).toHaveBeenCalledWith(UDID);
     }),
