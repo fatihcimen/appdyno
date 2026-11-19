@@ -1,10 +1,14 @@
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import type { DeviceProvider, PathTold } from '@appdyno/core';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
 import { DEFAULT_POLICY, flightFolder, ServerContext } from '@appdyno/ops';
 import { describe, expect, it } from 'vitest';
 import { hubPaths } from '../src/hub-paths.js';
+import type { PathWindow } from '../src/path-run.js';
 import { closePath, pathOn } from '../src/path-state.js';
+import { paths } from '../src/paths.js';
 import { nextSerial, serialsFrom } from './window-setup.js';
 
 serialsFrom(7600);
@@ -20,12 +24,40 @@ function setup() {
   };
   const ctx = new ServerContext(DEFAULT_POLICY, [provider]);
   const told: PathTold[] = [];
-  const paths = hubPaths(ctx, (m) => told.push(m));
+  /** The device's window, as a step's button reaches it: each call it was asked for, and what it answers. */
+  const window = {
+    calls: [] as { op: string; args: Record<string, unknown>; app?: string }[],
+    answer: (_op: string): Promise<{ ok: boolean; text: string; hint?: string }> =>
+      Promise.resolve({ ok: true, text: 'done' }),
+    records: 0,
+    recording: false,
+    front: undefined as string | undefined,
+  };
+  const reach: PathWindow = {
+    call: (op, args, app) => {
+      window.calls.push({ op, args, ...(app && { app }) });
+      return window.answer(op);
+    },
+    record: () => {
+      window.records++;
+    },
+    recording: () => window.recording,
+    front: () => Promise.resolve(window.front),
+    end: () => {
+      window.calls.push({ op: 'end', args: {} });
+      return Promise.resolve();
+    },
+  };
+  const paths = hubPaths(
+    ctx,
+    (m) => told.push(m),
+    (serial) => (serial === device.serial ? reach : undefined),
+  );
   const ask = (m: Omit<Parameters<typeof paths.ask>[0], 'action' | 'serial'>) =>
     paths.ask({ action: 'path', serial: device.serial, ...m });
   const ticks = () =>
     Object.fromEntries((told.at(-1)?.view?.steps ?? []).map((st) => [st.id, st.done]));
-  return { device, paths, told, ask, ticks };
+  return { device, paths, told, ask, ticks, window };
 }
 
 describe("the hub window's goals", () => {
@@ -61,8 +93,11 @@ describe("the hub window's goals", () => {
       seen: { what: 'driving the app', verified: true },
     });
     expect(view?.steps.find((st) => st.id === 'record')?.pane).toBe('flow');
-    // a click on a step is no tick: it is read again, and nothing changed
+    // a click on a step is no tick: it does what an agent is told to, through the window, and is read again
     await t.ask({ do: 'step', path: 'reproduce_bug', step: 'start' });
+    expect(t.window.calls).toEqual([
+      { op: 'launch_app', args: { app: 'dev.app', restart: true }, app: 'dev.app' },
+    ]);
     expect(t.ticks()).toMatchObject({ start: false, keep: false });
     const before = t.told.length;
     await t.paths.refresh();
@@ -96,6 +131,63 @@ describe("the hub window's goals", () => {
     closePath(t.device.serial);
   });
 
+  it('does a step one at a time on a device, saying which is under way, and says why one failed', async () => {
+    const t = setup();
+    await t.paths.watch(t.device.serial);
+    await t.ask({ do: 'open', path: 'reproduce_bug', app: 'dev.app' });
+    const dir = String(t.told.at(-1)?.view?.dir);
+    let go: (() => void) | undefined;
+    const gate = new Promise<void>((done) => (go = done));
+    t.window.answer = async () => {
+      await gate;
+      return { ok: true, text: 'flight recorder on' };
+    };
+    // two clicks at once: the second finds the first under way
+    const keeping = t.ask({ do: 'step', step: 'keep' });
+    await expect(t.ask({ do: 'step', step: 'keep' })).rejects.toThrow('keep is under way');
+    await new Promise((r) => setImmediate(r));
+    expect(t.told.at(-1)?.view?.doing).toBe('keep');
+    await expect(t.ask({ do: 'step', step: 'happened' })).rejects.toThrow(
+      `keep is under way on ${t.device.serial}`,
+    );
+    go?.();
+    await keeping;
+    expect(t.told.at(-1)?.view?.doing).toBeUndefined();
+    expect(t.window.calls.map((c) => [c.op, c.args])).toEqual([
+      ['record_session', { kind: 'flight', action: 'start', dir }],
+      ['capture_network', { action: 'paths' }],
+    ]);
+    t.window.answer = () => Promise.resolve({ ok: false, text: 'no app', hint: 'choose one' });
+    await expect(t.ask({ do: 'step', step: 'happened' })).rejects.toThrow('no app: choose one');
+    expect(t.told.at(-1)?.view?.doing).toBeUndefined();
+    // what its steps began in the window ends as it closes
+    await t.ask({ do: 'close' });
+    expect(t.window.calls.at(-1)?.op).toBe('end');
+  });
+
+  it("records by the Flows pane's own Record, and saves by it while it records", async () => {
+    const t = setup();
+    // a goal whose flight recorder the window never turned on asks the window nothing as it closes
+    await t.ask({ do: 'open', path: 'reproduce_bug', app: 'dev.app' });
+    await t.ask({ do: 'close' });
+    expect(t.window.calls).toEqual([]);
+    await t.ask({ do: 'open', path: 'reproduce_bug', app: 'dev.app' });
+    const dir = String(pathOn(t.device.serial)?.dir);
+    await t.ask({ do: 'step', step: 'record' });
+    t.window.recording = true;
+    await t.ask({ do: 'step', step: 'record' });
+    await t.ask({ do: 'step', step: 'save' });
+    expect(t.window.records).toBe(2);
+    t.window.recording = false;
+    // a recording that ran elsewhere and stopped is saved into the goal's folder, as an agent's would be
+    await t.ask({ do: 'step', step: 'save' });
+    expect(t.window.calls.map((c) => [c.op, c.args])).toEqual([
+      ['run_flow', { action: 'record' }],
+      ['run_flow', { action: 'stop', file: join(dir, 'repro.flow') }],
+    ]);
+    closePath(t.device.serial);
+  });
+
   it("opens on the app in front, where it is a person's own: the window knows its name alone", async () => {
     // the window sent the app's name as its id, and no goal opened
     for (const [own, app] of [
@@ -110,5 +202,56 @@ describe("the hub window's goals", () => {
       expect(pathOn(t.device.serial)?.app).toBe(app);
       closePath(t.device.serial);
     }
+  });
+
+  it("takes the app in front for a goal opened with none, where it is a person's own", async () => {
+    const t = setup();
+    await t.ask({ do: 'open', path: 'reproduce_bug' });
+    t.window.front = 'dev.front';
+    await t.ask({ do: 'step', step: 'start' });
+    expect(t.window.calls).toEqual([
+      { op: 'launch_app', args: { app: 'dev.front', restart: true }, app: 'dev.front' },
+    ]);
+    expect(pathOn(t.device.serial)?.app).toBe('dev.front');
+    closePath(t.device.serial);
+  });
+
+  it("keeps a person's word and the verdict's answer, and hands the command as CI runs it", async () => {
+    const t = setup();
+    await t.paths.watch(t.device.serial);
+    const repo = mkdtempSync(join(tmpdir(), 'appdyno-repo-'));
+    mkdirSync(join(repo, '.git'));
+    await t.ask({ do: 'open', path: 'make_regression_test', flow: join(repo, 'flows/pay.flow') });
+    const ci = t.told.at(-1)?.view?.steps.find((st) => st.id === 'ci');
+    expect(ci).toMatchObject({
+      act: 'Copy',
+      command: 'appdyno test flows --retries 1 --fail-on-flaky',
+      done: false,
+    });
+    await t.ask({ do: 'step', step: 'ci' });
+    expect(t.ticks().ci).toBe(true);
+    expect(t.window.calls).toEqual([]);
+    await expect(t.ask({ do: 'step', step: 'place' })).rejects.toThrow('no step place');
+    closePath(t.device.serial);
+    await t.ask({ do: 'open', path: 'check_slowdown', measure: 'launch', app: 'dev.app' });
+    t.window.answer = () =>
+      Promise.resolve({ ok: true, text: 'REGRESSION: launch 300 ms slower\nthe rest' });
+    await t.ask({ do: 'step', step: 'verdict' });
+    expect(pathOn(t.device.serial)?.steps.verdict?.result).toBe('REGRESSION: launch 300 ms slower');
+    closePath(t.device.serial);
+  });
+
+  it('does every step that has a button, on each goal', async () => {
+    const t = setup();
+    const asked = {
+      make_regression_test: { flow: 'flows/a.flow' },
+      check_slowdown: { measure: 'launch' },
+    };
+    for (const p of paths) {
+      await t.ask({ do: 'open', path: p.id, app: 'dev.app', ...asked[p.id as keyof typeof asked] });
+      for (const st of p.steps.filter((x) => x.act)) await t.ask({ do: 'step', step: st.id });
+      closePath(t.device.serial);
+    }
+    expect(t.window.calls.length).toBeGreaterThan(5);
   });
 });

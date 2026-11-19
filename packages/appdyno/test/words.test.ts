@@ -285,9 +285,10 @@ describe('the table of words', () => {
     const said = [
       ...paths.flatMap((p) => [
         p.title,
-        ...p.steps.flatMap((st) => [st.title, st.why, st.doneWhen]),
+        ...p.steps.flatMap((st) => [st.title, st.why, st.doneWhen, ...(st.act ? [st.act] : [])]),
       ]),
       ...Object.values(CAPABILITY_WORDS),
+      'Under way…',
       // what came of a step, its values as the parent fills them
       'did not reproduce on replay',
       'reproduced on replay: it failed',

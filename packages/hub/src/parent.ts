@@ -7,12 +7,13 @@ import {
   type ViewerStart,
   startOf,
 } from '@appdyno/core';
-import { windowControls, windowLook } from './controls.js';
+import { frontApp, windowControls, windowLook } from './controls.js';
 import type { MovieEnd } from './window-movie.js';
 import { windowFlow } from './flow.js';
 import { answerOf, followDevice } from './follow.js';
 import { windowMeasures } from './measures.js';
 import { pairWindows, type PairSide, type WindowPair } from './pair.js';
+import type { PathWindow } from './path-run.js';
 import { windowLogs } from './window-logs.js';
 import { windowNaming } from './window-naming.js';
 import { windowNetwork } from './window-network.js';
@@ -80,6 +81,8 @@ const describe = (serial: string, s: MirrorStatus) => {
 export class Parent {
   readonly sessions = new Map<string, MirrorSession>();
   readonly done = new Map<string, Promise<MirrorStatus>>();
+  /** What a goal's step does in each device's window, as its panes would. */
+  readonly paths = new Map<string, PathWindow>();
   private readonly movies = new Map<string, Promise<(() => Promise<MovieEnd>) | undefined>>();
   private readonly sides: PairSide[] = [];
   private pair: WindowPair | undefined;
@@ -143,6 +146,18 @@ export class Parent {
       ...(this.ctx.person.clientNamed && { named: this.ctx.person.clientNamed }),
     });
     const naming = windowNaming(this.ctx, device, () => session, flow.inOrder);
+    this.paths.set(serial, {
+      call: async (op, args, app) => (await sends.call('', op, args, app, true)).answer,
+      record: () => flow.onWindow({ op: 'control', name: 'recordFlow' }),
+      recording: flow.recording,
+      front: async () => {
+        const front = await frontApp(device).catch(() => undefined);
+        return front?.mine ? front.app : undefined;
+      },
+      // one that runs elsewhere, or none, is no stop of this window's: what it answers is left
+      end: () =>
+        sends.call('', 'record_session', { kind: 'flight', action: 'stop' }).then(() => undefined),
+    });
     /** Each part takes what is its own, and the controls what is left. */
     const parts = [flow, sends, logs, network, naming];
     const session: MirrorSession = new MirrorSession({
@@ -208,6 +223,7 @@ export class Parent {
         removeMirrorFile(serial);
         device.close();
         this.sessions.delete(serial);
+        this.paths.delete(serial);
         if (status.state === 'stopped' && !this.stopping && status.why !== WINDOW_CLOSED)
           this.failed = true;
         return status;

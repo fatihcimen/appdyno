@@ -73,9 +73,10 @@ export type PathStep = {
   doneWhen: string;
   /** What an agent calls, in order, as things stand where the state is given. */
   calls?: (c: PathContext, s?: PathState) => PathCall[];
-  /** What the hub opens for a person, or the Tools row it runs. */
+  /** What the hub opens for a person. */
   pane?: Pane;
-  run?: string;
+  /** The words of the hub's button that does it there: what an agent calls, or a person's word on it. */
+  act?: string;
   /** A command line it hands the person. */
   command?: (c: PathContext) => string[];
   /** Only a person can do it. */

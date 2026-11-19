@@ -1,10 +1,14 @@
 // A goal's steps beside the device it is followed on. Each ticks by what the parent reads on the device and in the goal's
-// folder, never by a click here: a step's button opens the pane that does it, and tells the parent it was asked for.
+// folder, never by a click here: a step's button asks the parent to do it, as an agent would, and another opens the pane
+// a person does it in.
 #import "Paths.h"
+#import "RunPage.h"
 #import "Window.h"
 #import "Words.h"
 
 static const double kMargin = 14;
+/// Steps that are done again by their button once done: a replay, two runs, the page written anew and opened.
+static NSString *const kAgain = @"replay twice bundle";
 
 /// The Inspector's pane a step opens, by the parent's name for it, with the words on its button.
 static NSDictionary<NSString *, NSArray *> *panes(void) {
@@ -37,6 +41,8 @@ static NSString *seenLine(NSDictionary *seen) {
   NSDictionary *_view;
   NSString *_serial;
   NSArray<NSDictionary *> *_items;
+  /// Its page opens once the step that writes it has been under way and is done: 1 asked, 2 seen under way.
+  NSInteger _opening;
 }
 
 - (instancetype)initWithFrame:(NSRect)frame {
@@ -98,28 +104,65 @@ static NSString *seenLine(NSDictionary *seen) {
     // the first not done is the one to do now; one that may be left out never is
     BOOL now = !done && !optional && !nowGiven;
     nowGiven = nowGiven || now;
+    BOOL doing = [step[@"id"] isEqual:view[@"doing"]];
     NSMutableArray<NSString *> *lines = [NSMutableArray array];
+    if (doing) [lines addObject:MVWord(@"Under way…")];
     if ([step[@"said"] length]) [lines addObject:MVSentence(step[@"said"])];
     else if (now) [lines addObject:MVSentence(step[@"why"] ?: @"")];
     if (now && [step[@"seen"] isKindOfClass:NSDictionary.class]) [lines addObject:seenLine(step[@"seen"])];
+    // a command is the person's own words to take: said as it is
+    if (!done && [step[@"command"] length]) [lines addObject:step[@"command"]];
     NSString *title = MVWord(step[@"title"] ?: @"");
     NSMutableDictionary *item = [@{@"title": optional ? MVFormat(@"%@ (optional)", @[title]) : title,
                                    @"state": done ? @"done" : now ? @"now"
                                                                   : @"later",
                                    @"detail": [lines componentsJoinedByString:@"\n"]} mutableCopy];
+    NSMutableArray<NSView *> *buttons = [NSMutableArray array];
+    NSString *id = step[@"id"] ?: @"";
+    BOOL again = [[kAgain componentsSeparatedByString:@" "] containsObject:id];
+    if ([step[@"act"] length] && (!done || again)) {
+      NSButton *act = now ? MVPlacePrimary(step[@"act"], [@"step:" stringByAppendingString:id], self, @selector(stepClicked:)) : MVPlaceButton(step[@"act"], [@"step:" stringByAppendingString:id], self, @selector(stepClicked:));
+      act.enabled = !view[@"doing"];
+      [buttons addObject:act];
+    }
     NSArray *pane = done ? nil : panes()[step[@"pane"] ?: @""];
-    if (pane) item[@"below"] = MVPlaceButton(pane[1], [@"step:" stringByAppendingString:step[@"id"] ?: @""], self, @selector(stepClicked:));
+    if (pane) [buttons addObject:MVPlaceButton(pane[1], [@"pane:" stringByAppendingString:id], self, @selector(paneClicked:))];
+    if (buttons.count) {
+      NSStackView *row = [NSStackView stackViewWithViews:buttons];
+      row.spacing = 6;
+      item[@"below"] = row;
+    }
+    if (_opening && [id isEqual:@"bundle"]) {
+      if (doing) _opening = 2;
+      else if (_opening == 2) {
+        _opening = 0;
+        if (done) MVOpenPage([view[@"dir"] stringByAppendingPathComponent:@"index.html"]);
+      }
+    }
     [items addObject:item];
   }
   _items = items;
   [_steps showItems:items];
 }
 
+- (nullable NSDictionary *)stepOf:(NSString *)id {
+  for (NSDictionary *one in _view[@"steps"])
+    if ([one[@"id"] isEqual:id]) return one;
+  return nil;
+}
+
+/// The parent does the step; a command is copied as it is taken, to a board of its own where the window is kept behind.
 - (void)stepClicked:(NSButton *)sender {
   NSString *step = [sender.identifier substringFromIndex:@"step:".length];
-  for (NSDictionary *one in _view[@"steps"])
-    if ([one[@"id"] isEqual:step] && panes()[one[@"pane"]] && self.onPane) self.onPane([panes()[one[@"pane"]][0] integerValue]);
+  NSString *command = [self stepOf:step][@"command"];
+  if (command.length) MVCopyText(command, MVPlaceBoard());
+  if ([step isEqual:@"bundle"]) _opening = 1;
   MVEmit(@{@"op": @"hub", @"action": @"path", @"do": @"step", @"serial": _serial ?: @"", @"path": _view[@"path"] ?: @"", @"step": step});
+}
+
+- (void)paneClicked:(NSButton *)sender {
+  NSArray *pane = panes()[[self stepOf:[sender.identifier substringFromIndex:@"pane:".length]][@"pane"] ?: @""];
+  if (pane && self.onPane) self.onPane([pane[0] integerValue]);
 }
 
 - (void)showFolder:(id)sender {

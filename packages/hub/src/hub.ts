@@ -139,7 +139,11 @@ export async function runHub(ctx: ServerContext, o: HubRun): Promise<number> {
     windowUp: (serial) => room.windowUp(serial),
     tell: (m) => link.send(m),
   });
-  const paths = hubPaths(ctx, (m) => link.send(m));
+  const paths = hubPaths(
+    ctx,
+    (m) => link.send(m),
+    (serial) => parent.paths.get(serial),
+  );
   const acts: { [A in HubAsk['action']]: (m: ViewerHubAsk<A>) => unknown } = {
     // the device chosen is the one whose goal the window shows
     select: (m) => Promise.all([room.select(m), paths.watch(m.serial)]),

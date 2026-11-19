@@ -205,7 +205,7 @@ describe.runIf(shots)('the hub, looked at', () => {
       await looked('list-chosen-820');
       poke({ size: [1240, 820] });
     }
-    for (const title of ['Connect a Phone', 'Tools', 'AI Clients', 'Help']) {
+    for (const title of ['Connect a Phone', 'Goals', 'Tools', 'AI Clients', 'Help']) {
       expect(await clicked({ clickRow: title }), title).toBe(true);
       await looked(`place-${title.replaceAll(' ', '-').toLowerCase()}`);
     }

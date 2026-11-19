@@ -74,6 +74,7 @@ const reproduceBug: Path = {
       doneWhen: 'the app was started after the path began',
       calls: (c) => [{ tool: 'launch_app', args: { ...app(c), restart: true } }],
       pane: 'apps',
+      act: 'Start It Again',
       needs: 'drive',
       done: (s) =>
         (s.open.found !== undefined &&
@@ -91,7 +92,7 @@ const reproduceBug: Path = {
         { tool: 'record_session', args: { kind: 'flight', action: 'start', dir: c.dir } },
         { tool: 'capture_network', args: { action: 'paths' } },
       ],
-      run: 'flight',
+      act: 'Turn On the Flight Recorder',
       needs: 'flight',
       done: (s) => s.flying || noted(s, 'keep'),
     },
@@ -102,6 +103,7 @@ const reproduceBug: Path = {
       doneWhen: 'a recording is open',
       calls: () => [{ tool: 'run_flow', args: { action: 'record' } }],
       pane: 'flow',
+      act: 'Record',
       needs: 'record',
       done: (s) => s.recording !== undefined || s.flow?.parsed !== undefined,
     },
@@ -119,6 +121,7 @@ const reproduceBug: Path = {
       why: 'A crash or a stall saves itself; anything else is saved when you say so.',
       doneWhen: 'a flight page was saved after the recording began',
       calls: () => [{ tool: 'record_session', args: { kind: 'flight', action: 'write' } }],
+      act: 'It Happened',
       needs: 'flight',
       done: (s) =>
         newer(flights(s), calledAt(s, 'run_flow', { action: 'record' }) ?? s.open.steps.record?.at),
@@ -130,6 +133,7 @@ const reproduceBug: Path = {
       doneWhen: 'repro.flow is in the folder and reads as a flow',
       calls: (c) => [{ tool: 'run_flow', args: { action: 'stop', file: repro(c) } }],
       pane: 'flow',
+      act: 'Save the Steps',
       needs: 'record',
       done: (s) => s.flow?.parsed !== undefined,
     },
@@ -145,6 +149,7 @@ const reproduceBug: Path = {
           args: { action: 'test', file: repro(c), to: `${c.dir}/replay`, retries: 0 },
         },
       ],
+      act: 'Run It Again',
       needs: 'test',
       done: (s) => sinceChange(s).length > 0,
       said: (s) => {
@@ -165,6 +170,7 @@ const reproduceBug: Path = {
       calls: (c) => [
         { tool: 'record_session', args: { kind: 'report', action: 'write', dir: c.dir } },
       ],
+      act: 'Review and Share',
       done: (s) => 'index.html' in s.files,
     },
   ],
@@ -240,7 +246,7 @@ const checkSlowdown: Path = {
       calls: (c) => [
         { tool: 'compare_performance', args: { action: 'compare', scenario: scenarioOf(c) } },
       ],
-      run: 'compare',
+      act: 'Compare',
       needs: 'gate',
       done: (s) => {
         const after = s.open.steps.install?.at;
@@ -260,7 +266,7 @@ const checkSlowdown: Path = {
       calls: (c) => [
         { tool: 'compare_performance', args: { action: 'why', scenario: scenarioOf(c) } },
       ],
-      run: 'why',
+      act: 'Find Why',
       optional: true,
       needs: 'gate',
       done: (s) => newer(s.perf?.why, s.open.steps.install?.at),
@@ -303,6 +309,7 @@ const makeRegressionTest: Path = {
       why: 'A step picked by index, coordinates or a running app breaks on the next layout.',
       doneWhen: 'no step is flagged, or each one kept was kept after the last change',
       pane: 'flow',
+      act: 'Keep Them',
       done: (s) =>
         s.flow?.parsed !== undefined &&
         (flagged(s.flow.parsed).length === 0 || noted(s, 'fragile', s.flow.at)),
@@ -324,6 +331,7 @@ const makeRegressionTest: Path = {
       doneWhen: 'the flow has a fresh or setup line, or this was looked at',
       optional: true,
       pane: 'flow',
+      act: 'Leave It So',
       done: (s) =>
         s.flow?.parsed?.fresh !== undefined ||
         s.flow?.parsed?.setupFile !== undefined ||
@@ -339,6 +347,7 @@ const makeRegressionTest: Path = {
           tool: 'run_flow' as const,
           args: { action: 'test', file: flowOf(c), to: `${c.dir}/run-${n}`, retries: 0 },
         })),
+      act: 'Run Twice',
       needs: 'test',
       done: (s) => twice(s) === 'stable',
       said: (s) => {
@@ -360,6 +369,7 @@ const makeRegressionTest: Path = {
         '1',
         '--fail-on-flaky',
       ],
+      act: 'Copy',
       person: true,
       done: (s) => noted(s, 'ci'),
     },

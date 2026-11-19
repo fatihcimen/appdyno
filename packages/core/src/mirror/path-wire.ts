@@ -7,6 +7,8 @@ export type PathView = {
   title: string;
   dir: string;
   began: string;
+  /** The step the hub's window is doing now, at its button's ask. */
+  doing?: string;
   steps: {
     id: string;
     title: string;
@@ -19,6 +21,10 @@ export type PathView = {
     seen?: { what: string; verified: boolean; date?: string };
     /** The pane of the device's Inspector that does it, where one does. */
     pane?: string;
+    /** The words of the hub's button that does it, where the hub does: what an agent calls, or a person's word on it. */
+    act?: string;
+    /** A command it hands the person, whole, as they would run it from the top of the repository. */
+    command?: string;
   }[];
 };
 

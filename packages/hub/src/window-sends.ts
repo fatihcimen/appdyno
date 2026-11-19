@@ -79,9 +79,10 @@ export function windowSends(
     try {
       if (app !== undefined)
         (await context().session()).select(app ? checkApp(ctx.policy, app) : undefined);
-      const progress = (line: string) => tell(name, { line: spokenDone(line) });
+      // a call no pane answers says nothing to the window as it goes
+      const progress = name ? (line: string) => tell(name, { line: spokenDone(line) }) : undefined;
       const ask = theirs ? { ask: () => Promise.resolve(true) } : {};
-      const { data } = await inCall({ client: WINDOW, progress, ...ask }, () =>
+      const { data } = await inCall({ client: WINDOW, ...(progress && { progress }), ...ask }, () =>
         tool.handler(argumentsFor(tool, args)),
       );
       const answer: Answer = { ok: true, text: spokenDone(String(data.done)) ?? op };

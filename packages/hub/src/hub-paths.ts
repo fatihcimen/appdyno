@@ -4,6 +4,7 @@ import { ToolError, type ServerContext } from '@appdyno/ops';
 import { frontApp } from './controls.js';
 import { folderFor } from './goal.js';
 import { PATH_IDS, type PathId } from './path-checks.js';
+import { runStep, type PathWindow } from './path-run.js';
 import { closePath, lookOf, openPath, pathOn, pathState, viewOf } from './path-state.js';
 import { deviceKind, type DeviceKind } from './path-verified.js';
 import { pathOf } from './paths.js';
@@ -14,14 +15,22 @@ const isPath = (id: string | undefined): id is PathId =>
 /**
  * The goals of the hub's window: one opened on a device, closed, a step asked for, and where the one on the device the
  * window shows stands, told as it comes to show it and again whenever that changed. Every tick is read from the device and the goal's folder:
- * none is a click. A step asked for is read again here; what does it is the pane the window opened for it.
+ * none is a click. A step asked for is done through the device's window, `windowOf`, one at a time on each device.
  */
-export function hubPaths(ctx: ServerContext, tell: (m: PathTold) => void) {
+export function hubPaths(
+  ctx: ServerContext,
+  tell: (m: PathTold) => void,
+  windowOf: (serial: string) => PathWindow | undefined = () => undefined,
+) {
   /** The device whose goal the window shows, and what it was last told of it. */
   let watched: string | undefined;
   let told = '';
   const devices = new Map<string, Device>();
   const kinds = new Map<string, DeviceKind>();
+  /** The step under way on each device. */
+  const doing = new Map<string, string>();
+  /** The devices whose window a goal's step turned the flight recorder on in: it goes off with the goal. */
+  const flying = new Set<string>();
 
   const deviceOf = (serial: string) => {
     const known = devices.get(serial) ?? ctx.deviceFor(serial);
@@ -47,13 +56,16 @@ export function hubPaths(ctx: ServerContext, tell: (m: PathTold) => void) {
   };
 
   /** A device with no goal open is not asked anything, nor opened: its own window may be on its way. */
-  const standing = async (serial: string, other?: string): Promise<PathTold> => {
-    const s = await pathState(serial, {
+  const stateOf = (serial: string) =>
+    pathState(serial, {
       ...(pathOn(serial) && { look: look(serial) }),
       measurements: ctx.measurementsDir,
       perfDir: ctx.perfDir,
     });
-    const view = s && viewOf(s, await kindOn(serial));
+
+  const standing = async (serial: string, other?: string): Promise<PathTold> => {
+    const s = await stateOf(serial);
+    const view = s && viewOf(s, await kindOn(serial), doing.get(serial));
     return { op: 'path', serial, ...(view && { view }), ...(other && { other }) };
   };
 
@@ -92,6 +104,25 @@ export function hubPaths(ctx: ServerContext, tell: (m: PathTold) => void) {
   /** A read still out, as a phone's can be slow: the next waits for the one after it. */
   let reading = false;
 
+  /** A step the window's button asked for, done there; one at a time on a device, which the window is told of. */
+  const step = async ({ serial, step: id = '' }: PathAsk) => {
+    const under = doing.get(serial);
+    if (under) throw new ToolError(`${under} is under way on ${serial}`, 'INVALID_ARGUMENT');
+    // before anything is awaited: a second click finds this one under way
+    doing.set(serial, id);
+    try {
+      const s = await stateOf(serial);
+      if (!s) return;
+      const w = windowOf(serial);
+      if (!w) throw new ToolError(`${serial} has no window in the hub to do it in`, 'NOT_FOUND');
+      await say(serial);
+      await runStep(serial, id, s, w);
+      if (id === 'keep') flying.add(serial);
+    } finally {
+      doing.delete(serial);
+    }
+  };
+
   return {
     watch,
 
@@ -99,8 +130,12 @@ export function hubPaths(ctx: ServerContext, tell: (m: PathTold) => void) {
     async ask(m: PathAsk) {
       if (m.do === 'open') return say(m.serial, await open(m));
       if (m.do === 'state') return watch(m.serial);
-      if (m.do === 'close') closePath(m.serial);
-      return say(m.serial);
+      if (m.do === 'close') {
+        closePath(m.serial);
+        if (flying.delete(m.serial)) await windowOf(m.serial)?.end();
+      }
+      if (m.do === 'step') await step(m).finally(() => say(m.serial));
+      else await say(m.serial);
     },
 
     /** Where the goal on the device the window shows stands, told only where that changed. */

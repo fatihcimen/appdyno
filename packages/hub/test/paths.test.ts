@@ -32,9 +32,9 @@ describe('the paths', () => {
     for (const p of paths) expect(new Set(p.steps.map((st) => st.id)).size).toBe(p.steps.length);
   });
 
-  it('give every step a way to do it: a call, a pane, a Tools row, a command, or a person', () => {
+  it("give every step a way to do it: a call, a pane, the hub's button, a command, or a person", () => {
     expect(
-      steps.filter((st) => !st.calls && !st.pane && !st.run && !st.command && !st.person),
+      steps.filter((st) => !st.calls && !st.pane && !st.act && !st.command && !st.person),
     ).toEqual([]);
   });
 

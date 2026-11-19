@@ -1,5 +1,5 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { dirname, isAbsolute, join, relative } from 'node:path';
 import { deviceState, installedApp, must, readState, type PathView } from '@appdyno/core';
 import { parseFlow, RunRecord } from '@appdyno/flows';
 import {
@@ -133,19 +133,25 @@ const mtime = (path: string) => {
   }
 };
 
-/** A file is in a git repository's folder: a `.git` in its folder or one above it. */
-function inRepository(file: string) {
+/** The git repository a file is in: the folder with a `.git`, its own or one above it. */
+function repositoryOf(file: string) {
   for (let dir = dirname(file); ; dir = dirname(dir)) {
-    if (existsSync(join(dir, '.git'))) return true;
-    if (dirname(dir) === dir) return false;
+    if (existsSync(join(dir, '.git'))) return dir;
+    if (dirname(dir) === dir) return undefined;
   }
 }
+
+/** A path as a job checked out from its repository names it: from the repository's top. */
+const fromRepository = (path: string) => {
+  const top = isAbsolute(path) ? repositoryOf(path) : undefined;
+  return top ? relative(top, path) || '.' : path;
+};
 
 /** The path's flow file as read now. */
 function flowAt(file: string | undefined): PathState['flow'] {
   const at = file === undefined ? undefined : mtime(file);
   if (file === undefined || at === undefined) return undefined;
-  const inRepo = inRepository(file);
+  const inRepo = repositoryOf(file) !== undefined;
   try {
     return { at, parsed: parseFlow(readFileSync(file, 'utf8')), inRepository: inRepo };
   } catch (e) {
@@ -258,17 +264,20 @@ export const ticks = (s: PathState) =>
   pathOf(s.open.path).steps.map((st) => ({ id: st.id, done: st.done(s), said: st.said?.(s) }));
 
 /**
- * The path as a window or a program shows it: each step's words, its tick and what came of it, and, given the kind of
- * device, whether a run of what it names is recorded on that kind, or it is only supported.
+ * The path as a window or a program shows it: each step's words, its tick and what came of it, the words of the hub's
+ * button that does it, and, given the kind of device, whether a run of what it names is recorded on that kind, or it is
+ * only supported. `doing`: the step the hub's window is doing now.
  */
-export function viewOf(s: PathState, kind?: DeviceKind): PathView {
+export function viewOf(s: PathState, kind?: DeviceKind, doing?: string): PathView {
   const path = pathOf(s.open.path);
   return {
     path: path.id,
     title: path.title,
     dir: s.open.dir,
     began: new Date(s.open.began).toISOString(),
+    ...(doing && { doing }),
     steps: path.steps.map((st) => {
+      const command = st.command?.(s.open).map(fromRepository).join(' ');
       const needs = typeof st.needs === 'function' ? st.needs(s.open) : st.needs;
       const seen = needs && kind ? seenOn(needs, kind) : undefined;
       const said = st.said?.(s);
@@ -282,6 +291,8 @@ export function viewOf(s: PathState, kind?: DeviceKind): PathView {
         done: st.done(s),
         ...(said && { said }),
         ...(st.pane && { pane: st.pane }),
+        ...(st.act && { act: st.act }),
+        ...(command && { command }),
         ...(needs &&
           kind && {
             seen: {

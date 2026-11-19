@@ -2,7 +2,6 @@ import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { stateDir } from '@appdyno/core';
-import { paths } from '@appdyno/hub';
 import { assert, describe, expect, it, vi } from 'vitest';
 import { HUB_RUNS, HubRuns, againIn } from '../src/hub-run.js';
 import { COMMANDS } from '../src/usage.js';
@@ -163,12 +162,6 @@ describe('what a person can run from the hub', () => {
     expect(lanes({ folder: '/f', devices: 'S1,--update-baselines' })).toBeUndefined();
     expect(lanes({ folder: '/f', devices: '' })).toBeUndefined();
     expect(lanes({ folder: '/f', devices: 'S', shard: '1/2 --rm' })).not.toContain('--shard');
-  });
-
-  it("holds each Tools row a goal's step runs", () => {
-    const rows = paths.flatMap((p) => p.steps.flatMap((st) => (st.run ? [st.run] : [])));
-    expect(rows.length).toBeGreaterThan(0);
-    expect(rows.filter((r) => !(r in HUB_RUNS))).toEqual([]);
   });
 
   it('pairs a phone by its name or by what it shows, and takes nothing else', () => {
