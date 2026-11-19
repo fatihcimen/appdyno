@@ -48,6 +48,7 @@ static const double kDetailHeight = 236, kListLeast = 96, kDetailLeast = 150;
 /// capture keeps them. The card takes its room as it opens, and the row it belongs to stays in sight above it.
 - (void)showDetail:(nullable NSString *)key {
   NSDictionary *e = [self entryOf:key];
+  if (e) [self detailView];
   BOOL opens = _detailView.hidden && e && !_onRules;
   _detailView.hidden = !e || _onRules;
   if (!e) {

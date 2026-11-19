@@ -98,18 +98,12 @@ static NSString *const kBodiesKept = @"networkBodies";
     _list.rowMenu.delegate = self;
     _listCard = MVCardInset(_list, 4, 0);
     [_listCard setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationVertical];
-    _detailView = [MVNetworkDetailView new];
-    _detailView.hidden = YES;
-    _detailView.onAct = ^(NSString *name) {
-      [weak detailAct:name];
-    };
     // the list over what is open of the request chosen, the line between them a person's to move
     _split = [MVPaneSplit new];
     _split.vertical = NO;
     _split.dividerStyle = NSSplitViewDividerStyleThin;
     _split.delegate = self;
     [_split addSubview:_listCard];
-    [_split addSubview:_detailView];
     [_split setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationVertical];
     // with no list, what is left goes under it all, and the answer stands at the pane's foot
     _slack = [NSView new];
@@ -410,7 +404,22 @@ static void stand(NSView *view, NSStackView *stack, NSUInteger at, BOOL wide) {
 }
 
 - (NSString *)detail {
-  return _detailView.hidden || _split.hidden ? @"" : _detailView.text;
+  return !_detailView || _detailView.hidden || _split.hidden ? @"" : _detailView.text;
+}
+
+/// A request's card under the list, made as the first is chosen: its text views and its buttons, laid out with the pane
+/// while it stood hidden, held its first show for a tenth of a second.
+- (MVNetworkDetailView *)detailView {
+  if (_detailView) return _detailView;
+  _detailView = [MVNetworkDetailView new];
+  _detailView.hidden = YES;
+  _detailView.full = _full;
+  __weak MVNetworkPane *weak = self;
+  _detailView.onAct = ^(NSString *name) {
+    [weak detailAct:name];
+  };
+  [_split addSubview:_detailView];
+  return _detailView;
 }
 
 @end

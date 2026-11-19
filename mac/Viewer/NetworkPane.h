@@ -57,6 +57,8 @@ NS_ASSUME_NONNULL_BEGIN
   NSString *_soughtKey;
   NSTimer *_seeking;
 }
+/// The request chosen's card, made as the first is chosen.
+- (MVNetworkDetailView *)detailView;
 @end
 
 /// What the pane says: of the capture in its row, in the card where no request is listed, of a speed, and at its foot.

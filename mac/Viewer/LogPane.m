@@ -21,6 +21,8 @@ NSTextView *MVReadText(NSString *name, NSString *label, NSView *_Nullable *_Nonn
   text.accessibilityLabel = MVWord(label);
   text.editable = NO;
   text.selectable = YES;
+  // nobody rewrites a log or a response: Writing Tools, asked of each text view as it is laid out, held a pane's first show
+  if (@available(macOS 15.0, *)) text.writingToolsBehavior = NSWritingToolsBehaviorNone;
   text.drawsBackground = NO;
   text.font = [NSFont monospacedSystemFontOfSize:kLogFont weight:NSFontWeightRegular];
   text.textColor = MVInkColor();
