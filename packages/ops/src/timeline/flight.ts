@@ -352,7 +352,8 @@ export async function startFlight(
         const crash = await crashOf(
           device,
           app,
-          Date.now() + a.first.offsetMs - (seconds + 5) * 1_000,
+          // a report from before it was armed is of a death it kept already: a restart soon after finds it again
+          Math.max(a.since, Date.now() + a.first.offsetMs - (seconds + 5) * 1_000),
         );
         await disarm(crash && `a crash: ${crash}`);
         await comeBack();

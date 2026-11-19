@@ -335,6 +335,42 @@ describe('the flight recorder', () => {
     await call('record_session', { kind: 'report', action: 'stop' });
   });
 
+  it('keeps a crash once: a restart soon after finds its report again, and is no second crash', async () => {
+    // a restart within the seconds it keeps found the crash before it, and kept that one a second time
+    const d = new FlightDevice();
+    d.pid = '100';
+    d.appPid = d.fakePid;
+    d.crashes = (q) =>
+      Promise.resolve({
+        reports: d.crashReports.filter((r) => q.since === undefined || Date.parse(r.at) >= q.since),
+        source: 'fake reports',
+      });
+    const { call } = connect(d, 20);
+    await call('record_session', { kind: 'flight', action: 'start' });
+    d.pid = '200';
+    d.crashReports = [{ at: new Date().toISOString(), reason: 'it crashed' }];
+    d.tell({ at: Date.now() });
+    await until(() => saved().length === 1);
+    const runs = d.frameRuns;
+    await until(() => d.frameRuns > runs);
+    // past the look it waits between two, and within the seconds it keeps
+    await vi.advanceTimersByTimeAsync(6_000);
+    d.pid = '300';
+    d.tell({ at: Date.now() });
+    await until(() => d.frameRuns > runs + 1);
+    expect(saved()).toHaveLength(1);
+    // a crash after it came back is one
+    d.pid = '400';
+    d.crashReports = [
+      { at: new Date().toISOString(), reason: 'it crashed again' },
+      ...d.crashReports,
+    ];
+    await vi.advanceTimersByTimeAsync(6_000);
+    d.tell({ at: Date.now() });
+    await until(() => saved().length === 2);
+    await call('record_session', { kind: 'report', action: 'stop' });
+  });
+
   it('sees a crash the system holds for its dialog: the same process, dead until that is answered', async () => {
     const d = new FlightDevice();
     d.pid = '100';
