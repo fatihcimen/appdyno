@@ -134,6 +134,18 @@ describe('deciding on recorded histories', () => {
     expect([g.measured, r.goes, r.says]).toEqual([0, 1, undefined]);
   });
 
+  it('never measures again a change seen with a mirror running, which the next go would run beside too', async () => {
+    const base = baselineOf(quietAndroid);
+    const key = keyOf(android);
+    const run = slower(at(android, 5), 1_500).map((r) => ({ ...r, noise: ['mirrored' as const] }));
+    const report = reportKey(key, [run], base, []);
+    expect(reasonsOf([report])[0]).toMatch(/^noisy .*: measured with mirrored: measure again$/);
+    expect(curable(report, base)).toBe(false);
+    const g = goes([run]);
+    expect((await remeasure({ key, run, baseline: base, rules: [], ...g })).goes).toBe(1);
+    expect(g.measured).toBe(0);
+  });
+
   it('decides a slower start measured under load once quiet goes have the samples, and says it took three', async () => {
     const base = baselineOf(quietAndroid);
     const key = keyOf(android);

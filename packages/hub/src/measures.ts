@@ -113,11 +113,23 @@ const judged = (app: string, runs: string, data: { virtualDevice: boolean; noise
 /** What the gate could not decide, by the status its first reason begins with, in a person's words. */
 export const UNDECIDED: Record<string, string> = {
   noisy: 'Could not judge: measured under load',
+  mirrored: 'Could not judge: measured with a mirror running',
+  overlap: 'Could not judge: its runs overlap too much to call it',
   'few-samples': 'Could not judge: too few samples',
   'steps-changed': "Could not judge: the flow's steps changed since its baseline",
   refused: 'Could not judge: its baseline does not apply',
   'no-baseline': 'Could not judge: no baseline yet',
 };
+
+/** A reason's status, and of `noisy` what stood behind it, as the gate words them (`compareMetric`). */
+const undecidedBy = (reason: string) =>
+  reason.includes(NO_BASELINE)
+    ? 'no-baseline'
+    : /^noisy .*: measured with mirrored: /.test(reason)
+      ? 'mirrored'
+      : /^noisy .*: past the floor, but the samples overlap/.test(reason)
+        ? 'overlap'
+        : (reason.split(' ', 1)[0] ?? '');
 
 /** The gate's word on a journey kept: no regression, one, or what it could not decide and why. */
 export const gateWords = ({
@@ -128,8 +140,7 @@ export const gateWords = ({
     ? 'No regression'
     : outcome === 'regression'
       ? 'Regression found'
-      : (UNDECIDED[first.includes(NO_BASELINE) ? 'no-baseline' : (first.split(' ', 1)[0] ?? '')] ??
-        'Could not judge');
+      : (UNDECIDED[undecidedBy(first)] ?? 'Could not judge');
 
 /** Why a person's Measure Again measured nothing: what the go before still holds is all there is. */
 export const NOT_AGAIN = {

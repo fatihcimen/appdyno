@@ -28,12 +28,14 @@ const cures = (c: Comparison) =>
 /**
  * Whether measuring the same again can decide a key: the gate could not, and one of its reasons is one samples cure.
  * A regression is never measured again, nor a key with a reason no sample cures: no baseline, steps that changed since
- * it, a baseline short of runs or samples, a build unlike the baseline's.
+ * it, a baseline short of runs or samples, a build unlike the baseline's, or a mirror running, which a wait does not
+ * see go and which marks the next go too: pooled, such goes could only ever clear a change, never call it.
  */
 export const curable = (r: KeyReport, baseline: Baseline | undefined) =>
   outcomeOf(r) === 'inconclusive' &&
   !unjudged(r) &&
   !r.stepsChanged &&
+  !r.noise.includes('mirrored') &&
   runsIn(baseline) >= MIN_BASELINE_RUNS &&
   judged(r).some(cures);
 

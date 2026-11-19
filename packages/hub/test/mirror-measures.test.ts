@@ -191,6 +191,16 @@ describe("a journey's gate in a person's words", () => {
     expect(judged('pass')).toBe('No regression');
     expect(judged('regression', 'regression journey.x.ms in a s: +9 ms')).toBe('Regression found');
     expect(judged('inconclusive', 'noisy journey.x.ms in a s: +9 ms')).toBe(UNDECIDED.noisy);
+    // the window's own stream marks what it measures: said as the mirror, not a load
+    expect(
+      judged('inconclusive', 'noisy journey.x.ms in a s: measured with mirrored: measure again'),
+    ).toBe(UNDECIDED.mirrored);
+    expect(
+      judged(
+        'inconclusive',
+        'noisy journey.x.ms in a s: past the floor, but the samples overlap too much to call it (p 0.03, under 0.01 needed): measure again, with more repeats',
+      ),
+    ).toBe(UNDECIDED.overlap);
     expect(judged('inconclusive', "steps-changed in a s: the flow's steps changed")).toBe(
       UNDECIDED['steps-changed'],
     );

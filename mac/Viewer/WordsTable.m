@@ -314,6 +314,7 @@ const MVWordRow MVWordTable[] = {
     {"Could not judge: measured with a mirror running", "Karar verilemedi: yansıtma açıkken ölçüldü"},
     {"Could not judge: too few runs before it", "Karar verilemedi: öncesinde yeterince ölçüm yok"},
     {"Could not judge: too few samples", "Karar verilemedi: örnek çok az"},
+    {"Could not judge: its runs overlap too much to call it", "Karar verilemedi: ölçümleri karar verilemeyecek kadar örtüşüyor"},
     {"Could not judge: the flow's steps changed since its baseline", "Karar verilemedi: flow'un adımları temel ölçümden bu yana değişti"},
     {"Could not judge: its baseline does not apply", "Karar verilemedi: temel ölçümü artık geçerli değil"},
     {"Could not judge: no baseline yet", "Karar verilemedi: henüz temel ölçüm yok"},
