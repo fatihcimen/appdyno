@@ -16,6 +16,7 @@ import {
 } from '@appdyno/flows';
 import { z } from 'zod';
 import type { ServerContext } from '../context.js';
+import { DEFAULT_POLICY, redact, type Policy } from '../policy.js';
 import { ToolError } from '../tool.js';
 import { writeNew } from '../writes.js';
 import { preparedFlow, projectFresh, projectRoot } from './prepare.js';
@@ -173,9 +174,10 @@ function sharedFiles(file: string): SharedFiles {
 /**
  * A flow file with the flows it runs in place, its setup and teardown, and what the app is made before them, by its
  * own `fresh` line or else its project's: all a run, a test or an export is given. `text`, where given, is read as
- * the file's own, for what a change to it would make of the whole before the change is written.
+ * the file's own, for what a change to it would make of the whole before the change is written. A line that does not
+ * parse is refused with `policy`'s secrets hidden, as the refusal quotes it.
  */
-export const readFlow = (file: string, text?: string): Flow => {
+export const readFlow = (file: string, policy: Policy = DEFAULT_POLICY, text?: string): Flow => {
   const own = resolve(file);
   try {
     const flow = composeFlow(
@@ -186,7 +188,9 @@ export const readFlow = (file: string, text?: string): Flow => {
     const fresh = flow.fresh ?? projectFresh(file);
     return fresh ? { ...flow, fresh } : flow;
   } catch (e) {
-    if (e instanceof FlowError) throw new ToolError(e.message, 'INVALID_ARGUMENT');
+    if (e instanceof FlowError) throw new ToolError(redact(policy, e.message), 'INVALID_ARGUMENT');
+    // a line of a file, already refused as it was parsed
+    if (e instanceof ToolError) e.message = redact(policy, e.message);
     throw e;
   }
 };

@@ -4,7 +4,7 @@ import type { Flow, RunCase } from '@appdyno/flows';
 import type { ServerContext } from '../context.js';
 import { mediaRestored } from '../media.js';
 import type { Session } from '../session.js';
-import { redact } from '../policy.js';
+import { redact, type Policy } from '../policy.js';
 import { restoreConditions } from '../settings.js';
 import { journeyScenario, journeyText, measureJourney } from './journey.js';
 import { cleanedUp } from './prepare.js';
@@ -39,8 +39,8 @@ export type FileOptions = {
 };
 
 /** A file as a run takes it: under `noSetup`, its own steps alone, with no setup, teardown or fresh. */
-export function flowFor(file: string, o: Pick<FileOptions, 'noSetup'>): Flow {
-  const flow = readFlow(file);
+export function flowFor(file: string, o: Pick<FileOptions, 'noSetup'>, policy?: Policy): Flow {
+  const flow = readFlow(file, policy);
   if (!o.noSetup) return flow;
   const { setup: _setup, teardown: _teardown, fresh: _fresh, ...own } = flow;
   return own;
@@ -121,12 +121,12 @@ export function fileRunner(
     let go: Attempt;
     try {
       go = o.iterations
-        ? await measureJourney(ctx, runner, s, flowFor(file, o), file, {
+        ? await measureJourney(ctx, runner, s, flowFor(file, o, ctx.policy), file, {
             ...replay,
             iterations: o.iterations,
             ...(o.remeasure !== undefined && { remeasure: o.remeasure }),
           })
-        : { result: await runner.run(s, flowFor(file, o), file, replay) };
+        : { result: await runner.run(s, flowFor(file, o, ctx.policy), file, replay) };
     } catch (e) {
       // a file that does not parse, a value missing: this file's failure, not the run's
       go = { error: e as Error };

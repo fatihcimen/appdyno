@@ -1,6 +1,13 @@
 import { loadavg } from 'node:os';
 import { must, pause, type CompileMode, type CpuProfile, type LaunchMode } from '@appdyno/core';
-import { runsOn, stepLine, type Flow, type StepEvent } from '@appdyno/flows';
+import {
+  mapStrings,
+  runsOn,
+  stepLine,
+  type Flow,
+  type FlowStep,
+  type StepEvent,
+} from '@appdyno/flows';
 import {
   byPlace,
   loadMeasurement,
@@ -11,6 +18,7 @@ import {
   type Seen,
 } from '@appdyno/perf';
 import type { ServerContext } from '../context.js';
+import { redact } from '../policy.js';
 import { stepTime, type FlowRunner } from '../flow/runner.js';
 import { readFlow } from '../flow/shared.js';
 import type { Session } from '../session.js';
@@ -229,17 +237,19 @@ export async function lookAtSteps(
   }
   let flow: Flow;
   try {
-    flow = readFlow(file);
+    flow = readFlow(file, l.ctx.policy);
   } catch (e) {
     each((e as Error).message);
     return;
   }
+  // a step's line as its run said it, a listed secret hidden
+  const lineOf = (st: FlowStep) => stepLine(mapStrings(st, (v) => redact(l.ctx.policy, v)));
   const steps = places.flatMap((p) => {
     // a name is the step's wherever it is, and a step of the other platform's is none of this device's
     const n =
       1 +
       flow.steps.findIndex(
-        (st, i) => runsOn(st, s.device.platform) && stepKey(i + 1, stepLine(st), st.id) === p.name,
+        (st, i) => runsOn(st, s.device.platform) && stepKey(i + 1, lineOf(st), st.id) === p.name,
       );
     const step = flow.steps[n - 1];
     if (n > 0 && step) return [{ ...p, n, action: step.action, after: flow.steps[n - 2]?.action }];

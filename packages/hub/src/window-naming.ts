@@ -28,7 +28,7 @@ export function windowNaming(
 
   const inFile = (file: string, at: number, name: string) => {
     const text = nameStep(readFileSync(file, 'utf8'), at, name);
-    readFlow(file, text);
+    readFlow(file, ctx.policy, text);
     writeFileSync(file, text);
     show(parseFlow(text), false, file);
   };

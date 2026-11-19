@@ -9,7 +9,7 @@ import { DEFAULT_POLICY, flowsFor, ServerContext, ToolError } from '../src/index
 import { journeyScenario } from '../src/flow/journey.js';
 import { callerOf } from '@appdyno/testing/calls.js';
 import { onFakeTime } from '@appdyno/testing/fake-time.js';
-import { flowFile, fresh, phone } from './journey-phone.js';
+import { flowFile, fresh, JOURNEY, phone } from './journey-phone.js';
 
 // the Mac's load is this test's to set: what the gate says under it is part of what is tested
 const host = vi.hoisted(() => ({ load: 1 }));
@@ -363,6 +363,34 @@ describe('a journey as a performance scenario', () => {
       ],
       remeasured: 'not measured again: more samples decide none of its reasons',
     });
+  });
+
+  it('keeps no listed secret a step holds as it is, in its numbers or its report', async () => {
+    const { ctx, measurements, perf } = phone();
+    const value = 'fake-secret-5150';
+    ctx.hide([value]);
+    const artifacts = fresh();
+    const logged: string[] = [];
+    const r = await onFakeTime(
+      flowsFor(ctx).test({
+        files: [flowFile(`${JOURNEY}type "${value}" id=name\n`, 'a.flow')],
+        devices: [],
+        artifacts,
+        iterations: 2,
+        log: (l) => logged.push(l),
+      }),
+    );
+    const kept = [artifacts, measurements, perf].flatMap((d) =>
+      readdirSync(d, { recursive: true, withFileTypes: true })
+        .filter((f) => f.isFile())
+        .map((f) => readFileSync(join(f.parentPath, f.name), 'utf8')),
+    );
+    expect(r.passed).toBe(true);
+    expect(
+      [JSON.stringify(r), logged.join('\n'), ...kept].filter((t) => t.includes(value)),
+    ).toEqual([]);
+    // its time is still read by the step it was kept under
+    expect(r.record.cases[0]?.out).toMatch(/\n4\. type "•••" id=name: \d+ ms/);
   });
 
   it('keeps two files of one name in two folders apart: their evidence, their cases and their scenarios', async () => {
