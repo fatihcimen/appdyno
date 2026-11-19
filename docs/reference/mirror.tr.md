@@ -171,7 +171,7 @@ Denetçi (⌥⌘I) sistemin kendi denetçisidir, 320 nokta genişliğinde ve ken
 
 ## Canlı sayılar
 
-**Performansı Göster** (⌥⌘P), cihazın yanında her ölçüm için bir kart açar: kare hızı, takılma, donmuş kareler, CPU, bellek ve ağ; her biri son dakikasını bir çizgi olarak, durumunu da bir rengin yanı sıra sözlerle ve bir simgeyle gösterir. Açılana kadar hiçbir şey okunmaz, kapandıktan sonra da hiçbir şey. Sayılar, altlarında adı yazan öndeki uygulamanındır ve `perf_*`'ın yansıtılan bir cihazı işaretlediği gibi, yayın açıkken okunmuş olarak işaretlenir.
+**Performansı Göster** (⌥⌘P), cihazın yanında her ölçüm için bir kart açar: kare hızı, takılma, donmuş kareler, CPU, bellek ve ağ; her biri son dakikasını bir çizgi olarak, durumunu da bir rengin yanı sıra sözlerle ve bir simgeyle gösterir. Açılana kadar hiçbir şey okunmaz, kapandıktan sonra hiçbir şey, pencere gizli, küçültülmüş ya da üstü örtülüyken de hiçbir şey. Sayılar, altlarında adı yazan öndeki uygulamanındır ve `perf_*`'ın yansıtılan bir cihazı işaretlediği gibi, yayın açıkken okunmuş olarak işaretlenir.
 
 Bir cihaz her saniye kendi ölçümlerinin okuduğunu, `perf_*`'ın kullandığı aynı okuyucularla verir; belleğini ise her beş saniyede bir, çünkü en ağırı odur. Bir okuma yalnızca bakar: bir kişinin kapattığı ekran kapalı kalır. Veremediği şey nedeniyle birlikte bir tiredir, asla 0 değil. Bir cihazın kare saymadığı yerde kare hızı pencerenin kendisinin gösterdiğidir ve durgun bir ekran Durgun der. Bir kare hızının doğru bir değeri yoktur, çünkü bir ekran ne çizmesi gerekiyorsa onu çizer: yalnızca karelerinin ne kadarının geç geldiğine göre değerlendirilir; geç karelerin sayılmadığı yerde karar olmadan durur.
 

@@ -230,6 +230,40 @@ describe("a device's numbers each second", () => {
     expect(sample.memoryMb).toBe(200);
   });
 
+  it(
+    'read the network on its own, a read as the last ends, and wait on it for nothing else',
+    fakeTimed(async () => {
+      // a reader as slow as a simulator's nettop: its second, and the second it takes to begin
+      let reading = 0;
+      let most = 0;
+      const d = device({
+        network: vi.fn(() => {
+          most = Math.max(most, ++reading);
+          return new Promise((r) =>
+            setTimeout(() => {
+              reading -= 1;
+              r({ value: { windowMs: 1_000, rxBytes: 12_500, txBytes: 1_250 } });
+            }, 2_000),
+          );
+        }),
+      });
+      const seen = await samples(d, 7);
+      expect(most).toBe(1);
+      expect(mocks(d).network.mock.calls.length).toBeGreaterThanOrEqual(3);
+      expect(mocks(d).network).toHaveBeenCalledWith('dev.app', 1_000);
+      // the others each second, the network's figure once it came and until the next
+      expect(seen.every((s) => s.cpuPercent === 12.5)).toBe(true);
+      expect(seen.at(-1)).toMatchObject({ networkInKbps: 100, networkOutKbps: 10 });
+      expect(seen.at(-1)?.absent?.networkInKbps).toBeUndefined();
+      // a window that shows no network figure reads none
+      const quiet = device();
+      const stop = await measuredLive(quiet, undefined, 1, false).start(() => undefined);
+      await new Promise((r) => setTimeout(r, 50));
+      await stop();
+      expect(mocks(quiet).network).not.toHaveBeenCalled();
+    }),
+  );
+
   it('take a whole measure out with its reader', async () => {
     const sample = await first(device({ frames: () => Promise.reject(new Error('no probe')) }));
     for (const field of ['fps', 'jankyFrames', 'frozenFrames'] as const) {

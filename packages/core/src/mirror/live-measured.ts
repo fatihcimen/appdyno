@@ -10,6 +10,12 @@ const SECOND_MS = 1_000;
 const CPU_WINDOW_MS = 500;
 /** Memory moves slowly and its reader is the heaviest of them: read this often in seconds, and said as read until then. */
 const MEMORY_EVERY = 5;
+/**
+ * The network's reader may take longer than the second: on a simulator nettop takes its second and one more to begin. It
+ * reads on its own, a new read as the last ends, and the second's other reads never wait on it.
+ */
+const NETWORK_WINDOW_MS = 1_000;
+const NETWORK_FIELDS: LiveField[] = ['networkInKbps', 'networkOutKbps'];
 
 const NOT_EACH_SECOND = 'too slow to read each second here';
 const NOT_ASKED = 'not read: each read costs the device';
@@ -26,6 +32,9 @@ type Kept = {
   newestNs?: number;
   turn: number;
   memoryMb?: number;
+  /** The network's last figures, or why there are none; and its read under way. */
+  network?: { inKbps: number; outKbps: number } | { why: string };
+  networkRead?: Promise<void>;
 };
 
 /** Whatever is missing is missing for one reason, said once for each measure it takes away. */
@@ -38,6 +47,7 @@ async function sampleOf(
   app: string,
   kept: Kept,
   only?: readonly LiveField[],
+  network = true,
 ): Promise<LiveSample> {
   const { measure } = device;
   const sample: LiveSample = { at: Date.now(), app };
@@ -67,6 +77,7 @@ async function sampleOf(
     !sameApp || kept.memoryMb === undefined || !!only || kept.turn % MEMORY_EVERY === 0;
   kept.turn += 1;
   if (!memoryDue && kept.memoryMb !== undefined) sample.memoryMb = kept.memoryMb;
+  if (network) networkOf(measure, app, kept, sameApp, only);
   await Promise.all([
     read(
       ['cpuPercent'],
@@ -81,16 +92,6 @@ async function sampleOf(
         () => measure.memory(app),
         (v) => (sample.memoryMb = kept.memoryMb = Math.round(v.kb / 1024)),
       ),
-    read(
-      ['networkInKbps', 'networkOutKbps'],
-      'network',
-      () => measure.network(app, CPU_WINDOW_MS),
-      (v) => {
-        // bits a millisecond are kilobits a second
-        sample.networkInKbps = Math.round((v.rxBytes * 8) / v.windowMs);
-        sample.networkOutKbps = Math.round((v.txBytes * 8) / v.windowMs);
-      },
-    ),
     read(
       FRAME_FIELDS,
       'frames',
@@ -129,18 +130,55 @@ async function sampleOf(
     ),
   ]);
   kept.app = app;
+  const said =
+    !network || (only && !only.some((f) => NETWORK_FIELDS.includes(f)))
+      ? { why: NOT_ASKED }
+      : kept.network;
+  if (said && 'why' in said) Object.assign(absent, allAbsent(NETWORK_FIELDS, said.why));
+  else if (said) {
+    sample.networkInKbps = said.inKbps;
+    sample.networkOutKbps = said.outKbps;
+  }
   return Object.keys(absent).length ? { ...sample, absent } : sample;
+}
+
+/** A read of the network begun where none is under way, and not waited on: its figures stand until the next. */
+function networkOf(
+  measure: Device['measure'],
+  app: string,
+  kept: Kept,
+  sameApp: boolean,
+  only: readonly LiveField[] | undefined,
+) {
+  if (only && !only.some((f) => NETWORK_FIELDS.includes(f))) return;
+  if (measure.slowReads.includes('network')) return void (kept.network = { why: NOT_EACH_SECOND });
+  if (!sameApp) kept.network = undefined;
+  if (kept.networkRead) return;
+  kept.networkRead = measure
+    .network(app, NETWORK_WINDOW_MS)
+    .then(
+      ({ value: v }) =>
+        // bits a millisecond are kilobits a second
+        void (kept.network = {
+          inKbps: Math.round((v.rxBytes * 8) / v.windowMs),
+          outKbps: Math.round((v.txBytes * 8) / v.windowMs),
+        }),
+      (e: unknown) => void (kept.network = { why: (e as Error).message }),
+    )
+    .finally(() => (kept.networkRead = undefined));
 }
 
 /**
  * A device's numbers by its own measures, for every kind that has them: one source, and no second parser. A kind with a
  * better way of its own, such as a phone's live service, gives a `liveMetrics` of its own instead. `only`: what has to
- * be read, and how seldom, for one that runs all day and pays for each.
+ * be read, and how seldom, for one that runs all day and pays for each. `network`: whether the network is read at all,
+ * for a window that shows its figure.
  */
 export function measuredLive(
   device: Pick<Device, 'measure' | 'foreground'>,
   only?: readonly LiveField[],
   everyMs = SECOND_MS,
+  network = true,
 ): LiveMetrics {
   return {
     start(onSample, app) {
@@ -153,16 +191,17 @@ export function measuredLive(
           // a read that failed says nothing of what is in front: the app last named is read on, and its figures stay
           const front = app ?? (await device.foreground().catch(() => kept.app));
           const sample = front
-            ? await sampleOf(device, front, kept, only)
+            ? await sampleOf(device, front, kept, only, network)
             : { at: began, absent: allAbsent(LIVE_FIELDS, 'waiting for the app in front') };
           // the stop may have come while it read, which the compiler does not follow
           if (on as boolean) onSample(sample);
           await pause(Math.max(0, everyMs - (Date.now() - began)));
         }
       })();
-      return Promise.resolve(() => {
+      return Promise.resolve(async () => {
         on = false;
-        return running;
+        await running;
+        await kept.networkRead;
       });
     },
   };

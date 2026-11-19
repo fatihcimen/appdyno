@@ -243,7 +243,7 @@ export function windowControls(
     /** A control of the window that is no input: a person's, however input is set. */
     onWindow(m: WindowControl) {
       if (m.op === 'perfWatch') {
-        trying(() => perf.want(m.on));
+        trying(() => perf.want(m.on, m.network === true));
         return;
       }
       if (m.op === 'app') {

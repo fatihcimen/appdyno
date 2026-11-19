@@ -19,6 +19,8 @@ export function windowPerf(parts: WindowParts, measures: WindowMeasures) {
   const { device, hardware, session, ready, note } = parts;
   let stopPerf: (() => unknown) | undefined;
   let readingsWanted = false;
+  /** The window shows the network's figure: only then is it read, as a simulator's costs this Mac most. */
+  let networkWanted = false;
   let measuring = false;
   let readingsTurn: Promise<void> = Promise.resolve();
   /** The journey measured last, for Measure Again. */
@@ -43,7 +45,7 @@ export function windowPerf(parts: WindowParts, measures: WindowMeasures) {
     if (refused) void ready().catch(() => undefined);
     // its measures ask each turn what is in front; a device's own source reads the app it is given, and is told again
     const own = device.liveMetrics;
-    const live = own ?? measuredLive(device);
+    const live = own ?? measuredLive(device, undefined, undefined, networkWanted);
     const stop = await live.start(
       (sample) => session().tell(perfMessage(sample)),
       own ? front : undefined,
@@ -125,9 +127,10 @@ export function windowPerf(parts: WindowParts, measures: WindowMeasures) {
     /** A measure runs: what reads the screen stays out of its numbers. */
     measuring: () => measuring,
 
-    /** The numbers are wanted while the pane shows, and no longer once it does not. */
-    want(on: boolean) {
+    /** The numbers are wanted while the pane shows, and no longer once it does not; the network's while its figure shows. */
+    want(on: boolean, network = false) {
       readingsWanted = on;
+      networkWanted = network;
       return turnReadings();
     },
 

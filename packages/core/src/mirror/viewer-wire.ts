@@ -146,7 +146,7 @@ export type ViewerMessage = Staged &
     | { op: 'marked'; ms: number }
     | { op: 'needKey'; consecutive: number }
     | { op: 'paneWatch'; pane: string; on: boolean; level?: string }
-    | { op: 'perfWatch'; on: boolean }
+    | { op: 'perfWatch'; on: boolean; network?: boolean }
     | { op: 'pick'; x: number; y: number; as: string }
     | { op: 'ready' }
     | { op: 'recorded'; frames: number; seconds?: number; dropped?: number; why?: string }

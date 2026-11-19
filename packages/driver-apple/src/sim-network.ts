@@ -9,7 +9,10 @@ export async function nettopBytes(
   during?: () => Promise<unknown>,
 ): Promise<Measured<NetworkReading>> {
   const seconds = Math.max(Math.ceil(windowMs / 1000), 1);
+  // a sample before the window, for what runs during it to start after; a read with nothing during it needs none
+  const samples = seconds + (during ? 2 : 1);
   // into a pipe it says nothing until it ends by itself, and a signal loses what it holds
+  // its stdin is left an open pipe, as an async spawn leaves it: at an ended stdin nettop spins, 2.5 CPU-s a read
   const nettop = run(
     'nettop',
     [
@@ -17,7 +20,7 @@ export async function nettopBytes(
       '-x',
       '-n',
       '-L',
-      String(seconds + 2),
+      String(samples),
       '-s',
       '1',
       '-J',
@@ -36,7 +39,7 @@ export async function nettopBytes(
   return {
     value: {
       // from its first sample to its last
-      windowMs: (seconds + 1) * 1000,
+      windowMs: (samples - 1) * 1000,
       ...parseNettop(raw),
       note: "The app's own sockets, as the Mac's nettop counts them, loopback included.",
     },

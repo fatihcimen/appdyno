@@ -38,7 +38,10 @@ MVShow MVShowOf(BOOL focus, BOOL behind) {
 }
 @end
 
-@implementation MVWindow
+@implementation MVWindow {
+  /// The network is read for what this window shows.
+  BOOL _readsNetwork;
+}
 
 - (MVOffscreenWindow *)ownWindow {
   NSRect frame = NSMakeRect(80, 80, 440, 760);
@@ -71,6 +74,8 @@ MVShow MVShowOf(BOOL focus, BOOL behind) {
       root.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable;
       [room addSubview:root];
       _room = (MVRoomView *)room;
+      // the hub's window is its own delegate: its being hidden is heard here only by the system's word for it
+      [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(watchReadings) name:NSWindowDidChangeOcclusionStateNotification object:_window];
       _slot = _room.slot;
     } else {
       [self splitAround:root];
@@ -347,10 +352,16 @@ void MVPresent(MVOffscreenWindow *window, MVShow how) {
 /// A source runs only while something shows it: what it reads costs the device.
 - (void)watchReadings {
   _inspector.open = self.inspecting;
-  BOOL wanted = _hudding || (self.inspecting && _inspector.readings);
-  if (wanted == _reading) return;
+  // nothing is read for a window no one can see, hidden, minimized or covered: a reading costs the device and this Mac.
+  // One kept behind for a test is seen by its test
+  BOOL seen = self.behind || (_window.occlusionState & NSWindowOcclusionStateVisible);
+  BOOL wanted = seen && (_hudding || (self.inspecting && _inspector.readings));
+  // the network's figure is the numbers' beside the device alone, and on a simulator its reader costs this Mac most
+  BOOL network = wanted && _hudding;
+  if (wanted == _reading && network == _readsNetwork) return;
   _reading = wanted;
-  MVEmitFrom(_view, @{@"op": @"perfWatch", @"on": @(wanted)});
+  _readsNetwork = network;
+  MVEmitFrom(_view, @{@"op": @"perfWatch", @"on": @(wanted), @"network": @(network)});
 }
 
 /// In a room the numbers are the Inspector's, on Performance; a window of its own has them beside the device too.
@@ -415,6 +426,7 @@ void MVPresent(MVOffscreenWindow *window, MVShow how) {
 }
 
 - (void)windowDidChangeOcclusionState:(NSNotification *)notification {
+  [self watchReadings];
   if (self.onHidden) self.onHidden(!(_window.occlusionState & NSWindowOcclusionStateVisible));
 }
 
