@@ -212,26 +212,42 @@ for (const { platform, serial, form } of targets)
       LONG_MS,
     );
 
-    // proven on a simulator: its push needs no service, and its web view is open to the inspector
-    it.skipIf(platform !== 'ios')(
+    // a simulator's push needs no service, and the Android fixture's is the one a tap opens, with no Firebase
+    const push =
+      platform === 'android'
+        ? {
+            args: { type: 'tapped', data: { order: '42' } },
+            line: /^push tapped data="?order=42"?$/m,
+          }
+        : {
+            args: { title: 'Order', body: 'On its way' },
+            line: /^push alert title=Order body="On its way"$/m,
+          };
+    // the pad says how far a finger went: iOS's by its id, Android's in a label that names the fingers once one lifts
+    const pad = platform === 'android' ? { text: 'double taps: 0' } : { id: 'travel' };
+    const moved =
+      platform === 'android'
+        ? { selector: { text: 'fingers: 1' } }
+        : { selector: pad, check: 'text', equals: 'travel: 0', expect: false };
+    // a web view is open to the inspector on a simulator and in a debuggable Android build, not on an iPhone
+    it.skipIf(platform === 'iphone')(
       'records a push, a turn of the screen, a drag and a web view click as steps, and replays them',
       async () => {
         const gaps = join(dir, 'state', `${platform}-gaps.flow`);
         await call('run_flow', { action: 'record' });
         await call('manage_app', { action: 'stop' });
         await call('launch_app');
-        await call('send_push', { title: 'Order', body: 'On its way' });
+        await call('send_push', push.args);
         await call('set_device', { name: 'orientation', value: 'landscape_left' });
         await call('set_device', { name: 'orientation', value: 'portrait' });
         await call('open_link', { url: 'appdyno-fixture://open/gestures' });
-        await call('check_element', { selector: { id: 'travel' }, timeoutMs: 8_000 });
-        const [pad] = (await call('read_screen', { selector: { text: 'Gesture pad' } })).data
+        await call('check_element', { selector: pad, timeoutMs: 8_000 });
+        const [area] = (await call('read_screen', { selector: { text: 'Gesture pad' } })).data
           .matches;
-        assert(pad);
-        const drop = { x: pad.x, y: pad.y + 120 };
-        await call('swipe_screen', { x: pad.x, y: pad.y - 60, to: drop, durationMs: 500 });
-        const moved = { selector: { id: 'travel' }, check: 'text', equals: 'travel: 0' };
-        await call('check_element', { ...moved, expect: false });
+        assert(area);
+        const drop = { x: area.x, y: area.y + 120 };
+        await call('swipe_screen', { x: area.x, y: area.y - 60, to: drop, durationMs: 500 });
+        await call('check_element', moved);
         await call('open_link', { url: 'appdyno-fixture://open/web' });
         await call('inspect_app', { action: 'web_click', selector: '#pay' });
         await call('run_flow', { action: 'stop' });
@@ -239,7 +255,7 @@ for (const { platform, serial, form } of targets)
 
         const text = readFileSync(gaps, 'utf8');
         process.stderr.write(`--- the ${platform} recording of what had no step\n${text}---\n`);
-        expect(text).toContain('push alert title=Order body="On its way"');
+        expect(text).toMatch(push.line);
         expect(text).toContain('setting orientation landscape_left');
         expect(text).toContain('setting orientation portrait');
         expect(text).toMatch(/^drag .*to="\d+,\d+".* !coordinates$/m);
