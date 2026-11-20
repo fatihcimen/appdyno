@@ -136,6 +136,17 @@ describe('a file a tool writes where its caller says', () => {
     }
   });
 
+  it("keeps a server's baselines at the root of the disk, which takes no folder, in the home folder's", () => {
+    const perfOf = (cwd: string) => {
+      vi.spyOn(process, 'cwd').mockReturnValue(cwd);
+      return new ServerContext(DEFAULT_POLICY, []).perfDir;
+    };
+    // as the hub opened from the Dock runs
+    expect(perfOf('/')).toBe(join(homedir(), '.appdyno/perf'));
+    expect(perfOf(homedir())).toBe(join(homedir(), '.appdyno/perf'));
+    expect(perfOf(out)).toBe(join(out, '.appdyno/perf'));
+  });
+
   it('holds every tool with a path of its own to write in this list', () => {
     const ops = opsFor(new ServerContext(DEFAULT_POLICY, []));
     const named = Object.values(ops).flatMap((op) =>

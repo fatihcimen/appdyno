@@ -1,4 +1,5 @@
-import { join } from 'node:path';
+import { homedir } from 'node:os';
+import { join, parse } from 'node:path';
 import {
   DeviceQueue,
   kindOf,
@@ -95,12 +96,16 @@ export class ServerContext {
     return this.options.storage?.measurements ?? join(stateDir(), 'measurements');
   }
 
-  /** Baselines and budgets, under the project (committable). */
+  /**
+   * Baselines and budgets, under the project (committable). A server at the disk's root, as the hub opened from the Dock,
+   * has no project there, and the root takes no folder: the home folder's, as a server started there keeps them.
+   */
   get perfDir(): string {
+    const cwd = process.cwd();
     return (
       this.options.storage?.perf ??
       process.env.APPDYNO_PERF_DIR ??
-      join(process.cwd(), '.appdyno/perf')
+      join(cwd === parse(cwd).root ? homedir() : cwd, '.appdyno/perf')
     );
   }
 
