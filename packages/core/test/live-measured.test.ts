@@ -7,6 +7,7 @@ import {
   type LiveSample,
 } from '../src/index.js';
 import { must } from '../src/must.js';
+import { DeviceError } from '@appdyno/protocol';
 import { fakeTimed } from '@appdyno/testing/fake-time.js';
 
 const reading = <T>(value: T) => Promise.resolve({ value, raw: '', at: '' });
@@ -228,6 +229,18 @@ describe("a device's numbers each second", () => {
     expect(sample).not.toHaveProperty('cpuPercent');
     expect(sample.absent?.cpuPercent).toBe('cannot measure CPU on this device');
     expect(sample.memoryMb).toBe(200);
+  });
+
+  it("wait where what is in front is the system's own window, whose id is no app's", async () => {
+    // Android's "isn't responding" dialog is the package `android`'s, which every reader refuses as no package name
+    const refuse = () =>
+      Promise.reject(new DeviceError('INVALID_ARGUMENT', 'not a package name: android'));
+    const d = device({ cpu: refuse, memory: refuse, frames: refuse, network: refuse });
+    vi.mocked(d.foreground).mockResolvedValue('android');
+    const sample = await first(d);
+    expect(sample).not.toHaveProperty('app');
+    for (const field of ['fps', 'cpuPercent', 'memoryMb', 'networkInKbps'] as const)
+      expect(sample.absent?.[field]).toBe('waiting for the app in front');
   });
 
   it(

@@ -24,6 +24,7 @@ const NOT_ASKED = 'not read: each read costs the device';
 const FRAME_FIELDS: LiveField[] = ['fps', 'jankyFrames', 'frozenFrames'];
 const COUNT_BEGINS = 'counting begins';
 const COUNTED_AGAIN = 'another measure began counting the frames again';
+const WAITING = 'waiting for the app in front';
 
 /** What a source keeps from turn to turn: which app, its frame counters when and as last read, and its memory. */
 type Kept = {
@@ -56,6 +57,8 @@ async function sampleOf(
   const absent: LiveSample['absent'] = {
     ...allAbsent(['threads'], 'not read each second'),
   };
+  /** In front is the system's own window, as Android's "isn't responding" dialog: its id is refused as no app's. */
+  const front = { notAnApp: false };
   const read = async <T>(
     fields: LiveField[],
     reader: Capability,
@@ -69,6 +72,7 @@ async function sampleOf(
     try {
       use((await get()).value);
     } catch (e) {
+      front.notAnApp ||= (e as { code?: string }).code === 'INVALID_ARGUMENT';
       Object.assign(absent, allAbsent(fields, (e as Error).message));
     }
     return undefined;
@@ -131,6 +135,7 @@ async function sampleOf(
       },
     ),
   ]);
+  if (front.notAnApp) return { at: sample.at, absent: allAbsent(LIVE_FIELDS, WAITING) };
   kept.app = app;
   const said =
     !network || (only && !only.some((f) => NETWORK_FIELDS.includes(f)))
@@ -194,7 +199,7 @@ export function measuredLive(
           const front = app ?? (await device.foreground().catch(() => kept.app));
           const sample = front
             ? await sampleOf(device, front, kept, only, network)
-            : { at: began, absent: allAbsent(LIVE_FIELDS, 'waiting for the app in front') };
+            : { at: began, absent: allAbsent(LIVE_FIELDS, WAITING) };
           // the stop may have come while it read, which the compiler does not follow
           if (on as boolean) onSample(sample);
           await pause(Math.max(0, everyMs - (Date.now() - began)));
