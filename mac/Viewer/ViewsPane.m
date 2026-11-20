@@ -143,7 +143,7 @@ static NSString *aboutView(NSDictionary *v) {
   _list.rows = rows;
   NSString *framework = [m[@"framework"] isKindOfClass:NSString.class] ? m[@"framework"] : nil;
   NSString *count = @(rows.count).stringValue;
-  _state.stringValue = !ok ? MVSentence([m[@"text"] description] ?: @"") : framework ? MVFormat(@"%@ views drawn, most by %@", @[count, framework])
+  _state.stringValue = !ok ? MVCapitalized(MVSentence([m[@"text"] description] ?: @"")) : framework ? MVFormat(@"%@ views drawn, most by %@", @[count, framework])
                                                                                      : MVFormat(@"%@ views drawn", @[count]);
   [self showDetail];
 }
@@ -186,7 +186,7 @@ static NSString *aboutView(NSDictionary *v) {
   [lines addObject:@""];
   [lines addObject:MVWord(@"Constraints")];
   if (!_placed) [lines addObject:MVWord(@"Reading its constraints")];
-  else if (![_placed[@"ok"] boolValue]) [lines addObject:MVSentence([_placed[@"text"] description] ?: @"")];
+  else if (![_placed[@"ok"] boolValue]) [lines addObject:MVCapitalized(MVSentence([_placed[@"text"] description] ?: @""))];
   // a constraint is code, as an agent reads it; what says why there is none is said
   else
     for (id line in [_placed[@"constraints"] isKindOfClass:NSArray.class] ? _placed[@"constraints"] : @[]) [lines addObject:MVSentence([line description])];

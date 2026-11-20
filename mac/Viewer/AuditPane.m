@@ -22,7 +22,7 @@ enum { kKindCount = sizeof kKinds / sizeof kKinds[0] };
 static NSString *stateWords(NSDictionary *m, NSUInteger issues) {
   NSString *state = [m[@"state"] description] ?: @"";
   // why it failed names what the device named as it did
-  if ([state isEqual:@"failed"]) return MVSentence([m[@"why"] description] ?: @"");
+  if ([state isEqual:@"failed"]) return MVCapitalized(MVSentence([m[@"why"] description] ?: @""));
   if (![state isEqual:@"done"]) {
     NSDictionary *said = @{@"waiting": @"Waiting for the screen to settle", @"reading": @"Auditing the screen shown", @"recording": @"Not read while recording", @"held": @"Waits for the picture, and for a measure to end"};
     return MVWord(said[state] ?: @"");

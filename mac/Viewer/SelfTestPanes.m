@@ -169,6 +169,11 @@ static void checkAudit(MVWindow *window) {
                @"state": @"recording",
                @"issues": @[]}];
   MVCheck(@"audit: it says it reads nothing during a recording", [pane.said isEqual:MVWord(@"Not read while recording")], pane.said);
+  [pane show:@{@"op": @"audit",
+               @"state": @"failed",
+               @"why": @"the target app is not in front",
+               @"issues": @[]}];
+  MVCheck(@"audit: why it failed begins as a sentence does", [pane.said isEqual:@"The target app is not in front"], pane.said);
   [window pokeClick:@"tabPerformance"];
   MVPump(0.1);
   MVCheck(@"audit: hidden, it stops and takes its mark away", [sent.lastObject[@"on"] isEqual:@NO] && marked.lastObject == NSNull.null, [marked description]);

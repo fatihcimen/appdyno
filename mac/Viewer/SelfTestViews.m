@@ -313,6 +313,12 @@ void MVCheckViews(NSString *fixtures) {
   [pane show:@{@"op": @"answer",
                @"name": @"views",
                @"ok": @NO,
+               @"text": @"no activity has the focus to read its views",
+               @"views": @[]}];
+  MVCheck(@"views: why none were read begins as a sentence does, an app's id as it is", [pane.said isEqual:@"No activity has the focus to read its views"], pane.said);
+  [pane show:@{@"op": @"answer",
+               @"name": @"views",
+               @"ok": @NO,
                @"text": @"dev.app runs without the view probe",
                @"views": @[],
                @"probe": @YES}];

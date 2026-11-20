@@ -206,6 +206,8 @@ NSString *MVPercent(double value) {
 
 NSString *MVCapitalized(NSString *words) {
   NSString *first = [words componentsSeparatedByString:@" "].firstObject;
-  if (!words.length || ![first isEqual:first.lowercaseString]) return words;
+  // an app's id or a serial that begins a sentence stands as it came: dev.app, emulator-5554
+  BOOL named = [first rangeOfCharacterFromSet:[NSCharacterSet characterSetWithCharactersInString:@".-_0123456789"]].location != NSNotFound;
+  if (!words.length || named || ![first isEqual:first.lowercaseString]) return words;
   return [[words substringToIndex:1].uppercaseString stringByAppendingString:[words substringFromIndex:1]];
 }
