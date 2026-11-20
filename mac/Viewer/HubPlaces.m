@@ -142,10 +142,12 @@ static const double kNoteSeconds = 12;
   MVEmit(@{@"op": @"board", @"text": [MVPlaceBoard() stringForType:NSPasteboardTypeString] ?: @""});
 }
 
-/// A row of the sidebar by what it says, clicked the same way.
+/// A row of the sidebar by what it says, scrolled to and clicked the same way.
 - (void)pokeRow:(NSString *)title {
   NSUInteger at = [[_list.rows valueForKey:@"title"] indexOfObject:MVWord(title)];
   if (at == NSNotFound) return MVEmit(@{@"op": @"clicked", @"name": title, @"found": @NO});
+  // a row below the sidebar's end is clicked where it stands in sight, not on whatever is drawn at its place
+  [_list showRow:at];
   MVRealClick(_window, [_list pointOfRow:at]);
   MVEmit(@{@"op": @"clicked", @"name": title, @"found": @YES});
 }

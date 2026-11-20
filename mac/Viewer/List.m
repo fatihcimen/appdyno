@@ -238,6 +238,10 @@ static NSString *looksOf(MVRow *row) {
   return _table.clickedRow >= 0 && (NSUInteger)_table.clickedRow < _rows.count ? _rows[_table.clickedRow].key : nil;
 }
 
+- (void)showRow:(NSUInteger)at {
+  [_table scrollRowToVisible:(NSInteger)at];
+}
+
 - (NSPoint)pointOfRow:(NSUInteger)at {
   NSRect row = [_table rectOfRow:at];
   return [_table convertPoint:NSMakePoint(NSMidX(row), NSMidY(row)) toView:nil];

@@ -279,6 +279,8 @@ NSColor *MVMarkRed(void);
 @property(nonatomic, copy, nullable) NSArray<NSAccessibilityCustomAction *> * (^rowActions)(MVRow *row);
 /// The row chosen comes into sight.
 - (void)showSelected;
+/// That row comes into sight.
+- (void)showRow:(NSUInteger)at;
 /// Where a row stands in its window.
 - (NSPoint)pointOfRow:(NSUInteger)at;
 /// What a secondary click on a row offers, and the row it was on.
