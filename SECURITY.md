@@ -121,7 +121,7 @@ An iPhone's runner keeps to the phone's loopback unless the phone is paired so. 
 
 - **What it sees.** That app's URLSession requests as the app sent and received them, decrypted: headers and bodies, credentials included. Never another app's: the recording is of the one process it launched.
 - **What it keeps.** The trace, in the capture's own folder under the state folder, readable by this user alone, until `stop` reads it and deletes it; with `bodies`, the headers and text bodies, to 64 kB each and 20 MB a capture, in the same files as the probe's and deleted with them. An answer and a HAR are cleaned of credentials as the probe's are.
-- **When it ends.** At `stop`, or at the session's end. If the server dies, the trace tool ends its recording by itself after 11 minutes, and the next session's start on the phone deletes the folder.
+- **When it ends.** At `stop`, or at the session's end. If the server dies, the trace tool ends its recording by itself after 11 minutes and writes its trace into the capture's folder, where that folder is still there: it does not make it again (tried on this Mac). The next session's start on the phone deletes the folder.
 
 ## A CA on a device
 

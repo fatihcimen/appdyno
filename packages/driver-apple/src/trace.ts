@@ -92,6 +92,11 @@ export function recentTrace(device: string) {
   return held && Date.now() - held.at < RECENT_MS ? held.tracePath : undefined;
 }
 
+/** A trace deleted after its read, which the device's newest is then no longer. */
+export function forgetTrace(device: string, tracePath: string) {
+  if (newest.get(device)?.tracePath === tracePath) newest.delete(device);
+}
+
 async function recordInTurn(r: TraceRecording): Promise<string> {
   const givenUp = Date.now() + FIND_PROCESS_MS;
   for (;;) {

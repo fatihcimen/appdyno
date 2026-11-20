@@ -1,4 +1,5 @@
 import type { Device, NetworkEntry, NetworkPath, NetworkVia, ViewerTold } from '@appdyno/core';
+import { DeviceError } from '@appdyno/protocol';
 import { byOwnProxy, captures, takesRules, wayOf, wentWrong, type Capture } from '@appdyno/ops';
 import { madeBy, type heldBy, type Named } from './window-network-rules.js';
 import { frontApp } from './controls.js';
@@ -59,8 +60,13 @@ const owned = (c: Capture | undefined) => (byOwnProxy(c) ? { own: true } : {});
 /** What a device can see, read from it alone: listing them opens no session, and starts no agent. */
 async function waysOf(device: Device) {
   const own: NetworkPath[] = (await device.network?.paths().catch(() => [])) ?? [];
-  // a device whose proxy this tool cannot read is one a person points, as an iPhone in its Wi-Fi settings
-  const held = await device.settings.get('proxy').catch(() => undefined);
+  // a device whose proxy this tool has no switch for is one a person points, as an iPhone in its Wi-Fi settings; one
+  // that could not be asked is no such device
+  const held = await device.settings
+    .get('proxy')
+    .catch((e: unknown) =>
+      e instanceof DeviceError && e.code === 'UNSUPPORTED' ? undefined : 'none',
+    );
   const proxy = held ?? 'none';
   // the device's own first, those that list requests before those that count: a proxy the Mac or the device goes
   // through is a person's, and is offered last

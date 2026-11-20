@@ -10,6 +10,7 @@ vi.mock('../src/trace.js', () => ({
   recordTrace: vi.fn(),
   traceTable: vi.fn(),
   traceStart: vi.fn(),
+  forgetTrace: vi.fn(),
 }));
 
 const xml = readFileSync(join(import.meta.dirname, 'fixtures', 'ios-http-traffic.xml'), 'utf8');
@@ -128,6 +129,22 @@ describe("an iPhone app's requests by a trace", () => {
     });
     await network.stop(h);
     expect(existsSync(String(h.dir))).toBe(false);
+  });
+
+  it('end by themselves after 10 minutes, said by when, and are read as a stop would', async () => {
+    tool();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'Date'] });
+    try {
+      const { network } = phone({ builtByDeveloper: true });
+      const h = await network.start('trace', 'dev.app');
+      await vi.advanceTimersByTimeAsync(599_000);
+      expect(await network.endedAt(h)).toBeUndefined();
+      await vi.advanceTimersByTimeAsync(1_000);
+      expect(await network.endedAt(h)).toBe(Date.now());
+      expect((await network.stop(h)).entries).toHaveLength(3);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('say when the recording ended by itself, as the app ended, and still read it', async () => {

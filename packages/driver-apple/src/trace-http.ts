@@ -100,7 +100,8 @@ export type TracedRequest = {
 /**
  * The requests of one process in the table, oldest first: `startedAt` is when the trace began, which each row's start
  * counts from. The tool says only that a request failed, never why. Its phases are the app's own connection's: one
- * named before in the trace is reused, and an answer from the cache has none.
+ * named before in the trace is reused, and an answer from the cache has none. One the recording ended before has no end
+ * reason, and is in flight, as the probe lists one at its stop.
  */
 export function tracedRequests(xml: string, startedAt: number, pid?: number): TracedRequest[] {
   const { rows, resolved } = rowsOf(xml);
@@ -112,13 +113,13 @@ export function tracedRequests(xml: string, startedAt: number, pid?: number): Tr
     .filter(ofProcess)
     .sort((a, b) => (numberOf(a.start) ?? 0) - (numberOf(b.start) ?? 0))
     .map((r) => {
-      const connection = textOf(r.connection);
-      const ip = textOf(r['server-ip']);
+      const reason = textOf(r['end-reason-string']);
+      const connection = reason ? textOf(r.connection) : undefined;
+      const ip = reason ? textOf(r['server-ip']) : undefined;
       const cache = ip === 'Local Cache' || textOf(r['fetch-type']) === 'Local Cache';
       const reused = !!connection && !cache && seen.has(connection);
       if (connection) seen.add(connection);
       const ms = (numberOf(r.duration) ?? 0) / 1e6;
-      const reason = textOf(r['end-reason-string']);
       const response = textOf(r['response-body']);
       const proto = textOf(r['http-version']);
       const timings: NetworkTimings = {
@@ -136,15 +137,15 @@ export function tracedRequests(xml: string, startedAt: number, pid?: number): Tr
       const status = numberOf(r['http-status-code']);
       return {
         entry: {
-          // a request's time is when it ended, as the probe's
-          at: Math.round(startedAt + (numberOf(r.start) ?? 0) / 1e6 + ms),
+          // a request's time is when it ended, and one in flight's when it began, as the probe's
+          at: Math.round(startedAt + (numberOf(r.start) ?? 0) / 1e6 + (reason ? ms : 0)),
           method: textOf(r['http-method']) ?? 'GET',
           url: textOf(r.url) ?? '',
           ...(status !== undefined && { status }),
           ms: Math.round(ms),
           ...(response && { bytes: Buffer.byteLength(response) }),
           ...(reason && reason !== 'Success' && { error: reason.toLowerCase() }),
-          timings,
+          ...(reason ? { timings } : { inFlight: true }),
         },
         request: sideOf(headersOf(r['request-headers'], resolved), textOf(r['request-body'])),
         response: sideOf(

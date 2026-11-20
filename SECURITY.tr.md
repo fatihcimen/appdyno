@@ -121,7 +121,7 @@ Android'de `capture_network` `start` `via: probe`, uygulamanın debuggable bir b
 
 - **Ne görür.** O uygulamanın URLSession isteklerini, uygulamanın gönderip aldığı gibi, şifresi çözülmüş olarak: kimlik bilgileri dahil başlıklar ve gövdeler. Hiçbir zaman başka bir uygulamanınkini değil: kayıt, açtığı tek sürecindir.
 - **Ne tutar.** Trace'i, durum klasörü altında yakalamanın kendi klasöründe, yalnızca bu kullanıcının okuyabileceği biçimde, `stop` onu okuyup silene dek; `bodies` ile başlıkları ve metin gövdelerini, her biri 64 kB'ye ve bir yakalamada 20 MB'ye kadar, probe'unkilerle aynı dosyalarda tutar ve onlarla birlikte siler. Bir yanıt ve bir HAR, probe'unkiler gibi kimlik bilgilerinden temizlenir.
-- **Ne zaman biter.** `stop`'ta ya da oturumun sonunda. Sunucu ölürse trace aracı kaydını 11 dakika sonra kendiliğinden bitirir ve telefonda başlayan bir sonraki oturum klasörü siler.
+- **Ne zaman biter.** `stop`'ta ya da oturumun sonunda. Sunucu ölürse trace aracı kaydını 11 dakika sonra kendiliğinden bitirir ve trace'ini, klasör hâlâ oradaysa yakalamanın klasörüne yazar: klasörü yeniden yapmaz (bu Mac'te denendi). Telefonda başlayan bir sonraki oturum klasörü siler.
 
 ## Bir cihazda bir CA
 

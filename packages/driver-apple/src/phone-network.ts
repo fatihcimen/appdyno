@@ -17,7 +17,7 @@ import { DeviceError } from '@appdyno/protocol';
 import type { Devicectl } from './devicectl.js';
 import { assertBundle } from './simctl.js';
 import { HTTP_TABLE, tracedRequests } from './trace-http.js';
-import { recordTrace, traceStart, traceTable } from './trace.js';
+import { forgetTrace, recordTrace, traceStart, traceTable } from './trace.js';
 
 /** How long a trace records at most: it ends by itself there, and a stop or the next start lists what it has. */
 const LIMIT_S = 600;
@@ -178,6 +178,7 @@ export class PhoneTraceNetwork implements NetworkSource {
       }
     } finally {
       rmSync(trace, { recursive: true, force: true });
+      forgetTrace(this.udid, trace);
     }
   }
 

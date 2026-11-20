@@ -18,6 +18,7 @@ import { NO_REQUEST } from '../src/window-network-tools.js';
 import { RULE_MOVED } from '../src/window-network-rules.js';
 import { windowSends } from '../src/window-sends.js';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
+import { DeviceError } from '@appdyno/protocol';
 
 let state: string;
 beforeEach(() => {
@@ -333,10 +334,26 @@ describe("a window's Network pane", () => {
         },
       },
     });
+    // its proxy is in its Wi-Fi settings: both its ways are said; an Android that could not be asked is no iPhone
+    const settings = t.device.settings;
+    t.device.settings = {
+      ...settings,
+      get: () => Promise.reject(new DeviceError('UNSUPPORTED', 'an iPhone has no proxy switch')),
+    };
     const pane = open(t);
     pane.onWindow({ op: 'paneWatch', pane: 'network', on: true });
-    await expect.poll(() => said(t)).toMatchObject({ capturing: false, ways: ['trace'] });
-    expect(said(t)).not.toHaveProperty('needs');
+    await expect
+      .poll(() => said(t))
+      .toMatchObject({ capturing: false, ways: ['trace'], needs: IPHONE_NEEDS });
+    const offline = on();
+    Object.assign(offline.device, { network: probe() });
+    offline.device.settings = {
+      ...offline.device.settings,
+      get: () => Promise.reject(new Error('adb: device offline')),
+    };
+    open(offline).onWindow({ op: 'paneWatch', pane: 'network', on: true });
+    await expect.poll(() => said(offline)).toMatchObject({ ways: ['probe'] });
+    expect(said(offline)).not.toHaveProperty('needs');
     pane.onWindow({ op: 'control', name: 'networkStart', via: 'trace' });
     await expect.poll(() => answered(t)).toMatchObject({ ok: true, text: 'Capture started' });
     await expect

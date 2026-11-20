@@ -69,6 +69,19 @@ describe("an iPhone app's requests in a trace", () => {
     expect(tracedRequests(fixture('ios-http-traffic.xml'), BEGAN, 4243)).toEqual([]);
   });
 
+  it('list one still under way when the recording ended in flight, from when it began, with no phases', () => {
+    // a tool on this Mac, recorded as an app is: one request answered, one its server held past the recording's end
+    const [quick, slow] = tracedRequests(fixture('mac-http-traffic-unfinished.xml'), BEGAN, 84842);
+    expect(quick?.entry).toMatchObject({ status: 200, timings: { ip: '127.0.0.1' } });
+    expect(slow?.entry).toEqual({
+      at: Math.round(BEGAN + 1_325.872),
+      method: 'GET',
+      url: 'http://127.0.0.1:47691/slow',
+      ms: 6_313,
+      inFlight: true,
+    });
+  });
+
   it('say that a request failed, as the tool does no more, with no status or answer', () => {
     const failed = tracedRequests(fixture('ios-http-traffic-failed.xml'), BEGAN, 4242);
     expect(failed.map((r) => r.entry)).toEqual([
