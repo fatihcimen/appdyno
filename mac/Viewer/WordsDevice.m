@@ -68,7 +68,7 @@ const MVWordRow MVWordTableDevice[] = {
     {"The certificate is trusted on this device", "Bu cihaz sertifikaya artık güveniyor"},
     {"The device trusted it already. It was not put there from here, and it stays", "Cihaz ona zaten güveniyordu. Buradan konmadı, yerinde kalır"},
     {"The certificate was taken back", "Sertifika geri alındı"},
-    {"It is still trusted: another program holds it, or the device kept it", "Hâlâ güveniliyor: başka bir program onu tutuyor ya da cihaz onu bıraktı"},
+    {"It is still trusted: another program holds it, or the device kept it", "Hâlâ güveniliyor: başka bir program onu tutuyor ya da cihaz onu sakladı"},
     {"No certificate was put on this device from here", "Buradan bu cihaza sertifika konmadı"},
     {"No capture by appdyno's proxy runs on this device", "Bu cihazda appdyno'nun proxy'siyle yürüyen bir yakalama yok"},
     {"The capture's CA is not the one that was read", "Yakalamanın CA'sı okunan sertifika değil"},
