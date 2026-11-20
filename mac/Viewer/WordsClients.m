@@ -43,7 +43,7 @@ const MVWordRow MVWordTableClients[] = {
     {"npm's registry has no appdyno.", "npm registry'sinde appdyno yok."},
     {"npm config get registry names the registry npm asks, and the public one is https://registry.npmjs.org/. Or use the Mac app. Then add this client again.", "npm config get registry, npm'in sorduğu registry'yi söyler; herkese açık olan https://registry.npmjs.org/. Ya da Mac uygulamasını kullanın. Sonra bu istemciyi yeniden ekleyin."},
     {"It gave no answer in 60 s.", "60 saniyede yanıt vermedi."},
-    {"A first run downloads what it needs. Try again, then read the client's log and run Doctor in Help.", "İlk çalıştırma gerekenleri indirir. Yeniden deneyin, sonra istemcinin günlüğünü okuyun ve Yardım'da Doktor'u çalıştırın."},
+    {"A first run downloads what it needs. Try again, then read the client's log and run Doctor in Help.", "İlk çalıştırma gerekenleri indirir. Yeniden deneyin, sonra istemcinin log'unu okuyun ve Yardım'da Doktor'u çalıştırın."},
     {"It stopped before it answered.", "Yanıt vermeden durdu."},
     {"Read what it said here, and run Doctor in Help.", "Burada söylediklerini okuyun ve Yardım'da Doktor'u çalıştırın."},
     {"The server is not running.", "Sunucu çalışmıyor."},
