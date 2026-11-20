@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Tree } from '@appdyno/protocol';
 import { fakeTimed } from '@appdyno/testing/fake-time.js';
 import { Cycling } from '../src/simcycling.js';
-import { settleAfter, type SettleOn } from '../src/simsettle.js';
+import { settleAfter, type SettleOn, WEB_PAGE_MS } from '../src/simsettle.js';
 import { layoutHash } from '../src/simtree.js';
 
 type Node = Tree['nodes'][number];
@@ -70,6 +70,61 @@ describe('a menu item', () => {
       const r = answered(await tapOn(menu, (ms) => (ms < 1_200 ? closing : sheet), 272, 744));
       expect(r.tree.hash).toBe(sheet.hash);
       expect(r.settle.settled).toBe(true);
+    }),
+  );
+});
+
+describe('a web view a tap brought up', () => {
+  const list = screen([
+    app,
+    { p: 0, w: 0, c: 'Cell', d: 'Unread, Daring Fireball', b: [0, 120, 402, 208], f: 19 },
+  ]);
+  const view: Node[] = [
+    app,
+    { p: 0, w: 0, c: 'Button', d: 'Daring Fireball', b: [16, 62, 60, 106], f: 19 },
+    { p: 0, w: 0, c: 'WebView', b: [0, 0, 402, 874], f: 273 },
+  ];
+  // as NetNewsWire's article view reads before its article, iOS 27.2: its web view says "No selection"
+  const placeholder = screen([
+    ...view,
+    { p: 2, w: 0, c: 'StaticText', d: 'No selection', b: [136, 426, 253, 451], f: 17 },
+  ]);
+  const page = screen([
+    ...view,
+    ...['Daring Fireball', 'John Gruber', 'Jon McCormack Retires From Apple'].map((d, i): Node => ({
+      p: 2,
+      w: 0,
+      c: 'StaticText',
+      d,
+      b: [20, 140 + 30 * i, 380, 160 + 30 * i],
+      f: 17,
+    })),
+  ]);
+
+  it(
+    'is answered with its page, not the placeholder it shows a second before',
+    fakeTimed(async () => {
+      const r = answered(await tapOn(list, (ms) => (ms < 1_500 ? placeholder : page), 201, 164));
+      expect(r.tree.hash).toBe(page.hash);
+      expect(r.settle.ms).toBeGreaterThanOrEqual(1_500);
+    }),
+  );
+
+  it(
+    'is watched for its page no longer than a while, and then answered as it is',
+    fakeTimed(async () => {
+      const r = answered(await tapOn(list, () => placeholder, 201, 164));
+      expect(r.tree.hash).toBe(placeholder.hash);
+      expect(r.settle.ms).toBeLessThan(WEB_PAGE_MS + 1_000);
+    }),
+  );
+
+  it(
+    'is not waited for where its page came at once',
+    fakeTimed(async () => {
+      const r = answered(await tapOn(list, () => page, 201, 164));
+      expect(r.tree.hash).toBe(page.hash);
+      expect(r.settle.ms).toBeLessThan(1_000);
     }),
   );
 });

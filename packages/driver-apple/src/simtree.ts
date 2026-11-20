@@ -405,6 +405,27 @@ export function popoverClosing(before: Node[], now: Node[]): boolean {
   );
 }
 
+/** At most so many named in a web view: its page is yet to come, or a placeholder stands in its place. */
+const PAGE_TO_COME = 2;
+
+/**
+ * A web view a touch brought up whose page has yet to come (RunnerCore's `pageToCome`): none was shown before, and it names
+ * next to nothing now, as NetNewsWire's "No selection" a second before the article (4 of 6 first articles, iOS 27.2),
+ * or a page the tree has not joined yet.
+ */
+export function pageToCome(before: Node[], now: Node[]): boolean {
+  const web = (n: Node) => n.c === 'WebView' && shown(n);
+  const at = now.findIndex(web);
+  if (at < 0 || before.some(web)) return false;
+  const inWeb = (i: number): boolean => {
+    const p = must(now[i], 'a node').p;
+    return p === at || (p > at && p < i && inWeb(p));
+  };
+  return (
+    now.filter((n, i) => i > at && shown(n) && !!(n.d ?? n.t) && inWeb(i)).length <= PAGE_TO_COME
+  );
+}
+
 /** A point on the keyboard: another process may draw it, and its touches are not the app's to report. */
 export function onKeyboard(nodes: Node[], x: number, y: number): boolean {
   return nodes.some(

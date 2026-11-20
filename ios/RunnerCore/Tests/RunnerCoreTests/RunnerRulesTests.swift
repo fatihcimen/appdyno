@@ -22,6 +22,7 @@ final class RunnerRulesTests: XCTestCase {
         XCTAssertEqual(t["gapMs"], Cycling.gapMs)
         XCTAssertEqual(t["keptMs"], Cycling.keptMs)
         XCTAssertEqual(t["ownMs"], Cycling.ownMs)
+        XCTAssertEqual(t["webPageMs"], SettleTimes.webPageMs)
     }
 
     func testTheCopiesOfAControl() throws {
@@ -172,6 +173,15 @@ final class RunnerRulesTests: XCTestCase {
         for c in all {
             XCTAssertEqual(popoverClosing(before: try nodes(c, "before"), now: try nodes(c, "now")),
                            c["closing"] as? Bool, c["why"] as? String ?? "")
+        }
+    }
+
+    func testAWebPageYetToCome() throws {
+        let all = try cases("pageToCome")
+        XCTAssertFalse(all.isEmpty)
+        for c in all {
+            XCTAssertEqual(pageToCome(before: try nodes(c, "before"), now: try nodes(c, "now")),
+                           c["comes"] as? Bool, c["why"] as? String ?? "")
         }
     }
 }

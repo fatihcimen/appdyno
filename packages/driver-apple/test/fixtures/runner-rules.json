@@ -8,7 +8,8 @@
     "cycleMs": 1000,
     "gapMs": 300,
     "keptMs": 30000,
-    "ownMs": 3000
+    "ownMs": 3000,
+    "webPageMs": 3000
   },
   "copies": {
     "screen": {
@@ -1849,6 +1850,174 @@
         { "p": -1, "w": 0, "c": "Application", "b": [0, 0, 402, 874], "f": 17 },
         { "p": 0, "w": 0, "c": "Popover", "b": [152, 704, 392, 840], "f": 17 },
         { "p": 1, "w": 0, "c": "Button", "d": "Add Feed", "b": [168, 720, 376, 768], "f": 19 }
+      ]
+    }
+  ],
+  "pageToCome": [
+    {
+      "why": "a web view the tap brought up, its placeholder alone in it",
+      "comes": true,
+      "before": [
+        { "p": -1, "w": 0, "c": "Application", "b": [0, 0, 402, 874], "f": 17 },
+        {
+          "p": 0,
+          "w": 0,
+          "c": "Cell",
+          "d": "Unread, Daring Fireball",
+          "b": [0, 120, 402, 208],
+          "f": 19
+        }
+      ],
+      "now": [
+        { "p": -1, "w": 0, "c": "Application", "b": [0, 0, 402, 874], "f": 17 },
+        { "p": 0, "w": 0, "c": "Button", "d": "Daring Fireball", "b": [16, 62, 60, 106], "f": 19 },
+        { "p": 0, "w": 0, "c": "WebView", "b": [0, 0, 402, 874], "f": 273 },
+        { "p": 2, "w": 0, "c": "WebView", "b": [0, 0, 402, 874], "f": 273 },
+        {
+          "p": 3,
+          "w": 0,
+          "c": "Other",
+          "d": "No selection",
+          "t": "3",
+          "b": [136, 426, 253, 451],
+          "f": 25
+        },
+        {
+          "p": 4,
+          "w": 0,
+          "c": "StaticText",
+          "d": "No selection",
+          "t": "No selection",
+          "b": [136, 426, 253, 451],
+          "f": 25
+        },
+        {
+          "p": 3,
+          "w": 0,
+          "c": "Other",
+          "d": "Vertical scroll bar, 1 page",
+          "t": "%0",
+          "b": [369, 116, 399, 788],
+          "f": 16
+        }
+      ]
+    },
+    {
+      "why": "one with nothing in it yet",
+      "comes": true,
+      "before": [
+        { "p": -1, "w": 0, "c": "Application", "b": [0, 0, 402, 874], "f": 17 },
+        {
+          "p": 0,
+          "w": 0,
+          "c": "Cell",
+          "d": "Unread, Daring Fireball",
+          "b": [0, 120, 402, 208],
+          "f": 19
+        }
+      ],
+      "now": [
+        { "p": -1, "w": 0, "c": "Application", "b": [0, 0, 402, 874], "f": 17 },
+        { "p": 0, "w": 0, "c": "Button", "d": "Daring Fireball", "b": [16, 62, 60, 106], "f": 19 },
+        { "p": 0, "w": 0, "c": "WebView", "b": [0, 0, 402, 874], "f": 273 },
+        { "p": 2, "w": 0, "c": "WebView", "b": [0, 0, 402, 874], "f": 273 }
+      ]
+    },
+    {
+      "why": "its page come",
+      "comes": false,
+      "before": [
+        { "p": -1, "w": 0, "c": "Application", "b": [0, 0, 402, 874], "f": 17 },
+        {
+          "p": 0,
+          "w": 0,
+          "c": "Cell",
+          "d": "Unread, Daring Fireball",
+          "b": [0, 120, 402, 208],
+          "f": 19
+        }
+      ],
+      "now": [
+        { "p": -1, "w": 0, "c": "Application", "b": [0, 0, 402, 874], "f": 17 },
+        { "p": 0, "w": 0, "c": "Button", "d": "Daring Fireball", "b": [16, 62, 60, 106], "f": 19 },
+        { "p": 0, "w": 0, "c": "WebView", "b": [0, 0, 402, 874], "f": 273 },
+        { "p": 2, "w": 0, "c": "WebView", "b": [0, 0, 402, 874], "f": 273 },
+        {
+          "p": 3,
+          "w": 0,
+          "c": "StaticText",
+          "d": "Daring Fireball",
+          "b": [20, 140, 380, 160],
+          "f": 17
+        },
+        {
+          "p": 3,
+          "w": 0,
+          "c": "StaticText",
+          "d": "John Gruber",
+          "b": [20, 170, 380, 190],
+          "f": 17
+        },
+        {
+          "p": 3,
+          "w": 0,
+          "c": "StaticText",
+          "d": "Jon McCormack Retires",
+          "b": [20, 200, 380, 220],
+          "f": 17
+        },
+        {
+          "p": 3,
+          "w": 0,
+          "c": "StaticText",
+          "d": "Mark Gurman,",
+          "b": [20, 230, 380, 250],
+          "f": 17
+        }
+      ]
+    },
+    {
+      "why": "a web view there before",
+      "comes": false,
+      "before": [
+        { "p": -1, "w": 0, "c": "Application", "b": [0, 0, 402, 874], "f": 17 },
+        { "p": 0, "w": 0, "c": "Button", "d": "Daring Fireball", "b": [16, 62, 60, 106], "f": 19 },
+        { "p": 0, "w": 0, "c": "WebView", "b": [0, 0, 402, 874], "f": 273 },
+        { "p": 2, "w": 0, "c": "WebView", "b": [0, 0, 402, 874], "f": 273 }
+      ],
+      "now": [
+        { "p": -1, "w": 0, "c": "Application", "b": [0, 0, 402, 874], "f": 17 },
+        { "p": 0, "w": 0, "c": "Button", "d": "Daring Fireball", "b": [16, 62, 60, 106], "f": 19 },
+        { "p": 0, "w": 0, "c": "WebView", "b": [0, 0, 402, 874], "f": 273 },
+        { "p": 2, "w": 0, "c": "WebView", "b": [0, 0, 402, 874], "f": 273 },
+        {
+          "p": 3,
+          "w": 0,
+          "c": "Other",
+          "d": "No selection",
+          "t": "3",
+          "b": [136, 426, 253, 451],
+          "f": 25
+        }
+      ]
+    },
+    {
+      "why": "no web view",
+      "comes": false,
+      "before": [
+        { "p": -1, "w": 0, "c": "Application", "b": [0, 0, 402, 874], "f": 17 },
+        {
+          "p": 0,
+          "w": 0,
+          "c": "Cell",
+          "d": "Unread, Daring Fireball",
+          "b": [0, 120, 402, 208],
+          "f": 19
+        }
+      ],
+      "now": [
+        { "p": -1, "w": 0, "c": "Application", "b": [0, 0, 402, 874], "f": 17 },
+        { "p": 0, "w": 0, "c": "Button", "d": "Daring Fireball", "b": [16, 62, 60, 106], "f": 19 }
       ]
     }
   ]

@@ -11,6 +11,8 @@ public enum SettleTimes {
     public static let alertAppearMs = 450
     /// How long a control's copies stand at a new place before they are asked of again.
     public static let copiesStillMs = 300
+    /// How long a web view a tap brought up, with next to nothing in it, is watched for its page.
+    public static let webPageMs = 3000
 }
 
 /// What a settle asks of its caller: a read of the screen, whether two reads show one layout, whether a read shows

@@ -90,29 +90,44 @@ extension Device {
         let probe = SettleProbe(read: read, same: { self.sameToSettle($0, $1, readAt: readAt) }, busy: { $0.busy },
                                 cancelled: { job.over || left })
         let outcome = settler.run(actionAt: actionAt, quietMs: quiet, maxMs: settle.maxMs, before: seen, probe: probe)
-        var last: Capture? = outcome.last
-        var settled = outcome.settled
-        var ms = outcome.elapsedMs
-        var reads = outcome.reads
+        var (last, settled, ms, reads) = (Optional(outcome.last), outcome.settled, outcome.elapsedMs, outcome.reads)
         var idleMs = 0
+        // a reaction that began after the settle is at its first frame: it is settled in turn from that read, within
+        // what is left of the action's time, `atLeast` though that is over
+        func settleAgain(from: Capture, atLeast: Int) {
+            let at = Int(Date().timeIntervalSince1970 * 1000)
+            let again = settler.run(actionAt: at, quietMs: quiet, maxMs: max(atLeast, actionAt + settle.maxMs - at),
+                                    before: from, probe: probe)
+            (last, settled, ms, reads) = (again.last, again.settled, ms + again.elapsedMs, reads + again.reads)
+        }
         // an actionable tap that changed nothing in the app may have asked the system for something (a
         // permission): its alert comes from the home screen app a moment later, while the app is idle
         if tapAt != nil, !inert, !left, let before {
             let watch = watchForAlert(before: before, last: &last, job: job, read: read)
             idleMs = watch.ms
-            // a reaction that began after the settle, the alert or the app's own, is at its first frame: it is
-            // settled in turn from that read, within what is left of the action's time
-            if watch.changed, let from = last {
-                let at = Int(Date().timeIntervalSince1970 * 1000)
-                let again = settler.run(actionAt: at, quietMs: quiet, maxMs: max(0, actionAt + settle.maxMs - at),
-                                        before: from, probe: probe)
-                last = again.last
-                settled = again.settled
-                ms += again.elapsedMs
-                reads += again.reads
-            }
+            // a reaction that began after the settle, the alert or the app's own
+            if watch.changed, let from = last { settleAgain(from: from, atLeast: 0) }
+            // a web view the tap brought up shows next to nothing until its page comes: watched for, and settled again
+            let page = awaitPage(before: before, last: &last, job: job, read: read)
+            ms += page.ms
+            if page.came, let from = last { settleAgain(from: from, atLeast: 1000) }
         }
         return (settleWire(settled: settled, ms: ms, reads: reads, quietMs: quiet, idleMs: idleMs), last)
+    }
+
+    /// Where the last read shows a web view the tap brought up with next to nothing in it, reads until its page comes,
+    /// at most `SettleTimes.webPageMs`, by the settle's `read`: the milliseconds that took, and whether it came.
+    private func awaitPage(before: [Node], last: inout Capture?, job: Job,
+                           read: () -> Capture) -> (ms: Int, came: Bool) {
+        guard var now = last, pageToCome(before: before, now: now.nodes) else { return (0, false) }
+        let start = Date()
+        while pageToCome(before: before, now: now.nodes), !job.over,
+              Date().timeIntervalSince(start) * 1000 < Double(SettleTimes.webPageMs) {
+            RunLoop.current.run(until: Date().addingTimeInterval(0.1))
+            now = read()
+        }
+        last = now
+        return (Int(Date().timeIntervalSince(start) * 1000), !pageToCome(before: before, now: now.nodes))
     }
 
     /// While the screen is still the one before the tap, waits for a system alert and reads again, by the settle's

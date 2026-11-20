@@ -5,6 +5,7 @@ import {
   actionable,
   hasAlert,
   leftBehind,
+  pageToCome,
   popoverClosing,
   sameContent,
   sameLayout,
@@ -67,6 +68,12 @@ export const ALERT_WATCH_MS = 800;
 export const ALERT_APPEAR_MS = 450;
 
 const ALERT_GONE_MS = 600;
+
+/** How long a web view a tap brought up is watched for its page (RunnerCore's `SettleTimes.webPageMs`). */
+export const WEB_PAGE_MS = 3_000;
+
+/** What a page that came is settled within, at least, though the action's own time is over. */
+const PAGE_SETTLE_MS = 1_000;
 
 /** Settling on the host: the runner's `Settler`, over reads that cost little. */
 export async function settle<S>(o: {
@@ -221,6 +228,20 @@ export async function settleAfter(on: SettleOn, action: ActParams, opts: ActOpti
   const unmoved = (now: Node[]) =>
     !!before && sameLayout(on.cycling.rest(before, on.clock()), on.cycling.rest(now, on.clock()));
   const unchanged = unmoved(last.tree.nodes) && !hasAlert(last.tree.nodes);
+  // a reaction that began after the settle is at its first frame: it is settled in turn from there, within `budget`
+  const settleAgain = async (budget: number) => {
+    const again = await settle({
+      ...rules,
+      actionAt: on.clock(),
+      firstMs: REACTED_QUIET_MS,
+      maxMs: budget,
+      before: last,
+    });
+    last = again.last;
+    settled = again.settled;
+    reads += again.reads;
+    ms += again.elapsedMs;
+  };
   // an actionable tap that changed nothing in the app may have asked the system for something: its
   // alert comes a moment later, while the app is idle
   if (tap && !inert && unchanged) {
@@ -231,22 +252,19 @@ export async function settleAfter(on: SettleOn, action: ActParams, opts: ActOpti
       if (last.byRunner || !unmoved(last.tree.nodes)) break;
     }
     ms += Date.now() - idleAt;
-    // a reaction that began after the settle, an alert or the app's own: it is at its first frame, so it is
-    // settled in turn from there, within what is left of the action's time
-    if (!unmoved(last.tree.nodes)) {
-      const at = on.clock();
-      const again = await settle({
-        ...rules,
-        actionAt: at,
-        firstMs: REACTED_QUIET_MS,
-        maxMs: actionAt + maxMs - at,
-        before: last,
-      });
-      last = again.last;
-      settled = again.settled;
-      reads += again.reads;
-      ms += again.elapsedMs;
+    // a reaction that began after the settle, an alert or the app's own, within what is left of the action's time
+    if (!unmoved(last.tree.nodes)) await settleAgain(actionAt + maxMs - on.clock());
+  }
+  // a web view the tap brought up shows next to nothing until its page comes: watched for it, and settled again from it
+  if (tap && !inert && pageToCome(seen, last.tree.nodes)) {
+    const at = Date.now();
+    while (Date.now() - at < WEB_PAGE_MS && pageToCome(seen, last.tree.nodes)) {
+      await wait(100);
+      last = await read();
     }
+    ms += Date.now() - at;
+    if (!pageToCome(seen, last.tree.nodes))
+      await settleAgain(Math.max(actionAt + maxMs - on.clock(), PAGE_SETTLE_MS));
   }
   const untouched = unchanged && unmoved(last.tree.nodes);
   // the last look may have left to the runner what only it can tell

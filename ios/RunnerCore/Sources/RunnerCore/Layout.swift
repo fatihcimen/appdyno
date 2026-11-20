@@ -119,6 +119,25 @@ public func popoverClosing(before: [Node], now: [Node]) -> Bool {
         && now.contains { $0.type == "Popover" && shown($0) }
 }
 
+/// At most so many named in a web view: its page is yet to come, or a placeholder stands in its place.
+let pageToComeNamed = 2
+
+/// A web view a touch brought up whose page has yet to come: none was shown before, and it names next to nothing now,
+/// as a reader app's "No selection" a second before its article (iOS 27.2), or a page the tree has not joined yet.
+public func pageToCome(before: [Node], now: [Node]) -> Bool {
+    func web(_ node: Node) -> Bool { node.type == "WebView" && shown(node) }
+    guard let view = now.firstIndex(where: web), !before.contains(where: web) else { return false }
+    func inWeb(_ index: Int) -> Bool {
+        let parent = now[index].parent
+        return parent == view || (parent > view && parent < index && inWeb(parent))
+    }
+    let named = now.indices.filter { index in
+        let node = now[index]
+        return index > view && shown(node) && !(node.label ?? node.text ?? "").isEmpty && inWeb(index)
+    }
+    return named.count <= pageToComeNamed
+}
+
 /// Can a tap at (x, y) start a reaction the screen does not show yet? Yes when any shown node there, or an
 /// ancestor of one, is actionable or draws its own content (a web view, a map): a touch passes through
 /// a non-interactive overlay. No on plain text and space; without a screen, always yes.

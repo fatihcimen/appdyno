@@ -12,7 +12,13 @@ import {
   repeatedControls,
 } from '../src/simcopies.js';
 import { CYCLE_MS, Cycling, GAP_MS, KEPT_MS, OWN_MS, regionBetween } from '../src/simcycling.js';
-import { ALERT_APPEAR_MS, ALERT_WATCH_MS, INERT_QUIET_MS, settle } from '../src/simsettle.js';
+import {
+  ALERT_APPEAR_MS,
+  ALERT_WATCH_MS,
+  INERT_QUIET_MS,
+  settle,
+  WEB_PAGE_MS,
+} from '../src/simsettle.js';
 import {
   CHECKABLE,
   CLICKABLE,
@@ -25,6 +31,7 @@ import {
   containerBars,
   hasAlert,
   layoutHash,
+  pageToCome,
   popoverClosing,
   sameLayout,
   scrollIndicators,
@@ -78,6 +85,7 @@ const rules = JSON.parse(
   containerBars: { nodes: Node[]; screen: { w: number; h: number }; bars: number[] };
   hasAlert: (Why & { nodes: Node[]; has: boolean })[];
   popoverClosing: (Why & { before: Node[]; now: Node[]; closing: boolean })[];
+  pageToCome: (Why & { before: Node[]; now: Node[]; comes: boolean })[];
   settleTraces: (Why & {
     quietMs: number;
     maxMs: number;
@@ -105,6 +113,7 @@ describe('the rules the direct read shares with the runner', () => {
       gapMs: GAP_MS,
       keptMs: KEPT_MS,
       ownMs: OWN_MS,
+      webPageMs: WEB_PAGE_MS,
     }).toEqual(rules.times);
   });
 
@@ -222,6 +231,11 @@ describe('the rules the direct read shares with the runner', () => {
     expect(rules.popoverClosing.length).toBeGreaterThan(0);
     for (const c of rules.popoverClosing)
       expect(popoverClosing(c.before, c.now), c.why).toBe(c.closing);
+  });
+
+  it('knows a web view whose page is yet to come', () => {
+    expect(rules.pageToCome.length).toBeGreaterThan(0);
+    for (const c of rules.pageToCome) expect(pageToCome(c.before, c.now), c.why).toBe(c.comes);
   });
 });
 
