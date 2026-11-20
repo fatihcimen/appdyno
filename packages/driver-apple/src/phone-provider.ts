@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { Devicectl, phoneFacts } from './devicectl.js';
 import { iphoneGuide } from './guide.js';
 import { IosPhoneDevice } from './phone.js';
-import type { PhoneSigning } from './signing.js';
+import type { GivenSigning } from './signing.js';
 import { xcodeTools } from './simctl.js';
 import { listPhones, sameUdid, type UsbAttach } from './usbmux.js';
 import { pairedPhones } from './wifi-paired.js';
@@ -80,7 +80,7 @@ export function iphoneProvider(
     paired: pairedPhones,
   },
   /** What signs the runner for the phones opened here, in place of what the environment names. */
-  signing?: PhoneSigning,
+  signing?: GivenSigning,
 ): DeviceProvider {
   const devicectl = connected.devicectl ?? ((udid) => new Devicectl(udid));
   return {

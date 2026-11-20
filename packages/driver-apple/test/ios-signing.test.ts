@@ -1,11 +1,14 @@
 import { createHash } from 'node:crypto';
-import { describe, expect, it, vi } from 'vitest';
-import { hostCan } from '@appdyno/core';
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
 import {
   chooseProfile,
   developmentIdentities,
-  findPhoneSigning,
   parseProfile,
+  readProfile,
+  signedRunner,
   phoneSigningFromEnv,
   phoneXctestrun,
   runnerAppId,
@@ -67,7 +70,7 @@ describe('iPhone runner signing', () => {
     const ids = developmentIdentities(
       [
         '  1) 0FC83906708015C3A6C945013BA3ED9D86009B9F "Apple Distribution: ACME (AAAAAAAAAA)"',
-        '  2) 80B0230F16A62BFA7309F044D5CD55C9576599A1 "Apple Development: Someone (L76UPCP4PE)"',
+        '  2) 80B0230F16A62BFA7309F044D5CD55C9576599A1 "Apple Development: Someone (BBBBB22222)"',
       ].join('\n'),
     );
     expect([...ids]).toEqual(['80B0230F16A62BFA7309F044D5CD55C9576599A1']);
@@ -91,6 +94,13 @@ describe('iPhone runner signing', () => {
       appId: o.appId,
     });
     const mine = new Set(['MINE']);
+
+    it("takes Xcode's runner profile under our id, and never the test app's beside it", () => {
+      const app = profile({ path: 'app', appId: 'dev.appdyno.runner.aaaaa11111' });
+      const runner = profile({ path: 'runner', appId: 'dev.appdyno.runner.aaaaa11111.xctrunner' });
+      expect(chooseProfile([app, runner], udid, mine, now)?.path).toBe('runner');
+      expect(chooseProfile([app], udid, mine, now)).toBeUndefined();
+    });
 
     it("never another app's runner, even with the identity at hand", () => {
       const company = profile({ path: 'company', appId: 'com.acme.app.UITests.xctrunner' });
@@ -119,14 +129,34 @@ describe('iPhone runner signing', () => {
     });
   });
 
-  // macOS's security lists the signing identities
-  it.runIf(hostCan('iOS'))('asks Xcode to provision only with a team named', async () => {
-    const provision = vi.fn(() => Promise.resolve(undefined));
-    await findPhoneSigning('no-such-phone', {}, provision).catch(() => undefined);
-    expect(provision).not.toHaveBeenCalled();
-    await expect(
-      findPhoneSigning('no-such-phone', { APPDYNO_IOS_TEAM: 'TEAM' }, provision),
-    ).rejects.toThrow(/no signing for the iPhone runner/);
-    expect(provision).toHaveBeenCalledWith('TEAM');
+  it('signs with no profile that has under an hour left, so a cached runner never outlives it', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'signing-'));
+    const path = join(dir, 'p.mobileprovision');
+    const now = Date.parse('2026-11-02T00:00:00Z');
+    // the property list stands whole in the signed file, between bytes of its own
+    const file = (expires: string) =>
+      writeFileSync(
+        path,
+        Buffer.concat([
+          Buffer.from([0x30, 0x80, 0x06]),
+          Buffer.from(
+            plistXml({
+              TeamIdentifier: ['AAAAA11111'],
+              ExpirationDate: expires,
+              Entitlements: { 'application-identifier': 'AAAAA11111.*' },
+            }),
+          ),
+          Buffer.from([0x00, 0x00]),
+        ]),
+      );
+    file('2026-11-02T00:30:00Z');
+    await expect(signedRunner('/no/app', { profile: path }, dir, now)).rejects.toThrow(
+      /expires on 2026-11-02T00:30:00Z/,
+    );
+    file('2026-11-01T00:00:00Z');
+    await expect(signedRunner('/no/app', { profile: path }, dir, now)).rejects.toThrow(
+      /expired on/,
+    );
+    await expect(readProfile(path)).resolves.toMatchObject({ team: 'AAAAA11111', appId: '*' });
   });
 });

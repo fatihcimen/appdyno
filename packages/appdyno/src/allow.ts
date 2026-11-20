@@ -9,7 +9,7 @@ import {
   writeDirsOf,
   type Policy as ToolPolicy,
 } from '@appdyno/ops';
-import type { ConnectOptions, Policy, Signing } from './library.js';
+import type { ConnectOptions, Policy, Signing, TeamSigning } from './library.js';
 import { deviceProviders } from './providers.js';
 
 /** An `allowDevices` or `allowUrls` as a program gave it: plain JavaScript can give anything, said here, not as a TypeError on every call. */
@@ -78,14 +78,25 @@ export function waitsOf(given: { waitMs?: unknown }) {
   return { ...(waitMs !== undefined && { waitMs }), defaultWaitMs: OWN_WAIT_MS };
 }
 
-/** An iPhone's signing as a program gave it: a profile's path, and no other field but a keychain and its password. */
-export function signingOf(given: unknown): Signing | undefined {
+/**
+ * An iPhone's signing as a program gave it: a profile's path, and no other field but a keychain and its password; or a
+ * team's id alone.
+ */
+export function signingOf(given: unknown): Signing | TeamSigning | undefined {
   if (given === undefined) return undefined;
-  const { profile, keychain, keychainPassword } = given as Partial<Record<keyof Signing, unknown>>;
+  const { profile, keychain, keychainPassword, team } = given as Record<string, unknown>;
   const text = (x: unknown): x is string | undefined => x === undefined || typeof x === 'string';
+  if (team !== undefined && profile === undefined && keychain === undefined) {
+    if (typeof team !== 'string' || !/^[A-Z0-9]{10}$/.test(team))
+      throw new ToolError(
+        'signing.team is a team id: 10 capital letters and digits',
+        'INVALID_ARGUMENT',
+      );
+    return { team };
+  }
   if (typeof profile !== 'string' || !profile || !text(keychain) || !text(keychainPassword))
     throw new ToolError(
-      "signing takes a provisioning profile's path as profile, and a keychain and keychainPassword as texts",
+      "signing takes a provisioning profile's path as profile, and a keychain and keychainPassword as texts; or a team's id alone, as team",
       'INVALID_ARGUMENT',
     );
   return {

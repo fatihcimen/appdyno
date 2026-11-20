@@ -17,6 +17,7 @@ import {
   type TreeOptions,
   must,
   noteInAnswer,
+  noteOnDevice,
 } from '@appdyno/core';
 import { type IosDeviceOps, IosDevice } from './device.js';
 import { phoneRecorder } from './record.js';
@@ -27,7 +28,9 @@ import { PhoneInspector } from './phone-inspector.js';
 import { PhoneLifecycle } from './phone-lifecycle.js';
 import { PHONE_LINKS } from './settings-pages.js';
 import { PhoneLive } from './phone-live.js';
-import { signedRunner, type PhoneSigning, findPhoneSigning, phoneXctestrun } from './signing.js';
+import { signedRunner, type GivenSigning, phoneXctestrun } from './signing.js';
+import { findPhoneSigning, RENEW_MS, type FoundSigning } from './signing-find.js';
+import { phoneRunner } from './teams.js';
 import { assertBundle } from './simctl.js';
 import { IosPhonePerf } from './phone-perf.js';
 import { PhoneTraceNetwork } from './phone-network.js';
@@ -58,28 +61,48 @@ const LOCK_GOES_MS = 1_500;
 const signedRunners = new Map<string, ReturnType<typeof signedRunner>>();
 
 /** A phone: the runner signed for the profile, a port on the phone, reached over USB. */
-function phoneTransport(
-  udid: string,
-  given?: PhoneSigning,
-): RunnerTransport & { signed(): ReturnType<typeof signedRunner> } {
+function phoneTransport(udid: string, given?: GivenSigning) {
   const cache = join(stateDir(), 'ios-phone');
-  // the signed runner is looked up once per runner build and profile in this process (a reconnect
-  // does not ask the keychain again)
-  let signing = given;
+  // found once per open, and again where its profile has under a day left: a server outlives a profile
+  let signing: FoundSigning | undefined;
+  const find = async () => {
+    if (
+      signing?.profile &&
+      !(signing.expires && Date.parse(signing.expires) < Date.now() + RENEW_MS)
+    )
+      return signing;
+    try {
+      signing = await findPhoneSigning(udid, { ...(given && { given }) });
+    } catch (e) {
+      // kept only in words of ours: a command's own would carry its arguments
+      const failed =
+        e instanceof DeviceError ? e.message : "the runner's signing could not be found";
+      phoneRunner.update(udid, (was) => was && { ...was, failed });
+      throw e;
+    }
+    if (signing.said) noteOnDevice(udid, signing.said);
+    return signing;
+  };
   const signed = async () => {
-    signing ??= await findPhoneSigning(udid);
-    const current = signing;
+    const current = await find();
+    const profile = must(current.profile, "the runner's profile");
     const app = await phoneRunnerApp();
-    const key = [join(app, 'PlugIns/Runner.xctest/Runner'), current.profile]
+    // the signed runner is looked up once per runner build and profile in this process (a reconnect
+    // does not ask the keychain again)
+    const key = [join(app, 'PlugIns/Runner.xctest/Runner'), profile]
       .map((f) => `${f}@${statSync(f).mtimeMs}`)
       .join(':');
     let result = signedRunners.get(key);
     if (!result) {
-      result = signedRunner(app, current, cache);
+      result = signedRunner(app, { ...current, profile }, cache);
       signedRunners.set(key, result);
       result.catch(() => signedRunners.delete(key));
     }
-    return result;
+    return {
+      ...(await result),
+      ...(current.team && { team: current.team }),
+      ...(current.said && { said: current.said }),
+    };
   };
   return {
     signed,
@@ -97,7 +120,7 @@ function phoneTransport(
         ? must(await loadPhoneStream(), 'the phone stream').portOnWifi(udid, port)
         : connectPort(udid, port),
     tunnels: () => pairedPhones().includes(udid),
-  };
+  } satisfies RunnerTransport & { signed: unknown };
 }
 
 /** A phone paired for Wi-Fi with no cable, whose stream is in this build: the network is what reaches it. */
@@ -151,7 +174,7 @@ export class IosPhoneDevice extends IosDevice {
   /** What Instruments and XCTest can read from a phone: what they cannot says why. */
   readonly measure: IosPhonePerf = new IosPhonePerf(this);
 
-  constructor(serial: string, signing?: PhoneSigning) {
+  constructor(serial: string, signing?: GivenSigning) {
     const transport = phoneTransport(serial, signing);
     const ctl = new Devicectl(serial);
     const logs = new PhoneLogs(ctl);
@@ -285,5 +308,27 @@ export class IosPhoneDevice extends IosDevice {
     const r = await this.transport.signed();
     const onPhone = await this.ctl.app(r.appId);
     if (onPhone?.bundleVersion !== r.stamp) await this.ctl.install(r.app);
+    keepRunner(this.serial, r);
   }
+}
+
+/** This phone is driven by the runner from now on, until its profile runs out. */
+const keepRunner = (udid: string, r: { team?: string; expires?: string }) =>
+  phoneRunner.write(udid, {
+    ...(r.team && { team: r.team }),
+    ...(r.expires && { expires: r.expires }),
+  });
+
+/**
+ * The runner signed for a phone now, as `appdyno ios build` does: Xcode provisions it where a team is named or is the
+ * only one; nothing goes on the phone until a session opens it, by the runner. What signs it, in a line.
+ */
+export async function signPhoneRunner(udid: string, given?: GivenSigning): Promise<string> {
+  const r = await phoneTransport(udid, given).signed();
+  keepRunner(udid, r);
+  const days = r.expires && Math.round((Date.parse(r.expires) - Date.now()) / 86_400_000);
+  return (
+    r.said ??
+    `signed${r.team ? ` with team ${r.team}` : ''}${days === undefined ? '' : `, its profile lasts ${days} more days`}`
+  );
 }

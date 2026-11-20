@@ -1,6 +1,5 @@
 import { join } from 'node:path';
-import { run, stateDir, type Check, type DeviceProvider, must } from '@appdyno/core';
-import type { DeviceError } from '@appdyno/protocol';
+import { run, stateDir, type Check, type DeviceProvider } from '@appdyno/core';
 import { firstLaunchCheck } from './first-launch.js';
 import { IosSimulatorDevice } from './simulator.js';
 import { Simulators } from './simulators.js';
@@ -8,7 +7,8 @@ import { phoneRunnerApp } from './phone.js';
 import { checkoutBehind, iosProducts } from './runner-build.js';
 import { fetchedFor } from './runner-fetch.js';
 import { DirectSim } from './simdirect.js';
-import { findPhoneSigning, phoneSigningFromEnv, readProfile } from './signing.js';
+import { phoneSigningFromEnv } from './signing.js';
+import { signingCheck } from './signing-check.js';
 import { isWatch, Simctl, xcodeEnv, xcodeTools, type Simulator } from './simctl.js';
 import { WatchSimulatorDevice } from './sim-watch.js';
 import { queryTraceFile } from './trace.js';
@@ -66,37 +66,8 @@ export async function iosChecks(now = Date.now()): Promise<Check[]> {
   const explicit = phoneSigningFromEnv();
   if (!phones.length && !explicit)
     out.push(warn('iPhone signing', 'chosen when a phone is connected (needed for iPhones only)'));
-  for (const udid of phones.length ? phones : explicit ? [undefined] : []) {
-    const name = udid ? `iPhone ${udid}` : 'iPhone signing';
-    try {
-      const signing = udid ? await findPhoneSigning(udid) : must(explicit, 'a signing');
-      const profile = await readProfile(signing.profile);
-      const days = profile.expires
-        ? Math.floor((Date.parse(profile.expires) - now) / 86_400_000)
-        : undefined;
-      const ids = (
-        await run('security', [
-          'find-identity',
-          '-v',
-          '-p',
-          'codesigning',
-          ...(signing.keychain ? [signing.keychain] : []),
-        ])
-      ).stdout;
-      const identity = profile.certSha1.some((h) => ids.includes(h));
-      const inProfile = !udid || profile.devices.includes(udid);
-      out.push({
-        name,
-        ok: identity && inProfile && (days === undefined || days > 0),
-        ...(days !== undefined && days < 30 && { warn: true }),
-        detail: `${profile.appId} (team ${profile.team}), ${days === undefined ? 'no expiry' : `expires in ${days} days`}, ${identity ? 'identity in the keychain' : 'no identity of the profile in the keychain'}${inProfile ? '' : ', phone not in the profile'}`,
-        ...(!identity && { fix: "import the profile's development certificate into the keychain" }),
-        ...(!inProfile && { fix: "add the phone's UDID to the profile and download it again" }),
-      });
-    } catch (e) {
-      out.push(warn(name, (e as DeviceError).message, (e as DeviceError).hint));
-    }
-  }
+  for (const udid of phones.length ? phones : explicit ? [undefined] : [])
+    out.push(await signingCheck(udid, now));
   return out;
 }
 

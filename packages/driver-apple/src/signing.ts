@@ -1,14 +1,12 @@
 import { createHash } from 'node:crypto';
-import { existsSync, readdirSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { cp, mkdir, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
-import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { DeviceError } from '@appdyno/protocol';
 import { BRAND_VERSION, brandRunner } from './brand.js';
-import { xcodeEnv } from './simctl.js';
 import { parsePlist, plistXml } from './usbmux.js';
 import { plistText } from './webinspector.js';
-import { nativeFile, run, must } from '@appdyno/core';
+import { run, must } from '@appdyno/core';
 
 /**
  * Where the phone's signing comes from: a development profile for the runner and an identity. Without a
@@ -16,6 +14,12 @@ import { nativeFile, run, must } from '@appdyno/core';
  * only for a keychain that is locked.
  */
 export type PhoneSigning = { profile: string; keychain?: string; keychainPassword?: string };
+
+/** Signing as a program gives it: a profile, or the team whose profile Xcode makes and renews. */
+export type GivenSigning = Partial<PhoneSigning> & { team?: string };
+
+/** A profile with less than this left signs nothing: a session would outlive it. */
+export const USABLE_MS = 3_600_000;
 
 /** From APPDYNO_IOS_PROFILE (with APPDYNO_IOS_KEYCHAIN, APPDYNO_IOS_KEYCHAIN_PASSWORD); nothing if unset. */
 export function phoneSigningFromEnv(
@@ -75,7 +79,9 @@ export function chooseProfile<P extends Profile & { path: string }>(
         p.devices.includes(udid) &&
         (p.expires === undefined || Date.parse(p.expires) > now) &&
         p.certSha1.some((h) => identities.has(h)) &&
-        (breadth(p.appId) > 0 || p.appId.startsWith('dev.appdyno.')),
+        // Xcode's provisioning also makes one for the test app under our id, which is no runner's
+        (breadth(p.appId) > 0 ||
+          (p.appId.startsWith('dev.appdyno.') && p.appId.endsWith('.xctrunner'))),
     )
     .sort(
       (a, b) =>
@@ -85,13 +91,8 @@ export function chooseProfile<P extends Profile & { path: string }>(
     )[0];
 }
 
-const PROFILE_DIRS = [
-  'Library/Developer/Xcode/UserData/Provisioning Profiles',
-  'Library/MobileDevice/Provisioning Profiles',
-];
-
 /** Identities of a keychain (no keychain: the search list). */
-const listIdentities = async (keychain?: string) =>
+export const listIdentities = async (keychain?: string) =>
   (
     await run('security', [
       'find-identity',
@@ -101,80 +102,6 @@ const listIdentities = async (keychain?: string) =>
       ...(keychain ? [keychain] : []),
     ])
   ).stdout;
-
-/**
- * The phone's signing, by itself: APPDYNO_IOS_PROFILE when set, else the profile `chooseProfile` finds
- * among the installed ones. Else, with a team named (APPDYNO_IOS_TEAM: never guessed, a Mac can hold
- * several), Xcode is asked once to provision the runner's id from its account.
- */
-export async function findPhoneSigning(
-  udid: string,
-  env: NodeJS.ProcessEnv = process.env,
-  provision: (team: string) => Promise<void> = xcodeProvision,
-): Promise<PhoneSigning> {
-  const explicit = phoneSigningFromEnv(env);
-  if (explicit) return explicit;
-  const find = async () => {
-    const files = PROFILE_DIRS.flatMap((d) => {
-      const dir = join(homedir(), d);
-      return existsSync(dir)
-        ? readdirSync(dir)
-            .filter((f) => f.endsWith('.mobileprovision'))
-            .map((f) => join(dir, f))
-        : [];
-    });
-    const profiles = await Promise.all(
-      files.map((path) =>
-        readProfile(path).then(
-          (p) => ({ ...p, path }),
-          () => undefined,
-        ),
-      ),
-    );
-    return chooseProfile(
-      profiles.filter((p) => p !== undefined),
-      udid,
-      developmentIdentities(await listIdentities()),
-    );
-  };
-  let found = await find();
-  if (!found && env.APPDYNO_IOS_TEAM) {
-    await provision(env.APPDYNO_IOS_TEAM);
-    found = await find();
-  }
-  if (!found)
-    throw new DeviceError(
-      'UNSUPPORTED',
-      `no signing for the iPhone runner: no wildcard development profile names ${udid} with an identity in the keychain. The phone's own accessibility service reads and presses without one`,
-      "install one from Xcode (Settings, Accounts; a team's wildcard profile), or set APPDYNO_IOS_PROFILE, or APPDYNO_IOS_TEAM to let Xcode provision the runner",
-    );
-  return { profile: found.path };
-}
-
-/** Xcode provisions the runner's own id from its account (it stores the profile with the others). */
-async function xcodeProvision(team: string) {
-  await run(
-    'xcodebuild',
-    [
-      'build-for-testing',
-      '-project',
-      nativeFile('ios', 'Appdyno.xcodeproj'),
-      '-scheme',
-      'Runner',
-      '-destination',
-      'generic/platform=iOS',
-      '-derivedDataPath',
-      join(homedir(), 'Library/Caches/appdyno/ios-provision'),
-      '-allowProvisioningUpdates',
-      '-allowProvisioningDeviceRegistration',
-      `DEVELOPMENT_TEAM=${team}`,
-      'CODE_SIGN_STYLE=Automatic',
-      'PRODUCT_BUNDLE_IDENTIFIER=dev.appdyno.Runner',
-      '-quiet',
-    ],
-    { env: xcodeEnv(), timeout: 1_800_000, maxBuffer: 64 * 1024 * 1024 },
-  );
-}
 
 export function parseProfile(xml: string): Profile {
   const p = parsePlist(xml) as Record<string, unknown>;
@@ -192,16 +119,25 @@ export function parseProfile(xml: string): Profile {
   };
 }
 
+/**
+ * A profile's own words: a signed message whose content, the property list, stands in it whole, as `security cms -D`
+ * would give it. Read here, with no keychain and no process; the phone checks the signature.
+ */
 export async function readProfile(path: string): Promise<Profile> {
-  const { stdout } = await run('security', ['cms', '-D', '-i', path]).catch((e: unknown) => {
-    const message = e instanceof Error ? e.message : String(e);
+  const bytes = await readFile(path).catch((e: unknown) => {
     throw new DeviceError(
       'UNSUPPORTED',
-      `cannot read the signing profile ${path}: ${message.split('\n')[1] ?? message}`,
-      'it needs your login keychain: `security default-keychain` says which is in use for this HOME',
+      `cannot read the signing profile ${path}: ${e instanceof Error ? e.message : String(e)}`,
     );
   });
-  return parseProfile(stdout);
+  const start = bytes.indexOf('<?xml');
+  const end = bytes.indexOf('</plist>', start);
+  if (start < 0 || end < 0)
+    throw new DeviceError(
+      'UNSUPPORTED',
+      `${path} is not a provisioning profile: it holds no property list`,
+    );
+  return parseProfile(bytes.toString('utf8', start, end + '</plist>'.length));
 }
 
 /** The runner's entitlements: the minimum a development-signed UI test runner needs. */
@@ -227,8 +163,15 @@ export async function signedRunner(
   builtApp: string,
   signing: PhoneSigning,
   cacheDir: string,
-): Promise<{ app: string; appId: string; stamp: string; key: string }> {
+  now = Date.now(),
+): Promise<{ app: string; appId: string; stamp: string; key: string; expires?: string }> {
   const profile = await readProfile(signing.profile);
+  if (profile.expires && Date.parse(profile.expires) < now + USABLE_MS)
+    throw new DeviceError(
+      'UNSUPPORTED',
+      `the runner's profile ${signing.profile} ${Date.parse(profile.expires) < now ? 'expired' : 'expires'} on ${profile.expires}`,
+      'download it again, or name its team with `appdyno ios team <id>` and leave the profile out, so Xcode renews it',
+    );
   const appId = runnerAppId(profile.appId);
   const ids = await listIdentities(signing.keychain);
   const identity = profile.certSha1.find((h) => ids.includes(h));
@@ -247,7 +190,8 @@ export async function signedRunner(
   const stamp = stampOf(key);
   const dir = join(cacheDir, key.slice(0, 16));
   const app = join(dir, 'Runner-Runner.app');
-  if (existsSync(join(dir, '.ok'))) return { app, appId, stamp, key };
+  const made = { app, appId, stamp, key, ...(profile.expires && { expires: profile.expires }) };
+  if (existsSync(join(dir, '.ok'))) return made;
 
   const tmp = `${dir}.tmp`;
   await rm(tmp, { recursive: true, force: true });
@@ -273,8 +217,18 @@ export async function signedRunner(
   const entitlements = join(tmp, 'entitlements.plist');
   await writeFile(entitlements, runnerEntitlements(profile.team, appId));
   // the only keychain operation: unlocking a named one for codesign (its content is never changed)
-  if (signing.keychain && signing.keychainPassword)
-    await run('security', ['unlock-keychain', '-p', signing.keychainPassword, signing.keychain]);
+  if (signing.keychain && signing.keychainPassword) {
+    const { keychain } = signing;
+    // a failed command's words hold its arguments, the password among them: said without them
+    await run('security', ['unlock-keychain', '-p', signing.keychainPassword, keychain]).catch(
+      () => {
+        throw new DeviceError(
+          'UNSUPPORTED',
+          `the keychain ${keychain} could not be unlocked with the password given`,
+        );
+      },
+    );
+  }
   const sign = (path: string, extra: string[] = []) =>
     run(
       'codesign',
@@ -303,7 +257,7 @@ export async function signedRunner(
   await writeFile(join(tmp, '.ok'), key);
   await rm(dir, { recursive: true, force: true });
   await rename(tmp, dir);
-  return { app, appId, stamp, key };
+  return made;
 }
 
 /** xcodebuild's input for the phone: the runner hosts the test bundle and is its own target app. */

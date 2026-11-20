@@ -19,6 +19,7 @@ export {
   type RunTestsOptions,
   type ScreenNode,
   type Signing,
+  type TeamSigning,
   type StepEvent,
   type StopSignal,
   type ToolName,

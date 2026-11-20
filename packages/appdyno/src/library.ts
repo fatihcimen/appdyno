@@ -83,8 +83,8 @@ export type ConnectOptions = {
   secrets?: string[];
   /** The same limits as one object, which `openDevice` takes too: see `Policy`. */
   policy?: Policy;
-  /** An iPhone's signing for this device alone: see `Signing`. */
-  signing?: Signing;
+  /** An iPhone's signing for this device alone: see `Signing` and `TeamSigning`. */
+  signing?: Signing | TeamSigning;
 };
 
 /**
@@ -110,6 +110,12 @@ export type Policy = {
  * the password: read it from where secrets are kept, not from the source.
  */
 export type Signing = { profile: string; keychain?: string; keychainPassword?: string };
+
+/**
+ * What signs the runner for an iPhone, by a team alone: its id in Xcode's accounts, in place of `APPDYNO_IOS_TEAM`.
+ * Xcode makes the runner's profile with that team, and makes it again before it ends.
+ */
+export type TeamSigning = { team: string };
 
 /** What a tool answered: the words a person would read, its images, and its data. */
 export type Answer<N extends ToolName> = {

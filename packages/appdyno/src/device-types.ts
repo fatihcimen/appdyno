@@ -1,6 +1,6 @@
-import type { ErrorCode, Policy, Signing } from './library.js';
+import type { ErrorCode, Policy, Signing, TeamSigning } from './library.js';
 
-export type { ErrorCode, Policy, Signing };
+export type { ErrorCode, Policy, Signing, TeamSigning };
 
 /** A place on the screen, in the units a touch takes: points on iOS, pixels on Android. */
 export type Point = { x: number; y: number };
@@ -76,7 +76,7 @@ export type OpenOptions = {
    */
   policy?: Policy;
   /** An iPhone's signing for this device alone, in place of the `APPDYNO_IOS_PROFILE` variables: see `Signing`. */
-  signing?: Signing;
+  signing?: Signing | TeamSigning;
 };
 
 export type TouchOptions = {

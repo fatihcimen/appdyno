@@ -3,7 +3,7 @@ import {
   iosSerial,
   iphoneProvider,
   simulatorProvider,
-  type PhoneSigning,
+  type GivenSigning,
 } from '@appdyno/driver-apple';
 import { hostCan, needsMac, type DeviceProvider } from '@appdyno/core';
 import { DeviceError } from '@appdyno/protocol';
@@ -23,7 +23,7 @@ export const deviceProviders = (
   animations?: 'on' | 'off',
   installAnswers?: InstallAnswers,
   simulator: { behind?: boolean } = {},
-  signing?: PhoneSigning,
+  signing?: GivenSigning,
 ) => [
   androidProvider(new Adb(), {
     takeover,
