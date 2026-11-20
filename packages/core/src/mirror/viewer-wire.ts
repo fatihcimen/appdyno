@@ -120,6 +120,8 @@ type HubAction =
       seconds?: string;
       address?: string;
       code?: string;
+      /** Connect a Phone's: the team a person chose for the iPhone runner, by its id. */
+      team?: string;
       /** The run page's: the kinds a copy keeps or leaves out, and a run's file by its number in the run. */
       with?: string;
       without?: string;

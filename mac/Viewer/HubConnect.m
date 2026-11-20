@@ -30,6 +30,8 @@ static NSArray<NSString *> *wordsOf(NSString *step, NSString *maker) {
     @"get-xcode": @[@"Get Xcode", @"Install Xcode from the App Store, and open it once.", @"", @""],
     @"trust": @[@"Trust this Mac", @"Unlock the phone, tap Trust, then enter your passcode.", @"", @"If nothing asks, unplug the phone and plug it in again while it is unlocked."],
     @"developer-mode": @[@"Turn on Developer Mode", @"Your phone restarts when you turn this on.", @"Settings, Privacy & Security, Developer Mode.", @"After it restarts, unlock it and tap Turn On."],
+    @"signing": @[@"Sign the Runner", @"appdyno signs its runner with your team, from Xcode's accounts.", @"Xcode, Settings, Accounts, then Build Runner below.", @"With more than one team, choose it below."],
+    @"trust-developer": @[@"Trust the Developer", @"The phone runs a free team's runner only once you trust it.", @"Settings, General, VPN & Device Management, the developer, Trust.", @"A paid team's runner needs nothing here."],
   };
   return all[step] ?: @[@"Plug in your phone", @"Use a cable that carries data.", @"", @"Nothing shows on this Mac yet. A cable that only charges shows nothing, so try another one."];
 }
@@ -43,7 +45,9 @@ static NSArray<NSString *> *wordsOf(NSString *step, NSString *maker) {
   MVStepper *_ticks, *_started;
   NSView *_ticksCard, *_runnerCard, *_gotCard;
   NSTextField *_gotText;
-  NSTextField *_runnerLines;
+  NSTextField *_runnerLines, *_runnerSays, *_noTeam;
+  NSPopUpButton *_teams;
+  NSView *_teamRow;
   MVWifiCard *_wifi;
   NSMutableSet<NSString *> *_passed, *_unready;
   NSDictionary *_guide;
@@ -133,7 +137,13 @@ static NSArray<NSString *> *wordsOf(NSString *step, NSString *maker) {
   MVHoldContent(_runnerLines);
   _build = MVPlacePrimary(@"Build Runner", @"run:runner", self, @selector(buildRunner:));
   NSView *head = MVPlaceRow(MVText(@"An iPhone Runner", MVStyleStrong), @[_build]);
-  _runnerCard = MVCard(MVPlaceColumn(@[head, MVParagraph(@"To drive an iPhone by its screen, appdyno puts a small runner on it. That takes Xcode and a signing team.", MVStyleCallout), _runnerLines], 6), 12);
+  _runnerSays = MVParagraph(@"To drive an iPhone by its screen, appdyno puts a small runner on it. That takes Xcode and a signing team.", MVStyleCallout);
+  // where Xcode holds more than one team, the person chooses: none is guessed
+  _teams = [NSPopUpButton new];
+  _teams.identifier = @"teams";
+  _teamRow = MVPlaceRow(_teams, @[MVPlaceButton(@"Use This Team", @"run:team", self, @selector(useTeam:))]);
+  _noTeam = MVParagraph(@"Add an Apple ID in Xcode, Settings, Accounts. A free one will do.", MVStyleSub);
+  _runnerCard = MVCard(MVPlaceColumn(@[head, _runnerSays, _teamRow, _noTeam, _runnerLines], 6), 12);
   return _runnerCard;
 }
 
@@ -255,6 +265,10 @@ static NSArray<NSString *> *wordsOf(NSString *step, NSString *maker) {
   for (NSDictionary *check in _guide[@"runner"]) [lines addObject:[NSString stringWithFormat:@"%@: %@", check[@"name"], check[@"detail"]]];
   _runnerLines.stringValue = [lines componentsJoinedByString:@"\n"];
   _runnerLines.hidden = lines.count == 0;
+  NSArray *teams = [_guide[@"teams"] isKindOfClass:NSArray.class] ? _guide[@"teams"] : nil;
+  _noTeam.hidden = !teams || teams.count > 0;
+  _teamRow.hidden = teams.count < 2;
+  [self showTeams:[teams valueForKey:@"id"] kept:_guide[@"team"]];
   NSArray<NSNumber *> *ticked = @[@(self.hasDevice), @([_guide[@"client"] boolValue]), @([_guide[@"prompt"] boolValue])];
   NSUInteger now = [ticked indexOfObject:@NO];
   NSArray<NSString *> *titles = @[@"Add a device", @"Connect an AI client", @"Try a prompt"];
@@ -274,9 +288,25 @@ static NSArray<NSString *> *wordsOf(NSString *step, NSString *maker) {
   [self drawLists];
 }
 
+/// Xcode's teams by their ids, the kept one chosen.
+- (void)showTeams:(NSArray<NSString *> *)ids kept:(id)kept {
+  if (![_teams.itemTitles isEqual:ids ?: @[]]) {
+    [_teams removeAllItems];
+    [_teams addItemsWithTitles:ids ?: @[]];
+  }
+  if ([kept isKindOfClass:NSString.class] && [ids containsObject:kept]) [_teams selectItemWithTitle:kept];
+}
+
+- (void)useTeam:(id)sender {
+  NSString *team = _teams.titleOfSelectedItem;
+  if (team) MVAskClients(@"run", @{@"name": @"team", @"team": team});
+}
+
 /// What was run from here came to an end: the next look says what it changed.
 - (void)heard:(NSDictionary *)run {
   [_wifi heard:run];
+  // a team chosen or a runner signed moves the steps on
+  if (([run[@"name"] isEqual:@"team"] || [run[@"name"] isEqual:@"runner"]) && run[@"code"]) MVAskClients(@"connect", @{@"fresh": @YES});
   if (![run[@"name"] isEqual:@"adb"]) return;
   if (run[@"started"]) {
     _getting = YES;

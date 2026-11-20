@@ -31,6 +31,7 @@ import { PhoneLive } from './phone-live.js';
 import { signedRunner, type GivenSigning, phoneXctestrun } from './signing.js';
 import { findPhoneSigning, RENEW_MS, type FoundSigning } from './signing-find.js';
 import { phoneRunner } from './teams.js';
+import { TRUST_HINT } from './runner-start.js';
 import { assertBundle } from './simctl.js';
 import { IosPhonePerf } from './phone-perf.js';
 import { PhoneTraceNetwork } from './phone-network.js';
@@ -102,6 +103,7 @@ function phoneTransport(udid: string, given?: GivenSigning) {
       ...(await result),
       ...(current.team && { team: current.team }),
       ...(current.said && { said: current.said }),
+      ...(current.failed && { failed: current.failed }),
     };
   };
   return {
@@ -302,6 +304,20 @@ export class IosPhoneDevice extends IosDevice {
     await this.tree();
   }
 
+  /** Whether the runner answered, or waits for its developer to be trusted: Connect a Phone ticks that step by it. */
+  protected override async startAgent() {
+    const mark = (key: 'hello' | 'untrusted') =>
+      phoneRunner.update(this.serial, (was) => was && { ...was, [key]: new Date().toISOString() });
+    try {
+      const started = await super.startAgent();
+      mark('hello');
+      return started;
+    } catch (e) {
+      if (e instanceof DeviceError && e.hint === TRUST_HINT) mark('untrusted');
+      throw e;
+    }
+  }
+
   /** Our runner on the phone: installed when the phone has another build under the profile's id. */
   override async prepareStart() {
     await super.prepareStart();
@@ -313,11 +329,14 @@ export class IosPhoneDevice extends IosDevice {
 }
 
 /** This phone is driven by the runner from now on, until its profile runs out. */
-const keepRunner = (udid: string, r: { team?: string; expires?: string }) =>
-  phoneRunner.write(udid, {
+const keepRunner = (udid: string, r: { team?: string; expires?: string; failed?: string }) =>
+  phoneRunner.update(udid, (was) => ({
+    ...(was?.hello && { hello: was.hello }),
+    ...(was?.untrusted && { untrusted: was.untrusted }),
     ...(r.team && { team: r.team }),
     ...(r.expires && { expires: r.expires }),
-  });
+    ...(r.failed && { failed: r.failed }),
+  }));
 
 /**
  * The runner signed for a phone now, as `appdyno ios build` does: Xcode provisions it where a team is named or is the

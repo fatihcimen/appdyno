@@ -149,6 +149,20 @@ describe('the team that signs an iPhone runner', () => {
     expect(provision).toHaveBeenCalledOnce();
   });
 
+  it('keeps the profile that still signs where a renewal brings none, and says why', async () => {
+    const soon = profile(A, `${runnerIdFor(A)}.xctrunner`, at(20 * 3_600_000));
+    const none = mac({ profiles: [soon], teams: [{ id: A, free: true }] });
+    none.provision.mockResolvedValueOnce(undefined);
+    expect(await none.find()).toMatchObject({
+      profile: soon.path,
+      failed: 'Xcode made no newer profile',
+      said: expect.stringContaining("the runner's signing could not be renewed") as unknown,
+    });
+    const refused = mac({ profiles: [soon], teams: [{ id: A, free: true }] });
+    refused.provision.mockRejectedValueOnce(provisionFailed(A, 'error: No Account for Team'));
+    expect((await refused.find()).failed).toContain('No Account for Team');
+  });
+
   it('with no team to renew it, a profile with under a day left is used and says what to do', async () => {
     const { find, provision } = mac({
       profiles: [profile(A, '*', at(5 * 3_600_000))],

@@ -9,7 +9,7 @@ export { WatchSimulatorDevice } from './sim-watch.js';
 export { simulatorOps } from './simulator-ops.js';
 export { Devicectl, assertPhoneUdid } from './devicectl.js';
 export { IosPhoneDevice, phoneRunnerApp, signPhoneRunner } from './phone.js';
-export { keptTeam, teamIdOf, teamWords, xcodeTeams, type XcodeTeam } from './teams.js';
+export { keptTeam, phoneRunner, teamIdOf, teamWords, xcodeTeams, type XcodeTeam } from './teams.js';
 export { findPhoneSigning, MAC_SIGNING, type SigningSources } from './signing-find.js';
 export { IosBarePhone } from './phone-bare.js';
 export { pairPhone } from './mirror-phone.js';

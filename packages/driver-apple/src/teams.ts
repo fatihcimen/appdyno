@@ -92,5 +92,9 @@ export const phoneRunner = deviceState(
     team: z.string().optional(),
     expires: z.string().optional(),
     failed: z.string().optional(),
+    /** When it last answered on the phone. */
+    hello: z.string().optional(),
+    /** When the phone last refused to start it until a person trusts its developer, as it does a free team's. */
+    untrusted: z.string().optional(),
   }),
 );

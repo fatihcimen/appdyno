@@ -22,6 +22,7 @@ import {
   type Stdio,
 } from '@appdyno/cli';
 import { Adb, ownSwitches, PLATFORM_TOOLS } from '@appdyno/driver-android';
+import { keptTeam, xcodeTeams, type XcodeTeam } from '@appdyno/driver-apple';
 import { probeCommand, probeHttp, type Probe } from '@appdyno/mcp';
 import type { Policy } from '@appdyno/ops';
 import { runKeys } from '@appdyno/perf';
@@ -183,14 +184,25 @@ async function tryClient(
 }
 
 /** The phone in a person's hand, and how far along they are, as the Connect place shows it. */
-async function connectPlace(o: ServicesOptions, where: Where, known: Check[], fromApp: boolean) {
+async function connectPlace(
+  o: ServicesOptions,
+  where: Where,
+  known: Check[],
+  fromApp: boolean,
+  teams: () => Promise<XcodeTeam[] | undefined>,
+) {
   const adb = new Adb();
   const phones = await listedPhones(o.providers ?? [], (s) => ownSwitches(adb, s), o.allowed);
   const has = (tool: string) => !known.some((c) => c.name === tool && !c.ok);
   const rows = clientRows(where);
   const guide = guideFor(o.providers ?? [], { usb: await usbPhones(), phones, has });
+  // the teams that could sign an iPhone's runner, by their ids, and the one chosen
+  const kept = keptTeam.read()?.team;
+  const signing =
+    guide.maker === 'apple' ? { teams: (await teams()) ?? [], ...(kept && { team: kept }) } : {};
   return {
     ...guide,
+    ...signing,
     ...(guide.need && { needWords: NEEDS[guide.need] }),
     fromApp,
     terms: PLATFORM_TOOLS.terms,
@@ -235,7 +247,12 @@ export function hubServices(o: ServicesOptions): HubServices {
     notes,
   });
 
-  const look = async (fresh: boolean) => connectPlace(o, where, await found(fresh), fromApp);
+  /** Xcode's teams, read again as doctor's checks are: they change only by what a person did in Xcode. */
+  let teams: Promise<XcodeTeam[] | undefined> | undefined;
+  const look = async (fresh: boolean) => {
+    if (fresh) teams = undefined;
+    return connectPlace(o, where, await found(fresh), fromApp, () => (teams ??= xcodeTeams()));
+  };
 
   /** The pool, told while a window watches it, one read at a time: a read that fails is told at the next. */
   let watching: ReturnType<typeof setInterval> | undefined;

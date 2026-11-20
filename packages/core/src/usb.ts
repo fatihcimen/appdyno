@@ -38,6 +38,8 @@ export const STEP_IDS = [
   'get-xcode',
   'trust',
   'developer-mode',
+  'signing',
+  'trust-developer',
 ] as const;
 export type StepId = (typeof STEP_IDS)[number];
 

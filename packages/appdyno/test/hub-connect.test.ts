@@ -1,7 +1,7 @@
 import type { ListedPhone as Listed, UsbPhone } from '@appdyno/core';
 import { describe, expect, it } from 'vitest';
 import { androidProvider } from '@appdyno/driver-android';
-import { iphoneProvider, simulatorProvider } from '@appdyno/driver-apple';
+import { iphoneProvider, phoneRunner, simulatorProvider } from '@appdyno/driver-apple';
 import { guideFor as guideOf, listedPhones, runnerChecks, type Guide } from '../src/hub-connect.js';
 
 const all = () => true;
@@ -194,7 +194,26 @@ describe('an iPhone, step by step', () => {
     expect(on('os-too-old').ready).toBe(false);
   });
 
+  it("signs the runner, and asks for its developer's trust only where the phone refused it for that", () => {
+    const serial = '00001234-0123456789ABCDEF';
+    phoneRunner.remove(serial);
+    expect(ids(on())).toEqual(['trust', 'developer-mode', 'signing']);
+    expect(now(on())).toBe('signing');
+    phoneRunner.write(serial, { team: 'AAAAA11111' });
+    expect(now(on())).toBeUndefined();
+    phoneRunner.write(serial, { team: 'AAAAA11111', untrusted: '2026-11-02T00:00:00Z' });
+    expect(ids(on())).toEqual(['trust', 'developer-mode', 'signing', 'trust-developer']);
+    expect(now(on())).toBe('trust-developer');
+    phoneRunner.write(serial, {
+      team: 'AAAAA11111',
+      untrusted: '2026-11-02T00:00:00Z',
+      hello: '2026-11-02T00:05:00Z',
+    });
+    expect(now(on())).toBeUndefined();
+  });
+
   it('is ready when nothing is left', () => {
+    phoneRunner.write('00001234-0123456789ABCDEF', { team: 'AAAAA11111' });
     expect(on().ready).toBe(true);
     expect(on().hand).toBe('ios');
   });

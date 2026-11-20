@@ -31,11 +31,15 @@ export type SigningSources = {
   provision(team: string, udid: string): Promise<void>;
 };
 
-/** The phone's signing; `said`: what the first answer that uses it says of it. Without a profile it is still to be made. */
+/**
+ * The phone's signing; `said`: what the first answer that uses it says of it; `failed`: why a renewal did not come, where
+ * the profile it was to replace still signs. Without a profile it is still to be made.
+ */
 export type FoundSigning = Partial<PhoneSigning> & {
   team?: string;
   expires?: string;
   said?: string;
+  failed?: string;
 };
 
 const PROFILE_DIRS = [
@@ -242,6 +246,17 @@ export async function findPhoneSigning(
     await sources.identities(),
     now + RENEW_MS,
   );
+  // Xcode keeps a profile while it is valid: the one with hours left still signs, and the next open asks again
+  if (!made && expiring) {
+    const why = failed?.message ?? 'Xcode made no newer profile';
+    return {
+      ...signingOf(
+        expiring,
+        `the runner's signing could not be renewed (${why}); its profile signs until ${expiring.expires ?? 'it ends'}`,
+      ),
+      failed: why,
+    };
+  }
   if (!made && failed) throw failed;
   if (!named && made) keptTeam.write(team.team);
   if (!made)

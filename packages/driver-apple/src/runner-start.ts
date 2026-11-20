@@ -14,7 +14,7 @@ export function startPhase(log: string): string {
 /** What the phone says of a free team's runner until a person trusts its developer there, once. */
 const UNTRUSTED =
   /not been explicitly trusted|Untrusted Developer|Developer App Certificate is not trusted/i;
-const TRUST_HINT =
+export const TRUST_HINT =
   'on the phone: Settings, General, VPN & Device Management, the developer, Trust; then ask again';
 
 /** What a person is told of a runner that did not start: the trust it waits for, else the log's last lines. */

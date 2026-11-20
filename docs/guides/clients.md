@@ -440,9 +440,9 @@ appdyno ios team --forget
 
 With none of these, appdyno uses the only team Xcode's accounts hold, says so once, and keeps it. With several, it never guesses: the answer lists their ids and asks you to choose. A team's id has 10 characters; `appdyno ios team` lists them, and none of their names. A client that starts appdyno does not see your shell's variables, so a variable goes in the entry's `env`.
 
-Xcode makes the runner's profile under the team's own app id, `dev.appdyno.runner.` and the id in lower case, for this phone, and registers the phone with the team. A free Personal Team's profile lasts 7 days, a paid team's a year. When a session opens the phone and its profile has less than a day left, appdyno has Xcode make it again, signs the runner anew, and says so in one line. Where Xcode meets one of the account's limits, as a free team's 10 new app ids in 7 days, the answer quotes Xcode's line and says what the limit is.
+Xcode makes the runner's profile for this phone, and registers the phone with the team. appdyno asks for it under the team's own app id, `dev.appdyno.runner.` and the id in lower case, as an app id is one team's: a paid team's Xcode gave its wildcard team profile instead, which lasts a year, and a free Personal Team's lasts 7 days. When a session opens the phone and its profile has less than a day left, appdyno asks Xcode for it again; with a newer one it signs the runner anew and says so in one line, and with none it goes on with the one that still signs, says why, and asks at the next session. Where Xcode meets one of the account's limits, as a free team's 10 new app ids in 7 days, the answer quotes Xcode's line and says what the limit is. The first time a free team's runner starts, the phone may refuse it until you trust its developer: the answer says where, and Connect a Phone shows the step.
 
-This was run with a paid team, on an iPhone on iOS 27.2. A free Apple ID has not been tried yet: what the phone asks after a renewal is not known.
+This was run with a paid team, on an iPhone on iOS 27.2: Xcode made the profile, the runner signed with it answered, and a renewal asked Xcode again. A free Apple ID has not been tried yet, nor a profile really near its end.
 
 ### With a paid Apple Developer account, a wildcard profile
 

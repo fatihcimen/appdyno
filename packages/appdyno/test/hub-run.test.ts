@@ -80,6 +80,7 @@ describe('what a person can run from the hub', () => {
       ios: '5',
       yes: true,
       devices: 'S',
+      team: 'AAAAA11111',
     };
     const run = runIn('appdyno test /f/a.flow --device S');
     for (const [name, words] of Object.entries(HUB_RUNS)) {
@@ -167,6 +168,14 @@ describe('what a person can run from the hub', () => {
     expect(lanes({ folder: '/f', devices: 'S1,--update-baselines' })).toBeUndefined();
     expect(lanes({ folder: '/f', devices: '' })).toBeUndefined();
     expect(lanes({ folder: '/f', devices: 'S', shard: '1/2 --rm' })).not.toContain('--shard');
+  });
+
+  it("keeps the team a person chose in Connect a Phone, by Xcode's id alone", () => {
+    const { team } = HUB_RUNS;
+    expect(team?.({ team: 'AAAAA11111' })).toEqual(['ios', 'team', 'AAAAA11111']);
+    expect(team?.({ team: '--forget' })).toBeUndefined();
+    expect(team?.({ team: 'aaaaa11111' })).toBeUndefined();
+    expect(team?.({})).toBeUndefined();
   });
 
   it('pairs a phone by its name or by what it shows, and takes nothing else', () => {

@@ -13,6 +13,7 @@ type Asked = Omit<ViewerHubAsk<'clients'>, 'op' | 'action' | 'do' | 'stage'>;
 
 /** A command of the table by its name, which cannot be renamed under this. */
 const RUNNER = 'ios build' satisfies keyof typeof COMMANDS;
+const TEAM = 'ios team' satisfies keyof typeof COMMANDS;
 
 /** A word that would read as a flag is no app, device or folder: what comes from a window is checked at the door. */
 const plain = (v: unknown): v is string => typeof v === 'string' && v !== '' && !v.startsWith('-');
@@ -168,6 +169,8 @@ export const HUB_RUNS: Record<string, (a: Asked) => string[] | undefined> = {
   tools: () => ['tools', 'install'],
   adb: () => ['tools', 'install', 'adb', '--accept-license'],
   runner: () => RUNNER.split(' '),
+  // a team's id, as Xcode lists it: the person's choice in Connect a Phone
+  team: (a) => (a.team && /^[A-Z0-9]{10}$/.test(a.team) ? [...TEAM.split(' '), a.team] : undefined),
   pair: (a) =>
     shown(a) ? ['pair', a.address, a.code] : needs(plain(a.device), ['pair', ...device(a)]),
   forget: (a) => needs(plain(a.device), ['pair', '--forget', ...device(a)]),
