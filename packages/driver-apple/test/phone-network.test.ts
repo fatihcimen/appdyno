@@ -13,14 +13,15 @@ vi.mock('../src/trace.js', () => ({
   forgetTrace: vi.fn(),
 }));
 
-const xml = readFileSync(join(import.meta.dirname, 'fixtures', 'ios-http-traffic.xml'), 'utf8');
+const exported = (f: string) => readFileSync(join(import.meta.dirname, 'fixtures', f), 'utf8');
+const xml = exported('ios-http-traffic.xml');
 const UDID = '00008110-000A1B2C3D4E5F60';
 
 /**
  * The trace tool as the source drives it: it says it started, records until it is told to end (or until `exits`, as
  * when the app ends), and leaves a trace in the capture's folder.
  */
-function tool(o: { exits?: Promise<void> } = {}) {
+function tool(o: { exits?: Promise<void>; table?: string } = {}) {
   const asked: TraceRecording[] = [];
   vi.mocked(recordTrace).mockImplementation(async (r) => {
     asked.push(r);
@@ -34,7 +35,7 @@ function tool(o: { exits?: Promise<void> } = {}) {
     mkdirSync(trace);
     return trace;
   });
-  vi.mocked(traceTable).mockResolvedValue(xml);
+  vi.mocked(traceTable).mockResolvedValue(o.table ?? xml);
   vi.mocked(traceStart).mockResolvedValue(Date.parse('2026-11-20T20:49:29.208Z'));
   return asked;
 }
@@ -44,7 +45,7 @@ function must<T>(v: T | undefined): T {
   return v;
 }
 
-function phone(app?: { builtByDeveloper?: boolean }) {
+function phone(app?: { builtByDeveloper?: boolean }, pid = 4242) {
   const woken = { n: 0 };
   const ctl = {
     app: () => Promise.resolve(app),
@@ -52,7 +53,7 @@ function phone(app?: { builtByDeveloper?: boolean }) {
       woken.n++;
       return Promise.resolve();
     },
-    pid: () => Promise.resolve(4242),
+    pid: () => Promise.resolve(pid),
   } as unknown as Devicectl;
   return { network: new PhoneTraceNetwork(UDID, ctl), woken };
 }
@@ -145,6 +146,16 @@ describe("an iPhone app's requests by a trace", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it('list a request the recording ended before in flight, through the capture folder as the probe has one', async () => {
+    tool({ table: exported('mac-http-traffic-unfinished.xml') });
+    const { network } = phone({ builtByDeveloper: true }, 84842);
+    const end = await network.stop(await network.start('trace', 'dev.app'));
+    expect(end.entries.map((e) => [e.url, e.status, e.ms, e.inFlight])).toEqual([
+      ['http://127.0.0.1:47691/quick', 200, 60, undefined],
+      ['http://127.0.0.1:47691/slow', undefined, 6_313, true],
+    ]);
   });
 
   it('say when the recording ended by itself, as the app ended, and still read it', async () => {

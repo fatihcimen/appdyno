@@ -251,7 +251,7 @@ const PROFILES = 'Settings, General, VPN & Device Management';
 
 /**
  * What a person does on an iPhone for a CA, which appdyno can neither put there nor read: by the URL appdyno's proxy
- * gives the CA it keeps for the phone at, once, or by a file sent to it. Named as iOS 26 and 27 name them.
+ * gives the CA it keeps for the phone at, once, or by a file sent to it. Named as Apple's page names them; VPN ve Aygıt Yönetimi and Sertifika Güven Ayarları, their Turkish, were read on iOS 27.2.
  */
 const byHand = (file: string, url?: string) =>
   url

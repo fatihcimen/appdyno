@@ -130,6 +130,14 @@ Not answered: whether `devicectl` and `xcodebuild` reach a phone paired with no 
 
 Taken back: this Mac forgot its half by `appdyno pair --device <udid> --forget`. The phone keeps its own: its Settings › Developer › Paired Computers went from 4 to 5. Its list page was read for words that edit or remove and showed none; no row was opened or swiped.
 
+### An iPhone app's requests
+
+On 2026-11-20 and 21, the same iPhone on its cable, with the same Xcode, at a one-minute host load of 4 to 8, with appdyno's fixture signed with a development profile:
+
+- The HTTP Traffic instrument with `--launch`, 7 recordings: the fixture's requests came as rows, 3, 1, 4, 4 and 2 of them, each with its method, URL, status, phases, headers and bodies; none where nothing was tapped. A pinned request, a host with no address and a WebSocket's upgrade each read as one that failed, with no reason. A recording started 2.8 to 3.7 s after the command and stopped in 50 to 53 s, 6 s of that saving. An attach to the running fixture was refused: `Cannot find process`.
+- `capture_network` `via: trace` through appdyno's own tools, with no runner: `start` in 4.4 s; `read`, `check`, `mock` and `throttle` refused with the reason; `stop` with `save` in 57.6 s and a second `stop` in 53.5 s. It listed 3 requests and saved them as HAR with the Authorization header hidden, and the capture's folder, the trace and its `.ktrace` were gone after. The phone's own Wi-Fi proxy answered no request then, so those 3 had no status. Tips was refused before anything started.
+- appdyno's proxy with `--proxy-address` and `--proxy-client` for that iPhone: the same port in two captures, the CA kept for it given at `/appdyno-ca.crt` on this Mac's loopback, and a request for it from this Mac on the network address refused, as it takes the phone's alone. The phone's Wi-Fi was not pointed there and no profile was installed: that step was not allowed here.
+
 ## Links, pushes and a flow's phases in 1.4.0
 
 On 2026-11-19, on the 1.4.0 tree before its release, on a new emulator with a Pixel 7's profile and Android 16, API 36, drawing on the Mac's GPU with no window, a new iPhone 17 Pro simulator with iOS 27.2 (24B8117) and Xcode 27.2 (27B52), and the phones of [1.4.0 on the phones](#140-on-the-phones), each on its cable. The one-minute host load was 2 to 60 on 10 cores as most runs began and ended, and 150 to 210 for two runs on the simulator, from other work on the Mac.

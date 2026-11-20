@@ -130,6 +130,14 @@ Cevaplanmayanlar: `devicectl` ve `xcodebuild`'in kablosuz eşleştirilmiş bir t
 
 Geri alınanlar: bu Mac kendi yarısını `appdyno pair --device <udid> --forget` ile unuttu. Telefon kendi yarısını tutar: Settings › Developer › Paired Computers 4'ten 5'e çıktı. Liste sayfası düzenleyen ya da kaldıran sözcükler için okundu ve hiçbirini göstermedi; hiçbir satır açılmadı ya da kaydırılmadı.
 
+### Bir iPhone uygulamasının istekleri
+
+2026-11-20 ve 21'de, aynı iPhone kablosunda, aynı Xcode ile, bir dakikalık 4 ile 8 arası host yükünde, appdyno'nun bir geliştirme profiliyle imzalanmış fixture'ıyla:
+
+- `--launch` ile HTTP Traffic aracı, 7 kayıt: fixture'ın istekleri satır olarak geldi, 3, 1, 4, 4 ve 2 tane, her biri method, URL, durum, aşamalar, başlıklar ve gövdeleriyle; hiçbir şeye dokunulmadığında hiç gelmedi. Pin'lenmiş bir istek, adresi olmayan bir host ve bir WebSocket'in upgrade'i, her biri nedeni olmadan başarısız olmuş bir istek olarak okundu. Bir kayıt komuttan 2.8 ile 3.7 s sonra başladı ve 50 ile 53 s'de durdu, bunun 6 s'si saklamaydı. Çalışan fixture'a attach reddedildi: `Cannot find process`.
+- Runner olmadan appdyno'nun kendi araçlarıyla `capture_network` `via: trace`: `start` 4.4 s'de; `read`, `check`, `mock` ve `throttle` nedeniyle reddedildi; `save` ile `stop` 57.6 s'de, ikinci bir `stop` 53.5 s'de. 3 isteği listeledi ve Authorization başlığı gizli olarak HAR'a yazdı; sonra yakalamanın klasörü, trace ve onun `.ktrace`'i gitmişti. Telefonun kendi Wi-Fi proxy'si o sırada hiçbir isteği yanıtlamadı, bu yüzden o 3 isteğin durumu yoktu. Tips, hiçbir şey başlamadan reddedildi.
+- O iPhone için `--proxy-address` ve `--proxy-client` ile appdyno'nun proxy'si: iki yakalamada aynı port, onun için tutulan CA bu Mac'in loopback'inde `/appdyno-ca.crt`'de verildi, bu Mac'ten ağ adresine giden istek ise reddedildi, çünkü yalnızca telefonunkini alır. Telefonun Wi-Fi'si oraya yöneltilmedi ve hiçbir profil yüklenmedi: o adıma burada izin verilmedi.
+
 ## 1.4.0'da bağlantılar, push'lar ve bir flow'un evreleri
 
 2026-11-19'da, 1.4.0'ın sürümünden önceki ağacında, Pixel 7 profilli, Android 16, API 36'lı, Mac'in GPU'suyla penceresiz çizen yeni bir emulator'da, iOS 27.2 (24B8117) ve Xcode 27.2 (27B52) ile yeni bir iPhone 17 Pro simulator'ında ve [Telefonlarda 1.4.0](#telefonlarda-140) bölümündeki telefonlarda, her biri kablosunda. Bir dakikalık host yükü 10 çekirdekte, çalıştırmaların çoğunun başında ve sonunda 2 ila 60, simulator'daki iki çalıştırmada ise Mac'teki başka işlerden 150 ila 210'du.
