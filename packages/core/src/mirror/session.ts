@@ -355,8 +355,8 @@ export class MirrorSession {
 
   private onInput(e: InputEvent) {
     this.touchedAt = this.clock.now();
-    // a click on a dark window is a person who wants the screen back
-    if (e.kind === 'touch') this.wakeIfDark();
+    // a click on a dark window, or a button of its bar pressed, is a person who wants the screen back
+    if (e.kind === 'touch' || e.kind === 'button') this.wakeIfDark();
     if (this.o.noInput || this.current.state !== 'live') {
       this.input.dropped++;
       return;

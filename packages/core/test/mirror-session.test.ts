@@ -503,6 +503,9 @@ describe('a mirror, whatever the device', () => {
     viewer().say('touch', { p: 0, x: 0, y: 0 });
     expect(mirror.wakes).toBe(2);
     expect(session.status).toMatchObject({ state: 'waiting', need: 'asleep' });
+    // the bar's Lock is the device's power button: pressed on a dark window it brings the screen back, as on the device
+    viewer().say('button', { name: 'lock' });
+    expect(mirror.wakes).toBe(3);
   });
 
   it('Try Again on a dark screen wakes it, and starts no new stream', async () => {
