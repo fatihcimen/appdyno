@@ -1,7 +1,7 @@
 import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { PUSH_TYPES } from '@appdyno/core';
+import { COLOR_FILTERS, PUSH_TYPES } from '@appdyno/core';
 import type {
   AppManager,
   Push,
@@ -213,7 +213,29 @@ const APPEARANCE: ReadonlySet<SettingName> = new Set<SettingName>([
   'reduce_motion',
   'increase_contrast',
   'reduce_transparency',
+  'color_filter',
 ]);
+
+/**
+ * What `devicectl` sets too, and this tool only reads: a put back that failed would leave a person's phone under its
+ * screen reader, and neither has been set on a phone yet.
+ */
+const READ_ONLY: ReadonlySet<SettingName> = new Set<SettingName>(['voiceover', 'color_filter']);
+export const readOnly = (name: SettingName) =>
+  `an iPhone's ${name} is read here and set by a person, in Settings, Accessibility`;
+
+/** A colour filter as `devicectl` reads it, by the names it takes, its words for each sight among them. */
+export function phoneFilter(f: { enabled?: boolean; type?: string } | undefined) {
+  if (!f?.enabled) return 'none';
+  const said = (f.type ?? '').toLowerCase();
+  const sight: Partial<Record<string, string>> = {
+    gray: 'grayscale',
+    'red-green': 'protanopia',
+    'green-red': 'deuteranopia',
+    'blue-yellow': 'tritanopia',
+  };
+  return COLOR_FILTERS.find((n) => n === said) ?? sight[said] ?? `filter ${said}`;
+}
 
 /** `devicectl` shows "Extra Large" where it is told extra-large. */
 const phoneTextSize = (shown: string) => shown.trim().toLowerCase().replace(/\s+/g, '-');
@@ -260,9 +282,17 @@ export class PhoneSettings implements DeviceSettings {
     return this.ctl.json(['device', 'settings', 'appearance', '--device', this.ctl.udid, ...words]);
   }
 
+  async cannotSet(name: SettingName) {
+    return Promise.resolve(READ_ONLY.has(name) ? readOnly(name) : undefined);
+  }
+
   async get(name: SettingName, app?: string): Promise<string> {
     if (name === 'locale') return appLanguage(this.ctl.udid, this.appOf(app));
     if (name === 'network' || name === 'thermal') return this.conditions.get(name);
+    if (name === 'voiceover') {
+      const j = await this.ctl.json(['device', 'info', 'voiceover', '--device', this.ctl.udid]);
+      return (j.result as { enabled?: boolean } | undefined)?.enabled ? 'on' : 'off';
+    }
     if (!APPEARANCE.has(name)) throw noSwitch(name);
     const j = await this.ctl.json(['device', 'info', 'appearance', '--device', this.ctl.udid]);
     const a = (j.result ?? {}) as {
@@ -271,7 +301,9 @@ export class PhoneSettings implements DeviceSettings {
       reduceMotion?: { enabled?: boolean };
       increaseContrast?: { enabled?: boolean };
       reduceTransparency?: { enabled?: boolean };
+      colorFilter?: { enabled?: boolean; type?: string };
     };
+    if (name === 'color_filter') return phoneFilter(a.colorFilter);
     if (name === 'dark_mode') return a.userInterfaceStyle ?? '';
     if (name === 'text_size') return phoneTextSize(a.textSize ?? '');
     const flags = {
@@ -299,6 +331,7 @@ export class PhoneSettings implements DeviceSettings {
     } else if (name === 'reduce_motion') await this.appearance('--reduce-motion', value);
     else if (name === 'increase_contrast') await this.appearance('--increase-contrast', value);
     else if (name === 'reduce_transparency') await this.appearance('--reduce-transparency', value);
+    else if (READ_ONLY.has(name)) throw new DeviceError('UNSUPPORTED', readOnly(name));
     else throw noSwitch(name);
   }
 }

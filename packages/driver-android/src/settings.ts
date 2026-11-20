@@ -6,6 +6,7 @@ import { AndroidFold } from './fold.js';
 import { AndroidLocale } from './locale.js';
 import { AndroidScale } from './scale.js';
 import { AndroidShaping } from './shaping.js';
+import { AndroidSight } from './sight.js';
 
 const ANIMATION_SCALES = [
   'window_animation_scale',
@@ -118,6 +119,7 @@ export class AndroidSettings implements DeviceSettings {
   private readonly scale = new AndroidScale(this.sh);
   private readonly fold: AndroidFold;
   private readonly shaping: AndroidShaping;
+  private readonly sight = new AndroidSight(this.sh);
 
   private emu = (what: string, ...words: string[]) =>
     emulatorConsole(this.adb, this.serial, what, words);
@@ -178,6 +180,10 @@ export class AndroidSettings implements DeviceSettings {
       }
       case 'reduce_transparency':
         throw new DeviceError('UNSUPPORTED', NO_TRANSPARENCY);
+      case 'voiceover':
+        return this.sight.reader();
+      case 'color_filter':
+        return this.sight.filter();
       case 'locale':
         return this.locale.get(app);
       case 'network':
@@ -351,6 +357,10 @@ export class AndroidSettings implements DeviceSettings {
         return;
       case 'reduce_transparency':
         throw new DeviceError('UNSUPPORTED', NO_TRANSPARENCY);
+      case 'voiceover':
+        return this.sight.setReader(value);
+      case 'color_filter':
+        return this.sight.setFilter(value);
       case 'locale':
         return this.locale.set(value, app);
       case 'network':

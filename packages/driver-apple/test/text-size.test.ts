@@ -1,7 +1,7 @@
 import { DeviceError } from '@appdyno/protocol';
 import { describe, expect, it } from 'vitest';
 import type { Devicectl } from '../src/devicectl.js';
-import { PhoneSettings } from '../src/phone-manage.js';
+import { phoneFilter, PhoneSettings, readOnly } from '../src/phone-manage.js';
 import type { Simctl } from '../src/simctl.js';
 import { SimulatorSettings } from '../src/sim-settings.js';
 
@@ -88,5 +88,41 @@ describe('a text size on iOS', () => {
       'UNSUPPORTED',
       'asked for text_size accessibility-large and it reads extra-extra-extra-large',
     ]);
+  });
+});
+
+describe("an iPhone's screen reader and colour filter", () => {
+  it('reads both by devicectl, each filter by its own name or its sight, and sets neither', async () => {
+    const asked: string[][] = [];
+    let colorFilter: { enabled?: boolean; type?: string } = { enabled: false };
+    const ctl = {
+      udid: '00008110-000000000000001E',
+      json: (args: string[]) => {
+        asked.push(args);
+        return Promise.resolve({
+          result: args[2] === 'voiceover' ? { enabled: true } : { colorFilter },
+        });
+      },
+    } as unknown as Devicectl;
+    const settings = new PhoneSettings(ctl);
+    expect(await settings.get('voiceover')).toBe('on');
+    expect(await settings.get('color_filter')).toBe('none');
+    colorFilter = { enabled: true, type: 'Grayscale' };
+    expect(await settings.get('color_filter')).toBe('grayscale');
+    expect(phoneFilter({ enabled: true, type: 'red-green' })).toBe('protanopia');
+    expect(phoneFilter({ enabled: true, type: 'blue-yellow' })).toBe('tritanopia');
+    expect(phoneFilter({ enabled: true, type: 'tint' })).toBe('filter tint');
+    expect(asked.map((a) => a.slice(0, 3).join(' '))).toEqual([
+      'device info voiceover',
+      'device info appearance',
+      'device info appearance',
+    ]);
+    asked.length = 0;
+    for (const name of ['voiceover', 'color_filter'] as const) {
+      const e = await refusal(settings.set(name, name === 'voiceover' ? 'on' : 'grayscale'));
+      expect([e.code, e.message]).toEqual(['UNSUPPORTED', readOnly(name)]);
+      expect(await settings.cannotSet(name)).toBe(readOnly(name));
+    }
+    expect(asked).toEqual([]);
   });
 });

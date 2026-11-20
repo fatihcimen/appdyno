@@ -6,7 +6,7 @@ import {
   type SettingName,
   type ViewerControl,
 } from '@appdyno/core';
-import { conditions, readCondition, type Session } from '@appdyno/ops';
+import { conditions, readCondition, withRouteKept, type Session } from '@appdyno/ops';
 import { certificateNow } from './window-certificate.js';
 
 /** What a phone's way to this Mac may go through: its Wi-Fi, adb over Wi-Fi, a proxy between. */
@@ -20,6 +20,7 @@ const SWITCHES: readonly string[] = [
   'increase_contrast',
   'reduce_transparency',
   'animations',
+  'voiceover',
   'airplane',
   'wifi',
   'mobile_data',
@@ -66,6 +67,7 @@ export const PERSON_REASONS: readonly (readonly [RegExp, string])[] = [
     'A simulator cannot take text messages.',
   ],
   [/^Android has no reduce_transparency switch/, 'Android has no Reduce Transparency setting.'],
+  [/^this device has no TalkBack installed/, 'TalkBack is not installed on this device.'],
   [
     /^this tool sets no thermal state on Android/,
     'Android has no thermal state to set. Only an iPhone has one.',
@@ -79,6 +81,10 @@ export const PERSON_REASONS: readonly (readonly [RegExp, string])[] = [
     'Only an emulator takes a fingerprint from here. On a phone, use your own finger.',
   ],
   [/^an iPhone has no \w+ switch/, "This can't be changed on an iPhone from here."],
+  [
+    /^an iPhone's \w+ is read here and set by a person/,
+    'Change this on the iPhone, in Settings, Accessibility.',
+  ],
   [/^an iPhone folds only/, 'An iPhone does not fold.'],
   [/^an iPhone's language is set on the phone/, "Set an iPhone's language on the phone itself."],
   [
@@ -202,11 +208,15 @@ export function conditionSends(
       });
     },
 
-    deviceLocation: async (m: ViewerControl<'deviceLocation'>) =>
-      tell('device', {
-        ...(await call('device', 'set_device', placed(given(m)))).answer,
-        conditions: [location()],
-      }),
+    /** A place, its clearing, or a route a person picked, which is read from a copy for the time of the op. */
+    deviceLocation: async (m: ViewerControl<'deviceLocation'>) => {
+      const args = given(m);
+      const set = (value: string) => call('device', 'set_device', { name: 'location', value });
+      const { answer } = await (typeof args.route === 'string'
+        ? withRouteKept(args.route, set)
+        : call('device', 'set_device', placed(args)));
+      tell('device', { ...answer, conditions: [location()] });
+    },
 
     /** Put Back All: what `set_device restore` puts back, a location among them, and what it leaves to a process still running. */
     deviceRestore: async () => {

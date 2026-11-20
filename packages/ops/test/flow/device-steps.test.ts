@@ -211,6 +211,43 @@ describe('screenshot, visual and setting steps', () => {
     expect(held.dark_mode).toBe('off');
   });
 
+  it('runs no flow under a screen reader this tool left on, but one that turns it itself', async () => {
+    const held: Record<string, string> = { voiceover: 'off' };
+    settingsOf(held);
+    const call = callerOf(context());
+    const on = await call('set_device', { name: 'voiceover', value: 'on' });
+    expect(on.text).toContain('run_flow refuses a flow that does not set voiceover itself');
+    const plain = flowFile('assert text="Ana sayfa"');
+    const e = await refusal(flowsFor(context()).replay(plain));
+    expect(e.message).toMatch(/^voiceover is on, as set_device left it/);
+    // the flow that says what it wants of the reader runs, and once that has turned it off the plain one runs again
+    expect(
+      (
+        await flowsFor(context()).replay(
+          flowFile('setting voiceover off\nassert text="Ana sayfa"', 'b.flow'),
+        )
+      ).passed,
+    ).toBe(true);
+    expect((await flowsFor(context()).replay(plain)).passed).toBe(true);
+  });
+
+  it('plays a route a setting line names beside its flow, and records one as that line', async () => {
+    vi.spyOn(process, 'cwd').mockReturnValue(dir);
+    const gpx = join(dir, 'flows', 'walk.gpx');
+    const file = flowFile('setting location walk.gpx');
+    writeFileSync(
+      gpx,
+      '<gpx><rte><rtept lat="41" lon="29"/><rtept lat="41.1" lon="29"/></rte></gpx>',
+    );
+    expect((await flowsFor(context()).replay(file)).passed).toBe(true);
+    expect(device.calls.find((c) => c.name === 'setLocation')?.args).toEqual([41, 29]);
+    const call = callerOf(context());
+    const { text } = await recorded(call, () =>
+      call('set_device', { name: 'location', value: gpx }),
+    );
+    expect(text).toBe(`app dev.app\n\nsetting location ${gpx}\n`);
+  });
+
   it('records a fold as its step, by the pose asked for', async () => {
     settingsOf({ fold: 'default (now open)' });
     const call = callerOf(context());

@@ -17,12 +17,13 @@ const IN_A_SIMULATOR = [
 ];
 
 const SDK_FLAGS = {
-  // SimHID, SimPresents and SimEnergy run on the Mac, SimAX and SimOpen inside the simulator
+  // SimHID, SimPresents and SimEnergy run on the Mac, SimAX, SimOpen and SimAccess inside the simulator
   SimHID: ['clang', '-fobjc-arc', '-framework', 'Foundation', '-framework', 'IOKit'],
   SimPresents: ['clang', '-fobjc-arc', '-framework', 'Foundation'],
   SimEnergy: ['clang'],
   SimAX: [...IN_A_SIMULATOR, '-framework', 'CoreGraphics'],
   SimOpen: IN_A_SIMULATOR,
+  SimAccess: IN_A_SIMULATOR,
   // libraries, injected into a simulator app when it is launched
   SimProbe: [
     '--sdk',

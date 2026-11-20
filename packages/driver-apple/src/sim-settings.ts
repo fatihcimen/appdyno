@@ -1,14 +1,18 @@
-import { ORIENTATIONS, type DeviceSettings, type SettingName } from '@appdyno/core';
+import { colorFilterOf, ORIENTATIONS, type DeviceSettings, type SettingName } from '@appdyno/core';
 import { DeviceError } from '@appdyno/protocol';
 import type { RunnerTurn } from './device.js';
 import { macProxy } from './network.js';
 import { SimulatorCertificates } from './sim-certificate.js';
 import { SIM_CANNOT } from './sim-events.js';
 import { SimulatorFold } from './sim-fold.js';
+import { helperBinary } from './simhelper.js';
 import type { Simctl } from './simctl.js';
 import { appLanguage, heldSize, holdAppLanguage, on, textSize } from './manage.js';
 
 const TRANSPARENCY = ['com.apple.Accessibility', 'EnhancedBackgroundContrastEnabled'];
+/** Seen on iOS 27.2: a tap of appdyno's on a button under VoiceOver only selected it. */
+const SIM_READER =
+  "VoiceOver takes every touch now, appdyno's too: a tap selects, a double tap acts";
 
 const KEYBOARD = 'com.apple.keyboard.preferences';
 const PREDICTIVE = 'com.apple.keyboard.predictive';
@@ -63,6 +67,16 @@ export class SimulatorSettings implements DeviceSettings {
   private ui = async (...words: string[]) =>
     (await this.simctl.exec(['ui', this.udid, ...words])).trim();
   private spawn = (...words: string[]) => this.simctl.exec(['spawn', this.udid, ...words]);
+  /** VoiceOver or a colour filter, as a helper inside the simulator reads it after any change; an iOS without its call refuses. */
+  private sight = async (...words: string[]) => {
+    const said = await this.spawn(await helperBinary('SimAccess'), ...words).catch((e: unknown) => {
+      const lacks = e instanceof Error && /this iOS has no \w+/.exec(e.message)?.[0];
+      throw lacks
+        ? new DeviceError('UNSUPPORTED', `${lacks}: ${words[0] ?? ''} cannot be set on it`)
+        : e;
+    });
+    return said.trim();
+  };
 
   async get(name: SettingName, app?: string): Promise<string> {
     switch (name) {
@@ -86,6 +100,9 @@ export class SimulatorSettings implements DeviceSettings {
         const v = await this.spawn('defaults', 'read', ...TRANSPARENCY).catch(() => '0');
         return v.trim() === '1' ? 'on' : 'off';
       }
+      case 'voiceover':
+      case 'color_filter':
+        return this.sight(name);
       case 'locale':
         if (app) return appLanguage(this.udid, app);
         return (await this.spawn('defaults', 'read', '-g', 'AppleLocale').catch(() => '')).trim();
@@ -188,6 +205,11 @@ export class SimulatorSettings implements DeviceSettings {
         return "the whole simulator: app for one app's launches";
       case 'proxy':
         throw new DeviceError('UNSUPPORTED', await this.followsMac());
+      case 'voiceover':
+        return (await this.sight(name, on(value, 'on', 'off'))) === 'on' ? SIM_READER : undefined;
+      case 'color_filter':
+        await this.sight(name, colorFilterOf(value));
+        return;
       case 'fold':
         return this.fold.set(value);
       case 'autocorrect':

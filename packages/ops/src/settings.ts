@@ -17,6 +17,7 @@ import { askLanguage } from './power.js';
 import { mediaRestored } from './media.js';
 import { capturingApp } from './network-capture.js';
 import { SettingOut } from './schemas.js';
+import { routeNow, stopRoute } from './route.js';
 import { isOneShot, oneShot, ONE_SHOT } from './setting-events.js';
 import type { Session } from './session.js';
 import { definePart, DESTRUCTIVE, reply, ToolError } from './tool.js';
@@ -83,6 +84,9 @@ const forget = (s: Session, name: string) =>
     const { [name]: _, ...rest } = now;
     return Object.keys(rest).length > 0 ? rest : undefined;
   });
+
+/** Said once, as the screen reader comes on, beside what the device says a touch now means: a flow's taps would too. */
+const READER_ON = 'run_flow refuses a flow that does not set voiceover itself';
 
 /** When a change goes back: a command line's stays for the next command, as each command is a process. */
 export const whenBack = (s: Session) =>
@@ -198,15 +202,17 @@ const REAL_PLACE = 'the real one';
 /** A place as an answer says it. */
 export const placeOf = (lat: number, lon: number) => `${lat.toFixed(6)}, ${lon.toFixed(6)}`;
 
-export function fixLocation(s: Session, lat: number, lon: number) {
+/** A place fixed, as `here` says it: a route's first point, or the place itself. Any route that plays stops first. */
+export function fixLocation(s: Session, lat: number, lon: number, here = placeOf(lat, lon)) {
   return s.conditions.run(async () => {
+    stopRoute(s);
     conditions.update(s.device.serial, (now = {}) =>
       now[LOCATION] ? now : { ...now, [LOCATION]: { was: REAL_PLACE, owner: s.owner } },
     );
     await s.device.setLocation(lat, lon);
     conditions.update(s.device.serial, (now = {}) => {
       const held = now[LOCATION];
-      return held ? { ...now, [LOCATION]: { ...held, now: placeOf(lat, lon) } } : now;
+      return held ? { ...now, [LOCATION]: { ...held, now: here } } : now;
     });
   });
 }
@@ -216,11 +222,13 @@ export function locationNow(s: Session) {
   const held = conditions.read(s.device.serial)?.[LOCATION];
   if (!held)
     return 'location: the real one: none is fixed here, and a device does not tell where it is';
-  return `location: ${held.now ?? 'fixed, at a place not kept'}; none puts back the real one`;
+  const route = routeNow(s);
+  return `location: ${held.now ?? 'fixed, at a place not kept'}${route ? `, ${route}` : ''}; none puts back the real one`;
 }
 
 export function endLocation(s: Session) {
   return s.conditions.run(async () => {
+    stopRoute(s);
     await s.device.clearLocation();
     forget(s, LOCATION);
   });
@@ -236,6 +244,7 @@ async function putBack(
   c: { was: string; app?: string | undefined; now?: string | undefined },
 ) {
   if (name === LOCATION) {
+    stopRoute(s);
     await s.device.clearLocation();
     forget(s, name);
     return undefined;
@@ -345,7 +354,7 @@ export function settingOps(ctx: ServerContext, { clean }: Answers) {
             .string()
             .max(500)
             .describe(
-              'Switch: on, off; text_size: Android 1.3, iOS extra-large; locale: tr-TR; network: slow, full; thermal: serious; proxy: host:port, none; certificate: a CA file, appdyno, none; battery: 0-100; fold: closed, half, open. One-shot: biometric (match, nomatch, enroll), call (number; end number), sms (value; title: number), keychain (reset), memory_warning (Android: trim level), shake.',
+              'Switch: on, off; color_filter: grayscale, protanopia, deuteranopia, tritanopia, none; text_size: Android 1.3, iOS extra-large; locale: tr-TR; network: slow, full; thermal: serious; proxy: host:port, none; certificate: a CA file, appdyno, none; battery: 0-100; fold: closed, half, open. One-shot: biometric (match, nomatch, enroll), call (number; end number), sms (value; title: number), keychain (reset), memory_warning (Android: trim level), shake.',
             )
             .optional(),
           title: z.string().max(200).optional(),
@@ -389,7 +398,9 @@ export function settingOps(ctx: ServerContext, { clean }: Answers) {
           const t = clean(`${name} reads ${reads}, as before: nothing changed`);
           return reply(t, { done: t, value: reads, reads: { [name]: reads } });
         }
-        const t = [`${name}: ${value}`, also].filter(Boolean).join('; ');
+        const t = [`${name}: ${value}`, also, name === 'voiceover' && reads === 'on' && READER_ON]
+          .filter(Boolean)
+          .join('; ');
         return reply(t, { done: t, value, changed: { [name]: value }, reads: { [name]: reads } });
       },
     }),

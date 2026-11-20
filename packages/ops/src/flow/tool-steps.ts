@@ -2,6 +2,7 @@ import { basename, extname } from 'node:path';
 import { safeName } from '@appdyno/core';
 import { type FlowStep, type Mask, maskText, VALUELESS_SETTINGS } from '@appdyno/flows';
 import { keptCaDir } from '../certificate.js';
+import { keptRouteDir } from '../route.js';
 import { SCROLLER_SWIPES } from '../perf/shared.js';
 import { HIDE_KEYBOARD } from '../touch.js';
 import { DEFAULT_TOLERANCE } from '../visual.js';
@@ -140,6 +141,11 @@ const OPS: Record<string, ToStep> = {
     // a CA a person picked in a window was read from a copy that is gone: a replay has no file to name
     if (a.name === 'certificate' && value?.startsWith(keptCaDir()))
       return unrecorded('set_device certificate of a file picked in the window');
+    // a route is a setting's file, as a photo is
+    if (a.name === 'location' && value?.toLowerCase().endsWith('.gpx'))
+      return value.startsWith(keptRouteDir())
+        ? unrecorded('set_device location of a route picked in the window')
+        : stepOf('setting', {}, { name: 'location', value });
     if (a.name === 'location') {
       const [lat, lon] = (value ?? '').split(',').map(Number);
       return value === 'none'

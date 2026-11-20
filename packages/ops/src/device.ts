@@ -18,6 +18,7 @@ import type { ServerContext } from './context.js';
 import { DeviceOut, DevicesOut, ActionOut, DoneOut } from './schemas.js';
 import { deviceNamed } from './device-names.js';
 import { isPoolName, waitingFor } from './pool.js';
+import { playRoute, readRoute } from './route.js';
 import { endLocation, fixLocation, locationNow, placeOf, turning } from './settings.js';
 import type { Session } from './session.js';
 import { Read } from './step-schemas.js';
@@ -46,6 +47,33 @@ const holderOf = (h: NonNullable<ReturnType<ServerContext['heldBy']>>) => ({
   since: h.since,
   ...(h.lastCall && { lastCall: h.lastCall }),
 });
+
+/** An answer that is what was done. */
+const said = (done: string) => reply(done, { done });
+
+/**
+ * A route's first point fixed now, as any place is, and the rest played at their times while this process lives: a
+ * command line's ends with its command, so it fixes the first point alone and says so.
+ */
+async function fixRoute(s: Session, file: string) {
+  const { name, points, timed } = readRoute(file);
+  const [first] = points;
+  const last = points.at(-1);
+  if (!first || !last) throw new ToolError(`${file}: no point`, 'INVALID_ARGUMENT');
+  const route = `route ${name}, ${points.length} points`;
+  const alone = `${placeOf(first.lat, first.lon)}, the first point of ${route}`;
+  await fixLocation(s, first.lat, first.lon, s.owner ? route : alone);
+  const from = `from ${placeOf(first.lat, first.lon)}`;
+  if (!s.owner)
+    return `location: ${alone}: a command line ends with its command, so it plays no route; a server, a flow or a library does`;
+  playRoute(s, points, (p, still) =>
+    s.conditions.run(async () => {
+      if (still()) await s.device.setLocation(p.lat, p.lon);
+    }),
+  );
+  const pace = timed ? '' : ', a point a second, as the file gives no times';
+  return `location: ${route} over ${Math.round(last.at / 1000)} s${pace}, ${from} to ${placeOf(last.lat, last.lon)}; it stops at none, restore or the session's end`;
+}
 
 export function deviceOps(ctx: ServerContext, { info, changing, afterChange }: Answers) {
   return [
@@ -222,26 +250,24 @@ export function deviceOps(ctx: ServerContext, { info, changing, afterChange }: A
           lat: z.number().min(-90).max(90).optional(),
           lon: z.number().min(-180).max(180).optional(),
           clear: z.boolean().optional(),
+          route: z.string().max(1_000).optional(),
         })
         .strict(),
       output: DoneOut,
       annotations: ACT,
-      run: async ({ lat, lon, clear }) => {
+      run: async ({ lat, lon, clear, route }) => {
         const s = await ctx.session();
-        if (!clear && lat === undefined && lon === undefined) {
-          const done = locationNow(s);
-          return reply(done, { done });
-        }
+        if (route !== undefined) return said(await fixRoute(s, route));
+        if (!clear && lat === undefined && lon === undefined) return said(locationNow(s));
         if (clear) {
           await endLocation(s);
-          return reply('the location is the real one', { done: 'the location is the real one' });
+          return said('the location is the real one');
         }
         if (lat === undefined || lon === undefined)
           throw new ToolError('give lat and lon, or clear: true', 'INVALID_ARGUMENT');
         // written down as a condition: it ends with the session, and at restore
         await fixLocation(s, lat, lon);
-        const done = `location: ${placeOf(lat, lon)}`;
-        return reply(done, { done });
+        return said(`location: ${placeOf(lat, lon)}`);
       },
     }),
   ];

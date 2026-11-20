@@ -46,7 +46,7 @@ export const setDevice = ({
           .max(2_000)
           .optional()
           .describe(
-            `orientation: ${turn.input.shape.orientation.unwrap().options.join(', ')}; location: lat,lon, none; clipboard: its text. ${String(setting.input.shape.value.unwrap().description)}`,
+            `orientation: ${turn.input.shape.orientation.unwrap().options.join(', ')}; location: lat,lon, a .gpx route, none; clipboard: its text. ${String(setting.input.shape.value.unwrap().description)}`,
           ),
         ...setting.input.omit({ name: true, value: true }).shape,
         read: turn.input.shape.read,
@@ -65,10 +65,11 @@ export const setDevice = ({
           // no value reads what this tool fixed, as a device does not tell its location back
           if (value === undefined) return [place, a];
           if (value === 'none') return [place, { ...a, clear: true }];
+          if (/\.gpx$/i.test(value)) return [place, { ...a, route: value }];
           const at = PLACE.exec(value);
           if (!at)
             throw new ToolError(
-              'location takes value lat,lon, as 41.01,28.98, or none',
+              'location takes value lat,lon, as 41.01,28.98, a .gpx file, or none',
               'INVALID_ARGUMENT',
               CHANGE_HINT,
               false,

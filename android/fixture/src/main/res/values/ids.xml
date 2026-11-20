@@ -31,6 +31,7 @@
     <item name="load" type="id" />
     <item name="loaded" type="id" />
     <item name="ask_permission" type="id" />
+    <item name="location_now" type="id" />
     <item name="slow_input" type="id" />
     <item name="web" type="id" />
     <item name="url_input" type="id" />

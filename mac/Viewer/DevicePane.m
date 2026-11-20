@@ -244,12 +244,28 @@ static const double kBetween = 10, kHeadingGap = 18;
   NSString *number = [row.field.stringValue stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceCharacterSet];
   if (row.kind == MVRowBiometric)
     [self send:@"deviceSet" args:@{@"name": @"biometric", @"value": what} asked:@{@"name": row.name, @"value": what} saying:MVWord([NSString stringWithFormat:@"Sending %@", sender.title])];
+  else if (row.kind == MVRowLocation && [what isEqual:@"route"])
+    [self pickRoute];
   else if (row.kind == MVRowLocation)
     [self send:@"deviceLocation" args:@{@"clear": @YES} asked:@{@"name": row.name, @"value": @"clear"} saying:MVWord(@"Setting the location")];
   else if (row.kind == MVRowCall)
     [self call:number end:[what isEqual:@"end"]];
   else
     [self message];
+}
+
+/// A GPX route a person picks, played on the device at its own times until it is cleared or put back.
+- (void)pickRoute {
+  // a panel takes the keyboard, which a window kept behind never does
+  if (MVPlaceIsBehind()) return MVOpenOutside(@"route panel");
+  NSOpenPanel *panel = [NSOpenPanel openPanel];
+  panel.canChooseDirectories = NO;
+  panel.message = MVWord(@"Choose a route, as a GPX file");
+  [panel beginSheetModalForWindow:self.window
+                completionHandler:^(NSModalResponse answer) {
+                  if (answer == NSModalResponseOK)
+                    [self send:@"deviceLocation" args:@{@"route": panel.URL.path} asked:@{@"name": @"location"} saying:MVWord(@"Setting the location")];
+                }];
 }
 
 /// A place by its latitude and longitude, as a map writes them.

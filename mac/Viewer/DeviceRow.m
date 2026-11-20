@@ -19,6 +19,8 @@ static const struct {
     {"increase_contrast", "Increase Contrast", MVRowSwitch, NULL},
     {"reduce_transparency", "Reduce Transparency", MVRowSwitch, NULL},
     {"animations", "Animations", MVRowSwitch, NULL},
+    {"voiceover", "Screen Reader", MVRowSwitch, NULL},
+    {"color_filter", "Color Filter", MVRowChoice, NULL},
     {"network", "Network Speed", MVRowChoice, "Network"},
     {"wifi", "Wi-Fi", MVRowSwitch, NULL},
     {"mobile_data", "Mobile Data", MVRowSwitch, NULL},
@@ -44,6 +46,8 @@ static NSArray<NSArray<NSString *> *> *choicesOf(NSString *name, BOOL android) {
   if ([name isEqual:@"network"]) return @[@[@"full", @"Full Speed"], @[@"slow", @"Slow (EDGE)"]];
   if ([name isEqual:@"fold"]) return @[@[@"open", @"Unfolded"], @[@"closed", @"Folded"]];
   if ([name isEqual:@"thermal"]) return @[@[@"nominal", @"Nominal"], @[@"fair", @"Fair"], @[@"serious", @"Serious"], @[@"critical", @"Critical"]];
+  if ([name isEqual:@"color_filter"])
+    return @[@[@"none", @"None"], @[@"grayscale", @"Grayscale"], @[@"protanopia", @"Protanopia"], @[@"deuteranopia", @"Deuteranopia"], @[@"tritanopia", @"Tritanopia"]];
   if (android) {
     NSMutableArray *scales = [NSMutableArray arrayWithObject:@[@"default", @"Default"]];
     for (NSString *scale in @[@"0.85", @"1.0", @"1.15", @"1.3", @"1.5", @"1.8", @"2.0"]) [scales addObject:@[scale, scalePercent(scale)]];
@@ -168,6 +172,7 @@ static NSTextField *plated(NSTextField *field, double wide, NSMutableArray<NSVie
     _field = plated(MVSendField(named, hint, _title, target, @selector(typed:)), kControlWide, views, controls);
   } else if (_kind == MVRowLocation) {
     _field = plated(MVSendField(named, @"41.0082, 28.9784", @"Latitude, longitude", target, @selector(typed:)), 0, views, controls);
+    button(@"Route…", @"route");
     button(@"Clear", @"clear");
   } else if (_kind == MVRowBiometric) {
     button(@"Match", @"match");

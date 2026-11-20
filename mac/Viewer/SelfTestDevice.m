@@ -96,6 +96,11 @@ void MVCheckDevice(void) {
   [sent removeAllObjects];
   [pane set:@"location" to:@"north"];
   MVCheck(@"device: what is no place is refused here, and nothing goes", sent.count == 0 && !pane.answer.waiting && [pane.answer.said isEqual:MVWord(@"Give a latitude and a longitude, such as 41.0082, 28.9784")], pane.answer.said);
+  [window pokeClick:@"location:route"];
+  MVPump(0.1);
+  MVCheck(@"device: Route… asks for a GPX file, by a panel that a window kept behind does not open", sent.count == 0 && [MVLastOpened() isEqual:@"route panel"], MVLastOpened());
+  NSPopUpButton *filters = (NSPopUpButton *)MVFindControl(window.nsWindow.contentView, @"condition:color_filter");
+  MVCheck(@"device: the screen reader has a row, and a colour filter a choice of the five", [pane shown:@"voiceover"] != nil && filters.numberOfItems == 5 && [filters.itemArray[2].representedObject isEqual:@"protanopia"], [pane shown:@"voiceover"]);
   [window pokeClick:@"deviceBack"];
   MVPump(0.2);
   MVCheck(@"device: Put Back All sends restore, by a real click", [sent.lastObject[@"name"] isEqual:@"deviceRestore"], sent.description);

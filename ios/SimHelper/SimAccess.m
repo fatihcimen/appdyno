@@ -1,0 +1,79 @@
+// A program run inside one simulator, for what a person who does not see the screen turns on in Settings and no simctl
+// command reaches: VoiceOver, which only its own call starts, and a colour filter. It prints what each reads after any
+// change. Private API, found at run time: an iOS without it says so. Usage: SimAccess voiceover|color_filter [value]
+#import <Foundation/Foundation.h>
+#include <dlfcn.h>
+
+/// The colour filters' category, and each filter's number in it, as Settings' Color Filters list them.
+static const int kColorCategory = 1;
+static const struct {
+  const char *name;
+  int type;
+} kFilters[] = {{"grayscale", 1}, {"protanopia", 2}, {"deuteranopia", 4}, {"tritanopia", 8}};
+
+static void *found(void *library, const char *name) {
+  void *symbol = library ? dlsym(library, name) : NULL;
+  if (!symbol) {
+    fprintf(stderr, "this iOS has no %s\n", name);
+    exit(3);
+  }
+  return symbol;
+}
+
+static int voiceOver(const char *value) {
+  void *ax = dlopen("/usr/lib/libAccessibility.dylib", RTLD_NOW);
+  Boolean (*enabled)(void) = found(ax, "_AXSVoiceOverTouchEnabled");
+  if (value) {
+    // the gestures notice VoiceOver shows the first time would cover the app under test: an iOS without the call shows it
+    void (*read)(Boolean) = dlsym(ax, "_AXSVoiceOverTouchSetUserHasReadNoHomeButtonGestureDescription");
+    void (*set)(Boolean) = found(ax, "_AXSVoiceOverTouchSetEnabled");
+    BOOL on = !strcmp(value, "on");
+    if (on && read) read(true);
+    set(on);
+    [NSThread sleepForTimeInterval:0.5];
+  }
+  printf("%s\n", enabled() ? "on" : "off");
+  return 0;
+}
+
+static int colorFilter(const char *value) {
+  void *ma = dlopen("/System/Library/Frameworks/MediaAccessibility.framework/MediaAccessibility", RTLD_NOW);
+  Boolean (*enabled)(int) = found(ma, "MADisplayFilterPrefGetCategoryEnabled");
+  int (*typeOf)(int) = found(ma, "MADisplayFilterPrefGetType");
+  if (value) {
+    void (*enable)(int, Boolean) = found(ma, "MADisplayFilterPrefSetCategoryEnabled");
+    void (*setType)(int, int) = found(ma, "MADisplayFilterPrefSetType");
+    int type = 0;
+    for (size_t i = 0; i < sizeof kFilters / sizeof kFilters[0]; i++)
+      if (!strcmp(value, kFilters[i].name)) type = kFilters[i].type;
+    if (!type && strcmp(value, "none")) {
+      fprintf(stderr, "color_filter: none, grayscale, protanopia, deuteranopia, tritanopia, not %s\n", value);
+      return 2;
+    }
+    if (type) setType(kColorCategory, type);
+    enable(kColorCategory, type != 0);
+    [NSThread sleepForTimeInterval:0.3];
+  }
+  if (!enabled(kColorCategory)) {
+    printf("none\n");
+    return 0;
+  }
+  int type = typeOf(kColorCategory);
+  for (size_t i = 0; i < sizeof kFilters / sizeof kFilters[0]; i++)
+    if (kFilters[i].type == type) {
+      printf("%s\n", kFilters[i].name);
+      return 0;
+    }
+  printf("filter %d\n", type);
+  return 0;
+}
+
+int main(int argc, char **argv) {
+  @autoreleasepool {
+    if (argc < 2 || argc > 3) return 2;
+    const char *value = argc == 3 ? argv[2] : NULL;
+    if (!strcmp(argv[1], "voiceover")) return voiceOver(value);
+    if (!strcmp(argv[1], "color_filter")) return colorFilter(value);
+    return 2;
+  }
+}

@@ -2,11 +2,13 @@ import Combine
 import CoreLocation
 import SwiftUI
 
-/// Asks for the location: the system alert is the springboard's, over the app.
+/// Asks for the location: the system alert is the springboard's, over the app. Once it is allowed, where the device
+/// says it is, as each fix comes.
 struct PermissionScreen: View {
     final class Asker: NSObject, ObservableObject, CLLocationManagerDelegate {
         let manager = CLLocationManager()
         @Published var status = "?"
+        @Published var place = "no location"
         override init() {
             super.init()
             manager.delegate = self
@@ -19,6 +21,11 @@ struct PermissionScreen: View {
             default: status = "Not asked"
             }
         }
+
+        func locationManager(_: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
+            guard let at = locations.last?.coordinate else { return }
+            place = String(format: "%.4f, %.4f", at.latitude, at.longitude)
+        }
     }
 
     @StateObject private var asker = Asker()
@@ -28,8 +35,10 @@ struct PermissionScreen: View {
             Button("Request location") { asker.manager.requestWhenInUseAuthorization() }
                 .accessibilityIdentifier("ask_location")
             Text(asker.status).accessibilityIdentifier("permission_status")
+            Text(asker.place).accessibilityIdentifier("location_now")
             Spacer()
         }
         .padding()
+        .onAppear { asker.manager.startUpdatingLocation() }
     }
 }

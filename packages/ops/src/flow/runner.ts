@@ -34,6 +34,7 @@ import { requestsFrom } from '../network-check.js';
 import { failedSince } from '../network-watch.js';
 import { mockLine, opCall, REPLAY_WAIT_MS, SHOTS_DIR, type StepPlace } from './op-call.js';
 import { freshen } from './fresh.js';
+import { readerAsTheFlowSays } from './reader.js';
 import { auditWithin, checkedHere, checkHere } from './own-checks.js';
 import { prepared, preparedCommand, type PreparePlace } from './prepare.js';
 import { cleanupLine, loadRecording } from './shared.js';
@@ -334,6 +335,7 @@ export function flowRunner(
       );
     const at = placeOf(ctx, s, flow, file, o);
     validate(flow, at);
+    await readerAsTheFlowSays(s, flow, at.platform);
     if (stepsInOrder(flow, 1, at.platform).some((st) => st.action === 'request'))
       at.after = await requestsFrom(s);
     let values: Record<string, string>;

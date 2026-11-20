@@ -71,6 +71,7 @@ export { perfLaunchOp } from './perf/launch.js';
 export { perfScrollOp } from './perf/scroll.js';
 export { keyName } from './step-schemas.js';
 export { conditions, readCondition } from './settings.js';
+export { withRouteKept } from './route.js';
 export { byOwnProxy, captures, takesRules, wayOf, type Capture } from './network-capture.js';
 export { ruleId, ruleLine, ruleStep, ruleSwitched, unreadRules } from './network-rules.js';
 export { detailLines, wentWrong } from './network-answer.js';

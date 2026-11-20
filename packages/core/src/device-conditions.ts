@@ -16,7 +16,31 @@ export const SETTINGS = [
   'mobile_data',
   'fold',
   'thermal',
+  // the screen reader: VoiceOver, TalkBack on Android
+  'voiceover',
+  'color_filter',
 ] as const;
+
+/** A colour filter by the sight it is made for, as iOS names it: Android's colour correction takes the same. */
+export const COLOR_FILTERS = [
+  'none',
+  'grayscale',
+  'protanopia',
+  'deuteranopia',
+  'tritanopia',
+] as const;
+export type ColorFilter = (typeof COLOR_FILTERS)[number];
+
+/** A colour filter as `set_device` takes it, or refused with the names it takes. */
+export function colorFilterOf(value: string): ColorFilter {
+  const filter = COLOR_FILTERS.find((f) => f === value);
+  if (!filter)
+    throw new DeviceError(
+      'INVALID_ARGUMENT',
+      `color_filter: ${COLOR_FILTERS.join(', ')}, not ${value}`,
+    );
+  return filter;
+}
 
 /**
  * What the tool changes only on its way to something asked, written down and put back as the rest: an emulator's PIN,

@@ -75,6 +75,14 @@ const pairs = (words: unknown) =>
   );
 
 /** One step as the op it runs through. */
+/** A setting's value; a route's file is found beside the flow that names it, as its other files are. */
+const routeFile = (st: FlowStep, at: StepPlace) => {
+  const value = st.args.value as string | undefined;
+  return st.args.name === 'location' && value?.toLowerCase().endsWith('.gpx')
+    ? resolve(dirname(st.file ?? at.file), value)
+    : value;
+};
+
 export function opCall(st: FlowStep, at: StepPlace): [string, Record<string, unknown>] {
   const a = st.args;
   const target = {
@@ -193,7 +201,10 @@ export function opCall(st: FlowStep, at: StepPlace): [string, Record<string, unk
       // photos into the gallery are a setting of a flow, and a transfer of the tools
       return a.name === 'media'
         ? ['transfer_files', { action: 'media', path: a.value, ...defined({ app: a.app }) }]
-        : ['set_device', defined({ name: a.name, value: a.value, app: a.app, title: a.title })];
+        : [
+            'set_device',
+            defined({ name: a.name, value: routeFile(st, at), app: a.app, title: a.title }),
+          ];
     case 'mock': {
       // added to the rules there, and taken out when the run of its file ends
       if (a.request !== undefined)

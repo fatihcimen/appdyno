@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -172,6 +172,23 @@ describe("a window's Device pane", () => {
     });
     expect(await sends.end()).toEqual([]);
     expect(device.calls.filter((c) => c.name === 'clearLocation')).toHaveLength(2);
+  });
+
+  it('plays a route a person picked anywhere, from a copy kept only for the time of the op', async () => {
+    const { device } = deviceWith({});
+    const { sends, said, rowOf } = paneOn(device);
+    const picked = join(state, 'walk.gpx');
+    writeFileSync(
+      picked,
+      '<gpx><rte><rtept lat="41" lon="29"/><rtept lat="41.1" lon="29"/></rte></gpx>',
+    );
+    await said('deviceList');
+    const set = await said('deviceLocation', { args: { route: picked } });
+    expect(set.text).toMatch(/^Location: route walk\.gpx, 2 points over 1 s/);
+    expect(rowOf(set, 'location')).toEqual({ name: 'location', changed: true });
+    expect(device.calls.find((c) => c.name === 'setLocation')?.args).toEqual([41, 29]);
+    expect(readdirSync(join(state, 'routes'))).toEqual([]);
+    expect(await sends.end()).toEqual([]);
   });
 
   it("on a phone, keeps to itself what could cut the hub's link to it", async () => {
