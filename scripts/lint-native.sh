@@ -82,7 +82,7 @@ compiles text-scan "${macos[@]}" mac/TextScan/TextScan.m
 compiles sim-hid clang -fobjc-arc ios/SimHelper/SimHID.m
 compiles sim-presents clang -fobjc-arc ios/SimHelper/SimPresents.m
 compiles sim-energy clang ios/SimHelper/SimEnergy.m
-compiles sim-helpers "${simulator[@]}" ios/SimHelper/{SimAX,SimOpen,SimProbe,NetProbe,ViewProbe}.m
+compiles sim-helpers "${simulator[@]}" ios/SimHelper/{SimAX,SimOpen,SimAccess,SimProbe,NetProbe,ViewProbe}.m
 
 found=0
 analyzed() { # xcrun's words…, then one file
@@ -98,7 +98,7 @@ for f in "${viewer_test[@]}" mac/App/Menu.m mac/TextScan/TextScan.m; do analyzed
 analyzed clang -fobjc-arc ios/SimHelper/SimHID.m
 analyzed clang -fobjc-arc ios/SimHelper/SimPresents.m
 analyzed clang ios/SimHelper/SimEnergy.m
-for f in ios/SimHelper/{SimAX,SimOpen,SimProbe,NetProbe,ViewProbe}.m; do analyzed "${simulator[@]}" "$f"; done
+for f in ios/SimHelper/{SimAX,SimOpen,SimAccess,SimProbe,NetProbe,ViewProbe}.m; do analyzed "${simulator[@]}" "$f"; done
 check analyzer test "$found" = 0
 
 exit $failed
