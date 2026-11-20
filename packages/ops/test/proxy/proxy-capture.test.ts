@@ -73,7 +73,7 @@ describe("capture_network by appdyno's proxy", () => {
     );
     // what has an app trust that CA is named where it is said
     expect(started.text).toContain(
-      '), which set_device certificate appdyno puts on the device; else',
+      '), which set_device certificate appdyno puts on the device, or says how; else',
     );
     expect(proxySetting).toMatch(/^127\.0\.0\.1:\d+$/);
     const port = Number(proxySetting.split(':')[1]);

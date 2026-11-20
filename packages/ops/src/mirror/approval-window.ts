@@ -101,7 +101,7 @@ export const askInApp =
       throw new ToolError(
         `${parts.name} on ${parts.device} waits for the person in appdyno's window, where its question stands ${Math.round((asked.until - Date.now()) / 1000)} s more: nothing was done yet`,
         'PERMISSION_REQUIRED',
-        'once they answer it there, make this call again, which takes that answer',
+        'once they answer it there, make again the call that asked it, which takes that answer',
       );
     } finally {
       if (!left) {

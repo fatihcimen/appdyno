@@ -64,7 +64,7 @@ export function ownProxyStarted(
   const where = byPerson
     ? `appdyno's proxy listens on ${String(there)}: set this device's Wi-Fi proxy to it, which appdyno cannot`
     : `traffic goes through appdyno's proxy at 127.0.0.1:${port}, none before, put back at stop${there ? `; it listens on ${there} too` : ''}`;
-  return `${where}. HTTPS is read whole where the app trusts the capture's CA, ${String(h.caName)} (${String(h.ca)}), which set_device certificate appdyno puts on the device; else by its host from its second connection, where the app's refusal said so; one that refuses silently fails each time`;
+  return `${where}. HTTPS is read whole where the app trusts the capture's CA, ${String(h.caName)} (${String(h.ca)}), which set_device certificate appdyno puts on the device, or says how; else by its host from its second connection, where the app's refusal said so; one that refuses silently fails each time`;
 }
 
 const read = async (h: NetworkHandle): Promise<NetworkAnswer> => {

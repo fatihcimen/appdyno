@@ -145,9 +145,17 @@ describe.each(REVISIONS)('the Mac app asks where the client cannot, on %s', (rev
       const first = await call(client, 'manage_app', { action: 'clear' });
       expect(first.code).toBe('PERMISSION_REQUIRED');
       expect(first.text).toMatch(
-        /^PERMISSION_REQUIRED: manage_app clear on Fake Phone \(asked\) waits for the person in appdyno's window, where its question stands 1\d\d s more: nothing was done yet\nhint: once they answer it there, make this call again, which takes that answer; or a person allows it ahead/,
+        /^PERMISSION_REQUIRED: manage_app clear on Fake Phone \(asked\) waits for the person in appdyno's window, where its question stands 1\d\d s more: nothing was done yet\nhint: once they answer it there, make again the call that asked it, which takes that answer; or a person allows it ahead/,
       );
       const q = must(approvalQuestion(serial), 'the question');
+      // asked by a step, it names the step's call, not the steps before it, which went
+      const steps = await call(client, 'run_steps', {
+        steps: [{ tool: 'read_screen' }, { tool: 'manage_app', action: 'clear' }],
+      });
+      expect(steps.text).toMatch(
+        /\n2\. manage_app failed, the rest were not run: manage_app clear on .* waits for the person in appdyno's window/,
+      );
+      expect(must(approvalQuestion(serial), 'the question').id).toBe(q.id);
       approvalAnswer(serial, q.id, true);
       expect((await call(client, 'manage_app', { action: 'clear' })).error).toBe(false);
     });
