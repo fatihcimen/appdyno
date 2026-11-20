@@ -33,7 +33,7 @@ pnpm build          # puts them in the package; `pnpm pack` fails without them
 
 ## Building from a checkout
 
-`scripts/install.sh` builds your checkout and installs the `appdyno` command from it. Run it again after a change.
+`scripts/install.sh` builds your checkout and installs the `appdyno` command from it, in npm's global prefix, or in the folder `APPDYNO_PREFIX` names. Run it again after a change.
 
 ```sh
 sh scripts/install.sh      # builds the agent and the packages, packs appdyno and installs it

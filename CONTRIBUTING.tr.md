@@ -33,7 +33,7 @@ pnpm build          # ikisini pakete koyar; onlar yoksa `pnpm pack` başarısız
 
 ## Kaynak koddan derlemek
 
-`scripts/install.sh` kaynak kodunuzu derler ve `appdyno` komutunu ondan kurar. Bir değişiklikten sonra yeniden çalıştırın.
+`scripts/install.sh` kaynak kodunuzu derler ve `appdyno` komutunu ondan, npm'in global prefix'ine ya da `APPDYNO_PREFIX`'in adlandırdığı klasöre kurar. Bir değişiklikten sonra yeniden çalıştırın.
 
 ```sh
 sh scripts/install.sh      # ajanı ve paketleri derler, appdyno'yu paketleyip kurar

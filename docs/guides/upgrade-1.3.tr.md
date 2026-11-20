@@ -27,7 +27,7 @@ Bir aracın onayını kaydeden istemci onu aracın adıyla kaydetti; bu yüzden 
 }
 ```
 
-Yalnızca bazı araçlara izin vermek için her birini yeni adıyla, `mcp__appdyno__read_screen` ve `mcp__appdyno__tap_screen` gibi yazın ve eskileri çıkarın. Her araç için bir kez soran bir istemci, her yeni adın ilk çağrısında yeniden sorar. Sunucunun neyi yapabileceğini bir istemcinin onayları değil, `--allow-` bayrakları söyler: bkz. [Sunucu seçenekleri](../reference/cli.tr.md#sunucu-seçenekleri).
+Yalnızca bazı araçlara izin vermek için her birini yeni adıyla, `mcp__appdyno__read_screen` ve `mcp__appdyno__tap_screen` gibi yazın ve eskileri çıkarın. Her araç için bir kez soran bir istemci, her yeni adın ilk çağrısında yeniden sorar. Sunucunun neyi yapabileceğini bir istemcinin onayları değil, `--allow-` seçenekleri söyler: bkz. [Sunucu seçenekleri](../reference/cli.tr.md#sunucu-seçenekleri).
 
 ## Komutlar
 
@@ -43,7 +43,7 @@ Bir aracın komutu, tirelerle yazılmış adıdır; eylemi ve bir listeden söyl
 | `appdyno terminate-app`                  | `appdyno manage-app stop`                                    |
 | `appdyno flow run a.flow`                | `appdyno run-flow run a.flow`                                |
 
-`appdyno test`, `perf compare|why|reference|baseline|budget|functions|prune`, `perf dashboard|survey|comment`, `push setup`, `mirror`, `hub`, `timeline`, `flight`, `devices`, `doctor`, `install` ve `update` sözcüklerini korur. `appdyno <command> --help` bir komutun bayraklarını listeler; [Komut satırı](../reference/cli.tr.md) hepsini verir.
+`appdyno test`, `perf compare|why|reference|baseline|budget|functions|prune`, `perf dashboard|survey|comment`, `push setup`, `mirror`, `hub`, `timeline`, `flight`, `devices`, `doctor`, `install` ve `update` sözcüklerini korur. `appdyno <command> --help` bir komutun seçeneklerini listeler; [Komut satırı](../reference/cli.tr.md) hepsini verir.
 
 ## Tek çağrıdaki adımlar
 

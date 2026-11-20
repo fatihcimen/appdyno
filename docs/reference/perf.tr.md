@@ -364,7 +364,7 @@ Sayfa bunu en üstünde söyler: insanlara gönderilir.
 
 - Ekran, video olarak. Üstü boyanmaz: ekranda ne varsa dosyadadır, bir parola alanının noktaları da dahil.
 - Uygulamanın log satırları; listelenen gizli değerler ve kimlik bilgisine benzeyen her şey gizlenmiş olarak. Bu gizleme kalıplara göre yapılır, bu yüzden bir satırdaki bir kişinin adı ya da bir adres kalır. Göndermeden önce onları okuyun.
-- Method, host ve yola göre istekler. Bir token'ın taşındığı sorgu yok, gövde de yok: bu araç hiçbirini tutmaz. Bir yol bir kimlik taşıyabilir. `--full-urls` ya da `APPDYNO_FULL_URLS=1` sorguyu tutar; içindeki bir kimlik bilgisi yine gizlenir. Bu, aracı başlatan kişinin bayrağıdır, bir ajanın geçebileceği bir argüman değil.
+- Method, host ve yola göre istekler. Bir token'ın taşındığı sorgu yok, gövde de yok: bu araç hiçbirini tutmaz. Bir yol bir kimlik taşıyabilir. `--full-urls` ya da `APPDYNO_FULL_URLS=1` sorguyu tutar; içindeki bir kimlik bilgisi yine gizlenir. Bu, aracı başlatan kişinin seçeneğidir, bir ajanın geçebileceği bir argüman değil.
 - Adlarıyla adımlar: yazılan hiçbir metin yok.
 
 Sayfanın tek betiğine hash'iyle izin verilir, bu yüzden bir log satırı ne tutarsa tutsun sayfadaki ikinci bir betik çalışmaz: Chrome'da denendi. Video base64 olarak içeri girer ve o betik onu bir blob'a okur. Chrome bir MP4'ü, bir simulator'ın QuickTime dosyasını ve bir iPhone'un HEVC'sini böyle oynattı ve istenen ana gitti. Safari denenmedi.

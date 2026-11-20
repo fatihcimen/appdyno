@@ -3,7 +3,7 @@
  * launch, a runner, a deep link, a crash, a flow's setup and teardown.
  */
 export const REPLACED_IN_TURKISH =
-  /\bana makine|\b(soğuk|sıcak|ılık) açılış|çalıştırıcı|derin bağlantı|\bçökme(ler| rapor)|kurulum ve temizlik/i;
+  /\bana makine|\b(soğuk|sıcak|ılık) açılış|çalıştırıcı|derin bağlantı|\bçökme(ler| rapor)|kurulum(,| ve| yok,) temizlik/i;
 
 /** The terms kept in English, as a Turkish word of the Mac app keeps one its English names. */
 export const KEPT_IN_ENGLISH = [

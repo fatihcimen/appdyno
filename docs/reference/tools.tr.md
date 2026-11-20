@@ -177,7 +177,7 @@ Bir istemci her oturumda araç listesinin tümünü okur. `--toolsets` ile ya da
 | `network`  | `capture_network`                                                                                                                                                                               | 2.323  |
 | `perf`     | `measure_performance`, `compare_performance`                                                                                                                                                    | 3.686  |
 
-Bir grup daha kısa bir listedir, bir izin değildir. Bir sunucunun ne yapabileceğini `--allow-` bayrakları söyler. [Komut satırı](cli.tr.md) ve [kütüphane](library.tr.md), ne listelenmiş olursa olsun her araca ulaşır; `run_steps` ise `run_steps` ve `run_flow` dışında her araca. Sunucunun yönergeleri her gruptan araçların adını anar; yalnızca `core` listeleyen bir istemci, elinde olmayan bir aracın adını okuyabilir.
+Bir grup daha kısa bir listedir, bir izin değildir. Bir sunucunun ne yapabileceğini `--allow-` seçenekleri söyler. [Komut satırı](cli.tr.md) ve [kütüphane](library.tr.md), ne listelenmiş olursa olsun her araca ulaşır; `run_steps` ise `run_steps` ve `run_flow` dışında her araca. Sunucunun yönergeleri her gruptan araçların adını anar; yalnızca `core` listeleyen bir istemci, elinde olmayan bir aracın adını okuyabilir.
 
 ## Bir işlem ne yanıtlar
 
@@ -388,7 +388,7 @@ Her değişiklik geri okunur: yanıt `changed`'i yalnızca cihaz sonra öncekind
 
 `set_device` `certificate`, bir uygulamanın HTTPS'i o CA'nın imzaladığı bir proxy üzerinden okunabilsin diye bir simulator'a ya da emulator'a bir CA sertifikası koyar: appdyno'nun kendi proxy'sininkini, `appdyno` olarak, yani çalışan `via: proxy` yakalamasının CA'sını; ya da bir kişinin çalıştırdığı bir proxy'ninkini, bir aracın okuduğu yerdeki ([aşağıda](#bir-araç-nereden-okur-nereye-yazar)) dosyasıyla, PEM ya da DER. Bir anahtar ya da birden fazla sertifika tutan, ya da tuttuğu sertifika bir CA'nın olmayan bir dosya reddedilir. `value` olmadan bu aracın cihaza koyduğu CA'yı okur, `none` da onu geri alır. Her şeyden önce cihaza CA'ya güvenip güvenmediğini sorar: bu aracın koyduğu ama cihazın artık güvenmediği bir CA, bir silmeden sonra olduğu gibi, yeniden sorulur ve yeniden konur.
 
-Her seferinde kişiye sorar; sertifikayı, başkasıysa onu vereni, SHA-256'sını ve geçerli olduğu günleri söyler, çünkü anahtarını elinde tutan, ona güvenen uygulamaların gönderdiklerini okuyabilir. Hiçbir bayrak onu önceden izinli kılmaz, soramayan bir istemci reddedilir, `--locked` ile başlatılmış bir sunucu da kimseye sormadan onu reddeder. Cihazın zaten güvendiği bir CA ne sorulur ne yazılır, ve asla geri alınmaz.
+Her seferinde kişiye sorar; sertifikayı, başkasıysa onu vereni, SHA-256'sını ve geçerli olduğu günleri söyler, çünkü anahtarını elinde tutan, ona güvenen uygulamaların gönderdiklerini okuyabilir. Hiçbir seçenek onu önceden izinli kılmaz, soramayan bir istemci reddedilir, `--locked` ile başlatılmış bir sunucu da kimseye sormadan onu reddeder. Cihazın zaten güvendiği bir CA ne sorulur ne yazılır, ve asla geri alınmaz.
 
 Önce SHA-256'sıyla yazılır ve yalnızca onunla, öteki koşullarla birlikte en yenisi önce geri alınır: `restore`'da, `none`'da ve oturumun sonunda, ölen bir sunucudan sonra da bir sonraki oturumun başında.
 
