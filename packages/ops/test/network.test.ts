@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { must, type NetworkSource } from '@appdyno/core';
 import { describe, expect, it } from 'vitest';
 import { ServerContext } from '../src/context.js';
+import { captures } from '../src/network-capture.js';
 import { harEntries } from '../src/network-har.js';
 import { DEFAULT_POLICY, redactLog } from '../src/policy.js';
 import { textOf } from '../src/tool.js';
@@ -137,13 +138,18 @@ describe('a proxy export', () => {
 
 describe('a packet trace that has ended by itself', () => {
   /** A device whose trace runs until `ended` says when it ended, and holds one row. */
-  const traced = (ended: () => number | undefined) => {
+  const traced = (ended: () => number | undefined, probe = false) => {
     process.env.APPDYNO_STATE_DIR = mkdtempSync(join(tmpdir(), 'appdyno-state-'));
     const device = new FakeDevice();
     const way = { starts: 0, stops: 0 };
     const network: NetworkSource = {
-      paths: () => Promise.resolve([{ via: 'packets', sees: 'packets by port' }]),
-      start: () => Promise.resolve({ via: 'packets', n: ++way.starts }),
+      paths: () =>
+        Promise.resolve([
+          { via: 'packets', sees: 'packets by port' },
+          ...(probe ? [{ via: 'probe' as const, sees: "the app's own requests" }] : []),
+        ]),
+      start: (via) => Promise.resolve({ via, n: ++way.starts }),
+      ...(probe && { control: () => undefined }),
       read: () => Promise.resolve({ entries: [] }),
       stop: () => {
         way.stops++;
@@ -167,8 +173,21 @@ describe('a packet trace that has ended by itself', () => {
     );
     const op = must(checkedOps(ctx).capture_network, 'capture_network');
     const start = () => op.handler(op.input.parse({ action: 'start', via: 'packets' }));
-    return { device, way, start };
+    return { device, way, start, op };
   };
+
+  it('is read and ended by a throttle, which goes on by the probe and says what it saw', async () => {
+    const { device, way, start, op } = traced(() => Date.parse('2026-11-18T22:35:23.000Z'), true);
+    await start();
+    const r = await op.handler(op.input.parse({ action: 'throttle', throttle: '3g' }));
+    const text = textOf(r.blocks);
+    expect(text).toContain(
+      `the last capture on ${device.serial}, by packets, ended on its own at 2026-11-18T22:35:23.000Z:\n`,
+    );
+    expect(text).toContain('TCP port 443');
+    expect(way).toEqual({ starts: 2, stops: 1 });
+    expect(captures.read(device.serial)).toMatchObject({ via: 'probe', throttle: '3g' });
+  });
 
   it('is read and ended by the next start, which says what it saw', async () => {
     const { device, way, start } = traced(() => Date.parse('2026-11-18T22:35:23.000Z'));

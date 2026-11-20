@@ -609,7 +609,7 @@ Ekranı okuyan her yanıt, üstündeki bir sistem uyarısını böyle adlandır�
 
 ## Simulator'da ağ
 
-Simulator'da `capture_network` probe üzerinden çalışır. `paths` her yolun bu cihazda neyi gördüğünü ya da neden reddedildiğini söyler: `proxy`, `proxy` ile verilen host:port'ta sizin çalıştırdığınız bir proxy üzerinden; `probe`, simulator'da; Android'de ise `bytes` ve Android 14'ten itibaren `packets`, ikisi de gövdesiz.
+Simulator'da `capture_network` probe üzerinden çalışır. `paths` her yolun bu cihazda neyi gördüğünü ya da neden reddedildiğini söyler: `proxy`, `proxy` ile verilen host:port'ta sizin çalıştırdığınız bir proxy üzerinden; `probe`, simulator'da; Android'de ise `bytes` ve Android 14'ten itibaren `packets`, ikisi de gövdesiz. Bir `packets` izi 10 dakika sonra kendiliğinden biter: ondan sonraki bir `start`, `mock` ya da `throttle` onu `stop`'un yapacağı gibi okur ve yanıtı ne zaman bittiğini ve ne gördüğünü söyler.
 
 ### Bir yakalama başlatmak
 

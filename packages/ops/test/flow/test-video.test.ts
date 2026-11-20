@@ -198,6 +198,22 @@ describe("a test run's videos", () => {
     expect(filming.read(device.serial)?.file).toBe('x.mp4');
   });
 
+  it('finishes a recording that ended by itself, as stop would, and films each go after it', async () => {
+    const old = join(dir, 'old.mp4');
+    filming.write(device.serial, {
+      handle: { file: old },
+      since: '2026-11-18T10:00:00Z',
+      file: old,
+      until: '2026-11-18T10:30:00Z',
+    });
+    const { record, lines } = await run({ video: 'always' });
+    expect(device.started).toHaveLength(2);
+    expect(record.contents.videos).toBe(2);
+    expect(lines).toContain(
+      `  the last recording on ${device.serial} ended on its own at 2026-11-18T10:30:00.000Z: ${old}`,
+    );
+  });
+
   it('refuses to film a measured run, whose numbers the recorder would be in', async () => {
     const e = await refusal(run({ video: 'on-failure', iterations: 3 }));
     expect(e.message).toContain('a measured flow is not recorded');

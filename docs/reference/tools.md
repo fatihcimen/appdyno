@@ -609,7 +609,7 @@ Every answer that reads the screen names a system alert over it so, an Android a
 
 ## Network on a simulator
 
-`capture_network` on a simulator works through the probe. `paths` says what each way sees on this device, or why it is refused: `proxy`, through a proxy you run at `proxy` host:port; `probe`, on a simulator; and on Android `bytes`, and `packets` from Android 14, both with no bodies.
+`capture_network` on a simulator works through the probe. `paths` says what each way sees on this device, or why it is refused: `proxy`, through a proxy you run at `proxy` host:port; `probe`, on a simulator; and on Android `bytes`, and `packets` from Android 14, both with no bodies. A `packets` trace ends by itself after 10 minutes: a `start`, `mock` or `throttle` after that reads it as `stop` would, and its answer says when it ended and what it saw.
 
 ### Starting a capture
 

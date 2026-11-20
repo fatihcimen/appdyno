@@ -2,6 +2,7 @@ import { existsSync } from 'node:fs';
 import { connect } from 'node:net';
 import {
   must,
+  noteInAnswer,
   reportProgress,
   unreadLog,
   type NetworkAnswer,
@@ -21,6 +22,7 @@ import {
   PROBE_IN_PROCESS,
   proxyNow,
   startOwnProxyCapture,
+  takesRules,
   VIA,
   type Capture,
 } from './network-capture.js';
@@ -115,6 +117,22 @@ async function endedOnItsOwn(
   return `the last capture on ${serial}, by ${now.via}, ended on its own${when}:\n${saw}`;
 }
 
+/**
+ * The capture a mock or a throttle starts from: one of a way that takes no rules that has ended by itself, a packet
+ * trace at its duration, is read and ended as `stop` would and said in the answer, as it holds the device no longer;
+ * one that runs is left to the probe's capture to refuse.
+ */
+async function apartFromRules(
+  s: Session,
+  now: Capture | undefined,
+  show: (c: Capture, end: NetworkAnswer) => Promise<ToolResult>,
+) {
+  if (!now || takesRules(now) || !now.handle) return now;
+  if ((await s.device.network?.endedAt?.(now.handle)) === undefined) return now;
+  noteInAnswer(await endedOnItsOwn(s, now, (end) => show(now, end)));
+  return undefined;
+}
+
 export function networkOps(ctx: ServerContext) {
   const answers = networkAnswers(ctx);
   const { clean, shownOf, detailOf, exportHar, answer, whole } = answers;
@@ -157,14 +175,17 @@ export function networkOps(ctx: ServerContext) {
           throw new ToolError('strict goes with start, mock or throttle', 'INVALID_ARGUMENT');
         if (action !== 'mock' && (from ?? unmatched ?? rule) !== undefined)
           throw new ToolError('from, unmatched and rule go with mock', 'INVALID_ARGUMENT');
-        if (action === 'mock' || action === 'throttle')
+        if (action === 'mock' || action === 'throttle') {
+          const { save: _, ...rest } = asked;
+          const left = await apartFromRules(s, now, (c, end) => answer(s, c, end, rest, c.via));
           return setting(
             s,
-            now,
+            left,
             target,
             { action, rules, add, rule, from, unmatched, strict, throttle },
             asked,
           );
+        }
         if (action === 'start') {
           if (!via) {
             const here = (await pathsOf(ctx, s)).filter((p) => p.sees).map((p) => p.via);

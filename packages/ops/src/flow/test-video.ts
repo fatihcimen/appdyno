@@ -1,6 +1,6 @@
 import { mkdirSync, rmdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
-import { endRecording, filming } from '../record.js';
+import { endRecording, filming, noRecordingRuns } from '../record.js';
 import type { Session } from '../session.js';
 import type { Attempt } from './test-attempt.js';
 
@@ -60,10 +60,13 @@ export function videosOf(mode: VideoMode | undefined, log: (line: string) => voi
     if (!mode || !VIDEO_MODES[mode] || ending) return undefined;
     const { serial, recorder } = s.device;
     const running = filming.read(serial);
-    if (running) {
+    // one that ended by itself is finished as `stop` would, and holds the recorder no longer
+    const ended = running && (await noRecordingRuns(s).catch(() => undefined));
+    if (running && !ended) {
       say(`  no video on ${serial}: a recording has run on it since ${running.since}`);
       return undefined;
     }
+    if (ended) say(`  ${ended}`);
     const file = join(dir, `video.${recorder.extension}`);
     const begun = (async () => {
       mkdirSync(dir, { recursive: true });
