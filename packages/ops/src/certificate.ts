@@ -112,7 +112,7 @@ function captureCa(serial: string) {
 async function trust(policy: Policy, s: Session, value: string) {
   checkLocked(policy, 'set_device certificate');
   const serial = s.device.serial;
-  const file = value === 'appdyno' ? captureCa(serial) : fileInside(value, keptCaDir());
+  const file = value === 'appdyno' ? captureCa(serial) : fileInside(policy, value, keptCaDir());
   const ca = readCa(file);
   const certs = certificatesOf(s);
   const cannot = await certs.cannot(file);

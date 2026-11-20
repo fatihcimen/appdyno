@@ -14,7 +14,15 @@ import {
 import { z } from 'zod';
 import { harEntries } from './network-har.js';
 import { closeOwnProxy, ownProxy, startOwnProxy } from './network-own.js';
-import { checkSentTo, ruleId, ruleLine, rulesOf, throttleOf, withRule } from './network-rules.js';
+import {
+  checkRules,
+  checkSentTo,
+  ruleId,
+  ruleLine,
+  rulesOf,
+  throttleOf,
+  withRule,
+} from './network-rules.js';
 import type { Policy } from './policy.js';
 import { DeviceError } from '@appdyno/protocol';
 import { Handle } from './schemas.js';
@@ -278,7 +286,7 @@ export async function setRules(
   rule?: string,
 ) {
   // refused before anything starts, where a line is no rule or sends requests where it may not
-  rulesOf(lines);
+  checkRules(policy, lines);
   checkSentTo(policy, lines);
   const given = lines.map(ruleLine);
   // a rule named is one a running capture holds: none is started to look for it

@@ -14,6 +14,7 @@ import {
 } from '@appdyno/core';
 import { z } from 'zod';
 import type { Answers } from './answers.js';
+import type { Policy } from './policy.js';
 import type { ServerContext } from './context.js';
 import { DeviceOut, DevicesOut, ActionOut, DoneOut } from './schemas.js';
 import { waitingFor } from './pool.js';
@@ -54,8 +55,8 @@ const said = (done: string) => reply(done, { done });
  * A route's first point fixed now, as any place is, and the rest played at their times while this process lives: a
  * command line's ends with its command, so it fixes the first point alone and says so.
  */
-async function fixRoute(s: Session, file: string) {
-  const { name, points, timed } = readRoute(file);
+async function fixRoute(s: Session, policy: Policy, file: string) {
+  const { name, points, timed } = readRoute(policy, file);
   const [first] = points;
   const last = points.at(-1);
   if (!first || !last) throw new ToolError(`${file}: no point`, 'INVALID_ARGUMENT');
@@ -253,7 +254,7 @@ export function deviceOps(ctx: ServerContext, { info, changing, afterChange }: A
       annotations: ACT,
       run: async ({ lat, lon, clear, route }) => {
         const s = await ctx.session();
-        if (route !== undefined) return said(await fixRoute(s, route));
+        if (route !== undefined) return said(await fixRoute(s, ctx.policy, route));
         if (!clear && lat === undefined && lon === undefined) return said(locationNow(s));
         if (clear) {
           await endLocation(s);

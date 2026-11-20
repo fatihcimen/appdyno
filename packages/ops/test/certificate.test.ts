@@ -18,7 +18,7 @@ import { linkedClient } from '@appdyno/testing/calls.js';
 import { keepCa, keptCaDir } from '../src/certificate.js';
 import { toolStep } from '../src/flow/tool-steps.js';
 import { captures } from '../src/network-capture.js';
-import { rulesOf } from '../src/network-rules.js';
+import { checkRules } from '../src/network-rules.js';
 import { sessionCa } from '../src/proxy/tls.js';
 import { conditions, DEFAULT_POLICY, ServerContext, type Policy } from '../src/index.js';
 
@@ -179,7 +179,7 @@ describe('set_device certificate', () => {
   it('refuses a file outside its folder, a key with it, two certificates, and one that is no CA', async () => {
     const d = await onDevice({ answer: 'accept' });
     const cases: [string, RegExp][] = [
-      [otherCa, /is outside the folder this server runs in/],
+      [otherCa, /is outside the folders this server reads and writes in/],
       ['with-key.pem', /holds a private key: give the certificate alone/],
       ['two.pem', /holds more than one certificate/],
       ['leaf.pem', /is no CA's certificate/],
@@ -254,12 +254,14 @@ describe('set_device certificate', () => {
     expect(d.done).toEqual(['add true']);
     await d.cert('none');
     // a path outside both, and a link from the kept folder out of it, stay refused
-    expect((await d.cert(otherCa)).text).toMatch(/is outside the folder this server runs in/);
+    expect((await d.cert(otherCa)).text).toMatch(/is outside the folders this server reads/);
     const link = join(keptCaDir(), 'out.pem');
     symlinkSync(otherCa, link);
-    expect((await d.cert(link)).text).toMatch(/is outside the folder this server runs in/);
-    // what answers a rule is read from the server's folder alone: another capture's kept file is not one
-    expect(() => rulesOf([`"a.test/x" body=@${kept}`])).toThrow(/is outside the folder/);
+    expect((await d.cert(link)).text).toMatch(/is in appdyno's own state folder/);
+    // what answers a rule is read where a tool reads: another capture's kept file is not one
+    expect(() => checkRules(DEFAULT_POLICY, [`"a.test/x" body=@${kept}`])).toThrow(
+      /is in appdyno's own state folder/,
+    );
     // a recording names no copy that is gone: a replay asks for the person's file again
     expect(toolStep('set_device')({ name: 'certificate', value: kept }, {})).toMatchObject({
       action: 'unrecorded',

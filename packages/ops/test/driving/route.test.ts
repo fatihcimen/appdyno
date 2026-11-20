@@ -116,6 +116,7 @@ describe('set_device location with a route', () => {
     const dir = mkdtempSync(join(tmpdir(), 'appdyno-cli-'));
     const { call } = await connect(d, {
       defaults: { storage: { remember: join(dir, 'cli.json') } },
+      policy: { writeDirs: [] },
     });
     const first = await call('set_device', {
       name: 'location',
@@ -129,7 +130,12 @@ describe('set_device location with a route', () => {
     writeFileSync(join(dir, 'away.gpx'), WALK);
     const away = await call('set_device', { name: 'location', value: join(dir, 'away.gpx') });
     expect(away.text).toMatch(
-      /^POLICY_DENIED: .*away\.gpx is outside the folder this server runs in/,
+      /^POLICY_DENIED: .*away\.gpx is outside the folders this server reads and writes in/,
     );
+    // a server started at the root of the disk reads no file of it
+    vi.spyOn(process, 'cwd').mockReturnValue('/');
+    const root = await call('set_device', { name: 'location', value: join(dir, 'away.gpx') });
+    expect(root.text).toMatch(/^POLICY_DENIED: .*away\.gpx is outside the folders/);
+    vi.restoreAllMocks();
   });
 });

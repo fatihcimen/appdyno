@@ -2,6 +2,7 @@ import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync } 
 import { basename, join } from 'node:path';
 import { assertLatLon, stateDir } from '@appdyno/core';
 import { fileInside } from './network-rules.js';
+import type { Policy } from './policy.js';
 import type { Session } from './session.js';
 import { ToolError } from './tool.js';
 
@@ -76,9 +77,9 @@ export function parseGpx(text: string, name = 'the file') {
   return { points, timed };
 }
 
-/** The route in a file the server may read: in the folder it runs in, or one a window kept. */
-export function readRoute(file: string) {
-  const real = fileInside(file, keptRouteDir());
+/** The route in a file the server may read: where a tool reads, or one a window kept. */
+export function readRoute(policy: Policy, file: string) {
+  const real = fileInside(policy, file, keptRouteDir());
   if (statSync(real).size > MAX_BYTES)
     throw new ToolError(`${file}: over ${MAX_BYTES / 1e6} MB`, 'INVALID_ARGUMENT');
   return { name: basename(real), ...parseGpx(readFileSync(real, 'utf8'), basename(real)) };
