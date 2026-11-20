@@ -21,8 +21,9 @@
 # reads it as slower. `perf why --inconclusive pass` would let it through, and `--inconclusive fail` exits 1 for it.
 #
 # An Android emulator needs a hypervisor, which GitHub's arm64 macOS runners do not give, and `macos-latest` is one of
-# those. For Android use an Intel macOS label or a Mac of your own, boot an AVD with `-gpu host` where this boots a
-# simulator, and install with `adb install`.
+# those. For Android run the job on `ubuntu-24.04`, whose x86-64 runner has KVM, as docs/reference/ci.md's "An Android
+# emulator on GitHub's Linux runner" sets one up, or on a Mac of your own with `-gpu host`: boot the AVD where this boots
+# a simulator, and install with `adb install`.
 #
 # The actions below are named by tag. This repository's own workflows name each by its commit, with the tag beside it,
 # so that a moved tag cannot change what runs: you may do the same.

@@ -168,13 +168,13 @@ time. A run goes to `<measurements dir>/runs/<app>/<scenario>/<device class>/`. 
 go in `.appdyno/perf/budgets.json`: a list of `{ "kind": "launch.ttid_ms", "max": 2000 }`, with `app`, `scenario`, `deviceClass`
 and `min` optional. `compare_performance` `budget` with `kind` and `max` or `min` writes one there, in place of a rule of the same kind and scope, and needs no run measured (`appdyno perf budget --app A --kind launch.ttid_ms --max 200`). A kind no measure keeps is refused, with the kinds of that name it may have meant. A kind none of the app's kept runs holds is kept all the same, and the answer says so and names the kinds they hold.
 
-| command                                                                                 | what it does                                                                                                    |
-| --------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| `appdyno measure-performance launch --app A --mode cold --repeats 6`                    | measures a run and keeps it                                                                                     |
-| `appdyno perf baseline --app A [--last 3]`                                              | adds the newest run, or runs, to the baseline, each once; exits 1 until it holds 3 runs and 5 samples of a kind |
-| `appdyno perf compare --app A [--format text\|json\|junit] [--inconclusive fail\|pass]` | exits 1 on a regression or a broken budget, and 3 on a change it could not decide                               |
-| `appdyno perf budget --app A`                                                           | checks the budgets only                                                                                         |
-| `appdyno perf why --app A`                                                              | does what `compare` does, and on a regression looks for its cause                                               |
+| command                                                                                 | what it does                                                                                                     |
+| --------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `appdyno measure-performance launch --app A --mode cold --repeats 6`                    | measures a run and keeps it                                                                                      |
+| `appdyno perf baseline --app A [--last 3]`                                              | adds the newest run, or runs, to the baseline, each once; exits 1 until it holds 3 runs and 5 samples of a kind  |
+| `appdyno perf compare --app A [--format text\|json\|junit] [--inconclusive fail\|pass]` | exits 1 on a regression or a broken budget, and 3 on a change it could not decide                                |
+| `appdyno perf budget --app A`                                                           | checks the budgets only, and exits 3, as `compare` does, for a flow whose unnamed steps moved since its baseline |
+| `appdyno perf why --app A`                                                              | does what `compare` does, and on a regression looks for its cause                                                |
 
 The tool `compare_performance` does what the last four do, its `action` naming which: `baseline`, `compare`, `budget` or `why`. Each of the last four takes `--scenario S` and `--device-class C`, as a run's folder names the device, to keep to one scenario or one kind of device, and `--last N` for the newest N runs, which `compare` pools; `perf baseline --replace` starts the baseline again from those runs. [Why it got worse](#why-it-got-worse) says what `perf why` runs.
 
