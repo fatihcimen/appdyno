@@ -516,7 +516,7 @@ Linux'ta appdyno yalnızca Android'i sürer; yalnızca bir Mac'in yaptığı şe
 | `appdyno hub`                                                                                                                                                                                                                                                                   | `the hub needs a Mac; this host is Linux`                                                      |
 | ağacında hiç sözcük olmayan bir ekranın, resminden okunan sözcükleri                                                                                                                                                                                                            | okuma neden hiç olmadığını söyler: `reading a picture's words needs a Mac; this host is Linux` |
 
-`list_devices` Android cihazlarını listeler ve sonunda iOS satırını bir kez söyler. Yalnızca pencerenin sorabileceği, istemcinin soramadığı bir soru, ekranı olmayan bir Mac'teki gibi reddedilir. Diğer araçlar bir Android cihazını bir Mac'te olduğu gibi alır.
+`list_devices` Android cihazlarını listeler ve sonunda iOS satırını bir kez söyler. Yalnızca pencerenin sorabileceği, istemcinin soramadığı bir soru, ekranı olmayan bir Mac'teki gibi reddedilir. Diğer araçlar bir Android cihazını bir Mac'te olduğu gibi alır. PATH üzerindeki `openssl`, `zip`'in `appdyno test share --zip`'i paketlediği gibi, appdyno'nun ağ proxy'sinin CA'sını yapar ve `set_device certificate`'ın bir emulator'a koyduğu bir CA'yı adlandırır: hiç olmayan bir host `install openssl` ile `UNSUPPORTED` olarak reddedilir.
 
 ## Push bildirimleri
 

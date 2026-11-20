@@ -516,7 +516,7 @@ On Linux appdyno drives Android alone, and what only a Mac does is refused `UNSU
 | `appdyno hub`                                                                                                                                                                                                                                                   | `the hub needs a Mac; this host is Linux`                                                  |
 | the words of a screen whose tree has none, read from its picture                                                                                                                                                                                                | the read says why it has none: `reading a picture's words needs a Mac; this host is Linux` |
 
-`list_devices` lists the Android devices and ends with the iOS line, once. A question for the person that only the window could ask, where the client cannot, is refused as on a Mac with no screen. The other tools take an Android device as they do on a Mac.
+`list_devices` lists the Android devices and ends with the iOS line, once. A question for the person that only the window could ask, where the client cannot, is refused as on a Mac with no screen. The other tools take an Android device as they do on a Mac. The `openssl` on the PATH makes the CA of appdyno's network proxy and names a CA `set_device certificate` puts on an emulator, as `zip` packs `appdyno test share --zip`: a host with none is refused `UNSUPPORTED`, with `install openssl`.
 
 ## Push notifications
 

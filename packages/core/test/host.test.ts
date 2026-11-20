@@ -17,6 +17,7 @@ import {
   needsMac,
   onMac,
   openPath,
+  openssl,
   studioSdk,
   userDir,
   type MacOnly,
@@ -64,6 +65,27 @@ const MAC_FOLDERS: Record<string, string> = {
 };
 
 describe('the host', () => {
+  it("runs the Mac's own openssl, elsewhere the one on the PATH, and says so where a host has none", async () => {
+    await onHost('linux', async () => {
+      const dir = mkdtempSync(join(tmpdir(), 'appdyno-openssl-'));
+      writeFileSync(join(dir, 'openssl'), '#!/bin/sh\necho "on the path: $*"\n', { mode: 0o755 });
+      vi.stubEnv('PATH', dir);
+      expect((await openssl(['version'])).stdout).toBe('on the path: version\n');
+      vi.stubEnv('PATH', mkdtempSync(join(tmpdir(), 'appdyno-none-')));
+      await expect(openssl(['version'])).rejects.toMatchObject({
+        code: 'UNSUPPORTED',
+        message: 'this host has no openssl to make or read a certificate with',
+        hint: 'install openssl',
+      });
+    });
+    vi.unstubAllEnvs();
+    await onHost('darwin', async () => {
+      vi.stubEnv('PATH', '');
+      expect((await openssl(['version'])).stdout).toMatch(/SSL/);
+    });
+    vi.unstubAllEnvs();
+  });
+
   it('on a Mac does all of it', async () => {
     await onHost('darwin', () => {
       expect(onMac()).toBe(true);

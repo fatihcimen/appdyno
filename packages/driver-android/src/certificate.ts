@@ -1,6 +1,6 @@
 import { X509Certificate } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { run, type DeviceCertificates } from '@appdyno/core';
+import { openssl, type DeviceCertificates } from '@appdyno/core';
 import { DeviceError } from '@appdyno/protocol';
 import { shq, type Adb } from './adb.js';
 
@@ -84,13 +84,7 @@ export class AndroidCertificates implements DeviceCertificates {
 
   async add(file: string) {
     const taken = await this.files();
-    const { stdout } = await run('/usr/bin/openssl', [
-      'x509',
-      '-subject_hash_old',
-      '-noout',
-      '-in',
-      file,
-    ]);
+    const { stdout } = await openssl(['x509', '-subject_hash_old', '-noout', '-in', file]);
     let name = '';
     for (let n = 0; !name || taken.has(name); n++) name = `${stdout.trim()}.${n}`;
     if (!NAME.test(name))

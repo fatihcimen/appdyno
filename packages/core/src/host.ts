@@ -2,6 +2,7 @@ import { spawn } from 'node:child_process';
 import { homedir } from 'node:os';
 import { isAbsolute, join } from 'node:path';
 import { DeviceError } from '@appdyno/protocol';
+import { run } from './run.js';
 
 /**
  * What this host is and can do, read here alone: a test fakes `process.platform` to be another host
@@ -52,6 +53,23 @@ export function userDir(kind: keyof typeof XDG) {
   if (onMac()) return join(homedir(), 'Library/Caches');
   const said = process.env[XDG[kind].name];
   return said && isAbsolute(said) ? said : join(homedir(), XDG[kind].home);
+}
+
+/**
+ * `openssl` with `args`, to its end: the Mac's own, and on another host the one on the PATH, as `zip` is; refused in
+ * words where the host has none.
+ */
+export async function openssl(args: string[], timeout = 30_000) {
+  try {
+    return await run(onMac() ? '/usr/bin/openssl' : 'openssl', args, { timeout });
+  } catch (e) {
+    if ((e as NodeJS.ErrnoException).code !== 'ENOENT') throw e;
+    throw new DeviceError(
+      'UNSUPPORTED',
+      'this host has no openssl to make or read a certificate with',
+      'install openssl',
+    );
+  }
 }
 
 /** Where Android Studio puts the SDK on this host. */

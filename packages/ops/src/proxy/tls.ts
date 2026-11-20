@@ -1,15 +1,10 @@
-import { execFile } from 'node:child_process';
 import { createHash, randomBytes, X509Certificate } from 'node:crypto';
 import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { isIP } from 'node:net';
 import { join } from 'node:path';
 import { createSecureContext, type SecureContext } from 'node:tls';
-import { promisify } from 'node:util';
+import { openssl } from '@appdyno/core';
 
-const run = promisify(execFile);
-
-/** On every Mac, and on a Linux host: Node issues no certificate of its own. */
-const OPENSSL = '/usr/bin/openssl';
 const DAYS = '7';
 const WEEK_MS = 7 * 86_400_000;
 /** A host's certificate starts this long before it is made: a phone whose clock trails this Mac's refuses one that starts after its now (a REDMI's trailed by 100-200 ms). */
@@ -78,7 +73,8 @@ export async function sessionCa(dir: string): Promise<SessionCa> {
   const at = (f: string) => join(home, f);
   const name = `appdyno session ${randomBytes(4).toString('hex')}`;
   writeFileSync(at('ca.cnf'), CA_CONFIG(name), { mode: 0o600 });
-  const ssl = (...args: string[]) => run(OPENSSL, args, { timeout: 30_000 });
+  // Node issues no certificate of its own
+  const ssl = (...args: string[]) => openssl(args);
   await ssl(
     'req',
     '-x509',
