@@ -379,6 +379,7 @@ class TreeCapture(private val automation: Automation) {
         // local fields of the node, no call to the app: what a screen reader reads as one unit, or skips
         if (!n.isImportantForAccessibility) f = f or Flags.NOT_IMPORTANT
         if (Build.VERSION.SDK_INT >= 28 && n.isScreenReaderFocusable) f = f or Flags.SCREEN_READER_FOCUSABLE
+        if (Build.VERSION.SDK_INT >= 28 && n.isHeading) f = f or Flags.HEADING
         val hint = n.hintText?.toString()
         // a field showing its hint reports the hint as its text: it has no text of its own
         val text = if (n.isShowingHintText) null else n.text?.toString()

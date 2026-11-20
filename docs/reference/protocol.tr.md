@@ -202,8 +202,9 @@ focused 8, enabled 16, checked 32, selected 64, editable 128, scrollable 256, pa
 
 `dark`, ekran kapalıyken true olur; bir ekran uyuklarken olduğu gibi uygulamanın pencereleri yine de listelenebilir. `moving`, bir pencere hâlâ yerine kayarken true olur; verilen yerler, pencerenin duracağı yerlerdir.
 
-Android 4096 bayrağını (erişilebilirlik için önemli değil: bir ekran okuyucu düğümü atlar) ve 8192'yi (bir
-ekran okuyucu düğümü çocuklarıyla birlikte tek bir birim olarak okur, Android 9+) ekler; ikisi de düğümün yerel alanlarıdır.
+Android 4096 bayrağını (erişilebilirlik için önemli değil: bir ekran okuyucu düğümü atlar), 8192'yi (bir
+ekran okuyucu düğümü çocuklarıyla birlikte tek bir birim olarak okur, Android 9+) ve 16384'ü (bir başlık, bir web
+sayfasının h1'den h6'ya başlıkları ve bir tablonun başlık hücresi gibi, Android 9+) ekler; hepsi düğümün yerel alanlarıdır.
 
 `truncated`, bir sınır (derinlik, düğüm, 8 s) ya da okunamayan bir düğüm dolaşmayı yarıda kestiğinde true'dur;
 `elapsedMs` ajanın kendi süresidir; `hash` yerleşim özetidir (uygulamanın ve sistem iletişim kutularının pencerelerindeki görünür

@@ -42,6 +42,7 @@ object Flags {
     const val LONG_CLICKABLE = 2048
     const val NOT_IMPORTANT = 4096
     const val SCREEN_READER_FOCUSABLE = 8192
+    const val HEADING = 16384
 }
 
 /**

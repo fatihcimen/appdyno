@@ -18,6 +18,8 @@ export const NODE_FLAGS = {
   notImportant: 4096,
   /** Android 9+: a screen reader reads it as one unit with its children. */
   screenReaderFocusable: 8192,
+  /** Android 9+: a heading, as a web page's h1 to h6. */
+  heading: 16384,
 } as const;
 
 const Rect = z.tuple([z.number(), z.number(), z.number(), z.number()]);

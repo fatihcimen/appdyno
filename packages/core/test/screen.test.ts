@@ -5,6 +5,7 @@ import {
   diffScreens,
   diffText,
   elementLine,
+  elementsOf,
   fold,
   personNeeded,
   refHash,
@@ -324,6 +325,12 @@ describe('wire tree to screen', () => {
     ).list[0];
     expect(bare).toMatchObject({ label: 'kahve' });
     expect(bare?.value).toBeUndefined();
+  });
+
+  it("carries Android's heading flag on an element, and none where it says nothing", () => {
+    const els = elementsOf(wireTree([{ t: 'Names', f: 1 | 16 | 16384 }, { t: 'Body' }]));
+    expect(els[1]).toMatchObject({ text: 'Names', heading: true });
+    expect(els[2]).not.toHaveProperty('heading');
   });
 
   it('lists what takes typing as a field, whatever its type is called', () => {

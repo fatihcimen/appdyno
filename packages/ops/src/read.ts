@@ -137,6 +137,7 @@ const RAW_FLAGS = [
   'editable',
   'password',
   'scrollable',
+  'heading',
 ] as const;
 
 /** An element as `read_screen raw` gives it: its words as cleaned as the list's, and no password field's text. */

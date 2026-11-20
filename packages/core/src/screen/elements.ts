@@ -33,6 +33,8 @@ export type UiElement = {
   notImportant?: boolean;
   /** Android: a screen reader reads it with its children as one unit; set only when true. */
   screenReaderFocusable?: boolean;
+  /** A heading, as a web page's h1 to h6 (Android 9+); set only when true. */
+  heading?: boolean;
   /** Android: a screen reader reads it before / after the element at this index (`a11y.read`'s hints). */
   traversalBefore?: number;
   traversalAfter?: number;
@@ -93,6 +95,7 @@ export function elementsOf(tree: Tree, traversal: Traversal[] = []): UiElement[]
       scrollable: has('scrollable'),
       ...(has('notImportant') && { notImportant: true }),
       ...(has('screenReaderFocusable') && { screenReaderFocusable: true }),
+      ...(has('heading') && { heading: true }),
       ...(parent !== undefined && { parent }),
       ...(win?.pkg && { pkg: win.pkg }),
       ...(win && systemUi(win) && { prompt: true }),
