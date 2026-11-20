@@ -156,7 +156,7 @@ it('keeps the tool catalog within its budget', async () => {
   await client.connect(b);
   const { tools } = await client.listTools();
   expect(tools).toHaveLength(Object.keys(opsFor(ctx)).length);
-  expect(JSON.stringify({ tools }).length).toBeLessThanOrEqual(28_319);
+  expect(JSON.stringify({ tools }).length).toBeLessThanOrEqual(28_313);
   expect(JSON.stringify(tools)).not.toMatch(
     /\$schema|taskSupport|"additionalProperties":false|"(minimum|maximum)":/,
   );
@@ -189,6 +189,23 @@ it('keeps the tool catalog within its budget', async () => {
     expect(JSON.stringify(t.inputSchema.properties?.device ?? null)).toMatch(
       /^(null|\{"type":"string"\})$/,
     );
+});
+
+it("says what a model got wrong by its words: appdyno's own proxy, a devices entry, a flight recorder's actions", () => {
+  const ops = opsFor(new ServerContext(DEFAULT_POLICY, []));
+  const said = (op: string) => ops[op]?.description ?? '';
+  expect(said('capture_network')).toContain("start (via proxy: appdyno's own or proxy host:port;");
+  expect(said('run_flow')).toContain('devices: on several at once, by serial or held name;');
+  expect(said('record_session')).toContain(
+    'flight: the last seconds, kept on a crash or stall; start, stop.',
+  );
+  const kind = ops.record_session?.input.toJSONSchema().properties?.kind as {
+    description?: string;
+  };
+  expect(kind.description).toContain('flight: write keeps them now');
+  // the instructions say it, and an action the app died under says it again
+  expect(said('read_logs')).not.toContain('An action the app died under');
+  expect(INSTRUCTIONS).toContain('an action its app died under already says what is known of why');
 });
 
 /** What each tool says of itself to a client, beside what the protocol assumes: reads only, may lose state, reaches out. */
@@ -290,11 +307,11 @@ it('has every tool in one group, and lists a group at the size it was measured',
     core: [13, 10_575],
     device: [4, 3_523],
     apps: [4, 3_753],
-    evidence: [4, 4_520],
-    network: [1, 2_317],
+    evidence: [4, 4_508],
+    network: [1, 2_323],
     perf: [2, 3_686],
   });
-  expect(await sizeOf(['core', 'network', 'perf'])).toEqual([16, 16_556]);
+  expect(await sizeOf(['core', 'network', 'perf'])).toEqual([16, 16_562]);
 });
 
 /** A page of the repository, as a reader is given it. */

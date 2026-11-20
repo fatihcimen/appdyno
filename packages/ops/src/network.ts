@@ -48,6 +48,8 @@ import { readInside } from './writes.js';
 
 const SEES_PROXY =
   "every HTTP request of an app that keeps the system proxy, through a proxy you run; HTTPS shows only its host unless the proxy decrypts it, with its own CA on the device (this tool installs none). Bodies: only in the proxy's export, only where it decrypted. Pinned apps and apps that set no proxy do not show";
+/** How a start takes appdyno's own proxy, which a model names as it would a host. */
+const OWN_PROXY = "leave proxy out for appdyno's own";
 /** The actions that take `strict`: each starts the probe's capture, or changes what it does. */
 const SETS: readonly string[] = ['start', 'mock', 'throttle'];
 /** The actions that change nothing on the device. */
@@ -144,7 +146,7 @@ export function networkOps(ctx: ServerContext) {
       name: 'capture_network',
       title: 'Network traffic',
       description:
-        "Capture an app's network traffic (HTTP), mock its answers, throttle it. paths: what each way sees here, or why not; start (via proxy: host:port or appdyno's own; probe: restarts the app; bodies; strict); read (id: one request whole; contains, method, status; har: a proxy's export; save: a .har); check: waits for a request, else the nearest; mock (rules; add; from: a file of answers; unmatched); throttle; stop. The whole device: set_device network. Returns requests, bounded; installs no certificate.",
+        "Capture an app's network traffic (HTTP), mock its answers, throttle it. paths: what each way sees here, or why not; start (via proxy: appdyno's own or proxy host:port; probe: restarts the app; bodies; strict); read (id: one request whole; contains, method, status; har: a proxy's export; save: a .har); check: waits for a request, else the nearest; mock (rules; add; from: a file of answers; unmatched); throttle; stop. The whole device: set_device network. Returns requests, bounded; installs no certificate.",
       input: NetworkIn,
       output: NetworkOut,
       // it stands between the app and the hosts it talks to
@@ -219,7 +221,7 @@ export function networkOps(ctx: ServerContext) {
                 'INVALID_ARGUMENT',
               );
             if (!/^[\w.-]+:\d+$/.test(want))
-              throw new ToolError(`proxy: host:port, not ${want}`, 'INVALID_ARGUMENT');
+              throw new ToolError(`proxy: host:port, not ${want}`, 'INVALID_ARGUMENT', OWN_PROXY);
             // a device left on a dead proxy has no network at all
             if (/^(127\.0\.0\.1|localhost):/.test(want) && !(await listening(want)))
               throw new ToolError(

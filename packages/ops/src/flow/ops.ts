@@ -147,7 +147,7 @@ export function flowOps(ctx: ServerContext, runner: FlowRunner) {
       name: 'run_flow',
       title: 'Record and replay a flow',
       description:
-        'Record your calls as a repeatable test, a .flow file replayed with no model: record, then stop to write it to file (save: later); run replays file (from: a step; iterations: per step for compare_performance); test: a file or folder to one verdict, report in to; devices: on several devices at once; export: Maestro YAML. params NAME=value: recorded, a value becomes ${NAME}; run fills it. One-off calls: run_steps. Returns the steps, times or verdict.',
+        'Record your calls as a repeatable test, a .flow file replayed with no model: record, then stop to write it to file (save: later); run replays file (from: a step; iterations: per step for compare_performance); test: a file or folder to one verdict, report in to; devices: on several at once, by serial or held name; export: Maestro YAML. params NAME=value: recorded, a value becomes ${NAME}; run fills it. One-off calls: run_steps. Returns the steps, times or verdict.',
       input: z
         .object({
           action: z.enum(['record', 'stop', 'save', 'run', 'test', 'export']),
@@ -162,7 +162,11 @@ export function flowOps(ctx: ServerContext, runner: FlowRunner) {
           retries: z.number().int().min(0).max(5).optional(),
           tags: z.array(z.string().max(100)).optional(),
           scenario: Scenario,
-          devices: z.array(z.string().max(64)).min(2).max(MOST_HELD).optional(),
+          devices: z
+            .array(z.string().max(64))
+            .min(2, 'two or more, each by its serial or the name use_device gave it')
+            .max(MOST_HELD)
+            .optional(),
         })
         .strict(),
       output: FlowOut,

@@ -186,7 +186,7 @@ export class Holdings {
     return new ToolError(
       `no device here is held as ${said}; held: ${this.list()}`,
       'NOT_FOUND',
-      'use_device holds a device, and as names it',
+      'list_devices gives the serials of those connected; use_device holds one, and as names it',
     );
   }
 

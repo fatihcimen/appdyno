@@ -214,7 +214,7 @@ describe("a tool's device", () => {
     const { call, opened } = await held(['A', 'B', 'C']);
     for (const device of ['D', 'pool:ios', 'c'])
       expect((await call('read_screen', { device })).text).toBe(
-        `NOT_FOUND: no device here is held as ${device}; held: ios: A (default); android: B\nhint: use_device holds a device, and as names it`,
+        `NOT_FOUND: no device here is held as ${device}; held: ios: A (default); android: B\nhint: list_devices gives the serials of those connected; use_device holds one, and as names it`,
       );
     expect(opened).toEqual(['A', 'B']);
   });

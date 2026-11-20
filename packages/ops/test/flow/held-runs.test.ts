@@ -4,7 +4,14 @@ import { join } from 'node:path';
 import { must, type DeviceProvider } from '@appdyno/core';
 import { RunRecord } from '@appdyno/flows';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { DEFAULT_POLICY, hiding, ServerContext, ToolError } from '../../src/index.js';
+import {
+  argumentsFor,
+  DEFAULT_POLICY,
+  hiding,
+  opsFor,
+  ServerContext,
+  ToolError,
+} from '../../src/index.js';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
 import { callerOf } from './harness.js';
 
@@ -165,6 +172,13 @@ describe('a flow on several held devices at once', () => {
       expect([e.code, e.message.includes(said)]).toEqual([code, true]);
     }
     expect([...devices.values()].map((d) => d.calls.length)).toEqual(before);
+  });
+
+  it('says what devices takes where a call gives one', () => {
+    const op = must(opsFor(new ServerContext(DEFAULT_POLICY, [])).run_flow, 'run_flow');
+    expect(() => argumentsFor(op, { action: 'run', file: 'a.flow', devices: ['ios'] })).toThrow(
+      /^devices: two or more, each by its serial or the name use_device gave it$/,
+    );
   });
 
   it('saves no baselines on several devices at once, as two would write one file', async () => {

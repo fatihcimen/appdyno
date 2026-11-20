@@ -67,6 +67,10 @@ describe("capture_network by appdyno's proxy", () => {
     expect(started.text).toMatch(
       /^traffic goes through appdyno's proxy at 127\.0\.0\.1:\d+, none before, put back at stop\. HTTPS is read whole where the app trusts the capture's CA, appdyno session [0-9a-f]{8} \(/,
     );
+    // what has an app trust that CA is named where it is said
+    expect(started.text).toContain(
+      '), which set_device certificate appdyno puts on the device; else',
+    );
     expect(proxySetting).toMatch(/^127\.0\.0\.1:\d+$/);
     const port = Number(proxySetting.split(':')[1]);
     const folder = String(captures.read(device.serial)?.handle?.dir);
@@ -182,6 +186,13 @@ describe("capture_network by appdyno's proxy", () => {
     expect((await callerOf(ctx)('capture_network', { action: 'paths' })).text).toMatch(
       /^proxy: .*Now: none\. With no proxy given, appdyno's own/m,
     );
+    // appdyno's own is the proxy left out, never one named so
+    await expect(
+      callerOf(ctx)('capture_network', { action: 'start', via: 'proxy', proxy: 'appdyno' }),
+    ).rejects.toMatchObject({
+      message: 'proxy: host:port, not appdyno',
+      hint: "leave proxy out for appdyno's own",
+    });
     // a device that could not be asked is no device without a proxy
     const settings = device.settings;
     device.settings = { ...settings, get: () => Promise.reject(new Error('adb: device offline')) };

@@ -8,7 +8,7 @@ export const readLogs = ({ logs, crashes }: Pick<Pieces, 'logs' | 'crashes'>) =>
     name: 'read_logs',
     title: 'Logs and crashes',
     description:
-      "Read the app's log, or with source crashes its crash, ANR and exit reports. Returns, for the log, its own lines (logcat on Android), newest last, secrets redacted; level, contains, limit (200). For crashes: a bounded summary and each report's file; limit (5), symbols. An action the app died under already says why: this is for more. Requests: capture_network.",
+      "Read the app's log, or with source crashes its crash, ANR and exit reports. Returns, for the log, its own lines (logcat on Android), newest last, secrets redacted; level, contains, limit (200). For crashes: a bounded summary and each report's file; limit (5), symbols. Requests: capture_network.",
     input: z
       .object({
         source: z.enum(['app', 'crashes']).default('app'),
@@ -69,12 +69,14 @@ export const recordSession = ({
     name: 'record_session',
     title: 'Video and report',
     description:
-      'Keep evidence. kind video: screen video, one per device; start, stop. report: a test report, index.html with steps, video, logs, crashes, measurements, secrets hidden; start, write, stop. timeline: start, the journey, stop: timeline.html, with video, touches, frames, requests, log and memory on one clock. flight: the last seconds, kept on a crash or stall. measure: start, run tests anywhere, stop: spans, crashes, app busy time; nothing on the device. To replay actions: run_flow. Returns the file.',
+      'Keep evidence. kind video: screen video, one per device; start, stop. report: a test report, index.html with steps, video, logs, crashes, measurements, secrets hidden; start, write, stop. timeline: start, the journey, stop: timeline.html of video, touches, frames, requests, log, memory on one clock. flight: the last seconds, kept on a crash or stall; start, stop. measure: start, run tests anywhere, stop: spans, crashes, app busy time; nothing on the device. To replay actions: run_flow. Returns the file.',
     input: z
       .object({
         kind: z
           .enum(['video', 'report', 'timeline', 'flight', 'measure', 'bug'])
-          .describe('bug: write, a problem report to read; nothing is sent'),
+          .describe(
+            'bug: write, a problem report to read; nothing is sent. flight: write keeps them now',
+          ),
         action: z.enum(['start', 'stop', 'write']),
         ...record.input.omit({ action: true }).shape,
         ...report.input.omit({ action: true }).shape,
