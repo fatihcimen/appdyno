@@ -78,7 +78,7 @@ async function bugReport(ctx: ServerContext) {
     '',
     '## Versions',
     `- appdyno ${version}, Node ${process.versions.node}`,
-    `- host: ${hostName()} ${release()} ${arch()}`,
+    `- host: ${hostName()} on ${arch()}, kernel ${release()}`,
     ...(ctx.openSession?.device.hello
       ? [`- agent ${ctx.openSession.device.hello.agentVersion}`]
       : []),
