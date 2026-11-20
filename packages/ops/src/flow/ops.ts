@@ -79,8 +79,9 @@ function saved(
   try {
     notes = saveRecording(held, path, overwrite);
   } catch (e) {
+    const n = held.state.steps.length;
     if (stopped && e instanceof ToolError)
-      e.message += `; the recording stopped, and its ${stepsOf(held.state.steps.length)} are kept: run_flow save writes them`;
+      e.message += `; the recording stopped, and its ${stepsOf(n)} ${n === 1 ? 'is kept: run_flow save writes it' : 'are kept: run_flow save writes them'}`;
     throw e;
   }
   keepRecording(held);

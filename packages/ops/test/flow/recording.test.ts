@@ -612,7 +612,7 @@ assert id=result check=text equals="Gönderildi"
       await call('press_key', { key: 'back' });
       const there = await refusal(call('run_flow', { action: 'stop', file }));
       expect(there.message).toMatch(
-        /exists: overwrite true replaces it; the recording stopped, and its 1 step are kept: run_flow save writes them$/,
+        /exists: overwrite true replaces it; the recording stopped, and its 1 step is kept: run_flow save writes it$/,
       );
       expect(
         (
