@@ -17,6 +17,7 @@ import type { ServerContext } from './context.js';
 import { shownByWaits } from './between.js';
 import { selectorOf } from './checks.js';
 import { renamedHint } from './renamed.js';
+import { whenBack } from './settings.js';
 import { ActionOut } from './schemas.js';
 import { LOOKS_ONLY, Read, showSelector, Step } from './step-schemas.js';
 import { hintWithScreen, type Steps } from './steps.js';
@@ -50,6 +51,10 @@ type Planned = (
 
 const answerText = (r: ToolResult) =>
   r.blocks.flatMap((b) => (b.type === 'text' ? [b.text] : [])).join('\n');
+
+/** A step's answer, with when what it changed goes back said once a call, by the first step that changed one. */
+const backOnce = (said: string, before: string[], back: string) =>
+  before.some((l) => l.includes(back)) ? said.replace(`; ${back}`, '') : said;
 
 /** What a tap on an icon of the home screen adds to its answer, once a call. */
 const LAUNCH_HINT =
@@ -149,6 +154,21 @@ async function devicesOf(ctx: ServerContext, plan: Planned[], first: string) {
   };
 }
 
+/** What run_steps takes: each step a tool's call, by its name. */
+const StepsIn = z
+  .object({
+    steps: z
+      .array(
+        z
+          .object({ tool: z.string({ error: "a tool's name, as tap_screen or type_text" }) })
+          .loose(),
+      )
+      .min(1)
+      .max(MAX_STEPS),
+    read: Read,
+  })
+  .strict();
+
 /** Several actions in one call, each a touch of the screen or another tool. */
 export function stepsOp(
   ctx: ServerContext,
@@ -160,19 +180,7 @@ export function stepsOp(
     name: 'run_steps',
     title: 'Run steps',
     description: `Run known actions as one call: at most ${MAX_STEPS}, each { tool: a tool's name, ...its arguments }, as { tool: tap_screen, selector: { text: OK } }; any tool but run_steps and run_flow. Stops at the first failure, saying which and why. Returns every answer, images too; a step reads the screen only with read on it, or last. As a test: run_flow.`,
-    input: z
-      .object({
-        steps: z
-          .array(
-            z
-              .object({ tool: z.string({ error: "a tool's name, as tap_screen or type_text" }) })
-              .loose(),
-          )
-          .min(1)
-          .max(MAX_STEPS),
-        read: Read,
-      })
-      .strict(),
+    input: StepsIn,
     output: ActionOut,
     // as far as the tools it runs reach
     annotations: beyond(ACT),
@@ -194,6 +202,8 @@ export function stepsOp(
       let seen = s.fresh?.foreground;
       const waits = shownByWaits(clean);
       let hinted = false;
+      /** The devices a step touched since a step last showed their screen. */
+      const unseen = new Set<string>();
       /** A step's answer, with what a tap on an icon of the home screen says once. */
       const told = (st: Step, said: string, fg: string | undefined) => {
         const home = st.action === 'tap' && !!fg && !!s.device.platformScreen.homeScreen?.(fg);
@@ -222,13 +232,22 @@ export function stepsOp(
             // an image asked for at a step is that step's evidence, even of a screen that has not changed
             if (name === 'take_screenshot') s.pictured();
             // a tool's screen is read as a touch's is: where its step says, or at the last as the call says
-            const reads = 'read' in p.op.input.shape && !p.ownRead;
+            const takesRead = 'read' in p.op.input.shape;
+            const reads = takesRead && !p.ownRead;
             const r = await p.op.handler(
               reads ? { ...p.args, read: last ? read : 'none' } : p.args,
             );
-            done.push(on.line(i, answerText(r)));
+            done.push(on.line(i, backOnce(answerText(r), done, whenBack(s))));
             images.push(...r.blocks.filter((b) => b.type === 'image'));
             front = (r.data as Partial<ActionOut>).foreground;
+            // a last step whose answer shows no screen, as a capture's check, is followed by the read the call asks
+            const shown = front !== undefined || r.blocks.some((b) => b.type === 'image');
+            if (last && !takesRead && !shown && read !== 'none' && unseen.has(s.device.serial)) {
+              const screen = await s.read().catch(() => undefined);
+              if (screen) done.push(left(s, screen, read));
+              front = screen?.foreground;
+            }
+            if (shown || last) unseen.delete(s.device.serial);
             continue;
           }
           const st = p.st;
@@ -283,6 +302,7 @@ export function stepsOp(
             if (x.screen && st.action === 'wait_for' && !st.gone)
               waits.passed(s.device.serial, targetOf(st), i + 1, x.screen);
             done.push(on.line(i, told(st, x.done, fg)));
+            if (!LOOKS_ONLY.has(st.action)) unseen.add(s.device.serial);
             continue;
           }
           let stepDone = '';
@@ -312,6 +332,7 @@ export function stepsOp(
           if (found && st.action === 'wait_for' && !st.gone)
             waits.passed(s.device.serial, targetOf(st), i + 1, found);
           done.push(on.line(i, told(st, answerText(r), fg)));
+          unseen.delete(s.device.serial);
           if (i === plan.length - 1) ending = r;
           front = r.data.foreground;
         } catch (e) {

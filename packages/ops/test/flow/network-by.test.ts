@@ -95,9 +95,17 @@ describe('who made what a capture holds, and what a window is told of the whole 
       call('capture_network', { action: 'read', after: 99 }),
     );
     expect(after.data.counts).toMatchObject({ total: 200, failed: 0 });
+    // a read by a part of an address says how many it found of how many there are
+    const sifted = (contains: string) =>
+      call('capture_network', { action: 'read', contains, limit: 5 }).then(
+        (r) => r.text.split('\n')[0],
+      );
+    expect(await sifted('none.test')).toMatch(/^0 of 0 that match, of 300 from probe since /);
+    expect(await sifted('b.test')).toMatch(/^5 of 6 that match, of 300 from probe since /);
+    expect(await sifted('test')).toMatch(/^5 of 300 from probe since /);
   });
 
-  it('says what ended with a capture that held rules or a throttle, in its first line, and nothing where it held neither', async () => {
+  it('says what ended with a capture that held rules or a throttle, in its first line and not again, and nothing where it held neither', async () => {
     const call = callerOf(at.helpers.context());
     await call('capture_network', {
       action: 'mock',
@@ -107,6 +115,7 @@ describe('who made what a capture holds, and what a window is told of the whole 
     await call('capture_network', { action: 'throttle', throttle: '3g' });
     const stopped = await call('capture_network', { action: 'stop' });
     expect(stopped.text.split('\n')[0]).toBe('stopped; 2 rules and the 3g throttle ended with it');
+    expect(stopped.text).not.toMatch(/\n(rule \w+|throttle): /);
     await call('capture_network', { action: 'start', via: 'probe', app: 'dev.app' });
     const plain = await call('capture_network', { action: 'stop' });
     expect(plain.text).not.toMatch(/ended with it/);

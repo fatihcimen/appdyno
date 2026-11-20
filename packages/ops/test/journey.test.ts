@@ -312,7 +312,7 @@ describe('a journey as a performance scenario', () => {
     const moved = await call('compare_performance', { action: 'compare' });
     expect(moved.data.exitCode).toBe(3);
     expect(moved.data.reasons).toContain(
-      "steps-changed in dev.app journey-checkout: the flow's steps changed since its baseline (step 02 wait for text Form inserted); unnamed steps are compared by position. Name the steps you gate on with as=, then appdyno perf baseline --replace",
+      "steps-changed in dev.app journey-checkout: the flow's steps changed since its baseline (step 02 wait for text Form inserted); unnamed steps are compared by position. Name the steps you gate on with as=, then compare_performance baseline with replace, or appdyno perf baseline --replace",
     );
     expect(moved.text).toMatch(/ok\s+journey\.form\.open\.ms/);
     const again = await call('compare_performance', {
@@ -359,7 +359,7 @@ describe('a journey as a performance scenario', () => {
       scenario: 'journey-a',
       outcome: 'inconclusive',
       reasons: [
-        'dev.app journey-a: no baseline and no budget, so nothing judged it: keep one with `perf baseline`',
+        'dev.app journey-a: no baseline and no budget, so nothing judged it: keep one with compare_performance baseline, or appdyno perf baseline',
       ],
       remeasured: 'not measured again: more samples decide none of its reasons',
     });

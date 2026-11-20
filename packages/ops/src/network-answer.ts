@@ -275,8 +275,11 @@ export function networkAnswers(ctx: ServerContext) {
   ) => {
     saved ??= await exportHar(s, c, entries, asked);
     const limit = asked.limit ?? DEFAULT_ENTRIES;
-    // a socket or a stream is listed open, as its messages come while it is
-    const hits = entries.map(shownOf).filter((e) => (!e.inFlight || streams(e)) && fits(e, asked));
+    // a socket or a stream is listed open, as its messages come while it is; what a filter leaves of them, `hits`
+    const held = entries
+      .map(shownOf)
+      .filter((e) => (!e.inFlight || streams(e)) && fits(e, { after: asked.after }));
+    const hits = held.filter((e) => fits(e, asked));
     const under = entries.map(shownOf).filter((e) => e.inFlight && !streams(e));
     const flying = flightLine(under);
     const ids = c?.bodies === true;
@@ -304,22 +307,17 @@ export function networkAnswers(ctx: ServerContext) {
           : 'bodies: not by this way';
     const head = [
       ...(stopped && c ? endedLines(c) : []),
-      `${folded ? told : list.length} of ${hits.length} from ${source}${c ? ` since ${new Date(c.since).toISOString()}` : ''}${last === undefined ? '' : `; last id ${last}`}${folded && told < hits.length ? ': contains, method, status or after narrows it' : ''}`,
+      `${folded ? told : list.length} of ${hits.length}${hits.length < held.length ? ` that match, of ${held.length}` : ''} from ${source}${c ? ` since ${new Date(c.since).toISOString()}` : ''}${last === undefined ? '' : `; last id ${last}`}${folded && told < hits.length ? ': contains, method, status or after narrows it' : ''}`,
       ...(note ? [note] : []),
       bodies,
       ...(saved ? [saved] : []),
     ];
-    const rules = controlLines(c, entries).map((l) => redact(ctx.policy, l));
+    // what ended with the capture is said by its first line, and listed no more
+    const rules = stopped ? [] : controlLines(c, entries).map((l) => redact(ctx.policy, l));
     // a person's window counts the whole of what it lists the latest of, and is told a log not read apart from a list
     // of none: no agent's answer grows by either
     const window = callClient() === WINDOW;
-    const whole = window
-      ? windowCounts(
-          entries
-            .map(shownOf)
-            .filter((e) => (!e.inFlight || streams(e)) && fits(e, { after: asked.after })),
-        )
-      : undefined;
+    const whole = window ? windowCounts(held) : undefined;
     return reply([...head, ...kept, ...flying, ...unseenLine(unseen), ...rules].join('\n'), {
       entries: list,
       dropped: folded ? hits.length - list.length : dropped,

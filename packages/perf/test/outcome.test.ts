@@ -119,7 +119,7 @@ describe('three outcomes over the verdicts', () => {
       'INCONCLUSIVE: noisy k0 in a s: measured with high-host-load: measure again',
     );
     expect(outcomeLine([report(['new'], { baselined: false })])).toBe(
-      'INCONCLUSIVE: a s: no baseline and no budget, so nothing judged it: keep one with `perf baseline`',
+      'INCONCLUSIVE: a s: no baseline and no budget, so nothing judged it: keep one with compare_performance baseline, or appdyno perf baseline',
     );
     expect(JSON.parse(toJson([report(['noisy'])]))).toMatchObject({
       failed: true,

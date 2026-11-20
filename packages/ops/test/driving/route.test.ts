@@ -138,4 +138,20 @@ describe('set_device location with a route', () => {
     expect(root.text).toMatch(/^POLICY_DENIED: .*away\.gpx is outside the folders/);
     vi.restoreAllMocks();
   });
+
+  it('reads a route in a folder --allow-write gives, in run_steps as alone, and a refusal names that folder', async () => {
+    const given = mkdtempSync(join(tmpdir(), 'appdyno-given-'));
+    writeFileSync(join(given, 'walk.gpx'), WALK);
+    const { call } = await connect(new FakeDevice(), { policy: { writeDirs: [given] } });
+    const r = await call('run_steps', {
+      steps: [{ tool: 'set_device', name: 'location', value: join(given, 'walk.gpx') }],
+      read: 'none',
+    });
+    expect(r.text).toMatch(/^1\. location: route walk\.gpx, 3 points over 10 s/);
+    const elsewhere = mkdtempSync(join(tmpdir(), 'appdyno-elsewhere-'));
+    writeFileSync(join(elsewhere, 'x.gpx'), WALK);
+    const away = await call('set_device', { name: 'location', value: join(elsewhere, 'x.gpx') });
+    expect(away.text).toMatch(/^POLICY_DENIED: .*x\.gpx is outside the folders/);
+    expect(away.text).toContain(given);
+  });
 });

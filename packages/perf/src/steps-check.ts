@@ -1,6 +1,7 @@
 import type { Baseline, Comparison } from './compare.js';
 import { byPlace, stepName, type PerfRecord, type StepKey } from './record.js';
 import { median } from './stats.js';
+import { NEW_BASELINE } from './outcome.js';
 
 /** A run's steps, as each of its records keeps them; none for a run that has no steps, or was kept before 1.4.0. */
 export const stepsOf = (run: PerfRecord[]) => run.find((r) => r.steps)?.steps;
@@ -20,7 +21,7 @@ const what = (s: StepKey) => `${s.action}${s.whole ? ' timed whole' : ''}`;
 /** A step as a person finds it in the file: a step kept by its place by its line, not its number. */
 const ident = (s: StepKey) => (placed(s) ? s.key.replace(/^\d+_/, '') : s.key);
 
-const REPLACE = 'its history no longer applies; appdyno perf baseline --replace';
+const REPLACE = `its history no longer applies; ${NEW_BASELINE}`;
 
 /** Where two lists of steps part, in words: the first step put in, taken out or changed. */
 function partWords(before: StepKey[], after: StepKey[]) {
@@ -77,7 +78,7 @@ export function checkSteps(
   const keys = (l: StepKey[]) => l.map((s) => [s.key, s.action, s.whole].join(' ')).join('\n');
   const changed =
     keys(before.filter(placed)) !== keys(after.filter(placed))
-      ? `the flow's steps changed since its baseline (${partWords(before, after)}); unnamed steps are compared by position. Name the steps you gate on with as=, then appdyno perf baseline --replace`
+      ? `the flow's steps changed since its baseline (${partWords(before, after)}); unnamed steps are compared by position. Name the steps you gate on with as=, then ${NEW_BASELINE}`
       : undefined;
   return { refused, noted, ...(changed && { changed }), same: keys(before) === keys(after) };
 }
@@ -143,8 +144,8 @@ export function cannotJoin(baseline: Baseline | undefined, run: PerfRecord[]) {
   const wrapped = run.some((r) => r.wrapped);
   if (held.some((r) => !!r.wrapped !== wrapped))
     return wrapped
-      ? 'this run is of a wrapped command and the baseline is not: keep it apart, or appdyno perf baseline --replace'
-      : 'the baseline is of a wrapped command and this run is not: keep it apart, or appdyno perf baseline --replace';
+      ? `this run is of a wrapped command and the baseline is not: keep it apart, or ${NEW_BASELINE}`
+      : `the baseline is of a wrapped command and this run is not: keep it apart, or ${NEW_BASELINE}`;
   const check = checkSteps(baseline?.steps, stepsOf(run));
   return check?.changed ?? [...(check?.refused.values() ?? [])][0];
 }

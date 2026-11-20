@@ -88,8 +88,13 @@ export const judged = (r: KeyReport) => {
 export const unjudged = (r: KeyReport) =>
   !r.baselined && r.budgets.length === 0 && r.comparisons.length > 0;
 
-export const NO_BASELINE =
-  'no baseline and no budget, so nothing judged it: keep one with `perf baseline`';
+/** How a baseline is kept, by the tool and at a terminal: a hint goes to an agent and to a person alike. */
+export const KEEP_BASELINE = 'compare_performance baseline, or appdyno perf baseline';
+/** How a new one is kept over the one there. */
+export const NEW_BASELINE =
+  'compare_performance baseline with replace, or appdyno perf baseline --replace';
+
+export const NO_BASELINE = `no baseline and no budget, so nothing judged it: keep one with ${KEEP_BASELINE}`;
 
 /** What the gate says of a key: the most severe thing any of its numbers, its budgets or its lack of both says. */
 export function statusOf(r: KeyReport): GateStatus {

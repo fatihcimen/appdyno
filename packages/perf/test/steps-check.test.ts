@@ -107,7 +107,7 @@ describe("a run's steps against its baseline's", () => {
     const pay = r.comparisons.find((c) => c.kind === 'journey.pay.ms');
     expect(pay?.verdict).toBe('refused');
     expect(pay?.note).toBe(
-      'pay was a tap and is now a launch timed whole: its history no longer applies; appdyno perf baseline --replace, or name the new step otherwise',
+      'pay was a tap and is now a launch timed whole: its history no longer applies; compare_performance baseline with replace, or appdyno perf baseline --replace, or name the new step otherwise',
     );
     expect(outcomeOf(r)).toBe('inconclusive');
   });
@@ -118,7 +118,7 @@ describe("a run's steps against its baseline's", () => {
     const r = reportKey(KEY, [journey(gone, 'b')], short, []);
     expect(r.comparisons.find((c) => c.kind === 'journey.pay.ms')).toMatchObject({
       verdict: 'refused',
-      note: 'step pay is gone since the baseline: its history no longer applies; appdyno perf baseline --replace',
+      note: 'step pay is gone since the baseline: its history no longer applies; compare_performance baseline with replace, or appdyno perf baseline --replace',
       n: { current: 0, baseline: 5 },
     });
   });
@@ -132,7 +132,7 @@ describe("a run's steps against its baseline's", () => {
     ];
     const r = reportKey(KEY, [journey(now, 'd')], base, []);
     expect(r.stepsChanged).toBe(
-      "the flow's steps changed since its baseline (step 02 wait for text Pay inserted); unnamed steps are compared by position. Name the steps you gate on with as=, then appdyno perf baseline --replace",
+      "the flow's steps changed since its baseline (step 02 wait for text Pay inserted); unnamed steps are compared by position. Name the steps you gate on with as=, then compare_performance baseline with replace, or appdyno perf baseline --replace",
     );
     expect(r.comparisons.map((c) => c.kind)).toEqual(['journey.total_ms', 'journey.pay.ms']);
     expect(verdicts(r)['journey.pay.ms']).toBe('ok');
@@ -222,7 +222,7 @@ describe('a wrapped run', () => {
 
   it('does not join a baseline of the other kind, nor one whose steps it would not continue', () => {
     expect(cannotJoin(base, wrapped('d'))).toBe(
-      'this run is of a wrapped command and the baseline is not: keep it apart, or appdyno perf baseline --replace',
+      'this run is of a wrapped command and the baseline is not: keep it apart, or compare_performance baseline with replace, or appdyno perf baseline --replace',
     );
     expect(cannotJoin(baselineOf([wrapped('a')]), journey(OLD, 'd'))).toMatch(
       /^the baseline is of a wrapped command and this run is not/,

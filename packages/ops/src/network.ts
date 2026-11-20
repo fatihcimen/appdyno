@@ -32,7 +32,8 @@ import { harEntries } from './network-har.js';
 import { ownProxyStarted, SEES_OWN } from './network-own.js';
 import { NetworkIn, NetworkOut } from './network-schemas.js';
 import { networkSetting, STRICT_ON } from './network-set.js';
-import { checkApp } from './policy.js';
+import { appInFront } from './apps-guard.js';
+import { checkApp, NO_APP_HINT, type Policy } from './policy.js';
 import type { Session } from './session.js';
 import { setCondition } from './settings.js';
 import {
@@ -135,6 +136,19 @@ async function apartFromRules(
   return undefined;
 }
 
+/** The one app a probe goes into: the one named or selected, else the one in front on a read now, the home screen aside. */
+async function probeInto(s: Session, policy: Policy, named: string | undefined) {
+  if (named) return named;
+  const screen = await s.current();
+  const app = appInFront(screen.tree, s.device.platformScreen);
+  if (app && !s.device.platformScreen.homeScreen?.(app)) return checkApp(policy, app);
+  throw new ToolError(
+    'the probe goes into one app, and none is named, selected or in front: give app',
+    'INVALID_ARGUMENT',
+    NO_APP_HINT,
+  );
+}
+
 export function networkOps(ctx: ServerContext) {
   const answers = networkAnswers(ctx);
   const { clean, shownOf, detailOf, exportHar, answer, whole } = answers;
@@ -234,10 +248,12 @@ export function networkOps(ctx: ServerContext) {
               `traffic goes through ${want}${was === want ? ' (it already did)' : `, ${was} before`}. ${SEES_PROXY}`,
             );
           }
-          const { sees } = await startOwn(s, via, target, bodies === true);
-          if (strict !== undefined) await setKept(s, target, { strict });
+          // what it sees, paths says
+          const into = via === 'probe' ? await probeInto(s, ctx.policy, target) : target;
+          await startOwn(s, via, into, bodies === true);
+          if (strict !== undefined) await setKept(s, into, { strict });
           return told(
-            `capturing by ${via}${via === 'probe' ? `: ${target ?? 'the app'} was restarted with it` : ''}${sees ? `; it sees ${sees}` : ''}${strict ? `; ${STRICT_ON}` : ''}`,
+            `capturing by ${via}${via === 'probe' ? `: ${String(into)} was restarted with it` : ''}${strict ? `; ${STRICT_ON}` : ''}`,
           );
         }
         if (action === 'stop') {

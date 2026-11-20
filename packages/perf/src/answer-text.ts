@@ -1,7 +1,7 @@
 import { WHOLE_RUN, type Finding, type GateAnswer } from './answer.js';
 import { MIN_BASELINE_RUNS, MIN_SAMPLES } from './compare.js';
 import { deviceLabel, deviceName, when } from './dashboard/format.js';
-import type { GateStatus } from './outcome.js';
+import { KEEP_BASELINE, NEW_BASELINE, type GateStatus } from './outcome.js';
 import { stepName } from './record.js';
 import { comparisonLine } from './report.js';
 
@@ -24,11 +24,9 @@ const STATUS: Record<GateStatus, string> = {
 const TO_DECIDE: Partial<Record<GateStatus, string>> = {
   noisy: 'measure again once this Mac and the device are quiet, with more repeats',
   'few-samples': `measure more: ${MIN_SAMPLES} samples a side, against a baseline of ${MIN_BASELINE_RUNS} runs`,
-  refused:
-    'measure the build the baseline was measured on, or take a new baseline: appdyno perf baseline --replace',
-  'steps-changed':
-    'name the steps you gate on with as=, then take a new baseline: appdyno perf baseline --replace',
-  'no-baseline': 'keep a baseline: appdyno perf baseline',
+  refused: `measure the build the baseline was measured on, or take a new baseline: ${NEW_BASELINE}`,
+  'steps-changed': `name the steps you gate on with as=, then take a new baseline: ${NEW_BASELINE}`,
+  'no-baseline': `keep a baseline: ${KEEP_BASELINE}`,
 };
 
 /** One fact of an answer: text, Markdown and the page each set these their own way, and hold nothing else. */

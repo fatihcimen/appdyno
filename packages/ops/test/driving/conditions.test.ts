@@ -202,6 +202,21 @@ describe('device conditions', () => {
     });
   });
 
+  it('says once in run_steps when what its steps change goes back', async () => {
+    const d = Object.assign(new FakeDevice(), { settings: new Settings() });
+    const { call } = await connect(d);
+    const r = await call('run_steps', {
+      steps: [
+        { tool: 'set_device', name: 'dark_mode', value: 'on' },
+        { tool: 'set_device', name: 'text_size', value: '1.3' },
+      ],
+      read: 'none',
+    });
+    expect(r.text).toBe(
+      '1. dark_mode: on; put back when this session ends, or by restore; it cannot be kept past the session\n2. text_size: 1.3',
+    );
+  });
+
   it('puts back what the session changed before its device shuts down, while it still answers, and says so', async () => {
     const settings = new Settings();
     const off: string[] = [];

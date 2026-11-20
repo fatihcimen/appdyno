@@ -159,6 +159,21 @@ describe('steps across screens', () => {
     expect(r.images).toBe(2);
   });
 
+  it('shows the screen the steps left after a last step whose answer shows none, as the call asks', async () => {
+    const { call } = await connect(new FakeDevice());
+    const steps = [
+      { tool: 'tap_screen', selector: { text: 'Form' } },
+      { tool: 'read_logs', limit: 1 },
+    ];
+    const full = (await call('run_steps', { steps, read: 'full' })).text.split('\n');
+    expect(full[0]).toMatch(/^1\. tapped @\w+ "Form"/);
+    expect(full.join('\n')).toMatch(/\nforeground: dev\.app\n\d+ elements: [^\n]+\n@\w+ /);
+    // nothing touched since a screen was shown: nothing to read
+    const alone = await call('run_steps', { steps: [steps[1]], read: 'full' });
+    expect(alone.text).not.toContain('foreground:');
+    expect((await call('run_steps', { steps, read: 'none' })).text).not.toContain('foreground:');
+  });
+
   it('gives an image at every step that asks, unchanged or not', async () => {
     const { call } = await connect(new FakeDevice());
     const r = await call('run_steps', {

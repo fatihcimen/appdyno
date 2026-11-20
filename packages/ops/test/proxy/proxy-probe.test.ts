@@ -79,15 +79,38 @@ describe("an Android probe through appdyno's proxy", () => {
     vi.restoreAllMocks();
   });
 
+  it('goes, with no app named or selected, into the one in front, and never into the home screen', async () => {
+    const none = () => new ServerContext({ ...DEFAULT_POLICY }, [provider()], {});
+    Object.assign(device, { network: probeOnProxy().network });
+    const call = callerOf(none());
+    expect((await call('capture_network', { action: 'start', via: 'probe' })).text).toBe(
+      'capturing by probe: dev.app was restarted with it',
+    );
+    await call('capture_network', { action: 'stop' });
+    // a launcher in front is no app to restart with the probe
+    class AtHome extends FakeDevice {
+      override current() {
+        const t = super.current();
+        t.windows = t.windows.map((w) => ({ ...w, pkg: 'com.google.android.apps.nexuslauncher' }));
+        return t;
+      }
+    }
+    device = Object.assign(new AtHome(), { network: probeOnProxy().network });
+    await expect(
+      callerOf(none())('capture_network', { action: 'start', via: 'probe' }),
+    ).rejects.toMatchObject({
+      code: 'INVALID_ARGUMENT',
+      message: 'the probe goes into one app, and none is named, selected or in front: give app',
+    });
+  });
+
   it('starts the proxy for the probe, gives the device its port and CA, rules what passes, and ends it at stop', async () => {
     const probe = probeOnProxy();
     Object.assign(device, { network: probe.network });
     const ctx = server();
     const call = callerOf(ctx);
     const started = await call('capture_network', { action: 'start', via: 'probe', bodies: true });
-    expect(started.text).toBe(
-      'capturing by probe: dev.app was restarted with it; it sees the app in its process',
-    );
+    expect(started.text).toBe('capturing by probe: dev.app was restarted with it');
     const given = probe.started[0] ?? {};
     expect(given).toMatchObject({ via: 'proxy', port: expect.any(Number) as number });
     expect(readFileSync(String(given.ca), 'utf8')).toMatch(/^-----BEGIN CERTIFICATE-----/);
