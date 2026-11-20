@@ -82,7 +82,8 @@ async function pathsOf(ctx: ServerContext, s: Session): Promise<NetworkPath[]> {
     e instanceof Error ? e : new Error(String(e)),
   );
   // appdyno's own is said only where a start would run it
-  const ours = !(await ownProxyRefusal(s, ctx.policy, was));
+  const refusal = await ownProxyRefusal(s, ctx.policy, was);
+  const ours = !refusal;
   const proxy: NetworkPath =
     typeof was === 'string'
       ? { via: 'proxy', sees: `${SEES_PROXY}. Now: ${was}.${ours ? ` ${SEES_OWN}` : ''}` }
@@ -91,7 +92,14 @@ async function pathsOf(ctx: ServerContext, s: Session): Promise<NetworkPath[]> {
             via: 'proxy',
             sees: `${SEES_OWN}, on ${String(ctx.policy.proxyAddress)}, where a person points this device's Wi-Fi`,
           }
-        : { via: 'proxy', refused: was.message };
+        : // a device a person points by hand: the server's flags that let appdyno's own run for it, as a start says
+          {
+            via: 'proxy',
+            refused:
+              refusal.message === was.message && refusal.hint
+                ? `${was.message}; ${refusal.hint}`
+                : was.message,
+          };
   return [proxy, ...own];
 }
 

@@ -222,6 +222,10 @@ describe("capture_network by appdyno's proxy", () => {
     );
     expect(no?.message).toBe("an iPhone's proxy is in its Wi-Fi settings");
     expect(no?.hint).toMatch(/--proxy-address/);
+    // paths says the same way, not the refusal alone
+    expect((await callerOf(without)('capture_network', { action: 'paths' })).text).toBe(
+      `proxy: no: an iPhone's proxy is in its Wi-Fi settings; ${String(no?.hint)}`,
+    );
     without.close();
     // reached on that address, as a phone on this Mac's network would reach it
     const asked = (port: string | undefined) =>
