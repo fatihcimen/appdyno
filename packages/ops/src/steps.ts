@@ -1,34 +1,19 @@
-import {
-  type Selector as SelectorOf,
-  type Screen,
-  comparedWith,
-  must,
-  throwIfCancelled,
-  withShownWords,
-  type ActOptions,
-} from '@appdyno/core';
-import { DeviceError, type ActResult, type Point, type TextResult } from '@appdyno/protocol';
+import { withShownWords, type ActOptions } from '@appdyno/core';
+import { DeviceError } from '@appdyno/protocol';
 import type { Answers, ReadMode } from './answers.js';
-import { noteTouch } from './activity.js';
 import type { ServerContext } from './context.js';
 import type { Session } from './session.js';
 import { STALE_HINT, ToolError } from './tool.js';
-import { backFromAlert } from './noticed.js';
-import type { Policy } from './policy.js';
-import { LEAVES_APP, NEEDS_NO_LOOK, NOTHING_TO_READ, readBack, SHORTCUT_LEAVES } from './keys.js';
-import { mayLeave, pressOther } from './press-other.js';
-import { LONG_PRESS_MS, LOOKS_ONLY, Step, keyPress, showSelector } from './step-schemas.js';
+import { NEEDS_NO_LOOK } from './keys.js';
+import { LOOKS_ONLY, Step } from './step-schemas.js';
 import { scrollingFor } from './scroll.js';
-import { typingAsIs } from './settings.js';
-import { checksFor, selectorOf } from './checks.js';
+import { checksFor } from './checks.js';
 import { pastKeyboard } from './keyboard.js';
-import { aim, missed, NO_MATCH_HINT, pick, wordsOf, type Aim, type Aimed } from './targets.js';
+import { aim, missed, NO_MATCH_HINT, pick, wordsOf, type Aim } from './targets.js';
 import { wentAgain } from './between.js';
-import { dragPath, swipeLine } from './gesture-paths.js';
+import { onTheScreen, stepOnDevice, windowSize, type Done, type Kit } from './step-call.js';
 
 export { NO_MATCH_WAIT_MS } from './targets.js';
-
-const DRAG_HOLD_MS = 150;
 
 /** What every step passes through on its way to the device (the recorder), which may add a line to what it says it did. */
 export type StepSeam = <T extends { done: string }>(
@@ -36,265 +21,6 @@ export type StepSeam = <T extends { done: string }>(
   st: Step,
   run: () => Promise<T>,
 ) => Promise<T>;
-
-async function windowSize(s: Session) {
-  const w =
-    (await s.current()).window ??
-    (s.device.hello && { w: s.device.hello.screen.w, h: s.device.hello.screen.h });
-  if (!w)
-    throw new ToolError('the screen size is unknown: give x, y and distance', 'INVALID_ARGUMENT');
-  return w;
-}
-
-/**
- * A point past the screen's edge reaches nothing, and the answer would still say it was made. Measured by
- * the larger of what the tree shows and what the device said when opened: a phone turned since, or two apps
- * side by side, make either one too small alone, and a point on the screen is never refused.
- */
-async function onTheScreen(s: Session, points: Partial<Point>[]) {
-  const named = points.filter((p) => p.x !== undefined || p.y !== undefined);
-  if (named.length === 0) return;
-  const known = [(await s.current()).window, s.device.hello?.screen].filter((z) => z !== undefined);
-  if (known.length === 0) return;
-  const w = Math.max(...known.map((z) => z.w));
-  const h = Math.max(...known.map((z) => z.h));
-  const off = named.find((p) => (p.x ?? 0) >= w || (p.y ?? 0) >= h);
-  if (off)
-    throw new ToolError(
-      `${off.x ?? ''},${off.y ?? ''} is off the screen, which is ${w}x${h}`,
-      'INVALID_ARGUMENT',
-      undefined,
-      false,
-    );
-}
-
-/**
- * What a step did: the device's answer, said in words, and whether a scroll to an element found what it looked for; `back`: what
- * the screen after a touch that closed a system alert waits for (`backFromAlert`); `at`: where a tap went.
- */
-type Done = {
-  r: ActResult | TextResult;
-  done: string;
-  found?: boolean;
-  back?: ((x: Screen) => boolean) | undefined;
-  at?: Point;
-  /** What a wait found its element on. */
-  screen?: Screen;
-};
-
-/** A touch's options, compared with the read a selector found each of its targets on. */
-const aimedOn = (opts: ActOptions, ...targets: (Aimed | undefined)[]): ActOptions =>
-  comparedWith(opts, ...targets.map((t) => t?.on));
-
-/** A touch at `at` on the screen just read: on a system alert, what its answer waits for. */
-const closes = (s: Session, at: Point) => (s.fresh ? backFromAlert(s, s.fresh, at) : undefined);
-
-/** What one step's call takes from the steps around it. */
-type Kit = {
-  policy: Policy;
-  settleRead: Answers['settleRead'];
-  target: (s: Session, a: Aim, patient?: boolean, typing?: boolean) => ReturnType<typeof aim>;
-  scrolling: ReturnType<typeof scrollingFor>;
-  checks: ReturnType<typeof checksFor>;
-  missing: (
-    s: Session,
-    screen: Screen,
-    a: { gone: boolean; selector?: SelectorOf | undefined; seen?: boolean },
-  ) => { over: string; said: string; hint: string };
-};
-
-/** A screen a step only looked at, as the device's answer when the action asked for its tree. */
-const treeIfAsked = (opts: ActOptions, screen: Screen): ActResult =>
-  opts.read === 'tree' ? { tree: screen.tree } : {};
-
-async function typeText(
-  s: Session,
-  st: Extract<Step, { action: 'type_text' }>,
-  at: Point | undefined,
-  opts: ActOptions,
-): Promise<Done> {
-  // a simulator types a US keyboard's text by its helper's keys, anything else by its runner, which it may wait
-  // for: a typing by keys that the runner's start ended meanwhile is no wait, and takes no 3 s
-  // a simulator's keyboard would rewrite the text once its field loses the focus
-  const asIs = await typingAsIs(s);
-  const waited = s.device.agentUp ? undefined : Date.now();
-  const r = await s.device
-    .typeText(st.text, {
-      ...(at && { at }),
-      replace: st.replace ?? false,
-      submit: st.submit ?? false,
-      ...opts,
-    })
-    .catch((e: unknown) => {
-      // text that may have gone may have gone in part, as keys typed one by one: typed again, it would follow it
-      if (e instanceof DeviceError && e.sent)
-        e.message += '; part of the text may be in the field: read it, and type with replace: true';
-      throw e;
-    });
-  const started =
-    waited !== undefined && s.device.agentUp && Date.now() - waited >= 3_000
-      ? `, after the runner's start: ${((Date.now() - waited) / 1000).toFixed(1)} s`
-      : '';
-  // iOS takes keys with no field reporting the focus (a hidden field does not): with no keyboard, nothing took them
-  if (!at && r.verified === false && r.tree && !s.device.platformScreen.keyboardOpen(r.tree))
-    throw new ToolError(
-      'no editable field has the focus: tap the field first (or give type_text a ref)',
-      'NO_FOCUS',
-      undefined,
-      true,
-    );
-  // never the text itself (it may be a phone number or a code)
-  return {
-    r,
-    done: `typed (${Array.from(st.text).length} characters${st.submit && r.submitted !== false ? ', submitted' : ''}${r.verified === false ? ', the field read back holds other text' : r.verified === undefined ? ', not read back' : ''}${r.submitted === false ? ', so it was not submitted' : ''}${started})${asIs ? `; ${asIs}` : ''}`,
-  };
-}
-
-async function pressKey(
-  { policy, settleRead }: Kit,
-  s: Session,
-  st: Extract<Step, { action: 'press_key' }>,
-  opts: ActOptions,
-): Promise<Done> {
-  const other = await pressOther(policy, settleRead, s, st);
-  if (other) return { r: treeIfAsked(opts, other.screen), done: other.done };
-  const { key, modifiers } = must(keyPress(st.key), `the key ${st.key}`);
-  if (LEAVES_APP.has(key) || (modifiers.length > 0 && SHORTCUT_LEAVES.has(key)))
-    mayLeave(policy, s, st.key);
-  // a back that leaves the app is the person's leaving too; one that stays is undone by the app in front again
-  else if (key === 'back') s.leftTheApp();
-  const dark = NOTHING_TO_READ.has(key);
-  const quiet = { settle: false, read: 'none' } as const;
-  const count = st.count ?? 1;
-  const pressed: ActResult[] = [];
-  for (let i = 1; i < count; i++) {
-    pressed.push(await s.device.key(key, quiet, modifiers));
-    // a call refused meanwhile, as its app died, presses no more
-    throwIfCancelled('press_key');
-  }
-  const r = await s.device.key(key, dark ? quiet : opts, modifiers);
-  return {
-    r,
-    done: `pressed ${st.key}${count > 1 ? ` ${count} times` : ''}${dark ? ' (the screen was not read)' : ''}${readBack(st.key, key, [...pressed, r])}`,
-  };
-}
-
-/** Where the platform types blind: with no field holding the focus and no keyboard up, no key is sent. */
-async function focusFirst(s: Session) {
-  const port = s.device.platformScreen;
-  if (!port.typesBlind) return;
-  const takes = (x: Screen) =>
-    x.elements.some((e) => e.focused && e.editable) || port.keyboardOpen(x.tree);
-  // a field the app focused by itself since the last read counts: that read is taken again before a refusal
-  if (!takes(await s.justNow()) && !takes(await s.read()))
-    throw new DeviceError('NO_FOCUS', 'no editable field has the focus');
-}
-
-/** What a step does on the device, by its kind. */
-async function call(
-  kit: Kit,
-  s: Session,
-  st: Step,
-  opts: ActOptions,
-  patient: boolean,
-): Promise<Done> {
-  const { target, scrolling, checks } = kit;
-  await onTheScreen(s, [st as Partial<Point>, ...('to' in st ? [st.to] : [])]);
-  switch (st.action) {
-    case 'tap': {
-      const t = await target(s, st, patient);
-      const screen = s.device.hello?.screen;
-      if (screen) noteTouch(s.device.serial, t.point.x / screen.w, t.point.y / screen.h);
-      const back = await closes(s, t.point);
-      return {
-        r: await s.device.tap(t.point, aimedOn(opts, t)),
-        done: `tapped ${t.name}`,
-        back,
-        at: t.point,
-      };
-    }
-    case 'long_press': {
-      const t = await target(s, st, patient);
-      const back = await closes(s, t.point);
-      return {
-        r: await s.device.longPress(t.point, st.durationMs ?? LONG_PRESS_MS, aimedOn(opts, t)),
-        done: `long-pressed ${t.name}`,
-        back,
-      };
-    }
-    case 'double_tap': {
-      const t = await target(s, st, patient);
-      const back = await closes(s, t.point);
-      return {
-        r: await s.device.act({ kind: 'doubleTap', ...t.point }, aimedOn(opts, t)),
-        done: `double-tapped ${t.name}`,
-        back,
-      };
-    }
-    case 'drag': {
-      const from = await target(s, st, patient);
-      const to = await target(s, st.to);
-      return {
-        r: await s.device.act(
-          {
-            kind: 'gesture',
-            pointers: [
-              dragPath(from.point, to.point, st.durationMs ?? 500, st.holdMs ?? DRAG_HOLD_MS),
-            ],
-          },
-          aimedOn(opts, from, to),
-        ),
-        done: `dragged ${from.name} to ${to.name}`,
-      };
-    }
-    case 'swipe': {
-      const t = st.ref || st.selector ? await target(s, st, patient) : undefined;
-      if (st.exact) {
-        if (st.distance === undefined)
-          throw new ToolError('exact needs distance', 'INVALID_ARGUMENT');
-        return scrolling.scrollBy(s, { ...st, ...t?.point, distance: st.distance });
-      }
-      const { from, to } = swipeLine(await windowSize(s), { ...st, ...t?.point });
-      return {
-        r: await s.device.swipe(from, to, st.durationMs ?? 300, aimedOn(opts, t)),
-        done: `swiped (${st.direction})`,
-      };
-    }
-    case 'type_text': {
-      const t =
-        st.ref || st.selector || st.x !== undefined
-          ? await target(s, st, patient, true)
-          : undefined;
-      if (!t) await focusFirst(s);
-      return typeText(s, st, t?.point, aimedOn(opts, t));
-    }
-    case 'press_key':
-      return pressKey(kit, s, st, opts);
-    case 'wait_for': {
-      const w = await checks.waitFor(s, st);
-      const what = st.ref ?? showSelector(selectorOf(st.selector) ?? {});
-      if (!w.met) {
-        const why = kit.missing(s, w.screen, { ...st, seen: !!w.seen });
-        throw new ToolError(
-          `${why.over}${what} ${st.gone ? 'still there' : 'not shown'} after ${st.timeoutMs} ms${why.said}`,
-          'CHECK_FAILED',
-          why.hint,
-        );
-      }
-      return {
-        r: treeIfAsked(opts, w.screen),
-        done: `${what} ${st.gone ? 'gone' : 'shown'}`,
-        screen: w.screen,
-      };
-    }
-    case 'assert': {
-      const c = await checks.checkNow(s, st);
-      return { r: treeIfAsked(opts, c.screen), done: c.done };
-    }
-    case 'scroll_to':
-      return scrolling.scrollTo(s, st);
-  }
-}
 
 /** What a refusal says to do in place of a read of the screen, where it holds the screen itself. */
 const WITH_SCREEN: Record<string, string> = {
@@ -351,10 +77,10 @@ export function stepsFor(
         await s.beforeTouch();
       // a selector names what is there at the touch: one the device refused before it went, as another window came in
       // front since the read it was found on, is looked for again on the screen in front, once
-      return call(kit, s, st, opts, patient).catch((e: unknown) => {
+      return stepOnDevice(kit, s, st, opts, patient).catch((e: unknown) => {
         const inFront = e instanceof DeviceError && e.code === 'STALE' && !e.sent;
         if (!inFront || !('selector' in st && st.selector) || ('ref' in st && st.ref)) throw e;
-        return call(kit, s, st, opts, patient);
+        return stepOnDevice(kit, s, st, opts, patient);
       });
     });
 
