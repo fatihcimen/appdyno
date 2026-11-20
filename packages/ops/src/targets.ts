@@ -66,6 +66,13 @@ export function wordsOf(clean: (s: string) => string): Words {
 /** The matches a refusal lists, of many. */
 const MANY_SHOWN = 10;
 
+/** A selector's matches, a line each, as many as are shown. */
+export const listed = (hits: ScreenElement[], line: Words['line']) =>
+  `${hits
+    .slice(0, MANY_SHOWN)
+    .map((e) => line(e, hits))
+    .join('; ')}${hits.length > MANY_SHOWN ? `; and ${hits.length - MANY_SHOWN} more` : ''}`;
+
 /** One element of a selector's matches, or a refusal listing them; `sent`: swipes went before, as a scroll to an element's. */
 export function pick(
   hits: ScreenElement[],
@@ -73,14 +80,11 @@ export function pick(
   line: Words['line'],
   sent = false,
 ): ScreenElement {
-  const listed = `${hits
-    .slice(0, MANY_SHOWN)
-    .map((e) => line(e, hits))
-    .join('; ')}${hits.length > MANY_SHOWN ? `; and ${hits.length - MANY_SHOWN} more` : ''}`;
+  const all = listed(hits, line);
   const { index, ...words } = sel;
   if (index !== undefined && index >= hits.length)
     throw new ToolError(
-      `only ${hits.length} ${hits.length === 1 ? 'element matches' : 'elements match'} ${showSelector(words)}, so index ${index} names none: ${listed}`,
+      `only ${hits.length} ${hits.length === 1 ? 'element matches' : 'elements match'} ${showSelector(words)}, so index ${index} names none: ${all}`,
       'NOT_FOUND',
       `give an index below ${hits.length}, 0 for the first listed, or use a ref`,
       sent || undefined,
@@ -88,7 +92,7 @@ export function pick(
   const one = chosen(hits, index);
   if ('element' in one) return one.element;
   throw new ToolError(
-    `${hits.length} elements match ${showSelector(sel)}: ${listed}`,
+    `${hits.length} elements match ${showSelector(sel)}: ${all}`,
     'AMBIGUOUS',
     'give the selector an index, 0 for the first listed, or use a ref',
     sent || undefined,

@@ -275,7 +275,7 @@ describe('scroll_to', () => {
     expect(d.strokes).toBe(1);
   });
 
-  it('says the swipes it made went, where it then finds several', async () => {
+  it('finds several that match as it finds one, and says each, as a heading a page gives as three in its row', async () => {
     /** Rows 14 and 15 read alike. */
     class Twins extends ListDevice {
       override current(): Tree {
@@ -287,9 +287,41 @@ describe('scroll_to', () => {
     const d = new Twins();
     const { call } = await connect(d);
     const r = await call('swipe_screen', { until: { text: 'Twin' } });
-    expect([r.data.code, r.data.dispatched]).toEqual(['AMBIGUOUS', true]);
+    expect(r.error).toBe(false);
+    expect(r.data.found).toBe(true);
+    expect(r.text).toMatch(
+      /^found 2 that match text="Twin" after \d+ swipes: @\S+ text "Twin" 540,\d+; @\S+ text "Twin" 540,\d+/,
+    );
     expect(d.swipes).toBeGreaterThan(0);
-    expect(r.text).not.toContain('no touch was sent');
+    // an index names one of them, as before
+    const one = await call('swipe_screen', { until: { text: 'Twin', index: 1 } });
+    expect(one.text).toMatch(/^found @\S+ text "Twin" 540,\d+ after 0 swipes/);
+  });
+
+  it('finds a row with its own words inside it as the one row, as a Settings row of iOS reads', async () => {
+    /** Row 3 takes a touch, and holds its words as a text of their own. */
+    class Worded extends ListDevice {
+      override current(): Tree {
+        const t = super.current();
+        const at = t.nodes.findIndex((n) => n.t === 'Row 3');
+        const row = t.nodes[at];
+        if (row) {
+          row.c = 'android.widget.Button';
+          row.f |= 2;
+          t.nodes.push({
+            ...row,
+            p: at,
+            c: 'android.widget.TextView',
+            f: 17,
+            b: [40, row.b[1] + 40, 400, row.b[3] - 40],
+          });
+        }
+        return t;
+      }
+    }
+    const { call } = await connect(new Worded());
+    const r = await call('swipe_screen', { until: { text: 'Row 3' } });
+    expect(r.text).toMatch(/^found @\S+ button "Row 3" 540,690 after 0 swipes/);
   });
 });
 

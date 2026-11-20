@@ -1,4 +1,5 @@
 import {
+  chosen,
   must,
   pause,
   reportProgress,
@@ -14,7 +15,7 @@ import { SETTLE } from './answers.js';
 import { slowingPath } from './gesture-paths.js';
 import type { Session } from './session.js';
 import { type Direction, showSelector } from './step-schemas.js';
-import { partly } from './targets.js';
+import { listed, partly } from './targets.js';
 import { ToolError } from './tool.js';
 
 /** A scroll's finger travels this share of the list either way from its middle. */
@@ -90,7 +91,7 @@ function shift(was: ScreenElement[], now: ScreenElement[], box: Box, vertical: b
 /** What scrolling takes from the steps around it. */
 type Around = {
   windowSize: (s: Session) => Promise<{ w: number; h: number }>;
-  line: (e: ScreenElement) => string;
+  line: (e: ScreenElement, among?: ScreenElement[]) => string;
   pick: (hits: ScreenElement[], sel: SelectorOf, sent: boolean) => ScreenElement;
   offer: (list: ScreenElement[], want?: string) => string;
 };
@@ -199,13 +200,23 @@ const scrollTo = async (
     }
     const box = scrollArea(screen, a, await windowSize(s), vertical);
     if (hits.length > 0) {
-      const hit = pick(hits, a.selector, swipes > 0);
+      // what is looked for is on the screen though several stand apart that match, as a heading a page gives as three
+      // in its row; of a row and its words at one place the one a touch takes is the match, as before
+      const one = chosen(hits, a.selector.index);
+      const many = 'miss' in one && one.miss === 'several';
+      const shown = many ? hits : [pick(hits, a.selector, swipes > 0)];
       // what the edge cuts to a sliver takes no touch, as a card 35 px of which show: one more swipe brings it in
-      const more = !pushed && swipes < a.maxSwipes && cut(hit, screen.list, box, vertical, sign);
+      const more =
+        !pushed &&
+        swipes < a.maxSwipes &&
+        shown.every((hit) => cut(hit, screen.list, box, vertical, sign));
+      const hit = must(shown[0], 'a match');
       if (!more)
         return {
           r: last,
-          done: `found ${line(hit)} after ${swipes} swipes${partly(hit, a.selector)}`,
+          done: many
+            ? `found ${hits.length} that match ${what} after ${swipes} swipes: ${listed(hits, line)}`
+            : `found ${line(hit)} after ${swipes} swipes${partly(hit, a.selector)}`,
           found: true,
         };
       pushed = true;
