@@ -104,6 +104,7 @@ const MVWordRow MVWordTablePaths[] = {
     {"Leave It So", "Böyle Kalsın"},
     {"Run Twice", "İki Kez Çalıştır"},
     {"Under way…", "Sürüyor…"},
+    {"Nothing was done: its question in the window got no yes", "Hiçbir şey yapılmadı: penceredeki sorusu evet almadı"},
     {"the replay passed, and the flight recorder kept a page while it ran", "yeniden oynatma geçti ve uçuş kaydedici o sürerken bir sayfa tuttu"},
     {"Saved in the goal's folder: %@ steps", "Hedefin klasörüne kaydedildi: %@ adım"},
     {"Saved in the goal's folder: %@ steps, %@ to look at", "Hedefin klasörüne kaydedildi: %1$@ adım, bakılacak %2$@ adım"},

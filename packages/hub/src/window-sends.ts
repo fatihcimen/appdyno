@@ -41,7 +41,7 @@ const ACTS: ReadonlySet<string> = new Set([
 ]);
 
 /** A goal's step whose op the person, asked in the window, did not allow. */
-const NOT_ALLOWED = 'Nothing was done: its question in the window got no yes';
+export const NOT_ALLOWED = 'Nothing was done: its question in the window got no yes';
 
 /** What an op answered, as a pane shows it: what it did, or why not and what a person can do about it. */
 type Answer = { ok: boolean; text: string; hint?: string };
