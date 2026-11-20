@@ -378,6 +378,14 @@ describe('what a window sends to its device', () => {
     );
   });
 
+  it("says what an op did by the first line of its answer where it gives no word of its own, as a goal's Compare", async () => {
+    const { sends } = sendsOn(new FakeDevice());
+    const { answer } = await sends.call('', 'read_screen', {});
+    expect(answer.ok).toBe(true);
+    expect(answer.text).not.toBe('Undefined');
+    expect(answer.text).toMatch(/\S/);
+  });
+
   it('leaves what is not its own to the rest of the window', () => {
     const { sends } = sendsOn(new FakeDevice());
     expect(sends.onWindow({ op: 'control', name: 'record' })).toBe(false);

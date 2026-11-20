@@ -88,10 +88,16 @@ export function windowSends(
       const progress = name ? (line: string) => tell(name, { line: spokenDone(line) }) : undefined;
       const ask =
         theirs === true ? { ask: () => Promise.resolve(true) } : theirs ? { ask: theirs } : {};
-      const { data } = await inCall({ client: WINDOW, ...(progress && { progress }), ...ask }, () =>
-        tool.handler(argumentsFor(tool, args)),
+      const { data, blocks } = await inCall(
+        { client: WINDOW, ...(progress && { progress }), ...ask },
+        () => tool.handler(argumentsFor(tool, args)),
       );
-      const answer: Answer = { ok: true, text: spokenDone(String(data.done)) ?? op };
+      // an op that says what it did in its answer alone, as compare_performance's verdict, says it by its first line
+      const done =
+        typeof data.done === 'string'
+          ? data.done
+          : blocks.find((b) => b.type === 'text')?.text.split('\n')[0];
+      const answer: Answer = { ok: true, text: spokenDone(done) ?? op };
       return { answer, data };
     } catch (e) {
       const { message } = e as Error;
