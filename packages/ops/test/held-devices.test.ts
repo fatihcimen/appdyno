@@ -1,4 +1,5 @@
-import { mkdtempSync } from 'node:fs';
+import { execFileSync, spawn } from 'node:child_process';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { asHost } from '@appdyno/testing/fake-host.js';
@@ -209,18 +210,21 @@ describe("a tool's device", () => {
     expect(alone).not.toContain(`A: ${slow}`);
   });
 
-  it('is refused where no device is held by that name, naming those held, and opens nothing', async () => {
+  it('is refused where no device is held by that name nor connected by that serial, naming those held, and opens nothing', async () => {
     const { call, opened } = await held(['A', 'B', 'C']);
-    expect((await call('read_screen', { device: 'C' })).text).toBe(
-      'NOT_FOUND: no device here is held as C; held: ios: A (default); android: B\nhint: use_device holds a device, and as names it',
-    );
+    for (const device of ['D', 'pool:ios', 'c'])
+      expect((await call('read_screen', { device })).text).toBe(
+        `NOT_FOUND: no device here is held as ${device}; held: ios: A (default); android: B\nhint: use_device holds a device, and as names it`,
+      );
     expect(opened).toEqual(['A', 'B']);
   });
 
-  it('reaches no device off the allow list', async () => {
+  it('reaches no device off the allow list, refused as use_device refuses it', async () => {
     const { call, opened } = devicesOf(['one', 'two'], { devices: /^one$/ });
     await call('use_device', { device: 'one', as: 'ios' });
-    expect((await call('read_screen', { device: 'two' })).data.code).toBe('NOT_FOUND');
+    const refused = await call('read_screen', { device: 'two' });
+    expect(refused.text).toBe((await call('use_device', { device: 'two', as: 'two' })).text);
+    expect(refused.data.code).toBe('POLICY_DENIED');
     expect(opened).toEqual(['one']);
   });
 
@@ -379,7 +383,7 @@ describe('run_steps refused at a step', () => {
 
 describe("a held device's claim", () => {
   it('says the name it is held by, and which is the selected one, for the hub to mark it with', async () => {
-    const { call } = devicesOf(['A', 'B'], {}, { claims: { share: false } });
+    const { ctx, call } = devicesOf(['A', 'B'], {}, { claims: { share: false } });
     const marks = () =>
       ['A', 'B'].map((serial) => {
         const h = holder(serial);
@@ -396,5 +400,150 @@ describe("a held device's claim", () => {
       ['ios', undefined],
       ['android', true],
     ]);
+    // the claims this process keeps count each holder: one left open would keep them for the next test
+    ctx.close();
+  });
+});
+
+describe("a tool's device at its first use", () => {
+  it('holds a connected device by its serial beside the selected one, which stays selected, and holds it once', async () => {
+    const { ctx, call, device, opened } = devicesOf(['A', 'B'], {}, { claims: { share: false } });
+    await call('use_device', { device: 'A' });
+    const read = await call('read_screen', { device: 'B' });
+    expect([read.error, read.text.includes('Ana sayfa')]).toEqual([false, true]);
+    expect((await call('list_devices', { selected: true })).text).toMatch(/^A: /);
+    const listed = (await call('list_devices')).text.split('\n');
+    expect(listed.map((l) => l.replace(/ device {2}\(phone\)| \(held by pid .*\)$/g, ''))).toEqual([
+      'A ← selected',
+      'B ← held',
+    ]);
+    expect(holder('B')?.pid).toBe(process.pid);
+    // the next call finds it held: nothing is opened again, and the call acts on it alone
+    await call('tap_screen', { selector: { text: 'Form' }, device: 'B' });
+    expect([opened, device('A').screen, device('B').screen]).toEqual([['A', 'B'], 'home', 'form']);
+    ctx.close();
+  });
+
+  it('makes the first device held the default in a session that has none, as use_device with as does', async () => {
+    const { call } = devicesOf(['A', 'B']);
+    await call('read_screen', { device: 'B' });
+    await call('read_screen', { device: 'A' });
+    expect((await call('list_devices', { selected: true })).text).toMatch(/^B: /);
+    expect((await call('read_screen', { device: 'C' })).text).toContain('held: B (default); A');
+  });
+
+  it('is refused as use_device is: by another holder, off the allow list, and as it is on a --locked server', async () => {
+    const child = spawn(process.execPath, ['-e', 'setTimeout(() => {}, 60000)']);
+    const pid = must(child.pid, "the child's pid");
+    /** B held by the child, A free. */
+    const claimed = () => {
+      const started = execFileSync('ps', ['-o', 'lstart=', '-p', String(pid)], {
+        encoding: 'utf8',
+      }).trim();
+      const dir = join(must(process.env.APPDYNO_STATE_DIR, 'APPDYNO_STATE_DIR'), 'claims');
+      mkdirSync(dir, { recursive: true });
+      const since = '2026-11-03T00:00:00Z';
+      writeFileSync(
+        join(dir, 'B.json'),
+        JSON.stringify({ pid, started, tool: 'other agent', since }),
+      );
+    };
+    const cases: [Partial<Policy>, string | false][] = [
+      [{}, 'DEVICE_CLAIMED'],
+      [{ devices: /^A$/ }, 'POLICY_DENIED'],
+      [{ locked: true }, false],
+    ];
+    try {
+      claimed();
+      for (const [policy, code] of cases) {
+        /** What B answers on a server of its own that selected A: to use_device, or to a tool's device. */
+        const answer = async (first: boolean) => {
+          const claims = code === 'DEVICE_CLAIMED' ? { claims: { share: false } } : {};
+          const { ctx, call } = devicesOf(['A', 'B'], policy, claims);
+          await call('use_device', { device: 'A' });
+          const r = first
+            ? await call('read_screen', { device: 'B' })
+            : await call('use_device', { device: 'B', as: 'b' });
+          ctx.close();
+          return [r.error && r.data.code, r.error && r.text];
+        };
+        const [byUse, byTool] = [await answer(false), await answer(true)];
+        expect([byTool[0], byTool]).toEqual([code, byUse]);
+      }
+    } finally {
+      child.kill('SIGKILL');
+    }
+  });
+
+  it('is one of four at most, sent at once or not, and two sent at once each act on their own device', async () => {
+    const { call, device, opened } = devicesOf(['A', 'B', 'C', 'D', 'E']);
+    await Promise.all([
+      call('tap_screen', { selector: { text: 'Form' }, device: 'A' }),
+      call('tap_screen', { selector: { text: 'Form' }, device: 'B' }),
+    ]);
+    expect([device('A').screen, device('B').screen]).toEqual(['form', 'form']);
+    expect((await call('list_devices', { selected: true })).error).toBe(false);
+    await call('read_screen', { device: 'C' });
+    const [d, e] = await Promise.all([
+      call('read_screen', { device: 'D' }),
+      call('read_screen', { device: 'E' }),
+    ]);
+    expect([d.error, e.text.split('\n')[0]]).toEqual([
+      false,
+      expect.stringMatching(/^INVALID_ARGUMENT: this session holds 4 devices, the most it may: /),
+    ]);
+    expect(opened).not.toContain('E');
+  });
+
+  it('is let go at the session end as a device use_device held: what it changed goes back, and its claim', async () => {
+    const { ctx, call, device } = devicesOf(['A', 'B'], {}, { claims: { share: false } });
+    const kept: Record<string, string> = { dark_mode: 'no' };
+    Object.assign(device('B'), {
+      settings: {
+        get: (name: string) => Promise.resolve(must(kept[name], name)),
+        set: (name: string, value: string) => ((kept[name] = value), Promise.resolve(undefined)),
+      },
+    });
+    await call('use_device', { device: 'A' });
+    await call('set_device', { name: 'dark_mode', value: 'on', device: 'B' });
+    expect([kept.dark_mode, holder('B')?.pid]).toEqual(['on', process.pid]);
+    expect(await ctx.end()).toEqual([]);
+    ctx.close();
+    expect([kept.dark_mode, holder('B')]).toEqual(['no', undefined]);
+  });
+
+  it("holds a step's device before any step acts, and holds none where a step names one not connected", async () => {
+    const { call, device, opened } = devicesOf(['A', 'B', 'C']);
+    await call('use_device', { device: 'A' });
+    const refused = await call('run_steps', {
+      steps: [
+        { tool: 'tap_screen', selector: { text: 'Form' }, device: 'B' },
+        { tool: 'tap_screen', selector: { text: 'Form' }, device: 'web' },
+      ],
+    });
+    expect(refused.text.split('\n')[0]).toBe(
+      'NOT_FOUND: step 2: no device here is held as web; held: A (default)',
+    );
+    expect(opened).toEqual(['A']);
+    const r = await call('run_steps', {
+      steps: [
+        { tool: 'tap_screen', selector: { text: 'Form' }, device: 'B' },
+        { tool: 'tap_screen', selector: { text: 'Form' } },
+        { tool: 'check_element', selector: { text: 'Form' }, device: 'C' },
+      ],
+    });
+    expect(r.error).toBe(false);
+    expect([device('A').screen, device('B').screen, device('C').screen]).toEqual([
+      'form',
+      'form',
+      'home',
+    ]);
+    expect(
+      r.text
+        .split('\n')
+        .filter((l) => /^\d\. /.test(l))
+        .map((l) => l.split(':')[0]),
+    ).toEqual(['1. B', '2. A', '3. C']);
+    expect((await call('list_devices', { selected: true })).text).toMatch(/^A: /);
   });
 });

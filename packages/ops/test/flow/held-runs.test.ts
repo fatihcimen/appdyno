@@ -97,6 +97,18 @@ describe('a flow on several held devices at once', () => {
       expect(must(devices.get(serial), serial).calls.some((c) => c.name === 'tree')).toBe(true);
   });
 
+  it('holds a connected device named by its serial at its first use, the selected one as it was', async () => {
+    const call = await holding();
+    const r = await call('run_flow', { action: 'run', file: flow(), devices: ['android', 'C3'] });
+    expect(r.text.split('\n')).toEqual([
+      'passed on 2 devices',
+      'android (B2): passed: 1 steps',
+      'C3: passed: 1 steps',
+    ]);
+    expect((await call('list_devices', { selected: true })).text).toMatch(/^A1: /);
+    expect((await call('list_devices')).text).toMatch(/^C3 .* ← held$/m);
+  });
+
   it('refuses a replay that failed on one, with what it failed on under that name', async () => {
     const call = await holding();
     must(devices.get('A1'), 'A1').screen = 'login';
@@ -114,9 +126,9 @@ describe('a flow on several held devices at once', () => {
     const file = flow();
     const cases = [
       [
-        { action: 'run', devices: ['ios', 'C3'] },
+        { action: 'run', devices: ['ios', 'D4'] },
         'NOT_FOUND',
-        'no device here is held as C3; held: ios: A1 (default); android: B2',
+        'no device here is held as D4; held: ios: A1 (default); android: B2',
       ],
       [{ action: 'test', devices: ['ios', 'A1'] }, 'INVALID_ARGUMENT', 'A1 is named twice'],
       [

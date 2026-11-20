@@ -1,10 +1,11 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { markClaim, release } from './claims.js';
 import type { ServerContext } from './context.js';
+import { deviceNamed } from './device-names.js';
 import { claimNamed, isPoolName, leasePool, sharedPool } from './pool.js';
 import { wakePooled } from './pool-make.js';
 import type { Session } from './session.js';
-import { ToolError } from './tool.js';
+import { refused, ToolError } from './tool.js';
 
 /** The most devices a session holds: each is a device another agent cannot have. */
 export const MOST_HELD = 4;
@@ -129,13 +130,53 @@ export class Holdings {
   }
 
   /**
+   * The device use_device is asked for, as it takes one: by any name it answers to where it is not held, let in by the
+   * allow list, and with room for it in this session.
+   */
+  async asked(device: string, as?: string): Promise<string> {
+    const asked =
+      this.heldSerial(device) ??
+      (isPoolName(device) ? device : await deviceNamed(this.ctx, device));
+    this.roomFor(asked, as);
+    return asked;
+  }
+
+  /**
+   * The serial a call's `device` names: a held device's, by its serial or the name it was held by, else a connected
+   * device's by its serial. Any other is refused, naming those held. Opens nothing.
+   */
+  async reach(said: string): Promise<string> {
+    const serial = this.heldSerial(said);
+    if (serial) return serial;
+    const listed = await this.ctx.devices().catch(refused);
+    if (!listed.some((d) => d.serial === said)) throw this.notHeld(said);
+    return said;
+  }
+
+  /** First uses one after another: the first named is the default where none is, and four stay the most. */
+  private firstUses: Promise<unknown> = Promise.resolve();
+
+  /**
+   * `serial`, which `reach` gave, held: one not held yet is held from its first use on, as use_device holds one with
+   * as, and refused as use_device refuses it. The selected device stays selected.
+   */
+  async holdOn(serial: string): Promise<void> {
+    if (this.sessions.has(serial)) return;
+    const held = this.firstUses.then(async () => {
+      if (!this.sessions.has(serial)) await this.ctx.hold(undefined, await this.asked(serial));
+    });
+    this.firstUses = held.catch(() => undefined);
+    await held;
+  }
+
+  /**
    * `fn` on the device a call's `device` names, by its serial or the name it was held by: what `fn` calls, deep as it
-   * goes, finds that device's session. One this context does not hold is refused, naming those it does, and nothing is
-   * opened.
+   * goes, finds that device's session. A connected one not held is held on this first use; any other is refused, naming
+   * those held, and nothing is opened.
    */
   async onDevice<T>(said: string, fn: () => Promise<T>): Promise<T> {
-    const serial = this.heldSerial(said);
-    if (!serial) throw this.notHeld(said);
+    const serial = await this.reach(said);
+    await this.holdOn(serial);
     this.ctx.checkDevice(serial);
     return this.call.run(serial, fn);
   }

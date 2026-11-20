@@ -187,18 +187,18 @@ export class ServerContext {
   }
 
   /**
-   * Opens `asked` beside the default device and holds it by the name `as`, which a call's `device` takes; the first
-   * device held is the default, where the server was started on none.
+   * Opens `asked` beside the default device and holds it, by the name `as` where one is given, which a call's `device`
+   * takes as it takes the serial; the first device held is the default, where the server was started on none.
    */
-  async hold(as: string, asked: string, app?: string, share = false): Promise<Session> {
+  async hold(as: string | undefined, asked: string, app?: string, share = false): Promise<Session> {
     const [serial, s] = await this.open(
-      this.holdings.nameable(as, asked),
+      as ? this.holdings.nameable(as, asked) : asked,
       app,
       share,
       undefined,
       as,
     );
-    this.holdings.name(as, asked, serial);
+    if (as) this.holdings.name(as, asked, serial);
     if (!this.chosen && !this.options.device) this.chosen = serial;
     this.holdings.mark();
     return s;

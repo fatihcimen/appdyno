@@ -146,7 +146,7 @@ export function flowOps(ctx: ServerContext, runner: FlowRunner) {
       name: 'run_flow',
       title: 'Record and replay a flow',
       description:
-        'Record your calls as a repeatable test, a .flow file replayed with no model: record, then stop to write it to file (save: later); run replays file (from: a step; iterations: per step for compare_performance); test: a file or folder to one verdict, report in to; devices: on held devices at once; export: Maestro YAML. params NAME=value: recorded, a value becomes ${NAME}; run fills it. One-off calls: run_steps. Returns the steps, times or verdict.',
+        'Record your calls as a repeatable test, a .flow file replayed with no model: record, then stop to write it to file (save: later); run replays file (from: a step; iterations: per step for compare_performance); test: a file or folder to one verdict, report in to; devices: on several devices at once; export: Maestro YAML. params NAME=value: recorded, a value becomes ${NAME}; run fills it. One-off calls: run_steps. Returns the steps, times or verdict.',
       input: z
         .object({
           action: z.enum(['record', 'stop', 'save', 'run', 'test', 'export']),
@@ -211,7 +211,7 @@ export function flowOps(ctx: ServerContext, runner: FlowRunner) {
           }
         }
         const measured = [iterations, scenario, remeasure].some((x) => x !== undefined);
-        const serials = input.devices && heldDevices(ctx, input.devices, measured);
+        const serials = input.devices && (await heldDevices(ctx, input.devices, measured));
         if (action === 'test') return tested(ctx, runner, input, serials);
         // a run's alone: record, stop and save read params their own way, and no env file
         const replayOf = () => ({

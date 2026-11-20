@@ -16,8 +16,7 @@ import { z } from 'zod';
 import type { Answers } from './answers.js';
 import type { ServerContext } from './context.js';
 import { DeviceOut, DevicesOut, ActionOut, DoneOut } from './schemas.js';
-import { deviceNamed } from './device-names.js';
-import { isPoolName, waitingFor } from './pool.js';
+import { waitingFor } from './pool.js';
 import { playRoute, readRoute } from './route.js';
 import { endLocation, fixLocation, locationNow, placeOf, turning } from './settings.js';
 import type { Session } from './session.js';
@@ -145,10 +144,7 @@ export function deviceOps(ctx: ServerContext, { info, changing, afterChange }: A
       output: DeviceOut,
       annotations: { destructiveHint: false, idempotentHint: true, openWorldHint: false },
       run: async ({ device, as, app, share }) => {
-        const asked =
-          ctx.holdings.heldSerial(device) ??
-          (isPoolName(device) ? device : await deviceNamed(ctx, device));
-        ctx.holdings.roomFor(asked, as);
+        const asked = await ctx.holdings.asked(device, as);
         const s = as ? await ctx.hold(as, asked, app, share) : await ctx.use(asked, app, share);
         const serial = s.device.serial;
         const selected = serial === ctx.selection;

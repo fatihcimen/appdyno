@@ -113,21 +113,32 @@ function planned(
 
 /**
  * Where each step runs, by serial where it is known, and how its line names it: by its name, where the steps are on more
- * than one device. A device a step names is held, or held by a use_device step before it; else the call is refused
- * before anything acts.
+ * than one device. A device a step names is held, connected, or held by a use_device step before it; else the call is
+ * refused before anything acts. A connected one is held before the first step, as a tool's device is at its first use.
  */
-function devicesOf(ctx: ServerContext, plan: Planned[], first: string) {
+async function devicesOf(ctx: ServerContext, plan: Planned[], first: string) {
   const { holdings } = ctx;
   const given = new Set<string>();
-  const keys = plan.map((p, i) => {
-    if (p.device !== undefined && !given.has(p.device) && !holdings.heldSerial(p.device)) {
-      const e = holdings.notHeld(p.device);
-      throw new ToolError(`step ${i + 1}: ${e.message}`, e.code, e.hint, false);
+  const atStep = (i: number) => (e: unknown) => {
+    if (!(e instanceof ToolError)) throw e;
+    throw new ToolError(`step ${i + 1}: ${e.message}`, e.code, e.hint, false);
+  };
+  /** Each device the steps name, by the first step that names it, but those a use_device step holds. */
+  const reached = new Map<string, number>();
+  const keys: string[] = [];
+  for (const [i, p] of plan.entries()) {
+    let key = first;
+    if (p.device !== undefined && given.has(p.device))
+      key = holdings.heldSerial(p.device) ?? p.device;
+    else if (p.device !== undefined) {
+      key = await holdings.reach(p.device).catch(atStep(i));
+      if (!reached.has(key)) reached.set(key, i);
     }
+    keys.push(key);
     if (p.op && p.tool === 'use_device')
       for (const v of [p.args.device, p.args.as]) if (typeof v === 'string') given.add(v);
-    return p.device === undefined ? first : (holdings.heldSerial(p.device) ?? p.device);
-  });
+  }
+  for (const [serial, i] of reached) await holdings.holdOn(serial).catch(atStep(i));
   const key = (i: number) => keys[i] ?? first;
   const several = new Set(keys).size > 1;
   return {
@@ -169,7 +180,7 @@ export function stepsOp(
       const { holdings } = ctx;
       const plan = raw.map((x, i) => planned(tools, x, i));
       let s = await ctx.session();
-      const on = devicesOf(ctx, plan, s.device.serial);
+      const on = await devicesOf(ctx, plan, s.device.serial);
       const done: string[] = [];
       const images: Block[] = [];
       let ending: ToolResult<ActionOut> | undefined;

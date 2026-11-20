@@ -283,7 +283,7 @@ export function connect(options: ConnectOptions = {}): Appdyno {
     o: ReplayOptions,
   ): Promise<ReplayResult> => {
     await ready();
-    const serials = heldDevices(ctx, devices, false);
+    const serials = await heldDevices(ctx, devices, false);
     const ends = await Promise.allSettled(serials.map((s) => on(s, () => replayOne(file, o))));
     const runs = ends.map((e) => {
       if (e.status === 'rejected') throw e.reason;

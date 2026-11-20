@@ -6,7 +6,7 @@ import { must } from '@appdyno/core';
 import { connect, type Refusal } from '../src/index.js';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
 
-const devices = new Map(['A1', 'B2'].map((serial) => [serial, new FakeDevice(serial)]));
+const devices = new Map(['A1', 'B2', 'C3'].map((serial) => [serial, new FakeDevice(serial)]));
 const device = (serial: string) => must(devices.get(serial), serial);
 
 vi.mock('../src/providers.js', () => ({
@@ -53,6 +53,11 @@ describe('a program on several devices', () => {
         'NOT_FOUND',
         'no device here is held as web; held: ios: A1 (default); android: B2',
       ]);
+      // a connected device named by its serial is held at its first use, the default as it was
+      await both.other('C3').tool('tap_screen', { selector: { text: 'Form' } });
+      await both.tool('tap_screen', { selector: { text: 'Gönder' }, device: 'C3' });
+      expect(device('C3').screen).toBe('sent');
+      expect((await both.tool('list_devices', { selected: true })).text).toMatch(/^A1: /);
     } finally {
       await both.close();
     }

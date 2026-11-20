@@ -12,11 +12,11 @@ import { checkTest, endOf, recordOf, runTests, type TestOptions } from './test-r
 
 /**
  * The devices `run_flow` runs on at once, by serial: each one this server holds, by its serial or the name use_device
- * gave it, and each once. A measured flow is refused, as two measured at once would spoil each other's numbers, and so
- * are baselines saved, as two devices would write one file, and a device not held, naming those held: nothing runs
- * before every one is known.
+ * gave it, or a connected one by its serial, held then as a tool's device is at its first use, and each once. A measured
+ * flow is refused, as two measured at once would spoil each other's numbers, and so are baselines saved, as two devices
+ * would write one file, and any other device, naming those held: nothing runs before every one is known.
  */
-export function heldDevices(ctx: ServerContext, devices: string[], measured: boolean) {
+export async function heldDevices(ctx: ServerContext, devices: string[], measured: boolean) {
   if (measured)
     throw new ToolError(
       "a measured flow runs on one device at a time: two at once would spoil each other's numbers",
@@ -29,14 +29,12 @@ export function heldDevices(ctx: ServerContext, devices: string[], measured: boo
       'INVALID_ARGUMENT',
       'save them on one device, with device',
     );
-  const serials = devices.map((d) => {
-    const serial = ctx.holdings.heldSerial(d);
-    if (!serial) throw ctx.holdings.notHeld(d);
-    return serial;
-  });
+  const serials: string[] = [];
+  for (const d of devices) serials.push(await ctx.holdings.reach(d));
   const twice = serials.find((s, k) => serials.indexOf(s) !== k);
   if (twice)
     throw new ToolError(`${twice} is named twice: each device runs it once`, 'INVALID_ARGUMENT');
+  for (const serial of serials) await ctx.holdings.holdOn(serial);
   return serials;
 }
 
