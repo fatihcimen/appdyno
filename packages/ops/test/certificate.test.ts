@@ -147,6 +147,23 @@ describe('set_device certificate', () => {
     expect(d.asked).toHaveLength(1);
   });
 
+  it('asks the device first, and puts on again, after asking, one it put on that the device no longer trusts', async () => {
+    const d = await onDevice({ answer: 'accept' });
+    await d.cert('ca.pem');
+    const note = conditions.read(d.device.serial)?.certificate;
+    // a wipe, or a person who took it out in Settings
+    d.trusted.clear();
+    const again = await d.cert('ca.pem');
+    expect(again.text).toMatch(
+      /^certificate: CN=appdyno session \w+ \(SHA-256 [0-9A-F:]+\) is trusted; in the store/,
+    );
+    expect(d.asked).toHaveLength(2);
+    expect(d.done).toEqual(['add true', 'add true']);
+    expect(conditions.read(d.device.serial)?.certificate).toEqual(note);
+    expect((await d.cert('none')).text).toMatch(/taken back$/);
+    expect(d.trusted.size).toBe(0);
+  });
+
   it('asks with a name its maker chose on one line, cut short, the SHA-256 kept whole', async () => {
     const d = await onDevice({ answer: 'accept' });
     expect((await d.cert('long.pem')).error).toBe(false);

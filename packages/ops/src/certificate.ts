@@ -130,8 +130,9 @@ async function trust(policy: Policy, s: Session, value: string) {
       'set_device certificate none first',
     );
   const about = `${ca.who} (SHA-256 ${ca.sha256})`;
-  // the person's own, or one put on before this tool came: never written down, so never taken back
-  if (held || (await certs.trusts(ca.sha256))) {
+  // the device first: one this tool put on may be gone since, as at a wipe, and goes on again once a person says so;
+  // the person's own, or one put on before this tool came, is never written down, so never taken back
+  if (await certs.trusts(ca.sha256)) {
     const t = `certificate: ${about} is trusted already${held ? `; ${whenBack(s)}` : ', and this tool will not take it back'}`;
     return reply(t, { done: t, value: ca.sha256 });
   }
@@ -141,7 +142,12 @@ async function trust(policy: Policy, s: Session, value: string) {
     said = await s.conditions.run(async () => {
       conditions.update(serial, (now = {}) => ({
         ...now,
-        [CERTIFICATE]: { was: 'none', now: `${ca.sha256} ${ca.who}`, owner: s.owner },
+        // one written down before stays as it is: the device had none of it, and who answers for it is the same
+        [CERTIFICATE]: now[CERTIFICATE] ?? {
+          was: 'none',
+          now: `${ca.sha256} ${ca.who}`,
+          owner: s.owner,
+        },
       }));
       const dir = mkdtempSync(join(tmpdir(), 'appdyno-ca-'));
       try {

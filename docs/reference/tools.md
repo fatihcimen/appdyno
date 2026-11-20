@@ -381,7 +381,7 @@ Each change is read back: the answer says `changed` only when the device then re
 
 ### A CA a device trusts
 
-`set_device` `certificate` puts a CA certificate on a simulator or an emulator, so that an app's HTTPS can be read through a proxy that CA signs for: appdyno's own, as `appdyno`, the CA of the `via: proxy` capture that runs, or one a person runs, by its file where a tool reads ([below](#where-a-tool-reads-and-writes)), PEM or DER. A file that holds a key, more than one certificate, or none that is a CA's, is refused. With no `value` it reads the CA this tool put on the device, and `none` takes it back.
+`set_device` `certificate` puts a CA certificate on a simulator or an emulator, so that an app's HTTPS can be read through a proxy that CA signs for: appdyno's own, as `appdyno`, the CA of the `via: proxy` capture that runs, or one a person runs, by its file where a tool reads ([below](#where-a-tool-reads-and-writes)), PEM or DER. A file that holds a key, more than one certificate, or none that is a CA's, is refused. With no `value` it reads the CA this tool put on the device, and `none` takes it back. It asks the device whether it trusts the CA before anything else: one this tool put on that the device no longer trusts, as after a wipe, is asked about again and put on again.
 
 It asks the person each time, naming the certificate, its issuer where that is another, its SHA-256 and the days it is valid, as whoever holds its key can read what the apps that trust it send. No flag allows it ahead, a client that cannot ask is refused, and a server started with `--locked` refuses it before anyone is asked. A CA the device trusts already is neither asked about nor written down, and is never taken back.
 
