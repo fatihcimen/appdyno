@@ -16,5 +16,17 @@ paths = [
   '''^packages/protocol/fixtures/requests\.json$''',
   '''^android/agent/src/test/kotlin/dev/appdyno/agent/ServerPartsTest\.kt$''',
   '''^ios/Fixture/NetworkScreen\.swift$''',
+  # its copy, as a build lays the iOS sources out in a package, which git ignores
+  '''^packages/[^/]+/agents/ios-src/Fixture/NetworkScreen\.swift$''',
   '''^site/src/site\.ts$''',
+]
+
+# Two made-up values in tests, marked on their lines, which the history holds as they were first written: RFC 6455's
+# sample WebSocket key, and a token of the shape a CI checkout puts in a repository's address. By the value alone, so
+# that nothing else of their files passes unread.
+[[allowlists]]
+description = "made-up values the history holds unmarked"
+regexes = [
+  '''^dGhlIHNhbXBsZSBub25jZQ==$''',
+  '''^ghs_0123456789abcdef$''',
 ]
