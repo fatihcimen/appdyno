@@ -326,6 +326,7 @@ describe('with no window open', () => {
       inCall({ deadline: Date.now() + CALL_MS }, () =>
         opCaller(checkedOps(ctx))('show_mirror', { action: 'open' }),
       );
+    const started: string[] = [];
     vi.useFakeTimers();
     try {
       const from = Date.now();
@@ -337,12 +338,13 @@ describe('with no window open', () => {
       expect((await onFakeTime(open())).data.code).toBe('TIMEOUT');
     } finally {
       vi.useRealTimers();
+      // every parent it started ends here, whatever held: each says its pid as it starts, in its own time
+      for (let i = 0; i < 50 && !existsSync(pids); i++)
+        await new Promise((r) => setTimeout(r, 100));
+      await new Promise((r) => setTimeout(r, 300));
+      if (existsSync(pids)) started.push(...readFileSync(pids, 'utf8').trim().split('\n'));
+      for (const pid of started) process.kill(Number(pid), 'SIGKILL');
     }
-    // the parent, which takes its own time to start, as the window's would
-    await vi.waitFor(() => expect(existsSync(pids)).toBe(true), { timeout: 5_000 });
-    await new Promise((r) => setTimeout(r, 300));
-    const started = readFileSync(pids, 'utf8').trim().split('\n');
-    for (const pid of started) process.kill(Number(pid), 'SIGKILL');
     expect(started).toHaveLength(1);
   });
 

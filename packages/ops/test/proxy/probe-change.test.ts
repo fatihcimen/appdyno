@@ -53,6 +53,17 @@ describe.runIf(onMac())("the simulator's probe, by a rule that changes what it t
       res.end('plain');
       return;
     }
+    if (req.url === '/events') {
+      res.writeHead(200, { 'Content-Type': 'text/event-stream' });
+      res.end('data: {"plan":"free"}\n\n');
+      return;
+    }
+    // over 4 MB, with no length stated: it grows past the cap as it comes
+    if (req.url === '/huge') {
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ data: { plan: 'free' }, pad: 'x'.repeat(5 * 1024 * 1024) }));
+      return;
+    }
     const body = JSON.stringify({ data: { plan: 'free' }, asked: req.headers });
     res.writeHead(200, {
       'Content-Type': 'application/json',
@@ -86,6 +97,8 @@ describe.runIf(onMac())("the simulator's probe, by a rule that changes what it t
       '127.0.0.1/json set="data.plan=premium" set=data.trial=true set="request X-Plan: asked" status=203 header="X-Changed: yes"',
       '127.0.0.1/text set="data.plan=premium"',
       '127.0.0.1/missing set="data.team.name=x"',
+      '127.0.0.1/events set="plan=premium"',
+      '127.0.0.1/huge set="data.plan=premium"',
     ];
     writeFileSync(
       join(dir, 'control.json'),
@@ -93,10 +106,16 @@ describe.runIf(onMac())("the simulator's probe, by a rule that changes what it t
     );
     const { stdout } = await promisify(execFile)(
       client,
-      ['json', 'text', 'missing'].map((p) => `http://127.0.0.1:${String(port)}/${p}`),
-      { env: { ...process.env, APPDYNO_NET_DIR: dir }, timeout: 30_000 },
+      ['json', 'text', 'missing', 'events', 'huge'].map(
+        (p) => `http://127.0.0.1:${String(port)}/${p}`,
+      ),
+      {
+        env: { ...process.env, APPDYNO_NET_DIR: dir },
+        timeout: 30_000,
+        maxBuffer: 64 * 1024 * 1024,
+      },
     );
-    const [json, text, missing] = stdout
+    const [json, text, missing, events, huge] = stdout
       .trim()
       .split('\n')
       .map((l) => JSON.parse(l) as Fetched);
@@ -107,11 +126,15 @@ describe.runIf(onMac())("the simulator's probe, by a rule that changes what it t
     expect(json?.headers['Content-Length']).toBe(String(Buffer.byteLength(json?.body ?? '')));
     expect(text).toMatchObject({ status: 200, body: 'plain' });
     expect(JSON.parse(missing?.body ?? '')).toMatchObject({ data: { plan: 'free' } });
+    expect(events?.body).toBe('data: {"plan":"free"}\n\n');
+    expect(JSON.parse(huge?.body ?? '')).toMatchObject({ data: { plan: 'free' } });
     // in the words appdyno's proxy says them
     expect(probeEntries(log(dir)).map((e) => [e.status, e.how, e.unset])).toEqual([
       [203, 'changed', undefined],
       [200, 'changed', 'its body is not JSON'],
       [200, 'changed', 'its body has no data.team.name'],
+      [200, 'changed', 'a stream of events is not changed'],
+      [200, 'changed', 'its body is over 4 MB'],
     ]);
   });
 });

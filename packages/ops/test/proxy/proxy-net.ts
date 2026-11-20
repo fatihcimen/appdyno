@@ -72,6 +72,16 @@ function respond(req: IncomingMessage, res: ServerResponse) {
       res.end('x'.repeat(100_000));
       return;
     }
+    // JSON over 4 MB, with its length stated or none
+    if (req.url === '/huge' || req.url === '/huge-chunked') {
+      const json = JSON.stringify({ data: { plan: 'free' }, pad: 'x'.repeat(5 * 1024 * 1024) });
+      res.writeHead(200, {
+        'Content-Type': 'application/json',
+        ...(req.url === '/huge' && { 'Content-Length': String(json.length) }),
+      });
+      res.end(json);
+      return;
+    }
     if (req.url === '/zipped' || req.url === '/always-zipped') {
       const zipped =
         req.url === '/always-zipped' || (req.headers['accept-encoding'] ?? '').includes('gzip');

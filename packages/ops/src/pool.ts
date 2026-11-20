@@ -106,7 +106,8 @@ async function inLine(
       if (Date.now() >= answerBy) {
         const stands = Math.min(began + w.waitMs - Date.now(), STANDS_MS);
         const gone = setTimeout(() => {
-          standing.delete(asked);
+          // shortcut: one place a name, which a second call waiting on the same name meanwhile takes over
+          if (standing.get(asked)?.place === place) standing.delete(asked);
           place.leave();
         }, stands);
         // a server with no call waiting ends as it would

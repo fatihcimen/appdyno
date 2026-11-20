@@ -4,7 +4,18 @@ import { controlLines, howOf } from '../../src/network-answer.js';
 import { ruleLine, rulesOf } from '../../src/network-rules.js';
 import { RuleBook } from '../../src/proxy/rules.js';
 import type { RunningProxy } from '../../src/proxy/server.js';
-import { folder, log, origin, proxyFor, tell, viaProxy, type Answer } from './proxy-net.js';
+import { readFileSync } from 'node:fs';
+import {
+  folder,
+  log,
+  origin,
+  proxyFor,
+  raw,
+  tell,
+  viaProxy,
+  viaTunnel,
+  type Answer,
+} from './proxy-net.js';
 
 const entries = (dir: string) => probeEntries(log(dir));
 /** The last request once every one has ended. */
@@ -28,6 +39,9 @@ describe("appdyno's proxy, by a rule that changes what it takes", () => {
     'api.test/big set="data.plan=premium"',
     'api.test/events set="data.plan=premium"',
     'api.test/headers set="X-Only: this"',
+    'api.test/huge* set="data.plan=premium"',
+    'secure.test/zipped set="data.plan=premium"',
+    'ws.test set="data.plan=premium"',
   ];
   const control = (): NetworkControl => ({ bodies: true, rules: rulesOf(lines.map(ruleLine)) });
   beforeAll(async () => {
@@ -93,5 +107,29 @@ describe("appdyno's proxy, by a rule that changes what it takes", () => {
     const url = new URL('https://secure.test/');
     expect(book.takeHost(url)).toBeUndefined();
     expect(book.unread(url)).toEqual([rule?.id]);
+  });
+
+  it('changes an HTTPS answer for a client that trusts the capture’s CA, and passes one over 4 MB or a WebSocket as it came', async () => {
+    const secure = answered(
+      await viaTunnel(
+        proxy.port,
+        `https://secure.test:${String(web.https)}/zipped`,
+        readFileSync(proxy.ca.certFile, 'utf8'),
+      ),
+    );
+    expect(JSON.parse(secure.body)).toMatchObject({ data: { plan: 'premium' } });
+    expect(await ended(dir)).toMatchObject({ how: 'changed', status: 200 });
+    for (const path of ['/huge', '/huge-chunked']) {
+      const huge = answered(await viaProxy(proxy.port, http(path)));
+      expect(JSON.parse(huge.body)).toMatchObject({ data: { plan: 'free' } });
+      expect(await ended(dir), path).toMatchObject({ unset: 'its body is over 4 MB' });
+    }
+    expect(
+      await raw(proxy.port, `http://ws.test:${String(web.http)}/socket`, {
+        Upgrade: 'websocket',
+        Connection: 'Upgrade',
+      }),
+    ).toMatch(/^HTTP\/1\.1 101 /);
+    expect(await ended(dir)).toMatchObject({ kind: 'ws', unset: 'a WebSocket is not changed' });
   });
 });
