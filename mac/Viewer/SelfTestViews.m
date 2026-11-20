@@ -309,6 +309,28 @@ void MVCheckViews(NSString *fixtures) {
                @"constraints": @[@"placed by SwiftUI: no constraints"]}];
   MVCheck(@"views: what places a view with no constraints is said in Turkish, the code of one kept", [pane.detail containsString:@"yerleştiren SwiftUI: constraint yok"] && [pane.detail containsString:@"Constraint'ler"], pane.detail);
   MVTestTurkish(NO);
+  // what the emulator's read gave for the fixture's layouts screen
+  [pane show:@{@"op": @"answer",
+               @"name": @"views",
+               @"ok": @YES,
+               @"views": views,
+               @"platform": @"android",
+               @"picture": file}];
+  [pane choose:label];
+  [pane show:@{@"op": @"answer",
+               @"name": @"views",
+               @"picked": @(label),
+               @"ok": @YES,
+               @"constraints": @[@"in ConstraintLayout", @"width = 0dp (match_constraint)", @"start = @id/layouts_title.start", @"top = @id/layouts_title.bottom + 8dp", @"horizontal bias = 0.3"]}];
+  MVCheck(@"views: on Android the card shows the layout parameters an agent reads, under their own name", [pane.detail containsString:@"Layout parameters"] && ![pane.detail containsString:@"Constraints"] && [pane.detail containsString:@"in ConstraintLayout\nwidth = 0dp (match_constraint)\nstart = @id/layouts_title.start\ntop = @id/layouts_title.bottom + 8dp\nhorizontal bias = 0.3"], pane.detail);
+  MVTestTurkish(YES);
+  [pane show:@{@"op": @"answer",
+               @"name": @"views",
+               @"picked": @(label),
+               @"ok": @YES,
+               @"constraints": @[@"placed by Compose: no layout parameters"]}];
+  MVCheck(@"views: what Compose places is said in Turkish, under the name of layout parameters", [pane.detail containsString:@"yerleştiren Compose: layout parametresi yok"] && [pane.detail containsString:@"Layout parametreleri"], pane.detail);
+  MVTestTurkish(NO);
   MVCheck(@"views: to a screen reader the 3D is a picture, its views a list it reads", [scene.accessibilityRole isEqual:NSAccessibilityImageRole] && scene.accessibilityLabel.length > 0 && [[pane valueForKey:@"_list"] accessibilityLabel].length > 0, scene.accessibilityLabel);
   [pane show:@{@"op": @"answer",
                @"name": @"views",

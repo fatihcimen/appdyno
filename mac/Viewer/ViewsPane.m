@@ -42,6 +42,8 @@ static NSString *aboutView(NSDictionary *v) {
   /// What the parent last said of the view chosen: its constraints, or why not.
   NSDictionary *_placed;
   BOOL _marked;
+  /// The views are an Android app's, which a layout's parameters place, not constraints.
+  BOOL _android;
 }
 
 @synthesize onSend = _onSend, watching = _watching;
@@ -125,6 +127,7 @@ static NSString *aboutView(NSDictionary *v) {
   }
   BOOL ok = [m[@"ok"] boolValue];
   _views = ok && [m[@"views"] isKindOfClass:NSArray.class] ? m[@"views"] : @[];
+  _android = [m[@"platform"] isEqual:@"android"];
   _probe.hidden = ![m[@"probe"] boolValue];
   NSString *file = [m[@"picture"] isKindOfClass:NSString.class] ? m[@"picture"] : nil;
   [self mark:-1];
@@ -172,7 +175,8 @@ static NSString *aboutView(NSDictionary *v) {
                       : nil);
 }
 
-/// The view chosen whole: its class, what it shows, its frame, and the constraints that place it as they come.
+/// The view chosen whole: its class, what it shows, its frame, and the constraints or layout parameters that place it
+/// as they come.
 - (void)showDetail {
   NSInteger at = _scene.chosen;
   if (at < 0 || at >= (NSInteger)_views.count) {
@@ -184,8 +188,8 @@ static NSString *aboutView(NSDictionary *v) {
   if (v[@"alpha"]) [lines addObject:MVFormat(@"Alpha %@", @[figure(v[@"alpha"])])];
   if ([v[@"controller"] length]) [lines addObject:MVFormat(@"Controller: %@", @[v[@"controller"]])];
   [lines addObject:@""];
-  [lines addObject:MVWord(@"Constraints")];
-  if (!_placed) [lines addObject:MVWord(@"Reading its constraints")];
+  [lines addObject:MVWord(_android ? @"Layout parameters" : @"Constraints")];
+  if (!_placed) [lines addObject:MVWord(_android ? @"Reading its layout parameters" : @"Reading its constraints")];
   else if (![_placed[@"ok"] boolValue]) [lines addObject:MVCapitalized(MVSentence([_placed[@"text"] description] ?: @""))];
   // a constraint is code, as an agent reads it; what says why there is none is said
   else

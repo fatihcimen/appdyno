@@ -319,6 +319,8 @@ describe('the table of words', () => {
       ...[NOT_DEBUGGABLE, PLACED_BY_COMPOSE, HOLDS_COMPOSE].map(
         (w) => `${w[0]?.toUpperCase() ?? ''}${w.slice(1)}`,
       ),
+      'Layout parameters',
+      'Reading its layout parameters',
     ];
     expect(said.filter((w) => !known(w))).toEqual([]);
   });

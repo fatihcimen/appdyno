@@ -311,6 +311,8 @@ const MVWordRow MVWordTablePanes[] = {
     {"Controller: %@", "Denetleyici: %@"},
     {"Constraints", "Constraint'ler"},
     {"Reading its constraints", "Constraint'leri okunuyor"},
+    {"Layout parameters", "Layout parametreleri"},
+    {"Reading its layout parameters", "Layout parametreleri okunuyor"},
     {"Reading the views", "Görünümler okunuyor"},
     {"That view is not shown", "Bu görünüm artık gösterilmiyor"},
     {"Open an app of yours to read its views", "Görünümlerini okumak için kendi uygulamalarınızdan birini açın"},
