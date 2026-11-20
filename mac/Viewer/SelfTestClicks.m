@@ -1,0 +1,89 @@
+// The self test's own hand: a real click let come through and be handled, the window's events pumped for a while, and
+// a row of a list by a click where a table takes one from this test.
+#import "SelfTest.h"
+#import "WindowParts.h"
+#import "Words.h"
+
+static const double kClickComesSeconds = 3;
+
+/// A click posted to this process comes back through the window server when it will: a slowed Mac's came up to 443 ms
+/// later and was handled up to 893 ms later, where a check after it pumped a fixed 0.1 or 0.3 s (a hosted runner's AI
+/// Clients from the guide, a loaded Mac's Inspector tab, each read as not done). A control's own tracking takes the
+/// mouse-up while its mouse-down is handled. One that never comes is given up, and what it would have done is not done.
+void MVClickHandled(int64_t tag) {
+  NSDate *end = [NSDate dateWithTimeIntervalSinceNow:kClickComesSeconds];
+  BOOL (^up)(NSEvent *) = ^BOOL(NSEvent *e) {
+    return e.type == NSEventTypeLeftMouseUp && CGEventGetIntegerValueField(e.CGEvent, kCGEventSourceUserData) == tag;
+  };
+  while (end.timeIntervalSinceNow > 0) {
+    NSEvent *e = [NSApp nextEventMatchingMask:NSEventMaskAny untilDate:[NSDate dateWithTimeIntervalSinceNow:0.02] inMode:NSDefaultRunLoopMode dequeue:YES];
+    if (!e) continue;
+    [NSApp sendEvent:e];
+    if (up(e) || up(NSApp.currentEvent)) return;
+  }
+}
+
+void MVPump(double seconds) {
+  NSDate *end = [NSDate dateWithTimeIntervalSinceNow:seconds];
+  while (end.timeIntervalSinceNow > 0)
+    for (NSEvent *e; (e = [NSApp nextEventMatchingMask:NSEventMaskAny untilDate:[NSDate dateWithTimeIntervalSinceNow:0.02] inMode:NSDefaultRunLoopMode dequeue:YES]);) [NSApp sendEvent:e];
+}
+
+/// Two rows of a plain table, for the trial below: AppKit's own, so the trial asks the system and not the list under test.
+@interface MVClickTrial : NSObject <NSTableViewDataSource>
+@end
+
+@implementation MVClickTrial
+- (NSInteger)numberOfRowsInTableView:(NSTableView *)tableView {
+  return 2;
+}
+- (id)tableView:(NSTableView *)tableView objectValueForTableColumn:(NSTableColumn *)column row:(NSInteger)row {
+  return row ? @"Two" : @"One";
+}
+@end
+
+/// Whether a table takes the click this test sends: none did before macOS 27 (GitHub's macOS 15 and 26 runners), 27.0 did,
+/// and 27.2 takes none again, so one is tried once, on a plain table in a window placed as the hub's is behind, and the
+/// checks that need one go by it. It is the test that cannot click a row then, not a person; a list of the viewer's own that
+/// stops taking a click still fails its checks, as the trial never touched it.
+static BOOL tablesTakeClicks(void) {
+  static int took = -1;
+  if (took >= 0) return took;
+  MVOffscreenWindow *window = [[MVOffscreenWindow alloc] initWithContentRect:NSMakeRect(0, 0, 320, 200) styleMask:NSWindowStyleMaskTitled backing:NSBackingStoreBuffered defer:NO];
+  window.releasedWhenClosed = NO;
+  NSTableView *table = [[NSTableView alloc] initWithFrame:window.contentView.bounds];
+  [table addTableColumn:[[NSTableColumn alloc] initWithIdentifier:@"trial"]];
+  MVClickTrial *rows = [MVClickTrial new];
+  table.dataSource = rows;
+  window.contentView = table;
+  MVPresent(window, MVShowBehind);
+  [table reloadData];
+  [window layoutIfNeeded];
+  [window displayIfNeeded];
+  NSRect second = [table convertRect:[table rectOfRow:1] toView:nil];
+  MVRealClick(window, NSMakePoint(NSMidX(second), NSMidY(second)));
+  // a slow Mac is given a second for the click to come through, where a fixed moment read it as none
+  for (int i = 0; i < 50 && table.selectedRow != 1; i++) MVPump(0.02);
+  took = table.selectedRow == 1;
+  [window close];
+  return took;
+}
+
+void MVPokeListRow(MVList *list, NSString *title) {
+  NSUInteger at = [[list.rows valueForKey:@"title"] indexOfObject:MVWord(title)];
+  if (at == NSNotFound) return;
+  [list.window layoutIfNeeded];
+  [list.window displayIfNeeded];
+  if (tablesTakeClicks()) return MVRealClick(list.window, [list pointOfRow:at]);
+  // the table's own choosing, which its click would have set off
+  [list selectKey:list.rows[at].key];
+}
+
+void MVPokeRow(MVHub *hub, NSString *title) {
+  MVPokeListRow([hub valueForKey:@"_list"], title);
+}
+
+void MVCheckRowClick(NSString *name, BOOL ok, NSString *_Nullable detail) {
+  if (tablesTakeClicks()) MVCheck(name, ok, detail);
+  else MVSkip(name, @"this macOS gives a table no click a test sends, only a person's");
+}
