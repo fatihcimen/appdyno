@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { rmSync } from 'node:fs';
 import {
   callClient,
+  callDeadline,
   deviceStateFile,
   type Approval,
   pause,
@@ -18,11 +19,6 @@ import { openWindow } from './op.js';
 
 /** How long the app's question waits for a click: past it, it got no yes. */
 export const APPROVAL_MS = 120_000;
-/**
- * How long a client's call waits for that click: a client ends a request at 60 s unless it says otherwise, so the call
- * answers first, and the question stands on for the same call made again.
- */
-export const CALL_MS = 45_000;
 const POLL_MS = 250;
 const PROGRESS_MS = 5_000;
 
@@ -61,7 +57,7 @@ export const approvalAnswer = (serial: string, id: string, allow: boolean) =>
  * How the Mac app asks the person what a client cannot, for a server that client started on this Mac over stdio: the
  * device's live window, opened where none is, shows the question with Allow Once and Deny, and writes back the click
  * under the question's one-time id, in a folder no tool call writes in. Unanswered for APPROVAL_MS, or its window closed,
- * it is no yes. A call waits `waitMs` of that, a client's `CALL_MS`: unanswered by then, it is refused saying the question
+ * it is no yes. A call waits `waitMs` of that, within its client's `CALL_MS`: unanswered by then, it is refused saying the question
  * stands, and the same question asked again waits for that one, so a yes given meanwhile is taken, once. Where no window
  * opens, as on a Mac with no screen, the person is told a question went unanswered and it is refused; a server run
  * --silent opens none.
@@ -75,7 +71,7 @@ export const askInApp =
         'it asks in the window of a device, and this question is about no device',
         'PERMISSION_REQUIRED',
       );
-    const end = Date.now() + waitMs;
+    const end = Math.min(Date.now() + waitMs, callDeadline());
     const key = `${serial}\n${question}`;
     const was = standing.get(key);
     standing.delete(key);

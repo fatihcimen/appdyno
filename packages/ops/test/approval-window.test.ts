@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { InMemoryTransport, Client } from '@modelcontextprotocol/client';
-import { must, stateDir, startOf, type Approval } from '@appdyno/core';
+import { inCall, must, stateDir, startOf, type Approval } from '@appdyno/core';
 import { createServer } from '@appdyno/mcp';
 import { describe, expect, it, vi } from 'vitest';
 import {
@@ -16,10 +16,11 @@ import {
   ServerContext,
   writeMirrorFile,
 } from '../src/index.js';
-import { APPROVAL_MS, CALL_MS } from '../src/mirror/approval-window.js';
+import { APPROVAL_MS } from '../src/mirror/approval-window.js';
+import { CALL_MS } from '../src/context-options.js';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
-import { checkedOps, linkedClient, REVISIONS } from '@appdyno/testing/calls.js';
-import { fakeTimed } from '@appdyno/testing/fake-time.js';
+import { checkedOps, linkedClient, opCaller, REVISIONS } from '@appdyno/testing/calls.js';
+import { fakeTimed, onFakeTime } from '@appdyno/testing/fake-time.js';
 import { asHost, onHost } from '@appdyno/testing/fake-host.js';
 
 // the window is a Mac's: this file holds what a Mac does, on any host
@@ -163,6 +164,21 @@ describe.each(REVISIONS)('the Mac app asks where the client cannot, on %s', (rev
     expect(approvalQuestion(serial)).toBeUndefined();
   });
 
+  it(
+    "answers ask_person within the client's request time, as the server serves every call",
+    fakeTimed(async () => {
+      const { ctx } = onDevice();
+      const client = await linkedClient(ctx, undefined, undefined, revision);
+      const from = Date.now();
+      // a reason of its own: the other revision's request stands
+      const r = await call(client, 'ask_person', { reason: `Face ID on ${revision}` });
+      expect(Date.now() - from).toBeLessThan(60_000);
+      expect(r.text).toMatch(
+        /^TIMEOUT: still waiting for a person after 45 s: Face ID on [\d-]+; the request stands 255 s more/,
+      );
+    }),
+  );
+
   it('with no window and none to open, refuses as before and tells the person once', async () => {
     const { ctx, done, alert, serial } = onDevice();
     const client = await linkedClient(ctx, undefined, undefined, revision, askInApp(ctx));
@@ -295,6 +311,39 @@ describe('with no window open', () => {
     } finally {
       process.kill(window.pid, 'SIGTERM');
     }
+  });
+
+  it('answers a client within its time while a first window builds, and the same call made again opens no other', async () => {
+    const script = join(stateDir(), 'slow-parent.cjs');
+    const pids = join(stateDir(), 'slow-parent.pids');
+    // a parent that never says it is up, as one whose viewer is still being built
+    writeFileSync(
+      script,
+      `require('node:fs').appendFileSync(${JSON.stringify(pids)}, process.pid + '\\n'); setInterval(() => {}, 1000);`,
+    );
+    const { ctx } = onDevice(vi.fn(), [process.execPath, script], 'slow');
+    const open = () =>
+      inCall({ deadline: Date.now() + CALL_MS }, () =>
+        opCaller(checkedOps(ctx))('show_mirror', { action: 'open' }),
+      );
+    vi.useFakeTimers();
+    try {
+      const from = Date.now();
+      const first = await onFakeTime(open());
+      expect(Date.now() - from).toBeLessThan(60_000);
+      expect(first.text).toBe(
+        'TIMEOUT: a window on slow is still opening, as a first one builds its viewer\nhint: show_mirror open again waits on for it, and opens no other',
+      );
+      expect((await onFakeTime(open())).data.code).toBe('TIMEOUT');
+    } finally {
+      vi.useRealTimers();
+    }
+    // the parent, which takes its own time to start, as the window's would
+    await vi.waitFor(() => expect(existsSync(pids)).toBe(true), { timeout: 5_000 });
+    await new Promise((r) => setTimeout(r, 300));
+    const started = readFileSync(pids, 'utf8').trim().split('\n');
+    for (const pid of started) process.kill(Number(pid), 'SIGKILL');
+    expect(started).toHaveLength(1);
   });
 
   it('opens none on a server run --silent: refused at once, saying how a person is asked', async () => {

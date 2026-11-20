@@ -21,7 +21,8 @@ appdyno mirror close | status | stats
 With `--detach` the window takes `--quality` and `--wifi`, and none of `--codec`, `--no-input`, `--headless`, `--seconds`, `--record` and `--focus`, which are for a window this command stays with. `--pair` takes exactly two `--device` and no `--detach`. `--headless` runs the viewer with no window, `--seconds N` closes every window after N seconds, and `--record file.mp4` keeps a movie of what the stream sends, from its first picture.
 
 The `show_mirror` tool has `open`, `close`, `status` and `stats`. No frames pass over MCP: an agent has `take_screenshot`
-and `record_session`. `ask_person` asks a person for what an agent cannot do.
+and `record_session`. Over MCP `open` answers within 45 s of its call: a window still opening, as a first one builds its viewer, is refused
+`TIMEOUT` saying so, and `open` made again waits for that window, opening no other. `ask_person` asks a person for what an agent cannot do.
 
 ## Where the picture comes from
 
@@ -377,7 +378,9 @@ Google's sign-in, which adds an account to the device, and the Apple Account sig
 the words of the system's alert: Face ID and Touch ID by their names, and a passcode, Allow Paste, a VPN, a profile and a purchase by English and Turkish words only, so in another language those say nothing. A prompt an app draws itself, as Safari's before a profile downloads, is not among them. A device locked behind its
 passcode is refused `DEVICE_LOCKED`, and the person is told that it waits for a passcode. The person is told too, unasked, once a prompt: a window on the device shows "Waits for Face ID" with a sound for 15 s after the prompt was last seen, and with no window a notification names the device. The same prompt seen again within a minute of its last sight says nothing. `--quiet` on the server, or the hub's Notify When a Device Waits for You in its appdyno menu, turns these off; the answer is the same either way. `ask_person {reason, timeoutS}` puts a banner on the window with a sound, a Dock bounce and "I'm Done", with no sound or bounce on a server run with `--silent`. With no
 window, a sound and a best-effort notification of the reason, neither on such a server, and it waits for the screen to change. It answers who ended the
-wait, or that no one did. It waits 300 s by default, and at most 3,600.
+wait, or that no one did. It waits 300 s by default, and at most 3,600. Over MCP a call answers within 45 s of its start, as a client ends a
+request at 60 s: still waiting, it is refused `TIMEOUT`, saying the request stands for the rest of that time, and `ask_person` with the same
+reason goes on waiting for it, with nothing asked or sounded again, and takes what the person did meanwhile.
 
 `perf_*` on a mirrored device gets the noise mark `mirrored`, which holds a run out of a gate as high load does:
 a stream runs an encoder on the device.

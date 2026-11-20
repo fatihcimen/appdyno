@@ -78,12 +78,11 @@ export function functionalRun(tool: string) {
 
 /** A measure that did not run: another process kept this host busy past its wait. Inconclusive, not a failure. */
 export class HostBusy extends DeviceError {
-  constructor(what: string) {
-    super(
-      'TIMEOUT',
-      `inconclusive: host busy, ${what}: nothing was measured`,
-      'measure again once it has ended',
-    );
+  constructor(
+    readonly what: string,
+    hint = 'measure again once it has ended',
+  ) {
+    super('TIMEOUT', `inconclusive: host busy, ${what}: nothing was measured`, hint);
     // nothing of the measure began: no touch went out
     this.unsent = true;
   }

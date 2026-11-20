@@ -1,7 +1,16 @@
 import { spawn } from 'node:child_process';
 import { closeSync, mkdirSync, openSync, readFileSync } from 'node:fs';
 import { dirname } from 'node:path';
-import { hostCan, must, NEEDS, needsMac, pause, reportProgress, isAlive } from '@appdyno/core';
+import {
+  callDeadline,
+  hostCan,
+  must,
+  NEEDS,
+  needsMac,
+  pause,
+  reportProgress,
+  isAlive,
+} from '@appdyno/core';
 import { z } from 'zod';
 import type { ServerContext } from '../context.js';
 import { MirrorOut } from '../schemas.js';
@@ -57,10 +66,14 @@ function lastWord(serial: string): string {
   }
 }
 
+/** Windows this process is opening, by device, each by whether its process ended: a call made again waits for it. */
+const opening = new Map<string, () => boolean>();
+
 /**
  * A window of the device's own, as a person opens one, its input waiting for a person's click: once it is past
  * connecting, as a word told before then would reach no window. Refused where no window can start, as on a Mac with no
- * screen to open one on; `TIMEOUT` past `withinMs`, the window going on opening.
+ * screen to open one on; `TIMEOUT` past `withinMs` or its client's time, the window going on opening, and one asked for
+ * again meanwhile is waited for, not opened twice.
  */
 export async function openWindow(
   ctx: ServerContext,
@@ -77,6 +90,32 @@ export async function openWindow(
       'UNSUPPORTED',
       'appdyno mirror, in a terminal',
     );
+  const ended = opening.get(serial) ?? started(serial, command, quality, wifi);
+  reportProgress(`opening a window on ${serial}`);
+  const answerBy = callDeadline();
+  const end = Math.min(Date.now() + Math.min(OPEN_MS, withinMs), answerBy);
+  while (Date.now() < end && !ended()) {
+    const f = liveMirror(serial);
+    if (f && f.status.state !== 'connecting') {
+      opening.delete(serial);
+      return f;
+    }
+    await pause(POLL_MS);
+  }
+  if (!ended() && Date.now() >= answerBy)
+    throw new ToolError(
+      `a window on ${serial} is still opening, as a first one builds its viewer`,
+      'TIMEOUT',
+      'show_mirror open again waits on for it, and opens no other',
+    );
+  throw new ToolError(
+    `no window on ${serial}: ${lastWord(serial) || 'the viewer did not say why'}`,
+    ended() ? 'UNSUPPORTED' : 'TIMEOUT',
+  );
+}
+
+/** The window's process started for `serial`, kept as opening until it ends: whether it has. */
+function started(serial: string, command: string[], quality: string, wifi: boolean) {
   const log = mirrorLog(serial);
   mkdirSync(dirname(log), { recursive: true, mode: 0o700 });
   const out = openSync(log, 'w', 0o600);
@@ -95,24 +134,16 @@ export async function openWindow(
   );
   closeSync(out);
   child.unref();
-  // the child's events set it, which the compiler cannot follow into the loop
-  let ended = false as boolean;
-  child.on('exit', () => (ended = true));
-  child.on('error', () => (ended = true));
-  reportProgress(`opening a window on ${serial}`);
-  const end = Date.now() + Math.min(OPEN_MS, withinMs);
-  while (Date.now() < end && !ended) {
-    const f = liveMirror(serial);
-    if (f && f.status.state !== 'connecting') {
-      child.removeAllListeners('exit');
-      return f;
-    }
-    await pause(POLL_MS);
-  }
-  throw new ToolError(
-    `no window on ${serial}: ${lastWord(serial) || 'the viewer did not say why'}`,
-    ended ? 'UNSUPPORTED' : 'TIMEOUT',
-  );
+  let ended = false;
+  const done = () => ended;
+  const end = () => {
+    ended = true;
+    if (opening.get(serial) === done) opening.delete(serial);
+  };
+  child.on('exit', end);
+  child.on('error', end);
+  opening.set(serial, done);
+  return done;
 }
 
 export function mirrorOps(ctx: ServerContext) {

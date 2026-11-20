@@ -15,6 +15,7 @@ import { ASK_MS, inRound, verifyRound } from './rounds.js';
 import {
   ANY_ARGUMENTS,
   argumentsFor,
+  CALL_MS,
   inCall,
   inputSchemaOf,
   refusalText,
@@ -160,6 +161,9 @@ export function createServer(
                 {
                   signal,
                   progress,
+                  // shortcut: from the call's first request; a round brought back after a question has its own, so a
+                  // wait after a question answers sooner than it must
+                  deadline: started + CALL_MS,
                   ...(client && { client: client.name }),
                   ...(!http && (caller.canAsk ? { ask } : inApp && { ask: inApp })),
                 },

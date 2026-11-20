@@ -21,7 +21,8 @@ appdyno mirror close | status | stats
 `--detach` ile pencere `--quality` ve `--wifi` seçeneklerini alır; bu komutun yanında kaldığı bir pencere için olan `--codec`, `--no-input`, `--headless`, `--seconds`, `--record` ve `--focus` seçeneklerinin hiçbirini almaz. `--pair` tam iki `--device` ister ve `--detach` ile kullanılmaz. `--headless` görüntüleyiciyi penceresiz çalıştırır, `--seconds N` her pencereyi N saniye sonra kapatır, `--record file.mp4` ise akışın gönderdiğini ilk resminden başlayarak bir filme kaydeder.
 
 `show_mirror` aracında `open`, `close`, `status` ve `stats` vardır. MCP üzerinden hiçbir kare geçmez: bir ajanın `take_screenshot`
-ve `record_session` araçları vardır. `ask_person`, bir ajanın yapamadığını bir kişiden ister.
+ve `record_session` araçları vardır. MCP üzerinden `open` çağrısından sonraki 45 s içinde yanıtlar: ilki viewer'ını derlerken olduğu gibi hâlâ
+açılan bir pencere bunu söyleyen `TIMEOUT` ile reddedilir ve yeniden yapılan `open` başka bir pencere açmadan o pencereyi bekler. `ask_person`, bir ajanın yapamadığını bir kişiden ister.
 
 ## Görüntü nereden gelir
 
@@ -377,7 +378,9 @@ istemi ve kimlik bilgisi ekranları, cihaza bir hesap ekleyen Google girişi ve 
 Ötekiler sistem uyarısının sözcüklerinden tanınır: Face ID ve Touch ID adlarından; parola, Yapıştırmaya İzin Ver, VPN, profil ve satın alma yalnızca İngilizce ve Türkçe sözcüklerden, bu yüzden başka bir dilde bunlar hiçbir şey söylemez. Bir uygulamanın kendi çizdiği bir istem, Safari'nin bir profil inmeden önceki istemi gibi, bunlardan değildir. Parolasının
 ardında kilitli bir cihaz `DEVICE_LOCKED` ile reddedilir ve kişiye bir parola beklediği söylenir. Kişiye de sorulmadan, her istem için bir kez haber verilir: cihazdaki bir pencere, istem son görüldükten sonra 15 s boyunca bir sesle "Face ID bekliyor" der; pencere yoksa bir bildirim cihazın adını verir. Aynı istem son görülüşünden sonraki bir dakika içinde yeniden görülürse hiçbir şey söylenmez. Sunucudaki `--quiet` ya da hub'ın appdyno menüsündeki Bir Cihaz Sizi Beklediğinde Bildir bunları kapatır; yanıt her iki durumda da aynıdır. `ask_person {reason, timeoutS}`, pencereye bir sesle, Dock'ta bir sıçramayla ve "Bitti" ile bir uyarı bandı koyar, `--silent` ile çalışan bir sunucuda ses ve sıçrama olmadan. Pencere
 yoksa bir ses ve elden geldiğince nedeni gösteren bir bildirim verir, böyle bir sunucuda hiçbirini vermez, ve ekranın değişmesini bekler. Beklemeyi kimin bitirdiğini
-ya da kimsenin bitirmediğini yanıtlar. Varsayılan olarak 300 s, en çok 3.600 s bekler.
+ya da kimsenin bitirmediğini yanıtlar. Varsayılan olarak 300 s, en çok 3.600 s bekler. Bir istemci bir isteği 60 s'de bitirdiği için MCP üzerinden bir
+çağrı başlangıcından sonraki 45 s içinde yanıtlar: hâlâ bekliyorsa `TIMEOUT` ile reddedilir ve isteğin o sürenin geri kalanında durduğunu söyler;
+aynı nedenle yapılan `ask_person` hiçbir şeyi yeniden sormadan ya da çalmadan onu beklemeyi sürdürür ve kişinin bu arada yaptığını alır.
 
 Yansıtılan bir cihazda `perf_*`, gürültü işareti `mirrored`'ı alır; bu, yüksek yükün yaptığı gibi bir çalıştırmayı kapının dışında tutar:
 bir yayın cihazda bir kodlayıcı çalıştırır.

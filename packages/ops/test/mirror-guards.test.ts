@@ -9,6 +9,7 @@ import { inCall, must, startOf } from '@appdyno/core';
 import { ServerContext } from '../src/context.js';
 import { handoffDone, handoffOps, handoffRequest } from '../src/mirror/handoff.js';
 import { removeMirrorFile, writeMirrorFile } from '../src/mirror-state.js';
+import { CALL_MS } from '../src/context-options.js';
 import { DEFAULT_POLICY } from '../src/policy.js';
 import { reply, type Op } from '../src/tool.js';
 import { z } from 'zod';
@@ -193,6 +194,90 @@ describe('hand_off', () => {
         await new Promise((r) => setTimeout(r, 20));
       expect(handoffRequest('guarded')).not.toHaveProperty('silent');
       await again;
+    }),
+    30_000,
+  );
+
+  /** One call of a client, which is to be answered within its time. */
+  const asClient = <T>(work: () => Promise<T>) => inCall({ deadline: Date.now() + CALL_MS }, work);
+
+  it(
+    'answers a client within its time, the request standing: the same ask made again takes a done given meanwhile, asked once',
+    fakeTimed(async () => {
+      const alert = vi.fn();
+      const ctx = context(undefined, alert);
+      writeMirrorFile({
+        pid: process.pid,
+        started: startOf(process.pid),
+        session: 's',
+        serial: 'guarded',
+        status: { state: 'live', since: 1, inputDropped: 0, inputFailed: 0 },
+      });
+      try {
+        const from = Date.now();
+        await expect(
+          asClient(() => handOff(ctx).handler({ reason: 'Face ID', timeoutS: 300 })),
+        ).rejects.toMatchObject({
+          code: 'TIMEOUT',
+          message: expect.stringMatching(
+            /^still waiting for a person after 45 s: Face ID; the request stands 255 s more, asked once$/,
+          ) as unknown,
+          hint: 'ask_person with the same reason goes on waiting, and takes what they did meanwhile',
+        });
+        expect(Date.now() - from).toBeLessThan(60_000);
+        const { id } = must(handoffRequest('guarded'), 'the request, still shown');
+        await vi.advanceTimersByTimeAsync(10_000);
+        handoffDone('guarded', id);
+        await expect(
+          asClient(() => handOff(ctx).handler({ reason: 'Face ID', timeoutS: 300 })),
+        ).resolves.toMatchObject({
+          data: { by: 'person', waitedMs: expect.any(Number) as unknown },
+          blocks: [{ text: 'a person said done after 55 s' }],
+        });
+        expect(alert).not.toHaveBeenCalled();
+        expect(handoffRequest('guarded')).toBeUndefined();
+      } finally {
+        removeMirrorFile('guarded');
+      }
+    }),
+    30_000,
+  );
+
+  it(
+    'with no window, tells the person once, and a screen changed between two calls is the same ask done',
+    fakeTimed(async () => {
+      const alert = vi.fn();
+      let hash = 'before';
+      const ctx = context(() => hash, alert);
+      const ask = () =>
+        asClient(() => handOff(ctx).handler({ reason: 'the passcode', timeoutS: 300 }));
+      await expect(ask()).rejects.toMatchObject({ code: 'TIMEOUT' });
+      hash = 'after';
+      await expect(ask()).resolves.toMatchObject({ data: { by: 'screen' } });
+      expect(alert.mock.calls).toEqual([['the passcode']]);
+    }),
+    30_000,
+  );
+
+  it(
+    'shows a request no call came back for no more once its time is up, and asks anew after',
+    fakeTimed(async () => {
+      const alert = vi.fn();
+      const ctx = context(undefined, alert);
+      const ask = (reason: string) =>
+        asClient(() => handOff(ctx).handler({ reason, timeoutS: 60 }));
+      await expect(ask('Face ID')).rejects.toMatchObject({
+        message: expect.stringContaining('the request stands 15 s more') as unknown,
+      });
+      const { id } = must(handoffRequest('guarded'), 'the request');
+      await vi.advanceTimersByTimeAsync(16_000);
+      expect(handoffRequest('guarded')).toBeUndefined();
+      await expect(ask('Face ID')).rejects.toMatchObject({ code: 'TIMEOUT' });
+      expect(must(handoffRequest('guarded'), 'asked anew').id).not.toBe(id);
+      // another reason is another request, which takes the place of the one that stands
+      await expect(ask('Allow Paste')).rejects.toMatchObject({ code: 'TIMEOUT' });
+      expect(handoffRequest('guarded')).toMatchObject({ reason: 'Allow Paste' });
+      expect(alert.mock.calls).toEqual([['Face ID'], ['Face ID'], ['Allow Paste']]);
     }),
     30_000,
   );

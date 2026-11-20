@@ -4,6 +4,13 @@ export const WAIT_MS = 60_000;
 /** The same for a person's command line and a program's own, which no client cuts short. */
 export const OWN_WAIT_MS = 300_000;
 
+/**
+ * How long a client's call may wait, from its start, for a person, a device or the host: a client ends a request at
+ * 60 s unless it says otherwise, so the call answers first, saying it still waits, and what it waited for stands on for
+ * the same call made again.
+ */
+export const CALL_MS = 45_000;
+
 /** Who acts in a Mac app's window: a person, whose calls are no agent's to show. */
 export const WINDOW = 'appdyno window';
 

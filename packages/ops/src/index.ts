@@ -39,7 +39,7 @@ export {
   type PoolStatus,
   type Wanted,
 } from './pool-make.js';
-export { OWN_WAIT_MS, WINDOW } from './context-options.js';
+export { CALL_MS, OWN_WAIT_MS, WINDOW } from './context-options.js';
 export { rawNodes } from './read.js';
 export {
   aimAt,
@@ -65,7 +65,7 @@ export {
   startRecording,
 } from './flow/shared.js';
 export { handoffDone, handoffRequest } from './mirror/handoff.js';
-export { approvalAnswer, approvalQuestion, askInApp, CALL_MS } from './mirror/approval-window.js';
+export { approvalAnswer, approvalQuestion, askInApp } from './mirror/approval-window.js';
 export { deviceNotice, noticesOn, setNotices } from './mirror/notice.js';
 export {
   FOCUS_SIGNAL,

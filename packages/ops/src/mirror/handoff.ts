@@ -1,10 +1,17 @@
 import { randomBytes } from 'node:crypto';
 import { rmSync } from 'node:fs';
-import { deviceStateFile, pause, readState, reportProgress, writeState } from '@appdyno/core';
+import {
+  callDeadline,
+  deviceStateFile,
+  pause,
+  readState,
+  reportProgress,
+  writeState,
+} from '@appdyno/core';
 import { z } from 'zod';
 import type { ServerContext } from '../context.js';
 import { HandOffOut } from '../schemas.js';
-import { ACT, defineOp, reply } from '../tool.js';
+import { ACT, defineOp, reply, ToolError } from '../tool.js';
 import { liveMirror } from '../mirror-state.js';
 
 const POLL_MS = 250;
@@ -12,8 +19,16 @@ const PROGRESS_MS = 5_000;
 const DEFAULT_S = 300;
 const MAX_S = 3_600;
 
-/** `silent`: the server that asks is run --silent, so a window shows it with no sound. */
-const Request = z.object({ id: z.string(), reason: z.string(), silent: z.boolean().optional() });
+/**
+ * `silent`: the server that asks is run --silent, so a window shows it with no sound. `until`: when it is over, so that
+ * one a call left standing is shown no more once its time is up, whether or not a call waits for it then.
+ */
+const Request = z.object({
+  id: z.string(),
+  reason: z.string(),
+  silent: z.boolean().optional(),
+  until: z.number().optional(),
+});
 const Done = z.object({ id: z.string() });
 
 /** The state folder's folder where a server and a window say what concerns a person: no tool call writes in it. */
@@ -23,10 +38,40 @@ const requestFile = (serial: string) => deviceStateFile(HANDOFF, serial);
 const doneFile = (serial: string) => `${requestFile(serial)}.done`;
 
 /** What a mirror's parent shows: the request on this device, if one is open. */
-export const handoffRequest = (serial: string) => readState(requestFile(serial), Request);
+export function handoffRequest(serial: string) {
+  const r = readState(requestFile(serial), Request);
+  if (!r || (r.until ?? Infinity) <= Date.now()) return undefined;
+  const { until: _, ...shown } = r;
+  return shown;
+}
 
 /** A person said they are done, by the window. */
 export const handoffDone = (serial: string, id: string) => writeState(doneFile(serial), { id });
+
+/** A request as a call put it to the person: its id, what for, from when to when, and the screen it found. */
+type Asked = { id: string; reason: string; started: number; end: number; before?: string };
+
+/** Requests a call left standing past its client's time, by device: the same reason asked again waits on for one. */
+const standing = new Map<string, Asked>();
+
+/** A request put to the person, said once: in the window's banner, or with none by a sound and a notification. */
+async function ask(ctx: ServerContext, serial: string, reason: string, timeoutS: number) {
+  const id = randomBytes(4).toString('hex');
+  const started = Date.now();
+  const end = started + timeoutS * 1000;
+  rmSync(doneFile(serial), { force: true });
+  writeState(requestFile(serial), {
+    id,
+    reason,
+    ...(ctx.person.silent && { silent: true }),
+    until: end,
+  });
+  const window = liveMirror(serial) !== undefined;
+  // with a window, its parent shows the banner and sounds it, unless silent; with none, a sound and a notification
+  if (!window) ctx.person.alertPerson?.(reason);
+  const before = window ? undefined : await screenSign(ctx);
+  return { id, reason, started, end, ...(before !== undefined && { before }) };
+}
 
 export function handoffOps(ctx: ServerContext) {
   return [
@@ -45,24 +90,26 @@ export function handoffOps(ctx: ServerContext) {
       annotations: ACT,
       run: async ({ reason, timeoutS }) => {
         const serial = await ctx.defaultSerial();
-        const id = randomBytes(4).toString('hex');
-        rmSync(doneFile(serial), { force: true });
-        writeState(requestFile(serial), { id, reason, ...(ctx.person.silent && { silent: true }) });
-        const window = liveMirror(serial) !== undefined;
-        // with a window, its parent shows the banner and sounds it, unless silent; with none, a sound and a notification
-        if (!window) ctx.person.alertPerson?.(reason);
-        const before = window ? undefined : await screenSign(ctx);
-        const started = Date.now();
-        const end = started + timeoutS * 1000;
-        let saidAt = started;
+        const was = standing.get(serial);
+        standing.delete(serial);
+        // the same request asked again waits on for it: what the person did meanwhile is taken, and nothing is said twice
+        const asked =
+          was?.reason === reason && handoffRequest(serial)?.id === was.id
+            ? was
+            : await ask(ctx, serial, reason, timeoutS);
+        const { id, started, end, before } = asked;
+        const answerBy = Math.min(end, callDeadline());
+        const waited = () => Math.round((Date.now() - started) / 1000);
+        let saidAt = Date.now();
+        let left = false;
         try {
-          while (Date.now() < end) {
+          while (Date.now() < answerBy) {
             if (readState(doneFile(serial), Done)?.id === id) {
-              const t = `a person said done after ${Math.round((Date.now() - started) / 1000)} s`;
+              const t = `a person said done after ${waited()} s`;
               return reply(t, { done: t, by: 'person', waitedMs: Date.now() - started });
             }
             if (before !== undefined && (await screenSign(ctx)) !== before) {
-              const t = `the screen changed after ${Math.round((Date.now() - started) / 1000)} s`;
+              const t = `the screen changed after ${waited()} s`;
               return reply(t, { done: t, by: 'screen', waitedMs: Date.now() - started });
             }
             if (Date.now() - saidAt >= PROGRESS_MS) {
@@ -71,11 +118,22 @@ export function handoffOps(ctx: ServerContext) {
             }
             await pause(POLL_MS);
           }
-          const t = `no answer in ${timeoutS} s: ${reason}`;
+          if (Date.now() < end) {
+            standing.set(serial, asked);
+            left = true;
+            throw new ToolError(
+              `still waiting for a person after ${waited()} s: ${reason}; the request stands ${Math.round((end - Date.now()) / 1000)} s more, asked once`,
+              'TIMEOUT',
+              'ask_person with the same reason goes on waiting, and takes what they did meanwhile',
+            );
+          }
+          const t = `no answer in ${Math.round((end - started) / 1000)} s: ${reason}`;
           return reply(t, { done: t, by: 'timeout', waitedMs: Date.now() - started });
         } finally {
-          rmSync(requestFile(serial), { force: true });
-          rmSync(doneFile(serial), { force: true });
+          if (!left) {
+            rmSync(requestFile(serial), { force: true });
+            rmSync(doneFile(serial), { force: true });
+          }
         }
       },
     }),

@@ -1,4 +1,4 @@
-import { HostBusy, measureAlone } from '@appdyno/core';
+import { HostBusy } from '@appdyno/core';
 import {
   curable,
   deviceClass,
@@ -16,20 +16,13 @@ import {
 import type { ServerContext } from '../context.js';
 import { checkApp } from '../policy.js';
 import type { Session } from '../session.js';
-import { deviceInfo, quietFor } from './keep-run.js';
+import { deviceInfo, hostAlone, quietFor } from './keep-run.js';
 
 /** The least time a go measured again may begin in, whatever a context waits for a host. */
 const ONE_MINUTE = 60_000;
 
 /** What an undecided run says where measuring again would not decide it. */
 const NOT_AGAIN = 'not measured again: more samples decide none of its reasons';
-
-/**
- * `body` with this Mac to itself, as a measure that keeps a run has it, waited for up to `waitMs`. A busy host is
- * `HostBusy`: a test run tells it apart from a failure, and a tool's answer refuses it as any device error.
- */
-export const hostAlone = <T>(ctx: ServerContext, body: () => Promise<T>, waitMs = ctx.waitsMs) =>
-  measureAlone(ctx.options.tool ?? 'appdyno', waitMs, ctx.say, body);
 
 /**
  * The run `first` just kept under `key`, judged against its baseline and budgets as `compare_performance` would judge

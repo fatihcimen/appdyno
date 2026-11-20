@@ -1,4 +1,5 @@
 import {
+  callDeadline,
   holder,
   joinLine,
   lastCallText,
@@ -32,6 +33,18 @@ export const sharedPool = () =>
 /** How often a waiter looks again: a folder read, and once it is first, whether a device came free. */
 const LOOK_MS = 500;
 
+/**
+ * How long a place in line a call left past its client's time stands for the same call made again: one not made again
+ * gives it up, as a place no call looks from holds up those behind it.
+ */
+export const STANDS_MS = 30_000;
+
+/** Places in line calls left standing, by what they wait for: since when, and what gives each up. */
+const standing = new Map<
+  string,
+  { place: ReturnType<typeof joinLine>; began: number; gone: NodeJS.Timeout }
+>();
+
 /** How a waiter takes a device, and says that it waits. */
 export type Waiter = {
   tool: string;
@@ -58,7 +71,8 @@ const heldIn = (devices: Pick<PoolDevice, 'serial' | 'name'>[], calls: boolean) 
 /**
  * `take` tried in line for `asked`: a waiter takes a device only once it is first among the live ones, so one that came
  * later never takes what came free between two looks of one before it. What it says changes with its place; past
- * `waitMs` it is refused, saying the same.
+ * `waitMs` it is refused, saying the same. Past its client's time with some of `waitMs` left, the call is refused saying
+ * so, and its place stands for the same call made again, which waits on from it.
  */
 async function inLine(
   asked: string,
@@ -66,8 +80,13 @@ async function inLine(
   take: () => Promise<Up | undefined>,
   holders: (calls: boolean) => string[],
 ) {
-  const began = Date.now();
-  const place = joinLine(asked, w.tool);
+  const was = standing.get(asked);
+  standing.delete(asked);
+  clearTimeout(was?.gone);
+  const began = was?.began ?? Date.now();
+  const place = was?.place ?? joinLine(asked, w.tool);
+  const answerBy = callDeadline();
+  let kept = false;
   try {
     for (let said = ''; ;) {
       const line = waitersFor(asked);
@@ -84,6 +103,22 @@ async function inLine(
         `queued: ${ordinal(at)} of ${of} for ${asked}; held: ${holders(calls).join(', ') || none}`;
       if (Date.now() - began >= w.waitMs)
         throw new ToolError(lineOf(true), 'DEVICE_CLAIMED', 'ask again, or name a device');
+      if (Date.now() >= answerBy) {
+        const stands = Math.min(began + w.waitMs - Date.now(), STANDS_MS);
+        const gone = setTimeout(() => {
+          standing.delete(asked);
+          place.leave();
+        }, stands);
+        // a server with no call waiting ends as it would
+        gone.unref();
+        standing.set(asked, { place, began, gone });
+        kept = true;
+        throw new ToolError(
+          `${lineOf(true)}; still waiting after ${Math.round((Date.now() - began) / 1000)} s, its place standing ${Math.round(stands / 1000)} s`,
+          'DEVICE_CLAIMED',
+          'make the same call again: it goes on waiting in this place',
+        );
+      }
       // said again where its place or a holder changed: a holder's last call ages each second
       const now = lineOf(false);
       if (now !== said) {
@@ -93,7 +128,7 @@ async function inLine(
       await pause(LOOK_MS);
     }
   } finally {
-    place.leave();
+    if (!kept) place.leave();
   }
 }
 

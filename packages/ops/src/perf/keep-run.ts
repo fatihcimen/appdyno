@@ -2,7 +2,15 @@ import { execFileSync } from 'node:child_process';
 import { stat, writeFile } from 'node:fs/promises';
 import { loadavg, cpus } from 'node:os';
 import { join } from 'node:path';
-import { measureAlone, onMac, pause, type CompileMode, stateDir } from '@appdyno/core';
+import {
+  callDeadline,
+  HostBusy,
+  measureAlone,
+  onMac,
+  pause,
+  type CompileMode,
+  stateDir,
+} from '@appdyno/core';
 import {
   type DeviceInfo,
   type MeasureId,
@@ -136,14 +144,31 @@ export async function pruneWhenDue(ctx: ServerContext) {
 }
 
 /**
- * `body` with this Mac to itself, as a measure that keeps a run has it: it waits up to `waitMs` while another process
- * measures or runs functional files, and past that is refused, inconclusive, with nothing measured.
+ * `body` with this Mac to itself, as a measure that keeps a run has it, waited for up to `waitMs` while another process
+ * measures or runs functional files, and within a client's call no longer than its time. A busy host is `HostBusy`,
+ * inconclusive with nothing measured: a test run tells it apart from a failure, and a tool's answer refuses it as any
+ * device error. One the call's time cut short says the same call made again waits again: the host keeps no line.
  */
+export function hostAlone<T>(ctx: ServerContext, body: () => Promise<T>, waitMs = ctx.waitsMs) {
+  const tool = ctx.options.tool ?? 'appdyno';
+  const left = callDeadline() - Date.now();
+  if (left >= waitMs) return measureAlone(tool, waitMs, ctx.say, body);
+  return measureAlone(tool, left, ctx.say, body).catch((e: unknown) => {
+    throw e instanceof HostBusy
+      ? new HostBusy(
+          `${e.what} as this call's time ran out`,
+          'make the same call again: it waits for the host again',
+        )
+      : e;
+  });
+}
+
+/** `hostAlone` for a tool: a busy host refused as any device error. */
 export const measuredAlone = <T>(
   ctx: ServerContext,
   body: () => Promise<T>,
   waitMs = ctx.waitsMs,
-) => measureAlone(ctx.options.tool ?? 'appdyno', waitMs, ctx.say, body).catch(refused);
+) => hostAlone(ctx, body, waitMs).catch(refused);
 
 /** What a run's numbers are judged beside, as they are now: this Mac's load, the device's, its heat, a mirror. */
 async function conditionsOf(s: Pick<Session, 'device' | 'timeline' | 'flight'>) {

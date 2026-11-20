@@ -10,7 +10,7 @@ import {
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { must, stateDir, type DeviceProvider } from '@appdyno/core';
+import { inCall, must, stateDir, type DeviceProvider } from '@appdyno/core';
 import {
   DEFAULT_POLICY,
   flowFiles,
@@ -22,6 +22,8 @@ import {
 import { perfOps } from '../src/perf/index.js';
 import { checkedOps, opCaller } from '@appdyno/testing/calls.js';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
+import { fakeTimed } from '@appdyno/testing/fake-time.js';
+import { CALL_MS, WAIT_MS } from '../src/context-options.js';
 
 let device: FakeDevice;
 let dir: string;
@@ -48,7 +50,7 @@ afterEach(async () => {
 /** Whether the host was held for a measure each time a device was opened. */
 let openedWithHost: boolean[] = [];
 
-const context = () => {
+const context = (waitMs = 800) => {
   const provider: DeviceProvider = {
     list: () => Promise.resolve([{ serial: device.serial, state: 'device', ready: true }]),
     handles: () => true,
@@ -60,7 +62,7 @@ const context = () => {
   return new ServerContext({ ...DEFAULT_POLICY, writeDirs: [dir] }, [provider], {
     app: 'dev.app',
     tool: 'appdyno mcp',
-    defaultWaitMs: 800,
+    defaultWaitMs: waitMs,
     storage: { measurements: join(dir, 'measurements') },
   });
 };
@@ -92,6 +94,23 @@ describe('a measure that keeps a run', () => {
     // a look with no scenario keeps no run of a name, and waits for nothing
     expect((await call('measure_performance', { metric: 'snapshot' })).error).toBe(false);
   });
+
+  it(
+    "answers a client within its time, saying the same call made again waits again, where the host's wait is longer",
+    fakeTimed(async () => {
+      const lane = heldBy('busy/1-0.json', 'appdyno test');
+      const call = opCaller(checkedOps(context(WAIT_MS)));
+      const from = Date.now();
+      const kept = await inCall({ deadline: from + CALL_MS }, () =>
+        call('measure_performance', { metric: 'snapshot', scenario: 'idle' }),
+      );
+      expect(Date.now() - from).toBeLessThan(WAIT_MS);
+      expect(kept).toMatchObject({ error: true, data: { code: 'TIMEOUT' } });
+      expect(kept.text).toBe(
+        `TIMEOUT: inconclusive: host busy, pid ${String(lane.pid)} (appdyno test) since 10:02 runs functional files as this call's time ran out: nothing was measured\nhint: make the same call again: it waits for the host again`,
+      );
+    }),
+  );
 
   it('opens its device before it takes the host, as a device waited for would hold up the runs that hold theirs', async () => {
     // the part itself, as a step reaches it, with no recorder before it to open the device
@@ -219,6 +238,21 @@ describe('a measured test run on a busy host', () => {
     expect(run.text).toBe(look.text);
     expect(run.text).toContain('nothing was measured');
   });
+
+  it(
+    "waits for the host whole in a flow's run, in a client's call too, as a run lasts as long as its steps",
+    fakeTimed(async () => {
+      const file = join(flows(), 'a.flow');
+      heldBy('busy/1-0.json', 'appdyno test');
+      const call = opCaller(checkedOps(context(WAIT_MS)));
+      const from = Date.now();
+      const run = await inCall({ deadline: from + CALL_MS }, () =>
+        call('run_flow', { action: 'run', file, iterations: 5 }),
+      );
+      expect(Date.now() - from).toBeGreaterThanOrEqual(WAIT_MS);
+      expect(run.text).toContain('runs functional files: nothing was measured');
+    }),
+  );
 });
 
 describe("a test run's exit code", () => {

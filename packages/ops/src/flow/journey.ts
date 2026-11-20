@@ -17,7 +17,8 @@ import {
   type Unit,
 } from '@appdyno/perf';
 import type { ServerContext } from '../context.js';
-import { gateLine, hostAlone, judgedAgain } from '../perf/again.js';
+import { gateLine, judgedAgain } from '../perf/again.js';
+import { hostAlone } from '../perf/keep-run.js';
 import { deviceInfo, keepRun } from '../perf/keep-run.js';
 import { windowPaused } from '../mirror-state.js';
 import { WHOLE_STEP } from '../tool-kinds.js';

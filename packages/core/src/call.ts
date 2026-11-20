@@ -35,6 +35,11 @@ export type CallScope = {
   by?: string;
   /** The name a line of the answer about one device leads with, where the call's session holds several. */
   deviceName?: (serial: string) => string | undefined;
+  /**
+   * When a client's request is to be answered by, in ms since the epoch: a wait in it for a person, a device or the
+   * host answers by then, saying it still waits. None from a command line, the library or the hub, which wait whole.
+   */
+  deadline?: number;
 };
 
 const scope = new AsyncLocalStorage<CallScope>();
@@ -109,6 +114,20 @@ export async function noting<T>(
 
 /** The client whose request this is, if it gave a name. */
 export const callClient = () => scope.getStore()?.client;
+
+/**
+ * When a wait that begins now in the call being served is to end, in ms since the epoch, so that the call answers in
+ * its client's time: never where nothing cuts the call short, nor where that time has gone by already, as a client
+ * still waiting past it waits for more than that.
+ */
+export function callDeadline() {
+  const at = scope.getStore()?.deadline;
+  return at === undefined || at <= Date.now() ? Infinity : at;
+}
+
+/** `fn` within the call it serves, its waits whole: a call that runs longer than any client's minute by its nature. */
+export const waitsWhole = <T>(fn: () => Promise<T>): Promise<T> =>
+  scope.run({ ...scope.getStore(), deadline: undefined }, fn);
 
 /** `fn` within the call it serves, what it sets said to be by `by`, as a flow's steps are by its file. */
 export const inBy = <T>(by: string, fn: () => Promise<T>): Promise<T> =>

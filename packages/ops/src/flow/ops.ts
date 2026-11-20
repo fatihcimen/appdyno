@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { must, type Screen } from '@appdyno/core';
+import { must, waitsWhole, type Screen } from '@appdyno/core';
 import { toMaestro, FlowError, namesOf, type Recording } from '@appdyno/flows';
 import type { ErrorCode } from '@appdyno/protocol';
 import { z } from 'zod';
@@ -8,7 +8,7 @@ import type { ServerContext } from '../context.js';
 import { FlowOut } from './schemas.js';
 import { Remeasure } from '../perf/schemas.js';
 import { Scenario } from '../perf/shared.js';
-import { beyond, ToolError, reply, defineOp, DESTRUCTIVE } from '../tool.js';
+import { beyond, ToolError, reply, defineOp, DESTRUCTIVE, type Op } from '../tool.js';
 import { journeyText, measureJourney } from './journey.js';
 import type { FlowRunner } from './runner.js';
 import {
@@ -145,6 +145,13 @@ async function tested(
     ...(notRun.length > 0 && { notRun }),
   });
 }
+
+/** A flow's run or test lasts as long as its steps, past any client's minute: what it waits for, it waits for whole. */
+const wholeRuns = <T extends Op>(op: T): T => ({
+  ...op,
+  handler: (a) =>
+    a.action === 'run' || a.action === 'test' ? waitsWhole(() => op.handler(a)) : op.handler(a),
+});
 
 export function flowOps(ctx: ServerContext, runner: FlowRunner) {
   const done = (t: string, data: Record<string, unknown> = {}) => reply(t, { done: t, ...data });
@@ -329,5 +336,5 @@ export function flowOps(ctx: ServerContext, runner: FlowRunner) {
         }
       },
     }),
-  ];
+  ].map(wholeRuns);
 }

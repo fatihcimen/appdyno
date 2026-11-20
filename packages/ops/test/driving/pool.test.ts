@@ -3,11 +3,14 @@ import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { must, poolFile, type DeviceProvider } from '@appdyno/core';
+import { inCall, must, poolFile, waitersFor, type DeviceProvider } from '@appdyno/core';
 import { calledOn } from '../../src/claims.js';
+import { CALL_MS } from '../../src/context-options.js';
+import { STANDS_MS } from '../../src/pool.js';
 import { DEFAULT_POLICY, holder, ServerContext, type Policy } from '../../src/index.js';
 import { checkedOps, opCaller } from '@appdyno/testing/calls.js';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
+import { fakeTimed } from '@appdyno/testing/fake-time.js';
 
 const was = process.env.APPDYNO_STATE_DIR;
 // claims and lines of their own: another test's devices are not this one's
@@ -295,4 +298,47 @@ describe('a device named by its serial', () => {
       queuedMs: expect.any(Number) as unknown,
     });
   });
+
+  /** A client's call, to be answered within its time, as a server makes one. */
+  const asClient = <T>(work: () => Promise<T>) => inCall({ deadline: Date.now() + CALL_MS }, work);
+
+  it(
+    'answers a client within its time, its place in line standing for the same call made again, which takes the device',
+    fakeTimed(async () => {
+      const a = server();
+      await a.ctx.lease('pool:android');
+      await a.ctx.lease('pool:android');
+      const b = server({ waitMs: 60_000 });
+      const ask = () => asClient(() => b.call('use_device', { device: 'pool:android' }));
+      const from = Date.now();
+      const first = await ask();
+      expect(Date.now() - from).toBeLessThan(60_000);
+      expect(first).toMatchObject({ error: true, data: { code: 'DEVICE_CLAIMED' } });
+      expect(first.text).toMatch(
+        /^DEVICE_CLAIMED: queued: 1st of 1 for pool:android; held: pool-a .*; still waiting after 45 s, its place standing 15 s\nhint: make the same call again: it goes on waiting in this place$/,
+      );
+      const [place] = waitersFor('pool:android');
+      expect(place?.owner.pid).toBe(process.pid);
+      a.ctx.close();
+      const second = await ask();
+      expect(second.data).toMatchObject({ serial: 'emulator-5560' });
+      expect(second.data.queuedMs).toBeGreaterThanOrEqual(45_000);
+      expect(waitersFor('pool:android')).toEqual([]);
+    }),
+  );
+
+  it(
+    'gives up a place no call comes back for, as it would hold up those behind it',
+    fakeTimed(async () => {
+      const a = server();
+      await a.ctx.lease('pool:android');
+      await a.ctx.lease('pool:android');
+      const b = server({ waitMs: 600_000 });
+      const late = await asClient(() => b.call('use_device', { device: 'pool:android' }));
+      expect(late.text).toContain(`its place standing ${String(STANDS_MS / 1000)} s`);
+      expect(waitersFor('pool:android')).toHaveLength(1);
+      await vi.advanceTimersByTimeAsync(STANDS_MS);
+      expect(waitersFor('pool:android')).toEqual([]);
+    }),
+  );
 });
