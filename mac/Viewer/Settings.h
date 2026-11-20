@@ -24,6 +24,8 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)openDocs:(nullable id)sender;
 - (void)openTools:(nullable id)sender;
 - (void)reportIssue:(nullable id)sender;
+/// The hub's: a report of this Mac and the last calls, written by the hub and shown before anything is sent.
+- (void)reportProblem:(nullable id)sender;
 @end
 
 @interface MVHub (Updates)

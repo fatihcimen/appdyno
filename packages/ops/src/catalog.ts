@@ -1,6 +1,7 @@
 import { actOps } from './act.js';
 import type { Answers } from './answers.js';
 import { appOps } from './apps.js';
+import { bugOps } from './bug-report.js';
 import type { ServerContext } from './context.js';
 import { controlOps } from './control.js';
 import { deviceOps } from './device.js';
@@ -51,6 +52,7 @@ export const piecesOf = (
     ...pushOps(ctx, answers),
     ...diagnoseOps(ctx, answers),
     ...recordOps(ctx),
+    ...bugOps(ctx),
     ...mirrorOps(ctx),
     ...inspectorOps(ctx),
     ...handoffOps(ctx),

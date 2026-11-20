@@ -42,6 +42,10 @@ A report written in a folder that holds `repro.flow`, as the Reproduce a bug goa
 
 `record_session` `timeline` `start`, then the journey, then `record_session` `timeline` `stop` writes `timeline.html` beside the report: the video, touches, frames, requests, the log and memory on one clock, in one file to send. `record_session` `flight` `start` keeps the last seconds of an app and saves them on a crash or a stall. From a terminal: `appdyno timeline` and `appdyno flight`, where `--dir` names the folder they write in. See [One timeline](../reference/perf.md#one-timeline) in the performance reference, which also says what the file holds before you send it.
 
+## A problem report
+
+`record_session` `kind: bug`, `action: write`, writes a Markdown file to read before you open an issue: appdyno's and Node's versions, the host, the device's model and system, the last 20 calls on the device by tool, each with how long it took and, where it failed, its error code and hint, and the lines of `appdyno doctor`. It holds no call's arguments and no screen text: a hint's quoted words are left out, and a call's message, which can quote the screen, is never kept. Secrets are hidden as in a log, every device's serial and id reads `<device>`, and a path under a home folder starts `~`. It goes in `bug-reports` in appdyno's state folder, or in `dir`, and the answer gives the file and a link that opens a new issue with its title filled in. Nothing is sent: no call opens the link or posts anything, and what goes into the issue is what you paste there. It is written with no device chosen too. From a terminal: `appdyno record-session bug write`. In the Mac app, Help, Report a Problem shows the same report with Copy and Open GitHub.
+
 ## Dashboard
 
 ```sh

@@ -56,6 +56,8 @@ void MVCheckConnect(void);
 void MVCheckHubDevices(void);
 /// About, Check for Updates and Settings, and what a look for a release says.
 void MVCheckUpdates(void);
+/// Help, Report a Problem: the report asked of the hub, shown whole, copied and opened only by a click.
+void MVCheckProblem(void);
 void MVCheckLinks(void);
 void MVCheckPush(void);
 void MVCheckDevice(void);

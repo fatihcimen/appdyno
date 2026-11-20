@@ -12,6 +12,7 @@
 #ifdef MV_SELFTEST
 #import "SelfTest.h"
 #endif
+#import "ProblemReport.h"
 #import "RunPage.h"
 #import "Viewer.h"
 #import "Window.h"
@@ -185,6 +186,7 @@ NSDictionary<NSString *, Class> *MVSourceClasses(void) {
 - (void)handleHub:(NSString *)op message:(NSDictionary *)m {
   if ([op isEqual:@"hub"]) return [_hub show:m];
   if ([op isEqual:@"clients"] && MVRunPageHeard(m)) return;
+  if ([op isEqual:@"clients"] && MVProblemHeard(m)) return;
   if ([op isEqual:@"clients"]) return [_hub showClients:m];
   if ([op isEqual:@"path"]) return [_hub showPath:m];
   if ([op isEqual:@"note"]) return [_hub sayNote:m[@"text"] ?: @""];

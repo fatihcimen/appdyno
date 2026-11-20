@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, assert, beforeAll, describe, expect, it } from 'vitest';
 import { hubServices } from '../packages/appdyno/src/hub-services.js';
-import { doctor } from '../packages/appdyno/src/doctor.js';
+import { doctor } from '../packages/ops/src/doctor.js';
 import { deviceProviders } from '../packages/appdyno/src/providers.js';
 import {
   viewerBinary,

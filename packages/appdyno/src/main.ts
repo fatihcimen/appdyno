@@ -24,6 +24,8 @@ import {
 import { HostBusy, hostMust, measureAlone, must, openPath } from '@appdyno/core';
 import { exitAs, isInconclusiveAs, writeComment, writeDashboard } from '@appdyno/perf';
 import {
+  checkLine,
+  doctor,
   ServerContext,
   opsFor,
   OWN_WAIT_MS,
@@ -35,7 +37,6 @@ import { hubPool, runHub, runMirrors } from '@appdyno/hub';
 import { endWithHub, PUT_BACK_AFTER } from './lifetime.js';
 import { alertOf } from './alert.js';
 import { benchmark, appdynoDriver, table, type BenchResult } from './bench.js';
-import { doctor } from './doctor.js';
 import { hubServices } from './hub-services.js';
 import { hubCommand, mirrorCommand } from './mirror-args.js';
 import { pairCommand } from './pair.js';
@@ -378,10 +379,7 @@ async function main(): Promise<number> {
           ...(values.serial && { serial: values.serial }),
         })),
       ];
-      for (const c of checks)
-        console.log(
-          `${c.ok ? 'ok  ' : c.warn ? 'warn' : 'FAIL'} ${c.name}: ${c.detail}${c.fix ? `\n     fix: ${c.fix}` : ''}`,
-        );
+      for (const c of checks) console.log(checkLine(c));
       return checks.some((c) => !c.ok && !c.warn) ? 1 : 0;
     }
     case 'measure':

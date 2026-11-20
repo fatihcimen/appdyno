@@ -2,6 +2,7 @@ import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { stateDir } from '@appdyno/core';
+import { TOOLSETS } from '@appdyno/ops';
 import { assert, describe, expect, it, vi } from 'vitest';
 import { HUB_RUNS, HubRuns, againIn } from '../src/hub-run.js';
 import { COMMANDS } from '../src/usage.js';
@@ -94,7 +95,11 @@ describe('what a person can run from the hub', () => {
           return first === said[0] && (second === undefined || second === said[1]);
         }),
       );
-      const known = command ?? (said[0] === 'perf' ? `perf ${String(said[1])}` : undefined);
+      // a tool's own command, as `record-session bug write`, is its name
+      const tool = Object.values(TOOLSETS)
+        .flat()
+        .find((t) => t.replace(/_/g, '-') === said[0]);
+      const known = command ?? tool ?? (said[0] === 'perf' ? `perf ${String(said[1])}` : undefined);
       expect(known, name).toBeDefined();
     }
   });
@@ -386,6 +391,18 @@ describe('a run under way', () => {
     // a copy is Share's: another row that names one has no page to open
     const other = await ran(script('console.log("packed in /a/x.zip")'), 'tools');
     expect(other.at(-1)?.run).not.toHaveProperty('file');
+  });
+
+  it('names the problem report it wrote and the issue its link opens, for Report a Problem', async () => {
+    expect(HUB_RUNS.bug?.({})).toEqual(['record-session', 'bug', 'write']);
+    const link = 'https://github.com/fatihcimen/appdyno/issues/new?template=bug_report.yml&title=x';
+    const said = await ran(
+      script(
+        `console.log("wrote /a b/appdyno-bug-1.md\\nnothing was sent: read it, then open ${link} and paste it")`,
+      ),
+      'bug',
+    );
+    expect(said.at(-1)?.run).toMatchObject({ code: 0, file: '/a b/appdyno-bug-1.md', link });
   });
 
   it('names a page a line names in its middle, by a path with no space, as before', async () => {

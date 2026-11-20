@@ -29,6 +29,9 @@ export type ActivityLine = {
   touched?: { x: number; y: number };
   /** Who called, as a person knows it. */
   client?: string;
+  /** How a call that failed was refused: its code and hint, never its message, which may quote the screen. */
+  code?: string;
+  hint?: string;
 };
 
 /** A session of hours stays small: past this the older half goes. */
@@ -65,7 +68,8 @@ export function activityFor(ctx: ServerContext) {
           handler: async (args): Promise<ToolResult> => {
             const at = Date.now();
             const client = callClient();
-            const note = (ok: boolean, done?: unknown) => {
+            const note = (ok: boolean, done?: unknown, e?: unknown) => {
+              const { code, hint } = (e ?? {}) as { code?: unknown; hint?: unknown };
               const serial = ctx.currentSerial;
               const here = touched?.serial === serial ? touched : undefined;
               if (serial)
@@ -78,6 +82,8 @@ export function activityFor(ctx: ServerContext) {
                   ...(typeof done === 'string' && { done }),
                   ...(here && { touched: { x: here.x, y: here.y } }),
                   ...(client && { client: ctx.person.clientNamed?.(client) ?? client }),
+                  ...(typeof code === 'string' && { code }),
+                  ...(typeof hint === 'string' && { hint: clean(hint) }),
                 });
               touched = undefined;
             };
@@ -86,7 +92,7 @@ export function activityFor(ctx: ServerContext) {
               note(true, (out.data as { done?: unknown } | undefined)?.done);
               return out;
             } catch (e) {
-              note(false);
+              note(false, undefined, e);
               throw e;
             }
           },

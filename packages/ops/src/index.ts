@@ -100,3 +100,4 @@ export { heldCa, keepCa, readCa, type CaFile } from './certificate.js';
 export { powerControlAt } from './power.js';
 export * from './tool.js';
 export { inCall } from '@appdyno/core';
+export { checkLine, doctor } from './doctor.js';

@@ -159,7 +159,8 @@ static NSMenu *helpMenu(BOOL hub) {
   if (hub) add(menu, @"Welcome", NSSelectorFromString(@"openWelcome:"), @"", 0);
   add(menu, @"Documentation", @selector(openDocs:), @"", 0).target = own;
   add(menu, @"Tools Reference", @selector(openTools:), @"", 0).target = own;
-  add(menu, @"Report an Issue…", @selector(reportIssue:), @"", 0).target = own;
+  // the hub writes a report to show first; a device's own window has no hub to ask, and opens the page
+  add(menu, hub ? @"Report a Problem…" : @"Report an Issue…", hub ? @selector(reportProblem:) : @selector(reportIssue:), @"", 0).target = own;
   NSApp.helpMenu = menu;
   return menu;
 }

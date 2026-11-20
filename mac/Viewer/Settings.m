@@ -5,6 +5,7 @@
 #import "Defaults.h"
 #import "HubParts.h"
 #import "Place.h"
+#import "ProblemReport.h"
 #import "Updates.h"
 #import "Words.h"
 #import <sys/sysctl.h>
@@ -174,6 +175,10 @@ static void openPage(NSString *english, NSString *turkish) {
 
 - (void)reportIssue:(id)sender {
   openPage(@"/issues/new", @"/issues/new");
+}
+
+- (void)reportProblem:(id)sender {
+  MVReportProblem();
 }
 
 /// What cannot be done says why, where a person points at it.

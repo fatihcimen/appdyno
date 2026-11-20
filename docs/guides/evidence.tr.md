@@ -42,6 +42,10 @@ raporları, ve boyut. `write` ve `stop` yanıtı aynı sayıları `contents` iç
 
 `record_session` `timeline` `start`, ardından yolculuk, ardından `record_session` `timeline` `stop`, raporun yanına `timeline.html` yazar: video, dokunuşlar, kareler, istekler, log ve bellek tek bir saatte, gönderilebilecek tek bir dosyada. `record_session` `flight` `start`, bir uygulamanın son saniyelerini tutar ve bir crash'te ya da takılmada kaydeder. Terminalden: `appdyno timeline` ve `appdyno flight`; `--dir` yazdıkları klasörü adlandırır. Bkz. performans başvurusunda [Tek bir zaman çizelgesi](../reference/perf.tr.md#tek-bir-zaman-çizelgesi); dosyayı göndermeden önce içinde ne olduğunu da orada söyler.
 
+## Bir sorun raporu
+
+`record_session` `kind: bug`, `action: write`, bir issue açmadan önce okunacak bir Markdown dosyası yazar: appdyno'nun ve Node'un sürümleri, host, cihazın modeli ve sistemi, cihazdaki son 20 çağrı aracıyla birlikte, her biri ne kadar sürdüğüyle ve başarısız olduysa hata kodu ve ipucuyla, ve `appdyno doctor`'un satırları. Hiçbir çağrının argümanlarını ve hiçbir ekran metnini tutmaz: bir ipucunun tırnak içindeki sözcükleri çıkarılır, ekranı alıntılayabilen bir çağrı mesajı ise hiç tutulmaz. Sırlar bir log'daki gibi gizlenir, her cihazın seri numarası ve kimliği `<device>` olarak okunur, bir ev klasörünün altındaki bir yol `~` ile başlar. appdyno'nun durum klasöründeki `bug-reports`'a ya da `dir`'e yazılır; yanıt dosyayı ve başlığı doldurulmuş yeni bir issue açan bir bağlantıyı verir. Hiçbir şey gönderilmez: hiçbir çağrı bağlantıyı açmaz ya da bir şey göndermez, issue'ya giren de sizin oraya yapıştırdığınızdır. Hiçbir cihaz seçilmemişken de yazılır. Terminalden: `appdyno record-session bug write`. Mac uygulamasında Yardım, Bir Sorun Bildir aynı raporu Kopyala ve GitHub'ı Aç ile gösterir.
+
 ## Dashboard
 
 ```sh

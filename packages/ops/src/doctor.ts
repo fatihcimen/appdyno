@@ -43,3 +43,7 @@ export async function doctor(opts: {
     });
   return checks;
 }
+
+/** A check as `doctor` prints it, a line with its fix under it. */
+export const checkLine = (c: Check) =>
+  `${c.ok ? 'ok  ' : c.warn ? 'warn' : 'FAIL'} ${c.name}: ${c.detail}${c.fix ? `\n     fix: ${c.fix}` : ''}`;

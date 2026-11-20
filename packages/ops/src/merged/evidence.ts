@@ -63,7 +63,8 @@ export const recordSession = ({
   record,
   report,
   measure,
-}: Pick<Pieces, 'record' | 'report' | 'measure'>) =>
+  bug,
+}: Pick<Pieces, 'record' | 'report' | 'measure' | 'bug'>) =>
   mergeOp({
     name: 'record_session',
     title: 'Video and report',
@@ -71,7 +72,9 @@ export const recordSession = ({
       'Keep evidence. kind video: screen video, one per device; start, stop. report: a test report, index.html with steps, video, logs, crashes, measurements, secrets hidden; start, write, stop. timeline: start, the journey, stop: timeline.html, with video, touches, frames, requests, log and memory on one clock. flight: the last seconds, kept on a crash or stall. measure: start, run tests anywhere, stop: spans, crashes, app busy time; nothing on the device. To replay actions: run_flow. Returns the file.',
     input: z
       .object({
-        kind: z.enum(['video', 'report', 'timeline', 'flight', 'measure']),
+        kind: z
+          .enum(['video', 'report', 'timeline', 'flight', 'measure', 'bug'])
+          .describe('bug: write, a problem report to read; nothing is sent'),
         action: z.enum(['start', 'stop', 'write']),
         ...record.input.omit({ action: true }).shape,
         ...report.input.omit({ action: true }).shape,
@@ -79,12 +82,14 @@ export const recordSession = ({
       })
       .strict(),
     annotations: DESTRUCTIVE,
-    parts: [record, report, measure],
+    parts: [record, report, measure, bug],
     // a timeline and a flight recorder end as a report does
     pick: ({ kind, action, ...a }) =>
       kind === 'video'
         ? [record, { ...a, action }]
         : kind === 'measure'
           ? [measure, { ...a, action }]
-          : [report, { ...a, action: reportAction(kind, action) }],
+          : kind === 'bug'
+            ? [bug, { ...a, action }]
+            : [report, { ...a, action: reportAction(kind, action) }],
   });

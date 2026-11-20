@@ -13,4 +13,4 @@ export {
   type BenchElement,
   type BenchResult,
 } from '../packages/appdyno/src/bench.js';
-export { doctor } from '../packages/appdyno/src/doctor.js';
+export { doctor } from '../packages/ops/src/doctor.js';

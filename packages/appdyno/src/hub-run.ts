@@ -176,6 +176,8 @@ export const HUB_RUNS: Record<string, (a: Asked) => string[] | undefined> = {
   'clients-preview': () => ['install', '--dry-run'],
   clients: () => ['install', '--yes'],
   'update-check': () => ['update', '--check'],
+  // Help, Report a Problem: the report an agent's record_session bug writes
+  bug: () => ['record-session', 'bug', 'write'],
   update: () => ['update'],
 };
 
@@ -186,6 +188,9 @@ export const HUB_RUNS: Record<string, (a: Asked) => string[] | undefined> = {
 const MADE = [/(?:^|\s)(\/[^\n]*?\.html)(?=$| \()/gm, /(\/[^\s'"]+\.html)\b/g];
 /** The copy `test share` packed, as it names it. */
 const PACKED = [/^packed in (\/.+\.zip)$/gm];
+/** The problem report `record-session bug write` wrote, and the new issue its link opens. */
+const WROTE = [/^wrote (\/.+\.md)$/gm];
+const ISSUE = [/(https:\/\/github\.com\/\S+\/issues\/new\S*)/g];
 
 /** The last file of what a command said that one of `patterns` takes, the first pattern that takes one. */
 const lastOf = (said: string, patterns: RegExp[]) =>
@@ -278,13 +283,15 @@ export class HubRuns {
     child.on('close', (code) => {
       this.runs.delete(name);
       // read whole, as a line may come in two pieces
-      const file = lastOf(run.said, name === 'share' ? PACKED : MADE);
+      const file = lastOf(run.said, name === 'share' ? PACKED : name === 'bug' ? WROTE : MADE);
+      const link = name === 'bug' ? lastOf(run.said, ISSUE) : undefined;
       say({
         run: {
           name,
           code: code ?? 1,
           ...(run.stopped && { stopped: true }),
           ...(file && { file }),
+          ...(link && { link }),
           ...(GATE.has(name) && { verdict: gateVerdict(run.said) }),
           ...(countOf(name, run.said) && { count: countOf(name, run.said) }),
         },
