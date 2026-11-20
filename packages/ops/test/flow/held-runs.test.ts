@@ -22,8 +22,8 @@ describe('a flow on several held devices at once', () => {
     vi.unstubAllEnvs();
   });
 
-  /** A server that holds A1 as ios, the selected one, and B2 as android beside it. */
-  const holding = async (o: { updateBaselines?: boolean } = {}) => {
+  /** A server on A1, B2 and C3 that holds none of them yet. */
+  const serverOf = (o: ConstructorParameters<typeof ServerContext>[2] = {}) => {
     const provider: DeviceProvider = {
       list: () =>
         Promise.resolve(
@@ -32,11 +32,14 @@ describe('a flow on several held devices at once', () => {
       handles: () => true,
       open: (serial) => must(devices.get(serial), serial),
     };
-    const ctx = new ServerContext({ ...DEFAULT_POLICY, writeDirs: [dir] }, [provider], {
+    return new ServerContext({ ...DEFAULT_POLICY, writeDirs: [dir] }, [provider], {
       app: 'dev.app',
       ...o,
     });
-    const call = callerOf(ctx);
+  };
+  /** A server that holds A1 as ios, the selected one, and B2 as android beside it. */
+  const holding = async (o: { updateBaselines?: boolean } = {}) => {
+    const call = callerOf(serverOf(o));
     await call('use_device', { device: 'A1', as: 'ios' });
     await call('use_device', { device: 'B2', as: 'android' });
     return call;
@@ -107,6 +110,20 @@ describe('a flow on several held devices at once', () => {
     ]);
     expect((await call('list_devices', { selected: true })).text).toMatch(/^A1: /);
     expect((await call('list_devices')).text).toMatch(/^C3 .* ← held$/m);
+  });
+
+  it('runs from a command line, which holds nothing before it, and leaves the device it remembers as it was', async () => {
+    const remember = join(dir, 'cli.json');
+    writeFileSync(remember, JSON.stringify({ serial: 'C3' }));
+    const ctx = serverOf({ storage: { remember } });
+    const r = await callerOf(ctx)('run_flow', {
+      action: 'run',
+      file: flow(),
+      devices: ['A1', 'B2'],
+    });
+    expect(r.text.split('\n')[0]).toBe('passed on 2 devices');
+    ctx.close();
+    expect(JSON.parse(readFileSync(remember, 'utf8'))).toEqual({ serial: 'C3' });
   });
 
   it('refuses a replay that failed on one, with what it failed on under that name', async () => {

@@ -153,12 +153,12 @@ export class Holdings {
     return said;
   }
 
-  /** First uses one after another: the first named is the default where none is, and four stay the most. */
+  /** First uses one after another: two sent at once are counted against the most a session holds one at a time. */
   private firstUses: Promise<unknown> = Promise.resolve();
 
   /**
    * `serial`, which `reach` gave, held: one not held yet is held from its first use on, as use_device holds one with
-   * as, and refused as use_device refuses it. The selected device stays selected.
+   * as, and refused as use_device refuses it. It selects nothing: the selected device, or none, stays so.
    */
   async holdOn(serial: string): Promise<void> {
     if (this.sessions.has(serial)) return;

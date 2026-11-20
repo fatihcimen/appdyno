@@ -1,5 +1,5 @@
 import { execFileSync, spawn } from 'node:child_process';
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { asHost } from '@appdyno/testing/fake-host.js';
@@ -424,12 +424,35 @@ describe("a tool's device at its first use", () => {
     ctx.close();
   });
 
-  it('makes the first device held the default in a session that has none, as use_device with as does', async () => {
+  it('selects nothing in a session that has none selected: a call that names none means what it meant before', async () => {
     const { call } = devicesOf(['A', 'B']);
     await call('read_screen', { device: 'B' });
     await call('read_screen', { device: 'A' });
-    expect((await call('list_devices', { selected: true })).text).toMatch(/^B: /);
-    expect((await call('read_screen', { device: 'C' })).text).toContain('held: B (default); A');
+    expect((await call('read_screen', { device: 'C' })).text).toContain('held: B; A\n');
+    expect((await call('read_screen')).text).toMatch(
+      /^INVALID_ARGUMENT: more than one device this server may drive: /,
+    );
+    // with one connected, that one is the default, as ever, and it is not opened again
+    const one = devicesOf(['A']);
+    await one.call('read_screen', { device: 'A' });
+    expect((await one.call('read_screen')).error).toBe(false);
+    expect([one.opened, (await one.call('read_screen', { device: 'C' })).text]).toEqual([
+      ['A'],
+      expect.stringContaining('held: A (default)\n'),
+    ]);
+  });
+
+  it('leaves the device a command line remembers as it was, and runs where it held nothing before', async () => {
+    const remember = join(mkdtempSync(join(tmpdir(), 'appdyno-cli-')), 'cli.json');
+    writeFileSync(remember, JSON.stringify({ serial: 'C' }));
+    const { ctx, call, device } = devicesOf(['A', 'B', 'C'], {}, { storage: { remember } });
+    await call('tap_screen', { selector: { text: 'Form' }, device: 'B' });
+    expect((await call('list_devices', { selected: true })).text).toMatch(/^C: /);
+    ctx.close();
+    expect([device('B').screen, JSON.parse(readFileSync(remember, 'utf8'))]).toEqual([
+      'form',
+      { serial: 'C' },
+    ]);
   });
 
   it('is refused as use_device is: by another holder, off the allow list, and as it is on a --locked server', async () => {
@@ -482,7 +505,6 @@ describe("a tool's device at its first use", () => {
       call('tap_screen', { selector: { text: 'Form' }, device: 'B' }),
     ]);
     expect([device('A').screen, device('B').screen]).toEqual(['form', 'form']);
-    expect((await call('list_devices', { selected: true })).error).toBe(false);
     await call('read_screen', { device: 'C' });
     const [d, e] = await Promise.all([
       call('read_screen', { device: 'D' }),
