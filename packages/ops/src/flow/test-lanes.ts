@@ -65,7 +65,8 @@ function startLane(
       ...(tag ? ['--measure-tag', tag] : []),
       ...o.parallel.words,
     ],
-    { stdio: ['ignore', 'pipe', 'pipe'], env },
+    // its stdin is held while this process lives: the lane ends with the run, however the run ends
+    { stdio: ['pipe', 'pipe', 'pipe'], env },
   );
   // a pool's lane is named by the device it leased once it says which, as it does before its files: `[lane 2] A1:`
   let name: string | undefined = device && !isPoolName(device) ? device : undefined;

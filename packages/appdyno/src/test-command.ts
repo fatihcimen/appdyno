@@ -272,6 +272,13 @@ export async function testCommand(
   };
   process.once('SIGINT', stop);
   process.once('SIGTERM', stop);
+  // a lane ends with the run that started it, as a stop of the run's process alone reaches no lane: the run holds its
+  // stdin, which closes as the run ends
+  if (lane) {
+    process.stdin.once('close', stop);
+    process.stdin.resume();
+    process.stdin.unref();
+  }
   try {
     const { record } = await flowsFor(ctx).test({
       files,
@@ -311,6 +318,7 @@ export async function testCommand(
   } finally {
     process.off('SIGINT', stop);
     process.off('SIGTERM', stop);
+    process.stdin.off('close', stop);
     await ctx.end().catch(() => []);
     ctx.close();
   }

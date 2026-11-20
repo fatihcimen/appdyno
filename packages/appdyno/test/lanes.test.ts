@@ -6,6 +6,7 @@ import {
   readFileSync,
   writeFileSync,
 } from 'node:fs';
+import { spawn } from 'node:child_process';
 import { availableParallelism, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DEFAULT_POLICY, RunRecord, ServerContext } from '@appdyno/ops';
@@ -115,6 +116,45 @@ describe('a parallel run', () => {
     );
     expect(out.at(-1)).toBe('4 passed, 0 flaky, 1 failed');
   });
+
+  it('ends a lane, putting back what it changed, once the run that started it ends however it ends: its stdin closes', async () => {
+    for (const name of ['a.flow', 'b.flow']) flow(name, 'assert text="Yok" timeoutMs=15000');
+    const lane = spawn(
+      process.execPath,
+      [
+        child,
+        'test',
+        flows,
+        '--lane',
+        '1/1',
+        '--artifacts',
+        join(dir, 'run', 'lane-1'),
+        '--no-report',
+        '--device',
+        'emulator-5556',
+      ],
+      // as a run gives a lane its environment: the shell's secrets file is the run's to read
+      { stdio: ['pipe', 'pipe', 'pipe'], env: { ...process.env, APPDYNO_SECRETS_FILE: '' } },
+    );
+    let said = '';
+    for (const s of [lane.stdout, lane.stderr]) s.on('data', (b: Buffer) => (said += String(b)));
+    const exited = new Promise<number | null>((r) => lane.once('exit', (code) => r(code)));
+    try {
+      await vi.waitFor(() => expect(said).toContain('starting a.flow'), {
+        timeout: 15_000,
+        interval: 100,
+      });
+      // the run's process gone: a kill of it alone, which no signal of its group passed to the lane
+      lane.stdin.end();
+      const ended = await Promise.race([
+        exited,
+        new Promise((r) => setTimeout(() => r('still running'), 10_000)),
+      ]);
+      expect(ended, said).toBe(130);
+    } finally {
+      lane.kill('SIGKILL');
+    }
+  }, 40_000);
 
   it('refuses more lanes than one for each two of this Mac’s cores before any starts', async () => {
     flow('a.flow', 'assert text="Ana sayfa"');
