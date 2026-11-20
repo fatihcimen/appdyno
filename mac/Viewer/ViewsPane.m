@@ -1,0 +1,218 @@
+// The Views pane: the app's native views as `read_screen` `views` reads them, the call an agent makes, read by the parent
+// while the pane shows and on Read Again, drawn in 3D from a picture of the screen; each as a row, and the one chosen
+// whole with the constraints that place it, as the same call with a selector gives them.
+#import "ViewsPane.h"
+#import "Place.h"
+#import "Window.h"
+#import "Words.h"
+
+/// The picture's height, and the card of the view chosen.
+static const CGFloat kSceneHigh = 300, kDetailHigh = 156;
+/// How the views stand as the pane first shows them: turned a little, their layers apart, so that they read as layers.
+static const double kFirstYaw = -28, kFirstPitch = 12, kFirstSpread = 0.5;
+
+/// A class as a row says it: a generic's arguments, which run to hundreds of characters in SwiftUI's, left out.
+static NSString *shortClass(NSString *cls) {
+  NSRange generic = [cls rangeOfString:@"<"];
+  return generic.location == NSNotFound ? cls : [[cls substringToIndex:generic.location] stringByAppendingString:@"<…>"];
+}
+
+static NSString *figure(id value) {
+  return MVFigure([value doubleValue], fmod([value doubleValue], 1) == 0 ? 0 : 1);
+}
+
+/// A view's id, its words and its frame, on one line.
+static NSString *aboutView(NSDictionary *v) {
+  NSMutableArray<NSString *> *parts = [NSMutableArray array];
+  if ([v[@"id"] length]) [parts addObject:[@"#" stringByAppendingString:v[@"id"]]];
+  NSString *words = [v[@"label"] length] ? v[@"label"] : v[@"text"];
+  if (words.length) [parts addObject:[NSString stringWithFormat:@"“%@”", words]];
+  NSDictionary *r = v[@"rect"];
+  [parts addObject:[NSString stringWithFormat:@"%@,%@ %@×%@", figure(r[@"x"]), figure(r[@"y"]), figure(r[@"width"]), figure(r[@"height"])]];
+  return [parts componentsJoinedByString:@"  "];
+}
+
+@implementation MVViewsPane {
+  NSTextField *_state;
+  NSButton *_again, *_probe;
+  NSSlider *_spread;
+  MVList *_list;
+  NSTextView *_text;
+  NSArray<NSDictionary *> *_views;
+  /// What the parent last said of the view chosen: its constraints, or why not.
+  NSDictionary *_placed;
+  BOOL _marked;
+}
+
+@synthesize onSend = _onSend, watching = _watching;
+
+- (instancetype)initWithFrame:(NSRect)frame {
+  if ((self = [super initWithFrame:frame])) {
+    _views = @[];
+    _state = MVPaneNote(@"Shows the app's views once they are read");
+    _state.maximumNumberOfLines = 2;
+    MVHoldContent(_state);
+    [_state setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationHorizontal];
+    _again = MVPlaceButton(@"Read Again", @"viewsRead", self, @selector(again:));
+    _again.toolTip = MVWord(@"Reads the app's views and the screen once more");
+    NSStackView *head = [NSStackView stackViewWithViews:@[_state, _again]];
+    head.spacing = 8;
+    _probe = MVPlaceButton(@"Start With the View Probe", @"viewsProbe", self, @selector(probe:));
+    _probe.toolTip = MVWord(@"Starts the app in front again with the view probe in it, which reads its views");
+    _probe.hidden = YES;
+    _scene = [[MVViewsScene alloc] initWithFrame:NSMakeRect(0, 0, 288, kSceneHigh)];
+    [_scene.heightAnchor constraintEqualToConstant:kSceneHigh].active = YES;
+    [_scene turnTo:kFirstYaw pitch:kFirstPitch];
+    _scene.spread = kFirstSpread;
+    __weak MVViewsPane *weak = self;
+    _scene.onChoose = ^(NSInteger at) {
+      [weak choose:at];
+    };
+    _spread = [NSSlider sliderWithValue:kFirstSpread minValue:0 maxValue:1 target:self action:@selector(spreadChanged:)];
+    _spread.identifier = @"viewsSpread";
+    _spread.accessibilityLabel = MVWord(@"How far apart the layers stand");
+    _spread.continuous = YES;
+    NSStackView *spreadRow = [NSStackView stackViewWithViews:@[MVText(@"Spread", MVStyleSub), _spread]];
+    spreadRow.spacing = 8;
+    _list = [MVList new];
+    _list.accessibilityLabel = MVWord(@"Views");
+    [_list setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationVertical];
+    _list.onSelect = ^(MVRow *row) {
+      MVViewsPane *pane = weak;
+      // a row chosen by a click on the picture is chosen already
+      if (row && row.key.integerValue != pane.scene.chosen) [pane choose:row.key.integerValue];
+    };
+    NSView *card = nil;
+    _text = MVReadText(@"viewsDetail", @"The view chosen", &card);
+    [card.heightAnchor constraintEqualToConstant:kDetailHigh].active = YES;
+    MVPaneFill(self, @[head, _probe, MVCardInset(_scene, 2, 2), spreadRow, _list, card], 10);
+    [self showDetail];
+  }
+  return self;
+}
+
+/// A mark stays on the picture only while the pane shows.
+- (void)setWatching:(BOOL)watching {
+  if (watching == _watching) return;
+  _watching = watching;
+  MVPaneWatch(self, @"views", watching, nil);
+  if (!watching) [self mark:-1];
+}
+
+- (void)again:(id)sender {
+  MVPaneSend(self, @{@"op": @"control", @"name": @"viewsRead"});
+}
+
+- (void)probe:(id)sender {
+  _probe.hidden = YES;
+  MVPaneSend(self, @{@"op": @"control", @"name": @"viewsProbe"});
+}
+
+- (void)spreadChanged:(NSSlider *)sender {
+  _scene.spread = sender.doubleValue;
+}
+
+/// The parent's `answer`: a line of progress, the views read or why not, or the constraints of the view chosen.
+- (void)show:(NSDictionary *)m {
+  if ([m[@"line"] isKindOfClass:NSString.class]) {
+    _state.stringValue = MVSentence(m[@"line"]);
+    return;
+  }
+  if (m[@"picked"]) {
+    if ([m[@"picked"] integerValue] != _scene.chosen) return;
+    _placed = m;
+    return [self showDetail];
+  }
+  BOOL ok = [m[@"ok"] boolValue];
+  _views = ok && [m[@"views"] isKindOfClass:NSArray.class] ? m[@"views"] : @[];
+  _probe.hidden = ![m[@"probe"] boolValue];
+  NSString *file = [m[@"picture"] isKindOfClass:NSString.class] ? m[@"picture"] : nil;
+  [self mark:-1];
+  _placed = nil;
+  [_scene showViews:_views picture:file ? [[NSImage alloc] initWithContentsOfFile:file] : nil];
+  NSMutableArray<MVRow *> *rows = [NSMutableArray array];
+  [MVViewsShown(_views) enumerateIndexesUsingBlock:^(NSUInteger at, __unused BOOL *stop) {
+    NSDictionary *v = self->_views[at];
+    MVRow *row = [MVRow new];
+    row.title = shortClass([v[@"class"] description] ?: @"");
+    row.detail = aboutView(v);
+    row.help = [v[@"class"] description];
+    row.key = @(at).stringValue;
+    [rows addObject:row];
+  }];
+  _list.rows = rows;
+  NSString *framework = [m[@"framework"] isKindOfClass:NSString.class] ? m[@"framework"] : nil;
+  NSString *count = @(rows.count).stringValue;
+  _state.stringValue = !ok ? MVSentence([m[@"text"] description] ?: @"") : framework ? MVFormat(@"%@ views drawn, most by %@", @[count, framework])
+                                                                                     : MVFormat(@"%@ views drawn", @[count]);
+  [self showDetail];
+}
+
+- (void)choose:(NSInteger)at {
+  _scene.chosen = at;
+  [_list selectKey:_scene.chosen >= 0 ? @(_scene.chosen).stringValue : nil];
+  [_list showSelected];
+  [self mark:_scene.chosen];
+  _placed = nil;
+  [self showDetail];
+  if (_scene.chosen >= 0) MVPaneSend(self, @{@"op": @"control", @"name": @"viewsPick", @"at": @(_scene.chosen)});
+}
+
+/// The view chosen, marked where it stands on the device's picture; none takes the mark away.
+- (void)mark:(NSInteger)at {
+  CGSize screen = _scene.screen;
+  NSDictionary *r = at >= 0 && at < (NSInteger)_views.count ? _views[at][@"rect"] : nil;
+  if ((!r || screen.width <= 0) && !_marked) return;
+  _marked = r && screen.width > 0;
+  if (!self.onMark) return;
+  self.onMark(_marked ? @{@"x": @([r[@"x"] doubleValue] / screen.width),
+                          @"y": @([r[@"y"] doubleValue] / screen.height),
+                          @"w": @([r[@"width"] doubleValue] / screen.width),
+                          @"h": @([r[@"height"] doubleValue] / screen.height)}
+                      : nil);
+}
+
+/// The view chosen whole: its class, what it shows, its frame, and the constraints that place it as they come.
+- (void)showDetail {
+  NSInteger at = _scene.chosen;
+  if (at < 0 || at >= (NSInteger)_views.count) {
+    _text.string = _views.count ? MVWord(@"Choose a view on the picture or in the list") : @"";
+    return;
+  }
+  NSDictionary *v = _views[at];
+  NSMutableArray<NSString *> *lines = [NSMutableArray arrayWithObjects:[v[@"class"] description] ?: @"", aboutView(v), nil];
+  if (v[@"alpha"]) [lines addObject:MVFormat(@"Alpha %@", @[figure(v[@"alpha"])])];
+  if ([v[@"controller"] length]) [lines addObject:MVFormat(@"Controller: %@", @[v[@"controller"]])];
+  [lines addObject:@""];
+  [lines addObject:MVWord(@"Constraints")];
+  if (!_placed) [lines addObject:MVWord(@"Reading its constraints")];
+  else if (![_placed[@"ok"] boolValue]) [lines addObject:MVSentence([_placed[@"text"] description] ?: @"")];
+  // a constraint is code, as an agent reads it; what says why there is none is said
+  else
+    for (id line in [_placed[@"constraints"] isKindOfClass:NSArray.class] ? _placed[@"constraints"] : @[]) [lines addObject:MVSentence([line description])];
+  _text.string = [lines componentsJoinedByString:@"\n"];
+}
+
+- (NSDictionary *)clickAt:(NSDictionary *)m {
+  [_scene turnTo:0 pitch:0];
+  if (m[@"spread"]) _spread.doubleValue = _scene.spread = [m[@"spread"] doubleValue];
+  [self.window layoutIfNeeded];
+  NSPoint at = [_scene pointOf:NSMakePoint([m[@"x"] doubleValue], [m[@"y"] doubleValue])];
+  BOOL found = self.window && !_scene.isHiddenOrHasHiddenAncestor && NSPointInRect(at, _scene.bounds);
+  if (found) MVRealClick(self.window, [_scene convertPoint:at toView:nil]);
+  return @{@"op": @"clicked", @"name": @"viewsScene", @"found": @(found)};
+}
+
+- (NSArray<MVRow *> *)rows {
+  return _list.rows;
+}
+
+- (NSString *)said {
+  return _state.stringValue;
+}
+
+- (NSString *)detail {
+  return _text.string;
+}
+
+@end

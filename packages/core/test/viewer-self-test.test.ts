@@ -69,6 +69,9 @@ describe.runIf(hostCan('window'))('the viewer, compiled by its first-use path', 
     expect(named).toContain(
       'certificate: Trust sends the one shown, by its SHA-256, and waits for the device',
     );
+    expect(named).toContain(
+      'views: a click again at the same place chooses the view behind, each in turn',
+    );
     // each surface swept in both languages, small and large
     expect(named).toContain(
       'hub: Tools: no word of its own cut, in English and Turkish, small and large',

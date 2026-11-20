@@ -1,0 +1,176 @@
+import { rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import {
+  safeName,
+  selectorOfView,
+  type Device,
+  type NativeView,
+  type ViewerControl,
+  type WindowControl,
+} from '@appdyno/core';
+import { frontApp, type WindowSession } from './controls.js';
+import type { windowSends } from './window-sends.js';
+
+type Call = ReturnType<typeof windowSends>['call'];
+
+/** What the pane is told in a person's words, which the window has in its own language too. */
+export const VIEWS_SAY = {
+  reading: 'Reading the views',
+  gone: 'That view is not shown',
+  none: 'Open an app of yours to read its views',
+  starting: 'Starting %@ with the view probe',
+  measuring: 'Not read while a measure runs',
+  recording: 'The view probe restarts the app: stop the recording first',
+  changed: 'The screen changed: read the views again',
+};
+
+/** A refusal that a restart with the view probe answers: none in the app, or an earlier version's. */
+const NO_PROBE = /runs without the view probe|view probe in this app is an earlier version's/;
+
+/**
+ * A window's Views pane: the app's native views as `read_screen` `views` reads them, the call an agent makes, with a
+ * picture of the screen to draw them from; and one view's constraints as the same call with a selector reads them, so a
+ * person sees the lines an agent is given. The picture is a file of this user's alone, written again at each read.
+ */
+export function windowViews(
+  device: Device,
+  session: () => Pick<WindowSession, 'tell'>,
+  call: Call,
+  /** A measure's numbers are not to pay for a read, and a recording writes no restart of the app. */
+  o: { recording(): boolean; measuring(): boolean },
+) {
+  const picture = join(
+    tmpdir(),
+    `appdyno-views-${String(process.pid)}-${safeName(device.serial)}.png`,
+  );
+  /** The views the pane was last told, which its index names. */
+  let views: NativeView[] = [];
+  let reading: Promise<void> | undefined;
+  const tell = (m: Record<string, unknown>) => {
+    session().tell({ op: 'answer', name: 'views', ...m });
+  };
+
+  /** The screen as a picture, with no agent started for it where the device gives one without. */
+  const shot = async () => {
+    const own = await device.mirror.screenshot?.('png').catch(() => undefined);
+    const { data } = own ?? (await device.screenshot({ format: 'png' }));
+    writeFileSync(picture, data, { mode: 0o600 });
+    return picture;
+  };
+
+  const read = async () => {
+    if (o.measuring()) {
+      tell({ line: VIEWS_SAY.measuring });
+      return;
+    }
+    tell({ line: VIEWS_SAY.reading });
+    const { answer, data, code } = await call('views', 'read_screen', { views: true, raw: true });
+    if (!answer.ok) {
+      views = [];
+      // what the person can do here: start the app again with the probe in it, which the pane offers
+      const probe = code === 'UNSUPPORTED' && NO_PROBE.test(answer.text);
+      tell({ ...answer, views: [], ...(probe && { probe: true }) });
+      return;
+    }
+    views = (data?.views as NativeView[] | undefined) ?? [];
+    const file = await shot().catch(() => undefined);
+    tell({
+      ok: true,
+      views,
+      platform: device.platform,
+      ...(typeof data?.framework === 'string' && { framework: data.framework }),
+      ...(file && { picture: file }),
+    });
+  };
+  /** One read at a time: a second asked meanwhile waits for it, then reads anew. */
+  const again = () => {
+    const next = reading ? reading.then(read, read) : read();
+    reading = next.finally(() => {
+      if (reading === next) reading = undefined;
+    });
+    return next;
+  };
+
+  const pick = async (at: number) => {
+    const held = views[at];
+    const selector = selectorOfView({ views, truncated: false }, at);
+    if (!held || !selector) {
+      tell({ picked: at, ok: false, text: VIEWS_SAY.gone });
+      return;
+    }
+    const { answer, data } = await call('views', 'read_screen', { views: true, selector });
+    if (!answer.ok) {
+      tell({ picked: at, ...answer });
+      return;
+    }
+    const view = (data?.views as NativeView[] | undefined)?.[0];
+    // the selector names the view by its place among those of its class, which a screen that changed gives another
+    const same =
+      view?.class === held.class &&
+      (['x', 'y', 'width', 'height'] as const).every(
+        (k) => Math.abs(view.rect[k] - held.rect[k]) < 0.5,
+      );
+    if (!same) {
+      tell({ picked: at, ok: false, text: VIEWS_SAY.changed });
+      return;
+    }
+    // the lines are the op's own, cleaned as an agent is given them; the pane writes the view's line from its data
+    tell({ picked: at, ok: true, constraints: view.constraints ?? [], rect: view.rect });
+  };
+
+  /** The app in front, a person's own, started again with the probe in it, as `launch_app` does for an agent. */
+  const probe = async () => {
+    if (o.recording()) {
+      tell({ line: VIEWS_SAY.recording });
+      return;
+    }
+    if (o.measuring()) {
+      tell({ line: VIEWS_SAY.measuring });
+      return;
+    }
+    const front = await frontApp(device).catch(() => undefined);
+    if (!front?.mine || !front.app) {
+      tell({ ok: false, text: VIEWS_SAY.none });
+      return;
+    }
+    tell({ line: VIEWS_SAY.starting.replace('%@', front.app) });
+    const { answer } = await call(
+      'views',
+      'launch_app',
+      { restart: true, probe: true, read: 'none' },
+      front.app,
+      true,
+    );
+    if (!answer.ok) {
+      tell(answer);
+      return;
+    }
+    await again();
+  };
+
+  const controls: Record<string, (m: WindowControl) => Promise<void>> = {
+    viewsRead: again,
+    viewsProbe: probe,
+    viewsPick: (m) => pick((m as ViewerControl<'viewsPick'>).at),
+  };
+
+  return {
+    /** The pane shows, or a control of it; false: the message is another's. */
+    onWindow(m: WindowControl): boolean {
+      const shown = m.op === 'paneWatch' && m.pane === 'views';
+      const act = m.op === 'control' ? controls[m.name] : undefined;
+      if (!shown && !act) return false;
+      const done = shown ? (m.on ? again() : Promise.resolve()) : act?.(m);
+      void done?.catch((e: unknown) =>
+        tell({ ok: false, text: e instanceof Error ? e.message : String(e) }),
+      );
+      return true;
+    },
+
+    /** The window closed: its picture goes with it. */
+    end() {
+      rmSync(picture, { force: true });
+    },
+  };
+}

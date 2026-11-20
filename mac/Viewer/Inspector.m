@@ -1,10 +1,11 @@
 // The pane beside the device: what an agent has called, the device's apps, the app's log, its requests and what an audit
 // finds, and a link or a push to send, from the parent by messages; and the stream's numbers, from this process.
 #import "Place.h"
+#import "ViewsPane.h"
 #import "Window.h"
 #import "Words.h"
 
-// ten symbols share the Inspector's width, as the system's own Inspectors set them out: a row of their own, edge to edge
+// eleven symbols share the Inspector's width, as the system's own Inspectors set them out: a row of their own, edge to edge
 static const double kTabHigh = 26, kTabRound = 6, kTabsInset = 10, kInset = 16;
 
 /// The panes in the order their symbols stand, by the index `showPane:` takes.
@@ -21,6 +22,7 @@ static const struct {
     {"tabDevice", "Device", "slider.horizontal.3"},
     {"tabLinks", "Links", "link"},
     {"tabPush", "Push", "bell.badge"},
+    {"tabViews", "Views", "square.3.layers.3d"},
 };
 
 @implementation MVInspector {
@@ -141,7 +143,13 @@ static const struct {
     }
     case MVPaneDevice: pane = [MVDevicePane new]; break;
     case MVPaneLinks: pane = [MVLinkPane new]; break;
-    default: pane = [MVPushPane new]; break;
+    case MVPanePush: pane = [MVPushPane new]; break;
+    default: {
+      MVViewsPane *views = [MVViewsPane new];
+      views.onMark = _onMark;
+      pane = views;
+      break;
+    }
   }
   // a pane not shown yet is the Inspector's still: what it sends names the Inspector's device
   pane.nextResponder = self;
@@ -189,6 +197,10 @@ static const struct {
   return (MVPushPane *)[self paneAt:MVPanePush];
 }
 
+- (MVViewsPane *)views {
+  return (MVViewsPane *)[self paneAt:MVPaneViews];
+}
+
 - (void)setOnFlowClick:(nullable void (^)(void))onFlowClick {
   _onFlowClick = [onFlowClick copy];
   ((MVFlowPane *)_panes[MVPaneFlow]).onClick = _onFlowClick;
@@ -197,6 +209,7 @@ static const struct {
 - (void)setOnMark:(nullable void (^)(NSDictionary *_Nullable))onMark {
   _onMark = [onMark copy];
   ((MVAuditPane *)_panes[MVPaneAccessibility]).onMark = _onMark;
+  ((MVViewsPane *)_panes[MVPaneViews]).onMark = _onMark;
 }
 
 - (NSView *)appsPane {
@@ -239,6 +252,7 @@ static const struct {
 - (id<MVAsks>)answering:(NSString *)name {
   if ([name isEqual:@"device"]) return self.device;
   if ([name isEqual:@"network"]) return self.network;
+  if ([name isEqual:@"views"]) return self.views;
   return [name isEqual:@"push"] ? self.push : self.links;
 }
 
@@ -257,6 +271,7 @@ static const struct {
   ((MVLogPane *)_panes[MVPaneLogs]).watching = _open && _chosen == MVPaneLogs;
   ((MVNetworkPane *)_panes[MVPaneNetwork]).watching = _open && _chosen == MVPaneNetwork;
   ((MVAuditPane *)_panes[MVPaneAccessibility]).watching = _open && _chosen == MVPaneAccessibility;
+  ((MVViewsPane *)_panes[MVPaneViews]).watching = _open && _chosen == MVPaneViews;
   // the apps are listed again each time they come into sight: one installed or removed since, by an agent or by Xcode,
   // shows as it is
   BOOL apps = _open && _chosen == MVPaneApps;

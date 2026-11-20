@@ -5,7 +5,7 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
-@class MVRow;
+@class MVRow, MVViewsPane;
 
 /// A longer look at the readings, and the real measures of the app in front, which the parent runs.
 @interface MVPerfPane : NSView
@@ -377,6 +377,7 @@ enum { MVPanePerf,
        MVPaneDevice,
        MVPaneLinks,
        MVPanePush,
+       MVPaneViews,
        MVPanes };
 
 /// The stream's numbers, as this process counts them each second.
@@ -402,7 +403,8 @@ enum { MVPanePerf,
 @property(nonatomic, readonly) MVLogPane *logs;
 @property(nonatomic, readonly) MVNetworkPane *network;
 @property(nonatomic, readonly) MVAuditPane *audit;
-/// What the Flow pane's `onClick` and the Accessibility pane's `onMark` are, whether that pane is made yet or not.
+@property(nonatomic, readonly) MVViewsPane *views;
+/// What the Flow pane's `onClick` and the Accessibility and Views panes' `onMark` are, whether that pane is made yet or not.
 @property(nonatomic, copy, nullable) void (^onFlowClick)(void);
 @property(nonatomic, copy, nullable) void (^onMark)(NSDictionary *_Nullable rect);
 /// A pane by the index `showPane:` takes, where it is made: what only reads one, or puts it back, has nothing to do in one

@@ -31,6 +31,9 @@ const VIEWER_FLAGS = [
   // the run page shows a test run's own page
   '-framework',
   'WebKit',
+  // the Views pane draws the app's views in 3D
+  '-framework',
+  'SceneKit',
 ];
 
 /** What tests the viewer: in no build a person runs, and not in the published package. */

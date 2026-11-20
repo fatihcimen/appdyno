@@ -9,7 +9,13 @@ export type PaneControl =
    * A CA certificate a person picked, read before anything is done with it; trusted, as the sheet showed it by its
    * SHA-256; or the one put on from here taken back.
    */
-  | { name: 'deviceCaRead' | 'deviceCaTrust' | 'deviceCaBack'; args: Record<string, unknown> };
+  | { name: 'deviceCaRead' | 'deviceCaTrust' | 'deviceCaBack'; args: Record<string, unknown> }
+  /**
+   * The Views pane's: the app's views read again, with a picture of the screen; the app in front started again with the
+   * view probe in it, then read; and the constraints of one view, by its index in the views it was told.
+   */
+  | { name: 'viewsRead' | 'viewsProbe' }
+  | { name: 'viewsPick'; at: number };
 
 /** What the Network pane is told beside a capture's requests. */
 export type NetworkToldMore = {

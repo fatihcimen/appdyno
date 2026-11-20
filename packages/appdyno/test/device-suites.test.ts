@@ -40,6 +40,7 @@ const OWN_GATE = [
   'several-devices.test.ts',
   'soak.test.ts',
   'trace-temp.test.ts',
+  'views-pane.test.ts',
 ];
 
 describe('which suites a device can take', () => {

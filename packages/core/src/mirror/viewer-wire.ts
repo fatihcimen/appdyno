@@ -191,6 +191,8 @@ type Poke = {
   condition?: string;
   value?: string;
   issue?: string | number;
+  /** A real click on the Views pane where a point of the screen is drawn, faced straight, at a spread where given. */
+  viewsAt?: { x: number; y: number; spread?: number };
   click?: string;
   board?: boolean;
   ask?: string;

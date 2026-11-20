@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { must, NEEDS, notRunningLog, wordsOf } from '@appdyno/core';
+import { NO_LAYOUT_PARAMETERS } from '@appdyno/driver-android';
 import { NO_RUNTIME, NOT_READY } from '@appdyno/driver-apple';
 import { ASKED, DATA_LOSS, shareLines, type RunRecord } from '@appdyno/ops';
 import {
@@ -17,6 +18,7 @@ import {
   PERSON_HINTS,
   PERSON_REASONS,
   UNDECIDED,
+  VIEWS_SAY,
   WAKE_AND_OPEN,
 } from '@appdyno/hub';
 import { TRIED } from '../src/hub-services.js';
@@ -299,6 +301,17 @@ describe('the table of words', () => {
       'stable',
       'flaky, at step 2',
       'failing',
+    ];
+    expect(said.filter((w) => !known(w))).toEqual([]);
+  });
+
+  it("has what the Views pane is told, and what the view probe and Android's driver say of a view's constraints", () => {
+    const said = [
+      ...Object.values(VIEWS_SAY).map((w) => w.replace('%@', 'dev.app')),
+      'Placed by SwiftUI: no constraints',
+      'Placed by its frame: no constraints',
+      'Ambiguous: these leave its place open',
+      `${NO_LAYOUT_PARAMETERS[0]?.toUpperCase() ?? ''}${NO_LAYOUT_PARAMETERS.slice(1)}`,
     ];
     expect(said.filter((w) => !known(w))).toEqual([]);
   });

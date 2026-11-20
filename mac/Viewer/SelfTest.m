@@ -386,6 +386,7 @@ int MVSelfTest(NSString *fixtures) {
   MVCheckPush();
   MVCheckDevice();
   MVCheckPanes();
+  MVCheckViews(fixtures);
   MVCheckAsk();
   MVCheckWelcome();
   MVCheckRunPage();

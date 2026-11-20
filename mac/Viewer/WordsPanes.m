@@ -1,4 +1,4 @@
-// The words of the Inspector's Logs, Network and Accessibility panes, and what the parent and a device tell them, in English
+// The words of the Inspector's Logs, Network, Accessibility and Views panes, and what the parent and a device tell them, in English
 // and in Turkish. A part of the table of words, as `WordsTable.m` says.
 #import "Words.h"
 
@@ -294,6 +294,36 @@ const MVWordRow MVWordTablePanes[] = {
     {"Text clipped", "Yazı kırpılmış"},
     // the window's picture, held still while a measure from the Performance pane has the device
     {"Paused while measuring", "Ölçüm sürerken duraklatıldı"},
+    // Views, and what the parent and the view probe say of a view's constraints
+    {"Views", "Görünümler"},
+    {"Shows the app's views once they are read", "Uygulamanın görünümlerini okunduklarında gösterir"},
+    {"Reads the app's views and the screen once more", "Uygulamanın görünümlerini ve ekranı bir kez daha okur"},
+    {"Start With the View Probe", "Görünüm Probe'uyla Başlat"},
+    {"Starts the app in front again with the view probe in it, which reads its views", "Öndeki uygulamayı, görünümlerini okuyan görünüm probe'u içindeyken yeniden başlatır"},
+    {"Spread", "Aralık"},
+    {"How far apart the layers stand", "Katmanların birbirinden ne kadar uzak durduğu"},
+    {"The view chosen", "Seçilen görünüm"},
+    {"The views in 3D: the list below has each of them in words", "Görünümler üç boyutlu: aşağıdaki liste her birini sözcüklerle verir"},
+    {"%@ views drawn", "%@ görünüm çizildi"},
+    {"%@ views drawn, most by %@", "%1$@ görünüm çizildi, çoğunu %2$@ çiziyor"},
+    {"Choose a view on the picture or in the list", "Resimden ya da listeden bir görünüm seçin"},
+    {"Alpha %@", "Alfa %@"},
+    {"Controller: %@", "Denetleyici: %@"},
+    {"Constraints", "Constraint'ler"},
+    {"Reading its constraints", "Constraint'leri okunuyor"},
+    {"Reading the views", "Görünümler okunuyor"},
+    {"That view is not shown", "Bu görünüm artık gösterilmiyor"},
+    {"Open an app of yours to read its views", "Görünümlerini okumak için kendi uygulamalarınızdan birini açın"},
+    {"Starting %@ with the view probe", "%@ görünüm probe'uyla başlatılıyor"},
+    {"Placed by SwiftUI: no constraints", "Yerleştiren SwiftUI: constraint yok"},
+    {"Placed by its frame: no constraints", "Yerleştiren frame'i: constraint yok"},
+    {"Ambiguous: these leave its place open", "Belirsiz: bunlar yerini açık bırakıyor"},
+    {"No constraints: Android's views come from the system's dump, which holds no layout parameters", "Constraint yok: Android'in görünümleri, hiçbir layout parametresi tutmayan sistem dökümünden gelir"},
+    {"The view probe in this app is an earlier version's, which reads no constraints", "Bu uygulamadaki görünüm probe'u daha eski bir sürümün; constraint okumaz"},
+    {"The screen changed as its views were read", "Görünümleri okunurken ekran değişti"},
+    {"Not read while a measure runs", "Ölçüm sürerken okunmaz"},
+    {"The view probe restarts the app: stop the recording first", "Görünüm probe'u uygulamayı yeniden başlatır: önce kaydı durdurun"},
+    {"The screen changed: read the views again", "Ekran değişti: görünümleri yeniden okuyun"},
 };
 
 const size_t MVWordCountPanes = sizeof MVWordTablePanes / sizeof MVWordTablePanes[0];

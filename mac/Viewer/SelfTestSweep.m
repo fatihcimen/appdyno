@@ -5,6 +5,7 @@
 #import "Place.h"
 #import "SelfTest.h"
 #import "Settings.h"
+#import "ViewsPane.h"
 #import "WindowParts.h"
 #import "Words.h"
 
@@ -12,7 +13,7 @@
 static NSMutableDictionary<NSString *, NSMutableOrderedSet<NSString *> *> *gCut, *gUnnamed;
 static NSString *gVariant;
 /// The panes by the index `showPane:` takes, as the Inspector names them.
-static NSString *const kPanes[MVPanes] = {@"Performance", @"Flows", @"Apps", @"Activity", @"Logs", @"Network", @"Accessibility", @"Device", @"Links", @"Push"};
+static NSString *const kPanes[MVPanes] = {@"Performance", @"Flows", @"Apps", @"Activity", @"Logs", @"Network", @"Accessibility", @"Device", @"Links", @"Push", @"Views"};
 
 /// What VoiceOver says a control is, or nothing where it would say nothing: its label, its words, or its symbol's.
 static NSString *heardAs(NSView *view) {
@@ -155,6 +156,31 @@ static void fill(MVWindow *window, NSInteger pane) {
                                                      @{@"name": @"battery", @"value": @"default (now 85)"}, @{@"name": @"proxy", @"value": @"none"}, @{@"name": @"location"}]}];
   if (pane == MVPaneApps) [window.inspector showApps:@{@"apps": @[@{@"id": @"dev.appdyno.fixture", @"name": @"appdyno fixture"}, @{@"id": @"com.android.settings", @"name": @"Settings"}],
                                                        @"note": @"Launched appdyno fixture"}];
+  if (pane == MVPaneViews) {
+    MVViewsPane *views = window.inspector.views;
+    views.onSend = ^(__unused NSDictionary *message) {
+    };
+    NSDictionary * (^view)(NSString *, NSNumber *, NSArray *) = ^(NSString *cls, NSNumber *parent, NSArray *at) {
+      NSMutableDictionary *v = [@{@"class": cls,
+                                  @"rect": @{@"x": at[0], @"y": at[1], @"width": at[2], @"height": at[3]}} mutableCopy];
+      if (parent) v[@"parent"] = parent;
+      return v;
+    };
+    NSMutableDictionary *label = [view(@"UILabel", @1, @[@16, @116, @370, @20]) mutableCopy];
+    label[@"id"] = @"uikit_label";
+    label[@"text"] = @"UIKit label";
+    [views show:@{@"op": @"answer",
+                  @"name": @"views",
+                  @"ok": @YES,
+                  @"framework": @"UIKit inside SwiftUI",
+                  @"views": @[view(@"UIWindow", nil, @[@0, @0, @402, @874]), view(@"UIStackView", @0, @[@16, @116, @370, @724]), label]}];
+    [views choose:2];
+    [views show:@{@"op": @"answer",
+                  @"name": @"views",
+                  @"picked": @2,
+                  @"ok": @YES,
+                  @"constraints": @[@"top = superview.top @1000 (UISV-canvas-connection)", @"placed by SwiftUI: no constraints"]}];
+  }
   if (pane == MVPaneActivity)
     for (int i = 0; i < 3; i++) [window addActivity:@{@"at": @(i * 1000),
                                                       @"tool": i ? @"tap" : @"read_screen",

@@ -16,6 +16,7 @@ import { pairWindows, type PairSide, type WindowPair } from './pair.js';
 import type { PathWindow } from './path-run.js';
 import { windowLogs } from './window-logs.js';
 import { windowNaming } from './window-naming.js';
+import { windowViews } from './window-views.js';
 import { windowNetwork } from './window-network.js';
 import { windowSends } from './window-sends.js';
 import {
@@ -148,6 +149,10 @@ export class Parent {
       ...(this.ctx.person.clientNamed && { named: this.ctx.person.clientNamed }),
     });
     const naming = windowNaming(this.ctx, device, () => session, flow.inOrder);
+    const views = windowViews(device, () => session, sends.call, {
+      recording: flow.recording,
+      measuring: controls.measuring,
+    });
     this.paths.set(serial, {
       call: async (op, args, app) => (await sends.call('', op, args, app, true)).answer,
       record: () => flow.onWindow({ op: 'control', name: 'recordFlow' }),
@@ -161,7 +166,7 @@ export class Parent {
         sends.call('', 'record_session', { kind: 'flight', action: 'stop' }).then(() => undefined),
     });
     /** Each part takes what is its own, and the controls what is left. */
-    const parts = [flow, sends, logs, network, naming];
+    const parts = [flow, sends, logs, network, naming, views];
     const session: MirrorSession = new MirrorSession({
       mirror: device.mirror,
       viewer: this.o.viewer?.(serial) ?? startViewer(this.o.headless, undefined, this.o.behind),
@@ -217,6 +222,7 @@ export class Parent {
         unfollow();
         await flow.end();
         logs.end();
+        views.end();
         await network.end();
         this.pair?.end(serial);
         this.pair = undefined;

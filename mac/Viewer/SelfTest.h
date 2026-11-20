@@ -75,9 +75,13 @@ void MVCheckRunPage(void);
 void MVCheckPool(void);
 /// What a person does to the hub, timed from the act to the window drawn.
 void MVCheckSpeed(void);
+/// A time of this Mac's, judged where APPDYNO_SPEED_BUDGETS asks and the Mac is not busy, and said everywhere else.
+void MVJudgeTime(NSString *name, BOOL ok, NSString *detail);
 /// Every surface in both languages and looks, small and large: words whole, controls named, and pictures where asked.
 void MVCheckSweep(void);
 void MVCheckHevc444(NSString *_Nullable fixtures);
+/// The Views pane, on the fixture's UIKit screen as a simulator's probe read it.
+void MVCheckViews(NSString *_Nullable fixtures);
 /// What a window says to its parent goes to `tap` in place of stdout, until nil; a check's line goes out still.
 void MVTapEmits(void (^_Nullable tap)(NSDictionary *message));
 /// Lets what was sent reach a window kept behind.

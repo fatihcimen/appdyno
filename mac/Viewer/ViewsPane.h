@@ -1,0 +1,55 @@
+// The Inspector's Views pane: the app's native views in 3D, as `read_screen` `views` reads them, and the constraints of
+// one as the same call with a selector reads them, the lines an agent is given.
+#import "Inspector.h"
+#import <SceneKit/SceneKit.h>
+
+NS_ASSUME_NONNULL_BEGIN
+
+/// The views of a read that are drawn: each not hidden, not clear, of some size, in a view that is drawn; a parent before
+/// its children, as `read_screen` lists them.
+NSIndexSet *MVViewsShown(NSArray<NSDictionary *> *views);
+
+/// The views as planes, one a view at its frame, each lifted over the views drawn under it, cut from one picture of the
+/// screen. A drag turns them, a click chooses one.
+@interface MVViewsScene : SCNView <SCNSceneRendererDelegate>
+/// The views as the parent gives them, and the picture of the screen they are cut from; none: each a tint of its layer.
+- (void)showViews:(NSArray<NSDictionary *> *)views picture:(nullable NSImage *)picture;
+/// How far apart the layers stand, from 0, all in one, to 1.
+@property(nonatomic) double spread;
+/// How far the views are turned, in degrees: about the vertical, then the horizontal.
+- (void)turnTo:(double)yaw pitch:(double)pitch;
+@property(nonatomic, readonly) double yaw, pitch;
+/// The view chosen, by its index in the views shown; -1 for none. Choosing marks it, and says so to `onChoose`.
+@property(nonatomic) NSInteger chosen;
+@property(nonatomic, copy, nullable) void (^onChoose)(NSInteger at);
+/// The view a click at a point of this view chooses, the nearest drawn there; -1 for none. A click again at the same
+/// place chooses the next of all that are drawn there, nearest first.
+- (NSInteger)viewAt:(NSPoint)point;
+- (NSArray<NSNumber *> *)viewsAt:(NSPoint)point;
+/// Where a point of the screen, in tap units, stands in this view as the views face it; and the screen's size in them.
+- (NSPoint)pointOf:(NSPoint)tap;
+@property(nonatomic, readonly) CGSize screen;
+/// How many planes stand, and the layer of a view's, from 0; -1 for one not drawn.
+@property(nonatomic, readonly) NSUInteger planes;
+- (NSInteger)layerOf:(NSInteger)at;
+/// Frames drawn since it was made, for a measure of how fast it turns.
+@property(nonatomic, readonly) NSUInteger rendered;
+@end
+
+/// The pane: the views in 3D with how far apart their layers stand, each as a row of a list a screen reader reads, and
+/// the one chosen whole, its constraints among it. A view chosen is marked on the device's picture too.
+@interface MVViewsPane : NSView <MVWatches>
+/// A view was chosen, with where it stands on the picture; nil: none.
+@property(nonatomic, copy, nullable) void (^onMark)(NSDictionary *_Nullable rect);
+@property(nonatomic, readonly) MVViewsScene *scene;
+@property(nonatomic, readonly) NSArray<MVRow *> *rows;
+/// What it says of the read, and what it shows of the view chosen.
+@property(nonatomic, readonly) NSString *said, *detail;
+/// A view chosen, by its index in the views shown, as a click on its plane or its row chooses it.
+- (void)choose:(NSInteger)at;
+/// For a test, as a person: the views faced straight, at `spread` where given, and a real click where the screen's point
+/// `x`,`y`, in tap units, is drawn. What it chose goes to the parent as a choice does.
+- (NSDictionary *)clickAt:(NSDictionary *)m;
+@end
+
+NS_ASSUME_NONNULL_END

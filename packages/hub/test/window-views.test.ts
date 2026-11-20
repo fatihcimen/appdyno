@@ -1,0 +1,145 @@
+import { mkdtempSync, rmSync, statSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { NoViewProbe, type ViewTree } from '@appdyno/core';
+import { DEFAULT_POLICY, ServerContext } from '@appdyno/ops';
+import { FakeDevice } from '@appdyno/testing/fake-device.js';
+import { windowSends } from '../src/window-sends.js';
+import { VIEWS_SAY, windowViews } from '../src/window-views.js';
+
+const TREE: ViewTree = {
+  truncated: false,
+  views: [
+    { class: 'UIWindow', rect: { x: 0, y: 0, width: 402, height: 874 } },
+    { class: 'UIView', rect: { x: 16, y: 116, width: 370, height: 724 }, parent: 0 },
+    { class: 'UIView', rect: { x: 342, y: 794, width: 44, height: 22 }, id: 'badge', parent: 1 },
+  ],
+};
+const PLACED = ['width = 44 @750', 'trailing = superview.trailing - 16 @1000'];
+const PNG = Buffer.from('a picture of the screen');
+
+describe("a window's Views pane", () => {
+  let state: string;
+  beforeEach(() => {
+    state = mkdtempSync(join(tmpdir(), 'appdyno-state-'));
+    process.env.APPDYNO_STATE_DIR = state;
+  });
+  afterEach(() => rmSync(state, { recursive: true, force: true }));
+
+  /** A simulator's views as a fake: the view a read names carries its constraints. */
+  const paneOn = (views: (at?: number) => Promise<ViewTree>) => {
+    const asked: (number | undefined)[] = [];
+    const device = Object.assign(new FakeDevice(), {
+      views: (at?: number) => (asked.push(at), views(at)),
+    });
+    Object.defineProperty(device, 'platform', { value: 'ios' });
+    device.mirror = {
+      ...device.mirror,
+      screenshot: () => Promise.resolve({ data: PNG, format: 'png' }),
+    };
+    const told: Record<string, unknown>[] = [];
+    const session = () => ({ tell: (m: Record<string, unknown>) => void told.push(m) });
+    const sends = windowSends(new ServerContext(DEFAULT_POLICY, []), device, session);
+    const state = { recording: false, measuring: false };
+    const pane = windowViews(device, session, sends.call, {
+      recording: () => state.recording,
+      measuring: () => state.measuring,
+    });
+    const last = async () => {
+      await expect.poll(() => told.some((m) => 'ok' in m), { timeout: 6_000 }).toBe(true);
+      const answer = told.find((m) => 'ok' in m);
+      told.length = 0;
+      return answer;
+    };
+    return { pane, told, asked, last, state };
+  };
+  const placing = (at?: number) =>
+    Promise.resolve({
+      ...TREE,
+      views: TREE.views.map((v, i) => (i === at ? { ...v, constraints: PLACED } : v)),
+    });
+
+  it("reads the app's views as read_screen does when it shows, with a picture of the screen only this user reads", async () => {
+    const { pane, told, last } = paneOn(placing);
+    expect(pane.onWindow({ op: 'paneWatch', pane: 'views', on: true })).toBe(true);
+    expect(told[0]).toEqual({ op: 'answer', name: 'views', line: 'Reading the views' });
+    const answer = await last();
+    expect(answer).toMatchObject({ op: 'answer', name: 'views', ok: true, platform: 'ios' });
+    expect((answer?.views as unknown[]).length).toBe(3);
+    const picture = String(answer?.picture);
+    expect(statSync(picture).mode & 0o777).toBe(0o600);
+    // hidden from view, it reads nothing
+    expect(pane.onWindow({ op: 'paneWatch', pane: 'views', on: false })).toBe(true);
+    expect(pane.onWindow({ op: 'paneWatch', pane: 'logs', on: true })).toBe(false);
+    pane.end();
+    expect(() => statSync(picture)).toThrow();
+  });
+
+  it('gives the constraints of the view a person picks, by the selector an agent would send', async () => {
+    const { pane, asked, last } = paneOn(placing);
+    pane.onWindow({ op: 'control', name: 'viewsRead' });
+    await last();
+    asked.length = 0;
+    pane.onWindow({ op: 'control', name: 'viewsPick', at: 2 });
+    expect(await last()).toMatchObject({
+      picked: 2,
+      ok: true,
+      constraints: PLACED,
+      rect: TREE.views[2]?.rect,
+    });
+    // the screen, the views, then the one view with its constraints
+    expect(asked).toEqual([undefined, 2]);
+    pane.onWindow({ op: 'control', name: 'viewsPick', at: 9 });
+    expect(await last()).toMatchObject({ picked: 9, ok: false, text: 'That view is not shown' });
+  });
+
+  it('offers to start the app again with the probe in it, where it has none', async () => {
+    const { pane, last } = paneOn(() =>
+      Promise.reject(new NoViewProbe('dev.app runs without the view probe')),
+    );
+    pane.onWindow({ op: 'control', name: 'viewsRead' });
+    expect(await last()).toMatchObject({
+      ok: false,
+      text: 'dev.app runs without the view probe',
+      views: [],
+      probe: true,
+    });
+  });
+
+  it('says a view the screen moved since the read is gone from where it was, not what is there now', async () => {
+    let moved = false;
+    const { pane, last } = paneOn(async (at) => {
+      const tree = await placing(at);
+      // the badge moved up as the screen changed, its place among the views of its class the same
+      return moved
+        ? {
+            ...tree,
+            views: tree.views.map((v, i) => (i === 2 ? { ...v, rect: { ...v.rect, y: 600 } } : v)),
+          }
+        : tree;
+    });
+    pane.onWindow({ op: 'control', name: 'viewsRead' });
+    await last();
+    moved = true;
+    pane.onWindow({ op: 'control', name: 'viewsPick', at: 2 });
+    expect(await last()).toMatchObject({ picked: 2, ok: false, text: VIEWS_SAY.changed });
+  });
+
+  it('reads nothing while a measure runs, and starts no app again while a recording runs', async () => {
+    const { pane, told, asked, state } = paneOn(placing);
+    state.measuring = true;
+    pane.onWindow({ op: 'paneWatch', pane: 'views', on: true });
+    await expect
+      .poll(() => told)
+      .toEqual([{ op: 'answer', name: 'views', line: VIEWS_SAY.measuring }]);
+    expect(asked).toEqual([]);
+    told.length = 0;
+    state.measuring = false;
+    state.recording = true;
+    pane.onWindow({ op: 'control', name: 'viewsProbe' });
+    await expect
+      .poll(() => told)
+      .toEqual([{ op: 'answer', name: 'views', line: VIEWS_SAY.recording }]);
+  });
+});

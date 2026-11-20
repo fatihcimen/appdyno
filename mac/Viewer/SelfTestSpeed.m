@@ -67,7 +67,7 @@ static double loadNow(void) {
   return getloadavg(load, 1) == 1 ? load[0] : 0;
 }
 
-static void judge(NSString *name, BOOL ok, NSString *detail) {
+void MVJudgeTime(NSString *name, BOOL ok, NSString *detail) {
   if (!getenv("APPDYNO_SPEED_BUDGETS")) return MVSkip(name, [@"judged in the release's sweep, on the Mac it is made on: " stringByAppendingString:detail]);
   if (loadNow() > kBusyLoad) return MVSkip(name, [NSString stringWithFormat:@"the Mac is busy, load %.0f: %@", loadNow(), detail]);
   MVCheck(name, ok, detail);
@@ -116,7 +116,7 @@ static void ranOut(void) {
 
 /// A miss held where it stands: said as one whenever it passes.
 static void held(NSString *name, double ms, double at, NSString *more) {
-  judge(name, ms < at, [NSString stringWithFormat:@"%.1f ms, held above budget (budget %.0f ms) at %.0f ms%@", ms, kOftenMs, at, more]);
+  MVJudgeTime(name, ms < at, [NSString stringWithFormat:@"%.1f ms, held above budget (budget %.0f ms) at %.0f ms%@", ms, kOftenMs, at, more]);
 }
 
 /// The first time an act of that name was timed, as `twice` says it.
@@ -173,7 +173,7 @@ static void checkHub(void) {
   double again = timed(window, ^{
     [hub show:list30];
   });
-  judge(@"speed: the hub opens, and lists thirty devices", opened < kOpenMs && listed < kStallMs && again < kStallMs, [NSString stringWithFormat:@"opened in %.1f ms, listed in %.1f ms, again in %.1f ms", opened, listed, again]);
+  MVJudgeTime(@"speed: the hub opens, and lists thirty devices", opened < kOpenMs && listed < kStallMs && again < kStallMs, [NSString stringWithFormat:@"opened in %.1f ms, listed in %.1f ms, again in %.1f ms", opened, listed, again]);
   // one of the thirty starts, which moves it among those that run, and the parent says the whole list again
   NSMutableArray *started = [list30[@"devices"] mutableCopy];
   NSMutableDictionary *one = [started[9] mutableCopy];
@@ -189,12 +189,12 @@ static void checkHub(void) {
   double changed = timed(window, ^{
     [hub show:@{@"devices": started, @"kinds": list30[@"kinds"]}];
   });
-  judge(@"speed: one device of thirty changes in the sidebar", moved < kRowMs && changed < kRowMs, [NSString stringWithFormat:@"moved among those that run in %.1f ms, its line changed in %.1f ms", moved, changed]);
+  MVJudgeTime(@"speed: one device of thirty changes in the sidebar", moved < kRowMs && changed < kRowMs, [NSString stringWithFormat:@"moved among those that run in %.1f ms, its line changed in %.1f ms", moved, changed]);
   checkRoom(hub);
   MVList *list = [hub valueForKey:@"_list"];
   NSArray<NSNumber *> *steps = scrolled(list);
   double p95 = percentileOf(steps, 0.95), most = percentileOf(steps, 1);
-  judge(@"speed: thirty devices scroll a frame a step", steps.count > 10 && p95 < kFrameMs && most < kStallMs, [NSString stringWithFormat:@"%lu steps, p95 %.1f ms, longest %.1f ms", (unsigned long)steps.count, p95, most]);
+  MVJudgeTime(@"speed: thirty devices scroll a frame a step", steps.count > 10 && p95 < kFrameMs && most < kStallMs, [NSString stringWithFormat:@"%lu steps, p95 %.1f ms, longest %.1f ms", (unsigned long)steps.count, p95, most]);
   NSMutableArray<NSString *> *said = [NSMutableArray array];
   NSArray<NSString *> *titles = @[@"Tools", @"AI Clients", @"Help", @"Goals", @"Connect a Phone", @"iPhone 17 Pro 7"];
   Twice places = twice(titles, said, ^double(NSString *title) {
@@ -208,7 +208,7 @@ static void checkHub(void) {
   });
   double others = 0;
   for (NSString *title in [titles subarrayWithRange:NSMakeRange(1, titles.count - 1)]) others = MAX(others, firstOf(said, title));
-  judge(@"speed: each place of the sidebar, and a device, comes within a hitch", others < kFirstMs && places.again < kStallMs, [said componentsJoinedByString:@", "]);
+  MVJudgeTime(@"speed: each place of the sidebar, and a device, comes within a hitch", others < kFirstMs && places.again < kStallMs, [said componentsJoinedByString:@", "]);
   held(@"speed: Tools, the first time", firstOf(said, titles[0]), kToolsHeldMs, @"");
   // the hub's window closed ends the process, as a person's does
   [window orderOut:nil];
@@ -230,7 +230,7 @@ static void checkPanes(void) {
       [window showPane:pane.integerValue];
     });
   });
-  judge(@"speed: each pane of the Inspector comes within a hitch", longest.first < kFirstMs && longest.again < kStallMs, [said componentsJoinedByString:@", "]);
+  MVJudgeTime(@"speed: each pane of the Inspector comes within a hitch", longest.first < kFirstMs && longest.again < kStallMs, [said componentsJoinedByString:@", "]);
   // a device's own window closed ends the process too
   [window.nsWindow orderOut:nil];
 }
