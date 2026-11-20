@@ -14,6 +14,10 @@ extension Device {
     private static let checkableTypes: Set<XCUIElement.ElementType> = [.switch, .toggle, .checkBox]
 
     private static let keyboardFocusKey = NSSelectorFromString("hasKeyboardFocus")
+    private static let traitsKey = NSSelectorFromString("traits")
+    /// The traits of what takes typing and of what is being typed in: Reminders' title and notes, text views, have the
+    /// first; a footer of Settings, a text view that only shows its words, neither.
+    private static let typingTraits: UInt64 = 1 << 18 | 1 << 21
 
     /**
      * The text field the keyboard types into: XCUI's snapshot knows it (the attribute its focus queries
@@ -25,6 +29,13 @@ extension Device {
         return (object.value(forKey: "hasKeyboardFocus") as? Bool) ?? false
     }
 
+    /// Whether a text view takes typing, by the traits XCUI's snapshot holds; where it holds none, it is taken to.
+    static func takesTyping(_ snap: XCUIElementSnapshot) -> Bool {
+        guard let object = snap as? NSObject, object.responds(to: traitsKey),
+              let traits = (object.value(forKey: "traits") as? NSNumber)?.uint64Value else { return true }
+        return traits & typingTraits != 0 || hasKeyboardFocus(snap)
+    }
+
     /// `frame`: where it is in the screen's space, its own frame but for the home screen app's (`turnedFrame`).
     static func node(_ snap: XCUIElementSnapshot, frame: CGRect, parent: Int, window: Int, screen: CGRect) -> Node {
         let b = box(frame)
@@ -32,8 +43,9 @@ extension Device {
         var f = 0
         if frame.width > 0, frame.height > 0, frame.intersects(screen) { f |= Flag.visible }
         if clickableTypes.contains(t) { f |= Flag.clickable }
-        if editableTypes.contains(t) { f |= Flag.editable | Flag.focusable }
-        if snap.hasFocus || (editableTypes.contains(t) && hasKeyboardFocus(snap)) { f |= Flag.focused }
+        let editable = editableTypes.contains(t) && (t != .textView || takesTyping(snap))
+        if editable { f |= Flag.editable | Flag.focusable }
+        if snap.hasFocus || (editable && hasKeyboardFocus(snap)) { f |= Flag.focused }
         if snap.isEnabled { f |= Flag.enabled }
         if snap.isSelected { f |= Flag.selected }
         if scrollableTypes.contains(t) { f |= Flag.scrollable }

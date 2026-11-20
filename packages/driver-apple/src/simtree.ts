@@ -35,6 +35,9 @@ const TRAIT_NOT_ENABLED = 1n << 8n;
 
 const TRAIT_EDITING = 1n << 21n;
 
+/** What takes typing says so: Reminders' title and notes, text views, have it; a footer of Settings, one too, has not. */
+const TRAIT_TEXT_ENTRY = 1n << 18n;
+
 /** A node as the helper sends it. */
 export type RawAx = {
   /** Automation type. */
@@ -185,8 +188,11 @@ function toNode(raw: RawAx, parent: number, screen: { w: number; h: number }): N
   let f = 0;
   if (w > 0 && h > 0 && x < screen.w && y < screen.h && x + w > 0 && y + h > 0) f |= F.visible;
   if (CLICKABLE.has(c)) f |= F.clickable;
-  if (EDITABLE.has(c)) f |= F.editable | F.focusable;
-  if (raw.n || (EDITABLE.has(c) && traits & TRAIT_EDITING)) f |= F.focused;
+  // a text view takes typing only where it says so, as one that only shows its words is a text view too
+  const editable =
+    EDITABLE.has(c) && (c !== 'TextView' || (traits & (TRAIT_TEXT_ENTRY | TRAIT_EDITING)) !== 0n);
+  if (editable) f |= F.editable | F.focusable;
+  if (raw.n || (editable && traits & TRAIT_EDITING)) f |= F.focused;
   if (!(traits & TRAIT_NOT_ENABLED)) f |= F.enabled;
   if (traits & TRAIT_SELECTED) f |= F.selected;
   if (SCROLLABLE.has(c)) f |= F.scrollable;
