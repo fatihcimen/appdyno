@@ -158,7 +158,11 @@ function noHelpers(udid) {
   console.log(lines.join('\n') || `doctor said nothing of the helpers:\n${r.stdout}${r.stderr}`);
   const refused = lines.find((l) => !/: (answers|no-foreground; .*)$/.test(l));
   if (lines.length === 2 && !refused) return undefined;
-  if (!refused) return 'doctor did not say whether the helpers answer';
+  // cut by the timeout, as on a hosted runner with no HID service, it said nothing more
+  if (!refused)
+    return r.status === null
+      ? 'doctor was cut at 60 s, before it said whether the helpers answer'
+      : 'doctor did not say whether the helpers answer';
   const [, which, why] =
     / direct (input|read): (.*?)(; the runner does this instead)?$/.exec(refused) ?? [];
   return `no direct ${String(which)} on this host (${String(why).slice(0, 160)})`;

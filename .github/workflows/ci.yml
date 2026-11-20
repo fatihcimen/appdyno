@@ -98,17 +98,16 @@ jobs:
       # the flows run by the built command line
       - run: pnpm build
       - run: node scripts/sim-smoke.mjs
-      # report.json and device-summary.md, of a run that failed too; a release attaches the summary
+      # report.json and device-summary.md, of a run that failed too; a release attaches the summary. One for each
+      # attempt: a job run again keeps the logs of the attempt before beside its own
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
-          name: sim-smoke
+          name: sim-smoke-attempt-${{ github.run_attempt }}
           path: .ci/smoke
           if-no-files-found: error
           # .ci is a hidden folder, which the upload leaves out unless told
           include-hidden-files: true
-          # a job run again leaves its own
-          overwrite: true
           retention-days: 30
 
   # lint, types, the unit suite and the build on Linux, as a person who drives Android from Linux has them. Ubuntu

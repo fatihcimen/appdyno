@@ -25,8 +25,10 @@ const FAKES = {
 esac`,
   xcodebuild: `[ "$1" = -version ] && printf 'Xcode 26.5\\nBuild version 17F42\\n'
 exit 0`,
-  // doctor, as it says the two helpers of a simulator just booted: the read helper answers that no app is in front
-  node: `echo "warn simulator $4 direct input: $FAKE_INPUT"
+  // doctor, as it says the two helpers of a simulator just booted: the read helper answers that no app is in front;
+  // or cut, as its timeout cuts it
+  node: `[ -n "$FAKE_DOCTOR_CUT" ] && kill -TERM $$
+echo "warn simulator $4 direct input: $FAKE_INPUT"
 echo "warn simulator $4 direct read: no-foreground; the runner does this instead"`,
   // the suites, or the library's example in the project the script made for it
   pnpm: `echo "helpers: direct=$APPDYNO_SIM_DIRECT why=$APPDYNO_SIM_NO_DIRECT" >>"$FAKE/log"
@@ -211,6 +213,14 @@ describe('the simulator smoke', () => {
     expect(r.summary).toContain(`Input and reads: runner only: ${why}.`);
   });
 
+  it('says doctor was cut where it did not end, and runs by the runner alone', () => {
+    const r = run({ env: { FAKE_DOCTOR_CUT: '1' } });
+    const why = 'doctor was cut at 60 s, before it said whether the helpers answer';
+    expect(r.status).toBe(0);
+    expect(r.log).toContain(`helpers: direct=off why=${why}`);
+    expect(r.summary).toContain(`Input and reads: runner only: ${why}.`);
+  });
+
   it('runs by the runner alone where the shell says so, with no helper asked', () => {
     const r = run({ env: { APPDYNO_SIM_DIRECT: 'off' } });
     expect(r.log.filter((line) => line.startsWith('node '))).toEqual([]);
@@ -276,7 +286,11 @@ describe('the workflows', () => {
     expect(text('ci.yml')).toMatch(/\n {2}sim-smoke:\n(?! {4}(if|continue-on-error):)/);
     expect(release).toMatch(/gate:\n {4}uses: \.\/\.github\/workflows\/ci\.yml/);
     expect(release).toMatch(/publish:\n {4}needs: \[gate, checks\]/);
-    expect(release).toMatch(/name: sim-smoke[^]*device-summary\.md[^]*>SHA256SUMS/);
+    // one artifact for each attempt, so that a job run again keeps the one before; the last is the one the gate passed on
+    expect(text('ci.yml')).toContain('name: sim-smoke-attempt-${{ github.run_attempt }}');
+    expect(release).toMatch(
+      /pattern: sim-smoke-attempt-\*[^]*sim-smoke-attempt-\* \| sort -V \| tail -n 1\)"\n *cp "\$last\/device-summary\.md" \.\n[^]*>SHA256SUMS/,
+    );
   });
 
   it('publish a tag only after the Android job too, on Linux, and attach what it said', () => {
