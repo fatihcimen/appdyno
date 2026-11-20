@@ -5,7 +5,14 @@ import { afterAll, describe, expect, it } from 'vitest';
 import { must } from '@appdyno/core';
 import { CLIENTS } from '../src/clients.js';
 import { outcomeFor } from '../src/install.js';
-import { commandIn, DOCK_PATH, forTheDock, pathOf, shellPath } from '../src/person-path.js';
+import {
+  commandIn,
+  DOCK_PATH,
+  forTheDock,
+  pathOf,
+  personPathSoon,
+  shellPath,
+} from '../src/person-path.js';
 
 const dir = mkdtempSync(join(tmpdir(), 'appdyno-person-path-'));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
@@ -25,6 +32,25 @@ describe("a person's PATH", () => {
       'echo "Welcome back"\nPATH=/opt/tools/bin:/usr/bin\nexport PATH\nshift 3\nexec /bin/sh -c "$1"',
     );
     expect(await shellPath(chatty, dir)).toBe('/opt/tools/bin:/usr/bin');
+  });
+
+  it('stands in at once with the usual places, and is whole once a slow shell says it', async () => {
+    const tools = join(dir, 'slow-tools');
+    mkdirSync(tools, { recursive: true });
+    const slow = shell(
+      'slow',
+      `sleep 1\nPATH=${tools}:/usr/bin\nexport PATH\nshift 3\nexec /bin/sh -c "$1"`,
+    );
+    const env: NodeJS.ProcessEnv = { SHELL: slow, PATH: '/usr/bin:/bin' };
+    const began = Date.now();
+    const whole = personPathSoon(env);
+    // an app's hub opens on this, without waiting a second for the shell
+    expect(Date.now() - began).toBeLessThan(500);
+    expect(env.PATH?.split(':')).toEqual(expect.arrayContaining(['/usr/bin', '/bin']));
+    expect(env.PATH).not.toContain(tools);
+    await whole;
+    expect(env.PATH?.split(':')[0]).toBe(tools);
+    expect(env.PATH).toContain('/bin');
   });
 
   it('is none from a shell that hangs as it starts, or fails', async () => {

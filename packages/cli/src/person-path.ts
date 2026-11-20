@@ -60,6 +60,17 @@ export function pathOf(dirs: (string | undefined)[]) {
 
 let asked: Promise<string> | undefined;
 
+/** A PATH and the usual places beside it, with no shell asked: what stands in until a person's shell answers. */
+export function knownPath(env: NodeJS.ProcessEnv = process.env): string {
+  const home = userInfo().homedir;
+  return pathOf([
+    ...(env.PATH?.split(':') ?? []),
+    ...SYSTEM,
+    ...OWN.map((d) => join(home, d)),
+    nvmNode(home),
+  ]);
+}
+
 /**
  * The PATH a person's terminal has, for what an app opened from the Dock runs: its own is `/usr/bin:/bin:/usr/sbin:/sbin`,
  * with no Node, npx or a client's command. Their login shell is asked once, and the usual places stand beside it.
@@ -68,15 +79,20 @@ export function personPath(env: NodeJS.ProcessEnv = process.env): Promise<string
   asked ??= (async () => {
     const { homedir: home, shell } = userInfo();
     const said = await shellPath(env.SHELL ?? shell ?? '/bin/zsh', home);
-    return pathOf([
-      ...(said?.split(':') ?? []),
-      ...(env.PATH?.split(':') ?? []),
-      ...SYSTEM,
-      ...OWN.map((d) => join(home, d)),
-      nvmNode(home),
-    ]);
+    return pathOf([...(said?.split(':') ?? []), ...knownPath(env).split(':')]);
   })();
   return asked;
+}
+
+/**
+ * The usual places in `env` at once, and the whole of a person's PATH once their shell says it: a login shell takes a
+ * second or more, which an app's hub does not wait for to open. Settled when the whole PATH is in.
+ */
+export function personPathSoon(env: NodeJS.ProcessEnv = process.env): Promise<void> {
+  env.PATH = knownPath(env);
+  return personPath(env).then((path) => {
+    env.PATH = path;
+  });
 }
 
 /** A command by its name, where a PATH has it; a path stays as it is. */

@@ -123,6 +123,8 @@ export type ServicesOptions = {
   measurements?: string;
   /** The pool as Tools shows it: `pool status`, with what this Mac can copy and what runs. */
   pool?(): Promise<unknown>;
+  /** Settled once `env` holds the PATH a person's commands are found by: each ask waits for it, the window does not. */
+  ready?: Promise<unknown>;
 };
 
 /** How often the pool is told to a window that shows it: other processes boot, hold and wait for its devices. */
@@ -390,7 +392,10 @@ export function hubServices(o: ServicesOptions): HubServices {
   };
 
   return {
-    act: (m, say) => acts[String(m.do)]?.(m, say),
+    act: (m, say) => {
+      const run = () => acts[String(m.do)]?.(m, say);
+      return o.ready ? o.ready.then(run) : run();
+    },
     end: () => {
       clearInterval(watching);
       return Promise.all([http.stop(), runs.end()]).then(() => undefined);

@@ -17,7 +17,7 @@ import {
   installCheck,
   listOf,
   manifestOf,
-  personPath,
+  personPathSoon,
   serverOf,
   takeFlag,
 } from '@appdyno/cli';
@@ -155,11 +155,12 @@ const commandLine = (
 ) => contextFrom(ownPaths(values), remember, process.env, oneCall);
 
 /** What the hub's AI Clients and Help ask of this Mac: the same checks and entries as `doctor` and `install`. */
-const servicesOfHub = (ctx: ServerContext) => {
+const servicesOfHub = (ctx: ServerContext, ready?: Promise<unknown>) => {
   const server = serverOf(root, manifestOf(root).name);
   return hubServices({
     home: homedir(),
     env: process.env,
+    ...(ready && { ready }),
     ...(server && { server }),
     mcpCommand: [process.execPath, fileURLToPath(import.meta.url), 'mcp'],
     policy: ctx.policy,
@@ -319,13 +320,15 @@ async function main(): Promise<number> {
         tool: mirrorTool,
         windows: runMirrors,
       });
-    case 'hub':
-      // opened from the Dock, the app has no PATH of a person's: what its clients and tools run is found as a terminal finds it
-      if (process.env.APPDYNO_HELPERS) process.env.PATH = await personPath();
+    case 'hub': {
+      // opened from the Dock, the app has no PATH of a person's: what its clients and tools run is found as a terminal
+      // finds it, and the window opens while the shell is asked
+      const ready = process.env.APPDYNO_HELPERS ? personPathSoon() : undefined;
       return hubCommand(rest, {
         context: contextFrom,
-        hub: (ctx, run) => runHub(ctx, { ...run, services: servicesOfHub(ctx) }),
+        hub: (ctx, run) => runHub(ctx, { ...run, services: servicesOfHub(ctx, ready) }),
       });
+    }
     case 'pair':
       return pairCommand(rest);
     case 'timeline':

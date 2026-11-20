@@ -104,6 +104,29 @@ describe('the list', () => {
     });
   });
 
+  it("waits for a person's PATH, which the window opens without", async () => {
+    let settle: () => void = () => undefined;
+    const ready = new Promise<void>((done) => {
+      settle = done;
+    });
+    const made = hubServices({
+      home,
+      env: { PATH: process.env.PATH },
+      mcpCommand: [process.execPath, fake, 'http'],
+      policy: policyOf({}, {}),
+      doctor: () => Promise.resolve([]),
+      ready,
+    });
+    services.push(made);
+    const said: unknown[] = [];
+    const asked = made.act({ do: 'list' }, (s) => said.push(s));
+    await new Promise((r) => setTimeout(r, 50));
+    expect(said).toEqual([]);
+    settle();
+    await asked;
+    expect(said).toHaveLength(1);
+  });
+
   it('carries each note a client has on a kind of prompt, in both languages', async () => {
     const { notes } = await act(place(), 'list');
     const noted = must(
