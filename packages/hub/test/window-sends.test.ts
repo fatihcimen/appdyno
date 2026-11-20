@@ -386,6 +386,20 @@ describe('what a window sends to its device', () => {
     expect(answer.text).toMatch(/\S/);
   });
 
+  it('leaves a phone with nothing of this tool when its window only showed its picture', async () => {
+    // no pane called an op, so no session of the window's opened: its end is the phone's all the same
+    const phone = Object.assign(new FakeDevice('R58M00EXAMPLE'), {
+      leaves: true,
+      leave: vi.fn(() => Promise.resolve('the agent and its files taken off the phone')),
+    });
+    expect(await sendsOn(phone).sends.end()).toEqual([]);
+    expect(phone.leave).toHaveBeenCalledTimes(1);
+    // an emulator keeps its agent
+    const emulator = Object.assign(new FakeDevice(), { leaves: false, leave: vi.fn() });
+    await sendsOn(emulator).sends.end();
+    expect(emulator.leave).not.toHaveBeenCalled();
+  });
+
   it('leaves what is not its own to the rest of the window', () => {
     const { sends } = sendsOn(new FakeDevice());
     expect(sends.onWindow({ op: 'control', name: 'record' })).toBe(false);

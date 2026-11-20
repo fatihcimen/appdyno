@@ -223,8 +223,14 @@ export function windowSends(
       return true;
     },
 
-    /** The window closed: what it changed on the device goes back first, as a session's end puts it back. */
-    end: async () =>
-      (await own?.end().catch((e: unknown) => [e instanceof Error ? e.message : String(e)])) ?? [],
+    /**
+     * The window closed: what it changed on the device goes back first, as a session's end puts it back. One that only
+     * showed its picture opened no session, and its end leaves a phone with nothing of this tool all the same.
+     */
+    end: async () => {
+      if (own) return own.end().catch((e: unknown) => [e instanceof Error ? e.message : String(e)]);
+      if (device.leaves) await device.leave?.().catch(() => undefined);
+      return [];
+    },
   };
 }
