@@ -282,7 +282,7 @@ Four or more elements at one point, none holding another, are rows a list has no
 
 ### Refs
 
-A ref names an element by what it is, so it holds across scrolls and redraws; a field with no id of its own is named by the words around it, so its ref holds while its placeholder comes and as it is typed in. A field with a name of its own is listed with what it holds after the name, as `textField "Search" ="shoes"`, and a password's is left out; what takes typing is a `textField` whatever the app calls it.
+A ref names an element by what it is, so it holds across scrolls and redraws; a field with no id of its own is named by the words around it, so its ref holds while its placeholder comes and as it is typed in. A field with a name of its own, or only a placeholder, is listed with what it holds after the name, as `textField "Search" ="shoes"` or `textField "URL" ="https://example.com/feed.xml"`, and a selector's `text` matches the name whether the field is filled or not; a password's is left out; what takes typing is a `textField` whatever the app calls it.
 
 ### What a whole screen folds
 

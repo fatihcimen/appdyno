@@ -290,6 +290,42 @@ describe('wire tree to screen', () => {
     expect(buildScreen(empty2, { port: plainScreen }).list[0]?.value).toBeUndefined();
   });
 
+  it('keeps the name of a field named by its placeholder alone once it is filled, apart from what it holds', () => {
+    // NetNewsWire's Add Feed, iOS 27.2: the URL field has no label, only its placeholder
+    const list = (t: string | undefined, f = 0) =>
+      buildScreen(
+        wireTree([
+          {
+            c: 'TextField',
+            h: 'URL',
+            ...(t !== undefined && { t }),
+            b: [16, 170, 386, 216],
+            f: 1 | 4 | 16 | 128 | f,
+          },
+        ]),
+        { port: plainScreen },
+      ).list;
+    const [empty] = list(undefined);
+    const [typed] = list('https://xkcd.com/atom.xml');
+    expect(elementLine(must(empty, 'the field'))).toBe(
+      `${must(empty, 'the field').ref} textField "URL" 201,193`,
+    );
+    expect(elementLine(must(typed, 'the field'))).toBe(
+      `${must(typed, 'the field').ref} textField "URL" ="https://xkcd.com/atom.xml" 201,193`,
+    );
+    expect(selectIn([must(typed, 'the field')], { text: 'URL' })).toHaveLength(1);
+    // a password says its name, never what it holds
+    expect(list('hunter2', 512)[0]).toMatchObject({ label: 'URL' });
+    expect(list('hunter2', 512)[0]?.value).toBeUndefined();
+    // a field with neither name nor placeholder is still named by what it holds
+    const bare = buildScreen(
+      wireTree([{ c: 'TextField', t: 'kahve', b: [16, 170, 386, 216], f: 1 | 4 | 16 | 128 }]),
+      { port: plainScreen },
+    ).list[0];
+    expect(bare).toMatchObject({ label: 'kahve' });
+    expect(bare?.value).toBeUndefined();
+  });
+
   it('lists what takes typing as a field, whatever its type is called', () => {
     const tree = wireTree([
       { c: 'TextView', d: 'Delivery instructions', b: [0, 100, 1000, 200], f: 1 | 4 | 16 | 128 },

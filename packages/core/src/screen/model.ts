@@ -226,13 +226,16 @@ export type ScreenElement = {
   pkg?: string;
 };
 
+/** What names a field whatever it holds: its label, else its placeholder, as a URL field has only that. */
+const fieldName = (el: UiElement) => el.label?.trim() || el.placeholder?.trim();
+
 /**
- * What a field with a name of its own holds: none where that is nothing, a password, its name again, or its
- * placeholder, which an empty field's value is on iOS.
+ * What a field with a name holds: none where that is nothing, a password, its name again, or its placeholder, which an
+ * empty field's value is on iOS.
  */
 function heldBy(el: UiElement, name: string) {
   const held = el.text?.trim();
-  const told = el.label?.trim() && held && !el.password && !name.includes(held);
+  const told = fieldName(el) && held && !el.password && !name.includes(held);
   return told && held !== el.placeholder?.trim() ? held : undefined;
 }
 
@@ -276,11 +279,12 @@ export function screenElements(
   for (const i of items.values()) {
     if (!i.el.ref) continue;
     const control = i.role !== undefined && i.role !== 'image';
-    const words = control ? nameOf(i) : ownName(i.el);
+    const field = i.role === 'textField';
+    // a field keeps its name as it fills: what it holds is said apart
+    const words = (field && fieldName(i.el)) || (control ? nameOf(i) : ownName(i.el));
     const label = cut(words);
     const id = idOf(i.el.identifier);
     const idOnly = opts.port.listsByIdAlone && i.type === 'other' && id !== undefined;
-    const field = i.role === 'textField';
     // what a web view shows: its coordinates hold, its text is the page's
     const web = [i.index, ...ancestors(i.index)].some((a) => isWebView(at(a).type));
     // XCUI says every element of a web view has the focus: there it is a field's, where typing goes. A view with no
@@ -294,10 +298,8 @@ export function screenElements(
     const x = Math.round(i.r.x + i.r.w / 2);
     const y = Math.round(i.r.y + i.r.h / 2);
     const role = i.role ?? (label ? 'text' : i.type);
-    // an empty field is named by its placeholder
-    const said = words || (field && i.el.placeholder) || '';
-    const value = field ? heldBy(i.el, said) : undefined;
-    const shown = cut(said);
+    const value = field ? heldBy(i.el, words) : undefined;
+    const shown = cut(words);
     const path = !shown && !id ? pathOf(i, i.role ?? i.type) : undefined;
     const [name, nameKind] = id
       ? ([cut(id), 'id'] as const)
@@ -310,7 +312,7 @@ export function screenElements(
       ref: i.el.ref,
       role,
       label: shown,
-      ...(said !== shown && { whole: said }),
+      ...(words !== shown && { whole: words }),
       ...(value && { value }),
       ...(id && { id: cut(id) }),
       name,
