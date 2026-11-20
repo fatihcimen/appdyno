@@ -8,6 +8,48 @@
 
 - On an iPhone, `set_device` read `increase_contrast` as `off` whatever the phone had, as devicectl gives that one switch as a bare true or false. A `restore` could so turn off a contrast a person had on. It now reads as the phone has it.
 
+## 1.3.9 - 2026-11-20
+
+appdyno 1.3.9 keeps tool calls out of its own state files and keeps their reads in the folders they write in; on Android it no longer types into a field the touch is not on, nor stays stuck after a slow UI automation connect; and it reads a Flutter switch, a like-named control and a field named by its label as they are.
+
+### Fixed
+
+- A tool call writes in appdyno's state folder only in its folders for what tools make (`exports`, `measurements`, `reports`, `video`). Before, it could write who holds a device, the HTTP token, what appdyno puts back and a push service's key. Any other path there is refused `POLICY_DENIED`, whichever folder it is reached through.
+- A file a tool call names to read (a mock rule's `body=@file`, a HAR, media, `capture_network read`'s `har`) is read only from the folders a tool writes in. Before, a server started at the disk's root or in the home folder read any file of this Mac, and `capture_network read` read a HAR from any folder. No file of appdyno's own is read.
+- `appdyno test share --zip` and `appdyno test merge` leave out the links in a run's folder and say how many. Before, they copied what the links led to.
+- A flow run on the command line hides each value it took from the environment, as it does one from an env file. Before, it showed them in answers and reports.
+- A switch that an app gives as a row and a switch at one place (Flutter) is listed once, as the switch with its state. Before, an off switch read as a plain row.
+- `type_text` by a label that names both a text and its field types into the field. Before, it was refused as ambiguous.
+- Like-named elements with nothing around them to tell them apart say the ids the app gave them, in the screen list and in a refusal that lists several matches.
+- A row whose label is cut short no longer lists the text it already holds on a line of its own.
+- On Android, typing at a point that is on no field, as a Flutter note's page, no longer goes into the screen's one field, its title, answered as typed: the field must be at the touch, or the touch inside the field's own small holder, as a text-input layout; else it is refused with `NO_FOCUS`.
+- On Android, a second `type_text` in Chrome goes into the field it touches, where Chrome's late word of the new focus had the text go into the field typed before, answered as typed.
+- On Android, `type_text` types plain ASCII as keys into an editor the app draws, as a Flutter rich-text page, where it waited 5 s and refused; other letters, and `replace`, are refused at once with `UNSUPPORTED`, saying why.
+- An Android agent whose UI automation connect ran out of time on a loaded device lets that connection go: every later call was refused for minutes with `AGENT_CONFLICT`, naming another automation server, while the holder was the agent itself. One it cannot let go is said with `AGENT_UNAVAILABLE`, and the agent ends, so the next call starts another.
+- An Android screen no longer lists the view that holds a Flutter app, nameless, for its focus while its keyboard is up.
+- Replacing the text of a field that formats what is typed, such as a phone number, through the iOS runner (a hosted CI Mac, a simulator whose helpers do not answer, or text a US keyboard cannot type) could leave digits of the old text in front of the new on a slow Mac and answer `verified: false`. What select-all leaves is now deleted one key at a time, each seen gone.
+
+## 1.3.8 - 2026-11-20
+
+appdyno 1.3.8 replaces an older iOS runner it finds on a simulator, where one left by another appdyno process refused every touch; it also waits out an app's start in its launch on a slow Mac, and keeps a device held by a process that runs in another language.
+
+### Fixed
+
+- A server went on using the iOS runner it found on a device while another live appdyno process used it, whatever build that runner was. One built before `tree.get` took `pkg` read the app in front where the home screen app was asked for, so the power guard refused touches with `AGENT_VERSION_MISMATCH` and a hint to build the runner again from a checkout, which an install from npm does not have. The runner now says a `protocol.minor` in its hello, and a server replaces a runner older than its own by itself, whoever uses it, and goes on; the other process finds the new one in its place and is told why. A runner the server started itself that is still older says how to make it its own again, by where it came from: a checkout, the variable that names it, or the state folder's `ios-build`.
+- **iOS: the first read after a launch could run out of time on a slow Mac, and the runner was then restarted as stuck.** A process just started loads its accessibility before the runner can read it, which took 15 s to over 30 s on a GitHub-hosted Mac. `launch_app` returned as iOS put the app in front, so that wait fell to the next read or tap, whose 15 s ran out (`tree.get did not answer within 30000 ms`). Where the runner reads the screen, a launch that starts the app now returns once the runner has read it, waiting up to 60 s, as Android's launch waits for the first screen.
+- A device, a lock or a place in line held by a running process is no longer taken for abandoned when another process runs in a different language, as the Mac app beside a terminal set to Turkish.
+- A refusal names the tool, action and argument to give as the catalog has them: `compare_performance` with no runs points at `measure_performance`, `read_screen` `views` at `read_screen`, `check_screen` `visual` at `check: visual_baseline`, and `transfer_files` and `inspect_app` name their own actions and `path`. Seven refusals still used names from before 1.3.0.
+
+## 1.3.7 - 2026-11-20
+
+appdyno 1.3.7 reads an iPhone's `increase_contrast` as the phone has it, so a `restore` no longer turns off a contrast a person had on; it also says the iOS runner's start in plain lines and keeps a flight recorder's ring while a second session of its process opens.
+
+### Fixed
+
+- On an iPhone, `set_device` read `increase_contrast` as `off` whatever the phone had, as devicectl gives that one switch as a bare true or false. A `restore` could so turn off a contrast a person had on. It now reads as the phone has it.
+- The iOS runner's start progress went to stderr as JSON, which `appdyno test` showed on a terminal. It is now a line led by the device's id, as the device's other lines are.
+- A flight recorder lost its ring when another session of the same process opened on the device, as a program's second `connect()` to that device does. It now keeps it while it runs.
+
 ## 1.3.6 - 2026-11-19
 
 appdyno 1.3.6 hides a secret that a flow holds as it is in all a test run writes and answers.

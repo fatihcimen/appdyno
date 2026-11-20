@@ -8,6 +8,48 @@
 
 - Bir iPhone'da `set_device`, telefonda ne olursa olsun `increase_contrast`'ı `off` okuyordu, çünkü devicectl bu tek anahtarı yalın bir true ya da false olarak verir. Bu yüzden bir `restore`, bir kişinin açtığı kontrastı kapatabiliyordu. Artık telefonda olduğu gibi okunur.
 
+## 1.3.9 - 2026-11-20
+
+appdyno 1.3.9, araç çağrılarını kendi durum dosyalarından uzak tutar ve okumalarını yazdıkları klasörlerle sınırlar; Android'de dokunuşun üzerinde olmadığı bir alana artık yazmaz ve yavaş bir UI automation bağlantısından sonra takılı kalmaz; bir Flutter anahtarını, aynı adlı bir denetimi ve etiketiyle adlanan bir alanı oldukları gibi okur.
+
+### Düzeltilenler
+
+- Bir araç çağrısı appdyno'nun durum klasörüne yalnızca araçların yaptıkları için ayrılmış klasörlerde (`exports`, `measurements`, `reports`, `video`) yazar; önceden bir cihazı kimin tuttuğunu, HTTP token'ını, appdyno'nun geri koyduklarını ve bir push servisinin anahtarını yazabiliyordu. Oradaki başka bir yol, hangi klasörden ulaşılırsa ulaşılsın, `POLICY_DENIED` ile reddedilir.
+- Bir araç çağrısının okumak için adlandırdığı bir dosya (bir mock kuralının `body=@file`'ı, bir HAR, medya, `capture_network read`'in `har`'ı) yalnızca bir aracın yazdığı klasörlerden okunur; önceden diskin kökünde ya da ev klasöründe başlatılan bir sunucu bu Mac'in herhangi bir dosyasını, `capture_network read` ise herhangi bir klasördeki bir HAR'ı okuyordu. appdyno'nun kendi dosyalarından hiçbiri okunmaz.
+- `appdyno test share --zip` ve `appdyno test merge`, bir çalıştırmanın klasöründeki bağlantıları dışarıda bırakır ve kaç tane olduğunu söyler; önceden bağlantıların götürdüğü dosyaları kopyalıyorlardı.
+- Komut satırında çalışan bir flow, ortamdan aldığı her değeri bir ortam dosyasından aldığı gibi gizler; önceden onları yanıtlarda ve raporlarda gösteriyordu.
+- Bir uygulamanın aynı yerde satır ve switch olarak verdiği anahtar (Flutter) bir kez, durumu ile switch olarak listelenir; önceden kapalı bir anahtar düz bir satır olarak okunuyordu.
+- Hem bir metni hem de alanını adlandıran etiketle `type_text` alana yazar; önceden belirsiz diye reddediliyordu.
+- Çevrelerinde onları ayıracak bir şey olmayan aynı adlı öğeler, uygulamanın verdiği id'leri söyler; ekran listesinde ve birkaç eşleşmeyi sayan bir rette.
+- Etiketi kısaltılmış bir satır, zaten içerdiği metni ayrı bir satırda yeniden listelemez.
+- Android'de alan olmayan bir noktaya yazma, bir Flutter notunun sayfası gibi, artık ekranın tek alanına, başlığına yazılıp yazıldı denmiyor: alan dokunuşun olduğu yerde olmalı ya da dokunuş, bir text-input layout gibi, alanın kendi küçük kabının içinde olmalı; değilse `NO_FOCUS` ile reddedilir.
+- Android'de Chrome'da ikinci bir `type_text` dokunduğu alana yazar; Chrome yeni odağı geç bildirdiği için metin daha önce yazılan alana giriyor ve yazıldı deniyordu.
+- Android'de `type_text`, uygulamanın çizdiği bir düzenleyiciye, bir Flutter zengin metin sayfası gibi, düz ASCII metni tuş olarak yazar; önce 5 s bekleyip reddediyordu. Başka harfler ve `replace`, nedeni söylenerek hemen `UNSUPPORTED` ile reddedilir.
+- Yüklü bir cihazda UI automation bağlantısı süresini aşan bir Android ajanı o bağlantıyı bırakır: sonraki her çağrı dakikalarca başka bir otomasyon sunucusunu göstererek `AGENT_CONFLICT` ile reddediliyordu, oysa cihazı tutan ajanın kendisiydi. Bırakamadığı bir bağlantı `AGENT_UNAVAILABLE` ile söylenir ve ajan sona erer; sonraki çağrı başka bir ajan başlatır.
+- Bir Android ekranı, klavyesi açıkken bir Flutter uygulamasını tutan görünümü artık adsız olarak odağı için listelemiyor.
+- iOS runner'ı ile (barındırılan bir CI Mac'i, yardımcıları yanıt vermeyen bir simulator ya da ABD klavyesinin yazamadığı metin) yazılanı biçimlendiren bir alanın, örneğin bir telefon numarasının metnini değiştirmek, yavaş bir Mac'te eski metnin rakamlarını yeninin önünde bırakabiliyor ve `verified: false` dönüyordu. Tümünü seçmenin bıraktığı artık tuş tuş, her birinin gittiği görülerek silinir.
+
+## 1.3.8 - 2026-11-20
+
+appdyno 1.3.8, bir simulator'da bulduğu daha eski bir iOS runner'ını değiştirir; başka bir appdyno sürecinin bıraktığı biri her dokunuşu reddediyordu. Ayrıca yavaş bir Mac'te bir uygulamanın başlamasını açılışın içinde bekler ve başka bir dilde çalışan bir process'in tuttuğu cihazı tutulmuş sayar.
+
+### Düzeltilenler
+
+- Bir sunucu, bir cihazda bulduğu iOS runner'ını, başka bir canlı appdyno süreci onu kullanırken, o runner hangi build'den olursa olsun kullanmayı sürdürüyordu. `tree.get` `pkg` almadan önce derlenmiş biri, ana ekran uygulaması istendiğinde öndeki uygulamayı okuyordu; bu yüzden güç koruması dokunuşları `AGENT_VERSION_MISMATCH` ile ve runner'ı bir checkout'tan yeniden derleme ipucuyla reddediyordu, oysa npm'den yapılan bir kurulumun checkout'u yoktur. Runner artık hello'sunda bir `protocol.minor` söyler; bir sunucu kendisininkinden eski bir runner'ı, onu kim kullanırsa kullansın, kendiliğinden değiştirir ve devam eder; öteki süreç yerinde yenisini bulur ve nedeni ona söylenir. Sunucunun kendi başlattığı runner hâlâ eskiyse, nereden geldiğine göre onu yeniden kendisininki yapmanın yolunu söyler: bir checkout, onu gösteren değişken ya da durum klasörünün `ios-build`'i.
+- **iOS: yavaş bir Mac'te bir açılıştan sonraki ilk okumanın süresi dolabiliyordu, runner da sonra takılmış sayılıp yeniden başlatılıyordu.** Yeni başlamış bir süreç, runner onu okuyabilmeden önce erişilebilirliğini yükler; bu, GitHub'ın barındırdığı bir Mac'te 15 sn ile 30 sn'den fazla sürdü. `launch_app` iOS uygulamayı öne koyduğunda dönüyordu, bu yüzden bu bekleyiş sonraki okumaya ya da dokunuşa düşüyor, onun 15 sn'si doluyordu (`tree.get did not answer within 30000 ms`). Ekranı runner'ın okuduğu yerde, uygulamayı başlatan bir açılış artık runner onu okuduğunda döner, en çok 60 sn bekleyerek; Android'in açılışının ilk ekranı beklemesi gibi.
+- Çalışan bir process'in tuttuğu cihaz, kilit ya da sıra, başka bir dilde çalışan process tarafından artık bırakılmış sayılmıyor; örneğin Türkçe ayarlı bir terminalin yanındaki Mac uygulaması.
+- Bir ret, verilecek aracı, eylemi ve argümanı katalogdaki adlarıyla söyler: ölçüm yokken `compare_performance` `measure_performance`'ı, `read_screen` `views` `read_screen`'i, `check_screen` `visual` `check: visual_baseline`'ı gösterir; `transfer_files` ve `inspect_app` kendi eylemlerini ve `path`'i adlandırır. Yedi ret hâlâ 1.3.0 öncesinin adlarını kullanıyordu.
+
+## 1.3.7 - 2026-11-20
+
+appdyno 1.3.7, bir iPhone'un `increase_contrast` değerini telefonda olduğu gibi okur; böylece bir `restore` artık bir kişinin açtığı kontrastı kapatmaz. Ayrıca iOS runner'ın başlangıcını düz satırlarla söyler ve sürecinin ikinci bir oturumu açılırken bir flight recorder'ın halkasını korur.
+
+### Düzeltilenler
+
+- Bir iPhone'da `set_device`, telefonda ne olursa olsun `increase_contrast`'ı `off` okuyordu, çünkü devicectl bu tek anahtarı yalın bir true ya da false olarak verir. Bu yüzden bir `restore`, bir kişinin açtığı kontrastı kapatabiliyordu. Artık telefonda olduğu gibi okunur.
+- iOS runner'ın başlarkenki ilerlemesi stderr'e JSON olarak gidiyordu; `appdyno test` bunu terminalde gösteriyordu. Artık cihazın öteki satırları gibi, cihazın kimliğiyle başlayan bir satırdır.
+- Aynı sürecin başka bir oturumu cihazda açılınca, bir programın aynı cihaza ikinci `connect()` çağrısında olduğu gibi, flight recorder halkasını kaybediyordu. Artık çalıştığı sürece halkasını korur.
+
 ## 1.3.6 - 2026-11-19
 
 appdyno 1.3.6, bir flow'un olduğu gibi tuttuğu bir sırrı bir test çalıştırmasının yazdığı ve yanıtladığı her şeyde gizler.
