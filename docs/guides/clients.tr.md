@@ -44,7 +44,7 @@ Ya da terminal olmadan, `Appdyno-<version>-arm64.dmg` dosyasını [sürümler](h
 
 ### npm paketi
 
-Bir Mac ve Node 22 ya da üstü gerekir. `node --version` ile bakın; "command not found" derse [nodejs.org](https://nodejs.org/) adresinden LTS sürümünü kurun.
+Bir Mac ya da yalnızca Android için Linux (bkz. [Linux'ta](../../README.tr.md#linuxta)) ve Node 22 ya da üstü gerekir. `node --version` ile bakın; "command not found" derse [nodejs.org](https://nodejs.org/) adresinden LTS sürümünü kurun.
 
 ```sh
 npm install -g appdyno     # appdyno komutunu kurar

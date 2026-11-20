@@ -44,7 +44,7 @@ Or, with no terminal, download `Appdyno-<version>-arm64.dmg` from the [releases]
 
 ### The npm package
 
-You need a Mac and Node 22 or newer. Check with `node --version`; if it says "command not found", install the LTS from [nodejs.org](https://nodejs.org/).
+You need a Mac, or Linux for Android alone (see [On Linux](../../README.md#on-linux)), and Node 22 or newer. Check with `node --version`; if it says "command not found", install the LTS from [nodejs.org](https://nodejs.org/).
 
 ```sh
 npm install -g appdyno     # installs the appdyno command

@@ -93,6 +93,8 @@ ilk adım iş yapmadan önce denetlenir ve eksik bir değer, hiçbir şey çalı
 işlemden durulmaya kadarki süresi yanıtta ve raporda yer alır: bir dokunuş ya da bir tuş için cihazın kendi süresi,
 `launch`, `open_link` ve `scroll_to` için adımın tamamı.
 
+Bir sistem sorusu bir kez sorulur; bu yüzden açık bir soru bulamayan bir `alert` adımı geçer ve onu yanıtlayan çalıştırmada kaydedilen bir dosya sonrakinde de oynar. Uygulamanın ilk açılışta gelen kendi sayfası, bir karşılama sayfası gibi, herhangi bir ekrandır: ona bir dokunuş, gelmediği bir çalıştırmayı başarısız kılar; [`fresh clear`](#setup-ve-teardown) onu her seferinde getirir.
+
 ## İki platform için tek dosya
 
 Bir adımdan önceki `only ios` ya da `only android`, onu o platformla sınırlar. Bir satırda tek başına, `end` ile kapanan bir blok açar; bir `run` satırından önce ise o dosyanın her adımını sınırlar:

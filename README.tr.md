@@ -158,7 +158,7 @@ appdyno'yu nasıl kullanacağınıza göre en kısa yol:
 | terminalsiz, Mac uygulaması         | `Appdyno-<version>-arm64.dmg` dosyasını [sürümler](https://github.com/fatihcimen/appdyno/releases) sayfasından indirin, Applications'a sürükleyin ve menü çubuğundan MCP İstemcilerine Ekle'yi seçin, ardından istemciyi yeniden başlatın          |
 | bir TypeScript projesinde kütüphane | `npm install appdyno`, ardından `import { connect } from 'appdyno'`: bkz. [Kütüphane](docs/reference/library.tr.md)                                                                                                                                |
 
-Her biri bir Mac ve kullanılacak bir cihaz ister: [4. adım](#4-cihazı-hazırlayın) bir cihazı hazırlar. Android için istemcinin sunucusu ve kütüphane Linux'ta da çalışır: bkz. [Linux'ta](#linuxta). `npx -y appdyno` çalıştıran bir istemci her açılışta npm'e son sürümü sorar: 2. ve 3. adımlar tek bir sürümü kurar ve onu korur. Aşağıdaki adımlar aynı yolların ayrıntılı halidir.
+Her biri bir Mac ve kullanılacak bir cihaz ister: [4. adım](#4-cihazı-hazırlayın) bir cihazı hazırlar. Android için istemcinin sunucusu ve kütüphane Linux'ta da çalışır: bkz. [Linux'ta](#linuxta). `npx -y appdyno` çalıştıran bir istemci her açılışta npm'e son sürümü sorar; appdyno, 2. adımın kurduğu gibi global olarak kuruluysa sormaz: npx o zaman o kurulumu çalıştırır, onu da yalnızca `appdyno update` değiştirir; böylece 3. adımın yazdığı giriş tek bir sürümde kalır. Aşağıdaki adımlar aynı yolların ayrıntılı halidir.
 
 ### 1. Gerekenler
 
@@ -219,6 +219,8 @@ appdyno read-screen        # ekranda ne var
 appdyno hub                # bütün cihazlar, dokunabileceğiniz tek pencerede
 appdyno perf survey --app com.example.app   # bu cihazdaki her ölçüm, ardından hepsini gösteren bir sayfa
 ```
+
+Birden fazla cihaz bağlıyken bir komut sürdüğü cihazı adlandırır, `appdyno read-screen --device <serial>`, ve aynı klasörde çalışan sonraki komutlar onu korur. `use_device` diyen bir ret bunu bir ajana söyler: komut satırında karşılığı `--device`'tır.
 
 [İstemci bağlamak](docs/guides/clients.tr.md) her istemciyi adım adım anlatır; hiçbir şey kurulu değilken bir telefonu, imzalama dahil, baştan nasıl hazırlayacağınızı gösterir.
 

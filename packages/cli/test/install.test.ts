@@ -377,6 +377,9 @@ describe('install', () => {
     homes.push(home);
     const { code, out } = await run(home);
     expect(code).toBe(1);
+    expect(out[0]).toMatch(
+      /^no MCP client found here: .*open yours once and run this again, or add this/,
+    );
     expect(out.join('\n')).toContain('"mcpServers"');
     expect(JSON.parse(out.join('\n').slice(out.join('\n').indexOf('{')))).toEqual({
       mcpServers: { [SERVER]: STDIO },

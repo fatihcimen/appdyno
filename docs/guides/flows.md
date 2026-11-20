@@ -93,6 +93,8 @@ checked before its first step acts, and a missing value is refused by name befor
 time from action to settled is in the answer and the report: the device's own time for a tap or a key, all of
 the step for `launch`, `open_link` and `scroll_to`.
 
+A system prompt is asked once, so an `alert` step that finds none open passes, and a file recorded on the run that answered it replays on the next. An app's own sheet of a first start, as a welcome page, is a screen as any: a tap on it fails a run where it did not come, and [`fresh clear`](#setup-and-teardown) makes it come each time.
+
 ## One file for two platforms
 
 `only ios` or `only android` before a step keeps it to that platform. Alone on a line it opens a block that `end` closes, and before a `run` it keeps every step of that file:

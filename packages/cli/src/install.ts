@@ -220,7 +220,7 @@ export async function install(o: InstallOptions): Promise<number> {
   if (found.length === 0) {
     const entry = { mcpServers: { [SERVER]: o.server ?? STDIO } };
     o.out(
-      `no MCP client found on this Mac; for yours, add this to its server list:\n${JSON.stringify(entry, null, 2)}`,
+      `no MCP client found here: a client is found once it has made its folder, so open yours once and run this again, or add this to its server list:\n${JSON.stringify(entry, null, 2)}`,
     );
     return 1;
   }

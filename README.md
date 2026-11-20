@@ -158,7 +158,7 @@ The shortest path, by how you will use appdyno:
 | the Mac app, with no terminal           | download `Appdyno-<version>-arm64.dmg` from the [releases](https://github.com/fatihcimen/appdyno/releases), drag it to Applications, and choose Add to MCP Clients in its menu bar, then restart the client                                                         |
 | the library, in a TypeScript project    | `npm install appdyno`, then `import { connect } from 'appdyno'`: see [Library](docs/reference/library.md)                                                                                                                                                           |
 
-Each needs a Mac, and a device to drive: [step 4](#4-get-a-device-ready) gets one ready. For Android, the client's server and the library also run on Linux: see [On Linux](#on-linux). A client that runs `npx -y appdyno` asks npm for the latest release at every start: steps 2 and 3 install one version and keep it. The steps below are the same paths in full.
+Each needs a Mac, and a device to drive: [step 4](#4-get-a-device-ready) gets one ready. For Android, the client's server and the library also run on Linux: see [On Linux](#on-linux). A client that runs `npx -y appdyno` asks npm for the latest release at every start, unless appdyno is installed globally, as step 2 installs it: npx then runs that install, which only `appdyno update` moves, so the entry step 3 writes keeps one version. The steps below are the same paths in full.
 
 ### 1. What you need
 
@@ -219,6 +219,8 @@ appdyno read-screen        # what is on the screen
 appdyno hub                # every device in one window you can touch
 appdyno perf survey --app com.example.app   # every measure on this device, then a page of them
 ```
+
+With more than one device connected, a command names the one it drives, `appdyno read-screen --device <serial>`, and the next commands run in the same folder keep it. A refusal that says `use_device` says it to an agent: on the command line it is `--device`.
 
 [Connecting a client](docs/guides/clients.md) takes each client step by step, and gets a phone ready from nothing, signing included.
 
