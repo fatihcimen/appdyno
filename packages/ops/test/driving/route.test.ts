@@ -43,6 +43,13 @@ describe('a GPX file', () => {
     ]);
   });
 
+  it('reads a large file whose points never end once, and finds no point in it', () => {
+    const began = performance.now();
+    expect(() => parseGpx('<trkpt lat="1" lon="1">'.repeat(40_000))).toThrow(/no point/);
+    // read again for each point, this takes minutes
+    expect(performance.now() - began).toBeLessThan(2_000);
+  });
+
   it('refuses a file with no point, one out of range, and times that go back', () => {
     expect(() => parseGpx('<gpx></gpx>', 'a.gpx')).toThrow(/^a\.gpx: no point/);
     expect(() => parseGpx(trk([[91, 0]]))).toThrow(/point 1 has no lat and lon in range/);

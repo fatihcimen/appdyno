@@ -40,14 +40,23 @@ export async function withRouteKept<T>(file: string, use: (kept: string) => Prom
  */
 export function parseGpx(text: string, name = 'the file') {
   const refuse = (why: string) => new ToolError(`${name}: ${why}`, 'INVALID_ARGUMENT');
-  const of = (tag: string) =>
-    [...text.matchAll(new RegExp(`<${tag}\\b([^>]*?)(?:/>|>([\\s\\S]*?)</${tag}>)`, 'g'))].map(
-      ([, attrs = '', body = '']) => {
-        const attr = (a: string) => new RegExp(`\\b${a}\\s*=\\s*["']([^"']*)["']`).exec(attrs)?.[1];
-        const time = /<time>([^<]*)<\/time>/.exec(body)?.[1];
-        return { lat: Number(attr('lat')), lon: Number(attr('lon')), time };
-      },
-    );
+  // each element found once, by hand: a pattern that looks for an end a file never gives reads its rest again for each start
+  const of = (tag: string) => {
+    const points: { lat: number; lon: number; time: string | undefined }[] = [];
+    const open = new RegExp(`<${tag}\\b`, 'g');
+    while (open.test(text)) {
+      const close = text.indexOf('>', open.lastIndex);
+      if (close < 0) break;
+      const attrs = text.slice(open.lastIndex, close);
+      const end = attrs.endsWith('/') ? close : text.indexOf(`</${tag}>`, close);
+      if (end < 0) break;
+      const attr = (a: string) => new RegExp(`\\b${a}\\s*=\\s*["']([^"']*)["']`).exec(attrs)?.[1];
+      const time = /<time>([^<]*)<\/time>/.exec(text.slice(close + 1, end))?.[1];
+      points.push({ lat: Number(attr('lat')), lon: Number(attr('lon')), time });
+      open.lastIndex = end;
+    }
+    return points;
+  };
   const found = [of('trkpt'), of('rtept'), of('wpt')].find((p) => p.length > 0);
   if (!found) throw refuse('no point: a GPX file holds trkpt, rtept or wpt elements');
   if (found.length > MAX_POINTS) throw refuse(`more than ${MAX_POINTS} points`);
