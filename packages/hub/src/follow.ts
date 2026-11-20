@@ -41,7 +41,9 @@ const forWindow = ({ at, tool, ms, ok, args, done }: ActivityLine) => ({
 /**
  * A measure another process keeps for the gate on this device, which asks its window to stop the stream, as the window
  * stops it for one of its own: stopped while that process asks and lives, and streaming again once it does not. The
- * two never overlap: the window's own measure claims the device, which the other's session holds.
+ * window's own measure claims the device, which another server's session holds, so the two meet only beside a holder
+ * that shares it (`--share`): there the end of one may bring the stream back while the other runs, whose numbers then
+ * say `mirrored`.
  */
 export function pausedWhenAsked(serial: string, stream: Pick<MirrorSession, 'pause' | 'resume'>) {
   let paused = false;
