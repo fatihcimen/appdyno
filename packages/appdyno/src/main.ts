@@ -7,7 +7,7 @@ import { homedir, loadavg } from 'node:os';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
-import { iosProducts, iosSerial, pruneIosBuilds } from '@appdyno/driver-apple';
+import { iosSerial } from '@appdyno/driver-apple';
 import {
   askOnTerminal,
   clientNamed,
@@ -21,7 +21,7 @@ import {
   serverOf,
   takeFlag,
 } from '@appdyno/cli';
-import { HostBusy, hostMust, measureAlone, must, openPath } from '@appdyno/core';
+import { HostBusy, measureAlone, must, openPath } from '@appdyno/core';
 import { exitAs, isInconclusiveAs, writeComment, writeDashboard } from '@appdyno/perf';
 import {
   checkLine,
@@ -53,6 +53,7 @@ import {
   updateLook,
 } from './setup.js';
 import { goalCommand } from './goal-command.js';
+import { iosCommand } from './ios-command.js';
 import { measureCommand } from './measure-command.js';
 import { poolCommand } from './pool-command.js';
 import { testCommand } from './test-command.js';
@@ -341,22 +342,8 @@ async function main(): Promise<number> {
       return pathCommand(rest, root, err);
     case 'tools':
       return toolsCommand(rest, err);
-    case 'ios': {
-      if (rest[0] !== 'build') {
-        err(usage('ios build'));
-        return 2;
-      }
-      hostMust('iOS');
-      if (
-        parseArgs({ args: rest.slice(1), options: COMMANDS['ios build'].flags }).values['no-fetch']
-      )
-        process.env.APPDYNO_NO_FETCH = '1';
-      // both runners now, so a device session never waits for one
-      for (const kind of ['simulator', 'device'] as const)
-        console.log(`${kind}: ${(await iosProducts(kind)) ?? 'no packaged sources'}`);
-      console.log(`older builds removed: ${await pruneIosBuilds()}`);
-      return 0;
-    }
+    case 'ios':
+      return iosCommand(rest, console.log, err);
     case 'install':
       return installCommand(rest, root, err);
     case 'update':

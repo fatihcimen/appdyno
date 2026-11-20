@@ -162,7 +162,12 @@ export const COMMANDS = {
   doctor: { flags: { serial: value('S') }, what: 'what this machine and that device lack' },
   'ios build': {
     flags: { 'no-fetch': on },
-    what: "fetch or build the iOS runners now; --no-fetch builds the simulator's here and asks the network for nothing",
+    what: "fetch or build the iOS runners now, and sign the runner for each iPhone on a cable; --no-fetch builds the simulator's here and asks the network for nothing",
+  },
+  'ios team': {
+    takes: '[id]',
+    flags: { forget: on },
+    what: 'the Apple team that signs the iPhone runner: with no id, the kept one and the teams Xcode holds; --forget forgets it',
   },
   'push setup': {
     takes: 'apns|fcm',

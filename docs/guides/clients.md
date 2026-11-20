@@ -413,12 +413,11 @@ appdyno ios build
 **An iPhone** needs a little more, because a phone only runs code signed for that phone.
 
 1. Connect it by cable, unlock it, and answer **Trust** on the question it asks.
-2. In Xcode: Settings, Accounts, +, and sign in with your Apple ID.
-3. On the phone: Settings, Privacy & Security, **Developer Mode**, on. The phone restarts and asks you to confirm. The switch appears after the phone has been connected to Xcode once.
-4. Find the phone's id: `xcrun devicectl list devices`, or Xcode's Window, Devices and Simulators.
-5. Sign, in one of the ways below.
-6. Check: `appdyno doctor` lists the phone with no warning. If it says `no signing for the iPhone runner`, read on.
-7. `appdyno ios build`, then ask your client to read the screen. The first time, keep the phone unlocked. If it says the developer is not trusted: Settings, General, VPN & Device Management, trust it.
+2. On the phone: Settings, Privacy & Security, **Developer Mode**, on. The phone restarts and asks you to confirm. The switch appears after the phone has been connected to Xcode once.
+3. In Xcode: Settings, Accounts, +, and sign in with your Apple ID. Xcode keeps its password; appdyno never sees it.
+4. `appdyno ios build`. It builds the runner and signs it for each iPhone on a cable, with the team Xcode holds, and says which. With more than one team it asks you to choose: see [Signing by a team](#signing-by-a-team).
+5. Ask your client to read the screen. The first time, keep the phone unlocked. If it says the developer is not trusted: on the phone, Settings, General, VPN & Device Management, the developer, **Trust**.
+6. Check: `appdyno doctor` lists the phone with no warning.
 
 ### What signing means
 
@@ -427,11 +426,27 @@ appdyno puts a small test app on the phone, the runner. iOS runs it only with tw
 - an **identity**: your development certificate, with its private key in the login keychain
 - a **provisioning profile**: a file that names the identity, this phone, and the app id
 
-appdyno finds these by itself if they are installed. It does not create anything in your account unless you ask, in the second way below.
+appdyno finds a profile that is installed. Where none fits, it asks Xcode to make one with the team's account, as Xcode does when you build an app for the phone. `appdyno doctor` only reads: it says what the first session would make, and makes nothing.
+
+### Signing by a team
+
+The team that signs the runner is, in this order: the one a program gives (`signing: { team }`), `APPDYNO_IOS_TEAM`, or the one you chose:
+
+```sh
+appdyno ios team             # the kept team, and the teams Xcode holds, by their ids
+appdyno ios team ABCDE12345  # sign with this one from now on
+appdyno ios team --forget
+```
+
+With none of these, appdyno uses the only team Xcode's accounts hold, says so once, and keeps it. With several, it never guesses: the answer lists their ids and asks you to choose. A team's id has 10 characters; `appdyno ios team` lists them, and none of their names. A client that starts appdyno does not see your shell's variables, so a variable goes in the entry's `env`.
+
+Xcode makes the runner's profile under the team's own app id, `dev.appdyno.runner.` and the id in lower case, for this phone, and registers the phone with the team. A free Personal Team's profile lasts 7 days, a paid team's a year. When a session opens the phone and its profile has less than a day left, appdyno has Xcode make it again, signs the runner anew, and says so in one line. Where Xcode meets one of the account's limits, as a free team's 10 new app ids in 7 days, the answer quotes Xcode's line and says what the limit is.
+
+This was run with a paid team, on an iPhone on iOS 27.2. A free Apple ID has not been tried yet: what the phone asks after a renewal is not known.
 
 ### With a paid Apple Developer account, a wildcard profile
 
-The way it finds by itself, and the one that needs nothing else.
+The way that needs no account in Xcode.
 
 1. Xcode, Settings, Accounts, your team, Manage Certificates, +, **Apple Development**.
 2. At [developer.apple.com](https://developer.apple.com/account/resources/devices/list), under Devices, add the phone's id.
@@ -439,17 +454,7 @@ The way it finds by itself, and the one that needs nothing else.
 4. Under Profiles, add **iOS App Development**, choose the wildcard id, your certificate and the phone. Download it and double-click it.
 5. Check: `appdyno doctor`.
 
-### Let Xcode do it
-
-Give appdyno your team's id, and it asks Xcode once to provision the runner:
-
-```sh
-export APPDYNO_IOS_TEAM=ABCDE12345
-```
-
-The id has 10 characters: it is under Membership on your Apple Developer account. A client that starts appdyno does not see your shell's variables, so add it to the entry's `env`.
-
-A free Apple ID cannot make a wildcard profile, so this is the only way it could work, and its profile lasts days, not a year. This has not been tried.
+If profiles of more than one team fit the phone, none is taken until you name its team with `appdyno ios team`.
 
 ### Naming a profile yourself
 
@@ -460,6 +465,8 @@ export APPDYNO_IOS_PROFILE=/path/to/runner.mobileprovision
 export APPDYNO_IOS_KEYCHAIN=/path/to/build.keychain-db
 export APPDYNO_IOS_KEYCHAIN_PASSWORD=...
 ```
+
+A profile named this way is used as it is and never made again: with less than an hour left it signs nothing, and the answer says so.
 
 ## Goals
 

@@ -30,6 +30,7 @@ import { heldLaunch } from './sim-held.js';
 import { assertUdid, Simctl, xcodeEnv } from './simctl.js';
 import { recordXctMetrics } from './xct-metrics.js';
 import { watchSimulator } from './runner-watch.js';
+import { startHint, startPhase } from './runner-start.js';
 
 /** A first start installs the runner (on a phone, UI automation may wait for an approval): allow for it. */
 const START_MS = 180_000;
@@ -48,18 +49,6 @@ const PROGRESS_MS = 5_000;
 const ENDS_MS = 5_000;
 const ENDS_POLL_MS = 20;
 
-/**
- * Where a runner's start has got to, by the last milestone of xcodebuild's log: the runner's own first line once it is
- * launched (`Runner-Runner[pid:tid] Running tests...`), its test suite once it runs. xcodebuild names where it writes its
- * result bundle at its very start, and no milestone of a launch.
- */
-export function startPhase(log: string): string {
-  if (/Test Suite .* started|Test Case .* started/.test(log))
-    return 'the runner is running: waiting for its port to answer';
-  if (/Running tests\.\.\.|Testing started/.test(log))
-    return 'xcodebuild started testing: the runner is launching';
-  return 'xcodebuild is preparing the device (installing the runner)';
-}
 const RUNNER_TEST = 'Runner/RunnerTests/testServe';
 
 /** The runner's `protocol.minor` this host relies on, RunnerCore's `protocolMinor`: 1, `tree.get`'s `pkg`. */
@@ -374,7 +363,7 @@ export class IosRunnerLauncher {
           stopped !== undefined
             ? `the iOS runner stopped (xcodebuild exit ${String(stopped)})`
             : `the iOS runner did not start within ${ranS} s: ${startPhase(log)}`,
-          log.trim().split('\n').slice(-6).join(' ').slice(0, 500) || undefined,
+          startHint(log),
         );
       }
       await sleep(POLL_MS);

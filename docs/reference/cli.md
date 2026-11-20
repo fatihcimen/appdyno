@@ -29,7 +29,8 @@ A command that loses data asks on its terminal first, as [Tools](tools.md#what-a
 | `devices`, `version`                                       | the connected devices; which version this is                                                                                                                                                                                                          |
 | `hub`, `mirror`                                            | the live window: see [The window and the hub](mirror.md)                                                                                                                                                                                              |
 | `pair`                                                     | pairs this Mac with a phone for Wi-Fi, once                                                                                                                                                                                                           |
-| `ios build [--no-fetch]`                                   | fetches the simulator's iOS runner from the release and builds the iPhone's now, not on first use; `--no-fetch` builds both here                                                                                                                      |
+| `ios build [--no-fetch]`                                   | fetches the simulator's iOS runner from the release and builds the iPhone's now, not on first use, and signs the runner for each iPhone on a cable, which is driven by it from then on; `--no-fetch` builds both here                                 |
+| `ios team [id] [--forget]`                                 | the Apple team that signs the iPhone runner, kept until forgotten; with no id, the kept one and the teams Xcode holds, by their ids: see [An iPhone or a simulator](../guides/clients.md#an-iphone-or-a-simulator)                                    |
 | `tools install`                                            | fetches the pinned Perfetto trace processor                                                                                                                                                                                                           |
 | `tools install adb --accept-license`                       | fetches Google's platform-tools, for a Mac with no `adb`, and says you accept Google's terms                                                                                                                                                          |
 | `push setup apns\|fcm [--forget]`                          | stores a push service's credentials: see [Tools](tools.md#push-to-a-phone-and-a-simulator-by-apple-and-google)                                                                                                                                        |
@@ -64,6 +65,7 @@ appdyno pool down
 appdyno pool remove [--yes]
 appdyno doctor [--serial S]
 appdyno ios build [--no-fetch]
+appdyno ios team [id] [--forget]
 appdyno push setup apns|fcm [--forget]
 appdyno tools install [adb] [--accept-license]
 appdyno bench --serial S [--n 50] [--out file] [--max-load N]
@@ -155,7 +157,7 @@ Settings that have only a variable:
 | `APPDYNO_KEEP_AGENT=1`        | a phone's Android agent stays on it at a session's end, for a faster next start, about 6 s on HyperOS: [the agent's lifecycle](protocol.md#android-agent-lifecycle)                                      |
 | `APPDYNO_ANIMATION_WAIT=0`    | an iOS touch goes out with no wait for the app's animations to end                                                                                                                                       |
 | `APPDYNO_HOST_VIRTUAL=0`      | this Mac is read as no virtual machine, whatever macOS says, for one whose load average does say how busy it is: see [What load keeps out of a baseline](perf.md#the-gate)                               |
-| `APPDYNO_IOS_TEAM`            | the Apple team Xcode provisions the iPhone runner for: see [Let Xcode do it](../guides/clients.md#let-xcode-do-it)                                                                                       |
+| `APPDYNO_IOS_TEAM`            | the Apple team that signs the iPhone runner, before one kept by `appdyno ios team`: see [Signing by a team](../guides/clients.md#signing-by-a-team)                                                      |
 | `APPDYNO_IOS_PROFILE`         | a provisioning profile for the iPhone runner, with `APPDYNO_IOS_KEYCHAIN` and `APPDYNO_IOS_KEYCHAIN_PASSWORD`                                                                                            |
 | `APPDYNO_EMULATOR_ARGS`       | the emulator's flags when `manage_simulator` boots one: see [Starting a simulator or emulator](tools.md#starting-a-simulator-or-emulator)                                                                |
 | `APPDYNO_EMULATOR_FIRST_PORT` | where `manage_simulator` starts looking for a free port for an emulator it boots: 5554 by default                                                                                                        |

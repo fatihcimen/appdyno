@@ -6,7 +6,7 @@ import { must, RpcDevice } from '@appdyno/core';
 import { DeviceError } from '@appdyno/protocol';
 import { IosSimulatorDevice } from '../src/simulator.js';
 import { IosPhoneDevice } from '../src/phone.js';
-import { startPhase } from '../src/runner.js';
+import { startHint, startPhase } from '../src/runner-start.js';
 import type { Tree } from '@appdyno/protocol';
 import { assertBundle, assertUdid, type Simctl } from '../src/simctl.js';
 import { fakeTimed } from '@appdyno/testing/fake-time.js';
@@ -160,6 +160,14 @@ describe('a starting runner', () => {
     expect(startPhase(begun)).toMatch(/preparing/);
     expect(startPhase(launched)).toMatch(/launching/);
     expect(startPhase(running)).toMatch(/port/);
+  });
+
+  it('says where a person trusts the developer, where the phone waits for that', () => {
+    const refused =
+      'Unable to launch dev.appdyno.runner.aaaaa11111.xctrunner because it has an invalid code signature, inadequate entitlements or its profile has not been explicitly trusted by the user.';
+    expect(startHint(refused)).toContain('VPN & Device Management');
+    expect(startHint('a\nb\nc')).toBe('a b c');
+    expect(startHint('')).toBeUndefined();
   });
 });
 

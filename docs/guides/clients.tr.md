@@ -413,12 +413,11 @@ appdyno ios build
 **iPhone** biraz daha fazlasını ister, çünkü telefon yalnızca o telefon için imzalanmış kodu çalıştırır.
 
 1. Kabloyla bağlayın, kilidi açın, sorduğu soruya **Güven** deyin.
-2. Xcode'da: Settings, Accounts, +, Apple kimliğinizle giriş yapın.
-3. Telefonda: Ayarlar, Gizlilik ve Güvenlik, **Geliştirici Modu**, açın. Telefon yeniden başlar ve onay ister. Bu anahtar, telefon Xcode'a bir kez bağlandıktan sonra görünür.
-4. Telefonun kimliğini bulun: `xcrun devicectl list devices` ya da Xcode'da Window, Devices and Simulators.
-5. Aşağıdaki yollardan biriyle imzalayın.
-6. Kontrol: `appdyno doctor` telefonu uyarısız listeler. `no signing for the iPhone runner` derse okumaya devam edin.
-7. `appdyno ios build` çalıştırın, sonra istemcinizden ekranı okumasını isteyin. İlk seferde telefonun kilidi açık kalsın. Geliştiriciye güvenilmediğini söylerse: Ayarlar, Genel, VPN ve Aygıt Yönetimi, güvenin.
+2. Telefonda: Ayarlar, Gizlilik ve Güvenlik, **Geliştirici Modu**, açın. Telefon yeniden başlar ve onay ister. Bu anahtar, telefon Xcode'a bir kez bağlandıktan sonra görünür.
+3. Xcode'da: Settings, Accounts, +, Apple kimliğinizle giriş yapın. Parolayı Xcode saklar; appdyno onu hiç görmez.
+4. `appdyno ios build`. Runner'ı derler ve kabloya bağlı her iPhone için Xcode'un tuttuğu ekiple imzalar, hangisi olduğunu da söyler. Birden çok ekip varsa seçmenizi ister: bkz. [Bir ekiple imzalamak](#bir-ekiple-imzalamak).
+5. İstemcinizden ekranı okumasını isteyin. İlk seferde telefonun kilidi açık kalsın. Geliştiriciye güvenilmediğini söylerse: telefonda Ayarlar, Genel, VPN ve Aygıt Yönetimi, geliştirici, **Güven**.
+6. Kontrol: `appdyno doctor` telefonu uyarısız listeler.
 
 ### İmzalama ne demek
 
@@ -427,11 +426,27 @@ appdyno telefona küçük bir test uygulaması, yani runner yükler. iOS onu anc
 - **kimlik**: geliştirme sertifikanız ve giriş anahtar zincirindeki özel anahtarı
 - **provisioning profile**: kimliği, bu telefonu ve uygulama kimliğini adıyla yazan bir dosya
 
-Bunlar kuruluysa appdyno kendisi bulur. Hesabınızda hiçbir şey oluşturmaz; tek istisna, aşağıdaki ikinci yolda bunu sizin istemenizdir.
+appdyno kurulu bir profili bulur. Uyan yoksa, telefon için bir uygulama derlediğinizde Xcode'un yaptığı gibi, ekibin hesabıyla bir tane yapmasını Xcode'dan ister. `appdyno doctor` yalnızca okur: ilk oturumun ne yapacağını söyler, hiçbir şey yapmaz.
+
+### Bir ekiple imzalamak
+
+Runner'ı imzalayan ekip, bu sırayla: bir programın verdiği (`signing: { team }`), `APPDYNO_IOS_TEAM`, ya da sizin seçtiğiniz:
+
+```sh
+appdyno ios team             # saklanan ekip ve Xcode'un tuttuğu ekipler, kimlikleriyle
+appdyno ios team ABCDE12345  # bundan sonra bununla imzala
+appdyno ios team --forget
+```
+
+Bunların hiçbiri yoksa appdyno, Xcode hesaplarının tuttuğu tek ekibi kullanır, bunu bir kez söyler ve saklar. Birden çok ekip varsa asla tahmin etmez: yanıt kimliklerini listeler ve seçmenizi ister. Bir ekibin kimliği 10 karakterdir; `appdyno ios team` onları listeler, adlarını değil. appdyno'yu başlatan istemci kabuğunuzun değişkenlerini görmez: bir değişken girdinin `env` alanına yazılır.
+
+Xcode runner'ın profilini ekibin kendi uygulama kimliğiyle, `dev.appdyno.runner.` ve küçük harfle ekip kimliği, bu telefon için yapar ve telefonu ekibe kaydeder. Ücretsiz Personal Team'in profili 7 gün, ücretli bir ekibinki bir yıl sürer. Bir oturum telefonu açtığında profilin bir günden az süresi kalmışsa appdyno onu Xcode'a yeniden yaptırır, runner'ı yeniden imzalar ve bunu tek satırda söyler. Xcode hesabın sınırlarından birine, örneğin ücretsiz ekibin 7 günde 10 yeni uygulama kimliğine takılırsa, yanıt Xcode'un satırını aktarır ve sınırın ne olduğunu söyler.
+
+Bu, iOS 27.2'deki bir iPhone'da ücretli bir ekiple çalıştırıldı. Ücretsiz bir Apple kimliği henüz denenmedi: yenilemeden sonra telefonun ne sorduğu bilinmiyor.
 
 ### Ücretli Apple Developer hesabıyla, wildcard profil
 
-appdyno'nun kendiliğinden bulduğu yol budur ve başka bir şey gerektirmez.
+Xcode'da hesap gerektirmeyen yol budur.
 
 1. Xcode, Settings, Accounts, ekibiniz, Manage Certificates, +, **Apple Development**.
 2. [developer.apple.com](https://developer.apple.com/account/resources/devices/list) adresinde Devices altına telefonun kimliğini ekleyin.
@@ -439,17 +454,7 @@ appdyno'nun kendiliğinden bulduğu yol budur ve başka bir şey gerektirmez.
 4. Profiles altına **iOS App Development** ekleyin, wildcard kimliği, sertifikanızı ve telefonu seçin. İndirip çift tıklayın.
 5. Kontrol: `appdyno doctor`.
 
-### Xcode halletsin
-
-appdyno'ya ekibinizin kimliğini verin, runner'ı hazırlaması için Xcode'dan bir kez istesin:
-
-```sh
-export APPDYNO_IOS_TEAM=ABCDE12345
-```
-
-Kimlik 10 karakterdir, Apple Developer hesabınızda Membership altındadır. appdyno'yu başlatan istemci, kabuğunuzun değişkenlerini görmez: bunu girdinin `env` alanına ekleyin.
-
-Ücretsiz Apple kimliği wildcard profil oluşturamaz, yani çalışabilecek tek yol budur ve profili bir yıl değil birkaç gün yaşar. Bu denenmedi.
+Telefona birden çok ekibin profili uyuyorsa, ekibini `appdyno ios team` ile belirtene kadar hiçbiri alınmaz.
 
 ### Profili kendiniz belirtmek
 
@@ -460,6 +465,8 @@ export APPDYNO_IOS_PROFILE=/path/to/runner.mobileprovision
 export APPDYNO_IOS_KEYCHAIN=/path/to/build.keychain-db
 export APPDYNO_IOS_KEYCHAIN_PASSWORD=...
 ```
+
+Böyle belirtilen bir profil olduğu gibi kullanılır, hiç yeniden yapılmaz: bir saatten az süresi kaldığında hiçbir şey imzalamaz ve yanıt bunu söyler.
 
 ## Hedefler
 
