@@ -6,6 +6,7 @@
     <issue id="AndroidGradlePluginVersion" severity="ignore" />
     <!-- a fixture shows the text its suites read, English and computed, never translated -->
     <issue id="SetTextI18n" severity="ignore" />
+    <issue id="HardcodedText" severity="ignore" />
     <!-- the web screen exists to be driven with its scripts on, and loads only its own page -->
     <issue id="SetJavaScriptEnabled">
         <ignore path="src/main/kotlin/dev/appdyno/fixture/WebActivity.kt" />
@@ -23,6 +24,8 @@
     <issue id="ObsoleteSdkInt">
         <ignore path="src/main/res/drawable-anydpi-v26" />
     </issue>
+    <!-- the layouts screen writes start and end, as an app's layouts do; the app stays left to right, as its suites read it -->
+    <issue id="RtlEnabled" severity="ignore" />
     <!-- MarqueeView is only ever built in code, with its mode -->
     <issue id="ViewConstructor">
         <ignore path="src/main/kotlin/dev/appdyno/fixture/MarqueeActivity.kt" />

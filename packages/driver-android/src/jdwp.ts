@@ -1,95 +1,15 @@
 import type { Socket } from 'node:net';
 import { DeviceError } from '@appdyno/protocol';
+import { ID, Reader, Writer } from './jdwp-wire.js';
 
 const HANDSHAKE = 'JDWP-Handshake';
-/** ART's ids are all eight bytes long: IDSizes is asked, and a VM that says otherwise is refused. */
-const ID = 8;
 const HEADER = 11;
 const REPLY = 0x80;
 
 /** The events this client asks for, and the one that ends the VM. */
 export const EVENT = { breakpoint: 2, vmStart: 90, vmDeath: 99 } as const;
-/** Tags of JDWP's values. */
-const TAG = { object: 76, string: 115, void: 86, int: 73, long: 74, boolean: 90 } as const;
 
 export type JdwpEvent = { kind: number; request: number; thread: bigint };
-
-/** A packet's data, read in order. */
-class Reader {
-  private at = 0;
-  constructor(private readonly b: Buffer) {}
-
-  u8() {
-    return this.b.readUInt8(this.at++);
-  }
-  i32() {
-    const v = this.b.readInt32BE(this.at);
-    this.at += 4;
-    return v;
-  }
-  id() {
-    const v = this.b.readBigUInt64BE(this.at);
-    this.at += ID;
-    return v;
-  }
-  str() {
-    const n = this.b.readUInt32BE(this.at);
-    const s = this.b.toString('utf8', this.at + 4, this.at + 4 + n);
-    this.at += 4 + n;
-    return s;
-  }
-  /** A tagged value: an object's id, a number, or nothing for void. */
-  value(): bigint | number | undefined {
-    const tag = this.u8();
-    if (tag === TAG.void) return undefined;
-    if (tag === TAG.int) return this.i32();
-    if (tag === TAG.boolean) return this.u8();
-    if (tag === TAG.long) return Number(this.b.readBigInt64BE((this.at += 8) - 8));
-    return this.id();
-  }
-}
-
-/** A packet's data, written in order. */
-class Writer {
-  private readonly parts: Buffer[] = [];
-
-  u8(v: number) {
-    this.parts.push(Buffer.from([v]));
-    return this;
-  }
-  i32(v: number) {
-    const b = Buffer.alloc(4);
-    b.writeInt32BE(v);
-    this.parts.push(b);
-    return this;
-  }
-  id(v: bigint) {
-    const b = Buffer.alloc(ID);
-    b.writeBigUInt64BE(v);
-    this.parts.push(b);
-    return this;
-  }
-  u64(v: bigint) {
-    return this.id(v);
-  }
-  str(s: string) {
-    const b = Buffer.from(s, 'utf8');
-    return this.i32(b.length).bytes(b);
-  }
-  bytes(b: Buffer) {
-    this.parts.push(b);
-    return this;
-  }
-  /** A call's arguments, each an object by its id (0n is null); then its options, none. */
-  args(list: bigint[]) {
-    this.i32(list.length);
-    for (const a of list) this.u8(TAG.object).id(a);
-    return this.i32(0);
-  }
-  done() {
-    return Buffer.concat(this.parts);
-  }
-}
 
 /** What a VM refused, by JDWP's code. */
 export class JdwpError extends Error {
@@ -157,6 +77,8 @@ export class Jdwp {
       };
       socket.on('data', onData);
       socket.once('close', onClose);
+      // a stream reset at the handshake, as adb's of a process another debugger holds, closes after: its close says so
+      socket.on('error', () => undefined);
       socket.write(HANDSHAKE);
       socket.resume();
     });
@@ -228,7 +150,8 @@ export class Jdwp {
     });
   }
 
-  private send(set: number, cmd: number, data: Buffer, what: string): Promise<Reader> {
+  /** A command's answer, its data to read; what it is for names it in a refusal. */
+  send(set: number, cmd: number, data: Buffer, what: string): Promise<Reader> {
     if (this.ended) return Promise.reject(this.ended);
     const id = this.next++;
     const head = Buffer.alloc(HEADER);

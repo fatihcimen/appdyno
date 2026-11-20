@@ -1,0 +1,28 @@
+  Display: mDisplayId=0 (organized)
+  mFocusedApp=ActivityRecord{244025600 u0 dev.appdyno.fixture/.LayoutsActivity t15}
+  Window #0 Window{370d8d5 u0 dev.appdyno.fixture/dev.appdyno.fixture.LayoutsActivity}:
+    mDisplayId=0 taskId=15 mSession=Session{1d20ffb 10678:u0a10213} mClient=android.os.BinderProxy@6f5b98c
+    mAttrs={(0,0)(fillxfill) sim={adjust=pan forwardNavigation} layoutInDisplayCutoutMode=always ty=BASE_APPLICATION wanim=0x103030e
+    Frames: parent=[0,0][1080,2400] display=[0,0][1080,2400] frame=[0,0][1080,2400] last=[0,0][1080,2400] insetsChanged=false
+@@ activity
+TASK 10213:dev.appdyno.fixture id=15 userId=0 displayId=0(type=INTERNAL)
+  ACTIVITY dev.appdyno.fixture/.LayoutsActivity e8b8900 pid=10678 userId=0 uid=10213 displayId=0(type=INTERNAL)
+    Local Activity e39419c State:
+    View Hierarchy:
+      com.android.internal.policy.DecorView{345132a V.E...... R....... 0,0-1080,2400 aid=0}[LayoutsActivity]
+        android.widget.LinearLayout{cbc251b V.E...... ........ 0,0-1080,2400}
+          android.view.ViewStub{d4c36b8 G.E...... ......I. 0,0-0,0 #10201ed android:id/action_mode_bar_stub}
+          android.widget.FrameLayout{c6f8c91 V.E...... ........ 0,0-1080,2400 #1020002 android:id/content}
+            androidx.constraintlayout.widget.ConstraintLayout{17937f6 V.E...... ........ 0,0-1080,2400 #7f080142 app:id/layouts_root}
+              android.widget.TextView{dedf7f7 V.ED..... ........ 26,126-249,211 #7f080144 app:id/layouts_title}
+              android.widget.TextView{fea0664 V.ED..... ........ 26,232-1054,305 #7f08013f app:id/layouts_note}
+              android.widget.TextView{9ef60cd V.ED..... ........ 0,347-65,398 #7f08013e app:id/layouts_left}
+              android.widget.TextView{5f8dd82 V.ED..... ........ 953,347-1038,398 #7f080141 app:id/layouts_right}
+              android.widget.LinearLayout{3001c93 V.E...... ........ 0,461-1080,629 #7f080143 app:id/layouts_row}
+                android.widget.TextView{c7324d0 V.ED..... ........ 21,58-705,109 #7f080145 app:id/layouts_weighted}
+                android.widget.TextView{b1e3cc9 V.ED..... ........ 716,42-1059,147 #7f08013c app:id/layouts_fixed}
+              android.widget.RelativeLayout{edb4fce V.E...... ........ 0,629-1080,881 #7f080140 app:id/layouts_relative}
+                android.widget.TextView{d05eeef V.ED..... ........ 26,100-143,151 #7f080139 app:id/layouts_anchor}
+                android.widget.TextView{62dbdfc V.ED..... ........ 164,100-276,151 #7f08013a app:id/layouts_beside}
+              android.widget.FrameLayout{e44dc85 V.E...... ........ 0,881-1080,1133 #7f08013d app:id/layouts_frame}
+                android.widget.TextView{2609ada V.ED..... ........ 943,175-1054,226 #7f08013b app:id/layouts_corner}

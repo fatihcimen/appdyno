@@ -6,14 +6,8 @@ import { DeviceError } from '@appdyno/protocol';
 import { describe, expect, it } from 'vitest';
 import type { Adb } from '../src/adb.js';
 import { AndroidDevice } from '../src/device.js';
-import {
-  androidViews,
-  focusOf,
-  NO_LAYOUT_PARAMETERS,
-  shipsRead,
-  VIEWS_READ,
-  viewsOf,
-} from '../src/views.js';
+import { androidViews as placing } from '../src/view-placing.js';
+import { focusOf, shipsRead, VIEWS_READ, viewsOf } from '../src/views.js';
 import { NOT_ANSWERING } from '../src/window-dump.js';
 
 /**
@@ -287,6 +281,10 @@ describe('the read of the native views', () => {
   });
 });
 
+/** The views as a read with no view named gives them: no debugger is reached for. */
+const androidViews = (sh: (command: string, timeoutMs: number) => Promise<string>) =>
+  placing(sh, () => Promise.reject(new Error('no debugger here')));
+
 describe('the views of the activity in front', () => {
   const answering =
     (...outs: (string | Error)[]) =>
@@ -294,15 +292,6 @@ describe('the views of the activity in front', () => {
       const out = outs.shift() ?? '';
       return out instanceof Error ? Promise.reject(out) : Promise.resolve(out);
     };
-
-  it('says of the view a read names that the dump holds no layout parameters, and of no other', async () => {
-    const t = await androidViews(answering(recorded('form-36')));
-    const at = t.views.findIndex((v) => v.id?.endsWith(':id/submit'));
-    const placed = await androidViews(answering(recorded('form-36')), at);
-    expect(placed.views[at]?.constraints).toEqual([NO_LAYOUT_PARAMETERS]);
-    expect(placed.views.filter((v) => v.constraints)).toHaveLength(1);
-    expect(t.views.some((v) => v.constraints)).toBe(false);
-  });
 
   it('reads once more where the focus moved on the way, then says so', async () => {
     const { windows } = halves(recorded('form-36'));

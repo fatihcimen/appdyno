@@ -1,6 +1,7 @@
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
+  selectorOfView,
   shownViews,
   viewAt,
   viewerTestBinary,
@@ -184,9 +185,11 @@ describe.runIf(serial)('the Views pane in the hub', () => {
       expect(placed?.constraints).toEqual(agent.data.views?.[0]?.constraints);
       expect(placed?.constraints).toContain('width = 44 @750');
     } else {
-      expect(placed?.constraints).toEqual([
-        "no constraints: Android's views come from the system's dump, which holds no layout parameters",
-      ]);
+      // the lines the same read gives an agent: the layout parameters, or why the app has none to read
+      const selector = selectorOfView(tree, target);
+      const agent = await ok('read_screen', { views: true, ...(selector && { selector }) });
+      expect(placed?.constraints).toEqual(agent.data.views?.[0]?.constraints);
+      expect((placed?.constraints as string[] | undefined)?.length).toBeGreaterThan(0);
     }
   }, 600_000);
 });

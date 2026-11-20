@@ -54,6 +54,7 @@ private val LINKED = mapOf(
     "fold_kept" to FoldKeptActivity::class.java,
     "sheet" to SheetActivity::class.java,
     "moves_on" to MovesOnActivity::class.java,
+    "layouts" to LayoutsActivity::class.java,
 )
 
 /** The home screen; `appdyno-fixture://open/<screen>` opens a screen directly. */

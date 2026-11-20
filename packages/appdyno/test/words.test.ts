@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { must, NEEDS, notRunningLog, wordsOf } from '@appdyno/core';
-import { NO_LAYOUT_PARAMETERS } from '@appdyno/driver-android';
+import { HOLDS_COMPOSE, NOT_DEBUGGABLE, PLACED_BY_COMPOSE } from '@appdyno/driver-android';
 import { NO_RUNTIME, NOT_READY } from '@appdyno/driver-apple';
 import { ASKED, DATA_LOSS, shareLines, type RunRecord } from '@appdyno/ops';
 import {
@@ -316,7 +316,9 @@ describe('the table of words', () => {
       'Placed by SwiftUI: no constraints',
       'Placed by its frame: no constraints',
       'Ambiguous: these leave its place open',
-      `${NO_LAYOUT_PARAMETERS[0]?.toUpperCase() ?? ''}${NO_LAYOUT_PARAMETERS.slice(1)}`,
+      ...[NOT_DEBUGGABLE, PLACED_BY_COMPOSE, HOLDS_COMPOSE].map(
+        (w) => `${w[0]?.toUpperCase() ?? ''}${w.slice(1)}`,
+      ),
     ];
     expect(said.filter((w) => !known(w))).toEqual([]);
   });

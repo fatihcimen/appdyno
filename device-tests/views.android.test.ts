@@ -84,6 +84,57 @@ describe.skipIf(!ANDROID)('the native views on Android', () => {
     ok(await call('press_key', { key: 'back', read: 'none' }));
   });
 
+  /** What `read_screen views` with a selector says of a view, each read `times` over: the same lines every time. */
+  const placed = async (id: string, times = 5) => {
+    const said = new Set<string>();
+    for (let i = 0; i < times; i++)
+      said.add(ok(await call('read_screen', { views: true, selector: { id } })).text);
+    expect(said.size).toBe(1);
+    return [...said][0]?.split('\n').slice(1) ?? [];
+  };
+
+  it("reads a view's layout parameters from inside the debug build, as res/layout/layouts.xml gives them", async () => {
+    await viewsOf('layouts', 'LayoutsActivity');
+    expect(await placed('layouts_note')).toEqual([
+      '  in ConstraintLayout',
+      '  width = 0dp (match_constraint)',
+      '  height = wrap_content',
+      '  start = @id/layouts_title.start',
+      '  end = parent.end - 10dp',
+      '  top = @id/layouts_title.bottom + 8dp',
+      '  horizontal bias = 0.3',
+      '  padding = 12dp horizontal, 4dp vertical',
+    ]);
+    expect(await placed('layouts_right')).toEqual([
+      '  in ConstraintLayout',
+      '  width = wrap_content',
+      '  height = wrap_content',
+      '  start = @id/layouts_left.end',
+      '  end = parent.end - 16dp',
+      '  baseline = @id/layouts_left.baseline',
+      '  horizontal chain = @id/layouts_left, @id/layouts_right: spread_inside',
+    ]);
+    expect(await placed('layouts_fixed')).toEqual([
+      '  in LinearLayout, horizontal, gravity center_vertical, weightSum 3',
+      '  width = 0dp',
+      '  height = 40dp',
+      '  weight = 1',
+      '  layout_gravity = bottom',
+      '  marginStart = 4dp',
+    ]);
+  });
+
+  it('says that Compose places what the view holding a Compose layout holds', async () => {
+    await viewsOf('compose', 'ComposeActivity');
+    const role = 'androidx.compose.ui.platform.AndroidComposeView';
+    for (let i = 0; i < 5; i++)
+      expect(
+        ok(await call('read_screen', { views: true, selector: { role } }))
+          .text.split('\n')
+          .at(-1),
+      ).toBe('  what it holds is placed by Compose, whose modifiers this read does not reach');
+  });
+
   it('launches with no probe, saying that none is needed', async () => {
     const r = ok(await call('launch_app', { probe: true, read: 'none' }));
     expect(r.text).toContain(

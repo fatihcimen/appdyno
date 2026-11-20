@@ -37,7 +37,7 @@ export type Focus = {
 };
 
 /** `pkg/.Main` → `pkg/pkg.Main`, as a window names its activity. */
-const fullName = (component: string) => component.replace(/^([^/]+)\/\./, '$1/$1.');
+export const fullName = (component: string) => component.replace(/^([^/]+)\/\./, '$1/$1.');
 
 /** What the window manager says of the phone's own display: the activity with the focus, and where its window is. */
 export function focusOf(windows: string): Focus | undefined {
@@ -76,7 +76,7 @@ export function focusOf(windows: string): Focus | undefined {
 }
 
 /** The `ACTIVITY` block of the focused record, written in hex, or in decimal where the window manager says it so. */
-function blockOf(dump: string, record: string) {
+export function blockOf(dump: string, record: string) {
   const blocks = dump.split(/\n(?= {2}ACTIVITY )/).flatMap((text) => {
     const hash = /^ {2}ACTIVITY \S+ ([0-9a-f]+) /m.exec(text)?.[1];
     return hash ? [{ hash, text }] : [];
@@ -301,24 +301,9 @@ const notAnswering = (component: string, failure: string) =>
 
 /**
  * The native views of the activity in front, from the system's own dump of it: no probe and no debuggable build. A
- * focus that moved while it was read is read once more.
+ * focus that moved while it was read is read once more. With the activity and the dump they came from.
  */
-/** What a view's constraints are on Android, where a read asks for them: the system's dump says nothing of them. */
-export const NO_LAYOUT_PARAMETERS =
-  "no constraints: Android's views come from the system's dump, which holds no layout parameters";
-
-/** The views of the activity in front; `placing`: the view at that index says what it can of how it is placed. */
-export async function androidViews(
-  sh: (command: string, timeoutMs: number) => Promise<string>,
-  placing?: number,
-) {
-  const tree = await readViews(sh);
-  const view = placing === undefined ? undefined : tree.views[placing];
-  if (view) tree.views[placing ?? 0] = { ...view, constraints: [NO_LAYOUT_PARAMETERS] };
-  return tree;
-}
-
-async function readViews(sh: (command: string, timeoutMs: number) => Promise<string>) {
+export async function readViews(sh: (command: string, timeoutMs: number) => Promise<string>) {
   for (let tries = 2; ; tries--) {
     const out = await sh(VIEWS_READ, TIMEOUTS.read).catch((e: unknown) => {
       if (!(e instanceof DeviceError && e.code === 'TIMEOUT')) throw e;
@@ -340,9 +325,9 @@ async function readViews(sh: (command: string, timeoutMs: number) => Promise<str
     if (tree && namedByShrinker(tree)) {
       const [pkg = ''] = focus.component.split('/');
       const ships = await sh(shipsRead(pkg), TIMEOUTS.read).catch(() => '');
-      return viewsOf(dump, focus, ships) ?? tree;
+      return { tree: viewsOf(dump, focus, ships) ?? tree, focus, dump };
     }
-    if (tree) return tree;
+    if (tree) return { tree, focus, dump };
     if (tries <= 1)
       throw new DeviceError(
         'NOT_FOUND',

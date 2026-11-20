@@ -1,0 +1,18 @@
+  Display: mDisplayId=0 (organized)
+  mFocusedApp=ActivityRecord{184280859 u0 dev.appdyno.fixture/.ComposeActivity t16}
+  Window #0 Window{cff88a u0 dev.appdyno.fixture/dev.appdyno.fixture.ComposeActivity}:
+    mDisplayId=0 taskId=16 mSession=Session{c790ec9 10825:u0a10213} mClient=android.os.BinderProxy@f6562f5
+    mAttrs={(0,0)(fillxfill) sim={adjust=pan forwardNavigation} layoutInDisplayCutoutMode=always ty=BASE_APPLICATION wanim=0x103030e
+    Frames: parent=[0,0][1080,2400] display=[0,0][1080,2400] frame=[0,0][1080,2400] last=[0,0][1080,2400] insetsChanged=false
+@@ activity
+TASK 10213:dev.appdyno.fixture id=16 userId=0 displayId=0(type=INTERNAL)
+  ACTIVITY dev.appdyno.fixture/.ComposeActivity afbe71b pid=10825 userId=0 uid=10213 displayId=0(type=INTERNAL)
+    Local Activity f8df648 State:
+    View Hierarchy:
+      com.android.internal.policy.DecorView{426a1a3 V.E...... R....... 0,0-1080,2400 aid=0}[ComposeActivity]
+        android.widget.LinearLayout{c4aca0 V.E...... ........ 0,0-1080,2400}
+          android.view.ViewStub{4167059 G.E...... ......I. 0,0-0,0 #10201ed android:id/action_mode_bar_stub}
+          android.widget.FrameLayout{19f241e V.E...... ........ 0,0-1080,2400 #1020002 android:id/content}
+            androidx.compose.ui.platform.ComposeView{af7b4ff V.E...... ........ 0,0-1080,2400}
+              androidx.compose.ui.platform.AndroidComposeView{2f9bf1d VFED..... ........ 0,0-1080,2400 aid=1073741824}
+                android.view.View{d7f2cc V.ED..... ........ 0,0-0,0}

@@ -72,5 +72,6 @@
         <activity android:name=".SheetActivity" />
         <activity android:name=".MovesOnActivity" />
         <activity android:name=".OnwardActivity" />
+        <activity android:name=".LayoutsActivity" />
     </application>
 </manifest>

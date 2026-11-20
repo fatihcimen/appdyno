@@ -10,7 +10,7 @@ export { FOCUS_READ, KEYGUARD_READ } from './window-dump.js';
 export { apkNames, type ApkNames } from './apk-names.js';
 export type { InstallAnswers } from './install-consent.js';
 export { androidScreen } from './platform-screen.js';
-export { NO_LAYOUT_PARAMETERS } from './views.js';
+export { HOLDS_COMPOSE, NOT_DEBUGGABLE, PLACED_BY_COMPOSE } from './view-placing.js';
 export { ANDROID_PAGES } from './settings-pages.js';
 export { TEST_LOCATION, TEST_TAG } from './location.js';
 export { AndroidEmulators, emulatorBin } from './emulators.js';

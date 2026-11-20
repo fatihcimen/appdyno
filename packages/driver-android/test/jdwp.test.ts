@@ -251,3 +251,18 @@ describe('the probe loaded over JDWP', () => {
     expect(ran.at(-1)).toBe('am force-stop a.b');
   });
 });
+
+describe('the handshake', () => {
+  it('refuses a stream reset at its handshake, as adb resets one another debugger holds, with no error left uncaught', async () => {
+    const reset = createServer((s) => s.resetAndDestroy());
+    servers.push(reset);
+    await new Promise<void>((r) => reset.listen(0, '127.0.0.1', r));
+    const socket = await new Promise<Socket>((r) => {
+      const s = connect((reset.address() as AddressInfo).port, '127.0.0.1', () => r(s));
+    });
+    await expect(Jdwp.open(socket)).rejects.toMatchObject({
+      code: 'DEVICE_GONE',
+      message: 'the app closed its debugger connection',
+    });
+  });
+});

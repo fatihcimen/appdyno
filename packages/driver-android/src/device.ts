@@ -52,7 +52,7 @@ import { AndroidRecorder } from './record.js';
 import { ANDROID_PAGES, openSearch, openSettingsAt } from './settings-pages.js';
 import { AndroidWeb } from './web.js';
 import { currentFocus, focusSteady, lockedError, wakeScreen } from './wake.js';
-import { androidViews } from './views.js';
+import { androidViews } from './view-placing.js';
 import { noWindowHint } from './window-dump.js';
 
 /** The AVD's name as an emulator of API 30 and later says it, as one before, and a device's serial number. */
@@ -159,9 +159,16 @@ export class AndroidDevice extends RpcDevice implements Device {
   /** An emulator's AVD name, else the device's own serial number: two AVDs of one image have the same build. */
   identity = async () =>
     (await wholeAnswer(this.adb, this.serial, IDENTITY)).trim().split(/\s*\n/)[0] ?? '';
-  /** The views of the activity in front, from the system's own dump of it: no agent, probe or debuggable build. */
+  /**
+   * The views of the activity in front, from the system's own dump of it: no agent, probe or debuggable build. One
+   * view's layout parameters are read from inside a debuggable build, by a debugger's connection to its process.
+   */
   views = (placing?: number) =>
-    androidViews((command, timeoutMs) => this.shell(command, timeoutMs), placing);
+    androidViews(
+      (command, timeoutMs) => this.shell(command, timeoutMs),
+      (pid) => this.adb.open(this.serial, `jdwp:${String(pid)}`),
+      placing,
+    );
   appCrashing = (app: string) => androidCrashing(this.adb, this.serial, app);
   readonly apps: AndroidApps;
   readonly settings: AndroidSettings;

@@ -24,7 +24,8 @@ export type NativeView = {
   parent?: number;
   /**
    * The constraints that place it, a line each (`leading = superview.margins.leading + 16 @1000`), or one line saying what
-   * places a view with none: only on the view a read asks them for, on a simulator.
+   * places a view with none: only on the view a read asks them for, on a simulator. On Android its layout parameters, as
+   * `start = parent.start + 16dp`, read from inside a debuggable build, or a line saying why there are none.
    */
   constraints?: string[];
 };
