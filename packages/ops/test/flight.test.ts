@@ -612,6 +612,17 @@ describe('the flight recorder', () => {
     await off;
   });
 
+  it("keeps its ring while another session of this process opens on the device, as a hub window's second does", async () => {
+    const d = new FlightDevice();
+    const { call } = connect(d, 20);
+    await call('record_session', { kind: 'flight', action: 'start' });
+    expect(existsSync(flightFolder(d.serial))).toBe(true);
+    // the window's Flows pane opens a session of its own at its Record, which looks for what a dead process left
+    await connect(d).call('read_screen');
+    expect(existsSync(flightFolder(d.serial))).toBe(true);
+    await call('record_session', { kind: 'report', action: 'stop' });
+  });
+
   it('ends with its session', async () => {
     const d = new FlightDevice();
     const { call, ctx } = connect(d, 20);
