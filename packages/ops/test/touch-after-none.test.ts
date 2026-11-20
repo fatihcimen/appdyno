@@ -22,10 +22,14 @@ async function connect(platform: 'ios' | 'android' = 'ios') {
     new ServerContext(DEFAULT_POLICY, [provider], {}),
     () => undefined,
   );
-  const call = (name: string, args: Record<string, unknown> = {}) =>
-    client.callTool({ name, arguments: args });
+  /** A call that is refused fails here, by what it said: a touch it never made would read as one made at once. */
+  const call = async (name: string, args: Record<string, unknown> = {}) => {
+    const r = await client.callTool({ name, arguments: args });
+    expect(r.isError, JSON.stringify(r.content)).toBeFalsy();
+  };
   return {
     call,
+    at,
     gap: () => must(at.at(-1), 'the last touch') - must(at.at(-2), 'the touch before'),
   };
 }
@@ -36,11 +40,13 @@ const NOTHING = { x: 540, y: 2_300 };
 
 describe('a touch after one that skipped its settle', () => {
   it('waits out the slide of a screen that touch brought, which no read shows', async () => {
-    const { call, gap } = await connect();
+    const { call, gap, at } = await connect();
     await call('read_screen');
     await call('tap_screen', { ...FORM, read: 'none' });
     await call('tap_screen', { ...NOTHING, read: 'none' });
-    expect(gap()).toBeGreaterThanOrEqual(TRANSITION_MS - 20);
+    // when each touch reached the device, for a failure to be read by: seen once at 595 ms on a loaded Mac
+    expect(at, 'two touches, one each').toHaveLength(2);
+    expect(gap(), `touches at ${at.join(', ')}`).toBeGreaterThanOrEqual(TRANSITION_MS - 20);
   });
 
   it("is left to Android's agent, which waits for rest before each action", async () => {

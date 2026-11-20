@@ -11,7 +11,7 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { ElicitResult } from '@modelcontextprotocol/client';
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DeviceCertificates, SettingName } from '@appdyno/core';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
 import { linkedClient } from '@appdyno/testing/calls.js';
@@ -50,8 +50,14 @@ beforeAll(async () => {
   execFileSync('/usr/bin/openssl', ['req', '-x509', '-new', '-newkey', 'rsa:2048', '-nodes', '-keyout', at('long.key'), '-out', at('long.pem'), '-days', '1', '-subj', `/CN=Trusted Root\nyes/O=${'x'.repeat(60)}/OU=${'y'.repeat(60)}/OU=${'z'.repeat(60)}`, '-addext', 'basicConstraints=critical,CA:TRUE'], { stdio: 'ignore' });
 });
 
+// each case's own: what one leaves on its device is no other's, whatever serial each is given
+beforeEach(() => {
+  vi.stubEnv('APPDYNO_STATE_DIR', mkdtempSync(join(tmpdir(), 'appdyno-state-')));
+});
+
 afterEach(() => {
   vi.restoreAllMocks();
+  vi.unstubAllEnvs();
 });
 
 /** A device whose trust store is a set, which a test may say is a phone's, and a client that answers as `answer` says. */
