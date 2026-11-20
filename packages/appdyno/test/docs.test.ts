@@ -174,6 +174,22 @@ describe('a page', () => {
     ).toEqual([]);
   });
 
+  it('names a menu item of the Mac app in Turkish as the app shows it', () => {
+    // the items that open something, three words or more: a shorter one is a word a sentence may hold; the record of
+    // what was tried names what its run showed
+    const english = [...read('mac/Viewer/WordsMenus.m').matchAll(/\{"([^"]+)…", "[^"]+…"\}/g)]
+      .map((m) => must(m[1], 'a menu item'))
+      .filter((title) => title.split(' ').length >= 3);
+    expect(english).toContain('Add to MCP Clients');
+    expect(
+      pages
+        .filter((p) => p.endsWith('.tr.md') && !p.endsWith('tools-tested.tr.md'))
+        .flatMap((p) =>
+          english.filter((title) => read(p).includes(title)).map((t) => `${p}: ${t}`),
+        ),
+    ).toEqual([]);
+  });
+
   it('is in English and in Turkish, every one, the changelog too', () => {
     expect(pairs.length).toBeGreaterThan(1);
     expect(english.filter((p) => !tracked.includes(turkishOf(p)))).toEqual([]);
