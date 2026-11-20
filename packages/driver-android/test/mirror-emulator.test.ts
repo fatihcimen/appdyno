@@ -272,7 +272,7 @@ describe('an emulator mirror', () => {
     /** The picture ended, however many of its ends said so. */
     const ended = async () => {
       await until(() => seen.length > 0);
-      expect(new Set(seen)).toEqual(new Set(['not-connected']));
+      expect(new Set(seen)).toEqual(new Set(['emulator-off']));
       await new Promise((r) => setTimeout(r, 100));
       seen.length = 0;
     };
@@ -305,7 +305,7 @@ describe('an emulator mirror', () => {
     mirror.watch((s) => seen.push(s));
     await mirror.open({ quality: 'auto' }, signal, () => undefined);
     await until(() => seen.length > 0);
-    expect(seen[0]).toBe('not-connected');
+    expect(seen[0]).toBe('emulator-off');
     seen.length = 0;
     await mirror.open({ quality: 'auto' }, signal, () => undefined);
     await mirror.close();

@@ -36,22 +36,23 @@ and `record_session`. `ask_person` asks a person for what an agent cannot do.
 
 `connecting`, `live`, `waiting {need}`, `reconnecting {attempt}`, `stopped {why}`. What a window waits for is said alike in its banner, by `show_mirror status` and in a refusal, each time with its words and its fix. A wait asks again each second and goes on by itself when it clears.
 
-| what happens                  | what it does                                                                                                             |
-| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| device gone mid-stream        | last picture dimmed, banner, `waiting not-connected`; back: live again                                                   |
-| simulator shut down           | `waiting simulator-off`; booted: live again                                                                              |
-| screen off                    | `waiting asleep`, and on when a person wakes it                                                                          |
-| encoder fails                 | restart 3 times, 500 ms apart; smaller; the other codec; software; then `stopped` with the reason                        |
-| decoder fails                 | a keyframe is asked for and the picture held; three in a row, a new stream; then `stopped`                               |
-| viewer dies                   | restarted at once, same zoom; twice in a minute, `stopped` with what it said                                             |
-| parent dies                   | the viewer's stdin ends, so it ends; the agent sees that and releases the display and codec                              |
-| agent stops                   | `reconnecting`, and the agent starts by the path every driver uses                                                       |
-| Mac sleeps, wakes             | the stream ends, and comes back on wake                                                                                  |
-| window covered                | frames are read and not decoded or drawn; back with a keyframe                                                           |
-| rotation, fold                | a new size with no new session: the agent's encoder restarts, an emulator's picture is stood up, and so is a simulator's |
-| second window on a device     | the first comes forward, and the refusal says who has it                                                                 |
-| several devices               | one viewer each, `--max`; one failing leaves the others                                                                  |
-| no compiler, no window server | `stopped` by its need, before anything opens                                                                             |
+| what happens                   | what it does                                                                                                             |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------ |
+| device gone mid-stream         | last picture dimmed, banner, `waiting not-connected`; back: live again                                                   |
+| emulator starting or shut down | `waiting emulator-off`; once it answers: live again                                                                      |
+| simulator shut down            | `waiting simulator-off`; booted: live again                                                                              |
+| screen off                     | `waiting asleep`, and on when a person wakes it                                                                          |
+| encoder fails                  | restart 3 times, 500 ms apart; smaller; the other codec; software; then `stopped` with the reason                        |
+| decoder fails                  | a keyframe is asked for and the picture held; three in a row, a new stream; then `stopped`                               |
+| viewer dies                    | restarted at once, same zoom; twice in a minute, `stopped` with what it said                                             |
+| parent dies                    | the viewer's stdin ends, so it ends; the agent sees that and releases the display and codec                              |
+| agent stops                    | `reconnecting`, and the agent starts by the path every driver uses                                                       |
+| Mac sleeps, wakes              | the stream ends, and comes back on wake                                                                                  |
+| window covered                 | frames are read and not decoded or drawn; back with a keyframe                                                           |
+| rotation, fold                 | a new size with no new session: the agent's encoder restarts, an emulator's picture is stood up, and so is a simulator's |
+| second window on a device      | the first comes forward, and the refusal says who has it                                                                 |
+| several devices                | one viewer each, `--max`; one failing leaves the others                                                                  |
+| no compiler, no window server  | `stopped` by its need, before anything opens                                                                             |
 
 ## The window
 

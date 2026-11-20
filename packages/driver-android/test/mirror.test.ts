@@ -154,6 +154,18 @@ describe('an Android mirror', () => {
     await expect(setup().mirror.check()).resolves.toEqual({ ok: true, routes: ['agent'] });
   });
 
+  it('says of an emulator that does not answer that it may be starting, where a phone hears of its cable', async () => {
+    for (const state of ['offline', undefined]) {
+      const adb = {
+        port: 5037,
+        devices: () =>
+          Promise.resolve(state ? [{ serial: 'emulator-5554', state, props: {} }] : []),
+      } as unknown as Adb;
+      const mirror = new AndroidMirror(adb, 'emulator-5554', setup().launcher);
+      await expect(mirror.check()).resolves.toEqual({ ok: false, need: 'emulator-off' });
+    }
+  });
+
   it('another tool on the device stops it, rather than wait', async () => {
     const { mirror } = setup({ connect: new DeviceError('AGENT_CONFLICT', 'held') });
     await expect(mirror.check()).rejects.toMatchObject({ fatal: true, message: 'held' });

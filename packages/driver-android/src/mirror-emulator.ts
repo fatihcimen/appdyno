@@ -125,7 +125,7 @@ export class EmulatorMirror implements Mirror {
         (now) => {
           if (now === size) return;
           clearInterval(this.turnsTimer);
-          this.push?.('not-connected');
+          this.push?.('emulator-off');
         },
         () => undefined,
       );
@@ -255,7 +255,7 @@ export class EmulatorMirror implements Mirror {
     }, TURNS_POLL_MS);
     this.turnsTimer.unref();
     const ended = () => {
-      if (this.client === client) this.push?.('not-connected');
+      if (this.client === client) this.push?.('emulator-off');
     };
     stream.on('close', ended);
     stream.on('error', ended);

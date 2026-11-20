@@ -39,6 +39,7 @@ ve `record_session` araçları vardır. `ask_person`, bir ajanın yapamadığın
 | ne olur                             | ne yapar                                                                                                                             |
 | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
 | yayın sırasında cihaz gider         | son görüntü soluklaşır, uyarı bandı, `waiting not-connected`; geri gelince: yeniden canlı                                            |
+| emulator başlıyor ya da kapatılmış  | `waiting emulator-off`; yanıt verince: yeniden canlı                                                                                 |
 | simulator kapatılır                 | `waiting simulator-off`; başlatılınca: yeniden canlı                                                                                 |
 | ekran kapalı                        | `waiting asleep`; bir kişi uyandırınca yeniden açık                                                                                  |
 | kodlayıcı başarısız olur            | 500 ms arayla 3 kez yeniden başlatma; daha küçük boyut; diğer codec; yazılım; ardından nedeniyle birlikte `stopped`                  |

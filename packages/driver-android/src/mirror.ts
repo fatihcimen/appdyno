@@ -76,6 +76,9 @@ export class AndroidMirror implements Mirror {
   async check(): Promise<MirrorCheck> {
     const device = (await this.adb.devices()).find((d) => d.serial === this.serial);
     const need = needOfState(device?.state);
+    // an emulator has no cable to plug in: it is starting, or was shut down
+    if (need === 'not-connected' && this.serial.startsWith('emulator-'))
+      return { ok: false, need: 'emulator-off' };
     if (need) return { ok: false, need };
     this.sdk ??= Number(await this.adb.exec(this.serial, 'getprop ro.build.version.sdk'));
     if (this.sdk < MIN_SDK) return { ok: false, need: 'os-too-old', detail: `SDK ${this.sdk}` };

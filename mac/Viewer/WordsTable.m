@@ -77,6 +77,8 @@ const MVWordRow MVWordTable[] = {
     {"The picture stopped. Unlock the phone and keep it awake. If it goes on, plug it in again, then press Try Again.", "Görüntü durdu. Telefonun kilidini açın ve uyanık tutun. Sürerse yeniden takın, sonra Yeniden Dene'ye basın."},
     {"The device is not connected", "Cihaz bağlı değil"},
     {"Connect it with a data cable: one that only charges shows nothing here. The picture comes back by itself.", "Veri aktaran bir kabloyla bağlayın: yalnızca şarj eden kablo burada hiçbir şey göstermez. Görüntü kendiliğinden geri gelir."},
+    {"The emulator does not answer", "Emulator yanıt vermiyor"},
+    {"It may be starting, or shut down. The picture comes back by itself once it answers.", "Başlıyor ya da kapatılmış olabilir. Yanıt verince görüntü kendiliğinden geri gelir."},
     {"The simulator is off", "Simulator kapalı"},
     {"Boot it: appdyno manage-simulator boot, or the manage_simulator tool.", "Başlatın: appdyno manage-simulator boot ya da manage_simulator aracı."},
     {"This emulator has no gRPC port", "Bu emulator'ın gRPC bağlantı noktası yok"},

@@ -79,6 +79,10 @@ export const NEEDS = {
     title: 'The device is not connected',
     fix: 'Connect it with a data cable: one that only charges shows nothing here. The picture comes back by itself.',
   },
+  'emulator-off': {
+    title: 'The emulator does not answer',
+    fix: 'It may be starting, or shut down. The picture comes back by itself once it answers.',
+  },
   'simulator-off': {
     title: 'The simulator is off',
     fix: 'Boot it: appdyno manage-simulator boot, or the manage_simulator tool.',

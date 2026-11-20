@@ -723,6 +723,7 @@ describe('the table of needs', () => {
         'picture-stopped',
         'not-connected',
         'simulator-off',
+        'emulator-off',
         'no-grpc',
         'no-display',
       ].sort(),
