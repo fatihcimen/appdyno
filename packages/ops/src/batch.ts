@@ -52,6 +52,12 @@ type Planned = (
 const answerText = (r: ToolResult) =>
   r.blocks.flatMap((b) => (b.type === 'text' ? [b.text] : [])).join('\n');
 
+/** Whether an answer shows the screen: its list, all or what changed, or its picture. */
+const showsScreen = ({ data, blocks }: ToolResult) =>
+  (typeof data.screen === 'string' && data.screen !== 'none') ||
+  typeof data.elements === 'number' ||
+  blocks.some((b) => b.type === 'image');
+
 /** A step's answer, with when what it changed goes back said once a call, by the first step that changed one. */
 const backOnce = (said: string, before: string[], back: string) =>
   before.some((l) => l.includes(back)) ? said.replace(`; ${back}`, '') : said;
@@ -240,14 +246,15 @@ export function stepsOp(
             done.push(on.line(i, backOnce(answerText(r), done, whenBack(s))));
             images.push(...r.blocks.filter((b) => b.type === 'image'));
             front = (r.data as Partial<ActionOut>).foreground;
-            // a last step whose answer shows no screen, as a capture's check, is followed by the read the call asks
-            const shown = front !== undefined || r.blocks.some((b) => b.type === 'image');
-            if (last && !takesRead && !shown && read !== 'none' && unseen.has(s.device.serial)) {
+            // a screen's tool read with none leaves it unseen: a last step that shows none, as a check, then reads it
+            if (showsScreen(r)) unseen.delete(s.device.serial);
+            else if (takesRead) unseen.add(s.device.serial);
+            if (last && !takesRead && read !== 'none' && unseen.has(s.device.serial)) {
               const screen = await s.read().catch(() => undefined);
               if (screen) done.push(left(s, screen, read));
               front = screen?.foreground;
             }
-            if (shown || last) unseen.delete(s.device.serial);
+            if (last) unseen.delete(s.device.serial);
             continue;
           }
           const st = p.st;

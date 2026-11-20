@@ -163,15 +163,21 @@ describe('steps across screens', () => {
     const { call } = await connect(new FakeDevice());
     const steps = [
       { tool: 'tap_screen', selector: { text: 'Form' } },
-      { tool: 'read_logs', limit: 1 },
+      { tool: 'list_devices', selected: true },
     ];
     const full = (await call('run_steps', { steps, read: 'full' })).text.split('\n');
     expect(full[0]).toMatch(/^1\. tapped @\w+ "Form"/);
     expect(full.join('\n')).toMatch(/\nforeground: dev\.app\n\d+ elements: [^\n]+\n@\w+ /);
     // nothing touched since a screen was shown: nothing to read
     const alone = await call('run_steps', { steps: [steps[1]], read: 'full' });
-    expect(alone.text).not.toContain('foreground:');
-    expect((await call('run_steps', { steps, read: 'none' })).text).not.toContain('foreground:');
+    expect(alone.text).not.toContain('elements: ');
+    expect((await call('run_steps', { steps, read: 'none' })).text).not.toContain('elements: ');
+    // a launch before it, read with none, left the screen unseen too
+    const launched = await call('run_steps', {
+      steps: [{ tool: 'launch_app' }, { tool: 'read_logs', limit: 1 }],
+      read: 'full',
+    });
+    expect(launched.text).toMatch(/\nforeground: dev\.app\n\d+ elements: [^\n]+\n@\w+ /);
   });
 
   it('gives an image at every step that asks, unchanged or not', async () => {
