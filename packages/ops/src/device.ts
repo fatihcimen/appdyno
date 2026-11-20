@@ -92,8 +92,10 @@ export function deviceOps(ctx: ServerContext, { info, changing, afterChange }: A
           const blocked = allowed ? await ctx.blockOf(d) : undefined;
           const selected = d.serial === ctx.selection;
           const held = ctx.holdings.held(d.serial);
+          // a person's name for it is in its model already, which says it once
+          const { name: _, ...listed } = d;
           return {
-            ...d,
+            ...listed,
             kind: kindOf(d),
             allowed,
             selected,

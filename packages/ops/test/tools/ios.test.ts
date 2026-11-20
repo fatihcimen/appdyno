@@ -130,9 +130,18 @@ describe('iOS simulators', () => {
   it('lists what the providers list, in their order', async () => {
     const udid = '75505767-61E2-40F2-8FC6-8AFE20EE25C9';
     const t = await connect({}, new FakeDevice(), [
-      { serial: udid, state: 'booted', ready: true, model: 'iOS simulator appdyno-iphone' },
+      {
+        serial: udid,
+        state: 'booted',
+        ready: true,
+        model: 'iOS simulator appdyno-iphone',
+        name: 'appdyno-iphone',
+      },
       { serial: '00001234-0123456789ABCDEF', state: 'usb', ready: true, model: 'iPhone' },
     ]);
+    // the name a person gave it is in its model already: the answer says it once
+    const listed = (await t.call('list_devices')) as { structuredContent?: { devices: object[] } };
+    expect(listed.structuredContent?.devices.some((d) => 'name' in d)).toBe(false);
     expect((await t.textOf('list_devices')).text).toBe(
       [
         'emulator-5580 device Fake (emulator)',
