@@ -232,6 +232,12 @@ export const iosScreen: PlatformScreen = {
 
   listsByIdAlone: true,
 
+  /** WebKit gives a heading as an untyped element named by its words, with its level, 1 to 6, as its value. */
+  heading: (el) => bare(el.type) === 'other' && !!el.label && /^[1-6]$/.test(el.text ?? ''),
+
+  /** A static text, with a value or none, as a list's mark; an untyped element's words describe it. */
+  pageWords: (el) => bare(el.type) === 'statictext',
+
   typesBlind: true,
 
   // its runner and a simulator's settle watch 0.8 s for an alert after a tap that changed nothing

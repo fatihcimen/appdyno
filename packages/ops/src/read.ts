@@ -175,7 +175,7 @@ const ScreenIn = z
 
 export function readOps(
   ctx: ServerContext,
-  { clean, noticed, header, show }: Answers,
+  { clean, noticed, header, show, shorter }: Answers,
   { waitFor, missing }: Steps,
 ) {
   return [
@@ -271,7 +271,7 @@ export function readOps(
         };
         const diff =
           read === 'diff' && before
-            ? diffText(diffScreens(before, last.list), last.list.length, clean)
+            ? shorter(diffText(diffScreens(before, last.list), last.list.length, clean), last)
             : undefined;
         const why = met ? undefined : missing(s, last, { ...a, seen: !!seen });
         const told = `${why?.over ?? ''}${head}${why?.said ?? ''}`;

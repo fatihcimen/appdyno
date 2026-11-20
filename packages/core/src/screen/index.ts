@@ -2,6 +2,7 @@ import type { Traversal, Tree } from '@appdyno/protocol';
 import { elementsOf, type Rect, type UiElement } from './elements.js';
 import { screenElements, windowRect, type ScreenElement } from './model.js';
 import type { ScreenOptions } from './port.js';
+import { proseOf, type Prose } from './prose.js';
 import { withStableRefs } from './refs.js';
 
 export * from './elements.js';
@@ -17,6 +18,7 @@ export * from './family.js';
 export * from './front.js';
 export * from './target.js';
 export * from './touch.js';
+export * from './prose.js';
 
 /** One read of the screen: the agent's tree, its elements with stable refs, and the list a tester sees. */
 export type Screen = {
@@ -29,6 +31,8 @@ export type Screen = {
   foreground?: string;
   /** The screen in tap units, when the tree shows it. */
   window?: { w: number; h: number };
+  /** What of the list a web page's paragraphs say, for the answer's text: the list itself stays whole. */
+  prose?: Prose;
 };
 
 /** The on-screen keyboard as the list holds it: one element, as an agent types with type_text and taps no key. */
@@ -59,6 +63,7 @@ export function buildScreen(tree: Tree, opts: ScreenOptions, traversal?: Travers
     tree,
     elements,
     list,
+    prose: proseOf(elements, list, opts.port),
     hash: tree.hash,
     ...(active?.pkg && { foreground: active.pkg }),
     ...(win && { window: { w: win.x + win.width, h: win.height } }),

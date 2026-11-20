@@ -2,6 +2,7 @@ import { must } from '../must.js';
 import { asName, elementLine, onLine, quoted, screenHeader } from './diff.js';
 import type { Rect } from './elements.js';
 import { cutContext, shownLabel, type ScreenElement } from './model.js';
+import type { Paragraph, Prose } from './prose.js';
 
 /** Fewer rows than this save nothing over the line their header takes. */
 const MIN_RUN = 3;
@@ -194,10 +195,19 @@ const alike = (a: ScreenElement, b: ScreenElement) =>
 export function renderFolded(
   list: ScreenElement[],
   clean: (s: string) => string = (s) => s,
+  { paragraphs, held }: Prose = { paragraphs: [], held: [] },
 ): string {
   const say = (s: string) => once(clean(s));
-  const inside = insideRows(list);
-  const rows = list.filter((e) => !inside.has(e));
+  // a paragraph is said where the list first has one of what it says
+  const said = new Set([...held, ...paragraphs.flatMap((p) => p.members)]);
+  const lead = new Map<ScreenElement, Paragraph>();
+  for (const p of paragraphs) {
+    const first = list.find((e) => p.members.includes(e.ref));
+    if (first) lead.set(first, p);
+  }
+  const inside = insideRows(list.filter((e) => !said.has(e.ref)));
+  const rows = list.filter((e) => lead.has(e) || (!said.has(e.ref) && !inside.has(e)));
+  const folded = list.length - rows.length + lead.size;
   const named = (e: Pick<ScreenElement, 'role' | 'label'>) => `${e.role} ${e.label}`;
   // a context tells apart what is shown together, and needs few words for that; a nameless element has
   // nothing else to go by. Redacted before it is cut, or part of a secret would stay
@@ -212,12 +222,24 @@ export function renderFolded(
   const line = ({ refContext: _, ...bare }: ScreenElement, told: string | undefined) =>
     elementLine(told ? { ...bare, refContext: told } : bare, say);
   const lines = [
-    `${screenHeader(list.length)}${inside.size ? `; ${inside.size} folded in, by selector` : ''}`,
+    `${screenHeader(list.length)}${folded ? `; ${folded} folded in, by selector` : ''}${lead.size ? `; ${PARAGRAPH_HEAD}` : ''}`,
   ];
+  const byRef = new Map(list.map((e) => [e.ref, e] as const));
   for (let i = 0, end: number; i < rows.length; i = end) {
     const first = must(rows[i], 'a row');
     end = i + 1;
-    while (first.label && end < rows.length && alike(first, must(rows[end], 'a row'))) end++;
+    const p = lead.get(first);
+    if (p) {
+      lines.push(paragraphLine(p, byRef, clean));
+      continue;
+    }
+    while (
+      first.label &&
+      end < rows.length &&
+      !lead.has(must(rows[end], 'a row')) &&
+      alike(first, must(rows[end], 'a row'))
+    )
+      end++;
     const run = rows.slice(i, end);
     // rows of one context say nothing by it; rows it alone tells apart each keep theirs, in a column of its own
     const told = run.map((e) => context(e));
@@ -233,4 +255,41 @@ export function renderFolded(
       );
   }
   return lines.join('\n');
+}
+
+/** How the first line says a paragraph's line. */
+const PARAGRAPH_HEAD = 'p x,y "words" ref "link": a web paragraph';
+
+/**
+ * A paragraph as its line: where it stands, its texts quoted whole in runs, each link by its ref and its words outside
+ * them, so a page's words can make up no ref. Each run is hidden of secrets whole, as a label is.
+ */
+function paragraphLine(
+  p: Paragraph,
+  byRef: Map<string, ScreenElement>,
+  clean: (s: string) => string,
+): string {
+  const words = p.words.flatMap((w) => {
+    const e = byRef.get(w.ref);
+    return e ? [{ e, space: w.space }] : [];
+  });
+  const left = Math.min(...words.map(({ e }) => e.rect.x));
+  const top = Math.min(...words.map(({ e }) => e.rect.y));
+  const right = Math.max(...words.map(({ e }) => e.rect.x + e.rect.width));
+  const bottom = Math.max(...words.map(({ e }) => e.rect.y + e.rect.height));
+  const parts: string[] = [];
+  let text = '';
+  const close = () => {
+    if (text) parts.push(quoted(clean(text)));
+    text = '';
+  };
+  for (const { e, space } of words) {
+    const all = e.whole ?? e.label;
+    if (e.flags.includes('clickable')) {
+      close();
+      parts.push(`${e.ref} ${quoted(clean(all))}`);
+    } else text += `${text && space ? ' ' : ''}${all}`;
+  }
+  close();
+  return `p ${Math.round((left + right) / 2)},${Math.round((top + bottom) / 2)} ${parts.join(' ')}`;
 }

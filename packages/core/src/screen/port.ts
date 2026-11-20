@@ -42,6 +42,13 @@ export type PlatformScreen = {
   windowByBars(elements: UiElement[]): Rect | undefined;
   /** An untyped element with no words of its own is listed when an id names it. */
   readonly listsByIdAlone: boolean;
+  /** A web page's heading where the tree tells it by other than its flag. */
+  heading?(el: UiElement): boolean;
+  /**
+   * Whether a web element's words are the page's own to be seen, and no description of what it stands over, as a title
+   * or a language: by default, where it has a text.
+   */
+  pageWords?(el: UiElement): boolean;
   /**
    * The bars across the screen's top, by index: above one the status bar takes a touch, and the bar takes one on what of
    * its own screen lies under it; on iOS either scrolls a list to its top. None where the tree does not tell.

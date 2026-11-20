@@ -1,0 +1,579 @@
+{
+  "windows": [
+    {
+      "type": 1,
+      "pkg": "com.android.chrome",
+      "layer": 0,
+      "b": [0, 0, 1080, 2400],
+      "active": true,
+      "focused": true
+    }
+  ],
+  "nodes": [
+    {
+      "p": -1,
+      "w": 0,
+      "c": "android.widget.FrameLayout",
+      "b": [0, 0, 1080, 2400],
+      "f": 17
+    },
+    {
+      "p": 0,
+      "w": 0,
+      "c": "android.widget.LinearLayout",
+      "b": [0, 0, 1080, 2400],
+      "f": 17
+    },
+    {
+      "p": 1,
+      "w": 0,
+      "c": "android.widget.FrameLayout",
+      "b": [0, 0, 1080, 2400],
+      "f": 17
+    },
+    {
+      "p": 2,
+      "w": 0,
+      "c": "android.widget.FrameLayout",
+      "b": [0, 0, 1080, 2400],
+      "f": 17
+    },
+    {
+      "p": 3,
+      "w": 0,
+      "c": "android.widget.FrameLayout",
+      "id": "android:id/content",
+      "b": [0, 0, 1080, 2400],
+      "f": 17
+    },
+    {
+      "p": 4,
+      "w": 0,
+      "c": "android.widget.FrameLayout",
+      "b": [0, 0, 1080, 2400],
+      "f": 17
+    },
+    {
+      "p": 5,
+      "w": 0,
+      "c": "android.widget.FrameLayout",
+      "b": [0, 136, 1080, 2400],
+      "f": 17
+    },
+    {
+      "p": 6,
+      "w": 0,
+      "c": "android.view.ViewGroup",
+      "id": "com.android.chrome:id/coordinator",
+      "b": [0, 136, 1080, 2400],
+      "f": 17
+    },
+    {
+      "p": 7,
+      "w": 0,
+      "c": "android.widget.FrameLayout",
+      "id": "com.android.chrome:id/compositor_view_holder",
+      "b": [0, 136, 1080, 2400],
+      "f": 17
+    },
+    {
+      "p": 7,
+      "w": 0,
+      "c": "android.widget.FrameLayout",
+      "id": "com.android.chrome:id/control_container",
+      "b": [0, 136, 1080, 286],
+      "f": 17
+    },
+    {
+      "p": 7,
+      "w": 0,
+      "c": "android.widget.FrameLayout",
+      "id": "com.android.chrome:id/toolbar_progress_bar_container",
+      "b": [0, 284, 1080, 289],
+      "f": 17
+    },
+    {
+      "p": 7,
+      "w": 0,
+      "c": "android.view.View",
+      "id": "com.android.chrome:id/edge_to_edge_bottom_chin",
+      "b": [0, 2337, 1080, 2400],
+      "f": 17
+    },
+    {
+      "p": 8,
+      "w": 0,
+      "c": "android.widget.FrameLayout",
+      "b": [0, 136, 1080, 2400],
+      "f": 17
+    },
+    {
+      "p": 8,
+      "w": 0,
+      "c": "android.widget.FrameLayout",
+      "b": [0, 136, 1080, 2400],
+      "f": 17
+    },
+    {
+      "p": 9,
+      "w": 0,
+      "c": "android.view.ViewGroup",
+      "id": "com.android.chrome:id/toolbar_container",
+      "b": [0, 136, 1080, 286],
+      "f": 17
+    },
+    {
+      "p": 12,
+      "w": 0,
+      "c": "android.view.SurfaceView",
+      "b": [0, 136, 1080, 2400],
+      "f": 17
+    },
+    {
+      "p": 13,
+      "w": 0,
+      "c": "android.webkit.WebView",
+      "b": [0, 283, 1081, 2337],
+      "f": 285
+    },
+    {
+      "p": 14,
+      "w": 0,
+      "c": "android.widget.FrameLayout",
+      "id": "com.android.chrome:id/toolbar",
+      "b": [0, 136, 1080, 283],
+      "f": 19
+    },
+    {
+      "p": 14,
+      "w": 0,
+      "c": "android.widget.ImageView",
+      "id": "com.android.chrome:id/toolbar_hairline",
+      "b": [0, 283, 1080, 286],
+      "f": 17
+    },
+    {
+      "p": 16,
+      "w": 0,
+      "c": "android.view.View",
+      "b": [8, 300, 1071, 987],
+      "f": 17
+    },
+    {
+      "p": 17,
+      "w": 0,
+      "c": "android.widget.ImageButton",
+      "id": "com.android.chrome:id/home_button",
+      "d": "Open the home page",
+      "b": [0, 136, 126, 283],
+      "f": 23
+    },
+    {
+      "p": 17,
+      "w": 0,
+      "c": "android.view.ViewGroup",
+      "id": "com.android.chrome:id/location_bar",
+      "b": [126, 136, 691, 283],
+      "f": 17
+    },
+    {
+      "p": 17,
+      "w": 0,
+      "c": "android.widget.LinearLayout",
+      "id": "com.android.chrome:id/toolbar_buttons",
+      "b": [691, 136, 1080, 283],
+      "f": 17
+    },
+    {
+      "p": 19,
+      "w": 0,
+      "c": "android.view.View",
+      "b": [8, 300, 1071, 324],
+      "f": 17
+    },
+    {
+      "p": 19,
+      "w": 0,
+      "c": "android.view.View",
+      "b": [8, 341, 1071, 366],
+      "f": 17
+    },
+    {
+      "p": 19,
+      "w": 0,
+      "c": "android.view.View",
+      "b": [8, 382, 1071, 407],
+      "f": 17
+    },
+    {
+      "p": 19,
+      "w": 0,
+      "c": "android.view.View",
+      "t": "Pizza Size",
+      "b": [9, 424, 1069, 612],
+      "f": 17
+    },
+    {
+      "p": 19,
+      "w": 0,
+      "c": "android.view.View",
+      "t": "Pizza Toppings",
+      "b": [9, 610, 1069, 842],
+      "f": 17
+    },
+    {
+      "p": 19,
+      "w": 0,
+      "c": "android.view.View",
+      "b": [8, 858, 1071, 883],
+      "f": 17
+    },
+    {
+      "p": 19,
+      "w": 0,
+      "c": "android.view.View",
+      "b": [8, 900, 1071, 946],
+      "f": 17
+    },
+    {
+      "p": 19,
+      "w": 0,
+      "c": "android.view.View",
+      "b": [8, 961, 1071, 987],
+      "f": 17
+    },
+    {
+      "p": 21,
+      "w": 0,
+      "c": "android.widget.LinearLayout",
+      "id": "com.android.chrome:id/location_bar_status",
+      "b": [126, 136, 211, 283],
+      "f": 23
+    },
+    {
+      "p": 21,
+      "w": 0,
+      "c": "android.widget.EditText",
+      "id": "com.android.chrome:id/url_bar",
+      "t": "httpbin.org/forms/post",
+      "h": "Search Google or type URL",
+      "b": [211, 136, 691, 283],
+      "f": 151
+    },
+    {
+      "p": 22,
+      "w": 0,
+      "c": "android.widget.FrameLayout",
+      "id": "com.android.chrome:id/optional_toolbar_button_container",
+      "b": [691, 136, 828, 283],
+      "f": 17
+    },
+    {
+      "p": 22,
+      "w": 0,
+      "c": "android.widget.ImageButton",
+      "id": "com.android.chrome:id/tab_switcher_button",
+      "d": "See 10 tabs",
+      "b": [828, 136, 954, 283],
+      "f": 23
+    },
+    {
+      "p": 22,
+      "w": 0,
+      "c": "android.widget.FrameLayout",
+      "id": "com.android.chrome:id/menu_button_wrapper",
+      "b": [954, 136, 1080, 283],
+      "f": 17
+    },
+    {
+      "p": 23,
+      "w": 0,
+      "c": "android.view.View",
+      "b": [8, 300, 363, 324],
+      "f": 17
+    },
+    {
+      "p": 24,
+      "w": 0,
+      "c": "android.view.View",
+      "b": [8, 341, 318, 366],
+      "f": 17
+    },
+    {
+      "p": 25,
+      "w": 0,
+      "c": "android.view.View",
+      "b": [8, 382, 354, 407],
+      "f": 17
+    },
+    {
+      "p": 26,
+      "w": 0,
+      "c": "android.view.View",
+      "t": "Pizza Size",
+      "b": [25, 424, 113, 446],
+      "f": 17
+    },
+    {
+      "p": 26,
+      "w": 0,
+      "c": "android.view.View",
+      "b": [25, 468, 1054, 494],
+      "f": 17
+    },
+    {
+      "p": 26,
+      "w": 0,
+      "c": "android.view.View",
+      "b": [25, 511, 1054, 538],
+      "f": 17
+    },
+    {
+      "p": 26,
+      "w": 0,
+      "c": "android.view.View",
+      "b": [25, 554, 1054, 581],
+      "f": 17
+    },
+    {
+      "p": 27,
+      "w": 0,
+      "c": "android.view.View",
+      "t": "Pizza Toppings",
+      "b": [25, 610, 156, 632],
+      "f": 17
+    },
+    {
+      "p": 27,
+      "w": 0,
+      "c": "android.view.View",
+      "b": [25, 655, 1054, 682],
+      "f": 17
+    },
+    {
+      "p": 27,
+      "w": 0,
+      "c": "android.view.View",
+      "b": [25, 698, 1054, 725],
+      "f": 17
+    },
+    {
+      "p": 27,
+      "w": 0,
+      "c": "android.view.View",
+      "b": [25, 741, 1054, 767],
+      "f": 17
+    },
+    {
+      "p": 27,
+      "w": 0,
+      "c": "android.view.View",
+      "b": [25, 784, 1054, 812],
+      "f": 17
+    },
+    {
+      "p": 28,
+      "w": 0,
+      "c": "android.view.View",
+      "b": [8, 858, 370, 883],
+      "f": 17
+    },
+    {
+      "p": 29,
+      "w": 0,
+      "c": "android.view.View",
+      "b": [8, 900, 383, 946],
+      "f": 17
+    },
+    {
+      "p": 30,
+      "w": 0,
+      "c": "android.widget.Button",
+      "t": "Submit order",
+      "b": [8, 961, 111, 987],
+      "f": 23
+    },
+    {
+      "p": 31,
+      "w": 0,
+      "c": "android.widget.LinearLayout",
+      "id": "com.android.chrome:id/location_bar_status_icon_view",
+      "b": [126, 136, 211, 283],
+      "f": 17
+    },
+    {
+      "p": 33,
+      "w": 0,
+      "c": "android.widget.ImageButton",
+      "id": "com.android.chrome:id/optional_toolbar_button",
+      "d": "New tab",
+      "b": [691, 136, 828, 283],
+      "f": 23
+    },
+    {
+      "p": 35,
+      "w": 0,
+      "c": "android.widget.ImageButton",
+      "id": "com.android.chrome:id/menu_button",
+      "d": "Update available. More options",
+      "b": [954, 136, 1080, 283],
+      "f": 23
+    },
+    {
+      "p": 35,
+      "w": 0,
+      "c": "android.widget.ImageView",
+      "id": "com.android.chrome:id/menu_badge",
+      "b": [954, 136, 1080, 283],
+      "f": 17
+    },
+    {
+      "p": 36,
+      "w": 0,
+      "c": "android.widget.TextView",
+      "t": "Customer name: ",
+      "b": [8, 300, 152, 322],
+      "f": 17
+    },
+    {
+      "p": 36,
+      "w": 0,
+      "c": "android.widget.EditText",
+      "h": "Customer name:",
+      "b": [151, 300, 363, 324],
+      "f": 151
+    },
+    {
+      "p": 37,
+      "w": 0,
+      "c": "android.widget.TextView",
+      "t": "Telephone: ",
+      "b": [8, 341, 106, 363],
+      "f": 17
+    },
+    {
+      "p": 37,
+      "w": 0,
+      "c": "android.widget.EditText",
+      "h": "Telephone:",
+      "b": [105, 341, 318, 366],
+      "f": 151
+    },
+    {
+      "p": 38,
+      "w": 0,
+      "c": "android.widget.TextView",
+      "t": "E-mail address: ",
+      "b": [8, 383, 143, 405],
+      "f": 17
+    },
+    {
+      "p": 38,
+      "w": 0,
+      "c": "android.widget.EditText",
+      "h": "E-mail address:",
+      "b": [142, 382, 354, 407],
+      "f": 151
+    },
+    {
+      "p": 40,
+      "w": 0,
+      "c": "android.widget.RadioButton",
+      "t": "Small",
+      "b": [30, 471, 49, 490],
+      "f": 23
+    },
+    {
+      "p": 41,
+      "w": 0,
+      "c": "android.widget.RadioButton",
+      "t": "Medium",
+      "b": [30, 514, 49, 534],
+      "f": 23
+    },
+    {
+      "p": 42,
+      "w": 0,
+      "c": "android.widget.RadioButton",
+      "t": "Large",
+      "b": [30, 557, 49, 577],
+      "f": 23
+    },
+    {
+      "p": 44,
+      "w": 0,
+      "c": "android.widget.CheckBox",
+      "t": "Bacon",
+      "b": [29, 657, 49, 677],
+      "f": 23
+    },
+    {
+      "p": 45,
+      "w": 0,
+      "c": "android.widget.CheckBox",
+      "t": "Extra Cheese",
+      "b": [29, 701, 49, 720],
+      "f": 23
+    },
+    {
+      "p": 46,
+      "w": 0,
+      "c": "android.widget.CheckBox",
+      "t": "Onion",
+      "b": [29, 744, 49, 763],
+      "f": 23
+    },
+    {
+      "p": 47,
+      "w": 0,
+      "c": "android.widget.CheckBox",
+      "t": "Mushroom",
+      "b": [29, 787, 49, 807],
+      "f": 23
+    },
+    {
+      "p": 48,
+      "w": 0,
+      "c": "android.widget.TextView",
+      "t": "Preferred delivery time: ",
+      "b": [8, 859, 217, 881],
+      "f": 17
+    },
+    {
+      "p": 48,
+      "w": 0,
+      "c": "android.widget.TimePicker",
+      "h": "Preferred delivery time:",
+      "b": [214, 858, 370, 883],
+      "f": 23
+    },
+    {
+      "p": 49,
+      "w": 0,
+      "c": "android.widget.TextView",
+      "t": "Delivery instructions: ",
+      "b": [8, 924, 196, 946],
+      "f": 17
+    },
+    {
+      "p": 49,
+      "w": 0,
+      "c": "android.widget.EditText",
+      "h": "Delivery instructions:",
+      "b": [193, 900, 383, 941],
+      "f": 151
+    },
+    {
+      "p": 51,
+      "w": 0,
+      "c": "android.widget.ImageView",
+      "id": "com.android.chrome:id/location_bar_status_icon",
+      "d": "Connection is secure",
+      "b": [137, 178, 200, 241],
+      "f": 17
+    }
+  ],
+  "truncated": false,
+  "elapsedMs": 0,
+  "hash": "recorded"
+}

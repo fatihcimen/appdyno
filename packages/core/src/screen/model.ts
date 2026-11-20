@@ -297,7 +297,9 @@ export function screenElements(
     if (!all && !control && !label && !idOnly && !focused && !i.el.checked) continue;
     const x = Math.round(i.r.x + i.r.w / 2);
     const y = Math.round(i.r.y + i.r.h / 2);
-    const role = i.role ?? (label ? 'text' : i.type);
+    // a page's heading, said as one: what the app's own screens call a heading stays as it was read before
+    const heading = web && !!label && (!!i.el.heading || !!opts.port.heading?.(i.el));
+    const role = heading ? 'heading' : (i.role ?? (label ? 'text' : i.type));
     const value = field ? heldBy(i.el, words) : undefined;
     const shown = cut(words);
     const path = !shown && !id ? pathOf(i, i.role ?? i.type) : undefined;

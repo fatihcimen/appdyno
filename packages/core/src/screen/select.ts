@@ -87,7 +87,8 @@ export function attributesOf(elements: UiElement[], e: ScreenElement): Attribute
   const el = elements.find((x) => x.ref === e.ref);
   const holds = /textField|slider|switch|checkbox|radio/.test(e.role);
   return {
-    text: el?.text || el?.label || e.label,
+    // a heading's value on iOS is its level, as "1": its words are its label
+    text: (e.role !== 'heading' && el?.text) || el?.label || e.label,
     enabled: el?.enabled !== false,
     checked: !!el?.checked,
     focused: !!el?.focused,

@@ -2,6 +2,7 @@ import {
   asName,
   fold,
   onLine,
+  paragraphText,
   quoted,
   sleep,
   type Rect,
@@ -121,7 +122,12 @@ export async function webLines(
     return UNREAD;
   }
   if (!dom) return undefined;
-  const known = screen.list.map((e) => fold(e.label));
+  const byRef = new Map(screen.list.map((e) => [e.ref, e] as const));
+  // a paragraph says the words the page holds across its texts and links as one
+  const known = [
+    ...screen.list.map((e) => fold(e.label)),
+    ...(screen.prose?.paragraphs ?? []).map((p) => fold(paragraphText(p, byRef))),
+  ];
   const ids = new Set(screen.list.map((e) => e.id && `#${e.id}`));
   // what the page holds past the web view's edges is not on the screen, and a touch at its place lands elsewhere
   const shown = (e: { x: number; y: number }) =>

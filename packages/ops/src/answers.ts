@@ -99,7 +99,11 @@ type Aftermath = {
 const inFront = (s: Session) => !!s.appId && s.fresh?.foreground === s.appId;
 
 const headerOf = (screen: Screen, clean: Clean) =>
-  `${screen.foreground ? `foreground: ${screen.foreground}\n` : ''}${renderFolded(screen.list, clean)}`;
+  `${screen.foreground ? `foreground: ${screen.foreground}\n` : ''}${renderFolded(screen.list, clean, screen.prose)}`;
+
+/** A diff where it says less than the whole screen: a page's paragraphs say more in fewer words than its changed lines. */
+const shorter = (diff: string | undefined, screen: Screen, clean: Clean) =>
+  diff !== undefined && diff.length < headerOf(screen, clean).length ? diff : undefined;
 
 /**
  * The screen a refusal left, as its answer says it: what differs from the one shown last where `read` is diff and the
@@ -109,7 +113,9 @@ const headerOf = (screen: Screen, clean: Clean) =>
 function leftScreen(clean: Clean, s: Session, screen: Screen, read: ReadMode) {
   const before = read === 'diff' && screen.foreground === s.appId ? s.shown : undefined;
   show(s, screen);
-  const diff = before && diffText(diffScreens(before, screen.list), screen.list.length, clean);
+  const diff =
+    before &&
+    shorter(diffText(diffScreens(before, screen.list), screen.list.length, clean), screen, clean);
   return diff ?? headerOf(screen, clean);
 }
 
@@ -128,7 +134,7 @@ async function afterAction(
 ) {
   show(s, screen);
   const d = read === 'diff' && o.before ? diffScreens(o.before, screen.list) : undefined;
-  const diff = d && diffText(d, screen.list.length, clean);
+  const diff = d && shorter(diffText(d, screen.list.length, clean), screen, clean);
   const changed =
     o.seen || (o.base && !o.found ? differs(diffScreens(o.base, screen.list)) : undefined);
   const appDied = await appDeath(
@@ -363,6 +369,7 @@ export function answersFor(ctx: ServerContext) {
     clean,
     cleanLog,
     header: (screen: Screen) => headerOf(screen, clean),
+    shorter: (diff: string | undefined, screen: Screen) => shorter(diff, screen, clean),
     left: (s: Session, screen: Screen, read: ReadMode) => leftScreen(clean, s, screen, read),
     noticed,
     info,

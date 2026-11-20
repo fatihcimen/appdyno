@@ -81,6 +81,61 @@ describe("a screen's web lines", () => {
       'not in the accessibility tree:\nweb a "On the screen" 60,410',
     );
   });
+
+  it("leave out what a paragraph of the screen says across its texts and links, as Safari's hatnote", async () => {
+    const word = (ref: string, label: string, x: number, clickable = false) => ({
+      ref,
+      role: clickable ? 'link' : 'text',
+      label,
+      rect: { x, y: 200, width: 100, height: 20 },
+      flags: clickable ? ['clickable', 'web'] : ['web'],
+    });
+    const prose = {
+      paragraphs: [
+        {
+          words: [
+            { ref: '@a', space: false },
+            { ref: '@b', space: true },
+            { ref: '@c', space: false },
+          ],
+          members: ['@a', '@b', '@c'],
+        },
+      ],
+      held: [],
+    };
+    const list = [
+      word('@a', 'For other uses, see', 0),
+      word('@b', 'Istanbul (disambiguation)', 100, true),
+      word('@c', '.', 200),
+    ];
+    const dom = {
+      title: '',
+      url: '',
+      width: 400,
+      elements: [
+        {
+          tag: 'div',
+          text: 'For other uses, see Istanbul (disambiguation).',
+          x: 10,
+          y: 100,
+          w: 380,
+          h: 20,
+        },
+      ],
+    };
+    const s = {
+      appId: 'com.example',
+      device: {
+        web: {
+          pages: () => Promise.resolve([{ visible: true }]),
+          evaluate: () => Promise.resolve(dom),
+        },
+      },
+    } as unknown as Session;
+    expect(await webLines(s, { ...screen, list, prose } as unknown as Screen, (t) => t)).toBe(
+      undefined,
+    );
+  });
 });
 
 describe('webview', () => {
