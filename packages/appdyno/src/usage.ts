@@ -106,7 +106,7 @@ export const COMMANDS = {
       'pr-body': value('file'),
       'no-report': on,
       share: on,
-      wait: value('s'),
+      wait: value('S'),
       retries: value('N'),
       'fail-on-flaky': { type: 'boolean', under: 'retries' },
       'update-baselines': on,
@@ -306,7 +306,7 @@ export const COMMANDS = {
       wait: value('S'),
       measurements: value('dir'),
     },
-    what: "watches the app with nothing of appdyno's on the device while your own test command runs: spans, crashes, the app's time at work; exits with the command's code",
+    what: "watches the app with nothing of appdyno's on the device while your own test command runs: spans, crashes, the app's time at work; exits with the command's code, or where that passed, with --gate, as the gate: 1 on a regression, 3 on a change it could not decide (--inconclusive fail: 1, pass: 0)",
   },
   'perf dashboard': {
     flags: { app: value('A'), out: value('dir'), open: on, measurements: value('dir') },

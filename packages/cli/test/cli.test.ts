@@ -224,6 +224,16 @@ describe('commands from the operations', () => {
     );
   });
 
+  it("begins its --help with a command's first words, and run-flow's with the flags of its command line", async () => {
+    const flow = (await run('run-flow', '--help')).out.join('\n');
+    expect(flow.split('\n')[0]).toBe('appdyno run-flow record|stop|save|run|test|export [flags]');
+    expect(flow).toContain('\n  --param <NAME=value>  a param, once for each');
+    expect(flow).toContain('\n  --update-baselines  with run:');
+    const shot = (await run('take-screenshot', '--help')).out.join('\n');
+    expect(shot.split('\n')[0]).toBe('appdyno take-screenshot [flags]');
+    expect((await run('tap-screen', '--help')).out.join('\n')).not.toContain('--param');
+  });
+
   it('lists the device flag once, as an op that takes a device has its own', async () => {
     const help = (await run('use-device', '--help')).out.join('\n');
     expect(help.match(/^ {2}--device /gm)).toHaveLength(1);

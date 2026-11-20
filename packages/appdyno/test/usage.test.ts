@@ -1,4 +1,6 @@
 import { DEFAULT_POLICY, opsFor, ServerContext } from '@appdyno/ops';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { mirrorArgs, mirrorRun } from '../src/mirror-args.js';
 import { commandList, COMMANDS, helpFor, line, usage } from '../src/usage.js';
@@ -11,13 +13,23 @@ describe('usage', () => {
     expect(line('install')).toBe('install [--yes] [--dry-run] [--remove]');
     expect(line('ios build')).toBe('ios build [--no-fetch]');
     expect(line('test')).toBe(
-      'test <dir or files> [--device S]... [--param NAME=value]... [--env-file F] [--tag T]... [--exclude-tag T]... [--shard i/n [--timings file]] [--parallel [--each-device] [--force]] [--artifacts dir] [--junit file] [--pr-body file] [--no-report] [--share] [--wait s] [--retries N [--fail-on-flaky]] [--update-baselines] [--measure [--iterations N] [--measurements dir] [--measure-tag T] [--remeasure N] [--inconclusive fail|pass]] [--no-setup] [--video off|on-failure|always]',
+      'test <dir or files> [--device S]... [--param NAME=value]... [--env-file F] [--tag T]... [--exclude-tag T]... [--shard i/n [--timings file]] [--parallel [--each-device] [--force]] [--artifacts dir] [--junit file] [--pr-body file] [--no-report] [--share] [--wait S] [--retries N [--fail-on-flaky]] [--update-baselines] [--measure [--iterations N] [--measurements dir] [--measure-tag T] [--remeasure N] [--inconclusive fail|pass]] [--no-setup] [--video off|on-failure|always]',
     );
     expect(line('pool up')).toBe('pool up [--ios N] [--android N] [--from S]... [--force]');
     expect(line('bench')).toBe('bench --serial S [--n 50] [--out file] [--max-load N]');
     expect(line('perf survey')).toBe(
       'perf survey --app A [--device S] [--measurements dir] [--share]',
     );
+  });
+
+  it('is said in the docs, every command with all its flags', () => {
+    for (const page of ['cli.md', 'cli.tr.md']) {
+      const text = readFileSync(join(import.meta.dirname, '../../../docs/reference', page), 'utf8');
+      const block = /`appdyno <command> --help`[^\n]*\n\n```text\n([^]*?)\n```/.exec(text)?.[1];
+      expect(block?.split('\n'), page).toEqual(
+        (Object.keys(COMMANDS) as (keyof typeof COMMANDS)[]).map((n) => `appdyno ${line(n)}`),
+      );
+    }
   });
 
   it('has no flag that skips verifying a release', () => {

@@ -51,9 +51,25 @@ const schemaOf = (op: Op) =>
     required?: string[];
   };
 
+/**
+ * An op's first words on the command line, `manage-app stop`, `record-session video start`: its action and what else it
+ * must be told from a list, in its own order.
+ */
+const leadingOf = ({ properties = {}, required = [] }: ReturnType<typeof schemaOf>) =>
+  Object.keys(properties).filter(
+    (k) => properties[k]?.enum && (k === 'action' || required.includes(k)),
+  );
+
+/** What run-flow takes on the command line beside its schema's flags. */
+const FLOW_FLAGS = [
+  '  --param <NAME=value>  a param, once for each, in place of --params',
+  '  --update-baselines  with run: each visual step saves its baseline in place of comparing',
+];
+
 /** An op's flags in words, from its schema. */
 function helpOf(op: Op): string {
-  const { properties = {}, required = [] } = schemaOf(op);
+  const schema = schemaOf(op);
+  const { properties = {}, required = [] } = schema;
   // a command's device is the process's, the --device below: use-device alone takes its own
   const own = op.name === 'use_device';
   const flags = Object.entries(properties).flatMap(([key, p]) => {
@@ -68,12 +84,14 @@ function helpOf(op: Op): string {
       `  --${dashed(key)}${p.type === 'boolean' ? '' : ` <${value}>`}${notes.length ? `  ${notes.join('; ')}` : ''}`,
     ];
   });
+  const first = leadingOf(schema).map((k) => ` ${(properties[k]?.enum ?? []).join('|')}`);
   return [
-    `appdyno ${op.name.replaceAll('_', '-')} [flags]`,
+    `appdyno ${op.name.replaceAll('_', '-')}${first.join('')} [flags]`,
     op.description,
     '',
     'flags:',
     ...flags,
+    ...(op.name === 'run_flow' ? FLOW_FLAGS : []),
     `  --json '{...}'  the arguments as JSON`,
     '  --out <file>  where an image goes',
     ...(own ? [] : ['  --device <serial>  the device, for this command and the next ones']),
@@ -106,12 +124,10 @@ const camel = (flag: string) => flag.replace(/-([a-z])/g, (_, c: string) => c.to
 
 /** `--flag value` and `--json '{...}'` as the op's arguments, typed by its input schema. */
 function parse(op: Op, argv: string[]) {
-  const { properties = {}, required = [] } = schemaOf(op);
-  // `manage-app stop`, `record-session video start`: the first bare words are the op's action and what else it must
-  // be told from a list, in its own order; one it has no place for the op refuses, as it does over MCP
-  const leading = Object.keys(properties).filter(
-    (k) => properties[k]?.enum && (k === 'action' || required.includes(k)),
-  );
+  const schema = schemaOf(op);
+  const { properties = {} } = schema;
+  // the first bare words: one the op has no place for it refuses, as it does over MCP
+  const leading = leadingOf(schema);
   // a selector's words as flags: taken, so that the op refuses them as it does over MCP, saying where they go
   const words = properties.selector?.properties ?? {};
   const json = (flag: string, word: string) => {
