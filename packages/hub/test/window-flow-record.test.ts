@@ -1,4 +1,4 @@
-import { mkdtempSync, readdirSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { MirrorSession, must } from '@appdyno/core';
@@ -465,6 +465,20 @@ describe('a flow recorded in a window', () => {
         where ? "Saved in the goal's folder: 2 steps" : 'Saved to the Desktop: 2 steps',
       );
     }
+    expect(readdirSync(join(home, 'Desktop')).filter((f) => f.endsWith('.flow'))).toHaveLength(1);
+    closePath(t.device.serial);
+    vi.unstubAllEnvs();
+  });
+
+  it("keeps what a window that ends mid-goal recorded on the Desktop, never as the goal's repro.flow", async () => {
+    vi.stubEnv('APPDYNO_STATE_DIR', join(home, 'state'));
+    const t = setup();
+    const dir = join(home, 'appdyno-repro', '2');
+    await openPath(t.device.serial, { path: 'reproduce_bug', dir });
+    await t.toggle();
+    await t.click(FORM_BUTTON.x, FORM_BUTTON.y);
+    await t.flow.end();
+    expect(existsSync(join(dir, 'repro.flow'))).toBe(false);
     expect(readdirSync(join(home, 'Desktop')).filter((f) => f.endsWith('.flow'))).toHaveLength(1);
     closePath(t.device.serial);
     vi.unstubAllEnvs();

@@ -50,11 +50,11 @@ const savedNote = (where: string, steps: number, notes: number) =>
 
 /**
  * Where what the window recorded is saved: a goal reproducing a bug on the device takes it as its `repro.flow`, while
- * it has none; else the Desktop, by the device's name.
+ * it has none; else the Desktop, by the device's name. What a window `ending` stopped is no goal's: it may be half.
  */
-function savedTo(device: Device, hardware: DeviceHardware | undefined) {
+function savedTo(device: Device, hardware: DeviceHardware | undefined, ending: boolean) {
   const open = pathOn(device.serial);
-  const goal = open?.path === 'reproduce_bug' ? join(open.dir, REPRO_FLOW) : undefined;
+  const goal = !ending && open?.path === 'reproduce_bug' ? join(open.dir, REPRO_FLOW) : undefined;
   if (goal && !existsSync(goal)) return { file: goal, where: "in the goal's folder" };
   const name = `${fileName(device, hardware)} ${stamp()}.flow`;
   return { file: join(homedir(), 'Desktop', name), where: 'to the Desktop' };
@@ -178,7 +178,7 @@ export function windowFlow(
     }
   };
 
-  const stop = async () => {
+  const stop = async (ending = false) => {
     stopping = true;
     await steps.finish().finally(() => (stopping = false));
     recording = ours = false;
@@ -195,7 +195,7 @@ export function windowFlow(
       tellFlow(undefined);
       return;
     }
-    const { file, where } = savedTo(device, hardware);
+    const { file, where } = savedTo(device, hardware, ending);
     const notes = saveRecording(r, file, false);
     say(savedNote(where, r.state.steps.length, notes.length));
     tellFlow(r, { file });
@@ -248,7 +248,7 @@ export function windowFlow(
         return true;
       }
       if (m.op === 'control' && m.name === 'recordFlow') {
-        if (!starting && !stopping) trying(recording ? stop : start);
+        if (!starting && !stopping) trying(recording ? () => stop() : start);
         return true;
       }
       if (recording && m.op === 'control' && m.name.startsWith('measure')) {
@@ -274,7 +274,7 @@ export function windowFlow(
     /** The window closed: what was recorded in it is kept, as a movie is. */
     async end() {
       inspector.end();
-      if (ours) await stop().catch(() => undefined);
+      if (ours) await stop(true).catch(() => undefined);
       inspecting = recording = auditing = false;
       wanted();
     },

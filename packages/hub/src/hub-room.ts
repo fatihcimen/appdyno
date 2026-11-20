@@ -3,6 +3,7 @@ import { closeSync, mkdirSync, openSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { isAlive, must, pause, type ViewerHubAsk } from '@appdyno/core';
 import type { Parent } from './parent.js';
+import { pathOn } from './path-state.js';
 import { liveMirror, mirrorLog, type ServerContext, ToolError } from '@appdyno/ops';
 
 const CLOSE_MS = 30_000;
@@ -96,7 +97,9 @@ export class HubRoom {
       setTimeout(() => this.wanted === serial && void this.select(m), held).unref();
       return undefined;
     }
-    return this.choose(serial ? [serial] : []);
+    // a place over a device whose goal is open leaves its stream behind it: the goal's flight recorder and recording go
+    // on in its session, and the device comes back as it was
+    return this.choose(serial ? [serial] : this.showing.filter((s) => pathOn(s)));
   }
 
   async open(m: ViewerHubAsk<'open'>) {
