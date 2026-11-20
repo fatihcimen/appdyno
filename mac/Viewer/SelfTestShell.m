@@ -391,10 +391,38 @@ static void checkBarSizes(void) {
   MVCheck(@"bar: each item's view has its size as it is made, the title with no name yet too", !unsized.count, [unsized componentsJoinedByString:@"|"]);
 }
 
+/// The bar measures its title before the device has told its name: a name that comes later has its room all the same.
+static void checkBarTitle(void) {
+  MVHub *hub = [[MVHub alloc] initWithShow:MVShowBehind poses:YES];
+  [hub show:@{@"devices": @[@{@"id": @"emulator-5554", @"serial": @"emulator-5554", @"name": @"appdyno-example-1", @"kind": @"emulator", @"state": @"running", @"platform": @"android", @"model": @"Pixel 7", @"detail": @"Pixel 7"}],
+              @"kinds": @[@{@"kind": @"emulator"}]}];
+  MVTapEmits(^(__unused NSDictionary *message){});
+  MVWindow *window = [[MVWindow alloc] initInRoom:hub.room];
+  window.behind = YES;
+  [window configure:@{@"title": @"emulator-5554",
+                      @"stage": @"emulator-5554",
+                      @"look": @{@"frame": @{@"platform": @"android"}, @"controls": @[@"back", @"home", @"appSwitch", @"lock"]}}];
+  [window setPicture:CGSizeMake(1080, 2400)];
+  [window useToolbar];
+  [hub.room.window setContentSize:NSMakeSize(1240, 820)];
+  [hub.room.window layoutIfNeeded];
+  MVPump(0.2);
+  MVTapEmits(nil);
+  NSMutableArray<NSString *> *cut = [NSMutableArray array];
+  for (NSString *key in @[@"_name", @"_about"]) {
+    NSTextField *words = [[window valueForKey:@"_bar"] valueForKey:key];
+    CGFloat needs = [words.cell cellSizeForBounds:NSMakeRect(0, 0, 10000, 100)].width;
+    if (!words.window || NSWidth(words.frame) + 1 < needs) [cut addObject:[NSString stringWithFormat:@"%@ (%.0f of %.0f)", words.stringValue, NSWidth(words.frame), needs]];
+  }
+  MVCheck(@"bar: a name that comes after the bar was made is whole where the bar has the room", !cut.count, [cut componentsJoinedByString:@"|"]);
+  [hub.room.window orderOut:nil];
+}
+
 void MVCheckShell(void) {
   checkStoppedWords();
   checkOneName();
   checkBarSizes();
+  checkBarTitle();
   checkMotion();
   checkStateMoves();
   checkLine();
