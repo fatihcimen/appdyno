@@ -65,4 +65,17 @@ describe('a web page read as paragraphs', () => {
     expect(r.text).toMatch(/^p \d+,\d+ "Istanbul," /m);
     expect(r.text).not.toMatch(/^~ /m);
   });
+
+  it('says the paragraphs in every answer that lists the whole screen: the steps and a refusal', async () => {
+    const lead = /^p \d+,\d+ "Istanbul," @\w+ "\[b\]" "historically known as"/m;
+    const { call } = await connect(article(), APP);
+    const steps = await call('run_steps', {
+      steps: [{ tool: 'check_element', selector: { text: 'Constantinople' } }],
+      read: 'full',
+    });
+    expect(steps.text).toMatch(lead);
+    const refused = await call('tap_screen', { selector: { text: 'Nowhere' }, read: 'full' });
+    expect(refused.data.code).toBe('NOT_FOUND');
+    expect(refused.text).toMatch(lead);
+  });
 });

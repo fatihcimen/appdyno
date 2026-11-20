@@ -112,12 +112,28 @@ export function proseOf(elements: UiElement[], list: ScreenElement[], port: Plat
       run = [];
     };
     for (const k of kids(c)) {
-      if (partOf(k) === 'block') {
+      if (partOf(k) === 'block' || below(k, run)) {
         end();
         visit(k);
       } else if (partOf(k) !== 'none') run.push(k);
     }
     end();
+  };
+  const wordsOf = (run: number[]) => {
+    const words: number[] = [];
+    for (const k of run) flat(k, words, []);
+    return words;
+  };
+  // a wrapper of several words that starts on a line below the words before it is a block of its own, as a list in a
+  // list's item or a paragraph after bare text; a footnote, a link and a word in another language stay on their line
+  const below = (k: number, run: number[]) => {
+    if (partOf(k) !== 'wrap') return false;
+    const own = wordsOf([k]);
+    const first = listed.get(own[0] ?? -1);
+    const last = listed.get(wordsOf(run).at(-1) ?? -1);
+    return (
+      own.length >= MIN_WORDS && !!first && !!last && first.rect.y >= last.rect.y + last.rect.height
+    );
   };
   elements.forEach((e, i) => {
     if (e.parent === undefined && holds(i)) visit(i);

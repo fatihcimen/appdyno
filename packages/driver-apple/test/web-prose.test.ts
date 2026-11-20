@@ -54,5 +54,10 @@ describe('a web page in Safari', () => {
       /^p \d+,\d+ @\S+ "Galata Bridge" ", the first bascule bridge in the world"$/m,
     );
     expect(list.said).toMatch(/^@\S+ heading "Galata \(disambiguation\)" /m);
+    // an item's own list is a line of its own, where it starts below what came before it
+    expect(list.said).toMatch(/"Minoa Pediada" ", Heraklion regional unit"$/m);
+    expect(list.said).toMatch(
+      /^p \d+,\d+ @\S+ "Galatas Palace" ", a Minoan archaeological site"$/m,
+    );
   });
 });
