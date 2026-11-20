@@ -1,0 +1,117 @@
+import { execFile } from 'node:child_process';
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { promisify } from 'node:util';
+import { onMac, probeEntries } from '@appdyno/core';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { ruleLine, rulesOf } from '../../src/network-rules.js';
+import { log } from './proxy-net.js';
+
+const root = join(import.meta.dirname, '../../../..');
+const COMPILE_MS = 120_000;
+
+/** An app's own fetch on this Mac: each URL by a session of the default configuration, its answer a JSON line. */
+const CLIENT = String.raw`#import <Foundation/Foundation.h>
+int main(int argc, const char *argv[]) {
+  @autoreleasepool {
+    NSURLSession *session = [NSURLSession sessionWithConfiguration:NSURLSessionConfiguration.defaultSessionConfiguration];
+    for (int i = 1; i < argc; i++) {
+      NSMutableURLRequest *request = [NSMutableURLRequest requestWithURL:[NSURL URLWithString:@(argv[i])]];
+      [request setValue:@"mine" forHTTPHeaderField:@"X-Plan"];
+      dispatch_semaphore_t done = dispatch_semaphore_create(0);
+      [[session dataTaskWithRequest:request completionHandler:^(NSData *data, NSURLResponse *response, NSError *error) {
+        NSHTTPURLResponse *answer = (NSHTTPURLResponse *)response;
+        NSDictionary *line = @{@"status": @(answer.statusCode), @"headers": answer.allHeaderFields ?: @{},
+          @"body": [[NSString alloc] initWithData:data ?: [NSData data] encoding:NSUTF8StringEncoding] ?: @"",
+          @"error": error.localizedDescription ?: @""};
+        NSData *json = [NSJSONSerialization dataWithJSONObject:line options:0 error:nil];
+        printf("%s\n", [[NSString alloc] initWithData:json encoding:NSUTF8StringEncoding].UTF8String);
+        dispatch_semaphore_signal(done);
+      }] resume];
+      dispatch_semaphore_wait(done, DISPATCH_TIME_FOREVER);
+    }
+  }
+  return 0;
+}
+`;
+
+type Fetched = { status: number; headers: Record<string, string>; body: string; error: string };
+
+/**
+ * The simulator's probe, NetProbe.m, built into a client on this Mac with nothing else, as it goes into an app: what
+ * it does to a request a rule takes is the same Foundation's on both. A simulator's run of it is a device test's.
+ */
+describe.runIf(onMac())("the simulator's probe, by a rule that changes what it takes", () => {
+  const dir = mkdtempSync(join(tmpdir(), 'appdyno-probe-change-'));
+  const client = join(dir, 'client');
+  const server = createServer((req, res) => {
+    if (req.url === '/text') {
+      res.writeHead(200, { 'Content-Type': 'text/plain' });
+      res.end('plain');
+      return;
+    }
+    const body = JSON.stringify({ data: { plan: 'free' }, asked: req.headers });
+    res.writeHead(200, {
+      'Content-Type': 'application/json',
+      'Content-Length': String(body.length),
+    });
+    res.end(body);
+  });
+  let port = 0;
+  beforeAll(async () => {
+    writeFileSync(join(dir, 'client.m'), CLIENT);
+    await promisify(execFile)('xcrun', [
+      'clang',
+      '-fobjc-arc',
+      '-mmacosx-version-min=13.5',
+      '-framework',
+      'Foundation',
+      join(dir, 'client.m'),
+      join(root, 'ios/SimHelper/NetProbe.m'),
+      '-o',
+      client,
+    ]);
+    await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
+    port = (server.address() as AddressInfo).port;
+  }, COMPILE_MS);
+  afterAll(() => {
+    server.close();
+  });
+
+  it('sends the request with its headers, and gives the app the real answer changed, or as it came and why', async () => {
+    const lines = [
+      '127.0.0.1/json set="data.plan=premium" set=data.trial=true set="request X-Plan: asked" status=203 header="X-Changed: yes"',
+      '127.0.0.1/text set="data.plan=premium"',
+      '127.0.0.1/missing set="data.team.name=x"',
+    ];
+    writeFileSync(
+      join(dir, 'control.json'),
+      JSON.stringify({ bodies: false, rules: rulesOf(lines.map(ruleLine)) }),
+    );
+    const { stdout } = await promisify(execFile)(
+      client,
+      ['json', 'text', 'missing'].map((p) => `http://127.0.0.1:${String(port)}/${p}`),
+      { env: { ...process.env, APPDYNO_NET_DIR: dir }, timeout: 30_000 },
+    );
+    const [json, text, missing] = stdout
+      .trim()
+      .split('\n')
+      .map((l) => JSON.parse(l) as Fetched);
+    expect(json).toMatchObject({ status: 203, headers: { 'X-Changed': 'yes' }, error: '' });
+    const body = JSON.parse(json?.body ?? '') as { data: unknown; asked: Record<string, string> };
+    expect(body.data).toEqual({ plan: 'premium', trial: true });
+    expect(body.asked['x-plan']).toBe('asked');
+    expect(json?.headers['Content-Length']).toBe(String(Buffer.byteLength(json?.body ?? '')));
+    expect(text).toMatchObject({ status: 200, body: 'plain' });
+    expect(JSON.parse(missing?.body ?? '')).toMatchObject({ data: { plan: 'free' } });
+    // in the words appdyno's proxy says them
+    expect(probeEntries(log(dir)).map((e) => [e.status, e.how, e.unset])).toEqual([
+      [203, 'changed', undefined],
+      [200, 'changed', 'its body is not JSON'],
+      [200, 'changed', 'its body has no data.team.name'],
+    ]);
+  });
+});

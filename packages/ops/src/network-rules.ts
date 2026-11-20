@@ -21,7 +21,7 @@ export function ruleStep(line: string): FlowStep {
     throw new ToolError(
       `not a rule: ${line}: ${e.message.replace(/^line 1: (mock: )?/, '')}`,
       'INVALID_ARGUMENT',
-      'host/path* then status=, body=, type=, header=, delayMs=, fail=offline|timeout|reset|dns|tls|stall|cut, to=host, method=, query=, regex=, has=, when=, times=, off',
+      'host/path* then status=, body=, type=, header=, delayMs=, fail=offline|timeout|reset|dns|tls|stall|cut, to=host, set=path=value|Name: value|request Name: value, method=, query=, regex=, has=, when=, times=, off',
     );
   }
 }
@@ -139,14 +139,21 @@ export function unreadRules(lines: string[], entries: NetworkEntry[]) {
   return new Set(passed.flatMap((url) => book.unread(url)));
 }
 
-/** Each rule's line, its id, and what it took of the requests seen. */
+/**
+ * Each rule's line, its id, and what it took of the requests seen; of one that changes them, how many it changed whole,
+ * and why each other was not.
+ */
 export function ruleHits(lines: string[], entries: NetworkEntry[]) {
   return lines.map((line) => {
     const rule = mockRule(ruleStep(line));
+    const taken = entries.filter((e) => e.rule === rule.id);
+    const unset = [...new Set(taken.flatMap((e) => (e.unset ? [e.unset] : [])))];
     return {
       rule: line,
       id: rule.id,
-      hits: entries.filter((e) => e.rule === rule.id).length,
+      hits: taken.length,
+      ...(rule.set && { set: taken.filter((e) => e.how === 'changed' && !e.unset).length }),
+      ...(unset.length > 0 && { unset }),
       ...(rule.off && { off: true }),
     };
   });

@@ -37,6 +37,7 @@ const HOW: Record<string, (e: NetworkEntry) => string> = {
   failed: () => 'failed by a rule',
   delayed: () => 'delayed by a rule',
   sent: (e) => `sent to ${e.to ?? 'another host'}`,
+  changed: (e) => `changed by a rule${e.unset ? `; not set: ${e.unset}` : ''}`,
   lost: () => 'lost by the throttle',
   unmatched: () => 'failed: no rule took it',
   passed: () => 'host only: the app takes no certificate of the capture',
@@ -107,7 +108,10 @@ export function windowCounts(ended: NetworkEntry[]) {
 export function controlLines(c: Capture | undefined, entries: NetworkEntry[]) {
   const hits = ruleHits(c?.rules ?? [], entries);
   return [
-    ...hits.map((h) => `rule ${h.id}${h.off ? ' (off)' : ''}: ${h.rule} (${h.hits} taken)`),
+    ...hits.map(
+      (h) =>
+        `rule ${h.id}${h.off ? ' (off)' : ''}: ${h.rule} (${h.hits} taken${h.set === undefined ? '' : `, ${h.set} set`}${h.unset ? `; not set: ${h.unset.join('; ')}` : ''})`,
+    ),
     ...(c?.throttle ? [`throttle: ${c.throttle}`] : []),
     ...(c?.strict ? ['strict: on'] : []),
     ...(c?.unmatched ? [`unmatched: ${c.unmatched}`] : []),

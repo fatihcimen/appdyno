@@ -13,6 +13,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { connect as tlsConnect } from 'node:tls';
 import { promisify } from 'node:util';
+import { gzipSync } from 'node:zlib';
 import type { NetworkControl } from '@appdyno/core';
 import { startProxy, type ProxyOptions, type RunningProxy } from '../../src/proxy/server.js';
 import { sessionCa } from '../../src/proxy/tls.js';
@@ -44,7 +45,10 @@ export const log = (dir: string) => readFileSync(join(dir, 'log.jsonl'), 'utf8')
 const listen = (s: Server) =>
   new Promise<number>((r) => s.listen(0, '127.0.0.1', () => r((s.address() as AddressInfo).port)));
 
-/** What a test's server answers: a big text, a request said back as JSON; a WebSocket's upgrade, then an echo. */
+/**
+ * What a test's server answers: a big text, a request said back as JSON, its headers too, or zipped where the request
+ * takes that or whatever it takes; a WebSocket's upgrade, then an echo.
+ */
 function respond(req: IncomingMessage, res: ServerResponse) {
   const parts: Buffer[] = [];
   req.on('data', (c: Buffer) => parts.push(c));
@@ -66,6 +70,19 @@ function respond(req: IncomingMessage, res: ServerResponse) {
     if (req.url === '/big') {
       res.writeHead(200, { 'Content-Type': 'text/plain', 'Content-Length': '100000' });
       res.end('x'.repeat(100_000));
+      return;
+    }
+    if (req.url === '/zipped' || req.url === '/always-zipped') {
+      const zipped =
+        req.url === '/always-zipped' || (req.headers['accept-encoding'] ?? '').includes('gzip');
+      const json = Buffer.from(JSON.stringify({ data: { plan: 'free' }, asked: req.headers }));
+      const sent = zipped ? gzipSync(json) : json;
+      res.writeHead(200, {
+        'Content-Type': 'application/json',
+        'Content-Length': String(sent.length),
+        ...(zipped && { 'Content-Encoding': 'gzip' }),
+      });
+      res.end(sent);
       return;
     }
     const said = JSON.stringify({ path: req.url, method: req.method, body });

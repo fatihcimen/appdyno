@@ -29,7 +29,7 @@ export const NetworkIn = z
       .max(MAX_RULES)
       .optional()
       .describe(
-        'Each "host/path* [method=] [query=] [regex=] [has=] [when=]" then "status= body= (@file) type= header=", "fail=offline|timeout|reset|dns|tls|stall|cut" or "to=host", and delayMs= times= off. Replaces; [] clears; none lists',
+        'Each "host/path* [method=] [query=] [regex=] [has=] [when=]" then "status= body= (@file) type= header=", "fail=offline|timeout|reset|dns|tls|stall|cut", "to=host" or "set=path=value|Name: value|request Name: value" (the real answer changed), and delayMs= times= off. Replaces; [] clears; none lists',
       ),
     add: z.boolean().optional(),
     rule: z.string().optional(),
@@ -62,6 +62,7 @@ const Entry = z.object({
   code: z.number().int().optional(),
   id: z.number().int().optional(),
   how: z.string().optional(),
+  unset: z.string().optional(),
   rule: z.string().optional(),
   to: z.string().optional(),
   inFlight: z.boolean().optional(),
@@ -102,6 +103,9 @@ export const NetworkOut = z.object({
         rule: z.string(),
         id: z.string(),
         hits: z.number().int(),
+        /** Of a rule that changes what it takes, how many it changed whole, and why the others were not. */
+        set: z.number().int().optional(),
+        unset: z.array(z.string()).optional(),
         off: z.boolean().optional(),
       }),
     )

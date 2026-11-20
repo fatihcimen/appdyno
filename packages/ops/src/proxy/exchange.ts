@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import type { IncomingMessage, OutgoingHttpHeaders, ServerResponse } from 'node:http';
 import { sleep, type NetworkFail, type NetworkRule } from '@appdyno/core';
+import { changedAnswer, requestSet } from './change.js';
 import { BODY_CAP, type Side } from './folder.js';
 import { DOWN, Link } from './link.js';
 import { EventReader } from './sse.js';
@@ -67,6 +68,8 @@ type Ended = {
   rule?: NetworkRule | undefined;
   to?: string | undefined;
   detail?: string | undefined;
+  /** What of a rule's change could not be made, and why. */
+  unset?: string | undefined;
 };
 
 /** A request as it began: its number, when, and what it asked for. */
@@ -75,7 +78,7 @@ type Begun = { n: number; started: number; method: string; url: string };
 /** A request's last line, by its number: how it ended, what a rule did to it, and the name of what was kept of it. */
 export const lastLine = (
   { n, started, method, url }: Begun,
-  { rule, error, how, to, detail, ...e }: Ended,
+  { rule, error, how, to, detail, unset, ...e }: Ended,
 ) => ({
   at: Date.now(),
   method,
@@ -88,6 +91,7 @@ export const lastLine = (
   ...(rule && { rule: rule.id }),
   ...(to && { to }),
   ...(detail && { detail }),
+  ...(unset && { unset }),
 });
 
 /** What a rule or the throttle did, as the log names it. */
@@ -102,7 +106,9 @@ export const howOf = (lost: boolean, unruled: boolean, rule: NetworkRule | undef
           ? 'mocked'
           : rule?.to
             ? 'sent'
-            : rule && 'delayed';
+            : rule?.set
+              ? 'changed'
+              : rule && 'delayed';
 
 /**
  * One request of the app, as the probe takes one: a line as it starts; its body read first where it is kept or a rule
@@ -153,21 +159,25 @@ export async function exchange(p: ProxyState, req: IncomingMessage, res: ServerR
   const kept: Buffer[] = [];
   let keptBytes = 0;
   let response: Side & { encoding?: string | undefined } = { headers: {}, size: 0 };
+  // what the request is sent with, which its kept detail says
+  const sentHeaders = rule?.set
+    ? headersOf(requestSet(wireOf(req.rawHeaders), rule.set))
+    : requestHeaders;
   const request: Side = {
-    headers: requestHeaders,
+    headers: sentHeaders,
     type: valueOf(requestHeaders, 'content-type'),
     body: sent,
     size: sent?.length ?? length,
   };
-  const end = (error?: string) => {
+  /** `unset`: what of a rule's change could not be made, and why. */
+  const end = (error?: string, unset?: string) => {
     if (ended) return;
     ended = true;
     const detail = c.bodies
       ? p.folder.keep(request, { ...response, body: Buffer.concat(kept), size: received })
       : undefined;
-    p.folder.line(
-      lastLine(begun, { status: status ?? 0, bytes: received, error, how, rule, to, detail }),
-    );
+    const said = { error, how, rule, to, detail, unset };
+    p.folder.line(lastLine(begun, { status: status ?? 0, bytes: received, ...said }));
   };
   // the app gave up: what is under way goes no further, and its line says so
   res.once('close', () =>
@@ -263,7 +273,7 @@ export async function exchange(p: ProxyState, req: IncomingMessage, res: ServerR
     end(refused);
     return;
   }
-  const headers: OutgoingHttpHeaders = { ...requestHeaders };
+  const headers: OutgoingHttpHeaders = { ...sentHeaders };
   if (rule?.to)
     headers[Object.keys(headers).find((k) => /^host$/i.test(k)) ?? 'Host'] = target.host;
   const out = p.send(target, { method, path: `${target.pathname}${target.search}`, headers });
@@ -277,9 +287,8 @@ export async function exchange(p: ProxyState, req: IncomingMessage, res: ServerR
     end(e.message);
   });
   out.on('response', (up: IncomingMessage) => {
-    answered(up, { res, fail, holdMs: p.holdMs, pass, answerWith, end }).catch(() =>
-      socket.destroy(),
-    );
+    const answering = { res, fail, holdMs: p.holdMs, pass, answerWith, end, change: rule?.set };
+    answered(up, answering).catch(() => socket.destroy());
   });
   if (sent) out.end(sent);
   else {
@@ -305,7 +314,9 @@ type Answering = {
   holdMs: number;
   pass: (chunk: Buffer) => Promise<void>;
   answerWith: (code: number, headers: Record<string, string>, wire?: string[]) => void;
-  end: (error?: string) => void;
+  end: (error?: string, unset?: string) => void;
+  /** What a rule changes of it, which `changedAnswer` makes. */
+  change: NetworkRule['set'];
 };
 
 /**
@@ -314,8 +325,17 @@ type Answering = {
  */
 async function answered(
   up: IncomingMessage,
-  { res, fail, holdMs, pass, answerWith, end }: Answering,
+  { res, fail, holdMs, pass, answerWith, end, change }: Answering,
 ) {
+  if (change)
+    return changedAnswer(up, change, {
+      wire: wireOf(up.rawHeaders),
+      res,
+      answerWith,
+      headersOf,
+      pass,
+      end,
+    });
   const socket = res.socket;
   answerWith(up.statusCode ?? 502, headersOf(up.rawHeaders), wireOf(up.rawHeaders));
   if (fail === 'stall') {

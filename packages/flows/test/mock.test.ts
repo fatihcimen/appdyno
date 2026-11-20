@@ -1,7 +1,7 @@
 import { must } from '@appdyno/core';
 import { describe, expect, it } from 'vitest';
 import { MOCK_VECTORS } from '@appdyno/testing/mock-vectors.js';
-import { toMaestro, flowText, mockRule, parseFlow } from '../src/index.js';
+import { toMaestro, flowText, mockRule, parseFlow, setIn } from '../src/index.js';
 
 const rule = (line: string) => mockRule(must(parseFlow(`mock ${line}`).steps[0], 'a step'));
 const takes = (pattern: string | undefined, text: string) =>
@@ -77,7 +77,7 @@ describe('a mock step', () => {
       return 'taken';
     };
     expect(refused('a.test')).toBe(
-      'line 2: mock: say what it does: status, body, fail, to or delayMs',
+      'line 2: mock: say what it does: status, body, set, fail, to or delayMs',
     );
     expect(refused('a.test status=200 fail=offline')).toMatch(/one of an answer .* fail or to/);
     expect(refused('a.test fail=slow')).toMatch(
@@ -108,6 +108,66 @@ describe('a mock step', () => {
     const text =
       'mock "api.test/graphql" status=200 has="\\"operationName\\":\\"Cart\\"" when="A: b"\n';
     expect(flowText(parseFlow(text))).toBe(text);
+  });
+
+  it('lets a request go to its server and changes it and the real answer, by its set words', () => {
+    const r = rule(
+      'api.test/v1/me set="data.user.plan=premium" set=data.count=3 set="data.flags[0]=null" set="X-Plan: p" set="request Authorization: Bearer x" status=203 header="X-Changed: 1"',
+    );
+    expect(r).toMatchObject({
+      set: {
+        fields: [
+          { path: ['data', 'user', 'plan'], value: 'premium' },
+          { path: ['data', 'count'], value: 3 },
+          { path: ['data', 'flags', 0], value: null },
+        ],
+        headers: { 'X-Plan': 'p', 'X-Changed': '1' },
+        request: { Authorization: 'Bearer x' },
+        status: 203,
+      },
+    });
+    // the real answer's: no answer of its own, which a status alone would make
+    expect(r.status).toBeUndefined();
+    expect(r.headers).toBeUndefined();
+    expect(rule('a.test set="data.code=\\"7\\""').set?.fields).toEqual([
+      { path: ['data', 'code'], value: '7' },
+    ]);
+    const refused = (line: string) => () => rule(line);
+    expect(refused('a.test set=nothing')).toThrow(
+      'mock: a set is path=value, "Name: value" or "request Name: value": nothing',
+    );
+    expect(refused('a.test set=a=1 body="{}"')).toThrow(/set changes the real answer/);
+    expect(refused('a.test set=a=1 fail=cut')).toThrow(
+      /one of an answer .*, a change \(set\), fail or to/,
+    );
+    const text = 'mock "api.test/v1/me" status=203 set="data.plan=premium" set="X-A: b"\n';
+    expect(flowText(parseFlow(text))).toBe(text);
+  });
+
+  it('puts each value at its path of a JSON body, and says why where it cannot', () => {
+    const body = JSON.stringify({ data: { user: { plan: 'free' }, items: [{ n: 1 }] } });
+    const set = (path: (string | number)[], value: unknown) => setIn(body, [{ path, value }]);
+    expect(set(['data', 'user', 'plan'], 'premium')).toEqual({
+      body: '{"data":{"user":{"plan":"premium"},"items":[{"n":1}]}}',
+    });
+    // a key new to its object is added; an index is of an element there already
+    expect(set(['data', 'user', 'beta'], true)).toEqual({
+      body: '{"data":{"user":{"plan":"free","beta":true},"items":[{"n":1}]}}',
+    });
+    expect(set(['data', 'items', 0, 'n'], 2)).toEqual({
+      body: '{"data":{"user":{"plan":"free"},"items":[{"n":2}]}}',
+    });
+    expect(set(['data', 'items', 1], 2)).toEqual({ unset: 'its body has no data.items[1]' });
+    expect(set(['data', 'team', 'name'], 'x')).toEqual({ unset: 'its body has no data.team.name' });
+    expect(setIn('<html>', [{ path: ['a'], value: 1 }])).toEqual({ unset: 'its body is not JSON' });
+    // what every object shares is no path's
+    expect(set(['__proto__', 'polluted'], 1)).toEqual({
+      unset: 'its body has no __proto__.polluted',
+    });
+    expect(setIn('{}', [{ path: ['__proto__'], value: { polluted: 1 } }])).toEqual({
+      body: '{"__proto__":{"polluted":1}}',
+    });
+    expect(({} as Record<string, unknown>).polluted).toBeUndefined();
   });
 
   it('is written as it was read, and has no form in the other format', () => {

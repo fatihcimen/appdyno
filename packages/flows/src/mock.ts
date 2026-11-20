@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { NETWORK_FAILS, type NetworkRule } from '@appdyno/core';
 import { bodyMatch } from './body-match.js';
+import { changeOf } from './body-set.js';
 import type { FlowStep } from './format.js';
 import { FlowError } from './tokens.js';
 
@@ -19,7 +20,8 @@ const globPattern = (glob: string) =>
  * `*` alone for every request, and `regex` a pattern for the whole path in its place; `has` is what the request's body
  * holds and `when` a header it carries, as `Name: value` with `*` in the value. It answers by itself with
  * `status`, `type`, `header` and `body` (`@file`: that file's bytes, `bodyFile` here, for the caller to place), fails
- * with `fail`, sends the request elsewhere with `to` (a bare `localhost`: `http://127.0.0.1`), and waits `delayMs`
+ * with `fail`, sends the request elsewhere with `to` (a bare `localhost`: `http://127.0.0.1`), or with `set` lets it go
+ * to its server and changes it and the real answer, `status` and `header` beside it the answer's; and waits `delayMs`
  * before any of them or before the real one.
  */
 export function mockRule(st: FlowStep, line = st.line): NetworkRule {
@@ -46,12 +48,21 @@ export function mockRule(st: FlowStep, line = st.line): NetworkRule {
   const to = a.to === undefined ? undefined : TO.exec(String(a.to));
   if (to === null) throw wrong(`to is a host, host:port or http://host:port: ${String(a.to)}`);
   const body = a.body === undefined ? undefined : String(a.body);
+  const change = a.set === undefined ? undefined : changeOf(a.set as string[]);
+  if (change && 'wrong' in change)
+    throw wrong(`a set is path=value, "Name: value" or "request Name: value": ${change.wrong}`);
+  if (change && (body !== undefined || a.type !== undefined))
+    throw wrong('set changes the real answer, where body and type make one: one or the other');
   const answers =
-    a.status !== undefined || body !== undefined || a.type !== undefined || a.header !== undefined;
-  if (Number(!!fail) + Number(!!to) + Number(answers) > 1)
-    throw wrong('one of an answer (status, type, header, body), fail or to');
-  if (!fail && !to && !answers && a.delayMs === undefined)
-    throw wrong('say what it does: status, body, fail, to or delayMs');
+    !change &&
+    (a.status !== undefined ||
+      body !== undefined ||
+      a.type !== undefined ||
+      a.header !== undefined);
+  if (Number(!!fail) + Number(!!to) + Number(answers) + Number(!!change) > 1)
+    throw wrong('one of an answer (status, type, header, body), a change (set), fail or to');
+  if (!fail && !to && !answers && !change && a.delayMs === undefined)
+    throw wrong('say what it does: status, body, set, fail, to or delayMs');
   const whole = (name: string, min: number, max: number) => {
     const n = a[name];
     if (n === undefined) return undefined;
@@ -98,6 +109,13 @@ export function mockRule(st: FlowStep, line = st.line): NetworkRule {
     ...(has.length > 0 && { has }),
     ...(when.length > 0 && { when }),
     ...(answers && { status: status ?? 200, headers }),
+    ...(change && {
+      set: {
+        ...change,
+        ...(status !== undefined && { status }),
+        ...(a.header !== undefined && { headers: { ...change.headers, ...headers } }),
+      },
+    }),
     ...(body !== undefined && (file ? { bodyFile: file } : { body })),
     ...(delayMs !== undefined && { delayMs }),
     ...(fail && { fail }),

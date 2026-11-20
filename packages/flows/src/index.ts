@@ -11,3 +11,4 @@ export * from './junit.js';
 export * from './run-record.js';
 export * from './verdict-text.js';
 export * from './body-match.js';
+export * from './body-set.js';

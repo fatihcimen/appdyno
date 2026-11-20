@@ -78,7 +78,7 @@ export const SPECS = {
     words: ['request?'],
     text: ['method', 'query', 'regex', 'type', 'body', 'fail', 'to', 'from', 'unmatched'],
     number: ['status', 'delayMs', 'times'],
-    list: ['header', 'has', 'when'],
+    list: ['header', 'has', 'when', 'set'],
     bool: ['off'],
   },
   /** A press at the target, carried in a straight line to `to=`: a point `x,y`, or an element by selector words. */

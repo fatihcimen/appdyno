@@ -1,15 +1,17 @@
 // NetProbe: injected into an app on a simulator (DYLD_INSERT_LIBRARIES), works in the folder APPDYNO_NET_DIR names.
 // It writes a JSON line per finished request to log.jsonl there, after one for the process it is in, and reads
 // control.json again whenever that file changes: whether to keep headers and bodies (bodies/<pid>-<n>.json), the
-// rules that answer, fail, delay or send elsewhere a request, and how slow the network is. Once control.json is
+// rules that answer, fail, delay, change or send elsewhere a request, and how slow the network is. Once control.json is
 // gone the probe does nothing more in this process. An NSURLProtocol sees what the URL loading system loads in the
 // app's process: not background sessions (their requests run in another process), not WKWebView (nor that), not
 // Network.framework (below it). A request has a line when it starts and one when it ends, by one number, so that
 // one still under way shows, and what it cannot see has a line as the app makes it. Its parts are in NetProbeParts.h,
-// and a WebSocket task's, which no protocol carries, in NetProbeSockets.h.
+// what a rule changes of a real answer in NetProbeChange.h, and a WebSocket task's, which no protocol carries, in
+// NetProbeSockets.h.
 #import <Foundation/Foundation.h>
 #import <objc/runtime.h>
 
+#import "NetProbeChange.h"
 #import "NetProbeParts.h"
 #import "NetProbeSockets.h"
 
@@ -54,6 +56,11 @@ static AppdynoNetRouter *router;
 @property(atomic, strong) NSError *ending;
 /// A stream of server-sent events: what has come of an event not yet whole.
 @property(nonatomic, strong) NSMutableData *events;
+/// What the rule changes of the request and its real answer; the answer's body held until it is whole, to change it;
+/// and what of the change could not be made, and why.
+@property(nonatomic, strong) NSDictionary *change;
+@property(nonatomic, strong) NSMutableData *holding;
+@property(nonatomic, copy) NSString *unset;
 @end
 
 @implementation AppdynoNetProtocol
@@ -128,6 +135,9 @@ static AppdynoNetRouter *router;
   if ((self.keeps || rulesReadBody) && inner.HTTPBodyStream && length > 0 && length <= kBodyCap) inner.HTTPBody = drained(inner.HTTPBodyStream);
   self.sent = inner.HTTPBody;
   self.rule = now ? ruleFor(self.request, self.sent) : nil;
+  self.change = [self.rule[@"set"] isKindOfClass:NSDictionary.class] ? self.rule[@"set"] : nil;
+  NSDictionary *asked = [self.change[@"request"] isKindOfClass:NSDictionary.class] ? self.change[@"request"] : @{};
+  for (NSString *name in asked) [inner setValue:asked[name] forHTTPHeaderField:name];
   NSUInteger up = inner.HTTPBody.length ?: length;
   self.sentSize = (int64_t)up;
   NSArray<NSNumber *> *latency = slow[@"delayMs"];
@@ -157,7 +167,8 @@ static AppdynoNetRouter *router;
         if (to[@"scheme"]) parts.scheme = to[@"scheme"];
         inner.URL = parts.URL;
         self.how = @"sent";
-      } else if (self.rule) self.how = self.failing ? @"failed" : @"delayed";
+      } else if (self.rule) self.how = self.failing ? @"failed" : self.change ? @"changed"
+                                                                              : @"delayed";
       self.task = [router.session dataTaskWithRequest:inner];
       @synchronized(router) {
         router.owners[@(self.task.taskIdentifier)] = self;
@@ -191,6 +202,22 @@ static AppdynoNetRouter *router;
   // a stream of events, each read as it comes, as the session hands it over opened
   NSString *type = [self.answer valueForHTTPHeaderField:@"Content-Type"] ?: @"";
   if ([type rangeOfString:@"text/event-stream" options:NSAnchoredSearch | NSCaseInsensitiveSearch].location == 0) self.events = [NSMutableData data];
+  if (self.change && self.answer) {
+    // values to set in its body: it is held until it is whole, where it can be changed at all
+    BOOL fields = [self.change[@"fields"] count] > 0;
+    if (fields && self.events) self.unset = @"a stream of events is not changed";
+    else if (fields && response.expectedContentLength > (long long)kChangeCap) self.unset = @"its body is over 4 MB";
+    else if (fields) {
+      self.holding = [NSMutableData data];
+      return;
+    }
+    response = self.answer = changedResponse(self.answer, self.change, nil);
+  }
+  [self tellAnswer:response];
+}
+
+/// The answer told to the app, once what came before it has; a stall's held from there.
+- (void)tellAnswer:(NSURLResponse *)response {
   [self pace:0
         then:^{
           [self.client URLProtocol:self didReceiveResponse:response cacheStoragePolicy:NSURLCacheStorageNotAllowed];
@@ -215,9 +242,30 @@ static AppdynoNetRouter *router;
   [self.task cancel];
 }
 
+/// A held answer told to the app, changed: where it came whole, with its body's values set, else its body as it came.
+- (void)releaseHeld:(BOOL)whole {
+  NSData *body = self.holding;
+  self.holding = nil;
+  NSString *why = nil;
+  NSData *made = whole ? bodySet(body, self.change[@"fields"], &why) : nil;
+  if (why) self.unset = why;
+  self.answer = changedResponse(self.answer, self.change, made);
+  [self tellAnswer:self.answer];
+  if ((made ?: body).length) [self loaded:made ?: body];
+}
+
 - (void)loaded:(NSData *)data {
   // what comes after the probe ended it is not the app's
   if (self.ending) return;
+  if (self.holding && self.holding.length + data.length <= kChangeCap) {
+    [self.holding appendData:data];
+    return;
+  }
+  // one that states no length and grows past the cap goes on as it came
+  if (self.holding) {
+    self.unset = @"its body is over 4 MB";
+    [self releaseHeld:NO];
+  }
   BOOL cut = [self.failing isEqual:@"cut"] && (self.left < 0 || (int64_t)data.length >= self.left);
   if (cut && self.left >= 0) data = [data subdataWithRange:NSMakeRange(0, (NSUInteger)self.left)];
   if ([self.failing isEqual:@"cut"]) self.left -= data.length;
@@ -262,6 +310,7 @@ static AppdynoNetRouter *router;
     entry[@"code"] = @(error.code);
   }
   if (self.how) entry[@"how"] = self.how;
+  if (self.unset) entry[@"unset"] = self.unset;
   if (self.rule[@"id"]) entry[@"rule"] = self.rule[@"id"];
   if ([self.how isEqual:@"sent"]) entry[@"to"] = self.task.originalRequest.URL.host ?: @"";
   if (self.keeps && logFd >= 0) {
@@ -327,6 +376,8 @@ static AppdynoNetRouter *router;
   }
   // one the probe ended has its end from the probe
   if (owner.ending) return;
+  // a held answer, whole now, is changed and told; one that failed on its way is not
+  if (owner.holding && !error) [owner releaseHeld:YES];
   // one the app gave up is told nothing, and is in the log all the same
   if (owner.stopped) [owner finish:error];
   else

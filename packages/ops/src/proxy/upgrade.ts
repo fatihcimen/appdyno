@@ -73,7 +73,11 @@ export async function upgrade(
     const detail = c.bodies
       ? p.folder.keep({ headers: headersOf(req.rawHeaders), size: 0 }, { headers: answer, size: 0 })
       : undefined;
-    p.folder.line(lastLine(begun, { status, bytes: received, error, how, rule, to, detail }));
+    // a rule's change is of a request and its answer, which a socket's frames are not
+    const unset = rule?.set && 'a WebSocket is not changed';
+    p.folder.line(
+      lastLine(begun, { status, bytes: received, error, how, rule, to, detail, unset }),
+    );
   };
   await sleep((rule?.delayMs ?? 0) + p.link.waitMs(c.throttle, 0));
   if (client.destroyed) {

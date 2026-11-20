@@ -23,10 +23,12 @@ export type NetworkEntry = {
   /** Its place in the capture, by which its headers and bodies are asked for where the capture keeps them. */
   id?: number;
   /**
-   * What a rule did to it: `mocked`, `failed`, `delayed`, `sent` to another host; `lost` by the throttle; `unmatched`:
-   * failed as no rule took it.
+   * What a rule did to it: `mocked`, `failed`, `delayed`, `sent` to another host, `changed` on its way; `lost` by the
+   * throttle; `unmatched`: failed as no rule took it.
    */
   how?: string;
+  /** What of a `changed` one's rule could not be made, and why: its body was not JSON, or was encoded. */
+  unset?: string;
   /** The rule that took it. */
   rule?: string;
   to?: string;
@@ -98,6 +100,16 @@ export type NetworkRule = {
   delayMs?: number;
   fail?: NetworkFail;
   to?: { scheme?: string; host: string; port?: number };
+  /**
+   * What it changes of a request it lets go to its server, and of the real answer: headers the request is sent with,
+   * the answer's status and headers, and values at paths of its JSON body, each by its keys and indexes.
+   */
+  set?: {
+    request?: Record<string, string>;
+    status?: number;
+    headers?: Record<string, string>;
+    fields?: { path: (string | number)[]; value: unknown }[];
+  };
   times?: number;
 };
 

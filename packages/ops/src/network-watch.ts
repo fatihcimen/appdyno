@@ -7,7 +7,7 @@ import { ToolError } from './tool.js';
 /** The system's number for a request the app itself gave up: no failure of the network's. */
 const GIVEN_UP = -999;
 /** What a rule or the throttle did by itself: asked for, so `strict` does not fail for it. */
-const MADE: ReadonlySet<string | undefined> = new Set(['mocked', 'failed', 'lost']);
+const MADE: ReadonlySet<string | undefined> = new Set(['mocked', 'failed', 'lost', 'changed']);
 /** Failed requests an answer names, each in a line: the rest are counted. */
 const MAX_TOLD = 3;
 
