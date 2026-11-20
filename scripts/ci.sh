@@ -143,7 +143,9 @@ if [[ -z $smoke ]]; then
   fi
 fi
 
-install_fixture() { "${ANDROID_HOME:-$HOME/Library/Android/sdk}/platform-tools/adb" -s $1 install -r -g android/fixture/build/outputs/apk/debug/fixture-debug.apk; }
+# the SDK where appdyno looks: ANDROID_HOME, else Android Studio's, on Linux as on a Mac
+sdk=${ANDROID_HOME:-$HOME/$([[ $OSTYPE == darwin* ]] && echo Library/Android/sdk || echo Android/Sdk)}
+install_fixture() { "$sdk/platform-tools/adb" -s $1 install -r -g android/fixture/build/outputs/apk/debug/fixture-debug.apk; }
 xb() { DEVELOPER_DIR=${DEVELOPER_DIR:-$(xcode-select -p)} xcodebuild build-for-testing -project ios/Appdyno.xcodeproj -scheme Runner -jobs 2 -quiet "$@"; }
 ios_build() { xb -destination 'generic/platform=iOS Simulator' -derivedDataPath ios/.derived; }
 iphone_build() { xb -destination 'generic/platform=iOS' -derivedDataPath ios/.derived-device CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=; }

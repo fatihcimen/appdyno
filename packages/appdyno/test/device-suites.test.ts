@@ -87,6 +87,14 @@ describe('which suites a device can take', () => {
     expect(ungated).toEqual([]);
   });
 
+  it('names in the docs each suite that gates itself', () => {
+    const row = /\| only when named, each by its own gate +\| ([^|]+)\|/.exec(
+      readFileSync(join(root, 'docs/reference/ci.md'), 'utf8'),
+    )?.[1];
+    const named = [...(row ?? '').matchAll(/`([^`]+)`/g)].map((m) => `${String(m[1])}.test.ts`);
+    expect(named.sort()).toEqual(OWN_GATE);
+  });
+
   it('is counted in the docs as it lists them', () => {
     const said = /(\d+) on Android, (\d+) on a simulator, (\d+) on an iPhone/.exec(
       readFileSync(join(root, 'docs/reference/ci.md'), 'utf8'),
