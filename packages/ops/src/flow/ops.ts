@@ -22,7 +22,7 @@ import {
   startRecording,
   stepsOf,
 } from './shared.js';
-import { inside, writeInside } from '../writes.js';
+import { inside, readInside, writeInside } from '../writes.js';
 import { MOST_HELD } from '../holdings.js';
 import { deviceLines, heldDevices, replayHeld, runHeld } from './test-held.js';
 import { flowFiles, flowsTagged, runTests } from './test-run.js';
@@ -118,7 +118,10 @@ async function tested(
     devices: [],
     artifacts,
     params: paramsOf(o.params),
-    ...(o.envFile && { fromFile: envValues(o.envFile), envFile: o.envFile }),
+    ...(o.envFile && {
+      fromFile: envValues(readInside(ctx.policy, o.envFile)),
+      envFile: o.envFile,
+    }),
     ...(o.retries && { retries: o.retries }),
     command: ['run_flow', 'test', o.file],
   };
@@ -221,7 +224,7 @@ export function flowOps(ctx: ServerContext, runner: FlowRunner) {
         // a run's alone: record, stop and save read params their own way, and no env file
         const replayOf = () => ({
           params: paramsOf(params),
-          ...(envFile && { fromFile: envValues(envFile) }),
+          ...(envFile && { fromFile: envValues(readInside(ctx.policy, envFile)) }),
           ...(from !== undefined && { from }),
         });
         if (action === 'run' && serials)

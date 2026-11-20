@@ -6,10 +6,28 @@ import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
 import { Folder } from '../../src/proxy/folder.js';
-import { guardedLookup, isLoopback } from '../../src/proxy/reach.js';
+import { guardedLookup, isLoopback, onlyFrom } from '../../src/proxy/reach.js';
 import { EARLIER_MS, sessionCa, WRONG_HOST } from '../../src/proxy/tls.js';
 
 const fresh = () => mkdtempSync(join(tmpdir(), 'appdyno-proxy-parts-'));
+
+describe('the one device a listener on the network takes', () => {
+  it('is known by its address, an IPv4 one as IPv6 writes it mapped too, and no other is', () => {
+    const v4 = onlyFrom('192.168.1.30');
+    expect(['192.168.1.30', '::ffff:192.168.1.30'].map((a) => v4({ remoteAddress: a }))).toEqual([
+      true,
+      true,
+    ]);
+    expect(
+      ['192.168.1.31', '::ffff:192.168.1.31', '', undefined].map((a) => v4({ remoteAddress: a })),
+    ).toEqual([false, false, false, false]);
+    const v6 = onlyFrom('fd00::3');
+    expect([v6({ remoteAddress: 'fd00:0::3' }), v6({ remoteAddress: 'fd00::4' })]).toEqual([
+      true,
+      false,
+    ]);
+  });
+});
 
 describe("a capture's CA", () => {
   it('signs a certificate a client checks against it, for the host asked, its files this user’s alone', async () => {

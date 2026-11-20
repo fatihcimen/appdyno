@@ -52,6 +52,7 @@ export const COMMANDS = {
       'flight-seconds': value('N'),
       'full-urls': on,
       'proxy-address': value('IP'),
+      'proxy-client': value('IP'),
       'pool-max': value('N'),
       'no-install-consent': on,
       'accept-install-warnings': on,

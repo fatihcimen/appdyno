@@ -48,12 +48,27 @@ it("writes where a command line's own path says, and holds a server's tool calls
   expect(policyOf(ownPaths({ 'allow-write': ['/a'] }), {}).writeDirs).toEqual(['/a', '/']);
 });
 
-it("listens for appdyno's proxy on one address of this Mac's a person names, and on no other", () => {
+it("listens for appdyno's proxy on one address of this Mac's a person names, for one device's, and on no other", () => {
+  const phone = { 'proxy-client': '192.168.1.30' };
   expect(policyOf({}, {}).proxyAddress).toBeUndefined();
-  expect(policyOf({ 'proxy-address': '192.168.1.20' }, {}).proxyAddress).toBe('192.168.1.20');
-  expect(policyOf({}, { APPDYNO_PROXY_ADDRESS: 'fd00::2' }).proxyAddress).toBe('fd00::2');
-  for (const bad of ['0.0.0.0', '::', 'my-mac.local', '192.168.1.20:8080'])
-    expect(() => policyOf({ 'proxy-address': bad }, {})).toThrow('takes one address');
+  expect(policyOf({ 'proxy-address': '192.168.1.20', ...phone }, {})).toMatchObject({
+    proxyAddress: '192.168.1.20',
+    proxyClient: '192.168.1.30',
+  });
+  expect(
+    policyOf({}, { APPDYNO_PROXY_ADDRESS: 'fd00::2', APPDYNO_PROXY_CLIENT: 'fd00::3' }),
+  ).toMatchObject({ proxyAddress: 'fd00::2', proxyClient: 'fd00::3' });
+  for (const bad of ['0.0.0.0', '::', 'my-mac.local', '192.168.1.20:8080']) {
+    expect(() => policyOf({ 'proxy-address': bad, ...phone }, {})).toThrow('takes one address');
+    expect(() => policyOf({ 'proxy-address': '192.168.1.20', 'proxy-client': bad }, {})).toThrow(
+      '--proxy-client takes the one address',
+    );
+  }
+  // an address open to the network takes the one device a person points at it, never anyone who can reach it
+  expect(() => policyOf({ 'proxy-address': '192.168.1.20' }, {})).toThrow(
+    '--proxy-address takes --proxy-client too',
+  );
+  expect(() => policyOf(phone, {})).toThrow('--proxy-client goes with --proxy-address');
 });
 
 it('lets a lease make devices of the pool only up to the number --pool-max gives', () => {
@@ -195,12 +210,15 @@ describe('--locked', () => {
   });
 
   it("keeps a proxy address, which names one of this Mac's that a person chose and never every one", () => {
-    expect(policyOf({ ...lists, 'proxy-address': '192.168.1.20' }, {})).toMatchObject({
+    const phone = { 'proxy-client': '192.168.1.30' };
+    expect(policyOf({ ...lists, 'proxy-address': '192.168.1.20', ...phone }, {})).toMatchObject({
       locked: true,
       proxyAddress: '192.168.1.20',
     });
     for (const every of ['0.0.0.0', '::'])
-      expect(() => policyOf({ ...lists, 'proxy-address': every }, {})).toThrow('--proxy-address');
+      expect(() => policyOf({ ...lists, 'proxy-address': every, ...phone }, {})).toThrow(
+        '--proxy-address',
+      );
   });
 
   it('is off unless given, and the server that puts a device back after it starts as it did', () => {

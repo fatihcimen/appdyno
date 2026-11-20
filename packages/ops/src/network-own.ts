@@ -28,12 +28,18 @@ export const SEES_OWN =
 export async function startOwnProxy(o: {
   bodies: boolean;
   address?: string | undefined;
+  client?: string | undefined;
   emulator: boolean;
 }): Promise<NetworkHandle> {
   const { dir, log } = captureFolder();
   writeControl(dir, { bodies: o.bodies, rules: [] });
   try {
-    const p = await startProxy({ dir, address: o.address, emulator: o.emulator });
+    const p = await startProxy({
+      dir,
+      address: o.address,
+      client: o.client,
+      emulator: o.emulator,
+    });
     running.set(dir, p);
     void p.closed.then(() => running.delete(dir));
     return { via: 'proxy', dir, log, port: p.port, ca: p.ca.certFile, caName: p.ca.name };

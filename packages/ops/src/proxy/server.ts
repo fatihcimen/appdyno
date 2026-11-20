@@ -18,7 +18,7 @@ import type { NetworkControl } from '@appdyno/core';
 import { exchange, HOLD_MS } from './exchange.js';
 import { Folder } from './folder.js';
 import { Link } from './link.js';
-import { EMULATOR_HOST, guardedLookup, isLoopback } from './reach.js';
+import { EMULATOR_HOST, guardedLookup, isLoopback, onlyFrom } from './reach.js';
 import { RuleBook } from './rules.js';
 import { sessionCa, type SessionCa } from './tls.js';
 import { tunnel } from './tunnel.js';
@@ -32,6 +32,8 @@ export type ProxyOptions = {
   dir: string;
   /** An address of this Mac's to listen on beside its loopback, for a device a person points here: a flag's. */
   address?: string | undefined;
+  /** The one address the listener on `address` takes connections from: that device's, a flag's. */
+  client?: string | undefined;
   /** The device is an emulator: its name for this Mac's loopback is taken as that, from the device alone. */
   emulator?: boolean | undefined;
   /** How a host's name becomes an address; by default the system's, with this Mac's own refused. */
@@ -221,7 +223,11 @@ export async function startProxy(o: ProxyOptions): Promise<RunningProxy> {
   });
   p.port = await listening(http, 0, '127.0.0.1');
   const address = o.address;
-  const extra = address ? createNetServer((s) => http.emit('connection', s)) : undefined;
+  const from = o.client === undefined ? undefined : onlyFrom(o.client);
+  // on an address the network reaches, the device a person named and no other: the proxy asks no password
+  const extra = address
+    ? createNetServer((s) => (from?.(s) ? http.emit('connection', s) : s.destroy()))
+    : undefined;
   if (extra && address)
     await listening(extra, p.port, address).catch((e: unknown) => {
       // the loopback's listener goes with it: nothing is left listening for a capture that did not start

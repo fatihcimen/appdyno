@@ -96,11 +96,24 @@ export function policyOf(values: ServerFlags, env: NodeJS.ProcessEnv = process.e
   if (loss !== undefined && loss !== 'virtual' && loss !== 'all')
     throw new Error(`--allow-data-loss takes virtual or all, not ${loss}`);
   const proxyAddress = values['proxy-address'] ?? env.APPDYNO_PROXY_ADDRESS;
+  const proxyClient = values['proxy-client'] ?? env.APPDYNO_PROXY_CLIENT;
   // one interface a person chose: every address at once is no choice
-  if (proxyAddress !== undefined && (!isIP(proxyAddress) || /^(0\.0\.0\.0|::)$/.test(proxyAddress)))
+  const one = (a: string) => isIP(a) !== 0 && !/^(0\.0\.0\.0|::)$/.test(a);
+  if (proxyAddress !== undefined && !one(proxyAddress))
     throw new Error(
       `--proxy-address takes one address of this Mac's, as 192.168.1.20, not ${proxyAddress}`,
     );
+  // an address on the network takes the device a person points at it, and not whoever else can reach it
+  if (proxyClient !== undefined && !one(proxyClient))
+    throw new Error(
+      `--proxy-client takes the one address of the device the proxy serves, as 192.168.1.30, not ${proxyClient}`,
+    );
+  if (proxyAddress !== undefined && proxyClient === undefined)
+    throw new Error(
+      "--proxy-address takes --proxy-client too: the address of the device a person points at appdyno's proxy, the one it takes there",
+    );
+  if (proxyClient !== undefined && proxyAddress === undefined)
+    throw new Error('--proxy-client goes with --proxy-address, the address it is taken on');
   const most = values['pool-max'] ?? env.APPDYNO_POOL_MAX;
   const poolMax = most === undefined ? undefined : Number(most);
   if (poolMax !== undefined && !(Number.isInteger(poolMax) && poolMax > 0))
@@ -118,7 +131,7 @@ export function policyOf(values: ServerFlags, env: NodeJS.ProcessEnv = process.e
     ...(loss && { allowDataLoss: loss }),
     ...(power && { allowPower: power }),
     ...((values['allow-build'] || env.APPDYNO_ALLOW_BUILD === '1') && { allowBuild: true }),
-    ...(proxyAddress && { proxyAddress }),
+    ...(proxyAddress && { proxyAddress, proxyClient }),
     ...(poolMax && { poolMax }),
     writeDirs: writeDirsOf(
       [...(values['allow-write'] ?? []), ...formFolders(env.APPDYNO_FORM_ALLOW_WRITE)],

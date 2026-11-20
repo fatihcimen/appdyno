@@ -325,7 +325,7 @@ export async function ownProxyRefusal(s: Session, policy: Policy, was: string | 
     return new ToolError(
       was.message,
       'UNSUPPORTED',
-      "a person points its Wi-Fi at appdyno's proxy where the server was started with --proxy-address",
+      "a person points its Wi-Fi at appdyno's proxy where the server was started with --proxy-address and --proxy-client, the device's address",
     );
   return undefined;
 }
@@ -347,6 +347,7 @@ export async function startOwnProxyCapture(
   const handle = await startOwnProxy({
     bodies,
     address: policy.proxyAddress,
+    client: policy.proxyClient,
     // a simulator is refused above: a virtual device here is an emulator
     emulator: s.device.virtual,
   });

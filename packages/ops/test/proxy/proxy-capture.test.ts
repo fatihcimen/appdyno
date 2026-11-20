@@ -22,9 +22,13 @@ describe("capture_network by appdyno's proxy", () => {
     handles: () => true,
     open: () => device,
   });
-  const server = (storage?: { remember: string }, proxyAddress?: string) =>
+  const server = (storage?: { remember: string }, proxyAddress?: string, proxyClient = '::1') =>
     new ServerContext(
-      { ...DEFAULT_POLICY, secrets: ['s3cr3t'], ...(proxyAddress && { proxyAddress }) },
+      {
+        ...DEFAULT_POLICY,
+        secrets: ['s3cr3t'],
+        ...(proxyAddress && { proxyAddress, proxyClient }),
+      },
       [provider()],
       {
         app: 'dev.app',
@@ -219,31 +223,38 @@ describe("capture_network by appdyno's proxy", () => {
     expect(no?.message).toBe("an iPhone's proxy is in its Wi-Fi settings");
     expect(no?.hint).toMatch(/--proxy-address/);
     without.close();
-    const ctx = server(undefined, '::1');
-    const call = callerOf(ctx);
-    const started = await call('capture_network', { action: 'start', via: 'proxy' });
-    const port = /\[::1\]:(\d+): set this device's Wi-Fi proxy to it, which appdyno cannot/.exec(
-      started.text,
-    )?.[1];
-    expect(port).toBeDefined();
-    await call('capture_network', { action: 'mock', rules: ['phone.test status=204'] });
     // reached on that address, as a phone on this Mac's network would reach it
-    const status = await new Promise<number | undefined>((resolve) => {
-      const r = request({
-        host: '::1',
-        port: Number(port),
-        path: 'http://phone.test/',
-        headers: { Host: 'phone.test' },
+    const asked = (port: string | undefined) =>
+      new Promise<number | undefined>((resolve) => {
+        const r = request({
+          host: '::1',
+          port: Number(port),
+          path: 'http://phone.test/',
+          headers: { Host: 'phone.test' },
+        });
+        r.on('response', (res) => {
+          res.resume();
+          resolve(res.statusCode);
+        });
+        r.on('error', () => resolve(undefined));
+        r.end();
       });
-      r.on('response', (res) => {
-        res.resume();
-        resolve(res.statusCode);
-      });
-      r.on('error', () => resolve(undefined));
-      r.end();
-    });
-    expect(status).toBe(204);
-    await call('capture_network', { action: 'stop' });
-    ctx.close();
+    // by the one device a person named there, and by no other that can reach it
+    for (const [client, status] of [
+      ['::1', 204],
+      ['::2', undefined],
+    ] as const) {
+      const ctx = server(undefined, '::1', client);
+      const call = callerOf(ctx);
+      const started = await call('capture_network', { action: 'start', via: 'proxy' });
+      const port = /\[::1\]:(\d+): set this device's Wi-Fi proxy to it, which appdyno cannot/.exec(
+        started.text,
+      )?.[1];
+      expect(port).toBeDefined();
+      await call('capture_network', { action: 'mock', rules: ['phone.test status=204'] });
+      expect(await asked(port), client).toBe(status);
+      await call('capture_network', { action: 'stop' });
+      ctx.close();
+    }
   });
 });

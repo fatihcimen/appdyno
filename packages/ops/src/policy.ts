@@ -29,6 +29,8 @@ export type Policy = {
   writeDirs?: string[];
   /** An address of this Mac's that appdyno's network proxy listens on beside its loopback: `--proxy-address`. */
   proxyAddress?: string;
+  /** The one device's address that the proxy takes on `proxyAddress`: `--proxy-client`. */
+  proxyClient?: string;
   /** `--locked`: what loses data, a build or a flow's preparation, and a script run in a web page are off, asked of nobody. */
   locked?: boolean;
   /**

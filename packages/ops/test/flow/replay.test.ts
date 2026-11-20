@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { must } from '@appdyno/core';
@@ -31,6 +31,13 @@ describe('flows', () => {
     const flowFile = (body: string, name = 'r.flow') => {
       const file = join(dir, name);
       writeFileSync(file, body);
+      return file;
+    };
+    /** An env file where a tool reads: a folder the server writes in. */
+    const envFileOf = (text: string) => {
+      mkdirSync(join(dir, 'flows'), { recursive: true });
+      const file = join(dir, 'flows', 'ci.env');
+      writeFileSync(file, text);
       return file;
     };
     const FORM = `app dev.app
@@ -207,8 +214,7 @@ assert id=result check=text equals="Gönderildi"
       const file = flowFile(
         'app dev.app\nparam CODE\nparam USER\ntype "${CODE}" id=user\ntype "${USER}" id=pass\n',
       );
-      const envFile = join(dir, 'ci.env');
-      writeFileSync(envFile, `CODE=${SECRET}\nUSER=ada\nDEBUG=1\nEMPTY=\n`);
+      const envFile = envFileOf(`CODE=${SECRET}\nUSER=ada\nDEBUG=1\nEMPTY=\n`);
       const call = callerOf(context());
       await call('run_flow', { action: 'run', file, envFile, params: ['USER=Merhaba'] });
       expect(device.typed).toEqual([SECRET, 'Merhaba']);
@@ -236,8 +242,7 @@ assert id=result check=text equals="Gönderildi"
       const file = flowFile(
         `app dev.app\nparam WHO\nparam WHERE\ntype "\${WHO} \${WHERE}" id=name\n`,
       );
-      const envFile = join(dir, 'ci.env');
-      writeFileSync(envFile, '# staging\nWHO="file person"\nexport WHERE=file=place\n');
+      const envFile = envFileOf('# staging\nWHO="file person"\nexport WHERE=file=place\n');
       vi.stubEnv('WHERE', 'env-place');
       const run = (o: object) =>
         callerOf(context())('run_flow', { action: 'run', file, envFile, ...o });
@@ -247,6 +252,17 @@ assert id=result check=text equals="Gönderildi"
       const gone = await refusal(run({ envFile: join(dir, 'none.env') }));
       expect(gone.code).toBe('NOT_FOUND');
       expect(gone.message).toContain('no such file');
+      // a file a tool reads is one where it writes, as a mock's body is
+      writeFileSync(join(dir, 'away.env'), 'WHO=away\n');
+      const away = await refusal(run({ envFile: join(dir, 'away.env') }));
+      expect(away.code).toBe('POLICY_DENIED');
+      expect(away.message).toContain('is outside the folders this server reads and writes in');
+      // and so in a test run, before any file runs
+      const tested = await refusal(
+        callerOf(context())('run_flow', { action: 'test', file, envFile: join(dir, 'away.env') }),
+      );
+      expect(tested.code).toBe('POLICY_DENIED');
+      expect(device.typed).toHaveLength(2);
     });
 
     it('keeps a secret from an env file out of what a failure shows', async () => {
@@ -254,8 +270,7 @@ assert id=result check=text equals="Gönderildi"
       const file = flowFile(
         'app dev.app\nsecret CODE\nassert id=none check=text equals="${CODE}" timeoutMs=300\n',
       );
-      const envFile = join(dir, 'ci.env');
-      writeFileSync(envFile, `CODE=${SECRET}\n`);
+      const envFile = envFileOf(`CODE=${SECRET}\n`);
       const e = await refusal(callerOf(context())('run_flow', { action: 'run', file, envFile }));
       expect(e.message).toContain('Merhaba •••');
       expect(e.message).not.toContain(SECRET);
