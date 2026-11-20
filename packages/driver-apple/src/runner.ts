@@ -29,6 +29,7 @@ import { launchLanguage } from './manage.js';
 import { heldLaunch } from './sim-held.js';
 import { assertUdid, Simctl, xcodeEnv } from './simctl.js';
 import { recordXctMetrics } from './xct-metrics.js';
+import { watchSimulator } from './runner-watch.js';
 
 /** A first start installs the runner (on a phone, UI automation may wait for an approval): allow for it. */
 const START_MS = 180_000;
@@ -110,6 +111,8 @@ export type RunnerTransport = {
   stop?: 'kill';
   /** Whether the device is shutting down or off. */
   down?(udid: string): Promise<boolean>;
+  /** Ends the runner its xcodebuild `pid` serves once the device goes down, whatever becomes of this host. */
+  watch?(pid: number, udid: string): Promise<void>;
   /** A build that did not start and was fetched, not built here: it is removed, so `build` builds one. Whether it was. */
   unfit?(xctestrun: string): Promise<boolean>;
   /** Ends the runner app a start that failed left on the device, its xcodebuild killed under it as it launched. */
@@ -130,6 +133,7 @@ export const simulatorTransport: RunnerTransport = {
   // itself or by SIGTERM: a kill leaves it as it is, and the runner ended within 3 s, 5 of 5
   stop: 'kill',
   down: async (udid) => ((await new Simctl().state(udid)) ?? '').startsWith('Shut'),
+  watch: (pid, udid) => watchSimulator(pid, udid, RUNNER_TEST),
   // one killed as it launched stayed running in the simulator, its xcodebuild gone
   leftOver: (udid) => new Simctl().terminate(udid, RUNNER_APP),
   rebuild: () => rebuildHint('simulator'),
@@ -321,6 +325,7 @@ export class IosRunnerLauncher {
     );
     closeSync(out);
     child.unref();
+    if (child.pid) void this.transport.watch?.(child.pid, this.udid).catch(() => undefined);
     let exited: number | null | undefined;
     child.once('exit', (code) => (exited = code));
     const s: State = { port, token, sha256: build.sha256, ...(child.pid && { pid: child.pid }) };

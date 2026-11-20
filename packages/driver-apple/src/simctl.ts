@@ -58,18 +58,29 @@ export type Simulator = {
 
 const HOME_SCREEN = 'com.apple.springboard';
 
+/** The Mac's list of processes with parents (`ps -o pid=,ppid=,stat=,command=`), a row each. */
+const rowsOf = (processes: string) =>
+  processes
+    .split('\n')
+    .map((line) => /^\s*(\d+)\s+(\d+)\s+(\S+)\s+(.*)$/.exec(line))
+    .filter((r): r is RegExpExecArray => !!r);
+
+const launchdIn = (rows: RegExpExecArray[], udid: string) =>
+  rows.find((r) => r[4]?.startsWith('launchd_sim ') && r[4].includes(`/Devices/${udid}/`))?.[1];
+
+/** The pid of a simulator's launchd_sim in the Mac's list with parents: none where it is shut down. */
+export function launchdOf(processes: string, udid: string): number | undefined {
+  const pid = launchdIn(rowsOf(processes), udid);
+  return pid === undefined ? undefined : Number(pid);
+}
+
 /**
  * The processes of one simulator in the Mac's list with parents (`ps -o pid=,ppid=,stat=,command=`), as `pidOfApp` reads
  * them: those its `launchd_sim` started. Undefined where none is that simulator's, as one shut down has none.
  */
 export function ofSimulator(processes: string, udid: string): string | undefined {
-  const rows = processes
-    .split('\n')
-    .map((line) => /^\s*(\d+)\s+(\d+)\s+(\S+)\s+(.*)$/.exec(line))
-    .filter((r): r is RegExpExecArray => !!r);
-  const launchd = rows.find(
-    (r) => r[4]?.startsWith('launchd_sim ') && r[4].includes(`/Devices/${udid}/`),
-  )?.[1];
+  const rows = rowsOf(processes);
+  const launchd = launchdIn(rows, udid);
   if (!launchd) return undefined;
   return rows
     .filter((r) => r[2] === launchd)
