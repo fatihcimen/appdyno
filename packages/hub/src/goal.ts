@@ -147,6 +147,8 @@ export async function goalText(ctx: ServerContext, id: string, ask: GoalAsk): Pr
       ...(ask.measure && {
         measure: ask.measure.endsWith('.flow') ? resolve(ask.measure) : ask.measure,
       }),
+      // the baselines this server keeps, which the hub's window holds the goal's runs to: a goal the hub opened takes it here
+      perf: ctx.perfDir,
     },
     { look, fresh: ask.new === true, ...(s.appId && { app: s.appId }) },
   );

@@ -42,6 +42,7 @@ const Open: z.ZodType<OpenPath> = z.object({
   app: z.string().optional(),
   flow: z.string().optional(),
   measure: z.string().optional(),
+  perf: z.string().optional(),
   found: z.object({ pid: z.string().optional(), build: z.string().optional() }).optional(),
   steps: z.record(z.string(), Note),
 });
@@ -193,7 +194,7 @@ async function perfOf(o: OpenPath, measurements: string, perfDir: string) {
   const why: number[] = [];
   let baseline = false;
   for (const k of keys) {
-    baseline ||= runsIn(await loadBaseline(perfDir, k)) >= MIN_BASELINE_RUNS;
+    baseline ||= runsIn(await loadBaseline(o.perf ?? perfDir, k)) >= MIN_BASELINE_RUNS;
     for (const f of await runFiles(measurements, k))
       runs.push(mtime(join(measurements, 'runs', k.app, k.scenario, k.deviceClass, f)) ?? 0);
     const answer = await loadAnswer(measurements, k);

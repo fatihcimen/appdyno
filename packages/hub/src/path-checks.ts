@@ -27,6 +27,11 @@ export type OpenPath = {
   app?: string;
   flow?: string;
   measure?: string;
+  /**
+   * Where the gate keeps the baselines its steps are held to: the folder of the server that took the goal up, as the
+   * hub runs in a folder of its own and reads the goal from there.
+   */
+  perf?: string;
   /** The app as the path found it, where the device was asked: its process, if it ran, and its build. */
   found?: { pid?: string; build?: string };
   steps: Partial<Record<string, StepNote>>;

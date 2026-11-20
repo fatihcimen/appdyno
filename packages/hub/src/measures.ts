@@ -1,6 +1,7 @@
 import { inCall, must, openPath, type Device, type MirrorSession } from '@appdyno/core';
 import { loud, NO_BASELINE, writeDashboard, type Noise, type Outcome } from '@appdyno/perf';
 import { measureHistory, type PastMeasure } from './history.js';
+import { pathOn } from './path-state.js';
 import {
   byPerson,
   CHANGE_HINT,
@@ -157,7 +158,13 @@ export const windowContext = (ctx: ServerContext, device: Device) => {
     [{ list: () => Promise.resolve([]), handles: (s) => s === device.serial, open: () => device }],
     {
       device: device.serial,
-      storage: { measurements: ctx.measurementsDir, perf: ctx.perfDir },
+      storage: {
+        measurements: ctx.measurementsDir,
+        // the gate the window keeps is the open goal's, which an agent's server took up in its own folder
+        get perf() {
+          return pathOn(device.serial)?.perf ?? ctx.perfDir;
+        },
+      },
       tool: WINDOW,
     },
   );

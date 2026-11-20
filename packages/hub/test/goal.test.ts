@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 import type { DeviceProvider } from '@appdyno/core';
@@ -6,7 +6,8 @@ import { DEFAULT_POLICY, ServerContext } from '@appdyno/ops';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { goalPrompts, goalText } from '../src/goal.js';
-import { pathState } from '../src/path-state.js';
+import { windowContext } from '../src/measures.js';
+import { closePath, pathState } from '../src/path-state.js';
 
 const SERIAL = 'emulator-5554';
 let state: string;
@@ -17,13 +18,16 @@ beforeEach(() => {
 });
 afterEach(() => rmSync(state, { recursive: true, force: true }));
 
-const contextOf = (device = new FakeDevice(SERIAL)) => {
+const contextOf = (
+  device = new FakeDevice(SERIAL),
+  options: ConstructorParameters<typeof ServerContext>[2] = {},
+) => {
   const provider: DeviceProvider = {
     list: () => Promise.resolve([{ serial: SERIAL, state: 'device', ready: true }]),
     handles: () => true,
     open: () => device,
   };
-  return new ServerContext(DEFAULT_POLICY, [provider]);
+  return new ServerContext(DEFAULT_POLICY, [provider], options);
 };
 
 describe('a goal for an agent', () => {
@@ -85,6 +89,38 @@ describe('a goal for an agent', () => {
       measure: 'scroll',
     });
     ctx.close();
+  });
+
+  it("holds the hub's window to the baselines of the server that took the goal up, in its own folder", async () => {
+    const device = new FakeDevice(SERIAL);
+    const measurements = join(state, 'measurements');
+    const perf = join(state, 'project/.appdyno/perf');
+    const agent = contextOf(device, { storage: { measurements, perf } });
+    await goalText(agent, 'check_slowdown', { app: 'com.example', measure: 'launch' });
+    // the baseline that server kept for the goal's app and measure, on the one kind of device measured
+    mkdirSync(join(measurements, 'runs/com.example/launch/C'), { recursive: true });
+    mkdirSync(join(perf, 'baselines/com.example/launch'), { recursive: true });
+    const run = { at: '2026-11-20T00:00:00.000Z', samples: [700], build: {}, noise: [] };
+    const metric = { unit: 'ms', better: 'lower', runs: [run, run, run] };
+    writeFileSync(
+      join(perf, 'baselines/com.example/launch/C.json'),
+      JSON.stringify({
+        schema: 1,
+        app: 'com.example',
+        scenario: 'launch',
+        deviceClass: 'C',
+        metrics: { 'launch.ttid_ms': metric },
+      }),
+    );
+    // the hub stands in a folder of its own, as the Mac app does
+    const hub = contextOf(device, { storage: { measurements, perf: join(state, 'hub') } });
+    const s = await pathState(SERIAL, { measurements, perfDir: hub.perfDir });
+    expect(s?.open.perf).toBe(perf);
+    expect(s?.perf?.baseline).toBe(true);
+    expect(windowContext(hub, device).perfDir).toBe(perf);
+    closePath(SERIAL);
+    expect(windowContext(hub, device).perfDir).toBe(join(state, 'hub'));
+    agent.close();
   });
 
   it('takes an app left blank, as a client sends it, for none', async () => {
