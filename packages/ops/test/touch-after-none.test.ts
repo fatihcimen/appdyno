@@ -4,14 +4,14 @@ import { DEFAULT_POLICY, ServerContext } from '../src/index.js';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
 import { linkedClient } from '@appdyno/testing/calls.js';
 
-/** When each touch reached the device, against the first. */
+/** When each touch reached the device, by the clock a wait runs on: the wall clock can be set while one runs. */
 async function connect(platform: 'ios' | 'android' = 'ios') {
   const device = new FakeDevice();
   Object.defineProperty(device, 'platform', { value: platform });
   const at: number[] = [];
   const act = device.act.bind(device);
   Object.assign(device, {
-    act: (...a: Parameters<FakeDevice['act']>) => (at.push(Date.now()), act(...a)),
+    act: (...a: Parameters<FakeDevice['act']>) => (at.push(performance.now()), act(...a)),
   });
   const provider: DeviceProvider = {
     list: () => Promise.resolve([{ serial: device.serial, state: 'device', ready: true }]),
