@@ -1,5 +1,13 @@
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -161,6 +169,33 @@ describe('runs that are already there', () => {
       expect(refused(() => zipRun(run, zip, { without: 'pictures' })).message).toContain(
         'video, logs, trees',
       );
+    });
+
+    it('leave out every link in the folder, to a file or a folder, a page and a flow among them, and say how many', async () => {
+      const elsewhere = join(dir, 'elsewhere');
+      mkdirSync(elsewhere);
+      writeFileSync(join(elsewhere, 'id_rsa'), 'PRIVATE KEY');
+      const run = await part(2, 2);
+      symlinkSync(join(elsewhere, 'id_rsa'), join(run, 'notes.txt'));
+      symlinkSync(elsewhere, join(run, device.serial, 'more'));
+      const packed = zipRun(run, join(dir, 'run.zip'));
+      expect(packed.links).toBe(2);
+      expect(namesIn(packed.file).filter((n) => /notes|more|id_rsa/.test(n))).toEqual([]);
+      const merged = mergeRuns([run], join(dir, 'merged'));
+      expect(merged.links).toBe(2);
+      expect(existsSync(join(dir, 'merged', 'notes.txt'))).toBe(false);
+      expect(existsSync(join(dir, 'merged', device.serial, 'more'))).toBe(false);
+      // a reproduction's page and flow that are links are none of its own: the copy writes its page anew
+      const repro = await part(1, 2);
+      writeFileSync(join(elsewhere, 'page.html'), '<p>PRIVATE KEY</p>');
+      writeFileSync(join(elsewhere, 'repro.flow'), 'app dev.app\ntype "PRIVATE KEY"\n');
+      symlinkSync(join(elsewhere, 'repro.flow'), join(repro, 'repro.flow'));
+      rmSync(join(repro, 'index.html'));
+      symlinkSync(join(elsewhere, 'page.html'), join(repro, 'index.html'));
+      const zip = zipRun(repro, join(dir, 'repro.zip'));
+      expect(zip.links).toBe(2);
+      expect(namesIn(zip.file)).not.toContain('repro.flow');
+      expect(textIn(zip.file, 'index.html')).not.toContain('PRIVATE KEY');
     });
 
     it('count a video the record never named, as a run stopped midway leaves one', async () => {

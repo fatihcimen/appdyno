@@ -9,6 +9,7 @@ export { heldDevices } from './flow/test-held.js';
 export { endVideos, isVideoMode } from './flow/test-video.js';
 export {
   commentRun,
+  linksLine,
   mergeRuns,
   readRun,
   readTimings,
