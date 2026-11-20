@@ -9,7 +9,16 @@ type Node = Tree['nodes'][number];
  * letter, digits on a plane of their own, Done putting the text in the field.
  */
 function watch(start = '') {
-  const s = { field: start, up: false, text: start, caps: start === '', plane: 'letters', taps: 0 };
+  const s = {
+    field: start,
+    up: false,
+    text: start,
+    caps: start === '',
+    plane: 'letters',
+    taps: 0,
+    /** Deletes the keyboard drops, as a loaded simulator did one of five. */
+    lost: 0,
+  };
   const node = (c: string, d: string, i: number, extra: Partial<Node> = {}): Node => ({
     p: 0,
     w: 0,
@@ -58,7 +67,7 @@ function watch(start = '') {
       else if (key === 'shift') s.caps = !s.caps;
       else if (key === 'numbers' || key === 'letters')
         s.plane = key === 'numbers' ? 'digits' : 'letters';
-      else if (key === 'delete') s.text = s.text.slice(0, -1);
+      else if (key === 'delete') s.text = s.lost-- > 0 ? s.text : s.text.slice(0, -1);
       else if (key) {
         s.text += key === 'space' ? ' ' : key;
         if (key !== 'space') s.caps = false;
@@ -76,9 +85,10 @@ describe('typing on a watch', () => {
     expect(r).toMatchObject({ mode: 'keys', verified: true });
   });
 
-  it('takes what the field held away first, where it is replaced', async () => {
+  it('takes what the field held away first, where it is replaced, a lost delete again', async () => {
     const w = watch('old');
     w.s.up = true;
+    w.s.lost = 1;
     expect(await typeOnWatch('new', { replace: true }, w)).toMatchObject({ verified: true });
     expect(w.s.field).toBe('new');
   });

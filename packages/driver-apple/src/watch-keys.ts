@@ -99,14 +99,17 @@ export async function typeOnWatch(
     if (!keyboard) throw new DeviceError('TIMEOUT', "the watch's keyboard did not come up");
   }
   const focusMs = Date.now() - start;
-  if (opts.replace)
-    for (let left = typed(keyboard).length; left > 0; left--) {
-      const del = keyNamed(keyboard, 'delete');
-      if (!del) break;
-      await k.tap(centre(del));
-      await sleep(KEY_GAP_MS);
-      keyboard = (await k.keyboard()) ?? keyboard;
-    }
+  // a delete counts once the keyboard's field shows it went: one of five was lost in 1 of 20 runs, and a letter stayed
+  let left = opts.replace ? (before?.t ?? typed(keyboard)).length : 0;
+  for (let tries = left * 2 + 2; left > 0 && tries > 0; tries--) {
+    const del = keyNamed(keyboard, 'delete');
+    if (!del) break;
+    const held = typed(keyboard);
+    await k.tap(centre(del));
+    await sleep(KEY_GAP_MS);
+    keyboard = (await k.keyboard()) ?? keyboard;
+    if (typed(keyboard) !== held) left--;
+  }
   const was = typed(keyboard);
   // eslint-disable-next-line @typescript-eslint/no-misused-spread -- a key types one code point
   for (const c of [...text]) {
