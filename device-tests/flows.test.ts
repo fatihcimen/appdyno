@@ -291,7 +291,7 @@ for (const { platform, serial, form } of targets)
         await call('check_element', { selector: { text: 'appdyno fixture' } });
 
         const go = await call('run_flow', { action: 'run', file: flow, from: 4 });
-        expect(go.text).toContain('passed: 1 steps');
+        expect(go.text).toContain('passed: 1 step');
         await call('check_element', { selector: { id: 'name_input' }, timeoutMs: 8_000 });
       },
       LONG_MS,

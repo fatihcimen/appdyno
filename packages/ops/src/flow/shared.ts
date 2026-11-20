@@ -113,6 +113,9 @@ export function saveRecording(r: Recording, path: string, overwrite: boolean | u
   return flagged(r.flow());
 }
 
+/** A count of a flow's steps, as an answer says it: `1 step`, `3 steps`. */
+export const stepsOf = (n: number) => `${n} step${n === 1 ? '' : 's'}`;
+
 export const defined = <T extends object>(o: T) =>
   Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined)) as {
     [K in keyof T]: Exclude<T[K], undefined>;

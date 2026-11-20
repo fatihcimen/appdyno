@@ -9,7 +9,7 @@ import { restoreConditions } from '../settings.js';
 import { journeyScenario, journeyText, measureJourney } from './journey.js';
 import { cleanedUp } from './prepare.js';
 import type { FlowRunner } from './runner.js';
-import { cleanupLine, readFlow } from './shared.js';
+import { cleanupLine, readFlow, stepsOf } from './shared.js';
 import { attemptOf, failureOf, leftBy, type Attempt } from './test-attempt.js';
 import { videosOf, type VideoMode } from './test-video.js';
 
@@ -222,8 +222,8 @@ export function fileRunner(
     if (result?.passed)
       log(
         said
-          ? `  FLAKY ${label}: ${said} (${result.steps.length} steps, ${ms} ms)`
-          : `  ok   ${label} (${result.steps.length} steps, ${ms} ms)`,
+          ? `  FLAKY ${label}: ${said} (${stepsOf(result.steps.length)}, ${ms} ms)`
+          : `  ok   ${label} (${stepsOf(result.steps.length)}, ${ms} ms)`,
       );
     else if (busy) log(`  INCONCLUSIVE ${label}: ${busy}; the file was not run`);
     else {

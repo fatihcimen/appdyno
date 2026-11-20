@@ -3,6 +3,7 @@ import { dirname, join, resolve } from 'node:path';
 import { safeName, stateDir } from '@appdyno/core';
 import { z } from 'zod';
 import type { ServerContext } from './context.js';
+import { stepsOf } from './flow/shared.js';
 import { checkApp, NO_APP_HINT, type Policy } from './policy.js';
 import { journaled } from './report-journal.js';
 import { openReports } from './report-state.js';
@@ -145,7 +146,7 @@ async function finishReport(
   const r = await writeReport(ctx, s, open?.dir ?? namedDir(ctx.policy, serial, dir), open?.since);
   if (action === 'stop') openReports.remove(serial);
   const t = [
-    `report: ${r.file} (${r.steps} steps, ${r.measurements} measurements)`,
+    `report: ${r.file} (${stepsOf(r.steps)}, ${r.measurements} measurement${r.measurements === 1 ? '' : 's'})`,
     ...(timeline ? [timeline.text] : []),
   ].join('\n');
   return reply(t, {

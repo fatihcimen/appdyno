@@ -93,8 +93,8 @@ describe('a flow on several held devices at once', () => {
     const r = await call('run_flow', { action: 'run', file: flow(), devices: ['ios', 'android'] });
     expect(r.text.split('\n')).toEqual([
       'passed on 2 devices',
-      'ios (A1): passed: 1 steps',
-      'android (B2): passed: 1 steps',
+      'ios (A1): passed: 1 step',
+      'android (B2): passed: 1 step',
     ]);
     for (const serial of ['A1', 'B2'])
       expect(must(devices.get(serial), serial).calls.some((c) => c.name === 'tree')).toBe(true);
@@ -105,8 +105,8 @@ describe('a flow on several held devices at once', () => {
     const r = await call('run_flow', { action: 'run', file: flow(), devices: ['android', 'C3'] });
     expect(r.text.split('\n')).toEqual([
       'passed on 2 devices',
-      'android (B2): passed: 1 steps',
-      'C3: passed: 1 steps',
+      'android (B2): passed: 1 step',
+      'C3: passed: 1 step',
     ]);
     expect((await call('list_devices', { selected: true })).text).toMatch(/^A1: /);
     expect((await call('list_devices')).text).toMatch(/^C3 .* ← held$/m);
@@ -135,7 +135,7 @@ describe('a flow on several held devices at once', () => {
     const lines = e.message.split('\n');
     expect(lines[0]).toBe('failed on 1 of 2 devices');
     expect(lines[1]).toMatch(/^ios \(A1\): .*home\.flow:2: step 1 failed: /);
-    expect(lines).toContain('android (B2): passed: 1 steps');
+    expect(lines).toContain('android (B2): passed: 1 step');
   });
 
   it('runs nothing where a device is not held, named twice, measured, or not for test or run', async () => {

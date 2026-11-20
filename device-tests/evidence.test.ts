@@ -335,7 +335,7 @@ for (const { platform, serial, provider } of targets)
         expect(faults(open.err)).toBe('');
         const r = await cli(serial, 'record-session', 'report', 'stop');
         expect(faults(r.err)).toBe('');
-        expect(r.out).toContain('1 steps');
+        expect(r.out).toContain('1 step');
         expect(readFileSync(join(folder, 'index.html'), 'utf8')).toMatch(
           /<span class="n">1<\/span>open_link/,
         );

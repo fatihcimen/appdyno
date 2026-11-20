@@ -54,7 +54,7 @@ describe('the steps a replay judges', () => {
   it('counts the elements a selector names, and fails saying how many there are', async () => {
     device.screen = 'login';
     const count = (words: string) => run(context(), `assert role=button text="Add" ${words}`);
-    expect((await count('check=count equals=2')).text).toContain('passed: 1 steps');
+    expect((await count('check=count equals=2')).text).toContain('passed: 1 step');
     await count('check=count min=1 max=2');
     const e = await refusal(count('check=count equals=3 timeoutMs=300'));
     expect(e.code).toBe('CHECK_FAILED');

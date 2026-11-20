@@ -20,6 +20,7 @@ import {
   readFlow,
   saveRecording,
   startRecording,
+  stepsOf,
 } from './shared.js';
 import { inside, writeInside } from '../writes.js';
 import { MOST_HELD } from '../holdings.js';
@@ -79,11 +80,11 @@ function saved(
     notes = saveRecording(held, path, overwrite);
   } catch (e) {
     if (stopped && e instanceof ToolError)
-      e.message += `; the recording stopped, and its ${held.state.steps.length} steps are kept: run_flow save writes them`;
+      e.message += `; the recording stopped, and its ${stepsOf(held.state.steps.length)} are kept: run_flow save writes them`;
     throw e;
   }
   keepRecording(held);
-  const t = `${stopped ? 'stopped, and saved' : 'saved'} ${held.state.steps.length} steps to ${path}`;
+  const t = `${stopped ? 'stopped, and saved' : 'saved'} ${stepsOf(held.state.steps.length)} to ${path}`;
   return reply([t, '', held.text(), ...named, ...notes.map((n) => `look at ${n}`)].join('\n'), {
     done: t,
     steps: held.state.steps.length,
@@ -248,7 +249,7 @@ export function flowOps(ctx: ServerContext, runner: FlowRunner) {
             const notes = flagged(held.flow());
             const t =
               n > 0
-                ? `stopped: ${n} steps, kept until the next record; run_flow save with file writes them`
+                ? `stopped: ${stepsOf(n)}, kept until the next record; run_flow save with file writes them`
                 : 'stopped: nothing was recorded';
             return reply(
               [
@@ -298,13 +299,13 @@ export function flowOps(ctx: ServerContext, runner: FlowRunner) {
               );
             if (left)
               throw new ToolError(
-                `passed: ${result.steps.length} steps\n${left}`,
+                `passed: ${stepsOf(result.steps.length)}\n${left}`,
                 'CHECK_FAILED',
                 'the next run starts from what was left: put that right first',
               );
             const t = runner.linesOf(result).join('\n');
             return reply(
-              journey ? journeyText(journey) : `${t}\npassed: ${result.steps.length} steps`,
+              journey ? journeyText(journey) : `${t}\npassed: ${stepsOf(result.steps.length)}`,
               {
                 done: 'passed',
                 steps: result.steps.length,

@@ -364,7 +364,7 @@ describe('the network probe through its tool and a flow', () => {
     const e = await refusal(callerOf(ctx)('run_flow', { action: 'run', file }));
     expect(e.code).toBe('CHECK_FAILED');
     expect(e.message).toBe(
-      'passed: 1 steps\ntake out its mock rules failed: the probe still answers by the rules it had: EACCES: control.json',
+      'passed: 1 step\ntake out its mock rules failed: the probe still answers by the rules it had: EACCES: control.json',
     );
   });
 

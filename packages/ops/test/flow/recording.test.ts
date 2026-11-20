@@ -581,7 +581,7 @@ assert id=result check=text equals="Gönderildi"
       const stop = await call('run_flow', { action: 'stop' });
       expect(stop.text).toContain('\nlaunch !running\n');
       expect(stop.text).toMatch(
-        /^stopped: 1 steps, kept until the next record; run_flow save with file writes them\n/,
+        /^stopped: 1 step, kept until the next record; run_flow save with file writes them\n/,
       );
       expect(stop.data.flagged).toEqual([
         expect.stringMatching(
@@ -602,18 +602,18 @@ assert id=result check=text equals="Gönderildi"
           .code,
       ).toBe('INVALID_ARGUMENT');
       const stop = await call('run_flow', { action: 'stop', file });
-      expect(stop.text).toMatch(new RegExp(`^stopped, and saved 1 steps to ${file}\n`));
+      expect(stop.text).toMatch(new RegExp(`^stopped, and saved 1 step to ${file}\n`));
       expect(readFileSync(file, 'utf8')).toContain('tap ');
       // a file there already: stopped all the same, and what it held is still to save
       await call('run_flow', { action: 'record' });
       await call('press_key', { key: 'back' });
       const there = await refusal(call('run_flow', { action: 'stop', file }));
       expect(there.message).toMatch(
-        /exists: overwrite true replaces it; the recording stopped, and its 1 steps are kept: run_flow save writes them$/,
+        /exists: overwrite true replaces it; the recording stopped, and its 1 step are kept: run_flow save writes them$/,
       );
       expect(
         (await call('run_flow', { action: 'save', file: join(dir, 'state', 'again.flow') })).text,
-      ).toMatch(/^saved 1 steps/);
+      ).toMatch(/^saved 1 step/);
     });
 
     it('launches a replay as the recording did: in its language, with the arguments and environment it names', async () => {

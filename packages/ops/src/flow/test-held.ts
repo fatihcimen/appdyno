@@ -5,7 +5,7 @@ import type { ErrorCode } from '@appdyno/protocol';
 import type { ServerContext } from '../context.js';
 import { refused, reply, ToolError } from '../tool.js';
 import type { FlowRunner, ReplayOptions } from './runner.js';
-import { readFlow } from './shared.js';
+import { readFlow, stepsOf } from './shared.js';
 import { under } from './test-lanes.js';
 import { contentsOf } from './test-record.js';
 import { checkTest, endOf, recordOf, runTests, type TestOptions } from './test-run.js';
@@ -140,7 +140,7 @@ export async function replayHeld(
       const line = [`${name}: ${runner.failureText(file, r.failure)}`, ...left].join('\n');
       return { line, refusal: new ToolError(line, (code ?? 'NOT_FOUND') as ErrorCode, hint) };
     }
-    const line = [`${name}: passed: ${String(r.steps.length)} steps`, ...left].join('\n');
+    const line = [`${name}: passed: ${stepsOf(r.steps.length)}`, ...left].join('\n');
     const hint = 'the next run starts from what was left: put that right first';
     return left.length > 0
       ? { line, refusal: new ToolError(line, 'CHECK_FAILED', hint) }
