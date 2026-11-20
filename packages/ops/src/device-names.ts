@@ -53,9 +53,12 @@ export function checkVirtual(ctx: ServerContext, x: Virtual) {
     );
 }
 
-export async function namedVirtual(ctx: ServerContext, id: string) {
+/** The one virtual device named `id`; with `platform`, of it where one of another platform has the name too. */
+export async function namedVirtual(ctx: ServerContext, id: string, platform?: string) {
   const all = await virtuals(ctx);
-  const hits = all.filter((x) => namesOf(x).includes(id));
+  const named = all.filter((x) => namesOf(x).includes(id));
+  const theirs = named.filter((x) => x.on.platform === platform);
+  const hits = theirs.length > 0 ? theirs : named;
   const [only, other] = hits;
   if (only && !other) return only;
   throw new ToolError(

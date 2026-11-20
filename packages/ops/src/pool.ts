@@ -46,14 +46,14 @@ const ordinal = (n: number) => {
   return `${n}${(!teen && ['th', 'st', 'nd', 'rd'][n % 10]) || 'th'}`;
 };
 
-/** Who holds each of these, as a waiter's line names them. */
-const heldIn = (devices: Pick<PoolDevice, 'serial' | 'name'>[]) =>
-  devices
-    .flatMap((d) => {
-      const h = holder(d.serial);
-      return h ? [`${d.name} by pid ${h.pid} (${h.tool}) since ${h.since}${lastCallText(h)}`] : [];
-    })
-    .join(', ') || 'none';
+/** Who holds each of these, as a waiter's line names them; with `calls`, when each last called. */
+const heldIn = (devices: Pick<PoolDevice, 'serial' | 'name'>[], calls: boolean) =>
+  devices.flatMap((d) => {
+    const h = holder(d.serial);
+    return h
+      ? [`${d.name} by pid ${h.pid} (${h.tool}) since ${h.since}${calls ? lastCallText(h) : ''}`]
+      : [];
+  });
 
 /**
  * `take` tried in line for `asked`: a waiter takes a device only once it is first among the live ones, so one that came
@@ -64,7 +64,7 @@ async function inLine(
   asked: string,
   w: Waiter,
   take: () => Promise<Up | undefined>,
-  holders: () => string,
+  holders: (calls: boolean) => string[],
 ) {
   const began = Date.now();
   const place = joinLine(asked, w.tool);
@@ -78,10 +78,18 @@ async function inLine(
       // a boot is no wait in line
       if (got) return { ...got, queuedMs: Date.now() - began - (got.bootMs ?? 0) };
       const [at, of] = ahead < 0 ? [line.length + 1, line.length + 1] : [ahead + 1, line.length];
-      const now = `queued: ${ordinal(at)} of ${of} for ${asked}; held: ${holders()}`;
+      // with none held, one behind another waits for the one ahead to take its device
+      const none = at > 1 ? 'none yet, as the one ahead takes a device' : 'none';
+      const lineOf = (calls: boolean) =>
+        `queued: ${ordinal(at)} of ${of} for ${asked}; held: ${holders(calls).join(', ') || none}`;
       if (Date.now() - began >= w.waitMs)
-        throw new ToolError(now, 'DEVICE_CLAIMED', 'ask again, or name a device');
-      if (now !== said) w.say((said = now));
+        throw new ToolError(lineOf(true), 'DEVICE_CLAIMED', 'ask again, or name a device');
+      // said again where its place or a holder changed: a holder's last call ages each second
+      const now = lineOf(false);
+      if (now !== said) {
+        said = now;
+        w.say(lineOf(true));
+      }
       await pause(LOOK_MS);
     }
   } finally {
@@ -105,7 +113,8 @@ export async function claimNamed(serial: string, w: Waiter): Promise<number | un
     return undefined;
   }
   const take = () => claim(serial, w.tool, w.how).then(() => ({ serial }), unlessHeld);
-  return (await inLine(serial, w, take, () => heldIn([{ serial, name: serial }]))).queuedMs;
+  return (await inLine(serial, w, take, (calls) => heldIn([{ serial, name: serial }], calls)))
+    .queuedMs;
 }
 
 /**
@@ -146,7 +155,7 @@ export async function leasePool(ctx: ServerContext, asked: string, w: Waiter) {
     // none booted is free: a stopped one booted, or within --pool-max one made, as another process may be doing
     return another(ctx, now, up, w).catch(unlessHeld);
   };
-  return inLine(asked, w, take, () => heldIn(ours()));
+  return inLine(asked, w, take, (calls) => heldIn(ours(), calls));
 }
 
 /** The waiters for a pool device of `platform`: those for its platform's name and for any device of the pool. */

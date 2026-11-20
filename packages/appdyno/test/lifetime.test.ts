@@ -1,10 +1,10 @@
 import { PassThrough } from 'node:stream';
 import type { DeviceProvider, DeviceSettings, SettingName, VirtualDevices } from '@appdyno/core';
-import { conditions, DEFAULT_POLICY, ServerContext } from '@appdyno/ops';
+import { conditions, DEFAULT_POLICY, PUT_BACK_TOOL, ServerContext } from '@appdyno/ops';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
 import { callerOf } from '@appdyno/testing/calls.js';
-import { endWithClient, putBackAfter } from '../src/lifetime.js';
+import { endWithClient, holdName, putBackAfter } from '../src/lifetime.js';
 
 const providerOf = (device: FakeDevice): DeviceProvider => ({
   list: () => Promise.resolve([{ serial: device.serial, state: 'device', ready: true }]),
@@ -186,5 +186,21 @@ describe('the end of the server', () => {
     expect(s.exit).toHaveBeenCalledWith(0);
     expect(s.log).toHaveBeenCalledWith({ conditionNotRestored: 'timed out' });
     drain();
+  });
+});
+
+describe('the name a process holds its devices by', () => {
+  it("is a person's command's own, so that one waiting in line knows a lane from a server", () => {
+    const own = { own: process.env };
+    expect(['test', 'measure', 'pool'].map((c) => holdName(c, own))).toEqual([
+      'appdyno test',
+      'appdyno measure',
+      'appdyno pool',
+    ]);
+    expect(holdName(undefined, own)).toBe('appdyno cli');
+    expect(holdName('mcp', {})).toBe('appdyno mcp');
+    // a put-back's, which a server started meanwhile waits out, and a command's that keeps its session
+    expect(holdName('mcp', { putBack: '7' })).toBe(PUT_BACK_TOOL);
+    expect(holdName('tap-screen', { remember: '/tmp/session.json', own })).toBe('appdyno cli');
   });
 });

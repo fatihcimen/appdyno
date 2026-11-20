@@ -120,7 +120,7 @@ const noMaker = (platform: Platform) =>
   );
 
 async function baseOf(ctx: ServerContext, platform: Platform, from: string) {
-  const x = await namedVirtual(ctx, from);
+  const x = await namedVirtual(ctx, from, platform);
   const same = x.on.platform === platform;
   if (!same) throw new ToolError(`${x.d.name} is no ${platform} device`, 'INVALID_ARGUMENT');
   if (x.d.state !== 'stopped')

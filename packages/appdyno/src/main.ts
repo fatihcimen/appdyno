@@ -31,10 +31,9 @@ import {
   OWN_WAIT_MS,
   renamedHint,
   survey,
-  PUT_BACK_TOOL,
 } from '@appdyno/ops';
 import { hubPool, runHub, runMirrors } from '@appdyno/hub';
-import { endWithHub, PUT_BACK_AFTER } from './lifetime.js';
+import { endWithHub, holdName, PUT_BACK_AFTER } from './lifetime.js';
 import { alertOf } from './alert.js';
 import { benchmark, appdynoDriver, table, type BenchResult } from './bench.js';
 import { hubServices } from './hub-services.js';
@@ -126,15 +125,7 @@ function contextFrom(
       ...(wait !== undefined && { waitMs: wait * 1_000 }),
       // a person's own command: no client's short call to keep to, and a wait said where they read
       ...(flowEnv && { defaultWaitMs: OWN_WAIT_MS, say: err }),
-      // a put-back's hold is one a server started meanwhile waits out; a person's own command holds by its name, as
-      // `appdyno test`, so that one waiting in line knows a lane from a server
-      tool: remember
-        ? 'appdyno cli'
-        : values[PUT_BACK_AFTER]
-          ? PUT_BACK_TOOL
-          : flowEnv
-            ? `appdyno ${command ?? 'cli'}`
-            : 'appdyno mcp',
+      tool: holdName(command, { remember, putBack: values[PUT_BACK_AFTER], own: flowEnv }),
       // a silent server sounds nowhere: a window that shows its request is told so
       person: {
         ...(alertPerson ? { alertPerson } : { silent: true }),

@@ -243,6 +243,19 @@ describe('pool up', () => {
     expect(poolDevices()).toEqual([]);
   });
 
+  it('copies the device of the platform asked for, where a simulator and an AVD share its name', async () => {
+    const { ctx } = server();
+    sims.set(udid(99), { name: 'Pixel_9', state: 'stopped' });
+    expect(await poolUp(ctx, { android: { n: 1, from: 'Pixel_9' } }, false)).toEqual([
+      expect.stringMatching(/^made emulator-5560 from Pixel_9/),
+      'android: 1 up',
+    ]);
+    // and refused, by its name, where it names none of that platform
+    await expect(poolUp(ctx, { android: { n: 2, from: BASE } }, false)).rejects.toThrow(
+      'iPhone 17 (iOS 27.2) is no android device',
+    );
+  });
+
   it("makes an AVD's instances that keep nothing, which down forgets", async () => {
     const { ctx } = server();
     expect(await poolUp(ctx, { android: { n: 2, from: 'Pixel_9' } }, false)).toEqual([

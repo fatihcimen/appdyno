@@ -1,6 +1,23 @@
 import { spawn } from 'node:child_process';
 import { processAlive, sleep } from '@appdyno/core';
-import { deviceNamed, type ServerContext } from '@appdyno/ops';
+import { deviceNamed, PUT_BACK_TOOL, type ServerContext } from '@appdyno/ops';
+
+/**
+ * The name a process holds its devices by, as a waiter's line, pool status and a refusal say it: a command's that keeps
+ * its session for the next; a put-back's, which a server started meanwhile waits out; a person's `own` command by its
+ * name, as `appdyno test`, so that one waiting in line knows a lane from a server; else a server's.
+ */
+export const holdName = (
+  command: string | undefined,
+  o: { remember?: string | undefined; putBack?: unknown; own?: unknown },
+) =>
+  o.remember
+    ? 'appdyno cli'
+    : o.putBack
+      ? PUT_BACK_TOOL
+      : o.own
+        ? `appdyno ${command ?? 'cli'}`
+        : 'appdyno mcp';
 
 /** How long putting a session's conditions back may hold up the end of the server. */
 const END_MS = 20_000;

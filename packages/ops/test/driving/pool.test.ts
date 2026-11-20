@@ -2,7 +2,7 @@ import { execFileSync, spawn, type ChildProcess } from 'node:child_process';
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { must, poolFile, type DeviceProvider } from '@appdyno/core';
 import { calledOn } from '../../src/claims.js';
 import { DEFAULT_POLICY, holder, ServerContext, type Policy } from '../../src/index.js';
@@ -184,6 +184,54 @@ describe('a pool name', () => {
     );
     expect(late.text).toContain(`pool-b by pid ${process.pid} (appdyno mcp)`);
     expect(late.text).toContain('ask again, or name a device');
+  });
+
+  it('says its line again only when its place or who holds what changes, not as a holder calls', async () => {
+    const a = server();
+    expect([await a.ctx.lease('pool:android'), await a.ctx.lease('pool:android')].sort()).toEqual([
+      'emulator-5560',
+      'emulator-5562',
+    ]);
+    // a holder's last call grows older each second, and is said once, as the line is
+    calledOn('emulator-5560');
+    const said: string[] = [];
+    const late = await server({ said, waitMs: 2_600 }).call('use_device', {
+      device: 'pool:android',
+    });
+    expect(late.data.code).toBe('DEVICE_CLAIMED');
+    expect(said).toHaveLength(1);
+    expect(said[0]).toMatch(
+      /pool-a by pid \d+ \(appdyno mcp\) since \S+, its last call \d+ seconds? ago/,
+    );
+  });
+
+  it('says a waiter behind one taking a device waits for it, where none is held yet', async () => {
+    // the first in line is slow to list the devices, as a boot is: the second waits behind it, with nothing held
+    let slow = true;
+    const list = provider.list.bind(provider);
+    const slowed = vi.spyOn(provider, 'list').mockImplementation(async () => {
+      if (slow) await new Promise((r) => setTimeout(r, 1_200));
+      return list();
+    });
+    try {
+      const one = server({ waitMs: 20_000 });
+      const first = one.call('use_device', { device: 'pool:android' });
+      await new Promise((r) => setTimeout(r, 300));
+      const said: string[] = [];
+      const second = server({ said, waitMs: 20_000 }).call('use_device', {
+        device: 'pool:android',
+      });
+      await until(() => said.length > 0);
+      slow = false;
+      // both leased before a word is judged, as a lease left waiting would hold the next test up
+      const got = await Promise.all([first, second]);
+      expect(got.map((r) => r.data.serial).sort()).toEqual(['emulator-5560', 'emulator-5562']);
+      expect(said[0]).toBe(
+        'queued: 2nd of 2 for pool:android; held: none yet, as the one ahead takes a device',
+      );
+    } finally {
+      slowed.mockRestore();
+    }
   });
 
   it('is refused at once with no pool, with none of it booted, with share, and off the allow list, --locked or not', async () => {
