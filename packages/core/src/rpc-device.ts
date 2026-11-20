@@ -194,6 +194,7 @@ export abstract class RpcDevice extends DeviceActions {
     timeoutMs: number,
     closes = this.closes,
   ) {
+    await this.beforeCall(method, params);
     let rpc: RpcClient | undefined;
     try {
       if (closes !== this.closes) throw closedHere();
@@ -249,6 +250,11 @@ export abstract class RpcDevice extends DeviceActions {
 
   private connectionLost(e: unknown, had: RpcClient | undefined) {
     return !!had && e instanceof DeviceError && e.code === 'AGENT_UNAVAILABLE';
+  }
+
+  /** What a platform checks of a call before it goes, and may refuse: nothing here. */
+  protected beforeCall(_method: Method, _params: unknown): Promise<void> {
+    return Promise.resolve();
   }
 
   /** The screen with stable refs. */
