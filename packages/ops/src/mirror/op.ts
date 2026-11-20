@@ -60,13 +60,14 @@ function lastWord(serial: string): string {
 /**
  * A window of the device's own, as a person opens one, its input waiting for a person's click: once it is past
  * connecting, as a word told before then would reach no window. Refused where no window can start, as on a Mac with no
- * screen to open one on.
+ * screen to open one on; `TIMEOUT` past `withinMs`, the window going on opening.
  */
 export async function openWindow(
   ctx: ServerContext,
   serial: string,
   quality = 'auto',
   wifi = false,
+  withinMs = OPEN_MS,
 ) {
   if (!hostCan('window')) throw new ToolError(needsMac('window'), 'UNSUPPORTED');
   const command = ctx.options.mirrorCommand;
@@ -99,7 +100,7 @@ export async function openWindow(
   child.on('exit', () => (ended = true));
   child.on('error', () => (ended = true));
   reportProgress(`opening a window on ${serial}`);
-  const end = Date.now() + OPEN_MS;
+  const end = Date.now() + Math.min(OPEN_MS, withinMs);
   while (Date.now() < end && !ended) {
     const f = liveMirror(serial);
     if (f && f.status.state !== 'connecting') {

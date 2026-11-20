@@ -1,4 +1,4 @@
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { InMemoryTransport, Client } from '@modelcontextprotocol/client';
 import { must, stateDir, startOf, type Approval } from '@appdyno/core';
@@ -16,7 +16,7 @@ import {
   ServerContext,
   writeMirrorFile,
 } from '../src/index.js';
-import { APPROVAL_MS } from '../src/mirror/approval-window.js';
+import { APPROVAL_MS, CALL_MS } from '../src/mirror/approval-window.js';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
 import { checkedOps, linkedClient, REVISIONS } from '@appdyno/testing/calls.js';
 import { fakeTimed } from '@appdyno/testing/fake-time.js';
@@ -138,6 +138,23 @@ describe.each(REVISIONS)('the Mac app asks where the client cannot, on %s', (rev
     expect(done).toEqual([]);
   });
 
+  it("answers the client within its request's time: a question unanswered there stands, and the call made again takes its answer", async () => {
+    const { ctx, done, serial } = onDevice();
+    const client = await linkedClient(ctx, undefined, undefined, revision, askInApp(ctx, 300));
+    await withWindow(serial, async () => {
+      const first = await call(client, 'manage_app', { action: 'clear' });
+      expect(first.code).toBe('PERMISSION_REQUIRED');
+      expect(first.text).toMatch(
+        /^PERMISSION_REQUIRED: manage_app clear on Fake Phone \(asked\) waits for the person in appdyno's window, where its question stands 1\d\d s more: nothing was done yet\nhint: once they answer it there, make this call again, which takes that answer; or a person allows it ahead/,
+      );
+      const q = must(approvalQuestion(serial), 'the question');
+      approvalAnswer(serial, q.id, true);
+      expect((await call(client, 'manage_app', { action: 'clear' })).error).toBe(false);
+    });
+    expect(done).toEqual(['clear']);
+    expect(approvalQuestion(serial)).toBeUndefined();
+  });
+
   it('with no window and none to open, refuses as before and tells the person once', async () => {
     const { ctx, done, alert, serial } = onDevice();
     const client = await linkedClient(ctx, undefined, undefined, revision, askInApp(ctx));
@@ -185,6 +202,28 @@ describe("the app's question", () => {
         await expect(said).resolves.toBe(false);
         expect(Date.now() - from).toBeLessThanOrEqual(APPROVAL_MS / 2 + 1_000);
         expect(approvalQuestion(serial)).toBeUndefined();
+      });
+    }),
+  );
+
+  it(
+    'stands for its own 120 s past the call that asked, then is shown no more and is asked anew',
+    fakeTimed(async () => {
+      const { ctx, serial } = onDevice();
+      await withWindow(serial, async () => {
+        const from = Date.now();
+        await expect(askInApp(ctx, CALL_MS)('q', about(serial))).rejects.toMatchObject({
+          code: 'PERMISSION_REQUIRED',
+        });
+        expect(Date.now() - from).toBeLessThan(60_000);
+        const { id } = must(approvalQuestion(serial), 'the question');
+        await vi.advanceTimersByTimeAsync(APPROVAL_MS - CALL_MS);
+        expect(approvalQuestion(serial)).toBeUndefined();
+        const again = askInApp(ctx, CALL_MS)('q', about(serial));
+        const q = await standing(serial);
+        expect(q.id).not.toBe(id);
+        approvalAnswer(serial, q.id, false);
+        await expect(again).resolves.toBe(false);
       });
     }),
   );
@@ -248,6 +287,23 @@ describe('with no window open', () => {
     } finally {
       process.kill(window.pid, 'SIGTERM');
     }
+  });
+
+  it('opens none on a server run --silent: refused at once, saying how a person is asked', async () => {
+    const script = join(stateDir(), 'parent.cjs');
+    writeFileSync(script, PARENT);
+    const { ctx, alert, serial } = onDevice(vi.fn(), [process.execPath, script], 'unopened');
+    Object.assign(ctx.person, { silent: true });
+    await expect(askInApp(ctx)('q', about(serial))).rejects.toMatchObject({
+      code: 'PERMISSION_REQUIRED',
+      message:
+        'manage_app clear asks the person first, and this server, run --silent, opens no window to ask in: nothing was done',
+      hint: "a window a person opens on the device asks there (show_mirror open, or appdyno's hub)",
+    });
+    expect(existsSync(mirrorLog(serial))).toBe(false);
+    expect(liveMirror(serial)).toBeUndefined();
+    expect(alert).not.toHaveBeenCalled();
+    expect(approvalQuestion(serial)).toBeUndefined();
   });
 
   it('where none can start, as on a Mac with no screen, refuses with its last word and one notification', async () => {

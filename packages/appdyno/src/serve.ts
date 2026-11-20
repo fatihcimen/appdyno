@@ -8,6 +8,7 @@ import { goalPrompts } from '@appdyno/hub';
 import { createServer, listenOn, serveHttp } from '@appdyno/mcp';
 import {
   askInApp,
+  CALL_MS,
   DEFAULT_POLICY,
   inToolsets,
   opsFor,
@@ -229,7 +230,9 @@ export async function serveCommand(
     // either revision, as the client's first message says
     const ops = inToolsets(opsFor(ctx), listed);
     // the person who started the client is at this Mac: where it cannot ask, the app's own window does
-    serveStdio(() => createServer(ops, log, undefined, askInApp(ctx), goalsOf(ctx, listed)));
+    serveStdio(() =>
+      createServer(ops, log, undefined, askInApp(ctx, CALL_MS), goalsOf(ctx, listed)),
+    );
     return;
   }
   const listen = listenOn(values.http);

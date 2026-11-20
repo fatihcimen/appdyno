@@ -234,10 +234,10 @@ async function askAbout(
   // a prompt closed, or one that never came back, is no yes: and a client may answer one itself, with no person shown it
   const about = { serial, device, name, doing, lost };
   const said = await ask(`${doing} on ${device}? ${lost}.`, about).catch((e: unknown) => {
-    // the app's own window, where it could not open
-    if (e instanceof ToolError)
-      throw cannot(`, nor could appdyno's window on this Mac (${e.message})`);
-    return false;
+    if (!(e instanceof ToolError)) return false;
+    // the app's own window: one that says what to do, as its question stands, is said so; else it could not open
+    if (e.hint) throw new ToolError(e.message, e.code, `${e.hint}; or ${ahead}`);
+    throw cannot(`, nor could appdyno's window on this Mac (${e.message})`);
   });
   if (!said)
     throw new ToolError(
