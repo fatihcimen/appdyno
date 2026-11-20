@@ -2,6 +2,7 @@ import { Duplex, PassThrough } from 'node:stream';
 import { RpcClient, sleep, TIMEOUTS, type TreeOptions } from '@appdyno/core';
 import {
   DeviceError,
+  LOCKED_HINT,
   encodeBinary,
   encodeJson,
   FRAME_JSON,
@@ -158,7 +159,7 @@ export class IosBarePhone extends IosPhoneDevice {
       throw new DeviceError(
         'DEVICE_LOCKED',
         `${this.serial} is locked behind its passcode`,
-        'unlock it by hand: no tool can answer a passcode',
+        LOCKED_HINT,
       );
     this.link?.freshInput();
     await this.key('home', { settle: false });

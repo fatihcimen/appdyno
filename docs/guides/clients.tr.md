@@ -514,7 +514,7 @@ Yapay Zekâ İstemcileri'ndeki Ekle ve Güncelle bunu Dock'tan açılan bir iste
 | `more than one device this server may drive`              | istemcinize hangi cihazı kullanacağını söyleyin ya da girdiye `--device` ekleyin                                                         |
 | `is held by pid ...`                                      | o cihazı başka bir program kullanıyor. Durdurun ya da `--share` kullanın                                                                 |
 | `no signing for the iPhone runner`                        | bkz. [iPhone veya simulator](#iphone-veya-simulator)                                                                                     |
-| `DEVICE_LOCKED`                                           | telefonun kilidini açın                                                                                                                  |
+| `DEVICE_LOCKED`                                           | kişiden telefonun kilidini açmasını isteyin. Parolasını asla sormayın ve yazmayın                                                        |
 | iOS'ta ilk çağrı hata veriyor ya da zaman aşımına uğruyor | runner hâlâ derleniyor, istemci vazgeçti: `appdyno ios build` çalıştırıp yeniden deneyin                                                 |
 | Codex'te çağrı 60 saniyede kesiliyor                      | [girdiye](#codex-ve-chatgpt-masaüstü-uygulaması) `tool_timeout_sec` ekleyin                                                              |
 | ChatGPT'de çağrı 120 saniyede kesiliyor                   | Secure MCP Tunnel'ın sınırı, artırılamaz: daha kısa bir işlem seçin ya da masaüstü uygulamasını kullanın                                 |

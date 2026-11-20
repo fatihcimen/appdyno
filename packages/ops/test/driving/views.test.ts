@@ -1,5 +1,5 @@
 import { NoViewProbe, type ViewTree } from '@appdyno/core';
-import { DeviceError } from '@appdyno/protocol';
+import { DeviceError, LOCKED_HINT } from '@appdyno/protocol';
 import { describe, expect, it } from 'vitest';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
 import { connect } from './shared.js';
@@ -122,12 +122,12 @@ describe('the native views of a screen', () => {
     const locked = new DeviceError(
       'DEVICE_LOCKED',
       'emulator-5554 is locked behind its PIN, pattern or password',
-      'unlock it by hand: no tool can answer it',
+      LOCKED_HINT,
     );
     reading(() => Promise.reject(locked));
     asked.length = 0;
     expect((await call('read_screen', { views: true })).text).toBe(
-      'DEVICE_LOCKED: emulator-5554 is locked behind its PIN, pattern or password\nhint: unlock it by hand: no tool can answer it',
+      `DEVICE_LOCKED: emulator-5554 is locked behind its PIN, pattern or password\nhint: ${LOCKED_HINT}`,
     );
     expect(asked).toEqual(['screen']);
     // any other read that fails leaves the views to answer, as under a sheet of the system's that gives no window

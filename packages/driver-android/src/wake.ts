@@ -1,5 +1,5 @@
 import { sleep } from '@appdyno/core';
-import { DeviceError } from '@appdyno/protocol';
+import { DeviceError, LOCKED_HINT } from '@appdyno/protocol';
 import { FOCUS_READ, KEYGUARD_READ } from './window-dump.js';
 
 /** How long a phone just woken gets for its focus to hold, and how long it must hold. */
@@ -76,7 +76,7 @@ export const lockedError = (serial: string) =>
   new DeviceError(
     'DEVICE_LOCKED',
     `${serial} is locked behind its PIN, pattern or password`,
-    'unlock it by hand: no tool can answer it',
+    LOCKED_HINT,
   );
 
 /** The window that has the focus; none between windows and on a dark screen. */

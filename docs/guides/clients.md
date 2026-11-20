@@ -514,7 +514,7 @@ Add and Update in AI Clients do this for a client opened from the Dock, from the
 | `more than one device this server may drive`  | ask your client to use the device you mean, or add `--device` to the entry                                                  |
 | `is held by pid ...`                          | another program drives that device. Stop it, or use `--share`                                                               |
 | `no signing for the iPhone runner`            | see [An iPhone or a simulator](#an-iphone-or-a-simulator)                                                                   |
-| `DEVICE_LOCKED`                               | unlock the phone                                                                                                            |
+| `DEVICE_LOCKED`                               | ask the person to unlock the phone. Never ask for or type its passcode                                                      |
 | a first call on iOS fails or times out        | the runner is still building and the client gave up: run `appdyno ios build`, then try again                                |
 | a call stops at 60 seconds in Codex           | add `tool_timeout_sec` [to its entry](#codex-and-the-chatgpt-desktop-app)                                                   |
 | a call stops at 120 seconds in ChatGPT        | the Secure MCP Tunnel's limit. It cannot be raised: use something shorter, or the desktop app                               |

@@ -6,7 +6,7 @@ import type { PhoneBuild } from './phone-apns.js';
 import { existsSync, statSync } from 'node:fs';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { DeviceError, type Point, type Tree } from '@appdyno/protocol';
+import { DeviceError, LOCKED_HINT, type Point, type Tree } from '@appdyno/protocol';
 import {
   sleep,
   stateDir,
@@ -51,7 +51,6 @@ const TEXT_FIELDS = new Set(['TextField', 'SecureTextField', 'TextView', 'Search
 
 /** What the phone's lock screen shows, in any language. */
 const LOCK_SCREEN = 'lockscreen-date-view';
-const UNLOCK = 'unlock it by hand: no tool can answer a passcode';
 const LOCK_PRESSES = 3;
 const LOCK_GOES_MS = 1_500;
 
@@ -248,7 +247,7 @@ export class IosPhoneDevice extends IosDevice {
       throw new DeviceError(
         'DEVICE_LOCKED',
         `${this.serial} is locked behind its passcode`,
-        UNLOCK,
+        LOCKED_HINT,
       );
     // on a dark screen the first press only wakes it, with the lock screen still up; a launch does that as well
     for (let press = 0; press < LOCK_PRESSES; press++) {
@@ -258,7 +257,7 @@ export class IosPhoneDevice extends IosDevice {
       const after = await super.tree(opts);
       if (!onLock(after)) return after;
     }
-    throw new DeviceError('DEVICE_LOCKED', `${this.serial} stays on its lock screen`, UNLOCK);
+    throw new DeviceError('DEVICE_LOCKED', `${this.serial} stays on its lock screen`, LOCKED_HINT);
   }
 
   /** A phone takes a mirror's input only while a stream runs: by the runner. */

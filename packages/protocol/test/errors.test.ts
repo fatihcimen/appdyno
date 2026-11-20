@@ -1,5 +1,14 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { DeviceError, ERROR_CODES, ERROR_TRAITS, codeOfRpc, rpcCode } from '../src/errors.js';
+import {
+  DeviceError,
+  ERROR_CODES,
+  ERROR_TRAITS,
+  LOCKED_HINT,
+  codeOfRpc,
+  rpcCode,
+} from '../src/errors.js';
 
 describe('error codes', () => {
   it('maps every code to a JSON-RPC number and back', () => {
@@ -35,5 +44,21 @@ describe('error codes', () => {
       'AGENT_UNAVAILABLE',
       'INTERNAL',
     ]);
+  });
+  it('has every locked phone opened by its person, with nothing offered that would type its secret', () => {
+    expect(LOCKED_HINT).toMatch(/^ask the person to unlock the phone\b/);
+    const packages = join(import.meta.dirname, '../..');
+    const raised = readdirSync(packages, { recursive: true })
+      .map(String)
+      .filter((f) => /^[\w-]+\/src\/.*\.ts$/.test(f))
+      .flatMap((f) =>
+        [
+          ...readFileSync(join(packages, f), 'utf8').matchAll(
+            /DeviceError\(\s*'DEVICE_LOCKED',[^;]*;/g,
+          ),
+        ].map(([call]) => [f, call] as const),
+      );
+    expect(raised.length).toBeGreaterThanOrEqual(4);
+    for (const [file, call] of raised) expect(call, file).toContain('LOCKED_HINT');
   });
 });

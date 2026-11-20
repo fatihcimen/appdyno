@@ -100,6 +100,10 @@ const BY_NUMBER = new Map(Object.entries(RPC_CODES).map(([code, n]) => [n, code 
 export const rpcCode = (code: ErrorCode) => RPC_CODES[code];
 export const codeOfRpc = (n: number): ErrorCode => BY_NUMBER.get(n) ?? 'INTERNAL';
 
+/** What every `DEVICE_LOCKED` tells its caller: only the person opens the phone, and nobody types its secret for them. */
+export const LOCKED_HINT =
+  'ask the person to unlock the phone, then try again: never ask for its passcode, PIN or pattern, nor type one';
+
 export class DeviceError extends Error {
   readonly retryable: boolean;
   /** The action it failed on had left for the device, which may have done it: the read after a touch can fail too. */
