@@ -129,11 +129,11 @@ assert id=result check=text equals="Gönderildi"
       expect(device.screen).toBe('form');
     });
 
-    it('stops at a wait that ran out, with the nearest candidates', async () => {
+    it('stops at a wait that ran out, naming what it waited for, with the nearest candidates', async () => {
       const file = flowFile('app dev.app\nwait_for text="Forn" timeoutMs=300\n');
       const e = await refusal(callerOf(context())('run_flow', { action: 'run', file }));
       expect(e.code).toBe('TIMEOUT');
-      expect(e.message).toContain('not shown after 300 ms; nearest: ');
+      expect(e.message).toContain('text="Forn" not shown after 300 ms; nearest: ');
     });
 
     it('says first that a sheet over the app stands between a wait and its element', async () => {
@@ -146,7 +146,7 @@ assert id=result check=text equals="Gönderildi"
       const file = flowFile('app dev.appdyno.fixture\nwait_for id="next_button" timeoutMs=300\n');
       const e = await refusal(callerOf(context())('run_flow', { action: 'run', file }));
       expect(e.message).toContain(
-        'a bottom sheet is open over the app: "Choose a plan"; close it (back, or a tap outside) or act in it; not shown after 300 ms',
+        'a bottom sheet is open over the app: "Choose a plan"; close it (back, or a tap outside) or act in it; id="next_button" not shown after 300 ms',
       );
     });
 

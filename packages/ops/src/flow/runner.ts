@@ -21,7 +21,8 @@ import { asStepBegan, diedHint, diedLine, diedUnder } from '../app-death.js';
 import { overApp } from '../between.js';
 import type { ServerContext } from '../context.js';
 import { checkApp } from '../policy.js';
-import { LOOKS_ONLY } from '../step-schemas.js';
+import { LOOKS_ONLY, showSelector } from '../step-schemas.js';
+import { selectorOf } from '../checks.js';
 import type { ActionOut } from '../schemas.js';
 import type { Session } from '../session.js';
 import type { Steps } from '../steps.js';
@@ -266,11 +267,12 @@ export function flowRunner(
       // a wait that ran out fails as a check does, and a flow says it as the time it is
       if (st.action !== 'wait_for' || e.code !== 'CHECK_FAILED') throw e;
       const screen = await s.read();
+      const what = showSelector(selectorOf(st.selector) ?? {});
       const near = nearest(screen.list, st.selector?.text ?? st.selector?.id).map((e) =>
         steps.line(e),
       );
       throw new ToolError(
-        `${st.args.gone ? '' : overApp(s, screen, clean)}${st.args.gone ? 'still there' : 'not shown'} after ${String(st.args.timeoutMs ?? REPLAY_WAIT_MS)} ms${near.length > 0 ? `; nearest: ${near.join('; ')}` : ''}`,
+        `${st.args.gone ? '' : overApp(s, screen, clean)}${what} ${st.args.gone ? 'still there' : 'not shown'} after ${String(st.args.timeoutMs ?? REPLAY_WAIT_MS)} ms${near.length > 0 ? `; nearest: ${near.join('; ')}` : ''}`,
         'TIMEOUT',
       );
     });

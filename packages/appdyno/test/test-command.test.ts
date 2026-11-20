@@ -97,7 +97,7 @@ describe('appdyno test, of runs that are already there', () => {
     expect(existsSync(join(whole, 'junit.xml'))).toBe(true);
   });
 
-  it('exits 1 where a part is missing, and 2 where the folders cannot be one run or none is named', async () => {
+  it('exits 1 where a part is missing, and 2 where the folders cannot be one run, one is no run or none is named', async () => {
     const [one, three] = [partIn(dir, 1, 3), partIn(dir, 3, 3)];
     expect(await run('merge', one, three, '--out', join(dir, 'short'))).toBe(1);
     expect(out.join('\n')).toContain('because: shard 2/3 did not run');
@@ -105,6 +105,9 @@ describe('appdyno test, of runs that are already there', () => {
     expect(errors.at(-1)).toContain('f1.flow on emulator-5554');
     expect(await run('merge', one)).toBe(2);
     expect(errors.at(-1)).toContain('usage: appdyno test merge <dir>... --out dir');
+    // a folder that holds no run is a wrong argument too
+    expect(await run('merge', one, dir, '--out', join(dir, 'none'))).toBe(2);
+    expect(errors.at(-1)).toBe(`no run.json in ${dir}: it is not a test run's folder`);
   });
 
   it('exits 3 where the gate could not decide a file a part measured, and 1 where it calls one slower', async () => {

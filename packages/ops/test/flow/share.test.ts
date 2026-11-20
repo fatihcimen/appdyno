@@ -134,7 +134,7 @@ describe('runs that are already there', () => {
       expect(twice.code).toBe('INVALID_ARGUMENT');
       expect(twice.message).toContain(`a.flow on ${device.serial}`);
       expect(existsSync(out)).toBe(false);
-      expect(refused(() => mergeRuns([join(dir, 'none')], out)).code).toBe('NOT_FOUND');
+      expect(refused(() => mergeRuns([join(dir, 'none')], out)).code).toBe('INVALID_ARGUMENT');
       writeFileSync(join(one, 'run.json'), '{"schema":2}');
       expect(refused(() => readRun(one)).message).toContain("not a run's record");
     });

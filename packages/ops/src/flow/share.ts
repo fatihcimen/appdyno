@@ -25,7 +25,7 @@ const WRITTEN = ['run.json', 'verdict.txt', 'index.html', 'junit.xml', 'pr.md', 
 export function readRun(dir: string): RunRecord {
   const file = join(dir, 'run.json');
   if (!existsSync(file))
-    throw new ToolError(`no run.json in ${dir}: it is not a test run's folder`, 'NOT_FOUND');
+    throw new ToolError(`no run.json in ${dir}: it is not a test run's folder`, 'INVALID_ARGUMENT');
   const read = RunRecord.safeParse(JSON.parse(readFileSync(file, 'utf8')));
   if (!read.success)
     throw new ToolError(
