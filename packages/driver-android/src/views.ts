@@ -303,7 +303,22 @@ const notAnswering = (component: string, failure: string) =>
  * The native views of the activity in front, from the system's own dump of it: no probe and no debuggable build. A
  * focus that moved while it was read is read once more.
  */
-export async function androidViews(sh: (command: string, timeoutMs: number) => Promise<string>) {
+/** What a view's constraints are on Android, where a read asks for them: the system's dump says nothing of them. */
+export const NO_LAYOUT_PARAMETERS =
+  "no constraints: Android's views come from the system's dump, which holds no layout parameters";
+
+/** The views of the activity in front; `placing`: the view at that index says what it can of how it is placed. */
+export async function androidViews(
+  sh: (command: string, timeoutMs: number) => Promise<string>,
+  placing?: number,
+) {
+  const tree = await readViews(sh);
+  const view = placing === undefined ? undefined : tree.views[placing];
+  if (view) tree.views[placing ?? 0] = { ...view, constraints: [NO_LAYOUT_PARAMETERS] };
+  return tree;
+}
+
+async function readViews(sh: (command: string, timeoutMs: number) => Promise<string>) {
   for (let tries = 2; ; tries--) {
     const out = await sh(VIEWS_READ, TIMEOUTS.read).catch((e: unknown) => {
       if (!(e instanceof DeviceError && e.code === 'TIMEOUT')) throw e;

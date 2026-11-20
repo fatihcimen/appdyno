@@ -6,6 +6,7 @@ import {
   NoViewProbe,
   type NativeView,
   type Screen,
+  selectorOfView,
   Simctl,
   simulatorProvider,
   sleep,
@@ -92,6 +93,58 @@ describe.skipIf(!udid)('screen views on a simulator', () => {
     expect(uikit.views.some((v) => v.controller?.endsWith('TableController'))).toBe(true);
     expect(uikit.text).toMatch(/UILabel #uikit_label "UIKit label"/);
     await samePlace(label);
+  }, 120_000);
+
+  it('gives the constraints of three of its views as the fixture sets them, and of SwiftUI says it places its own', async () => {
+    await open('uikit');
+    /** `screen views` with a selector: the view's line, then each constraint a line. */
+    const placed = async (selector: Record<string, unknown>) => {
+      const from = Date.now();
+      const r = await t.call('read_screen', { views: true, selector });
+      console.log(`${String(Date.now() - from)} ms\n${r.text}`);
+      expect(r.error).toBe(false);
+      return r.data.views?.[0]?.constraints ?? [];
+    };
+    // UIKitScreen.swift's own, each as it is written there
+    expect(await placed({ role: 'UIStackView' })).toEqual(
+      expect.arrayContaining([
+        'leading = superview.margins.leading @1000',
+        'trailing = superview.margins.trailing @1000',
+        'top = superview.safeArea.top @1000',
+        'bottom = superview.bottom @1000',
+      ]),
+    );
+    expect((await placed({ id: 'uikit_badge' })).sort()).toEqual(
+      [
+        'width = 44 @750',
+        'height = width * 0.5 @1000',
+        'trailing = superview.trailing - 16 @1000',
+        'bottom = superview.safeArea.bottom - 24 @1000',
+        'leading >= superview.centerX @1000',
+        // the dot's, which name the badge
+        'centerX = #uikit_dot.centerX @1000',
+        'centerY = #uikit_dot.centerY - 2 @1000',
+      ].sort(),
+    );
+    expect((await placed({ id: 'uikit_dot' })).sort()).toEqual(
+      [
+        'centerX = superview.centerX @1000',
+        'centerY = superview.centerY + 2 @1000',
+        'width = 8 @1000',
+        'height = width @1000',
+      ].sort(),
+    );
+    // the stack's spacing, as the stack view makes it
+    expect(await placed({ id: 'uikit_table' })).toContain(
+      'top = #uikit_label.bottom + 8 @1000 (UISV-spacing)',
+    );
+    const all = (await views()).views;
+    const bySwiftUI = all.findIndex(
+      (v) => v.parent !== undefined && all[v.parent]?.class.startsWith('SwiftUI.'),
+    );
+    const sel = selectorOfView({ views: all, truncated: false }, bySwiftUI);
+    assert(sel);
+    expect(await placed(sel)).toEqual(['placed by SwiftUI: no constraints']);
   }, 120_000);
 
   it('gives the places of a turned screen as its accessibility tree does', async () => {

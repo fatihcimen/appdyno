@@ -2,6 +2,7 @@ import type { NativeView, ViewTree } from './device-views.js';
 import { must } from './must.js';
 import { asName, onLine, quoted } from './screen/diff.js';
 import { cutAt, idOf } from './screen/model.js';
+import { selectIn, type Selector } from './screen/select.js';
 
 /** At most this many lines of views in an answer: the rest is counted. */
 export const MAX_VIEW_LINES = 300;
@@ -81,4 +82,67 @@ export function viewLines(tree: ViewTree, clean: (s: string) => string, max = MA
   if (tree.truncated)
     lines.push('the device cut the tree short: views past its limit are not here');
   return lines;
+}
+
+/** One view's line, as `viewLines` writes the last of a run. */
+export const viewLine = (v: NativeView, clean: (s: string) => string) =>
+  `${shortClass(v.class)} ${described(v, clean)}`;
+
+/** Which views the lines show: each drawn, in a view that is. A parent comes before its children. */
+export function shownViews(tree: ViewTree): boolean[] {
+  const shown: boolean[] = [];
+  tree.views.forEach((v, i) => {
+    shown[i] = drawn(v) && (v.parent === undefined || shown[v.parent] === true);
+  });
+  return shown;
+}
+
+/** A class by its own name, for a role that gives no package or module: `TextView`, `_UIHostingView`. */
+const ownName = (cls: string) => {
+  const plain = cls.split('<')[0] ?? cls;
+  return plain.slice(plain.lastIndexOf('.') + 1);
+};
+
+/**
+ * The indices of the views shown that a selector names, as it names elements: `id` the view's id, `text` its label or
+ * text, `role` its class, whole or by its own name. `index` is left to the caller.
+ */
+export function selectViews(tree: ViewTree, sel: Omit<Selector, 'index'>): number[] {
+  const shown = shownViews(tree);
+  const whole = sel.role?.includes('.') ?? false;
+  const named = tree.views.flatMap((v, at) =>
+    shown[at]
+      ? [
+          {
+            at,
+            label: v.label ?? v.text ?? '',
+            ...(v.text !== undefined && { whole: v.text }),
+            ...(idOf(v.id) !== undefined && { id: idOf(v.id) }),
+            role: whole ? v.class : ownName(v.class),
+          },
+        ]
+      : [],
+  );
+  return selectIn(named, sel).map((n) => n.at);
+}
+
+/** A selector that names the view at `at` alone: its class whole, and its place among those shown of that class. */
+export function selectorOfView(tree: ViewTree, at: number): Selector | undefined {
+  const role = tree.views[at]?.class;
+  const index = role === undefined ? -1 : selectViews(tree, { role }).indexOf(at);
+  return index < 0 ? undefined : { role, index };
+}
+
+/**
+ * The view a point is on, as it is drawn: the last shown that holds it, as views are drawn in the order of the walk, each
+ * over those before it.
+ */
+export function viewAt(tree: ViewTree, p: { x: number; y: number }): number | undefined {
+  const shown = shownViews(tree);
+  for (let at = tree.views.length - 1; at >= 0; at--) {
+    const r = must(tree.views[at], 'a view of the tree').rect;
+    if (shown[at] && p.x >= r.x && p.x < r.x + r.width && p.y >= r.y && p.y < r.y + r.height)
+      return at;
+  }
+  return undefined;
 }

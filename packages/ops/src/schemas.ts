@@ -82,6 +82,8 @@ const ViewNode = z.object({
   controller: z.string().optional(),
   /** Index of the parent in `views`; none for a window's root. */
   parent: z.number().int().optional(),
+  /** With a selector, the constraints that place the view it names, a line each. */
+  constraints: z.array(z.string()).optional(),
 });
 
 /** With views, `elements` counts the views, and `framework` names what draws most of them. */

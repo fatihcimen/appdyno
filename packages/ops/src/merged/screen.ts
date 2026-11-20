@@ -10,11 +10,13 @@ export const readScreen = ({ screen, find }: Pick<Pieces, 'screen' | 'find'>) =>
     name: 'read_screen',
     title: 'Read screen',
     description:
-      'Read the screen as text. Returns each element of the accessibility tree as ref role "label" x,y flags; views: the native view hierarchy instead. selector: only its matches, with state, value and bounds. Assert: check_element; pixels: take_screenshot; audits, visual diffs: check_screen; web views: inspect_app. Like rows fold under a header; refs hold across scrolls. raw: every node as data.',
+      'Read the screen as text. Returns each element of the accessibility tree as ref role "label" x,y flags; views: the native view hierarchy instead, or with selector one view and its constraints. selector: only its matches, with state, value and bounds. Assert: check_element; pixels: take_screenshot; audits, visual diffs: check_screen; web views: inspect_app. Like rows fold under a header; refs hold across scrolls. raw: every node as data.',
     input: z.object({ ...find.input.shape, ...screen.input.shape }).strict(),
     annotations: READ,
     parts: [screen, find],
-    pick: ({ selector, ...a }) => (selector ? [find, { ...a, selector }] : [screen, a]),
+    // with views, a selector names one view, which the screen's part reads with its constraints
+    pick: ({ selector, ...a }) =>
+      selector && !a.views ? [find, { ...a, selector }] : [screen, { ...a, selector }],
   });
 
 export const checkElement = ({ wait_for: wait, assert }: Pick<Pieces, 'wait_for' | 'assert'>) =>

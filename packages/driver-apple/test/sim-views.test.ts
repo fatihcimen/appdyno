@@ -247,6 +247,30 @@ describe('a read of the views on a simulator', () => {
     expect(tree.views.some((v) => v.class === 'WKWebView')).toBe(true);
   });
 
+  it('asks the probe for the constraints of the view at an index, which come with the rest', async () => {
+    const asked: string[] = [];
+    const lines = ['width = 44 @750', 'trailing = superview.trailing - 16 @1000'];
+    const path = viewSocket(SIM, APP);
+    mkdirSync(dirname(path), { recursive: true });
+    const server = createServer((c) =>
+      c.once('data', (d) => {
+        asked.push(String(d));
+        const views = [
+          { class: 'UIWindow', rect: { x: 0, y: 0, width: 402, height: 874 } },
+          { class: 'UIView', rect: { x: 342, y: 794, width: 44, height: 22 }, parent: 0 },
+        ];
+        if (String(d) === 'dump 1\n') views[1] = { ...views[1], constraints: lines } as never;
+        c.end(answer({ front: true, views, truncated: false, ms: 1 }));
+      }),
+    );
+    await new Promise<void>((resolve) => server.listen(path, resolve));
+    probes.push(server);
+    const views = new SimulatorViews(simulator().simctl, SIM);
+    expect((await views.read(APP, none)).views[1]?.constraints).toBeUndefined();
+    expect((await views.read(APP, none, 1)).views[1]?.constraints).toEqual(lines);
+    expect(asked).toEqual(['dump\n', 'dump 1\n']);
+  });
+
   it('reads the app in front where the one reads take has no probe in it, or is behind', async () => {
     const views = new SimulatorViews(simulator().simctl, SIM);
     await listen(web(OTHER), OTHER);

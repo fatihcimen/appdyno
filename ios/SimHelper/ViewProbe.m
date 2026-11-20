@@ -1,7 +1,8 @@
 // The view probe: injected into a simulator app when it is launched (no change to the app). It listens on the Unix
 // socket APPDYNO_VIEW_SOCKET names, and to "dump" answers two lines of JSON: the app and process it is in, at once, then
 // the views of the app's scenes on the screen, window by window from the back, each after its parent, read on the main
-// thread. A secure field's text, and the text of all in it, is never read.
+// thread. To "dump <n>" the same, with the constraints that place the view at index n. A secure field's text, and the
+// text of all in it, is never read.
 #import <Foundation/Foundation.h>
 #import <UIKit/UIKit.h>
 #import <dlfcn.h>
@@ -46,10 +47,45 @@ static BOOL secure(UIView *v) {
   return ((id<UITextInputTraits>)v).isSecureTextEntry;
 }
 
+/** An attribute as a constraint's line names it. */
+static NSString *attributeName(NSLayoutAttribute a) {
+  switch (a) {
+    case NSLayoutAttributeLeft: return @"left";
+    case NSLayoutAttributeRight: return @"right";
+    case NSLayoutAttributeTop: return @"top";
+    case NSLayoutAttributeBottom: return @"bottom";
+    case NSLayoutAttributeLeading: return @"leading";
+    case NSLayoutAttributeTrailing: return @"trailing";
+    case NSLayoutAttributeWidth: return @"width";
+    case NSLayoutAttributeHeight: return @"height";
+    case NSLayoutAttributeCenterX: return @"centerX";
+    case NSLayoutAttributeCenterY: return @"centerY";
+    case NSLayoutAttributeLastBaseline: return @"lastBaseline";
+    case NSLayoutAttributeFirstBaseline: return @"firstBaseline";
+    case NSLayoutAttributeLeftMargin: return @"leftMargin";
+    case NSLayoutAttributeRightMargin: return @"rightMargin";
+    case NSLayoutAttributeTopMargin: return @"topMargin";
+    case NSLayoutAttributeBottomMargin: return @"bottomMargin";
+    case NSLayoutAttributeLeadingMargin: return @"leadingMargin";
+    case NSLayoutAttributeTrailingMargin: return @"trailingMargin";
+    case NSLayoutAttributeCenterXWithinMargins: return @"centerXWithinMargins";
+    case NSLayoutAttributeCenterYWithinMargins: return @"centerYWithinMargins";
+    default: return @"none";
+  }
+}
+
+/** A number of a constraint's line: whole where it is, else to two places. */
+static NSString *figure(CGFloat v) {
+  CGFloat r = round(v * 100) / 100;
+  return r == round(r) ? [NSString stringWithFormat:@"%.0f", r] : [NSString stringWithFormat:@"%g", r];
+}
+
 /** One walk of the app's views, on the main thread. */
 @interface AppdynoViewProbe : NSObject
 @property(nonatomic, readonly) NSMutableArray<NSDictionary *> *views;
 @property(nonatomic) BOOL truncated;
+/** The index of the view whose constraints are asked for; -1: none. */
+@property(nonatomic) NSInteger placing;
 @end
 
 @implementation AppdynoViewProbe {
@@ -62,6 +98,7 @@ static BOOL secure(UIView *v) {
 - (instancetype)init {
   if ((self = [super init])) {
     _views = [NSMutableArray array];
+    _placing = -1;
     names = [NSMutableDictionary dictionary];
     owners = [NSMapTable strongToStrongObjectsMapTable];
     // Swift's runtime, where the app has it: an app of Objective-C alone has no mangled names
@@ -85,6 +122,100 @@ static BOOL secure(UIView *v) {
   }
   names[key] = name;
   return name;
+}
+
+/** A class as a constraint's line names another view: no generic's arguments, and a private type by its own name. */
+- (NSString *)shortNameOf:(Class)cls {
+  NSString *name = [self nameOf:cls];
+  NSUInteger generic = [name rangeOfString:@"<"].location;
+  if (generic != NSNotFound) name = [name substringToIndex:generic];
+  // `(Button in _A98CD29F…)`, as Swift names a type private to its file
+  return [name stringByReplacingOccurrencesOfString:@"\\(([^ ()]+) in [^)]+\\)" withString:@"$1" options:NSRegularExpressionSearch range:NSMakeRange(0, name.length)];
+}
+
+/** Another item of a constraint on `view`, as its line names it: the view itself is none, its superview by that word. */
+- (NSString *)nameOfItem:(id)item from:(UIView *)view {
+  if (item == view) return nil;
+  if (item == view.superview) return @"superview";
+  if ([item isKindOfClass:UILayoutGuide.class]) {
+    UILayoutGuide *guide = item;
+    UIView *owner = guide.owningView;
+    NSString *of = owner == view ? nil : [self nameOfItem:owner from:view];
+    // by its name: asking a view for its guide makes one where it has none, which changes the app
+    NSString *kind = @{@"UIViewSafeAreaLayoutGuide": @"safeArea", @"UIViewLayoutMarginsGuide": @"margins", @"UIViewReadableContentGuide": @"readableContent", @"UIViewKeyboardLayoutGuide": @"keyboard"}[guide.identifier ?: @""]
+                         ?: (guide.identifier.length ? guide.identifier : @"guide");
+    return of ? [NSString stringWithFormat:@"%@.%@", of, kind] : kind;
+  }
+  if (![item isKindOfClass:UIView.class]) return [self shortNameOf:[item class]];
+  UIView *other = item;
+  return other.accessibilityIdentifier.length ? [@"#" stringByAppendingString:other.accessibilityIdentifier] : [self shortNameOf:other.class];
+}
+
+/**
+ * One constraint as a line, the view's own attribute first: `leading = superview.margins.leading + 16 @1000`, with what
+ * made it where that is not the app's own (a stack view's, its container's); an intrinsic size with how hard it holds.
+ */
+- (NSString *)line:(NSLayoutConstraint *)c of:(UIView *)view {
+  BOOL first = c.firstItem == view || !c.secondItem;
+  id other = first ? c.secondItem : c.firstItem;
+  NSLayoutAttribute own = first ? c.firstAttribute : c.secondAttribute;
+  NSLayoutAttribute its = first ? c.secondAttribute : c.firstAttribute;
+  CGFloat m = c.multiplier, k = c.constant;
+  NSLayoutRelation r = c.relation;
+  // the view second: the same, solved for it
+  if (!first && m != 0) {
+    k = -k / m;
+    m = 1 / m;
+    if (m > 0 && r != NSLayoutRelationEqual) r = r == NSLayoutRelationLessThanOrEqual ? NSLayoutRelationGreaterThanOrEqual : NSLayoutRelationLessThanOrEqual;
+  }
+  NSString *to = @{@(NSLayoutRelationLessThanOrEqual): @"<=", @(NSLayoutRelationGreaterThanOrEqual): @">="}[@(r)] ?: @"=";
+  NSMutableString *s = [NSMutableString stringWithFormat:@"%@ %@ ", attributeName(own), to];
+  NSString *name = [self nameOfItem:other from:view];
+  if (other && its != NSLayoutAttributeNotAnAttribute) {
+    [s appendString:name ? [NSString stringWithFormat:@"%@.%@", name, attributeName(its)] : attributeName(its)];
+    if (m != 1) [s appendFormat:@" * %@", figure(m)];
+    if (k != 0) [s appendFormat:@" %@ %@", k < 0 ? @"-" : @"+", figure(fabs(k))];
+  } else {
+    [s appendString:figure(k)];
+  }
+  if ([c isKindOfClass:NSClassFromString(@"NSContentSizeLayoutConstraint")]) {
+    // its own priority says nothing: how hard it holds is the view's hugging and compression resistance
+    UILayoutConstraintAxis axis = own == NSLayoutAttributeWidth ? UILayoutConstraintAxisHorizontal : UILayoutConstraintAxisVertical;
+    [s appendFormat:@" (content size, hugs @%@, resists @%@)", figure([view contentHuggingPriorityForAxis:axis]), figure([view contentCompressionResistancePriorityForAxis:axis])];
+    return s;
+  }
+  [s appendFormat:@" @%@", figure(c.priority)];
+  if (c.identifier.length) [s appendFormat:@" (%@)", c.identifier];
+  return s;
+}
+
+/**
+ * The constraints that place a view, each a line: those it is an item of, on it and on each view above it, where a
+ * constraint between two views is kept. Those its autoresizing mask makes are one line, the mask as UIKit writes it; a
+ * view with none says what places it.
+ */
+- (NSArray<NSString *> *)constraintsOf:(UIView *)view {
+  NSMutableArray<NSString *> *lines = [NSMutableArray array];
+  NSString *mask = nil;
+  Class masked = NSClassFromString(@"NSAutoresizingMaskLayoutConstraint");
+  for (UIView *above = view; above; above = above.superview)
+    for (NSLayoutConstraint *c in above.constraints) {
+      if (!c.active || (c.firstItem != view && c.secondItem != view)) continue;
+      if (![c isKindOfClass:masked]) {
+        [lines addObject:[self line:c of:view]];
+        continue;
+      }
+      NSString *said = c.description;
+      NSRange at = [said rangeOfString:@"h=[-&]{3} v=[-&]{3}" options:NSRegularExpressionSearch];
+      mask = mask ?: at.location == NSNotFound ? @""
+                                               : [said substringWithRange:at];
+    }
+  if (mask) [lines insertObject:mask.length ? [@"autoresizing mask " stringByAppendingString:mask] : @"autoresizing mask" atIndex:0];
+  // what a view of SwiftUI's holds, SwiftUI lays out; a hosting view itself has its frame set by what holds it
+  BOOL bySwiftUI = [[self nameOf:view.superview.class] hasPrefix:@"SwiftUI."];
+  if (lines.count == 0) [lines addObject:bySwiftUI ? @"placed by SwiftUI: no constraints" : @"placed by its frame: no constraints"];
+  else if (view.hasAmbiguousLayout) [lines addObject:@"ambiguous: these leave its place open"];
+  return lines;
 }
 
 - (void)walk:(UIView *)view
@@ -113,6 +244,7 @@ static BOOL secure(UIView *v) {
   NSString *owner = [owners objectForKey:view];
   if (owner) v[@"controller"] = owner;
   NSInteger index = (NSInteger)self.views.count;
+  if (index == self.placing) v[@"constraints"] = [self constraintsOf:view];
   [self.views addObject:v];
   // nothing in a view that is not drawn is drawn either
   if (view.hidden || view.alpha <= 0) return;
@@ -159,7 +291,7 @@ static BOOL secure(UIView *v) {
  * The app's views, walked on the main thread; an error where the main thread did not take the walk up within 2 s. A walk
  * it takes up late is never begun: the answer has gone without it.
  */
-static NSDictionary *dump(void) {
+static NSDictionary *dump(NSInteger placing) {
   dispatch_semaphore_t claim = dispatch_semaphore_create(0), done = dispatch_semaphore_create(0);
   // made at 0 and raised: one made at 1 may not be freed below it
   dispatch_semaphore_signal(claim);
@@ -168,6 +300,7 @@ static NSDictionary *dump(void) {
     if (dispatch_semaphore_wait(claim, DISPATCH_TIME_NOW) != 0) return;
     double started = nowMs();
     AppdynoViewProbe *probe = [AppdynoViewProbe new];
+    probe.placing = placing;
     BOOL front = [probe walkApp];
     answer = @{
       @"front": @(front),
@@ -210,12 +343,14 @@ static void serve(int client) {
   char request[16] = {0};
   ssize_t n = read(client, request, sizeof request - 1);
   if (n >= 4 && strncmp(request, "dump", 4) == 0) {
+    // "dump 12": the constraints of the view at index 12 with the rest
+    NSInteger placing = request[4] == ' ' ? strtol(request + 5, NULL, 10) : -1;
     NSDictionary *hello = @{
       @"app": NSBundle.mainBundle.bundleIdentifier ?: @"?",
       @"pid": @(getpid()),
     };
     say(client, hello);
-    say(client, dump());
+    say(client, dump(placing));
   } else {
     say(client, @{@"error": @"request"});
   }

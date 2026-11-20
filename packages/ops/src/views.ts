@@ -1,4 +1,16 @@
-import { frameworkOfViews, NoViewProbe, viewLines, type FrameworkLabel } from '@appdyno/core';
+import {
+  frameworkOfViews,
+  must,
+  NoViewProbe,
+  selectViews,
+  shownViews,
+  viewLine,
+  viewLines,
+  type FrameworkLabel,
+  type NativeView,
+  type Selector,
+  type ViewTree,
+} from '@appdyno/core';
 import { DeviceError } from '@appdyno/protocol';
 import { systemAsks } from './noticed.js';
 import type { Session } from './session.js';
@@ -8,11 +20,106 @@ import { reply, ToolError } from './tool.js';
 export const frameworkSaid = (l: FrameworkLabel) =>
   l.inside ? `${l.name} inside ${l.inside}` : l.name;
 
+/** A view as data, its id, words and constraints cleaned as the lines' are. */
+const rawView = (
+  { label, text, id, constraints, ...v }: NativeView,
+  clean: (t: string) => string,
+) => ({
+  ...v,
+  ...(id !== undefined && { id: clean(id) }),
+  ...(label !== undefined && { label: clean(label) }),
+  ...(text !== undefined && { text: clean(text) }),
+  ...(constraints && { constraints: constraints.map(clean) }),
+});
+
+/** The same view in two reads: a probe's tenths of a point, and nothing else, may differ. */
+const same = (a: NativeView | undefined, b: NativeView | undefined) =>
+  !!a &&
+  !!b &&
+  a.class === b.class &&
+  a.id === b.id &&
+  (['x', 'y', 'width', 'height'] as const).every((k) => Math.abs(a.rect[k] - b.rect[k]) < 0.5);
+
+/**
+ * The view at `at` read again with its constraints, which the probe gives only for the view a read names; where the
+ * screen moved between the two reads, the selector names it in the new one, once more.
+ */
+async function placed(s: Session, tree: ViewTree, at: number, sel: Selector) {
+  let was = tree.views[at];
+  for (let tries = 0, now = at; tries < 2; tries++) {
+    const again = await s.device.views?.(now);
+    const view = again?.views[now];
+    if (view && same(view, was)) {
+      // a device that reads them gives at least a line of what places the view: a probe of before them, none
+      if (!view.constraints)
+        throw new ToolError(
+          "the view probe in this app is an earlier version's, which reads no constraints",
+          'UNSUPPORTED',
+          'launch_app restart:true probe:true puts this one in',
+        );
+      return view;
+    }
+    const hits = again ? selectViews(again, sel) : [];
+    const next = hits[sel.index ?? 0];
+    if (next === undefined || (sel.index === undefined && hits.length > 1)) break;
+    now = next;
+    was = again?.views[next];
+  }
+  throw new ToolError(
+    'the screen changed as its views were read',
+    'STALE',
+    'read_screen views, then ask again',
+  );
+}
+
+/**
+ * `read_screen views selector`: the view a selector names, as its line, and the constraints that place it, a line each;
+ * where several match, each with the index that names it.
+ */
+async function oneView(
+  s: Session,
+  tree: ViewTree,
+  sel: Selector,
+  clean: (t: string) => string,
+  notes: string[],
+) {
+  const { index, ...named } = sel;
+  const hits = selectViews(tree, named);
+  const picked = index === undefined ? hits : hits.slice(index, index + 1);
+  const at = (i: number) => must(tree.views[i], 'a view of the tree');
+  if (picked.length !== 1) {
+    const head =
+      picked.length === 0
+        ? `not found (${String(shownViews(tree).filter(Boolean).length)} views)`
+        : `${String(picked.length)} views match: selector index names one, with its constraints`;
+    const lines = picked.map((i, k) => `${String(k)}: ${viewLine(at(i), clean)}`);
+    return reply([head, ...lines, ...notes].join('\n'), {
+      elements: picked.length,
+      warnings: notes,
+      views: picked.map((i) => rawView(at(i), clean)),
+    });
+  }
+  const one = must(picked[0], 'the view named');
+  const view = await placed(s, tree, one, sel);
+  const lines = (view.constraints ?? []).map((c) => `  ${clean(c)}`);
+  return reply([viewLine(view, clean), ...lines, ...notes].join('\n'), {
+    elements: 1,
+    warnings: notes,
+    views: [rawView(view, clean)],
+  });
+}
+
 /**
  * `read_screen views`: the app's native views, folded into lines under the framework that draws most of them, and what the
  * device says of how to read them after; `raw` gives each view as data too, its id and words cleaned as the lines' are.
+ * With a selector, the one view it names and its constraints (`oneView`).
  */
-export async function readViews(s: Session, clean: (t: string) => string, raw: boolean) {
+export async function readViews(
+  s: Session,
+  clean: (t: string) => string,
+  raw: boolean,
+  selector?: Selector,
+) {
   if (!s.device.views)
     throw new ToolError(
       'this device gives no native view hierarchy',
@@ -30,9 +137,6 @@ export async function readViews(s: Session, clean: (t: string) => string, raw: b
       throw new ToolError(e.message, e.code, 'launch_app restart:true probe:true puts it in');
     throw e;
   });
-  const framework = frameworkOfViews(tree, s.device.platform);
-  const said = framework && frameworkSaid(framework);
-  const lines = viewLines(tree, clean);
   // the views are the app's own: an alert the system shows over them is in none, and the read of the screen has it
   const asks = look && s.device.platformScreen.systemAlert(look.tree, look.elements);
   const notes = [
@@ -41,17 +145,14 @@ export async function readViews(s: Session, clean: (t: string) => string, raw: b
       ? [`a system alert is in front of these views, which are the app's: ${systemAsks(asks)}`]
       : []),
   ];
+  if (selector) return oneView(s, tree, selector, clean, notes);
+  const framework = frameworkOfViews(tree, s.device.platform);
+  const said = framework && frameworkSaid(framework);
+  const lines = viewLines(tree, clean);
   return reply([said ? `framework: ${said}` : 'no view is drawn', ...lines, ...notes].join('\n'), {
     elements: tree.views.length,
     warnings: notes,
     ...(said && { framework: said }),
-    ...(raw && {
-      views: tree.views.map(({ label, text, id, ...v }) => ({
-        ...v,
-        ...(id !== undefined && { id: clean(id) }),
-        ...(label !== undefined && { label: clean(label) }),
-        ...(text !== undefined && { text: clean(text) }),
-      })),
-    }),
+    ...(raw && { views: tree.views.map((v) => rawView(v, clean)) }),
   });
 }

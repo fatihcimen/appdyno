@@ -54,6 +54,7 @@ const View = z.object({
   alpha: z.number().optional(),
   controller: z.string().optional(),
   parent: z.number().int().nonnegative().optional(),
+  constraints: z.array(z.string()).optional(),
 });
 
 /** The probe's first line: the app and the process it is in. */
@@ -119,8 +120,11 @@ const suspended = (app: string) =>
     'bring it to the front, then ask again',
   );
 
-/** The probe's answer to a dump; a socket no process listens on fails as it does on connecting. */
-function ask(path: string, app: string, answerMs: number): Promise<string> {
+/**
+ * The probe's answer to a dump, with the constraints of the view at index `placing` where given; a socket no process
+ * listens on fails as it does on connecting.
+ */
+function ask(path: string, app: string, answerMs: number, placing?: number): Promise<string> {
   return new Promise((resolve, reject) => {
     const chunks: Buffer[] = [];
     const socket = createConnection(path);
@@ -140,7 +144,9 @@ function ask(path: string, app: string, answerMs: number): Promise<string> {
         `the view probe in ${app} gave no answer within ${String(answerMs / 1000)} s`,
       ),
     );
-    socket.on('connect', () => socket.end('dump\n'));
+    socket.on('connect', () =>
+      socket.end(placing === undefined ? 'dump\n' : `dump ${String(placing)}\n`),
+    );
     socket.on('data', (c: Buffer) => {
       chunks.push(c);
       // it runs: what is left has the longer limit
@@ -206,9 +212,14 @@ export class SimulatorViews {
    * The views of the app on the screen, by the probe in it: the app reads take, each this tool's launches hold the probe
    * in, and the one a look at the screen names are asked at once, and the first to answer with its views is the one. An
    * app behind another says nothing for 2 s; the look waits on a hung app in front, and names the home screen under a
-   * system alert. A main thread that does not answer is said at once.
+   * system alert. A main thread that does not answer is said at once. `placing`: the index of the view whose constraints
+   * come with the rest.
    */
-  read(app: string | undefined, front: () => Promise<string | undefined>): Promise<ViewTree> {
+  read(
+    app: string | undefined,
+    front: () => Promise<string | undefined>,
+    placing?: number,
+  ): Promise<ViewTree> {
     return new Promise((resolve, reject) => {
       const failed = new Map<string, Error>();
       let named: string | undefined;
@@ -234,7 +245,7 @@ export class SimulatorViews {
         if (!a || a === HOME_SCREEN_APP || asked.has(a)) return;
         asked.add(a);
         open++;
-        this.readOf(a, front).then(resolve, (e: unknown) => {
+        this.readOf(a, front, placing).then(resolve, (e: unknown) => {
           // only a process that runs, its main thread stuck, gives this: the app on the screen
           if (e instanceof DeviceError && e.code === 'TIMEOUT') reject(e);
           failed.set(a, e instanceof Error ? e : new DeviceError('INTERNAL', String(e)));
@@ -253,9 +264,13 @@ export class SimulatorViews {
     });
   }
 
-  private async readOf(app: string, front: () => Promise<string | undefined>): Promise<ViewTree> {
+  private async readOf(
+    app: string,
+    front: () => Promise<string | undefined>,
+    placing?: number,
+  ): Promise<ViewTree> {
     const path = viewSocket(this.udid, app);
-    const answer = await ask(path, app, this.answerMs).catch(async (e: unknown) => {
+    const answer = await ask(path, app, this.answerMs, placing).catch(async (e: unknown) => {
       if (unheard(e)) throw await this.withoutProbe(app);
       // it said it runs, then nothing: stopped as it answered, as an iOS 27.2 simulator did an app asked 1 s after home
       // in 2 runs of 4. In front, or where no look says what is, it is an app that does not answer

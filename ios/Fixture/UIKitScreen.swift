@@ -30,6 +30,33 @@ struct UIKitScreen: UIViewControllerRepresentable {
                 stack.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
                 stack.bottomAnchor.constraint(equalTo: view.bottomAnchor)
             ])
+            addBadge()
+        }
+
+        /// Views placed by a constant, a multiplier, an inequality, a priority under required and centres, read back.
+        private func addBadge() {
+            let badge = UIView()
+            badge.backgroundColor = .systemBlue
+            badge.accessibilityIdentifier = "uikit_badge"
+            let dot = UIView()
+            dot.backgroundColor = .white
+            dot.accessibilityIdentifier = "uikit_dot"
+            for placed in [badge, dot] { placed.translatesAutoresizingMaskIntoConstraints = false }
+            view.addSubview(badge)
+            badge.addSubview(dot)
+            let wide = badge.widthAnchor.constraint(equalToConstant: 44)
+            wide.priority = .defaultHigh
+            NSLayoutConstraint.activate([
+                wide,
+                badge.heightAnchor.constraint(equalTo: badge.widthAnchor, multiplier: 0.5),
+                badge.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -16),
+                badge.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -24),
+                badge.leadingAnchor.constraint(greaterThanOrEqualTo: view.centerXAnchor),
+                dot.centerXAnchor.constraint(equalTo: badge.centerXAnchor),
+                dot.centerYAnchor.constraint(equalTo: badge.centerYAnchor, constant: 2),
+                dot.widthAnchor.constraint(equalToConstant: 8),
+                dot.heightAnchor.constraint(equalTo: dot.widthAnchor)
+            ])
         }
 
         func tableView(_: UITableView, numberOfRowsInSection _: Int) -> Int { rows.count }

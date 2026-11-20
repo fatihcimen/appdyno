@@ -201,8 +201,11 @@ export type Device = {
   close(): void;
   /** `asItIs`: a look that leaves a dark or locked screen so, for what reads with no one asking it to. */
   tree(opts?: TreeOptions): Promise<Tree>;
-  /** The native views of the app in front, where this kind of device can read them. */
-  views?(): Promise<ViewTree>;
+  /**
+   * The native views of the app in front, where this kind of device can read them; with `placing`, the view at that index
+   * of the walk carries the constraints that place it, where the device reads them.
+   */
+  views?(placing?: number): Promise<ViewTree>;
   act(action: ActParams, opts?: ActOptions): Promise<ActResult>;
   tap(p: Point, opts?: ActOptions): Promise<ActResult>;
   longPress(p: Point, durationMs?: number, opts?: ActOptions): Promise<ActResult>;

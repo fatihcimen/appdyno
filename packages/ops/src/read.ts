@@ -163,7 +163,14 @@ export async function rawNodes(ctx: ServerContext) {
   return screen.elements.map((e) => rawNode(e, (s) => redact(ctx.policy, s)));
 }
 
-const ScreenIn = z.object({ raw: z.boolean().optional(), views: z.boolean().optional() }).strict();
+const ScreenIn = z
+  .object({
+    raw: z.boolean().optional(),
+    views: z.boolean().optional(),
+    /** With `views`, the one view it names, with its constraints. */
+    selector: Selector.optional(),
+  })
+  .strict();
 
 export function readOps(
   ctx: ServerContext,
@@ -176,9 +183,11 @@ export function readOps(
       input: ScreenIn,
       output: ScreenOut,
       annotations: READ,
-      run: async ({ raw, views }) => {
+      run: async ({ raw, views, selector }) => {
+        if (selector && !views)
+          throw new ToolError('selector reads one view only with views', 'INVALID_ARGUMENT');
         const s = await ctx.session();
-        if (views) return readViews(s, clean, raw === true);
+        if (views) return readViews(s, clean, raw === true, selector);
         const screen = await s.read();
         s.show(screen.list);
         const fg = await noticed(s, screen);

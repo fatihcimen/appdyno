@@ -22,6 +22,11 @@ export type NativeView = {
   controller?: string;
   /** Index of its parent in `views`; none for a window's root. */
   parent?: number;
+  /**
+   * The constraints that place it, a line each (`leading = superview.margins.leading + 16 @1000`), or one line saying what
+   * places a view with none: only on the view a read asks them for, on a simulator.
+   */
+  constraints?: string[];
 };
 
 /** The app's views on the screen now, each with its parent's index. */

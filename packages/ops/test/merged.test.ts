@@ -17,7 +17,7 @@ const ANOTHER_PARTS = [
   ['manage_app', { action: 'state', background: true }, 'background'],
   ['set_device', { name: 'orientation', value: 'portrait', title: 'a' }, 'title'],
   ['set_device', { name: 'clipboard', value: 'a', app: 'dev.app' }, 'app'],
-  ['read_screen', { selector: { text: 'Form' }, views: true }, 'views'],
+  ['read_screen', { selector: { text: 'Form' }, raw: true }, 'raw'],
   ['measure_performance', { metric: 'snapshot', swipes: 3 }, 'swipes'],
   ['measure_performance', { metric: 'heap', also: ['threads'] }, 'also'],
   ['measure_performance', { metric: 'cpu', trace: true }, 'trace'],

@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { viewLines, type NativeView } from '../src/index.js';
+import {
+  must,
+  selectorOfView,
+  selectViews,
+  viewAt,
+  viewLine,
+  viewLines,
+  type NativeView,
+} from '../src/index.js';
 
 const view = (cls: string, parent?: number, more: Partial<NativeView> = {}): NativeView => ({
   class: cls,
@@ -99,5 +107,55 @@ describe('the native views as lines', () => {
       ' android.widget.Button #submit 32,922 1016x126 clickable focused',
       ' android.widget.Button 32,1048 1016x126 clickable disabled',
     ]);
+  });
+});
+
+describe('one view of the tree', () => {
+  const box = (x: number, y: number, width: number, height: number) => ({ x, y, width, height });
+  const views: NativeView[] = [
+    view('UIWindow'),
+    view('UIView', 0, { rect: box(0, 100, 390, 300) }),
+    view('UILabel', 1, { rect: box(16, 120, 200, 20), text: 'Total', id: 'total' }),
+    // drawn over the label, as it comes after it
+    view('UIView', 0, { rect: box(100, 110, 100, 40), id: 'badge' }),
+    view('UIView', 0, { rect: box(0, 500, 390, 100), hidden: true }),
+    view('UILabel', 4, { rect: box(0, 500, 390, 100), text: 'Hidden with its parent' }),
+    view('android.widget.TextView', 0, { rect: box(0, 700, 390, 40), id: 'dev.app:id/sum' }),
+  ];
+  const tree = { views, truncated: false };
+
+  it('is the last shown that holds a point, as views are drawn in the order of the walk', () => {
+    expect(viewAt(tree, { x: 20, y: 125 })).toBe(2);
+    expect(viewAt(tree, { x: 150, y: 125 })).toBe(3);
+    expect(viewAt(tree, { x: 300, y: 300 })).toBe(1);
+    // a view hidden, and all in it, is drawn nowhere
+    expect(viewAt(tree, { x: 10, y: 550 })).toBe(0);
+    expect(viewAt(tree, { x: 10, y: 900 })).toBeUndefined();
+  });
+
+  it('is named by a selector as an element is: its id, its words, its class whole or by its own name', () => {
+    expect(selectViews(tree, { id: 'total' })).toEqual([2]);
+    expect(selectViews(tree, { id: 'sum' })).toEqual([6]);
+    expect(selectViews(tree, { text: 'total' })).toEqual([2]);
+    expect(selectViews(tree, { role: 'UIView' })).toEqual([1, 3]);
+    expect(selectViews(tree, { role: 'TextView' })).toEqual([6]);
+    expect(selectViews(tree, { role: 'android.widget.TextView' })).toEqual([6]);
+    expect(selectViews(tree, { text: 'Hidden with its parent' })).toEqual([]);
+  });
+
+  it('is named alone by its class and its place among those shown of it, where it is shown', () => {
+    expect(selectorOfView(tree, 3)).toEqual({ role: 'UIView', index: 1 });
+    expect(selectorOfView(tree, 6)).toEqual({ role: 'android.widget.TextView', index: 0 });
+    expect(selectorOfView(tree, 5)).toBeUndefined();
+    for (const at of [0, 1, 2, 3, 6]) {
+      const sel = selectorOfView(tree, at);
+      expect(sel && selectViews(tree, sel)[sel.index ?? 0]).toBe(at);
+    }
+  });
+
+  it('has its line as the lines write the last of a run', () => {
+    expect(viewLine(must(views[2], 'the label'), plain)).toBe(
+      'UILabel #total "Total" 16,120 200x20',
+    );
   });
 });

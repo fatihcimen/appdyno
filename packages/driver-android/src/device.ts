@@ -160,7 +160,8 @@ export class AndroidDevice extends RpcDevice implements Device {
   identity = async () =>
     (await wholeAnswer(this.adb, this.serial, IDENTITY)).trim().split(/\s*\n/)[0] ?? '';
   /** The views of the activity in front, from the system's own dump of it: no agent, probe or debuggable build. */
-  views = () => androidViews((command, timeoutMs) => this.shell(command, timeoutMs));
+  views = (placing?: number) =>
+    androidViews((command, timeoutMs) => this.shell(command, timeoutMs), placing);
   appCrashing = (app: string) => androidCrashing(this.adb, this.serial, app);
   readonly apps: AndroidApps;
   readonly settings: AndroidSettings;
