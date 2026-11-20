@@ -100,6 +100,7 @@ Denetçi (⌥⌘I) sistemin kendi denetçisidir, 320 nokta genişliğinde ve ken
 - Bu panelden bir ölçüm, sürdüğü sırada pencerenin görüntüsünü "Ölçüm sürerken duraklatıldı" yazısının altında durdurur; böylece çalıştırmanın arkasında bir yansıtma olmaz ve kapı onu diğerleri gibi değerlendirir. Yansıtma açıkken alınan bir çalıştırma, örneğin önceki bir sürümün penceresinden alınan, hiçbir referansa girmez; daha kötü okunan böyle bir çalıştırma "Karar verilemedi: yansıtma açıkken ölçüldü" olarak görünür.
 - Bu cihazda başka bir sürecin kapı için sakladığı bir ölçüm de öyle: bir ajanın `scenario` ya da `baseline: true` ile `measure_performance`'ı, ya da `iterations` ile `run_flow`'u. Görüntü her deneme için aynı yazının altında durur ve deneme bitince ya da o süreç gidince geri gelir; böylece bir ajanın pencerenin yanında aldığı baseline saklanır. 3 s içinde durmayan bir pencerenin yanında ölçülür ve çalıştırma `mirrored` der.
 - Yalnızca dosya okur, bu yüzden bunun için bir telefona dokunulmaz.
+- Cihazda yavaşlamayı bir açılışla ölçen bir hedef açıkken, burada ölçülen bir açılış o hedefin adımıdır ve bir ajanın adımının sakladığı gibi hedefin senaryosu `launch` altında saklanır.
 
 #### Flow'lar
 

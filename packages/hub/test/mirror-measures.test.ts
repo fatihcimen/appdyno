@@ -8,6 +8,7 @@ import { afterEach, assert, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ActOptions } from '@appdyno/core';
 import type { ActParams } from '@appdyno/protocol';
 import { gateWords, NOT_AGAIN, UNDECIDED, windowMeasures } from '../src/measures.js';
+import { openPath as openGoal } from '../src/path-state.js';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
 import { DEFAULT_POLICY, holder, liveMirror, ServerContext, writeMirrorFile } from '@appdyno/ops';
 import { callerOf } from '@appdyno/testing/calls.js';
@@ -157,6 +158,22 @@ describe('what a window measures', () => {
     const measures = measuresOn(device);
     await measures.launch('dev.app', () => undefined);
     expect((await measures.history('dev.app')).map((line) => line.title)).toEqual(['Cold launch']);
+  });
+
+  it("keeps a launch as the open goal's step where a launch measures its slowdown, and lists it all the same", async () => {
+    const device = new FakeDevice();
+    const measures = measuresOn(device);
+    const scenarios = async () =>
+      (await runKeys(measurements, { app: 'dev.app' })).map((k) => k.scenario).sort();
+    await measures.launch('dev.app', () => undefined);
+    expect(await scenarios()).toEqual(['launch-cold']);
+    await openGoal(device.serial, { path: 'check_slowdown', dir: state, measure: 'launch' });
+    await measures.launch('dev.app', () => undefined);
+    expect(await scenarios()).toEqual(['launch', 'launch-cold']);
+    expect((await measures.history('dev.app')).map((line) => line.title)).toEqual([
+      'Cold launch',
+      'Cold launch',
+    ]);
   });
 
   it('measures a device the allow list let in by another of its names, as its window was', async () => {

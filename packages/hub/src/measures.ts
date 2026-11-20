@@ -1,6 +1,7 @@
 import { inCall, must, openPath, type Device, type MirrorSession } from '@appdyno/core';
 import { loud, NO_BASELINE, writeDashboard, type Noise, type Outcome } from '@appdyno/perf';
 import { measureHistory, type PastMeasure } from './history.js';
+import { scenarioOf } from './path-checks.js';
 import { pathOn } from './path-state.js';
 import {
   byPerson,
@@ -242,7 +243,13 @@ export function windowMeasures(
 
   return {
     launch: async (app, say) => {
-      const input = launch.input.parse({ app });
+      // the open goal's slowdown, where a launch measures it: the person's measure is its step, kept under its scenario
+      const goal = pathOn(serial);
+      const input = launch.input.parse({
+        app,
+        ...(goal?.path === 'check_slowdown' &&
+          scenarioOf(goal) === 'launch' && { scenario: 'launch' }),
+      });
       const out = launch.output.parse(await held(say, () => data(launch.handler(input))));
       return {
         title: 'Cold launch',

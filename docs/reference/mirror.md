@@ -100,6 +100,7 @@ The Inspector (⌥⌘I) is the system's own, 320 points wide and edge to edge, a
 - A measure from this pane holds the window's picture still while it runs, under "Paused while measuring", so no mirror stands behind its run and the gate judges it as any other. A run taken with a mirror running, as one from an earlier version's window, enters no reference, and one that reads worse says "Could not judge: measured with a mirror running".
 - So does a measure another process keeps for the gate on this device: an agent's `measure_performance` with `scenario` or `baseline: true`, or `run_flow` with `iterations`. The picture stops for each go under the same words, and comes back once the go ends or that process has gone, so an agent's baseline taken beside the window is kept. A window that has not stopped within 3 s is measured beside, and the run says `mirrored`.
 - It reads files only, so a phone is not touched for it.
+- While a goal that measures a slowdown by a launch is open on the device, a launch measured here is that goal's step, kept under its scenario, `launch`, as an agent's step keeps it.
 
 #### Flows
 

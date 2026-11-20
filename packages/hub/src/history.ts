@@ -29,7 +29,8 @@ const SHOWN = 20;
 /** The number a run is for, by its scenario: the rest of its records say why, on the dashboard. */
 const MAINS = [
   {
-    scenario: /^launch-cold$/,
+    // a goal's launch is kept under its own scenario, `launch`
+    scenario: /^launch(-cold)?$/,
     title: 'Cold launch',
     kind: /^launch\.(ttid|first_frame|until)_ms$/,
     value: (v: number) => `${Math.round(v)} ms`,
