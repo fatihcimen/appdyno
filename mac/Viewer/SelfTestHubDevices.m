@@ -209,6 +209,27 @@ static void checkNamesApart(void) {
   MVCheck(@"devices: no two rows in sight read the same once cut, and the one chosen beside its Start is whole", !seen.count, seen.count ? [seen componentsJoinedByString:@" / "] : said);
 }
 
+/// A kind with no device says so beside its New: the window's own words, whole in each language.
+static void checkNoneWhole(void) {
+  NSMutableArray<NSString *> *cut = [NSMutableArray array];
+  for (NSNumber *turkish in @[@NO, @YES]) {
+    MVTestTurkish(turkish.boolValue);
+    MVHub *hub = [[MVHub alloc] initWithShow:MVShowBehind poses:NO];
+    [hub show:@{@"devices": @[],
+                @"kinds": @[@{@"kind": @"simulator"}, @{@"kind": @"emulator"}]}];
+    [hub.room.window layoutIfNeeded];
+    MVPump(0.2);
+    NSTableView *table = [[hub valueForKey:@"_list"] valueForKey:@"_table"];
+    for (NSInteger at = 0; at < table.numberOfRows; at++) {
+      MVRowCell *cell = [table viewAtColumn:0 row:at makeIfNecessary:YES];
+      if ([cell isKindOfClass:MVRowCell.class] && cell.title && [shownOf(cell.title) hasSuffix:@"…"] && ![cell.title.stringValue hasSuffix:@"…"]) [cut addObject:shownOf(cell.title)];
+    }
+    [hub.room.window orderOut:nil];
+  }
+  MVTestTurkish(NO);
+  MVCheck(@"devices: a kind with none says so whole beside its New, in English and Turkish", !cut.count, [cut componentsJoinedByString:@"|"]);
+}
+
 static NSDictionary *catalog(void) {
   return @{@"models": @[@{@"name": @"iPhone 18 Pro", @"id": @"a"}, @{@"name": @"iPhone Duo", @"id": @"b"}],
            @"systems": @[@{@"name": @"iOS 26.5",
@@ -365,5 +386,6 @@ void MVCheckHubDevices(void) {
   checkHeld();
   checkStartAtRest();
   checkNamesApart();
+  checkNoneWhole();
   checkSheet();
 }
