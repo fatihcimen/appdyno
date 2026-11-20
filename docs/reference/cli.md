@@ -110,6 +110,7 @@ Settings that have only a variable:
 | `APPDYNO_SECRETS=a,b`         | values never shown back or put on the clipboard                                                                                                                                      |
 | `APPDYNO_SECRETS_FILE=path`   | a file with one secret to a line, for one that holds a comma; a file that cannot be read stops the start                                                                             |
 | `APPDYNO_FAST_TAP=0`          | the iOS runner taps by XCUI's own tap, which takes about twice as long, in place of XCTest's event synthesizer                                                                       |
+| `APPDYNO_KEEP_AGENT=1`        | a phone's Android agent stays on it at a session's end, for a faster next start: [the agent's lifecycle](protocol.md#android-agent-lifecycle)                                        |
 | `APPDYNO_ANIMATION_WAIT=0`    | an iOS touch goes out with no wait for the app's animations to end                                                                                                                   |
 | `APPDYNO_HOST_VIRTUAL=0`      | this Mac is read as no virtual machine, whatever macOS says, for one whose load average does say how busy it is: see [What load keeps out of a baseline](perf.md#the-gate)           |
 | `APPDYNO_IOS_TEAM`            | the Apple team Xcode provisions the iPhone runner for: see [Let Xcode do it](../guides/clients.md#let-xcode-do-it)                                                                   |

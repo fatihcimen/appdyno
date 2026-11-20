@@ -14,6 +14,7 @@ import {
   reportProgress,
   safeName,
   agentLeft,
+  otherHosts,
   sharedAgent,
   stateDir,
   must,
@@ -33,6 +34,8 @@ const START_MS = 60_000;
 /** A start that has no process after this long has failed (the process shows within a second). */
 const NO_PROCESS_MS = 5_000;
 const POLL_MS = 100;
+/** How many times a removal looks again for a connection that is closing: one left after it is another host's. */
+const REMOVE_LOOKS = 8;
 /** One line of `/proc/net/unix`: its state, its inode and its path. */
 const CONNECTED_SOCKET = / 03 \d+ @appdyno_/;
 
@@ -174,6 +177,23 @@ export class AndroidAgentLauncher {
     const state = await this.readState();
     if (state?.pid) await this.kill(state.pid);
     await rm(this.statePath, { force: true });
+  }
+
+  /**
+   * Stops every agent of ours and removes what this tool keeps on the device, its folder and the files it names after
+   * itself, where no other host of this Mac uses the agent and none is connected to it: true when it did. A connection
+   * just closed takes a moment to leave the device's table of sockets.
+   */
+  async remove(): Promise<boolean> {
+    if (otherHosts(this.phone).length > 0) return false;
+    for (let look = 0; await this.hostConnected(); look++) {
+      if (look === REMOVE_LOOKS) return false;
+      await sleep(POLL_MS * 2);
+    }
+    await this.stop();
+    await this.killOrphans();
+    await this.adb.exec(this.serial, `rm -rf ${REMOTE_DIR} ${REMOTE_DIR}-*`);
+    return true;
   }
 
   private async start(apk: { path: string; sha256: string }) {

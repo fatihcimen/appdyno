@@ -119,6 +119,17 @@ describe('an agent that holds a device and that this host has no state of', () =
     expect(killed(ran)).toHaveLength(1);
   });
 
+  it('is taken off the device with its files once nothing uses it, and left to a host still connected', async () => {
+    const free = await device(LISTENING);
+    expect(await free.launcher.remove()).toBe(true);
+    expect(killed(free.ran)).toHaveLength(1);
+    expect(free.ran.at(-1)).toBe('rm -rf /data/local/tmp/appdyno /data/local/tmp/appdyno-*');
+    const held = await device(LISTENING + CONNECTED);
+    expect(await held.launcher.remove()).toBe(false);
+    expect(killed(held.ran)).toEqual([]);
+    expect(held.ran.filter((c) => c.startsWith('rm '))).toEqual([]);
+  });
+
   it('takes away what earlier starts left before it starts', async () => {
     const { launcher, ran } = await device('');
     await launcher.connect().catch(() => undefined);

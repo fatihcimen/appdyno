@@ -117,8 +117,10 @@ export async function putBackAfter(pid: number, ctx: ServerContext, log: (line: 
         return undefined;
       });
     const { restored = [], failed = [] } = ctx.leftovers.get(serial) ?? {};
-    if (s) log({ putBackAfter: pid, serial, restored, failed });
     if (s && restored.length > 0) await s.device.settings.persist?.().catch(() => undefined);
+    // its own session's end, which leaves a phone with nothing of this tool
+    const ended = s ? await ctx.end() : [];
+    if (s) log({ putBackAfter: pid, serial, restored, failed: [...failed, ...ended] });
   }
   ctx.close();
 }

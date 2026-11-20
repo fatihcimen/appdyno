@@ -209,6 +209,27 @@ describe('whose conditions go back', () => {
     expect(settings.values.dark_mode).toBe('no');
     expect(existsSync(stateFile('conditions', device.serial))).toBe(false);
   });
+
+  it('leaves a phone with nothing of this tool last, and only where nothing is handed on', async () => {
+    const { settings, device } = withSettings();
+    const seen: string[] = [];
+    Object.assign(device, {
+      leaves: true,
+      leave: () => {
+        seen.push(`left, dark_mode ${String(settings.values.dark_mode)}`);
+        return Promise.resolve('the agent and its files taken off the phone');
+      },
+    });
+    const { ctx, call } = connect(device);
+    await call('read_screen');
+    // a killed server would take nothing off: a phone is handed on, changed or not
+    expect(ctx.leftBehind()).toEqual([device.serial]);
+    await call('set_device', { name: 'dark_mode', value: 'yes' });
+    expect(await ctx.end([device.serial])).toEqual([]);
+    expect(seen).toEqual([]);
+    expect(await ctx.end()).toEqual([]);
+    expect(seen).toEqual(['left, dark_mode no']);
+  });
 });
 
 describe('a conditions file', () => {

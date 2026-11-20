@@ -413,6 +413,20 @@ export class AndroidDevice extends RpcDevice implements Device {
     await this.clearLocation().catch(() => undefined);
     await this.launcher.stop();
   }
+
+  /** A phone's agent and files go at a session's end, unless `APPDYNO_KEEP_AGENT=1` keeps them for a faster next start. */
+  get leaves() {
+    return !this.virtual && process.env.APPDYNO_KEEP_AGENT !== '1';
+  }
+
+  async leave() {
+    if (!this.leaves) return undefined;
+    this.close();
+    await this.clearLocation().catch(() => undefined);
+    return (await this.launcher.remove())
+      ? 'the agent and its files taken off the phone'
+      : undefined;
+  }
 }
 
 function durationOf(a: ActParams): number {

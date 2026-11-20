@@ -495,7 +495,9 @@ runner'ın durumu ancak yanıt verdiğinde yazılır; bu yüzden iki host'un ayn
 3 dakika boyunca hiçbir şey duymadı. Bir iPhone 13 Pro Max'te bir istemcinin ilk çağrısı o zaman 16 denemede 1 ile 6,3 s arasında sürdü, önce hub ya da önce
 istemci. Bir runner durum klasörüne `ios-<udid>.log` yazar ve bir başlatma bir öncekininkini `ios-<udid>.log.1` olarak saklar; elindeki
 runner'ı gitmiş sayıp bir başkasını başlatan bir host bunu tek satırda, bildiği yerde nedeniyle söyler: bağlantısı kapandı ya da takıldığı
-için yeniden başlatıldı. Ajan bağlantısız geçen 30 dakikadan sonra
+için yeniden başlatıldı.
+
+Bir telefonda bir oturumun sonu appdyno'dan hiçbir şey bırakmaz: değiştirdiği geri konulduktan sonra ajan durdurulur, `/data/local/tmp/appdyno` ve appdyno'nun `/data/local/tmp/appdyno-*` adını taşıyan her dosyası silinir. Bu Mac'in canlı başka bir süreci o ajanı kullanıyorsa ya da hub'ın canlı penceresi gibi başka bir host ona bağlıysa silinmez. Geri koymayı, kendisi gittikten sonra kendine ait bir sürece bırakan bir sunucu bunu da aynı sürece bırakır. Hiçbir paket kurulmaz, bu yüzden hiçbiri kaldırılmaz: ajan APK'sından `app_process` ile çalışır. appdyno'nun yaptığı bir forward ya da reverse, onu yapan şeyle, bir yakalama ya da bir web view okumasıyla, oturumun sonundan önce biter. Bir emulator ajanını tutar, bir komut satırının oturumu da hiç bitmez; böylece sonraki komut tek gidiş dönüşte başlar. `APPDYNO_KEEP_AGENT=1` bir telefonun ajanını da tutar: sonraki oturumun ilk çağrısı onu yeniden göndermez ve başlatmaz. Ajan bağlantısız geçen 30 dakikadan sonra
 kapanır. stderr'de `AGENT_CONFLICT` ile çıkış kodu 3: başka bir UI automation istemcisi cihazı tutuyor
 (bir cihazda tam olarak bir tane vardır). Ajan bunu 4 s denedikten sonra söyler, çünkü sistem UI automation'ı öldürülmüş bir sahip için
 tutar: bir emulator'da süreci gittikten 1,3 s sonra hâlâ tutuluyordu, 2,3 s'de boştu; düz bir `kill`'den sonra ise hemen boştu.

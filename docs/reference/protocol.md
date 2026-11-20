@@ -495,7 +495,9 @@ state is written only once it answers, so two runners that two hosts started at 
 nothing for 3 minutes. On an iPhone 13 Pro Max a client's first call then took 1 to 6.3 s over 16, hub first or client
 first. A runner writes `ios-<udid>.log` in the state folder, and a start keeps the last one's as `ios-<udid>.log.1`; a
 host that took the runner it had for gone and started another says so in one line, with why where it knows: its
-connection closed, or it was restarted as stuck. The agent exits after 30 minutes without a
+connection closed, or it was restarted as stuck.
+
+On a phone, a session's end leaves nothing of appdyno: once what it changed is put back, the agent is stopped and `/data/local/tmp/appdyno`, with each file of appdyno's named `/data/local/tmp/appdyno-*`, is removed. It is not where another live process of this Mac uses that agent, or where another host is connected to it, as the hub's live window is. A server that hands the putting back to a process of its own after it has gone leaves that to the same process. No package is installed, so none is removed: the agent runs from its APK by `app_process`. A forward or a reverse appdyno makes ends with what made it, a capture or a web view's read, before the session's end. An emulator keeps its agent, and a command line's session never ends, so the next command starts in one round trip. `APPDYNO_KEEP_AGENT=1` keeps a phone's agent too: the next session's first call then does not push and start it again. The agent exits after 30 minutes without a
 connection. Exit code 3 with `AGENT_CONFLICT` on stderr: another UI automation client holds the device
 (a device has exactly one). The agent says so after trying for 4 s, as the system keeps UI automation for a holder that was
 killed: held 1.3 s after its process had gone, free at 2.3 s, on an emulator, while after a plain `kill` it was free at once.

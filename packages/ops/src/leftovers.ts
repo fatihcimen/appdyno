@@ -130,12 +130,26 @@ async function takeBack(
   return { restored: [...restored, ...back.restored], failed: [...failed, ...back.failed] };
 }
 
-/** A session is over: what it left goes back, or what this process alone holds where the rest is handed off. */
-export const endSession = (ctx: ServerContext, s: Session, handedOff = false) =>
-  takeBack(ctx, s, isThisProcess, handedOff);
+/**
+ * A session is over: what it left goes back, or what this process alone holds where the rest is handed off. Last, as
+ * putting back may need it, a phone is left with nothing of this tool: the process handed to does that once it is done.
+ */
+export async function endSession(ctx: ServerContext, s: Session, handedOff = false) {
+  const taken = await takeBack(ctx, s, isThisProcess, handedOff);
+  if (handedOff || !s.device.leaves || !s.device.leave) return taken;
+  await s.device.leave().then(
+    (left) => left && taken.restored.push(left),
+    (e: unknown) => taken.failed.push(`agent: ${e instanceof Error ? e.message : String(e)}`),
+  );
+  return taken;
+}
 
-/** Whether this process left on the device what outlives it: a session's start puts that back once it has gone. */
+/**
+ * Whether this process left on the device what outlives it: a session's start puts that back once it has gone. A phone's
+ * agent is that too, as a client may kill its server before the server's end has taken the agent off.
+ */
 export const leftHere = (s: Session) =>
+  s.device.leaves === true ||
   Object.values(conditions.read(s.device.serial) ?? {}).some((c) => isThisProcess(c.owner)) ||
   LEFTOVERS.some(({ ends }) => ends && !ends.inProcess && isThisProcess(ends.held(s)?.owner));
 

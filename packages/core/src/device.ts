@@ -255,6 +255,13 @@ export type Device = {
   /** Up now: a simulator starts its agent only for what needs it, and what is read goes another way once it is. */
   readonly agentUp: boolean;
   stopAgent(): Promise<void>;
+  /** A session's end has this tool to take off the device, as `leave` does: a phone's, not an emulator's or a simulator's. */
+  readonly leaves?: boolean;
+  /**
+   * A session is over: a phone keeps nothing of this tool where no other host uses it, its agent stopped and its files
+   * gone. What it says it did; none where it left the device as it was.
+   */
+  leave?(): Promise<string | undefined>;
   logs(q: LogsQuery): Promise<LogsAnswer>;
   crashes(q: CrashesQuery): Promise<CrashesAnswer>;
   /** Its wall clock now, in ms since the epoch, read once: `measureClock` makes an offset of it, for any kind of device. */
