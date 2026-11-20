@@ -118,7 +118,7 @@ describe('report', () => {
     const html = readFileSync(join(dir, 'index.html'), 'utf8');
     expect(html).toMatch(/10 elements/);
     expect(html).toContain('text &#34;Bluetooth&#34; 300,430');
-    expect(html).not.toContain('inside rows');
+    expect(html).not.toContain('folded in, by selector');
     device.screen = 'doubled';
     await call('record_session', { kind: 'report', action: 'write' });
     expect(readFileSync(join(dir, 'index.html'), 'utf8')).toMatch(

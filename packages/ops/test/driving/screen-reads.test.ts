@@ -327,7 +327,7 @@ describe('a folded answer', () => {
     const r = await call('read_screen');
     expect(r.data.elements).toBe(10);
     expect(r.text.split('\n').slice(1)).toEqual([
-      '10 elements: ref role "label" x,y flags; 6 inside rows, by selector',
+      '10 elements: ref role "label" x,y flags; 6 folded in, by selector',
       expect.stringMatching(/^@\w+ text "Ayarlar" 540,150$/),
       'tappable x=540 clickable: ref "label" y',
       expect.stringMatching(/^@\w+ "Wi-Fi On" 350$/),
@@ -363,7 +363,7 @@ describe('a folded answer', () => {
     const { call } = await connect(d);
     const { text } = await call('read_screen');
     expect(text.match(/General/g)).toHaveLength(1);
-    expect(text).toContain('; 3 inside rows, by selector');
+    expect(text).toContain('; 3 folded in, by selector');
     const { matches } = (
       await call('read_screen', { selector: { role: 'button', text: 'General' } })
     ).data;
