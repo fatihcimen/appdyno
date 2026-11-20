@@ -76,15 +76,23 @@ const untilStopped = () =>
   });
 
 /**
- * The exit code: the command's own, always, but where it passed and the gate did not. A wrapper that turned a failing
- * run into a pass would be worse than none.
+ * The exit code: the command's own, always, but where it passed and the gate did not, or, with no gate asked, the
+ * measure could not be `written`: 1 then, as for any command that did not do what it was asked. A wrapper that turned
+ * a failing run into a pass would be worse than none.
  */
 export const exitOf = (
   exit: number | undefined,
   gate: { outcome: keyof typeof EXIT } | undefined,
   inconclusive?: InconclusiveAs,
+  written = true,
 ) =>
-  exit !== undefined && exit !== 0 ? exit : gate ? exitAs(EXIT[gate.outcome], inconclusive) : 0;
+  exit !== undefined && exit !== 0
+    ? exit
+    : gate
+      ? exitAs(EXIT[gate.outcome], inconclusive)
+      : written
+        ? 0
+        : 1;
 
 const stamp = () => new Date().toISOString().replace(/\W/g, '');
 
@@ -183,7 +191,7 @@ export async function measureCommand(args: string[], context: Opens, err: (line:
     }
     // a measure that could not be written decided nothing a gate was asked for
     const judged = gate && !done ? { outcome: 'inconclusive' as const } : done?.gate;
-    return exitOf(ended.exit, judged, as);
+    return exitOf(ended.exit, judged, as, done !== undefined);
   } finally {
     await ctx.end().catch(() => []);
     ctx.close();

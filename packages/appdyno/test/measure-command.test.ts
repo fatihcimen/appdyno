@@ -76,6 +76,15 @@ describe("a measure's exit code", () => {
     // a measure with no command, a person's own run elsewhere
     expect(exitOf(undefined, { outcome: 'regression' })).toBe(1);
   });
+
+  it('is 1 where the command passed and the measure could not be written, with no gate asked, as a run elsewhere', () => {
+    expect(exitOf(0, undefined, undefined, false)).toBe(1);
+    expect(exitOf(undefined, undefined, undefined, false)).toBe(1);
+    expect(exitOf(0, undefined, 'pass', false)).toBe(1);
+    // the command's own failure stands, and an asked gate decided nothing
+    expect(exitOf(5, undefined, undefined, false)).toBe(5);
+    expect(exitOf(0, { outcome: 'inconclusive' }, undefined, false)).toBe(3);
+  });
 });
 
 describe('measure on the command line', () => {
