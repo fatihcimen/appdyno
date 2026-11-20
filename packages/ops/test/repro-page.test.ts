@@ -1,11 +1,12 @@
+import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import type { DeviceProvider } from '@appdyno/core';
-import { RunRecord } from '@appdyno/flows';
+import { esc, type DeviceProvider } from '@appdyno/core';
+import { parseFlow, RunRecord } from '@appdyno/flows';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { ServerContext } from '../src/context.js';
-import { readRun, shareLines } from '../src/flow/share.js';
+import { mergeRuns, readRun, shareLines, zipRun } from '../src/flow/share.js';
 import { DEFAULT_POLICY } from '../src/policy.js';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
 import { callerOf } from '@appdyno/testing/calls.js';
@@ -98,6 +99,62 @@ describe("a reproduction's page", () => {
       expect(c?.steps?.map((st) => st.step)).toContain('open_link "app://x?token=•••"');
       expect(c?.attempts.at(-1)?.failure?.step).toBe('assert text="Nowhere •••" timeoutMs=200');
     }
+  });
+
+  describe('with a secret the flow declares, written in it as it is', () => {
+    // made up for this test
+    const DECLARED = 'declared-v4lue';
+    const replayed = async () => {
+      const { call } = connect();
+      writeFileSync(
+        join(dir, 'repro.flow'),
+        [
+          'app dev.app',
+          'secret TOKEN',
+          'open_link "app://x?t=${TOKEN}"',
+          `assert text="Nowhere ${DECLARED}" timeoutMs=200`,
+          `type "${DECLARED} again"`,
+          '',
+        ].join('\n'),
+      );
+      await call('run_flow', {
+        action: 'test',
+        file: join(dir, 'repro.flow'),
+        to: join(dir, 'replay'),
+        retries: 0,
+        params: [`TOKEN=${DECLARED}`],
+      });
+      await call('record_session', { kind: 'report', action: 'write', dir });
+    };
+    const unzipped = (zip: string, name: string) =>
+      execFileSync('/usr/bin/unzip', ['-p', zip, name], { encoding: 'utf8' });
+
+    it('shows the steps as its replay hid them, and a step it never reached with nothing of its own', async () => {
+      await replayed();
+      const html = readFileSync(join(dir, 'index.html'), 'utf8');
+      expect(html).not.toContain(DECLARED);
+      expect(html).toContain(esc('open_link "app://x?t=${TOKEN}"'));
+      expect(html).toContain(esc('assert text="Nowhere •••" timeoutMs=200'));
+      expect(html).toContain(esc('type "•••"'));
+    });
+
+    it('sends no value of it in a copy, packed or merged, whose steps still replay', async () => {
+      await replayed();
+      const zip = join(mkdtempSync(join(tmpdir(), 'appdyno-copy-')), 'repro.zip');
+      const out = mkdtempSync(join(tmpdir(), 'appdyno-merged-'));
+      zipRun(dir, zip);
+      mergeRuns([dir], out);
+      for (const copy of [
+        unzipped(zip, 'repro.flow'),
+        readFileSync(join(out, 'repro.flow'), 'utf8'),
+      ]) {
+        expect(copy).not.toContain(DECLARED);
+        expect(parseFlow(copy).secrets).toEqual(['TOKEN']);
+        expect(copy).toContain('assert text="Nowhere •••" timeoutMs=200');
+      }
+      // the folder's own is the person's, as they wrote it
+      expect(readFileSync(join(dir, 'repro.flow'), 'utf8')).toContain(DECLARED);
+    });
   });
 
   it('is written again as the folder grows, and says a replay that passed did not reproduce', async () => {

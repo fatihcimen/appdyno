@@ -221,7 +221,7 @@ This folder holds:
   41.0 MB. Listed secrets: 2.
 ```
 
-`--zip file` packs the folder into one file, and the folder itself is not changed. `--without video,logs,trees` leaves those kinds out of the copy, where `logs` are the log lines and the crash reports. The copy's page, record, verdict and JUnit are written again, so they name no file the copy lacks, and the page says what was left out. A folder that holds a video is not packed until you say `--without video` or `--with video`, because a video is not painted. `appdyno test --video` puts videos there, and one something else put in the folder is counted too.
+`--zip file` packs the folder into one file, and the folder itself is not changed. `--without video,logs,trees` leaves those kinds out of the copy, where `logs` are the log lines and the crash reports. The copy's page, record, verdict and JUnit are written again, so they name no file the copy lacks, and the page says what was left out. A folder that holds a video is not packed until you say `--without video` or `--with video`, because a video is not painted. `appdyno test --video` puts videos there, and one something else put in the folder is counted too. A reproduction's `repro.flow` goes as the reproduction's page shows it, with what the replay hid hidden, in a copy `--zip` or `appdyno test merge` makes, and the folder's own is left as it is.
 
 `appdyno test comment <dir>` writes `pr.md` again from the folder's `run.json`, or to the file `--out` names.
 

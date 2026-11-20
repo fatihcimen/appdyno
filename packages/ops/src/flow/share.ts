@@ -13,8 +13,9 @@ import {
   type Contents,
   type Evidence,
 } from '@appdyno/flows';
-import { onMac } from '@appdyno/core';
+import { must, onMac } from '@appdyno/core';
 import { ToolError } from '../tool.js';
+import { REPRO_FLOW, sharedFlow } from './repro-flow.js';
 import { contentsOf, filesUnder, kindOf, put, writeRun, type RunFiles } from './test-record.js';
 
 /** What a run writes at the top of its folder from its record: a merge or a copy writes its own. */
@@ -57,12 +58,25 @@ export function readTimings(file: string): Timings {
   );
 }
 
-/** A run's folder into another, the files written from the record aside, and those `skip` names. */
-const copyRun = (from: string, to: string, skip: (file: string) => boolean = () => false) =>
+/**
+ * A run's folder into another, the files written from the record aside, and those `skip` names. A reproduction's
+ * `repro.flow` goes as its replay hid it, as the person wrote it may hold a secret as it is; one that does not read as
+ * a flow stays behind.
+ */
+function copyRun(
+  from: string,
+  to: string,
+  r: RunRecord,
+  skip: (file: string) => boolean = () => false,
+) {
   cpSync(from, to, {
     recursive: true,
-    filter: (file) => !(WRITTEN.includes(relative(from, file)) || skip(file)),
+    filter: (file) => !([...WRITTEN, REPRO_FLOW].includes(relative(from, file)) || skip(file)),
   });
+  const flow = join(from, REPRO_FLOW);
+  const shared = existsSync(flow) ? sharedFlow(readFileSync(flow, 'utf8'), r) : undefined;
+  if (shared !== undefined) put(join(to, REPRO_FLOW), shared);
+}
 
 /**
  * Several runs' folders as one, in `out`: lanes of one run or shards of one suite. Their files are copied, and one
@@ -74,14 +88,16 @@ export function mergeRuns(
   out: string,
   o: RunFiles & { allowMixed?: boolean } = {},
 ) {
+  const records = dirs.map(readRun);
   let merged: RunRecord;
   try {
-    merged = mergeRecords(dirs.map(readRun), o);
+    merged = mergeRecords(records, o);
   } catch (e) {
     if (e instanceof MergeError) throw new ToolError(e.message, 'INVALID_ARGUMENT');
     throw e;
   }
-  for (const dir of dirs) if (resolve(dir) !== resolve(out)) copyRun(dir, out);
+  for (const [i, dir] of dirs.entries())
+    if (resolve(dir) !== resolve(out)) copyRun(dir, out, must(records[i], 'its record'));
   const record = {
     ...merged,
     command: ['appdyno', 'test', 'merge', ...dirs, '--out', out],
@@ -136,7 +152,7 @@ export function zipRun(dir: string, file: string, o: { with?: string; without?: 
   const gone = new Set(without.flatMap((k) => LEAVES[k]?.evidence ?? []));
   const copy = mkdtempSync(join(tmpdir(), 'appdyno-share-'));
   try {
-    copyRun(dir, copy, (f) => left.some((kind) => kindOf(f) === kind));
+    copyRun(dir, copy, r, (f) => left.some((kind) => kindOf(f) === kind));
     const cases = r.cases.map((c) => ({
       ...c,
       attempts: c.attempts.map((a) => ({

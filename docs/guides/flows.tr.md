@@ -221,7 +221,7 @@ This folder holds:
   41.0 MB. Listed secrets: 2.
 ```
 
-`--zip file` klasörü tek bir dosyaya paketler; klasörün kendisi değişmez. `--without video,logs,trees` bu türleri kopyanın dışında bırakır; burada `logs`, log satırları ve crash raporlarıdır. Kopyanın sayfası, kaydı, kararı ve JUnit dosyası yeniden yazılır; böylece kopyada olmayan hiçbir dosyayı adlandırmazlar ve sayfa neyin dışarıda bırakıldığını söyler. Video tutan bir klasör, siz `--without video` ya da `--with video` diyene kadar paketlenmez, çünkü bir video boyanmaz. `appdyno test --video` oraya video koyar; başka bir şeyin klasöre koyduğu bir video da sayılır.
+`--zip file` klasörü tek bir dosyaya paketler; klasörün kendisi değişmez. `--without video,logs,trees` bu türleri kopyanın dışında bırakır; burada `logs`, log satırları ve crash raporlarıdır. Kopyanın sayfası, kaydı, kararı ve JUnit dosyası yeniden yazılır; böylece kopyada olmayan hiçbir dosyayı adlandırmazlar ve sayfa neyin dışarıda bırakıldığını söyler. Video tutan bir klasör, siz `--without video` ya da `--with video` diyene kadar paketlenmez, çünkü bir video boyanmaz. `appdyno test --video` oraya video koyar; başka bir şeyin klasöre koyduğu bir video da sayılır. `--zip` ya da `appdyno test merge` ile yapılan bir kopyada bir yeniden üretmenin `repro.flow`'u, yeniden üretmenin sayfasının gösterdiği gibi, yeniden oynatmanın gizlediği gizli olarak gider; klasörün kendisininki olduğu gibi kalır.
 
 `appdyno test comment <dir>`, `pr.md` dosyasını klasörün `run.json` dosyasından yeniden yazar; `--out` bir dosya adlandırıyorsa oraya yazar.
 

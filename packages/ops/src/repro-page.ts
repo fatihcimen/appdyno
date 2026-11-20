@@ -2,11 +2,11 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { esc } from '@appdyno/core';
 import type { Evidence, RunRecord } from '@appdyno/flows';
+import { REPRO_FLOW, sharedFlow } from './flow/repro-flow.js';
 import { readRun } from './flow/share.js';
 import { contentsOf, saveRecord } from './flow/test-record.js';
 
-/** The flow a reproduction's steps were saved as: a folder that holds it is a reproduction's. */
-export const REPRO_FLOW = 'repro.flow';
+export { REPRO_FLOW };
 /** Where its replay keeps its run, under the folder. */
 export const REPLAY = 'replay';
 
@@ -84,7 +84,11 @@ export function reproOf(dir: string, clean: (s: string) => string, secretsListed
     '<h2>Run it again</h2>',
     pre(c?.rerun ?? `appdyno test ${REPRO_FLOW} --retries 0`),
     '<h2>The steps</h2>',
-    pre(clean(readFileSync(flow, 'utf8'))),
+    pre(
+      clean(
+        sharedFlow(readFileSync(flow, 'utf8'), record) ?? `${REPRO_FLOW} does not read as a flow`,
+      ),
+    ),
     `<h2>The moment (${flights.length})</h2>`,
     flights.length > 0
       ? `<ul>${flights.map((f) => `<li><a href="${esc(f)}">${esc(f)}</a></li>`).join('')}</ul>`
