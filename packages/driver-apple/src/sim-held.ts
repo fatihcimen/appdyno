@@ -1,5 +1,6 @@
 import { existsSync } from 'node:fs';
 import { deviceState, Owner, type LaunchHolds, type LaunchOptions } from '@appdyno/core';
+import { DeviceError } from '@appdyno/protocol';
 import { z } from 'zod';
 import { launchLanguage } from './manage.js';
 
@@ -38,17 +39,25 @@ export function heldLaunch(udid: string, app: string, own: LaunchOptions = {}) {
   };
 }
 
+/** Why a watch simulator's app takes none: each probe is built for iOS, the app for watchOS. */
+export const WATCH_PROBES = "a watch simulator's app takes no probe: each is built for iOS";
+
 /** The probes held in a simulator's apps: each put in by what reads it, all let go as a session's conditions are. */
 export class HeldLaunches implements LaunchHolds {
   owner: Owner | undefined;
 
-  constructor(private readonly udid: string) {}
+  /** `refused`: why this simulator's apps take no probe at all, which each hold says. */
+  constructor(
+    private readonly udid: string,
+    readonly refused?: string,
+  ) {}
 
   /**
    * `probe` goes into each launch of `app` by this tool from now on; the newest holder answers for all of them. One that
    * answers for none, as a command line, leaves them with the one that does, whose end lets them go.
    */
   hold(app: string, name: string, probe: Probe) {
+    if (this.refused) throw new DeviceError('UNSUPPORTED', this.refused);
     held.update(this.udid, (now) => {
       const owner = this.owner ?? now?.owner;
       return {

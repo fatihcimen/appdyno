@@ -26,7 +26,7 @@ import {
 } from '@appdyno/protocol';
 import { SimulatorMirror } from './mirror-sim.js';
 import { SimulatorNetwork } from './network.js';
-import { HeldLaunches } from './sim-held.js';
+import { HeldLaunches, WATCH_PROBES } from './sim-held.js';
 import { SimulatorViews } from './sim-views.js';
 import { IosSimulatorPerf } from './perf.js';
 import { simulatorRecorder } from './record.js';
@@ -76,7 +76,7 @@ export class IosSimulatorDevice extends IosDevice {
   ) {
     super(serial, simulatorOps(serial, simctl), new IosRunnerLauncher(serial));
     this.direct = direct ?? new DirectSim(serial);
-    this.holds = new HeldLaunches(serial);
+    this.holds = new HeldLaunches(serial, opts.watch ? WATCH_PROBES : undefined);
     this.viewProbe = new SimulatorViews(simctl, serial, this.holds);
     // a restart's app is waited for in front by the helper: a read before then waited on the runner
     this.apps = new SimulatorApps(simctl, serial, this.viewProbe, async (app) => {
@@ -90,7 +90,7 @@ export class IosSimulatorDevice extends IosDevice {
     );
     this.recorder = simulatorRecorder(serial);
     this.mirror = new SimulatorMirror(serial, simctl);
-    this.network = new SimulatorNetwork(simctl, serial, this.holds, opts.watch);
+    this.network = new SimulatorNetwork(simctl, serial, this.holds);
     this.web = opts.watch ? undefined : new SimulatorWeb(simctl, serial);
     this.lock = new SimulatorLock(simctl, serial);
     this.life = new SimulatorLifecycle(simctl, serial, this);

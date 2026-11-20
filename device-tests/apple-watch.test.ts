@@ -53,6 +53,9 @@ describe.skipIf(!WATCH)('an Apple Watch simulator', () => {
     fixture = watchFixture();
     await new Simctl().install(WATCH, fixture);
     o = opsOn(simulatorProvider(), WATCH, APP);
+    // a system alert a run before left up would stand over every case of this one
+    const left = await call('answer_alert', { answer: 'deny' });
+    if (left.error) expect(left.text).toMatch(/^NOT_FOUND: no system alert is open/);
   }, 300_000);
   afterAll(() => o.ctx.close());
 
@@ -80,6 +83,16 @@ describe.skipIf(!WATCH)('an Apple Watch simulator', () => {
     expect(up.text).toMatch(/"Taps: 0"/);
   });
 
+  it('goes to the watch face by the crown, and back to the app', async () => {
+    await fresh();
+    for (const key of ['crown', 'home']) {
+      expect(ok(await call('press_key', { key })).text).toMatch(
+        /foreground: com\.apple\.clockface/,
+      );
+      expect(ok(await call('launch_app')).text).toMatch(/foreground: dev\.appdyno\.fixture\.watch/);
+    }
+  });
+
   it("turns the crown by the live window's buttons", async () => {
     await fresh();
     const mirror = new WatchSimulatorDevice(WATCH).mirror;
@@ -99,6 +112,9 @@ describe.skipIf(!WATCH)('an Apple Watch simulator', () => {
     const r = ok(await call('type_text', { selector: { id: 'name' }, text: 'Ada 7' }));
     expect(r.text).not.toMatch(/holds other text/);
     await shows('name', 'Ada 7');
+    // what it held taken away first, and a letter after a digit, from the digits' own keys
+    ok(await call('type_text', { selector: { id: 'name' }, text: 'a7b', replace: true }));
+    await shows('name', 'a7b');
   });
 
   it("answers the app's own alert by its button", async () => {
@@ -148,10 +164,12 @@ describe.skipIf(!WATCH)('an Apple Watch simulator', () => {
     await refused('open_link', { url: 'https://example.com' }, /^UNSUPPORTED: .*no link/);
     await refused('press_key', { key: 'volume_up' }, /^UNSUPPORTED: .*no volumeUp key/);
     await refused('set_device', { name: 'orientation', value: 'landscape_left' }, /not turn/);
-    await refused(
-      'capture_network',
-      { action: 'start', via: 'probe' },
-      /^UNSUPPORTED: .*takes no probe/,
-    );
+    await refused('capture_network', { action: 'start', via: 'probe' }, /takes no probe/);
+    await refused('launch_app', { probe: true }, /^UNSUPPORTED: .*takes no probe/);
+    await refused('read_screen', { views: true }, /^UNSUPPORTED: .*view probe is built for iOS/);
+    await refused('inspect_app', { action: 'web_pages' }, /^UNSUPPORTED: .*web views/);
+    await refused('set_device', { name: 'fold', value: 'closed' }, /^UNSUPPORTED/);
+    // the app no probe went into starts afresh as it did
+    expect(ok(await call('launch_app', { restart: true })).text).toMatch(/^restarted dev\.appdyno/);
   });
 });

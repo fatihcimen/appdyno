@@ -75,8 +75,11 @@ describe('a watch simulator', () => {
     expect(d.web).toBeUndefined();
     expect(await d.network.paths()).toContainEqual({
       via: 'probe',
-      refused: "a watch simulator's app takes no probe, which is built for iOS: capture by proxy",
+      refused: "a watch simulator's app takes no probe: each is built for iOS",
     });
+    expect(() => d.holds.hold('dev.example.watch', 'frames', { lib: '/no/such', env: {} })).toThrow(
+      "a watch simulator's app takes no probe: each is built for iOS",
+    );
     expect((await d.hardware()).controls).toEqual(['crown', 'crownUp', 'crownDown']);
     d.close();
   });
