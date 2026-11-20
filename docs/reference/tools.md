@@ -517,7 +517,7 @@ A watch simulator is driven by the simulator's helpers alone: XCTest's runner is
 - `tap_screen` and `swipe_screen` touch it; `press_key` `crown`, as `home`, presses the Digital Crown, and `crown_up` and `crown_down` turn it about a screen's worth, `count` times: how far a turn scrolls is the list's own, so a read after it says where it stopped;
 - `type_text` touches the field, then each key of the watch's keyboard, which another process draws: letters, digits and spaces, the shift and the digits' plane as the keyboard shows them, then Done; a key a hardware keyboard sends does not reach a watch's text input, and a character the keyboard has no key for is refused by name;
 - `take_screenshot` and `record_session` `kind: video` take the simulator's own picture;
-- refused by name: `open_link`, a web view, `set_device` `orientation`, `capture_network` `via: probe`, `read_screen` `views`, and every key of `press_key` but `home` and the crown's; a fold is refused as on any simulator with one display.
+- refused by name: `open_link`, a web view, `set_device` `orientation`, every probe, each built for iOS (`capture_network` `via: probe`, `launch_app` `probe` and the frame probe of a measure), `read_screen` `views`, and every key of `press_key` but `home` and the crown's; a fold is refused as on any simulator with one display.
 
 A real Apple Watch is not driven.
 

@@ -517,7 +517,7 @@ Bir saat simulator'ı yalnızca simulator'ın yardımcılarıyla sürülür: XCT
 - `tap_screen` ve `swipe_screen` ona dokunur; `press_key` `crown`, `home` gibi, Digital Crown'a basar; `crown_up` ve `crown_down` onu `count` kez, aşağı yukarı bir ekran boyu çevirir: bir çevirmenin ne kadar kaydırdığı listenin kendisine bağlıdır, bu yüzden ardından bir okuma nerede durduğunu söyler;
 - `type_text` alana, sonra başka bir sürecin çizdiği saat klavyesinin her tuşuna dokunur: harfler, rakamlar ve boşluk; shift ve rakam sayfası klavyenin gösterdiği gibi, sonra Done. Bir donanım klavyesinin gönderdiği tuş saatin metin girişine ulaşmaz; klavyede tuşu olmayan bir karakter adıyla reddedilir;
 - `take_screenshot` ve `record_session` `kind: video` simulator'ın kendi görüntüsünü alır;
-- adıyla reddedilenler: `open_link`, bir web view, `set_device` `orientation`, `capture_network` `via: probe`, `read_screen` `views` ve `press_key`'in `home` ile kronunkiler dışındaki her tuşu; tek ekranlı her simulator'da olduğu gibi katlama da reddedilir.
+- adıyla reddedilenler: `open_link`, bir web view, `set_device` `orientation`, her biri iOS için derlenmiş her probe (`capture_network` `via: probe`, `launch_app` `probe` ve bir ölçümün kare probe'u), `read_screen` `views` ve `press_key`'in `home` ile kronunkiler dışındaki her tuşu; tek ekranlı her simulator'da olduğu gibi katlama da reddedilir.
 
 Gerçek bir Apple Watch sürülmez.
 
