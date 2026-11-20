@@ -84,6 +84,9 @@ describe("a measure's exit code", () => {
     // the command's own failure stands, and an asked gate decided nothing
     expect(exitOf(5, undefined, undefined, false)).toBe(5);
     expect(exitOf(0, { outcome: 'inconclusive' }, undefined, false)).toBe(3);
+    // what was not measured is no pass, as a busy host's is not, whatever an undecided gate is made
+    expect(exitOf(0, { outcome: 'inconclusive' }, 'pass', false)).toBe(3);
+    expect(exitOf(0, { outcome: 'inconclusive' }, 'fail', false)).toBe(1);
   });
 });
 

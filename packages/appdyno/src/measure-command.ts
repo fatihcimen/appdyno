@@ -76,9 +76,10 @@ const untilStopped = () =>
   });
 
 /**
- * The exit code: the command's own, always, but where it passed and the gate did not, or, with no gate asked, the
- * measure could not be `written`: 1 then, as for any command that did not do what it was asked. A wrapper that turned
- * a failing run into a pass would be worse than none.
+ * The exit code: the command's own, always, but where it passed and the gate did not, or the measure could not be
+ * `written`: 1 then with no gate asked, as for any command that did not do what it was asked, and with one, what a
+ * measure that measured nothing exits, never a pass. A wrapper that turned a failing run into a pass would be worse
+ * than none.
  */
 export const exitOf = (
   exit: number | undefined,
@@ -88,11 +89,13 @@ export const exitOf = (
 ) =>
   exit !== undefined && exit !== 0
     ? exit
-    : gate
-      ? exitAs(EXIT[gate.outcome], inconclusive)
-      : written
-        ? 0
-        : 1;
+    : !written
+      ? gate
+        ? unmeasuredExit(inconclusive)
+        : 1
+      : gate
+        ? exitAs(EXIT[gate.outcome], inconclusive)
+        : 0;
 
 const stamp = () => new Date().toISOString().replace(/\W/g, '');
 
