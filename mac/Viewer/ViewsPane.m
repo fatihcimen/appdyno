@@ -144,7 +144,7 @@ static NSString *aboutView(NSDictionary *v) {
   NSString *framework = [m[@"framework"] isKindOfClass:NSString.class] ? m[@"framework"] : nil;
   NSString *count = @(rows.count).stringValue;
   _state.stringValue = !ok ? MVCapitalized(MVSentence([m[@"text"] description] ?: @"")) : framework ? MVFormat(@"%@ views drawn, most by %@", @[count, framework])
-                                                                                     : MVFormat(@"%@ views drawn", @[count]);
+                                                                                                    : MVFormat(@"%@ views drawn", @[count]);
   [self showDetail];
 }
 
