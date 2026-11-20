@@ -2,7 +2,7 @@ import { spawn } from 'node:child_process';
 import { constants } from 'node:os';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
-import { HostBusy, measureAlone } from '@appdyno/core';
+import { HostBusy, MEASURE_PID, measureAlone } from '@appdyno/core';
 import { MARKS, startMeasure, type Marks, type ReadLine, type ServerContext } from '@appdyno/ops';
 import { EXIT, exitAs, isInconclusiveAs, unmeasuredExit, type InconclusiveAs } from '@appdyno/perf';
 import { COMMANDS, usage } from './usage.js';
@@ -149,6 +149,8 @@ export async function measureCommand(args: string[], context: Opens, err: (line:
                 APPDYNO_DEVICE: serial,
                 APPDYNO_APP: app,
                 APPDYNO_MEASURE_DIR: dir,
+                // an `appdyno test` it runs runs its files under this measure, not after it
+                [MEASURE_PID]: String(process.pid),
               },
               {
                 out: (b) => process.stdout.write(b),

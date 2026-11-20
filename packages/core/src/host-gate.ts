@@ -18,6 +18,13 @@ const LOOK_MS = 500;
 
 const who = (o: Owner) => `pid ${o.pid} (${o.tool}) since ${o.since}`;
 
+/** Where `appdyno measure` names its pid to the command it runs: that command's runs and measures are the measure's own. */
+export const MEASURE_PID = 'APPDYNO_MEASURE_PID';
+
+/** Whether the lock's owner is this process, or the measure that runs it. */
+const ours = (o: Owner | undefined) =>
+  isThisProcess(o) || (o !== undefined && String(o.pid) === process.env[MEASURE_PID]);
+
 /** The functional runs of other live processes: a dead one's file is removed by whoever reads it. */
 function busyElsewhere(): Owner[] {
   let names: string[];
@@ -36,10 +43,10 @@ function busyElsewhere(): Owner[] {
   });
 }
 
-/** Who measures, where another live process does. */
+/** Who measures, where another live process does, but the measure that runs this one. */
 const measuring = () => {
   const o = ownerIn(lockFile());
-  return o && !isThisProcess(o) ? o : undefined;
+  return o && !ours(o) ? o : undefined;
 };
 
 /** Functional runs this process began, so that each has a file of its own. */
@@ -102,7 +109,7 @@ export async function measureAlone<T>(
   body: () => Promise<T>,
 ): Promise<T> {
   // shortcut: two measures a client sends at once to one server share the host; a lock per call would tell them apart
-  if (isThisProcess(ownerIn(lockFile()))) return body();
+  if (ours(ownerIn(lockFile()))) return body();
   const end = Date.now() + waitMs;
   let told = '';
   const wait = async (what: string) => {

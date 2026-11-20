@@ -49,6 +49,38 @@ const until = async (met: () => boolean) => {
 };
 
 describe('the host gate', () => {
+  it("is the measure's own for the command `appdyno measure` runs, by that measure's pid, and no other's", async () => {
+    const measure = heldBy(host('measuring.lock'), 'appdyno measure');
+    const said: string[] = [];
+    const say = (l: string) => said.push(l);
+    const soon = (p: Promise<unknown>) =>
+      Promise.race([
+        p.then(() => 'at once'),
+        new Promise((r) => setTimeout(() => r('waits'), 1_500)),
+      ]);
+    process.env.APPDYNO_MEASURE_PID = String(measure.pid);
+    try {
+      const run = functionalRun('appdyno test');
+      expect(await soon(run.next(say))).toBe('at once');
+      run.end();
+      expect(await soon(measureAlone('appdyno test', 60_000, say, () => Promise.resolve()))).toBe(
+        'at once',
+      );
+      expect(said).toEqual([]);
+      // another process's measure is waited for, whatever the variable says
+      process.env.APPDYNO_MEASURE_PID = String(must(measure.pid, 'its pid') + 1);
+      const other = functionalRun('appdyno test');
+      const waited = other.next(say);
+      await until(() => said.length > 0);
+      expect(said[0]).toMatch(/^waiting while pid \d+ \(appdyno measure\) since 10:02 measures$/);
+      measure.kill('SIGKILL');
+      await waited;
+      other.end();
+    } finally {
+      delete process.env.APPDYNO_MEASURE_PID;
+    }
+  });
+
   it('measures at once past a dead functional run, whose file goes, and waits for a live one', async () => {
     const dead = host('busy', '1-0.json');
     mkdirSync(host('busy'), { recursive: true });
