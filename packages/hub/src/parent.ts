@@ -154,7 +154,7 @@ export class Parent {
       measuring: controls.measuring,
     });
     this.paths.set(serial, {
-      call: async (op, args, app) => (await sends.call('', op, args, app, true)).answer,
+      call: sends.stepCall,
       record: () => flow.onWindow({ op: 'control', name: 'recordFlow' }),
       recording: flow.recording,
       front: async () => {

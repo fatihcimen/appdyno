@@ -3,6 +3,7 @@ import {
   inCall,
   must,
   PUSH_TOKEN_KINDS,
+  type CallScope,
   type Device,
   type ViewerControl,
   type ViewerSaid,
@@ -10,6 +11,7 @@ import {
 } from '@appdyno/core';
 import {
   argumentsFor,
+  askInApp,
   checkApp,
   opsFor,
   ToolError,
@@ -72,8 +74,8 @@ export function windowSends(
     op: string,
     args: Record<string, unknown>,
     app?: string,
-    /** The person asked for it, in the window: what the op would ask them is answered. */
-    theirs = false,
+    /** The person asked for it, in the window: what the op would ask them is answered; or how they are asked. */
+    theirs: boolean | CallScope['ask'] = false,
   ) => {
     const tool = must((ops ??= opsFor(context()))[op], `the op ${op}`);
     try {
@@ -81,7 +83,8 @@ export function windowSends(
         (await context().session()).select(app ? checkApp(ctx.policy, app) : undefined);
       // a call no pane answers says nothing to the window as it goes
       const progress = name ? (line: string) => tell(name, { line: spokenDone(line) }) : undefined;
-      const ask = theirs ? { ask: () => Promise.resolve(true) } : {};
+      const ask =
+        theirs === true ? { ask: () => Promise.resolve(true) } : theirs ? { ask: theirs } : {};
       const { data } = await inCall({ client: WINDOW, ...(progress && { progress }), ...ask }, () =>
         tool.handler(argumentsFor(tool, args)),
       );
@@ -177,6 +180,13 @@ export function windowSends(
   return {
     /** One op's call by a pane, on the session these sends open: a second would be a second session on the device. */
     call,
+
+    /**
+     * A call a goal's step makes from its button: what it said, or why it would not. A click on the button is no yes to
+     * what its op may lose, as a flow's `fresh clear`: that is asked of the person in this window's own question.
+     */
+    stepCall: async (op: string, args: Record<string, unknown>, app?: string) =>
+      (await call('', op, args, app, askInApp(ctx))).answer,
 
     /** What is a send of what the window says; false: it is another's. */
     onWindow(m: WindowControl): boolean {

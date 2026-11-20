@@ -1,12 +1,12 @@
-import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { must, type AppManager, type DeviceEvents } from '@appdyno/core';
+import { must, startOf, type AppManager, type DeviceEvents } from '@appdyno/core';
 import { DeviceError } from '@appdyno/protocol';
-import { DEFAULT_POLICY, ServerContext } from '@appdyno/ops';
+import { DEFAULT_POLICY, readRun, ServerContext, writeMirrorFile } from '@appdyno/ops';
 import { windowSends } from '../src/window-sends.js';
-import { followDevice } from '../src/follow.js';
+import { answerOf, followDevice } from '../src/follow.js';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
 import { fakeTimed } from '@appdyno/testing/fake-time.js';
 
@@ -299,6 +299,79 @@ describe('what a window sends to its device', () => {
       }
     }),
   );
+
+  describe("a goal's step", () => {
+    /** A flow whose `fresh clear` empties the app's data, run by a step's button as Run It Again runs it. */
+    const clearing = (device: FakeDevice) => {
+      (device.apps as { clearData?: unknown }).clearData = (app: string) => {
+        device.calls.push({ name: 'clearData', args: [app] });
+        return Promise.resolve();
+      };
+      writeMirrorFile({
+        pid: process.pid,
+        started: startOf(process.pid),
+        session: 's',
+        serial: device.serial,
+        status: { state: 'live', since: 1, inputDropped: 0, inputFailed: 0 },
+      });
+      const file = join(state, 'repro.flow');
+      writeFileSync(file, 'app dev.app\nfresh clear\nassert text="Ana sayfa" timeoutMs=200\n');
+      const { sends } = sendsOn(device, { ...DEFAULT_POLICY, writeDirs: [state] });
+      return () =>
+        sends.stepCall('run_flow', { action: 'test', file, to: join(state, 'replay'), retries: 0 });
+    };
+    /** The window's sheet, as a person answers it: `allow`, or never. */
+    const sheet = (serial: string, allow?: boolean) => {
+      const asked: string[] = [];
+      const off = followDevice(serial, {
+        tell: (m) => {
+          if (m.op !== 'approval' || typeof m.id !== 'string') return;
+          asked.push(String(m.doing));
+          if (allow !== undefined) answerOf(serial)(m.id, allow);
+        },
+      });
+      return { asked, off };
+    };
+    const cleared = (device: FakeDevice) => device.calls.some((c) => c.name === 'clearData');
+    /** What the replay's record says it failed on: a run the person said no to is a failed one. */
+    const refusal = (answer: { text: string }) => {
+      expect(answer.text).toBe('FAIL');
+      return readRun(join(state, 'replay')).cases[0]?.attempts.at(-1)?.failure?.message;
+    };
+
+    it('asks the person in the window what it would lose, and does it on their yes alone', async () => {
+      for (const allow of [false, true]) {
+        const device = new FakeDevice(`emulator-${allow ? 5590 : 5592}`);
+        const step = clearing(device);
+        const { asked, off } = sheet(device.serial, allow);
+        try {
+          const answer = await step();
+          expect(cleared(device)).toBe(allow);
+          expect(asked).toEqual(['Clear the data of dev.app']);
+          if (!allow) expect(refusal(answer)).toMatch(/was not allowed/);
+        } finally {
+          off();
+        }
+      }
+    });
+
+    it(
+      'clears nothing where nobody answers',
+      fakeTimed(async () => {
+        const device = new FakeDevice('emulator-5594');
+        const step = clearing(device);
+        const { asked, off } = sheet(device.serial);
+        try {
+          const answer = await step();
+          expect(cleared(device)).toBe(false);
+          expect(asked).toEqual(['Clear the data of dev.app']);
+          expect(refusal(answer)).toMatch(/was not allowed/);
+        } finally {
+          off();
+        }
+      }),
+    );
+  });
 
   it('leaves what is not its own to the rest of the window', () => {
     const { sends } = sendsOn(new FakeDevice());
