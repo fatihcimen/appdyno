@@ -46,6 +46,12 @@ it('keeps each task within its calls', { timeout: 120_000 }, async () => {
   const list = () =>
     simulator(recorded('driver-apple/test/fixtures/ios-screens/list-under-status-bar.json'));
   const over = () => simulator(recorded('ops/test/fixtures/power/ios-control-center-app.json'));
+  const article = () =>
+    simulator(recorded('driver-apple/test/fixtures/ios-screens/safari-article.json'));
+  const section = () =>
+    Object.assign(new FakeDevice(), {
+      fixture: recorded('driver-android/test/fixtures/web/chrome-section.json'),
+    });
   const logs = Object.assign(new FakeDevice(), { logLines: logLines(200) });
   const sizes = [
     `catalog: ${JSON.stringify(await client.listTools()).length}`,
@@ -53,6 +59,8 @@ it('keeps each task within its calls', { timeout: 120_000 }, async () => {
     `screen, a list of 49 elements: ${await answer(list(), 'read_screen')}`,
     `tap by a stale ref, the list: ${await answer(list(), 'tap_screen', { ref: '@gone' }, ['read_screen'])}`,
     `steps refused, 70 elements: ${await answer(over(), 'run_steps', { steps: [{ tool: 'tap_screen', selector: { text: 'Nowhere' } }] }, ['read_screen'])}`,
+    `web article in Safari, 105 elements: ${await answer(article(), 'read_screen')}`,
+    `web section in Chrome, 150 elements: ${await answer(section(), 'read_screen')}`,
     `logs, 200 lines: ${await answer(logs, 'read_logs')}`,
   ];
   const out = process.env.APPDYNO_EFFICIENCY_OUT;

@@ -17,6 +17,13 @@ services hands an app, as the Firebase Android SDK reads it, which was read in i
 extras, and which of them make a notification. No code of it is here. The push suite's own app,
 android/push-fixture, is built with that SDK's Firebase Messaging, which ships in no package of appdyno.
 
+Three recorded screens among the tests (packages/driver-apple/test/fixtures/ios-screens/safari-article.json and
+safari-list.json, packages/driver-android/test/fixtures/web/chrome-section.json) hold parts of the English Wikipedia's
+articles "Istanbul" and "Galata (disambiguation)" (https://en.wikipedia.org/wiki/Istanbul,
+https://en.wikipedia.org/wiki/Galata_(disambiguation)), by their authors, as a browser showed them, under the Creative
+Commons Attribution-ShareAlike 4.0 license (https://creativecommons.org/licenses/by-sa/4.0/). Those files are under
+that license too. No other file of appdyno is.
+
 The Mac app carries Perfetto's trace processor (trace_processor_shell, https://github.com/google/perfetto, Apache
 License 2.0), which reads Android's traces, as Google's release builds it and unchanged but for the app's signature. Its
 license and notices are in licenses/perfetto.txt, as that release gives them. It also carries Node.js
