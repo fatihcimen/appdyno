@@ -229,6 +229,9 @@ export function fileRunner(
     else {
       // what kept the device from opening is no failure of the file: it never ran
       log(`  ${s ? 'FAIL' : 'NOT RUN'} ${label}: ${failureOf(runner, file, go).message}`);
+      // what to do next, as an agent is told it
+      const hint = result?.failure?.hint ?? (go.error as { hint?: string } | undefined)?.hint;
+      if (hint) log(`       hint: ${hint}`);
       for (const x of [...(result?.failure?.saved ?? []), ...(go.video ? [go.video] : [])])
         log(`       ${x}`);
     }

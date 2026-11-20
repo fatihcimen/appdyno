@@ -227,7 +227,7 @@ This folder holds:
 
 ## Mock rules
 
-`mock` sets a rule for the app's requests on a simulator, as `capture_network` with `mock` does, and the line after `mock` is the rule as that tool takes it:
+`mock` sets a rule for the app's requests on a simulator, and on Android in a debuggable build from Android 14, as `capture_network` with `mock` does, and the line after `mock` is the rule as that tool takes it:
 
 ```
 mock api.example.com/v1/items* status=200 body=@items.json
@@ -243,7 +243,7 @@ Two patterns come up often. A request that fails once and then works, as a retry
 
 A run can replay what was recorded. `network` `read` with `save` keeps a capture's answers as a HAR file, and `mock from=checkout.har` makes a rule of each answer in it, the file found from the flow's folder: a request asked twice is answered as it was last, one asked with several queries has a rule for each, and the bodies are written to `appdyno-network/checkout/`, which is to be kept out of git as the HAR is. So `mock from=checkout.har unmatched=fail` runs a flow with no server, and fails it on the day the app asks for something the recording lacks. A HAR this tool saved has what names a credential hidden (`•••`), and that is what a rule made of it answers with: a login that must return a working token needs a rule of its own. At most 50 rules hold at once.
 
-The rules go into the app by the network probe, so the first `mock` starts a capture by it where none runs, which restarts the app: put the `mock` lines before `launch`. A rule holds until its file has run, on a pass and on a failure, and then that rule alone is taken out: one set before the run, by an agent or in the Mac app, stays. The capture runs on until `capture_network` `stop` or the session's end. Only the app's own URLSession requests are taken: not a web view's, not a background session's, and the system still reads the Mac's network as it is. An Android device and an iPhone refuse the step.
+The rules go into the app by the network probe, so the first `mock` starts a capture by it where none runs, which restarts the app: put the `mock` lines before `launch`. A rule holds until its file has run, on a pass and on a failure, and then that rule alone is taken out: one set before the run, by an agent or in the Mac app, stays. The capture runs on until `capture_network` `stop` or the session's end. On a simulator only the app's own URLSession requests are taken: not a web view's, not a background session's, and the system still reads the Mac's network as it is; on Android, those of a client that asks the system's proxy, as [Tools](../reference/tools.md#the-probe-in-an-android-app) says. An iPhone, an Android before 14 and a build that is not debuggable refuse the step, and `appdyno test` prints the refusal's hint under its `FAIL` line.
 
 ## Requests that fail
 

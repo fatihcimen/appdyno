@@ -144,6 +144,27 @@ describe('flows', () => {
       expect(lines.join('\n')).toContain('ok   d-good.flow');
     });
 
+    it("says a failed step's hint under its FAIL line, as an agent is told it", async () => {
+      const tests = mkdtempSync(join(dir, 'tests-'));
+      // a device with no way to see the app's requests refuses a mock, saying which has one
+      writeFileSync(
+        join(tests, 'a.flow'),
+        'app dev.app\nmock api.example.com/items status=503\nlaunch\n',
+      );
+      const lines: string[] = [];
+      const r = await flowsFor(context()).test({
+        files: flowFiles([tests]),
+        devices: [],
+        artifacts: join(dir, 'artifacts'),
+        junit: join(dir, 'artifacts', 'junit.xml'),
+        log: (l) => lines.push(l),
+      });
+      expect(r.passed).toBe(false);
+      const at = lines.findIndex((l) => l.startsWith('  FAIL a.flow: line 2, step 1:'));
+      expect(at).toBeGreaterThanOrEqual(0);
+      expect(lines[at + 1]).toMatch(/^ {7}hint: \S/);
+    });
+
     it('hides a secret typed on the screen in the saved tree', async () => {
       const tests = mkdtempSync(join(dir, 'tests-'));
       device.screen = 'login';

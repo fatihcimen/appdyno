@@ -227,7 +227,7 @@ This folder holds:
 
 ## Sahte yanıt kuralları
 
-`mock`, bir simulator'da uygulamanın istekleri için bir kural koyar; `mock` ile `capture_network` de öyle yapar ve `mock` sözcüğünden sonraki satır, o aracın aldığı biçimiyle kuralın kendisidir:
+`mock`, bir simulator'da ve Android 14'ten başlayarak debuggable bir Android build'inde uygulamanın istekleri için bir kural koyar; `mock` ile `capture_network` de öyle yapar ve `mock` sözcüğünden sonraki satır, o aracın aldığı biçimiyle kuralın kendisidir:
 
 ```
 mock api.example.com/v1/items* status=200 body=@items.json
@@ -243,7 +243,7 @@ launch
 
 Bir çalıştırma, kaydedilmiş olanı yeniden oynatabilir. `save` ile `network` `read`, bir yakalamanın yanıtlarını bir HAR dosyası olarak saklar; `mock from=checkout.har` ise içindeki her yanıttan bir kural yapar ve dosya flow'un klasöründen bulunur: iki kez yapılan istek son yanıtlandığı gibi yanıtlanır, birkaç sorguyla yapılan isteğin her sorgusu için bir kuralı olur ve gövdeler `appdyno-network/checkout/` klasörüne yazılır; bu klasör de HAR gibi git'in dışında tutulmalıdır. Böylece `mock from=checkout.har unmatched=fail` bir flow'u sunucu olmadan çalıştırır ve uygulamanın kayıtta olmayan bir şey istediği gün flow'u başarısız kılar. Bu aracın kaydettiği bir HAR'da kimlik bilgisi adı taşıyanlar gizlidir (`•••`) ve ondan yapılan kural da bununla yanıt verir: çalışan bir token döndürmesi gereken bir girişin kendi kuralı olmalıdır. Aynı anda en çok 50 kural geçerli olur.
 
-Kurallar uygulamaya ağ probe'uyla girer; bu yüzden ilk `mock`, çalışan bir yakalama yoksa probe'la bir yakalama başlatır ve bu, uygulamayı yeniden başlatır: `mock` satırlarını `launch` satırından önce yazın. Bir kural, dosyası çalışıp bitene kadar, başarıda da hatada da geçerlidir; sonra yalnızca o kural kaldırılır: çalıştırmadan önce bir ajanın ya da Mac uygulamasının koyduğu kural kalır. Yakalama, `capture_network` `stop` çağrısına ya da oturumun sonuna kadar sürer. Yalnızca uygulamanın kendi URLSession istekleri alınır: bir web görünümününkiler ya da arka plan oturumununkiler alınmaz ve sistem Mac'in ağını olduğu gibi okumayı sürdürür. Bir Android cihazı ve bir iPhone bu adımı reddeder.
+Kurallar uygulamaya ağ probe'uyla girer; bu yüzden ilk `mock`, çalışan bir yakalama yoksa probe'la bir yakalama başlatır ve bu, uygulamayı yeniden başlatır: `mock` satırlarını `launch` satırından önce yazın. Bir kural, dosyası çalışıp bitene kadar, başarıda da hatada da geçerlidir; sonra yalnızca o kural kaldırılır: çalıştırmadan önce bir ajanın ya da Mac uygulamasının koyduğu kural kalır. Yakalama, `capture_network` `stop` çağrısına ya da oturumun sonuna kadar sürer. Bir simulator'da yalnızca uygulamanın kendi URLSession istekleri alınır: bir web görünümününkiler ya da arka plan oturumununkiler alınmaz ve sistem Mac'in ağını olduğu gibi okumayı sürdürür; Android'de, [Araçlar](../reference/tools.tr.md#bir-android-uygulamasında-probe)'ın dediği gibi, sistemin proxy'sini soran bir istemcininkiler alınır. Bir iPhone, Android 14'ten önceki bir Android ve debuggable olmayan bir build bu adımı reddeder; `appdyno test` de reddin ipucunu `FAIL` satırının altında yazar.
 
 ## Başarısız olan istekler
 
