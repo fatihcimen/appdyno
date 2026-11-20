@@ -28,12 +28,22 @@ const noRunner = () =>
     "a watch is read, touched, typed on and pictured by the simulator's helpers, and its crown pressed and turned",
   );
 
+/** A watch's text field reads as no type at all, with the text entry's trait. */
+const TEXT_ENTRY = 1n << 18n;
+const TEXT_FIELD = 49;
+const fieldsByTrait = (raw: RawAx): RawAx => ({
+  ...raw,
+  ...(raw.a === 0 && BigInt(raw.t ?? '0') & TEXT_ENTRY && { a: TEXT_FIELD }),
+  ...(raw.k && { k: raw.k.map(fieldsByTrait) }),
+});
+
 /**
  * An element walked by its own accessibility, which gives no automation type (`readOver`), typed by its traits: a button,
  * a keyboard's key, a text; the root by what it is. An alert's button holds its label again, with the button's traits:
  * that copy is left out.
  */
 const BY_TRAITS: [bigint, number][] = [
+  [TEXT_ENTRY, TEXT_FIELD],
   [1n, 9],
   [1n << 5n, 20],
   [1n << 6n, 48],
@@ -70,6 +80,10 @@ export const overTheApp = (over: Tree, app: string | undefined): Tree => {
 
 /** A watch's own helpers: what another process draws over the app, and the crown. */
 class WatchDirect extends DirectSim {
+  protected override own(raw: RawAx) {
+    return fieldsByTrait(raw);
+  }
+
   /**
    * Its touches are not watched for a report: one the app did not report would go to a runner, which a watch has none of.
    * The touch went, and the read after says what it did.

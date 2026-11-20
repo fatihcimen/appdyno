@@ -35,9 +35,6 @@ const TRAIT_NOT_ENABLED = 1n << 8n;
 
 const TRAIT_EDITING = 1n << 21n;
 
-/** A watch's text field reads as no type at all, with this trait. */
-const TRAIT_TEXT_ENTRY = 1n << 18n;
-
 /** A node as the helper sends it. */
 export type RawAx = {
   /** Automation type. */
@@ -180,12 +177,9 @@ const nonEmpty = (s: string | undefined) => (s ? s : undefined);
 function toNode(raw: RawAx, parent: number, screen: { w: number; h: number }): Node {
   const [x = 0, y = 0, w = 0, h = 0] = raw.f ?? [];
   const b = [Math.round(x), Math.round(y), Math.round(x + w), Math.round(y + h)] as Node['b'];
-  const traits = BigInt(raw.t ?? '0');
   const a = raw.a ?? 0;
-  const c =
-    a === 0 && traits & TRAIT_TEXT_ENTRY
-      ? 'TextField'
-      : (SERVER_TYPES[a] ?? TYPES[a] ?? `Type${a}`);
+  const c = SERVER_TYPES[a] ?? TYPES[a] ?? `Type${a}`;
+  const traits = BigInt(raw.t ?? '0');
   const value =
     raw.v === undefined ? undefined : raw.v === true ? '1' : raw.v === false ? '0' : String(raw.v);
   let f = 0;

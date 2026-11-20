@@ -209,9 +209,9 @@ export class DirectSim {
     this.screen = upright(size);
     if (size[0] > size[1])
       return bundle === HOME_SCREEN_APP
-        ? this.turnedPrompt(toTree(a.tree as RawAx, bundle, this.screen, 0))
+        ? this.turnedPrompt(toTree(this.own(a.tree as RawAx), bundle, this.screen, 0))
         : { refused: 'landscape' };
-    return toTree(a.tree as RawAx, bundle, this.screen, a.ms ?? 0);
+    return toTree(this.own(a.tree as RawAx), bundle, this.screen, a.ms ?? 0);
   }
 
   /**
@@ -369,6 +369,11 @@ export class DirectSim {
     });
     if (hid) await this.asked(hid);
     return this.inputOff ? undefined : hid;
+  }
+
+  /** A read as this kind of simulator gives it, in the shape an iPhone's has. */
+  protected own(raw: RawAx) {
+    return raw;
   }
 
   /** A touch the app never reported: the runner takes over the input from now on. */

@@ -36,11 +36,24 @@ const fieldOf = (t: Tree, at?: Point) =>
 /** What the keyboard's own field holds: its text view's value, where it is not the field's placeholder. */
 const typed = (t: Tree) => t.nodes.find((n) => n.c === 'TextView' || n.c === 'TextField')?.t ?? '';
 
+/** What the keyboard's letters, digits and space type; anything else is refused before a key is touched. */
+const TYPED = /^[A-Za-z0-9 ]$/;
+
 const noKey = (c: string) =>
   new DeviceError(
     'UNSUPPORTED',
     `the watch's keyboard has no key for ${JSON.stringify(c)}: letters, digits and space are typed`,
   );
+
+/** A key the keyboard did not show, after others were touched: what is in its field is part of the text. */
+const keyMissing = (c: string) => {
+  const e = new DeviceError(
+    'TIMEOUT',
+    `the watch's keyboard showed no key for ${JSON.stringify(c)}`,
+  );
+  e.sent = true;
+  return e;
+};
 
 async function until<T>(look: () => Promise<T | undefined>, ms: number) {
   const end = Date.now() + ms;
@@ -73,6 +86,9 @@ export async function typeOnWatch(
   opts: { at?: Point; replace?: boolean },
   k: WatchKeyboard,
 ): Promise<TextResult> {
+  // eslint-disable-next-line @typescript-eslint/no-misused-spread -- a key types one code point
+  const stray = [...text].find((c) => !TYPED.test(c));
+  if (stray !== undefined) throw noKey(stray);
   const start = Date.now();
   let keyboard = await k.keyboard();
   const before = keyboard ? undefined : fieldOf(await k.read(), opts.at);
@@ -98,7 +114,7 @@ export async function typeOnWatch(
     for (let tries = 0; ; tries++) {
       throwIfCancelled('the text');
       const key = keyFor(keyboard, c);
-      if (!key || tries > 2) throw noKey(c);
+      if (!key || tries > 2) throw keyMissing(c);
       await k.tap(centre(key));
       await sleep(KEY_GAP_MS);
       const pressed = key.d === c || (c === ' ' && key.d === 'space');

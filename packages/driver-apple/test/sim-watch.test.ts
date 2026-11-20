@@ -53,10 +53,16 @@ describe('a watch simulator', () => {
     );
   });
 
-  it('takes a text field of no type for one by its trait, as a watch reads it', () => {
-    const field = { a: 0, t: String(1n << 18n), v: 'Ada', f: [2, 177, 204, 52] };
-    const r = toTree({ a: 2, k: [field] }, APP, SCREEN, 0) as { tree: Tree };
-    expect(r.tree.nodes[1]?.c).toBe('TextField');
+  it("takes a watch's text field of no type for one by its trait, and an iPhone's read as it was", () => {
+    const field = { t: String(1n << 18n), v: 'Ada', f: [2, 177, 204, 52] };
+    const walked = must(
+      overTree({ k: [field] }, 'com.apple.QuickboardViewService', SCREEN),
+      'a tree',
+    );
+    expect(walked.nodes.map((n) => n.c)).toEqual(['Keyboard', 'TextField']);
+    // the iPhone's own reads, which the runner's are held to, keep XCUI's type
+    const r = toTree({ a: 2, k: [{ ...field, a: 0 }] }, APP, SCREEN, 0) as { tree: Tree };
+    expect(r.tree.nodes[1]?.c).toBe('Other');
   });
 
   it('never starts a runner, and refuses by name what a watch has no meaning for', async () => {

@@ -169,6 +169,7 @@ describe.skipIf(!WATCH)('an Apple Watch simulator', () => {
     await refused('read_screen', { views: true }, /^UNSUPPORTED: .*view probe is built for iOS/);
     await refused('inspect_app', { action: 'web_pages' }, /^UNSUPPORTED: .*web views/);
     await refused('set_device', { name: 'fold', value: 'closed' }, /^UNSUPPORTED/);
+    await refused('type_text', { selector: { id: 'name' }, text: 'a!' }, /no key for "!"/);
     // the app no probe went into starts afresh as it did
     expect(ok(await call('launch_app', { restart: true })).text).toMatch(/^restarted dev\.appdyno/);
   });

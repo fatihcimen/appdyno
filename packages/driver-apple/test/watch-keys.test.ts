@@ -83,10 +83,12 @@ describe('typing on a watch', () => {
     expect(w.s.field).toBe('new');
   });
 
-  it('refuses what the keyboard has no key for, by name', async () => {
-    await expect(typeOnWatch('a!', { at: { x: 505, y: 105 } }, watch())).rejects.toThrow(
+  it('refuses what the keyboard has no key for, by name, before a key is touched', async () => {
+    const w = watch();
+    await expect(typeOnWatch('a!', { at: { x: 505, y: 105 } }, w)).rejects.toThrow(
       `the watch's keyboard has no key for "!"`,
     );
+    expect(w.s.taps).toBe(0);
   });
 
   it('says where no field is to type into', async () => {
