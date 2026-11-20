@@ -485,7 +485,7 @@ describe('the flight recorder', () => {
     // the folder was left out, and a page of the recorder was kept where it had been started
     const d = new FlightDevice();
     const { call } = connect(d, 20);
-    const dir = join(state, 'written');
+    const dir = join(state, 'reports', 'written');
     await call('record_session', { kind: 'flight', action: 'start' });
     const r = await call('record_session', { kind: 'report', action: 'write', dir });
     expect(r.data).toMatchObject({ file: join(dir, 'index.html') });
@@ -500,7 +500,7 @@ describe('the flight recorder', () => {
     // the first stop ended the recorder alone, said nothing of the report, and a second wrote it
     const d = new FlightDevice();
     const { call } = connect(d, 20);
-    const dir = join(state, 'report');
+    const dir = join(state, 'reports', 'asked');
     await call('record_session', { kind: 'report', action: 'start', dir });
     await call('record_session', { kind: 'flight', action: 'start' });
     const off = call('record_session', { kind: 'report', action: 'stop' });

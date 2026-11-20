@@ -318,7 +318,12 @@ describe('what a window sends to its device', () => {
       writeFileSync(file, 'app dev.app\nfresh clear\nassert text="Ana sayfa" timeoutMs=200\n');
       const { sends } = sendsOn(device, { ...DEFAULT_POLICY, writeDirs: [state] });
       return () =>
-        sends.stepCall('run_flow', { action: 'test', file, to: join(state, 'replay'), retries: 0 });
+        sends.stepCall('run_flow', {
+          action: 'test',
+          file,
+          to: join(state, 'appdyno-repro', 'replay'),
+          retries: 0,
+        });
     };
     /** The window's sheet, as a person answers it: `allow`, or never. */
     const sheet = (serial: string, allow?: boolean) => {
@@ -339,7 +344,9 @@ describe('what a window sends to its device', () => {
         ok: false,
         text: expect.stringMatching(/got no yes/) as unknown,
       });
-      const failure = readRun(join(state, 'replay')).cases[0]?.attempts.at(-1)?.failure;
+      const failure = readRun(join(state, 'appdyno-repro', 'replay')).cases[0]?.attempts.at(
+        -1,
+      )?.failure;
       expect(failure?.code).toBe('PERMISSION_REQUIRED');
       return failure?.message;
     };

@@ -317,9 +317,7 @@ describe("the hand-off's folder", () => {
     ]) {
       const r = await call(client, 'take_screenshot', { file });
       expect(r.code, file).toBe('POLICY_DENIED');
-      expect(r.text, file).toContain(
-        "is in the folder where appdyno's window answers for the person",
-      );
+      expect(r.text, file).toContain("is in appdyno's own state folder");
     }
     expect(() => readFileSync(join(folder, `${serial}.approval.json.answer`))).toThrow();
   });

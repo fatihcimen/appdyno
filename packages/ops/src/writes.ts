@@ -2,7 +2,6 @@ import { lstatSync, mkdirSync, realpathSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, isAbsolute, join, parse, relative, resolve } from 'node:path';
 import { stateDir } from '@appdyno/core';
-import { HANDOFF } from './mirror/handoff.js';
 import { byPerson, type Policy } from './policy.js';
 import { ToolError } from './tool.js';
 
@@ -36,12 +35,37 @@ function projectFolder() {
 
 type Folders = Pick<Policy, 'writeDirs'>;
 
-/** The folders a tool call may write in: the project's, the state folder, and those the server was started with. */
-export const writeFolders = (policy: Folders) => [
+/**
+ * The state folder's folders for what tools make, as a call may name them: the rest of it is appdyno's own, as its
+ * devices, its token, what it put back and a window's answers for the person.
+ */
+export const OUTPUT_FOLDERS = [
+  'appdyno-perf',
+  'appdyno-repro',
+  'appdyno-test',
+  'bug-reports',
+  'exports',
+  'measurements',
+  'measures',
+  'reports',
+  'video',
+];
+
+const foldersOf = (policy: Folders, state: string[]) => [
   ...[projectFolder()].filter((f) => f !== undefined),
-  stateDir(),
+  ...state,
   ...(policy.writeDirs ?? []).map((d) => resolve(d)),
 ];
+
+/**
+ * The folders a tool call may write in: the project's, the state folder's for what tools make, and those the server
+ * was started with.
+ */
+export const writeFolders = (policy: Folders) =>
+  foldersOf(
+    policy,
+    OUTPUT_FOLDERS.map((f) => join(stateDir(), f)),
+  );
 
 /**
  * The path of a file or folder a client asked to have written, inside the folders this server writes in, and no other:
@@ -51,6 +75,20 @@ export const writeFolders = (policy: Folders) => [
  */
 export function inside(policy: Folders, path: string, itself = false) {
   const to = resolve(path);
+  // a model that wrote the rest of the state folder would forge a device, a token or a person's answer in a window,
+  // whichever folder it came by; a Mac's disk takes a name in any case, so the names are compared in one
+  const within = (p: string | undefined, root: string | undefined) => {
+    const r =
+      p !== undefined && root !== undefined ? relative(root.toLowerCase(), p.toLowerCase()) : '..';
+    return !r.startsWith('..') && !isAbsolute(r);
+  };
+  const own = (p: string | undefined, state: string | undefined) =>
+    within(p, state) && !OUTPUT_FOLDERS.some((f) => state && within(p, join(state, f)));
+  if (own(to, stateDir()) || own(real(to), real(stateDir())))
+    throw new ToolError(
+      `${to} is in appdyno's own state folder, where a tool writes only in ${OUTPUT_FOLDERS.join(', ')}`,
+      'POLICY_DENIED',
+    );
   const roots = writeFolders(policy);
   const under = (p: string | undefined, root: string | undefined) => {
     const r = p !== undefined && root !== undefined ? relative(root, p) : '..';
@@ -60,20 +98,7 @@ export function inside(policy: Folders, path: string, itself = false) {
     throw new ToolError(
       `${to} is outside the folders this server writes to`,
       'POLICY_DENIED',
-      `give a path inside ${roots.join(' or ')}; ${byPerson('by starting it with --allow-write and that folder (APPDYNO_ALLOW_WRITE)')}`,
-    );
-  // a window's answer for the person is a file there, so a model that wrote one would answer itself; a Mac's disk
-  // takes a name in any case, so the names are compared in one
-  const hand = join(stateDir(), HANDOFF);
-  const within = (p: string | undefined, root: string | undefined) => {
-    const r =
-      p !== undefined && root !== undefined ? relative(root.toLowerCase(), p.toLowerCase()) : '..';
-    return !r.startsWith('..') && !isAbsolute(r);
-  };
-  if (within(to, hand) || within(real(to), real(hand)))
-    throw new ToolError(
-      `${to} is in the folder where appdyno's window answers for the person, which no tool writes in`,
-      'POLICY_DENIED',
+      `give a path inside ${foldersOf(policy, [join(stateDir(), `{${OUTPUT_FOLDERS.join(',')}}`)]).join(' or ')}; ${byPerson('by starting it with --allow-write and that folder (APPDYNO_ALLOW_WRITE)')}`,
     );
   return to;
 }
