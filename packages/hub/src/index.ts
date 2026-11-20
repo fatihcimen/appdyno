@@ -4,6 +4,7 @@ export { MEASURE_YOURS, NOT_AGAIN, PERSON_HINTS, UNDECIDED, WAKE_AND_OPEN } from
 export { PERSON_REASONS } from './window-conditions.js';
 export { VIEWS_SAY } from './window-views.js';
 export { NOT_ALLOWED } from './window-sends.js';
+export { STOPPED } from './path-run.js';
 export { CREATE_REFUSED, NO_TOOLS, NOTHING_MADE, SLOW } from './hub-list.js';
 export { NOT_SHAKEN } from './controls.js';
 export { paths, pathOf } from './paths.js';

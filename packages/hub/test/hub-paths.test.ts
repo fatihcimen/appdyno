@@ -6,9 +6,10 @@ import { FakeDevice } from '@appdyno/testing/fake-device.js';
 import { DEFAULT_POLICY, flightFolder, ServerContext } from '@appdyno/ops';
 import { describe, expect, it } from 'vitest';
 import { hubPaths } from '../src/hub-paths.js';
-import type { PathWindow } from '../src/path-run.js';
+import { STOPPED, type PathWindow } from '../src/path-run.js';
 import { closePath, pathOn } from '../src/path-state.js';
 import { paths } from '../src/paths.js';
+import { NOT_ALLOWED } from '../src/window-sends.js';
 import { nextSerial, serialsFrom } from './window-setup.js';
 
 serialsFrom(7600);
@@ -27,7 +28,7 @@ function setup() {
   /** The device's window, as a step's button reaches it: each call it was asked for, and what it answers. */
   const window = {
     calls: [] as { op: string; args: Record<string, unknown>; app?: string }[],
-    answer: (_op: string): Promise<{ ok: boolean; text: string; hint?: string }> =>
+    answer: (_op: string): Promise<{ ok: boolean; text: string; hint?: string; no?: true }> =>
       Promise.resolve({ ok: true, text: 'done' }),
     records: 0,
     recording: false,
@@ -238,6 +239,25 @@ describe("the hub window's goals", () => {
       Promise.resolve({ ok: true, text: 'REGRESSION: launch 300 ms slower\nthe rest' });
     await t.ask({ do: 'step', step: 'verdict' });
     expect(pathOn(t.device.serial)?.steps.verdict?.result).toBe('REGRESSION: launch 300 ms slower');
+    closePath(t.device.serial);
+  });
+
+  it('says a step the person said no to in the middle stopped there, and one refused first did nothing', async () => {
+    const t = setup();
+    await t.ask({ do: 'open', path: 'make_regression_test', flow: 'flows/a.flow', app: 'dev.app' });
+    const refused = { ok: false, text: NOT_ALLOWED, no: true as const };
+    // the first run allowed and done, the second's question unanswered: the first run's work stands
+    let runs = 0;
+    t.window.answer = () => Promise.resolve(runs++ === 0 ? { ok: true, text: 'PASS' } : refused);
+    await expect(t.ask({ do: 'step', step: 'twice' })).rejects.toThrow(STOPPED);
+    expect(runs).toBe(2);
+    t.window.answer = () => Promise.resolve(refused);
+    await expect(t.ask({ do: 'step', step: 'twice' })).rejects.toThrow(NOT_ALLOWED);
+    // a refusal of the op's own after a run is said as it is
+    runs = 0;
+    t.window.answer = () =>
+      Promise.resolve(runs++ === 0 ? { ok: true, text: 'PASS' } : { ok: false, text: 'no flow' });
+    await expect(t.ask({ do: 'step', step: 'twice' })).rejects.toThrow(/^no flow$/);
     closePath(t.device.serial);
   });
 

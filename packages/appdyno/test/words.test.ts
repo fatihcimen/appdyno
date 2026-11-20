@@ -16,6 +16,7 @@ import {
   MEASURE_YOURS,
   NOT_AGAIN,
   NOT_ALLOWED,
+  STOPPED,
   PERSON_HINTS,
   PERSON_REASONS,
   UNDECIDED,
@@ -294,8 +295,9 @@ describe('the table of words', () => {
       ]),
       ...Object.values(CAPABILITY_WORDS),
       'Under way…',
-      // a step whose op the person did not allow, in the note the window shows
+      // a step whose op the person did not allow, in the note the window shows: before anything, or after a call done
       NOT_ALLOWED,
+      STOPPED,
       // what came of a step, its values as the parent fills them
       'did not reproduce on replay',
       'reproduced on replay: it failed',

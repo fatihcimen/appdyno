@@ -10,7 +10,7 @@ export type PathWindow = {
     op: string,
     args: Record<string, unknown>,
     app?: string,
-  ) => Promise<{ ok: boolean; text: string; hint?: string }>;
+  ) => Promise<{ ok: boolean; text: string; hint?: string; no?: true }>;
   /** The Flows pane's Record, as a click on it: a recording begins, or the one running stops and is saved. */
   record: () => void;
   recording: () => boolean;
@@ -19,6 +19,9 @@ export type PathWindow = {
   /** What a goal's steps began in the window ends with the goal: the flight recorder it runs, where it runs one. */
   end: () => Promise<void>;
 };
+
+/** A step whose op the person, asked in the window, did not allow, after a call of its own that was done. */
+export const STOPPED = 'Stopped: its question in the window got no yes';
 
 /** A person's word on a step, which its `done` reads: the button says it, and nothing else of the hub does. */
 const WORD: ReadonlySet<string> = new Set(['fragile', 'clean', 'ci']);
@@ -54,9 +57,10 @@ export async function runStep(serial: string, id: string, s: PathState, w: PathW
     if ('open' in opened) open = opened.open;
   }
   let said = '';
-  for (const { tool, args } of step.calls?.(open, s) ?? []) {
+  for (const [i, { tool, args }] of (step.calls?.(open, s) ?? []).entries()) {
     const a = await w.call(tool, args, open.app);
-    if (!a.ok) throw new Error(a.hint ? `${a.text}: ${a.hint}` : a.text);
+    // a no after a call that went through is no "nothing was done": that call's work stands, as Run Twice's first run
+    if (!a.ok) throw new Error(a.no && i > 0 ? STOPPED : a.hint ? `${a.text}: ${a.hint}` : a.text);
     said = a.text;
   }
   const [result] = said.split('\n');

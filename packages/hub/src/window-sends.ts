@@ -207,7 +207,7 @@ export function windowSends(
         );
       const { answer } = await call('', op, args, app, asked);
       // a run refused what it would lose is no outcome of the step's: it stops there, and the person is told why
-      return got.no ? { ok: false, text: NOT_ALLOWED } : answer;
+      return got.no ? { ok: false, text: NOT_ALLOWED, no: true as const } : answer;
     },
 
     /** What is a send of what the window says; false: it is another's. */
