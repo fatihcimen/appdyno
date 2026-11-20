@@ -8,7 +8,7 @@ import { afterEach, assert, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ActOptions } from '@appdyno/core';
 import type { ActParams } from '@appdyno/protocol';
 import { gateWords, NOT_AGAIN, UNDECIDED, windowMeasures } from '../src/measures.js';
-import { openPath as openGoal } from '../src/path-state.js';
+import { openPath as openGoal, pathState } from '../src/path-state.js';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
 import { DEFAULT_POLICY, holder, liveMirror, ServerContext, writeMirrorFile } from '@appdyno/ops';
 import { callerOf } from '@appdyno/testing/calls.js';
@@ -167,9 +167,15 @@ describe('what a window measures', () => {
       (await runKeys(measurements, { app: 'dev.app' })).map((k) => k.scenario).sort();
     await measures.launch('dev.app', () => undefined);
     expect(await scenarios()).toEqual(['launch-cold']);
-    await openGoal(device.serial, { path: 'check_slowdown', dir: state, measure: 'launch' });
+    const goal = { path: 'check_slowdown', dir: state, app: 'dev.app', measure: 'launch' } as const;
+    await openGoal(device.serial, goal);
+    const goalRuns = async () =>
+      (await pathState(device.serial, { measurements, perfDir: join(state, 'perf') }))?.perf?.runs;
+    expect(await goalRuns()).toEqual([]);
     await measures.launch('dev.app', () => undefined);
     expect(await scenarios()).toEqual(['launch', 'launch-cold']);
+    // the run the goal's Measure the build after ticks on, where it comes after the new build
+    expect(await goalRuns()).toHaveLength(1);
     expect((await measures.history('dev.app')).map((line) => line.title)).toEqual([
       'Cold launch',
       'Cold launch',
