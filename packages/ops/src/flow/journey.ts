@@ -19,6 +19,7 @@ import {
 import type { ServerContext } from '../context.js';
 import { gateLine, hostAlone, judgedAgain } from '../perf/again.js';
 import { deviceInfo, keepRun } from '../perf/keep-run.js';
+import { windowPaused } from '../mirror-state.js';
 import { WHOLE_STEP } from '../tool-kinds.js';
 import { checkApp, NO_APP_HINT } from '../policy.js';
 import type { FlowOut } from './schemas.js';
@@ -138,8 +139,8 @@ export async function measureJourney(
       NO_APP_HINT,
     );
   const { remeasure: times, ...asked } = o;
-  // a go, from its warm-up to its kept run, with this Mac to itself
-  const go = () => measured(ctx, runner, s, flow, file, asked);
+  // a go, from its warm-up to its kept run, with this Mac to itself and no other process's window streaming the device
+  const go = () => windowPaused(s.device.serial, () => measured(ctx, runner, s, flow, file, asked));
   const first = await hostAlone(ctx, go);
   const { key, journey } = first;
   if (!key || !journey) return { result: first.result };

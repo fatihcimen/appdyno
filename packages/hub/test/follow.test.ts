@@ -1,17 +1,18 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { startOf } from '@appdyno/core';
+import { deviceStateFile, startOf } from '@appdyno/core';
 import {
   appendActivity,
   askInApp,
   DEFAULT_POLICY,
   removeMirrorFile,
   ServerContext,
+  windowPaused,
   writeMirrorFile,
 } from '@appdyno/ops';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { answerOf, followDevice, NOTICE_SHOWN_MS } from '../src/follow.js';
+import { answerOf, followDevice, NOTICE_SHOWN_MS, pausedWhenAsked } from '../src/follow.js';
 
 const dir = mkdtempSync(join(tmpdir(), 'appdyno-follow-'));
 const before = process.env.APPDYNO_STATE_DIR;
@@ -28,6 +29,53 @@ afterAll(() => {
 });
 
 describe('what a window is told', () => {
+  it("stops its stream while another process's measure asks, and streams again once it does not", async () => {
+    const serial = 'asked-to-pause';
+    const stream = { paused: 0, resumed: 0 };
+    const look = pausedWhenAsked(serial, {
+      pause: () => {
+        stream.paused++;
+        return Promise.resolve();
+      },
+      resume: () => {
+        stream.resumed++;
+      },
+    });
+    // the window, as another process's measure finds it
+    writeMirrorFile({
+      pid: process.ppid,
+      started: startOf(process.ppid),
+      session: 's',
+      serial,
+      status: { state: 'live', since: 0, inputDropped: 0, inputFailed: 0 },
+    });
+    try {
+      await windowPaused(
+        serial,
+        () => {
+          look();
+          look();
+          return Promise.resolve();
+        },
+        0,
+      );
+      expect(stream).toEqual({ paused: 1, resumed: 0 });
+      look();
+      expect(stream).toEqual({ paused: 1, resumed: 1 });
+      // an asker that has gone, its file left behind, asks nothing
+      const file = deviceStateFile('mirror-pause', serial);
+      writeFileSync(
+        file,
+        JSON.stringify({ pid: process.ppid, started: 'long ago', tool: 'measure', since: '' }),
+      );
+      look();
+      expect(stream).toEqual({ paused: 1, resumed: 1 });
+      rmSync(file);
+    } finally {
+      removeMirrorFile(serial);
+    }
+  });
+
   it('names the client that drives, as a person knows it', async () => {
     vi.useFakeTimers();
     try {

@@ -1,7 +1,15 @@
 import { randomBytes } from 'node:crypto';
 import { mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { deviceStateFile, stateDir, type MirrorStatus, isAlive } from '@appdyno/core';
+import {
+  deviceStateFile,
+  isAlive,
+  ownerIn,
+  pause,
+  stateDir,
+  thisOwner,
+  type MirrorStatus,
+} from '@appdyno/core';
 
 /** A mirror's parent, as other processes find it: no socket, one file per device. */
 export type MirrorFile = {
@@ -25,13 +33,14 @@ export const mirrorLog = logOf;
 export const FOCUS_SIGNAL = 'SIGUSR2';
 
 /** Whole or not at all: a reader never sees half. */
-export function writeMirrorFile(file: MirrorFile) {
-  const to = fileOf(file.serial);
+function writeWhole(to: string, data: unknown) {
   mkdirSync(dirname(to), { recursive: true, mode: 0o700 });
   const tmp = `${to}.${randomBytes(4).toString('hex')}`;
-  writeFileSync(tmp, JSON.stringify(file), { mode: 0o600 });
+  writeFileSync(tmp, JSON.stringify(data), { mode: 0o600 });
   renameSync(tmp, to);
 }
+
+export const writeMirrorFile = (file: MirrorFile) => writeWhole(fileOf(file.serial), file);
 
 export const removeMirrorFile = (serial: string) => rmSync(fileOf(serial), { force: true });
 
@@ -56,6 +65,39 @@ export function liveMirror(serial: string): MirrorFile | undefined {
 export function streamingMirror(serial: string): MirrorFile | undefined {
   const f = liveMirror(serial);
   return f?.status.state === 'paused' ? undefined : f;
+}
+
+/** Where a measure asks the window another process streams a device in to stop its stream. */
+const pauseFileOf = (serial: string) => deviceStateFile('mirror-pause', serial);
+/** How long a measure waits for that window to stop: past it, it measures beside the stream, as its noise says. */
+const PAUSE_WAIT_MS = 3_000;
+const PAUSE_LOOK_MS = 100;
+
+/** The live process whose measure asks this device's window to stop its stream: none where none asks. */
+export const pauseAsked = (serial: string) => ownerIn(pauseFileOf(serial));
+
+/**
+ * `body` with the window another process streams this device in stopped, as that window stops its stream for a measure
+ * of its own: asked by a file the window looks at, and waited for until the window's file says paused, `waitMs` at
+ * most. The window streams again once `body` has ended or this process has gone.
+ */
+export async function windowPaused<T>(
+  serial: string,
+  body: () => Promise<T>,
+  waitMs = PAUSE_WAIT_MS,
+): Promise<T> {
+  const window = streamingMirror(serial);
+  // a window of this process stops its stream for its own measure, and is asked nothing here
+  if (!window || window.pid === process.pid) return body();
+  const file = pauseFileOf(serial);
+  writeWhole(file, thisOwner('measure'));
+  try {
+    const end = Date.now() + waitMs;
+    while (streamingMirror(serial) && Date.now() < end) await pause(PAUSE_LOOK_MS);
+    return await body();
+  } finally {
+    rmSync(file, { force: true });
+  }
 }
 
 /** Every live mirror on this Mac. */

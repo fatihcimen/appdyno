@@ -10,7 +10,7 @@ import {
 import { frontApp, windowControls, windowLook } from './controls.js';
 import type { MovieEnd } from './window-movie.js';
 import { windowFlow } from './flow.js';
-import { answerOf, followDevice } from './follow.js';
+import { answerOf, followDevice, pausedWhenAsked } from './follow.js';
 import { windowMeasures } from './measures.js';
 import { pairWindows, type PairSide, type WindowPair } from './pair.js';
 import type { PathWindow } from './path-run.js';
@@ -207,12 +207,14 @@ export class Parent {
     });
     this.sessions.set(serial, session);
     const watches = answerWatches(serial, session);
+    const asked = pausedWhenAsked(serial, session);
     const unfollow = followDevice(
       serial,
       session,
       () => {
         flow.follow();
         watches();
+        asked();
       },
       controls.heard,
     );

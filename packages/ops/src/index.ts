@@ -71,7 +71,9 @@ export {
   liveMirror,
   liveMirrors,
   mirrorLog,
+  pauseAsked,
   removeMirrorFile,
+  windowPaused,
   writeMirrorFile,
   type MirrorFile,
 } from './mirror-state.js';

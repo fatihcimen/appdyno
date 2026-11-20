@@ -6,8 +6,9 @@ export type MirrorState =
   | { state: 'waiting'; need: Need }
   | { state: 'reconnecting'; attempt: number }
   /**
-   * A measure from its own window has the device: the stream is ended on both sides, so it is no mirror to what that
-   * measures, the window keeps its last picture under a line that says why, and a person's input goes nowhere.
+   * A measure from its own window, or one another process keeps for the gate, has the device: the stream is ended on
+   * both sides, so it is no mirror to what that measures, the window keeps its last picture under a line that says
+   * why, and a person's input goes nowhere.
    */
   | { state: 'paused' }
   | { state: 'stopped'; why: string; need?: Need };

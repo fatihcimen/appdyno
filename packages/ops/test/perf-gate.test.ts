@@ -1,12 +1,19 @@
 import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
-import { must, stateDir, type DeviceProvider, type MeasureSource } from '@appdyno/core';
+import { must, startOf, stateDir, type DeviceProvider, type MeasureSource } from '@appdyno/core';
 import { DeviceError } from '@appdyno/protocol';
 import type { Baseline } from '@appdyno/perf';
 import { describe, expect, it } from 'vitest';
 import { leakSignal } from '../src/perf/scroll.js';
-import { DEFAULT_POLICY, ServerContext } from '../src/index.js';
+import {
+  DEFAULT_POLICY,
+  pauseAsked,
+  removeMirrorFile,
+  ServerContext,
+  windowPaused,
+  writeMirrorFile,
+} from '../src/index.js';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
 import { checkedOps } from '@appdyno/testing/calls.js';
 
@@ -19,8 +26,9 @@ function context(
   perf: string,
   vitals: Record<string, unknown> = {},
   samples = 6,
+  serial?: string,
 ) {
-  const device = new FakeDevice();
+  const device = new FakeDevice(serial);
   const m = device.measure;
   const build = { type: 'release' as 'release' | 'debug' };
   let launched = 0;
@@ -69,6 +77,22 @@ function context(
     gate: must(ops.compare_performance, 'compare_performance'),
     launches: () => launched,
     build,
+  };
+}
+
+/**
+ * A window another process streams a device in, as its parent keeps its file: a live process not this one, whose stream
+ * stops while a measure asks, as the hub's window stops it. `stops: false`: one that never does.
+ */
+function windowElsewhere(serial: string, stops = true) {
+  const file = { pid: process.ppid, started: startOf(process.ppid), session: 'w', serial };
+  const say = (state: 'live' | 'paused') =>
+    writeMirrorFile({ ...file, status: { state, since: 0, inputDropped: 0, inputFailed: 0 } });
+  say('live');
+  const look = setInterval(() => say(stops && pauseAsked(serial) ? 'paused' : 'live'), 20);
+  return () => {
+    clearInterval(look);
+    removeMirrorFile(serial);
   };
 }
 
@@ -221,6 +245,49 @@ describe('the gate', () => {
       /^not a baseline yet: not added, hot-device: measure launch-cold again; .*baseline unchanged: 0 of the 3 runs a comparison needs, 3 missing/,
     );
     expect(kept.data.baselineFile).toBeUndefined();
+  });
+
+  it("keeps a baseline beside another process's window on the device, which stops its stream for each go", async () => {
+    const ops = context({ ms: 500 }, fresh(), fresh(), {}, 6, 'emulator-5791');
+    const off = windowElsewhere('emulator-5791');
+    try {
+      const kept = await ops.launch.handler({ mode: 'cold', repeats: 5, baseline: true });
+      expect(text(kept)).not.toMatch(/mirrored/);
+      expect(existsSync(String(kept.data.baselineFile))).toBe(true);
+      // the window is asked nothing once the measure has ended
+      expect(pauseAsked('emulator-5791')).toBeUndefined();
+    } finally {
+      off();
+    }
+  });
+
+  it('measures beside a window that does not stop in time, and one of its own process is asked nothing', async () => {
+    const off = windowElsewhere('emulator-5792', false);
+    try {
+      const asked = await windowPaused(
+        'emulator-5792',
+        () => Promise.resolve(pauseAsked('emulator-5792')),
+        50,
+      );
+      expect(asked?.pid).toBe(process.pid);
+      expect(pauseAsked('emulator-5792')).toBeUndefined();
+    } finally {
+      off();
+    }
+    writeMirrorFile({
+      pid: process.pid,
+      started: startOf(process.pid),
+      session: 'w',
+      serial: 'emulator-5793',
+      status: { state: 'live', since: 0, inputDropped: 0, inputFailed: 0 },
+    });
+    try {
+      await expect(
+        windowPaused('emulator-5793', () => Promise.resolve(pauseAsked('emulator-5793'))),
+      ).resolves.toBeUndefined();
+    } finally {
+      removeMirrorFile('emulator-5793');
+    }
   });
 
   it('is not done on runs of a sample each, however many: no comparison could call them', async () => {

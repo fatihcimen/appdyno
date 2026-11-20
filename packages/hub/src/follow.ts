@@ -7,6 +7,7 @@ import {
   deviceNotice,
   handoffDone,
   handoffRequest,
+  pauseAsked,
 } from '@appdyno/ops';
 import { WINDOW } from './measures.js';
 
@@ -36,6 +37,22 @@ const forWindow = ({ at, tool, ms, ok, args, done }: ActivityLine) => ({
   args: JSON.stringify(args).slice(0, ARGS_SHOWN),
   ...(done && { done: spokenDone(done) }),
 });
+
+/**
+ * A measure another process keeps for the gate on this device, which asks its window to stop the stream, as the window
+ * stops it for one of its own: stopped while that process asks and lives, and streaming again once it does not. The
+ * two never overlap: the window's own measure claims the device, which the other's session holds.
+ */
+export function pausedWhenAsked(serial: string, stream: Pick<MirrorSession, 'pause' | 'resume'>) {
+  let paused = false;
+  return () => {
+    const asked = pauseAsked(serial) !== undefined;
+    if (asked === paused) return;
+    paused = asked;
+    if (asked) void stream.pause();
+    else stream.resume();
+  };
+}
 
 /** What a window's person said back: I'm Done to a request, or Allow Once or Deny to the app's question. */
 export const answerOf = (serial: string) => (id: string, allow?: boolean) =>
