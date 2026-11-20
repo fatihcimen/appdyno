@@ -1,5 +1,6 @@
 import { colorFilterOf } from '@appdyno/core';
 import { DeviceError } from '@appdyno/protocol';
+import { shq } from './adb.js';
 
 type Shell = (command: string) => Promise<string>;
 
@@ -54,9 +55,10 @@ export class AndroidSight {
       if (!reader) throw new DeviceError('UNSUPPORTED', NO_READER);
       services = [...others, reader];
     }
+    // one word to the device's shell: a service's class may hold a $, as an inner class does, which it would read as its own
     await this.sh(
       services.length > 0
-        ? `settings put secure ${SERVICES} ${services.join(':')}; settings put secure accessibility_enabled 1`
+        ? `settings put secure ${SERVICES} ${shq(services.join(':'))}; settings put secure accessibility_enabled 1`
         : `settings delete secure ${SERVICES}; settings put secure accessibility_enabled 0`,
     );
     return value === 'on' ? READER_ON : undefined;

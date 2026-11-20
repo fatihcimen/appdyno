@@ -17,7 +17,8 @@ function device(secure: Record<string, string>, packages = ['com.google.android.
           const [, verb, key, value] =
             /^settings (get|put|delete) secure (\S+) ?(.*)$/.exec(c) ?? [];
           if (!key) throw new Error(`not a settings command: ${c}`);
-          if (verb === 'put') secure[key] = value ?? '';
+          // a word in quotes is the word, as the device's shell reads it
+          if (verb === 'put') secure[key] = (value ?? '').replace(/^'(.*)'$/, '$1');
           if (verb === 'delete') Reflect.deleteProperty(secure, key);
           return verb === 'get' ? `${secure[key] ?? 'null'}\n` : '';
         })
@@ -40,6 +41,19 @@ describe('the screen reader and the colour filter on Android', () => {
     await sight.setReader('off');
     expect(secure.enabled_accessibility_services).toBe(SWITCH);
     expect(await sight.reader()).toBe('off');
+  });
+
+  it("keeps a service whose class holds what the device's shell would read as its own", async () => {
+    const inner = 'com.example.reader/com.example.reader.Services$Reader';
+    const said: string[] = [];
+    const sight = new AndroidSight((command) => {
+      said.push(command);
+      return Promise.resolve(command.startsWith('settings get') ? `${inner}\n` : '');
+    });
+    await sight.setReader('off');
+    expect(said.at(-1)).toBe(
+      `settings put secure enabled_accessibility_services '${inner}'; settings put secure accessibility_enabled 1`,
+    );
   });
 
   it('leaves no service list where TalkBack was the only one, and refuses where it is not installed', async () => {
