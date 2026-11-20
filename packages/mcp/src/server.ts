@@ -86,12 +86,11 @@ export const structuredOf = ({ blocks, data }: ToolResult): Record<string, unkno
   };
 };
 
-/** What many tools would each say of an argument: the server's instructions say it once. */
-const IN_INSTRUCTIONS = new Set([
-  'default: the selected app',
-  'kept under this name',
-  'iOS simulator: frame probe; relaunches the app',
-]);
+/**
+ * What many tools would each say of an argument: the server's instructions say the app's default once, and
+ * `measure_performance` what a scenario is.
+ */
+const SAID_ONCE = new Set(['default: the selected app', 'kept under this name']);
 
 /**
  * A JSON schema without what every tool would repeat: arguments are checked strictly when they arrive, and
@@ -107,7 +106,7 @@ function slim(schema: unknown): unknown {
           k !== '$schema' &&
           !(k === 'additionalProperties' && v === false) &&
           !(k === 'default' && v === 'diff') &&
-          !(k === 'description' && typeof v === 'string' && IN_INSTRUCTIONS.has(v)),
+          !(k === 'description' && typeof v === 'string' && SAID_ONCE.has(v)),
       )
       .map(([k, v]) => [k, slim(v)]),
   );

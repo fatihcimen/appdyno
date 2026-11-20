@@ -166,7 +166,7 @@ More: [Performance](perf.md), and the guide [Measuring performance](../guides/pe
 
 ## Listing only some tools
 
-A client reads the whole list of tools in every session. A server started with `--toolsets`, or with `APPDYNO_TOOLSETS` in its environment, lists only the groups it names, with a comma between them, as `appdyno mcp --toolsets core,network,perf`. Left out, it lists every tool. A word that names no group is refused, and the server does not start. The sizes are characters of the list a client is sent; the whole list is 28,313.
+A client reads the whole list of tools in every session. A server started with `--toolsets`, or with `APPDYNO_TOOLSETS` in its environment, lists only the groups it names, with a comma between them, as `appdyno mcp --toolsets core,network,perf`. Left out, it lists every tool. A word that names no group is refused, and the server does not start. The sizes are characters of the list a client is sent; the whole list is 28,568.
 
 | group      | tools                                                                                                                                                                                           | size   |
 | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
@@ -175,7 +175,7 @@ A client reads the whole list of tools in every session. A server started with `
 | `apps`     | `manage_app`, `transfer_files`, `send_push`, `inspect_app`                                                                                                                                      | 3,753  |
 | `evidence` | `read_logs`, `check_screen`, `record_session`, `run_flow`                                                                                                                                       | 4,508  |
 | `network`  | `capture_network`                                                                                                                                                                               | 2,323  |
-| `perf`     | `measure_performance`, `compare_performance`                                                                                                                                                    | 3,686  |
+| `perf`     | `measure_performance`, `compare_performance`                                                                                                                                                    | 3,941  |
 
 A group is a shorter list, not a permission. What a server may do is said by its `--allow-` flags. [The command line](cli.md) and [the library](library.md) reach every tool, whatever is listed, and `run_steps` every tool but `run_steps` and `run_flow`. The server's instructions name tools of every group, so a client that lists `core` alone may read of a tool it does not have.
 

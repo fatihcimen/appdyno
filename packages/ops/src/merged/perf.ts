@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import type { Pieces } from '../catalog.js';
 import { mergeOp } from '../merge.js';
+import { Scenario } from '../perf/shared.js';
 import { beyond, DESTRUCTIVE } from '../tool.js';
 
 export const measurePerformance = (
@@ -34,6 +35,8 @@ export const measurePerformance = (
         repeats: z.number().int().optional(),
         seconds: z.number().optional(),
         direction: z.enum(['up', 'down']).optional().describe('frames, cpu: scroll meanwhile'),
+        // the tool a measure is kept by says what that is; the others take the name it was kept under
+        scenario: Scenario.describe('the name a measure is kept under'),
       })
       .strict(),
     // the worst of its metrics: a launch stops the app and starts it

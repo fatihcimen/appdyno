@@ -212,7 +212,9 @@ export function perfLaunchOp(ctx: ServerContext) {
         baseline: z
           .boolean()
           .optional()
-          .describe(`${MIN_BASELINE_RUNS} runs, added to compare_performance's baseline`),
+          .describe(
+            `metric launch: ${MIN_BASELINE_RUNS} runs of the scenario, added to compare_performance's baseline`,
+          ),
       })
       .strict(),
     output: LaunchOut,

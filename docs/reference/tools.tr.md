@@ -166,7 +166,7 @@ Ayrıntılar: [Performans ölçümü](perf.tr.md) ve [Performansı ölçmek](../
 
 ## Yalnızca bazı araçları listelemek
 
-Bir istemci her oturumda araç listesinin tümünü okur. `--toolsets` ile ya da ortamında `APPDYNO_TOOLSETS` ile başlatılan bir sunucu, yalnızca adı verilen grupları listeler; gruplar virgülle ayrılır: `appdyno mcp --toolsets core,network,perf`. Verilmezse her aracı listeler. Hiçbir grubun adı olmayan bir sözcük reddedilir ve sunucu başlamaz. Boyutlar, istemciye gönderilen listenin karakter sayısıdır; listenin tümü 28.313 karakterdir.
+Bir istemci her oturumda araç listesinin tümünü okur. `--toolsets` ile ya da ortamında `APPDYNO_TOOLSETS` ile başlatılan bir sunucu, yalnızca adı verilen grupları listeler; gruplar virgülle ayrılır: `appdyno mcp --toolsets core,network,perf`. Verilmezse her aracı listeler. Hiçbir grubun adı olmayan bir sözcük reddedilir ve sunucu başlamaz. Boyutlar, istemciye gönderilen listenin karakter sayısıdır; listenin tümü 28.568 karakterdir.
 
 | grup       | araçlar                                                                                                                                                                                         | boyut  |
 | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
@@ -175,7 +175,7 @@ Bir istemci her oturumda araç listesinin tümünü okur. `--toolsets` ile ya da
 | `apps`     | `manage_app`, `transfer_files`, `send_push`, `inspect_app`                                                                                                                                      | 3.753  |
 | `evidence` | `read_logs`, `check_screen`, `record_session`, `run_flow`                                                                                                                                       | 4.508  |
 | `network`  | `capture_network`                                                                                                                                                                               | 2.323  |
-| `perf`     | `measure_performance`, `compare_performance`                                                                                                                                                    | 3.686  |
+| `perf`     | `measure_performance`, `compare_performance`                                                                                                                                                    | 3.941  |
 
 Bir grup daha kısa bir listedir, bir izin değildir. Bir sunucunun ne yapabileceğini `--allow-` seçenekleri söyler. [Komut satırı](cli.tr.md) ve [kütüphane](library.tr.md), ne listelenmiş olursa olsun her araca ulaşır; `run_steps` ise `run_steps` ve `run_flow` dışında her araca. Sunucunun yönergeleri her gruptan araçların adını anar; yalnızca `core` listeleyen bir istemci, elinde olmayan bir aracın adını okuyabilir.
 

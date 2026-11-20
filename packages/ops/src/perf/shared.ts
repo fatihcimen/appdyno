@@ -57,7 +57,9 @@ export const byHeldProbe = (s: Session, probe: boolean | undefined) =>
 export const Probe = z
   .boolean()
   .optional()
-  .describe('iOS simulator: frame probe; relaunches the app');
+  .describe(
+    'iOS simulator: scroll and frames put the frame probe in the app (false: not), launch with true; it restarts the app once: open the screen again and call again',
+  );
 
 export const Dsym = z
   .string()
