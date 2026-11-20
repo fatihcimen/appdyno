@@ -157,6 +157,25 @@ describe("a reproduction's page", () => {
     });
   });
 
+  it("keeps the reproduction's page in its zip, and packs none that would hold what is left out", async () => {
+    const { call } = connect();
+    folder();
+    await call('run_flow', {
+      action: 'test',
+      file: join(dir, 'repro.flow'),
+      to: join(dir, 'replay'),
+      retries: 0,
+    });
+    await call('record_session', { kind: 'report', action: 'write', dir });
+    const zip = join(mkdtempSync(join(tmpdir(), 'appdyno-copy-')), 'repro.zip');
+    zipRun(dir, zip);
+    const page = execFileSync('/usr/bin/unzip', ['-p', zip, 'index.html'], { encoding: 'utf8' });
+    expect(page).toContain('reproduction');
+    expect(page).toMatch(/Reproduced on replay: it failed at step 3/);
+    expect(page).toContain('<h2>Run it again</h2>');
+    expect(() => zipRun(dir, zip, { without: 'logs' })).toThrow(/holds its log/);
+  });
+
   it('is written again as the folder grows, and says a replay that passed did not reproduce', async () => {
     const { call } = connect();
     folder();

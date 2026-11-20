@@ -148,6 +148,15 @@ export function zipRun(dir: string, file: string, o: { with?: string; without?: 
       ].join('\n'),
       'INVALID_ARGUMENT',
     );
+  // a reproduction's page, which the copy keeps, holds its log, crashes and screens as text
+  const page = existsSync(join(dir, REPRO_FLOW)) && existsSync(join(dir, 'index.html'));
+  const inPage = without.filter((k) => k !== 'video');
+  if (page && inPage.length > 0)
+    throw new ToolError(
+      `a reproduction's page holds its log, crashes and screens as text, and goes whole: --without ${inPage.join(',')} would send them in it`,
+      'INVALID_ARGUMENT',
+      `share it whole, or its replay's folder: appdyno test share ${join(dir, 'replay')} --zip --without ${inPage.join(',')}`,
+    );
   const left = without.flatMap((k) => LEAVES[k]?.files ?? []);
   const gone = new Set(without.flatMap((k) => LEAVES[k]?.evidence ?? []));
   const copy = mkdtempSync(join(tmpdir(), 'appdyno-share-'));
@@ -168,6 +177,8 @@ export function zipRun(dir: string, file: string, o: { with?: string; without?: 
     };
     // by the folder itself: the copy is opened wherever it is unpacked
     writeRun(copy, { ...r, cases, contents }, { named: (under) => under });
+    // what the person reviewed before it went to anyone, its head and all, over the run's page
+    if (page) cpSync(join(dir, 'index.html'), join(copy, 'index.html'));
     const to = resolve(file);
     rmSync(to, { force: true });
     // the Mac's own; elsewhere the one on the PATH
