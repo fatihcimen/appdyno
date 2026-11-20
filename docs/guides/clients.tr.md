@@ -273,7 +273,7 @@ Ayarlarında "MCP" kelimesini arayın. Bir komut istiyorsa yukarıdakini verin. 
 
 ## CI'da ya da paylaşılan bir Mac'te
 
-Kimsenin izlemediği bir sunucuyu `--locked` ile başlatın: bir CI işinde ya da birkaç kişinin kullandığı bir Mac'te. Orada önerilecek ayar budur. Sunucu yalnızca üç izin listesiyle, `--allow-devices`, `--allow-apps` ve `--allow-urls` ile, ve daha fazlasının sorulmadan yapılmasına izin veren seçeneklerin hiçbiri olmadan başlar. Veri kaybettiren işlemi, derlemeyi, bir flow'un `prepare`'ini, projenin `cleanup`'ını ve `inspect_app` `web_eval`'i reddeder ve kimseye sormaz, çünkü orada bir istemci bir soruyu kendi kendine yanıtlayabilir. Her parçanın neyi tuttuğunu [SECURITY](../../SECURITY.tr.md#--locked) söyler.
+Kimsenin izlemediği bir sunucuyu `--locked` ile başlatın: bir CI işinde ya da birkaç kişinin kullandığı bir Mac'te. Orada önerilecek ayar budur. Sunucu yalnızca üç izin listesiyle, `--allow-devices`, `--allow-apps` ve `--allow-urls` ile, ve daha fazlasının sorulmadan yapılmasına izin veren seçeneklerin hiçbiri olmadan başlar. Veri kaybettiren işlemi, derlemeyi, bir flow'un `prepare`'ini, projenin `cleanup`'ını, `inspect_app` `web_eval`'i ve `set_device` `certificate`'ı reddeder ve kimseye sormaz, çünkü orada bir istemci bir soruyu kendi kendine yanıtlayabilir. Her parçanın neyi tuttuğunu [SECURITY](../../SECURITY.tr.md#--locked) söyler.
 
 ```sh
 appdyno mcp --locked --allow-devices '^emulator-5554$' --allow-apps com.example.app --allow-urls '^example:'
