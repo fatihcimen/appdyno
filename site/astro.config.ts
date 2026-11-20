@@ -18,6 +18,8 @@ const subsets: [string, ...string[]] = ['latin', 'latin-ext'];
 export default defineConfig({
   site: SITE,
   trailingSlash: 'always',
+  // the mascot's stage is three.js, 0.7 MB in a chunk of its own, which a page asks for only once the mascot is shown
+  vite: { build: { chunkSizeWarningLimit: 800 } },
   integrations: [
     starlight({
       title: 'appdyno',

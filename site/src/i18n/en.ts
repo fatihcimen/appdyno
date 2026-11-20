@@ -163,7 +163,7 @@ export const en = {
       },
       {
         q: 'What do I need to run it?',
-        a: 'A Mac, and Node 22 or newer. The Mac app carries its own Node, and runs on Apple silicon with macOS 13.5 or newer. iOS takes Xcode, and Android takes adb.',
+        a: 'A Mac, or Linux for Android alone, and Node 22 or newer. The Mac app carries its own Node, and runs on Apple silicon with macOS 13.5 or newer. iOS takes Xcode, and Android takes adb.',
       },
       {
         q: 'Is it free, and where does my data go?',
