@@ -134,6 +134,7 @@ export function simulatorProvider(
         state: 'booted',
         ready: true,
         model: `iOS simulator ${d.name}`,
+        name: d.name,
       })),
     handles: (serial) => SIMULATOR_ID.test(serial),
     virtual: new Simulators(new Simctl()),

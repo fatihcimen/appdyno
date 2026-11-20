@@ -2,10 +2,13 @@ import { mkdtempSync, readFileSync } from 'node:fs';
 import { Socket } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import type { DeviceProvider } from '@appdyno/core';
 import { DeviceError } from '@appdyno/protocol';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
-import { MAX_LINK } from '../src/bug-report.js';
+import { MAX_LINK, scrub } from '../src/bug-report.js';
+import { DEFAULT_POLICY, ServerContext } from '../src/index.js';
+import { callerOf } from '@appdyno/testing/calls.js';
 import { connect } from './driving/shared.js';
 
 const SECRET = 'hunter2-sekret-value';
@@ -55,6 +58,37 @@ describe('record_session kind bug', () => {
     expect(r.text).toContain('nothing was sent');
     expect(fetched).not.toHaveBeenCalled();
     expect(connected).not.toHaveBeenCalled();
+  });
+
+  it("leaves out a simulator's name, which a person gave it, wherever the device and doctor's lines name it", async () => {
+    const sim = '6F472D15-CBBE-447F-BD2D-4990E12965DB';
+    const provider: DeviceProvider = {
+      list: () =>
+        Promise.resolve([
+          {
+            serial: sim,
+            state: 'booted',
+            ready: true,
+            model: "iOS simulator Ada's 17",
+            name: "Ada's 17",
+          },
+        ]),
+      handles: () => true,
+      open: () => new FakeDevice(sim),
+      doctor: () =>
+        Promise.resolve([{ name: `simulator ${sim}`, ok: true, detail: "Ada's 17, booted" }]),
+    };
+    const call = callerOf(new ServerContext(DEFAULT_POLICY, [provider], { device: sim }));
+    const r = await call('record_session', { kind: 'bug', action: 'write' });
+    const text = readFileSync((r.data as { file: string }).file, 'utf8');
+    expect(text).toContain('- simulator: iOS simulator <name>\n');
+    expect(text).toContain('simulator <device>: <name>, booted');
+    expect(text).not.toContain('Ada');
+    // a short name as a word of its own alone, and every character of a name as itself
+    const ctx = new ServerContext(DEFAULT_POLICY, []);
+    expect(scrub('Xcode 27A1 drives A1 and (x).', ctx, [], ['A1', '(x)'])).toBe(
+      'Xcode 27A1 drives <name> and <name>.',
+    );
   });
 
   it('is written with no device chosen, and refuses what it does not do', async () => {

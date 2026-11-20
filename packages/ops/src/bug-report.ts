@@ -23,12 +23,19 @@ const IDS = [
 ];
 
 /**
- * A text as a report may hold it: secrets hidden as a log's are, every device's serial and id named `<device>`, a path
- * under a home folder as `~`, and what a hint quotes, which may be screen text or an argument, left out.
+ * A text as a report may hold it: secrets hidden as a log's are, every device's serial and id named `<device>`, a name
+ * a person gave a device `<name>`, a path under a home folder as `~`, and what a hint quotes, which may be screen text
+ * or an argument, left out.
  */
-export function scrub(text: string, ctx: ServerContext, serials: string[]) {
+export function scrub(text: string, ctx: ServerContext, serials: string[], names: string[] = []) {
   let t = redactLog(ctx.policy, text);
   for (const serial of serials.filter((x) => x.length >= 4)) t = t.split(serial).join('<device>');
+  // a name as a whole word: a short one, as A1, is in other words too
+  for (const name of names)
+    t = t.replace(
+      new RegExp(`(?<!\\w)${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?!\\w)`, 'g'),
+      '<name>',
+    );
   for (const id of IDS) t = t.replace(id, '<device>');
   return t
     .split(homedir())
@@ -95,7 +102,8 @@ async function bugReport(ctx: ServerContext) {
     '```',
     '',
   ].join('\n');
-  return { title: scrub(title, ctx, serials), body: scrub(body, ctx, serials) };
+  const names = listed.flatMap((d) => (d.name ? [d.name] : []));
+  return { title: scrub(title, ctx, serials, names), body: scrub(body, ctx, serials, names) };
 }
 
 /** `record_session` `kind: bug`: a report of the versions, the device, the last calls and doctor, kept as a file. */

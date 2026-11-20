@@ -304,6 +304,8 @@ export type ListedDevice = {
   state: string;
   ready: boolean;
   model?: string;
+  /** What a person named it, as a simulator's name: a problem report leaves it out. */
+  name?: string;
   /** How a phone is joined to this Mac. */
   link?: 'USB' | 'Wi-Fi';
   /** The serial it has on a cable, where this way in names it: a person has one phone, whatever the ways to it. */

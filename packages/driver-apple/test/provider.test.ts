@@ -12,7 +12,13 @@ describe('the simulator provider', () => {
       Promise.resolve([{ udid, name: 'appdyno-iphone', state: 'Booted', runtime: 'iOS-27-0' }]),
     );
     expect(await p.list()).toEqual([
-      { serial: udid, state: 'booted', ready: true, model: 'iOS simulator appdyno-iphone' },
+      {
+        serial: udid,
+        state: 'booted',
+        ready: true,
+        model: 'iOS simulator appdyno-iphone',
+        name: 'appdyno-iphone',
+      },
     ]);
     expect(p).not.toHaveProperty('need');
   });
