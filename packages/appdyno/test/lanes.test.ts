@@ -8,7 +8,7 @@ import {
 } from 'node:fs';
 import { availableParallelism, tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { DEFAULT_POLICY, RunRecord, secretsOf, ServerContext } from '@appdyno/ops';
+import { DEFAULT_POLICY, RunRecord, ServerContext } from '@appdyno/ops';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { testCommand } from '../src/test-command.js';
 import { childFile } from './child-file.js';
@@ -26,6 +26,8 @@ describe('a parallel run', () => {
   let dir: string;
   let flows: string;
   let out: string[];
+  /** The secrets the run is given, as a program gives them: a lane hides them with none from the shell. */
+  let given: string[];
   /**
    * `appdyno test --parallel` with lanes that are processes of the fake lane: its record. Past this Mac's cores, as a
    * runner with few has them.
@@ -35,7 +37,7 @@ describe('a parallel run', () => {
     const code = await testCommand(
       [flows, '--parallel', '--force', '--artifacts', artifacts, ...words],
       () =>
-        new ServerContext({ ...DEFAULT_POLICY, secrets: secretsOf() }, [], {
+        new ServerContext({ ...DEFAULT_POLICY, secrets: [...given] }, [], {
           tool: 'appdyno test',
           app: 'dev.app',
         }),
@@ -52,6 +54,10 @@ describe('a parallel run', () => {
     flows = join(dir, 'flows');
     mkdirSync(flows);
     vi.stubEnv('APPDYNO_STATE_DIR', join(dir, 'state'));
+    // a shell's own, as a person's may name a file that is gone: the run's lanes go by what the run was given
+    vi.stubEnv('APPDYNO_SECRETS_FILE', join(dir, 'not-there'));
+    vi.stubEnv('APPDYNO_SECRETS', '');
+    given = [];
     out = [];
     vi.spyOn(console, 'log').mockImplementation((line: string) => out.push(line));
   });
@@ -277,7 +283,7 @@ describe('a parallel run', () => {
   it('keeps no secret its files hold as they are, in a lane’s record, the merged one or a line it says', async () => {
     const LISTED = 'fake-listed-4242';
     const PIN = 'fake-pin-7777';
-    vi.stubEnv('APPDYNO_SECRETS', LISTED);
+    given = [LISTED];
     flow(
       'a.flow',
       `secret PIN\nopen_link "app://x?pin=\${PIN}"\nopen_link "app://x?token=${LISTED}"\nassert text="Ana sayfa"`,

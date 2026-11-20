@@ -1,6 +1,6 @@
 import { spawn } from 'node:child_process';
-import { existsSync, readdirSync, rmSync } from 'node:fs';
-import { loadavg } from 'node:os';
+import { existsSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { loadavg, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline';
 import { mergeRecords, verdictOf, type RunCase, type RunRecord } from '@appdyno/flows';
@@ -39,7 +39,14 @@ const recordIn = (dir: string) => {
  * Lane `k` of `n`: `appdyno test` on its one device in a process of its own, with the run's words. Its lines are said
  * whole, each under its device's name, as several lanes' lines come between each other's.
  */
-function startLane(o: LaneRun, k: number, n: number, device: string | undefined, tag?: string) {
+function startLane(
+  o: LaneRun,
+  env: NodeJS.ProcessEnv,
+  k: number,
+  n: number,
+  device: string | undefined,
+  tag?: string,
+) {
   const log = o.log ?? (() => undefined);
   const [program = '', ...args] = o.parallel.command;
   const child = spawn(
@@ -58,7 +65,7 @@ function startLane(o: LaneRun, k: number, n: number, device: string | undefined,
       ...(tag ? ['--measure-tag', tag] : []),
       ...o.parallel.words,
     ],
-    { stdio: ['ignore', 'pipe', 'pipe'] },
+    { stdio: ['ignore', 'pipe', 'pipe'], env },
   );
   // a pool's lane is named by the device it leased once it says which, as it does before its files: `[lane 2] A1:`
   let name: string | undefined = device && !isPoolName(device) ? device : undefined;
@@ -81,6 +88,22 @@ function startLane(o: LaneRun, k: number, n: number, device: string | undefined,
     });
     child.on('close', ended);
   });
+}
+
+/**
+ * What the lanes run in: this process's environment, with the run's secrets as its caller gave them, a program's own
+ * among them, in a file of this user's alone that goes once they have ended, and none of the shell's for them, which
+ * the run read already, or would have refused. No secret is on a lane's command line.
+ */
+function laneEnv(ctx: ServerContext) {
+  const { APPDYNO_SECRETS: _listed, APPDYNO_SECRETS_FILE: _file, ...env } = process.env;
+  const dir = mkdtempSync(join(tmpdir(), 'appdyno-lanes-'));
+  const file = join(dir, 'secrets');
+  writeFileSync(file, ctx.policy.secrets.join('\n'), { mode: 0o600 });
+  return {
+    env: { ...env, APPDYNO_SECRETS_FILE: file },
+    end: () => rmSync(dir, { recursive: true, force: true }),
+  };
 }
 
 /** A part's record, its files named under its folder in the run's, and as no shard: the run is the shard. */
@@ -212,12 +235,16 @@ export async function runLanes(ctx: ServerContext, runner: FlowRunner, o: LaneRu
     host.lowestMb = Math.min(host.lowestMb, freeMb());
   }, LOOK_MS);
   let ended: Ended[] = [];
+  const secrets = laneEnv(ctx);
   try {
     // a part with no file to run in lanes starts none
     if (plan.files.length > 0)
-      ended = await Promise.all(lanes.map((d, k) => startLane(o, k + 1, lanes.length, d, tag)));
+      ended = await Promise.all(
+        lanes.map((d, k) => startLane(o, secrets.env, k + 1, lanes.length, d, tag)),
+      );
   } finally {
     clearInterval(look);
+    secrets.end();
   }
   const measuring = tag ? planOf({ ...o, measureTag: tag }).files : [];
   if (tag && measuring.length === 0)
