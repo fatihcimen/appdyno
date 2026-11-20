@@ -27,6 +27,11 @@ describe('a control drawn over another', () => {
     ]);
   });
 
+  it("is none of a Flutter dialog's, whose barrier the tree gives after it, for a screen reader to read it last", () => {
+    // Saber's Rename note on an emulator of Android 17: Cancel and Rename were said to be under Dismiss
+    expect(covered('apps/android-saber-rename.json', androidScreen)).toEqual([]);
+  });
+
   it('is none that the tree draws first, where a read lists the tree level by level', () => {
     // the dialer's call button is listed before the pad's keys, and drawn after the pad
     expect(covered('apps/android-dialer.json', androidScreen)).toEqual([]);

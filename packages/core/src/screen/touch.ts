@@ -172,7 +172,8 @@ const sameBox = (a: Rect, b: Rect) =>
  * The control drawn over `e` at `p`, the last drawn where several are: one that takes a touch, as a field does, comes
  * after `e` in its tree's order (`order`), and is not inside it (`parent`), nor `e` again in the same box, as a row and
  * the button of its words at its very place are one. None where the list has no order: its place in the list says
- * nothing of what is on top, as a read lists a tree level by level.
+ * nothing of what is on top, as a read lists a tree level by level. Nor one that holds the whole list, whose place says
+ * nothing either: Flutter gives a dialog's barrier after the dialog, for a screen reader to read it last, under it.
  */
 function drawnOver<E extends Touchable>(e: E, list: E[], p: Point): E | undefined {
   const at = e.order;
@@ -182,6 +183,7 @@ function drawnOver<E extends Touchable>(e: E, list: E[], p: Point): E | undefine
       if (list[up] === e) return true;
     return false;
   };
+  const whole = (c: E) => list.every((o) => within(o.rect, c.rect));
   let top: E | undefined;
   for (const c of list)
     if (
@@ -190,7 +192,8 @@ function drawnOver<E extends Touchable>(e: E, list: E[], p: Point): E | undefine
       (c.flags.includes('clickable') || c.role === 'textField') &&
       holds(c.rect, p) &&
       !sameBox(c.rect, e.rect) &&
-      !inside(c)
+      !inside(c) &&
+      !whole(c)
     )
       top = c;
   return top;
