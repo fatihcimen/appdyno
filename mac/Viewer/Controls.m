@@ -43,6 +43,10 @@ static const MVControlRow kControls[] = {
     {"volumeUp", "Volume Up", "speaker.plus", NSUpArrowFunctionKey, kCmd, "Device"},
     {"volumeDown", "Volume Down", "speaker.minus", NSDownArrowFunctionKey, kCmd, "Device"},
     {"siri", "Siri", "mic", 'k', kCmd | kShift, "Device"},
+    // a watch's: its crown pressed, and turned to scroll up or down
+    {"crown", "Press Digital Crown", "digitalcrown.press", 0, 0, "Device"},
+    {"crownUp", "Turn Digital Crown Up", "digitalcrown.arrow.counterclockwise", 0, 0, "Device"},
+    {"crownDown", "Turn Digital Crown Down", "digitalcrown.arrow.clockwise", 0, 0, "Device"},
     {"controlCenter", "Control Center", "switch.2", 'c', kCmd | kCtl, "Device"},
     {"quickSettings", "Quick Settings", "switch.2", 'c', kCmd | kCtl, "Device"},
     {"notifications", "Notifications", "bell", 'n', kCmd | kCtl, "Device"},

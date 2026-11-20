@@ -292,7 +292,7 @@ static void checkPair(void) {
 
 /// A click by the window's own events on each button of its bar, on each kind of device: not one is a call to what it does.
 static void checkClicks(void) {
-  NSArray *kinds = @[@[@"home", @"lock", @"volumeUp"], @[@"back", @"home", @"appSwitch", @"lock"]];
+  NSArray *kinds = @[@[@"home", @"lock", @"volumeUp"], @[@"back", @"home", @"appSwitch", @"lock"], @[@"crown", @"crownUp", @"crownDown"]];
   for (NSArray<NSString *> *controls in kinds) {
     MVAskedWindow *window = [MVAskedWindow new];
     window.asked = [NSMutableArray array];
@@ -303,7 +303,7 @@ static void checkClicks(void) {
     [window.nsWindow setContentSize:NSMakeSize(1000, 700)];
     [window.nsWindow displayIfNeeded];
     NSMutableArray<NSString *> *names = [NSMutableArray arrayWithArray:@[@"screenshot", @"record", @"recordFlow", @"hud"]];
-    for (NSString *name in @[@"back", @"home", @"appSwitch", @"lock"])
+    for (NSString *name in @[@"back", @"home", @"appSwitch", @"lock", @"crown", @"crownUp", @"crownDown"])
       if ([controls containsObject:name]) [names addObject:name];
     [names addObject:@"inspector"];
     for (NSString *name in names) {

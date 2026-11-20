@@ -2,12 +2,15 @@
 #import "WindowParts.h"
 #import "Words.h"
 
+// The device's own on the bar, where it has them: a watch's are its crown's.
+#define BAR_DEVICE (@[@"back", @"home", @"appSwitch", @"lock", @"crown", @"crownUp", @"crownDown"])
+
 @implementation MVWindow (Controls)
 
 /// What is always there, and the rest a click away: a window is for its device, not its controls.
 - (void)addControls {
   NSMutableArray *device = [NSMutableArray array];
-  for (NSString *name in @[@"back", @"home", @"appSwitch", @"lock"])
+  for (NSString *name in BAR_DEVICE)
     if ([_view.controls containsObject:name]) [device addObject:name];
   NSArray *groups = @[device, @[@"screenshot", @"record", @"recordFlow"], _hosted ? @[@"more"] : @[@"hud", @"more"]];
   if (_look[@"pair"]) groups = [@[@[@"both"]] arrayByAddingObjectsFromArray:groups];
@@ -36,7 +39,7 @@
 - (NSMenu *)moreMenu {
   NSMenu *menu = [[NSMenu alloc] initWithTitle:MVWord(@"More Controls")];
   // what the bar has; a room has no menu bar of a device's, so all the rest must stand here
-  NSArray<NSString *> *shown = @[@"back", @"home", @"appSwitch", @"lock", @"screenshot", @"record", @"recordFlow"];
+  NSArray<NSString *> *shown = [BAR_DEVICE arrayByAddingObjectsFromArray:@[@"screenshot", @"record", @"recordFlow"]];
   NSArray<NSMenuItem *> *taken = [MVControlMenu(@"Capture", nil).itemArray arrayByAddingObjectsFromArray:MVControlMenu(@"File", nil).itemArray];
   for (NSMenuItem *item in [[_view deviceMenu].itemArray arrayByAddingObjectsFromArray:taken])
     if (![shown containsObject:item.representedObject]) [menu addItem:[item copy]];
