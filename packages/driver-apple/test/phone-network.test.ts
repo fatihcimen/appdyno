@@ -1,0 +1,156 @@
+import { existsSync, mkdirSync, mkdtempSync, readFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Devicectl } from '../src/devicectl.js';
+import { PhoneTraceNetwork } from '../src/phone-network.js';
+import { recordTrace, traceStart, traceTable, type TraceRecording } from '../src/trace.js';
+
+vi.mock('../src/trace.js', () => ({
+  recordTrace: vi.fn(),
+  traceTable: vi.fn(),
+  traceStart: vi.fn(),
+}));
+
+const xml = readFileSync(join(import.meta.dirname, 'fixtures', 'ios-http-traffic.xml'), 'utf8');
+const UDID = '00008110-000A1B2C3D4E5F60';
+
+/**
+ * The trace tool as the source drives it: it says it started, records until it is told to end (or until `exits`, as
+ * when the app ends), and leaves a trace in the capture's folder.
+ */
+function tool(o: { exits?: Promise<void> } = {}) {
+  const asked: TraceRecording[] = [];
+  vi.mocked(recordTrace).mockImplementation(async (r) => {
+    asked.push(r);
+    const recording = must(r.during)();
+    if (o.exits)
+      await o.exits.then(() => {
+        r.ended?.();
+      });
+    await recording;
+    const trace = join(r.dir, 'http-traffic.trace');
+    mkdirSync(trace);
+    return trace;
+  });
+  vi.mocked(traceTable).mockResolvedValue(xml);
+  vi.mocked(traceStart).mockResolvedValue(Date.parse('2026-11-20T20:49:29.208Z'));
+  return asked;
+}
+
+function must<T>(v: T | undefined): T {
+  if (v === undefined) throw new Error('missing');
+  return v;
+}
+
+function phone(app?: { builtByDeveloper?: boolean }) {
+  const woken = { n: 0 };
+  const ctl = {
+    app: () => Promise.resolve(app),
+    wakeDeveloperServices: () => {
+      woken.n++;
+      return Promise.resolve();
+    },
+    pid: () => Promise.resolve(4242),
+  } as unknown as Devicectl;
+  return { network: new PhoneTraceNetwork(UDID, ctl), woken };
+}
+
+describe("an iPhone app's requests by a trace", () => {
+  beforeEach(() => {
+    vi.stubEnv('APPDYNO_STATE_DIR', mkdtempSync(join(tmpdir(), 'appdyno-trace-net-')));
+  });
+
+  it('are asked of an app signed for development alone, before anything on the phone is woken', async () => {
+    const asked = tool();
+    const none = phone(undefined);
+    await expect(none.network.start('trace', 'dev.app')).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+    });
+    const store = phone({ builtByDeveloper: false });
+    await expect(store.network.start('trace', 'dev.app')).rejects.toMatchObject({
+      code: 'UNSUPPORTED',
+      message: expect.stringContaining('get-task-allow') as unknown,
+    });
+    await expect(phone({}).network.start('probe', 'dev.app')).rejects.toMatchObject({
+      code: 'UNSUPPORTED',
+    });
+    expect([none.woken.n, store.woken.n, asked.length]).toEqual([0, 0, 0]);
+  });
+
+  it('are recorded with the app launched under the recording, and are read only once it has ended', async () => {
+    const asked = tool();
+    const { network, woken } = phone({ builtByDeveloper: true });
+    const h = await network.start('trace', 'dev.app');
+    expect(woken.n).toBe(1);
+    expect(asked).toEqual([
+      expect.objectContaining({
+        template: 'HTTP Traffic',
+        instrument: true,
+        device: UDID,
+        launch: { app: 'dev.app' },
+        dir: h.dir,
+        endWithDuring: true,
+      }),
+    ]);
+    await expect(network.read(h)).rejects.toMatchObject({
+      code: 'UNSUPPORTED',
+      message: expect.stringMatching(/^a trace is read when its recording ends/) as unknown,
+    });
+    expect(await network.endedAt(h)).toBeUndefined();
+    const end = await network.stop(h);
+    expect(end.entries.map((e) => [e.id, e.method, e.status])).toEqual([
+      [0, 'GET', 200],
+      [1, 'POST', 405],
+      [2, 'GET', 200],
+    ]);
+    expect(end.entries[0]?.at).toBe('2026-11-20T20:50:00.947Z');
+    expect(end.note).toBe('dev.app ended with the recording, which launched it');
+    // the trace was in the capture's folder, and both are gone
+    expect(existsSync(String(h.dir))).toBe(false);
+  });
+
+  it('keep headers and bodies where asked, for a save at stop to read before the folder goes', async () => {
+    tool();
+    const { network } = phone({ builtByDeveloper: true });
+    const bare = await network.start('trace', 'dev.app');
+    await network.end(bare);
+    expect(await network.detail(bare, 1)).toBeUndefined();
+    await network.stop(bare);
+    const h = await network.start('trace', 'dev.app', true);
+    await network.end(h);
+    expect(existsSync(join(String(h.dir), 'http-traffic.trace'))).toBe(false);
+    expect((await network.read(h)).entries).toHaveLength(3);
+    expect(await network.detail(h, 1)).toMatchObject({
+      requestHeaders: { Authorization: 'Bearer fixture-bearer-0123456789' },
+      requestBody: '{"user":"fixture","password":"fixture-pass-77"}',
+      responseBody: '<!doctype html><title>Fixture</title>',
+    });
+    await network.stop(h);
+    expect(existsSync(String(h.dir))).toBe(false);
+  });
+
+  it('say when the recording ended by itself, as the app ended, and still read it', async () => {
+    let exit: () => void = () => undefined;
+    tool({ exits: new Promise((r) => (exit = r)) });
+    const { network } = phone({ builtByDeveloper: true });
+    const h = await network.start('trace', 'dev.app');
+    exit();
+    await vi.waitFor(async () => expect(await network.endedAt(h)).toBeTypeOf('number'));
+    expect((await network.stop(h)).entries).toHaveLength(3);
+  });
+
+  it('say, at a stop, that a recording another process holds is not here, and take its folder', async () => {
+    tool();
+    const { network } = phone({ builtByDeveloper: true });
+    const h = await network.start('trace', 'dev.app');
+    const other = phone({ builtByDeveloper: true }).network;
+    const dir = mkdtempSync(join(tmpdir(), 'appdyno-trace-other-'));
+    expect(await other.stop({ ...h, dir })).toMatchObject({
+      entries: [],
+      unread: expect.stringMatching(/^this trace records in another appdyno process/) as unknown,
+    });
+    expect(existsSync(dir)).toBe(false);
+    await network.stop(h);
+  });
+});

@@ -190,6 +190,14 @@ export class Devicectl {
     );
   }
 
+  /**
+   * Asks for the phone's developer services, which wakes them: Xcode 27.2's trace tool listed a connected phone offline,
+   * and waited 30 s for it to boot, until this was asked.
+   */
+  async wakeDeveloperServices() {
+    await this.json(['device', 'info', 'ddiServices', '--device', this.udid]);
+  }
+
   /** Whether the phone wants its passcode now. */
   async lockState() {
     const r = await this.json(['device', 'info', 'lockState', '--device', this.udid]);

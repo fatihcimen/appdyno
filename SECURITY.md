@@ -114,6 +114,14 @@ An iPhone's runner keeps to the phone's loopback unless the phone is paired so. 
 - **What it leaves.** A file in the app's code cache keeps it on, and an `adb reverse` port leads to the proxy; `stop`, the session's end, or the next session's start after a server died, take both away, and the probe left in the running app trusts and redirects nothing more. The class goes with the app's process.
 - **Where it goes.** Only into a build that sets `android:debuggable`, which `run-as` and a debugger reach anyway, and only the app the call names, which `--allow-apps` holds to.
 
+## An iPhone app's trace
+
+`capture_network` `start` `via: trace` records one app on an iPhone with Instruments' HTTP Traffic instrument, which iOS allows only for an app signed for development.
+
+- **What it sees.** That app's URLSession requests as the app sent and received them, decrypted: headers and bodies, credentials included. Never another app's: the recording is of the one process it launched.
+- **What it keeps.** The trace, in the capture's own folder under the state folder, readable by this user alone, until `stop` reads it and deletes it; with `bodies`, the headers and text bodies, to 64 kB each and 20 MB a capture, in the same files as the probe's and deleted with them. An answer and a HAR are cleaned of credentials as the probe's are.
+- **When it ends.** At `stop`, or at the session's end. If the server dies, the trace tool ends its recording by itself after 11 minutes, and the next session's start on the phone deletes the folder.
+
 ## A CA on a device
 
 `set_device` `certificate` puts a CA certificate on a simulator or an emulator, so that a proxy's HTTPS can be read. Whoever holds that CA's key can read and change what the apps that trust it send.

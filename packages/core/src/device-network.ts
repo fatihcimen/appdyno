@@ -1,4 +1,4 @@
-export type NetworkVia = 'proxy' | 'probe' | 'packets' | 'bytes';
+export type NetworkVia = 'proxy' | 'probe' | 'packets' | 'bytes' | 'trace';
 
 /** One way of seeing traffic on this device: what it sees, or why it cannot. */
 export type NetworkPath = { via: NetworkVia; sees?: string; refused?: string };
@@ -169,6 +169,11 @@ export type NetworkSource = {
   /** `bare`: the requests alone, with nothing asked of the device for a note. */
   read(handle: NetworkHandle, bare?: boolean): Promise<NetworkAnswer>;
   stop(handle: NetworkHandle): Promise<NetworkAnswer>;
+  /**
+   * Ends a capture that is read only once it has ended, as an iPhone's trace is: what it saw is kept for `read` and
+   * `detail` until `stop`, which ends it too where this was not called.
+   */
+  end?(handle: NetworkHandle): Promise<void>;
   /** When the capture ended by itself, at a limit of its own, on this Mac's clock, 0 at no time it can say; none while it runs. */
   endedAt?(handle: NetworkHandle): Promise<number | undefined>;
   /** What the capture does from now on, whole; only a way that is in the app takes it. */

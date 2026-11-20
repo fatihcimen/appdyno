@@ -4,8 +4,8 @@ import { mkdirSync, mkdtempSync, readdirSync, readFileSync, statSync } from 'nod
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
+import { Folder } from '@appdyno/core';
 import { describe, expect, it } from 'vitest';
-import { Folder } from '../../src/proxy/folder.js';
 import { guardedLookup, isLoopback, onlyFrom } from '../../src/proxy/reach.js';
 import { EARLIER_MS, sessionCa, WRONG_HOST } from '../../src/proxy/tls.js';
 

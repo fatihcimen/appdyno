@@ -29,7 +29,7 @@ export { traceDetail, traceTable } from './trace-read.js';
  */
 const STOP_MS = 120_000;
 
-/** The whole recording is cut at this, whatever the tool does. */
+/** The whole recording is cut at this, whatever the tool does, or past its own time and stop where those are longer. */
 const CAP_MS = 240_000;
 
 /** How long the tool may take to say it has started: a minute at load 200; one silent longer never began. */
@@ -56,6 +56,8 @@ export type TraceRecording = {
   during?: () => Promise<unknown>;
   /** Ends when `during` does, rather than when `seconds` are up. */
   endWithDuring?: boolean;
+  /** Told when the tool has ended, whether `during` has or not: a recording that ends by itself while `during` waits. */
+  ended?: () => void;
 };
 
 /**
@@ -128,7 +130,8 @@ async function recordOnce(r: TraceRecording, attach: number | undefined): Promis
     r.dir,
     `${r.template.toLowerCase().replace(/\W+/g, '-')}-${Date.now()}.trace`,
   );
-  const temp = await watchKtraces({ spanMs: CAP_MS + KILL_MS });
+  const cap = Math.max(CAP_MS, r.seconds * 1000 + STOP_MS);
+  const temp = await watchKtraces({ spanMs: cap + KILL_MS });
   const note = `dev.appdyno.trace.${randomBytes(6).toString('hex')}`;
   const word = startWord(note, START_MS);
   const { started } = word;
@@ -175,6 +178,7 @@ async function recordOnce(r: TraceRecording, attach: number | undefined): Promis
     rec.on('exit', res);
     rec.on('error', () => res(-1));
   });
+  void exited.then(() => r.ended?.());
   const began = Date.now();
   // a tool still at work at its limit: a read of what it leaves that fails says so
   const cut = () => {
@@ -185,8 +189,8 @@ async function recordOnce(r: TraceRecording, attach: number | undefined): Promis
     );
     rec.kill('SIGINT');
   };
-  let stop = setTimeout(cut, CAP_MS);
-  let end = setTimeout(() => rec.kill('SIGKILL'), CAP_MS + KILL_MS);
+  let stop = setTimeout(cut, cap);
+  let end = setTimeout(() => rec.kill('SIGKILL'), cap + KILL_MS);
   // its limit counts from its start, which took more than a minute on a Mac at load 200
   let over = false;
   void started.then((said) => {
@@ -200,7 +204,7 @@ async function recordOnce(r: TraceRecording, attach: number | undefined): Promis
       return;
     }
     void helpers();
-    const limit = Math.min(r.seconds * 1000 + STOP_MS, CAP_MS);
+    const limit = Math.min(r.seconds * 1000 + STOP_MS, cap);
     clearTimeout(stop);
     clearTimeout(end);
     stop = setTimeout(cut, limit);
@@ -314,7 +318,7 @@ export async function queryTraceFile(
 }
 
 /** When a trace began, by its table of contents: what its rows are counted from. */
-async function traceStart(tracePath: string) {
+export async function traceStart(tracePath: string) {
   const { stdout } = await exporting(['--input', tracePath, '--toc'], {
     maxBuffer: 64 * 1024 * 1024,
     timeout: 120_000,

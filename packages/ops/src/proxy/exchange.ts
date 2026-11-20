@@ -1,8 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import type { IncomingMessage, OutgoingHttpHeaders, ServerResponse } from 'node:http';
-import { sleep, type NetworkFail, type NetworkRule } from '@appdyno/core';
+import { BODY_CAP, sleep, type NetworkFail, type NetworkRule, type Side } from '@appdyno/core';
 import { changedAnswer, requestSet } from './change.js';
-import { BODY_CAP, type Side } from './folder.js';
 import { DOWN, Link } from './link.js';
 import { EventReader } from './sse.js';
 import type { ProxyState } from './server.js';

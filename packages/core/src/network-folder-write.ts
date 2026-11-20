@@ -1,9 +1,9 @@
 import { appendFileSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { brotliDecompressSync, constants, gunzipSync, inflateSync } from 'node:zlib';
-import type { NetworkControl, NetworkMessage } from '@appdyno/core';
+import type { NetworkControl, NetworkMessage } from './device-network.js';
 
-/** A text body is kept to here, and all the bodies of a capture to there: the probe's own caps. */
+/** A text body is kept to here, and all the bodies of a capture to there: the probe's own caps, which every writer keeps. */
 export const BODY_CAP = 64 * 1024;
 const CAPTURE_CAP = 20 * 1024 * 1024;
 
@@ -48,7 +48,8 @@ export type Side = {
 };
 
 /**
- * The capture's folder, written as the simulator's probe writes it, so that one reader reads both: `log.jsonl`, a line
+ * The capture's folder, written as the simulator's probe writes it, so that one reader reads it whoever wrote it (appdyno's
+ * proxy, an iPhone's trace): `log.jsonl`, a line
  * as each request starts and one as it ends, by its number; `bodies/<pid>-<n>.json` for what is kept; and
  * `control.json` read again whenever it changes, until it is gone, from when on the capture does nothing more.
  */

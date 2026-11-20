@@ -114,6 +114,14 @@ Android'de `capture_network` `start` `via: probe`, uygulamanın debuggable bir b
 - **Ne bırakır.** Uygulamanın kod önbelleğindeki bir dosya onu açık tutar, bir `adb reverse` portu da proxy'ye götürür; `stop`, oturumun sonu ya da bir sunucu öldükten sonraki oturumun başlangıcı ikisini de kaldırır ve çalışan uygulamada kalan probe artık hiçbir şeye güvenmez, hiçbir şeyi yönlendirmez. Sınıf, uygulamanın süreciyle gider.
 - **Nereye girer.** Yalnızca `android:debuggable` diyen, `run-as`'in ve bir debugger'ın zaten ulaştığı bir build'e ve yalnızca çağrının adlandırdığı, `--allow-apps`'in sınırladığı uygulamaya.
 
+## Bir iPhone uygulamasının trace'i
+
+`capture_network` `start` `via: trace`, bir iPhone'da tek bir uygulamayı Instruments'ın HTTP Traffic aracıyla kaydeder; iOS buna yalnızca geliştirme için imzalanmış bir uygulamada izin verir.
+
+- **Ne görür.** O uygulamanın URLSession isteklerini, uygulamanın gönderip aldığı gibi, şifresi çözülmüş olarak: kimlik bilgileri dahil başlıklar ve gövdeler. Hiçbir zaman başka bir uygulamanınkini değil: kayıt, açtığı tek sürecindir.
+- **Ne tutar.** Trace'i, durum klasörü altında yakalamanın kendi klasöründe, yalnızca bu kullanıcının okuyabileceği biçimde, `stop` onu okuyup silene dek; `bodies` ile başlıkları ve metin gövdelerini, her biri 64 kB'ye ve bir yakalamada 20 MB'ye kadar, probe'unkilerle aynı dosyalarda tutar ve onlarla birlikte siler. Bir yanıt ve bir HAR, probe'unkiler gibi kimlik bilgilerinden temizlenir.
+- **Ne zaman biter.** `stop`'ta ya da oturumun sonunda. Sunucu ölürse trace aracı kaydını 11 dakika sonra kendiliğinden bitirir ve telefonda başlayan bir sonraki oturum klasörü siler.
+
 ## Bir cihazda bir CA
 
 `set_device` `certificate`, bir proxy'nin HTTPS'i okunabilsin diye bir simulator'a ya da emulator'a bir CA sertifikası koyar. O CA'nın anahtarını elinde tutan, ona güvenen uygulamaların gönderdiklerini okuyabilir ve değiştirebilir.

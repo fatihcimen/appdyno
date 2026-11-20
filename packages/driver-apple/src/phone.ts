@@ -30,6 +30,7 @@ import { PhoneLive } from './phone-live.js';
 import { signedRunner, type PhoneSigning, findPhoneSigning, phoneXctestrun } from './signing.js';
 import { assertBundle } from './simctl.js';
 import { IosPhonePerf } from './phone-perf.js';
+import { PhoneTraceNetwork } from './phone-network.js';
 import { connectPort, listDevices } from './usbmux.js';
 import { pairedPhones } from './wifi-paired.js';
 import { Devicectl } from './devicectl.js';
@@ -169,6 +170,7 @@ export class IosPhoneDevice extends IosDevice {
     this.settings = new PhoneSettings(ctl);
     this.events = new PhoneEvents(ctl, builds, logs);
     this.inspector = new PhoneInspector(ctl);
+    this.network = new PhoneTraceNetwork(serial, ctl);
     this.liveMetrics = new PhoneLive(serial);
     this.recorder = phoneRecorder(serial);
     this.life = new PhoneLifecycle(ctl, this);
@@ -232,6 +234,8 @@ export class IosPhoneDevice extends IosDevice {
     super.close();
   }
   readonly inspector: PhoneInspector;
+  /** An app's requests by a trace, for an app signed for development. */
+  readonly network: PhoneTraceNetwork;
   readonly liveMetrics: PhoneLive;
 
   /**

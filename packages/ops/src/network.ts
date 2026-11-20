@@ -17,10 +17,8 @@ import {
   setKept,
   startOwn,
   BY_APP,
-  ownProxyRefusal,
-  PROBE_IN_PROCESS,
-  proxyNow,
-  startOwnProxyCapture,
+  inServer,
+  readToEnd,
   takesRules,
   VIA,
   type Capture,
@@ -30,6 +28,7 @@ import { awaitRequest } from './network-check.js';
 import { notRead } from './network-watch.js';
 import { harEntries } from './network-har.js';
 import { ownProxyStarted, SEES_OWN } from './network-own.js';
+import { ownProxyRefusal, proxyNow, startOwnProxyCapture } from './network-own-start.js';
 import { NetworkIn, NetworkOut } from './network-schemas.js';
 import { networkSetting, STRICT_ON } from './network-set.js';
 import { appInFront } from './apps-guard.js';
@@ -53,6 +52,12 @@ const SEES_PROXY =
 const OWN_PROXY = "leave proxy out for appdyno's own";
 /** The actions that take `strict`: each starts the probe's capture, or changes what it does. */
 const SETS: readonly string[] = ['start', 'mock', 'throttle'];
+/** What a start by a way that restarts the app says of it. */
+const STARTED: Partial<Record<string, (app: string) => string>> = {
+  probe: (app) => `: ${app} was restarted with it`,
+  trace: (app) =>
+    `: ${app} was launched again under the recording; stop ends both and lists its requests, in about a minute`,
+};
 /** The actions that change nothing on the device. */
 const WAITS: readonly string[] = ['paths', 'read', 'check'];
 
@@ -72,12 +77,12 @@ const listening = (hostPort: string) =>
 /** What each way sees on the session's device, or why not: appdyno's proxy first, then the device's own. */
 async function pathsOf(ctx: ServerContext, s: Session): Promise<NetworkPath[]> {
   const network = s.device.network;
-  // a probe that sends to appdyno's proxy has none where the server's process is a command line's
-  const own = ((await network?.paths()) ?? []).map((p) =>
-    p.via === 'probe' && p.sees && network?.probesThroughProxy && !s.owner
-      ? { via: p.via, refused: PROBE_IN_PROCESS }
-      : p,
-  );
+  // a way that runs in the server's process, as a probe that sends to appdyno's proxy and a trace, has none where that
+  // process is a command line's
+  const own = ((await network?.paths()) ?? []).map((p) => {
+    const held = p.sees && !s.owner ? inServer(p.via, network) : undefined;
+    return held ? { via: p.via, refused: held } : p;
+  });
   const was = await proxyNow(s).catch((e: unknown) =>
     e instanceof Error ? e : new Error(String(e)),
   );
@@ -261,13 +266,13 @@ export function networkOps(ctx: ServerContext) {
           await startOwn(s, via, into, bodies === true);
           if (strict !== undefined) await setKept(s, into, { strict });
           return told(
-            `capturing by ${via}${via === 'probe' ? `: ${String(into)} was restarted with it` : ''}${strict ? `; ${STRICT_ON}` : ''}`,
+            `capturing by ${via}${STARTED[via]?.(String(into)) ?? ''}${strict ? `; ${STRICT_ON}` : ''}`,
           );
         }
         if (action === 'stop') {
           if (!now) throw new ToolError(`no capture runs on ${serial}`, 'NOT_FOUND');
           // written before it ends, as its bodies go with it; one that cannot be read ends all the same, unsaved
-          const last = asked.save ? await readCapture(s, now).catch(unreadLog) : undefined;
+          const last = asked.save ? await readToEnd(s, now).catch(unreadLog) : undefined;
           const saved =
             last?.unread === undefined
               ? await exportHar(s, now, last?.entries ?? [], asked)

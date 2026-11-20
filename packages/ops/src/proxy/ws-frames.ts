@@ -1,4 +1,4 @@
-import { BODY_CAP } from './folder.js';
+import { BODY_CAP } from '@appdyno/core';
 
 /** One whole message of a WebSocket: text or binary, its size, and its first bytes to the cap. */
 export type SocketMessage = { type: 'text' | 'binary'; bytes: number; payload: Buffer };

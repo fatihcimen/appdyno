@@ -35,6 +35,7 @@ export * from './device-conditions.js';
 export * from './device-logs.js';
 export * from './device-network.js';
 export * from './network-folder.js';
+export * from './network-folder-write.js';
 export * from './device-views.js';
 export * from './framework-label.js';
 export * from './view-lines.js';

@@ -9,6 +9,7 @@ import {
   reportProgress,
   run,
   type NetworkAnswer,
+  type NetworkSource,
   type NetworkVia,
 } from '@appdyno/core';
 import { z } from 'zod';
@@ -24,13 +25,12 @@ import {
   withRule,
 } from './network-rules.js';
 import type { Policy } from './policy.js';
-import { DeviceError } from '@appdyno/protocol';
 import { Handle } from './schemas.js';
 import type { Session } from './session.js';
-import { restoreCondition, setCondition } from './settings.js';
+import { restoreCondition } from './settings.js';
 import { ToolError } from './tool.js';
 
-export const VIA = ['proxy', 'probe', 'packets', 'bytes'] as const;
+export const VIA = ['proxy', 'probe', 'packets', 'bytes', 'trace'] as const;
 
 const Capture = z.object({
   via: z.enum(VIA),
@@ -140,6 +140,12 @@ export async function readCapture(
   return entries && { entries };
 }
 
+/** All a capture saw, for save at its stop: a way read only once it has ended, as an iPhone's trace, is ended first. */
+export async function readToEnd(s: Session, c: Capture) {
+  if (c.handle && !byOwnProxy(c)) await s.device.network?.end?.(c.handle);
+  return readCapture(s, c);
+}
+
 /**
  * Ends a device's capture, its proxy put back; what the way saw to the end. A log that could not be read is in the
  * answer's `unread`, once all is taken back: a stop that throws for it would leave the rest where it is.
@@ -172,10 +178,11 @@ export async function startOwn(
   if (!network) throw new ToolError(`this device has no ${via} way: use proxy`, 'UNSUPPORTED');
   const way = (await network.paths()).find((p) => p.via === via);
   if (way?.refused) throw new ToolError(way.refused, 'UNSUPPORTED');
-  if (bodies && via !== 'probe')
-    throw new ToolError(`${via} keeps no bodies: only the probe does`, 'UNSUPPORTED');
+  if (bodies && via !== 'probe' && via !== 'trace')
+    throw new ToolError(`${via} keeps no bodies: only the probe and a trace do`, 'UNSUPPORTED');
+  const held = inServer(via, network);
+  if (held && !s.owner) throw new ToolError(held, 'UNSUPPORTED', IN_PROCESS_HINT);
   const proxied = via === 'probe' && network.probesThroughProxy === true;
-  if (proxied && !s.owner) throw new ToolError(PROBE_IN_PROCESS, 'UNSUPPORTED', IN_PROCESS_HINT);
   reportProgress(`starting ${via}`);
   const proxy = proxied ? await startOwnProxy({ bodies, emulator: s.device.virtual }) : undefined;
   const handle = await network.start(via, app, bodies, proxy).catch(async (e: unknown) => {
@@ -207,6 +214,14 @@ export const PROBE_IN_PROCESS =
   "the probe sends the app's requests to appdyno's proxy, which runs in the server's process, and a command line's ends with its command";
 const IN_PROCESS_HINT = 'run it through appdyno mcp';
 
+/** Why a way that runs in the server's process does not start from a command line, whose process ends with it; none where it does not. */
+export const inServer = (via: NetworkVia, network: NetworkSource | undefined) =>
+  via === 'trace'
+    ? "a trace records in the server's process, and a command line's ends with its command"
+    : via === 'probe' && network?.probesThroughProxy
+      ? PROBE_IN_PROCESS
+      : undefined;
+
 /**
  * The probe's capture, which its rules and its throttle live in: the one that runs, or one started for `app`, which
  * restarts it.
@@ -214,6 +229,12 @@ const IN_PROCESS_HINT = 'run it through appdyno mcp';
 async function probeCapture(s: Session, app: string | undefined, what: string) {
   const serial = s.device.serial;
   const now = captures.read(serial);
+  if (now?.via === 'trace')
+    throw new ToolError(
+      `${what} goes by the probe or appdyno's proxy, and a trace only reads`,
+      'UNSUPPORTED',
+      "stop the trace, then capture_network start via=proxy for appdyno's proxy; set_device network slow slows the whole iPhone",
+    );
   if (now && !takesRules(now))
     throw new ToolError(
       `${what} goes by the probe or appdyno's proxy, and ${now.via}${now.proxy ? ` through ${now.proxy}` : ''} is capturing on ${serial}: stop it first`,
@@ -301,74 +322,6 @@ export async function setRules(
     return { ...c, rules };
   });
   return { capture: must(capture, 'the capture'), started };
-}
-
-/** The device's proxy, or why this tool can neither read nor set it, as an iPhone's in its Wi-Fi settings; any other fault is thrown. */
-export const proxyNow = (s: Session) =>
-  s.device.settings.get('proxy').catch((e: unknown) => {
-    if (e instanceof DeviceError && e.code === 'UNSUPPORTED') return e;
-    throw e;
-  });
-
-/** Why appdyno's proxy cannot run for this device from here, if it cannot: what `paths` and `start` both go by. */
-export async function ownProxyRefusal(s: Session, policy: Policy, was: string | Error) {
-  if (!s.owner)
-    return new ToolError(
-      "appdyno's proxy runs in the server's process, and a command line's ends with its command",
-      'UNSUPPORTED',
-      'run it through appdyno mcp, or give proxy: one you run',
-    );
-  const cannot = await s.device.settings.cannotSet?.('proxy');
-  if (cannot)
-    return new ToolError(`${cannot}; the probe sees a simulator's app: via probe`, 'UNSUPPORTED');
-  if (was instanceof Error && !policy.proxyAddress)
-    return new ToolError(
-      was.message,
-      'UNSUPPORTED',
-      "a person points its Wi-Fi at appdyno's proxy where the server was started with --proxy-address and --proxy-client, the device's address",
-    );
-  return undefined;
-}
-
-/**
- * A capture by appdyno's own proxy on this Mac, the device pointed at it where its proxy can be set: through
- * the device's own reverse port, written down and put back as `set_device proxy` is. A device a person points there finds it on the
- * address `--proxy-address` gives. It runs in this process, as a command line's ends with its command.
- */
-export async function startOwnProxyCapture(
-  s: Session,
-  policy: Policy,
-  bodies: boolean,
-  was: string | Error,
-) {
-  const refused = await ownProxyRefusal(s, policy, was);
-  if (refused) throw refused;
-  reportProgress("starting appdyno's proxy");
-  const handle = await startOwnProxy({
-    bodies,
-    address: policy.proxyAddress,
-    client: policy.proxyClient,
-    // a simulator is refused above: a virtual device here is an emulator
-    emulator: s.device.virtual,
-  });
-  const proxy = `127.0.0.1:${String(handle.port)}`;
-  try {
-    if (!(was instanceof Error)) await setCondition(s, 'proxy', proxy);
-  } catch (e) {
-    await ownProxy.stop(handle);
-    throw e;
-  }
-  const capture: Capture = {
-    via: 'proxy',
-    since: Date.now(),
-    handle,
-    proxy,
-    ...(bodies && { bodies }),
-    owner: s.owner,
-    by: byNow(),
-  };
-  captures.write(s.device.serial, capture);
-  return capture;
 }
 
 /** What a flow's steps change of a capture beside its rules, as it stood before the flow. */

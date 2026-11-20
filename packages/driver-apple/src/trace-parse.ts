@@ -207,8 +207,8 @@ export type Sample = {
   stack: SampleFrame[];
 };
 
-/** The Time Profiler's rows one at a time: a value seen once is a `ref` from then on, each kind with its own ids. */
-const unescape = (s: string) =>
+/** An export's text as it was: the five entities XML writes, back. */
+export const unescape = (s: string) =>
   s
     .replace(/&lt;/g, '<')
     .replace(/&gt;/g, '>')
@@ -219,6 +219,7 @@ const unescape = (s: string) =>
 /** A frame's name as it reads: the export escapes a C++ name twice, `__func&amp;lt;fml::Thread` for `__func<fml::Thread`. */
 const unescaped = (name: string) => unescape(unescape(name));
 
+/** The Time Profiler's rows one at a time: a value seen once is a `ref` from then on, each kind with its own ids. */
 export function* samplesOf(xml: string): Generator<Sample> {
   const binaries = new Map<string, string>();
   const frames = new Map<string, SampleFrame>();

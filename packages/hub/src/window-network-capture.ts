@@ -9,7 +9,7 @@ type Called = Awaited<ReturnType<ReturnType<typeof windowSends>['call']>>;
 /** How often a probe's or appdyno's proxy's requests are read while the pane shows: each writes them to a file on this Mac. */
 const PROBE_LOOK_MS = 3_000;
 /** The ways that list requests; the others count bytes. */
-const REQUESTS: readonly NetworkVia[] = ['probe', 'proxy'];
+const REQUESTS: readonly NetworkVia[] = ['probe', 'proxy', 'trace'];
 export const IPHONE_NEEDS =
   "An iPhone's requests show only through an HTTP proxy you run, set in the iPhone's Wi-Fi settings, and then they show here. This window changes no setting on a phone.";
 export const ANDROID_NEEDS =
@@ -18,6 +18,7 @@ export const PROBE_WHILE =
   'The probe restarts the app: stop the recording first, or wait for the measure to end';
 const NO_APP = 'Open an app of yours to capture its requests';
 const PACKETS_LATER = 'Packets are counted when the capture stops';
+const TRACE_LATER = 'Requests are listed when the capture stops: the trace is read then';
 
 /**
  * Each request with where it stands since the capture began, which the next read keeps as the oldest go: a window keeps
@@ -83,6 +84,35 @@ async function waysOf(device: Device) {
 }
 
 /**
+ * What a person's words or the scope of what failed find of the whole capture, by the op: the latest of them, past those
+ * the list holds, from where a person cleared it, and how many match where the op was asked all the words say. None
+ * while neither is on.
+ */
+async function finding(
+  op: (args: Record<string, unknown>) => Promise<Called>,
+  sought: { words?: string; failed?: boolean },
+  cleared: number | undefined,
+  data: Record<string, unknown>,
+) {
+  const { words, failed } = sought;
+  const counts = data.counts as { failed?: number } | undefined;
+  if (!words)
+    return failed
+      ? { found: (data.failing as unknown[] | undefined) ?? [], matched: counts?.failed }
+      : {};
+  const { asked, exact } = soughtOf(words);
+  const { data: hit } = await op({
+    action: 'read',
+    ...asked,
+    ...(cleared !== undefined && { after: cleared }),
+  });
+  const listed = (hit?.entries as NetworkEntry[] | undefined) ?? [];
+  const found = listed.filter((e) => typeof e.id === 'number' && (!failed || wentWrong(e)));
+  const all = asked.id === undefined ? Number(hit?.dropped ?? 0) + listed.length : listed.length;
+  return { found, ...(exact && !failed && { matched: all }) };
+}
+
+/**
  * The capture as the Network pane shows it: read by the op an agent reads it with, from where a person cleared the
  * list; started and stopped for a person, and read again while a probe's requests come in and the pane shows.
  */
@@ -109,29 +139,6 @@ export function paneCapture(
 
   const ways = () => waysOf(device);
 
-  /**
-   * What a person's words or the scope of what failed find of the whole capture, by the op: the latest of them, past
-   * those the list holds, and how many match where the op was asked all the words say. None while neither is on.
-   */
-  const finding = async (data: Record<string, unknown>) => {
-    const { words, failed } = sought;
-    const counts = data.counts as { failed?: number } | undefined;
-    if (!words)
-      return failed
-        ? { found: (data.failing as unknown[] | undefined) ?? [], matched: counts?.failed }
-        : {};
-    const { asked, exact } = soughtOf(words);
-    const { data: hit } = await op({
-      action: 'read',
-      ...asked,
-      ...(cleared !== undefined && { after: cleared }),
-    });
-    const listed = (hit?.entries as NetworkEntry[] | undefined) ?? [];
-    const found = listed.filter((e) => typeof e.id === 'number' && (!failed || wentWrong(e)));
-    const all = asked.id === undefined ? Number(hit?.dropped ?? 0) + listed.length : listed.length;
-    return { found, ...(exact && !failed && { matched: all }) };
-  };
-
   /** What the capture has seen so far, by the op an agent reads it with. */
   const read = async () => {
     const c = captures.read(serial);
@@ -140,6 +147,12 @@ export function paneCapture(
       const was = shown;
       shown = undefined;
       if (was) tell({ capturing: false, was: was.via, ...owned(was), ...(await ways()) });
+      return;
+    }
+    // a trace has nothing to read until it stops, and a read would refuse
+    if (c.via === 'trace') {
+      tell({ capturing: c.via, since: c.since, entries: [], note: TRACE_LATER });
+      shown = c;
       return;
     }
     if (reading) {
@@ -171,7 +184,7 @@ export function paneCapture(
         ...(data.unseen ? { unseen: data.unseen } : {}),
         ...(data.counts ? { counts: data.counts } : {}),
         ...(by && { by }),
-        ...(await finding(data)),
+        ...(await finding(op, sought, cleared, data)),
         ...(takesRules(c) ? await held.now(entries as NetworkEntry[]) : {}),
       });
       shown = c;

@@ -302,8 +302,13 @@ export function networkAnswers(ctx: ServerContext) {
     const list = folded ? hits.slice(-MAX_LISTED) : hits.slice(hits.length - kept.length);
     const last = hits.at(-1)?.id;
     const withBody = list.filter((e) => e.body).length;
+    // a stop's answer is the last: bodies go with the capture, but for the HAR its save writes
     const bodies = ids
-      ? 'bodies: read with id gives one request whole'
+      ? stopped
+        ? saved
+          ? 'bodies: in the HAR'
+          : 'bodies: gone with the capture: stop with save keeps them in a HAR'
+        : 'bodies: read with id gives one request whole'
       : list.some((e) => e.url) && list.some((e) => e.body !== undefined)
         ? `bodies: ${withBody} of ${list.length} in the export`
         : takesRules(c)

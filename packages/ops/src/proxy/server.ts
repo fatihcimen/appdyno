@@ -14,9 +14,8 @@ import {
   type Socket,
 } from 'node:net';
 import { connect as tlsConnect } from 'node:tls';
-import type { NetworkControl } from '@appdyno/core';
+import { Folder, type NetworkControl } from '@appdyno/core';
 import { exchange, HOLD_MS } from './exchange.js';
-import { Folder } from './folder.js';
 import { Link } from './link.js';
 import { EMULATOR_HOST, guardedLookup, isLoopback, onlyFrom } from './reach.js';
 import { RuleBook } from './rules.js';

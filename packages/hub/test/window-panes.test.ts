@@ -319,6 +319,44 @@ describe("a window's Network pane", () => {
     await expect.poll(() => said(counted)).toMatchObject({ ways: ['probe', 'bytes'] });
   });
 
+  it("offers an iPhone's trace as a way that lists requests, and lists them when it stops, reading none before", async () => {
+    const t = on();
+    const source = probe();
+    let reads = 0;
+    Object.assign(t.device, {
+      network: {
+        ...source,
+        paths: () => Promise.resolve([{ via: 'trace', sees: 'the requests' }]),
+        read: () => {
+          reads++;
+          return Promise.reject(new Error('a trace is read when its recording ends'));
+        },
+      },
+    });
+    const pane = open(t);
+    pane.onWindow({ op: 'paneWatch', pane: 'network', on: true });
+    await expect.poll(() => said(t)).toMatchObject({ capturing: false, ways: ['trace'] });
+    expect(said(t)).not.toHaveProperty('needs');
+    pane.onWindow({ op: 'control', name: 'networkStart', via: 'trace' });
+    await expect.poll(() => answered(t)).toMatchObject({ ok: true, text: 'Capture started' });
+    await expect
+      .poll(() => said(t))
+      .toMatchObject({
+        capturing: 'trace',
+        entries: [],
+        note: expect.stringMatching(/^Requests are listed when the capture stops/) as unknown,
+      });
+    pane.onWindow({ op: 'control', name: 'networkStop' });
+    await expect
+      .poll(() => said(t))
+      .toMatchObject({
+        capturing: false,
+        was: 'trace',
+        entries: [expect.objectContaining({ status: 200 })],
+      });
+    expect(reads).toBe(0);
+  });
+
   it('captures by the op an agent calls, for the app in front, redacted, and stops what it started as the window closes', async () => {
     const t = on();
     const source = probe();

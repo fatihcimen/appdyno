@@ -28,6 +28,7 @@ static NSString *const kWays[][4] = {
     {@"proxy", @"Proxy", @"See what goes through the proxy", @"Lists what goes through the proxy this device already uses, where this tool can read the proxy's list. HTTPS shows only its host unless the proxy decrypts it."},
     {@"bytes", @"Bytes", @"Count what this app sends and receives", @"Counts what the app sends and receives, with no addresses."},
     {@"packets", @"Packets", @"Count this app's packets", @"Counts the app's packets by port when the capture stops, with no addresses."},
+    {@"trace", @"Trace", @"See this app's requests by a trace", @"Launches the app again under Instruments' HTTP Traffic, for an app signed for development, and lists each request when the capture stops: method, address, status, time and size. Stopping takes about a minute, and ends the app."},
 };
 
 enum { kWayCount = sizeof kWays / sizeof kWays[0] };
@@ -35,7 +36,7 @@ enum { kWayCount = sizeof kWays / sizeof kWays[0] };
 static NSString *const kAndroidProbe = @"Restarts a debug build of the app with a probe in it, then lists each request it makes through the system's proxy, as HttpURLConnection and OkHttp do: method, address, status, time and size. A request to a host the app pins a certificate for fails while it is in.";
 
 /// What a capture by this way is doing, from a time: what a screen reader is told of the line that shows the time gone.
-static NSString *const kCapturing[kWayCount] = {@"Capturing by the probe since %@", @"Capturing through the proxy since %@", @"Counting bytes since %@", @"Counting packets since %@"};
+static NSString *const kCapturing[kWayCount] = {@"Capturing by the probe since %@", @"Capturing through the proxy since %@", @"Counting bytes since %@", @"Counting packets since %@", @"Recording a trace since %@"};
 
 static NSInteger wayAt(NSString *via) {
   for (NSInteger i = 0; i < kWayCount; i++)
