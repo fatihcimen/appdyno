@@ -192,7 +192,7 @@ for (const { platform, serial, form } of targets)
         const r = await call('run_flow', { action: 'run', file, params });
         process.stderr.write(`--- ${platform} replay\n${r.text}\n---\n`);
         expect(secretsIn(r.text)).toEqual([]);
-        expect(r.text).toMatch(/^passed: \d+ steps$/m);
+        expect(r.text).toMatch(/^passed: \d+ steps?$/m);
         const { timings } = r.data;
         assert(timings);
         const taps = timings.filter((t) => t.step.startsWith('tap'));
@@ -264,7 +264,7 @@ for (const { platform, serial, form } of targets)
 
         const r = await call('run_flow', { action: 'run', file: gaps });
         process.stderr.write(`--- ${platform} replay of it\n${r.text}\n---\n`);
-        expect(r.text).toMatch(/^passed: \d+ steps$/m);
+        expect(r.text).toMatch(/^passed: \d+ steps?$/m);
         // the page is where the replayed click left it
         const page = await call('inspect_app', { action: 'web_elements' });
         expect(page.text).toContain('Paid');
@@ -423,7 +423,7 @@ for (const { platform, serial, form } of targets)
         expect(androidRecording).toBeDefined();
         const r = await call('run_flow', { action: 'run', file: androidRecording, params });
         process.stderr.write(`--- the Android recording on iOS\n${r.text}\n---\n`);
-        expect(r.text).toMatch(/^passed: \d+ steps$/m);
+        expect(r.text).toMatch(/^passed: \d+ steps?$/m);
         await call('check_element', {
           selector: { id: 'result' },
           check: 'text',

@@ -163,7 +163,7 @@ describe.each(kinds.filter((k) => k.serial))('links and pushes on $kind', ({ kin
       expect(text).toMatch(new RegExp(`^push ${type} data="?link=${LIST}"?$`, 'm'));
       expect(text).not.toContain('unrecorded');
       const replay = await call('run_flow', { action: 'run', file });
-      expect(replay.text).toMatch(/^passed: \d+ steps$/m);
+      expect(replay.text).toMatch(/^passed: \d+ steps?$/m);
       await shows('add_button');
     },
     LONG_MS,
