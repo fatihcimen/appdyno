@@ -424,6 +424,23 @@ describe('targeting', () => {
       /^TIMEOUT: the key went to the input helper, which did not say it was sent; part of the text may be in the field: read it, and type with replace: true/,
     );
   });
+
+  it('says a typing at a target that found no field there may have touched it, as its tap went first', async () => {
+    const d = new FakeDevice();
+    d.screen = 'form';
+    d.typeText = () =>
+      Promise.reject(
+        new DeviceError('NO_FOCUS', 'no editable field has input focus', 'tap the field first'),
+      );
+    const { call } = await connect(d);
+    for (const at of [{ x: 540, y: 750 }, { selector: { role: 'textField' } }]) {
+      const r = await call('type_text', { text: 'q1', ...at });
+      expect([r.data.code, r.data.dispatched]).toEqual(['NO_FOCUS', 'unknown']);
+      expect(r.text).toBe(
+        'NO_FOCUS: no editable field has the focus (the touch may have been sent: read the screen before trying again)\nhint: its touch found no field: give type_text the ref of one',
+      );
+    }
+  });
 });
 
 describe('find and assert', () => {
