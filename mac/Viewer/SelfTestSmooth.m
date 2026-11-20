@@ -1,0 +1,206 @@
+// How smoothly the hub moves as a person moves it: its sidebar scrolled with ten devices and with thirty, a search typed
+// a letter at a time, the window made smaller and larger a step at a time with a device in its room, the Inspector
+// opening and closing, a place coming in. Each is timed a pass of the main thread at a time, from its wake to the end of
+// its commit, as a display's frame waits on it. Judged as the other times are (MVJudgeTime), said everywhere else.
+#import "HubParts.h"
+#import "SelfTest.h"
+#import "Words.h"
+
+/// A display's frame at 60 Hz: a pass longer than this is a frame the glass shows late.
+static const double kFrame = 1000.0 / 60;
+/// A pass a person sees as a hitch.
+static const double kHitch = 50;
+/// A trackpad's step, in points, and a window edge's step as a person drags it.
+static const double kScrollPoints = 12, kResizePoints = 24;
+
+static NSMutableArray<NSNumber *> *gPasses;
+static double gWoke;
+
+static void woke(__unused CFRunLoopObserverRef o, __unused CFRunLoopActivity a, __unused void *i) {
+  gWoke = MVNowMs();
+}
+
+static void slept(__unused CFRunLoopObserverRef o, __unused CFRunLoopActivity a, __unused void *i) {
+  if (gWoke > 0) [gPasses addObject:@(MVNowMs() - gWoke)];
+  gWoke = 0;
+}
+
+/// Every pass of the main thread from `act` until `seconds` have run, the act's own first: the first is what a person
+/// waits on to see what they did, and those after are what it animates.
+static NSArray<NSNumber *> *passes(double seconds, void (^act)(void)) {
+  gPasses = [NSMutableArray array];
+  CFRunLoopObserverRef wake = CFRunLoopObserverCreate(NULL, kCFRunLoopAfterWaiting, YES, LONG_MIN, woke, NULL);
+  CFRunLoopObserverRef sleep = CFRunLoopObserverCreate(NULL, kCFRunLoopBeforeWaiting, YES, LONG_MAX, slept, NULL);
+  CFRunLoopAddObserver(CFRunLoopGetMain(), wake, kCFRunLoopCommonModes);
+  CFRunLoopAddObserver(CFRunLoopGetMain(), sleep, kCFRunLoopCommonModes);
+  gWoke = MVNowMs();
+  act();
+  // one pass at the least, which is where AppKit lays out, draws and commits what the act changed
+  MVPump(MAX(seconds, 0.001));
+  CFRunLoopRemoveObserver(CFRunLoopGetMain(), wake, kCFRunLoopCommonModes);
+  CFRunLoopRemoveObserver(CFRunLoopGetMain(), sleep, kCFRunLoopCommonModes);
+  CFRelease(wake);
+  CFRelease(sleep);
+  return gPasses;
+}
+
+static double at(NSArray<NSNumber *> *values, double p) {
+  NSArray<NSNumber *> *sorted = [values sortedArrayUsingSelector:@selector(compare:)];
+  return sorted.count ? sorted[MIN(sorted.count - 1, (NSUInteger)(sorted.count * p))].doubleValue : -1;
+}
+
+static NSString *spread(NSArray<NSNumber *> *values) {
+  return [NSString stringWithFormat:@"%lu, p50 %.1f, p95 %.1f, longest %.1f ms", (unsigned long)values.count, at(values, 0.5), at(values, 0.95), at(values, 1)];
+}
+
+/// Of each act's passes, the first, as the frame that shows the act.
+static NSMutableArray<NSNumber *> *firsts;
+
+static void step(void (^act)(void)) {
+  NSArray<NSNumber *> *each = passes(0, act);
+  if (each.count) [firsts addObject:each[0]];
+}
+
+/// Names a person meets, many of them alike, as a Mac with many simulators and emulators lists them.
+static NSArray<NSDictionary *> *devicesOf(int count) {
+  NSArray<NSString *> *names = @[@"iPhone 17 Pro (iOS 27.2)", @"iPhone 17 (iOS 27.2)", @"iPad Air 13-inch (M3) (iOS 27.2)", @"Pixel 9 API 36", @"Medium Phone API 35", @"iPhone 16e (iOS 26.4)"];
+  NSMutableArray *devices = [NSMutableArray array];
+  for (int i = 0; i < count; i++) {
+    NSString *name = names[i % names.count], *id = [NSString stringWithFormat:@"device-%02d", i];
+    BOOL android = [name containsString:@"API"];
+    [devices addObject:@{@"id": id,
+                         @"serial": id,
+                         @"kind": android ? @"emulator" : @"simulator",
+                         @"platform": android ? @"android" : @"ios",
+                         @"state": i % 5 ? @"stopped" : @"running",
+                         @"name": [name stringByReplacingOccurrencesOfString:@" (" withString:[NSString stringWithFormat:@" %d (", i] options:0 range:NSMakeRange(0, MIN(name.length, (NSUInteger)12))],
+                         @"detail": @"",
+                         @"mirrored": @NO}];
+  }
+  return devices;
+}
+
+static void listOf(MVHub *hub, int count) {
+  [hub show:@{@"devices": devicesOf(count),
+              @"kinds": @[@{@"kind": @"simulator"}, @{@"kind": @"emulator"}]}];
+  MVPump(0.3);
+}
+
+static void checkScroll(MVHub *hub) {
+  NSMutableArray<NSString *> *said = [NSMutableArray array];
+  double worstP95 = 0, worst = 0;
+  for (NSNumber *count in @[@10, @30]) {
+    listOf(hub, count.intValue);
+    MVList *list = [hub valueForKey:@"_list"];
+    NSClipView *clip = list.contentView;
+    double end = MAX(0, NSHeight(list.documentView.frame) - NSHeight(clip.bounds));
+    firsts = [NSMutableArray array];
+    for (int way = 0; way < 2; way++)
+      for (double y = 0; y <= end; y += kScrollPoints) {
+        double to = way ? end - y : y;
+        step(^{
+          [clip scrollToPoint:NSMakePoint(0, to)];
+          [list reflectScrolledClipView:clip];
+        });
+      }
+    worstP95 = MAX(worstP95, at(firsts, 0.95));
+    worst = MAX(worst, at(firsts, 1));
+    [said addObject:[NSString stringWithFormat:@"%@ devices, %.0f points to scroll: %@", count, end, spread(firsts)]];
+  }
+  MVJudgeTime(@"smooth: the sidebar scrolls a frame a step, with ten devices and with thirty", worstP95 < kFrame && worst < kHitch, [said componentsJoinedByString:@"; "]);
+}
+
+/// A key as the keyboard sends it, to what has the window's keyboard: the search field's editor, as a person types.
+static void typeKey(NSWindow *window, NSString *key) {
+  NSEvent *e = [NSEvent keyEventWithType:NSEventTypeKeyDown location:NSZeroPoint modifierFlags:0 timestamp:NSProcessInfo.processInfo.systemUptime windowNumber:window.windowNumber context:nil characters:key charactersIgnoringModifiers:key isARepeat:NO keyCode:0];
+  [window sendEvent:e];
+}
+
+static void checkSearch(MVHub *hub) {
+  listOf(hub, 30);
+  NSWindow *window = hub.room.window;
+  NSSearchField *search = [hub valueForKey:@"_search"];
+  [window makeFirstResponder:search];
+  firsts = [NSMutableArray array];
+  NSMutableArray<NSNumber *> *after = [NSMutableArray array];
+  NSString *words = @"pixel 9";
+  for (NSUInteger i = 0; i < words.length; i++) {
+    NSArray<NSNumber *> *each = passes(0.3, ^{
+      typeKey(window, [words substringWithRange:NSMakeRange(i, 1)]);
+    });
+    if (each.count) [firsts addObject:each[0]];
+    if (each.count > 1) [after addObjectsFromArray:[each subarrayWithRange:NSMakeRange(1, each.count - 1)]];
+  }
+  BOOL typed = [search.stringValue isEqual:words];
+  NSString *detail = [NSString stringWithFormat:@"typed \"%@\": each letter to the list drawn %@; what moves after %@", search.stringValue, spread(firsts), spread(after)];
+  MVCheck(@"smooth: a search typed a letter at a time reaches the field and narrows the list", typed && [[hub valueForKey:@"_list"] rows].count < 30, detail);
+  MVJudgeTime(@"smooth: a search typed a letter at a time shows each letter within a frame", at(firsts, 1) < kFrame && at(after, 1) < kFrame, detail);
+  search.stringValue = @"";
+  [NSNotificationCenter.defaultCenter postNotificationName:NSControlTextDidChangeNotification object:search];
+  MVPump(0.3);
+}
+
+/// The hub with a device standing in its room and its Inspector open, made smaller a step at a time and then larger, as a
+/// person drags its corner.
+static void checkResize(MVHub *hub) {
+  NSWindow *window = hub.room.window;
+  NSRect was = window.frame;
+  double wide = 1600, high = 1000, least = window.contentMinSize.width, low = window.contentMinSize.height;
+  firsts = [NSMutableArray array];
+  for (int way = 0; way < 2; way++)
+    for (double d = 0; wide - d >= least; d += kResizePoints) {
+      double w = way ? least + d : wide - d, h = MAX(low, high - (wide - w) / 2);
+      step(^{
+        [window setFrame:NSMakeRect(NSMinX(was), NSMaxY(was) - h, w, h) display:YES];
+      });
+    }
+  MVJudgeTime(@"smooth: the hub resized a step at a time with a device in its room keeps each step within a frame", at(firsts, 0.95) < kFrame && at(firsts, 1) < kHitch, [NSString stringWithFormat:@"%@, %.0f to %.0f points wide", spread(firsts), wide, least]);
+  [window setFrame:was display:YES];
+  MVPump(0.2);
+}
+
+/// An act that animates: its passes over the animation's time, none of which should take longer than a frame.
+static NSString *animated(NSString *name, double seconds, double *longest, void (^act)(void)) {
+  NSArray<NSNumber *> *each = passes(seconds, act);
+  int over = 0;
+  for (NSNumber *ms in each) over += ms.doubleValue > kFrame;
+  *longest = MAX(*longest, at(each, 1));
+  return [NSString stringWithFormat:@"%@: %lu passes, %d over a frame, longest %.1f ms", name, (unsigned long)each.count, over, at(each, 1)];
+}
+
+static void checkMotion(MVHub *hub, MVWindow *room) {
+  double longest = 0;
+  NSMutableArray<NSString *> *said = [NSMutableArray array];
+  for (int turn = 0; turn < 4; turn++)
+    [said addObject:animated(room.inspecting ? @"the Inspector closes" : @"the Inspector opens", 0.6, &longest, ^{
+            [room perform:@"inspector"];
+          })];
+  MVJudgeTime(@"smooth: the Inspector opens and closes with no pass over a frame", longest < kFrame, [said componentsJoinedByString:@"; "]);
+  longest = 0;
+  [said removeAllObjects];
+  MVList *list = [hub valueForKey:@"_list"];
+  for (NSString *title in @[@"Help", @"Goals", @"AI Clients"])
+    for (MVRow *row in list.rows)
+      if ([row.title isEqual:MVWord(title)]) [said addObject:animated(title, 0.4, &longest, ^{
+                                                     list.onSelect(row);
+                                                   })];
+  MVJudgeTime(@"smooth: a place comes in within a hitch, once made", longest < kHitch, [said componentsJoinedByString:@"; "]);
+}
+
+void MVCheckSmooth(void) {
+  [NSApplication sharedApplication];
+  MVHub *hub = [[MVHub alloc] initWithShow:MVShowBehind poses:NO];
+  [hub.room.window displayIfNeeded];
+  checkScroll(hub);
+  checkSearch(hub);
+  MVWindow *room = [[MVWindow alloc] initInRoom:hub.room];
+  [room configure:@{@"title": @"smooth",
+                    @"stage": @"smooth",
+                    @"look": @{@"controls": @[@"home"]}}];
+  [room setPicture:CGSizeMake(1206, 2622)];
+  MVPump(0.5);
+  checkResize(hub);
+  checkMotion(hub, room);
+  [room leave];
+  [hub.room.window orderOut:nil];
+}

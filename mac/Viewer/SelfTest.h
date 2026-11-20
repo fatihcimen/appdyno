@@ -79,6 +79,8 @@ void MVCheckPool(void);
 void MVCheckSpeed(void);
 /// A time of this Mac's, judged where APPDYNO_SPEED_BUDGETS asks and the Mac is not busy, and said everywhere else.
 void MVJudgeTime(NSString *name, BOOL ok, NSString *detail);
+/// How smoothly the hub moves as a person moves it, a pass of the main thread at a time.
+void MVCheckSmooth(void);
 /// Every surface in both languages and looks, small and large: words whole, controls named, and pictures where asked.
 void MVCheckSweep(void);
 void MVCheckHevc444(NSString *_Nullable fixtures);
