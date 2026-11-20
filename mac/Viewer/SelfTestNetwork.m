@@ -53,7 +53,7 @@ static NSString *titles(MVNetworkPane *pane) {
 
 /// Nothing captured yet: what the device lacks, or the card that starts a capture, with Start in it.
 static void checkStart(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent) {
-  NSString *needs = @"An iPhone's requests show only through an HTTP proxy you run, set in the iPhone's Wi-Fi settings, and then they show here. This window changes no setting on a phone.";
+  NSString *needs = @"An iPhone's requests show here by a trace, for an app signed for development, or through appdyno's own proxy where the server was started with --proxy-address and --proxy-client, the iPhone's address, set in the iPhone's Wi-Fi settings. This window changes no setting on a phone.";
   NSButton *go = [pane valueForKey:@"_go"], *bodies = [pane valueForKey:@"_bodies"];
   NSPopUpButton *way = [pane valueForKey:@"_way"];
   NSView *card = [pane valueForKey:@"_card"], *row = [pane valueForKey:@"_captureRow"];

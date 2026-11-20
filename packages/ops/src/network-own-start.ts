@@ -54,6 +54,8 @@ export async function startOwnProxyCapture(
     client: policy.proxyClient,
     // a simulator is refused above: a virtual device here is an emulator
     emulator: s.device.virtual,
+    // a device a person points here keeps its port and its CA, set and trusted once
+    ...(was instanceof Error && { kept: s.device.serial }),
   });
   const proxy = `127.0.0.1:${String(handle.port)}`;
   try {

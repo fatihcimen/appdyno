@@ -13,13 +13,14 @@ import {
   type Server,
   type Socket,
 } from 'node:net';
+import { readFileSync } from 'node:fs';
 import { connect as tlsConnect } from 'node:tls';
-import { Folder, type NetworkControl } from '@appdyno/core';
+import { Folder, sleep, type NetworkControl } from '@appdyno/core';
 import { exchange, HOLD_MS } from './exchange.js';
 import { Link } from './link.js';
 import { EMULATOR_HOST, guardedLookup, isLoopback, onlyFrom } from './reach.js';
 import { RuleBook } from './rules.js';
-import { sessionCa, type SessionCa } from './tls.js';
+import { keptCa, sessionCa, type SessionCa } from './tls.js';
 import { tunnel } from './tunnel.js';
 import { upgrade } from './upgrade.js';
 
@@ -41,7 +42,14 @@ export type ProxyOptions = {
   ca?: string | undefined;
   /** How long a failure that holds a connection holds it at most. */
   holdMs?: number | undefined;
+  /** The port to listen on, as the last proxy for the same device did: a free one where it is taken. */
+  port?: number | undefined;
+  /** The folder of a CA kept for the device, in place of one made for the capture. */
+  caHome?: string | undefined;
 };
+
+/** Where the proxy gives its CA's certificate, to a person's browser on a device: Safari on an iPhone installs it as a profile. */
+export const CA_PATH = '/appdyno-ca.crt';
 
 export type RunningProxy = { port: number; ca: SessionCa; closed: Promise<void>; close(): void };
 
@@ -189,6 +197,34 @@ const listening = (server: Server, port: number, host: string) =>
   });
 
 /**
+ * The port asked for, waited for while the proxy that held it a moment ago lets go of it, for 2 s; then a free one, or
+ * with `only` none but that one.
+ */
+async function listeningAt(server: Server, port: number | undefined, host: string, only = false) {
+  for (let tries = 0; port !== undefined && tries < 20; tries++) {
+    const at = await listening(server, port, host).catch((e: unknown) => {
+      if ((e as NodeJS.ErrnoException).code !== 'EADDRINUSE') throw e;
+      return undefined;
+    });
+    if (at !== undefined) return at;
+    await sleep(100);
+  }
+  return listening(server, only ? (port ?? 0) : 0, host);
+}
+
+/** Whether a request asks the proxy itself for its CA: by its path alone, or through it with the proxy's own address. */
+function asksCa(req: IncomingMessage, url: URL | undefined, port: number, address?: string) {
+  if (req.method !== 'GET') return false;
+  if (!url) return req.url === CA_PATH;
+  const host = url.hostname.replace(/^\[(.*)\]$/, '$1');
+  return (
+    url.pathname === CA_PATH &&
+    Number(url.port || 80) === port &&
+    (isLoopback(host) || host === address)
+  );
+}
+
+/**
  * appdyno's own proxy for one capture, in this process: HTTP read whole, HTTPS whole where the app takes the
  * capture's certificate and by its host where it does not, the capture's rules and throttle on each, and the probe's
  * log, bodies and caps in its folder. On this Mac's loopback, and on `address` only where a person's flag gives one.
@@ -196,7 +232,7 @@ const listening = (server: Server, port: number, host: string) =>
  */
 export async function startProxy(o: ProxyOptions): Promise<RunningProxy> {
   const folder = new Folder(o.dir);
-  const ca = await sessionCa(o.dir);
+  const ca = o.caHome ? await keptCa(o.caHome) : await sessionCa(o.dir);
   const http = createServer({ keepAlive: true });
   const p = new ProxyState(folder, ca, http, o);
   http.on('connection', (s: Socket) => p.track(s));
@@ -205,7 +241,14 @@ export async function startProxy(o: ProxyOptions): Promise<RunningProxy> {
   http.on('request', (req, res) => {
     p.asked.add(req.socket);
     const url = urlOf(p, req);
-    if (url) exchange(p, req, res, url).catch(() => req.socket.destroy());
+    if (asksCa(req, url, p.port, o.address))
+      res
+        .writeHead(200, {
+          'Content-Type': 'application/x-x509-ca-cert',
+          'Content-Disposition': 'attachment; filename="appdyno-ca.crt"',
+        })
+        .end(readFileSync(ca.certFile));
+    else if (url) exchange(p, req, res, url).catch(() => req.socket.destroy());
     else
       res
         .writeHead(400, { 'Content-Type': 'text/plain' })
@@ -220,7 +263,7 @@ export async function startProxy(o: ProxyOptions): Promise<RunningProxy> {
     p.asked.add(s);
     void upgrade(p, req, s, head, urlOf(p, req)).catch(() => s.destroy());
   });
-  p.port = await listening(http, 0, '127.0.0.1');
+  p.port = await listeningAt(http, o.port, '127.0.0.1');
   const address = o.address;
   const from = o.client === undefined ? undefined : onlyFrom(o.client);
   // on an address the network reaches, the device a person named and no other: the proxy asks no password
@@ -228,7 +271,7 @@ export async function startProxy(o: ProxyOptions): Promise<RunningProxy> {
     ? createNetServer((s) => (from?.(s) ? http.emit('connection', s) : s.destroy()))
     : undefined;
   if (extra && address)
-    await listening(extra, p.port, address).catch((e: unknown) => {
+    await listeningAt(extra, p.port, address, true).catch((e: unknown) => {
       // the loopback's listener goes with it: nothing is left listening for a capture that did not start
       http.close();
       throw new Error(

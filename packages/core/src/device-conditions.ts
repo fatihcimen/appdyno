@@ -126,8 +126,11 @@ export type DeviceSettings = {
 export const CERTIFICATE = 'certificate';
 
 export type DeviceCertificates = {
-  /** Why appdyno cannot put the CA in `file` on this device, with what a person does instead; none: it can. */
-  cannot(file: string): Promise<string | undefined>;
+  /**
+   * Why appdyno cannot put the CA in `file` on this device, with what a person does instead; none: it can. `url`: where
+   * appdyno's proxy gives that CA to a device a person points at it, which opens it there.
+   */
+  cannot(file: string, url?: string): Promise<string | undefined>;
   trusts(sha256: string): Promise<boolean>;
   /** Trusts the one certificate in `file`, a PEM, whose SHA-256 is `sha256`; what the answer should add. */
   add(file: string, sha256: string): Promise<string | undefined>;

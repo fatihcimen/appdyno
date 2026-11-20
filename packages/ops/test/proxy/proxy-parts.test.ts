@@ -4,10 +4,10 @@ import { mkdirSync, mkdtempSync, readdirSync, readFileSync, statSync } from 'nod
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
-import { Folder } from '@appdyno/core';
+import { Folder, must } from '@appdyno/core';
 import { describe, expect, it } from 'vitest';
 import { guardedLookup, isLoopback, onlyFrom } from '../../src/proxy/reach.js';
-import { EARLIER_MS, sessionCa, WRONG_HOST } from '../../src/proxy/tls.js';
+import { EARLIER_MS, keptCa, sessionCa, WRONG_HOST } from '../../src/proxy/tls.js';
 
 const fresh = () => mkdtempSync(join(tmpdir(), 'appdyno-proxy-parts-'));
 
@@ -60,6 +60,28 @@ describe("a capture's CA", () => {
     // what would be more than a host goes nowhere near openssl's configuration
     await expect(ca.leaf('a.test\nsubjectAltName = DNS:*')).rejects.toThrow(/not a host/);
     expect(WRONG_HOST.endsWith('.invalid')).toBe(true);
+  });
+  it('is kept for a device a person points at the proxy: made once, a year, and read again by every capture', async () => {
+    const home = join(fresh(), 'network-ca', 'phone');
+    const first = await keptCa(home);
+    expect(first.name).toMatch(/^appdyno device [0-9a-f]{8}$/);
+    const root = new X509Certificate(readFileSync(first.certFile));
+    expect(Date.parse(root.validTo) - Date.now()).toBeGreaterThan(364 * 86_400_000);
+    const again = await keptCa(home);
+    expect([again.name, again.sha256, again.certFile]).toEqual([
+      first.name,
+      first.sha256,
+      first.certFile,
+    ]);
+    // what it signs for a host is checked against the same CA a person trusted once
+    await again.leaf('api.example.test');
+    const leaf = readdirSync(home).find((f) => /^[0-9a-f]{16}\.pem$/.test(f));
+    expect(
+      new X509Certificate(readFileSync(join(home, must(leaf, 'a leaf')))).verify(root.publicKey),
+    ).toBe(true);
+    for (const f of readdirSync(home)) expect(statSync(join(home, f)).mode & 0o077, f).toBe(0);
+    // a capture's own is new each time
+    expect((await sessionCa(fresh())).sha256).not.toBe((await sessionCa(fresh())).sha256);
   });
 });
 

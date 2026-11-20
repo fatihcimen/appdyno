@@ -95,27 +95,29 @@ function certificatesOf(s: Session) {
   return c;
 }
 
-/** The CA of the capture appdyno's proxy runs for this device. */
+/** The CA of the capture appdyno's proxy runs for this device: its file, and where the proxy gives it to a device a person points there. */
 function captureCa(serial: string) {
   const c = captures.read(serial);
   const file = byOwnProxy(c) ? c?.handle?.ca : undefined;
+  const url = c?.handle?.caUrl;
   if (typeof file !== 'string')
     throw new ToolError(
       "no capture by appdyno's proxy runs on this device, whose CA appdyno would be",
       'NOT_FOUND',
       'capture_network start via=proxy makes one; or give a CA file',
     );
-  return file;
+  return { file, ...(typeof url === 'string' && { url }) };
 }
 
 /** Puts the CA on the device, written down first so that a crash cannot lose it; asked of the person each time. */
 async function trust(policy: Policy, s: Session, value: string) {
   checkLocked(policy, 'set_device certificate');
   const serial = s.device.serial;
-  const file = value === 'appdyno' ? captureCa(serial) : fileInside(policy, value, keptCaDir());
+  const { file, url } =
+    value === 'appdyno' ? captureCa(serial) : { file: fileInside(policy, value, keptCaDir()) };
   const ca = readCa(file);
   const certs = certificatesOf(s);
-  const cannot = await certs.cannot(file);
+  const cannot = await certs.cannot(file, url);
   if (cannot)
     throw new ToolError(
       cannot,

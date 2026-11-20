@@ -215,7 +215,16 @@ describe('the table of words', () => {
       must(pattern.exec(text)?.[1], String(pattern));
     const phone = source('driver-apple/src/phone-manage.ts');
     const android = source('driver-android/src/certificate.ts');
-    const iphone = quoted(phone, /const byHand = \(file: string\) =>\s*`([^`]+)`/);
+    const profiles = quoted(phone, /const PROFILES = '([^']+)'/);
+    // by the proxy's address, then by a file
+    const [byUrl, byFile] = [1, 2].map((n) =>
+      must(
+        /const byHand = \(file: string, url\?: string\) =>\s*url\s*\?\s*`([^`]+)`\s*:\s*`([^`]+)`/.exec(
+          phone,
+        )?.[n],
+        'the iPhone steps',
+      ).replaceAll('${PROFILES}', profiles),
+    );
     const where = quoted(android, /const TRUSTED_WHERE =\s*'([^']+)'/);
     const emulator = quoted(
       android,
@@ -225,7 +234,10 @@ describe('the table of words', () => {
     // the sheet begins them as a sentence begins
     const begun = (s: string) => `${s.charAt(0).toUpperCase()}${s.slice(1)}`;
     const said = [
-      begun(iphone.replace('${file}', file)),
+      begun(must(byFile, 'by a file').replace('${file}', file)),
+      begun(
+        must(byUrl, 'by the address').replace('${url}', 'http://192.0.2.1:41234/appdyno-ca.crt'),
+      ),
       emulator
         .replace('${serial}', 'emulator-5554')
         .replace('${file}', file)

@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync } from 'node:fs';
 import { request } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -11,6 +11,7 @@ import { DEFAULT_POLICY, ServerContext, ToolError } from '../../src/index.js';
 import { captures } from '../../src/network-capture.js';
 import { requestsFrom } from '../../src/network-check.js';
 import { origin, viaProxy } from './proxy-net.js';
+import { keptCaHome } from '../../src/network-own.js';
 
 describe("capture_network by appdyno's proxy", () => {
   let dir: string;
@@ -260,5 +261,69 @@ describe("capture_network by appdyno's proxy", () => {
       await call('capture_network', { action: 'stop' });
       ctx.close();
     }
+  });
+
+  it('keeps one port and one CA for a device a person points at it, and gives the CA at its address to open there', async () => {
+    const asked: (string | undefined)[] = [];
+    device.settings = {
+      ...device.settings,
+      get: () =>
+        Promise.reject(
+          new DeviceError('UNSUPPORTED', "an iPhone's proxy is in its Wi-Fi settings"),
+        ),
+      certificates: {
+        cannot: (_file: string, url?: string) => {
+          asked.push(url);
+          return Promise.resolve(`a person trusts it from ${String(url)}`);
+        },
+        trusts: () => Promise.resolve(false),
+        add: () => Promise.resolve(undefined),
+        remove: () => Promise.resolve(),
+      },
+    };
+    const ctx = server(undefined, '::1', '::1');
+    const call = callerOf(ctx);
+    const portOf = (t: string) => /\[::1\]:(\d+): set this device's Wi-Fi proxy to it/.exec(t)?.[1];
+    // a request for the CA by its path, as Safari asks a host, or through the proxy, as it asks with the proxy set
+    const fetched = (port: string | undefined, path: string) =>
+      new Promise<{ status?: number; type?: string; body: string }>((resolve) => {
+        const r = request({ host: '::1', port: Number(port), path });
+        r.on('response', (res) => {
+          let body = '';
+          res.on('data', (b: Buffer) => (body += String(b)));
+          res.on('end', () =>
+            resolve({ status: res.statusCode, type: res.headers['content-type'], body }),
+          );
+        });
+        r.on('error', () => resolve({ body: '' }));
+        r.end();
+      });
+    const first = await call('capture_network', { action: 'start', via: 'proxy' });
+    const port = portOf(first.text);
+    const url = `http://[::1]:${String(port)}/appdyno-ca.crt`;
+    expect(first.text).toContain(`the CA appdyno keeps for this device, appdyno device `);
+    expect(first.text).toContain(`which a person installs once from ${url} `);
+    const held = must(captures.read(device.serial)?.handle, 'the handle');
+    expect(String(held.ca).startsWith(keptCaHome(device.serial))).toBe(true);
+    const pem = readFileSync(String(held.ca), 'utf8');
+    for (const path of ['/appdyno-ca.crt', url])
+      expect(await fetched(port, path), path).toEqual({
+        status: 200,
+        type: 'application/x-x509-ca-cert',
+        body: pem,
+      });
+    // the steps a person takes there, by that address
+    expect(await refused(call('set_device', { name: 'certificate', value: 'appdyno' }))).toBe(
+      `a person trusts it from ${url}`,
+    );
+    expect(asked).toEqual([url]);
+    await call('capture_network', { action: 'stop' });
+    // the next capture at once: the same port, which the last one has just let go of, and the same CA
+    const second = await call('capture_network', { action: 'start', via: 'proxy' });
+    expect(portOf(second.text)).toBe(port);
+    expect(captures.read(device.serial)?.handle?.caName).toBe(held.caName);
+    expect((await fetched(port, '/appdyno-ca.crt')).body).toBe(pem);
+    await call('capture_network', { action: 'stop' });
+    ctx.close();
   });
 });

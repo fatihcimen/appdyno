@@ -246,16 +246,24 @@ const noSwitch = (name: SettingName) =>
     name === 'fold' ? PHONE_CANNOT.fold : `an iPhone has no ${name} switch this tool can reach`,
   );
 
-/** What a person does on an iPhone for a CA, which appdyno can neither put there nor read. */
-const byHand = (file: string) =>
-  `an iPhone trusts a CA only by a person's hands: open ${file} on it (AirDrop it from this Mac, or mail it), install the profile in Settings, General, VPN & Device Management, then turn on full trust for it in Settings, General, About, Certificate Trust Settings. Remove Profile there takes it back`;
+/** Where the profile a CA becomes on an iPhone is installed, and taken back by Remove Profile. */
+const PROFILES = 'Settings, General, VPN & Device Management';
+
+/**
+ * What a person does on an iPhone for a CA, which appdyno can neither put there nor read: by the URL appdyno's proxy
+ * gives the CA it keeps for the phone at, once, or by a file sent to it. Named as iOS 26 and 27 name them.
+ */
+const byHand = (file: string, url?: string) =>
+  url
+    ? `an iPhone trusts a CA only by a person's hands, and once for this phone, as appdyno keeps this CA for it: open ${url} in Safari on it, on this Mac's network, and allow the download; install the profile in ${PROFILES}, then turn it on in Settings, General, About, Certificate Trust Settings, under Enable full trust for root certificates. While it is trusted, appdyno's proxy reads the HTTPS of every app on the phone that goes through it, not only the app under test's. Remove Profile in ${PROFILES} takes it back`
+    : `an iPhone trusts a CA only by a person's hands: open ${file} on it (AirDrop it from this Mac, or mail it), install the profile in ${PROFILES}, then turn on full trust for it in Settings, General, About, Certificate Trust Settings. Remove Profile in ${PROFILES} takes it back`;
 
 /** A phone's appearance through `devicectl`; what it has no switch for says so. */
 export class PhoneSettings implements DeviceSettings {
   private readonly conditions: PhoneConditions;
 
   readonly certificates: DeviceCertificates = {
-    cannot: (file) => Promise.resolve(byHand(file)),
+    cannot: (file, url) => Promise.resolve(byHand(file, url)),
     trusts: () => Promise.reject(new DeviceError('UNSUPPORTED', byHand('the certificate'))),
     add: (file) => Promise.reject(new DeviceError('UNSUPPORTED', byHand(file))),
     remove: () => Promise.reject(new DeviceError('UNSUPPORTED', byHand('the certificate'))),

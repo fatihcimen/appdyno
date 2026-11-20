@@ -102,7 +102,7 @@ void MVCheckCertificate(MVWindow *window, MVDevicePane *pane, NSMutableArray<NSD
                @"certificate": state(NO, NO)}];
   MVCheck(@"certificate: Put Back All takes it back with the rest, and says so", [pane.answer.said containsString:MVWord(@"Certificate")] && badge.hidden, pane.answer.said);
   // on a phone: the person's steps, the file to send them, and nothing trusted
-  NSString *steps = @"an iPhone trusts a CA only by a person's hands: open /Users/a/Downloads/proxy-ca.pem on it (AirDrop it from this Mac, or mail it), install the profile in Settings, General, VPN & Device Management, then turn on full trust for it in Settings, General, About, Certificate Trust Settings. Remove Profile there takes it back";
+  NSString *steps = @"an iPhone trusts a CA only by a person's hands: open /Users/a/Downloads/proxy-ca.pem on it (AirDrop it from this Mac, or mail it), install the profile in Settings, General, VPN & Device Management, then turn on full trust for it in Settings, General, About, Certificate Trust Settings. Remove Profile in Settings, General, VPN & Device Management takes it back";
   [sent removeAllObjects];
   [pane show:caRead(@"/Users/a/Downloads/proxy-ca.pem", steps)];
   NSString *guide = sheetSays(window, 0, cut);

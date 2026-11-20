@@ -83,7 +83,7 @@ void MVCheckNetworkFits(MVWindow *window, MVNetworkPane *pane) {
     [fresh show:@{@"op": @"network",
                   @"capturing": @NO,
                   @"ways": @[],
-                  @"needs": @"An iPhone's requests show only through an HTTP proxy you run, set in the iPhone's Wi-Fi settings, and then they show here. This window changes no setting on a phone."}];
+                  @"needs": @"An iPhone's requests show here by a trace, for an app signed for development, or through appdyno's own proxy where the server was started with --proxy-address and --proxy-client, the iPhone's address, set in the iPhone's Wi-Fi settings. This window changes no setting on a phone."}];
     state(@"needs");
     [fresh show:@{@"op": @"network",
                   @"capturing": @NO,

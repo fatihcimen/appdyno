@@ -1,7 +1,10 @@
 import { rmSync } from 'node:fs';
 import { isIP } from 'node:net';
+import { join } from 'node:path';
 import {
   captureFolder,
+  safeName,
+  stateDir,
   folderDetail,
   probeEntries,
   probeUnseen,
@@ -12,10 +15,23 @@ import {
   type NetworkHandle,
   type NetworkSource,
 } from '@appdyno/core';
-import { startProxy, type RunningProxy } from './proxy/server.js';
+import { CA_PATH, startProxy, type RunningProxy } from './proxy/server.js';
 
 /** The proxies this process runs, by their capture's folder. */
 const running = new Map<string, RunningProxy>();
+
+/**
+ * The port a device a person points at the proxy is pointed at, the first capture's for it, kept for this server's
+ * life: the person's Wi-Fi setting then holds from one capture to the next.
+ */
+let personPort: number | undefined;
+
+/** Where the CA kept for a device a person points at the proxy is, in the state folder, by the device's id. */
+export const keptCaHome = (serial: string) => join(stateDir(), 'network-ca', safeName(serial));
+
+/** An address and a port as a URL has them: an IPv6 address in brackets. */
+const hostPort = (address: string, port: unknown) =>
+  `${isIP(address) === 6 ? `[${address}]` : address}:${String(port)}`;
 
 /** What appdyno's proxy sees, as `paths` and a start say it. */
 export const SEES_OWN =
@@ -23,13 +39,16 @@ export const SEES_OWN =
 
 /**
  * appdyno's proxy for a capture, in this process, in a folder of its own: its handle, which names the folder, the port
- * on this Mac's loopback, and the file of the capture's CA, whose certificate a device may be asked to trust.
+ * on this Mac's loopback, and the file of the capture's CA, whose certificate a device may be asked to trust. For
+ * `kept`, a device a person points at it on `address`, the port and the CA are those it had before, and the handle
+ * names the URL the proxy gives the CA at.
  */
 export async function startOwnProxy(o: {
   bodies: boolean;
   address?: string | undefined;
   client?: string | undefined;
   emulator: boolean;
+  kept?: string | undefined;
 }): Promise<NetworkHandle> {
   const { dir, log } = captureFolder();
   writeControl(dir, { bodies: o.bodies, rules: [] });
@@ -39,10 +58,21 @@ export async function startOwnProxy(o: {
       address: o.address,
       client: o.client,
       emulator: o.emulator,
+      ...(o.kept && { port: personPort, caHome: keptCaHome(o.kept) }),
     });
     running.set(dir, p);
     void p.closed.then(() => running.delete(dir));
-    return { via: 'proxy', dir, log, port: p.port, ca: p.ca.certFile, caName: p.ca.name };
+    if (o.kept) personPort = p.port;
+    const caUrl = o.kept && o.address && `http://${hostPort(o.address, p.port)}${CA_PATH}`;
+    return {
+      via: 'proxy',
+      dir,
+      log,
+      port: p.port,
+      ca: p.ca.certFile,
+      caName: p.ca.name,
+      ...(caUrl && { caUrl }),
+    };
   } catch (e) {
     rmSync(dir, { recursive: true, force: true });
     throw e;
@@ -60,11 +90,15 @@ export function ownProxyStarted(
 ) {
   const h = c.handle ?? {};
   const port = String(h.port);
-  const there = address && `${isIP(address) === 6 ? `[${address}]` : address}:${port}`;
+  const there = address && hostPort(address, port);
   const where = byPerson
-    ? `appdyno's proxy listens on ${String(there)}: set this device's Wi-Fi proxy to it, which appdyno cannot`
+    ? `appdyno's proxy listens on ${String(there)}: set this device's Wi-Fi proxy to it, which appdyno cannot; the port stays for this server's life`
     : `traffic goes through appdyno's proxy at 127.0.0.1:${port}, none before, put back at stop${there ? `; it listens on ${there} too` : ''}`;
-  return `${where}. HTTPS is read whole where the app trusts the capture's CA, ${String(h.caName)} (${String(h.ca)}), which set_device certificate appdyno puts on the device, or says how; else by its host from its second connection, where the app's refusal said so; one that refuses silently fails each time`;
+  const trusted =
+    typeof h.caUrl === 'string'
+      ? `the CA appdyno keeps for this device, ${String(h.caName)}, which a person installs once from ${h.caUrl} (set_device certificate appdyno says how)`
+      : `the capture's CA, ${String(h.caName)} (${String(h.ca)}), which set_device certificate appdyno puts on the device, or says how`;
+  return `${where}. HTTPS is read whole where the app trusts ${trusted}; else by its host from its second connection, where the app's refusal said so; one that refuses silently fails each time`;
 }
 
 const read = async (h: NetworkHandle): Promise<NetworkAnswer> => {

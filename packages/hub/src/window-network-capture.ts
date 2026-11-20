@@ -11,7 +11,7 @@ const PROBE_LOOK_MS = 3_000;
 /** The ways that list requests; the others count bytes. */
 const REQUESTS: readonly NetworkVia[] = ['probe', 'proxy', 'trace'];
 export const IPHONE_NEEDS =
-  "An iPhone's requests show only through an HTTP proxy you run, set in the iPhone's Wi-Fi settings, and then they show here. This window changes no setting on a phone.";
+  "An iPhone's requests show here by a trace, for an app signed for development, or through appdyno's own proxy where the server was started with --proxy-address and --proxy-client, the iPhone's address, set in the iPhone's Wi-Fi settings. This window changes no setting on a phone.";
 export const ANDROID_NEEDS =
   'Requests show only through an HTTP proxy you run, set on this device. This window changes no proxy: without one it counts what the app sends and receives.';
 export const PROBE_WHILE =
@@ -59,7 +59,9 @@ const owned = (c: Capture | undefined) => (byOwnProxy(c) ? { own: true } : {});
 /** What a device can see, read from it alone: listing them opens no session, and starts no agent. */
 async function waysOf(device: Device) {
   const own: NetworkPath[] = (await device.network?.paths().catch(() => [])) ?? [];
-  const proxy = await device.settings.get('proxy').catch(() => 'none');
+  // a device whose proxy this tool cannot read is one a person points, as an iPhone in its Wi-Fi settings
+  const held = await device.settings.get('proxy').catch(() => undefined);
+  const proxy = held ?? 'none';
   // the device's own first, those that list requests before those that count: a proxy the Mac or the device goes
   // through is a person's, and is offered last
   const usable = [
@@ -69,12 +71,15 @@ async function waysOf(device: Device) {
       .sort((a, b) => Number(REQUESTS.includes(b)) - Number(REQUESTS.includes(a))),
     ...(proxy === 'none' ? [] : (['proxy'] as const)),
   ];
-  // a device with no way of its own is an iPhone; one that only counts is an Android
-  const needs = usable.some((v) => REQUESTS.includes(v))
-    ? undefined
-    : device.network
-      ? ANDROID_NEEDS
-      : IPHONE_NEEDS;
+  // an iPhone is told both its ways, as is a device with no way of its own; an Android that only counts, what it lacks
+  const needs =
+    held === undefined
+      ? IPHONE_NEEDS
+      : usable.some((v) => REQUESTS.includes(v))
+        ? undefined
+        : device.network
+          ? ANDROID_NEEDS
+          : IPHONE_NEEDS;
   return {
     ways: usable,
     platform: device.platform,

@@ -1,11 +1,23 @@
 import { createHash, randomBytes, X509Certificate } from 'node:crypto';
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { isIP } from 'node:net';
 import { join } from 'node:path';
 import { createSecureContext, type SecureContext } from 'node:tls';
 import { openssl } from '@appdyno/core';
 
-const DAYS = '7';
+/** A capture's own CA lasts its week; one kept for a device, a year. */
+const SESSION_DAYS = '7';
+const KEPT_DAYS = '365';
+/** A CA's files in its folder, all of them there for a kept one to be read again. */
+const FILES = ['ca.key', 'ca.pem', 'leaf.key', 'leaf.csr'];
 const WEEK_MS = 7 * 86_400_000;
 /** A host's certificate starts this long before it is made: a phone whose clock trails this Mac's refuses one that starts after its now (a REDMI's trailed by 100-200 ms). */
 export const EARLIER_MS = 3_600_000;
@@ -67,42 +79,43 @@ export type SessionCa = {
  * every file beside it readable by this user alone, and gone with the folder. A client that trusts it lets the proxy
  * read its HTTPS; one certificate is signed for each host the capture meets, on one key.
  */
-export async function sessionCa(dir: string): Promise<SessionCa> {
-  const home = join(dir, 'ca');
+export const sessionCa = (dir: string) =>
+  caIn(join(dir, 'ca'), `appdyno session ${randomBytes(4).toString('hex')}`, SESSION_DAYS);
+
+/**
+ * The CA kept in `home` for one device a person points at the proxy, made there once and valid a year, named
+ * `appdyno device <8 hex>`: the person trusts it once, and every capture after reads with it. One that ends within a
+ * week is made again, and the person trusts the new one.
+ */
+export function keptCa(home: string) {
+  const held = FILES.every((f) => existsSync(join(home, f)))
+    ? new X509Certificate(readFileSync(join(home, 'ca.pem')))
+    : undefined;
+  const name = held && /CN=(.+)/.exec(held.subject)?.[1];
+  return held && name && Date.parse(held.validTo) - Date.now() > WEEK_MS
+    ? caIn(home, name, KEPT_DAYS, true)
+    : caIn(home, `appdyno device ${randomBytes(4).toString('hex')}`, KEPT_DAYS);
+}
+
+/** A CA, by its files in a folder, `at` naming each: its key and certificate, and the one key and request of its hosts'. */
+async function makeCa(at: (f: string) => string, name: string, days: string) {
+  const ssl = (...args: string[]) => openssl(args);
+  writeFileSync(at('ca.cnf'), CA_CONFIG(name), { mode: 0o600 });
+  // prettier-ignore
+  await ssl('req', '-x509', '-new', SHA, ...KEY, '-keyout', at('ca.key'), '-out', at('ca.pem'), '-days', days, '-config', at('ca.cnf'));
+  // one key and one request for every host: a host's certificate is then one signature
+  // prettier-ignore
+  await ssl('req', '-new', ...KEY, '-keyout', at('leaf.key'), '-subj', `/CN=${name} host`, '-out', at('leaf.csr'));
+  for (const f of FILES) chmodSync(at(f), 0o600);
+}
+
+/** A CA in `home`, made there unless `made` says it is there already, and the certificate it signs for each host. */
+async function caIn(home: string, name: string, days: string, made = false): Promise<SessionCa> {
   mkdirSync(home, { recursive: true, mode: 0o700 });
   const at = (f: string) => join(home, f);
-  const name = `appdyno session ${randomBytes(4).toString('hex')}`;
-  writeFileSync(at('ca.cnf'), CA_CONFIG(name), { mode: 0o600 });
   // Node issues no certificate of its own
   const ssl = (...args: string[]) => openssl(args);
-  await ssl(
-    'req',
-    '-x509',
-    '-new',
-    SHA,
-    ...KEY,
-    '-keyout',
-    at('ca.key'),
-    '-out',
-    at('ca.pem'),
-    '-days',
-    DAYS,
-    '-config',
-    at('ca.cnf'),
-  );
-  // one key and one request for every host: a host's certificate is then one signature
-  await ssl(
-    'req',
-    '-new',
-    ...KEY,
-    '-keyout',
-    at('leaf.key'),
-    '-subj',
-    `/CN=${name} host`,
-    '-out',
-    at('leaf.csr'),
-  );
-  for (const f of ['ca.key', 'ca.pem', 'leaf.key', 'leaf.csr']) chmodSync(at(f), 0o600);
+  if (!made) await makeCa(at, name, days);
   const key = readFileSync(at('leaf.key'));
   const pem = readFileSync(at('ca.pem'), 'utf8');
   const leaves = new Map<string, Promise<SecureContext>>();
