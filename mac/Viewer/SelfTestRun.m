@@ -210,6 +210,17 @@ void MVCheckRunPage(void) {
   [asked removeAllObjects];
   poke(@"pageShareCancel");
   MVCheck(@"run page: Cancel packs nothing", !lastRun(asked) && !window.attachedSheet, asked.description);
+  // a reproduction's page goes whole, its log and screens in it: the hub names its videos alone as what may stay out
+  NSMutableDictionary *repro = [factsOf(folder) mutableCopy];
+  repro[@"kinds"] = @{@"video": @1};
+  MVRunPageHeard(@{@"runPage": repro});
+  poke(@"pageShare");
+  NSView *sheet = window.attachedSheet.contentView;
+  MVCheck(@"run page: a reproduction's Share ticks no logs and no screen trees, and keeps Videos", MVFindControl(sheet, @"pageKind:video") && !MVFindControl(sheet, @"pageKind:logs") && !MVFindControl(sheet, @"pageKind:trees"), sheetWords(window));
+  [asked removeAllObjects];
+  poke(@"pageShareGo");
+  MVCheck(@"run page: a reproduction's copy as it stands leaves only its videos out", [lastRun(asked) isEqual:@{@"op": @"hub", @"action": @"clients", @"do": @"run", @"name": @"share", @"folder": folder, @"without": @"video"}], lastRun(asked).description);
+  MVRunPageHeard(@{@"runPage": factsOf(folder)});
   MVRunPageHeard(@{@"run": @{@"name": @"share", @"started": @YES, @"command": @"appdyno test share"}});
   MVCheck(@"run page: packing says so", [shown.status isEqual:@"Packing…"], shown.status);
   MVRunPageHeard(@{@"run": @{@"name": @"share", @"code": @0, @"file": @"/tmp/appdyno-artifacts.zip"}});

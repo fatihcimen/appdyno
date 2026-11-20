@@ -72,6 +72,14 @@ describe("the run page's facts", () => {
     });
   });
 
+  it("name a reproduction's videos alone as what a copy may leave out: its page goes whole", () => {
+    const folder = runIn();
+    writeFileSync(join(folder, 'repro.flow'), 'launch dev.app\n');
+    writeFileSync(join(folder, 'index.html'), '<!DOCTYPE html>');
+    expect(runPageOf(folder)).toMatchObject({ kinds: { video: 1 } });
+    expect(Object.keys(runPageOf(folder).kinds ?? {})).toEqual(['video']);
+  });
+
   it('say why, for a folder that holds no run', () => {
     const folder = join(tmpdir(), 'appdyno-no-run');
     expect(runPageOf(folder)).toEqual({

@@ -132,6 +132,10 @@ const kindsOf = (words: string | undefined) => {
   return kinds;
 };
 
+/** A reproduction's own page, which a copy keeps whole: it holds the log, the crashes and the screens as text. */
+export const reproPage = (dir: string) =>
+  existsSync(join(dir, REPRO_FLOW)) && existsSync(join(dir, 'index.html'));
+
 /**
  * A run's folder packed into one zip file, the kinds `without` names left out of it and of its record and page. A
  * folder that holds a video is not packed until `with` or `without` says video: a video is not painted over, so a
@@ -148,8 +152,7 @@ export function zipRun(dir: string, file: string, o: { with?: string; without?: 
       ].join('\n'),
       'INVALID_ARGUMENT',
     );
-  // a reproduction's page, which the copy keeps, holds its log, crashes and screens as text
-  const page = existsSync(join(dir, REPRO_FLOW)) && existsSync(join(dir, 'index.html'));
+  const page = reproPage(dir);
   const inPage = without.filter((k) => k !== 'video');
   if (page && inPage.length > 0)
     throw new ToolError(

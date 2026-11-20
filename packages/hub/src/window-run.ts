@@ -1,5 +1,5 @@
 import { notable, verdictWord, type RunRecord } from '@appdyno/flows';
-import { readRun, shareLines } from '@appdyno/ops';
+import { readRun, reproPage, shareLines } from '@appdyno/ops';
 
 /**
  * What the Mac app's run page shows at the head of a run's own page, from its folder as `test share` reads it: the
@@ -29,6 +29,7 @@ export function runPageOf(folder: string) {
       look: look.includes(c),
     })),
     holds: shareLines(r),
-    kinds: { video: videos, logs: logs + crashes, trees },
+    // a reproduction's page goes whole, its log and screens in it: only its videos can be left out
+    kinds: reproPage(folder) ? { video: videos } : { video: videos, logs: logs + crashes, trees },
   };
 }
