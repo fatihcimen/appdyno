@@ -42,7 +42,7 @@ Three decisions shape this.
 
 **Only the top package names a driver.** `ops` works against the `Device` port in `core`. `appdyno/src/providers.ts` is the one place that hands it the Android and Apple drivers. That keeps the two platforms from leaning on each other, and it is why a new platform is one package. [CONTRIBUTING](../CONTRIBUTING.md#a-new-platform) lists what else it touches.
 
-**One package ships.** `packages/appdyno/scripts/bundle.mjs` inlines the workspace and every dependency into `dist`, so an install needs no other package. Its three entry points, the command line, `appdyno` and `appdyno/device`, share what they have in common in chunks beside them, once. The desktop extension and the Mac app, which hosts we do not control load, carry the command line built whole in one file instead (`scripts/bundling.mjs`). The rest are `private`. You import across packages by name, and the rules below hold those imports to the map.
+**One package ships.** `packages/appdyno/scripts/bundle.mjs` inlines the workspace and every dependency into `dist`, so an install needs no other package. Its three entry points, the command line, `appdyno` and `appdyno/device`, share what they have in common in chunks beside them, once. The desktop extension and the Mac app, which hosts we do not control load, carry the command line built whole in one file instead (`packages/appdyno/scripts/bundling.mjs`). The rest are `private`. You import across packages by name, and the rules below hold those imports to the map.
 
 ## A tool call
 
