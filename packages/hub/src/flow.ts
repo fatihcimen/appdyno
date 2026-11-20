@@ -161,8 +161,8 @@ export function windowFlow(
       const s = await readerSession();
       const { app, mine } = await frontApp(device);
       if (mine) s.select(app);
-      await follow.first();
-      startRecording(own, serial, mine ? app : undefined, s.owner);
+      const first = await follow.first();
+      startRecording(own, serial, mine ? app : undefined, s.owner, undefined, first);
       const r = must(loadRecording(own, serial), 'the recording');
       // to the front if it runs: on another device, the way to where this one is
       if (mine) addSteps(r, stepOf('launch', {}));
@@ -196,9 +196,9 @@ export function windowFlow(
       return;
     }
     const { file, where } = savedTo(device, hardware, ending);
-    const notes = saveRecording(r, file, false);
+    const notes = saveRecording(r, file, false, follow.latest());
     say(savedNote(where, r.state.steps.length, notes.length));
-    tellFlow(r, { file });
+    tellFlow(r, { file, look: notes });
   };
 
   const trying = (work: () => Promise<void>) =>

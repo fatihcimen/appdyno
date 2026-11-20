@@ -23,6 +23,8 @@ export type RecordingState = {
   known: Known[];
   /** The session it runs in; none is a command line's, and goes on across its commands. */
   owner?: Owner | undefined;
+  /** Where what the first step acted on stood, by role, id and place: the screen a replay is to start on. */
+  start?: string[];
 };
 
 const digestOf = (salt: string, value: string) =>

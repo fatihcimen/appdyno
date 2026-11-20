@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { parseEnv } from 'node:util';
-import { deviceState, Owner } from '@appdyno/core';
+import { deviceState, Owner, screenStructure, type Screen } from '@appdyno/core';
 import {
   Recording,
   type RecordingState,
@@ -45,6 +45,7 @@ const Kept: z.ZodType<RecordingState> = z.object({
     }),
   ),
   owner: Owner.optional(),
+  start: z.array(z.string()).optional(),
 });
 
 /** A file per device, so that the commands of a recording may be separate processes; no secret is in it. */
@@ -63,16 +64,28 @@ export const activeRecording = (ctx: ServerContext, serial: string | undefined) 
   return r?.state.running ? r : undefined;
 };
 
-/** A new recording, kept once `named` has named what the agent asked: a refusal there starts none. */
+/**
+ * A new recording, kept once `named` has named what the agent asked: a refusal there starts none. `start`: the screen its
+ * first step is aimed on, where that is known now, as a person's window has it.
+ */
 export const startRecording = (
   ctx: ServerContext,
   serial: string,
   app: string | undefined,
   owner: Owner | undefined,
   named: (r: Recording) => void = () => undefined,
+  start?: Pick<Screen, 'list'>,
 ) => {
   const r = new Recording(
-    { serial, running: true, steps: [], known: [], ...(app && { app }), owner },
+    {
+      serial,
+      running: true,
+      steps: [],
+      known: [],
+      ...(app && { app }),
+      owner,
+      ...(start && { start: shapeOf(start) }),
+    },
     ctx.policy.secrets,
   );
   named(r);
@@ -107,10 +120,46 @@ export const flagged = (flow: Flow) =>
     return why.length > 0 ? [`step ${i + 1}: ${why.join(', ')}`] : [];
   });
 
-/** A recording as its file: what is there stays unless `overwrite`. */
-export function saveRecording(r: Recording, path: string, overwrite: boolean | undefined) {
+/** Where a screen's elements stand, by role, id and place, and not by their words, which a list's counts change. */
+export const shapeOf = (screen: Pick<Screen, 'list'>) =>
+  screenStructure(screen.list).split('\n').filter(Boolean);
+
+/**
+ * One screen, read twice: four in five of what stands on the fuller of the two stand at the same place on the other. Two
+ * screens of one app share their bars, and little more.
+ */
+function sameShape(a: string[], b: string[]) {
+  const left = new Map<string, number>();
+  for (const k of a) left.set(k, (left.get(k) ?? 0) + 1);
+  const shared = b.filter((k) => {
+    const n = left.get(k) ?? 0;
+    left.set(k, n - 1);
+    return n > 0;
+  }).length;
+  return shared * 5 >= Math.max(a.length, b.length) * 4;
+}
+
+/** What a person should look at in a recording: its flagged steps, and an end on another screen than its start. */
+export const notesOf = (r: Recording, end: Pick<Screen, 'list'> | undefined) => [
+  ...flagged(r.flow()),
+  // an app that brings back its last screen as it starts begins a replay there: NetNewsWire's flow passed 2 of 2 so,
+  // 0 of 2 without it
+  ...(r.state.start && end && !sameShape(r.state.start, shapeOf(end))
+    ? [
+        'the end: another screen than the start, where an app that opens on its last screen begins a replay; `fresh clear` among the first lines starts it anew',
+      ]
+    : []),
+];
+
+/** A recording as its file: what is there stays unless `overwrite`. `end`: the screen it ends on. */
+export function saveRecording(
+  r: Recording,
+  path: string,
+  overwrite: boolean | undefined,
+  end?: Pick<Screen, 'list'>,
+) {
   writeNew(path, r.text(), overwrite);
-  return flagged(r.flow());
+  return notesOf(r, end);
 }
 
 /** A count of a flow's steps, as an answer says it: `1 step`, `3 steps`. */

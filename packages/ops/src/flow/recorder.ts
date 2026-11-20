@@ -11,7 +11,7 @@ import { BY_STEP, NOT_ACTIONS } from '../tool-kinds.js';
 import { type Aim, aimAt, fieldName, named, notReplayed, stepOf, unrecorded } from './aim.js';
 import { dragRecord, type Target } from './recorder-gaps.js';
 import { toolStep } from './tool-steps.js';
-import { activeRecording, addSteps, defined } from './shared.js';
+import { activeRecording, addSteps, defined, keepRecording, shapeOf } from './shared.js';
 
 /** Ops that only look and are steps all the same: a check, a picture kept, a comparison. */
 const LOOKING_STEPS: ReadonlySet<string> = new Set([
@@ -232,6 +232,10 @@ export function flowRecorder(ctx: ServerContext) {
     ): Promise<T> => {
       const r = activeRecording(ctx, s.device.serial);
       if (!r) return run();
+      if (!r.state.start) {
+        r.state.start = shapeOf(await s.current());
+        keepRecording(r);
+      }
       const record = await recordOf(r, s, st);
       // its app died under it: a crash's step is the one its replay must do again, kept once
       let kept = false;

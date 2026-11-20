@@ -1,4 +1,12 @@
-import { inBy, must, nearest, selectIn, throwIfCancelled, reportProgress } from '@appdyno/core';
+import {
+  inBy,
+  must,
+  nearest,
+  selectIn,
+  throwIfCancelled,
+  reportProgress,
+  UNCHANGED,
+} from '@appdyno/core';
 import {
   type FlowStep,
   type RunOptions,
@@ -78,10 +86,25 @@ const lineOf = (r: RunResult['steps'][number]) =>
 const failedAt = (file: string, f: RunFailure) =>
   `${f.file ?? file}:${f.line}: ${f.phase ? `${f.phase} ` : ''}step ${f.n} failed: ${f.step}`;
 
+/**
+ * A step's refusal under the whole screen the failure lists: without the same screen it said itself, as a first step does,
+ * or its word that the screen did not change, which counts what is listed under it.
+ */
+function ownWords(f: RunFailure) {
+  if (!f.screen) return f.message;
+  const said = f.message.endsWith(`\n${f.screen}`)
+    ? f.message.slice(0, -f.screen.length - 1)
+    : f.message;
+  return said
+    .split('\n')
+    .filter((l) => !l.startsWith(UNCHANGED))
+    .join('\n');
+}
+
 const failureText = (file: string, f: RunFailure) =>
   [
     failedAt(file, f),
-    f.message,
+    ownWords(f),
     ...(f.screen ? [f.screen] : []),
     // a setup runs whole on every run: there is no going on from inside it
     ...(f.phase ? [] : [`to go on from here: appdyno run-flow run ${file} --from ${f.n}`]),

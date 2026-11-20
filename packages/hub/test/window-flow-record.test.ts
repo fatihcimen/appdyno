@@ -461,8 +461,11 @@ describe('a flow recorded in a window', () => {
       await t.click(FORM_BUTTON.x, FORM_BUTTON.y);
       await t.toggle();
       expect(t.saved().file).toBe(where ?? t.saved().file);
+      // the first ends on the form it opened from the home screen, the second on the form it began on
       expect(t.notes().at(-1)).toBe(
-        where ? "Saved in the goal's folder: 2 steps" : 'Saved to the Desktop: 2 steps',
+        where
+          ? "Saved in the goal's folder: 2 steps, 1 to look at"
+          : 'Saved to the Desktop: 2 steps',
       );
     }
     expect(readdirSync(join(home, 'Desktop')).filter((f) => f.endsWith('.flow'))).toHaveLength(1);

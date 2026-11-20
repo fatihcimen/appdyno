@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { must } from '@appdyno/core';
+import { must, type Screen } from '@appdyno/core';
 import { toMaestro, FlowError, namesOf, type Recording } from '@appdyno/flows';
 import type { ErrorCode } from '@appdyno/protocol';
 import { z } from 'zod';
@@ -17,6 +17,7 @@ import {
   flagged,
   keepRecording,
   loadRecording,
+  notesOf,
   readFlow,
   saveRecording,
   startRecording,
@@ -74,10 +75,11 @@ function saved(
   overwrite: boolean | undefined,
   named: string[],
   stopped: boolean,
+  end: Screen | undefined,
 ) {
   let notes: string[];
   try {
-    notes = saveRecording(held, path, overwrite);
+    notes = saveRecording(held, path, overwrite, end);
   } catch (e) {
     const n = held.state.steps.length;
     if (stopped && e instanceof ToolError)
@@ -233,6 +235,8 @@ export function flowOps(ctx: ServerContext, runner: FlowRunner) {
         const s = await ctx.session();
         const serial = s.device.serial;
         const held = loadRecording(ctx, serial);
+        // the screen a recording ends on, as a stop or a save finds it
+        const end = () => s.current().catch(() => undefined);
         switch (action) {
           case 'record': {
             if (held?.state.running)
@@ -253,8 +257,8 @@ export function flowOps(ctx: ServerContext, runner: FlowRunner) {
             held.state.running = false;
             keepRecording(held);
             const n = held.state.steps.length;
-            if (path && n > 0) return saved(held, path, overwrite, named, true);
-            const notes = flagged(held.flow());
+            if (path && n > 0) return saved(held, path, overwrite, named, true, await end());
+            const notes = n > 0 ? notesOf(held, await end()) : flagged(held.flow());
             const t =
               n > 0
                 ? `stopped: ${stepsOf(n)}, kept until the next record; run_flow save with file writes them`
@@ -275,7 +279,7 @@ export function flowOps(ctx: ServerContext, runner: FlowRunner) {
             if (held.state.steps.length === 0)
               throw new ToolError('nothing was recorded yet', 'NOT_FOUND');
             const path = inside(ctx.policy, need());
-            return saved(held, path, overwrite, nameParams(held, params, true), false);
+            return saved(held, path, overwrite, nameParams(held, params, true), false, await end());
           }
           case 'run': {
             const path = need();
