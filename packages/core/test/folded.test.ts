@@ -74,6 +74,27 @@ describe('what repeats in an answer', () => {
     expect([...insideRows(list)].map((e) => e.ref)).toEqual(['@a', '@same', '@twice']);
   });
 
+  it("says a row once, by its cell, where a button of its words lies over the cell's middle, as iOS 27's Settings gives each", () => {
+    // as About reads on iOS 27.2: each cell holds a button of its words, a point off its middle
+    const at = (x: number, y: number, width: number, height: number) => ({
+      rect: { x, y, width, height },
+      x: Math.round(x + width / 2),
+      y: Math.round(y + height / 2),
+      flags: ['clickable' as const],
+    });
+    const list = [
+      element('@name', 'cell', 'Name, iPhone', 161, at(16, 134, 370, 53)),
+      element('@size', 'cell', 'Capacity, 494, 38 GB', 673, at(16, 647, 370, 52)),
+      element('@nameB', 'button', 'Name, iPhone', 160, at(16, 134, 370, 52)),
+      // the cell joins its texts with a space the button does not have
+      element('@sizeB', 'button', 'Capacity, 494,38 GB', 672, at(16, 646, 352, 52)),
+      // of the row's words but off its middle: it may do something else than the row
+      element('@end', 'button', 'Name, iPhone', 161, at(330, 140, 40, 40)),
+      element('@other', 'button', 'Model Name, iPhone 17 Pro', 160, at(16, 134, 370, 52)),
+    ];
+    expect([...insideRows(list)].map((e) => e.ref)).toEqual(['@nameB', '@sizeB']);
+  });
+
   it("says a toggle row once, by its toggle, as SwiftUI's four parts of one Toggle say it", () => {
     // as Settings' Display & Text Size reads on iOS 26: the cell, the toggle, its label as a button, its switch
     const at = (x: number, y: number, width: number, height: number) => ({

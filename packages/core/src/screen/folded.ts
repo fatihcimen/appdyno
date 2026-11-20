@@ -80,6 +80,26 @@ export function insideRows(list: ScreenElement[]): Set<ScreenElement> {
     list.some(
       (t) => toggleOver(t, e) && t.x === e.x && t.y === e.y && once(t.label) === once(e.label),
     );
+  // a control of a cell's words over its middle takes the cell's touch, as iOS 27's Settings gives a button in each row,
+  // a point off the cell: the cell says it, though it joins its texts with a space more
+  const bare = (s: string) => once(s).replace(/\s+/g, '');
+  const over = (e: ScreenElement, c: ScreenElement) =>
+    c.x >= e.rect.x &&
+    c.x <= e.rect.x + e.rect.width &&
+    c.y >= e.rect.y &&
+    c.y <= e.rect.y + e.rect.height;
+  const inCell = (e: ScreenElement) =>
+    clickable(e) &&
+    e.role !== 'cell' &&
+    !TOGGLES.has(e.role) &&
+    list.some(
+      (c) =>
+        c.role === 'cell' &&
+        clickable(c) &&
+        bare(c.label) === bare(e.label) &&
+        over(e, c) &&
+        over(c, e),
+    );
   const area = (e: ScreenElement) => e.rect.width * e.rect.height;
   // an alert is named by its title
   const namedByInner = (e: ScreenElement) =>
@@ -91,7 +111,7 @@ export function insideRows(list: ScreenElement[]): Set<ScreenElement> {
       (e, i) =>
         around.has(e) ||
         parts.has(e) ||
-        (e.label && saidByToggle(e)) ||
+        (e.label && (saidByToggle(e) || inCell(e))) ||
         (e.label &&
           ((plain(e) &&
             (rows.some((r) => within(e.rect, r.rect) && holds(r.label, e.label)) ||

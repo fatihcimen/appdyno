@@ -331,7 +331,9 @@ export function screenElements(
     from.push(i.index);
   }
   // the list leaves an echo out, and the tree as `read_screen raw` gives it keeps it, with a ref a tap takes
-  const echoes = all ? new Set<number>() : echoesOf(out, from, ancestors);
+  const echoes = all
+    ? new Set<number>()
+    : echoesOf(out, from, ancestors, (i) => at(i).enabled === false);
   return withoutPiles(
     out.filter((_, n) => !echoes.has(n)),
     from.filter((_, n) => !echoes.has(n)),
@@ -347,29 +349,43 @@ const PILED = 4;
 /** Two centres this close, in tap units, are one point. */
 const ONE_POINT = 4;
 
+/** The mark at the end of a row of iOS 27's Settings, a button the system has turned off. */
+const ROW_MARK = 'chevron';
+
 /**
  * A nameless control inside a named one that takes the same touch, as the icon of a button: the named one is the
- * target, and the icon listed beside it, `button ""` at the same point, is only another line to read. A field, and what
- * is checked or has the focus, stays.
+ * target, and the icon listed beside it, `button ""` at the same point, is only another line to read. So is a row's
+ * mark that takes no touch of its own (`off`), where a touch reaches the row. A field, and what is checked or has the
+ * focus, stays.
  */
-function echoesOf(out: ScreenElement[], from: number[], ancestors: (i: number) => number[]) {
+function echoesOf(
+  out: ScreenElement[],
+  from: number[],
+  ancestors: (i: number) => number[],
+  off: (i: number) => boolean,
+) {
   const named = new Map<number, ScreenElement>();
   out.forEach((e, n) => {
     if (e.label && e.flags.includes('clickable')) named.set(must(from[n], 'its element'), e);
   });
   const echoes = new Set<number>();
   out.forEach((e, n) => {
+    const at = must(from[n], 'its element');
+    const mark = e.role === 'button' && e.label === ROW_MARK && !e.id && off(at);
     if (
-      e.label ||
-      e.id ||
-      e.role === 'textField' ||
-      e.flags.includes('checked') ||
-      e.flags.includes('focused')
+      !mark &&
+      (e.label ||
+        e.id ||
+        e.role === 'textField' ||
+        e.flags.includes('checked') ||
+        e.flags.includes('focused'))
     )
       return;
-    const over = ancestors(must(from[n], 'its element')).some((a) => {
+    const over = ancestors(at).some((a) => {
       const p = named.get(a);
-      return !!p && Math.abs(p.x - e.x) <= ONE_POINT && Math.abs(p.y - e.y) <= ONE_POINT;
+      return (
+        !!p && (mark || (Math.abs(p.x - e.x) <= ONE_POINT && Math.abs(p.y - e.y) <= ONE_POINT))
+      );
     });
     if (over) echoes.add(n);
   });

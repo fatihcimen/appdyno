@@ -1,0 +1,694 @@
+{
+  "windows": [
+    {
+      "type": 1,
+      "pkg": "com.apple.Preferences",
+      "layer": 0,
+      "b": [0, 0, 402, 874],
+      "active": true,
+      "focused": true
+    }
+  ],
+  "nodes": [
+    {
+      "p": -1,
+      "w": 0,
+      "c": "Application",
+      "b": [0, 0, 402, 874],
+      "f": 17
+    },
+    {
+      "p": 0,
+      "w": 0,
+      "c": "Window",
+      "b": [0, 0, 402, 874],
+      "f": 17
+    },
+    {
+      "p": 0,
+      "w": 0,
+      "c": "Window",
+      "b": [0, 0, 402, 874],
+      "f": 17
+    },
+    {
+      "p": 1,
+      "w": 0,
+      "c": "Other",
+      "b": [0, 0, 402, 874],
+      "f": 17
+    },
+    {
+      "p": 2,
+      "w": 0,
+      "c": "Other",
+      "b": [0, 0, 402, 874],
+      "f": 17
+    },
+    {
+      "p": 3,
+      "w": 0,
+      "c": "Other",
+      "b": [0, 0, 402, 874],
+      "f": 17
+    },
+    {
+      "p": 4,
+      "w": 0,
+      "c": "Other",
+      "b": [0, 0, 402, 874],
+      "f": 17
+    },
+    {
+      "p": 5,
+      "w": 0,
+      "c": "Other",
+      "b": [0, 0, 402, 874],
+      "f": 17
+    },
+    {
+      "p": 7,
+      "w": 0,
+      "c": "Other",
+      "b": [0, 0, 402, 874],
+      "f": 17
+    },
+    {
+      "p": 8,
+      "w": 0,
+      "c": "Other",
+      "b": [0, 0, 402, 874],
+      "f": 17
+    },
+    {
+      "p": 9,
+      "w": 0,
+      "c": "Other",
+      "b": [0, 0, 402, 874],
+      "f": 17
+    },
+    {
+      "p": 9,
+      "w": 0,
+      "c": "Other",
+      "b": [0, 0, 402, 874],
+      "f": 17
+    },
+    {
+      "p": 10,
+      "w": 0,
+      "c": "Other",
+      "b": [0, 0, 402, 874],
+      "f": 17
+    },
+    {
+      "p": 11,
+      "w": 0,
+      "c": "Other",
+      "b": [0, 0, 402, 874],
+      "f": 17
+    },
+    {
+      "p": 12,
+      "w": 0,
+      "c": "Other",
+      "b": [0, 0, 402, 874],
+      "f": 17
+    },
+    {
+      "p": 12,
+      "w": 0,
+      "c": "Toolbar",
+      "b": [0, 0, 402, 874],
+      "f": 16,
+      "id": "Toolbar",
+      "d": "Toolbar"
+    },
+    {
+      "p": 14,
+      "w": 0,
+      "c": "Other",
+      "b": [0, 0, 402, 874],
+      "f": 17
+    },
+    {
+      "p": 15,
+      "w": 0,
+      "c": "Other",
+      "b": [0, 0, 402, 874],
+      "f": 17
+    },
+    {
+      "p": 16,
+      "w": 0,
+      "c": "NavigationBar",
+      "b": [0, 62, 402, 116],
+      "f": 17,
+      "id": "Location Services"
+    },
+    {
+      "p": 16,
+      "w": 0,
+      "c": "Other",
+      "b": [0, 0, 402, 874],
+      "f": 17
+    },
+    {
+      "p": 16,
+      "w": 0,
+      "c": "Toolbar",
+      "b": [0, 0, 402, 874],
+      "f": 16,
+      "id": "Toolbar",
+      "d": "Toolbar"
+    },
+    {
+      "p": 18,
+      "w": 0,
+      "c": "Button",
+      "b": [16, 62, 60, 106],
+      "f": 19,
+      "id": "BackButton",
+      "d": "Privacy & Security"
+    },
+    {
+      "p": 18,
+      "w": 0,
+      "c": "StaticText",
+      "b": [130, 74, 271, 94],
+      "f": 17,
+      "d": "Location Services"
+    },
+    {
+      "p": 19,
+      "w": 0,
+      "c": "Other",
+      "b": [0, 0, 402, 874],
+      "f": 17
+    },
+    {
+      "p": 20,
+      "w": 0,
+      "c": "Other",
+      "b": [0, 0, 402, 874],
+      "f": 17
+    },
+    {
+      "p": 23,
+      "w": 0,
+      "c": "Other",
+      "b": [0, 0, 402, 874],
+      "f": 17
+    },
+    {
+      "p": 25,
+      "w": 0,
+      "c": "Other",
+      "b": [0, 0, 402, 874],
+      "f": 17
+    },
+    {
+      "p": 26,
+      "w": 0,
+      "c": "Other",
+      "b": [0, 116, 402, 840],
+      "f": 17
+    },
+    {
+      "p": 27,
+      "w": 0,
+      "c": "Table",
+      "b": [0, 0, 402, 874],
+      "f": 273
+    },
+    {
+      "p": 28,
+      "w": 0,
+      "c": "Other",
+      "b": [0, 116, 402, 134],
+      "f": 17
+    },
+    {
+      "p": 28,
+      "w": 0,
+      "c": "Cell",
+      "b": [16, 134, 386, 187],
+      "f": 19,
+      "id": "Location Services"
+    },
+    {
+      "p": 28,
+      "w": 0,
+      "c": "Cell",
+      "b": [16, 187, 386, 240],
+      "f": 19,
+      "id": "LOCATION_SERVICES_MASTER",
+      "d": "Location Alerts"
+    },
+    {
+      "p": 28,
+      "w": 0,
+      "c": "Other",
+      "b": [0, 240, 402, 320],
+      "f": 17
+    },
+    {
+      "p": 28,
+      "w": 0,
+      "c": "Other",
+      "b": [0, 320, 402, 337],
+      "f": 17
+    },
+    {
+      "p": 28,
+      "w": 0,
+      "c": "Cell",
+      "b": [16, 337, 386, 389],
+      "f": 19,
+      "id": "APP_CLIPS",
+      "t": "0",
+      "d": "App Clips"
+    },
+    {
+      "p": 28,
+      "w": 0,
+      "c": "Cell",
+      "b": [16, 389, 386, 441],
+      "f": 19,
+      "id": "/System/Library/PrivateFrameworks/FMF.framework",
+      "t": "When Shared",
+      "d": "Share My Location"
+    },
+    {
+      "p": 28,
+      "w": 0,
+      "c": "Cell",
+      "b": [16, 441, 386, 493],
+      "f": 19,
+      "id": "/var/run/com.apple.security.cryptexd/mnt/com.apple.iPhoneOS.SimulatorRuntime-v24.2.8117.0.BtQ4aO/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 27.2.simruntime/Contents/Resources/RuntimeRoot/System/Library/PrivateFrameworks/AssistantServices.framework",
+      "t": "When Shared",
+      "d": "Siri"
+    },
+    {
+      "p": 28,
+      "w": 0,
+      "c": "Cell",
+      "b": [16, 493, 386, 545],
+      "f": 19,
+      "id": "SYSTEM_SERVICES",
+      "d": "System Services"
+    },
+    {
+      "p": 28,
+      "w": 0,
+      "c": "Other",
+      "b": [0, 545, 402, 700],
+      "f": 17,
+      "id": "System services that have requested access to your location will appear here."
+    },
+    {
+      "p": 28,
+      "w": 0,
+      "c": "Other",
+      "b": [369, 116, 399, 812],
+      "f": 16,
+      "t": "%0",
+      "d": "Vertical scroll bar, 1 page"
+    },
+    {
+      "p": 28,
+      "w": 0,
+      "c": "Other",
+      "b": [62, 841, 340, 871],
+      "f": 16,
+      "t": "%0",
+      "d": "Horizontal scroll bar, 1 page"
+    },
+    {
+      "p": 28,
+      "w": 0,
+      "c": "StaticText",
+      "b": [58, 605, 362, 637],
+      "f": 17,
+      "d": "A purple arrow indicates that an item has recently used your location."
+    },
+    {
+      "p": 28,
+      "w": 0,
+      "c": "StaticText",
+      "b": [58, 645, 360, 676],
+      "f": 17,
+      "d": "A gray arrow indicates that an item has used your location in the last 24 hours."
+    },
+    {
+      "p": 28,
+      "w": 0,
+      "c": "StaticText",
+      "b": [32, 557, 351, 589],
+      "f": 17,
+      "d": "System services that have requested access to your location will appear here."
+    },
+    {
+      "p": 30,
+      "w": 0,
+      "c": "Other",
+      "b": [16, 134, 386, 187],
+      "f": 17
+    },
+    {
+      "p": 30,
+      "w": 0,
+      "c": "Other",
+      "b": [16, 134, 386, 187],
+      "f": 17
+    },
+    {
+      "p": 30,
+      "w": 0,
+      "c": "Other",
+      "b": [36, 186, 366, 187],
+      "f": 17
+    },
+    {
+      "p": 31,
+      "w": 0,
+      "c": "Other",
+      "b": [16, 187, 356, 240],
+      "f": 17
+    },
+    {
+      "p": 31,
+      "w": 0,
+      "c": "Other",
+      "b": [16, 187, 386, 240],
+      "f": 17
+    },
+    {
+      "p": 31,
+      "w": 0,
+      "c": "Other",
+      "b": [16, 239, 386, 240],
+      "f": 17
+    },
+    {
+      "p": 31,
+      "w": 0,
+      "c": "Button",
+      "b": [356, 206, 366, 220],
+      "f": 3,
+      "d": "chevron"
+    },
+    {
+      "p": 32,
+      "w": 0,
+      "c": "TextView",
+      "b": [36, 248, 366, 312],
+      "f": 149,
+      "t": "Location Services uses GPS, Bluetooth, and crowd-sourced Wi-Fi hotspot and cell tower locations to determine your location. About Location Services & Privacy…"
+    },
+    {
+      "p": 34,
+      "w": 0,
+      "c": "Image",
+      "b": [36, 349, 64, 377],
+      "f": 17
+    },
+    {
+      "p": 34,
+      "w": 0,
+      "c": "StaticText",
+      "b": [79, 353, 152, 374],
+      "f": 17,
+      "id": "APP_CLIPS",
+      "d": "App Clips"
+    },
+    {
+      "p": 34,
+      "w": 0,
+      "c": "Other",
+      "b": [79, 388, 366, 389],
+      "f": 17
+    },
+    {
+      "p": 34,
+      "w": 0,
+      "c": "StaticText",
+      "b": [337, 353, 348, 374],
+      "f": 17,
+      "d": "0"
+    },
+    {
+      "p": 34,
+      "w": 0,
+      "c": "Button",
+      "b": [356, 356, 366, 370],
+      "f": 3,
+      "d": "chevron"
+    },
+    {
+      "p": 35,
+      "w": 0,
+      "c": "Image",
+      "b": [36, 401, 64, 429],
+      "f": 17
+    },
+    {
+      "p": 35,
+      "w": 0,
+      "c": "StaticText",
+      "b": [79, 405, 220, 426],
+      "f": 17,
+      "id": "/System/Library/PrivateFrameworks/FMF.framework",
+      "d": "Share My Location"
+    },
+    {
+      "p": 35,
+      "w": 0,
+      "c": "Other",
+      "b": [79, 440, 366, 441],
+      "f": 17
+    },
+    {
+      "p": 35,
+      "w": 0,
+      "c": "StaticText",
+      "b": [245, 405, 348, 426],
+      "f": 17,
+      "d": "When Shared"
+    },
+    {
+      "p": 35,
+      "w": 0,
+      "c": "Button",
+      "b": [356, 408, 366, 422],
+      "f": 3,
+      "d": "chevron"
+    },
+    {
+      "p": 36,
+      "w": 0,
+      "c": "Image",
+      "b": [36, 453, 64, 481],
+      "f": 17
+    },
+    {
+      "p": 36,
+      "w": 0,
+      "c": "StaticText",
+      "b": [79, 457, 103, 478],
+      "f": 17,
+      "id": "/var/run/com.apple.security.cryptexd/mnt/com.apple.iPhoneOS.SimulatorRuntime-v24.2.8117.0.BtQ4aO/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 27.2.simruntime/Contents/Resources/RuntimeRoot/System/Library/PrivateFrameworks/AssistantServices.framework",
+      "d": "Siri"
+    },
+    {
+      "p": 36,
+      "w": 0,
+      "c": "Other",
+      "b": [79, 492, 366, 493],
+      "f": 17
+    },
+    {
+      "p": 36,
+      "w": 0,
+      "c": "StaticText",
+      "b": [245, 457, 348, 478],
+      "f": 17,
+      "d": "When Shared"
+    },
+    {
+      "p": 36,
+      "w": 0,
+      "c": "Button",
+      "b": [356, 460, 366, 474],
+      "f": 3,
+      "d": "chevron"
+    },
+    {
+      "p": 37,
+      "w": 0,
+      "c": "Other",
+      "b": [16, 544, 386, 545],
+      "f": 17
+    },
+    {
+      "p": 37,
+      "w": 0,
+      "c": "Image",
+      "b": [36, 505, 64, 533],
+      "f": 17
+    },
+    {
+      "p": 37,
+      "w": 0,
+      "c": "StaticText",
+      "b": [79, 509, 205, 530],
+      "f": 17,
+      "id": "SYSTEM_SERVICES",
+      "d": "System Services"
+    },
+    {
+      "p": 37,
+      "w": 0,
+      "c": "Button",
+      "b": [356, 512, 366, 526],
+      "f": 3,
+      "d": "chevron"
+    },
+    {
+      "p": 38,
+      "w": 0,
+      "c": "StaticText",
+      "b": [32, 557, 351, 589],
+      "f": 17,
+      "d": "System services that have requested access to your location will appear here."
+    },
+    {
+      "p": 38,
+      "w": 0,
+      "c": "StaticText",
+      "b": [58, 605, 362, 637],
+      "f": 17,
+      "d": "A purple arrow indicates that an item has recently used your location."
+    },
+    {
+      "p": 38,
+      "w": 0,
+      "c": "StaticText",
+      "b": [58, 645, 360, 676],
+      "f": 17,
+      "d": "A gray arrow indicates that an item has used your location in the last 24 hours."
+    },
+    {
+      "p": 39,
+      "w": 0,
+      "c": "Other",
+      "b": [396, 239, 399, 809],
+      "f": 17
+    },
+    {
+      "p": 40,
+      "w": 0,
+      "c": "Other",
+      "b": [65, 868, 337, 871],
+      "f": 17
+    },
+    {
+      "p": 44,
+      "w": 0,
+      "c": "Other",
+      "b": [16, 134, 386, 187],
+      "f": 17
+    },
+    {
+      "p": 45,
+      "w": 0,
+      "c": "Other",
+      "b": [16, 134, 386, 187],
+      "f": 17
+    },
+    {
+      "p": 47,
+      "w": 0,
+      "c": "Other",
+      "b": [16, 187, 356, 240],
+      "f": 17
+    },
+    {
+      "p": 48,
+      "w": 0,
+      "c": "Other",
+      "b": [16, 187, 386, 240],
+      "f": 17
+    },
+    {
+      "p": 51,
+      "w": 0,
+      "c": "TextView",
+      "b": [36, 248, 350, 312],
+      "f": 149,
+      "d": "Location Services uses GPS, Bluetooth, and crowd-sourced Wi-Fi hotspot and cell tower locations to determine your location. About Location Services & Privacy…"
+    },
+    {
+      "p": 51,
+      "w": 0,
+      "c": "Other",
+      "b": [36, 279, 366, 309],
+      "f": 16,
+      "t": "%0",
+      "d": "Horizontal scroll bar, 1 page"
+    },
+    {
+      "p": 76,
+      "w": 0,
+      "c": "Switch",
+      "b": [36, 146, 366, 174],
+      "f": 1075,
+      "id": "Location Services",
+      "t": "1",
+      "d": "Location Services"
+    },
+    {
+      "p": 78,
+      "w": 0,
+      "c": "StaticText",
+      "b": [36, 203, 150, 223],
+      "f": 17,
+      "d": "Location Alerts"
+    },
+    {
+      "p": 80,
+      "w": 0,
+      "c": "Link",
+      "b": [36, 280, 350, 312],
+      "f": 19,
+      "d": "About Location Services & Privacy…"
+    },
+    {
+      "p": 81,
+      "w": 0,
+      "c": "Other",
+      "b": [-3, 306, 33, 309],
+      "f": 17
+    },
+    {
+      "p": 82,
+      "w": 0,
+      "c": "Button",
+      "b": [36, 150, 171, 170],
+      "f": 19,
+      "id": "Location Services",
+      "d": "Location Services"
+    },
+    {
+      "p": 82,
+      "w": 0,
+      "c": "Switch",
+      "b": [305, 146, 368, 174],
+      "f": 1075,
+      "t": "1"
+    }
+  ],
+  "truncated": false,
+  "elapsedMs": 0,
+  "hash": "recorded"
+}
