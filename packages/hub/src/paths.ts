@@ -243,8 +243,12 @@ const checkSlowdown: Path = {
       title: 'The verdict',
       why: 'Slower, fine, or could not decide, and why.',
       doneWhen: 'the gate answered after the new run',
+      // the goal's app alone: another app's runs of the scenario, with no baseline of theirs, would leave it undecided
       calls: (c) => [
-        { tool: 'compare_performance', args: { action: 'compare', scenario: scenarioOf(c) } },
+        {
+          tool: 'compare_performance',
+          args: { action: 'compare', scenario: scenarioOf(c), ...app(c) },
+        },
       ],
       act: 'Compare',
       needs: 'gate',
@@ -264,7 +268,10 @@ const checkSlowdown: Path = {
       why: 'Only when it is slower: what the time went to.',
       doneWhen: 'a why answer is kept after the new build was seen',
       calls: (c) => [
-        { tool: 'compare_performance', args: { action: 'why', scenario: scenarioOf(c) } },
+        {
+          tool: 'compare_performance',
+          args: { action: 'why', scenario: scenarioOf(c), ...app(c) },
+        },
       ],
       act: 'Find Why',
       optional: true,

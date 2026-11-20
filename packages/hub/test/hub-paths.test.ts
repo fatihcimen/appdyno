@@ -239,6 +239,12 @@ describe("the hub window's goals", () => {
       Promise.resolve({ ok: true, text: 'REGRESSION: launch 300 ms slower\nthe rest' });
     await t.ask({ do: 'step', step: 'verdict' });
     expect(pathOn(t.device.serial)?.steps.verdict?.result).toBe('REGRESSION: launch 300 ms slower');
+    await t.ask({ do: 'step', step: 'why' });
+    // the goal's app alone: another app's runs of the scenario are no part of its verdict
+    expect(t.window.calls.slice(-2).map((c) => c.args)).toEqual([
+      { action: 'compare', scenario: 'launch', app: 'dev.app' },
+      { action: 'why', scenario: 'launch', app: 'dev.app' },
+    ]);
     closePath(t.device.serial);
   });
 
