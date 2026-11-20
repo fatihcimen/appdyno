@@ -108,6 +108,17 @@ public func hasAlert(_ nodes: [Node]) -> Bool {
     nodes.contains { ($0.type == "Alert" || $0.type == "Sheet") && $0.flags & Flag.visible != 0 }
 }
 
+/// What UIKit names the surround of a popover or a sheet, in any language: a tap there closes it.
+let dismissRegion = "PopoverDismissRegion"
+
+/// A popover on its way out: its surround gone, and the popover drawn on, as a menu stays a second after its item's
+/// touch (iOS 27.2). What the item does comes once it has gone.
+public func popoverClosing(before: [Node], now: [Node]) -> Bool {
+    func surround(_ node: Node) -> Bool { node.id == dismissRegion && shown(node) }
+    return before.contains(where: surround) && !now.contains(where: surround)
+        && now.contains { $0.type == "Popover" && shown($0) }
+}
+
 /// Can a tap at (x, y) start a reaction the screen does not show yet? Yes when any shown node there, or an
 /// ancestor of one, is actionable or draws its own content (a web view, a map): a touch passes through
 /// a non-interactive overlay. No on plain text and space; without a screen, always yes.

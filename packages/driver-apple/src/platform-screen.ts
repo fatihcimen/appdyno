@@ -126,7 +126,7 @@ const STATUS_BAND_PT = 64;
 const STATUS_BAR_PT = 50;
 
 /** What a sheet's dimmed surround is named, in any language: a tap on it closes the sheet. */
-const DISMISS_REGION = 'PopoverDismissRegion';
+export const DISMISS_REGION = 'PopoverDismissRegion';
 const SHEET_CLOSES = 'close it (swipe it down, or a tap outside) or act in it';
 
 /** A caller testing in another language passes its own. */

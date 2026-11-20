@@ -165,4 +165,13 @@ final class RunnerRulesTests: XCTestCase {
             XCTAssertEqual(hasAlert(try nodes(c)), c["has"] as? Bool, c["why"] as? String ?? "")
         }
     }
+
+    func testAPopoverOnItsWayOut() throws {
+        let all = try cases("popoverClosing")
+        XCTAssertFalse(all.isEmpty)
+        for c in all {
+            XCTAssertEqual(popoverClosing(before: try nodes(c, "before"), now: try nodes(c, "now")),
+                           c["closing"] as? Bool, c["why"] as? String ?? "")
+        }
+    }
 }

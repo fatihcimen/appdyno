@@ -75,6 +75,8 @@ extension Device {
             if inFront, let id = c.windows.first?["pkg"] as? String, id != self.targetId, id != Device.springboardId {
                 left = true
             }
+            // a popover's item is answered once the popover has gone, and it is drawn on a while after its surround
+            if let before, popoverClosing(before: before, now: c.nodes) { c.busy = true }
             if hasAlert(c.nodes) {
                 let since = alertSince ?? Date()
                 alertSince = since

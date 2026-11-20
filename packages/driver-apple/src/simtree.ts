@@ -1,6 +1,6 @@
 import { must } from '@appdyno/core';
 import { NODE_FLAGS, type Tree } from '@appdyno/protocol';
-import { HOME_SCREEN_APP } from './platform-screen.js';
+import { DISMISS_REGION, HOME_SCREEN_APP } from './platform-screen.js';
 
 type Node = Tree['nodes'][number];
 
@@ -390,6 +390,18 @@ export function leftBehind(before: Node[], now: Node[], width: number): boolean 
         aside <= 0.45
       );
     }),
+  );
+}
+
+/**
+ * A popover on its way out (RunnerCore's `popoverClosing`): the surround a tap outside it closes it by, gone, and the
+ * popover drawn on, as a menu of NetNewsWire's stays a second after its item's touch, iOS 27.2: what the item does
+ * comes once it has gone.
+ */
+export function popoverClosing(before: Node[], now: Node[]): boolean {
+  const surround = (n: Node) => n.id === DISMISS_REGION && shown(n);
+  return (
+    before.some(surround) && !now.some(surround) && now.some((n) => n.c === 'Popover' && shown(n))
   );
 }
 

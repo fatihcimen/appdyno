@@ -25,6 +25,7 @@ import {
   containerBars,
   hasAlert,
   layoutHash,
+  popoverClosing,
   sameLayout,
   scrollIndicators,
 } from '../src/simtree.js';
@@ -76,6 +77,7 @@ const rules = JSON.parse(
   scrollBars: (Why & { nodes: Node[]; bars: number[] })[];
   containerBars: { nodes: Node[]; screen: { w: number; h: number }; bars: number[] };
   hasAlert: (Why & { nodes: Node[]; has: boolean })[];
+  popoverClosing: (Why & { before: Node[]; now: Node[]; closing: boolean })[];
   settleTraces: (Why & {
     quietMs: number;
     maxMs: number;
@@ -214,6 +216,12 @@ describe('the rules the direct read shares with the runner', () => {
 
   it('knows an alert', () => {
     for (const c of rules.hasAlert) expect(hasAlert(c.nodes), c.why).toBe(c.has);
+  });
+
+  it('knows a popover on its way out', () => {
+    expect(rules.popoverClosing.length).toBeGreaterThan(0);
+    for (const c of rules.popoverClosing)
+      expect(popoverClosing(c.before, c.now), c.why).toBe(c.closing);
   });
 });
 

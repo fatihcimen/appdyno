@@ -5,6 +5,7 @@ import {
   actionable,
   hasAlert,
   leftBehind,
+  popoverClosing,
   sameContent,
   sameLayout,
   stickingOut,
@@ -179,6 +180,8 @@ export async function settleAfter(on: SettleOn, action: ActParams, opts: ActOpti
       if (alertGoneAt !== undefined && now - alertGoneAt < ALERT_GONE_MS)
         return { ...c, busy: true };
     }
+    // a popover's item is answered once the popover has gone, and it is drawn on a while after its surround went
+    if (popoverClosing(seen, c.tree.nodes)) return { ...c, busy: true };
     // a push leaves the old page aside, inside the screen, until it ends: only a tap pushes
     // not what is known to cycle: a carousel's slides go over the side at every read
     const rest = on.cycling.rest(c.tree.nodes, now);

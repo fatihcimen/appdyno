@@ -1,0 +1,75 @@
+import { describe, expect, it } from 'vitest';
+import type { Tree } from '@appdyno/protocol';
+import { fakeTimed } from '@appdyno/testing/fake-time.js';
+import { Cycling } from '../src/simcycling.js';
+import { settleAfter, type SettleOn } from '../src/simsettle.js';
+import { layoutHash } from '../src/simtree.js';
+
+type Node = Tree['nodes'][number];
+
+const screen = (nodes: Node[]): Tree => ({
+  windows: [{ type: 1, pkg: 'a.b', layer: 0, b: [0, 0, 402, 874], active: true, focused: true }],
+  nodes,
+  truncated: false,
+  elapsedMs: 5,
+  hash: layoutHash(nodes),
+});
+const app: Node = { p: -1, w: 0, c: 'Application', b: [0, 0, 402, 874], f: 17 };
+
+/** A settle after a tap at (x, y), on reads that show `at(ms since the tap)`. */
+function tapOn(before: Tree, at: (ms: number) => Tree, x: number, y: number) {
+  let start = 0;
+  const on: SettleOn = {
+    read: () => Promise.resolve({ tree: at(Date.now() - start), busy: false }),
+    remember: () => undefined,
+    recent: new Map([[before.hash, before.nodes]]),
+    width: 402,
+    clock: Date.now,
+    cycling: new Cycling(),
+    rested: true,
+    handled: () => Promise.resolve(undefined),
+  };
+  start = Date.now();
+  return settleAfter(
+    on,
+    { kind: 'tap', x, y },
+    { settle: { quietMs: 200, maxMs: 3_000 }, before: before.hash, read: 'tree' },
+  );
+}
+const answered = (r: Awaited<ReturnType<typeof tapOn>>) =>
+  r.result as { tree: Tree; settle: { settled: boolean; ms: number } };
+
+describe('a menu item', () => {
+  // NetNewsWire's Add menu, iOS 27.2: its surround, the popover as a sheet, its items; its item's own sheet after
+  const surround: Node = {
+    p: 0,
+    w: 0,
+    c: 'Other',
+    id: 'PopoverDismissRegion',
+    d: 'dismiss popup',
+    b: [0, 0, 402, 874],
+    f: 17,
+  };
+  const items: Node[] = [
+    { p: 0, w: 0, c: 'Popover', b: [152, 704, 392, 840], f: 17 },
+    { p: 1, w: 0, c: 'Sheet', b: [152, 704, 392, 840], f: 17 },
+    { p: 2, w: 0, c: 'Button', d: 'Add Feed', b: [168, 720, 376, 768], f: 19 },
+    { p: 2, w: 0, c: 'Button', d: 'Add Folder', b: [168, 776, 376, 824], f: 19 },
+  ];
+  const menu = screen([app, surround, ...items.map((n) => ({ ...n, p: n.p + 1 }))]);
+  const closing = screen([app, ...items]);
+  const sheet = screen([
+    app,
+    { p: 0, w: 0, c: 'NavigationBar', id: 'Add Feed', b: [0, 78, 402, 132], f: 17 },
+    { p: 1, w: 0, c: 'Button', d: 'Cancel', b: [16, 78, 102, 122], f: 19 },
+  ]);
+
+  it(
+    'is answered with what it opened, not the menu drawn on a second after its surround went',
+    fakeTimed(async () => {
+      const r = answered(await tapOn(menu, (ms) => (ms < 1_200 ? closing : sheet), 272, 744));
+      expect(r.tree.hash).toBe(sheet.hash);
+      expect(r.settle.settled).toBe(true);
+    }),
+  );
+});

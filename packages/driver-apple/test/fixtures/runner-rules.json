@@ -1762,5 +1762,94 @@
         { "at": 1500, "region": "", "same": false }
       ]
     }
+  ],
+  "popoverClosing": [
+    {
+      "why": "a menu's surround gone, the menu drawn on",
+      "closing": true,
+      "before": [
+        { "p": -1, "w": 0, "c": "Application", "b": [0, 0, 402, 874], "f": 17 },
+        {
+          "p": 0,
+          "w": 0,
+          "c": "Other",
+          "id": "PopoverDismissRegion",
+          "d": "dismiss popup",
+          "b": [0, 0, 402, 874],
+          "f": 17
+        },
+        { "p": 0, "w": 0, "c": "Popover", "b": [152, 704, 392, 840], "f": 17 },
+        { "p": 2, "w": 0, "c": "Button", "d": "Add Feed", "b": [168, 720, 376, 768], "f": 19 }
+      ],
+      "now": [
+        { "p": -1, "w": 0, "c": "Application", "b": [0, 0, 402, 874], "f": 17 },
+        { "p": 0, "w": 0, "c": "Popover", "b": [152, 704, 392, 840], "f": 17 },
+        { "p": 1, "w": 0, "c": "Button", "d": "Add Feed", "b": [168, 720, 376, 768], "f": 19 }
+      ]
+    },
+    {
+      "why": "the menu gone too",
+      "closing": false,
+      "before": [
+        { "p": -1, "w": 0, "c": "Application", "b": [0, 0, 402, 874], "f": 17 },
+        {
+          "p": 0,
+          "w": 0,
+          "c": "Other",
+          "id": "PopoverDismissRegion",
+          "d": "dismiss popup",
+          "b": [0, 0, 402, 874],
+          "f": 17
+        },
+        { "p": 0, "w": 0, "c": "Popover", "b": [152, 704, 392, 840], "f": 17 },
+        { "p": 2, "w": 0, "c": "Button", "d": "Add Feed", "b": [168, 720, 376, 768], "f": 19 }
+      ],
+      "now": [
+        { "p": -1, "w": 0, "c": "Application", "b": [0, 0, 402, 874], "f": 17 },
+        { "p": 0, "w": 0, "c": "NavigationBar", "id": "Add Feed", "b": [0, 78, 402, 132], "f": 17 }
+      ]
+    },
+    {
+      "why": "a menu still open",
+      "closing": false,
+      "before": [
+        { "p": -1, "w": 0, "c": "Application", "b": [0, 0, 402, 874], "f": 17 },
+        {
+          "p": 0,
+          "w": 0,
+          "c": "Other",
+          "id": "PopoverDismissRegion",
+          "d": "dismiss popup",
+          "b": [0, 0, 402, 874],
+          "f": 17
+        },
+        { "p": 0, "w": 0, "c": "Popover", "b": [152, 704, 392, 840], "f": 17 },
+        { "p": 2, "w": 0, "c": "Button", "d": "Add Feed", "b": [168, 720, 376, 768], "f": 19 }
+      ],
+      "now": [
+        { "p": -1, "w": 0, "c": "Application", "b": [0, 0, 402, 874], "f": 17 },
+        {
+          "p": 0,
+          "w": 0,
+          "c": "Other",
+          "id": "PopoverDismissRegion",
+          "d": "dismiss popup",
+          "b": [0, 0, 402, 874],
+          "f": 17
+        },
+        { "p": 0, "w": 0, "c": "Popover", "b": [152, 704, 392, 840], "f": 17 },
+        { "p": 2, "w": 0, "c": "Button", "d": "Add Feed", "b": [168, 720, 376, 768], "f": 19 }
+      ]
+    },
+    {
+      "why": "no surround before: a popover that opened",
+      "closing": false,
+      "before": [{ "p": -1, "w": 0, "c": "Application", "b": [0, 0, 402, 874], "f": 17 }],
+      "now": [
+        { "p": -1, "w": 0, "c": "Application", "b": [0, 0, 402, 874], "f": 17 },
+        { "p": 0, "w": 0, "c": "Popover", "b": [152, 704, 392, 840], "f": 17 },
+        { "p": 1, "w": 0, "c": "Button", "d": "Add Feed", "b": [168, 720, 376, 768], "f": 19 }
+      ]
+    }
   ]
 }
