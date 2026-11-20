@@ -153,5 +153,10 @@ describe('capture_network by a trace', () => {
     expect(await call({ action: 'stop' })).toContain(
       'bodies: gone with the capture: stop with save keeps them in a HAR',
     );
+    // a trace keeps them where asked, as the probe does
+    await call({ action: 'start', via: 'trace' });
+    expect(await call({ action: 'stop' })).toContain(
+      'bodies: not kept: start with bodies keeps them',
+    );
   });
 });

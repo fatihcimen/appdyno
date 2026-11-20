@@ -311,7 +311,7 @@ export function networkAnswers(ctx: ServerContext) {
         : 'bodies: read with id gives one request whole'
       : list.some((e) => e.url) && list.some((e) => e.body !== undefined)
         ? `bodies: ${withBody} of ${list.length} in the export`
-        : takesRules(c)
+        : takesRules(c) || c?.via === 'trace'
           ? 'bodies: not kept: start with bodies keeps them'
           : 'bodies: not by this way';
     const head = [
