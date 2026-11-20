@@ -335,7 +335,7 @@ describe('a run under way', () => {
     expect(await gate(`PASS\n${line}ok          launch: 300 ms against 300 ms`, 0)).toBe('clear');
     // a command that failed before it judged anything said no word of the gate's: no regression is not among them
     expect(
-      await gate('NOT_FOUND: no measured runs: run a perf_ operation first', 1),
+      await gate('NOT_FOUND: no measured runs: measure_performance keeps them, by its scenario', 1),
     ).toBeUndefined();
   });
 
