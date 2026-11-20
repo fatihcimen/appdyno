@@ -109,7 +109,7 @@ describe('a parallel run', () => {
     expect(laneLines.every((l) => /^\[(emulator-555[46])\] /.test(l))).toBe(true);
     expect(out).toEqual(
       expect.arrayContaining([
-        expect.stringMatching(/^lane 1: emulator-5554, \d files$/),
+        expect.stringMatching(/^lane 1: emulator-5554, \d files?$/),
         expect.stringMatching(/ at the end; free memory \d+\.\d GB at the lowest$/),
       ]),
     );
@@ -238,7 +238,7 @@ describe('a parallel run', () => {
     expect(out.some((l) => l.startsWith('[emulator-5554]') && l.includes('a-perf.flow'))).toBe(
       false,
     );
-    expect(out[measured - 1]).toBe('measuring the 1 files tagged perf, one device at a time:');
+    expect(out[measured - 1]).toBe('measuring the 1 file tagged perf, one device at a time:');
   });
 
   it('runs its part of a split in lanes, and is that part', async () => {

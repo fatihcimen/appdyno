@@ -100,9 +100,15 @@ function laneEnv(ctx: ServerContext) {
   const dir = mkdtempSync(join(tmpdir(), 'appdyno-lanes-'));
   const file = join(dir, 'secrets');
   writeFileSync(file, ctx.policy.secrets.join('\n'), { mode: 0o600 });
+  // and at a Ctrl-C, whose end of the run is the process's own exit
+  const gone = () => rmSync(dir, { recursive: true, force: true });
+  process.once('exit', gone);
   return {
     env: { ...env, APPDYNO_SECRETS_FILE: file },
-    end: () => rmSync(dir, { recursive: true, force: true }),
+    end: () => {
+      process.off('exit', gone);
+      gone();
+    },
   };
 }
 
@@ -171,6 +177,8 @@ async function unrun(
   return left;
 }
 
+const files = (n: number) => `${String(n)} file${n === 1 ? '' : 's'}`;
+
 /** The host over the lanes: its load at the start and at the peak, and its free memory at the lowest. */
 type Host = { start: number; peak: number; lowestMb: number };
 
@@ -185,7 +193,7 @@ function summaryOf(ended: Ended[], host: Host) {
     ...ended.map(({ k, device, code, record: r }) => {
       const d = r?.devices[0];
       const waited = r?.cases.find((c) => c.queuedMs !== undefined)?.queuedMs ?? 0;
-      const ran = `${d?.bootMs === undefined ? '' : `booted in ${s(d.bootMs)}, `}${String(r?.cases.length ?? 0)} files${waited >= 1_000 ? `, waited ${s(waited)} in line` : ''}`;
+      const ran = `${d?.bootMs === undefined ? '' : `booted in ${s(d.bootMs)}, `}${files(r?.cases.length ?? 0)}${waited >= 1_000 ? `, waited ${s(waited)} in line` : ''}`;
       const what = !r ? `left no record (exit ${String(code)})` : d ? ran : `opened none`;
       return `lane ${String(k)}: ${d?.serial ?? device ?? 'device'}, ${what}`;
     }),
@@ -251,7 +259,7 @@ export async function runLanes(ctx: ServerContext, runner: FlowRunner, o: LaneRu
     log(`--measure: no file holds the tag ${tag}, so none is measured`);
   let measured: RunRecord | undefined;
   if (tag && measuring.length > 0) {
-    log(`measuring the ${String(measuring.length)} files tagged ${tag}, one device at a time:`);
+    log(`measuring the ${files(measuring.length)} tagged ${tag}, one device at a time:`);
     const { parallel: _lanes, prBody: _pr, ...apart } = o;
     measured = (
       await runTests(ctx, runner, {
