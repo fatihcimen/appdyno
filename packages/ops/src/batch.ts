@@ -359,7 +359,7 @@ export function stepsOp(
               ...(shown ? [left(s, shown, read === 'diff' ? 'diff' : 'full')] : []),
             ].join('\n'),
             own || appDied ? 'APP_NOT_RUNNING' : e.code,
-            appDied ? diedHint(appDied) : shown ? hintWithScreen(e.hint) : e.hint,
+            appDied ? diedHint(appDied) : shown ? hintWithScreen(e.hint, s, shown) : e.hint,
             e.dispatched,
           );
         }

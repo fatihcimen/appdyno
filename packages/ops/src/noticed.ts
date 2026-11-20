@@ -50,6 +50,14 @@ function needsPerson(s: Session, what: string) {
 export const systemAsks = (a: SystemAlert) =>
   `the system asks: ${a.texts.map(onLine).join(' ')} (${a.buttons.map((b) => onLine(b.label)).join(', ')}): answer it with answer_alert`;
 
+/** What to do first where a system alert stands over the app: what is under it takes no touch. */
+export const ALERT_OPEN = 'a system alert is open: answer it with answer_alert';
+
+/** A system alert is in front on this screen, as the app check finds one. */
+export const alertInFront = (s: Session, screen: Screen) =>
+  !!s.device.platformScreen.systemAlert(screen.tree, screen.elements) ||
+  !!s.device.platformScreen.alertButton(screen.elements, 'allow');
+
 /** The app check: a system alert points to alert; another app in front is said. */
 function appCheck(s: Session, screen: Screen) {
   if (screen.foreground === s.appId) s.leftTheApp(false);
@@ -63,8 +71,7 @@ function appCheck(s: Session, screen: Screen) {
   const asks = s.device.platformScreen.systemAlert(screen.tree, screen.elements);
   if (asks) return `\n${systemAsks(asks)}`;
   // an iOS alert of two buttons has an allow by its place, the one a link's "Open in …?" asks with too
-  if (s.device.platformScreen.alertButton(screen.elements, 'allow'))
-    return '\na system alert is open: answer it with answer_alert';
+  if (s.device.platformScreen.alertButton(screen.elements, 'allow')) return `\n${ALERT_OPEN}`;
   if (!s.appId || !screen.foreground || screen.foreground === s.appId || s.leftApp) return '';
   return `${NOT_IN_FRONT} (${screen.foreground} is, not ${s.appId}): if it crashed, bring it back with launch_app`;
 }

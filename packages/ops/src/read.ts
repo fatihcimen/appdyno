@@ -280,7 +280,7 @@ export function readOps(
           throw new ToolError(
             said,
             'CHECK_FAILED',
-            read === 'none' ? why.hint : hintWithScreen(why.hint),
+            read === 'none' ? why.hint : hintWithScreen(why.hint, s, last),
           );
         if (read === 'none') return reply(said, { ...out, screen: 'none' });
         return reply(said, {

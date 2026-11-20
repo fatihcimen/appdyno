@@ -1,4 +1,4 @@
-import { withShownWords, type ActOptions } from '@appdyno/core';
+import { withShownWords, type ActOptions, type Screen } from '@appdyno/core';
 import { DeviceError } from '@appdyno/protocol';
 import type { Answers, ReadMode } from './answers.js';
 import type { ServerContext } from './context.js';
@@ -11,6 +11,7 @@ import { checksFor } from './checks.js';
 import { pastKeyboard } from './keyboard.js';
 import { aim, missed, NO_MATCH_HINT, pick, wordsOf, type Aim } from './targets.js';
 import { wentAgain } from './between.js';
+import { ALERT_OPEN, alertInFront } from './noticed.js';
 import { onTheScreen, stepOnDevice, windowSize, type Done, type Kit } from './step-call.js';
 
 export { NO_MATCH_WAIT_MS } from './targets.js';
@@ -30,8 +31,11 @@ const WITH_SCREEN: Record<string, string> = {
 };
 
 /** A refusal's hint where the refusal holds the screen itself: it sends nobody to read it. */
-export const hintWithScreen = (hint: string | undefined) =>
-  hint && (WITH_SCREEN[hint] ?? hint.replace(', or read the screen', ''));
+export function hintWithScreen(hint: string | undefined, s?: Session, screen?: Screen) {
+  const looked = hint && (WITH_SCREEN[hint] ?? hint.replace(', or read the screen', ''));
+  // what a touch or a wait looked for under a system alert is under it: the alert is answered first
+  return looked !== hint && s && screen && alertInFront(s, screen) ? ALERT_OPEN : looked;
+}
 
 /** One step's device call and the action around it, shared by the tools that act on a target. */
 export function stepsFor(
@@ -97,7 +101,7 @@ export function stepsFor(
     return new ToolError(
       `${e.message}\n${left(s, screen, read)}`,
       e.code,
-      hintWithScreen(e.hint),
+      hintWithScreen(e.hint, s, screen),
       e.dispatched,
     );
   };

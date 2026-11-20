@@ -41,6 +41,19 @@ describe('a list of requests as few lines as tell them apart', () => {
     expect(lines.reduce((n, l) => n + l.requests, 0)).toBe(entries.length);
   });
 
+  it('folds a failure that came again the same way into one line, as each attempt of a refused connection does', () => {
+    const refused = (id: number) =>
+      get(id, 'https://pinned.test:443', { method: 'CONNECT', status: 0, error: 'tls refused' });
+    const entries = [refused(0), get(1, 'https://other.test/ping'), refused(2), refused(3)];
+    const lines = compactList(entries, (e) => `${String(e.id)} ${String(e.url)} ${String(e.ms)}`);
+    expect(lines.map((l) => l.text)).toEqual([
+      '! CONNECT https://pinned.test:443 ×3 failed: tls refused (ids 0 to 3)',
+      'other.test:',
+      '  1 GET /ping 200 101 ms 10 B',
+    ]);
+    expect(lines.reduce((n, l) => n + l.requests, 0)).toBe(entries.length);
+  });
+
   it('counts the failures past the most it lists, and takes an address that is none as it is', () => {
     const many = Array.from({ length: 23 }, (_, i) =>
       get(i, `https://a.test/${i}`, { status: 500 }),

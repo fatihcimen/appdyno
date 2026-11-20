@@ -70,6 +70,22 @@ describe('system alerts', () => {
     expect(r.data.warnings).toBeUndefined();
   });
 
+  it('sends a touch refused under a system alert to answer_alert, alone or in run_steps', async () => {
+    const d = new WithDialog();
+    d.add = dialog('android', 3);
+    const { call } = await connect(d);
+    const tap = { selector: { text: 'Somewhere' } };
+    for (const r of [
+      await call('tap_screen', tap),
+      await call('run_steps', { steps: [{ tool: 'tap_screen', ...tap }] }),
+    ]) {
+      expect(r.data.code).toBe('NOT_FOUND');
+      expect(r.text).toContain('"Close app"');
+      expect(r.text).toMatch(/\nhint: a system alert is open: answer it with answer_alert$/);
+    }
+    expect(act(d)).toEqual([]);
+  });
+
   it("says with the app's native views that a system alert is in front of them", async () => {
     const d = Object.assign(new WithDialog(), {
       views: () => Promise.resolve({ views: [], truncated: false }),
