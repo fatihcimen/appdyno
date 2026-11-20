@@ -399,11 +399,11 @@ export function leftBehind(before: Node[], now: Node[], width: number): boolean 
  * comes once it has gone.
  */
 export function popoverClosing(before: Node[], now: Node[]): boolean {
-  const surround = (n: Node) => n.id === DISMISS_REGION && shown(n);
-  return (
-    before.some(surround) && !now.some(surround) && now.some((n) => n.c === 'Popover' && shown(n))
-  );
+  return surrounded(before) && !surrounded(now) && now.some((n) => n.c === 'Popover' && shown(n));
 }
+
+/** A popover's surround is shown (RunnerCore's `surrounded`): a tap outside the popover is on it, and closes it. */
+export const surrounded = (nodes: Node[]) => nodes.some((n) => n.id === DISMISS_REGION && shown(n));
 
 /** At most so many named in a web view: its page is yet to come, or a placeholder stands in its place. */
 const PAGE_TO_COME = 2;

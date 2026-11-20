@@ -56,18 +56,19 @@ extension Device {
                          tapAt: (x: Double, y: Double)?, inFront: Bool) -> (Wire, Capture?)? {
         guard let settle = request.settle else { return nil }
         let before = request.before.flatMap { h in recent.last { $0.hash == h }?.nodes }
-        var quiet = settle.quietMs
-        var inert = false
+        // a tap on what cannot react settles in a shorter window
+        let inert = tapAt.flatMap { at in before.map { !actionable($0, x: Int(at.x), y: Int(at.y)) } } ?? false
+        let quiet = inert ? min(settle.quietMs, SettleTimes.inertQuietMs) : settle.quietMs
         // the action sent the app under test away, as a link it opened in Safari: the app come up is read once, as it
         // loads it is read slowly, and the host gave up on the action at its deadline and restarted the runner
         var left = false
-        if let tapAt, let before, !actionable(before, x: Int(tapAt.x), y: Int(tapAt.y)) {
-            quiet = min(quiet, SettleTimes.inertQuietMs)
-            inert = true
-        }
         // an alert or sheet that came up during the settle is still animating in: a tap on it then is
         // lost, so the screen counts as busy for its appear animation
         var alertSince: Date? = before.flatMap { hasAlert($0) ? Date.distantPast : nil }
+        // the screen the tap was on, as the host's settle has it: the newest kept where the host named none
+        let tappedOn = before ?? recent.last?.nodes ?? []
+        // the last read that showed a popover's surround: that screen, or one of this settle's
+        var surroundedOn = tappedOn
         var readAt = actionAt
         let read = { () -> Capture in
             readAt = Int(Date().timeIntervalSince1970 * 1000)
@@ -76,7 +77,9 @@ extension Device {
                 left = true
             }
             // a popover's item is answered once the popover has gone, and it is drawn on a while after its surround
-            if let before, popoverClosing(before: before, now: c.nodes) { c.busy = true }
+            if popoverClosing(before: surroundedOn, now: c.nodes) { c.busy = true } else if surrounded(c.nodes) {
+                surroundedOn = c.nodes
+            }
             if hasAlert(c.nodes) {
                 let since = alertSince ?? Date()
                 alertSince = since
@@ -102,13 +105,14 @@ extension Device {
         }
         // an actionable tap that changed nothing in the app may have asked the system for something (a
         // permission): its alert comes from the home screen app a moment later, while the app is idle
-        if tapAt != nil, !inert, !left, let before {
-            let watch = watchForAlert(before: before, last: &last, job: job, read: read)
+        if tapAt != nil, !inert, !left {
+            let watch = before.map { watchForAlert(before: $0, last: &last, job: job, read: read) }
+                ?? (ms: 0, changed: false)
             idleMs = watch.ms
             // a reaction that began after the settle, the alert or the app's own
             if watch.changed, let from = last { settleAgain(from: from, atLeast: 0) }
             // a web view the tap brought up shows next to nothing until its page comes: watched for, and settled again
-            let page = awaitPage(before: before, last: &last, job: job, read: read)
+            let page = awaitPage(before: tappedOn, last: &last, job: job, read: read)
             ms += page.ms
             if page.came, let from = last { settleAgain(from: from, atLeast: 1000) }
         }

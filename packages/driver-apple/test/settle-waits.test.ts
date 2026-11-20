@@ -72,6 +72,16 @@ describe('a menu item', () => {
       expect(r.settle.settled).toBe(true);
     }),
   );
+
+  it(
+    'is answered so where the read before the tap missed the surround and a read of the settle shows it',
+    fakeTimed(async () => {
+      const r = answered(
+        await tapOn(closing, (ms) => (ms < 100 ? menu : ms < 1_200 ? closing : sheet), 272, 744),
+      );
+      expect(r.tree.hash).toBe(sheet.hash);
+    }),
+  );
 });
 
 describe('a web view a tap brought up', () => {

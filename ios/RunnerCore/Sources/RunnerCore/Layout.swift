@@ -114,9 +114,12 @@ let dismissRegion = "PopoverDismissRegion"
 /// A popover on its way out: its surround gone, and the popover drawn on, as a menu stays a second after its item's
 /// touch (iOS 27.2). What the item does comes once it has gone.
 public func popoverClosing(before: [Node], now: [Node]) -> Bool {
-    func surround(_ node: Node) -> Bool { node.id == dismissRegion && shown(node) }
-    return before.contains(where: surround) && !now.contains(where: surround)
-        && now.contains { $0.type == "Popover" && shown($0) }
+    surrounded(before) && !surrounded(now) && now.contains { $0.type == "Popover" && shown($0) }
+}
+
+/// A popover's surround is shown: a tap outside the popover is on it, and closes it.
+public func surrounded(_ nodes: [Node]) -> Bool {
+    nodes.contains { $0.id == dismissRegion && shown($0) }
 }
 
 /// At most so many named in a web view: its page is yet to come, or a placeholder stands in its place.

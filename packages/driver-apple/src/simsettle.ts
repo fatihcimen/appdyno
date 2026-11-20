@@ -10,6 +10,7 @@ import {
   sameContent,
   sameLayout,
   stickingOut,
+  surrounded,
 } from './simtree.js';
 
 type Node = Tree['nodes'][number];
@@ -170,6 +171,9 @@ export async function settleAfter(on: SettleOn, action: ActParams, opts: ActOpti
   let alertGoneAt: number | undefined;
   const stuckBefore = stickingOut(seen, on.width);
   let slideSince: number | undefined;
+  // the last read that showed a popover's surround, the one before the tap or one of this settle's, as a read of the
+  // runner's may come after the tap's own and still show it
+  let surroundedOn = seen;
   // a row our own swipe threw runs as long as a banner does: only what no action of ours set moving is learnt of
   const byItself = on.rested && action.kind !== 'swipe' && action.kind !== 'gesture';
   let readAt = actionAt;
@@ -188,7 +192,8 @@ export async function settleAfter(on: SettleOn, action: ActParams, opts: ActOpti
         return { ...c, busy: true };
     }
     // a popover's item is answered once the popover has gone, and it is drawn on a while after its surround went
-    if (popoverClosing(seen, c.tree.nodes)) return { ...c, busy: true };
+    if (popoverClosing(surroundedOn, c.tree.nodes)) return { ...c, busy: true };
+    if (surrounded(c.tree.nodes)) surroundedOn = c.tree.nodes;
     // a push leaves the old page aside, inside the screen, until it ends: only a tap pushes
     // not what is known to cycle: a carousel's slides go over the side at every read
     const rest = on.cycling.rest(c.tree.nodes, now);
