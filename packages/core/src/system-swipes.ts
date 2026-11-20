@@ -41,3 +41,7 @@ export const swipePath = ({ x, from, to }: SystemSwipe, size: { w: number; h: nu
 /** The system's own views a person opens by name. */
 export const SYSTEM_VIEWS = ['control_center', 'notification_center', 'spotlight'] as const;
 export type SystemView = (typeof SYSTEM_VIEWS)[number];
+
+/** A watch's Digital Crown, as press_key names it: pressed, or turned to scroll up or down. */
+export const CROWN_WORDS = ['crown', 'crown_up', 'crown_down'] as const;
+export type CrownWord = (typeof CROWN_WORDS)[number];

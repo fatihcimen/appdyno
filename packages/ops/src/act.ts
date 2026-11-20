@@ -175,7 +175,7 @@ function pressKeyOp(
   return defineOp({
     name: 'press_key',
     title: 'Press key',
-    description: `Press a key or button: back, home, enter, delete, tab, escape, space, arrow_up/down/left/right, app_switch, volume_up/down, mute, siri, power, lock; a letter or digit, held keys first: command+a (Android: Ctrl). ${HIDE_KEYBOARD} closes the on-screen keyboard. control_center, notification_center, spotlight open those; home closes them. Words: type_text. Returns the screen after.`,
+    description: `Press a key or button: back, home, enter, delete, tab, escape, space, arrow_up/down/left/right, app_switch, volume_up/down, mute, siri, power, lock; a letter or digit, held keys first: command+a (Android: Ctrl). ${HIDE_KEYBOARD} closes the on-screen keyboard. control_center, notification_center, spotlight open those; home closes them. A watch: crown, crown_up/down. Words: type_text. Returns the screen after.`,
     input: z
       .object({
         ...KeyStep.omit({ action: true }).shape,

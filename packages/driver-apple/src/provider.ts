@@ -9,7 +9,8 @@ import { checkoutBehind, iosProducts } from './runner-build.js';
 import { fetchedFor } from './runner-fetch.js';
 import { DirectSim } from './simdirect.js';
 import { findPhoneSigning, phoneSigningFromEnv, readProfile } from './signing.js';
-import { Simctl, xcodeEnv, xcodeTools, type Simulator } from './simctl.js';
+import { isWatch, Simctl, xcodeEnv, xcodeTools, type Simulator } from './simctl.js';
+import { WatchSimulatorDevice } from './sim-watch.js';
 import { queryTraceFile } from './trace.js';
 import { listPhones } from './usbmux.js';
 import { PHONE_ID } from './phone-provider.js';
@@ -133,12 +134,15 @@ export function simulatorProvider(
         serial: d.udid,
         state: 'booted',
         ready: true,
-        model: `iOS simulator ${d.name}`,
+        model: `${d.runtime.includes('.watchOS-') ? 'watchOS' : 'iOS'} simulator ${d.name}`,
         name: d.name,
       })),
     handles: (serial) => SIMULATOR_ID.test(serial),
     virtual: new Simulators(new Simctl()),
-    open: (serial) => new IosSimulatorDevice(serial, undefined, undefined, opts),
+    open: (serial) =>
+      isWatch(serial)
+        ? new WatchSimulatorDevice(serial)
+        : new IosSimulatorDevice(serial, undefined, undefined, opts),
     doctor: async (serial) => [
       ...(await iosChecks()),
       ...(await booted()).map((s) => ({

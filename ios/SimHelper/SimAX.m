@@ -178,6 +178,8 @@ static NSDictionary *refuse(NSString *why) {
            @"refused": why};
 }
 
+#import "SimAXOver.h"
+
 // The main display's size in points, upright, as the simulator was started with it: a foldable's other display has
 // another, and the system's frame is then not this.
 static NSArray<NSNumber *> *mainSize(void) {
@@ -347,6 +349,7 @@ static void handle(NSData *line) {
         turnUntil(^{ return (BOOL)(gTouchesEnded >= touches); }, [q[@"within"] doubleValue] ?: kTouchReportS);
         a = @{@"ok": @YES};
       } else if ([q[@"op"] isEqual:@"hello"]) a = hello();
+      else if ([q[@"op"] isEqual:@"over"]) a = readOver(q);
       else if ([q[@"op"] isEqual:@"front"]) {
         NSString *front = [(id<AX>)[(id<AX>)gAXElement primaryApp] bundleId];
         a = front ? @{@"ok": @YES,

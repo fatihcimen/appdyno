@@ -19,7 +19,7 @@ import { applePress } from './mirror-press.js';
 import { ShownDisplay, simDisplays } from './sim-fold.js';
 import { Simctl, xcodeEnv } from './simctl.js';
 import { startSimAx, startSimHid, type HelperProcess } from './simhelper.js';
-import { usageOf } from './simtouch.js';
+import { crownRequest, usageOf } from './simtouch.js';
 
 const KEYBOARD = 7;
 const SHIFT = 0xe1;
@@ -231,7 +231,9 @@ export class SimulatorMirror implements Mirror {
       case 'button': {
         if (await applePress(e.name, (next) => this.input(next))) return;
         const key = KEY_USAGES[e.name as Key];
-        if (key) await this.call({ op: 'key', ...key });
+        // a watch's crown, pressed or turned
+        const crown = key ? { op: 'key', ...key } : crownRequest(e.name);
+        if (crown) await this.call(crown);
       }
     }
   }

@@ -22,7 +22,7 @@ import type { PassiveSource } from './passive.js';
 import type { LiveMetrics } from './mirror/live-metrics.js';
 import type { PlatformScreen } from './screen/port.js';
 import type { Need } from './mirror/need.js';
-import type { SystemView } from './system-swipes.js';
+import type { CrownWord, SystemView } from './system-swipes.js';
 import type { Mirror } from './mirror/port.js';
 import type { VirtualDevices } from './virtual.js';
 import type { AppManager, LaunchHolds } from './device-apps.js';
@@ -218,6 +218,8 @@ export type Device = {
   systemTree?(): Promise<Tree | undefined>;
   /** One of the system's own views, over what is on the screen. */
   openView(view: SystemView): Promise<void>;
+  /** A watch's Digital Crown pressed or turned a screen's worth: none where the device has no crown. */
+  crown?(word: CrownWord): Promise<void>;
   /** The pages of Settings this device opens by name, and no other. */
   readonly settingsPages: readonly SettingsPage[];
   /** Settings at a page or at an app's own; `row`: no link goes there, and this row of the page it opened does. */

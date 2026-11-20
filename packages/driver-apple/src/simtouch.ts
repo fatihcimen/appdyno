@@ -136,3 +136,24 @@ export function hidKey(key: string) {
   const typed = key.length === 1 ? usageOf(key) : undefined;
   return typed ? { page: 7, usage: typed.usage } : KEY_USAGES[key as Key];
 }
+
+/**
+ * A crown's step: one turn of 20 moved a watch list nothing, five moved it 139 to 200 of its 248 points (the list's own
+ * momentum), about a screen.
+ */
+const CROWN_STEP = { delta: 20, count: 5 };
+
+/**
+ * The input helper's request for a watch's crown, by a call's word or the window's control: the press is the Menu
+ * button's usage, as `home`'s; a turn down scrolls toward the list's end.
+ */
+export function crownRequest(word: string) {
+  const turn = word.replace('_', '').toLowerCase();
+  if (turn === 'crown') return { op: 'key', ...KEY_USAGES.home };
+  if (turn !== 'crownup' && turn !== 'crowndown') return undefined;
+  return {
+    op: 'crown',
+    count: CROWN_STEP.count,
+    delta: (turn === 'crownup' ? -1 : 1) * CROWN_STEP.delta,
+  };
+}

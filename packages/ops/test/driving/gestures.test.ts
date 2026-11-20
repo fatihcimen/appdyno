@@ -170,6 +170,33 @@ describe('gestures, keys, clipboard', () => {
       expect((await locked.call('press_key', { key })).error).toBe(true);
   });
 
+  it("presses and turns a watch's crown, and refuses it where there is none", async () => {
+    const turned: string[] = [];
+    const watch = Object.assign(new FakeDevice(), {
+      crown: (word: string) => {
+        turned.push(word);
+        return Promise.resolve();
+      },
+    });
+    const { call } = await connect(watch);
+    expect((await call('press_key', { key: 'crown_down', count: 2 })).text).toMatch(
+      /^turned the crown down 2 times/,
+    );
+    expect((await call('press_key', { key: 'Crown_Up' })).text).toMatch(/^turned the crown up/);
+    expect((await call('press_key', { key: 'crown' })).text).toMatch(/^pressed the crown/);
+    expect(turned).toEqual(['crown_down', 'crown_down', 'crown_up', 'crown']);
+    const phone = await connect(new FakeDevice());
+    expect((await phone.call('press_key', { key: 'crown_up' })).text).toMatch(
+      /^UNSUPPORTED: crown_up is a watch's: this device has no crown/,
+    );
+    // a turn stays in the app; the press leaves it, as home does
+    const locked = await connect(Object.assign(new FakeDevice(), { crown: watch.crown }), {
+      policy: { allowHome: false },
+    });
+    expect((await locked.call('press_key', { key: 'crown_down' })).error).toBe(false);
+    expect((await locked.call('press_key', { key: 'crown' })).text).toMatch(/^POLICY_DENIED/);
+  });
+
   it('opens Settings at a page or at an app, and takes one or the other', async () => {
     const d = new FakeDevice();
     const { call } = await connect(d);

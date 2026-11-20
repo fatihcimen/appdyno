@@ -124,6 +124,49 @@ static NSString *sendHinge(NSString *udid, double degrees) {
   return barrierOn(vendor, kVendorService, 2000) ? nil : @"dtuhidd did not answer after the hinge event";
 }
 
+@protocol LegacyHID
+- (instancetype)initWithDevice:(id)device error:(NSError **)error;
+- (void)sendWithMessage:(void *)message freeWhenDone:(BOOL)free completionQueue:(dispatch_queue_t)queue completion:(void (^)(NSError *))completion;
+@end
+
+// A watch's Digital Crown turned `count` times by `delta` each, by the call Simulator.app's crown makes: SimulatorKit's HID
+// client, of the Xcode in DEVELOPER_DIR, beside dtuhidd. A turn's distance is the list's own (momentum): 5 of
+// +20 moved a watch list 139 to 200 points.
+static NSString *sendCrown(NSString *udid, double delta, long count) {
+  static id<LegacyHID> client;
+  static void *(*crownMessage)(double);
+  if (!client) {
+    NSString *dir = NSProcessInfo.processInfo.environment[@"DEVELOPER_DIR"];
+    NSString *kit = [dir stringByAppendingPathComponent:@"../SharedFrameworks/SimulatorKit.framework/SimulatorKit"];
+    if (!dir.length || !dlopen(kit.stringByStandardizingPath.UTF8String, RTLD_NOW)) return @"SimulatorKit is missing";
+    crownMessage = dlsym(RTLD_DEFAULT, "IndigoHIDMessageForDigitalCrownEvent");
+    Class kind = objc_getClass("_TtC12SimulatorKit24SimDeviceLegacyHIDClient");
+    if (!crownMessage || !kind) return @"SimulatorKit has no crown";
+    NSError *error = nil;
+    id<Sim> context = [(id<Sim>)objc_getClass("SimServiceContext") sharedServiceContextForDeveloperDir:dir error:&error];
+    id device = [[context defaultDeviceSetWithError:&error] devicesByUDID][[[NSUUID alloc] initWithUUIDString:udid]];
+    client = device ? [(id<LegacyHID>)[kind alloc] initWithDevice:device error:&error] : nil;
+    if (!client) return error.localizedDescription ?: @"no HID client for the crown";
+  }
+  dispatch_queue_t queue = dispatch_get_global_queue(QOS_CLASS_USER_INTERACTIVE, 0);
+  for (long i = 0; i < count; i++) {
+    dispatch_semaphore_t done = dispatch_semaphore_create(0);
+    __block NSError *failed = nil;
+    [client sendWithMessage:crownMessage(delta)
+               freeWhenDone:YES
+            completionQueue:queue
+                 completion:^(NSError *e) {
+                   failed = e;
+                   dispatch_semaphore_signal(done);
+                 }];
+    if (dispatch_semaphore_wait(done, dispatch_time(DISPATCH_TIME_NOW, 2 * NSEC_PER_SEC))) return @"the crown's turn went unanswered";
+    if (failed) return failed.localizedDescription;
+    // a person's turn comes in steps a frame apart
+    usleep(16000);
+  }
+  return nil;
+}
+
 // What is down now, let go of when the helper ends, however it ends (its stdin closed, or a SIGTERM in the middle of a
 // request): a daemon that kept a key or a finger down for a client gone would hold it for the next. Nothing is sent
 // once that is done.
@@ -238,6 +281,7 @@ int main(int argc, char **argv) {
         if ([op isEqual:@"ping"]) error = barrier([q[@"timeoutMs"] longLongValue] ?: 4000) ? nil : @"dtuhidd did not answer";
         else if ([op isEqual:@"touch"]) error = sendTouches(q[@"events"], [q[@"target"] unsignedLongLongValue], [q[@"quick"] boolValue]);
         else if ([op isEqual:@"hinge"]) error = sendHinge(udid, [q[@"degrees"] doubleValue]);
+        else if ([op isEqual:@"crown"]) error = sendCrown(udid, [q[@"delta"] doubleValue], [q[@"count"] longValue] ?: 1);
         else if ([op isEqual:@"keyState"]) sendKeyState([q[@"page"] unsignedLongLongValue], [q[@"usage"] unsignedLongLongValue], [q[@"state"] unsignedLongLongValue]);
         else if ([op isEqual:@"key"]) error = sendKey([q[@"page"] unsignedLongLongValue], [q[@"usage"] unsignedLongLongValue], q[@"modifiers"]);
         else error = @"unknown request";

@@ -1,4 +1,4 @@
-import { must, SYSTEM_VIEWS, type SystemView } from '@appdyno/core';
+import { CROWN_WORDS, must, SYSTEM_VIEWS, type SystemView } from '@appdyno/core';
 import { KEYS, MODIFIERS, type Key, type Modifier } from '@appdyno/protocol';
 import { z } from 'zod';
 import { BUTTONS } from './keys.js';
@@ -83,8 +83,11 @@ export function keyPress(words: string): { key: string; modifiers: Modifier[] } 
 }
 
 // a check, not an enum: 36 more words would cost the catalog more than the names in the description
-/** Whether these words name a key, or a view of the system a key opens. */
-export const isKey = (k: string) => !!keyPress(k) || !!viewNamed(k.toLowerCase());
+/** Whether these words name a key, a view of the system a key opens, or a watch's crown. */
+export const isKey = (k: string) =>
+  !!keyPress(k) ||
+  !!viewNamed(k.toLowerCase()) ||
+  (CROWN_WORDS as readonly string[]).includes(k.toLowerCase());
 
 /** What a key is, said to a caller that gave none. */
 export const A_KEY = `a key: ${Object.keys(WIRE_KEY).join(', ')}, or a small letter or digit, held keys first: command+a`;

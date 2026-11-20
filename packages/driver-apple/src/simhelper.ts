@@ -1,20 +1,24 @@
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
 import { existsSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { assertUdid, xcodeEnv } from './simctl.js';
+import { assertUdid, isWatch, xcodeEnv } from './simctl.js';
 import { jsonLines, nativeBinary, nativeFile } from '@appdyno/core';
 
-const IN_A_SIMULATOR = [
+const inside = (sdk: string, oldest: string) => [
   '--sdk',
-  'iphonesimulator',
+  sdk,
   'clang',
   '-fobjc-arc',
   '-arch',
   'arm64',
-  '-mios-simulator-version-min=17.0',
+  oldest,
   '-framework',
   'Foundation',
 ];
+
+const IN_A_SIMULATOR = inside('iphonesimulator', '-mios-simulator-version-min=17.0');
+/** A watch simulator runs its own platform's binaries. */
+const IN_A_WATCH = inside('watchsimulator', '-mwatchos-simulator-version-min=10.0');
 
 const SDK_FLAGS = {
   // SimHID, SimPresents and SimEnergy run on the Mac, SimAX, SimOpen and SimAccess inside the simulator
@@ -22,6 +26,7 @@ const SDK_FLAGS = {
   SimPresents: ['clang', '-fobjc-arc', '-framework', 'Foundation'],
   SimEnergy: ['clang'],
   SimAX: [...IN_A_SIMULATOR, '-framework', 'CoreGraphics'],
+  SimAXWatch: [...IN_A_WATCH, '-framework', 'CoreGraphics'],
   SimOpen: IN_A_SIMULATOR,
   SimAccess: IN_A_SIMULATOR,
   // libraries, injected into a simulator app when it is launched
@@ -56,16 +61,20 @@ const SDK_FLAGS = {
   ViewProbe: [...IN_A_SIMULATOR, '-dynamiclib', '-framework', 'UIKit'],
 };
 
+/** A helper built from another's source, for another platform. */
+const SOURCE_OF: Partial<Record<keyof typeof SDK_FLAGS, string>> = { SimAXWatch: 'SimAX' };
+
 /** The helper's binary, compiled once per source (a Mac without Xcode's tools has no simulator either). */
 export async function helperBinary(name: keyof typeof SDK_FLAGS): Promise<string> {
-  const source = nativeFile('ios', `SimHelper/${name}.m`);
+  const own = SOURCE_OF[name] ?? name;
+  const source = nativeFile('ios', `SimHelper/${own}.m`);
   // what SimOpen may do, in the section a simulator reads
   const allowed = source.replace(/\.m$/, '.plist');
   const linked = existsSync(allowed);
   // what a helper reads into itself, where it is too long for one file: each header named after it
   const folder = dirname(source);
   const parts = readdirSync(folder)
-    .filter((f) => f.startsWith(name) && f.endsWith('.h'))
+    .filter((f) => f.startsWith(own) && f.endsWith('.h'))
     .map((f) => join(folder, f));
   const headers = [...(linked ? [allowed] : []), ...parts];
   return nativeBinary({
@@ -158,6 +167,11 @@ export class HelperProcess {
 export const startSimHid = async (udid: string) =>
   new HelperProcess(await helperBinary('SimHID'), [assertUdid(udid)]);
 
-/** The helper that reads a simulator's screen from inside it. */
+/** The helper that reads a simulator's screen from inside it, built for a watch's own platform where it is one. */
 export const startSimAx = async (udid: string) =>
-  new HelperProcess('xcrun', ['simctl', 'spawn', assertUdid(udid), await helperBinary('SimAX')]);
+  new HelperProcess('xcrun', [
+    'simctl',
+    'spawn',
+    assertUdid(udid),
+    await helperBinary(isWatch(udid) ? 'SimAXWatch' : 'SimAX'),
+  ]);

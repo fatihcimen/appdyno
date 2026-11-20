@@ -14,7 +14,11 @@ const DEVICES = () => join(homedir(), 'Library/Developer/CoreSimulator/Devices')
 const gb = (bytes: number) => `${(bytes / 2 ** 30).toFixed(1)} GB`;
 
 /** Kinds of simulator this Mac may have that nothing here drives. */
-const NOT_DRIVEN = /Apple-(Watch|TV|Vision)/;
+const NOT_DRIVEN = /Apple-(TV|Vision)/;
+
+/** The systems and the families of model that are driven. */
+const SYSTEMS = new Set(['iOS', 'watchOS']);
+const FAMILIES = new Set(['iPhone', 'iPad', 'Apple Watch']);
 
 /** Where no runtime can make a simulator, and what to do. */
 export const NO_RUNTIME = {
@@ -67,7 +71,7 @@ export class Simulators implements VirtualDevices {
         supportedDeviceTypes?: { identifier: string }[];
       }[];
     };
-    const ios = runtimes.filter((r) => r.platform === 'iOS');
+    const ios = runtimes.filter((r) => SYSTEMS.has(r.platform ?? ''));
     const systems = ios
       .filter((r) => r.isAvailable !== false)
       .map((r) => ({
@@ -85,7 +89,7 @@ export class Simulators implements VirtualDevices {
       );
     return {
       models: devicetypes
-        .filter((t) => t.productFamily === 'iPhone' || t.productFamily === 'iPad')
+        .filter((t) => FAMILIES.has(t.productFamily ?? ''))
         .map((t) => ({ id: t.identifier, name: t.name })),
       systems,
     };

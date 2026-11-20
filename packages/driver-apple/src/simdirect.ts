@@ -176,7 +176,7 @@ export class DirectSim {
     this.rotated = rotation !== 0;
   }
 
-  private async helperAx() {
+  protected async helperAx() {
     this.ax ??= this.start.ax(this.udid).catch((e: unknown) => {
       const why = (e instanceof Error ? e.message : String(e)).slice(0, 120);
       this.turnReadOff(`the read helper did not start: ${why}`);
@@ -320,15 +320,8 @@ export class DirectSim {
    */
   async send(action: ActParams): Promise<boolean> {
     if (this.inputOff || !this.screen) return false;
-    this.hid ??= this.start.hid(this.udid);
-    const hid = await this.hid.catch((e: unknown) => {
-      const why = (e instanceof Error ? e.message : String(e)).slice(0, 120);
-      this.inputOff = `the input helper did not start: ${why}`;
-      return undefined;
-    });
+    const hid = await this.inputHelper();
     if (!hid) return false;
-    await this.asked(hid);
-    if (this.inputOff) return false;
     const key = action.kind === 'key' ? hidKey(action.key) : undefined;
     const held = action.kind === 'key' ? action.modifiers?.map((m) => HID_MODIFIERS[m]) : undefined;
     const turns = key ? 0 : await this.turns();
@@ -364,6 +357,18 @@ export class DirectSim {
     if (events && this.reporting)
       this.touchesDue = (this.touchesEnded ?? 0) + (action.kind === 'tap' ? 2 : 1);
     return true;
+  }
+
+  /** The input helper, up and answering its first ask; undefined, with why in `inputOff`, where it is not. */
+  protected async inputHelper() {
+    this.hid ??= this.start.hid(this.udid);
+    const hid = await this.hid.catch((e: unknown) => {
+      const why = (e instanceof Error ? e.message : String(e)).slice(0, 120);
+      this.inputOff = `the input helper did not start: ${why}`;
+      return undefined;
+    });
+    if (hid) await this.asked(hid);
+    return this.inputOff ? undefined : hid;
   }
 
   /** A touch the app never reported: the runner takes over the input from now on. */

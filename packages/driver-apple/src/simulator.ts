@@ -59,7 +59,7 @@ const LEAVING_MS = 2_000;
 export class IosSimulatorDevice extends IosDevice {
   readonly virtual = true;
   readonly direct: DirectSim;
-  private readonly reads: HelperReads;
+  protected readonly reads: HelperReads;
   private readonly acts: HelperActs;
 
   /** Its processes run on this Mac's kernel and read this clock, and a time needs no runner brought up for it. */
@@ -71,8 +71,8 @@ export class IosSimulatorDevice extends IosDevice {
     serial: string,
     private readonly simctl: Simctl = new Simctl(),
     direct?: DirectSim,
-    /** `behind: false`: the runner starts only for what needs it, as a command that ends with its answer would wait for it */
-    private readonly opts: { behind?: boolean } = {},
+    /** `behind: false`: the runner starts only for what needs it, as a command that ends with its answer would wait for it; `watch`: no web view, no probe */
+    private readonly opts: { behind?: boolean; watch?: boolean } = {},
   ) {
     super(serial, simulatorOps(serial, simctl), new IosRunnerLauncher(serial));
     this.direct = direct ?? new DirectSim(serial);
@@ -90,8 +90,8 @@ export class IosSimulatorDevice extends IosDevice {
     );
     this.recorder = simulatorRecorder(serial);
     this.mirror = new SimulatorMirror(serial, simctl);
-    this.network = new SimulatorNetwork(simctl, serial, this.holds);
-    this.web = new SimulatorWeb(simctl, serial);
+    this.network = new SimulatorNetwork(simctl, serial, this.holds, opts.watch);
+    this.web = opts.watch ? undefined : new SimulatorWeb(simctl, serial);
     this.lock = new SimulatorLock(simctl, serial);
     this.life = new SimulatorLifecycle(simctl, serial, this);
     this.reads = new HelperReads({
@@ -125,7 +125,7 @@ export class IosSimulatorDevice extends IosDevice {
   readonly mirror: SimulatorMirror;
   readonly holds: HeldLaunches;
   readonly network: SimulatorNetwork;
-  readonly web: SimulatorWeb;
+  readonly web: SimulatorWeb | undefined;
   readonly apps: SimulatorApps;
   readonly settings: SimulatorSettings;
   readonly events: SimulatorEvents;
@@ -234,7 +234,7 @@ export class IosSimulatorDevice extends IosDevice {
   }
 
   /** A read for one in the queue: the helper's, else the runner's (a system alert, a web page). */
-  private async readNow(final = true): Promise<Capture> {
+  protected async readNow(final = true): Promise<Capture> {
     const d = await this.reads.read(final);
     if (d) return d;
     const tree = (await this.callNow('tree.get', {}, TIMEOUTS.read)).result;
@@ -431,7 +431,7 @@ export class IosSimulatorDevice extends IosDevice {
   override close() {
     this.direct.close(this.runnerUp);
     void this.mirror.close();
-    this.web.close();
+    this.web?.close();
     super.close();
   }
 

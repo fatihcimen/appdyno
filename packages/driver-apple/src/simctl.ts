@@ -1,5 +1,7 @@
 import { spawn } from 'node:child_process';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { join } from 'node:path';
 import { sleep, run, callSignal, cancelled, must, type LaunchOptions } from '@appdyno/core';
 import { DeviceError } from '@appdyno/protocol';
 import { refuseWhereSynced } from './sim-clipboard.js';
@@ -29,6 +31,16 @@ export const assertUdid = (u: string) => {
   if (!UDID.test(u)) throw new DeviceError('INVALID_ARGUMENT', `not a simulator id: ${u}`);
   return u;
 };
+
+/** Whether a simulator is an Apple Watch, by its own file: it runs watchOS's runtime. */
+export function isWatch(udid: string) {
+  const folder = join(homedir(), 'Library/Developer/CoreSimulator/Devices', assertUdid(udid));
+  try {
+    return readFileSync(join(folder, 'device.plist'), 'utf8').includes('SimRuntime.watchOS-');
+  } catch {
+    return false;
+  }
+}
 
 const BUNDLE = /^[A-Za-z0-9][A-Za-z0-9-]*(\.[A-Za-z0-9-]+)+$/;
 export const assertBundle = (b: string) => {
@@ -90,15 +102,10 @@ type Runtime = {
   supportedDeviceTypes?: { name: string }[];
 };
 
-/** Of the runtimes that take this model, the newest iOS: not each runs every model of its time. */
+/** Of the runtimes that take this model, the newest, iOS's or a watch's: not each runs every model of its time. */
 export const newestRuntimeOf = (runtimes: Runtime[], model: string) =>
   runtimes
-    .filter(
-      (r) =>
-        r.isAvailable !== false &&
-        r.platform !== 'watchOS' &&
-        r.supportedDeviceTypes?.some((t) => t.name === model),
-    )
+    .filter((r) => r.isAvailable !== false && r.supportedDeviceTypes?.some((t) => t.name === model))
     .toSorted((a, b) => a.version.localeCompare(b.version, undefined, { numeric: true }))
     .at(-1);
 

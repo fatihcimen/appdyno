@@ -166,11 +166,11 @@ More: [Performance](perf.md), and the guide [Measuring performance](../guides/pe
 
 ## Listing only some tools
 
-A client reads the whole list of tools in every session. A server started with `--toolsets`, or with `APPDYNO_TOOLSETS` in its environment, lists only the groups it names, with a comma between them, as `appdyno mcp --toolsets core,network,perf`. Left out, it lists every tool. A word that names no group is refused, and the server does not start. The sizes are characters of the list a client is sent; the whole list is 28,288.
+A client reads the whole list of tools in every session. A server started with `--toolsets`, or with `APPDYNO_TOOLSETS` in its environment, lists only the groups it names, with a comma between them, as `appdyno mcp --toolsets core,network,perf`. Left out, it lists every tool. A word that names no group is refused, and the server does not start. The sizes are characters of the list a client is sent; the whole list is 28,319.
 
 | group      | tools                                                                                                                                                                                           | size   |
 | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
-| `core`     | `list_devices`, `use_device`, `read_screen`, `take_screenshot`, `check_element`, `tap_screen`, `swipe_screen`, `type_text`, `press_key`, `run_steps`, `answer_alert`, `launch_app`, `open_link` | 10,544 |
+| `core`     | `list_devices`, `use_device`, `read_screen`, `take_screenshot`, `check_element`, `tap_screen`, `swipe_screen`, `type_text`, `press_key`, `run_steps`, `answer_alert`, `launch_app`, `open_link` | 10,575 |
 | `device`   | `manage_simulator`, `set_device`, `ask_person`, `show_mirror`                                                                                                                                   | 3,523  |
 | `apps`     | `manage_app`, `transfer_files`, `send_push`, `inspect_app`                                                                                                                                      | 3,753  |
 | `evidence` | `read_logs`, `check_screen`, `record_session`, `run_flow`                                                                                                                                       | 4,520  |
@@ -362,7 +362,7 @@ A selector goes in `selector` in every tool and step that takes one, `read_scree
 ### What each tool holds
 
 - `tap_screen` holds a double tap, as `count: 2`, and a long press, as `holdMs`; `swipe_screen` holds a drag, as `to`, a pinch, as `scale`, and free paths, as `pointers`, one way a call: two are refused. A swipe's `direction` is the way the content moves, `up` moving it up, and `until` swipes up to `maxSwipes` times, 10 unless given.
-- `press_key` holds the buttons (`back`, `home`, `app_switch`, `volume_up`, `volume_down`, `mute`, `siri`, `power`, `lock`), a keyboard's keys (`enter`, `delete`, `tab`, `escape`, `space`, the arrows `arrow_up`, `arrow_down`, `arrow_left` and `arrow_right`, and a letter or digit with the keys held first, as `command+a`, where `command` is Ctrl on Android), and `control_center`, `notification_center` and `spotlight`, which `home` closes. A key's name is read whatever its case, and `return` is `enter`, `esc` `escape` and `backspace` `delete`; a letter is a small one, as a capital would be a shift too. `count` presses it again, up to 100 times, and `type_text` takes `replace`, for its text in place of the field's, and `submit`, for an `enter` after it.
+- `press_key` holds the buttons (`back`, `home`, `app_switch`, `volume_up`, `volume_down`, `mute`, `siri`, `power`, `lock`), a keyboard's keys (`enter`, `delete`, `tab`, `escape`, `space`, the arrows `arrow_up`, `arrow_down`, `arrow_left` and `arrow_right`, and a letter or digit with the keys held first, as `command+a`, where `command` is Ctrl on Android), and `control_center`, `notification_center` and `spotlight`, which `home` closes; on a watch, `crown`, `crown_up` and `crown_down` (see [An Apple Watch simulator](#an-apple-watch-simulator)). A key's name is read whatever its case, and `return` is `enter`, `esc` `escape` and `backspace` `delete`; a letter is a small one, as a capital would be a shift too. `count` presses it again, up to 100 times, and `type_text` takes `replace`, for its text in place of the field's, and `submit`, for an `enter` after it.
 - `manage_app` holds `list`, `state`, `install`, `uninstall`, `clear`, `grant`, `revoke`, `stop` and `build_and_run` from a project on this Mac: an Xcode project with `scheme` and `configuration`, or a Gradle folder with `scheme` as its module and `configuration` as its variant. `install` takes one file as `path`, or as `files` an Android app's APK with its `.dm` files or split APKs.
 - `transfer_files` holds `pull`, an app's data into a new or empty folder, `push` from one, which stops the app and takes away what the folder does not hold, and `media`.
 - `set_device` holds `orientation`, `location`, `clipboard`, `dark_mode`, `text_size`, `reduce_motion`, `increase_contrast`, `reduce_transparency`, `animations`, `locale`, `network`, `thermal`, `proxy`, `certificate`, `battery`, `airplane`, `wifi`, `mobile_data`, `fold`, `voiceover` and `color_filter`; the one-shot `biometric`, `call`, `sms`, `keychain`, `memory_warning` and `shake`; and `restore`, which puts back what was changed. `dark_mode` reads as it is set, `on` or `off`, on both platforms. `orientation` reads as the device stands, or only tall or wide where it does not say which way, as an iPhone; `location` reads the place this tool fixed, as a device does not tell its own. `call` takes a phone number, and `end` with the number hangs up; `sms` takes the text, from the number in `title`, 5551234 unless given.
@@ -508,6 +508,18 @@ What a platform cannot do is refused with the reason (`UNSUPPORTED`):
 | app ended in the background          | `am kill`                                          | SIGKILL of its process                                                                               | `devicectl` (not yet run on a phone)         |
 
 An Android app that targets API 37 reaches this Mac, at `10.0.2.2` from an emulator, or the local network only with the `ACCESS_LOCAL_NETWORK` permission: without it, its requests hang, and `measure_performance snapshot` and `capture_network` count 0 bytes.
+
+### An Apple Watch simulator
+
+A watch simulator is driven by the simulator's helpers alone: XCTest's runner is not built for watchOS here, and what needs it is refused `UNSUPPORTED`, `a watch simulator has no runner, and this needs one`. `list_devices` names it a `watchOS simulator`, `manage_simulator` `create` takes a watch's model, as `Apple Watch Series 11 (46mm)`, and its live window has the crown's three buttons. On a watch:
+
+- `read_screen` reads the app, and what the system draws over it: its alert, which `answer_alert` reads and answers, and its keyboard;
+- `tap_screen` and `swipe_screen` touch it; `press_key` `crown`, as `home`, presses the Digital Crown, and `crown_up` and `crown_down` turn it about a screen's worth, `count` times: how far a turn scrolls is the list's own, so a read after it says where it stopped;
+- `type_text` touches the field, then each key of the watch's keyboard, which another process draws: letters, digits and spaces, the shift and the digits' plane as the keyboard shows them, then Done; a key a hardware keyboard sends does not reach a watch's text input, and a character the keyboard has no key for is refused by name;
+- `take_screenshot` and `record_session` `kind: video` take the simulator's own picture;
+- refused by name: `open_link`, a web view, `set_device` `orientation`, `capture_network` `via: probe`, `read_screen` `views`, and every key of `press_key` but `home` and the crown's; a fold is refused as on any simulator with one display.
+
+A real Apple Watch is not driven.
 
 ### On a Linux host
 

@@ -33,10 +33,17 @@ const simulators = (said: string[] = []) =>
             deviceType: `${TYPE}iPhone-Duo`,
           },
           {
+            udid: 'E',
+            name: 'A television',
+            state: 'Shutdown',
+            runtime: 'com.apple.CoreSimulator.SimRuntime.tvOS-27-2',
+            deviceType: `${TYPE}Apple-TV-4K-3rd-generation-4K`,
+          },
+          {
             udid: 'B',
             name: 'A watch',
             state: 'Shutdown',
-            runtime: RUNTIME,
+            runtime: 'com.apple.CoreSimulator.SimRuntime.watchOS-27-2',
             deviceType: `${TYPE}Apple-Watch-Series-12-46mm`,
           },
         ]),
@@ -59,6 +66,12 @@ describe("a Mac's simulators", () => {
       { id: 'A', name: 'Mine (iOS 27.2)', state: 'running', serial: 'A', model: 'iPhone 17 Pro' },
       { id: 'C', name: 'Tablet (iOS 27.2)', state: 'stopped', model: 'iPad Pro 11-inch (M5)' },
       { id: 'D', name: 'Folds (iOS 27.2)', state: 'stopped', model: 'iPhone Duo' },
+      {
+        id: 'B',
+        name: 'A watch (watchOS 27.2)',
+        state: 'stopped',
+        model: 'Apple Watch Series 12 46mm',
+      },
     ]);
   });
 

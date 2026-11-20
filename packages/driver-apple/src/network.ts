@@ -34,6 +34,10 @@ export async function macProxy(): Promise<string> {
     : 'none';
 }
 
+/** Why a watch takes no probe: it is built for iOS, and the app for watchOS. */
+const WATCH_PROBE =
+  "a watch simulator's app takes no probe, which is built for iOS: capture by proxy";
+
 /**
  * An app on a simulator with the probe in it (`ios/SimHelper/NetProbe.m`), which logs to a file here; held in each launch
  * this tool makes of it while the capture runs.
@@ -43,20 +47,24 @@ export class SimulatorNetwork implements NetworkSource {
     private readonly simctl: Simctl,
     private readonly udid: string,
     private readonly holds = new HeldLaunches(udid),
+    private readonly watch = false,
   ) {}
 
   paths(): Promise<NetworkPath[]> {
     return Promise.resolve([
-      {
-        via: 'probe',
-        sees: "the URLSession requests of the app, restarted with the probe: method, URL, status, time, size; headers and text bodies with bodies; with mock its rules answer, fail, delay or send elsewhere what they take, and throttle slows them; a stream of server-sent events by each event as it comes, and a WebSocket task by the messages the app sends and receives on it, which rules and throttle do not reach. Not background sessions, WKWebView or Network.framework: read says how many of these the app made. While it is in, the app's own check of a server's certificate (pinning) and its answers to a login or client-certificate challenge are not asked: a server the app would refuse is let through, and one that asks the app for a certificate fails",
-      },
+      this.watch
+        ? { via: 'probe', refused: WATCH_PROBE }
+        : {
+            via: 'probe',
+            sees: "the URLSession requests of the app, restarted with the probe: method, URL, status, time, size; headers and text bodies with bodies; with mock its rules answer, fail, delay or send elsewhere what they take, and throttle slows them; a stream of server-sent events by each event as it comes, and a WebSocket task by the messages the app sends and receives on it, which rules and throttle do not reach. Not background sessions, WKWebView or Network.framework: read says how many of these the app made. While it is in, the app's own check of a server's certificate (pinning) and its answers to a login or client-certificate challenge are not asked: a server the app would refuse is let through, and one that asks the app for a certificate fails",
+          },
       { via: 'packets', refused: 'a simulator has no packet trace of its own' },
       { via: 'bytes', refused: "a simulator's traffic is the Mac's: no count per app" },
     ]);
   }
 
   async start(via: NetworkVia, app: string | undefined, bodies = false): Promise<NetworkHandle> {
+    if (this.watch) throw new DeviceError('UNSUPPORTED', WATCH_PROBE);
     if (via !== 'probe')
       throw new DeviceError(
         'UNSUPPORTED',

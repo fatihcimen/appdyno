@@ -136,8 +136,13 @@ export const ALERT_WORDS: AlertWords = {
   deny: /^(don[’']t allow|ask app not to track)$/,
 };
 
+/** What draws a system alert over an app: the home screen app, and on a watch Carousel. */
+const ALERTS_OF = new Set([HOME_SCREEN_APP, 'com.apple.Carousel']);
+/** What may draw over the app: those, and a watch's keyboard. */
+const OVER_APPS = new Set([...ALERTS_OF, 'com.apple.QuickboardViewService']);
+
 const alertRoot = (elements: UiElement[]) =>
-  elements.findIndex((e) => /alert$/i.test(e.type) && e.pkg === HOME_SCREEN_APP);
+  elements.findIndex((e) => /alert$/i.test(e.type) && ALERTS_OF.has(e.pkg ?? ''));
 
 const insideOf = (elements: UiElement[], root: number) =>
   elements.filter((e) => {
@@ -171,11 +176,11 @@ export const iosScreen: PlatformScreen = {
 
   /**
    * The home screen app's alert or sheet over the app, as a call's prompt may be, and no other of its windows; a keyboard
-   * and a share sheet are the app's.
+   * and a share sheet are the app's. On a watch the system's alert, and its keyboard, a process of its own.
    */
   overApp: (tree, i) =>
-    tree.windows[i]?.pkg === HOME_SCREEN_APP &&
-    tree.nodes.some((n) => n.w === i && n.p < 0 && /(alert|sheet)$/i.test(n.c)),
+    OVER_APPS.has(tree.windows[i]?.pkg ?? '') &&
+    tree.nodes.some((n) => n.w === i && n.p < 0 && /(alert|sheet|keyboard)$/i.test(n.c)),
 
   /**
    * A button of an Alert of the home screen app, by `words`, else by its place: of two buttons deny is

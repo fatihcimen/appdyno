@@ -14,16 +14,10 @@ import type { ServerContext } from './context.js';
 import type { Session } from './session.js';
 import { STALE_HINT, ToolError } from './tool.js';
 import { backFromAlert } from './noticed.js';
-import { byPerson, type Policy } from './policy.js';
+import type { Policy } from './policy.js';
 import { LEAVES_APP, NEEDS_NO_LOOK, NOTHING_TO_READ, readBack, SHORTCUT_LEAVES } from './keys.js';
-import {
-  LONG_PRESS_MS,
-  LOOKS_ONLY,
-  Step,
-  keyPress,
-  showSelector,
-  viewNamed,
-} from './step-schemas.js';
+import { mayLeave, pressOther } from './press-other.js';
+import { LONG_PRESS_MS, LOOKS_ONLY, Step, keyPress, showSelector } from './step-schemas.js';
 import { scrollingFor } from './scroll.js';
 import { typingAsIs } from './settings.js';
 import { checksFor, selectorOf } from './checks.js';
@@ -162,31 +156,13 @@ async function pressKey(
   st: Extract<Step, { action: 'press_key' }>,
   opts: ActOptions,
 ): Promise<Done> {
-  const view = viewNamed(st.key);
-  if (view) {
-    if (!policy.allowHome)
-      throw new ToolError(
-        `${st.key} is off on this server: the app may not be left`,
-        'POLICY_DENIED',
-        byPerson('by starting it without --no-home'),
-      );
-    s.leftTheApp();
-    await s.device.openView(view);
-    const { screen } = await settleRead(s);
-    // what the answer compares with is what was on the screen before, not this read
-    s.acted();
-    return { r: treeIfAsked(opts, screen), done: `opened ${view}` };
-  }
+  const other = await pressOther(policy, settleRead, s, st);
+  if (other) return { r: treeIfAsked(opts, other.screen), done: other.done };
   const { key, modifiers } = must(keyPress(st.key), `the key ${st.key}`);
-  const leaves = LEAVES_APP.has(key) || (modifiers.length > 0 && SHORTCUT_LEAVES.has(key));
-  if (leaves && !policy.allowHome)
-    throw new ToolError(
-      `${st.key} is off on this server: the app may not be left`,
-      'POLICY_DENIED',
-      byPerson('by starting it without --no-home'),
-    );
+  if (LEAVES_APP.has(key) || (modifiers.length > 0 && SHORTCUT_LEAVES.has(key)))
+    mayLeave(policy, s, st.key);
   // a back that leaves the app is the person's leaving too; one that stays is undone by the app in front again
-  if (leaves || key === 'back') s.leftTheApp();
+  else if (key === 'back') s.leftTheApp();
   const dark = NOTHING_TO_READ.has(key);
   const quiet = { settle: false, read: 'none' } as const;
   const count = st.count ?? 1;

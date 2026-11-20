@@ -146,9 +146,16 @@ describe('a simulator mirror', () => {
     await mirror.input({ kind: 'key', page: 7, usage: 0x28, state: 1 });
     await mirror.input({ kind: 'button', name: 'home' });
     await mirror.input({ kind: 'button', name: 'no-such-button' });
+    // a watch's crown: its press is home's, a turn the helper's own
+    await mirror.input({ kind: 'button', name: 'crown' });
+    await mirror.input({ kind: 'button', name: 'crownUp' });
+    await mirror.input({ kind: 'button', name: 'crownDown' });
     expect(calls.slice(1)).toEqual([
       { op: 'keyState', page: 7, usage: 0x28, state: 1 },
       { op: 'key', page: 12, usage: 0x40 },
+      { op: 'key', page: 12, usage: 0x40 },
+      { op: 'crown', delta: -20, count: 5 },
+      { op: 'crown', delta: 20, count: 5 },
     ]);
   });
 
