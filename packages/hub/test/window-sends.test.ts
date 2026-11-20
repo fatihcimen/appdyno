@@ -333,10 +333,15 @@ describe('what a window sends to its device', () => {
       return { asked, off };
     };
     const cleared = (device: FakeDevice) => device.calls.some((c) => c.name === 'clearData');
-    /** What the replay's record says it failed on: a run the person said no to is a failed one. */
-    const refusal = (answer: { text: string }) => {
-      expect(answer.text).toBe('FAIL');
-      return readRun(join(state, 'replay')).cases[0]?.attempts.at(-1)?.failure?.message;
+    /** What the step says, and what its run kept: a run the person said no to stops the step, refused. */
+    const refusal = (answer: { ok: boolean; text: string }) => {
+      expect(answer).toMatchObject({
+        ok: false,
+        text: expect.stringMatching(/got no yes/) as unknown,
+      });
+      const failure = readRun(join(state, 'replay')).cases[0]?.attempts.at(-1)?.failure;
+      expect(failure?.code).toBe('PERMISSION_REQUIRED');
+      return failure?.message;
     };
 
     it('asks the person in the window what it would lose, and does it on their yes alone', async () => {

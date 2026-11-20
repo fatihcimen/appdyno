@@ -53,7 +53,7 @@ const done = (s: PathState | undefined) =>
   Object.fromEntries((s ? ticks(s) : []).map((t) => [t.id, t.done]));
 
 /** A run's record of one case, as `run_flow test` leaves it in its folder. */
-const run = (folder: string, began: Date, failedAt?: number) =>
+const run = (folder: string, began: Date, failedAt?: number, code?: string) =>
   file(
     `${folder}/run.json`,
     JSON.stringify({
@@ -81,7 +81,9 @@ const run = (folder: string, began: Date, failedAt?: number) =>
               outcome: failedAt ? 'failed' : 'passed',
               ms: 1,
               evidence: {},
-              ...(failedAt && { failure: { message: 'no element', detail: '', n: failedAt } }),
+              ...(failedAt && {
+                failure: { message: 'no element', detail: '', n: failedAt, ...(code && { code }) },
+              }),
             },
           ],
           rerun: 'appdyno test repro.flow',
@@ -206,6 +208,15 @@ describe('reproducing a bug, step by step from what is there', () => {
     expect(failed && ticks(failed).find((t) => t.id === 'replay')?.said).toBe(
       'reproduced on replay: it failed, at step 2',
     );
+  });
+
+  it('takes a run the person said no to for no replay, which reproduced nothing', async () => {
+    await open('reproduce_bug');
+    file('repro.flow', 'app com.example\nfresh clear\nlaunch\n', 10_000);
+    run('replay', new Date(), 1, 'PERMISSION_REQUIRED');
+    const s = must(await pathState(SERIAL), 'the goal');
+    expect(done(s).replay).toBe(false);
+    expect(ticks(s).find((t) => t.id === 'replay')?.said).toBeUndefined();
   });
 
   it('says a replay that passed while the flight recorder kept a page, as an app that died after its last step', async () => {

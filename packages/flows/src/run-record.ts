@@ -165,6 +165,10 @@ export type RunRecord = z.infer<typeof RunRecord>;
 
 const FLAKY_FAILS = 'failed by --fail-on-flaky';
 
+/** A run whose file was refused what it would do, as a person's no to a fresh clear: it ran nothing it was there for. */
+export const refusedRun = (r: RunRecord) =>
+  r.cases.some((c) => c.attempts.at(-1)?.failure?.code === 'PERMISSION_REQUIRED');
+
 /** A measured file a busy host kept from running: what the gate could not decide, and no failure of the file's. */
 export const unmeasured = (c: RunCase) =>
   c.outcome === 'not_run' && c.measured?.outcome === 'inconclusive';

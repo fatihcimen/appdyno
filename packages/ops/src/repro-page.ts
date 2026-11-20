@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { esc } from '@appdyno/core';
-import type { Evidence, RunRecord } from '@appdyno/flows';
+import { refusedRun, type Evidence, type RunRecord } from '@appdyno/flows';
 import { REPRO_FLOW, sharedFlow } from './flow/repro-flow.js';
 import { readRun } from './flow/share.js';
 import { contentsOf, saveRecord } from './flow/test-record.js';
@@ -25,6 +25,8 @@ function reproRecord(dir: string, secretsListed: number): RunRecord | undefined 
     // a replay still writing its record, or one stopped midway: the first time is bundled all the same
     return undefined;
   }
+  // one the person said no to replayed nothing
+  if (refusedRun(r)) return undefined;
   const under = (e: Evidence): Evidence =>
     Object.fromEntries(Object.entries(e).map(([k, v]) => [k, `${REPLAY}/${v}`]));
   const cases = r.cases.map((c) => ({

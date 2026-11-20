@@ -212,6 +212,26 @@ describe("a reproduction's page", () => {
     );
   });
 
+  it('says it was not replayed where the person said no to what the replay would do', async () => {
+    const { call } = connect();
+    folder();
+    writeFileSync(join(dir, 'repro.flow'), 'app dev.app\nfresh clear\nopen_link "app://x"\n');
+    // no client to ask: the clear is refused, and nothing ran
+    await call('run_flow', {
+      action: 'test',
+      file: join(dir, 'repro.flow'),
+      to: join(dir, 'replay'),
+      retries: 0,
+    });
+    expect(readRun(join(dir, 'replay')).cases[0]?.attempts[0]?.failure?.code).toBe(
+      'PERMISSION_REQUIRED',
+    );
+    await call('record_session', { kind: 'report', action: 'write', dir });
+    const html = readFileSync(join(dir, 'index.html'), 'utf8');
+    expect(html).toContain('Not replayed yet');
+    expect(html).not.toContain('Reproduced on replay');
+  });
+
   it('bundles the first time where the replay left a record it cannot read', async () => {
     const { call } = connect();
     folder();

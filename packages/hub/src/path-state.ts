@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, isAbsolute, join, relative } from 'node:path';
 import { deviceState, installedApp, must, readState, type PathView } from '@appdyno/core';
-import { parseFlow, RunRecord } from '@appdyno/flows';
+import { parseFlow, refusedRun, RunRecord } from '@appdyno/flows';
 import {
   activitySince,
   flightFolder,
@@ -175,7 +175,8 @@ function folderOf(dir: string) {
 
 function readRun(folder: string): KeptRun | undefined {
   const record = readState(join(folder, 'run.json'), RunRecord);
-  if (!record) return undefined;
+  // a run the person said no to reproduced nothing, and passed nothing twice
+  if (!record || refusedRun(record)) return undefined;
   const failure = record.cases.flatMap((c) => c.attempts.at(-1)?.failure ?? [])[0];
   return {
     began: Date.parse(record.began),

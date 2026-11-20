@@ -48,6 +48,9 @@ export const failureOf = (
   };
 };
 
+const codeOf = (e: Error | undefined) =>
+  e && 'code' in e && typeof e.code === 'string' ? e.code : undefined;
+
 /** A go as the record keeps it: how it ended, and what its failure left, by `pathOf`. */
 export const attemptOf = (
   runner: FlowRunner,
@@ -66,6 +69,8 @@ export const attemptOf = (
     ms,
     failure: {
       ...failureOf(runner, file, go),
+      // what refused it before any step, as a no to a fresh clear: said by its code, as a step's is
+      ...(!f && codeOf(go.error) && { code: codeOf(go.error) }),
       ...(f && {
         line: f.line,
         n: f.n,
