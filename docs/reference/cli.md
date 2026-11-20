@@ -54,6 +54,8 @@ A command that loses data asks on its terminal first, as [Tools](tools.md#what-a
 
 `test` and every tool command take `--device pool:ios`, `pool:android` or `pool`: a free device of appdyno's pool, leased as [`use_device`](tools.md#sharing-a-device) leases one, and waited for in line up to 300 s. `--wait S` gives that wait in seconds, and makes a device named by its serial that another process holds wait as long, where without it that one is refused at once. Each change of place in line is a line on stderr.
 
+`run-flow run` and `run-flow test` take `--devices`, two to 4 connected devices by their serials with commas between them: the file runs on each at the same time and answers a line a device, as [`run_flow`'s `devices`](tools.md#replaying) does, each device held for the command as a tool's `device` holds one at its first use.
+
 `test --measure` judges each file it measured as `perf compare` would: a file the gate calls slower fails the run, exit 1, and one it could not decide exits 3, which `--inconclusive fail` or `pass` turns into 1 or 0. A file it could not decide for want of samples, or under noise, is measured again once first, `--remeasure N` up to 3 times, `0` never; see [A journey, measured and gated](../guides/flows.md#a-journey-measured-and-gated).
 
 `test` takes `--fail-on-flaky` beside `--retries N`: a run with a file that passed only on a retry exits 1 and names each in its last line, where it exits 0 without the flag; see [Flows](../guides/flows.md#retries).
@@ -110,7 +112,7 @@ Settings that have only a variable:
 | `APPDYNO_SECRETS=a,b`         | values never shown back or put on the clipboard                                                                                                                                      |
 | `APPDYNO_SECRETS_FILE=path`   | a file with one secret to a line, for one that holds a comma; a file that cannot be read stops the start                                                                             |
 | `APPDYNO_FAST_TAP=0`          | the iOS runner taps by XCUI's own tap, which takes about twice as long, in place of XCTest's event synthesizer                                                                       |
-| `APPDYNO_KEEP_AGENT=1`        | a phone's Android agent stays on it at a session's end, for a faster next start: [the agent's lifecycle](protocol.md#android-agent-lifecycle)                                        |
+| `APPDYNO_KEEP_AGENT=1`        | a phone's Android agent stays on it at a session's end, for a faster next start, about 6 s on HyperOS: [the agent's lifecycle](protocol.md#android-agent-lifecycle)                  |
 | `APPDYNO_ANIMATION_WAIT=0`    | an iOS touch goes out with no wait for the app's animations to end                                                                                                                   |
 | `APPDYNO_HOST_VIRTUAL=0`      | this Mac is read as no virtual machine, whatever macOS says, for one whose load average does say how busy it is: see [What load keeps out of a baseline](perf.md#the-gate)           |
 | `APPDYNO_IOS_TEAM`            | the Apple team Xcode provisions the iPhone runner for: see [Let Xcode do it](../guides/clients.md#let-xcode-do-it)                                                                   |
