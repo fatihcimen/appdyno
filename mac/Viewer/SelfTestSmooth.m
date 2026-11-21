@@ -12,11 +12,10 @@ static const double kFrame = 1000.0 / 60;
 static const double kHitch = 50;
 /// Where these miss it, each is held where it was measured at a load under 10, a tenth more, and may only come down, its
 /// cause as a sample of it shows: the letters that narrow the list most make a cell anew for each row that comes into
-/// sight, as the list keeps none (28 to 56 ms; the list's own, to come down once it keeps its cells); a step
-/// of a resize lays out the whole window, a quarter of it the toolbar's items as SwiftUI draws them on macOS 26 (p95
-/// 17.5 to 27.6, the longest 25 to 59); the New sheet comes as AppKit's own loop moves it and dims what is under it (54
-/// to 70); and Help's first coming puts its whole page into the window's layout (76 to 90).
-static const double kLetterHeldMs = 62, kResizeHeldP95Ms = 30, kResizeHeldMs = 65, kSheetHeldMs = 77, kPlaceHeldMs = 99;
+/// sight, as the list keeps none (27.8 to 30.3 ms; the list's own, to come down once it keeps its cells); the New sheet
+/// comes as AppKit's own loop moves it and dims what is under it (44 to 53); and Help's first coming puts its whole page
+/// into the window's layout (72 to 77).
+static const double kLetterHeldMs = 33, kSheetHeldMs = 58, kPlaceHeldMs = 84;
 /// A trackpad's step, in points, and a window edge's step as a person drags it.
 static const double kScrollPoints = 12, kResizePoints = 24;
 
@@ -167,7 +166,7 @@ static void checkResize(MVHub *hub) {
         [window setFrame:NSMakeRect(NSMinX(was), NSMaxY(was) - h, w, h) display:YES];
       });
     }
-  MVJudgeTime(@"smooth: the hub resized a step at a time with a device in its room, a frame a step", at(firsts, 0.95) < kResizeHeldP95Ms && at(firsts, 1) < kResizeHeldMs, [NSString stringWithFormat:@"%@, %.0f to %.0f points wide; held above budget (budget p95 %.1f ms, longest %.0f ms) at p95 %.0f ms, longest %.0f ms", spread(firsts), wide, least, kFrame, kHitch, kResizeHeldP95Ms, kResizeHeldMs]);
+  MVJudgeTime(@"smooth: the hub resized a step at a time with a device in its room, a frame a step", at(firsts, 0.95) < kFrame && at(firsts, 1) < kHitch, [NSString stringWithFormat:@"%@, %.0f to %.0f points wide", spread(firsts), wide, least]);
   [window setFrame:was display:YES];
   MVPump(0.2);
 }
