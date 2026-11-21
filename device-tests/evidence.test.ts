@@ -8,15 +8,8 @@ import { fileURLToPath } from 'node:url';
 import { afterAll, assert, beforeAll, describe, expect, it } from 'vitest';
 import { DEFAULT_POLICY, ServerContext } from '@appdyno/ops';
 import { checkedOps } from '@appdyno/testing/calls.js';
-import { opCaller, type Call } from './helpers.js';
-import {
-  Adb,
-  androidProvider,
-  iphoneProvider,
-  simulatorProvider,
-  decodePng,
-  Devicectl,
-} from './workspace.js';
+import { opCaller, type Call, runnerPhones } from './helpers.js';
+import { Adb, androidProvider, simulatorProvider, decodePng, Devicectl } from './workspace.js';
 import { untilWithin } from './until.js';
 
 /**
@@ -142,7 +135,7 @@ const onSimulator = { platform: 'ios', serial: simulator, provider: () => simula
 const targets = [
   onAndroid,
   onSimulator,
-  { platform: 'iphone', serial: iphone, provider: () => iphoneProvider() },
+  { platform: 'iphone', serial: iphone, provider: () => runnerPhones() },
 ];
 
 afterAll(() => rmSync(dir, { recursive: true, force: true }));

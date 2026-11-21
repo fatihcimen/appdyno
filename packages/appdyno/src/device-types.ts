@@ -225,6 +225,11 @@ export type Device = {
   readonly platform: 'android' | 'ios';
   /** An emulator or a simulator. */
   readonly virtual: boolean;
+  /**
+   * How an iPhone is driven once opened: `runner`, appdyno's signed runner, or `bare`, with nothing installed on it,
+   * where what only the runner does is refused `UNSUPPORTED`. Undefined for other devices.
+   */
+  readonly drive?: 'bare' | 'runner';
   /** A new read of the screen, whatever window is in front. */
   screen(): Promise<Screen>;
   tap(at: Point, options?: TouchOptions): Promise<Touched>;

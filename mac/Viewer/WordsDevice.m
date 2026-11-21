@@ -222,6 +222,8 @@ const MVWordRow MVWordTableDevice[] = {
     {"Nothing of this kind can be made on this Mac", "Bu Mac'te bu türden bir cihaz oluşturulamaz"},
     {"the Android emulator is not installed", "Android emulator kurulu değil"},
     {"Android Studio's SDK Manager installs it, under SDK Tools", "Android Studio'nun SDK Manager'ı onu SDK Tools altında kurar"},
+    {"Driven with nothing installed", "Hiçbir şey kurulmadan sürülüyor"},
+    {"Driven by the runner", "Runner ile sürülüyor"},
 };
 
 const size_t MVWordCountDevice = sizeof MVWordTableDevice / sizeof MVWordTableDevice[0];

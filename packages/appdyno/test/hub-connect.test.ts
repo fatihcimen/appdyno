@@ -212,6 +212,12 @@ describe('an iPhone, step by step', () => {
     expect(now(on())).toBeUndefined();
   });
 
+  it('ends at Developer Mode where it is driven with nothing installed', () => {
+    const bare = guideFor({ usb: [iphone], phones: [apple({ drive: 'bare' })], has: all });
+    expect(ids(bare)).toEqual(['trust', 'developer-mode']);
+    expect(bare).toMatchObject({ ready: true, drive: 'bare' });
+  });
+
   it('is ready when nothing is left', () => {
     phoneRunner.write('00001234-0123456789ABCDEF', { team: 'AAAAA11111' });
     expect(on().ready).toBe(true);

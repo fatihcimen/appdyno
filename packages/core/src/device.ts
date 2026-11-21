@@ -286,6 +286,11 @@ export type Device = {
   /** Whether the system holds the app's process for a crash dialog it shows, alive until that is answered. */
   appCrashing?(app: string): Promise<boolean>;
   readonly measure: MeasureSource;
+  /**
+   * How an iPhone is driven, once its agent started: by appdyno's signed runner, or with nothing installed on it, where
+   * what only the runner does is refused by name.
+   */
+  readonly drive?: 'bare' | 'runner';
 };
 
 /**
@@ -312,6 +317,8 @@ export type ListedDevice = {
   link?: 'USB' | 'Wi-Fi';
   /** The serial it has on a cable, where this way in names it: a person has one phone, whatever the ways to it. */
   sameAs?: string;
+  /** How an iPhone is driven when it is opened: by appdyno's signed runner, or with nothing installed on it. */
+  drive?: 'bare' | 'runner';
 };
 
 /** What a listed device is: Android names an emulator by its port, and only a simulator is listed booted. */

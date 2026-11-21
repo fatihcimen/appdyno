@@ -414,6 +414,9 @@ appdyno ios build
 
 1. Kabloyla bağlayın, kilidi açın, sorduğu soruya **Güven** deyin.
 2. Telefonda: Ayarlar, Gizlilik ve Güvenlik, **Geliştirici Modu**, açın. Telefon yeniden başlar ve onay ister. Bu anahtar, telefon Xcode'a bir kez bağlandıktan sonra görünür.
+
+iOS 27 ve sonrasında bu kadarı yeter. Kendisi için imzalanmış bir runner yoksa telefon, üzerine hiçbir şey kurulmadan sürülür: ekranı resminden okunur, telefonun kendi giriş hizmetleriyle dokunulur ve ilk yanıt bunu söyler. Bir okuma, runner'ın 0,1 s'sine karşı yaklaşık 1,5 s sürer; ölçüm için runner gerekir: bkz. [Hiçbir şey kurulmadan bir iPhone](../reference/tools.tr.md#her-platform-neyi-yapabilir). Runner için, ve iOS 26 ile öncesinde:
+
 3. Xcode'da: Settings, Accounts, +, Apple kimliğinizle giriş yapın. Parolayı Xcode saklar; appdyno onu hiç görmez.
 4. `appdyno ios build`. Runner'ı derler ve kabloya bağlı her iPhone için Xcode'un tuttuğu ekiple imzalar, hangisi olduğunu da söyler. Birden çok ekip varsa seçmenizi ister: bkz. [Bir ekiple imzalamak](#bir-ekiple-imzalamak).
 5. İstemcinizden ekranı okumasını isteyin. İlk seferde telefonun kilidi açık kalsın. Geliştiriciye güvenilmediğini söylerse: telefonda Ayarlar, Genel, VPN ve Aygıt Yönetimi, geliştirici, **Güven**.

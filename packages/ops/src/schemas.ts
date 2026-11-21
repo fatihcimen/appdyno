@@ -128,6 +128,8 @@ export const DevicesOut = z.object({
       state: z.string(),
       model: z.string().optional(),
       kind: z.enum(['phone', 'simulator', 'emulator']),
+      /** How an iPhone is driven when it is opened: by appdyno's runner, or with nothing installed. */
+      drive: z.enum(['bare', 'runner']).optional(),
       allowed: z.boolean(),
       selected: z.boolean(),
       /** Held by this session beside the selected one, which a tool's `device` names. */

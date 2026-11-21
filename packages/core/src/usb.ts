@@ -67,6 +67,8 @@ export type PhoneSteps = {
   hand: Platform;
   /** How this phone goes without a cable, for a phone on one: on it, or by a code it shows. */
   wifi?: { way: 'cable' | 'code'; paired: boolean };
+  /** How an iPhone is driven when it is opened: by appdyno's runner, or with nothing installed. */
+  drive?: 'bare' | 'runner';
 };
 
 export type PhoneLook = {

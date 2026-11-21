@@ -1,5 +1,5 @@
 import { Duplex, PassThrough } from 'node:stream';
-import { RpcClient, sleep, TIMEOUTS, type TreeOptions } from '@appdyno/core';
+import { noteOnDevice, RpcClient, sleep, TIMEOUTS, type TreeOptions } from '@appdyno/core';
 import {
   DeviceError,
   LOCKED_HINT,
@@ -14,10 +14,12 @@ import {
 } from '@appdyno/protocol';
 import { loadPhoneStream } from './mirror-phone.js';
 import { bareAgent, type BareAgent } from './phone-bare-agent.js';
+import { BARE_SAID, driveOf, phoneOs, runnerAtHand, type Drive } from './phone-drive.js';
 import { RUNNER_HINT } from './phone-keys.js';
 import type { BarePhoneLink, PhoneStreamModule } from './phone-stream-port.js';
 import { IosPhoneDevice } from './phone.js';
 import { HOME_SCREEN_APP } from './platform-screen.js';
+import type { GivenSigning } from './signing.js';
 
 /** As long as a phone's lock screen takes to go after a press. */
 const WAKE_MS = 1_500;
@@ -65,25 +67,52 @@ function inProcess(agent: BareAgent, link: BarePhoneLink): RpcClient {
   return new RpcClient(Duplex.from({ readable: toHost, writable: toAgent }));
 }
 
+/** How an iPhone opened by its provider chooses its drive, at its first start. */
+export type DriveChoice = {
+  signing?: GivenSigning;
+  /** The phone's iOS: lockdown's, by the cable. */
+  osVersion?: (udid: string) => Promise<string | undefined>;
+};
+
 /**
  * An iPhone on iOS 27 driven with nothing installed on it and no signing: what the runner would answer is answered here
  * by the phone's own services, and its words and their places are the screen picture's. What the runner alone does is
- * refused, naming it.
+ * refused, naming it. Given a choice, it chooses at its first start: the runner where one is at hand or the phone is on
+ * an older iOS, else bare, said once; given none, it is bare.
  */
 export class IosBarePhone extends IosPhoneDevice {
   private link: BarePhoneLink | undefined;
+  /** How it is driven: by the runner, or with nothing installed. Undefined until a choice is made at its first start. */
+  drive: Drive | undefined;
 
   constructor(
     serial: string,
     private readonly load: () => Promise<
       Pick<PhoneStreamModule, 'bare'> | undefined
     > = loadPhoneStream,
+    private readonly choice?: DriveChoice,
   ) {
-    super(serial);
+    super(serial, choice?.signing);
+    if (!choice) this.drive = 'bare';
+  }
+
+  private get byRunner() {
+    return this.drive === 'runner';
+  }
+
+  /** The runner where one is at hand, the phone is older than iOS 27, or nothing in this build reaches it bare. */
+  private async choose(reaches: boolean): Promise<Drive> {
+    const { signing, osVersion = phoneOs } = this.choice ?? {};
+    if (!reaches || runnerAtHand(this.serial, signing)) return 'runner';
+    const drive = driveOf(false, await osVersion(this.serial).catch(() => undefined));
+    if (drive === 'bare') noteOnDevice(this.serial, BARE_SAID);
+    return drive;
   }
 
   protected override async startAgent() {
-    const stream = await this.load();
+    const stream = this.byRunner ? undefined : await this.load();
+    this.drive ??= await this.choose(stream !== undefined);
+    if (this.byRunner) return super.startAgent();
     if (!stream)
       throw new DeviceError(
         'UNSUPPORTED',
@@ -109,18 +138,19 @@ export class IosBarePhone extends IosPhoneDevice {
     this.link = undefined;
   }
 
-  /** The host polls: nothing on the phone waits for a change. */
+  /** Bare, the host polls: nothing on the phone waits for a change. */
   protected override get waits() {
-    return false;
+    return this.byRunner && super.waits;
   }
 
-  /** The home screen app has no read of its own here: what it shows over an app is in the picture already. */
+  /** The home screen app has no read of its own bare: what it shows over an app is in the picture already. */
   override systemTree() {
-    return Promise.resolve(undefined);
+    return this.byRunner ? super.systemTree() : Promise.resolve(undefined);
   }
 
   /** Lets go of the phone's connection: no runner is stopped, as none was started, and another's is not ours. */
   override stopAgent() {
+    if (this.byRunner) return super.stopAgent();
     const rpc = this.rpc;
     this.rpc = undefined;
     rpc?.close();
@@ -129,6 +159,7 @@ export class IosBarePhone extends IosPhoneDevice {
   }
 
   protected override restartStuck(rpc: RpcClient) {
+    if (this.byRunner) return super.restartStuck(rpc);
     if (this.rpc === rpc) this.rpc = undefined;
     rpc.close();
     this.dropLink();
@@ -140,7 +171,8 @@ export class IosBarePhone extends IosPhoneDevice {
     this.dropLink();
   }
 
-  override xctMetrics(): never {
+  override xctMetrics(bundle: string, test: 'launch' | 'hitches') {
+    if (this.byRunner) return super.xctMetrics(bundle, test);
     throw new DeviceError(
       'UNSUPPORTED',
       'measuring needs the signed runner: this iPhone is driven with nothing installed',

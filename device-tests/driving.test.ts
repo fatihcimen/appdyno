@@ -13,13 +13,13 @@ import {
   type Answer,
   type Call,
   SIM_FIXTURE,
+  runnerPhones,
 } from './helpers.js';
 import {
   Adb,
   AndroidDevice,
   AndroidEmulators,
   androidProvider,
-  iphoneProvider,
   simulatorProvider,
   Devicectl,
   Simctl,
@@ -693,7 +693,7 @@ describe.skipIf(!iphone || !iphoneFixture)('driving on an iPhone', () => {
 
   beforeAll(async () => {
     await new Devicectl(iphone).install(iphoneFixture);
-    h = harness(iphone, iphoneProvider());
+    h = harness(iphone, runnerPhones());
     ok(await h.call('use_device', { device: iphone, app: APP }));
     ok(await h.call('launch_app'));
   }, 300_000);

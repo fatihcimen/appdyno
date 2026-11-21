@@ -2,7 +2,8 @@ import { deviceState, type DeviceProvider, type Need } from '@appdyno/core';
 import { z } from 'zod';
 import { Devicectl, phoneFacts } from './devicectl.js';
 import { iphoneGuide } from './guide.js';
-import { IosPhoneDevice } from './phone.js';
+import { IosBarePhone } from './phone-bare.js';
+import { driveOf, phoneOs, runnerAtHand } from './phone-drive.js';
 import type { GivenSigning } from './signing.js';
 import { xcodeTools } from './simctl.js';
 import { listPhones, sameUdid, type UsbAttach } from './usbmux.js';
@@ -75,6 +76,8 @@ export function iphoneProvider(
     /** Paired for Wi-Fi: what is on disk, as a list comes often and a look on the network takes seconds. */
     paired?: () => string[];
     devicectl?: (udid: string) => Pick<Devicectl, 'listed' | 'lockState'>;
+    /** The phone's iOS, which says how it is driven. */
+    osVersion?: (udid: string) => Promise<string | undefined>;
   } = {
     phones: () => listPhones().catch(() => []),
     paired: pairedPhones,
@@ -83,17 +86,45 @@ export function iphoneProvider(
   signing?: GivenSigning,
 ): DeviceProvider {
   const devicectl = connected.devicectl ?? ((udid) => new Devicectl(udid));
+  const osVersion = connected.osVersion ?? phoneOs;
+  /** Each plug-in's iOS, asked once: a phone is updated only through a restart, which plugs it in anew. */
+  const versions = new Map<string, Promise<string | undefined>>();
+  const versionOf = ({ udid, deviceId }: UsbAttach) => {
+    const key = `${udid}@${deviceId}`;
+    let v = versions.get(key);
+    if (!v) {
+      v = osVersion(udid).catch(() => {
+        versions.delete(key);
+        return undefined;
+      });
+      versions.set(key, v);
+    }
+    return v;
+  };
+  /** How the phone is driven when it is opened; unsaid where its iOS cannot be read. */
+  const driveFor = async (attached: UsbAttach) => {
+    if (runnerAtHand(attached.udid, signing)) return 'runner' as const;
+    const v = await versionOf(attached);
+    return v === undefined ? undefined : driveOf(false, v);
+  };
   return {
     list: async () => {
-      const phones = (await connected.phones()).map((p) => p.udid);
+      const attached = await connected.phones();
+      const phones = attached.map((p) => p.udid);
       return [
-        ...phones.map((udid) => ({
-          serial: udid,
-          state: 'usb',
-          ready: true,
-          model: 'iPhone',
-          link: 'USB' as const,
-        })),
+        ...(await Promise.all(
+          attached.map(async (p) => {
+            const drive = await driveFor(p);
+            return {
+              serial: p.udid,
+              state: 'usb',
+              ready: true,
+              model: 'iPhone',
+              link: 'USB' as const,
+              ...(drive && { drive }),
+            };
+          }),
+        )),
         // with no cable a window is all it can do, and whether the phone is there is that window's to say
         ...(connected.paired?.() ?? [])
           .filter((udid) => !phones.some((phone) => sameUdid(phone, udid)))
@@ -114,6 +145,11 @@ export function iphoneProvider(
     },
     guide: iphoneGuide,
     tools: xcodeTools,
-    open: (serial) => new IosPhoneDevice(serial, signing),
+    // the runner where one is at hand or its iOS is older than 27, else nothing installed: chosen as it starts
+    open: (serial) =>
+      new IosBarePhone(serial, undefined, {
+        ...(signing && { signing }),
+        ...(connected.osVersion && { osVersion: connected.osVersion }),
+      }),
   };
 }

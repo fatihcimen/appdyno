@@ -11,9 +11,9 @@ import { cpus, loadavg, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
 import { afterAll, assert, beforeAll, describe, expect, it } from 'vitest';
-import { Adb, androidProvider, iphoneProvider, simulatorProvider, Devicectl } from './workspace.js';
+import { Adb, androidProvider, simulatorProvider, Devicectl } from './workspace.js';
 import { gateAnswers, writeComment, type Comparison, type GateAnswer } from '@appdyno/perf';
-import { IPHONE_FIXTURE, opsOn } from './helpers.js';
+import { IPHONE_FIXTURE, opsOn, runnerPhones } from './helpers.js';
 
 /**
  * The gate finding the cause by itself, against what was put there on purpose: a baseline of three runs, a reference,
@@ -128,7 +128,7 @@ const targets: Target[] = [
     name: 'iphone',
     serial:
       (process.env.APPDYNO_IPHONE_FIXTURE_APP ?? '') && (process.env.APPDYNO_IPHONE_UDID ?? ''),
-    provider: () => iphoneProvider(),
+    provider: () => runnerPhones(),
     flow: IOS_FLOW,
     step: '04_tap_id_stall_light',
     phase: 'main',

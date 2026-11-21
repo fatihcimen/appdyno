@@ -8,11 +8,38 @@ import { fine, overlapped, slowDevicectl } from '@appdyno/testing/slow-devicectl
 const phone = '00001234-0123456789ABCDEF';
 
 describe('the iPhone provider', () => {
-  it('lists the phones on a cable', async () => {
-    const p = iphoneProvider({ phones: () => Promise.resolve([{ udid: phone, deviceId: 4 }]) });
-    expect(await p.list()).toEqual([
+  it('lists the phones on a cable, and how each is driven by its iOS', async () => {
+    const on = (osVersion: () => Promise<string | undefined>) =>
+      iphoneProvider({ phones: () => Promise.resolve([{ udid: phone, deviceId: 4 }]), osVersion });
+    expect(await on(() => Promise.resolve('27.2')).list()).toEqual([
+      { serial: phone, state: 'usb', ready: true, model: 'iPhone', link: 'USB', drive: 'bare' },
+    ]);
+    expect(await on(() => Promise.resolve('26.5')).list()).toMatchObject([{ drive: 'runner' }]);
+    // a phone that tells nothing of itself, as one that trusts no one, is listed with no drive
+    expect(await on(() => Promise.reject(new Error('no lockdown'))).list()).toEqual([
       { serial: phone, state: 'usb', ready: true, model: 'iPhone', link: 'USB' },
     ]);
+  });
+
+  it('asks each plug-in its iOS once, and a phone with a runner at hand none', async () => {
+    let asked = 0;
+    const osVersion = () => {
+      asked++;
+      return Promise.resolve('27.2');
+    };
+    const p = iphoneProvider({
+      phones: () => Promise.resolve([{ udid: phone, deviceId: 4 }]),
+      osVersion,
+    });
+    await p.list();
+    await p.list();
+    expect(asked).toBe(1);
+    const signed = iphoneProvider(
+      { phones: () => Promise.resolve([{ udid: phone, deviceId: 4 }]), osVersion },
+      { team: 'AAAAA11111' },
+    );
+    expect(await signed.list()).toMatchObject([{ drive: 'runner' }]);
+    expect(asked).toBe(1);
   });
 
   it('a phone paired for Wi-Fi stands in the list by the network while it has no cable', async () => {
@@ -25,6 +52,7 @@ describe('the iPhone provider', () => {
     const home = iphoneProvider({
       phones: () => Promise.resolve([{ udid: phone, deviceId: 4 }]),
       paired,
+      osVersion: () => Promise.resolve('26.5'),
     });
     expect(await home.list()).toMatchObject([{ state: 'usb', link: 'USB' }]);
   });

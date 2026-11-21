@@ -5,7 +5,6 @@ import { networkInterfaces, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { assert, beforeAll, describe, expect, it } from 'vitest';
 import {
-  iphoneProvider,
   buildScreen,
   Devicectl,
   sleep as pause,
@@ -14,7 +13,7 @@ import {
 } from './workspace.js';
 import { DeviceError } from '@appdyno/protocol';
 import { loadRefusals } from '@appdyno/perf';
-import { opsOn } from './helpers.js';
+import { opsOn, runnerPhones } from './helpers.js';
 
 /**
  * What a phone gives on an app signed for development, against a known cost (APPDYNO_IPHONE_UDID,
@@ -30,7 +29,7 @@ const within = (read: number, known: number, share: number) => {
 };
 
 describe.skipIf(!udid || !fixture)('measures on an iPhone, on the signed fixture', () => {
-  const t = opsOn(iphoneProvider(), udid, APP);
+  const t = opsOn(runnerPhones(), udid, APP);
   let d: IosPhoneDevice;
   const ctl = new Devicectl(udid);
   const open = async (screen: string, env?: Record<string, string>): Promise<Screen> => {

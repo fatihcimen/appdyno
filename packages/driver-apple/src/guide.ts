@@ -27,8 +27,10 @@ export function iphoneGuide({ phone, usb, has }: PhoneLook): PhoneSteps | undefi
       ...(has('xcode') ? [] : [step('get-xcode', false)]),
       step('trust', trusted),
       step('developer-mode', trusted && phone.need !== 'developer-mode-off'),
-      ...(phone ? signingSteps(phone.serial) : []),
+      // driven with nothing installed, a phone needs the runner only to be measured
+      ...(phone && phone.drive !== 'bare' ? signingSteps(phone.serial) : []),
     ],
+    ...(phone?.drive && { drive: phone.drive }),
     ...needBeside(phone?.need, ['not-connected', 'not-trusted', 'developer-mode-off']),
     ...(trusted &&
       phone.link === 'USB' && {

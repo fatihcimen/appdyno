@@ -22,6 +22,7 @@ import { ToolError } from '../tool.js';
 import { stallsIn } from './gather.js';
 import { VideoRing } from './ring.js';
 import { recordFrames, writePage, type FrameRecording } from './sources.js';
+import { runnerOnly } from '../runner-only.js';
 
 export const DEFAULT_FLIGHT_SECONDS = 30;
 export const MAX_FLIGHT_SECONDS = 120;
@@ -217,6 +218,7 @@ export async function startFlight(
   seconds: number,
   dir: string | undefined,
 ): Promise<RunningFlight> {
+  runnerOnly(s, 'record_session kind: flight');
   const { device } = s;
   const { serial, measure } = device;
   const ended = await mayFly(s, app);

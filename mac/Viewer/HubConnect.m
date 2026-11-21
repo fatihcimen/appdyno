@@ -265,6 +265,8 @@ static NSArray<NSString *> *wordsOf(NSString *step, NSString *maker) {
   for (NSDictionary *check in _guide[@"runner"]) [lines addObject:[NSString stringWithFormat:@"%@: %@", check[@"name"], check[@"detail"]]];
   _runnerLines.stringValue = [lines componentsJoinedByString:@"\n"];
   _runnerLines.hidden = lines.count == 0;
+  // a phone driven with nothing installed needs the runner only to be measured
+  _runnerSays.stringValue = MVWord([_guide[@"drive"] isEqual:@"bare"] ? @"For measuring. This iPhone is driven with nothing installed: reads and touches work. Measuring needs the runner, signed with your team." : @"To drive an iPhone by its screen, appdyno puts a small runner on it. That takes Xcode and a signing team.");
   NSArray *teams = [_guide[@"teams"] isKindOfClass:NSArray.class] ? _guide[@"teams"] : nil;
   _noTeam.hidden = !teams || teams.count > 0;
   _teamRow.hidden = teams.count < 2;

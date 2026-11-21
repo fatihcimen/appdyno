@@ -58,6 +58,7 @@ const MVWordRow MVWordTableConnect[] = {
     {"An iPhone Runner", "iPhone Runner'ı"},
     {"To drive an iPhone by its screen, appdyno puts a small runner on it. That takes Xcode and a signing team.", "appdyno, iPhone'u ekranından yönetmek için üzerine küçük bir runner kurar. Bunun için Xcode ve imzalama ekibi gerekir."},
     {"Build Runner", "Runner'ı Derle"},
+    {"For measuring. This iPhone is driven with nothing installed: reads and touches work. Measuring needs the runner, signed with your team.", "Ölçüm için. Bu iPhone'a hiçbir şey kurulmadan sürülüyor: okuma ve dokunma çalışır. Ölçüm, ekibinizle imzalanmış runner'ı ister."},
     {"Use This Team", "Bu Ekibi Kullan"},
     {"Add an Apple ID in Xcode, Settings, Accounts. A free one will do.", "Xcode'da Settings, Accounts altında bir Apple kimliği ekleyin. Ücretsiz bir kimlik yeter."},
     {"Sign the Runner", "Runner'ı imzalayın"},

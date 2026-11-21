@@ -23,6 +23,8 @@ export type HubDevice = {
   detail: string;
   /** How a phone is joined to this Mac. */
   link?: 'USB' | 'Wi-Fi';
+  /** How an iPhone is driven: by appdyno's runner, or with nothing installed. */
+  drive?: 'bare' | 'runner';
   /** A row by the network: the phone's serial on its cable, so its cable row gone is no phone gone. */
   sameAs?: string;
   /** What a person has to do before it can show. */
@@ -167,6 +169,7 @@ export async function hubDevices(
       // said on the row as well as over the device: a person chooses from the list
       detail: d.link === 'Wi-Fi' ? 'Wi-Fi' : '',
       link: d.link ?? 'USB',
+      ...(d.drive && { drive: d.drive }),
       ...(d.sameAs && { sameAs: d.sameAs }),
       ...(need && { need }),
     });

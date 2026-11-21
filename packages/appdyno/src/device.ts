@@ -180,6 +180,9 @@ export async function openDevice(asked: string, options: OpenOptions = {}): Prom
     serial,
     platform: device.platform,
     virtual: device.virtual,
+    get drive() {
+      return device.drive;
+    },
     screen,
     async tap(at, o) {
       const given = acts(o);

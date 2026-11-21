@@ -4,9 +4,9 @@ import { cpus, loadavg, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
 import { afterAll, assert, describe, expect, it } from 'vitest';
-import { Adb, androidProvider, iphoneProvider } from './workspace.js';
+import { Adb, androidProvider } from './workspace.js';
 import { latestRuns, runKeys, type PerfRecord, type Comparison } from '@appdyno/perf';
-import { opsOn } from './helpers.js';
+import { opsOn, runnerPhones } from './helpers.js';
 
 /**
  * A journey measured and gated on a known cost, through the operations: a baseline of three runs, an unchanged run, then
@@ -53,7 +53,7 @@ const targets: Target[] = [
     name: 'iphone',
     serial:
       (process.env.APPDYNO_IPHONE_FIXTURE_APP ?? '') && (process.env.APPDYNO_IPHONE_UDID ?? ''),
-    provider: () => iphoneProvider(),
+    provider: () => runnerPhones(),
     flow: `app ${APP}\nstop\nlaunch\ntap id=open_delayed\nassert id=loaded\n`,
     step: '03_tap_id_open_delayed',
     inject: (ms) => {

@@ -3,14 +3,13 @@ import { afterAll, assert, beforeAll, describe, expect, it, vi } from 'vitest';
 import {
   Adb,
   androidProvider,
-  iphoneProvider,
   simulatorProvider,
   KEYGUARD_READ,
   sleep as pause,
   type AndroidDevice,
   type IosPhoneDevice,
 } from './workspace.js';
-import { opsOn } from './helpers.js';
+import { opsOn, runnerPhones } from './helpers.js';
 
 /**
  * No silent success, on a device: a failed action says whether it touched anything, a locked phone refuses by name and
@@ -122,7 +121,7 @@ describe.skipIf(!android)('guards on Android', () => {
 
 for (const [name, serial, provider] of [
   ['a simulator', simulator, simulatorProvider],
-  ['an iPhone', phone, iphoneProvider],
+  ['an iPhone', phone, runnerPhones],
 ] as const)
   describe.skipIf(!serial)(`guards on ${name}`, () => {
     const t = opsOn(provider(), serial, APP);
@@ -151,7 +150,7 @@ for (const [name, serial, provider] of [
   });
 
 describe.skipIf(!phone)('an iPhone that locked itself', () => {
-  const t = opsOn(iphoneProvider(), phone, APP);
+  const t = opsOn(runnerPhones(), phone, APP);
   let d: IosPhoneDevice;
   const LOCKS_AFTER_MS = 90_000;
 
@@ -180,7 +179,7 @@ describe.skipIf(!phone)('an iPhone that locked itself', () => {
 
   it('a read with no app chosen gets past it too', async () => {
     await d.stopAgent();
-    const fresh = opsOn(iphoneProvider(), phone, APP);
+    const fresh = opsOn(runnerPhones(), phone, APP);
     await pause(LOCKS_AFTER_MS);
     const s = await fresh.ctx.session();
     const read = await s.device.tree();

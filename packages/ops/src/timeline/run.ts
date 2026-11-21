@@ -11,6 +11,7 @@ import type { ServerContext } from '../context.js';
 import { endRecording, filming, noRecordingRuns } from '../record.js';
 import type { Session } from '../session.js';
 import { placeVideo, recordFrames, writePage, type TimelineDone } from './sources.js';
+import { runnerOnly } from '../runner-only.js';
 
 /** One segment of a recording keeps its frames' own times: past it they are lost in the join. */
 const MAX_SECONDS = 180;
@@ -30,6 +31,7 @@ export async function startTimeline(
   app: string,
   dir: string,
 ): Promise<string> {
+  runnerOnly(s, 'record_session kind: timeline');
   const { device } = s;
   const { serial, recorder, measure } = device;
   const ended = await noRecordingRuns(s, ', and a timeline makes its own');

@@ -5,7 +5,6 @@ import {
   DeviceError,
   IosSimulatorDevice,
   androidProvider,
-  iphoneProvider,
   simulatorProvider,
   Devicectl,
   holdersIn,
@@ -24,7 +23,7 @@ import {
 } from '@appdyno/ops';
 import { checkedOps } from '@appdyno/testing/calls.js';
 import { afterAll, assert, beforeAll, describe, expect, it } from 'vitest';
-import { SIM_FIXTURE } from './helpers.js';
+import { SIM_FIXTURE, runnerPhones } from './helpers.js';
 
 /** Conflicts with a real holder, logs and crashes of the fixture, cancellation: on the devices named. */
 const APP = 'dev.appdyno.fixture';
@@ -272,7 +271,7 @@ describe.skipIf(!iphone || !iphoneFixture)('iPhone: logs and crashes of the fixt
   beforeAll(async () => {
     assert(iphone && iphoneFixture);
     await ctl.install(iphoneFixture);
-    ctx = new ServerContext(DEFAULT_POLICY, [iphoneProvider()], { device: iphone, app: APP });
+    ctx = new ServerContext(DEFAULT_POLICY, [runnerPhones()], { device: iphone, app: APP });
     call = caller(ctx);
     await call('launch_app', { read: 'none' });
     return () => ctx.close();

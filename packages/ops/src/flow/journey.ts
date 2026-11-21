@@ -27,6 +27,7 @@ import type { FlowOut } from './schemas.js';
 import type { Session } from '../session.js';
 import { ToolError } from '../tool.js';
 import { stepTime, type FlowRunner, type ReplayOptions } from './runner.js';
+import { runnerOnly } from '../runner-only.js';
 
 /** The gate calls nothing under 5 samples a side. */
 export const JOURNEY_ITERATIONS = 5;
@@ -172,6 +173,7 @@ async function measured(
   file: string,
   o: ReplayOptions & { iterations: number; scenario?: string },
 ): Promise<Go> {
+  runnerOnly(s, 'run_flow measured');
   const { iterations, scenario, ...replay } = o;
   const warmUp = await runner.run(s, flow, file, replay);
   if (!warmUp.passed) return { result: warmUp };

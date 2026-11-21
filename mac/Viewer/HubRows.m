@@ -58,6 +58,8 @@ MVRow *MVDeviceRow(NSDictionary *device) {
   if ([parts[1] length]) [about addObject:parts[1]];
   if (named) [about addObject:phone ? model : own];
   if ([device[@"detail"] length] && ![device[@"detail"] isEqual:model]) [about addObject:device[@"detail"]];
+  NSString *drive = @{@"bare": @"Driven with nothing installed", @"runner": @"Driven by the runner"}[device[@"drive"] ?: @""];
+  if (drive) [about addObject:MVWord(drive)];
   NSString *held = heldWords(device);
   if (held) [about addObject:held];
   row.detail = [about componentsJoinedByString:@" · "];

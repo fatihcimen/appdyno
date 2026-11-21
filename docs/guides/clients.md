@@ -414,6 +414,9 @@ appdyno ios build
 
 1. Connect it by cable, unlock it, and answer **Trust** on the question it asks.
 2. On the phone: Settings, Privacy & Security, **Developer Mode**, on. The phone restarts and asks you to confirm. The switch appears after the phone has been connected to Xcode once.
+
+On iOS 27 and later that is all. With no runner signed for it, the phone is driven with nothing installed on it: its screen is read from its picture and touched by its own input services, and the first answer says so. A read takes about 1.5 s where the runner takes 0.1 s, and measuring needs the runner: see [An iPhone with nothing installed](../reference/tools.md#what-each-platform-can-do). For the runner, and on iOS 26 and earlier:
+
 3. In Xcode: Settings, Accounts, +, and sign in with your Apple ID. Xcode keeps its password; appdyno never sees it.
 4. `appdyno ios build`. It builds the runner and signs it for each iPhone on a cable, with the team Xcode holds, and says which. With more than one team it asks you to choose: see [Signing by a team](#signing-by-a-team).
 5. Ask your client to read the screen. The first time, keep the phone unlocked. If it says the developer is not trusted: on the phone, Settings, General, VPN & Device Management, the developer, **Trust**.

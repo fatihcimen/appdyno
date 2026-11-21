@@ -207,6 +207,39 @@ export async function connectPort(
   return { socket, rest };
 }
 
+/** Lockdown's own port on a phone, which answers some values with no session: what a phone is, not what it holds. */
+const LOCKDOWN_PORT = 62_078;
+
+/** One value lockdown gives with no session and no pairing, as `ProductVersion`; undefined where it gives none. */
+export async function lockdownValue(udid: string, key: string, path = USBMUXD) {
+  const { socket, rest } = await connectPort(udid, LOCKDOWN_PORT, path);
+  try {
+    return await new Promise<string | undefined>((resolve, reject) => {
+      let held = rest;
+      const timer = setTimeout(
+        () => reject(new DeviceError('TIMEOUT', 'lockdown did not answer')),
+        3_000,
+      );
+      socket.on('data', (b: Buffer) => {
+        held = Buffer.concat([held, b]);
+        const next = nextLockdownMessage(held);
+        if (!next) return;
+        clearTimeout(timer);
+        const value = (next.message as Record<string, unknown>).Value;
+        resolve(typeof value === 'string' ? value : undefined);
+      });
+      socket.on('error', (e) => {
+        clearTimeout(timer);
+        reject(e);
+      });
+      socket.resume();
+      socket.write(lockdownFrame({ Label: 'appdyno', Request: 'GetValue', Key: key }));
+    });
+  } finally {
+    socket.destroy();
+  }
+}
+
 /** A phone on a cable: its UDID as the device tools write it, and the multiplexer's number for this plug-in. */
 export type UsbAttach = { udid: string; deviceId: number };
 

@@ -3,7 +3,16 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { assert, describe, expect, it } from 'vitest';
-import { connectPort, frame, listDevices, parsePlist, plistXml } from '../src/usbmux.js';
+import {
+  connectPort,
+  frame,
+  listDevices,
+  lockdownFrame,
+  lockdownValue,
+  nextLockdownMessage,
+  parsePlist,
+  plistXml,
+} from '../src/usbmux.js';
 
 describe('usbmux', () => {
   it('round-trips a property list', () => {
@@ -81,6 +90,60 @@ describe('usbmux', () => {
       assert(connect);
       expect(connect.DeviceID).toBe(5); // the USB one, not the Wi-Fi one
       expect(connect.PortNumber).toBe(0xa41f); // 8100 = 0x1fa4, swapped
+    } finally {
+      server.close();
+    }
+  });
+  it("reads a value lockdown gives with no session, on the phone's own port", async () => {
+    const path = join(mkdtempSync(join(tmpdir(), 'appdyno-mux-')), 'mux.sock');
+    const asked: unknown[] = [];
+    const server = createServer((s) => {
+      let buf = Buffer.alloc(0);
+      let through = false;
+      s.on('data', (c) => {
+        buf = Buffer.concat([buf, c]);
+        if (through) {
+          const next = nextLockdownMessage(buf);
+          if (!next) return;
+          asked.push(next.message);
+          s.write(lockdownFrame({ Key: 'ProductVersion', Value: '27.2' }));
+          return;
+        }
+        const len = buf.readUInt32LE(0);
+        if (buf.length < len) return;
+        const msg = parsePlist(buf.subarray(16, len).toString()) as Record<string, unknown>;
+        buf = buf.subarray(len);
+        if (msg.MessageType === 'ListDevices')
+          s.write(
+            frame(
+              {
+                DeviceList: [
+                  {
+                    DeviceID: 7,
+                    Properties: { SerialNumber: '000012340123456789ABCDEF', ConnectionType: 'USB' },
+                  },
+                ],
+              },
+              1,
+            ),
+          );
+        else {
+          asked.push(msg.PortNumber);
+          through = true;
+          s.write(frame({ MessageType: 'Result', Number: 0 }, 1));
+        }
+      });
+    });
+    await new Promise<void>((r) => server.listen(path, r));
+    try {
+      await expect(
+        lockdownValue('00001234-0123456789ABCDEF', 'ProductVersion', path),
+      ).resolves.toBe('27.2');
+      // 62078 in network byte order
+      expect(asked).toEqual([
+        ((62_078 & 0xff) << 8) | (62_078 >> 8),
+        { Label: 'appdyno', Request: 'GetValue', Key: 'ProductVersion' },
+      ]);
     } finally {
       server.close();
     }

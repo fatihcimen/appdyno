@@ -18,6 +18,7 @@ import { swipeLine } from '../gesture-paths.js';
 import { scrollArea, strokeCentre } from '../scroll.js';
 import { ToolError } from '../tool.js';
 import { keepRefusal, keepRun, type KeptRun, pruneWhenDue, rewriteDashboard } from './keep-run.js';
+import { runnerOnly } from '../runner-only.js';
 
 /** What each mark of a less sure number means, as an answer says it. */
 const NOISE_WORDS: Record<string, string | undefined> = {
@@ -162,6 +163,7 @@ export function perfTools(ctx: ServerContext) {
   };
   /** The app a measure is of, which it may start anew: the next action asks for its process again. */
   const measuredApp = (s: Session, app?: string) => {
+    runnerOnly(s, 'measure_performance');
     s.forgetProcess();
     const pkg = checkLaunch(ctx.policy, checkApp(ctx.policy, app ?? s.appId ?? ''));
     if (!pkg) throw noApp();

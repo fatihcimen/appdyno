@@ -22,6 +22,7 @@ import {
 import { startTimeline } from './timeline/run.js';
 import { definePart, DESTRUCTIVE, reply, ToolError } from './tool.js';
 import { inside } from './writes.js';
+import { runnerOnly } from './runner-only.js';
 
 /** Sources run in this process, so one that ends with the command has nothing to give. */
 function stayingApp(ctx: ServerContext, s: Session, command: 'timeline' | 'flight') {
@@ -110,6 +111,8 @@ async function startReport(
   action: 'start' | 'timeline',
   dir: string | undefined,
 ) {
+  // refused before a folder is made for it
+  if (action === 'timeline') runnerOnly(s, 'record_session kind: timeline');
   const serial = s.device.serial;
   const open = openReports.read(serial);
   if (open)

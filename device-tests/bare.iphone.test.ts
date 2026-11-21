@@ -1,11 +1,18 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { IPHONE, onIphone, type Call } from './helpers.js';
-import { Devicectl, IosBarePhone, iphoneProvider, sleep as pause } from './workspace.js';
+import {
+  Devicectl,
+  IosBarePhone,
+  iphoneProvider,
+  runnerAtHand,
+  sleep as pause,
+} from './workspace.js';
 
 /**
  * Our own iPhone on iOS 27 (APPDYNO_IPHONE_UDID, the fixture from APPDYNO_IPHONE_FIXTURE_APP) driven with nothing
- * installed: read by its picture, touched and typed into by its input services, through the tools a client calls. A
- * runner another suite left on the phone is left as it was, and none is installed. What the home screen and a lock screen
+ * installed: read by its picture, touched and typed into by its input services, through the tools a client calls. The
+ * provider chooses so by itself where no runner is at hand on this Mac, as for a newcomer; where one is, the phone is
+ * opened bare all the same. A runner another suite left on the phone is left as it was, and none is installed. What the home screen and a lock screen
  * show is a person's: a failure here prints none of it.
  */
 const APP = 'dev.appdyno.fixture';
@@ -14,6 +21,8 @@ const RUNNER = 'dev.appdyno.Runner.xctrunner';
 describe.runIf(IPHONE)('an iPhone driven with nothing installed', () => {
   let call: Call;
   let runnerBefore: string;
+  /** The provider chose it, as it does with no runner at hand. */
+  const chosen = !runnerAtHand(IPHONE);
   const runner = async () => JSON.stringify((await new Devicectl(IPHONE).app(RUNNER)) ?? null);
   const open = async (screen: string) => {
     await call('manage_app', { action: 'stop' });
@@ -22,12 +31,37 @@ describe.runIf(IPHONE)('an iPhone driven with nothing installed', () => {
 
   beforeAll(async () => {
     runnerBefore = await runner();
-    const provider = { ...iphoneProvider(), open: (serial: string) => new IosBarePhone(serial) };
+    const provider = chosen
+      ? iphoneProvider()
+      : { ...iphoneProvider(), open: (serial: string) => new IosBarePhone(serial) };
     call = (await onIphone(APP, provider)).call;
     return async () => {
       await call('manage_app', { action: 'stop' }).catch(() => undefined);
     };
   }, 120_000);
+
+  it.runIf(chosen)(
+    'is chosen by itself, says so once, and is listed so',
+    async () => {
+      const first = await call('use_device', { device: IPHONE });
+      expect(first.text).toContain('driven with nothing installed');
+      expect((await call('read_screen')).text).not.toContain('driven with nothing installed');
+      expect((await call('list_devices')).text).toContain('drive: bare');
+    },
+    60_000,
+  );
+
+  it('refuses what needs the runner by the tool, with the command that makes it', async () => {
+    for (const [tool, args] of [
+      ['measure_performance', { metric: 'snapshot' }],
+      ['record_session', { kind: 'flight', action: 'start' }],
+    ] as const) {
+      const r = await call(tool, args);
+      expect(r.error).toBe(true);
+      expect(r.text).toContain("needs appdyno's signed runner");
+      expect(r.text).toContain('appdyno ios build');
+    }
+  }, 60_000);
 
   it('reads the screen by its picture, with the ids the walk gives its words, and says the places are near', async () => {
     await call('manage_app', { action: 'stop' });
