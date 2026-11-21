@@ -2,8 +2,45 @@
 // button of the table, in a group by what it is for, and the window's title and subtitle say which device and how it is.
 #import "Window.h"
 
-// narrow enough that what the capsule says while a measure runs folds no control away at the window's opening size
-static const double kSymbolSize = 14, kButtonWide = 28, kTitleWidest = 150, kTitleNarrowest = 40;
+// a title is as wide as its words, up to the room the bar leaves before the capsule at its widest; it has 150 points
+// wherever that room is less, narrow enough that what the capsule says while a measure runs folds no control away
+static const double kSymbolSize = 14, kButtonWide = 28, kTitleWidest = 150, kTitleNarrowest = 40, kTitleGap = 12;
+
+/// The title's lines, which say when their window changed its size: the room the bar leaves them changes with it.
+@interface MVTitleLines : NSStackView
+@property(nonatomic, copy, nullable) void (^onRoom)(void);
+@end
+
+@implementation MVTitleLines {
+  id _watch;
+}
+
+- (void)viewDidMoveToWindow {
+  [super viewDidMoveToWindow];
+  if (_watch) [NSNotificationCenter.defaultCenter removeObserver:_watch];
+  _watch = nil;
+  if (!self.window) return;
+  __weak MVTitleLines *weak = self;
+  _watch = [NSNotificationCenter.defaultCenter addObserverForName:NSWindowDidResizeNotification
+                                                           object:self.window
+                                                            queue:NSOperationQueue.mainQueue
+                                                       usingBlock:^(__unused NSNotification *note) {
+                                                         [weak sayRoom];
+                                                       }];
+  [self sayRoom];
+}
+
+/// A turn later, as the bar has laid its items out by then.
+- (void)sayRoom {
+  dispatch_async(dispatch_get_main_queue(), ^{
+    if (self.onRoom) self.onRoom();
+  });
+}
+
+- (void)dealloc {
+  if (_watch) [NSNotificationCenter.defaultCenter removeObserver:_watch];
+}
+@end
 
 @implementation MVToolbar {
   NSArray<NSArray<NSString *> *> *_groups;
@@ -12,6 +49,7 @@ static const double kSymbolSize = 14, kButtonWide = 28, kTitleWidest = 150, kTit
   NSMutableDictionary<NSString *, NSButton *> *_buttons;
   NSMutableDictionary<NSString *, MVInk *> *_inks;
   NSTextField *_name, *_about;
+  MVTitleLines *_lines;
   NSLayoutConstraint *_titleWide;
   __weak NSToolbar *_made;
   BOOL _switchHidden;
@@ -91,7 +129,12 @@ static const double kSymbolSize = 14, kButtonWide = 28, kTitleWidest = 150, kTit
   // a device's name and what it is are its own
   _name = MVContentText(@"", MVStyleStrong);
   _about = MVContentText(@"", MVStyleSub);
-  NSStackView *lines = [NSStackView stackViewWithViews:@[_name, _about]];
+  MVTitleLines *lines = [MVTitleLines stackViewWithViews:@[_name, _about]];
+  _lines = lines;
+  __weak MVToolbar *weak = self;
+  lines.onRoom = ^{
+    [weak fitTitle];
+  };
   lines.orientation = NSUserInterfaceLayoutOrientationVertical;
   lines.alignment = NSLayoutAttributeLeading;
   lines.spacing = 0;
@@ -118,8 +161,19 @@ static const double kSymbolSize = 14, kButtonWide = 28, kTitleWidest = 150, kTit
   _name.stringValue = name;
   _about.stringValue = about ?: @"";
   _about.hidden = !about.length;
-  CGFloat needs = MAX(_name.intrinsicContentSize.width, _about.hidden ? 0 : _about.intrinsicContentSize.width);
-  _titleWide.constant = MIN(kTitleWidest, MAX(kTitleNarrowest, ceil(needs)));
+  [self fitTitle];
+  [_lines sayRoom];
+}
+
+/// As wide as its words, up to the room the bar leaves before the capsule's widest, which stands in the bar's middle.
+- (void)fitTitle {
+  CGFloat needs = ceil(MAX(_name.intrinsicContentSize.width, _about.hidden ? 0 : _about.intrinsicContentSize.width));
+  CGFloat room = kTitleWidest;
+  if (_lines.window && _capsule.window == _lines.window && !_capsule.isHiddenOrHasHiddenAncestor && NSWidth(_capsule.frame) > 0) {
+    NSRect title = [_lines convertRect:_lines.bounds toView:nil], capsule = [_capsule convertRect:_capsule.bounds toView:nil];
+    room = MAX(kTitleWidest, NSMidX(capsule) - MVCapsuleWidest / 2 - kTitleGap - NSMinX(title));
+  }
+  _titleWide.constant = MIN(room, MAX(kTitleNarrowest, needs));
 }
 
 /// A place has no use for the Inspector's switch. Before macOS 15 an item cannot hide, and it opens a pane that says so.

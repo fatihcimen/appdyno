@@ -4,7 +4,7 @@
 #import "Window.h"
 #import "Words.h"
 
-static const double kHigh = 28, kMark = 12, kDotMark = 8, kBar = 2, kStepSeconds = 0.15, kWordsSeconds = 0.15, kNoteSeconds = 4, kWidest = 220, kInset = 12, kTurnGrows = 1.4;
+static const double kHigh = 28, kMark = 12, kDotMark = 8, kBar = 2, kStepSeconds = 0.15, kWordsSeconds = 0.15, kNoteSeconds = 4, kWidest = MVCapsuleWidest, kInset = 12, kTurnGrows = 1.4;
 
 @implementation MVStatusLine {
   NSString *_note;

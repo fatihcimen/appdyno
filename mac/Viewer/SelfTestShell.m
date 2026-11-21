@@ -340,10 +340,11 @@ static void checkBarSizes(void) {
   MVCheck(@"bar: each item's view has its size as it is made, the title with no name yet too", !unsized.count, [unsized componentsJoinedByString:@"|"]);
 }
 
-/// The bar measures its title before the device has told its name: a name that comes later has its room all the same.
-static void checkBarTitle(void) {
+/// The bar measures its title before the device has told its name: a name that comes later has its room all the same, and
+/// a long one has the room the bar leaves before the capsule, and no more.
+static void checkBarTitle(NSString *check, NSDictionary *device, NSSize size) {
   MVHub *hub = [[MVHub alloc] initWithShow:MVShowBehind poses:YES];
-  [hub show:@{@"devices": @[@{@"id": @"emulator-5554", @"serial": @"emulator-5554", @"name": @"appdyno-example-1", @"kind": @"emulator", @"state": @"running", @"platform": @"android", @"model": @"Pixel 7", @"detail": @"Pixel 7"}],
+  [hub show:@{@"devices": @[device],
               @"kinds": @[@{@"kind": @"emulator"}]}];
   MVTapEmits(^(__unused NSDictionary *message){});
   MVWindow *window = [[MVWindow alloc] initInRoom:hub.room];
@@ -353,17 +354,21 @@ static void checkBarTitle(void) {
                       @"look": @{@"frame": @{@"platform": @"android"}, @"controls": @[@"back", @"home", @"appSwitch", @"lock"]}}];
   [window setPicture:CGSizeMake(1080, 2400)];
   [window useToolbar];
-  [hub.room.window setContentSize:NSMakeSize(1240, 820)];
+  [hub.room.window setContentSize:size];
   [hub.room.window layoutIfNeeded];
-  MVPump(0.2);
+  MVPump(0.3);
   MVTapEmits(nil);
   NSMutableArray<NSString *> *cut = [NSMutableArray array];
+  NSTextField *about = nil;
   for (NSString *key in @[@"_name", @"_about"]) {
     NSTextField *words = [[window valueForKey:@"_bar"] valueForKey:key];
+    about = words;
     CGFloat needs = [words.cell cellSizeForBounds:NSMakeRect(0, 0, 10000, 100)].width;
     if (!words.window || NSWidth(words.frame) + 1 < needs) [cut addObject:[NSString stringWithFormat:@"%@ (%.0f of %.0f)", words.stringValue, NSWidth(words.frame), needs]];
   }
-  MVCheck(@"bar: a name that comes after the bar was made is whole where the bar has the room", !cut.count, [cut componentsJoinedByString:@"|"]);
+  NSView *capsule = [window.bar buttonNamed:@"status"];
+  double titleEnd = NSMaxX([about convertRect:about.bounds toView:nil]), capsuleStart = NSMinX([capsule convertRect:capsule.bounds toView:nil]);
+  MVCheck(check, !cut.count && titleEnd <= capsuleStart, [NSString stringWithFormat:@"%@; the title ends at %.0f, the capsule starts at %.0f", [cut componentsJoinedByString:@"|"], titleEnd, capsuleStart]);
   [hub.room.window orderOut:nil];
 }
 
@@ -371,7 +376,8 @@ void MVCheckShell(void) {
   checkStoppedWords();
   checkOneName();
   checkBarSizes();
-  checkBarTitle();
+  checkBarTitle(@"bar: a name that comes after the bar was made is whole where the bar has the room", @{@"id": @"emulator-5554", @"serial": @"emulator-5554", @"name": @"appdyno-example-1", @"kind": @"emulator", @"state": @"running", @"platform": @"android", @"model": @"Pixel 7", @"detail": @"Pixel 7"}, NSMakeSize(1240, 820));
+  checkBarTitle(@"bar: a long name and system have the room the bar leaves before the capsule", @{@"id": @"emulator-5554", @"serial": @"emulator-5554", @"name": @"Pixel 9 Pro XL of the example lane, made for a long title", @"kind": @"emulator", @"state": @"running", @"platform": @"android", @"model": @"Pixel 9 Pro XL", @"detail": @"Pixel 9 Pro XL"}, NSMakeSize(1600, 1000));
   checkMotion();
   checkStateMoves();
   checkLine();

@@ -109,4 +109,7 @@ void MVFade(CALayer *layer, double from, double to, double seconds);
 @property(nonatomic, readonly) NSString *words;
 @end
 
+/// The status capsule at its widest, which a bar's title leaves room for.
+static const double MVCapsuleWidest = 220;
+
 NS_ASSUME_NONNULL_END
