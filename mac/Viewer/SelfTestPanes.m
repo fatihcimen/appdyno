@@ -1,5 +1,6 @@
 // The Logs, Network and Accessibility panes in a window kept behind: each asks the parent to read only while it shows,
 // says what it is told, and does nothing to the device a person did not ask for.
+#import "AppsPane.h"
 #import "Place.h"
 #import "SelfTest.h"
 #import "WindowParts.h"
@@ -198,7 +199,7 @@ static void checkRemoveSheet(MVWindow *window) {
   wordsIn(sheet.contentView, words);
   if (sheet) [window.nsWindow endSheet:sheet returnCode:NSAlertSecondButtonReturn];
   MVTestTurkish(NO);
-  ((NSSearchField *)[window.inspector valueForKey:@"_filter"]).stringValue = @"";
+  ((NSSearchField *)[window.inspector.apps valueForKey:@"_filter"]).stringValue = @"";
   MVCheck(@"apps: Remove names the app as it is, in a question in Turkish", [words containsObject:@"Watch kaldırılsın mı?"], [words componentsJoinedByString:@"|"]);
 }
 
@@ -237,7 +238,7 @@ static void checkApps(MVWindow *window) {
   [other showPane:MVPaneApps];
   [other.inspector showApps:@{@"apps": apps}];
   [other.inspector.window layoutIfNeeded];
-  NSView *list = [other.inspector valueForKey:@"_apps"];
+  NSView *list = [other.inspector.apps valueForKey:@"_apps"];
   MVCheck(@"apps: its rows stand in sight whichever pane came first", NSHeight(list.frame) > 40 && !list.hasAmbiguousLayout, [NSString stringWithFormat:@"%@ ambiguous %d", NSStringFromRect(list.frame), list.hasAmbiguousLayout]);
   [other leave];
 }
@@ -277,12 +278,12 @@ static void checkContent(MVWindow *window) {
   NSArray<NSString *> *issue = drawn([window.inspector.audit valueForKey:@"_list"]);
   MVCheck(@"content: an issue is said in Turkish, and the element it names stands as the app names it", [issue containsObject:@"Dokunma alanı çok küçük"] && [issue containsObject:@"Small"] && ![issue containsObject:@"Küçük"], [issue componentsJoinedByString:@"|"]);
   // the apps' check before chose one by typing its id in the filter
-  ((NSSearchField *)[window.inspector valueForKey:@"_filter"]).stringValue = @"";
+  ((NSSearchField *)[window.inspector.apps valueForKey:@"_filter"]).stringValue = @"";
   [window.inspector showApps:@{@"op": @"apps",
                                @"apps": @[@{@"id": @"com.example.small", @"name": @"Small"}],
                                @"note": @"Launched Small"}];
-  NSArray<NSString *> *apps = drawn([window.inspector valueForKey:@"_apps"]);
-  NSTextField *note = [window.inspector valueForKey:@"_appsNote"];
+  NSArray<NSString *> *apps = drawn([window.inspector.apps valueForKey:@"_apps"]);
+  NSTextField *note = [window.inspector.apps valueForKey:@"_appsNote"];
   MVCheck(@"content: an app's name stands as it is in the list and in what was done to it", [apps containsObject:@"Small"] && [note.stringValue isEqual:@"Small başlatıldı"], [NSString stringWithFormat:@"%@ / %@", [apps componentsJoinedByString:@"|"], note.stringValue]);
   [window.inspector.flow showElement:@{@"role": @"button", @"label": @"Continue", @"ref": @"@e3", @"tap": @"tap text=\"Settings\""}];
   MVCheck(@"content: the element under the pointer stands as the app names it", [window.inspector.flow.elementShown hasPrefix:@"button Continue | @e3 | tap text=\"Settings\""], window.inspector.flow.elementShown);

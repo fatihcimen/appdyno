@@ -388,6 +388,7 @@ enum { MVPanePerf,
 
 /// What goes in the Inspector: a row of symbols, one to a pane, and the name of the one chosen on a line of its own. A pane
 /// is made the first time it is shown or told something.
+@class MVAppsPane;
 @interface MVInspector : NSView <MVStaged>
 - (instancetype)initWithFrame:(NSRect)frame target:(id)target;
 /// The device's own views, which name its stage: in the hub the Inspector stands apart from them, in the room's slot.
@@ -397,6 +398,7 @@ enum { MVPanePerf,
 /// The stream's numbers, which stand in no pane of their own.
 @property(nonatomic, readonly) NSView *numbers;
 @property(nonatomic, readonly) MVActivityPane *activity;
+@property(nonatomic, readonly) MVAppsPane *apps;
 @property(nonatomic, readonly) MVLinkPane *links;
 @property(nonatomic, readonly) MVPushPane *push;
 @property(nonatomic, readonly) MVDevicePane *device;
