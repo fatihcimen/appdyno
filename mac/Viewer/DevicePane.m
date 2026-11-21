@@ -6,10 +6,10 @@
 #import "Words.h"
 
 static const double kBetween = 10, kHeadingGap = 18;
-/// The headings it shows in its first pass: General, at the pane's head.
-enum { kGroupsFirst = 1 };
-/// Past them, as few views a pass as hold no pass long: each switch's and pop-up's first layout is SwiftUI's.
+/// As few views a pass as hold no pass long: each switch's and pop-up's first layout is SwiftUI's.
 enum { kViewsAPass = 3 };
+/// What the first pass shows, at the pane's head: General's heading and its first row.
+enum { kViewsFirst = 2 };
 
 /// Views under what went before, a heading at their head nearer what it heads than that.
 static void addViews(NSStackView *column, NSArray<NSView *> *views, BOOL headed) {
@@ -64,14 +64,20 @@ static void addViews(NSStackView *column, NSArray<NSView *> *views, BOOL headed)
       // a CA trusted is how a proxy reads HTTPS: it stands under the proxy
       if ([row.name isEqual:@"proxy"]) [groups.lastObject addObject:_certificate.view];
     }
-    // the first heading's at once; the rest a few a pass once the pane is first in a window
+    // the first few views at once; the rest a few a pass once the pane is first in a window, as General grew with each
+    // platform's own rows
     NSMutableArray<dispatch_block_t> *later = [NSMutableArray array];
     [groups enumerateObjectsUsingBlock:^(NSArray<NSView *> *group, NSUInteger at, __unused BOOL *stop) {
-      if (at < kGroupsFirst) return addViews(column, group, YES);
-      for (NSUInteger from = 0; from < group.count; from += kViewsAPass) {
+      NSUInteger from = 0;
+      if (at == 0) {
+        addViews(column, [group subarrayWithRange:NSMakeRange(0, MIN(kViewsFirst, group.count))], YES);
+        from = kViewsFirst;
+      }
+      for (; from < group.count; from += kViewsAPass) {
         NSArray<NSView *> *part = [group subarrayWithRange:NSMakeRange(from, MIN(kViewsAPass, group.count - from))];
+        BOOL headed = from == 0;
         [later addObject:^{
-          addViews(column, part, from == 0);
+          addViews(column, part, headed);
         }];
       }
     }];
