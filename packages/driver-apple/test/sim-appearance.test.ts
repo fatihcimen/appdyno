@@ -87,6 +87,15 @@ describe("a simulator's Liquid Glass, Show Borders and Larger Accessibility Size
       message: 'StandBy shows on the lock screen alone',
       hint: 'lock its screen first',
     });
+    // the lock screen a moment after the lock's press: the third look finds it
+    let looks = 0;
+    const lockedLate = new SimulatorSettings({} as Simctl, SIM, undefined, undefined, (args) =>
+      Promise.resolve({
+        result: { state: args[1] === 'info' && ++looks < 3 ? 'unavailable' : 'hidden' },
+      }),
+    );
+    await lockedLate.set('standby', 'on');
+    expect(looks).toBe(3);
     state = 'hidden';
     await settings.set('standby', 'on');
     expect(await settings.get('standby')).toBe('on');

@@ -1,3 +1,4 @@
+import { pause } from '@appdyno/core';
 import { DeviceError } from '@appdyno/protocol';
 import { unreached, type SimCtl } from './sim-ctl.js';
 
@@ -13,6 +14,9 @@ export type AppearanceName = 'liquid_glass' | 'show_borders' | 'larger_sizes';
 
 /** Where iOS 27.2 shows StandBy: on its lock screen alone, which a simulator reads as `unavailable` otherwise. */
 const STANDBY_LOCKED = 'StandBy shows on the lock screen alone';
+/** The lock screen comes a moment after a lock's press: up to 2 s, by looks this far apart. */
+const LOCK_LOOKS = 5;
+const LOCK_LOOK_MS = 400;
 
 /** Each by the flag `devicectl device settings appearance` sets it with. */
 const FLAGS: Record<AppearanceName, string> = {
@@ -58,9 +62,15 @@ export class SimulatorAppearance {
   async setStandby(value: string) {
     if (value !== 'on' && value !== 'off')
       throw new DeviceError('INVALID_ARGUMENT', `standby: on or off, not ${value}`);
-    const j = await this.ctl(['device', 'info', 'standby']);
-    const state = (j.result as { state?: string } | undefined)?.state;
-    if (value === 'on' && state === 'unavailable')
+    const state = async () =>
+      ((await this.ctl(['device', 'info', 'standby'])).result as { state?: string } | undefined)
+        ?.state;
+    let now = await state();
+    for (let i = 0; i < LOCK_LOOKS && value === 'on' && now === 'unavailable'; i++) {
+      await pause(LOCK_LOOK_MS);
+      now = await state();
+    }
+    if (value === 'on' && now === 'unavailable')
       throw new DeviceError('INVALID_ARGUMENT', STANDBY_LOCKED, 'lock its screen first');
     await this.ctl(['device', 'settings', 'standby', value === 'on' ? '--show' : '--hide']);
   }
