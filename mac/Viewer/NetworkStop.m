@@ -12,7 +12,7 @@ static NSString *const kSheet = @"networkStop";
 /// What a stop ends beside the capture, as a person reads it: its rules and its speed; nil where it holds neither.
 - (nullable NSString *)ends {
   NSMutableArray<NSString *> *parts = [NSMutableArray array];
-  NSUInteger rules = _rules.count;
+  NSUInteger rules = _rulesSaid.count;
   if (rules) [parts addObject:MVFormat(rules == 1 ? @"%@ rule" : @"%@ rules", @[MVCount(rules)])];
   if (_throttle.indexOfSelectedItem > 0) [parts addObject:_throttle.titleOfSelectedItem];
   return parts.count == 2 ? MVFormat(@"%@ and %@", parts) : parts.firstObject;

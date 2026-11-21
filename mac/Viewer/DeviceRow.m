@@ -93,6 +93,31 @@ static NSTextField *plated(NSTextField *field, double wide, NSMutableArray<NSVie
   return field;
 }
 
+/// A choice as wide as its row gives it: its height alone is its own, asked of the system once. On macOS 26 a pop-up's size is
+/// a layout of SwiftUI's, five milliseconds each, which a width set in advance does not spare.
+@interface MVFixedChoice : NSPopUpButton
+@end
+
+@implementation MVFixedChoice
+- (NSSize)intrinsicContentSize {
+  static double high;
+  if (!high) high = super.intrinsicContentSize.height;
+  return NSMakeSize(NSViewNoIntrinsicMetric, high);
+}
+@end
+
+/// A switch whose size is asked of the system once: every switch's is the same, and each ask a layout of SwiftUI's.
+@interface MVSizedSwitch : NSSwitch
+@end
+
+@implementation MVSizedSwitch
+- (NSSize)intrinsicContentSize {
+  static NSSize size;
+  if (!size.width) size = super.intrinsicContentSize;
+  return size;
+}
+@end
+
 @interface MVConditionRow ()
 @property(nonatomic) NSTextField *label, *note;
 @property(nonatomic) MVInk *mark;
@@ -161,10 +186,10 @@ static NSTextField *plated(NSTextField *field, double wide, NSMutableArray<NSVie
     [controls addObject:pressed];
   };
   if (_kind == MVRowSwitch) {
-    _control = [NSSwitch new];
+    _control = [MVSizedSwitch new];
     _control.action = @selector(switched:);
   } else if (_kind == MVRowChoice) {
-    _control = [NSPopUpButton new];
+    _control = [MVFixedChoice new];
     _control.action = @selector(chosen:);
     [_control.widthAnchor constraintEqualToConstant:kChoiceWide].active = YES;
   } else if (_kind == MVRowField) {

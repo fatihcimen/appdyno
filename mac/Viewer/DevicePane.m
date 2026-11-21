@@ -6,6 +6,17 @@
 #import "Words.h"
 
 static const double kBetween = 10, kHeadingGap = 18;
+/// The headings it shows in its first pass: General, at the pane's head.
+enum { kGroupsFirst = 1 };
+/// Past them, as few views a pass as hold no pass long: each switch's and pop-up's first layout is SwiftUI's.
+enum { kViewsAPass = 3 };
+
+/// Views under what went before, a heading at their head nearer what it heads than that.
+static void addViews(NSStackView *column, NSArray<NSView *> *views, BOOL headed) {
+  if (headed) [column setCustomSpacing:kHeadingGap afterView:column.arrangedSubviews.lastObject];
+  for (NSView *view in views) [column addArrangedSubview:view];
+  if (headed) [column setCustomSpacing:6 afterView:views.firstObject];
+}
 
 /// The rows' column, from its top.
 @interface MVDeviceColumn : NSView
@@ -29,6 +40,8 @@ static const double kBetween = 10, kHeadingGap = 18;
   NSSet<NSString *> *_changedBefore;
   MVCertificateRow *_certificate;
   BOOL _android;
+  /// What it adds once first in a window, a pass at a time.
+  NSArray<dispatch_block_t> *_later;
 }
 
 @synthesize onSend = _onSend, answer = _answer;
@@ -42,19 +55,27 @@ static const double kBetween = 10, kHeadingGap = 18;
     [column setCustomSpacing:kHeadingGap afterView:back];
     _ordered = [MVConditionRow rowsFor:self];
     _certificate = [[MVCertificateRow alloc] initWithPane:self];
+    // each heading with the rows it heads
+    NSMutableArray<NSMutableArray<NSView *> *> *groups = [NSMutableArray array];
     for (MVConditionRow *row in _ordered) {
       _rows[row.name] = row;
-      if (row.heading) {
-        // a heading stands nearer what it heads than what went before
-        [column setCustomSpacing:kHeadingGap afterView:column.arrangedSubviews.lastObject];
-        NSTextField *heading = MVPaneHeading(row.heading);
-        [column addArrangedSubview:heading];
-        [column setCustomSpacing:6 afterView:heading];
-      }
-      [column addArrangedSubview:row.view];
+      if (row.heading) [groups addObject:[NSMutableArray arrayWithObject:MVPaneHeading(row.heading)]];
+      [groups.lastObject addObject:row.view];
       // a CA trusted is how a proxy reads HTTPS: it stands under the proxy
-      if ([row.name isEqual:@"proxy"]) [column addArrangedSubview:_certificate.view];
+      if ([row.name isEqual:@"proxy"]) [groups.lastObject addObject:_certificate.view];
     }
+    // the first heading's at once; the rest a few a pass once the pane is first in a window
+    NSMutableArray<dispatch_block_t> *later = [NSMutableArray array];
+    [groups enumerateObjectsUsingBlock:^(NSArray<NSView *> *group, NSUInteger at, __unused BOOL *stop) {
+      if (at < kGroupsFirst) return addViews(column, group, YES);
+      for (NSUInteger from = 0; from < group.count; from += kViewsAPass) {
+        NSArray<NSView *> *part = [group subarrayWithRange:NSMakeRange(from, MIN(kViewsAPass, group.count - from))];
+        [later addObject:^{
+          addViews(column, part, from == 0);
+        }];
+      }
+    }];
+    _later = later;
     NSScrollView *scroll = [self scrolling:column];
     _answer = [MVAnswerView new];
     _back = MVPlaceButton(@"Put Back All", @"deviceBack", self, @selector(putBack:));
@@ -77,6 +98,13 @@ static const double kBetween = 10, kHeadingGap = 18;
     [self enable:NO];
   }
   return self;
+}
+
+- (void)viewDidMoveToWindow {
+  [super viewDidMoveToWindow];
+  if (!self.window || !_later) return;
+  MVInPasses(_later);
+  _later = nil;
 }
 
 /// The column in what room the pane has, scrolled when it runs past it, as wide as the pane.

@@ -104,6 +104,31 @@ id MVMadeButton(Class kind, NSString *title, id _Nullable target, SEL _Nullable 
   return button;
 }
 
+void MVInPasses(NSArray<dispatch_block_t> *steps) {
+  if (!steps.count) return;
+  // a timer due now fires as the run loop next wakes, the window drawn and committed before it sleeps; a run within a
+  // run, as a test's, serves timers where it may not serve the main queue
+  NSTimer *next = [NSTimer timerWithTimeInterval:0
+                                         repeats:NO
+                                           block:^(__unused NSTimer *timer) {
+                                             steps.firstObject();
+                                             MVInPasses([steps subarrayWithRange:NSMakeRange(1, steps.count - 1)]);
+                                           }];
+  [NSRunLoop.mainRunLoop addTimer:next forMode:NSRunLoopCommonModes];
+}
+
+NSButton *MVCheckbox(NSString *title, id target, SEL action) {
+  NSButton *box = [NSButton new];
+  [box setButtonType:NSButtonTypeSwitch];
+  // what checkboxWithTitle: sets, but its frame
+  box.bezelStyle = NSBezelStyleRegularSquare;
+  box.lineBreakMode = NSLineBreakByTruncatingTail;
+  box.title = title;
+  box.target = target;
+  box.action = action;
+  return box;
+}
+
 static MVAccentButton *buttonNamed(NSString *title, NSString *name, id target, SEL action) {
   MVAccentButton *button = MVMadeButton(MVAccentButton.class, MVWord(title), target, action);
   button.identifier = name;

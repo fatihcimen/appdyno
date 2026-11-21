@@ -215,6 +215,8 @@ static void checkFits(MVHub *hub) {
       page.appearance = window.appearance;
       page.contentView = fresh;
       MVPresent(page, MVShowBehind);
+      // its sections past its first pass, the pool's among them, come a pass at a time
+      for (int pass = 0; pass < 50 && !fresh.poolPane.view.window; pass++) MVPump(0.02);
       [page layoutIfNeeded];
       NSMutableArray<NSString *> *found = [NSMutableArray array];
       // the Pool section: what the pool holds, and its rows

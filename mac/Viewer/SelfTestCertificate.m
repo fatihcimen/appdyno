@@ -122,6 +122,8 @@ void MVCheckCertificate(MVWindow *window, MVDevicePane *pane, NSMutableArray<NSD
       fresh.onSend = ^(__unused NSDictionary *message) {
       };
       [root addSubview:fresh];
+      // its rows past its first pass, the proxy's and the certificate's among them, come a pass at a time
+      for (int pass = 0; pass < 50 && ![[fresh valueForKey:@"_certificate"] view].window; pass++) MVPump(0.02);
       for (NSDictionary *now in @[state(NO, YES), state(YES, NO)]) {
         [fresh show:@{@"op": @"answer",
                       @"name": @"device",

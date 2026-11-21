@@ -61,7 +61,7 @@ static NSString *const kBodiesKept = @"networkBodies";
     [_throttle setContentCompressionResistancePriority:NSLayoutPriorityRequired forOrientation:NSLayoutConstraintOrientationHorizontal];
     [_dot.widthAnchor constraintEqualToConstant:10].active = YES;
     [_tortoise.widthAnchor constraintEqualToConstant:18].active = YES;
-    _captureRow = [NSStackView stackViewWithViews:@[_go, _again, _dot, _state, _tortoise, _throttle]];
+    _captureRow = [NSStackView stackViewWithViews:@[_go, _again, _dot, _state, _tortoise]];
     _captureRow.spacing = 6;
     [_captureRow.heightAnchor constraintEqualToConstant:kBand].active = YES;
     _sections = [[MVSegments alloc] initWithNames:@[@"networkShowRequests", @"networkShowRules"] titles:@[@"Requests", @"Rules"] small:NO];
@@ -108,16 +108,9 @@ static NSString *const kBodiesKept = @"networkBodies";
     // with no list, what is left goes under it all, and the answer stands at the pane's foot
     _slack = [NSView new];
     [_slack setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationVertical];
-    _rules = [MVNetworkRules new];
-    _rules.onSend = ^(NSDictionary *message) {
-      MVPaneSend(weak, message);
-    };
-    [_rules setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationHorizontal];
-    _rules.onDone = ^{
-      [weak sectionChosen:0];
-    };
+    _rulesSaid = @[];
     [self makeMenu];
-    MVPaneFill(self, @[_captureRow, _sections, _filter, _note, _card, _split, _rules, _slack, _answer], 8);
+    _column = MVPaneFill(self, @[_captureRow, _sections, _filter, _note, _card, _split, _slack, _answer], 8);
     [self layOut];
   }
   return self;
@@ -132,12 +125,12 @@ static NSString *const kBodiesKept = @"networkBodies";
   _cardWords.maximumNumberOfLines = 0;
   _cardWords.preferredMaxLayoutWidth = MVInspectorWidth - 2 * 16 - 2 * 14;
   MVHoldContent(_cardWords);
-  _bodies = [NSButton checkboxWithTitle:MVWord(@"Keep headers and bodies") target:self action:@selector(bodiesChosen:)];
+  _bodies = MVCheckbox(MVWord(@"Keep headers and bodies"), self, @selector(bodiesChosen:));
   _bodies.identifier = @"networkBodies";
   _bodies.toolTip = MVWord(@"Keeps each request's headers and text bodies while the capture runs, for its detail. They are deleted when it stops.");
   // on unless a person turned it off: a request's detail is what one opens it for
   _bodies.state = [MVDefaults() objectForKey:kBodiesKept] && ![MVDefaults() boolForKey:kBodiesKept] ? NSControlStateValueOff : NSControlStateValueOn;
-  _cardRows = MVPaneStack(@[_cardTitle, _cardWords, _bodies], 8);
+  _cardRows = MVPaneStack(@[_cardTitle, _cardWords], 8);
   _card = MVCard(_cardRows, 14);
 }
 
@@ -236,14 +229,13 @@ static NSString *const kBodiesKept = @"networkBodies";
   // a rule made of a request's answer stands in the rules' field, for a person to set
   if ([m[@"rule"] isKindOfClass:NSString.class]) {
     _onRules = YES;
-    [_rules fill:m[@"rule"] fields:[m[@"fields"] isKindOfClass:NSDictionary.class] ? m[@"fields"] : nil];
+    [self.rules fill:m[@"rule"] fields:[m[@"fields"] isKindOfClass:NSDictionary.class] ? m[@"fields"] : nil];
     [self layOut];
     return [self showDetail:_list.selected.key];
   }
   NSString *capturing = [m[@"capturing"] isKindOfClass:NSString.class] ? m[@"capturing"] : nil;
   _keeps = capturing && [m[@"bodies"] boolValue];
-  if ([m[@"rules"] isKindOfClass:NSArray.class]) [_rules show:m[@"rules"]];
-  else if (!capturing) [_rules show:@[]];
+  if ([m[@"rules"] isKindOfClass:NSArray.class] || !capturing) [_rules show:_rulesSaid = [m[@"rules"] isKindOfClass:NSArray.class] ? m[@"rules"] : @[]];
   if ([m[@"rules"] isKindOfClass:NSArray.class] || !capturing) _othersRules = [[m[@"rules"] valueForKey:@"by"] indexOfObjectPassingTest:^BOOL(id by, __unused NSUInteger at, __unused BOOL *stop) {
                                                                                 return [by isKindOfClass:NSString.class];
                                                                               }] != NSNotFound;
@@ -256,7 +248,7 @@ static NSString *const kBodiesKept = @"networkBodies";
   _tortoise.toolTip = _throttleBy ? MVFormat(@"Slowed by %@", @[_throttleBy]) : MVWord(@"The app's network is slowed");
   // set by an agent, or in another window, since this one was last told: said once, and to a screen reader
   if ([m[@"elsewhere"] boolValue]) [self foot:@{@"ok": @YES, @"text": @"The rules or the speed were changed elsewhere"}];
-  if (m[@"strict"] || m[@"unmatched"]) [_rules showStrict:[m[@"strict"] boolValue] unmatched:[m[@"unmatched"] isEqual:@"fail"]];
+  if (m[@"strict"] || m[@"unmatched"]) [_rules showStrict:_strictSaid = [m[@"strict"] boolValue] unmatched:_unmatchedSaid = [m[@"unmatched"] isEqual:@"fail"]];
   if (m[@"ways"]) {
     _ways = [m[@"ways"] isKindOfClass:NSArray.class] ? m[@"ways"] : @[];
     _proxy = [m[@"proxy"] isKindOfClass:NSString.class] ? m[@"proxy"] : nil;
@@ -334,25 +326,28 @@ static void stand(NSView *view, NSStackView *stack, NSUInteger at, BOOL wide) {
   if (!probe) _onRules = NO;
   _sections.chosen = _onRules;
   [_sections setCount:any || probe ? MVCount(_total) : nil at:0];
-  [_sections setCount:_rules.count ? MVCount(_rules.count) : nil at:1];
+  [_sections setCount:_rulesSaid.count ? MVCount(_rulesSaid.count) : nil at:1];
   // Start stands in the card while nothing has been captured, with the way where the device has more than one; then in
   // the capture's row, as Stop, and as Start again beside the list a capture left
   stand(_go, starts ? _cardRows : _captureRow, starts ? NSUIntegerMax : 0, starts);
-  stand(_way, starts ? _cardRows : _captureRow, starts ? 2 : NSUIntegerMax, starts);
   _go.title = MVWord(_capturing ? @"Stop" : @"Start");
   _go.hidden = !_capturing && !_ways.count;
+  // a pop-up or a box stands in the pane once it first shows: hidden, its first layout, SwiftUI's, held the pane's first show
   _way.hidden = _capturing || _ways.count < 2;
+  if (!_way.hidden) stand(_way, starts ? _cardRows : _captureRow, starts ? 2 : NSUIntegerMax, starts);
   _bodies.hidden = _capturing || ![via isEqual:@"probe"];
+  if (!_bodies.hidden) stand(_bodies, _cardRows, [_cardRows.arrangedSubviews indexOfObject:_go], YES);
   _captureRow.hidden = starts;
   _again.hidden = !_capturing || probe;
   _dot.hidden = !_capturing;
   _throttle.hidden = !probe;
+  if (probe) stand(_throttle, _captureRow, [_captureRow.arrangedSubviews indexOfObject:_tortoise] + 1, NO);
   if (!probe) _tortoise.hidden = YES;
   else _tortoise.hidden = _throttle.indexOfSelectedItem == 0;
   [self sayState];
   _sections.hidden = !probe;
   _filter.hidden = _onRules || !(any || _filter.words.length || _filter.failedOnly);
-  _rules.hidden = !_onRules;
+  (_onRules ? self.rules : _rules).hidden = !_onRules;
   _split.hidden = _onRules || !_list.rows.count;
   _card.hidden = _onRules || any;
   if (!_card.hidden) [self sayCard:via];
@@ -399,7 +394,23 @@ static void stand(NSView *view, NSStackView *stack, NSUInteger at, BOOL wide) {
   return _filter;
 }
 
+/// The rules, made as they first show or are asked of, with what the parent said of them: their form's choices and boxes,
+/// laid out with the pane while they stood hidden, held its first show for 60 ms.
 - (MVNetworkRules *)rules {
+  if (_rules) return _rules;
+  _rules = [MVNetworkRules new];
+  __weak MVNetworkPane *weak = self;
+  _rules.onSend = ^(NSDictionary *message) {
+    MVPaneSend(weak, message);
+  };
+  _rules.onDone = ^{
+    [weak sectionChosen:0];
+  };
+  _rules.hidden = YES;
+  [_rules setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationHorizontal];
+  [_column insertArrangedSubview:_rules atIndex:[_column.arrangedSubviews indexOfObject:_slack]];
+  [_rules show:_rulesSaid];
+  [_rules showStrict:_strictSaid unmatched:_unmatchedSaid];
   return _rules;
 }
 

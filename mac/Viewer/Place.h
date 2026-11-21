@@ -86,11 +86,17 @@ NSTextField *MVParagraph(NSString *text, MVStyle style);
 NSTextField *MVNoteText(NSString *text);
 /// A column of views, each as wide as the column.
 NSStackView *MVPlaceColumn(NSArray<NSView *> *views, CGFloat spacing);
+/// Each step in a pass of the main thread of its own, in order, after the one running: what a page holds past its first
+/// screen, so that the pass that shows it lays out and draws what is in sight, and no pass holds the window long.
+void MVInPasses(NSArray<dispatch_block_t> *steps);
 /// A control of a place, by the name a real click finds it by; it answers the first click, as this window is seldom the key one.
 NSButton *MVPlaceButton(NSString *title, NSString *name, id target, SEL action);
 /// A button of a kind that draws itself and says its own size, sized to that: `buttonWithTitle:` and its kin size each by
 /// the system's cell first, which on macOS 26 is a layout of its own at half a millisecond a button.
 id MVMadeButton(Class kind, NSString *title, id _Nullable target, SEL _Nullable action);
+/// A checkbox, laid out by its window: `checkboxWithTitle:` sizes it first by the system's cell, on macOS 26 a layout of
+/// SwiftUI's at nearly two milliseconds a box.
+NSButton *MVCheckbox(NSString *title, id target, SEL action);
 /// The one button of a row or card a person came for.
 MVAccentButton *MVPlacePrimary(NSString *title, NSString *name, id target, SEL action);
 /// A quiet ground for what belongs together, `tall` above and below what it holds: no glass, as that is for controls.

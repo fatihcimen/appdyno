@@ -211,9 +211,9 @@ static NSScrollView *scrolling(NSView *column) {
     whole.active = YES;
     _editCard = MVCard(MVPaneStack(@[_editTitle, _moved, _formScroll, buttons], 10), 12);
     _editCard.hidden = YES;
-    _strict = [NSButton checkboxWithTitle:MVWord(@"Fail an action when a request fails") target:self action:@selector(keep:)];
+    _strict = MVCheckbox(MVWord(@"Fail an action when a request fails"), self, @selector(keep:));
     _strict.identifier = @"networkStrict";
-    _unmatched = [NSButton checkboxWithTitle:MVWord(@"Fail requests no rule takes") target:self action:@selector(keep:)];
+    _unmatched = MVCheckbox(MVWord(@"Fail requests no rule takes"), self, @selector(keep:));
     _unmatched.identifier = @"networkUnmatched";
     // neither makes the pane wider than it is, whatever its language
     for (NSButton *box in @[_strict, _unmatched]) [box setContentCompressionResistancePriority:NSLayoutPriorityDefaultLow forOrientation:NSLayoutConstraintOrientationHorizontal];

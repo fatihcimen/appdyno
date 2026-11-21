@@ -27,7 +27,11 @@ NS_ASSUME_NONNULL_BEGIN
   MVFilterField *_filter;
   MVSymbolButton *_more;
   NSMenu *_menu;
+  /// Made as the rules first show, or are asked of; till then what the parent said of them, and the pane's column.
   MVNetworkRules *_rules;
+  NSArray<NSDictionary *> *_rulesSaid;
+  BOOL _strictSaid, _unmatchedSaid;
+  NSStackView *_column;
   MVList *_list;
   NSView *_card, *_slack;
   NSTimer *_tick;

@@ -12,12 +12,12 @@
 static const double kStallMs = 100;
 /// What is made the first time it is shown may take longer, once.
 static const double kFirstMs = 150;
-/// What a person meets most, the first time: a device's room as its picture comes, and Tools.
+/// What a person meets most, the first time: a device's room as its picture comes, Tools, and the panes with most controls.
 static const double kOftenMs = 50;
-/// Where those miss it here for what is AppKit's, they are held where they stand, and may only come down: on macOS 26
+/// Where the room misses it here for what is AppKit's, it is held where it stands, and may only come down: on macOS 26
 /// each button, pop-up and checkbox sizes itself through a layout of SwiftUI's, and this pass is one, with what the
-/// process does for the first time. Each is what was measured, and a tenth more.
-static const double kRoomHeldMs = 81, kToolsHeldMs = 177;
+/// process does for the first time. It is what was measured, and a tenth more.
+static const double kRoomHeldMs = 81;
 /// One row of the sidebar changed, as a device starts: half a 60 Hz frame, as the rest of it is unchanged.
 static const double kRowMs = 8;
 /// A window comes up within this of being asked for.
@@ -108,10 +108,23 @@ static Twice twice(NSArray<NSString *> *names, NSMutableArray<NSString *> *said,
 
 /// What a room leaves to the passes after its own, which are timed too.
 enum { kPasses = 3 };
+/// The passes an act's are followed for: the Device pane leaves ten steps and Tools six, each a pass of its own, and a pass
+/// between them may be another's.
+enum { kActPasses = 24 };
 
 /// The main thread's run loop once, as far as nothing is left to do: what was handed on to a later pass is done.
 static void ranOut(void) {
   CFRunLoopRunInMode(kCFRunLoopDefaultMode, 0, false);
+}
+
+/// An act and the passes it leaves after its own, a page's sections past its first screen among them, each drawn and
+/// committed: the longest of them, which is what a person feels.
+static double longestPass(NSWindow *window, void (^act)(void)) {
+  double longest = timed(window, act);
+  for (int pass = 0; pass < kActPasses; pass++) longest = MAX(longest, timed(window, ^{
+                                                                ranOut();
+                                                              }));
+  return longest;
 }
 
 /// A miss held where it stands: said as one whenever it passes.
@@ -202,14 +215,15 @@ static void checkHub(void) {
     for (MVRow *one in list.rows)
       if (!row && ([one.title isEqual:MVWord(title)] || [one.title isEqual:title])) row = one;
     if (!row) return INFINITY;
-    return timed(window, ^{
+    return longestPass(window, ^{
       list.onSelect(row);
     });
   });
   double others = 0;
   for (NSString *title in [titles subarrayWithRange:NSMakeRange(1, titles.count - 1)]) others = MAX(others, firstOf(said, title));
   MVJudgeTime(@"speed: each place of the sidebar, and a device, comes within a hitch", others < kFirstMs && places.again < kStallMs, [said componentsJoinedByString:@", "]);
-  held(@"speed: Tools, the first time", firstOf(said, titles[0]), kToolsHeldMs, @"");
+  double tools = firstOf(said, titles[0]);
+  MVJudgeTime(@"speed: Tools, the first time, within a pass a person does not feel", tools < kOftenMs, [NSString stringWithFormat:@"%.1f ms, its longest pass", tools]);
   // the hub's window closed ends the process, as a person's does
   [window orderOut:nil];
 }
@@ -226,11 +240,14 @@ static void checkPanes(void) {
   NSMutableArray<NSString *> *panes = [NSMutableArray array];
   for (NSInteger pane = 0; pane < MVPanes; pane++) [panes addObject:@(pane).stringValue];
   Twice longest = twice(panes, said, ^double(NSString *pane) {
-    return timed(window.nsWindow, ^{
+    return longestPass(window.nsWindow, ^{
       [window showPane:pane.integerValue];
     });
   });
   MVJudgeTime(@"speed: each pane of the Inspector comes within a hitch", longest.first < kFirstMs && longest.again < kStallMs, [said componentsJoinedByString:@", "]);
+  // the two a person meets with most controls, and which held the window longest
+  double network = firstOf(said, @(MVPaneNetwork).stringValue), device = firstOf(said, @(MVPaneDevice).stringValue);
+  MVJudgeTime(@"speed: the Network and Device panes, the first time, within a pass a person does not feel", network < kOftenMs && device < kOftenMs, [NSString stringWithFormat:@"Network %.1f ms, Device %.1f ms, each its longest pass", network, device]);
   // a device's own window closed ends the process too
   [window.nsWindow orderOut:nil];
 }

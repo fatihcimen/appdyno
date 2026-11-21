@@ -6,6 +6,8 @@
 #import "Words.h"
 
 static const double kFieldWide = 300, kIndexTile = 18, kIndexHigh = 36, kIndexGap = 10;
+/// The sections it shows in its first pass: the performance gate's, at the page's head.
+enum { kSectionsFirst = 1 };
 
 /// A row: the command's name, its title, what it does, what it cannot run without, and the word on its button.
 static NSArray<NSDictionary *> *sections(BOOL fromApp) {
@@ -58,9 +60,11 @@ static NSArray<NSDictionary *> *sections(BOOL fromApp) {
       @"symbol": @"chart.bar.doc.horizontal",
       @"hue": @3,
       @"rows": @[@[@"dashboard", @"Dashboard", @"Write one page of what was measured, and open it.", @"", @"Open"]]},
+    // the one section whose rows differ from the app or not
     @{@"title": @"This Mac",
       @"symbol": @"desktopcomputer",
       @"hue": @4,
+      @"mac": @YES,
       @"rows": mac},
   ];
 }
@@ -81,6 +85,9 @@ static NSArray<NSDictionary *> *sections(BOOL fromApp) {
   MVRunSheet *_sheet;
   /// What the run in lanes last asked, for Run Anyway.
   NSDictionary *_lanesAsked;
+  /// The sections it adds once in a window, a pass at a time; This Mac's rows.
+  NSArray<dispatch_block_t> *_later;
+  NSStackView *_macRows;
 }
 
 - (instancetype)initWithFrame:(NSRect)frame {
@@ -119,24 +126,37 @@ static NSArray<NSDictionary *> *sections(BOOL fromApp) {
 }
 
 - (void)build {
-  for (NSView *view in _column.arrangedSubviews) [view removeFromSuperview];
-  for (NSView *view in _index.arrangedSubviews) [view removeFromSuperview];
   _rows = [NSMutableDictionary dictionary];
   _sectionViews = [NSMutableArray array];
   [_column addArrangedSubview:MVPlaceHead(@"wrench.and.screwdriver", MVHueTile(3), @"Tools", @"What a terminal would do, from here: measure, compare, record and report.")];
   [_column addArrangedSubview:[self subjectCard]];
-  [sections(_fromApp) enumerateObjectsUsingBlock:^(NSDictionary *section, NSUInteger at, __unused BOOL *stop) {
-    NSStackView *rows = MVPlaceColumn(section[@"pool"] ? @[_pool.view] : @[], 0);
-    for (NSArray<NSString *> *row in section[@"rows"]) {
-      if (rows.arrangedSubviews.count) [rows addArrangedSubview:MVSeparator()];
-      [rows addArrangedSubview:[self rowFor:row hue:[section[@"hue"] integerValue]]];
-    }
-    NSView *whole = MVPlaceColumn(@[MVText(section[@"title"], MVStyleStrong), MVCard(rows, 2)], 6);
-    [_sectionViews addObject:whole];
-    [_column addArrangedSubview:whole];
-    [_index addArrangedSubview:[self indexButton:section at:at]];
+  // the index and the sections past the first screen come a pass each once the page is first in a window, as it fades in
+  NSMutableArray<NSView *> *chips = [NSMutableArray array];
+  NSStackView *column = _column, *index = _index;
+  NSMutableArray<dispatch_block_t> *later = [NSMutableArray arrayWithObject:^{
+    for (NSView *chip in chips) [index addArrangedSubview:chip];
   }];
+  [sections(_fromApp) enumerateObjectsUsingBlock:^(NSDictionary *section, NSUInteger at, __unused BOOL *stop) {
+    NSStackView *rows = MVPlaceColumn(section[@"pool"] ? @[self->_pool.view] : @[], 0);
+    [self fill:rows with:section];
+    if (section[@"mac"]) self->_macRows = rows;
+    NSView *whole = MVPlaceColumn(@[MVText(section[@"title"], MVStyleStrong), MVCard(rows, 2)], 6);
+    [self->_sectionViews addObject:whole];
+    if (at < kSectionsFirst) [column addArrangedSubview:whole];
+    else [later addObject:^{
+      [column addArrangedSubview:whole];
+    }];
+    [chips addObject:[self indexButton:section at:at]];
+  }];
+  _later = later;
   [self refreshRows];
+}
+
+- (void)fill:(NSStackView *)rows with:(NSDictionary *)section {
+  for (NSArray<NSString *> *row in section[@"rows"]) {
+    if (rows.arrangedSubviews.count) [rows addArrangedSubview:MVSeparator()];
+    [rows addArrangedSubview:[self rowFor:row hue:[section[@"hue"] integerValue]]];
+  }
 }
 
 - (NSView *)indexButton:(NSDictionary *)section at:(NSUInteger)at {
@@ -212,6 +232,8 @@ static NSArray<NSDictionary *> *sections(BOOL fromApp) {
 
 - (void)viewDidMoveToWindow {
   if (!self.window) return;
+  MVInPasses(_later);
+  _later = nil;
   MVAskClients(@"apps", @{});
   // the pool is told while Tools shows, as other processes boot and hold its devices
   MVAskClients(@"pool", @{@"watch": @YES});
@@ -244,7 +266,11 @@ static NSArray<NSDictionary *> *sections(BOOL fromApp) {
   [self refreshRows];
   if ([message[@"fromApp"] boolValue] == _fromApp) return;
   _fromApp = !_fromApp;
-  [self build];
+  // This Mac's rows alone, made again: the whole page again held the window as long as its first show
+  for (NSArray<NSString *> *row in [sections(!_fromApp).lastObject[@"rows"] arrayByAddingObject:@[@"clients"]]) [_rows removeObjectForKey:row[0]];
+  for (NSView *view in _macRows.arrangedSubviews.copy) [view removeFromSuperview];
+  [self fill:_macRows with:sections(_fromApp).lastObject];
+  [self refreshRows];
 }
 
 /// What a row lacks first, in a word.

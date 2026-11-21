@@ -166,9 +166,13 @@ NSView *MVLetterTile(NSString *letter, NSColor *color, CGFloat side) {
 @end
 
 @implementation MVChipView
-/// As wide as what it says: nothing beside it may stretch it.
+/// As wide as what it says: nothing beside it may stretch it. Its parts' own widths, summed: a fitting size would lay out a
+/// subtree of its own each time the window asks.
 - (NSSize)intrinsicContentSize {
-  return NSMakeSize(self.subviews.firstObject.fittingSize.width + 2 * kChipWide, kChipHigh);
+  NSStackView *row = self.subviews.firstObject;
+  double wide = row.spacing * (row.arrangedSubviews.count - 1);
+  for (NSView *part in row.arrangedSubviews) wide += part.intrinsicContentSize.width;
+  return NSMakeSize(ceil(wide) + 2 * kChipWide, kChipHigh);
 }
 
 - (void)drawRect:(NSRect)dirty {
