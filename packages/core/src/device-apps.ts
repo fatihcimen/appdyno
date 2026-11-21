@@ -70,6 +70,8 @@ export type AppManager = {
   appState(app: string): Promise<Exclude<AppState, 'foreground'>>;
   /** What the answer says, where a grant or a revoke is less than its name. */
   permission(app: string, grant: boolean, service: string): Promise<string | undefined>;
+  /** The app's scheduled jobs run now, or the one `job` names, past what they wait for; what each did, as read after. */
+  runJobs?(app: string, job?: string): Promise<string>;
   launchWith(app: string, opts: LaunchOptions): Promise<void>;
   /** The links the installed app says it opens: its schemes, its domains, Android's filters and their verification. */
   links(app: string): Promise<AppLink[]>;

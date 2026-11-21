@@ -1,4 +1,10 @@
-import { colorFilterOf, ORIENTATIONS, type DeviceSettings, type SettingName } from '@appdyno/core';
+import {
+  androidOnly,
+  colorFilterOf,
+  ORIENTATIONS,
+  type DeviceSettings,
+  type SettingName,
+} from '@appdyno/core';
 import { DeviceError } from '@appdyno/protocol';
 import type { RunnerTurn } from './device.js';
 import { macProxy } from './network.js';
@@ -175,6 +181,11 @@ export class SimulatorSettings implements DeviceSettings {
           'UNSUPPORTED',
           "a simulator has no thermal state of its own: Xcode's conditions are a phone's",
         );
+      case 'doze':
+      case 'battery_saver':
+      case 'standby_bucket':
+      case 'background':
+        throw new DeviceError('UNSUPPORTED', androidOnly(name));
     }
   }
 

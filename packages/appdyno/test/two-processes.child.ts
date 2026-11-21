@@ -29,7 +29,9 @@ const provider: DeviceProvider = {
   open: () => device,
 };
 // the whole device's locale asks a person, of whom this race has none
-const ops = opsFor(new ServerContext({ ...DEFAULT_POLICY, allowPower: 'all' }, [provider]));
+const ops = opsFor(
+  new ServerContext({ ...DEFAULT_POLICY, allowPower: 'all' }, [provider], { app: 'dev.app' }),
+);
 const setting = must(ops.set_device, 'set_device');
 const change = () => Promise.all(names.map((name) => setting.handler({ name, value: 'changed' })));
 

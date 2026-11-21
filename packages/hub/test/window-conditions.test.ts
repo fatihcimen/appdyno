@@ -215,6 +215,23 @@ describe("a window's Device pane", () => {
     expect(switchOf('animations', '0,0.0,0')).toBe(false);
     expect(switchOf('reduce_motion', '1,1,1')).toBe(false);
     expect(switchOf('dark_mode', 'auto')).toBeUndefined();
+    // a state of the moment after the switch is no part of it
+    expect(switchOf('doze', 'on (now IDLE)')).toBe(true);
+    expect(switchOf('doze', 'off (now IDLE)')).toBe(false);
+  });
+
+  it("reads no app's own condition, as the pane sets the whole device's", async () => {
+    const asked: string[] = [];
+    const { device } = deviceWith({});
+    const get = device.settings.get.bind(device.settings);
+    device.settings.get = (name, app) => {
+      asked.push(name);
+      return get(name, app);
+    };
+    const list = await paneOn(device).said('deviceList');
+    expect(asked).toContain('doze');
+    expect(asked).not.toContain('standby_bucket');
+    expect((list.conditions as { name: string }[]).map((r) => r.name)).not.toContain('background');
   });
 
   it("offers a foldable's own poses on its row, and none on a row that has no list", async () => {

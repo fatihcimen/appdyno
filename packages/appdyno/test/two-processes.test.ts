@@ -3,7 +3,7 @@ import { mkdtempSync, readFileSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { must, SETTINGS } from '@appdyno/core';
+import { must, ON_BATTERY, SETTINGS } from '@appdyno/core';
 import { childFile } from './child-file.js';
 
 const ROUNDS = 12;
@@ -44,8 +44,11 @@ function start(names: readonly string[], state: string) {
 describe('two processes on one device', () => {
   it('both keep every old value, racing on one conditions file', async () => {
     const state = mkdtempSync(join(tmpdir(), 'appdyno-two-'));
-    const half = Math.floor(SETTINGS.length / 2);
-    const sets = [SETTINGS.slice(0, half), SETTINGS.slice(half)];
+    // the charger and what holds only on battery share one record: one process has them all
+    const shared = (n: string) => n === 'battery' || ON_BATTERY.includes(n);
+    const names = [...SETTINGS.filter((n) => !shared(n)), ...SETTINGS.filter(shared)];
+    const half = Math.floor(names.length / 2);
+    const sets = [names.slice(0, half), names.slice(half)];
     const both = sets.map((names) => start(names, state));
     const ready = both.map((p) => p.said('ready'));
     const done = both.map((p) => p.said('done'));

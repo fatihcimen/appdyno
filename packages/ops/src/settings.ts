@@ -1,7 +1,9 @@
 import {
+  APP_SETTINGS,
   CERTIFICATE,
   deviceState,
   heldElsewhere,
+  ON_BATTERY,
   Owner,
   SETTINGS,
   type DeviceSettings,
@@ -12,7 +14,7 @@ import { z } from 'zod';
 import type { Answers } from './answers.js';
 import { certificateOp } from './certificate.js';
 import type { ServerContext } from './context.js';
-import { checkApp } from './policy.js';
+import { checkApp, noApp } from './policy.js';
 import { askLanguage } from './power.js';
 import { mediaRestored } from './media.js';
 import { capturingApp } from './network-capture.js';
@@ -110,19 +112,36 @@ export async function setCondition(s: Session, name: SettingName, value: string,
     });
   const settings = s.device.settings;
   return s.conditions.run(async () => {
+    // the charger's record before the state's own, so that it goes back after it, and once for all that share it; a
+    // device without the state says so first, in its own words
+    const onBattery = ON_BATTERY.includes(name);
+    if (onBattery) await settings.get(name, app);
+    const plug = onBattery ? await writeDown(s, settings, 'battery') : undefined;
+    // the charger back where this call took it off and the state is as it was, so that nothing is left to go back
+    const replug = async () => {
+      if (!plug?.first) return;
+      await settings.set('battery', plug.now);
+      if (await readsAsItWas(s, 'battery')) forget(s, 'battery');
+    };
     const { first, now: before } = await writeDown(s, settings, name, app);
     let said: string | undefined;
     try {
+      // told once, here, and never by a put back, which leaves the charger to its own record
+      if (onBattery) await settings.set('battery', 'unplugged');
       said = await settings.set(name, value, app);
     } catch (e) {
       // what went out stays written down until the device reads as it was: a refusal may come after the change
-      if (first && (await readsAsItWas(s, name, app))) forget(s, name);
+      if (first && (await readsAsItWas(s, name, app))) {
+        forget(s, name);
+        await replug();
+      }
       throw e;
     }
     // a device's command may take what it cannot do and exit 0, saying "Invalid argument" and changing nothing
     const now = await settings.get(name, app);
     const moved = !same(now, before);
     if (first && !moved) forget(s, name);
+    if (!moved) await replug();
     // what did not move is not written down, so nothing goes back
     const also = [said, ...(moved ? [whenBack(s)] : [])].filter(Boolean).join('; ');
     return { also, moved, now };
@@ -385,8 +404,10 @@ export function settingOps(ctx: ServerContext, { clean }: Answers) {
                 }
               : undefined,
           });
-        const pkg = app ?? (name === 'locale' ? s.appId : undefined);
+        const own = APP_SETTINGS.includes(name);
+        const pkg = app ?? (name === 'locale' || own ? s.appId : undefined);
         if (pkg) checkApp(policy, pkg);
+        else if (own) throw noApp();
         if (name === 'locale' && value) await askLanguage(policy, s, value, pkg);
         if (value === undefined) {
           const now = await readCondition(s, name, pkg);

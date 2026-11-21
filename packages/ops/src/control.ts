@@ -66,6 +66,7 @@ function appOp(ctx: ServerContext, { changing, afterChange }: Answers) {
           'clear',
           'grant',
           'revoke',
+          'run_job',
           'download_data',
           'replace_data',
           'build_and_run',
@@ -179,6 +180,16 @@ function appOp(ctx: ServerContext, { changing, afterChange }: Answers) {
           return done(
             said ?? `${action === 'grant' ? 'granted' : 'revoked'} ${service} for ${pkg}`,
           );
+        }
+        case 'run_job': {
+          const pkg = appOf(s, app);
+          if (!apps.runJobs)
+            throw new ToolError(
+              "run_job is Android's: this device has no job scheduler to run an app's jobs",
+              'UNSUPPORTED',
+            );
+          s.acted();
+          return done(await apps.runJobs(pkg, service));
         }
         case 'download_data': {
           const pkg = appOf(s, app);

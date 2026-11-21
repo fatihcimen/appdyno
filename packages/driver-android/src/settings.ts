@@ -4,6 +4,7 @@ import { type Adb, shq } from './adb.js';
 import { AndroidCertificates } from './certificate.js';
 import { AndroidFold } from './fold.js';
 import { AndroidLocale } from './locale.js';
+import { AndroidPower, BATTERY_BACK } from './power.js';
 import { AndroidScale } from './scale.js';
 import { AndroidShaping } from './shaping.js';
 import { AndroidSight } from './sight.js';
@@ -39,12 +40,16 @@ const NO_GLASS = (name: string) => `Android has no ${name} switch: it is iOS's`;
 const NO_TRANSPARENCY =
   'Android has no reduce_transparency switch: its blurs are a developer option';
 
-/**
- * What an energy reading changes for its time: the count since the last charge kept from resetting, which an unplug at
- * a high level would do (seen on an emulator at level 100: 8 s back to 1 s), and only then told it runs on battery.
- */
-export const BATTERY_GUARD = 'dumpsys batterystats enable no-auto-reset';
-export const BATTERY_BACK = 'dumpsys battery reset; dumpsys batterystats disable no-auto-reset';
+export { BATTERY_BACK, BATTERY_GUARD } from './power.js';
+
+/** Android's own conditions, each read and set by a part of its own. */
+const OWN = ['doze', 'battery_saver', 'standby_bucket', 'background'] as const;
+type Own = (typeof OWN)[number];
+const isOwn = (name: SettingName): name is Own => (OWN as readonly string[]).includes(name);
+type Part = {
+  get(app?: string): Promise<string>;
+  set(value: string, app?: string): Promise<string | undefined>;
+};
 
 /** Where Wi-Fi is going by `wifi_on`: 2 and 3 are its values while airplane mode holds it, 3 until that ends. */
 const WIFI_GOING: Record<string, string> = { '0': 'off', '1': 'on', '2': 'on', '3': 'off' };
@@ -123,6 +128,16 @@ export class AndroidSettings implements DeviceSettings {
   private readonly fold: AndroidFold;
   private readonly shaping: AndroidShaping;
   private readonly sight = new AndroidSight(this.sh);
+  private readonly power = new AndroidPower(this.sh);
+  private readonly own: Record<Own, Part> = {
+    doze: { get: () => this.power.doze(), set: (v) => this.power.setDoze(v) },
+    battery_saver: { get: () => this.power.saver(), set: (v) => this.power.setSaver(v) },
+    standby_bucket: { get: (a) => this.power.bucket(a), set: (v, a) => this.power.setBucket(v, a) },
+    background: {
+      get: (a) => this.power.background(a),
+      set: (v, a) => this.power.setBackground(v, a),
+    },
+  };
 
   private emu = (what: string, ...words: string[]) =>
     emulatorConsole(this.adb, this.serial, what, words);
@@ -166,6 +181,7 @@ export class AndroidSettings implements DeviceSettings {
   }
 
   async get(name: SettingName, app?: string): Promise<string> {
+    if (isOwn(name)) return this.own[name].get(app);
     switch (name) {
       case 'dark_mode': {
         const mode = /Night mode: (\w+)/.exec(await this.sh('cmd uimode night'))?.[1] ?? 'no';
@@ -331,6 +347,7 @@ export class AndroidSettings implements DeviceSettings {
   }
 
   async set(name: SettingName, value: string, app?: string): Promise<string | undefined> {
+    if (isOwn(name)) return this.own[name].set(value, app);
     switch (name) {
       case 'dark_mode': {
         // `default (now off)`: the device's own, put back by deleting what the command writes
@@ -380,6 +397,8 @@ export class AndroidSettings implements DeviceSettings {
         await this.setProxy(value);
         return;
       case 'battery':
+        // what holds only on battery has it told so first, its charger written down
+        if (value === 'unplugged') return this.power.unplug();
         if (value.startsWith('default')) await this.sh(BATTERY_BACK);
         else if (/^\d{1,3}$/.test(value) && Number(value) <= 100)
           await this.sh(`dumpsys battery set level ${value}`);

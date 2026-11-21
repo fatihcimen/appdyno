@@ -15,6 +15,7 @@ import { launcherArg } from './launcher.js';
 import { apkId, apkNames } from './apk-names.js';
 import { buildVariant } from './build.js';
 import { stopIfHeld } from './crashes.js';
+import { runJobs } from './jobs.js';
 import { androidLinks } from './links.js';
 import { probed, startProbed } from './net-probe.js';
 import {
@@ -318,6 +319,10 @@ export class AndroidApps implements AppManager {
 
   links(app: string) {
     return androidLinks((c) => this.sh(c), assertPkg(app));
+  }
+
+  runJobs(app: string, job?: string) {
+    return runJobs((c) => this.sh(c), app, job);
   }
 
   /** `-p` holds a link to the app named; with none, the system's own pick, `android` where it is its chooser. */

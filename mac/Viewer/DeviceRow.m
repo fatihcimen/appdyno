@@ -31,6 +31,8 @@ static const struct {
     {"airplane", "Airplane Mode", MVRowSwitch, NULL},
     {"proxy", "Proxy", MVRowField, NULL},
     {"battery", "Battery Level", MVRowField, "Hardware"},
+    {"doze", "Doze", MVRowSwitch, NULL},
+    {"battery_saver", "Battery Saver", MVRowSwitch, NULL},
     {"thermal", "Thermal State", MVRowChoice, NULL},
     {"fold", "Fold", MVRowChoice, NULL},
     {"location", "Location", MVRowLocation, NULL},

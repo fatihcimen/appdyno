@@ -26,7 +26,24 @@ export const SETTINGS = [
   'show_borders',
   // the clock and widgets iOS shows on its lock screen, lying on its side
   'standby',
+  // Android's power states, the two last an app's
+  'doze',
+  'battery_saver',
+  'standby_bucket',
+  'background',
 ] as const;
+
+/** The conditions of one app, the one a call names or else the selected app. */
+export const APP_SETTINGS: readonly string[] = ['standby_bucket', 'background'];
+
+/**
+ * What holds only on battery, which `dumpsys battery unplug` tells the system: `battery` is written down first, so that one
+ * record puts the charger back for them all, after each of them.
+ */
+export const ON_BATTERY: readonly string[] = ['doze', 'battery_saver', 'standby_bucket'];
+
+/** Why an iOS device takes none of Android's own conditions. */
+export const androidOnly = (name: string) => `${name} is Android's: iOS has none to set`;
 
 /** A colour filter by the sight it is made for, as iOS names it: Android's colour correction takes the same. */
 export const COLOR_FILTERS = [

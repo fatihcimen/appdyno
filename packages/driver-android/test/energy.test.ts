@@ -9,7 +9,7 @@ const row = (mah: number, cpu: number) =>
   `    UID u0a192: ${mah} ( cpu=${cpu} (1s) screen=0.1 (5s) ) `;
 
 /** A device that answers what a read asks, in turn, and says which commands it was given. */
-function device(reads: string[], guard = 'Enabled: no-auto-reset') {
+function device(reads: string[], guard = 'Enabled: no-auto-reset', battery = 'AC powered: true') {
   const sent: string[] = [];
   let tick = 0;
   const left = [...reads];
@@ -21,6 +21,8 @@ function device(reads: string[], guard = 'Enabled: no-auto-reset') {
     if (c.startsWith('cat /proc/4242/stat'))
       return Promise.resolve(`4242 (app) S 1 2 3 4 5 6 7 8 9 10 ${(tick += 200)} 0 0 0\n100\n`);
     if (c.includes('netstats')) return Promise.resolve('');
+    if (c === 'dumpsys battery')
+      return Promise.resolve(`Current Battery Service state:\n${battery}\n`);
     if (c.includes('enable no-auto-reset')) return Promise.resolve(guard);
     if (c.includes('batterystats --usage')) return Promise.resolve(left.shift() ?? '');
     return Promise.resolve('');
@@ -58,6 +60,14 @@ describe('energy on Android', () => {
     expect(sent).not.toContain('dumpsys battery unplug');
     expect(value.note).toMatch(/A model, not a reading/);
     expect(sent.at(-1)).toMatch(/battery reset/);
+  });
+
+  it('leaves a battery held unplugged, as Doze holds it, as it is held', async () => {
+    const stopped = "  (UPDATES STOPPED -- use 'reset' to restart)\n  AC powered: false";
+    const { d, sent } = device([usage(row(1, 0.5)), usage(row(1.5, 0.9))], undefined, stopped);
+    const { value } = await energy(d, 'dev.app', 10);
+    expect(value).toMatchObject({ mah: 0.5, modelled: true });
+    expect(sent.filter((c) => /battery (unplug|reset)|no-auto-reset/.test(c))).toEqual([]);
   });
 
   it('puts the battery back when a read fails', async () => {

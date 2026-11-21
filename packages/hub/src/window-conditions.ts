@@ -1,4 +1,5 @@
 import {
+  APP_SETTINGS,
   heldElsewhere,
   SETTINGS,
   type Device,
@@ -27,14 +28,20 @@ const SWITCHES: readonly string[] = [
   'status_bar',
   'show_borders',
   'standby',
+  'doze',
+  'battery_saver',
 ];
+/** What the pane sets is the whole device's: an app's own conditions are an agent's, which names the app. */
+const ROWS = SETTINGS.filter((n) => !APP_SETTINGS.includes(n));
 
 /**
  * A switch as it stands, where it reads as one: `default (now on)` is on, and Android's animations read as three scales,
  * reduce motion being all three still. None where it reads otherwise.
  */
 export function switchOf(name: string, value: string) {
-  const now = /\(now (\w+)\)$/.exec(value)?.[1] ?? value;
+  // `off (now IDLE)` is off, with its state of the moment after it
+  const head = /^(on|off) \(/.exec(value)?.[1];
+  const now = head ?? /\(now (\w+)\)$/.exec(value)?.[1] ?? value;
   if (now === 'on' || now === 'off') return now === 'on';
   const scales = now.split(',');
   if (scales.length !== 3) return undefined;
@@ -70,6 +77,7 @@ export const PERSON_REASONS: readonly (readonly [RegExp, string])[] = [
     'A simulator cannot take text messages.',
   ],
   [/^Android has no reduce_transparency switch/, 'Android has no Reduce Transparency setting.'],
+  [/^\w+ is Android's: iOS has none/, 'Only Android has this.'],
   [/^this device has no TalkBack installed/, 'TalkBack is not installed on this device.'],
   [
     /^this tool sets no thermal state on Android/,
@@ -161,7 +169,7 @@ export function conditionSends(
   };
 
   /** Every condition, read at once, then the events and a location, which have nothing to read. */
-  const rows = async (names: readonly SettingName[] = SETTINGS, reads: Reads = {}) => {
+  const rows = async (names: readonly SettingName[] = ROWS, reads: Reads = {}) => {
     const s = await session();
     return Promise.all(names.map((name) => row(s, name, reads[name])));
   };
