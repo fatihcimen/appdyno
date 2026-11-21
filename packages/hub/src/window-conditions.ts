@@ -24,6 +24,9 @@ const SWITCHES: readonly string[] = [
   'airplane',
   'wifi',
   'mobile_data',
+  'status_bar',
+  'show_borders',
+  'standby',
 ];
 
 /**

@@ -15,8 +15,12 @@ static const struct {
     {"dark_mode", "Dark Mode", MVRowSwitch, "General"},
     {"text_size", "Text Size", MVRowChoice, NULL},
     {"locale", "Language and Region", MVRowField, NULL},
+    {"status_bar", "Clean Status Bar", MVRowSwitch, NULL},
+    {"liquid_glass", "Liquid Glass Opacity", MVRowField, NULL},
+    {"standby", "StandBy", MVRowSwitch, NULL},
     {"reduce_motion", "Reduce Motion", MVRowSwitch, "Accessibility"},
     {"increase_contrast", "Increase Contrast", MVRowSwitch, NULL},
+    {"show_borders", "Show Borders", MVRowSwitch, NULL},
     {"reduce_transparency", "Reduce Transparency", MVRowSwitch, NULL},
     {"animations", "Animations", MVRowSwitch, NULL},
     {"voiceover", "Screen Reader", MVRowSwitch, NULL},
@@ -193,7 +197,7 @@ static NSTextField *plated(NSTextField *field, double wide, NSMutableArray<NSVie
     _control.action = @selector(chosen:);
     [_control.widthAnchor constraintEqualToConstant:kChoiceWide].active = YES;
   } else if (_kind == MVRowField) {
-    NSString *hint = @{@"locale": @"tr-TR", @"proxy": @"host:port", @"battery": @"0–100"}[_name];
+    NSString *hint = @{@"locale": @"tr-TR", @"proxy": @"host:port", @"battery": @"0–100", @"liquid_glass": @"0–1"}[_name];
     _field = plated(MVSendField(named, hint, _title, target, @selector(typed:)), kControlWide, views, controls);
   } else if (_kind == MVRowLocation) {
     _field = plated(MVSendField(named, @"41.0082, 28.9784", @"Latitude, longitude", target, @selector(typed:)), 0, views, controls);

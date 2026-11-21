@@ -103,6 +103,11 @@ const same = (a: string, b: string | undefined) => b !== undefined && asSet(a) =
  * reads otherwise than before, and one that did not move is not left written down. `also`: what the answer should add.
  */
 export async function setCondition(s: Session, name: SettingName, value: string, app?: string) {
+  // iOS turns Larger Accessibility Sizes on with an accessibility size and leaves it on after: written down first
+  if (name === 'text_size' && value.startsWith('accessibility-'))
+    await setCondition(s, 'larger_sizes', 'on').catch((e: unknown) => {
+      if (!(e instanceof DeviceError && e.code === 'UNSUPPORTED')) throw e;
+    });
   const settings = s.device.settings;
   return s.conditions.run(async () => {
     const { first, now: before } = await writeDown(s, settings, name, app);
@@ -354,7 +359,7 @@ export function settingOps(ctx: ServerContext, { clean }: Answers) {
             .string()
             .max(500)
             .describe(
-              'Switch: on, off; color_filter: grayscale, protanopia, deuteranopia, tritanopia, none; text_size: Android 1.3, iOS extra-large; locale: tr-TR; network: slow, full; thermal: serious; proxy: host:port, none; certificate: a CA file, appdyno, none; battery: 0-100; fold: closed, half, open. One-shot: biometric (match, nomatch, enroll), call (number; end number), sms (value; title: number), keychain (reset), memory_warning (Android: trim level), shake.',
+              'Switch: on, off; status_bar: on (9:41), HH:MM, off; liquid_glass: 0-1; color_filter: grayscale, protanopia, deuteranopia, tritanopia, none; text_size: Android 1.3, iOS extra-large; locale: tr-TR; network: slow, full; thermal: serious; proxy: host:port, none; certificate: a CA file, appdyno, none; battery: 0-100; fold: closed, half, open. One-shot: biometric (match, nomatch, enroll), call (number; end number), sms (value; title: number), keychain (reset), memory_warning (Android: trim level), shake.',
             )
             .optional(),
           title: z.string().max(200).optional(),

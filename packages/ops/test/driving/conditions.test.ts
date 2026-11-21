@@ -83,6 +83,41 @@ describe('device conditions', () => {
     expect(moved.data.reads).toEqual({ text_size: 'extra-large' });
   });
 
+  it('writes Larger Accessibility Sizes down before an accessibility size, and puts both back, the size first', async () => {
+    const settings = new Settings();
+    settings.values = { text_size: 'large', larger_sizes: 'off' };
+    const order: string[] = [];
+    const set = settings.set;
+    settings.set = (name: SettingName, value: string) => {
+      order.push(`${name} ${value}`);
+      return set(name, value);
+    };
+    const { call } = await connect(Object.assign(new FakeDevice(), { settings }));
+    await call('set_device', { name: 'text_size', value: 'accessibility-large' });
+    // held already: written down once, with what it was first
+    await call('set_device', { name: 'text_size', value: 'accessibility-medium' });
+    const r = await call('set_device', { name: 'restore' });
+    expect(r.text).toBe('restored text_size: large; larger_sizes: off');
+    expect(order).toEqual([
+      'larger_sizes on',
+      'text_size accessibility-large',
+      'larger_sizes on',
+      'text_size accessibility-medium',
+      'text_size large',
+      'larger_sizes off',
+    ]);
+    // a device that has no such switch, as Android, takes the size alone
+    const plain = new Settings();
+    const { call: other } = await connect(Object.assign(new FakeDevice(), { settings: plain }));
+    plain.get = (name: SettingName) =>
+      name === 'larger_sizes'
+        ? Promise.reject(new DeviceError('UNSUPPORTED', 'no such switch'))
+        : Promise.resolve(must(plain.values[name], name));
+    expect(
+      (await other('set_device', { name: 'text_size', value: 'accessibility-large' })).error,
+    ).toBe(false);
+  });
+
   it('restores only what reads as it was, and keeps the rest written down with what it reads', async () => {
     const settings = new Settings();
     const { call } = await connect(Object.assign(new FakeDevice(), { settings }));

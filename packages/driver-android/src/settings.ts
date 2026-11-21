@@ -33,6 +33,9 @@ const ROTATION_ASKS = 3;
 const HIGH_CONTRAST = 'high_text_contrast_enabled';
 const NO_THERMAL =
   "this tool sets no thermal state on Android: only an iPhone's, through Xcode's conditions";
+const NO_STATUS_BAR = "this tool draws no status bar of its own on Android: a simulator's alone";
+/** iOS 26's look, which Android has none of. */
+const NO_GLASS = (name: string) => `Android has no ${name} switch: it is iOS's`;
 const NO_TRANSPARENCY =
   'Android has no reduce_transparency switch: its blurs are a developer option';
 
@@ -209,6 +212,13 @@ export class AndroidSettings implements DeviceSettings {
         return this.fold.get();
       case 'thermal':
         throw new DeviceError('UNSUPPORTED', NO_THERMAL);
+      case 'status_bar':
+        throw new DeviceError('UNSUPPORTED', NO_STATUS_BAR);
+      case 'liquid_glass':
+      case 'show_borders':
+      case 'larger_sizes':
+      case 'standby':
+        throw new DeviceError('UNSUPPORTED', NO_GLASS(name));
       case 'screen_lock':
         // which emulator had none: a serial is reused, and another's lock is not this tool's to clear
         return (await this.unlocked()) ? `none on ${await this.avd()}` : 'pin';

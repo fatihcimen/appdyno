@@ -19,6 +19,13 @@ export const SETTINGS = [
   // the screen reader: VoiceOver, TalkBack on Android
   'voiceover',
   'color_filter',
+  // drawn only: 9:41, full bars and a full battery, for a screenshot that compares as it was
+  'status_bar',
+  // iOS 26's: how opaque its glass is drawn, 0 to 1, and the borders it can draw round a button
+  'liquid_glass',
+  'show_borders',
+  // the clock and widgets iOS shows on its lock screen, lying on its side
+  'standby',
 ] as const;
 
 /** A colour filter by the sight it is made for, as iOS names it: Android's colour correction takes the same. */
@@ -44,10 +51,11 @@ export function colorFilterOf(value: string): ColorFilter {
 
 /**
  * What the tool changes only on its way to something asked, written down and put back as the rest: an emulator's PIN,
- * which a fingerprint needs, the rotation lock a turn of the screen sets, and a simulator keyboard's corrections, which
- * rewrite text typed there after it is typed.
+ * which a fingerprint needs, the rotation lock a turn of the screen sets, a simulator keyboard's corrections, which
+ * rewrite text typed there after it is typed, and iOS's Larger Accessibility Sizes, which an accessibility text size
+ * turns on with it.
  */
-export const HELD = ['screen_lock', 'orientation', 'autocorrect'] as const;
+export const HELD = ['screen_lock', 'orientation', 'autocorrect', 'larger_sizes'] as const;
 
 export type SettingName = (typeof SETTINGS)[number] | (typeof HELD)[number];
 

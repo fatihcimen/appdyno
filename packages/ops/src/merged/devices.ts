@@ -31,7 +31,7 @@ export const setDevice = ({
     name: 'set_device',
     title: 'Device conditions',
     description:
-      'Read or set a device condition: dark mode, orientation (landscape), GPS location, clipboard, Face ID, fingerprint, memory warning, shake, text size, locale, slow network, airplane mode, Wi-Fi, battery, fold, calls, SMS. No value reads it. App permissions: manage_app; photos: transfer_files. Returns the value; orientation the screen too. Put back at the session end or by restore, but for the clipboard.',
+      'Read or set a device condition: dark mode, orientation (landscape), GPS location, clipboard, Face ID, fingerprint, memory warning, shake, text size, locale, slow network, airplane mode, Wi-Fi, battery, fold, status bar, calls, SMS. No value reads it. App permissions: manage_app; photos: transfer_files. Returns the value; orientation the screen too. Put back at the session end or by restore, but for the clipboard.',
     input: z
       .object({
         name: z.enum([

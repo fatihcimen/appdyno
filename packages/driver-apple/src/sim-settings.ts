@@ -2,9 +2,11 @@ import { colorFilterOf, ORIENTATIONS, type DeviceSettings, type SettingName } fr
 import { DeviceError } from '@appdyno/protocol';
 import type { RunnerTurn } from './device.js';
 import { macProxy } from './network.js';
+import { SimulatorAppearance, simCtl, type SimCtl } from './sim-appearance.js';
 import { SimulatorCertificates } from './sim-certificate.js';
 import { SIM_CANNOT } from './sim-events.js';
 import { SimulatorFold } from './sim-fold.js';
+import { setStatusBar, statusBar } from './sim-status-bar.js';
 import { helperBinary } from './simhelper.js';
 import type { Simctl } from './simctl.js';
 import { appLanguage, heldSize, holdAppLanguage, on, textSize } from './manage.js';
@@ -42,9 +44,13 @@ export class SimulatorSettings implements DeviceSettings {
     private readonly udid: string,
     private readonly fold = new SimulatorFold(udid),
     private readonly turn?: RunnerTurn,
+    ctl: SimCtl = simCtl(udid),
   ) {
     this.certificates = new SimulatorCertificates(simctl, udid);
+    this.appearance = new SimulatorAppearance(ctl);
   }
+
+  private readonly appearance: SimulatorAppearance;
 
   readonly certificates: SimulatorCertificates;
 
@@ -118,7 +124,7 @@ export class SimulatorSettings implements DeviceSettings {
       case 'battery':
         throw new DeviceError(
           'UNSUPPORTED',
-          'a simulator has no battery to set: simctl status_bar only draws one',
+          'a simulator has no battery to set: status_bar on only draws a full one',
         );
       case 'airplane':
       case 'wifi':
@@ -139,6 +145,14 @@ export class SimulatorSettings implements DeviceSettings {
       }
       case 'fold':
         return this.fold.get();
+      case 'status_bar':
+        return statusBar(this.simctl, this.udid);
+      case 'liquid_glass':
+      case 'show_borders':
+      case 'larger_sizes':
+        return this.appearance.get(name);
+      case 'standby':
+        return this.appearance.standby();
       case 'autocorrect':
         return this.corrections();
       case 'thermal':
@@ -212,6 +226,16 @@ export class SimulatorSettings implements DeviceSettings {
         return;
       case 'fold':
         return this.fold.set(value);
+      case 'status_bar':
+        return setStatusBar(this.simctl, this.udid, value);
+      case 'liquid_glass':
+      case 'show_borders':
+      case 'larger_sizes':
+        await this.appearance.set(name, value);
+        return;
+      case 'standby':
+        await this.appearance.setStandby(value);
+        return;
       case 'autocorrect':
         return this.correct(value);
       case 'orientation': {

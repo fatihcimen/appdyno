@@ -67,43 +67,51 @@ export function launched(j: Record<string, unknown>): PhoneProcess | undefined {
   return typeof p?.processIdentifier === 'number' ? p : undefined;
 }
 
+/** Xcode's device tool, its JSON result: what it refuses with, its own words; one that takes too long, `TIMEOUT`. */
+export async function devicectlJson(
+  args: string[],
+  timeoutMs = 60_000,
+): Promise<Record<string, unknown>> {
+  const env = xcodeEnv();
+  await devicectlReady(env);
+  try {
+    const { stdout } = await run(
+      ...xcodeTool('devicectl', ['--json-output', '-', '--quiet', ...args], env),
+      { timeout: timeoutMs, maxBuffer: 64 * 1024 * 1024, env },
+    );
+    return JSON.parse(stdout) as Record<string, unknown>;
+  } catch (e) {
+    const err = e as { stdout?: string; stderr?: string; message: string; killed?: boolean };
+    if (err.killed)
+      throw new DeviceError(
+        'TIMEOUT',
+        `devicectl ${args.slice(0, 3).join(' ')} took over ${timeoutMs} ms`,
+      );
+    const detail = (() => {
+      try {
+        const j = JSON.parse(err.stdout ?? '') as {
+          error?: { userInfo?: { NSLocalizedDescription?: { string?: string } } };
+        };
+        return j.error?.userInfo?.NSLocalizedDescription?.string;
+      } catch {
+        return undefined;
+      }
+    })();
+    throw new DeviceError(
+      'INTERNAL',
+      `devicectl ${args.slice(0, 3).join(' ')}: ${(detail ?? err.stderr ?? err.message).trim().slice(0, 300)}`,
+    );
+  }
+}
+
 /** Xcode's device tool for one phone; JSON results. */
 export class Devicectl {
   constructor(readonly udid: string) {
     assertPhoneUdid(udid);
   }
 
-  async json(args: string[], timeoutMs = 60_000): Promise<Record<string, unknown>> {
-    const env = xcodeEnv();
-    await devicectlReady(env);
-    try {
-      const { stdout } = await run(
-        ...xcodeTool('devicectl', ['--json-output', '-', '--quiet', ...args], env),
-        { timeout: timeoutMs, maxBuffer: 64 * 1024 * 1024, env },
-      );
-      return JSON.parse(stdout) as Record<string, unknown>;
-    } catch (e) {
-      const err = e as { stdout?: string; stderr?: string; message: string; killed?: boolean };
-      if (err.killed)
-        throw new DeviceError(
-          'TIMEOUT',
-          `devicectl ${args.slice(0, 3).join(' ')} took over ${timeoutMs} ms`,
-        );
-      const detail = (() => {
-        try {
-          const j = JSON.parse(err.stdout ?? '') as {
-            error?: { userInfo?: { NSLocalizedDescription?: { string?: string } } };
-          };
-          return j.error?.userInfo?.NSLocalizedDescription?.string;
-        } catch {
-          return undefined;
-        }
-      })();
-      throw new DeviceError(
-        'INTERNAL',
-        `devicectl ${args.slice(0, 3).join(' ')}: ${(detail ?? err.stderr ?? err.message).trim().slice(0, 300)}`,
-      );
-    }
+  json(args: string[], timeoutMs = 60_000) {
+    return devicectlJson(args, timeoutMs);
   }
 
   /** The installed app with this bundle id (version, build, path), if any. */
