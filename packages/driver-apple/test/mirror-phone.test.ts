@@ -46,6 +46,7 @@ function fake(
     live: () => Promise.resolve(() => undefined),
     log: () => Promise.resolve(() => undefined),
     processes: () => Promise.resolve([]),
+    facts: () => Promise.resolve({}),
     conditions: () => Promise.resolve([]),
     induce: () => Promise.resolve(undefined),
     bare: () => Promise.reject(new Error('no phone')),

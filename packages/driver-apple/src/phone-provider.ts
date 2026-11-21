@@ -1,9 +1,10 @@
-import { deviceState, type DeviceProvider, type Need } from '@appdyno/core';
+import { deviceState, type Check, type DeviceProvider, type Need } from '@appdyno/core';
 import { z } from 'zod';
 import { Devicectl, phoneFacts } from './devicectl.js';
 import { iphoneGuide } from './guide.js';
 import { IosBarePhone } from './phone-bare.js';
 import { driveOf, phoneOs, runnerAtHand } from './phone-drive.js';
+import { phoneReadiness } from './phone-ready.js';
 import type { GivenSigning } from './signing.js';
 import { xcodeTools } from './simctl.js';
 import { listPhones, sameUdid, type UsbAttach } from './usbmux.js';
@@ -78,6 +79,8 @@ export function iphoneProvider(
     devicectl?: (udid: string) => Pick<Devicectl, 'listed' | 'lockState'>;
     /** The phone's iOS, which says how it is driven. */
     osVersion?: (udid: string) => Promise<string | undefined>;
+    /** What a phone needs before it is driven, read from it. */
+    readiness?: (udid: string) => Promise<Check[]>;
   } = {
     phones: () => listPhones().catch(() => []),
     paired: pairedPhones,
@@ -107,6 +110,7 @@ export function iphoneProvider(
     const v = await versionOf(attached);
     return v === undefined ? undefined : driveOf(false, v);
   };
+  const readiness = connected.readiness ?? ((udid) => phoneReadiness(new Devicectl(udid)));
   return {
     list: async () => {
       const attached = await connected.phones();
@@ -145,6 +149,12 @@ export function iphoneProvider(
     },
     guide: iphoneGuide,
     tools: xcodeTools,
+    // a phone is read only where it is named, as a problem report's doctor touches no device; the runner's profile is
+    // Xcode's checks', with the simulators'
+    doctor: async (serial) =>
+      serial
+        ? (await readiness(serial)).map((c) => ({ ...c, name: `iPhone ${serial} ${c.name}` }))
+        : [],
     // the runner where one is at hand or its iOS is older than 27, else nothing installed: chosen as it starts
     open: (serial) =>
       new IosBarePhone(serial, undefined, {

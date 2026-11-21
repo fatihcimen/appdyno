@@ -28,6 +28,7 @@ import { PhoneInspector } from './phone-inspector.js';
 import { PhoneLifecycle } from './phone-lifecycle.js';
 import { PHONE_LINKS } from './settings-pages.js';
 import { PhoneLive } from './phone-live.js';
+import { phoneReadiness, runnerProfile } from './phone-ready.js';
 import { signedRunner, type GivenSigning, phoneXctestrun } from './signing.js';
 import { findPhoneSigning, RENEW_MS, type FoundSigning } from './signing-find.js';
 import { phoneRunner } from './teams.js';
@@ -207,6 +208,7 @@ export class IosPhoneDevice extends IosDevice {
   endInBackground = (app: string) => this.life.endInBackground(app);
   shake = () => this.life.shake();
   addMedia = () => this.life.addMedia();
+  readiness = async () => [...(await phoneReadiness(this.ctl)), await runnerProfile(this.serial)];
 
   /**
    * That point of the text field under a share of the screen, false with none there; undefined when another app is in

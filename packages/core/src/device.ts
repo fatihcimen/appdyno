@@ -188,6 +188,8 @@ export type Device = {
    * turn since, the host's or the app's own, changes it. Undefined where the device has no cheap way to say.
    */
   screenNow?(): Promise<Hello['screen'] | undefined>;
+  /** What a phone needs before it is driven, read from it: what `doctor` says of it too. */
+  readiness?(): Promise<Check[]>;
   /** Whether the last connect started a new agent. */
   lastStartWasCold: boolean;
   open(): Promise<Hello>;

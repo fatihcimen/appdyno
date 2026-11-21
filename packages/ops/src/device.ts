@@ -78,6 +78,15 @@ async function lieFlat(s: Session, flat: (typeof LYING)[number]) {
 /** An answer that is what was done. */
 const said = (done: string) => reply(done, { done });
 
+/** A device's lines, then a phone's own readiness as doctor reads it: one that cannot be read leaves it out. */
+async function withReadiness(s: Session, lines: string[]) {
+  const ready = (await s.device.readiness?.().catch(() => undefined)) ?? [];
+  return [
+    ...lines,
+    ...ready.map((c) => `${c.name}: ${c.detail}${c.fix ? ` (fix: ${c.fix})` : ''}`),
+  ].join('\n');
+}
+
 /**
  * A route's first point fixed now, as any place is, and the rest played at their times while this process lives: a
  * command line's ends with its command, so it fixes the first point alone and says so.
@@ -217,12 +226,12 @@ export function deviceOps(ctx: ServerContext, { info, changing, afterChange }: A
         const screen = await s.standing();
         const fg = await s.device.foreground();
         return reply(
-          [
+          await withReadiness(s, [
             `${s.device.serial}: ${h.model}, ${osName(s.device.platform, h.osVersion)}${h.sdk !== undefined ? ` (SDK ${h.sdk})` : ''}`,
             `screen ${screen.w}x${screen.h}, density ${screen.density}${screen.rotation === undefined ? '' : `, rotation ${screen.rotation}`}`,
             `agent ${h.agentVersion}, protocol ${h.protocol.major}`,
             `foreground: ${fg ?? 'unknown'}`,
-          ].join('\n'),
+          ]),
           { ...info(s), screen, ...(fg && { foreground: fg }) },
         );
       },

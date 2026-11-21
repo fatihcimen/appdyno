@@ -56,6 +56,23 @@ describe('the iPhone provider', () => {
     });
     expect(await home.list()).toMatchObject([{ state: 'usb', link: 'USB' }]);
   });
+
+  it("reads a phone's readiness for doctor only where doctor names it, as a problem report's touches no device", async () => {
+    const asked: string[] = [];
+    const p = iphoneProvider({
+      phones: () => Promise.resolve([{ udid: phone, deviceId: 4 }]),
+      readiness: (udid) => {
+        asked.push(udid);
+        return Promise.resolve([{ name: 'pairing', ok: true, detail: 'paired with this Mac' }]);
+      },
+    });
+    expect(await p.doctor?.()).toEqual([]);
+    expect(asked).toEqual([]);
+    expect(await p.doctor?.(phone)).toEqual([
+      { name: `iPhone ${phone} pairing`, ok: true, detail: 'paired with this Mac' },
+    ]);
+    expect(asked).toEqual([phone]);
+  });
 });
 
 describe('what blocks a phone', () => {

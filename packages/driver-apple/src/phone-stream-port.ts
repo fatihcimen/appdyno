@@ -50,6 +50,9 @@ export type PhoneLogLine = {
   category?: string;
 };
 
+/** What the phone says of itself that a readiness check reads: its battery in percent, and its free space. */
+export type PhoneFacts = { battery?: { level: number; charging: boolean }; freeBytes?: number };
+
 /** A process on the phone, as its own list names it. */
 export type PhoneProcess = { processIdentifier: number; executable?: string };
 
@@ -104,6 +107,8 @@ export type PhoneStreamModule = {
   ): Promise<() => void>;
   /** The processes running on the phone. */
   processes(udid: string): Promise<PhoneProcess[]>;
+  /** Its battery and free space, read only. */
+  facts(udid: string): Promise<PhoneFacts>;
   /** The phone's own conditions: slow network, thermal state. */
   conditions(udid: string): Promise<PhoneCondition[]>;
   /** Turns the one on off, then turns this one on, its connection held while this process lives. */

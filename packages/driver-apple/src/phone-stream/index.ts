@@ -24,6 +24,7 @@ import {
   takeScreenshot,
 } from './services.js';
 import { openBare } from './bare.js';
+import { readFacts } from './facts.js';
 import { openTunnel, PhoneRefusal, readPairRecord } from './tunnel.js';
 import type { ToWorker } from './stream-thread.js';
 import { isPaired, openWifiTunnel, pairOnCable, portOnWifi, wifiCheck } from './wifi.js';
@@ -161,6 +162,15 @@ async function processes(udid: string): Promise<PhoneProcess[]> {
   const { stack, rsdPort } = await tunnelTo(udid);
   try {
     return await listProcesses(stack, await readServices(stack, rsdPort));
+  } finally {
+    stack.close();
+  }
+}
+
+async function facts(udid: string) {
+  const { stack, rsdPort } = await tunnelTo(udid);
+  try {
+    return await readFacts(stack, await readServices(stack, rsdPort));
   } finally {
     stack.close();
   }
@@ -323,6 +333,7 @@ const phoneStream: PhoneStreamModule = {
   live,
   log,
   processes,
+  facts,
   conditions,
   induce,
   start,
