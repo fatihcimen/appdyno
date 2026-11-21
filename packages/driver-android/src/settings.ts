@@ -35,7 +35,6 @@ const ROTATION_ASKS = 3;
 const HIGH_CONTRAST = 'high_text_contrast_enabled';
 const NO_THERMAL =
   "this tool sets no thermal state on Android: only an iPhone's, through Xcode's conditions";
-const NO_STATUS_BAR = "this tool draws no status bar of its own on Android: a simulator's alone";
 /** iOS 26's look, which Android has none of. */
 const NO_GLASS = (name: string) => `Android has no ${name} switch: it is iOS's`;
 const NO_TRANSPARENCY =
@@ -111,6 +110,7 @@ export class AndroidSettings implements DeviceSettings {
     this.fold = new AndroidFold(this.sh);
     this.shaping = new AndroidShaping(serial, this.sh, this.emu);
     this.certificates = new AndroidCertificates(adb, serial);
+    this.own = ownParts(this.sh, this.power, OVER_ITS_NETWORK.test(serial));
   }
 
   private sh = (c: string) => shellOf(this.adb, this.serial)(c);
@@ -121,7 +121,7 @@ export class AndroidSettings implements DeviceSettings {
   private readonly shaping: AndroidShaping;
   private readonly sight = new AndroidSight(this.sh);
   private readonly power = new AndroidPower(this.sh);
-  private readonly own = ownParts(this.sh, this.power);
+  private readonly own: ReturnType<typeof ownParts>;
 
   private emu = (what: string, ...words: string[]) =>
     emulatorConsole(this.adb, this.serial, what, words);
@@ -212,8 +212,6 @@ export class AndroidSettings implements DeviceSettings {
         return this.fold.get();
       case 'thermal':
         throw new DeviceError('UNSUPPORTED', NO_THERMAL);
-      case 'status_bar':
-        throw new DeviceError('UNSUPPORTED', NO_STATUS_BAR);
       case 'liquid_glass':
       case 'show_borders':
       case 'larger_sizes':

@@ -31,10 +31,13 @@ export const SETTINGS = [
   'battery_saver',
   'standby_bucket',
   'background',
+  // Android's: an app's target behaviours, and the display's size and density
+  'compat',
+  'display',
 ] as const;
 
 /** The conditions of one app, the one a call names or else the selected app. */
-export const APP_SETTINGS: readonly string[] = ['standby_bucket', 'background'];
+export const APP_SETTINGS: readonly string[] = ['standby_bucket', 'background', 'compat'];
 
 /**
  * What holds only on battery, which `dumpsys battery unplug` tells the system: `battery` is written down first, so that one

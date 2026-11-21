@@ -23,6 +23,10 @@ static NSDictionary *listSaid(void) {
              @{@"name": @"doze",
                @"value": @"on (now IDLE)",
                @"on": @YES},
+             @{@"name": @"display", @"value": @"tablet (1080x2400, 288 dpi)"},
+             @{@"name": @"status_bar",
+               @"value": @"off (allowed 0)",
+               @"on": @NO},
              @{@"name": @"proxy", @"value": @"none"},
              @{@"name": @"call", @"why": @"Only an emulator takes a call from here."},
              @{@"name": @"location"},
@@ -104,6 +108,7 @@ void MVCheckDevice(void) {
   MVCheck(@"device: Route… asks for a GPX file, by a panel that a window kept behind does not open", sent.count == 0 && [MVLastOpened() isEqual:@"route panel"], MVLastOpened());
   NSPopUpButton *filters = (NSPopUpButton *)MVFindControl(window.nsWindow.contentView, @"condition:color_filter");
   MVCheck(@"device: Doze stands as the device holds it, and Battery Saver has a row of its own", [[pane shown:@"doze"] isEqual:@"on"] && [pane shown:@"battery_saver"] != nil, [pane shown:@"doze"]);
+  MVCheck(@"device: a tablet's display reads as Tablet, and a still status bar as off", [[pane shown:@"display"] isEqual:@"tablet"] && [[pane shown:@"status_bar"] isEqual:@"off"], [pane shown:@"display"]);
   MVCheck(@"device: the screen reader has a row, and a colour filter a choice of the five", [pane shown:@"voiceover"] != nil && filters.numberOfItems == 5 && [filters.itemArray[2].representedObject isEqual:@"protanopia"], [pane shown:@"voiceover"]);
   [window pokeClick:@"deviceBack"];
   MVPump(0.2);

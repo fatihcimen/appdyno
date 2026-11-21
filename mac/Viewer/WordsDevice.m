@@ -9,6 +9,8 @@ const MVWordRow MVWordTableDevice[] = {
     {"Events", "Olaylar"},
     {"Dark Mode", "Karanlık Mod"},
     {"Text Size", "Metin Boyutu"},
+    {"Display Size", "Ekran Boyutu"},
+    {"Tablet", "Tablet"},
     {"Language and Region", "Dil ve Bölge"},
     {"Clean Status Bar", "Temiz Durum Çubuğu"},
     {"Liquid Glass Opacity", "Liquid Glass Opaklığı"},

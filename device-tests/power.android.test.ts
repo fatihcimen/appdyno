@@ -22,7 +22,12 @@ const STATES: Record<string, () => string> = {
   doze: () => adb('dumpsys deviceidle get deep; dumpsys deviceidle get force'),
   battery_saver: () => adb('settings get global low_power; settings get global low_power_sticky'),
   standby_bucket: () => adb(`am get-standby-bucket ${APP}`),
-  background: () => adb(`cmd appops get ${APP} RUN_ANY_IN_BACKGROUND`),
+  // an op never set and one set back to its default are one mode: the system lists the second by name
+  background: () =>
+    adb(`cmd appops get ${APP} RUN_ANY_IN_BACKGROUND`).replace(
+      /^No operations\.\nDefault mode: allow$/,
+      'RUN_ANY_IN_BACKGROUND: default',
+    ),
 };
 const battery = () => adb('dumpsys battery | head -3');
 

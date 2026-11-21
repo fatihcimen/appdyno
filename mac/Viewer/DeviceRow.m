@@ -14,6 +14,7 @@ static const struct {
 } kRows[] = {
     {"dark_mode", "Dark Mode", MVRowSwitch, "General"},
     {"text_size", "Text Size", MVRowChoice, NULL},
+    {"display", "Display Size", MVRowChoice, NULL},
     {"locale", "Language and Region", MVRowField, NULL},
     {"status_bar", "Clean Status Bar", MVRowSwitch, NULL},
     {"liquid_glass", "Liquid Glass Opacity", MVRowField, NULL},
@@ -51,6 +52,7 @@ static NSString *scalePercent(NSString *scale) {
 static NSArray<NSArray<NSString *> *> *choicesOf(NSString *name, BOOL android) {
   if ([name isEqual:@"network"]) return @[@[@"full", @"Full Speed"], @[@"slow", @"Slow (EDGE)"]];
   if ([name isEqual:@"fold"]) return @[@[@"open", @"Unfolded"], @[@"closed", @"Folded"]];
+  if ([name isEqual:@"display"]) return @[@[@"default", @"Default"], @[@"tablet", @"Tablet"]];
   if ([name isEqual:@"thermal"]) return @[@[@"nominal", @"Nominal"], @[@"fair", @"Fair"], @[@"serious", @"Serious"], @[@"critical", @"Critical"]];
   if ([name isEqual:@"color_filter"])
     return @[@[@"none", @"None"], @[@"grayscale", @"Grayscale"], @[@"protanopia", @"Protanopia"], @[@"deuteranopia", @"Deuteranopia"], @[@"tritanopia", @"Tritanopia"]];
