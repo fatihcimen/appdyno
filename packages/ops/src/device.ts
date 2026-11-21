@@ -150,7 +150,7 @@ export function deviceOps(ctx: ServerContext, { info, changing, afterChange }: A
           devices.length > 0
             ? devices.map(
                 (d) =>
-                  `${d.serial} ${d.state} ${d.model ?? ''} (${d.kind}${d.drive ? `, drive: ${d.drive}` : ''}${d.pool ? `, pool${d.pool.waiting ? `, ${d.pool.waiting} waiting` : ''}` : ''})${d.allowed ? '' : ' (not allowed on this server)'}${d.selected ? ' ← selected' : d.held ? ' ← held' : ''}${d.as ? ` as ${d.as}` : ''}${d.heldBy ? ` (held by pid ${d.heldBy.pid}, ${d.heldBy.tool}, since ${d.heldBy.since}${lastCallText(d.heldBy)})` : ''}${d.blocked ? `: ${d.blocked.title}. ${d.blocked.fix}` : ''}`,
+                  `${d.serial} ${d.state} ${d.model ?? ''} (${d.kind}${d.port ? ` on ${d.port}` : ''}${d.drive ? `, drive: ${d.drive}` : ''}${d.pool ? `, pool${d.pool.waiting ? `, ${d.pool.waiting} waiting` : ''}` : ''})${d.allowed ? '' : ' (not allowed on this server)'}${d.selected ? ' ← selected' : d.held ? ' ← held' : ''}${d.as ? ` as ${d.as}` : ''}${d.heldBy ? ` (held by pid ${d.heldBy.pid}, ${d.heldBy.tool}, since ${d.heldBy.since}${lastCallText(d.heldBy)})` : ''}${d.blocked ? `: ${d.blocked.title}. ${d.blocked.fix}` : ''}`,
               )
             : [
                 hostCan('iOS')

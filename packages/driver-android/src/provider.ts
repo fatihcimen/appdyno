@@ -10,6 +10,7 @@ import { needOfState } from './mirror.js';
 import { queryTrace } from './perf/perfetto.js';
 import { linuxChecks } from './linux-checks.js';
 import { traceProcessorCheck } from './tools.js';
+import { wirelessCheck } from './wireless.js';
 import { kindOf, must, run } from '@appdyno/core';
 
 /**
@@ -62,7 +63,14 @@ export async function androidChecks(adb: Adb, serial?: string): Promise<Check[]>
     });
   }
   checks.push(traceProcessorCheck());
-  for (const d of await adb.devices().catch(() => []))
+  const listed = await adb.devices().catch(() => []);
+  checks.push(
+    await wirelessCheck(
+      adb,
+      listed.map((d) => d.serial),
+    ),
+  );
+  for (const d of listed)
     checks.push({
       name: `android ${d.serial}`,
       ok: d.state === 'device',
@@ -225,6 +233,8 @@ export function androidProvider(
             link: overNetwork(d.serial) ? ('Wi-Fi' as const) : ('USB' as const),
           }),
           ...(sameAs && { sameAs }),
+          // the port's path stays its name whichever phone is put in it
+          ...(d.props.usb && { port: `usb:${d.props.usb}` }),
         };
       }),
     handles: () => true,

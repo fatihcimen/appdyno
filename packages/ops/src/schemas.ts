@@ -128,6 +128,8 @@ export const DevicesOut = z.object({
       state: z.string(),
       model: z.string().optional(),
       kind: z.enum(['phone', 'simulator', 'emulator']),
+      /** The USB port a phone is on, by its path. */
+      port: z.string().optional(),
       /** How an iPhone is driven when it is opened: by appdyno's runner, or with nothing installed. */
       drive: z.enum(['bare', 'runner']).optional(),
       allowed: z.boolean(),

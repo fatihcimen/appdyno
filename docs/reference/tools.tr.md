@@ -971,6 +971,8 @@ Başka bir yolla kapatılmış bir emulator'ın portunda başka bir AVD başlat�
 
 USB hata ayıklamayı açın, bağlayın ve `appdyno devices` ile kontrol edin.
 
+`list_devices` bir telefonun takılı olduğu USB portunu adb'nin yolunu adlandırdığı gibi söyler: `R58M device SM-A525F (phone on usb:1-1)`. Bir Mac'te bu yol bir konum kimliğidir, `usb:1048576X` gibi; bir hub'ın yuvası, içine hangi telefon takılırsa takılsın bu adı korur. Kablosuz bir telefon için `appdyno doctor` bu Mac'in adb'sini `adb server-status` ve `adb mdns services` nasıl söylüyorsa öyle okur ve hiçbir şeyi değiştirmez: adb'nin sürümü, ağda telefon arayıp aramadığı (mDNS), eşleştirilmiş ve bu ağda olup bağlı olmayan her telefon, onu bağlayan `adb connect` ile, ve eşleştirme kodu sunan her telefon. adb 37 ve Android 17'den itibaren eşleştirilmiş bir telefon güvendiği bir ağda kendiliğinden bağlanır. QR koduyla eşleştirme yapılmadı.
+
 Bir Xiaomi, USB üzerinden her yeni kurulumdan önce ekranında sorar ve 10 s sonra kendiliğinden hayır der: `manage_app install` telefonu uyandırır ve o sorunun evet düğmesine dokunur, ama yalnızca kendi başlattığı bir kurulum sırasında; yanıt ve `record_session` bunu söyler (`--no-install-consent` bunu size bırakır).
 
 Developer options › "Install via USB" kapalıyken bir Xiaomi, Redmi ya da POCO hiçbir şey sormaz ve her kurulumu hemen `PERMISSION_REQUIRED` ile reddeder: ret o anahtarın adını verir; HyperOS'ta anahtar açılmadan önce bir Mi hesabıyla oturum açılmasını isteyebilir. Kimse yanıtlayamadan reddeden her telefona aynısı söylenir.

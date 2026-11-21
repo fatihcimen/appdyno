@@ -322,6 +322,11 @@ export type ListedDevice = {
   link?: 'USB' | 'Wi-Fi';
   /** The serial it has on a cable, where this way in names it: a person has one phone, whatever the ways to it. */
   sameAs?: string;
+  /**
+   * The USB port a phone is on, as its driver names the port's path: `usb:1-1` on Linux, a location id on a Mac. A hub's
+   * slot keeps it whichever phone is put in it.
+   */
+  port?: string;
   /** How an iPhone is driven when it is opened: by appdyno's signed runner, or with nothing installed on it. */
   drive?: 'bare' | 'runner';
 };

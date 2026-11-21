@@ -971,6 +971,8 @@ With `--allow-devices`, `create` is off, and the hub's New Simulator with it, re
 
 Turn on USB debugging, connect, and check `appdyno devices`.
 
+`list_devices` names the USB port a phone is on, as adb names its path: `R58M device SM-A525F (phone on usb:1-1)`. On a Mac the path is a location id, as `usb:1048576X`; a hub's slot keeps it whichever phone is put in it. For a phone with no cable, `appdyno doctor` reads this Mac's adb as `adb server-status` and `adb mdns services` say it, and changes nothing: adb's release, whether it looks for phones on the network (mDNS), each phone paired and on this network but not connected, with the `adb connect` that joins it, and each that offers a pairing code. From adb 37 and Android 17 a paired phone joins by itself on a network it trusts. Pairing by a QR code is not built.
+
 A Xiaomi asks on its screen before each new install over USB and says no by itself after 10 s: `manage_app install` wakes the phone and taps that prompt's yes, but only during an install it started itself; the answer and `record_session` say so (`--no-install-consent` leaves it to you).
 
 With Developer options › "Install via USB" off, a Xiaomi, Redmi or POCO asks nothing and refuses each install at once, `PERMISSION_REQUIRED`: the refusal names that switch, which on HyperOS can ask for a Mi account to be signed in before it turns on. Any phone that refuses before anyone could answer is told the same.

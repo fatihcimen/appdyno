@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { DeviceError } from '@appdyno/protocol';
 import { describe, expect, it } from 'vitest';
 import { Adb } from '../src/adb.js';
+import type { AdbDevice } from '../src/adb-wire.js';
 import { androidNeed, androidProvider } from '../src/provider.js';
 
 const withAdb = (devices: Adb['devices']) => androidProvider({ devices } as Adb);
@@ -38,8 +39,8 @@ describe('the devices of a Mac', () => {
 
   it('a phone by how it is joined, an emulator by no cable', async () => {
     const devices = await withAdb(() =>
-      Promise.resolve([
-        { serial: 'R58M', state: 'device', props: {} },
+      Promise.resolve<AdbDevice[]>([
+        { serial: 'R58M', state: 'device', props: { usb: '1048576X' } },
         { serial: '192.168.1.5:5555', state: 'device', props: {} },
         { serial: 'emulator-5580', state: 'device', props: {} },
       ]),
@@ -49,6 +50,8 @@ describe('the devices of a Mac', () => {
       ['192.168.1.5:5555', 'Wi-Fi'],
       ['emulator-5580', undefined],
     ]);
+    // the port as adb names its path: a Mac's location id
+    expect(devices.map((d) => d.port)).toEqual(['usb:1048576X', undefined, undefined]);
   });
 });
 
