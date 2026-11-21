@@ -1,9 +1,14 @@
 import { z } from 'zod';
+import { PROCESS_ACTIONS } from '../app-process.js';
 import type { Pieces } from '../catalog.js';
 import { mergeOp } from '../merge.js';
 import { beyond, DESTRUCTIVE } from '../tool.js';
 
-export const manageApp = ({ app, terminate_app: stop }: Pick<Pieces, 'app' | 'terminate_app'>) =>
+export const manageApp = ({
+  app,
+  terminate_app: stop,
+  app_process: proc,
+}: Pick<Pieces, 'app' | 'terminate_app' | 'app_process'>) =>
   mergeOp({
     name: 'manage_app',
     title: 'Manage apps',
@@ -12,7 +17,11 @@ export const manageApp = ({ app, terminate_app: stop }: Pick<Pieces, 'app' | 'te
     input: z
       .object({
         action: z.enum(
-          [...app.input.shape.action.exclude(['download_data', 'replace_data']).options, 'stop'],
+          [
+            ...app.input.shape.action.exclude(['download_data', 'replace_data']).options,
+            'stop',
+            ...PROCESS_ACTIONS,
+          ],
           {
             // what a caller reaches for here, and where it is
             error: (x) =>
@@ -27,9 +36,12 @@ export const manageApp = ({ app, terminate_app: stop }: Pick<Pieces, 'app' | 'te
       .strict(),
     // a project's build fetches what the project names
     annotations: beyond(DESTRUCTIVE),
-    parts: [app, stop],
-    pick: ({ action, background, ...a }) =>
-      action === 'stop' ? [stop, { ...a, background }] : [app, { ...a, action, background }],
+    parts: [app, stop, proc],
+    pick: ({ action, background, ...a }) => {
+      if (action === 'stop') return [stop, { ...a, background }];
+      const own = PROCESS_ACTIONS.find((x) => x === action);
+      return own ? [proc, { ...a, action: own }] : [app, { ...a, action, background }];
+    },
   });
 
 export const transferFiles = ({
@@ -40,7 +52,7 @@ export const transferFiles = ({
     name: 'transfer_files',
     title: 'Transfer files',
     description:
-      "File transfer between this Mac and the device. pull: download an app's data to the folder path. push: upload the folder path as its data, replacing it (stops the app; asks the person). media: add the photos, videos or vCards at path, taken out at the session end. An .apk or .ipa: manage_app install. Returns what moved, and where.",
+      "File transfer between this Mac and the device. pull: download an app's data to the folder path (iPhone: or an App Group, group.…). push: upload the folder path as its data, replacing it (stops the app; asks the person). media: add the photos, videos or vCards at path, taken out at the session end. An .apk or .ipa: manage_app install. Returns what moved, and where.",
     input: z
       .object({
         action: z.enum(['pull', 'push', 'media']),

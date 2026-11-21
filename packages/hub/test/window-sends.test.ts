@@ -66,6 +66,18 @@ describe('what a window sends to its device', () => {
       ]);
   });
 
+  it('starts the app fresh for a link where a person asks it to, by the same op', async () => {
+    const device = new FakeDevice();
+    const { sends, told, answer } = sendsOn(device);
+    told.length = 0;
+    const url = 'app://screen/form';
+    sends.onWindow({ op: 'control', name: 'openLink', url, app: 'dev.app', restart: true });
+    expect(await answer()).toMatchObject({ ok: true });
+    const names = device.calls.map((c) => c.name);
+    expect(names).toContain('terminate');
+    expect(names.indexOf('terminate')).toBeLessThan(names.indexOf('openUrl'));
+  });
+
   it("opens a call's link a person chose, as theirs, where an agent's asks them first", async () => {
     const device = new FakeDevice();
     const { open } = sendsOn(device);

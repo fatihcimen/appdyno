@@ -217,6 +217,7 @@ export class AndroidSettings implements DeviceSettings {
       case 'larger_sizes':
       case 'standby':
       case 'enrolment':
+      case 'suspended':
         throw new DeviceError('UNSUPPORTED', NO_GLASS(name));
       case 'screen_lock':
         // which emulator had none: a serial is reused, and another's lock is not this tool's to clear

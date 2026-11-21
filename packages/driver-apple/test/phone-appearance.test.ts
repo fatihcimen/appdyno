@@ -1,3 +1,4 @@
+import type { SettingName } from '@appdyno/core';
 import { describe, expect, it } from 'vitest';
 import type { Devicectl } from '../src/devicectl.js';
 import { PhoneSettings } from '../src/phone-manage.js';
@@ -24,5 +25,18 @@ describe("an iPhone's appearance switches", () => {
       for (const name of ['increase_contrast', 'reduce_motion', 'reduce_transparency'] as const)
         expect([name, await settings.get(name)]).toEqual([name, on ? 'on' : 'off']);
     }
+  });
+});
+
+describe("an iPhone's status bar", () => {
+  // devicectl on iOS 27.2: "The capability “Simulate Status Bar” is not supported by this device"
+  it('is refused in plain words, as the phone lists no capability to draw one', async () => {
+    const settings = phone(false);
+    // the name set_device takes where a device draws one: a simulator, an Android phone
+    const name = 'status_bar' as SettingName;
+    for (const work of [settings.get(name), settings.set(name, 'on')])
+      await expect(work).rejects.toThrow(
+        "an iPhone draws its own status bar: devicectl draws a clean one over a simulator's alone",
+      );
   });
 });

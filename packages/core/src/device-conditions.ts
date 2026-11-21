@@ -75,7 +75,8 @@ export function colorFilterOf(value: string): ColorFilter {
  * rewrite text typed there after it is typed, iOS's Larger Accessibility Sizes, which an accessibility text size turns
  * on with it, and a simulator's enrolled Face ID or Touch ID, which a biometric answer needs. On Android, an app's
  * answers to its permissions, which `manage_app` `reset_permission` takes back to never asked, and its App Links, which
- * `open_link` `verify` asks the device to verify again: each the person's or the verifier's, put back as it was.
+ * `open_link` `verify` asks the device to verify again: each the person's or the verifier's, put back as it was. On an
+ * iPhone, an app's process `manage_app suspend` stopped, which goes on again.
  */
 export const HELD = [
   'screen_lock',
@@ -85,9 +86,14 @@ export const HELD = [
   'enrolment',
   'permissions',
   'app_links',
+  'suspended',
 ] as const;
 
 export type SettingName = (typeof SETTINGS)[number] | (typeof HELD)[number];
+
+/** Why a device stops no app's process: an iPhone stops one. */
+export const NO_SUSPEND =
+  "this device stops no app's process here: manage_app suspend is an iPhone's";
 
 /** The pages of the system's Settings a call opens by name: each device has its own of them, as `settingsPages` says. */
 export const SETTINGS_PAGES = [

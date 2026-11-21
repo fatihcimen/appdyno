@@ -80,6 +80,10 @@ export type AppManager = {
    * or no app would.
    */
   opener(url: string, app?: string): Promise<string | undefined>;
+  /** A signal to the app's newest process, by its name (SIGTERM) or number; what the answer says. */
+  signal?(app: string, signal: string): Promise<string>;
+  /** Waits up to `ms` for the app's newest process to end: how it ended, or that it still runs. */
+  awaitExit?(app: string, ms: number): Promise<string>;
 };
 
 /** The installed app's version and build where one read tells them, else the version its list gives; none it cannot read. */

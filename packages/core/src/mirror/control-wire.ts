@@ -44,7 +44,8 @@ export type Control =
   | { name: 'networkStop'; save?: boolean }
   /** What a person looks for, by words and by what failed: the op is asked past the latest the list holds. */
   | { name: 'networkFind'; words?: string; failed?: boolean }
-  | { name: 'openLink'; url?: string; app?: string }
+  /** `restart`: the app ends first, so that the link starts it. */
+  | { name: 'openLink'; url?: string; app?: string; restart?: boolean }
   | { name: 'pushes'; app?: string }
   | { name: 'pushToken'; app?: string; token?: string; kind?: string }
   | PaneControl;

@@ -1,6 +1,7 @@
 import {
   androidOnly,
   colorFilterOf,
+  NO_SUSPEND,
   ORIENTATIONS,
   type DeviceSettings,
   type SettingName,
@@ -174,6 +175,8 @@ export class SimulatorSettings implements DeviceSettings {
         return this.appearance.standby();
       case 'enrolment':
         return enrolled(this.ctl);
+      case 'suspended':
+        throw new DeviceError('UNSUPPORTED', NO_SUSPEND);
       case 'autocorrect':
         return this.corrections();
       case 'thermal':
@@ -269,6 +272,8 @@ export class SimulatorSettings implements DeviceSettings {
       case 'enrolment':
         await enrol(this.ctl, value);
         return;
+      case 'suspended':
+        throw new DeviceError('UNSUPPORTED', NO_SUSPEND);
       case 'autocorrect':
         return this.correct(value);
       case 'orientation': {

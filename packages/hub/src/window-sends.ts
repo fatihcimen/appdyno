@@ -115,9 +115,10 @@ export function windowSends(
     return front?.mine ? { app: front.app } : {};
   };
 
-  const openLink = async (url: string, app: string) => {
+  const openLink = async (url: string, app: string, restart: boolean) => {
     // a person's own link, typed or chosen in the pane: a call it places is theirs, as a touch in the window is
-    const { answer } = await call('openLink', 'open_link', { url }, app, true);
+    const args = { url, ...(restart && { restart }) };
+    const { answer } = await call('openLink', 'open_link', args, app, true);
     if (answer.ok)
       recentLinks.write(serial, [url, ...recent().filter((u) => u !== url)].slice(0, RECENT));
     tell('openLink', { ...answer, recent: recent() });
@@ -176,7 +177,8 @@ export function windowSends(
         ...(listed && !listed.answer.ok && { linksWhy: listed.answer.text }),
       });
     },
-    openLink: (m: ViewerControl<'openLink'>) => openLink(field(m.url), field(m.app)),
+    openLink: (m: ViewerControl<'openLink'>) =>
+      openLink(field(m.url), field(m.app), m.restart === true),
     pushes: (m: ViewerControl<'pushes'>) => pushes(field(m.app)),
     push: (m: ViewerControl<'push'>) => push(m.args),
     pushToken,

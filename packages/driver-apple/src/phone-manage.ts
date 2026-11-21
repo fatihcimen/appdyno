@@ -1,7 +1,7 @@
 import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { COLOR_FILTERS, PUSH_TYPES } from '@appdyno/core';
+import { COLOR_FILTERS, colorFilterOf, PUSH_TYPES } from '@appdyno/core';
 import type {
   AppManager,
   Push,
@@ -25,6 +25,9 @@ import type { PhoneStreamModule } from './phone-stream-port.js';
 import type { Devicectl } from './devicectl.js';
 import { PhoneApnsTarget, readBuild, type PhoneBuild } from './phone-apns.js';
 import type { PhoneLogs } from './phone-logs.js';
+import { groupApps, isGroup } from './phone-group.js';
+import { awaitAppExit, signalApp, suspendApp, suspendedApp } from './phone-process.js';
+import { setVoiceOver, voiceOver } from './phone-voiceover.js';
 import { assertBundle } from './simctl.js';
 import {
   DATA_FOLDERS,
@@ -45,6 +48,9 @@ const PHONE_CANNOT = {
     'an iPhone takes biometrics only from a person: devicectl reads it as supporting no simulation',
   keychain: "an iPhone's keychain is emptied only by erasing it",
   fold: 'an iPhone folds only in a hand',
+  // seen on iOS 27.2: the phone lists no such capability, and `devicectl device simulate statusBar` refuses it
+  statusBar:
+    "an iPhone draws its own status bar: devicectl draws a clean one over a simulator's alone, as the phone lists no Simulate Status Bar",
   call: 'an iPhone takes calls only from the network',
   sms: 'an iPhone takes messages only from the network',
 } as const;
@@ -112,7 +118,7 @@ export class PhoneApps implements AppManager {
         '--device',
         this.ctl.udid,
         '--domain-type',
-        'appDataContainer',
+        isGroup(app) ? 'appGroupDataContainer' : 'appDataContainer',
         '--domain-identifier',
         assertBundle(app),
         ...paths,
@@ -121,7 +127,13 @@ export class PhoneApps implements AppManager {
     );
   }
 
+  /** An App Group's container is copied whole, as it has no folders of its own. */
   async downloadData(app: string, to: string) {
+    if (isGroup(app)) {
+      await groupApps(this.ctl, app);
+      await this.copy('from', app, ['--source', '.', '--destination', to]);
+      return;
+    }
     for (const dir of DATA_FOLDERS) {
       // the tool fails on an empty folder unless the place for it is there
       mkdirSync(join(to, dir));
@@ -131,7 +143,9 @@ export class PhoneApps implements AppManager {
 
   /** One copy of the whole folder: the tool's removal takes the whole container, so a copy per folder keeps only the last. */
   async replaceData(app: string, from: string) {
-    await this.ctl.terminate(app);
+    // an App Group's apps may hold its files open
+    for (const a of isGroup(app) ? await groupApps(this.ctl, app) : [app])
+      await this.ctl.terminate(a);
     await this.copy('to', app, [
       '--source',
       from,
@@ -172,6 +186,14 @@ export class PhoneApps implements AppManager {
   async permission(app: string, grant: boolean, service: string) {
     await this.resetPermission(assertBundle(app), service);
     return `${service} for ${app} is reset to ask: when the app asks, alert ${grant ? 'allow' : 'deny'}`;
+  }
+
+  signal(app: string, signal: string) {
+    return signalApp(this.ctl, app, signal);
+  }
+
+  awaitExit(app: string, ms: number) {
+    return awaitAppExit(this.ctl, app, ms);
   }
 
   /** An iPhone's link opens in the app it is sent to, by `devicectl`, and in none without one. */
@@ -216,18 +238,12 @@ const APPEARANCE: ReadonlySet<SettingName> = new Set<SettingName>([
   'color_filter',
 ]);
 
-/**
- * What `devicectl` sets too, and this tool only reads: a put back that failed would leave a person's phone under its
- * screen reader, and neither has been set on a phone yet.
- */
-const READ_ONLY: ReadonlySet<SettingName> = new Set<SettingName>(['voiceover', 'color_filter']);
-export const readOnly = (name: SettingName) =>
-  `an iPhone's ${name} is read here and set by a person, in Settings, Accessibility`;
-
-/** A colour filter as `devicectl` reads it, by the names it takes, its words for each sight among them. */
-export function phoneFilter(f: { enabled?: boolean; type?: string } | undefined) {
+/** A colour filter as `devicectl` reads it: iOS 27.2 names it under `filterType`, as `Protanopia`, or by its sight. */
+export function phoneFilter(
+  f: { enabled?: boolean; type?: string; filterType?: { name?: string } } | undefined,
+) {
   if (!f?.enabled) return 'none';
-  const said = (f.type ?? '').toLowerCase();
+  const said = (f.filterType?.name ?? f.type ?? '').toLowerCase();
   const sight: Partial<Record<string, string>> = {
     gray: 'grayscale',
     'red-green': 'protanopia',
@@ -240,10 +256,16 @@ export function phoneFilter(f: { enabled?: boolean; type?: string } | undefined)
 /** `devicectl` shows "Extra Large" where it is told extra-large. */
 const phoneTextSize = (shown: string) => shown.trim().toLowerCase().replace(/\s+/g, '-');
 
+/** What an iPhone refuses in words of its own, by the condition's name. */
+const REFUSED: Partial<Record<string, string>> = {
+  fold: PHONE_CANNOT.fold,
+  status_bar: PHONE_CANNOT.statusBar,
+};
+
 const noSwitch = (name: SettingName) =>
   new DeviceError(
     'UNSUPPORTED',
-    name === 'fold' ? PHONE_CANNOT.fold : `an iPhone has no ${name} switch this tool can reach`,
+    REFUSED[name] ?? `an iPhone has no ${name} switch this tool can reach`,
   );
 
 /** Where the profile a CA becomes on an iPhone is installed, and taken back by Remove Profile. */
@@ -276,12 +298,14 @@ export class PhoneSettings implements DeviceSettings {
     this.conditions = new PhoneConditions(ctl.udid, load);
   }
 
-  /** An iPhone's own language is the phone's: an app's is held for the launches this tool makes. */
-  private appOf(app: string | undefined) {
+  /** An iPhone's own language is the phone's: an app's is held for the launches this tool makes. A process is an app's. */
+  private appOf(app: string | undefined, name: SettingName = 'locale') {
     if (!app)
       throw new DeviceError(
         'UNSUPPORTED',
-        "an iPhone's language is set on the phone: give app, held for its launches by this tool",
+        name === 'locale'
+          ? "an iPhone's language is set on the phone: give app, held for its launches by this tool"
+          : `${name} is an app's: give app`,
       );
     return assertBundle(app);
   }
@@ -290,17 +314,11 @@ export class PhoneSettings implements DeviceSettings {
     return this.ctl.json(['device', 'settings', 'appearance', '--device', this.ctl.udid, ...words]);
   }
 
-  async cannotSet(name: SettingName) {
-    return Promise.resolve(READ_ONLY.has(name) ? readOnly(name) : undefined);
-  }
-
   async get(name: SettingName, app?: string): Promise<string> {
     if (name === 'locale') return appLanguage(this.ctl.udid, this.appOf(app));
     if (name === 'network' || name === 'thermal') return this.conditions.get(name);
-    if (name === 'voiceover') {
-      const j = await this.ctl.json(['device', 'info', 'voiceover', '--device', this.ctl.udid]);
-      return (j.result as { enabled?: boolean } | undefined)?.enabled ? 'on' : 'off';
-    }
+    if (name === 'suspended') return suspendedApp(this.ctl, this.appOf(app, name));
+    if (name === 'voiceover') return voiceOver(this.ctl);
     if (!APPEARANCE.has(name)) throw noSwitch(name);
     const j = await this.ctl.json(['device', 'info', 'appearance', '--device', this.ctl.udid]);
     const a = (j.result ?? {}) as {
@@ -309,7 +327,7 @@ export class PhoneSettings implements DeviceSettings {
       reduceMotion?: { enabled?: boolean };
       increaseContrast?: boolean | { enabled?: boolean }; // devicectl gives this one bare
       reduceTransparency?: { enabled?: boolean };
-      colorFilter?: { enabled?: boolean; type?: string };
+      colorFilter?: { enabled?: boolean; type?: string; filterType?: { name?: string } };
     };
     if (name === 'color_filter') return phoneFilter(a.colorFilter);
     if (name === 'dark_mode') return a.userInterfaceStyle ?? '';
@@ -340,7 +358,14 @@ export class PhoneSettings implements DeviceSettings {
     } else if (name === 'reduce_motion') await this.appearance('--reduce-motion', value);
     else if (name === 'increase_contrast') await this.appearance('--increase-contrast', value);
     else if (name === 'reduce_transparency') await this.appearance('--reduce-transparency', value);
-    else if (READ_ONLY.has(name)) throw new DeviceError('UNSUPPORTED', readOnly(name));
+    else if (name === 'voiceover') await setVoiceOver(this.ctl, value);
+    else if (name === 'color_filter') {
+      const filter = colorFilterOf(value);
+      await this.appearance(
+        '--color-filter',
+        ...(filter === 'none' ? ['off'] : ['on', '--color-filter-type', filter]),
+      );
+    } else if (name === 'suspended') return suspendApp(this.ctl, this.appOf(app, name), value);
     else throw noSwitch(name);
   }
 }

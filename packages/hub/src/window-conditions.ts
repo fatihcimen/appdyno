@@ -93,8 +93,8 @@ export const PERSON_REASONS: readonly (readonly [RegExp, string])[] = [
   ],
   [/^an iPhone has no \w+ switch/, "This can't be changed on an iPhone from here."],
   [
-    /^an iPhone's \w+ is read here and set by a person/,
-    'Change this on the iPhone, in Settings, Accessibility.',
+    /^an iPhone draws its own status bar/,
+    "An iPhone draws its own status bar. Only a simulator's is drawn clean.",
   ],
   [/^an iPhone folds only/, 'An iPhone does not fold.'],
   [/^an iPhone's language is set on the phone/, "Set an iPhone's language on the phone itself."],

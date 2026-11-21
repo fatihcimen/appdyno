@@ -1,7 +1,7 @@
 import { DeviceError } from '@appdyno/protocol';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { Devicectl } from '../src/devicectl.js';
-import { phoneFilter, PhoneSettings, readOnly } from '../src/phone-manage.js';
+import { phoneFilter, PhoneSettings } from '../src/phone-manage.js';
 import type { Simctl } from '../src/simctl.js';
 import { SimulatorSettings } from '../src/sim-settings.js';
 
@@ -92,37 +92,102 @@ describe('a text size on iOS', () => {
 });
 
 describe("an iPhone's screen reader and colour filter", () => {
-  it('reads both by devicectl, each filter by its own name or its sight, and sets neither', async () => {
+  /** A phone as `devicectl` answered on iOS 27.2: VoiceOver as `enabled`, a filter's sight under `filterType`. */
+  const phone = () => {
     const asked: string[][] = [];
-    let colorFilter: { enabled?: boolean; type?: string } = { enabled: false };
+    const state = { voiceover: false, filter: { enabled: false } as Record<string, unknown> };
     const ctl = {
       udid: '00008110-000000000000001E',
       json: (args: string[]) => {
         asked.push(args);
+        const [, verb, what] = args;
+        if (verb === 'settings' && what === 'voiceover')
+          state.voiceover = args.includes('--enable');
+        if (verb === 'settings' && what === 'appearance') {
+          const type = args[args.indexOf('--color-filter-type') + 1] ?? '';
+          state.filter = args.includes('on')
+            ? {
+                enabled: true,
+                filterType: { name: `${type.charAt(0).toUpperCase()}${type.slice(1)}` },
+                intensity: 0.5,
+              }
+            : { enabled: false };
+        }
         return Promise.resolve({
-          result: args[2] === 'voiceover' ? { enabled: true } : { colorFilter },
+          result:
+            what === 'voiceover'
+              ? { enabled: state.voiceover, operation: 'query' }
+              : { colorFilter: state.filter, textSize: 'Large' },
         });
       },
     } as unknown as Devicectl;
-    const settings = new PhoneSettings(ctl);
-    expect(await settings.get('voiceover')).toBe('on');
-    expect(await settings.get('color_filter')).toBe('none');
-    colorFilter = { enabled: true, type: 'Grayscale' };
-    expect(await settings.get('color_filter')).toBe('grayscale');
+    return { asked, state, settings: new PhoneSettings(ctl) };
+  };
+
+  it('sets VoiceOver by devicectl, watches it hold, and reads it back, on and off', async () => {
+    vi.useFakeTimers();
+    try {
+      const { asked, settings } = phone();
+      expect(await settings.get('voiceover')).toBe('off');
+      const turning = settings.set('voiceover', 'on');
+      await vi.advanceTimersByTimeAsync(3_000);
+      await turning;
+      expect(await settings.get('voiceover')).toBe('on');
+      await settings.set('voiceover', 'off');
+      expect(await settings.get('voiceover')).toBe('off');
+      expect(asked.map((a) => a.slice(0, 3).concat(a.slice(5)).join(' '))).toEqual([
+        'device info voiceover',
+        'device settings voiceover --enable',
+        // watched for as long as iOS 27.2 took to turn it off by itself
+        'device info voiceover',
+        'device info voiceover',
+        'device info voiceover',
+        // the read back
+        'device info voiceover',
+        'device settings voiceover --disable',
+        'device info voiceover',
+      ]);
+      await expect(settings.set('voiceover', 'loud')).rejects.toThrow('on or off, not loud');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('refuses VoiceOver that goes off again by itself within the watch', async () => {
+    vi.useFakeTimers();
+    try {
+      const { settings, state } = phone();
+      const turning = settings.set('voiceover', 'on');
+      const refused = expect(turning).rejects.toThrow('VoiceOver went off again by itself');
+      await vi.advanceTimersByTimeAsync(500);
+      state.voiceover = false;
+      await vi.advanceTimersByTimeAsync(1_000);
+      await refused;
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('sets a colour filter by its sight, reads it as the phone names it, and turns it off for none', async () => {
+    const { asked, settings } = phone();
+    for (const filter of ['protanopia', 'grayscale', 'none'] as const) {
+      await settings.set('color_filter', filter);
+      expect(await settings.get('color_filter')).toBe(filter);
+    }
+    expect(asked.filter((a) => a[1] === 'settings').map((a) => a.slice(5).join(' '))).toEqual([
+      '--color-filter on --color-filter-type protanopia',
+      '--color-filter on --color-filter-type grayscale',
+      '--color-filter off',
+    ]);
+    await expect(settings.set('color_filter', 'sepia')).rejects.toThrow('color_filter: none');
+  });
+
+  it("reads a filter by the name or the sight devicectl gives, an older one's `type` too", () => {
+    expect(phoneFilter({ enabled: true, filterType: { name: 'Protanopia' } })).toBe('protanopia');
+    expect(phoneFilter({ enabled: true, type: 'Grayscale' })).toBe('grayscale');
     expect(phoneFilter({ enabled: true, type: 'red-green' })).toBe('protanopia');
     expect(phoneFilter({ enabled: true, type: 'blue-yellow' })).toBe('tritanopia');
     expect(phoneFilter({ enabled: true, type: 'tint' })).toBe('filter tint');
-    expect(asked.map((a) => a.slice(0, 3).join(' '))).toEqual([
-      'device info voiceover',
-      'device info appearance',
-      'device info appearance',
-    ]);
-    asked.length = 0;
-    for (const name of ['voiceover', 'color_filter'] as const) {
-      const e = await refusal(settings.set(name, name === 'voiceover' ? 'on' : 'grayscale'));
-      expect([e.code, e.message]).toEqual(['UNSUPPORTED', readOnly(name)]);
-      expect(await settings.cannotSet(name)).toBe(readOnly(name));
-    }
-    expect(asked).toEqual([]);
+    expect(phoneFilter({ enabled: false, filterType: { name: 'Protanopia' } })).toBe('none');
   });
 });

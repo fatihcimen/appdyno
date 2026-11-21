@@ -11,6 +11,7 @@ static const double kBetween = 10;
 
 @implementation MVLinkPane {
   NSTextField *_field, *_app, *_why;
+  NSButton *_fresh;
   NSString *_suggested, *_linksWhy;
   NSArray *_recentLinks, *_appLinks;
   MVAccentButton *_open;
@@ -28,6 +29,9 @@ static const double kBetween = 10;
     // an iPhone opens a link only in a named app; elsewhere none lets the system choose
     _app = MVSendField(@"linkApp", @"Any app, or one app's id", @"App to open it in", self, @selector(open:));
     _app.delegate = self;
+    // a cold start: the app ends first, so that the link starts it
+    _fresh = [NSButton checkboxWithTitle:MVWord(@"Start the app fresh for it") target:nil action:nil];
+    _fresh.identifier = @"linkFresh";
     _open = MVPlacePrimary(@"Open", @"openLinkGo", self, @selector(open:));
     _open.accessibilityLabel = MVControlTitle(@"openLink");
     NSStackView *ask = [NSStackView stackViewWithViews:@[MVFieldPlate(_field, nil), _open]];
@@ -38,7 +42,7 @@ static const double kBetween = 10;
     _why = MVPaneNote(@"");
     _why.maximumNumberOfLines = 0;
     _why.hidden = YES;
-    NSStackView *stack = [NSStackView stackViewWithViews:@[ask, MVFieldPlate(_app, nil), MVPaneNote(@"Any scheme: a web link, a universal link or App Link, or the app's own."), _answer, _why, _none]];
+    NSStackView *stack = [NSStackView stackViewWithViews:@[ask, MVFieldPlate(_app, nil), _fresh, MVPaneNote(@"Any scheme: a web link, a universal link or App Link, or the app's own."), _answer, _why, _none]];
     stack.orientation = NSUserInterfaceLayoutOrientationVertical;
     stack.alignment = NSLayoutAttributeWidth;
     stack.spacing = 6;
@@ -94,7 +98,7 @@ static const double kBetween = 10;
   _open.enabled = NO;
   [_answer sending:MVFormat(@"Opening %@", @[url])];
   NSString *app = [_app.stringValue stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceCharacterSet];
-  MVPaneSend(self, @{@"op": @"control", @"name": @"openLink", @"url": url, @"app": app});
+  MVPaneSend(self, @{@"op": @"control", @"name": @"openLink", @"url": url, @"app": app, @"restart": @(_fresh.state == NSControlStateValueOn)});
 }
 
 - (void)show:(NSDictionary *)m {

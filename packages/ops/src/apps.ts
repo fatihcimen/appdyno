@@ -11,6 +11,7 @@ import { DeviceError } from '@appdyno/protocol';
 import { z } from 'zod';
 import { changedBeside } from './answer-summary.js';
 import { verifyLinks } from './app-answers.js';
+import { coldStart } from './app-process.js';
 import { type Answers, type ReadMode } from './answers.js';
 import { systemAsks } from './noticed.js';
 import type { ServerContext } from './context.js';
@@ -85,12 +86,12 @@ const LINK_SETTLE_MS = 5_000;
  * itself, as a carousel, changes with no link taken: only a change beside it counts.
  */
 const linkSaid =
-  (s: Session, href: string, answered?: string, notIn?: string, before?: Screen) =>
+  (s: Session, href: string, answered?: string, notIn?: string, before?: Screen, fresh = '') =>
   (screen: Screen | undefined) => {
     const asks = screen && s.device.platformScreen.systemAlert(screen.tree, screen.elements);
     if (asks) return `sent ${href}, and ${systemAsks(asks)}`;
     const same = before && screen && !changedBeside(before.list, screen.list, s.lastSettle.band);
-    return `${same ? 'sent' : 'opened'} ${href}${notIn ? ` in another app: ${notIn} does not open it` : ''}${answered ? `, answering the system's "Open in …?" for ${answered} on the way` : ''}`;
+    return `${same ? 'sent' : 'opened'} ${href}${notIn ? ` in another app: ${notIn} does not open it` : ''}${answered ? `, answering the system's "Open in …?" for ${answered} on the way` : ''}${fresh}`;
   };
 
 export function appOps(ctx: ServerContext, { changing, afterChange }: Answers, { one }: Steps) {
@@ -201,20 +202,21 @@ export function appOps(ctx: ServerContext, { changing, afterChange }: Answers, {
       name: 'open_link',
       title: 'Open link',
       description:
-        "Open one of: url, a web URL, deep link, universal link or App Link, in the selected app if any (unknown schemes ask first); settings, a Settings page (about, privacy) or an app's (its id, or app); links, an app's id: the links it opens (verify: App Links checked again). An app by id: launch_app. Returns the screen after, or links.",
+        "Open one of: url, a web URL, deep link, universal link or App Link, in the selected app if any (unknown schemes ask first; restart: a cold start); settings, a Settings page (about, privacy) or an app's (its id, or app); links, an app's id: the links it opens (verify: App Links checked again). An app by id: launch_app. Returns the screen after, or links.",
       input: z
         .object({
           url: z.string().min(3).max(2_000).optional(),
           settings: z.string().min(1).max(200).optional(),
           links: z.string().min(1).max(200).optional(),
           verify: z.boolean().optional(),
+          restart: z.boolean().optional(),
           read: Read,
         })
         .strict(),
       output: LinkOut,
       // a link may be a page on the web
       annotations: beyond(ACT),
-      run: async ({ url, settings, links, verify, read }) => {
+      run: async ({ url, settings, links, verify, restart, read }) => {
         if ([url, settings, links].filter(Boolean).length !== 1)
           throw new ToolError('give url, settings or links', 'INVALID_ARGUMENT');
         const s = await ctx.session();
@@ -233,6 +235,7 @@ export function appOps(ctx: ServerContext, { changing, afterChange }: Answers, {
         await askOfScheme(policy, s, href, app);
         if (CALL_LINK.test(href))
           await approvePower(policy, s, `the link ${href}, which places a call`);
+        const fresh = restart ? await coldStart(s, app) : '';
         // a web link that no app holds goes to a browser, which the device puts in front a moment after it took the
         // link: the screen the link left is no answer yet, nor is that screen changed by itself, as by a keyboard going.
         // A link held to an app is told by its screen too: one that changed nothing may not have reached it
@@ -257,7 +260,7 @@ export function appOps(ctx: ServerContext, { changing, afterChange }: Answers, {
         return afterChange(
           s,
           held ? { ...was, base: held.list } : was,
-          linkSaid(s, href, answered, notIn, held),
+          linkSaid(s, href, answered, notIn, held, fresh),
           read,
           undefined,
           from !== undefined && (!app || notIn) ? arrived : undefined,
