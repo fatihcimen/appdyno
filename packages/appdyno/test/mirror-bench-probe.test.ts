@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { actions, frames, inputs, stalls } from '../scripts/mirror-bench-probe.mjs';
+import { actionPasses, actions, frames, inputs, stalls } from '../scripts/mirror-bench-probe.mjs';
 
 /** Two devices' frames as the viewer's probe writes them, one of them taken over by a later one at its tick. */
 const LINES = [
@@ -42,5 +42,25 @@ describe("the window's probe, read back", () => {
 
   it('times an action to the tick after it was drawn', () => {
     expect(actions(LINES)).toEqual([{ what: { op: 'poke', pane: 3 }, ms: 42.3, at: 2000 }]);
+  });
+
+  it('gives each action the passes that end before the next, and the one it is handled in, begun at a wake before it', () => {
+    const act = (at: number, pane: number) => ({
+      e: 'ui',
+      w: { op: 'poke', pane },
+      at,
+      idle: at,
+      v: at,
+    });
+    const busy = (at: number, ms: number) => ({ e: 'busy', at, ms });
+    // the second action's own pass woke 2 ms before it was handled, and is its alone
+    const lines = [
+      act(1000, 1),
+      busy(1000, 30),
+      busy(1500, 20),
+      act(2000, 2),
+      busy(1998, 90),
+    ] as unknown as Parameters<typeof actionPasses>[0];
+    expect(actionPasses(lines).map((p) => p.longest)).toEqual([30, 90]);
   });
 });

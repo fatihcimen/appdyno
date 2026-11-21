@@ -93,12 +93,18 @@ static CVReturn onTick(__unused CVDisplayLinkRef link, const CVTimeStamp *now, c
 }
 
 /// The end of a pass of the main thread is when what it gave the layers is committed: they are on their way to a tick.
-static void onSleep(__unused CFRunLoopObserverRef observer, __unused CFRunLoopActivity activity, __unused void *info) {
+static void onSleep(__unused CFRunLoopObserverRef observer, CFRunLoopActivity activity, __unused void *info) {
   double now = MVNowMs();
-  if (gAwakeAt > 0 && now - gAwakeAt >= kBusyMs) writeLine(@{@"e": @"busy",
-                                                             @"at": @(gAwakeAt),
-                                                             @"ms": @(now - gAwakeAt)});
-  gAwakeAt = 0;
+  // a run ends to hand an event to the app, which handles it outside any run, and lays out and draws what it did as the
+  // next run sleeps: the main thread is awake from that end, or from its wake before it, until then
+  if (activity == kCFRunLoopExit) {
+    if (gAwakeAt <= 0) gAwakeAt = now;
+  } else {
+    if (gAwakeAt > 0 && now - gAwakeAt >= kBusyMs) writeLine(@{@"e": @"busy",
+                                                               @"at": @(gAwakeAt),
+                                                               @"ms": @(now - gAwakeAt)});
+    gAwakeAt = 0;
+  }
   if (!gPass.count && !gActions.count) return;
   for (NSMutableDictionary *f in gPass) f[@"c"] = @(now);
   for (NSMutableDictionary *a in gActions) a[@"idle"] = @(now);

@@ -153,7 +153,8 @@ export const actions = (lines) =>
 
 /**
  * Each action on the window with the main thread's longest pass from it until the next action, what came of it too: the
- * parent's answers, a pane's first layout. A pass under the probe's 17 ms is not written, and counts as 0.
+ * parent's answers, a pane's first layout. A pass under the probe's 17 ms is not written, and counts as 0. A pass that
+ * ends past the next action holds that one: the main thread handles one thing at a time, and it began from a wake before.
  * @param {Line[]} lines
  */
 export function actionPasses(lines) {
@@ -161,7 +162,7 @@ export function actionPasses(lines) {
   const busy = lines.filter((l) => l.e === 'busy');
   return acts.map((a, i) => {
     const until = acts[i + 1]?.at ?? Infinity;
-    const passes = busy.filter((b) => b.at + b.ms > a.at && b.at < until).map((b) => b.ms);
+    const passes = busy.filter((b) => b.at + b.ms > a.at && b.at + b.ms <= until).map((b) => b.ms);
     return { what: a.what, longest: Math.round(Math.max(0, ...passes)) };
   });
 }
