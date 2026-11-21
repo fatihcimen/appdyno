@@ -57,6 +57,7 @@
         <activity android:name=".CpuActivity" />
         <activity android:name=".LeakActivity" />
         <activity android:name=".LateActivity" />
+        <activity android:name=".DataActivity" />
         <activity android:name=".BiometricActivity" />
         <activity android:name=".CrashActivity" />
         <activity android:name=".SurfaceActivity" />

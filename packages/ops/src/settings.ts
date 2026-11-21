@@ -13,6 +13,7 @@ import { z } from 'zod';
 import type { Answers } from './answers.js';
 import { certificateOp } from './certificate.js';
 import type { ServerContext } from './context.js';
+import { prefsBack } from './data-prefs.js';
 import { mediaRestored } from './media.js';
 import { capturingApp } from './network-capture.js';
 import { conditionApp, preset } from './presets.js';
@@ -342,11 +343,13 @@ async function restoreAll(s: Session) {
   const capturing = capturingApp(s.device.serial);
   const held = holds && !heldElsewhere(holds.holder()?.owner) ? holds.letGo(capturing) : [];
   const out = await mediaRestored(s.device.addedMedia, (owner) => !heldElsewhere(owner));
-  const notRestored = [...failed, ...out.failed];
+  const prefs = await prefsBack(s, (owner) => !heldElsewhere(owner));
+  const notRestored = [...failed, ...out.failed, ...prefs.failed];
   const t =
     [
       ...(restored.length > 0 ? [`restored ${restored.join('; ')}`] : []),
       ...out.done,
+      ...prefs.restored,
       ...(held.length > 0
         ? [`let go of ${held.join('; ')}: a probe stays in its app until the app next starts`]
         : []),

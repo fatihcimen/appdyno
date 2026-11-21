@@ -32,6 +32,10 @@ export const DATA_LOSS = {
     'Empty the keychain',
     'Every item apps keep in it is lost for good',
   ],
+  'transfer_files prefs': (app: string, key = '') => [
+    `Remove the preference ${key} of ${app}`,
+    'Its value is lost, unless appdyno puts it back at the session end',
+  ],
 } satisfies Record<string, (app: string, also?: string) => [string, string]>;
 
 export type DataLoss = keyof typeof DATA_LOSS;
@@ -70,7 +74,10 @@ export const ASKED = {
 } satisfies Record<string, (...values: string[]) => [string, string]>;
 
 /** What loses data only on some devices, and on which: a driver says so of its own. */
-const ONLY: Partial<Record<DataLoss, string>> = { 'manage_app grant': 'on an iPhone' };
+const ONLY: Partial<Record<DataLoss, string>> = {
+  'manage_app grant': 'on an iPhone',
+  'transfer_files prefs': 'removing a key',
+};
 
 /** Each, as the server's instructions name them. */
 export const DATA_LOSS_WORDS = Object.keys(DATA_LOSS)

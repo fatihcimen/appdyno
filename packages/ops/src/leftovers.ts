@@ -2,6 +2,7 @@ import { isAlive, isThisProcess, must, ownerGone, type Owner } from '@appdyno/co
 import type { ServerContext } from './context.js';
 import { dropFlightFolder } from './timeline/flight.js';
 import { flowRecordings } from './flow/shared.js';
+import { keptPrefs, prefsBack, prefsHeld } from './data-prefs.js';
 import { takeOutMedia } from './media.js';
 import { captures, capturingApp, endCapture } from './network-capture.js';
 import { endRecording, filming } from './record.js';
@@ -32,6 +33,7 @@ type Leftover = {
 const LEFTOVERS: Leftover[] = [
   // each change goes back by its own owner, once what runs has ended
   { name: 'conditions', state: conditions },
+  { name: 'preferences', state: keptPrefs },
   // what holds a recording of its own goes first: ended by the next line, its page would have no video
   {
     name: 'timeline',
@@ -126,8 +128,13 @@ async function takeBack(
       (e: unknown) => failed.push(`${name}: ${e instanceof Error ? e.message : String(e)}`),
     );
   }
-  const back = handedOff ? { restored: [], failed: [] } : await restoreConditions(s, whose);
-  return { restored: [...restored, ...back.restored], failed: [...failed, ...back.failed] };
+  const none = { restored: [], failed: [] };
+  const back = handedOff ? none : await restoreConditions(s, whose);
+  const prefs = handedOff ? none : await prefsBack(s, whose);
+  return {
+    restored: [...restored, ...back.restored, ...prefs.restored],
+    failed: [...failed, ...back.failed, ...prefs.failed],
+  };
 }
 
 /**
@@ -151,6 +158,7 @@ export async function endSession(ctx: ServerContext, s: Session, handedOff = fal
 export const leftHere = (s: Session) =>
   s.device.leaves === true ||
   Object.values(conditions.read(s.device.serial) ?? {}).some((c) => isThisProcess(c.owner)) ||
+  prefsHeld(s.device.serial, isThisProcess) ||
   LEFTOVERS.some(({ ends }) => ends && !ends.inProcess && isThisProcess(ends.held(s)?.owner));
 
 /** A session starts: what a process now dead left goes back, and a file that cannot be read is said. */

@@ -39,6 +39,7 @@ const GATED: [DataLoss, string, Record<string, unknown>, string, Kind?][] = [
     { grantResets: true },
   ],
   ['set_device keychain', 'set_device', { name: 'keychain', value: 'reset' }, 'keychain'],
+  ['transfer_files prefs', 'transfer_files', { action: 'prefs', key: 'k', value: null }, 'prefs'],
 ];
 
 /**
@@ -64,6 +65,14 @@ async function onDevice(
       uninstall: record('uninstall'),
       clearData: record('clear'),
       replaceData: record('replace'),
+      data: {
+        prefs: () =>
+          Promise.resolve({
+            files: [{ name: 'p', prefs: [{ key: 'k', type: 'string', value: 'v' }] }],
+            unread: [],
+          }),
+        setPref: record('prefs'),
+      },
       buildAndInstall: () => (done.push('build'), Promise.resolve('dev.built')),
       launchWith: record('launch'),
       permission: (_app: string, grant: boolean) => {

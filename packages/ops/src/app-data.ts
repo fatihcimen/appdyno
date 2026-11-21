@@ -1,0 +1,195 @@
+import { callClient, dataPath, reportProgress, type AppData } from '@appdyno/core';
+import { z } from 'zod';
+import { approve } from './approval.js';
+import { WINDOW } from './context-options.js';
+import type { ServerContext } from './context.js';
+import { databasesOf, MOST_ROWS, queryOf, tablesOf, withCopy } from './data-sqlite.js';
+import {
+  hiddenPref,
+  prefsFileFor,
+  prefsText,
+  typedValue,
+  writeDownPref,
+  type Given,
+} from './data-prefs.js';
+import { sizeText, treeLines, treeOf } from './data-tree.js';
+import { checkApp, noApp, type Policy } from './policy.js';
+import { AppOut } from './schemas.js';
+import type { Session } from './session.js';
+import { whenBack } from './settings.js';
+import { definePart, DESTRUCTIVE, reply, ToolError } from './tool.js';
+
+/** How deep a list goes where it is not told. */
+const DEPTH = 2;
+const DEEPEST = 10;
+/** A cell of a row as an answer gives it: past this it is cut. */
+const CELL_CHARS = 200;
+/** A value or a query, in characters. */
+const LONGEST = 10_000;
+
+/** What reads an app's data on this device, or why there is none. */
+export function dataOf(s: Session): AppData {
+  const data = s.device.apps.data;
+  if (!data)
+    throw new ToolError(
+      "this device opens no app's data to appdyno: a simulator, an emulator, a debuggable Android app or an iPhone app signed for development does",
+      'UNSUPPORTED',
+    );
+  return data;
+}
+
+/** The app whose data it is: the one given, or the session's. */
+function appOf(policy: Policy, s: Session, app: string | undefined) {
+  const pkg = checkApp(policy, app ?? s.appId ?? '');
+  if (!pkg) throw noApp();
+  return pkg;
+}
+
+/** The app's files under `path` as a tree, `depth` levels deep, each folder with what its files come to. */
+async function listOf(data: AppData, app: string, path: string | undefined, depth: Given | null) {
+  // a command line's flag comes as text
+  const levels = depth === null ? DEPTH : typeof depth === 'boolean' ? NaN : Number(depth);
+  if (!Number.isInteger(levels) || levels < 1 || levels > DEEPEST)
+    throw new ToolError(
+      `list takes value: a depth from 1 to ${String(DEEPEST)}`,
+      'INVALID_ARGUMENT',
+    );
+  const from = dataPath(path);
+  const top = treeOf(await data.files(app, from), from);
+  if (top.kids.size === 0) return `${app}${from ? ` ${from}` : ''}: nothing there`;
+  const head = `${app}${from ? ` ${from}/` : ''}: ${sizeText(top.size)} in ${String(top.files)} file${top.files === 1 ? '' : 's'}`;
+  return [head, ...treeLines(top, levels)].join('\n');
+}
+
+/** A cell of a row, hidden where its column or its shape is a secret's. */
+const cell = (policy: Policy, column: string, value: unknown) => {
+  const text = typeof value === 'string' ? value : JSON.stringify(value);
+  if (hiddenPref(policy, column, text)) return '•••';
+  return text.length > CELL_CHARS ? `${text.slice(0, CELL_CHARS)}…` : text;
+};
+
+/** The app's databases and their tables with their rows, or one query's first rows, each read from a copy here. */
+async function sqlOf(
+  policy: Policy,
+  data: AppData,
+  app: string,
+  path: string,
+  query: Given | null,
+) {
+  if (query !== null && typeof query !== 'string')
+    throw new ToolError('sql takes value: one SELECT', 'INVALID_ARGUMENT');
+  const all = databasesOf(await data.files(app, ''));
+  const named = dataPath(path);
+  const dbs = named ? [named] : all;
+  if (dbs.length === 0) return `${app} has no SQLite database`;
+  if (query !== null) {
+    if (dbs.length > 1)
+      throw new ToolError(`path names the database: one of ${all.join(', ')}`, 'INVALID_ARGUMENT');
+    const db = dbs[0] ?? '';
+    reportProgress(`copying ${db}`);
+    return withCopy(data, app, db, async (file, moving) => {
+      const { rows, more } = await queryOf(file, query);
+      const columns = Object.keys(rows[0] ?? {});
+      const lines = rows.map((r) => columns.map((c) => cell(policy, c, r[c])).join(' | '));
+      return [
+        `${db}: ${rows.length === 0 ? 'no rows' : `${String(rows.length)} row${rows.length === 1 ? '' : 's'}${more ? `, the first ${String(MOST_ROWS)} of more` : ''}`}`,
+        ...(rows.length > 0 ? [columns.join(' | '), ...lines] : []),
+        ...(moving ? ['the app wrote while it was copied: its last write may be missing'] : []),
+      ].join('\n');
+    });
+  }
+  const lines: string[] = [];
+  for (const db of dbs) {
+    reportProgress(`copying ${db}`);
+    const tables = await withCopy(data, app, db, (file) => tablesOf(file));
+    lines.push(
+      `${db}: ${tables.map((t) => `${t.name} ${String(t.rows)} row${t.rows === 1 ? '' : 's'}`).join(', ') || 'no tables'}`,
+    );
+  }
+  return lines.join('\n');
+}
+
+/**
+ * An agent's write of one preference: the key's value written down first, put back at the session's end or by
+ * `restore`; a removal asks the person first. A person's own, from the Mac app, is theirs and stays.
+ */
+async function writePref(
+  ctx: ServerContext,
+  s: Session,
+  data: AppData,
+  a: { app: string; path: string; key: string; value: Given | null },
+) {
+  const { files } = await data.prefs(a.app);
+  const name = prefsFileFor(files, a.key, a.path, data.ownPrefs?.(a.app));
+  const had = files.find((f) => f.name === name)?.prefs.find((p) => p.key === a.key);
+  if (a.value === null && !had) return `${a.key} is not in ${name}: nothing to remove`;
+  const typed =
+    a.value === null ? undefined : typedValue(a.key, a.value, had?.type, data.longs === true);
+  const person = callClient() === WINDOW;
+  if (a.value === null) await approve(ctx.policy, s, 'transfer_files prefs', a.app, a.key);
+  const forget = person
+    ? undefined
+    : writeDownPref(s, {
+        app: a.app,
+        name,
+        key: a.key,
+        ...(had && { was: { type: had.type, value: had.value } }),
+      });
+  await data.setPref(a.app, name, a.key, typed).catch((e: unknown) => {
+    forget?.();
+    throw e;
+  });
+  s.acted();
+  s.forgetProcess();
+  const back = (await data.prefs(a.app, name)).files[0]?.prefs.find((p) => p.key === a.key);
+  const reads = back
+    ? `reads ${hiddenPref(ctx.policy, a.key, back.value) ? '•••' : back.value}`
+    : 'is gone';
+  const done = typed ? `set ${a.key} (${typed.type}) in ${name}` : `removed ${a.key} from ${name}`;
+  return `${done}: ${reads}, with ${a.app} stopped${person ? '' : `; ${whenBack(s)}`}`;
+}
+
+export const dataOps = (ctx: ServerContext) => [
+  definePart({
+    name: 'app_data',
+    input: z
+      .object({
+        action: z.enum(['list', 'prefs', 'sql']),
+        app: z.string().max(200).optional(),
+        path: z.string().max(1_000).optional(),
+        key: z.string().max(500).optional(),
+        // no length in the schema, where it would split the union: a long value is refused below
+        value: z.union([z.string(), z.number(), z.boolean()]).nullable().optional(),
+      })
+      .strict(),
+    // the app part's answer, of which this gives `done` alone: a program reads the tool's answer as before
+    output: AppOut,
+    annotations: DESTRUCTIVE,
+    readsOnly: ({ action, key, value }) =>
+      action !== 'prefs' || key === undefined || value === undefined,
+    run: async ({ action, app, path = '', key, value }) => {
+      if (typeof value === 'string' && value.length > LONGEST)
+        throw new ToolError(`value is ${String(LONGEST)} characters at most`, 'INVALID_ARGUMENT');
+      const s = await ctx.session();
+      const data = dataOf(s);
+      const pkg = appOf(ctx.policy, s, app);
+      const done = (t: string) => reply(t, { done: t });
+      if (action === 'list') return done(await listOf(data, pkg, path, value ?? null));
+      if (action === 'sql') return done(await sqlOf(ctx.policy, data, pkg, path, value ?? null));
+      if (key !== undefined && value !== undefined)
+        return done(await writePref(ctx, s, data, { app: pkg, path, key, value }));
+      if (value !== undefined)
+        throw new ToolError('prefs sets a value by its key: give key', 'INVALID_ARGUMENT');
+      const { files, unread } = await data.prefs(pkg, path || undefined);
+      // one key: the files that hold it, and that key alone in each
+      const shown = key
+        ? files
+            .map((f) => ({ ...f, prefs: f.prefs.filter((p) => p.key === key) }))
+            .filter((f) => f.prefs.length > 0)
+        : files;
+      if (key && shown.length === 0) return done(`${key} is in no preferences file of ${pkg}`);
+      const lines = prefsText(ctx.policy, shown, key ? [] : unread);
+      return done(lines.join('\n') || `${pkg} has no preferences file`);
+    },
+  }),
+];

@@ -1,15 +1,14 @@
-import { cpSync, existsSync, readdirSync, rmSync, mkdtempSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { cpSync, existsSync, readdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import {
   type AppManager,
   type BuildRequest,
   type AppEntry,
-  run,
   type LaunchOptions,
 } from '@appdyno/core';
 import { DeviceError } from '@appdyno/protocol';
 import { buildScheme } from './build.js';
+import { dataContainer, listedApps, SimulatorData } from './sim-data.js';
 import { opens, simulatorLinks } from './sim-links.js';
 import { type Simctl, assertBundle } from './simctl.js';
 import { DATA_FOLDERS, installingApp } from './manage.js';
@@ -42,6 +41,7 @@ const PRIVACY_SERVICES = [
 export class SimulatorApps implements AppManager {
   readonly viewProbe = true;
   readonly installs = ['simulator'] as const;
+  readonly data: SimulatorData;
 
   constructor(
     private readonly simctl: Simctl,
@@ -49,7 +49,9 @@ export class SimulatorApps implements AppManager {
     private readonly views = new SimulatorViews(simctl, udid),
     /** The app a launch with options started, as the device's plain launch names it: the app reads take from then on. */
     private readonly started: (app: string) => Promise<void> = () => Promise.resolve(),
-  ) {}
+  ) {
+    this.data = new SimulatorData(simctl, udid);
+  }
 
   async install(path: string | string[], allowed?: (app: string) => unknown) {
     await installingApp(
@@ -71,13 +73,8 @@ export class SimulatorApps implements AppManager {
     await this.simctl.exec(['uninstall', this.udid, assertBundle(app)], 120_000);
   }
 
-  private async container(app: string) {
-    const data = (
-      await this.simctl.exec(['get_app_container', this.udid, assertBundle(app), 'data'])
-    ).trim();
-    if (!data.includes(`/Devices/${this.udid}/`))
-      throw new DeviceError('INTERNAL', `unexpected data container: ${data}`);
-    return data;
+  private container(app: string) {
+    return dataContainer(this.simctl, this.udid, app);
   }
 
   /** No tool does this: the app's data container is emptied while it is stopped. */
@@ -103,37 +100,17 @@ export class SimulatorApps implements AppManager {
   }
 
   async listApps(all: boolean): Promise<AppEntry[]> {
-    const plist = await this.simctl.exec(['listapps', this.udid]);
-    const dir = mkdtempSync(join(tmpdir(), 'appdyno-apps-'));
-    try {
-      const file = join(dir, 'apps.plist');
-      writeFileSync(file, plist);
-      const { stdout } = await run('plutil', ['-convert', 'json', '-o', '-', file], {
-        maxBuffer: 64 * 1024 * 1024,
-      });
-      const apps = JSON.parse(stdout) as Record<
-        string,
-        {
-          ApplicationType?: string;
-          CFBundleDisplayName?: string;
-          CFBundleName?: string;
-          CFBundleShortVersionString?: string;
-        }
-      >;
-      return Object.entries(apps)
-        .filter(([, a]) => all || a.ApplicationType === 'User')
-        .map(([id, a]) => {
-          const name = a.CFBundleDisplayName ?? a.CFBundleName;
-          return {
-            id,
-            ...(name && { name }),
-            ...(a.CFBundleShortVersionString && { version: a.CFBundleShortVersionString }),
-          };
-        })
-        .sort((a, b) => a.id.localeCompare(b.id));
-    } finally {
-      rmSync(dir, { recursive: true, force: true });
-    }
+    return Object.entries(await listedApps(this.simctl, this.udid))
+      .filter(([, a]) => all || a.ApplicationType === 'User')
+      .map(([id, a]) => {
+        const name = a.CFBundleDisplayName ?? a.CFBundleName;
+        return {
+          id,
+          ...(name && { name }),
+          ...(a.CFBundleShortVersionString && { version: a.CFBundleShortVersionString }),
+        };
+      })
+      .sort((a, b) => a.id.localeCompare(b.id));
   }
 
   async appState(app: string) {

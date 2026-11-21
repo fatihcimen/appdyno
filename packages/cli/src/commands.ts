@@ -174,6 +174,8 @@ function parse(op: Op, argv: string[]) {
     if (flag === 'json') Object.assign(args, json(flag, value));
     else if (flag === 'out') out = value;
     else if (type === 'number' || type === 'integer') args[key] = Number(value);
+    // a value that may be none, as a preference that `null` removes
+    else if (Array.isArray(type) && type.includes('null') && value === 'null') args[key] = null;
     // a list of words typed as they are, `--also surface,battery`, as much as its JSON
     else if (type === 'array' && /^[\w-]+(,[\w-]+)*$/.test(value)) args[key] = value.split(',');
     else if (type === 'array' || type === 'object') args[key] = json(flag, value);

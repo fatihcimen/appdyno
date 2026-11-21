@@ -25,6 +25,7 @@ import type { PhoneStreamModule } from './phone-stream-port.js';
 import type { Devicectl } from './devicectl.js';
 import { PhoneApnsTarget, readBuild, type PhoneBuild } from './phone-apns.js';
 import type { PhoneLogs } from './phone-logs.js';
+import { PhoneData } from './phone-data.js';
 import { groupApps, isGroup } from './phone-group.js';
 import { awaitAppExit, signalApp, suspendApp, suspendedApp } from './phone-process.js';
 import { setVoiceOver, voiceOver } from './phone-voiceover.js';
@@ -61,6 +62,9 @@ export class PhoneApps implements AppManager {
   // the system's reset of an authorization is the only way a grant is made here
   readonly grantResets = true;
   readonly installs = ['iphone'] as const;
+  get data() {
+    return new PhoneData(this.ctl);
+  }
 
   constructor(
     private readonly ctl: Devicectl,

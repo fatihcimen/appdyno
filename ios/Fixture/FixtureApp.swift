@@ -25,7 +25,8 @@ func markAround(_ id: String, ms: UInt32) {
 /// The iOS fixture: the same screens as the Android one, where the platform has them.
 /// `appdyno-fixture://open/<screen>` opens a screen directly; `appdyno-fixture://log/<text>` writes `<text>` to the
 /// app's log, a line a phone's log reader can be checked against with the app left running;
-/// `appdyno-fixture://mark/<id>/<ms>` marks a span of `ms` there. `APPDYNO_FIXTURE_SCREEN`
+/// `appdyno-fixture://mark/<id>/<ms>` marks a span of `ms` there; `appdyno-fixture://pref/<key>/<value>` sets a
+/// preference as an app does, left for the system to write down. `APPDYNO_FIXTURE_SCREEN`
 /// names the screen a start shows first, as an app whose first screen is its carousel.
 @main
 struct FixtureApp: App {
@@ -58,6 +59,10 @@ struct FixtureApp: App {
                 if url.host == "cost", url.pathComponents.count == 3, let ms = Double(url.lastPathComponent) {
                     UserDefaults.standard.set(ms, forKey: "cost_\(url.pathComponents[1])")
                     UserDefaults.standard.synchronize()
+                }
+                // left to the system to write down, as an app's own preference is
+                if url.host == "pref", url.pathComponents.count == 3 {
+                    UserDefaults.standard.set(url.lastPathComponent, forKey: url.pathComponents[1])
                 }
             }
         }
@@ -113,6 +118,7 @@ struct FixtureApp: App {
         "uikit": { _ in AnyView(UIKitScreen()) },
         "lifecycle": { _ in AnyView(LifecycleScreen()) },
         "fold": { _ in AnyView(FoldScreen()) },
-        "photos": { _ in AnyView(PhotosScreen()) }
+        "photos": { _ in AnyView(PhotosScreen()) },
+        "data": { _ in AnyView(DataScreen()) }
     ]
 }

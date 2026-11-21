@@ -13,6 +13,7 @@ import {
 import { DeviceError, type ErrorCode } from '@appdyno/protocol';
 import { type Adb, amStartError, assertPkg, shq } from './adb.js';
 import { downloadData, replaceData } from './app-data.js';
+import { AndroidData } from './app-files.js';
 import { launcherArg } from './launcher.js';
 import { apkId, apkNames } from './apk-names.js';
 import { apksFor, inFolder } from './bundle.js';
@@ -119,6 +120,11 @@ export class AndroidApps implements AppManager {
 
   private sh = (c: string, ms: number = TIMEOUTS.app) =>
     this.adb.exec(this.serial, `${c} 2>&1`, { timeoutMs: ms });
+
+  private files: AndroidData | undefined;
+  get data() {
+    return (this.files ??= new AndroidData(this.adb, this.serial, this.sh));
+  }
 
   /**
    * Installs the file, or one app's APKs and `.dm` files together, or the APKs of an `.aab` or `.apks` this device takes;

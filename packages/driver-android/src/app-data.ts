@@ -5,12 +5,12 @@ import { run } from '@appdyno/core';
 import { DeviceError } from '@appdyno/protocol';
 import { type Adb, assertPkg, shq } from './adb.js';
 
-const DATA_MS = 600_000;
+export const DATA_MS = 600_000;
 
-type Shell = (command: string, ms?: number) => Promise<string>;
+export type Shell = (command: string, ms?: number) => Promise<string>;
 
 /** Only a debuggable build lets a shell in, and `run-as` says why not on its output. */
-async function dataOpen(sh: Shell, app: string) {
+export async function dataOpen(sh: Shell, app: string) {
   const pkg = assertPkg(app);
   const said = (await sh(`run-as ${pkg} true`)).trim();
   if (said)
@@ -22,7 +22,7 @@ async function dataOpen(sh: Shell, app: string) {
 }
 
 /** A folder of ours on this Mac for the archive that carries an app's data, gone after. */
-async function withArchive(use: (file: string) => Promise<void>) {
+export async function withArchive(use: (file: string) => Promise<void>) {
   const folder = mkdtempSync(join(tmpdir(), 'appdyno-data-'));
   try {
     await use(join(folder, 'data.tar'));

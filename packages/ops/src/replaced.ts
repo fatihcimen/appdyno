@@ -1,5 +1,6 @@
 import { agentLeft, isThisProcess, noteInAnswer } from '@appdyno/core';
 import type { ServerContext } from './context.js';
+import { forgetPrefs } from './data-prefs.js';
 import { endSession } from './leftovers.js';
 import type { Session } from './session.js';
 import { conditions } from './settings.js';
@@ -29,6 +30,7 @@ export async function letGo(ctx: ServerContext, s: Session, was: string, now: st
   const mine = Object.entries(conditions.read(serial) ?? {}).filter(([, c]) =>
     isThisProcess(c.owner),
   );
+  forgetPrefs(serial, isThisProcess);
   if (mine.length > 0)
     conditions.update(serial, (all = {}) => {
       const others = Object.entries(all).filter(([, c]) => !isThisProcess(c.owner));

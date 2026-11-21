@@ -49,25 +49,34 @@ export const manageApp = ({
 export const transferFiles = ({
   app,
   device_setting: setting,
-}: Pick<Pieces, 'app' | 'device_setting'>) =>
+  app_data: data,
+}: Pick<Pieces, 'app' | 'device_setting' | 'app_data'>) =>
   mergeOp({
     name: 'transfer_files',
     title: 'Transfer files',
     description:
-      "File transfer between this Mac and the device. pull: download an app's data to the folder path (iPhone: or an App Group, group.…). push: upload the folder path as its data, replacing it (stops the app; asks the person). media: add the photos, videos or vCards at path, taken out at the session end. An .apk or .ipa: manage_app install. Returns what moved, and where.",
+      "File transfer between this Mac and the device. pull: download an app's data to the folder path (app: or an App Group, group.…). push: upload the folder path as its data, replacing it (stops the app; asks). media: photos, videos, vCards at path, taken out at the end. list: files, sizes under path, value levels. prefs: preferences; key and value set one, null removes (asks), undone at the end. sql: SQLite tables; value: a SELECT on a copy. An .apk or .ipa: manage_app. Returns what moved or was read.",
     input: z
       .object({
-        action: z.enum(['pull', 'push', 'media']),
-        path: z.string().max(1_000),
+        action: z.enum(['pull', 'push', 'media', 'list', 'prefs', 'sql']),
+        path: z.string().max(1_000).optional(),
         app: app.input.shape.app,
+        key: data.input.shape.key,
+        value: data.input.shape.value,
       })
       .strict(),
     annotations: DESTRUCTIVE,
-    parts: [app, setting],
-    pick: ({ action, path, app: id }) =>
-      action === 'media'
-        ? [setting, { name: 'media', value: path, app: id }, { value: 'path' }]
-        : [app, { action: action === 'pull' ? 'download_data' : 'replace_data', path, app: id }],
+    parts: [app, setting, data],
+    pick: ({ action, path, app: id, key, value }) => {
+      if (action === 'media')
+        return [setting, { name: 'media', value: path, app: id }, { value: 'path' }];
+      if (action === 'pull' || action === 'push')
+        return [
+          app,
+          { action: action === 'pull' ? 'download_data' : 'replace_data', path, app: id },
+        ];
+      return [data, { action, path, app: id, key, value }];
+    },
   });
 
 const INSIDE = ['web', 'rn', 'ax'] as const;

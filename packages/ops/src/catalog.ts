@@ -1,4 +1,5 @@
 import { actOps } from './act.js';
+import { dataOps } from './app-data.js';
 import { processOps } from './app-process.js';
 import type { Answers } from './answers.js';
 import { appOps } from './apps.js';
@@ -49,6 +50,7 @@ export const piecesOf = (
     ...actOps(ctx, answers, steps, tools),
     ...appOps(ctx, answers, steps),
     ...controlOps(ctx, answers),
+    ...dataOps(ctx),
     ...processOps(ctx),
     ...settingOps(ctx, answers),
     ...pushOps(ctx, answers),

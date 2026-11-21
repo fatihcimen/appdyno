@@ -1,3 +1,4 @@
+import type { AppData } from './app-data.js';
 import type { Owner } from './owner.js';
 
 export type AppEntry = { id: string; name?: string; version?: string };
@@ -74,6 +75,8 @@ export type AppManager = {
   downloadData(app: string, to: string): Promise<void>;
   /** The folder's content becomes the app's data, with the app stopped. */
   replaceData(app: string, from: string): Promise<void>;
+  /** Its files, preferences and copies of them one at a time, where the device opens an app's data. */
+  readonly data?: AppData;
   listApps(all: boolean): Promise<AppEntry[]>;
   /** The installed app's version and build, where one read tells them: else `listApps` has the version. */
   appInfo?(app: string): Promise<{ version?: string; build?: string }>;
