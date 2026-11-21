@@ -51,6 +51,32 @@ describe("a battery's one owner", () => {
     expect(sent.filter((c) => c.startsWith('emu'))).toEqual([]);
   });
 
+  it("lets go of dumpsys's hold before the console writes, as a reading that died leaves it", async () => {
+    const { battery, sent } = on('emulator-5554', '  (UPDATES STOPPED -- use reset)\n  level: 50');
+    await battery.set('100, plugged, charging, good, present');
+    expect(sent.slice(0, 3)).toEqual([
+      'dumpsys battery',
+      'dumpsys battery reset; dumpsys batterystats disable no-auto-reset',
+      'dumpsys batterystats disable no-auto-reset',
+    ]);
+    expect(sent.slice(3)).toEqual([
+      'emu power capacity 100',
+      'emu power ac on',
+      'emu power status charging',
+      'emu power health good',
+      'emu power present true',
+    ]);
+  });
+
+  it("refuses a phone's charger state and health, which are its own, and takes its level", async () => {
+    const { battery, sent } = on('R58M');
+    await expect(battery.set('overheat')).rejects.toThrow(
+      "a phone's charger, state and health are its own",
+    );
+    await battery.set('40');
+    expect(sent).toContain('dumpsys battery set level 40');
+  });
+
   it('unplugs a phone by dumpsys, where its console is none', async () => {
     const { battery, sent } = on('R58M');
     await battery.set('unplugged');

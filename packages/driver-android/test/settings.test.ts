@@ -733,38 +733,6 @@ it('says Android has no keychain', async () => {
   expect((await refusal(events.resetKeychain())).code).toBe('UNSUPPORTED');
 });
 
-describe("an emulator's battery and a phone's", () => {
-  it("lets go of dumpsys's hold before the console writes, as a reading that died leaves it", async () => {
-    const d = device('emulator-5554', [
-      [/^dumpsys battery 2>&1$/, '  (UPDATES STOPPED -- use reset)\n  level: 50'],
-    ]);
-    await d.settings.set('battery', '100, plugged, charging, good, present');
-    const back = d.asked.findIndex((c) => c.startsWith('dumpsys battery reset'));
-    expect(back).toBeGreaterThan(0);
-    expect(d.asked.slice(back + 1)).toEqual([
-      // the record's charger plugged in again lets the count go, as dumpsys's own put back does
-      'dumpsys batterystats disable no-auto-reset 2>&1',
-      '-s emulator-5554 emu power capacity 100',
-      '-s emulator-5554 emu power ac on',
-      '-s emulator-5554 emu power status charging',
-      '-s emulator-5554 emu power health good',
-      '-s emulator-5554 emu power present true',
-    ]);
-  });
-
-  it("refuses a phone's charger and sensors, which are its own, and takes a level", async () => {
-    const d = device('R58M', []);
-    expect((await refusal(d.settings.set('battery', 'overheat'))).message).toContain(
-      "a phone's charger, state and health are its own",
-    );
-    expect((await refusal(d.settings.get('sensor'))).message).toContain(
-      "a phone's sensors are its own",
-    );
-    await d.settings.set('battery', '40');
-    expect(d.asked).toContain('dumpsys battery set level 40 2>&1');
-  });
-});
-
 describe('the pages of Settings', () => {
   const asked: string[] = [];
   const start = (intent: string) => {

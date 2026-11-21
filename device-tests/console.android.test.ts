@@ -97,6 +97,18 @@ describe.skipIf(!EMULATOR)("an emulator's conditions, as the app reads them", ()
       await expect.poll(line, { timeout: 8_000 }).toBe(seen);
     });
 
+  it("unplugs for Doze by the console, and the battery's one record plugs it back", async () => {
+    const was = String(ok(await set(call, 'battery')).data.value);
+    expect(ok(await set(call, 'doze', 'on')).text).toContain('on battery until');
+    expect(adb('emu', 'power', 'display')).toContain('AC: offline');
+    expect(adb('shell', 'dumpsys deviceidle get deep').trim()).toBe('IDLE');
+    expect(adb('shell', 'dumpsys battery')).not.toContain('UPDATES STOPPED');
+    const back = ok(await set(call, 'restore'));
+    expect(back.data.reads?.battery).toBe(was);
+    expect(adb('emu', 'power', 'display')).toContain('AC: online');
+    expect(String(back.data.reads?.doze)).toMatch(/^off/);
+  });
+
   it("puts the battery back at a session's end", async () => {
     const other = opsOn(androidProvider(new Adb(), {}), serial, APP);
     ok(await set(other.call, 'battery', 'unplugged'));
