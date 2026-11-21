@@ -5,8 +5,8 @@
 #import "Words.h"
 
 static const double kBetween = 10;
-// the Inspector's width, less what its pane and this stack leave at the sides
-static const double kWordsWide = 280;
+// the Inspector's width, less what its pane leaves at the sides
+static const double kWordsWide = 288;
 
 /// What a click does, by the segment chosen; nil: it touches the device.
 static NSString *clickNamed(NSInteger segment) {
@@ -77,12 +77,10 @@ static NSString *clickNamed(NSInteger segment) {
     stack.translatesAutoresizingMaskIntoConstraints = NO;
     [self addSubview:stack];
     [NSLayoutConstraint activateConstraints:@[
-      [stack.topAnchor constraintEqualToAnchor:self.topAnchor
-                                      constant:6],
-      [stack.leadingAnchor constraintEqualToAnchor:self.leadingAnchor
-                                          constant:4],
-      [stack.trailingAnchor constraintEqualToAnchor:self.trailingAnchor
-                                           constant:-4],
+      // at the pane's own edges, under its title as every other pane's column
+      [stack.topAnchor constraintEqualToAnchor:self.topAnchor],
+      [stack.leadingAnchor constraintEqualToAnchor:self.leadingAnchor],
+      [stack.trailingAnchor constraintEqualToAnchor:self.trailingAnchor],
       [stack.bottomAnchor constraintEqualToAnchor:self.bottomAnchor],
       [_steps.widthAnchor constraintEqualToAnchor:stack.widthAnchor],
       [_what.widthAnchor constraintEqualToAnchor:stack.widthAnchor],
@@ -179,7 +177,11 @@ static NSString *clickNamed(NSInteger segment) {
 /// A step chosen is one to name: its field holds the name it has as it is chosen, and what a person types stays while
 /// the recording's lines come.
 - (void)chose:(nullable MVRow *)row {
-  _naming.hidden = _steps.rows.count == 0 || row != nil;
+  // with no step yet, what makes one; with steps, how to name one
+  _naming.stringValue = MVWord(_steps.rows.count ? @"Click a step to name it: a measure keeps its numbers by the name." : @"No steps yet. Press Record, then click the device: each click is a step here.");
+  _naming.hidden = row != nil;
+  // an empty list takes no room: what makes a step stands under the heading
+  _steps.hidden = !_steps.rows.count;
   _nameRow.hidden = row == nil;
   BOOL same = [row.key isEqual:_nameOf];
   _nameOf = row.key;

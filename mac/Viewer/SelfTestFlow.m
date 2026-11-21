@@ -1,6 +1,7 @@
 // The Flow pane and what a click does there: what a window draws of a recording and an element, with no device.
 #import "SelfTest.h"
 #import "Window.h"
+#import "Words.h"
 
 /// A step chosen in the list is named in a field under it: what the pane asks, with the file it shows where it shows one.
 static void checkNaming(MVFlowPane *pane) {
@@ -40,6 +41,13 @@ void MVCheckFlow(void) {
   MVFlowPane *pane = [[MVFlowPane alloc] initWithFrame:NSMakeRect(0, 0, 276, 600) target:target];
   MVCheck(@"flow: its record button is the table's", MVFindControl(pane, @"recordFlow") != nil, nil);
   MVCheck(@"flow: a click touches the device until a person says otherwise", pane.clickDoes == nil, nil);
+  // its column starts where the pane's title does, as every other pane's, and an empty list of steps says what to do
+  [pane layoutSubtreeIfNeeded];
+  NSView *record = MVFindControl(pane, @"recordFlow");
+  NSTextField *naming = [pane valueForKey:@"_naming"];
+  double left = NSMinX([record convertRect:record.bounds toView:pane]);
+  NSView *steps = [pane valueForKey:@"_steps"];
+  MVCheck(@"flow: its column stands at the pane's edge, and no steps yet says how to make them", left < 0.5 && !naming.hidden && steps.hidden && [naming.stringValue isEqual:MVWord(@"No steps yet. Press Record, then click the device: each click is a step here.")], [NSString stringWithFormat:@"%.1f from the edge; list %@; %@ %@", left, steps.hidden ? @"hidden" : @"shown", naming.hidden ? @"hidden" : @"shown", naming.stringValue]);
   [pane chooseClick:@"copy"];
   MVCheck(@"flow: a click can copy", [pane.clickDoes isEqual:@"copy"], nil);
   [pane chooseClick:@"assert"];

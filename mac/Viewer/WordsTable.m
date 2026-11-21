@@ -387,6 +387,7 @@ const MVWordRow MVWordTable[] = {
     {"A measure restarts the app: stop the recording first", "Ölçüm uygulamayı yeniden başlatır: önce kaydı durdurun"},
     {"Saved %@", "Kaydedildi: %@"},
     {"Click a step to name it: a measure keeps its numbers by the name.", "Adlandırmak için bir adıma tıklayın: ölçüm, sayılarını bu adla saklar."},
+    {"No steps yet. Press Record, then click the device: each click is a step here.", "Henüz adım yok. Kayda Al'a basın, sonra cihaza tıklayın: her tıklama burada bir adım olur."},
     {"The step's name", "Adımın adı"},
     {"Name Step", "Adlandır"},
     {"That step is no longer in the recording", "Bu adım artık kayıtta yok"},
