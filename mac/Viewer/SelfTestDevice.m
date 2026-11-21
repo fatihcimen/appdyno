@@ -167,8 +167,8 @@ void MVCheckDevice(void) {
   [sent removeAllObjects];
   // a change took seconds to show on a loaded Mac, and one the device did not take only went back
   MVConditionRow *row = [pane valueForKey:@"_rows"][@"text_size"];
-  NSView *spin = [row valueForKey:@"spin"];
   [pane set:@"text_size" to:@"1.5"];
+  NSView *spin = [row valueForKey:@"spin"];
   MVCheck(@"device: the row a change is on its way for turns at once, as chosen", !spin.hidden && [[pane shown:@"text_size"] isEqual:@"1.5"], nil);
   [pane show:@{@"op": @"answer",
                @"name": @"device",

@@ -131,6 +131,8 @@ static NSTextField *plated(NSTextField *field, double wide, NSMutableArray<NSVie
 @property(nonatomic) NSTextField *label, *note;
 @property(nonatomic) MVInk *mark;
 @property(nonatomic) NSProgressIndicator *spin;
+/// The label's line, which a spinner joins the first time a change of this row is on its way.
+@property(nonatomic) NSStackView *line;
 @property(nonatomic) NSArray<NSControl *> *controls;
 @end
 
@@ -154,11 +156,6 @@ static NSTextField *plated(NSTextField *field, double wide, NSMutableArray<NSVie
     _mark.toolTip = MVWord(@"Changed here: it goes back when the device leaves this window");
     _mark.hidden = YES;
     [_mark.widthAnchor constraintEqualToConstant:kMark + 2].active = YES;
-    _spin = [NSProgressIndicator new];
-    _spin.style = NSProgressIndicatorStyleSpinning;
-    _spin.controlSize = NSControlSizeSmall;
-    _spin.hidden = YES;
-    _spin.accessibilityLabel = MVWord(@"Changing");
     NSArray<NSView *> *ends = [self controlsFor:target];
     // what takes more than one control has a line of its own under the label, but a message's sender, on the label's line
     NSUInteger onLine = _kind < MVRowLocation ? ends.count : _kind == MVRowSms ? 1
@@ -166,8 +163,9 @@ static NSTextField *plated(NSTextField *field, double wide, NSMutableArray<NSVie
     NSView *gap = [NSView new];
     [gap setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationHorizontal];
     // the mark stands right after the words it marks, and the control at the line's end
-    NSStackView *line = [NSStackView stackViewWithViews:[@[_label, _mark, _spin, gap] arrayByAddingObjectsFromArray:[ends subarrayWithRange:NSMakeRange(0, onLine)]]];
+    NSStackView *line = [NSStackView stackViewWithViews:[@[_label, _mark, gap] arrayByAddingObjectsFromArray:[ends subarrayWithRange:NSMakeRange(0, onLine)]]];
     line.spacing = 6;
+    _line = line;
     _note = MVPaneNote(@"");
     // why it cannot names a value, such as a proxy's address, as the device has it
     MVHoldContent(_note);
@@ -293,6 +291,14 @@ static NSTextField *plated(NSTextField *field, double wide, NSMutableArray<NSVie
 
 - (void)setPending:(BOOL)pending {
   _pending = pending;
+  // made the first time it turns: a spinner for each row, made with the pane, held its first show some 9 ms longer
+  if (pending && !_spin) {
+    _spin = [NSProgressIndicator new];
+    _spin.style = NSProgressIndicatorStyleSpinning;
+    _spin.controlSize = NSControlSizeSmall;
+    _spin.accessibilityLabel = MVWord(@"Changing");
+    [_line insertArrangedSubview:_spin atIndex:2];
+  }
   _spin.hidden = !pending;
   if (pending) [_spin startAnimation:nil];
   else [_spin stopAnimation:nil];
