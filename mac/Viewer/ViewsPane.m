@@ -59,6 +59,9 @@ static NSString *aboutView(NSDictionary *v) {
     _again.toolTip = MVWord(@"Reads the app's views and the screen once more");
     NSStackView *head = [NSStackView stackViewWithViews:@[_state, _again]];
     head.spacing = 8;
+    // its lines are as wide as Read Again leaves it: measured at a pane's whole width, "60 views drawn, most by Android
+    // views" was a line high and its last words were cut, beside the button
+    _state.preferredMaxLayoutWidth -= _again.fittingSize.width + head.spacing;
     _probe = MVPlaceButton(@"Start With the View Probe", @"viewsProbe", self, @selector(probe:));
     _probe.toolTip = MVWord(@"Starts the app in front again with the view probe in it, which reads its views");
     _probe.hidden = YES;
