@@ -55,16 +55,50 @@ describe.skipIf(!SERIAL)('permissions and App Links on Android', () => {
     const read = () =>
       adb(`pm get-app-links --user cur ${APP} | sed -n '/Domain verification state:/,$p'`);
     onTestFinished(() => void adb(`pm set-app-links --package ${APP} 0 all`));
-    adb(`pm set-app-links --package ${APP} 2 example.com`);
-    const was = read();
-    expect(was).toContain('example.com: approved');
-    const r = await call('open_link', { links: APP, verify: true });
+    let times = 0;
+    for (let i = 0; i < TIMES; i++) {
+      adb(`pm set-app-links --package ${APP} 2 example.com`);
+      const was = read();
+      expect(was).toContain('example.com: approved');
+      const r = await call('open_link', { links: APP, verify: true });
+      expect(r.error ? r.text : '').toBe('');
+      expect(r.text).toMatch(/^verified again: example\.com: \w+ \(/);
+      expect(read()).not.toContain('example.com: approved');
+      const back = await call('set_device', { name: 'restore' });
+      expect(back.data.notRestored).toBeUndefined();
+      expect(read()).toBe(was);
+      times++;
+    }
+    console.log(`App Links verified again and put back: ${String(times)} of ${String(TIMES)}`);
+  });
+
+  it('puts back an answer that granted it while the app is in use, and the prompt stays away', async () => {
+    onTestFinished(() => {
+      for (const p of LOCATION)
+        adb(`pm revoke ${APP} ${p}; pm clear-permission-flags ${APP} ${p} user-set user-fixed`);
+    });
+    for (const p of LOCATION)
+      adb(`pm revoke ${APP} ${p}; pm clear-permission-flags ${APP} ${p} user-set user-fixed`);
+    // the person's own answer, by the prompt's button for it
+    adb(
+      `am start -S -W -a android.intent.action.VIEW -d 'appdyno-fixture://open/permission' ${APP}`,
+    );
+    await call('check_element', { selector: { id: 'ask_permission' }, timeoutMs: 8_000 });
+    await call('tap_screen', { selector: { id: 'ask_permission' }, read: 'none' });
+    await new Promise((r) => setTimeout(r, 1_500));
+    const answered = await call('tap_screen', {
+      selector: { text: 'While using the app' },
+      read: 'none',
+    });
+    expect(answered.error ? answered.text : '').toBe('');
+    const granted = location();
+    expect(granted).toMatch(/ACCESS_FINE_LOCATION: granted=true/);
+    const r = await call('manage_app', { action: 'reset_permission', service: 'location' });
     expect(r.error ? r.text : '').toBe('');
-    expect(r.text).toMatch(/^verified again: example\.com: \w+ \(/);
-    expect(read()).not.toContain('example.com: approved');
-    const back = await call('set_device', { name: 'restore' });
-    expect(back.data.notRestored).toBeUndefined();
-    expect(read()).toBe(was);
+    expect(location()).not.toContain('granted=true');
+    await call('set_device', { name: 'restore' });
+    expect(location()).toBe(granted);
+    expect(await asks()).toBe(false);
   });
 
   it('shows the prompt again after each reset, and puts the answers given before back, three times over', async () => {

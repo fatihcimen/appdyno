@@ -82,7 +82,8 @@ describe.skipIf(!SERIAL)('power states on Android', () => {
         () => adb(`cmd jobscheduler get-job-state ${APP} 2 || true`) === 'waiting',
       );
       adb('logcat -c');
-      const ran = await call('manage_app', { action: 'run_job', service: '2' });
+      // every job the app has scheduled, as a call with no id runs them, and the one by its id in Doze
+      const ran = await call('manage_app', { action: 'run_job', ...(inDoze && { service: '2' }) });
       if (!inDoze) {
         expect(ran.text).toBe(`job 2 of ${APP} ran`);
         await until('the job in the app', () => log().includes('job 2 ran'));

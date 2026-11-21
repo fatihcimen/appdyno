@@ -112,8 +112,10 @@ export async function energy(
   windowMs: number,
 ): Promise<Measured<EnergyReading>> {
   const uid = await uidOf(d, pkg);
-  // a battery held already, as Doze holds it unplugged, stays as it is held: its own record puts it back
-  const held = (await sh(d, 'dumpsys battery')).includes('UPDATES STOPPED');
+  // a battery held unplugged already, as Doze holds it, stays as it is held: its own record puts it back. A level held
+  // on a charger is no unplug, and is told it runs on battery for the reading as ever
+  const battery = await sh(d, 'dumpsys battery');
+  const held = battery.includes('UPDATES STOPPED') && !battery.includes('powered: true');
   try {
     // a build that does not take the guard is never told it is unplugged: that could reset its history
     const guarded = held || (await sh(d, BATTERY_GUARD)).includes('Enabled: no-auto-reset');

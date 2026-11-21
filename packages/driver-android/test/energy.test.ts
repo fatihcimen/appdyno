@@ -70,6 +70,14 @@ describe('energy on Android', () => {
     expect(sent.filter((c) => /battery (unplug|reset)|no-auto-reset/.test(c))).toEqual([]);
   });
 
+  it('unplugs for the reading a battery held at a level on its charger, which is no unplug', async () => {
+    const level = "  (UPDATES STOPPED -- use 'reset' to restart)\n  AC powered: true\n  level: 50";
+    const { d, sent } = device([usage(row(1, 0.5)), usage(row(1.5, 0.9))], undefined, level);
+    await energy(d, 'dev.app', 10);
+    expect(sent).toContain('dumpsys battery unplug');
+    expect(sent.at(-1)).toMatch(/battery reset/);
+  });
+
   it('puts the battery back when a read fails', async () => {
     const { d, sent } = device([]);
     const failing = {
