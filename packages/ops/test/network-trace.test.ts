@@ -1,10 +1,11 @@
 import { mkdtempSync, readFileSync, realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { must, type NetworkEntry, type NetworkSource } from '@appdyno/core';
+import { inCall, must, type NetworkEntry, type NetworkSource } from '@appdyno/core';
 import { DeviceError } from '@appdyno/protocol';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ServerContext } from '../src/context.js';
+import { captures } from '../src/network-capture.js';
 import { DEFAULT_POLICY } from '../src/policy.js';
 import { textOf, ToolError } from '../src/tool.js';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
@@ -19,10 +20,15 @@ const POST: NetworkEntry = {
   ms: 167,
 };
 
-/** An iPhone's trace as the operations see it: read only once it has ended, by `end` or its stop. */
+/**
+ * An iPhone's trace as the operations see it: read only once it has ended, by `end` or its stop, which its tool takes
+ * `saving` to save.
+ */
 function traced() {
   const way = { started: [] as unknown[], ended: 0, stopped: 0 };
   let over = false;
+  let saveMs = 0;
+  let saved: Promise<void> | undefined;
   const read = () =>
     over
       ? Promise.resolve({ entries: [POST] })
@@ -32,12 +38,17 @@ function traced() {
     start: (via, app, bodies) => {
       way.started.push({ via, app, bodies });
       over = false;
+      saved = undefined;
       return Promise.resolve({ via, dir: 'd' });
     },
     end: () => {
-      way.ended++;
-      over = true;
-      return Promise.resolve();
+      if (!saved) {
+        way.ended++;
+        saved = new Promise<void>((resolve) => setTimeout(resolve, saveMs)).then(() => {
+          over = true;
+        });
+      }
+      return saved;
     },
     read,
     detail: () =>
@@ -49,11 +60,11 @@ function traced() {
       }),
     stop: async () => {
       way.stopped++;
-      over = true;
+      await network.end?.({});
       return { ...(await read()), note: 'dev.app ended with the recording, which launched it' };
     },
   };
-  return { network, way };
+  return { network, way, saving: (ms: number) => void (saveMs = ms) };
 }
 
 describe('capture_network by a trace', () => {
@@ -90,6 +101,7 @@ describe('capture_network by a trace', () => {
     return e as ToolError;
   };
   let way: ReturnType<typeof traced>['way'];
+  let saving: ReturnType<typeof traced>['saving'];
 
   beforeEach(() => {
     dir = realpathSync(mkdtempSync(join(tmpdir(), 'appdyno-trace-op-')));
@@ -99,6 +111,7 @@ describe('capture_network by a trace', () => {
     device = new FakeDevice();
     const t = traced();
     way = t.way;
+    saving = t.saving;
     Object.assign(device, { network: t.network });
   });
 
@@ -158,5 +171,32 @@ describe('capture_network by a trace', () => {
     expect(await call({ action: 'stop' })).toContain(
       'bodies: not kept: start with bodies keeps them',
     );
+  });
+  it("answers a stop within a client's call while the trace is saved, and the same stop made again lists it", async () => {
+    saving(55_000);
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
+    try {
+      await call({ action: 'start', via: 'trace' });
+      const asClient = <T>(work: () => Promise<T>) =>
+        inCall({ deadline: Date.now() + 45_000 }, work);
+      const first = refusal(asClient(() => call({ action: 'stop' })));
+      await vi.advanceTimersByTimeAsync(45_000);
+      expect(await first).toMatchObject({
+        code: 'TIMEOUT',
+        message: expect.stringMatching(/^the trace on .* is still being saved/) as unknown,
+        hint: expect.stringMatching(/^capture_network stop again lists its requests/) as unknown,
+      });
+      expect(captures.read(device.serial)?.via).toBe('trace');
+      await vi.advanceTimersByTimeAsync(10_000);
+      expect(await asClient(() => call({ action: 'stop' }))).toMatch(/^1 of 1 from trace/);
+      expect([way.ended, way.stopped]).toEqual([1, 1]);
+      // a command line and the library wait for it whole
+      await call({ action: 'start', via: 'trace' });
+      const whole = call({ action: 'stop' });
+      await vi.advanceTimersByTimeAsync(55_000);
+      expect(await whole).toMatch(/^1 of 1 from trace/);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

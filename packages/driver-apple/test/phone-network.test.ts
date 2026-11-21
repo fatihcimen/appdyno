@@ -1,6 +1,7 @@
 import { existsSync, mkdirSync, mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { inCall } from '@appdyno/core';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Devicectl } from '../src/devicectl.js';
 import { PhoneTraceNetwork } from '../src/phone-network.js';
@@ -21,7 +22,7 @@ const UDID = '00008110-000A1B2C3D4E5F60';
  * The trace tool as the source drives it: it says it started, records until it is told to end (or until `exits`, as
  * when the app ends), and leaves a trace in the capture's folder.
  */
-function tool(o: { exits?: Promise<void>; table?: string } = {}) {
+function tool(o: { exits?: Promise<void>; table?: string; saveMs?: number } = {}) {
   const asked: TraceRecording[] = [];
   vi.mocked(recordTrace).mockImplementation(async (r) => {
     asked.push(r);
@@ -31,6 +32,8 @@ function tool(o: { exits?: Promise<void>; table?: string } = {}) {
         r.ended?.();
       });
     await recording;
+    // the tool saves its trace for a while after it is told to end
+    if (o.saveMs) await new Promise((resolve) => setTimeout(resolve, o.saveMs));
     const trace = join(r.dir, 'http-traffic.trace');
     mkdirSync(trace);
     return trace;
@@ -156,6 +159,32 @@ describe("an iPhone app's requests by a trace", () => {
       ['http://127.0.0.1:47691/quick', 200, 60, undefined],
       ['http://127.0.0.1:47691/slow', undefined, 6_313, true],
     ]);
+  });
+
+  it("are read after a stop within a client's call's time, while the tool still saves them", async () => {
+    tool({ saveMs: 55_000 });
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
+    try {
+      const { network } = phone({ builtByDeveloper: true });
+      const h = await network.start('trace', 'dev.app');
+      void network.end(h);
+      const asClient = <T>(work: () => Promise<T>) =>
+        inCall({ deadline: Date.now() + 45_000 }, work);
+      const early = asClient(() => network.read(h)).then(
+        () => undefined,
+        (e: unknown) => e,
+      );
+      await vi.advanceTimersByTimeAsync(45_000);
+      expect(await early).toMatchObject({
+        code: 'TIMEOUT',
+        message: expect.stringMatching(/^the trace is still being saved/) as unknown,
+      });
+      await vi.advanceTimersByTimeAsync(10_000);
+      expect((await asClient(() => network.read(h))).entries).toHaveLength(3);
+      await network.stop(h);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('say when the recording ended by itself, as the app ended, and still read it', async () => {

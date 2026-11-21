@@ -17,6 +17,7 @@ import {
   setKept,
   startOwn,
   BY_APP,
+  endedInTime,
   inServer,
   readToEnd,
   takesRules,
@@ -125,6 +126,8 @@ async function endedOnItsOwn(
       'DEVICE_CLAIMED',
       'capture_network stop ends it',
     );
+  // a trace ended at its limit may still be saving: the call answers in its time, and the next takes it
+  await endedInTime(s, now);
   const saw = await endCapture(s).then(
     async (end) => textOf((await show(end ?? { entries: [] })).blocks),
     (e: unknown) => `it could not be read: ${e instanceof Error ? e.message : String(e)}`,
@@ -271,6 +274,7 @@ export function networkOps(ctx: ServerContext) {
         }
         if (action === 'stop') {
           if (!now) throw new ToolError(`no capture runs on ${serial}`, 'NOT_FOUND');
+          await endedInTime(s, now);
           // written before it ends, as its bodies go with it; one that cannot be read ends all the same, unsaved
           const last = asked.save ? await readToEnd(s, now).catch(unreadLog) : undefined;
           const saved =

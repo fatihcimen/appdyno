@@ -125,6 +125,28 @@ export function callDeadline() {
   return at === undefined || at <= Date.now() ? Infinity : at;
 }
 
+/**
+ * Whether `work` is done, or has failed, before the call being served is to be answered by; it goes on either way, for
+ * the same call made again to take. Where nothing cuts the call short it is waited for whole.
+ */
+export async function doneInTime(work: Promise<unknown>): Promise<boolean> {
+  const done = work.then(
+    () => true,
+    () => true,
+  );
+  const by = callDeadline();
+  if (by === Infinity) return done;
+  let timer: NodeJS.Timeout | undefined;
+  const late = new Promise<boolean>(
+    (resolve) => (timer = setTimeout(resolve, by - Date.now(), false)),
+  );
+  try {
+    return await Promise.race([done, late]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 /** `fn` within the call it serves, its waits whole: a call that runs longer than any client's minute by its nature. */
 export const waitsWhole = <T>(fn: () => Promise<T>): Promise<T> =>
   scope.run({ ...scope.getStore(), deadline: undefined }, fn);

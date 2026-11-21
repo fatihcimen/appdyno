@@ -1,6 +1,7 @@
 import { rmSync } from 'node:fs';
 import {
   captureFolder,
+  doneInTime,
   Folder,
   folderDetail,
   probeEntries,
@@ -142,6 +143,13 @@ export class PhoneTraceNetwork implements NetworkSource {
   async read(h: NetworkHandle): Promise<NetworkAnswer> {
     const rec = recordings.get(String(h.dir));
     if (!rec?.read) throw new DeviceError('UNSUPPORTED', rec ? AT_STOP : NOT_HERE);
+    // as a stop does, a read after it answers in the call's time while the trace is still saved
+    if (!(await doneInTime(rec.read)))
+      throw new DeviceError(
+        'TIMEOUT',
+        'the trace is still being saved: its tool takes about a minute from the stop',
+        'read or stop again lists its requests once it is saved',
+      );
     await rec.read;
     return { entries: probeEntries(await readLog(h)) };
   }

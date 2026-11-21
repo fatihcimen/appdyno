@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import {
   callBy,
   deviceState,
+  doneInTime,
   must,
   Owner,
   reportProgress,
@@ -138,6 +139,21 @@ export async function readCapture(
     );
   const entries = await proxymanEntries(c.proxy, c.since);
   return entries && { entries };
+}
+
+/**
+ * Ends a capture read only once it has ended, as an iPhone's trace, which takes its tool about a minute, no later than
+ * the call is to be answered by: one still saving then is refused as such and stays, and the same stop made again, or a
+ * read, takes what it saved. A command line and the library wait for it whole.
+ */
+export async function endedInTime(s: Session, c: Capture) {
+  const end = c.handle && !byOwnProxy(c) ? s.device.network?.end?.(c.handle) : undefined;
+  if (end && !(await doneInTime(end)))
+    throw new ToolError(
+      `the ${c.via} on ${s.device.serial} is still being saved: its tool takes about a minute from the stop`,
+      'TIMEOUT',
+      'capture_network stop again lists its requests once it is saved, and nothing of it is lost meanwhile',
+    );
 }
 
 /** All a capture saw, for save at its stop: a way read only once it has ended, as an iPhone's trace, is ended first. */
