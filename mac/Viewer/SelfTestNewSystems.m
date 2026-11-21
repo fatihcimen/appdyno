@@ -30,7 +30,10 @@ void MVCheckNewSystems(void) {
                           @"name": @"iOS 26.4",
                           @"models": @[type],
                           @"fetch": @{@"parts": @[@"iOS 26.4 Simulator Runtime (23E244)"], @"bytes": @8455792717, @"disk": @8455792717, @"terms": @""}};
-  NSDictionary *here = @{@"id": @"com.apple.CoreSimulator.SimRuntime.iOS-27-2", @"name": @"iOS 27.2", @"models": @[type], @"bytes": @8315434484};
+  NSDictionary *here = @{@"id": @"com.apple.CoreSimulator.SimRuntime.iOS-27-2",
+                         @"name": @"iOS 27.2",
+                         @"models": @[type],
+                         @"bytes": @8315434484};
   [hub show:@{@"choices": @{@"simulator": @{@"models": @[@{@"id": type, @"name": @"iPhone 17"}], @"systems": @[offer, here], @"free": @40e9}}}];
   MVPump(0.1);
   NSView *sheet = window.attachedSheet.contentView;

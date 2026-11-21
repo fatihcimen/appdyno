@@ -178,9 +178,19 @@ static void checkNewSheet(MVHub *hub) {
   });
   NSMutableArray *systems = [NSMutableArray array];
   for (int api = 28; api < 72; api++) {
-    NSDictionary *fetch = @{@"parts": @[@"an image"], @"bytes": @1.8e9, @"disk": @4.5e9, @"terms": @""};
+    NSDictionary *fetch = @{@"parts": @[@"an image"],
+                            @"bytes": @1.8e9,
+                            @"disk": @4.5e9,
+                            @"terms": @""};
     NSString *id = [NSString stringWithFormat:@"system-images;android-%d;google_apis;arm64-v8a", api];
-    [systems addObject:api < 66 ? @{@"id": id, @"name": id, @"models": @[@"pixel_7"], @"fetch": fetch} : @{@"id": id, @"name": id, @"models": @[@"pixel_7"], @"bytes": @4.5e9}];
+    [systems addObject:api < 66 ? @{@"id": id,
+                                    @"name": id,
+                                    @"models": @[@"pixel_7"],
+                                    @"fetch": fetch}
+                                : @{@"id": id,
+                                    @"name": id,
+                                    @"models": @[@"pixel_7"],
+                                    @"bytes": @4.5e9}];
   }
   double filled = longestPass(window, ^{
     [hub show:@{@"choices": @{@"emulator": @{@"models": @[@{@"id": @"pixel_7", @"name": @"Pixel 7"}], @"systems": systems, @"free": @40e9}}}];

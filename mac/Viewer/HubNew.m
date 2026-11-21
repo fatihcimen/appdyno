@@ -167,11 +167,12 @@ NSString *MVSystemName(NSDictionary *row) {
   BOOL apple = [_kind isEqual:@"simulator"];
   NSString *size = MVDecimal([fetch[@"bytes"] doubleValue] / 1e9);
   _fetch.hidden = !fetch;
-  _fetch.stringValue = !fetch ? @""
+  _fetch.stringValue = !fetch  ? @""
                        : apple ? MVFormat(@"Making it downloads %@ GB from Apple first, as Xcode does in Settings, Components.", @[size])
                                : MVFormat(@"Making it downloads %@ GB from Google first, and needs %@ GB free while it unpacks. Download and Create accepts Google's Android SDK License Agreement, with its clause on Arm's instruction set for the system image: https://developer.android.com/studio/terms", @[size, MVDecimal([fetch[@"disk"] doubleValue] / 1e9)]);
   _create.title = MVWord(fetch ? @"Download and Create" : @"Create");
-  _title.stringValue = MVWord(apple ? @"New Simulator" : fetch ? @"Create an Android Emulator" : @"New Emulator");
+  _title.stringValue = MVWord(apple ? @"New Simulator" : fetch ? @"Create an Android Emulator"
+                                                               : @"New Emulator");
   [self fit];
 }
 
