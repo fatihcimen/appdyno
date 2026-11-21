@@ -10,10 +10,12 @@ import {
 import { DeviceError } from '@appdyno/protocol';
 import { z } from 'zod';
 import { changedBeside } from './answer-summary.js';
+import { verifyLinks } from './app-answers.js';
 import { type Answers, type ReadMode } from './answers.js';
 import { systemAsks } from './noticed.js';
 import type { ServerContext } from './context.js';
-import { approveLink, approvePower } from './approval.js';
+import { approvePower } from './approval.js';
+import { askOfScheme } from './link-asks.js';
 import {
   APP_ID,
   byPerson,
@@ -24,10 +26,7 @@ import {
   checkUrl,
   noApp,
   noSettings,
-  schemeOf,
   SETTINGS_LINK,
-  WEB_LINK,
-  type Policy,
 } from './policy.js';
 import { ActionOut, DoneOut } from './schemas.js';
 import type { Session } from './session.js';
@@ -37,41 +36,6 @@ import { Read } from './step-schemas.js';
 import type { Steps } from './steps.js';
 import { ACT, beyond, defineOp, definePart, DESTRUCTIVE, reply, ToolError } from './tool.js';
 import { webViewRect } from './web.js';
-
-/** The app the device says the link opens in, held to `app`; none where it cannot tell. */
-const openerOf = async (s: Session, href: string, app: string) => {
-  try {
-    return await s.device.apps.opener(href, app);
-  } catch {
-    return undefined;
-  }
-};
-
-/** What the app says it opens; none where the device cannot tell, which asks as an app that declares none does. */
-const linksOf = async (s: Session, app: string) => {
-  try {
-    return await s.device.apps.links(app);
-  } catch {
-    return [];
-  }
-};
-
-/**
- * A link that is no web page opens unasked where the person's own list has it, where an allowed app is what the device
- * says opens it, and where the selected app says it opens that scheme or the device sends the link to that app alone. Any other asks the person: the scheme decides
- * what takes it, and what no app here declared is the system's or another app's to act on.
- */
-async function askOfScheme(policy: Policy, s: Session, href: string, app: string | undefined) {
-  const listed = policy.urls !== undefined || policy.apps.length > 0;
-  if (listed || WEB_LINK.test(href) || SETTINGS_LINK.test(href) || CALL_LINK.test(href)) return;
-  const scheme = must(schemeOf(href), 'its scheme');
-  if (!app) return approveLink(s, href, scheme, app);
-  // a device that sends a link to the app it names and to no other, as an iPhone, has said what takes it
-  const held = await openerOf(s, href, app);
-  const declared = held === app ? [] : await linksOf(s, app);
-  if (held === app || declared.some((l) => schemeOf(l.url) === scheme)) return;
-  await approveLink(s, href, scheme, app);
-}
 
 /** A link an app says it opens, as a line: an app wrote its filters, so they stay on that line. */
 const linkLine = (l: AppLink) =>
@@ -237,25 +201,30 @@ export function appOps(ctx: ServerContext, { changing, afterChange }: Answers, {
       name: 'open_link',
       title: 'Open link',
       description:
-        "Open one of: url, a web URL, deep link, universal link or App Link, in the selected app if any (unknown schemes ask first); settings, a Settings page (about, privacy) or an app's (its id, or app); links, an app's id: the links it opens. An app by id: launch_app. Returns the screen after, or links.",
+        "Open one of: url, a web URL, deep link, universal link or App Link, in the selected app if any (unknown schemes ask first); settings, a Settings page (about, privacy) or an app's (its id, or app); links, an app's id: the links it opens (verify: App Links checked again). An app by id: launch_app. Returns the screen after, or links.",
       input: z
         .object({
           url: z.string().min(3).max(2_000).optional(),
           settings: z.string().min(1).max(200).optional(),
           links: z.string().min(1).max(200).optional(),
+          verify: z.boolean().optional(),
           read: Read,
         })
         .strict(),
       output: LinkOut,
       // a link may be a page on the web
       annotations: beyond(ACT),
-      run: async ({ url, settings, links, read }) => {
+      run: async ({ url, settings, links, verify, read }) => {
         if ([url, settings, links].filter(Boolean).length !== 1)
           throw new ToolError('give url, settings or links', 'INVALID_ARGUMENT');
         const s = await ctx.session();
         if (links) {
-          const found = await s.device.apps.links(checkApp(policy, links));
-          const t = found.map(linkLine).join('\n') || `${links} opens no links`;
+          const pkg = checkApp(policy, links);
+          const verified = verify ? [await verifyLinks(s, pkg)] : [];
+          const found = await s.device.apps.links(pkg);
+          const t = [...verified, found.map(linkLine).join('\n') || `${links} opens no links`].join(
+            '\n',
+          );
           return reply(t, { done: t, screen: 'none', warnings: [], links: found });
         }
         if (settings) return openSettings(s, settings, read);

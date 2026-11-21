@@ -70,7 +70,9 @@ export function colorFilterOf(value: string): ColorFilter {
  * What the tool changes only on its way to something asked, written down and put back as the rest: an emulator's PIN,
  * which a fingerprint needs, the rotation lock a turn of the screen sets, a simulator keyboard's corrections, which
  * rewrite text typed there after it is typed, iOS's Larger Accessibility Sizes, which an accessibility text size turns
- * on with it, and a simulator's enrolled Face ID or Touch ID, which a biometric answer needs.
+ * on with it, and a simulator's enrolled Face ID or Touch ID, which a biometric answer needs. On Android, an app's
+ * answers to its permissions, which `manage_app` `reset_permission` takes back to never asked, and its App Links, which
+ * `open_link` `verify` asks the device to verify again: each the person's or the verifier's, put back as it was.
  */
 export const HELD = [
   'screen_lock',
@@ -78,6 +80,8 @@ export const HELD = [
   'autocorrect',
   'larger_sizes',
   'enrolment',
+  'permissions',
+  'app_links',
 ] as const;
 
 export type SettingName = (typeof SETTINGS)[number] | (typeof HELD)[number];

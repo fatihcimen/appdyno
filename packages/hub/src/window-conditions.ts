@@ -234,7 +234,7 @@ export function conditionSends(
       const { answer, data } = await call('device', 'set_device', { name: 'restore' }, '');
       // what went back is as the restore read it back, and nothing else moved: a refusal reads every row again
       const reads = readBack(data);
-      const back = answer.ok ? SETTINGS.filter((n) => n in reads) : SETTINGS;
+      const back = answer.ok ? ROWS.filter((n) => n in reads) : ROWS;
       tell('device', {
         ...answer,
         conditions: [...(await rows(back, reads)), location()],

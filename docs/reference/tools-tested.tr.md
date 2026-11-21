@@ -95,6 +95,9 @@ Aynı gün dosyanın iki telefonluk durumu bir kez çalıştı; `APPDYNO_SEVERAL
 - `doze`, `battery_saver`, `standby_bucket` `rare` ve `background` `restricted` her biri ayarlandı, araç tarafından ve ayrıca adb ile geri okundu ve `restore` ile geri kondu, her biri 3 kez: 3'te 3, 3, 3 ve 3. Her birinden sonra pil önceki gibi, şarjda okundu. `doze` açıkken `dumpsys deviceidle get deep`, ekran açıkken ve bir dokunuştan sonra `IDLE` okudu. Sonra dördü birlikte ayarlandı ve oturum bitti: her biri önceki gibi okundu, şarj cihazı geri geldi.
 - `manage_app` `run_job` fixture'ın bir saat bekleyen işini çalıştırdı, fixture'ın log'u çalıştığını söyledi, 1'de 1. Derin Doze'da aynı çağrı işin beklediğini söyledi. `restore` Doze'u bitirene kadar log'da çalışma yoktu, çalışma o zaman geldi, 1'de 1.
 - `am set-standby-bucket` ile ayarlanan bir kova, uygulamanın bir açılışı boyunca `rare` kaldı. Hiç açılmamış bir uygulama `never` okundu ve açılınca `active` oldu. Pil Tasarrufu şarjdayken kapalı kaldı, cihaz fişten çekilmiş okununca açıldı.
+- Fixture'ın Ayarlar sayfasında, Uygulama pil kullanımı'nda Arka planda kullanıma izin ver'i kapatmak `RUN_ANY_IN_BACKGROUND`'u `background` `restricted`'ın ayarladığı `ignore`'a getirdi, yeniden açmak `allow`'a.
+- `manage_app` `reset_permission` `location`, fixture'ın iki bayrağıyla kalıcı olarak reddedilmiş konum iznini hiç sorulmamışa döndürdü ve istemi yeniden geldi; `restore` yanıtları geri koydu ve istem sonra gelmedi: `device-tests/permissions.android.test.ts` ile 3'te 3. Oturumun sonu da onları geri koydu.
+- `verify: true` ile `open_link` `links`, fixture'ın kendini kanıtlayamayan ve önce bir shell'in `approved`'a zorladığı alan adını doğrulayıcıya yeniden sordu: 1024 koduyla reddedildi, `restore` da `approved`'u geri koydu, 1'de 1.
 
 ## 1.4.0'da pool ve lane'ler
 

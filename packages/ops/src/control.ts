@@ -15,6 +15,7 @@ import {
 import { DeviceError } from '@appdyno/protocol';
 import { z } from 'zod';
 import type { Answers } from './answers.js';
+import { resetPermission } from './app-answers.js';
 import { approve, approveBuild } from './approval.js';
 import { makeEmulator } from './emulator-create.js';
 import { heldText, holder } from './claims.js';
@@ -66,6 +67,7 @@ function appOp(ctx: ServerContext, { changing, afterChange }: Answers) {
           'clear',
           'grant',
           'revoke',
+          'reset_permission',
           'run_job',
           'download_data',
           'replace_data',
@@ -181,6 +183,8 @@ function appOp(ctx: ServerContext, { changing, afterChange }: Answers) {
             said ?? `${action === 'grant' ? 'granted' : 'revoked'} ${service} for ${pkg}`,
           );
         }
+        case 'reset_permission':
+          return done(await resetPermission(policy, s, appOf(s, app), service));
         case 'run_job': {
           const pkg = appOf(s, app);
           if (!apps.runJobs)

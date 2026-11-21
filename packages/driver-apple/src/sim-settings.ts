@@ -185,6 +185,8 @@ export class SimulatorSettings implements DeviceSettings {
       case 'battery_saver':
       case 'standby_bucket':
       case 'background':
+      case 'permissions':
+      case 'app_links':
         throw new DeviceError('UNSUPPORTED', androidOnly(name));
     }
   }

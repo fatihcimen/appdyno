@@ -4,6 +4,7 @@ import { type Adb, shq } from './adb.js';
 import { AndroidCertificates } from './certificate.js';
 import { AndroidFold } from './fold.js';
 import { AndroidLocale } from './locale.js';
+import { isOwn, ownParts } from './own-settings.js';
 import { AndroidPower, BATTERY_BACK } from './power.js';
 import { AndroidScale } from './scale.js';
 import { AndroidShaping } from './shaping.js';
@@ -41,15 +42,6 @@ const NO_TRANSPARENCY =
   'Android has no reduce_transparency switch: its blurs are a developer option';
 
 export { BATTERY_BACK, BATTERY_GUARD } from './power.js';
-
-/** Android's own conditions, each read and set by a part of its own. */
-const OWN = ['doze', 'battery_saver', 'standby_bucket', 'background'] as const;
-type Own = (typeof OWN)[number];
-const isOwn = (name: SettingName): name is Own => (OWN as readonly string[]).includes(name);
-type Part = {
-  get(app?: string): Promise<string>;
-  set(value: string, app?: string): Promise<string | undefined>;
-};
 
 /** Where Wi-Fi is going by `wifi_on`: 2 and 3 are its values while airplane mode holds it, 3 until that ends. */
 const WIFI_GOING: Record<string, string> = { '0': 'off', '1': 'on', '2': 'on', '3': 'off' };
@@ -129,15 +121,7 @@ export class AndroidSettings implements DeviceSettings {
   private readonly shaping: AndroidShaping;
   private readonly sight = new AndroidSight(this.sh);
   private readonly power = new AndroidPower(this.sh);
-  private readonly own: Record<Own, Part> = {
-    doze: { get: () => this.power.doze(), set: (v) => this.power.setDoze(v) },
-    battery_saver: { get: () => this.power.saver(), set: (v) => this.power.setSaver(v) },
-    standby_bucket: { get: (a) => this.power.bucket(a), set: (v, a) => this.power.setBucket(v, a) },
-    background: {
-      get: (a) => this.power.background(a),
-      set: (v, a) => this.power.setBackground(v, a),
-    },
-  };
+  private readonly own = ownParts(this.sh, this.power);
 
   private emu = (what: string, ...words: string[]) =>
     emulatorConsole(this.adb, this.serial, what, words);

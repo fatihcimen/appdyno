@@ -95,6 +95,9 @@ On 2026-11-21, on the 1.4.0 tree before its release, by `device-tests/power.andr
 - `doze`, `battery_saver`, `standby_bucket` `rare` and `background` `restricted` were each set, read back by the tool and by adb on its own, and put back by `restore`, 3 times each: 3, 3, 3 and 3 of 3. After each, the battery read as before, on its charger. `dumpsys deviceidle get deep` read `IDLE` while `doze` was on, with the screen on and after a tap. Then all four were set together and the session ended: each read as it had before, and the charger was back.
 - `manage_app` `run_job` ran the fixture's job that waits an hour, and the fixture's log said it ran, 1 of 1. In deep Doze the same call said the job waits. The log had no run until `restore` ended Doze, and the run came then, 1 of 1.
 - A bucket set by `am set-standby-bucket` stayed `rare` through a launch of the app. An app never opened read `never`, and went `active` as it opened. Battery Saver stayed off on the charger, and came on once the device read unplugged.
+- In the fixture's Settings page, App battery usage, turning off Allow background usage set `RUN_ANY_IN_BACKGROUND` to `ignore`, which `background` `restricted` sets, and turning it on again set `allow`.
+- `manage_app` `reset_permission` `location` took the fixture's location, turned down for good with both flags, back to never asked, and its prompt came again; `restore` put the answers back, and the prompt then stayed away: 3 of 3 by `device-tests/permissions.android.test.ts`. The session's end put them back too.
+- `open_link` `links` with `verify: true` asked the verifier again for the fixture's domain, which cannot prove itself, forced `approved` by a shell before: it was refused with code 1024, and `restore` put `approved` back, 1 of 1.
 
 ## The pool and lanes in 1.4.0
 

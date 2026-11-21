@@ -66,12 +66,19 @@ describe('what holds only on battery', () => {
     expect(conditions.read(device.serial)).toBeUndefined();
   });
 
-  it('puts the charger back for a state that did not move, and writes none down for one held already', async () => {
+  it('unplugs for no state turned off, puts the charger back for one that did not move, and writes none down for one held already', async () => {
     const { device, values, sent } = charged();
     const { call } = await connect(device);
     const r = await call('set_device', { name: 'doze', value: 'off' });
     expect(r.text).toBe('doze reads off (now ACTIVE), as before: nothing changed');
-    expect(sent).toEqual(['battery unplugged', 'doze off', 'battery default (now 100)']);
+    expect(sent).toEqual(['doze off']);
+    values.standby_bucket = 'rare';
+    await call('set_device', { name: 'standby_bucket', value: 'rare' });
+    expect(sent.slice(1)).toEqual([
+      'battery unplugged',
+      'standby_bucket rare dev.app',
+      'battery default (now 100)',
+    ]);
     expect([conditions.read(device.serial), values.battery]).toEqual([
       undefined,
       'default (now 100)',

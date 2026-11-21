@@ -114,7 +114,8 @@ export async function setCondition(s: Session, name: SettingName, value: string,
   return s.conditions.run(async () => {
     // the charger's record before the state's own, so that it goes back after it, and once for all that share it; a
     // device without the state says so first, in its own words
-    const onBattery = ON_BATTERY.includes(name);
+    // turning one off needs no battery
+    const onBattery = ON_BATTERY.includes(name) && !/^(off|default)\b/.test(value);
     if (onBattery) await settings.get(name, app);
     const plug = onBattery ? await writeDown(s, settings, 'battery') : undefined;
     // the charger back where this call took it off and the state is as it was, so that nothing is left to go back
