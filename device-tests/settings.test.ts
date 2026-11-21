@@ -368,6 +368,9 @@ describe.skipIf(!SIMULATOR)('conditions on a simulator', () => {
     await new Promise((r) => setTimeout(r, 2_000));
     await set(call, 'biometric', 'match');
     expect(await result(call, 'Authenticated')).toBe(true);
+    // Xcode 27 enrols by devicectl, written down: restore takes off what was enrolled here, and nothing else
+    const back = await call('set_device', { name: 'restore' });
+    expect(back.text).toMatch(/^(nothing was changed|restored enrolment: off)$/);
   });
 
   it('holds one app in a language for its launches, or with app "" the whole simulator', async () => {

@@ -2,7 +2,7 @@ import { pause } from '@appdyno/core';
 import { DeviceError } from '@appdyno/protocol';
 import { unreached, type SimCtl } from './sim-ctl.js';
 
-/** What `devicectl device info appearance` reads of a simulator, as iOS 26.5 and 27.2 answer it. */
+/** What `devicectl device info appearance` reads of a simulator, as iOS 27.2 answers it. */
 type Appearance = {
   liquidGlassOpacity?: number;
   showBorders?: { enabled?: boolean };
