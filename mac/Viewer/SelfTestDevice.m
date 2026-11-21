@@ -74,9 +74,18 @@ void MVCheckDevice(void) {
   MVPump(0.1);
   MVCheck(@"device: each row stands as the device reads it, a scale and a level as a person reads them", [[pane shown:@"dark_mode"] isEqual:@"off"] && [[pane shown:@"text_size"] isEqual:@"1.3"] && [[pane shown:@"network"] isEqual:@"full"] && [[pane shown:@"battery"] isEqual:@"85"] && [[pane shown:@"proxy"] isEqual:@""], [@[[pane shown:@"dark_mode"], [pane shown:@"text_size"], [pane shown:@"network"], [pane shown:@"battery"]] componentsJoinedByString:@"|"]);
   // a field and a menu at a line's end start where each other does, and a label beside one stands whole
+  NSArray<NSString *> *lined = @[@"text_size", @"locale", @"color_filter", @"network", @"proxy", @"battery"];
+  // the pane shows its rows a few a pass, later on a busy Mac: each stands before it is measured
+  for (int tries = 0; tries < 40; tries++) {
+    BOOL standing = YES;
+    for (NSString *name in lined) standing = standing && viewIdentified(pane, [@"condition:" stringByAppendingString:name]).window;
+    if (standing) break;
+    MVPump(0.05);
+  }
+  [pane layoutSubtreeIfNeeded];
   NSMutableArray<NSString *> *edges = [NSMutableArray array];
   NSMutableSet<NSNumber *> *lefts = [NSMutableSet set];
-  for (NSString *name in @[@"text_size", @"locale", @"color_filter", @"network", @"proxy", @"battery"]) {
+  for (NSString *name in lined) {
     NSView *control = viewIdentified(pane, [@"condition:" stringByAppendingString:name]);
     // a field stands in a plate, which is what a person sees
     NSView *seen = [control isKindOfClass:NSTextField.class] ? control.superview : control;
@@ -137,7 +146,8 @@ void MVCheckDevice(void) {
   [pane set:@"location" to:@"north"];
   MVCheck(@"device: what is no place is refused here, and nothing goes", sent.count == 0 && !pane.answer.waiting && [pane.answer.said isEqual:MVWord(@"Give a latitude and a longitude, such as 41.0082, 28.9784")], pane.answer.said);
   [window pokeClick:@"location:route"];
-  MVPump(0.1);
+  // the click goes through the window's own events, later on a busy Mac
+  for (int tries = 0; tries < 40 && ![MVLastOpened() isEqual:@"route panel"]; tries++) MVPump(0.05);
   MVCheck(@"device: Route… asks for a GPX file, by a panel that a window kept behind does not open", sent.count == 0 && [MVLastOpened() isEqual:@"route panel"], MVLastOpened());
   NSPopUpButton *filters = (NSPopUpButton *)MVFindControl(window.nsWindow.contentView, @"condition:color_filter");
   MVCheck(@"device: Doze stands as the device holds it, and Battery Saver has a row of its own", [[pane shown:@"doze"] isEqual:@"on"] && [pane shown:@"battery_saver"] != nil, [pane shown:@"doze"]);
