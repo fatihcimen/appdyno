@@ -170,7 +170,7 @@ export type Aimed = { point: Point; name: string; on?: string };
  * `typing`: of several matches the only field is the one meant.
  */
 export async function aim(s: Session, a: Aim, words: Words, typing = false): Promise<Aimed> {
-  const { clean, line, offer } = words;
+  const { clean } = words;
   const target = a.ref ? { ref: a.ref } : a.selector;
   if (!target) {
     if (a.x === undefined || a.y === undefined)
@@ -181,6 +181,27 @@ export async function aim(s: Session, a: Aim, words: Words, typing = false): Pro
       );
     return { point: { x: a.x, y: a.y }, name: `${a.x},${a.y}` };
   }
+  const got = await found(s, target, words, typing);
+  const aimed = aimedAt(got.element, clean, got.screen);
+  if (!a.selector || a.ref) return aimed;
+  return {
+    ...aimed,
+    name: `${aimed.name}${partly(got.element, a.selector)}`,
+    on: got.screen.hash,
+  };
+}
+
+/**
+ * The element a ref or a selector names on the screen just now, with that screen. One not there is waited for a moment,
+ * and one still not there is refused with its words and what is there in its place.
+ */
+export async function found(
+  s: Session,
+  target: { ref: string } | SelectorOf,
+  words: Words,
+  typing = false,
+): Promise<{ element: ScreenElement; screen: Screen }> {
+  const { clean, line, offer } = words;
   const got = await seek(
     { now: () => s.justNow(), until: (met, ms) => s.until(met, ms) },
     target,
@@ -188,15 +209,7 @@ export async function aim(s: Session, a: Aim, words: Words, typing = false): Pro
     NO_MATCH_WAIT_MS,
     typing ? isField : undefined,
   );
-  if ('element' in got) {
-    const aimed = aimedAt(got.element, clean, got.screen);
-    if (!a.selector || a.ref) return aimed;
-    return {
-      ...aimed,
-      name: `${aimed.name}${partly(got.element, a.selector)}`,
-      on: got.screen.hash,
-    };
-  }
+  if ('element' in got) return got;
   if (!got.screen) throw new ToolError('the screen could not be read', 'NOT_FOUND', UNREAD);
   if ('ref' in target) {
     const was = s.refWords.get(target.ref);

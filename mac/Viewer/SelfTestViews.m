@@ -1,6 +1,7 @@
 // The Views pane in a window kept behind, on the fixture's UIKit screen as `read_screen` `views` `raw` read it on a
 // simulator (fixtures/views-uikit.json): drawn from a picture painted here, a click on each of 20 points choosing the
 // view the read draws there, a view's constraints as the parent tells them, and how fast 300 views turn on this Mac.
+#import "Place.h"
 #import "SelfTest.h"
 #import "ViewsPane.h"
 #import "WindowParts.h"
@@ -307,6 +308,15 @@ void MVCheckViews(NSString *fixtures) {
   MVCheck(@"views: a click again at the same place chooses the view behind, each in turn", behind.count >= 3 && [chosen isEqual:[behind subarrayWithRange:NSMakeRange(0, 3)]], [NSString stringWithFormat:@"%@ for %@", chosen, behind]);
   [pane choose:label];
   MVCheck(@"views: the row of the view chosen is chosen too", [[pane.rows valueForKey:@"key"] containsObject:@(label).stringValue] && [[[pane valueForKey:@"_list"] selected].key isEqual:@(label).stringValue], nil);
+  // Copy Picture: the view chosen alone, cut from the picture at its frame, to the board of a viewer kept behind
+  [MVPlaceBoard() clearContents];
+  [window pokeClick:@"viewsCopy"];
+  NSImage *copied = [[NSImage alloc] initWithPasteboard:MVPlaceBoard()];
+  NSBitmapImageRep *cut = copied ? [[NSBitmapImageRep alloc] initWithData:copied.TIFFRepresentation] : nil;
+  NSRect frame = NSIntegralRect(rectOf(views[label]));
+  NSColor *middle = [[cut colorAtX:cut.pixelsWide / 2 y:cut.pixelsHigh / 2] colorUsingColorSpace:NSColorSpace.sRGBColorSpace];
+  NSColor *drawnThere = [[rep colorAtX:(NSInteger)NSMidX(frame) y:(NSInteger)NSMidY(frame)] colorUsingColorSpace:NSColorSpace.sRGBColorSpace];
+  MVCheck(@"views: Copy Picture puts the view chosen on the board, cut from the screen's picture at its frame", cut && cut.pixelsWide == (NSInteger)NSWidth(frame) && cut.pixelsHigh == (NSInteger)NSHeight(frame) && fabs(middle.redComponent - drawnThere.redComponent) < 0.02 && fabs(middle.greenComponent - drawnThere.greenComponent) < 0.02, [NSString stringWithFormat:@"%ldx%ld for %@", (long)cut.pixelsWide, (long)cut.pixelsHigh, NSStringFromRect(frame)]);
   [pane show:@{@"op": @"answer",
                @"name": @"views",
                @"picked": @(label),

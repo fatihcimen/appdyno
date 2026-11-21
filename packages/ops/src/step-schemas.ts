@@ -7,7 +7,7 @@ import { BUTTONS } from './keys.js';
 export const Read = z.enum(['diff', 'full', 'none']).default('diff');
 
 // a check, not a pattern: a pattern in the schema costs the catalog on every tool that takes a ref
-const Ref = z
+export const Ref = z
   .string()
   .refine((r) => /^@[a-z0-9]{1,10}(-\d{1,3})?$/.test(r), 'a ref as the screen shows it (@k3f9)');
 

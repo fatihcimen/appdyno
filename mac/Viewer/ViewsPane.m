@@ -47,7 +47,9 @@ static NSString *const kWidgetKey = @"w";
 
 @implementation MVViewsPane {
   NSTextField *_state;
-  NSButton *_again, *_probe;
+  NSButton *_again, *_probe, *_copy;
+  /// The picture of the screen the views are cut from, as the parent saved it.
+  NSString *_file;
   NSSlider *_spread;
   MVList *_list;
   NSTextView *_text;
@@ -107,7 +109,9 @@ static NSString *const kWidgetKey = @"w";
     NSView *card = nil;
     _text = MVReadText(@"viewsDetail", @"The view chosen", &card);
     [card.heightAnchor constraintEqualToConstant:kDetailHigh].active = YES;
-    MVPaneFill(self, @[head, _probe, MVCardInset(_scene, 2, 2), spreadRow, _list, card], 10);
+    _copy = MVPlaceButton(@"Copy Picture", @"viewsCopy", self, @selector(copyPicture:));
+    _copy.toolTip = MVWord(@"Copies the view chosen as the screen shows it, as take_screenshot ref gives an agent an element's");
+    MVPaneFill(self, @[head, _probe, MVCardInset(_scene, 2, 2), spreadRow, _list, card, MVPaneRow(@[_copy])], 10);
     [self showDetail];
   }
   return self;
@@ -154,6 +158,7 @@ static NSString *const kWidgetKey = @"w";
   _android = [m[@"platform"] isEqual:@"android"];
   _probe.hidden = ![m[@"probe"] boolValue];
   NSString *file = [m[@"picture"] isKindOfClass:NSString.class] ? m[@"picture"] : nil;
+  _file = file;
   [self mark:-1];
   _placed = nil;
   // a read that comes once the pane has gone keeps no picture: the next show reads again
@@ -223,10 +228,30 @@ static NSString *const kWidgetKey = @"w";
                       : nil);
 }
 
+/// The view chosen, cut from the picture of the screen at its frame, to the board as an image.
+- (void)copyPicture:(id)sender {
+  NSInteger at = _scene.chosen;
+  CGSize screen = _scene.screen;
+  NSImage *picture = _file && at >= 0 && at < (NSInteger)_views.count ? [[NSImage alloc] initWithContentsOfFile:_file] : nil;
+  CGImageRef whole = [picture CGImageForProposedRect:NULL context:nil hints:nil];
+  if (!whole || screen.width <= 0) return;
+  // the picture's pixels to a tap unit, the frame's unit; its rows run down from the top, as a frame's y does
+  double k = CGImageGetWidth(whole) / screen.width;
+  NSDictionary *r = _views[at][@"rect"];
+  CGImageRef part = CGImageCreateWithImageInRect(whole, CGRectIntegral(CGRectMake([r[@"x"] doubleValue] * k, [r[@"y"] doubleValue] * k, [r[@"width"] doubleValue] * k, [r[@"height"] doubleValue] * k)));
+  if (!part) return;
+  NSImage *image = [[NSImage alloc] initWithCGImage:part size:NSZeroSize];
+  CGImageRelease(part);
+  NSPasteboard *board = MVPlaceBoard();
+  [board clearContents];
+  [board writeObjects:@[image]];
+}
+
 /// The view chosen whole: its class, what it shows, its frame, and the constraints or layout parameters that place it
 /// as they come.
 - (void)showDetail {
   NSInteger at = _scene.chosen;
+  _copy.enabled = _file && at >= 0 && at < (NSInteger)_views.count;
   if (at < 0 || at >= (NSInteger)_views.count) {
     _text.string = _views.count ? MVWord(@"Choose a view on the picture or in the list") : @"";
     return;

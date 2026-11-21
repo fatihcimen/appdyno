@@ -310,6 +310,8 @@ const MVWordRow MVWordTablePanes[] = {
     {"Start With the View Probe", "Görünüm Probe'uyla Başlat"},
     {"Starts the app in front again with the view probe in it, which reads its views", "Öndeki uygulamayı, görünümlerini okuyan görünüm probe'u içindeyken yeniden başlatır"},
     {"Spread", "Aralık"},
+    {"Copy Picture", "Görüntüyü Kopyala"},
+    {"Copies the view chosen as the screen shows it, as take_screenshot ref gives an agent an element's", "Seçilen görünümü ekranda göründüğü gibi kopyalar; take_screenshot ref bir agent'a bir öğeninkini böyle verir"},
     {"How far apart the layers stand", "Katmanların birbirinden ne kadar uzak durduğu"},
     {"The view chosen", "Seçilen görünüm"},
     {"The views in 3D: the list below has each of them in words", "Görünümler üç boyutlu: aşağıdaki liste her birini sözcüklerle verir"},

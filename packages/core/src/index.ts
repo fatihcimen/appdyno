@@ -52,6 +52,7 @@ export * from './dart-http.js';
 export * from './flutter-widgets.js';
 export { joinVideos, readVideo, videoStamps, type VideoInfo } from './video.js';
 export * from './png.js';
+export * from './png-marks.js';
 export * from './html.js';
 export * from './native.js';
 export * from './ocr.js';

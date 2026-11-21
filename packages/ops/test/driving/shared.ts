@@ -14,7 +14,7 @@ import { linkedClient } from '@appdyno/testing/calls.js';
 
 export type Result = {
   isError?: boolean;
-  content: { type?: string; text?: string }[];
+  content: { type?: string; text?: string; data?: string }[];
   structuredContent?: unknown;
 };
 
@@ -59,6 +59,8 @@ export async function connect(
       done: text.split('\n')[0],
       data: r.structuredContent as Answer<N>,
       images: r.content.filter((c) => c.type === 'image').length,
+      /** The first image's bytes. */
+      picture: r.content.find((c) => c.type === 'image')?.data,
     };
   };
   return { call, ctx };

@@ -21,25 +21,24 @@ import type { ServerContext } from './context.js';
 import { picturesHideNothing, redact, type Policy } from './policy.js';
 import { FindOut, ScreenOut, ScreenshotOut, WaitOut } from './schemas.js';
 import type { Session } from './session.js';
-import { NAME_AN_ELEMENT, Read, Selector, showSelector, WaitStep } from './step-schemas.js';
+import { NAME_AN_ELEMENT, Read, Ref, Selector, showSelector, WaitStep } from './step-schemas.js';
+import { byScale, markedShot, SHOT_PX } from './shot-marks.js';
+import { wordsOf } from './targets.js';
 import { hintWithScreen, type Steps } from './steps.js';
 import { defineOp, definePart, READ, reply, SAVES, ToolError } from './tool.js';
 import { readViews } from './views.js';
 import { webLines } from './web.js';
 import { inside } from './writes.js';
 
-/** The fixtures' and Settings' smallest text still reads at this size and quality, and an answer costs half as much. */
-const SHOT_PX = 800;
+/** The fixtures' and Settings' smallest text still reads at this quality, and an answer costs half as much. */
 const SHOT_QUALITY = 60;
 const MAX_SHOT_PX = 8_192;
 
 /** Where an image's pixel is tapped: by its scale to tap units, said as a division where that is a whole one. */
-const tapAt = (scale: number) => {
-  if (scale === 1) return 'a pixel of it is a tap unit';
-  const per = Math.round(1 / scale);
-  const by = Math.abs(per * scale - 1) < 0.005 ? `/${per}` : ` × ${scale.toFixed(3)}`;
-  return `its pixel x,y is tapped at x${by}, y${by}`;
-};
+const tapAt = (scale: number) =>
+  scale === 1
+    ? 'a pixel of it is a tap unit'
+    : `its pixel x,y is tapped at x${byScale(scale)}, y${byScale(scale)}`;
 
 /**
  * Where an image `w` by `h` of the screen as it stands is tapped: tap units per pixel, to 3 places, and how that is said.
@@ -293,7 +292,7 @@ export function readOps(
     defineOp({
       name: 'take_screenshot',
       title: 'Screenshot',
-      description: `An image of the screen, for a visual judgement only: read_screen is cheaper and gives refs. Returns it (at most ${SHOT_PX} px unless width) with its scale to tap units; points: 1 pixel is 1 unit. watchMs: no image, what moved (way, speed, jumps); strip: 8 timed frames. file: full size to a .png, .jpg or folder; inline: false hides it; overwrite. An unchanged screen gets no second image. Visual diffs: check_screen; video: record_session.`,
+      description: `An image of the screen, for a visual judgement only: read_screen is cheaper and gives refs. Returns it (at most ${SHOT_PX} px unless width) with its scale to tap units; points: 1 pixel is 1 unit. watchMs: no image, what moved (way, speed, jumps); strip: 8 timed frames. file: full size to a .png, .jpg or folder; inline: false hides it; overwrite. ref: crop to it; marks: refs drawn. An unchanged screen gets no second image. Visual diffs: check_screen; video: record_session.`,
       input: z
         .object({
           points: z.boolean().optional(),
@@ -303,12 +302,18 @@ export function readOps(
           file: z.string().max(1_000).optional(),
           overwrite: z.boolean().optional(),
           inline: z.boolean().optional(),
+          ref: Ref.optional(),
+          marks: z.boolean().optional(),
         })
         .strict(),
       output: ScreenshotOut,
       annotations: SAVES,
-      run: async ({ points, width, watchMs, strip, file, overwrite, inline }) => {
+      run: async (asked) => {
+        const { points, width, watchMs, strip, file, overwrite, inline } = asked;
         const s = await ctx.session();
+        // an element's picture, or one with refs drawn, is never a second image of the screen
+        if (asked.ref || asked.marks)
+          return markedShot(s, asked, ctx.policy, wordsOf(clean), width);
         if (watchMs) {
           const m = await watchScreen(ctx, s, watchMs, strip === true);
           const shown = takeStrip(m);
