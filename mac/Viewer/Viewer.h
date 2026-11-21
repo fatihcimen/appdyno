@@ -110,11 +110,25 @@ NSDictionary<NSString *, Class> *MVSourceClasses(void);
 /// Calls `found` with each NAL unit of an Annex B buffer. Input is hostile: nothing is read out of bounds.
 void MVForEachNal(const uint8_t *data, size_t length, void (^found)(const uint8_t *nal, size_t length));
 
+/// The pictures a still screen's coded sizes repeat within: an iPhone encoder's cycle of twelve.
+enum { MVStillCycle = 12 };
+/// What tells a still screen's pictures from a moving one's by their coded sizes, a stream's own, zeroed to begin.
+typedef struct {
+  uint32_t sizes[MVStillCycle];
+  NSUInteger count, calm;
+  double shownAt;
+} MVStill;
+/// Whether a picture of this coded size may go unshown: by its pictures' sizes the screen has stood still half a second,
+/// and one was shown a moment ago.
+BOOL MVStillPicture(MVStill *still, uint32_t bytes, double nowMs);
+
 /// Compressed frames in, decoded images to the sink. A loss or a failure freezes the picture until a keyframe.
 @interface MVDecoder : NSObject
 @property(atomic, nullable) MVRecorder *recorder;
 /// When the device captured the frame going in next, in its own clock; a decoded picture carries it as MVCapturedAt.
 @property(atomic) double capturedMs;
+/// The frame going in next is decoded and not shown: a still screen's, which only the next frame needs.
+@property(atomic) BOOL quiet;
 - (instancetype)initWithSink:(id<MVSink>)sink from:(id)source;
 @property(atomic) BOOL hevc;
 /// What to show of each picture, from its top left, where the coded one is larger; zero: all of it.

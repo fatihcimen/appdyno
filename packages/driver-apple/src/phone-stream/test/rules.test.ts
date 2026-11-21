@@ -227,7 +227,7 @@ describe('frames to a viewer', () => {
     const fd = openSync(file, constants.O_RDWR | constants.O_NONBLOCK);
     w.attach(file);
     await until(() => key.mock.calls.length > 0);
-    w.setInfo({ w: 1284, h: 2778, codec: 'hevc', mode: 'mode 5', crop: true });
+    w.setInfo({ w: 1284, h: 2778, codec: 'hevc', mode: 'mode 5', crop: true, keepsSending: true });
     w.setTurns(1);
     w.setCounters({ packets: 2400, lostPackets: 3 });
     let got = Buffer.alloc(0);

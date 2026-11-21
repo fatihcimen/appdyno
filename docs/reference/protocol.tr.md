@@ -387,9 +387,10 @@ codec onunla birlikte serbest bırakılır. Her bağlantı gibi aynı token ile 
 sayılır. `touch`, `stream.clock`, `stream.sync` ve `stream.status`, cihaz işinin tek hattında değil bağlantının kendi
 thread'inde yanıtlanır: bir kişinin parmağı hiçbir durulmayı beklemez.
 
-- `stream.info {w, h, codec, mode, crop?}` ajanın kendi mesajıdır, id'si yoktur ve her kodlayıcının ilk karesinden önce gelir:
-  boyutu ve `mode` içinde kodlayıcı ile merdivenin basamağı. `crop` bir telefonunkidir: görüntü ekrandan
-  büyüktür, ekran onun sol üstünde durur.
+- `stream.info {w, h, codec, mode, crop?, keepsSending?}` ajanın kendi mesajıdır, id'si yoktur ve her kodlayıcının ilk
+  karesinden önce gelir: boyutu ve `mode` içinde kodlayıcı ile merdivenin basamağı. `crop` bir telefonunkidir: görüntü
+  ekrandan büyüktür, ekran onun sol üstünde durur. `keepsSending` de bir telefonunkidir: durgun bir ekran gelmeyi sürdürür,
+  her kare aynı birkaç bayta kodlanır; viewer her birini çözer ve biri daha fazlasına kodlanana kadar saniyede dördünü gösterir.
 - `stream.end {why}` devam etmeyeceğini söyler: merdivenin her basamağı başarısız oldu.
 - `stream.counters {...}` ve `stream.turns {turns}` bir telefonunkidir: yayınının şimdiye kadar adıyla saydıkları ve
   görüntüyü dik duruma getiren çeyrek dönüşler, çünkü o yayındaki hiçbir şey bunu söylemez. Viewer'a aynı pipe üzerinden ulaşırlar.

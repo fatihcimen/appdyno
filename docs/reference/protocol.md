@@ -387,9 +387,10 @@ codec are released with it. It comes with the same token as any connection, and 
 agent's idle exit. `touch`, `stream.clock`, `stream.sync` and `stream.status` are answered on the connection's own
 thread, not the one lane of device work: a person's finger waits for no settle.
 
-- `stream.info {w, h, codec, mode, crop?}` is the agent's own message, with no id, before the first frame of each encoder:
-  its size, and in `mode` the encoder and the step of the ladder. `crop` is a phone's: the picture is larger than the
-  screen, which stands at its top left.
+- `stream.info {w, h, codec, mode, crop?, keepsSending?}` is the agent's own message, with no id, before the first frame
+  of each encoder: its size, and in `mode` the encoder and the step of the ladder. `crop` is a phone's: the picture is
+  larger than the screen, which stands at its top left. `keepsSending` is a phone's too: a still screen keeps coming,
+  each picture coded to the same few bytes, and the viewer decodes each and shows four a second until one codes more.
 - `stream.end {why}` says it will not go on: every step of the ladder failed.
 - `stream.counters {...}` and `stream.turns {turns}` are a phone's: what its stream has counted so far, by name, and the
   quarter turns that stand the picture up, as nothing in that stream says so. They reach the viewer on the same pipe.

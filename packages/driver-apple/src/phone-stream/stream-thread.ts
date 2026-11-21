@@ -64,7 +64,7 @@ export async function runStream(
   try {
     stream = await open({
       live: ({ w, h, mode, crop }) => {
-        writer.setInfo({ w, h, codec: 'hevc', mode, crop });
+        writer.setInfo({ w, h, codec: 'hevc', mode, crop, keepsSending: true });
         tell({ kind: 'live', w, h, mode });
       },
       picture: (p) => writer.picture(p.annexB),

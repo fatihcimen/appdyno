@@ -88,6 +88,9 @@ static NSString *askAdb(int fd, NSString *request) {
   BOOL _stopping;
   BOOL _hidden;
   BOOL _pipe;
+  /// A phone's stream keeps sending a still screen, which is shown four times a second.
+  BOOL _keepsSending;
+  MVStill _still;
 }
 
 - (instancetype)initWithOptions:(NSDictionary *)options sink:(id<MVSink>)sink {
@@ -316,6 +319,7 @@ static NSString *askAdb(int fd, NSString *request) {
         if (_hidden && !_decoder.recorder) [sink.stats dropped:1];
         else {
           _decoder.capturedMs = big64(buffer) / 1000.0;
+          _decoder.quiet = _keepsSending && MVStillPicture(&_still, length - kVideoHeader, MVNowMs());
           [_decoder decode:buffer + kVideoHeader length:length - kVideoHeader];
         }
       }
@@ -354,6 +358,7 @@ static NSString *askAdb(int fd, NSString *request) {
   if ([m[@"method"] isEqual:@"stream.info"]) {
     NSDictionary *info = m[@"params"];
     _decoder.hevc = [info[@"codec"] isEqual:@"hevc"];
+    _keepsSending = [info[@"keepsSending"] boolValue];
     if ([info[@"crop"] boolValue]) _decoder.crop = CGSizeMake([info[@"w"] doubleValue], [info[@"h"] doubleValue]);
     sink.stats.mode = [NSString stringWithFormat:@"%@", info[@"mode"] ?: @""];
     [sink source:self size:CGSizeMake([info[@"w"] doubleValue], [info[@"h"] doubleValue]) codec:_decoder.hevc ? @"hevc" : @"h264"];

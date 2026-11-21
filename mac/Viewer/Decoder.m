@@ -55,6 +55,7 @@ static NalKind nalKind(const uint8_t *nal, size_t length, BOOL hevc) {
 /// What goes through the decoder with a picture: with others in flight, what is set as a frame goes in holds a later frame's by the time this one comes out.
 typedef struct {
   double startedAt, capturedMs;
+  BOOL quiet;
 } MVInFlight;
 
 @interface MVDecoder ()
@@ -258,7 +259,7 @@ CFStringRef const MVCapturedAt = CFSTR("MVCapturedAt");
   }
   if (status == noErr) {
     MVInFlight *frame = malloc(sizeof(MVInFlight));
-    *frame = (MVInFlight){.startedAt = MVNowMs(), .capturedMs = self.capturedMs};
+    *frame = (MVInFlight){.startedAt = MVNowMs(), .capturedMs = self.capturedMs, .quiet = self.quiet};
     os_unfair_lock_lock(&_lock);
     _inFlight++;
     os_unfair_lock_unlock(&_lock);
@@ -308,7 +309,7 @@ CFStringRef const MVCapturedAt = CFSTR("MVCapturedAt");
     };
     CVBufferSetAttachment(image, kCVImageBufferCleanApertureKey, (__bridge CFDictionaryRef)aperture, kCVAttachmentMode_ShouldPropagate);
   }
-  if (show && from) {
+  if (show && from && !frame.quiet) {
     CVBufferSetAttachment(image, MVCapturedAt, (__bridge CFNumberRef) @(frame.capturedMs), kCVAttachmentMode_ShouldNotPropagate);
     [sink source:from image:image];
   }

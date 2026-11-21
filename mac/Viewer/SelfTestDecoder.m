@@ -53,12 +53,46 @@ static void checkBurst(NSData *stream) {
   MVCheck(@"decoder: with frames in flight each picture keeps the capture time it went in with", (int)sink.captured.count == sink.images, [NSString stringWithFormat:@"%lu times for %d pictures", (unsigned long)sink.captured.count, sink.images]);
 }
 
+/// A phone's still screen by its pictures' sizes, as an iPhone 13 Pro Max's lock screen gave them at sixty a second.
+static void checkStill(void) {
+  const uint32_t cycle[MVStillCycle] = {13163, 13155, 13152, 13157, 13159, 13144, 13165, 13153, 13149, 13159, 13162, 13144};
+  MVStill still = {0};
+  double at = 0;
+  int unshown = 0;
+  for (int i = 0; i < 120; i++, at += 17) unshown += MVStillPicture(&still, cycle[i % MVStillCycle], at);
+  // a cycle to learn it and half a second still, all shown; then one a quarter second of the 79 after
+  MVCheck(@"still: a phone's still screen is shown four times a second once it has stood half a second", unshown == 74, @(unshown).stringValue);
+  BOOL first = MVStillPicture(&still, 14400, at);
+  int after = 0;
+  for (int i = 0; i < 29; i++) after += MVStillPicture(&still, cycle[i % MVStillCycle], at += 17);
+  MVCheck(@"still: a picture that codes more is shown at once, and each after it until the screen has stood again", !first && !after, @(after).stringValue);
+}
+
+/// Pictures decoded and not shown, every other one: those after each are whole, as a still screen's next picture is coded
+/// from the one before it.
+static void checkQuiet(NSData *stream) {
+  MVTestSink *sink = [MVTestSink new];
+  MVDecoder *decoder = [[MVDecoder alloc] initWithSink:sink from:sink];
+  decoder.hevc = YES;
+  __block int pictures = 0;
+  feed444(stream, decoder, ^{
+    [sink waitForImages:pictures / 2];
+    // the key picture is shown, as a stream's first is
+    decoder.quiet = pictures++ % 2;
+  });
+  BOOL whole = [sink waitForImages:(pictures + 1) / 2];
+  MVCheck(@"still: a picture left unshown is decoded, and the next is whole", pictures > 2 && whole && sink.images == (pictures + 1) / 2 && [sink.stats.report[@"dropped"] intValue] == 0, [NSString stringWithFormat:@"%d shown of %d", sink.images, pictures]);
+  [decoder close];
+}
+
 void MVCheckHevc444(NSString *_Nullable fixtures) {
+  checkStill();
   NSString *file = [fixtures stringByAppendingPathComponent:@"hevc444.hevc"];
   NSData *stream = file ? [NSData dataWithContentsOfFile:file] : nil;
   if (!stream) return MVSkip(@"4:4:4", @"no fixture given");
   if (!VTIsHardwareDecodeSupported(kCMVideoCodecType_HEVC)) return MVSkip(@"4:4:4", @"no hardware HEVC decoder on this Mac");
   checkBurst(stream);
+  checkQuiet(stream);
   MVTestSink *sink = [MVTestSink new];
   MVDecoder *decoder = [[MVDecoder alloc] initWithSink:sink from:sink];
   decoder.hevc = YES;

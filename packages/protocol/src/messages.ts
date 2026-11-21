@@ -327,13 +327,17 @@ export const METHODS = {
  * pipe. All of it reads the same in the viewer, so a field here is a field in all three.
  */
 export const NOTIFICATIONS = {
-  /** The picture, before its first frame and on each new encoder. A phone's `crop`: the picture is larger than the screen. */
+  /**
+   * The picture, before its first frame and on each new encoder. A phone's `crop`: the picture is larger than the screen.
+   * A phone's `keepsSending`: a still screen keeps coming, each picture coded to the same few bytes.
+   */
   'stream.info': z.object({
     w: z.number().int(),
     h: z.number().int(),
     codec: z.enum(['h264', 'hevc']),
     mode: z.string(),
     crop: z.boolean().optional(),
+    keepsSending: z.boolean().optional(),
   }),
   /** It will not go on, and why. */
   'stream.end': z.object({ why: z.string() }),
