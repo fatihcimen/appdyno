@@ -39,6 +39,10 @@ static void addViews(NSStackView *column, NSArray<NSView *> *views, BOOL headed)
   NSDictionary *_asked;
   NSSet<NSString *> *_changedBefore;
   MVCertificateRow *_certificate;
+  /// The presets saved, Apply for the one chosen, and a name to save what is set now under.
+  NSPopUpButton *_preset;
+  NSButton *_apply, *_save;
+  NSTextField *_presetName;
   BOOL _android;
   /// What it adds once first in a window, a pass at a time.
   NSArray<dispatch_block_t> *_later;
@@ -53,6 +57,16 @@ static void addViews(NSStackView *column, NSArray<NSView *> *views, BOOL headed)
     NSTextField *back = MVPaneNote(@"What you change here goes back when the device leaves this window.");
     NSStackView *column = MVPlaceColumn(@[back, _reading], 8);
     [column setCustomSpacing:kHeadingGap afterView:back];
+    // a preset sets several conditions at once, each by the op as a row sets one, so that each goes back with the rest
+    _preset = [NSPopUpButton new];
+    _preset.identifier = @"devicePreset";
+    _preset.accessibilityLabel = MVWord(@"Presets");
+    _apply = MVPlaceButton(@"Apply", @"devicePresetApply", self, @selector(applyPreset:));
+    _presetName = MVSendField(@"devicePresetName", @"Name", @"Preset name", self, @selector(savePreset:));
+    _save = MVPlaceButton(@"Save Current", @"devicePresetSave", self, @selector(savePreset:));
+    _save.toolTip = MVWord(@"Saves what is changed now, as the device reads it, as a preset under this name");
+    [self showPresets:@[]];
+    addViews(column, @[MVPaneHeading(@"Presets"), MVPaneRow(@[_preset, _apply]), MVPaneRow(@[_presetName, _save])], YES);
     _ordered = [MVConditionRow rowsFor:self];
     _certificate = [[MVCertificateRow alloc] initWithPane:self];
     // each heading with the rows it heads
@@ -154,8 +168,34 @@ static void addViews(NSStackView *column, NSArray<NSView *> *views, BOOL headed)
     if (row.kind == MVRowChoice) [row offerChoices:android];
 }
 
+/// The presets as the parent last said them, each by its name, its line under the pointer.
+- (void)showPresets:(NSArray *)presets {
+  NSString *chosen = _preset.selectedItem.representedObject;
+  [_preset removeAllItems];
+  for (NSDictionary *one in presets) {
+    if (![one isKindOfClass:NSDictionary.class] || ![one[@"name"] isKindOfClass:NSString.class]) continue;
+    [_preset addItemWithTitle:one[@"name"]];
+    _preset.lastItem.representedObject = one[@"name"];
+    _preset.lastItem.toolTip = [one[@"line"] description];
+  }
+  if (!_preset.numberOfItems) [_preset addItemWithTitle:MVWord(@"No preset saved")];
+  if (chosen) [_preset selectItemWithTitle:chosen];
+}
+
+- (void)applyPreset:(id)sender {
+  NSString *name = _preset.selectedItem.representedObject;
+  if (name) [self send:@"deviceSet" args:@{@"name": @"preset", @"value": name} asked:@{@"name": @"preset", @"value": name} saying:MVFormat(@"Applying %@", @[name])];
+}
+
+- (void)savePreset:(id)sender {
+  NSString *name = [_presetName.stringValue stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceCharacterSet];
+  if (!name.length) return [_answer show:@{@"ok": @NO, @"text": MVWord(@"Name the preset first")}];
+  [self send:@"deviceSet" args:@{@"name": @"preset", @"title": name} asked:@{@"name": @"preset"} saying:MVFormat(@"Saving %@", @[name])];
+}
+
 - (void)show:(NSDictionary *)m {
   if ([m[@"platform"] isKindOfClass:NSString.class]) [self setPlatform:m[@"platform"]];
+  if ([m[@"presets"] isKindOfClass:NSArray.class]) [self showPresets:m[@"presets"]];
   for (NSDictionary *said in [m[@"conditions"] isKindOfClass:NSArray.class] ? m[@"conditions"] : @[])
     if ([said isKindOfClass:NSDictionary.class]) _rows[said[@"name"]].said = said;
   NSDictionary *asked = _asked;
@@ -167,7 +207,7 @@ static void addViews(NSStackView *column, NSArray<NSView *> *views, BOOL headed)
   for (MVConditionRow *row in _ordered) [row fill];
   // a change the device answered and did not take: the row says what it reads instead, where the change was made
   MVConditionRow *changing = _rows[asked[@"name"]];
-  if ([m[@"ok"] boolValue] && [asked[@"what"] isEqual:@"deviceSet"] && asked[@"value"] && ![changing reads:asked[@"value"]]) {
+  if (changing && [m[@"ok"] boolValue] && [asked[@"what"] isEqual:@"deviceSet"] && asked[@"value"] && ![changing reads:asked[@"value"]]) {
     changing.warning = MVFormat(@"The device reads %@, not %@", @[changing.state, [changing titleFor:asked[@"value"]]]);
     [changing fill];
   }
@@ -179,8 +219,8 @@ static void addViews(NSStackView *column, NSArray<NSView *> *views, BOOL headed)
 
 /// What was done, in a person's words; the op's own stay for what went wrong.
 - (NSDictionary *)done:(NSDictionary *)asked said:(NSDictionary *)m {
-  // a certificate's answer is in a person's words already, and its row says whose
-  if ([asked[@"what"] hasPrefix:@"deviceCa"]) return m;
+  // a certificate's answer is in a person's words already, and its row says whose; a preset's names each condition
+  if ([asked[@"what"] hasPrefix:@"deviceCa"] || [asked[@"name"] isEqual:@"preset"]) return m;
   NSMutableDictionary *said = [m mutableCopy];
   MVConditionRow *row = _rows[asked[@"name"]];
   NSString *value = asked[@"value"];
@@ -224,6 +264,8 @@ static void addViews(NSStackView *column, NSArray<NSView *> *views, BOOL headed)
   [_certificate enable:on];
   changed = changed || _certificate.held;
   _back.enabled = on && changed;
+  _apply.enabled = _preset.enabled = on && _preset.selectedItem.representedObject != nil;
+  _save.enabled = _presetName.enabled = on;
 }
 
 - (void)send:(NSString *)what args:(NSDictionary *)args asked:(NSDictionary *)asked saying:(NSString *)words {

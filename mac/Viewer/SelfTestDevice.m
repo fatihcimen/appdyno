@@ -126,6 +126,39 @@ void MVCheckDevice(void) {
                @"conditions": back}];
   NSString *put = MVFormat(@"Put back: %@", @[[@[MVWord(@"Dark Mode"), MVWord(@"Text Size")] componentsJoinedByString:@", "]]);
   MVCheck(@"device: and says what went back, after which it has nothing to put back", [pane.answer.said isEqual:put] && !MVFindControl(window.nsWindow.contentView, @"deviceBack").enabled, pane.answer.said);
+  // presets: the one chosen applied by the op, and what is changed now saved under a name typed, each by a real click
+  [pane show:@{@"op": @"answer",
+               @"name": @"device",
+               @"presets": @[@{@"name": @"night", @"line": @"dark_mode=on text_size=1.3"}]}];
+  [sent removeAllObjects];
+  [window pokeClick:@"devicePresetApply"];
+  MVPump(0.1);
+  MVCheck(@"device: Apply sends the preset chosen to set_device, by name", [sent.lastObject[@"name"] isEqual:@"deviceSet"] && [sent.lastObject[@"args"] isEqual:@{@"name": @"preset", @"value": @"night"}] && pane.answer.waiting, sent.description);
+  [pane show:@{@"op": @"answer",
+               @"name": @"device",
+               @"ok": @YES,
+               @"text": @"Preset night: dark_mode: on; text_size: 1.3\nskipped: network (a simulator uses the Mac's network)",
+               @"conditions": @[@{@"name": @"dark_mode",
+                                  @"value": @"on",
+                                  @"on": @YES,
+                                  @"changed": @YES}]}];
+  MVCheck(@"device: a preset's answer names each condition as the op does, what it skipped too", [pane.answer.said containsString:@"skipped: network"] && [[pane shown:@"dark_mode"] isEqual:@"on"], pane.answer.said);
+  [sent removeAllObjects];
+  NSTextField *presetName = [pane valueForKey:@"_presetName"];
+  presetName.stringValue = @"day";
+  [window pokeClick:@"devicePresetSave"];
+  MVPump(0.1);
+  MVCheck(@"device: Save Current sends the name typed, to save what is changed now", [sent.lastObject[@"args"] isEqual:@{@"name": @"preset", @"title": @"day"}], sent.description);
+  [pane show:@{@"op": @"answer",
+               @"name": @"device",
+               @"ok": @YES,
+               @"text": @"Saved preset day: dark_mode=on"}];
+  // as it was before the preset, so that what is put back later is the certificate's alone
+  [pane show:@{@"op": @"answer",
+               @"name": @"device",
+               @"conditions": @[@{@"name": @"dark_mode",
+                                  @"value": @"off",
+                                  @"on": @NO}]}];
   [window.nsWindow displayIfNeeded];
   NSScrollView *scroll = (NSScrollView *)[[pane subviews] filteredArrayUsingPredicate:[NSPredicate predicateWithBlock:^BOOL(id view, __unused NSDictionary *b) {
                                                             return [view isKindOfClass:NSScrollView.class];

@@ -7,7 +7,14 @@ import {
   type SettingName,
   type ViewerControl,
 } from '@appdyno/core';
-import { conditions, readCondition, withRouteKept, type Session } from '@appdyno/ops';
+import {
+  conditions,
+  presetPairs,
+  readCondition,
+  savedPresets,
+  withRouteKept,
+  type Session,
+} from '@appdyno/ops';
 import { certificateNow } from './window-certificate.js';
 
 /** What a phone's way to this Mac may go through: its Wi-Fi, adb over Wi-Fi, a proxy between. */
@@ -193,20 +200,46 @@ export function conditionSends(
   /** A location has nothing to read: only whether one fixed here is written down to go back. */
   const location = () => ({ name: 'location', ...(changed('location') && { changed: true }) });
 
+  /** The presets saved, each by its name and line, for the pane to offer. */
+  const presets = () => Object.entries(savedPresets()).map(([name, line]) => ({ name, line }));
+  /** A preset's conditions that could cut a phone's way to this Mac, by its line or the name of one saved. */
+  const cutsIn = (value: unknown) => {
+    const line = typeof value === 'string' ? (savedPresets()[value] ?? value) : '';
+    return presetPairs(line)
+      .map(([name]) => name)
+      .filter((name) => CUTS.includes(name));
+  };
+
   return {
     deviceList: async () =>
       tell('device', {
         platform: device.platform,
         conditions: [...(await rows()), ...events(), location()],
         certificate: certificateNow(device.serial),
+        presets: presets(),
       }),
 
     /** One condition or event, by the op's own arguments; a condition comes back as the device then reads it. */
     deviceSet: async (m: ViewerControl<'deviceSet'>) => {
       const args = given(m);
       const name = String(args.name);
-      if (phone && CUTS.includes(name)) {
+      if (phone && (CUTS.includes(name) || (name === 'preset' && cutsIn(args.value).length > 0))) {
         tell('device', { ok: false, text: CUTS_WHY });
+        return;
+      }
+      if (name === 'preset') {
+        // each condition the preset set comes back as the op read it, and the presets as now saved
+        const { answer, data } = await call('device', 'set_device', args, '');
+        const reads = readBack(data);
+        tell('device', {
+          ...answer,
+          text: personal(answer.text),
+          conditions: await rows(
+            ROWS.filter((n) => n in reads),
+            reads,
+          ),
+          presets: presets(),
+        });
         return;
       }
       // the whole device's: the app another pane named is no app of this one

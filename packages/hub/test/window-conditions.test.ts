@@ -210,6 +210,41 @@ describe("a window's Device pane", () => {
     expect(sets).toEqual([]);
   });
 
+  it('applies a preset and saves what is set as one, by the op, and refuses on a phone one that could cut it off', async () => {
+    const { device } = deviceWith({ dark_mode: 'off', text_size: '1.0', wifi: 'on' });
+    const { said, rowOf } = paneOn(device);
+    expect(await said('deviceList')).toMatchObject({ presets: [] });
+    const done = await said('deviceSet', {
+      args: { name: 'preset', value: 'dark_mode=on text_size=1.3' },
+    });
+    expect(done).toMatchObject({ ok: true, presets: [] });
+    // each row the preset set, as the op read it back, changed here and so put back with the rest
+    expect(rowOf(done, 'dark_mode')).toEqual({
+      name: 'dark_mode',
+      value: 'on',
+      on: true,
+      changed: true,
+    });
+    expect(rowOf(done, 'text_size')).toEqual({ name: 'text_size', value: '1.3', changed: true });
+    const saved = await said('deviceSet', { args: { name: 'preset', title: 'night' } });
+    expect(saved).toMatchObject({
+      ok: true,
+      text: 'Saved preset night: dark_mode=on text_size=1.3',
+      presets: [{ name: 'night', line: 'dark_mode=on text_size=1.3' }],
+    });
+    await said('deviceSet', { args: { name: 'preset', value: 'wifi=on', title: 'cut' } });
+    // on a phone, by its line or by its name
+    const phone = deviceWith({ wifi: 'on' });
+    phone.device.virtual = false;
+    const onPhone = paneOn(phone.device);
+    for (const value of ['wifi=off dark_mode=on', 'cut'])
+      expect(await onPhone.said('deviceSet', { args: { name: 'preset', value } })).toMatchObject({
+        ok: false,
+        text: CUTS_WHY,
+      });
+    expect(phone.sets).toEqual([]);
+  });
+
   it('reads a switch as it stands', () => {
     expect(switchOf('dark_mode', 'default (now off)')).toBe(false);
     expect(switchOf('animations', '0,0.0,0')).toBe(false);

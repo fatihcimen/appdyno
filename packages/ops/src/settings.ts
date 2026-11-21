@@ -1,5 +1,4 @@
 import {
-  APP_SETTINGS,
   CERTIFICATE,
   deviceState,
   heldElsewhere,
@@ -14,10 +13,9 @@ import { z } from 'zod';
 import type { Answers } from './answers.js';
 import { certificateOp } from './certificate.js';
 import type { ServerContext } from './context.js';
-import { checkApp, noApp } from './policy.js';
-import { askLanguage } from './power.js';
 import { mediaRestored } from './media.js';
 import { capturingApp } from './network-capture.js';
+import { conditionApp, preset } from './presets.js';
 import { SettingOut } from './schemas.js';
 import { routeNow, stopRoute } from './route.js';
 import { isOneShot, oneShot, ONE_SHOT } from './setting-events.js';
@@ -45,7 +43,7 @@ const SWITCH_WORDS: Partial<Record<string, string>> = {
   light: 'off',
   no: 'off',
 };
-const wordOf = (name: string, value: string) =>
+export const wordOf = (name: string, value: string) =>
   name === 'dark_mode' ? (SWITCH_WORDS[value] ?? value) : value;
 
 /** What a device reads of a condition, as an answer says it: what refuses it says why, as a refusal. */
@@ -97,7 +95,7 @@ export const whenBack = (s: Session) =>
     : 'it stays until restore';
 
 /** What a device reads of a condition, as `set` takes it: what follows "(now" is its state of the moment (a battery's level). */
-const asSet = (value: string) => value.replace(/ \(now [^)]*\)$/, '');
+export const asSet = (value: string) => value.replace(/ \(now [^)]*\)$/, '');
 const same = (a: string, b: string | undefined) => b !== undefined && asSet(a) === asSet(b);
 
 /**
@@ -374,12 +372,12 @@ export function settingOps(ctx: ServerContext, { clean }: Answers) {
       name: 'device_setting',
       input: z
         .object({
-          name: z.enum([...SETTINGS, CERTIFICATE, 'restore', ...ONE_SHOT]),
+          name: z.enum([...SETTINGS, CERTIFICATE, 'restore', 'preset', ...ONE_SHOT]),
           value: z
             .string()
             .max(500)
             .describe(
-              'Switch: on, off; status_bar: on (9:41), HH:MM, off; liquid_glass: 0-1; color_filter: grayscale, protanopia, deuteranopia, tritanopia, none; text_size: Android 1.3, iOS extra-large; locale: tr-TR; network: slow, full; thermal: serious; proxy: host:port, none; certificate: a CA file, appdyno, none; battery: 0-100, emulator also unplugged, plugged, full, overheat, absent; sensor: light 250 (emulator); fold: closed, half, open; display: tablet. One-shot: biometric (match, nomatch, enroll), call (number; accept, end number), sms (value; title: number), keychain (reset), memory_warning (Android: trim level), shake.',
+              'Switch: on, off; status_bar: on (9:41), HH:MM, off; liquid_glass: 0-1; color_filter: grayscale, protanopia, deuteranopia, tritanopia, none; text_size: Android 1.3, iOS extra-large; locale: tr-TR; network: slow, full; thermal: serious; proxy: host:port, none; certificate: a CA file, appdyno, none; battery: 0-100, emulator also unplugged, plugged, full, overheat, absent; sensor: light 250 (emulator); fold: closed, half, open; display: tablet; preset: dark_mode=on locale=tr-TR or a saved name, title saves. One-shot: biometric (match, nomatch, enroll), call (number; accept, end number), sms (value; title: number), keychain (reset), memory_warning (Android: trim level), shake.',
             )
             .optional(),
           title: z.string().max(200).optional(),
@@ -405,11 +403,8 @@ export function settingOps(ctx: ServerContext, { clean }: Answers) {
                 }
               : undefined,
           });
-        const own = APP_SETTINGS.includes(name);
-        const pkg = app ?? (name === 'locale' || own ? s.appId : undefined);
-        if (pkg) checkApp(policy, pkg);
-        else if (own) throw noApp();
-        if (name === 'locale' && value) await askLanguage(policy, s, value, pkg);
+        if (name === 'preset') return preset(policy, s, value, title);
+        const pkg = await conditionApp(policy, s, name, value, app);
         if (value === undefined) {
           const now = await readCondition(s, name, pkg);
           // an app's locale none holds it in reads as nothing

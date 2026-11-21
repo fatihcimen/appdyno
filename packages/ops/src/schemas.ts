@@ -331,4 +331,7 @@ export const SettingOut = z.object({
   notRestored: z.array(z.string()).optional(),
   /** What the device reads, after it, of each condition the call set or put back. */
   reads: z.record(z.string(), z.string()).optional(),
+  /** Of a preset: what is no condition or the device cannot set, and what failed, each with why. */
+  skipped: z.array(z.string()).optional(),
+  failed: z.array(z.string()).optional(),
 });
