@@ -104,10 +104,10 @@ seçiciyle ekler; sayfayı en çok 3 s bekler ve okumadan bıraktığında bunu 
 
 ## Flutter
 
-Bir Flutter uygulamasının semantiği erişilebilirlik ağacındadır, bu yüzden `read_screen`, seçiciler ve dokunuşlar onda çalışır. Dart VM
-servisinin daha zengin ağacı henüz yapılmadı: bu araç yalnızca test ettiği özellikleri sunar ve onu test edecek bir Flutter test uygulaması yok.
-`inspect_app`'in bir web görünümü için yaptığı gibi olurdu: bir debug build'in logunda `Observatory` ya da `Dart VM service` satırını bulmak, portunu
-yönlendirmek ve WebSocket'i üzerinden `ext.flutter.inspector.getRootWidgetSummaryTree` çağırmak.
+Bir Flutter uygulamasının semantiği erişilebilirlik ağacındadır, bu yüzden `read_screen`, seçiciler ve dokunuşlar onda çalışır, bir release
+build'inde de. Bir debug build'in kendi widget'ları `read_screen` `views` ile gelir, Dart VM service'inden, her biri onu yapan dosya ve
+satırla ve sözcüklerini gösteren öğeyle; Android'de ve bir simulator'da, hiçbir Flutter aracı çalışmadan: bkz.
+[Bir Flutter uygulamasının widget'ları](../reference/tools.tr.md#bir-flutter-uygulamasının-widgetları).
 
 ## React Native
 

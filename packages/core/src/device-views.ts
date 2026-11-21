@@ -43,7 +43,11 @@ export type ViewTree = {
 
 /** A read of the views of an app with no view probe in it: what puts one in is for the operations to say. */
 export class NoViewProbe extends DeviceError {
-  constructor(message: string) {
+  constructor(
+    message: string,
+    /** What the app's bundle says draws the whole of it, where it says. */
+    readonly framework?: FrameworkLabel['name'],
+  ) {
     super('UNSUPPORTED', message);
   }
 }

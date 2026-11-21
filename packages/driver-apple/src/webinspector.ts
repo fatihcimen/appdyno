@@ -1,7 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import { connect, type Socket } from 'node:net';
-import { reportProgress, type WebInspector, type WebPage } from '@appdyno/core';
+import { reportProgress, type DartVmReach, type WebInspector, type WebPage } from '@appdyno/core';
 import { DeviceError } from '@appdyno/protocol';
+import { simDartVm } from './sim-dart-vm.js';
 import { assertBundle, assertUdid, type Simctl } from './simctl.js';
 
 export * from './bplist.js';
@@ -133,10 +134,14 @@ export class SimulatorWeb implements WebInspector {
   private turn: Promise<unknown> = Promise.resolve();
   private idle: NodeJS.Timeout | undefined;
 
+  readonly dartVm: DartVmReach;
+
   constructor(
     private readonly simctl: Simctl,
     private readonly udid: string,
-  ) {}
+  ) {
+    this.dartVm = simDartVm(simctl, udid);
+  }
 
   /** A connection the inspector has listed its apps on: one it leaves unserved is closed for another. */
   private async connect(): Promise<Conversation> {

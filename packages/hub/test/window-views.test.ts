@@ -2,8 +2,9 @@ import { mkdtempSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { NoViewProbe, type ViewTree } from '@appdyno/core';
+import { NoViewProbe, type DartVmReach, type ViewTree } from '@appdyno/core';
 import { DEFAULT_POLICY, ServerContext } from '@appdyno/ops';
+import { servedVm } from '@appdyno/testing/dart-vm.js';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
 import { windowSends } from '../src/window-sends.js';
 import { VIEWS_SAY, windowViews } from '../src/window-views.js';
@@ -52,7 +53,7 @@ describe("a window's Views pane", () => {
       told.length = 0;
       return answer;
     };
-    return { pane, told, asked, last, state };
+    return { pane, told, asked, last, state, device };
   };
   const placing = (at?: number) =>
     Promise.resolve({
@@ -105,6 +106,35 @@ describe("a window's Views pane", () => {
       views: [],
       probe: true,
     });
+  });
+
+  it("lists a Flutter app's own widgets as the read gives them, with no view probe in it", async () => {
+    const served = await servedVm();
+    try {
+      const { pane, last, device } = paneOn(() =>
+        Promise.reject(
+          new NoViewProbe(
+            'dev.app runs without the view probe; app-level, by its bundle: Flutter',
+            'Flutter',
+          ),
+        ),
+      );
+      const web = {
+        pages: () => Promise.resolve([]),
+        evaluate: () => Promise.resolve(),
+        dartVm: ((_app, f) => f(served.vm)) satisfies DartVmReach,
+      };
+      Object.assign(device, { web });
+      pane.onWindow({ op: 'control', name: 'viewsRead' });
+      const answer = await last();
+      expect(answer).toMatchObject({ ok: true, views: [], framework: 'Flutter' });
+      expect((answer?.widgets as { type: string }[])[0]).toEqual({
+        type: 'FixtureApp',
+        source: 'main.dart:13',
+      });
+    } finally {
+      await served.close();
+    }
   });
 
   it('says a view the screen moved since the read is gone from where it was, not what is there now', async () => {

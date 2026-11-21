@@ -3,20 +3,26 @@ import {
   CdpSession,
   devToolsTargets,
   onEndpoint,
+  type DartVmReach,
   type WebInspector,
   type WebPage,
 } from '@appdyno/core';
 import { DeviceError } from '@appdyno/protocol';
 import { type Adb } from './adb.js';
+import { androidDartVm } from './dart-vm.js';
 
 const SOCKET = /@(webview_devtools_remote_(\d+))\s*$/gm;
 
 /** Web views of debuggable apps, by the abstract socket each opens, through a port `adb` forwards. */
 export class AndroidWeb implements WebInspector {
+  readonly dartVm: DartVmReach;
+
   constructor(
     private readonly adb: Adb,
     private readonly serial: string,
-  ) {}
+  ) {
+    this.dartVm = androidDartVm(adb, serial);
+  }
 
   /** `f` with a local port to the socket; each call has its own, so nothing stays behind. */
   private async through<T>(socket: string, f: (base: string) => Promise<T>): Promise<T> {

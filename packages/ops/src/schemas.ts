@@ -86,6 +86,18 @@ const ViewNode = z.object({
   constraints: z.array(z.string()).optional(),
 });
 
+/** A Flutter app's own widget, for `read_screen views raw`: the element that shows its words, and that element's place. */
+const WidgetNode = z.object({
+  type: z.string(),
+  /** Where the app's code made it: its file, from the package's `lib/`, and the line. */
+  source: z.string().optional(),
+  text: z.string().optional(),
+  ref: z.string().optional(),
+  rect: Place.optional(),
+  /** Index of the parent in `widgets`. */
+  parent: z.number().int().optional(),
+});
+
 /** With views, `elements` counts the views, and `framework` names what draws most of them. */
 export const ScreenOut = z.object({
   elements: z.number().int(),
@@ -94,6 +106,7 @@ export const ScreenOut = z.object({
   nodes: z.array(RawNode).optional(),
   framework: z.string().optional(),
   views: z.array(ViewNode).optional(),
+  widgets: z.array(WidgetNode).optional(),
 });
 
 export const FindOut = z.object({

@@ -302,6 +302,7 @@ export class SimulatorViews {
       : 'its bundle holds no Flutter or React Native';
     return new NoViewProbe(
       `${app} runs without the view probe; ${by}. Which framework draws this screen, the probe tells`,
+      kind,
     );
   }
 

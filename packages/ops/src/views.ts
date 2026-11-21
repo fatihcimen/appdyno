@@ -12,6 +12,7 @@ import {
   type ViewTree,
 } from '@appdyno/core';
 import { DeviceError } from '@appdyno/protocol';
+import { flutterViews } from './flutter-views.js';
 import { systemAsks } from './noticed.js';
 import type { Session } from './session.js';
 import { reply, ToolError } from './tool.js';
@@ -132,11 +133,24 @@ export async function readViews(
     if (e instanceof DeviceError && e.code === 'DEVICE_LOCKED') throw e;
     return undefined;
   });
-  const tree = await s.device.views().catch((e: unknown) => {
-    if (e instanceof NoViewProbe)
-      throw new ToolError(e.message, e.code, 'launch_app restart:true probe:true puts it in');
-    throw e;
+  const app = s.appId ?? look?.foreground;
+  const flutter = () => flutterViews(s, app, look?.list ?? [], clean);
+  const tree = await s.device.views().catch(async (e: unknown) => {
+    if (!(e instanceof NoViewProbe)) throw e;
+    // a Flutter app's own widgets need no probe: its Dart VM service gives them
+    const widgets = !selector && e.framework === 'Flutter' ? await flutter() : undefined;
+    if (widgets?.widgets) return widgets;
+    throw new ToolError(
+      [e.message, ...(widgets?.lines ?? [])].join('; '),
+      e.code,
+      'launch_app restart:true probe:true puts it in',
+    );
   });
+  if ('lines' in tree)
+    return reply(
+      ['framework: Flutter', ...tree.lines, 'native views: the view probe reads them'].join('\n'),
+      { elements: 0, warnings: [], framework: 'Flutter', ...(raw && { widgets: tree.widgets }) },
+    );
   // the views are the app's own: an alert the system shows over them is in none, and the read of the screen has it
   const asks = look && s.device.platformScreen.systemAlert(look.tree, look.elements);
   const notes = [
@@ -149,10 +163,20 @@ export async function readViews(
   const framework = frameworkOfViews(tree, s.device.platform);
   const said = framework && frameworkSaid(framework);
   const lines = viewLines(tree, clean);
-  return reply([said ? `framework: ${said}` : 'no view is drawn', ...lines, ...notes].join('\n'), {
-    elements: tree.views.length,
-    warnings: notes,
-    ...(said && { framework: said }),
-    ...(raw && { views: tree.views.map((v) => rawView(v, clean)) }),
-  });
+  const widgets = framework?.name === 'Flutter' ? await flutter() : undefined;
+  return reply(
+    [
+      said ? `framework: ${said}` : 'no view is drawn',
+      ...lines,
+      ...notes,
+      ...(widgets?.lines ?? []),
+    ].join('\n'),
+    {
+      elements: tree.views.length,
+      warnings: notes,
+      ...(said && { framework: said }),
+      ...(raw && { views: tree.views.map((v) => rawView(v, clean)) }),
+      ...(raw && widgets?.widgets && { widgets: widgets.widgets }),
+    },
+  );
 }

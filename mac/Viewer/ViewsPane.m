@@ -1,6 +1,7 @@
 // The Views pane: the app's native views as `read_screen` `views` reads them, the call an agent makes, read by the parent
 // while the pane shows and on Read Again, drawn in 3D from a picture of the screen; each as a row, and the one chosen
-// whole with the constraints that place it, as the same call with a selector gives them.
+// whole with the constraints that place it, as the same call with a selector gives them. A Flutter app's own widgets,
+// which the same call reads from its Dart VM service, follow as rows, each marked where the screen shows its words.
 #import "ViewsPane.h"
 #import "Place.h"
 #import "Window.h"
@@ -32,6 +33,18 @@ static NSString *aboutView(NSDictionary *v) {
   return [parts componentsJoinedByString:@"  "];
 }
 
+/// A Flutter widget's file and line, its words and the element that shows them, on one line.
+static NSString *aboutWidget(NSDictionary *w) {
+  NSMutableArray<NSString *> *parts = [NSMutableArray array];
+  if ([w[@"source"] length]) [parts addObject:w[@"source"]];
+  if ([w[@"text"] length]) [parts addObject:[NSString stringWithFormat:@"“%@”", w[@"text"]]];
+  if ([w[@"ref"] length]) [parts addObject:w[@"ref"]];
+  return [parts componentsJoinedByString:@"  "];
+}
+
+/// A widget's row by its index, which a view's row tells apart by its letter.
+static NSString *const kWidgetKey = @"w";
+
 @implementation MVViewsPane {
   NSTextField *_state;
   NSButton *_again, *_probe;
@@ -39,6 +52,8 @@ static NSString *aboutView(NSDictionary *v) {
   MVList *_list;
   NSTextView *_text;
   NSArray<NSDictionary *> *_views;
+  /// A Flutter app's own widgets, as the same read gives them.
+  NSArray<NSDictionary *> *_widgets;
   /// What the parent last said of the view chosen: its constraints, or why not.
   NSDictionary *_placed;
   BOOL _marked;
@@ -51,6 +66,7 @@ static NSString *aboutView(NSDictionary *v) {
 - (instancetype)initWithFrame:(NSRect)frame {
   if ((self = [super initWithFrame:frame])) {
     _views = @[];
+    _widgets = @[];
     _state = MVPaneNote(@"Shows the app's views once they are read");
     _state.maximumNumberOfLines = 2;
     MVHoldContent(_state);
@@ -84,6 +100,7 @@ static NSString *aboutView(NSDictionary *v) {
     [_list setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationVertical];
     _list.onSelect = ^(MVRow *row) {
       MVViewsPane *pane = weak;
+      if ([row.key hasPrefix:kWidgetKey]) return [pane chooseWidget:[row.key substringFromIndex:kWidgetKey.length].integerValue];
       // a row chosen by a click on the picture is chosen already
       if (row && row.key.integerValue != pane.scene.chosen) [pane choose:row.key.integerValue];
     };
@@ -133,6 +150,7 @@ static NSString *aboutView(NSDictionary *v) {
   }
   BOOL ok = [m[@"ok"] boolValue];
   _views = ok && [m[@"views"] isKindOfClass:NSArray.class] ? m[@"views"] : @[];
+  _widgets = ok && [m[@"widgets"] isKindOfClass:NSArray.class] ? m[@"widgets"] : @[];
   _android = [m[@"platform"] isEqual:@"android"];
   _probe.hidden = ![m[@"probe"] boolValue];
   NSString *file = [m[@"picture"] isKindOfClass:NSString.class] ? m[@"picture"] : nil;
@@ -150,11 +168,20 @@ static NSString *aboutView(NSDictionary *v) {
     row.key = @(at).stringValue;
     [rows addObject:row];
   }];
+  NSString *count = @(rows.count).stringValue;
+  if (_widgets.count) [rows addObject:[MVRow headerNamed:MVWord(@"Flutter widgets")]];
+  [_widgets enumerateObjectsUsingBlock:^(NSDictionary *w, NSUInteger at, __unused BOOL *stop) {
+    MVRow *row = [MVRow new];
+    row.title = [w[@"type"] description] ?: @"";
+    row.detail = aboutWidget(w);
+    row.key = [kWidgetKey stringByAppendingString:@(at).stringValue];
+    [rows addObject:row];
+  }];
   _list.rows = rows;
   NSString *framework = [m[@"framework"] isKindOfClass:NSString.class] ? m[@"framework"] : nil;
-  NSString *count = @(rows.count).stringValue;
-  _state.stringValue = !ok ? MVCapitalized(MVSentence([m[@"text"] description] ?: @"")) : framework ? MVFormat(@"%@ views drawn, most by %@", @[count, framework])
-                                                                                                    : MVFormat(@"%@ views drawn", @[count]);
+  NSString *drawn = framework ? MVFormat(@"%@ views drawn, most by %@", @[count, framework]) : MVFormat(@"%@ views drawn", @[count]);
+  if (_widgets.count) drawn = MVFormat(@"%@; %@ Flutter widgets of the app's own", @[drawn, @(_widgets.count).stringValue]);
+  _state.stringValue = ok ? drawn : MVCapitalized(MVSentence([m[@"text"] description] ?: @""));
   [self showDetail];
 }
 
@@ -168,10 +195,24 @@ static NSString *aboutView(NSDictionary *v) {
   if (_scene.chosen >= 0) MVPaneSend(self, @{@"op": @"control", @"name": @"viewsPick", @"at": @(_scene.chosen)});
 }
 
+/// A widget chosen: marked where the element that shows its words stands, and said whole.
+- (void)chooseWidget:(NSInteger)at {
+  if (at < 0 || at >= (NSInteger)_widgets.count) return;
+  _scene.chosen = -1;
+  NSDictionary *w = _widgets[at];
+  [self markRect:[w[@"rect"] isKindOfClass:NSDictionary.class] ? w[@"rect"] : nil];
+  NSMutableArray<NSString *> *lines = [NSMutableArray arrayWithObjects:[w[@"type"] description] ?: @"", aboutWidget(w), nil];
+  [lines addObject:[w[@"ref"] length] ? MVFormat(@"Its words are those of %@ on the screen", @[w[@"ref"]]) : MVWord(@"Its words are on no one element of the screen")];
+  _text.string = [lines componentsJoinedByString:@"\n"];
+}
+
 /// The view chosen, marked where it stands on the device's picture; none takes the mark away.
 - (void)mark:(NSInteger)at {
+  [self markRect:at >= 0 && at < (NSInteger)_views.count ? _views[at][@"rect"] : nil];
+}
+
+- (void)markRect:(nullable NSDictionary *)r {
   CGSize screen = _scene.screen;
-  NSDictionary *r = at >= 0 && at < (NSInteger)_views.count ? _views[at][@"rect"] : nil;
   if ((!r || screen.width <= 0) && !_marked) return;
   _marked = r && screen.width > 0;
   if (!self.onMark) return;

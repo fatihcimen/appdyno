@@ -166,11 +166,11 @@ More: [Performance](perf.md), and the guide [Measuring performance](../guides/pe
 
 ## Listing only some tools
 
-A client reads the whole list of tools in every session. A server started with `--toolsets`, or with `APPDYNO_TOOLSETS` in its environment, lists only the groups it names, with a comma between them, as `appdyno mcp --toolsets core,network,perf`. Left out, it lists every tool. A word that names no group is refused, and the server does not start. The sizes are characters of the list a client is sent; the whole list is 29,460.
+A client reads the whole list of tools in every session. A server started with `--toolsets`, or with `APPDYNO_TOOLSETS` in its environment, lists only the groups it names, with a comma between them, as `appdyno mcp --toolsets core,network,perf`. Left out, it lists every tool. A word that names no group is refused, and the server does not start. The sizes are characters of the list a client is sent; the whole list is 29,497.
 
 | group      | tools                                                                                                                                                                                           | size   |
 | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
-| `core`     | `list_devices`, `use_device`, `read_screen`, `take_screenshot`, `check_element`, `tap_screen`, `swipe_screen`, `type_text`, `press_key`, `run_steps`, `answer_alert`, `launch_app`, `open_link` | 10,689 |
+| `core`     | `list_devices`, `use_device`, `read_screen`, `take_screenshot`, `check_element`, `tap_screen`, `swipe_screen`, `type_text`, `press_key`, `run_steps`, `answer_alert`, `launch_app`, `open_link` | 10,726 |
 | `device`   | `manage_simulator`, `set_device`, `ask_person`, `show_mirror`                                                                                                                                   | 4,021  |
 | `apps`     | `manage_app`, `transfer_files`, `send_push`, `inspect_app`                                                                                                                                      | 3,887  |
 | `evidence` | `read_logs`, `check_screen`, `record_session`, `run_flow`                                                                                                                                       | 4,568  |
@@ -317,7 +317,7 @@ An app whose main thread does not answer the system within 5 s is refused with `
 
 It asks at once the app reads take, each app the probe is held in and the app in front, and gives the views of the one on the screen: each view's class, a Swift name demangled, its place in tap units, its accessibility identifier and label, its text (a label's, a field's, a button's title; never a secure field's, nor that of anything in one), how clear it is, and the view controller where it changes, headed by the framework that draws most of the screen, SwiftUI told from UIKit. SwiftUI draws its own text and shapes, so a SwiftUI screen has few views and fewer words: its hosting views, the UIKit views it is built on, as a field, a list or a navigation bar, and what the app gives as UIKit.
 
-A read of an app without the probe is refused with `UNSUPPORTED`, saying what the app's bundle holds (Flutter, by `Flutter.framework`; React Native, by Hermes or `main.jsbundle`), with `launch_app restart:true probe:true` in its hint; an app whose main thread has not answered within 2 s is refused with `TIMEOUT`, and one behind another, which iOS suspends, with `APP_NOT_RUNNING`.
+A read of an app without the probe is refused with `UNSUPPORTED`, saying what the app's bundle holds (Flutter, by `Flutter.framework`; React Native, by Hermes or `main.jsbundle`), with `launch_app restart:true probe:true` in its hint, but for a Flutter debug build, whose own widgets come all the same, as below; an app whose main thread has not answered within 2 s is refused with `TIMEOUT`, and one behind another, which iOS suspends, with `APP_NOT_RUNNING`.
 
 On an iPhone 17 simulator, iOS 26.5, a read took 2 to 26 ms on the fixture's screens and 2 to 17 ms on apps of up to 273 views.
 
@@ -330,6 +330,20 @@ An app that does not run, or that iOS suspends while its probe answers, as one a
 A probe held from the command line stays until `set_device restore`, or until a server that holds probes on that simulator ends, which lets them all go. `restore`, and a session's end, keep the network probe of a capture that still runs, and say so: `capture_network` `stop` lets it go.
 
 The views are the app's own: when a system alert is in front of them, the answer says so in its last line and in `warnings`, with the alert's words and buttons. An iPhone gives no views: `views` and `launch_app` `probe` are refused there.
+
+### A Flutter app's widgets
+
+`read_screen` with `views` on a Flutter debug build adds the app's own widgets after its native views, on Android and on a simulator, read from the app's Dart VM service with no Flutter tool running, and on a simulator with no view probe: the answer then says that the native views are the probe's to read. Each widget is a line, as the inspector's summary tree has them, the tree DevTools shows: its type, the file and line of the app's code that made it, a text widget's words, and the ref of the element on the screen that shows those words, where exactly one element does. A widget with one child and no words is joined to it by `>`. The tree is what the app has built: a page under another stays in it, and its widgets name no element. `raw: true` gives each as data too, in `widgets`, with its element's rect. On an API 37 emulator, the fixture's screen:
+
+```
+Flutter widgets the app made, as built, a covered page's too (type file:line "text" @ref of the element that shows it):
+FixtureApp main.dart:13 > MaterialApp main.dart:20 > HomePage main.dart:20 > Scaffold main.dart:57
+ Column main.dart:59
+  Wrap main.dart:68
+   ElevatedButton main.dart:71 > Text main.dart:73 "Send" @xzbf
+```
+
+The service's address is the line the app logs as it starts, `The Dart VM service is listening on …`, read from logcat or the simulator's log, its port forwarded through `adb` on Android for the call and taken back after it. A line gone from a full log is logged again by `launch_app restart:true`. A release build has no VM service: the answer says so once a session, and the views and the screen read as before. A profile build has a VM service and no widget inspector. The file and line need a build that records where its widgets are made, as `flutter run` builds and `flutter build apk --debug` do; `flutter build ios --debug` does not, and the answer says so. The first read tells the app's inspector which package is the app's, the one the widget `runApp` was given was made in, as DevTools does, and the app keeps that until it ends. While `flutter run` holds the service, the reads go to it beside the tool. On that emulator, with Flutter 3.50.1, the fixture's 54 widgets added 1,715 characters to the 498 of its native views, the same in three reads. A read without `views` is unchanged, for a Flutter app as for any other.
 
 ### Screenshots
 

@@ -166,11 +166,11 @@ Ayrıntılar: [Performans ölçümü](perf.tr.md) ve [Performansı ölçmek](../
 
 ## Yalnızca bazı araçları listelemek
 
-Bir istemci her oturumda araç listesinin tümünü okur. `--toolsets` ile ya da ortamında `APPDYNO_TOOLSETS` ile başlatılan bir sunucu, yalnızca adı verilen grupları listeler; gruplar virgülle ayrılır: `appdyno mcp --toolsets core,network,perf`. Verilmezse her aracı listeler. Hiçbir grubun adı olmayan bir sözcük reddedilir ve sunucu başlamaz. Boyutlar, istemciye gönderilen listenin karakter sayısıdır; listenin tümü 29.460 karakterdir.
+Bir istemci her oturumda araç listesinin tümünü okur. `--toolsets` ile ya da ortamında `APPDYNO_TOOLSETS` ile başlatılan bir sunucu, yalnızca adı verilen grupları listeler; gruplar virgülle ayrılır: `appdyno mcp --toolsets core,network,perf`. Verilmezse her aracı listeler. Hiçbir grubun adı olmayan bir sözcük reddedilir ve sunucu başlamaz. Boyutlar, istemciye gönderilen listenin karakter sayısıdır; listenin tümü 29.497 karakterdir.
 
 | grup       | araçlar                                                                                                                                                                                         | boyut  |
 | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
-| `core`     | `list_devices`, `use_device`, `read_screen`, `take_screenshot`, `check_element`, `tap_screen`, `swipe_screen`, `type_text`, `press_key`, `run_steps`, `answer_alert`, `launch_app`, `open_link` | 10.689 |
+| `core`     | `list_devices`, `use_device`, `read_screen`, `take_screenshot`, `check_element`, `tap_screen`, `swipe_screen`, `type_text`, `press_key`, `run_steps`, `answer_alert`, `launch_app`, `open_link` | 10.726 |
 | `device`   | `manage_simulator`, `set_device`, `ask_person`, `show_mirror`                                                                                                                                   | 4.021  |
 | `apps`     | `manage_app`, `transfer_files`, `send_push`, `inspect_app`                                                                                                                                      | 3.887  |
 | `evidence` | `read_logs`, `check_screen`, `record_session`, `run_flow`                                                                                                                                       | 4.568  |
@@ -317,7 +317,7 @@ Bir simulator'da `views` ile `read_screen`, uygulamanın görünümlerini, `prob
 
 Okumaların aldığı uygulamaya, probe'un tutulduğu her uygulamaya ve öndeki uygulamaya aynı anda sorar ve ekrandakinin görünümlerini verir: her görünümün sınıfı, çözülmüş bir Swift adıyla, dokunma birimlerinde yeri, erişilebilirlik kimliği ve etiketi, metni (bir etiketin, bir alanın, bir düğmenin başlığı; asla bir güvenli alanınki ya da onun içindeki herhangi bir şeyinki değil), ne kadar saydam olduğu ve değiştiği yerde görünüm denetleyicisi, başlarında ekranın çoğunu çizen çatının adıyla, SwiftUI UIKit'ten ayrılarak. SwiftUI kendi metnini ve şekillerini kendisi çizer, bu yüzden bir SwiftUI ekranının az görünümü ve daha az sözcüğü olur: barındıran görünümleri, üzerine kurulduğu UIKit görünümleri, bir alan, bir liste ya da bir gezinme çubuğu gibi, ve uygulamanın UIKit olarak verdikleri.
 
-Probe'u olmayan bir uygulamanın okunması `UNSUPPORTED` ile reddedilir; uygulamanın paketinin ne tuttuğunu söyler (Flutter, `Flutter.framework` ile; React Native, Hermes ya da `main.jsbundle` ile) ve ipucunda `launch_app restart:true probe:true` vardır; ana iş parçacığı 2 s içinde yanıt vermemiş bir uygulama `TIMEOUT` ile, iOS'un askıya aldığı, başka birinin arkasındaki bir uygulama da `APP_NOT_RUNNING` ile reddedilir.
+Probe'u olmayan bir uygulamanın okunması `UNSUPPORTED` ile reddedilir; uygulamanın paketinin ne tuttuğunu söyler (Flutter, `Flutter.framework` ile; React Native, Hermes ya da `main.jsbundle` ile) ve ipucunda `launch_app restart:true probe:true` vardır, kendi widget'ları yine de gelen bir Flutter debug build'i dışında, aşağıdaki gibi; ana iş parçacığı 2 s içinde yanıt vermemiş bir uygulama `TIMEOUT` ile, iOS'un askıya aldığı, başka birinin arkasındaki bir uygulama da `APP_NOT_RUNNING` ile reddedilir.
 
 Bir iPhone 17 simulator'ında, iOS 26.5, bir okuma fixture'ın ekranlarında 2 ile 26 ms, 273 görünüme kadar olan uygulamalarda 2 ile 17 ms sürdü.
 
@@ -330,6 +330,20 @@ Android'de satırlar görünümün layout parametreleridir; debuggable bir build
 Komut satırından tutulan bir probe, `set_device restore`'a ya da o simulator'da probe tutan bir sunucu bitene dek kalır; sunucunun sonu hepsini bırakır. `restore` ve oturumun sonu, hâlâ süren bir yakalamanın ağ probe'unu tutulu bırakır ve bunu söyler: onu `capture_network` `stop` bırakır.
 
 Görünümler uygulamanın kendisinindir: önlerinde bir sistem uyarısı olduğunda yanıt bunu son satırında ve `warnings` içinde, uyarının sözleri ve düğmeleriyle söyler. Bir iPhone görünüm vermez: orada `views` ve `launch_app` `probe` reddedilir.
+
+### Bir Flutter uygulamasının widget'ları
+
+Bir Flutter debug build'inde `views` ile `read_screen`, native view'ların ardından uygulamanın kendi widget'larını ekler; Android'de ve bir simulator'da, uygulamanın Dart VM service'inden, hiçbir Flutter aracı çalışmadan, simulator'da da görünüm probe'u olmadan okur: yanıt o zaman native view'ları okumanın probe'un işi olduğunu söyler. Her widget, inspector'ın summary tree'sindeki, DevTools'un gösterdiği ağaçtaki gibi bir satırdır: türü, onu yapan uygulama kodunun dosyası ve satırı, bir metin widget'ının sözcükleri ve ekranda bu sözcükleri gösteren öğenin ref'i, bunu tam olarak bir öğe gösteriyorsa. Tek çocuğu olan ve sözcüğü olmayan bir widget ona `>` ile bağlanır. Ağaç uygulamanın kurduğudur: başka bir sayfanın altındaki bir sayfa ağaçta kalır, onun widget'ları da hiçbir öğe adlandırmaz. `raw: true` her birini veri olarak da verir, `widgets` içinde, öğesinin rect'iyle. API 37'lik bir emulator'da fixture'ın ekranı:
+
+```
+Flutter widgets the app made, as built, a covered page's too (type file:line "text" @ref of the element that shows it):
+FixtureApp main.dart:13 > MaterialApp main.dart:20 > HomePage main.dart:20 > Scaffold main.dart:57
+ Column main.dart:59
+  Wrap main.dart:68
+   ElevatedButton main.dart:71 > Text main.dart:73 "Send" @xzbf
+```
+
+Service'in adresi, uygulamanın başlarken log'a yazdığı satırdır, `The Dart VM service is listening on …`; logcat'ten ya da simulator'ın log'undan okunur, Android'de portu çağrı için `adb` ile yönlendirilir ve ardından geri alınır. Dolan bir log'dan gitmiş bir satırı `launch_app restart:true` yeniden yazdırır. Bir release build'in VM service'i yoktur: yanıt bunu oturumda bir kez söyler, görünümler ve ekran da eskisi gibi okunur. Bir profile build'in VM service'i vardır, widget inspector'ı yoktur. Dosya ve satır için widget'larının nerede yapıldığını kaydeden bir build gerekir, `flutter run`'ın ve `flutter build apk --debug`'ın kurduğu gibi; `flutter build ios --debug` kaydetmez, yanıt da bunu söyler. İlk okuma uygulamanın inspector'ına hangi paketin uygulamanınki olduğunu söyler, `runApp`'e verilen widget'ın yapıldığı paketi, DevTools'un yaptığı gibi; uygulama da bunu kapanana dek tutar. `flutter run` service'i tutarken okumalar araçla yan yana ona gider. O emulator'da, Flutter 3.50.1 ile, fixture'ın 54 widget'ı 498 karakterlik native view'larına 1.715 karakter ekledi, üç okumada da aynı. `views` olmadan bir okuma değişmez, bir Flutter uygulaması için de başka her uygulama için de.
 
 ### Ekran görüntüleri
 

@@ -30,7 +30,7 @@ const NO_PROBE = /runs without the view probe|view probe in this app is an earli
 
 /**
  * A window's Views pane: the app's native views as `read_screen` `views` reads them, the call an agent makes, with a
- * picture of the screen to draw them from; and one view's constraints as the same call with a selector reads them, so a
+ * picture of the screen to draw them from, and a Flutter app's own widgets as the same call gives them; and one view's constraints as the same call with a selector reads them, so a
  * person sees the lines an agent is given. The picture is a file of this user's alone, written again at each read.
  */
 export function windowViews(
@@ -78,6 +78,8 @@ export function windowViews(
     tell({
       ok: true,
       views,
+      // a Flutter app's own widgets, which the same read gives from its Dart VM service
+      ...(Array.isArray(data?.widgets) && { widgets: data.widgets }),
       platform: device.platform,
       ...(typeof data?.framework === 'string' && { framework: data.framework }),
       ...(file && { picture: file }),

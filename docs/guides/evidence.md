@@ -104,10 +104,10 @@ selector, waiting at most 3 s for the page, and says when it left it unread. An 
 
 ## Flutter
 
-A Flutter app's semantics are in the accessibility tree, so `read_screen`, selectors and taps work on it. The richer tree of the Dart VM
-service is not built yet: this tool ships only what it has tested, and there is no Flutter test app to test it against.
-It would go as `inspect_app` does for a web view: find the `Observatory` or `Dart VM service` line in the log of a debug build, forward its
-port, and call `ext.flutter.inspector.getRootWidgetSummaryTree` over its WebSocket.
+A Flutter app's semantics are in the accessibility tree, so `read_screen`, selectors and taps work on it, a release build's as well. A
+debug build's own widgets come with `read_screen` `views`, from its Dart VM service, each with the file and line that made it and the
+element that shows its words, on Android and on a simulator, with no Flutter tool running: see
+[A Flutter app's widgets](../reference/tools.md#a-flutter-apps-widgets).
 
 ## React Native
 

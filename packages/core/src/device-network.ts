@@ -1,3 +1,5 @@
+import type { DartVmReach } from './dart-vm.js';
+
 export type NetworkVia = 'proxy' | 'probe' | 'packets' | 'bytes' | 'trace';
 
 /** One way of seeing traffic on this device: what it sees, or why it cannot. */
@@ -184,9 +186,13 @@ export type NetworkSource = {
 
 export type WebPage = { id: string; title: string; url: string; app?: string; visible?: boolean };
 
-/** The web views of debuggable apps, as DevTools or the Safari inspector shows them. */
+/**
+ * What runs inside a debuggable app that this Mac can inspect: its web views, as DevTools or the Safari inspector shows
+ * them, and a Flutter debug or profile build's Dart VM service.
+ */
 export type WebInspector = {
   pages(app: string | undefined): Promise<WebPage[]>;
   /** Runs a script on the page, its value back; a thrown error is a refusal with its text. */
   evaluate(page: WebPage, script: string): Promise<unknown>;
+  readonly dartVm?: DartVmReach;
 };

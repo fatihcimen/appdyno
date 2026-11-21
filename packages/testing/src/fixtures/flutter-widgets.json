@@ -1,0 +1,1667 @@
+{
+  "addPubRootDirectories": { "id": "", "jsonrpc": "2.0", "result": { "result": null } },
+  "disposeGroup": { "id": "", "jsonrpc": "2.0", "result": { "result": null } },
+  "getChildrenSummaryTree": {
+    "id": "",
+    "jsonrpc": "2.0",
+    "result": {
+      "result": [
+        {
+          "allowWrap": false,
+          "createdByLocalProject": true,
+          "creationLocation": {
+            "column": 29,
+            "file": "file:///Users/dev/shop/lib/main.dart",
+            "line": 13,
+            "name": "FixtureApp"
+          },
+          "description": "FixtureApp",
+          "hasChildren": true,
+          "locationId": 13,
+          "stateful": false,
+          "style": "dense",
+          "summaryTree": true,
+          "type": "_ElementDiagnosticableTreeNode",
+          "valueId": "inspector-13",
+          "widgetRuntimeType": "FixtureApp"
+        }
+      ]
+    }
+  },
+  "getPubRootDirectories": { "id": "", "jsonrpc": "2.0", "result": { "result": [] } },
+  "getRootWidget": {
+    "id": "",
+    "jsonrpc": "2.0",
+    "result": {
+      "result": {
+        "allowWrap": false,
+        "children": [
+          {
+            "allowWrap": false,
+            "children": [
+              {
+                "allowWrap": false,
+                "children": [
+                  {
+                    "allowWrap": false,
+                    "children": [
+                      {
+                        "allowWrap": false,
+                        "children": [
+                          {
+                            "allowWrap": false,
+                            "children": [
+                              {
+                                "allowWrap": false,
+                                "children": [
+                                  {
+                                    "allowWrap": false,
+                                    "children": [
+                                      {
+                                        "allowWrap": false,
+                                        "children": [
+                                          {
+                                            "allowWrap": false,
+                                            "children": [
+                                              {
+                                                "allowWrap": false,
+                                                "children": [
+                                                  {
+                                                    "allowWrap": false,
+                                                    "children": [
+                                                      {
+                                                        "allowWrap": false,
+                                                        "children": [
+                                                          {
+                                                            "allowWrap": false,
+                                                            "createdByLocalProject": true,
+                                                            "creationLocation": {
+                                                              "column": 29,
+                                                              "file": "file:///Users/dev/shop/lib/main.dart",
+                                                              "line": 13,
+                                                              "name": "FixtureApp"
+                                                            },
+                                                            "description": "FixtureApp",
+                                                            "hasChildren": true,
+                                                            "locationId": 13,
+                                                            "stateful": false,
+                                                            "style": "dense",
+                                                            "type": "_ElementDiagnosticableTreeNode",
+                                                            "valueId": "inspector-13",
+                                                            "widgetRuntimeType": "FixtureApp"
+                                                          }
+                                                        ],
+                                                        "creationLocation": {
+                                                          "column": 21,
+                                                          "file": "file:///Users/dev/flutter/packages/flutter/lib/src/widgets/focus_scope.dart",
+                                                          "line": 896,
+                                                          "name": "_FocusInheritedScope"
+                                                        },
+                                                        "description": "_FocusInheritedScope",
+                                                        "hasChildren": true,
+                                                        "locationId": 12,
+                                                        "stateful": false,
+                                                        "style": "dense",
+                                                        "type": "_ElementDiagnosticableTreeNode",
+                                                        "valueId": "inspector-12",
+                                                        "widgetRuntimeType": "_FocusInheritedScope"
+                                                      }
+                                                    ],
+                                                    "creationLocation": {
+                                                      "column": 29,
+                                                      "file": "file:///Users/dev/flutter/packages/flutter/lib/src/widgets/view.dart",
+                                                      "line": 286,
+                                                      "name": "_FocusScopeWithExternalFocusNode"
+                                                    },
+                                                    "description": "_FocusScopeWithExternalFocusNode",
+                                                    "hasChildren": true,
+                                                    "locationId": 11,
+                                                    "stateful": true,
+                                                    "style": "dense",
+                                                    "type": "_ElementDiagnosticableTreeNode",
+                                                    "valueId": "inspector-11",
+                                                    "widgetRuntimeType": "_FocusScopeWithExternalFocusNode"
+                                                  }
+                                                ],
+                                                "creationLocation": {
+                                                  "column": 12,
+                                                  "file": "file:///Users/dev/flutter/packages/flutter/lib/src/widgets/focus_scope.dart",
+                                                  "line": 736,
+                                                  "name": "_FocusInheritedScope"
+                                                },
+                                                "description": "_FocusInheritedScope",
+                                                "hasChildren": true,
+                                                "locationId": 10,
+                                                "stateful": false,
+                                                "style": "dense",
+                                                "type": "_ElementDiagnosticableTreeNode",
+                                                "valueId": "inspector-10",
+                                                "widgetRuntimeType": "_FocusInheritedScope"
+                                              }
+                                            ],
+                                            "creationLocation": {
+                                              "column": 12,
+                                              "file": "file:///Users/dev/flutter/packages/flutter/lib/src/widgets/focus_traversal.dart",
+                                              "line": 2321,
+                                              "name": "Focus"
+                                            },
+                                            "description": "Focus",
+                                            "hasChildren": true,
+                                            "locationId": 9,
+                                            "stateful": true,
+                                            "style": "dense",
+                                            "type": "_ElementDiagnosticableTreeNode",
+                                            "valueId": "inspector-9",
+                                            "widgetRuntimeType": "Focus"
+                                          }
+                                        ],
+                                        "creationLocation": {
+                                          "column": 16,
+                                          "file": "file:///Users/dev/flutter/packages/flutter/lib/src/widgets/view.dart",
+                                          "line": 277,
+                                          "name": "FocusTraversalGroup"
+                                        },
+                                        "description": "FocusTraversalGroup",
+                                        "hasChildren": true,
+                                        "locationId": 8,
+                                        "stateful": true,
+                                        "style": "dense",
+                                        "type": "_ElementDiagnosticableTreeNode",
+                                        "valueId": "inspector-8",
+                                        "widgetRuntimeType": "FocusTraversalGroup"
+                                      }
+                                    ],
+                                    "creationLocation": {
+                                      "column": 12,
+                                      "file": "file:///Users/dev/flutter/packages/flutter/lib/src/widgets/media_query.dart",
+                                      "line": 2499,
+                                      "name": "MediaQuery"
+                                    },
+                                    "description": "MediaQuery",
+                                    "hasChildren": true,
+                                    "locationId": 7,
+                                    "stateful": false,
+                                    "style": "dense",
+                                    "type": "_ElementDiagnosticableTreeNode",
+                                    "valueId": "inspector-7",
+                                    "widgetRuntimeType": "MediaQuery"
+                                  }
+                                ],
+                                "creationLocation": {
+                                  "column": 12,
+                                  "file": "file:///Users/dev/flutter/packages/flutter/lib/src/widgets/media_query.dart",
+                                  "line": 1501,
+                                  "name": "_MediaQueryFromView"
+                                },
+                                "description": "_MediaQueryFromView",
+                                "hasChildren": true,
+                                "locationId": 6,
+                                "stateful": true,
+                                "style": "dense",
+                                "type": "_ElementDiagnosticableTreeNode",
+                                "valueId": "inspector-6",
+                                "widgetRuntimeType": "_MediaQueryFromView"
+                              }
+                            ],
+                            "creationLocation": {
+                              "column": 18,
+                              "file": "file:///Users/dev/flutter/packages/flutter/lib/src/widgets/view.dart",
+                              "line": 386,
+                              "name": "_PipelineOwnerScope"
+                            },
+                            "description": "_PipelineOwnerScope",
+                            "hasChildren": true,
+                            "locationId": 5,
+                            "stateful": false,
+                            "style": "dense",
+                            "type": "_ElementDiagnosticableTreeNode",
+                            "valueId": "inspector-5",
+                            "widgetRuntimeType": "_PipelineOwnerScope"
+                          }
+                        ],
+                        "creationLocation": {
+                          "column": 16,
+                          "file": "file:///Users/dev/flutter/packages/flutter/lib/src/widgets/view.dart",
+                          "line": 384,
+                          "name": "_ViewScope"
+                        },
+                        "description": "_ViewScope",
+                        "hasChildren": true,
+                        "locationId": 4,
+                        "stateful": false,
+                        "style": "dense",
+                        "type": "_ElementDiagnosticableTreeNode",
+                        "valueId": "inspector-4",
+                        "widgetRuntimeType": "_ViewScope"
+                      }
+                    ],
+                    "creationLocation": {
+                      "column": 12,
+                      "file": "file:///Users/dev/flutter/packages/flutter/lib/src/widgets/view.dart",
+                      "line": 379,
+                      "name": "_RawViewInternal"
+                    },
+                    "description": "_RawViewInternal-[_DeprecatedRawViewKey FlutterView#3abef]",
+                    "hasChildren": true,
+                    "locationId": 3,
+                    "stateful": false,
+                    "style": "dense",
+                    "type": "_ElementDiagnosticableTreeNode",
+                    "valueId": "inspector-3",
+                    "widgetRuntimeType": "_RawViewInternal"
+                  }
+                ],
+                "creationLocation": {
+                  "column": 12,
+                  "file": "file:///Users/dev/flutter/packages/flutter/lib/src/widgets/view.dart",
+                  "line": 271,
+                  "name": "RawView"
+                },
+                "description": "RawView",
+                "hasChildren": true,
+                "locationId": 2,
+                "stateful": false,
+                "style": "dense",
+                "type": "_ElementDiagnosticableTreeNode",
+                "valueId": "inspector-2",
+                "widgetRuntimeType": "RawView"
+              }
+            ],
+            "creationLocation": {
+              "column": 12,
+              "file": "file:///Users/dev/flutter/packages/flutter/lib/src/widgets/binding.dart",
+              "line": 1658,
+              "name": "View"
+            },
+            "description": "View",
+            "hasChildren": true,
+            "locationId": 1,
+            "stateful": true,
+            "style": "dense",
+            "type": "_ElementDiagnosticableTreeNode",
+            "valueId": "inspector-1",
+            "widgetRuntimeType": "View"
+          }
+        ],
+        "creationLocation": {
+          "column": 24,
+          "file": "file:///Users/dev/flutter/packages/flutter/lib/src/widgets/binding.dart",
+          "line": 1687,
+          "name": "RootWidget"
+        },
+        "description": "[root]",
+        "hasChildren": true,
+        "locationId": 0,
+        "stateful": false,
+        "style": "dense",
+        "type": "_ElementDiagnosticableTreeNode",
+        "valueId": "inspector-0",
+        "widgetRuntimeType": "RootWidget"
+      }
+    }
+  },
+  "getRootWidgetTree": {
+    "id": "",
+    "jsonrpc": "2.0",
+    "result": {
+      "result": {
+        "allowWrap": false,
+        "children": [
+          {
+            "allowWrap": false,
+            "children": [
+              {
+                "allowWrap": false,
+                "children": [
+                  {
+                    "allowWrap": false,
+                    "children": [
+                      {
+                        "allowWrap": false,
+                        "children": [
+                          {
+                            "allowWrap": false,
+                            "children": [
+                              {
+                                "allowWrap": false,
+                                "children": [
+                                  {
+                                    "allowWrap": false,
+                                    "children": [],
+                                    "createdByLocalProject": true,
+                                    "creationLocation": {
+                                      "column": 22,
+                                      "file": "file:///Users/dev/shop/lib/main.dart",
+                                      "line": 63,
+                                      "name": "TextField"
+                                    },
+                                    "description": "TextField",
+                                    "hasChildren": true,
+                                    "locationId": 19,
+                                    "stateful": true,
+                                    "style": "dense",
+                                    "summaryTree": true,
+                                    "type": "_ElementDiagnosticableTreeNode",
+                                    "valueId": "inspector-19",
+                                    "widgetRuntimeType": "TextField"
+                                  }
+                                ],
+                                "createdByLocalProject": true,
+                                "creationLocation": {
+                                  "column": 13,
+                                  "file": "file:///Users/dev/shop/lib/main.dart",
+                                  "line": 61,
+                                  "name": "Padding"
+                                },
+                                "description": "Padding",
+                                "hasChildren": true,
+                                "locationId": 18,
+                                "stateful": false,
+                                "style": "dense",
+                                "summaryTree": true,
+                                "type": "_ElementDiagnosticableTreeNode",
+                                "valueId": "inspector-18",
+                                "widgetRuntimeType": "Padding"
+                              },
+                              {
+                                "allowWrap": false,
+                                "children": [
+                                  {
+                                    "allowWrap": false,
+                                    "children": [
+                                      {
+                                        "allowWrap": false,
+                                        "children": [],
+                                        "createdByLocalProject": true,
+                                        "creationLocation": {
+                                          "column": 32,
+                                          "file": "file:///Users/dev/shop/lib/main.dart",
+                                          "line": 73,
+                                          "name": "Text"
+                                        },
+                                        "description": "Text",
+                                        "hasChildren": true,
+                                        "locationId": 22,
+                                        "stateful": false,
+                                        "style": "dense",
+                                        "summaryTree": true,
+                                        "textPreview": "Send",
+                                        "type": "_ElementDiagnosticableTreeNode",
+                                        "valueId": "inspector-22",
+                                        "widgetRuntimeType": "Text"
+                                      }
+                                    ],
+                                    "createdByLocalProject": true,
+                                    "creationLocation": {
+                                      "column": 17,
+                                      "file": "file:///Users/dev/shop/lib/main.dart",
+                                      "line": 71,
+                                      "name": "ElevatedButton"
+                                    },
+                                    "description": "ElevatedButton",
+                                    "hasChildren": true,
+                                    "locationId": 21,
+                                    "stateful": true,
+                                    "style": "dense",
+                                    "summaryTree": true,
+                                    "type": "_ElementDiagnosticableTreeNode",
+                                    "valueId": "inspector-21",
+                                    "widgetRuntimeType": "ElevatedButton"
+                                  },
+                                  {
+                                    "allowWrap": false,
+                                    "children": [
+                                      {
+                                        "allowWrap": false,
+                                        "children": [],
+                                        "createdByLocalProject": true,
+                                        "creationLocation": {
+                                          "column": 64,
+                                          "file": "file:///Users/dev/shop/lib/main.dart",
+                                          "line": 75,
+                                          "name": "Text"
+                                        },
+                                        "description": "Text",
+                                        "hasChildren": true,
+                                        "locationId": 24,
+                                        "stateful": false,
+                                        "style": "dense",
+                                        "summaryTree": true,
+                                        "textPreview": "Fetch",
+                                        "type": "_ElementDiagnosticableTreeNode",
+                                        "valueId": "inspector-24",
+                                        "widgetRuntimeType": "Text"
+                                      }
+                                    ],
+                                    "createdByLocalProject": true,
+                                    "creationLocation": {
+                                      "column": 17,
+                                      "file": "file:///Users/dev/shop/lib/main.dart",
+                                      "line": 75,
+                                      "name": "ElevatedButton"
+                                    },
+                                    "description": "ElevatedButton",
+                                    "hasChildren": true,
+                                    "locationId": 23,
+                                    "stateful": true,
+                                    "style": "dense",
+                                    "summaryTree": true,
+                                    "type": "_ElementDiagnosticableTreeNode",
+                                    "valueId": "inspector-23",
+                                    "widgetRuntimeType": "ElevatedButton"
+                                  },
+                                  {
+                                    "allowWrap": false,
+                                    "children": [],
+                                    "createdByLocalProject": true,
+                                    "creationLocation": {
+                                      "column": 17,
+                                      "file": "file:///Users/dev/shop/lib/main.dart",
+                                      "line": 76,
+                                      "name": "Switch"
+                                    },
+                                    "description": "Switch",
+                                    "hasChildren": true,
+                                    "locationId": 25,
+                                    "stateful": false,
+                                    "style": "dense",
+                                    "summaryTree": true,
+                                    "type": "_ElementDiagnosticableTreeNode",
+                                    "valueId": "inspector-25",
+                                    "widgetRuntimeType": "Switch"
+                                  },
+                                  {
+                                    "allowWrap": false,
+                                    "children": [
+                                      {
+                                        "allowWrap": false,
+                                        "children": [],
+                                        "createdByLocalProject": true,
+                                        "creationLocation": {
+                                          "column": 32,
+                                          "file": "file:///Users/dev/shop/lib/main.dart",
+                                          "line": 81,
+                                          "name": "Text"
+                                        },
+                                        "description": "Text",
+                                        "hasChildren": true,
+                                        "locationId": 27,
+                                        "stateful": false,
+                                        "style": "dense",
+                                        "summaryTree": true,
+                                        "textPreview": "Next",
+                                        "type": "_ElementDiagnosticableTreeNode",
+                                        "valueId": "inspector-27",
+                                        "widgetRuntimeType": "Text"
+                                      }
+                                    ],
+                                    "createdByLocalProject": true,
+                                    "creationLocation": {
+                                      "column": 17,
+                                      "file": "file:///Users/dev/shop/lib/main.dart",
+                                      "line": 77,
+                                      "name": "TextButton"
+                                    },
+                                    "description": "TextButton",
+                                    "hasChildren": true,
+                                    "locationId": 26,
+                                    "stateful": true,
+                                    "style": "dense",
+                                    "summaryTree": true,
+                                    "type": "_ElementDiagnosticableTreeNode",
+                                    "valueId": "inspector-26",
+                                    "widgetRuntimeType": "TextButton"
+                                  },
+                                  {
+                                    "allowWrap": false,
+                                    "children": [
+                                      {
+                                        "allowWrap": false,
+                                        "children": [],
+                                        "createdByLocalProject": true,
+                                        "creationLocation": {
+                                          "column": 32,
+                                          "file": "file:///Users/dev/shop/lib/main.dart",
+                                          "line": 94,
+                                          "name": "Text"
+                                        },
+                                        "description": "Text",
+                                        "hasChildren": true,
+                                        "locationId": 29,
+                                        "stateful": false,
+                                        "style": "dense",
+                                        "summaryTree": true,
+                                        "textPreview": "Isolate",
+                                        "type": "_ElementDiagnosticableTreeNode",
+                                        "valueId": "inspector-29",
+                                        "widgetRuntimeType": "Text"
+                                      }
+                                    ],
+                                    "createdByLocalProject": true,
+                                    "creationLocation": {
+                                      "column": 17,
+                                      "file": "file:///Users/dev/shop/lib/main.dart",
+                                      "line": 83,
+                                      "name": "TextButton"
+                                    },
+                                    "description": "TextButton",
+                                    "hasChildren": true,
+                                    "locationId": 28,
+                                    "stateful": true,
+                                    "style": "dense",
+                                    "summaryTree": true,
+                                    "type": "_ElementDiagnosticableTreeNode",
+                                    "valueId": "inspector-28",
+                                    "widgetRuntimeType": "TextButton"
+                                  }
+                                ],
+                                "createdByLocalProject": true,
+                                "creationLocation": {
+                                  "column": 13,
+                                  "file": "file:///Users/dev/shop/lib/main.dart",
+                                  "line": 68,
+                                  "name": "Wrap"
+                                },
+                                "description": "Wrap",
+                                "hasChildren": true,
+                                "locationId": 20,
+                                "stateful": false,
+                                "style": "dense",
+                                "summaryTree": true,
+                                "type": "_ElementDiagnosticableTreeNode",
+                                "valueId": "inspector-20",
+                                "widgetRuntimeType": "Wrap"
+                              },
+                              {
+                                "allowWrap": false,
+                                "children": [],
+                                "createdByLocalProject": true,
+                                "creationLocation": {
+                                  "column": 13,
+                                  "file": "file:///Users/dev/shop/lib/main.dart",
+                                  "line": 98,
+                                  "name": "Text"
+                                },
+                                "description": "Text",
+                                "hasChildren": true,
+                                "locationId": 30,
+                                "stateful": false,
+                                "style": "dense",
+                                "summaryTree": true,
+                                "textPreview": "No greeting yet",
+                                "type": "_ElementDiagnosticableTreeNode",
+                                "valueId": "inspector-30",
+                                "widgetRuntimeType": "Text"
+                              },
+                              {
+                                "allowWrap": false,
+                                "children": [],
+                                "createdByLocalProject": true,
+                                "creationLocation": {
+                                  "column": 13,
+                                  "file": "file:///Users/dev/shop/lib/main.dart",
+                                  "line": 99,
+                                  "name": "Text"
+                                },
+                                "description": "Text",
+                                "hasChildren": true,
+                                "locationId": 31,
+                                "stateful": false,
+                                "style": "dense",
+                                "summaryTree": true,
+                                "textPreview": "Nothing fetched",
+                                "type": "_ElementDiagnosticableTreeNode",
+                                "valueId": "inspector-31",
+                                "widgetRuntimeType": "Text"
+                              },
+                              {
+                                "allowWrap": false,
+                                "children": [
+                                  {
+                                    "allowWrap": false,
+                                    "children": [
+                                      {
+                                        "allowWrap": false,
+                                        "children": [],
+                                        "createdByLocalProject": true,
+                                        "creationLocation": {
+                                          "column": 41,
+                                          "file": "file:///Users/dev/shop/lib/main.dart",
+                                          "line": 133,
+                                          "name": "AndroidView"
+                                        },
+                                        "description": "AndroidView",
+                                        "hasChildren": true,
+                                        "locationId": 34,
+                                        "stateful": true,
+                                        "style": "dense",
+                                        "summaryTree": true,
+                                        "type": "_ElementDiagnosticableTreeNode",
+                                        "valueId": "inspector-34",
+                                        "widgetRuntimeType": "AndroidView"
+                                      }
+                                    ],
+                                    "createdByLocalProject": true,
+                                    "creationLocation": {
+                                      "column": 48,
+                                      "file": "file:///Users/dev/shop/lib/main.dart",
+                                      "line": 100,
+                                      "name": "NativePanel"
+                                    },
+                                    "description": "NativePanel",
+                                    "hasChildren": true,
+                                    "locationId": 33,
+                                    "stateful": false,
+                                    "style": "dense",
+                                    "summaryTree": true,
+                                    "type": "_ElementDiagnosticableTreeNode",
+                                    "valueId": "inspector-33",
+                                    "widgetRuntimeType": "NativePanel"
+                                  }
+                                ],
+                                "createdByLocalProject": true,
+                                "creationLocation": {
+                                  "column": 19,
+                                  "file": "file:///Users/dev/shop/lib/main.dart",
+                                  "line": 100,
+                                  "name": "SizedBox"
+                                },
+                                "description": "SizedBox",
+                                "hasChildren": true,
+                                "locationId": 32,
+                                "stateful": false,
+                                "style": "dense",
+                                "summaryTree": true,
+                                "type": "_ElementDiagnosticableTreeNode",
+                                "valueId": "inspector-32",
+                                "widgetRuntimeType": "SizedBox"
+                              },
+                              {
+                                "allowWrap": false,
+                                "children": [
+                                  {
+                                    "allowWrap": false,
+                                    "children": [
+                                      {
+                                        "allowWrap": false,
+                                        "children": [
+                                          {
+                                            "allowWrap": false,
+                                            "children": [],
+                                            "createdByLocalProject": true,
+                                            "creationLocation": {
+                                              "column": 62,
+                                              "file": "file:///Users/dev/shop/lib/main.dart",
+                                              "line": 104,
+                                              "name": "Text"
+                                            },
+                                            "description": "Text",
+                                            "hasChildren": true,
+                                            "locationId": 38,
+                                            "stateful": false,
+                                            "style": "dense",
+                                            "summaryTree": true,
+                                            "textPreview": "Item 0",
+                                            "type": "_ElementDiagnosticableTreeNode",
+                                            "valueId": "inspector-38",
+                                            "widgetRuntimeType": "Text"
+                                          }
+                                        ],
+                                        "createdByLocalProject": true,
+                                        "creationLocation": {
+                                          "column": 46,
+                                          "file": "file:///Users/dev/shop/lib/main.dart",
+                                          "line": 104,
+                                          "name": "ListTile"
+                                        },
+                                        "description": "ListTile",
+                                        "hasChildren": true,
+                                        "locationId": 37,
+                                        "stateful": false,
+                                        "style": "dense",
+                                        "summaryTree": true,
+                                        "type": "_ElementDiagnosticableTreeNode",
+                                        "valueId": "inspector-37",
+                                        "widgetRuntimeType": "ListTile"
+                                      },
+                                      {
+                                        "allowWrap": false,
+                                        "children": [
+                                          {
+                                            "allowWrap": false,
+                                            "children": [],
+                                            "createdByLocalProject": true,
+                                            "creationLocation": {
+                                              "column": 62,
+                                              "file": "file:///Users/dev/shop/lib/main.dart",
+                                              "line": 104,
+                                              "name": "Text"
+                                            },
+                                            "description": "Text",
+                                            "hasChildren": true,
+                                            "locationId": 38,
+                                            "stateful": false,
+                                            "style": "dense",
+                                            "summaryTree": true,
+                                            "textPreview": "Item 1",
+                                            "type": "_ElementDiagnosticableTreeNode",
+                                            "valueId": "inspector-40",
+                                            "widgetRuntimeType": "Text"
+                                          }
+                                        ],
+                                        "createdByLocalProject": true,
+                                        "creationLocation": {
+                                          "column": 46,
+                                          "file": "file:///Users/dev/shop/lib/main.dart",
+                                          "line": 104,
+                                          "name": "ListTile"
+                                        },
+                                        "description": "ListTile",
+                                        "hasChildren": true,
+                                        "locationId": 37,
+                                        "stateful": false,
+                                        "style": "dense",
+                                        "summaryTree": true,
+                                        "type": "_ElementDiagnosticableTreeNode",
+                                        "valueId": "inspector-39",
+                                        "widgetRuntimeType": "ListTile"
+                                      },
+                                      {
+                                        "allowWrap": false,
+                                        "children": [
+                                          {
+                                            "allowWrap": false,
+                                            "children": [],
+                                            "createdByLocalProject": true,
+                                            "creationLocation": {
+                                              "column": 62,
+                                              "file": "file:///Users/dev/shop/lib/main.dart",
+                                              "line": 104,
+                                              "name": "Text"
+                                            },
+                                            "description": "Text",
+                                            "hasChildren": true,
+                                            "locationId": 38,
+                                            "stateful": false,
+                                            "style": "dense",
+                                            "summaryTree": true,
+                                            "textPreview": "Item 2",
+                                            "type": "_ElementDiagnosticableTreeNode",
+                                            "valueId": "inspector-42",
+                                            "widgetRuntimeType": "Text"
+                                          }
+                                        ],
+                                        "createdByLocalProject": true,
+                                        "creationLocation": {
+                                          "column": 46,
+                                          "file": "file:///Users/dev/shop/lib/main.dart",
+                                          "line": 104,
+                                          "name": "ListTile"
+                                        },
+                                        "description": "ListTile",
+                                        "hasChildren": true,
+                                        "locationId": 37,
+                                        "stateful": false,
+                                        "style": "dense",
+                                        "summaryTree": true,
+                                        "type": "_ElementDiagnosticableTreeNode",
+                                        "valueId": "inspector-41",
+                                        "widgetRuntimeType": "ListTile"
+                                      },
+                                      {
+                                        "allowWrap": false,
+                                        "children": [
+                                          {
+                                            "allowWrap": false,
+                                            "children": [],
+                                            "createdByLocalProject": true,
+                                            "creationLocation": {
+                                              "column": 62,
+                                              "file": "file:///Users/dev/shop/lib/main.dart",
+                                              "line": 104,
+                                              "name": "Text"
+                                            },
+                                            "description": "Text",
+                                            "hasChildren": true,
+                                            "locationId": 38,
+                                            "stateful": false,
+                                            "style": "dense",
+                                            "summaryTree": true,
+                                            "textPreview": "Item 3",
+                                            "type": "_ElementDiagnosticableTreeNode",
+                                            "valueId": "inspector-44",
+                                            "widgetRuntimeType": "Text"
+                                          }
+                                        ],
+                                        "createdByLocalProject": true,
+                                        "creationLocation": {
+                                          "column": 46,
+                                          "file": "file:///Users/dev/shop/lib/main.dart",
+                                          "line": 104,
+                                          "name": "ListTile"
+                                        },
+                                        "description": "ListTile",
+                                        "hasChildren": true,
+                                        "locationId": 37,
+                                        "stateful": false,
+                                        "style": "dense",
+                                        "summaryTree": true,
+                                        "type": "_ElementDiagnosticableTreeNode",
+                                        "valueId": "inspector-43",
+                                        "widgetRuntimeType": "ListTile"
+                                      },
+                                      {
+                                        "allowWrap": false,
+                                        "children": [
+                                          {
+                                            "allowWrap": false,
+                                            "children": [],
+                                            "createdByLocalProject": true,
+                                            "creationLocation": {
+                                              "column": 62,
+                                              "file": "file:///Users/dev/shop/lib/main.dart",
+                                              "line": 104,
+                                              "name": "Text"
+                                            },
+                                            "description": "Text",
+                                            "hasChildren": true,
+                                            "locationId": 38,
+                                            "stateful": false,
+                                            "style": "dense",
+                                            "summaryTree": true,
+                                            "textPreview": "Item 4",
+                                            "type": "_ElementDiagnosticableTreeNode",
+                                            "valueId": "inspector-46",
+                                            "widgetRuntimeType": "Text"
+                                          }
+                                        ],
+                                        "createdByLocalProject": true,
+                                        "creationLocation": {
+                                          "column": 46,
+                                          "file": "file:///Users/dev/shop/lib/main.dart",
+                                          "line": 104,
+                                          "name": "ListTile"
+                                        },
+                                        "description": "ListTile",
+                                        "hasChildren": true,
+                                        "locationId": 37,
+                                        "stateful": false,
+                                        "style": "dense",
+                                        "summaryTree": true,
+                                        "type": "_ElementDiagnosticableTreeNode",
+                                        "valueId": "inspector-45",
+                                        "widgetRuntimeType": "ListTile"
+                                      },
+                                      {
+                                        "allowWrap": false,
+                                        "children": [
+                                          {
+                                            "allowWrap": false,
+                                            "children": [],
+                                            "createdByLocalProject": true,
+                                            "creationLocation": {
+                                              "column": 62,
+                                              "file": "file:///Users/dev/shop/lib/main.dart",
+                                              "line": 104,
+                                              "name": "Text"
+                                            },
+                                            "description": "Text",
+                                            "hasChildren": true,
+                                            "locationId": 38,
+                                            "stateful": false,
+                                            "style": "dense",
+                                            "summaryTree": true,
+                                            "textPreview": "Item 5",
+                                            "type": "_ElementDiagnosticableTreeNode",
+                                            "valueId": "inspector-48",
+                                            "widgetRuntimeType": "Text"
+                                          }
+                                        ],
+                                        "createdByLocalProject": true,
+                                        "creationLocation": {
+                                          "column": 46,
+                                          "file": "file:///Users/dev/shop/lib/main.dart",
+                                          "line": 104,
+                                          "name": "ListTile"
+                                        },
+                                        "description": "ListTile",
+                                        "hasChildren": true,
+                                        "locationId": 37,
+                                        "stateful": false,
+                                        "style": "dense",
+                                        "summaryTree": true,
+                                        "type": "_ElementDiagnosticableTreeNode",
+                                        "valueId": "inspector-47",
+                                        "widgetRuntimeType": "ListTile"
+                                      },
+                                      {
+                                        "allowWrap": false,
+                                        "children": [
+                                          {
+                                            "allowWrap": false,
+                                            "children": [],
+                                            "createdByLocalProject": true,
+                                            "creationLocation": {
+                                              "column": 62,
+                                              "file": "file:///Users/dev/shop/lib/main.dart",
+                                              "line": 104,
+                                              "name": "Text"
+                                            },
+                                            "description": "Text",
+                                            "hasChildren": true,
+                                            "locationId": 38,
+                                            "stateful": false,
+                                            "style": "dense",
+                                            "summaryTree": true,
+                                            "textPreview": "Item 6",
+                                            "type": "_ElementDiagnosticableTreeNode",
+                                            "valueId": "inspector-50",
+                                            "widgetRuntimeType": "Text"
+                                          }
+                                        ],
+                                        "createdByLocalProject": true,
+                                        "creationLocation": {
+                                          "column": 46,
+                                          "file": "file:///Users/dev/shop/lib/main.dart",
+                                          "line": 104,
+                                          "name": "ListTile"
+                                        },
+                                        "description": "ListTile",
+                                        "hasChildren": true,
+                                        "locationId": 37,
+                                        "stateful": false,
+                                        "style": "dense",
+                                        "summaryTree": true,
+                                        "type": "_ElementDiagnosticableTreeNode",
+                                        "valueId": "inspector-49",
+                                        "widgetRuntimeType": "ListTile"
+                                      },
+                                      {
+                                        "allowWrap": false,
+                                        "children": [
+                                          {
+                                            "allowWrap": false,
+                                            "children": [],
+                                            "createdByLocalProject": true,
+                                            "creationLocation": {
+                                              "column": 62,
+                                              "file": "file:///Users/dev/shop/lib/main.dart",
+                                              "line": 104,
+                                              "name": "Text"
+                                            },
+                                            "description": "Text",
+                                            "hasChildren": true,
+                                            "locationId": 38,
+                                            "stateful": false,
+                                            "style": "dense",
+                                            "summaryTree": true,
+                                            "textPreview": "Item 7",
+                                            "type": "_ElementDiagnosticableTreeNode",
+                                            "valueId": "inspector-52",
+                                            "widgetRuntimeType": "Text"
+                                          }
+                                        ],
+                                        "createdByLocalProject": true,
+                                        "creationLocation": {
+                                          "column": 46,
+                                          "file": "file:///Users/dev/shop/lib/main.dart",
+                                          "line": 104,
+                                          "name": "ListTile"
+                                        },
+                                        "description": "ListTile",
+                                        "hasChildren": true,
+                                        "locationId": 37,
+                                        "stateful": false,
+                                        "style": "dense",
+                                        "summaryTree": true,
+                                        "type": "_ElementDiagnosticableTreeNode",
+                                        "valueId": "inspector-51",
+                                        "widgetRuntimeType": "ListTile"
+                                      },
+                                      {
+                                        "allowWrap": false,
+                                        "children": [
+                                          {
+                                            "allowWrap": false,
+                                            "children": [],
+                                            "createdByLocalProject": true,
+                                            "creationLocation": {
+                                              "column": 62,
+                                              "file": "file:///Users/dev/shop/lib/main.dart",
+                                              "line": 104,
+                                              "name": "Text"
+                                            },
+                                            "description": "Text",
+                                            "hasChildren": true,
+                                            "locationId": 38,
+                                            "stateful": false,
+                                            "style": "dense",
+                                            "summaryTree": true,
+                                            "textPreview": "Item 8",
+                                            "type": "_ElementDiagnosticableTreeNode",
+                                            "valueId": "inspector-54",
+                                            "widgetRuntimeType": "Text"
+                                          }
+                                        ],
+                                        "createdByLocalProject": true,
+                                        "creationLocation": {
+                                          "column": 46,
+                                          "file": "file:///Users/dev/shop/lib/main.dart",
+                                          "line": 104,
+                                          "name": "ListTile"
+                                        },
+                                        "description": "ListTile",
+                                        "hasChildren": true,
+                                        "locationId": 37,
+                                        "stateful": false,
+                                        "style": "dense",
+                                        "summaryTree": true,
+                                        "type": "_ElementDiagnosticableTreeNode",
+                                        "valueId": "inspector-53",
+                                        "widgetRuntimeType": "ListTile"
+                                      },
+                                      {
+                                        "allowWrap": false,
+                                        "children": [
+                                          {
+                                            "allowWrap": false,
+                                            "children": [],
+                                            "createdByLocalProject": true,
+                                            "creationLocation": {
+                                              "column": 62,
+                                              "file": "file:///Users/dev/shop/lib/main.dart",
+                                              "line": 104,
+                                              "name": "Text"
+                                            },
+                                            "description": "Text",
+                                            "hasChildren": true,
+                                            "locationId": 38,
+                                            "stateful": false,
+                                            "style": "dense",
+                                            "summaryTree": true,
+                                            "textPreview": "Item 9",
+                                            "type": "_ElementDiagnosticableTreeNode",
+                                            "valueId": "inspector-56",
+                                            "widgetRuntimeType": "Text"
+                                          }
+                                        ],
+                                        "createdByLocalProject": true,
+                                        "creationLocation": {
+                                          "column": 46,
+                                          "file": "file:///Users/dev/shop/lib/main.dart",
+                                          "line": 104,
+                                          "name": "ListTile"
+                                        },
+                                        "description": "ListTile",
+                                        "hasChildren": true,
+                                        "locationId": 37,
+                                        "stateful": false,
+                                        "style": "dense",
+                                        "summaryTree": true,
+                                        "type": "_ElementDiagnosticableTreeNode",
+                                        "valueId": "inspector-55",
+                                        "widgetRuntimeType": "ListTile"
+                                      },
+                                      {
+                                        "allowWrap": false,
+                                        "children": [
+                                          {
+                                            "allowWrap": false,
+                                            "children": [],
+                                            "createdByLocalProject": true,
+                                            "creationLocation": {
+                                              "column": 62,
+                                              "file": "file:///Users/dev/shop/lib/main.dart",
+                                              "line": 104,
+                                              "name": "Text"
+                                            },
+                                            "description": "Text",
+                                            "hasChildren": true,
+                                            "locationId": 38,
+                                            "stateful": false,
+                                            "style": "dense",
+                                            "summaryTree": true,
+                                            "textPreview": "Item 10",
+                                            "type": "_ElementDiagnosticableTreeNode",
+                                            "valueId": "inspector-58",
+                                            "widgetRuntimeType": "Text"
+                                          }
+                                        ],
+                                        "createdByLocalProject": true,
+                                        "creationLocation": {
+                                          "column": 46,
+                                          "file": "file:///Users/dev/shop/lib/main.dart",
+                                          "line": 104,
+                                          "name": "ListTile"
+                                        },
+                                        "description": "ListTile",
+                                        "hasChildren": true,
+                                        "locationId": 37,
+                                        "stateful": false,
+                                        "style": "dense",
+                                        "summaryTree": true,
+                                        "type": "_ElementDiagnosticableTreeNode",
+                                        "valueId": "inspector-57",
+                                        "widgetRuntimeType": "ListTile"
+                                      },
+                                      {
+                                        "allowWrap": false,
+                                        "children": [
+                                          {
+                                            "allowWrap": false,
+                                            "children": [],
+                                            "createdByLocalProject": true,
+                                            "creationLocation": {
+                                              "column": 62,
+                                              "file": "file:///Users/dev/shop/lib/main.dart",
+                                              "line": 104,
+                                              "name": "Text"
+                                            },
+                                            "description": "Text",
+                                            "hasChildren": true,
+                                            "locationId": 38,
+                                            "stateful": false,
+                                            "style": "dense",
+                                            "summaryTree": true,
+                                            "textPreview": "Item 11",
+                                            "type": "_ElementDiagnosticableTreeNode",
+                                            "valueId": "inspector-60",
+                                            "widgetRuntimeType": "Text"
+                                          }
+                                        ],
+                                        "createdByLocalProject": true,
+                                        "creationLocation": {
+                                          "column": 46,
+                                          "file": "file:///Users/dev/shop/lib/main.dart",
+                                          "line": 104,
+                                          "name": "ListTile"
+                                        },
+                                        "description": "ListTile",
+                                        "hasChildren": true,
+                                        "locationId": 37,
+                                        "stateful": false,
+                                        "style": "dense",
+                                        "summaryTree": true,
+                                        "type": "_ElementDiagnosticableTreeNode",
+                                        "valueId": "inspector-59",
+                                        "widgetRuntimeType": "ListTile"
+                                      },
+                                      {
+                                        "allowWrap": false,
+                                        "children": [
+                                          {
+                                            "allowWrap": false,
+                                            "children": [],
+                                            "createdByLocalProject": true,
+                                            "creationLocation": {
+                                              "column": 62,
+                                              "file": "file:///Users/dev/shop/lib/main.dart",
+                                              "line": 104,
+                                              "name": "Text"
+                                            },
+                                            "description": "Text",
+                                            "hasChildren": true,
+                                            "locationId": 38,
+                                            "stateful": false,
+                                            "style": "dense",
+                                            "summaryTree": true,
+                                            "textPreview": "Item 12",
+                                            "type": "_ElementDiagnosticableTreeNode",
+                                            "valueId": "inspector-62",
+                                            "widgetRuntimeType": "Text"
+                                          }
+                                        ],
+                                        "createdByLocalProject": true,
+                                        "creationLocation": {
+                                          "column": 46,
+                                          "file": "file:///Users/dev/shop/lib/main.dart",
+                                          "line": 104,
+                                          "name": "ListTile"
+                                        },
+                                        "description": "ListTile",
+                                        "hasChildren": true,
+                                        "locationId": 37,
+                                        "stateful": false,
+                                        "style": "dense",
+                                        "summaryTree": true,
+                                        "type": "_ElementDiagnosticableTreeNode",
+                                        "valueId": "inspector-61",
+                                        "widgetRuntimeType": "ListTile"
+                                      },
+                                      {
+                                        "allowWrap": false,
+                                        "children": [
+                                          {
+                                            "allowWrap": false,
+                                            "children": [],
+                                            "createdByLocalProject": true,
+                                            "creationLocation": {
+                                              "column": 62,
+                                              "file": "file:///Users/dev/shop/lib/main.dart",
+                                              "line": 104,
+                                              "name": "Text"
+                                            },
+                                            "description": "Text",
+                                            "hasChildren": true,
+                                            "locationId": 38,
+                                            "stateful": false,
+                                            "style": "dense",
+                                            "summaryTree": true,
+                                            "textPreview": "Item 13",
+                                            "type": "_ElementDiagnosticableTreeNode",
+                                            "valueId": "inspector-64",
+                                            "widgetRuntimeType": "Text"
+                                          }
+                                        ],
+                                        "createdByLocalProject": true,
+                                        "creationLocation": {
+                                          "column": 46,
+                                          "file": "file:///Users/dev/shop/lib/main.dart",
+                                          "line": 104,
+                                          "name": "ListTile"
+                                        },
+                                        "description": "ListTile",
+                                        "hasChildren": true,
+                                        "locationId": 37,
+                                        "stateful": false,
+                                        "style": "dense",
+                                        "summaryTree": true,
+                                        "type": "_ElementDiagnosticableTreeNode",
+                                        "valueId": "inspector-63",
+                                        "widgetRuntimeType": "ListTile"
+                                      }
+                                    ],
+                                    "createdByLocalProject": true,
+                                    "creationLocation": {
+                                      "column": 31,
+                                      "file": "file:///Users/dev/shop/lib/main.dart",
+                                      "line": 102,
+                                      "name": "ListView"
+                                    },
+                                    "description": "ListView",
+                                    "hasChildren": true,
+                                    "locationId": 36,
+                                    "stateful": false,
+                                    "style": "dense",
+                                    "summaryTree": true,
+                                    "type": "_ElementDiagnosticableTreeNode",
+                                    "valueId": "inspector-36",
+                                    "widgetRuntimeType": "ListView"
+                                  }
+                                ],
+                                "createdByLocalProject": true,
+                                "creationLocation": {
+                                  "column": 13,
+                                  "file": "file:///Users/dev/shop/lib/main.dart",
+                                  "line": 101,
+                                  "name": "Expanded"
+                                },
+                                "description": "Expanded",
+                                "hasChildren": true,
+                                "locationId": 35,
+                                "stateful": false,
+                                "style": "dense",
+                                "summaryTree": true,
+                                "type": "_ElementDiagnosticableTreeNode",
+                                "valueId": "inspector-35",
+                                "widgetRuntimeType": "Expanded"
+                              }
+                            ],
+                            "createdByLocalProject": true,
+                            "creationLocation": {
+                              "column": 15,
+                              "file": "file:///Users/dev/shop/lib/main.dart",
+                              "line": 59,
+                              "name": "Column"
+                            },
+                            "description": "Column",
+                            "hasChildren": true,
+                            "locationId": 17,
+                            "stateful": false,
+                            "style": "dense",
+                            "summaryTree": true,
+                            "type": "_ElementDiagnosticableTreeNode",
+                            "valueId": "inspector-17",
+                            "widgetRuntimeType": "Column"
+                          },
+                          {
+                            "allowWrap": false,
+                            "children": [
+                              {
+                                "allowWrap": false,
+                                "children": [],
+                                "createdByLocalProject": true,
+                                "creationLocation": {
+                                  "column": 37,
+                                  "file": "file:///Users/dev/shop/lib/main.dart",
+                                  "line": 58,
+                                  "name": "Text"
+                                },
+                                "description": "Text",
+                                "hasChildren": true,
+                                "locationId": 40,
+                                "stateful": false,
+                                "style": "dense",
+                                "summaryTree": true,
+                                "textPreview": "Flutter fixture",
+                                "type": "_ElementDiagnosticableTreeNode",
+                                "valueId": "inspector-66",
+                                "widgetRuntimeType": "Text"
+                              }
+                            ],
+                            "createdByLocalProject": true,
+                            "creationLocation": {
+                              "column": 17,
+                              "file": "file:///Users/dev/shop/lib/main.dart",
+                              "line": 58,
+                              "name": "AppBar"
+                            },
+                            "description": "AppBar",
+                            "hasChildren": true,
+                            "locationId": 39,
+                            "stateful": true,
+                            "style": "dense",
+                            "summaryTree": true,
+                            "type": "_ElementDiagnosticableTreeNode",
+                            "valueId": "inspector-65",
+                            "widgetRuntimeType": "AppBar"
+                          }
+                        ],
+                        "createdByLocalProject": true,
+                        "creationLocation": {
+                          "column": 41,
+                          "file": "file:///Users/dev/shop/lib/main.dart",
+                          "line": 57,
+                          "name": "Scaffold"
+                        },
+                        "description": "Scaffold",
+                        "hasChildren": true,
+                        "locationId": 16,
+                        "stateful": true,
+                        "style": "dense",
+                        "summaryTree": true,
+                        "type": "_ElementDiagnosticableTreeNode",
+                        "valueId": "inspector-16",
+                        "widgetRuntimeType": "Scaffold"
+                      }
+                    ],
+                    "createdByLocalProject": true,
+                    "creationLocation": {
+                      "column": 57,
+                      "file": "file:///Users/dev/shop/lib/main.dart",
+                      "line": 20,
+                      "name": "HomePage"
+                    },
+                    "description": "HomePage",
+                    "hasChildren": true,
+                    "locationId": 15,
+                    "stateful": true,
+                    "style": "dense",
+                    "summaryTree": true,
+                    "type": "_ElementDiagnosticableTreeNode",
+                    "valueId": "inspector-15",
+                    "widgetRuntimeType": "HomePage"
+                  },
+                  {
+                    "allowWrap": false,
+                    "children": [
+                      {
+                        "allowWrap": false,
+                        "children": [
+                          {
+                            "allowWrap": false,
+                            "children": [
+                              {
+                                "allowWrap": false,
+                                "children": [
+                                  {
+                                    "allowWrap": false,
+                                    "children": [],
+                                    "createdByLocalProject": true,
+                                    "creationLocation": {
+                                      "column": 26,
+                                      "file": "file:///Users/dev/shop/lib/main.dart",
+                                      "line": 121,
+                                      "name": "Text"
+                                    },
+                                    "description": "Text",
+                                    "hasChildren": true,
+                                    "locationId": 45,
+                                    "stateful": false,
+                                    "style": "dense",
+                                    "summaryTree": true,
+                                    "textPreview": "Back",
+                                    "type": "_ElementDiagnosticableTreeNode",
+                                    "valueId": "inspector-71",
+                                    "widgetRuntimeType": "Text"
+                                  }
+                                ],
+                                "createdByLocalProject": true,
+                                "creationLocation": {
+                                  "column": 18,
+                                  "file": "file:///Users/dev/shop/lib/main.dart",
+                                  "line": 119,
+                                  "name": "ElevatedButton"
+                                },
+                                "description": "ElevatedButton",
+                                "hasChildren": true,
+                                "locationId": 44,
+                                "stateful": true,
+                                "style": "dense",
+                                "summaryTree": true,
+                                "type": "_ElementDiagnosticableTreeNode",
+                                "valueId": "inspector-70",
+                                "widgetRuntimeType": "ElevatedButton"
+                              }
+                            ],
+                            "createdByLocalProject": true,
+                            "creationLocation": {
+                              "column": 15,
+                              "file": "file:///Users/dev/shop/lib/main.dart",
+                              "line": 118,
+                              "name": "Center"
+                            },
+                            "description": "Center",
+                            "hasChildren": true,
+                            "locationId": 43,
+                            "stateful": false,
+                            "style": "dense",
+                            "summaryTree": true,
+                            "type": "_ElementDiagnosticableTreeNode",
+                            "valueId": "inspector-69",
+                            "widgetRuntimeType": "Center"
+                          },
+                          {
+                            "allowWrap": false,
+                            "children": [
+                              {
+                                "allowWrap": false,
+                                "children": [],
+                                "createdByLocalProject": true,
+                                "creationLocation": {
+                                  "column": 37,
+                                  "file": "file:///Users/dev/shop/lib/main.dart",
+                                  "line": 117,
+                                  "name": "Text"
+                                },
+                                "description": "Text",
+                                "hasChildren": true,
+                                "locationId": 47,
+                                "stateful": false,
+                                "style": "dense",
+                                "summaryTree": true,
+                                "textPreview": "Second page",
+                                "type": "_ElementDiagnosticableTreeNode",
+                                "valueId": "inspector-73",
+                                "widgetRuntimeType": "Text"
+                              }
+                            ],
+                            "createdByLocalProject": true,
+                            "creationLocation": {
+                              "column": 17,
+                              "file": "file:///Users/dev/shop/lib/main.dart",
+                              "line": 117,
+                              "name": "AppBar"
+                            },
+                            "description": "AppBar",
+                            "hasChildren": true,
+                            "locationId": 46,
+                            "stateful": true,
+                            "style": "dense",
+                            "summaryTree": true,
+                            "type": "_ElementDiagnosticableTreeNode",
+                            "valueId": "inspector-72",
+                            "widgetRuntimeType": "AppBar"
+                          }
+                        ],
+                        "createdByLocalProject": true,
+                        "creationLocation": {
+                          "column": 41,
+                          "file": "file:///Users/dev/shop/lib/main.dart",
+                          "line": 116,
+                          "name": "Scaffold"
+                        },
+                        "description": "Scaffold",
+                        "hasChildren": true,
+                        "locationId": 42,
+                        "stateful": true,
+                        "style": "dense",
+                        "summaryTree": true,
+                        "type": "_ElementDiagnosticableTreeNode",
+                        "valueId": "inspector-68",
+                        "widgetRuntimeType": "Scaffold"
+                      }
+                    ],
+                    "createdByLocalProject": true,
+                    "creationLocation": {
+                      "column": 67,
+                      "file": "file:///Users/dev/shop/lib/main.dart",
+                      "line": 79,
+                      "name": "SecondPage"
+                    },
+                    "description": "SecondPage",
+                    "hasChildren": true,
+                    "locationId": 41,
+                    "stateful": false,
+                    "style": "dense",
+                    "summaryTree": true,
+                    "type": "_ElementDiagnosticableTreeNode",
+                    "valueId": "inspector-67",
+                    "widgetRuntimeType": "SecondPage"
+                  }
+                ],
+                "createdByLocalProject": true,
+                "creationLocation": {
+                  "column": 13,
+                  "file": "file:///Users/dev/shop/lib/main.dart",
+                  "line": 20,
+                  "name": "MaterialApp"
+                },
+                "description": "MaterialApp",
+                "hasChildren": true,
+                "locationId": 14,
+                "stateful": true,
+                "style": "dense",
+                "summaryTree": true,
+                "type": "_ElementDiagnosticableTreeNode",
+                "valueId": "inspector-14",
+                "widgetRuntimeType": "MaterialApp"
+              }
+            ],
+            "createdByLocalProject": true,
+            "creationLocation": {
+              "column": 29,
+              "file": "file:///Users/dev/shop/lib/main.dart",
+              "line": 13,
+              "name": "FixtureApp"
+            },
+            "description": "FixtureApp",
+            "hasChildren": true,
+            "locationId": 13,
+            "stateful": false,
+            "style": "dense",
+            "summaryTree": true,
+            "type": "_ElementDiagnosticableTreeNode",
+            "valueId": "inspector-13",
+            "widgetRuntimeType": "FixtureApp"
+          }
+        ],
+        "creationLocation": {
+          "column": 24,
+          "file": "file:///Users/dev/flutter/packages/flutter/lib/src/widgets/binding.dart",
+          "line": 1687,
+          "name": "RootWidget"
+        },
+        "description": "[root]",
+        "hasChildren": true,
+        "locationId": 0,
+        "stateful": false,
+        "style": "dense",
+        "summaryTree": true,
+        "type": "_ElementDiagnosticableTreeNode",
+        "valueId": "inspector-0",
+        "widgetRuntimeType": "RootWidget"
+      }
+    }
+  },
+  "getVM": {
+    "id": "",
+    "jsonrpc": "2.0",
+    "result": {
+      "_currentMemory": 126849024,
+      "_currentRSS": 445128704,
+      "_embedder": "Flutter",
+      "_features": "release no-asan no-msan no-tsan no-shared_data asserts use_field_guards use_osr branch_coverage coverage no-code_comments no-dwarf_stack_traces arm64 android compressed-pointers",
+      "_maxRSS": 448622592,
+      "_profilerMode": "Dart",
+      "architectureBits": 64,
+      "hostCPU": "Unknown",
+      "isolateGroups": [
+        {
+          "id": "isolateGroups/6997787818077973",
+          "isSystemIsolateGroup": false,
+          "name": "main.dart",
+          "number": "6997787818077973",
+          "type": "@IsolateGroup"
+        }
+      ],
+      "isolates": [
+        {
+          "id": "isolates/6075841658207027",
+          "isSystemIsolate": false,
+          "isolateGroupId": "isolateGroups/6997787818077973",
+          "name": "main",
+          "number": "6075841658207027",
+          "type": "@Isolate"
+        }
+      ],
+      "name": "vm",
+      "operatingSystem": "android",
+      "pid": 6517,
+      "startTime": 1795295538889,
+      "systemIsolateGroups": [
+        {
+          "id": "isolateGroups/5864071897928032",
+          "isSystemIsolateGroup": true,
+          "name": "vm-service",
+          "number": "5864071897928032",
+          "type": "@IsolateGroup"
+        }
+      ],
+      "systemIsolates": [
+        {
+          "id": "isolates/8949183393553251",
+          "isSystemIsolate": true,
+          "isolateGroupId": "isolateGroups/5864071897928032",
+          "name": "vm-service",
+          "number": "8949183393553251",
+          "type": "@Isolate"
+        }
+      ],
+      "targetCPU": "arm64",
+      "type": "VM",
+      "version": "3.14.0 (stable) (Wed Nov 4 16:28:39 2026 -0800) on \"android_arm64\""
+    }
+  },
+  "isWidgetCreationTracked": { "id": "", "jsonrpc": "2.0", "result": { "result": true } }
+}
