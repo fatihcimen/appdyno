@@ -294,6 +294,21 @@ export const VirtualOut = z.object({
     )
     .optional(),
   serial: z.string().optional(),
+  /** What a simulator or emulator is made of: here with the bytes it takes, or to download with its size. */
+  systems: z
+    .array(
+      z.object({
+        kind: z.enum(['simulator', 'emulator']),
+        id: z.string(),
+        /** The short name `download` and `create` take. */
+        name: z.string(),
+        bytes: z.number().optional(),
+        download: z.number().optional(),
+      }),
+    )
+    .optional(),
+  /** A download still going on, as it last said, and how far along from 0 to 1 where that is known. */
+  downloading: z.object({ said: z.string(), done: z.number().optional() }).optional(),
 });
 
 export const SettingOut = z.object({

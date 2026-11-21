@@ -8,6 +8,7 @@ import {
   type VirtualDevices,
   type Startable,
   type VirtualCatalog,
+  freeAt,
   pause,
   run,
   studioSdk,
@@ -18,11 +19,15 @@ import {
   fetchable,
   fetchedEmulator,
   fetchedSdk,
+  fetchImage,
+  offeredImages,
   PIXEL,
   systemName,
   writtenAvd,
   writtenCatalog,
 } from './emulator-fetch.js';
+import { listedImages } from './image-list.js';
+import { sizeOf } from './sizes.js';
 import { ON_DISK } from './settings.js';
 
 export const sdkDir = () => process.env.ANDROID_HOME ?? process.env.ANDROID_SDK_ROOT ?? studioSdk();
@@ -102,19 +107,37 @@ export const avdNames = () =>
     p.on('close', () => resolve(out.split(/\r?\n/).filter((l) => /^[\w.-]+$/.test(l))));
   });
 
-/** The system images the SDK has, by the ids avdmanager takes. */
-function sdkImages() {
-  const root = join(sdkDir(), 'system-images');
+/** The system images of the SDK at `sdk`, by the ids avdmanager takes, each with its folder. */
+function imagesIn(sdk: string) {
+  const root = join(sdk, 'system-images');
   if (!existsSync(root)) return [];
   const under = (...path: string[]) =>
     readdirSync(join(root, ...path)).filter((f) => !f.startsWith('.'));
-  // the newest last, as a list of them reads and a new one is made of: android-37.0 after android-36
-  const ids = under().flatMap((api) =>
-    under(api).flatMap((tag) => under(api, tag).map((abi) => `system-images;${api};${tag};${abi}`)),
+  return under().flatMap((api) =>
+    under(api).flatMap((tag) =>
+      under(api, tag).map((abi) => ({
+        id: `system-images;${api};${tag};${abi}`,
+        dir: join(root, api, tag, abi),
+      })),
+    ),
   );
-  return ids
-    .sort((a, b) => a.localeCompare(b, 'en', { numeric: true }))
-    .map((id) => ({ id, name: systemName(id) }));
+}
+
+/**
+ * The system images the SDK has, and appdyno's own that it lacks, by the ids avdmanager takes; `sized`: with the bytes
+ * each takes on the disk.
+ */
+function sdkImages(sized = false) {
+  const own = imagesIn(sdkDir());
+  const fetched = imagesIn(fetchedSdk()).filter((f) => !own.some((o) => o.id === f.id));
+  // the newest last, as a list of them reads and a new one is made of: android-37.0 after android-36
+  return [...own, ...fetched.map((f) => ({ ...f, models: [PIXEL.id] }))]
+    .sort((a, b) => a.id.localeCompare(b.id, 'en', { numeric: true }))
+    .map(({ dir, ...image }) => ({
+      ...image,
+      name: systemName(image.id),
+      ...(sized && { bytes: sizeOf(dir) }),
+    }));
 }
 
 /** The hardware profile an AVD was made from, as people name it. */
@@ -142,9 +165,27 @@ export class AndroidEmulators implements VirtualDevices {
   /** The serial each AVD was last listed running as: a window, like an allow list, knows it by that serial. */
   private readonly lastSerial = new Map<string, string>();
 
-  /** By avdmanager's own lists; where it is missing or has no image, what an AVD written here is made of. */
-  async catalog(): Promise<VirtualCatalog | undefined> {
-    const systems = sdkImages();
+  /**
+   * By avdmanager's own lists; where it is missing or has no image, what an AVD written here is made of. `downloads`:
+   * the images Google lists that are not here first, each with its size, then those here with theirs.
+   */
+  async catalog(downloads = false): Promise<VirtualCatalog | undefined> {
+    const [made, listed] = await Promise.all([
+      this.made(sdkImages(downloads)),
+      downloads ? listedImages() : undefined,
+    ]);
+    if (!listed) return made;
+    const offered = await offeredImages(sdkDir(), emulatorBin(), listed.images);
+    if (!made && offered.length === 0) return undefined;
+    return {
+      models: made?.models ?? [{ id: PIXEL.id, name: PIXEL.name }],
+      systems: [...offered, ...(made?.systems ?? [])],
+      free: await freeAt(fetchedSdk()),
+      ...(listed.unread && { unread: `Google's list of system images: ${listed.unread}` }),
+    };
+  }
+
+  private async made(systems: VirtualCatalog['systems']): Promise<VirtualCatalog | undefined> {
     const written = () => writtenCatalog(sdkDir(), emulatorBin(), systems);
     if (!existsSync(avdmanager()) || systems.length === 0) return written();
     // avdmanager runs on Java, which a Mac with Android Studio need not have on its own
@@ -158,6 +199,11 @@ export class AndroidEmulators implements VirtualDevices {
       .filter((id) => PROFILE.test(id))
       .map((id) => ({ id, name: profileName(id) }));
     return { models, systems };
+  }
+
+  /** An image Google lists, or the pinned one, into appdyno's own SDK, with the emulator where this Mac has none. */
+  fetchSystem(id: string) {
+    return fetchImage(sdkDir(), emulatorBin(), id);
   }
 
   /**

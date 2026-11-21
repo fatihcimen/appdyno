@@ -1,3 +1,5 @@
+import { statfs } from 'node:fs/promises';
+import { dirname } from 'node:path';
 import type { Platform } from '@appdyno/protocol';
 
 /** A simulator or emulator that can be started, whatever its state. */
@@ -23,10 +25,31 @@ export type VirtualCatalog = {
   models: { id: string; name: string }[];
   /**
    * `models`: the ids of the models it runs, where its driver can tell; any model where it cannot. `fetch`: what is
-   * downloaded before one is made of it.
+   * downloaded before one is made of it. `bytes`: what one here takes on this Mac's disk.
    */
-  systems: { id: string; name: string; models?: string[]; fetch?: Download }[];
+  systems: { id: string; name: string; models?: string[]; fetch?: Download; bytes?: number }[];
+  /** The bytes free on the disk the systems are kept on, where the driver read them. */
+  free?: number;
+  /** Why the systems to download are not all listed: a list that could not be read, as offline. */
+  unread?: string;
 };
+
+/** What a large download leaves free on its disk beside it, at the most: a Mac left with less fails its builds. */
+export const KEPT_FREE = 5e9;
+
+/** Whether `free` bytes hold a download that takes `need`, leaving its own size again free, and 5 GB for a larger one. */
+export const roomFor = (need: number, free: number) => free - need >= Math.min(KEPT_FREE, need);
+
+/** The bytes free on the disk of `dir`, or of the nearest folder above it, where it is not made yet. */
+export async function freeAt(dir: string): Promise<number> {
+  try {
+    const { bavail, bsize } = await statfs(dir);
+    return bavail * bsize;
+  } catch (e) {
+    if (dirname(dir) === dir) throw e;
+    return freeAt(dirname(dir));
+  }
+}
 
 /** `fetch`: the person said yes to the system's `fetch`, which is downloaded only then. */
 export type NewDevice = { name: string; model: string; system: string; fetch?: boolean };
@@ -39,8 +62,13 @@ export type VirtualDevices = {
   /** Starts it and answers its serial once it can be driven; `serial`: the one it ran as, taken again where it is free. */
   boot(id: string, serial?: string): Promise<string>;
   shutdown(id: string): Promise<void>;
-  /** What can be made; none where the tools that make one are missing, and a refusal where nothing can be. */
-  catalog?(): Promise<VirtualCatalog | undefined>;
+  /**
+   * What can be made; none where the tools that make one are missing, and a refusal where nothing can be. `downloads`:
+   * with the systems that can be downloaded, as their makers list them over the network; else those here alone.
+   */
+  catalog?(downloads?: boolean): Promise<VirtualCatalog | undefined>;
+  /** Downloads one of the catalog's systems by its id, how far along told as it comes, and makes no device of it. */
+  fetchSystem?(id: string): Promise<void>;
   /** Makes one and answers its id; with no `system` on the newest that runs the model, where a driver can tell. */
   create?(device: NewDevice): Promise<string>;
   /** What a person runs to remove one that was made: there is no tool for it here. */

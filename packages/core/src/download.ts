@@ -11,7 +11,7 @@ function offline(e: unknown, url: string) {
 }
 
 /** A file from the network, whole, or a refusal that says why none came. */
-async function download(url: string, timeoutMs: number) {
+export async function download(url: string, timeoutMs: number) {
   try {
     const res = await fetch(url, { signal: AbortSignal.timeout(timeoutMs) });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -29,8 +29,11 @@ export async function downloadPinned(url: string, sha256: string, timeoutMs: num
   return data;
 }
 
-/** What a large download must be: the sha256 pinned, and the sha1 its own repository lists, where it lists one. */
-export type Pin = { sha256: string; sha1?: string };
+/**
+ * What a large download must be: the sha256 pinned, and the sha1 its own repository lists, where it lists one; or that
+ * sha1 alone, for a file chosen from a list read over HTTPS at the time, which gives no other.
+ */
+export type Pin = { sha256: string; sha1?: string } | { sha256?: undefined; sha1: string };
 
 /**
  * A file too large to hold, written to `file` as it comes and hashed on the way: one whose hashes differ from `pin` is

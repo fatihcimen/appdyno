@@ -8,17 +8,19 @@ import {
   type Pin,
   processAlive,
   reportProgress,
+  roomFor,
   throwIfCancelled,
   run,
 } from '@appdyno/core';
 import { DeviceError } from '@appdyno/protocol';
 import { Adb } from './adb.js';
+import { type ListedImage, listedImages } from './image-list.js';
 import { build, installAdb, PLATFORM_TOOLS, toolsDir } from './tools.js';
 
 const REPOSITORY = 'https://dl.google.com/android/repository';
 
 /** One of Google's zips: what it is, where, its hashes and sizes, the folder it holds and where that goes. */
-type Part = Pin & {
+export type Part = Pin & {
   what: string;
   url: string;
   bytes: number;
@@ -92,14 +94,27 @@ const adbHere = () =>
     () => false,
   );
 
-/** What must come before an emulator is made of `image`, given the emulator this host has: none, where all is here. */
-async function missingFor(image: string, emulator: string) {
-  const pins = fetchable();
+/**
+ * What must come before an emulator is made of `image`, given the emulator this host has: none, where all is here. `zip`:
+ * the image's own, where it is not the pinned one.
+ */
+async function missingFor(
+  image: string,
+  emulator: string,
+  zip: Part | undefined = fetchable()?.image,
+) {
   const parts = [
-    ...(existsSync(emulator) ? [] : [pins?.emulator]),
-    ...(existsSync(image) ? [] : [pins?.image]),
+    ...(existsSync(emulator) ? [] : [fetchable()?.emulator]),
+    ...(existsSync(image) ? [] : [zip]),
   ];
   return { parts, adb: !(await adbHere()) };
+}
+
+/** The zip of the image `id`: the pinned one, else the one Google lists for this host, if it lists one. */
+async function zipOf(id: string): Promise<Part | undefined> {
+  const pinned = fetchable()?.image;
+  if (pinned?.id === id) return pinned;
+  return (await listedImages()).images.find((i) => i.id === id);
 }
 
 const mb = (bytes: number) => Math.round(bytes / 1e6);
@@ -152,11 +167,11 @@ async function fetchParts({ parts, adb }: Awaited<ReturnType<typeof missingFor>>
       await rm(join(root, f), { recursive: true, force: true });
   }
   const { bavail, bsize } = await statfs(root);
-  if (bavail * bsize < diskFor(known))
+  if (!roomFor(diskFor(known), bavail * bsize))
     throw new DeviceError(
       'UNSUPPORTED',
-      `this Mac has ${gb(bavail * bsize)} GB free, and the emulator needs ${gb(diskFor(known))} GB while it is unpacked: nothing was downloaded`,
-      'free some disk space, then ask again',
+      `this Mac has ${gb(bavail * bsize)} GB free, and ${known.map((p) => p.what).join(' and ')} need ${gb(diskFor(known))} GB while unpacked, which would leave too little: nothing was downloaded`,
+      `free some disk space, then ask again: a download leaves its own size free beside it, up to 5 GB`,
     );
   // how far along is told of all the parts at once, every twentieth of each
   const total = known.reduce((all, p) => all + p.bytes, 0);
@@ -192,7 +207,20 @@ async function fetchParts({ parts, adb }: Awaited<ReturnType<typeof missingFor>>
   if (adb) await installAdb((line) => reportProgress(line));
 }
 
-let fetching: Promise<void> | undefined;
+let queue: Promise<unknown> = Promise.resolve();
+
+/**
+ * One fetch at a time in a process: who asks meanwhile waits its turn, and then fetches only what is still missing, as
+ * two asks for the same image find it there once the first is done.
+ */
+function fetchMissing(image: string, emulator: string, zip: Part | undefined) {
+  const turn = queue.then(async () => {
+    const missing = await missingFor(image, emulator, zip);
+    if (downloadOf(missing)) await fetchParts(missing);
+  });
+  queue = turn.catch(() => undefined);
+  return turn;
+}
 
 /** The processor an image's ABI runs on, as an AVD names it. */
 const cpuOf = (abi: string) => (abi === 'arm64-v8a' ? 'arm64' : abi);
@@ -224,7 +252,7 @@ async function writeAvd(avds: string, name: string, system: string, image: strin
     'hw.keyboard': 'yes',
     'hw.gpu.enabled': 'yes',
     'hw.gpu.mode': 'host',
-    'PlayStore.enabled': 'no',
+    'PlayStore.enabled': tag.startsWith('google_apis_playstore') ? 'yes' : 'no',
   };
   const lines = (o: Record<string, unknown>) =>
     Object.entries(o)
@@ -249,7 +277,7 @@ async function writeAvd(avds: string, name: string, system: string, image: strin
 export async function writtenCatalog(
   sdk: string,
   emulator: string,
-  images: { id: string; name: string }[],
+  images: { id: string; name: string; bytes?: number }[],
 ) {
   const pins = fetchable();
   if (!pins && !existsSync(emulator)) return undefined;
@@ -263,6 +291,33 @@ export async function writtenCatalog(
     }),
   );
   return { models: [{ id: PIXEL.id, name: PIXEL.name }], systems };
+}
+
+/**
+ * The images Google lists for this host that are on neither SDK and are not the pinned one, each a Pixel 7's to make,
+ * with what it downloads first: the oldest Android first.
+ */
+export async function offeredImages(sdk: string, emulator: string, listed: ListedImage[]) {
+  const pinned = fetchable()?.image.id;
+  const offered = listed.filter((l) => l.id !== pinned && !existsSync(imageDir(sdk, l.id)));
+  return Promise.all(
+    offered.map(async (l) => {
+      const fetch = downloadOf(await missingFor(imageDir(sdk, l.id), emulator, l));
+      return { id: l.id, name: systemName(l.id), models: [PIXEL.id], ...(fetch && { fetch }) };
+    }),
+  );
+}
+
+/**
+ * Downloads what making an emulator of `system` needs and this Mac has not, the image Google lists or the pinned one,
+ * into appdyno's own SDK, and makes none: what a yes was given to, as `fetchParts` does it.
+ */
+export async function fetchImage(sdk: string, emulator: string, system: string) {
+  const image = imageDir(sdk, system);
+  const zip = existsSync(image) ? undefined : await zipOf(system);
+  if (!existsSync(image) && !zip)
+    throw new DeviceError('NOT_FOUND', `Google lists no system image ${system} for this Mac`);
+  await fetchMissing(image, emulator, zip);
 }
 
 /**
@@ -280,9 +335,10 @@ export async function writtenAvd(
   if (existsSync(join(avds, `${name}.ini`)))
     throw new DeviceError('INVALID_ARGUMENT', `an emulator named ${name} is already on this Mac`);
   const image = imageDir(sdk, system);
-  if (!existsSync(image) && system !== fetchable()?.image.id)
+  const zip = existsSync(image) ? undefined : await zipOf(system);
+  if (!existsSync(image) && !zip)
     throw new DeviceError('NOT_FOUND', `no system image ${system} on this Mac`);
-  const missing = await missingFor(image, emulator);
+  const missing = await missingFor(image, emulator, zip);
   const download = downloadOf(missing);
   if (download && !fetch)
     throw new DeviceError(
@@ -290,8 +346,7 @@ export async function writtenAvd(
       `making it downloads ${download.parts.join(', ')} from Google first, which a person agrees to: nothing was downloaded`,
       `ask the person: their yes accepts ${TERMS}`,
     );
-  // one fetch at a time in a process: who asks meanwhile waits for it, and finds it here
-  if (download) await (fetching ??= fetchParts(missing).finally(() => (fetching = undefined)));
+  if (download) await fetchMissing(image, emulator, zip);
   // a call cancelled as it unpacked keeps what came, and makes nothing of it
   throwIfCancelled('making the emulator');
   await writeAvd(avds, name, system, image);

@@ -184,20 +184,35 @@ export async function approveCertificate(
 }
 
 /**
- * An Android emulator and its system image downloaded from Google to this Mac, to make an emulator of: asked of the
- * person each time, with their size and Google's terms, which the yes accepts. It is about no device, so the app's
- * window, which asks of one, does not ask it, nor has its words; `--locked` refuses it before anyone is asked.
+ * What a new simulator or emulator is made of, downloaded to this Mac: an Android emulator and its system image from
+ * Google, to make an emulator of (`create`), or a system alone (`download`), Google's or an iOS runtime from Apple.
+ * Asked of the person each time, with its size and the terms the yes accepts, where it comes with any. It is about no
+ * device, so the app's window, which asks of one, does not ask it, nor has its words; `--locked` refuses it before
+ * anyone is asked.
  */
-export async function approveDownload(policy: Policy, what: string, terms: string) {
-  checkLocked(policy, 'manage_simulator create downloading an emulator');
+export async function approveDownload(
+  policy: Policy,
+  {
+    action,
+    what,
+    from,
+    terms,
+  }: { action: 'create' | 'download'; what: string; from: string; terms: string },
+) {
+  const making = action === 'create';
+  checkLocked(policy, `manage_simulator ${making ? 'create downloading an emulator' : 'download'}`);
   await askAbout(
     { serial: '', device: 'this Mac' },
-    'manage_simulator create',
+    `manage_simulator ${action}`,
     [
-      `Download ${what} from Google, and make an emulator of them`,
-      `By saying yes you accept ${terms}`,
+      `Download ${what} from ${from}${making ? ', and make an emulator of them' : ''}`,
+      terms
+        ? `By saying yes you accept ${terms}`
+        : 'It stays on this Mac until a person removes it',
     ],
-    "a person makes one in appdyno's hub, by Create an Android Emulator, or in Android Studio's Device Manager",
+    making
+      ? "a person makes one in appdyno's hub, by Create an Android Emulator, or in Android Studio's Device Manager"
+      : "a person downloads it in appdyno's hub, by New Simulator or New Emulator, as they make one",
   );
 }
 

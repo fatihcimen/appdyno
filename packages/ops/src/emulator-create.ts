@@ -9,11 +9,11 @@ const gb = (bytes: number) => (bytes / 1e9).toFixed(1);
 const listed = (parts: string[]) => new Intl.ListFormat('en').format(parts);
 
 /**
- * `manage_simulator create` of an Android emulator: a Pixel 7 where the driver can write its AVD, of the newest image this
- * Mac has, else of Google's, downloaded once the person has said yes to its size and terms. Answers the driver that
- * made it, its id, and what to call it.
+ * `manage_simulator create` of an Android emulator: a Pixel 7 where the driver can write its AVD, of the image `image`,
+ * else of the newest image this Mac has, else of Google's, downloaded once the person has said yes to its size and
+ * terms. Answers the driver that made it, its id, and what to call it.
  */
-export async function makeEmulator(ctx: ServerContext) {
+export async function makeEmulator(ctx: ServerContext, image?: string) {
   const maker = ctx.providers.find((p) => p.virtual?.kind === 'emulator')?.virtual;
   if (!maker?.create)
     throw new ToolError(
@@ -24,7 +24,9 @@ export async function makeEmulator(ctx: ServerContext) {
   checkCreate(ctx.policy);
   const made = await maker.catalog?.();
   // what the SDK has comes last, newest last; Google's image, to download, first
-  const system = made?.systems.findLast((s) => !s.fetch) ?? made?.systems[0];
+  const system = image
+    ? made?.systems.find((s) => s.id === image)
+    : (made?.systems.findLast((s) => !s.fetch) ?? made?.systems[0]);
   const runs = (id: string) => system?.models?.includes(id) ?? true;
   const model =
     made?.models.find((m) => m.id === 'pixel_7' && runs(m.id)) ??
@@ -37,11 +39,12 @@ export async function makeEmulator(ctx: ServerContext) {
     );
   const { fetch } = system;
   if (fetch)
-    await approveDownload(
-      ctx.policy,
-      `${listed(fetch.parts)} (${gb(fetch.bytes)} GB, and ${gb(fetch.disk)} GB on disk while unpacked)`,
-      fetch.terms,
-    );
+    await approveDownload(ctx.policy, {
+      action: 'create',
+      what: `${listed(fetch.parts)} (${gb(fetch.bytes)} GB, and ${gb(fetch.disk)} GB on disk while unpacked)`,
+      from: 'Google',
+      terms: fetch.terms,
+    });
   const label = `${model.name} of ${system.name}`;
   const started = Date.now();
   reportProgress(`creating a ${label}`);

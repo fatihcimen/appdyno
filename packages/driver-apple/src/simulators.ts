@@ -1,9 +1,17 @@
 import { statfsSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
-import { run, type NewDevice, type Startable, type VirtualDevices } from '@appdyno/core';
+import {
+  freeAt,
+  run,
+  type NewDevice,
+  type Startable,
+  type VirtualCatalog,
+  type VirtualDevices,
+} from '@appdyno/core';
 import { DeviceError } from '@appdyno/protocol';
 import { IosRunnerLauncher } from './runner.js';
+import { appleOffers, downloadRuntime, installedRuntimes, type Offer } from './runtimes.js';
 import { assertUdid, type Simctl } from './simctl.js';
 
 const SIMULATOR_ID = /^[0-9A-F]{8}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{12}$/;
@@ -33,6 +41,25 @@ const runtimeName = (runtime: string) => {
   return m?.[1] && m[2] ? `${m[1]} ${m[2].slice(1).replaceAll('-', '.')}` : runtime;
 };
 
+/** A version as CoreSimulator packs it, to compare with a device type's bounds: 27.0 is 27 << 16. */
+const packed = (version: string) => {
+  const [major = 0, minor = 0, patch = 0] = version.split('.').map(Number);
+  return major * 65536 + minor * 256 + patch;
+};
+
+/** An offer of Apple's as a system to make one of: what it downloads, from Apple, under no terms of its own. */
+const offered = (o: Offer, models: string[]) => ({
+  id: o.build,
+  name: o.name,
+  models,
+  fetch: {
+    parts: [`${o.name} Simulator Runtime (${o.build})`],
+    bytes: o.bytes,
+    disk: o.bytes,
+    terms: '',
+  },
+});
+
 /** A device type's id as people name it: the same words, with spaces. */
 const typeName = (deviceType: string) =>
   deviceType.replace(/^.*SimDeviceType\./, '').replaceAll('-', ' ');
@@ -54,14 +81,26 @@ export class Simulators implements VirtualDevices {
   constructor(
     private readonly simctl: Simctl,
     private readonly endRunner = (udid: string) => new IosRunnerLauncher(udid).killServing(),
+    /** The runtimes Apple offers this Xcode, read over the network. */
+    private readonly offers = appleOffers,
   ) {}
 
-  /** What can be made: each system with the models it runs, as most pairs fail, and none at all said as such. */
-  async catalog() {
+  /**
+   * What can be made: each system with the models it runs, as most pairs fail, and none at all said as such.
+   * `downloads`: the iOS runtimes Apple offers this Xcode that are not here first, each with its size, then those here
+   * with theirs.
+   */
+  async catalog(downloads = false): Promise<VirtualCatalog> {
     const { devicetypes, runtimes } = JSON.parse(
       await this.simctl.exec(['list', 'devicetypes', 'runtimes', '-j']),
     ) as {
-      devicetypes: { name: string; identifier: string; productFamily?: string }[];
+      devicetypes: {
+        name: string;
+        identifier: string;
+        productFamily?: string;
+        minRuntimeVersion?: number;
+        maxRuntimeVersion?: number;
+      }[];
       runtimes: {
         name: string;
         identifier: string;
@@ -72,14 +111,36 @@ export class Simulators implements VirtualDevices {
       }[];
     };
     const ios = runtimes.filter((r) => SYSTEMS.has(r.platform ?? ''));
+    const [here, offers] = downloads
+      ? await Promise.all([installedRuntimes(this.simctl), this.offers()])
+      : [[], undefined];
     const systems = ios
       .filter((r) => r.isAvailable !== false)
-      .map((r) => ({
-        id: r.identifier,
-        name: r.name,
-        ...(r.supportedDeviceTypes && { models: r.supportedDeviceTypes.map((t) => t.identifier) }),
-      }));
-    if (!systems.length)
+      .map((r) => {
+        const bytes = here.find((h) => h.runtimeIdentifier === r.identifier)?.sizeBytes;
+        return {
+          id: r.identifier,
+          name: r.name,
+          ...(r.supportedDeviceTypes && {
+            models: r.supportedDeviceTypes.map((t) => t.identifier),
+          }),
+          ...(bytes !== undefined && { bytes }),
+        };
+      });
+    const types = devicetypes.filter((t) => FAMILIES.has(t.productFamily ?? ''));
+    // the models a runtime not here will run, by each model's bounds, as it lists none before it is here
+    const runs = (version: string) =>
+      types
+        .filter(
+          (t) =>
+            (t.minRuntimeVersion ?? 0) <= packed(version) &&
+            packed(version) <= (t.maxRuntimeVersion ?? Infinity),
+        )
+        .map((t) => t.identifier);
+    const toGet = (offers?.offers ?? [])
+      .filter((o) => !here.some((h) => h.version === o.version))
+      .map((o) => offered(o, runs(o.version)));
+    if (!systems.length && !toGet.length)
       throw new DeviceError(
         'UNSUPPORTED',
         ios[0]?.availabilityError
@@ -88,19 +149,41 @@ export class Simulators implements VirtualDevices {
         NO_RUNTIME.fix,
       );
     return {
-      models: devicetypes
-        .filter((t) => FAMILIES.has(t.productFamily ?? ''))
-        .map((t) => ({ id: t.identifier, name: t.name })),
-      systems,
+      models: types.map((t) => ({ id: t.identifier, name: t.name })),
+      systems: [...toGet, ...systems],
+      ...(offers && { free: await freeAt(homedir()) }),
+      ...(offers?.unread && { unread: `Apple's list of simulator runtimes: ${offers.unread}` }),
     };
+  }
+
+  /** An iOS runtime Apple offers this Xcode, by its build; its id once it is here. */
+  private async download(build: string) {
+    const offer = (await this.offers()).offers.find((o) => o.build === build);
+    if (!offer)
+      throw new DeviceError('NOT_FOUND', `Apple offers this Xcode no iOS runtime ${build}`);
+    return downloadRuntime(this.simctl, offer);
+  }
+
+  async fetchSystem(id: string) {
+    await this.download(id);
   }
 
   removedBy(id: string) {
     return `xcrun simctl delete ${id}`;
   }
 
-  async create({ name, model, system }: NewDevice) {
-    const runtime = system || (await this.simctl.runtimeFor(model));
+  /** A runtime not here, by an offer's build, is downloaded first where the person said yes to it (`fetch`). */
+  async create({ name, model, system, fetch }: NewDevice) {
+    const offeredBuild = system && !system.startsWith('com.apple.');
+    if (offeredBuild && !fetch)
+      throw new DeviceError(
+        'PERMISSION_REQUIRED',
+        `making it downloads the iOS runtime ${system} from Apple first, which a person agrees to: nothing was downloaded`,
+        'ask the person',
+      );
+    const runtime = offeredBuild
+      ? await this.download(system)
+      : system || (await this.simctl.runtimeFor(model));
     return (await this.simctl.exec(['create', name || typeName(model), model, runtime])).trim();
   }
 

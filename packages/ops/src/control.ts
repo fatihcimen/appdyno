@@ -25,6 +25,7 @@ import { byPerson, checkApp, checkCreate, checkLocked, noApp, type Policy } from
 import { AppOut, DoneOut, VirtualOut } from './schemas.js';
 import type { Session } from './session.js';
 import { Read } from './step-schemas.js';
+import { downloadSystem, listSystems, madeOfSystem } from './systems.js';
 import { ACT, defineOp, definePart, DESTRUCTIVE, reply, ToolError } from './tool.js';
 import { inside } from './writes.js';
 
@@ -249,10 +250,10 @@ async function listVirtual(ctx: ServerContext, mine: string[]) {
 async function createVirtual(ctx: ServerContext, device: string | undefined) {
   if (!device)
     throw new ToolError('create needs name: an iOS model, or android', 'INVALID_ARGUMENT');
-  if (/^android$/i.test(device)) {
-    const { maker, id, label } = await makeEmulator(ctx);
-    return startMade(ctx, maker, id, label);
-  }
+  const made = /^android$/i.test(device)
+    ? await makeEmulator(ctx)
+    : await madeOfSystem(ctx, device);
+  if (made) return startMade(ctx, made.maker, made.id, made.label);
   const maker = ctx.providers.find((p) => p.virtual?.kind === 'simulator')?.virtual;
   if (!maker?.create)
     throw new ToolError(
@@ -366,10 +367,10 @@ function simulatorOp(ctx: ServerContext) {
     name: 'manage_simulator',
     title: 'Simulators and emulators',
     description:
-      'Start or stop an iOS simulator or Android emulator, only on request. list: what can be started; boot (name: id or name); create (name: an iOS model, or android; boots and selects it); shutdown (name; none: those this tool started). Connected devices: list_devices. Returns the device.',
+      'Start or stop an iOS simulator or Android emulator, only on request. list: what can be started; boot (name: id or name); create (name: an iOS model, android or a system; boots and selects it); shutdown (name; none: those this tool started); systems: iOS runtimes and Android images here and to download, sizes; download (name: a system; again: progress). Connected devices: list_devices. Returns the device.',
     input: z
       .object({
-        action: z.enum(['list', 'boot', 'create', 'shutdown']),
+        action: z.enum(['list', 'boot', 'create', 'shutdown', 'systems', 'download']),
         name: z.string().max(100).optional(),
       })
       .strict(),
@@ -380,6 +381,8 @@ function simulatorOp(ctx: ServerContext) {
       if (action === 'list') return listVirtual(ctx, mine);
       if (action === 'create') return createVirtual(ctx, device);
       if (action === 'boot') return bootVirtual(ctx, device);
+      if (action === 'systems') return listSystems(ctx, device);
+      if (action === 'download') return downloadSystem(ctx, device);
       return shutDownVirtual(ctx, device, mine);
     },
   });
