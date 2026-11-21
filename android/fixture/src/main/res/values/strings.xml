@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- the Locale screen's words, which a pseudo-language rewrites: the app's own, as its resources hold them -->
+    <string name="locale_whole">This line wraps, and so shows all it holds in any language</string>
+    <string name="locale_cut">Your changes are saved</string>
+</resources>

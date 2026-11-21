@@ -60,9 +60,25 @@ export async function installingApp(
   }
 }
 
+/**
+ * The pseudo-languages, by Android's names for them, in the arguments iOS reads for each: every localized string twice
+ * as long, and the layout and its writing right to left, as Xcode's pseudo-languages are.
+ */
+const PSEUDO: Readonly<Record<string, string[]>> = {
+  'en-XA': ['-NSDoubleLocalizedStrings', 'YES'],
+  'ar-XB': ['-AppleTextDirection', 'YES', '-NSForceRightToLeftWritingDirection', 'YES'],
+};
+
 /** A language for one launch, in the arguments the system reads for it. */
 const languageArgs = (language: string | undefined) =>
-  language ? ['-AppleLanguages', `(${language})`, '-AppleLocale', language.replace('-', '_')] : [];
+  !language
+    ? []
+    : (PSEUDO[language] ?? [
+        '-AppleLanguages',
+        `(${language})`,
+        '-AppleLocale',
+        language.replace('-', '_'),
+      ]);
 
 /** The language each app is launched in by this tool, kept on this Mac: nothing on the device holds one for an app. */
 const appLanguages = deviceState('app-languages', z.record(z.string(), z.string()));

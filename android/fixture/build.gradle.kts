@@ -31,6 +31,10 @@ android {
         }
     }
     buildTypes {
+        // the pseudo-languages en-XA and ar-XB of the app's own words, which launch_app language takes
+        debug {
+            isPseudoLocalesEnabled = true
+        }
         // not debuggable, as a Baseline Profile needs, and it holds the profile Compose's libraries ship
         release {
             signingConfig = signingConfigs.getByName("debug")

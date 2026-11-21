@@ -332,7 +332,7 @@ function launchOp(
     name: 'launch_app',
     title: 'Launch app',
     description:
-      'Launch an app by its id or the name manage_app list gives, to the front on the screen it was on if it runs. restart: start it fresh, as args (Android: key=value extras), env and language (tr, pt-BR) do. probe: with the view probe read_screen views reads. By URL: open_link; to stop it: manage_app. Returns the screen after.',
+      'Launch an app by its id or the name manage_app list gives, to the front on the screen it was on if it runs. restart: start it fresh, as args (Android: key=value extras), env and language (tr, pt-BR; en-XA long, ar-XB right to left) do. probe: with the view probe read_screen views reads. By URL: open_link; to stop it: manage_app. Returns the screen after.',
     input: z
       .object({
         app: z.string().max(200).optional(),

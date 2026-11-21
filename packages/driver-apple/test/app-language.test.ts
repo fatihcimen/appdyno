@@ -49,6 +49,16 @@ describe("an app's language", () => {
     ]);
   });
 
+  it("starts in a pseudo-language by Android's name for it, in the arguments iOS reads for each", async () => {
+    const { apps, asked } = simulator();
+    await apps.launchWith(APP, { language: 'en-XA' });
+    await apps.launchWith(APP, { language: 'ar-XB' });
+    expect(asked.map((a) => a.slice(3).join(' '))).toEqual([
+      `${APP} -NSDoubleLocalizedStrings YES`,
+      `${APP} -AppleTextDirection YES -NSForceRightToLeftWritingDirection YES`,
+    ]);
+  });
+
   it('is held for its launches on a simulator, which says so, and the whole simulator is left alone', async () => {
     const { settings, asked } = simulator([APP]);
     expect(await settings.get('locale', APP)).toBe('');

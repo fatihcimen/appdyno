@@ -10,7 +10,7 @@
     <!-- the conditions screen reads the network apps are given, and posts the app's own notification -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-    <application android:name=".FixtureApp" android:icon="@drawable/ic_launcher" android:label="appdyno fixture" android:theme="@android:style/Theme.Material.Light.NoActionBar" android:usesCleartextTraffic="true" android:networkSecurityConfig="@xml/network_security_config">
+    <application android:name=".FixtureApp" android:icon="@drawable/ic_launcher" android:label="appdyno fixture" android:theme="@android:style/Theme.Material.Light.NoActionBar" android:usesCleartextTraffic="true" android:networkSecurityConfig="@xml/network_security_config" android:supportsRtl="true">
         <!-- the device's own window extensions, which tell the fold screen its posture, where a device has them -->
         <uses-library android:name="androidx.window.extensions" android:required="false" />
         <activity android:name=".MainActivity" android:exported="true">
