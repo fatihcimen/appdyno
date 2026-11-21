@@ -75,13 +75,26 @@ describe.skipIf(!EMULATOR)("an emulator's conditions, as the app reads them", ()
 
   for (const n of [1, 2, 3])
     it(`sets a sensor, which the app reads, and puts them all back: go ${n}`, async () => {
+      const line = async () =>
+        (await call('read_screen', { selector: { id: 'cond_sensors' } })).data.matches[0]?.label;
+      const seen = await line();
       const was = String(ok(await set(call, 'sensor')).data.value);
       expect(was).toMatch(/^light \S+, proximity \S+, pressure \S+/);
-      ok(await set(call, 'sensor', 'light 250'));
-      ok(await set(call, 'sensor', 'proximity 0'));
-      expect(await shows('cond_sensors', 'light 250.0')).toBe(true);
-      expect(await shows('cond_sensors', 'proximity 0.0')).toBe(true);
+      // every sensor this profile has on, each as the app reads it
+      for (const [value, read] of [
+        ['light 250', 'light 250.0'],
+        ['proximity 0', 'proximity 0.0'],
+        ['pressure 990', 'pressure 990.0'],
+        ['humidity 40', 'humidity 40.0'],
+        ['temperature 30', 'temperature 30.0'],
+        ['magnetic-field 10:20:-30', 'magnetic-field 10.0:20.0:-30.0'],
+      ] as const) {
+        expect(ok(await set(call, 'sensor', value)).data.reads?.sensor).toContain(value);
+        expect(await shows('cond_sensors', read)).toBe(true);
+      }
       expect(ok(await set(call, 'restore')).data.reads?.sensor).toBe(was);
+      // what the app reads after is what it read before, a value it was never sent among them
+      await expect.poll(line, { timeout: 8_000 }).toBe(seen);
     });
 
   it("puts the battery back at a session's end", async () => {
@@ -113,12 +126,18 @@ describe.skipIf(!EMULATOR)("an emulator's conditions, as the app reads them", ()
     ok(await call('press_key', { key: 'home' }));
   });
 
+  it('has no network offline: it is refused, naming what it takes', async () => {
+    const r = await set(call, 'network', 'offline');
+    console.log(`network offline: ${r.text}`);
+    expect(r.error).toBe(true);
+  });
+
   it('slows an app on Wi-Fi, and puts it back', async () => {
     await open();
     /** The fixture's own time for the download, from its tap to its last byte. */
-    const download = async () => {
+    const download = async (reads = 60) => {
       ok(await call('tap_screen', { selector: { id: 'cond_download_start' }, read: 'none' }));
-      for (let i = 0; i < 60; i++) {
+      for (let i = 0; i < reads; i++) {
         const said =
           (await call('read_screen', { selector: { id: 'cond_download' } })).data.matches[0]
             ?.label ?? '';
@@ -130,6 +149,8 @@ describe.skipIf(!EMULATOR)("an emulator's conditions, as the app reads them", ()
     };
     // the app's network is Wi-Fi, which netsim carries on an emulator from 36.5
     expect(adb('shell', 'ip route get 10.0.2.2')).toContain('wlan0');
+    // the first through netsim after a boot is its own: 200 kB took 36 s on a fresh emulator, then 0.5 s
+    await download(150);
     const full = [await download(), await download(), await download()];
     expect(ok(await call('set_device', { name: 'network', value: 'slow' })).text).toContain(
       'a download cap alone',
@@ -141,5 +162,5 @@ describe.skipIf(!EMULATOR)("an emulator's conditions, as the app reads them", ()
     expect(Math.max(...full, back)).toBeLessThan(2_000);
     // about 7 s at 29.6 kB/s, less what the cap lets through at once
     expect(Math.min(...slow)).toBeGreaterThan(3_000);
-  }, 180_000);
+  }, 300_000);
 });

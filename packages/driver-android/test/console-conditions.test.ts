@@ -138,9 +138,15 @@ describe("an emulator's sensors, by its console", () => {
     await sensors.set('light 250');
     await sensors.set('magnetic-field 10:20:-30');
     expect(await sensors.get()).toContain('light 250');
+    const before = c.asked.length;
     await sensors.set(was);
     expect(await sensors.get()).toBe(was);
     expect(c.asked).toContain('sensor set light 250');
+    // only what reads otherwise goes back: the rest an app was never sent again
+    expect(c.asked.slice(before).filter((a) => a.startsWith('sensor set'))).toEqual([
+      'sensor set light 0',
+      'sensor set magnetic-field 0:9.88766:-47.7452',
+    ]);
   });
 
   it('refuses a sensor its profile has off, a motion sensor or a hinge, by the names it has, and a value that is no number', async () => {

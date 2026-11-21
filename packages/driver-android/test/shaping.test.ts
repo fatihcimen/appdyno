@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { AndroidShaping, CAP_SAYS } from '../src/shaping.js';
+import { AndroidShaping, CAP_SAYS, CONSOLE_SAYS } from '../src/shaping.js';
 
 /** What an emulator's console says of its network, as an API 34 one does: slow is the edge speed and 40 ms. */
 const status = (shaped: boolean) =>
@@ -75,7 +75,7 @@ describe('a slow network', () => {
   it('shapes an emulator below Android 13 both ways by its console, its delay in one word', async () => {
     const { shaping, asked } = on('emulator-5554', 30);
     expect(await shaping.get()).toBe('full');
-    expect(await shaping.set('slow')).toBeUndefined();
+    expect(await shaping.set('slow')).toBe(CONSOLE_SAYS);
     expect(asked).toContain('emu network speed edge');
     // as two words the console reads 40 to 40 ms
     expect(asked).toContain('emu network delay 40:100');
@@ -86,7 +86,7 @@ describe('a slow network', () => {
 
   it("gives a speed by its name to an emulator's console", async () => {
     const { shaping, asked } = on('emulator-5554', 37);
-    await shaping.set('umts');
+    expect(await shaping.set('umts')).toBe(CONSOLE_SAYS);
     expect(asked.slice(-2)).toEqual(['emu network speed umts', 'emu network delay none']);
     expect(await shaping.get()).toBe('slow');
   });

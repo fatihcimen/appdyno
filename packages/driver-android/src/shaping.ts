@@ -6,6 +6,9 @@ const INGRESS_SDK = 33;
 /** An EDGE network's download, 236.8 kbit/s; emulator 37.2's console names 473.6 kbit/s both ways for its `edge`. */
 const SLOW_BYTES = 29_600;
 export const CAP_SAYS = 'a download cap alone: no delay, and uploads go at full speed';
+/** What an emulator's console reaches, which an answer of its speed says: emulator 37.2 slowed the mobile network far below the speed it names. */
+export const CONSOLE_SAYS =
+  "by the emulator's console, which slows its mobile network alone: from emulator 36.5 its Wi-Fi goes by netsim";
 
 /**
  * A slow network: from Android 13 a cap on the device's downloads, on a phone and an emulator alike, which a number of
@@ -92,5 +95,6 @@ export class AndroidShaping {
       // one word: the console takes `40 100` as 40 alone
       bytes === 'slow' ? '40:100' : 'none',
     );
+    return bytes === 'full' ? undefined : CONSOLE_SAYS;
   }
 }

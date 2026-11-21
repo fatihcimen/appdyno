@@ -801,7 +801,8 @@ describe.skipIf(!android.startsWith('emulator-'))('emulator events on Android', 
   it('sets the battery and puts it back', async () => {
     const level = async () => /level: (\d+)/.exec(await adb.exec(android, 'dumpsys battery'))?.[1];
     const was = await h.ok('set_device', { name: 'battery' });
-    expect(was.text).toMatch(/battery: default \(now \d+\)/);
+    // an emulator's by its console alone, every value of it
+    expect(was.text).toMatch(/battery: \d+, (un)?plugged, [\w-]+, \w+, (present|absent)/);
     const before = await level();
     await h.ok('set_device', { name: 'battery', value: '17' });
     expect(await level()).toBe('17');

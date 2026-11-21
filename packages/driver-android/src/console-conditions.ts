@@ -114,17 +114,27 @@ export class EmulatorSensors {
     return SENSORS.filter((s) => new RegExp(`^${s}: enabled`, 'm').test(said));
   }
 
-  async get() {
-    const values: string[] = [];
+  /** Each sensor it has on, by its name, with its value as the console prints it. */
+  private async values() {
+    const values = new Map<string, string>();
     for (const name of await this.names()) {
       const said = await this.emu('its sensors', 'sensor', 'get', name);
-      values.push(`${name} ${/= (\S+)/.exec(said)?.[1] ?? '?'}`);
+      values.set(name, /= (\S+)/.exec(said)?.[1] ?? '?');
     }
-    return values.join(', ');
+    return values;
   }
 
+  async get() {
+    return [...(await this.values())].map(([name, v]) => `${name} ${v}`).join(', ');
+  }
+
+  /**
+   * One sensor, or every one as get read them, each written only where it reads otherwise now: a value the console
+   * holds and an app has not been sent (a temperature the fixture read as no value at all) is not sent again.
+   */
   async set(value: string) {
-    const names = await this.names();
+    const now = await this.values();
+    const names = [...now.keys()];
     const pairs = value.split(/,\s*/).map((p) => p.trim().split(/\s+/));
     for (const [name = '', v = '', ...rest] of pairs)
       if (!names.includes(name) || !/^-?\d+(\.\d+)?(:-?\d+(\.\d+)?){0,2}$/.test(v) || rest.length)
@@ -133,7 +143,7 @@ export class EmulatorSensors {
           `sensor: a name and its value, as light 250, of ${names.join(', ')}; not ${value}`,
         );
     for (const [name = '', v = ''] of pairs)
-      await this.emu('its sensors', 'sensor', 'set', name, v);
+      if (now.get(name) !== v) await this.emu('its sensors', 'sensor', 'set', name, v);
     return undefined;
   }
 }
