@@ -92,7 +92,7 @@ describe('usage', () => {
 
   it('says what sets the app up, and leaves its moved-app word unsaid', () => {
     expect(line('path')).toBe('path [--remove]');
-    expect(line('tools install')).toBe('tools install [adb] [--accept-license]');
+    expect(line('tools install')).toBe('tools install [adb|bundletool] [--accept-license]');
     expect(line('install')).not.toContain('moved');
     expect(COMMANDS.install.flags).toHaveProperty('moved');
   });

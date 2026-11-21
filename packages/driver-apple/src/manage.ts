@@ -16,15 +16,60 @@ const plistKey = async (app: string, key: string, as: 'json' | 'raw') =>
 const platformsOf = async (app: string) =>
   JSON.parse(await plistKey(app, 'CFBundleSupportedPlatforms', 'json')) as string[];
 
+/** What an iOS device installs from: an app, an `.ipa`, a `.zip` with the app at its top (a CI artifact), an archive. */
+const PACKAGE = /\.(app|ipa|zip|xcarchive)$/;
+
+/** What each kind of device runs, and what to build for it instead of a build for the other kind. */
+const BUILT_FOR = {
+  iPhoneOS: [
+    'an iPhone',
+    "build it for a device, signed for this phone: in Xcode choose the iPhone or Any iOS Device as the destination, or xcodebuild -destination 'generic/platform=iOS'",
+  ],
+  iPhoneSimulator: [
+    'a simulator',
+    "build it for a simulator: in Xcode choose a simulator as the destination, or xcodebuild -destination 'generic/platform=iOS Simulator' (an .ipa is always a device's)",
+  ],
+} as const;
+
+/** The one `.app` in `folder`, or a refusal that says what `path` holds instead. */
+function oneApp(folder: string, path: string) {
+  const apps = existsSync(folder) ? readdirSync(folder).filter((f) => f.endsWith('.app')) : [];
+  const [app, other] = apps;
+  if (app && !other) return join(folder, app);
+  throw new DeviceError(
+    'INVALID_ARGUMENT',
+    app ? `${path} holds ${apps.length} apps: ${apps.join(', ')}` : `no .app in ${path}`,
+    path.endsWith('.zip')
+      ? 'give a .zip with one .app at its top, as a CI artifact of a build is, or the .app itself'
+      : undefined,
+  );
+}
+
 /**
- * Installs an `.app`, or the one an `.ipa` holds under `Payload`, where it goes in as any other. What this kind of
- * device cannot run is refused before it is tried, as the tools' own words say nothing of why.
+ * The `.app` a package holds: itself, an `.ipa`'s under `Payload`, the one at a `.zip`'s top, or an `.xcarchive`'s.
+ * What is unpacked goes in `unpack()`, a folder for it alone.
+ */
+async function appOf(path: string, unpack: () => string) {
+  if (path.endsWith('.app')) return path;
+  if (path.endsWith('.xcarchive')) return oneApp(join(path, 'Products/Applications'), path);
+  const dir = unpack();
+  const ipa = path.endsWith('.ipa');
+  await run('unzip', ['-q', path, ...(ipa ? ['Payload/*'] : []), '-d', dir], {
+    timeout: 300_000,
+  });
+  return oneApp(ipa ? join(dir, 'Payload') : dir, path);
+}
+
+/**
+ * Installs an `.app`, or the one a package holds (`PACKAGE`), where it goes in as any other. What this kind of device
+ * cannot run is refused before anything reaches it, as the tools' own words say nothing of why. `allowed` hears the
+ * bundle id then, and may refuse it by throwing.
  */
 export async function installingApp(
   given: string | string[],
   platform: 'iPhoneOS' | 'iPhoneSimulator',
   install: (app: string) => Promise<unknown>,
-  allowed?: (app: string) => void,
+  allowed?: (app: string) => unknown,
 ) {
   const [path = '', ...more] = [given].flat();
   if (more.length > 0)
@@ -33,27 +78,29 @@ export async function installingApp(
       `an iOS app installs from one .app or .ipa, not ${more.length + 1} files`,
       'give path the one .app or .ipa',
     );
-  if (!/\.(app|ipa)$/.test(path) || !existsSync(path))
-    throw new DeviceError('INVALID_ARGUMENT', `not a local .app bundle or .ipa: ${path}`);
-  const dir = path.endsWith('.ipa') ? mkdtempSync(join(tmpdir(), 'appdyno-ipa-')) : undefined;
+  if (/\.(apk|aab|apks)$/.test(path))
+    throw new DeviceError(
+      'UNSUPPORTED',
+      `${path} is an Android app, and this is ${BUILT_FOR[platform][0]}`,
+    );
+  if (!PACKAGE.test(path) || !existsSync(path))
+    throw new DeviceError(
+      'INVALID_ARGUMENT',
+      `not a local .app bundle, .ipa, .zip or .xcarchive: ${path}`,
+    );
+  let dir: string | undefined;
   try {
-    let app = path;
-    if (dir) {
-      await run('unzip', ['-q', path, 'Payload/*', '-d', dir]);
-      const found = readdirSync(join(dir, 'Payload')).find((f) => f.endsWith('.app'));
-      if (!found) throw new DeviceError('INVALID_ARGUMENT', `no app in Payload of ${path}`);
-      app = join(dir, 'Payload', found);
-    }
+    const app = await appOf(path, () => (dir = mkdtempSync(join(tmpdir(), 'appdyno-ipa-'))));
     const built = await platformsOf(app);
-    if (!built.includes(platform))
+    if (!built.includes(platform)) {
+      const other = Object.entries(BUILT_FOR).find(([p]) => built.includes(p))?.[1][0];
       throw new DeviceError(
         'UNSUPPORTED',
-        `${path} is built for ${built.join(', ')}, not for ${platform}`,
-        platform === 'iPhoneOS'
-          ? 'install a build for a device, signed for this phone'
-          : 'install a build for a simulator',
+        `${path} is built for ${other ? `${other} (${built.join(', ')})` : built.join(', ')}, not for ${BUILT_FOR[platform][0]} (${platform}): nothing was sent to it`,
+        BUILT_FOR[platform][1],
       );
-    if (allowed) allowed((await plistKey(app, 'CFBundleIdentifier', 'raw')).trim());
+    }
+    if (allowed) await allowed((await plistKey(app, 'CFBundleIdentifier', 'raw')).trim());
     await install(app);
   } finally {
     if (dir) rmSync(dir, { recursive: true, force: true });

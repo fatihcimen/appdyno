@@ -45,7 +45,7 @@ describe.skipIf(!SIMULATOR)('an .ipa on a simulator', () => {
   it('refuses what is built for a phone, and says so', async () => {
     const r = await call('manage_app', { action: 'install', path: ipa('iPhoneOS') });
     expect(r.data.code).toBe('UNSUPPORTED');
-    expect(r.text).toContain('is built for iPhoneOS');
+    expect(r.text).toContain('is built for an iPhone (iPhoneOS)');
   }, 60_000);
 });
 
@@ -59,7 +59,7 @@ describe.skipIf(!IPHONE)('an .ipa on an iPhone', () => {
       path: ipa('iPhoneSimulator', IPHONE_FIXTURE),
     });
     expect(r.data.code).toBe('UNSUPPORTED');
-    expect(r.text).toContain('is built for iPhoneSimulator');
+    expect(r.text).toContain('is built for a simulator (iPhoneSimulator)');
     ctx.close();
   }, 180_000);
 });

@@ -175,9 +175,9 @@ export const COMMANDS = {
     what: "a push service's credentials, which a person gives here and send_push uses; --forget deletes them",
   },
   'tools install': {
-    takes: '[adb]',
+    takes: '[adb|bundletool]',
     flags: { 'accept-license': on },
-    what: "download the trace tools; adb: Google's platform-tools, under Google's terms",
+    what: "download the trace tools; adb: Google's platform-tools, under Google's terms; bundletool: what installs an .aab",
   },
   bench: {
     flags: {

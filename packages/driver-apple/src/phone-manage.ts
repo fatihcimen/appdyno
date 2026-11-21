@@ -60,6 +60,7 @@ const DATA_MS = 600_000;
 export class PhoneApps implements AppManager {
   // the system's reset of an authorization is the only way a grant is made here
   readonly grantResets = true;
+  readonly installs = ['iphone'] as const;
 
   constructor(
     private readonly ctl: Devicectl,
@@ -70,7 +71,7 @@ export class PhoneApps implements AppManager {
       Promise.reject(new DeviceError('UNSUPPORTED', 'no runner to reset a permission')),
   ) {}
 
-  async install(path: string | string[], allowed?: (app: string) => void) {
+  async install(path: string | string[], allowed?: (app: string) => unknown) {
     await installingApp(
       path,
       'iPhoneOS',

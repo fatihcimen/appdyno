@@ -41,8 +41,13 @@ export type AppLink = { url: string; kind: 'scheme' | 'domain' | 'filter'; state
 /** A project on this Mac: `scheme` is Xcode's, or the Gradle module; `configuration` is Xcode's, or the variant. */
 export type BuildRequest = { project: string; scheme?: string; configuration?: string };
 
+/** A build's kind, by the folder or file it is: what kind of device it is for. */
+export type BuildKind = 'simulator' | 'iphone' | 'apk' | 'aab';
+
 /** Apps on a device; what a device cannot do answers UNSUPPORTED with the reason. */
 export type AppManager = {
+  /** The kinds of build this device installs, which the builds found on this Mac offer first. */
+  readonly installs?: readonly BuildKind[];
   /** A launch's language stays with the app, as a condition to put back; else it lasts that launch. */
   readonly languageStays?: boolean;
   /** A grant resets the permission to ask, as a revoke does, and so takes away the answer the person gave. */
@@ -51,10 +56,16 @@ export type AppManager = {
   readonly viewProbe?: boolean;
   /**
    * Installs the file, or several files of one app together where the device takes them (an APK with its `.dm` files
-   * or split APKs); what it answered on the device along the way, for the caller to keep in its answer. `allowed` is
-   * told the id the files hold, read from them before anything reaches the device, and refuses an app by throwing.
+   * or split APKs), or the app a package holds (an Android App Bundle, an iOS `.zip` or archive); what it did and
+   * answered on the device along the way, for the caller to keep in its answer. `allowed` is told the id the files
+   * hold, read from them once all that can refuse here has passed and before anything reaches the device, and refuses
+   * an app by throwing. `fetching` is told of a tool this Mac must download first, before it is, and refuses by throwing.
    */
-  install(path: string | string[], allowed?: (app: string) => void): Promise<string[]>;
+  install(
+    path: string | string[],
+    allowed?: (app: string) => unknown,
+    fetching?: (what: string) => Promise<void>,
+  ): Promise<string[]>;
   /** Builds a project for this device and installs it; the app's id. */
   buildAndInstall(request: BuildRequest): Promise<string>;
   uninstall(app: string): Promise<void>;

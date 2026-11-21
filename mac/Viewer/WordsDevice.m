@@ -186,6 +186,7 @@ const MVWordRow MVWordTableDevice[] = {
     {"Grant %@ to %@, which here resets it to ask?", "%2$@ için %1$@ izni verilsin mi? Burada bu, izni sıfırlayıp yeniden sordurur."},
     {"Empty the keychain?", "Anahtar zinciri boşaltılsın mı?"},
     {"Build %@ on this Mac and run what it makes?", "%@ bu Mac'te derlenip ürettiği çalıştırılsın mı?"},
+    {"Download %@ to this Mac, to install this app?", "%@, bu uygulamayı kurmak için bu Mac'e indirilsin mi?"},
     {"Run the project's own command for %@ on this Mac (%@), for a flow?", "Bir flow için projenin kendi %1$@ komutu bu Mac'te çalıştırılsın mı (%2$@)?"},
     {"Open %@?", "%@ açılsın mı?"},
     {"Let appdyno put %@ in %@?", "appdyno, %1$@ öğesini %2$@ diline alsın mı?"},

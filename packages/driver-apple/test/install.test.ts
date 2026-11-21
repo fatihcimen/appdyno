@@ -72,19 +72,74 @@ describe('what an iOS device installs', () => {
 
   // macOS's plutil reads an app's Info.plist
   it.runIf(hostCan('iOS'))(
-    'refuses a build for another kind of device, saying which it is for',
+    'refuses a build for the other kind of device before anything is sent, saying what to build',
     async () => {
-      const { dir } = appFor('iPhoneOS');
-      await expect(
-        installingApp(ipaOf(dir), 'iPhoneSimulator', () => Promise.resolve(undefined)),
-      ).rejects.toThrow(/is built for iPhoneOS, not for iPhoneSimulator/);
+      const install = vi.fn(() => Promise.resolve(undefined));
+      const device = await installingApp(
+        ipaOf(appFor('iPhoneOS').dir),
+        'iPhoneSimulator',
+        install,
+      ).catch((e: unknown) => e);
+      expect(device).toMatchObject({
+        code: 'UNSUPPORTED',
+        message: expect.stringMatching(
+          /thing\.ipa is built for an iPhone \(iPhoneOS\), not for a simulator \(iPhoneSimulator\): nothing was sent to it$/,
+        ) as unknown,
+        hint: expect.stringContaining("-destination 'generic/platform=iOS Simulator'") as unknown,
+      });
+      const simulator = await installingApp(
+        appFor('iPhoneSimulator').app,
+        'iPhoneOS',
+        install,
+      ).catch((e: unknown) => e);
+      expect(simulator).toMatchObject({
+        message: expect.stringMatching(
+          /built for a simulator \(iPhoneSimulator\), not for an iPhone/,
+        ) as unknown,
+        hint: expect.stringContaining('signed for this phone') as unknown,
+      });
+      expect(install).not.toHaveBeenCalled();
     },
   );
 
-  it('refuses what is neither', async () => {
+  // macOS's plutil reads an app's Info.plist
+  it.runIf(hostCan('iOS'))(
+    "takes the one app at a .zip's top, as a CI artifact is, and an archive's, and refuses a zip of none or two",
+    async () => {
+      const given: string[] = [];
+      const install = (a: string) => Promise.resolve(given.push(a));
+      const { dir } = appFor('iPhoneSimulator');
+      execFileSync('zip', ['-qry', '../artifact.zip', 'Thing.app'], { cwd: join(dir, 'Payload') });
+      await installingApp(join(dir, 'artifact.zip'), 'iPhoneSimulator', install);
+      expect(given.pop()).toMatch(/\/Thing\.app$/);
+      const archive = join(dir, 'Thing.xcarchive/Products/Applications');
+      mkdirSync(archive, { recursive: true });
+      execFileSync('cp', ['-R', join(dir, 'Payload/Thing.app'), archive]);
+      await installingApp(join(dir, 'Thing.xcarchive'), 'iPhoneSimulator', install);
+      expect(given.pop()).toBe(join(archive, 'Thing.app'));
+      execFileSync('cp', ['-R', join(dir, 'Payload/Thing.app'), join(dir, 'Payload/Other.app')]);
+      execFileSync('zip', ['-qry', '../two.zip', '.'], { cwd: join(dir, 'Payload') });
+      await expect(installingApp(join(dir, 'two.zip'), 'iPhoneSimulator', install)).rejects.toThrow(
+        /two\.zip holds 2 apps: (Other|Thing)\.app, (Other|Thing)\.app$/,
+      );
+      execFileSync('zip', ['-qry', 'none.zip', 'Payload/Thing.app/Info.plist'], { cwd: dir });
+      await expect(
+        installingApp(join(dir, 'none.zip'), 'iPhoneSimulator', install),
+      ).rejects.toMatchObject({
+        message: expect.stringMatching(/^no \.app in .*none\.zip$/) as unknown,
+        hint: expect.stringContaining('one .app at its top') as unknown,
+      });
+      expect(given).toEqual([]);
+    },
+  );
+
+  it('refuses what is neither, and an Android app by what it is', async () => {
     await expect(
-      installingApp('/no/such.apk', 'iPhoneOS', () => Promise.resolve(undefined)),
-    ).rejects.toThrow(/not a local .app bundle or .ipa/);
+      installingApp('/no/such.txt', 'iPhoneOS', () => Promise.resolve(undefined)),
+    ).rejects.toThrow(/not a local .app bundle, .ipa, .zip or .xcarchive/);
+    await expect(
+      installingApp('/no/such.aab', 'iPhoneSimulator', () => Promise.resolve(undefined)),
+    ).rejects.toThrow('/no/such.aab is an Android app, and this is a simulator');
   });
 
   it('refuses several files, as an iOS app is one, before any is read', async () => {

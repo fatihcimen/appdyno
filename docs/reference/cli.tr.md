@@ -33,6 +33,7 @@ Veri kaybettiren bir komut önce kendi terminalinde sorar; hangileri olduğu [Ar
 | `ios team [id] [--forget]`                                 | iPhone runner'ını imzalayan Apple ekibi, unutulana kadar saklanır; id verilmezse saklanan ekip ve Xcode'un tuttuğu ekipler, kimlikleriyle: bkz. [iPhone veya simulator](../guides/clients.tr.md#iphone-veya-simulator)                                                                 |
 | `tools install`                                            | sabitlenmiş Perfetto trace processor'ı indirir                                                                                                                                                                                                                                         |
 | `tools install adb --accept-license`                       | `adb`'si olmayan bir Mac için Google'ın platform-tools paketini indirir ve Google'ın koşullarını kabul ettiğinizi söyler                                                                                                                                                               |
+| `tools install bundletool`                                 | Google'ın sabitlenmiş bundletool'unu sha256'sıyla indirir; `manage_app install` bir `.aab` ya da `.apks` için onu kullanır, ilk kurulum indirmeden önce sorar                                                                                                                          |
 | `push setup apns\|fcm [--forget]`                          | bir push servisinin kimlik bilgilerini saklar: bkz. [Araçlar](tools.tr.md#apple-ve-google-üzerinden-bir-telefona-ve-bir-simulatora-push)                                                                                                                                               |
 | `goal reproduce_bug\|check_slowdown\|make_regression_test` | bir hedefin kullanılan cihaz ve uygulama için adımları, her çağrı doldurulmuş olarak, MCP prompt'unun verdiği gibi; `--new` onu yeniden başlatır: bkz. [Hedefler](../guides/clients.tr.md#hedefler)                                                                                    |
 | `pool up\|status\|down\|remove`                            | appdyno'nun lane'ler için kendi simulator'ları ve emulator'ları: bkz. [Pool](../guides/flows.tr.md#pool)                                                                                                                                                                               |
@@ -67,7 +68,7 @@ appdyno doctor [--serial S]
 appdyno ios build [--no-fetch]
 appdyno ios team [id] [--forget]
 appdyno push setup apns|fcm [--forget]
-appdyno tools install [adb] [--accept-license]
+appdyno tools install [adb|bundletool] [--accept-license]
 appdyno bench --serial S [--n 50] [--out file] [--max-load N]
 appdyno mirror [open] [--device S]... [--all [--watch]] [--max N] [--detach] [--quality auto|high|standard] [--codec h264|hevc] [--wifi] [--no-input] [--headless] [--pair] [--seconds N] [--takeover] [--record file.mp4] [--focus] [--allow-devices RE]
 appdyno mirror close|status|stats

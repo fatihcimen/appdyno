@@ -60,6 +60,8 @@ const MAC_FOLDERS: Record<string, string> = {
   'packages/appdyno/src/alert.ts': "the Mac's own sound: elsewhere a line on the terminal",
   'packages/cli/src/clients.ts': "a Mac client's own file, where its maker keeps it",
   'packages/cli/src/on-path.ts': "the Mac app's link, which the app alone makes",
+  'packages/ops/src/builds-found.ts':
+    "Xcode's DerivedData, where a Mac's builds are found: elsewhere there is none",
   'packages/driver-android/src/mirror-emulator.ts':
     "an emulator's own run files on a Mac, read for the live window alone",
 };

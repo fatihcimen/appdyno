@@ -13,7 +13,7 @@ export const manageApp = ({
     name: 'manage_app',
     title: 'Manage apps',
     description:
-      'Install and manage apps: list (all: system apps too), state, install (path: .apk, .app, .ipa; files: an .apk with its .dm or split APKs), uninstall, stop (background: as the system ends it, state kept), clear (data), grant, revoke (service: location, photos…; a wrong word lists them), run_job (Android; service: job id), build_and_run (path: Xcode project or Gradle folder; scheme or module; configuration or variant; args, env). Starting one: launch_app; its data: transfer_files. Returns what was done.',
+      'Install and manage apps: list (all: system apps too), state, install (path, fresh; files: an .apk with its .dm or split APKs), uninstall, stop (background: as the system ends it, state kept), clear (data), grant, revoke (service: location, photos…; a wrong word lists them), run_job (Android; service: job id), build_and_run (path: Xcode project or Gradle folder; scheme or module; configuration or variant; args, env). Starting one: launch_app; its data: transfer_files. Returns what was done.',
     input: z
       .object({
         action: z.enum(
@@ -31,6 +31,8 @@ export const manageApp = ({
           },
         ),
         ...app.input.omit({ action: true }).shape,
+        // the packages install takes are more than its description has room for: the rest are in the docs
+        path: app.input.shape.path.describe('.apk .aab .ipa .zip…; none: builds found'),
         ...stop.input.shape,
       })
       .strict(),

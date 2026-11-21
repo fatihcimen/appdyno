@@ -16,7 +16,9 @@ import { DeviceError } from '@appdyno/protocol';
 import { z } from 'zod';
 import type { Answers } from './answers.js';
 import { resetPermission } from './app-answers.js';
+import { installApp } from './app-install.js';
 import { approve, approveBuild } from './approval.js';
+import { keepProject } from './builds-found.js';
 import { makeEmulator } from './emulator-create.js';
 import { heldText, holder } from './claims.js';
 import type { ServerContext } from './context.js';
@@ -77,6 +79,7 @@ function appOp(ctx: ServerContext, { changing, afterChange }: Answers) {
         app: z.string().max(200).optional(),
         path: z.string().max(1_000).optional(),
         files: z.array(z.string().max(1_000)).min(1).max(50).optional(),
+        fresh: z.boolean().optional(),
         service: z.string().max(80).optional(),
         scheme: z.string().max(200).optional(),
         configuration: z.string().max(100).optional(),
@@ -93,6 +96,7 @@ function appOp(ctx: ServerContext, { changing, afterChange }: Answers) {
       app,
       path,
       files,
+      fresh,
       service,
       scheme,
       configuration,
@@ -126,26 +130,8 @@ function appOp(ctx: ServerContext, { changing, afterChange }: Answers) {
               : await apps.appState(pkg);
           return done(`${pkg}: ${state}`, { state });
         }
-        case 'install': {
-          if (path && files)
-            throw new ToolError('install takes path or files, not both', 'INVALID_ARGUMENT');
-          // a list of one is the file by itself
-          const given = files && files.length > 1 ? files : (files?.[0] ?? path);
-          if (!given) throw new ToolError('install needs path, or files', 'INVALID_ARGUMENT');
-          const named = [given].flat().join(', ');
-          reportProgress(`installing ${named}`);
-          // the driver reads the file's own id before it installs anything: the answer names it, an allowlist holds it
-          let installed: string | undefined;
-          const said = await apps.install(given, (id) => {
-            installed = policy.apps.length > 0 ? checkApp(policy, id) : id;
-          });
-          if (said.length > 0) s.acted();
-          // what it answered on the device is part of what happened: no read mode shortens this
-          return done(
-            [`installed ${installed ? `${installed} from ` : ''}${named}`, ...said].join('\n'),
-            { ...(installed && { app: installed }) },
-          );
-        }
+        case 'install':
+          return installApp(policy, s, { path, files, fresh });
         case 'build_and_run': {
           if (!path) throw new ToolError('build_and_run needs path', 'INVALID_ARGUMENT');
           // an Xcode project builds for an iOS device alone
@@ -161,6 +147,8 @@ function appOp(ctx: ServerContext, { changing, afterChange }: Answers) {
             );
           const project = inside(policy, path, true);
           await approveBuild(policy, s, project);
+          // what it builds is offered again by an install with no path
+          keepProject(project);
           reportProgress(`building ${project}`);
           const pkg = await apps.buildAndInstall({
             project,

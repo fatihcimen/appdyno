@@ -1,5 +1,7 @@
 import { existsSync } from 'node:fs';
-import { basename } from 'node:path';
+import { mkdtemp } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { basename, join } from 'node:path';
 import {
   type AppManager,
   type AppEntry,
@@ -13,6 +15,7 @@ import { type Adb, amStartError, assertPkg, shq } from './adb.js';
 import { downloadData, replaceData } from './app-data.js';
 import { launcherArg } from './launcher.js';
 import { apkId, apkNames } from './apk-names.js';
+import { apksFor, inFolder } from './bundle.js';
 import { buildVariant } from './build.js';
 import { stopIfHeld } from './crashes.js';
 import { runJobs } from './jobs.js';
@@ -102,6 +105,7 @@ const NO_PROCESS = 'Process: none';
 
 export class AndroidApps implements AppManager {
   readonly languageStays = true;
+  readonly installs = ['apk', 'aab'] as const;
 
   constructor(
     private readonly adb: Adb,
@@ -117,18 +121,41 @@ export class AndroidApps implements AppManager {
     this.adb.exec(this.serial, `${c} 2>&1`, { timeoutMs: ms });
 
   /**
-   * Installs the file, or one app's APKs and `.dm` files together; what it answered on the phone along the way, and
-   * what the device warned of, in words for the caller to keep.
+   * Installs the file, or one app's APKs and `.dm` files together, or the APKs of an `.aab` or `.apks` this device takes;
+   * what it did and answered on the phone along the way, and what the device warned of, in words for the caller to keep.
    */
-  async install(path: string | string[], allowed?: (app: string) => void): Promise<string[]> {
-    const files = [path].flat();
-    const what = files.join(' with ');
+  async install(
+    path: string | string[],
+    allowed?: (app: string) => unknown,
+    fetching?: (what: string) => Promise<void>,
+  ): Promise<string[]> {
+    const [bundle = '', more] = [path].flat();
+    const ios = /\.(ipa|app|xcarchive)$/.exec(bundle)?.[0];
+    if (ios && !more)
+      throw new DeviceError('UNSUPPORTED', `${bundle} is an iOS app (${ios}), and this is Android`);
+    if (!bundle || more || !/\.(aab|apks)$/.test(bundle))
+      return this.installApks([path].flat(), allowed);
+    if (!existsSync(bundle)) throw new DeviceError('INVALID_ARGUMENT', `no such file: ${bundle}`);
+    const dir = await mkdtemp(join(tmpdir(), 'appdyno-bundle-'));
+    // bundletool only picks the split set: the install is this one's, which reads the id first and answers the prompts
+    return inFolder(dir, async () => {
+      const made = await apksFor(bundle, { adb: this.adb.bin, serial: this.serial, dir, fetching });
+      return [...made.said, ...(await this.installApks(made.files, allowed, bundle))];
+    });
+  }
+
+  /** One app's APKs and `.dm` files, in one session; `what` names them in what is said. */
+  private async installApks(
+    files: string[],
+    allowed?: (app: string) => unknown,
+    what = files.join(' with '),
+  ): Promise<string[]> {
     const apks = files.filter((f) => f.endsWith('.apk'));
     for (const f of files)
       if (!(files.length > 1 ? /\.(apk|dm)$/ : /\.apk$/).test(f) || !existsSync(f))
         throw new DeviceError(
           'INVALID_ARGUMENT',
-          `not a local .apk${files.length > 1 ? ' or .dm' : ''} file: ${f}`,
+          `not a local ${files.length > 1 ? '.apk or .dm' : '.apk, .aab or .apks'} file: ${f}`,
         );
     // the device takes a .dm only beside the APK of its name, and installs the app without it otherwise
     const stems = new Set(apks.map((f) => basename(f, '.apk')));
@@ -148,7 +175,7 @@ export class AndroidApps implements AppManager {
         `the files are of different apps: ${apks.map((f, i) => `${f} is ${String(ids[i])}`).join(', ')}`,
         "one install takes one app's APKs and .dm files: install each app by itself",
       );
-    if (allowed) allowed(id);
+    if (allowed) await allowed(id);
     const { screen, answers } = this;
     if (answers.prompts) await readyForInstall(screen);
     // a Xiaomi asks on its screen, and asleep it would not say no by itself

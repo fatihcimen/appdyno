@@ -41,6 +41,7 @@ const PRIVACY_SERVICES = [
 
 export class SimulatorApps implements AppManager {
   readonly viewProbe = true;
+  readonly installs = ['simulator'] as const;
 
   constructor(
     private readonly simctl: Simctl,
@@ -50,7 +51,7 @@ export class SimulatorApps implements AppManager {
     private readonly started: (app: string) => Promise<void> = () => Promise.resolve(),
   ) {}
 
-  async install(path: string | string[], allowed?: (app: string) => void) {
+  async install(path: string | string[], allowed?: (app: string) => unknown) {
     await installingApp(
       path,
       'iPhoneSimulator',

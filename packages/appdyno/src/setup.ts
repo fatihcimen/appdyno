@@ -19,6 +19,7 @@ import {
   Adb,
   emulatorBin,
   installAdb,
+  installBundletool,
   installTools,
   PLATFORM_TOOLS,
 } from '@appdyno/driver-android';
@@ -72,18 +73,23 @@ export async function updateCommand(args: string[], root: string): Promise<numbe
   return update({ root, run, get: download, check: values.check, out });
 }
 
-/** `tools install [adb]`: adb only with a person's word on Google's terms. */
+/** `tools install [adb|bundletool]`: adb only with a person's word on Google's terms. */
 export async function toolsCommand(args: string[], err: (line: string) => void): Promise<number> {
   const { values, positionals } = parseArgs({
     args,
     allowPositionals: true,
     options: COMMANDS['tools install'].flags,
   });
-  if (positionals[0] !== 'install') {
+  const [verb, tool] = positionals;
+  if (verb !== 'install' || (tool && tool !== 'adb' && tool !== 'bundletool')) {
     err(usage('tools install'));
     return 2;
   }
-  if (positionals[1] !== 'adb') {
+  if (tool === 'bundletool') {
+    out(await installBundletool(err));
+    return 0;
+  }
+  if (tool !== 'adb') {
     out(await installTools(err));
     return 0;
   }

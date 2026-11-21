@@ -289,6 +289,18 @@ export const AppOut = ActionOut.partial().extend({
   state: z.enum(['not_installed', 'stopped', 'running', 'foreground']).optional(),
   /** The id an install put on the device, which a launch takes. */
   app: z.string().optional(),
+  /** What an install with no package offers: the builds found on this Mac, those the device takes first. */
+  builds: z
+    .array(
+      z.object({
+        path: z.string(),
+        name: z.string(),
+        kind: z.enum(['simulator', 'iphone', 'apk', 'aab']),
+        at: z.string(),
+        fits: z.boolean(),
+      }),
+    )
+    .optional(),
 });
 
 export const VirtualOut = z.object({

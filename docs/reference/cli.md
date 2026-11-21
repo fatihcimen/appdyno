@@ -33,6 +33,7 @@ A command that loses data asks on its terminal first, as [Tools](tools.md#what-a
 | `ios team [id] [--forget]`                                 | the Apple team that signs the iPhone runner, kept until forgotten; with no id, the kept one and the teams Xcode holds, by their ids: see [An iPhone or a simulator](../guides/clients.md#an-iphone-or-a-simulator)                                    |
 | `tools install`                                            | fetches the pinned Perfetto trace processor                                                                                                                                                                                                           |
 | `tools install adb --accept-license`                       | fetches Google's platform-tools, for a Mac with no `adb`, and says you accept Google's terms                                                                                                                                                          |
+| `tools install bundletool`                                 | fetches Google's pinned bundletool, by its sha256, which `manage_app install` uses for an `.aab` or an `.apks`; a first install of one asks before it fetches it                                                                                      |
 | `push setup apns\|fcm [--forget]`                          | stores a push service's credentials: see [Tools](tools.md#push-to-a-phone-and-a-simulator-by-apple-and-google)                                                                                                                                        |
 | `goal reproduce_bug\|check_slowdown\|make_regression_test` | a goal's steps for the device and app in use, each call filled in, as its MCP prompt gives them; `--new` begins it again: see [Goals](../guides/clients.md#goals)                                                                                     |
 | `pool up\|status\|down\|remove`                            | appdyno's own simulators and emulators for lanes: see [The pool](../guides/flows.md#the-pool)                                                                                                                                                         |
@@ -67,7 +68,7 @@ appdyno doctor [--serial S]
 appdyno ios build [--no-fetch]
 appdyno ios team [id] [--forget]
 appdyno push setup apns|fcm [--forget]
-appdyno tools install [adb] [--accept-license]
+appdyno tools install [adb|bundletool] [--accept-license]
 appdyno bench --serial S [--n 50] [--out file] [--max-load N]
 appdyno mirror [open] [--device S]... [--all [--watch]] [--max N] [--detach] [--quality auto|high|standard] [--codec h264|hevc] [--wifi] [--no-input] [--headless] [--pair] [--seconds N] [--takeover] [--record file.mp4] [--focus] [--allow-devices RE]
 appdyno mirror close|status|stats

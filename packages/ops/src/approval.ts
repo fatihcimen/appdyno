@@ -59,6 +59,10 @@ export const ASKED = {
     `Let appdyno act on ${what}`,
     'The device may power off, restart, place a call, call for help, or lose all it holds',
   ],
+  fetch: (what: string) => [
+    `Download ${what} to this Mac, to install this app`,
+    'It runs with all that this user may do',
+  ],
   certificate: (who: string, sha256: string, valid: string) => [
     `Trust the CA certificate ${who} (SHA-256 ${sha256}, valid ${valid})`,
     'Whoever holds its key can read and change what apps that trust it send over HTTPS, until appdyno takes it back',
@@ -180,6 +184,20 @@ export async function approveCertificate(
     'set_device certificate',
     ASKED.certificate(ca.who, ca.sha256, ca.valid),
     'no flag allows it ahead: a person trusts a CA on the device by hand, or says yes where appdyno can ask them',
+  );
+}
+
+/**
+ * A tool a package needs to install, downloaded to this Mac once and run here, as bundletool for an `.aab`: asked of the
+ * person, about the device it is for, so that its window can ask; `--locked` refuses it before anyone is asked.
+ */
+export async function approveFetch(policy: Policy, s: Session, what: string) {
+  checkLocked(policy, 'manage_app install downloading a tool');
+  await askPerson(
+    s,
+    'manage_app install',
+    ASKED.fetch(what),
+    'a person fetches it ahead at a terminal, by appdyno tools install bundletool',
   );
 }
 
