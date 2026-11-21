@@ -119,6 +119,9 @@ NSString *MVSystemName(NSDictionary *row) {
   _stack.edgeInsets = NSEdgeInsetsMake(20, 20, 20, 20);
   [buttons.trailingAnchor constraintEqualToAnchor:grid.trailingAnchor].active = YES;
   [_bar.widthAnchor constraintEqualToAnchor:grid.widthAnchor].active = YES;
+  // its margin at the trailing side too: a stack aligned leading has none of its own there, and the fields, the menus and
+  // Create stood against the sheet's edge, cut where an answer came as the sheet still opened
+  [_stack.trailingAnchor constraintGreaterThanOrEqualToAnchor:grid.trailingAnchor constant:20].active = YES;
   [_name.widthAnchor constraintGreaterThanOrEqualToConstant:260].active = YES;
   _sheet = [[NSPanel alloc] initWithContentRect:NSMakeRect(0, 0, 380, 220) styleMask:NSWindowStyleMaskTitled backing:NSBackingStoreBuffered defer:NO];
   _sheet.contentView = _stack;

@@ -28,6 +28,18 @@ static void addEdges(NSView *view, NSMutableSet<NSNumber *> *edges) {
   for (NSView *sub in view.subviews) addEdges(sub, edges);
 }
 
+/// The first control under `view` that does not stand inside `sheet` with a margin, by name or kind; nil where all do.
+static NSString *_Nullable outOfSheet(NSView *view, NSView *sheet) {
+  for (NSView *part in view.subviews) {
+    if (part.isHiddenOrHasHiddenAncestor) continue;
+    BOOL control = [part isKindOfClass:NSControl.class] && (![part isKindOfClass:NSTextField.class] || ((NSTextField *)part).editable);
+    if (control && !NSContainsRect(NSInsetRect(sheet.bounds, 12, 12), [part convertRect:part.bounds toView:sheet])) return part.identifier ?: NSStringFromClass(part.class);
+    NSString *deeper = outOfSheet(part, sheet);
+    if (deeper) return deeper;
+  }
+  return nil;
+}
+
 static NSView *_Nullable viewNamed(NSView *view, NSString *name) {
   if ([view.identifier isEqual:name]) return view;
   for (NSView *sub in view.subviews)
@@ -258,6 +270,9 @@ static void checkSheet(void) {
   NSView *sheet = panel.contentView;
   if (!panel || !sheet) return MVCheck(@"sheet: it stands at once", NO, nil);
   NSButton *create = MVFindControl(sheet, @"create");
+  [sheet layoutSubtreeIfNeeded];
+  NSString *out = outOfSheet(sheet, sheet);
+  MVCheck(@"sheet: as it waits, each control stands inside it with its margin", !out, [NSString stringWithFormat:@"%@ out of %@", out, NSStringFromRect(sheet.bounds)]);
   MVCheck(@"sheet: it stands at once, asks what can be made, and waits", sheet && [[hubAsked(@"choices").lastObject objectForKey:@"kind"] isEqual:@"simulator"] && !create.enabled && [((NSTextField *)viewNamed(sheet, @"newStatus")).stringValue isEqual:MVWord(@"Reading what this Mac can make…")], [gSaid description]);
   NSTextField *name = fieldIn(sheet);
   MVCheck(@"sheet: its name field is heard by the name beside it, typed in or not", [name.accessibilityLabel isEqual:MVWord(@"Name")], name.accessibilityLabel);
@@ -358,6 +373,10 @@ static void checkDownload(void) {
   MVPump(0.1);
   NSView *sheet = window.attachedSheet.contentView;
   if (!sheet) return MVCheck(@"download: the sheet stands", NO, nil);
+  // answered as it still opens, as a hub answers at once: what it holds stands inside it, its margin kept
+  [sheet layoutSubtreeIfNeeded];
+  NSString *out = outOfSheet(sheet, sheet);
+  MVCheck(@"sheet: answered as it opens, each control stands inside it with its margin", !out, [NSString stringWithFormat:@"%@ out of %@", out, NSStringFromRect(sheet.bounds)]);
   NSTextField *said = (NSTextField *)viewNamed(sheet, @"newFetch");
   NSButton *create = MVFindControl(sheet, @"create");
   MVCheck(@"download: the sheet says how large and whose terms, whole, before its button, which says it downloads", !said.hidden && [said.stringValue containsString:MVDecimal(2.3)] && [said.stringValue containsString:@"https://developer.android.com/studio/terms"] && NSHeight(said.frame) > 30 && [create.title isEqual:MVWord(@"Download and Create")] && create.enabled, said.stringValue);
