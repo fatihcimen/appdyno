@@ -143,6 +143,11 @@ export class SimulatorSettings implements DeviceSettings {
           'UNSUPPORTED',
           'a simulator has no battery to set: status_bar on only draws a full one',
         );
+      case 'sensor':
+        throw new DeviceError(
+          'UNSUPPORTED',
+          "a simulator has no sensors to set: only an emulator's console sets them",
+        );
       case 'airplane':
       case 'wifi':
       case 'mobile_data':

@@ -61,6 +61,9 @@ export const PERSON_REASONS: readonly (readonly [RegExp, string])[] = [
     "A simulator uses the Mac's network. Slow one app's requests in the Network tab, or the whole Mac with Network Link Conditioner.",
   ],
   [/^a simulator has no battery/, 'A simulator has no battery to set.'],
+  [/^a simulator has no sensors/, 'A simulator has no sensors to set.'],
+  [/^a phone's sensors are its own/, 'Only an emulator takes sensor values from here.'],
+  [/^a phone's charger, state and health/, 'A phone takes only a battery level from here.'],
   [/^a simulator has no radios/, "A simulator has no radios. It uses the Mac's network."],
   [/^simctl has no fold pose/, 'A simulator does not fold.'],
   [

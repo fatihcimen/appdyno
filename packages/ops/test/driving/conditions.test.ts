@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
   must,
+  type CallAct,
   type DeviceSettings,
   type SettingName,
   type Push,
@@ -50,8 +51,8 @@ describe('device conditions', () => {
     biometric = () => Promise.reject(new DeviceError('UNSUPPORTED', 'simulator only'));
     resetKeychain = () => Promise.resolve(3);
     events: unknown[] = [];
-    call = (number: string, end: boolean) => {
-      this.events.push(['call', number, end]);
+    call = (number: string, act: CallAct) => {
+      this.events.push(['call', number, act]);
       return Promise.resolve();
     };
     sms = (from: string, text: string) => {
@@ -174,10 +175,13 @@ describe('device conditions', () => {
     const { call } = await connect(Object.assign(new FakeDevice(), { settings, events: settings }));
     await call('set_device', { name: 'call', value: '+905551112233' });
     await call('set_device', { name: 'call', value: 'end +905551112233' });
+    const answered = await call('set_device', { name: 'call', value: 'accept +905551112233' });
+    expect(answered.text).toBe('the call from +905551112233 was answered');
     await call('set_device', { name: 'sms', title: '5553434', value: 'Merhaba' });
     expect(settings.events).toEqual([
-      ['call', '+905551112233', false],
-      ['call', '+905551112233', true],
+      ['call', '+905551112233', 'ring'],
+      ['call', '+905551112233', 'end'],
+      ['call', '+905551112233', 'accept'],
       ['sms', '5553434', 'Merhaba'],
     ]);
     expect((await call('set_device', { name: 'call', value: 'someone' })).text).toMatch(

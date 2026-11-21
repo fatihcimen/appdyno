@@ -13,6 +13,12 @@ export const BATTERY_BACK = 'dumpsys battery reset; dumpsys batterystats disable
 const NO_GUARD =
   'this build does not keep its battery count past an unplug, so it is never told it runs on battery';
 
+/** The count since the last charge kept from resetting at an unplug, before one; refused where the build cannot keep it. */
+export async function keepCount(sh: Shell) {
+  if (!(await sh(BATTERY_GUARD)).includes('Enabled: no-auto-reset'))
+    throw new DeviceError('UNSUPPORTED', NO_GUARD);
+}
+
 /** A standby bucket by the number `am get-standby-bucket` reads, as `set-standby-bucket` names the five it takes. */
 const BUCKETS: Record<string, string> = {
   '5': 'exempted',
@@ -51,8 +57,7 @@ export class AndroidPower {
 
   /** On battery, its count since the last charge kept; refused where the build would reset that count instead. */
   async unplug(): Promise<undefined> {
-    if (!(await this.sh(BATTERY_GUARD)).includes('Enabled: no-auto-reset'))
-      throw new DeviceError('UNSUPPORTED', NO_GUARD);
+    await keepCount(this.sh);
     await this.sh('dumpsys battery unplug');
     return undefined;
   }

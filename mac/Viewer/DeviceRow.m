@@ -31,7 +31,8 @@ static const struct {
     {"mobile_data", "Mobile Data", MVRowSwitch, NULL},
     {"airplane", "Airplane Mode", MVRowSwitch, NULL},
     {"proxy", "Proxy", MVRowField, NULL},
-    {"battery", "Battery Level", MVRowField, "Hardware"},
+    {"battery", "Battery", MVRowField, "Hardware"},
+    {"sensor", "Sensors", MVRowField, NULL},
     {"doze", "Doze", MVRowSwitch, NULL},
     {"battery_saver", "Battery Saver", MVRowSwitch, NULL},
     {"thermal", "Thermal State", MVRowChoice, NULL},
@@ -201,7 +202,7 @@ static NSTextField *plated(NSTextField *field, double wide, NSMutableArray<NSVie
     _control.action = @selector(chosen:);
     [_control.widthAnchor constraintEqualToConstant:kChoiceWide].active = YES;
   } else if (_kind == MVRowField) {
-    NSString *hint = @{@"locale": @"tr-TR", @"proxy": @"host:port", @"battery": @"0–100", @"liquid_glass": @"0–1"}[_name];
+    NSString *hint = @{@"locale": @"tr-TR", @"proxy": @"host:port", @"battery": @"0–100, unplugged", @"sensor": @"light 250", @"liquid_glass": @"0–1"}[_name];
     _field = plated(MVSendField(named, hint, _title, target, @selector(typed:)), kControlWide, views, controls);
   } else if (_kind == MVRowLocation) {
     _field = plated(MVSendField(named, @"41.0082, 28.9784", @"Latitude, longitude", target, @selector(typed:)), 0, views, controls);
@@ -213,6 +214,7 @@ static NSTextField *plated(NSTextField *field, double wide, NSMutableArray<NSVie
   } else if (_kind == MVRowCall) {
     _field = plated(MVSendField(named, @"+15551234567", @"Phone number", target, @selector(typed:)), 0, views, controls);
     button(@"Call", @"call");
+    button(@"Answer", @"accept");
     button(@"End", @"end");
   } else {
     _from = plated(MVSendField([named stringByAppendingString:@":from"], @"From", @"From", target, @selector(typed:)), kControlWide, views, controls);

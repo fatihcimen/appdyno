@@ -3,7 +3,7 @@ import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { Adb, androidProvider } from './workspace.js';
-import { opsOn, type Answer } from './helpers.js';
+import { opsOn, type Answer, type Call } from './helpers.js';
 
 /**
  * An emulator's conditions as an app reads them, on the fixture's conditions screen (APPDYNO_ANDROID_SERIAL, an
@@ -46,6 +46,71 @@ describe.skipIf(!EMULATOR)("an emulator's conditions, as the app reads them", ()
     await call('set_device', { name: 'restore' });
     ctx.close();
     server.close();
+  });
+
+  const set = (c: Call, name: string, value?: string) =>
+    c('set_device', { name, ...(value !== undefined && { value }) });
+  /** The app's own line `id` comes to hold `text`, as the app reads the device. */
+  const shows = async (id: string, text: string) =>
+    ok(await call('check_element', { selector: { id, text }, timeoutMs: 8_000 })).data.met;
+
+  for (const n of [1, 2, 3])
+    it(`sets the battery by the console alone, which the app reads, and puts it back: go ${n}`, async () => {
+      const was = String(ok(await set(call, 'battery')).data.value);
+      expect(was).toBe('100, plugged, charging, good, present');
+      expect(ok(await set(call, 'battery', 'unplugged')).data.reads?.battery).toBe(
+        '100, unplugged, discharging, good, present',
+      );
+      expect(await shows('cond_battery', 'unplugged, status 3')).toBe(true);
+      ok(await set(call, 'battery', '15'));
+      ok(await set(call, 'battery', 'overheat'));
+      expect(await shows('cond_battery', 'Battery: 15%, unplugged, status 3, health 3')).toBe(true);
+      expect(ok(await set(call, 'restore')).data.reads?.battery).toBe(was);
+      expect(
+        await shows('cond_battery', 'Battery: 100%, plugged, status 2, health 2, present'),
+      ).toBe(true);
+      // one owner: the system was never held to values of its own
+      expect(adb('shell', 'dumpsys battery')).not.toContain('UPDATES STOPPED');
+    });
+
+  for (const n of [1, 2, 3])
+    it(`sets a sensor, which the app reads, and puts them all back: go ${n}`, async () => {
+      const was = String(ok(await set(call, 'sensor')).data.value);
+      expect(was).toMatch(/^light \S+, proximity \S+, pressure \S+/);
+      ok(await set(call, 'sensor', 'light 250'));
+      ok(await set(call, 'sensor', 'proximity 0'));
+      expect(await shows('cond_sensors', 'light 250.0')).toBe(true);
+      expect(await shows('cond_sensors', 'proximity 0.0')).toBe(true);
+      expect(ok(await set(call, 'restore')).data.reads?.sensor).toBe(was);
+    });
+
+  it("puts the battery back at a session's end", async () => {
+    const other = opsOn(androidProvider(new Adb(), {}), serial, APP);
+    ok(await set(other.call, 'battery', 'unplugged'));
+    expect(adb('emu', 'power', 'display')).toContain('AC: offline');
+    expect(await other.ctx.end()).toEqual([]);
+    other.ctx.close();
+    expect(adb('emu', 'power', 'display')).toContain('AC: online');
+  });
+
+  it('answers an incoming call, and ends it', async () => {
+    /** The call's state once the system has it so, as telecom lists it: none where it holds no call. */
+    const state = async (want?: string) => {
+      let now: string | undefined;
+      for (let i = 0; i < 20; i++) {
+        now = /mCalls: \n\s+\[Call id=\S+, state=(\w+)/.exec(adb('shell', 'dumpsys telecom'))?.[1];
+        if (now === want) break;
+        await new Promise((r) => setTimeout(r, 250));
+      }
+      return now;
+    };
+    ok(await set(call, 'call', '5551234'));
+    expect(await state('RINGING')).toBe('RINGING');
+    expect(ok(await set(call, 'call', 'accept 5551234')).text).toContain('was answered');
+    expect(await state('ACTIVE')).toBe('ACTIVE');
+    ok(await set(call, 'call', 'end 5551234'));
+    expect(await state()).toBeUndefined();
+    ok(await call('press_key', { key: 'home' }));
   });
 
   it('slows an app on Wi-Fi, and puts it back', async () => {

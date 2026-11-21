@@ -268,7 +268,7 @@ static void addViews(NSStackView *column, NSArray<NSView *> *views, BOOL headed)
   NSString *text = [row.field.stringValue stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
   if (row.kind == MVRowField) return [self set:row value:text.length || ![row.name isEqual:@"proxy"] ? text : @"none"];
   if (row.kind == MVRowLocation) return [self locate:text];
-  if (row.kind == MVRowCall) return [self call:text end:NO];
+  if (row.kind == MVRowCall) return [self call:text act:@"call"];
   [self message];
 }
 
@@ -283,7 +283,7 @@ static void addViews(NSStackView *column, NSArray<NSView *> *views, BOOL headed)
   else if (row.kind == MVRowLocation)
     [self send:@"deviceLocation" args:@{@"clear": @YES} asked:@{@"name": row.name, @"value": @"clear"} saying:MVWord(@"Setting the location")];
   else if (row.kind == MVRowCall)
-    [self call:number end:[what isEqual:@"end"]];
+    [self call:number act:what];
   else
     [self message];
 }
@@ -313,8 +313,9 @@ static void addViews(NSStackView *column, NSArray<NSView *> *views, BOOL headed)
   [self send:@"deviceLocation" args:@{@"lat": lat, @"lon": lon} asked:@{@"name": @"location"} saying:MVWord(@"Setting the location")];
 }
 
-- (void)call:(NSString *)number end:(BOOL)end {
-  NSString *value = end ? [@"end " stringByAppendingString:number] : number;
+/// A call by the button pressed: one comes in from the number, is answered, or ends.
+- (void)call:(NSString *)number act:(NSString *)act {
+  NSString *value = [act isEqual:@"call"] ? number : [NSString stringWithFormat:@"%@ %@", act, number];
   [self send:@"deviceSet" args:@{@"name": @"call", @"value": value} asked:@{@"name": @"call", @"value": value, @"number": number} saying:MVWord([NSString stringWithFormat:@"Sending %@", _rows[@"call"].title])];
 }
 

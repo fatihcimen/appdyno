@@ -34,6 +34,8 @@ export const SETTINGS = [
   // Android's: an app's target behaviours, and the display's size and density
   'compat',
   'display',
+  // an emulator's, by its console
+  'sensor',
 ] as const;
 
 /** The conditions of one app, the one a call names or else the selected app. */
@@ -162,6 +164,9 @@ export type DeviceSettings = {
   /** The CA certificates the device trusts beside the system's own, by their SHA-256 as `X509Certificate` writes it. */
   readonly certificates?: DeviceCertificates;
 };
+
+/** What `call` does with a call: one comes in from the number, is answered, or ends. */
+export type CallAct = 'ring' | 'accept' | 'end';
 
 /**
  * set_device's name for a CA certificate a device is asked to trust: written down with the conditions by its SHA-256,
@@ -292,8 +297,8 @@ export type DeviceEvents = {
   ): Promise<string | undefined>;
   /** Empties a simulator's keychain, and answers how many items it held. */
   resetKeychain(): Promise<number>;
-  /** A call coming in from `number`, or that call ended. */
-  call(number: string, end: boolean): Promise<void>;
+  /** A call coming in from `number`, that call answered, or ended. */
+  call(number: string, act: CallAct): Promise<void>;
   sms(from: string, text: string): Promise<void>;
   /** Why this device takes no `event`, in the words the event refuses with; none: it may take one. */
   cannot?(event: DeviceEvent): string | undefined;

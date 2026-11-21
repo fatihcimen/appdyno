@@ -1,4 +1,4 @@
-import { must, type SettingName } from '@appdyno/core';
+import { must, type CallAct, type SettingName } from '@appdyno/core';
 import { approve } from './approval.js';
 import { mediaFiles } from './media.js';
 import { checkApp, noApp, type Policy } from './policy.js';
@@ -62,16 +62,21 @@ const EVENTS: Record<OneShot, (a: Asked) => Promise<string>> = {
     return `the keychain is empty: it held ${await s.device.events.resetKeychain()} items`;
   },
   call: async ({ s, value }) => {
-    const m = /^(end )?(\+?\d{3,20})$/.exec(value ?? '');
+    const m = /^(?:(end|accept) )?(\+?\d{3,20})$/.exec(value ?? '');
     if (!m)
       throw new ToolError(
-        'call needs value: a phone number; end and the number hangs up',
+        'call needs value: a phone number; accept and the number answers it, end and the number hangs up',
         'INVALID_ARGUMENT',
       );
     const number = must(m[2], 'the number');
-    await s.device.events.call(number, !!m[1]);
+    const act = (m[1] ?? 'ring') as CallAct;
+    await s.device.events.call(number, act);
     s.acted();
-    return m[1] ? `the call from ${number} ended` : `a call from ${number} is coming in`;
+    return {
+      ring: `a call from ${number} is coming in`,
+      accept: `the call from ${number} was answered`,
+      end: `the call from ${number} ended`,
+    }[act];
   },
   sms: async ({ s, value, title }) => {
     const from = title ?? DEFAULT_SENDER;

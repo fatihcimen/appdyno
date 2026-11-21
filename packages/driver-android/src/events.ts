@@ -1,4 +1,11 @@
-import type { BiometricAnswer, DeviceEvent, DeviceEvents, Push, SettingName } from '@appdyno/core';
+import type {
+  BiometricAnswer,
+  CallAct,
+  DeviceEvent,
+  DeviceEvents,
+  Push,
+  SettingName,
+} from '@appdyno/core';
 import { LocalFcm } from './fcm-local.js';
 import { BY_TYPE, FcmPush } from './fcm-push.js';
 import { DeviceError, type Tree } from '@appdyno/protocol';
@@ -50,8 +57,13 @@ export class AndroidEvents implements DeviceEvents {
       : noConsole(event === 'call' ? 'calls' : 'SMS');
   }
 
-  async call(number: string, end: boolean) {
-    await this.emu('calls', 'gsm', end ? 'cancel' : 'call', number);
+  async call(number: string, act: CallAct) {
+    await this.emu(
+      'calls',
+      'gsm',
+      act === 'ring' ? 'call' : act === 'end' ? 'cancel' : act,
+      number,
+    );
   }
 
   async sms(from: string, text: string) {
