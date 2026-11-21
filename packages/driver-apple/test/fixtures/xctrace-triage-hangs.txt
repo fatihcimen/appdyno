@@ -1,0 +1,78 @@
+============== Summary ==============
+Run: 1
+Trace Duration: 14.66 s
+Summary of Hangs (Sorted by Hang Type Ascending)
+Hang Type  Count  Min Duration  Avg Duration  Std Dev Duration  Max Duration    Range
+* All *        4     503.78 ms     506.90 ms           3.25 ms     510.23 ms  6.45 ms
+└─ Hang        4     503.78 ms     506.90 ms           3.25 ms     510.23 ms  6.45 ms
+
+Hangs By Duration (Limit = 3, Sorted by Duration Descending):
+==============Hang #1==============
+Start Time: 00:07.018.917
+Duration: 510.23 ms
+Hang Type: Hang
+
+CPU Usage of Main Thread (Sorted by Category Ascending)
+Category  Avg CPU Usage  Min CPU Usage  Max CPU Usage  Std Dev CPU Usage
+* All *           97.7%          20.0%         100.0%              11.8%
+Run `xctrace show --input "/tmp/traces/time-profiler-1.trace" --track "appdyno fixture (28464)/Main Thread (0x46cf6a6)" --summary "Summary: CPU Usage" --time-start 7018917583ns --duration 510231250ns` to see this in full.
+
+Profile of Main Thread (Min Samples = 10, System Libraries Flattened, Sorted by Weight Descending):
+|is heaviest|tree level|Weight|Self Weight|Symbol Names|
+|---|---|---|---|---|
+|*|1|508.00 ms	%100,0|0 s|appdyno fixture (28464)|
+|*|2|508.00 ms	%100,0|0 s|Main Thread (0x46cf6a6)|
+|*|3|508.00 ms	%100,0|0 s|start|
+|*|4|508.00 ms	%100,0|0 s|__debug_main_executable_dylib_entry_point|
+|*|5|508.00 ms	%100,0|0 s|static FixtureApp.$main()|
+|*|6|508.00 ms	%100,0|8.00 ms|static App.main()|
+|*|7|500.00 ms	%98,4|0 s|closure #2 in closure #1 in StallScreen.body.getter|
+|*|8|489.00 ms	%96,3|7.00 ms|busyMainThread()|
+|*|9|472.00 ms	%92,9|472.00 ms|<deduplicated_symbol>|
+Run `xctrace show --input "/tmp/traces/time-profiler-1.trace" --track "appdyno fixture (28464)/Main Thread (0x46cf6a6)" --calltree "Profile" --time-start 7018917583ns --duration 510231250ns` to see this in full.
+
+Summary of SwiftUI Long Updates: N/A
+
+Summary of OS Signposts: N/A
+
+Summary of System Calls: N/A
+
+==============Hang #2==============
+Start Time: 00:05.690.218
+Duration: 509.12 ms
+Hang Type: Hang
+
+CPU Usage of Main Thread (Sorted by Category Ascending)
+Category  Avg CPU Usage  Min CPU Usage  Max CPU Usage  Std Dev CPU Usage
+* All *            1.6%           0.0%          80.0%              11.2%
+Run `xctrace show --input "/tmp/traces/time-profiler-1.trace" --track "appdyno fixture (28464)/Main Thread (0x46cf6a6)" --summary "Summary: CPU Usage" --time-start 5690218666ns --duration 509121417ns` to see this in full.
+
+Profile of Main Thread (Min Samples = 10, System Libraries Flattened, Sorted by Weight Descending):
+No Data
+Run `xctrace show --input "/tmp/traces/time-profiler-1.trace" --track "appdyno fixture (28464)/Main Thread (0x46cf6a6)" --calltree "Profile" --time-start 5690218666ns --duration 509121417ns` to see this in full.
+
+Summary of SwiftUI Long Updates: N/A
+
+Summary of OS Signposts: N/A
+
+Summary of System Calls: N/A
+
+==============Hang #3==============
+Start Time: 00:08.291.406
+Duration: 504.47 ms
+Hang Type: Hang
+
+CPU Usage of Main Thread (Sorted by Category Ascending)
+Category  Avg CPU Usage  Min CPU Usage  Max CPU Usage  Std Dev CPU Usage
+* All *            1.0%           0.0%          40.0%               5.7%
+Run `xctrace show --input "/tmp/traces/time-profiler-1.trace" --track "appdyno fixture (28464)/Main Thread (0x46cf6a6)" --summary "Summary: CPU Usage" --time-start 8291406166ns --duration 504474250ns` to see this in full.
+
+Profile of Main Thread (Min Samples = 10, System Libraries Flattened, Sorted by Weight Descending):
+No Data
+Run `xctrace show --input "/tmp/traces/time-profiler-1.trace" --track "appdyno fixture (28464)/Main Thread (0x46cf6a6)" --calltree "Profile" --time-start 8291406166ns --duration 504474250ns` to see this in full.
+
+Summary of SwiftUI Long Updates: N/A
+
+Summary of OS Signposts: N/A
+
+Summary of System Calls: N/A

@@ -17,6 +17,7 @@ import { DeviceError } from '@appdyno/protocol';
 import { xcodeEnv } from './simctl.js';
 import { heldTable, hitchSummary, stallSpans, traceDigest } from './trace-parse.js';
 import { exporting, stoppedLate, traceTable } from './trace-read.js';
+import { shownTable } from './trace-show.js';
 import { childrenNamed, endLeftBehind, HUB } from './left-behind.js';
 import { startWord } from './trace-processes.js';
 import { watchKtraces } from './trace-temp.js';
@@ -271,7 +272,10 @@ async function recordOnce(r: TraceRecording, attach: number | undefined): Promis
   }
 }
 
-/** What a kept trace holds: one table with `table`, the list of its tables without. */
+/**
+ * What a kept trace holds: one table with `table`, by Xcode 27's own readers where they read it shorter, else as exported;
+ * the list of its tables without.
+ */
 export async function queryTraceFile(
   tracePath: string,
   q: { sql?: string; table?: string; limit: number },
@@ -292,6 +296,8 @@ export async function queryTraceFile(
     );
   };
   if (q.table) {
+    const shown = await shownTable(tracePath, q.table, q.limit);
+    if (shown) return shown;
     const digest = traceDigest(
       tracePath,
       `xctrace export, table ${q.table}`,

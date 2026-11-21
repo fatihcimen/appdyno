@@ -419,6 +419,15 @@ How this was checked, and on which devices: [the evidence](perf-evidence.md#the-
 `INCLUDE PERFETTO MODULE` lines, then one `SELECT` or `WITH`), and on an Instruments `.trace` a table digested to its top rows (`table`; none
 lists the tables). Rows are bounded, cells cut at 200 characters, and only files under the traces or measurements folders are read.
 
+With Xcode 27, two tables are read by the trace tool's own readers, which answer shorter than the exported rows:
+`time-profile` by `xctrace show`, the functions by their own time, heaviest first, every thread in one and a system
+library's time given to the frame that called it; and `potential-hangs` by `xctrace triage`, each hang with its start,
+its length, its main thread's CPU and the deepest frame of the app it was in, or `none sampled: it waited` for a hang
+spent asleep. On the fixture's trace of four 500 ms hangs, two asleep and two at work, `time-profile` went from 17,014
+characters to 501 at 50 rows and from 3,366 to 411 at 10, and `potential-hangs` from 551 to 303. An Xcode before 27 has
+neither reader, and every table is exported as before; so is any other table. The list of tables stays the export's: 348
+characters on that trace, where `xctrace toc` gave 1,397.
+
 ## The simulator's frame probe
 
 On by default for `measure_performance scroll` and `measure_performance frames` on a simulator. `probe: false` keeps a call from putting it in, so nothing is relaunched: an app that runs under it already, as one this tool launched while the probe is held, is measured by it all the same, and the answer says so; one that runs without it is refused `UNSUPPORTED`, as a simulator has no other frame source. `measure_performance launch` takes it on request, so that a kept launch stays one kind whatever else measured the app. `ios/SimHelper/SimProbe.m`, compiled on first use with clang (no binary ships), injected through `SIMCTL_CHILD_DYLD_INSERT_LIBRARIES`. The app relaunches once, unless it runs under the probe already; the app is not rebuilt. Once in, the probe is held in every launch this tool makes of the app, beside a running capture's network probe, until the session ends or `set_device restore`, which leaves the network probe of a capture that still runs held; a launch made elsewhere (the home screen, a link that starts the app) has none, and a measure says so. The relaunch leaves it on its first screen, so `measure_performance scroll` and `measure_performance frames` then measure nothing and refuse with `CHECK_FAILED`: open the screen again and call once more. They do not bring the app back where it was, as the way there is the app's own and no replay of it is sure: on the fixture a list opened by a link measured its first screen at 0.4 % and 3.1 % jank in two runs, where the list itself janks on every frame.

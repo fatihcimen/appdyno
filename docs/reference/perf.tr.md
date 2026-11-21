@@ -419,6 +419,15 @@ Bunun nasıl ve hangi cihazlarda sınandığı: [kanıtlar](perf-evidence.tr.md#
 `INCLUDE PERFETTO MODULE` satırları, sonra tek bir `SELECT` ya da `WITH`) ve bir Instruments `.trace`'inde en üst satırlarına özetlenmiş bir tablo (`table`; verilmezse
 tablolar listelenir). Satırlar sınırlıdır, hücreler 200 karakterde kesilir ve yalnızca traces ya da measurements klasörlerinin altındaki dosyalar okunur.
 
+Xcode 27 ile iki tablo, trace aracının dışa aktarılan satırlardan daha kısa yanıt veren kendi okuyucularıyla okunur:
+`time-profile` `xctrace show` ile, fonksiyonlar kendi süreleriyle, en ağırı önce, bütün thread'ler bir arada ve bir sistem
+kütüphanesinin süresi onu çağıran frame'e verilmiş olarak; `potential-hangs` de `xctrace triage` ile, her takılma başlangıcı,
+süresi, ana thread'inin CPU'su ve içinde olduğu uygulamanın en derin frame'iyle, uykuda geçen bir takılma için de
+`none sampled: it waited` ile. Fixture'ın ikisi uykuda, ikisi çalışırken geçen dört 500 ms'lik takılmalı trace'inde
+`time-profile` 50 satırda 17.014 karakterden 501'e, 10 satırda 3.366'dan 411'e, `potential-hangs` de 551'den 303'e indi.
+27'den önceki bir Xcode'da iki okuyucu da yoktur ve her tablo önceden olduğu gibi dışa aktarılır; başka her tablo da öyle.
+Tabloların listesi dışa aktarmanınki olarak kalır: o trace'te 348 karakter, `xctrace toc` ise 1.397 verdi.
+
 ## Simulator'ın kare probe'u
 
 Bir simulator'da `measure_performance scroll` ve `measure_performance frames` için varsayılan olarak açıktır. `probe: false` bir çağrının onu uygulamaya koymasını önler, yani hiçbir şey yeniden başlatılmaz: zaten probe altında çalışan bir uygulama, örneğin probe tutulurken bu aracın başlattığı bir uygulama, yine onunla ölçülür ve yanıt bunu söyler; probe olmadan çalışan bir uygulama `UNSUPPORTED` ile reddedilir, çünkü bir simulator'ın başka kare kaynağı yoktur. `measure_performance launch` onu istek üzerine alır, böylece saklanan bir açılış, uygulamayı başka ne ölçmüş olursa olsun tek türde kalır. `ios/SimHelper/SimProbe.m`, ilk kullanımda clang ile derlenir (hiçbir ikili dosya gelmez), `SIMCTL_CHILD_DYLD_INSERT_LIBRARIES` üzerinden enjekte edilir. Uygulama, zaten probe altında çalışmıyorsa bir kez yeniden başlar; uygulama yeniden derlenmez. Bir kez girdikten sonra probe, bu aracın uygulamayı her başlatışında, süren bir yakalamanın ağ probe'unun yanında, oturum bitene ya da `set_device restore` çağrılana kadar tutulur; restore, hâlâ süren bir yakalamanın ağ probe'unu tutulu bırakır; başka yerden yapılan bir başlatmada (ana ekran, uygulamayı başlatan bir bağlantı) yoktur ve bir ölçüm bunu söyler. Yeniden başlama onu ilk ekranında bırakır, bu yüzden `measure_performance scroll` ve `measure_performance frames` o zaman hiçbir şey ölçmez ve `CHECK_FAILED` ile reddeder: ekranı yeniden açın ve bir kez daha çağırın. Uygulamayı olduğu yere geri getirmezler, çünkü oraya giden yol uygulamanın kendisinindir ve onun hiçbir tekrarı kesin değildir: fixture'da bir bağlantıyla açılan bir liste ilk ekranını iki çalıştırmada %0,4 ve %3,1 takılmayla ölçtü; oysa listenin kendisi her karede takılır.
