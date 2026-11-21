@@ -152,6 +152,13 @@ static void fillMetal(CGRect rect, uint32_t color, BOOL across) {
 
 - (void)setSpec:(MVFrameSpec)spec {
   _spec = spec;
+  // another body has other keys, made at its next layout
+  [self dropKeys];
+}
+
+- (void)dropKeys {
+  for (MVFrameKeyView *key in _keys) [key removeFromSuperview];
+  [_keys removeAllObjects];
 }
 
 - (void)layOutScreen:(CGSize)screen in:(NSRect)place {
@@ -162,9 +169,7 @@ static void fillMetal(CGRect rect, uint32_t color, BOOL across) {
   self.screen.frame = on;
   self.screen.layer.cornerRadius = _layout.radius;
   self.screen.layer.masksToBounds = YES;
-  for (MVFrameKeyView *key in _keys) [key removeFromSuperview];
-  [_keys removeAllObjects];
-  if (self.showsFrame) [self addKeys];
+  [self placeKeys];
   self.layer.shadowOpacity = self.showsFrame ? 0.42 : 0.28;
   CGPathRef body = CGPathCreateWithRoundedRect(self.showsFrame ? CGRectOffset(CGRectMake(0, 0, _layout.body.width, _layout.body.height), _pad, _pad) : on, MIN(_layout.outer, _layout.body.width / 2 - 1), MIN(_layout.outer, _layout.body.height / 2 - 1), NULL);
   self.layer.shadowPath = body;
@@ -178,10 +183,23 @@ static void fillMetal(CGRect rect, uint32_t color, BOOL across) {
   self.needsDisplay = YES;
 }
 
-- (void)addKeys {
+/// The body's keys made once, and moved as the window or the Inspector beside it moves the device: made again at each
+/// step, they took a tenth of the main thread while a person resized a window with a device streaming in it.
+- (void)placeKeys {
+  if (!self.showsFrame) return [self dropKeys];
+  __block NSUInteger at = 0;
+  BOOL made = _keys.count > 0;
+  [self eachKey:^(NSString *_Nullable name, CGRect place, BOOL round) {
+    if (made) self->_keys[at++].frame = place;
+    else [self addKey:name at:place round:round];
+  }];
+}
+
+/// Each key of the body, in order, where this layout puts it.
+- (void)eachKey:(void (^)(NSString *_Nullable name, CGRect place, BOOL round))key {
   for (int i = 0; i < _spec.keyCount; i++) {
-    MVFrameKey key = _spec.keys[i];
-    [self addKey:key.name ? @(key.name) : nil at:CGRectOffset(MVFrameKeyRect(_layout, key), _pad, _pad) round:NO];
+    MVFrameKey one = _spec.keys[i];
+    key(one.name ? @(one.name) : nil, CGRectOffset(MVFrameKeyRect(_layout, one), _pad, _pad), NO);
   }
   if (_spec.cutout != MVCutoutHomeButton) return;
   double across = 52 * _layout.unit;
@@ -190,7 +208,7 @@ static void fillMetal(CGRect rect, uint32_t color, BOOL across) {
   CGRect place = sideways
                      ? CGRectMake(CGRectGetMaxX(screen) + (_layout.body.width - CGRectGetMaxX(screen) - across) / 2 - 2 * _layout.unit, CGRectGetMidY(screen) - across / 2, across, across)
                      : CGRectMake(CGRectGetMidX(screen) - across / 2, CGRectGetMaxY(screen) + (_layout.body.height - CGRectGetMaxY(screen) - across) / 2 - 2 * _layout.unit, across, across);
-  [self addKey:@"home" at:CGRectOffset(place, _pad, _pad) round:YES];
+  key(@"home", CGRectOffset(place, _pad, _pad), YES);
 }
 
 - (void)addKey:(nullable NSString *)name at:(CGRect)place round:(BOOL)round {

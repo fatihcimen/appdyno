@@ -40,6 +40,18 @@ static void checkLayout(void) {
   MVCheck(@"frame: turned, a key stays on the body's edge", key.size.width > key.size.height && CGRectGetMaxY(key) > turned.body.height, NSStringFromRect(key));
   CGRect island = MVCutoutRect(spec, tall);
   MVCheck(@"frame: the island as a simulator's own picture has it", near(island.size.width, 126) && near(island.size.height, 37) && near(CGRectGetMidX(island), 201), nil);
+  // laid out again at each step of a resize: its keys are moved, not made again, and another body brings its own
+  MVFrameView *body = [MVFrameView new];
+  body.showsFrame = YES;
+  body.spec = spec;
+  [body layOutScreen:tall in:NSMakeRect(0, 0, 460, 940)];
+  NSArray<NSView *> *keys = [body.subviews copy];
+  NSRect was = keys.firstObject.frame;
+  [body layOutScreen:CGSizeMake(201, 437) in:NSMakeRect(0, 0, 230, 470)];
+  MVCheck(@"frame: a resize moves the body's keys where they were made", keys.count == (NSUInteger)spec.keyCount && [body.subviews isEqual:keys] && near(NSHeight(keys.firstObject.frame) * 2, NSHeight(was)), [NSString stringWithFormat:@"%@ to %@", NSStringFromRect(was), NSStringFromRect(keys.firstObject.frame)]);
+  body.spec = MVFrameSpecOf(@"iPhone SE (3rd generation)", @"ios", nil, CGSizeMake(750, 1334));
+  [body layOutScreen:CGSizeMake(375, 667) in:NSMakeRect(0, 0, 440, 820)];
+  MVCheck(@"frame: another body brings its own keys, a Home button with them", body.subviews.count == (NSUInteger)body.spec.keyCount + 1 && ![body.subviews containsObject:keys.firstObject], nil);
 }
 
 static void checkZoom(void) {
