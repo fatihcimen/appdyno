@@ -92,7 +92,7 @@ What stands between a device and its picture is said in words with a next step. 
 
 ### The Inspector
 
-The Inspector (⌥⌘I) is the system's own, 320 points wide and edge to edge, and gives way by itself under 1,100 points wide, and the sidebar under 860, each back when the window is wide again. Its panes stand as symbols in a row of their own across its top, each named under the pointer and to a screen reader, and the chosen one's name stands on a line under them. It stands open in the hub, and closed in a window of its own, which grows to take it.
+The Inspector (⌥⌘I) is the system's own, 320 points wide and edge to edge, and gives way by itself under 1,100 points wide, and the sidebar under 860, each back when the window is wide again. While it is narrow, the sidebar button on the bar, the system's own, brings the sidebar back, and it stays as the window moves. Its panes stand as symbols in a row of their own across its top, each named under the pointer and to a screen reader, and the chosen one's name stands on a line under them. It stands open in the hub, and closed in a window of its own, which grows to take it.
 
 #### Performance
 
