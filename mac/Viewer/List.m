@@ -74,6 +74,9 @@ static NSString *identityOf(MVRow *row);
 @implementation MVList {
   /// The row last chosen, by a click, a key or a message: one chosen anew is brought into view.
   NSString *_chosenKey;
+  /// Each row's cell by what it shows, made once: a search typed takes rows away and brings them back, and each made anew,
+  /// its tile drawn and its constraints solved, was a third of the median letter's pass.
+  NSCache<NSString *, NSView *> *_cells;
 }
 
 @synthesize rows = _rows;
@@ -332,6 +335,24 @@ static NSDictionary *subLine(void) {
 - (NSView *)tableView:(NSTableView *)table viewForTableColumn:(NSTableColumn *)column row:(NSInteger)at {
   MVRow *row = _rows[at];
   if (_lines) return row.header ? [self hostCell:row] : [self lineCell:row];
+  // a line that wraps is laid out for the table's width of when it was made
+  if (row.wraps) return [self cellFor:row in:table];
+  NSString *kept = [NSString stringWithFormat:@"%@\x1e%@", identityOf(row), looksOf(row)];
+  NSView *made = [_cells objectForKey:kept];
+  // one still in a row of the table, as a row going stands, is that row's
+  if (made && !made.superview) return made;
+  made = [self cellFor:row in:table];
+  if (!_cells) {
+    _cells = [NSCache new];
+    // a row that changed is kept anew under what it now shows: the oldest go first
+    _cells.countLimit = 200;
+  }
+  [_cells setObject:made forKey:kept];
+  return made;
+}
+
+/// A row's cell, as it shows its row now.
+- (NSView *)cellFor:(MVRow *)row in:(NSTableView *)table {
   MVRowCell *cell = [MVRowCell new];
   cell.toolTip = row.help;
   BOOL sidebar = table.style == NSTableViewStyleSourceList;

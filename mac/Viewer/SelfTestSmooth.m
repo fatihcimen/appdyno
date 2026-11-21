@@ -11,10 +11,10 @@ static const double kFrame = 1000.0 / 60;
 /// A pass a person sees as a hitch.
 static const double kHitch = 50;
 /// Where these miss it, each is held where it was measured at a load under 10, a tenth more, and may only come down, its
-/// cause as a sample of it shows: the letters that narrow the list most make a cell anew for each row that comes into
-/// sight, as the list keeps none (27.8 to 30.3 ms; the list's own, to come down once it keeps its cells); the New sheet
-/// comes as AppKit's own loop moves it and dims what is under it (44 to 53); and Help's first coming puts its whole page
-/// into the window's layout (72 to 77).
+/// cause as a sample of it shows: the letters that narrow the list most take most of its rows away, which the table fades
+/// out (18.5 to 32.5 ms with its cells kept, the median letter 5.9 to 10.2 from 7.6 to 12.2; the list reloaded whole
+/// instead took 41 to 49); the New sheet comes as AppKit's own loop moves it and dims what is under it (44 to 53); and
+/// Help's first coming puts its whole page into the window's layout (72 to 77).
 static const double kLetterHeldMs = 33, kSheetHeldMs = 58, kPlaceHeldMs = 84;
 /// A trackpad's step, in points, and a window edge's step as a person drags it.
 static const double kScrollPoints = 12, kResizePoints = 24;
@@ -133,6 +133,14 @@ static void checkSearch(MVHub *hub) {
   NSWindow *window = hub.room.window;
   NSSearchField *search = [hub valueForKey:@"_search"];
   [window makeFirstResponder:search];
+  MVList *list = [hub valueForKey:@"_list"];
+  NSTableView *table = list.documentView;
+  // a row of the list shown before the search, which the search takes away and its end brings back
+  NSInteger shown = (NSInteger)list.rows.count - 1;
+  [table scrollRowToVisible:shown];
+  MVPump(0.2);
+  NSView *before = [table viewAtColumn:0 row:shown makeIfNecessary:NO];
+  NSString *beforeKey = list.rows[(NSUInteger)shown].key;
   firsts = [NSMutableArray array];
   NSMutableArray<NSNumber *> *after = [NSMutableArray array];
   NSString *words = @"pixel 9";
@@ -150,6 +158,14 @@ static void checkSearch(MVHub *hub) {
   search.stringValue = @"";
   [NSNotificationCenter.defaultCenter postNotificationName:NSControlTextDidChangeNotification object:search];
   MVPump(0.3);
+  NSUInteger back = [[list.rows valueForKey:@"key"] indexOfObject:beforeKey];
+  NSView *again = nil;
+  if (back != NSNotFound) {
+    [table scrollRowToVisible:(NSInteger)back];
+    MVPump(0.2);
+    again = [table viewAtColumn:0 row:(NSInteger)back makeIfNecessary:NO];
+  }
+  MVCheck(@"smooth: a row the search took away comes back with the cell made for it", before && again == before, [NSString stringWithFormat:@"%@ then %@", before.className, again == before ? @"the same" : @"another"]);
 }
 
 /// The hub with a device standing in its room and its Inspector open, made smaller a step at a time and then larger, as a
