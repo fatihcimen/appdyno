@@ -33,6 +33,25 @@ static NSDictionary *listSaid(void) {
            ]};
 }
 
+/// The view under `view` that has this identifier, or says these words.
+static NSView *_Nullable viewIdentified(NSView *view, NSString *name) {
+  if ([view.identifier isEqual:name]) return view;
+  for (NSView *inside in view.subviews) {
+    NSView *found = viewIdentified(inside, name);
+    if (found) return found;
+  }
+  return nil;
+}
+
+static NSView *_Nullable viewSaying(NSView *view, NSString *words) {
+  if ([view isKindOfClass:NSTextField.class] && [((NSTextField *)view).stringValue isEqual:words]) return view;
+  for (NSView *inside in view.subviews) {
+    NSView *found = viewSaying(inside, words);
+    if (found) return found;
+  }
+  return nil;
+}
+
 void MVCheckDevice(void) {
   MVWindow *window = [MVWindow new];
   window.behind = YES;
@@ -54,6 +73,20 @@ void MVCheckDevice(void) {
   [pane show:listSaid()];
   MVPump(0.1);
   MVCheck(@"device: each row stands as the device reads it, a scale and a level as a person reads them", [[pane shown:@"dark_mode"] isEqual:@"off"] && [[pane shown:@"text_size"] isEqual:@"1.3"] && [[pane shown:@"network"] isEqual:@"full"] && [[pane shown:@"battery"] isEqual:@"85"] && [[pane shown:@"proxy"] isEqual:@""], [@[[pane shown:@"dark_mode"], [pane shown:@"text_size"], [pane shown:@"network"], [pane shown:@"battery"]] componentsJoinedByString:@"|"]);
+  // a field and a menu at a line's end start where each other does, and a label beside one stands whole
+  NSMutableArray<NSString *> *edges = [NSMutableArray array];
+  NSMutableSet<NSNumber *> *lefts = [NSMutableSet set];
+  for (NSString *name in @[@"text_size", @"locale", @"color_filter", @"network", @"proxy", @"battery"]) {
+    NSView *control = viewIdentified(pane, [@"condition:" stringByAppendingString:name]);
+    // a field stands in a plate, which is what a person sees
+    NSView *seen = [control isKindOfClass:NSTextField.class] ? control.superview : control;
+    double left = round(NSMinX([seen convertRect:seen.bounds toView:pane]));
+    [lefts addObject:@(left)];
+    [edges addObject:[NSString stringWithFormat:@"%@ %.0f", name, left]];
+  }
+  NSTextField *language = (NSTextField *)viewSaying(pane, MVWord(@"Language and Region"));
+  double needs = [language.cell cellSizeForBounds:NSMakeRect(0, 0, NSWidth(language.frame), CGFLOAT_MAX)].height;
+  MVCheck(@"device: fields and menus share one left edge, and the labels beside them stand whole", lefts.count == 1 && language && NSHeight(language.frame) + 0.5 >= needs, [NSString stringWithFormat:@"%@; Language and Region %.0f high, needs %.0f", [edges componentsJoinedByString:@", "], NSHeight(language.frame), needs]);
   NSString *why = [pane shown:@"reduce_transparency"];
   MVCheck(@"device: what the device cannot do stands disabled, with its reason begun as a sentence", [why isEqual:[@"disabled: " stringByAppendingString:MVWord(@"Android has no Reduce Transparency setting.")]] && [[pane shown:@"call"] hasPrefix:@"disabled: "], why);
   MVCheck(@"device: a location has nothing to read, and can be set", ![[pane shown:@"location"] hasPrefix:@"disabled"], [pane shown:@"location"]);

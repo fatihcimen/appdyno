@@ -4,7 +4,9 @@
 #import "Window.h"
 #import "Words.h"
 
-static const double kControlWide = 132, kChoiceWide = 164, kMark = 6;
+/// A field and a menu at a line's end are one width, so that they start where each other does; a label beside one has what
+/// is left of the pane's 288 points and the line's two gaps, and takes a second line where it needs one.
+static const double kControlWide = 164, kLabelWide = 288 - kControlWide - 12, kMark = 6;
 
 /// Each row by the op's name for it, under the heading it opens where it opens one.
 static const struct {
@@ -152,6 +154,13 @@ static NSTextField *plated(NSTextField *field, double wide, NSMutableArray<NSVie
     _heading = kRows[i].heading ? @(kRows[i].heading) : nil;
     _label = MVText(@(kRows[i].title), MVStyleBody);
     [_label setContentCompressionResistancePriority:NSLayoutPriorityDefaultLow forOrientation:NSLayoutConstraintOrientationHorizontal];
+    if (_kind == MVRowChoice || _kind == MVRowField) {
+      _label.usesSingleLineMode = NO;
+      _label.cell.wraps = YES;
+      _label.lineBreakMode = NSLineBreakByWordWrapping;
+      _label.maximumNumberOfLines = 2;
+      _label.preferredMaxLayoutWidth = kLabelWide;
+    }
     _mark = [[MVInk alloc] initWithSymbol:@"circle.fill" color:MVAccent() size:kMark];
     _mark.toolTip = MVWord(@"Changed here: it goes back when the device leaves this window");
     _mark.hidden = YES;
@@ -198,7 +207,7 @@ static NSTextField *plated(NSTextField *field, double wide, NSMutableArray<NSVie
   } else if (_kind == MVRowChoice) {
     _control = [MVFixedChoice new];
     _control.action = @selector(chosen:);
-    [_control.widthAnchor constraintEqualToConstant:kChoiceWide].active = YES;
+    [_control.widthAnchor constraintEqualToConstant:kControlWide].active = YES;
   } else if (_kind == MVRowField) {
     NSString *hint = @{@"locale": @"tr-TR", @"proxy": @"host:port", @"battery": @"0–100, unplugged", @"sensor": @"light 250", @"liquid_glass": @"0–1"}[_name];
     _field = plated(MVSendField(named, hint, _title, target, @selector(typed:)), kControlWide, views, controls);
