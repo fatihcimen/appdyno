@@ -513,7 +513,7 @@ Over `--http` no one is asked: every client there is refused with `PERMISSION_RE
 
 ### Installing and building
 
-`manage_app install` keeps the app's data by default: it removes no app first, and asks nothing. With `fresh: true` it uninstalls the app first, then installs it, so it asks as `manage_app uninstall` does, and by the same question; only once the package has passed all that can refuse it on this Mac, its id read, and nothing is asked where the app is not on the device. An install that fails after that uninstall says the app is gone. The Mac app's Fresh Install asks in the window.
+`manage_app install` keeps the app's data by default: it removes no app first, and asks nothing. With `fresh: true` it uninstalls the app first, then installs it, so it asks as `manage_app uninstall` does, and by the same question; only once the package has passed all that can refuse it on this Mac, its id read, and nothing is asked where the app is not on the device. An install that fails after that uninstall says the app is gone. The Apps pane's Fresh install, in the Mac app, asks in the window.
 
 `manage_app build_and_run` asks too, each time and on any device, as a project's build runs its own Gradle or Xcode scripts on this Mac: the question names the project. Only `--allow-build` on the server's command line lets it build with nothing asked, never `--allow-data-loss`; without it, where nobody can be asked, it is refused, and a person builds the project and `manage_app install` takes what the build made. Its `path` is a project inside the folders the server writes in, with the flag too. A build that fails is refused `BUILD_FAILED`, with what the build said.
 

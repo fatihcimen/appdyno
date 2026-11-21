@@ -17,6 +17,8 @@ import {
   NOT_AGAIN,
   NOT_ALLOWED,
   STOPPED,
+  INSTALL_SAYS,
+  INSTALL_WORDS,
   PERSON_HINTS,
   PERSON_REASONS,
   UNDECIDED,
@@ -119,6 +121,19 @@ describe('the table of words', () => {
 
   it('has what the Performance pane says to do after a measure is refused, in the words it says it in', () => {
     expect([...PERSON_HINTS.values()].filter((w) => !known(w))).toEqual([]);
+  });
+
+  it('has what the Apps pane says of an install, of why one did not go and of the builds found', () => {
+    const said = [...INSTALL_WORDS, ...INSTALL_SAYS.flatMap(([, words, hint]) => [words, hint])];
+    expect(said.filter((w) => w && !known(w))).toEqual([]);
+    // the op's progress, as the pane says it
+    const progress = [
+      'Installing Shop.apk',
+      'Reading which APKs this device takes',
+      'Making the APKs of shop.aab for this device',
+      'Uninstalling dev.shop first, with its data',
+    ];
+    expect(progress.filter((w) => !known(w))).toEqual([]);
   });
 
   it('has what the Performance pane says when no app of yours is in front', () => {

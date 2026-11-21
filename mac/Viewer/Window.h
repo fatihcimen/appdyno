@@ -369,6 +369,8 @@ typedef NS_ENUM(NSInteger, MVShow) { MVShowBehind,
 /// The device it is, where a process holds more than one.
 @property(nonatomic, copy, nullable) NSString *stage;
 @property(nonatomic, copy, nullable) void (^onResize)(void);
+/// A package dropped on it, by its path: whether it is taken.
+@property(nonatomic, copy, nullable) BOOL (^onDrop)(NSString *path);
 /// The ground it paints in a window of its own, painted again as the Mac goes light or dark; a room paints its own.
 @property(nonatomic, weak, nullable) MVBackdrop *backdrop;
 @end

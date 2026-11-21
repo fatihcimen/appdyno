@@ -76,6 +76,15 @@ describe.runIf(hostCan('window'))('the viewer, compiled by its first-use path', 
     expect(named).toContain(
       'views: a click again at the same place chooses the view behind, each in turn',
     );
+    // a package dropped, as a drag gives it, on a pasteboard of the test's own
+    for (const check of [
+      'a package dropped on the device goes to the op by the Apps pane, which opens, and a text file is no drop',
+      'one at a time, its progress, then what came of it, and the apps listed again',
+      'dropped on the pane, fresh as its box says, and a refusal said in Turkish with what to build',
+      'the builds found, those for this device first, by name, kind and age in Turkish, asked again as the menu opens',
+      'a drop on a window of its own opens its Inspector on the Apps pane, in sight',
+    ])
+      expect(named).toContain(`install: ${check}`);
     // each surface swept in both languages, small and large
     expect(named).toContain(
       'hub: Tools: no word of its own cut, in English and Turkish, small and large',

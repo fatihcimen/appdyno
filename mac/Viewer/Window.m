@@ -20,24 +20,6 @@ MVShow MVShowOf(BOOL focus, BOOL behind) {
   return focus ? MVShowFocused : MVShowFront;
 }
 
-@implementation MVRootView
-- (void)viewDidChangeEffectiveAppearance {
-  [super viewDidChangeEffectiveAppearance];
-  [self.backdrop repaint];
-}
-
-- (void)setFrameSize:(NSSize)size {
-  [super setFrameSize:size];
-  if (self.onResize) self.onResize();
-}
-
-/// A sidebar or an Inspector that opens or closes moves the insets, and no frame.
-- (void)layout {
-  [super layout];
-  if (self.onResize) self.onResize();
-}
-@end
-
 @implementation MVWindow {
   /// The network is read for what this window shows.
   BOOL _readsNetwork;
@@ -118,6 +100,7 @@ MVShow MVShowOf(BOOL focus, BOOL behind) {
     _hud = [[MVHud alloc] initWithFrame:NSMakeRect(0, 0, MVHudWidth, 0)];
     _hud.hidden = YES;
     [root addSubview:_hud];
+    [self takeDrops];
   }
   return self;
 }

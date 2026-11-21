@@ -313,12 +313,99 @@ static void checkContent(MVWindow *window) {
   MVTestTurkish(NO);
 }
 
+/// A file a drop holds, on a board of its own: a test never touches the Mac's own pasteboard.
+@interface MVTestDrop : NSObject
+@property(nonatomic) NSPasteboard *draggingPasteboard;
+@end
+@implementation MVTestDrop
+@end
+
+static MVTestDrop *dropOf(NSString *path, NSMutableArray<NSPasteboard *> *boards) {
+  MVTestDrop *drop = [MVTestDrop new];
+  drop.draggingPasteboard = [NSPasteboard pasteboardWithUniqueName];
+  [drop.draggingPasteboard writeObjects:@[[NSURL fileURLWithPath:path]]];
+  [boards addObject:drop.draggingPasteboard];
+  return drop;
+}
+
+/// A package dropped on the device, or on the Apps pane, goes to `manage_app install` by the pane, which opens and says how
+/// it goes; one at a time, kept or fresh, and the builds found on this Mac in a menu, in a person's words.
+static void checkInstall(MVWindow *window) {
+  NSMutableArray<NSDictionary *> *sent = [NSMutableArray array];
+  NSMutableArray<NSPasteboard *> *boards = [NSMutableArray array];
+  MVTapEmits(^(NSDictionary *message) {
+    if ([message[@"op"] isEqual:@"control"] || [message[@"op"] isEqual:@"app"]) [sent addObject:message];
+  });
+  [window showPane:MVPanePerf];
+  id<NSDraggingDestination> root = [window valueForKey:@"_root"];
+  MVTestDrop *apk = dropOf(@"/tmp/builds/Shop.apk", boards);
+  NSDragOperation text = [root draggingEntered:(id<NSDraggingInfo>)dropOf(@"/tmp/builds/notes.txt", boards)];
+  NSDragOperation taken = [root draggingEntered:(id<NSDraggingInfo>)apk];
+  BOOL dropped = [root performDragOperation:(id<NSDraggingInfo>)apk];
+  MVAppsPane *apps = window.inspector.apps;
+  NSDictionary *install = sent.lastObject;
+  MVCheck(@"install: a package dropped on the device goes to the op by the Apps pane, which opens, and a text file is no drop", text == NSDragOperationNone && taken == NSDragOperationCopy && dropped && window.inspector.chosen == MVPaneApps && [install[@"name"] isEqual:@"appInstall"] && [install[@"path"] isEqual:@"/tmp/builds/Shop.apk"] && ![install[@"fresh"] boolValue], sent.description);
+  BOOL again = [(id<NSDraggingDestination>)apps performDragOperation:(id<NSDraggingInfo>)apk];
+  NSString *first = apps.answer.said;
+  [apps show:@{@"op": @"answer", @"name": @"apps", @"line": @"Reading which APKs this device takes"}];
+  NSString *going = apps.answer.said;
+  [apps show:@{@"op": @"answer",
+               @"name": @"apps",
+               @"ok": @YES,
+               @"text": @"Installed Shop"}];
+  MVCheck(@"install: one at a time, its progress, then what came of it, and the apps listed again", !again && [first isEqual:@"Installing Shop.apk"] && [going isEqual:@"Reading which APKs this device takes"] && [apps.answer.said isEqual:@"Installed Shop"] && [sent.lastObject[@"action"] isEqual:@"list"], [NSString stringWithFormat:@"%@ / %@ / %@", first, going, apps.answer.said]);
+  ((NSButton *)[apps valueForKey:@"_fresh"]).state = NSControlStateValueOn;
+  BOOL onPane = [(id<NSDraggingDestination>)apps performDragOperation:(id<NSDraggingInfo>)dropOf(@"/tmp/builds/Shop.ipa", boards)];
+  install = sent.lastObject;
+  MVTestTurkish(YES);
+  [apps show:@{@"op": @"answer",
+               @"name": @"apps",
+               @"ok": @NO,
+               @"text": @"This is a build for an iPhone, and this is a simulator.",
+               @"hint": @"Build it for a simulator: in Xcode, choose a simulator as the destination. An .ipa is always for an iPhone."}];
+  NSString *why = apps.answer.said;
+  MVCheck(@"install: dropped on the pane, fresh as its box says, and a refusal said in Turkish with what to build", onPane && [install[@"path"] isEqual:@"/tmp/builds/Shop.ipa"] && [install[@"fresh"] boolValue] && [why isEqual:@"Bu bir iPhone derlemesi, bu cihaz ise bir simulator."] && [apps.answer.hint hasPrefix:@"Onu bir simulator için derleyin"], [NSString stringWithFormat:@"%@ | %@", why, apps.answer.hint]);
+  [apps show:@{@"op": @"apps",
+               @"builds": @[@{@"path": @"/d/Shop.app",
+                              @"name": @"Shop.app",
+                              @"kind": @"iOS simulator build",
+                              @"age": @"3 minutes ago",
+                              @"fits": @YES},
+                            @{@"path": @"/g/app-debug.apk",
+                              @"name": @"app-debug.apk",
+                              @"kind": @"Android APK",
+                              @"age": @"2 days ago",
+                              @"fits": @NO}]}];
+  NSArray<NSString *> *shown = apps.buildsShown;
+  MVTestTurkish(NO);
+  ((NSButton *)[apps valueForKey:@"_fresh"]).state = NSControlStateValueOff;
+  NSPopUpButton *menu = [apps valueForKey:@"_builds"];
+  [menu.menu.delegate menuNeedsUpdate:menu.menu];
+  NSArray *want = @[@"Shop.app  ·  iOS simulator derlemesi  ·  3 dakika önce", @"Bu cihaz için değil", @"app-debug.apk  ·  Android APK'sı  ·  2 gün önce"];
+  MVCheck(@"install: the builds found, those for this device first, by name, kind and age in Turkish, asked again as the menu opens", [[shown subarrayWithRange:NSMakeRange(1, shown.count - 1)] isEqual:want] && [sent.lastObject[@"name"] isEqual:@"appBuilds"], [shown componentsJoinedByString:@"|"]);
+  // a window of its own, at the size it opens with: the drop opens its Inspector on the Apps pane, in sight
+  MVWindow *own = [MVWindow new];
+  own.behind = YES;
+  [own configure:@{@"title": @"drop",
+                   @"look": @{@"controls": @[@"home"]}}];
+  [own setPicture:CGSizeMake(1206, 2622)];
+  BOOL ownDropped = [(id<NSDraggingDestination>)[own valueForKey:@"_root"] performDragOperation:(id<NSDraggingInfo>)apk];
+  [own.nsWindow layoutIfNeeded];
+  MVAppsPane *seen = own.inspector.apps;
+  NSRect inSight = [seen convertRect:seen.visibleRect toView:nil];
+  MVCheck(@"install: a drop on a window of its own opens its Inspector on the Apps pane, in sight", ownDropped && own.inspecting && own.inspector.chosen == MVPaneApps && !seen.hiddenOrHasHiddenAncestor && NSWidth(inSight) > 200 && NSHeight(inSight) > 200, NSStringFromRect(inSight));
+  [own.nsWindow orderOut:nil];
+  MVTapEmits(nil);
+  for (NSPasteboard *board in boards) [board releaseGlobally];
+}
+
 void MVCheckPanes(void) {
   MVWindow *window = paneWindow(@"panes");
   [window showPane:MVPanePerf];
   MVPump(0.3);
   checkApps(window);
   checkRemoveSheet(window);
+  checkInstall(window);
   checkLogs(window);
   checkNetwork(window);
   checkAudit(window);

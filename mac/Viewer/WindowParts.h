@@ -40,6 +40,11 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)showState;
 @end
 
+@interface MVWindow (Drop)
+/// A package dropped on the device installs it, by the Apps pane, which opens.
+- (void)takeDrops;
+@end
+
 @interface MVWindow (Inspector)
 - (void)splitAround:(NSView *)root;
 - (void)holdInspector;

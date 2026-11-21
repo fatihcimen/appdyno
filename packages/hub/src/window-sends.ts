@@ -24,6 +24,7 @@ import { spokenDone } from './follow.js';
 import { PERSON_HINTS, WINDOW, windowContext } from './measures.js';
 import { certificateSends } from './window-certificate.js';
 import { conditionSends, personal } from './window-conditions.js';
+import { installSends } from './window-install.js';
 
 /** A device's links a person opened, newest first. */
 const RECENT = 8;
@@ -184,9 +185,16 @@ export function windowSends(
     pushToken,
     ...conditionSends(device, () => context().session(), call, tell),
     ...certificateSends(device, call, tell),
+    ...installSends(ctx, device, call, tell),
   };
   const answering = (name: string) =>
-    name.startsWith('push') ? 'push' : name.startsWith('device') ? 'device' : 'openLink';
+    name.startsWith('app')
+      ? 'apps'
+      : name.startsWith('push')
+        ? 'push'
+        : name.startsWith('device')
+          ? 'device'
+          : 'openLink';
 
   return {
     /** One op's call by a pane, on the session these sends open: a second would be a second session on the device. */

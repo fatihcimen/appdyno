@@ -1,14 +1,24 @@
-// The Apps pane: the device's apps, and what is done to them.
+// The Apps pane: the device's apps, and a package to install on it.
 #import "Inspector.h"
 
 NS_ASSUME_NONNULL_BEGIN
 
-/// The device's apps, listed by the parent: launched, quit, and removed after a sheet that says what goes with it.
-@interface MVAppsPane : NSView
+/// The one package a drop holds, by its name, as a path: an app, an archive, an APK or a bundle; nil for none or several.
+NSString *_Nullable MVPackageIn(NSPasteboard *board);
+
+/// The device's apps: listed, launched, quit and removed after a sheet; and a package installed by the op an agent calls,
+/// dropped on the pane or the device, or chosen by Install… or from the builds found on this Mac, its progress and what
+/// came of it said below.
+@interface MVAppsPane : NSView <MVAsks>
 /// The parent's list, and what was just done to one of them.
 - (void)showApps:(NSDictionary *)message;
 /// For a test, as a person: the app's id typed into Filter, and its row clicked where it stands.
 - (void)pokeApp:(NSString *)app;
+/// A package to install, kept or fresh as the pane's box says: one at a time.
+- (void)install:(NSString *)path;
+@property(nonatomic, readonly) MVAnswerView *answer;
+/// The builds menu's items, as a person reads them.
+@property(nonatomic, readonly) NSArray<NSString *> *buildsShown;
 @end
 
 NS_ASSUME_NONNULL_END

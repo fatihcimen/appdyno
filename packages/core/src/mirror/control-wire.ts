@@ -47,5 +47,8 @@ export type Control =
   /** `restart`: the app ends first, so that the link starts it. */
   | { name: 'openLink'; url?: string; app?: string; restart?: boolean }
   | { name: 'pushes'; app?: string }
+  /** The Apps pane's: a package to install by `manage_app install`, kept or `fresh`, and the builds found to offer. */
+  | { name: 'appInstall'; path?: string; fresh?: boolean }
+  | { name: 'appBuilds' }
   | { name: 'pushToken'; app?: string; token?: string; kind?: string }
   | PaneControl;

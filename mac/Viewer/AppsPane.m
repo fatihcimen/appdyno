@@ -1,8 +1,28 @@
-// The Apps pane: the device's apps, launched, quit or removed through the parent, which lists them each time it shows.
+// The Apps pane: the device's apps, launched, quit or removed, and a package installed by `manage_app install`, the op an
+// agent calls, through the parent: dropped here or on the device, chosen by Install… or from the builds found on this Mac.
 #import "AppsPane.h"
 #import "Place.h"
 #import "Window.h"
 #import "Words.h"
+
+/// What `manage_app install` takes, by the name's extension.
+static NSSet<NSString *> *packages(void) {
+  static NSSet *kinds;
+  static dispatch_once_t once;
+  dispatch_once(&once, ^{
+    kinds = [NSSet setWithArray:@[@"apk", @"aab", @"apks", @"app", @"ipa", @"zip", @"xcarchive"]];
+  });
+  return kinds;
+}
+
+NSString *_Nullable MVPackageIn(NSPasteboard *board) {
+  NSArray<NSURL *> *urls = [board readObjectsForClasses:@[NSURL.class] options:@{NSPasteboardURLReadingFileURLsOnlyKey: @YES}];
+  if (urls.count != 1 || ![packages() containsObject:urls[0].pathExtension.lowercaseString]) return nil;
+  return urls[0].path;
+}
+
+@interface MVAppsPane () <NSMenuDelegate>
+@end
 
 @implementation MVAppsPane {
   MVList *_apps;
@@ -10,8 +30,14 @@
   NSArray<NSDictionary *> *_appList;
   NSSearchField *_filter;
   NSTextField *_appsNote;
-  NSButton *_launch, *_quit, *_remove;
+  NSButton *_launch, *_quit, *_remove, *_choose, *_fresh;
+  NSPopUpButton *_builds;
+  /// The builds the parent found, nil until it has said; and why it found none, where it says.
+  NSArray<NSDictionary *> *_found;
+  NSString *_foundWhy;
 }
+
+@synthesize onSend = _onSend;
 
 - (instancetype)initWithFrame:(NSRect)frame {
   if ((self = [super initWithFrame:frame])) {
@@ -33,14 +59,28 @@
     _launch = MVPlaceButton(@"Launch", @"appLaunch", self, @selector(launchApp:));
     _quit = MVPlaceButton(@"Quit", @"appQuit", self, @selector(quitApp:));
     _remove = MVPlaceButton(@"Remove…", @"appRemove", self, @selector(removeApp:));
-    NSStackView *buttons = [NSStackView stackViewWithViews:@[_launch, _quit, _remove]];
-    buttons.distribution = NSStackViewDistributionFillEqually;
     [self enableAppButtons:NO];
+    _choose = MVPlaceButton(@"Install…", @"appInstall", self, @selector(choose:));
+    // a pull-down's first item is its title: the builds are put under it as the menu opens
+    _builds = [[NSPopUpButton alloc] initWithFrame:NSZeroRect pullsDown:YES];
+    _builds.identifier = @"appBuilds";
+    _builds.accessibilityLabel = MVWord(@"Recent builds");
+    [_builds addItemWithTitle:MVWord(@"Recent Builds")];
+    _builds.menu.delegate = self;
+    _fresh = [NSButton checkboxWithTitle:MVWord(@"Fresh install: remove its data first") target:nil action:nil];
+    _fresh.identifier = @"appFresh";
+    _answer = [MVAnswerView new];
     // the room under the list is the list's while it has rows, and the gap's while it has none: both at once, either took it
     _appsGap = [NSView new];
     [_appsGap setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationVertical];
     [_apps setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationVertical];
-    MVPaneFill(self, @[_filter, _noApps, _apps, _appsGap, _appsNote, buttons], 8);
+    NSStackView *stack = MVPaneFill(self, @[_filter, _noApps, _apps, _appsGap, _appsNote, MVPaneRow(@[_launch, _quit, _remove]), MVSeparator(), MVPaneRow(@[_choose, _builds]), _fresh, _answer], 8);
+    [stack setCustomSpacing:12 afterView:_appsNote];
+    [self registerForDraggedTypes:@[NSPasteboardTypeFileURL]];
+    // where a drop would land is ringed while one is over it, as the system's own drop targets are
+    self.wantsLayer = YES;
+    self.layer.cornerRadius = 8;
+    self.layer.borderColor = MVAccent().CGColor;
   }
   return self;
 }
@@ -119,6 +159,104 @@
                 completionHandler:^(NSModalResponse answer) {
                   if (answer == NSAlertFirstButtonReturn) MVEmitFrom(self, @{@"op": @"app", @"action": @"remove", @"id": key ?: @""});
                 }];
+}
+
+/// A panel takes the keyboard, which a window kept behind never does: a test gives the file as a drop would.
+- (void)choose:(id)sender {
+  if (MVPlaceIsBehind()) return MVOpenOutside(@"install panel");
+  NSOpenPanel *panel = [NSOpenPanel openPanel];
+  // an app and an archive are folders the panel shows as files
+  panel.canChooseDirectories = NO;
+  panel.message = MVWord(@"Choose an app to install: .apk, .aab, .apks, .app, .ipa, .zip or .xcarchive");
+  [panel beginSheetModalForWindow:self.window
+                completionHandler:^(NSModalResponse answer) {
+                  if (answer == NSModalResponseOK) [self install:panel.URL.path];
+                }];
+}
+
+- (void)install:(NSString *)path {
+  if (_answer.waiting) return;
+  [_answer sending:MVFormat(@"Installing %@", @[path.lastPathComponent])];
+  [self enableInstall];
+  MVPaneSend(self, @{@"op": @"control", @"name": @"appInstall", @"path": path, @"fresh": @(_fresh.state == NSControlStateValueOn)});
+}
+
+/// One install at a time: a second would race the first for what the pane says.
+- (void)enableInstall {
+  _choose.enabled = _builds.enabled = !_answer.waiting;
+}
+
+- (void)show:(NSDictionary *)m {
+  if (m[@"builds"]) {
+    _found = [m[@"builds"] isKindOfClass:NSArray.class] ? m[@"builds"] : @[];
+    _foundWhy = [m[@"buildsWhy"] isKindOfClass:NSString.class] ? m[@"buildsWhy"] : nil;
+    return [self fillBuilds];
+  }
+  [_answer show:m];
+  [self enableInstall];
+  // what was installed is listed with the rest
+  if ([m[@"ok"] boolValue]) MVPaneSend(self, @{@"op": @"app", @"action": @"list"});
+}
+
+/// The builds found, asked again each time the menu opens: what it held last stands until the answer comes.
+- (void)menuNeedsUpdate:(NSMenu *)menu {
+  [self fillBuilds];
+  MVPaneSend(self, @{@"op": @"control", @"name": @"appBuilds"});
+}
+
+- (NSMenuItem *)said:(NSString *)words {
+  NSMenuItem *item = [_builds.menu addItemWithTitle:words action:nil keyEquivalent:@""];
+  item.enabled = NO;
+  return item;
+}
+
+/// Those this device takes first, then the rest under a heading: each by its name, its kind and its age.
+- (void)fillBuilds {
+  NSMenu *menu = _builds.menu;
+  while (menu.numberOfItems > 1) [menu removeItemAtIndex:1];
+  if (!_found) [self said:MVWord(@"Looking for builds…")];
+  else if (!_found.count) [self said:MVSentence(_foundWhy ?: @"No builds found on this Mac")];
+  for (NSNumber *fits in @[@YES, @NO]) {
+    BOOL headed = fits.boolValue;
+    for (NSDictionary *build in _found) {
+      if ([build[@"fits"] boolValue] != fits.boolValue) continue;
+      if (!headed) [self said:MVWord(@"Not for this device")];
+      headed = YES;
+      NSString *title = [NSString stringWithFormat:@"%@  ·  %@  ·  %@", build[@"name"], MVWord([build[@"kind"] description]), MVSentence([build[@"age"] description])];
+      NSMenuItem *item = [menu addItemWithTitle:title action:@selector(installBuild:) keyEquivalent:@""];
+      item.target = self;
+      item.representedObject = build[@"path"];
+      item.toolTip = build[@"path"];
+    }
+  }
+}
+
+- (void)installBuild:(NSMenuItem *)item {
+  [self install:[item.representedObject description]];
+}
+
+- (NSArray<NSString *> *)buildsShown {
+  NSMutableArray *titles = [NSMutableArray array];
+  for (NSMenuItem *item in _builds.menu.itemArray) [titles addObject:item.title];
+  return titles;
+}
+
+- (NSDragOperation)draggingEntered:(id<NSDraggingInfo>)sender {
+  BOOL takes = MVPackageIn(sender.draggingPasteboard) && !_answer.waiting;
+  self.layer.borderWidth = takes ? 2 : 0;
+  return takes ? NSDragOperationCopy : NSDragOperationNone;
+}
+
+- (void)draggingExited:(nullable id<NSDraggingInfo>)sender {
+  self.layer.borderWidth = 0;
+}
+
+- (BOOL)performDragOperation:(id<NSDraggingInfo>)sender {
+  self.layer.borderWidth = 0;
+  NSString *path = MVPackageIn(sender.draggingPasteboard);
+  if (!path || _answer.waiting) return NO;
+  [self install:path];
+  return YES;
 }
 
 @end

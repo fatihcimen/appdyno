@@ -513,7 +513,7 @@ Sunucunun komut satırındaki `--allow-data-loss virtual`, bunların simulator'l
 
 ### Kurmak ve derlemek
 
-`manage_app install` varsayılan olarak uygulamanın verisini korur: önce bir uygulamayı kaldırmaz ve bir şey sormaz. `fresh: true` ile önce uygulamayı kaldırır, sonra kurar; bu yüzden `manage_app uninstall` gibi ve aynı soruyla sorar. Bunu yalnızca paket bu Mac'te onu reddedebilecek her şeyden geçtikten ve kimliği okunduktan sonra yapar; uygulama cihazda yoksa bir şey sorulmaz. O kaldırmadan sonra başarısız olan bir kurulum uygulamanın gittiğini söyler. Mac uygulamasının Temiz Kurulum'u pencerede sorar.
+`manage_app install` varsayılan olarak uygulamanın verisini korur: önce bir uygulamayı kaldırmaz ve bir şey sormaz. `fresh: true` ile önce uygulamayı kaldırır, sonra kurar; bu yüzden `manage_app uninstall` gibi ve aynı soruyla sorar. Bunu yalnızca paket bu Mac'te onu reddedebilecek her şeyden geçtikten ve kimliği okunduktan sonra yapar; uygulama cihazda yoksa bir şey sorulmaz. O kaldırmadan sonra başarısız olan bir kurulum uygulamanın gittiğini söyler. Mac uygulamasında Uygulamalar bölmesinin Temiz kurulumu pencerede sorar.
 
 `manage_app build_and_run` da sorar; her seferinde ve her cihazda, çünkü bir projenin derlemesi kendi Gradle ya da Xcode betiklerini bu Mac'te çalıştırır: soru projenin adını verir. Sormadan derlemesine yalnızca sunucunun komut satırındaki `--allow-build` izin verir, `--allow-data-loss` asla; bu seçenek yokken kimseye sorulamıyorsa reddedilir, projeyi bir kişi derler ve `manage_app install` derlemenin ürettiğini kurar. `path`, bu seçenek verilse de, sunucunun yazdığı klasörlerin içindeki bir projedir. Başarısız bir derleme, derlemenin söyledikleriyle birlikte `BUILD_FAILED` ile reddedilir.
 

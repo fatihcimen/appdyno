@@ -215,6 +215,7 @@ static const struct {
   if ([name isEqual:@"device"]) return self.device;
   if ([name isEqual:@"network"]) return self.network;
   if ([name isEqual:@"views"]) return self.views;
+  if ([name isEqual:@"apps"]) return self.apps;
   return [name isEqual:@"push"] ? self.push : self.links;
 }
 
