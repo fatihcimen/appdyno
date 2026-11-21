@@ -304,6 +304,8 @@ Tools' Pool is appdyno's own simulators and emulators for lanes (see [The pool](
 
 Elsewhere in the hub: Doctor is in Help, the sidebar has `devices`, making a new simulator or emulator as `manage_simulator` `create` makes one, by New Simulator…, New Emulator… and Create an Android Emulator, which asks first and fetches Google's emulator and an image where there is none, and starting and shutting one down, and AI Clients has `mcp --http` and each client's `install`.
 
+New Simulator and New Emulator list what `manage_simulator` `systems` lists: under the name and model, the runtimes or images on this Mac, each with the disk it takes, under the disk free; and in the menu of systems, those that can be downloaded too, each marked with its size, before those here, the newest of which is chosen. Chosen, one to download says how large it is and where it comes from, from Apple as Xcode's Settings › Components downloads it, or from Google with the terms the press accepts, and Create becomes Download and Create, which downloads it with a bar that fills as it comes, then makes the device and starts it. Cancel stops the download, which leaves nothing of it. A download the disk has no room for is refused there, in the sheet. The sheet downloads as it makes one, where `manage_simulator` `download` downloads alone: a runtime or an image downloaded in the hub is one more to choose next time.
+
 Left out on purpose, as they are for CI or scripts, or belong to a session:
 
 | Left out                                                                                                                        | Why                                                                                                                              |

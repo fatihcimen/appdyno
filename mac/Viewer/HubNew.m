@@ -6,7 +6,7 @@
 @implementation MVNewDevice {
   NSPanel *_sheet;
   NSStackView *_stack;
-  NSTextField *_name, *_status, *_why, *_fetch, *_title;
+  NSTextField *_name, *_status, *_why, *_fetch, *_title, *_here;
   NSPopUpButton *_model, *_os;
   NSProgressIndicator *_spin, *_bar;
   NSButton *_create, *_again;
@@ -97,7 +97,11 @@ NSString *MVSystemName(NSDictionary *row) {
   _fetch.identifier = @"newFetch";
   _fetch.selectable = YES;
   _fetch.hidden = YES;
-  for (NSTextField *field in @[_why, _status, _fetch]) {
+  // what is on this Mac already, with the disk each takes and the disk left
+  _here = MVWrappedText(@"", MVStyleSub);
+  _here.identifier = @"newHere";
+  _here.hidden = YES;
+  for (NSTextField *field in @[_why, _status, _fetch, _here]) {
     field.maximumNumberOfLines = 0;
     field.preferredMaxLayoutWidth = 340;
   }
@@ -112,7 +116,7 @@ NSString *MVSystemName(NSDictionary *row) {
   _bar.maxValue = 1;
   _bar.identifier = @"newProgress";
   _bar.hidden = YES;
-  _stack = [NSStackView stackViewWithViews:@[_title, grid, _why, _fetch, line, _bar, buttons]];
+  _stack = [NSStackView stackViewWithViews:@[_title, grid, _here, _why, _fetch, line, _bar, buttons]];
   _stack.orientation = NSUserInterfaceLayoutOrientationVertical;
   _stack.alignment = NSLayoutAttributeLeading;
   _stack.spacing = 16;
@@ -157,22 +161,43 @@ NSString *MVSystemName(NSDictionary *row) {
   return [fetch isKindOfClass:NSDictionary.class] ? fetch : nil;
 }
 
-/// A system to download says how large, and that the press accepts Google's terms, which its button says it does.
+/// A system to download says how large and from whom; Google's, that the press accepts its terms, which its button says.
 - (void)sayFetch {
   NSDictionary *fetch = [self fetchChosen];
+  BOOL apple = [_kind isEqual:@"simulator"];
+  NSString *size = MVDecimal([fetch[@"bytes"] doubleValue] / 1e9);
   _fetch.hidden = !fetch;
-  _fetch.stringValue = fetch ? MVFormat(@"Making it downloads %@ GB from Google first, and needs %@ GB free while it unpacks. Download and Create accepts Google's Android SDK License Agreement, with its clause on Arm's instruction set for the system image: https://developer.android.com/studio/terms", @[MVDecimal([fetch[@"bytes"] doubleValue] / 1e9), MVDecimal([fetch[@"disk"] doubleValue] / 1e9)]) : @"";
+  _fetch.stringValue = !fetch ? @""
+                       : apple ? MVFormat(@"Making it downloads %@ GB from Apple first, as Xcode does in Settings, Components.", @[size])
+                               : MVFormat(@"Making it downloads %@ GB from Google first, and needs %@ GB free while it unpacks. Download and Create accepts Google's Android SDK License Agreement, with its clause on Arm's instruction set for the system image: https://developer.android.com/studio/terms", @[size, MVDecimal([fetch[@"disk"] doubleValue] / 1e9)]);
   _create.title = MVWord(fetch ? @"Download and Create" : @"Create");
-  _title.stringValue = MVWord(fetch ? @"Create an Android Emulator" : [_kind isEqual:@"simulator"] ? @"New Simulator"
-                                                                                                   : @"New Emulator");
+  _title.stringValue = MVWord(apple ? @"New Simulator" : fetch ? @"Create an Android Emulator" : @"New Emulator");
   [self fit];
+}
+
+/// A system as its menu names it: one to download says so, with its size.
+static NSString *systemTitle(NSDictionary *row) {
+  NSDictionary *fetch = [row[@"fetch"] isKindOfClass:NSDictionary.class] ? row[@"fetch"] : nil;
+  return fetch ? MVFormat(@"%@, %@ GB to download", @[MVSystemName(row), MVDecimal([fetch[@"bytes"] doubleValue] / 1e9)]) : MVSystemName(row);
+}
+
+/// What is on this Mac of this kind, each with the disk it takes, under the disk left; nothing where the hub read no disk.
+static NSString *hereWords(NSDictionary *choices, NSArray<NSDictionary *> *systems) {
+  NSNumber *free = [choices[@"free"] isKindOfClass:NSNumber.class] ? choices[@"free"] : nil;
+  if (!free) return @"";
+  NSMutableArray<NSString *> *lines = [NSMutableArray arrayWithObject:MVFormat(@"On this Mac, %@ GB free:", @[MVDecimal(free.doubleValue / 1e9)])];
+  for (NSDictionary *row in systems)
+    if (!row[@"fetch"] && [row[@"bytes"] isKindOfClass:NSNumber.class]) [lines addObject:[NSString stringWithFormat:@"%@  %@ GB", MVSystemName(row), MVDecimal([row[@"bytes"] doubleValue] / 1e9)]];
+  return [lines componentsJoinedByString:@"\n"];
 }
 
 /// How far along it is: a download fills the bar, and what has no measure, as unpacking, turns the wheel.
 - (void)making:(NSDictionary *)making {
   if (![making[@"kind"] isEqual:_kind]) return;
   NSNumber *done = [making[@"done"] isKindOfClass:NSNumber.class] ? making[@"done"] : nil;
-  [self say:done ? MVFormat(@"Downloading from Google, %@", @[MVPercent(round(done.doubleValue * 100))]) : MVWord(@"Making it…") waiting:YES];
+  NSArray *percent = @[MVPercent(round(done.doubleValue * 100))];
+  NSString *downloading = [_kind isEqual:@"simulator"] ? MVFormat(@"Downloading from Apple, %@", percent) : MVFormat(@"Downloading from Google, %@", percent);
+  [self say:done ? downloading : MVWord(@"Making it…") waiting:YES];
   _bar.hidden = !done;
   _bar.doubleValue = done.doubleValue;
   _spin.hidden = done != nil;
@@ -200,8 +225,10 @@ static NSString *problemWords(NSDictionary *problem) {
   _models = [mine[@"models"] isKindOfClass:NSArray.class] ? mine[@"models"] : @[];
   _systems = [mine[@"systems"] isKindOfClass:NSArray.class] ? mine[@"systems"] : @[];
   fill(_os, _systems, ^(NSDictionary *row) {
-    return MVSystemName(row);
+    return systemTitle(row);
   });
+  _here.stringValue = hereWords(mine, _systems);
+  _here.hidden = !_here.stringValue.length;
   // the newest comes last, and is the one a newest model runs on
   if (_systems.count) [_os selectItemAtIndex:(NSInteger)_systems.count - 1];
   [self systemChosen:nil];

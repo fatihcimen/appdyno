@@ -1006,7 +1006,7 @@ With `--allow-devices`, `create` is off, and the hub's New Simulator with it, re
 
 A download answers within the time a client waits for a call, with how far along it is: `still downloading iOS 26.4 (23E244): 45% (3.81 GB of 8.46 GB): manage_simulator download name: iOS 26.4 again says how far it is`. It goes on in the server meanwhile, and the same `download` made again says how far it is, asks nothing again and downloads nothing twice; the call that finds it done says so, and how long it took. A command line and the library wait for it whole.
 
-`create` with the name of a system here makes one of it, boots it and selects it: a Pixel 7 of an Android image, and the newest iPhone an iOS runtime runs. One not here is refused, naming `download`.
+`create` with the name of a system here makes one of it, boots it and selects it: a Pixel 7 of an Android image, and the newest iPhone an iOS runtime runs. One not here is refused, naming `download`. The hub's New Simulator and New Emulator list what is not here too, each with its size, and download it as they make one; see [The hub](mirror.md#the-hub).
 
 appdyno removes no runtime and no image, as it deletes no device. Xcode's Settings › Components removes a runtime, as `xcrun simctl runtime delete <id>` does; an image appdyno downloaded is a folder under `android-sdk/system-images` in its tools folder.
 

@@ -95,10 +95,10 @@ export const problemOf = (e: unknown): Problem => {
   return { said: message ?? String(e), ...(hint && { fix: hint }) };
 };
 
-/** What can be made of a kind, or why nothing can. */
+/** What can be made of a kind, here and to download, or why nothing can. */
 export async function catalogOf(driver: VirtualDevices): Promise<VirtualCatalog | Problem> {
   try {
-    return (await driver.catalog?.()) ?? NO_TOOLS[driver.kind];
+    return (await driver.catalog?.(true)) ?? NO_TOOLS[driver.kind];
   } catch (e) {
     return problemOf(e);
   }

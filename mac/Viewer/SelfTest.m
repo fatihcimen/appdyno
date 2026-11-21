@@ -385,6 +385,7 @@ int MVSelfTest(NSString *fixtures) {
   MVCheckPaths();
   MVCheckConnect();
   MVCheckHubDevices();
+  MVCheckNewSystems();
   MVCheckUpdates();
   MVCheckProblem();
   MVCheckLinks();

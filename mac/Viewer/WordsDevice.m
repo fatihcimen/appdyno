@@ -238,6 +238,12 @@ const MVWordRow MVWordTableDevice[] = {
     {"Android Studio's SDK Manager installs it, under SDK Tools", "Android Studio'nun SDK Manager'ı onu SDK Tools altında kurar"},
     {"Driven with nothing installed", "Hiçbir şey kurulmadan sürülüyor"},
     {"Driven by the runner", "Runner ile sürülüyor"},
+    // the New sheet: a simulator of an iOS runtime downloaded from Apple first, as Xcode downloads one, and each
+    // system's size, to download or on this Mac
+    {"Downloading from Apple, %@", "Apple'dan indiriliyor, %@"},
+    {"Making it downloads %@ GB from Apple first, as Xcode does in Settings, Components.", "Oluşturmak için önce Apple'dan %@ GB indirilir, Xcode'un Settings, Components bölümünde yaptığı gibi."},
+    {"%@, %@ GB to download", "%1$@, indirilecek %2$@ GB"},
+    {"On this Mac, %@ GB free:", "Bu Mac'te %@ GB boş yer var:"},
 };
 
 const size_t MVWordCountDevice = sizeof MVWordTableDevice / sizeof MVWordTableDevice[0];

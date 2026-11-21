@@ -1,6 +1,6 @@
 // How long what a person does keeps the hub from drawing: opening it, thirty devices in its sidebar and one of them
 // changing, the sidebar scrolled, the first device's room, each place and each pane of the Inspector chosen, the first
-// time and again. Each is timed from the act to the window drawn and committed, the main thread's whole part. The times
+// time and again, and the New sheet filled with what can be downloaded. Each is timed from the act to the window drawn and committed, the main thread's whole part. The times
 // are this Mac's: they are judged where APPDYNO_SPEED_BUDGETS asks, as the release's sweep does on the Mac it is made
 // on, and never above a load of 60, where a busy Mac times itself. Anywhere else they are said, and judged nowhere. A
 // device's room and its panes are judged again in a real hub, by its probe (`device-tests/mac-speed.test.ts`).
@@ -168,6 +168,27 @@ static void checkRoom(MVHub *hub) {
   [room leave];
 }
 
+/// The New sheet the first time: it stands at once, then fills with all Google lists for a Mac, about forty images to
+/// download beside those here, each with its size, and the disk free. It stands as a window comes up: about 0.3 s of it
+/// is AppKit's beginSheet, as before the sheet listed what can be downloaded; what fills it is made then, once.
+static void checkNewSheet(MVHub *hub) {
+  NSWindow *window = hub.room.window;
+  double shown = longestPass(window, ^{
+    [hub poke:@{@"ask": @"emulator"}];
+  });
+  NSMutableArray *systems = [NSMutableArray array];
+  for (int api = 28; api < 72; api++) {
+    NSDictionary *fetch = @{@"parts": @[@"an image"], @"bytes": @1.8e9, @"disk": @4.5e9, @"terms": @""};
+    NSString *id = [NSString stringWithFormat:@"system-images;android-%d;google_apis;arm64-v8a", api];
+    [systems addObject:api < 66 ? @{@"id": id, @"name": id, @"models": @[@"pixel_7"], @"fetch": fetch} : @{@"id": id, @"name": id, @"models": @[@"pixel_7"], @"bytes": @4.5e9}];
+  }
+  double filled = longestPass(window, ^{
+    [hub show:@{@"choices": @{@"emulator": @{@"models": @[@{@"id": @"pixel_7", @"name": @"Pixel 7"}], @"systems": systems, @"free": @40e9}}}];
+  });
+  MVJudgeTime(@"speed: the New sheet, the first time, stands as a window comes up and fills with forty systems within a hitch", shown < kOpenMs && filled < kFirstMs, [NSString stringWithFormat:@"stood in %.1f ms, filled in %.1f ms, each its longest pass", shown, filled]);
+  if (window.attachedSheet) [window endSheet:window.attachedSheet];
+}
+
 static void checkHub(void) {
   // the app is up before its hub opens: what starting it costs is not the hub's
   [NSApplication sharedApplication];
@@ -224,6 +245,7 @@ static void checkHub(void) {
   MVJudgeTime(@"speed: each place of the sidebar, and a device, comes within a hitch", others < kFirstMs && places.again < kStallMs, [said componentsJoinedByString:@", "]);
   double tools = firstOf(said, titles[0]);
   MVJudgeTime(@"speed: Tools, the first time, within a pass a person does not feel", tools < kOftenMs, [NSString stringWithFormat:@"%.1f ms, its longest pass", tools]);
+  checkNewSheet(hub);
   // the hub's window closed ends the process, as a person's does
   [window orderOut:nil];
 }

@@ -54,6 +54,8 @@ void MVCutWords(NSView *view, NSView *pane, NSMutableArray<NSString *> *found);
 void MVCheckConnect(void);
 /// The hub's sections of devices, their Start, and the sheet that makes one.
 void MVCheckHubDevices(void);
+/// The New sheet's systems: to download with its size, here with the disk it takes, and a runtime from Apple.
+void MVCheckNewSystems(void);
 /// About, Check for Updates and Settings, and what a look for a release says.
 void MVCheckUpdates(void);
 /// Help, Report a Problem: the report asked of the hub, shown whole, copied and opened only by a click.

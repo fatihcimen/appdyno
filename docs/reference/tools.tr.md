@@ -1006,7 +1006,7 @@ Başka bir yolla kapatılmış bir emulator'ın portunda başka bir AVD başlat�
 
 Bir indirme, bir istemcinin bir çağrıyı beklediği süre içinde, ne kadarının geldiğiyle yanıt verir: `still downloading iOS 26.4 (23E244): 45% (3.81 GB of 8.46 GB): manage_simulator download name: iOS 26.4 again says how far it is`. Bu arada sunucuda sürer; yeniden yapılan aynı `download` ne kadarının geldiğini söyler, bir daha sormaz ve hiçbir şeyi iki kez indirmez; onu bitmiş bulan çağrı bunu ve ne kadar sürdüğünü söyler. Komut satırı ve kütüphane onu sonuna kadar bekler.
 
-Burada olan bir sistemin adıyla `create` ondan bir tane yapar, başlatır ve seçer: bir Android image'ından bir Pixel 7, bir iOS runtime'ından da onun çalıştırdığı en yeni iPhone. Burada olmayan biri `download`'u adlandırarak reddedilir.
+Burada olan bir sistemin adıyla `create` ondan bir tane yapar, başlatır ve seçer: bir Android image'ından bir Pixel 7, bir iOS runtime'ından da onun çalıştırdığı en yeni iPhone. Burada olmayan biri `download`'u adlandırarak reddedilir. Hub'ın Yeni Simulator'ı ve Yeni Emulator'ı da burada olmayanları, her birini boyutuyla listeler ve birini yaparken onu indirir; bkz. [Hub](mirror.tr.md#hub).
 
 appdyno hiçbir cihazı silmediği gibi hiçbir runtime'ı ve image'ı da kaldırmaz. Bir runtime'ı Xcode'un Settings › Components bölümü kaldırır, `xcrun simctl runtime delete <id>` gibi; appdyno'nun indirdiği bir image, araç klasöründe `android-sdk/system-images` altında bir klasördür.
 
