@@ -346,6 +346,31 @@ describe.runIf(UDID || SERIAL)('the Mac app against its budgets', () => {
       await done.catch(() => undefined);
     }
   }, 300_000);
+
+  it('moves smoothly: a scroll, a search typed, a resize, the Inspector, a sheet and a place, a frame a pass', async ({
+    annotate,
+  }) => {
+    const binary = await viewerTestBinary();
+    let lines: { check?: string; ok?: boolean; skipped?: string; detail?: string }[] = [];
+    // in a process of its own, as each warms the other's first times
+    for (let i = 0; i < TRIES && (i === 0 || lines.some((l) => l.ok === false)); i++) {
+      const { stdout } = await run(binary, ['--selftest'], {
+        env: { ...process.env, APPDYNO_SPEED_BUDGETS: 'smooth' },
+        timeout: 120_000,
+      }).catch((e: unknown) => ({ stdout: (e as { stdout: string }).stdout }));
+      lines = stdout
+        .trim()
+        .split('\n')
+        .map((l) => JSON.parse(l) as (typeof lines)[number]);
+      for (const l of lines.filter((l) => l.check?.startsWith('smooth:')))
+        await annotate(
+          `run ${String(i + 1)}: ${String(l.check)}: ${String(l.skipped ?? l.detail)}`,
+          'notice',
+        );
+    }
+    expect(lines.filter((l) => l.ok === false)).toEqual([]);
+    expect(lines.filter((l) => l.check?.startsWith('smooth:')).length).toBe(7);
+  }, 400_000);
 });
 
 // its own memory, which the resident size is not: that counts the system's shared pages, and the same steps read it

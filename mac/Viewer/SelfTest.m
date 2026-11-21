@@ -358,13 +358,12 @@ int MVSelfTest(NSString *fixtures) {
   MVHoldStill(NO);
   MVTestMotion();
   // the release's sweep judges the window's times on this Mac, and a sweep for pictures takes them: each asks nothing else
-  if (getenv("APPDYNO_SWEEP_LOOK") || getenv("APPDYNO_SPEED_BUDGETS")) {
+  const char *budgets = getenv("APPDYNO_SPEED_BUDGETS");
+  if (getenv("APPDYNO_SWEEP_LOOK") || budgets) {
+    // how smoothly the hub moves, in a process of its own: each warms the other's first times, or leaves a window at work
     if (getenv("APPDYNO_SWEEP_LOOK")) MVCheckSweep();
-    else {
-      // first, in a process with no other window at work, as a person's hub is
-      MVCheckSmooth();
-      MVCheckSpeed();
-    }
+    else if (budgets && !strcmp(budgets, "smooth")) MVCheckSmooth();
+    else MVCheckSpeed();
     MVEmit(@{@"selftest": @"done",
              @"ok": @(gFailed == 0),
              @"failed": @(gFailed)});
