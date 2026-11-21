@@ -1,6 +1,7 @@
-import type { NetworkEntry } from '@appdyno/core';
+import { pause, type NetworkEntry, type Screen } from '@appdyno/core';
+import { SETTLE_DEFAULT } from '@appdyno/protocol';
 import { howOf } from './network-answer.js';
-import { captures, wayOf, type Capture } from './network-capture.js';
+import { captures, takesRules, wayOf, type Capture } from './network-capture.js';
 import type { Session } from './session.js';
 import { ToolError } from './tool.js';
 
@@ -119,4 +120,63 @@ export async function failedSince(
       ? [`network: ${bad.length - MAX_TOLD} more failed: capture_network read lists them first`]
       : []),
   ];
+}
+
+/** The longest an action waits for the app's requests: one under way longer is a long poll, or one that hangs. */
+export const REQUESTS_WAIT_MS = 5_000;
+/** Reads of the capture apart while an action waits for its requests: each a read of a file on this Mac. */
+const REQUESTS_READ_MS = 100;
+
+/**
+ * The app's requests under way that an action began, in a capture by the probe or appdyno's proxy: none begun before
+ * it, as a proxy carries every app's, and no socket or stream, which stays open. None where no such capture runs.
+ */
+async function begunSince(s: Session, began: number) {
+  const c = captures.read(s.device.serial);
+  const way = takesRules(c) ? wayOf(s, c) : undefined;
+  if (!c?.handle || !way) return [];
+  const { entries } = await way.read(c.handle, true);
+  return entries.filter((e) => e.inFlight && !e.kind && Date.parse(e.at ?? '') >= began);
+}
+
+/**
+ * The screen once the app's requests an action began have ended, settled again, and what the answer says of the wait;
+ * the screen as it was, and nothing said, where none was under way. It waits while one is under way for less than
+ * REQUESTS_WAIT_MS: one past that, a long poll, is named and not waited for.
+ */
+export async function afterRequests(
+  s: Session,
+  began: number,
+  clean: (text: string) => string,
+  screen: Screen,
+  settled: boolean | undefined,
+) {
+  const short = (e: NetworkEntry) => (e.ms ?? 0) < REQUESTS_WAIT_MS;
+  const read = () => begunSince(s, began).catch(() => []);
+  let flying = await read();
+  if (!flying.some(short)) return { screen, settled, notes: [] };
+  const waited = new Map<number, NetworkEntry>();
+  const from = Date.now();
+  while (flying.some(short) && Date.now() - from < REQUESTS_WAIT_MS) {
+    for (const e of flying.filter(short)) waited.set(e.id ?? 0, e);
+    await pause(REQUESTS_READ_MS);
+    flying = await read();
+  }
+  const named = (list: NetworkEntry[]) =>
+    list
+      .slice(0, MAX_TOLD)
+      .map((e) => `${e.method ?? 'GET'} ${clean(placeOf(e.url))}`)
+      .join(', ') + (list.length > MAX_TOLD ? ` and ${list.length - MAX_TOLD} more` : '');
+  const ended = [...waited.values()].filter((e) => !flying.some((f) => f.id === e.id));
+  const left = flying.filter((e) => !short(e));
+  const notes = [
+    `network: waited ${((Date.now() - from) / 1_000).toFixed(1)} s for the app's requests${ended.length > 0 ? `: ${named(ended)}` : ''}`,
+    ...(left.length > 0
+      ? [
+          `network: still in flight past ${REQUESTS_WAIT_MS / 1_000} s, not waited for: ${named(left)}`,
+        ]
+      : []),
+  ];
+  const now = await s.settle(SETTLE_DEFAULT.quietMs, SETTLE_DEFAULT.maxMs);
+  return { screen: now.screen, settled: now.settled, notes };
 }

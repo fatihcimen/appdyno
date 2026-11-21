@@ -29,7 +29,7 @@ import {
   type Findings,
 } from './answer-summary.js';
 import type { ServerContext } from './context.js';
-import { failedSince } from './network-watch.js';
+import { afterRequests, failedSince } from './network-watch.js';
 import { broughtUp, lateContent, lateReaction, noticed, type TappedAt } from './noticed.js';
 import { redact, redactLog } from './policy.js';
 import type { Session } from './session.js';
@@ -257,8 +257,10 @@ async function act(
   const seen = await s.seen(r.tree);
   const shown =
     ready && !ready(seen) ? ((await s.until(ready, SETTLE.maxMs)).screen ?? seen) : seen;
+  // what the app asked for as the action began, while a capture runs, is waited for and its screen settled again
+  const after = await afterRequests(s, started, clean, shown, r.settle?.settled);
   // an actionable tap that changed nothing may be answered late, where the device did not watch for that itself
-  const late = await lateReaction(s, base, aimedAt, tappedAt?.(), shown, r.settle?.idleMs);
+  const late = await lateReaction(s, base, aimedAt, tappedAt?.(), after.screen, r.settle?.idleMs);
   const screen = late.screen;
   return afterAction(clean, cleanLog, s, said, read, screen, {
     app,
@@ -267,7 +269,7 @@ async function act(
     pidNow: pidInAnswer(pidOf, r),
     before,
     base,
-    settled: late.settled ?? r.settle?.settled,
+    settled: late.settled ?? after.settled,
     moving: r.settle?.moving,
     ms: r.settle?.ms ?? Date.now() - started,
     idleMs: late.idleMs,
@@ -276,6 +278,7 @@ async function act(
     settleMs: r.settle?.ms,
     found: isFound,
     ran,
+    notes: after.notes,
   });
 }
 
@@ -336,10 +339,15 @@ async function afterChange(
   reportProgress('waiting for the screen to settle');
   const first = await settleRead(s, maxMs);
   // what a launch that started the app shows: a first-run sheet may come once its first screen held still
-  const { screen, settled } =
+  const content =
     fresh && s.device.platformScreen.lateAfterLaunch
       ? await lateContent(s, first.screen, first.settled)
       : first;
+  const {
+    screen,
+    settled,
+    notes: waited,
+  } = await afterRequests(s, since, clean, content.screen, content.settled);
   return afterAction(clean, cleanLog, s, saidOf(said, screen), read, screen, {
     app,
     before,
@@ -356,7 +364,7 @@ async function afterChange(
     launched,
     ran,
     // the screen listed has the last word: a turn slower than the wait for it shows there
-    notes: ready?.met(screen) ? [] : notes,
+    notes: [...(ready?.met(screen) ? [] : notes), ...waited],
     seen,
   });
 }
