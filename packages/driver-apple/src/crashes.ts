@@ -1,5 +1,5 @@
 import { existsSync, readdirSync, statSync } from 'node:fs';
-import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
+import { appendFile, mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -13,6 +13,7 @@ import {
   type Measured,
 } from '@appdyno/core';
 import type { Devicectl } from './devicectl.js';
+import { appKills, JETSAM, jetsamFiles, killedSaid, type PhoneFile } from './jetsam.js';
 import { withSymbols } from './symbols.js';
 
 /** A folder holds every app's reports: only so many are opened per query. */
@@ -53,7 +54,15 @@ export function parseIps(text: string): Ips | undefined {
       asi?: Record<string, string[]>;
       bundleInfo?: { CFBundleIdentifier?: string };
       coalitionName?: string;
-    };
+    } & Parameters<typeof killedSaid>[0];
+    // a memory report this tool cut to the app's own entry
+    if (head.bug_type === JETSAM)
+      return {
+        ...(head.bundleID && { bundle: head.bundleID }),
+        at: head.timestamp ?? '',
+        time: Date.parse(body.date ?? head.timestamp ?? '') || 0,
+        reason: killedSaid(body) ?? `report of type ${JETSAM}`,
+      };
     const ex = body.exception;
     // an uncaught exception ends in abort(): where it was thrown says why, past the throw's own frames
     const frames =
@@ -191,11 +200,6 @@ export async function simulatorCrashes(
   return q.symbols ? withSymbols(answer, q.symbols) : answer;
 }
 
-type PhoneFile = {
-  relativePath: string;
-  metadata?: { lastModDate?: string; extendedAttributes?: { bug_type?: string } };
-};
-
 /** What an app's end leaves on a phone: a crash (309, once 109), a resource limit (385). */
 const END_TYPES = new Set(['109', '309', '385']);
 
@@ -286,7 +290,12 @@ async function sweptOnce(dir: string, app: string) {
  * phone does not say, so they are not copied. One by one, from a list: `devicectl device copy from` of the folder stops
  * at the first file it cannot take, and iOS leaves such files there (`19:24.spindump.txt`).
  */
-export async function phoneCrashes(ctl: Devicectl, q: CrashesQuery): Promise<CrashesAnswer> {
+export async function phoneCrashes(
+  ctl: Devicectl,
+  q: CrashesQuery,
+  /** The app's extensions, each process by its bundle's id: what its build says, where this tool installed it. */
+  extensions: Record<string, string> = {},
+): Promise<CrashesAnswer> {
   const dir = join(stateDir(), 'crashes', ctl.udid);
   await mkdir(dir, { recursive: true, mode: 0o700 });
   await sweptOnce(dir, q.app);
@@ -301,29 +310,46 @@ export async function phoneCrashes(ctl: Devicectl, q: CrashesQuery): Promise<Cra
     const on = ['--device', ctl.udid, '--domain-type', 'systemCrashLogs'];
     const listed = await ctl.json(['device', 'info', 'files', ...on]);
     const files = (listed.result as { files?: PhoneFile[] } | undefined)?.files ?? [];
+    /** One report, into the folder apart: the one file devicectl wrote, at the path given or in a folder of that name. */
+    const copied = async (f: PhoneFile) => {
+      callSignal()?.throwIfAborted();
+      await rm(part, { recursive: true, force: true });
+      await mkdir(part, { mode: 0o700 });
+      const to = join(part, basename(f.relativePath));
+      await ctl.json([
+        'device',
+        'copy',
+        'from',
+        ...on,
+        '--source',
+        f.relativePath,
+        '--destination',
+        to,
+      ]);
+      return filesUnder(part)[0];
+    };
     try {
       for (const f of endReports(files, q, name)) {
-        callSignal()?.throwIfAborted();
         const local = join(dir, f.relativePath);
         // shortcut: another app's report of the same process name is copied at each read, to be deleted again; keep a list of them if that is ever slow
         if (existsSync(local)) continue;
-        await rm(part, { recursive: true, force: true });
-        await mkdir(part, { mode: 0o700 });
-        await ctl.json([
-          'device',
-          'copy',
-          'from',
-          ...on,
-          '--source',
-          f.relativePath,
-          '--destination',
-          join(part, basename(f.relativePath)),
-        ]);
-        // devicectl writes the file at the path it is given, or in a folder of that name: whichever, it is the one file
-        const got = filesUnder(part)[0];
+        const got = await copied(f);
         if (!got || !(await keptIfOwn(got, q.app))) continue;
         await mkdir(dirname(local), { recursive: true, mode: 0o700 });
         await rename(got, local);
+      }
+      // a jetsam report lists every process: what it says of the app's is written alone, and the report goes with the part
+      const read = join(dir, `.jetsam-${q.app}`);
+      const done = new Set((await readFile(read, 'utf8').catch(() => '')).split('\n'));
+      for (const f of jetsamFiles(files, q)) {
+        if (done.has(f.relativePath)) continue;
+        const got = await copied(f);
+        const kills = got ? appKills(await readFile(got, 'utf8'), q.app, name, extensions) : [];
+        for (const k of kills) {
+          const local = join(dir, `${basename(f.relativePath, '.ips')}-${k.process}.ips`);
+          await writeFile(local, k.text, { mode: 0o600 });
+        }
+        await appendFile(read, `${f.relativePath}\n`, { mode: 0o600 });
       }
     } finally {
       await rm(part, { recursive: true, force: true });

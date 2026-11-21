@@ -4,12 +4,18 @@ import { run, type PushTokenKind } from '@appdyno/core';
 import { tokensIn, type ApnsTarget } from './apns-push.js';
 import { phoneFacts, type Devicectl } from './devicectl.js';
 import { devicectlReady } from './first-launch.js';
+import { buildExtensions } from './jetsam.js';
 import type { PhoneLogs } from './phone-logs.js';
 import { infoValue } from './sim-links.js';
 import { assertBundle, xcodeEnv } from './simctl.js';
 
 /** What this tool read of a build it installed on an iPhone: no other app's signing can be read from here. */
-export type PhoneBuild = { build?: 'development' | 'distribution'; voip: boolean };
+export type PhoneBuild = {
+  build?: 'development' | 'distribution';
+  voip: boolean;
+  /** Its extensions, each process by its bundle's id, for its memory reports. */
+  extensions?: Record<string, string>;
+};
 
 /** How long a relaunched app has to print the token asked for. */
 const TOKEN_WAIT_MS = 15_000;
@@ -28,11 +34,13 @@ export async function readBuild(app: string): Promise<[bundle: string, PhoneBuil
   );
   const aps = apsEnvironment(signed);
   const modes = await infoValue(app, 'UIBackgroundModes');
+  const extensions = await buildExtensions(app);
   return [
     String(await infoValue(app, 'CFBundleIdentifier', 'raw')),
     {
       ...(aps && { build: aps === 'production' ? 'distribution' : 'development' }),
       voip: Array.isArray(modes) && modes.includes('voip'),
+      ...(Object.keys(extensions).length > 0 && { extensions }),
     },
   ];
 }

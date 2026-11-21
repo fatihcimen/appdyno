@@ -129,7 +129,12 @@ function phoneTransport(udid: string, given?: GivenSigning) {
 /** A phone paired for Wi-Fi with no cable, whose stream is in this build: the network is what reaches it. */
 const wifiOnly = async (udid: string) => (await loadPhoneStream())?.onWifi(udid) ?? false;
 
-function phoneOps(udid: string, ctl: Devicectl, logs: PhoneLogs): IosDeviceOps {
+function phoneOps(
+  udid: string,
+  ctl: Devicectl,
+  logs: PhoneLogs,
+  builds: Map<string, PhoneBuild>,
+): IosDeviceOps {
   return {
     up: async () =>
       (await listDevices()).some(
@@ -155,7 +160,7 @@ function phoneOps(udid: string, ctl: Devicectl, logs: PhoneLogs): IosDeviceOps {
       await ctl.launch('com.apple.Preferences', link);
     },
     logs: (q) => logs.read(q),
-    crashes: (q) => phoneCrashes(ctl, q),
+    crashes: (q) => phoneCrashes(ctl, q, builds.get(q.app)?.extensions),
     name: `iPhone ${udid}`,
     pid: (b) => ctl.pid(b),
   };
@@ -181,7 +186,8 @@ export class IosPhoneDevice extends IosDevice {
     const transport = phoneTransport(serial, signing);
     const ctl = new Devicectl(serial);
     const logs = new PhoneLogs(ctl);
-    super(serial, phoneOps(serial, ctl, logs), new IosRunnerLauncher(serial, transport));
+    const builds = new Map<string, PhoneBuild>();
+    super(serial, phoneOps(serial, ctl, logs, builds), new IosRunnerLauncher(serial, transport));
     this.transport = transport;
     this.ctl = ctl;
     this.logKept = logs;
@@ -189,7 +195,6 @@ export class IosPhoneDevice extends IosDevice {
       fieldAt: (x, y) => this.fieldAt(x, y),
       keys: (text, into) => this.keys(text, into),
     });
-    const builds = new Map<string, PhoneBuild>();
     this.apps = new PhoneApps(ctl, builds, async (pkg, service) => {
       await this.call('permission.reset', { pkg, service }, TIMEOUTS.action);
     });
