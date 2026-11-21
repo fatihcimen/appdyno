@@ -82,6 +82,16 @@ describe("an Android device's photos", () => {
     expect(media.holder()).toEqual({ owner: undefined });
   });
 
+  it('refuses a contact, a simulator alone taking one, before anything is written down or pushed', async () => {
+    const { media, said } = device();
+    const vcf = file('people.vcf', 120);
+    await expect(media.add([file('one.jpg', 1224), vcf])).rejects.toMatchObject({
+      code: 'UNSUPPORTED',
+      message: `Android takes contacts by its Contacts app's own import, a person's: ${vcf} went nowhere`,
+    });
+    expect([said, media.holder()]).toEqual([[], undefined]);
+  });
+
   it('takes out exactly what it pushed, leaves one that changed, and forgets both', async () => {
     const { media } = device();
     await media.add([file('one.jpg', 1224), file('two.png', 2346), file('three.mp4', 10)]);

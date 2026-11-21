@@ -4,7 +4,8 @@ import { DeviceError } from '@appdyno/protocol';
 import { describe, expect, it } from 'vitest';
 import { Devicectl } from '../src/devicectl.js';
 import { PHONE_CANNOT, PhoneLifecycle } from '../src/phone-lifecycle.js';
-import { EVERY_APP, PHOTOS_KEEP, SimulatorLifecycle } from '../src/sim-lifecycle.js';
+import { EVERY_APP, SimulatorLifecycle } from '../src/sim-lifecycle.js';
+import { PHOTOS_KEEP } from '../src/sim-media.js';
 import { Simctl, simctlSaid } from '../src/simctl.js';
 
 const SIM = 'AAAAAAAA-BBBB-CCCC-DDDD-EEEEEEEEEEEE';

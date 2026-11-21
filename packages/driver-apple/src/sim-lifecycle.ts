@@ -1,6 +1,6 @@
-import { join } from 'node:path';
-import { endInBackground, run, type Backgrounds } from '@appdyno/core';
+import { endInBackground, type Backgrounds } from '@appdyno/core';
 import { DeviceError } from '@appdyno/protocol';
+import { addSimulatorMedia } from './sim-media.js';
 import { assertBundle, type Simctl } from './simctl.js';
 
 /** The notification a simulator's UIKit takes for a shake, as Simulator's own menu sends it. */
@@ -12,18 +12,8 @@ const SHAKE = 'com.apple.UIKit.SimulatorShake';
  */
 const MEMORY_FILE = 'SIMULATOR_MEMORY_WARNINGS';
 
-/** Photos' own rows of what its library holds, those in its trash aside. */
-const PHOTOS_HELD = 'select count(*) from ZASSET where ZTRASHEDSTATE = 0';
-
 /** What a simulator's memory warning reaches. */
 export const EVERY_APP = 'every app that runs on the simulator gets it, as from its own menu';
-
-/** What a simulator's Photos keeps of what was added. */
-export const PHOTOS_KEEP = "a simulator's Photos has no delete: restore leaves them there";
-
-/** What may help a file Photos did not take: one of each of these went in on an iOS 26.5 simulator, which proves no other. */
-const MEDIA_TAKEN =
-  'another format may go in, as an H.264 video in an .mp4 or a .mov, or a .png or .jpg photo: convert the file, then add it again';
 
 /** iOS warns of memory at one level: a level asked for is Android's, refused. */
 export function noLevel(level: string | undefined) {
@@ -83,43 +73,7 @@ export class SimulatorLifecycle {
     });
   }
 
-  /** What Photos holds, by its own rows: none where they cannot be read, as its tables are its own to change. */
-  private async photosHeld() {
-    const home = (await this.simctl.exec(['getenv', this.udid, 'HOME'])).trim();
-    const db = join(home, 'Media/PhotoData/Photos.sqlite');
-    const n = await run('sqlite3', ['-readonly', db, PHOTOS_HELD]).then(
-      ({ stdout }) => Number(stdout.trim()),
-      () => NaN,
-    );
-    return Number.isInteger(n) ? n : undefined;
-  }
-
-  /**
-   * Each file by a call of its own: simctl imports the files it can of several and then ends on an exception that
-   * names none, so one call a file is what tells which did not go in.
-   */
-  async addMedia(files: string[]) {
-    const refused: string[] = [];
-    let said = '';
-    for (const file of files)
-      await this.simctl.exec(['addmedia', this.udid, file]).catch((e: unknown) => {
-        // a simulator that is gone, a call that ran out of time: not the file's
-        if (!(e instanceof DeviceError) || e.code !== 'INTERNAL') throw e;
-        refused.push(file);
-        said = e.message;
-      });
-    if (refused.length > 0) {
-      const added = files.length - refused.length;
-      throw new DeviceError(
-        'INVALID_ARGUMENT',
-        [
-          `the simulator's Photos could not import ${refused.join(', ')}${added > 0 ? `; the other ${added} of ${files.length} went in` : ''}`,
-          said,
-        ].join('\n'),
-        MEDIA_TAKEN,
-      );
-    }
-    const held = await this.photosHeld().catch(() => undefined);
-    return [...(held === undefined ? [] : [`Photos holds ${held}`]), PHOTOS_KEEP].join('; ');
+  addMedia(files: string[]) {
+    return addSimulatorMedia(this.simctl, this.udid, files);
   }
 }

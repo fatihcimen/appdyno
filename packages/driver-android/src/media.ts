@@ -1,6 +1,7 @@
 import { statSync } from 'node:fs';
 import { basename, extname } from 'node:path';
 import { deviceState, Owner, type AddedMedia } from '@appdyno/core';
+import { DeviceError } from '@appdyno/protocol';
 import { z } from 'zod';
 import { shq, type Adb } from './adb.js';
 
@@ -61,6 +62,12 @@ export class AndroidMedia implements AddedMedia {
    * the library's sight, until it is scanned. What the library then lists.
    */
   async add(files: string[]) {
+    const contacts = files.filter((f) => /\.vcf$/i.test(f));
+    if (contacts.length > 0)
+      throw new DeviceError(
+        'UNSUPPORTED',
+        `Android takes contacts by its Contacts app's own import, a person's: ${contacts.join(', ')} went nowhere`,
+      );
     // a file there that this tool did not push, or one a restore left as it had changed, is not pushed over: restore
     // would then delete it
     const own = new Set(added.read(this.serial)?.files.map((f) => basename(f.path)));

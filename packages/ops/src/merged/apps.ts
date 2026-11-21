@@ -40,7 +40,7 @@ export const transferFiles = ({
     name: 'transfer_files',
     title: 'Transfer files',
     description:
-      "File transfer between this Mac and the device. pull: download an app's data to the folder path. push: upload the folder path as its data, replacing it (stops the app; asks the person). media: add the photos or videos at path to the gallery, taken out at the session end. An .apk or .ipa: manage_app install. Returns what moved, and where.",
+      "File transfer between this Mac and the device. pull: download an app's data to the folder path. push: upload the folder path as its data, replacing it (stops the app; asks the person). media: add the photos, videos or vCards at path, taken out at the session end. An .apk or .ipa: manage_app install. Returns what moved, and where.",
     input: z
       .object({
         action: z.enum(['pull', 'push', 'media']),

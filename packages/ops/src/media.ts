@@ -40,8 +40,8 @@ export async function mediaRestored(
   };
 }
 
-/** What a photo library takes, by the file's extension: pictures and videos. */
-const MEDIA = /\.(jpe?g|png|heic|heif|gif|webp|bmp|tiff?|mp4|mov|m4v|3gp|webm|mkv)$/i;
+/** What a device's libraries take, by the file's extension: pictures and videos, and contacts as vCards. */
+const MEDIA = /\.(jpe?g|png|heic|heif|gif|webp|bmp|tiff?|mp4|mov|m4v|3gp|webm|mkv|vcf)$/i;
 
 /** A folder's file where a tool reads, if it is one: one a link leads elsewhere from, or that is gone, is none. */
 const readable = (policy: Policy, file: string) => {
@@ -60,7 +60,7 @@ const readable = (policy: Policy, file: string) => {
 export function mediaFiles(policy: Policy, value: string | undefined) {
   if (!value)
     throw new ToolError(
-      'media needs path: a photo or a video, or a folder of them, in the folders this server reads',
+      'media needs path: a photo, a video or a vCard, or a folder of them, in the folders this server reads',
       'INVALID_ARGUMENT',
     );
   const given = resolve(value);
@@ -76,8 +76,8 @@ export function mediaFiles(policy: Policy, value: string | undefined) {
   if (media.length === 0)
     throw new ToolError(
       found.length === 1 && found[0] === real
-        ? `${given} is not a photo or video file`
-        : `${given} holds no photo or video in the folders this server reads`,
+        ? `${given} is not a photo, video or vCard file`
+        : `${given} holds no photo, video or vCard in the folders this server reads`,
       'INVALID_ARGUMENT',
     );
   return media;

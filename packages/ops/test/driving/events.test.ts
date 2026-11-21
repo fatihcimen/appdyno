@@ -150,10 +150,10 @@ describe('the one-shot events of device_setting', () => {
       );
       expect(
         (await call('transfer_files', { action: 'media', path: 'shots/notes.txt' })).text,
-      ).toMatch(/^INVALID_ARGUMENT: .*shots\/notes\.txt is not a photo or video file$/);
+      ).toMatch(/^INVALID_ARGUMENT: .*shots\/notes\.txt is not a photo, video or vCard file$/);
       mkdirSync(join(root, 'project/empty'));
       expect((await call('transfer_files', { action: 'media', path: 'empty' })).text).toMatch(
-        /^INVALID_ARGUMENT: .*empty holds no photo or video in the folders this server reads$/,
+        /^INVALID_ARGUMENT: .*empty holds no photo, video or vCard in the folders this server reads$/,
       );
       expect((await call('transfer_files', { action: 'media' })).data.code).toBe(
         'INVALID_ARGUMENT',
