@@ -381,6 +381,7 @@ int MVSelfTest(NSString *fixtures) {
   MVCheckPerfPane();
   MVCheckFlow();
   MVCheckShell();
+  MVCheckStill();
   MVCheckPlaces();
   MVCheckPaths();
   MVCheckConnect();

@@ -46,6 +46,7 @@ void MVCheckMood(void);
 void MVCheckPerfPane(void);
 void MVCheckFlow(void);
 void MVCheckShell(void);
+void MVCheckStill(void);
 void MVCheckPlaces(void);
 /// Goals, a goal's steps beside its device, and Help's way to them.
 void MVCheckPaths(void);

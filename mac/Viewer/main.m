@@ -7,8 +7,7 @@
 //   appdyno-viewer --hub [--focus] [--notices-off]   the window of `appdyno hub`, whose stages stand in its room
 //   appdyno-viewer --selftest [fixtures dir]        a test build only, as what follows
 //   appdyno-viewer --encode <h264|hevc> <frames>
-#import "Paths.h"
-#import "Place.h"
+#import "HubParts.h"
 #ifdef MV_SELFTEST
 #import "SelfTest.h"
 #endif
@@ -78,6 +77,8 @@ NSDictionary<NSString *, Class> *MVSourceClasses(void) {
   NSMutableDictionary<NSString *, MVStage *> *_stages;
   MVHub *_hub;
   BOOL _behind, _poses;
+  /// The stage that stands as its device was last seen, until the parent attaches its stream.
+  NSString *_still;
 }
 
 - (instancetype)initWithWindow:(BOOL)window {
@@ -184,6 +185,7 @@ NSDictionary<NSString *, Class> *MVSourceClasses(void) {
 }
 
 - (void)handleHub:(NSString *)op message:(NSDictionary *)m {
+  if ([op isEqual:@"hub"] && [m[@"devices"] isKindOfClass:NSArray.class]) [MVStage keepStillsOf:m[@"devices"]];
   if ([op isEqual:@"hub"]) return [_hub show:m];
   if ([op isEqual:@"clients"] && MVRunPageHeard(m)) return;
   if ([op isEqual:@"clients"] && MVProblemHeard(m)) return;
@@ -229,6 +231,24 @@ NSDictionary<NSString *, Class> *MVSourceClasses(void) {
   NSApp.mainMenu = MVHubMenu(_hub);
   if (!_behind) [_hub welcomeOnce];
   [self forget:@""];
+  __weak MVApp *weak = self;
+  _hub.onChosen = ^(NSString *serial) {
+    [weak chose:serial];
+  };
+}
+
+/// A device chosen in the hub stands at once as its stream last left it, until the parent attaches its stream; one chosen
+/// away from before that goes.
+- (void)chose:(nullable NSString *)serial {
+  MVStage *was = _still ? [self stageNamed:_still] : nil;
+  if (was.isStill && ![_still isEqual:serial]) {
+    [was putAway];
+    [self forget:_still];
+  }
+  _still = nil;
+  if (!serial || [self stageNamed:serial] || ![MVStage hasStill:serial]) return;
+  [[self newStageNamed:serial] showStill];
+  _still = serial;
 }
 
 @end

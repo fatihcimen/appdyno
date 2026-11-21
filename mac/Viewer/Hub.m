@@ -291,6 +291,7 @@ static NSString *stateWords(NSDictionary *device) {
   _chosen = serial;
   [self standPath:NO];
   MVEmit(serial ? @{@"op": @"hub", @"action": @"select", @"serial": serial} : @{@"op": @"hub", @"action": @"select"});
+  if (self.onChosen) self.onChosen(serial);
 }
 
 - (void)showDevice:(nullable NSDictionary *)device {

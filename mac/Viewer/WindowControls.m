@@ -23,6 +23,8 @@
 
 /// The bar is the system's, one to a window: of two devices in a room, the one last touched has it.
 - (void)useToolbar {
+  // a window that stands still, its stream not come yet, has no bar of its own to take
+  if (!_bar) return;
   if (!_toolbar) _toolbar = _bar.toolbar;
   [self holdInspector];
   if (_window.toolbar == _toolbar) return;

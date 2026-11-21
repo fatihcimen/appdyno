@@ -15,6 +15,20 @@ NSString *MVDeviceSymbol(NSDictionary *device);
 /// A simulator's name, and the system it holds, which it carries in brackets.
 NSArray<NSString *> *MVNamedParts(NSString *name);
 
+/// A device chosen again in the hub stands at once as it was last seen, until the parent attaches its stream.
+@interface MVWindow (Still)
+/// What the parent attached it with last, of the device's look alone: its bar, its Inspector and its input wait for a stream.
+- (void)standStill:(NSDictionary *)attach;
+@end
+
+@interface MVStage (Still)
++ (BOOL)hasStill:(NSString *)name;
++ (void)keepStillsOf:(NSArray<NSDictionary *> *)devices;
+- (void)showStill;
+- (BOOL)isStill;
+- (void)putAway;
+@end
+
 @interface MVHub () {
   MVOffscreenWindow *_window;
   MVList *_list;
@@ -58,6 +72,8 @@ NSArray<NSString *> *MVNamedParts(NSString *name);
   NSDictionary<NSString *, NSString *> *_seenNames;
 }
 - (void)showDevice:(nullable NSDictionary *)device;
+/// Told of each device the parent is told to stream, or of none, as it is told.
+@property(nonatomic, copy, nullable) void (^onChosen)(NSString *_Nullable serial);
 - (void)choose:(nullable NSString *)key;
 - (nullable NSDictionary *)deviceKeyed:(nullable NSString *)key;
 /// A simulator or an emulator is listed, running or not: a phone is the Connect guide's to wait for.

@@ -1,10 +1,13 @@
 // One device's stream and what shows it, in a window of its own or a room of the hub's. A source feeds a stage, and a
 // parent's messages about the device come here.
+#import "HubParts.h"
 #import "Motion.h"
 #import "Place.h"
 #import "Viewer.h"
 #import "ViewsPane.h"
-#import "Window.h"
+
+/// Each hub device's last picture, by its stage's name, with what showed it: what stands for it as it is chosen again.
+static NSMutableDictionary<NSString *, NSDictionary *> *gStills;
 
 @implementation MVStage {
   MVStats *_stats;
@@ -19,6 +22,11 @@
   MVWatch *_watch;
   /// Counts each attach and detach: an attach handed to a later pass is dropped where another came first.
   NSUInteger _attaching;
+  /// What the parent attached with, and the picture shown last: what a still is made of.
+  NSDictionary *_attach;
+  id _last;
+  /// It stands as its device was last seen, and the parent has attached no stream yet.
+  BOOL _still;
 }
 
 - (instancetype)initNamed:(nullable NSString *)name room:(nullable NSView *)room windowless:(BOOL)windowless {
@@ -103,11 +111,63 @@
 }
 
 - (void)quit {
+  [self keepStill];
   [self detach];
   [self say:@{@"op": @"closed"}];
   if (!self.onGone) exit(0);
   [_window leave];
   self.onGone();
+}
+
+/// A hub device's picture as its stream leaves it, with what showed it, for when it is chosen again.
+- (void)keepStill {
+  if (!_name || !_attach || !_last || _stats.size.width <= 0) return;
+  if (!gStills) gStills = [NSMutableDictionary dictionary];
+  gStills[_name] = @{@"attach": _attach, @"picture": _last, @"size": [NSValue valueWithSize:_stats.size], @"turns": @(_turns)};
+}
+
++ (BOOL)hasStill:(NSString *)name {
+  return gStills[name] != nil;
+}
+
+/// A device that stopped or left the list keeps no still: chosen again, it starts anew.
++ (void)keepStillsOf:(NSArray<NSDictionary *> *)devices {
+  NSMutableSet<NSString *> *running = [NSMutableSet set];
+  for (NSDictionary *device in devices)
+    if ([device isKindOfClass:NSDictionary.class] && [device[@"state"] isEqual:@"running"]) [running addObject:[device[@"serial"] ?: device[@"id"] description] ?: @""];
+  for (NSString *name in gStills.allKeys)
+    if (![running containsObject:name]) [gStills removeObjectForKey:name];
+}
+
+/// The device as its stream last left it, at once, dimmed under the words that it connects: the parent, which starts its
+/// stream, attaches here, and the stream's pictures take its place. Until then it has no bar, no Inspector and no input of
+/// its own, and asks the parent for nothing.
+- (void)showStill {
+  NSDictionary *still = gStills[_name ?: @""];
+  if (!still || _windowless) return;
+  MV_PROBE(MVProbeAction(@"still", MVNowMs()));
+  _still = YES;
+  // the device chosen away from stands until the parent ends its stream: it leaves the room now, as it would then, so
+  // that the two do not share it
+  MVWindow *was = ((MVRoomView *)_room).holder;
+  if (was != _window) [was leave];
+  if (!_window) [self makeWindow];
+  [_window standStill:still[@"attach"]];
+  [_window setTurns:[still[@"turns"] intValue]];
+  [_window setPicture:[still[@"size"] sizeValue]];
+  id picture = still[@"picture"];
+  if (CFGetTypeID((__bridge CFTypeRef)picture) == IOSurfaceGetTypeID()) [_window showSurface:(__bridge IOSurfaceRef)picture];
+  else [_window showImage:(__bridge CVImageBufferRef)picture];
+  [_window setStatus:@{@"state": @"connecting", @"title": @"Connecting"}];
+}
+
+- (BOOL)isStill {
+  return _still;
+}
+
+/// A still whose stream never came goes, and nothing is said: the parent has no stage of this name to hear of.
+- (void)putAway {
+  [_window leave];
 }
 
 - (void)handle:(NSString *)op message:(NSDictionary *)m {
@@ -203,16 +263,7 @@
   Class kind = [options isKindOfClass:NSDictionary.class] ? MVSourceClasses()[options[@"kind"]] : nil;
   if (!kind) return [self say:@{@"op": @"lost", @"why": @"unknown source", @"fatal": @YES}];
   if (!_windowless && !_window) {
-    _window = [[MVWindow alloc] initInRoom:_room];
-    _window.behind = self.behind;
-    _window.poses = self.poses;
-    __weak MVStage *weak = self;
-    // a window kept behind the rest is covered by design: it still shows what it gets
-    if (!self.behind) {
-      _window.onHidden = ^(BOOL hidden) {
-        [weak setHidden:hidden];
-      };
-    }
+    [self makeWindow];
     // a window of its own is made in one pass and ordered in the next: the two at once held the main thread for a
     // fifth of a second as the process began. A detach or another attach meanwhile takes this one's place
     if (!_room) {
@@ -226,8 +277,23 @@
   [self attached:m kind:kind];
 }
 
+- (void)makeWindow {
+  _window = [[MVWindow alloc] initInRoom:_room];
+  _window.behind = self.behind;
+  _window.poses = self.poses;
+  __weak MVStage *weak = self;
+  // a window kept behind the rest is covered by design: it still shows what it gets
+  if (!self.behind) {
+    _window.onHidden = ^(BOOL hidden) {
+      [weak setHidden:hidden];
+    };
+  }
+}
+
 - (void)attached:(NSDictionary *)m kind:(Class)kind {
   NSDictionary *options = m[@"source"];
+  _attach = m;
+  _still = NO;
   [_window configure:m];
   _stats.source = options[@"kind"];
   _stats.mode = @"";
@@ -277,6 +343,7 @@
   dispatch_async(dispatch_get_main_queue(), ^{
     if (![self isCurrent:from]) return;
     [self->_window showSurface:(__bridge IOSurfaceRef)held];
+    self->_last = held;
     [self->_stats shown];
     MV_PROBE(MVProbeShown(self->_stats, NULL, handed));
     CVPixelBufferRef image = NULL;
@@ -293,6 +360,7 @@
   dispatch_async(dispatch_get_main_queue(), ^{
     if ([self isCurrent:from]) {
       if (self->_window) self->_stats.layer = [self->_window showImage:image] ? @"ok" : @"failed";
+      self->_last = (__bridge id)image;
       [self->_stats shown];
       MV_PROBE(MVProbeShown(self->_stats, image, handed));
       if (self->_watch) [self watchImage:image];
