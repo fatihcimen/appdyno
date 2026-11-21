@@ -3,13 +3,15 @@ import { DeviceError } from '@appdyno/protocol';
 /** Android's own cap on what the device takes in, from Android 13: a download speed and nothing else. */
 const INGRESS = 'ingress_rate_limit_bytes_per_second';
 const INGRESS_SDK = 33;
-/** An EDGE network's download, as the emulator's own `edge` speed has it: 236.8 kbit/s. */
+/** An EDGE network's download, 236.8 kbit/s; emulator 37.2's console names 473.6 kbit/s both ways for its `edge`. */
 const SLOW_BYTES = 29_600;
 export const CAP_SAYS = 'a download cap alone: no delay, and uploads go at full speed';
 
 /**
- * A slow network: an emulator's console shapes both ways with a delay; from Android 13 a phone has only a cap on its
- * downloads, which a number of bytes a second also sets on an emulator. The cap stays through a reboot.
+ * A slow network: from Android 13 a cap on the device's downloads, on a phone and an emulator alike, which a number of
+ * bytes a second also sets; below it an emulator's console shapes both ways with a delay. The cap stays through a reboot.
+ * An emulator's console slows its mobile network alone: from emulator 36.5 its Wi-Fi goes by netsim, and an app on Wi-Fi
+ * downloaded at full speed under the console's EDGE (1 MB in 0.7 s, emulator 37.2, API 37).
  */
 export class AndroidShaping {
   private sdk: number | undefined;
@@ -55,13 +57,18 @@ export class AndroidShaping {
   /** What the answer says of it, where it is only a cap. */
   async set(value: string): Promise<string | undefined> {
     const held = /^full \((-?\d+)\)$/.exec(value)?.[1];
-    const bytes = held ? 'full' : value === 'slow' && !this.emulator ? String(SLOW_BYTES) : value;
+    const capped = await this.capped();
+    const bytes = held
+      ? 'full'
+      : value === 'slow' && (capped || !this.emulator)
+        ? String(SLOW_BYTES)
+        : value;
     if (/^\d+$/.test(bytes)) {
-      if (!(await this.capped())) throw this.noShaping();
+      if (!capped) throw this.noShaping();
       await this.sh(`settings put global ${INGRESS} ${bytes}`);
       return `${CAP_SAYS}, at ${Math.round(Number(bytes) / 1000)} kB/s`;
     }
-    if (bytes === 'full' && (await this.capped()))
+    if (bytes === 'full' && capped)
       await this.sh(
         held ? `settings put global ${INGRESS} ${held}` : `settings delete global ${INGRESS}`,
       );
@@ -82,7 +89,8 @@ export class AndroidShaping {
       'network shaping',
       'network',
       'delay',
-      ...(bytes === 'slow' ? ['40', '100'] : ['none']),
+      // one word: the console takes `40 100` as 40 alone
+      bytes === 'slow' ? '40:100' : 'none',
     );
   }
 }

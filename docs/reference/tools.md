@@ -913,7 +913,9 @@ The phone keeps one after the process that set it is gone: a session killed by S
 
 ## A slow network
 
-`network` `slow` on an emulator goes by its console: an EDGE speed both ways and a delay of 40 to 100 ms. A phone from Android 13 has only Android's own cap, `ingress_rate_limit_bytes_per_second`: `slow` caps what it downloads at 30 kB/s, an EDGE network's download, and a number caps it at that many bytes a second on a phone or an emulator. It adds no delay and leaves uploads at full speed, and the answer says so. The cap is a setting the device keeps, so the old one is written down and `restore` deletes it.
+`network` `slow` caps what the device downloads at 30 kB/s, an EDGE network's download, by Android's own cap, `ingress_rate_limit_bytes_per_second`, on a phone and an emulator alike from Android 13, and a number caps it at that many bytes a second. It adds no delay and leaves uploads at full speed, and the answer says so. The cap is a setting the device keeps, so the old one is written down and `restore` deletes it.
+
+An emulator's console is not what slows it: from emulator 36.5 its Wi-Fi goes by netsim, which the console's speed and delay do not reach. On emulator 37.2 with API 37, the fixture downloaded 1 MB over Wi-Fi in 0.70 s under the console's EDGE speed and a 40 to 100 ms delay, as in 0.67 s with neither. Under `slow` it took 4.5 to 6.5 s for 200 kB over Wi-Fi, where it took 17 to 540 ms before and after (nine of each, in three runs), and the cap slows the mobile network as much. The console's speed holds that emulator's mobile network far below the speed it names (EDGE, UMTS and 4,000 kbit/s each let 10 to 15 kB through in 30 s), so a speed by its name, which still goes to the console, reaches the mobile network alone and slows it more than it says. An emulator below Android 13 has no cap, and takes the console's EDGE speed both ways with a delay of 40 to 100 ms. `set_device` has no network `offline`: `airplane on` cuts Wi-Fi and the mobile network alike, and an app's request then fails at once.
 
 ## A fold
 

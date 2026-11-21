@@ -913,7 +913,9 @@ Bir iPhone'da `manage_app clear`, boş bir klasörle `transfer_files push`'un ya
 
 ## Yavaş bir ağ
 
-Bir emulator'da `network` `slow` konsolu üzerinden gider: iki yönde EDGE hızı ve 40 ile 100 ms arası gecikme. Android 13'ten itibaren bir telefonda yalnızca Android'in kendi sınırı vardır, `ingress_rate_limit_bytes_per_second`: `slow` indirmeyi bir EDGE ağının indirme hızı olan 30 kB/s ile sınırlar; bir sayı da onu bir telefonda ya da emulator'da saniyede o kadar bayta sınırlar. Gecikme eklemez ve yüklemeleri tam hızda bırakır, yanıt da bunu söyler. Sınır cihazın tuttuğu bir ayardır, bu yüzden eskisi not edilir ve `restore` onu siler.
+`network` `slow`, cihazın indirdiğini Android'in kendi sınırıyla, `ingress_rate_limit_bytes_per_second` ile, saniyede 30 kB'a, bir EDGE ağının indirme hızına sınırlar; Android 13'ten itibaren bir telefonda ve bir emulator'da aynı şekilde. Bir sayı onu saniyede o kadar bayta sınırlar. Gecikme eklemez ve yüklemeleri tam hızda bırakır; yanıt bunu söyler. Sınır, cihazın tuttuğu bir ayardır; bu yüzden eskisi yazılır ve `restore` onu siler.
+
+Onu yavaşlatan bir emulator'ın konsolu değildir: emulator 36.5'ten beri Wi-Fi netsim'den geçer ve konsolun hızı ile gecikmesi oraya ulaşmaz. API 37'li emulator 37.2'de fixture, Wi-Fi üzerinden 1 MB'ı konsolun EDGE hızı ve 40 ile 100 ms arası gecikmesi altında 0,70 s'de indirdi; ikisi de yokken 0,67 s'de. `slow` altında Wi-Fi üzerinden 200 kB'ı 4,5 ile 6,5 s'de indirdi; öncesinde ve sonrasında 17 ile 540 ms'de (üç çalıştırmada her birinden dokuz). Sınır mobil ağı da o kadar yavaşlatır. Konsolun hızı o emulator'ın mobil ağını söylediği hızın çok altında tutar (EDGE, UMTS ve 4.000 kbit/s her biri 30 s'de 10 ile 15 kB geçirdi); bu yüzden hâlâ konsola giden, adıyla verilen bir hız yalnızca mobil ağa ulaşır ve onu söylediğinden fazla yavaşlatır. Android 13'ün altındaki bir emulator'ın sınırı yoktur ve konsolun iki yönlü EDGE hızını 40 ile 100 ms arası bir gecikmeyle alır. `set_device`'ın ağ için `offline` değeri yoktur: `airplane on` Wi-Fi'yi ve mobil ağı birlikte keser ve bir uygulamanın isteği o zaman hemen başarısız olur.
 
 ## Katlanma
 

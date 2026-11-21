@@ -55,11 +55,12 @@ describe('a slow network', () => {
     expect(asked.filter((c) => c.startsWith('emu'))).toEqual([]);
   });
 
-  it('shapes both ways on an emulator, and caps it only by a number', async () => {
-    const { shaping, asked } = on('emulator-5554', 34);
-    expect(await shaping.set('slow')).toBeUndefined();
-    expect(asked).toContain('emu network speed edge');
-    expect(asked).toContain('emu network delay 40 100');
+  it("caps an emulator's downloads as a phone's from Android 13, as its console does not slow its Wi-Fi", async () => {
+    const { shaping, asked } = on('emulator-5554', 37);
+    expect(await shaping.set('slow')).toBe(`${CAP_SAYS}, at 30 kB/s`);
+    expect(asked).toContain('settings put global ingress_rate_limit_bytes_per_second 29600');
+    expect(asked.filter((c) => c.startsWith('emu'))).toEqual([]);
+    expect(await shaping.get()).toBe('29600');
     expect(await shaping.set('100000')).toBe(`${CAP_SAYS}, at 100 kB/s`);
     expect(await shaping.get()).toBe('100000');
     await shaping.set('full');
@@ -68,15 +69,26 @@ describe('a slow network', () => {
       'emu network speed full',
       'emu network delay none',
     ]);
+    expect(await shaping.get()).toBe('full');
   });
 
-  it("reads an emulator's shaping from its console, so that a slow one does not read as full", async () => {
-    const { shaping } = on('emulator-5554', 34);
+  it('shapes an emulator below Android 13 both ways by its console, its delay in one word', async () => {
+    const { shaping, asked } = on('emulator-5554', 30);
     expect(await shaping.get()).toBe('full');
-    await shaping.set('slow');
+    expect(await shaping.set('slow')).toBeUndefined();
+    expect(asked).toContain('emu network speed edge');
+    // as two words the console reads 40 to 40 ms
+    expect(asked).toContain('emu network delay 40:100');
     expect(await shaping.get()).toBe('slow');
     await shaping.set('full');
     expect(await shaping.get()).toBe('full');
+  });
+
+  it("gives a speed by its name to an emulator's console", async () => {
+    const { shaping, asked } = on('emulator-5554', 37);
+    await shaping.set('umts');
+    expect(asked.slice(-2)).toEqual(['emu network speed umts', 'emu network delay none']);
+    expect(await shaping.get()).toBe('slow');
   });
 
   it('is refused on a phone below Android 13, and in words a phone has not', async () => {
