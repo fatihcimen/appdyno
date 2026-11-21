@@ -46,6 +46,14 @@ static double residentMb(void) {
   return round(info.resident_size / 1048576.0 * 10) / 10;
 }
 
+/// What the process holds of its own, as Activity Monitor's Memory says: the resident size counts the system's shared pages too.
+static double footprintMb(void) {
+  task_vm_info_data_t info;
+  mach_msg_type_number_t count = TASK_VM_INFO_COUNT;
+  if (task_info(mach_task_self(), TASK_VM_INFO, (task_info_t)&info, &count) != KERN_SUCCESS) return -1;
+  return round(info.phys_footprint / 1048576.0 * 10) / 10;
+}
+
 static int openDescriptors(void) {
   int bytes = proc_pidinfo(getpid(), PROC_PIDLISTFDS, 0, NULL, 0);
   return bytes > 0 ? bytes / (int)PROC_PIDLISTFD_SIZE : -1;
@@ -161,6 +169,7 @@ static int openDescriptors(void) {
   full[@"decoder"] = self.decoder;
   full[@"layer"] = self.layer;
   full[@"rssMb"] = @(residentMb());
+  full[@"footprintMb"] = @(footprintMb());
   full[@"fds"] = @(openDescriptors());
   [full addEntriesFromDictionary:self.counters ?: @{}];
   return full;

@@ -12,7 +12,11 @@ import {
   type Device,
 } from '../packages/core/src/index.js';
 import { Adb, AndroidDevice, androidProvider } from '../packages/driver-android/src/index.js';
-import { IosSimulatorDevice, simulatorProvider } from '../packages/driver-apple/src/index.js';
+import {
+  IosSimulatorDevice,
+  iphoneProvider,
+  simulatorProvider,
+} from '../packages/driver-apple/src/index.js';
 import { runHub } from '../packages/hub/src/index.js';
 import { DEFAULT_POLICY, ServerContext } from '../packages/ops/src/index.js';
 import {
@@ -35,6 +39,8 @@ import { untilWithin } from './until.js';
  * stream is said and judged nowhere: its own encoder and cable set what a click takes, as the docs' tables show.
  */
 const UDID = process.env.APPDYNO_IOS_UDID ?? '';
+/** Two devices of any kind for the hub's memory, as the pair suite takes them: APPDYNO_PAIR=A,B. */
+const PAIR = process.env.APPDYNO_PAIR?.split(',') ?? [];
 const SERIAL = process.env.APPDYNO_ANDROID_SERIAL ?? '';
 const FIXTURE = 'dev.appdyno.fixture';
 const LOAD_LIMIT = 60;
@@ -70,6 +76,8 @@ const BUDGET = {
   paneStall: 100,
   /** the hub at rest, with every helper it starts, % of a core */
   restCpu: 10,
+  /** the hub's own memory, as Activity Monitor says it, with two devices and every pane of each shown, MB */
+  hubFootprintMb: 170,
 };
 
 /** How long the hub is left at rest, and its whole tree counted. */
@@ -333,6 +341,69 @@ describe.runIf(UDID || SERIAL)('the Mac app against its budgets', () => {
       expect(onDevice.total, `the hub at rest on its device: ${said}`).toBeLessThanOrEqual(
         BUDGET.restCpu,
       );
+    } finally {
+      link?.send({ op: 'quit' });
+      await done.catch(() => undefined);
+    }
+  }, 300_000);
+});
+
+// its own memory, which the resident size is not: that counts the system's shared pages, and the same steps read it
+// 216 MB in one run and 311 in the next
+describe.runIf(PAIR.length === 2)("the Mac app's memory", () => {
+  it('holds two devices, with every pane of each shown, within its memory', async ({
+    annotate,
+  }) => {
+    const [a = '', b = ''] = PAIR;
+    const binary = await viewerTestBinary();
+    let link: ViewerProcess | undefined;
+    let footprint = 0;
+    const ctx = new ServerContext({ ...DEFAULT_POLICY, devices: new RegExp(`^(${a}|${b})$`) }, [
+      androidProvider(new Adb(), {}),
+      simulatorProvider(),
+      iphoneProvider(undefined),
+    ]);
+    const done = runHub(ctx, {
+      focus: false,
+      behind: true,
+      log: () => undefined,
+      viewer: () => {
+        link = new ViewerProcess(binary, ['--hub', '--behind']);
+        link.onMessage((m) => {
+          if (m.op === 'stats' && Number(m.footprintMb) > 0) footprint = Number(m.footprintMb);
+        });
+        return link;
+      },
+    });
+    const poke = (m: Record<string, unknown>) => must(link, 'the hub').send({ op: 'poke', ...m });
+    const panes = async (stage: string) => {
+      for (let pane = 0; pane < 11; pane++) {
+        poke({ stage, pane });
+        await pause(1_000);
+      }
+      // and back to the Performance pane a room opens on
+      poke({ stage, pane: 0 });
+    };
+    try {
+      await until('the hub', () => link !== undefined);
+      await pause(3_000);
+      poke({ id: a });
+      await pause(5_000);
+      await panes(a);
+      poke({ id: a, press: 'beside' });
+      await pause(8_000);
+      await panes(b);
+      await panes(a);
+      await pause(5_000);
+      const said = `load ${load().toFixed(0)}: footprint ${String(footprint)} MB`;
+      console.log(said);
+      await annotate(said, 'notice');
+      if (load() > LOAD_LIMIT) {
+        await annotate('a busy Mac: run it later', 'notice');
+        return;
+      }
+      expect(footprint, said).toBeGreaterThan(0);
+      expect(footprint, said).toBeLessThanOrEqual(BUDGET.hubFootprintMb);
     } finally {
       link?.send({ op: 'quit' });
       await done.catch(() => undefined);

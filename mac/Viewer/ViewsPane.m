@@ -98,7 +98,10 @@ static NSString *aboutView(NSDictionary *v) {
   if (watching == _watching) return;
   _watching = watching;
   MVPaneWatch(self, @"views", watching, nil);
-  if (!watching) [self mark:-1];
+  if (watching) return;
+  [self mark:-1];
+  // they are read again as the pane next shows: until then the picture they are cut from, decoded and on the GPU, goes
+  [_scene showViews:_views picture:nil];
 }
 
 - (void)again:(id)sender {
@@ -132,7 +135,8 @@ static NSString *aboutView(NSDictionary *v) {
   NSString *file = [m[@"picture"] isKindOfClass:NSString.class] ? m[@"picture"] : nil;
   [self mark:-1];
   _placed = nil;
-  [_scene showViews:_views picture:file ? [[NSImage alloc] initWithContentsOfFile:file] : nil];
+  // a read that comes once the pane has gone keeps no picture: the next show reads again
+  [_scene showViews:_views picture:file && _watching ? [[NSImage alloc] initWithContentsOfFile:file] : nil];
   NSMutableArray<MVRow *> *rows = [NSMutableArray array];
   [MVViewsShown(_views) enumerateIndexesUsingBlock:^(NSUInteger at, __unused BOOL *stop) {
     NSDictionary *v = self->_views[at];

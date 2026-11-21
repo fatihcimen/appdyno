@@ -346,7 +346,7 @@ static void checkStats(void) {
   NSDictionary *r = stats.report;
   MVCheck(@"stats: counts and percentiles", [r[@"arrived"] intValue] == 100 && [r[@"dropped"] intValue] == 2 && [r[@"captureP50"] doubleValue] == 51 && [r[@"captureP95"] doubleValue] == 96 && [r[@"decodeP50"] doubleValue] == -1, r.description);
   MVCheck(@"stats: start anew", [stats.report[@"arrived"] intValue] == 0, nil);
-  MVCheck(@"stats: what it costs", [r[@"rssMb"] doubleValue] > 0 && [r[@"fds"] intValue] > 0, nil);
+  MVCheck(@"stats: what it costs", [r[@"rssMb"] doubleValue] > 0 && [r[@"footprintMb"] doubleValue] > 0 && [r[@"fds"] intValue] > 0, nil);
   for (int i = 0; i < 10000; i++) [stats arrived:1 captureMs:i];
   MVCheck(@"stats: bounded", [stats.report[@"arrived"] intValue] == 10000, nil);
 }
