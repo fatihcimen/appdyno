@@ -310,7 +310,10 @@ static void checkWays(MVHub *hub) {
               @"ready": @NO,
               @"client": @YES,
               @"prompt": @YES});
-  // New Simulator and New Emulator are a click away: their sheet is checked with the hub's devices
+  // New Simulator and New Emulator are a click away, worded alike: their sheet is checked with the hub's devices
+  NSView *page = hub.room.window.contentView;
+  NSButton *simulator = MVFindControl(page, @"newSimulator"), *emulator = MVFindControl(page, @"newEmulator");
+  MVCheck(@"started: the two ways to make a device are worded alike", [simulator.title isEqual:MVWord(@"New Simulator")] && [emulator.title isEqual:MVWord(@"New Emulator")], [NSString stringWithFormat:@"%@ | %@", simulator.title, emulator.title]);
   [hub pokeClick:@"newSimulator"];
   MVPump(0.3);
   MVCheck(@"started: New Simulator asks what to make", hub.room.window.attachedSheet != nil, nil);
