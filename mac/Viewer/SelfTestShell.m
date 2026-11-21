@@ -126,6 +126,19 @@ static void checkLine(void) {
   [capsule show:live];
   MVTestTurkish(NO);
   MVCheck(@"capsule: each of its own words is said in Turkish", [capsule.words isEqual:@"Canlı · Görüntü 60 fps · USB"], capsule.words);
+  // a source's long note, as an emulator with no gRPC port sends: its words stand inside the capsule, cut at its end
+  NSView *holder = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, 900, 28)];
+  capsule.translatesAutoresizingMaskIntoConstraints = NO;
+  [holder addSubview:capsule];
+  [capsule.leadingAnchor constraintEqualToAnchor:holder.leadingAnchor constant:300].active = YES;
+  [capsule.centerYAnchor constraintEqualToAnchor:holder.centerYAnchor].active = YES;
+  [live say:@"the guest encodes this picture, which lags by seconds (this emulator has no gRPC port): boot the emulator with appdyno for one with no lag"];
+  [capsule show:live];
+  [holder layoutSubtreeIfNeeded];
+  NSRect words = NSZeroRect;
+  for (NSView *part in capsule.subviews.firstObject.subviews)
+    if ([part isKindOfClass:NSTextField.class]) words = [part convertRect:part.bounds toView:capsule];
+  MVCheck(@"capsule: a long note's words stand inside the capsule, and its tooltip has them whole", NSContainsRect(capsule.bounds, words) && NSWidth(capsule.frame) <= 220 && [capsule.toolTip hasSuffix:@"with no lag"], [NSString stringWithFormat:@"words %@ in %@", NSStringFromRect(words), NSStringFromRect(capsule.bounds)]);
 }
 
 static void checkActivity(void) {

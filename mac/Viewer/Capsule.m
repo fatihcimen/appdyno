@@ -106,6 +106,9 @@ static NSColor *colorOf(MVTone tone) {
     _mark = [[MVInk alloc] initWithSymbol:symbolOf(MVToneBusy) color:colorOf(MVToneBusy) size:kMark];
     _words = MVContentText(@"", MVStyleCallout);
     _words.wantsLayer = YES;
+    // a note longer than the capsule is cut at its end, whole in the tooltip: it stood over the bar's every control
+    _words.lineBreakMode = NSLineBreakByTruncatingTail;
+    [_words setContentCompressionResistancePriority:NSLayoutPriorityDefaultLow forOrientation:NSLayoutConstraintOrientationHorizontal];
     _row = [NSStackView stackViewWithViews:@[_mark, _words]];
     _row.spacing = 6;
     _row.translatesAutoresizingMaskIntoConstraints = NO;
@@ -115,6 +118,10 @@ static NSColor *colorOf(MVTone tone) {
       [_mark.widthAnchor constraintEqualToConstant:kMark + 2],
       [_row.centerXAnchor constraintEqualToAnchor:self.centerXAnchor],
       [_row.centerYAnchor constraintEqualToAnchor:self.centerYAnchor],
+      [_row.leadingAnchor constraintGreaterThanOrEqualToAnchor:self.leadingAnchor
+                                                      constant:kInset],
+      [_row.trailingAnchor constraintLessThanOrEqualToAnchor:self.trailingAnchor
+                                                    constant:-kInset],
     ]];
     _bar = [CALayer layer];
     _bar.backgroundColor = MVAccent().CGColor;
