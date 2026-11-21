@@ -68,6 +68,9 @@ export const ORIENTATIONS = [
   'landscape_right',
 ] as const;
 
+/** A device lying flat, its screen as it stood: a simulator is laid so by Xcode 27, a phone only in a hand. */
+export const LYING = ['face_up', 'face_down'] as const;
+
 /**
  * The rotation a named orientation is on a device whose own screen is `own`: a tablet wide as it stands is tall three
  * quarter turns on, where Android puts its own portrait.

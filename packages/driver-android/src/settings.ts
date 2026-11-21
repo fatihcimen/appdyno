@@ -1,4 +1,4 @@
-import { must, type DeviceSettings, sleep, TIMEOUTS, type SettingName } from '@appdyno/core';
+import { LYING, must, type DeviceSettings, sleep, TIMEOUTS, type SettingName } from '@appdyno/core';
 import { DeviceError } from '@appdyno/protocol';
 import { type Adb, shq } from './adb.js';
 import { AndroidCertificates } from './certificate.js';
@@ -218,6 +218,7 @@ export class AndroidSettings implements DeviceSettings {
       case 'show_borders':
       case 'larger_sizes':
       case 'standby':
+      case 'enrolment':
         throw new DeviceError('UNSUPPORTED', NO_GLASS(name));
       case 'screen_lock':
         // which emulator had none: a serial is reused, and another's lock is not this tool's to clear
@@ -393,6 +394,11 @@ export class AndroidSettings implements DeviceSettings {
         await this.setScreenLock(value);
         return;
       case 'orientation': {
+        if ((LYING as readonly string[]).includes(value))
+          throw new DeviceError(
+            'UNSUPPORTED',
+            `an Android device lies flat only in a person's hand: ${value} is a simulator's`,
+          );
         const was = /^auto-rotate (\d+|null), rotation (\d+|null)$/.exec(value);
         if (!was)
           throw new DeviceError('INVALID_ARGUMENT', `orientation: as get reads it, not ${value}`);

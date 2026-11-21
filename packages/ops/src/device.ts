@@ -6,6 +6,7 @@ import {
   needsMac,
   osName,
   poolDevices,
+  LYING,
   ORIENTATIONS as ROTATIONS,
   orientationOf,
   rotationOf,
@@ -19,7 +20,15 @@ import type { ServerContext } from './context.js';
 import { DeviceOut, DevicesOut, ActionOut, DoneOut } from './schemas.js';
 import { waitingFor } from './pool.js';
 import { playRoute, readRoute } from './route.js';
-import { endLocation, fixLocation, locationNow, placeOf, turning } from './settings.js';
+import {
+  endLocation,
+  fixLocation,
+  locationNow,
+  placeOf,
+  readCondition,
+  setCondition,
+  turning,
+} from './settings.js';
 import type { Session } from './session.js';
 import { Read } from './step-schemas.js';
 import { ACT, defineOp, definePart, READ, reply, ToolError } from './tool.js';
@@ -29,6 +38,16 @@ import { ACT, defineOp, definePart, READ, reply, ToolError } from './tool.js';
 /** The orientation the screen stands in: by its quarter turns where the device says them, else by its shape. */
 async function orientationNow(s: Session) {
   const now = await s.standing();
+  // a device that says it lies flat, as a simulator does, where its screen does not show it
+  const flat = await readCondition(s, 'orientation').catch(() => '');
+  const lying = LYING.find((f) => f === flat);
+  const stands =
+    now.rotation === undefined
+      ? now.w > now.h
+        ? 'wide'
+        : 'tall'
+      : orientationOf(now.rotation, s.device.platform, s.device.hello?.screen);
+  if (lying) return `orientation: ${lying}, the screen ${stands}`;
   if (now.rotation !== undefined)
     return `orientation: ${orientationOf(now.rotation, s.device.platform, s.device.hello?.screen)}`;
   return now.w > now.h
@@ -47,6 +66,14 @@ const holderOf = (h: NonNullable<ReturnType<ServerContext['heldBy']>>) => ({
   since: h.since,
   ...(h.lastCall && { lastCall: h.lastCall }),
 });
+
+/** Lays a device flat, written down first as a turn is and put back as one, its screen left as it stood. */
+async function lieFlat(s: Session, flat: (typeof LYING)[number]) {
+  const { also, now } = await setCondition(s, 'orientation', flat);
+  s.acted();
+  const done = [`orientation: ${now}, the screen as it stood`, also].filter(Boolean).join('; ');
+  return reply(done, { done, screen: 'none' as const, warnings: [] });
+}
 
 /** An answer that is what was done. */
 const said = (done: string) => reply(done, { done });
@@ -202,7 +229,9 @@ export function deviceOps(ctx: ServerContext, { info, changing, afterChange }: A
     }),
     definePart({
       name: 'set_orientation',
-      input: z.object({ orientation: z.enum(ROTATIONS).optional(), read: Read }).strict(),
+      input: z
+        .object({ orientation: z.enum([...ROTATIONS, ...LYING]).optional(), read: Read })
+        .strict(),
       output: ActionOut,
       annotations: ACT,
       run: async ({ orientation, read }) => {
@@ -211,6 +240,8 @@ export function deviceOps(ctx: ServerContext, { info, changing, afterChange }: A
           const done = await orientationNow(s);
           return reply(done, { done, screen: 'none' as const, warnings: [] });
         }
+        if (orientation === 'face_up' || orientation === 'face_down')
+          return lieFlat(s, orientation);
         const named = ROTATIONS.indexOf(orientation);
         const rotation = rotationOf(orientation, s.device.platform, s.device.hello?.screen);
         const wide = named % 2 === 1;

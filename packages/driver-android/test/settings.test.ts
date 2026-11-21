@@ -626,6 +626,19 @@ describe('the rotation lock', () => {
       { accelerometer_rotation: '1', user_rotation: 'null' },
     ]);
   });
+  it('refuses to lie flat, which only a simulator is laid, and writes nothing', async () => {
+    const commands: string[] = [];
+    const exec = (_serial: string, command: string) => {
+      commands.push(command);
+      return Promise.resolve('');
+    };
+    const settings = new AndroidSettings({ exec } as unknown as Adb, 'emulator-5554');
+    await expect(settings.set('orientation', 'face_up')).rejects.toMatchObject({
+      code: 'UNSUPPORTED',
+      message: "an Android device lies flat only in a person's hand: face_up is a simulator's",
+    });
+    expect(commands).toEqual([]);
+  });
 });
 
 describe('the rotation lock on a phone that locks at a user rotation', () => {

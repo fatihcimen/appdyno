@@ -118,6 +118,25 @@ describe('device conditions', () => {
     ).toBe(false);
   });
 
+  it('lays a simulator flat, written down as a turn and put back as one, and reads so with the screen as it stood', async () => {
+    const settings = new Settings();
+    settings.values = { orientation: 'portrait' };
+    const sim = Object.assign(new FakeDevice(), { settings, platform: 'ios' as const });
+    const { call } = await connect(sim);
+    const r = await call('set_device', { name: 'orientation', value: 'face_up' });
+    expect(r.text).toBe(
+      'orientation: face_up, the screen as it stood; put back when this session ends, or by restore; it cannot be kept past the session',
+    );
+    expect((await call('set_device', { name: 'restore' })).text).toBe(
+      'restored orientation: portrait',
+    );
+    expect(settings.values.orientation).toBe('portrait');
+    settings.values.orientation = 'face_down';
+    expect((await call('set_device', { name: 'orientation' })).text).toBe(
+      'orientation: face_down, the screen tall',
+    );
+  });
+
   it('restores only what reads as it was, and keeps the rest written down with what it reads', async () => {
     const settings = new Settings();
     const { call } = await connect(Object.assign(new FakeDevice(), { settings }));

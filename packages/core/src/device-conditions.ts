@@ -52,10 +52,16 @@ export function colorFilterOf(value: string): ColorFilter {
 /**
  * What the tool changes only on its way to something asked, written down and put back as the rest: an emulator's PIN,
  * which a fingerprint needs, the rotation lock a turn of the screen sets, a simulator keyboard's corrections, which
- * rewrite text typed there after it is typed, and iOS's Larger Accessibility Sizes, which an accessibility text size
- * turns on with it.
+ * rewrite text typed there after it is typed, iOS's Larger Accessibility Sizes, which an accessibility text size turns
+ * on with it, and a simulator's enrolled Face ID or Touch ID, which a biometric answer needs.
  */
-export const HELD = ['screen_lock', 'orientation', 'autocorrect', 'larger_sizes'] as const;
+export const HELD = [
+  'screen_lock',
+  'orientation',
+  'autocorrect',
+  'larger_sizes',
+  'enrolment',
+] as const;
 
 export type SettingName = (typeof SETTINGS)[number] | (typeof HELD)[number];
 

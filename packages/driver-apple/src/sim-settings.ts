@@ -2,8 +2,18 @@ import { colorFilterOf, ORIENTATIONS, type DeviceSettings, type SettingName } fr
 import { DeviceError } from '@appdyno/protocol';
 import type { RunnerTurn } from './device.js';
 import { macProxy } from './network.js';
-import { SimulatorAppearance, simCtl, type SimCtl } from './sim-appearance.js';
+import { SimulatorAppearance } from './sim-appearance.js';
 import { SimulatorCertificates } from './sim-certificate.js';
+import {
+  enrol,
+  enrolled,
+  FLAT,
+  layFlat,
+  lyingFlat,
+  simCtl,
+  type Flat,
+  type SimCtl,
+} from './sim-ctl.js';
 import { SIM_CANNOT } from './sim-events.js';
 import { SimulatorFold } from './sim-fold.js';
 import { setStatusBar, statusBar } from './sim-status-bar.js';
@@ -44,7 +54,7 @@ export class SimulatorSettings implements DeviceSettings {
     private readonly udid: string,
     private readonly fold = new SimulatorFold(udid),
     private readonly turn?: RunnerTurn,
-    ctl: SimCtl = simCtl(udid),
+    private readonly ctl: SimCtl = simCtl(udid),
   ) {
     this.certificates = new SimulatorCertificates(simctl, udid);
     this.appearance = new SimulatorAppearance(ctl);
@@ -133,7 +143,10 @@ export class SimulatorSettings implements DeviceSettings {
       case 'screen_lock':
         throw new DeviceError('UNSUPPORTED', 'a simulator has no screen lock to set');
       case 'orientation': {
-        // the device's turn, written down and put back as Android's rotation lock is
+        // the device's turn, written down and put back as Android's rotation lock is; the runner reads one lying flat as
+        // upright, and devicectl (Xcode 27) tells the two apart
+        const flat = await lyingFlat(this.ctl);
+        if (flat) return flat;
         const turns = await this.turn?.now();
         const name = turns === undefined ? undefined : ORIENTATIONS[turns];
         if (!name)
@@ -153,6 +166,8 @@ export class SimulatorSettings implements DeviceSettings {
         return this.appearance.get(name);
       case 'standby':
         return this.appearance.standby();
+      case 'enrolment':
+        return enrolled(this.ctl);
       case 'autocorrect':
         return this.corrections();
       case 'thermal':
@@ -236,9 +251,16 @@ export class SimulatorSettings implements DeviceSettings {
       case 'standby':
         await this.appearance.setStandby(value);
         return;
+      case 'enrolment':
+        await enrol(this.ctl, value);
+        return;
       case 'autocorrect':
         return this.correct(value);
       case 'orientation': {
+        if (Object.values(FLAT).includes(value as Flat)) {
+          await layFlat(this.ctl, value as Flat);
+          return;
+        }
         const turns = ORIENTATIONS.indexOf(value as (typeof ORIENTATIONS)[number]);
         if (!this.turn || turns < 0)
           throw new DeviceError('INVALID_ARGUMENT', `orientation: as get reads it, not ${value}`);

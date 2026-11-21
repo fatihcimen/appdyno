@@ -1,13 +1,5 @@
 import { DeviceError } from '@appdyno/protocol';
-import { devicectlJson } from './devicectl.js';
-
-/** Xcode's device tool on one simulator, which Xcode 27's reaches: its JSON result. */
-export type SimCtl = (args: string[]) => Promise<Record<string, unknown>>;
-
-export const simCtl =
-  (udid: string): SimCtl =>
-  (args) =>
-    devicectlJson([...args, '--device', udid]);
+import { unreached, type SimCtl } from './sim-ctl.js';
 
 /** What `devicectl device info appearance` reads of a simulator, as iOS 26.5 and 27.2 answer it. */
 type Appearance = {
@@ -40,12 +32,7 @@ export class SimulatorAppearance {
   constructor(private readonly ctl: SimCtl) {}
 
   private async read(name: AppearanceName) {
-    const j = await this.ctl(['device', 'info', 'appearance']).catch((e: unknown) => {
-      throw new DeviceError(
-        'UNSUPPORTED',
-        `${name} is set by devicectl, which could not reach this simulator: ${(e as Error).message}`,
-      );
-    });
+    const j = await this.ctl(['device', 'info', 'appearance']).catch(unreached(name));
     return (j.result ?? {}) as Appearance;
   }
 
@@ -64,12 +51,7 @@ export class SimulatorAppearance {
 
   /** StandBy, `on` while it shows and `off` while it is hidden or cannot show. */
   async standby() {
-    const j = await this.ctl(['device', 'info', 'standby']).catch((e: unknown) => {
-      throw new DeviceError(
-        'UNSUPPORTED',
-        `standby is set by devicectl, which could not reach this simulator: ${(e as Error).message}`,
-      );
-    });
+    const j = await this.ctl(['device', 'info', 'standby']).catch(unreached('standby'));
     return (j.result as { state?: string } | undefined)?.state === 'showing' ? 'on' : 'off';
   }
 
