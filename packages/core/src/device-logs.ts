@@ -65,3 +65,21 @@ export type CrashesAnswer = {
   /** Every exit the system keeps, by reason, what no one calls a crash too (Android). */
   exits?: ExitCount[];
 };
+
+/** A notification of an app's, as the system keeps it: one it shows, or one taken back or swiped away. */
+export type AppNotification = {
+  /** When it was posted, ISO: none for a dismissed one, which the system keeps without it. */
+  at?: string;
+  title?: string;
+  text?: string;
+  channel?: string;
+  /** As the system ranks it, 0 to 5: 3 is a channel's default. */
+  importance?: number;
+  dismissed?: true;
+};
+
+export type NotificationsAnswer = {
+  notifications: AppNotification[];
+  source: string;
+  note?: string;
+};

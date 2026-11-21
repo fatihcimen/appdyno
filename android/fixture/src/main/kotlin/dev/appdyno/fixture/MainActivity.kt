@@ -51,6 +51,7 @@ private val LINKED = mapOf(
     "lifecycle" to LifecycleActivity::class.java,
     "photos" to PhotosActivity::class.java,
     "fold" to FoldActivity::class.java,
+    "conditions" to ConditionsActivity::class.java,
     "fold_kept" to FoldKeptActivity::class.java,
     "sheet" to SheetActivity::class.java,
     "moves_on" to MovesOnActivity::class.java,

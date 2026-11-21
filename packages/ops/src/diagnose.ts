@@ -4,10 +4,11 @@ import { z } from 'zod';
 import type { Answers } from './answers.js';
 import type { ServerContext } from './context.js';
 import { checkApp, noApp, redactLog } from './policy.js';
-import { AuditOut, CrashesOut, LogsOut } from './diagnose-schemas.js';
+import { AuditOut, CrashesOut, LogsOut, NotificationsOut } from './diagnose-schemas.js';
 import { sharedHead } from './log-heads.js';
 import type { Session } from './session.js';
 import { definePart, READ, reply, ToolError } from './tool.js';
+import { notificationLine, notificationsOf } from './notifications.js';
 
 const MAX_LINES = 1_000;
 const DEFAULT_LINES = 200;
@@ -137,6 +138,40 @@ export function diagnoseOps(ctx: ServerContext, { clean }: Answers) {
           source,
           ...(note && { note }),
         });
+      },
+    }),
+    definePart({
+      name: 'notifications',
+      input: z
+        .object({
+          app: App,
+          contains: z.string().min(1).max(200).optional(),
+          limit: z.number().int().min(1).max(MAX_LINES).default(DEFAULT_LINES),
+        })
+        .strict(),
+      output: NotificationsOut,
+      annotations: READ,
+      run: async ({ app, contains, limit }) => {
+        const s = await ctx.session();
+        const pkg = appOf(s, ctx, app);
+        const { notifications, source, note } = await notificationsOf(s, pkg, (w) =>
+          redactLog(ctx.policy, w),
+        );
+        const want = contains?.toLowerCase();
+        const shown = notifications
+          .filter((n) =>
+            [n.title, n.text, n.channel].some((w) => !want || w?.toLowerCase().includes(want)),
+          )
+          .slice(-limit);
+        const head = `${shown.length} notification${shown.length === 1 ? '' : 's'}${want ? ` with ${JSON.stringify(contains)}` : ''} of ${pkg} from ${source}`;
+        return reply(
+          clean([head, ...(note ? [note] : []), ...shown.map(notificationLine)].join('\n')),
+          {
+            notifications: shown,
+            source,
+            ...(note && { note }),
+          },
+        );
       },
     }),
     definePart({

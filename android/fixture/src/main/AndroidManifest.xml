@@ -7,6 +7,9 @@
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <!-- Android 17 holds an app that targets it off the Mac at 10.0.2.2 and the LAN without this -->
     <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
+    <!-- the conditions screen reads the network apps are given, and posts the app's own notification -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <application android:name=".FixtureApp" android:icon="@drawable/ic_launcher" android:label="appdyno fixture" android:theme="@android:style/Theme.Material.Light.NoActionBar" android:usesCleartextTraffic="true" android:networkSecurityConfig="@xml/network_security_config">
         <!-- the device's own window extensions, which tell the fold screen its posture, where a device has them -->
         <uses-library android:name="androidx.window.extensions" android:required="false" />
@@ -63,6 +66,7 @@
         <activity android:name=".LocaleActivity" />
         <activity android:name=".LifecycleActivity" />
         <activity android:name=".FoldActivity" />
+        <activity android:name=".ConditionsActivity" />
         <!-- every change a fold makes, taken by the activity itself: the system keeps it -->
         <activity android:name=".FoldKeptActivity" android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|density|keyboard|keyboardHidden|navigation|uiMode" />
         <activity android:name=".PhotosActivity" />

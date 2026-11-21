@@ -22,6 +22,21 @@ export const LogsOut = z.object({
   note: z.string().optional(),
 });
 
+export const NotificationsOut = z.object({
+  notifications: z.array(
+    z.object({
+      at: z.string().optional(),
+      title: z.string().optional(),
+      text: z.string().optional(),
+      channel: z.string().optional(),
+      importance: z.number().optional(),
+      dismissed: z.literal(true).optional(),
+    }),
+  ),
+  source: z.string(),
+  note: z.string().optional(),
+});
+
 export const CrashesOut = z.object({
   reports: z.array(
     z.object({

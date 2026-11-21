@@ -29,7 +29,7 @@ The 28 tools an MCP client can call. Each is also [a command](cli.md), and a cal
 |                                 | `transfer_files`      | move an app's data out or in, and photos into the gallery                   |
 |                                 | `send_push`           | send the app a push notification                                            |
 | [Checks](#checks)               | `check_screen`        | audit accessibility, or compare with a saved image                          |
-|                                 | `read_logs`           | read the app's log, or its crashes                                          |
+|                                 | `read_logs`           | read the app's log, its crashes or notifications                            |
 | [Evidence](#evidence)           | `record_session`      | keep a video, a report, a timeline or an app's last seconds                 |
 |                                 | `capture_network`     | inspect, mock, throttle and check HTTP traffic                              |
 | [Inside an app](#inside-an-app) | `inspect_app`         | reach a web view, a React Native app, or an iPhone's screen with no signing |
@@ -121,10 +121,10 @@ More: [What asks the person first](#what-asks-the-person-first), [Push notificat
 
 ### Checks
 
-| tool           | what it does                                                                                 | inputs                                                                                                                                                                                                                                                                                                                 |
-| -------------- | -------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `check_screen` | Checks the whole screen: its accessibility issues, or the screen against a saved image       | **`check`**: `accessibility`, `visual`, `visual_baseline`; `name`; `dir`; `tolerance`: `0.1` (default); `masks`; `types`: `contrast`, `elementDetection`, `hitRegion`, `sufficientElementDescription`, `dynamicType`, `textClipped`, `trait`, `imageContrast`, `duplicateLabel`; `maxIssues`: `50` (default); `device` |
-| `read_logs`    | The app's log with secrets hidden, or with `source: crashes` its crash, ANR and exit reports | `source`: `app` (default), `crashes`; `app`; `since`; `level`: `verbose`, `debug`, `info` (default), `warn`, `error`; `contains`; `limit`; `symbols`; `device`                                                                                                                                                         |
+| tool           | what it does                                                                                                                                            | inputs                                                                                                                                                                                                                                                                                                                 |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `check_screen` | Checks the whole screen: its accessibility issues, or the screen against a saved image                                                                  | **`check`**: `accessibility`, `visual`, `visual_baseline`; `name`; `dir`; `tolerance`: `0.1` (default); `masks`; `types`: `contrast`, `elementDetection`, `hitRegion`, `sufficientElementDescription`, `dynamicType`, `textClipped`, `trait`, `imageContrast`, `duplicateLabel`; `maxIssues`: `50` (default); `device` |
+| `read_logs`    | The app's log with secrets hidden, or with `source: crashes` its crash, ANR and exit reports, or with `source: notifications` those it posted (Android) | `source`: `app` (default), `crashes`, `notifications`; `app`; `since`; `level`: `verbose`, `debug`, `info` (default), `warn`, `error`; `contains`; `limit`; `symbols`; `device`                                                                                                                                        |
 
 More: [Logs and crashes](#logs-and-crashes), and for `check_screen` the guide [Evidence](../guides/evidence.md).
 
@@ -166,14 +166,14 @@ More: [Performance](perf.md), and the guide [Measuring performance](../guides/pe
 
 ## Listing only some tools
 
-A client reads the whole list of tools in every session. A server started with `--toolsets`, or with `APPDYNO_TOOLSETS` in its environment, lists only the groups it names, with a comma between them, as `appdyno mcp --toolsets core,network,perf`. Left out, it lists every tool. A word that names no group is refused, and the server does not start. The sizes are characters of the list a client is sent; the whole list is 29,151.
+A client reads the whole list of tools in every session. A server started with `--toolsets`, or with `APPDYNO_TOOLSETS` in its environment, lists only the groups it names, with a comma between them, as `appdyno mcp --toolsets core,network,perf`. Left out, it lists every tool. A word that names no group is refused, and the server does not start. The sizes are characters of the list a client is sent; the whole list is 29,211.
 
 | group      | tools                                                                                                                                                                                           | size   |
 | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
 | `core`     | `list_devices`, `use_device`, `read_screen`, `take_screenshot`, `check_element`, `tap_screen`, `swipe_screen`, `type_text`, `press_key`, `run_steps`, `answer_alert`, `launch_app`, `open_link` | 10,689 |
 | `device`   | `manage_simulator`, `set_device`, `ask_person`, `show_mirror`                                                                                                                                   | 3,772  |
 | `apps`     | `manage_app`, `transfer_files`, `send_push`, `inspect_app`                                                                                                                                      | 3,887  |
-| `evidence` | `read_logs`, `check_screen`, `record_session`, `run_flow`                                                                                                                                       | 4,508  |
+| `evidence` | `read_logs`, `check_screen`, `record_session`, `run_flow`                                                                                                                                       | 4,568  |
 | `network`  | `capture_network`                                                                                                                                                                               | 2,409  |
 | `perf`     | `measure_performance`, `compare_performance`                                                                                                                                                    | 3,941  |
 
@@ -822,6 +822,18 @@ On iOS that is a `.dSYM`, or a folder holding them such as the build's products,
 On Android it is a folder of libraries that keep their symbols, such as the `lib` folder of a build (`merged_native_libs/.../out/lib`, the ABI found from the tombstone), read by `ndk-stack` from the newest NDK in the SDK, which leaves a library of another build unread, and the answer says which ids differ.
 
 A tombstone comes a moment after the crash, and a Java crash has none. Android keeps few tombstones: on API 34, of an app's first 6 native crashes in a few minutes, one left a tombstone and the next none. The answer says so, and a loop of crashing runs will meet it. The whole stack is left in the file `named` gives. Optimized Swift may give a function with no line.
+
+### Notifications
+
+`read_logs` with `source: notifications` reads what the app posted, on an Android device: each notification it shows, by its time, channel, importance, title and text, as the system's notification manager keeps it (`dumpsys notification --noredact`, for the app alone). `contains` keeps those whose title, text or channel has its words, and `limit` the newest. Their words are hidden as a log's secrets are. Only the selected app's, or `app`'s, are read: the system is asked for that package alone, and a record of any other is left out before anything is read of it. appdyno never posts one: a push is always the app's own, sent by `send_push` or by its server.
+
+```
+1 notification of dev.appdyno.fixture from the notification manager's dump
+dismissed ones are not kept: Android keeps them only with notification history on, a setting of the person
+shown 2026-11-21T16:55:42.402Z fixture_orders importance 3: "Order shipped" Box #42 arrives tomorrow
+```
+
+An update the system holds a moment among those it has queued reads as the one before until it is posted. A dismissed notification, taken back by the app or swiped away, is kept only while notification history is on, a setting of the person's that appdyno does not change, and then by its channel alone, as Android keeps none of its words there. A simulator and an iPhone read none, and say so. A flow's `notification contains=` step waits for one ([Flows](../guides/flows.md#counts-the-clipboard-a-notification-and-an-audit)).
 
 ## Putting a device back
 

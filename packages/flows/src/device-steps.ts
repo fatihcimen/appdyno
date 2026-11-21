@@ -87,7 +87,7 @@ const MAX_WAIT_MS = 15_000;
 
 const whole = (v: unknown) => typeof v === 'number' && Number.isInteger(v) && v >= 0;
 
-/** What the checks a run makes itself need: a count, what the clipboard holds, an audit's threshold. */
+/** What the checks a run makes itself need: a count, what the clipboard holds, a notification's words, an audit's threshold. */
 function checkOwnStep(st: FlowStep, line: number) {
   const a = st.args;
   const no = (why: string) => new FlowError(`${st.action}: ${why}`, line);
@@ -115,6 +115,8 @@ function checkOwnStep(st: FlowStep, line: number) {
       throw no('a text to put there, or equals= or contains= to check what it holds, one of them');
     if (a.text !== undefined && a.timeoutMs !== undefined) throw no('timeoutMs is for a check');
   }
+  if (st.action === 'notification' && a.contains === undefined)
+    throw no('contains= the words its title or text has');
   if (st.action === 'audit' && a.max !== undefined && !whole(a.max))
     throw no('max is a whole number of issues');
 }
@@ -122,8 +124,7 @@ function checkOwnStep(st: FlowStep, line: number) {
 /** What a `screenshot`, `visual` or `setting` line needs beyond its words, refused as its line's error. */
 export function checkDeviceStep(st: FlowStep, line: number) {
   const a = st.args;
-  if (st.action === 'assert' || st.action === 'clipboard' || st.action === 'audit')
-    checkOwnStep(st, line);
+  if (['assert', 'clipboard', 'audit', 'notification'].includes(st.action)) checkOwnStep(st, line);
   if (st.action === 'mock') checkMock(st, line);
   if (
     st.action === 'network' &&

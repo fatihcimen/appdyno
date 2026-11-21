@@ -29,7 +29,7 @@ Bir MCP istemcisinin çağırabildiği 28 araç. Her biri aynı zamanda [bir kom
 |                                     | `transfer_files`      | bir uygulamanın verisini almak ya da koymak, galeriye fotoğraf eklemek                    |
 |                                     | `send_push`           | uygulamaya bir push bildirimi göndermek                                                   |
 | [Denetim](#denetim)                 | `check_screen`        | erişilebilirliği denetlemek ya da kayıtlı bir görüntüyle karşılaştırmak                   |
-|                                     | `read_logs`           | uygulamanın logunu ya da crash'lerini okumak                                              |
+|                                     | `read_logs`           | uygulamanın logunu, crash'lerini ya da bildirimlerini okumak                              |
 | [Kanıt](#kanıt)                     | `record_session`      | bir video, bir rapor, bir zaman çizelgesi ya da bir uygulamanın son saniyelerini saklamak |
 |                                     | `capture_network`     | HTTP trafiğini incelemek, mock'lamak, yavaşlatmak ve denetlemek                           |
 | [Uygulamanın içi](#uygulamanın-içi) | `inspect_app`         | bir web view'a, bir React Native uygulamasına ya da imzasız bir iPhone ekranına ulaşmak   |
@@ -121,10 +121,10 @@ Ayrıntılar: [Önce kişiye sorulanlar](#önce-kişiye-sorulanlar), [Push bildi
 
 ### Denetim
 
-| araç           | ne yapar                                                                                                    | girdiler                                                                                                                                                                                                                                                                                                                     |
-| -------------- | ----------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `check_screen` | Ekranın tümünü denetler: erişilebilirlik sorunları ya da ekranın kaydedilmiş bir görüntüyle karşılaştırması | **`check`**: `accessibility`, `visual`, `visual_baseline`; `name`; `dir`; `tolerance`: `0.1` (varsayılan); `masks`; `types`: `contrast`, `elementDetection`, `hitRegion`, `sufficientElementDescription`, `dynamicType`, `textClipped`, `trait`, `imageContrast`, `duplicateLabel`; `maxIssues`: `50` (varsayılan); `device` |
-| `read_logs`    | Uygulamanın logu, gizli değerler saklanmış olarak; `source: crashes` ile crash, ANR ve çıkış raporları      | `source`: `app` (varsayılan), `crashes`; `app`; `since`; `level`: `verbose`, `debug`, `info` (varsayılan), `warn`, `error`; `contains`; `limit`; `symbols`; `device`                                                                                                                                                         |
+| araç           | ne yapar                                                                                                                                                             | girdiler                                                                                                                                                                                                                                                                                                                     |
+| -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `check_screen` | Ekranın tümünü denetler: erişilebilirlik sorunları ya da ekranın kaydedilmiş bir görüntüyle karşılaştırması                                                          | **`check`**: `accessibility`, `visual`, `visual_baseline`; `name`; `dir`; `tolerance`: `0.1` (varsayılan); `masks`; `types`: `contrast`, `elementDetection`, `hitRegion`, `sufficientElementDescription`, `dynamicType`, `textClipped`, `trait`, `imageContrast`, `duplicateLabel`; `maxIssues`: `50` (varsayılan); `device` |
+| `read_logs`    | Uygulamanın logu, gizli değerler saklanmış olarak; `source: crashes` ile crash, ANR ve çıkış raporları; `source: notifications` ile gönderdiği bildirimler (Android) | `source`: `app` (varsayılan), `crashes`, `notifications`; `app`; `since`; `level`: `verbose`, `debug`, `info` (varsayılan), `warn`, `error`; `contains`; `limit`; `symbols`; `device`                                                                                                                                        |
 
 Ayrıntılar: [Loglar ve crash'ler](#loglar-ve-crashler), ve `check_screen` için [Kanıt](../guides/evidence.tr.md) rehberi.
 
@@ -166,14 +166,14 @@ Ayrıntılar: [Performans ölçümü](perf.tr.md) ve [Performansı ölçmek](../
 
 ## Yalnızca bazı araçları listelemek
 
-Bir istemci her oturumda araç listesinin tümünü okur. `--toolsets` ile ya da ortamında `APPDYNO_TOOLSETS` ile başlatılan bir sunucu, yalnızca adı verilen grupları listeler; gruplar virgülle ayrılır: `appdyno mcp --toolsets core,network,perf`. Verilmezse her aracı listeler. Hiçbir grubun adı olmayan bir sözcük reddedilir ve sunucu başlamaz. Boyutlar, istemciye gönderilen listenin karakter sayısıdır; listenin tümü 29.151 karakterdir.
+Bir istemci her oturumda araç listesinin tümünü okur. `--toolsets` ile ya da ortamında `APPDYNO_TOOLSETS` ile başlatılan bir sunucu, yalnızca adı verilen grupları listeler; gruplar virgülle ayrılır: `appdyno mcp --toolsets core,network,perf`. Verilmezse her aracı listeler. Hiçbir grubun adı olmayan bir sözcük reddedilir ve sunucu başlamaz. Boyutlar, istemciye gönderilen listenin karakter sayısıdır; listenin tümü 29.211 karakterdir.
 
 | grup       | araçlar                                                                                                                                                                                         | boyut  |
 | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
 | `core`     | `list_devices`, `use_device`, `read_screen`, `take_screenshot`, `check_element`, `tap_screen`, `swipe_screen`, `type_text`, `press_key`, `run_steps`, `answer_alert`, `launch_app`, `open_link` | 10.689 |
 | `device`   | `manage_simulator`, `set_device`, `ask_person`, `show_mirror`                                                                                                                                   | 3.772  |
 | `apps`     | `manage_app`, `transfer_files`, `send_push`, `inspect_app`                                                                                                                                      | 3.887  |
-| `evidence` | `read_logs`, `check_screen`, `record_session`, `run_flow`                                                                                                                                       | 4.508  |
+| `evidence` | `read_logs`, `check_screen`, `record_session`, `run_flow`                                                                                                                                       | 4.568  |
 | `network`  | `capture_network`                                                                                                                                                                               | 2.409  |
 | `perf`     | `measure_performance`, `compare_performance`                                                                                                                                                    | 3.941  |
 
@@ -822,6 +822,18 @@ iOS'ta bu bir `.dSYM` ya da build'in ürünleri gibi onları tutan bir klasörd�
 Android'de bu, sembollerini tutan kütüphanelerin bir klasörüdür, bir build'in `lib` klasörü gibi (`merged_native_libs/.../out/lib`, ABI tombstone'dan bulunur); SDK'daki en yeni NDK'nın `ndk-stack`'i ile okunur, bu da başka bir build'in kütüphanesini okumadan bırakır ve yanıt hangi kimliklerin farklı olduğunu söyler.
 
 Bir tombstone crash'ten bir an sonra gelir ve bir Java crash'inin hiç tombstone'u yoktur. Android az tombstone tutar: API 34'te bir uygulamanın birkaç dakika içindeki ilk 6 native crash'inden biri bir tombstone bıraktı, sonraki hiç bırakmadı. Yanıt bunu söyler; çöken çalıştırmalardan oluşan bir döngü buna rastlayacaktır. Bütün yığın `named`'in verdiği dosyada bırakılır. Optimize edilmiş Swift, satırı olmayan bir fonksiyon verebilir.
+
+### Bildirimler
+
+`source: notifications` ile `read_logs`, bir Android cihazda uygulamanın gönderdiklerini okur: gösterdiği her bildirimi, zamanı, kanalı, önemi, başlığı ve metniyle, sistemin bildirim yöneticisinin tuttuğu gibi (`dumpsys notification --noredact`, yalnızca o uygulama için). `contains`, başlığında, metninde ya da kanalında o sözcükler geçenleri, `limit` de en yenileri tutar. Sözcükleri, bir logun gizli değerleri gibi saklanır. Yalnızca seçili uygulamanınkiler ya da `app`'inkiler okunur: sistemden yalnızca o paket istenir ve başka birinin kaydı, ondan bir şey okunmadan dışarıda bırakılır. appdyno hiçbir zaman bildirim göndermez: bir push her zaman uygulamanın kendisinindir, `send_push` ya da sunucusu gönderir.
+
+```
+1 notification of dev.appdyno.fixture from the notification manager's dump
+dismissed ones are not kept: Android keeps them only with notification history on, a setting of the person
+shown 2026-11-21T16:55:42.402Z fixture_orders importance 3: "Order shipped" Box #42 arrives tomorrow
+```
+
+Sistemin bir an sıraya aldıkları arasında tuttuğu bir güncelleme, gönderilene dek bir öncekiymiş gibi okunur. Kapatılmış bir bildirim, uygulamanın geri aldığı ya da kaydırılıp atılan, yalnızca bildirim geçmişi açıkken tutulur; bu kişinin bir ayarıdır ve appdyno onu değiştirmez. O zaman da yalnızca kanalıyla tutulur, çünkü Android orada sözcüklerinden hiçbirini tutmaz. Bir simulator ve bir iPhone hiçbirini okumaz ve bunu söyler. Bir flow'un `notification contains=` adımı birini bekler ([Flow'lar](../guides/flows.tr.md#sayılar-pano-bir-bildirim-ve-bir-denetim)).
 
 ## Bir cihazı eski haline getirmek
 

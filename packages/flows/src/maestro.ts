@@ -177,6 +177,8 @@ function commands(st: FlowStep): Yaml[] {
       return unsupported('the clipboard has no checked form in Maestro YAML');
     case 'audit':
       return unsupported('Maestro YAML has no accessibility audit');
+    case 'notification':
+      return unsupported("Maestro YAML reads no app's notifications");
     case 'prepare':
       return unsupported("Maestro YAML runs no command of a project's own");
     case 'unrecorded':

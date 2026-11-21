@@ -33,7 +33,13 @@ import type {
   DeviceSettings,
   SettingsPage,
 } from './device-conditions.js';
-import type { CrashesAnswer, CrashesQuery, LogsAnswer, LogsQuery } from './device-logs.js';
+import type {
+  CrashesAnswer,
+  CrashesQuery,
+  LogsAnswer,
+  LogsQuery,
+  NotificationsAnswer,
+} from './device-logs.js';
 import type { NetworkSource, WebInspector } from './device-network.js';
 import type { ViewTree } from './device-views.js';
 import type { Framework } from './framework-label.js';
@@ -271,6 +277,8 @@ export type Device = {
   leave?(): Promise<string | undefined>;
   logs(q: LogsQuery): Promise<LogsAnswer>;
   crashes(q: CrashesQuery): Promise<CrashesAnswer>;
+  /** The notifications `app` posted, read and never posted: none where this kind of device cannot read them. */
+  notifications?(app: string): Promise<NotificationsAnswer>;
   /** Its wall clock now, in ms since the epoch, read once: `measureClock` makes an offset of it, for any kind of device. */
   wallClock(): Promise<number>;
   /**

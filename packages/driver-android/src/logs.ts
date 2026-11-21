@@ -9,6 +9,9 @@ import {
 import { type Adb, shq } from './adb.js';
 import { parseExitInfo } from './crashes.js';
 
+/** What an app posted, read beside its log. */
+export { androidNotifications } from './notifications.js';
+
 const LEVEL: Record<LogLevel, string> = {
   verbose: 'V',
   debug: 'D',

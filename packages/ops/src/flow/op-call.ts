@@ -236,6 +236,9 @@ export function opCall(st: FlowStep, at: StepPlace): [string, Record<string, unk
     case 'clipboard':
       // a check of what it holds is the run's own: see `checkHere`
       return ['set_device', { name: 'clipboard', value: a.text }];
+    case 'notification':
+      // a wait for one is the run's own: see `checkHere`
+      return ['read_logs', { source: 'notifications', contains: a.contains }];
     case 'audit':
       return [
         'check_screen',

@@ -30,7 +30,7 @@ import {
 import { Adb, amStartError, assertPkg, assertSerial, shq, wholeAnswer } from './adb.js';
 import { keepOffTheMac } from './clipboard.js';
 import { androidCrashes, androidCrashing, androidRunning, stopIfHeld } from './crashes.js';
-import { androidLogs } from './logs.js';
+import { androidLogs, androidNotifications } from './logs.js';
 import { auditAndroid } from './audit.js';
 import { AndroidAgentLauncher } from './agent.js';
 import { AgentReach } from './reach.js';
@@ -152,6 +152,7 @@ export class AndroidDevice extends RpcDevice implements Device {
   readonly web: AndroidWeb;
   logs = (q: LogsQuery) => androidLogs(this.adb, this.serial, q);
   crashes = (q: CrashesQuery) => androidCrashes(this.adb, this.serial, q);
+  notifications = (app: string) => androidNotifications(this.adb, this.serial, app);
   appPid = async (app: string) =>
     (await wholeAnswer(this.adb, this.serial, `pidof ${shq(assertPkg(app))}`))
       .trim()

@@ -51,6 +51,7 @@ tap id=add_button index=1 !ambiguous
 | `push alert title="Hi" [body=] [image=] [data=key=value]... [payload=] [app=]`                                                     | `send_push`                                                                |
 | `web_click "#pay" [page=]`                                                                                                         | `inspect_app` with `web_click`                                             |
 | `clipboard "text"`, `clipboard equals="text" [timeoutMs=]`, `clipboard contains="text"`                                            | `set_device` with `clipboard`; a check is the run's own read               |
+| `notification contains="Order shipped" [timeoutMs=]`                                                                               | the run's own read, as `read_logs` with `source: notifications` reads      |
 | `audit [types=] [max=]`                                                                                                            | `check_screen` with `accessibility`                                        |
 | `only ios <step>`, `only android <step>`                                                                                           | that step, on that platform alone                                          |
 | `prepare seed-user [gives=NAME]...`                                                                                                | the project's own command of that name: [Preparing data](#preparing-data)  |
@@ -111,9 +112,9 @@ only android run shared/android-intro.flow
 
 On the other platform the step is skipped: nothing of it reaches the device, it needs no value and no baseline, it keeps its number, and its line in the results reads `skipped, ios only`. The device decides, never what the screen shows, so the same file takes the same path on every run on one platform. A flow with no step left for the device's platform fails, as nothing ran. A file run for one platform may not hold a step for the other. An `alert` passes when no alert is up, as a prompt comes only once; beyond that there is no optional step, no repeat and no retry inside a flow, and no condition on what the screen shows: each would let a run pass by a path nobody wrote.
 
-## Counts, the clipboard and an audit
+## Counts, the clipboard, a notification and an audit
 
-Three checks beyond an element's own:
+Four checks beyond an element's own:
 
 ```text
 assert id=row_name check=count equals=3
@@ -121,11 +122,12 @@ assert role=button text="Add" check=count min=1 max=20
 clipboard "TR33 0006 1005"
 clipboard equals="TR33 0006 1005"
 clipboard contains=0006 timeoutMs=2000
+notification contains="Order shipped" timeoutMs=8000
 audit
 audit types="contrast,hitRegion" max=2
 ```
 
-`check=count` counts every element the selector names on the screen as read (rows scrolled out of a lazy list are not there), and holds the count to `equals=` or between `min=` and `max=`; an `index=` is refused. `clipboard` with a text puts it on the device's clipboard, as `set_device` with `clipboard` does, which refuses a secret. With `equals=` or `contains=` it checks what the clipboard holds. Both checks wait as an `assert` does, 10 s unless `timeoutMs=` says otherwise, and fail with `CHECK_FAILED`, saying how many matched or what the clipboard held, a secret hidden. A real iPhone's clipboard cannot be read, so the check fails there in the device's own words. `audit` runs the screen's accessibility audit, as `check_screen` with `accessibility` does, and fails when it finds more issues than `max=`, 0 unless given, or when the audit was cut short; the failure lists the first of them. `types=` names the kinds, by commas. The count and the clipboard check are the run's own reads of the device: the tools have no such check.
+`check=count` counts every element the selector names on the screen as read (rows scrolled out of a lazy list are not there), and holds the count to `equals=` or between `min=` and `max=`; an `index=` is refused. `clipboard` with a text puts it on the device's clipboard, as `set_device` with `clipboard` does, which refuses a secret. With `equals=` or `contains=` it checks what the clipboard holds. Both checks wait as an `assert` does, 10 s unless `timeoutMs=` says otherwise, and fail with `CHECK_FAILED`, saying how many matched or what the clipboard held, a secret hidden. A real iPhone's clipboard cannot be read, so the check fails there in the device's own words. `notification` waits, as they do, for the app to show a notification whose title or text has `contains=`, on an Android device, as [`read_logs` with `source: notifications`](../reference/tools.md#notifications) reads them; a dismissed one does not count, and the failure names what the app shows. `audit` runs the screen's accessibility audit, as `check_screen` with `accessibility` does, and fails when it finds more issues than `max=`, 0 unless given, or when the audit was cut short; the failure lists the first of them. `types=` names the kinds, by commas. The count, the clipboard check and the notification check are the run's own reads of the device: the tools have no such check.
 
 ## Running flows in CI
 

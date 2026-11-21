@@ -81,6 +81,14 @@
     <item name="fold_size_class" type="id" />
     <item name="fold_posture" type="id" />
     <item name="fold_hinge" type="id" />
+    <item name="cond_battery" type="id" />
+    <item name="cond_sensors" type="id" />
+    <item name="cond_network" type="id" />
+    <item name="cond_network_read" type="id" />
+    <item name="cond_download" type="id" />
+    <item name="cond_download_start" type="id" />
+    <item name="cond_notify" type="id" />
+    <item name="cond_dismiss" type="id" />
     <item name="shakes" type="id" />
     <item name="kept_value" type="id" />
     <item name="process_start" type="id" />

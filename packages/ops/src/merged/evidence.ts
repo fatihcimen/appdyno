@@ -3,26 +3,32 @@ import type { Pieces } from '../catalog.js';
 import { mergeOp } from '../merge.js';
 import { DESTRUCTIVE, READ, SAVES } from '../tool.js';
 
-export const readLogs = ({ logs, crashes }: Pick<Pieces, 'logs' | 'crashes'>) =>
+export const readLogs = ({
+  logs,
+  crashes,
+  notifications,
+}: Pick<Pieces, 'logs' | 'crashes' | 'notifications'>) =>
   mergeOp({
     name: 'read_logs',
     title: 'Logs and crashes',
     description:
-      "Read the app's log, or with source crashes its crash, ANR and exit reports. Returns, for the log, its own lines (logcat on Android), newest last, secrets redacted; level, contains, limit (200). For crashes: a bounded summary and each report's file; limit (5), symbols. Requests: capture_network.",
+      "Read the app's log, or with source crashes its crash, ANR and exit reports, or notifications those it posted (Android). Returns, for the log, its own lines (logcat on Android), newest last, secrets redacted; level, contains, limit (200). For crashes: a bounded summary and each report's file; limit (5), symbols. Requests: capture_network.",
     input: z
       .object({
-        source: z.enum(['app', 'crashes']).default('app'),
+        source: z.enum(['app', 'crashes', 'notifications']).default('app'),
         ...logs.input.omit({ maxLines: true }).shape,
         ...crashes.input.omit({ since: true }).shape,
         limit: z.number().int().optional(),
       })
       .strict(),
     annotations: READ,
-    parts: [logs, crashes],
-    pick: ({ source, limit, ...a }) =>
-      source === 'crashes'
-        ? [crashes, { ...a, limit }]
-        : [logs, { ...a, maxLines: limit }, { maxLines: 'limit' }],
+    parts: [logs, crashes, notifications],
+    pick: ({ source, limit, ...a }) => {
+      if (source === 'crashes') return [crashes, { ...a, limit }];
+      if (source === 'notifications')
+        return [notifications, { app: a.app, contains: a.contains, limit }];
+      return [logs, { ...a, maxLines: limit }, { maxLines: 'limit' }];
+    },
   });
 
 export const checkScreen = ({ audit, visual }: Pick<Pieces, 'audit' | 'visual'>) =>

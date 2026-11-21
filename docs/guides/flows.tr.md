@@ -51,6 +51,7 @@ tap id=add_button index=1 !ambiguous
 | `push alert title="Hi" [body=] [image=] [data=key=value]... [payload=] [app=]`                                                     | `send_push`                                                                      |
 | `web_click "#pay" [page=]`                                                                                                         | `web_click` ile `inspect_app`                                                    |
 | `clipboard "text"`, `clipboard equals="text" [timeoutMs=]`, `clipboard contains="text"`                                            | `clipboard` ile `set_device`; bir denetim çalıştırmanın kendi okumasıdır         |
+| `notification contains="Order shipped" [timeoutMs=]`                                                                               | çalıştırmanın kendi okuması, `source: notifications` ile `read_logs` gibi        |
 | `audit [types=] [max=]`                                                                                                            | `accessibility` ile `check_screen`                                               |
 | `only ios <step>`, `only android <step>`                                                                                           | o adım, yalnızca o platformda                                                    |
 | `prepare seed-user [gives=NAME]...`                                                                                                | projenin o adı taşıyan kendi komutu: [Veri hazırlamak](#veri-hazırlamak)         |
@@ -111,9 +112,9 @@ only android run shared/android-intro.flow
 
 Öteki platformda adım atlanır: cihaza ondan hiçbir şey ulaşmaz, bir değere de bir baseline'a da gerek duymaz, numarasını korur ve sonuçlardaki satırı `skipped, ios only` diye okunur. Karar cihazındır, ekranın gösterdiğinin değil; bu yüzden aynı dosya bir platformdaki her çalıştırmada aynı yolu izler. Cihazın platformu için hiçbir adımı kalmayan bir flow başarısız olur, çünkü hiçbir şey çalışmamıştır. Tek bir platform için çalıştırılan bir dosya öteki için bir adım tutamaz. Bir `alert` adımı ekranda bir uyarı yoksa geçer, çünkü bir soru yalnızca bir kez gelir; bunun dışında bir flow'un içinde isteğe bağlı adım, yineleme ve yeniden deneme yoktur, ekranın gösterdiğine bağlı bir koşul da yoktur: her biri bir çalıştırmanın kimsenin yazmadığı bir yoldan geçmesine izin verirdi.
 
-## Sayılar, pano ve bir denetim
+## Sayılar, pano, bir bildirim ve bir denetim
 
-Bir öğenin kendi denetimlerinin ötesinde üç denetim:
+Bir öğenin kendi denetimlerinin ötesinde dört denetim:
 
 ```text
 assert id=row_name check=count equals=3
@@ -121,11 +122,12 @@ assert role=button text="Add" check=count min=1 max=20
 clipboard "TR33 0006 1005"
 clipboard equals="TR33 0006 1005"
 clipboard contains=0006 timeoutMs=2000
+notification contains="Order shipped" timeoutMs=8000
 audit
 audit types="contrast,hitRegion" max=2
 ```
 
-`check=count`, seçicinin okunan ekranda adlandırdığı her öğeyi sayar (tembel bir listede ekran dışına kaymış satırlar orada değildir) ve sayıyı `equals=` değerine ya da `min=` ile `max=` arasına bağlar; bir `index=` reddedilir. Bir metinle `clipboard` onu cihazın panosuna koyar, `clipboard` ile `set_device` aracının yaptığı gibi; o araç bir gizli değeri reddeder. `equals=` ya da `contains=` ile panonun tuttuğunu denetler. İki denetim de bir `assert` gibi bekler, `timeoutMs=` başka bir şey demedikçe 10 saniye, ve `CHECK_FAILED` ile başarısız olur; kaç öğenin eşleştiğini ya da panonun ne tuttuğunu, gizli değeri saklayarak söyler. Gerçek bir iPhone'un panosu okunamaz, bu yüzden denetim orada cihazın kendi sözleriyle başarısız olur. `audit`, ekranın erişilebilirlik denetimini `accessibility` ile `check_screen` aracının yaptığı gibi çalıştırır ve `max=` değerinden, verilmediyse 0 sayısından, fazla sorun bulduğunda ya da denetim yarıda kesildiğinde başarısız olur; hata ilk sorunları listeler. `types=` türleri virgüllerle adlandırır. Sayım ve pano denetimi, çalıştırmanın cihazı kendi okumasıdır: araçlarda böyle bir denetim yoktur.
+`check=count`, seçicinin okunan ekranda adlandırdığı her öğeyi sayar (tembel bir listede ekran dışına kaymış satırlar orada değildir) ve sayıyı `equals=` değerine ya da `min=` ile `max=` arasına bağlar; bir `index=` reddedilir. Bir metinle `clipboard` onu cihazın panosuna koyar, `clipboard` ile `set_device` aracının yaptığı gibi; o araç bir gizli değeri reddeder. `equals=` ya da `contains=` ile panonun tuttuğunu denetler. İki denetim de bir `assert` gibi bekler, `timeoutMs=` başka bir şey demedikçe 10 saniye, ve `CHECK_FAILED` ile başarısız olur; kaç öğenin eşleştiğini ya da panonun ne tuttuğunu, gizli değeri saklayarak söyler. Gerçek bir iPhone'un panosu okunamaz, bu yüzden denetim orada cihazın kendi sözleriyle başarısız olur. `notification`, onlar gibi bekler: bir Android cihazda uygulamanın, başlığında ya da metninde `contains=` geçen bir bildirim göstermesini, [`source: notifications` ile `read_logs`](../reference/tools.tr.md#bildirimler) onları nasıl okuyorsa öyle; kapatılmış bir bildirim sayılmaz ve hata uygulamanın gösterdiklerini adlandırır. `audit`, ekranın erişilebilirlik denetimini `accessibility` ile `check_screen` aracının yaptığı gibi çalıştırır ve `max=` değerinden, verilmediyse 0 sayısından, fazla sorun bulduğunda ya da denetim yarıda kesildiğinde başarısız olur; hata ilk sorunları listeler. `types=` türleri virgüllerle adlandırır. Sayım, pano denetimi ve bildirim denetimi, çalıştırmanın cihazı kendi okumasıdır: araçlarda böyle bir denetim yoktur.
 
 ## Flow'ları CI'da çalıştırmak
 

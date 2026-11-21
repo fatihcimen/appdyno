@@ -137,6 +137,13 @@ describe('the checks a run makes itself', () => {
     no('audit max=-1', 'max is a whole number');
   });
 
+  it('reads a notification check and writes it back, and refuses one with no words to find', () => {
+    const text = 'notification contains="Order shipped" timeoutMs=8000\n';
+    expect(flowText(parseFlow(text))).toBe(text);
+    expect(() => parseFlow('notification\n')).toThrow('contains= the words its title or text has');
+    expect(() => toMaestro(parseFlow(`app a.b\n${text}`))).toThrow(/notifications/);
+  });
+
   it('exports none of them as something else', () => {
     const lines = ['only ios launch', 'assert id=r check=count equals=1', 'clipboard "a"', 'audit'];
     const said = () => toMaestro(parseFlow(`app a.b\n${lines.join('\n')}\n`));

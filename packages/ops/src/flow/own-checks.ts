@@ -1,10 +1,12 @@
-import { pause, selectIn, type ScreenElement } from '@appdyno/core';
+import { pause, selectIn, type AppNotification, type ScreenElement } from '@appdyno/core';
 import { selectorLine, type FlowStep } from '@appdyno/flows';
+import { notificationsOf } from '../notifications.js';
+import { noApp } from '../policy.js';
 import type { Session } from '../session.js';
 import { ToolError, type ToolResult } from '../tool.js';
 import { REPLAY_WAIT_MS } from './op-call.js';
 
-/** Between two reads of a clipboard that does not hold what a step waits for. */
+/** Between two reads of a clipboard, or of the notifications, that do not hold what a step waits for. */
 const CLIPBOARD_GAP_MS = 250;
 
 /**
@@ -13,7 +15,31 @@ const CLIPBOARD_GAP_MS = 250;
  */
 export const checkedHere = (st: FlowStep) =>
   (st.action === 'assert' && st.args.check === 'count') ||
-  (st.action === 'clipboard' && st.args.text === undefined);
+  (st.action === 'clipboard' && st.args.text === undefined) ||
+  st.action === 'notification';
+
+/**
+ * A `notification` step: the app shows one whose title or text has `contains=`, waited for as an `assert` is, else it
+ * fails naming what the app shows.
+ */
+async function notified(s: Session, want: string, ms: number, clean: (text: string) => string) {
+  const app = s.appId;
+  if (!app) throw noApp();
+  const has = (n: AppNotification) =>
+    !n.dismissed && [n.title, n.text].some((w) => w?.includes(want));
+  const until = Date.now() + ms;
+  let shown = (await notificationsOf(s, app, clean)).notifications;
+  while (!shown.some(has) && Date.now() < until) {
+    await pause(CLIPBOARD_GAP_MS);
+    shown = (await notificationsOf(s, app, clean)).notifications;
+  }
+  if (shown.some(has)) return;
+  const now = shown.filter((n) => !n.dismissed).map((n) => JSON.stringify(n.title ?? ''));
+  throw new ToolError(
+    `${app} shows no notification with ${JSON.stringify(clean(want))}${now.length > 0 ? `: it shows ${now.join(', ')}` : ': it shows none'}`,
+    'CHECK_FAILED',
+  );
+}
 
 /** A count that `equals=`, or `min=` and `max=`, allow. */
 const countFits = (a: FlowStep['args'], n: number) =>
@@ -61,6 +87,7 @@ export async function checkHere(
       'CHECK_FAILED',
     );
   }
+  if (st.action === 'notification') return notified(s, String(a.contains), ms, clean);
   const want = String(a.equals ?? a.contains);
   const holds = (held: string | undefined) =>
     held !== undefined && (a.equals !== undefined ? held === want : held.includes(want));

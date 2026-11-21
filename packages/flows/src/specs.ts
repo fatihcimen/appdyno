@@ -57,6 +57,8 @@ export const SPECS = {
   },
   /** With a text, puts it on the device's clipboard; with `equals=` or `contains=`, checks what the clipboard holds. */
   clipboard: { words: ['text?'], text: ['equals', 'contains'], number: ['timeoutMs'] },
+  /** The app posted a notification whose title or text has `contains=`, as the device reads it: one shown, not dismissed. */
+  notification: { text: ['contains'], number: ['timeoutMs'] },
   /** The screen's accessibility audit, failed by more issues than `max=`: 0 unless given. `types=` names the kinds, by commas. */
   audit: { text: ['types'], number: ['max'] },
   open_link: { words: ['url?'], text: ['settings'] },

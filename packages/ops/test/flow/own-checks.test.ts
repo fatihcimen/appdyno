@@ -1,7 +1,7 @@
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import type { Device } from '@appdyno/core';
+import type { AppNotification, Device } from '@appdyno/core';
 import { DeviceError } from '@appdyno/protocol';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
@@ -112,6 +112,36 @@ describe('the steps a replay judges', () => {
       expect(e.message).toContain(why);
       expect(e.message).not.toContain('the clipboard holds');
     }
+  });
+
+  it('waits for the app to show a notification with its words, and fails naming what it shows', async () => {
+    let posted: AppNotification[] = [{ channel: 'orders', dismissed: true }];
+    const asked: string[] = [];
+    Object.assign(device, {
+      notifications: (app: string) => {
+        asked.push(app);
+        return Promise.resolve({ notifications: posted, source: 'the dump' });
+      },
+    });
+    setTimeout(() => (posted = [{ title: 'Order shipped', text: `code ${SECRET}` }]), 1_000);
+    await run(context(), 'notification contains="Order shipped"');
+    expect(new Set(asked)).toEqual(new Set(['dev.app']));
+    const e = await refusal(run(context([SECRET]), 'notification contains=Refund timeoutMs=300'));
+    expect(e.code).toBe('CHECK_FAILED');
+    expect(e.message).toContain(
+      'dev.app shows no notification with "Refund": it shows "Order shipped"',
+    );
+    // a dismissed one with those words is none it shows
+    posted = [{ title: 'Refund', dismissed: true }];
+    expect(
+      (await refusal(run(context(), 'notification contains=Refund timeoutMs=300'))).message,
+    ).toContain('it shows none');
+  });
+
+  it('refuses a notification check on a device that reads none, in its words', async () => {
+    const e = await refusal(run(context(), 'notification contains=x timeoutMs=300'));
+    expect(e.code).toBe('UNSUPPORTED');
+    expect(e.message).toContain("this device's notifications are not read here");
   });
 
   it('fails an audit over its threshold, 0 unless given, and one that was cut short', async () => {
