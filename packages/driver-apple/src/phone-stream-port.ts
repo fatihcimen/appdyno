@@ -64,7 +64,7 @@ export type BarePhoneLink = {
   model: string;
   /** Why the connection ended, once it has. */
   ended(): string | undefined;
-  /** The app in front, by the phone's own notices; undefined for none, as on the home screen. */
+  /** The app in front, as the phone's list of processes marks it; undefined for none, as on the home screen. */
   front(): Promise<string | undefined>;
   /** A touch, a key or a button, in the order given. */
   input(e: InputEvent): Promise<void>;

@@ -11,45 +11,97 @@ const notice = (pid: number, state: string): DtxMessage => ({
   args: [{ pid, appName: 'An app', state_description: state }],
 });
 
+type Listed = {
+  pid: number;
+  bundleIdentifier: string;
+  isApplication: boolean;
+  foregroundRunning?: true;
+};
+
+/**
+ * What an iPhone 13 Pro Max on iOS 27.2 listed with the fixture in front and a field of its form taking the keyboard,
+ * its fields as the phone gives them (pids made up, paths left out): the home screen and the keyboard's interface marked
+ * in front with the app, and the keyboard's sticker service, which started running after the fixture, not marked.
+ */
+const KEYBOARD_UP: Listed[] = [
+  {
+    pid: 101,
+    bundleIdentifier: 'com.apple.springboard',
+    isApplication: false,
+    foregroundRunning: true,
+  },
+  { pid: 102, bundleIdentifier: 'com.apple.InputUI', isApplication: true, foregroundRunning: true },
+  { pid: 103, bundleIdentifier: 'com.apple.StickerKit.StickerPickerService', isApplication: true },
+  { pid: 104, bundleIdentifier: 'com.apple.chrono.WidgetRenderer-Default', isApplication: true },
+  {
+    pid: 105,
+    bundleIdentifier: 'dev.appdyno.fixture',
+    isApplication: true,
+    foregroundRunning: true,
+  },
+];
+/** The same phone on its home screen: no app marked but the two that always are. */
+const HOME = KEYBOARD_UP.map((p) =>
+  p.pid === 105 ? { pid: p.pid, bundleIdentifier: p.bundleIdentifier, isApplication: true } : p,
+);
+
 /** The instruments' connection as the front app reads it: the notices it pushes and its list of processes. */
-function fakeHub(processes: { pid: number; bundleIdentifier: string }[]) {
+function fakeHub(processes: Listed[]) {
   const asked: string[] = [];
+  let listed = processes;
   const dtx = {
     onPush: (_m: DtxMessage) => undefined,
     callOn: (_channel: number, selector: string) => {
       asked.push(selector);
-      return Promise.resolve(processes);
+      return Promise.resolve(listed);
     },
   };
   const front = new FrontApp(dtx as unknown as DtxClient);
-  return { front, push: (m: DtxMessage) => dtx.onPush(m), asked };
+  const now = (p: Listed[]) => (listed = p);
+  return { front, push: (m: DtxMessage) => dtx.onPush(m), asked, now };
 }
 
-describe("the app in front, by the phone's own notices", () => {
-  it('is the last to start running, and none is the home screen', async () => {
-    const { front, push } = fakeHub([
-      { pid: 10, bundleIdentifier: 'dev.appdyno.fixture' },
-      { pid: 20, bundleIdentifier: 'com.apple.Preferences' },
-    ]);
-    expect(await front.bundle()).toBeUndefined();
-    push(notice(10, 'Running'));
-    push(notice(20, 'Running'));
-    // the one behind says it was suspended a moment after the next ran
-    push(notice(10, 'Suspended'));
-    expect(await front.bundle()).toBe('com.apple.Preferences');
-    push(notice(10, 'Running'));
+describe("the app in front, by the phone's own list", () => {
+  it('is the app the list marks in front, not the keyboard nor its sticker service that ran after it', async () => {
+    const { front, push } = fakeHub(KEYBOARD_UP);
+    push(notice(104, 'Running'));
+    push(notice(105, 'Running'));
+    push(notice(103, 'Running'));
     expect(await front.bundle()).toBe('dev.appdyno.fixture');
-    push(notice(10, 'Terminated'));
-    push(notice(20, 'Suspended'));
-    expect(await front.bundle()).toBeUndefined();
   });
 
-  it('asks the list of processes only for a process it has not met', async () => {
-    const { front, push, asked } = fakeHub([{ pid: 10, bundleIdentifier: 'dev.appdyno.fixture' }]);
-    push(notice(10, 'Running'));
+  it('is none on the home screen, and the app again once it is back', async () => {
+    const { front, push, now } = fakeHub(HOME);
+    expect(await front.bundle()).toBeUndefined();
+    now(KEYBOARD_UP);
+    push(notice(105, 'Running'));
+    expect(await front.bundle()).toBe('dev.appdyno.fixture');
+  });
+
+  it('asks the list again only once a notice says an app changed', async () => {
+    const { front, push, asked } = fakeHub(KEYBOARD_UP);
     await front.bundle();
     await front.bundle();
     expect(asked).toEqual(['runningProcesses']);
+    push(notice(103, 'Suspended'));
+    await front.bundle();
+    expect(asked).toEqual(['runningProcesses', 'runningProcesses']);
+  });
+
+  it('takes, of two marked in front, the later to start running', async () => {
+    const two: Listed[] = [
+      ...KEYBOARD_UP,
+      {
+        pid: 106,
+        bundleIdentifier: 'com.apple.Preferences',
+        isApplication: true,
+        foregroundRunning: true,
+      },
+    ];
+    const { front, push } = fakeHub(two);
+    push(notice(106, 'Running'));
+    push(notice(105, 'Running'));
+    expect(await front.bundle()).toBe('dev.appdyno.fixture');
   });
 });
 
