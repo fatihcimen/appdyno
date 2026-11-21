@@ -10,8 +10,9 @@
 static const double kFrame = 1000.0 / 60;
 /// A pass a person sees as a hitch.
 static const double kHitch = 50;
-/// Where these miss it for what is AppKit's, as a sample of each shows, each is held where it was measured at a load
-/// under 10, a tenth more, and may only come down: the first letter typed makes the field's editor (28 to 56 ms); a step
+/// Where these miss it, each is held where it was measured at a load under 10, a tenth more, and may only come down, its
+/// cause as a sample of it shows: the letters that narrow the list most make a cell anew for each row that comes into
+/// sight, as the list keeps none (28 to 56 ms; the list's own, to come down once it keeps its cells); a step
 /// of a resize lays out the whole window, a quarter of it the toolbar's items as SwiftUI draws them on macOS 26 (p95
 /// 17.5 to 27.6, the longest 25 to 59); the New sheet comes as AppKit's own loop moves it and dims what is under it (54
 /// to 70); and Help's first coming puts its whole page into the window's layout (76 to 90).
