@@ -206,6 +206,20 @@ static void checkPlaces(void) {
   [window setContentSize:NSMakeSize(1000, 700)];
   MVPump(0.2);
   MVCheck(@"hub: under 1,100 wide the Inspector gives way, and the sidebar stays", inspector.collapsed && !hub.sidebarClosed, nil);
+  // narrow, a place has the system's own way back to the sidebar on the bar, and a sidebar brought back stays
+  [window setContentSize:NSMakeSize(520, 700)];
+  MVPump(0.2);
+  BOOL offered = [[window.toolbar.items valueForKey:@"itemIdentifier"] containsObject:NSToolbarToggleSidebarItemIdentifier];
+  BOOL gone = hub.sidebarClosed;
+  [window.firstResponder tryToPerform:@selector(toggleSidebar:) with:nil];
+  MVPump(0.4);
+  [window setContentSize:NSMakeSize(560, 700)];
+  MVPump(0.2);
+  MVCheck(@"hub: narrow, the sidebar gives way, the bar has its switch, and one brought back stays as the window moves", gone && offered && !hub.sidebarClosed, [NSString stringWithFormat:@"gave way %d, switch %d, back %d", gone, offered, !hub.sidebarClosed]);
+  [window.firstResponder tryToPerform:@selector(toggleSidebar:) with:nil];
+  MVPump(0.4);
+  [window setContentSize:NSMakeSize(1240, 820)];
+  MVPump(0.3);
   [window setContentSize:NSMakeSize(800, 700)];
   MVPump(0.2);
   MVCheck(@"hub: under 860 wide the sidebar gives way too", hub.sidebarClosed, nil);

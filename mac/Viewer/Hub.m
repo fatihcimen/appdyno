@@ -119,6 +119,7 @@ static NSString *stateWords(NSDictionary *device) {
     _window.contentViewController = split;
     [_window setContentSize:kOpens];
     _bare = [[MVToolbar alloc] initWithGroups:@[] target:self action:@selector(barClicked:)];
+    _bare.sidebar = YES;
     MVRoomView *room = (MVRoomView *)_room;
     room.bare = _bare.toolbar;
     __weak MVHub *weak = self;
@@ -402,7 +403,8 @@ static NSString *stateWords(NSDictionary *device) {
   double wide = _window.frame.size.width;
   // a place keeps the Inspector shut, whatever the width says
   if (!_placeShown) [((MVRoomView *)_room).slot fitWindow:wide least:kInspectorFrom];
-  MVGiveWay(_sidebarItem, wide < kSidebarFrom, &_sidebarGaveWay);
+  // the sidebar gives way once as the window becomes narrow: one a person brings back from the bar stays
+  if (!_sidebarGaveWay || wide >= kSidebarFrom) MVGiveWay(_sidebarItem, wide < kSidebarFrom, &_sidebarGaveWay);
 }
 
 - (NSArray<NSDictionary *> *)parts {

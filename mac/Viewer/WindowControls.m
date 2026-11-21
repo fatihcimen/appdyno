@@ -15,6 +15,7 @@
   NSArray *groups = @[device, @[@"screenshot", @"record", @"recordFlow"], _hosted ? @[@"more"] : @[@"hud", @"more"]];
   if (_look[@"pair"]) groups = [@[@[@"both"]] arrayByAddingObjectsFromArray:groups];
   _bar = [[MVToolbar alloc] initWithGroups:groups target:self action:@selector(control:)];
+  _bar.sidebar = _hosted;
   [self useToolbar];
   // it has nothing to say until there are two windows
   [_bar buttonNamed:@"both"].enabled = NO;

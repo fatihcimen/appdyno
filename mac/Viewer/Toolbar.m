@@ -81,6 +81,8 @@ static const double kSymbolSize = 14, kButtonWide = 28, kTitleWidest = 150, kTit
 
 - (NSArray<NSToolbarItemIdentifier> *)toolbarDefaultItemIdentifiers:(NSToolbar *)toolbar {
   NSMutableArray *names = [NSMutableArray arrayWithObjects:NSToolbarSidebarTrackingSeparatorItemIdentifier, @"title", NSToolbarFlexibleSpaceItemIdentifier, nil];
+  // the system's own switch, over the sidebar where it stands, and at the bar's start where it gave way
+  if (self.sidebar) [names insertObject:NSToolbarToggleSidebarItemIdentifier atIndex:0];
   // with no device there is nothing to say, and an empty capsule is a pill of glass holding nothing
   if (_groups.count) [names addObjectsFromArray:@[@"status", NSToolbarFlexibleSpaceItemIdentifier]];
   for (NSUInteger i = 0; i < _groups.count; i++) [names addObject:[NSString stringWithFormat:@"group%lu", (unsigned long)i]];
