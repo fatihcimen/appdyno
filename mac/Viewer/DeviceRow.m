@@ -138,7 +138,14 @@ static NSTextField *plated(NSTextField *field, double wide, NSMutableArray<NSVie
 @property(nonatomic) NSArray<NSControl *> *controls;
 @end
 
-@implementation MVConditionRow
+/// A row's views are made the first time they are wanted, as the pane adds the row in a pass of its own: all the rows made
+/// with the pane held its first show past 50 ms. What is said of it before then waits in the row, and stands as it is made.
+@implementation MVConditionRow {
+  __weak id<MVConditionTarget> _target;
+  BOOL _android, _offered, _enabled;
+}
+
+@synthesize view = _view, control = _control, field = _field, from = _from;
 
 + (NSArray<MVConditionRow *> *)rowsFor:(id<MVConditionTarget>)target {
   NSMutableArray *rows = [NSMutableArray array];
@@ -152,43 +159,68 @@ static NSTextField *plated(NSTextField *field, double wide, NSMutableArray<NSVie
     _title = MVWord(@(kRows[i].title));
     _kind = kRows[i].kind;
     _heading = kRows[i].heading ? @(kRows[i].heading) : nil;
-    _label = MVText(@(kRows[i].title), MVStyleBody);
-    [_label setContentCompressionResistancePriority:NSLayoutPriorityDefaultLow forOrientation:NSLayoutConstraintOrientationHorizontal];
-    if (_kind == MVRowChoice || _kind == MVRowField) {
-      _label.usesSingleLineMode = NO;
-      _label.cell.wraps = YES;
-      _label.lineBreakMode = NSLineBreakByWordWrapping;
-      _label.maximumNumberOfLines = 2;
-      _label.preferredMaxLayoutWidth = kLabelWide;
-    }
-    _mark = [[MVInk alloc] initWithSymbol:@"circle.fill" color:MVAccent() size:kMark];
-    _mark.toolTip = MVWord(@"Changed here: it goes back when the device leaves this window");
-    _mark.hidden = YES;
-    [_mark.widthAnchor constraintEqualToConstant:kMark + 2].active = YES;
-    NSArray<NSView *> *ends = [self controlsFor:target];
-    // what takes more than one control has a line of its own under the label, but a message's sender, on the label's line
-    NSUInteger onLine = _kind < MVRowLocation ? ends.count : _kind == MVRowSms ? 1
-                                                                               : 0;
-    NSView *gap = [NSView new];
-    [gap setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationHorizontal];
-    // the mark stands right after the words it marks, and the control at the line's end
-    NSStackView *line = [NSStackView stackViewWithViews:[@[_label, _mark, gap] arrayByAddingObjectsFromArray:[ends subarrayWithRange:NSMakeRange(0, onLine)]]];
-    line.spacing = 6;
-    _line = line;
-    _note = MVPaneNote(@"");
-    // why it cannot names a value, such as a proxy's address, as the device has it
-    MVHoldContent(_note);
-    _note.hidden = YES;
-    NSMutableArray<NSView *> *parts = [NSMutableArray arrayWithObject:line];
-    if (onLine < ends.count) {
-      NSStackView *under = [NSStackView stackViewWithViews:[ends subarrayWithRange:NSMakeRange(onLine, ends.count - onLine)]];
-      under.spacing = 6;
-      [parts addObject:under];
-    }
-    [parts addObject:_note];
-    _view = MVPlaceColumn(parts, 4);
+    _target = target;
   }
   return self;
+}
+
+- (NSView *)view {
+  if (!_view) [self make];
+  return _view;
+}
+
+- (nullable NSControl *)control {
+  return self.view ? _control : nil;
+}
+
+- (nullable NSTextField *)field {
+  return self.view ? _field : nil;
+}
+
+- (nullable NSTextField *)from {
+  return self.view ? _from : nil;
+}
+
+- (void)make {
+  _label = MVText(_title, MVStyleBody);
+  [_label setContentCompressionResistancePriority:NSLayoutPriorityDefaultLow forOrientation:NSLayoutConstraintOrientationHorizontal];
+  if (_kind == MVRowChoice || _kind == MVRowField) {
+    _label.usesSingleLineMode = NO;
+    _label.cell.wraps = YES;
+    _label.lineBreakMode = NSLineBreakByWordWrapping;
+    _label.maximumNumberOfLines = 2;
+    _label.preferredMaxLayoutWidth = kLabelWide;
+  }
+  _mark = [[MVInk alloc] initWithSymbol:@"circle.fill" color:MVAccent() size:kMark];
+  _mark.toolTip = MVWord(@"Changed here: it goes back when the device leaves this window");
+  _mark.hidden = YES;
+  [_mark.widthAnchor constraintEqualToConstant:kMark + 2].active = YES;
+  NSArray<NSView *> *ends = [self controlsFor:_target];
+  // what takes more than one control has a line of its own under the label, but a message's sender, on the label's line
+  NSUInteger onLine = _kind < MVRowLocation ? ends.count : _kind == MVRowSms ? 1
+                                                                             : 0;
+  NSView *gap = [NSView new];
+  [gap setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationHorizontal];
+  // the mark stands right after the words it marks, and the control at the line's end
+  NSStackView *line = [NSStackView stackViewWithViews:[@[_label, _mark, gap] arrayByAddingObjectsFromArray:[ends subarrayWithRange:NSMakeRange(0, onLine)]]];
+  line.spacing = 6;
+  _line = line;
+  _note = MVPaneNote(@"");
+  // why it cannot names a value, such as a proxy's address, as the device has it
+  MVHoldContent(_note);
+  _note.hidden = YES;
+  NSMutableArray<NSView *> *parts = [NSMutableArray arrayWithObject:line];
+  if (onLine < ends.count) {
+    NSStackView *under = [NSStackView stackViewWithViews:[ends subarrayWithRange:NSMakeRange(onLine, ends.count - onLine)]];
+    under.spacing = 6;
+    [parts addObject:under];
+  }
+  [parts addObject:_note];
+  _view = MVPlaceColumn(parts, 4);
+  if (_offered) [self offerChoices:_android];
+  [self fill];
+  [self enable:_enabled];
+  if (_pending) self.pending = YES;
 }
 
 /// Its control, by its kind: one on the label's line, or a line of its own for what takes more than one.
@@ -241,6 +273,8 @@ static NSTextField *plated(NSTextField *field, double wide, NSMutableArray<NSVie
 }
 
 - (void)offerChoices:(BOOL)android {
+  _android = android;
+  _offered = YES;
   [self offer:choicesOf(_name, android)];
 }
 
@@ -289,10 +323,12 @@ static NSTextField *plated(NSTextField *field, double wide, NSMutableArray<NSVie
 }
 
 - (void)enable:(BOOL)on {
+  _enabled = on;
   for (NSControl *control in _controls) control.enabled = on && _can;
 }
 
 - (NSString *)state {
+  [self view];
   if (_kind == MVRowSwitch) return MVWord([(NSSwitch *)_control state] == NSControlStateValueOn ? @"On" : @"Off");
   if (_kind == MVRowChoice) return [(NSPopUpButton *)_control titleOfSelectedItem] ?: @"";
   return _field.stringValue;
@@ -301,7 +337,7 @@ static NSTextField *plated(NSTextField *field, double wide, NSMutableArray<NSVie
 - (void)setPending:(BOOL)pending {
   _pending = pending;
   // made the first time it turns: a spinner for each row, made with the pane, held its first show some 9 ms longer
-  if (pending && !_spin) {
+  if (pending && !_spin && _line) {
     _spin = [NSProgressIndicator new];
     _spin.style = NSProgressIndicatorStyleSpinning;
     _spin.controlSize = NSControlSizeSmall;
@@ -323,6 +359,7 @@ static NSTextField *plated(NSTextField *field, double wide, NSMutableArray<NSVie
 }
 
 - (NSString *)titleFor:(NSString *)value {
+  [self view];
   if (_kind == MVRowSwitch) return MVWord([value isEqual:@"on"] ? @"On" : @"Off");
   NSPopUpButton *choice = _kind == MVRowChoice ? (NSPopUpButton *)_control : nil;
   NSInteger at = [choice indexOfItemWithRepresentedObject:value];
@@ -330,6 +367,7 @@ static NSTextField *plated(NSTextField *field, double wide, NSMutableArray<NSVie
 }
 
 - (NSString *)shown {
+  [self view];
   if (!_can) return [@"disabled: " stringByAppendingString:_note.stringValue];
   if (_kind == MVRowSwitch) return [(NSSwitch *)_control state] == NSControlStateValueOn ? @"on" : @"off";
   if (_kind == MVRowChoice) return [(NSPopUpButton *)_control selectedItem].representedObject ?: @"";

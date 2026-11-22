@@ -6,8 +6,6 @@
 #import "Words.h"
 
 static const double kFieldWide = 300, kIndexTile = 18, kIndexHigh = 36, kIndexGap = 10;
-/// The sections it shows in its first pass: the performance gate's, at the page's head.
-enum { kSectionsFirst = 1 };
 
 /// A row: the command's name, its title, what it does, what it cannot run without, and the word on its button.
 static NSArray<NSDictionary *> *sections(BOOL fromApp) {
@@ -74,7 +72,8 @@ static NSArray<NSDictionary *> *sections(BOOL fromApp) {
 
 @implementation MVToolsPane {
   NSMutableDictionary<NSString *, MVToolRow *> *_rows;
-  NSMutableArray<NSView *> *_sectionViews;
+  /// Each section by its place in the index, null until it is made.
+  NSMutableArray *_sectionViews;
   NSTextField *_app, *_folder, *_device;
   NSArray<NSString *> *_apps;
   NSStackView *_column, *_index;
@@ -130,25 +129,34 @@ static NSArray<NSDictionary *> *sections(BOOL fromApp) {
   _sectionViews = [NSMutableArray array];
   [_column addArrangedSubview:MVPlaceHead(@"wrench.and.screwdriver", MVHueTile(3), @"Tools", @"What a terminal would do, from here: measure, compare, record and report.")];
   [_column addArrangedSubview:[self subjectCard]];
-  // the index and the sections past the first screen come a pass each once the page is first in a window, as it fades in
+  // the index and each section come a pass each once the page is first in a window, as it fades in, a section made as it
+  // comes: all made at once, and the first shown with the page, held its first pass past 50 ms
   NSMutableArray<NSView *> *chips = [NSMutableArray array];
   NSStackView *column = _column, *index = _index;
   NSMutableArray<dispatch_block_t> *later = [NSMutableArray arrayWithObject:^{
     for (NSView *chip in chips) [index addArrangedSubview:chip];
   }];
+  __weak MVToolsPane *weak = self;
   [sections(_fromApp) enumerateObjectsUsingBlock:^(NSDictionary *section, NSUInteger at, __unused BOOL *stop) {
-    NSStackView *rows = MVPlaceColumn(section[@"pool"] ? @[self->_pool.view] : @[], 0);
-    [self fill:rows with:section];
-    if (section[@"mac"]) self->_macRows = rows;
-    NSView *whole = MVPlaceColumn(@[MVText(section[@"title"], MVStyleStrong), MVCard(rows, 2)], 6);
-    [self->_sectionViews addObject:whole];
-    if (at < kSectionsFirst) [column addArrangedSubview:whole];
-    else [later addObject:^{
-      [column addArrangedSubview:whole];
+    [self->_sectionViews addObject:NSNull.null];
+    [later addObject:^{
+      [weak addSection:at to:column];
     }];
     [chips addObject:[self indexButton:section at:at]];
   }];
   _later = later;
+  [self refreshRows];
+}
+
+/// The section at `at` as the page lists them now, with its rows as they stand.
+- (void)addSection:(NSUInteger)at to:(NSStackView *)column {
+  NSDictionary *section = sections(_fromApp)[at];
+  NSStackView *rows = MVPlaceColumn(section[@"pool"] ? @[_pool.view] : @[], 0);
+  [self fill:rows with:section];
+  if (section[@"mac"]) _macRows = rows;
+  NSView *whole = MVPlaceColumn(@[MVText(section[@"title"], MVStyleStrong), MVCard(rows, 2)], 6);
+  _sectionViews[at] = whole;
+  [column addArrangedSubview:whole];
   [self refreshRows];
 }
 
@@ -172,7 +180,7 @@ static NSArray<NSDictionary *> *sections(BOOL fromApp) {
 
 - (void)indexClicked:(NSButton *)sender {
   NSView *section = _sectionViews[[sender.identifier substringFromIndex:@"index:".length].integerValue];
-  [section scrollRectToVisible:section.bounds];
+  if ([section isKindOfClass:NSView.class]) [section scrollRectToVisible:section.bounds];
 }
 
 /// What the rows run on: one app, one device and one folder, chosen once for all of them.
@@ -267,6 +275,8 @@ static NSArray<NSDictionary *> *sections(BOOL fromApp) {
   if ([message[@"fromApp"] boolValue] == _fromApp) return;
   _fromApp = !_fromApp;
   // This Mac's rows alone, made again: the whole page again held the window as long as its first show
+  // a section not made yet is made as the page lists it then
+  if (!_macRows) return;
   for (NSArray<NSString *> *row in [sections(!_fromApp).lastObject[@"rows"] arrayByAddingObject:@[@"clients"]]) [_rows removeObjectForKey:row[0]];
   for (NSView *view in _macRows.arrangedSubviews.copy) [view removeFromSuperview];
   [self fill:_macRows with:sections(_fromApp).lastObject];

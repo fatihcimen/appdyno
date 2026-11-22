@@ -8,11 +8,16 @@
 static const double kBetween = 10, kHeadingGap = 18;
 /// As few views a pass as hold no pass long: each switch's and pop-up's first layout is SwiftUI's.
 enum { kViewsAPass = 3 };
-/// What the first pass shows, at the pane's head: General's heading and its first row.
-enum { kViewsFirst = 2 };
+
+/// A view, or a row's views, made as they are first wanted.
+static NSView *viewOf(id part) {
+  return [part isKindOfClass:NSView.class] ? part : [part view];
+}
 
 /// Views under what went before, a heading at their head nearer what it heads than that.
-static void addViews(NSStackView *column, NSArray<NSView *> *views, BOOL headed) {
+static void addViews(NSStackView *column, NSArray *parts, BOOL headed) {
+  NSMutableArray<NSView *> *views = [NSMutableArray array];
+  for (id part in parts) [views addObject:viewOf(part)];
   if (headed) [column setCustomSpacing:kHeadingGap afterView:column.arrangedSubviews.lastObject];
   for (NSView *view in views) [column addArrangedSubview:view];
   if (headed) [column setCustomSpacing:6 afterView:views.firstObject];
@@ -69,32 +74,27 @@ static void addViews(NSStackView *column, NSArray<NSView *> *views, BOOL headed)
     addViews(column, @[MVPaneHeading(@"Presets"), MVPaneRow(@[_preset, _apply]), MVPaneRow(@[_presetName, _save])], YES);
     _ordered = [MVConditionRow rowsFor:self];
     _certificate = [[MVCertificateRow alloc] initWithPane:self];
-    // each heading with the rows it heads
-    NSMutableArray<NSMutableArray<NSView *> *> *groups = [NSMutableArray array];
+    // each heading with the rows it heads, a row's views made as it is added
+    NSMutableArray<NSMutableArray *> *groups = [NSMutableArray array];
     for (MVConditionRow *row in _ordered) {
       _rows[row.name] = row;
       if (row.heading) [groups addObject:[NSMutableArray arrayWithObject:MVPaneHeading(row.heading)]];
-      [groups.lastObject addObject:row.view];
+      [groups.lastObject addObject:row];
       // a CA trusted is how a proxy reads HTTPS: it stands under the proxy
-      if ([row.name isEqual:@"proxy"]) [groups.lastObject addObject:_certificate.view];
+      if ([row.name isEqual:@"proxy"]) [groups.lastObject addObject:_certificate];
     }
-    // the first few views at once; the rest a few a pass once the pane is first in a window, as General grew with each
-    // platform's own rows
+    // the first pass shows the Presets, the pane's head, a heading and its rows; the conditions come a few a pass once the
+    // pane is first in a window, each row made as it comes: General's first rows in the first pass held it past 50 ms
     NSMutableArray<dispatch_block_t> *later = [NSMutableArray array];
-    [groups enumerateObjectsUsingBlock:^(NSArray<NSView *> *group, NSUInteger at, __unused BOOL *stop) {
-      NSUInteger from = 0;
-      if (at == 0) {
-        addViews(column, [group subarrayWithRange:NSMakeRange(0, MIN(kViewsFirst, group.count))], YES);
-        from = kViewsFirst;
-      }
-      for (; from < group.count; from += kViewsAPass) {
-        NSArray<NSView *> *part = [group subarrayWithRange:NSMakeRange(from, MIN(kViewsAPass, group.count - from))];
+    for (NSArray *group in groups) {
+      for (NSUInteger from = 0; from < group.count; from += kViewsAPass) {
+        NSArray *part = [group subarrayWithRange:NSMakeRange(from, MIN(kViewsAPass, group.count - from))];
         BOOL headed = from == 0;
         [later addObject:^{
           addViews(column, part, headed);
         }];
       }
-    }];
+    }
     _later = later;
     NSScrollView *scroll = [self scrolling:column];
     _answer = [MVAnswerView new];
