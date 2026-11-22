@@ -6,16 +6,17 @@
 
 ## Kısaca
 
-| elinizde olan                                               | yapılacak                                                                       |
-| ----------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| kapının çıkış kodunu `1` için sınayan bir CI adımı          | [`3`'ü de okuyun](#kapı-3-ile-çıkar)                                            |
-| CI'da `appdyno test --measure`                              | [kapının çıkış kodunu bekleyin](#kapı-3-ile-çıkar)                              |
-| bir web sayfasının başlığını `role=text` ile bulan bir flow | [onu metniyle ya da `role=heading` ile bulun](#artık-başka-türlü-yanıtlananlar) |
-| 4'ten çok cihaz açan bir oturum                             | [en çok 4 tanesini tutun](#artık-reddedilenler)                                 |
-| birden çok ekibin iPhone profilleri                         | [ekibi adlandırın](#artık-reddedilenler)                                        |
-| kimsenin soru yanıtlamadığı bir sunucu                      | [artık neyin sorduğuna bakın](#yeni-sorular)                                    |
-| token'larını sayan bir istemci                              | [katalog daha büyük](#katalog)                                                  |
-| `.flow` dosyaları, kütüphane, araçların adları              | [hiçbir şey](#aynı-kalanlar)                                                    |
+| elinizde olan                                               | yapılacak                                                                 |
+| ----------------------------------------------------------- | ------------------------------------------------------------------------- |
+| kapının çıkış kodunu `1` için sınayan bir CI adımı          | [`3`'ü de okuyun](#kapı-3-ile-çıkar)                                      |
+| CI'da `appdyno test --measure`                              | [kapının çıkış kodunu bekleyin](#kapı-3-ile-çıkar)                        |
+| bir web sayfasının başlığını `role=text` ile bulan bir flow | [onu metniyle ya da `role=heading` ile bulun](#başka-türlü-bulan-flowlar) |
+| bir alanı içine yazılanla bulan bir flow                    | [içinde ne olduğunu denetleyin](#başka-türlü-bulan-flowlar)               |
+| 4'ten çok cihaz açan bir oturum                             | [en çok 4 tanesini tutun](#artık-reddedilenler)                           |
+| birden çok ekibin iPhone profilleri                         | [ekibi adlandırın](#artık-reddedilenler)                                  |
+| kimsenin soru yanıtlamadığı bir sunucu                      | [artık neyin sorduğuna bakın](#yeni-sorular)                              |
+| token'larını sayan bir istemci                              | [katalog daha büyük](#katalog)                                            |
+| `.flow` dosyaları, kütüphane, araçların adları              | [hiçbir şey](#aynı-kalanlar)                                              |
 
 ## Kapı 3 ile çıkar
 
@@ -28,6 +29,11 @@ Performans kapısının üçüncü bir sonucu var. Karar veremediği bir değiş
 
 `!= 0` denetimi çalışmayı sürdürür. `== 1` denetimi ise karar verilemeyen bir değişikliği kaçırır: `3`'ü de sınayın ya da kapıya, 3 ile çıkacağı yerde 1 ile çıkan `--inconclusive fail`'i veya 0 ile çıkan `--inconclusive pass`'i verin. Bu seçenek yalnızca çıkış kodunu değiştirir, kapının metnini asla. [Kapı nasıl karar verir](performance.tr.md#kapı-nasıl-karar-verir), her sonucun ne demek olduğunu ve neyin karar verdireceğini söyler.
 
+## Başka türlü bulan flow'lar
+
+- Safari'de ya da Chrome'da bir web sayfasının başlığı artık `heading`'dir, önceden `text`'ti: birini `role=text` ile bulan bir flow onu artık bulamaz. Onu yalnızca metniyle ya da `role=heading` ile bulun.
+- Yalnızca yer tutucusuyla adlanan bir alan dolunca da o adı korur; bu yüzden bir seçicinin `text`'i onu o adla bulur, içine yazılanla artık bulmaz: içinde ne olduğunu `check_element` `check: text`, `equals` ile okur.
+
 ## Artık reddedilenler
 
 - Bir oturum en çok 4 cihaz tutar: beşinci bir `use_device`, tutulanlar sayılarak `INVALID_ARGUMENT` ile reddedilir; 1.3 istendiği kadar cihaz açıyordu.
@@ -37,7 +43,7 @@ Performans kapısının üçüncü bir sonucu var. Karar veremediği bir değiş
 
 ## Artık başka türlü yanıtlananlar
 
-- Safari'de ya da Chrome'da bir web sayfası paragraflar olarak okunur: bir bloğun metinleri ve bağlantıları tek satırdır, her bağlantı ref'iyle. Bir sayfanın başlığı `heading`'dir; bu yüzden bir web başlığını `role=text` ile bulan bir flow onu artık bulamaz: onu yalnızca metniyle ya da `role=heading` ile bulun.
+- Safari'de ya da Chrome'da bir web sayfası paragraflar olarak okunur: bir bloğun metinleri ve bağlantıları tek satırdır, her bağlantı ref'iyle.
 - Açılmayan bir cihaz dosyalarını başarısız değil, çalışmamış bırakır: satır `NOT RUN` okunur, sayılar `, 2 not run` ile biter, karar `because: 2 not run` ile FAIL olur.
 - Bir Android telefon bir oturumdan sonra appdyno'dan hiçbir şey tutmaz: başka bir host kullanmıyorsa ajanı durdurulur ve `/data/local/tmp/appdyno` silinir. Sonraki oturumun ilk çağrısı HyperOS'ta yaklaşık 6 s daha uzun sürer. `APPDYNO_KEEP_AGENT=1` onu tutar; emulator'lar zaten tutar.
 - Android 13 ve sonrasındaki bir emulator'da `set_device` `network` `slow`, bir telefondaki gibi Android'in kendi indirme sınırıdır, 30 kB/s; gecikme eklemez, yüklemeler tam hızda kalır: emulator 36.5'ten beri konsolun hızı yalnızca mobil ağa ulaşıyordu, Wi-Fi'ye asla.
@@ -64,7 +70,7 @@ Bir istemcinin her oturumda okuduğu katalog 30.135 karakterdir, 1.3.10'da 26.83
 ## Aynı kalanlar
 
 - Araçların adları, komutları ve 1.3'te olan her argüman.
-- `.flow` dosyaları: 1.3 ile kaydedilmiş bir flow, `role=text` ile bulunan bir web başlığı dışında 1.4'te de oynatılır.
+- `.flow` dosyaları: 1.3 ile kaydedilmiş bir flow, `role=text` ile bulunan bir web başlığı ve içine yazılanla bulunan bir alan dışında 1.4'te de oynatılır.
 - `appdyno test`, seçenekleri ve raporu; yalnızca ölçülen bir çalıştırmanın çıkış kodu kapıya uyar.
 - Kütüphane: `appdyno/device` ve `connect` yalnızca çağrılar, seçenekler ve tipler kazandı.
 - Cihazlar, Mac uygulaması ve durum klasörü: yeniden kurulacak bir şey yok.

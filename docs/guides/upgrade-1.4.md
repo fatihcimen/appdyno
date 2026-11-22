@@ -6,16 +6,17 @@
 
 ## In short
 
-| what you have                                         | what to do                                                        |
-| ----------------------------------------------------- | ----------------------------------------------------------------- |
-| a CI step that tests the gate's exit code for `1`     | [read `3` too](#the-gate-exits-3)                                 |
-| `appdyno test --measure` in CI                        | [expect the gate's exit code](#the-gate-exits-3)                  |
-| a flow that finds a web page's heading by `role=text` | [find it by its text, or `role=heading`](#answered-otherwise-now) |
-| a session that opens more than 4 devices              | [hold 4 at most](#refused-now)                                    |
-| iPhone profiles of more than one team                 | [name the team](#refused-now)                                     |
-| a server where nobody answers a question              | [see what asks now](#new-questions)                               |
-| a client that counts its tokens                       | [the catalog is bigger](#the-catalog)                             |
-| `.flow` files, the library, the tools' names          | [nothing](#what-stays-the-same)                                   |
+| what you have                                         | what to do                                                           |
+| ----------------------------------------------------- | -------------------------------------------------------------------- |
+| a CI step that tests the gate's exit code for `1`     | [read `3` too](#the-gate-exits-3)                                    |
+| `appdyno test --measure` in CI                        | [expect the gate's exit code](#the-gate-exits-3)                     |
+| a flow that finds a web page's heading by `role=text` | [find it by its text, or `role=heading`](#flows-that-find-otherwise) |
+| a flow that finds a field by what was typed in it     | [check what it holds](#flows-that-find-otherwise)                    |
+| a session that opens more than 4 devices              | [hold 4 at most](#refused-now)                                       |
+| iPhone profiles of more than one team                 | [name the team](#refused-now)                                        |
+| a server where nobody answers a question              | [see what asks now](#new-questions)                                  |
+| a client that counts its tokens                       | [the catalog is bigger](#the-catalog)                                |
+| `.flow` files, the library, the tools' names          | [nothing](#what-stays-the-same)                                      |
 
 ## The gate exits 3
 
@@ -28,6 +29,11 @@ The performance gate has a third outcome. A change it could not decide (`noisy`,
 
 A check of `!= 0` keeps working. A check of `== 1` misses an undecided change: test for `3` as well, or give the gate `--inconclusive fail`, which exits 1 where it would exit 3, or `--inconclusive pass`, which exits 0. The flag changes the exit code alone, never the gate's text. [How the gate decides](performance.md#how-the-gate-decides) says what each outcome means and what would decide it.
 
+## Flows that find otherwise
+
+- A web page's heading in Safari or Chrome is `heading`, where it was `text`: a flow that found one by `role=text` no longer finds it. Find it by its text alone, or `role=heading`.
+- A field named only by its placeholder keeps that name once filled, so a selector's `text` finds it by that name and no longer by what was typed in it: `check_element` `check: text` with `equals` reads what it holds.
+
 ## Refused now
 
 - A session holds at most 4 devices: a fifth `use_device` is refused `INVALID_ARGUMENT`, naming those held, where 1.3 opened any number.
@@ -37,7 +43,7 @@ A check of `!= 0` keeps working. A check of `== 1` misses an undecided change: t
 
 ## Answered otherwise now
 
-- A web page in Safari or Chrome is read as paragraphs: the texts and links of one block are one line, each link by its ref. A page's heading is `heading`, so a flow that found a web heading by `role=text` no longer finds it: find it by its text alone, or `role=heading`.
+- A web page in Safari or Chrome is read as paragraphs: the texts and links of one block are one line, each link by its ref.
 - A device that will not open leaves its files not run, not failed: the line reads `NOT RUN`, the counts end `, 2 not run`, and the verdict is FAIL `because: 2 not run`.
 - An Android phone keeps nothing of appdyno after a session: its agent is stopped and `/data/local/tmp/appdyno` removed, where no other host uses it. The next session's first call takes about 6 s more on HyperOS. `APPDYNO_KEEP_AGENT=1` keeps it; emulators keep it anyway.
 - `set_device` `network` `slow` on an emulator from Android 13 is Android's own download cap, 30 kB/s, as on a phone, with no delay and uploads at full speed: from emulator 36.5 the console's speed reached its mobile network alone, never its Wi-Fi.
@@ -64,7 +70,7 @@ The catalog a client reads in every session is 30,135 characters, from 26,838 in
 ## What stays the same
 
 - The tools' names, their commands and every argument 1.3 had.
-- `.flow` files: a flow recorded with 1.3 replays in 1.4, but for a web heading found by `role=text`.
+- `.flow` files: a flow recorded with 1.3 replays in 1.4, but for a web heading found by `role=text` and a field found by what was typed in it.
 - `appdyno test`, its flags and its report; only a measured run's exit code follows the gate.
 - The library: `appdyno/device` and `connect` only gained calls, options and types.
 - The devices, the Mac app and the state folder: nothing to set up again.
