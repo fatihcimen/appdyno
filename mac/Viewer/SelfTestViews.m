@@ -360,6 +360,34 @@ void MVCheckViews(NSString *fixtures) {
   [window pokeClick:@"viewsProbe"];
   MVPump(0.1);
   MVCheck(@"views: where the app has no probe, it offers to start it with one", scene.planes == 0 && [pane.said isEqual:@"dev.app runs without the view probe"] && [sent.lastObject isEqual:@{@"op": @"control", @"name": @"viewsProbe"}], sent.description);
+  // a Flutter app's own widgets after its views, as read_screen views raw gives them
+  NSArray *widgets = @[@{@"type": @"HomePage", @"source": @"main.dart:20"},
+                       @{@"type": @"ElevatedButton",
+                         @"source": @"main.dart:71",
+                         @"parent": @0},
+                       @{@"type": @"Text",
+                         @"source": @"main.dart:73",
+                         @"text": @"Send",
+                         @"ref": @"@xzbf",
+                         @"rect": @{@"x": @40, @"y": @180, @"width": @80, @"height": @40},
+                         @"parent": @1}];
+  [pane show:@{@"op": @"answer",
+               @"name": @"views",
+               @"ok": @YES,
+               @"views": views,
+               @"widgets": widgets,
+               @"framework": @"Flutter",
+               @"platform": @"android",
+               @"picture": file}];
+  MVCheck(@"views: a Flutter app's own widgets stand as rows under their heading, and are counted", pane.rows.count == drawn + 4 && pane.rows[drawn].header && [pane.rows[drawn + 3].detail isEqual:@"main.dart:73  “Send”  @xzbf"] && [pane.said isEqual:MVFormat(@"%@; %@ Flutter widgets of the app's own", @[MVFormat(@"%@ views drawn, most by %@", @[@(drawn).stringValue, @"Flutter"]), @"3"])], [NSString stringWithFormat:@"%lu rows; %@", (unsigned long)pane.rows.count, pane.said]);
+  [pane chooseWidget:2];
+  NSDictionary *sendMark = @{@"x": @(40.0 / 402),
+                             @"y": @(180.0 / 874),
+                             @"w": @(80.0 / 402),
+                             @"h": @(40.0 / 874)};
+  MVCheck(@"views: a widget chosen is marked where the element that shows its words stands, and said whole", [marked.lastObject isEqual:sendMark] && [pane.detail containsString:@"Its words are those of @xzbf on the screen"], pane.detail);
+  [pane chooseWidget:0];
+  MVCheck(@"views: a widget whose words no element shows takes the mark away, and says so", marked.lastObject == NSNull.null && [pane.detail containsString:@"Its words are on no one element of the screen"], pane.detail);
   [pane show:@{@"op": @"answer",
                @"name": @"views",
                @"ok": @YES,

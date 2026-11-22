@@ -47,6 +47,8 @@ NSIndexSet *MVViewsShown(NSArray<NSDictionary *> *views);
 @property(nonatomic, readonly) NSString *said, *detail;
 /// A view chosen, by its index in the views shown, as a click on its plane or its row chooses it.
 - (void)choose:(NSInteger)at;
+/// A Flutter app's widget chosen, by its index in the widgets read, as a click on its row chooses it.
+- (void)chooseWidget:(NSInteger)at;
 /// For a test, as a person: the views faced straight, at `spread` where given, and a real click where the screen's point
 /// `x`,`y`, in tap units, is drawn. What it chose goes to the parent as a choice does.
 - (NSDictionary *)clickAt:(NSDictionary *)m;
