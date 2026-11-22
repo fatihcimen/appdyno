@@ -92,7 +92,7 @@ Bir cihazla görüntüsü arasında duran şey, sonraki adımıyla birlikte söz
 
 ### Denetçi
 
-Denetçi (⌥⌘I) sistemin kendi denetçisidir, 320 nokta genişliğinde ve kenardan kenaradır; pencere 1.100 noktanın altına daralınca kendiliğinden çekilir, kenar çubuğu da 860'ın altında; pencere yeniden genişleyince ikisi de geri gelir. Pencere darken çubuktaki kenar çubuğu düğmesi, sistemin kendi düğmesi, kenar çubuğunu geri getirir; pencere oynadıkça da yerinde kalır. Panelleri üst kenarında kendi satırlarında simgeler olarak durur; her biri imlecin altında ve ekran okuyucuya adıyla söylenir, seçilenin adı da altlarında kendi satırında durur. Hub'da açık, kendi penceresinde kapalı durur; o pencere de Denetçi'ye yer açmak için büyür.
+Denetçi (⌥⌘I) sistemin kendi denetçisidir, 320 nokta genişliğinde ve kenardan kenaradır; pencere 1.100 noktanın altına daralınca kendiliğinden çekilir, kenar çubuğu da 860'ın altında; pencere yeniden genişleyince ikisi de geri gelir. Pencere darken, ve yalnızca o zaman, çubukta sistemin kendi kenar çubuğu düğmesi durur: kenar çubuğunu geri getirir, kenar çubuğu da pencere oynadıkça yerinde kalır. Panelleri üst kenarında kendi satırlarında simgeler olarak durur; her biri imlecin altında ve ekran okuyucuya adıyla söylenir, seçilenin adı da altlarında kendi satırında durur. Hub'da açık, kendi penceresinde kapalı durur; o pencere de Denetçi'ye yer açmak için büyür.
 
 #### Performans
 

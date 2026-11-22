@@ -51,6 +51,7 @@ static const double kSymbolSize = 14, kButtonWide = 28, kTitleWidest = 150, kTit
   NSTextField *_name, *_about;
   MVTitleLines *_lines;
   NSLayoutConstraint *_titleWide;
+  id _watchWithin;
   __weak NSToolbar *_made;
   BOOL _switchHidden;
 }
@@ -81,8 +82,6 @@ static const double kSymbolSize = 14, kButtonWide = 28, kTitleWidest = 150, kTit
 
 - (NSArray<NSToolbarItemIdentifier> *)toolbarDefaultItemIdentifiers:(NSToolbar *)toolbar {
   NSMutableArray *names = [NSMutableArray arrayWithObjects:NSToolbarSidebarTrackingSeparatorItemIdentifier, @"title", NSToolbarFlexibleSpaceItemIdentifier, nil];
-  // the system's own switch, over the sidebar where it stands, and at the bar's start where it gave way
-  if (self.sidebar) [names insertObject:NSToolbarToggleSidebarItemIdentifier atIndex:0];
   // with no device there is nothing to say, and an empty capsule is a pill of glass holding nothing
   if (_groups.count) [names addObjectsFromArray:@[@"status", NSToolbarFlexibleSpaceItemIdentifier]];
   for (NSUInteger i = 0; i < _groups.count; i++) [names addObject:[NSString stringWithFormat:@"group%lu", (unsigned long)i]];
@@ -92,7 +91,8 @@ static const double kSymbolSize = 14, kButtonWide = 28, kTitleWidest = 150, kTit
 }
 
 - (NSArray<NSToolbarItemIdentifier> *)toolbarAllowedItemIdentifiers:(NSToolbar *)toolbar {
-  return [self toolbarDefaultItemIdentifiers:toolbar];
+  // and the system's switch for a sidebar, which the hub puts at the bar's start where its sidebar gave way
+  return [[self toolbarDefaultItemIdentifiers:toolbar] arrayByAddingObject:NSToolbarToggleSidebarItemIdentifier];
 }
 
 - (NSToolbarItem *)itemNamed:(NSString *)name {
@@ -174,8 +174,37 @@ static const double kSymbolSize = 14, kButtonWide = 28, kTitleWidest = 150, kTit
   if (_lines.window && _capsule.window == _lines.window && !_capsule.isHiddenOrHasHiddenAncestor && NSWidth(_capsule.frame) > 0) {
     NSRect title = [_lines convertRect:_lines.bounds toView:nil], capsule = [_capsule convertRect:_capsule.bounds toView:nil];
     room = MAX(kTitleWidest, NSMidX(capsule) - MVCapsuleWidest / 2 - kTitleGap - NSMinX(title));
+  } else if (_lines.window && self.within.window == _lines.window) {
+    // with no capsule, up to the end of what it stands over, or its Inspector's switch where that comes first
+    NSRect title = [_lines convertRect:_lines.bounds toView:nil];
+    CGFloat end = NSMaxX([self.within convertRect:self.within.bounds toView:nil]);
+    NSView *inspector = _buttons[@"inspector"];
+    if (inspector.window && !inspector.isHiddenOrHasHiddenAncestor) end = MIN(end, NSMinX([inspector convertRect:inspector.bounds toView:nil]));
+    room = MAX(kTitleWidest, end - kTitleGap - NSMinX(title));
   }
   _titleWide.constant = MIN(room, MAX(kTitleNarrowest, needs));
+}
+
+- (void)setWithin:(nullable NSView *)within {
+  _within = within;
+  if (_watchWithin) [NSNotificationCenter.defaultCenter removeObserver:_watchWithin];
+  within.postsFrameChangedNotifications = YES;
+  __weak MVToolbar *weak = self;
+  // it narrows as the window does and as the Inspector opens beside it
+  _watchWithin = [NSNotificationCenter.defaultCenter addObserverForName:NSViewFrameDidChangeNotification
+                                                                 object:within
+                                                                  queue:NSOperationQueue.mainQueue
+                                                             usingBlock:^(__unused NSNotification *note) {
+                                                               [[weak titleLines] sayRoom];
+                                                             }];
+}
+
+- (nullable MVTitleLines *)titleLines {
+  return _lines;
+}
+
+- (void)dealloc {
+  if (_watchWithin) [NSNotificationCenter.defaultCenter removeObserver:_watchWithin];
 }
 
 /// A place has no use for the Inspector's switch. Before macOS 15 an item cannot hide, and it opens a pane that says so.

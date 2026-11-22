@@ -360,8 +360,8 @@ typedef NS_ENUM(NSInteger, MVShow) { MVShowBehind,
 - (void)setName:(NSString *)name about:(nullable NSString *)about;
 - (void)hideInspectorSwitch:(BOOL)hidden;
 @property(nonatomic, readonly) MVCapsule *capsule;
-/// The bar of a window with a sidebar, which has the system's switch for it: set before its toolbar is made.
-@property(nonatomic) BOOL sidebar;
+/// On a bar with no capsule, the view whose end ends its title's room.
+@property(nonatomic, weak, nullable) NSView *within;
 /// A control's symbol now, in its own ink.
 - (void)paint:(NSString *)name symbol:(NSString *)symbol color:(NSColor *)color;
 @end

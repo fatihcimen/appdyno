@@ -15,7 +15,6 @@
   NSArray *groups = @[device, @[@"screenshot", @"record", @"recordFlow"], _hosted ? @[@"more"] : @[@"hud", @"more"]];
   if (_look[@"pair"]) groups = [@[@[@"both"]] arrayByAddingObjectsFromArray:groups];
   _bar = [[MVToolbar alloc] initWithGroups:groups target:self action:@selector(control:)];
-  _bar.sidebar = _hosted;
   [self useToolbar];
   // it has nothing to say until there are two windows
   [_bar buttonNamed:@"both"].enabled = NO;
@@ -28,11 +27,12 @@
   if (!_toolbar) _toolbar = _bar.toolbar;
   [self holdInspector];
   if (_window.toolbar == _toolbar) return;
-  if (_room.tookBar) _room.tookBar(_root.stage ?: @"");
   _room.holder = self;
   _window.toolbar = _toolbar;
   _window.toolbarStyle = NSWindowToolbarStyleUnified;
   _window.titleVisibility = NSWindowTitleHidden;
+  // told once the bar is the window's, which the hub fits to the window's width
+  if (_room.tookBar) _room.tookBar(_root.stage ?: @"");
   NSDictionary *row = _room.rowOf ? _room.rowOf(_root.stage ?: @"") : nil;
   _line.about = row[@"about"] ?: _look[@"frame"][@"model"];
   _line.link = row[@"link"];

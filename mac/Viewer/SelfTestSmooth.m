@@ -169,7 +169,7 @@ static void checkSearch(MVHub *hub) {
   // back in the place's pass
   [table scrollRowToVisible:0];
   MVPump(0.2);
-  MVCheck(@"smooth: a row the search took away comes back with the cell made for it", before && again == before, [NSString stringWithFormat:@"%@ then %@", before.className, again == before ? @"the same" : @"another"]);
+  MVCheck(@"list: a row the search took away comes back with the cell made for it", before && again == before, [NSString stringWithFormat:@"%@ then %@", before.className, again == before ? @"the same" : @"another"]);
 }
 
 /// The hub with a device standing in its room and its Inspector open, made smaller a step at a time and then larger, as a

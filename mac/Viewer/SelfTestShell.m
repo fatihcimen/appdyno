@@ -206,6 +206,8 @@ static void checkPlaces(void) {
   [window setContentSize:NSMakeSize(1000, 700)];
   MVPump(0.2);
   MVCheck(@"hub: under 1,100 wide the Inspector gives way, and the sidebar stays", inspector.collapsed && !hub.sidebarClosed, nil);
+  BOOL switchWide = [[window.toolbar.items valueForKey:@"itemIdentifier"] containsObject:NSToolbarToggleSidebarItemIdentifier];
+  MVCheck(@"hub: wide enough for its sidebar, the bar has no switch for it", !switchWide, nil);
   // narrow, a place has the system's own way back to the sidebar on the bar, and a sidebar brought back stays
   [window setContentSize:NSMakeSize(520, 700)];
   MVPump(0.2);
@@ -386,11 +388,34 @@ static void checkBarTitle(NSString *check, NSDictionary *device, NSSize size) {
   [hub.room.window orderOut:nil];
 }
 
+/// A device shut down has no capsule over it, and its long name has the room to the bar's end all the same.
+static void checkBareTitle(void) {
+  MVHub *hub = [[MVHub alloc] initWithShow:MVShowBehind poses:YES];
+  NSString *name = @"Pixel 9 Pro XL of the example lane, made for a long title";
+  [hub show:@{@"devices": @[@{@"id": @"emulator-5554", @"serial": @"emulator-5554", @"name": name, @"kind": @"emulator", @"state": @"stopped", @"platform": @"android", @"model": @"Pixel 9 Pro XL", @"detail": name}],
+              @"kinds": @[@{@"kind": @"emulator"}]}];
+  MVTapEmits(^(__unused NSDictionary *message){});
+  [hub poke:@{@"id": @"emulator-5554"}];
+  [hub.room.window setContentSize:NSMakeSize(1600, 1000)];
+  [hub.room.window layoutIfNeeded];
+  MVPump(0.3);
+  MVTapEmits(nil);
+  NSMutableArray<NSString *> *cut = [NSMutableArray array];
+  for (NSString *key in @[@"_name", @"_about"]) {
+    NSTextField *words = [[hub valueForKey:@"_bare"] valueForKey:key];
+    CGFloat needs = [words.cell cellSizeForBounds:NSMakeRect(0, 0, 10000, 100)].width;
+    if (!words.hidden && (!words.window || NSWidth(words.frame) + 1 < needs)) [cut addObject:[NSString stringWithFormat:@"%@ (%.0f of %.0f)", words.stringValue, NSWidth(words.frame), needs]];
+  }
+  MVCheck(@"bar: a device shut down, with no capsule, has the room for its long name", !cut.count, [cut componentsJoinedByString:@"|"]);
+  [hub.room.window orderOut:nil];
+}
+
 void MVCheckShell(void) {
   checkStoppedWords();
   checkOneName();
   checkBarSizes();
   checkBarTitle(@"bar: a name that comes after the bar was made is whole where the bar has the room", @{@"id": @"emulator-5554", @"serial": @"emulator-5554", @"name": @"appdyno-example-1", @"kind": @"emulator", @"state": @"running", @"platform": @"android", @"model": @"Pixel 7", @"detail": @"Pixel 7"}, NSMakeSize(1240, 820));
+  checkBareTitle();
   checkBarTitle(@"bar: a long name and system have the room the bar leaves before the capsule", @{@"id": @"emulator-5554", @"serial": @"emulator-5554", @"name": @"Pixel 9 Pro XL of the example lane, made for a long title", @"kind": @"emulator", @"state": @"running", @"platform": @"android", @"model": @"Pixel 9 Pro XL", @"detail": @"Pixel 9 Pro XL"}, NSMakeSize(1600, 1000));
   checkMotion();
   checkStateMoves();

@@ -119,7 +119,7 @@ static NSString *stateWords(NSDictionary *device) {
     _window.contentViewController = split;
     [_window setContentSize:kOpens];
     _bare = [[MVToolbar alloc] initWithGroups:@[] target:self action:@selector(barClicked:)];
-    _bare.sidebar = YES;
+    _bare.within = _room;
     MVRoomView *room = (MVRoomView *)_room;
     room.bare = _bare.toolbar;
     __weak MVHub *weak = self;
@@ -135,6 +135,7 @@ static NSString *stateWords(NSDictionary *device) {
     // AppKit's choice is the first field, a caret blinking in Search on a window that has nothing for it yet
     _window.initialFirstResponder = _list.documentView;
     MVPresent(_window, how);
+    [self standSidebarSwitch];
     [MVAppItems.shared serveHub:self];
   }
   return self;
@@ -344,6 +345,7 @@ static NSString *stateWords(NSDictionary *device) {
 
 /// Of two standing here, the one whose bar and Inspector are up is the one chosen: the parent was told of both already.
 - (void)barTakenBy:(NSString *)serial {
+  [self standSidebarSwitch];
   if (![serial isEqual:_chosen]) [self askPathOf:serial];
   for (NSDictionary *device in _devices)
     if ([(device[@"serial"] ?: device[@"id"]) isEqual:serial]) {
@@ -406,6 +408,21 @@ static NSString *stateWords(NSDictionary *device) {
   if (!_placeShown) [((MVRoomView *)_room).slot fitWindow:wide least:kInspectorFrom];
   // the sidebar gives way once as the window becomes narrow: one a person brings back from the bar stays
   if (!_sidebarGaveWay || wide >= kSidebarFrom) MVGiveWay(_sidebarItem, wide < kSidebarFrom, &_sidebarGaveWay);
+  [self standSidebarSwitch];
+}
+
+/// The system's switch for the sidebar stands at the bar's start only where the window is too narrow for the sidebar to
+/// stand by itself: over a sidebar on a wide window it laid the bar out again at each step of a resize.
+- (void)standSidebarSwitch {
+  BOOL narrow = _window.frame.size.width < kSidebarFrom;
+  NSToolbar *bare = ((MVRoomView *)_room).bare;
+  // the window is sized as it is made, before its bar is
+  if (!bare) return;
+  for (NSToolbar *bar in @[bare, _window.toolbar ?: bare]) {
+    BOOL stands = [bar.items.firstObject.itemIdentifier isEqual:NSToolbarToggleSidebarItemIdentifier];
+    if (stands && !narrow) [bar removeItemAtIndex:0];
+    if (!stands && narrow) [bar insertItemWithItemIdentifier:NSToolbarToggleSidebarItemIdentifier atIndex:0];
+  }
 }
 
 - (NSArray<NSDictionary *> *)parts {
