@@ -43,6 +43,8 @@ void MVCheckNetworkHeld(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NS
                @"bodies": @YES,
                @"entries": @[held]}];
   MVRow *row = pane.rows.firstObject;
+  // the capture's total is what ended, as the parent counts it: a held request is under way, in the list and its count
+  MVCheck(@"held: a held request is counted with the requests it stands among", [[pane valueForKey:@"_total"] integerValue] == 1, [[pane valueForKey:@"_total"] description]);
   MVCheck(@"held: its row stands still with a pause mark, and says it is held", [row.symbol isEqual:@"pause.circle.fill"] && !row.spins && [row.detail isEqual:MVWord(@"Held before it goes")], row.detail);
   MVList *list = [pane valueForKey:@"_list"];
   [sent removeAllObjects];

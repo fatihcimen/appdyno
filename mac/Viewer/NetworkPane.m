@@ -298,8 +298,13 @@ static NSString *const kBodiesKept = @"networkBodies";
                               return [e isKindOfClass:NSDictionary.class] && ![e[@"inFlight"] boolValue];
                             }]]
                          .count;
-  _total = [m[@"total"] isKindOfClass:NSNumber.class] ? [m[@"total"] unsignedIntegerValue] : ended;
-  _latest = _total > ended && ended > 0 ? ended : 0;
+  // what is under way, a held request among it, is in the list and counted with it: the parent's total is what ended
+  NSUInteger flying = [_told filteredArrayUsingPredicate:[NSPredicate predicateWithBlock:^BOOL(NSDictionary *e, __unused NSDictionary *bindings) {
+                               return [e isKindOfClass:NSDictionary.class] && [e[@"inFlight"] boolValue];
+                             }]]
+                          .count;
+  _total = ([m[@"total"] isKindOfClass:NSNumber.class] ? [m[@"total"] unsignedIntegerValue] : ended) + flying;
+  _latest = _total > ended + flying && ended > 0 ? ended + flying : 0;
   [self showTold];
   [self keepTime];
 }

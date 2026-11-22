@@ -175,7 +175,7 @@ static void checkList(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSDi
   MVLook(window, @"list");
   MVCheck(@"requests: one still under way stands with its host's, and says for how long", [titles(pane) isEqual:@"GET /x|GET /feed|POST /pay"] && [pane.rows[1].detail isEqual:MVFormat(@"In flight for %@", @[@"41.0 s"])] && pane.rows[1].spins && [pane.rows[1].symbol isEqual:@"hourglass"], [[pane.rows valueForKey:@"detail"] componentsJoinedByString:@"|"]);
   NSTextField *state = [pane valueForKey:@"_state"];
-  MVCheck(@"requests: a list that is the latest of more says how many it shows of how many, and the capture's row how many there are", [pane.note isEqual:@"Showing the latest 2 of 1,234 requests"] && [state.accessibilityLabel hasSuffix:@", 1,234 requests"], [NSString stringWithFormat:@"%@ | %@", pane.note, state.stringValue]);
+  MVCheck(@"requests: a list that is the latest of more says how many it shows of how many, and the capture's row how many there are", [pane.note isEqual:@"Showing the latest 3 of 1,235 requests"] && [state.accessibilityLabel hasSuffix:@", 1,235 requests"], [NSString stringWithFormat:@"%@ | %@", pane.note, state.stringValue]);
   MVTestTurkish(YES);
   [pane show:probing(two, @{@"total": @1234})];
   MVCheck(@"requests: and in Turkish, its thousands set apart as Turkish sets them", [pane.note isEqual:@"1.234 isteğin son 2 tanesi gösteriliyor"] && [state.accessibilityLabel hasSuffix:@", 1.234 istek"], [NSString stringWithFormat:@"%@ | %@", pane.note, state.stringValue]);
