@@ -60,5 +60,8 @@ it('says a debug build whose line is not in the log, with how to have it logged 
   } as unknown as Simctl;
   await expect(
     simDartVm(simctl, '0E3C1C4A-9B1E-4F7A-8D2C-5A6B7C8D9E0F')('dev.shop', () => Promise.resolve()),
-  ).rejects.toMatchObject({ code: 'NOT_FOUND', hint: 'launch_app restart:true starts it again' });
+  ).rejects.toMatchObject({
+    code: 'NOT_FOUND',
+    hint: 'if it is a Flutter build, launch_app restart:true starts it again',
+  });
 });

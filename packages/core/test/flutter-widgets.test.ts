@@ -37,7 +37,7 @@ describe("a Flutter app's Dart VM service", () => {
     });
     expect(noVmService('dev.shop', true)).toMatchObject({
       code: 'NOT_FOUND',
-      hint: 'launch_app restart:true starts it again',
+      hint: 'if it is a Flutter build, launch_app restart:true starts it again',
     });
   });
 

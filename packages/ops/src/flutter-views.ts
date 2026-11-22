@@ -23,27 +23,29 @@ const told = new WeakMap<Session, Set<string>>();
 export type ShownWidget = FlutterWidget & { ref?: string; rect?: Rect };
 
 /**
- * The element that shows a widget's words: the one whose words are those, else the one they are in, where only one
- * is; none where several are, as a list of like rows has.
+ * Each widget with the element that shows its words, where one widget alone has those words and one element alone shows
+ * them: first an element whose words are those, then one they are in. Words that two widgets have, as a page under
+ * another has, or a list of like rows, name no element.
  */
-function shownBy(text: string | undefined, list: ScreenElement[], taken: Set<string>) {
-  const words = text?.trim() && fold(text.trim());
-  if (!words) return undefined;
-  const of = (e: ScreenElement) => fold(e.whole ?? e.label);
-  const free = list.filter((e) => !taken.has(e.ref));
-  const same = free.filter((e) => of(e) === words);
-  const hits = same.length > 0 ? same : free.filter((e) => of(e).includes(words));
-  return hits.length === 1 ? hits[0] : undefined;
-}
-
-/** Each widget with the element that shows its words, where one does. */
 export function placedWidgets(widgets: FlutterWidget[], list: ScreenElement[]): ShownWidget[] {
+  const words = widgets.map((w) => (w.text?.trim() ? fold(w.text.trim()) : undefined));
+  const of = (e: ScreenElement) => fold(e.whole ?? e.label);
   const taken = new Set<string>();
-  return widgets.map((w) => {
-    const e = shownBy(w.text, list, taken);
-    if (!e) return w;
-    taken.add(e.ref);
-    return { ...w, ref: e.ref, rect: e.rect };
+  const shown = new Map<number, ScreenElement>();
+  for (const exact of [true, false])
+    words.forEach((w, i) => {
+      if (!w || shown.has(i) || words.indexOf(w) !== words.lastIndexOf(w)) return;
+      const hits = list.filter(
+        (e) => !taken.has(e.ref) && (exact ? of(e) === w : of(e).includes(w)),
+      );
+      const [e] = hits;
+      if (!e || hits.length > 1) return;
+      taken.add(e.ref);
+      shown.set(i, e);
+    });
+  return widgets.map((w, i) => {
+    const e = shown.get(i);
+    return e ? { ...w, ref: e.ref, rect: e.rect } : w;
   });
 }
 

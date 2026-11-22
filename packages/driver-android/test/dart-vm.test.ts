@@ -61,7 +61,7 @@ it('says a release build apart from a debug build whose line has gone, and an ap
   const debug = await device(() => 'pid=4243\n');
   await expect(debug.reach('dev.shop', () => Promise.resolve())).rejects.toMatchObject({
     code: 'NOT_FOUND',
-    hint: 'launch_app restart:true starts it again',
+    hint: 'if it is a Flutter build, launch_app restart:true starts it again',
   });
   const stopped = await device(() => 'pid=\n');
   await expect(stopped.reach('dev.shop', () => Promise.resolve())).rejects.toMatchObject({

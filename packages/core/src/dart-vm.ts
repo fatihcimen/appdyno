@@ -30,7 +30,7 @@ export function noVmService(app: string, debuggable: boolean) {
     ? new DeviceError(
         'NOT_FOUND',
         `${app}'s log names no Dart VM service: a Flutter debug or profile build logs one as it starts, and that line goes as the log fills`,
-        'launch_app restart:true starts it again',
+        'if it is a Flutter build, launch_app restart:true starts it again',
       )
     : new DeviceError(
         'UNSUPPORTED',

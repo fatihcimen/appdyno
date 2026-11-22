@@ -1,9 +1,10 @@
-import { NoViewProbe, type DartVmReach, type ViewTree } from '@appdyno/core';
+import { NoViewProbe, type DartVmReach, type ScreenElement, type ViewTree } from '@appdyno/core';
 import { DeviceError } from '@appdyno/protocol';
 import { afterEach, describe, expect, it } from 'vitest';
 import { servedVm } from '@appdyno/testing/dart-vm.js';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
 import { tree } from '@appdyno/testing/fake-screens.js';
+import { placedWidgets } from '../../src/flutter-views.js';
 import { connect } from './shared.js';
 
 const SCREEN = { x: 0, y: 0, width: 1080, height: 2424 };
@@ -45,6 +46,43 @@ async function flutterApp(failing?: DeviceError) {
   d.fixture = SECOND_PAGE;
   return { d, reached };
 }
+
+describe('the element that shows a widget', () => {
+  const element = (ref: string, label: string): ScreenElement => ({
+    ref,
+    role: 'button',
+    label,
+    name: label,
+    nameKind: 'label',
+    rect: { x: 0, y: 0, width: 10, height: 10 },
+    x: 5,
+    y: 5,
+    flags: [],
+  });
+
+  it('is named where one widget alone has its words, whose own element is not taken by a widget of fewer', () => {
+    const widgets = [
+      { type: 'Text', text: 'Pay' },
+      { type: 'Text', text: 'Pay now' },
+      { type: 'Text', text: 'Total' },
+    ];
+    const list = [element('@a', 'Pay now'), element('@b', 'Total: 12'), element('@c', 'Pay')];
+    expect(placedWidgets(widgets, list).map((w) => w.ref)).toEqual(['@c', '@a', '@b']);
+    // "Pay" is in "Pay now" alone where no element is "Pay": that one, as no other widget has those words
+    expect(placedWidgets(widgets.slice(0, 1), list.slice(0, 1))[0]?.ref).toBe('@a');
+  });
+
+  it('is none for words two widgets have, as a page under another, though the screen shows one', () => {
+    const widgets = [
+      { type: 'Text', text: 'Save' },
+      { type: 'Text', text: 'Save' },
+    ];
+    expect(placedWidgets(widgets, [element('@s', 'Save')]).map((w) => w.ref)).toEqual([
+      undefined,
+      undefined,
+    ]);
+  });
+});
 
 describe("a Flutter app's widgets in read_screen views", () => {
   it('follow its native views, each with where its code made it and the element that shows its words', async () => {
