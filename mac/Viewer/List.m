@@ -75,7 +75,7 @@ static NSString *identityOf(MVRow *row);
   /// The row last chosen, by a click, a key or a message: one chosen anew is brought into view.
   NSString *_chosenKey;
   /// Each row's cell by what it shows, made once: a search typed takes rows away and brings them back, and each made anew,
-  /// its tile drawn and its constraints solved, was a third of the median letter's pass.
+  /// its tile drawn and its constraints solved, was much of the median letter's pass.
   NSCache<NSString *, NSView *> *_cells;
 }
 
@@ -340,7 +340,11 @@ static NSDictionary *subLine(void) {
   NSString *kept = [NSString stringWithFormat:@"%@\x1e%@", identityOf(row), looksOf(row)];
   NSView *made = [_cells objectForKey:kept];
   // one still in a row of the table, as a row going stands, is that row's
-  if (made && !made.superview) return made;
+  if (made && !made.superview) {
+    // the pointer that stood on it as its row went is not on it now
+    if ([made isKindOfClass:MVRowCell.class]) [(MVRowCell *)made hover:NO];
+    return made;
+  }
   made = [self cellFor:row in:table];
   if (!_cells) {
     _cells = [NSCache new];
