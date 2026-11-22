@@ -67,6 +67,10 @@ export const ASKED = {
     `Download ${what} to this Mac, to install this app`,
     'It runs with all that this user may do',
   ],
+  resend: (method: string, url: string) => [
+    `Send ${method} ${onLine(url)} again from this Mac`,
+    'Its server acts on it again as it did the first time: an order, a payment or a message may go twice',
+  ],
   certificate: (who: string, sha256: string, valid: string) => [
     `Trust the CA certificate ${who} (SHA-256 ${sha256}, valid ${valid})`,
     'Whoever holds its key can read and change what apps that trust it send over HTTPS, until appdyno takes it back',
@@ -174,6 +178,28 @@ export async function approveLanguage(
 export async function approvePower(policy: Policy, s: Session, what: string, ahead = POWER_AHEAD) {
   if (powerAllowed(policy, s)) return;
   await askPerson(s, what, ASKED.power(what), ahead);
+}
+
+/**
+ * A captured request sent again from this Mac by a method that may change what its server holds: asked of the person
+ * each time, unless the person allowed its address ahead with `--allow-urls`; `--locked` refuses it before anyone is
+ * asked.
+ */
+export async function approveResend(
+  policy: Policy,
+  s: Session,
+  method: string,
+  url: { real: string; shown: string },
+) {
+  checkLocked(policy, 'capture_network send');
+  // the address as it goes is what a person allowed; the question shows it cleaned
+  if (policy.urls?.test(url.real)) return;
+  await askPerson(
+    s,
+    'capture_network send',
+    ASKED.resend(method, url.shown),
+    `a person sends it again from the Network pane; ${byPerson('by --allow-urls with a pattern its address matches (APPDYNO_ALLOW_URLS)')}`,
+  );
 }
 
 /**

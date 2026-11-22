@@ -62,7 +62,11 @@ void MVCheckNetworkHeld(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NS
   MVCheck(@"held: chosen, its parts are asked for once, to edit", [sent containsObject:asked], sent.description);
   MVNetworkHeldView *editor = MVFindKind(pane, MVNetworkHeldView.class);
   NSButton *go = MVFindControl(pane, @"networkRelease");
-  MVCheck(@"held: its card says its time left, and lets nothing go before its parts are read", editor && MVStands(editor, pane) && [editor.said hasPrefix:MVFormat(@"Its request is held. It goes on as it was in %@ s.", @[@"25"])] && !go.enabled, editor.said);
+  if (!editor) {
+    MVCheck(@"held: its card has the editor of a held request", NO, nil);
+    return;
+  }
+  MVCheck(@"held: its card says its time left, and lets nothing go before its parts are read", MVStands(editor, pane) && [editor.said hasPrefix:MVFormat(@"Its request is held. It goes on as it was in %@ s.", @[@"25"])] && !go.enabled, editor.said);
   [pane show:@{@"op": @"network",
                @"held": @{@"id": @12,
                           @"at": @"request",
@@ -110,4 +114,56 @@ void MVCheckNetworkHeld(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NS
                                @"how": @"held",
                                @"held": @"let go with body changed"}]}];
   MVCheck(@"held: let go, its row says a rule held it, and its card is a request's again", [pane.rows.firstObject.detail containsString:MVWord(@"Held by a rule")] && editor.hidden, pane.rows.firstObject.detail);
+  // a request sent again from this Mac: Repeat as it was, and Edit and Repeat through the card's editor
+  [pane show:@{@"op": @"network",
+               @"capturing": @"probe",
+               @"since": @1793000000000,
+               @"bodies": @YES,
+               @"entries": @[@{@"id": @20,
+                               @"method": @"POST",
+                               @"url": @"https://shop.test/v1/order",
+                               @"status": @201,
+                               @"ms": @40}]}];
+  MVPokeListRow(list, @"POST /v1/order");
+  MVPump(0.1);
+  [sent removeAllObjects];
+  [window pokeClick:@"networkRepeat"];
+  MVPump(0.1);
+  MVCheck(@"repeat: Repeat on its card asks for the request sent again as it was", [sent containsObject:@{@"op": @"control",
+                                                                                                          @"name": @"networkRepeat",
+                                                                                                          @"id": @20}],
+          sent.description);
+  [sent removeAllObjects];
+  [window pokeClick:@"networkEditRepeat"];
+  MVPump(0.1);
+  MVCheck(@"repeat: Edit and Repeat asks for its parts", [sent containsObject:@{@"op": @"control",
+                                                                                @"name": @"networkRepeatForm",
+                                                                                @"id": @20}],
+          sent.description);
+  [pane show:@{@"op": @"network",
+               @"repeat": @{@"id": @20,
+                            @"at": @"request",
+                            @"method": @"POST",
+                            @"url": @"https://shop.test/v1/order",
+                            @"headers": @[@{@"name": @"Content-Type", @"value": @"application/json"}],
+                            @"body": @"{\"n\":1}",
+                            @"size": @7,
+                            @"until": @0}}];
+  MVCheck(@"repeat: its editor opens on its parts, to send again", MVStands(editor, pane) && [editor.said isEqual:MVWord(@"Edit it, then send it again from this Mac.")], editor.said);
+  [sent removeAllObjects];
+  [window pokeClick:@"networkRepeatSend"];
+  MVPump(0.1);
+  MVCheck(@"repeat: Send Again sends what the editor holds, and the card is the request's again", sent.count == 1 && [sent[0][@"name"] isEqual:@"networkRepeat"] && [sent[0][@"body"] isEqual:@"{\"n\":1}"] && editor.hidden, sent.description);
+  [pane show:@{@"op": @"network",
+               @"capturing": @"probe",
+               @"since": @1793000000000,
+               @"bodies": @YES,
+               @"entries": @[@{@"id": @21,
+                               @"method": @"POST",
+                               @"url": @"https://shop.test/v1/order",
+                               @"status": @201,
+                               @"ms": @90,
+                               @"how": @"resent",
+                               @"again": @20}]}];
+  MVCheck(@"repeat: what came back is a row of its own, sent again from this Mac", [pane.rows.firstObject.symbol isEqual:@"arrow.clockwise.circle.fill"] && [pane.rows.firstObject.detail containsString:MVWord(@"Sent again from this Mac")], pane.rows.firstObject.detail);
 }

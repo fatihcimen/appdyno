@@ -32,5 +32,15 @@ const MVWordRow MVWordTableNetwork[] = {
     {"A held request goes only to its own host. A rule with to= sends requests elsewhere.", "Tutulan bir istek yalnızca kendi host'una gider. to= içeren bir kural istekleri başka bir yere gönderir."},
     {"Hidden values cannot be sent. Turn on Show Real Values in the More menu to edit them.", "Gizli değerler gönderilemez. Düzenlemek için Diğer menüsünde Gerçek Değerleri Göster'i açın."},
     {"That address is not a URL", "Bu adres bir URL değil"},
+    // a request sent again from this Mac, from its card, and the question a method that may change things asks
+    {"Repeat", "Yinele"},
+    {"Edit and Repeat", "Düzenle ve Yinele"},
+    {"Repeat: send it again from this Mac", "Yinele: bu Mac'ten yeniden gönder"},
+    {"Send Again", "Yeniden Gönder"},
+    {"Edit it, then send it again from this Mac.", "Düzenleyin, sonra bu Mac'ten yeniden gönderin."},
+    {"Sent again from this Mac", "Bu Mac'ten yeniden gönderildi"},
+    {"Sending it again from this Mac", "Bu Mac'ten yeniden gönderiliyor"},
+    {"Send %@ %@ again from this Mac?", "%1$@ %2$@ bu Mac'ten yeniden gönderilsin mi?"},
+    {"Its server acts on it again as it did the first time: an order, a payment or a message may go twice.", "Sunucusu onu ilk seferki gibi yeniden işler: bir sipariş, bir ödeme ya da bir mesaj iki kez gidebilir."},
 };
 const size_t MVWordCountNetwork = sizeof(MVWordTableNetwork) / sizeof(MVWordTableNetwork[0]);

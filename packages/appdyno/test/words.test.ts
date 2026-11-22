@@ -293,6 +293,7 @@ describe('the table of words', () => {
       ...quoted('hub/src/window-network.ts', sentence),
       ...quoted('hub/src/window-network-capture.ts', sentence),
       ...quoted('hub/src/window-network-hold.ts', sentence),
+      ...quoted('hub/src/window-network-repeat.ts', sentence),
       ...quoted('hub/src/window-certificate.ts', sentence),
       ...quoted('driver-apple/src/network.ts', /note: '([^']+)'/g),
       ...quoted('driver-apple/src/logs.ts', /PHONE_LOGS_NOTE =\s*"([^"]+)"/g),

@@ -15,7 +15,7 @@ export const FAILED: Record<NetworkFail, string> = {
 export const HOLD_MS = 600_000;
 
 /** Headers that speak of one hop: neither passed on nor kept. */
-const HOP =
+export const HOP =
   /^(connection|keep-alive|proxy-connection|proxy-authorization|proxy-authenticate|te|trailer|transfer-encoding|upgrade)$/i;
 
 /** Headers as they came, in their own case, without those of one hop; a name given twice once, its values joined. */

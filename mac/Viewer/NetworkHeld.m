@@ -33,7 +33,10 @@ enum { kHeldFailCount = sizeof kHeldFails / sizeof kHeldFails[0] };
   NSTextView *_headers, *_body;
   NSView *_requestRow, *_statusRow;
   NSPopUpButton *_fail;
-  MVAccentButton *_go;
+  MVAccentButton *_go, *_again;
+  NSButton *_cancel;
+  /// It edits a request to send again, not one a rule holds.
+  BOOL _repeating;
   NSDictionary *_entry, *_held;
   NSTimer *_tick;
 }
@@ -95,7 +98,9 @@ static NSView *named(NSString *label, NSView *control) {
     _fail.action = @selector(failChosen:);
     _fail.toolTip = MVWord(@"Fail it as a rule would, before the app has it");
     // what lets it go stands first, in sight however short the card is; the parts under it scroll
-    NSView *top = MVPlaceRow(_say, @[_go, _fail]);
+    _again = MVPlacePrimary(@"Send Again", @"networkRepeatSend", self, @selector(letGo:));
+    _cancel = MVPlaceButton(@"Cancel", @"networkRepeatCancel", self, @selector(cancel:));
+    NSView *top = MVPlaceRow(_say, @[_go, _fail, _again, _cancel]);
     NSStackView *fields = MVPaneStack(@[_requestRow, _statusRow, named(@"Headers, one a line", headers), named(@"Body", body)], 8);
     for (NSView *wide in @[headers, body]) [wide.widthAnchor constraintEqualToAnchor:fields.widthAnchor].active = YES;
     NSScrollView *scroll = [NSScrollView new];
@@ -134,20 +139,24 @@ static NSView *named(NSString *label, NSView *control) {
 }
 
 - (BOOL)answer {
-  return [_entry[@"holding"][@"at"] isEqual:@"answer"];
+  return !_repeating && [_entry[@"holding"][@"at"] isEqual:@"answer"];
 }
 
 - (void)showEntry:(NSDictionary *)entry {
   BOOL same = [[entry[@"id"] description] isEqual:[_entry[@"id"] description]];
   _entry = entry;
   if (!same) _held = nil;
+  // a held request is one a rule holds, whatever was open on another
+  if ([entry[@"holding"] isKindOfClass:NSDictionary.class] || !same) _repeating = NO;
+  _go.hidden = _fail.hidden = _repeating;
+  _again.hidden = _cancel.hidden = !_repeating;
   _requestRow.hidden = self.answer;
   _statusRow.hidden = !self.answer;
   // nothing to let go until its parts are read: a person's edit is always of what they were shown
-  _go.enabled = _fail.enabled = _held != nil;
+  _go.enabled = _fail.enabled = _again.enabled = _held != nil;
   if (!_held) _headers.string = _body.string = @"";
   [self tickNow];
-  if (!_tick) _tick = [NSTimer scheduledTimerWithTimeInterval:1 target:self selector:@selector(tick:) userInfo:nil repeats:YES];
+  if (!_tick && !_repeating) _tick = [NSTimer scheduledTimerWithTimeInterval:1 target:self selector:@selector(tick:) userInfo:nil repeats:YES];
 }
 
 - (void)showHeld:(NSDictionary *)held {
@@ -164,8 +173,19 @@ static NSView *named(NSString *label, NSView *control) {
   // a body that is no text, or past what a hold keeps, goes as it was: it is shown so, and not edited
   _body.editable = text || [held[@"size"] integerValue] == 0;
   if (!_body.editable) _body.string = MVFormat(@"%@, not text: it goes as it came", @[MVNetworkSize([held[@"size"] doubleValue])]);
-  _go.enabled = _fail.enabled = YES;
+  _go.enabled = _fail.enabled = _again.enabled = YES;
   [self tickNow];
+}
+
+- (void)showRepeat:(NSDictionary *)form {
+  _repeating = YES;
+  [self showEntry:_entry];
+  [self showHeld:form];
+}
+
+/// The editor closed with nothing sent: the card is the request's again.
+- (void)cancel:(id)sender {
+  if (self.onSend) self.onSend(@{});
 }
 
 /// The seconds left, said again each second while it shows; none once it has gone on.
@@ -188,16 +208,16 @@ static NSView *named(NSString *label, NSView *control) {
   NSString *at = [_entry[@"holding"][@"until"] isKindOfClass:NSString.class] ? _entry[@"holding"][@"until"] : @"";
   NSDate *until = [iso dateFromString:at] ?: [whole dateFromString:at];
   NSString *left = @(MAX(0, (NSInteger)ceil(until.timeIntervalSinceNow))).stringValue;
-  NSString *said = MVFormat(self.answer ? @"Its answer is held. It goes on as it was in %@ s." : @"Its request is held. It goes on as it was in %@ s.", @[left]);
+  NSString *said = _repeating ? MVWord(@"Edit it, then send it again from this Mac.") : MVFormat(self.answer ? @"Its answer is held. It goes on as it was in %@ s." : @"Its request is held. It goes on as it was in %@ s.", @[left]);
   if (!_held) said = [said stringByAppendingFormat:@" %@", MVWord(@"Reading what it holds")];
   if (![_say.stringValue isEqual:said]) _say.stringValue = said;
 }
 
 - (void)send:(NSDictionary *)more {
   if (!self.onSend || !_held) return;
-  NSMutableDictionary *m = [@{@"op": @"control", @"name": @"networkRelease", @"id": _held[@"id"]} mutableCopy];
+  NSMutableDictionary *m = [@{@"op": @"control", @"name": _repeating ? @"networkRepeat" : @"networkRelease", @"id": _held[@"id"]} mutableCopy];
   [m addEntriesFromDictionary:more];
-  _go.enabled = _fail.enabled = NO;
+  _go.enabled = _fail.enabled = _again.enabled = NO;
   self.onSend(m);
 }
 
@@ -205,7 +225,7 @@ static NSView *named(NSString *label, NSView *control) {
 - (void)letGo:(id)sender {
   NSMutableDictionary *form = [@{@"headers": _headers.string} mutableCopy];
   if (_body.editable) form[@"body"] = _body.string;
-  if (self.answer) form[@"status"] = _status.stringValue;
+  if (self.answer && !_repeating) form[@"status"] = _status.stringValue;
   else [form addEntriesFromDictionary:@{@"method": _method.stringValue, @"url": _url.stringValue}];
   [self send:form];
 }

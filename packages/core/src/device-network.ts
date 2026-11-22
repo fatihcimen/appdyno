@@ -47,6 +47,8 @@ export type NetworkEntry = {
   holding?: { at: 'request' | 'answer'; until: string; key: string };
   /** How a hold of it ended: let go as it was or changed, failed, at its time, or why it was not held. */
   held?: string;
+  /** It was sent again from this Mac, `how` `resent`, of the request of this id. */
+  again?: number;
 };
 
 /**
@@ -174,6 +176,8 @@ export type NetworkSource = {
    * `start` as `proxy`: its folder, its port and its CA's file.
    */
   readonly probesThroughProxy?: boolean;
+  /** The device's network is this Mac's own, as a simulator's is: its loopback is this Mac's. */
+  readonly sharesMacNetwork?: boolean;
   start(
     via: NetworkVia,
     app: string | undefined,

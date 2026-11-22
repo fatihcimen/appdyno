@@ -221,6 +221,7 @@ static NSString *const kBodiesKept = @"networkBodies";
   }
   if ([m[@"messages"] isKindOfClass:NSDictionary.class]) return [_detailView showMessages:m[@"messages"]];
   if ([m[@"held"] isKindOfClass:NSDictionary.class]) return [_detailView showHeld:m[@"held"]];
+  if ([m[@"repeat"] isKindOfClass:NSDictionary.class]) return [_detailView showRepeat:m[@"repeat"]];
   if ([m[@"curl"] isKindOfClass:NSString.class]) {
     MVCopyText(m[@"curl"], MVPlaceBoard());
     NSButton *copied = MVFindControl(_detailView, @"networkCurl");

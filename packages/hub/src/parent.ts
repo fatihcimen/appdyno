@@ -22,6 +22,7 @@ import { windowNetwork } from './window-network.js';
 import { windowSends } from './window-sends.js';
 import {
   answerWatches,
+  askInApp,
   deviceNamed,
   FOCUS_SIGNAL,
   liveMirror,
@@ -148,6 +149,7 @@ export class Parent {
       measuring: controls.measuring,
       inOrder: flow.inOrder,
       ...(this.ctx.person.clientNamed && { named: this.ctx.person.clientNamed }),
+      ask: askInApp(this.ctx),
     });
     const naming = windowNaming(this.ctx, device, () => session, flow.inOrder);
     const views = windowViews(device, () => session, sends.call, {

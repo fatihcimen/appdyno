@@ -32,6 +32,7 @@ import { ownProxyStarted, SEES_OWN } from './network-own.js';
 import { ownProxyRefusal, proxyNow, startOwnProxyCapture } from './network-own-start.js';
 import { NetworkIn, NetworkOut } from './network-schemas.js';
 import { release } from './network-hold.js';
+import { sendAgain } from './network-send.js';
 import { networkSetting, STRICT_ON } from './network-set.js';
 import { appInFront } from './apps-guard.js';
 import { checkApp, NO_APP_HINT, type Policy } from './policy.js';
@@ -64,7 +65,7 @@ const STARTED: Partial<Record<string, (app: string) => string>> = {
  * The actions that change nothing on the device, and a release, which lets go a request another call may wait on: none
  * waits for the device's turn.
  */
-const WAITS: readonly string[] = ['paths', 'read', 'check', 'release'];
+const WAITS: readonly string[] = ['paths', 'read', 'check', 'release', 'send'];
 
 const listening = (hostPort: string) =>
   new Promise<boolean>((resolve) => {
@@ -213,7 +214,7 @@ export function networkOps(ctx: ServerContext) {
       name: 'capture_network',
       title: 'Network traffic',
       description:
-        "Capture an app's network traffic, mock and throttle it. paths: what each way sees; start (via proxy: appdyno's own or proxy host:port; probe: restarts the app; bodies; strict); read (id: one request whole; contains, method, status; har: an export; save: a .har); check: waits for a request; mock (rules; add; from; unmatched); throttle; release (id, edit): a held one; stop. The whole device: set_device network. Returns requests, bounded; installs no certificate.",
+        "Capture an app's network traffic, mock and throttle it. paths: what each way sees; start (via proxy: appdyno's own or proxy host:port; probe: restarts the app; bodies; strict); read (id: one request whole; contains, method, status; har: an export; save: a .har); check: waits for a request; mock (rules; add; from; unmatched); throttle; release (id, edit): a held one; send (id, edit): again from this Mac; stop. The whole device: set_device network. Returns requests, bounded; installs no certificate.",
       input: NetworkIn,
       output: NetworkOut,
       // it stands between the app and the hosts it talks to
@@ -235,9 +236,10 @@ export function networkOps(ctx: ServerContext) {
         const cuts = path !== undefined || shape === true || diff !== undefined;
         if (cuts && (action !== 'read' || id === undefined || har))
           throw new ToolError('path, shape and diff go with read and id', 'INVALID_ARGUMENT');
-        if (edit !== undefined && action !== 'release')
-          throw new ToolError('edit goes with release', 'INVALID_ARGUMENT');
+        if (edit !== undefined && action !== 'release' && action !== 'send')
+          throw new ToolError('edit goes with release and send', 'INVALID_ARGUMENT');
         if (action === 'release') return release(s, ctx.policy, now, id, edit, clean);
+        if (action === 'send') return sendAgain(s, ctx.policy, now, { id, edit }, clean);
         if (action === 'paths') {
           const ways = await pathsOf(ctx, s);
           const t = ways.map((p) => `${p.via}: ${p.sees ?? `no: ${String(p.refused)}`}`).join('\n');

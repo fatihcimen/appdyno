@@ -316,6 +316,8 @@ NSSearchField *MVNetworkMessagesFind(id target, SEL action);
 /// A request a rule holds: its parts as the parent gives them, to edit; and what it is let go with, or failed by.
 - (void)showHeld:(NSDictionary *)held;
 @property(nonatomic, copy, nullable) void (^onHeld)(NSDictionary *control);
+/// A request's parts to edit and send again from this Mac, as the parent gives them: its editor opens on them.
+- (void)showRepeat:(NSDictionary *)form;
 /// The section that shows: headers, request, response, messages. All it holds as text; its head; and what its well shows.
 @property(nonatomic, readonly) NSInteger section;
 @property(nonatomic, readonly) NSString *text, *head, *shown;

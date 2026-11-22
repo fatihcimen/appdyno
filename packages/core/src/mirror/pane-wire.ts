@@ -47,7 +47,21 @@ export type PaneControl =
       body?: string;
       fail?: string;
     }
-  | { name: 'networkHoldFrom'; id: number; answer?: boolean };
+  | { name: 'networkHoldFrom'; id: number; answer?: boolean }
+  /**
+   * A request sent again from this Mac: its parts for the card's editor, cleaned unless a person asked for real values;
+   * and sent, as it was or with what the editor holds, each field as its text and the headers a line each.
+   */
+  | { name: 'networkRepeatForm'; id: number; real?: boolean }
+  | {
+      name: 'networkRepeat';
+      id: number;
+      real?: boolean;
+      method?: string;
+      url?: string;
+      headers?: string;
+      body?: string;
+    };
 
 /** What the Network pane is told beside a capture's requests. */
 export type NetworkToldMore = {
@@ -57,6 +71,7 @@ export type NetworkToldMore = {
   platform?: string;
   /** A socket's or a stream's messages, as `networkMessages` asked for them. */
   messages?: unknown;
-  /** A held request in its parts, as `networkHeld` asked for it. */
+  /** A held request in its parts, as `networkHeld` asked for it; and one to send again, as `networkRepeatForm` did. */
   held?: unknown;
+  repeat?: unknown;
 };

@@ -1,8 +1,16 @@
-import type { Device, ViewerControl, ViewerSaid, ViewerTold, WindowControl } from '@appdyno/core';
+import type {
+  CallScope,
+  Device,
+  ViewerControl,
+  ViewerSaid,
+  ViewerTold,
+  WindowControl,
+} from '@appdyno/core';
 import { captures, ruleId, takesRules, type Policy } from '@appdyno/ops';
 import { paneCapture } from './window-network-capture.js';
 import { heldBy, RULE_MOVED, ruleControls, type Named } from './window-network-rules.js';
 import { heldControls } from './window-network-hold.js';
+import { repeatControls } from './window-network-repeat.js';
 import { networkTools } from './window-network-tools.js';
 import type { WindowSession } from './controls.js';
 import type { windowSends } from './window-sends.js';
@@ -28,6 +36,8 @@ export function windowNetwork(
     inOrder?: <T>(work: () => Promise<T>) => Promise<T>;
     /** What a client calls itself, as a person knows it. */
     named?: Named;
+    /** How the window asks its person what an op asks them, as for a request sent again by a method that may change things. */
+    ask?: CallScope['ask'];
   },
 ) {
   const { serial } = device;
@@ -101,6 +111,15 @@ export function windowNetwork(
     networkClear: capture.clear,
     ...ruleControls(serial, change, moved),
     ...heldControls(device, policy, tell, answer, op, { refresh: capture.read, rule: change }),
+    ...repeatControls(
+      device,
+      policy,
+      tell,
+      answer,
+      (args, ask) => call('network', 'capture_network', args, undefined, ask),
+      capture.read,
+      o.ask,
+    ),
   };
 
   return {

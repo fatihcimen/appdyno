@@ -151,11 +151,13 @@ static NSString *const kBodiesKept = @"networkBodies";
     return;
   }
   if (!self.probing) return;
-  // a rule that holds what is like it: its requests, or their answers
-  BOOL answers = [name isEqual:@"networkHoldAnswers"];
-  NSMutableDictionary *m = [@{@"op": @"control", @"name": answers ? @"networkHoldFrom" : name, @"id": @(key.integerValue)} mutableCopy];
+  // a rule that holds what is like it: its requests, or their answers; and its parts for the editor, to send it again
+  BOOL answers = [name isEqual:@"networkHoldAnswers"], editing = [name isEqual:@"networkEditRepeat"];
+  NSMutableDictionary *m = [@{@"op": @"control", @"name": answers ? @"networkHoldFrom" : editing ? @"networkRepeatForm"
+                                                                                                 : name,
+                              @"id": @(key.integerValue)} mutableCopy];
   if (answers) m[@"answer"] = @YES;
-  if ([name isEqual:@"networkCurl"] && _real) m[@"real"] = @YES;
+  if (([name isEqual:@"networkCurl"] || editing) && _real) m[@"real"] = @YES;
   MVPaneSend(self, m);
 }
 

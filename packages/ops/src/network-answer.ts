@@ -43,6 +43,8 @@ const HOW: Record<string, (e: NetworkEntry) => string> = {
   lost: () => 'lost by the throttle',
   unmatched: () => 'failed: no rule took it',
   passed: () => 'host only: the app takes no certificate of the capture',
+  resent: (e) =>
+    `sent again from this Mac${e.again === undefined ? '' : `, of request ${e.again}`}`,
   held: (e) => (e.held?.startsWith('not held') ? e.held : `held, ${e.held ?? 'let go'}`),
 };
 export const howOf = (e: NetworkEntry) => (e.how ? ` [${HOW[e.how]?.(e) ?? e.how}]` : '');

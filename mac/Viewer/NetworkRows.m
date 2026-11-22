@@ -9,7 +9,7 @@
 /// What a rule or the throttle did to a request, by the op's word for it; nil where neither did anything.
 static NSString *howEnglish(NSDictionary *e) {
   NSString *how = [e[@"how"] isKindOfClass:NSString.class] ? e[@"how"] : nil;
-  return @{@"mocked": @"Mocked", @"failed": @"Failed by a rule", @"delayed": @"Delayed by a rule", @"unmatched": @"Failed: no rule took it", @"sent": @"Sent to %@", @"lost": @"Lost by the throttle", @"passed": @"Host only", @"held": @"Held by a rule"}[how ?: @""];
+  return @{@"mocked": @"Mocked", @"failed": @"Failed by a rule", @"delayed": @"Delayed by a rule", @"unmatched": @"Failed: no rule took it", @"sent": @"Sent to %@", @"lost": @"Lost by the throttle", @"passed": @"Host only", @"held": @"Held by a rule", @"resent": @"Sent again from this Mac"}[how ?: @""];
 }
 
 /// The same in a person's words.
@@ -69,6 +69,10 @@ static void mark(MVRow *row, NSDictionary *e) {
     row.spins = YES;
   } else if ([how isEqual:@"lost"]) {
     row.symbol = @"tortoise.fill";
+  } else if ([how isEqual:@"resent"]) {
+    // a request of this Mac's own, not the app's
+    row.symbol = @"arrow.clockwise.circle.fill";
+    row.tint = MVAgent();
   } else if ([how isEqual:@"passed"]) {
     // through, unread: no rule's doing, and nothing that went wrong
     row.symbol = @"lock.fill";

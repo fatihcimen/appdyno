@@ -66,7 +66,9 @@ static const double kBar = 6, kBarRound = 3, kWellRound = 9, kWellInset = 10;
 @implementation MVNetworkDetailView {
   MVInk *_mark;
   NSTextField *_code, *_reason, *_address, *_legend, *_kind, *_none;
-  MVSymbolButton *_curl, *_mock, *_wide;
+  MVSymbolButton *_curl, *_mock, *_repeat, *_editRepeat, *_wide;
+  /// The request the editor was opened on to send it again, by its id, and the form the parent gave for it.
+  NSString *_repeating;
   MVTimingBar *_bar;
   MVSegments *_sections;
   NSSearchField *_find;
@@ -93,10 +95,12 @@ static const double kBar = 6, kBarRound = 3, kWellRound = 9, kWellInset = 10;
     [_reason setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationHorizontal];
     _curl = [MVSymbolButton buttonNamed:@"networkCurl" symbol:@"doc.on.doc" size:13 label:@"Copy as cURL" target:self action:@selector(pressed:)];
     _mock = [MVSymbolButton buttonNamed:@"networkMockFrom" symbol:@"arrow.triangle.turn.up.right.diamond" size:13 label:@"Mock This Answer" target:self action:@selector(pressed:)];
+    _repeat = [MVSymbolButton buttonNamed:@"networkRepeat" symbol:@"arrow.clockwise" size:13 label:@"Repeat" target:self action:@selector(pressed:)];
+    _editRepeat = [MVSymbolButton buttonNamed:@"networkEditRepeat" symbol:@"square.and.pencil" size:13 label:@"Edit and Repeat" target:self action:@selector(pressed:)];
     _wide = [MVSymbolButton buttonNamed:@"networkFull" symbol:@"arrow.up.left.and.arrow.down.right" size:12 label:@"Open Full" target:self action:@selector(pressed:)];
     [_mark.widthAnchor constraintEqualToConstant:16].active = YES;
     [_code setContentHuggingPriority:NSLayoutPriorityRequired forOrientation:NSLayoutConstraintOrientationHorizontal];
-    NSStackView *head = [NSStackView stackViewWithViews:@[_mark, _code, _reason, _curl, _mock, _wide]];
+    NSStackView *head = [NSStackView stackViewWithViews:@[_mark, _code, _reason, _curl, _mock, _repeat, _editRepeat, _wide]];
     head.spacing = 6;
     _address = MVContentText(@"", MVStyleSub);
     _address.maximumNumberOfLines = 2;
@@ -214,10 +218,12 @@ static const double kBar = 6, kBarRound = 3, kWellRound = 9, kWellInset = 10;
 
 - (void)setLive:(BOOL)live {
   _live = live;
-  _curl.enabled = _mock.enabled = live;
+  _curl.enabled = _mock.enabled = _repeat.enabled = _editRepeat.enabled = live;
   NSString *ended = MVWord(@"The capture has ended. Its requests can still be searched; copying, mocking and saving need a capture that runs.");
   _curl.toolTip = live ? MVWord(_real ? @"Copy as cURL with Real Values" : @"Copy as cURL") : ended;
   _mock.toolTip = live ? MVWord(@"Mock This Answer") : ended;
+  _repeat.toolTip = live ? MVWord(@"Repeat: send it again from this Mac") : ended;
+  _editRepeat.toolTip = live ? MVWord(@"Edit and Repeat") : ended;
   _curl.accessibilityLabel = _curl.toolTip;
 }
 
@@ -288,6 +294,7 @@ static const double kBar = 6, kBarRound = 3, kWellRound = 9, kWellInset = 10;
   // an answer to make a rule of, or a request to make again, is not what a socket or a host passed unread has
   _mock.hidden = [_entry[@"kind"] isKindOfClass:NSString.class] || [_entry[@"how"] isEqual:@"passed"];
   _curl.hidden = [_entry[@"how"] isEqual:@"passed"];
+  _repeat.hidden = _editRepeat.hidden = _mock.hidden || [_entry[@"inFlight"] boolValue];
   _reason.toolTip = _reason.stringValue;
   NSMutableAttributedString *address = [[NSMutableAttributedString alloc] initWithString:[[(_entry[@"method"] ?: @"GET") description].uppercaseString stringByAppendingString:@"  "] attributes:@{NSFontAttributeName: [NSFont systemFontOfSize:10 weight:NSFontWeightSemibold], NSForegroundColorAttributeName: MVQuietColor()}];
   [address appendAttributedString:[[NSAttributedString alloc] initWithString:[_entry[@"url"] description] ?: @"" attributes:@{NSFontAttributeName: [NSFont monospacedSystemFontOfSize:11 weight:NSFontWeightRegular], NSForegroundColorAttributeName: MVInkColor()}]];
@@ -313,9 +320,26 @@ static const double kBar = 6, kBarRound = 3, kWellRound = 9, kWellInset = 10;
   [_held showHeld:held];
 }
 
+/// A request's parts to edit and send again, where they are the request's shown: the editor opens on them.
+- (void)showRepeat:(NSDictionary *)form {
+  if (![[form[@"id"] description] isEqual:[_entry[@"id"] description]]) return;
+  _repeating = [form[@"id"] description];
+  [self fill];
+  [_held showRepeat:form];
+}
+
+/// The editor sent what it held, or was cancelled: a request opened to send again goes back to its card.
+- (void)closeRepeat:(NSDictionary *)control {
+  if (!_repeating) return;
+  _repeating = nil;
+  [self fill];
+}
+
 /// A request a rule holds has its editor in place of its sections and its well, and none other has it.
 - (BOOL)fillHeld {
-  BOOL holding = [_entry[@"holding"] isKindOfClass:NSDictionary.class];
+  // the editor opened to send it again stays while that request is shown, and closes as another is
+  if (![_repeating isEqual:[_entry[@"id"] description]]) _repeating = nil;
+  BOOL holding = [_entry[@"holding"] isKindOfClass:NSDictionary.class] || _repeating;
   if (holding && !_held) {
     _held = [MVNetworkHeldView new];
     // it takes the room the well had, and gives it up as the card shrinks
@@ -325,7 +349,8 @@ static const double kBar = 6, kBarRound = 3, kWellRound = 9, kWellInset = 10;
     [_held.widthAnchor constraintEqualToAnchor:_rows.widthAnchor].active = YES;
     __weak MVNetworkDetailView *weak = self;
     _held.onSend = ^(NSDictionary *control) {
-      if (weak.onHeld) weak.onHeld(control);
+      [weak closeRepeat:control];
+      if (weak.onHeld && control.count) weak.onHeld(control);
     };
   }
   _held.hidden = !holding;

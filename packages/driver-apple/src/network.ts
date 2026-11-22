@@ -41,6 +41,7 @@ export async function macProxy(): Promise<string> {
  * this tool makes of it while the capture runs. A Flutter debug build's own profile of its requests beside.
  */
 export class SimulatorNetwork implements NetworkSource {
+  readonly sharesMacNetwork = true;
   private readonly dart: DartHttp;
 
   constructor(

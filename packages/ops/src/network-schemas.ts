@@ -3,7 +3,17 @@ import { VIA } from './network-capture.js';
 import { MAX_RULES } from './network-rules.js';
 
 const MAX_ENTRIES = 200;
-const ACTIONS = ['paths', 'start', 'read', 'stop', 'mock', 'throttle', 'check', 'release'] as const;
+const ACTIONS = [
+  'paths',
+  'start',
+  'read',
+  'stop',
+  'mock',
+  'throttle',
+  'check',
+  'release',
+  'send',
+] as const;
 
 export const NetworkIn = z
   .object({
@@ -77,6 +87,7 @@ const Entry = z.object({
     .object({ at: z.enum(['request', 'answer']), until: z.string(), key: z.string() })
     .optional(),
   held: z.string().optional(),
+  again: z.number().int().optional(),
   messages: z
     .object({ in: z.number().int(), out: z.number().int(), lastAt: z.string().optional() })
     .optional(),

@@ -189,6 +189,6 @@ describe('a request a rule holds, let go by its id', () => {
     );
     expect(
       (await refusal(call('capture_network', { action: 'read', edit: ['method=GET'] }))).message,
-    ).toBe('edit goes with release');
+    ).toBe('edit goes with release and send');
   });
 });

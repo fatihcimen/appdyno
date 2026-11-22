@@ -59,7 +59,11 @@ export class Folder {
   private kept = 0;
   private details = 0;
 
-  constructor(readonly dir: string) {}
+  /** `by` names what it keeps, as `<by>-<n>`: the process's id, unless two writers in one process share the folder. */
+  constructor(
+    readonly dir: string,
+    private readonly by = String(process.pid),
+  ) {}
 
   /** What it is told now; nothing once its control file is gone. A file half written: what held before holds. */
   control(): NetworkControl | undefined {
@@ -139,7 +143,7 @@ export class Folder {
     };
     body('request', request, request.body);
     body('response', response, response.body && opened(response.body, response.encoding));
-    const name = `${process.pid}-${++this.details}`;
+    const name = `${this.by}-${++this.details}`;
     try {
       writeFileSync(join(this.dir, 'bodies', `${name}.json`), JSON.stringify(detail), {
         mode: 0o600,
