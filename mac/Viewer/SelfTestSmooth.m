@@ -165,6 +165,10 @@ static void checkSearch(MVHub *hub) {
     MVPump(0.2);
     again = [table viewAtColumn:0 row:(NSInteger)back makeIfNecessary:NO];
   }
+  // the list at its top again, as the search found it: a place chosen after, the list scrolled to its end, scrolled it
+  // back in the place's pass
+  [table scrollRowToVisible:0];
+  MVPump(0.2);
   MVCheck(@"smooth: a row the search took away comes back with the cell made for it", before && again == before, [NSString stringWithFormat:@"%@ then %@", before.className, again == before ? @"the same" : @"another"]);
 }
 

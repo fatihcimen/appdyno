@@ -31,10 +31,11 @@ void MVCheckStill(void) {
   MVPump(0.2);
   CVPixelBufferRef picture = NULL;
   CVPixelBufferCreate(NULL, 108, 240, kCVPixelFormatType_32BGRA, (__bridge CFDictionaryRef) @{(id)kCVPixelBufferIOSurfacePropertiesKey: @{}}, &picture);
-  // the source has gone as a missing file's does: what comes from none is the stage's now
-  id none = nil;
-  [first source:none size:CGSizeMake(108, 240) codec:@"h264"];
-  [first source:none image:picture];
+  // the missing file's source has gone: one that never starts stands in its place, and its picture is the stage's
+  MVSourcePixels *standing = [[MVSourcePixels alloc] initWithOptions:@{} sink:first];
+  [first setValue:standing forKey:@"_source"];
+  [first source:standing size:CGSizeMake(108, 240) codec:@"h264"];
+  [first source:standing image:picture];
   CVBufferRelease(picture);
   MVPump(0.2);
   [first handle:@"quit" message:@{}];
