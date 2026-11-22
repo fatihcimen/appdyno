@@ -3,8 +3,10 @@
 #import "SelfTest.h"
 #import "ViewsPane.h"
 
-/// A frame of a 60 Hz display; and how long the views are turned for, to count what is drawn.
-static const double kFrameMs = 1000.0 / 60, kTurnSeconds = 2;
+/// A frame of a 60 Hz display; how long the views are turned for, to count what is drawn; and the longest 2,000 views may
+/// take to stand up, as a pane's first show may: 87 to 99 ms on an M1 Pro, where each view's frame read again for each one
+/// drawn before it took 464 to 490.
+static const double kFrameMs = 1000.0 / 60, kTurnSeconds = 2, kStandMs = 250;
 static const int kTurns = 90;
 
 static NSRect rectOf(NSDictionary *view) {
@@ -112,7 +114,11 @@ static NSArray<NSValue *> *positions(SCNNode *stack) {
 /// A turn moves the stack the planes stand in and none of them, and the edges of all are one geometry, drawn at once.
 static void checkTurn(MVViewsScene *scene) {
   NSArray *views = MVViewsMany(2000);
-  [scene showViews:views picture:MVViewsPainted(views, CGSizeMake(402, 874))];
+  NSImage *picture = MVViewsPainted(views, CGSizeMake(402, 874));
+  double stood = MVNowMs();
+  [scene showViews:views picture:picture];
+  stood = MVNowMs() - stood;
+  MVJudgeTime(@"views: 2,000 views stand up within a quarter of a second", stood <= kStandMs, [NSString stringWithFormat:@"%.0f ms", stood]);
   scene.spread = 1;
   SCNNode *stack = [scene valueForKey:@"_stack"];
   NSArray<NSValue *> *before = positions(stack);

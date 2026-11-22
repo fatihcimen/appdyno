@@ -146,18 +146,24 @@ static SCNMaterial *flat(id contents) {
   _clicked = NSMakePoint(-1e6, -1e6);
   _deepest = 0;
   NSIndexSet *shown = MVViewsShown(_views);
-  NSMutableArray<NSNumber *> *before = [NSMutableArray array];
-  // a view stands over its parent and over every view drawn before it that it covers any of
+  // a view stands over its parent and over every view drawn before it that it covers any of: each one's frame and layer
+  // are read once, where reading them from the views again for each pair held the main thread half a second for 2,000
+  __block NSUInteger before = 0;
+  NSRect *frames = calloc(MAX(1, shown.count), sizeof(NSRect));
+  NSInteger *layers = calloc(MAX(1, shown.count), sizeof(NSInteger));
   [shown enumerateIndexesUsingBlock:^(NSUInteger at, __unused BOOL *stop) {
     NSRect r = rectOf(self->_views[at]);
     NSNumber *parent = self->_views[at][@"parent"];
     NSInteger layer = parent ? self->_layers[parent].integerValue + 1 : 0;
-    for (NSNumber *under in before)
-      if (NSIntersectsRect(r, rectOf(self->_views[under.unsignedIntegerValue]))) layer = MAX(layer, self->_layers[under].integerValue + 1);
+    for (NSUInteger i = 0; i < before; i++)
+      if (layers[i] >= layer && NSIntersectsRect(r, frames[i])) layer = layers[i] + 1;
+    frames[before] = r;
+    layers[before++] = layer;
     self->_layers[@(at)] = @(layer);
     self->_deepest = MAX(self->_deepest, layer);
-    [before addObject:@(at)];
   }];
+  free(frames);
+  free(layers);
   CGSize screen = self.screen;
   CGFloat k = self.unit;
   CGImageRef image = [picture CGImageForProposedRect:NULL context:nil hints:nil];
