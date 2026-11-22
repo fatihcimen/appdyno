@@ -6,6 +6,17 @@ const CALL_MS = 5_000;
 /** What the service answers for a method it does not have: a profile build's widget inspector, for one. */
 const METHOD_NOT_FOUND = -32601;
 
+/** A call that got no answer it could read: none in time, no connection, or a body that is not JSON. */
+const unreached = (method: string) => (e: unknown) => {
+  const late = e instanceof Error && e.name === 'TimeoutError';
+  throw new DeviceError(
+    late ? 'TIMEOUT' : 'AGENT_UNAVAILABLE',
+    late
+      ? `the Dart VM service did not answer ${method} in ${String(CALL_MS / 1000)} s: an isolate paused in a debugger answers nothing`
+      : `the Dart VM service gave no answer to ${method}: ${e instanceof Error ? e.message : String(e)}`,
+  );
+};
+
 /**
  * The line a Flutter debug or profile build logs as its Dart VM service starts, in Android's log and a simulator's alike:
  * its port on the device's loopback and the code its address holds, which the service asks of every client. A release
@@ -61,18 +72,11 @@ export class DartVm {
       headers: { connection: 'close' },
       redirect: 'manual',
       signal: AbortSignal.timeout(CALL_MS),
-    }).catch((e: unknown) => {
-      const late = e instanceof Error && e.name === 'TimeoutError';
-      throw new DeviceError(
-        late ? 'TIMEOUT' : 'AGENT_UNAVAILABLE',
-        late
-          ? `the Dart VM service did not answer ${method} in ${String(CALL_MS / 1000)} s: an isolate paused in a debugger answers nothing`
-          : `the Dart VM service could not be reached: ${e instanceof Error ? e.message : String(e)}`,
-      );
-    });
+    }).catch(unreached(method));
     if (!res.ok)
       throw new DeviceError('INTERNAL', `the Dart VM service answered ${method} ${res.status}`);
-    const said = (await res.json()) as {
+    // the body comes within the same time, and is the service's to make JSON
+    const said = (await res.json().catch(unreached(method))) as {
       result?: Record<string, unknown>;
       error?: { code?: number; message?: string };
     };

@@ -30,7 +30,9 @@ type Node = {
   children?: Node[];
 };
 
-const pathOf = (file: string) => decodeURIComponent(new URL(file).pathname);
+/** A creation location's file as a path: a `file:` URI's, else as it is given. */
+const pathOf = (file: string) =>
+  URL.canParse(file) ? decodeURIComponent(new URL(file).pathname) : file;
 
 /** The package a file is in: the folder above its `lib/`, else its own. */
 function packageOf(file: string) {

@@ -1,4 +1,10 @@
-import { NoViewProbe, type DartVmReach, type ScreenElement, type ViewTree } from '@appdyno/core';
+import {
+  NoViewProbe,
+  widgetsOf,
+  type DartVmReach,
+  type ScreenElement,
+  type ViewTree,
+} from '@appdyno/core';
 import { DeviceError } from '@appdyno/protocol';
 import { afterEach, describe, expect, it } from 'vitest';
 import { servedVm } from '@appdyno/testing/dart-vm.js';
@@ -134,6 +140,37 @@ describe("a Flutter app's widgets in read_screen views", () => {
     expect(first).toHaveLength(3);
     expect(first[2]).toBe(`Flutter widgets not read: ${release.message}`);
     expect((await call('read_screen', { views: true })).text.split('\n')).toHaveLength(2);
+  });
+
+  it('leave the native views standing where the service answers what is not JSON, or no file a URL', async () => {
+    const served = await servedVm();
+    const garbled: DartVmReach = (_app, f) =>
+      f({
+        about: () => served.vm.about(),
+        call: (method: string, params?: Record<string, string>) =>
+          method === 'ext.flutter.inspector.getRootWidgetTree'
+            ? Promise.reject(new SyntaxError('Unexpected token < in JSON'))
+            : served.vm.call(method, params),
+      } as unknown as Parameters<Parameters<DartVmReach>[1]>[0]);
+    const { d } = await flutterApp();
+    Object.assign(d.web, { dartVm: garbled });
+    const { call } = await connect(d);
+    const lines = (await call('read_screen', { views: true })).text.split('\n');
+    expect(lines).toEqual([
+      'framework: Flutter',
+      'com.android.internal.policy.DecorView > io.flutter.embedding.android.FlutterView > io.flutter.embedding.android.FlutterSurfaceView 0,0 1080x2424',
+      'Flutter widgets not read: Unexpected token < in JSON',
+    ]);
+    await served.close();
+    // a creation location that is a bare path is said as it is
+    const tree = {
+      createdByLocalProject: true,
+      widgetRuntimeType: 'Shop',
+      creationLocation: { file: '/Users/dev/shop/lib/main.dart', line: 3 },
+    };
+    expect(widgetsOf(tree, ['/Users/dev/shop']).widgets).toEqual([
+      { type: 'Shop', source: 'main.dart:3' },
+    ]);
   });
 
   it("are read with no view probe in a simulator's Flutter app, which the probe's refusal says", async () => {

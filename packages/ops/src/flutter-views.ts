@@ -110,12 +110,14 @@ export async function flutterViews(
       widgets: shown.map((w) => (w.text === undefined ? w : { ...w, text: clean(w.text) })),
     };
   } catch (e) {
-    if (!(e instanceof DeviceError)) throw e;
+    // what the app's service gave cannot take the native views down with it
+    const why = e instanceof Error ? e.message : String(e);
+    const hint = e instanceof DeviceError && e.hint ? `; ${e.hint}` : '';
     const said = told.get(s) ?? new Set<string>();
     told.set(s, said);
-    const key = `${app} ${e.message}`;
+    const key = `${app} ${why}`;
     if (said.has(key)) return { lines: [] };
     said.add(key);
-    return { lines: [`Flutter widgets not read: ${e.message}${e.hint ? `; ${e.hint}` : ''}`] };
+    return { lines: [`Flutter widgets not read: ${why}${hint}`] };
   }
 }
