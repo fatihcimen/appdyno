@@ -546,7 +546,8 @@ describe.skipIf(!udid)('the network probe on a simulator', () => {
       text: `http://${a.at}/slow`,
       replace: true,
     });
-    await ok('tap_screen', { selector: { id: 'fetch' } });
+    // with no settle, which would wait for the request the tap began
+    await ok('tap_screen', { selector: { id: 'fetch' }, read: 'none' });
     const began = Date.now();
     const waited = await ok('capture_network', {
       action: 'check',
@@ -650,7 +651,7 @@ describe.skipIf(!udid)('the network probe on a simulator', () => {
     await ok('capture_network', { action: 'stop' });
   }, 180_000);
 
-  it('says what the app made that it cannot see, a web view and a background session, and lists its WebSocket task', async () => {
+  it('says what the app made that it cannot see, a background session, and lists its WebSocket task', async () => {
     /** The fixture's Others pressed: what its WebSocket task was sent, or how it failed. */
     const others = async () => {
       await ok('open_link', { url: 'appdyno-fixture://open/network' });
@@ -677,8 +678,9 @@ describe.skipIf(!udid)('the network probe on a simulator', () => {
     const read = await ok('capture_network', { action: 'read' });
     out(`UNSEEN with the probe: ${said}`);
     out(`UNSEEN ${read.text.replaceAll('\n', ' | ')}`);
-    expect(read.text).toMatch(/\nnot seen here: 1 web view, 1 background session$/);
-    expect(read.data.unseen).toEqual({ webview: 1, background: 1 });
+    // its web view goes through appdyno's proxy beside the probe, and is no longer unseen
+    expect(read.text).toMatch(/\nnot seen here: 1 background session$/);
+    expect(read.data.unseen).toEqual({ background: 1 });
     // the socket opens as it does with no probe, and is listed open with the message it was sent
     expect(said).toBe('socket said hello');
     expect(read.text).toMatch(/GET ws:\/\/127\.0\.0\.1:\d+\/ws open \d+ m?s, 1 in, 0 out/);
