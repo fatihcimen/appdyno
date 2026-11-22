@@ -18,7 +18,7 @@ import { checkApp } from '../policy.js';
 import type { Session } from '../session.js';
 import { deviceInfo, hostAlone, quietFor } from './keep-run.js';
 
-/** The least time a go measured again may begin in, whatever a context waits for a host. */
+/** The least time a go measured again may begin in, and the most a client's call is held for one. */
 const ONE_MINUTE = 60_000;
 
 /** What an undecided run says where measuring again would not decide it. */
@@ -51,8 +51,12 @@ export async function judgedAgain<T>(
         baseline,
         rules,
         ...(o.times !== undefined && { times: o.times }),
-        // a client that waits a minute for a host is not held 10 for a quiet one, nor a run that waits none given none
-        withinMs: Math.min(REMEASURE.withinMs, Math.max(ctx.waitsMs, ONE_MINUTE)),
+        // a client's call is held a minute for a quiet one, as its wait for a host goes on over calls; a command line
+        // as long as it waits for a host, 10 at most, and a run that waits none given none
+        withinMs: Math.min(
+          REMEASURE.withinMs,
+          Math.max(ctx.options.waitMs ?? ctx.options.defaultWaitMs ?? 0, ONE_MINUTE),
+        ),
         measure: async (leftMs) => {
           const end = Date.now() + leftMs;
           if (!(await quietFor(ctx, s, marks, leftMs))) return undefined;

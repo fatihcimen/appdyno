@@ -5,7 +5,7 @@ import { dirname, join } from 'node:path';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { inCall, must, poolFile, waitersFor, type DeviceProvider } from '@appdyno/core';
 import { calledOn } from '../../src/claims.js';
-import { CALL_MS } from '../../src/context-options.js';
+import { CALL_MS, WAIT_MS } from '../../src/context-options.js';
 import { STANDS_MS } from '../../src/pool.js';
 import { DEFAULT_POLICY, holder, ServerContext, type Policy } from '../../src/index.js';
 import { checkedOps, opCaller } from '@appdyno/testing/calls.js';
@@ -324,6 +324,33 @@ describe('a device named by its serial', () => {
       expect(second.data).toMatchObject({ serial: 'emulator-5560' });
       expect(second.data.queuedMs).toBeGreaterThanOrEqual(45_000);
       expect(waitersFor('pool:android')).toEqual([]);
+    }),
+  );
+
+  it(
+    "waits two minutes over a client's calls where no wait is given, each call answered within its time",
+    fakeTimed(async () => {
+      const a = server();
+      await a.ctx.lease('pool:android');
+      await a.ctx.lease('pool:android');
+      const ctx = new ServerContext(DEFAULT_POLICY, [provider], {
+        claims: { share: false },
+        tool: 'appdyno mcp',
+      });
+      contexts.push(ctx);
+      const call = opCaller(checkedOps(ctx));
+      const from = Date.now();
+      const said: string[] = [];
+      for (let i = 0; i < 3; i++)
+        said.push((await asClient(() => call('use_device', { device: 'pool:android' }))).text);
+      expect(WAIT_MS).toBe(120_000);
+      expect(said[0]).toContain('still waiting after 45 s, its place standing 30 s');
+      expect(said[1]).toContain('still waiting after 90 s, its place standing 30 s');
+      expect(said[2]).toMatch(
+        /^DEVICE_CLAIMED: queued: 1st of 1 for pool:android; held: pool-a .*\nhint: ask again, or name a device$/,
+      );
+      expect(Date.now() - from).toBeGreaterThanOrEqual(WAIT_MS);
+      expect(Date.now() - from).toBeLessThan(WAIT_MS + CALL_MS);
     }),
   );
 

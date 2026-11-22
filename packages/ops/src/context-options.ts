@@ -1,5 +1,8 @@
-/** How long a wait for a pool device or the host lasts where none is given: a client's call has a short limit. */
-export const WAIT_MS = 60_000;
+/**
+ * How long a wait for a pool device or the host lasts where none is given: over calls, as each call answers within
+ * `CALL_MS` and the same call made again waits on.
+ */
+export const WAIT_MS = 120_000;
 
 /** The same for a person's command line and a program's own, which no client cuts short. */
 export const OWN_WAIT_MS = 300_000;
