@@ -5,6 +5,7 @@ import { toMaestro, FlowError, namesOf, type Recording } from '@appdyno/flows';
 import type { ErrorCode } from '@appdyno/protocol';
 import { z } from 'zod';
 import type { ServerContext } from '../context.js';
+import { redact } from '../policy.js';
 import { FlowOut } from './schemas.js';
 import { Remeasure } from '../perf/schemas.js';
 import { Scenario } from '../perf/shared.js';
@@ -19,6 +20,7 @@ import {
   loadRecording,
   notesOf,
   readFlow,
+  refuseHeldSecret,
   saveRecording,
   startRecording,
   stepsOf,
@@ -216,12 +218,16 @@ export function flowOps(ctx: ServerContext, runner: FlowRunner) {
           if (to !== undefined && !/\.ya?ml$/.test(to))
             throw new ToolError(`to is a .yaml file: ${to}`, 'INVALID_ARGUMENT');
           try {
-            const yaml = toMaestro(readFlow(need(), ctx.policy));
+            const flow = readFlow(need(), ctx.policy);
+            // before a line of YAML is made: neither an answer nor the file `to` may hold one
+            refuseHeldSecret(flow, need(), ctx.policy.secrets);
+            const yaml = toMaestro(flow);
             if (to === undefined) return reply(yaml, { done: 'exported' });
             const written = writeInside(ctx.policy, to, yaml, overwrite);
             return reply(`${yaml}\nwritten to ${written}`, { done: 'exported', file: written });
           } catch (e) {
-            if (e instanceof FlowError) throw new ToolError(e.message, 'INVALID_ARGUMENT');
+            if (e instanceof FlowError)
+              throw new ToolError(redact(ctx.policy, e.message), 'INVALID_ARGUMENT');
             throw e;
           }
         }

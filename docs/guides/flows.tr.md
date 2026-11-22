@@ -337,6 +337,8 @@ aktarma yoktur.
 
 Araç YAML ile yanıt verir; `to` (komut satırında `--to`) onu ayrıca bir `.yaml` dosyasına yazar, sunucunun çalıştığı klasörün, durum klasöründe araçların yaptıkları için ayrılmış klasörlerin ya da `--allow-write`'ın adlandırdığı bir klasörün içine, çünkü bir istemcinin bir dosya yazmanın başka yolu olmayabilir. Başka bir yerdeki bir yol ya da bir bağlantının onların dışına çıkardığı bir yol reddedilir; `overwrite` verilmedikçe var olan bir dosya da reddedilir.
 
+Listelenmiş bir sırrı olduğu gibi tutan bir flow, yani bir adımda `type "the-password"` diye yazılmış bir `APPDYNO_SECRETS` değeri, dışa aktarılmaz: ret, adımın dosyasını, satırını ve eylemini, sırrı da değeriyle değil, bir kaydın ona verdiği adla, `SECRET_1` olarak söyler ve hiçbir şey yazılmaz. Maestro YAML'ın bir değeri gizlemenin yolu yoktur ve onun yerine konan bir maske, maskeyi yazan bir test yapardı. Onu flow'da `${SECRET_1}` olarak yazın, ilk satırları arasında `secret SECRET_1` ile: bir çalıştırma değerini `params`'tan ya da `envFile`'dan alır, YAML ise Maestro'nun `-e SECRET_1=…` ile doldurduğu `${SECRET_1}`'i tutar.
+
 ## Ölçülen ve kapıyla denetlenen bir yolculuk
 
 `appdyno test flows/login.flow --measure [--iterations 5]` ya da `iterations` ile `run_flow` `run` (kendi adınız için `scenario` ile), bir flow'u bir performans senaryosu olarak çalıştırır: ısınma olarak dışarıda bırakılan ilk çalıştırma, sonra her adım için bir süreyle ve cihazın bir anda okuduklarıyla her yineleme. Hepsi, adını dosyanın deposundaki yolundan alan bir senaryonun, `journey-flows-login`'in, saklanan tek bir çalıştırmasıdır; böylece iki klasördeki iki `smoke.flow` iki ayrı senaryo olur. Kapı her zamankidir:

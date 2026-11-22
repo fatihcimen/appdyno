@@ -337,6 +337,8 @@ import.
 
 The tool answers with the YAML, and `to` (`--to` on the command line) writes it to a `.yaml` file as well, inside the folder the server runs in, its state folder's folders for what tools make or a folder `--allow-write` names, as a client may have no other way to write a file. A path elsewhere, or one a link leads out of them, is refused, and so is a file that is there, unless `overwrite`.
 
+A flow that holds a listed secret as it is, a value of `APPDYNO_SECRETS` written in a step as `type "the-password"`, is not exported: the refusal names the step's file, line and action, and the secret as `SECRET_1`, the name a recording gives it, never its value, and nothing is written. Maestro YAML has no way to hide a value, and a mask in its place would make a test that types the mask. Write it in the flow as `${SECRET_1}`, with `secret SECRET_1` among its first lines: a run takes its value from `params` or `envFile`, and the YAML keeps `${SECRET_1}`, which Maestro fills from `-e SECRET_1=…`.
+
 ## A journey, measured and gated
 
 `appdyno test flows/login.flow --measure [--iterations 5]`, or `run_flow` `run` with `iterations` (and `scenario` for a name of your own), runs a flow as a performance scenario: a first run left out as a warm-up, then each iteration with a time and what the device reads in a moment for each step. All of it is one kept run of a scenario named by the file's path in its repository, `journey-flows-login`, so that two `smoke.flow` in two folders are two scenarios, and the gate is the usual one:

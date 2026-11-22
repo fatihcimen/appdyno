@@ -32,6 +32,21 @@ describe('a listed secret', () => {
     }
   });
 
+  it('is hidden where an answer or a refusal says back what the call gave: a selector, a link, a filter', async () => {
+    const { call } = await connect(new FakeDevice(), { policy: { secrets: [SECRET] } });
+    const answers = [
+      await call('tap_screen', { selector: { text: SECRET } }),
+      await call('check_element', { selector: { id: SECRET }, timeoutMs: 300 }),
+      await call('open_link', { url: `https://example.test/?q=${SECRET}` }),
+      await call('open_link', { url: `myapp://${SECRET}` }),
+      await call('read_logs', { contains: SECRET }),
+    ];
+    for (const { text, data } of answers) {
+      expect(text).toContain('•••');
+      expect(`${text}${JSON.stringify(data)}`).not.toContain(SECRET);
+    }
+  });
+
   it('is said of a picture and a video, which hide none, only where one is listed', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'appdyno-secrets-'));
     const said = 'listed secrets are hidden in text only: this';

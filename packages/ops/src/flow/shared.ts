@@ -261,3 +261,37 @@ export const readFlow = (file: string, policy: Policy, text?: string): Flow => {
     throw e;
   }
 };
+
+/** Every text a value holds, however deep. */
+const textsIn = (v: unknown): string[] =>
+  typeof v === 'string'
+    ? [v]
+    : v !== null && typeof v === 'object'
+      ? Object.values(v).flatMap(textsIn)
+      : [];
+
+/**
+ * Refuses a flow that holds a listed secret as it is, for what is made of it to be read and kept, as an export: the
+ * refusal names the step, and the secret by the name a recording gives it, `SECRET_1`, never its value. A mask in its
+ * place would make a test that types the mask.
+ */
+export function refuseHeldSecret(flow: Flow, file: string, secrets: string[]) {
+  const steps = [...(flow.setup ?? []), ...flow.steps, ...(flow.teardown ?? [])];
+  const parts = [
+    ...steps.map((st) => ({
+      where: `${st.file ?? file}:${st.line} (${st.action})`,
+      texts: textsIn([st.args, st.selector]),
+    })),
+    { where: `${file}: its app or tags`, texts: textsIn([flow.app, flow.tags]) },
+  ];
+  for (const { where, texts } of parts) {
+    const i = secrets.findIndex((s) => s !== '' && texts.some((t) => t.includes(s)));
+    if (i < 0) continue;
+    const name = `SECRET_${i + 1}`;
+    throw new ToolError(
+      `${where} holds a listed secret, ${name}, as it is: an export would write it in the clear`,
+      'INVALID_ARGUMENT',
+      `write it in the flow as \${${name}}, with secret ${name} among its first lines: a run takes its value from params or envFile, and the YAML keeps \${${name}} for Maestro's -e ${name}=…`,
+    );
+  }
+}

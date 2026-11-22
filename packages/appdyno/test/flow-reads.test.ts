@@ -1,4 +1,11 @@
-import { mkdirSync, mkdtempSync, realpathSync, symlinkSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  realpathSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { Client } from '@modelcontextprotocol/client';
@@ -111,5 +118,22 @@ describe('a flow over MCP, as the published server reads and exports it', () => 
     expect(code).toBe('POLICY_DENIED');
     expect(said).toContain(`${envFile} is outside the folders this server reads and writes in`);
     expect(said).not.toContain(SENTINEL);
+  });
+
+  it('refuses to export a flow that holds a listed secret: not in the text, the structured content, a file or the refusal', async () => {
+    const file = at(
+      join(project, 'login.flow'),
+      `app dev.app\nlaunch\ntype "${SECRET}" id=password\n`,
+    );
+    const to = join(project, 'login.yaml');
+    const { r, said } = await runFlow({ action: 'export', file, to });
+    expect(r.isError).toBe(true);
+    expect((r.structuredContent as { text: string }).text).toContain(
+      `${file}:3 (type) holds a listed secret, SECRET_1, as it is`,
+    );
+    expect(said).toContain('${SECRET_1}');
+    expect(said).not.toContain(SECRET);
+    expect(existsSync(to)).toBe(false);
+    expect(stderr.join('')).not.toContain(SECRET);
   });
 });

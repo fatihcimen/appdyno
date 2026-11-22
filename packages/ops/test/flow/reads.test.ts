@@ -1,4 +1,12 @@
-import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  realpathSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -105,5 +113,36 @@ describe('what a flow reads, and what an export writes', () => {
     away('inner.flow', 'tap id=go\n');
     const file = away('outer.flow', 'app dev.app\nlaunch\nrun inner.flow\n');
     expect(readFlow(file, ANYWHERE).steps.map((st) => st.action)).toEqual(['launch', 'tap']);
+  });
+
+  it('refuses to export a flow that holds a listed secret as it is, naming its step and SECRET_n, never its value', async () => {
+    const to = join(dir, 'state', 'exports', 'out.yaml');
+    const typed = kept('typed.flow', `app dev.app\nlaunch\ntype "${SECRET}" id=password\n`);
+    const e = await exported(typed, to);
+    expect(e.code).toBe('INVALID_ARGUMENT');
+    expect(e.message).toBe(
+      `${typed}:3 (type) holds a listed secret, SECRET_1, as it is: an export would write it in the clear`,
+    );
+    expect(e.hint).toContain('${SECRET_1}');
+    expect(said(e)).not.toContain(SECRET);
+    expect(existsSync(to)).toBe(false);
+    // in another file's step, and in what a step looks for
+    kept('inner.flow', `tap text="Hello ${SECRET}"\n`);
+    const runs = kept('runs.flow', 'app dev.app\nlaunch\nrun inner.flow\n');
+    const inner = await exported(runs, to);
+    expect(inner.message).toContain(`${join(dir, 'flows', 'inner.flow')}:1 (tap)`);
+    expect(said(inner)).not.toContain(SECRET);
+    // named as the refusal says, it exports as a name Maestro fills
+    const named = kept(
+      'named.flow',
+      'app dev.app\nsecret SECRET_1\nlaunch\ntype "${SECRET_1}" id=p\n',
+    );
+    const out = await callerOf(context([SECRET]))('run_flow', {
+      action: 'export',
+      file: named,
+      to,
+    });
+    expect(out.text).toContain('${SECRET_1}');
+    expect(`${out.text}${JSON.stringify(out.data)}`).not.toContain(SECRET);
   });
 });

@@ -14,7 +14,8 @@ import { reportFor } from './report.js';
 import { stepsFor, type Steps } from './steps.js';
 import { KIND_NAMES, NO_DEVICE } from './tool-kinds.js';
 import { ownReach } from './writes.js';
-import { givenUp, onlyReads, refused, type Op } from './tool.js';
+import { redact, type Policy } from './policy.js';
+import { givenUp, onlyReads, refused, ToolError, type Op } from './tool.js';
 
 const everyOp = (
   ctx: ServerContext,
@@ -68,6 +69,46 @@ const onDevice = (ctx: ServerContext, op: Op): Op =>
             : op.handler(args),
       };
 
+/** Every text a value holds, each listed secret in it hidden. */
+const hiddenIn = (policy: Policy, v: unknown): unknown =>
+  typeof v === 'string'
+    ? redact(policy, v)
+    : Array.isArray(v)
+      ? v.map((x) => hiddenIn(policy, x))
+      : v !== null && typeof v === 'object' && Object.getPrototypeOf(v) === Object.prototype
+        ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, hiddenIn(policy, x)]))
+        : v;
+
+/**
+ * What a client is answered, its refusals too, with every listed secret hidden, the one its own call gave as a
+ * selector or a link included: the tools hide what they read, and this is what none may miss. A step of a flow is
+ * answered within the run, unhidden, as its values go on to the next.
+ */
+const hiding = (ctx: ServerContext, op: Op): Op => ({
+  ...op,
+  handler: async (args) => {
+    const { policy } = ctx;
+    try {
+      const r = await op.handler(args);
+      if (policy.secrets.length === 0) return r;
+      return {
+        ...r,
+        blocks: r.blocks.map((b) =>
+          b.type === 'text' ? { ...b, text: redact(policy, b.text) } : b,
+        ),
+        data: hiddenIn(policy, r.data) as Record<string, unknown>,
+      };
+    } catch (e) {
+      if (e instanceof ToolError && policy.secrets.length > 0)
+        Object.assign(e, {
+          message: redact(policy, e.message),
+          ...(e.hint && { hint: redact(policy, e.hint) }),
+        });
+      throw e;
+    }
+  },
+});
+
 /** A line of an answer about one device, as one that was slow, names it where the session holds several. */
 const naming = (ctx: ServerContext, op: Op): Op => ({
   ...op,
@@ -92,7 +133,7 @@ function build(ctx: ServerContext) {
   ops = Object.fromEntries(
     Object.values(raw).map((op) => [
       op.name,
-      naming(ctx, onDevice(ctx, inTurn(ctx.acting, recorder.wrap(op)))),
+      hiding(ctx, naming(ctx, onDevice(ctx, inTurn(ctx.acting, recorder.wrap(op))))),
     ]),
   );
   return { ops, runner };
