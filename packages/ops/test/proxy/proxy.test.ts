@@ -6,7 +6,7 @@ import { must, probeEntries, probeUnseen, sleep, type NetworkControl } from '@ap
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { MOCK_VECTORS } from '@appdyno/testing/mock-vectors.js';
 import { ruleLine, rulesOf } from '../../src/network-rules.js';
-import { FAILED } from '../../src/proxy/exchange.js';
+import { FAILED } from '../../src/proxy/wire.js';
 import type { RunningProxy } from '../../src/proxy/server.js';
 import { NOT_TRUSTED, PINNED } from '../../src/proxy/tunnel.js';
 import {

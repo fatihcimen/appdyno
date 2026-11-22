@@ -3,7 +3,7 @@ import { VIA } from './network-capture.js';
 import { MAX_RULES } from './network-rules.js';
 
 const MAX_ENTRIES = 200;
-const ACTIONS = ['paths', 'start', 'read', 'stop', 'mock', 'throttle', 'check'] as const;
+const ACTIONS = ['paths', 'start', 'read', 'stop', 'mock', 'throttle', 'check', 'release'] as const;
 
 export const NetworkIn = z
   .object({
@@ -29,11 +29,15 @@ export const NetworkIn = z
       .max(MAX_RULES)
       .optional()
       .describe(
-        'Each "host/path* [method=] [query=] [regex=] [has=] [when=]" then "status= body= (@file) type= header=", "fail=offline|timeout|reset|dns|tls|stall|cut", "to=host" or "set=path=value|Name: value|request Name: value" (the real answer changed), and delayMs= times= off. Replaces; [] clears; none lists',
+        'Each "host/path* [method=] [query=] [regex=] [has=] [when=]" then "status= body= (@file) type= header=", "fail=offline|timeout|reset|dns|tls|stall|cut", "to=host" or "set=path=value|Name: value|request Name: value" (the real answer changed), and delayMs= times= hold off. Replaces; [] clears; none lists',
       ),
     add: z.boolean().optional(),
     rule: z.string().optional(),
     has: z.string().max(1_000).optional().describe('in its body or a message: path=value or text'),
+    edit: z
+      .array(z.string())
+      .optional()
+      .describe('method= path= body= status= fail= Name: value a.b=value'),
     timeoutMs: z.number().int().min(0).max(60_000).optional(),
     from: z.string().max(1_000).optional().describe('rules from a request id or a .har'),
     unmatched: z.enum(['pass', 'fail']).optional().describe('a request no rule takes'),
@@ -69,6 +73,10 @@ const Entry = z.object({
   timings: z.record(z.string(), z.union([z.number(), z.boolean(), z.string()])).optional(),
   /** A WebSocket or a stream of server-sent events, its messages counted each way. */
   kind: z.enum(['ws', 'sse']).optional(),
+  holding: z
+    .object({ at: z.enum(['request', 'answer']), until: z.string(), key: z.string() })
+    .optional(),
+  held: z.string().optional(),
   messages: z
     .object({ in: z.number().int(), out: z.number().int(), lastAt: z.string().optional() })
     .optional(),
@@ -137,6 +145,18 @@ export const NetworkOut = z.object({
     .optional(),
   matched: z.number().int().optional(),
   kept: z.number().int().optional(),
+  /** The requests a rule holds now: what of each is held, and the seconds left before it goes on as it was. */
+  held: z
+    .array(
+      z.object({
+        id: z.number().int(),
+        at: z.enum(['request', 'answer']),
+        method: z.string(),
+        url: z.string(),
+        left: z.number().int(),
+      }),
+    )
+    .optional(),
   /** Why a stop could not read the capture's log, apart from its note: never a list of none. */
   unread: z.string().optional(),
 });

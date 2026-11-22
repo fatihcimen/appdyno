@@ -104,6 +104,12 @@ type Line = Probed & {
   msg?: number;
   /** The request of that number is a stream of events: its answer's headers said so, before any event came. */
   stream?: number;
+  /** The request of that number is held, by its file `key` until `until`; or, with `let`, its hold ended so. */
+  hold?: number;
+  phase?: 'request' | 'answer';
+  until?: number;
+  key?: string;
+  let?: string;
   dir?: NetworkMessage['dir'];
   type?: NetworkMessage['type'];
 };
@@ -136,6 +142,8 @@ export function probeUnseen(text: string): { unseen?: Record<string, number> } {
 export function probeEntries(text: string, now = Date.now()): Probed[] {
   const out: Probed[] = [];
   let open = new Map<number, Probed>();
+  /** And those ended, by their number: a hold's last line may come after its request's, as its app gave up on it. */
+  let closed = new Map<number, Probed>();
   for (const l of text.split('\n')) {
     let e: Line;
     try {
@@ -160,10 +168,20 @@ export function probeEntries(text: string, now = Date.now()): Probed[] {
       }
       continue;
     }
+    if (e.hold !== undefined) {
+      const on = open.get(e.hold) ?? (e.let === undefined ? undefined : closed.get(e.hold));
+      if (on) heldBy(on, e);
+      continue;
+    }
     if (e.loaded !== undefined) {
       for (const left of open.values())
-        Object.assign(left, { inFlight: undefined, error: 'the app ended before it did' });
+        Object.assign(left, {
+          inFlight: undefined,
+          holding: undefined,
+          error: 'the app ended before it did',
+        });
       open = new Map();
+      closed = new Map();
     } else if (e.begin !== undefined) {
       const { begin, ...start } = e;
       const entry: Probed = {
@@ -181,9 +199,27 @@ export function probeEntries(text: string, now = Date.now()): Probed[] {
       const begun = n === undefined ? undefined : open.get(n);
       if (begun && n !== undefined) {
         open.delete(n);
-        Object.assign(begun, done, { inFlight: undefined });
+        closed.set(n, begun);
+        Object.assign(begun, done, { inFlight: undefined, holding: undefined });
       } else out.push({ ...done, id: out.length });
     }
   }
-  return out.map(({ inFlight, ...e }) => (inFlight ? { ...e, inFlight } : e));
+  return out.map(({ inFlight, holding, ...e }) => ({
+    ...e,
+    ...(inFlight && { inFlight }),
+    ...(holding && { holding }),
+  }));
+}
+
+/** A hold of a request as its line says: held now, by its file until its time, or ended, and how. */
+function heldBy(on: Probed, e: Line) {
+  if (e.let !== undefined) {
+    on.holding = undefined;
+    on.held = e.let;
+  } else if (e.key !== undefined && e.until !== undefined)
+    on.holding = {
+      at: e.phase === 'answer' ? 'answer' : 'request',
+      until: new Date(e.until).toISOString(),
+      key: e.key,
+    };
 }

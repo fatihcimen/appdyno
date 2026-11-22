@@ -6,8 +6,8 @@
 // app's process: not background sessions (their requests run in another process), not WKWebView (nor that), not
 // Network.framework (below it). A request has a line when it starts and one when it ends, by one number, so that
 // one still under way shows, and what it cannot see has a line as the app makes it. Its parts are in NetProbeParts.h,
-// what a rule changes of a real answer in NetProbeChange.h, and a WebSocket task's, which no protocol carries, in
-// NetProbeSockets.h.
+// what a rule changes of a real answer in NetProbeChange.h, a WebSocket task's, which no protocol carries, in
+// NetProbeSockets.h, what each request holds in NetProbeProtocol.h, and what a rule's hold does in NetProbeHold.h.
 #import <Foundation/Foundation.h>
 #import <objc/runtime.h>
 
@@ -15,53 +15,10 @@
 #import "NetProbeParts.h"
 #import "NetProbeSockets.h"
 
-@class AppdynoNetProtocol;
+#import "NetProbeProtocol.h"
 
-/// The one session the probe sends through, and whose task is whose request.
-@interface AppdynoNetRouter : NSObject <NSURLSessionDataDelegate>
-@property(nonatomic, strong) NSURLSession *session;
-@property(nonatomic, strong) NSMutableDictionary<NSNumber *, AppdynoNetProtocol *> *owners;
-@end
-
-static AppdynoNetRouter *router;
-
-@interface AppdynoNetProtocol : NSURLProtocol
-@property(nonatomic, strong) NSURLSessionDataTask *task;
-@property(nonatomic, strong) NSDictionary *rule;
-@property(nonatomic, copy) NSString *how;
-@property(nonatomic, strong) NSData *sent;
-@property(nonatomic, strong) NSHTTPURLResponse *answer;
-@property(nonatomic, strong) NSMutableData *kept;
-@property(nonatomic) BOOL keeps;
-@property(nonatomic) double down;
-@property(nonatomic) CFAbsoluteTime started;
-@property(nonatomic) CFAbsoluteTime due;
-@property(nonatomic) int64_t received;
-/// Its number in this process, on its first line and its last; the size of what it sends; what the session measured.
-@property(nonatomic) int number;
-@property(nonatomic) int64_t sentSize;
-@property(nonatomic, strong) NSDictionary *timings;
-@property(atomic) BOOL stopped;
-/// Its last line is written: once, whichever of its ends comes first.
-@property(nonatomic) BOOL ended;
-/// The loader's own thread and the modes its run loop was in: what it is told, it is told there.
-@property(nonatomic, strong) NSThread *loader;
-@property(nonatomic, copy) NSArray<NSRunLoopMode> *modes;
-/// What the app is still to be told, each with the time it is due.
-@property(nonatomic, strong) NSMutableArray<NSArray *> *waiting;
-/// A rule's failure once the server has answered, `stall` or `cut`; the bytes still let through before a cut.
-@property(nonatomic, copy) NSString *failing;
-@property(nonatomic) int64_t left;
-/// The end the probe gave it, in place of its task's: a stall's, or a cut's.
-@property(atomic, strong) NSError *ending;
-/// A stream of server-sent events: what has come of an event not yet whole.
-@property(nonatomic, strong) NSMutableData *events;
-/// What the rule changes of the request and its real answer; the answer's body held until it is whole, to change it;
-/// and what of the change could not be made, and why.
-@property(nonatomic, strong) NSDictionary *change;
-@property(nonatomic, strong) NSMutableData *holding;
-@property(nonatomic, copy) NSString *unset;
-@end
+// a hold works on the protocol's requests: after it
+#import "NetProbeHold.h"
 
 @implementation AppdynoNetProtocol
 
@@ -147,14 +104,16 @@ static AppdynoNetRouter *router;
   BOOL lost = [slow[@"loss"] doubleValue] > 0 && arc4random_uniform(10000) < [slow[@"loss"] doubleValue] * 100;
   // with unmatched as fail, what no rule takes goes nowhere: as with no network
   BOOL unruled = now && !self.rule && [now[@"unmatched"] isEqual:@"fail"];
-  NSString *fail = lost ? @"reset" : unruled ? @"offline"
-                                             : self.rule[@"fail"];
+  __block NSString *fail = lost ? @"reset" : unruled ? @"offline"
+                                                     : self.rule[@"fail"];
+  NSString *held = self.rule[@"hold"] ? @"held" : nil;
   // a stall or a cut is of the server's answer: the request goes to it first
   if ([fail isEqual:@"stall"] || [fail isEqual:@"cut"]) self.failing = fail;
   void (^go)(void) = ^{
     if (self.stopped) return;
     if (fail && !self.failing) {
       self.how = lost ? @"lost" : unruled ? @"unmatched"
+                              : held      ?
                                           : @"failed";
       [self finish:[NSError errorWithDomain:NSURLErrorDomain code:failCode(fail) userInfo:@{NSURLErrorFailingURLErrorKey: self.request.URL}]];
     } else if (self.rule[@"status"]) [self answerByRule];
@@ -167,8 +126,9 @@ static AppdynoNetRouter *router;
         if (to[@"scheme"]) parts.scheme = to[@"scheme"];
         inner.URL = parts.URL;
         self.how = @"sent";
-      } else if (self.rule) self.how = self.failing ? @"failed" : self.change ? @"changed"
-                                                                              : @"delayed";
+      } else if (self.rule) self.how = held ?: self.failing ? @"failed"
+                                           : self.change    ? @"changed"
+                                                            : @"delayed";
       self.task = [router.session dataTaskWithRequest:inner];
       @synchronized(router) {
         router.owners[@(self.task.taskIdentifier)] = self;
@@ -176,8 +136,18 @@ static AppdynoNetRouter *router;
       [self.task resume];
     }
   };
+  // a hold's: it goes on as it was let go, changed in `inner`, or failed as it was told
+  void (^start)(void) = ![self.rule[@"hold"][@"at"] isEqual:@"request"] ? go : ^{
+    if (self.stopped) return;
+    [self holdRequest:inner
+                 then:^(NSString *word) {
+                   if (word) fail = word;
+                   if ([word isEqual:@"stall"] || [word isEqual:@"cut"]) self.failing = word;
+                   go();
+                 }];
+  };
   // never from inside this call, which the loader has not returned from
-  dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(MAX(wait, 0) * NSEC_PER_SEC)), paced, go);
+  dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(MAX(wait, 0) * NSEC_PER_SEC)), paced, start);
 }
 
 /// The rule's own answer: its status, headers and body, the body from its file as that reads now.
@@ -204,7 +174,14 @@ static AppdynoNetRouter *router;
   if ([type rangeOfString:@"text/event-stream" options:NSAnchoredSearch | NSCaseInsensitiveSearch].location == 0) {
     self.events = [NSMutableData data];
     // a stream from its headers on, before its first event: no action waits for it to end
-    writeEntry(@{@"stream": @(self.number), @"at": @([[NSDate date] timeIntervalSince1970] * 1000)});
+    writeEntry(@{@"stream": @(self.number), @"at": @(nowMs())});
+  }
+  if (self.holdsAnswer && self.answer) {
+    // held until it has all come, where it can be held at all
+    NSString *why = self.events ? @"not held: a stream of events is not held" : response.expectedContentLength > (long long)kHeldCap ? @"not held: its body is over 4 MB"
+                                                                                                                                     : nil;
+    if (!why) return (void)(self.holding = [NSMutableData data]);
+    writeEntry(@{@"hold": @(self.number), @"at": @(nowMs()), @"let": why});
   }
   if (self.change && self.answer) {
     // values to set in its body: it is held until it is whole, where it can be changed at all
@@ -267,7 +244,8 @@ static AppdynoNetRouter *router;
   }
   // one that states no length and grows past the cap goes on as it came
   if (self.holding) {
-    self.unset = @"its body is over 4 MB";
+    if (self.holdsAnswer) writeEntry(@{@"hold": @(self.number), @"at": @(nowMs()), @"let": @"not held: its body is over 4 MB"});
+    else self.unset = @"its body is over 4 MB";
     [self releaseHeld:NO];
   }
   BOOL cut = [self.failing isEqual:@"cut"] && (self.left < 0 || (int64_t)data.length >= self.left);
@@ -380,7 +358,8 @@ static AppdynoNetRouter *router;
   }
   // one the probe ended has its end from the probe
   if (owner.ending) return;
-  // a held answer, whole now, is changed and told; one that failed on its way is not
+  // a held answer, whole now, is held for a person or changed, and told; one that failed on its way is not
+  if (owner.holding && !error && owner.holdsAnswer) return [owner holdAnswer];
   if (owner.holding && !error) [owner releaseHeld:YES];
   // one the app gave up is told nothing, and is in the log all the same
   if (owner.stopped) [owner finish:error];

@@ -2,7 +2,7 @@ import type { IncomingMessage } from 'node:http';
 import type { Socket } from 'node:net';
 import { TLSSocket } from 'node:tls';
 import { sleep, type NetworkFail } from '@appdyno/core';
-import { FAILED, heldUntil } from './exchange.js';
+import { FAILED, heldUntil } from './wire.js';
 import { DOWN, Link, UP } from './link.js';
 import type { ProxyState } from './server.js';
 import { WRONG_HOST } from './tls.js';

@@ -73,15 +73,15 @@ export const SPECS = {
   setting: { words: ['name', 'value?'], text: ['app', 'title'] },
   /**
    * A rule for the app's requests, as `capture_network` `mock` takes one: `host/path` with `*`, then what it does. With no
-   * request, `from` makes rules of a HAR file's answers and `unmatched=fail` fails what no rule takes. All of it holds
-   * until the file ends.
+   * request, `from` makes rules of a HAR file's answers and `unmatched=fail` fails what no rule takes; `hold` holds a
+   * request, `hold=answer` its answer, until it is let go or `holdMs` pass. All of it holds until the file ends.
    */
   mock: {
     words: ['request?'],
-    text: ['method', 'query', 'regex', 'type', 'body', 'fail', 'to', 'from', 'unmatched'],
-    number: ['status', 'delayMs', 'times'],
+    text: ['method', 'query', 'regex', 'type', 'body', 'fail', 'to', 'from', 'unmatched', 'hold'],
+    number: ['status', 'delayMs', 'times', 'holdMs'],
     list: ['header', 'has', 'when', 'set'],
-    bool: ['off'],
+    bool: ['off', 'hold'],
   },
   /** A press at the target, carried in a straight line to `to=`: a point `x,y`, or an element by selector words. */
   drag: { target: 'point-needed', text: ['to'], number: ['holdMs', 'durationMs'] },

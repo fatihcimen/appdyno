@@ -1,0 +1,222 @@
+// A request a rule holds, on the Network pane's card: what of it is held and the seconds left before it goes on as it
+// was, its parts to edit (the request's method and address, or the answer's status; its headers, one a line, and its
+// body), and Let Go and Fail. What is sent is what the editor holds: the parent tells what changed from what it showed.
+#import "NetworkHeld.h"
+#import "Place.h"
+#import "Window.h"
+#import "Words.h"
+
+/// The op's word for each way to fail a held request, and its name here.
+static NSString *const kHeldFails[][2] = {
+    {@"offline", @"Offline"},
+    {@"timeout", @"Timeout"},
+    {@"reset", @"Connection Lost"},
+    {@"dns", @"No Such Host"},
+    {@"tls", @"TLS Failure"},
+    {@"stall", @"Stall After Headers"},
+    {@"cut", @"Cut Off Half Way"},
+};
+enum { kHeldFailCount = sizeof kHeldFails / sizeof kHeldFails[0] };
+
+/// The editor's parts, top down, in a card however short: they scroll under what lets it go.
+@interface MVHeldPage : NSView
+@end
+
+@implementation MVHeldPage
+- (BOOL)isFlipped {
+  return YES;
+}
+@end
+
+@implementation MVNetworkHeldView {
+  NSTextField *_say, *_method, *_url, *_status;
+  NSTextView *_headers, *_body;
+  NSView *_requestRow, *_statusRow;
+  NSPopUpButton *_fail;
+  MVAccentButton *_go;
+  NSDictionary *_entry, *_held;
+  NSTimer *_tick;
+}
+
+/// A text a person edits, in the face code is read in, scrolled within `tall` points.
+static NSTextView *editable(NSString *label, CGFloat tall, NSScrollView *__strong *into) {
+  NSScrollView *scroll = [NSTextView scrollableTextView];
+  NSTextView *text = scroll.documentView;
+  text.font = [NSFont monospacedSystemFontOfSize:11 weight:NSFontWeightRegular];
+  text.richText = NO;
+  text.automaticQuoteSubstitutionEnabled = text.automaticDashSubstitutionEnabled = text.automaticTextReplacementEnabled = NO;
+  text.allowsUndo = YES;
+  text.accessibilityLabel = MVWord(label);
+  scroll.borderType = NSLineBorder;
+  scroll.autohidesScrollers = YES;
+  [scroll.heightAnchor constraintEqualToConstant:tall].active = YES;
+  *into = scroll;
+  return text;
+}
+
+/// A field under its name.
+static NSView *named(NSString *label, NSView *control) {
+  NSTextField *name = MVText(label, MVStyleSub);
+  control.accessibilityLabel = MVWord(label);
+  return MVPaneStack(@[name, control], 3);
+}
+
+- (NSTextField *)field:(NSString *)name holding:(NSString *)placeholder {
+  NSTextField *field = MVSendField(name, placeholder, placeholder, self, @selector(letGo:));
+  field.usesSingleLineMode = YES;
+  field.lineBreakMode = NSLineBreakByTruncatingMiddle;
+  field.font = [NSFont monospacedSystemFontOfSize:11 weight:NSFontWeightRegular];
+  return field;
+}
+
+- (instancetype)initWithFrame:(NSRect)frame {
+  if ((self = [super initWithFrame:frame])) {
+    _say = MVWrappedText(@"", MVStyleCallout);
+    MVHoldContent(_say);
+    _method = [self field:@"networkHeldMethod" holding:@"GET"];
+    [_method.widthAnchor constraintEqualToConstant:72].active = YES;
+    _url = [self field:@"networkHeldUrl" holding:@"https://"];
+    _status = [self field:@"networkHeldStatus" holding:@"200"];
+    [_status.widthAnchor constraintEqualToConstant:72].active = YES;
+    _requestRow = [NSStackView stackViewWithViews:@[named(@"Method", MVFieldPlate(_method, nil)), named(@"Address", MVFieldPlate(_url, nil))]];
+    _statusRow = named(@"Status", MVFieldPlate(_status, nil));
+    NSScrollView *headers, *body;
+    _headers = editable(@"Headers", 52, &headers);
+    _headers.identifier = @"networkHeldHeaders";
+    _body = editable(@"Body", 64, &body);
+    _body.identifier = @"networkHeldBody";
+    _go = MVPlacePrimary(@"Let Go", @"networkRelease", self, @selector(letGo:));
+    _fail = [NSPopUpButton new];
+    _fail.pullsDown = YES;
+    _fail.identifier = @"networkHeldFail";
+    [_fail addItemWithTitle:MVWord(@"Fail")];
+    for (NSInteger i = 0; i < kHeldFailCount; i++) [_fail addItemWithTitle:MVWord(kHeldFails[i][1])];
+    _fail.target = self;
+    _fail.action = @selector(failChosen:);
+    _fail.toolTip = MVWord(@"Fail it as a rule would, before the app has it");
+    // what lets it go stands first, in sight however short the card is; the parts under it scroll
+    NSView *top = MVPlaceRow(_say, @[_go, _fail]);
+    NSStackView *fields = MVPaneStack(@[_requestRow, _statusRow, named(@"Headers, one a line", headers), named(@"Body", body)], 8);
+    for (NSView *wide in @[headers, body]) [wide.widthAnchor constraintEqualToAnchor:fields.widthAnchor].active = YES;
+    NSScrollView *scroll = [NSScrollView new];
+    scroll.drawsBackground = NO;
+    scroll.hasVerticalScroller = YES;
+    scroll.autohidesScrollers = YES;
+    MVHeldPage *page = [MVHeldPage new];
+    page.translatesAutoresizingMaskIntoConstraints = fields.translatesAutoresizingMaskIntoConstraints = NO;
+    [page addSubview:fields];
+    scroll.documentView = page;
+    NSClipView *clip = scroll.contentView;
+    [NSLayoutConstraint activateConstraints:@[
+      [page.topAnchor constraintEqualToAnchor:clip.topAnchor],
+      [page.leadingAnchor constraintEqualToAnchor:clip.leadingAnchor],
+      [page.widthAnchor constraintEqualToAnchor:clip.widthAnchor],
+      [fields.topAnchor constraintEqualToAnchor:page.topAnchor],
+      [fields.bottomAnchor constraintEqualToAnchor:page.bottomAnchor],
+      [fields.leadingAnchor constraintEqualToAnchor:page.leadingAnchor],
+      [fields.trailingAnchor constraintEqualToAnchor:page.trailingAnchor],
+      [scroll.heightAnchor constraintGreaterThanOrEqualToConstant:56],
+    ]];
+    [scroll setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationVertical];
+    [scroll setContentCompressionResistancePriority:1 forOrientation:NSLayoutConstraintOrientationVertical];
+    NSStackView *column = MVPaneStack(@[top, scroll], 8);
+    [scroll.widthAnchor constraintEqualToAnchor:column.widthAnchor].active = YES;
+    column.translatesAutoresizingMaskIntoConstraints = NO;
+    [self addSubview:column];
+    [NSLayoutConstraint activateConstraints:@[
+      [column.topAnchor constraintEqualToAnchor:self.topAnchor],
+      [column.bottomAnchor constraintEqualToAnchor:self.bottomAnchor],
+      [column.leadingAnchor constraintEqualToAnchor:self.leadingAnchor],
+      [column.trailingAnchor constraintEqualToAnchor:self.trailingAnchor],
+    ]];
+  }
+  return self;
+}
+
+- (BOOL)answer {
+  return [_entry[@"holding"][@"at"] isEqual:@"answer"];
+}
+
+- (void)showEntry:(NSDictionary *)entry {
+  BOOL same = [[entry[@"id"] description] isEqual:[_entry[@"id"] description]];
+  _entry = entry;
+  if (!same) _held = nil;
+  _requestRow.hidden = self.answer;
+  _statusRow.hidden = !self.answer;
+  // nothing to let go until its parts are read: a person's edit is always of what they were shown
+  _go.enabled = _fail.enabled = _held != nil;
+  if (!_held) _headers.string = _body.string = @"";
+  [self tickNow];
+  if (!_tick) _tick = [NSTimer scheduledTimerWithTimeInterval:1 target:self selector:@selector(tick:) userInfo:nil repeats:YES];
+}
+
+- (void)showHeld:(NSDictionary *)held {
+  if (![[held[@"id"] description] isEqual:[_entry[@"id"] description]]) return;
+  _held = held;
+  _method.stringValue = [held[@"method"] description] ?: @"";
+  _url.stringValue = [held[@"url"] description] ?: @"";
+  _status.stringValue = held[@"status"] ? [held[@"status"] description] : @"";
+  NSMutableArray<NSString *> *lines = [NSMutableArray array];
+  for (NSDictionary *h in [held[@"headers"] isKindOfClass:NSArray.class] ? held[@"headers"] : @[]) [lines addObject:[NSString stringWithFormat:@"%@: %@", h[@"name"], h[@"value"]]];
+  _headers.string = [lines componentsJoinedByString:@"\n"];
+  BOOL text = [held[@"body"] isKindOfClass:NSString.class];
+  _body.string = text ? held[@"body"] : @"";
+  // a body that is no text, or past what a hold keeps, goes as it was: it is shown so, and not edited
+  _body.editable = text || [held[@"size"] integerValue] == 0;
+  if (!_body.editable) _body.string = MVFormat(@"%@, not text: it goes as it came", @[MVNetworkSize([held[@"size"] doubleValue])]);
+  _go.enabled = _fail.enabled = YES;
+  [self tickNow];
+}
+
+/// The seconds left, said again each second while it shows; none once it has gone on.
+- (void)tick:(NSTimer *)timer {
+  if (!self.window || self.hiddenOrHasHiddenAncestor) {
+    [_tick invalidate];
+    _tick = nil;
+    return;
+  }
+  [self tickNow];
+}
+
+- (void)tickNow {
+  static NSISO8601DateFormatter *iso, *whole;
+  if (!iso) {
+    iso = [NSISO8601DateFormatter new];
+    iso.formatOptions = NSISO8601DateFormatWithInternetDateTime | NSISO8601DateFormatWithFractionalSeconds;
+    whole = [NSISO8601DateFormatter new];
+  }
+  NSString *at = [_entry[@"holding"][@"until"] isKindOfClass:NSString.class] ? _entry[@"holding"][@"until"] : @"";
+  NSDate *until = [iso dateFromString:at] ?: [whole dateFromString:at];
+  NSString *left = @(MAX(0, (NSInteger)ceil(until.timeIntervalSinceNow))).stringValue;
+  NSString *said = MVFormat(self.answer ? @"Its answer is held. It goes on as it was in %@ s." : @"Its request is held. It goes on as it was in %@ s.", @[left]);
+  if (!_held) said = [said stringByAppendingFormat:@" %@", MVWord(@"Reading what it holds")];
+  if (![_say.stringValue isEqual:said]) _say.stringValue = said;
+}
+
+- (void)send:(NSDictionary *)more {
+  if (!self.onSend || !_held) return;
+  NSMutableDictionary *m = [@{@"op": @"control", @"name": @"networkRelease", @"id": _held[@"id"]} mutableCopy];
+  [m addEntriesFromDictionary:more];
+  _go.enabled = _fail.enabled = NO;
+  self.onSend(m);
+}
+
+/// Let go with what the editor holds: the parent sends on only what changed.
+- (void)letGo:(id)sender {
+  NSMutableDictionary *form = [@{@"headers": _headers.string} mutableCopy];
+  if (_body.editable) form[@"body"] = _body.string;
+  if (self.answer) form[@"status"] = _status.stringValue;
+  else [form addEntriesFromDictionary:@{@"method": _method.stringValue, @"url": _url.stringValue}];
+  [self send:form];
+}
+
+- (void)failChosen:(NSPopUpButton *)sender {
+  NSInteger at = sender.indexOfSelectedItem - 1;
+  if (at >= 0 && at < kHeldFailCount) [self send:@{@"fail": kHeldFails[at][0]}];
+}
+
+- (NSString *)said {
+  return _say.stringValue;
+}
+
+@end

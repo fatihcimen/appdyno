@@ -29,7 +29,25 @@ export type PaneControl =
   | { name: 'dataSet'; app: string; file: string; key: string; value?: string }
   | { name: 'dataPull'; path?: string }
   | { name: 'dataPush'; app: string; file: string; folder: string }
-  | { name: 'dataReveal' };
+  | { name: 'dataReveal' }
+  /**
+   * A request a rule holds: its parts for the Network pane's editor, cleaned unless a person asked for real values; let
+   * go with what the editor holds, each field as its text and the headers a line each, or failed by a rule's word; and
+   * a rule that holds requests like one listed, or their answers.
+   */
+  | { name: 'networkHeld'; id: number; real?: boolean }
+  | {
+      name: 'networkRelease';
+      id: number;
+      real?: boolean;
+      method?: string;
+      url?: string;
+      status?: string;
+      headers?: string;
+      body?: string;
+      fail?: string;
+    }
+  | { name: 'networkHoldFrom'; id: number; answer?: boolean };
 
 /** What the Network pane is told beside a capture's requests. */
 export type NetworkToldMore = {
@@ -39,4 +57,6 @@ export type NetworkToldMore = {
   platform?: string;
   /** A socket's or a stream's messages, as `networkMessages` asked for them. */
   messages?: unknown;
+  /** A held request in its parts, as `networkHeld` asked for it. */
+  held?: unknown;
 };

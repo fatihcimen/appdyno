@@ -9,6 +9,11 @@ type Called = Awaited<ReturnType<ReturnType<typeof windowSends>['call']>>;
 
 /** How often a probe's or appdyno's proxy's requests are read while the pane shows: each writes them to a file on this Mac. */
 const PROBE_LOOK_MS = 3_000;
+/** And while a rule holds what it takes: a person sees a held request with most of its time left to edit it. */
+const HOLD_LOOK_MS = 1_000;
+/** Whether a capture's rules hold what they take, by their lines. */
+const holding = (c: Capture | undefined) =>
+  c?.rules?.some((l) => /(^| )hold( |=|$)/.test(l)) === true;
 /** The ways that list requests; the others count bytes. */
 const REQUESTS: readonly NetworkVia[] = ['probe', 'proxy', 'trace', 'dart'];
 export const IPHONE_NEEDS =
@@ -148,6 +153,8 @@ export function paneCapture(
   /** The last request a person cleared the list to: a read gives what came after it. */
   let cleared: number | undefined;
   let looking: NodeJS.Timeout | undefined;
+  /** How often it is read while the pane shows: faster while a rule holds requests. */
+  let every = PROBE_LOOK_MS;
 
   const ways = () => waysOf(device);
 
@@ -200,6 +207,13 @@ export function paneCapture(
         ...(takesRules(c) ? await held.now(entries as NetworkEntry[]) : {}),
       });
       shown = c;
+      // a hold rule set or taken out since the pane began to look changes how often it is read
+      const want = holding(c) ? HOLD_LOOK_MS : PROBE_LOOK_MS;
+      if (looking && want !== every) {
+        clearInterval(looking);
+        every = want;
+        looking = setInterval(() => void read(), every);
+      }
     } finally {
       reading = false;
     }
@@ -220,8 +234,9 @@ export function paneCapture(
     tell({ capturing: c.via, ...owned(c), since: c.since });
     await read();
     // a Flutter app's own profile is read again as the probe's file is
+    every = holding(c) ? HOLD_LOOK_MS : PROBE_LOOK_MS;
     if ((takesRules(c) || c.via === 'dart') && o.wanted())
-      looking = setInterval(() => void read(), PROBE_LOOK_MS);
+      looking = setInterval(() => void read(), every);
   };
 
   const start = async (via: NetworkVia, bodies = false) => {
@@ -308,7 +323,10 @@ export function paneCapture(
       return read();
     },
     /** The probe's requests are read no more: the pane hid, or the window closed. */
-    quiet: () => clearInterval(looking),
+    quiet: () => {
+      clearInterval(looking);
+      looking = undefined;
+    },
     /** Whether this window started the capture there is, which it stops as it closes. */
     ours: () => ours,
   };

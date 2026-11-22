@@ -9,7 +9,7 @@ import {
 } from '@appdyno/core';
 import { STATUS } from '@appdyno/flows';
 import type { ServerContext } from './context.js';
-import { endedLines, line, networkAnswers } from './network-answer.js';
+import { endedLines, line, networkAnswers, type Asked } from './network-answer.js';
 import {
   captures,
   endCapture,
@@ -31,6 +31,7 @@ import { harEntries } from './network-har.js';
 import { ownProxyStarted, SEES_OWN } from './network-own.js';
 import { ownProxyRefusal, proxyNow, startOwnProxyCapture } from './network-own-start.js';
 import { NetworkIn, NetworkOut } from './network-schemas.js';
+import { release } from './network-hold.js';
 import { networkSetting, STRICT_ON } from './network-set.js';
 import { appInFront } from './apps-guard.js';
 import { checkApp, NO_APP_HINT, type Policy } from './policy.js';
@@ -59,8 +60,11 @@ const STARTED: Partial<Record<string, (app: string) => string>> = {
   trace: (app) =>
     `: ${app} was launched again under the recording; stop ends both and lists its requests, in about a minute`,
 };
-/** The actions that change nothing on the device. */
-const WAITS: readonly string[] = ['paths', 'read', 'check'];
+/**
+ * The actions that change nothing on the device, and a release, which lets go a request another call may wait on: none
+ * waits for the device's turn.
+ */
+const WAITS: readonly string[] = ['paths', 'read', 'check', 'release'];
 
 const listening = (hostPort: string) =>
   new Promise<boolean>((resolve) => {
@@ -165,9 +169,42 @@ async function probeInto(s: Session, policy: Policy, named: string | undefined) 
   );
 }
 
+/**
+ * A capture's end: what ended with it said first, its HAR written before its bodies go where asked, then its list, or
+ * why it could not be read, once all it set is taken back.
+ */
+async function stopped(
+  s: Session,
+  now: Capture,
+  asked: Asked,
+  { clean, exportHar, answer }: ReturnType<typeof networkAnswers>,
+) {
+  await endedInTime(s, now);
+  // written before it ends, as its bodies go with it; one that cannot be read ends all the same, unsaved
+  const last = asked.save ? await readToEnd(s, now).catch(unreadLog) : undefined;
+  const saved =
+    last?.unread === undefined ? await exportHar(s, now, last?.entries ?? [], asked) : undefined;
+  const end = (await endCapture(s)) ?? { entries: [] };
+  const { save: _, ...rest } = asked;
+  const unread = last?.unread ?? end.unread;
+  // what ended with it first, then why its list could not be read
+  const done = [
+    ...endedLines(now),
+    `stopped the capture by ${now.via}, and took back what it set`,
+  ].join('\n');
+  const why =
+    unread === undefined
+      ? undefined
+      : notRead(now, done, unread, clean, 'capture_network start begins one anew');
+  const told = why
+    ? { ...end, unread: why, note: [why, end.note].filter(Boolean).join('; ') }
+    : end;
+  return answer(s, now, told, rest, now.via, saved, true);
+}
+
 export function networkOps(ctx: ServerContext) {
   const answers = networkAnswers(ctx);
-  const { clean, shownOf, detailOf, exportHar, answer, whole } = answers;
+  const { clean, shownOf, detailOf, answer, whole } = answers;
 
   const setting = networkSetting(ctx, answers);
 
@@ -176,7 +213,7 @@ export function networkOps(ctx: ServerContext) {
       name: 'capture_network',
       title: 'Network traffic',
       description:
-        "Capture an app's network traffic (HTTP), mock its answers, throttle it. paths: what each way sees here, or why not; start (via proxy: appdyno's own or proxy host:port; probe: restarts the app; bodies; strict); read (id: one request whole; contains, method, status; har: a proxy's export; save: a .har); check: waits for a request, else the nearest; mock (rules; add; from: a file of answers; unmatched); throttle; stop. The whole device: set_device network. Returns requests, bounded; installs no certificate.",
+        "Capture an app's network traffic, mock and throttle it. paths: what each way sees; start (via proxy: appdyno's own or proxy host:port; probe: restarts the app; bodies; strict); read (id: one request whole; contains, method, status; har: an export; save: a .har); check: waits for a request; mock (rules; add; from; unmatched); throttle; release (id, edit): a held one; stop. The whole device: set_device network. Returns requests, bounded; installs no certificate.",
       input: NetworkIn,
       output: NetworkOut,
       // it stands between the app and the hosts it talks to
@@ -184,7 +221,7 @@ export function networkOps(ctx: ServerContext) {
       // a read and a wait for a request change nothing: neither holds the device's turn, so a tap goes on beside a check
       readsOnly: ({ action }) => WAITS.includes(action),
       run: async ({ action, via, proxy, app, bodies, har, id, rules, add, throttle, ...given }) => {
-        const { strict, has, timeoutMs, from, unmatched, path, shape, diff, rule, ...asked } =
+        const { strict, has, timeoutMs, from, unmatched, path, shape, diff, rule, edit, ...asked } =
           given;
         const s = await ctx.session();
         const serial = s.device.serial;
@@ -198,6 +235,9 @@ export function networkOps(ctx: ServerContext) {
         const cuts = path !== undefined || shape === true || diff !== undefined;
         if (cuts && (action !== 'read' || id === undefined || har))
           throw new ToolError('path, shape and diff go with read and id', 'INVALID_ARGUMENT');
+        if (edit !== undefined && action !== 'release')
+          throw new ToolError('edit goes with release', 'INVALID_ARGUMENT');
+        if (action === 'release') return release(s, ctx.policy, now, id, edit, clean);
         if (action === 'paths') {
           const ways = await pathsOf(ctx, s);
           const t = ways.map((p) => `${p.via}: ${p.sees ?? `no: ${String(p.refused)}`}`).join('\n');
@@ -274,29 +314,7 @@ export function networkOps(ctx: ServerContext) {
         }
         if (action === 'stop') {
           if (!now) throw new ToolError(`no capture runs on ${serial}`, 'NOT_FOUND');
-          await endedInTime(s, now);
-          // written before it ends, as its bodies go with it; one that cannot be read ends all the same, unsaved
-          const last = asked.save ? await readToEnd(s, now).catch(unreadLog) : undefined;
-          const saved =
-            last?.unread === undefined
-              ? await exportHar(s, now, last?.entries ?? [], asked)
-              : undefined;
-          const end = (await endCapture(s)) ?? { entries: [] };
-          const { save: _, ...rest } = asked;
-          const unread = last?.unread ?? end.unread;
-          // what ended with it first, then why its list could not be read
-          const done = [
-            ...endedLines(now),
-            `stopped the capture by ${now.via}, and took back what it set`,
-          ].join('\n');
-          const why =
-            unread === undefined
-              ? undefined
-              : notRead(now, done, unread, clean, 'capture_network start begins one anew');
-          const told = why
-            ? { ...end, unread: why, note: [why, end.note].filter(Boolean).join('; ') }
-            : end;
-          return answer(s, now, told, rest, now.via, saved, true);
+          return stopped(s, now, asked, answers);
         }
         // read
         if (har) {

@@ -16,7 +16,8 @@ import {
 import { readFileSync } from 'node:fs';
 import { connect as tlsConnect } from 'node:tls';
 import { Folder, sleep, type NetworkControl } from '@appdyno/core';
-import { exchange, HOLD_MS } from './exchange.js';
+import { exchange } from './exchange.js';
+import { HOLD_MS } from './wire.js';
 import { Link } from './link.js';
 import { EMULATOR_HOST, guardedLookup, isLoopback, onlyFrom } from './reach.js';
 import { RuleBook } from './rules.js';

@@ -77,9 +77,11 @@ describe('a mock step', () => {
       return 'taken';
     };
     expect(refused('a.test')).toBe(
-      'line 2: mock: say what it does: status, body, set, fail, to or delayMs',
+      'line 2: mock: say what it does: status, body, set, fail, to, hold or delayMs',
     );
-    expect(refused('a.test status=200 fail=offline')).toMatch(/one of an answer .* fail or to/);
+    expect(refused('a.test status=200 fail=offline')).toMatch(
+      /one of an answer .* fail, to or hold/,
+    );
     expect(refused('a.test fail=slow')).toMatch(
       /fail is offline, timeout, reset, dns, tls, stall, cut: slow/,
     );
@@ -89,6 +91,23 @@ describe('a mock step', () => {
     expect(refused('a.test to=a/b')).toMatch(/to is a host/);
     expect(refused('a.test status=200 header=none')).toMatch(/a header is "Name: value"/);
     expect(refused('status=200')).toMatch(/mock needs request/);
+  });
+
+  it('holds a request, or its answer, for its time or 30 s, and is one thing a rule does', () => {
+    expect(rule('a.test/pay hold').hold).toEqual({ at: 'request', ms: 30_000 });
+    expect(rule('a.test/pay hold=answer holdMs=5000').hold).toEqual({ at: 'answer', ms: 5_000 });
+    const refused = (line: string) => () => rule(line);
+    expect(refused('a.test hold=later')).toThrow(/hold is hold or hold=answer: later/);
+    expect(refused('a.test status=200 holdMs=5000')).toThrow(/holdMs goes with hold/);
+    expect(refused('a.test hold status=503')).toThrow(/one of an answer .* fail, to or hold/);
+    expect(refused('a.test hold holdMs=10')).toThrow(
+      /holdMs is a whole number from 1000 to 600000/,
+    );
+    // written back as it was given, and read again the same
+    expect(flowText(parseFlow('mock a.test/pay hold=answer')).trim()).toBe(
+      'mock "a.test/pay" hold=answer',
+    );
+    expect(flowText(parseFlow('mock a.test/pay hold')).trim()).toBe('mock "a.test/pay" hold');
   });
 
   it('takes a request by what its body holds and by a header, so one address answers each operation apart', () => {
@@ -138,7 +157,7 @@ describe('a mock step', () => {
     );
     expect(refused('a.test set=a=1 body="{}"')).toThrow(/set changes the real answer/);
     expect(refused('a.test set=a=1 fail=cut')).toThrow(
-      /one of an answer .*, a change \(set\), fail or to/,
+      /one of an answer .*, a change \(set\), fail, to or hold/,
     );
     const text = 'mock "api.test/v1/me" status=203 set="data.plan=premium" set="X-A: b"\n';
     expect(flowText(parseFlow(text))).toBe(text);

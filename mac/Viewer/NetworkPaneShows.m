@@ -60,6 +60,10 @@ static const double kDetailHeight = 236, kListLeast = 96, kDetailLeast = 150;
     if (_real) MVPaneSend(self, @{@"op": @"control", @"name": @"networkDetail", @"id": @(key.integerValue), @"real": @YES});
     else MVPaneSend(self, @{@"op": @"control", @"name": @"networkDetail", @"id": @(key.integerValue)});
   }
+  // a request a rule holds has its parts asked for once, to edit, as real or not as the pane shows
+  NSString *heldKey = [e[@"holding"] isKindOfClass:NSDictionary.class] ? [key stringByAppendingString:_real ? @" real" : @""] : nil;
+  if (heldKey && ![heldKey isEqual:_heldAsked]) MVPaneSend(self, _real ? @{@"op": @"control", @"name": @"networkHeld", @"id": @(key.integerValue), @"real": @YES} : @{@"op": @"control", @"name": @"networkHeld", @"id": @(key.integerValue)});
+  _heldAsked = heldKey;
   BOOL has = _parts && [key isEqual:_wholeKey];
   NSMutableDictionary *entry = [e mutableCopy];
   entry[@"id"] = key;

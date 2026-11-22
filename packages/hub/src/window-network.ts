@@ -2,6 +2,7 @@ import type { Device, ViewerControl, ViewerSaid, ViewerTold, WindowControl } fro
 import { captures, ruleId, takesRules, type Policy } from '@appdyno/ops';
 import { paneCapture } from './window-network-capture.js';
 import { heldBy, RULE_MOVED, ruleControls, type Named } from './window-network-rules.js';
+import { heldControls } from './window-network-hold.js';
 import { networkTools } from './window-network-tools.js';
 import type { WindowSession } from './controls.js';
 import type { windowSends } from './window-sends.js';
@@ -36,9 +37,11 @@ export function windowNetwork(
     session().tell({ op: 'answer', name: 'network', ...m });
   const read = (args: Record<string, unknown>) =>
     call('network', 'capture_network', { ...args, limit: MOST });
-  // what changes the capture lands in a recording where the person made it; a read writes nothing, and waits on nothing
+  // what changes the capture lands in a recording where the person made it; a read writes nothing, and waits on nothing,
+  // and a release lets go what another call may be waiting on
   const op = (args: Record<string, unknown>) =>
     args.action === 'read' ||
+    args.action === 'release' ||
     (args.action === 'mock' && Object.keys(args).length === 1) ||
     !o.inOrder
       ? read(args)
@@ -97,6 +100,7 @@ export function windowNetwork(
     networkSave: () => tools.save(stamp()),
     networkClear: capture.clear,
     ...ruleControls(serial, change, moved),
+    ...heldControls(device, policy, tell, answer, op, { refresh: capture.read, rule: change }),
   };
 
   return {

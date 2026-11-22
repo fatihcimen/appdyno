@@ -220,6 +220,7 @@ static NSString *const kBodiesKept = @"networkBodies";
     return;
   }
   if ([m[@"messages"] isKindOfClass:NSDictionary.class]) return [_detailView showMessages:m[@"messages"]];
+  if ([m[@"held"] isKindOfClass:NSDictionary.class]) return [_detailView showHeld:m[@"held"]];
   if ([m[@"curl"] isKindOfClass:NSString.class]) {
     MVCopyText(m[@"curl"], MVPlaceBoard());
     NSButton *copied = MVFindControl(_detailView, @"networkCurl");
@@ -428,6 +429,9 @@ static void stand(NSView *view, NSStackView *stack, NSUInteger at, BOOL wide) {
   __weak MVNetworkPane *weak = self;
   _detailView.onAct = ^(NSString *name) {
     [weak detailAct:name];
+  };
+  _detailView.onHeld = ^(NSDictionary *control) {
+    [weak heldSent:control];
   };
   [_split addSubview:_detailView];
   return _detailView;

@@ -2,7 +2,8 @@ import { readFile } from 'node:fs/promises';
 import { STATUS_CODES, type IncomingMessage } from 'node:http';
 import type { Socket } from 'node:net';
 import { sleep, type NetworkFail } from '@appdyno/core';
-import { FAILED, headersOf, howOf, lastLine, wireOf } from './exchange.js';
+import { howOf, lastLine } from './exchange.js';
+import { FAILED, headersOf, wireOf } from './wire.js';
 import { Link } from './link.js';
 import type { ProxyState } from './server.js';
 import { FrameReader, type SocketMessage } from './ws-frames.js';
@@ -58,6 +59,8 @@ export async function upgrade(
       return Array.isArray(v) ? v.join(', ') : v;
     },
   });
+  // a socket's frames are no request to hold: it goes on, and its line says so
+  if (rule?.hold) p.folder.line({ hold: n, at: started, let: 'not held: a WebSocket is not held' });
   const lost = Link.lost(c.throttle);
   const unruled = !rule && c.unmatched === 'fail';
   const fail: NetworkFail | undefined = lost ? 'reset' : unruled ? 'offline' : rule?.fail;

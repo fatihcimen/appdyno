@@ -2,6 +2,7 @@
 // address, how its time was spent, and its headers, what was sent and what came back, one of the three at a time in a
 // well of its own; a socket's or a stream's headers and messages. It is drawn at once from what the list has of the
 // request, and filled when the parent gives its parts.
+#import "NetworkHeld.h"
 #import "Place.h"
 #import "Window.h"
 #import "Words.h"
@@ -71,7 +72,9 @@ static const double kBar = 6, kBarRound = 3, kWellRound = 9, kWellInset = 10;
   NSSearchField *_find;
   /// How many messages there are and match, beside the words they are sought by: over the well, it would hide one.
   NSTextField *_count;
-  NSStackView *_findRow;
+  NSStackView *_findRow, *_rows;
+  /// A request a rule holds is edited here in place of its well, made as the first is shown.
+  MVNetworkHeldView *_held;
   NSTextView *_text;
   NSView *_well;
   NSDictionary *_entry, *_parts, *_said;
@@ -167,7 +170,7 @@ static const double kBar = 6, kBarRound = 3, kWellRound = 9, kWellInset = 10;
       [_well.heightAnchor constraintGreaterThanOrEqualToConstant:44],
     ]];
     [_well setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationVertical];
-    NSStackView *rows = MVPaneStack(@[head, _address, _bar, _legend, _sections, _findRow, _well], 8);
+    NSStackView *rows = _rows = MVPaneStack(@[head, _address, _bar, _legend, _sections, _findRow, _well], 8);
     // as wide as the card, whatever it holds: a text view asks for no width of its own
     [_well.widthAnchor constraintEqualToAnchor:rows.widthAnchor].active = YES;
     NSView *card = MVCard(rows, 12);
@@ -305,10 +308,40 @@ static const double kBar = 6, kBarRound = 3, kWellRound = 9, kWellInset = 10;
   _legend.hidden = !legend.length;
 }
 
+/// A held request's parts, where they are the request's shown, to edit.
+- (void)showHeld:(NSDictionary *)held {
+  [_held showHeld:held];
+}
+
+/// A request a rule holds has its editor in place of its sections and its well, and none other has it.
+- (BOOL)fillHeld {
+  BOOL holding = [_entry[@"holding"] isKindOfClass:NSDictionary.class];
+  if (holding && !_held) {
+    _held = [MVNetworkHeldView new];
+    // it takes the room the well had, and gives it up as the card shrinks
+    [_held setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationVertical];
+    [_held setContentCompressionResistancePriority:1 forOrientation:NSLayoutConstraintOrientationVertical];
+    [_rows addArrangedSubview:_held];
+    [_held.widthAnchor constraintEqualToAnchor:_rows.widthAnchor].active = YES;
+    __weak MVNetworkDetailView *weak = self;
+    _held.onSend = ^(NSDictionary *control) {
+      if (weak.onHeld) weak.onHeld(control);
+    };
+  }
+  _held.hidden = !holding;
+  _sections.hidden = _well.hidden = holding;
+  if (holding) {
+    _findRow.hidden = YES;
+    [_held showEntry:_entry];
+  }
+  return holding;
+}
+
 /// The well: the section chosen, or in its place why there is nothing to read in it.
 - (void)fill {
   if (!_entry) return;
   [self fillHead];
+  if ([self fillHeld]) return;
   NSString *none = nil, *kind = @"";
   NSAttributedString *text = [NSAttributedString new];
   NSInteger at = _sections.chosen;

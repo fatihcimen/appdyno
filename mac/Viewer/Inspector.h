@@ -313,6 +313,9 @@ NSSearchField *MVNetworkMessagesFind(id target, SEL action);
 @property(nonatomic, copy, nullable) NSString *why;
 /// A button of its head was pressed, by its name: `networkCurl`, `networkMockFrom`, `networkFull`.
 @property(nonatomic, copy, nullable) void (^onAct)(NSString *name);
+/// A request a rule holds: its parts as the parent gives them, to edit; and what it is let go with, or failed by.
+- (void)showHeld:(NSDictionary *)held;
+@property(nonatomic, copy, nullable) void (^onHeld)(NSDictionary *control);
 /// The section that shows: headers, request, response, messages. All it holds as text; its head; and what its well shows.
 @property(nonatomic, readonly) NSInteger section;
 @property(nonatomic, readonly) NSString *text, *head, *shown;

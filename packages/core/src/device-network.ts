@@ -40,6 +40,13 @@ export type NetworkEntry = {
   /** A WebSocket, or a stream of server-sent events, with its messages counted each way and the time of the last. */
   kind?: 'ws' | 'sse';
   messages?: { in: number; out: number; lastAt?: string };
+  /**
+   * A rule holds it now, its request before it goes or its answer before the app has it, until `until`: by `key`, the
+   * held request's file in the capture's folder, it is let go.
+   */
+  holding?: { at: 'request' | 'answer'; until: string; key: string };
+  /** How a hold of it ended: let go as it was or changed, failed, at its time, or why it was not held. */
+  held?: string;
 };
 
 /**
@@ -113,6 +120,11 @@ export type NetworkRule = {
     fields?: { path: (string | number)[]; value: unknown }[];
   };
   times?: number;
+  /**
+   * It stops a request it takes, before it goes or its answer before the app has it, until it is let go, as it was or
+   * changed, or failed, or `ms` pass, when it goes on as it was.
+   */
+  hold?: { at: 'request' | 'answer'; ms: number };
 };
 
 /** A slow network: a wait before each request, bytes a second each way (0: no limit), the percent of requests lost. */

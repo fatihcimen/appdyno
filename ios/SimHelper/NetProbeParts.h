@@ -89,7 +89,8 @@ static NSDictionary *controlNow(void) {
         if (value && header[@"name"]) [when addObject:@[header[@"name"], value]];
       }
       one[@"whenPatterns"] = when;
-      if ([rule[@"has"] count] && ![rule[@"off"] boolValue]) reads = YES;
+      // and a request held, whose body a person may change
+      if (([rule[@"has"] count] || [rule[@"hold"][@"at"] isEqual:@"request"]) && ![rule[@"off"] boolValue]) reads = YES;
       [compiled addObject:one];
     }
     rules = compiled;

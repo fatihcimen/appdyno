@@ -64,7 +64,7 @@ static NSString *const kBodiesKept = @"networkBodies";
   _real = real;
   [_more paint:real ? @"eye.circle.fill" : @"ellipsis.circle" color:real ? MVOrange() : MVInkColor()];
   _more.toolTip = MVWord(real ? @"More. Real values show in this window." : @"More");
-  _askedKey = nil;
+  _askedKey = _heldAsked = nil;
   _parts = nil;
 }
 
@@ -95,6 +95,12 @@ static NSString *const kBodiesKept = @"networkBodies";
   if ([name isEqual:@"networkFull"]) return [self openFull:!_full];
   if ([name isEqual:@"networkMessages"]) return [self followMessages];
   [self act:name on:_list.selected.key];
+}
+
+- (void)heldSent:(NSDictionary *)control {
+  NSMutableDictionary *m = [control mutableCopy];
+  if (_real) m[@"real"] = @YES;
+  MVPaneSend(self, m);
 }
 
 - (void)openFull:(BOOL)full {
@@ -145,7 +151,10 @@ static NSString *const kBodiesKept = @"networkBodies";
     return;
   }
   if (!self.probing) return;
-  NSMutableDictionary *m = [@{@"op": @"control", @"name": name, @"id": @(key.integerValue)} mutableCopy];
+  // a rule that holds what is like it: its requests, or their answers
+  BOOL answers = [name isEqual:@"networkHoldAnswers"];
+  NSMutableDictionary *m = [@{@"op": @"control", @"name": answers ? @"networkHoldFrom" : name, @"id": @(key.integerValue)} mutableCopy];
+  if (answers) m[@"answer"] = @YES;
   if ([name isEqual:@"networkCurl"] && _real) m[@"real"] = @YES;
   MVPaneSend(self, m);
 }
@@ -154,7 +163,7 @@ static NSString *const kBodiesKept = @"networkBodies";
 /// row and for a screen reader. What reads the capture is offered only while one runs.
 - (NSArray<NSArray<NSString *> *> *)deeds {
   NSMutableArray<NSArray<NSString *> *> *deeds = [NSMutableArray array];
-  if (self.probing) [deeds addObjectsFromArray:@[@[@"networkCurl", _real ? @"Copy as cURL with Real Values" : @"Copy as cURL"], @[@"networkMockFrom", @"Mock This Answer"]]];
+  if (self.probing) [deeds addObjectsFromArray:@[@[@"networkCurl", _real ? @"Copy as cURL with Real Values" : @"Copy as cURL"], @[@"networkMockFrom", @"Mock This Answer"], @[@"networkHoldFrom", @"Hold Requests Like This"], @[@"networkHoldAnswers", @"Hold Answers Like This"]]];
   [deeds addObjectsFromArray:@[@[@"networkCopyUrl", @"Copy Address"], @[@"networkOnlyHost", @"Show Only This Host"]]];
   return deeds;
 }

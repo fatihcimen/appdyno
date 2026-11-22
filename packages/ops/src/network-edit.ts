@@ -1,0 +1,134 @@
+import { readFileSync } from 'node:fs';
+import { NETWORK_FAILS, type NetworkFail } from '@appdyno/core';
+import { changeOf, setIn, type BodySet } from '@appdyno/flows';
+import { fileInside } from './network-rules.js';
+import type { Policy } from './policy.js';
+import { ToolError } from './tool.js';
+
+/** The most edits one call makes, and the longest: a body's text to the cap a hold keeps. */
+const MAX_EDITS = 20;
+const MAX_EDIT = 4 * 1024 * 1024;
+
+export const EDIT_FORMS =
+  'method=PUT, path=/v2/items?page=2, query=page=2, status=503, body=text or body=@file, "Name: value" (a header; "Name:" takes it out), data.items[0].id=7 (a value of a JSON body), fail=offline|timeout|reset|dns|tls|stall|cut';
+
+/** What one call's edits change: by name, a header given no value taken out. */
+export type Edits = {
+  method?: string;
+  path?: string;
+  query?: string;
+  status?: number;
+  body?: string;
+  fail?: NetworkFail;
+  headers: Record<string, string>;
+  fields: BodySet[];
+};
+
+/** A request or an answer as an edit changes it: an address, a status, headers, and its body's text where it has one. */
+export type Edited = {
+  method?: string;
+  url?: string;
+  status?: number;
+  headers: Record<string, string>;
+  body?: string;
+  /** Its body's size, which says there is one where its text was not kept. */
+  size: number;
+};
+
+const TOKEN = /^[!#$%&'*+.^_`|~\w-]+$/;
+
+const wrong = (what: string) => new ToolError(what, 'INVALID_ARGUMENT', `an edit is ${EDIT_FORMS}`);
+
+/**
+ * The words of `edit` as what they change. `body=@file` reads that file where a tool reads; a word of none of the forms
+ * is refused, naming them.
+ */
+export function editsOf(policy: Policy, words: string[] = []): Edits {
+  if (words.length > MAX_EDITS) throw wrong(`${words.length} edits: at most ${MAX_EDITS}`);
+  const e: Edits = { headers: {}, fields: [] };
+  for (const word of words) {
+    if (word.length > MAX_EDIT) throw wrong('an edit is at most 4 MB');
+    const [, key, value = ''] = /^(method|path|query|status|body|fail)=([\s\S]*)$/.exec(word) ?? [];
+    if (key === 'method') {
+      if (!TOKEN.test(value)) throw wrong(`method is a word: ${value}`);
+      e.method = value.toUpperCase();
+    } else if (key === 'path') {
+      if (!value.startsWith('/') || value.startsWith('//'))
+        throw wrong(`path starts with one /, on the same host: ${value}`);
+      e.path = value;
+    } else if (key === 'query') e.query = value.replace(/^\?/, '');
+    else if (key === 'status') {
+      const n = Number(value);
+      if (!Number.isInteger(n) || n < 100 || n > 599)
+        throw wrong(`status is from 100 to 599: ${value}`);
+      e.status = n;
+    } else if (key === 'body')
+      e.body = value.startsWith('@')
+        ? readFileSync(fileInside(policy, value.slice(1)), 'utf8')
+        : value;
+    else if (key === 'fail') {
+      const f = NETWORK_FAILS.find((w) => w === value);
+      if (!f) throw wrong(`fail is ${NETWORK_FAILS.join(', ')}: ${value}`);
+      e.fail = f;
+    } else {
+      const change = changeOf([word]);
+      if ('wrong' in change || change.request) throw wrong(`not an edit: ${word}`);
+      Object.assign(e.headers, change.headers);
+      e.fields.push(...(change.fields ?? []));
+    }
+  }
+  return e;
+}
+
+/** What the edits change, by name, as a line says it. */
+export function editNames(e: Edits) {
+  return [
+    ...(['method', 'path', 'query', 'status'] as const).filter((k) => e[k] !== undefined),
+    ...Object.keys(e.headers).map((h) => (e.headers[h] === '' ? `${h} taken out` : h)),
+    ...(e.body !== undefined || e.fields.length > 0 ? ['body'] : []),
+  ];
+}
+
+/**
+ * A request, or an answer with `answer`, with the edits made; refused where an edit is not of it, or where its body is
+ * to change and cannot be: not text, not JSON, or with no such path. A path or query stays on the request's own host.
+ */
+export function edited(side: Edited, e: Edits, answer = false): Edited {
+  const of = answer ? ['method', 'path', 'query'] : ['status'];
+  const stray = of.filter((k) => e[k as keyof Edits] !== undefined);
+  if (stray.length > 0)
+    throw wrong(
+      `${stray.join(', ')} ${answer ? "are a request's" : "is an answer's"}, not this one's`,
+    );
+  const out: Edited = { ...side, headers: { ...side.headers } };
+  if (e.method) out.method = e.method;
+  if (e.status !== undefined) out.status = e.status;
+  if ((e.path !== undefined || e.query !== undefined) && side.url) {
+    const was = new URL(side.url);
+    const url = new URL(e.path ?? `${was.pathname}${was.search}`, was);
+    if (e.query !== undefined) url.search = e.query;
+    if (url.origin !== was.origin) throw wrong(`path stays on ${was.host}`);
+    out.url = url.href;
+  }
+  for (const [name, value] of Object.entries(e.headers))
+    out.headers = {
+      ...Object.fromEntries(
+        Object.entries(out.headers).filter(([k]) => k.toLowerCase() !== name.toLowerCase()),
+      ),
+      ...(value !== '' && { [name]: value }),
+    };
+  if (e.body !== undefined) out.body = e.body;
+  if (e.fields.length > 0) {
+    if (out.body === undefined)
+      throw wrong(
+        side.size > 0
+          ? 'its body is not text, or over what is kept: give it whole with body='
+          : 'it has no body: give one with body=',
+      );
+    const made = setIn(out.body, e.fields);
+    if ('unset' in made) throw wrong(`${made.unset}: give it whole with body=`);
+    out.body = made.body;
+  }
+  if (out.body !== undefined) out.size = Buffer.byteLength(out.body);
+  return out;
+}

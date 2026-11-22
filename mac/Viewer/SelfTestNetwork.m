@@ -266,11 +266,11 @@ static void checkRows(MVWindow *window, MVNetworkPane *pane) {
   pane.filter.words = @"";
   list.onToggle(list.rows.lastObject);
   NSArray<NSString *> *offered = [list.rowActions(rows[3]) valueForKey:@"name"];
-  NSArray<NSString *> *deeds = @[MVWord(@"Copy as cURL"), MVWord(@"Mock This Answer"), MVWord(@"Copy Address"), MVWord(@"Show Only This Host")];
+  NSArray<NSString *> *deeds = @[MVWord(@"Copy as cURL"), MVWord(@"Mock This Answer"), MVWord(@"Hold Requests Like This"), MVWord(@"Hold Answers Like This"), MVWord(@"Copy Address"), MVWord(@"Show Only This Host")];
   MVCheck(@"rows: what is done to a request is offered on its row, to a screen reader as in its menu", [offered isEqual:deeds] && list.rowMenu.delegate == (id)pane, [offered componentsJoinedByString:@"|"]);
-  [list.rowActions(rows[3])[2] handler]();
+  [list.rowActions(rows[3])[4] handler]();
   MVCheck(@"rows: Copy Address copies the request's address", [[MVPlaceBoard() stringForType:NSPasteboardTypeString] isEqual:@"https://pay.test/v1/pay"], [MVPlaceBoard() stringForType:NSPasteboardTypeString]);
-  [list.rowActions(rows[3])[3] handler]();
+  [list.rowActions(rows[3])[5] handler]();
   MVCheck(@"rows: Show Only This Host narrows the list to it", [pane.filter.words isEqual:@"pay.test"] && pane.rows.count == 5, pane.filter.words);
   pane.filter.words = @"";
   // many rows, and one chosen far down: the detail that opens under the list takes room, and the row stays in sight
@@ -446,4 +446,5 @@ void MVCheckNetwork(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSDict
   MVCheckNetworkFits(window, pane);
   MVCheckNetworkShared(window, pane, sent);
   MVCheckNetworkMessages(window, pane, sent);
+  MVCheckNetworkHeld(window, pane, sent);
 }

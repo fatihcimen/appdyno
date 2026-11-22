@@ -1,0 +1,176 @@
+import { appendFileSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import {
+  captureFolder,
+  holdFor,
+  probeEntries,
+  writeControl,
+  type NetworkHeld,
+} from '@appdyno/core';
+import { captures } from '@appdyno/ops';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { FakeDevice } from '@appdyno/testing/fake-device.js';
+import {
+  editWords,
+  HIDDEN_SENT,
+  NOT_HELD,
+  OWN_HOST,
+  type HeldForm,
+} from '../src/window-network-hold.js';
+import { windowNetwork } from '../src/window-network.js';
+import { windowSends } from '../src/window-sends.js';
+import { setup } from './window-setup.js';
+
+let state: string;
+beforeEach(() => {
+  state = mkdtempSync(join(tmpdir(), 'appdyno-held-'));
+  process.env.APPDYNO_STATE_DIR = state;
+});
+afterEach(() => rmSync(state, { recursive: true, force: true }));
+
+const SHOWN: HeldForm = {
+  id: 3,
+  at: 'request',
+  method: 'POST',
+  url: 'https://api.test/v1/pay?token=•••',
+  headers: [
+    { name: 'Authorization', value: '•••' },
+    { name: 'Content-Type', value: 'application/json' },
+  ],
+  body: '{"amount":5}',
+  size: 12,
+  until: 0,
+};
+
+describe("the edits a person's editor makes of a held request", () => {
+  it('are what changed, a header with no line taken out', () => {
+    expect(
+      editWords(SHOWN, {
+        method: 'post',
+        headers: 'Authorization: •••\nContent-Type: application/json',
+      }),
+    ).toEqual([]);
+    expect(
+      editWords(SHOWN, {
+        method: 'put',
+        headers: 'Authorization: •••\nX-Try: 2',
+        body: '{"amount":7}',
+      }),
+    ).toEqual(['method=PUT', 'X-Try: 2', 'Content-Type:', 'body={"amount":7}']);
+    expect(editWords({ ...SHOWN, at: 'answer', status: 200 }, { status: '503' })).toEqual([
+      'status=503',
+    ]);
+  });
+
+  it('send no hidden value, and no request to another host', () => {
+    expect(() => editWords(SHOWN, { url: 'https://api.test/v2/pay?token=•••' })).toThrow(
+      HIDDEN_SENT,
+    );
+    expect(() => editWords(SHOWN, { headers: 'Authorization: Bearer •••x' })).toThrow(HIDDEN_SENT);
+    expect(() => editWords(SHOWN, { url: 'https://other.test/v1/pay' })).toThrow(OWN_HOST);
+    expect(editWords(SHOWN, { url: 'https://api.test/v2/pay' })).toEqual(['path=/v2/pay']);
+  });
+});
+
+describe('the Network pane on a request a rule holds', () => {
+  /** A window on a capture whose folder holds one request held, as its holder holds it until it goes on. */
+  function pane() {
+    const t = setup(new FakeDevice());
+    const { dir, log } = captureFolder();
+    writeControl(dir, { bodies: true, rules: [] });
+    appendFileSync(log, '');
+    captures.write(t.device.serial, {
+      via: 'probe',
+      since: Date.now(),
+      handle: { via: 'probe', dir, log, app: 'dev.app' },
+      bodies: true,
+    });
+    Object.assign(t.device, {
+      network: {
+        paths: () => Promise.resolve([{ via: 'probe', sees: 'requests' }]),
+        start: () => Promise.resolve({}),
+        read: () => Promise.resolve({ entries: probeEntries(readFileSync(log, 'utf8')) }),
+        stop: () => Promise.resolve({ entries: [] }),
+        control: () => undefined,
+      },
+    });
+    const line = (o: object) => appendFileSync(log, `${JSON.stringify(o)}\n`);
+    const at = Date.now();
+    const held: NetworkHeld = {
+      key: `${process.pid}-1`,
+      n: 1,
+      at,
+      until: at + 10_000,
+      phase: 'request',
+      request: {
+        method: 'POST',
+        url: 'https://api.test/v1/pay',
+        headers: { Authorization: 'Bearer real-77', 'Content-Type': 'application/json' },
+        body: '{"amount":5}',
+        size: 12,
+      },
+    };
+    line({ begin: 1, at, method: 'POST', url: held.request.url });
+    line({ hold: 1, at, phase: 'request', until: held.until, key: held.key });
+    const went = holdFor(dir, held, () => undefined).then((r) => {
+      line({ hold: 1, at: Date.now(), let: r.said });
+      return r.go;
+    });
+    const said: Record<string, unknown>[] = [];
+    const sends = windowSends(t.ctx, t.device, () => ({ tell: () => undefined }), t.flow.inOrder);
+    const network = windowNetwork(
+      t.device,
+      t.ctx.policy,
+      () => ({ tell: (m: Record<string, unknown>) => void said.push(m) }),
+      sends.call,
+      { recording: t.flow.recording, measuring: () => false, inOrder: t.flow.inOrder },
+    );
+    const control = (m: Record<string, unknown>) =>
+      network.onWindow({ op: 'control', ...m } as Parameters<typeof network.onWindow>[0]);
+    const told = (has: string) => said.filter((m) => m.op === 'network' && has in m).at(-1) ?? {};
+    const answered = () => said.filter((m) => m.op === 'answer').at(-1);
+    return { went, control, told, answered };
+  }
+
+  it('shows it cleaned, and lets it go as the editor holds it, its hidden values as they were sent', async () => {
+    const p = pane();
+    p.control({ name: 'networkHeld', id: 0 });
+    await expect
+      .poll(() => p.told('held').held)
+      .toMatchObject({
+        id: 0,
+        at: 'request',
+        method: 'POST',
+        headers: [
+          { name: 'Authorization', value: '•••' },
+          { name: 'Content-Type', value: 'application/json' },
+        ],
+        body: '{"amount":5}',
+      });
+    p.control({
+      name: 'networkRelease',
+      id: 0,
+      method: 'PUT',
+      headers: 'Authorization: •••\nContent-Type: application/json\nX-Try: 2',
+      body: '{"amount":9}',
+    });
+    expect(await p.went).toMatchObject({
+      method: 'PUT',
+      headers: { Authorization: 'Bearer real-77', 'X-Try': '2' },
+      body: '{"amount":9}',
+    });
+    await expect.poll(() => p.answered()).toMatchObject({ ok: true, text: 'Let go, edited' });
+    p.control({ name: 'networkHeld', id: 0 });
+    await expect.poll(() => p.answered()).toMatchObject({ ok: false, text: NOT_HELD });
+  });
+
+  it('fails it, and refuses an edit that would send what it hides', async () => {
+    const p = pane();
+    p.control({ name: 'networkRelease', id: 0, headers: 'Authorization: Bearer •••x' });
+    await expect.poll(() => p.answered()).toMatchObject({ ok: false, text: HIDDEN_SENT });
+    p.control({ name: 'networkRelease', id: 0, fail: 'offline' });
+    expect(await p.went).toMatchObject({ fail: 'offline' });
+    await expect.poll(() => p.answered()).toMatchObject({ ok: true, text: 'Failed it' });
+  });
+});

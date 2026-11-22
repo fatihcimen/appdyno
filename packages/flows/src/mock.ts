@@ -7,6 +7,9 @@ import { FlowError } from './tokens.js';
 
 const TO = /^(?:(https?):\/\/)?([\w.-]+)(?::(\d{1,5}))?$/;
 const MAX_DELAY_MS = 600_000;
+/** How long a hold waits for a person or an agent to let it go, where its rule does not say: then it goes on as it was. */
+const HELD_MS = 30_000;
+const HOLDS = ['request', 'answer'] as const;
 
 /** A pattern over a whole text for a glob, where `*` is any run of it. */
 const globPattern = (glob: string) =>
@@ -22,7 +25,8 @@ const globPattern = (glob: string) =>
  * `status`, `type`, `header` and `body` (`@file`: that file's bytes, `bodyFile` here, for the caller to place), fails
  * with `fail`, sends the request elsewhere with `to` (a bare `localhost`: `http://127.0.0.1`), or with `set` lets it go
  * to its server and changes it and the real answer, `status` and `header` beside it the answer's; and waits `delayMs`
- * before any of them or before the real one.
+ * before any of them or before the real one. `hold` stops the request before it goes, `hold=answer` its answer before the
+ * app has it, until it is let go or `holdMs` pass, 30 s where it does not say.
  */
 export function mockRule(st: FlowStep, line = st.line): NetworkRule {
   const a = st.args;
@@ -59,10 +63,13 @@ export function mockRule(st: FlowStep, line = st.line): NetworkRule {
       body !== undefined ||
       a.type !== undefined ||
       a.header !== undefined);
-  if (Number(!!fail) + Number(!!to) + Number(answers) + Number(!!change) > 1)
-    throw wrong('one of an answer (status, type, header, body), a change (set), fail or to');
-  if (!fail && !to && !answers && !change && a.delayMs === undefined)
-    throw wrong('say what it does: status, body, set, fail, to or delayMs');
+  const hold = a.hold === true ? 'request' : HOLDS.find((h) => h === a.hold);
+  if (a.hold !== undefined && !hold) throw wrong(`hold is hold or hold=answer: ${String(a.hold)}`);
+  if (a.holdMs !== undefined && !hold) throw wrong('holdMs goes with hold');
+  if (Number(!!fail) + Number(!!to) + Number(answers) + Number(!!change) + Number(!!hold) > 1)
+    throw wrong('one of an answer (status, type, header, body), a change (set), fail, to or hold');
+  if (!fail && !to && !answers && !change && !hold && a.delayMs === undefined)
+    throw wrong('say what it does: status, body, set, fail, to, hold or delayMs');
   const whole = (name: string, min: number, max: number) => {
     const n = a[name];
     if (n === undefined) return undefined;
@@ -89,6 +96,7 @@ export function mockRule(st: FlowStep, line = st.line): NetworkRule {
   const status = whole('status', 100, 599);
   const delayMs = whole('delayMs', 0, MAX_DELAY_MS);
   const times = whole('times', 1, 1_000_000);
+  const holdMs = whole('holdMs', 1_000, MAX_DELAY_MS);
   const port = to?.[3] === undefined ? undefined : Number(to[3]);
   // `localhost` with no scheme is a server on this Mac, which seldom speaks TLS: plain HTTP, by the address, which
   // an app's transport security lets through where a name it does not know is refused
@@ -128,5 +136,6 @@ export function mockRule(st: FlowStep, line = st.line): NetworkRule {
       },
     }),
     ...(times !== undefined && { times }),
+    ...(hold && { hold: { at: hold, ms: holdMs ?? HELD_MS } }),
   };
 }

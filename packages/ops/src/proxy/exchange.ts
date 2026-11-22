@@ -1,61 +1,32 @@
 import { readFile } from 'node:fs/promises';
 import type { IncomingMessage, OutgoingHttpHeaders, ServerResponse } from 'node:http';
 import { BODY_CAP, sleep, type NetworkFail, type NetworkRule, type Side } from '@appdyno/core';
-import { changedAnswer, requestSet } from './change.js';
+import { answered, failBefore } from './answer.js';
+import { requestSet, setHeaders } from './change.js';
+import { holding, holds, wentWith } from './hold.js';
 import { DOWN, Link } from './link.js';
 import { EventReader } from './sse.js';
 import type { ProxyState } from './server.js';
-
-/** What the app is told and the log says of each way a rule fails a request here, on the proxy's own connection. */
-export const FAILED: Record<NetworkFail, string> = {
-  offline: 'closed with no answer, as with no network',
-  timeout: 'held with no answer until the app gave up',
-  reset: 'the connection was reset',
-  dns: 'answered 502 by the proxy: no such host',
-  tls: 'the connection was reset: its TLS was already past',
-  stall: 'its headers, then nothing until the app gave up',
-  cut: 'its body cut half way, then the connection closed',
-};
-
-/** A failure held open ends here at the latest, where the app never gives up. */
-export const HOLD_MS = 600_000;
-
-/** Headers that speak of one hop: neither passed on nor kept. */
-const HOP =
-  /^(connection|keep-alive|proxy-connection|proxy-authorization|proxy-authenticate|te|trailer|transfer-encoding|upgrade)$/i;
-
-/** Headers as they came, in their own case, without those of one hop; a name given twice once, its values joined. */
-export function headersOf(raw: string[]): Record<string, string> {
-  const out: Record<string, string> = {};
-  for (let i = 0; i + 1 < raw.length; i += 2) {
-    const [name, value] = [String(raw[i]), String(raw[i + 1])];
-    if (HOP.test(name)) continue;
-    const had = Object.keys(out).find((k) => k.toLowerCase() === name.toLowerCase()) ?? name;
-    out[had] = out[had] === undefined ? value : `${out[had]}, ${value}`;
-  }
-  return out;
-}
-
-/** Headers as they came, in pairs in one list, without those of one hop: a name given twice stays twice. */
-export function wireOf(raw: string[]) {
-  const out: string[] = [];
-  for (let i = 0; i + 1 < raw.length; i += 2)
-    if (!HOP.test(String(raw[i]))) out.push(String(raw[i]), String(raw[i + 1]));
-  return out;
-}
-
-export const valueOf = (h: Record<string, string>, name: string) =>
-  Object.entries(h).find(([k]) => k.toLowerCase() === name.toLowerCase())?.[1];
-
-/** Waits until `ms` from now, or until the app's side has closed. */
-export const heldUntil = (gone: { once(e: 'close', f: () => void): unknown }, ms: number) =>
-  Promise.race([sleep(ms), new Promise<void>((r) => gone.once('close', () => r()))]);
+import { FAILED, headersOf, valueOf, wireOf } from './wire.js';
 
 /** A request's body whole: one no longer than the cap, as its length said. */
 async function whole(req: IncomingMessage) {
   const parts: Buffer[] = [];
   for await (const chunk of req as AsyncIterable<Buffer>) parts.push(chunk);
   return Buffer.concat(parts);
+}
+
+/**
+ * A request's body read whole before it goes, where `read` says: none where it does not; null where the app went
+ * before its body had all come, which its last line then says.
+ */
+async function readFirst(p: ProxyState, req: IncomingMessage, begun: Begun, read: boolean) {
+  const sent = read ? await whole(req).catch(() => undefined) : undefined;
+  if (!read || sent) return sent;
+  p.folder.line(
+    lastLine(begun, { status: 0, bytes: 0, error: 'the app closed the connection before the end' }),
+  );
+  return null;
 }
 
 /** How a request ended, as its last line in the log has it. */
@@ -107,7 +78,9 @@ export const howOf = (lost: boolean, unruled: boolean, rule: NetworkRule | undef
             ? 'sent'
             : rule?.set
               ? 'changed'
-              : rule && 'delayed';
+              : rule?.hold
+                ? 'held'
+                : rule && 'delayed';
 
 /**
  * One request of the app, as the probe takes one: a line as it starts; its body read first where it is kept or a rule
@@ -120,7 +93,7 @@ export async function exchange(p: ProxyState, req: IncomingMessage, res: ServerR
   const socket = req.socket;
   // its capture has stopped: the app finds no proxy here any more
   if (!c) return void socket.destroy();
-  const method = req.method ?? 'GET';
+  let method = req.method ?? 'GET';
   const started = Date.now();
   const n = p.next();
   const begun = { n, started, method, url: url.href };
@@ -129,18 +102,8 @@ export async function exchange(p: ProxyState, req: IncomingMessage, res: ServerR
   const length = Number(req.headers['content-length'] ?? 0);
   const book = p.book(c);
   const read = (c.bodies || book.readsBody) && length > 0 && length <= BODY_CAP;
-  const sent = read ? await whole(req).catch(() => undefined) : undefined;
-  if (read && !sent) {
-    // the app went before its body had all come
-    p.folder.line(
-      lastLine(begun, {
-        status: 0,
-        bytes: 0,
-        error: 'the app closed the connection before the end',
-      }),
-    );
-    return;
-  }
+  let sent = await readFirst(p, req, begun, read);
+  if (sent === null) return;
   const rule = book.take({
     method,
     url,
@@ -149,7 +112,7 @@ export async function exchange(p: ProxyState, req: IncomingMessage, res: ServerR
   });
   const lost = Link.lost(c.throttle);
   const unruled = !rule && c.unmatched === 'fail';
-  const fail: NetworkFail | undefined = lost ? 'reset' : unruled ? 'offline' : rule?.fail;
+  let fail: NetworkFail | undefined = lost ? 'reset' : unruled ? 'offline' : rule?.fail;
   const how = howOf(lost, unruled, rule);
   let ended = false;
   let status: number | undefined;
@@ -158,10 +121,12 @@ export async function exchange(p: ProxyState, req: IncomingMessage, res: ServerR
   const kept: Buffer[] = [];
   let keptBytes = 0;
   let response: Side & { encoding?: string | undefined } = { headers: {}, size: 0 };
-  // what the request is sent with, which its kept detail says
-  const sentHeaders = rule?.set
+  // what the request is sent with, which its kept detail says: an answer held is asked for plain, to be changed
+  let sentHeaders = rule?.set
     ? headersOf(requestSet(wireOf(req.rawHeaders), rule.set))
-    : requestHeaders;
+    : holds(rule, 'answer')
+      ? headersOf(setHeaders(wireOf(req.rawHeaders), { 'Accept-Encoding': 'identity' }))
+      : requestHeaders;
   const request: Side = {
     headers: sentHeaders,
     type: valueOf(requestHeaders, 'content-type'),
@@ -238,16 +203,22 @@ export async function exchange(p: ProxyState, req: IncomingMessage, res: ServerR
   await sleep((rule?.delayMs ?? 0) + p.link.waitMs(c.throttle, request.size));
   // the app gave up while it waited
   if (socket.destroyed) return;
-  if (fail && fail !== 'stall' && fail !== 'cut') {
-    if (fail === 'dns') {
-      answerWith(502, { 'Content-Type': 'text/plain' });
-      res.end(`no such host: ${url.hostname}`);
-    } else if (fail === 'offline') socket.destroy();
-    else if (fail === 'timeout') await heldUntil(res, p.holdMs).then(() => socket.destroy());
-    else p.reset(socket);
-    end(FAILED[fail]);
-    return;
+  const target = new URL(url);
+  const held = { p, n, method, url: url.href, gone: () => socket.destroyed };
+  if (holds(rule, 'request')) {
+    // it goes on as a person or an agent let it go, or fails as they said
+    const go = await holding({ ...held, rule, headers: sentHeaders }, request);
+    // the app gave up while it was held: its line was written as it went
+    if (held.gone()) return;
+    if (go?.body !== undefined) sent = Buffer.from(go.body);
+    sentHeaders = headersOf(wentWith(Object.entries(sentHeaders).flat(), go, sent?.length));
+    Object.assign(request, { headers: sentHeaders, body: sent, size: sent?.length ?? length });
+    if (go?.url) target.href = go.url;
+    method = go?.method ?? method;
+    fail = go?.fail ?? fail;
   }
+  if (fail && fail !== 'stall' && fail !== 'cut')
+    return failBefore({ p, res, fail, host: url.hostname, answerWith, end });
   if (rule?.status !== undefined) {
     const text = rule.bodyFile
       ? await readFile(rule.bodyFile).catch(() => undefined)
@@ -261,7 +232,6 @@ export async function exchange(p: ProxyState, req: IncomingMessage, res: ServerR
     if (text.length > 0) await pass(text);
     return res.end(() => end());
   }
-  const target = new URL(url);
   if (rule?.to) {
     if (rule.to.scheme) target.protocol = `${rule.to.scheme}:`;
     target.hostname = rule.to.host;
@@ -289,7 +259,17 @@ export async function exchange(p: ProxyState, req: IncomingMessage, res: ServerR
     end(e.message);
   });
   out.on('response', (up: IncomingMessage) => {
-    const answering = { res, fail, holdMs: p.holdMs, pass, answerWith, end, change: rule?.set };
+    const hold = holds(rule, 'answer') ? { ...held, rule, headers: sentHeaders } : undefined;
+    const answering = {
+      res,
+      fail,
+      holdMs: p.holdMs,
+      pass,
+      answerWith,
+      end,
+      change: rule?.set,
+      hold,
+    };
     answered(up, answering).catch(() => socket.destroy());
   });
   if (sent) out.end(sent);
@@ -307,66 +287,4 @@ export async function exchange(p: ProxyState, req: IncomingMessage, res: ServerR
     });
     req.pipe(out);
   }
-}
-
-/** What a request's answer from its server is handed to the app with. */
-type Answering = {
-  res: ServerResponse;
-  fail: NetworkFail | undefined;
-  holdMs: number;
-  pass: (chunk: Buffer) => Promise<void>;
-  answerWith: (code: number, headers: Record<string, string>, wire?: string[]) => void;
-  end: (error?: string, unset?: string) => void;
-  /** What a rule changes of it, which `changedAnswer` makes. */
-  change: NetworkRule['set'];
-};
-
-/**
- * The server's answer to the app: its status and headers as they came, then its body at the throttle's pace; under
- * `stall` nothing after the headers, under `cut` half the body, or its first part where it states no length.
- */
-async function answered(
-  up: IncomingMessage,
-  { res, fail, holdMs, pass, answerWith, end, change }: Answering,
-) {
-  if (change)
-    return changedAnswer(up, change, {
-      wire: wireOf(up.rawHeaders),
-      res,
-      answerWith,
-      headersOf,
-      pass,
-      end,
-    });
-  const socket = res.socket;
-  answerWith(up.statusCode ?? 502, headersOf(up.rawHeaders), wireOf(up.rawHeaders));
-  if (fail === 'stall') {
-    res.flushHeaders();
-    up.destroy();
-    await heldUntil(res, holdMs);
-    socket?.destroy();
-    end(FAILED.stall);
-    return;
-  }
-  const length = Number(up.headers['content-length'] ?? 0);
-  let left = fail !== 'cut' ? Infinity : length > 1 ? Math.floor(length / 2) : undefined;
-  try {
-    for await (const chunk of up as AsyncIterable<Buffer>) {
-      left ??= chunk.length;
-      if (res.destroyed) break;
-      await pass(chunk.subarray(0, left));
-      left -= chunk.length;
-      if (left <= 0) {
-        up.destroy();
-        socket?.destroy();
-        end(FAILED.cut);
-        return;
-      }
-    }
-  } catch (e) {
-    socket?.destroy();
-    end(e instanceof Error ? e.message : String(e));
-    return;
-  }
-  res.end(() => end());
 }

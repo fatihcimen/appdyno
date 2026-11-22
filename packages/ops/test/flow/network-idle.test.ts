@@ -85,6 +85,28 @@ describe("an action's wait for the app's requests", () => {
     );
   });
 
+  it('waits for no request a rule holds, and names it with how it is let go', async () => {
+    const call = callerOf(context());
+    await call('capture_network', { action: 'start', via: 'probe' });
+    requests((since, begun) => [
+      {
+        at: iso(begun),
+        method: 'POST',
+        url: 'https://api.test/pay?card=1',
+        inFlight: true,
+        ms: since,
+        holding: { at: 'request', until: iso(begun + 30_000), key: '1-1' },
+      },
+    ]);
+    const started = Date.now();
+    const tap = await call('tap_screen', TAP);
+    expect(Date.now() - started).toBeLessThan(2_000);
+    expect(tap.text).not.toContain('network: waited');
+    expect(tap.text).toContain(
+      'network: held by a rule, not waited for: POST api.test/pay; capture_network release lets it go',
+    );
+  });
+
   it('reads nothing and waits for nothing with no capture by the probe or appdyno proxy', async () => {
     const call = callerOf(context());
     const { reads } = requests((_, begun) => [

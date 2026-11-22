@@ -1,0 +1,113 @@
+// A request a rule holds, in the Network pane of a window kept behind: its row, its parts asked for once, its editor on
+// the card, and what Let Go and Fail send.
+#import "NetworkHeld.h"
+#import "Place.h"
+#import "SelfTest.h"
+#import "WindowParts.h"
+#import "Words.h"
+
+/// A view of that kind under another.
+static id _Nullable MVFindKind(NSView *view, Class kind) {
+  if ([view isKindOfClass:kind]) return view;
+  for (NSView *child in view.subviews) {
+    id found = MVFindKind(child, kind);
+    if (found) return found;
+  }
+  return nil;
+}
+
+/// A view by its name under another.
+static NSView *_Nullable MVFindNamed(NSView *view, NSString *name) {
+  if ([view.identifier isEqual:name]) return view;
+  for (NSView *child in view.subviews) {
+    NSView *found = MVFindNamed(child, name);
+    if (found) return found;
+  }
+  return nil;
+}
+
+void MVCheckNetworkHeld(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent) {
+  // as the parent writes a time, to the millisecond
+  NSISO8601DateFormatter *iso = [NSISO8601DateFormatter new];
+  iso.formatOptions = NSISO8601DateFormatWithInternetDateTime | NSISO8601DateFormatWithFractionalSeconds;
+  NSString *until = [iso stringFromDate:[NSDate dateWithTimeIntervalSinceNow:24.6]];
+  NSDictionary *held = @{@"id": @12,
+                         @"method": @"POST",
+                         @"url": @"https://pay.test/v1/charge",
+                         @"inFlight": @YES,
+                         @"ms": @400,
+                         @"holding": @{@"at": @"request", @"until": until, @"key": @"9-3"}};
+  [pane show:@{@"op": @"network",
+               @"capturing": @"probe",
+               @"since": @1793000000000,
+               @"bodies": @YES,
+               @"entries": @[held]}];
+  MVRow *row = pane.rows.firstObject;
+  MVCheck(@"held: its row stands still with a pause mark, and says it is held", [row.symbol isEqual:@"pause.circle.fill"] && !row.spins && [row.detail isEqual:MVWord(@"Held before it goes")], row.detail);
+  MVList *list = [pane valueForKey:@"_list"];
+  [sent removeAllObjects];
+  for (NSAccessibilityCustomAction *act in list.rowActions(row))
+    if ([act.name isEqual:MVWord(@"Hold Answers Like This")]) act.handler();
+  MVCheck(@"held: a row's Hold Answers Like This asks for a rule that holds the answers of what is like it", [sent isEqual:@[@{@"op": @"control",
+                                                                                                                               @"name": @"networkHoldFrom",
+                                                                                                                               @"id": @12,
+                                                                                                                               @"answer": @YES}]],
+          sent.description);
+  [sent removeAllObjects];
+  MVPokeListRow(list, @"POST /v1/charge");
+  MVPump(0.1);
+  NSDictionary *asked = @{@"op": @"control",
+                          @"name": @"networkHeld",
+                          @"id": @12};
+  MVCheck(@"held: chosen, its parts are asked for once, to edit", [sent containsObject:asked], sent.description);
+  MVNetworkHeldView *editor = MVFindKind(pane, MVNetworkHeldView.class);
+  NSButton *go = MVFindControl(pane, @"networkRelease");
+  MVCheck(@"held: its card says its time left, and lets nothing go before its parts are read", editor && MVStands(editor, pane) && [editor.said hasPrefix:MVFormat(@"Its request is held. It goes on as it was in %@ s.", @[@"25"])] && !go.enabled, editor.said);
+  [pane show:@{@"op": @"network",
+               @"held": @{@"id": @12,
+                          @"at": @"request",
+                          @"method": @"POST",
+                          @"url": @"https://pay.test/v1/charge",
+                          @"headers": @[@{@"name": @"Authorization", @"value": @"•••"}, @{@"name": @"Content-Type", @"value": @"application/json"}],
+                          @"body": @"{\"amount\":5}",
+                          @"size": @12,
+                          @"until": @0}}];
+  NSTextView *headers = (NSTextView *)MVFindNamed(pane, @"networkHeldHeaders"), *body = (NSTextView *)MVFindNamed(pane, @"networkHeldBody");
+  MVCheck(@"held: its headers stand a line each, a hidden one hidden, and its body to edit", [headers.string isEqual:@"Authorization: •••\nContent-Type: application/json"] && [body.string isEqual:@"{\"amount\":5}"] && body.editable && go.enabled, headers.string);
+  body.string = @"{\"amount\":9}";
+  [sent removeAllObjects];
+  [window pokeClick:@"networkRelease"];
+  MVPump(0.1);
+  NSDictionary *let = @{@"op": @"control",
+                        @"name": @"networkRelease",
+                        @"id": @12,
+                        @"method": @"POST",
+                        @"url": @"https://pay.test/v1/charge",
+                        @"headers": headers.string,
+                        @"body": @"{\"amount\":9}"};
+  MVCheck(@"held: Let Go sends what the editor holds, once", [sent isEqual:@[let]] && !go.enabled, sent.description);
+  [pane show:@{@"op": @"network",
+               @"held": @{@"id": @12, @"at": @"request", @"method": @"POST", @"url": @"https://pay.test/v1/charge", @"headers": @[], @"size": @0, @"until": @0}}];
+  NSPopUpButton *fail = (NSPopUpButton *)MVFindNamed(pane, @"networkHeldFail");
+  [sent removeAllObjects];
+  [fail selectItemAtIndex:3];
+  [fail sendAction:fail.action to:fail.target];
+  MVCheck(@"held: Fail sends the rule's word for the way chosen", [sent isEqual:@[@{@"op": @"control",
+                                                                                    @"name": @"networkRelease",
+                                                                                    @"id": @12,
+                                                                                    @"fail": @"reset"}]],
+          sent.description);
+  MVLook(window, @"held");
+  [pane show:@{@"op": @"network",
+               @"capturing": @"probe",
+               @"since": @1793000000000,
+               @"bodies": @YES,
+               @"entries": @[@{@"id": @12,
+                               @"method": @"POST",
+                               @"url": @"https://pay.test/v1/charge",
+                               @"status": @200,
+                               @"ms": @900,
+                               @"how": @"held",
+                               @"held": @"let go with body changed"}]}];
+  MVCheck(@"held: let go, its row says a rule held it, and its card is a request's again", [pane.rows.firstObject.detail containsString:MVWord(@"Held by a rule")] && editor.hidden, pane.rows.firstObject.detail);
+}

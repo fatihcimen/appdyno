@@ -1,0 +1,182 @@
+import { heldOf, must, type Device, type NetworkEntry, type ViewerControl } from '@appdyno/core';
+import { captures, cleanHeaders, redactLog, ruleLine, wayOf, type Policy } from '@appdyno/ops';
+import { NO_REQUEST } from './window-network-tools.js';
+
+export const NOT_HELD = 'That request is no longer held';
+export const OWN_HOST =
+  'A held request goes only to its own host. A rule with to= sends requests elsewhere.';
+export const HIDDEN_SENT =
+  'Hidden values cannot be sent. Turn on Show Real Values in the More menu to edit them.';
+export const NOT_URL = 'That address is not a URL';
+
+/** What hides a value in what a window is shown, which a person's edit must not send for one. */
+const HIDDEN = '•••';
+
+type Called = { answer: { ok: boolean; text: string }; data: Record<string, unknown> | undefined };
+
+/** A held request as a window's editor shows it: the request's address, and the held side's status, headers and body. */
+export type HeldForm = {
+  id: number;
+  at: 'request' | 'answer';
+  method: string;
+  url: string;
+  status?: number;
+  headers: { name: string; value: string }[];
+  body?: string;
+  size: number;
+  until: number;
+};
+
+/** What a person's editor holds as they let it go: each field as its text, the headers a line each. */
+export type HeldEdit = Pick<
+  ViewerControl<'networkRelease'>,
+  'method' | 'url' | 'status' | 'headers' | 'body'
+>;
+
+/** Refused as a person is told: the pane says it as it is. */
+const said = (text: string) => Object.assign(new Error(text), { said: true });
+
+/**
+ * The op's edits that make what a person's editor holds of what it was shown: each part that differs, a header given
+ * no line taken out. A value still hidden is refused where it would be sent, and an address on another host.
+ */
+export function editWords(shown: HeldForm, form: HeldEdit): string[] {
+  const words: string[] = [];
+  const sent = (text: string) => {
+    if (text.includes(HIDDEN)) throw said(HIDDEN_SENT);
+    return text;
+  };
+  const method = form.method?.trim().toUpperCase();
+  if (method && method !== shown.method) words.push(`method=${method}`);
+  const url = form.url?.trim();
+  if (url && url !== shown.url) {
+    if (!URL.canParse(sent(url))) throw said(NOT_URL);
+    const to = new URL(url);
+    if (to.origin !== new URL(shown.url).origin) throw said(OWN_HOST);
+    words.push(`path=${to.pathname}${to.search}`);
+  }
+  const status = form.status?.trim();
+  if (status && Number(status) !== shown.status) words.push(`status=${status}`);
+  if (form.headers !== undefined) {
+    const lines = form.headers.split('\n').flatMap((l) => {
+      const colon = l.indexOf(':');
+      return colon > 0
+        ? [{ name: l.slice(0, colon).trim(), value: l.slice(colon + 1).trim() }]
+        : [];
+    });
+    const was = (name: string) =>
+      shown.headers.find((h) => h.name.toLowerCase() === name.toLowerCase());
+    for (const h of lines)
+      if (was(h.name)?.value !== h.value) words.push(`${h.name}: ${sent(h.value)}`);
+    for (const h of shown.headers)
+      if (!lines.some((l) => l.name.toLowerCase() === h.name.toLowerCase()))
+        words.push(`${h.name}:`);
+  }
+  if (form.body !== undefined && form.body !== (shown.body ?? ''))
+    words.push(`body=${sent(form.body)}`);
+  return words;
+}
+
+/**
+ * What a person does with a request a rule holds, in the Network pane: sees it in its parts, lets it go as it was or
+ * edited, or fails it, by the op an agent lets one go with; and makes a rule that holds requests like one listed. What
+ * it is shown is cleaned unless the person asked for real values, which reach this window alone.
+ */
+export function heldControls(
+  device: Device,
+  policy: Policy,
+  tell: (m: Record<string, unknown>) => void,
+  answer: (m: Record<string, unknown>) => void,
+  op: (args: Record<string, unknown>) => Promise<Called>,
+  o: {
+    /** The list read again, as what is held has changed. */
+    refresh: () => Promise<void>;
+    /** A rule added by the op an agent adds one with, and what the pane then says. */
+    rule: (args: Record<string, unknown>, done: string) => Promise<void>;
+  },
+) {
+  const clean = (text: string) => redactLog(policy, text);
+
+  /** The request of that id with what its holder keeps of it, while it is held. */
+  const heldNow = async (id: number) => {
+    const c = captures.read(device.serial);
+    const way = wayOf({ device }, c);
+    if (!c?.handle || !way) return undefined;
+    const e = (await way.read(c.handle)).entries.find((x) => x.id === id);
+    const held = e?.holding && heldOf(String(c.handle.dir), e.holding.key);
+    return e && held && { e, held };
+  };
+
+  /** A held request's parts as the editor shows them: cleaned, unless a person asked for what was sent. */
+  const formOf = async (id: number, real: boolean): Promise<HeldForm | undefined> => {
+    const now = await heldNow(id);
+    if (!now) return undefined;
+    const show = real ? (text: string) => text : clean;
+    const { held } = now;
+    const side = held.phase === 'answer' ? must(held.answer, 'its answer') : held.request;
+    return {
+      id,
+      at: held.phase,
+      method: held.request.method,
+      url: show(held.request.url),
+      ...(held.answer && { status: held.answer.status }),
+      headers: cleanHeaders(show, side.headers),
+      ...(side.body !== undefined && { body: show(side.body) }),
+      size: side.size,
+      until: held.until,
+    };
+  };
+
+  return {
+    networkHeld: async ({ id, real }: ViewerControl<'networkHeld'>) => {
+      const form = await formOf(id, real === true);
+      if (form) tell({ held: form });
+      else answer({ ok: false, text: NOT_HELD });
+    },
+
+    networkRelease: async (m: ViewerControl<'networkRelease'>) => {
+      const shown = await formOf(m.id, m.real === true);
+      if (!shown) {
+        answer({ ok: false, text: NOT_HELD });
+        return;
+      }
+      let edit: string[];
+      try {
+        edit = m.fail ? [`fail=${m.fail}`] : editWords(shown, m);
+      } catch (e) {
+        answer({ ok: false, text: (e as Error).message });
+        return;
+      }
+      const { answer: told } = await op({ action: 'release', id: m.id, edit });
+      answer(
+        told.ok
+          ? { ok: true, text: m.fail ? 'Failed it' : edit.length > 0 ? 'Let go, edited' : 'Let go' }
+          : told,
+      );
+      await o.refresh();
+    },
+
+    networkHoldFrom: async ({ id, answer: atAnswer }: ViewerControl<'networkHoldFrom'>) => {
+      const c = captures.read(device.serial);
+      const way = wayOf({ device }, c);
+      const e: NetworkEntry | undefined =
+        c?.handle && way ? (await way.read(c.handle)).entries.find((x) => x.id === id) : undefined;
+      if (!e?.url || !URL.canParse(e.url)) {
+        answer({ ok: false, text: NO_REQUEST });
+        return;
+      }
+      const url = new URL(e.url);
+      const line = ruleLine(
+        [
+          JSON.stringify(`${url.host}${url.pathname}`),
+          ...(e.method && e.method !== 'GET' ? [`method=${e.method}`] : []),
+          atAnswer ? 'hold=answer' : 'hold',
+        ].join(' '),
+      );
+      await o.rule(
+        { action: 'mock', add: true, rules: [line] },
+        atAnswer ? 'Holding answers like this' : 'Holding requests like this',
+      );
+    },
+  };
+}

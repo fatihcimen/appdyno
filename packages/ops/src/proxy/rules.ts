@@ -36,7 +36,10 @@ const byHost = (r: NetworkRule) =>
  */
 export class RuleBook {
   private readonly rules: Compiled[];
-  /** A rule asks what a request's body holds: one that has a length within the cap is read before the rules are. */
+  /**
+   * A rule asks what a request's body holds, or holds a request, whose body a person may change: one that has a length
+   * within the cap is read before the rules are.
+   */
   readonly readsBody: boolean;
 
   constructor(
@@ -52,7 +55,9 @@ export class RuleBook {
         return re ? [[name, re] as [string, RegExp]] : [];
       }),
     }));
-    this.readsBody = rules.some((r) => !r.off && (r.has?.length ?? 0) > 0);
+    this.readsBody = rules.some(
+      (r) => !r.off && ((r.has?.length ?? 0) > 0 || r.hold?.at === 'request'),
+    );
   }
 
   private hostTakes(r: Compiled, url: URL) {

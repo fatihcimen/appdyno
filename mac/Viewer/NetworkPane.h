@@ -38,6 +38,8 @@ NS_ASSUME_NONNULL_BEGIN
   NSArray<MVRow *> *_allRows;
   NSArray<NSString *> *_ways;
   NSString *_capturing, *_needs, *_noteSaid, *_unseen, *_proxy, *_wholeKey, *_askedKey, *_cutSays;
+  /// The held request whose parts were last asked for, and how: by its key, and real or not.
+  NSString *_heldAsked;
   BOOL _onRules, _keeps, _real, _android;
   /// The capture that ended was the probe's or appdyno's proxy's, and its requests still stand in the list; the one that
   /// runs is appdyno's proxy's, which takes rules, a speed and bodies as the probe's does.
@@ -112,6 +114,8 @@ BOOL MVNetworkLists(NSString *_Nullable via);
 - (NSArray<NSAccessibilityCustomAction *> *)actionsOn:(NSString *)key;
 /// A button of the detail's head; and the request chosen opened to the whole pane, or back.
 - (void)detailAct:(NSString *)name;
+/// A held request let go or failed in the card: sent with whether it was shown with real values.
+- (void)heldSent:(NSDictionary *)control;
 - (void)openFull:(BOOL)full;
 @end
 

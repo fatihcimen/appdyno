@@ -151,10 +151,24 @@ export async function afterRequests(
   screen: Screen,
   settled: boolean | undefined,
 ) {
-  const short = (e: NetworkEntry) => (e.ms ?? 0) < REQUESTS_WAIT_MS;
+  // a request a rule holds waits for a person or an agent, never for this
+  const short = (e: NetworkEntry) => (e.ms ?? 0) < REQUESTS_WAIT_MS && !e.holding;
+  const named = (list: NetworkEntry[]) =>
+    list
+      .slice(0, MAX_TOLD)
+      .map((e) => `${e.method ?? 'GET'} ${clean(placeOf(e.url))}`)
+      .join(', ') + (list.length > MAX_TOLD ? ` and ${list.length - MAX_TOLD} more` : '');
   const read = () => begunSince(s, began).catch(() => []);
   let flying = await read();
-  if (!flying.some(short)) return { screen, settled, notes: [] };
+  const held = () => {
+    const now = flying.filter((e) => e.holding);
+    return now.length > 0
+      ? [
+          `network: held by a rule, not waited for: ${named(now)}; capture_network release lets it go`,
+        ]
+      : [];
+  };
+  if (!flying.some(short)) return { screen, settled, notes: held() };
   const waited = new Map<number, NetworkEntry>();
   const from = Date.now();
   while (flying.some(short) && Date.now() - from < REQUESTS_WAIT_MS) {
@@ -162,13 +176,8 @@ export async function afterRequests(
     await pause(REQUESTS_READ_MS);
     flying = await read();
   }
-  const named = (list: NetworkEntry[]) =>
-    list
-      .slice(0, MAX_TOLD)
-      .map((e) => `${e.method ?? 'GET'} ${clean(placeOf(e.url))}`)
-      .join(', ') + (list.length > MAX_TOLD ? ` and ${list.length - MAX_TOLD} more` : '');
   const ended = [...waited.values()].filter((e) => !flying.some((f) => f.id === e.id));
-  const left = flying.filter((e) => !short(e));
+  const left = flying.filter((e) => !short(e) && !e.holding);
   const notes = [
     `network: waited ${((Date.now() - from) / 1_000).toFixed(1)} s for the app's requests${ended.length > 0 ? `: ${named(ended)}` : ''}`,
     ...(left.length > 0
@@ -176,6 +185,7 @@ export async function afterRequests(
           `network: still in flight past ${REQUESTS_WAIT_MS / 1_000} s, not waited for: ${named(left)}`,
         ]
       : []),
+    ...held(),
   ];
   const now = await s.settle(SETTLE_DEFAULT.quietMs, SETTLE_DEFAULT.maxMs);
   return { screen: now.screen, settled: now.settled, notes };

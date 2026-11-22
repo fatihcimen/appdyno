@@ -14,6 +14,7 @@ import { readCapture, takesRules, wayOf, type Capture } from './network-capture.
 import { cleanHeaders, harOf } from './network-har.js';
 import { compactList } from './network-list.js';
 import { messageLines, streamPart, streams, windowMessages } from './network-messages.js';
+import { heldData, heldLines } from './network-hold.js';
 import { ruleHits } from './network-rules.js';
 import { redact, redactLog } from './policy.js';
 import type { Session } from './session.js';
@@ -42,6 +43,7 @@ const HOW: Record<string, (e: NetworkEntry) => string> = {
   lost: () => 'lost by the throttle',
   unmatched: () => 'failed: no rule took it',
   passed: () => 'host only: the app takes no certificate of the capture',
+  held: (e) => (e.held?.startsWith('not held') ? e.held : `held, ${e.held ?? 'let go'}`),
 };
 export const howOf = (e: NetworkEntry) => (e.how ? ` [${HOW[e.how]?.(e) ?? e.how}]` : '');
 
@@ -141,7 +143,7 @@ const body = (what: string, text: string | undefined, size: number | undefined) 
 
 /** The requests that have started and not ended, as an answer's last line: one that hangs; a socket is listed, open. */
 export function flightLine(entries: NetworkEntry[]) {
-  const flying = entries.filter((e) => e.inFlight && !streams(e));
+  const flying = entries.filter((e) => e.inFlight && !streams(e) && !e.holding);
   const shown = flying
     .slice(-5)
     .map((e) => `${e.method ?? 'GET'} ${e.url ?? ''} ${since(e.ms)}`)
@@ -368,18 +370,23 @@ export function networkAnswers(ctx: ServerContext) {
     // of none: no agent's answer grows by either
     const window = callClient() === WINDOW;
     const whole = window ? windowCounts(held) : undefined;
-    return reply([...head, ...kept, ...flying, ...unseenLine(unseen), ...rules].join('\n'), {
-      entries: list,
-      dropped: folded ? hits.length - list.length : dropped,
-      source,
-      bodies,
-      ...(saved && { saved }),
-      ...(note && { note }),
-      ...(unseen && { unseen }),
-      ...(under.length > 0 && { inFlight: under.slice(-MAX_LISTED) }),
-      ...whole,
-      ...(window && unread && { unread }),
-    });
+    const holds = heldLines(under);
+    return reply(
+      [...head, ...holds, ...kept, ...flying, ...unseenLine(unseen), ...rules].join('\n'),
+      {
+        entries: list,
+        dropped: folded ? hits.length - list.length : dropped,
+        source,
+        bodies,
+        ...(saved && { saved }),
+        ...(note && { note }),
+        ...(unseen && { unseen }),
+        ...(under.length > 0 && { inFlight: under.slice(-MAX_LISTED) }),
+        ...(holds.length > 0 && { held: heldData(under) }),
+        ...whole,
+        ...(window && unread && { unread }),
+      },
+    );
   };
 
   /** What the capture's rules are and what each took, and its throttle: what `mock` and `throttle` answer with. */
