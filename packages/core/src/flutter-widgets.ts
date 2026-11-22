@@ -12,10 +12,13 @@ export type FlutterWidget = {
   parent?: number;
 };
 
-/** The app's widgets as its build has them: a page under another stays among them while it is in the app. */
-export type FlutterWidgets = { widgets: FlutterWidget[]; cut: boolean };
+/**
+ * The app's widgets as its build has them: a page under another stays among them while it is in the app. `left`: how
+ * many built before them were left out.
+ */
+export type FlutterWidgets = { widgets: FlutterWidget[]; left: number };
 
-/** At most this many widgets are taken: the rest are counted as cut. */
+/** At most this many widgets are taken, and the widgets they are in: the last built. */
 export const MAX_WIDGETS = 500;
 /** The inspector's group for the ids one read makes, let go after it. */
 const GROUP = 'appdyno';
@@ -53,31 +56,39 @@ function sourceOf(node: Node, roots: string[]) {
 
 /**
  * The summary tree as a list, each widget after its parent: those the app's code made, a widget of the framework's
- * leaving its children to its nearest of the app's, at most `max`.
+ * leaving its children to its nearest of the app's. Past `max`, the last `max` built and the widgets they are in: a page
+ * under another is built before it, so the last are the page on top.
  */
 export function widgetsOf(tree: Node, roots: string[], max = MAX_WIDGETS): FlutterWidgets {
-  const widgets: FlutterWidget[] = [];
-  let cut = false;
+  const all: FlutterWidget[] = [];
   const walk = (node: Node, parent: number | undefined) => {
     let at = parent;
     if (node.createdByLocalProject) {
-      if (widgets.length >= max) {
-        cut = true;
-        return;
-      }
       const source = sourceOf(node, roots);
-      widgets.push({
+      all.push({
         type: node.widgetRuntimeType ?? node.description ?? '?',
         ...(source && { source }),
         ...(node.textPreview !== undefined && { text: node.textPreview }),
         ...(parent !== undefined && { parent }),
       });
-      at = widgets.length - 1;
+      at = all.length - 1;
     }
     for (const child of node.children ?? []) walk(child, at);
   };
   walk(tree, undefined);
-  return { widgets, cut };
+  if (all.length <= max) return { widgets: all, left: 0 };
+  const kept = new Set<number>();
+  for (let i = all.length - max; i < all.length; i++)
+    for (let at: number | undefined = i; at !== undefined && !kept.has(at); at = all[at]?.parent)
+      kept.add(at);
+  const order = [...kept].sort((a, b) => a - b);
+  const index = new Map(order.map((old, i) => [old, i]));
+  const widgets = order.map((old) => {
+    const { parent, ...w } = all[old] ?? { type: '?' };
+    const to = parent === undefined ? undefined : index.get(parent);
+    return to === undefined ? w : { ...w, parent: to };
+  });
+  return { widgets, left: all.length - widgets.length };
 }
 
 /**

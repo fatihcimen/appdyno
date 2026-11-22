@@ -53,7 +53,7 @@ describe("a Flutter app's Dart VM service", () => {
 describe("a Flutter app's own widgets", () => {
   it("are the summary tree of the app's package, which the inspector is told once, each with where it was made", async () => {
     const { vm, asked } = await serve();
-    const { widgets, cut } = await flutterWidgets(vm);
+    const { widgets, left } = await flutterWidgets(vm);
     expect(asked).toEqual([
       'getVM',
       'ext.flutter.inspector.isWidgetCreationTracked',
@@ -64,7 +64,7 @@ describe("a Flutter app's own widgets", () => {
       'ext.flutter.inspector.getRootWidgetTree',
       'ext.flutter.inspector.disposeGroup',
     ]);
-    expect(cut).toBe(false);
+    expect(left).toBe(0);
     expect(widgets.slice(0, 4)).toEqual([
       { type: 'FixtureApp', source: 'main.dart:13' },
       { type: 'MaterialApp', source: 'main.dart:20', parent: 0 },
@@ -109,10 +109,19 @@ describe("a Flutter app's own widgets", () => {
     });
   });
 
-  it('are cut at a count, and say so', () => {
+  it('past a count, are the last built, the page on top, with the widgets they are in, and say how many are left', () => {
     const tree = (RECORDED.getRootWidgetTree as { result: { result: object } }).result.result;
-    const { widgets, cut } = widgetsOf(tree, ['/Users/dev/shop'], 3);
-    expect(widgets.map((w) => w.type)).toEqual(['FixtureApp', 'MaterialApp', 'HomePage']);
-    expect(cut).toBe(true);
+    const all = widgetsOf(tree, ['/Users/dev/shop']).widgets;
+    const { widgets, left } = widgetsOf(tree, ['/Users/dev/shop'], 3);
+    // the second page is built after the first: its last three, each in the same widgets as in the whole
+    const own = (ws: typeof all) => ws.map(({ parent: _, ...w }) => w);
+    expect(own(widgets.slice(-3))).toEqual(own(all.slice(-3)));
+    const chain = (ws: typeof all, i: number): string[] => {
+      const w = ws[i];
+      return w ? [w.type, ...(w.parent === undefined ? [] : chain(ws, w.parent))] : [];
+    };
+    expect(chain(widgets, widgets.length - 1)).toEqual(chain(all, all.length - 1));
+    expect(widgets.every((w, i) => w.parent === undefined || w.parent < i)).toBe(true);
+    expect(left).toBe(all.length - widgets.length);
   });
 });

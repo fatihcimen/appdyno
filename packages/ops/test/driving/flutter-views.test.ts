@@ -1,4 +1,5 @@
 import {
+  must,
   NoViewProbe,
   widgetsOf,
   type DartVmReach,
@@ -10,7 +11,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { servedVm } from '@appdyno/testing/dart-vm.js';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
 import { tree } from '@appdyno/testing/fake-screens.js';
-import { placedWidgets } from '../../src/flutter-views.js';
+import { placedWidgets, widgetLines, type ShownWidget } from '../../src/flutter-views.js';
 import { connect } from './shared.js';
 
 const SCREEN = { x: 0, y: 0, width: 1080, height: 2424 };
@@ -78,6 +79,18 @@ describe('the element that shows a widget', () => {
     expect(placedWidgets(widgets.slice(0, 1), list.slice(0, 1))[0]?.ref).toBe('@a');
   });
 
+  it("is the text's where a widget round it has its words too, the two one line", () => {
+    const widgets = [
+      { type: 'Expanded', source: 'lib/info.dart:85', text: 'DATE' },
+      { type: 'Text', source: 'lib/info.dart:87', text: 'DATE', parent: 0 },
+    ];
+    const shown = placedWidgets(widgets, [element('@d', 'DATE')]);
+    expect(shown.map((w) => w.ref)).toEqual([undefined, '@d']);
+    expect(widgetLines(shown, (s) => s).lines).toEqual([
+      'Expanded lib/info.dart:85 > Text :87 "DATE" @d',
+    ]);
+  });
+
   it('is none for words two widgets have, as a page under another, though the screen shows one', () => {
     const widgets = [
       { type: 'Text', text: 'Save' },
@@ -90,6 +103,50 @@ describe('the element that shows a widget', () => {
   });
 });
 
+describe("a Flutter app's widget lines", () => {
+  // a page under another: two of its own, each a card of three lines
+  const card = (n: number, page: number, parent: number) => [
+    { type: 'Card', source: `lib/page${String(page)}.dart:${String(n)}`, parent },
+    {
+      type: 'Text',
+      source: `lib/page${String(page)}.dart:${String(n + 1)}`,
+      text: `Item ${String(n)}`,
+    },
+  ];
+  const pages = (rows: number) => {
+    const w: ShownWidget[] = [{ type: 'App', source: 'lib/main.dart:3' }];
+    for (const page of [1, 2]) {
+      w.push({ type: `Page${String(page)}`, source: 'lib/main.dart:9', parent: 0 });
+      const at = w.length - 1;
+      for (let n = 0; n < rows; n++) {
+        const [c, t] = card(n * 2, page, at);
+        w.push(must(c, 'a card'), { ...must(t, 'its words'), parent: w.length });
+      }
+    }
+    return w;
+  };
+
+  it('keep the last built, the page on top, with the lines they are in, and count what they leave', () => {
+    const { lines, hidden } = widgetLines(pages(40), (s) => s, 300, 1_000);
+    expect(lines[0]).toBe('App lib/main.dart:3');
+    expect(lines.at(-1)).toMatch(/^ {2}Card lib\/page2\.dart:78 > Text :79 "Item 78"$/);
+    expect(lines.some((l) => l.includes('Page1'))).toBe(false);
+    expect(lines.join('\n').length).toBeLessThanOrEqual(1_000);
+    expect(hidden + lines.reduce((n, l) => n + l.split(' > ').length, 0)).toBe(pages(40).length);
+    // all of them, where they fit
+    expect(widgetLines(pages(2), (s) => s).hidden).toBe(0);
+    // like tiles of a grid, with no words, are one line with their count
+    const tiles: ShownWidget[] = [
+      { type: 'Grid', source: 'lib/grid.dart:5' },
+      ...[1, 2, 3].map(() => ({ type: 'Tile', source: 'lib/grid.dart:9', parent: 0 })),
+    ];
+    expect(widgetLines(tiles, (s) => s)).toEqual({
+      lines: ['Grid lib/grid.dart:5', ' Tile lib/grid.dart:9 ×3'],
+      hidden: 0,
+    });
+  });
+});
+
 describe("a Flutter app's widgets in read_screen views", () => {
   it('follow its native views, each with where its code made it and the element that shows its words', async () => {
     const { d, reached } = await flutterApp();
@@ -99,20 +156,18 @@ describe("a Flutter app's widgets in read_screen views", () => {
     expect(lines.slice(0, 4)).toEqual([
       'framework: Flutter',
       'com.android.internal.policy.DecorView > io.flutter.embedding.android.FlutterView > io.flutter.embedding.android.FlutterSurfaceView 0,0 1080x2424',
-      'Flutter widgets the app made, as built, a covered page\'s too (type file:line "text" @ref of the element that shows it):',
-      'FixtureApp main.dart:13 > MaterialApp main.dart:20',
+      'Flutter widgets the app made, as built, a covered page\'s too (type file:line, :line in the file before it, "text" @ref of the element that shows it):',
+      'FixtureApp main.dart:13 > MaterialApp :20',
     ]);
     expect(reached).toEqual(['dev.app']);
     const shown = (words: string) => lines.find((l) => l.includes(`"${words}"`));
     // the second page's title is its one element; "Back" is two, so neither is named
     expect(shown('Second page')).toMatch(
-      /^ {2}AppBar main\.dart:117 > Text main\.dart:117 "Second page" @\w+$/,
+      /^ {2}AppBar main\.dart:117 > Text :117 "Second page" @\w+$/,
     );
-    expect(shown('Back')).toBe(
-      '  Center main.dart:118 > ElevatedButton main.dart:119 > Text main.dart:121 "Back"',
-    );
+    expect(shown('Back')).toBe('  Center main.dart:118 > ElevatedButton :119 > Text :121 "Back"');
     // the page under it is built, and shows nothing
-    expect(shown('Send')).toBe('    ElevatedButton main.dart:71 > Text main.dart:73 "Send"');
+    expect(shown('Send')).toBe('    ElevatedButton main.dart:71 > Text :73 "Send"');
     expect(r.data.widgets).toBeUndefined();
   });
 
@@ -173,6 +228,21 @@ describe("a Flutter app's widgets in read_screen views", () => {
     ]);
   });
 
+  it('say how many built before those given were left out to fit', async () => {
+    const { d } = await flutterApp();
+    const cut = (() =>
+      Promise.resolve({
+        widgets: [{ type: 'App', source: 'lib/main.dart:3' }],
+        left: 7,
+      })) as DartVmReach;
+    Object.assign(d.web, { dartVm: cut });
+    const { call } = await connect(d);
+    expect((await call('read_screen', { views: true })).text.split('\n').slice(-2)).toEqual([
+      '… 7 widgets built before these left out, to fit: a page on top is built after those under it',
+      'App lib/main.dart:3',
+    ]);
+  });
+
   it("are read with no view probe in a simulator's Flutter app, which the probe's refusal says", async () => {
     const { d } = await flutterApp();
     const probe = new NoViewProbe(
@@ -184,8 +254,8 @@ describe("a Flutter app's widgets in read_screen views", () => {
     const r = await call('read_screen', { views: true });
     expect(r.text.split('\n').slice(0, 3)).toEqual([
       'framework: Flutter',
-      'Flutter widgets the app made, as built, a covered page\'s too (type file:line "text" @ref of the element that shows it):',
-      'FixtureApp main.dart:13 > MaterialApp main.dart:20',
+      'Flutter widgets the app made, as built, a covered page\'s too (type file:line, :line in the file before it, "text" @ref of the element that shows it):',
+      'FixtureApp main.dart:13 > MaterialApp :20',
     ]);
     expect(r.text.split('\n').at(-1)).toBe('native views: the view probe reads them');
     // one that gives none is refused as before, with why its widgets are not read beside
