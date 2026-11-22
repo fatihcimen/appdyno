@@ -58,6 +58,8 @@ static NSString *const kWidgetKey = @"w";
   NSArray<NSDictionary *> *_widgets;
   /// What the parent last said of the view chosen: its constraints, or why not.
   NSDictionary *_placed;
+  /// The screen's size the parent gives, in the units of the places read: what marks a widget where no view is read.
+  CGSize _given;
   BOOL _marked;
   /// The views are an Android app's, which a layout's parameters place, not constraints.
   BOOL _android;
@@ -156,6 +158,8 @@ static NSString *const kWidgetKey = @"w";
   _views = ok && [m[@"views"] isKindOfClass:NSArray.class] ? m[@"views"] : @[];
   _widgets = ok && [m[@"widgets"] isKindOfClass:NSArray.class] ? m[@"widgets"] : @[];
   _android = [m[@"platform"] isEqual:@"android"];
+  NSDictionary *size = [m[@"screen"] isKindOfClass:NSDictionary.class] ? m[@"screen"] : nil;
+  _given = CGSizeMake([size[@"w"] doubleValue], [size[@"h"] doubleValue]);
   _probe.hidden = ![m[@"probe"] boolValue];
   NSString *file = [m[@"picture"] isKindOfClass:NSString.class] ? m[@"picture"] : nil;
   _file = file;
@@ -217,7 +221,7 @@ static NSString *const kWidgetKey = @"w";
 }
 
 - (void)markRect:(nullable NSDictionary *)r {
-  CGSize screen = _scene.screen;
+  CGSize screen = _scene.screen.width > 0 ? _scene.screen : _given;
   if ((!r || screen.width <= 0) && !_marked) return;
   _marked = r && screen.width > 0;
   if (!self.onMark) return;

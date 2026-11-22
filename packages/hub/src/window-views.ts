@@ -75,6 +75,8 @@ export function windowViews(
     }
     views = (data?.views as NativeView[] | undefined) ?? [];
     const file = await shot().catch(() => undefined);
+    // the screen in the units of the read's places: what marks a widget where no view says how big the screen is
+    const size = (await device.screenNow?.().catch(() => undefined)) ?? device.hello?.screen;
     tell({
       ok: true,
       views,
@@ -83,6 +85,7 @@ export function windowViews(
       platform: device.platform,
       ...(typeof data?.framework === 'string' && { framework: data.framework }),
       ...(file && { picture: file }),
+      ...(size && { screen: { w: size.w, h: size.h } }),
     });
   };
   /** One read at a time: a second asked meanwhile waits for it, then reads anew. */

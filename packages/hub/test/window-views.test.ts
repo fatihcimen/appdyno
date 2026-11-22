@@ -127,7 +127,13 @@ describe("a window's Views pane", () => {
       Object.assign(device, { web });
       pane.onWindow({ op: 'control', name: 'viewsRead' });
       const answer = await last();
-      expect(answer).toMatchObject({ ok: true, views: [], framework: 'Flutter' });
+      // the screen's size marks a widget, as no view gives it
+      expect(answer).toMatchObject({
+        ok: true,
+        views: [],
+        framework: 'Flutter',
+        screen: { w: 1080, h: 2400 },
+      });
       expect((answer?.widgets as { type: string }[])[0]).toEqual({
         type: 'FixtureApp',
         source: 'main.dart:13',

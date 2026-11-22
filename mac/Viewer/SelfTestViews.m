@@ -398,6 +398,17 @@ void MVCheckViews(NSString *fixtures) {
   MVCheck(@"views: a widget chosen is marked where the element that shows its words stands, and said whole", [marked.lastObject isEqual:sendMark] && [pane.detail containsString:@"Its words are those of @xzbf on the screen"], pane.detail);
   [pane chooseWidget:0];
   MVCheck(@"views: a widget whose words no element shows takes the mark away, and says so", marked.lastObject == NSNull.null && [pane.detail containsString:@"Its words are on no one element of the screen"], pane.detail);
+  // a simulator's Flutter app with no view probe: no view says how big the screen is, the parent does
+  [pane show:@{@"op": @"answer",
+               @"name": @"views",
+               @"ok": @YES,
+               @"views": @[],
+               @"widgets": widgets,
+               @"framework": @"Flutter",
+               @"platform": @"ios",
+               @"screen": @{@"w": @402, @"h": @874}}];
+  [pane chooseWidget:2];
+  MVCheck(@"views: with no view read, a widget chosen is marked by the screen's size the parent gives", [marked.lastObject isEqual:sendMark], [marked.lastObject description]);
   [pane show:@{@"op": @"answer",
                @"name": @"views",
                @"ok": @YES,
