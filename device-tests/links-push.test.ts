@@ -1,6 +1,6 @@
-import { mkdtempSync, readFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Client } from '@modelcontextprotocol/client';
 import { StdioClientTransport } from '@modelcontextprotocol/client/stdio';
@@ -145,7 +145,9 @@ describe.each(kinds.filter((k) => k.serial))('links and pushes on $kind', ({ kin
         });
         if (!asked.error) await call('answer_alert', { answer: 'allow' });
       }
-      const file = join(stateDir, 'pushed.flow');
+      // in the state folder's exports, the one of it a tool writes in for what it makes
+      const file = join(stateDir, 'exports', 'pushed.flow');
+      mkdirSync(dirname(file), { recursive: true });
       await call('run_flow', { action: 'record' });
       await call('manage_app', { action: 'stop' });
       await pushOpens(FORM, 'Order 42');
