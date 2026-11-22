@@ -1,9 +1,15 @@
 import { writeFileSync } from 'node:fs';
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import { must } from '@appdyno/core';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
 import { clientOf, recorded, simulator, type Call } from './kit.js';
 import { logLines, TASKS } from './tasks.js';
+
+// whether this Mac is loaded right now is no part of what a measure answers
+vi.mock('node:os', async (original) => ({
+  ...(await original<typeof import('node:os')>()),
+  loadavg: () => [0, 0, 0],
+}));
 
 const sum = (calls: Call[], of: 'text' | 'structured') => calls.reduce((n, c) => n + c[of], 0);
 
@@ -73,6 +79,9 @@ it('keeps each task within its calls', { timeout: 120_000 }, async () => {
     'find a setting, change it': 3,
     'a crash and its log': 2,
     'record a flow, replay it': 5,
+    'how long the app takes to start': 1,
+    "an app's HTTPS through appdyno's proxy, read whole": 4,
+    'a rule that changes the real answer': 4,
     'a stale ref, then the row': 3,
     'a selector with no match, then the row': 3,
   });

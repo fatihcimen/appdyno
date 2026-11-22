@@ -251,7 +251,7 @@ export function viaTunnel(
   port: number,
   url: string,
   ca: string,
-  o: { method?: string; body?: string } = {},
+  o: { method?: string; body?: string; headers?: Record<string, string> } = {},
 ): Promise<Answer> {
   const u = new URL(url);
   return new Promise((resolve) => {
@@ -280,7 +280,7 @@ export function viaTunnel(
         createConnection: () => secure,
         method: o.method ?? 'GET',
         path: `${u.pathname}${u.search}`,
-        headers: { Host: u.host },
+        headers: { Host: u.host, ...o.headers },
       });
       r.on('response', (out) =>
         collect(out, (a) => {

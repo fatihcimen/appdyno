@@ -4,6 +4,7 @@ import { must, stateDir } from '@appdyno/core';
 import type { Tree } from '@appdyno/protocol';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
 import { clientOf, recorded, Scripted, simulator, type Call } from './kit.js';
+import { PROXY_TASKS } from './proxy-tasks.js';
 
 const FIXTURE = 'dev.appdyno.fixture';
 const FORM = 'driver-apple/test/fixtures/ios-screens/form-number-pad.json';
@@ -226,6 +227,15 @@ export const TASKS: Task[] = [
       return { calls: r.calls, proof: !ran.refused && r.calls.every((c) => !c.refused) };
     },
   },
+  {
+    name: 'how long the app takes to start',
+    run: async () => {
+      const r = await reader(new FakeDevice(), 'dev.app');
+      const measured = await r.say('measure_performance', { metric: 'launch' });
+      return { calls: r.calls, proof: !measured.refused && /\blaunch\b/.test(measured.text) };
+    },
+  },
+  ...PROXY_TASKS,
   ...(
     [
       ['a stale ref, then the row', { ref: '@gone' }],
