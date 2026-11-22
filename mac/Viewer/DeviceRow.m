@@ -143,6 +143,10 @@ static NSTextField *plated(NSTextField *field, double wide, NSMutableArray<NSVie
 @implementation MVConditionRow {
   __weak id<MVConditionTarget> _target;
   BOOL _android, _offered, _enabled;
+  /// What its controls were last filled from, and what they showed then.
+  NSDictionary *_filledSaid;
+  NSString *_filledWarning, *_filledShows;
+  BOOL _filled;
 }
 
 @synthesize view = _view, control = _control, field = _field, from = _from;
@@ -291,8 +295,34 @@ static NSTextField *plated(NSTextField *field, double wide, NSMutableArray<NSVie
   return [_said[@"changed"] boolValue];
 }
 
-/// As the parent said it: its state, or why the device cannot change it, and whether it was changed here.
+- (void)stand:(BOOL)on {
+  [self fill];
+  [self enable:on];
+}
+
+/// What its control shows of what a fill sets, read as it is: a person may have moved it, or its menu been offered anew.
+- (NSString *)shows {
+  if (_kind == MVRowSwitch) return [(NSSwitch *)_control state] == NSControlStateValueOn ? @"on" : @"off";
+  NSPopUpButton *choice = _kind == MVRowChoice ? (NSPopUpButton *)_control : nil;
+  if (choice) return [NSString stringWithFormat:@"%@ of %ld", choice.selectedItem.representedObject, (long)choice.numberOfItems];
+  return _kind == MVRowField ? _field.stringValue : @"";
+}
+
+/// As the parent said it, unless it stands so already: every row set again, with each answer, had the pane draw each again.
 - (void)fill {
+  BOOL same = [_said isEqual:_filledSaid] || _said == _filledSaid;
+  BOOL warned = [_warning isEqual:_filledWarning] || _warning == _filledWarning;
+  if (_filled && same && warned && [self.shows isEqual:_filledShows]) return;
+  [self fillControls];
+  if (!_view) return;
+  _filled = YES;
+  _filledSaid = _said;
+  _filledWarning = _warning;
+  _filledShows = self.shows;
+}
+
+/// As the parent said it: its state, or why the device cannot change it, and whether it was changed here.
+- (void)fillControls {
   NSString *why = [_said[@"why"] isKindOfClass:NSString.class] ? _said[@"why"] : @"";
   NSString *value = [_said[@"value"] isKindOfClass:NSString.class] ? _said[@"value"] : nil;
   _can = !why.length && (_kind >= MVRowLocation || value);
@@ -324,7 +354,8 @@ static NSTextField *plated(NSTextField *field, double wide, NSMutableArray<NSVie
 
 - (void)enable:(BOOL)on {
   _enabled = on;
-  for (NSControl *control in _controls) control.enabled = on && _can;
+  for (NSControl *control in _controls)
+    if (control.enabled != (on && _can)) control.enabled = on && _can;
 }
 
 - (NSString *)state {

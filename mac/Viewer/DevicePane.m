@@ -203,10 +203,10 @@ static void addViews(NSStackView *column, NSArray *parts, BOOL headed) {
     _asked = nil;
     for (MVConditionRow *row in _ordered) row.pending = NO;
   }
-  // every control back to what the device last read: one a person moved while another change was on its way too
-  for (MVConditionRow *row in _ordered) [row fill];
-  // a change the device answered and did not take: the row says what it reads instead, where the change was made
+  // the row a change was asked of first, as what is said of it reads its control
   MVConditionRow *changing = _rows[asked[@"name"]];
+  [changing fill];
+  // a change the device answered and did not take: the row says what it reads instead, where the change was made
   if (changing && [m[@"ok"] boolValue] && [asked[@"what"] isEqual:@"deviceSet"] && asked[@"value"] && ![changing reads:asked[@"value"]]) {
     changing.warning = MVFormat(@"The device reads %@, not %@", @[changing.state, [changing titleFor:asked[@"value"]]]);
     [changing fill];
@@ -214,6 +214,9 @@ static void addViews(NSStackView *column, NSArray *parts, BOOL headed) {
   [_certificate show:m];
   if (m[@"conditions"]) _reading.hidden = YES;
   [_answer show:[m[@"ok"] boolValue] && asked ? [self done:asked said:m] : m];
+  // every control back to what the device last read, one a person moved while another change was on its way too: its
+  // value and whether it can be changed in one step, and a row that stands so already left as it is
+  for (MVConditionRow *row in _ordered) [row stand:!_answer.waiting];
   [self enable:!_answer.waiting];
 }
 

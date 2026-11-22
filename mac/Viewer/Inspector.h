@@ -138,6 +138,8 @@ typedef NS_ENUM(NSInteger, MVRowKind) { MVRowSwitch,
 - (void)offerChoices:(BOOL)android;
 - (void)fill;
 - (void)enable:(BOOL)on;
+/// As the parent last said it, and whether it can be changed, in one step.
+- (void)stand:(BOOL)on;
 /// Its state in a person's words, and for a test in the op's.
 @property(nonatomic, readonly) NSString *state, *shown;
 /// A change of it is on its way: the row turns a spinner of its own until the answer comes.

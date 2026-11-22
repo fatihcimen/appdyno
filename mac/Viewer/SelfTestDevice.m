@@ -100,6 +100,29 @@ void MVCheckDevice(void) {
   MVCheck(@"device: what the device cannot do stands disabled, with its reason begun as a sentence", [why isEqual:[@"disabled: " stringByAppendingString:MVWord(@"Android has no Reduce Transparency setting.")]] && [[pane shown:@"call"] hasPrefix:@"disabled: "], why);
   MVCheck(@"device: a location has nothing to read, and can be set", ![[pane shown:@"location"] hasPrefix:@"disabled"], [pane shown:@"location"]);
   MVCheck(@"device: Put Back All stands ready where something was changed here", MVFindControl(window.nsWindow.contentView, @"deviceBack").enabled, nil);
+  // an answer leaves a row that reads as it did as it stands, a foldable's menu its items and all, and sets one that changed
+  // whole: what it reads, and that it cannot be changed
+  NSDictionary * (^folded)(NSDictionary *) = ^(NSDictionary *network) {
+    NSMutableDictionary *said = [listSaid() mutableCopy];
+    NSMutableArray *lines = [said[@"conditions"] mutableCopy];
+    [lines addObject:@{@"name": @"fold",
+                       @"value": @"default (now half_opened)",
+                       @"choices": @[@"closed", @"half_opened", @"open", @"rear_display"]}];
+    if (network) lines[3] = network;
+    said[@"conditions"] = lines;
+    return said;
+  };
+  [pane show:folded(nil)];
+  for (int tries = 0; tries < 40 && !viewIdentified(pane, @"condition:fold").window; tries++) MVPump(0.05);
+  NSPopUpButton *poses = (NSPopUpButton *)viewIdentified(pane, @"condition:fold");
+  NSArray<NSMenuItem *> *items = poses.itemArray;
+  [pane show:folded(@{@"name": @"network", @"why": @"The network is held by another program."})];
+  BOOL kept = items.count == 4 && poses.numberOfItems == 4;
+  for (NSUInteger i = 0; kept && i < items.count; i++) kept = [poses itemAtIndex:(NSInteger)i] == items[i];
+  NSString *held = [pane shown:@"network"];
+  BOOL whole = [held isEqual:@"disabled: The network is held by another program."] && !MVFindControl(window.nsWindow.contentView, @"condition:network").enabled;
+  MVCheck(@"device: an answer sets again only the row that changed, whole", kept && whole, [NSString stringWithFormat:@"%@; kept %d", held, kept]);
+  [pane show:listSaid()];
   [sent removeAllObjects];
   [pane set:@"dark_mode" to:@"on"];
   [pane set:@"text_size" to:@"1.5"];
