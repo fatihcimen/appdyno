@@ -2,46 +2,13 @@
 // address, how its time was spent, and its headers, what was sent and what came back, one of the three at a time in a
 // well of its own; a socket's or a stream's headers and messages. It is drawn at once from what the list has of the
 // request, and filled when the parent gives its parts.
+#import "NetworkCard.h"
 #import "NetworkHeld.h"
 #import "Place.h"
 #import "Window.h"
 #import "Words.h"
 
-static const double kBar = 6, kBarRound = 3, kWellRound = 9, kWellInset = 10;
-
-/// How a request's time was spent, as parts of one line: the wait for the server in the accent, as the figure one came for.
-@interface MVTimingBar : NSView
-@property(nonatomic, copy) NSArray<NSArray *> *phases;
-@end
-
-@implementation MVTimingBar
-
-- (void)setPhases:(NSArray<NSArray *> *)phases {
-  _phases = [phases copy];
-  self.needsDisplay = YES;
-}
-
-- (NSSize)intrinsicContentSize {
-  return NSMakeSize(NSViewNoIntrinsicMetric, kBar);
-}
-
-- (void)drawRect:(NSRect)dirty {
-  double all = 0;
-  for (NSArray *phase in _phases) all += MAX([phase[1] doubleValue], 0);
-  CGFloat gaps = MAX((CGFloat)_phases.count - 1, 0), room = NSWidth(self.bounds) - gaps, least = 4, x = 0;
-  // a phase too short to see still shows, and the rest share what is left
-  double shown = 0;
-  for (NSArray *phase in _phases) shown += MAX([phase[1] doubleValue] / MAX(all, 1) * room, least);
-  for (NSArray *phase in _phases) {
-    CGFloat wide = MAX([phase[1] doubleValue] / MAX(all, 1) * room, least) * room / MAX(shown, 1);
-    BOOL wait = [phase[0] isEqual:MVWord(@"Wait")], heavy = [phase[0] isEqual:MVWord(@"Connect")] || [phase[0] isEqual:@"TLS"];
-    [(wait ? MVAccent() : [MVQuietColor() colorWithAlphaComponent:heavy ? 0.6 : 0.35]) setFill];
-    [[NSBezierPath bezierPathWithRoundedRect:NSMakeRect(x, 0, wide, kBar) xRadius:kBarRound yRadius:kBarRound] fill];
-    x += wide + 1;
-  }
-}
-
-@end
+static const double kWellRound = 9, kWellInset = 10;
 
 /// The calmest ground of the pane, for what is read closely: lighter than its card in the light look, darker in the dark.
 @interface MVWellView : NSView
@@ -65,11 +32,11 @@ static const double kBar = 6, kBarRound = 3, kWellRound = 9, kWellInset = 10;
 
 @implementation MVNetworkDetailView {
   MVInk *_mark;
-  NSTextField *_code, *_reason, *_address, *_legend, *_kind, *_none;
+  NSTextField *_code, *_reason, *_address, *_kind, *_none;
   MVSymbolButton *_curl, *_mock, *_repeat, *_editRepeat, *_wide;
   /// The request the editor was opened on to send it again, by its id, and the form the parent gave for it.
   NSString *_repeating;
-  MVTimingBar *_bar;
+  MVWaterfall *_fall;
   MVSegments *_sections;
   NSSearchField *_find;
   /// How many messages there are and match, beside the words they are sought by: over the well, it would hide one.
@@ -109,11 +76,7 @@ static const double kBar = 6, kBarRound = 3, kWellRound = 9, kWellInset = 10;
     _address.cell.truncatesLastVisibleLine = YES;
     _address.selectable = YES;
     _address.preferredMaxLayoutWidth = MVInspectorWidth - 2 * 16 - 2 * 14;
-    _bar = [MVTimingBar new];
-    _legend = MVContentText(@"", MVStyleSub);
-    _legend.maximumNumberOfLines = 2;
-    _legend.cell.wraps = YES;
-    _legend.preferredMaxLayoutWidth = _address.preferredMaxLayoutWidth;
+    _fall = [MVWaterfall new];
     _sections = [[MVSegments alloc] initWithNames:@[@"networkHeaders", @"networkRequest", @"networkResponse", @"networkMessages"] titles:@[@"Headers", @"Request", @"Response", @"Messages"] small:YES];
     __weak MVNetworkDetailView *weak = self;
     _sections.onChoose = ^(NSInteger at) {
@@ -174,7 +137,7 @@ static const double kBar = 6, kBarRound = 3, kWellRound = 9, kWellInset = 10;
       [_well.heightAnchor constraintGreaterThanOrEqualToConstant:44],
     ]];
     [_well setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationVertical];
-    NSStackView *rows = _rows = MVPaneStack(@[head, _address, _bar, _legend, _sections, _findRow, _well], 8);
+    NSStackView *rows = _rows = MVPaneStack(@[head, _address, _fall, _sections, _findRow, _well], 8);
     // as wide as the card, whatever it holds: a text view asks for no width of its own
     [_well.widthAnchor constraintEqualToAnchor:rows.widthAnchor].active = YES;
     NSView *card = MVCard(rows, 12);
@@ -301,18 +264,8 @@ static const double kBar = 6, kBarRound = 3, kWellRound = 9, kWellInset = 10;
   _address.attributedStringValue = address;
   _address.toolTip = [NSString stringWithFormat:@"#%@ %@", _entry[@"id"] ?: @"", _entry[@"url"] ?: @""];
   NSDictionary *timings = [_parts[@"timings"] isKindOfClass:NSDictionary.class] ? _parts[@"timings"] : nil;
-  NSArray<NSArray *> *phases = timings && ![timings[@"cache"] boolValue] ? MVNetworkPhases(timings) : @[];
-  _bar.phases = phases;
-  NSMutableAttributedString *legend = [NSMutableAttributedString new];
-  for (NSArray *phase in phases) {
-    [legend appendAttributedString:[[NSAttributedString alloc] initWithString:[phase[0] stringByAppendingString:@"\u00A0"] attributes:@{NSFontAttributeName: [NSFont systemFontOfSize:10 weight:NSFontWeightMedium], NSForegroundColorAttributeName: MVQuietColor()}]];
-    [legend appendAttributedString:[[NSAttributedString alloc] initWithString:[[MVNetworkTook([phase[1] doubleValue]) stringByReplacingOccurrencesOfString:@" " withString:@"\u00A0"] stringByAppendingString:@"  "] attributes:@{NSFontAttributeName: [NSFont monospacedDigitSystemFontOfSize:11 weight:NSFontWeightRegular], NSForegroundColorAttributeName: MVInkColor()}]];
-  }
-  if ([timings[@"cache"] boolValue]) [legend appendAttributedString:[[NSAttributedString alloc] initWithString:MVWord(@"From the cache") attributes:@{NSFontAttributeName: [NSFont systemFontOfSize:11], NSForegroundColorAttributeName: MVQuietColor()}]];
-  _legend.attributedStringValue = legend;
-  _legend.toolTip = timings ? [NSString stringWithFormat:@"%@\n%@", MVNetworkConnection(timings), MVWord(@"Measured on the probe's own connection, not the app's")] : nil;
-  _bar.hidden = !phases.count;
-  _legend.hidden = !legend.length;
+  [_fall showTimings:timings];
+  _fall.hidden = !_fall.shown;
 }
 
 /// A held request's parts, where they are the request's shown, to edit.
@@ -373,7 +326,7 @@ static const double kBar = 6, kBarRound = 3, kWellRound = 9, kWellInset = 10;
   NSString *lost = _parts ? MVNetworkNotKept(_parts) : nil;
   _findRow.hidden = at != 3;
   if (at == 3) {
-    text = MVNetworkMessagesText(_said[@"list"]);
+    text = MVNetworkMessagesText(_said[@"list"] ?: @[]);
     none = MVNetworkMessagesNone(_said, _entry, _live);
     _count.stringValue = _said ? MVNetworkMessagesCount(_said) : @"";
   } else if ([_entry[@"how"] isEqual:@"passed"]) none = MVWord(@"Only its host is seen: the app took no certificate of this capture. Trust the capture's CA in the Device pane to read it whole.");
@@ -439,7 +392,7 @@ static const double kBar = 6, kBarRound = 3, kWellRound = 9, kWellInset = 10;
 }
 
 - (NSString *)head {
-  return [@[_code.stringValue, _reason.stringValue, _address.stringValue, _legend.stringValue] componentsJoinedByString:@" | "];
+  return [@[_code.stringValue, _reason.stringValue, _address.stringValue, _fall.said] componentsJoinedByString:@" | "];
 }
 
 @end

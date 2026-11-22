@@ -72,4 +72,5 @@ void MVCheckNetworkCard(MVWindow *window, MVNetworkPane *pane, NSDictionary *par
   [window pokeClick:@"networkFull"];
   MVPump(0.1);
   MVCheck(@"card: Return in the list opens it full, and its own button brings the list back", opened && !card.full && MVStands(listCard, pane), nil);
+  MVCheckNetworkViews(window, pane, parts);
 }

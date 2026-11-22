@@ -121,6 +121,8 @@ void MVCheckNetworkShared(MVWindow *window, MVNetworkPane *pane, NSMutableArray<
 void MVCheckNetworkMessages(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent);
 /// A request a rule holds: its row, its editor, and what Let Go and Fail send.
 void MVCheckNetworkHeld(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent);
+/// What the card shows beside its text: how the time was spent, a JSON body as a tree, a picture; and a HAR opened.
+void MVCheckNetworkViews(MVWindow *window, MVNetworkPane *pane, NSDictionary *parts);
 /// Tools, on the hub Connect a Phone's checks leave.
 void MVCheckTools(MVHub *hub);
 /// A check of what a real click on a table's row did: said by name, with why, where a table takes no click from this test.

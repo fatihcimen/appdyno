@@ -20,12 +20,13 @@ NSString *MVNetworkSize(double bytes) {
                                     bytes < 1e6 ? @"KB" : @"MB"];
 }
 
-/// The phases the session measured, each by its name here, in the order they happen; one it had none of is left out.
+/// The phases the session measured, each by its name here and its time, then its key in the session's words, in the
+/// order they happen; one it had none of is left out.
 NSArray<NSArray *> *MVNetworkPhases(NSDictionary *timings) {
   NSMutableArray<NSArray *> *phases = [NSMutableArray array];
   for (NSArray<NSString *> *one in @[@[@"dns", @"DNS"], @[@"connect", @"Connect"], @[@"tls", @"TLS"], @[@"wait", @"Wait"], @[@"receive", @"Receive"]]) {
     NSNumber *ms = [timings[one[0]] isKindOfClass:NSNumber.class] ? timings[one[0]] : nil;
-    if (ms && ms.doubleValue >= 0) [phases addObject:@[MVWord(one[1]), ms]];
+    if (ms && ms.doubleValue >= 0) [phases addObject:@[MVWord(one[1]), ms, one[0]]];
   }
   return phases;
 }

@@ -213,7 +213,7 @@ BOOL MVNetworkFailed(NSDictionary *entry);
 /// How long and how much, as a person reads them: ms, then seconds, then minutes; B, KB, MB to three figures.
 NSString *MVNetworkTook(double ms);
 NSString *MVNetworkSize(double bytes);
-/// A request's phases as the session measured them, each a name here and its milliseconds; and what it says of its connection.
+/// A request's phases as the session measured them, each a name here, its milliseconds and its key; and what it says of its connection.
 NSArray<NSArray *> *MVNetworkPhases(NSDictionary *timings);
 NSString *MVNetworkConnection(NSDictionary *timings);
 /// Why a request's detail has no headers and bodies, where it has none.
