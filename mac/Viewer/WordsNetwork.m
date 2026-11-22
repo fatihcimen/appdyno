@@ -47,6 +47,7 @@ const MVWordRow MVWordTableNetwork[] = {
     {"its body has no %@", "gövdesinde %@ yok"},
     {"its body is encoded (%@)", "gövdesi kodlanmış (%@)"},
     {"a stream of events is not changed", "bir olay akışı değiştirilmez"},
+    {"a WebSocket is not changed", "bir WebSocket değiştirilmez"},
     {"its body is over 4 MB", "gövdesi 4 MB'tan büyük"},
     {"Sending it again from this Mac", "Bu Mac'ten yeniden gönderiliyor"},
     {"Send %@ %@ again from this Mac?", "%1$@ %2$@ bu Mac'ten yeniden gönderilsin mi?"},
