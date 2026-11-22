@@ -19,7 +19,7 @@
 [![CI](https://github.com/fatihcimen/appdyno/actions/workflows/ci.yml/badge.svg)](https://github.com/fatihcimen/appdyno/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
-**Upgrading from 1.2?** 1.3 renamed the tools: [the upgrade guide](docs/guides/upgrade-1.3.md) has what to change.
+**Upgrading?** From 1.3, the gate exits 3 on a change it could not decide: [Upgrading from 1.3 to 1.4](docs/guides/upgrade-1.4.md) has what to change. From 1.2, 1.3 renamed the tools: [Upgrading from 1.2 to 1.3](docs/guides/upgrade-1.3.md).
 
 </div>
 

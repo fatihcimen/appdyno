@@ -380,6 +380,18 @@ it('is quoted in the docs at the count and the sizes it is measured at', async (
       1,
       written(whole, '.'),
     ],
+    [
+      'upgrade-1.4.md',
+      said(page('docs/guides/upgrade-1.4.md'), /every session is ([\d,]+) characters/g),
+      1,
+      written(whole, ','),
+    ],
+    [
+      'upgrade-1.4.tr.md',
+      said(page('docs/guides/upgrade-1.4.tr.md'), /okuduğu katalog ([\d.]+) karakterdir/g),
+      1,
+      written(whole, '.'),
+    ],
     ['CHANGELOG.md', said(en, /client reads (?:is )?([\d,]+) characters/g), 2, written(whole, ',')],
     ['CHANGELOG.tr.md', said(tr, /([\d.]+) karaktere? (?:okur|indi)/g), 2, written(whole, '.')],
   ];

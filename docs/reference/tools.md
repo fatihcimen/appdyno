@@ -44,6 +44,7 @@ Where to look next:
 - [What asks the person first](#what-asks-the-person-first) lists what a model cannot do alone.
 - [What each platform can do](#what-each-platform-can-do) is one table of Android, a simulator and an iPhone.
 - [Upgrading from 1.2](../guides/upgrade-1.3.md) maps each old tool to its new one, with the commands and permissions that changed.
+- [Upgrading from 1.3](../guides/upgrade-1.4.md) says what a 1.3 setup meets in 1.4: the gate's exit code 3, what is refused or asked now, and the bigger catalog.
 
 ## How a call runs
 

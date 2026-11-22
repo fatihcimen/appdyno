@@ -19,7 +19,7 @@
 [![CI](https://github.com/fatihcimen/appdyno/actions/workflows/ci.yml/badge.svg)](https://github.com/fatihcimen/appdyno/actions/workflows/ci.yml)
 [![Lisans: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
-**1.2'den mi geçiyorsunuz?** 1.3 araçların adlarını değiştirdi: neyin değişeceği [geçiş kılavuzunda](docs/guides/upgrade-1.3.tr.md).
+**Geçiş mi yapıyorsunuz?** 1.3'ten geçerken kapı, karar veremediği bir değişiklikte 3 ile çıkar: neyin değişeceği [1.3'ten 1.4'e geçiş](docs/guides/upgrade-1.4.tr.md) sayfasında. 1.2'den geçerken 1.3 araçların adlarını değiştirdi: [1.2'den 1.3'e geçiş](docs/guides/upgrade-1.3.tr.md).
 
 </div>
 

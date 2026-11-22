@@ -1,0 +1,70 @@
+# Upgrading from 1.3 to 1.4
+
+[Türkçe](upgrade-1.4.tr.md)
+
+1.4.0 renames nothing. The 28 tools keep their names, their commands and their arguments, and each parameter or action it adds may be left out. What a 1.3 setup may meet is the gate's exit code 3, a few calls refused or answered otherwise, a few more questions, and a bigger catalog. This page is each of them, in the order you meet it.
+
+## In short
+
+| what you have                                         | what to do                                                        |
+| ----------------------------------------------------- | ----------------------------------------------------------------- |
+| a CI step that tests the gate's exit code for `1`     | [read `3` too](#the-gate-exits-3)                                 |
+| `appdyno test --measure` in CI                        | [expect the gate's exit code](#the-gate-exits-3)                  |
+| a flow that finds a web page's heading by `role=text` | [find it by its text, or `role=heading`](#answered-otherwise-now) |
+| a session that opens more than 4 devices              | [hold 4 at most](#refused-now)                                    |
+| iPhone profiles of more than one team                 | [name the team](#refused-now)                                     |
+| a server where nobody answers a question              | [see what asks now](#new-questions)                               |
+| a client that counts its tokens                       | [the catalog is bigger](#the-catalog)                             |
+| `.flow` files, the library, the tools' names          | [nothing](#what-stays-the-same)                                   |
+
+## The gate exits 3
+
+The performance gate has a third outcome. A change it could not decide (`noisy`, `few-samples`, `refused`, `steps-changed`, or neither a baseline nor a budget) exits 3, where `appdyno perf compare` and `perf why` exited 1. A regression or a broken budget still exits 1, and no regression 0; a regression anywhere wins.
+
+- `appdyno test --measure` exits by the gate, where it exited 0 whatever the gate said: 1 for a file it calls slower, 3 for one it could not decide. A first measured run, before its baseline, exits 3. `appdyno test merge` exits the same way.
+- A measured file a busy host kept from being measured is not run, and exits 3.
+- `perf budget` exits 3 for a flow whose unnamed steps moved since its baseline, and `appdyno measure --gate` exits as the gate does.
+- JUnit writes an undecided file as `<skipped message="inconclusive: …">`, and a measured file the gate did not pass has a case of its own, `<file> (measure)`.
+
+A check of `!= 0` keeps working. A check of `== 1` misses an undecided change: test for `3` as well, or give the gate `--inconclusive fail`, which exits 1 where it would exit 3, or `--inconclusive pass`, which exits 0. The flag changes the exit code alone, never the gate's text. [How the gate decides](performance.md#how-the-gate-decides) says what each outcome means and what would decide it.
+
+## Refused now
+
+- A session holds at most 4 devices: a fifth `use_device` is refused `INVALID_ARGUMENT`, naming those held, where 1.3 opened any number.
+- Where Xcode holds profiles of more than one team, the iPhone runner is no longer signed by one picked among them: name the team, by `signing: { team }`, `APPDYNO_IOS_TEAM`, or `appdyno ios team <id>`, which keeps it. [Signing by a team](clients.md#signing-by-a-team) has the steps.
+- A `budgets.json` that does not parse fails a measured flow.
+- The gate checks a flow's measured steps against its baseline's. A step named with `as=` whose action changed, or that is gone, is refused by name. Unnamed steps that moved are said once for the flow, `steps-changed`, which exits 3. `perf baseline` adds no run whose steps it would not continue. A baseline kept before 1.4.0 is not checked.
+
+## Answered otherwise now
+
+- A web page in Safari or Chrome is read as paragraphs: the texts and links of one block are one line, each link by its ref. A page's heading is `heading`, so a flow that found a web heading by `role=text` no longer finds it: find it by its text alone, or `role=heading`.
+- A device that will not open leaves its files not run, not failed: the line reads `NOT RUN`, the counts end `, 2 not run`, and the verdict is FAIL `because: 2 not run`.
+- An Android phone keeps nothing of appdyno after a session: its agent is stopped and `/data/local/tmp/appdyno` removed, where no other host uses it. The next session's first call takes about 6 s more on HyperOS. `APPDYNO_KEEP_AGENT=1` keeps it; emulators keep it anyway.
+- `set_device` `network` `slow` on an emulator from Android 13 is Android's own download cap, 30 kB/s, as on a phone, with no delay and uploads at full speed: from emulator 36.5 the console's speed reached its mobile network alone, never its Wi-Fi.
+- A value of `--param` or `--env-file` that holds `{lane}` or `{serial}` has them replaced in every run, `{lane}` by 1 outside a parallel run.
+
+## New questions
+
+These ask the person first, as the window, the client or the Mac app asks, and are refused where nobody can be asked. A server started with `--locked` refuses each with no question.
+
+- `set_device` `certificate`, each time.
+- `manage_app` `reset_permission`, and `manage_app install` with `fresh: true`, as `manage_app uninstall` asks.
+- `transfer_files` `prefs` removing a key, with `value: null`.
+- `capture_network` `send` with a method other than GET, HEAD or OPTIONS, unless `--allow-urls` holds its address.
+- `manage_simulator` `download`, and `create` with `name: android` where it downloads first, naming what comes from Google, its size and Google's Android SDK License Agreement.
+- The first `manage_app install` of an `.aab` or an `.apks`, before it fetches bundletool.
+- A flow's `fresh clear` over MCP.
+
+A client started on this Mac over stdio that declares no elicitation is no longer refused at once: the device's live window shows the question, and the call answers within 45 s. [What asks the person first](../reference/tools.md#what-asks-the-person-first) has each, and [Server options](../reference/cli.md#server-options) has `--locked`, which [On CI or a shared Mac](clients.md#on-ci-or-a-shared-mac) recommends there.
+
+## The catalog
+
+The catalog a client reads in every session is 30,135 characters, from 26,838 in 1.3.10: no tool was added, and the parameters and actions above take the room. A client that counts its tokens can list only the groups it uses, as `appdyno mcp --toolsets core,network,perf`: [Listing only some tools](../reference/tools.md#listing-only-some-tools) gives each group's size.
+
+## What stays the same
+
+- The tools' names, their commands and every argument 1.3 had.
+- `.flow` files: a flow recorded with 1.3 replays in 1.4, but for a web heading found by `role=text`.
+- `appdyno test`, its flags and its report; only a measured run's exit code follows the gate.
+- The library: `appdyno/device` and `connect` only gained calls, options and types.
+- The devices, the Mac app and the state folder: nothing to set up again.

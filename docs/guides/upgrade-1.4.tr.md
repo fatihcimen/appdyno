@@ -1,0 +1,70 @@
+# 1.3'ten 1.4'e geçiş
+
+[English](upgrade-1.4.md)
+
+1.4.0 hiçbir şeyin adını değiştirmez. 28 araç adlarını, komutlarını ve argümanlarını korur; eklediği her parametre ya da eylem verilmeyebilir. 1.3 ile kurulmuş bir düzenin karşılaşabileceği şeyler şunlardır: kapının 3 çıkış kodu, reddedilen ya da başka türlü yanıtlanan birkaç çağrı, birkaç yeni soru ve daha büyük bir katalog. Bu sayfa, karşılaşacağınız sırayla, her birini anlatır.
+
+## Kısaca
+
+| elinizde olan                                               | yapılacak                                                                       |
+| ----------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| kapının çıkış kodunu `1` için sınayan bir CI adımı          | [`3`'ü de okuyun](#kapı-3-ile-çıkar)                                            |
+| CI'da `appdyno test --measure`                              | [kapının çıkış kodunu bekleyin](#kapı-3-ile-çıkar)                              |
+| bir web sayfasının başlığını `role=text` ile bulan bir flow | [onu metniyle ya da `role=heading` ile bulun](#artık-başka-türlü-yanıtlananlar) |
+| 4'ten çok cihaz açan bir oturum                             | [en çok 4 tanesini tutun](#artık-reddedilenler)                                 |
+| birden çok ekibin iPhone profilleri                         | [ekibi adlandırın](#artık-reddedilenler)                                        |
+| kimsenin soru yanıtlamadığı bir sunucu                      | [artık neyin sorduğuna bakın](#yeni-sorular)                                    |
+| token'larını sayan bir istemci                              | [katalog daha büyük](#katalog)                                                  |
+| `.flow` dosyaları, kütüphane, araçların adları              | [hiçbir şey](#aynı-kalanlar)                                                    |
+
+## Kapı 3 ile çıkar
+
+Performans kapısının üçüncü bir sonucu var. Karar veremediği bir değişiklik (`noisy`, `few-samples`, `refused`, `steps-changed` ya da ne baseline ne bütçe) 3 ile çıkar; `appdyno perf compare` ve `perf why` önceden 1 ile çıkıyordu. Bir gerileme ya da aşılan bir bütçe yine 1, gerileme yoksa 0 ile çıkar; herhangi bir yerdeki gerileme kazanır.
+
+- `appdyno test --measure`, kapı ne derse desin 0 ile çıkmak yerine kapıya göre çıkar: yavaş dediği bir dosya için 1, karar veremediği biri için 3. Baseline'ından önceki ilk ölçülen çalıştırma 3 ile çıkar. `appdyno test merge` de aynı biçimde çıkar.
+- Meşgul bir host'un ölçülmesini engellediği, ölçülecek bir dosya çalıştırılmaz ve 3 ile çıkar.
+- `perf budget`, adsız adımları baseline'ından bu yana yer değiştiren bir flow için 3 ile çıkar; `appdyno measure --gate` kapı nasıl çıkıyorsa öyle çıkar.
+- JUnit, karar verilemeyen bir dosyayı `<skipped message="inconclusive: …">` olarak yazar; kapının geçirmediği ölçülen bir dosyanın kendine ait bir vakası olur: `<file> (measure)`.
+
+`!= 0` denetimi çalışmayı sürdürür. `== 1` denetimi ise karar verilemeyen bir değişikliği kaçırır: `3`'ü de sınayın ya da kapıya, 3 ile çıkacağı yerde 1 ile çıkan `--inconclusive fail`'i veya 0 ile çıkan `--inconclusive pass`'i verin. Bu seçenek yalnızca çıkış kodunu değiştirir, kapının metnini asla. [Kapı nasıl karar verir](performance.tr.md#kapı-nasıl-karar-verir), her sonucun ne demek olduğunu ve neyin karar verdireceğini söyler.
+
+## Artık reddedilenler
+
+- Bir oturum en çok 4 cihaz tutar: beşinci bir `use_device`, tutulanlar sayılarak `INVALID_ARGUMENT` ile reddedilir; 1.3 istendiği kadar cihaz açıyordu.
+- Xcode birden çok ekibin profillerini tuttuğunda iPhone runner'ı artık aralarından seçilen biriyle imzalanmaz: ekibi `signing: { team }` ile, `APPDYNO_IOS_TEAM` ile ya da onu saklayan `appdyno ios team <id>` ile adlandırın. Adımlar [Bir ekiple imzalamak](clients.tr.md#bir-ekiple-imzalamak) bölümünde.
+- Ayrıştırılamayan bir `budgets.json` ölçülen bir flow'u başarısız kılar.
+- Kapı bir flow'un ölçülen adımlarını baseline'ınınkilerle karşılaştırır. `as=` ile adlandırılmış, eylemi değişen ya da artık olmayan bir adım adıyla reddedilir. Yer değiştiren adsız adımlar flow için bir kez söylenir: `steps-changed`, 3 ile çıkar. `perf baseline`, adımlarını sürdürmeyeceği bir çalıştırmayı eklemez. 1.4.0'dan önce tutulmuş bir baseline denetlenmez.
+
+## Artık başka türlü yanıtlananlar
+
+- Safari'de ya da Chrome'da bir web sayfası paragraflar olarak okunur: bir bloğun metinleri ve bağlantıları tek satırdır, her bağlantı ref'iyle. Bir sayfanın başlığı `heading`'dir; bu yüzden bir web başlığını `role=text` ile bulan bir flow onu artık bulamaz: onu yalnızca metniyle ya da `role=heading` ile bulun.
+- Açılmayan bir cihaz dosyalarını başarısız değil, çalışmamış bırakır: satır `NOT RUN` okunur, sayılar `, 2 not run` ile biter, karar `because: 2 not run` ile FAIL olur.
+- Bir Android telefon bir oturumdan sonra appdyno'dan hiçbir şey tutmaz: başka bir host kullanmıyorsa ajanı durdurulur ve `/data/local/tmp/appdyno` silinir. Sonraki oturumun ilk çağrısı HyperOS'ta yaklaşık 6 s daha uzun sürer. `APPDYNO_KEEP_AGENT=1` onu tutar; emulator'lar zaten tutar.
+- Android 13 ve sonrasındaki bir emulator'da `set_device` `network` `slow`, bir telefondaki gibi Android'in kendi indirme sınırıdır, 30 kB/s; gecikme eklemez, yüklemeler tam hızda kalır: emulator 36.5'ten beri konsolun hızı yalnızca mobil ağa ulaşıyordu, Wi-Fi'ye asla.
+- `{lane}` ya da `{serial}` tutan bir `--param` veya `--env-file` değerinde bunlar her çalıştırmada yerine konur; paralel bir çalıştırmanın dışında `{lane}` 1'dir.
+
+## Yeni sorular
+
+Bunlar önce kişiye sorar; soruyu pencere, istemci ya da Mac uygulaması sorar. Kimseye sorulamayan yerde reddedilirler. `--locked` ile başlatılmış bir sunucu her birini sormadan reddeder.
+
+- `set_device` `certificate`, her seferinde.
+- `manage_app` `reset_permission` ve `fresh: true` ile `manage_app install`, `manage_app uninstall`'ın sorduğu gibi.
+- `value: null` ile bir anahtarı silen `transfer_files` `prefs`.
+- GET, HEAD ya da OPTIONS dışında bir yöntemle `capture_network` `send`; `--allow-urls` adresini tutmuyorsa.
+- `manage_simulator` `download` ve önce indirdiği yerde `name: android` ile `create`; Google'dan neyin geleceğini, boyutunu ve Google'ın Android SDK License Agreement'ını adlandırarak.
+- Bir `.aab` ya da `.apks` ile ilk `manage_app install`, bundletool'u indirmeden önce.
+- MCP üzerinden bir flow'un `fresh clear`'ı.
+
+Bu Mac'te stdio üzerinden başlatılan ve elicitation bildirmeyen bir istemci artık hemen reddedilmez: soruyu cihazın canlı penceresi gösterir ve çağrı 45 s içinde yanıt verir. Hepsi [Önce kişiye sorulanlar](../reference/tools.tr.md#önce-kişiye-sorulanlar) bölümünde; `--locked` [Sunucu seçenekleri](../reference/cli.tr.md#sunucu-seçenekleri) bölümünde, [CI'da ya da paylaşılan bir Mac'te](clients.tr.md#cida-ya-da-paylaşılan-bir-macte) bölümü de onu orada önerir.
+
+## Katalog
+
+Bir istemcinin her oturumda okuduğu katalog 30.135 karakterdir, 1.3.10'da 26.838 idi: hiçbir araç eklenmedi, yer yukarıdaki parametreler ve eylemlerin. Token'larını sayan bir istemci yalnızca kullandığı grupları listeletebilir, örneğin `appdyno mcp --toolsets core,network,perf`: her grubun boyutu [Yalnızca bazı araçları listelemek](../reference/tools.tr.md#yalnızca-bazı-araçları-listelemek) bölümünde.
+
+## Aynı kalanlar
+
+- Araçların adları, komutları ve 1.3'te olan her argüman.
+- `.flow` dosyaları: 1.3 ile kaydedilmiş bir flow, `role=text` ile bulunan bir web başlığı dışında 1.4'te de oynatılır.
+- `appdyno test`, seçenekleri ve raporu; yalnızca ölçülen bir çalıştırmanın çıkış kodu kapıya uyar.
+- Kütüphane: `appdyno/device` ve `connect` yalnızca çağrılar, seçenekler ve tipler kazandı.
+- Cihazlar, Mac uygulaması ve durum klasörü: yeniden kurulacak bir şey yok.
