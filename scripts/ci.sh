@@ -202,7 +202,13 @@ if [[ -n $all_on ]]; then
   case $variable in
     APPDYNO_ANDROID_SERIAL) step fixture-install install_fixture $all_on ;;
     APPDYNO_IOS_UDID) step ios-build ios_build ;;
-    APPDYNO_IPHONE_UDID) step iphone-build iphone_build ;;
+    APPDYNO_IPHONE_UDID)
+      step iphone-build iphone_build
+      # the fixture on the phone before the first suite that reads its data, as no suite installs it first
+      if [[ -n ${APPDYNO_IPHONE_FIXTURE_APP:-} ]]; then
+        step fixture-install xcrun devicectl device install app --device $all_on $APPDYNO_IPHONE_FIXTURE_APP
+      fi
+      ;;
   esac
   # a file with a gate of its own reads `none`, and fails nothing: this sweeps, where a suite named above is asked for
   sweeping=1
