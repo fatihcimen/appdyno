@@ -113,9 +113,10 @@ it('names in the docs and in its instructions each action that asks the person f
   const section = doc.slice(start, doc.indexOf('\n## ', start + 1));
   const listed = [...section.matchAll(/^- `([a-z_]+ [a-z_]+)`:/gm)].map((m) => m[1]);
   expect(listed.sort()).toEqual(Object.keys(DATA_LOSS).sort());
-  expect(INSTRUCTIONS).toContain(`${DATA_LOSS_WORDS} ask the person first.`);
-  expect(DATA_LOSS_WORDS).toContain(
-    'manage_app revoke, manage_app grant on an iPhone, set_device keychain',
+  expect(INSTRUCTIONS).toContain(`These ask the person first: ${DATA_LOSS_WORDS}.`);
+  // a tool named once, and what loses data on some devices only bound to its one action
+  expect(DATA_LOSS_WORDS).toBe(
+    'manage_app uninstall, clear, revoke, grant on an iPhone; transfer_files push, prefs removing a key; set_device keychain',
   );
 });
 

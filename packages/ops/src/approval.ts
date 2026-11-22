@@ -83,10 +83,17 @@ const ONLY: Partial<Record<DataLoss, string>> = {
   'transfer_files prefs': 'removing a key',
 };
 
-/** Each, as the server's instructions name them. */
-export const DATA_LOSS_WORDS = Object.keys(DATA_LOSS)
-  .map((k) => [k, ONLY[k as DataLoss]].filter(Boolean).join(' '))
-  .join(', ');
+/** Each action with where alone it loses data, under its tool's name. */
+const byTool = new Map<string, string[]>();
+for (const k of Object.keys(DATA_LOSS) as DataLoss[]) {
+  const [tool = '', action = ''] = k.split(' ');
+  byTool.set(tool, [...(byTool.get(tool) ?? []), [action, ONLY[k]].filter(Boolean).join(' ')]);
+}
+
+/** Each, as the server's instructions name them: a tool's name once, before its actions. */
+export const DATA_LOSS_WORDS = [...byTool]
+  .map(([tool, actions]) => `${tool} ${actions.join(', ')}`)
+  .join('; ');
 
 /** How a person allows it ahead, as SECURITY.md has it: in what starts the server, which no tool call reaches. */
 const AHEAD =
