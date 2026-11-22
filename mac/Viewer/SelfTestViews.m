@@ -1,17 +1,14 @@
 // The Views pane in a window kept behind, on the fixture's UIKit screen as `read_screen` `views` `raw` read it on a
-// simulator (fixtures/views-uikit.json): drawn from a picture painted here, a click on each of 20 points choosing the
-// view the read draws there, a view's constraints as the parent tells them, and how fast 300 views turn on this Mac.
+// simulator (fixtures/views-uikit.json): drawn from a picture painted for it, a click on each of 20 points choosing the
+// view the read draws there, and a view's constraints as the parent tells them.
 #import "Place.h"
 #import "SelfTest.h"
 #import "ViewsPane.h"
 #import "WindowParts.h"
 #import "Words.h"
 
-/// A frame of a 60 Hz display; and how long the views are turned for, to count what is drawn.
-static const double kFrameMs = 1000.0 / 60, kTurnSeconds = 2;
 enum { kPoints = 20,
        kMany = 320 };
-static const int kTurns = 90;
 
 static NSRect rectOf(NSDictionary *view) {
   NSDictionary *r = view[@"rect"];
@@ -51,56 +48,6 @@ static BOOL nearEdge(NSArray<NSDictionary *> *views, NSPoint p) {
 /// A point well inside a view, off the middle where another's edge may stand: a point on an edge is in neither view.
 static NSPoint inside(NSRect r) {
   return NSMakePoint(r.origin.x + r.size.width * 0.37, r.origin.y + r.size.height * 0.41);
-}
-
-/// A picture of the screen at a pixel a tap unit, in which each view drawn paints a colour of its own over those before.
-static NSImage *painted(NSArray<NSDictionary *> *views, CGSize screen) {
-  NSBitmapImageRep *rep = [[NSBitmapImageRep alloc] initWithBitmapDataPlanes:NULL pixelsWide:(NSInteger)screen.width pixelsHigh:(NSInteger)screen.height bitsPerSample:8 samplesPerPixel:4 hasAlpha:YES isPlanar:NO colorSpaceName:NSDeviceRGBColorSpace bytesPerRow:0 bitsPerPixel:0];
-  // in the colours a screenshot is in, as SceneKit reads a picture by its own
-  rep = [rep bitmapImageRepByRetaggingWithColorSpace:NSColorSpace.sRGBColorSpace];
-  [NSGraphicsContext saveGraphicsState];
-  NSGraphicsContext.currentContext = [NSGraphicsContext graphicsContextWithBitmapImageRep:rep];
-  // a view's points run down from the top, as the picture's rows do
-  NSAffineTransform *down = [NSAffineTransform transform];
-  [down translateXBy:0 yBy:screen.height];
-  [down scaleXBy:1 yBy:-1];
-  [down concat];
-  [MVViewsShown(views) enumerateIndexesUsingBlock:^(NSUInteger at, __unused BOOL *stop) {
-    // a clear layer over the screen paints nothing, as a bar's container does not
-    NSRect r = rectOf(views[at]);
-    if (at && r.size.width * r.size.height >= 0.9 * screen.width * screen.height) return;
-    [[[NSColor colorWithHue:(at * 37 % 360) / 360.0 saturation:0.7 brightness:0.4 + (at % 5) * 0.12 alpha:1] colorUsingColorSpace:NSColorSpace.sRGBColorSpace] setFill];
-    NSRectFill(rectOf(views[at]));
-  }];
-  [NSGraphicsContext restoreGraphicsState];
-  NSImage *image = [[NSImage alloc] initWithSize:screen];
-  [image addRepresentation:rep];
-  return image;
-}
-
-/// A screen of `count` views: cards in a column, each with a picture, two labels and a button, as a feed has them.
-static NSArray<NSDictionary *> *many(NSUInteger count) {
-  NSMutableArray *views = [NSMutableArray arrayWithObject:@{@"class": @"UIWindow",
-                                                            @"rect": @{@"x": @0, @"y": @0, @"width": @402, @"height": @874}}];
-  [views addObject:@{@"class": @"UIScrollView",
-                     @"parent": @0,
-                     @"rect": @{@"x": @0, @"y": @0, @"width": @402, @"height": @874}}];
-  for (NSUInteger card = 0; views.count < count; card++) {
-    NSNumber *y = @(card * 92 % 860), *at = @(views.count);
-    [views addObject:@{@"class": @"CardView",
-                       @"parent": @1,
-                       @"rect": @{@"x": @12, @"y": y, @"width": @378, @"height": @84}}];
-    for (NSArray *part in @[@[@"UIImageView", @20, @56, @64], @[@"UILabel", @92, @220, @20], @[@"UILabel", @92, @220, @16], @[@"UIButton", @320, @56, @32]])
-      [views addObject:@{@"class": part[0],
-                         @"parent": at,
-                         @"rect": @{@"x": part[1], @"y": @(y.doubleValue + 10), @"width": part[2], @"height": part[3]}}];
-  }
-  return views;
-}
-
-static double percentile(NSArray<NSNumber *> *values, double p) {
-  NSArray<NSNumber *> *sorted = [values sortedArrayUsingSelector:@selector(compare:)];
-  return sorted.count ? sorted[MIN(sorted.count - 1, (NSUInteger)(sorted.count * p))].doubleValue : -1;
 }
 
 /// A click on each of 20 points, faced straight: each must choose the view the read draws there.
@@ -150,42 +97,6 @@ static void checkPicture(MVViewsScene *scene, NSArray<NSDictionary *> *views, NS
   MVCheck(@"views: faced straight, the planes give back the screen's picture", compared >= kPoints && colours.count > 5 && !off.count, said);
 }
 
-/// How fast 300 views turn: each frame drawn as a person's drag would turn them, timed whole, and what the window drew.
-static void checkFrameRate(MVViewsScene *scene) {
-  NSArray *views = many(kMany);
-  [scene showViews:views picture:painted(views, CGSizeMake(402, 874))];
-  scene.spread = 1;
-  MVCheck(@"views: a screen of 322 views stands whole in 3D, a plane for each", scene.planes == MVViewsShown(views).count && scene.planes >= 300, @(scene.planes).stringValue);
-  NSString *name = @"views: 300 views turn, each frame drawn and read back within a frame of a 60 Hz display";
-  if (!scene.device) return MVSkip(name, @"this Mac gives SceneKit no Metal device");
-  NSMutableArray<NSNumber *> *took = [NSMutableArray array];
-  for (int i = 0; i < kTurns; i++) {
-    double start = MVNowMs();
-    [scene turnTo:-60 + i * 120.0 / kTurns pitch:15];
-    (void)scene.snapshot;
-    [took addObject:@(MVNowMs() - start)];
-  }
-  double p50 = percentile(took, 0.5), p95 = percentile(took, 0.95);
-  // and the window's own drawing, as the display asks for frames, where a window kept behind is drawn at all
-  NSUInteger before = scene.rendered;
-  scene.rendersContinuously = YES;
-  double start = MVNowMs();
-  while (MVNowMs() - start < kTurnSeconds * 1000) {
-    [scene turnTo:-60 + fmod((MVNowMs() - start) / 10, 120) pitch:15];
-    MVPump(0.008);
-  }
-  scene.rendersContinuously = NO;
-  double fps = (scene.rendered - before) / kTurnSeconds;
-  NSString *said = [NSString stringWithFormat:@"%lu planes; a frame drawn and read back %.1f ms p50, %.1f ms p95 (%.0f a second at p95); the window drew %.0f frames a second", (unsigned long)scene.planes, p50, p95, 1000 / p95, fps];
-  MVEmit(@{@"views": @"frame rate",
-           @"planes": @(scene.planes),
-           @"p50": @(p50),
-           @"p95": @(p95),
-           @"windowFps": @(fps)});
-  // this Mac's time: judged where the release's sweep asks it, and only said elsewhere, as a busy Mac times itself
-  MVJudgeTime(name, p95 <= kFrameMs, said);
-}
-
 /// A drag across the picture turns the views, chooses none and leaves the window where it stands.
 static void checkDrag(MVWindow *window, MVViewsScene *scene) {
   [scene turnTo:0 pitch:0];
@@ -230,7 +141,7 @@ void MVCheckViews(NSString *fixtures) {
           sent.description);
   MVViewsScene *scene = pane.scene;
   CGSize screen = CGSizeMake(402, 874);
-  NSImage *picture = painted(views, screen);
+  NSImage *picture = MVViewsPainted(views, screen);
   NSString *file = [NSTemporaryDirectory() stringByAppendingPathComponent:[NSString stringWithFormat:@"appdyno-views-test-%d.png", getpid()]];
   NSBitmapImageRep *rep = [[NSBitmapImageRep alloc] initWithData:picture.TIFFRepresentation];
   [[rep representationUsingType:NSBitmapImageFileTypePNG properties:@{}] writeToFile:file atomically:YES];
@@ -269,7 +180,7 @@ void MVCheckViews(NSString *fixtures) {
     scene.spread = spread.doubleValue;
     checkClicks(scene, views, spread.intValue ? @"faced straight, the layers spread" : @"faced straight, the layers together");
     // and a screen whose points name many views: one of cards, each with a picture, words and a button
-    NSArray *feed = many(kMany);
+    NSArray *feed = MVViewsMany(kMany);
     [scene showViews:feed picture:nil];
     checkClicks(scene, feed, spread.intValue ? @"on 322 views, the layers spread" : @"on 322 views, the layers together");
     [scene showViews:views picture:picture];
@@ -418,7 +329,7 @@ void MVCheckViews(NSString *fixtures) {
   scene.spread = 0.5;
   look(scene, @"views-turned");
   checkDrag(window, scene);
-  checkFrameRate(scene);
+  MVCheckViewsTurn(scene);
   [window pokeClick:@"tabPerformance"];
   MVPump(0.1);
   MVCheck(@"views: hidden, it stops reading and takes its mark away", [sent.lastObject isEqual:@{@"op": @"paneWatch",

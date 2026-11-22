@@ -34,13 +34,29 @@ static NSRect rectOf(NSDictionary *view) {
   return NSMakeRect([r[@"x"] doubleValue], [r[@"y"] doubleValue], [r[@"width"] doubleValue], [r[@"height"] doubleValue]);
 }
 
-/// A square's edges, of side 1 about its middle, as lines: each plane's, scaled to it.
-static SCNGeometry *edges(void) {
-  SCNVector3 corners[] = {{-0.5, -0.5, 0}, {0.5, -0.5, 0}, {0.5, 0.5, 0}, {-0.5, 0.5, 0}};
-  int32_t lines[] = {0, 1, 1, 2, 2, 3, 3, 0};
-  SCNGeometrySource *at = [SCNGeometrySource geometrySourceWithVertices:corners count:4];
-  SCNGeometryElement *joined = [SCNGeometryElement geometryElementWithData:[NSData dataWithBytes:lines length:sizeof lines] primitiveType:SCNGeometryPrimitiveTypeLine primitiveCount:4 bytesPerIndex:sizeof(int32_t)];
-  return [SCNGeometry geometryWithSources:@[at] elements:@[joined]];
+/// The edges of these planes as lines, each where its plane stands: one geometry, drawn at once, where a node of each took
+/// a draw of its own. None for no planes.
+static SCNGeometry *edgesOf(NSArray<SCNNode *> *planes) {
+  if (!planes.count) return nil;
+  NSMutableData *corners = [NSMutableData dataWithLength:planes.count * 4 * sizeof(SCNVector3)];
+  NSMutableData *lines = [NSMutableData dataWithLength:planes.count * 8 * sizeof(int32_t)];
+  SCNVector3 *at = corners.mutableBytes;
+  int32_t *line = lines.mutableBytes;
+  const int32_t round[] = {0, 1, 1, 2, 2, 3, 3, 0};
+  for (NSUInteger i = 0; i < planes.count; i++) {
+    SCNNode *node = planes[i];
+    SCNPlane *plane = (SCNPlane *)node.geometry;
+    SCNVector3 p = node.position;
+    CGFloat w = plane.width / 2, h = plane.height / 2;
+    at[i * 4] = SCNVector3Make(p.x - w, p.y - h, p.z);
+    at[i * 4 + 1] = SCNVector3Make(p.x + w, p.y - h, p.z);
+    at[i * 4 + 2] = SCNVector3Make(p.x + w, p.y + h, p.z);
+    at[i * 4 + 3] = SCNVector3Make(p.x - w, p.y + h, p.z);
+    for (int k = 0; k < 8; k++) line[i * 8 + k] = (int32_t)(i * 4) + round[k];
+  }
+  SCNGeometrySource *source = [SCNGeometrySource geometrySourceWithVertices:corners.bytes count:planes.count * 4];
+  SCNGeometryElement *joined = [SCNGeometryElement geometryElementWithData:lines primitiveType:SCNGeometryPrimitiveTypeLine primitiveCount:planes.count * 4 bytesPerIndex:sizeof(int32_t)];
+  return [SCNGeometry geometryWithSources:@[source] elements:@[joined]];
 }
 
 static SCNMaterial *flat(id contents) {
@@ -58,7 +74,8 @@ static SCNMaterial *flat(id contents) {
   NSMutableDictionary<NSNumber *, NSNumber *> *_layers;
   NSArray<NSDictionary *> *_views;
   NSInteger _deepest;
-  SCNGeometry *_edge;
+  /// Every plane's edges but the chosen one's, and the chosen one's in its own colour.
+  SCNNode *_edges, *_chosenEdges;
   SCNMaterial *_edgeInk, *_chosenInk;
   NSPoint _clicked, _held;
   BOOL _dragged;
@@ -83,9 +100,14 @@ static SCNMaterial *flat(id contents) {
     _eye.position = SCNVector3Make(0, 0, 10);
     [self.scene.rootNode addChildNode:_eye];
     self.pointOfView = _eye;
-    _edge = edges();
     _edgeInk = flat([NSColor colorWithWhite:0.5 alpha:0.55]);
     _chosenInk = flat(MVAccent());
+    _edges = [SCNNode node];
+    _edges.categoryBitMask = kEdgeMask;
+    [_stack addChildNode:_edges];
+    _chosenEdges = [SCNNode node];
+    _chosenEdges.categoryBitMask = kEdgeMask;
+    [_stack addChildNode:_chosenEdges];
     _planes = [NSMutableDictionary dictionary];
     _layers = [NSMutableDictionary dictionary];
     _views = @[];
@@ -166,12 +188,8 @@ static SCNMaterial *flat(id contents) {
     node.categoryBitMask = kPlaneMask;
     node.renderingOrder = order++;
     node.name = @(at).stringValue;
-    SCNNode *edge = [SCNNode nodeWithGeometry:self->_edge];
-    edge.geometry = [self->_edge copy];
-    edge.geometry.materials = @[self->_edgeInk];
-    edge.scale = SCNVector3Make(r.size.width * k, r.size.height * k, 1);
-    edge.categoryBitMask = kEdgeMask;
-    [node addChildNode:edge];
+    // a clear plane draws nothing and is still there to be clicked: a hit test finds it, hidden
+    node.hidden = !drawn;
     node.position = SCNVector3Make((NSMidX(r) - screen.width / 2) * k, (screen.height / 2 - NSMidY(r)) * k, 0);
     self->_planes[@(at)] = node;
     [self->_stack addChildNode:node];
@@ -189,7 +207,7 @@ static SCNMaterial *flat(id contents) {
   return layer ? layer.integerValue : -1;
 }
 
-/// Each plane at its layer's depth, as spread says, and the views turned about the middle of that depth.
+/// Each plane at its layer's depth, as spread says, its edges with it, and the views turned about the middle of that depth.
 - (void)place {
   CGFloat gap = _spread * kDeepest / MAX(1, _deepest);
   NSUInteger count = MAX(1, _planes.count);
@@ -201,8 +219,26 @@ static SCNMaterial *flat(id contents) {
     node.position = SCNVector3Make(p.x, p.y, _layers[at].integerValue * gap + node.renderingOrder * kOrderStep / count);
   }
   _stack.pivot = SCNMatrix4MakeTranslation(0, 0, _deepest * gap / 2);
-  _stack.eulerAngles = SCNVector3Make(_pitch * M_PI / 180, _yaw * M_PI / 180, 0);
+  [self edge];
+  [self turn];
   [SCNTransaction commit];
+}
+
+/// The planes' edges where they stand, the chosen one's apart.
+- (void)edge {
+  NSMutableArray<SCNNode *> *rest = [NSMutableArray arrayWithCapacity:_planes.count];
+  for (NSNumber *at in _planes)
+    if (at.integerValue != _chosen) [rest addObject:_planes[at]];
+  _edges.geometry = edgesOf(rest);
+  _edges.geometry.materials = @[_edgeInk];
+  SCNNode *chosen = _planes[@(_chosen)];
+  _chosenEdges.geometry = edgesOf(chosen ? @[chosen] : @[]);
+  _chosenEdges.geometry.materials = @[_chosenInk];
+}
+
+/// A turn moves the stack, and no plane in it.
+- (void)turn {
+  _stack.eulerAngles = SCNVector3Make(_pitch * M_PI / 180, _yaw * M_PI / 180, 0);
 }
 
 /// The camera takes in the whole screen, whichever way the pane is shaped.
@@ -226,17 +262,19 @@ static SCNMaterial *flat(id contents) {
 - (void)turnTo:(double)yaw pitch:(double)pitch {
   _yaw = MAX(-kMostYaw, MIN(kMostYaw, yaw));
   _pitch = MAX(-kMostPitch, MIN(kMostPitch, pitch));
-  [self place];
+  [SCNTransaction begin];
+  SCNTransaction.animationDuration = 0;
+  [self turn];
+  [SCNTransaction commit];
 }
 
 - (void)setChosen:(NSInteger)chosen {
-  _planes[@(_chosen)].childNodes.firstObject.geometry.materials = @[_edgeInk];
   _chosen = _planes[@(chosen)] ? chosen : -1;
-  _planes[@(_chosen)].childNodes.firstObject.geometry.materials = @[_chosenInk];
+  [self edge];
 }
 
 - (NSArray<NSNumber *> *)viewsAt:(NSPoint)point {
-  NSArray<SCNHitTestResult *> *hits = [self hitTest:point options:@{SCNHitTestOptionSearchMode: @(SCNHitTestSearchModeAll), SCNHitTestOptionCategoryBitMask: @(kPlaneMask), SCNHitTestRootNodeKey: _stack}];
+  NSArray<SCNHitTestResult *> *hits = [self hitTest:point options:@{SCNHitTestOptionSearchMode: @(SCNHitTestSearchModeAll), SCNHitTestOptionCategoryBitMask: @(kPlaneMask), SCNHitTestOptionIgnoreHiddenNodes: @NO, SCNHitTestRootNodeKey: _stack}];
   // the planes all face one way: the nearest along the click is the one standing furthest out
   NSArray<SCNHitTestResult *> *near = [hits sortedArrayUsingComparator:^NSComparisonResult(SCNHitTestResult *a, SCNHitTestResult *b) {
     return a.node.position.z == b.node.position.z ? NSOrderedSame : a.node.position.z > b.node.position.z ? NSOrderedAscending

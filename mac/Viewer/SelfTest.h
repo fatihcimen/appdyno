@@ -89,6 +89,12 @@ void MVCheckSweep(void);
 void MVCheckHevc444(NSString *_Nullable fixtures);
 /// The Views pane, on the fixture's UIKit screen as a simulator's probe read it.
 void MVCheckViews(NSString *_Nullable fixtures);
+@class MVViewsScene;
+/// How fast its 3D turns, at 100 to 2,000 views, and what a turn moves; MVCheckViews's, in its turn.
+void MVCheckViewsTurn(MVViewsScene *scene);
+/// A screen of about `count` views, cards in a column as a feed has them; and a picture of it, each view in a colour.
+NSArray<NSDictionary *> *MVViewsMany(NSUInteger count);
+NSImage *MVViewsPainted(NSArray<NSDictionary *> *views, CGSize screen);
 /// The Data pane: its parts, its tree, a preview of each kind, an edit as the person's own, real values behind a click.
 void MVCheckData(void);
 /// What a window says to its parent goes to `tap` in place of stdout, until nil; a check's line goes out still.
