@@ -9,9 +9,9 @@
 | adım                                                | ne                                                                                                                                                      |
 | --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | install, format, lint, lint-native, typecheck, unit | `pnpm install --frozen-lockfile`, prettier, eslint, native linter'lar (`scripts/lint-native.sh`), tsc, vitest (`--maxWorkers=2`)                        |
-| agent                                               | Gradle: ajanın birim testleri, ajan, ağ probe'u, fixture uygulaması, onun release build'i ve test APK'sı, ve push fixture'ı                             |
+| agent                                               | Gradle: ajanın birim testleri, ajan, ağ probe'u, fixture uygulaması, onun release build'i, bundle'ı ve test APK'sı, ve push fixture'ı                   |
 | build                                               | `pnpm build` (ajan derlendiyse onu da paketler)                                                                                                         |
-| fixture-install, device-functional                  | `--device <serial>` ile: fixture uygulaması, sonra contract, smoke ve stdio suite'leri                                                                  |
+| fixture-install, device-functional                  | `--device <serial>` ile: fixture uygulaması ve push fixture'ı, sonra contract, smoke ve stdio suite'leri                                                |
 | device-perf                                         | ölçüm doğruluğu suite'i (ölçüm yapan bir adım)                                                                                                          |
 | latency, regression-gate                            | `--nightly` ile: gecikme suite'i (`appdyno bench`, n = 30) ve kapı                                                                                      |
 | runner-core                                         | iOS runner'ının Swift çekirdeği (`swift test`), Xcode'un olduğu yerde                                                                                   |

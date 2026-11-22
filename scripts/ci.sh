@@ -133,7 +133,7 @@ if [[ -z $smoke ]]; then
   step lint-native mise exec -- scripts/lint-native.sh
   step typecheck mise exec -- pnpm typecheck
   step unit mise exec -- pnpm test
-  step agent zsh -c 'cd android && mise exec -- ./gradlew --console=plain :agent:testDebugUnitTest :agent:assembleDebug :netprobe:assembleRelease :fixture:assembleDebug :fixture:assembleRelease :fixture:assembleDebugAndroidTest :push-fixture:assembleDebug'
+  step agent zsh -c 'cd android && mise exec -- ./gradlew --console=plain :agent:testDebugUnitTest :agent:assembleDebug :netprobe:assembleRelease :fixture:assembleDebug :fixture:assembleRelease :fixture:bundleDebug :fixture:assembleDebugAndroidTest :push-fixture:assembleDebug'
   step build mise exec -- pnpm build
   # the runner's platform-independent core (Xcode's Swift: the command line tools have no XCTest; skipped
   # where there is no Xcode)
@@ -145,7 +145,13 @@ fi
 
 # the SDK where appdyno looks: ANDROID_HOME, else Android Studio's, on Linux as on a Mac
 sdk=${ANDROID_HOME:-$HOME/$([[ $OSTYPE == darwin* ]] && echo Library/Android/sdk || echo Android/Sdk)}
-install_fixture() { "$sdk/platform-tools/adb" -s $1 install -r -g android/fixture/build/outputs/apk/debug/fixture-debug.apk; }
+# the fixture, and the push fixture push.test.ts sends to
+install_fixture() {
+  local app
+  for app in fixture push-fixture; do
+    "$sdk/platform-tools/adb" -s $1 install -r -g android/$app/build/outputs/apk/debug/$app-debug.apk || return
+  done
+}
 xb() { DEVELOPER_DIR=${DEVELOPER_DIR:-$(xcode-select -p)} xcodebuild build-for-testing -project ios/Appdyno.xcodeproj -scheme Runner -jobs 2 -quiet "$@"; }
 ios_build() { xb -destination 'generic/platform=iOS Simulator' -derivedDataPath ios/.derived; }
 iphone_build() { xb -destination 'generic/platform=iOS' -derivedDataPath ios/.derived-device CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=; }
