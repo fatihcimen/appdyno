@@ -261,6 +261,9 @@ void MVCheckPool(void) {
   MVPump(0.2);
   MVPokeRow(hub, @"Tools");
   MVPump(0.2);
+  // Tools shows its sections a few a pass, later on a busy Mac: the pool's stands before it is looked for
+  NSView *content = hub.room.window.contentView;
+  for (int tries = 0; tries < 40 && !(MVFindControl(content, @"index:2") && MVFindControl(content, @"run:pool-up")); tries++) MVPump(0.05);
   MVToolsPane *tools = hub.toolsPane;
   NSDictionary *watch = [gAsked filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"do == 'pool'"]].lastObject;
   MVCheck(@"pool: Tools asks the hub to tell it the pool while it shows", [watch[@"watch"] boolValue], watch.description);
