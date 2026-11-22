@@ -27,7 +27,8 @@ async function server() {
   return { port: (web.address() as AddressInfo).port, got, close: () => web.close() };
 }
 
-describe.skipIf(!serial)('a hold on Android', () => {
+// a phone has no 10.0.2.2 of this Mac's
+describe.skipIf(!serial.startsWith('emulator-'))('a hold on Android', () => {
   const s = probeSession();
   let web: Awaited<ReturnType<typeof server>>;
   const at = () => `10.0.2.2:${web.port}`;
