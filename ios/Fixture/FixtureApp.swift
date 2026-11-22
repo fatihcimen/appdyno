@@ -90,6 +90,7 @@ struct FixtureApp: App {
         "list_stall": { _ in AnyView(CostListScreen(stallMs: 1000)) },
         "dialog": { _ in AnyView(DialogScreen()) },
         "sheet": { _ in AnyView(SheetScreen()) },
+        "sheet_later": { _ in AnyView(SheetScreen(laterMs: fixtureCost("sheet_later") ?? 1500)) },
         "moves_on": { _ in AnyView(MovesOnScreen()) },
         "keychain": { _ in AnyView(KeychainScreen()) },
         "crash": { _ in AnyView(CrashScreen()) },

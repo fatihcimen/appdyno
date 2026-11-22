@@ -1,14 +1,27 @@
 import SwiftUI
 
-/// A page under a sheet that opens with it, as an app asks for a choice as it starts.
+/// A page under a sheet that opens with it, as an app asks for a choice as it starts; with `laterMs`, `laterMs` after a
+/// tap on "Choose later", as an app puts its sheet back over the screen by itself (`sheet_later`, 1500 ms unless the
+/// cost is set).
 struct SheetScreen: View {
-    @State private var choosing = true
+    var laterMs: Double?
+    @State private var choosing: Bool
     @State private var result = ""
+
+    init(laterMs: Double? = nil) {
+        self.laterMs = laterMs
+        _choosing = State(initialValue: laterMs == nil)
+    }
 
     var body: some View {
         VStack(spacing: 12) {
             Text("Plans")
             Button("Next") { result = "Next tapped" }.accessibilityIdentifier("next_button")
+            if let laterMs {
+                Button("Choose later") {
+                    DispatchQueue.main.asyncAfter(deadline: .now() + laterMs / 1000) { choosing = true }
+                }
+            }
             Text(result).accessibilityIdentifier("result")
             Spacer()
         }

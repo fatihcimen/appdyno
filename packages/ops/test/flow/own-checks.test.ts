@@ -167,7 +167,7 @@ describe('the steps a replay judges', () => {
     expect(e.code).toBe('CHECK_FAILED');
     // its line, which a run's verdict, JUnit and pull request text keep alone, says what it found and the threshold
     expect(e.message).toContain(
-      '\n2 accessibility issues, and this step allows 1: contrast TextContrast: low contrast ×2\n',
+      '\n2 accessibility issues, and this step allows 1: contrast TextContrast: low contrast (no element given) ×2\n',
     );
     audit(1, true);
     expect((await refusal(run(context(), 'audit max=5'))).message).toContain('more not shown');
