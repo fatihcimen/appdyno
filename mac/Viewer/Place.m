@@ -106,15 +106,21 @@ id MVMadeButton(Class kind, NSString *title, id _Nullable target, SEL _Nullable 
 
 void MVInPasses(NSArray<dispatch_block_t> *steps) {
   if (!steps.count) return;
-  // a timer due now fires as the run loop next wakes, the window drawn and committed before it sleeps; a run within a
-  // run, as a test's, serves timers where it may not serve the main queue
-  NSTimer *next = [NSTimer timerWithTimeInterval:0
-                                         repeats:NO
-                                           block:^(__unused NSTimer *timer) {
-                                             steps.firstObject();
-                                             MVInPasses([steps subarrayWithRange:NSMakeRange(1, steps.count - 1)]);
-                                           }];
-  [NSRunLoop.mainRunLoop addTimer:next forMode:NSRunLoopCommonModes];
+  // the next step is asked for as the run loop goes to sleep, what the last one changed laid out, drawn and committed,
+  // and comes as it wakes: a timer due at once fired step after step in one pass, 22 of them in 524 ms on a Mac with its
+  // cores taken, and one asked for as a run ends too, as an event is handed on, ran eleven in one. A timer, as a run
+  // within a run, a test's, serves timers where it may not serve the main queue
+  CFRunLoopObserverRef asleep = CFRunLoopObserverCreateWithHandler(NULL, kCFRunLoopBeforeWaiting, NO, 0, ^(__unused CFRunLoopObserverRef observer, __unused CFRunLoopActivity activity) {
+    NSTimer *next = [NSTimer timerWithTimeInterval:0
+                                           repeats:NO
+                                             block:^(__unused NSTimer *timer) {
+                                               steps.firstObject();
+                                               MVInPasses([steps subarrayWithRange:NSMakeRange(1, steps.count - 1)]);
+                                             }];
+    [NSRunLoop.mainRunLoop addTimer:next forMode:NSRunLoopCommonModes];
+  });
+  CFRunLoopAddObserver(CFRunLoopGetMain(), asleep, kCFRunLoopCommonModes);
+  CFRelease(asleep);
 }
 
 NSButton *MVCheckbox(NSString *title, id target, SEL action) {

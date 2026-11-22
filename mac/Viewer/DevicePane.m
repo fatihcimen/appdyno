@@ -6,8 +6,6 @@
 #import "Words.h"
 
 static const double kBetween = 10, kHeadingGap = 18;
-/// As few views a pass as hold no pass long: each switch's and pop-up's first layout is SwiftUI's.
-enum { kViewsAPass = 3 };
 
 /// A view, or a row's views, made as they are first wanted.
 static NSView *viewOf(id part) {
@@ -71,11 +69,10 @@ static void addViews(NSStackView *column, NSArray *parts, BOOL headed) {
     _save = MVPlaceButton(@"Save Current", @"devicePresetSave", self, @selector(savePreset:));
     _save.toolTip = MVWord(@"Saves what is changed now, as the device reads it, as a preset under this name");
     [self showPresets:@[]];
-    addViews(column, @[MVPaneHeading(@"Presets"), MVPaneRow(@[_preset, _apply]), MVPaneRow(@[_presetName, _save])], YES);
     _ordered = [MVConditionRow rowsFor:self];
     _certificate = [[MVCertificateRow alloc] initWithPane:self];
     // each heading with the rows it heads, a row's views made as it is added
-    NSMutableArray<NSMutableArray *> *groups = [NSMutableArray array];
+    NSMutableArray<NSMutableArray *> *groups = [NSMutableArray arrayWithObject:[@[MVPaneHeading(@"Presets"), MVPaneRow(@[_preset, _apply]), MVPaneRow(@[_presetName, _save])] mutableCopy]];
     for (MVConditionRow *row in _ordered) {
       _rows[row.name] = row;
       if (row.heading) [groups addObject:[NSMutableArray arrayWithObject:MVPaneHeading(row.heading)]];
@@ -83,12 +80,13 @@ static void addViews(NSStackView *column, NSArray *parts, BOOL headed) {
       // a CA trusted is how a proxy reads HTTPS: it stands under the proxy
       if ([row.name isEqual:@"proxy"]) [groups.lastObject addObject:_certificate];
     }
-    // the first pass shows the Presets, the pane's head, a heading and its rows; the conditions come a few a pass once the
-    // pane is first in a window, each row made as it comes: General's first rows in the first pass held it past 50 ms
+    // the first pass shows the pane's head; then, once it is first in a window, a heading with the row under it, and a row
+    // a pass after, each made as it comes: a row's switch or pop-up takes SwiftUI 5 to 14 ms of the main thread in a real
+    // hub, and three a pass, with the Presets in the first, held a pass past 50 ms on a Mac with its cores taken
     NSMutableArray<dispatch_block_t> *later = [NSMutableArray array];
     for (NSArray *group in groups) {
-      for (NSUInteger from = 0; from < group.count; from += kViewsAPass) {
-        NSArray *part = [group subarrayWithRange:NSMakeRange(from, MIN(kViewsAPass, group.count - from))];
+      for (NSUInteger from = 0; from < group.count; from += from ? 1 : 2) {
+        NSArray *part = [group subarrayWithRange:NSMakeRange(from, MIN(from ? 1 : 2, group.count - from))];
         BOOL headed = from == 0;
         [later addObject:^{
           addViews(column, part, headed);

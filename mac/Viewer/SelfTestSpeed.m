@@ -108,13 +108,14 @@ static Twice twice(NSArray<NSString *> *names, NSMutableArray<NSString *> *said,
 
 /// What a room leaves to the passes after its own, which are timed too.
 enum { kPasses = 3 };
-/// The passes an act's are followed for: the Device pane leaves fourteen steps and Tools seven, each a pass of its own,
+/// The passes an act's are followed for: the Device pane leaves thirty-two steps and Tools seven, each a pass of its own,
 /// and a pass between them may be another's.
-enum { kActPasses = 24 };
+enum { kActPasses = 40 };
 
-/// The main thread's run loop once, as far as nothing is left to do: what was handed on to a later pass is done.
+/// The main thread's run loop once, as far as nothing is left to do: what was handed on to a later pass is done. It may
+/// go to sleep for a moment, as a step handed on is asked for as it does.
 static void ranOut(void) {
-  CFRunLoopRunInMode(kCFRunLoopDefaultMode, 0, false);
+  CFRunLoopRunInMode(kCFRunLoopDefaultMode, 0.0001, false);
 }
 
 /// An act and the passes it leaves after its own, a page's sections past its first screen among them, each drawn and

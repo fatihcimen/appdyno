@@ -52,8 +52,39 @@ static NSView *_Nullable viewSaying(NSView *view, NSString *words) {
   return nil;
 }
 
+static void nothing(__unused void *info) {
+}
+
+/// The pane's rows are steps handed on, each on a wake of the run loop of its own: one a step leaves more to do, as an
+/// event handed on does, waits for the run loop to sleep, where a timer due at once ran it in the same wake.
+static void checkInPasses(void) {
+  __block int wakes = 0;
+  CFRunLoopObserverRef woke = CFRunLoopObserverCreateWithHandler(NULL, kCFRunLoopAfterWaiting, YES, 0, ^(__unused CFRunLoopObserverRef observer, __unused CFRunLoopActivity activity) {
+    wakes++;
+  });
+  CFRunLoopSourceContext context = {.perform = nothing};
+  // held by each step, which may come after the check has given up on it
+  id held = CFBridgingRelease(CFRunLoopSourceCreate(NULL, 0, &context));
+  CFRunLoopSourceRef busy = (__bridge CFRunLoopSourceRef)held;
+  CFRunLoopAddObserver(CFRunLoopGetMain(), woke, kCFRunLoopCommonModes);
+  CFRunLoopAddSource(CFRunLoopGetMain(), busy, kCFRunLoopCommonModes);
+  NSMutableArray<NSNumber *> *ran = [NSMutableArray array];
+  dispatch_block_t step = ^{
+    [ran addObject:@(wakes)];
+    CFRunLoopSourceSignal((__bridge CFRunLoopSourceRef)held);
+  };
+  MVInPasses(@[step, step, step]);
+  MVPump(0.3);
+  CFRunLoopRemoveSource(CFRunLoopGetMain(), busy, kCFRunLoopCommonModes);
+  CFRunLoopRemoveObserver(CFRunLoopGetMain(), woke, kCFRunLoopCommonModes);
+  CFRelease(woke);
+  BOOL apart = ran.count == 3 && ran[0].intValue < ran[1].intValue && ran[1].intValue < ran[2].intValue;
+  MVCheck(@"device: its rows come on a wake of the run loop each, though a step leaves more to do", apart, ran.description);
+}
+
 void MVCheckDevice(void) {
   MVWindow *window = [MVWindow new];
+  checkInPasses();
   window.behind = YES;
   [window configure:@{@"title": @"device",
                       @"look": @{@"controls": @[@"home"]}}];
@@ -75,7 +106,7 @@ void MVCheckDevice(void) {
   MVCheck(@"device: each row stands as the device reads it, a scale and a level as a person reads them", [[pane shown:@"dark_mode"] isEqual:@"off"] && [[pane shown:@"text_size"] isEqual:@"1.3"] && [[pane shown:@"network"] isEqual:@"full"] && [[pane shown:@"battery"] isEqual:@"85"] && [[pane shown:@"proxy"] isEqual:@""], [@[[pane shown:@"dark_mode"], [pane shown:@"text_size"], [pane shown:@"network"], [pane shown:@"battery"]] componentsJoinedByString:@"|"]);
   // a field and a menu at a line's end start where each other does, and a label beside one stands whole
   NSArray<NSString *> *lined = @[@"text_size", @"locale", @"color_filter", @"network", @"proxy", @"battery"];
-  // the pane shows its rows a few a pass, later on a busy Mac: each stands before it is measured
+  // the pane shows its rows a row a pass, later on a busy Mac: each stands before it is measured
   for (int tries = 0; tries < 40; tries++) {
     BOOL standing = YES;
     for (NSString *name in lined) standing = standing && viewIdentified(pane, [@"condition:" stringByAppendingString:name]).window;
