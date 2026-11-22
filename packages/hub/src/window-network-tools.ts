@@ -77,6 +77,7 @@ export function networkTools(
       ...(e.bytes !== undefined && { bytes: e.bytes }),
       ...(e.error && { error: e.error }),
       ...(e.how && { how: e.how }),
+      ...(e.unset && { unset: e.unset }),
       ...(e.to && { to: e.to }),
       ...(e.inFlight && { inFlight: true }),
       ...(e.kind && { kind: e.kind, messages: e.messages ?? { in: 0, out: 0 } }),

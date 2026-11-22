@@ -23,6 +23,24 @@ void MVCheckNetworkCard(MVWindow *window, MVNetworkPane *pane, NSDictionary *par
   // a figure and its unit stay on one line, by a space that does not break
   NSString *plain = [card.head stringByReplacingOccurrencesOfString:@"\u00A0" withString:@" "];
   MVCheck(@"card: its head says how the request ended, what was done to it, its address and how its time was spent", [plain hasPrefix:@"200 | Mocked · 3 ms | GET  https://a.test/x | DNS 1 ms"] && [plain containsString:@"Connect 2 ms"] && [plain containsString:@"Wait 5 ms"] && [plain containsString:@"Receive 1.25 s"], card.head);
+  // one a rule's set= changed, with what of the rule it could not set, in the row and in the card's head
+  NSDictionary *changed = @{@"id": @9,
+                            @"method": @"GET",
+                            @"url": @"https://a.test/y",
+                            @"status": @200,
+                            @"ms": @4,
+                            @"how": @"changed",
+                            @"unset": @"its body has no data.title"};
+  NSString *english = MVNetworkRow(changed, 0).detail;
+  MVTestTurkish(YES);
+  NSString *turkish = MVNetworkRow(changed, 0).detail;
+  MVTestTurkish(NO);
+  MVCheck(@"rows: a request a rule changed says so, and what of the rule it could not set and why, in Turkish too", [english hasSuffix:[NSString stringWithFormat:@"%@ · %@", MVWord(@"Changed by a rule"), MVFormat(@"Not set: %@", @[MVSentence(@"its body has no data.title")])]] && [turkish hasSuffix:@"Bir kural değiştirdi · Yazılmadı: gövdesinde data.title yok"], [NSString stringWithFormat:@"%@ | %@", english, turkish]);
+  NSMutableDictionary *notSet = [parts mutableCopy];
+  notSet[@"request"] = changed;
+  [pane show:@{@"op": @"network", @"detail": notSet}];
+  MVCheck(@"card: its head says what of the rule it could not set", [card.head containsString:MVFormat(@"Not set: %@", @[MVSentence(@"its body has no data.title")])], card.head);
+  [pane show:@{@"op": @"network", @"detail": parts}];
   MVCheck(@"card: what a rule answered opens on what came back, set out to be read", card.section == 2 && [card.shown isEqual:@"{\n  \"error\": \"down\"\n}"], card.shown);
   [window pokeClick:@"networkHeaders"];
   MVPump(0.1);

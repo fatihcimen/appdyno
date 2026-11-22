@@ -254,7 +254,7 @@ static const double kWellRound = 9, kWellInset = 10;
   _code.stringValue = row.code ?: @"";
   _code.hidden = !row.code;
   NSMutableArray<NSString *> *says = [NSMutableArray array];
-  NSString *how = MVNetworkFigures(@{@"how": _entry[@"how"] ?: @"", @"to": _entry[@"to"] ?: @""});
+  NSString *how = MVNetworkFigures(@{@"how": _entry[@"how"] ?: @"", @"to": _entry[@"to"] ?: @"", @"unset": _entry[@"unset"] ?: @""});
   if (how.length) [says addObject:how];
   else if ([_entry[@"inFlight"] boolValue]) [says addObject:MVNetworkFigures(_entry)];
   else if ([_entry[@"error"] length]) [says addObject:[_entry[@"error"] description]];
