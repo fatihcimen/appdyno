@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { CERTIFICATE, onLine, stateDir } from '@appdyno/core';
 import { approveCertificate } from './approval.js';
-import { byOwnProxy, captures } from './network-capture.js';
+import { captures, proxyCa } from './network-capture.js';
 import { fileInside } from './network-rules.js';
 import { checkLocked, type Policy } from './policy.js';
 import type { Session } from './session.js';
@@ -98,8 +98,7 @@ function certificatesOf(s: Session) {
 /** The CA of the capture appdyno's proxy runs for this device: its file, and where the proxy gives it to a device a person points there. */
 function captureCa(serial: string) {
   const c = captures.read(serial);
-  // appdyno's proxy, or the one beside a probe, whose web views take only a CA the device trusts
-  const file = byOwnProxy(c) || c?.handle?.port !== undefined ? c?.handle?.ca : undefined;
+  const file = proxyCa(c);
   const url = c?.handle?.caUrl;
   if (typeof file !== 'string')
     throw new ToolError(

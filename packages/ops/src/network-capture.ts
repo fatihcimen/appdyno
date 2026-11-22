@@ -91,6 +91,15 @@ export const captures = deviceState('network', Capture);
 export const byOwnProxy = (c: Capture | undefined) =>
   c?.via === 'proxy' && c.handle?.port !== undefined;
 
+/**
+ * The CA of appdyno's proxy a capture runs: its own, or the one beside a probe, whose app's web views take only a CA
+ * the device trusts.
+ */
+export const proxyCa = (c: Capture | undefined) => {
+  const ca = byOwnProxy(c) || c?.handle?.port !== undefined ? c?.handle?.ca : undefined;
+  return typeof ca === 'string' ? ca : undefined;
+};
+
 /** A capture that takes rules, a throttle and bodies of its own: the probe's, or appdyno's proxy's. */
 export const takesRules = (c: Capture | undefined) => c?.via === 'probe' || byOwnProxy(c);
 

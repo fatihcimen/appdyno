@@ -84,7 +84,14 @@ export { keyName } from './step-schemas.js';
 export { conditions, readCondition } from './settings.js';
 export { presetPairs, savedPresets } from './presets.js';
 export { withRouteKept } from './route.js';
-export { byOwnProxy, captures, takesRules, wayOf, type Capture } from './network-capture.js';
+export {
+  byOwnProxy,
+  captures,
+  proxyCa,
+  takesRules,
+  wayOf,
+  type Capture,
+} from './network-capture.js';
 export { ruleId, ruleLine, ruleStep, ruleSwitched, unreadRules } from './network-rules.js';
 export { detailLines, wentWrong } from './network-answer.js';
 export { ruleFromRequest } from './network-from.js';

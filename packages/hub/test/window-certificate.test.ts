@@ -188,4 +188,18 @@ describe('Trust a Certificate in the Device pane', () => {
     await expect.poll(() => p.last()).toMatchObject({ ok: true, text: TRUSTED });
     captures.remove(p.device.serial);
   });
+
+  it("offers the CA of the proxy beside a simulator's probe, for its app's web views", async () => {
+    const p = pane();
+    captures.write(p.device.serial, {
+      via: 'probe',
+      since: Date.now(),
+      handle: { via: 'probe', dir: home, port: 1, ca: at('ca.pem') },
+    });
+    p.control('deviceList');
+    await expect.poll(() => p.last().certificate).toEqual({ capture: true });
+    p.control('deviceCaRead', { file: 'appdyno' });
+    await expect.poll(() => p.last().ca).toMatchObject({ file: 'appdyno', sha256 });
+    captures.remove(p.device.serial);
+  });
 });

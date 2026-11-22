@@ -1,6 +1,6 @@
 import { rmSync } from 'node:fs';
 import type { Device, ViewerControl } from '@appdyno/core';
-import { byOwnProxy, captures, heldCa, keepCa, readCa, ToolError } from '@appdyno/ops';
+import { captures, heldCa, keepCa, proxyCa, readCa, ToolError } from '@appdyno/ops';
 
 /** What an op answered, and its data where it gave any. */
 type Called = { answer: { ok: boolean; text: string; hint?: string }; data: unknown };
@@ -19,12 +19,8 @@ export const TAKEN_BACK = 'The certificate was taken back';
 export const STILL_HELD = 'It is still trusted: another program holds it, or the device kept it';
 export const NONE_HELD = 'No certificate was put on this device from here';
 
-/** The CA of the capture appdyno's proxy runs for the device, where one runs. */
-const captureCa = (serial: string) => {
-  const c = captures.read(serial);
-  const ca = byOwnProxy(c) ? c?.handle?.ca : undefined;
-  return typeof ca === 'string' ? ca : undefined;
-};
+/** The CA of appdyno's proxy a capture runs for the device, where one runs: its own, or the one beside a probe. */
+const captureCa = (serial: string) => proxyCa(captures.read(serial));
 
 /** What the Device pane's certificate row shows: the CA this tool put on the device, and whether the capture's can be. */
 export function certificateNow(serial: string) {
