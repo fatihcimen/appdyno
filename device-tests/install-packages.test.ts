@@ -8,7 +8,7 @@ import { type Answer, opsOn, SIM_FIXTURE } from './helpers.js';
 
 /**
  * Every package `manage_app install` takes, the fixture each time, on the simulator APPDYNO_IOS_UDID names and the Android
- * device APPDYNO_ANDROID_SERIAL names, kept or fresh. Build the fixture first:
+ * device APPDYNO_ANDROID_SERIAL names; fresh, and kept, on the simulator. Build the fixture first:
  *
  *   (cd android && ./gradlew :fixture:assembleDebug :fixture:bundleDebug)
  *
