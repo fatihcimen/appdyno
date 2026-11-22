@@ -108,7 +108,8 @@ describe.skipIf(!SERIAL)('power states on Android', () => {
       ['background', 'restricted'],
     ] as const)
       expect((await call('set_device', { name, value })).error).toBeFalsy();
-    expect(battery()).toMatch(/UPDATES STOPPED/);
+    // on battery: a phone's updates stopped, an emulator's charger off by its console
+    expect(battery()).toMatch(/UPDATES STOPPED|AC powered: false/);
     expect(await ctx.end()).toEqual([]);
     expect(Object.values(STATES).map((read) => read())).toEqual(was);
     expect(battery()).toBe(plugged);
