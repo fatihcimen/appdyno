@@ -119,9 +119,18 @@ export function windowRect(elements: UiElement[], port: PlatformScreen): Rect | 
   return port.windowByBars(elements);
 }
 
+const shared = (r: Rect, w: Rect) => ({
+  iw: Math.min(r.x + r.width, w.x + w.width) - Math.max(r.x, w.x),
+  ih: Math.min(r.y + r.height, w.y + w.height) - Math.max(r.y, w.y),
+});
+
+const overlaps = (r: Rect, w: Rect) => {
+  const { iw, ih } = shared(r, w);
+  return iw > 0 && ih > 0;
+};
+
 const onScreen = (r: Rect, w: Rect) => {
-  const iw = Math.min(r.x + r.width, w.x + w.width) - Math.max(r.x, w.x);
-  const ih = Math.min(r.y + r.height, w.y + w.height) - Math.max(r.y, w.y);
+  const { iw, ih } = shared(r, w);
   return iw > 0 && ih > 0 && (iw * ih) / (r.width * r.height) >= MIN_ON_SCREEN;
 };
 
@@ -162,8 +171,23 @@ function appTree(elements: UiElement[], opts: ScreenOptions) {
     const bar = bars.find((b) => i !== b.i && up.includes(b.parent) && !up.includes(b.i));
     return bar ? below(bar.rect.y + bar.rect.height) : seen;
   };
+  // what an element wholly off the screen holds is off it too, wherever the tree places it, as iOS 27.2 puts the texts
+  // of a table's rows below the screen at its top
+  const off = new Set<number>();
+  elements.forEach((el, i) => {
+    const r = el.rect;
+    const outside = !!win && !!r && r.width > 0 && r.height > 0 && !overlaps(r, win);
+    if (outside || (el.parent !== undefined && off.has(el.parent))) off.add(i);
+  });
   elements.forEach((el, index) => {
-    if (dropped.has(index) || !el.rect || el.rect.width <= 0 || el.rect.height <= 0) return;
+    if (
+      dropped.has(index) ||
+      off.has(index) ||
+      !el.rect ||
+      el.rect.width <= 0 ||
+      el.rect.height <= 0
+    )
+      return;
     const shown = seen && shownIn(index);
     if (el.visible === false || (shown && !onScreen(el.rect, shown))) return;
     const type = bare(el.type);

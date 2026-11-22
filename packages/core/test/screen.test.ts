@@ -476,6 +476,35 @@ describe('wire tree to screen', () => {
     ]);
     expect(buildScreen(tree, { port: plainScreen }).list.map((e) => e.label)).toEqual(['görünen']);
   });
+
+  it('leaves out what a row wholly off the screen holds, where the tree places it on the screen', () => {
+    // iOS 27.2: a table's rows below the screen, their texts at the top of it, called visible
+    const cell = (y: number, ref: string): UiElement => ({
+      type: 'Cell',
+      ref,
+      parent: 1,
+      clickable: true,
+      rect: { x: 0, y, width: 300, height: 52 },
+    });
+    const text = (label: string, parent: number, y: number, ref: string): UiElement => ({
+      type: 'StaticText',
+      label,
+      ref,
+      parent,
+      rect: { x: 0, y, width: 120, height: 23 },
+    });
+    const els: UiElement[] = [
+      root,
+      { type: 'Table', ref: '@t', parent: 0, rect: { x: 0, y: 55, width: 300, height: 819 } },
+      cell(787, '@c1'),
+      cell(1008, '@c2'),
+      text('Harbours', 2, 806, '@x1'),
+      text('Lighthouses', 3, 62, '@x2'),
+    ];
+    const listed = screenElements(els, ios).map((e) => e.label);
+    expect(listed).toContain('Harbours');
+    expect(listed.filter((l) => l.includes('Lighthouses'))).toEqual([]);
+  });
 });
 
 describe('fold', () => {
