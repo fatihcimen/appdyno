@@ -98,7 +98,10 @@ export type HelperAnswer = { ok: boolean; refused?: string; error?: string; ms?:
   unknown
 >;
 
-/** One helper process: JSON lines each way, one answer per request, in order; ends with its stdin. */
+/**
+ * One helper process: JSON lines each way, one answer per request, in order; ends with its stdin. `firstMs`: what its
+ * first answer may take whatever a request gives, as one that has just started is not one that hangs.
+ */
 export class HelperProcess {
   private readonly child: ChildProcessWithoutNullStreams;
   private readonly waiting = new Map<number, (a: HelperAnswer) => void>();
@@ -106,14 +109,20 @@ export class HelperProcess {
   closed = false;
   /** What it wrote of itself last, which says why it ended: nothing else does. */
   private said = '';
+  private answered = false;
 
-  constructor(command: string, args: string[]) {
+  constructor(
+    command: string,
+    args: string[],
+    private readonly firstMs = 0,
+  ) {
     this.child = spawn(command, args, { env: xcodeEnv() });
     this.child.stdout.on(
       'data',
       jsonLines((m) => {
         const a = m as (HelperAnswer & { id?: number }) | null;
         if (!a) return;
+        this.answered = true;
         this.waiting.get(a.id ?? 0)?.(a);
         this.waiting.delete(a.id ?? 0);
       }),
@@ -146,11 +155,14 @@ export class HelperProcess {
     if (this.closed) return Promise.resolve(this.gone());
     const id = this.next++;
     return new Promise((resolve) => {
-      const timer = setTimeout(() => {
-        // a late answer would belong to no request: this helper is done
-        this.close();
-        resolve({ ok: false, refused: 'timeout' });
-      }, timeoutMs);
+      const timer = setTimeout(
+        () => {
+          // a late answer would belong to no request: this helper is done
+          this.close();
+          resolve({ ok: false, refused: 'timeout' });
+        },
+        this.answered ? timeoutMs : Math.max(timeoutMs, this.firstMs),
+      );
       this.waiting.set(id, (a) => {
         clearTimeout(timer);
         resolve(a);
@@ -171,11 +183,22 @@ export class HelperProcess {
 export const startSimHid = async (udid: string) =>
   new HelperProcess(await helperBinary('SimHID'), [assertUdid(udid)]);
 
+/**
+ * What the read helper's first answer may take: 4.5 s for its first `front` just after a boot at load 58, where that
+ * request gave it 5 s and a timeout ends the helper, and 15 s on a more loaded Mac. A window's first look at the app in
+ * front, before any hello, was that request.
+ */
+export const FIRST_ANSWER_MS = 30_000;
+
 /** The helper that reads a simulator's screen from inside it, built for a watch's own platform where it is one. */
 export const startSimAx = async (udid: string) =>
-  new HelperProcess('xcrun', [
-    'simctl',
-    'spawn',
-    assertUdid(udid),
-    await helperBinary(isWatch(udid) ? 'SimAXWatch' : 'SimAX'),
-  ]);
+  new HelperProcess(
+    'xcrun',
+    [
+      'simctl',
+      'spawn',
+      assertUdid(udid),
+      await helperBinary(isWatch(udid) ? 'SimAXWatch' : 'SimAX'),
+    ],
+    FIRST_ANSWER_MS,
+  );

@@ -3,16 +3,19 @@ import { DeviceError, PROTOCOL, type Hello, type Tree, type ActParams } from '@a
 import { turnedTouch, turnsOf } from './mirror-sim.js';
 import { HOME_SCREEN_APP } from './platform-screen.js';
 import { ShownDisplay, type SimDisplay } from './sim-fold.js';
-import { type HelperProcess, startSimAx, startSimHid, type HelperAnswer } from './simhelper.js';
+import {
+  FIRST_ANSWER_MS,
+  type HelperProcess,
+  startSimAx,
+  startSimHid,
+  type HelperAnswer,
+} from './simhelper.js';
 import { type DirectRead, type Refusal, toTree, type RawAx, sameTree } from './simtree.js';
 import { hidKey, HID_MODIFIERS, touchEvents } from './simtouch.js';
 
 export type DirectStatus = { input: string; read: string };
 
 const HELPER_VERSION = 'helper';
-
-/** Just after a boot on a loaded Mac the helper took 15 s to answer, and a runner takes longer. */
-const HELLO_MS = 30_000;
 
 /** UIKit's sheet comes up in about 0.5 s; an animation that never ends costs this once per touch. */
 const ANIMATION_WAIT_MS = 1_000;
@@ -128,7 +131,7 @@ export class DirectSim {
   /** Refused with why, which a runner started in its place says: an answer of no hello said nothing. */
   async hello(): Promise<Hello> {
     if (this.readOff) throw new Error(`it is off: ${this.readOff}`);
-    const a = this.note(await (await this.helperAx()).call({ op: 'hello' }, HELLO_MS));
+    const a = this.note(await (await this.helperAx()).call({ op: 'hello' }, FIRST_ANSWER_MS));
     const size = a.screen as [number, number] | undefined;
     if (!a.ok) throw new Error(`it refused: ${a.error ?? a.refused ?? 'no reason given'}`);
     if (!size?.[0] || !size[1]) throw new Error('it gave no screen size');
