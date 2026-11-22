@@ -1,5 +1,6 @@
 import {
   chosen,
+  KEYBOARD_REF,
   must,
   pause,
   reportProgress,
@@ -98,7 +99,8 @@ type Around = {
 
 /**
  * The biggest scrolling container, the one under x,y if given; else the whole window. Sideways, a row across the
- * page where one says it scrolls, as the page is the bigger and does not move that way.
+ * page where one says it scrolls, as the page is the bigger and does not move that way. With the keyboard up, the
+ * part above it.
  */
 export const scrollArea = (
   screen: Screen,
@@ -116,7 +118,10 @@ export const scrollArea = (
     )
     .sort((p, q) => q.width * q.height - p.width * p.height);
   const row = vertical ? undefined : boxes.findLast((r) => r.width > r.height);
-  return row ?? boxes[0] ?? { x: 0, y: 0, width: w.w, height: w.h };
+  const box = row ?? boxes[0] ?? { x: 0, y: 0, width: w.w, height: w.h };
+  // a stroke that starts on the keyboard moves no list, and may type: the list is what shows above it
+  const k = screen.list.find((e) => e.ref === KEYBOARD_REF)?.rect;
+  return k && box.y < k.y && box.y + box.height > k.y ? { ...box, height: k.y - box.y } : box;
 };
 
 /** Where a finger crosses a box: on the line through the point asked for, as that is what it is to move. */

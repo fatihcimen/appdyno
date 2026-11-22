@@ -1,9 +1,10 @@
-import { must } from '@appdyno/core';
+import { must, type Screen } from '@appdyno/core';
 import { type ActParams, type Tree } from '@appdyno/protocol';
 import { describe, expect, it } from 'vitest';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
 import { SCREENS } from '@appdyno/testing/fake-screens.js';
 import { fakeTimed } from '@appdyno/testing/fake-time.js';
+import { scrollArea, strokeCentre } from '../../src/scroll.js';
 import { connect, act, ScrollingList } from './shared.js';
 
 type Bounds = [number, number, number, number];
@@ -359,5 +360,22 @@ describe('swipe exact', () => {
   it('wants a distance', async () => {
     const { call } = await connect(new Dragged());
     expect((await call('swipe_screen', { direction: 'up', exact: true })).error).toBe(true);
+  });
+});
+
+describe('the list a scroll moves', () => {
+  const list = { scrollable: true, visible: true, rect: { x: 0, y: 0, width: 402, height: 874 } };
+  const keyboard = { ref: '@keyboard', rect: { x: 0, y: 590, width: 402, height: 284 } };
+  const screenOf = (up: boolean) =>
+    ({ elements: [list], list: up ? [keyboard] : [] }) as unknown as Screen;
+
+  it('is the part above the keyboard, where a stroke on the keys would move nothing and type', () => {
+    const size = { w: 402, h: 874 };
+    expect(scrollArea(screenOf(false), {}, size, true)).toEqual(list.rect);
+    const box = scrollArea(screenOf(true), {}, size, true);
+    expect(box).toEqual({ x: 0, y: 0, width: 402, height: 590 });
+    // the middle a scroll's stroke crosses is above the keys, and so is its lowest point
+    const c = strokeCentre(box, {}, true);
+    expect(c.y + box.height * 0.35).toBeLessThan(590);
   });
 });
