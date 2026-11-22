@@ -40,6 +40,11 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)showState;
 @end
 
+@interface MVRootView ()
+/// A package dropped on it, by its path: whether it is taken.
+@property(nonatomic, copy, nullable) BOOL (^onDrop)(NSString *path);
+@end
+
 @interface MVWindow (Drop)
 /// A package dropped on the device installs it, by the Apps pane, which opens.
 - (void)takeDrops;
