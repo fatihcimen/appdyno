@@ -3,16 +3,17 @@
 // control.json again whenever that file changes: whether to keep headers and bodies (bodies/<pid>-<n>.json), the
 // rules that answer, fail, delay, change or send elsewhere a request, and how slow the network is. Once control.json is
 // gone the probe does nothing more in this process. An NSURLProtocol sees what the URL loading system loads in the
-// app's process: not background sessions (their requests run in another process), not WKWebView (nor that), not
-// Network.framework (below it). A request has a line when it starts and one when it ends, by one number, so that
+// app's process: not background sessions (their requests run in another process), not WKWebView (nor that: it goes
+// through appdyno's proxy beside the probe where the server runs one), not Network.framework (below it). A request has a line when it starts and one when it ends, by one number, so that
 // one still under way shows, and what it cannot see has a line as the app makes it. Its parts are in NetProbeParts.h,
-// what a rule changes of a real answer in NetProbeChange.h, a WebSocket task's, which no protocol carries, in
-// NetProbeSockets.h, what each request holds in NetProbeProtocol.h, and what a rule's hold does in NetProbeHold.h.
+// what a rule changes of a real answer in NetProbeChange.h, a web view's way through appdyno's proxy beside it
+// in NetProbeRoute.h, a WebSocket task's, which no protocol carries, in NetProbeSockets.h, what each request holds in NetProbeProtocol.h, and what a rule's hold does in NetProbeHold.h.
 #import <Foundation/Foundation.h>
 #import <objc/runtime.h>
 
 #import "NetProbeChange.h"
 #import "NetProbeParts.h"
+#import "NetProbeRoute.h"
 #import "NetProbeSockets.h"
 
 #import "NetProbeProtocol.h"
@@ -75,7 +76,7 @@
   NSRunLoopMode mode = NSRunLoop.currentRunLoop.currentMode;
   self.modes = mode && ![mode isEqual:NSDefaultRunLoopMode] ? @[NSDefaultRunLoopMode, mode] : @[NSDefaultRunLoopMode];
   NSDictionary *now = controlNow();
-  watchWebViews();
+  seeWebViews();
   @synchronized(lock) {
     self.number = ++requestCount;
   }
@@ -418,6 +419,7 @@ __attribute__((constructor)) static void start(void) {
   [NSURLProtocol registerClass:AppdynoNetProtocol.class];
   addToConfiguration(@selector(defaultSessionConfiguration));
   addToConfiguration(@selector(ephemeralSessionConfiguration));
+  routeStart();
   watchUnseen();
   watchSockets(router.session);
 }

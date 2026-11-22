@@ -47,6 +47,8 @@ export type ProxyOptions = {
   port?: number | undefined;
   /** The folder of a CA kept for the device, in place of one made for the capture. */
   caHome?: string | undefined;
+  /** Where its requests' numbers start: past a probe's, which writes in the same log. */
+  numbersFrom?: number | undefined;
 };
 
 /** Where the proxy gives its CA's certificate, to a person's browser on a device: Safari on an iPhone installs it as a profile. */
@@ -69,7 +71,7 @@ export class ProxyState {
   readonly holdMs: number;
   private readonly uses = new Map<string, number>();
   private books = new WeakMap<NetworkControl, RuleBook>();
-  private count = 0;
+  private count: number;
   private readonly agents: { http: HttpAgent; https: HttpsAgent };
   private readonly lookup: LookupFunction;
   port = 0;
@@ -81,6 +83,7 @@ export class ProxyState {
     private readonly o: ProxyOptions,
   ) {
     this.holdMs = o.holdMs ?? HOLD_MS;
+    this.count = o.numbersFrom ?? 0;
     this.lookup = o.lookup ?? guardedLookup();
     this.agents = {
       http: new HttpAgent({ keepAlive: true }),

@@ -57,6 +57,10 @@ const SDK_FLAGS = {
     '-mios-simulator-version-min=17.0',
     '-framework',
     'Foundation',
+    '-framework',
+    'Network',
+    '-framework',
+    'Security',
   ],
   ViewProbe: [...IN_A_SIMULATOR, '-dynamiclib', '-framework', 'UIKit'],
 };

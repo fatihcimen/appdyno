@@ -176,6 +176,11 @@ export type NetworkSource = {
    * `start` as `proxy`: its folder, its port and its CA's file.
    */
   readonly probesThroughProxy?: boolean;
+  /**
+   * Whether the probe sends its app's web views, whose requests no protocol of the app's carries, to appdyno's proxy
+   * beside it, which the operations start for it where they run in the server's process, and give `start`.
+   */
+  proxyBeside?(): Promise<boolean>;
   /** The device's network is this Mac's own, as a simulator's is: its loopback is this Mac's. */
   readonly sharesMacNetwork?: boolean;
   start(

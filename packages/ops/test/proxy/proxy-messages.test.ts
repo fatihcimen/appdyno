@@ -197,6 +197,28 @@ describe("appdyno's proxy, of a socket's and a stream's messages", () => {
     ]);
   });
 
+  it('reads plain HTTP inside a tunnel, as Network.framework sends it through a proxy', async () => {
+    const got = await new Promise<string>((resolve) => {
+      const s = connect(proxy.port, '127.0.0.1');
+      let said = '';
+      s.on('data', (d: Buffer) => {
+        said += d.toString();
+        if (said.includes('Connection Established') && !said.includes('GET'))
+          s.write(
+            `GET /plain HTTP/1.1\r\nHost: plain.test:${web.http}\r\nConnection: close\r\n\r\n`,
+          );
+      });
+      s.on('close', () => resolve(said));
+      s.on('error', () => resolve(said));
+      s.write(`CONNECT plain.test:${web.http} HTTP/1.1\r\nHost: plain.test:${web.http}\r\n\r\n`);
+    });
+    expect(got).toMatch(/HTTP\/1\.1 200 OK[\s\S]*"path":"\/plain"/);
+    expect(probeEntries(log(dir)).at(-1)).toMatchObject({
+      url: `http://plain.test:${web.http}/plain`,
+      status: 200,
+    });
+  });
+
   it('lists a stream as one from its headers on, before its first event comes', async () => {
     const got = viaProxy(proxy.port, `http://sse.test:${web.http}/events-late`);
     const last = () => probeEntries(log(dir)).at(-1);

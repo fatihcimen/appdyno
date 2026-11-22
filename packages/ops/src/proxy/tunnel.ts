@@ -55,6 +55,8 @@ export async function tunnel(p: ProxyState, req: IncomingMessage, client: Socket
   // what is no TLS handshake is plain HTTP through the tunnel
   if (first[0] !== 0x16) {
     p.serve(client, `http://${url.host}`);
+    // the HTTP server reads the socket's own stream from here: what was put back waits in it until it flows again
+    client.resume();
     return;
   }
   const context = await p.ca

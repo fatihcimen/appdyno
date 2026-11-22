@@ -202,8 +202,19 @@ export async function startOwn(
   const held = inServer(via, network);
   if (held && !s.owner) throw new ToolError(held, 'UNSUPPORTED', IN_PROCESS_HINT);
   const proxied = via === 'probe' && network.probesThroughProxy === true;
+  // a simulator's probe sends its app's web views to appdyno's proxy beside it, where this is the server's process: a
+  // command line's would end the proxy with its command
+  const beside =
+    via === 'probe' && !proxied && !!s.owner && (await network.proxyBeside?.()) === true;
   reportProgress(`starting ${via}`);
-  const proxy = proxied ? await startOwnProxy({ bodies, emulator: s.device.virtual }) : undefined;
+  const proxy =
+    proxied || beside
+      ? await startOwnProxy({
+          bodies,
+          emulator: s.device.virtual,
+          ...(beside && { numbersFrom: BESIDE_NUMBERS }),
+        })
+      : undefined;
   const handle = await network.start(via, app, bodies, proxy).catch(async (e: unknown) => {
     if (proxy) await ownProxy.stop(proxy);
     throw e;
@@ -220,6 +231,9 @@ export async function startOwn(
   if (via === 'probe') s.acted();
   return { capture, sees: way?.sees };
 }
+
+/** Where the numbers of what appdyno's proxy beside a simulator's probe carries start: past the probe's own. */
+const BESIDE_NUMBERS = 1_000_000;
 
 /** Why `strict` is the probe's alone. */
 export const BY_APP =

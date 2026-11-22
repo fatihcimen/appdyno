@@ -49,6 +49,8 @@ export async function startOwnProxy(o: {
   client?: string | undefined;
   emulator: boolean;
   kept?: string | undefined;
+  /** Where its requests' numbers start: past a simulator's probe's, beside which it writes in one log. */
+  numbersFrom?: number | undefined;
 }): Promise<NetworkHandle> {
   const { dir, log } = captureFolder();
   writeControl(dir, { bodies: o.bodies, rules: [] });
@@ -58,6 +60,7 @@ export async function startOwnProxy(o: {
       address: o.address,
       client: o.client,
       emulator: o.emulator,
+      numbersFrom: o.numbersFrom,
       ...(o.kept && { port: personPort, caHome: keptCaHome(o.kept) }),
     });
     running.set(dir, p);

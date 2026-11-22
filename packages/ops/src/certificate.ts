@@ -98,7 +98,8 @@ function certificatesOf(s: Session) {
 /** The CA of the capture appdyno's proxy runs for this device: its file, and where the proxy gives it to a device a person points there. */
 function captureCa(serial: string) {
   const c = captures.read(serial);
-  const file = byOwnProxy(c) ? c?.handle?.ca : undefined;
+  // appdyno's proxy, or the one beside a probe, whose web views take only a CA the device trusts
+  const file = byOwnProxy(c) || c?.handle?.port !== undefined ? c?.handle?.ca : undefined;
   const url = c?.handle?.caUrl;
   if (typeof file !== 'string')
     throw new ToolError(
@@ -167,7 +168,9 @@ async function trust(policy: Policy, s: Session, value: string) {
     throw e;
   }
   s.acted();
-  const t = [`certificate: ${about} is trusted`, said, PROBE_INSTEAD, whenBack(s)]
+  // the probe's own capture reads its app with none: this one is for what goes beside it, as a web view's requests
+  const byProbe = value === 'appdyno' && captures.read(serial)?.via === 'probe';
+  const t = [`certificate: ${about} is trusted`, said, !byProbe && PROBE_INSTEAD, whenBack(s)]
     .filter(Boolean)
     .join('; ');
   return reply(t, { done: t, value: ca.sha256, changed: { [CERTIFICATE]: ca.sha256 } });

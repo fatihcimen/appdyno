@@ -1,4 +1,6 @@
-import { rmSync } from 'node:fs';
+import { X509Certificate } from 'node:crypto';
+import { readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import {
   captureFolder,
   DartHttp,
@@ -58,7 +60,7 @@ export class SimulatorNetwork implements NetworkSource {
         ? { via: 'probe', refused: this.holds.refused }
         : {
             via: 'probe',
-            sees: "the URLSession requests of the app, restarted with the probe: method, URL, status, time, size; headers and text bodies with bodies; with mock its rules answer, fail, delay or send elsewhere what they take, and throttle slows them; a stream of server-sent events by each event as it comes, and a WebSocket task by the messages the app sends and receives on it, which rules and throttle do not reach. Not background sessions, WKWebView or Network.framework: read says how many of these the app made. While it is in, the app's own check of a server's certificate (pinning) and its answers to a login or client-certificate challenge are not asked: a server the app would refuse is let through, and one that asks the app for a certificate fails",
+            sees: "the URLSession requests of the app, restarted with the probe: method, URL, status, time, size; headers and text bodies with bodies; with mock its rules answer, fail, delay or send elsewhere what they take, and throttle slows them; a stream of server-sent events by each event as it comes, and a WebSocket task by the messages the app sends and receives on it, which rules and throttle do not reach. Through appdyno's proxy beside it, from a server where this Mac sets no proxy of its own, its web views' requests too: HTTPS whole where the app turns App Transport Security off for web content, or once the simulator trusts the capture's CA; else each connection is refused at the proxy, goes straight, and later ones pass by host. Not background sessions or Network.framework: read says how many background sessions the app made. While it is in, the app's own check of a server's certificate (pinning) and its answers to a login or client-certificate challenge are not asked: a server the app would refuse is let through, and one that asks the app for a certificate fails",
           },
       { via: 'packets', refused: 'a simulator has no packet trace of its own' },
       { via: 'bytes', refused: "a simulator's traffic is the Mac's: no count per app" },
@@ -66,7 +68,23 @@ export class SimulatorNetwork implements NetworkSource {
     ]);
   }
 
-  async start(via: NetworkVia, app: string | undefined, bodies = false): Promise<NetworkHandle> {
+  /** Where this Mac sets no proxy of its own, which a web view would keep: the probe then sends its web views to appdyno's. */
+  proxyBeside = () =>
+    macProxy().then(
+      (p) => p === 'none',
+      () => false,
+    );
+
+  /**
+   * The probe into `app`, restarted with it; with `proxy`, appdyno's proxy beside it, whose folder is the capture's own:
+   * its port and its CA, as DER, go to the probe.
+   */
+  async start(
+    via: NetworkVia,
+    app: string | undefined,
+    bodies = false,
+    proxy?: NetworkHandle,
+  ): Promise<NetworkHandle> {
     if (via === 'dart') return this.dart.start(app, bodies);
     if (this.holds.refused) throw new DeviceError('UNSUPPORTED', this.holds.refused);
     if (via !== 'probe')
@@ -76,11 +94,17 @@ export class SimulatorNetwork implements NetworkSource {
       );
     if (!app) throw new DeviceError('INVALID_ARGUMENT', 'the probe goes into one app: give app');
     // the capture's own folder: its log, what the probe is told, and the bodies it keeps, all gone with it
-    const { dir, log } = captureFolder();
-    const handle = { via, log, dir, app };
+    const { dir, log } = proxy
+      ? { dir: String(proxy.dir), log: String(proxy.log) }
+      : captureFolder();
+    const handle = { ...proxy, via, log, dir, app };
     this.control(handle, { bodies, rules: [] });
     const lib = await helperBinary('NetProbe');
-    this.holds.hold(assertBundle(app), PROBE, { lib, env: { APPDYNO_NET_DIR: dir } });
+    const ca = join(dir, 'ca.der');
+    if (proxy)
+      writeFileSync(ca, new X509Certificate(readFileSync(String(proxy.ca))).raw, { mode: 0o600 });
+    const route = proxy && { APPDYNO_NET_PROXY: String(proxy.port), APPDYNO_NET_CA: ca };
+    this.holds.hold(assertBundle(app), PROBE, { lib, env: { APPDYNO_NET_DIR: dir, ...route } });
     await this.simctl.restart(this.udid, app).catch((e: unknown) => {
       this.holds.drop(app, PROBE);
       rmSync(dir, { recursive: true, force: true });

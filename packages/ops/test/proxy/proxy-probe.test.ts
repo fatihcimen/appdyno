@@ -141,6 +141,30 @@ describe("an Android probe through appdyno's proxy", () => {
     ctx.close();
   });
 
+  it("gives a simulator's probe appdyno's proxy beside it, from a server, numbering its requests past the probe's", async () => {
+    const probe = probeOnProxy();
+    Object.assign(device, {
+      network: {
+        ...probe.network,
+        probesThroughProxy: false,
+        proxyBeside: () => Promise.resolve(true),
+      },
+    });
+    const ctx = server();
+    const call = callerOf(ctx);
+    await call('capture_network', { action: 'start', via: 'probe', bodies: true });
+    const given = probe.started[0] ?? {};
+    expect(given).toMatchObject({ via: 'proxy', port: expect.any(Number) as number });
+    await call('capture_network', { action: 'mock', rules: [`api.test to=127.0.0.1:${web.http}`] });
+    expect(await viaProxy(Number(given.port), 'http://api.test/nw')).toMatchObject({ status: 200 });
+    // one log for the probe and the proxy: the proxy's numbers are past any the probe gives
+    expect(readFileSync(String(given.log), 'utf8')).toMatch(/^\{"begin":1000001,/m);
+    expect((await call('capture_network', { action: 'read' })).text).toMatch(/GET \/nw 200 /);
+    await call('capture_network', { action: 'stop' });
+    expect(existsSync(String(given.dir))).toBe(false);
+    ctx.close();
+  });
+
   it('fails strict, a check and request steps on a log it cannot read, and stop takes back the probe and the proxy first', async () => {
     const probe = probeOnProxy();
     Object.assign(device, { network: probe.network });

@@ -299,7 +299,19 @@ describe('set_device certificate', () => {
       since: Date.now(),
       handle: { port: 1, ca: at('one/ca/ca.pem') },
     });
-    expect((await d.cert('appdyno')).text).toContain(`(SHA-256 ${sha256}) is trusted`);
+    const proxied = (await d.cert('appdyno')).text;
+    expect(proxied).toContain(`(SHA-256 ${sha256}) is trusted`);
+    expect(proxied).toContain('capture_network start via=probe reads');
+    await d.cert('none');
+    // the proxy beside a simulator's probe, for its web views: the probe itself needs none, so says nothing of it
+    captures.write(d.device.serial, {
+      via: 'probe',
+      since: Date.now(),
+      handle: { port: 1, ca: at('one/ca/ca.pem') },
+    });
+    const beside = (await d.cert('appdyno')).text;
+    expect(beside).toContain(`(SHA-256 ${sha256}) is trusted`);
+    expect(beside).not.toContain('via=probe');
     captures.update(d.device.serial, () => undefined);
   });
 });

@@ -10,6 +10,7 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { X509Certificate } from 'node:crypto';
 import { cannot, probeEntries, probeUnseen } from '@appdyno/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { holdAppLanguage } from '../src/manage.js';
@@ -27,6 +28,21 @@ const SIM = 'AAAAAAAA-BBBB-CCCC-DDDD-EEEEEEEEEEEE';
 const APP = 'dev.appdyno.fixture';
 const OTHER = 'dev.appdyno.other';
 const CHILD = 'SIMCTL_CHILD_';
+/** A CA's certificate, as appdyno's proxy beside the probe writes its own. */
+const CA = `-----BEGIN CERTIFICATE-----
+MIICGDCCAb4CCQD/uZd9wNPbFjAKBggqhkjOPQQDAjAaMRgwFgYDVQQDDA9hcHBk
+eW5vIHRlc3QgQ0EwHhcNMjYxMTIyMDQxNzQ2WhcNMzYxMTE5MDQxNzQ2WjAaMRgw
+FgYDVQQDDA9hcHBkeW5vIHRlc3QgQ0EwggFLMIIBAwYHKoZIzj0CATCB9wIBATAs
+BgcqhkjOPQEBAiEA/////wAAAAEAAAAAAAAAAAAAAAD///////////////8wWwQg
+/////wAAAAEAAAAAAAAAAAAAAAD///////////////wEIFrGNdiqOpPns+u9VXaY
+hrxlHQawzFOw9jvOPD4n0mBLAxUAxJ02CIbnBJNqZnjhE50mt4GffpAEQQRrF9Hy
+4SxCR/i85uVjpEDydwN9gS3rM6D0oTlF2JjClk/jQuL+Gn+bjufrSnwPnhYrzjNX
+azFezsu2QGg3v1H1AiEA/////wAAAAD//////////7zm+q2nF56E87nKwvxjJVEC
+AQEDQgAE6JNTzbnNfb3PFLGsH8mrgolsTIUj7vvnBoGcTJvz6EWdnN6xyy7Ui3H0
+JQ1+jff4gS+E9q2uxXWE4bLyfpWfbDAKBggqhkjOPQQDAgNIADBFAiBWxjRZXJ+I
+H/ZRvwTRBrhA02vSdBb2OrUnYOjrYSOMwwIhAN3gvx98irfpdb5cmXEam3JxIJze
+AUWCeGnCFG1kqIF3
+-----END CERTIFICATE-----`;
 
 let helpers = '';
 /** The probes' libraries, as `helperBinary` finds them built. */
@@ -160,6 +176,29 @@ describe('what each launch of an app on a simulator carries', () => {
       '-AppleLocale',
       'de',
     ]);
+  });
+
+  it("sends what no protocol carries to appdyno's proxy beside it, in the proxy's folder, its CA as DER", async () => {
+    const { simctl, launches } = simulator();
+    const network = new SimulatorNetwork(simctl, SIM, new HeldLaunches(SIM));
+    const folder = mkdtempSync(join(tmpdir(), 'appdyno-beside-'));
+    writeFileSync(join(folder, 'ca.pem'), CA);
+    const proxy = {
+      via: 'proxy',
+      dir: folder,
+      log: join(folder, 'log.jsonl'),
+      port: 51234,
+      ca: join(folder, 'ca.pem'),
+    };
+    const capture = await network.start('probe', APP, true, proxy);
+    expect(capture).toMatchObject({ via: 'probe', dir: folder, port: 51234, app: APP });
+    expect(launches[0]?.env).toEqual({
+      APPDYNO_NET_DIR: folder,
+      APPDYNO_NET_PROXY: '51234',
+      APPDYNO_NET_CA: join(folder, 'ca.der'),
+      DYLD_INSERT_LIBRARIES: lib('NetProbe'),
+    });
+    expect(readFileSync(join(folder, 'ca.der'))).toEqual(new X509Certificate(CA).raw);
   });
 
   it('goes into every launch this tool makes of the app, and a relaunch for one probe keeps the other', async () => {

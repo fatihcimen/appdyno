@@ -1,6 +1,7 @@
 import type { NetworkEntry } from '@appdyno/core';
 import { describe, expect, it } from 'vitest';
 import { captures } from '../../src/network-capture.js';
+import { NOT_TRUSTED } from '../../src/proxy/tunnel.js';
 import { probeSetup } from './fake-probe.js';
 import { callerOf, flowsFor } from './harness.js';
 
@@ -79,6 +80,8 @@ describe('a request that failed under an action', () => {
     at.probe.entries.push(
       later({ how: 'resent', again: 0 }),
       later({ how: 'held', held: 'let go with status changed', status: 503 }),
+      // a web view's connection that refused appdyno's certificate, by the proxy beside the probe: it goes straight
+      later({ method: 'CONNECT', url: 'https://web.test', status: 0, error: NOT_TRUSTED }),
     );
     const tap = await call('tap_screen', TAP);
     // the hold's is named, as a person or an agent made it so, and fails nothing
