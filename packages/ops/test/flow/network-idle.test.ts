@@ -57,7 +57,7 @@ describe("an action's wait for the app's requests", () => {
     expect(tap.text).toContain('Bilgiler');
   });
 
-  it('waits for no socket, stream, request begun before the action or long poll, and names a long poll it stopped for', async () => {
+  it('waits for no socket, stream, tunnel passed unread, request begun before the action or long poll, and names a long poll it stopped for', async () => {
     const call = callerOf(context());
     await call('capture_network', { action: 'start', via: 'probe' });
     const open = (over: Partial<NetworkEntry>, begun: number): NetworkEntry => ({
@@ -70,6 +70,8 @@ describe("an action's wait for the app's requests", () => {
     requests((since, begun) => [
       open({ kind: 'ws', ms: since }, begun),
       open({ kind: 'sse', ms: since }, begun),
+      // HTTPS that appdyno's proxy passes unread: its tunnel lasts as long as the app keeps the connection
+      open({ method: 'CONNECT', url: 'api.test:443', ms: since }, begun),
       open({ ms: 60_000 + since }, begun - 60_000),
     ]);
     const started = Date.now();

@@ -136,14 +136,17 @@ const REQUESTS_READ_MS = 100;
 
 /**
  * The app's requests under way that an action began, in a capture by the probe or appdyno's proxy: none begun before
- * it, as a proxy carries every app's, and no socket or stream, which stays open. None where no such capture runs.
+ * it, as a proxy carries every app's, and no socket, stream or tunnel of HTTPS passed unread, which stays open. None
+ * where no such capture runs.
  */
 async function begunSince(s: Session, began: number) {
   const c = captures.read(s.device.serial);
   const way = takesRules(c) ? wayOf(s, c) : undefined;
   if (!c?.handle || !way) return [];
   const { entries } = await way.read(c.handle, true);
-  return entries.filter((e) => e.inFlight && !e.kind && Date.parse(e.at ?? '') >= began);
+  return entries.filter(
+    (e) => e.inFlight && !e.kind && e.method !== 'CONNECT' && Date.parse(e.at ?? '') >= began,
+  );
 }
 
 /**
