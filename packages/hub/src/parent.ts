@@ -16,6 +16,7 @@ import { pairWindows, type PairSide, type WindowPair } from './pair.js';
 import type { PathWindow } from './path-run.js';
 import { windowLogs } from './window-logs.js';
 import { windowNaming } from './window-naming.js';
+import { windowData } from './window-data.js';
 import { windowViews } from './window-views.js';
 import { windowNetwork } from './window-network.js';
 import { windowSends } from './window-sends.js';
@@ -153,6 +154,7 @@ export class Parent {
       recording: flow.recording,
       measuring: controls.measuring,
     });
+    const data = windowData(device, this.ctx.policy, () => session);
     this.paths.set(serial, {
       call: sends.stepCall,
       record: () => flow.onWindow({ op: 'control', name: 'recordFlow' }),
@@ -166,7 +168,7 @@ export class Parent {
         sends.call('', 'record_session', { kind: 'flight', action: 'stop' }).then(() => undefined),
     });
     /** Each part takes what is its own, and the controls what is left. */
-    const parts = [flow, sends, logs, network, naming, views];
+    const parts = [flow, sends, logs, network, naming, views, data];
     const session: MirrorSession = new MirrorSession({
       mirror: device.mirror,
       viewer: this.o.viewer?.(serial) ?? startViewer(this.o.headless, undefined, this.o.behind),
@@ -225,6 +227,7 @@ export class Parent {
         await flow.end();
         logs.end();
         views.end();
+        data.end();
         await network.end();
         this.pair?.end(serial);
         this.pair = undefined;

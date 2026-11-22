@@ -179,6 +179,36 @@ describe('commands from the operations', () => {
     );
   });
 
+  it('takes null as none where a flag may be none, as a removed preference is', async () => {
+    const removed: (string | undefined)[] = [];
+    Object.assign(device.apps, {
+      data: {
+        prefs: () =>
+          Promise.resolve({
+            files: [{ name: 'p', prefs: [{ key: 'k', type: 'string', value: 'v' }] }],
+            unread: [],
+          }),
+        setPref: (_app: string, _name: string, _key: string, value?: { value: string }) => {
+          removed.push(value?.value);
+          return Promise.resolve();
+        },
+      },
+    });
+    device.terminate = () => Promise.resolve();
+    const r = await run(
+      'transfer-files',
+      '--action',
+      'prefs',
+      '--key',
+      'k',
+      '--value',
+      'null',
+      '--yes',
+    );
+    expect(r.err).toEqual([]);
+    expect(removed).toEqual([undefined]);
+  });
+
   it('says what is wrong with the words, without calling the device', async () => {
     const calls = () => device.calls.length;
     for (const [argv, why] of [

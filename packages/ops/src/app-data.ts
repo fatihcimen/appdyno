@@ -1,14 +1,14 @@
-import { callClient, dataPath, reportProgress, type AppData } from '@appdyno/core';
+import { dataPath, reportProgress, type AppData } from '@appdyno/core';
 import { z } from 'zod';
 import { approve } from './approval.js';
-import { WINDOW } from './context-options.js';
 import type { ServerContext } from './context.js';
 import { databasesOf, MOST_ROWS, queryOf, tablesOf, withCopy } from './data-sqlite.js';
 import {
   hiddenPref,
-  prefsFileFor,
   prefsText,
-  typedValue,
+  prefWrite,
+  prefWritten,
+  settable,
   writeDownPref,
   type Given,
 } from './data-prefs.js';
@@ -111,7 +111,7 @@ async function sqlOf(
 
 /**
  * An agent's write of one preference: the key's value written down first, put back at the session's end or by
- * `restore`; a removal asks the person first. A person's own, from the Mac app, is theirs and stays.
+ * `restore`; a removal asks the person first, and one of a value no write could put back is refused.
  */
 async function writePref(
   ctx: ServerContext,
@@ -119,34 +119,27 @@ async function writePref(
   data: AppData,
   a: { app: string; path: string; key: string; value: Given | null },
 ) {
-  const { files } = await data.prefs(a.app);
-  const name = prefsFileFor(files, a.key, a.path, data.ownPrefs?.(a.app));
-  const had = files.find((f) => f.name === name)?.prefs.find((p) => p.key === a.key);
+  const { name, had, typed } = await prefWrite(data, a);
   if (a.value === null && !had) return `${a.key} is not in ${name}: nothing to remove`;
-  const typed =
-    a.value === null ? undefined : typedValue(a.key, a.value, had?.type, data.longs === true);
-  const person = callClient() === WINDOW;
+  if (a.value === null && had && !settable(had.type))
+    throw new ToolError(
+      `${a.key} is a ${had.type}, which appdyno could not put back: the app removes it itself`,
+      'INVALID_ARGUMENT',
+    );
   if (a.value === null) await approve(ctx.policy, s, 'transfer_files prefs', a.app, a.key);
-  const forget = person
-    ? undefined
-    : writeDownPref(s, {
-        app: a.app,
-        name,
-        key: a.key,
-        ...(had && { was: { type: had.type, value: had.value } }),
-      });
+  const forget = writeDownPref(s, {
+    app: a.app,
+    name,
+    key: a.key,
+    ...(had && { was: { type: had.type, value: had.value } }),
+  });
   await data.setPref(a.app, name, a.key, typed).catch((e: unknown) => {
-    forget?.();
+    forget();
     throw e;
   });
   s.acted();
   s.forgetProcess();
-  const back = (await data.prefs(a.app, name)).files[0]?.prefs.find((p) => p.key === a.key);
-  const reads = back
-    ? `reads ${hiddenPref(ctx.policy, a.key, back.value) ? '•••' : back.value}`
-    : 'is gone';
-  const done = typed ? `set ${a.key} (${typed.type}) in ${name}` : `removed ${a.key} from ${name}`;
-  return `${done}: ${reads}, with ${a.app} stopped${person ? '' : `; ${whenBack(s)}`}`;
+  return `${await prefWritten(ctx.policy, data, a.app, name, a.key, typed)}; ${whenBack(s)}`;
 }
 
 export const dataOps = (ctx: ServerContext) => [

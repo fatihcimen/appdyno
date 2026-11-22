@@ -1,0 +1,160 @@
+// The Data pane in a window kept behind: each part asked for as it is first chosen, a tree whose folders open, a preview
+// of text, a picture and a table, a query, a preference set and removed as the person's own, real values only once the
+// person asks, and Reveal in Finder, Pull and Push as what the parent is asked: Finder is not opened here, and nothing
+// reaches the Desktop.
+#import "DataPane.h"
+#import "SelfTest.h"
+#import "WindowParts.h"
+#import "Words.h"
+
+static NSDictionary *filesSaid(void) {
+  return @{@"op": @"answer",
+           @"name": @"data",
+           @"part": @"files",
+           @"app": @"dev.app",
+           @"reveal": @YES,
+           @"entries": @[
+             @{@"path": @"Documents",
+               @"size": @"26 B",
+               @"folder": @YES,
+               @"files": @1},
+             @{@"path": @"Documents/notes.json", @"size": @"26 B"},
+             @{@"path": @"Library",
+               @"size": @"2.2 KB",
+               @"folder": @YES,
+               @"files": @2},
+             @{@"path": @"Library/Caches",
+               @"size": @"2.0 KB",
+               @"folder": @YES,
+               @"files": @1},
+             @{@"path": @"Library/Caches/a.png", @"size": @"2.0 KB"},
+             @{@"path": @"Library/Preferences",
+               @"size": @"218 B",
+               @"folder": @YES,
+               @"files": @1},
+             @{@"path": @"Library/Preferences/dev.app.plist", @"size": @"218 B"},
+           ]};
+}
+
+static NSDictionary *prefsSaid(BOOL real) {
+  return @{@"op": @"answer",
+           @"name": @"data",
+           @"part": @"prefs",
+           @"app": @"dev.app",
+           @"hidden": real ? @0 : @1,
+           @"files": @[@{@"name": @"dev.app",
+                         @"prefs": @[
+                           @{@"key": @"greeting", @"type": @"string", @"value": @"hello"},
+                           @{@"key": @"auth_token", @"type": @"string", @"value": real ? @"fixture-not-a-secret" : @"•••"},
+                         ]}]};
+}
+
+static NSArray<NSString *> *titles(NSArray<MVRow *> *rows) {
+  return [rows valueForKey:@"title"];
+}
+
+/// A small picture of this user's own, as the parent copies one out of the app.
+static NSString *picture(void) {
+  NSString *file = [NSTemporaryDirectory() stringByAppendingPathComponent:[NSString stringWithFormat:@"appdyno-data-test-%d.png", getpid()]];
+  NSBitmapImageRep *rep = [[NSBitmapImageRep alloc] initWithBitmapDataPlanes:NULL pixelsWide:4 pixelsHigh:4 bitsPerSample:8 samplesPerPixel:4 hasAlpha:YES isPlanar:NO colorSpaceName:NSDeviceRGBColorSpace bytesPerRow:0 bitsPerPixel:0];
+  [[rep representationUsingType:NSBitmapImageFileTypePNG properties:@{}] writeToFile:file atomically:YES];
+  return file;
+}
+
+static void checkFiles(MVDataPane *pane, NSMutableArray<NSDictionary *> *sent) {
+  [pane show:filesSaid()];
+  MVCheck(@"data: the top of the tree, each folder with what its files come to", [titles(pane.rows) isEqual:(@[@"Documents", @"Library"])] && [pane.rows[1].detail isEqual:MVFormat(@"%@, %@ files", @[@"2.2 KB", @"2"])], [NSString stringWithFormat:@"%@ %@", titles(pane.rows), pane.rows.lastObject.detail]);
+  [pane choose:@"f:Library"];
+  MVCheck(@"data: a folder chosen opens under itself", [titles(pane.rows) isEqual:(@[@"Documents", @"Library", @"  Caches", @"  Preferences"])], titles(pane.rows).description);
+  [sent removeAllObjects];
+  [pane choose:@"f:Documents/notes.json"];
+  [pane show:@{@"op": @"answer", @"name": @"data", @"opened": @"Documents/notes.json", @"size": @"26 B", @"text": @"{\"notes\":[\"milk\"]}"}];
+  MVCheck(@"data: a file chosen is asked for, and its text shown", [sent.lastObject isEqual:(@{@"op": @"control", @"name": @"dataOpen", @"path": @"Documents/notes.json"})] && [pane.preview hasSuffix:@"{\"notes\":[\"milk\"]}"], pane.preview);
+  NSString *file = picture();
+  [pane show:@{@"op": @"answer", @"name": @"data", @"opened": @"Library/Caches/a.png", @"size": @"2.0 KB", @"picture": file}];
+  MVCheck(@"data: a picture shows as itself", [pane.preview isEqual:@"picture: Library/Caches/a.png"], pane.preview);
+  [NSFileManager.defaultManager removeItemAtPath:file error:nil];
+  [sent removeAllObjects];
+  [pane choose:@"f:Documents/notes.json"];
+  [pane pushFile:@"/tmp/appdyno-in.txt"];
+  MVCheck(@"data: a file pushed goes in the folder of the file chosen", [sent.lastObject isEqual:(@{@"op": @"control", @"name": @"dataPush", @"file": @"/tmp/appdyno-in.txt", @"folder": @"Documents"})], sent.description);
+  [pane show:@{@"op": @"answer", @"name": @"data", @"reveal": @"/tmp/appdyno-container"}];
+  MVCheck(@"data: Reveal in Finder shows what the parent names, and is offered on a simulator", [pane.revealed isEqual:@"/tmp/appdyno-container"] && ![[pane valueForKey:@"_reveal"] isHidden], pane.revealed);
+}
+
+static void checkPrefs(MVDataPane *pane, NSMutableArray<NSDictionary *> *sent) {
+  [sent removeAllObjects];
+  [pane choosePart:MVDataPrefs];
+  MVCheck(@"data: Preferences asks for them as it is first chosen", [sent.lastObject isEqual:(@{@"op": @"control", @"name": @"dataRead", @"part": @"prefs"})], sent.description);
+  [pane show:prefsSaid(NO)];
+  MVCheck(@"data: each file's keys under its name, a secret's value hidden, and how many were", [titles(pane.rows) isEqual:(@[@"dev.app", @"greeting", @"auth_token"])] && [pane.rows[2].detail containsString:@"•••"] && [pane.said containsString:@"1"], [NSString stringWithFormat:@"%@ %@", titles(pane.rows), pane.said]);
+  MVCheck(@"data: real values are not shown until a person asks", !pane.real, nil);
+  [sent removeAllObjects];
+  [pane showReal:YES];
+  MVCheck(@"data: Show Real Values says so to the parent and reads the preferences again", pane.real && [sent.firstObject isEqual:(@{@"op": @"control",
+                                                                                                                                     @"name": @"dataReal",
+                                                                                                                                     @"on": @YES})] &&
+                                                                                               [sent.lastObject[@"name"] isEqual:@"dataRead"],
+          sent.description);
+  [pane show:prefsSaid(YES)];
+  MVCheck(@"data: a real value shows once asked for", [pane.rows[2].detail containsString:@"fixture-not-a-secret"], pane.rows[2].detail);
+  [pane choose:@"p:dev.app\ngreeting"];
+  [sent removeAllObjects];
+  [pane setChosen:@"hi"];
+  [pane setChosen:nil];
+  MVCheck(@"data: a key set to a value, and removed with none, as the person's own", sent.count == 2 && [sent.firstObject isEqual:(@{@"op": @"control", @"name": @"dataSet", @"file": @"dev.app", @"key": @"greeting", @"value": @"hi"})] && sent.lastObject[@"value"] == nil && [sent.lastObject[@"key"] isEqual:@"greeting"], sent.description);
+}
+
+static void checkSql(MVDataPane *pane, NSMutableArray<NSDictionary *> *sent) {
+  [sent removeAllObjects];
+  [pane choosePart:MVDataSql];
+  [pane show:@{@"op": @"answer",
+               @"name": @"data",
+               @"part": @"sql",
+               @"app": @"dev.app",
+               @"databases": @[@{@"path": @"databases/fixture.db",
+                                 @"tables": @[@{@"name": @"notes",
+                                                @"rows": @3}]}]}];
+  MVCheck(@"data: Databases lists each database's tables with their rows", [sent.firstObject[@"part"] isEqual:@"sql"] && [titles(pane.rows) isEqual:(@[@"databases/fixture.db", @"notes"])] && [pane.rows[1].detail isEqual:MVFormat(@"%@ rows", @[@"3"])], titles(pane.rows).description);
+  [sent removeAllObjects];
+  [pane query:@"SELECT count(*) AS n FROM notes"];
+  MVCheck(@"data: a query goes to the only database there is", [sent.lastObject isEqual:(@{@"op": @"control", @"name": @"dataQuery", @"path": @"databases/fixture.db", @"query": @"SELECT count(*) AS n FROM notes"})], sent.description);
+  [pane choose:@"t:databases/fixture.db\nnotes"];
+  [pane show:@{@"op": @"answer",
+               @"name": @"data",
+               @"table": @{@"path": @"databases/fixture.db", @"name": @"notes"},
+               @"columns": @[@"id", @"title"],
+               @"rows": @[@[@"1", @"opened"]],
+               @"more": @NO}];
+  MVCheck(@"data: a table chosen shows its first rows", [sent.lastObject isEqual:(@{@"op": @"control", @"name": @"dataTable", @"path": @"databases/fixture.db", @"table": @"notes"})] && [pane.preview isEqual:@"id\ttitle\n1\topened"], pane.preview);
+}
+
+void MVCheckData(void) {
+  MVWindow *window = [MVWindow new];
+  window.behind = YES;
+  [window configure:@{@"title": @"data",
+                      @"look": @{@"controls": @[@"home"]}}];
+  [window.nsWindow setContentSize:NSMakeSize(1200, 800)];
+  MVDataPane *pane = window.inspector.data;
+  pane.reveals = NO;
+  NSMutableArray<NSDictionary *> *sent = [NSMutableArray array];
+  pane.onSend = ^(NSDictionary *message) {
+    [sent addObject:message];
+  };
+  [window showPane:MVPaneData];
+  MVPump(0.2);
+  MVCheck(@"data: the pane says it shows, which reads the app's files", [sent.firstObject isEqual:(@{@"op": @"paneWatch",
+                                                                                                     @"pane": @"data",
+                                                                                                     @"on": @YES})],
+          sent.description);
+  checkFiles(pane, sent);
+  checkPrefs(pane, sent);
+  checkSql(pane, sent);
+  [sent removeAllObjects];
+  [window showPane:MVPaneLogs];
+  MVCheck(@"data: hidden, the pane says so and lets real values go", !pane.real && [sent containsObject:(@{@"op": @"paneWatch",
+                                                                                                           @"pane": @"data",
+                                                                                                           @"on": @NO})],
+          sent.description);
+  [window.nsWindow orderOut:nil];
+}

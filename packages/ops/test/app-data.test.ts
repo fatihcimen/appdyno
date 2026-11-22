@@ -7,7 +7,7 @@ import { DeviceError } from '@appdyno/protocol';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
 import { queryOf, tablesOf } from '../src/data-sqlite.js';
-import { prefsFileFor, prefsText, typedValue } from '../src/data-prefs.js';
+import { prefsFileFor, prefsText, redactData, typedValue } from '../src/data-prefs.js';
 import { treeLines, treeOf } from '../src/data-tree.js';
 import { DEFAULT_POLICY } from '../src/index.js';
 import { connect } from './driving/shared.js';
@@ -164,6 +164,22 @@ describe('preferences', () => {
     ]);
   });
 
+  it('hides in a file shown whole what its key names as a secret, in a plist and in SharedPreferences alike', () => {
+    const plist =
+      '<dict>\n\t<key>auth_token</key>\n\t<string>abc</string>\n\t<key>greeting</key>\n\t<string>hello</string>\n</dict>';
+    expect(redactData(policy, plist)).toBe(
+      '<dict>\n\t<key>auth_token</key>\n\t<string>•••</string>\n\t<key>greeting</key>\n\t<string>hello</string>\n</dict>',
+    );
+    const xml =
+      '<map>\n    <string name="session_id">s1</string>\n    <int name="pin" value="1234" />\n    <null name="secret" />\n    <int name="count" value="3" />\n</map>';
+    expect(redactData(policy, xml)).toBe(
+      '<map>\n    <string name="session_id">•••</string>\n    <int name="pin" value="•••" />\n    <null name="secret" />\n    <int name="count" value="3" />\n</map>',
+    );
+    expect(redactData(policy, '{"refresh_token": "r1", "a": 1}')).toBe(
+      '{"refresh_token": "•••", "a": 1}',
+    );
+  });
+
   it('writes to the file named, the one that holds the key, the app’s own domain, or the only one', () => {
     const two: PrefsFile[] = [
       { name: 'a', prefs: [{ key: 'k', type: 'string', value: '' }] },
@@ -275,6 +291,24 @@ describe('transfer_files on an app’s data', () => {
     expect(await ctx.end()).toEqual([]);
     expect(data.writes.at(-1)).toBe('settings launches int 3');
     ctx.close();
+  });
+
+  it('refuses to remove what no write could put back, as a date or a set the app wrote', async () => {
+    const { data, call } = await opened();
+    data.files_[0]?.prefs.push({
+      key: 'installed_at',
+      type: 'date',
+      value: '2023-11-14T22:13:20Z',
+    });
+    const gone = await call('transfer_files', {
+      action: 'prefs',
+      key: 'installed_at',
+      value: null,
+    });
+    expect(gone.text).toBe(
+      'INVALID_ARGUMENT: installed_at is a date, which appdyno could not put back: the app removes it itself',
+    );
+    expect(data.writes).toEqual([]);
   });
 
   it('leaves nothing written down where the device refuses the write, as an iPhone does', async () => {

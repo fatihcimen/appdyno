@@ -58,11 +58,71 @@ export function typedValue(key: string, given: Given, was: PrefType | undefined,
   return { type, value };
 }
 
+/** Whether a write can set a value of this type, and so put one back. */
+export const settable = (type: PrefType) => FITS[type] !== undefined;
+
+/**
+ * What a write of one key would be, an agent's or a person's: the file it goes to, the key as that file has it, and the
+ * value typed for it, none for a removal.
+ */
+export async function prefWrite(
+  data: AppData,
+  a: { app: string; path: string; key: string; value: Given | null },
+) {
+  const { files } = await data.prefs(a.app);
+  const name = prefsFileFor(files, a.key, a.path, data.ownPrefs?.(a.app));
+  const had = files.find((f) => f.name === name)?.prefs.find((p) => p.key === a.key);
+  const typed =
+    a.value === null ? undefined : typedValue(a.key, a.value, had?.type, data.longs === true);
+  return { name, had, typed };
+}
+
+/** What a write did, as the key reads back after it, hidden as a read hides it. */
+export async function prefWritten(
+  policy: Policy,
+  data: AppData,
+  app: string,
+  name: string,
+  key: string,
+  typed: Omit<Pref, 'key'> | undefined,
+) {
+  const back = (await data.prefs(app, name)).files[0]?.prefs.find((p) => p.key === key);
+  const reads = back
+    ? `reads ${hiddenPref(policy, key, back.value) ? '•••' : back.value}`
+    : 'is gone';
+  const done = typed ? `set ${key} (${typed.type}) in ${name}` : `removed ${key} from ${name}`;
+  return `${done}: ${reads}, with ${app} stopped`;
+}
+
 /** Whether a value is a secret by its key or its shape, as a log's line is read: an agent sees `•••` for it. */
 export const hiddenPref = (policy: Policy, key: string, value: string) => {
   const whole = keyed(key, value);
   return redactLog(policy, whole) !== whole;
 };
+
+/** A plist's key and the value after it, and an XML element's name and its value, as preferences files keep them. */
+const KEYED_MARKUP: RegExp[] = [
+  /(<key>([^<]*)<\/key>\s*<(\w+)>)([^<]*)(<\/\3>)/g,
+  /(name="([^"]*)" value=")()([^"]*)(")/g,
+  /(name="([^"]*)">)()([^<]*)(<)/g,
+];
+
+/**
+ * A file's text as an agent may read it: a value its key names as a secret hidden, where the key stands apart from
+ * it in a plist or an XML file, then what a log's line would hide.
+ */
+export function redactData(policy: Policy, text: string) {
+  const keyed = KEYED_MARKUP.reduce(
+    (t, re) =>
+      t.replace(
+        re,
+        (whole, head: string, key: string, _tag: string, value: string, tail: string) =>
+          value && hiddenPref(policy, key, value) ? `${head}•••${tail}` : whole,
+      ),
+    text,
+  );
+  return redactLog(policy, keyed);
+}
 
 /** The preferences as an agent reads them: a file's name, then each key; and how many were hidden. */
 export function prefsText(policy: Policy, files: PrefsFile[], unread: string[]) {

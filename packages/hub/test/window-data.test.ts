@@ -1,0 +1,172 @@
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import type { AppData, Pref, PrefsFile } from '@appdyno/core';
+import { DEFAULT_POLICY } from '@appdyno/ops';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { FakeDevice } from '@appdyno/testing/fake-device.js';
+import { DATA_SAY, windowData } from '../src/window-data.js';
+
+/** An app's data in a folder of this test's, its preferences kept here, as a simulator's driver has it. */
+class Data implements AppData {
+  constructor(readonly top: string) {}
+  prefsNow: PrefsFile[] = [
+    {
+      name: 'dev.app',
+      prefs: [
+        { key: 'greeting', type: 'string', value: 'hello' },
+        { key: 'auth_token', type: 'string', value: 'fixture-not-a-secret' },
+      ],
+    },
+  ];
+  files(_app: string, path: string) {
+    const all = [
+      { path: 'Documents', size: 0, folder: true as const },
+      { path: 'Documents/notes.json', size: 30 },
+      { path: 'Library', size: 0, folder: true as const },
+      { path: 'Library/Preferences', size: 0, folder: true as const },
+      { path: 'Library/Preferences/dev.app.plist', size: 2048 },
+    ];
+    return Promise.resolve(all.filter((e) => e.path.startsWith(path)));
+  }
+  copyOut(_app: string, paths: string[], to: string) {
+    for (const p of paths) {
+      mkdirSync(dirname(join(to, p)), { recursive: true });
+      writeFileSync(join(to, p), readFileSync(join(this.top, p)));
+    }
+    return Promise.resolve();
+  }
+  copyIn(_app: string, from: string, path: string) {
+    mkdirSync(dirname(join(this.top, path)), { recursive: true });
+    writeFileSync(join(this.top, path), readFileSync(from));
+    return Promise.resolve();
+  }
+  prefs() {
+    return Promise.resolve({ files: structuredClone(this.prefsNow), unread: [] });
+  }
+  setPref(_app: string, _name: string, key: string, value?: Omit<Pref, 'key'>) {
+    const file = this.prefsNow[0];
+    if (file)
+      file.prefs = [
+        ...file.prefs.filter((p) => p.key !== key),
+        ...(value ? [{ key, ...value }] : []),
+      ];
+    return Promise.resolve();
+  }
+  local() {
+    return Promise.resolve(this.top);
+  }
+}
+
+describe("a window's Data pane", () => {
+  let base: string;
+  beforeEach(() => {
+    base = mkdtempSync(join(tmpdir(), 'appdyno-data-pane-'));
+    vi.stubEnv('APPDYNO_STATE_DIR', join(base, 'state'));
+    // a person's Desktop, of this test's own
+    vi.stubEnv('HOME', join(base, 'home'));
+  });
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    rmSync(base, { recursive: true, force: true });
+  });
+
+  const paneOn = () => {
+    const top = join(base, 'container');
+    mkdirSync(join(top, 'Documents'), { recursive: true });
+    writeFileSync(join(top, 'Documents', 'notes.json'), '{"session_token": "abc", "a": 1}');
+    mkdirSync(join(top, 'Library', 'Preferences'), { recursive: true });
+    writeFileSync(
+      join(top, 'Library', 'Preferences', 'dev.app.plist'),
+      '<?xml version="1.0" encoding="UTF-8"?>\n<plist version="1.0"><dict><key>auth_token</key><string>xyz</string><key>greeting</key><string>hello</string></dict></plist>\n',
+    );
+    const data = new Data(top);
+    const device = Object.assign(new FakeDevice(), {
+      frontApp: () => Promise.resolve('dev.app'),
+    });
+    Object.assign(device.apps, {
+      data,
+      listApps: () => Promise.resolve([{ id: 'dev.app' }]),
+      downloadData: (_app: string, to: string) => {
+        writeFileSync(join(to, 'all'), 'everything');
+        return Promise.resolve();
+      },
+    });
+    device.terminate = () => Promise.resolve();
+    Object.defineProperty(device, 'platform', { value: 'ios' });
+    const told: Record<string, unknown>[] = [];
+    const session = () => ({ tell: (m: Record<string, unknown>) => void told.push(m) });
+    const pane = windowData(device, DEFAULT_POLICY, session);
+    /** What the pane was told with this field, once it has been. */
+    const said = async (field: string) => {
+      await expect.poll(() => told.some((m) => field in m), { timeout: 6_000 }).toBe(true);
+      const m = told.find((x) => field in x);
+      told.length = 0;
+      return m ?? {};
+    };
+    const control = (m: Record<string, unknown>) =>
+      pane.onWindow({ op: 'control', ...m } as Parameters<typeof pane.onWindow>[0]);
+    return { pane, data, told, said, control, top };
+  };
+
+  it("lists the app in front's files as it shows, and opens a file hidden as a log is until real values are asked for", async () => {
+    const { pane, said, control } = paneOn();
+    expect(pane.onWindow({ op: 'paneWatch', pane: 'data', on: true })).toBe(true);
+    expect(await said('part')).toMatchObject({
+      part: 'files',
+      app: 'dev.app',
+      reveal: true,
+      entries: [
+        { path: 'Documents', size: '30 B', folder: true, files: 1 },
+        { path: 'Documents/notes.json', size: '30 B' },
+        { path: 'Library', size: '2.0 KB', folder: true, files: 1 },
+        { path: 'Library/Preferences', size: '2.0 KB', folder: true, files: 1 },
+        { path: 'Library/Preferences/dev.app.plist', size: '2.0 KB' },
+      ],
+    });
+    control({ name: 'dataOpen', path: 'Documents/notes.json' });
+    const opened = await said('opened');
+    expect(opened.text).toBe('{"session_token": "•••", "a": 1}');
+    control({ name: 'dataOpen', path: 'Library/Preferences/dev.app.plist' });
+    const plist = String((await said('opened')).text);
+    expect(plist).toContain('<string>•••</string>');
+    expect(plist).toContain('<string>hello</string>');
+    control({ name: 'dataReal', on: true });
+    control({ name: 'dataOpen', path: 'Documents/notes.json' });
+    expect((await said('opened')).text).toBe('{"session_token": "abc", "a": 1}');
+    // hidden, the pane lets real values go
+    pane.onWindow({ op: 'paneWatch', pane: 'data', on: false });
+    control({ name: 'dataOpen', path: 'Documents/notes.json' });
+    expect((await said('opened')).text).toContain('•••');
+    pane.end();
+  });
+
+  it('reads the preferences hidden, and sets one as the person’s own, not written down to be put back', async () => {
+    const { data, said, control } = paneOn();
+    control({ name: 'dataRead', part: 'prefs' });
+    const read = await said('part');
+    expect(read).toMatchObject({ part: 'prefs', hidden: 1 });
+    expect(JSON.stringify(read.files)).toContain('"value":"•••"');
+    control({ name: 'dataSet', file: 'dev.app', key: 'greeting', value: 'hi' });
+    expect((await said('ok')).ok).toBe(true);
+    expect(data.prefsNow[0]?.prefs.find((p) => p.key === 'greeting')?.value).toBe('hi');
+    expect(existsSync(join(base, 'state', 'prefs'))).toBe(false);
+  });
+
+  it('pulls to a new folder on the Desktop, pushes a file in, and reveals the container on a simulator', async () => {
+    const { said, control, top } = paneOn();
+    control({ name: 'dataPull' });
+    const pulled = String((await said('pulled')).pulled);
+    expect(pulled.startsWith(join(base, 'home', 'Desktop', 'dev.app '))).toBe(true);
+    expect(readFileSync(join(pulled, 'all'), 'utf8')).toBe('everything');
+    const file = join(base, 'in.txt');
+    writeFileSync(file, 'pushed');
+    control({ name: 'dataPush', file, folder: 'Documents' });
+    expect((await said('ok')).text).toBe(
+      DATA_SAY.pushed.replace('%@', 'in.txt').replace('%@', 'Documents'),
+    );
+    expect(readFileSync(join(top, 'Documents', 'in.txt'), 'utf8')).toBe('pushed');
+    control({ name: 'dataReveal' });
+    expect((await said('reveal')).reveal).toBe(top);
+  });
+});

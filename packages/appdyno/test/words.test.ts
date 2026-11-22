@@ -3,11 +3,12 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { must, NEEDS, notRunningLog, wordsOf } from '@appdyno/core';
 import { HOLDS_COMPOSE, NOT_DEBUGGABLE, PLACED_BY_COMPOSE } from '@appdyno/driver-android';
-import { NO_RUNTIME, NOT_READY } from '@appdyno/driver-apple';
+import { NO_RUNTIME, NOT_READY, PHONE_PREFS } from '@appdyno/driver-apple';
 import { ASKED, DATA_LOSS, shareLines, type RunRecord } from '@appdyno/ops';
 import {
   CAPABILITY_WORDS,
   CREATE_REFUSED,
+  DATA_SAY,
   NO_TOOLS,
   NOTHING_MADE,
   NOT_SHAKEN,
@@ -348,6 +349,14 @@ describe('the table of words', () => {
       ),
       'Layout parameters',
       'Reading its layout parameters',
+    ];
+    expect(said.filter((w) => !known(w))).toEqual([]);
+  });
+
+  it("has what the Data pane is told, and why an iPhone's preferences are read and not written", () => {
+    const said = [
+      ...Object.values(DATA_SAY).map((w) => w.replaceAll('%@', 'dev.app')),
+      `${PHONE_PREFS[0]?.toUpperCase() ?? ''}${PHONE_PREFS.slice(1)}`,
     ];
     expect(said.filter((w) => !known(w))).toEqual([]);
   });

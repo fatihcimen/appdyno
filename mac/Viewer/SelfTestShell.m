@@ -4,19 +4,19 @@
 #import "WindowParts.h"
 #import "Words.h"
 
-/// Eleven symbols in a row of their own, each whole and apart in the Inspector's width, and the pane's name on a line under them.
+/// Twelve symbols in a row of their own, each whole and apart in the Inspector's width, and the pane's name on a line under them.
 static void checkHeader(MVWindow *window) {
   NSRect inspector = window.inspectorInWindow;
   NSMutableArray<NSString *> *wrong = [NSMutableArray array];
   double right = NSMinX(inspector), bottom = NSMaxY(inspector);
   for (int i = 0; i < MVPanes; i++) {
-    NSButton *tab = MVFindControl(window.inspector, @[@"tabPerformance", @"tabFlows", @"tabApps", @"tabActivity", @"tabLogs", @"tabNetwork", @"tabAccessibility", @"tabDevice", @"tabLinks", @"tabPush", @"tabViews"][i]);
+    NSButton *tab = MVFindControl(window.inspector, @[@"tabPerformance", @"tabFlows", @"tabApps", @"tabActivity", @"tabLogs", @"tabNetwork", @"tabAccessibility", @"tabDevice", @"tabLinks", @"tabPush", @"tabViews", @"tabData"][i]);
     NSRect at = [tab convertRect:tab.bounds toView:nil];
     if (!tab || !NSContainsRect(inspector, at) || NSMinX(at) < right || at.size.width < 24 || !tab.accessibilityLabel.length) [wrong addObject:tab.identifier ?: @"none"];
     right = NSMaxX(at);
     bottom = MIN(bottom, NSMinY(at));
   }
-  MVCheck(@"inspector: eleven symbols stand in its width, each whole, apart and named", wrong.count == 0, [wrong componentsJoinedByString:@" "]);
+  MVCheck(@"inspector: twelve symbols stand in its width, each whole, apart and named", wrong.count == 0, [wrong componentsJoinedByString:@" "]);
   NSTextField *name = [window.inspector valueForKey:@"_paneName"];
   NSRect title = [name convertRect:name.bounds toView:nil];
   MVCheck(@"inspector: the pane's name stands whole on a line under them", NSMaxY(title) <= bottom && name.intrinsicContentSize.width <= title.size.width && [name.stringValue isEqual:MVWord(@"Performance")], NSStringFromRect(title));
@@ -50,7 +50,8 @@ static void checkTabs(void) {
                          @"tabDevice": @(MVPaneDevice),
                          @"tabLinks": @(MVPaneLinks),
                          @"tabPush": @(MVPanePush),
-                         @"tabViews": @(MVPaneViews)};
+                         @"tabViews": @(MVPaneViews),
+                         @"tabData": @(MVPaneData)};
   for (NSString *tab in tabs) {
     [window pokeClick:tab];
     MVPump(0.1);

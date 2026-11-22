@@ -1,12 +1,13 @@
 // The pane beside the device: what an agent has called, the device's apps, the app's log, its requests and what an audit
 // finds, and a link or a push to send, from the parent by messages; and the stream's numbers, from this process.
 #import "AppsPane.h"
+#import "DataPane.h"
 #import "Place.h"
 #import "ViewsPane.h"
 #import "Window.h"
 #import "Words.h"
 
-// eleven symbols share the Inspector's width, as the system's own Inspectors set them out: a row of their own, edge to edge
+// twelve symbols share the Inspector's width, as the system's own Inspectors set them out: a row of their own, edge to edge
 static const double kTabHigh = 26, kTabRound = 6, kTabsInset = 10, kInset = 16;
 
 /// The panes in the order their symbols stand, by the index `showPane:` takes.
@@ -24,6 +25,7 @@ static const struct {
     {"tabLinks", "Links", "link"},
     {"tabPush", "Push", "bell.badge"},
     {"tabViews", "Views", "square.3.layers.3d"},
+    {"tabData", "Data", "cylinder.split.1x2"},
 };
 
 @implementation MVInspector {
@@ -66,7 +68,8 @@ static const struct {
     _tabs = tabs;
     NSStackView *row = [NSStackView stackViewWithViews:tabs];
     row.distribution = NSStackViewDistributionFillEqually;
-    row.spacing = 2;
+    // a point between each: twelve at the Inspector's width are 24 points wide
+    row.spacing = 1;
     NSView *rule = MVSeparator();
     _paneName = MVText(@"", MVStyleTitle);
     for (NSView *part in @[row, rule, _paneName]) {
@@ -139,6 +142,7 @@ static const struct {
     case MVPaneDevice: pane = [MVDevicePane new]; break;
     case MVPaneLinks: pane = [MVLinkPane new]; break;
     case MVPanePush: pane = [MVPushPane new]; break;
+    case MVPaneData: pane = [MVDataPane new]; break;
     default: {
       MVViewsPane *views = [MVViewsPane new];
       views.onMark = _onMark;
@@ -200,6 +204,10 @@ static const struct {
   return (MVViewsPane *)[self paneAt:MVPaneViews];
 }
 
+- (MVDataPane *)data {
+  return (MVDataPane *)[self paneAt:MVPaneData];
+}
+
 - (void)setOnFlowClick:(nullable void (^)(void))onFlowClick {
   _onFlowClick = [onFlowClick copy];
   ((MVFlowPane *)_panes[MVPaneFlow]).onClick = _onFlowClick;
@@ -216,6 +224,7 @@ static const struct {
   if ([name isEqual:@"network"]) return self.network;
   if ([name isEqual:@"views"]) return self.views;
   if ([name isEqual:@"apps"]) return self.apps;
+  if ([name isEqual:@"data"]) return self.data;
   return [name isEqual:@"push"] ? self.push : self.links;
 }
 
@@ -235,6 +244,7 @@ static const struct {
   ((MVNetworkPane *)_panes[MVPaneNetwork]).watching = _open && _chosen == MVPaneNetwork;
   ((MVAuditPane *)_panes[MVPaneAccessibility]).watching = _open && _chosen == MVPaneAccessibility;
   ((MVViewsPane *)_panes[MVPaneViews]).watching = _open && _chosen == MVPaneViews;
+  ((MVDataPane *)_panes[MVPaneData]).watching = _open && _chosen == MVPaneData;
   // the apps are listed again each time they come into sight: one installed or removed since, by an agent or by Xcode,
   // shows as it is
   BOOL apps = _open && _chosen == MVPaneApps;

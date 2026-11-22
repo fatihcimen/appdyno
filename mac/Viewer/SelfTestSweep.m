@@ -1,6 +1,7 @@
 // Each surface a person meets in the hub and a device's window, in English and Turkish, at the window's smallest and at
 // a large size: no word of the window's own cut, and every control has words for a person who hears the window. With
 // APPDYNO_SWEEP_LOOK naming a folder, light and dark too, a picture of each into it to be judged by eye, and nothing else.
+#import "DataPane.h"
 #import "HubParts.h"
 #import "Place.h"
 #import "SelfTest.h"
@@ -13,7 +14,7 @@
 static NSMutableDictionary<NSString *, NSMutableOrderedSet<NSString *> *> *gCut, *gUnnamed;
 static NSString *gVariant;
 /// The panes by the index `showPane:` takes, as the Inspector names them.
-static NSString *const kPanes[MVPanes] = {@"Performance", @"Flows", @"Apps", @"Activity", @"Logs", @"Network", @"Accessibility", @"Device", @"Links", @"Push", @"Views"};
+static NSString *const kPanes[MVPanes] = {@"Performance", @"Flows", @"Apps", @"Activity", @"Logs", @"Network", @"Accessibility", @"Device", @"Links", @"Push", @"Views", @"Data"};
 
 /// What VoiceOver says a control is, or nothing where it would say nothing: its label, its words, or its symbol's.
 static NSString *heardAs(NSView *view) {
@@ -181,6 +182,16 @@ static void fill(MVWindow *window, NSInteger pane) {
                   @"ok": @YES,
                   @"constraints": @[@"top = superview.top @1000 (UISV-canvas-connection)", @"placed by SwiftUI: no constraints"]}];
   }
+  if (pane == MVPaneData) [window.inspector.data show:@{@"op": @"answer",
+                                                        @"name": @"data",
+                                                        @"part": @"files",
+                                                        @"app": @"dev.appdyno.fixture",
+                                                        @"reveal": @YES,
+                                                        @"entries": @[@{@"path": @"Library",
+                                                                        @"size": @"56 KB",
+                                                                        @"folder": @YES,
+                                                                        @"files": @3},
+                                                                      @{@"path": @"Documents/notes.json", @"size": @"26 B"}]}];
   if (pane == MVPaneActivity)
     for (int i = 0; i < 3; i++) [window addActivity:@{@"at": @(i * 1000),
                                                       @"tool": i ? @"tap" : @"read_screen",

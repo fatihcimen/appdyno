@@ -1,5 +1,6 @@
 export { iosChecks, iosSerial, simulatorProvider } from './provider.js';
 export { NO_RUNTIME } from './simulators.js';
+export { PHONE_PREFS } from './phone-data.js';
 export { NOT_READY } from './xcode-said.js';
 export { iphoneProvider } from './phone-provider.js';
 export { IosDevice, type IosDeviceOps } from './device.js';

@@ -161,6 +161,8 @@ for (const kind of KINDS)
         new RegExp(`^${APP}: [\\d.]+ (B|KB|MB) in \\d+ files$`),
       );
       expect(list.text).toMatch(new RegExp(`^ +${kind.notes.split('/').at(-1) ?? ''} 26 B$`, 'm'));
+      // Android's folder of what no backup takes, where the fixture keeps a file
+      if (kind.database.startsWith('databases/')) expect(list.text).toMatch(/^no_backup\/ 7 B$/m);
       const dbs = ok(await call('transfer_files', { action: 'sql' }));
       expect(dbs.text).toMatch(new RegExp(`^${kind.database}: .*\\bnotes \\d+ rows?$`, 'm'));
     }, 120_000);
@@ -205,15 +207,26 @@ for (const kind of KINDS)
     );
 
     it.runIf(kind === KINDS[0])(
-      "reads the App Group's container and suite",
+      "reads the App Group's container and suite, and writes its suite until restore",
       async () => {
         const group = 'group.dev.appdyno.fixture';
+        const shared = async () =>
+          prefOf(ok(await call('transfer_files', { action: 'prefs', app: group })).text, 'shared');
         expect(ok(await call('transfer_files', { action: 'list', app: group })).text).toMatch(
           /^ {2}Preferences\/ /m,
         );
-        expect(
-          prefOf(ok(await call('transfer_files', { action: 'prefs', app: group })).text, 'shared'),
-        ).toEqual(['string', 'from the app']);
+        expect(await shared()).toEqual(['string', 'from the app']);
+        const set = ok(
+          await call('transfer_files', {
+            action: 'prefs',
+            app: group,
+            key: 'shared',
+            value: 'set',
+          }),
+        );
+        expect(set.text).toContain(`set shared (string) in ${group}: reads set`);
+        ok(await call('set_device', { name: 'restore' }));
+        expect(await shared()).toEqual(['string', 'from the app']);
       },
       60_000,
     );

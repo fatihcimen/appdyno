@@ -7,8 +7,8 @@ import androidx.core.content.edit
 import java.io.File
 
 /**
- * An app's data to read and write: preferences of each kind, a token-like one among them; a file; and a row of a
- * database each time, which stays in its write-ahead log while the screen is open.
+ * An app's data to read and write: preferences of each kind, a token-like one among them; a file, and one kept from
+ * backups; and a row of a database each time, which stays in its write-ahead log while the screen is open.
  * `appdyno-fixture://open/data?<key>=<value>` sets each as a preference by `apply`, left for the system to write down,
  * as an app does. The screen shows the greeting as the app reads it, which `transfer_files prefs` sets.
  */
@@ -32,6 +32,7 @@ class DataActivity : Activity() {
             link?.queryParameterNames?.forEach { putString(it, link.getQueryParameter(it)) }
         }
         File(filesDir, "notes.json").takeUnless { it.exists() }?.writeText("""{"notes":["milk","bread"]}""")
+        File(noBackupFilesDir, "install_id").takeUnless { it.exists() }?.writeText("fixture")
         database =
             openOrCreateDatabase("fixture.db", MODE_PRIVATE, null).apply {
                 enableWriteAheadLogging()

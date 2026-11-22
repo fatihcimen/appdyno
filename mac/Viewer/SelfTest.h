@@ -88,6 +88,8 @@ void MVCheckSweep(void);
 void MVCheckHevc444(NSString *_Nullable fixtures);
 /// The Views pane, on the fixture's UIKit screen as a simulator's probe read it.
 void MVCheckViews(NSString *_Nullable fixtures);
+/// The Data pane: its parts, its tree, a preview of each kind, an edit as the person's own, real values behind a click.
+void MVCheckData(void);
 /// What a window says to its parent goes to `tap` in place of stdout, until nil; a check's line goes out still.
 void MVTapEmits(void (^_Nullable tap)(NSDictionary *message));
 /// Lets what was sent reach a window kept behind.

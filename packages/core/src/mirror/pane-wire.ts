@@ -15,7 +15,21 @@ export type PaneControl =
    * view probe in it, then read; and the constraints of one view, by its index in the views it was told.
    */
   | { name: 'viewsRead' | 'viewsProbe' }
-  | { name: 'viewsPick'; at: number };
+  | { name: 'viewsPick'; at: number }
+  /**
+   * The Data pane's: a part of the app's data read, `files`, `prefs` or `sql`; a file opened; a table's first rows, or
+   * one query's; real values shown or not, the person's choice; a preference set, or with no value removed; what is
+   * chosen pulled to the Desktop; a file of this Mac pushed into a folder; a simulator's container shown in Finder.
+   */
+  | { name: 'dataRead'; part: string }
+  | { name: 'dataOpen'; path: string }
+  | { name: 'dataTable'; path: string; table: string }
+  | { name: 'dataQuery'; path: string; query: string }
+  | { name: 'dataReal'; on: boolean }
+  | { name: 'dataSet'; file: string; key: string; value?: string }
+  | { name: 'dataPull'; path?: string }
+  | { name: 'dataPush'; file: string; folder: string }
+  | { name: 'dataReveal' };
 
 /** What the Network pane is told beside a capture's requests. */
 export type NetworkToldMore = {

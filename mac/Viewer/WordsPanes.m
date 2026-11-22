@@ -1,4 +1,4 @@
-// The words of the Inspector's Logs, Network, Accessibility and Views panes, and what the parent and a device tell them, in English
+// The words of the Inspector's Logs, Network, Accessibility, Views and Data panes, and what the parent and a device tell them, in English
 // and in Turkish. A part of the table of words, as `WordsTable.m` says.
 #import "Words.h"
 
@@ -385,6 +385,45 @@ const MVWordRow MVWordTablePanes[] = {
     {"Not read while a measure runs", "Ölçüm sürerken okunmaz"},
     {"The view probe restarts the app: stop the recording first", "Görünüm probe'u uygulamayı yeniden başlatır: önce kaydı durdurun"},
     {"The screen changed: read the views again", "Ekran değişti: görünümleri yeniden okuyun"},
+    // Data
+    {"Shows the app's data once it is read", "Uygulamanın verisi okununca burada görünür"},
+    {"Files", "Dosyalar"},
+    {"Preferences", "Tercihler"},
+    {"Databases", "Veritabanları"},
+    {"The app's data", "Uygulamanın verisi"},
+    {"What the file holds", "Dosyanın içeriği"},
+    {"The picture", "Resim"},
+    {"SELECT …", "SELECT …"},
+    {"A query of the database chosen", "Seçilen veritabanında bir sorgu"},
+    {"Reveal in Finder", "Finder'da Göster"},
+    {"Pull to Desktop", "Masaüstüne Al"},
+    {"Copies the file or folder chosen, or all the app's data, to a new folder on the Desktop", "Seçilen dosyayı ya da klasörü, seçim yoksa uygulamanın tüm verisini Masaüstünde yeni bir klasöre kopyalar"},
+    {"Push a File…", "Dosya Koy…"},
+    {"Puts a file of this Mac in the folder chosen", "Bu Mac'ten bir dosyayı seçilen klasöre koyar"},
+    {"Value", "Değer"},
+    {"The value of the key chosen", "Seçilen anahtarın değeri"},
+    {"Set", "Yaz"},
+    {"Shows the values hidden as secrets, in this window alone, until the pane hides", "Gizli diye saklanan değerleri yalnızca bu pencerede, bölme gizlenene dek gösterir"},
+    {"%@, %@ files", "%1$@, %2$@ dosya"},
+    {"%@ rows", "%@ satır"},
+    {"The data of %@", "%@ verisi"},
+    {"The data of %@: %@ values hidden as secrets", "%1$@ verisi: %2$@ değer gizli diye saklandı"},
+    {"The data of %@: %@ more files not listed", "%1$@ verisi: %2$@ dosya daha listelenmedi"},
+    {"Only the start of the file is shown", "Dosyanın yalnızca başı gösteriliyor"},
+    {"Only the first rows are shown", "Yalnızca ilk satırlar gösteriliyor"},
+    {"Choose a table of the database to ask", "Sorulacak veritabanının bir tablosunu seçin"},
+    {"The app's value for it is lost, and appdyno does not put it back.", "Uygulamanın onun için tuttuğu değer gider ve appdyno onu geri koymaz."},
+    {"Replace %@?", "%@ değiştirilsin mi?"},
+    {"The app's own file of that name is lost for good.", "Uygulamanın o adlı kendi dosyası kalıcı olarak gider."},
+    {"Replace", "Değiştir"},
+    {"Open an app of yours to see its data", "Verisini görmek için kendi uygulamalarınızdan birini açın"},
+    {"Reading the data of %@", "%@ verisi okunuyor"},
+    {"Copying %@", "%@ kopyalanıyor"},
+    {"Copied to the Desktop", "Masaüstüne kopyalandı"},
+    {"Put %@ in %@", "%1$@, %2$@ içine kondu"},
+    {"No text or picture to show: %@", "Gösterilecek metin ya da resim yok: %@"},
+    {"This device opens no app's data", "Bu cihaz hiçbir uygulamanın verisini açmıyor"},
+    {"An iPhone's preferences daemon keeps an app's preferences in memory and writes them back over a file put in their place: on an iPhone they are read, and set in the app itself or on a simulator", "Bir iPhone'un tercih daemon'u bir uygulamanın tercihlerini bellekte tutar ve yerlerine konan bir dosyanın üstüne onları geri yazar: bir iPhone'da okunurlar; uygulamanın kendisinde ya da bir simulator'de yazılırlar"},
 };
 
 const size_t MVWordCountPanes = sizeof MVWordTablePanes / sizeof MVWordTablePanes[0];
