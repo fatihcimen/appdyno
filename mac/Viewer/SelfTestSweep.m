@@ -155,7 +155,11 @@ static void fill(MVWindow *window, NSInteger pane) {
                                                      @{@"name": @"text_size",
                                                        @"value": @"1.3",
                                                        @"changed": @YES},
-                                                     @{@"name": @"reduce_transparency", @"why": @"Android has no Reduce Transparency setting."}, @{@"name": @"network", @"value": @"full (-1)"},
+                                                     @{@"name": @"network", @"value": @"full (-1)"},
+                                                     // none of it on Android: no row
+                                                     @{@"name": @"reduce_transparency",
+                                                       @"why": @"Only iOS has this.",
+                                                       @"absent": @YES},
                                                      @{@"name": @"battery", @"value": @"default (now 85)"}, @{@"name": @"proxy", @"value": @"none"}, @{@"name": @"location"}]}];
   if (pane == MVPaneApps) [window.inspector showApps:@{@"apps": @[@{@"id": @"dev.appdyno.fixture", @"name": @"appdyno fixture"}, @{@"id": @"com.android.settings", @"name": @"Settings"}],
                                                        @"note": @"Launched appdyno fixture"}];

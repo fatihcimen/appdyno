@@ -8,7 +8,7 @@ import { conditions, DEFAULT_POLICY, ServerContext } from '@appdyno/ops';
 import { windowSends } from '../src/window-sends.js';
 import { Adb, AndroidDevice } from '@appdyno/driver-android';
 import { IosPhoneDevice, IosSimulatorDevice } from '@appdyno/driver-apple';
-import { CUTS_WHY, personal, switchOf } from '../src/window-conditions.js';
+import { CUTS_WHY, noneOfIt, personal, switchOf } from '../src/window-conditions.js';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
 
 /** A device that reads back what was set, and refuses what its platform has not got. */
@@ -73,12 +73,17 @@ describe("a window's Device pane", () => {
     });
     expect(rowOf(list, 'animations')).toMatchObject({ on: true });
     expect(rowOf(list, 'reduce_motion')).toMatchObject({ on: true });
-    // in a person's words, where the driver's are an agent's
+    // in a person's words, where the driver's are an agent's, and none of it on this device: no row for it is shown
     expect(rowOf(list, 'thermal')).toEqual({
       name: 'thermal',
       why: 'Android has no thermal state to set. Only an iPhone has one.',
+      absent: true,
     });
-    expect(rowOf(list, 'call')).toEqual({ name: 'call', why: 'a simulator has no telephony' });
+    expect(rowOf(list, 'call')).toEqual({
+      name: 'call',
+      why: 'a simulator has no telephony',
+      absent: true,
+    });
     expect(rowOf(list, 'biometric')).toEqual({ name: 'biometric' });
     expect(rowOf(list, 'wifi')).not.toHaveProperty('why');
   });
@@ -336,6 +341,15 @@ describe("a window's Device pane", () => {
       expect(said.filter((why) => why !== CUTS_WHY && personal(why) === why)).toEqual([]);
       expect(said.map(personal).filter((words) => /_|^(?!iOS)[a-z]/.test(words))).toEqual([]);
       expect(personal('the device did something else')).toBe('the device did something else');
+      // a row a device has none of is not shown; one it cannot change from here stands with why
+      expect(noneOfIt("Android has no liquid_glass switch: it is iOS's")).toBe(true);
+      expect(personal("Android has no liquid_glass switch: it is iOS's")).toBe(
+        'Only iOS has this.',
+      );
+      expect(noneOfIt("doze is Android's: iOS has none to set")).toBe(true);
+      expect(noneOfIt('a simulator has no telephony: it cannot take a call')).toBe(true);
+      expect(noneOfIt('a phone has no calls: only an emulator console has')).toBe(false);
+      expect(noneOfIt('this device has no TalkBack installed')).toBe(false);
     },
   );
 });

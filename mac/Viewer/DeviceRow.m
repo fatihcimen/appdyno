@@ -326,6 +326,8 @@ static NSTextField *plated(NSTextField *field, double wide, NSMutableArray<NSVie
   NSString *why = [_said[@"why"] isKindOfClass:NSString.class] ? _said[@"why"] : @"";
   NSString *value = [_said[@"value"] isKindOfClass:NSString.class] ? _said[@"value"] : nil;
   _can = !why.length && (_kind >= MVRowLocation || value);
+  // a condition the device has none of, its platform's or its kind's, has no row
+  _view.hidden = [_said[@"absent"] boolValue];
   // why it cannot be changed, else that the device did not take a change of it
   _note.stringValue = why.length ? MVSentence(MVCapitalized(why)) : _warning ?
                                                                              : @"";
@@ -399,6 +401,7 @@ static NSTextField *plated(NSTextField *field, double wide, NSMutableArray<NSVie
 
 - (NSString *)shown {
   [self view];
+  if (_view.hidden) return @"absent";
   if (!_can) return [@"disabled: " stringByAppendingString:_note.stringValue];
   if (_kind == MVRowSwitch) return [(NSSwitch *)_control state] == NSControlStateValueOn ? @"on" : @"off";
   if (_kind == MVRowChoice) return [(NSPopUpButton *)_control selectedItem].representedObject ?: @"";

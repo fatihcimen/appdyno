@@ -87,6 +87,7 @@ export const PERSON_REASONS: readonly (readonly [RegExp, string])[] = [
     'A simulator cannot take text messages.',
   ],
   [/^Android has no reduce_transparency switch/, 'Android has no Reduce Transparency setting.'],
+  [/^Android has no \w+ switch: it is iOS's/, 'Only iOS has this.'],
   [/^\w+ is Android's: iOS has none/, 'Only Android has this.'],
   [/^this device has no TalkBack installed/, 'TalkBack is not installed on this device.'],
   [
@@ -130,6 +131,25 @@ export const PERSON_REASONS: readonly (readonly [RegExp, string])[] = [
 export const personal = (why: string) =>
   PERSON_REASONS.find(([said]) => said.test(why))?.[1] ?? why;
 
+/**
+ * Reasons that say a device has none of a condition at all, its platform's or its kind's: the pane shows no row for it,
+ * where a row it could have and cannot change from here stands with why.
+ */
+const NONE_OF_IT: readonly RegExp[] = [
+  /^Android has no \w+ switch/,
+  /^\w+ is Android's: iOS has none/,
+  /^this tool sets no thermal state on Android/,
+  /^a simulator has no (battery|sensors|radios|thermal state|telephony)/,
+  /^simctl has no fold pose/,
+  /^this device (does not fold|has no fold states)/,
+  /^an iPhone folds only/,
+  /^an iPhone has no \w+ switch/,
+  /^an iPhone draws its own status bar/,
+];
+
+/** Whether a reason says the device has none of the condition, so that its row is not shown. */
+export const noneOfIt = (why: string) => NONE_OF_IT.some((said) => said.test(why));
+
 /** What an op answered, and its data where it gave any. */
 type Called = { answer: { ok: boolean; text: string; hint?: string }; data: unknown };
 /** What a device read, by condition. */
@@ -171,10 +191,12 @@ export function conditionSends(
         ...(choices && { choices }),
         ...(on !== undefined && { on }),
         ...(why && { why: personal(why) }),
+        ...(why && noneOfIt(why) && { absent: true }),
         ...also,
       };
     } catch (e) {
-      return { name, why: personal(e instanceof Error ? e.message : String(e)), ...also };
+      const why = e instanceof Error ? e.message : String(e);
+      return { name, why: personal(why), ...(noneOfIt(why) && { absent: true }), ...also };
     }
   };
 
@@ -188,7 +210,11 @@ export function conditionSends(
   const events = () =>
     EVENTS.map((name) => {
       const why = device.events.cannot?.(name);
-      return { name, ...(why && { why: personal(why) }) };
+      return {
+        name,
+        ...(why && { why: personal(why) }),
+        ...(why && noneOfIt(why) && { absent: true }),
+      };
     });
 
   const given = (m: ViewerControl<'deviceSet' | 'deviceLocation'>) => m.args;
