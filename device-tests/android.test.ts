@@ -301,7 +301,8 @@ describe.skipIf(!serial)('android agent on a device', () => {
     expect(r).toMatchObject({ mode: 'setText', verified: true });
     await d.typeText(' öğün', { replace: false });
     const after = await screen();
-    expect(after.list.find((e) => e.id === 'name_input')?.label).toBe('Çağrı İşgüzar öğün');
+    // a field named by its placeholder keeps that name, and says what it holds as its value
+    expect(after.list.find((e) => e.id === 'name_input')?.value).toBe('Çağrı İşgüzar öğün');
     const phone = after.list.find((e) => e.id === 'phone_input');
     assert(phone);
     expect((await d.typeText('+90 555 123 45 67', { at: phone, replace: true })).verified).toBe(
