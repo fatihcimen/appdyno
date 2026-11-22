@@ -62,7 +62,13 @@ export function filesUnder(top: string, dir: string): DataEntry[] {
     }
     for (const name of names.sort()) {
       const path = rel ? `${rel}/${name}` : name;
-      const st = lstatSync(join(top, path));
+      let st;
+      try {
+        st = lstatSync(join(top, path));
+      } catch {
+        // a running app removed it since the folder was read
+        continue;
+      }
       out.push(st.isDirectory() ? { path, size: 0, folder: true } : { path, size: st.size });
       if (st.isDirectory()) walk(path);
     }
@@ -145,13 +151,19 @@ export class SimulatorData implements AppData {
   async prefs(app: string, name?: string) {
     const top = await this.local(app);
     const dir = join(top, 'Library', 'Preferences');
+    // the app's own domain is read where its plist is not written yet, as the daemon may hold it alone
     const names = name
       ? [prefsName(name)]
-      : existsSync(dir)
-        ? readdirSync(dir)
-            .filter((f) => f.endsWith('.plist'))
-            .map((f) => f.slice(0, -'.plist'.length))
-        : [];
+      : [
+          ...new Set([
+            this.ownPrefs(app),
+            ...(existsSync(dir)
+              ? readdirSync(dir)
+                  .filter((f) => f.endsWith('.plist'))
+                  .map((f) => f.slice(0, -'.plist'.length))
+              : []),
+          ]),
+        ];
     const files = [];
     for (const n of names) {
       const xml = await this.defaults('export', prefsAt(top, n), '-').catch(() => '');

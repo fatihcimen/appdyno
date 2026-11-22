@@ -1,6 +1,8 @@
 // The Inspector's Data pane: the files, preferences and databases of the app it shows, as `transfer_files` reads them, a
 // file's preview, a preference set or removed as the person's own, and a file pulled to the Desktop or pushed in.
 #import "Inspector.h"
+#import "Place.h"
+#import "Window.h"
 
 NS_ASSUME_NONNULL_BEGIN
 
@@ -24,15 +26,52 @@ NSArray<MVRow *> *MVDataTreeRows(NSArray<NSDictionary *> *entries, NSSet<NSStrin
 @property(nonatomic, readonly) BOOL real;
 /// A row chosen by its key, as a click chooses it: a folder opens or closes, a file or a table shows, a key is to edit.
 - (void)choose:(NSString *)key;
+/// Reveal in Finder opens Finder; off, for a test, what it would show is only kept.
+@property(nonatomic) BOOL reveals;
+@property(nonatomic, readonly, nullable) NSString *revealed;
+@end
+
+/// The pane's state, which its parts in two files share.
+@interface MVDataPane () {
+
+  NSTextField *_state;
+  NSArray<MVAccentButton *> *_sections;
+  MVList *_list;
+  NSTextView *_text;
+  NSView *_card, *_fileButtons, *_editRow;
+  NSImageView *_picture;
+  NSTextField *_value, *_query;
+  NSButton *_reveal, *_realBox;
+  NSDictionary *_told[3];
+  NSMutableSet<NSString *> *_open;
+  NSString *_chosen, *_app;
+  /// The list is being drawn anew: the row it chooses again is no person's choice.
+  BOOL _listing;
+}
+/// The part shown, asked of the parent again; and the text its card shows.
+- (void)ask;
+- (void)showText:(NSString *)text;
+/// The row chosen is a folder of the tree.
+@property(nonatomic, readonly) BOOL chosenIsFolder;
+@end
+
+/// What a person does in it, by the buttons and fields that do it.
+@interface MVDataPane (Acts)
 /// For a test, as a person: real values shown or hidden; the key chosen set to `value`, or removed with none, past the
 /// question a removal asks; a file of this Mac pushed into the folder chosen; a query run on the database chosen.
 - (void)showReal:(BOOL)on;
 - (void)setChosen:(nullable NSString *)value;
 - (void)pushFile:(NSString *)file;
 - (void)query:(NSString *)text;
-/// Reveal in Finder opens Finder; off, for a test, what it would show is only kept.
-@property(nonatomic) BOOL reveals;
-@property(nonatomic, readonly, nullable) NSString *revealed;
+/// A file a person picked to push, asked first where the app has one of its name in the folder chosen.
+- (void)pushPicked:(NSString *)file;
+- (void)realChosen:(id)sender;
+- (void)queried:(id)sender;
+- (void)save:(id)sender;
+- (void)remove:(id)sender;
+- (void)reveal:(id)sender;
+- (void)pull:(id)sender;
+- (void)push:(id)sender;
 @end
 
 NS_ASSUME_NONNULL_END

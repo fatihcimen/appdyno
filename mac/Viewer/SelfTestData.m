@@ -129,6 +129,43 @@ static void checkSql(MVDataPane *pane, NSMutableArray<NSDictionary *> *sent) {
   MVCheck(@"data: a table chosen shows its first rows", [sent.lastObject isEqual:(@{@"op": @"control", @"name": @"dataTable", @"path": @"databases/fixture.db", @"table": @"notes"})] && [pane.preview isEqual:@"id\ttitle\n1\topened"], pane.preview);
 }
 
+/// A folder by real clicks on its row, opened and then closed, where this macOS's table takes a click a test sends.
+static void checkClicks(MVDataPane *pane) {
+  [pane choosePart:MVDataFiles];
+  MVList *list = [pane valueForKey:@"_list"];
+  BOOL was = pane.rows.count > 2;
+  MVPokeListRow(list, @"Library");
+  BOOL turned = (pane.rows.count > 2) != was;
+  MVPokeListRow(list, @"Library");
+  MVCheck(@"data: a click on a folder opens it, and a click on it again closes it", turned && (pane.rows.count > 2) == was, titles(pane.rows).description);
+}
+
+/// Remove… and a push over the app's own file ask first: Cancel does nothing, and the other button what it says.
+static void checkSheets(MVWindow *window, MVDataPane *pane, NSMutableArray<NSDictionary *> *sent) {
+  [pane choosePart:MVDataPrefs];
+  [pane choose:@"p:dev.app\ngreeting"];
+  [sent removeAllObjects];
+  [pane remove:pane];
+  MVPump(0.2);
+  NSArray<NSString *> *says = MVSheetSays(window, NSAlertSecondButtonReturn, nil);
+  MVCheck(@"data: Remove… asks first, naming the key, and Cancel removes nothing", [says containsObject:MVFormat(@"Remove %@?", @[@"greeting"])] && sent.count == 0, says.description);
+  [pane remove:pane];
+  MVPump(0.2);
+  MVSheetSays(window, NSAlertFirstButtonReturn, nil);
+  MVCheck(@"data: its Remove removes the key", [sent.lastObject[@"name"] isEqual:@"dataSet"] && !sent.lastObject[@"value"], sent.description);
+  [pane choosePart:MVDataFiles];
+  [pane choose:@"f:Documents/notes.json"];
+  [sent removeAllObjects];
+  [pane pushPicked:@"/tmp/appdyno-elsewhere/notes.json"];
+  MVPump(0.2);
+  says = MVSheetSays(window, NSAlertSecondButtonReturn, nil);
+  MVCheck(@"data: a file pushed over one of the app's asks first, and Cancel sends nothing", [says containsObject:MVFormat(@"Replace %@?", @[@"Documents/notes.json"])] && sent.count == 0, says.description);
+  [pane pushPicked:@"/tmp/appdyno-elsewhere/notes.json"];
+  MVPump(0.2);
+  MVSheetSays(window, NSAlertFirstButtonReturn, nil);
+  MVCheck(@"data: its Replace pushes the file", [sent.lastObject[@"name"] isEqual:@"dataPush"], sent.description);
+}
+
 void MVCheckData(void) {
   MVWindow *window = [MVWindow new];
   window.behind = YES;
@@ -148,7 +185,9 @@ void MVCheckData(void) {
                                                                                                      @"on": @YES})],
           sent.description);
   checkFiles(pane, sent);
+  checkClicks(pane);
   checkPrefs(pane, sent);
+  checkSheets(window, pane, sent);
   checkSql(pane, sent);
   [sent removeAllObjects];
   [window showPane:MVPaneLogs];

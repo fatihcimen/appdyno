@@ -35,11 +35,19 @@ export const DATA_SAY = {
   pulled: 'Copied to the Desktop',
   pushed: 'Put %@ in %@',
   binary: 'No text or picture to show: %@',
+  big: '%@ is too big to show here: Pull to Desktop copies it',
   unsupported: "This device opens no app's data",
+  recording: 'A change stops the app: stop the recording first',
+  measuring: 'Not changed while a measure runs',
 };
 
 /** What a preview shows of a text, its first bytes: past them the file itself is what to read. */
 const PREVIEW_BYTES = 64 * 1024;
+/** A file past this is not copied here to be shown. */
+const PREVIEW_MOST = 32 * 1024 * 1024;
+/** A value as the pane lists it: past this it is cut, as an agent's read cuts it. */
+const VALUE_CHARS = 200;
+const cut = (v: string) => (v.length > VALUE_CHARS ? `${v.slice(0, VALUE_CHARS)}…` : v);
 /** The entries the tree is told: past them it says how many more there are. */
 const MOST_ENTRIES = 2_000;
 const PICTURE = /\.(png|jpe?g|gif|heic|webp|tiff?|bmp)$/i;
@@ -68,6 +76,20 @@ function treeRows(entries: DataEntry[]) {
   return rows;
 }
 
+/** What a copied file shows as: a picture by its path, a database by its tables, a plist as XML, text cut and hidden. */
+async function previewOf(file: string, path: string, hide: (text: string) => string) {
+  if (PICTURE.test(path)) return { picture: file };
+  const tables = DATABASE.test(path) ? await tablesOf(file).catch(() => undefined) : undefined;
+  if (tables) return { tables };
+  const bytes = path.endsWith('.plist')
+    ? Buffer.from((await run('plutil', ['-convert', 'xml1', '-o', '-', file])).stdout)
+    : readFileSync(file);
+  const head = bytes.subarray(0, PREVIEW_BYTES);
+  // a text has no zero byte
+  if (head.includes(0)) return { none: said(DATA_SAY.binary, path) };
+  return { text: hide(head.toString('utf8')), ...(bytes.length > PREVIEW_BYTES && { cut: true }) };
+}
+
 /**
  * A window's Data pane: the files, preferences and databases of the app it shows, the app in front where it is a
  * person's own, read as `transfer_files` reads them and hidden as an agent is given them until the person asks for
@@ -79,6 +101,8 @@ export function windowData(
   device: Device,
   policy: Policy,
   session: () => Pick<WindowSession, 'tell'>,
+  /** An edit stops the app: a recording would not have it, and a measure's numbers would not be its own. */
+  o: { recording(): boolean; measuring(): boolean },
 ) {
   /** The app the pane shows: chosen as it shows, and kept while that app stops for a write. */
   let app: string | undefined;
@@ -88,7 +112,7 @@ export function windowData(
     session().tell({ op: 'answer', name: 'data', ...m });
   };
   const shown = (key: string, value: string) =>
-    real || !hiddenPref(policy, key, value) ? value : '•••';
+    real || !hiddenPref(policy, key, value) ? cut(value) : '•••';
 
   const data = (): AppData => {
     const own = device.apps.data;
@@ -96,12 +120,16 @@ export function windowData(
     return own;
   };
 
-  /** The app in front where it is a person's own, else the one shown before. */
+  /** The app in front where it is a person's own, else the one shown before: asked as the pane reads a part. */
   const choose = async () => {
     const front = await frontApp(device).catch(() => undefined);
     if (front?.mine && front.app) app = checkApp(policy, front.app);
+    return held();
+  };
+  /** The app the pane shows: what it opens, sets or pushes is that app's, whichever has come in front since. */
+  const held = () => {
     if (!app) throw new Error(DATA_SAY.none);
-    return app;
+    return Promise.resolve(app);
   };
 
   const files = async (pkg: string) => {
@@ -147,39 +175,31 @@ export function windowData(
     await (PARTS[part] ?? files)(pkg);
   };
 
-  /** A file's preview: a picture by its path, a database by its tables, a plist as XML, text cut and hidden. */
+  /**
+   * A file's preview: a picture by its path, a database by its tables, a plist as XML, text cut and hidden. One copy at
+   * a time, the last one's gone as the next is made, and none of a file too big to show.
+   */
   const open = async (path: string) => {
-    const pkg = await choose();
-    const at = mkdtempSync(join(folder, 'open-'));
-    await data().copyOut(pkg, [dataPath(path)], at);
+    const pkg = await held();
+    const own = data();
+    const listed = (await own.files(pkg, dataPath(path))).find((e) => e.path === dataPath(path));
+    if (listed && listed.size > PREVIEW_MOST) {
+      tell({ opened: path, none: said(DATA_SAY.big, path), size: sizeText(listed.size) });
+      return;
+    }
+    const at = join(folder, 'open');
+    rmSync(at, { recursive: true, force: true });
+    mkdirSync(at, { mode: 0o700 });
+    await own.copyOut(pkg, [dataPath(path)], at);
     const file = join(at, dataPath(path));
     const size = sizeText(statSync(file).size);
-    if (PICTURE.test(path)) {
-      tell({ opened: path, picture: file, size });
-      return;
-    }
-    const tables = DATABASE.test(path) ? await tablesOf(file).catch(() => undefined) : undefined;
-    if (tables) {
-      tell({ opened: path, tables, size });
-      return;
-    }
-    const bytes = path.endsWith('.plist')
-      ? Buffer.from((await run('plutil', ['-convert', 'xml1', '-o', '-', file])).stdout)
-      : readFileSync(file);
-    const head = bytes.subarray(0, PREVIEW_BYTES);
-    // a text has no zero byte
-    if (head.includes(0)) {
-      tell({ opened: path, none: said(DATA_SAY.binary, path), size });
-      return;
-    }
-    const text = head.toString('utf8');
-    const cut = bytes.length > PREVIEW_BYTES;
-    tell({ opened: path, text: real ? text : redactData(policy, text), size, ...(cut && { cut }) });
+    const hide = (text: string) => (real ? text : redactData(policy, text));
+    tell({ opened: path, size, ...(await previewOf(file, path, hide)) });
   };
 
   /** A query's first rows, or a table's by one, each cell hidden by its column or its shape unless real values show. */
   const rows = async (path: string, query: string, table?: string) => {
-    const pkg = await choose();
+    const pkg = await held();
     const got = await withCopy(data(), pkg, dataPath(path), (file) => queryOf(file, query));
     const columns = Object.keys(got.rows[0] ?? {});
     const cells = got.rows.map((r) =>
@@ -193,7 +213,11 @@ export function windowData(
 
   /** A person's edit, set here: what a removal asks of them they answered in the pane, and nothing is put back. */
   const set = async (m: ViewerControl<'dataSet'>) => {
-    const pkg = await choose();
+    if (o.recording() || o.measuring()) {
+      tell({ ok: false, text: o.recording() ? DATA_SAY.recording : DATA_SAY.measuring });
+      return;
+    }
+    const pkg = await held();
     const own = data();
     const value = m.value ?? null;
     const w = await prefWrite(own, { app: pkg, path: m.file, key: m.key, value });
@@ -204,7 +228,7 @@ export function windowData(
 
   /** What the pane chose, or the whole data where it chose none, into a new folder on the Desktop. */
   const pull = async (path: string | undefined) => {
-    const pkg = await choose();
+    const pkg = await held();
     const to = join(homedir(), 'Desktop', `${pkg} ${stamp()}`);
     mkdirSync(to, { recursive: true, mode: 0o700 });
     if (path) await data().copyOut(pkg, [dataPath(path)], to);
@@ -213,7 +237,7 @@ export function windowData(
   };
 
   const push = async (m: ViewerControl<'dataPush'>) => {
-    const pkg = await choose();
+    const pkg = await held();
     const to = dataPath(m.folder ? `${m.folder}/${basename(m.file)}` : basename(m.file));
     await data().copyIn(pkg, m.file, to);
     tell({ ok: true, text: said(DATA_SAY.pushed, basename(m.file), m.folder || pkg) });
@@ -221,7 +245,7 @@ export function windowData(
   };
 
   const reveal = async () => {
-    const local = await data().local?.(await choose());
+    const local = await data().local?.(await held());
     if (local) tell({ reveal: local });
   };
 

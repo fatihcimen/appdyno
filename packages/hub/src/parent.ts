@@ -154,7 +154,10 @@ export class Parent {
       recording: flow.recording,
       measuring: controls.measuring,
     });
-    const data = windowData(device, this.ctx.policy, () => session);
+    const data = windowData(device, this.ctx.policy, () => session, {
+      recording: flow.recording,
+      measuring: controls.measuring,
+    });
     this.paths.set(serial, {
       call: sends.stepCall,
       record: () => flow.onWindow({ op: 'control', name: 'recordFlow' }),

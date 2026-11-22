@@ -17,6 +17,8 @@ import { ToolError } from './tool.js';
 /** A value as a caller gives it, in JSON's own kinds. */
 export type Given = string | number | boolean;
 
+/** A value as a read gives it: past this it is cut. */
+const VALUE_CHARS = 200;
 const WHOLE = /^-?\d+$/;
 const NUMBER = /^-?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i;
 /** Android's `int` is 32 bits; iOS's integer is 64, as Android's `long` is. */
@@ -132,7 +134,8 @@ export function prefsText(policy: Policy, files: PrefsFile[], unread: string[]) 
     ...f.prefs.map((p: Pref) => {
       const secret = hiddenPref(policy, p.key, p.value);
       if (secret) hidden++;
-      return `  ${p.key} (${p.type}): ${secret ? '•••' : p.value}`;
+      const value = p.value.length > VALUE_CHARS ? `${p.value.slice(0, VALUE_CHARS)}…` : p.value;
+      return `  ${p.key} (${p.type}): ${secret ? '•••' : value}`;
     }),
   ]);
   if (hidden > 0)

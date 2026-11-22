@@ -29,19 +29,7 @@ NSArray<MVRow *> *MVDataTreeRows(NSArray<NSDictionary *> *entries, NSSet<NSStrin
   return rows;
 }
 
-@implementation MVDataPane {
-  NSTextField *_state;
-  NSArray<MVAccentButton *> *_sections;
-  MVList *_list;
-  NSTextView *_text;
-  NSView *_card, *_fileButtons, *_editRow;
-  NSImageView *_picture;
-  NSTextField *_value, *_query;
-  NSButton *_reveal, *_realBox;
-  NSDictionary *_told[3];
-  NSMutableSet<NSString *> *_open;
-  NSString *_chosen;
-}
+@implementation MVDataPane
 
 @synthesize onSend = _onSend, watching = _watching;
 
@@ -190,29 +178,44 @@ NSArray<MVRow *> *MVDataTreeRows(NSArray<NSDictionary *> *entries, NSSet<NSStrin
   return row;
 }
 
-/// The rows of the part shown, from what the parent last told of it.
+/// The rows of the part shown, from what the parent last told of it; what it does not read, and a part with nothing in it, said.
 - (void)list {
   NSDictionary *m = _told[_part];
   NSMutableArray<MVRow *> *rows = [NSMutableArray array];
   if (_part == MVDataFiles) [rows addObjectsFromArray:MVDataTreeRows(m[@"entries"] ?: @[], _open)];
-  if (_part == MVDataPrefs)
+  if (_part == MVDataPrefs) {
     for (NSDictionary *file in m[@"files"] ?: @[]) {
       [rows addObject:[MVRow headerNamed:file[@"name"]]];
       for (NSDictionary *p in file[@"prefs"]) [rows addObject:[self row:p[@"key"] detail:[NSString stringWithFormat:@"%@  ·  %@", p[@"type"], p[@"value"]] symbol:@"key" key:[NSString stringWithFormat:@"p:%@\n%@", file[@"name"], p[@"key"]]]];
     }
-  if (_part == MVDataSql)
+    if (m && ![m[@"files"] count]) [rows addObject:[self row:MVWord(@"No preferences file") detail:@"" symbol:@"key" key:@""]];
+    if ([m[@"unread"] count]) [rows addObject:[MVRow headerNamed:MVWord(@"Not read")]];
+    for (NSString *line in m[@"unread"] ?: @[]) [rows addObject:[self row:line detail:@"" symbol:@"lock" key:@""]];
+  }
+  if (_part == MVDataSql) {
     for (NSDictionary *db in m[@"databases"] ?: @[]) {
       [rows addObject:[MVRow headerNamed:db[@"path"]]];
       for (NSDictionary *t in db[@"tables"]) [rows addObject:[self row:t[@"name"] detail:MVFormat(@"%@ rows", @[[t[@"rows"] stringValue]]) symbol:@"tablecells" key:[NSString stringWithFormat:@"t:%@\n%@", db[@"path"], t[@"name"]]]];
     }
-  NSString *chosen = _chosen;
+    if (m && ![m[@"databases"] count]) [rows addObject:[self row:MVWord(@"No SQLite database") detail:@"" symbol:@"tablecells" key:@""]];
+  }
+  _listing = YES;
   _list.rows = rows;
-  [_list selectKey:chosen];
+  // a folder opened or closed stays unchosen, so that a click on it again closes or opens it
+  [_list selectKey:[_chosen hasPrefix:@"f:"] && self.chosenIsFolder ? nil : _chosen];
+  _listing = NO;
 }
 
-/// A row a person chose: the one the list chooses again as it is drawn anew is the one chosen already, and does nothing.
+- (BOOL)chosenIsFolder {
+  NSString *what = [_chosen substringFromIndex:2];
+  for (NSDictionary *e in _told[MVDataFiles][@"entries"])
+    if ([e[@"path"] isEqual:what] && [e[@"folder"] boolValue]) return YES;
+  return NO;
+}
+
+/// A row a person chose; none is what the list chose as it was drawn anew, or a line that only says something.
 - (void)selected:(nullable MVRow *)row {
-  if (row && !row.header && ![row.key isEqual:_chosen]) [self choose:row.key];
+  if (row && !row.header && row.key.length && !_listing) [self choose:row.key];
 }
 
 - (void)choose:(NSString *)key {
@@ -245,6 +248,13 @@ NSArray<MVRow *> *MVDataTreeRows(NSArray<NSDictionary *> *entries, NSSet<NSStrin
   }
   for (NSInteger i = 0; i < 3; i++)
     if ([m[@"part"] isEqual:kParts[i]]) {
+      // another app's data: what was told of the one before goes
+      if (![m[@"app"] isEqual:_app]) {
+        for (NSInteger k = 0; k < 3; k++) _told[k] = nil;
+        [_open removeAllObjects];
+        _chosen = nil;
+        _app = m[@"app"];
+      }
       _told[i] = m;
       NSInteger hidden = [m[@"hidden"] integerValue], more = [m[@"more"] integerValue];
       _state.stringValue = hidden > 0 ? MVFormat(@"The data of %@: %@ values hidden as secrets", @[m[@"app"] ?: @"", @(hidden).stringValue])
@@ -285,135 +295,6 @@ NSArray<MVRow *> *MVDataTreeRows(NSArray<NSDictionary *> *entries, NSSet<NSStrin
   for (NSArray *row in m[@"rows"]) [lines addObject:[row componentsJoinedByString:@"\t"]];
   if ([m[@"more"] boolValue]) [lines addObject:MVWord(@"Only the first rows are shown")];
   [self showText:[lines componentsJoinedByString:@"\n"]];
-}
-
-- (void)realChosen:(id)sender {
-  MVPaneSend(self, @{@"op": @"control", @"name": @"dataReal", @"on": @(self.real)});
-  // what shows is read again as the person now asked for it
-  NSString *chosen = _chosen;
-  [self ask];
-  if (chosen && ![chosen hasPrefix:@"p:"]) [self choose:chosen];
-}
-
-- (void)showReal:(BOOL)on {
-  _realBox.state = on ? NSControlStateValueOn : NSControlStateValueOff;
-  [self realChosen:_realBox];
-}
-
-/// The database a query goes to: the one whose table is chosen, else the only one.
-- (nullable NSString *)chosenDatabase {
-  if ([_chosen hasPrefix:@"t:"]) return [[_chosen substringFromIndex:2] componentsSeparatedByString:@"\n"].firstObject;
-  NSArray *all = _told[MVDataSql][@"databases"];
-  return all.count == 1 ? all.firstObject[@"path"] : nil;
-}
-
-- (void)query:(NSString *)text {
-  NSString *db = self.chosenDatabase;
-  if (!db) {
-    _state.stringValue = MVWord(@"Choose a table of the database to ask");
-    return;
-  }
-  MVPaneSend(self, @{@"op": @"control", @"name": @"dataQuery", @"path": db, @"query": text});
-}
-
-- (void)queried:(id)sender {
-  if (_query.stringValue.length) [self query:_query.stringValue];
-}
-
-/// The file and key chosen, as the parent names them.
-- (nullable NSArray<NSString *> *)chosenKey {
-  return [_chosen hasPrefix:@"p:"] ? [[_chosen substringFromIndex:2] componentsSeparatedByString:@"\n"] : nil;
-}
-
-- (void)setChosen:(nullable NSString *)value {
-  NSArray<NSString *> *key = self.chosenKey;
-  if (!key) return;
-  NSMutableDictionary *m = [@{@"op": @"control", @"name": @"dataSet", @"file": key.firstObject, @"key": key.lastObject} mutableCopy];
-  if (value) m[@"value"] = value;
-  MVPaneSend(self, m);
-}
-
-- (void)save:(id)sender {
-  [self setChosen:_value.stringValue];
-}
-
-/// A question as a sheet on the window, never modal over the whole app; `then` once the person says yes.
-- (void)ask:(NSString *)question about:(NSString *)lost yes:(NSString *)yes named:(NSString *)name then:(void (^)(void))then {
-  if (!self.window) return;
-  NSAlert *alert = [NSAlert new];
-  alert.messageText = question;
-  alert.informativeText = MVWord(lost);
-  alert.alertStyle = NSAlertStyleWarning;
-  NSButton *button = [alert addButtonWithTitle:MVWord(yes)];
-  button.hasDestructiveAction = YES;
-  button.identifier = [name stringByAppendingString:@"Confirm"];
-  [alert addButtonWithTitle:MVWord(@"Cancel")].identifier = [name stringByAppendingString:@"Cancel"];
-  [alert beginSheetModalForWindow:self.window
-                completionHandler:^(NSModalResponse answer) {
-                  if (answer == NSAlertFirstButtonReturn) then();
-                }];
-}
-
-- (void)remove:(id)sender {
-  NSArray<NSString *> *key = self.chosenKey;
-  if (!key) return;
-  [self ask:MVFormat(@"Remove %@?", @[key.lastObject])
-      about:@"The app's value for it is lost, and appdyno does not put it back."
-        yes:@"Remove"
-      named:@"dataRemove"
-       then:^{
-         [self setChosen:nil];
-       }];
-}
-
-/// The folder a pushed file goes in: the one chosen, or the one the file chosen stands in; none, the top.
-- (NSString *)chosenFolder {
-  if (![_chosen hasPrefix:@"f:"]) return @"";
-  NSString *path = [_chosen substringFromIndex:2];
-  for (NSDictionary *e in _told[MVDataFiles][@"entries"])
-    if ([e[@"path"] isEqual:path] && [e[@"folder"] boolValue]) return path;
-  return path.stringByDeletingLastPathComponent;
-}
-
-- (void)reveal:(id)sender {
-  MVPaneSend(self, @{@"op": @"control", @"name": @"dataReveal"});
-}
-
-- (void)pull:(id)sender {
-  NSMutableDictionary *m = [@{@"op": @"control", @"name": @"dataPull"} mutableCopy];
-  if ([_chosen hasPrefix:@"f:"]) m[@"path"] = [_chosen substringFromIndex:2];
-  MVPaneSend(self, m);
-}
-
-- (void)pushFile:(NSString *)file {
-  MVPaneSend(self, @{@"op": @"control", @"name": @"dataPush", @"file": file, @"folder": self.chosenFolder});
-}
-
-/// A file a person picks, asked first where it would take the place of one the app has.
-- (void)push:(id)sender {
-  if (!self.window) return;
-  NSOpenPanel *panel = [NSOpenPanel openPanel];
-  panel.canChooseDirectories = NO;
-  panel.allowsMultipleSelection = NO;
-  [panel beginSheetModalForWindow:self.window
-                completionHandler:^(NSModalResponse answer) {
-                  if (answer == NSModalResponseOK && panel.URL) [self pushPicked:panel.URL.path];
-                }];
-}
-
-- (void)pushPicked:(NSString *)file {
-  NSString *folder = self.chosenFolder;
-  NSString *to = folder.length ? [folder stringByAppendingPathComponent:file.lastPathComponent] : file.lastPathComponent;
-  BOOL there = NO;
-  for (NSDictionary *e in _told[MVDataFiles][@"entries"]) there = there || [e[@"path"] isEqual:to];
-  if (!there) return [self pushFile:file];
-  [self ask:MVFormat(@"Replace %@?", @[to])
-      about:@"The app's own file of that name is lost for good."
-        yes:@"Replace"
-      named:@"dataReplace"
-       then:^{
-         [self pushFile:file];
-       }];
 }
 
 @end

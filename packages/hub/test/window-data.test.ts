@@ -44,7 +44,9 @@ class Data implements AppData {
   prefs() {
     return Promise.resolve({ files: structuredClone(this.prefsNow), unread: [] });
   }
-  setPref(_app: string, _name: string, key: string, value?: Omit<Pref, 'key'>) {
+  setTo: string[] = [];
+  setPref(app: string, _name: string, key: string, value?: Omit<Pref, 'key'>) {
+    this.setTo.push(app);
     const file = this.prefsNow[0];
     if (file)
       file.prefs = [
@@ -81,12 +83,13 @@ describe("a window's Data pane", () => {
       '<?xml version="1.0" encoding="UTF-8"?>\n<plist version="1.0"><dict><key>auth_token</key><string>xyz</string><key>greeting</key><string>hello</string></dict></plist>\n',
     );
     const data = new Data(top);
+    const front = { app: 'dev.app' };
     const device = Object.assign(new FakeDevice(), {
-      frontApp: () => Promise.resolve('dev.app'),
+      frontApp: () => Promise.resolve(front.app),
     });
     Object.assign(device.apps, {
       data,
-      listApps: () => Promise.resolve([{ id: 'dev.app' }]),
+      listApps: () => Promise.resolve([{ id: 'dev.app' }, { id: 'dev.other' }]),
       downloadData: (_app: string, to: string) => {
         writeFileSync(join(to, 'all'), 'everything');
         return Promise.resolve();
@@ -96,7 +99,10 @@ describe("a window's Data pane", () => {
     Object.defineProperty(device, 'platform', { value: 'ios' });
     const told: Record<string, unknown>[] = [];
     const session = () => ({ tell: (m: Record<string, unknown>) => void told.push(m) });
-    const pane = windowData(device, DEFAULT_POLICY, session);
+    const pane = windowData(device, DEFAULT_POLICY, session, {
+      recording: () => false,
+      measuring: () => false,
+    });
     /** What the pane was told with this field, once it has been. */
     const said = async (field: string) => {
       await expect.poll(() => told.some((m) => field in m), { timeout: 6_000 }).toBe(true);
@@ -106,7 +112,7 @@ describe("a window's Data pane", () => {
     };
     const control = (m: Record<string, unknown>) =>
       pane.onWindow({ op: 'control', ...m } as Parameters<typeof pane.onWindow>[0]);
-    return { pane, data, told, said, control, top };
+    return { pane, data, told, said, control, top, front };
   };
 
   it("lists the app in front's files as it shows, and opens a file hidden as a log is until real values are asked for", async () => {
@@ -141,6 +147,19 @@ describe("a window's Data pane", () => {
     pane.end();
   });
 
+  it('sets the key of the app it shows, though another app came in front since it read', async () => {
+    const { data, said, control, front } = paneOn();
+    control({ name: 'dataRead', part: 'prefs' });
+    expect(await said('part')).toMatchObject({ app: 'dev.app' });
+    front.app = 'dev.other';
+    control({ name: 'dataSet', file: 'dev.app', key: 'greeting', value: 'hi' });
+    expect((await said('ok')).ok).toBe(true);
+    expect(data.setTo).toEqual(['dev.app']);
+    // a read asks again, and shows the app now in front
+    control({ name: 'dataRead', part: 'files' });
+    expect(await said('part')).toMatchObject({ app: 'dev.other' });
+  });
+
   it('reads the preferences hidden, and sets one as the person’s own, not written down to be put back', async () => {
     const { data, said, control } = paneOn();
     control({ name: 'dataRead', part: 'prefs' });
@@ -155,6 +174,9 @@ describe("a window's Data pane", () => {
 
   it('pulls to a new folder on the Desktop, pushes a file in, and reveals the container on a simulator', async () => {
     const { said, control, top } = paneOn();
+    // what it pulls and pushes is the app it shows, read as it shows
+    control({ name: 'dataRead', part: 'files' });
+    await said('part');
     control({ name: 'dataPull' });
     const pulled = String((await said('pulled')).pulled);
     expect(pulled.startsWith(join(base, 'home', 'Desktop', 'dev.app '))).toBe(true);

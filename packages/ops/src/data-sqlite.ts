@@ -45,7 +45,15 @@ export async function withCopy<T>(
     for (let i = 0; i < COPIES && moving; i++) {
       const before = await data.files(app, dir);
       const paths = withLog(db, before);
-      await data.copyOut(app, paths, folder);
+      // a log the app folded in and removed while it was copied: taken again, but the last time
+      const copied = await data.copyOut(app, paths, folder).then(
+        () => true,
+        (e: unknown) => {
+          if (i === COPIES - 1) throw e;
+          return false;
+        },
+      );
+      if (!copied) continue;
       const after = await data.files(app, dir);
       moving = paths.some((p) => sizeOn(join(folder, p)) !== after.find((e) => e.path === p)?.size);
     }

@@ -424,6 +424,12 @@ const MVWordRow MVWordTablePanes[] = {
     {"No text or picture to show: %@", "Gösterilecek metin ya da resim yok: %@"},
     {"This device opens no app's data", "Bu cihaz hiçbir uygulamanın verisini açmıyor"},
     {"An iPhone's preferences daemon keeps an app's preferences in memory and writes them back over a file put in their place: on an iPhone they are read, and set in the app itself or on a simulator", "Bir iPhone'un tercih daemon'u bir uygulamanın tercihlerini bellekte tutar ve yerlerine konan bir dosyanın üstüne onları geri yazar: bir iPhone'da okunurlar; uygulamanın kendisinde ya da bir simulator'de yazılırlar"},
+    {"No preferences file", "Tercih dosyası yok"},
+    {"Not read", "Okunmayanlar"},
+    {"No SQLite database", "SQLite veritabanı yok"},
+    {"%@ is too big to show here: Pull to Desktop copies it", "%@ burada gösterilemeyecek kadar büyük: Masaüstüne Al onu kopyalar"},
+    {"A change stops the app: stop the recording first", "Bir değişiklik uygulamayı durdurur: önce kaydı durdurun"},
+    {"Not changed while a measure runs", "Ölçüm sürerken değiştirilmez"},
 };
 
 const size_t MVWordCountPanes = sizeof MVWordTablePanes / sizeof MVWordTablePanes[0];
