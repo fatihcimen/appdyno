@@ -553,10 +553,8 @@ for (const { platform, serial, provider, pageId, other } of [
     it('marks what a web view shows in the screen', async () => {
       const s = await h.ok('read_screen');
       expect(s.text).toMatch(/button "Pay" \d+,\d+ clickable( focused)? web/);
-      // the page's texts at one x fold under one line, which says their x and web once
-      expect(s.text).toMatch(
-        /"Web content" \d+,\d+ .*web|^text x=\d+ web: ref "label" y\n(@\S+ ".*" \d+\n)*@\S+ "Web content" \d+$/m,
-      );
+      // the page's texts by their roles, or as its paragraphs where the page gives no more, each in its place
+      expect(s.text).toMatch(/"Web content" \d+,\d+ .*web|^p \d+,\d+ "Web content\b/m);
     });
 
     it('lists the page of a debuggable app, and none of an app that is not', async () => {
