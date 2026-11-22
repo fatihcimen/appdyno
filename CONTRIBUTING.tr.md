@@ -70,7 +70,7 @@ Android'in trace'lerini okuyan Perfetto trace processor'ı `packages/driver-andr
 `device-tests` içindeki suite'ler gerçek bir emulator'da, simulator'da ya da telefonda çalışır ve onun adını siz verirsiniz. Hiçbir zaman varsayılan bir cihaz yoktur, çünkü başka cihazlar da bağlı olabilir. Ajanı, fixture uygulamalarını ve iOS runner'ını derleyin, Android fixture'larını kurun, sonra suite'leri çalıştırın:
 
 ```sh
-(cd android && ./gradlew :agent:assembleDebug :netprobe:assembleRelease :fixture:assembleDebug :fixture:assembleDebugAndroidTest :push-fixture:assembleDebug)
+(cd android && ./gradlew :agent:assembleDebug :netprobe:assembleRelease :fixture:assembleDebug :fixture:assembleRelease :fixture:assembleDebugAndroidTest :push-fixture:assembleDebug)
 adb -s <serial> install -r -g android/fixture/build/outputs/apk/debug/fixture-debug.apk
 adb -s <serial> install -r -g android/push-fixture/build/outputs/apk/debug/push-fixture-debug.apk
 (cd ios && xcodebuild build-for-testing -project Appdyno.xcodeproj -scheme Runner \

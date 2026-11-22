@@ -70,7 +70,7 @@ Perfetto's trace processor, which reads Android's traces, is pinned in `packages
 The suites in `device-tests` run on a real emulator, simulator or phone, and you name it. There is never a default device, because other devices may be attached. Build the agent, the fixture apps and the iOS runner, install the Android fixtures, then run the suites:
 
 ```sh
-(cd android && ./gradlew :agent:assembleDebug :netprobe:assembleRelease :fixture:assembleDebug :fixture:assembleDebugAndroidTest :push-fixture:assembleDebug)
+(cd android && ./gradlew :agent:assembleDebug :netprobe:assembleRelease :fixture:assembleDebug :fixture:assembleRelease :fixture:assembleDebugAndroidTest :push-fixture:assembleDebug)
 adb -s <serial> install -r -g android/fixture/build/outputs/apk/debug/fixture-debug.apk
 adb -s <serial> install -r -g android/push-fixture/build/outputs/apk/debug/push-fixture-debug.apk
 (cd ios && xcodebuild build-for-testing -project Appdyno.xcodeproj -scheme Runner \

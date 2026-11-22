@@ -6,20 +6,20 @@
 `.ci/runs/<stamp>.json`, its output to `.ci/logs/`. The script exits 1 when any step failed, and 3 when none did and a
 measuring step was postponed, as what never ran is no pass. It needs zsh, and `mise`: each step runs under `mise exec`, but where there is no `mise`, as on a CI job that set up its own Node, `--smoke-android` runs its suites on that Node.
 
-| step                                                | what                                                                                                                              |
-| --------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| install, format, lint, lint-native, typecheck, unit | `pnpm install --frozen-lockfile`, prettier, eslint, the native linters (`scripts/lint-native.sh`), tsc, vitest (`--maxWorkers=2`) |
-| agent                                               | Gradle: the agent's unit tests, the agent, the network probe, the fixture app and its test APK, and the push fixture              |
-| build                                               | `pnpm build` (packages the agent when it was built)                                                                               |
-| fixture-install, device-functional                  | with `--device <serial>`: the fixture app, then the contract, smoke and stdio suites                                              |
-| device-perf                                         | the measurement accuracy suite (a measuring step)                                                                                 |
-| latency, regression-gate                            | with `--nightly`: the latency suite (`appdyno bench`, n = 30) and the gate                                                        |
-| runner-core                                         | the iOS runner's Swift core (`swift test`), where Xcode is                                                                        |
-| ios-build, ios-functional, ios-perf                 | with `--ios <simulator id>`: the runner, the contract and stdio suites, perf accuracy                                             |
-| iphone-build, iphone-functional                     | with `--iphone <UDID>`: the runner for phones, the iPhone suites (signing variables)                                              |
-| a step for each file                                | with `--all-on <serial>`: every suite that device can take                                                                        |
-| soak-fixture, soak                                  | with `--release-evidence` and `--all-on`: the fixture again, then 30 minutes of soak on that device, not on an iPhone             |
-| fixture-install, smoke-android, smoke-summary       | with `--smoke-android <serial>` alone, none of the steps above: the fixture, the Android smoke's suites, its `device-summary.md`  |
+| step                                                | what                                                                                                                                    |
+| --------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| install, format, lint, lint-native, typecheck, unit | `pnpm install --frozen-lockfile`, prettier, eslint, the native linters (`scripts/lint-native.sh`), tsc, vitest (`--maxWorkers=2`)       |
+| agent                                               | Gradle: the agent's unit tests, the agent, the network probe, the fixture app, its release build and its test APK, and the push fixture |
+| build                                               | `pnpm build` (packages the agent when it was built)                                                                                     |
+| fixture-install, device-functional                  | with `--device <serial>`: the fixture app, then the contract, smoke and stdio suites                                                    |
+| device-perf                                         | the measurement accuracy suite (a measuring step)                                                                                       |
+| latency, regression-gate                            | with `--nightly`: the latency suite (`appdyno bench`, n = 30) and the gate                                                              |
+| runner-core                                         | the iOS runner's Swift core (`swift test`), where Xcode is                                                                              |
+| ios-build, ios-functional, ios-perf                 | with `--ios <simulator id>`: the runner, the contract and stdio suites, perf accuracy                                                   |
+| iphone-build, iphone-functional                     | with `--iphone <UDID>`: the runner for phones, the iPhone suites (signing variables)                                                    |
+| a step for each file                                | with `--all-on <serial>`: every suite that device can take                                                                              |
+| soak-fixture, soak                                  | with `--release-evidence` and `--all-on`: the fixture again, then 30 minutes of soak on that device, not on an iPhone                   |
+| fixture-install, smoke-android, smoke-summary       | with `--smoke-android <serial>` alone, none of the steps above: the fixture, the Android smoke's suites, its `device-summary.md`        |
 
 **Which suites run where.** No device suite runs by itself: each gates on a variable, and every one a run must take has to be named.
 
