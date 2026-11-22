@@ -430,6 +430,7 @@ const MVWordRow MVWordTablePanes[] = {
     {"%@ is too big to show here: Pull to Desktop copies it", "%@ burada gösterilemeyecek kadar büyük: Masaüstüne Al onu kopyalar"},
     {"A change stops the app: stop the recording first", "Bir değişiklik uygulamayı durdurur: önce kaydı durdurun"},
     {"Not changed while a measure runs", "Ölçüm sürerken değiştirilmez"},
+    {"Another app's data is shown now: read it again before a change", "Şimdi başka bir uygulamanın verisi gösteriliyor: bir değişiklikten önce yeniden okuyun"},
 };
 
 const size_t MVWordCountPanes = sizeof MVWordTablePanes / sizeof MVWordTablePanes[0];

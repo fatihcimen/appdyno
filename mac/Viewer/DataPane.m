@@ -109,7 +109,11 @@ NSArray<MVRow *> *MVDataTreeRows(NSArray<NSDictionary *> *entries, NSSet<NSStrin
   if (watching == _watching) return;
   _watching = watching;
   // the parent lets real values go as the pane hides
-  if (!watching) _realBox.state = NSControlStateValueOff;
+  // what it read may hold real values, which go with the box
+  if (!watching) {
+    _realBox.state = NSControlStateValueOff;
+    for (NSInteger k = 0; k < 3; k++) _told[k] = nil;
+  }
   MVPaneWatch(self, @"data", watching, nil);
 }
 
@@ -249,13 +253,19 @@ NSArray<MVRow *> *MVDataTreeRows(NSArray<NSDictionary *> *entries, NSSet<NSStrin
   for (NSInteger i = 0; i < 3; i++)
     if ([m[@"part"] isEqual:kParts[i]]) {
       // another app's data: what was told of the one before goes
-      if (![m[@"app"] isEqual:_app]) {
+      BOOL moved = ![m[@"app"] isEqual:_app];
+      if (moved) {
         for (NSInteger k = 0; k < 3; k++) _told[k] = nil;
         [_open removeAllObjects];
         _chosen = nil;
         _app = m[@"app"];
       }
       _told[i] = m;
+      // the part shown was the app before's: drawn empty, and asked for again of this one
+      if (moved && i != _part) {
+        [self showPart:_part];
+        [self ask];
+      }
       NSInteger hidden = [m[@"hidden"] integerValue], more = [m[@"more"] integerValue];
       _state.stringValue = hidden > 0 ? MVFormat(@"The data of %@: %@ values hidden as secrets", @[m[@"app"] ?: @"", @(hidden).stringValue])
                            : more > 0 ? MVFormat(@"The data of %@: %@ more files not listed", @[m[@"app"] ?: @"", @(more).stringValue])

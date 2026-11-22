@@ -9,7 +9,9 @@
 
 - (void)realChosen:(id)sender {
   MVPaneSend(self, @{@"op": @"control", @"name": @"dataReal", @"on": @(self.real)});
-  // what shows is read again as the person now asked for it
+  // what shows is read again as the person now asked for it, and what was read before of the other parts goes
+  for (NSInteger k = 0; k < 3; k++)
+    if (k != self.part) _told[k] = nil;
   NSString *chosen = _chosen;
   [self ask];
   // a folder chosen is left as it is: choosing it again would close it
@@ -49,7 +51,7 @@
 - (void)setChosen:(nullable NSString *)value {
   NSArray<NSString *> *key = self.chosenKey;
   if (!key) return;
-  NSMutableDictionary *m = [@{@"op": @"control", @"name": @"dataSet", @"file": key.firstObject, @"key": key.lastObject} mutableCopy];
+  NSMutableDictionary *m = [@{@"op": @"control", @"name": @"dataSet", @"app": _app ?: @"", @"file": key.firstObject, @"key": key.lastObject} mutableCopy];
   if (value) m[@"value"] = value;
   MVPaneSend(self, m);
 }
@@ -107,7 +109,7 @@
 }
 
 - (void)pushFile:(NSString *)file {
-  MVPaneSend(self, @{@"op": @"control", @"name": @"dataPush", @"file": file, @"folder": self.chosenFolder});
+  MVPaneSend(self, @{@"op": @"control", @"name": @"dataPush", @"app": _app ?: @"", @"file": file, @"folder": self.chosenFolder});
 }
 
 /// A file a person picks, asked first where it would take the place of one the app has.

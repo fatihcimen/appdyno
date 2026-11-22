@@ -42,6 +42,7 @@ static NSDictionary *prefsSaid(BOOL real) {
            @"part": @"prefs",
            @"app": @"dev.app",
            @"hidden": real ? @0 : @1,
+           @"unread": @[@"files/datastore/settings.preferences_pb: DataStore, which only the app reads"],
            @"files": @[@{@"name": @"dev.app",
                          @"prefs": @[
                            @{@"key": @"greeting", @"type": @"string", @"value": @"hello"},
@@ -77,7 +78,7 @@ static void checkFiles(MVDataPane *pane, NSMutableArray<NSDictionary *> *sent) {
   [sent removeAllObjects];
   [pane choose:@"f:Documents/notes.json"];
   [pane pushFile:@"/tmp/appdyno-in.txt"];
-  MVCheck(@"data: a file pushed goes in the folder of the file chosen", [sent.lastObject isEqual:(@{@"op": @"control", @"name": @"dataPush", @"file": @"/tmp/appdyno-in.txt", @"folder": @"Documents"})], sent.description);
+  MVCheck(@"data: a file pushed goes in the folder of the file chosen", [sent.lastObject isEqual:(@{@"op": @"control", @"name": @"dataPush", @"app": @"dev.app", @"file": @"/tmp/appdyno-in.txt", @"folder": @"Documents"})], sent.description);
   [pane show:@{@"op": @"answer", @"name": @"data", @"reveal": @"/tmp/appdyno-container"}];
   MVCheck(@"data: Reveal in Finder shows what the parent names, and is offered on a simulator", [pane.revealed isEqual:@"/tmp/appdyno-container"] && ![[pane valueForKey:@"_reveal"] isHidden], pane.revealed);
 }
@@ -87,7 +88,7 @@ static void checkPrefs(MVDataPane *pane, NSMutableArray<NSDictionary *> *sent) {
   [pane choosePart:MVDataPrefs];
   MVCheck(@"data: Preferences asks for them as it is first chosen", [sent.lastObject isEqual:(@{@"op": @"control", @"name": @"dataRead", @"part": @"prefs"})], sent.description);
   [pane show:prefsSaid(NO)];
-  MVCheck(@"data: each file's keys under its name, a secret's value hidden, and how many were", [titles(pane.rows) isEqual:(@[@"dev.app", @"greeting", @"auth_token"])] && [pane.rows[2].detail containsString:@"•••"] && [pane.said containsString:@"1"], [NSString stringWithFormat:@"%@ %@", titles(pane.rows), pane.said]);
+  MVCheck(@"data: each file's keys under its name, a secret's value hidden, and how many were, then what it does not read", [titles(pane.rows) isEqual:(@[@"dev.app", @"greeting", @"auth_token", MVWord(@"Not read"), @"files/datastore/settings.preferences_pb: DataStore, which only the app reads"])] && [pane.rows[2].detail containsString:@"•••"] && [pane.said containsString:@"1"], [NSString stringWithFormat:@"%@ %@", titles(pane.rows), pane.said]);
   MVCheck(@"data: real values are not shown until a person asks", !pane.real, nil);
   [sent removeAllObjects];
   [pane showReal:YES];
@@ -102,7 +103,7 @@ static void checkPrefs(MVDataPane *pane, NSMutableArray<NSDictionary *> *sent) {
   [sent removeAllObjects];
   [pane setChosen:@"hi"];
   [pane setChosen:nil];
-  MVCheck(@"data: a key set to a value, and removed with none, as the person's own", sent.count == 2 && [sent.firstObject isEqual:(@{@"op": @"control", @"name": @"dataSet", @"file": @"dev.app", @"key": @"greeting", @"value": @"hi"})] && sent.lastObject[@"value"] == nil && [sent.lastObject[@"key"] isEqual:@"greeting"], sent.description);
+  MVCheck(@"data: a key set to a value, and removed with none, as the person's own, for the app it shows", sent.count == 2 && [sent.firstObject isEqual:(@{@"op": @"control", @"name": @"dataSet", @"app": @"dev.app", @"file": @"dev.app", @"key": @"greeting", @"value": @"hi"})] && sent.lastObject[@"value"] == nil && [sent.lastObject[@"key"] isEqual:@"greeting"], sent.description);
 }
 
 static void checkSql(MVDataPane *pane, NSMutableArray<NSDictionary *> *sent) {
@@ -153,7 +154,9 @@ static void checkSheets(MVWindow *window, MVDataPane *pane, NSMutableArray<NSDic
   MVPump(0.2);
   MVSheetSays(window, NSAlertFirstButtonReturn, nil);
   MVCheck(@"data: its Remove removes the key", [sent.lastObject[@"name"] isEqual:@"dataSet"] && !sent.lastObject[@"value"], sent.description);
+  // real values turned on dropped the files read before: the parent tells them again
   [pane choosePart:MVDataFiles];
+  [pane show:filesSaid()];
   [pane choose:@"f:Documents/notes.json"];
   [sent removeAllObjects];
   [pane pushPicked:@"/tmp/appdyno-elsewhere/notes.json"];
@@ -189,11 +192,18 @@ void MVCheckData(void) {
   checkPrefs(pane, sent);
   checkSheets(window, pane, sent);
   checkSql(pane, sent);
+  [pane showReal:YES];
+  [pane choosePart:MVDataPrefs];
+  [pane show:prefsSaid(YES)];
   [sent removeAllObjects];
   [window showPane:MVPaneLogs];
   MVCheck(@"data: hidden, the pane says so and lets real values go", !pane.real && [sent containsObject:(@{@"op": @"paneWatch",
                                                                                                            @"pane": @"data",
                                                                                                            @"on": @NO})],
           sent.description);
+  [window showPane:MVPaneData];
+  [sent removeAllObjects];
+  [pane choosePart:MVDataPrefs];
+  MVCheck(@"data: shown again, no real value it read before stands, and it asks anew", pane.rows.count == 0 && [sent.lastObject isEqual:(@{@"op": @"control", @"name": @"dataRead", @"part": @"prefs"})], titles(pane.rows).description);
   [window.nsWindow orderOut:nil];
 }

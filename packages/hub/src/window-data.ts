@@ -8,6 +8,7 @@ import {
   type AppData,
   type DataEntry,
   type Device,
+  type PrefsFile,
   type ViewerControl,
   type WindowControl,
 } from '@appdyno/core';
@@ -37,6 +38,7 @@ export const DATA_SAY = {
   binary: 'No text or picture to show: %@',
   big: '%@ is too big to show here: Pull to Desktop copies it',
   unsupported: "This device opens no app's data",
+  moved: "Another app's data is shown now: read it again before a change",
   recording: 'A change stops the app: stop the recording first',
   measuring: 'Not changed while a measure runs',
 };
@@ -74,6 +76,20 @@ function treeRows(entries: DataEntry[]) {
   };
   walk(treeOf(entries, ''), '');
   return rows;
+}
+
+/** Each file's preferences as the pane lists them, each value as `shown` gives it, and how many it hid. */
+function shownPrefs(files: PrefsFile[], shown: (key: string, value: string) => string) {
+  let hidden = 0;
+  const listed = files.map((f) => ({
+    name: f.name,
+    prefs: f.prefs.map((p) => {
+      const value = shown(p.key, p.value);
+      if (value === '•••') hidden++;
+      return { ...p, value };
+    }),
+  }));
+  return { files: listed, hidden };
 }
 
 /** What a copied file shows as: a picture by its path, a database by its tables, a plist as XML, text cut and hidden. */
@@ -131,6 +147,12 @@ export function windowData(
     if (!app) throw new Error(DATA_SAY.none);
     return Promise.resolve(app);
   };
+  /** The app a change is for, as the pane named it: one it no longer shows is refused, as its rows were another's. */
+  const heldFor = async (named: string) => {
+    const pkg = await held();
+    if (named !== pkg) throw new Error(DATA_SAY.moved);
+    return pkg;
+  };
 
   const files = async (pkg: string) => {
     const rows = treeRows(await data().files(pkg, ''));
@@ -145,16 +167,7 @@ export function windowData(
 
   const prefs = async (pkg: string) => {
     const read = await data().prefs(pkg);
-    let hidden = 0;
-    const listed = read.files.map((f) => ({
-      name: f.name,
-      prefs: f.prefs.map((p) => {
-        const value = shown(p.key, p.value);
-        if (value !== p.value) hidden++;
-        return { ...p, value };
-      }),
-    }));
-    tell({ part: 'prefs', app: pkg, files: listed, unread: read.unread, hidden });
+    tell({ part: 'prefs', app: pkg, ...shownPrefs(read.files, shown), unread: read.unread });
   };
 
   const sql = async (pkg: string) => {
@@ -182,7 +195,11 @@ export function windowData(
   const open = async (path: string) => {
     const pkg = await held();
     const own = data();
-    const listed = (await own.files(pkg, dataPath(path))).find((e) => e.path === dataPath(path));
+    // read from its folder, as a device lists a folder's files; a size it cannot read holds nothing back
+    const folderOf = dataPath(path).split('/').slice(0, -1).join('/');
+    const listed = (await own.files(pkg, folderOf).catch(() => [])).find(
+      (e) => e.path === dataPath(path),
+    );
     if (listed && listed.size > PREVIEW_MOST) {
       tell({ opened: path, none: said(DATA_SAY.big, path), size: sizeText(listed.size) });
       return;
@@ -217,7 +234,7 @@ export function windowData(
       tell({ ok: false, text: o.recording() ? DATA_SAY.recording : DATA_SAY.measuring });
       return;
     }
-    const pkg = await held();
+    const pkg = await heldFor(m.app);
     const own = data();
     const value = m.value ?? null;
     const w = await prefWrite(own, { app: pkg, path: m.file, key: m.key, value });
@@ -237,7 +254,7 @@ export function windowData(
   };
 
   const push = async (m: ViewerControl<'dataPush'>) => {
-    const pkg = await held();
+    const pkg = await heldFor(m.app);
     const to = dataPath(m.folder ? `${m.folder}/${basename(m.file)}` : basename(m.file));
     await data().copyIn(pkg, m.file, to);
     tell({ ok: true, text: said(DATA_SAY.pushed, basename(m.file), m.folder || pkg) });

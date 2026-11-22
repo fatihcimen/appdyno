@@ -26,9 +26,9 @@ export type PaneControl =
   | { name: 'dataTable'; path: string; table: string }
   | { name: 'dataQuery'; path: string; query: string }
   | { name: 'dataReal'; on: boolean }
-  | { name: 'dataSet'; file: string; key: string; value?: string }
+  | { name: 'dataSet'; app: string; file: string; key: string; value?: string }
   | { name: 'dataPull'; path?: string }
-  | { name: 'dataPush'; file: string; folder: string }
+  | { name: 'dataPush'; app: string; file: string; folder: string }
   | { name: 'dataReveal' };
 
 /** What the Network pane is told beside a capture's requests. */

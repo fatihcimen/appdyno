@@ -27,7 +27,8 @@ class Data implements AppData {
       { path: 'Library/Preferences', size: 0, folder: true as const },
       { path: 'Library/Preferences/dev.app.plist', size: 2048 },
     ];
-    return Promise.resolve(all.filter((e) => e.path.startsWith(path)));
+    // what is under the folder, as a simulator lists one: a file's own path lists nothing
+    return Promise.resolve(all.filter((e) => e.path.startsWith(path ? `${path}/` : '')));
   }
   copyOut(_app: string, paths: string[], to: string) {
     for (const p of paths) {
@@ -152,12 +153,15 @@ describe("a window's Data pane", () => {
     control({ name: 'dataRead', part: 'prefs' });
     expect(await said('part')).toMatchObject({ app: 'dev.app' });
     front.app = 'dev.other';
-    control({ name: 'dataSet', file: 'dev.app', key: 'greeting', value: 'hi' });
+    control({ name: 'dataSet', app: 'dev.app', file: 'dev.app', key: 'greeting', value: 'hi' });
     expect((await said('ok')).ok).toBe(true);
     expect(data.setTo).toEqual(['dev.app']);
-    // a read asks again, and shows the app now in front
+    // a read asks again, and shows the app now in front; a change the pane names for the app before is refused
     control({ name: 'dataRead', part: 'files' });
     expect(await said('part')).toMatchObject({ app: 'dev.other' });
+    control({ name: 'dataSet', app: 'dev.app', file: 'dev.app', key: 'greeting', value: 'no' });
+    expect(await said('ok')).toMatchObject({ ok: false, text: DATA_SAY.moved });
+    expect(data.setTo).toEqual(['dev.app']);
   });
 
   it('reads the preferences hidden, and sets one as the person’s own, not written down to be put back', async () => {
@@ -166,7 +170,7 @@ describe("a window's Data pane", () => {
     const read = await said('part');
     expect(read).toMatchObject({ part: 'prefs', hidden: 1 });
     expect(JSON.stringify(read.files)).toContain('"value":"•••"');
-    control({ name: 'dataSet', file: 'dev.app', key: 'greeting', value: 'hi' });
+    control({ name: 'dataSet', app: 'dev.app', file: 'dev.app', key: 'greeting', value: 'hi' });
     expect((await said('ok')).ok).toBe(true);
     expect(data.prefsNow[0]?.prefs.find((p) => p.key === 'greeting')?.value).toBe('hi');
     expect(existsSync(join(base, 'state', 'prefs'))).toBe(false);
@@ -183,7 +187,7 @@ describe("a window's Data pane", () => {
     expect(readFileSync(join(pulled, 'all'), 'utf8')).toBe('everything');
     const file = join(base, 'in.txt');
     writeFileSync(file, 'pushed');
-    control({ name: 'dataPush', file, folder: 'Documents' });
+    control({ name: 'dataPush', app: 'dev.app', file, folder: 'Documents' });
     expect((await said('ok')).text).toBe(
       DATA_SAY.pushed.replace('%@', 'in.txt').replace('%@', 'Documents'),
     );
