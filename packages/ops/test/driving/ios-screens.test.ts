@@ -66,7 +66,8 @@ describe('an iOS screen', () => {
   it('lists the keyboard as one element, and no key, prediction or bar of it', async () => {
     const { call } = await connect(new Simulator(keyboardUp), APP);
     const r = await call('read_screen');
-    expect(r.text).toContain('@keyboard keyboard "" 201,703');
+    // the keys from 590 to 816, and the globe and dictation under them to the screen's bottom
+    expect(r.text).toContain('@keyboard keyboard "" 201,732');
     expect(r.text).not.toMatch(/"q"|"return"|inputView|Typing Predictions|Dictate|Next keyboard/);
     expect(r.data.elements).toBe(10);
   });
@@ -85,7 +86,7 @@ describe('an iOS screen', () => {
     const r = await call('tap_screen', { ref: name });
     expect(r.data.changed).toBe(true);
     expect(r.text).not.toContain('no change seen');
-    expect(r.text).toContain('\n+ @keyboard keyboard "" 201,703');
+    expect(r.text).toContain('\n+ @keyboard keyboard "" 201,732');
     expect(r.text.split('\n').filter((l) => l.startsWith('+ '))).toHaveLength(1);
   });
 

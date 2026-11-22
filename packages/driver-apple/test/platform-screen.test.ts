@@ -140,6 +140,26 @@ describe('what the screen shows', () => {
     expect(iosScreen.keyboardArea(nodes('Button'))).toBeUndefined();
   });
 
+  it("takes in the keyboard switch and dictation under the keys, to the screen's bottom", () => {
+    // iOS 27.2: the keys' element ends at 816, the globe and the microphone stand below it in the keyboard's window
+    const docked = {
+      nodes: [
+        { c: 'Application', b: [0, 0, 402, 874] },
+        { c: 'Keyboard', b: [0, 590, 402, 816] },
+        { c: 'Button', d: 'Next keyboard', b: [8, 806, 77, 874] },
+      ],
+    } as unknown as Tree;
+    expect(iosScreen.keyboardArea(docked)).toEqual({ x: 0, y: 590, width: 402, height: 284 });
+    // a keyboard that floats, narrower than the screen, is its element alone
+    const floating = {
+      nodes: [
+        { c: 'Application', b: [0, 0, 1024, 1366] },
+        { c: 'Keyboard', b: [300, 700, 620, 950] },
+      ],
+    } as unknown as Tree;
+    expect(iosScreen.keyboardArea(floating)).toEqual({ x: 300, y: 700, width: 320, height: 250 });
+  });
+
   it('leaves a status band as tall as it gets', () => {
     expect(iosScreen.statusBand(nodes('Button'))).toBe(64);
   });

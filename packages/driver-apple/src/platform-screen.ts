@@ -208,9 +208,17 @@ export const iosScreen: PlatformScreen = {
 
   keyboardOpen: (tree) => tree.nodes.some((n) => /keyboard$/i.test(n.c)),
 
+  /**
+   * The keyboard's element, down to the screen's bottom where it spans the screen: iOS 27 puts the keyboard switch and
+   * dictation under the keys, outside the element, and a touch there reaches them.
+   */
   keyboardArea(tree) {
     const b = tree.nodes.find((n) => /keyboard$/i.test(n.c))?.b;
-    return b && { x: b[0], y: b[1], width: b[2] - b[0], height: b[3] - b[1] };
+    if (!b) return undefined;
+    const screen = tree.nodes.find((n) => n.c === 'Application' || n.c === 'Window')?.b;
+    const docked = !!screen && b[2] - b[0] >= 0.9 * (screen[2] - screen[0]);
+    const bottom = docked ? Math.max(b[3], screen[3]) : b[3];
+    return { x: b[0], y: b[1], width: b[2] - b[0], height: bottom - b[1] };
   },
 
   statusBand: () => STATUS_BAND_PT,
