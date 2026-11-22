@@ -241,7 +241,7 @@ A target is a `ref`, `x` and `y`, or a `selector` `{ text, id, role, index }`, r
 
 ### How text matches
 
-Text matches as `read_screen` with `selector` does, without case or accents ("İstanbul", "istanbul"), on an element's whole words, past where the list cuts a long label short, and on the cut label a flow may have kept; an exact match beats a partial one. A touch or a `swipe_screen` with `until` that found the text only as a part of a paragraph says so, as nothing on the screen read it alone.
+Text matches as `read_screen` with `selector` does, without case or accents ("İstanbul", "istanbul"), on an element's whole words, past where the list cuts a long label short, and on the cut label a flow may have kept; an exact match beats a partial one. A touch or a `swipe_screen` with `until` that found the text only as a part of a paragraph says so, as nothing on the screen read it alone. A text that a row of a list names, and the list's frame too where it takes a touch and its label is all its rows' words, as a search's results are, names the row: a frame is never touched at its middle for one of its rows, and two of its rows that the text names are several.
 
 ### Where the touch lands
 

@@ -241,7 +241,7 @@ Bir hedef bir `ref`, `x` ve `y` ya da bir `selector` `{ text, id, role, index }`
 
 ### Metin nasıl eşleşir
 
-Metin, `selector` ile `read_screen`'deki gibi büyük-küçük harfe ve aksanlara bakmadan eşleşir ("İstanbul", "istanbul"); bir öğenin bütün sözleriyle, listenin uzun bir etiketi kestiği yerin ötesinde de, bir flow'un tutmuş olabileceği kesik etiketle de eşleşir; tam eşleşme kısmi eşleşmeden üstündür. Metni yalnızca bir paragrafın parçası olarak bulan bir dokunuş ya da `until` ile `swipe_screen` bunu söyler, çünkü ekranda onu tek başına okuyan bir şey yoktu.
+Metin, `selector` ile `read_screen`'deki gibi büyük-küçük harfe ve aksanlara bakmadan eşleşir ("İstanbul", "istanbul"); bir öğenin bütün sözleriyle, listenin uzun bir etiketi kestiği yerin ötesinde de, bir flow'un tutmuş olabileceği kesik etiketle de eşleşir; tam eşleşme kısmi eşleşmeden üstündür. Metni yalnızca bir paragrafın parçası olarak bulan bir dokunuş ya da `until` ile `swipe_screen` bunu söyler, çünkü ekranda onu tek başına okuyan bir şey yoktu. Bir listenin bir satırının adlandırdığı, listenin çerçevesinin de dokunuş alıp etiketi bütün satırlarının sözlerinden oluştuğunda adlandırdığı bir metin, bir aramanın sonuçlarında olduğu gibi, satırı adlandırır: bir çerçeveye satırlarından biri için hiçbir zaman ortasından dokunulmaz, metnin adlandırdığı iki satırı ise birden fazla eşleşmedir.
 
 ### Dokunuş nereye düşer
 

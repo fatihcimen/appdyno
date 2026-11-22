@@ -64,6 +64,33 @@ describe('the one element of several matches', () => {
     expect(oneOf<typeof row>([])).toBeUndefined();
   });
 
+  it('is the row inside a list frame that takes a touch and is named by every row, not the frame', () => {
+    // a search's results: the frame's words are its rows' words, the first row's before its cut
+    const frame = el(
+      '@frame',
+      'Harbour Town North Coast Hill Village South…',
+      [0, 300, 1080, 2000],
+      {
+        role: 'tappable',
+        whole: 'Harbour Town North Coast Hill Village South Coast',
+      },
+    );
+    const first = el('@first', 'Harbour Town North Coast', [0, 300, 1080, 260], {
+      role: 'tappable',
+    });
+    const title = el('@title', 'Harbour', [40, 320, 200, 60], { role: 'text', flags: [] });
+    expect(oneOf([frame, first])).toBe(first);
+    expect(oneOf([first, frame, title])).toBe(first);
+    // two rows it holds are two targets, the frame none
+    const second = el('@second', 'Hill Village South Coast', [0, 560, 1080, 260], {
+      role: 'tappable',
+    });
+    expect(oneOf([frame, first, second])).toBeUndefined();
+    // a control and a control inside it of the same words stay one, the outer
+    const inner = el('@inner', 'Harbour Town North Coast', [20, 310, 400, 60], { role: 'switch' });
+    expect(oneOf([first, inner])).toBe(first);
+  });
+
   it('is the text of an icon and the text beside it that say the same on one line, as a search box holds them', () => {
     const icon = el('@icon', 'Search', [60, 330, 90, 90], { role: 'image', flags: [] });
     const words = el('@words', 'Search', [170, 345, 740, 60], { role: 'text', flags: [] });

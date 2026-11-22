@@ -41,7 +41,19 @@ export function oneOf<E extends Touchable>(hits: E[], index?: number): E | undef
       boxed.set(box, e);
   }
   const placed = [...boxed.values()];
-  const outer = placed.filter((a) => !placed.some((b) => inside(a, b)));
+  const words = (e: E) => (e.whole ?? e.label).length;
+  // a panel that takes a touch and is named by every row inside it, as a list's frame, holds a row's words among others':
+  // the row they name is meant, not the panel's middle, and two such rows are two targets
+  const meant = (o: E): E | undefined => {
+    const rows = placed.filter(
+      (a) => inside(a, o) && a.flags.includes('clickable') && words(a) < words(o),
+    );
+    const [row, ...more] = rows.filter((a) => !rows.some((b) => inside(a, b)));
+    if (!row) return o;
+    return more.length > 0 ? undefined : meant(row);
+  };
+  const outer = placed.filter((a) => !placed.some((b) => inside(a, b))).map(meant);
+  if (!outer.every((e): e is E => e !== undefined)) return undefined;
   const [first] = outer;
   if (!first || outer.length === 1) return first;
   // an icon and the text beside it on its line, of the same words and neither taking a touch itself, as a search box
