@@ -42,6 +42,8 @@ NSArray<MVRow *> *MVDataTreeRows(NSArray<NSDictionary *> *entries, NSSet<NSStrin
   NSImageView *_picture;
   NSTextField *_value, *_query;
   NSButton *_reveal, *_realBox;
+  /// What to choose, quiet in the preview while nothing is.
+  NSTextField *_hint;
   NSDictionary *_told[3];
   NSMutableSet<NSString *> *_open;
   NSString *_chosen, *_app;

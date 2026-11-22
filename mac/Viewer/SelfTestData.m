@@ -65,6 +65,14 @@ static NSString *picture(void) {
 static void checkFiles(MVDataPane *pane, NSMutableArray<NSDictionary *> *sent) {
   [pane show:filesSaid()];
   MVCheck(@"data: the top of the tree, each folder with what its files come to", [titles(pane.rows) isEqual:(@[@"Documents", @"Library"])] && [pane.rows[1].detail isEqual:MVFormat(@"%@, %@ files", @[@"2.2 KB", @"2"])], [NSString stringWithFormat:@"%@ %@", titles(pane.rows), pane.rows.lastObject.detail]);
+  MVTestTurkish(YES);
+  NSString *turkish = MVFormat(@"%@, %@ file", @[@"26 B", @"1"]);
+  MVTestTurkish(NO);
+  MVCheck(@"data: one file is one, in English and Turkish", [pane.rows[0].detail isEqual:@"26 B, 1 file"] && [turkish isEqual:@"26 B, 1 dosya"], [NSString stringWithFormat:@"%@ | %@", pane.rows[0].detail, turkish]);
+  NSTextField *hint = [pane valueForKey:@"_hint"];
+  NSStackView *column = (NSStackView *)[[pane valueForKey:@"_card"] superview];
+  NSUInteger card = [column.arrangedSubviews indexOfObject:[pane valueForKey:@"_picture"]], real = [column.arrangedSubviews indexOfObject:[pane valueForKey:@"_realBox"]];
+  MVCheck(@"data: with nothing chosen the card says what to choose, and Show Real Values stands under what it reveals", !hint.hidden && [hint.stringValue isEqual:MVWord(@"Choose a file to see it here")] && real == card + 1, [NSString stringWithFormat:@"%@ %d; real at %lu, the picture at %lu", hint.stringValue, hint.hidden, (unsigned long)real, (unsigned long)card]);
   [pane choose:@"f:Library"];
   MVCheck(@"data: a folder chosen opens under itself", [titles(pane.rows) isEqual:(@[@"Documents", @"Library", @"  Caches", @"  Preferences"])], titles(pane.rows).description);
   [sent removeAllObjects];

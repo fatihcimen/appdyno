@@ -21,7 +21,7 @@ NSArray<MVRow *> *MVDataTreeRows(NSArray<NSDictionary *> *entries, NSSet<NSStrin
     BOOL folder = [e[@"folder"] boolValue];
     MVRow *row = [MVRow new];
     row.title = [[@"" stringByPaddingToLength:(parts.count - 1) * 2 withString:@" " startingAtIndex:0] stringByAppendingString:parts.lastObject];
-    row.detail = folder ? MVFormat(@"%@, %@ files", @[e[@"size"], [e[@"files"] stringValue]]) : e[@"size"];
+    row.detail = folder ? MVFormat([e[@"files"] integerValue] == 1 ? @"%@, %@ file" : @"%@, %@ files", @[e[@"size"], [e[@"files"] stringValue]]) : e[@"size"];
     row.symbol = folder ? ([open containsObject:path] ? @"folder.fill" : @"folder") : @"doc";
     row.key = [@"f:" stringByAppendingString:path];
     [rows addObject:row];
@@ -64,13 +64,25 @@ NSArray<MVRow *> *MVDataTreeRows(NSArray<NSDictionary *> *entries, NSSet<NSStrin
     _text = MVReadText(@"dataPreview", @"What the file holds", &card);
     _card = card;
     [_card.heightAnchor constraintEqualToConstant:kPreviewHigh].active = YES;
+    // what to choose, quiet in the card while nothing is: a blank card read as one that failed
+    _hint = MVPaneNote(@"");
+    _hint.alignment = NSTextAlignmentCenter;
+    _hint.translatesAutoresizingMaskIntoConstraints = NO;
+    [_card addSubview:_hint];
+    [NSLayoutConstraint activateConstraints:@[
+      [_hint.centerXAnchor constraintEqualToAnchor:_card.centerXAnchor],
+      [_hint.centerYAnchor constraintEqualToAnchor:_card.centerYAnchor],
+      [_hint.widthAnchor constraintLessThanOrEqualToAnchor:_card.widthAnchor
+                                                  constant:-24],
+    ]];
     _picture = [NSImageView new];
     _picture.imageScaling = NSImageScaleProportionallyDown;
     _picture.accessibilityLabel = MVWord(@"The picture");
     [_picture.heightAnchor constraintEqualToConstant:kPreviewHigh].active = YES;
     _picture.hidden = YES;
     _query = MVSendField(@"dataQuery", @"SELECT …", @"A query of the database chosen", self, @selector(queried:));
-    MVPaneFill(self, @[head, MVPaneRow(_sections), _list, _query, _card, _picture, [self fileButtons], [self editRow], [self realBox]], 8);
+    // Show Real Values stands under what it reveals, the values the card and the list show
+    MVPaneFill(self, @[head, MVPaneRow(_sections), _list, _query, _card, _picture, [self realBox], [self fileButtons], [self editRow]], 8);
     [self showPart:MVDataFiles];
   }
   return self;
@@ -171,6 +183,9 @@ NSArray<MVRow *> *MVDataTreeRows(NSArray<NSDictionary *> *entries, NSSet<NSStrin
   _picture.hidden = YES;
   _card.hidden = NO;
   _text.string = text;
+  NSString *const hints[] = {@"Choose a file to see it here", @"Choose a key to see its value here", @"Choose a table, or write a query, to see it here"};
+  _hint.stringValue = MVWord(hints[_part]);
+  _hint.hidden = text.length > 0;
 }
 
 - (MVRow *)row:(NSString *)title detail:(NSString *)detail symbol:(NSString *)symbol key:(NSString *)key {
