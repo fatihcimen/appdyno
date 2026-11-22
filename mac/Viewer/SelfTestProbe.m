@@ -1,6 +1,6 @@
 // What a test run times in a real window, as JSON lines to the file APPDYNO_VIEWER_PROBE names:
-//   {"e":"f"}     a frame: handed by its source (h), given to the layer on the main thread (sh), committed as that pass of
-//                 the main thread ended (c), or for a stream's picture both on its decoder's thread, with nothing to commit,
+//   {"e":"f"}     a frame: handed by its source (h), given to the layer (sh) and committed (c), both at once on its
+//                 source's thread, with nothing to commit, or, one of a new size, on the main thread as its pass ended,
 //                 the display's tick that took it (t) and the time that tick shows it (v); `sup`
 //                 when a later frame of the
 //                 same device took that tick, so it was never on the glass. A stream's has its arrival (in) and the

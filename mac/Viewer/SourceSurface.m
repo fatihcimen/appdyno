@@ -1,6 +1,7 @@
 // A simulator's screen, with no encode: CoreSimulator hands over the IOSurface it draws into and calls back
 // on each present, so the window shows the framebuffer itself. Private API, loaded at run time; selector
-// names follow idb's public headers (see THIRD_PARTY_NOTICES). What fails says so, with no crash.
+// names follow idb's public headers (see THIRD_PARTY_NOTICES). What fails says so, with no crash. Every call of it is
+// on a queue of its own, so that a main thread at work holds back no present.
 #import "Viewer.h"
 #import <dlfcn.h>
 #import <objc/runtime.h>
@@ -25,6 +26,7 @@ enum { kBooted = 3 };
 @implementation MVSourceSurface {
   NSDictionary *_options;
   __weak id<MVSink> _sink;
+  dispatch_queue_t _queue;
   id<MVSimulator> _device;
   NSUUID *_uuid;
   NSMutableArray *_screens;
@@ -40,6 +42,7 @@ enum { kBooted = 3 };
   if ((self = [super init])) {
     _options = options;
     _sink = sink;
+    _queue = dispatch_queue_create("appdyno.surface", dispatch_queue_attr_make_with_qos_class(DISPATCH_QUEUE_SERIAL, QOS_CLASS_USER_INTERACTIVE, 0));
     _uuid = NSUUID.UUID;
     _turns = [options[@"turns"] intValue] & 3;
     _screens = [NSMutableArray array];
@@ -59,8 +62,8 @@ enum { kBooted = 3 };
   dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
     NSString *why = nil;
     id device = [self deviceFound:&why];
-    dispatch_async(dispatch_get_main_queue(), ^{
-      [self attachOnMain:device why:why];
+    dispatch_async(self->_queue, ^{
+      [self attach:device why:why];
     });
   });
 }
@@ -79,7 +82,7 @@ enum { kBooted = 3 };
   return device.state == kBooted ? device : nil;
 }
 
-- (void)attachOnMain:(id<MVSimulator>)device why:(NSString *)why {
+- (void)attach:(id<MVSimulator>)device why:(NSString *)why {
   if (_stopped) return;
   if (!device) return [self lost:why];
   _device = device;
@@ -89,7 +92,7 @@ enum { kBooted = 3 };
   for (id<MVSimulator> port in io.ioPorts) {
     id<MVSimulator> descriptor = port.descriptor;
     if (![(id)descriptor respondsToSelector:@selector(enumerateScreensWithCompletionQueue:completionHandler:)]) continue;
-    [descriptor enumerateScreensWithCompletionQueue:dispatch_get_main_queue()
+    [descriptor enumerateScreensWithCompletionQueue:_queue
                                   completionHandler:^(NSArray *screens, __unused NSError *e) {
                                     [weak registerScreens:screens];
                                   }];
@@ -98,7 +101,7 @@ enum { kBooted = 3 };
 
 - (void)watchState {
   __weak MVSourceSurface *weak = self;
-  _watch = dispatch_source_create(DISPATCH_SOURCE_TYPE_TIMER, 0, 0, dispatch_get_main_queue());
+  _watch = dispatch_source_create(DISPATCH_SOURCE_TYPE_TIMER, 0, 0, _queue);
   dispatch_source_set_timer(_watch, dispatch_time(DISPATCH_TIME_NOW, NSEC_PER_SEC), NSEC_PER_SEC, NSEC_PER_SEC / 4);
   dispatch_source_set_event_handler(_watch, ^{
     [weak checkState];
@@ -122,7 +125,7 @@ enum { kBooted = 3 };
     [_screens addObject:screen];
     __weak id weakScreen = screen;
     [screen registerScreenCallbacksWithUUID:_uuid
-        callbackQueue:dispatch_get_main_queue()
+        callbackQueue:_queue
         frameCallback:^{
           [weak presented:weakScreen];
         }
@@ -147,6 +150,12 @@ enum { kBooted = 3 };
 /// A still screen presents nothing: a window opened on a foldable already open stays on the screen it found first, the
 /// cover's dark one, until the parent, which knows the display shown by its size, says so.
 - (void)showSized:(CGSize)size {
+  dispatch_async(_queue, ^{
+    [self chooseSized:size];
+  });
+}
+
+- (void)chooseSized:(CGSize)size {
   for (id screen in _screens) {
     id surface = [_surfaces objectForKey:screen];
     IOSurfaceRef s = (__bridge IOSurfaceRef)surface;
@@ -169,11 +178,13 @@ enum { kBooted = 3 };
 }
 
 - (void)setTurns:(int)turns {
-  if (turns == _turns) return;
-  _turns = turns;
-  if (!_surface) return;
-  [self sayShape];
-  [self show];
+  dispatch_async(_queue, ^{
+    if (turns == self->_turns) return;
+    self->_turns = turns;
+    if (!self->_surface) return;
+    [self sayShape];
+    [self show];
+  });
 }
 
 - (void)presented:(id)screen {
@@ -199,7 +210,7 @@ enum { kBooted = 3 };
 }
 
 - (void)setHidden:(BOOL)hidden {
-  dispatch_async(dispatch_get_main_queue(), ^{
+  dispatch_async(_queue, ^{
     self->_hidden = hidden;
     if (!hidden && self->_stale && self->_surface) {
       self->_stale = NO;
@@ -208,14 +219,15 @@ enum { kBooted = 3 };
   });
 }
 
-// on the main queue, as every call of this source
 - (void)stop {
-  _stopped = YES;
-  if (_watch) dispatch_source_cancel(_watch);
-  _watch = nil;
-  for (id<MVSimulator> screen in _screens) [screen unregisterScreenCallbacksWithUUID:_uuid];
-  [_screens removeAllObjects];
-  _surface = nil;
+  dispatch_sync(_queue, ^{
+    self->_stopped = YES;
+    if (self->_watch) dispatch_source_cancel(self->_watch);
+    self->_watch = nil;
+    for (id<MVSimulator> screen in self->_screens) [screen unregisterScreenCallbacksWithUUID:self->_uuid];
+    [self->_screens removeAllObjects];
+    self->_surface = nil;
+  });
 }
 
 @end

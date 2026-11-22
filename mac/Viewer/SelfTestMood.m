@@ -4,15 +4,13 @@
 #import "Window.h"
 
 static void checkMood(void) {
-  NSDictionary *shape = @{(id)kIOSurfaceWidth: @64,
-                          (id)kIOSurfaceHeight: @64,
-                          (id)kIOSurfaceBytesPerElement: @4,
-                          (id)kIOSurfacePixelFormat: @(kCVPixelFormatType_32BGRA)};
-  IOSurfaceRef surface = IOSurfaceCreate((__bridge CFDictionaryRef)shape);
-  IOSurfaceLock(surface, 0, NULL);
-  memset(IOSurfaceGetBaseAddress(surface), 255, IOSurfaceGetAllocSize(surface));
-  IOSurfaceUnlock(surface, 0, NULL);
-  CGImageRef dark = MVPictureMood(surface, YES), light = MVPictureMood(surface, NO);
+  // a simulator's or an emulator's surface, as the window wraps it
+  CVPixelBufferRef surface = NULL;
+  CVPixelBufferCreate(NULL, 64, 64, kCVPixelFormatType_32BGRA, (__bridge CFDictionaryRef) @{(id)kCVPixelBufferIOSurfacePropertiesKey: @{}}, &surface);
+  CVPixelBufferLockBaseAddress(surface, 0);
+  memset(CVPixelBufferGetBaseAddress(surface), 255, CVPixelBufferGetDataSize(surface));
+  CVPixelBufferUnlockBaseAddress(surface, 0);
+  CGImageRef dark = MVImageMood(surface, YES), light = MVImageMood(surface, NO);
   MVCheck(@"backdrop: a picture gives a mood, light and dark", dark && light, nil);
   uint8_t px[2][4];
   CGColorSpaceRef space = CGColorSpaceCreateWithName(kCGColorSpaceSRGB);
@@ -26,7 +24,7 @@ static void checkMood(void) {
   MVCheck(@"backdrop: a white picture stays dim in dark, and light in light", px[0][0] < 160 && px[1][0] > 230, nil);
   if (dark) CGImageRelease(dark);
   if (light) CGImageRelease(light);
-  CFRelease(surface);
+  CVPixelBufferRelease(surface);
 }
 
 /// One corner's colour of a mood, as its first byte in each channel.

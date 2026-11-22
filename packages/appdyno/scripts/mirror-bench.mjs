@@ -5,15 +5,17 @@
 //
 // Usage: node scripts/mirror-bench.mjs <device> [--seconds 12] [--taps 10] [--out file] [--window] [--wifi] [--max-size lines]
 //        node scripts/mirror-bench.mjs <device> --soak <minutes>
-//        node scripts/mirror-bench.mjs <device> --probe <file>
+//        node scripts/mirror-bench.mjs <device> --probe <file> [--busy]
 // With --probe the window is the test build's, kept behind, which writes what it timed to the file: touches go through
 // the window as a person's clicks do, and each figure is also taken to the display's tick (mirror-bench-probe.mjs).
+// With --busy a picture of the window is written every 150 ms while the screen moves: the window's main thread at work.
 // A soak holds a stream and touches the screen now and then: its memory and descriptors must stay flat, and
 // frames must still move at its end.
 // Build first. No device is ever a default.
 import { execFileSync } from 'node:child_process';
-import { writeFileSync } from 'node:fs';
-import { loadavg } from 'node:os';
+import { rmSync, writeFileSync } from 'node:fs';
+import { loadavg, tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { byMinute, quietAndBusy } from './mirror-bench-minutes.mjs';
 import { frames, inputs, nowMs, readProbe, stalls } from './mirror-bench-probe.mjs';
@@ -39,6 +41,7 @@ const { values, positionals } = parseArgs({
     soak: { type: 'string' },
     'max-size': { type: 'string' },
     probe: { type: 'string' },
+    busy: { type: 'boolean', default: false },
     // an iPhone with no fixture: flicks between its home screen's pages, there and back, and nothing opened
     home: { type: 'boolean', default: false },
   },
@@ -482,6 +485,10 @@ const touchesTo = nowMs();
 const moved = [];
 const movingFrom = nowMs();
 const guestBefore = kind === 'emulator' ? await guestFrames() : 0;
+const busyFile = join(tmpdir(), `appdyno-bench-busy-${process.pid}.png`);
+const busy = values.busy
+  ? setInterval(() => session.tell({ op: 'snapshot', file: busyFile }), 150)
+  : undefined;
 const start = Date.now();
 while (Date.now() - start < SECONDS * 1000) {
   const from = seconds.length;
@@ -496,6 +503,7 @@ while (Date.now() - start < SECONDS * 1000) {
   }
   moved.push(...seconds.slice(from));
 }
+clearInterval(busy);
 const guest =
   kind === 'emulator'
     ? ((await guestFrames()) - guestBefore) / ((Date.now() - start) / 1000)
@@ -605,6 +613,7 @@ if (values.probe) {
 }
 
 await finish('the bench ended');
+rmSync(busyFile, { force: true });
 if (values.out) writeFileSync(values.out, JSON.stringify(result, null, 2));
 const misses = result.runs.filter((r) => r.ok === false);
 const proven = misses.filter((r) => r.load <= LOAD_LIMIT);

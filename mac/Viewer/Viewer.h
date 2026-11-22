@@ -55,8 +55,8 @@ NSString *_Nullable MVStageOf(NSView *_Nullable view);
 void MVProbeStart(void);
 /// A stream's frame in from the device, by the device's capture time, which its decoded picture carries.
 void MVProbeArrived(MVStats *stats, double capturedMs, double captureLatencyMs);
-/// A frame given to the window's layer; `handedMs` is when its source gave it, before the main thread had it. A stream's
-/// layer took it at `takenMs`, on the decoder's thread, with nothing to commit; a surface's, -1, waits for the main thread.
+/// A frame given to the window's layer; `handedMs` is when its source gave it. The layer took it at `takenMs`, on the
+/// source's thread, with nothing to commit; -1: on the main thread, behind the layout of a new size or turn.
 void MVProbeShown(MVStats *stats, CVImageBufferRef _Nullable image, double handedMs, double takenMs);
 /// The frame `mark` waited for arrived.
 void MVProbeMarked(MVStats *stats);
@@ -196,10 +196,9 @@ void MVLayoutTurned(CALayer *layer, CGSize parent, int turns);
 - (void)configure:(NSDictionary *)attach;
 - (void)setPicture:(CGSize)size;
 - (void)setTurns:(int)turns;
-- (void)showSurface:(IOSurfaceRef)surface;
 /// Whether the layer took it.
 - (BOOL)showImage:(CVImageBufferRef)image;
-/// The same from any thread, for a stream's pictures, which go to their layer whatever the main thread is doing: the window
+/// The same from any thread, for a source's pictures, which go to their layer whatever the main thread is doing: the window
 /// follows each on the main thread after, by `followImage:`.
 - (BOOL)takeImage:(CVImageBufferRef)image;
 - (void)followImage:(CVImageBufferRef)image;

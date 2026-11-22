@@ -10,8 +10,29 @@ static NSView *rootOf(MVWindow *window) {
   return [window valueForKey:@"_root"];
 }
 
+@interface MVSourceSurface (Screens)
+- (void)registerScreens:(NSArray *)screens;
+@end
+
+/// A screen as CoreSimulator gives one: the queue it is told to call back on, and the calls themselves.
+@interface MVFakeScreen : NSObject
+@property(nonatomic) dispatch_queue_t queue;
+@property(nonatomic, copy) void (^frame)(void);
+@property(nonatomic, copy) void (^surfaces)(id surface, id masked);
+@end
+
+@implementation MVFakeScreen
+- (void)registerScreenCallbacksWithUUID:(NSUUID *)uuid callbackQueue:(dispatch_queue_t)queue frameCallback:(void (^)(void))frame surfacesChangedCallback:(void (^)(id, id))surfaces propertiesChangedCallback:(void (^)(id))properties {
+  self.queue = queue;
+  self.frame = frame;
+  self.surfaces = surfaces;
+}
+- (void)unregisterScreenCallbacksWithUUID:(NSUUID *)uuid {
+}
+@end
+
 /// A picture of one colour, BGRA as a hex number reads it: 0xff0000 is blue.
-static CVPixelBufferRef filled(uint32_t bgr) {
+CF_RETURNS_RETAINED static CVPixelBufferRef filled(uint32_t bgr) {
   CVPixelBufferRef image = NULL;
   CVPixelBufferCreate(NULL, 108, 240, kCVPixelFormatType_32BGRA, (__bridge CFDictionaryRef) @{(id)kCVPixelBufferIOSurfacePropertiesKey: @{}}, &image);
   CVPixelBufferLockBaseAddress(image, 0);
@@ -25,6 +46,31 @@ static CVPixelBufferRef filled(uint32_t bgr) {
     }
   CVPixelBufferUnlockBaseAddress(image, 0);
   return image;
+}
+
+/// The colour in the middle of the window's picture, as the window's own image has it, once `give` has given it a picture
+/// from another thread, as its sources do, with the main thread held all the while; nil if it never came back.
+static NSColor *_Nullable seenHeld(MVWindow *window, void (^give)(void)) {
+  NSView *screen = [window valueForKey:@"_view"];
+  NSRect part = NSInsetRect([screen convertRect:screen.bounds toView:nil], screen.bounds.size.width / 3, screen.bounds.size.height / 3);
+  NSString *file = [NSTemporaryDirectory() stringByAppendingPathComponent:[NSString stringWithFormat:@"appdyno-held-%d.png", getpid()]];
+  dispatch_semaphore_t given = dispatch_semaphore_create(0);
+  __block BOOL written = NO;
+  dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INTERACTIVE, 0), ^{
+    give();
+    usleep(150000);
+    written = MVWriteWindowPart(window.nsWindow, part, file);
+    dispatch_semaphore_signal(given);
+  });
+  BOOL returned = dispatch_semaphore_wait(given, dispatch_time(DISPATCH_TIME_NOW, 3 * NSEC_PER_SEC)) == 0;
+  NSBitmapImageRep *seen = returned && written ? [[NSBitmapImageRep alloc] initWithData:[NSData dataWithContentsOfFile:file]] : nil;
+  [NSFileManager.defaultManager removeItemAtPath:file error:nil];
+  return [[seen colorAtX:seen.pixelsWide / 2 y:seen.pixelsHigh / 2] colorUsingColorSpace:NSColorSpace.sRGBColorSpace];
+}
+
+/// Within a third of each of the channels asked for, each 0 or 1.
+static BOOL near(NSColor *_Nullable color, double r, double g, double b) {
+  return color && fabs(color.redComponent - r) < 0.3 && fabs(color.greenComponent - g) < 0.3 && fabs(color.blueComponent - b) < 0.3;
 }
 
 void MVCheckStill(void) {
@@ -56,28 +102,47 @@ void MVCheckStill(void) {
   MVPump(0.3);
   // from the decoder's thread, as a stream's pictures come, while the main thread is held: it is on the window all the same
   MVWindow *shown = [first valueForKey:@"_window"];
-  NSView *screen = [shown valueForKey:@"_view"];
-  NSRect part = NSInsetRect([screen convertRect:screen.bounds toView:nil], screen.bounds.size.width / 3, screen.bounds.size.height / 3);
-  NSString *file = [NSTemporaryDirectory() stringByAppendingPathComponent:[NSString stringWithFormat:@"appdyno-held-%d.png", getpid()]];
   CVPixelBufferRef red = filled(0x0000ff);
-  dispatch_semaphore_t given = dispatch_semaphore_create(0);
-  __block BOOL written = NO;
-  dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INTERACTIVE, 0), ^{
+  NSColor *middle = seenHeld(shown, ^{
     [first source:standing image:red];
-    usleep(150000);
-    written = MVWriteWindowPart(shown.nsWindow, part, file);
-    dispatch_semaphore_signal(given);
   });
-  BOOL returned = dispatch_semaphore_wait(given, dispatch_time(DISPATCH_TIME_NOW, 3 * NSEC_PER_SEC)) == 0;
-  NSBitmapImageRep *seen = written ? [[NSBitmapImageRep alloc] initWithData:[NSData dataWithContentsOfFile:file]] : nil;
-  NSColor *middle = [[seen colorAtX:seen.pixelsWide / 2 y:seen.pixelsHigh / 2] colorUsingColorSpace:NSColorSpace.sRGBColorSpace];
-  [NSFileManager.defaultManager removeItemAtPath:file error:nil];
-  MVCheck(@"a stream's picture reaches the window with the main thread held", returned && middle.redComponent > 0.8 && middle.greenComponent < 0.3 && middle.blueComponent < 0.3,
-          [NSString stringWithFormat:@"returned %d, written %d, %@", returned, written, middle]);
+  MVCheck(@"a stream's picture reaches the window with the main thread held", near(middle, 1, 0, 0), middle.description);
+  // an emulator's surface goes the same way, from the queue that copied it
+  CVPixelBufferRef drawn = filled(0x00ff00);
+  IOSurfaceRef surface = CVPixelBufferGetIOSurface(drawn);
+  middle = seenHeld(shown, ^{
+    [first source:standing surface:surface];
+  });
+  MVCheck(@"an emulator's surface reaches the window with the main thread held", near(middle, 0, 1, 0), middle.description);
+  // a simulator's comes by CoreSimulator's calls, on the queue its source asks for them on, and each present gives the
+  // layer the surface it draws into again: the compositor reads that as it is, so it is the layer's taking that is read
+  MVSourceSurface *simulator = [[MVSourceSurface alloc] initWithOptions:@{} sink:first];
+  [first setValue:simulator forKey:@"_source"];
+  MVFakeScreen *simulated = [MVFakeScreen new];
+  [simulator registerScreens:@[simulated]];
+  dispatch_async(simulated.queue, ^{
+    simulated.surfaces((__bridge id)surface, nil);
+  });
+  MVPump(0.3);
+  first.stats.layer = @"";
+  dispatch_semaphore_t presented = dispatch_semaphore_create(0);
+  __block NSString *took = @"";
+  dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INTERACTIVE, 0), ^{
+    dispatch_async(simulated.queue, simulated.frame);
+    usleep(150000);
+    took = first.stats.layer;
+    dispatch_semaphore_signal(presented);
+  });
+  dispatch_semaphore_wait(presented, dispatch_time(DISPATCH_TIME_NOW, 3 * NSEC_PER_SEC));
+  MVCheck(@"a simulator's present reaches its layer with the main thread held", [took isEqual:@"ok"], took);
+  [simulator stop];
+  [first setValue:standing forKey:@"_source"];
+  CVBufferRelease(drawn);
   CVBufferRelease(red);
   // one that comes as the source says its size, before the main thread has laid the window out for it, waits for that
   [first source:standing size:CGSizeMake(108, 240) codec:@"h264"];
   first.stats.layer = @"";
+  dispatch_semaphore_t given = dispatch_semaphore_create(0);
   dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INTERACTIVE, 0), ^{
     [first source:standing image:picture];
     dispatch_semaphore_signal(given);

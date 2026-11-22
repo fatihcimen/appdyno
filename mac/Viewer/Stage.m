@@ -158,9 +158,7 @@ static NSMutableDictionary<NSString *, NSDictionary *> *gStills;
   [_window standStill:still[@"attach"]];
   [_window setTurns:[still[@"turns"] intValue]];
   [_window setPicture:[still[@"size"] sizeValue]];
-  id picture = still[@"picture"];
-  if (CFGetTypeID((__bridge CFTypeRef)picture) == IOSurfaceGetTypeID()) [_window showSurface:(__bridge IOSurfaceRef)picture];
-  else [_window showImage:(__bridge CVImageBufferRef)picture];
+  [_window showImage:(__bridge CVImageBufferRef)still[@"picture"]];
   [_window setStatus:@{@"state": @"connecting", @"title": @"Connecting"}];
 }
 
@@ -343,24 +341,16 @@ static NSMutableDictionary<NSString *, NSDictionary *> *gStills;
   [self say:@{@"op": @"first", @"w": @(size.width), @"h": @(size.height), @"codec": _codec}];
 }
 
+/// A simulator's or an emulator's surface goes as a stream's picture does, wrapped with no copy: from the source's own thread
+/// to the display layer, whatever the main thread is doing.
 - (void)source:(id)from surface:(IOSurfaceRef)surface {
-  id held = (__bridge id)surface;
-  MV_PROBE(double handed = MVNowMs());
-  dispatch_async(dispatch_get_main_queue(), ^{
-    if (![self isCurrent:from]) return;
-    [self->_window showSurface:(__bridge IOSurfaceRef)held];
-    self->_last = held;
-    [self->_stats shown];
-    MV_PROBE(MVProbeShown(self->_stats, NULL, handed, -1));
-    CVPixelBufferRef image = NULL;
-    if (self->_watch && CVPixelBufferCreateWithIOSurface(NULL, (__bridge IOSurfaceRef)held, NULL, &image) == kCVReturnSuccess) {
-      [self watchImage:image];
-      CVBufferRelease(image);
-    }
-  });
+  CVPixelBufferRef image = NULL;
+  if (CVPixelBufferCreateWithIOSurface(NULL, surface, NULL, &image) != kCVReturnSuccess) return;
+  [self source:from image:image];
+  CVBufferRelease(image);
 }
 
-/// On the decoder's thread: the picture goes to its layer at once, as a video's does, so a main thread at work holds no
+/// On the source's thread: the picture goes to its layer at once, as a video's does, so a main thread at work holds no
 /// frame back, and what the window does with it follows on the main thread. One of a new size or turn waits there behind
 /// its layout.
 - (void)source:(id)from image:(CVImageBufferRef)image {

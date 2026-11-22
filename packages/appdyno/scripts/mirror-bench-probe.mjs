@@ -92,8 +92,8 @@ export function frames(lines, from, to) {
     late: glass.filter((ms) => ms > LATE_MS).length,
     /** the Mac had it, to the tick that shows it */
     toGlass: spread(glass),
-    /** of which the wait to be given to the layer, the main thread's for a surface and none for a stream's picture, which its
-     * decoder's thread gives, and the wait for a tick once it was committed */
+    /** of which the wait to be given to the layer, none where its source's thread gives it and the main thread's for one
+     * of a new size, and the wait for a tick once it was committed */
     toMain: spread(shown.map((l) => l.sh - l.h)),
     toTick: spread(shown.map((l) => l.t - l.h)),
     /** between one frame on the glass and the next, for a device: a hole is a frame a person misses */

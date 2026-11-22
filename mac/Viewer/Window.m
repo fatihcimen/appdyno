@@ -266,11 +266,6 @@ MVShow MVShowOf(BOOL focus, BOOL behind) {
   [self sayZoom];
 }
 
-- (void)showSurface:(IOSurfaceRef)surface {
-  [_layers showSurface:surface];
-  [_backdrop followSurface:surface side:_side];
-}
-
 - (BOOL)showImage:(CVImageBufferRef)image {
   [self followImage:image];
   return [self takeImage:image];

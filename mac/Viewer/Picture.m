@@ -1,4 +1,5 @@
-// The layers of a device's screen. A simulator's surface is shown as it is; a stream's images go to a display layer.
+// The layers of a device's screen. Its pictures, a stream's images and a simulator's or an emulator's surfaces alike, go to a
+// display layer, which takes them from any thread.
 #import "Window.h"
 
 // what replaces the layer's own enqueue and flush needs macOS 14, and these still work
@@ -13,7 +14,6 @@ void MVLayoutTurned(CALayer *layer, CGSize parent, int turns) {
 
 @implementation MVPictureLayers {
   __weak NSView *_view;
-  CALayer *_plain;
   AVSampleBufferDisplayLayer *_video;
   CALayer *_dim;
   CALayer *_cutout;
@@ -22,11 +22,8 @@ void MVLayoutTurned(CALayer *layer, CGSize parent, int turns) {
 - (instancetype)initInView:(NSView *)view {
   if ((self = [super init])) {
     _view = view;
-    _plain = [self fill:[CALayer layer]];
-    // laid out by hand: a layer turned on its side has no place in its parent's resizing
-    _plain.autoresizingMask = kCALayerNotSizable;
-    _plain.contentsGravity = kCAGravityResizeAspect;
     _video = (AVSampleBufferDisplayLayer *)[self fill:[AVSampleBufferDisplayLayer layer]];
+    // laid out by hand: a layer turned on its side has no place in its parent's resizing
     _video.autoresizingMask = kCALayerNotSizable;
     _video.videoGravity = AVLayerVideoGravityResizeAspect;
     _cutout = [self fill:[CALayer layer]];
@@ -45,15 +42,6 @@ void MVLayoutTurned(CALayer *layer, CGSize parent, int turns) {
   layer.autoresizingMask = kCALayerWidthSizable | kCALayerHeightSizable;
   [_view.layer addSublayer:layer];
   return layer;
-}
-
-- (void)showSurface:(IOSurfaceRef)surface {
-  [CATransaction begin];
-  [CATransaction setDisableActions:YES];
-  // the same surface again shows nothing new unless the layer is told it changed
-  _plain.contents = nil;
-  _plain.contents = (__bridge id)surface;
-  [CATransaction commit];
 }
 
 // from any thread: a display layer takes its pictures as a video's, with no transaction of the main thread's
@@ -82,7 +70,6 @@ void MVLayoutTurned(CALayer *layer, CGSize parent, int turns) {
 }
 
 - (void)layOut:(CGSize)screen turns:(int)turns cutout:(CGRect)cut {
-  MVLayoutTurned(_plain, screen, turns);
   MVLayoutTurned(_video, screen, turns);
   BOOL sideways = screen.width > screen.height;
   double high = sideways ? screen.width : screen.height, wide = sideways ? screen.height : screen.width;

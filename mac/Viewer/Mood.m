@@ -79,14 +79,6 @@ CF_RETURNS_RETAINED static CGImageRef moodOf(const MVPixels *p, BOOL dark) {
   return image;
 }
 
-CGImageRef MVPictureMood(IOSurfaceRef surface, BOOL dark) {
-  if (IOSurfaceGetBytesPerElement(surface) != 4 || IOSurfaceLock(surface, kIOSurfaceLockReadOnly, NULL) != kIOReturnSuccess) return NULL;
-  MVPixels pixels = {.base = IOSurfaceGetBaseAddress(surface), .row = IOSurfaceGetBytesPerRow(surface), .width = IOSurfaceGetWidth(surface), .height = IOSurfaceGetHeight(surface)};
-  CGImageRef image = moodOf(&pixels, dark);
-  IOSurfaceUnlock(surface, kIOSurfaceLockReadOnly, NULL);
-  return image;
-}
-
 /// The spacing of an 8-bit image's colours where they have a plane of their own: an iPhone's stream is 4:4:4.
 static BOOL spacingOf(OSType format, MVPixels *p) {
   switch (format) {
@@ -260,8 +252,7 @@ static MVGroundBloom bloomOf(const uint8_t *bytes, size_t row, size_t tall, size
   _picture[at] = nil;
   _at[at] = MVNowMs();
   if (!picture) return;
-  CFTypeRef held = (__bridge CFTypeRef)picture;
-  [self show:CFGetTypeID(held) == IOSurfaceGetTypeID() ? MVPictureMood((IOSurfaceRef)held, self.isDark) : MVImageMood((CVImageBufferRef)held, self.isDark) side:side];
+  [self show:MVImageMood((__bridge CVImageBufferRef)picture, self.isDark) side:side];
 }
 
 /// At most once in its time, and the last picture always: a screen that stops sends nothing more, and it is the one that stays.
@@ -276,10 +267,6 @@ static MVGroundBloom bloomOf(const uint8_t *bytes, size_t row, size_t tall, size
     self->_waiting[at] = NO;
     [self sample:at side:side];
   });
-}
-
-- (void)followSurface:(IOSurfaceRef)surface side:(NSInteger)side {
-  [self follow:(__bridge id)surface side:side];
 }
 
 - (void)followImage:(CVImageBufferRef)image side:(NSInteger)side {

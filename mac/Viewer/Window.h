@@ -127,16 +127,14 @@ BOOL MVWriteWindowPart(NSWindow *window, NSRect part, NSString *file);
 /// Every word and symbol a window shows, with where it stands from its top left: how its contrast is read off a picture.
 NSArray<NSDictionary *> *MVWindowParts(NSWindow *window);
 
-/// A few cells of a picture's own colours, for a layer to stretch into a soft mesh with no blur pass. Caller owns it.
-CGImageRef _Nullable MVPictureMood(IOSurfaceRef surface, BOOL dark) CF_RETURNS_RETAINED;
-/// The same of a decoded stream's image; NULL for a kind of image it cannot read.
+/// A few cells of a picture's own colours, a surface's or a decoded stream's, for a layer to stretch into a soft mesh with no
+/// blur pass; NULL for a kind of image it cannot read. Caller owns it.
 CGImageRef _Nullable MVImageMood(CVImageBufferRef image, BOOL dark) CF_RETURNS_RETAINED;
 /// What is behind everything in a window: the palette's ground, joined by the picture's own colours, so that glass has
 /// something to show whatever the device does.
 @interface MVBackdrop : NSObject
 - (instancetype)initInView:(NSView *)view window:(NSWindow *)window;
 /// A picture's colours, on `side` of the window: 0 or 1 of two devices, or -1 for one alone.
-- (void)followSurface:(IOSurfaceRef)surface side:(NSInteger)side;
 - (void)followImage:(CVImageBufferRef)image side:(NSInteger)side;
 /// A place's colours; 0 for a device.
 - (void)showPlace:(NSInteger)place;
@@ -291,11 +289,10 @@ NSColor *MVMarkRed(void);
 - (void)letRowsArrive;
 @end
 
-/// The layers of a device's screen: a surface's or a stream's picture, a cutout where it has none, and a dimming.
+/// The layers of a device's screen: its picture, a cutout where it has none, and a dimming.
 @interface MVPictureLayers : NSObject
 - (instancetype)initInView:(NSView *)view;
-- (void)showSurface:(IOSurfaceRef)surface;
-/// Whether the layer took it.
+/// From any thread. Whether the layer took it.
 - (BOOL)showImage:(CVImageBufferRef)image;
 - (void)setDimmed:(BOOL)dimmed;
 /// `cutout` is in a portrait screen's flipped coordinates; empty for none.
