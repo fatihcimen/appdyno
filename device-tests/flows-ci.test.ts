@@ -157,7 +157,8 @@ for (const [platform, serial] of targets)
         expect(run).toMatchObject({
           schema: 1,
           verdict: 'FAIL',
-          devices: [{ serial, virtual: true }],
+          // a simulator's id or an emulator's serial; a phone's is neither
+          devices: [{ serial, virtual: /^[0-9A-F]{8}-[0-9A-F]{4}-|^emulator-/.test(serial) }],
         });
         expect(run.devices[0]?.os).toMatch(platform === 'ios' ? /^iOS \d/ : /^Android \d/);
         const [passed, failed] = run.cases;
