@@ -168,7 +168,9 @@ for (const kind of KINDS)
       );
       expect(list.text).toMatch(new RegExp(`^ +${kind.notes.split('/').at(-1) ?? ''} 26 B$`, 'm'));
       // Android's folder of what no backup takes, where the fixture keeps a file
-      if (kind.database.startsWith('databases/')) expect(list.text).toMatch(/^no_backup\/ 7 B$/m);
+      // and where a web view the app opened keeps its own beside it
+      if (kind.database.startsWith('databases/'))
+        expect(list.text).toMatch(/^no_backup\/ .+\n(?: {2,}\S.*\n)* {2}install_id 7 B$/m);
       const dbs = ok(await call('transfer_files', { action: 'sql' }));
       expect(dbs.text).toMatch(new RegExp(`^${kind.database}: .*\\bnotes \\d+ rows?$`, 'm'));
     }, 120_000);
