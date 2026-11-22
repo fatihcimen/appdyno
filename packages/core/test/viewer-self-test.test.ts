@@ -77,6 +77,9 @@ describe.runIf(hostCan('window'))('the viewer, compiled by its first-use path', 
       'waterfall: a handshake measured within its connection stands at its end, and the wait follows the connection',
     );
     expect(named).toContain(
+      'tree: words leave the values that hold them and those above them, opened, and say how many',
+    );
+    expect(named).toContain(
       'views: a click again at the same place chooses the view behind, each in turn',
     );
     // a package dropped, as a drag gives it, on a pasteboard of the test's own

@@ -1,7 +1,42 @@
-// What a request's card in the Network pane is made of beside its text: how its time was spent, row by row.
+// What a request's card in the Network pane is made of beside its text: how its time was spent, row by row, and a JSON
+// body as a tree.
 #import <AppKit/AppKit.h>
 
 NS_ASSUME_NONNULL_BEGIN
+
+/// One value of a JSON body as it was written: its key in its object, or its place in its list; its text where it holds
+/// no other value, and the values it holds where it does, in the order they came.
+@interface MVJsonNode : NSObject
+@property(nonatomic, readonly) NSString *key;
+/// Where it holds no other value: as it was written, a string in its quotes. An object or a list: its count.
+@property(nonatomic, readonly) NSString *text;
+@property(nonatomic, readonly, nullable) NSArray<MVJsonNode *> *children;
+/// The path an agent's `read` `path`, `has=` and `set=` take to it, as `data.items[0].price`; nil where a key on the
+/// way has a character such a path cannot hold.
+@property(nonatomic, readonly, nullable) NSString *path;
+/// What a person copies of it: a string's own characters, else the value as it was sent.
+@property(nonatomic, readonly) NSString *value;
+@end
+
+/// A JSON object or list whole, every key in its order and every character as it came; nil where the text is not one,
+/// is cut, or nests deeper than a person reads.
+MVJsonNode *_Nullable MVJsonParse(NSString *text);
+
+/// A JSON body as a tree beside its text, in the well that shows the text: a switch in the well's corner, and the tree
+/// in place of the text while it is on, its rows sought by a person's words.
+@interface MVJsonTree : NSView
+/// Made the first time a JSON body shows: the switch beside what the well's corner says. `onSwitch` follows a press.
++ (instancetype)treeIn:(NSView *)well beside:(NSView *)corner onSwitch:(void (^)(void))onSwitch;
+/// The body shown, or nil where there is none of JSON: the switch then hides, and so does the tree.
+- (void)showJson:(nullable NSString *)text;
+/// A person's choice, which holds from one request to the next; and whether the tree stands in the well now.
+@property(nonatomic) BOOL on;
+@property(nonatomic, readonly) BOOL showing;
+/// The words its rows are sought by; the rows that show, each as `key: text`, a level in by two spaces; and how many match.
+@property(nonatomic, copy) NSString *words;
+@property(nonatomic, readonly) NSArray<NSString *> *rows;
+@property(nonatomic, readonly) NSString *count;
+@end
 
 /// How a request's time was spent, a row for each phase the session measured: each where it began and as long as it
 /// took, on one scale, the wait for the server in the accent. A handshake measured within its connection stands at the

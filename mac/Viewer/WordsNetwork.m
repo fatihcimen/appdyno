@@ -42,5 +42,13 @@ const MVWordRow MVWordTableNetwork[] = {
     {"Sending it again from this Mac", "Bu Mac'ten yeniden gönderiliyor"},
     {"Send %@ %@ again from this Mac?", "%1$@ %2$@ bu Mac'ten yeniden gönderilsin mi?"},
     {"Its server acts on it again as it did the first time: an order, a payment or a message may go twice.", "Sunucusu onu ilk seferki gibi yeniden işler: bir sipariş, bir ödeme ya da bir mesaj iki kez gidebilir."},
+    // a JSON body as a tree
+    {"Show as Tree", "Ağaç Olarak Göster"},
+    {"Show as Text", "Metin Olarak Göster"},
+    {"Search JSON", "JSON'da Ara"},
+    {"%@ match", "%@ eşleşme"},
+    {"The body as a tree", "Ağaç olarak gövde"},
+    {"Copy Value", "Değeri Kopyala"},
+    {"Copy Path", "Yolu Kopyala"},
 };
 const size_t MVWordCountNetwork = sizeof(MVWordTableNetwork) / sizeof(MVWordTableNetwork[0]);
