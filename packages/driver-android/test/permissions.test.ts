@@ -77,6 +77,53 @@ describe("an Android app's answers to its permissions", () => {
     expect(await permissions.get(APP)).toBe(was);
   });
 
+  it('grants by a word what its prompt gives that the app asks for, and leaves what is beyond a grant', async () => {
+    const off = () => ({ granted: false, flags: [] });
+    const [IMAGES, VIDEO, SELECTED, BACKGROUND] = [
+      'READ_MEDIA_IMAGES',
+      'READ_MEDIA_VIDEO',
+      'READ_MEDIA_VISUAL_USER_SELECTED',
+      'ACCESS_BACKGROUND_LOCATION',
+    ];
+    const { permissions, sent } = device({
+      [IMAGES]: off(),
+      [VIDEO]: off(),
+      [SELECTED]: off(),
+      [FINE]: off(),
+      [COARSE]: off(),
+      [BACKGROUND]: off(),
+    });
+    await permissions.grant(APP, true, 'photos');
+    await permissions.grant(APP, true, 'location');
+    expect(await permissions.get(APP)).toBe(
+      `${IMAGES}: granted; ${VIDEO}: granted; ${SELECTED}: never asked; ${FINE}: granted; ${COARSE}: granted; ${BACKGROUND}: never asked`,
+    );
+    // a revoke by the word takes back all its prompt gives, and a name grants what a word leaves
+    await permissions.grant(APP, true, `${P}${BACKGROUND}`);
+    await permissions.grant(APP, false, 'location');
+    expect(sent).toContain(`pm revoke ${APP} '${P}${BACKGROUND}'`);
+    expect(await permissions.get(APP)).toMatch(
+      `${FINE}: never asked; ${COARSE}: never asked; ${BACKGROUND}: never asked`,
+    );
+  });
+
+  it('refuses a word it does not know with the words and what the app asks for, and says why the device refused', async () => {
+    const { permissions } = device({ [FINE]: { granted: false, flags: [] } });
+    await expect(permissions.grant(APP, true, 'videos')).rejects.toThrow(
+      `the app asks for no videos: it asks for ${FINE}; a word is one of camera, microphone, location, contacts, notifications, photos`,
+    );
+    const refused = new AndroidPermissions((c) =>
+      Promise.resolve(
+        c.startsWith('pm ')
+          ? `Exception occurred while executing 'grant':\njava.lang.SecurityException: Package ${APP} has not requested permission x.OWN\n\tat com.android.server`
+          : '',
+      ),
+    );
+    await expect(refused.grant(APP, true, 'x.OWN')).rejects.toThrow(
+      `x.OWN: java.lang.SecurityException: Package ${APP} has not requested permission x.OWN`,
+    );
+  });
+
   it('refuses a permission the app does not ask for, with those it does', async () => {
     const { permissions } = device({ [FINE]: { granted: false, flags: [] } });
     await expect(permissions.set('reset camera', APP)).rejects.toThrow(

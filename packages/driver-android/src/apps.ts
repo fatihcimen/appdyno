@@ -22,6 +22,7 @@ import { stopIfHeld } from './crashes.js';
 import { runJobs } from './jobs.js';
 import { androidLinks } from './links.js';
 import { probed, startProbed } from './net-probe.js';
+import { AndroidPermissions } from './permissions.js';
 import {
   answerInstallPrompts,
   CONSENT_TAPPED,
@@ -90,15 +91,6 @@ const warningOf = (out: string) => {
     .filter((l) => l && !INSTALLED.test(l))
     .join(' ')
     .replace(/^Warning:?\s*/, '');
-};
-
-const PERMISSIONS: Record<string, string> = {
-  camera: 'CAMERA',
-  microphone: 'RECORD_AUDIO',
-  location: 'ACCESS_FINE_LOCATION',
-  contacts: 'READ_CONTACTS',
-  notifications: 'POST_NOTIFICATIONS',
-  photos: 'READ_MEDIA_IMAGES',
 };
 
 /** What a start prints after `am start` where the app has no process then. */
@@ -339,15 +331,7 @@ export class AndroidApps implements AppManager {
   }
 
   async permission(app: string, grant: boolean, service: string): Promise<undefined> {
-    const name = service.includes('.')
-      ? service
-      : `android.permission.${PERMISSIONS[service.toLowerCase()] ?? service.toUpperCase()}`;
-    const out = await this.sh(`pm ${grant ? 'grant' : 'revoke'} ${assertPkg(app)} ${shq(name)}`);
-    if (/Exception|Unknown|Error/.test(out))
-      throw new DeviceError(
-        'INVALID_ARGUMENT',
-        `${name}: ${must(out.trim().split('\n')[0], 'a line')}`,
-      );
+    await new AndroidPermissions(this.sh).grant(app, grant, service);
   }
 
   links(app: string) {

@@ -47,17 +47,30 @@ const answerOf = (words: string): Answer => ({
   flags: Object.values(FLAGS).filter((f) => words.split(' ').includes(f)),
 });
 
+/**
+ * What a prompt's answer gives that a grant by its word does not: background location, a person's further answer, and
+ * selected photos alone, the partial one. A grant gives either by its name.
+ */
+const BEYOND_A_GRANT = new Set(['ACCESS_BACKGROUND_LOCATION', 'READ_MEDIA_VISUAL_USER_SELECTED']);
+
 /** What a word or a name asks for, of those the app asks for. */
 function namesOf(service: string, has: Map<string, Answer>) {
-  const named = ASKED_TOGETHER[service.toLowerCase()] ?? [short(service).toUpperCase()];
+  const word = ASKED_TOGETHER[service.toLowerCase()];
+  const named = word ?? [short(service).toUpperCase()];
   const asked = named.filter((p) => has.has(p));
   if (asked.length === 0)
     throw new DeviceError(
       'INVALID_ARGUMENT',
-      `the app asks for no ${service}: it asks for ${[...has.keys()].join(', ') || 'no runtime permission'}`,
+      `the app asks for no ${service}: it asks for ${[...has.keys()].join(', ') || 'no runtime permission'}${word ? '' : `; a word is one of ${Object.keys(ASKED_TOGETHER).join(', ')}`}`,
     );
   return asked;
 }
+
+/** The first line of what `pm` said that says why, as its exception's, past the line that only says one came. */
+const why = (out: string) => {
+  const lines = out.trim().split('\n');
+  return lines.find((l) => l.includes('Exception: '))?.trim() ?? must(lines[0], 'a line');
+};
 
 /**
  * An app's answers to its runtime permissions, the person's own, which `reset` takes back to never asked: written down
@@ -68,6 +81,29 @@ export class AndroidPermissions {
 
   private async answers(app: string) {
     return answersOf(await this.sh(`dumpsys package ${assertPkg(app)}`));
+  }
+
+  /**
+   * Grants or revokes a permission by its full name, or by its word: each permission of the word's prompt that the app
+   * asks for, as a person's answer there gives them, but what is beyond a grant.
+   */
+  async grant(app: string, grant: boolean, service: string) {
+    const pkg = assertPkg(app);
+    const names = service.includes('.')
+      ? [service]
+      : namesOf(service, await this.answers(pkg))
+          .filter((n) => !grant || !BEYOND_A_GRANT.has(n))
+          .map(full);
+    if (names.length === 0)
+      throw new DeviceError(
+        'INVALID_ARGUMENT',
+        `the app asks for ${service} only as ${[...BEYOND_A_GRANT].join(' or ')}: grant it by its name`,
+      );
+    const out = await this.sh(
+      names.map((n) => `pm ${grant ? 'grant' : 'revoke'} ${pkg} ${shq(n)}`).join('; '),
+    );
+    if (/Exception|Unknown|Error/.test(out))
+      throw new DeviceError('INVALID_ARGUMENT', `${names.join(', ')}: ${why(out)}`);
   }
 
   /** Each runtime permission the app asks for, as the person answered it: `ACCESS_FINE_LOCATION: granted user-set`. */
@@ -106,8 +142,7 @@ export class AndroidPermissions {
     }
     if (commands.length === 0) return undefined;
     const out = await this.sh(commands.join('; '));
-    if (/Exception|Unknown|Error/.test(out))
-      throw new DeviceError('INVALID_ARGUMENT', must(out.trim().split('\n')[0], 'a line'));
+    if (/Exception|Unknown|Error/.test(out)) throw new DeviceError('INVALID_ARGUMENT', why(out));
     return reset
       ? `the system ends the app's process at a revoke, and the app asks for ${reset} again the next time it does`
       : undefined;
