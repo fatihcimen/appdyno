@@ -2,7 +2,8 @@
 // made whole, as a release page is no folder. `.github/workflows/release.yml` writes it before anything that cannot be
 // taken back.
 //   node packages/appdyno/scripts/release-notes.mjs <version>     the base of a link is $GITHUB_SERVER_URL/$GITHUB_REPOSITORY
-// Exits 1 where either language's changelog has no `## <version> - YYYY-MM-DD` heading, or nothing under it.
+// Exits 1 where either language's changelog has no `## <version> - YYYY-MM-DD` heading, nothing under it, or a figure
+// still to be measured, as `[[MAC:device-pane-first]]`.
 import { readFileSync, realpathSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -31,6 +32,12 @@ export function notesOf(text, version, repository) {
   return body ? `${body}\n` : undefined;
 }
 
+/**
+ * A figure written as `[[MAC:device-pane-first]]` until it is measured: none may go out in a release's notes.
+ * @param {string} text
+ */
+export const placeholderIn = (text) => /\[\[[A-Z]+:[^\]\n]+\]\]/.exec(text)?.[0];
+
 function main() {
   const version = process.argv[2];
   if (!version) {
@@ -44,7 +51,10 @@ function main() {
       console.error(
         `${file} has no section under "## ${version} - YYYY-MM-DD": date the heading the day it is released`,
       );
-    return said;
+    const left = said && placeholderIn(said);
+    if (left)
+      console.error(`${file} under ${version} holds ${left}, a figure still to be measured`);
+    return left ? undefined : said;
   });
   if (!notes || others.includes(undefined)) return 1;
   process.stdout.write(notes);

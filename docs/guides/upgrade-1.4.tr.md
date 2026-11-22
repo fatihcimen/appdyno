@@ -2,7 +2,7 @@
 
 [English](upgrade-1.4.md)
 
-1.4.0 hiçbir şeyin adını değiştirmez. 28 araç adlarını, komutlarını ve argümanlarını korur; eklediği her parametre ya da eylem verilmeyebilir. 1.3 ile kurulmuş bir düzenin karşılaşabileceği şeyler şunlardır: kapının 3 çıkış kodu, reddedilen ya da başka türlü yanıtlanan birkaç çağrı, birkaç yeni soru ve daha büyük bir katalog. Bu sayfa, karşılaşacağınız sırayla, her birini anlatır.
+1.4.0 hiçbir şeyin adını değiştirmez. 28 araç adlarını, komutlarını ve argümanlarını korur; eklediği her parametre ya da eylem verilmeyebilir. 1.3 ile kurulmuş bir düzenin karşılaşabileceği şeyler şunlardır: kapının 3 ile çıkışı, reddedilen ya da başka türlü yanıtlanan birkaç çağrı, birkaç yeni soru ve daha büyük bir katalog. Bu sayfa, karşılaşacağınız sırayla, her birini anlatır.
 
 ## Kısaca
 

@@ -394,6 +394,18 @@ it('is quoted in the docs at the count and the sizes it is measured at', async (
     ],
     ['CHANGELOG.md', said(en, /client reads (?:is )?([\d,]+) characters/g), 2, written(whole, ',')],
     ['CHANGELOG.tr.md', said(tr, /([\d.]+) karaktere? (?:okur|indi)/g), 2, written(whole, '.')],
+    [
+      'CHANGELOG.md',
+      said(en, /server's instructions are ([\d,]+) characters/g),
+      1,
+      written(INSTRUCTIONS.length, ','),
+    ],
+    [
+      'CHANGELOG.tr.md',
+      said(tr, /talimatları ([\d.]+) karakter/g),
+      1,
+      written(INSTRUCTIONS.length, '.'),
+    ],
   ];
   for (const [path, numbers, times, measured] of quoted) {
     expect(

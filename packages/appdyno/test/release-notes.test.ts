@@ -1,7 +1,8 @@
 import { spawnSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { notesOf } from '../scripts/release-notes.mjs';
+import { notesOf, placeholderIn } from '../scripts/release-notes.mjs';
 
 const root = join(import.meta.dirname, '../../..');
 const REPO = 'https://github.com/owner/name';
@@ -38,6 +39,23 @@ describe("a release's notes", () => {
     expect(
       notesOf('## 1.5.0 - 2026-12-01\n\n## 1.4.0 - 2026-11-20\n', '1.5.0', REPO),
     ).toBeUndefined();
+  });
+
+  it('hold no figure still to be measured, which Unreleased may hold until the day', () => {
+    expect(placeholderIn('took [[MAC:device-pane-first]], and [b] stays')).toBe(
+      '[[MAC:device-pane-first]]',
+    );
+    expect(placeholderIn('- A [guide](docs/guides/flows.md) and [b].')).toBeUndefined();
+    for (const file of ['CHANGELOG.md', 'CHANGELOG.tr.md']) {
+      const dated = readFileSync(join(root, file), 'utf8')
+        .split(/^## /m)
+        .filter((s) => /^\S+ - \d{4}-\d\d-\d\d\n/.test(s));
+      expect(dated.length, file).toBeGreaterThan(10);
+      expect(
+        dated.filter((s) => placeholderIn(s)).map((s) => s.split('\n')[0]),
+        file,
+      ).toEqual([]);
+    }
   });
 
   it('refuse a version whose heading is not dated, saying how it is written', () => {

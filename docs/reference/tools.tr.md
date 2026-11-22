@@ -44,7 +44,7 @@ Sonra nereye bakmalı:
 - [Önce kişiye sorulanlar](#önce-kişiye-sorulanlar), bir modelin tek başına yapamadıklarını listeler.
 - [Her platform neyi yapabilir](#her-platform-neyi-yapabilir), Android, simulator ve iPhone için tek bir tablodur.
 - [1.2'den geçiş](../guides/upgrade-1.3.tr.md), her eski aracı yenisiyle, değişen komutlar ve izinlerle birlikte eşler.
-- [1.3'ten geçiş](../guides/upgrade-1.4.tr.md), 1.3 ile kurulmuş bir düzenin 1.4'te karşılaşacaklarını söyler: kapının 3 çıkış kodu, artık reddedilenler ya da sorulanlar ve daha büyük katalog.
+- [1.3'ten geçiş](../guides/upgrade-1.4.tr.md), 1.3 ile kurulmuş bir düzenin 1.4'te karşılaşacaklarını söyler: kapının 3 ile çıkışı, artık reddedilenler ya da sorulanlar ve daha büyük katalog.
 
 ## Bir çağrı nasıl çalışır
 

@@ -25,7 +25,7 @@ Her biri sizi bir işin baştan sonuna götürür.
 | [Kanıt](guides/evidence.tr.md)                  | geride bir video, rapor, ağ kaydı ya da görsel fark bırakmak                                        |
 | [Performansı ölçmek](guides/performance.tr.md)  | bir uygulamayı ölçmek, baseline tutmak ve uygulamayı yavaşlatan bir pull request'i başarısız saymak |
 | [1.2'den 1.3'e geçiş](guides/upgrade-1.3.tr.md) | bir istemciyi, bir betiği ya da bir programı 1.3'ün araç adlarına taşımak                           |
-| [1.3'ten 1.4'e geçiş](guides/upgrade-1.4.tr.md) | bir CI adımını, bir flow'u ya da bir sunucuyu 1.4'e taşımak: kapının 3 çıkış kodu, artık sorulanlar |
+| [1.3'ten 1.4'e geçiş](guides/upgrade-1.4.tr.md) | bir CI adımını, bir flow'u ya da bir sunucuyu 1.4'e taşımak: kapının 3 ile çıkışı, artık sorulanlar |
 
 ## Başvuru
 
