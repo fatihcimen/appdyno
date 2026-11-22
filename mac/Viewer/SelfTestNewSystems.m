@@ -61,5 +61,31 @@ void MVCheckNewSystems(void) {
   MVCheck(@"systems: its bar fills as Apple's download comes, said in Apple's name", !bar.hidden && bar.doubleValue == 0.5 && [status isEqual:MVFormat(@"Downloading from Apple, %@", @[MVPercent(50)])], status);
   if (window.attachedSheet) [window endSheet:window.attachedSheet];
   MVPump(0.2);
+
+  // many: the newest stand at once, the one chosen among them, and those before come above it in the passes after, the
+  // menu as wide all along, and the first of them is the one asked for when it is chosen
+  [hub poke:@{@"ask": @"simulator"}];
+  MVPump(0.2);
+  NSMutableArray<NSDictionary *> *many = [NSMutableArray array];
+  for (int i = 0; i < 20; i++) [many addObject:@{@"id": [NSString stringWithFormat:@"r%d", i],
+                                                 @"name": [NSString stringWithFormat:@"iOS %d.0", 7 + i],
+                                                 @"models": @[type],
+                                                 @"bytes": @1e9}];
+  [hub show:@{@"choices": @{@"simulator": @{@"models": @[@{@"id": type, @"name": @"iPhone 17"}], @"systems": many, @"free": @40e9}}}];
+  sheet = window.attachedSheet.contentView;
+  system = (NSPopUpButton *)named(sheet, @"system");
+  NSInteger atOnce = system.numberOfItems;
+  double wide = NSWidth(system.frame);
+  MVPump(0.3);
+  BOOL chosenStays = [system.titleOfSelectedItem isEqual:@"iOS 26.0"];
+  [system selectItemAtIndex:0];
+  [system sendAction:system.action to:system.target];
+  [said removeAllObjects];
+  [hub poke:@{@"press": @"create", @"name": @""}];
+  asked = [said filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"op == 'hub' AND action == 'new'"]].lastObject;
+  MVCheck(@"systems: of many, the newest stand at once and the rest come above them, the menu as wide, the first asked for as chosen", atOnce == 8 && system.numberOfItems == 20 && chosenStays && NSWidth(system.frame) == wide && [asked[@"system"] isEqual:@"r0"],
+          [NSString stringWithFormat:@"%ld at once, %ld after, chosen stays %d, %.0f then %.0f wide, asked %@", (long)atOnce, (long)system.numberOfItems, chosenStays, wide, NSWidth(system.frame), asked[@"system"]]);
+  if (window.attachedSheet) [window endSheet:window.attachedSheet];
+  MVPump(0.2);
   MVTapEmits(nil);
 }

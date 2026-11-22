@@ -3,6 +3,54 @@
 #import "Window.h"
 #import "Words.h"
 
+/// The newest systems a menu lists at once, and those before them it adds a pass: AppKit lays a pop-up out by each of its
+/// items, and forty at once held the pass that filled the sheet past a hitch.
+static const NSUInteger kSystemsAtOnce = 8, kSystemsAPass = 8;
+
+static NSString *systemTitle(NSDictionary *row);
+
+/// A pop-up as wide as the widest of the titles it will hold, measured as text, so that it keeps its width as they come.
+@interface MVTitlesPopUp : NSPopUpButton
+@property(nonatomic, copy) NSArray<NSString *> *titles;
+@end
+
+@implementation MVTitlesPopUp {
+  NSSize _size;
+}
+
+- (void)setTitles:(NSArray<NSString *> *)titles {
+  _titles = [titles copy];
+  [self invalidateIntrinsicContentSize];
+}
+
+- (void)invalidateIntrinsicContentSize {
+  _size = NSZeroSize;
+  [super invalidateIntrinsicContentSize];
+}
+
+- (NSSize)intrinsicContentSize {
+  if (_size.width > 0) return _size;
+  // what a pop-up of one title has around it, measured once on one of its own
+  static NSSize chrome;
+  static CGFloat sample;
+  NSDictionary *font = @{NSFontAttributeName: self.font ?: [NSFont systemFontOfSize:NSFont.systemFontSize]};
+  if (chrome.height <= 0) {
+    // a title only measured, never shown
+    NSString *title = @"Android 16";
+    NSPopUpButton *one = [NSPopUpButton new];
+    [one addItemWithTitle:title];
+    sample = ceil([title sizeWithAttributes:font].width);
+    chrome = one.intrinsicContentSize;
+  }
+  CGFloat widest = 0;
+  for (NSString *title in _titles ?: [self.itemArray valueForKey:@"title"]) widest = MAX(widest, ceil([title sizeWithAttributes:font].width));
+  // a point to spare, as a title measured a hair short is cut
+  _size = NSMakeSize(chrome.width - sample + widest + 1, chrome.height);
+  return _size;
+}
+
+@end
+
 @implementation MVNewDevice {
   NSPanel *_sheet;
   NSStackView *_stack;
@@ -13,6 +61,11 @@
   NSArray<NSDictionary *> *_models, *_systems;
   NSString *_kind;
   BOOL _refused, _making;
+  /// The sheet is fitted to its rows once, as what can be made is heard, and not for each part of it.
+  BOOL _fitLater;
+  /// Where the system menu's first item stands in the systems heard, as those before the newest come a few a pass; and
+  /// which hearing they come for, as one heard later stops them.
+  NSUInteger _systemsFrom, _filling;
   __weak NSWindow *_owner;
 }
 
@@ -21,10 +74,11 @@
 static void fill(NSPopUpButton *button, NSArray<NSDictionary *> *rows, NSString * (^title)(NSDictionary *)) {
   [button removeAllItems];
   for (NSDictionary *row in rows) [button.menu addItemWithTitle:title(row) action:nil keyEquivalent:@""];
+  [button invalidateIntrinsicContentSize];
 }
 
 static NSPopUpButton *popUp(NSString *name) {
-  NSPopUpButton *button = [NSPopUpButton new];
+  NSPopUpButton *button = [MVTitlesPopUp new];
   button.identifier = name;
   return button;
 }
@@ -150,15 +204,34 @@ NSString *MVSystemName(NSDictionary *row) {
 
 /// As tall as its rows, once a line hidden has left: room left over stood under the buttons.
 - (void)fit {
+  if (_fitLater) return;
   [_stack layoutSubtreeIfNeeded];
   [_sheet setContentSize:_stack.fittingSize];
 }
 
 /// What the system chosen downloads before one is made of it, if anything.
 - (nullable NSDictionary *)fetchChosen {
-  NSInteger at = _os.indexOfSelectedItem;
-  NSDictionary *fetch = at >= 0 && (NSUInteger)at < _systems.count ? _systems[(NSUInteger)at][@"fetch"] : nil;
+  NSDictionary *fetch = [self systemOfMenu][@"fetch"];
   return [fetch isKindOfClass:NSDictionary.class] ? fetch : nil;
+}
+
+/// The system the menu has chosen, as its items stand from `_systemsFrom` on.
+- (nullable NSDictionary *)systemOfMenu {
+  NSInteger at = _os.indexOfSelectedItem;
+  NSUInteger row = (NSUInteger)at + _systemsFrom;
+  return at >= 0 && row < _systems.count ? _systems[row] : nil;
+}
+
+/// Those before the newest, a few a pass above them, while the systems are the ones heard last.
+- (void)addEarlierSystems:(NSUInteger)filling {
+  if (!_systemsFrom) return;
+  dispatch_async(dispatch_get_main_queue(), ^{
+    if (filling != self->_filling) return;
+    NSUInteger from = self->_systemsFrom > kSystemsAPass ? self->_systemsFrom - kSystemsAPass : 0;
+    for (NSUInteger at = self->_systemsFrom; at > from; at--) [self->_os.menu insertItemWithTitle:systemTitle(self->_systems[at - 1]) action:nil keyEquivalent:@"" atIndex:0];
+    self->_systemsFrom = from;
+    [self addEarlierSystems:filling];
+  });
 }
 
 /// A system to download says how large and from whom; Google's, that the press accepts its terms, which its button says.
@@ -223,18 +296,28 @@ static NSString *problemWords(NSDictionary *problem) {
   _refused = refused.length > 0;
   _why.stringValue = MVSentence(refused);
   _why.hidden = !_refused;
+  // each part says what it is, and the sheet takes their size once: each fit laid the sheet out and sized it again
+  _fitLater = YES;
   _models = [mine[@"models"] isKindOfClass:NSArray.class] ? mine[@"models"] : @[];
   _systems = [mine[@"systems"] isKindOfClass:NSArray.class] ? mine[@"systems"] : @[];
-  fill(_os, _systems, ^(NSDictionary *row) {
+  // the newest stand at once, chosen, and those before them come above, a few a pass, the menu as wide as all of them
+  _systemsFrom = _systems.count > kSystemsAtOnce ? _systems.count - kSystemsAtOnce : 0;
+  fill(_os, [_systems subarrayWithRange:NSMakeRange(_systemsFrom, _systems.count - _systemsFrom)], ^(NSDictionary *row) {
     return systemTitle(row);
   });
+  NSMutableArray<NSString *> *titles = [NSMutableArray array];
+  for (NSDictionary *row in _systems) [titles addObject:systemTitle(row)];
+  ((MVTitlesPopUp *)_os).titles = titles;
   _here.stringValue = hereWords(mine, _systems);
   _here.hidden = !_here.stringValue.length;
   // the newest comes last, and is the one a newest model runs on
-  if (_systems.count) [_os selectItemAtIndex:(NSInteger)_systems.count - 1];
+  if (_systems.count) [_os selectItemAtIndex:_os.numberOfItems - 1];
   [self systemChosen:nil];
   NSDictionary *problem = [mine[@"problem"] isKindOfClass:NSDictionary.class] ? mine[@"problem"] : nil;
   [self say:problem ? problemWords(problem) : @"" waiting:NO];
+  _fitLater = NO;
+  [self fit];
+  [self addEarlierSystems:++_filling];
 }
 
 /// The models the system chosen runs, as most pairs of a model and a system fail: the one chosen stays where it can.
@@ -247,8 +330,7 @@ static NSString *problemWords(NSDictionary *problem) {
 }
 
 - (void)systemChosen:(id)sender {
-  NSInteger at = _os.indexOfSelectedItem;
-  NSArray<NSDictionary *> *models = [self modelsFor:at >= 0 ? _systems[(NSUInteger)at] : nil];
+  NSArray<NSDictionary *> *models = [self modelsFor:[self systemOfMenu]];
   NSString *was = _model.indexOfSelectedItem >= 0 ? _model.selectedItem.representedObject : nil;
   fill(_model, models, ^(NSDictionary *row) {
     return (NSString *)row[@"name"];
@@ -285,7 +367,7 @@ static NSString *problemWords(NSDictionary *problem) {
 /// The sheet stays until the hub says it made one, or why not.
 - (void)create:(id)sender {
   if (_model.indexOfSelectedItem < 0 || _os.indexOfSelectedItem < 0 || !_create.enabled) return;
-  NSMutableDictionary *ask = [@{@"op": @"hub", @"action": @"new", @"kind": _kind, @"name": _name.stringValue, @"model": _model.selectedItem.representedObject ?: @"", @"system": _systems[(NSUInteger)_os.indexOfSelectedItem][@"id"]} mutableCopy];
+  NSMutableDictionary *ask = [@{@"op": @"hub", @"action": @"new", @"kind": _kind, @"name": _name.stringValue, @"model": _model.selectedItem.representedObject ?: @"", @"system": [self systemOfMenu][@"id"] ?: @""} mutableCopy];
   // the person read what it downloads and whose terms, and pressed the button that says so
   if ([self fetchChosen]) ask[@"fetch"] = @YES;
   MVEmit(ask);
