@@ -61,7 +61,9 @@ export type PaneControl =
       url?: string;
       headers?: string;
       body?: string;
-    };
+    }
+  /** A HAR file a person picked, opened in the Network pane to read; with no file, the one open closed. */
+  | { name: 'networkHar'; file?: string };
 
 /** What the Network pane is told beside a capture's requests. */
 export type NetworkToldMore = {
@@ -74,4 +76,6 @@ export type NetworkToldMore = {
   /** A held request in its parts, as `networkHeld` asked for it; and one to send again, as `networkRepeatForm` did. */
   held?: unknown;
   repeat?: unknown;
+  /** The HAR file the list holds, by its name, in place of a capture's requests. */
+  har?: string;
 };

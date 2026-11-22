@@ -185,7 +185,13 @@ NSString *MVDecimal(double value) {
 }
 
 NSString *MVFolded(NSString *text) {
-  NSString *plain = [text stringByFoldingWithOptions:NSCaseInsensitiveSearch | NSDiacriticInsensitiveSearch locale:[NSLocale localeWithLocaleIdentifier:@"en_US"]];
+  // made once: a list narrowed as a person types folds every row's words at each key
+  static NSLocale *english;
+  static dispatch_once_t once;
+  dispatch_once(&once, ^{
+    english = [NSLocale localeWithLocaleIdentifier:@"en_US"];
+  });
+  NSString *plain = [text stringByFoldingWithOptions:NSCaseInsensitiveSearch | NSDiacriticInsensitiveSearch locale:english];
   return [plain stringByReplacingOccurrencesOfString:@"ı" withString:@"i"];
 }
 

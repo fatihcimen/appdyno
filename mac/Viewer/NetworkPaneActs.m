@@ -15,8 +15,9 @@ static NSString *const kBodiesKept = @"networkBodies";
   [_menu popUpMenuPositioningItem:nil atLocation:NSMakePoint(0, NSHeight(_more.bounds) + 4) inView:_more];
 }
 
+/// Not while a HAR holds the list: nothing acts on the capture from the file's requests.
 - (BOOL)probing {
-  return [_capturing isEqual:@"probe"] || (_capturing && _own);
+  return !_har && ([_capturing isEqual:@"probe"] || (_capturing && _own));
 }
 
 - (nullable NSDictionary *)entryOf:(nullable NSString *)key {
@@ -51,7 +52,7 @@ static NSString *const kBodiesKept = @"networkBodies";
   BOOL on = [name isEqual:@"networkReal"] ? _real : [name isEqual:@"networkByTime"] ? _byTime
                                                                                     : [name isEqual:@"networkByHost"] && !_byTime;
   item.state = on ? NSControlStateValueOn : NSControlStateValueOff;
-  return self.probing || [name hasPrefix:@"networkBy"];
+  return self.probing || [name hasPrefix:@"networkBy"] || [name isEqual:@"networkHarOpen"];
 }
 
 - (void)menuChosen:(NSMenuItem *)item {
@@ -72,6 +73,7 @@ static NSString *const kBodiesKept = @"networkBodies";
 /// a person may not mean to lose.
 - (void)go:(id)sender {
   if (_answer.waiting) return;
+  if (_har) return [self closeHar];
   if (_capturing) return [self askStop];
   NSInteger chosen = _way.indexOfSelectedItem;
   if (chosen < 0 || chosen >= (NSInteger)_ways.count) return;

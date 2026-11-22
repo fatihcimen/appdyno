@@ -126,16 +126,29 @@ export function networkTools(
   /** A rule made of a request's answer, with its parts for a window's fields. */
   const told = (rule: string) => tell({ rule, fields: ruleFields(rule) });
 
+  /** One request whole, as the op's lines have it, with what its source adds: cleaned, unless the person asked otherwise. */
+  const showWhole = (
+    id: number,
+    { entry, detail }: Whole,
+    real: boolean,
+    more: Record<string, unknown> = {},
+  ) => {
+    const show = as(real);
+    const shown = { ...entry, ...(entry.url && { url: show(entry.url) }) };
+    tell({
+      detail: {
+        id,
+        lines: detailLines(shown, detail, show),
+        ...parts(shown, detail, show),
+        ...more,
+      },
+    });
+  };
+
   return {
-    /** One request whole, as the op's lines have it: cleaned, unless the person asked for what was sent. */
-    detail: (id: number, real = false) =>
-      withRequest(id, ({ entry, detail }) => {
-        const show = as(real);
-        const shown = { ...entry, ...(entry.url && { url: show(entry.url) }) };
-        tell({
-          detail: { id, lines: detailLines(shown, detail, show), ...parts(shown, detail, show) },
-        });
-      }),
+    detail: (id: number, real = false) => withRequest(id, (w) => showWhole(id, w, real)),
+    /** A request read elsewhere than the capture, a HAR file's, shown as one of the capture's is. */
+    showWhole,
 
     /** The request as a command that makes it again. */
     curl: (id: number, real = false) =>

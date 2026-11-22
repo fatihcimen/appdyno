@@ -8,6 +8,7 @@ import type {
 } from '@appdyno/core';
 import { captures, ruleId, takesRules, type Policy } from '@appdyno/ops';
 import { paneCapture } from './window-network-capture.js';
+import { paneHar } from './window-network-har.js';
 import { heldBy, RULE_MOVED, ruleControls, type Named } from './window-network-rules.js';
 import { heldControls } from './window-network-hold.js';
 import { repeatControls } from './window-network-repeat.js';
@@ -58,13 +59,18 @@ export function windowNetwork(
       : o.inOrder(() => read(args));
 
   const held = heldBy(serial, op, o.named);
-  const capture = paneCapture(device, held, tell, answer, op, {
+  const tools = networkTools(device, policy, tell, answer, op);
+  // a HAR a person opened holds the list while it is open: the capture goes on, and is told again once it closes
+  const har = paneHar(policy, tell, answer, tools);
+  const live = (m: ViewerTold<'network'>) => {
+    if (!har.isOpen()) tell(m);
+  };
+  const capture = paneCapture(device, held, live, answer, op, {
     wanted: () => wanted,
     recording: () => o.recording(),
     measuring: () => o.measuring(),
     ...(o.named && { named: o.named }),
   });
-  const tools = networkTools(device, policy, tell, answer, op);
   const stamp = () => new Date().toISOString().slice(0, 19).replace(/[T:]/g, '-');
 
   /** Whether the capture holds the rule of that id now. */
@@ -103,12 +109,23 @@ export function windowNetwork(
     },
     networkRead: capture.read,
     networkFind: ({ words, failed }: ViewerControl<'networkFind'>) => capture.find(words, failed),
-    networkDetail: (m: ViewerControl<'networkDetail'>) => tools.detail(m.id, m.real),
+    networkDetail: (m: ViewerControl<'networkDetail'>) =>
+      har.isOpen() ? har.detail(m.id, m.real) : tools.detail(m.id, m.real),
     networkMessages: (m: ViewerControl<'networkMessages'>) => tools.messages(m.id, m.words),
     networkCurl: (m: ViewerControl<'networkCurl'>) => tools.curl(m.id, m.real),
     networkMockFrom: (m: ViewerControl<'networkMockFrom'>) => tools.mockFrom(m.id),
     networkSave: () => tools.save(stamp()),
     networkClear: capture.clear,
+    networkHar: async ({ file }: ViewerControl<'networkHar'>) => {
+      if (file === undefined) {
+        har.close();
+        await capture.look();
+        return;
+      }
+      // a file refused leaves the capture's list as it was, read as often
+      await har.show(file);
+      if (har.isOpen()) capture.quiet();
+    },
     ...ruleControls(serial, change, moved),
     ...heldControls(device, policy, tell, answer, op, { refresh: capture.read, rule: change }),
     ...repeatControls(
@@ -136,7 +153,7 @@ export function windowNetwork(
       }
       if (m.op !== 'paneWatch' || m.pane !== 'network') return false;
       wanted = m.on;
-      if (wanted)
+      if (wanted && !har.isOpen())
         void capture
           .look()
           .catch((e: unknown) => answer({ ok: false, text: (e as Error).message }));
@@ -148,6 +165,7 @@ export function windowNetwork(
     async end() {
       wanted = false;
       capture.quiet();
+      har.close();
       if (capture.ours() && captures.read(serial))
         await op({ action: 'stop' }).catch(() => undefined);
     },

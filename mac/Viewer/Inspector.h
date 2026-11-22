@@ -311,6 +311,9 @@ NSSearchField *MVNetworkMessagesFind(id target, SEL action);
 @property(nonatomic) BOOL live, real, full;
 /// Why it has no headers and bodies to show, where the pane knows: the capture ended, or was started without them.
 @property(nonatomic, copy, nullable) NSString *why;
+/// Why what acts on it is off, where not that the capture ended; and the request forgotten, as another source's come.
+@property(nonatomic, copy, nullable) NSString *offWhy;
+- (void)forget;
 /// A button of its head was pressed, by its name: `networkCurl`, `networkMockFrom`, `networkFull`.
 @property(nonatomic, copy, nullable) void (^onAct)(NSString *name);
 /// A request a rule holds: its parts as the parent gives them, to edit; and what it is let go with, or failed by.

@@ -1,6 +1,7 @@
 // One request of the Network pane whole, from the parts the parent gives: what the list says of it, what the session
 // measured, and its headers and bodies where the capture kept them. The names of the parts are the window's own, in the
 // Mac's language; what the app and the server sent stands as it was sent.
+#import "NetworkCard.h"
 #import "Place.h"
 #import "Window.h"
 #import "Words.h"
@@ -31,14 +32,19 @@ NSArray<NSArray *> *MVNetworkPhases(NSDictionary *timings) {
   return phases;
 }
 
-/// What the session says of its connection, beside the phases.
+/// What the session says of its connection, beside the phases: a HAR file says nothing of whether it was made anew.
 NSString *MVNetworkConnection(NSDictionary *timings) {
   NSMutableArray<NSString *> *parts = [NSMutableArray array];
   if ([timings[@"proto"] isKindOfClass:NSString.class]) [parts addObject:timings[@"proto"]];
-  [parts addObject:MVWord([timings[@"reused"] boolValue] ? @"Connection reused" : @"New connection")];
+  if (timings[@"reused"]) [parts addObject:MVWord([timings[@"reused"] boolValue] ? @"Connection reused" : @"New connection")];
   if ([timings[@"wire"] doubleValue] > 0) [parts addObject:MVFormat(@"%@ on the wire", @[MVNetworkSize([timings[@"wire"] doubleValue])])];
   if ([timings[@"ip"] isKindOfClass:NSString.class]) [parts addObject:timings[@"ip"]];
   return [parts componentsJoinedByString:@" · "];
+}
+
+/// Where the phases were measured: on the probe's own connection, or as a HAR file has them.
+NSString *MVNetworkMeasured(NSDictionary *timings) {
+  return MVWord([timings[@"har"] boolValue] ? @"As the HAR file has them" : @"Measured on the probe's own connection, not the app's");
 }
 
 /// Why a request has no headers and bodies to show, where it has none.
@@ -74,7 +80,7 @@ NSString *MVNetworkDetailText(NSDictionary *detail) {
     for (NSArray *phase in MVNetworkPhases(t)) [phases addObject:[NSString stringWithFormat:@"%@ %@", phase[0], MVNetworkTook([phase[1] doubleValue])]];
     if (phases.count) [lines addObject:[phases componentsJoinedByString:@" · "]];
     [lines addObject:MVNetworkConnection(t)];
-    [lines addObject:MVWord(@"Measured on the probe's own connection, not the app's")];
+    [lines addObject:MVNetworkMeasured(t)];
   }
   NSString *none = MVNetworkNotKept(detail);
   if (none) {

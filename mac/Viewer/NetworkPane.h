@@ -62,6 +62,8 @@ NS_ASSUME_NONNULL_BEGIN
   /// What was last asked of the op for a person's words, and the wait after their last key.
   NSString *_soughtKey;
   NSTimer *_seeking;
+  /// The HAR file the list holds in place of the capture's requests, by its name; nil while it holds the capture's.
+  NSString *_har;
 }
 /// The request chosen's card, made as the first is chosen.
 - (MVNetworkDetailView *)detailView;
@@ -85,6 +87,7 @@ BOOL MVNetworkLists(NSString *_Nullable via);
 
 /// What the parent tells it, the list it makes of that, and the request chosen.
 @interface MVNetworkPane (Shows)
+- (void)showTold;
 - (void)listRows;
 - (void)sifted;
 - (void)showDetail:(nullable NSString *)key;
@@ -125,6 +128,16 @@ BOOL MVNetworkLists(NSString *_Nullable via);
 - (void)seek;
 - (void)join;
 - (nullable NSString *)cutSays:(NSUInteger)shown narrowed:(BOOL)narrowed;
+@end
+
+/// A HAR file a person picks, read in the list and the card as a capture's requests are, and nothing more of it: it
+/// takes no rule, sends nothing again and makes nothing. Closed, the list is the capture's again.
+@interface MVNetworkPane (Har)
+- (void)pickHar;
+- (void)openHar:(NSString *)file;
+- (void)closeHar;
+- (void)showHar:(nullable NSString *)har;
+- (void)showHarList:(NSDictionary *)m;
 @end
 
 /// What the pane says and offers, from what it was last told; and the time gone, kept only while it is looked at.

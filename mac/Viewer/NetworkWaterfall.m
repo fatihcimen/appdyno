@@ -55,7 +55,7 @@ static NSString *took(double ms) {
   }
   _rows = rows;
   _whole = at;
-  self.toolTip = timings ? [NSString stringWithFormat:@"%@\n%@", MVNetworkConnection(timings), MVWord(@"Measured on the probe's own connection, not the app's")] : nil;
+  self.toolTip = timings ? [NSString stringWithFormat:@"%@\n%@", MVNetworkConnection(timings), MVNetworkMeasured(timings)] : nil;
   [self invalidateIntrinsicContentSize];
   self.needsDisplay = YES;
 }

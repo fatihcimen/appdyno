@@ -1,14 +1,36 @@
 import { createReadStream } from 'node:fs';
-import { must, type NetworkDetail, type NetworkEntry } from '@appdyno/core';
+import {
+  BODY_CAP,
+  isImage,
+  isText,
+  must,
+  type NetworkDetail,
+  type NetworkEntry,
+} from '@appdyno/core';
 import { harMessages } from './network-messages.js';
 import { ToolError } from './tool.js';
 
+type HarHeader = { name?: string; value?: string };
 type HarEntry = {
   _id?: unknown;
   startedDateTime?: string;
   time?: number;
-  request?: { method?: string; url?: string };
-  response?: { status?: number; bodySize?: number; content?: { size?: number; text?: string } };
+  serverIPAddress?: string;
+  request?: {
+    method?: string;
+    url?: string;
+    httpVersion?: string;
+    headers?: HarHeader[];
+    bodySize?: number;
+    postData?: { mimeType?: string; text?: string };
+  };
+  response?: {
+    status?: number;
+    bodySize?: number;
+    headers?: HarHeader[];
+    content?: { size?: number; mimeType?: string; text?: string; encoding?: string };
+  };
+  timings?: { dns?: number; connect?: number; ssl?: number; wait?: number; receive?: number };
 };
 
 const toEntry = (e: HarEntry): NetworkEntry => ({
@@ -30,11 +52,10 @@ const QUOTE = 0x22;
 const BACKSLASH = 0x5c;
 
 /**
- * The requests of a HAR file (what a debugging proxy exports) from `since` on, one at a time:
- * a proxy's session reaches hundreds of megabytes, past what a string may hold.
+ * Each request of a HAR file once, in its order, parsed one at a time: a proxy's session reaches hundreds of megabytes,
+ * past what a string may hold. `take` answering true ends the walk there.
  */
-export async function harEntries(file: string, since?: number): Promise<NetworkEntry[]> {
-  const out: NetworkEntry[] = [];
+async function eachEntry(file: string, take: (e: HarEntry) => boolean): Promise<void> {
   let found = false;
   let depth = 0;
   let inString = false;
@@ -42,13 +63,12 @@ export async function harEntries(file: string, since?: number): Promise<NetworkE
   let parts: Buffer[] = [];
   let size = 0;
   const finish = () => {
-    if (size > MAX_ENTRY_BYTES) return;
+    if (size > MAX_ENTRY_BYTES) return false;
     const e = JSON.parse(Buffer.concat(parts).toString('utf8')) as HarEntry;
-    // Proxyman's whole-session export lists a request once per group it falls in
-    if (e._id !== undefined && seen.has(e._id)) return;
+    // a proxy's whole-session export lists a request once per group it falls in
+    if (e._id !== undefined && seen.has(e._id)) return false;
     if (e._id !== undefined) seen.add(e._id);
-    const at = e.startedDateTime ? Date.parse(e.startedDateTime) : undefined;
-    if (since === undefined || at === undefined || at >= since) out.push(toEntry(e));
+    return take(e);
   };
   const seen = new Set<unknown>();
   let tail = Buffer.alloc(0);
@@ -79,11 +99,12 @@ export async function harEntries(file: string, since?: number): Promise<NetworkE
           if (--depth === 0) {
             parts.push(b.subarray(from, i + 1));
             size += i + 1 - from;
-            finish();
+            const done = finish();
             parts = [];
             size = 0;
             from = -1;
-          } else if (depth < 0) return out; // the end of `log`
+            if (done) return;
+          } else if (depth < 0) return; // the end of `log`
         }
       }
       if (depth > 0 && from >= 0 && (size += b.length - from) <= MAX_ENTRY_BYTES)
@@ -93,7 +114,92 @@ export async function harEntries(file: string, since?: number): Promise<NetworkE
     throw new ToolError(`not a HAR file: ${(e as Error).message}`, 'INVALID_ARGUMENT');
   }
   if (!found) throw new ToolError(`not a HAR file: it has no entries`, 'INVALID_ARGUMENT');
+}
+
+/** The requests of a HAR file (what a debugging proxy exports) from `since` on. */
+export async function harEntries(file: string, since?: number): Promise<NetworkEntry[]> {
+  const out: NetworkEntry[] = [];
+  await eachEntry(file, (e) => {
+    const at = e.startedDateTime ? Date.parse(e.startedDateTime) : undefined;
+    if (since === undefined || at === undefined || at >= since) out.push(toEntry(e));
+    return false;
+  });
   return out;
+}
+
+/** Headers as a capture keeps them, by name: one a file gives twice, with both values. */
+const headersOf = (list: HarHeader[] | undefined) => {
+  const out: Record<string, string> = {};
+  for (const { name, value = '' } of list ?? []) {
+    const was = name === undefined ? undefined : out[name];
+    if (name) out[name] = was === undefined ? value : `${was}, ${value}`;
+  }
+  return out;
+};
+
+/** A body of a HAR as a capture keeps one: its text to 64 kB, a picture whole within that, else nothing but its size. */
+function bodyOf(text: string | undefined, encoding: string | undefined, type: string | undefined) {
+  if (!text) return {};
+  const bytes = encoding === 'base64' ? Buffer.from(text, 'base64') : Buffer.from(text);
+  if (isImage(type))
+    return encoding === 'base64' && bytes.length <= BODY_CAP ? { image: text } : {};
+  if (encoding === 'base64' && !isText(type)) return {};
+  return { text: new TextDecoder().decode(bytes.subarray(0, BODY_CAP)).replace(/�+$/, '') };
+}
+
+/** One request of a HAR whole, as a capture's detail holds one. */
+function detailOf(e: HarEntry): NetworkDetail {
+  const content = e.response?.content;
+  const sent = bodyOf(e.request?.postData?.text, undefined, e.request?.postData?.mimeType);
+  const got = bodyOf(content?.text, content?.encoding, content?.mimeType);
+  const sentSize = e.request?.bodySize ?? -1;
+  const gotSize = content?.size ?? -1;
+  return {
+    requestHeaders: headersOf(e.request?.headers),
+    responseHeaders: headersOf(e.response?.headers),
+    ...(sent.text !== undefined && { requestBody: sent.text }),
+    ...(sent.image && { requestImage: sent.image }),
+    ...(sentSize >= 0 && { requestBodySize: sentSize }),
+    ...(got.text !== undefined && { responseBody: got.text }),
+    ...(got.image && { responseImage: got.image }),
+    ...(gotSize >= 0 && { responseBodySize: gotSize }),
+  };
+}
+
+/** A HAR's phases as a window draws a capture's, -1 where the file has none; `har`: the file's, not measured here. */
+function timingsOf(e: HarEntry) {
+  const t = e.timings;
+  if (!t) return undefined;
+  const ms = (n: number | undefined) => (n !== undefined && n >= 0 ? n : -1);
+  return {
+    dns: ms(t.dns),
+    connect: ms(t.connect),
+    tls: ms(t.ssl),
+    wait: ms(t.wait),
+    receive: ms(t.receive),
+    cache: false,
+    har: true,
+    // appdyno's own HAR says `unknown` where nothing was measured
+    ...(e.request?.httpVersion &&
+      e.request.httpVersion !== 'unknown' && { proto: e.request.httpVersion }),
+    ...(e.serverIPAddress && { ip: e.serverIPAddress }),
+  };
+}
+
+/**
+ * One request of a HAR file whole, by its place from 0 as `harEntries` lists them: its line, its headers and bodies as
+ * a capture keeps them, and its phases where the file has them. None where the file has no request there.
+ */
+export async function harRequest(file: string, id: number) {
+  const found: { e?: HarEntry } = {};
+  let at = 0;
+  await eachEntry(file, (e) => {
+    if (at++ !== id) return false;
+    found.e = e;
+    return true;
+  });
+  const { e } = found;
+  return e && { entry: { ...toEntry(e), id }, detail: detailOf(e), timings: timingsOf(e) };
 }
 
 /**

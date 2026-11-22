@@ -7,6 +7,20 @@ static const double kDetailHeight = 236, kListLeast = 96, kDetailLeast = 150;
 
 @implementation MVNetworkPane (Shows)
 
+/// The requests told, and those found past them, as the list's rows. A probe's are read again every few seconds: the
+/// one a person reads stays chosen, and stays open.
+- (void)showTold {
+  [self join];
+  NSMutableArray<MVRow *> *rows = [NSMutableArray array];
+  [_entries enumerateObjectsUsingBlock:^(NSDictionary *e, NSUInteger at, __unused BOOL *stop) {
+    if ([e isKindOfClass:NSDictionary.class]) [rows addObject:MVNetworkRow(e, at)];
+  }];
+  _allRows = rows;
+  [self listRows];
+  [self layOut];
+  [self showDetail:_list.selected.key];
+}
+
 /// The rows a person's words leave: each word in a row's method and address, in its figures or in how it stands, in any
 /// case and with or without the marks on a letter; and with the scope on, only what failed. What failed is counted over
 /// the whole capture where the parent counted it.
@@ -67,6 +81,7 @@ static const double kDetailHeight = 236, kListLeast = 96, kDetailLeast = 150;
   BOOL has = _parts && [key isEqual:_wholeKey];
   NSMutableDictionary *entry = [e mutableCopy];
   entry[@"id"] = key;
+  _detailView.offWhy = _har ? MVWord(@"A HAR file opened here is read only: nothing is copied, mocked or sent again from it.") : nil;
   _detailView.live = self.probing;
   _detailView.why = !_capturing && _wasProbe ? MVWord(@"The capture has ended, and the headers and bodies it kept went with it.") : self.probing && !_keeps ? MVWord(@"Its headers and bodies were not kept. Start a capture with them kept to read them.")
                                                                                                                                                             : nil;

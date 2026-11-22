@@ -185,7 +185,7 @@ static const double kWellRound = 9, kWellInset = 10;
 - (void)setLive:(BOOL)live {
   _live = live;
   _curl.enabled = _mock.enabled = _repeat.enabled = _editRepeat.enabled = live;
-  NSString *ended = MVWord(@"The capture has ended. Its requests can still be searched; copying, mocking and saving need a capture that runs.");
+  NSString *ended = _offWhy ?: MVWord(@"The capture has ended. Its requests can still be searched; copying, mocking and saving need a capture that runs.");
   _curl.toolTip = live ? MVWord(_real ? @"Copy as cURL with Real Values" : @"Copy as cURL") : ended;
   _mock.toolTip = live ? MVWord(@"Mock This Answer") : ended;
   _repeat.toolTip = live ? MVWord(@"Repeat: send it again from this Mac") : ended;
@@ -227,6 +227,12 @@ static const double kWellRound = 9, kWellInset = 10;
   }
   _reading = reading && !_parts;
   [self fill];
+}
+
+- (void)forget {
+  _entry = _parts = _said = nil;
+  // a request opened to send again is no request of another source that has its id
+  _repeating = nil;
 }
 
 - (void)showParts:(NSDictionary *)parts {

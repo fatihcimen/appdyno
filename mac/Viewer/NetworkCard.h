@@ -51,6 +51,9 @@ MVJsonNode *_Nullable MVJsonParse(NSString *text);
 @property(nonatomic, readonly) NSArray<NSArray<NSNumber *> *> *spans;
 @end
 
+/// Where a request's phases were measured: on the probe's own connection, or as a HAR file has them.
+NSString *MVNetworkMeasured(NSDictionary *timings);
+
 /// A picture a request sent or got, in the well in place of its text: drawn whole, as large as it is or as the well.
 @interface MVBodyPicture : NSImageView
 /// Made as the first shows, in the well, clear of what its corner says.

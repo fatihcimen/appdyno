@@ -138,9 +138,9 @@ static NSString *const kBodiesKept = @"networkBodies";
 - (void)makeMenu {
   _menu = [NSMenu new];
   _menu.autoenablesItems = YES;
-  for (NSArray<NSString *> *one in @[@[@"networkSave", @"Save HAR", @"square.and.arrow.down"], @[@"networkClear", @"Clear List", @"trash"], @[@"networkReal", @"Show Real Values", @"eye"], @[@"networkByHost", @"By Host", @"server.rack"], @[@"networkByTime", @"By Time", @"clock"]]) {
-    // how the list is ordered stands apart from what is done to the capture
-    if ([one[0] isEqual:@"networkByHost"]) [_menu addItem:NSMenuItem.separatorItem];
+  for (NSArray<NSString *> *one in @[@[@"networkSave", @"Save HAR", @"square.and.arrow.down"], @[@"networkClear", @"Clear List", @"trash"], @[@"networkReal", @"Show Real Values", @"eye"], @[@"networkByHost", @"By Host", @"server.rack"], @[@"networkByTime", @"By Time", @"clock"], @[@"networkHarOpen", @"Open HAR…", @"doc"]]) {
+    // how the list is ordered stands apart from what is done to the capture, and a file read apart from both
+    if ([one[0] isEqual:@"networkByHost"] || [one[0] isEqual:@"networkHarOpen"]) [_menu addItem:NSMenuItem.separatorItem];
     NSMenuItem *item = [_menu addItemWithTitle:MVWord(one[1]) action:@selector(menuChosen:) keyEquivalent:@""];
     item.target = self;
     item.identifier = one[0];
@@ -193,6 +193,7 @@ static NSString *const kBodiesKept = @"networkBodies";
     _byTime = [name isEqual:@"networkByTime"];
     return [self sifted];
   }
+  if ([name isEqual:@"networkHarOpen"]) return [self pickHar];
   if (!self.probing) return;
   if (![name isEqual:@"networkReal"]) return [self send:name];
   self.real = !_real;
@@ -235,6 +236,9 @@ static NSString *const kBodiesKept = @"networkBodies";
     [self layOut];
     return [self showDetail:_list.selected.key];
   }
+  // a HAR's requests hold the list in place of the capture's, which the next whole state takes back
+  if ([m[@"har"] isKindOfClass:NSString.class]) return [self showHarList:m];
+  if (m[@"capturing"]) [self showHar:nil];
   NSString *capturing = [m[@"capturing"] isKindOfClass:NSString.class] ? m[@"capturing"] : nil;
   _keeps = capturing && [m[@"bodies"] boolValue];
   if ([m[@"rules"] isKindOfClass:NSArray.class] || !capturing) [_rules show:_rulesSaid = [m[@"rules"] isKindOfClass:NSArray.class] ? m[@"rules"] : @[]];
@@ -296,16 +300,7 @@ static NSString *const kBodiesKept = @"networkBodies";
                          .count;
   _total = [m[@"total"] isKindOfClass:NSNumber.class] ? [m[@"total"] unsignedIntegerValue] : ended;
   _latest = _total > ended && ended > 0 ? ended : 0;
-  [self join];
-  NSMutableArray<MVRow *> *rows = [NSMutableArray array];
-  [_entries enumerateObjectsUsingBlock:^(NSDictionary *e, NSUInteger at, __unused BOOL *stop) {
-    if ([e isKindOfClass:NSDictionary.class]) [rows addObject:MVNetworkRow(e, at)];
-  }];
-  // a probe's requests are read again every few seconds: the one a person reads stays chosen, and stays open
-  _allRows = rows;
-  [self listRows];
-  [self layOut];
-  [self showDetail:_list.selected.key];
+  [self showTold];
   [self keepTime];
 }
 
@@ -330,18 +325,19 @@ static void stand(NSView *view, NSStackView *stack, NSUInteger at, BOOL wide) {
   [_sections setCount:any || probe ? MVCount(_total) : nil at:0];
   [_sections setCount:_rulesSaid.count ? MVCount(_rulesSaid.count) : nil at:1];
   // Start stands in the card while nothing has been captured, with the way where the device has more than one; then in
-  // the capture's row, as Stop, and as Start again beside the list a capture left
+  // the capture's row, as Stop, and as Start again beside the list a capture left; as Close beside a HAR's, on any device
   stand(_go, starts ? _cardRows : _captureRow, starts ? NSUIntegerMax : 0, starts);
-  _go.title = MVWord(_capturing ? @"Stop" : @"Start");
-  _go.hidden = !_capturing && !_ways.count;
+  _go.title = MVWord(_har ? @"Close" : _capturing ? @"Stop"
+                                                  : @"Start");
+  _go.hidden = !_capturing && !_ways.count && !_har;
   // a pop-up or a box stands in the pane once it first shows: hidden, its first layout, SwiftUI's, held the pane's first show
-  _way.hidden = _capturing || _ways.count < 2;
+  _way.hidden = _capturing || _har || _ways.count < 2;
   if (!_way.hidden) stand(_way, starts ? _cardRows : _captureRow, starts ? 2 : NSUIntegerMax, starts);
   _bodies.hidden = _capturing || !([via isEqual:@"probe"] || [via isEqual:@"dart"]);
   if (!_bodies.hidden) stand(_bodies, _cardRows, [_cardRows.arrangedSubviews indexOfObject:_go], YES);
   _captureRow.hidden = starts;
-  _again.hidden = !_capturing || probe;
-  _dot.hidden = !_capturing;
+  _again.hidden = !_capturing || probe || _har;
+  _dot.hidden = !_capturing || _har;
   _throttle.hidden = !probe;
   if (probe) stand(_throttle, _captureRow, [_captureRow.arrangedSubviews indexOfObject:_tortoise] + 1, NO);
   if (!probe) _tortoise.hidden = YES;
@@ -368,10 +364,10 @@ static void stand(NSView *view, NSStackView *stack, NSUInteger at, BOOL wide) {
   _listCard.hidden = _full;
   _detailView.full = _full;
   [_split adjustSubviews];
-  // how the list is ordered is offered wherever there is a list; what acts on the capture, while one with rules runs
-  BOOL listed = MVNetworkLists(_capturing) || left;
-  _more.hidden = !listed;
-  _more.enabled = listed;
+  // how the list is ordered is offered wherever there is a list; what acts on the capture, while one with rules runs;
+  // and a HAR is opened from it wherever the pane is
+  _more.hidden = NO;
+  _more.enabled = YES;
   if (!probe) _more.toolTip = left && _wasProbe ? MVWord(@"The capture has ended. Its requests can still be searched; copying, mocking and saving need a capture that runs.") : MVWord(@"More");
 }
 

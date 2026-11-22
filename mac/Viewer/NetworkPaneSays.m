@@ -141,8 +141,9 @@ NSString *MVNetworkWayTitle(NSString *via) {
   NSInteger chosen = wayAt(_capturing ?: @"");
   BOOL lists = MVNetworkLists(_capturing) || (!_capturing && _allRows.count);
   NSString *count = MVFormat(_total == 1 ? @"%@ request" : @"%@ requests", @[MVCount(_total)]);
-  NSString *first = _capturing ? elapsed(_since ?: NSDate.date) : _stopped ? MVFormat(@"Stopped at %@", @[timeOf(_stopped)])
-                                                                           : MVWord(@"Not capturing");
+  NSString *first = _har ?: _capturing ? elapsed(_since ?: NSDate.date)
+                        : _stopped     ? MVFormat(@"Stopped at %@", @[timeOf(_stopped)])
+                                       : MVWord(@"Not capturing");
   NSString *whole = [NSString stringWithFormat:@"%@ · %@", first, count];
   CGFloat room = NSWidth(_captureRow.bounds);
   for (NSView *other in _captureRow.arrangedSubviews)
@@ -150,7 +151,7 @@ NSString *MVNetworkWayTitle(NSString *via) {
   BOOL fits = room <= 0 || [whole sizeWithAttributes:@{NSFontAttributeName: _state.font}].width + 6 <= room;
   NSString *shown = lists && !self.probing && fits ? whole : first;
   if (![_state.stringValue isEqual:shown]) _state.stringValue = shown;
-  NSString *spoken = _capturing && chosen >= 0 ? MVFormat(kCapturing[chosen], @[timeOf(_since ?: NSDate.date)]) : first;
+  NSString *spoken = _capturing && !_har && chosen >= 0 ? MVFormat(kCapturing[chosen], @[timeOf(_since ?: NSDate.date)]) : first;
   _state.accessibilityLabel = lists ? [NSString stringWithFormat:@"%@, %@", spoken, count] : spoken;
 }
 

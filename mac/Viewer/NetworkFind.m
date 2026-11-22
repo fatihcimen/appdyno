@@ -17,7 +17,7 @@ static const double kSeekSeconds = 0.3;
   _seeking = nil;
   NSString *words = [_filter.words stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceCharacterSet];
   NSString *key = [NSString stringWithFormat:@"%d %@", _filter.failedOnly, words];
-  if ([key isEqual:_soughtKey ?: @"0 "] || !MVNetworkLists(_capturing)) return;
+  if ([key isEqual:_soughtKey ?: @"0 "] || !MVNetworkLists(_capturing) || _har) return;
   __weak MVNetworkPane *weak = self;
   _seeking = [NSTimer scheduledTimerWithTimeInterval:kSeekSeconds
                                              repeats:NO

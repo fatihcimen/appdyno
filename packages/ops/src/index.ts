@@ -88,7 +88,7 @@ export { byOwnProxy, captures, takesRules, wayOf, type Capture } from './network
 export { ruleId, ruleLine, ruleStep, ruleSwitched, unreadRules } from './network-rules.js';
 export { detailLines, wentWrong } from './network-answer.js';
 export { ruleFromRequest } from './network-from.js';
-export { cleanHeaders } from './network-har.js';
+export { cleanHeaders, harEntries, harRequest } from './network-har.js';
 export { answerWatches } from './watch.js';
 export {
   MARKS,

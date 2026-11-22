@@ -53,5 +53,15 @@ const MVWordRow MVWordTableNetwork[] = {
     // a picture in a body
     {"The picture it holds", "İçerdiği resim"},
     {"A picture of %@, not kept whole: one of 64 kB or less is kept to be shown here", "%@ boyutunda bir resim, bütün olarak tutulmadı: burada gösterilmek üzere yalnızca 64 kB ya da daha küçük olanı tutulur"},
+    // a HAR file read in the list
+    {"Open HAR…", "HAR Aç…"},
+    {"Choose a HAR file to read", "Okunacak bir HAR dosyası seçin"},
+    {"Reading the HAR file", "HAR dosyası okunuyor"},
+    {"The HAR file is open", "HAR dosyası açık"},
+    {"That HAR file holds no request", "O HAR dosyasında hiç istek yok"},
+    {"That file could not be read as a HAR", "O dosya bir HAR olarak okunamadı"},
+    {"The HAR file changed since it was opened. Open it again", "HAR dosyası açıldığından beri değişti. Yeniden açın"},
+    {"A HAR file opened here is read only: nothing is copied, mocked or sent again from it.", "Burada açılan bir HAR dosyası salt okunurdur: ondan hiçbir şey kopyalanmaz, sahtelenmez ya da yeniden gönderilmez."},
+    {"As the HAR file has them", "HAR dosyasında yazdığı gibi"},
 };
 const size_t MVWordCountNetwork = sizeof(MVWordTableNetwork) / sizeof(MVWordTableNetwork[0]);
