@@ -23,7 +23,7 @@ import {
 } from '../../src/index.js';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
 import { SCREENS } from '@appdyno/testing/fake-screens.js';
-import { callerOf, flowsFor, SECRET, flowHelpers } from './harness.js';
+import { ANYWHERE, callerOf, flowsFor, SECRET, flowHelpers } from './harness.js';
 
 describe('flows', () => {
   let dir: string;
@@ -131,7 +131,7 @@ tap id=greeting
       const artifacts = join(dir, 'artifacts', 'cli');
       const lines: string[] = [];
       const r = await flowsFor(ctx).test({
-        files: flowFiles([flows]),
+        files: flowFiles(ANYWHERE, [flows]),
         devices: [],
         artifacts,
         params: { PIN },

@@ -1,6 +1,6 @@
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { must } from '@appdyno/core';
 import { type StepEvent } from '@appdyno/flows';
 import { DeviceError } from '@appdyno/protocol';
@@ -29,7 +29,8 @@ describe('flows', () => {
 
   describe('replay', () => {
     const flowFile = (body: string, name = 'r.flow') => {
-      const file = join(dir, name);
+      const file = join(dir, 'flows', name);
+      mkdirSync(dirname(file), { recursive: true });
       writeFileSync(file, body);
       return file;
     };
@@ -249,9 +250,12 @@ assert id=result check=text equals="Gönderildi"
       await run({});
       await run({ params: ['WHO=param-person'] });
       expect(device.typed).toEqual(['file person file=place', 'param-person file=place']);
-      const gone = await refusal(run({ envFile: join(dir, 'none.env') }));
+      const gone = await refusal(run({ envFile: join(dir, 'flows', 'none.env') }));
       expect(gone.code).toBe('NOT_FOUND');
       expect(gone.message).toContain('no such file');
+      // one outside is refused whether it is there or not: a refusal says nothing of what is there
+      const unseen = await refusal(run({ envFile: join(dir, 'none.env') }));
+      expect(unseen.code).toBe('POLICY_DENIED');
       // a file a tool reads is one where it writes, as a mock's body is
       writeFileSync(join(dir, 'away.env'), 'WHO=away\n');
       const away = await refusal(run({ envFile: join(dir, 'away.env') }));
@@ -277,10 +281,7 @@ assert id=result check=text equals="Gönderildi"
     });
 
     describe('a flow that runs another', () => {
-      const write = (name: string, text: string) => {
-        writeFileSync(join(dir, name), text);
-        return join(dir, name);
-      };
+      const write = (name: string, text: string) => flowFile(text, name);
 
       it('runs its steps in place, and a failure names the file they are in', async () => {
         const inner = write('inner.flow', 'launch\n\nassert id=none timeoutMs=200\n');

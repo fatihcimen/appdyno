@@ -20,6 +20,7 @@ import {
   type RunRecord,
 } from '../src/index.js';
 import { perfOps } from '../src/perf/index.js';
+import { ANYWHERE } from './flow/harness.js';
 import { checkedOps, opCaller } from '@appdyno/testing/calls.js';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
 import { fakeTimed } from '@appdyno/testing/fake-time.js';
@@ -132,7 +133,7 @@ describe('a functional test run', () => {
       readdirSync(join(stateDir(), 'host', 'busy')).filter((f) => f.startsWith(`${process.pid}-`));
     const lines: string[] = [];
     const run = flowsFor(context()).test({
-      files: flowFiles([join(dir, 'flows')]),
+      files: flowFiles(ANYWHERE, [join(dir, 'flows')]),
       devices: [],
       artifacts: join(dir, 'artifacts'),
       junit: join(dir, 'artifacts', 'j.xml'),
@@ -163,7 +164,7 @@ describe('a measured test run on a busy host', () => {
     const lane = heldBy('busy/1-0.json', 'appdyno test');
     const lines: string[] = [];
     const { record } = await flowsFor(context()).test({
-      files: flowFiles([flows()]),
+      files: flowFiles(ANYWHERE, [flows()]),
       devices: [],
       artifacts: join(dir, 'artifacts'),
       junit: join(dir, 'artifacts', 'j.xml'),
@@ -208,7 +209,7 @@ describe('a measured test run on a busy host', () => {
     heldBy('busy/1-0.json', 'appdyno test');
     // every file holds the tag: no lane starts, and the measured phase runs them here
     const { record } = await flowsFor(context()).test({
-      files: flowFiles([join(dir, 'flows')]),
+      files: flowFiles(ANYWHERE, [join(dir, 'flows')]),
       devices: [],
       artifacts: join(dir, 'artifacts'),
       junit: join(dir, 'artifacts', 'j.xml'),

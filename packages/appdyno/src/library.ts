@@ -8,6 +8,7 @@ import {
   givenUp,
   inCall,
   opsFor,
+  ownReach,
   poolStatus as statusOfPool,
   readTimings,
   renamedHint,
@@ -368,13 +369,18 @@ export async function runTests(options: RunTestsOptions): Promise<RunRecord> {
   if (shard && !shardOf(`${String(shard.i)}/${String(shard.n)}`))
     throw new ToolError('shard is { i, n }, with i from 1 to n', 'INVALID_ARGUMENT');
   const ctx = contextOf(options);
+  // the program's own files, as a command line's are: what it names is read where it is
+  const reads = ownReach(ctx.policy);
   try {
     const { record } = await flowsFor(ctx).test({
-      files: flowsTagged(flowFiles(files), options.tags, options.excludeTags),
+      files: flowsTagged(reads, flowFiles(reads, files), options.tags, options.excludeTags),
       devices,
       artifacts,
       params: options.params ?? {},
-      ...(options.envFile && { fromFile: envValues(options.envFile), envFile: options.envFile }),
+      ...(options.envFile && {
+        fromFile: envValues(reads, options.envFile),
+        envFile: options.envFile,
+      }),
       ...(options.retries && { retries: options.retries }),
       ...(options.failOnFlaky && { failOnFlaky: true }),
       ...(shard && { shard }),

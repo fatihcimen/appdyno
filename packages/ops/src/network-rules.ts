@@ -116,11 +116,12 @@ export function rulesOf(lines: string[]): NetworkRule[] {
 
 /** Refuses lines that are no rules, or that answer with a file a tool may not read where its caller says. */
 export function checkRules(policy: Policy, lines: string[]) {
-  rulesOf(lines);
+  // each file where a tool reads before any is looked at, so that a refusal says nothing of what is there
   for (const line of lines) {
     const file = mockRule(ruleStep(line)).bodyFile;
     if (file) readInside(policy, file);
   }
+  rulesOf(lines);
 }
 
 /**

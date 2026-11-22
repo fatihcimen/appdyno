@@ -10,6 +10,7 @@ type Call = (
   args: Record<string, unknown>,
   app?: string,
   theirs?: boolean | CallScope['ask'],
+  pathTheirs?: boolean,
 ) => Promise<{ answer: Answer; data: Record<string, unknown> | undefined }>;
 
 /**
@@ -129,7 +130,15 @@ export function installSends(
         return;
       }
       const args = { action: 'install', path, ...(m.fresh === true && { fresh: true }) };
-      const { answer, data } = await call('apps', 'manage_app', args, undefined, askInApp(ctx));
+      // the package the person dropped or chose, wherever it is
+      const { answer, data } = await call(
+        'apps',
+        'manage_app',
+        args,
+        undefined,
+        askInApp(ctx),
+        true,
+      );
       tell('apps', answer.ok ? await installed(data) : refused(answer));
     },
     appBuilds: async () => {

@@ -7,7 +7,7 @@ import { endVideos, flowFiles, type TestOptions } from '../../src/index.js';
 import { filming } from '../../src/record.js';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
 import { fakeVideo } from '@appdyno/testing/fake-video.js';
-import { flowHelpers, flowsFor } from './harness.js';
+import { ANYWHERE, flowHelpers, flowsFor } from './harness.js';
 
 /** A device whose recorder writes a real file at its stop, and counts what it was asked. */
 class FilmedDevice extends FakeDevice {
@@ -54,7 +54,7 @@ describe("a test run's videos", () => {
     const artifacts = join(dir, 'artifacts');
     const lines: string[] = [];
     const r = await flowsFor(context()).test({
-      files: flowFiles([tests]),
+      files: flowFiles(ANYWHERE, [tests]),
       devices: [],
       artifacts,
       log: (l) => lines.push(l),
@@ -120,7 +120,7 @@ describe("a test run's videos", () => {
     device.screen = 'form';
     const artifacts = join(dir, 'artifacts');
     const { record } = await flowsFor(context()).test({
-      files: flowFiles([tests]),
+      files: flowFiles(ANYWHERE, [tests]),
       devices: [],
       artifacts,
       retries: 1,
@@ -145,7 +145,7 @@ describe("a test run's videos", () => {
     device.screen = 'form';
     const artifacts = join(dir, 'artifacts');
     const { record } = await flowsFor(context()).test({
-      files: flowFiles([tests]),
+      files: flowFiles(ANYWHERE, [tests]),
       devices: [],
       artifacts,
       retries: 1,

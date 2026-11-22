@@ -3,10 +3,11 @@ import { basename } from 'node:path';
 import { reportProgress } from '@appdyno/core';
 import { DeviceError } from '@appdyno/protocol';
 import { approve, approveFetch } from './approval.js';
-import { buildLines, buildsFound } from './builds-found.js';
+import { buildLines, buildsFound, packageFolders } from './builds-found.js';
 import { checkApp, type Policy } from './policy.js';
 import type { Session } from './session.js';
 import { reply, ToolError } from './tool.js';
+import { readInside } from './writes.js';
 
 /** A package by its name, as some are folders: what `install` takes in `path`, where another folder holds builds. */
 const PACKAGE = /\.(apk|aab|apks|app|ipa|zip|xcarchive)\/?$/;
@@ -72,6 +73,9 @@ export async function installApp(
     throw new ToolError('install takes path or files, not both', 'INVALID_ARGUMENT');
   // a list of one is the file by itself
   const given = files && files.length > 1 ? files : (files?.[0] ?? path);
+  // what goes to a device comes from where a tool reads, from what Xcode built, as the builds offered are, or from the
+  // person's downloads: a package, and no other file, is read there
+  for (const f of [given ?? []].flat()) readInside(policy, f, packageFolders());
   if (!given || (typeof given === 'string' && !PACKAGE.test(given) && isFolder(given)))
     return offerBuilds(s, given);
   const named = [given].flat().join(', ');

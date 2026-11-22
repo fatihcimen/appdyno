@@ -1,3 +1,4 @@
+import { existsSync, realpathSync } from 'node:fs';
 import { resolve, relative, isAbsolute } from 'node:path';
 import { tracesDir, type TraceDigest } from '@appdyno/core';
 import { DeviceError } from '@appdyno/protocol';
@@ -29,10 +30,15 @@ export function perfQueryOp(ctx: ServerContext) {
     annotations: READ,
     run: async ({ trace, sql, table, limit }) => {
       const path = resolve(trace);
-      const inside = [tracesDir(), ctx.measurementsDir].some((d) => {
-        const r = relative(d, path);
+      const under = (p: string, d: string) => {
+        const r = relative(d, p);
         return r !== '' && !r.startsWith('..') && !isAbsolute(r);
-      });
+      };
+      // by its real path too: a link in the measurements folder, which a call may write in, leads nowhere else
+      const real = (p: string) => (existsSync(p) ? realpathSync(p) : p);
+      const inside = [tracesDir(), ctx.measurementsDir].some(
+        (d) => under(path, d) && under(real(path), real(d)),
+      );
       if (!inside)
         throw new ToolError(
           `not a kept trace: ${trace}`,

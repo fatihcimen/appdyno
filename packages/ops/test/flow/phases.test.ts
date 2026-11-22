@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_POLICY, flowFiles, ServerContext } from '../../src/index.js';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
-import { callerOf, flowsFor, flowHelpers } from './harness.js';
+import { ANYWHERE, callerOf, flowsFor, flowHelpers } from './harness.js';
 
 describe('a flow with a setup and a teardown', () => {
   let dir: string;
@@ -42,7 +42,7 @@ describe('a flow with a setup and a teardown', () => {
     const artifacts = join(dir, 'artifacts');
     const lines: string[] = [];
     const r = await flowsFor(ctx).test({
-      files: flowFiles([tests]),
+      files: flowFiles(ANYWHERE, [tests]),
       devices: [],
       artifacts,
       junit: join(artifacts, 'j.xml'),
@@ -70,7 +70,10 @@ describe('a flow with a setup and a teardown', () => {
     write('shop/_teardown.flow', 'open_link "app://sign-out"');
     write('shop/pay.flow', 'open_link "app://pay"', PASSES);
     write('top.flow', 'open_link "app://top"');
-    expect(flowFiles([tests])).toEqual([join(tests, 'shop/pay.flow'), join(tests, 'top.flow')]);
+    expect(flowFiles(ANYWHERE, [tests])).toEqual([
+      join(tests, 'shop/pay.flow'),
+      join(tests, 'top.flow'),
+    ]);
     const r = await test(context());
     expect(r.passed).toBe(true);
     expect(did()).toEqual([
@@ -166,7 +169,7 @@ describe('a flow with a setup and a teardown', () => {
       );
       const artifacts = join(dir, 'artifacts');
       await flowsFor(context()).test({
-        files: flowFiles([tests]),
+        files: flowFiles(ANYWHERE, [tests]),
         devices: [],
         artifacts,
         junit: join(artifacts, 'j.xml'),

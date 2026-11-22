@@ -1,12 +1,19 @@
-import { existsSync, mkdtempSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { must, type DeviceProvider } from '@appdyno/core';
 import { DeviceError } from '@appdyno/protocol';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_POLICY, flowFiles, flowsTagged, ServerContext } from '../../src/index.js';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
-import { callerOf, flowsFor, SECRET, flowHelpers } from './harness.js';
+import { ANYWHERE, callerOf, flowsFor, SECRET, flowHelpers } from './harness.js';
 
 describe('flows', () => {
   let dir: string;
@@ -27,22 +34,27 @@ describe('flows', () => {
   });
 
   describe('export', () => {
+    /** A flow where a tool reads: the state folder's for what tools make. */
+    const kept = (name: string, text: string) => {
+      const file = join(dir, 'state', 'exports', name);
+      mkdirSync(dirname(file), { recursive: true });
+      writeFileSync(file, text);
+      return file;
+    };
+
     it('gives Maestro YAML with no device, and refuses a step it has no form for', async () => {
       const ctx = new ServerContext(DEFAULT_POLICY, []);
       const call = callerOf(ctx);
-      const ok = join(dir, 'ok.flow');
-      writeFileSync(ok, 'app dev.app\nlaunch\ntap id=x\n');
+      const ok = kept('ok.flow', 'app dev.app\nlaunch\ntap id=x\n');
       expect((await call('run_flow', { action: 'export', file: ok })).text).toContain('tapOn:');
-      const no = join(dir, 'no.flow');
-      writeFileSync(no, 'app dev.app\nlaunch\nalert allow\n');
+      const no = kept('no.flow', 'app dev.app\nlaunch\nalert allow\n');
       const e = await refusal(call('run_flow', { action: 'export', file: no }));
       expect(e.message).toContain('step 2');
     });
 
     it("writes the YAML inside the state folder's for what tools make or the project folder, and refuses a path elsewhere", async () => {
       const call = callerOf(new ServerContext(DEFAULT_POLICY, []));
-      const file = join(dir, 'ok.flow');
-      writeFileSync(file, 'app dev.app\nlaunch\ntap id=x\n');
+      const file = kept('ok.flow', 'app dev.app\nlaunch\ntap id=x\n');
       const to = join(dir, 'state', 'exports', 'flows', 'list.yaml');
       const out = await call('run_flow', { action: 'export', file, to });
       expect(out.data.file).toBe(to);
@@ -75,11 +87,11 @@ describe('flows', () => {
 
   describe('the test runner', () => {
     it('finds flows in a directory in order; finding none is a failure', () => {
-      expect(() => flowFiles([join(dir, 'none')])).toThrow(/no such file/);
-      expect(() => flowFiles([dir])).toThrow(/no .flow files/);
+      expect(() => flowFiles(ANYWHERE, [join(dir, 'none')])).toThrow(/no such file/);
+      expect(() => flowFiles(ANYWHERE, [dir])).toThrow(/no .flow files/);
       const tests = mkdtempSync(join(dir, 'tests-'));
       for (const f of ['b.flow', 'a.flow', 'c.txt']) writeFileSync(join(tests, f), 'launch\n');
-      expect(flowFiles([tests])).toEqual([join(tests, 'a.flow'), join(tests, 'b.flow')]);
+      expect(flowFiles(ANYWHERE, [tests])).toEqual([join(tests, 'a.flow'), join(tests, 'b.flow')]);
     });
 
     it('selects files by their tags, and a broken file stays to fail', () => {
@@ -93,12 +105,12 @@ describe('flows', () => {
       const plain = file('c.flow', 'launch\n');
       const broken = file('d.flow', 'fly\n');
       const files = [smoke, slow, plain, broken];
-      expect(flowsTagged(files)).toEqual(files);
-      expect(flowsTagged(files, ['login'])).toEqual([smoke, broken]);
-      expect(flowsTagged(files, ['login', 'slow'])).toEqual([smoke, slow, broken]);
-      expect(flowsTagged(files, [], ['slow'])).toEqual([smoke, plain, broken]);
-      expect(flowsTagged(files, ['smoke'], ['slow'])).toEqual([smoke, broken]);
-      expect(() => flowsTagged([smoke, slow], ['none'], ['slow'])).toThrow(
+      expect(flowsTagged(ANYWHERE, files)).toEqual(files);
+      expect(flowsTagged(ANYWHERE, files, ['login'])).toEqual([smoke, broken]);
+      expect(flowsTagged(ANYWHERE, files, ['login', 'slow'])).toEqual([smoke, slow, broken]);
+      expect(flowsTagged(ANYWHERE, files, [], ['slow'])).toEqual([smoke, plain, broken]);
+      expect(flowsTagged(ANYWHERE, files, ['smoke'], ['slow'])).toEqual([smoke, broken]);
+      expect(() => flowsTagged(ANYWHERE, [smoke, slow], ['none'], ['slow'])).toThrow(
         'no flow of 2 is selected by --tag none --exclude-tag slow',
       );
     });
@@ -116,7 +128,7 @@ describe('flows', () => {
       const junit = join(artifacts, 'junit.xml');
       const lines: string[] = [];
       const r = await flowsFor(context()).test({
-        files: flowFiles([tests]),
+        files: flowFiles(ANYWHERE, [tests]),
         devices: ['emulator-5580'],
         artifacts,
         junit,
@@ -153,7 +165,7 @@ describe('flows', () => {
       );
       const lines: string[] = [];
       const r = await flowsFor(context()).test({
-        files: flowFiles([tests]),
+        files: flowFiles(ANYWHERE, [tests]),
         devices: [],
         artifacts: join(dir, 'artifacts'),
         junit: join(dir, 'artifacts', 'junit.xml'),
@@ -174,7 +186,7 @@ describe('flows', () => {
       );
       const artifacts = join(dir, 'artifacts');
       await flowsFor(context()).test({
-        files: flowFiles([tests]),
+        files: flowFiles(ANYWHERE, [tests]),
         devices: [],
         artifacts,
         junit: join(artifacts, 'j.xml'),
@@ -201,7 +213,7 @@ describe('flows', () => {
         const lines: string[] = [];
         device.screen = 'form';
         const r = await flowsFor(context()).test({
-          files: flowFiles([tests]),
+          files: flowFiles(ANYWHERE, [tests]),
           devices: [],
           artifacts,
           junit: join(artifacts, 'j.xml'),
@@ -322,7 +334,7 @@ describe('flows', () => {
       const artifacts = join(dir, 'artifacts');
       const lines: string[] = [];
       const r = await flowsFor(ctx).test({
-        files: flowFiles([tests]),
+        files: flowFiles(ANYWHERE, [tests]),
         devices: ['one', 'gone', 'asleep', 'two'],
         artifacts,
         junit: join(artifacts, 'j.xml'),

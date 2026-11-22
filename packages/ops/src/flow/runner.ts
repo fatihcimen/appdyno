@@ -46,7 +46,7 @@ import { freshen } from './fresh.js';
 import { readerAsTheFlowSays } from './reader.js';
 import { auditWithin, checkedHere, checkHere } from './own-checks.js';
 import { prepared, preparedCommand, type PreparePlace } from './prepare.js';
-import { cleanupLine, loadRecording } from './shared.js';
+import { cleanupLine, loadRecording, readsOf } from './shared.js';
 import { looksStill } from './still.js';
 import { keepEvidence } from './test-evidence.js';
 
@@ -252,7 +252,7 @@ export function flowRunner(
     for (const st of stepsInOrder(flow, 1, at.platform)) {
       if (st.action === 'unrecorded' || checkedHere(st)) continue;
       if (st.action === 'prepare') {
-        preparedCommand(st, at.file);
+        preparedCommand(readsOf(ctx, at), st, at.file);
         continue;
       }
       const where = `${st.file ?? at.file}:${st.line}`;

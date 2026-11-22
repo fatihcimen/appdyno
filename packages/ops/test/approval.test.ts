@@ -13,11 +13,14 @@ import {
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
 import { linkedClient, REVISIONS, type Revision } from '@appdyno/testing/calls.js';
 import { asHost } from '@appdyno/testing/fake-host.js';
+import { servedFolder } from '@appdyno/testing/served-folder.js';
 
 // an Xcode project is built on a Mac: this file holds what a Mac asks, on any host
 asHost('darwin');
 
 const folder = mkdtempSync(join(tmpdir(), 'appdyno-approval-'));
+/** The folder a push sends: one a tool reads, in the state folder's for what tools make. */
+const pushed = servedFolder();
 
 /** How a person allows it ahead, which every refusal's hint says. */
 const AHEAD =
@@ -29,7 +32,7 @@ type Kind = { grantResets?: boolean };
 const GATED: [DataLoss, string, Record<string, unknown>, string, Kind?][] = [
   ['manage_app uninstall', 'manage_app', { action: 'uninstall' }, 'uninstall'],
   ['manage_app clear', 'manage_app', { action: 'clear' }, 'clear'],
-  ['transfer_files push', 'transfer_files', { action: 'push', path: folder }, 'replace'],
+  ['transfer_files push', 'transfer_files', { action: 'push', path: pushed }, 'replace'],
   ['manage_app revoke', 'manage_app', { action: 'revoke', service: 'camera' }, 'revoke'],
   [
     'manage_app grant',

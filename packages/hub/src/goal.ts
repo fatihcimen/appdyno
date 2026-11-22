@@ -123,6 +123,8 @@ export async function goalText(ctx: ServerContext, id: string, ask: GoalAsk): Pr
   if (!(PATH_IDS as readonly string[]).includes(id))
     throw new ToolError(`no goal ${id}`, 'INVALID_ARGUMENT', `the goals: ${PATH_IDS.join(', ')}`);
   const goal = id as PathId;
+  // the flow the goal saves and reads, its steps said back: one where run_flow writes and reads it, there or not yet
+  if (ask.flow) inside(ctx.policy, ask.flow);
   // a goal's calls name no device, and record_session no app: the ones it is for are the ones in use, as use_device makes them
   const s = await ctx.use(ask.device || (await ctx.defaultSerial()), ask.app || undefined);
   const serial = s.device.serial;

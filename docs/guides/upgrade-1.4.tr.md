@@ -14,6 +14,7 @@
 | bir alanı içine yazılanla bulan bir flow                    | [içinde ne olduğunu denetleyin](#başka-türlü-bulan-flowlar)               |
 | 4'ten çok cihaz açan bir oturum                             | [en çok 4 tanesini tutun](#artık-reddedilenler)                           |
 | birden çok ekibin iPhone profilleri                         | [ekibi adlandırın](#artık-reddedilenler)                                  |
+| projesinin kökünün altında başlatılan bir sunucu            | [onu kökte başlatın](#artık-reddedilenler)                                |
 | kimsenin soru yanıtlamadığı bir sunucu                      | [artık neyin sorduğuna bakın](#yeni-sorular)                              |
 | token'larını sayan bir istemci                              | [katalog daha büyük](#katalog)                                            |
 | `.flow` dosyaları, kütüphane, araçların adları              | [hiçbir şey](#aynı-kalanlar)                                              |
@@ -39,6 +40,8 @@ Performans kapısının üçüncü bir sonucu var. Karar veremediği bir değiş
 - Bir oturum en çok 4 cihaz tutar: beşinci bir `use_device`, tutulanlar sayılarak `INVALID_ARGUMENT` ile reddedilir; 1.3 istendiği kadar cihaz açıyordu.
 - Xcode birden çok ekibin profillerini tuttuğunda iPhone runner'ı artık aralarından seçilen biriyle imzalanmaz: ekibi `signing: { team }` ile, `APPDYNO_IOS_TEAM` ile ya da onu saklayan `appdyno ios team <id>` ile adlandırın. Adımlar [Bir ekiple imzalamak](clients.tr.md#bir-ekiple-imzalamak) bölümünde.
 - Ayrıştırılamayan bir `budgets.json` ölçülen bir flow'u başarısız kılar.
+- `transfer_files` `push`, `manage_app` `install`, `read_logs` `symbols` ve bir `dsym` yalnızca bir aracın okuduğu yerden ya da `~/Library/Developer/Xcode`'dan, bir paket ise `~/Downloads`'dan da okur: başka bir klasördeki bir paket `POLICY_DENIED` ile reddedilir; onu projeye taşıyın ya da klasörünü `--allow-write` ile verin. `compare_performance`, yol olan bir `app`, `scenario` ya da `deviceClass`'ı reddeder.
+- Bir araç çağrısının `run_flow`'u bir flow'u ve onun getirdiği her dosyayı yalnızca bir aracın okuduğu klasörlerde, gerçek yoluyla okur: sunucunun çalıştığı klasör, durum klasöründe araçların yaptıkları için ayrılmış klasörler ve `--allow-write` klasörleri. `.git`'i ya da `.appdyno`'su kendisinden yukarıda olan bir projenin alt klasöründe başlatılan bir sunucu, projenin `.appdyno/test.json`'u ya da bir `_setup.flow` o alt klasörün yukarısındaysa flow'larını `POLICY_DENIED` ile reddeder: onu projenin kökünde başlatın ya da kökü `--allow-write` ile verin. Bir komut satırı, `runTests`, `replay` ve Mac uygulamasının Measure Journey'si, eskisi gibi adlandırdıkları yerden okur.
 - Kapı bir flow'un ölçülen adımlarını baseline'ınınkilerle karşılaştırır. `as=` ile adlandırılmış, eylemi değişen ya da artık olmayan bir adım adıyla reddedilir. Yer değiştiren adsız adımlar flow için bir kez söylenir: `steps-changed`, 3 ile çıkar. `perf baseline`, adımlarını sürdürmeyeceği bir çalıştırmayı eklemez. 1.4.0'dan önce tutulmuş bir baseline denetlenmez.
 
 ## Artık başka türlü yanıtlananlar
@@ -48,6 +51,7 @@ Performans kapısının üçüncü bir sonucu var. Karar veremediği bir değiş
 - Bir Android telefon bir oturumdan sonra appdyno'dan hiçbir şey tutmaz: başka bir host kullanmıyorsa ajanı durdurulur ve `/data/local/tmp/appdyno` silinir. Sonraki oturumun ilk çağrısı HyperOS'ta yaklaşık 6 s daha uzun sürer. `APPDYNO_KEEP_AGENT=1` onu tutar; emulator'lar zaten tutar.
 - Android 13 ve sonrasındaki bir emulator'da `set_device` `network` `slow`, bir telefondaki gibi Android'in kendi indirme sınırıdır, 30 kB/s; gecikme eklemez, yüklemeler tam hızda kalır: emulator 36.5'ten beri konsolun hızı yalnızca mobil ağa ulaşıyordu, Wi-Fi'ye asla.
 - `{lane}` ya da `{serial}` tutan bir `--param` veya `--env-file` değerinde bunlar her çalıştırmada yerine konur; paralel bir çalıştırmanın dışında `{lane}` 1'dir.
+- Bir araç çağrısının okuyamayacağı bir dosya, orada olsun ya da olmasın `POLICY_DENIED` ile reddedilir; önceden orada olmayan bir dosya `NOT_FOUND` idi.
 
 ## Yeni sorular
 

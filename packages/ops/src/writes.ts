@@ -1,4 +1,11 @@
-import { existsSync, lstatSync, mkdirSync, realpathSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  lstatSync,
+  mkdirSync,
+  readFileSync,
+  realpathSync,
+  writeFileSync,
+} from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, isAbsolute, join, parse, relative, resolve } from 'node:path';
 import { stateDir } from '@appdyno/core';
@@ -71,9 +78,9 @@ export const writeFolders = (policy: Folders) =>
  * The path of a file or folder a client asked to have written, inside the folders this server writes in, and no other:
  * the client names the path, and the server's own command line sets the folders. A link that leads out is out. Every
  * tool that writes where its caller says comes through here, and with `itself` a project a tool builds, which may be
- * one of the folders.
+ * one of the folders. `byReal`: its real path alone decides, as a read's does, whatever link above it named it.
  */
-export function inside(policy: Folders, path: string, itself = false) {
+export function inside(policy: Folders, path: string, itself = false, byReal = false) {
   const to = resolve(path);
   // a model that wrote the rest of the state folder would forge a device, a token or a person's answer in a window,
   // whichever folder it came by; a Mac's disk takes a name in any case, so the names are compared in one
@@ -94,7 +101,7 @@ export function inside(policy: Folders, path: string, itself = false) {
     const r = p !== undefined && root !== undefined ? relative(root, p) : '..';
     return (itself || r !== '') && !r.startsWith('..') && !isAbsolute(r);
   };
-  if (!roots.some((root) => under(to, root) && under(real(to), real(root))))
+  if (!roots.some((root) => under(real(to), real(root)) && (byReal || under(to, root))))
     throw new ToolError(
       `${to} is outside the folders this server reads and writes in`,
       'POLICY_DENIED',
@@ -105,17 +112,33 @@ export function inside(policy: Folders, path: string, itself = false) {
 
 /**
  * The real path of a file or folder a tool reads where its caller says: in the folders it writes in, as `inside` has
- * them, links followed, or in `also`, a folder its caller keeps for it. A client names the path, and what is read goes
- * to a device, an app or an answer: no other file of this Mac, and none of appdyno's own.
+ * them, links followed, or in `also`, folders its caller keeps for it, each by its real path too. A client names the
+ * path, and what is read goes to a device, an app or an answer: no other file of this Mac, and none of appdyno's own.
  */
-export function readInside(policy: Folders, name: string, also?: string) {
+export function readInside(policy: Folders, name: string, also?: string | string[]) {
   const given = resolve(name);
+  const kept = (dir: string) => {
+    const r = existsSync(dir) ? relative(realpathSync(dir), real(given) ?? given) : '..';
+    return !r.startsWith('..') && !isAbsolute(r);
+  };
+  // refused before it is looked for, so that a refusal says nothing of what is there outside
+  if (![also ?? []].flat().some(kept)) inside(policy, given, true, true);
   if (!existsSync(given)) throw new ToolError(`${given}: no such file or folder`, 'NOT_FOUND');
-  const at = realpathSync(given);
-  const kept = also !== undefined && existsSync(also) ? relative(realpathSync(also), at) : '..';
-  if (kept.startsWith('..') || isAbsolute(kept)) inside(policy, given, true);
-  return at;
+  return realpathSync(given);
 }
+
+/** A file's text where a tool reads (`readInside`): its real path is checked before a byte of it is read. */
+export const textInside = (policy: Folders, name: string) =>
+  readFileSync(readInside(policy, name), 'utf8');
+
+/**
+ * `policy` as a person's own command or program has it: a path they name is read where it is, the disk's root being one
+ * of its folders, as a command line's `--allow-write` has it. A client's call keeps to the folders its server was given.
+ */
+export const ownReach = <P extends Folders>(policy: P): P => ({
+  ...policy,
+  writeDirs: [...(policy.writeDirs ?? []), parse(process.cwd()).root],
+});
 
 /** A file and its folders: what is there stays unless `overwrite`. */
 export function writeNew(path: string, text: string, overwrite: boolean | undefined) {

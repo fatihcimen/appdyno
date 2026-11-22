@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_POLICY, flowFiles, ServerContext } from '../../src/index.js';
 import { RETRY_RESETS } from '../../src/flow/test-file.js';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
-import { callerOf, flowsFor, flowHelpers } from './harness.js';
+import { ANYWHERE, callerOf, flowsFor, flowHelpers } from './harness.js';
 
 describe('what stands around each go at a file: its fresh, a retry, --no-setup and the cleanup', () => {
   let dir: string;
@@ -45,7 +45,7 @@ describe('what stands around each go at a file: its fresh, a retry, --no-setup a
     const artifacts = join(dir, 'artifacts');
     const lines: string[] = [];
     const r = await flowsFor(ctx).test({
-      files: flowFiles([tests]),
+      files: flowFiles(ANYWHERE, [tests]),
       devices: [],
       artifacts,
       junit: join(artifacts, 'j.xml'),
@@ -171,7 +171,7 @@ describe('what stands around each go at a file: its fresh, a retry, --no-setup a
     const lines: string[] = [];
     const alone = (params?: Record<string, string>) =>
       flowsFor(context()).test({
-        files: flowFiles([tests]),
+        files: flowFiles(ANYWHERE, [tests]),
         devices: [],
         artifacts,
         junit: join(artifacts, 'j.xml'),

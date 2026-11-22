@@ -9,6 +9,10 @@ import { FakeDevice } from '@appdyno/testing/fake-device.js';
 import { answerOf, followDevice } from '../src/follow.js';
 import { windowSends } from '../src/window-sends.js';
 import { nextSerial, setup } from './window-setup.js';
+import { madeFiles } from '@appdyno/testing/served-folder.js';
+
+/** The packages a person drops on the window, in a folder no server reads in. */
+const P = madeFiles(['shop.aab', 'Shop.ipa', 'shop.apk']);
 
 /**
  * The Apps pane's sends on a device whose installs write down what they were given, as `install` says, with the app on
@@ -49,9 +53,9 @@ describe("the Apps pane's install, by the op an agent calls", () => {
       await allowed?.('dev.shop');
       return ["signed with this Mac's debug key (~/.android/debug.keystore), as a debug build is"];
     });
-    p.control('appInstall', { path: '/builds/shop.aab', fresh: true });
+    p.control('appInstall', { path: `${P}/shop.aab`, fresh: true });
     await expect.poll(() => p.apps().at(-1)).toMatchObject({ ok: true });
-    expect(p.given).toEqual([['/builds/shop.aab']]);
+    expect(p.given).toEqual([[`${P}/shop.aab`]]);
     // after the session's own first word, as it connects
     expect(
       p
@@ -71,7 +75,7 @@ describe("the Apps pane's install, by the op an agent calls", () => {
         ),
       ),
     );
-    p.control('appInstall', { path: '/b/Shop.ipa' });
+    p.control('appInstall', { path: `${P}/Shop.ipa` });
     await expect.poll(() => p.apps().at(-1)?.ok).toBe(false);
     expect(p.apps().at(-1)).toMatchObject({
       text: 'This is a build for an iPhone, and this is a simulator.',
@@ -134,11 +138,11 @@ describe("the Apps pane's install, by the op an agent calls", () => {
         },
       });
       try {
-        p.control('appInstall', { path: '/b/shop.apk', fresh: true });
+        p.control('appInstall', { path: `${P}/shop.apk`, fresh: true });
         await expect.poll(() => p.apps().some((m) => 'ok' in m), { timeout: 10_000 }).toBe(true);
         expect(asked).toEqual(['Uninstall dev.shop']);
         expect(p.given).toEqual(
-          allow ? [['/b/shop.apk'], ['uninstall dev.shop']] : [['/b/shop.apk']],
+          allow ? [[`${P}/shop.apk`], ['uninstall dev.shop']] : [[`${P}/shop.apk`]],
         );
         expect(p.apps().at(-1)).toMatchObject(
           allow

@@ -1,6 +1,6 @@
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import type { AppNotification, Device } from '@appdyno/core';
 import { DeviceError } from '@appdyno/protocol';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -26,7 +26,8 @@ describe('the steps a replay judges', () => {
   });
 
   const run = (ctx: ReturnType<typeof context>, ...lines: string[]) => {
-    const file = join(dir, 'a.flow');
+    const file = join(dir, 'flows', 'a.flow');
+    mkdirSync(dirname(file), { recursive: true });
     writeFileSync(file, `app dev.app\n${lines.join('\n')}\n`);
     return callerOf(ctx)('run_flow', { action: 'run', file });
   };

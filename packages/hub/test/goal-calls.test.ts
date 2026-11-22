@@ -11,15 +11,18 @@ import { pathOf } from '../src/paths.js';
 
 const SERIAL = 'emulator-5554';
 let state: string;
+let project: string;
 beforeEach(() => {
   state = mkdtempSync(join(tmpdir(), 'appdyno-state-'));
+  project = mkdtempSync(join(tmpdir(), 'appdyno-project-'));
   process.env.APPDYNO_STATE_DIR = state;
-  // a goal's folder is made in the project the server runs in: here, this test's own
-  vi.spyOn(process, 'cwd').mockReturnValue(state);
+  // a goal's folder, and its flow, are in the project the server runs in, apart from its state: here, this test's own
+  vi.spyOn(process, 'cwd').mockReturnValue(project);
 });
 afterEach(() => {
   vi.restoreAllMocks();
   rmSync(state, { recursive: true, force: true });
+  rmSync(project, { recursive: true, force: true });
 });
 
 const ASKS: [string, GoalAsk][] = [

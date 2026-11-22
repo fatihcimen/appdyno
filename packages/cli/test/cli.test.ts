@@ -19,6 +19,7 @@ import {
   listOf,
   takeFlag,
 } from '../src/index.js';
+import { madeFiles } from '@appdyno/testing/served-folder.js';
 
 describe('commands from the operations', () => {
   let device: FakeDevice;
@@ -165,9 +166,11 @@ describe('commands from the operations', () => {
         return Promise.resolve([]);
       },
     } as unknown as typeof device.apps;
-    const r = await run('manage-app', 'install', '--files', '["/tmp/a.apk","/tmp/a.dm"]');
-    expect([r.code, r.out]).toEqual([0, ['installed /tmp/a.apk, /tmp/a.dm']]);
-    expect(given).toEqual([['/tmp/a.apk', '/tmp/a.dm']]);
+    const p = madeFiles(['a.apk', 'a.dm']);
+    const files = [join(p, 'a.apk'), join(p, 'a.dm')];
+    const r = await run('manage-app', 'install', '--files', JSON.stringify(files));
+    expect([r.code, r.out]).toEqual([0, [`installed ${files.join(', ')}`]]);
+    expect(given).toEqual([files]);
   });
 
   it('takes the arguments as JSON', async () => {

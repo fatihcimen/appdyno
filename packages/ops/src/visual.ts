@@ -59,7 +59,8 @@ export function visualOps(ctx: ServerContext) {
       run: async ({ action, name, dir, tolerance, masks }) => {
         const s = await ctx.session();
         const folder = inside(ctx.policy, dir ?? DEFAULT_DIR);
-        const file = join(folder, `${name}.png`);
+        // each file by its own path too: a link of that name in the folder leads nowhere else
+        const file = inside(ctx.policy, join(folder, `${name}.png`));
         // a fade a setting began is on a picture taken at once, as a baseline a recording saved, which its replay is not
         await looksStill(s);
         const screen = await s.read();
@@ -118,8 +119,8 @@ export function visualOps(ctx: ServerContext) {
             'CHECK_FAILED',
           );
         const diff = diffImages(baseline, image, all);
-        const diffFile = join(folder, `${name}.diff.png`);
-        const actualFile = join(folder, `${name}.actual.png`);
+        const diffFile = inside(ctx.policy, join(folder, `${name}.diff.png`));
+        const actualFile = inside(ctx.policy, join(folder, `${name}.actual.png`));
         const percent = Math.round(diff.percent * 1000) / 1000;
         if (diff.percent <= tolerance) {
           rmSync(diffFile, { force: true });

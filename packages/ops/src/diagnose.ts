@@ -8,6 +8,8 @@ import { AuditOut, CrashesOut, LogsOut, NotificationsOut } from './diagnose-sche
 import { sharedHead } from './log-heads.js';
 import type { Session } from './session.js';
 import { definePart, READ, reply, ToolError } from './tool.js';
+import { readInside } from './writes.js';
+import { xcodeFolder } from './builds-found.js';
 import { notificationLine, notificationsOf } from './notifications.js';
 
 const MAX_LINES = 1_000;
@@ -194,6 +196,8 @@ export function diagnoseOps(ctx: ServerContext, { clean }: Answers) {
         const s = await ctx.session();
         const pkg = appOf(s, ctx, app);
         const from = since ? sinceOf(since, s) : undefined;
+        // a folder where a tool reads, or one Xcode keeps: the names in it go into the answer
+        if (symbols) readInside(ctx.policy, symbols, xcodeFolder());
         const { reports, source, note, exits } = await s.device.crashes({
           app: pkg,
           limit,

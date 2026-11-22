@@ -15,7 +15,7 @@ import { FakeDevice } from '@appdyno/testing/fake-device.js';
 import { flowFiles } from '../../src/index.js';
 import { LOOK } from '../../src/flow/still.js';
 import { conditions } from '../../src/settings.js';
-import { callerOf, flowsFor, flowHelpers } from './harness.js';
+import { ANYWHERE, callerOf, flowsFor, flowHelpers } from './harness.js';
 
 const W = 108;
 const H = 240;
@@ -338,7 +338,7 @@ stop background
     ) => {
       const artifacts = join(dir, 'artifacts');
       return flowsFor(context()).test({
-        files: flowFiles([join(dir, 'flows')]),
+        files: flowFiles(ANYWHERE, [join(dir, 'flows')]),
         devices: [],
         artifacts,
         junit: join(artifacts, 'j.xml'),

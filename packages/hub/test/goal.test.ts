@@ -67,6 +67,18 @@ describe('a goal for an agent', () => {
     ctx.close();
   });
 
+  it('reads no flow outside the folders a tool reads, and says nothing of whether it is there', async () => {
+    const ctx = contextOf();
+    const away = mkdtempSync(join(tmpdir(), 'appdyno-goal-away-'));
+    writeFileSync(join(away, 'a.flow'), 'app dev.app\nlaunch\n');
+    for (const flow of [join(away, 'a.flow'), join(away, 'none.flow')])
+      await expect(goalText(ctx, 'make_regression_test', { flow })).rejects.toMatchObject({
+        code: 'POLICY_DENIED',
+      });
+    expect(await pathState(SERIAL)).toBeUndefined();
+    ctx.close();
+  });
+
   it('opens nothing for the goal open on another file, and names the file it is on', async () => {
     const ctx = contextOf();
     await goalText(ctx, 'make_regression_test', { flow: 'flows/a.flow' });

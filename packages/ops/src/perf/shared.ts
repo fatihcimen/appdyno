@@ -12,11 +12,13 @@ import { type MeasureId, store } from '@appdyno/perf';
 import { DeviceError, type Point } from '@appdyno/protocol';
 import { z } from 'zod';
 import type { ServerContext } from '../context.js';
-import { checkApp, checkLaunch, noApp } from '../policy.js';
+import { checkApp, checkLaunch, noApp, type Policy } from '../policy.js';
 import type { Session } from '../session.js';
 import { swipeLine } from '../gesture-paths.js';
 import { scrollArea, strokeCentre } from '../scroll.js';
 import { ToolError } from '../tool.js';
+import { readInside } from '../writes.js';
+import { xcodeFolder } from '../builds-found.js';
 import { keepRefusal, keepRun, type KeptRun, pruneWhenDue, rewriteDashboard } from './keep-run.js';
 import { runnerOnly } from '../runner-only.js';
 
@@ -69,13 +71,15 @@ export const Dsym = z
   .describe("the build's .dSYM or a folder of them");
 
 /** A dSYM's path as the driver takes it; on Android simpleperf reads what the device holds, and one would do nothing. */
-export const symbolsOf = (s: Session, dsym?: string) => {
+export const symbolsOf = (policy: Policy, s: Session, dsym?: string) => {
   if (dsym && !s.device.measure.symbolFiles)
     throw new ToolError(
       'dsym is for iOS: on Android the names come from the device',
       'UNSUPPORTED',
       'leave out dsym',
     );
+  // a dSYM where a tool reads, or one Xcode keeps: its names go into the answer
+  if (dsym) readInside(policy, dsym, xcodeFolder());
   return dsym ? { dsym } : undefined;
 };
 

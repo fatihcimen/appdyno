@@ -16,6 +16,7 @@ import {
   takenDir,
 } from '../../src/flow/lane.js';
 import { planOf } from '../../src/flow/test-run.js';
+import { ANYWHERE } from './harness.js';
 
 describe('lanes', () => {
   let dir: string;
@@ -145,14 +146,14 @@ describe('lanes', () => {
     const files = ['perf/scroll.flow', 'smoke/broken.flow', 'smoke/login.flow'].map((f) =>
       join(flows, f),
     );
-    const lanes = planOf({ files, measureTag: 'perf' });
+    const lanes = planOf({ files, measureTag: 'perf' }, ANYWHERE);
     // one that cannot be read holds no tag: it fails among the lanes
     expect(lanes.files.map(lanes.labelOf)).toEqual(['smoke/broken.flow', 'smoke/login.flow']);
-    const measured = planOf({ files, measureTag: 'perf', iterations: 5 });
+    const measured = planOf({ files, measureTag: 'perf', iterations: 5 }, ANYWHERE);
     expect(measured.files.map(measured.labelOf)).toEqual(['perf/scroll.flow']);
-    expect(planOf({ files }).files).toEqual(files);
+    expect(planOf({ files }, ANYWHERE).files).toEqual(files);
     // the split comes first, and is the run's whole
-    const part = planOf({ files, shard: { i: 1, n: 2 }, measureTag: 'perf' });
+    const part = planOf({ files, shard: { i: 1, n: 2 }, measureTag: 'perf' }, ANYWHERE);
     expect(part.part.map(part.labelOf)).toEqual(['perf/scroll.flow', 'smoke/login.flow']);
     expect(part.files.map(part.labelOf)).toEqual(['smoke/login.flow']);
   });

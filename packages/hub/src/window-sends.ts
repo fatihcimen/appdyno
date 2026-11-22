@@ -14,6 +14,7 @@ import {
   askInApp,
   checkApp,
   opsFor,
+  ownReach,
   ToolError,
   type Op,
   type ServerContext,
@@ -48,6 +49,20 @@ export const NOT_ALLOWED = 'Nothing was done: its question in the window got no 
 type Answer = { ok: boolean; text: string; hint?: string };
 
 /**
+ * A window's context over its device and its ops, made as first used: the first call opens a session, which starts the
+ * device agent, as an agent's first call does. `end`: what it changed goes back; nothing where it opened none.
+ */
+function opened(make: () => ServerContext) {
+  let at: ServerContext | undefined;
+  let ops: Record<string, Op> | undefined;
+  return {
+    context: () => (at ??= make()),
+    ops: () => (ops ??= opsFor((at ??= make()))),
+    end: () => at?.end().catch((e: unknown) => [e instanceof Error ? e.message : String(e)]),
+  };
+}
+
+/**
  * What a window sends to its device by the ops an agent calls, with the same arguments: a link, a push and the device's
  * conditions. Each line of progress goes back as it comes, then what the op did, or its refusal with what a person can
  * do. A push token goes by no op. `inOrder` runs a person's action in turn with what a recording writes.
@@ -59,15 +74,16 @@ export function windowSends(
   inOrder: (work: () => Promise<void>) => Promise<void> = (work) => work(),
 ) {
   const { serial } = device;
-  let own: ServerContext | undefined;
-  let ops: Record<string, Op> | undefined;
   const tell = (name: string, m: Record<string, unknown>) =>
     session().tell({ op: 'answer', name, ...m });
   const recent = () => recentLinks.read(serial) ?? [];
   /** A field the pane sent, as text: the window sends each as a string, and what is none is empty. */
   const field = (v: unknown) => (typeof v === 'string' ? v.trim() : '');
-  // the first call opens a session, which starts the device agent, as an agent's first call does
-  const context = () => (own ??= windowContext(ctx, device));
+  const server = opened(() => windowContext(ctx, device));
+  // a file the person gave the window, as a package dropped on it, is read where it is, as their own command line
+  // reads it: all else the window sends, a goal's step among it, keeps to the server's folders
+  const person = opened(() => windowContext(ctx, device, ownReach(ctx.policy)));
+  const context = server.context;
 
   /**
    * One op's call, by the pane it answers: its answer, and what it said whole where it said it. `app`, where given, is
@@ -80,11 +96,14 @@ export function windowSends(
     app?: string,
     /** The person asked for it, in the window: what the op would ask them is answered; or how they are asked. */
     theirs: boolean | CallScope['ask'] = false,
+    /** A path in `args` is one the person gave the window, read where it is. */
+    pathTheirs = false,
   ) => {
-    const tool = must((ops ??= opsFor(context()))[op], `the op ${op}`);
+    const by = pathTheirs ? person : server;
+    const tool = must(by.ops()[op], `the op ${op}`);
     try {
       if (app !== undefined)
-        (await context().session()).select(app ? checkApp(ctx.policy, app) : undefined);
+        (await by.context().session()).select(app ? checkApp(ctx.policy, app) : undefined);
       // a call no pane answers says nothing to the window as it goes
       const progress = name ? (line: string) => tell(name, { line: spokenDone(line) }) : undefined;
       const ask =
@@ -238,7 +257,9 @@ export function windowSends(
      * showed its picture opened no session, and its end leaves a phone with nothing of this tool all the same.
      */
     end: async () => {
-      if (own) return own.end().catch((e: unknown) => [e instanceof Error ? e.message : String(e)]);
+      // one after the other: two ends at once would each put back what the device holds
+      const ended = [await person.end(), await server.end()];
+      if (ended.some(Boolean)) return ended.flatMap((e) => e ?? []);
       if (device.leaves) await device.leave?.().catch(() => undefined);
       return [];
     },

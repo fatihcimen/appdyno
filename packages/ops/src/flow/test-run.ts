@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import { existsSync, statSync, readdirSync } from 'node:fs';
+import { statSync, readdirSync } from 'node:fs';
 import { extname, join, dirname, relative, resolve } from 'node:path';
 import { functionalRun, safeName } from '@appdyno/core';
 import {
@@ -19,13 +19,15 @@ import { EXIT, exitAs, unmeasuredExit, type InconclusiveAs } from '@appdyno/perf
 import type { ServerContext } from '../context.js';
 import { isPoolName } from '../pool.js';
 import type { Session } from '../session.js';
+import type { Policy } from '../policy.js';
 import { ToolError } from '../tool.js';
+import { readInside } from '../writes.js';
 import type { FlowRunner } from './runner.js';
 import { freshSaid } from './fresh.js';
 import { countedOf, laneQueue, laneValues, openLane } from './lane.js';
 import { cleanupsSaid, preparedCommand } from './prepare.js';
 import { inShard, type Shard } from './shard.js';
-import { isShared, readFlow } from './shared.js';
+import { isShared, readFlow, readsOf } from './shared.js';
 import { fileRunner, flowFor, type FileOptions, type FileRun } from './test-file.js';
 import {
   appFacts,
@@ -41,18 +43,20 @@ import {
   type RunFiles,
 } from './test-record.js';
 
-/** The `.flow` files the words name: a file, or every one under a directory, in name order. */
-export function flowFiles(paths: string[]): string[] {
+/**
+ * The `.flow` files the words name: a file, or every one under a directory, in name order, each where `policy` reads
+ * (`readInside`), a word before it is looked at and a folder's file as a link in it may lead out.
+ */
+export function flowFiles(policy: Policy, paths: string[]): string[] {
   const files = paths.flatMap((p) => {
-    if (!existsSync(p)) throw new ToolError(`no such file or directory: ${p}`, 'NOT_FOUND');
-    if (!statSync(p).isDirectory()) return [p];
-    return (
-      (readdirSync(p, { recursive: true }) as string[])
-        // a folder's shared setup and teardown, and what else a project marks so, are no tests of their own
-        .filter((f) => extname(f) === '.flow' && !isShared(f))
-        .sort()
-        .map((f) => join(p, f))
-    );
+    if (!statSync(readInside(policy, p)).isDirectory()) return [p];
+    const listed = (readdirSync(p, { recursive: true }) as string[])
+      // a folder's shared setup and teardown, and what else a project marks so, are no tests of their own
+      .filter((f) => extname(f) === '.flow' && !isShared(f))
+      .sort()
+      .map((f) => join(p, f));
+    for (const f of listed) readInside(policy, f);
+    return listed;
   });
   // a CI job that found nothing to run has not passed
   if (files.length === 0) throw new ToolError(`no .flow files in ${paths.join(', ')}`, 'NOT_FOUND');
@@ -63,11 +67,16 @@ export function flowFiles(paths: string[]): string[] {
  * The files holding any of `tags`, or all with none given, and none of `exclude`. A file that cannot be read stays,
  * to fail as such: its tags are not known, and a broken file must not leave a run unseen.
  */
-export function flowsTagged(files: string[], tags: string[] = [], exclude: string[] = []) {
+export function flowsTagged(
+  policy: Policy,
+  files: string[],
+  tags: string[] = [],
+  exclude: string[] = [],
+) {
   const chosen = files.filter((file) => {
     let have: string[];
     try {
-      have = readFlow(file).tags;
+      have = readFlow(file, policy).tags;
     } catch {
       return true;
     }
@@ -157,10 +166,10 @@ const sharedBy = (files: string[]) =>
       dirname(resolve(files[0] ?? '.')),
     );
 
-/** Whether a file holds a tag: one that cannot be read holds none, and fails where it runs. */
-const holds = (file: string, tag: string) => {
+/** Whether a file, read where `policy` reads, holds a tag: one that cannot be read holds none, and fails where it runs. */
+const holds = (policy: Policy, file: string, tag: string) => {
   try {
-    return readFlow(file).tags.includes(tag);
+    return readFlow(file, policy).tags.includes(tag);
   } catch {
     return false;
   }
@@ -172,12 +181,14 @@ const holds = (file: string, tag: string) => {
  */
 export function planOf(
   o: Pick<TestOptions, 'files' | 'shard' | 'timings' | 'measureTag' | 'iterations'>,
+  policy: Policy,
 ) {
   const shared = sharedBy(o.files);
   const labelOf = (file: string) => relative(shared, resolve(file));
   const part = o.shard ? inShard(o.files, labelOf, o.shard, o.timings) : o.files;
   const tag = o.measureTag;
-  const files = tag === undefined ? part : part.filter((f) => holds(f, tag) === !!o.iterations);
+  const files =
+    tag === undefined ? part : part.filter((f) => holds(policy, f, tag) === !!o.iterations);
   return { part, files, labelOf };
 }
 
@@ -245,13 +256,13 @@ export function testExit(r: RunRecord, inconclusive?: InconclusiveAs) {
 }
 
 /** The project's own commands a run of `files`, each as `read` takes it, will start: each said once, before any does. */
-function preparesOf(files: string[], read: (file: string) => Flow) {
+function preparesOf(policy: Policy, files: string[], read: (file: string) => Flow) {
   const commands = new Set<string>();
   for (const file of files) {
     try {
       for (const st of stepsInOrder(read(file)))
         if (st.action === 'prepare') {
-          const c = preparedCommand(st, file);
+          const c = preparedCommand(policy, st, file);
           commands.add(
             `prepare ${c.name} runs the project's own command: ${c.line} (in ${c.root})`,
           );
@@ -291,15 +302,16 @@ export async function runTests(
 }> {
   checkTest(o);
   const log = o.log ?? (() => undefined);
-  const { part, files, labelOf } = planOf(o);
+  const reads = readsOf(ctx, o);
+  const { part, files, labelOf } = planOf(o, reads);
   const timed = o.timings && o.files.filter((f) => Object.hasOwn(o.timings ?? {}, labelOf(f)));
   if (o.shard)
     log(
       `shard ${o.shard.i}/${o.shard.n}: ${part.length} of ${o.files.length} files${timed ? `, dealt by time (${timed.length} of the ${o.files.length} timed)` : ''}`,
     );
-  const read = (file: string) => flowFor(file, o);
-  const said = [...freshSaid(files, read), ...preparesOf(files, read)];
-  for (const line of [...said, ...(o.noSetup ? [] : cleanupsSaid(files))]) log(line);
+  const read = (file: string) => flowFor(file, o, reads);
+  const said = [...freshSaid(files, read), ...preparesOf(reads, files, read)];
+  for (const line of [...said, ...(o.noSetup ? [] : cleanupsSaid(reads, files))]) log(line);
   const { host: here, ...start } = recordOf(ctx, o);
   const host: RunRecord['host'] = { ...here };
   const toolOf = toolsOf(ctx);
@@ -375,7 +387,7 @@ export async function runTests(
         const label = labelOf(file);
         const evidence = join(o.artifacts, safeName(name), safeName(label));
         const changed = changedOn(name);
-        const setup = o.noSetup || stopped ? undefined : setupOf(file);
+        const setup = o.noSetup || stopped ? undefined : setupOf(reads, file);
         if (stopped) log(`  NOT RUN ${label}: ${stopped}`);
         else await busy?.next(log);
         // a lane says which file it took, for one who watches the lanes go

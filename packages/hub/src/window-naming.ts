@@ -1,7 +1,14 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import type { Device, WindowControl } from '@appdyno/core';
 import { composeFlow, nameStep, parseFlow, stepLine, type Flow } from '@appdyno/flows';
-import { flagged, keepRecording, loadRecording, readFlow, type ServerContext } from '@appdyno/ops';
+import {
+  flagged,
+  keepRecording,
+  loadRecording,
+  ownReach,
+  readFlow,
+  type ServerContext,
+} from '@appdyno/ops';
 import type { WindowSession } from './controls.js';
 
 /**
@@ -28,7 +35,8 @@ export function windowNaming(
 
   const inFile = (file: string, at: number, name: string) => {
     const text = nameStep(readFileSync(file, 'utf8'), at, name);
-    readFlow(file, ctx.policy, text);
+    // a person's own file, named in the pane: read where it is, as their command line would
+    readFlow(file, ownReach(ctx.policy), text);
     writeFileSync(file, text);
     show(parseFlow(text), false, file);
   };

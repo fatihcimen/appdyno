@@ -18,6 +18,10 @@ import { reportFor } from '../src/report.js';
 import { ACT, defineOp, READ, reply, ToolError, type ToolAnnotations } from '../src/tool.js';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
 import { callerOf } from '@appdyno/testing/calls.js';
+import { madeFiles } from '@appdyno/testing/served-folder.js';
+
+/** A package a call names, where a tool reads it. */
+const P = madeFiles(['a.apk']);
 
 const SECRET = 's3cr3t-pass';
 
@@ -101,7 +105,7 @@ describe('report', () => {
     });
     const { call } = connect(device);
     await call('record_session', { kind: 'report', action: 'start', dir });
-    await call('manage_app', { action: 'install', path: '/tmp/a.apk' });
+    await call('manage_app', { action: 'install', path: `${P}/a.apk` });
     await call('record_session', { kind: 'report', action: 'stop' });
     for (const f of ['index.html', 'steps.jsonl'])
       expect(readFileSync(join(dir, f), 'utf8')).toContain(

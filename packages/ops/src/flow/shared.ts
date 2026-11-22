@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { parseEnv } from 'node:util';
 import { deviceState, Owner, screenStructure, type Screen } from '@appdyno/core';
@@ -16,9 +16,9 @@ import {
 } from '@appdyno/flows';
 import { z } from 'zod';
 import type { ServerContext } from '../context.js';
-import { DEFAULT_POLICY, redact, type Policy } from '../policy.js';
+import { redact, type Policy } from '../policy.js';
 import { ToolError } from '../tool.js';
-import { writeNew } from '../writes.js';
+import { ownReach, readInside, textInside, writeNew } from '../writes.js';
 import { preparedFlow, projectFresh, projectRoot } from './prepare.js';
 
 export const FLOW_FILE = /\.flow$/;
@@ -170,28 +170,41 @@ export const defined = <T extends object>(o: T) =>
     [K in keyof T]: Exclude<T[K], undefined>;
   };
 
-const textOf = (file: string) => {
+/**
+ * Where a run reads its flows and the files they bring in: where a person's own run names them, as one started at a
+ * terminal or from code (`prepares`), and a client's only in the folders its server reads.
+ */
+export const readsOf = (ctx: ServerContext, o: { prepares?: boolean | undefined }) =>
+  o.prepares ? ownReach(ctx.policy) : ctx.policy;
+
+/**
+ * A file a flow reads, where `policy` reads (`readInside`): its real path, links followed, is checked before a byte of
+ * it is read, so that what a refused file holds reaches no parser and no answer.
+ */
+const textOf = (policy: Policy, file: string) => {
   try {
-    return readFileSync(file, 'utf8');
+    return textInside(policy, file);
   } catch (e) {
-    const why =
-      (e as NodeJS.ErrnoException).code === 'ENOENT' ? 'no such file' : (e as Error).message;
-    throw new ToolError(`cannot read ${file}: ${why}`, 'NOT_FOUND');
+    if (e instanceof ToolError) throw e;
+    throw new ToolError(`cannot read ${file}: ${(e as Error).message}`, 'NOT_FOUND');
   }
 };
 
-/** A file of `NAME=value` lines, as a flow's values. What it holds is never said back. */
-export const envValues = (file: string) => parseEnv(textOf(file)) as Record<string, string>;
+/** A file of `NAME=value` lines, as a flow's values, where `policy` reads. What it holds is never said back. */
+export const envValues = (policy: Policy, file: string) =>
+  parseEnv(textOf(policy, file)) as Record<string, string>;
 
-const parsedFile = (file: string, text?: string): Flow => {
+const parsedFile = (policy: Policy, file: string, text?: string): Flow => {
   if (!file.endsWith('.flow'))
     throw new ToolError(`a flow's file ends in .flow: ${file}`, 'INVALID_ARGUMENT');
-  text ??= textOf(file);
+  // the file's own text, given, is read for the files it brings in, from its place
+  if (text === undefined) text = textOf(policy, file);
+  else readInside(policy, file);
   try {
     const flow = parseFlow(text);
     // a preparation the project names as a flow is that flow run in its place, as `run` with its path would
     const steps = flow.steps.map((st): FlowStep => {
-      const named = st.action === 'prepare' ? preparedFlow(st, file) : undefined;
+      const named = st.action === 'prepare' ? preparedFlow(policy, st, file) : undefined;
       if (named && st.args.gives)
         throw new FlowError(
           `prepare ${String(st.args.name)} is a flow: it gives no value`,
@@ -225,19 +238,21 @@ function sharedFiles(file: string): SharedFiles {
 
 /**
  * A flow file with the flows it runs in place, its setup and teardown, and what the app is made before them, by its
- * own `fresh` line or else its project's: all a run, a test or an export is given. `text`, where given, is read as
- * the file's own, for what a change to it would make of the whole before the change is written. A line that does not
- * parse is refused with `policy`'s secrets hidden, as the refusal quotes it.
+ * own `fresh` line or else its project's: all a run, a test or an export is given. Each file, the project's own
+ * included, is read only where `policy` reads: a client's call in its server's folders, a person's own run where it
+ * names (`ownReach`). `text`, where given, is read as the file's own, for what a change to it would make of the whole
+ * before the change is written. A line that does not parse is refused with `policy`'s secrets hidden, as the refusal
+ * quotes it.
  */
-export const readFlow = (file: string, policy: Policy = DEFAULT_POLICY, text?: string): Flow => {
+export const readFlow = (file: string, policy: Policy, text?: string): Flow => {
   const own = resolve(file);
   try {
     const flow = composeFlow(
       file,
-      (path) => parsedFile(path, resolve(path) === own ? text : undefined),
+      (path) => parsedFile(policy, path, resolve(path) === own ? text : undefined),
       sharedFiles(file),
     );
-    const fresh = flow.fresh ?? projectFresh(file);
+    const fresh = flow.fresh ?? projectFresh(policy, file);
     return fresh ? { ...flow, fresh } : flow;
   } catch (e) {
     if (e instanceof FlowError) throw new ToolError(redact(policy, e.message), 'INVALID_ARGUMENT');

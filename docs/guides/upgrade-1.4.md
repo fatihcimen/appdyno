@@ -14,6 +14,7 @@
 | a flow that finds a field by what was typed in it     | [check what it holds](#flows-that-find-otherwise)                    |
 | a session that opens more than 4 devices              | [hold 4 at most](#refused-now)                                       |
 | iPhone profiles of more than one team                 | [name the team](#refused-now)                                        |
+| a server started below its project's root             | [start it at the root](#refused-now)                                 |
 | a server where nobody answers a question              | [see what asks now](#new-questions)                                  |
 | a client that counts its tokens                       | [the catalog is bigger](#the-catalog)                                |
 | `.flow` files, the library, the tools' names          | [nothing](#what-stays-the-same)                                      |
@@ -39,6 +40,8 @@ A check of `!= 0` keeps working. A check of `== 1` misses an undecided change: t
 - A session holds at most 4 devices: a fifth `use_device` is refused `INVALID_ARGUMENT`, naming those held, where 1.3 opened any number.
 - Where Xcode holds profiles of more than one team, the iPhone runner is no longer signed by one picked among them: name the team, by `signing: { team }`, `APPDYNO_IOS_TEAM`, or `appdyno ios team <id>`, which keeps it. [Signing by a team](clients.md#signing-by-a-team) has the steps.
 - A `budgets.json` that does not parse fails a measured flow.
+- `transfer_files` `push`, `manage_app` `install`, `read_logs` `symbols` and a `dsym` read only where a tool reads, or from `~/Library/Developer/Xcode`, and a package from `~/Downloads` too: a package in another folder is refused `POLICY_DENIED`; move it into the project, or give its folder with `--allow-write`. `compare_performance` refuses an `app`, `scenario` or `deviceClass` that is a path.
+- A tool call's `run_flow` reads a flow, and every file it brings in, only in the folders a tool reads: the folder the server runs in, the state folder's for what tools make and the `--allow-write` folders, by real path. A server started in a subfolder of a project whose `.git` or `.appdyno` is above it refuses its flows, `POLICY_DENIED`, where the project's `.appdyno/test.json` or a `_setup.flow` lies above that subfolder: start it in the project's root, or give the root with `--allow-write`. A command line, `runTests`, `replay` and the Mac app's Measure Journey read where they name, as before.
 - The gate checks a flow's measured steps against its baseline's. A step named with `as=` whose action changed, or that is gone, is refused by name. Unnamed steps that moved are said once for the flow, `steps-changed`, which exits 3. `perf baseline` adds no run whose steps it would not continue. A baseline kept before 1.4.0 is not checked.
 
 ## Answered otherwise now
@@ -48,6 +51,7 @@ A check of `!= 0` keeps working. A check of `== 1` misses an undecided change: t
 - An Android phone keeps nothing of appdyno after a session: its agent is stopped and `/data/local/tmp/appdyno` removed, where no other host uses it. The next session's first call takes about 6 s more on HyperOS. `APPDYNO_KEEP_AGENT=1` keeps it; emulators keep it anyway.
 - `set_device` `network` `slow` on an emulator from Android 13 is Android's own download cap, 30 kB/s, as on a phone, with no delay and uploads at full speed: from emulator 36.5 the console's speed reached its mobile network alone, never its Wi-Fi.
 - A value of `--param` or `--env-file` that holds `{lane}` or `{serial}` has them replaced in every run, `{lane}` by 1 outside a parallel run.
+- A file a tool call may not read is refused `POLICY_DENIED` whether it is there or not, where one that was not there was `NOT_FOUND`.
 
 ## New questions
 

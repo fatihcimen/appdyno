@@ -21,6 +21,7 @@ import {
 } from '@appdyno/flows';
 import { REMEASURE } from '@appdyno/perf';
 import type { ServerContext } from '../context.js';
+import type { Policy } from '../policy.js';
 import type { Session } from '../session.js';
 import { conditions, readCondition } from '../settings.js';
 import { JOURNEY_ITERATIONS } from './journey.js';
@@ -134,10 +135,10 @@ export const fromHere = (path: string) => {
   return near.startsWith('..') ? resolve(path) : near;
 };
 
-/** The files a file's setup is made of, in the order they run: none where it has none, or cannot be read. */
-export function setupOf(file: string) {
+/** The files a file's setup is made of, in the order they run: none where it has none, or cannot be read where `policy` reads. */
+export function setupOf(policy: Policy, file: string) {
   try {
-    const files = [...new Set((readFlow(file).setup ?? []).map((st) => st.file ?? file))];
+    const files = [...new Set((readFlow(file, policy).setup ?? []).map((st) => st.file ?? file))];
     return files.length > 0 ? files.map(fromHere) : undefined;
   } catch {
     // a file that cannot be read fails as its own case

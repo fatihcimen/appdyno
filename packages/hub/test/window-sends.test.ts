@@ -1,6 +1,6 @@
-import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { must, startOf, type AppManager, type DeviceEvents } from '@appdyno/core';
 import { DeviceError } from '@appdyno/protocol';
@@ -326,7 +326,9 @@ describe('what a window sends to its device', () => {
         serial: device.serial,
         status: { state: 'live', since: 1, inputDropped: 0, inputFailed: 0 },
       });
-      const file = join(state, 'repro.flow');
+      // where a goal keeps its flow: the state folder's for what tools make
+      const file = join(state, 'appdyno-repro', 'repro.flow');
+      mkdirSync(dirname(file), { recursive: true });
       writeFileSync(file, 'app dev.app\nfresh clear\nassert text="Ana sayfa" timeoutMs=200\n');
       const { sends } = sendsOn(device, { ...DEFAULT_POLICY, writeDirs: [state] });
       return () =>

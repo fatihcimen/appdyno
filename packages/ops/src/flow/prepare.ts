@@ -1,14 +1,14 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { run } from '@appdyno/core';
 import { FRESH, type FlowStep } from '@appdyno/flows';
 import { z } from 'zod';
 import { approvePrepare } from '../approval.js';
 import type { ServerContext } from '../context.js';
-import { checkLocked } from '../policy.js';
+import { checkLocked, type Policy } from '../policy.js';
 import type { Session } from '../session.js';
 import { ToolError } from '../tool.js';
-import { inside } from '../writes.js';
+import { inside, textInside } from '../writes.js';
 
 /** The project's own file: what each `prepare` step's name runs, a command as its words or a flow by its path. */
 const CONFIG = join('.appdyno', 'test.json');
@@ -39,13 +39,17 @@ export function projectRoot(dir: string) {
   }
 }
 
-/** The project's file of a flow's file, where it is, and what it says: nothing where there is none. */
-function projectOf(file: string) {
+/**
+ * The project's file of a flow's file, where it is, and what it says: nothing where there is none. It is read only where
+ * `policy` reads, as its root may be above the folders a server reads in.
+ */
+function projectOf(policy: Policy, file: string) {
   const root = projectRoot(dirname(resolve(file)));
   const config = join(root, CONFIG);
   if (!existsSync(config)) return { root, config, said: undefined };
+  const text = textInside(policy, config);
   try {
-    return { root, config, said: Config.parse(JSON.parse(readFileSync(config, 'utf8'))) };
+    return { root, config, said: Config.parse(JSON.parse(text)) };
   } catch (e) {
     throw new ToolError(
       `${config}: ${e instanceof z.ZodError ? z.prettifyError(e) : (e as Error).message}`,
@@ -56,24 +60,24 @@ function projectOf(file: string) {
 }
 
 /** What the project of a flow's file names, a command or a flow each, and where. */
-function prepares(file: string) {
-  const { root, config, said } = projectOf(file);
+function prepares(policy: Policy, file: string) {
+  const { root, config, said } = projectOf(policy, file);
   return { root, config, named: said && (said.prepare ?? {}) };
 }
 
 /** What the project says of the app before each go at its flows, where it says it. */
-export const projectFresh = (file: string) => projectOf(file).said?.fresh;
+export const projectFresh = (policy: Policy, file: string) => projectOf(policy, file).said?.fresh;
 
 /** The flow a `prepare` step's name stands for, where the project names one: its steps go in the step's place. */
-export function preparedFlow(st: FlowStep, file: string): string | undefined {
-  const { root, named } = prepares(file);
+export function preparedFlow(policy: Policy, st: FlowStep, file: string): string | undefined {
+  const { root, named } = prepares(policy, file);
   const entry = named?.[String(st.args.name)];
   return typeof entry === 'string' ? resolve(root, entry) : undefined;
 }
 
 /** The command of a `prepare` step, by the name the project gives it: refused before a run where there is none. */
-export function preparedCommand(st: FlowStep, file: string) {
-  const { root, config, named } = prepares(file);
+export function preparedCommand(policy: Policy, st: FlowStep, file: string) {
+  const { root, config, named } = prepares(policy, file);
   const name = String(st.args.name);
   const argv = named?.[name];
   if (!Array.isArray(argv))
@@ -143,7 +147,7 @@ export async function prepared(
   clean: (text: string) => string,
 ): Promise<Record<string, string>> {
   const { file } = at;
-  const { root, config, name, command, args, line } = preparedCommand(st, file);
+  const { root, config, name, command, args, line } = preparedCommand(ctx.policy, st, file);
   checkLocked(ctx.policy, `prepare ${name}`);
   inside(ctx.policy, config);
   if (!at.prepares) await approvePrepare(ctx.policy, s, `prepare ${name}`, line);
@@ -187,7 +191,7 @@ export async function cleanedUp(
   at: CleanupPlace,
   clean: (text: string) => string,
 ) {
-  const { root, config, said } = projectOf(file);
+  const { root, config, said } = projectOf(ctx.policy, file);
   const argv = said?.cleanup;
   if (!argv) return false;
   checkLocked(ctx.policy, 'cleanup');
@@ -198,12 +202,12 @@ export async function cleanedUp(
   return true;
 }
 
-/** The cleanup commands a test run of `files` will start, each said once, before any does. */
-export function cleanupsSaid(files: string[]) {
+/** The cleanup commands a test run of `files`, read where `policy` reads, will start, each said once, before any does. */
+export function cleanupsSaid(policy: Policy, files: string[]) {
   const said = new Set<string>();
   for (const file of files) {
     try {
-      const { root, said: config } = projectOf(file);
+      const { root, said: config } = projectOf(policy, file);
       const argv = config?.cleanup;
       if (argv)
         said.add(

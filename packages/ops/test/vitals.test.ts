@@ -7,6 +7,10 @@ import { frameVitals } from '../src/perf/vitals.js';
 import { DEFAULT_POLICY, ServerContext, ToolError } from '../src/index.js';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
 import { callerOf } from '@appdyno/testing/calls.js';
+import { madeFiles, servedFolder } from '@appdyno/testing/served-folder.js';
+
+/** The dSYMs a call names, where a tool reads them. */
+const DSYMS = madeFiles(['Fixture.dSYM', 'x.dSYM'], servedFolder());
 
 describe("a session's frames in Play's words", () => {
   it('reads a screen of slow frames as one that would count', () => {
@@ -149,18 +153,18 @@ describe('why a hang was a hang, in an answer', () => {
     const r = await call('measure_performance', {
       metric: 'frames',
       what: 'hangs',
-      dsym: '/a/Fixture.dSYM',
+      dsym: `${DSYMS}/Fixture.dSYM`,
     });
     expect(r.text).toContain('513 ms hang: busy, on the CPU 97 % of it, in 0x1004c577b');
     expect(r.text).toContain('`dsym` names it');
     expect(r.data.hangCauses).toHaveLength(1);
-    expect(asked).toEqual([{ dsym: '/a/Fixture.dSYM' }]);
+    expect(asked).toEqual([{ dsym: `${DSYMS}/Fixture.dSYM` }]);
   });
 
   it('refuses a dSYM on Android, by name', async () => {
     const { call } = device('android');
     await expect(
-      call('measure_performance', { metric: 'frames', what: 'hangs', dsym: '/a/x.dSYM' }),
+      call('measure_performance', { metric: 'frames', what: 'hangs', dsym: `${DSYMS}/x.dSYM` }),
     ).rejects.toThrow(ToolError);
   });
 });

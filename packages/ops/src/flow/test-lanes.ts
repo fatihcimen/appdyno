@@ -11,6 +11,7 @@ import { ToolError } from '../tool.js';
 import { laneDir, lanesOf, queuesOf, takenDir } from './lane.js';
 import type { FlowRunner } from './runner.js';
 import { readRun } from './share.js';
+import { readsOf } from './shared.js';
 import { fileRunner } from './test-file.js';
 import { contentsOf, rerunOf } from './test-record.js';
 import { checkTest, endOf, planOf, recordOf, runTests, type TestOptions } from './test-run.js';
@@ -237,7 +238,7 @@ export async function runLanes(ctx: ServerContext, runner: FlowRunner, o: LaneRu
     if (/^(lane-\d+|\.taken|measured)$/.test(f))
       rmSync(join(o.artifacts, f), { recursive: true, force: true });
   // the lanes' files, as each lane plans them: the run's part, the measured files left out
-  const plan = planOf({ ...o, measureTag: tag, iterations: undefined });
+  const plan = planOf({ ...o, measureTag: tag, iterations: undefined }, readsOf(ctx, o));
   const host: Host = { start: loadavg()[0] ?? 0, peak: loadavg()[0] ?? 0, lowestMb: freeMb() };
   const look = setInterval(() => {
     host.peak = Math.max(host.peak, loadavg()[0] ?? 0);
@@ -255,7 +256,7 @@ export async function runLanes(ctx: ServerContext, runner: FlowRunner, o: LaneRu
     clearInterval(look);
     secrets.end();
   }
-  const measuring = tag ? planOf({ ...o, measureTag: tag }).files : [];
+  const measuring = tag ? planOf({ ...o, measureTag: tag }, readsOf(ctx, o)).files : [];
   if (tag && measuring.length === 0)
     log(`--measure: no file holds the tag ${tag}, so none is measured`);
   let measured: RunRecord | undefined;

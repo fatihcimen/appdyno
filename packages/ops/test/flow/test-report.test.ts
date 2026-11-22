@@ -1,4 +1,4 @@
-import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { decodePng, encodePng, must } from '@appdyno/core';
@@ -7,7 +7,7 @@ import { RunRecord } from '@appdyno/flows';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { flowFiles, type TestOptions } from '../../src/index.js';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
-import { callerOf, flowsFor, SECRET, flowHelpers } from './harness.js';
+import { ANYWHERE, callerOf, flowsFor, SECRET, flowHelpers } from './harness.js';
 
 /** A device whose images are real PNGs: white, one pixel of tap units per pixel. */
 class ImagingDevice extends FakeDevice {
@@ -56,7 +56,7 @@ describe("a test run's report", () => {
     const artifacts = join(dir, 'artifacts');
     const bad = join(tests, 'b-bad.flow');
     const r = await flowsFor(context()).test({
-      files: flowFiles([tests]),
+      files: flowFiles(ANYWHERE, [tests]),
       devices: [],
       artifacts,
       params: { CODE: SECRET, WHO },
@@ -103,7 +103,7 @@ describe("a test run's report", () => {
     );
     const artifacts = join(dir, 'artifacts');
     const { record } = await flowsFor(context()).test({
-      files: flowFiles([tests]),
+      files: flowFiles(ANYWHERE, [tests]),
       devices: [],
       artifacts,
     });
@@ -133,7 +133,7 @@ describe("a test run's report", () => {
     writeFileSync(join(tests, 'many.flow'), 'app dev.app\nassert text=Add check=count equals=1\n');
     const artifacts = join(dir, 'artifacts');
     const { record } = await flowsFor(context()).test({
-      files: flowFiles([tests]),
+      files: flowFiles(ANYWHERE, [tests]),
       devices: [],
       artifacts,
     });
@@ -153,7 +153,7 @@ describe("a test run's report", () => {
     );
     const artifacts = join(dir, 'artifacts');
     const { record } = await flowsFor(context()).test({
-      files: flowFiles([tests]),
+      files: flowFiles(ANYWHERE, [tests]),
       devices: [],
       artifacts,
     });
@@ -241,7 +241,8 @@ describe("a test run's report", () => {
 
   describe('asked for by a tool call', () => {
     const flows = () => {
-      const tests = mkdtempSync(join(dir, 'tests-'));
+      mkdirSync(join(dir, 'flows'), { recursive: true });
+      const tests = mkdtempSync(join(dir, 'flows', 'tests-'));
       writeFileSync(join(tests, 'a-good.flow'), 'app dev.app\ntag smoke\nopen_link "app://x"\n');
       writeFileSync(
         join(tests, 'b-bad.flow'),

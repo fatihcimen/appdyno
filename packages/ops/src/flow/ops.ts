@@ -23,7 +23,7 @@ import {
   startRecording,
   stepsOf,
 } from './shared.js';
-import { inside, readInside, writeInside } from '../writes.js';
+import { inside, writeInside } from '../writes.js';
 import { MOST_HELD } from '../holdings.js';
 import { deviceLines, heldDevices, replayHeld, runHeld } from './test-held.js';
 import { flowFiles, flowsTagged, runTests } from './test-run.js';
@@ -117,14 +117,11 @@ async function tested(
     throw new ToolError('test needs file: a .flow file, or a folder of them', 'INVALID_ARGUMENT');
   const artifacts = inside(ctx.policy, o.to ?? 'appdyno-artifacts');
   const run = {
-    files: flowsTagged(flowFiles([o.file]), o.tags),
+    files: flowsTagged(ctx.policy, flowFiles(ctx.policy, [o.file]), o.tags),
     devices: [],
     artifacts,
     params: paramsOf(o.params),
-    ...(o.envFile && {
-      fromFile: envValues(readInside(ctx.policy, o.envFile)),
-      envFile: o.envFile,
-    }),
+    ...(o.envFile && { fromFile: envValues(ctx.policy, o.envFile), envFile: o.envFile }),
     ...(o.retries && { retries: o.retries }),
     command: ['run_flow', 'test', o.file],
   };
@@ -234,7 +231,7 @@ export function flowOps(ctx: ServerContext, runner: FlowRunner) {
         // a run's alone: record, stop and save read params their own way, and no env file
         const replayOf = () => ({
           params: paramsOf(params),
-          ...(envFile && { fromFile: envValues(readInside(ctx.policy, envFile)) }),
+          ...(envFile && { fromFile: envValues(ctx.policy, envFile) }),
           ...(from !== undefined && { from }),
         });
         if (action === 'run' && serials)

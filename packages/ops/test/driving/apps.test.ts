@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { type AppManager } from '@appdyno/core';
@@ -7,6 +7,10 @@ import { describe, expect, it } from 'vitest';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
 import { tree } from '@appdyno/testing/fake-screens.js';
 import { connect } from './shared.js';
+import { madeFiles } from '@appdyno/testing/served-folder.js';
+
+/** The packages a call names, where a tool reads them. */
+const P = madeFiles(['a.apk', 'a.dm', 'b.apk']);
 
 describe('app management', () => {
   const manager = (over: Partial<AppManager> = {}): AppManager & { log: unknown[][] } => {
@@ -72,13 +76,13 @@ describe('app management', () => {
     expect((await call('manage_app', { action: 'state', app: 'dev.other' })).data.state).toBe(
       'running',
     );
-    await call('manage_app', { action: 'install', path: '/tmp/a.apk' });
+    await call('manage_app', { action: 'install', path: `${P}/a.apk` });
     await call('manage_app', { action: 'clear' });
     await call('manage_app', { action: 'uninstall', app: 'dev.other' });
     await call('manage_app', { action: 'grant', service: 'camera' });
     await call('manage_app', { action: 'revoke', service: 'camera' });
     expect(apps.log).toEqual([
-      ['install', '/tmp/a.apk'],
+      ['install', `${P}/a.apk`],
       ['clear', 'dev.app'],
       ['uninstall', 'dev.other'],
       ['permission', 'dev.app', true, 'camera'],
@@ -132,7 +136,7 @@ describe('app management', () => {
     for (const read of ['none', 'diff', 'full', undefined]) {
       const r = await call('manage_app', {
         action: 'install',
-        path: '/tmp/a.apk',
+        path: `${P}/a.apk`,
         ...(read && { read }),
       });
       expect(r.text).toContain('passed a Play Protect warning for dev.app: "Unsafe app blocked"');
@@ -142,17 +146,17 @@ describe('app management', () => {
   it('installs several files of one app together, a list of one as the file itself, and refuses path beside files', async () => {
     const apps = manager();
     const { call } = await connect(Object.assign(new FakeDevice(), { apps }));
-    const r = await call('manage_app', { action: 'install', files: ['/tmp/a.apk', '/tmp/a.dm'] });
-    expect(r.done).toBe('installed /tmp/a.apk, /tmp/a.dm');
-    await call('manage_app', { action: 'install', files: ['/tmp/b.apk'] });
+    const r = await call('manage_app', { action: 'install', files: [`${P}/a.apk`, `${P}/a.dm`] });
+    expect(r.done).toBe(`installed ${P}/a.apk, ${P}/a.dm`);
+    await call('manage_app', { action: 'install', files: [`${P}/b.apk`] });
     expect(apps.log).toEqual([
-      ['install', ['/tmp/a.apk', '/tmp/a.dm']],
-      ['install', '/tmp/b.apk'],
+      ['install', [`${P}/a.apk`, `${P}/a.dm`]],
+      ['install', `${P}/b.apk`],
     ]);
     const both = await call('manage_app', {
       action: 'install',
-      path: '/tmp/a.apk',
-      files: ['/tmp/a.dm'],
+      path: `${P}/a.apk`,
+      files: [`${P}/a.dm`],
     });
     expect(both.text).toBe('INVALID_ARGUMENT: install takes path or files, not both');
     expect(apps.log).toHaveLength(2);
@@ -166,8 +170,8 @@ describe('app management', () => {
       },
     });
     const { call } = await connect(Object.assign(new FakeDevice(), { apps }));
-    const r = await call('manage_app', { action: 'install', path: '/tmp/a.apk' });
-    expect([r.done, r.data.app]).toEqual(['installed dev.app from /tmp/a.apk', 'dev.app']);
+    const r = await call('manage_app', { action: 'install', path: `${P}/a.apk` });
+    expect([r.done, r.data.app]).toEqual([`installed dev.app from ${P}/a.apk`, 'dev.app']);
   });
 
   it('installs under an allowlist only an app on it, by the id the file holds, and names the one refused', async () => {
@@ -183,13 +187,13 @@ describe('app management', () => {
     const ok = await connect(Object.assign(new FakeDevice(), { apps: holding('dev.app') }), {
       policy,
     });
-    expect((await ok.call('manage_app', { action: 'install', path: '/tmp/a.apk' })).done).toBe(
-      'installed dev.app from /tmp/a.apk',
+    expect((await ok.call('manage_app', { action: 'install', path: `${P}/a.apk` })).done).toBe(
+      `installed dev.app from ${P}/a.apk`,
     );
     const other = await connect(Object.assign(new FakeDevice(), { apps: holding('dev.other') }), {
       policy,
     });
-    const refused = await other.call('manage_app', { action: 'install', path: '/tmp/b.apk' });
+    const refused = await other.call('manage_app', { action: 'install', path: `${P}/b.apk` });
     expect(refused.text).toBe(
       'POLICY_DENIED: dev.other is not an allowed app (dev.app)\nhint: the person who runs this server allows it by --allow-apps, and no call can',
     );
@@ -258,7 +262,8 @@ describe('app management', () => {
 
       const up = { action: 'push', app: 'dev.app', path: to };
       expect((await call('transfer_files', up)).text).toContain(to);
-      expect(apps.log.at(-1)).toEqual(['replace', 'dev.app', to]);
+      // the folder checked is the folder sent: by its real path, past any link
+      expect(apps.log.at(-1)).toEqual(['replace', 'dev.app', realpathSync(to)]);
       const missing = await call('transfer_files', { ...up, path: join(base, 'gone') });
       expect(missing.error).toBe(true);
       expect(apps.log).toHaveLength(2);
@@ -272,7 +277,7 @@ describe('app management', () => {
     const { call } = await connect(Object.assign(new FakeDevice(), { apps }));
     const r = await call('manage_app', {
       action: 'install',
-      path: '/tmp/a.apk',
+      path: `${P}/a.apk`,
       accept_install_warnings: true,
     });
     expect(r.error).toBe(true);
@@ -290,7 +295,7 @@ describe('app management', () => {
     });
     const d = Object.assign(new FakeDevice(), { apps });
     const { call } = await connect(d, { policy: { apps: ['dev.app'], allowDataLoss: 'virtual' } });
-    const off = await call('manage_app', { action: 'install', path: '/tmp/a.apk' });
+    const off = await call('manage_app', { action: 'install', path: `${P}/a.apk` });
     expect(off.data.code).toBe('POLICY_DENIED');
     expect((await call('manage_app', { action: 'uninstall', app: 'dev.other' })).error).toBe(true);
     const r = await call('manage_app', { action: 'clear' });

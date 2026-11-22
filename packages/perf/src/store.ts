@@ -40,7 +40,18 @@ export async function loadMeasurement(dir: string, id: string): Promise<Measurem
 
 export type RunKey = { app: string; scenario: string; deviceClass: string };
 
-const runsDir = (dir: string, k: RunKey) => join(dir, 'runs', k.app, k.scenario, k.deviceClass);
+/** One folder's name, as each part of a key is: none climbs out of the store, as `..` or a path would. */
+export const isKeyName = (s: string) => s !== '' && s !== '.' && s !== '..' && !/[\\/]/.test(s);
+
+/** A key whose every part is a name, as a folder's path is made of it. */
+const keyed = <K extends Partial<RunKey>>(k: K) => {
+  const not = [k.app, k.scenario, k.deviceClass].find((v) => v !== undefined && !isKeyName(v));
+  if (not !== undefined) throw new Error(`a key of runs is a name, not a path: ${not}`);
+  return k;
+};
+
+const runsDir = (dir: string, k: RunKey) =>
+  join(dir, 'runs', keyed(k).app, k.scenario, k.deviceClass);
 
 /** A run's records: one file per run, its name sorted by time. */
 export async function saveRun(dir: string, records: PerfRecord[]): Promise<string | undefined> {
@@ -58,6 +69,7 @@ const list = async (d: string) => (existsSync(d) ? (await readdir(d)).sort() : [
 export async function runKeys(dir: string, f: Partial<RunKey> = {}): Promise<RunKey[]> {
   const out: RunKey[] = [];
   const root = join(dir, 'runs');
+  keyed(f);
   for (const app of f.app ? [f.app] : await list(root))
     for (const scenario of f.scenario ? [f.scenario] : await list(join(root, app)))
       for (const deviceClass of await list(join(root, app, scenario)))
@@ -141,7 +153,7 @@ export async function loadRefusals(dir: string): Promise<Refusal[]> {
 }
 
 const baselineFile = (projectDir: string, k: RunKey) =>
-  join(projectDir, 'baselines', k.app, k.scenario, `${k.deviceClass}.json`);
+  join(projectDir, 'baselines', keyed(k).app, k.scenario, `${k.deviceClass}.json`);
 
 export async function loadBaseline(projectDir: string, k: RunKey): Promise<Baseline | undefined> {
   const file = baselineFile(projectDir, k);
@@ -157,7 +169,7 @@ export async function saveBaseline(projectDir: string, b: Baseline): Promise<str
 }
 
 const referenceFile = (projectDir: string, k: RunKey) =>
-  join(projectDir, 'references', k.app, k.scenario, `${k.deviceClass}.json`);
+  join(projectDir, 'references', keyed(k).app, k.scenario, `${k.deviceClass}.json`);
 
 /** Beside the baselines and committed with them: a baseline's other side, which that build alone could give. */
 export async function saveReference(projectDir: string, r: Reference): Promise<string> {
@@ -173,7 +185,7 @@ export async function loadReference(projectDir: string, k: RunKey): Promise<Refe
 }
 
 const answerFile = (dir: string, k: RunKey) =>
-  join(dir, 'answers', k.app, k.scenario, `${k.deviceClass}.json`);
+  join(dir, 'answers', keyed(k).app, k.scenario, `${k.deviceClass}.json`);
 
 /** The newest answer of a key: one file, as only the newest run's is ever read. */
 export async function saveAnswer(dir: string, a: GateAnswer): Promise<void> {

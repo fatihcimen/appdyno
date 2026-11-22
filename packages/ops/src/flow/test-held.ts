@@ -123,7 +123,7 @@ export async function replayHeld(
   serials: string[],
 ) {
   const ends = await onEach(ctx, serials, async () =>
-    runner.run(await ctx.session(), readFlow(file), file, o).catch(refused),
+    runner.run(await ctx.session(), readFlow(file, ctx.policy), file, o).catch(refused),
   );
   /** Each device's line, and why it failed the run where it did: as a refusal of that device alone would say it. */
   const said = ends.map((e): { line: string; refusal?: ToolError } => {

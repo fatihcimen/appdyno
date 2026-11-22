@@ -28,6 +28,7 @@ import {
   gateOutcome,
   outcomeLine,
   reasonsOf,
+  isKeyName,
   toJson,
   toJUnit,
   toText,
@@ -244,6 +245,15 @@ export function perfCompareOp(ctx: ServerContext, runner: FlowRunner) {
       format,
       dsym,
     }) => {
+      // each names a folder of the store: a path in one would list or write another's
+      const path = Object.entries({ app, scenario, deviceClass }).find(
+        ([, v]) => v !== undefined && !isKeyName(v),
+      );
+      if (path)
+        throw new ToolError(
+          `${path[0]} is a name, not a path: ${String(path[1])}`,
+          'INVALID_ARGUMENT',
+        );
       const looks = gateLooks(ctx, runner, dsym);
       const dir = ctx.measurementsDir;
       const project = ctx.perfDir;

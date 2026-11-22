@@ -14,6 +14,12 @@ const KIND_WORDS: Record<BuildKind, string> = {
   aab: 'an Android App Bundle',
 };
 
+/** Where Xcode keeps what it builds, and the symbols of each: a package or a dSYM there is one this Mac made. */
+export const xcodeFolder = () => join(homedir(), 'Library/Developer/Xcode');
+
+/** Where an install reads a package beside the folders a tool reads: what Xcode built, and what the person downloaded. */
+export const packageFolders = () => [xcodeFolder(), join(homedir(), 'Downloads')];
+
 const Projects = z.array(z.string());
 const projectsFile = () => join(stateDir(), 'projects.json');
 /** The projects kept, newest first. */
@@ -103,7 +109,7 @@ function buildsIn(dir: string, depth = DEPTH): ReturnType<typeof made>[] {
  * are read.
  */
 export function buildsFound(takes: (kind: BuildKind) => boolean, folder?: string): Build[] {
-  const derived = join(homedir(), 'Library/Developer/Xcode/DerivedData');
+  const derived = join(xcodeFolder(), 'DerivedData');
   const found = [
     ...(folder
       ? []

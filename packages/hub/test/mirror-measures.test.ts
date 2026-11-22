@@ -68,11 +68,14 @@ class TimedPhone extends FakeDevice {
 describe('what a window measures', () => {
   let state: string;
   let measurements: string;
+  /** The person's own folder, where the window's open panel picks a flow: none the server reads in. */
+  let picked: string;
 
   beforeEach(() => {
     host.load = 1;
     state = mkdtempSync(join(tmpdir(), 'appdyno-state-'));
     measurements = join(state, 'runs');
+    picked = mkdtempSync(join(tmpdir(), 'appdyno-picked-'));
     process.env.APPDYNO_STATE_DIR = state;
   });
   afterEach(() => rmSync(state, { recursive: true, force: true }));
@@ -111,7 +114,7 @@ describe('what a window measures', () => {
     fakeTimed(async () => {
       // a virtual device's numbers are this Mac's to make: they are judged by its load
       const device = new TimedPhone();
-      const file = join(state, 'checkout.flow');
+      const file = join(picked, 'checkout.flow');
       writeFileSync(file, 'launch\ntap text="Form"\n');
       const ctx = new ServerContext(
         DEFAULT_POLICY,
@@ -249,7 +252,7 @@ describe('what a window measures', () => {
     fakeTimed(async () => {
       const device = new FakeDevice();
       device.settles = false;
-      const file = join(state, 'moving.flow');
+      const file = join(picked, 'moving.flow');
       writeFileSync(file, 'launch\ntap text="Form"\n');
       const { ran, said } = await measuresOn(device).journey(file, 'dev.app', () => undefined);
       expect(ran.steps.some((x) => x.unsettled)).toBe(true);
@@ -308,7 +311,7 @@ describe('what a window measures', () => {
   it(
     'says what the gate made of a journey, and measures none again where no go would decide it',
     fakeTimed(async () => {
-      const file = join(state, 'form.flow');
+      const file = join(picked, 'form.flow');
       writeFileSync(file, 'launch\ntap text="Form"\n');
       const measures = measuresOn(new FakeDevice());
       const { ran, said } = await measures.journey(file, 'dev.app', () => undefined);

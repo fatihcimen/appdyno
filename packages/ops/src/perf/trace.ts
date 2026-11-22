@@ -310,7 +310,7 @@ export function perfTraceOp(ctx: ServerContext) {
       }
       if (what === 'hangs') {
         const during = scroll ? await scroller(s, scroll, 500) : undefined;
-        const m = await measure(s, 'hangs')(pkg, seconds, during, symbolsOf(s, dsym));
+        const m = await measure(s, 'hangs')(pkg, seconds, during, symbolsOf(ctx.policy, s, dsym));
         if (scroll) s.acted();
         return answer(m, hangsSaid(m.value));
       }

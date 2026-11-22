@@ -104,7 +104,7 @@ async function profile(
   during?: During,
 ) {
   const m = await attempt(into(seen), 'a CPU profile', () =>
-    l.measure(s, 'cpuProfile')(app, seconds * 1000, during, symbolsOf(s, l.dsym)),
+    l.measure(s, 'cpuProfile')(app, seconds * 1000, during, symbolsOf(l.ctx.policy, s, l.dsym)),
   );
   if (!m) return;
   const { id } = await l.save('cpu-profile', [m], m.value);
@@ -122,7 +122,9 @@ async function mainThread(
   during?: During,
 ) {
   const hangs = await attempt(into(seen), 'hangs', () =>
-    unlessUnsupported(l.measure(s, 'hangs', false)(app, seconds, during, symbolsOf(s, l.dsym))),
+    unlessUnsupported(
+      l.measure(s, 'hangs', false)(app, seconds, during, symbolsOf(l.ctx.policy, s, l.dsym)),
+    ),
   );
   if (hangs) {
     const { id } = await l.save('hangs', [hangs], hangs.value);

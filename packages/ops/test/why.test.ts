@@ -23,6 +23,7 @@ import { DEFAULT_POLICY, ServerContext } from '../src/index.js';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
 import { callerOf } from '@appdyno/testing/calls.js';
 import { onFakeTime } from '@appdyno/testing/fake-time.js';
+import { madeFiles, servedFolder } from '@appdyno/testing/served-folder.js';
 
 // the Mac's load is this test's to set: under load the gate calls no regression, and nothing is looked at
 const host = vi.hoisted(() => ({ load: 1 }));
@@ -125,7 +126,7 @@ const STEPS = ['01_launch', STEP, '03_assert_text_Bilgiler'];
 const FLOW = 'launch\ntap text="Form"\nassert text="Bilgiler"\n';
 
 const flowFile = (text = FLOW) => {
-  const file = join(fresh(), 'checkout.flow');
+  const file = join(servedFolder(), 'checkout.flow');
   writeFileSync(file, text);
   return file;
 };
@@ -369,7 +370,7 @@ describe('the gate, asked why', () => {
       },
     });
     await regressed(named);
-    const dsym = '/builds/App.app.dSYM';
+    const dsym = join(madeFiles(['App.app.dSYM'], servedFolder()), 'App.app.dSYM');
     await named.call('compare_performance', { action: 'why', scenario: SCENARIO, dsym });
     expect(asked).toEqual([{ dsym }]);
 

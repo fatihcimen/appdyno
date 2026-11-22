@@ -29,7 +29,7 @@ import type { Session } from './session.js';
 import { Read } from './step-schemas.js';
 import { downloadSystem, listSystems, madeOfSystem } from './systems.js';
 import { ACT, defineOp, definePart, DESTRUCTIVE, reply, ToolError } from './tool.js';
-import { inside } from './writes.js';
+import { inside, readInside } from './writes.js';
 
 /** App data can hold secrets, and a copy must not land among a person's files: a new or empty folder, for this user alone. */
 function emptyFolder(policy: Policy, path: string | undefined) {
@@ -41,11 +41,12 @@ function emptyFolder(policy: Policy, path: string | undefined) {
   return to;
 }
 
-function dataFolder(path: string | undefined) {
+/** A folder whose files go to an app, where a tool reads (`readInside`): none other of this Mac goes to a device. */
+function dataFolder(policy: Policy, path: string | undefined) {
   if (!path) throw new ToolError('push needs path', 'INVALID_ARGUMENT');
-  const from = resolve(path);
-  if (!existsSync(from) || !statSync(from).isDirectory())
-    throw new ToolError(`${from} is not a folder`, 'INVALID_ARGUMENT');
+  const from = readInside(policy, path);
+  if (!statSync(from).isDirectory())
+    throw new ToolError(`${resolve(path)} is not a folder`, 'INVALID_ARGUMENT');
   return from;
 }
 
@@ -193,7 +194,7 @@ function appOp(ctx: ServerContext, { changing, afterChange }: Answers) {
         }
         case 'replace_data': {
           const pkg = appOf(s, app);
-          const from = dataFolder(path);
+          const from = dataFolder(policy, path);
           await approve(policy, s, 'transfer_files push', pkg);
           reportProgress(`replacing the data of ${pkg}`);
           await apps.replaceData(pkg, from);

@@ -10,6 +10,7 @@ import { z } from 'zod';
 import { flowRecorder } from '../../src/flow/recorder.js';
 import { ACT, defineOp, reply } from '../../src/index.js';
 import { FakeDevice, WithKeyboard } from '@appdyno/testing/fake-device.js';
+import { servedFolder } from '@appdyno/testing/served-folder.js';
 import { callerOf, SECRET, flowHelpers } from './harness.js';
 
 // a window and a person are a Mac's: this file holds what a Mac does, on any host
@@ -642,7 +643,7 @@ assert id=result check=text equals="Gönderildi"
         ['dev.app', { language: 'tr' }],
         ['dev.app', { language: 'tr' }],
       ]);
-      const named = join(dir, 'named.flow');
+      const named = join(servedFolder(), 'named.flow');
       writeFileSync(
         named,
         'app dev.app\nlaunch arg=-UITests arg=YES env="API_URL=https://a.test/?a=b"\n',
@@ -730,9 +731,10 @@ assert id=result check=text equals="Gönderildi"
       expect(
         (await refusal(call('run_flow', { action: 'save', file: join(dir, 'x.txt') }))).message,
       ).toContain('.flow');
-      writeFileSync(join(dir, 'r.flow'), 'launch\n');
+      const replayed = join(servedFolder(), 'r.flow');
+      writeFileSync(replayed, 'launch\n');
       expect(
-        (await refusal(call('run_flow', { action: 'run', file: join(dir, 'r.flow') }))).message,
+        (await refusal(call('run_flow', { action: 'run', file: replayed }))).message,
       ).toContain('stop the recording');
     });
 

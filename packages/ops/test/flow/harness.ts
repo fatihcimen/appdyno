@@ -2,7 +2,13 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { type DeviceProvider } from '@appdyno/core';
 import { expect } from 'vitest';
-import { DEFAULT_POLICY, flowsFor as runnerOf, ServerContext, ToolError } from '../../src/index.js';
+import {
+  DEFAULT_POLICY,
+  flowsFor as runnerOf,
+  ownReach,
+  ServerContext,
+  ToolError,
+} from '../../src/index.js';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
 import { callerOf as callsOf } from '@appdyno/testing/calls.js';
 import { onFakeTime } from '@appdyno/testing/fake-time.js';
@@ -18,6 +24,9 @@ export const flowsFor = (ctx: ServerContext) => {
 };
 
 export const SECRET = 's3cr3t-pass';
+
+/** A person's own reads, as a command line's: a path named is read where it is. */
+export const ANYWHERE = ownReach(DEFAULT_POLICY);
 
 /** What the flow tests share, over the device and the folder each of its tests has. */
 export function flowHelpers(deviceOf: () => FakeDevice, dirOf: () => string) {

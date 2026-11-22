@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 import {
   commentRun,
+  DEFAULT_POLICY,
   endVideos,
   envValues,
   flowFiles,
@@ -12,6 +13,7 @@ import {
   JOURNEY_ITERATIONS,
   linksLine,
   mergeRuns,
+  ownReach,
   paramsOf,
   readRun,
   readTimings,
@@ -251,7 +253,14 @@ export async function testCommand(
     return usageError(e, err);
   }
   const artifacts = values.artifacts ?? 'appdyno-artifacts';
-  const files = flowsTagged(flowFiles(positionals), values.tag, values['exclude-tag']);
+  // a person's own words: a path they typed is read where it is
+  const reads = ownReach(DEFAULT_POLICY);
+  const files = flowsTagged(
+    reads,
+    flowFiles(reads, positionals),
+    values.tag,
+    values['exclude-tag'],
+  );
   const ctx = open({
     ...(values.share && { share: true }),
     ...(values.wait !== undefined && { wait: values.wait }),
@@ -287,7 +296,7 @@ export async function testCommand(
       junit: values.junit ?? join(artifacts, 'junit.xml'),
       params: paramsOf(values.param),
       ...(values['env-file'] && {
-        fromFile: envValues(values['env-file']),
+        fromFile: envValues(reads, values['env-file']),
         envFile: values['env-file'],
       }),
       command: asRun(rest),

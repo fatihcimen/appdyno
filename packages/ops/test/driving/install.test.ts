@@ -7,6 +7,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
 import { buildsFound, keepProject } from '../../src/builds-found.js';
 import { connect } from './shared.js';
+import { madeFiles } from '@appdyno/testing/served-folder.js';
+
+/** The packages a call names, where a tool reads them. */
+const B = madeFiles(['a.apk', 'app.aab']);
 
 /** A file or folder made `minutes` ago, so that the newest is known. */
 function made(path: string, minutes: number, folder = false) {
@@ -41,21 +45,21 @@ describe('install keeping data or fresh', () => {
   it('keeps the data by default, and fresh uninstalls first, as uninstall asks, once the file is read', async () => {
     const { log, d } = device();
     const { call } = await connect(d, { policy: { allowDataLoss: 'virtual' } });
-    expect((await call('manage_app', { action: 'install', path: '/b/a.apk' })).done).toBe(
-      'installed dev.app from /b/a.apk',
+    expect((await call('manage_app', { action: 'install', path: `${B}/a.apk` })).done).toBe(
+      `installed dev.app from ${B}/a.apk`,
     );
-    const fresh = await call('manage_app', { action: 'install', path: '/b/a.apk', fresh: true });
+    const fresh = await call('manage_app', { action: 'install', path: `${B}/a.apk`, fresh: true });
     expect(fresh.text.split('\n').slice(0, 2)).toEqual([
       'uninstalled dev.app first, with all it kept on the device',
-      'installed dev.app from /b/a.apk',
+      `installed dev.app from ${B}/a.apk`,
     ]);
-    expect(log).toEqual(['install /b/a.apk', 'uninstall dev.app', 'install /b/a.apk']);
+    expect(log).toEqual([`install ${B}/a.apk`, 'uninstall dev.app', `install ${B}/a.apk`]);
   });
 
   it('asks before a fresh install loses the data, and with no yes leaves the app as it was', async () => {
     const { log, d } = device();
     const { call } = await connect(d);
-    const r = await call('manage_app', { action: 'install', path: '/b/a.apk', fresh: true });
+    const r = await call('manage_app', { action: 'install', path: `${B}/a.apk`, fresh: true });
     expect(r.text).toMatch(
       /^PERMISSION_REQUIRED: manage_app uninstall asks the person first, and this client cannot ask: nothing was done/,
     );
@@ -64,9 +68,9 @@ describe('install keeping data or fresh', () => {
     const none = device('dev.app', 'not_installed');
     const quiet = await connect(none.d);
     expect(
-      (await quiet.call('manage_app', { action: 'install', path: '/b/a.apk', fresh: true })).done,
-    ).toBe('installed dev.app from /b/a.apk');
-    expect(none.log).toEqual(['install /b/a.apk']);
+      (await quiet.call('manage_app', { action: 'install', path: `${B}/a.apk`, fresh: true })).done,
+    ).toBe(`installed dev.app from ${B}/a.apk`);
+    expect(none.log).toEqual([`install ${B}/a.apk`]);
   });
 
   it('says the app is gone where the install after a fresh uninstall failed', async () => {
@@ -80,7 +84,7 @@ describe('install keeping data or fresh', () => {
       },
     };
     const { call } = await connect(d, { policy: { allowDataLoss: 'virtual' } });
-    const r = await call('manage_app', { action: 'install', path: '/b/a.apk', fresh: true });
+    const r = await call('manage_app', { action: 'install', path: `${B}/a.apk`, fresh: true });
     expect(r.text).toMatch(
       /^UNSUPPORTED: the device has no room for it; dev\.app was uninstalled first, with its data, and is not on the device now/,
     );
@@ -98,7 +102,7 @@ describe('install keeping data or fresh', () => {
       },
     };
     const { call } = await connect(d, { policy: { allowDataLoss: 'all' } });
-    const r = await call('manage_app', { action: 'install', path: '/b/app.aab' });
+    const r = await call('manage_app', { action: 'install', path: `${B}/app.aab` });
     expect(r.text).toBe(
       'PERMISSION_REQUIRED: manage_app install asks the person first, and this client cannot ask: nothing was done\nhint: a person fetches it ahead at a terminal, by appdyno tools install bundletool',
     );

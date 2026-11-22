@@ -1,5 +1,4 @@
-import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { AppManager } from '@appdyno/core';
 import { DeviceError, type Tree, type WireNode } from '@appdyno/protocol';
@@ -7,6 +6,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { powerControlAt } from '../src/index.js';
 import { middle, onDevice, recorded } from './power-device.js';
 import { fakeTimed } from '@appdyno/testing/fake-time.js';
+import { servedFolder } from '@appdyno/testing/served-folder.js';
 
 type Made = Partial<WireNode> & { b: [number, number, number, number] };
 
@@ -258,7 +258,7 @@ describe('an input on them', () => {
     'is refused in a flow replayed, before its step touches anything',
     fakeTimed(async () => {
       const { call, sent } = await onDevice('android-power-en');
-      const dir = mkdtempSync(join(tmpdir(), 'appdyno-power-flow-'));
+      const dir = servedFolder();
       writeFileSync(join(dir, 'r.flow'), 'tap text="Restart"\n');
       const r = await call('run_flow', { action: 'run', file: join(dir, 'r.flow') });
       expect(r.error).toBe(true);

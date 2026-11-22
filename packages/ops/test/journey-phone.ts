@@ -7,6 +7,7 @@ import { DEFAULT_POLICY, ServerContext } from '../src/index.js';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
 import { callerOf } from '@appdyno/testing/calls.js';
 import { onFakeTime } from '@appdyno/testing/fake-time.js';
+import { servedFolder } from '@appdyno/testing/served-folder.js';
 
 export const fresh = () => mkdtempSync(join(tmpdir(), 'appdyno-journey-'));
 
@@ -58,8 +59,9 @@ export function phone(overrides: Partial<MeasureSource> = {}, say?: (line: strin
 
 export const JOURNEY = 'launch\ntap text="Form"\nassert text="Bilgiler"\n';
 
+/** A flow where a tool call reads it. */
 export const flowFile = (text = JOURNEY, name = 'checkout.flow') => {
-  const file = join(fresh(), name);
+  const file = join(servedFolder(), name);
   writeFileSync(file, text);
   return file;
 };

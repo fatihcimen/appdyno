@@ -14,6 +14,7 @@ import {
   NO_ANSWER_HINT,
   NO_APP_HINT,
   opsFor,
+  ownReach,
   perfLaunchOp,
   perfScrollOp,
   PROBE_HINT,
@@ -152,10 +153,13 @@ export const NOT_AGAIN = {
 
 export { WINDOW };
 
-/** Operations over a device already open in a window: a second driver object would be a second agent on it. */
-export const windowContext = (ctx: ServerContext, device: Device) => {
+/**
+ * Operations over a device already open in a window: a second driver object would be a second agent on it. `policy`:
+ * the server's, unless what the window does is the person's own.
+ */
+export const windowContext = (ctx: ServerContext, device: Device, policy = ctx.policy) => {
   const own = new ServerContext(
-    ctx.policy,
+    policy,
     [{ list: () => Promise.resolve([]), handles: (s) => s === device.serial, open: () => device }],
     {
       device: device.serial,
@@ -184,7 +188,8 @@ export function windowMeasures(
   stream?: () => Pick<MirrorSession, 'pause' | 'resume'>,
 ): WindowMeasures {
   const { serial } = device;
-  const own = windowContext(ctx, device);
+  // a journey's file is one the person picked in the window, read where it is; no measure here writes where it is told
+  const own = windowContext(ctx, device, ownReach(ctx.policy));
   const launch = perfLaunchOp(own);
   const scroll = perfScrollOp(own);
 

@@ -9,7 +9,7 @@ import { restoreConditions } from '../settings.js';
 import { journeyScenario, journeyText, measureJourney } from './journey.js';
 import { cleanedUp } from './prepare.js';
 import type { FlowRunner } from './runner.js';
-import { cleanupLine, readFlow, stepsOf } from './shared.js';
+import { cleanupLine, readFlow, readsOf, stepsOf } from './shared.js';
 import { attemptOf, failureOf, leftBy, type Attempt } from './test-attempt.js';
 import { videosOf, type VideoMode } from './test-video.js';
 
@@ -38,8 +38,8 @@ export type FileOptions = {
   video?: VideoMode;
 };
 
-/** A file as a run takes it: under `noSetup`, its own steps alone, with no setup, teardown or fresh. */
-export function flowFor(file: string, o: Pick<FileOptions, 'noSetup'>, policy?: Policy): Flow {
+/** A file as a run takes it, read where `policy` reads: under `noSetup`, its own steps alone, with no setup, teardown or fresh. */
+export function flowFor(file: string, o: Pick<FileOptions, 'noSetup'>, policy: Policy): Flow {
   const flow = readFlow(file, policy);
   if (!o.noSetup) return flow;
   const { setup: _setup, teardown: _teardown, fresh: _fresh, ...own } = flow;
@@ -59,9 +59,9 @@ export const RETRY_RESETS = [
 ];
 
 /** How a retry's file starts its app, for its retry line: nothing where it cannot be read, as its next go then fails. */
-const freshOf = (file: string, o: Pick<FileOptions, 'noSetup'>) => {
+const freshOf = (file: string, o: Pick<FileOptions, 'noSetup'>, policy: Policy) => {
   try {
-    return ` (fresh ${flowFor(file, o).fresh ?? 'keep'})`;
+    return ` (fresh ${flowFor(file, o, policy).fresh ?? 'keep'})`;
   } catch {
     return '';
   }
@@ -121,12 +121,12 @@ export function fileRunner(
     let go: Attempt;
     try {
       go = o.iterations
-        ? await measureJourney(ctx, runner, s, flowFor(file, o, ctx.policy), file, {
+        ? await measureJourney(ctx, runner, s, flowFor(file, o, readsOf(ctx, o)), file, {
             ...replay,
             iterations: o.iterations,
             ...(o.remeasure !== undefined && { remeasure: o.remeasure }),
           })
-        : { result: await runner.run(s, flowFor(file, o, ctx.policy), file, replay) };
+        : { result: await runner.run(s, flowFor(file, o, readsOf(ctx, o)), file, replay) };
     } catch (e) {
       // a file that does not parse, a value missing: this file's failure, not the run's
       go = { error: e as Error };
@@ -196,7 +196,7 @@ export function fileRunner(
     while (s && go.result?.failure && attempts.length <= retries && !stops) {
       const failed = failureOf(runner, file, go);
       log(
-        `  retry ${label}${freshOf(file, o)}, attempt ${attempts.length} of ${retries + 1}: ${failed.message}`,
+        `  retry ${label}${freshOf(file, o, readsOf(ctx, o))}, attempt ${attempts.length} of ${retries + 1}: ${failed.message}`,
       );
       for (const line of leftBy(file, go)) log(`       ${line}`);
       if (!resetsSaid)

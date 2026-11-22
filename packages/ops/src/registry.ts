@@ -13,6 +13,7 @@ import { runTests, type TestOptions } from './flow/test-run.js';
 import { reportFor } from './report.js';
 import { stepsFor, type Steps } from './steps.js';
 import { KIND_NAMES, NO_DEVICE } from './tool-kinds.js';
+import { ownReach } from './writes.js';
 import { givenUp, onlyReads, refused, type Op } from './tool.js';
 
 const everyOp = (
@@ -120,12 +121,15 @@ export type OpFields<N extends OpName, U = OpData<N>> = {
 /** Every operation over this context, by name: what the MCP tools and CLI commands are made from. */
 export const opsFor = (ctx: ServerContext): Record<string, Op> => build(ctx).ops;
 
-/** Flows run from code: a file on the context's device (with per-step hooks), or a test run. */
+/**
+ * Flows run from code: a file on the context's device (with per-step hooks), or a test run. Each reads its files where
+ * the program or the person names them, as a command line does (`ownReach`).
+ */
 export function flowsFor(ctx: ServerContext) {
   const { runner } = build(ctx);
   return {
     replay: async (file: string, o?: ReplayOptions) =>
-      runner.run(await ctx.session(), readFlow(file, ctx.policy), file, o),
+      runner.run(await ctx.session(), readFlow(file, ownReach(ctx.policy)), file, o),
     // from code as from a command line: the caller is who runs the project's own commands
     test: ({ parallel, ...o }: TestOptions) =>
       parallel
