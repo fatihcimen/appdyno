@@ -231,11 +231,11 @@ const fieldName = (el: UiElement) => el.label?.trim() || el.placeholder?.trim();
 
 /**
  * What a field with a name holds: none where that is nothing, a password, its name again, or its placeholder, which an
- * empty field's value is on iOS.
+ * empty field's value is on iOS. What was typed is said where the name holds it, as `Nat` in "Native field".
  */
 function heldBy(el: UiElement, name: string) {
   const held = el.text?.trim();
-  const told = fieldName(el) && held && !el.password && !name.includes(held);
+  const told = fieldName(el) && held && !el.password && held !== name.trim();
   return told && held !== el.placeholder?.trim() ? held : undefined;
 }
 

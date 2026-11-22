@@ -276,6 +276,9 @@ describe('wire tree to screen', () => {
     ).toHaveLength(1);
     expect(selectIn([must(typed, 'the field')], { text: 'Username' })).toHaveLength(1);
     expect(list('hunter2', 512)[0]?.value).toBeUndefined();
+    // what was typed is said where the name holds it, as "Nat" in "Native field"; the name itself is nothing typed
+    expect(list('User')[0]?.value).toBe('User');
+    expect(list('Username')[0]?.value).toBeUndefined();
     // an empty field's value is its placeholder on iOS: it holds nothing
     const hint = 'name@example.com';
     const empty2 = wireTree([
