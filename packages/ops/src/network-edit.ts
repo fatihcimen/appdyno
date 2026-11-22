@@ -37,6 +37,13 @@ export type Edited = {
 
 const TOKEN = /^[!#$%&'*+.^_`|~\w-]+$/;
 
+/**
+ * Headers an edit does not set: the host a request goes to, which would send its credentials to another site on the
+ * same address, its length, which follows its body, and those of one hop.
+ */
+const FIXED =
+  /^(host|content-length|connection|keep-alive|proxy-connection|proxy-authorization|proxy-authenticate|te|trailer|transfer-encoding|upgrade)$/i;
+
 const wrong = (what: string) => new ToolError(what, 'INVALID_ARGUMENT', `an edit is ${EDIT_FORMS}`);
 
 /**
@@ -73,6 +80,11 @@ export function editsOf(policy: Policy, words: string[] = []): Edits {
     } else {
       const change = changeOf([word]);
       if ('wrong' in change || change.request) throw wrong(`not an edit: ${word}`);
+      const fixed = Object.keys(change.headers ?? {}).find((h) => FIXED.test(h));
+      if (fixed)
+        throw wrong(
+          `${fixed} is not edited: it follows the request's own host, body and connection`,
+        );
       Object.assign(e.headers, change.headers);
       e.fields.push(...(change.fields ?? []));
     }

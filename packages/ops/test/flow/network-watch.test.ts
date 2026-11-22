@@ -71,6 +71,22 @@ describe('a request that failed under an action', () => {
     expect((await call('tap_screen', TAP)).text.length).toBeLessThanOrEqual(plain.length);
   });
 
+  it('names no request this Mac sent again, and strict fails for no 5xx a hold was let go with', async () => {
+    const call = callerOf(context());
+    await call('capture_network', { action: 'start', via: 'probe', strict: true });
+    at.probe.entries = [];
+    await call('tap_screen', TAP);
+    at.probe.entries.push(
+      later({ how: 'resent', again: 0 }),
+      later({ how: 'held', held: 'let go with status changed', status: 503 }),
+    );
+    const tap = await call('tap_screen', TAP);
+    // the hold's is named, as a person or an agent made it so, and fails nothing
+    expect(tap.text.split('\n').filter((l) => l.startsWith('network:'))).toEqual([
+      'network: POST api.test/v1/pay 503 [held, let go with status changed] (id 1)',
+    ]);
+  });
+
   it('fails the action under strict, for a 5xx or a failure no rule made, and says what the action did', async () => {
     const call = callerOf(context());
     const on = await call('capture_network', { action: 'mock', strict: true });

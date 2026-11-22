@@ -26,7 +26,13 @@ const pattern = (source: string | undefined, flags = '') => {
  * is taken by.
  */
 const byHost = (r: NetworkRule) =>
-  !r.method && !r.path && !r.query?.length && !r.has?.length && !r.when?.length && !r.set;
+  !r.method &&
+  !r.path &&
+  !r.query?.length &&
+  !r.has?.length &&
+  !r.when?.length &&
+  !r.set &&
+  !r.hold;
 
 /**
  * The capture's rules as the probe reads them, `NetProbeParts.h`'s `ruleFor` in TypeScript: the first rule on that takes

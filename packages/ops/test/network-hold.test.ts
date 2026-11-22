@@ -179,6 +179,9 @@ describe('a request a rule holds, let go by its id', () => {
     const wrong = await refused(['what']);
     expect(wrong.message).toBe('not an edit: what');
     expect(wrong.hint).toMatch(/^an edit is method=PUT, path=/);
+    expect((await refused(['Host: other.test'])).message).toBe(
+      "Host is not edited: it follows the request's own host, body and connection",
+    );
     expect((await refused(['missing.key=1'])).message).toBe(
       'its body has no missing.key: give it whole with body=',
     );

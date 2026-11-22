@@ -8,7 +8,13 @@ import { ToolError } from './tool.js';
 /** The system's number for a request the app itself gave up: no failure of the network's. */
 const GIVEN_UP = -999;
 /** What a rule or the throttle did by itself: asked for, so `strict` does not fail for it. */
-const MADE: ReadonlySet<string | undefined> = new Set(['mocked', 'failed', 'lost', 'changed']);
+const MADE: ReadonlySet<string | undefined> = new Set([
+  'mocked',
+  'failed',
+  'lost',
+  'changed',
+  'held',
+]);
 /** Failed requests an answer names, each in a line: the rest are counted. */
 const MAX_TOLD = 3;
 
@@ -90,7 +96,8 @@ export async function failedSince(
     );
     return [`network: ${why}`];
   }
-  const ended = entries.filter((e) => !e.inFlight && e.id !== undefined);
+  // what this Mac sent again is no request of the app's
+  const ended = entries.filter((e) => !e.inFlight && e.id !== undefined && e.how !== 'resent');
   const at = (e: NetworkEntry) => Date.parse(e.at ?? '') - (e.ms ?? 0);
   let seen = looked.get(serial);
   if (seen?.since !== c.since) {
