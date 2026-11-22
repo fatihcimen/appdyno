@@ -48,6 +48,8 @@ static AppdynoNetRouter *router;
 @property(nonatomic, strong) NSDictionary *change;
 @property(nonatomic, strong) NSMutableData *holding;
 @property(nonatomic, copy) NSString *unset;
+/// The request as a hold let it go, where it changed it: what its last line says was sent.
+@property(nonatomic, copy) NSURLRequest *asSent;
 
 /// Runs `step` once what came before it has reached the app and `bytes` more have passed the link down.
 - (void)pace:(NSUInteger)bytes then:(void (^)(void))step;

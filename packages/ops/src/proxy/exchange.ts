@@ -16,6 +16,13 @@ async function whole(req: IncomingMessage) {
   return Buffer.concat(parts);
 }
 
+/** A request's first line; and where it asks for a stream of events, that it is one from its start, as its server may say so only later. */
+function begin(p: ProxyState, b: Begun, headers: Record<string, string>) {
+  p.folder.line({ begin: b.n, at: b.started, method: b.method, url: b.url });
+  if (/text\/event-stream/i.test(valueOf(headers, 'accept') ?? ''))
+    p.folder.line({ stream: b.n, at: b.started });
+}
+
 /**
  * A request's body read whole before it goes, where `read` says: none where it does not; null where the app went
  * before its body had all come, which its last line then says.
@@ -97,8 +104,8 @@ export async function exchange(p: ProxyState, req: IncomingMessage, res: ServerR
   const started = Date.now();
   const n = p.next();
   const begun = { n, started, method, url: url.href };
-  p.folder.line({ begin: n, at: started, method, url: url.href });
   const requestHeaders = headersOf(req.rawHeaders);
+  begin(p, begun, requestHeaders);
   const length = Number(req.headers['content-length'] ?? 0);
   const book = p.book(c);
   const read = (c.bodies || book.readsBody) && length > 0 && length <= BODY_CAP;
@@ -213,8 +220,8 @@ export async function exchange(p: ProxyState, req: IncomingMessage, res: ServerR
     if (go?.body !== undefined) sent = Buffer.from(go.body);
     sentHeaders = headersOf(wentWith(Object.entries(sentHeaders).flat(), go, sent?.length));
     Object.assign(request, { headers: sentHeaders, body: sent, size: sent?.length ?? length });
-    if (go?.url) target.href = go.url;
-    method = go?.method ?? method;
+    if (go?.url) target.href = begun.url = go.url;
+    method = begun.method = go?.method ?? method;
     fail = go?.fail ?? fail;
   }
   if (fail && fail !== 'stall' && fail !== 'cut')

@@ -208,6 +208,16 @@ describe("appdyno's proxy, of a socket's and a stream's messages", () => {
     expect(last()).toMatchObject({ kind: 'sse', status: 200, messages: { in: 1, out: 0 } });
   });
 
+  it('lists a request that asks for a stream as one from its start, before its server says so', async () => {
+    const got = viaProxy(proxy.port, `http://sse.test:${web.http}/events-quiet`, {
+      headers: { Accept: 'text/event-stream' },
+    });
+    const last = () => probeEntries(log(dir)).at(-1);
+    for (let i = 0; i < 100 && last()?.url?.endsWith('/events-quiet') !== true; i++) await sleep(5);
+    expect(last()).toMatchObject({ kind: 'sse', inFlight: true });
+    expect(await got).toMatchObject({ status: 200, body: 'data: late\n\n' });
+  });
+
   it("splits a stream's events as they pass, whole to the app", async () => {
     const answer = await viaProxy(proxy.port, `http://sse.test:${web.http}/events`);
     expect(answer).toMatchObject({

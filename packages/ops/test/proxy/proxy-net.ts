@@ -67,6 +67,14 @@ function respond(req: IncomingMessage, res: ServerResponse) {
       setTimeout(() => res.end('data: three\r\n\r\n'), 40);
       return;
     }
+    // a stream whose server says what it is only with its first event, as a session tells an app only then
+    if (req.url === '/events-quiet') {
+      setTimeout(() => {
+        res.writeHead(200, { 'Content-Type': 'text/event-stream' });
+        res.end('data: late\n\n');
+      }, 400);
+      return;
+    }
     // a stream that says what it is at once and sends its first event only later
     if (req.url === '/events-late') {
       res.writeHead(200, { 'Content-Type': 'text/event-stream' });

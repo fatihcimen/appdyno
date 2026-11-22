@@ -81,6 +81,10 @@
   }
   // said as it starts: one that hangs, or a stream that stays open, is in the log before it ends
   if (now) writeEntry(@{@"begin": @(self.number), @"at": @([[NSDate date] timeIntervalSince1970] * 1000), @"method": self.request.HTTPMethod ?: @"GET", @"url": self.request.URL.absoluteString ?: @""});
+  // a request that asks for a stream of events is one from its start: the session tells its answer only with its first
+  // bytes, which a stream may send long after
+  NSString *accepts = [self.request valueForHTTPHeaderField:@"Accept"];
+  if (now && accepts && [accepts rangeOfString:@"text/event-stream" options:NSCaseInsensitiveSearch].location != NSNotFound) writeEntry(@{@"stream": @(self.number), @"at": @(nowMs())});
   NSDictionary *slow = [now[@"throttle"] isKindOfClass:NSDictionary.class] ? now[@"throttle"] : nil;
   self.keeps = [now[@"bodies"] boolValue];
   self.down = [slow[@"down"] doubleValue];
@@ -277,10 +281,12 @@
     if (self.ended) return;
     self.ended = YES;
   }
+  // as it was sent: a hold may have let it go edited
+  NSURLRequest *sent = self.asSent ?: self.request;
   NSMutableDictionary *entry = [@{
     @"at": @([[NSDate date] timeIntervalSince1970] * 1000),
-    @"method": self.request.HTTPMethod ?: @"GET",
-    @"url": self.request.URL.absoluteString ?: @"",
+    @"method": sent.HTTPMethod ?: @"GET",
+    @"url": sent.URL.absoluteString ?: @"",
     @"status": @(self.answer.statusCode),
     @"ms": @((CFAbsoluteTimeGetCurrent() - self.started) * 1000),
     @"bytes": @(self.received),
@@ -297,7 +303,7 @@
   if ([self.how isEqual:@"sent"]) entry[@"to"] = self.task.originalRequest.URL.host ?: @"";
   if (self.keeps && logFd >= 0) {
     NSMutableDictionary *detail = [NSMutableDictionary dictionary];
-    detail[@"requestHeaders"] = self.request.allHTTPHeaderFields ?: @{};
+    detail[@"requestHeaders"] = sent.allHTTPHeaderFields ?: @{};
     detail[@"responseHeaders"] = self.answer.allHeaderFields ?: @{};
     keepBody(detail, @"request", self.sent.length > kBodyCap ? [self.sent subdataWithRange:NSMakeRange(0, kBodyCap)] : self.sent, self.sentSize, [self.request valueForHTTPHeaderField:@"Content-Type"]);
     keepBody(detail, @"response", self.kept, self.received, [self.answer valueForHTTPHeaderField:@"Content-Type"]);

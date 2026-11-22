@@ -97,7 +97,14 @@ describe("appdyno's proxy, by a rule that holds what it takes", () => {
       'x-extra': '1',
     });
     for (let i = 0; i < 100 && entries(dir).at(-1)?.inFlight; i++) await sleep(10);
-    expect(entries(dir).at(-1)).toMatchObject({ status: 200, how: 'held', held: 'edited' });
+    // listed as it was sent, as its held line says how
+    expect(entries(dir).at(-1)).toMatchObject({
+      method: 'GET',
+      url: http('/zipped'),
+      status: 200,
+      how: 'held',
+      held: 'edited',
+    });
     expect(entries(dir).at(-1)?.holding).toBeUndefined();
     expect(listHeld(dir)).toEqual([]);
   });
@@ -113,6 +120,8 @@ describe("appdyno's proxy, by a rule that holds what it takes", () => {
     await letGo(dir, h.key, goOf(h, ['method=PUT', 'plan=pro']));
     const said = JSON.parse(body(await sent).body) as { method: string; body: string };
     expect(said).toEqual({ path: '/echo', method: 'PUT', body: '{"user":"ada","plan":"pro"}' });
+    for (let i = 0; i < 100 && entries(dir).at(-1)?.inFlight; i++) await sleep(10);
+    expect(entries(dir).at(-1)).toMatchObject({ method: 'PUT', url: http('/echo') });
   });
 
   it('holds an answer whole, and gives the app the one it was let go with', async () => {

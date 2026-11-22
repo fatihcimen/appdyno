@@ -137,6 +137,7 @@ static NSHTTPURLResponse *heldResponse(NSHTTPURLResponse *answer, NSDictionary *
       self.sent = inner.HTTPBody;
       self.sentSize = (int64_t)inner.HTTPBody.length;
     }
+    if (go[@"method"] || go[@"url"] || go[@"headers"]) self.asSent = inner;
     then(go[@"fail"]);
   });
 }
