@@ -15,6 +15,12 @@ const recorded = (name: string) =>
  */
 export const WIDGET_ANSWERS = recorded('flutter-widgets');
 
+/**
+ * The same app's profile of its requests, as its service answered over HTTP GET: a GET and a POST to this Mac, and a GET
+ * once nothing listened there; what it says of its profiling, off before a start and on after.
+ */
+export const HTTP_ANSWERS = recorded('flutter-http');
+
 /** What the same service answered a method it has not, as a profile build answers for its widget inspector. */
 export const NO_METHOD = {
   jsonrpc: '2.0',
@@ -25,11 +31,14 @@ export const NO_METHOD = {
 /** The code the served address holds. */
 export const VM_CODE = 'Vbc-z8Dk47w=';
 
+/** An answer to a call, by its method and parameters; none: the service has no such method. */
+export type Answer = (method: string, params: URLSearchParams) => unknown;
+
 /**
  * A Dart VM service on this Mac's loopback, answering each method as `answers` has it (an inspector's by its name
  * alone), else as one it has not; the methods it was asked, and `close`.
  */
-export async function servedVm(answers: Record<string, unknown> = WIDGET_ANSWERS) {
+export async function servedVm(answers: Record<string, unknown> | Answer = WIDGET_ANSWERS) {
   const asked: string[] = [];
   const server = createServer((req, res) => {
     const url = new URL(req.url ?? '/', 'http://127.0.0.1');
@@ -40,7 +49,11 @@ export async function servedVm(answers: Record<string, unknown> = WIDGET_ANSWERS
     }
     asked.push(method);
     const named = method.replace(/^ext\.flutter\.inspector\./, '');
-    res.end(JSON.stringify(answers[named] ?? answers[method] ?? NO_METHOD));
+    const answer =
+      typeof answers === 'function'
+        ? answers(method, url.searchParams)
+        : (answers[named] ?? answers[method]);
+    res.end(JSON.stringify(answer ?? NO_METHOD));
   });
   await new Promise<void>((done) => server.listen(0, '127.0.0.1', done));
   const { port } = server.address() as AddressInfo;

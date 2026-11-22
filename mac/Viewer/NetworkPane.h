@@ -78,6 +78,8 @@ NS_ASSUME_NONNULL_BEGIN
 /// What a way to capture is called here, by the op's word for it; and what the app made that no way sees, as a line.
 NSString *MVNetworkWayTitle(NSString *via);
 NSString *_Nullable MVNetworkUnseenLine(NSDictionary *unseen);
+/// Whether a capture by this way lists requests as they come, as the probe, a proxy and a Flutter app's own profile do.
+BOOL MVNetworkLists(NSString *_Nullable via);
 
 /// What the parent tells it, the list it makes of that, and the request chosen.
 @interface MVNetworkPane (Shows)

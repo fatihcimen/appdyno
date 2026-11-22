@@ -3,6 +3,7 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
+  DartHttp,
   folderDetail,
   must,
   run,
@@ -18,6 +19,7 @@ import {
 } from '@appdyno/core';
 import { DeviceError } from '@appdyno/protocol';
 import { assertPkg, endedAgo, shq, type Adb } from './adb.js';
+import { androidDartVm } from './dart-vm.js';
 import { PROBE_SEES, ProbeCapture, probeRefusal } from './probe-capture.js';
 import { traceProcessor } from './tools.js';
 
@@ -94,18 +96,20 @@ function traceOf(h: NetworkHandle) {
 const traceUp = (pid: string) => `[ -d /proc/${pid} ]`;
 
 /**
- * Android's own counts of an app's traffic: `dumpsys netstats`, and Perfetto's packet trace on 14+; and the probe in a
- * debuggable app, through appdyno's proxy.
+ * Android's own counts of an app's traffic: `dumpsys netstats`, and Perfetto's packet trace on 14+; the probe in a
+ * debuggable app, through appdyno's proxy; and a Flutter debug or profile build's own profile of its requests.
  */
 export class AndroidNetwork implements NetworkSource {
   readonly probesThroughProxy = true;
   private readonly probe: ProbeCapture;
+  private readonly dart: DartHttp;
 
   constructor(
     private readonly adb: Adb,
     private readonly serial: string,
   ) {
     this.probe = new ProbeCapture(adb, serial, this.sdk);
+    this.dart = new DartHttp(androidDartVm(adb, serial));
   }
 
   private sh = (c: string, timeoutMs = 30_000) => this.adb.exec(this.serial, c, { timeoutMs });
@@ -129,6 +133,7 @@ export class AndroidNetwork implements NetworkSource {
             sees: `an app's packets by remote port and direction, read at stop; ${NO_BODIES}`,
           },
       noProbe ? { via: 'probe', refused: noProbe } : { via: 'probe', sees: PROBE_SEES },
+      this.dart.path(),
     ];
   }
 
@@ -136,7 +141,8 @@ export class AndroidNetwork implements NetworkSource {
     writeControl(String(h.dir), control);
   }
 
-  detail = folderDetail;
+  detail = (h: NetworkHandle, id: number) =>
+    h.via === 'dart' ? this.dart.detail(h, id) : folderDetail(h, id);
 
   private async uid(app: string) {
     const out = await this.sh(`cmd package list packages -U ${shq(assertPkg(app))}`);
@@ -158,6 +164,7 @@ export class AndroidNetwork implements NetworkSource {
   ): Promise<NetworkHandle> {
     if (!app) throw new DeviceError('INVALID_ARGUMENT', `${via} is about one app: give app`);
     if (via === 'probe') return this.probe.start(assertPkg(app), proxy);
+    if (via === 'dart') return this.dart.start(app);
     const uid = await this.uid(app);
     if (via === 'bytes') return { via, uid, ...(await this.counts(uid)) };
     if (via !== 'packets')
@@ -182,6 +189,7 @@ export class AndroidNetwork implements NetworkSource {
 
   async read(h: NetworkHandle, bare = false): Promise<NetworkAnswer> {
     if (h.via === 'probe') return this.probe.read(h, bare);
+    if (h.via === 'dart') return this.dart.read(h);
     if (h.via === 'packets')
       return { entries: [], note: 'a packet trace can be read when it ends: action stop' };
     const now = await this.counts(String(h.uid));
@@ -212,6 +220,7 @@ export class AndroidNetwork implements NetworkSource {
 
   async stop(h: NetworkHandle): Promise<NetworkAnswer> {
     if (h.via === 'probe') return this.probe.stop(h);
+    if (h.via === 'dart') return this.dart.stop(h);
     if (h.via !== 'packets') return this.read(h);
     const { pid, remote } = traceOf(h);
     await this.sh(`kill ${pid}`);

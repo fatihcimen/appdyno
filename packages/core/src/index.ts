@@ -48,6 +48,7 @@ export * from './energy-model.js';
 export * from './screen/index.js';
 export * from './cdp.js';
 export * from './dart-vm.js';
+export * from './dart-http.js';
 export * from './flutter-widgets.js';
 export { joinVideos, readVideo, videoStamps, type VideoInfo } from './video.js';
 export * from './png.js';

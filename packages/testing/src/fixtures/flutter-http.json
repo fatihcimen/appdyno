@@ -1,0 +1,371 @@
+{
+  "getHttpProfile": {
+    "id": "",
+    "jsonrpc": "2.0",
+    "result": {
+      "requests": [
+        {
+          "endTime": 1795295567113935,
+          "events": [
+            { "event": "Connection established", "timestamp": 1795295567100541 },
+            { "event": "Request sent", "timestamp": 1795295567102634 },
+            { "event": "Waiting (TTFB)", "timestamp": 1795295567598901 },
+            { "event": "Content Download", "timestamp": 1795295567607460 }
+          ],
+          "id": "1058606894",
+          "isolateId": "isolates/6075841658207027",
+          "method": "GET",
+          "request": {
+            "connectionInfo": {
+              "localPort": 58574,
+              "remoteAddress": "10.0.2.2",
+              "remotePort": 8765
+            },
+            "contentLength": 0,
+            "cookies": [],
+            "filterKey": "HTTP/client",
+            "followRedirects": true,
+            "headers": {
+              "accept-encoding": ["gzip"],
+              "authorization": ["Bearer fixture-secret-token"],
+              "content-length": ["0"],
+              "host": ["10.0.2.2:8765"],
+              "user-agent": ["Dart/3.14 (dart:io)"]
+            },
+            "maxRedirects": 5,
+            "method": "GET",
+            "persistentConnection": true,
+            "uri": "http://10.0.2.2:8765/hello?n=1"
+          },
+          "response": {
+            "compressionState": "HttpClientResponseCompressionState.notCompressed",
+            "connectionInfo": {
+              "localPort": 58574,
+              "remoteAddress": "10.0.2.2",
+              "remotePort": 8765
+            },
+            "contentLength": 33,
+            "cookies": ["session=fixture-cookie"],
+            "endTime": 1795295567607402,
+            "headers": {
+              "connection": ["keep-alive"],
+              "content-length": ["33"],
+              "content-type": ["application/json"],
+              "date": ["Sat, 21 Nov 2026 21:12:47 GMT"],
+              "keep-alive": ["timeout=5"],
+              "set-cookie": ["session=fixture-cookie"]
+            },
+            "isRedirect": false,
+            "persistentConnection": true,
+            "reasonPhrase": "OK",
+            "redirects": [],
+            "startTime": 1795295567600683,
+            "statusCode": 200
+          },
+          "startTime": 1795295567074632,
+          "type": "@HttpProfileRequest",
+          "uri": "http://10.0.2.2:8765/hello?n=1"
+        },
+        {
+          "endTime": 1795295567613768,
+          "events": [
+            { "event": "Connection established", "timestamp": 1795295567608416 },
+            { "event": "Request sent", "timestamp": 1795295567608440 },
+            { "event": "Waiting (TTFB)", "timestamp": 1795295567616105 },
+            { "event": "Content Download", "timestamp": 1795295567616880 }
+          ],
+          "id": "1058607475",
+          "isolateId": "isolates/6075841658207027",
+          "method": "POST",
+          "request": {
+            "connectionInfo": {
+              "localPort": 58574,
+              "remoteAddress": "10.0.2.2",
+              "remotePort": 8765
+            },
+            "contentLength": -1,
+            "cookies": [],
+            "filterKey": "HTTP/client",
+            "followRedirects": true,
+            "headers": {
+              "accept-encoding": ["gzip"],
+              "content-type": ["application/json; charset=utf-8"],
+              "host": ["10.0.2.2:8765"],
+              "transfer-encoding": ["chunked"],
+              "user-agent": ["Dart/3.14 (dart:io)"]
+            },
+            "maxRedirects": 5,
+            "method": "POST",
+            "persistentConnection": true,
+            "uri": "http://10.0.2.2:8765/echo"
+          },
+          "response": {
+            "compressionState": "HttpClientResponseCompressionState.notCompressed",
+            "connectionInfo": {
+              "localPort": 58574,
+              "remoteAddress": "10.0.2.2",
+              "remotePort": 8765
+            },
+            "contentLength": 51,
+            "cookies": ["session=fixture-cookie"],
+            "endTime": 1795295567616865,
+            "headers": {
+              "connection": ["keep-alive"],
+              "content-length": ["51"],
+              "content-type": ["application/json"],
+              "date": ["Sat, 21 Nov 2026 21:12:47 GMT"],
+              "keep-alive": ["timeout=5"],
+              "set-cookie": ["session=fixture-cookie"]
+            },
+            "isRedirect": false,
+            "persistentConnection": true,
+            "reasonPhrase": "OK",
+            "redirects": [],
+            "startTime": 1795295567616176,
+            "statusCode": 200
+          },
+          "startTime": 1795295567608174,
+          "type": "@HttpProfileRequest",
+          "uri": "http://10.0.2.2:8765/echo"
+        },
+        {
+          "endTime": 1795295569648886,
+          "events": [],
+          "id": "1058607648",
+          "isolateId": "isolates/6075841658207027",
+          "method": "GET",
+          "request": {
+            "error": "SocketException: Connection refused (OS Error: Connection refused, errno = 111), address = 10.0.2.2, port = 50158"
+          },
+          "startTime": 1795295569644184,
+          "type": "@HttpProfileRequest",
+          "uri": "http://10.0.2.2:8765/hello?n=1"
+        }
+      ],
+      "timestamp": 1795295570060477,
+      "type": "HttpProfile"
+    }
+  },
+  "getHttpProfile-none": {
+    "id": "",
+    "jsonrpc": "2.0",
+    "result": { "requests": [], "timestamp": 1795296943748220, "type": "HttpProfile" }
+  },
+  "getHttpProfileRequest-0": {
+    "id": "",
+    "jsonrpc": "2.0",
+    "result": {
+      "endTime": 1795295567113935,
+      "events": [
+        { "event": "Connection established", "timestamp": 1795295567100541 },
+        { "event": "Request sent", "timestamp": 1795295567102634 },
+        { "event": "Waiting (TTFB)", "timestamp": 1795295567598901 },
+        { "event": "Content Download", "timestamp": 1795295567607460 }
+      ],
+      "id": "1058606894",
+      "isolateId": "isolates/6075841658207027",
+      "method": "GET",
+      "request": {
+        "connectionInfo": { "localPort": 58574, "remoteAddress": "10.0.2.2", "remotePort": 8765 },
+        "contentLength": 0,
+        "cookies": [],
+        "filterKey": "HTTP/client",
+        "followRedirects": true,
+        "headers": {
+          "accept-encoding": ["gzip"],
+          "authorization": ["Bearer fixture-secret-token"],
+          "content-length": ["0"],
+          "host": ["10.0.2.2:8765"],
+          "user-agent": ["Dart/3.14 (dart:io)"]
+        },
+        "maxRedirects": 5,
+        "method": "GET",
+        "persistentConnection": true,
+        "uri": "http://10.0.2.2:8765/hello?n=1"
+      },
+      "requestBody": [],
+      "response": {
+        "compressionState": "HttpClientResponseCompressionState.notCompressed",
+        "connectionInfo": { "localPort": 58574, "remoteAddress": "10.0.2.2", "remotePort": 8765 },
+        "contentLength": 33,
+        "cookies": ["session=fixture-cookie"],
+        "endTime": 1795295567607402,
+        "headers": {
+          "connection": ["keep-alive"],
+          "content-length": ["33"],
+          "content-type": ["application/json"],
+          "date": ["Sat, 21 Nov 2026 21:12:47 GMT"],
+          "keep-alive": ["timeout=5"],
+          "set-cookie": ["session=fixture-cookie"]
+        },
+        "isRedirect": false,
+        "persistentConnection": true,
+        "reasonPhrase": "OK",
+        "redirects": [],
+        "startTime": 1795295567600683,
+        "statusCode": 200
+      },
+      "responseBody": [
+        123, 34, 104, 101, 108, 108, 111, 34, 58, 34, 119, 111, 114, 108, 100, 34, 44, 34, 105, 116,
+        101, 109, 115, 34, 58, 91, 49, 44, 50, 44, 51, 93, 125
+      ],
+      "startTime": 1795295567074632,
+      "type": "HttpProfileRequest",
+      "uri": "http://10.0.2.2:8765/hello?n=1"
+    }
+  },
+  "getHttpProfileRequest-1": {
+    "id": "",
+    "jsonrpc": "2.0",
+    "result": {
+      "endTime": 1795295567613768,
+      "events": [
+        { "event": "Connection established", "timestamp": 1795295567608416 },
+        { "event": "Request sent", "timestamp": 1795295567608440 },
+        { "event": "Waiting (TTFB)", "timestamp": 1795295567616105 },
+        { "event": "Content Download", "timestamp": 1795295567616880 }
+      ],
+      "id": "1058607475",
+      "isolateId": "isolates/6075841658207027",
+      "method": "POST",
+      "request": {
+        "connectionInfo": { "localPort": 58574, "remoteAddress": "10.0.2.2", "remotePort": 8765 },
+        "contentLength": -1,
+        "cookies": [],
+        "filterKey": "HTTP/client",
+        "followRedirects": true,
+        "headers": {
+          "accept-encoding": ["gzip"],
+          "content-type": ["application/json; charset=utf-8"],
+          "host": ["10.0.2.2:8765"],
+          "transfer-encoding": ["chunked"],
+          "user-agent": ["Dart/3.14 (dart:io)"]
+        },
+        "maxRedirects": 5,
+        "method": "POST",
+        "persistentConnection": true,
+        "uri": "http://10.0.2.2:8765/echo"
+      },
+      "requestBody": [
+        123, 34, 110, 97, 109, 101, 34, 58, 34, 34, 44, 34, 112, 97, 115, 115, 119, 111, 114, 100,
+        34, 58, 34, 104, 117, 110, 116, 101, 114, 50, 34, 125
+      ],
+      "response": {
+        "compressionState": "HttpClientResponseCompressionState.notCompressed",
+        "connectionInfo": { "localPort": 58574, "remoteAddress": "10.0.2.2", "remotePort": 8765 },
+        "contentLength": 51,
+        "cookies": ["session=fixture-cookie"],
+        "endTime": 1795295567616865,
+        "headers": {
+          "connection": ["keep-alive"],
+          "content-length": ["51"],
+          "content-type": ["application/json"],
+          "date": ["Sat, 21 Nov 2026 21:12:47 GMT"],
+          "keep-alive": ["timeout=5"],
+          "set-cookie": ["session=fixture-cookie"]
+        },
+        "isRedirect": false,
+        "persistentConnection": true,
+        "reasonPhrase": "OK",
+        "redirects": [],
+        "startTime": 1795295567616176,
+        "statusCode": 200
+      },
+      "responseBody": [
+        123, 34, 101, 99, 104, 111, 34, 58, 34, 123, 92, 34, 110, 97, 109, 101, 92, 34, 58, 92, 34,
+        92, 34, 44, 92, 34, 112, 97, 115, 115, 119, 111, 114, 100, 92, 34, 58, 92, 34, 104, 117,
+        110, 116, 101, 114, 50, 92, 34, 125, 34, 125
+      ],
+      "startTime": 1795295567608174,
+      "type": "HttpProfileRequest",
+      "uri": "http://10.0.2.2:8765/echo"
+    }
+  },
+  "getHttpProfileRequest-2": {
+    "id": "",
+    "jsonrpc": "2.0",
+    "result": {
+      "endTime": 1795295569648886,
+      "events": [],
+      "id": "1058607648",
+      "isolateId": "isolates/6075841658207027",
+      "method": "GET",
+      "request": {
+        "error": "SocketException: Connection refused (OS Error: Connection refused, errno = 111), address = 10.0.2.2, port = 50158"
+      },
+      "requestBody": [],
+      "startTime": 1795295569644184,
+      "type": "HttpProfileRequest",
+      "uri": "http://10.0.2.2:8765/hello?n=1"
+    }
+  },
+  "getVM": {
+    "id": "",
+    "jsonrpc": "2.0",
+    "result": {
+      "_currentMemory": 131911680,
+      "_currentRSS": 442712064,
+      "_embedder": "Flutter",
+      "_features": "release no-asan no-msan no-tsan no-shared_data asserts use_field_guards use_osr branch_coverage coverage no-code_comments no-dwarf_stack_traces arm64 android compressed-pointers",
+      "_maxRSS": 456720384,
+      "_profilerMode": "Dart",
+      "architectureBits": 64,
+      "hostCPU": "Unknown",
+      "isolateGroups": [
+        {
+          "id": "isolateGroups/6997787818077973",
+          "isSystemIsolateGroup": false,
+          "name": "main.dart",
+          "number": "6997787818077973",
+          "type": "@IsolateGroup"
+        }
+      ],
+      "isolates": [
+        {
+          "id": "isolates/6075841658207027",
+          "isSystemIsolate": false,
+          "isolateGroupId": "isolateGroups/6997787818077973",
+          "name": "main",
+          "number": "6075841658207027",
+          "type": "@Isolate"
+        }
+      ],
+      "name": "vm",
+      "operatingSystem": "android",
+      "pid": 6517,
+      "startTime": 1795295538890,
+      "systemIsolateGroups": [
+        {
+          "id": "isolateGroups/5864071897928032",
+          "isSystemIsolateGroup": true,
+          "name": "vm-service",
+          "number": "5864071897928032",
+          "type": "@IsolateGroup"
+        }
+      ],
+      "systemIsolates": [
+        {
+          "id": "isolates/8949183393553251",
+          "isSystemIsolate": true,
+          "isolateGroupId": "isolateGroups/5864071897928032",
+          "name": "vm-service",
+          "number": "8949183393553251",
+          "type": "@Isolate"
+        }
+      ],
+      "targetCPU": "arm64",
+      "type": "VM",
+      "version": "3.14.0 (stable) (Wed Nov 4 16:28:39 2026 -0800) on \"android_arm64\""
+    }
+  },
+  "httpEnableTimelineLogging-off": {
+    "id": "",
+    "jsonrpc": "2.0",
+    "result": { "enabled": false, "type": "HttpTimelineLoggingState" }
+  },
+  "httpEnableTimelineLogging-set": {
+    "id": "",
+    "jsonrpc": "2.0",
+    "result": { "enabled": true, "type": "HttpTimelineLoggingState" }
+  }
+}

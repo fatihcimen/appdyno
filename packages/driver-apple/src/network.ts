@@ -1,6 +1,7 @@
 import { rmSync } from 'node:fs';
 import {
   captureFolder,
+  DartHttp,
   folderDetail,
   probeEntries,
   probeUnseen,
@@ -20,6 +21,7 @@ import { DeviceError } from '@appdyno/protocol';
 import { probeHead } from './probe.js';
 import { HeldLaunches, NETWORK_PROBE } from './sim-held.js';
 import { helperBinary } from './simhelper.js';
+import { simDartVm } from './sim-dart-vm.js';
 import { assertBundle, type Simctl } from './simctl.js';
 
 /** The network probe's name among what an app's launches carry. */
@@ -36,14 +38,18 @@ export async function macProxy(): Promise<string> {
 
 /**
  * An app on a simulator with the probe in it (`ios/SimHelper/NetProbe.m`), which logs to a file here; held in each launch
- * this tool makes of it while the capture runs.
+ * this tool makes of it while the capture runs. A Flutter debug build's own profile of its requests beside.
  */
 export class SimulatorNetwork implements NetworkSource {
+  private readonly dart: DartHttp;
+
   constructor(
     private readonly simctl: Simctl,
     private readonly udid: string,
     private readonly holds = new HeldLaunches(udid),
-  ) {}
+  ) {
+    this.dart = new DartHttp(simDartVm(simctl, udid));
+  }
 
   paths(): Promise<NetworkPath[]> {
     return Promise.resolve([
@@ -55,15 +61,17 @@ export class SimulatorNetwork implements NetworkSource {
           },
       { via: 'packets', refused: 'a simulator has no packet trace of its own' },
       { via: 'bytes', refused: "a simulator's traffic is the Mac's: no count per app" },
+      this.dart.path(),
     ]);
   }
 
   async start(via: NetworkVia, app: string | undefined, bodies = false): Promise<NetworkHandle> {
+    if (via === 'dart') return this.dart.start(app);
     if (this.holds.refused) throw new DeviceError('UNSUPPORTED', this.holds.refused);
     if (via !== 'probe')
       throw new DeviceError(
         'UNSUPPORTED',
-        `${via} is not a way of a simulator: use probe or proxy`,
+        `${via} is not a way of a simulator: use probe, dart or proxy`,
       );
     if (!app) throw new DeviceError('INVALID_ARGUMENT', 'the probe goes into one app: give app');
     // the capture's own folder: its log, what the probe is told, and the bodies it keeps, all gone with it
@@ -85,10 +93,11 @@ export class SimulatorNetwork implements NetworkSource {
   }
 
   detail(h: NetworkHandle, id: number): Promise<NetworkDetail | undefined> {
-    return folderDetail(h, id);
+    return h.via === 'dart' ? this.dart.detail(h, id) : folderDetail(h, id);
   }
 
   async read(h: NetworkHandle, bare = false): Promise<NetworkAnswer> {
+    if (h.via === 'dart') return this.dart.read(h);
     const text = await readLog(h);
     const entries = probeEntries(text);
     const unseen = probeUnseen(text);
@@ -112,6 +121,7 @@ export class SimulatorNetwork implements NetworkSource {
   }
 
   async stop(h: NetworkHandle): Promise<NetworkAnswer> {
+    if (h.via === 'dart') return this.dart.stop(h);
     // let go of first: a log that cannot be read leaves the probe in no launch, and says why after
     if (h.app) this.holds.drop(String(h.app), PROBE);
     const answer = await this.read(h).catch(unreadLog);

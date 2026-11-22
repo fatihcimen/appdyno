@@ -1,0 +1,112 @@
+import { mkdtempSync, realpathSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { DartHttp, must, type NetworkSource } from '@appdyno/core';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { ServerContext } from '../src/context.js';
+import { captures } from '../src/network-capture.js';
+import { DEFAULT_POLICY } from '../src/policy.js';
+import { textOf } from '../src/tool.js';
+import { servedVm, HTTP_ANSWERS } from '@appdyno/testing/dart-vm.js';
+import { FakeDevice } from '@appdyno/testing/fake-device.js';
+import { checkedOps } from '@appdyno/testing/calls.js';
+
+type Profile = { result: { timestamp: number; requests: { id: string; startTime: number }[] } };
+const PROFILE = HTTP_ANSWERS.getHttpProfile as Profile;
+const NONE = HTTP_ANSWERS['getHttpProfile-none'] as Profile;
+
+/**
+ * The recorded app's service, which keeps what it profiled whatever it is told; its clock at the start set back to just
+ * before its first request, which it was recorded after.
+ */
+async function recordedApp() {
+  const first = PROFILE.result.requests[0]?.startTime ?? 0;
+  const ids = PROFILE.result.requests.map((r) => r.id);
+  const s = await servedVm((method, params) => {
+    if (method === 'ext.dart.io.httpEnableTimelineLogging')
+      return HTTP_ANSWERS['httpEnableTimelineLogging-set'];
+    if (method === 'ext.dart.io.getHttpProfile')
+      return params.has('updatedSince')
+        ? { ...NONE, result: { ...NONE.result, timestamp: first - 1 } }
+        : PROFILE;
+    if (method === 'ext.dart.io.getHttpProfileRequest')
+      return HTTP_ANSWERS[`getHttpProfileRequest-${String(ids.indexOf(params.get('id') ?? ''))}`];
+    return HTTP_ANSWERS[method];
+  });
+  const dart = new DartHttp((_app, f) => f(s.vm));
+  // a device whose own way is the app's profile alone, as an Android device's is beside its others
+  const network: NetworkSource = {
+    paths: () => Promise.resolve([dart.path()]),
+    start: (_via, app) => dart.start(app),
+    read: (h) => dart.read(h),
+    stop: (h) => dart.stop(h),
+    detail: (h, id) => dart.detail(h, id),
+  };
+  return { network, close: s.close };
+}
+
+describe("capture_network of a Flutter app's own requests", () => {
+  let dir: string;
+  let device: FakeDevice;
+  let close: () => Promise<void>;
+  const call = (args: Record<string, unknown>) => {
+    const op = must(
+      checkedOps(
+        new ServerContext(
+          { ...DEFAULT_POLICY, secrets: ['hunter2'], writeDirs: [dir] },
+          [
+            {
+              list: () =>
+                Promise.resolve([{ serial: device.serial, state: 'device', ready: true }]),
+              handles: () => true,
+              open: () => device,
+            },
+          ],
+          { app: 'dev.shop' },
+        ),
+      ).capture_network,
+      'capture_network',
+    );
+    return op.handler(op.input.parse(args)).then((r) => textOf(r.blocks));
+  };
+
+  beforeEach(async () => {
+    dir = realpathSync(mkdtempSync(join(tmpdir(), 'appdyno-dart-op-')));
+    vi.stubEnv('APPDYNO_STATE_DIR', join(dir, 'state'));
+    device = new FakeDevice();
+    const app = await recordedApp();
+    close = app.close;
+    Object.assign(device, { network: app.network });
+  });
+  afterEach(() => close());
+
+  it('lists them by id with their bodies kept, one whole with its credentials hidden, as any capture', async () => {
+    expect(await call({ action: 'paths' })).toMatch(
+      /^dart: a Flutter debug or profile build's dart:io requests/m,
+    );
+    expect(await call({ action: 'start', via: 'dart' })).toBe('capturing by dart');
+    expect(captures.read(device.serial)).toMatchObject({ via: 'dart', bodies: true });
+    const read = await call({ action: 'read' });
+    expect(read.split('\n').slice(1)).toEqual([
+      'bodies: read with id gives one request whole',
+      '! 2 GET http://10.0.2.2:8765/hello?n=1 5 ms failed: SocketException: Connection refused (OS Error: Connection refused, errno = 111), address = 10.0.2.2, port = 50158',
+      '10.0.2.2:8765:',
+      '  0 GET /hello?n 200 533 ms',
+      '  1 POST /echo 200 9 ms',
+    ]);
+    const one = await call({ action: 'read', id: 1 });
+    expect(one).toContain('{"name":"","password":"•••"}');
+    expect(one).toContain("by the app's client: Connection established +0 ms");
+    const got = await call({ action: 'read', id: 0 });
+    expect(got).not.toContain('fixture-secret-token');
+    expect(await call({ action: 'stop' })).toMatch(/^3 of 3 from dart since /);
+    expect(captures.read(device.serial)).toBeUndefined();
+  });
+
+  it('takes no rule and no throttle: those go by the probe or the proxy', async () => {
+    await call({ action: 'start', via: 'dart' });
+    await expect(call({ action: 'mock', rules: ['10.0.2.2/echo status=503'] })).rejects.toThrow(
+      "a rule goes by the probe or appdyno's proxy, and dart is capturing",
+    );
+  });
+});

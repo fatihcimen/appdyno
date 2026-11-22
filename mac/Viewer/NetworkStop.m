@@ -51,7 +51,7 @@ BOOL MVCapturesClose(NSWindow *window) {
   NSWindow *window = self.window;
   if (!window || [window.attachedSheet.identifier isEqual:kSheet]) return;
   // a HAR holds the requests a capture lists: one that only counts has none to keep
-  BOOL saves = [@[@"probe", @"proxy"] containsObject:_capturing ?: @""];
+  BOOL saves = MVNetworkLists(_capturing);
   NSString *stops = ends ? MVFormat(@"Stops %@.", @[ends]) : MVFormat(@"Stops the capture %@ started.", @[_capturedBy ?: @""]);
   NSAlert *alert = [NSAlert new];
   alert.messageText = saves ? [NSString stringWithFormat:@"%@ %@", stops, MVWord(@"Save HAR first?")] : stops;

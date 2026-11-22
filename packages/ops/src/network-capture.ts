@@ -31,7 +31,7 @@ import type { Session } from './session.js';
 import { restoreCondition } from './settings.js';
 import { ToolError } from './tool.js';
 
-export const VIA = ['proxy', 'probe', 'packets', 'bytes', 'trace'] as const;
+export const VIA = ['proxy', 'probe', 'packets', 'bytes', 'trace', 'dart'] as const;
 
 const Capture = z.object({
   via: z.enum(VIA),
@@ -194,8 +194,11 @@ export async function startOwn(
   if (!network) throw new ToolError(`this device has no ${via} way: use proxy`, 'UNSUPPORTED');
   const way = (await network.paths()).find((p) => p.via === via);
   if (way?.refused) throw new ToolError(way.refused, 'UNSUPPORTED');
-  if (bodies && via !== 'probe' && via !== 'trace')
-    throw new ToolError(`${via} keeps no bodies: only the probe and a trace do`, 'UNSUPPORTED');
+  if (bodies && via !== 'probe' && via !== 'trace' && via !== 'dart')
+    throw new ToolError(
+      `${via} keeps no bodies: only the probe, a trace and dart do`,
+      'UNSUPPORTED',
+    );
   const held = inServer(via, network);
   if (held && !s.owner) throw new ToolError(held, 'UNSUPPORTED', IN_PROCESS_HINT);
   const proxied = via === 'probe' && network.probesThroughProxy === true;
@@ -209,7 +212,8 @@ export async function startOwn(
     via,
     since: Date.now(),
     handle,
-    ...(bodies && { bodies }),
+    // a Flutter app keeps every request's bodies in its own profile, asked for or not
+    ...((bodies || via === 'dart') && { bodies: true }),
     owner: s.owner,
     by: byNow(),
   };

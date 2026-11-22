@@ -1,0 +1,167 @@
+import { afterEach, describe, expect, it } from 'vitest';
+import { HTTP_ANSWERS, servedVm, type Answer } from '@appdyno/testing/dart-vm.js';
+import { DartHttp, type DartVmReach } from '../src/index.js';
+
+const closing: (() => Promise<void>)[] = [];
+afterEach(async () => {
+  await Promise.all(closing.splice(0).map((c) => c()));
+});
+
+/** The answer recorded for a call, with what it was asked. */
+const recorded = (name: string) => HTTP_ANSWERS[name];
+const PROFILE = recorded('getHttpProfile') as {
+  result: { requests: { id: string; startTime: number; response?: { endTime?: number } }[] };
+};
+const [GOT, POSTED, REFUSED] = PROFILE.result.requests.map((r) => r.id);
+
+/**
+ * The recorded app's service, its profiling of requests off until told, and its VM started at `started`; the calls
+ * that change it.
+ */
+async function served(o: { started?: number; profile?: unknown } = {}) {
+  const told: string[] = [];
+  let on = false;
+  const answer: Answer = (method, params) => {
+    if (method === 'getVM') {
+      const vm = recorded('getVM') as { result: Record<string, unknown> };
+      return o.started === undefined
+        ? vm
+        : { ...vm, result: { ...vm.result, startTime: o.started } };
+    }
+    if (method === 'ext.dart.io.httpEnableTimelineLogging') {
+      const enabled = params.get('enabled');
+      if (enabled !== null) {
+        told.push(`logging ${enabled}`);
+        on = enabled === 'true';
+      }
+      return recorded(on ? 'httpEnableTimelineLogging-set' : 'httpEnableTimelineLogging-off');
+    }
+    if (method === 'ext.dart.io.getHttpProfile')
+      return params.has('updatedSince') ? recorded('getHttpProfile-none') : (o.profile ?? PROFILE);
+    if (method === 'ext.dart.io.getHttpProfileRequest')
+      return recorded(
+        `getHttpProfileRequest-${String([GOT, POSTED, REFUSED].indexOf(params.get('id') ?? ''))}`,
+      );
+    return undefined;
+  };
+  const s = await servedVm(answer);
+  closing.push(s.close);
+  const reach: DartVmReach = (_app, f) => f(s.vm);
+  return { http: new DartHttp(reach), told, vm: s.vm };
+}
+
+const VM_STARTED = (recorded('getVM') as { result: { startTime: number } }).result.startTime;
+/** A capture started before the recorded requests, of the recorded app's process. */
+const BEFORE = { via: 'dart', app: 'dev.shop', since: 0, vm: VM_STARTED };
+
+describe("a Flutter app's requests, from its Dart VM service", () => {
+  it('start with its profiling of them on, from its own clock, and say whether it was on before', async () => {
+    const { http, told } = await served();
+    expect(await http.start('dev.shop')).toEqual({
+      via: 'dart',
+      app: 'dev.shop',
+      since: 1795296943748220,
+      vm: VM_STARTED,
+    });
+    expect(told).toEqual(['logging true']);
+    expect(http.path()).toMatchObject({ via: 'dart' });
+  });
+
+  it('are listed by their place since the start, each with its status or its failure and how long it took', async () => {
+    const { http } = await served();
+    const { entries, note } = await http.read(BEFORE);
+    expect(note).toBeUndefined();
+    expect(entries).toEqual([
+      {
+        id: 0,
+        at: '2026-11-21T21:12:47.074Z',
+        method: 'GET',
+        url: 'http://10.0.2.2:8765/hello?n=1',
+        status: 200,
+        ms: 533,
+      },
+      {
+        id: 1,
+        at: '2026-11-21T21:12:47.608Z',
+        method: 'POST',
+        url: 'http://10.0.2.2:8765/echo',
+        status: 200,
+        ms: 9,
+      },
+      {
+        id: 2,
+        at: '2026-11-21T21:12:49.644Z',
+        method: 'GET',
+        url: 'http://10.0.2.2:8765/hello?n=1',
+        ms: 5,
+        error:
+          'SocketException: Connection refused (OS Error: Connection refused, errno = 111), address = 10.0.2.2, port = 50158',
+      },
+    ]);
+    // one that began before the start is another's
+    const since = PROFILE.result.requests[1]?.startTime ?? 0;
+    expect((await http.read({ ...BEFORE, since })).entries.map((e) => e.method)).toEqual([
+      'POST',
+      'GET',
+    ]);
+  });
+
+  it('list one under way as in flight, how long ago it began by the device clock', async () => {
+    const [first] = PROFILE.result.requests;
+    const open = { ...first, response: { ...first?.response, endTime: undefined } };
+    const profile = { ...PROFILE, result: { ...PROFILE.result, requests: [open] } };
+    const { http } = await served({ profile });
+    const [e] = (await http.read(BEFORE)).entries;
+    expect(e).toMatchObject({ id: 0, status: 200, inFlight: true });
+  });
+
+  it('give one whole: its headers both ways, its text bodies and when each phase came', async () => {
+    const { http } = await served();
+    expect(await http.detail(BEFORE, 1)).toEqual({
+      requestHeaders: {
+        'user-agent': 'Dart/3.14 (dart:io)',
+        'content-type': 'application/json; charset=utf-8',
+        'transfer-encoding': 'chunked',
+        'accept-encoding': 'gzip',
+        host: '10.0.2.2:8765',
+      },
+      responseHeaders: expect.objectContaining({
+        'content-type': 'application/json',
+        'set-cookie': 'session=fixture-cookie',
+      }) as unknown,
+      requestBody: '{"name":"","password":"hunter2"}',
+      requestBodySize: 32,
+      responseBody: '{"echo":"{\\"name\\":\\"\\",\\"password\\":\\"hunter2\\"}"}',
+      responseBodySize: 51,
+      note: "by the app's client: Connection established +0 ms, Request sent +0 ms, Waiting (TTFB) +8 ms, Content Download +9 ms, done +9 ms",
+    });
+    expect(await http.detail(BEFORE, 2)).toEqual({ requestHeaders: {}, responseHeaders: {} });
+    expect(await http.detail(BEFORE, 9)).toBeUndefined();
+  });
+
+  it('stop with its profiling put back off where it was off, and on where it was on', async () => {
+    const off = await served();
+    expect((await off.http.stop(BEFORE)).entries).toHaveLength(3);
+    expect(off.told).toEqual(['logging true', 'logging false']);
+    const on = await served();
+    await on.http.stop({ ...BEFORE, was: 1 });
+    expect(on.told).toEqual(['logging true']);
+  });
+
+  it('say an app started again since, whose requests before went with it', async () => {
+    // the same process gives its start a millisecond apart from one call to the next
+    const same = await served({ started: VM_STARTED + 1 });
+    expect((await same.http.read(BEFORE)).note).toBeUndefined();
+    const { http } = await served({ started: VM_STARTED + 60_000 });
+    expect((await http.read(BEFORE)).note).toMatch(
+      /^the app started again at 2026-11-21T\d\d:\d\d:\d\d\.\d{3}Z: what it sent before went with its process/,
+    );
+  });
+
+  it('stop all the same when the app has gone, saying why nothing could be read', async () => {
+    const gone: DartVmReach = () =>
+      Promise.reject(new Error("dev.shop's log names no Dart VM service"));
+    const answer = await new DartHttp(gone).stop(BEFORE);
+    expect(answer).toEqual({ entries: [], unread: "dev.shop's log names no Dart VM service" });
+  });
+});

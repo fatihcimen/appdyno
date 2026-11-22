@@ -29,6 +29,7 @@ static NSString *const kWays[][4] = {
     {@"bytes", @"Bytes", @"Count what this app sends and receives", @"Counts what the app sends and receives, with no addresses."},
     {@"packets", @"Packets", @"Count this app's packets", @"Counts the app's packets by port when the capture stops, with no addresses."},
     {@"trace", @"Trace", @"See this app's requests by a trace", @"Launches the app again under Instruments' HTTP Traffic, for an app signed for development, and lists each request when the capture stops: method, address, status, time and size. Stopping takes about a minute, and ends the app."},
+    {@"dart", @"Dart VM", @"See this Flutter app's requests", @"Lists each request a Flutter debug or profile build makes through dart:io, from its own Dart VM service: method, address, status, time, headers and bodies. Nothing is restarted, and no proxy or certificate is needed."},
 };
 
 enum { kWayCount = sizeof kWays / sizeof kWays[0] };
@@ -36,7 +37,11 @@ enum { kWayCount = sizeof kWays / sizeof kWays[0] };
 static NSString *const kAndroidProbe = @"Restarts a debug build of the app with a probe in it, then lists each request it makes through the system's proxy, as HttpURLConnection and OkHttp do: method, address, status, time and size. A request to a host the app pins a certificate for fails while it is in.";
 
 /// What a capture by this way is doing, from a time: what a screen reader is told of the line that shows the time gone.
-static NSString *const kCapturing[kWayCount] = {@"Capturing by the probe since %@", @"Capturing through the proxy since %@", @"Counting bytes since %@", @"Counting packets since %@", @"Recording a trace since %@"};
+static NSString *const kCapturing[kWayCount] = {@"Capturing by the probe since %@", @"Capturing through the proxy since %@", @"Counting bytes since %@", @"Counting packets since %@", @"Recording a trace since %@", @"Capturing from the Dart VM service since %@"};
+
+BOOL MVNetworkLists(NSString *_Nullable via) {
+  return [@[@"probe", @"proxy", @"dart"] containsObject:via ?: @""];
+}
 
 static NSInteger wayAt(NSString *via) {
   for (NSInteger i = 0; i < kWayCount; i++)
@@ -134,7 +139,7 @@ NSString *MVNetworkWayTitle(NSString *via) {
 /// reader is told all of it either way.
 - (void)sayState {
   NSInteger chosen = wayAt(_capturing ?: @"");
-  BOOL lists = [@[@"probe", @"proxy"] containsObject:_capturing ?: @""] || (!_capturing && _allRows.count);
+  BOOL lists = MVNetworkLists(_capturing) || (!_capturing && _allRows.count);
   NSString *count = MVFormat(_total == 1 ? @"%@ request" : @"%@ requests", @[MVCount(_total)]);
   NSString *first = _capturing ? elapsed(_since ?: NSDate.date) : _stopped ? MVFormat(@"Stopped at %@", @[timeOf(_stopped)])
                                                                            : MVWord(@"Not capturing");
@@ -155,7 +160,7 @@ NSString *MVNetworkWayTitle(NSString *via) {
   NSString *title = chosen >= 0 ? MVWord(kWays[chosen][2]) : MVWord(@"No requests to show on this device"), *words = chosen >= 0 ? MVWord(kWays[chosen][3]) : @"";
   // Android's probe goes in another way, and a pin of the app's own is asked there
   if (_android && [via isEqual:@"probe"]) words = MVWord(kAndroidProbe);
-  BOOL counts = _capturing && ![@[@"probe", @"proxy"] containsObject:_capturing];
+  BOOL counts = _capturing && !MVNetworkLists(_capturing);
   if (_capturing && !counts) {
     title = MVWord(@"Listening");
     words = MVWord(@"Make a request in the app, and it shows here.");

@@ -10,7 +10,7 @@ type Called = Awaited<ReturnType<ReturnType<typeof windowSends>['call']>>;
 /** How often a probe's or appdyno's proxy's requests are read while the pane shows: each writes them to a file on this Mac. */
 const PROBE_LOOK_MS = 3_000;
 /** The ways that list requests; the others count bytes. */
-const REQUESTS: readonly NetworkVia[] = ['probe', 'proxy', 'trace'];
+const REQUESTS: readonly NetworkVia[] = ['probe', 'proxy', 'trace', 'dart'];
 export const IPHONE_NEEDS =
   "An iPhone's requests show here by a trace, for an app signed for development, or through appdyno's own proxy where the server was started with --proxy-address and --proxy-client, the iPhone's address, set in the iPhone's Wi-Fi settings. This window changes no setting on a phone.";
 export const ANDROID_NEEDS =
@@ -81,7 +81,8 @@ async function waysOf(device: Device) {
   const needs =
     held === undefined
       ? IPHONE_NEEDS
-      : usable.some((v) => REQUESTS.includes(v))
+      : // a Flutter app's own profile lists only a Flutter build's: what an app of another kind needs is still said
+        usable.some((v) => REQUESTS.includes(v) && v !== 'dart')
         ? undefined
         : device.network
           ? ANDROID_NEEDS
@@ -218,7 +219,9 @@ export function paneCapture(
     }
     tell({ capturing: c.via, ...owned(c), since: c.since });
     await read();
-    if (takesRules(c) && o.wanted()) looking = setInterval(() => void read(), PROBE_LOOK_MS);
+    // a Flutter app's own profile is read again as the probe's file is
+    if ((takesRules(c) || c.via === 'dart') && o.wanted())
+      looking = setInterval(() => void read(), PROBE_LOOK_MS);
   };
 
   const start = async (via: NetworkVia, bodies = false) => {

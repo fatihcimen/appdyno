@@ -268,8 +268,10 @@ describe("a window's Network pane", () => {
       .at(-1);
 
   it('says what a person needs where nothing lists requests, and offers a proxy only where one is set', async () => {
+    // a Flutter build's own profile lists only a Flutter app's: what another app needs is still said beside it
     const android = on();
-    Object.assign(android.device, { network: { ...probe(), paths: () => Promise.resolve([]) } });
+    const dart = [{ via: 'dart' as const, sees: "a Flutter build's requests" }];
+    Object.assign(android.device, { network: { ...probe(), paths: () => Promise.resolve(dart) } });
     const pane = open(android);
     pane.onWindow({ op: 'paneWatch', pane: 'network', on: true });
     await expect
@@ -277,7 +279,7 @@ describe("a window's Network pane", () => {
       .toEqual({
         op: 'network',
         capturing: false,
-        ways: [],
+        ways: ['dart'],
         platform: android.device.platform,
         needs: ANDROID_NEEDS,
       });

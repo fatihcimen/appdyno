@@ -1,6 +1,6 @@
 import type { DartVmReach } from './dart-vm.js';
 
-export type NetworkVia = 'proxy' | 'probe' | 'packets' | 'bytes' | 'trace';
+export type NetworkVia = 'proxy' | 'probe' | 'packets' | 'bytes' | 'trace' | 'dart';
 
 /** One way of seeing traffic on this device: what it sees, or why it cannot. */
 export type NetworkPath = { via: NetworkVia; sees?: string; refused?: string };

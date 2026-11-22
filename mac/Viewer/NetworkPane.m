@@ -367,7 +367,7 @@ static void stand(NSView *view, NSStackView *stack, NSUInteger at, BOOL wide) {
   _detailView.full = _full;
   [_split adjustSubviews];
   // how the list is ordered is offered wherever there is a list; what acts on the capture, while one with rules runs
-  BOOL listed = [@[@"probe", @"proxy"] containsObject:_capturing ?: @""] || left;
+  BOOL listed = MVNetworkLists(_capturing) || left;
   _more.hidden = !listed;
   _more.enabled = listed;
   if (!probe) _more.toolTip = left && _wasProbe ? MVWord(@"The capture has ended. Its requests can still be searched; copying, mocking and saving need a capture that runs.") : MVWord(@"More");
