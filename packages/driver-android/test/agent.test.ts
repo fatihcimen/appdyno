@@ -1,12 +1,20 @@
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readdirSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
+import {
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  utimesSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { must } from '@appdyno/core';
-import { DeviceError } from '@appdyno/protocol';
+import { must, olderThan } from '@appdyno/core';
+import { DeviceError, type Hello } from '@appdyno/protocol';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { Adb } from '../src/adb.js';
-import { AndroidAgentLauncher, agentApk, leftovers } from '../src/agent.js';
+import { AGENT_MINOR, AndroidAgentLauncher, agentApk, leftovers } from '../src/agent.js';
 
 const SERIAL = 'emulator-5640';
 const LISTENING = '0000: 00000002 00000000 00010000 0001 01 138017 @appdyno_f40fc8831e0ed474\n';
@@ -162,5 +170,24 @@ describe('what earlier starts left on a device', () => {
     // a folder that is not there takes nothing away elsewhere
     rmSync(dir, { recursive: true });
     expect(spawnSync('sh', ['-c', leftovers('agent-1.apk', dir)]).status).toBe(0);
+  });
+});
+
+describe("an agent older than this host's", () => {
+  const results = JSON.parse(
+    readFileSync(new URL('../../protocol/fixtures/results.json', import.meta.url), 'utf8'),
+  ) as Record<'hello.android', { result: Hello }>;
+  const hello = results['hello.android'].result;
+
+  it("is not this host's: the agent says the minor this host needs, as its test holds its hello to the same fixture", () => {
+    expect(hello.protocol.minor).toBe(AGENT_MINOR);
+    expect(olderThan(AGENT_MINOR)(hello)).toBeUndefined();
+  });
+
+  it('is one with no minor, from before text.set took secret: it would paste a secret, and is replaced', () => {
+    const before = { ...hello, protocol: { major: hello.protocol.major } };
+    expect(olderThan(AGENT_MINOR)(before)).toBe(
+      `of protocol 2.0, where 2.${AGENT_MINOR} is needed`,
+    );
   });
 });

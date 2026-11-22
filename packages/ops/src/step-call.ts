@@ -95,6 +95,7 @@ const treeIfAsked = (opts: ActOptions, screen: Screen): ActResult =>
   opts.read === 'tree' ? { tree: screen.tree } : {};
 
 async function typeText(
+  policy: Policy,
   s: Session,
   st: Extract<Step, { action: 'type_text' }>,
   at: Point | undefined,
@@ -110,6 +111,8 @@ async function typeText(
       ...(at && { at }),
       replace: st.replace ?? false,
       submit: st.submit ?? false,
+      // a listed secret goes by no clipboard, which another app, a keyboard's history or a sync would read
+      ...(policy.secrets.some((x) => x !== '' && st.text.includes(x)) && { secret: true }),
       ...opts,
     })
     .catch((e: unknown) => {
@@ -261,7 +264,7 @@ export async function stepOnDevice(
           ? await target(s, st, patient, true)
           : undefined;
       if (!t) await focusFirst(s);
-      return typeText(s, st, t?.point, aimedOn(opts, t));
+      return typeText(kit.policy, s, st, t?.point, aimedOn(opts, t));
     }
     case 'press_key':
       return pressKey(kit, s, st, opts);

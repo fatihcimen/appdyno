@@ -15,6 +15,7 @@ import {
   safeName,
   agentLeft,
   otherHosts,
+  olderThan,
   sharedAgent,
   stateDir,
   must,
@@ -41,6 +42,12 @@ const CONNECTED_SOCKET = / 03 \d+ @appdyno_/;
 
 const AGENT_BUILD =
   'build it: (cd android && ./gradlew :agent:assembleDebug), or set APPDYNO_ANDROID_AGENT';
+
+/**
+ * The agent's `protocol.minor` this host relies on, the agent's `PROTOCOL_MINOR`: 1, `text.set`'s `secret`, which an
+ * older agent would paste. One that says less is replaced whoever uses it.
+ */
+export const AGENT_MINOR = 1;
 
 /** The agent APK the package ships (or a development build), and its sha256. */
 export async function agentApk(): Promise<{ path: string; sha256: string }> {
@@ -114,6 +121,7 @@ export class AndroidAgentLauncher {
         apk.sha256,
         (s, helloMs) => this.tryConnect(s, helloMs),
         (s) => this.running(s.socket),
+        olderThan(AGENT_MINOR),
       );
     const running = await found();
     if (running) return running;

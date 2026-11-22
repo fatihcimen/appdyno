@@ -23,6 +23,14 @@ class TextPlanTest {
     }
 
     @Test
+    fun noPasswordNorSecretGoesByTheClipboard() {
+        assertTrue(TextPlan.byClipboard(pastes = true, password = false, secret = false))
+        assertFalse(TextPlan.byClipboard(pastes = true, password = true, secret = false))
+        assertFalse(TextPlan.byClipboard(pastes = true, password = false, secret = true))
+        assertFalse(TextPlan.byClipboard(pastes = false, password = false, secret = false))
+    }
+
+    @Test
     fun turkishIsNotAscii() {
         assertTrue(TextPlan.isAscii("Hello 123"))
         assertFalse(TextPlan.isAscii("İstanbul"))

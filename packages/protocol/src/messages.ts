@@ -71,8 +71,8 @@ export type Platform = (typeof PLATFORMS)[number];
 export const Hello = z.object({
   agentVersion: z.string(),
   /**
-   * `minor`: what an agent took within its major that a host relies on, none for 0. The iOS runner's own: one below the
-   * host's is replaced, whoever uses it, as a newer one serves an older host and an older one does not serve a newer.
+   * `minor`: what an agent took within its major that a host relies on, none for 0. One below the host's is replaced,
+   * whoever uses it, as a newer one serves an older host and an older one does not serve a newer.
    */
   protocol: z.object({ major: z.number().int(), minor: z.number().int().optional() }),
   platform: z.enum(PLATFORMS),
@@ -169,6 +169,8 @@ export const METHODS = {
       text: z.string().max(5_000),
       replace: z.boolean().default(false),
       submit: z.boolean().default(false),
+      /** A password or a listed secret: it never goes by the device's clipboard, typed by keys where a set fails. */
+      secret: z.boolean().optional(),
       /** Tap here first and wait for an editable field to take focus. */
       at: Point.optional(),
       /** A ceiling: the text goes in as soon as a field reports the focus. */

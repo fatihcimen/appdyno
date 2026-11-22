@@ -7,7 +7,7 @@ import org.json.JSONObject
 object Results {
     fun hello(version: String, os: String?, sdk: Int, model: String, d: DisplayInfo, pid: Int): JSONObject = JSONObject()
         .put("agentVersion", version)
-        .put("protocol", JSONObject().put("major", PROTOCOL_MAJOR))
+        .put("protocol", JSONObject().put("major", PROTOCOL_MAJOR).put("minor", PROTOCOL_MINOR))
         .put("platform", "android")
         .put("osVersion", os)
         .put("sdk", sdk)

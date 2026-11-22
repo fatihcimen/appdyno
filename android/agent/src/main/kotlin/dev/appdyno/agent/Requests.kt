@@ -76,6 +76,8 @@ class TextRequest(
     val at: Pair<Float, Float>?,
     val focusTimeoutMs: Long,
     val after: AfterRequest,
+    /** A password or a listed secret, as the host knows it: it never goes by the clipboard. */
+    val secret: Boolean = false,
 ) {
     companion object {
         fun from(p: JSONObject) = TextRequest(
@@ -85,6 +87,7 @@ class TextRequest(
             p.optJSONObject("at")?.point(),
             p.getLong("focusTimeoutMs"),
             AfterRequest.from(p),
+            p.optBoolean("secret", false),
         )
     }
 }

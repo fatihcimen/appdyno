@@ -35,11 +35,11 @@ The first request on a connection must be `hello` with the launch token the agen
 ```
 
 The result names the agent build, the protocol version (`major` must equal the host's), the platform, OS,
-model and screen (`w`, `h` in device pixels, `density`, `rotation`). The iOS runner's `protocol` also has a `minor`:
-what it took within that major that a host relies on, 1 since `tree.get` took `pkg`, and none is 0. A host starts only
-the agent of its own build, and one of another build it finds is shared as below, unless that runner's `minor` is below
-the host's: such a runner is replaced, whoever uses it, as a newer runner serves an older host and an older one does
-not serve a newer.
+model and screen (`w`, `h` in device pixels, `density`, `rotation`). Its `protocol` also has a `minor`: what the agent
+took within that major that a host relies on, and none is 0. The iOS runner's is 1 since `tree.get` took `pkg`, the
+Android agent's 1 since `text.set` took `secret`, which an older agent would paste. A host starts only the agent of its
+own build, and one of another build it finds is shared as below, unless that agent's `minor` is below the host's: such
+an agent is replaced, whoever uses it, as a newer agent serves an older host and an older one does not serve a newer.
 
 ## Deadlines and cancellation
 
@@ -51,35 +51,35 @@ itself and sends `cancel {id}`. Device work runs on one thread in arrival order;
 
 ## Methods
 
-| method                            | params                                                                                                   | result                                                                                |
-| --------------------------------- | -------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| `hello`                           | `token`, `protocol`                                                                                      | agent and device description                                                          |
-| `ping`                            | –                                                                                                        | `uptimeMs`, `atMs` (the device's wall clock)                                          |
-| `tree.get`                        | `maxDepth` (128), `maxNodes` (5000), `pkg?` (iOS)                                                        | `Tree`                                                                                |
-| `act`                             | `action`, `settle?`, `read` (`none`/`hash`/`tree`), `before?`, `pidOf?`                                  | `settle?`, `animationWaitMs?` (iOS), `hash?`, `tree?`, `pid?`                         |
-| `text.set`                        | `text`, `replace`, `submit`, `at?`, `focusTimeoutMs` (5000; the iOS driver asks 2000), `settle?`, `read` | as `act`, and `mode` (`setText`/`paste`/`keys`), `verified?`, `submitted?`, `focusMs` |
-| `text.keys` (iOS)                 | `text`, `into?`, `focusTimeoutMs` (6000)                                                                 | `focusMs`                                                                             |
-| `screenshot`                      | `format` (`jpeg`/`png`), `quality` (80), `maxPx?`                                                        | `w`, `h`, `format`, `bytes`, plus the image as an attachment                          |
-| `app.foreground`                  | –                                                                                                        | `pkg?`                                                                                |
-| `permission.reset` (iOS)          | `pkg`, `service`                                                                                         | –                                                                                     |
-| `app.target` (iOS)                | `pkg` (bundle id)                                                                                        | –                                                                                     |
-| `app.labels` (Android)            | –                                                                                                        | `apps`: `id`, `name` of each app a launcher shows                                     |
-| `clipboard.set` / `clipboard.get` | `text` / –                                                                                               | – / `text?`                                                                           |
-| `animations.wait` (iOS)           | `x`, `y`                                                                                                 | `ms?`                                                                                 |
-| `orientation.set`                 | `rotation` 0–3 (frozen), `kept?`                                                                         | –                                                                                     |
-| `animations.set` (Android)        | `off`                                                                                                    | –                                                                                     |
-| `locales` (Android)               | `set?`                                                                                                   | `tags`                                                                                |
-| `rest.wait` (Android)             | –                                                                                                        | –                                                                                     |
-| `audit` (iOS)                     | `types?`, `maxIssues` (50)                                                                               | `issues`, `truncated`, `elapsedMs`                                                    |
-| `a11y.read` (Android)             | `maxNodes` (60)                                                                                          | `tree`, `clips` (`n`, `chars`, `hidden`), `traversal` (`n`, `before?`, `after?`)      |
-| `touch` (Android)                 | `p` (0 down, 1 moved, 2 up), `x`, `y`, `x2?`, `y2?`: fractions of the screen, no settle                  | –                                                                                     |
-| `stream.start` (Android)          | `codec` (`h264`/`hevc`), `quality`, `maxSize?`, `failFirst?`, `startSize?`, `roomMs?`                    | –, then video frames on this connection until it ends                                 |
-| `stream.clock` (Android)          | –                                                                                                        | `now` (ns)                                                                            |
-| `stream.sync` (Android)           | –                                                                                                        | –                                                                                     |
-| `stream.status` (Android)         | –                                                                                                        | `active`, `on`, `w`, `h`, `rotation`, `modes`, `dropped`, `behind?`                   |
-| `wait`                            | `since?`, `timeoutMs`, `minMs` (300)                                                                     | `sig`, `changed`, `reads`, `elapsedMs`, `tree?`                                       |
-| `cancel`                          | `id`                                                                                                     | –                                                                                     |
-| `shutdown`                        | –                                                                                                        | – (the agent exits)                                                                   |
+| method                            | params                                                                                                                                       | result                                                                                |
+| --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| `hello`                           | `token`, `protocol`                                                                                                                          | agent and device description                                                          |
+| `ping`                            | –                                                                                                                                            | `uptimeMs`, `atMs` (the device's wall clock)                                          |
+| `tree.get`                        | `maxDepth` (128), `maxNodes` (5000), `pkg?` (iOS)                                                                                            | `Tree`                                                                                |
+| `act`                             | `action`, `settle?`, `read` (`none`/`hash`/`tree`), `before?`, `pidOf?`                                                                      | `settle?`, `animationWaitMs?` (iOS), `hash?`, `tree?`, `pid?`                         |
+| `text.set`                        | `text`, `replace`, `submit`, `secret?` (never by the clipboard), `at?`, `focusTimeoutMs` (5000; the iOS driver asks 2000), `settle?`, `read` | as `act`, and `mode` (`setText`/`paste`/`keys`), `verified?`, `submitted?`, `focusMs` |
+| `text.keys` (iOS)                 | `text`, `into?`, `focusTimeoutMs` (6000)                                                                                                     | `focusMs`                                                                             |
+| `screenshot`                      | `format` (`jpeg`/`png`), `quality` (80), `maxPx?`                                                                                            | `w`, `h`, `format`, `bytes`, plus the image as an attachment                          |
+| `app.foreground`                  | –                                                                                                                                            | `pkg?`                                                                                |
+| `permission.reset` (iOS)          | `pkg`, `service`                                                                                                                             | –                                                                                     |
+| `app.target` (iOS)                | `pkg` (bundle id)                                                                                                                            | –                                                                                     |
+| `app.labels` (Android)            | –                                                                                                                                            | `apps`: `id`, `name` of each app a launcher shows                                     |
+| `clipboard.set` / `clipboard.get` | `text` / –                                                                                                                                   | – / `text?`                                                                           |
+| `animations.wait` (iOS)           | `x`, `y`                                                                                                                                     | `ms?`                                                                                 |
+| `orientation.set`                 | `rotation` 0–3 (frozen), `kept?`                                                                                                             | –                                                                                     |
+| `animations.set` (Android)        | `off`                                                                                                                                        | –                                                                                     |
+| `locales` (Android)               | `set?`                                                                                                                                       | `tags`                                                                                |
+| `rest.wait` (Android)             | –                                                                                                                                            | –                                                                                     |
+| `audit` (iOS)                     | `types?`, `maxIssues` (50)                                                                                                                   | `issues`, `truncated`, `elapsedMs`                                                    |
+| `a11y.read` (Android)             | `maxNodes` (60)                                                                                                                              | `tree`, `clips` (`n`, `chars`, `hidden`), `traversal` (`n`, `before?`, `after?`)      |
+| `touch` (Android)                 | `p` (0 down, 1 moved, 2 up), `x`, `y`, `x2?`, `y2?`: fractions of the screen, no settle                                                      | –                                                                                     |
+| `stream.start` (Android)          | `codec` (`h264`/`hevc`), `quality`, `maxSize?`, `failFirst?`, `startSize?`, `roomMs?`                                                        | –, then video frames on this connection until it ends                                 |
+| `stream.clock` (Android)          | –                                                                                                                                            | `now` (ns)                                                                            |
+| `stream.sync` (Android)           | –                                                                                                                                            | –                                                                                     |
+| `stream.status` (Android)         | –                                                                                                                                            | `active`, `on`, `w`, `h`, `rotation`, `modes`, `dropped`, `behind?`                   |
+| `wait`                            | `since?`, `timeoutMs`, `minMs` (300)                                                                                                         | `sig`, `changed`, `reads`, `elapsedMs`, `tree?`                                       |
+| `cancel`                          | `id`                                                                                                                                         | –                                                                                     |
+| `shutdown`                        | –                                                                                                                                            | – (the agent exits)                                                                   |
 
 `action` is one of `tap {x,y}`, `doubleTap {x,y}`, `longPress {x,y,durationMs}`, `swipe {from,to,durationMs}`,
 `gesture {pointers}` (1–5 fingers, each a list of `{x,y,t}` samples; fingers go down together at their

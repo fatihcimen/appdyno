@@ -4,13 +4,14 @@ import { closeSync, openSync } from 'node:fs';
 import { mkdir, readFile, rename, rm } from 'node:fs/promises';
 import { connect, createServer, type Socket } from 'node:net';
 import { join } from 'node:path';
-import { DeviceError, PROTOCOL, type Hello } from '@appdyno/protocol';
+import { DeviceError, type Hello } from '@appdyno/protocol';
 import { z } from 'zod';
 import {
   endPid,
   exclusively,
   sleep,
   greet,
+  olderThan,
   processAlive,
   readStateFile,
   reportProgress,
@@ -55,12 +56,7 @@ const RUNNER_TEST = 'Runner/RunnerTests/testServe';
 export const RUNNER_MINOR = 1;
 
 /** Why a runner's hello is older than this host, if it is: one that says no minor is from before 1.3.8. */
-export function olderRunner(hello: Hello): string | undefined {
-  const minor = hello.protocol.minor ?? 0;
-  return minor < RUNNER_MINOR
-    ? `of protocol ${hello.protocol.major}.${minor}, where ${PROTOCOL.major}.${RUNNER_MINOR} is needed`
-    : undefined;
-}
+export const olderRunner = olderThan(RUNNER_MINOR);
 
 const State = z.object({
   port: z.number().int(),

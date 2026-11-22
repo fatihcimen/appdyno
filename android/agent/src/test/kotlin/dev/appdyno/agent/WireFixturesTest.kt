@@ -106,8 +106,9 @@ class WireFixturesTest {
         assertFalse(plain.submit)
         assertNull(plain.at)
         assertEquals(5_000L, plain.focusTimeoutMs)
+        assertFalse(plain.secret)
         val at = TextRequest.from(params("text.set.at"))
-        assertTrue(at.replace && at.submit)
+        assertTrue(at.replace && at.submit && at.secret)
         assertEquals(12.5f to 34f, at.at)
         assertEquals("tree", at.after.read)
     }

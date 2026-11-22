@@ -6,6 +6,12 @@ import java.lang.reflect.InvocationTargetException
 /** The wire's version: `PROTOCOL.major`. */
 const val PROTOCOL_MAJOR = 2
 
+/**
+ * What the agent took within that major that a host relies on, the host's `AGENT_MINOR`: 1, `text.set`'s `secret`. A
+ * host replaces an agent that says less, whoever uses it.
+ */
+const val PROTOCOL_MINOR = 1
+
 /** The protocol's error codes, in the order that gives their JSON-RPC numbers (-32000 minus index). */
 val ERROR_CODES = listOf(
     "TIMEOUT",

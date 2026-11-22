@@ -1,6 +1,5 @@
 package dev.appdyno.agent
 
-import android.content.ClipData
 import android.graphics.Rect
 import android.os.Bundle
 import android.os.SystemClock
@@ -33,6 +32,12 @@ object TextPlan {
      * releases), nor where they cannot be read.
      */
     fun pastes(isSet: (String) -> Boolean) = runCatching { listOf("ro.boot.qemu", "ro.kernel.qemu").none(isSet) }.getOrDefault(false)
+
+    /**
+     * Whether a text that a set did not take goes by the clipboard: where the device pastes, and never a password field's
+     * or a secret the host names, which another app, a keyboard's clipboard history or a sync would read there.
+     */
+    fun byClipboard(pastes: Boolean, password: Boolean, secret: Boolean) = pastes && !password && !secret
 
     /** Enter goes after the text when asked, but never after a read-back that says the field holds other text: a search or a form would act on it. */
     fun submits(asked: Boolean, verified: Boolean?) = asked && verified != false
@@ -150,24 +155,6 @@ object TapFocus {
     }
 }
 
-/** The device clipboard, read and written as the shell package (allowed in the background). */
-class Clipboard {
-    private val service: Any by lazy { Platform.asInterface("android.content.IClipboard\$Stub", Platform.service("clipboard")) }
-
-    fun set(text: String) {
-        Platform.callByTypes(service, "setPrimaryClip", ClipData.newPlainText("appdyno", text), SHELL)
-    }
-
-    fun get(): String? {
-        val clip = Platform.callByTypes(service, "getPrimaryClip", SHELL) as ClipData? ?: return null
-        return if (clip.itemCount > 0) clip.getItemAt(0).text?.toString() else null
-    }
-
-    companion object {
-        const val SHELL = "com.android.shell"
-    }
-}
-
 /**
  * Typing without a keyboard app: wait until an editable field has input focus (a slow phone focuses a
  * field well after the tap), set its text, read it back; a field that ignores the set gets the text
@@ -182,7 +169,7 @@ class TextInput(private val automation: Automation, private val input: Input, pr
      * moved), the one editable field under that point is focused through accessibility, then the point is tapped again
      * (TapFocus).
      */
-    fun set(text: String, replace: Boolean, focusTimeoutMs: Long, cancelled: () -> Boolean, at: Pair<Float, Float>? = null): TextOutcome {
+    fun set(text: String, replace: Boolean, focusTimeoutMs: Long, cancelled: () -> Boolean, at: Pair<Float, Float>? = null, secret: Boolean = false): TextOutcome {
         // by its box before the tap: the page may move up for the keyboard after it
         val old = at?.let { (x, y) -> focused()?.takeUnless { f -> Rect().also(f::getBoundsInScreen).contains(x.toInt(), y.toInt()) } }
         val tap = { at?.let { (x, y) -> input.tap(x, y, cancelled) } }
@@ -261,12 +248,15 @@ class TextInput(private val automation: Automation, private val input: Input, pr
         ) {
             return done("setText", verdict)
         }
-        // paste: the field's own input path (formatters, filters) sees the text. Never on an emulator (`TextPlan.pastes`):
-        // its clipboard is the computer's too, a person's, and a password would land there
-        if (pastes) clipboard.set(if (replace) target else text)
-        if (pastes && attempt("paste") {
-                if (replace) select(field, 0, (field.text ?: "").length) else select(field, (field.text ?: "").length, (field.text ?: "").length)
-                field.performAction(AccessibilityNodeInfo.ACTION_PASTE)
+        // paste: the field's own input path (formatters, filters) sees the text. Never on an emulator (`TextPlan.pastes`),
+        // whose clipboard is the computer's too, a person's; never a password or a secret (`TextPlan.byClipboard`); and
+        // what the clipboard held before is put back once the paste is read back
+        if (TextPlan.byClipboard(pastes, password, secret) &&
+            clipboard.pasting(if (replace) target else text) {
+                attempt("paste") {
+                    if (replace) select(field, 0, (field.text ?: "").length) else select(field, (field.text ?: "").length, (field.text ?: "").length)
+                    field.performAction(AccessibilityNodeInfo.ACTION_PASTE)
+                }
             }
         ) {
             return done("paste", verdict)
@@ -284,7 +274,11 @@ class TextInput(private val automation: Automation, private val input: Input, pr
             }
         }
         Log.i(TAG, "typing ${target.length} chars into a field: $path-> not taken")
-        val why = if (pastes) "" else ", and on an emulator no text goes by a paste, as its clipboard is the computer's too"
+        val why = when {
+            password || secret -> ", and a password or a secret goes by no paste, and by keys in plain ASCII only"
+            !pastes -> ", and on an emulator no text goes by a paste, as its clipboard is the computer's too"
+            else -> ""
+        }
         throw AgentFailure("INTERNAL", "the field did not take the text$why", "read the screen; the field may be read-only")
     }
 

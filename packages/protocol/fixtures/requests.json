@@ -98,6 +98,7 @@
       "text": "a",
       "replace": true,
       "submit": true,
+      "secret": true,
       "at": { "x": 12.5, "y": 34 },
       "focusTimeoutMs": 2000,
       "settle": { "quietMs": 200, "maxMs": 3000 },

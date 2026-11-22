@@ -235,9 +235,10 @@ export type Device = {
   readonly settingsPages: readonly SettingsPage[];
   /** Settings at a page or at an app's own; `row`: no link goes there, and this row of the page it opened does. */
   openSettings(to: { page: SettingsPage } | { app: string }): Promise<{ row?: string }>;
+  /** `secret`: a password or a listed secret, which no driver puts on a clipboard. */
   typeText(
     text: string,
-    opts?: { at?: Point; replace?: boolean; submit?: boolean } & ActOptions,
+    opts?: { at?: Point; replace?: boolean; submit?: boolean; secret?: boolean } & ActOptions,
   ): Promise<TextResult>;
   screenshot(
     opts?: ParamsOf<'screenshot'>,

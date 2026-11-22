@@ -60,6 +60,18 @@ export const agentLeft = (serial: string) => void met.delete(serial);
 export const otherHosts = (serial: string): Owner[] =>
   (hosts.read(serial) ?? []).filter(heldElsewhere);
 
+/**
+ * Why an agent's hello is older than a host that relies on `minor` of it, if it is: one that says no minor says 0. It is
+ * `sharedAgent`'s `older`: such an agent is replaced whoever uses it, as a newer agent serves an older host.
+ */
+export const olderThan = (minor: number) => (hello: Hello) => {
+  const said = hello.protocol.minor ?? 0;
+  const { major } = hello.protocol;
+  return said < minor
+    ? `of protocol ${major}.${said}, where ${major}.${minor} is needed`
+    : undefined;
+};
+
 /** This process uses the device's agent; the live others that do. */
 function join(serial: string): Owner[] {
   const now = hosts.update(serial, (was = []) => [...was.filter(heldElsewhere), thisOwner('host')]);

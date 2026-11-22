@@ -137,7 +137,7 @@ class Handlers(private val automation: Automation, private val token: String) {
         settling.beforeAction()
         val then = settling.appWindows()
         job.goOn()
-        val o = text.set(r.text, r.replace, r.focusTimeoutMs, { job.cancelled }, r.at)
+        val o = text.set(r.text, r.replace, r.focusTimeoutMs, { job.cancelled }, r.at, r.secret)
         val submits = TextPlan.submits(r.submit, o.verified)
         if (submits) {
             job.goOn()

@@ -286,6 +286,7 @@ export abstract class RpcDevice extends DeviceActions {
       at?: Point;
       replace?: boolean;
       submit?: boolean;
+      secret?: boolean;
       focusTimeoutMs?: number;
     } & ActOptions = {},
   ): Promise<TextResult> {
@@ -296,6 +297,7 @@ export abstract class RpcDevice extends DeviceActions {
         text,
         replace: opts.replace ?? false,
         submit: opts.submit ?? false,
+        ...(opts.secret && { secret: true }),
         ...(opts.at && { at: opts.at }),
         ...(opts.focusTimeoutMs !== undefined && { focusTimeoutMs: opts.focusTimeoutMs }),
         ...(settle && { settle }),

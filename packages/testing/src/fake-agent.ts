@@ -78,7 +78,8 @@ export function fakeAgentStream(handlers: Record<string, FakeHandler> = {}) {
 
 export const HELLO = {
   agentVersion: '0.1.0',
-  protocol: { major: 2 },
+  // the minor an agent of this build says: one with less is replaced where a host meets it
+  protocol: { major: 2, minor: 1 },
   platform: 'android',
   osVersion: '15',
   sdk: 35,

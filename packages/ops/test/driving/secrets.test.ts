@@ -47,6 +47,16 @@ describe('a listed secret', () => {
     }
   });
 
+  it('is typed as a secret, which a device puts on no clipboard, and other text is not', async () => {
+    const d = new FakeDevice();
+    const { call } = await connect(d, { policy: { secrets: [SECRET] } });
+    await call('type_text', { text: `pw ${SECRET}` });
+    await call('type_text', { text: 'plain words' });
+    const sent = d.calls.filter((c) => c.name === 'typeText').map((c) => c.args[0]);
+    expect(sent).toMatchObject([{ secret: true }, {}]);
+    expect(sent[1]).not.toHaveProperty('secret');
+  });
+
   it('is said of a picture and a video, which hide none, only where one is listed', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'appdyno-secrets-'));
     const said = 'listed secrets are hidden in text only: this';
