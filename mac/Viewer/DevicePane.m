@@ -6,6 +6,9 @@
 #import "Words.h"
 
 static const double kBetween = 10, kHeadingGap = 18;
+/// The main thread's time a pass of the pane's rows may take, their first layouts in it: a quiet Mac adds several rows in
+/// one, and a busy one a row a pass.
+static const double kPassCpuMs = 8;
 
 /// A view, or a row's views, made as they are first wanted.
 static NSView *viewOf(id part) {
@@ -49,6 +52,8 @@ static void addViews(NSStackView *column, NSArray *parts, BOOL headed) {
   BOOL _android;
   /// What it adds once first in a window, a pass at a time.
   NSArray<dispatch_block_t> *_later;
+  /// The passes its rows took to come, for the self test.
+  NSInteger _steps;
 }
 
 @synthesize onSend = _onSend, answer = _answer;
@@ -121,8 +126,31 @@ static void addViews(NSStackView *column, NSArray *parts, BOOL headed) {
 - (void)viewDidMoveToWindow {
   [super viewDidMoveToWindow];
   if (!self.window || !_later) return;
-  MVInPasses(_later);
+  NSMutableArray<dispatch_block_t> *parts = [_later mutableCopy];
   _later = nil;
+  __weak MVDevicePane *weak = self;
+  MVInPasses(@[^{
+    [weak addParts:parts];
+  }]);
+}
+
+/// As many of the parts left as take this pass kPassCpuMs of the main thread with their layout, and the rest on the
+/// next wake: one a pass held a simulator's pane unfilled 1.8 s after it opened.
+- (void)addParts:(NSMutableArray<dispatch_block_t> *)parts {
+  _steps++;
+  double from = clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID) / 1e6;
+  while (parts.count) {
+    parts.firstObject();
+    [parts removeObjectAtIndex:0];
+    // its rows laid out here, each switch's and pop-up's first layout SwiftUI's, so that their time is this pass's
+    [self layoutSubtreeIfNeeded];
+    if (clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID) / 1e6 - from >= kPassCpuMs) break;
+  }
+  if (!parts.count) return;
+  __weak MVDevicePane *weak = self;
+  MVInPasses(@[^{
+    [weak addParts:parts];
+  }]);
 }
 
 /// The column in what room the pane has, scrolled when it runs past it, as wide as the pane.
