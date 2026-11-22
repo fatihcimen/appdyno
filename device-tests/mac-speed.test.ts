@@ -157,7 +157,7 @@ describe.runIf(UDID || SERIAL)('the Mac app against its budgets', () => {
       }
     }
     expect(lines.filter((l) => l.ok === false)).toEqual([]);
-    expect(lines.filter((l) => l.check?.startsWith('speed:')).length).toBe(8);
+    expect(lines.filter((l) => l.check?.startsWith('speed:')).length).toBe(9);
   }, 180_000);
 
   it('shows a moving stream on the glass at its rate, and a click within its time, with no stall', async ({
