@@ -35,9 +35,18 @@ NSString *_Nullable MVPackageIn(NSPasteboard *board) {
   /// The builds the parent found, nil until it has said; and why it found none, where it says.
   NSArray<NSDictionary *> *_found;
   NSString *_foundWhy;
+  /// What it adds once first in a window, a pass at a time.
+  NSArray<dispatch_block_t> *_later;
 }
 
 @synthesize onSend = _onSend;
+
+- (void)viewDidMoveToWindow {
+  [super viewDidMoveToWindow];
+  if (!self.window || !_later) return;
+  MVInPasses(_later);
+  _later = nil;
+}
 
 - (instancetype)initWithFrame:(NSRect)frame {
   if ((self = [super initWithFrame:frame])) {
@@ -74,8 +83,17 @@ NSString *_Nullable MVPackageIn(NSPasteboard *board) {
     _appsGap = [NSView new];
     [_appsGap setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationVertical];
     [_apps setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationVertical];
-    NSStackView *stack = MVPaneFill(self, @[_filter, _noApps, _apps, _appsGap, _appsNote, MVPaneRow(@[_launch, _quit, _remove]), MVSeparator(), MVPaneRow(@[_choose, _builds]), _fresh, _answer], 8);
+    NSStackView *stack = MVPaneFill(self, @[_filter, _noApps, _apps, _appsGap, _appsNote], 8);
     [stack setCustomSpacing:12 afterView:_appsNote];
+    // the first pass shows the filter and the list; the app's buttons, Install with the builds, and Fresh with the answer
+    // come a part a pass once the pane is first in a window: all in the first, its pull-down's and checkbox's first
+    // layouts SwiftUI's, held it 46 to 51 ms of the main thread in a real hub
+    NSMutableArray<dispatch_block_t> *later = [NSMutableArray array];
+    for (NSArray<NSView *> *part in @[@[MVPaneRow(@[_launch, _quit, _remove])], @[MVSeparator(), MVPaneRow(@[_choose, _builds])], @[_fresh, _answer]])
+      [later addObject:^{
+        for (NSView *view in part) [stack addArrangedSubview:view];
+      }];
+    _later = later;
     [self registerForDraggedTypes:@[NSPasteboardTypeFileURL]];
     // where a drop would land is ringed while one is over it, as the system's own drop targets are
     self.wantsLayer = YES;

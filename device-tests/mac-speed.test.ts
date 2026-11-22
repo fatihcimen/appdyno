@@ -62,7 +62,13 @@ const BUDGET = {
   stillCpu: 2,
   /** frames the window had time for and never showed, of all it was handed while the device moved, % */
   droppedPercent: 1,
-  /** a pass of the main thread as a device's room opens and its picture comes, as Tools, the Network and Device panes first show */
+  /**
+   * a pass of the main thread as a device's room opens and its picture comes, as Tools, the Network and Device panes first
+   * show. Each of these windows is kept behind, an app that can never come forward, which macOS runs at the default
+   * priority, 31, where a person's runs at an app's, 46: beside a simulator its passes wait for a core, and the same build
+   * as an app with no Dock tile read no pass over 25 ms. So a pass is judged by its main-thread CPU time, its length said
+   * beside it.
+   */
   firstPass: 50,
   /**
    * Where a real hub misses it, held where it was measured on an API 36 emulator, a tenth over, and only to come down: the
@@ -249,7 +255,7 @@ describe.runIf(UDID || SERIAL)('the Mac app against its budgets', () => {
       expect(moving.toMain.p95, said).toBeLessThanOrEqual(BUDGET.toMainP95);
       expect(clicks.toGlass.n, said).toBeGreaterThanOrEqual(CLICKS / 2);
       expect(clicks.toGlass.p50, said).toBeLessThanOrEqual(BUDGET.clickToGlassP50);
-      expect(stalled.over100, said).toBe(0);
+      expect(stalled.cpu.over100, said).toBe(0);
       expect(stillCpu, said).toBeLessThanOrEqual(BUDGET.stillCpu);
       expect(lost.percent, said).toBeLessThan(BUDGET.droppedPercent);
     } finally {
@@ -311,13 +317,22 @@ describe.runIf(UDID || SERIAL)('the Mac app against its budgets', () => {
       // at rest: its readings' first reads, a simulator's app looked up among them, are past
       await pause(15_000);
       const onDevice = await treeCpu(REST_SECONDS);
-      const longest = (of: (what: unknown) => boolean) =>
-        Math.max(0, ...passes.filter((p) => of(p.what)).map((p) => p.longest));
-      const pane = (n: number) => longest((w) => (w as { pane?: number } | null)?.pane === n);
-      const room = longest((w) => w === 'room' || w === 'first pane' || w === 'picture');
-      const tools = longest((w) => (w as { place?: string } | null)?.place === 'Tools');
+      // each act's longest pass by its main-thread CPU time, which is judged, and by its length, said beside it
+      const longest = (of: (what: unknown) => boolean, by: 'cpu' | 'longest' = 'cpu') =>
+        Math.max(0, ...passes.filter((p) => of(p.what)).map((p) => p[by]));
+      const ofPane = (n: number) => (w: unknown) => (w as { pane?: number } | null)?.pane === n;
+      const ofRoom = (w: unknown) => w === 'room' || w === 'first pane' || w === 'picture';
+      const ofTools = (w: unknown) => (w as { place?: string } | null)?.place === 'Tools';
+      const pane = (n: number) => longest(ofPane(n));
+      const room = longest(ofRoom);
+      const tools = longest(ofTools);
       const panes = Array.from({ length: 10 }, (_, n) => pane(n));
-      const said = `load ${load().toFixed(0)}: ${JSON.stringify({ room, tools, panes, onPlace, onDevice })}`;
+      const wall = {
+        room: longest(ofRoom, 'longest'),
+        tools: longest(ofTools, 'longest'),
+        panes: Array.from({ length: 10 }, (_, n) => longest(ofPane(n), 'longest')),
+      };
+      const said = `load ${load().toFixed(0)}: ${JSON.stringify({ room, tools, panes, wall, onPlace, onDevice })}`;
       console.log(said);
       await annotate(said, 'notice');
       if (load() > LOAD_LIMIT) {

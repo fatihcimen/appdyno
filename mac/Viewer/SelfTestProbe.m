@@ -4,7 +4,7 @@
 //                 when a later frame of the
 //                 same device took that tick, so it was never on the glass. A stream's has its arrival (in) and the
 //                 device's capture to arrival (cap)
-//   {"e":"busy"}  the main thread awake this long at once, from 17 ms
+//   {"e":"busy"}  the main thread awake this long at once, from 17 ms, and its CPU time in that span (cpu)
 //   {"e":"in"}    a person's touch, key or button, as the window sent it
 //   {"e":"mk"}    the frame `mark` waited for arrived
 //   {"e":"ui"}    an action, from its start (at) to the end of the main thread's pass (idle) and the tick after (v)
@@ -27,6 +27,13 @@ static os_unfair_lock gLock = OS_UNFAIR_LOCK_INIT;
 static double gMsPerTick;
 // the main thread's only
 static double gAwakeAt;
+/// The main thread's CPU time as its pass began: a window kept behind, an app that can never come forward, runs it at the
+/// default priority, and on a Mac whose cores are taken it waits for one within a pass.
+static double gCpuAt;
+
+static double threadCpuMs(void) {
+  return clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID) / 1e6;
+}
 static NSMutableArray<NSMutableDictionary *> *gPass, *gActions;
 // under gLock
 static NSMutableArray<NSMutableDictionary *> *gCommitted, *gActed;
@@ -98,11 +105,15 @@ static void onSleep(__unused CFRunLoopObserverRef observer, CFRunLoopActivity ac
   // a run ends to hand an event to the app, which handles it outside any run, and lays out and draws what it did as the
   // next run sleeps: the main thread is awake from that end, or from its wake before it, until then
   if (activity == kCFRunLoopExit) {
-    if (gAwakeAt <= 0) gAwakeAt = now;
+    if (gAwakeAt <= 0) {
+      gAwakeAt = now;
+      gCpuAt = threadCpuMs();
+    }
   } else {
     if (gAwakeAt > 0 && now - gAwakeAt >= kBusyMs) writeLine(@{@"e": @"busy",
                                                                @"at": @(gAwakeAt),
-                                                               @"ms": @(now - gAwakeAt)});
+                                                               @"ms": @(now - gAwakeAt),
+                                                               @"cpu": @(threadCpuMs() - gCpuAt)});
     gAwakeAt = 0;
   }
   if (!gPass.count && !gActions.count) return;
@@ -118,6 +129,7 @@ static void onSleep(__unused CFRunLoopObserverRef observer, CFRunLoopActivity ac
 
 static void onWake(__unused CFRunLoopObserverRef observer, __unused CFRunLoopActivity activity, __unused void *info) {
   gAwakeAt = MVNowMs();
+  gCpuAt = threadCpuMs();
 }
 
 /// When this process began, on MVNowMs's clock.

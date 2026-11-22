@@ -11,8 +11,8 @@ const LINES = [
   { e: 'f', st: 'a', h: 1050, sh: 1052, c: 1052, t: 1088, v: 1098 },
   { e: 'in', op: 'touch', st: 'a', at: 990 },
   { e: 'mk', st: 'a', at: 1008 },
-  { e: 'busy', at: 1100, ms: 60 },
-  { e: 'busy', at: 1200, ms: 300 },
+  { e: 'busy', at: 1100, ms: 60, cpu: 40 },
+  { e: 'busy', at: 1200, ms: 300, cpu: 30 },
   { e: 'busy', at: 5000, ms: 900 },
   { e: 'ui', w: { op: 'poke', pane: 3 }, at: 2000, v: 2042.25 },
 ].map((l) => ({ in: -1, cap: -1, sup: false, ...l })) as unknown as Parameters<typeof frames>[0];
@@ -37,7 +37,14 @@ describe("the window's probe, read back", () => {
   });
 
   it('counts the stalls of a span by their length', () => {
-    expect(stalls(LINES, 0, 2000)).toEqual({ over50: 2, over100: 1, over250: 1, longest: 300 });
+    expect(stalls(LINES, 0, 2000)).toEqual({
+      over50: 2,
+      over100: 1,
+      over250: 1,
+      longest: 300,
+      // as the main thread's CPU time in each, where it waited for a core
+      cpu: { over50: 0, over100: 0, over250: 0, longest: 40 },
+    });
   });
 
   it('times an action to the tick after it was drawn', () => {
@@ -52,15 +59,17 @@ describe("the window's probe, read back", () => {
       idle: at,
       v: at,
     });
-    const busy = (at: number, ms: number) => ({ e: 'busy', at, ms });
+    const busy = (at: number, ms: number, cpu?: number) => ({ e: 'busy', at, ms, cpu });
     // the second action's own pass woke 2 ms before it was handled, and is its alone
     const lines = [
       act(1000, 1),
       busy(1000, 30),
       busy(1500, 20),
       act(2000, 2),
-      busy(1998, 90),
+      busy(1998, 90, 25),
     ] as unknown as Parameters<typeof actionPasses>[0];
     expect(actionPasses(lines).map((p) => p.longest)).toEqual([30, 90]);
+    // and as each pass's CPU time, its length where the probe said none
+    expect(actionPasses(lines).map((p) => p.cpu)).toEqual([30, 25]);
   });
 });

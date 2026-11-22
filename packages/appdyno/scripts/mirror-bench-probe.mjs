@@ -33,7 +33,7 @@ export const spread = (values) => ({
  * A line of the probe, by its kind `e`: each kind has the fields its comment in SelfTestProbe.m names; a frame that is no
  * stream's has `in` and `cap` of -1.
  * @typedef {{ e: string; st: string; at: number; h: number; sh: number; c: number; t: number; v: number;
- *   sup: boolean; in: number; cap: number; n: number; ms: number; w?: unknown }} Line
+ *   sup: boolean; in: number; cap: number; n: number; ms: number; cpu?: number; w?: unknown }} Line
  */
 
 /** @param {string} file */
@@ -105,19 +105,32 @@ export function frames(lines, from, to) {
 }
 
 /**
- * The main thread awake at once, between `from` and `to`.
+ * A pass's main-thread CPU time, its length where the probe did not say it.
+ * @param {Line} l
+ */
+const cpuOf = (l) => l.cpu ?? l.ms;
+
+/**
+ * How many of these spans run past 50, 100 and 250 ms, and the longest.
+ * @param {number[]} spans
+ */
+const counted = (spans) => ({
+  over50: spans.filter((ms) => ms > 50).length,
+  over100: spans.filter((ms) => ms > 100).length,
+  over250: spans.filter((ms) => ms > 250).length,
+  longest: Math.round(Math.max(0, ...spans)),
+});
+
+/**
+ * The main thread awake at once, between `from` and `to`; and as its CPU time in each, which a window kept behind is
+ * judged by: an app that can never come forward runs it at the default priority, and waits for a core within a pass.
  * @param {Line[]} lines
  * @param {number} from
  * @param {number} to
  */
 export function stalls(lines, from, to) {
-  const spans = lines.filter((l) => l.e === 'busy' && l.at >= from && l.at < to).map((l) => l.ms);
-  return {
-    over50: spans.filter((ms) => ms > 50).length,
-    over100: spans.filter((ms) => ms > 100).length,
-    over250: spans.filter((ms) => ms > 250).length,
-    longest: Math.round(Math.max(0, ...spans)),
-  };
+  const busy = lines.filter((l) => l.e === 'busy' && l.at >= from && l.at < to);
+  return { ...counted(busy.map((l) => l.ms)), cpu: counted(busy.map(cpuOf)) };
 }
 
 /**
@@ -162,8 +175,12 @@ export function actionPasses(lines) {
   const busy = lines.filter((l) => l.e === 'busy');
   return acts.map((a, i) => {
     const until = acts[i + 1]?.at ?? Infinity;
-    const passes = busy.filter((b) => b.at + b.ms > a.at && b.at + b.ms <= until).map((b) => b.ms);
-    return { what: a.what, longest: Math.round(Math.max(0, ...passes)) };
+    const passes = busy.filter((b) => b.at + b.ms > a.at && b.at + b.ms <= until);
+    return {
+      what: a.what,
+      longest: Math.round(Math.max(0, ...passes.map((b) => b.ms))),
+      cpu: Math.round(Math.max(0, ...passes.map(cpuOf))),
+    };
   });
 }
 
