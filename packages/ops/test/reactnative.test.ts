@@ -217,6 +217,11 @@ describe('react_native', () => {
       });
   });
 
+  it("listens at most 40 s, within a client's call", () => {
+    expect(inside({ action: 'rn_logs', ms: 40_000 })).toMatchObject({ ms: 40_000 });
+    expect(() => inside({ action: 'rn_logs', ms: 40_001 })).toThrow();
+  });
+
   it('opens no runtime socket a Metro names off its own host and port', async () => {
     for (const socket of [
       'ws://10.0.0.5:0/inspector/0',

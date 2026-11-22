@@ -8,7 +8,8 @@ import { definePart, DESTRUCTIVE, reply, ToolError } from './tool.js';
 
 const DEFAULT_METRO = 'localhost:8081';
 const DEFAULT_LOG_MS = 3_000;
-const MAX_LOG_MS = 60_000;
+/** How long `logs` may listen: a call answers within 45 s of its start. */
+const MAX_LOG_MS = 40_000;
 const MAX_LINES = 500;
 
 type Console = {
