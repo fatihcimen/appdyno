@@ -116,12 +116,14 @@ static void sweepHub(NSAppearanceName appearance, NSSize size) {
   look(window, @"hub: a device chosen");
   for (NSInteger pane = 0; pane < MVPanes; pane++) {
     [room showPane:pane];
-    MVPump(0.05);
+    // the Device pane's rows come a row a pass, each on a wake of its own
+    MVPump(pane == MVPaneDevice ? 0.8 : 0.05);
     look(window, [NSString stringWithFormat:@"hub: pane %@", kPanes[pane]]);
   }
   for (NSString *place in @[@"Connect a Phone", @"Goals", @"Tools", @"AI Clients", @"Help"]) {
     [hub goTo:place];
-    MVPump(0.05);
+    // Tools' sections come a section a pass
+    MVPump([place isEqual:@"Tools"] ? 0.4 : 0.05);
     look(window, [@"hub: " stringByAppendingString:place]);
   }
   for (NSString *kind in @[@"simulator", @"emulator"]) {
@@ -283,7 +285,7 @@ static void sweepWindow(NSAppearanceName appearance, NSSize size) {
     fill(window, pane);
     // the Inspector opening fits the window to its device: the size asked comes after
     [window.nsWindow setContentSize:size];
-    MVPump(0.05);
+    MVPump(pane == MVPaneDevice ? 0.8 : 0.05);
     look(window.nsWindow, [NSString stringWithFormat:@"window: pane %@", kPanes[pane]]);
   }
   sweepNetwork(window);

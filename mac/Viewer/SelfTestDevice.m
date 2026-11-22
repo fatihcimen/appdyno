@@ -107,7 +107,7 @@ void MVCheckDevice(void) {
   // a field and a menu at a line's end start where each other does, and a label beside one stands whole
   NSArray<NSString *> *lined = @[@"text_size", @"locale", @"color_filter", @"network", @"proxy", @"battery"];
   // the pane shows its rows a row a pass, later on a busy Mac: each stands before it is measured
-  for (int tries = 0; tries < 40; tries++) {
+  for (int tries = 0; tries < 100; tries++) {
     BOOL standing = YES;
     for (NSString *name in lined) standing = standing && viewIdentified(pane, [@"condition:" stringByAppendingString:name]).window;
     if (standing) break;
@@ -144,7 +144,7 @@ void MVCheckDevice(void) {
     return said;
   };
   [pane show:folded(nil)];
-  for (int tries = 0; tries < 40 && !viewIdentified(pane, @"condition:fold").window; tries++) MVPump(0.05);
+  for (int tries = 0; tries < 100 && !viewIdentified(pane, @"condition:fold").window; tries++) MVPump(0.05);
   NSPopUpButton *poses = (NSPopUpButton *)viewIdentified(pane, @"condition:fold");
   NSArray<NSMenuItem *> *items = poses.itemArray;
   [pane show:folded(@{@"name": @"network", @"why": @"The network is held by another program."})];
@@ -199,9 +199,11 @@ void MVCheckDevice(void) {
   [sent removeAllObjects];
   [pane set:@"location" to:@"north"];
   MVCheck(@"device: what is no place is refused here, and nothing goes", sent.count == 0 && !pane.answer.waiting && [pane.answer.said isEqual:MVWord(@"Give a latitude and a longitude, such as 41.0082, 28.9784")], pane.answer.said);
+  // Route… is one of the pane's last rows, a row a pass
+  for (int tries = 0; tries < 100 && !viewIdentified(pane, @"location:route").window; tries++) MVPump(0.05);
   [window pokeClick:@"location:route"];
   // the click goes through the window's own events, later on a busy Mac
-  for (int tries = 0; tries < 40 && ![MVLastOpened() isEqual:@"route panel"]; tries++) MVPump(0.05);
+  for (int tries = 0; tries < 100 && ![MVLastOpened() isEqual:@"route panel"]; tries++) MVPump(0.05);
   MVCheck(@"device: Route… asks for a GPX file, by a panel that a window kept behind does not open", sent.count == 0 && [MVLastOpened() isEqual:@"route panel"], MVLastOpened());
   NSPopUpButton *filters = (NSPopUpButton *)MVFindControl(window.nsWindow.contentView, @"condition:color_filter");
   MVCheck(@"device: Doze stands as the device holds it, and Battery Saver has a row of its own", [[pane shown:@"doze"] isEqual:@"on"] && [pane shown:@"battery_saver"] != nil, [pane shown:@"doze"]);
