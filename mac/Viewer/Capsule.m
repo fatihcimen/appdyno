@@ -6,6 +6,11 @@
 
 static const double kHigh = 28, kMark = 12, kDotMark = 8, kBar = 2, kStepSeconds = 0.15, kWordsSeconds = 0.15, kNoteSeconds = 4, kWidest = MVCapsuleWidest, kInset = 12, kTurnGrows = 1.4;
 
+@interface MVStatusLine ()
+/// The note it says now, whole, capitalised; nil where it says none.
+- (nullable NSString *)wholeNote;
+@end
+
 @implementation MVStatusLine {
   NSString *_note;
 }
@@ -42,8 +47,20 @@ static const double kHigh = 28, kMark = 12, kDotMark = 8, kBar = 2, kStepSeconds
   return self.liveWords;
 }
 
+/// A source's note as the capsule says it: its words before the first colon or comma, capitalised, where the whole
+/// sentence ran past the capsule at the narrow window. The whole is the tooltip's.
+static NSString *shortNote(NSString *note) {
+  NSRange cut = [note rangeOfCharacterFromSet:[NSCharacterSet characterSetWithCharactersInString:@":,(;"]];
+  NSString *head = cut.location == NSNotFound ? note : [note substringToIndex:cut.location];
+  return MVCapitalized(MVWord([head stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceCharacterSet]));
+}
+
+- (nullable NSString *)wholeNote {
+  return _note ? MVCapitalized(_note) : nil;
+}
+
 - (NSString *)stringValue {
-  if (_note) return _note;
+  if (_note) return shortNote(_note);
   NSString *main = self.mainWords;
   return self.pairing && !self.failing ? [NSString stringWithFormat:@"%@ · %@", main, self.pairing] : main;
 }
@@ -172,8 +189,9 @@ static NSColor *colorOf(MVTone tone) {
   _words.stringValue = words;
   [self invalidateIntrinsicContentSize];
   _shown = YES;
-  self.toolTip = words;
-  self.accessibilityLabel = words;
+  // a note is said short, and whole where the pointer rests and to VoiceOver
+  self.toolTip = line.wholeNote ?: words;
+  self.accessibilityLabel = line.wholeNote ?: words;
   [self setProgress:line.progress];
 }
 

@@ -138,7 +138,8 @@ export class EmulatorMirror implements Mirror {
     const source = await this.phone.sourceWith(opts, { maxSize: Math.floor(Math.max(w, h) / 2) });
     return {
       ...source,
-      note: `the guest encodes this picture, which lags by seconds (${why}): boot the emulator with appdyno for one with no lag`,
+      // the window says the words before the first colon, and the whole sentence where its pointer rests
+      note: `picture lags by seconds: the guest encodes it (${why}), so boot the emulator with appdyno for one with no lag`,
     };
   }
 

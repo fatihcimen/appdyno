@@ -320,7 +320,7 @@ describe('an emulator mirror', () => {
     expect(p.mocks.sourceWith).toHaveBeenCalledWith({ quality: 'auto' }, { maxSize: 1200 });
     expect(source).toMatchObject({ kind: 'adb', start: { maxSize: 1200 } });
     expect((source as { note: string }).note).toMatch(
-      /lags by seconds.*boot the emulator with appdyno/,
+      /^picture lags by seconds: .*boot the emulator with appdyno/,
     );
   });
 

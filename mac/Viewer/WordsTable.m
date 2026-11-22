@@ -6,6 +6,7 @@
 const MVWordRow MVWordTable[] = {
     // state of a device
     {"Live", "Canlı"},
+    {"picture lags by seconds", "görüntü saniyelerce gecikiyor"},
     {"Connecting", "Bağlanıyor"},
     {"Reconnecting", "Yeniden bağlanıyor"},
     {"try %@", "%@. deneme"},
