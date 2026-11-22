@@ -12,10 +12,10 @@ static const double kFrame = 1000.0 / 60;
 static const double kHitch = 50;
 /// Where these miss it, each is held where it was measured at a load under 10, a tenth more, and may only come down, its
 /// cause as a sample of it shows: the letters that narrow the list most take most of its rows away, which the table fades
-/// out (18.5 to 32.5 ms with its cells kept, the median letter 5.9 to 10.2 from 7.6 to 12.2; the list reloaded whole
-/// instead took 41 to 49); the New sheet comes as AppKit's own loop moves it and dims what is under it (44 to 53); and
-/// Help's first coming puts its whole page into the window's layout (72 to 77).
-static const double kLetterHeldMs = 33, kSheetHeldMs = 58, kPlaceHeldMs = 84;
+/// out (15.6 to 18.4 ms at loads of 5 to 7, with its cells kept, which took the median letter from 7.6 to 12.2 to 5.9 to
+/// 10.2; the list reloaded whole instead took 41 to 49); the New sheet comes as AppKit's own loop moves it and dims what
+/// is under it (44 to 53); and Help's first coming puts its whole page into the window's layout (72 to 77).
+static const double kLetterHeldMs = 22, kSheetHeldMs = 58, kPlaceHeldMs = 84;
 /// A trackpad's step, in points, and a window edge's step as a person drags it.
 static const double kScrollPoints = 12, kResizePoints = 24;
 
