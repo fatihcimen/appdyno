@@ -179,7 +179,10 @@ describe.skipIf(!udid)('ios simulator perf accuracy', () => {
     const tables = await provider.queryTrace(trace, { limit: 500 });
     expect(tables?.rows.flat()).toContain('time-profile');
     const digest = await provider.queryTrace(trace, { table: 'time-profile', limit: 3 });
-    expect(digest?.columns).toContain('weight');
+    // Xcode 27's own reader gives the functions by their own time; an earlier Xcode's export, its weight
+    expect(digest?.columns).toEqual(
+      expect.arrayContaining([expect.stringMatching(/^(own time|weight)$/)]),
+    );
     expect(digest?.rows.length).toBeLessThanOrEqual(3);
     expect(await provider.queryTrace('/tmp/x.jsonl', { limit: 3 })).toBeUndefined();
   }, 120_000);
