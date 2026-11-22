@@ -2,9 +2,9 @@ import { execFileSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it } from 'vitest';
 import { androidProvider, simulatorProvider } from './workspace.js';
-import { type Answer, opsOn, SIM_FIXTURE } from './helpers.js';
+import { type Answer, grantAsInstalled, opsOn, SIM_FIXTURE } from './helpers.js';
 
 /**
  * Every package `manage_app install` takes, the fixture each time, on the simulator APPDYNO_IOS_UDID names and the Android
@@ -78,6 +78,7 @@ describe.skipIf(!SIMULATOR)("an iOS app's packages on a simulator", () => {
 
 describe.skipIf(!SERIAL)('an Android app bundle on a device', () => {
   const { call } = opsOn(androidProvider(), SERIAL, APP);
+  afterAll(() => grantAsInstalled(SERIAL));
 
   it('installs the split set bundletool picks for the device, signed with the debug key, and the APK', async () => {
     for (const f of [APK, AAB])

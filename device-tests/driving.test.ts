@@ -9,6 +9,7 @@ import { clipboardShared } from '../packages/driver-android/src/clipboard.js';
 import { checkedOps } from '@appdyno/testing/calls.js';
 import {
   NO_DIRECT,
+  grantAsInstalled,
   opCaller,
   SUITE_POLICY,
   type Answer,
@@ -390,6 +391,7 @@ describe.skipIf(!android)('driving on Android', () => {
     ok(await h.call('manage_app', { action: 'uninstall' }));
     expect(ok(await h.call('manage_app', { action: 'state' })).data.state).toBe('not_installed');
     ok(await h.call('manage_app', { action: 'install', path: apk }));
+    grantAsInstalled(android);
     expect(ok(await h.call('manage_app', { action: 'state' })).data.state).toBe('stopped');
     expect((await h.call('manage_app', { action: 'install', path: '/tmp/none.apk' })).error).toBe(
       true,

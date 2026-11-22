@@ -3,7 +3,7 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, assert, beforeAll, describe, expect, it } from 'vitest';
 import { Adb, androidProvider } from './workspace.js';
-import { opsOn, type Call } from './helpers.js';
+import { grantAsInstalled, opsOn, type Call } from './helpers.js';
 
 /**
  * A Baseline Profile on the fixture's release build, whose start is 150 controls of Compose, on the device
@@ -57,7 +57,10 @@ describe.skipIf(!SERIAL)('a Baseline Profile', { timeout: 300_000 }, () => {
   beforeAll(() => {
     call = opsOn(androidProvider(new Adb()), SERIAL, APP).call;
   });
-  afterAll(() => installed(join(OUT, 'debug/fixture-debug.apk')));
+  afterAll(async () => {
+    await installed(join(OUT, 'debug/fixture-debug.apk'));
+    grantAsInstalled(SERIAL);
+  });
 
   it('refuses a debuggable build: it stays at verify whatever is asked', async () => {
     await installed(join(OUT, 'debug/fixture-debug.apk'));

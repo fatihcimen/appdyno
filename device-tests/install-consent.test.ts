@@ -14,7 +14,7 @@ import {
   stats,
   type InstallAnswers,
 } from './workspace.js';
-import { opCaller } from './helpers.js';
+import { grantAsInstalled, opCaller } from './helpers.js';
 
 /**
  * `app install` and the phone's own prompts, with no person: APPDYNO_ANDROID_SERIAL names the device. On a phone that
@@ -93,6 +93,7 @@ describe.skipIf(!asks)('a phone that asks before an install', () => {
     if (!installed(APP)) await started(on).call('manage_app', { action: 'install', path: APK });
     for (const h of open) h.ctx.close();
     expect(installed(APP)).toBe(true);
+    grantAsInstalled(serial);
   }, 120_000);
 
   it(

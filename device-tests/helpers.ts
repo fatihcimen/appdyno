@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { generateKeyPairSync } from 'node:crypto';
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -35,6 +36,21 @@ export function opsOn(
     ...(person && { person }),
   });
   return { ctx, measurements, call: opCaller(checkedOps(ctx)) };
+}
+
+/**
+ * The fixture's runtime permissions granted again, as the sweep's `adb install -g` left them: a suite that installs it
+ * anew by manage_app, as a person's install is, leaves them asked of no one, and a later suite's fixture then posts no
+ * notification, or on Android 17 cannot reach this Mac at all.
+ */
+export function grantAsInstalled(serial: string, app = 'dev.appdyno.fixture') {
+  const adb = (...words: string[]) =>
+    execFileSync('adb', ['-s', serial, ...words], { encoding: 'utf8' });
+  const asked = adb('shell', 'dumpsys', 'package', app).split(/runtime permissions:\n/)[1] ?? '';
+  for (const [, name = ''] of (asked.split(/\n\s*\n/)[0] ?? '').matchAll(
+    /^\s*([\w.]+): granted=false/gm,
+  ))
+    adb('shell', 'pm', 'grant', app, name);
 }
 
 /** A fixture signed for the iPhone APPDYNO_IPHONE_UDID names. */
