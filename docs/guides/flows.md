@@ -64,7 +64,9 @@ A `#` starts a comment, to the end of its line. Where a step takes a target, `ta
 
 A recording logs each action that succeeded, with a selector that finds its target alone on that
 screen at that moment: the id, else role and text, else text. A control and its own text inside it are
-one target there, as they are to a tap. Refs never reach the file. What nothing
+one target there, as they are to a tap. Refs never reach the file. A touch or typing by a selector is written for the
+element the action itself found and touched, on the read it found it on: a read of the recording's own a moment before
+could name another, as a panel that a result's title had not come into yet. What nothing
 finds alone keeps its index and is flagged `!ambiguous`. Only a point on no element, a slider or a large
 area stays as coordinates, flagged `!coordinates` with the screen size they hold for; a screen of another
 size refuses that step. A role is kept when both platforms name it alike (`button`, `textField`...), and

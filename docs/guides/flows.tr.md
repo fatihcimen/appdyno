@@ -64,7 +64,9 @@ Bir `#`, satırın sonuna kadar süren bir yorum başlatır. Bir adımın hedef 
 
 Bir kayıt, başarılı olan her işlemi, o anda o ekranda hedefini tek başına bulan bir seçiciyle
 yazar: id, yoksa rol ve metin, yoksa metin. Bir kontrol ile içindeki kendi metni orada tek hedeftir,
-bir dokunuş için olduğu gibi. Ref'ler dosyaya asla ulaşmaz. Hiçbir seçicinin tek başına
+bir dokunuş için olduğu gibi. Ref'ler dosyaya asla ulaşmaz. Seçiciyle yapılan bir dokunuş ya da yazma, işlemin
+kendisinin bulup dokunduğu öğe için, onu bulduğu okumaya göre yazılır: kaydın bir an önceki kendi okuması başka bir
+öğeyi adlandırabilirdi, örneğin bir sonucun başlığının henüz içine gelmediği bir paneli. Hiçbir seçicinin tek başına
 bulamadığı hedef index'ini korur ve `!ambiguous` olarak işaretlenir. Yalnızca hiçbir öğenin üstünde olmayan bir nokta, bir kaydırıcı ya da büyük bir
 alan koordinat olarak kalır ve geçerli olduğu ekran boyutuyla `!coordinates` olarak işaretlenir; başka boyuttaki bir
 ekran o adımı reddeder. Bir rol, iki platform onu aynı adla andığında korunur (`button`, `textField`...);

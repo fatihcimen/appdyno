@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from 'node:async_hooks';
 import {
   byRef,
   chosen,
@@ -198,6 +199,18 @@ export async function aim(s: Session, a: Aim, words: Words, typing = false): Pro
   };
 }
 
+/** An element a target named, on the screen it was found on. */
+export type Found = { element: ScreenElement; screen: Screen };
+
+const finding = new AsyncLocalStorage<{ found?: Found }>();
+
+/**
+ * `work`, with `into` given the last element a target found in it named: what a touch went to, after a keyboard it
+ * closed or a window that came in front, for a recording to name as the touch did.
+ */
+export const noteFound = <T>(into: { found?: Found }, work: () => Promise<T>) =>
+  finding.run(into, work);
+
 /**
  * The element a ref or a selector names on the screen just now, with that screen. One not there is waited for a moment,
  * and one still not there is refused with its words and what is there in its place.
@@ -216,7 +229,11 @@ export async function found(
     NO_MATCH_WAIT_MS,
     typing ? isField : undefined,
   );
-  if ('element' in got) return got;
+  if ('element' in got) {
+    const into = finding.getStore();
+    if (into) into.found = { element: got.element, screen: got.screen };
+    return got;
+  }
   if (!got.screen) throw new ToolError('the screen could not be read', 'NOT_FOUND', UNREAD);
   if ('ref' in target) {
     const was = s.refWords.get(target.ref);

@@ -6,6 +6,7 @@ import type { ServerContext } from '../context.js';
 import type { Session } from '../session.js';
 import { LONG_PRESS_MS, SCROLL_MAX, type Step, WAIT_MS } from '../step-schemas.js';
 import { NO_MATCH_WAIT_MS } from '../steps.js';
+import { noteFound, type Found } from '../targets.js';
 import { onlyReads, type Op, type ToolResult } from '../tool.js';
 import { BY_STEP, NOT_ACTIONS } from '../tool-kinds.js';
 import { type Aim, aimAt, fieldName, named, notReplayed, stepOf, unrecorded } from './aim.js';
@@ -62,17 +63,42 @@ async function aim(s: Session, t: Target): Promise<Aim> {
 
 const hasTarget = (st: Target) => !!(st.ref || st.selector || st.x !== undefined);
 
+/** What the action's own touch found, as the step its record is made after: a step that ran found something. */
+type Seen = { found?: Found };
+
+/**
+ * A touch's target as the record names it once the action ran: a selector's element as the action found it, on the
+ * screen it found it on, as a selector may name another on a read of its own, a row's container where the action took
+ * the row that came; a ref or a point on the screen before the action.
+ */
+async function aimOf(s: Session, st: Target, seen: Seen): Promise<() => Aim> {
+  if (st.ref || !st.selector) {
+    const a = await aim(s, st);
+    return () => a;
+  }
+  return () => {
+    const f = seen.found;
+    return f ? { screen: f.screen, element: f.element, ...named(f.screen, f.element) } : {};
+  };
+}
+
 type StepOf<A extends Step['action']> = Extract<Step, { action: A }>;
 
-async function pressRecord(s: Session, st: StepOf<'tap' | 'double_tap' | 'long_press'>) {
-  const a = await aim(s, st);
+async function pressRecord(
+  s: Session,
+  st: StepOf<'tap' | 'double_tap' | 'long_press'>,
+  seen: Seen,
+) {
+  const at = await aimOf(s, st, seen);
   // a hold of the usual length is the step's own, and unsaid
   const held = st.action === 'long_press' ? st.durationMs : undefined;
   const durationMs = held === LONG_PRESS_MS ? undefined : held;
-  return () =>
-    a.selector || a.args
+  return () => {
+    const a = at();
+    return a.selector || a.args
       ? stepOf(st.action, a, { durationMs })
       : unrecorded(`${st.action} of an element gone from the screen`);
+  };
 }
 
 async function swipeRecord(s: Session, st: StepOf<'swipe'>) {
@@ -95,17 +121,20 @@ async function swipeRecord(s: Session, st: StepOf<'swipe'>) {
     );
 }
 
-async function typeRecord(r: Recording, s: Session, st: StepOf<'type_text'>) {
+async function typeRecord(r: Recording, s: Session, st: StepOf<'type_text'>, seen: Seen) {
   const targeted = hasTarget(st);
-  const a = await aim(s, st);
-  const el = a.screen?.elements.find((x) => (targeted ? x.ref === a.element?.ref : x.focused));
-  if (el?.password) r.learnSecret(st.text, fieldName(el));
-  return () =>
-    stepOf('type', targeted ? a : {}, {
+  const at = targeted ? await aimOf(s, st, seen) : undefined;
+  const focused = targeted ? undefined : await s.current();
+  return () => {
+    const a = at?.() ?? { screen: focused };
+    const el = a.screen?.elements.find((x) => (targeted ? x.ref === a.element?.ref : x.focused));
+    if (el?.password) r.learnSecret(st.text, fieldName(el));
+    return stepOf('type', targeted ? a : {}, {
       text: st.text,
       replace: st.replace || undefined,
       submit: st.submit || undefined,
     });
+  };
 }
 
 // shortcut: x, y (which of several lists) is not kept, as it holds for one screen size; replay
@@ -177,19 +206,27 @@ async function assertRecord(
       : undefined;
 }
 
-/** A step's record, known before it runs as the screen is about to change. */
-async function recordOf(r: Recording, s: Session, st: Step): Promise<() => FlowStep | undefined> {
+/**
+ * A step's record, made once it ran from what was known before it, as the screen is about to change, and from what its
+ * touch found.
+ */
+async function recordOf(
+  r: Recording,
+  s: Session,
+  st: Step,
+  seen: Seen,
+): Promise<() => FlowStep | undefined> {
   switch (st.action) {
     case 'tap':
     case 'double_tap':
     case 'long_press':
-      return pressRecord(s, st);
+      return pressRecord(s, st, seen);
     case 'drag':
       return dragRecord(aim, size, s, st);
     case 'swipe':
       return swipeRecord(s, st);
     case 'type_text':
-      return typeRecord(r, s, st);
+      return typeRecord(r, s, st, seen);
     case 'press_key':
       return () => stepOf('press_key', {}, { key: st.key, count: st.count });
     case 'wait_for':
@@ -236,7 +273,8 @@ export function flowRecorder(ctx: ServerContext) {
         r.state.start = shapeOf(await s.current());
         keepRecording(r);
       }
-      const record = await recordOf(r, s, st);
+      const seen: Seen = {};
+      const record = await recordOf(r, s, st, seen);
       // its app died under it: a crash's step is the one its replay must do again, kept once
       let kept = false;
       const keep = () => {
@@ -246,7 +284,7 @@ export function flowRecorder(ctx: ServerContext) {
       };
       // its death may be known before its answer, which then never comes
       s.cutOff = keep;
-      const out = await run()
+      const out = await noteFound(seen, run)
         .catch((e: unknown) => {
           // as the read after its touch tells
           if (
