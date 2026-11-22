@@ -11,6 +11,10 @@ const CAPTURE_CAP = 20 * 1024 * 1024;
 export const isText = (type: string | undefined) =>
   !!type && /^text\/|json|xml|javascript|x-www-form-urlencoded|graphql/i.test(type);
 
+/** A type whose body is kept whole for a window to draw: a picture, but for one written as text, which is kept as text. */
+export const isImage = (type: string | undefined) =>
+  !!type && /^image\//i.test(type) && !isText(type);
+
 /** A body as it came, read as the app reads it: what a server compressed, opened, as far as the part kept goes. */
 function opened(body: Buffer, encoding: string | undefined) {
   // shortcut: a body that opens past 4 MB is not kept as text; read it by a stream to the cap where that matters
@@ -57,6 +61,7 @@ export class Folder {
   private changed = '';
   private told: NetworkControl | undefined;
   private kept = 0;
+  private pictured = 0;
   private details = 0;
 
   /** `by` names what it keeps, as `<by>-<n>`: the process's id, unless two writers in one process share the folder. */
@@ -133,6 +138,19 @@ export class Folder {
     };
     const body = (key: string, side: Side, body: Buffer | undefined) => {
       detail[`${key}BodySize`] = side.size;
+      // a picture whole, or none: what was cut at the cap would not draw. Pictures have 20 MB of their own, so that an
+      // app's many leave its text bodies, which an agent reads, as they were; past it one is left with no note
+      if (
+        body?.length &&
+        isImage(side.type) &&
+        side.body?.length === side.size &&
+        body.length <= BODY_CAP
+      ) {
+        if (this.pictured + body.length > CAPTURE_CAP) return;
+        this.pictured += body.length;
+        detail[`${key}Image`] = body.toString('base64');
+        return;
+      }
       if (!body?.length || !isText(side.type)) return;
       if (this.kept + body.length > CAPTURE_CAP) {
         detail.note = "over the capture's 20 MB of bodies: not kept";

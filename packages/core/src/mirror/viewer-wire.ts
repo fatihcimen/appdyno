@@ -356,6 +356,9 @@ export type ViewerOrder = Staged &
           requestBodySize?: number;
           responseBody?: string;
           responseBodySize?: number;
+          /** A picture's bytes as base64, whole, for the window to draw. */
+          requestImage?: string;
+          responseImage?: string;
         };
         /** A request as a command, for the window to copy; and a rule made of a request's answer, for its field. */
         curl?: string;

@@ -37,8 +37,9 @@ static const double kWellRound = 9, kWellInset = 10;
   /// The request the editor was opened on to send it again, by its id, and the form the parent gave for it.
   NSString *_repeating;
   MVWaterfall *_fall;
-  /// A JSON body as a tree, made as the first shows.
+  /// A JSON body as a tree, and a picture, each made as the first shows.
   MVJsonTree *_tree;
+  MVBodyPicture *_picture;
   MVSegments *_sections;
   NSSearchField *_find;
   /// How many messages there are and match, beside the words they are sought by: over the well, it would hide one.
@@ -323,6 +324,7 @@ static const double kWellRound = 9, kWellInset = 10;
   [self fillHead];
   if ([self fillHeld]) return;
   NSString *none = nil, *kind = @"", *json = nil;
+  BOOL pictured = NO;
   NSAttributedString *text = [NSAttributedString new];
   NSInteger at = _sections.chosen;
   NSString *lost = _parts ? MVNetworkNotKept(_parts) : nil;
@@ -338,13 +340,16 @@ static const double kWellRound = 9, kWellInset = 10;
                                                                                                              : MVWord(@"This way of capturing keeps no headers or bodies.");
   else if (at == 0) text = MVNetworkHeadersText(@[@[MVWord(@"Request"), _parts[@"requestHeaders"] ?: @[]], @[MVWord(@"Response"), _parts[@"responseHeaders"] ?: @[]]]);
   else {
-    NSString *body = _parts[at == 1 ? @"requestBody" : @"responseBody"];
+    NSString *body = _parts[at == 1 ? @"requestBody" : @"responseBody"], *image = _parts[at == 1 ? @"requestImage" : @"responseImage"];
     double size = [_parts[at == 1 ? @"requestBodySize" : @"responseBodySize"] doubleValue];
     if ([body isKindOfClass:NSString.class] && body.length) {
       text = MVNetworkBodyText(body);
       kind = [NSString stringWithFormat:@"%@ · %@", MVNetworkBodyKind(body), MVNetworkSize(size > 0 ? size : body.length)];
       if ([MVNetworkBodyKind(body) isEqual:@"JSON"]) json = body;
-    } else if (size > 0) none = MVFormat(@"%@, not text or not kept", @[MVNetworkSize(size)]);
+    } else if ([image isKindOfClass:NSString.class] && [(_picture ?: (_picture = [MVBodyPicture pictureIn:_well])) showBase64:image]) {
+      kind = [NSString stringWithFormat:@"%@ · %@", _picture.said, MVNetworkSize(size)];
+      pictured = YES;
+    } else if (size > 0) none = MVNetworkPictureNotKept(_parts[at == 1 ? @"requestHeaders" : @"responseHeaders"], size) ?: MVFormat(@"%@, not text or not kept", @[MVNetworkSize(size)]);
     else if (at == 2 && [_entry[@"error"] length] && ![_entry[@"how"] isKindOfClass:NSString.class]) none = MVWord(@"It never reached a server.");
     else if (at == 2 && [@[@"failed", @"unmatched", @"lost"] containsObject:_entry[@"how"] ?: @""]) none = MVWord(@"A rule ended it, and nothing came back.");
     else none = MVWord(at == 1 ? @"It sent no body." : @"Nothing came back in its body.");
@@ -359,7 +364,8 @@ static const double kWellRound = 9, kWellInset = 10;
   __weak MVNetworkDetailView *weak = self;
   if (json && !_tree) _tree = [MVJsonTree treeIn:_well beside:_kind onSwitch:^{ [weak fill]; }];
   [_tree showJson:none ? nil : json];
-  scroll.hidden = none != nil || _tree.showing;
+  _picture.hidden = !pictured;
+  scroll.hidden = none != nil || _tree.showing || pictured;
   // what the well's corner says of it stands over the text, not on its first line
   _text.textContainerInset = NSMakeSize(kWellInset - 5, kind.length ? kWellInset + 14 : kWellInset);
   // the same words again keep what a person selected in them, and where they had scrolled to

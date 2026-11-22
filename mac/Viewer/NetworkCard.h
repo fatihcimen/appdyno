@@ -1,5 +1,5 @@
-// What a request's card in the Network pane is made of beside its text: how its time was spent, row by row, and a JSON
-// body as a tree.
+// What a request's card in the Network pane is made of beside its text: how its time was spent, row by row, a JSON body
+// as a tree, and a picture.
 #import <AppKit/AppKit.h>
 
 NS_ASSUME_NONNULL_BEGIN
@@ -50,5 +50,18 @@ MVJsonNode *_Nullable MVJsonParse(NSString *text);
 /// Where each phase's bar begins and how long it is, as parts of the whole, in the order shown: for its check.
 @property(nonatomic, readonly) NSArray<NSArray<NSNumber *> *> *spans;
 @end
+
+/// A picture a request sent or got, in the well in place of its text: drawn whole, as large as it is or as the well.
+@interface MVBodyPicture : NSImageView
+/// Made as the first shows, in the well, clear of what its corner says.
++ (instancetype)pictureIn:(NSView *)well;
+/// Draws the picture the bytes in base64 hold; NO where they hold none that draws, and it shows nothing.
+- (BOOL)showBase64:(NSString *)base64;
+/// What it is, as its kind and its size in pixels: `PNG · 120 × 80`.
+@property(nonatomic, readonly) NSString *said;
+@end
+
+/// Why a picture's bytes are not there to draw, where the headers say it is one; nil where they do not.
+NSString *_Nullable MVNetworkPictureNotKept(id headers, double size);
 
 NS_ASSUME_NONNULL_END

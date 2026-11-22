@@ -191,6 +191,47 @@ static void checkTree(MVWindow *window, MVNetworkPane *pane, NSDictionary *parts
   [pane show:@{@"op": @"network", @"detail": parts}];
 }
 
+/// A picture in place of a text: drawn, named by what its bytes are; one not kept, or that does not draw, says why.
+static void checkPicture(MVWindow *window, MVNetworkPane *pane, NSDictionary *parts) {
+  MVNetworkDetailView *card = [pane valueForKey:@"_detailView"];
+  NSString *dot = @"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
+  NSMutableDictionary *drawn = [parts mutableCopy];
+  [drawn removeObjectForKey:@"responseBody"];
+  drawn[@"responseImage"] = dot;
+  drawn[@"responseBodySize"] = @68;
+  drawn[@"responseHeaders"] = @[@{@"name": @"Content-Type", @"value": @"image/png"}];
+  [pane show:@{@"op": @"network", @"detail": drawn}];
+  [window pokeClick:@"networkResponse"];
+  MVPump(0.1);
+  MVBodyPicture *picture = [card valueForKey:@"_picture"];
+  NSTextField *kind = [card valueForKey:@"_kind"];
+  NSView *text = [[card valueForKey:@"_text"] enclosingScrollView];
+  MVLook(window, @"request-picture");
+  MVCheck(@"picture: one a capture kept stands in the well in place of the text, named by what its bytes are and its size", MVStands(picture, card) && picture.image && text.hidden && [kind.stringValue isEqual:@"PNG · 1 × 1 · 68 B"], kind.stringValue);
+  MVBodyPicture *alone = [MVBodyPicture new];
+  BOOL gif = [alone showBase64:@"R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"] && [alone.said isEqual:@"GIF · 1 × 1"];
+  BOOL junk = ![alone showBase64:@"bm90IGEgcGljdHVyZQ=="] && !alone.image && !alone.said.length;
+  MVCheck(@"picture: another kind is named by its bytes, and bytes that are no picture draw nothing", gif && junk, alone.said);
+  drawn[@"responseImage"] = @"bm90IGEgcGljdHVyZQ==";
+  [pane show:@{@"op": @"network", @"detail": drawn}];
+  NSString *junked = card.shown;
+  [drawn removeObjectForKey:@"responseImage"];
+  drawn[@"responseBodySize"] = @(70 * 1024);
+  [pane show:@{@"op": @"network", @"detail": drawn}];
+  NSString *want = MVFormat(@"A picture of %@, not kept whole: one of 64 kB or less is kept to be shown here", @[@"72 KB"]);
+  MVCheck(@"picture: one past what a capture keeps whole, or that does not draw, says so in its place", picture.hidden && [card.shown isEqual:want] && [junked hasPrefix:MVFormat(@"A picture of %@", @[@"68 B"])], card.shown);
+  NSMutableArray<NSString *> *found = [NSMutableArray arrayWithArray:cutIn(window, ^(MVNetworkPane *fresh) {
+                                                        cardOn(fresh, drawn);
+                                                      })];
+  drawn[@"responseImage"] = dot;
+  drawn[@"responseBodySize"] = @68;
+  [found addObjectsFromArray:cutIn(window, ^(MVNetworkPane *fresh) {
+           cardOn(fresh, drawn);
+         })];
+  MVCheck(@"picture: what is said of one, drawn or not kept, stands whole at the Inspector's width, in English and Turkish", !found.count, [found componentsJoinedByString:@" | "]);
+  [pane show:@{@"op": @"network", @"detail": parts}];
+}
+
 void MVCheckNetworkViews(MVWindow *window, MVNetworkPane *pane, NSDictionary *parts) {
   MVNetworkDetailView *card = [pane valueForKey:@"_detailView"];
   [pane show:@{@"op": @"network", @"detail": parts}];
@@ -198,4 +239,5 @@ void MVCheckNetworkViews(MVWindow *window, MVNetworkPane *pane, NSDictionary *pa
   checkWaterfall(card);
   checkJson();
   checkTree(window, pane, parts);
+  checkPicture(window, pane, parts);
 }

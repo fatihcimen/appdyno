@@ -50,5 +50,8 @@ const MVWordRow MVWordTableNetwork[] = {
     {"The body as a tree", "Ağaç olarak gövde"},
     {"Copy Value", "Değeri Kopyala"},
     {"Copy Path", "Yolu Kopyala"},
+    // a picture in a body
+    {"The picture it holds", "İçerdiği resim"},
+    {"A picture of %@, not kept whole: one of 64 kB or less is kept to be shown here", "%@ boyutunda bir resim, bütün olarak tutulmadı: burada gösterilmek üzere yalnızca 64 kB ya da daha küçük olanı tutulur"},
 };
 const size_t MVWordCountNetwork = sizeof(MVWordTableNetwork) / sizeof(MVWordTableNetwork[0]);

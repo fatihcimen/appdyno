@@ -90,6 +90,9 @@ export function networkTools(
       ...(d.requestBodySize !== undefined && { requestBodySize: d.requestBodySize }),
       ...(d.responseBody !== undefined && { responseBody: show(d.responseBody) }),
       ...(d.responseBodySize !== undefined && { responseBodySize: d.responseBodySize }),
+      // a picture is a person's to see, drawn in their window alone
+      ...(d.requestImage !== undefined && { requestImage: d.requestImage }),
+      ...(d.responseImage !== undefined && { responseImage: d.responseImage }),
     }),
     // a socket's or a stream's messages, before it ends as after
     ...(d?.messages && {

@@ -37,7 +37,7 @@ static NSMutableDictionary<NSString *, NSNumber *> *ruleUses;
 static BOOL rulesReadBody;
 /// When the link is next free, down and up: requests in parallel share it.
 static CFAbsoluteTime linkFree[2];
-static int64_t bodiesKept;
+static int64_t bodiesKept, picturesKept;
 static int detailCount;
 static int requestCount;
 static dispatch_queue_t paced;
@@ -184,6 +184,15 @@ static BOOL isText(NSString *type) {
   return type && [type rangeOfString:@"^text/|json|xml|javascript|x-www-form-urlencoded|graphql" options:NSRegularExpressionSearch | NSCaseInsensitiveSearch].location != NSNotFound;
 }
 
+/// A picture, kept whole for a person's window to draw; one written as text is kept as text. A body is kept of either.
+static BOOL isImage(NSString *type) {
+  return type && [type rangeOfString:@"^image/" options:NSRegularExpressionSearch | NSCaseInsensitiveSearch].location != NSNotFound && !isText(type);
+}
+
+static BOOL isKept(NSString *type) {
+  return isText(type) || isImage(type);
+}
+
 /// Bytes as text: a cut may fall inside a character, and the text then ends at the one before; no UTF-8, as Latin-1.
 static NSString *textOf(NSData *body) {
   NSString *text = nil;
@@ -207,18 +216,22 @@ static NSString *keepDetail(NSDictionary *detail) {
   return name;
 }
 
-/// A body as the detail keeps it: its text to the cap where its type is one, and its size and type always.
+/// A body as the detail keeps it: its text to the cap where its type is one, a picture's bytes where they came whole
+/// within it, and its size always. Pictures have 20 MB of their own, so that an app's many leave the text bodies an
+/// agent reads as they were; one past it is left with no note, which an agent would read.
 static void keepBody(NSMutableDictionary *detail, NSString *key, NSData *body, int64_t size, NSString *type) {
   detail[[key stringByAppendingString:@"BodySize"]] = @(size);
-  if (!body.length || !isText(type)) return;
+  BOOL image = isImage(type) && (int64_t)body.length == size;
+  if (!body.length || !(image || isText(type))) return;
+  int64_t *kept = image ? &picturesKept : &bodiesKept;
   @synchronized(lock) {
-    if (bodiesKept + (int64_t)body.length > kCaptureCap) {
-      detail[@"note"] = @"over the capture's 20 MB of bodies: not kept";
+    if (*kept + (int64_t)body.length > kCaptureCap) {
+      if (!image) detail[@"note"] = @"over the capture's 20 MB of bodies: not kept";
       return;
     }
-    bodiesKept += body.length;
+    *kept += body.length;
   }
-  detail[[key stringByAppendingString:@"Body"]] = textOf(body);
+  detail[[key stringByAppendingString:image ? @"Image" : @"Body"]] = image ? [body base64EncodedStringWithOptions:0] : textOf(body);
 }
 
 /**

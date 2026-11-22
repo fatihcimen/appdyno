@@ -743,7 +743,7 @@ Simulator'da `capture_network` probe üzerinden çalışır. `paths` her yolun b
 
 ### Bir yakalama başlatmak
 
-`bodies` ile `start`, her isteğin başlıklarını ve metin gövdelerini, her biri 64 kB'ye ve yakalama başına 20 MB'ye kadar, durum klasörünün altında yakalamanın kendi klasöründe, yalnızca bu kullanıcı için tutar; `stop` ile ve oturumun sonunda silinirler.
+`bodies` ile `start`, her isteğin başlıklarını ve metin gövdelerini, her biri 64 kB'ye ve yakalama başına 20 MB'ye kadar, durum klasörünün altında yakalamanın kendi klasöründe, yalnızca bu kullanıcı için tutar; `stop` ile ve oturumun sonunda silinirler. 64 kB içinde bütün olarak gelen bir resim de, Mac uygulamasının Network panosu çizsin diye, metin gövdelerinden ayrı olarak yakalama başına 20 MB resme kadar tutulur: bir ajan onun türünü, `Content-Type` başlığında, ve boyutunu alır, piksellerini asla almaz; pikseller bir yanıta, ne olduğunu söyleyen satırdan çok daha pahalıya mal olur. `via: dart` resim tutmaz.
 
 ### İstekleri okumak
 

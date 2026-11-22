@@ -152,6 +152,12 @@ export type NetworkDetail = {
   note?: string;
   /** A socket's or a stream's last 200 messages kept, the oldest first. */
   messages?: NetworkMessage[];
+  /**
+   * A picture's bytes as base64, kept whole where they are 64 kB at most, for a person's window to draw: no agent's
+   * answer and no HAR carries them.
+   */
+  requestImage?: string;
+  responseImage?: string;
 };
 
 /** What the app made that this way cannot see, each kind with how many: `webview`, `background`. */

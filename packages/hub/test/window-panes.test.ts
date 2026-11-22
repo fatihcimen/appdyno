@@ -713,6 +713,7 @@ describe("a window's Network pane", () => {
                 responseHeaders: { 'Content-Type': 'application/json', 'Set-Cookie': 'sid=xyz' },
                 responseBody: '{"token":"tok-0042","ok":true}',
                 responseBodySize: 31,
+                requestImage: 'cGljdHVyZQ==',
               }
             : { requestHeaders: {}, responseHeaders: {}, responseBody: LONG },
         ),
@@ -741,6 +742,9 @@ describe("a window's Network pane", () => {
     const agent = `${answeredAgent.text}\n${JSON.stringify(data)}`;
     expect(agent).toContain('Authorization: •••');
     for (const secret of SECRETS) expect(agent).not.toContain(secret);
+    // a picture is drawn in the window, and is never in an agent's answer
+    expect(said(t)?.detail).toMatchObject({ requestImage: 'cGljdHVyZQ==' });
+    expect(agent).not.toContain('cGljdHVyZQ==');
     const listed = await sends.call('capture_network', 'capture_network', { action: 'read' });
     for (const secret of SECRETS) expect(JSON.stringify(listed)).not.toContain(secret);
     // a command that makes the request again, hidden unless asked otherwise

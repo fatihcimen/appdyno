@@ -173,7 +173,7 @@
 
 - (void)received:(NSURLResponse *)response {
   self.answer = [response isKindOfClass:NSHTTPURLResponse.class] ? (NSHTTPURLResponse *)response : nil;
-  if (self.keeps && isText([self.answer valueForHTTPHeaderField:@"Content-Type"])) self.kept = [NSMutableData data];
+  if (self.keeps && isKept([self.answer valueForHTTPHeaderField:@"Content-Type"])) self.kept = [NSMutableData data];
   // a stream of events, each read as it comes, as the session hands it over opened
   NSString *type = [self.answer valueForHTTPHeaderField:@"Content-Type"] ?: @"";
   if ([type rangeOfString:@"text/event-stream" options:NSAnchoredSearch | NSCaseInsensitiveSearch].location == 0) {
