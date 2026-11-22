@@ -27,6 +27,9 @@ export const isLoopback = (host: string) => {
     : OWN.check(h, family === 6 ? 'ipv6' : 'ipv4');
 };
 
+/** The name a TLS connection asks its server for: none for an address, which is no name, and which Node refuses there. */
+export const serverName = (host: string) => (isIP(host) ? '' : host);
+
 /** The emulator's own name for the Mac's loopback, which an app on it reaches with no proxy too. */
 export const EMULATOR_HOST = '10.0.2.2';
 

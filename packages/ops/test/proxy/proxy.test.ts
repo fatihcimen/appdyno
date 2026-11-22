@@ -310,6 +310,13 @@ describe("appdyno's proxy", () => {
       status: 502,
     });
     emulator.close();
+    // and over HTTPS, read whole: a server's address is no name a TLS connection may ask it for
+    const secure = await proxyFor(folder(), { emulator: true, ca: web.ca });
+    const caught = readFileSync(secure.ca.certFile, 'utf8');
+    expect(await viaTunnel(secure.port, `https://10.0.2.2:${web.https}/mac`, caught)).toMatchObject(
+      { status: 200, body: expect.stringContaining('"path":"/mac"') as unknown },
+    );
+    secure.close();
     const upgraded = await raw(proxy.port, http('/socket', 'ws.test'), {
       Upgrade: 'websocket',
       Connection: 'Upgrade',

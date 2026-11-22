@@ -16,6 +16,7 @@ import { promisify } from 'node:util';
 import { gzipSync } from 'node:zlib';
 import type { NetworkControl } from '@appdyno/core';
 import { startProxy, type ProxyOptions, type RunningProxy } from '../../src/proxy/server.js';
+import { serverName } from '../../src/proxy/reach.js';
 import { sessionCa } from '../../src/proxy/tls.js';
 
 /** Every name is this Mac, where the test's servers listen. */
@@ -170,13 +171,21 @@ function upgraded(req: IncomingMessage, socket: Socket) {
   socket.end();
 }
 
-/** A server for every host: plain on one port, TLS on another, with a certificate of a CA of its own. */
+/**
+ * A server for every host: plain on one port, TLS on another, with a certificate of a CA of its own; to a client that
+ * names no server, as one that asks for an address names none, a certificate for this Mac's of its own.
+ */
 export async function origin() {
   const caDir = mkdtempSync(join(tmpdir(), 'appdyno-origin-'));
   const ca = await sessionCa(caDir);
+  const [key, cert] = [join(caDir, 'own.key'), join(caDir, 'own.pem')];
+  // prettier-ignore
+  await run('/usr/bin/openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-keyout', key, '-out', cert, '-subj', '/CN=127.0.0.1', '-addext', 'subjectAltName=IP:127.0.0.1', '-days', '1']);
   const plain = createServer(respond).on('upgrade', upgraded);
   const secure = createHttpsServer(
     {
+      key: readFileSync(key),
+      cert: readFileSync(cert),
       SNICallback: (name, cb) =>
         void ca.leaf(name).then(
           (c) => cb(null, c),
@@ -189,7 +198,7 @@ export async function origin() {
   return {
     http,
     https,
-    ca: readFileSync(ca.certFile, 'utf8'),
+    ca: `${readFileSync(ca.certFile, 'utf8')}${readFileSync(cert, 'utf8')}`,
     close: () => {
       for (const s of [plain, secure]) {
         s.closeAllConnections();
@@ -259,7 +268,13 @@ export function viaTunnel(
         resolve({ status: res.statusCode ?? 0, headers: res.headers, body: '' });
         return;
       }
-      const secure = tlsConnect({ socket, servername: u.hostname, ca });
+      // an address is no server's name: the certificate is checked for it all the same
+      const secure = tlsConnect({
+        socket,
+        host: u.hostname,
+        servername: serverName(u.hostname),
+        ca,
+      });
       secure.on('error', (e: Error) => resolve({ error: e.message }));
       const r = request({
         createConnection: () => secure,

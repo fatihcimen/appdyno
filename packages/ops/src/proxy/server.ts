@@ -19,7 +19,7 @@ import { Folder, sleep, type NetworkControl } from '@appdyno/core';
 import { exchange } from './exchange.js';
 import { HOLD_MS } from './wire.js';
 import { Link } from './link.js';
-import { EMULATOR_HOST, guardedLookup, isLoopback, onlyFrom } from './reach.js';
+import { EMULATOR_HOST, guardedLookup, isLoopback, onlyFrom, serverName } from './reach.js';
 import { RuleBook } from './rules.js';
 import { keptCa, sessionCa, type SessionCa } from './tls.js';
 import { tunnel } from './tunnel.js';
@@ -140,13 +140,14 @@ export class ProxyState {
   send(target: URL, o: RequestOptions) {
     const https = target.protocol === 'https:';
     const request = https ? httpsRequest : httpRequest;
+    const host = target.hostname.replace(/^\[(.*)\]$/, '$1');
     return request({
       ...o,
-      host: target.hostname.replace(/^\[(.*)\]$/, '$1'),
+      host,
       port: target.port || (https ? 443 : 80),
       agent: https ? this.agents.https : this.agents.http,
       lookup: this.lookup,
-      ...(https && { servername: target.hostname }),
+      ...(https && { servername: serverName(host) }),
     });
   }
 
@@ -158,7 +159,7 @@ export class ProxyState {
       ? tlsConnect({
           host,
           port,
-          servername: host,
+          servername: serverName(host),
           lookup: this.lookup,
           ...(this.o.ca && { ca: this.o.ca }),
         })

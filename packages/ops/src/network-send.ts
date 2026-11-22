@@ -7,7 +7,7 @@ import { line } from './network-answer.js';
 import { wayOf, type Capture } from './network-capture.js';
 import { edited, editsOf } from './network-edit.js';
 import type { Policy } from './policy.js';
-import { guardedLookup, isLoopback } from './proxy/reach.js';
+import { guardedLookup, isLoopback, serverName } from './proxy/reach.js';
 import { HOP } from './proxy/wire.js';
 import type { Session } from './session.js';
 import { reply, ToolError } from './tool.js';
@@ -50,15 +50,16 @@ function sendFrom(
 ) {
   const https = url.protocol === 'https:';
   return new Promise<{ res: IncomingMessage; body: Buffer }>((resolve, reject) => {
+    const host = url.hostname.replace(/^\[(.*)\]$/, '$1');
     const r = (https ? httpsRequest : httpRequest)({
-      host: url.hostname.replace(/^\[(.*)\]$/, '$1'),
+      host,
       port: url.port || (https ? 443 : 80),
       path: `${url.pathname}${url.search}`,
       method: o.method,
       headers: o.headers,
       timeout: SEND_MS,
       ...(!o.mine && { lookup: guardedLookup() }),
-      ...(https && { servername: url.hostname }),
+      ...(https && { servername: serverName(host) }),
     });
     r.on('response', (res) => void answerOf(res).then(resolve, reject));
     r.on('timeout', () => r.destroy(new Error(`no answer in ${SEND_MS / 1000} s`)));
