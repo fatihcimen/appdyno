@@ -40,7 +40,7 @@ for (const [platform, serial] of targets)
         execFile(
           process.execPath,
           [CLI, ...args],
-          { env, timeout: LONG_MS, maxBuffer: 1 << 24 },
+          { env, cwd: dir, timeout: LONG_MS, maxBuffer: 1 << 24 },
           (e, out, err) =>
             resolve({ code: e ? ((e as { code?: number }).code ?? 1) : 0, out: `${out}${err}` }),
         );
@@ -267,8 +267,8 @@ for (const [platform, serial] of targets)
     it(
       'runs a setup and a teardown around each file and each retry, a prepare command, and the checks a run makes',
       async () => {
-        // in the state folder, which the command line may write in: a project of its own by its .appdyno
-        const suite = join(dir, 'state', 'suite');
+        // in the folder the command line runs in, as a person runs it in theirs: a project of its own by its .appdyno
+        const suite = join(dir, 'suite');
         mkdirSync(join(suite, '.appdyno'), { recursive: true });
         const seed = [process.execPath, '-e', "console.log('WHO=Deniz')"];
         writeFileSync(join(suite, '.appdyno', 'test.json'), JSON.stringify({ prepare: { seed } }));
@@ -343,8 +343,8 @@ for (const [platform, serial] of targets)
     it(
       'stops the app before each attempt where the project says fresh stop, so a retry starts as the first did',
       async () => {
-        // in the state folder, which the command line may write in: a project of its own by its .appdyno
-        const project = join(dir, 'state', 'fresh');
+        // in the folder the command line runs in, as a person runs it in theirs: a project of its own by its .appdyno
+        const project = join(dir, 'fresh');
         mkdirSync(join(project, '.appdyno'), { recursive: true });
         writeFileSync(join(project, '.appdyno', 'test.json'), JSON.stringify({ fresh: 'stop' }));
         // the basket is the screen's own and counts on in a running app: only a cold start empties it

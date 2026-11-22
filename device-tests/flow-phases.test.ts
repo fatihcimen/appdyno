@@ -24,22 +24,23 @@ const targets = [
 
 for (const [platform, serial] of targets)
   describe.skipIf(!serial)(`a flow's checks and phases on ${platform}`, () => {
-    // in the state folder, which the command line may write in: each project one of its own, by its .appdyno
-    const state = mkdtempSync(join(tmpdir(), 'appdyno-phases-'));
-    const env = { ...process.env, APPDYNO_STATE_DIR: state };
+    // the command line runs in a folder of projects, as a person runs it in theirs, which it may read and write in:
+    // each project one of its own, by its .appdyno, and its state folder apart, where a tool reads none
+    const home = mkdtempSync(join(tmpdir(), 'appdyno-phases-'));
+    const env = { ...process.env, APPDYNO_STATE_DIR: join(home, 'state') };
     const appdyno = (...args: string[]) =>
       new Promise<{ code: number; out: string }>((resolve) => {
         execFile(
           process.execPath,
           [CLI, ...args],
-          { env, timeout: LONG_MS, maxBuffer: 1 << 24 },
+          { env, cwd: home, timeout: LONG_MS, maxBuffer: 1 << 24 },
           (e, out, err) =>
             resolve({ code: e ? ((e as { code?: number }).code ?? 1) : 0, out: `${out}${err}` }),
         );
       });
     /** A project of flows, with its `.appdyno/test.json` where `config` is given. */
     const project = (name: string, config: object | undefined, files: Record<string, string[]>) => {
-      const dir = join(state, name);
+      const dir = join(home, name);
       mkdirSync(join(dir, '.appdyno'), { recursive: true });
       if (config) writeFileSync(join(dir, '.appdyno', 'test.json'), JSON.stringify(config));
       for (const [file, lines] of Object.entries(files))
@@ -47,7 +48,7 @@ for (const [platform, serial] of targets)
       return dir;
     };
     const test = async (name: string, ...args: string[]) => {
-      const artifacts = join(state, `${name}-artifacts`);
+      const artifacts = join(home, `${name}-artifacts`);
       const r = await appdyno('test', ...args, '--device', serial, '--artifacts', artifacts);
       process.stderr.write(`--- ${platform} ${name}, exit ${r.code}\n${r.out}\n---\n`);
       const kept = (file: string) => join(artifacts, serial.replace(/[^\w.-]/g, '_'), file);
@@ -56,7 +57,7 @@ for (const [platform, serial] of targets)
     };
     /** What a person does by hand before a run, as a flow of its own outside the project. */
     const byHand = (name: string, ...lines: string[]) => {
-      const file = join(state, `${name}.flow`);
+      const file = join(home, `${name}.flow`);
       writeFileSync(file, `app ${APP}\n${lines.join('\n')}\n`);
       return appdyno('run-flow', '--action', 'run', '--device', serial, '--file', file);
     };
@@ -110,7 +111,7 @@ for (const [platform, serial] of targets)
     it(
       "runs the project's cleanup after each attempt, and with --no-setup none of setup, teardown, fresh or cleanup",
       async () => {
-        const marks = join(state, 'cleanup.txt');
+        const marks = join(home, 'cleanup.txt');
         const said = `require('fs').appendFileSync(${JSON.stringify(marks)}, [process.env.APPDYNO_ATTEMPT, process.env.APPDYNO_OUTCOME, process.env.WHO].join(' ') + '\\n')`;
         const dir = project(
           'phases',

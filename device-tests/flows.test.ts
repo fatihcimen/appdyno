@@ -1,5 +1,12 @@
 import { execFile, execFileSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -34,6 +41,10 @@ const env = {
   APPDYNO_STATE_DIR: join(dir, 'state'),
 };
 
+/** Where the server writes a flow: its state folder's exports, the one of it a tool writes in for what it makes. */
+const exports = join(dir, 'state', 'exports');
+mkdirSync(exports, { recursive: true });
+
 const secretsIn = (text: string) =>
   [PASSWORD, LISTED_SECRET].filter((secret) => text.includes(secret));
 
@@ -64,9 +75,8 @@ let androidRecording: string | undefined;
 for (const { platform, serial, form } of targets)
   describe.skipIf(!serial)(`flows on ${platform}`, () => {
     let client: Client;
-    // the server writes a flow inside its own folder or its state folder
-    const file = join(dir, 'state', `${platform}.flow`);
-    const cliFile = join(dir, 'state', `${platform}-cli.flow`);
+    const file = join(exports, `${platform}.flow`);
+    const cliFile = join(exports, `${platform}-cli.flow`);
     const params = [`PASSWORD_INPUT=${PASSWORD}`, `SECRET_1=${LISTED_SECRET}`];
 
     const raw = async <N extends OpName>(name: N, args: Record<string, unknown> = {}) => {
@@ -233,7 +243,7 @@ for (const { platform, serial, form } of targets)
     it.skipIf(platform === 'iphone')(
       'records a push, a turn of the screen, a drag and a web view click as steps, and replays them',
       async () => {
-        const gaps = join(dir, 'state', `${platform}-gaps.flow`);
+        const gaps = join(exports, `${platform}-gaps.flow`);
         await call('run_flow', { action: 'record' });
         await call('manage_app', { action: 'stop' });
         await call('launch_app');
