@@ -239,18 +239,25 @@ const saving = new Map<string, { since: number; work: Promise<Map<number, Networ
 export function networkAnswers(ctx: ServerContext) {
   const clean = (t: string) => redactLog(ctx.policy, t);
 
-  /** A request's headers and bodies, where the capture's way keeps them. */
-  const detailOf = (s: Session, c: Capture | undefined) => async (id: number) =>
-    c?.handle ? await wayOf(s, c)?.detail?.(c.handle, id) : undefined;
+  /** Many requests' headers and bodies at once, where the capture's way reads many so: none where it reads each. */
+  const manyOf = (s: Session, c: Capture | undefined) => (ids: number[]) => {
+    const way = c?.handle ? wayOf(s, c) : undefined;
+    return c?.handle && way && 'detailMany' in way ? way.detailMany?.(c.handle, ids) : undefined;
+  };
+
+  /** A request's headers and bodies, where the capture's way keeps them; `many`, as `manyOf`. */
+  const detailOf = (s: Session, c: Capture | undefined) =>
+    Object.assign(
+      async (id: number) => (c?.handle ? await wayOf(s, c)?.detail?.(c.handle, id) : undefined),
+      { many: manyOf(s, c) },
+    );
 
   /**
    * The requests' headers and bodies for a save: read at once where the way reads many so, within the call's time. One
    * still being read then is refused as such and kept, and the same call made again takes it, with the requests it lacks.
    */
   const detailsFor = async (s: Session, c: Capture | undefined, ids: number[]) => {
-    const way = c?.handle ? wayOf(s, c) : undefined;
-    const many = (more: number[]) =>
-      c?.handle && way && 'detailMany' in way ? way.detailMany?.(c.handle, more) : undefined;
+    const many = manyOf(s, c);
     const serial = s.device.serial;
     const kept = saving.get(serial);
     const work = kept?.since === c?.since ? kept?.work : many(ids);
@@ -317,7 +324,8 @@ export function networkAnswers(ctx: ServerContext) {
     const hits = held.filter((e) => fits(e, asked));
     const under = entries.map(shownOf).filter((e) => e.inFlight && !streams(e));
     const flying = flightLine(under);
-    const ids = c?.bodies === true;
+    // a Flutter app's list holds each request's headers, its bodies kept or not: read with id gives them
+    const ids = c?.bodies === true || c?.via === 'dart';
     // asked for by a part of an address, a method or a status, each request has its own line, whole; a read of all of
     // them is as few lines as tell them apart, and counts what the lines it has room for stand for
     const sifted = asked.contains ?? asked.method ?? asked.status;
@@ -335,11 +343,13 @@ export function networkAnswers(ctx: ServerContext) {
     const withBody = list.filter((e) => e.body).length;
     // a stop's answer is the last: bodies go with the capture, but for the HAR its save writes
     const bodies = ids
-      ? stopped
-        ? saved
-          ? 'bodies: in the HAR'
-          : 'bodies: gone with the capture: stop with save keeps them in a HAR'
-        : 'bodies: read with id gives one request whole'
+      ? c.bodies !== true
+        ? "bodies: not kept: start with bodies keeps them; read with id gives one request's headers"
+        : stopped
+          ? saved
+            ? 'bodies: in the HAR'
+            : 'bodies: gone with the capture: stop with save keeps them in a HAR'
+          : 'bodies: read with id gives one request whole'
       : list.some((e) => e.url) && list.some((e) => e.body !== undefined)
         ? `bodies: ${withBody} of ${list.length} in the export`
         : takesRules(c) || c?.via === 'trace'

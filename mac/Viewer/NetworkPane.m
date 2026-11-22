@@ -335,7 +335,7 @@ static void stand(NSView *view, NSStackView *stack, NSUInteger at, BOOL wide) {
   // a pop-up or a box stands in the pane once it first shows: hidden, its first layout, SwiftUI's, held the pane's first show
   _way.hidden = _capturing || _ways.count < 2;
   if (!_way.hidden) stand(_way, starts ? _cardRows : _captureRow, starts ? 2 : NSUIntegerMax, starts);
-  _bodies.hidden = _capturing || ![via isEqual:@"probe"];
+  _bodies.hidden = _capturing || !([via isEqual:@"probe"] || [via isEqual:@"dart"]);
   if (!_bodies.hidden) stand(_bodies, _cardRows, [_cardRows.arrangedSubviews indexOfObject:_go], YES);
   _captureRow.hidden = starts;
   _again.hidden = !_capturing || probe;

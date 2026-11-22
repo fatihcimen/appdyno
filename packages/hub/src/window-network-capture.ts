@@ -240,7 +240,7 @@ export function paneCapture(
       action: 'start',
       via,
       ...(app && { app }),
-      ...(bodies && via === 'probe' && { bodies }),
+      ...(bodies && (via === 'probe' || via === 'dart') && { bodies }),
     });
     // what the op says it sees is the pane's to say, in its own words
     answer(said.ok ? { ok: true, text: 'Capture started' } : said);

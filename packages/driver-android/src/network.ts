@@ -162,12 +162,12 @@ export class AndroidNetwork implements NetworkSource {
   async start(
     via: NetworkVia,
     app: string | undefined,
-    _bodies?: boolean,
+    bodies?: boolean,
     proxy?: NetworkHandle,
   ): Promise<NetworkHandle> {
     if (!app) throw new DeviceError('INVALID_ARGUMENT', `${via} is about one app: give app`);
     if (via === 'probe') return this.probe.start(assertPkg(app), proxy);
-    if (via === 'dart') return this.dart.start(app);
+    if (via === 'dart') return this.dart.start(app, bodies === true);
     const uid = await this.uid(app);
     if (via === 'bytes') return { via, uid, ...(await this.counts(uid)) };
     if (via !== 'packets')

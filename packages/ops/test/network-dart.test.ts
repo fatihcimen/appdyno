@@ -13,6 +13,8 @@ import { checkedOps } from '@appdyno/testing/calls.js';
 
 type Profile = { result: { timestamp: number; requests: { id: string; startTime: number }[] } };
 const late = { ms: 0 };
+/** How the operations asked the way for requests' details: one at a time, and many at once. */
+const asked = { one: 0, many: 0 };
 const PROFILE = HTTP_ANSWERS.getHttpProfile as Profile;
 const NONE = HTTP_ANSWERS['getHttpProfile-none'] as Profile;
 
@@ -38,13 +40,15 @@ async function recordedApp() {
   // a device whose own way is the app's profile alone, as an Android device's is beside its others
   const network: NetworkSource = {
     paths: () => Promise.resolve([dart.path()]),
-    start: (_via, app) => dart.start(app),
+    start: (_via, app, bodies) => dart.start(app, bodies),
     read: (h) => dart.read(h),
     stop: (h) => dart.stop(h),
-    detail: (h, id) => dart.detail(h, id),
+    detail: (h, id) => (asked.one++, dart.detail(h, id)),
     // a save's, at once: one taking `late` ms, as a long session's would
-    detailMany: (h, ids) =>
-      new Promise((done) => setTimeout(done, late.ms)).then(() => dart.detailMany(h, ids)),
+    detailMany: (h, ids) => (
+      asked.many++,
+      new Promise((done) => setTimeout(done, late.ms)).then(() => dart.detailMany(h, ids))
+    ),
   };
   return { network, close: s.close };
 }
@@ -88,7 +92,7 @@ describe("capture_network of a Flutter app's own requests", () => {
     expect(await call({ action: 'paths' })).toMatch(
       /^dart: a Flutter debug or profile build's dart:io requests/m,
     );
-    expect(await call({ action: 'start', via: 'dart' })).toBe('capturing by dart');
+    expect(await call({ action: 'start', via: 'dart', bodies: true })).toBe('capturing by dart');
     expect(captures.read(device.serial)).toMatchObject({ via: 'dart', bodies: true });
     const read = await call({ action: 'read' });
     expect(read.split('\n').slice(1)).toEqual([
@@ -107,12 +111,36 @@ describe("capture_network of a Flutter app's own requests", () => {
     expect(captures.read(device.serial)).toBeUndefined();
   });
 
-  it('waits for a request it is asked for, and saves them as HAR at the stop, credentials hidden', async () => {
+  it('keeps no bodies unless asked, as the probe: its list and one request whole have their headers, a save no body', async () => {
     vi.spyOn(process, 'cwd').mockReturnValue(dir);
     await call({ action: 'start', via: 'dart' });
+    expect(captures.read(device.serial)).not.toHaveProperty('bodies');
+    const read = await call({ action: 'read' });
+    expect(read).toContain(
+      "bodies: not kept: start with bodies keeps them; read with id gives one request's headers",
+    );
+    expect(read).toContain('  1 POST /echo 200 9 ms');
+    const one = await call({ action: 'read', id: 1 });
+    expect(one).toContain('content-type: application/json; charset=utf-8');
+    expect(one).not.toContain('password');
+    const stopped = await call({ action: 'stop', save: 'headers' });
+    const har = readFileSync(must(/in (\S+\.har)/.exec(stopped)?.[1], 'the HAR'), 'utf8');
+    expect(har).not.toContain('password');
+    expect(har).toContain('application/json; charset=utf-8');
+  });
+
+  it('waits for a request it is asked for, and saves them as HAR at the stop, credentials hidden', async () => {
+    vi.spyOn(process, 'cwd').mockReturnValue(dir);
+    await call({ action: 'start', via: 'dart', bodies: true });
     expect(await call({ action: 'check', contains: 'echo' })).toBe(
       'found: 1 POST http://10.0.2.2:8765/echo 200 9 ms',
     );
+    // one by what its body holds: what has ended is read at once, not a request at a time
+    asked.one = asked.many = 0;
+    expect(await call({ action: 'check', has: 'request: password' })).toBe(
+      'found: 1 POST http://10.0.2.2:8765/echo 200 9 ms',
+    );
+    expect(asked).toEqual({ one: 0, many: 1 });
     const stopped = await call({ action: 'stop', save: 'flutter' });
     const file = must(/in (\S+\.har)/.exec(stopped)?.[1], 'the HAR');
     const har = readFileSync(file, 'utf8');

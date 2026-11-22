@@ -212,8 +212,7 @@ export async function startOwn(
     via,
     since: Date.now(),
     handle,
-    // a Flutter app keeps every request's bodies in its own profile, asked for or not
-    ...((bodies || via === 'dart') && { bodies: true }),
+    ...(bodies && { bodies: true }),
     owner: s.owner,
     by: byNow(),
   };

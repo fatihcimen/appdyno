@@ -29,7 +29,7 @@ static NSString *const kWays[][4] = {
     {@"bytes", @"Bytes", @"Count what this app sends and receives", @"Counts what the app sends and receives, with no addresses."},
     {@"packets", @"Packets", @"Count this app's packets", @"Counts the app's packets by port when the capture stops, with no addresses."},
     {@"trace", @"Trace", @"See this app's requests by a trace", @"Launches the app again under Instruments' HTTP Traffic, for an app signed for development, and lists each request when the capture stops: method, address, status, time and size. Stopping takes about a minute, and ends the app."},
-    {@"dart", @"Dart VM", @"See this Flutter app's requests", @"Lists each request a Flutter debug or profile build makes through dart:io, from its own Dart VM service: method, address, status, time, headers and bodies. Nothing is restarted, and no proxy or certificate is needed."},
+    {@"dart", @"Dart VM", @"See this Flutter app's requests", @"Lists each request a Flutter debug or profile build makes through dart:io, from its own Dart VM service: method, address, status, time and headers, and bodies where they are kept. Nothing is restarted, and no proxy or certificate is needed."},
 };
 
 enum { kWayCount = sizeof kWays / sizeof kWays[0] };

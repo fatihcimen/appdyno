@@ -11,7 +11,7 @@ import { BODY_CAP, isText } from './network-folder-write.js';
 
 /** What the way sees, as `capture_network paths` says it. */
 export const DART_SEES =
-  "a Flutter debug or profile build's dart:io requests (its HttpClient's, which package:http's and Dio's go through) from its Dart VM service, with headers and bodies as the app read them: no proxy, no certificate, nothing restarted. Not a release build, nor what another isolate (compute, Isolate.run) sends, nor what went before the start";
+  "a Flutter debug or profile build's dart:io requests (its HttpClient's, which package:http's and Dio's go through) from its Dart VM service, with headers as the app sent and got them, and bodies with bodies: no proxy, no certificate, nothing restarted. Not a release build, nor what another isolate (compute, Isolate.run) sends, nor what went before the start";
 
 /** A request as `ext.dart.io.getHttpProfile` lists it, times in µs since 1970 on the device's clock. */
 type Profiled = {
@@ -155,7 +155,8 @@ export class DartHttp {
     return { via: 'dart', sees: DART_SEES };
   }
 
-  start(app: string | undefined): Promise<NetworkHandle> {
+  /** `bodies`: each request's bodies are read with it, as the probe keeps them; without, none is read. */
+  start(app: string | undefined, bodies = false): Promise<NetworkHandle> {
     if (!app) throw new DeviceError('INVALID_ARGUMENT', 'dart is about one app: give app');
     return this.reach(app, async (vm) => {
       const { isolates, startTime } = await vm.about();
@@ -174,6 +175,7 @@ export class DartHttp {
         since: Number(timestamp),
         vm: startTime,
         ...(was && { was: 1 }),
+        ...(bodies && { bodies: 1 }),
       };
     });
   }
@@ -194,9 +196,8 @@ export class DartHttp {
   detail(h: NetworkHandle, id: number): Promise<NetworkDetail | undefined> {
     return this.reach(String(h.app), async (vm) => {
       const r = (await profiled(vm, Number(h.since))).requests[id];
-      return (
-        r && detailOf(r, (await vm.call(ONE, { isolateId: r.isolateId, id: r.id })) as Profiled)
-      );
+      if (!r || !h.bodies) return r && detailOf(r);
+      return detailOf(r, (await vm.call(ONE, { isolateId: r.isolateId, id: r.id })) as Profiled);
     });
   }
 
@@ -213,9 +214,10 @@ export class DartHttp {
         for (let id = left.shift(); id !== undefined; id = left.shift()) {
           const r = requests[id];
           if (!r) continue;
-          const one = textual(r)
-            ? ((await vm.call(ONE, { isolateId: r.isolateId, id: r.id })) as Profiled)
-            : undefined;
+          const one =
+            h.bodies && textual(r)
+              ? ((await vm.call(ONE, { isolateId: r.isolateId, id: r.id })) as Profiled)
+              : undefined;
           got.set(id, detailOf(r, one));
         }
       };

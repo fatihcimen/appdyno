@@ -97,6 +97,22 @@ static void checkStart(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSD
                @"name": @"network",
                @"ok": @YES,
                @"text": @"Capture started"}];
+  // a Flutter app's Dart VM keeps bodies as the probe does, where a person keeps them
+  [pane show:@{@"op": @"network",
+               @"capturing": @NO,
+               @"ways": @[@"dart"]}];
+  [sent removeAllObjects];
+  [window pokeClick:@"networkGo"];
+  MVPump(0.1);
+  MVCheck(@"empty: by the Dart VM, headers and bodies are kept as by the probe, and asked for", MVStands(bodies, card) && [sent.firstObject isEqual:@{@"op": @"control",
+                                                                                                                                                      @"name": @"networkStart",
+                                                                                                                                                      @"via": @"dart",
+                                                                                                                                                      @"bodies": @YES}],
+          sent.description);
+  [pane show:@{@"op": @"answer",
+               @"name": @"network",
+               @"ok": @YES,
+               @"text": @"Capture started"}];
 }
 
 /// A capture that runs: its row, the card while nothing has come, the sections and the speed.

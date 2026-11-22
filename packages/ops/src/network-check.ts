@@ -37,16 +37,21 @@ export type Wanted = Filter & { has?: string | undefined; timeoutMs?: number | u
  */
 export async function awaitRequest(
   read: () => Promise<NetworkEntry[]>,
-  detail: (id: number) => Promise<NetworkDetail | undefined>,
+  /** `many`: many at once, where the way reads many so, what has ended read once, not at each look. */
+  detail: ((id: number) => Promise<NetworkDetail | undefined>) & {
+    many?: (ids: number[]) => Promise<Map<number, NetworkDetail>> | undefined;
+  },
   w: Wanted,
   clean: (text: string) => string,
 ): Promise<NetworkEntry> {
   const timeoutMs = w.timeoutMs ?? CHECK_WAIT_MS;
   const body = w.has === undefined ? undefined : sideOf(w.has, 'request');
   const match = body && bodyMatch(body.rest);
+  const ended = new Map<number, NetworkDetail | undefined>();
   const holds = async (e: NetworkEntry) => {
     if (!body || !match) return true;
-    const d = e.id === undefined ? undefined : await detail(e.id);
+    const d =
+      e.id === undefined ? undefined : ended.has(e.id) ? ended.get(e.id) : await detail(e.id);
     return textsOf(e, d, bodyOf(d, body.side)).some((t) => bodyHas(t, match));
   };
   const end = Date.now() + timeoutMs;
@@ -56,7 +61,13 @@ export async function awaitRequest(
       (e) => e.url && (w.after === undefined || (e.id ?? Infinity) > w.after),
     );
     // a socket or a stream is looked in while it is open, as its messages come then
-    for (const e of scoped) if ((!e.inFlight || e.kind) && fits(e, w) && (await holds(e))) return e;
+    const looked = scoped.filter((e) => (!e.inFlight || e.kind) && fits(e, w));
+    const unread = looked.flatMap((e) =>
+      e.id === undefined || e.inFlight || ended.has(e.id) ? [] : [e.id],
+    );
+    const got = body && match && unread.length > 0 ? await detail.many?.(unread) : undefined;
+    for (const id of got ? unread : []) ended.set(id, got?.get(id));
+    for (const e of looked) if (await holds(e)) return e;
     if (Date.now() >= end) break;
     await pause(Math.min(POLL_MS, Math.max(1, end - Date.now())));
   }

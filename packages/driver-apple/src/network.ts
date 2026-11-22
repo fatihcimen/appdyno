@@ -66,7 +66,7 @@ export class SimulatorNetwork implements NetworkSource {
   }
 
   async start(via: NetworkVia, app: string | undefined, bodies = false): Promise<NetworkHandle> {
-    if (via === 'dart') return this.dart.start(app);
+    if (via === 'dart') return this.dart.start(app, bodies);
     if (this.holds.refused) throw new DeviceError('UNSUPPORTED', this.holds.refused);
     if (via !== 'probe')
       throw new DeviceError(

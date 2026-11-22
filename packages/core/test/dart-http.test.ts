@@ -53,6 +53,8 @@ async function served(o: { started?: number; profile?: unknown } = {}) {
 const VM_STARTED = (recorded('getVM') as { result: { startTime: number } }).result.startTime;
 /** A capture started before the recorded requests, of the recorded app's process. */
 const BEFORE = { via: 'dart', app: 'dev.shop', since: 0, vm: VM_STARTED };
+/** The same, started with its bodies kept. */
+const BODIES = { ...BEFORE, bodies: 1 };
 
 describe("a Flutter app's requests, from its Dart VM service", () => {
   it('start with its profiling of them on, from its own clock, and say whether it was on before', async () => {
@@ -117,7 +119,7 @@ describe("a Flutter app's requests, from its Dart VM service", () => {
 
   it('give one whole: its headers both ways, its text bodies and when each phase came', async () => {
     const { http } = await served();
-    expect(await http.detail(BEFORE, 1)).toEqual({
+    expect(await http.detail(BODIES, 1)).toEqual({
       requestHeaders: {
         'user-agent': 'Dart/3.14 (dart:io)',
         'content-type': 'application/json; charset=utf-8',
@@ -135,17 +137,33 @@ describe("a Flutter app's requests, from its Dart VM service", () => {
       responseBodySize: 51,
       note: "by the app's client: Connection established +0 ms, Request sent +0 ms, Waiting (TTFB) +8 ms, Content Download +9 ms, done +9 ms",
     });
-    expect(await http.detail(BEFORE, 2)).toEqual({ requestHeaders: {}, responseHeaders: {} });
-    expect(await http.detail(BEFORE, 9)).toBeUndefined();
+    expect(await http.detail(BODIES, 2)).toEqual({ requestHeaders: {}, responseHeaders: {} });
+    expect(await http.detail(BODIES, 9)).toBeUndefined();
+  });
+
+  it('started without bodies, give one with its headers, phases and sizes from the list, its full record unread', async () => {
+    const { http, asked } = await served();
+    const one = await http.detail(BEFORE, 1);
+    expect(one).toMatchObject({
+      requestHeaders: expect.objectContaining({
+        'content-type': 'application/json; charset=utf-8',
+      }) as unknown,
+      responseBodySize: 51,
+      note: expect.stringMatching(/^by the app's client: Connection established/) as unknown,
+    });
+    expect(one).not.toHaveProperty('requestBody');
+    expect(one).not.toHaveProperty('responseBody');
+    expect((await http.detailMany(BEFORE, [0, 1])).get(1)).toEqual(one);
+    expect(asked).not.toContain('ext.dart.io.getHttpProfileRequest');
   });
 
   it('give many at once for a save: each with a text body as one alone gives it, the rest from the list unread', async () => {
     const READ = 'ext.dart.io.getHttpProfileRequest';
     const { http, asked } = await served();
-    const many = await http.detailMany(BEFORE, [0, 1, 2, 7]);
+    const many = await http.detailMany(BODIES, [0, 1, 2, 7]);
     expect(asked.filter((m) => m === READ)).toHaveLength(2);
     expect([...many.keys()].sort()).toEqual([0, 1, 2]);
-    for (const id of [0, 1, 2]) expect(many.get(id)).toEqual(await http.detail(BEFORE, id));
+    for (const id of [0, 1, 2]) expect(many.get(id)).toEqual(await http.detail(BODIES, id));
     // an image's body is never kept: its size is the list's, where that is the body's own, and its record is not read
     type Listed = { response: { headers: Record<string, string[]> } };
     const requests = PROFILE.result.requests as unknown as Listed[];
@@ -153,7 +171,7 @@ describe("a Flutter app's requests, from its Dart VM service", () => {
       i ? r : { ...r, response: { ...r.response, headers: { 'content-type': ['image/png'] } } },
     );
     const pictured = await served({ profile: { result: { ...PROFILE.result, requests: image } } });
-    expect((await pictured.http.detailMany(BEFORE, [0])).get(0)).toMatchObject({
+    expect((await pictured.http.detailMany(BODIES, [0])).get(0)).toMatchObject({
       responseHeaders: { 'content-type': 'image/png' },
       responseBodySize: 33,
     });
