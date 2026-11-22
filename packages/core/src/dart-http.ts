@@ -22,13 +22,15 @@ type Profiled = {
   startTime: number;
   endTime?: number;
   events?: { timestamp: number; event: string }[];
-  request?: { headers?: Record<string, string[]>; error?: string };
+  request?: { headers?: Record<string, string[]>; error?: string; contentLength?: number };
   response?: {
     startTime?: number;
     endTime?: number;
     statusCode?: number;
     headers?: Record<string, string[]>;
     error?: string;
+    contentLength?: number;
+    compressionState?: string;
   };
   requestBody?: number[];
   responseBody?: number[];
@@ -39,6 +41,9 @@ const ms = (us: number) => Math.round(us / 1000);
 const RESTARTED_MS = 1_000;
 const LOGGING = 'ext.dart.io.httpEnableTimelineLogging';
 const PROFILE = 'ext.dart.io.getHttpProfile';
+const ONE = 'ext.dart.io.getHttpProfileRequest';
+/** Requests whose full record a save reads at once. */
+const AT_ONCE = 8;
 
 /** The requests every isolate has profiled since `since`, oldest first, and the device's clock as it listed them. */
 async function profiled(vm: DartVm, since: number) {
@@ -102,12 +107,41 @@ function bodyOf(
   return { size: bytes.length, ...(text !== undefined && { text }) };
 }
 
+/** A body's size as the list says it, where that is the body's own: none where it came compressed or in chunks. */
+const sizeOf = (side?: { contentLength?: number; compressionState?: string }) =>
+  side?.contentLength !== undefined &&
+  side.contentLength > 0 &&
+  (side.compressionState ?? 'notCompressed').endsWith('notCompressed')
+    ? { size: side.contentLength }
+    : {};
+
+/** Whether a side of the request has a body kept as text, which only its full record holds. */
+const textual = (r: Profiled) =>
+  isText(typeOf(r.request?.headers)) || isText(typeOf(r.response?.headers));
+
 /** When each phase the app's client marked came, after the request began. */
 function phasesOf(r: Profiled) {
   const after = (us: number) => `+${String(ms(us - r.startTime))} ms`;
   const marks = (r.events ?? []).map((e) => `${e.event} ${after(e.timestamp)}`);
   if (r.response?.endTime) marks.push(`done ${after(r.response.endTime)}`);
   return marks.length ? `by the app's client: ${marks.join(', ')}` : undefined;
+}
+
+/** A request whole: its headers and phases, and its bodies from its full record where that was read, else their sizes. */
+function detailOf(r: Profiled, one?: Profiled): NetworkDetail {
+  const of = one ?? r;
+  const sent = one ? bodyOf(one.requestBody, typeOf(one.request?.headers)) : sizeOf(r.request);
+  const got = one ? bodyOf(one.responseBody, typeOf(one.response?.headers)) : sizeOf(r.response);
+  const note = phasesOf(of);
+  return {
+    requestHeaders: headersOf(of.request?.headers),
+    responseHeaders: headersOf(of.response?.headers),
+    ...('text' in sent && sent.text !== undefined && { requestBody: sent.text }),
+    ...(sent.size !== undefined && { requestBodySize: sent.size }),
+    ...('text' in got && got.text !== undefined && { responseBody: got.text }),
+    ...(got.size !== undefined && { responseBodySize: got.size }),
+    ...(note && { note }),
+  };
 }
 
 /**
@@ -160,23 +194,33 @@ export class DartHttp {
   detail(h: NetworkHandle, id: number): Promise<NetworkDetail | undefined> {
     return this.reach(String(h.app), async (vm) => {
       const r = (await profiled(vm, Number(h.since))).requests[id];
-      if (!r) return undefined;
-      const one = (await vm.call('ext.dart.io.getHttpProfileRequest', {
-        isolateId: r.isolateId,
-        id: r.id,
-      })) as Profiled;
-      const sent = bodyOf(one.requestBody, typeOf(one.request?.headers));
-      const got = bodyOf(one.responseBody, typeOf(one.response?.headers));
-      const note = phasesOf(one);
-      return {
-        requestHeaders: headersOf(one.request?.headers),
-        responseHeaders: headersOf(one.response?.headers),
-        ...(sent.text !== undefined && { requestBody: sent.text }),
-        ...(sent.size !== undefined && { requestBodySize: sent.size }),
-        ...(got.text !== undefined && { responseBody: got.text }),
-        ...(got.size !== undefined && { responseBodySize: got.size }),
-        ...(note && { note }),
+      return (
+        r && detailOf(r, (await vm.call(ONE, { isolateId: r.isolateId, id: r.id })) as Profiled)
+      );
+    });
+  }
+
+  /**
+   * Many at once, as a save takes them: one reach and one list, whose headers and phases they take, and the full record,
+   * a call each, read only for one with a body kept as text, `AT_ONCE` at a time.
+   */
+  detailMany(h: NetworkHandle, ids: number[]): Promise<Map<number, NetworkDetail>> {
+    return this.reach(String(h.app), async (vm) => {
+      const { requests } = await profiled(vm, Number(h.since));
+      const got = new Map<number, NetworkDetail>();
+      const left = ids.filter((id) => requests[id]);
+      const work = async () => {
+        for (let id = left.shift(); id !== undefined; id = left.shift()) {
+          const r = requests[id];
+          if (!r) continue;
+          const one = textual(r)
+            ? ((await vm.call(ONE, { isolateId: r.isolateId, id: r.id })) as Profiled)
+            : undefined;
+          got.set(id, detailOf(r, one));
+        }
       };
+      await Promise.all(Array.from({ length: AT_ONCE }, work));
+      return got;
     });
   }
 

@@ -1,7 +1,7 @@
 import { mkdtempSync, readFileSync, realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { DartHttp, must, type NetworkSource } from '@appdyno/core';
+import { DartHttp, inCall, must, type NetworkSource } from '@appdyno/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ServerContext } from '../src/context.js';
 import { captures } from '../src/network-capture.js';
@@ -12,6 +12,7 @@ import { FakeDevice } from '@appdyno/testing/fake-device.js';
 import { checkedOps } from '@appdyno/testing/calls.js';
 
 type Profile = { result: { timestamp: number; requests: { id: string; startTime: number }[] } };
+const late = { ms: 0 };
 const PROFILE = HTTP_ANSWERS.getHttpProfile as Profile;
 const NONE = HTTP_ANSWERS['getHttpProfile-none'] as Profile;
 
@@ -41,6 +42,9 @@ async function recordedApp() {
     read: (h) => dart.read(h),
     stop: (h) => dart.stop(h),
     detail: (h, id) => dart.detail(h, id),
+    // a save's, at once: one taking `late` ms, as a long session's would
+    detailMany: (h, ids) =>
+      new Promise((done) => setTimeout(done, late.ms)).then(() => dart.detailMany(h, ids)),
   };
   return { network, close: s.close };
 }
@@ -115,6 +119,34 @@ describe("capture_network of a Flutter app's own requests", () => {
     expect(har).toContain('{\\"name\\":\\"\\",\\"password\\":\\"•••\\"}');
     expect(har).not.toContain('fixture-secret-token');
     expect(stopped).toContain('bodies: in the HAR');
+  });
+
+  it("answers a save within a client's call while its requests are read, and the same stop made again saves them", async () => {
+    vi.spyOn(process, 'cwd').mockReturnValue(dir);
+    await call({ action: 'start', via: 'dart' });
+    // a client's call of 200 ms, as one of 45 s with a save of many: the read takes 600
+    late.ms = 600;
+    try {
+      const asClient = <T>(ms: number, work: () => Promise<T>) =>
+        inCall({ deadline: Date.now() + ms }, work);
+      const first = await asClient(200, () => call({ action: 'stop', save: 'long' })).catch(
+        (e: unknown) => e,
+      );
+      expect(first).toMatchObject({
+        code: 'TIMEOUT',
+        message: expect.stringMatching(
+          /^the 3 requests of the dart capture on .* are still being read for the HAR/,
+        ) as unknown,
+        hint: expect.stringMatching(/^the same call made again saves them/) as unknown,
+      });
+      expect(captures.read(device.serial)?.via).toBe('dart');
+      expect(await asClient(5_000, () => call({ action: 'stop', save: 'long' }))).toMatch(
+        /saved 3 requests as HAR/,
+      );
+      expect(captures.read(device.serial)).toBeUndefined();
+    } finally {
+      late.ms = 0;
+    }
   });
 
   it('takes no rule and no throttle: those go by the probe or the proxy', async () => {

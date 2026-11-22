@@ -182,6 +182,14 @@ export type NetworkSource = {
   control?(handle: NetworkHandle, control: NetworkControl): void;
   /** One request's headers and bodies, where the capture keeps them. */
   detail?(handle: NetworkHandle, id: number): Promise<NetworkDetail | undefined>;
+  /**
+   * Many requests' headers and bodies at once, as a save takes them, where the way would ask the device anew for each:
+   * none where `detail` reads each as cheaply.
+   */
+  detailMany?(
+    handle: NetworkHandle,
+    ids: number[],
+  ): Promise<Map<number, NetworkDetail>> | undefined;
 };
 
 export type WebPage = { id: string; title: string; url: string; app?: string; visible?: boolean };

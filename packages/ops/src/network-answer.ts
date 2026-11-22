@@ -1,5 +1,6 @@
 import {
   callClient,
+  doneInTime,
   type NetworkAnswer,
   type NetworkDetail,
   type NetworkEntry,
@@ -17,7 +18,7 @@ import { ruleHits } from './network-rules.js';
 import { redact, redactLog } from './policy.js';
 import type { Session } from './session.js';
 import { writeInside } from './writes.js';
-import { reply } from './tool.js';
+import { reply, ToolError } from './tool.js';
 
 /** Where a HAR named with no folder is written, under the folder this server runs in: one line keeps it out of git. */
 export const HAR_DIR = 'appdyno-network';
@@ -231,6 +232,9 @@ export type Asked = Filter & {
   overwrite?: boolean | undefined;
 };
 
+/** A save's requests still being read, by device, with the start of the capture they are of. */
+const saving = new Map<string, { since: number; work: Promise<Map<number, NetworkDetail>> }>();
+
 /** What `capture_network` answers with, cleaned as this server's policy has it. */
 export function networkAnswers(ctx: ServerContext) {
   const clean = (t: string) => redactLog(ctx.policy, t);
@@ -238,6 +242,32 @@ export function networkAnswers(ctx: ServerContext) {
   /** A request's headers and bodies, where the capture's way keeps them. */
   const detailOf = (s: Session, c: Capture | undefined) => async (id: number) =>
     c?.handle ? await wayOf(s, c)?.detail?.(c.handle, id) : undefined;
+
+  /**
+   * The requests' headers and bodies for a save: read at once where the way reads many so, within the call's time. One
+   * still being read then is refused as such and kept, and the same call made again takes it, with the requests it lacks.
+   */
+  const detailsFor = async (s: Session, c: Capture | undefined, ids: number[]) => {
+    const way = c?.handle ? wayOf(s, c) : undefined;
+    const many = (more: number[]) =>
+      c?.handle && way && 'detailMany' in way ? way.detailMany?.(c.handle, more) : undefined;
+    const serial = s.device.serial;
+    const kept = saving.get(serial);
+    const work = kept?.since === c?.since ? kept?.work : many(ids);
+    if (!c || !work) return detailOf(s, c);
+    saving.set(serial, { since: c.since, work });
+    if (!(await doneInTime(work)))
+      throw new ToolError(
+        `the ${String(ids.length)} requests of the ${c.via} capture on ${serial} are still being read for the HAR`,
+        'TIMEOUT',
+        'the same call made again saves them once read, and nothing of the capture is lost meanwhile',
+      );
+    saving.delete(serial);
+    const got = await work;
+    const lacked = ids.filter((id) => !got.has(id));
+    const more = lacked.length > 0 ? await many(lacked) : undefined;
+    return (id: number) => Promise.resolve(got.get(id) ?? more?.get(id));
+  };
 
   const shownOf = (e: NetworkEntry) => ({
     ...e,
@@ -255,7 +285,8 @@ export function networkAnswers(ctx: ServerContext) {
     if (!asked.save) return undefined;
     const hits = entries.map(shownOf).filter((e) => e.url && !e.inFlight && fits(e, asked));
     const name = /\.har$/i.test(asked.save) ? asked.save : `${asked.save}.har`;
-    const har = await harOf(hits, detailOf(s, c), clean);
+    const ids = hits.flatMap((e) => (e.id === undefined ? [] : [e.id]));
+    const har = await harOf(hits, await detailsFor(s, c, ids), clean);
     const bodies = har.log.entries.filter((e) => e.response.content.text !== undefined).length;
     const file = writeInside(
       ctx.policy,

@@ -144,6 +144,9 @@ export class AndroidNetwork implements NetworkSource {
   detail = (h: NetworkHandle, id: number) =>
     h.via === 'dart' ? this.dart.detail(h, id) : folderDetail(h, id);
 
+  detailMany = (h: NetworkHandle, ids: number[]) =>
+    h.via === 'dart' ? this.dart.detailMany(h, ids) : undefined;
+
   private async uid(app: string) {
     const out = await this.sh(`cmd package list packages -U ${shq(assertPkg(app))}`);
     const uid = new RegExp(`package:${app.replace(/\./g, '\\.')} uid:(\\d+)`).exec(out)?.[1];

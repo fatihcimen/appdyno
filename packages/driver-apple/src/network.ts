@@ -96,6 +96,10 @@ export class SimulatorNetwork implements NetworkSource {
     return h.via === 'dart' ? this.dart.detail(h, id) : folderDetail(h, id);
   }
 
+  detailMany(h: NetworkHandle, ids: number[]) {
+    return h.via === 'dart' ? this.dart.detailMany(h, ids) : undefined;
+  }
+
   async read(h: NetworkHandle, bare = false): Promise<NetworkAnswer> {
     if (h.via === 'dart') return this.dart.read(h);
     const text = await readLog(h);

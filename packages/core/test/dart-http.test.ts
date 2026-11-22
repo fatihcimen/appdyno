@@ -47,7 +47,7 @@ async function served(o: { started?: number; profile?: unknown } = {}) {
   const s = await servedVm(answer);
   closing.push(s.close);
   const reach: DartVmReach = (_app, f) => f(s.vm);
-  return { http: new DartHttp(reach), told, vm: s.vm };
+  return { http: new DartHttp(reach), told, vm: s.vm, asked: s.asked };
 }
 
 const VM_STARTED = (recorded('getVM') as { result: { startTime: number } }).result.startTime;
@@ -137,6 +137,27 @@ describe("a Flutter app's requests, from its Dart VM service", () => {
     });
     expect(await http.detail(BEFORE, 2)).toEqual({ requestHeaders: {}, responseHeaders: {} });
     expect(await http.detail(BEFORE, 9)).toBeUndefined();
+  });
+
+  it('give many at once for a save: each with a text body as one alone gives it, the rest from the list unread', async () => {
+    const READ = 'ext.dart.io.getHttpProfileRequest';
+    const { http, asked } = await served();
+    const many = await http.detailMany(BEFORE, [0, 1, 2, 7]);
+    expect(asked.filter((m) => m === READ)).toHaveLength(2);
+    expect([...many.keys()].sort()).toEqual([0, 1, 2]);
+    for (const id of [0, 1, 2]) expect(many.get(id)).toEqual(await http.detail(BEFORE, id));
+    // an image's body is never kept: its size is the list's, where that is the body's own, and its record is not read
+    type Listed = { response: { headers: Record<string, string[]> } };
+    const requests = PROFILE.result.requests as unknown as Listed[];
+    const image = requests.map((r, i) =>
+      i ? r : { ...r, response: { ...r.response, headers: { 'content-type': ['image/png'] } } },
+    );
+    const pictured = await served({ profile: { result: { ...PROFILE.result, requests: image } } });
+    expect((await pictured.http.detailMany(BEFORE, [0])).get(0)).toMatchObject({
+      responseHeaders: { 'content-type': 'image/png' },
+      responseBodySize: 33,
+    });
+    expect(pictured.asked).not.toContain(READ);
   });
 
   it('stop with its profiling put back off where it was off, and on where it was on', async () => {
