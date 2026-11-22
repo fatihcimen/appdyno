@@ -67,6 +67,13 @@ function respond(req: IncomingMessage, res: ServerResponse) {
       setTimeout(() => res.end('data: three\r\n\r\n'), 40);
       return;
     }
+    // a stream that says what it is at once and sends its first event only later
+    if (req.url === '/events-late') {
+      res.writeHead(200, { 'Content-Type': 'text/event-stream' });
+      res.flushHeaders();
+      setTimeout(() => res.end('data: late\n\n'), 400);
+      return;
+    }
     if (req.url === '/big') {
       res.writeHead(200, { 'Content-Type': 'text/plain', 'Content-Length': '100000' });
       res.end('x'.repeat(100_000));

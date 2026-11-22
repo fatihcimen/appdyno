@@ -197,6 +197,17 @@ describe("appdyno's proxy, of a socket's and a stream's messages", () => {
     ]);
   });
 
+  it('lists a stream as one from its headers on, before its first event comes', async () => {
+    const got = viaProxy(proxy.port, `http://sse.test:${web.http}/events-late`);
+    const last = () => probeEntries(log(dir)).at(-1);
+    for (let i = 0; i < 100 && last()?.url?.endsWith('/events-late') !== true; i++) await sleep(5);
+    for (let i = 0; i < 100 && !last()?.kind; i++) await sleep(5);
+    // open, and no event yet: an action that began it does not wait for its end
+    expect(last()).toMatchObject({ kind: 'sse', inFlight: true, messages: { in: 0, out: 0 } });
+    expect(await got).toMatchObject({ status: 200, body: 'data: late\n\n' });
+    expect(last()).toMatchObject({ kind: 'sse', status: 200, messages: { in: 1, out: 0 } });
+  });
+
   it("splits a stream's events as they pass, whole to the app", async () => {
     const answer = await viaProxy(proxy.port, `http://sse.test:${web.http}/events`);
     expect(answer).toMatchObject({

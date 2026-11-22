@@ -102,6 +102,8 @@ type Line = Probed & {
   unseen?: string;
   /** A message of the socket or stream of that number: which way, of what type. */
   msg?: number;
+  /** The request of that number is a stream of events: its answer's headers said so, before any event came. */
+  stream?: number;
   dir?: NetworkMessage['dir'];
   type?: NetworkMessage['type'];
 };
@@ -148,6 +150,14 @@ export function probeEntries(text: string, now = Date.now()): Probed[] {
     if (e.msg !== undefined) {
       const on = open.get(e.msg);
       if (on) counted(on, e);
+      continue;
+    }
+    if (e.stream !== undefined) {
+      const on = open.get(e.stream);
+      if (on) {
+        on.kind ??= 'sse';
+        on.messages ??= { in: 0, out: 0 };
+      }
       continue;
     }
     if (e.loaded !== undefined) {

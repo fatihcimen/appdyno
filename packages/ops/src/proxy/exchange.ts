@@ -201,7 +201,9 @@ export async function exchange(p: ProxyState, req: IncomingMessage, res: ServerR
     res.writeHead(code, wire ?? headers);
     // a stream of events, read as it passes, each counted as the probe counts it; one compressed is passed unread
     const encoded = (response.encoding ?? 'identity').trim().toLowerCase() !== 'identity';
-    if (/^text\/event-stream/i.test(response.type ?? '') && !encoded)
+    if (/^text\/event-stream/i.test(response.type ?? '') && !encoded) {
+      // a stream from its headers on, before its first event: no action waits for it to end
+      p.folder.line({ stream: n, at: Date.now() });
       events = new EventReader((e) =>
         p.folder.said(
           n,
@@ -215,6 +217,7 @@ export async function exchange(p: ProxyState, req: IncomingMessage, res: ServerR
           c.bodies,
         ),
       );
+    }
   };
   /** Bytes to the app at the throttle's pace down, kept to the cap. */
   const pass = async (chunk: Buffer) => {

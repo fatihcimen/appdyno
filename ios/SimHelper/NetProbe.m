@@ -201,7 +201,11 @@ static AppdynoNetRouter *router;
   if (self.keeps && isText([self.answer valueForHTTPHeaderField:@"Content-Type"])) self.kept = [NSMutableData data];
   // a stream of events, each read as it comes, as the session hands it over opened
   NSString *type = [self.answer valueForHTTPHeaderField:@"Content-Type"] ?: @"";
-  if ([type rangeOfString:@"text/event-stream" options:NSAnchoredSearch | NSCaseInsensitiveSearch].location == 0) self.events = [NSMutableData data];
+  if ([type rangeOfString:@"text/event-stream" options:NSAnchoredSearch | NSCaseInsensitiveSearch].location == 0) {
+    self.events = [NSMutableData data];
+    // a stream from its headers on, before its first event: no action waits for it to end
+    writeEntry(@{@"stream": @(self.number), @"at": @([[NSDate date] timeIntervalSince1970] * 1000)});
+  }
   if (self.change && self.answer) {
     // values to set in its body: it is held until it is whole, where it can be changed at all
     BOOL fields = [self.change[@"fields"] count] > 0;
