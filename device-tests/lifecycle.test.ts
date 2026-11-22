@@ -39,6 +39,22 @@ const ok = <A extends Answer>(r: A) => {
 const shows = async (call: Call, id: string, text: string) =>
   ok(await call('check_element', { selector: { id, text }, timeoutMs: 8_000 })).data.met;
 
+/**
+ * The fixture's field of that id holds those words, within a few seconds, or with `expected` false does not: by what it
+ * holds, as its name is its placeholder whether it is filled or not.
+ */
+const holds = async (call: Call, id: string, text: string, expected = true) => {
+  ok(
+    await call('check_element', {
+      selector: { id },
+      check: 'text',
+      equals: text,
+      expect: expected,
+      timeoutMs: expected ? 8_000 : 0,
+    }),
+  );
+};
+
 const labelOf = async (call: Call, id: string) =>
   ok(await call('read_screen', { selector: { id } })).data.matches[0]?.label;
 
@@ -124,7 +140,7 @@ for (const p of PLATFORMS)
       expect(ok(await call('manage_app', { action: 'state', app: APP })).text).toContain('stopped');
       expect(ok(await call('launch_app', { read: 'none' })).text).toContain(`started ${APP}`);
       await p.back(call);
-      expect(await shows(call, 'kept_value', kept)).toBe(true);
+      await holds(call, 'kept_value', kept);
       expect(await labelOf(call, 'process_start')).not.toBe(before);
     });
 
@@ -136,7 +152,7 @@ for (const p of PLATFORMS)
       ok(await call('launch_app', { read: 'none' }));
       ok(await call('open_link', { url: LIFECYCLE, read: 'none' }));
       expect(await shows(call, 'process_start', 'Process')).toBe(true);
-      expect(await labelOf(call, 'kept_value')).not.toBe(lost);
+      await holds(call, 'kept_value', lost, false);
     });
 
     it('refuses an end in the background of an app that does not run', async () => {
