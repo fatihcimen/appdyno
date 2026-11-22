@@ -45,6 +45,11 @@ type Kind = {
   database: string;
   /** Its preferences are read and never written, as on an iPhone. */
   prefsReadOnly?: boolean;
+  /**
+   * The fixture's own preferences file, which a new key names where the app has more than one: a web view the app
+   * opened keeps its own on Android.
+   */
+  prefsFile?: string;
 };
 
 const ios = (
@@ -77,6 +82,7 @@ const KINDS: Kind[] = [
     },
     notes: 'files/notes.json',
     database: 'databases/fixture.db',
+    prefsFile: 'settings',
   },
 ];
 
@@ -188,8 +194,13 @@ for (const kind of KINDS)
           await call('transfer_files', { action: 'prefs', key: 'greeting', value: greeting }),
         );
         expect(set.text).toContain(`: reads ${greeting}, with ${APP} stopped`);
-        ok(await call('transfer_files', { action: 'prefs', key: 'gone_soon', value: true }));
-        ok(await call('transfer_files', { action: 'prefs', key: 'gone_soon', value: null }));
+        const own = kind.prefsFile ? { path: kind.prefsFile } : {};
+        ok(
+          await call('transfer_files', { action: 'prefs', key: 'gone_soon', value: true, ...own }),
+        );
+        ok(
+          await call('transfer_files', { action: 'prefs', key: 'gone_soon', value: null, ...own }),
+        );
         await kind.open(call);
         const shown = { id: 'result', text: `greeting: ${greeting}` };
         expect(
