@@ -4,9 +4,14 @@
 
 ## Unreleased
 
+## 1.3.10 - 2026-11-21
+
+appdyno 1.3.10 keeps a simulator's and an emulator's clipboard off this Mac's: Xcode 27's Device Hub, which syncs a simulator's pasteboard with the Mac's, now counts as Simulator.app did, and an emulator with a window, which can share its clipboard, is treated so too.
+
 ### Fixed
 
-- On an iPhone, `set_device` read `increase_contrast` as `off` whatever the phone had, as devicectl gives that one switch as a bare true or false. A `restore` could so turn off a contrast a person had on. It now reads as the phone has it.
+- A simulator's clipboard is left alone while Xcode 27's Device Hub or its menu bar extra runs, or `devicectl device pasteboard sync-with-host`, each taken as syncing it with this Mac's: a read of it, a write to it, Command-C, Command-X and Command-V, and letters with no key from a window are refused `UNSUPPORTED`, saying what to quit. Before, only Simulator.app counted, and Xcode 27 ships none, so `set_device` `clipboard` could hand out the Mac's clipboard or replace it.
+- An emulator's clipboard is left alone while an emulator with a window runs on this Mac, as such an emulator can share its clipboard with the Mac's: a read of it, a write to it, and Command or Control with C, X or V are refused `UNSUPPORTED`, saying that one started with `-no-window` shares none. On an emulator, text a field does not take as set goes in as keys, never by a paste. Before, `set_device` `clipboard` could read or replace the Mac's clipboard, and typed text, a password too, could land on it.
 
 ## 1.3.9 - 2026-11-20
 

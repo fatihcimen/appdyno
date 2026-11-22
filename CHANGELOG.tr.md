@@ -4,9 +4,14 @@
 
 ## Yayımlanmamış
 
+## 1.3.10 - 2026-11-21
+
+appdyno 1.3.10, bir simulator'ın ve bir emulator'ın panosunu bu Mac'inkinden uzak tutar: bir simulator'ın panosunu Mac'inkiyle eşleyen Xcode 27'nin Device Hub'ı artık Simulator.app gibi sayılır; panosunu paylaşabilen pencereli bir emulator da öyle ele alınır.
+
 ### Düzeltilenler
 
-- Bir iPhone'da `set_device`, telefonda ne olursa olsun `increase_contrast`'ı `off` okuyordu, çünkü devicectl bu tek anahtarı yalın bir true ya da false olarak verir. Bu yüzden bir `restore`, bir kişinin açtığı kontrastı kapatabiliyordu. Artık telefonda olduğu gibi okunur.
+- Xcode 27'nin Device Hub'ı ya da menü çubuğu öğesi veya `devicectl device pasteboard sync-with-host` çalışırken bir simulator'ın panosuna dokunulmaz, çünkü her biri onu bu Mac'inkiyle eşitliyor sayılır: onu okumak, ona yazmak, Command-C, Command-X ve Command-V ve bir pencereden gelen, tuşu olmayan harfler, neyin kapatılacağı söylenerek `UNSUPPORTED` ile reddedilir. Önceden yalnızca Simulator.app sayılıyordu ve Xcode 27 onu içermiyor; bu yüzden `set_device` `clipboard` Mac'in panosunu ele verebilir ya da değiştirebilirdi.
+- Bu Mac'te penceresi olan bir emulator çalışırken bir emulator'ın panosuna dokunulmaz, çünkü böyle bir emulator panosunu Mac'inkiyle paylaşabilir: onu okumak, ona yazmak ve C, X ya da V ile birlikte Command ya da Control, `-no-window` ile başlatılan birinin hiçbir şey paylaşmadığı söylenerek `UNSUPPORTED` ile reddedilir. Bir emulator'da, bir alanın ayarlanarak almadığı metin tuş vuruşlarıyla girilir, hiçbir zaman yapıştırılmaz. Önceden `set_device` `clipboard` Mac'in panosunu okuyabilir ya da değiştirebilirdi; yazılan metin, bir parola da, oraya düşebilirdi.
 
 ## 1.3.9 - 2026-11-20
 
