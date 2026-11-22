@@ -10,6 +10,23 @@ static NSView *rootOf(MVWindow *window) {
   return [window valueForKey:@"_root"];
 }
 
+/// A picture of one colour, BGRA as a hex number reads it: 0xff0000 is blue.
+static CVPixelBufferRef filled(uint32_t bgr) {
+  CVPixelBufferRef image = NULL;
+  CVPixelBufferCreate(NULL, 108, 240, kCVPixelFormatType_32BGRA, (__bridge CFDictionaryRef) @{(id)kCVPixelBufferIOSurfacePropertiesKey: @{}}, &image);
+  CVPixelBufferLockBaseAddress(image, 0);
+  uint8_t *row = CVPixelBufferGetBaseAddress(image);
+  for (size_t y = 0; y < 240; y++, row += CVPixelBufferGetBytesPerRow(image))
+    for (size_t x = 0; x < 108; x++) {
+      row[x * 4] = (uint8_t)(bgr >> 16);
+      row[x * 4 + 1] = (uint8_t)(bgr >> 8);
+      row[x * 4 + 2] = (uint8_t)bgr;
+      row[x * 4 + 3] = 255;
+    }
+  CVPixelBufferUnlockBaseAddress(image, 0);
+  return image;
+}
+
 void MVCheckStill(void) {
   MVHub *hub = [[MVHub alloc] initWithShow:MVShowBehind poses:NO];
   [hub show:@{@"devices": @[@{@"id": @"still-1", @"serial": @"still-1", @"name": @"Pixel 9", @"kind": @"emulator", @"state": @"running", @"platform": @"android"}],
@@ -29,13 +46,46 @@ void MVCheckStill(void) {
   };
   [first handle:@"attach" message:attach];
   MVPump(0.2);
-  CVPixelBufferRef picture = NULL;
-  CVPixelBufferCreate(NULL, 108, 240, kCVPixelFormatType_32BGRA, (__bridge CFDictionaryRef) @{(id)kCVPixelBufferIOSurfacePropertiesKey: @{}}, &picture);
+  CVPixelBufferRef picture = filled(0xff0000);
   // the missing file's source has gone: one that never starts stands in its place, and its picture is the stage's
   MVSourcePixels *standing = [[MVSourcePixels alloc] initWithOptions:@{} sink:first];
   [first setValue:standing forKey:@"_source"];
   [first source:standing size:CGSizeMake(108, 240) codec:@"h264"];
+  MVPump(0.2);
   [first source:standing image:picture];
+  MVPump(0.3);
+  // from the decoder's thread, as a stream's pictures come, while the main thread is held: it is on the window all the same
+  MVWindow *shown = [first valueForKey:@"_window"];
+  NSView *screen = [shown valueForKey:@"_view"];
+  NSRect part = NSInsetRect([screen convertRect:screen.bounds toView:nil], screen.bounds.size.width / 3, screen.bounds.size.height / 3);
+  NSString *file = [NSTemporaryDirectory() stringByAppendingPathComponent:[NSString stringWithFormat:@"appdyno-held-%d.png", getpid()]];
+  CVPixelBufferRef red = filled(0x0000ff);
+  dispatch_semaphore_t given = dispatch_semaphore_create(0);
+  __block BOOL written = NO;
+  dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INTERACTIVE, 0), ^{
+    [first source:standing image:red];
+    usleep(150000);
+    written = MVWriteWindowPart(shown.nsWindow, part, file);
+    dispatch_semaphore_signal(given);
+  });
+  BOOL returned = dispatch_semaphore_wait(given, dispatch_time(DISPATCH_TIME_NOW, 3 * NSEC_PER_SEC)) == 0;
+  NSBitmapImageRep *seen = written ? [[NSBitmapImageRep alloc] initWithData:[NSData dataWithContentsOfFile:file]] : nil;
+  NSColor *middle = [[seen colorAtX:seen.pixelsWide / 2 y:seen.pixelsHigh / 2] colorUsingColorSpace:NSColorSpace.sRGBColorSpace];
+  [NSFileManager.defaultManager removeItemAtPath:file error:nil];
+  MVCheck(@"a stream's picture reaches the window with the main thread held", returned && middle.redComponent > 0.8 && middle.greenComponent < 0.3 && middle.blueComponent < 0.3,
+          [NSString stringWithFormat:@"returned %d, written %d, %@", returned, written, middle]);
+  CVBufferRelease(red);
+  // one that comes as the source says its size, before the main thread has laid the window out for it, waits for that
+  [first source:standing size:CGSizeMake(108, 240) codec:@"h264"];
+  first.stats.layer = @"";
+  dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INTERACTIVE, 0), ^{
+    [first source:standing image:picture];
+    dispatch_semaphore_signal(given);
+  });
+  dispatch_semaphore_wait(given, dispatch_time(DISPATCH_TIME_NOW, 2 * NSEC_PER_SEC));
+  BOOL waited = first.stats.layer.length == 0;
+  MVPump(0.2);
+  MVCheck(@"a stream's picture of a new size waits for the window's layout", waited && [first.stats.layer isEqual:@"ok"], first.stats.layer);
   CVBufferRelease(picture);
   MVPump(0.2);
   [first handle:@"quit" message:@{}];

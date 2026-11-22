@@ -1,6 +1,7 @@
 // What a test run times in a real window, as JSON lines to the file APPDYNO_VIEWER_PROBE names:
 //   {"e":"f"}     a frame: handed by its source (h), given to the layer on the main thread (sh), committed as that pass of
-//                 the main thread ended (c), the display's tick that took it (t) and the time that tick shows it (v); `sup`
+//                 the main thread ended (c), or for a stream's picture both on its decoder's thread, with nothing to commit,
+//                 the display's tick that took it (t) and the time that tick shows it (v); `sup`
 //                 when a later frame of the
 //                 same device took that tick, so it was never on the glass. A stream's has its arrival (in) and the
 //                 device's capture to arrival (cap)
@@ -183,13 +184,13 @@ void MVProbeArrived(MVStats *stats, double capturedMs, double captureLatencyMs) 
   (void)stats;
 }
 
-void MVProbeShown(MVStats *stats, CVImageBufferRef _Nullable image, double handedMs) {
+void MVProbeShown(MVStats *stats, CVImageBufferRef _Nullable image, double handedMs, double takenMs) {
   if (!gFile) return;
   NSMutableDictionary *frame = [@{@"e": @"f",
                                   @"st": stats.stage ?: @"",
                                   @"src": stats.source ?: @"",
                                   @"h": @(handedMs),
-                                  @"sh": @(MVNowMs())} mutableCopy];
+                                  @"sh": @(takenMs >= 0 ? takenMs : MVNowMs())} mutableCopy];
   NSNumber *captured = image ? CFBridgingRelease(CVBufferCopyAttachment(image, MVCapturedAt, NULL)) : nil;
   if (captured) {
     os_unfair_lock_lock(&gLock);
@@ -201,7 +202,12 @@ void MVProbeShown(MVStats *stats, CVImageBufferRef _Nullable image, double hande
       frame[@"cap"] = arrival[1];
     }
   }
-  [gPass addObject:frame];
+  if (takenMs < 0) return [gPass addObject:frame];
+  // a display layer shows what it is given at the next tick, with no pass of the main thread to wait for
+  frame[@"c"] = @(takenMs);
+  os_unfair_lock_lock(&gLock);
+  [gCommitted addObject:frame];
+  os_unfair_lock_unlock(&gLock);
 }
 
 void MVProbeMarked(MVStats *stats) {

@@ -272,8 +272,16 @@ MVShow MVShowOf(BOOL focus, BOOL behind) {
 }
 
 - (BOOL)showImage:(CVImageBufferRef)image {
-  [_backdrop followImage:image side:_side];
+  [self followImage:image];
+  return [self takeImage:image];
+}
+
+- (BOOL)takeImage:(CVImageBufferRef)image {
   return [_layers showImage:image];
+}
+
+- (void)followImage:(CVImageBufferRef)image {
+  [_backdrop followImage:image side:_side];
 }
 
 - (void)setStatus:(NSDictionary *)message {

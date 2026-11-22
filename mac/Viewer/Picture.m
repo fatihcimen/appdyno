@@ -56,6 +56,7 @@ void MVLayoutTurned(CALayer *layer, CGSize parent, int turns) {
   [CATransaction commit];
 }
 
+// from any thread: a display layer takes its pictures as a video's, with no transaction of the main thread's
 - (BOOL)showImage:(CVImageBufferRef)image {
   CMVideoFormatDescriptionRef format = NULL;
   if (CMVideoFormatDescriptionCreateForImageBuffer(NULL, image, &format) != noErr) return NO;

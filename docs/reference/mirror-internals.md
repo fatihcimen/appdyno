@@ -13,6 +13,8 @@ viewer, with no new session. A simulator does the same in its surface, with no c
 those name `-grpc`). The port is the emulator's own, as adb's is adb's. The picture's file is `0600` in the state
 directory and goes with the session.
 
+A phone's picture, an Android phone's or an iPhone's, goes from the decoder to the window's display layer on the decoder's own thread, as a video's does, so that a main thread at work holds back none of its frames: only a picture of a new size or turn waits there for the window to be laid out for it. A simulator's and an emulator's go by the main thread, as a layer's contents must. On a Xiaomi scrolled while a picture of its window was written every 150 ms, which held the main thread past 50 ms 53 or 54 times in 8 s, every frame that came went to its layer, 38 to 43 a second as the probe counts them, where by the main thread 21 to 24 a second did and the rest were each replaced by the next before a tick, six runs each at load 2 to 6. The self test reads such a picture in the window's own image with the main thread held.
+
 ## States, and what tests each
 
 What a window waits for is one table, `NEEDS` in `packages/core/src/mirror/need.ts`, which the window's banner, `show_mirror status` and a refusal use.
@@ -214,7 +216,7 @@ What an encoder publishes of itself could not decide this: scaled as Android sca
 iOS, reads the screen before it touches, and says each target's verdict with the host's load beside it. All figures are the time a frame reaches this Mac,
 not the time it shows on the phone's glass. A miss above load 60 says "run it later". The numbers are in [Mirror](perf-evidence.md#mirror), on the page of how the measures were validated.
 
-What the window does with a frame on this Mac is timed by a test build of the viewer. `APPDYNO_VIEWER_PROBE` names a file, and each frame goes in it with when its source handed it over, when the main thread gave it to the layer and the tick of the display that took it, beside the main thread's passes of 17 ms or more, each touch, key or button the window sent, and each poke from its start to the tick after the window was drawn again. A build a person runs has none of it: each call compiles to nothing there, and a test holds that the name is not in it. With `--probe <file>` the bench runs that build in a window kept behind, clicks through the window as a person does, and reads the file back. The tick is the display's, so what it says ends where the glass begins.
+What the window does with a frame on this Mac is timed by a test build of the viewer. `APPDYNO_VIEWER_PROBE` names a file, and each frame goes in it with when its source handed it over, when it was given to the layer, by the main thread or, a phone's picture, by its decoder's thread, and the tick of the display that took it, beside the main thread's passes of 17 ms or more, each touch, key or button the window sent, and each poke from its start to the tick after the window was drawn again. A build a person runs has none of it: each call compiles to nothing there, and a test holds that the name is not in it. With `--probe <file>` the bench runs that build in a window kept behind, clicks through the window as a person does, and reads the file back. The tick is the display's, so what it says ends where the glass begins.
 
 ## Looking at a window
 

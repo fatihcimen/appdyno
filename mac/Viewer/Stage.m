@@ -5,6 +5,7 @@
 #import "Place.h"
 #import "Viewer.h"
 #import "ViewsPane.h"
+#import <stdatomic.h>
 
 /// Each hub device's last picture, by its stage's name, with what showed it: what stands for it as it is chosen again.
 static NSMutableDictionary<NSString *, NSDictionary *> *gStills;
@@ -27,6 +28,8 @@ static NSMutableDictionary<NSString *, NSDictionary *> *gStills;
   id _last;
   /// It stands as its device was last seen, and the parent has attached no stream yet.
   BOOL _still;
+  /// A new size or turn on its way to the main thread, to be laid out before a picture of it is shown.
+  _Atomic(int) _shaping;
 }
 
 - (instancetype)initNamed:(nullable NSString *)name room:(nullable NSView *)room windowless:(BOOL)windowless {
@@ -316,11 +319,14 @@ static NSMutableDictionary<NSString *, NSDictionary *> *gStills;
 }
 
 - (void)source:(id)from size:(CGSize)size codec:(NSString *)codec {
+  atomic_fetch_add(&_shaping, 1);
   dispatch_async(dispatch_get_main_queue(), ^{
-    if (![self isCurrent:from]) return;
-    self->_sourceSize = size;
-    self->_codec = codec;
-    [self sayShape];
+    if ([self isCurrent:from]) {
+      self->_sourceSize = size;
+      self->_codec = codec;
+      [self sayShape];
+    }
+    atomic_fetch_sub(&self->_shaping, 1);
   });
 }
 
@@ -345,7 +351,7 @@ static NSMutableDictionary<NSString *, NSDictionary *> *gStills;
     [self->_window showSurface:(__bridge IOSurfaceRef)held];
     self->_last = held;
     [self->_stats shown];
-    MV_PROBE(MVProbeShown(self->_stats, NULL, handed));
+    MV_PROBE(MVProbeShown(self->_stats, NULL, handed, -1));
     CVPixelBufferRef image = NULL;
     if (self->_watch && CVPixelBufferCreateWithIOSurface(NULL, (__bridge IOSurfaceRef)held, NULL, &image) == kCVReturnSuccess) {
       [self watchImage:image];
@@ -354,26 +360,43 @@ static NSMutableDictionary<NSString *, NSDictionary *> *gStills;
   });
 }
 
+/// On the decoder's thread: the picture goes to its layer at once, as a video's does, so a main thread at work holds no
+/// frame back, and what the window does with it follows on the main thread. One of a new size or turn waits there behind
+/// its layout.
 - (void)source:(id)from image:(CVImageBufferRef)image {
-  CVBufferRetain(image);
+  if (![self isCurrent:from]) return;
   MV_PROBE(double handed = MVNowMs());
+  BOOL now = !atomic_load(&_shaping);
+  if (now) [self take:image];
+  MV_PROBE(if (now) MVProbeShown(_stats, image, handed, MVNowMs()));
+  CVBufferRetain(image);
   dispatch_async(dispatch_get_main_queue(), ^{
     if ([self isCurrent:from]) {
-      if (self->_window) self->_stats.layer = [self->_window showImage:image] ? @"ok" : @"failed";
+      if (!now) [self take:image];
+      MV_PROBE(if (!now) MVProbeShown(self->_stats, image, handed, -1));
+      [self->_window followImage:image];
       self->_last = (__bridge id)image;
-      [self->_stats shown];
-      MV_PROBE(MVProbeShown(self->_stats, image, handed));
       if (self->_watch) [self watchImage:image];
     }
     CVBufferRelease(image);
   });
 }
 
+/// A picture to its layer, from any thread.
+- (void)take:(CVImageBufferRef)image {
+  MVWindow *window = _window;
+  if (window) _stats.layer = [window takeImage:image] ? @"ok" : @"failed";
+  [_stats shown];
+}
+
 - (void)source:(id)from turns:(int)turns {
+  atomic_fetch_add(&_shaping, 1);
   dispatch_async(dispatch_get_main_queue(), ^{
-    if (![self isCurrent:from]) return;
-    self->_turns = turns;
-    [self sayShape];
+    if ([self isCurrent:from]) {
+      self->_turns = turns;
+      [self sayShape];
+    }
+    atomic_fetch_sub(&self->_shaping, 1);
   });
 }
 

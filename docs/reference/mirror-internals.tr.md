@@ -13,6 +13,8 @@ görüntüleyicide dik çevrilir. Bir simulator de yüzeyinde aynısını yapar,
 `-grpc` içermiyorsa). Port, adb'ninki adb'ye ait olduğu gibi, emulator'a aittir. Görüntünün dosyası `0600` izniyle durum
 klasöründedir ve oturumla birlikte gider.
 
+Bir telefonun görüntüsü, bir Android telefonunki de bir iPhone'unki de, decoder'dan pencerenin görüntü katmanına decoder'ın kendi iş parçacığında gider, bir videonunki gibi; böylece işi olan bir ana iş parçacığı karelerinden hiçbirini bekletmez: yalnızca yeni bir boyutun ya da dönüşün görüntüsü, pencere ona göre yerleşene kadar orada bekler. Bir simulator'ın ve bir emulator'ın görüntüsü, bir katmanın içeriğinin gerektirdiği gibi ana iş parçacığından geçer. Penceresinin bir resmi her 150 ms'de bir yazılırken kaydırılan, bu yüzden ana iş parçacığı 8 s'de 53 ya da 54 kez 50 ms'yi aşan bir Xiaomi'de gelen her kare katmanına gitti, probe'un saydığıyla saniyede 38 ile 43; ana iş parçacığından geçerken saniyede 21 ile 24 kare gidiyordu ve geri kalanların her biri bir tıktan önce bir sonrakiyle değişiyordu, 2 ile 6 yükte her biri altı çalıştırma. Kendi testi, ana iş parçacığı tutulurken böyle bir görüntüyü pencerenin kendi resminde okur.
+
 ## Durumlar ve her birini neyin test ettiği
 
 Bir pencerenin neyi beklediği tek bir tablodadır, `packages/core/src/mirror/need.ts` içindeki `NEEDS`; bunu pencerenin uyarı bandı, `show_mirror status` ve bir ret kullanır.
@@ -214,7 +216,7 @@ Bir kodlayıcının kendisi hakkında yayımladıkları buna karar veremezdi: An
 listeyi çalıştırır, dokunmadan önce ekranı okur ve her hedefin kararını host'un yükü yanında söyler. Bütün değerler bir karenin bu Mac'e ulaştığı
 zamandır, telefonun camında göründüğü zaman değil. 60 yükünün üstündeki bir ıskalama "run it later" der. Sayılar, ölçümlerin nasıl doğrulandığını anlatan sayfadaki [Yansıtma](perf-evidence.tr.md#yansıtma) bölümündedir.
 
-Pencerenin bu Mac'te bir kareyle yaptığını görüntüleyicinin bir test build'i ölçer. `APPDYNO_VIEWER_PROBE` bir dosya adı verir ve her kare oraya, kaynağının onu ne zaman verdiği, ana iş parçacığının onu katmana ne zaman verdiği ve onu alan ekran tıkı ile yazılır; yanında ana iş parçacığının 17 ms ve üstü geçişleri, pencerenin gönderdiği her dokunuş, tuş ya da düğme ve her poke'un başlangıcından pencere yeniden çizildikten sonraki tıka kadarki süresi. Bir kişinin çalıştırdığı build'de bunların hiçbiri yoktur: orada her çağrı hiçbir koda derlenmez ve bir test adın orada olmadığını tutar. `--probe <file>` ile bench bu build'i arkada tutulan bir pencerede çalıştırır, pencere üzerinden bir kişinin yaptığı gibi tıklar ve dosyayı geri okur. Tık ekranındır; söylediği, camın başladığı yerde biter.
+Pencerenin bu Mac'te bir kareyle yaptığını görüntüleyicinin bir test build'i ölçer. `APPDYNO_VIEWER_PROBE` bir dosya adı verir ve her kare oraya, kaynağının onu ne zaman verdiği, katmana ne zaman verildiği (ana iş parçacığınca ya da, bir telefonun görüntüsüyse, decoder'ın iş parçacığınca) ve onu alan ekran tıkı ile yazılır; yanında ana iş parçacığının 17 ms ve üstü geçişleri, pencerenin gönderdiği her dokunuş, tuş ya da düğme ve her poke'un başlangıcından pencere yeniden çizildikten sonraki tıka kadarki süresi. Bir kişinin çalıştırdığı build'de bunların hiçbiri yoktur: orada her çağrı hiçbir koda derlenmez ve bir test adın orada olmadığını tutar. `--probe <file>` ile bench bu build'i arkada tutulan bir pencerede çalıştırır, pencere üzerinden bir kişinin yaptığı gibi tıklar ve dosyayı geri okur. Tık ekranındır; söylediği, camın başladığı yerde biter.
 
 ## Bir pencereye bakmak
 
