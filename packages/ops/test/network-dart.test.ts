@@ -1,4 +1,4 @@
-import { mkdtempSync, realpathSync } from 'node:fs';
+import { mkdtempSync, readFileSync, realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DartHttp, must, type NetworkSource } from '@appdyno/core';
@@ -101,6 +101,20 @@ describe("capture_network of a Flutter app's own requests", () => {
     expect(got).not.toContain('fixture-secret-token');
     expect(await call({ action: 'stop' })).toMatch(/^3 of 3 from dart since /);
     expect(captures.read(device.serial)).toBeUndefined();
+  });
+
+  it('waits for a request it is asked for, and saves them as HAR at the stop, credentials hidden', async () => {
+    vi.spyOn(process, 'cwd').mockReturnValue(dir);
+    await call({ action: 'start', via: 'dart' });
+    expect(await call({ action: 'check', contains: 'echo' })).toBe(
+      'found: 1 POST http://10.0.2.2:8765/echo 200 9 ms',
+    );
+    const stopped = await call({ action: 'stop', save: 'flutter' });
+    const file = must(/in (\S+\.har)/.exec(stopped)?.[1], 'the HAR');
+    const har = readFileSync(file, 'utf8');
+    expect(har).toContain('{\\"name\\":\\"\\",\\"password\\":\\"•••\\"}');
+    expect(har).not.toContain('fixture-secret-token');
+    expect(stopped).toContain('bodies: in the HAR');
   });
 
   it('takes no rule and no throttle: those go by the probe or the proxy', async () => {
