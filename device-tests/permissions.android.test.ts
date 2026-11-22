@@ -118,7 +118,10 @@ describe.skipIf(!SERIAL)('permissions and App Links on Android', () => {
       shown++;
       const back = await call('set_device', { name: 'restore' });
       expect(back.data.notRestored).toBeUndefined();
-      expect(back.text).toContain('permissions: ACCESS_FINE_LOCATION: denied user-set user-fixed');
+      // among the app's others, in the order the system lists them: Android 17 asks for its local network as well
+      expect(back.text).toMatch(
+        /permissions: .*\bACCESS_FINE_LOCATION: denied user-set user-fixed/,
+      );
       expect(location()).toBe(before);
       expect(await asks()).toBe(false);
     }
