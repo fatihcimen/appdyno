@@ -277,9 +277,11 @@ describe.skipIf(!iphone || !iphoneFixture)('iPhone: logs and crashes of the fixt
     return () => ctx.close();
   }, 240_000);
 
-  it('says what it cannot read of a phone log, and how to read it', async () => {
+  it("reads a phone log by the phone's relay, or says what it cannot read of it and how to read it", async () => {
     const r = await call('read_logs');
-    expect(r.data.source).toBe('devicectl');
+    // the relay answers over the phone's tunnel, as iphone-logs.test.ts holds; with none, devicectl reads no line
+    expect(r.data.source).toMatch(/^(os_trace_relay pid \d+|devicectl)$/);
+    if (r.data.source !== 'devicectl') return;
     expect(r.data.lines).toBe(0);
     expect(textOf(r)).toMatch(/process launch --console/);
   });
