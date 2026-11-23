@@ -66,7 +66,10 @@ static NSString *titleOf(NSString *path) {
     [goals() enumerateObjectsUsingBlock:^(NSDictionary *goal, NSUInteger at, __unused BOOL *stop) {
       [views addObject:[self card:goal at:at]];
     }];
-    NSScrollView *page = MVPlacePage(MVPlaceColumn(views, 12));
+    NSStackView *column = MVPlaceColumn(views, 12);
+    // its head and the first goals stand in the pass that shows it, and the rest a goal a pass after
+    MVPlaceLater(column, 3);
+    NSScrollView *page = MVPlacePage(column);
     page.frame = self.bounds;
     page.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable;
     [self addSubview:page];

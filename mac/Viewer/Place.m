@@ -66,6 +66,8 @@ NSTextField *MVParagraph(NSString *text, MVStyle style) {
 }
 
 @interface MVColumn : NSStackView
+/// What the column adds once it is first in a window, a view a pass.
+@property(nonatomic, nullable) NSArray<dispatch_block_t> *later;
 @end
 
 @implementation MVColumn
@@ -73,7 +75,29 @@ NSTextField *MVParagraph(NSString *text, MVStyle style) {
   [super addArrangedSubview:view];
   [view.widthAnchor constraintEqualToAnchor:self.widthAnchor].active = YES;
 }
+
+- (void)viewDidMoveToWindow {
+  [super viewDidMoveToWindow];
+  if (!self.window || !_later) return;
+  MVInPasses(_later);
+  _later = nil;
+}
 @end
+
+void MVPlaceLater(NSStackView *column, NSUInteger shown) {
+  NSArray<NSView *> *parts = column.arrangedSubviews;
+  NSMutableArray<dispatch_block_t> *later = [NSMutableArray array];
+  for (NSUInteger at = shown; at < parts.count; at++) {
+    NSView *part = parts[at];
+    CGFloat gap = [column customSpacingAfterView:part];
+    [part removeFromSuperview];
+    [later addObject:^{
+      [column addArrangedSubview:part];
+      if (gap != NSStackViewSpacingUseDefault) [column setCustomSpacing:gap afterView:part];
+    }];
+  }
+  ((MVColumn *)column).later = later;
+}
 
 NSStackView *MVPlaceColumn(NSArray<NSView *> *views, CGFloat spacing) {
   NSStackView *column = [MVColumn new];

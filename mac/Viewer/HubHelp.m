@@ -85,6 +85,9 @@ static NSArray<NSDictionary *> *cards(void) {
     _checks = MVPlaceColumn(@[], 6);
     NSView *head = MVPlaceHead(@"questionmark.circle", MVHueTile(5), @"Help", @"What to ask for, what each word means, and what to do when something fails.");
     NSStackView *column = MVPlaceColumn(@[head, [self about], [self prompts], [self meanings], [self failing]], kBetweenSections);
+    // its head, what it is and the first prompts stand in the pass that shows it, and the rest a part a pass after:
+    // the whole page in that pass held it past a hitch
+    MVPlaceLater(column, 3);
     NSScrollView *page = MVPlacePage(column);
     page.frame = self.bounds;
     page.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable;
@@ -107,7 +110,9 @@ static NSArray<NSDictionary *> *cards(void) {
   [cards() enumerateObjectsUsingBlock:^(NSDictionary *card, NSUInteger at, __unused BOOL *stop) {
     [views addObject:[self card:card at:at]];
   }];
-  return MVPlaceColumn(views, 8);
+  NSStackView *column = MVPlaceColumn(views, 8);
+  MVPlaceLater(column, 4);
+  return column;
 }
 
 - (NSView *)card:(NSDictionary *)card at:(NSUInteger)at {

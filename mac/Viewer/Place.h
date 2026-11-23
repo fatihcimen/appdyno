@@ -80,6 +80,9 @@ NSString *_Nullable MVLastOpened(void);
 
 /// A page of one column, as wide as it reads well, that scrolls in what room it has.
 NSScrollView *MVPlacePage(NSView *column);
+/// A column's views past its first `shown`, each added in a pass of its own once the column is first in a window: a
+/// place's first pass lays out and draws what stands at its top, where each paragraph that wraps is laid out twice.
+void MVPlaceLater(NSStackView *column, NSUInteger shown);
 /// Words that wrap to the page, to as many lines as they take.
 NSTextField *MVParagraph(NSString *text, MVStyle style);
 /// Words of a client, where what stands in backticks is a thing to type.

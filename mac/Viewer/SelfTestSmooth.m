@@ -15,9 +15,9 @@ static const double kHitch = 50;
 /// Where these miss it, each is held where it was measured at a load under 10, a tenth more, and may only come down, its
 /// cause as a sample of it shows: the letters that narrow the list most take most of its rows away, which the table fades
 /// out (15.6 to 18.4 ms at loads of 5 to 7, with its cells kept, which took the median letter from 7.6 to 12.2 to 5.9 to
-/// 10.2; the list reloaded whole instead took 41 to 49); the New sheet comes as AppKit's own loop moves it and dims what
-/// is under it (44 to 53); and Help's first coming puts its whole page into the window's layout (72 to 77).
-static const double kLetterHeldMs = 22, kSheetHeldMs = 58, kPlaceHeldMs = 84;
+/// 10.2; the list reloaded whole instead took 41 to 49); and the New sheet comes as AppKit's own loop moves it and dims
+/// what is under it (44 to 53).
+static const double kLetterHeldMs = 22, kSheetHeldMs = 58;
 /// A trackpad's step, in points, and a window edge's step as a person drags it.
 static const double kScrollPoints = 12, kResizePoints = 24;
 
@@ -271,7 +271,8 @@ static void checkMotion(MVHub *hub, MVWindow *room) {
       if ([row.title isEqual:MVWord(title)]) [said addObject:animated(title, 0.4, all, ^{
                                                      list.onSelect(row);
                                                    })];
-  MVJudgeTime(@"smooth: a place comes in within a hitch the first time", at(all.cpu, 1) < kPlaceHeldMs, [NSString stringWithFormat:@"%@; held above budget (budget %.0f ms) at %.0f ms", [said componentsJoinedByString:@"; "], kHitch, kPlaceHeldMs]);
+  // what a page holds past its first screen comes a part a pass after: whole in one, Help's held it 66 ms
+  MVJudgeTime(@"smooth: a place comes in within a hitch the first time", at(all.cpu, 1) < kHitch, [NSString stringWithFormat:@"%@; budget %.0f ms", [said componentsJoinedByString:@"; "], kHitch]);
 }
 
 void MVCheckSmooth(void) {
