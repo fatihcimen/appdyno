@@ -13,6 +13,7 @@ import type { ServerContext } from '../context.js';
 import { HandOffOut } from '../schemas.js';
 import { ACT, defineOp, reply, ToolError } from '../tool.js';
 import { liveMirror } from '../mirror-state.js';
+import { afterActions } from '../turn.js';
 
 const POLL_MS = 250;
 const PROGRESS_MS = 5_000;
@@ -69,7 +70,8 @@ async function ask(ctx: ServerContext, serial: string, reason: string, timeoutS:
   const window = liveMirror(serial) !== undefined;
   // with a window, its parent shows the banner and sounds it, unless silent; with none, a sound and a notification
   if (!window) ctx.person.alertPerson?.(reason);
-  const before = window ? undefined : await screenSign(ctx);
+  // the screen as the actions sent before the ask left it: their own change is no answer of the person's
+  const before = window ? undefined : await afterActions(ctx.acting, () => screenSign(ctx));
   return { id, reason, started, end, ...(before !== undefined && { before }) };
 }
 
@@ -88,6 +90,9 @@ export function handoffOps(ctx: ServerContext) {
         .strict(),
       output: HandOffOut,
       annotations: ACT,
+      // its wait only reads the screen: a call sent meanwhile, as a passcode the person gave in the chat, goes at once,
+      // where it waited its turn behind the wait for the change it was to make
+      readsOnly: () => true,
       run: async ({ reason, timeoutS }) => {
         const serial = await ctx.defaultSerial();
         const was = standing.get(serial);
@@ -108,7 +113,9 @@ export function handoffOps(ctx: ServerContext) {
               const t = `a person said done after ${waited()} s`;
               return reply(t, { done: t, by: 'person', waitedMs: Date.now() - started });
             }
-            if (before !== undefined && (await screenSign(ctx)) !== before) {
+            // a read that failed, as of a runner starting again, tells no change
+            const now = before === undefined ? undefined : await screenSign(ctx);
+            if (now !== undefined && now !== before) {
               const t = `the screen changed after ${waited()} s`;
               return reply(t, { done: t, by: 'screen', waitedMs: Date.now() - started });
             }

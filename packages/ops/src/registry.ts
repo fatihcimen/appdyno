@@ -1,4 +1,3 @@
-import { AsyncLocalStorage } from 'node:async_hooks';
 import { callSignal, namingDevices, reportProgress, type DeviceQueue } from '@appdyno/core';
 import { z } from 'zod';
 import { activityFor } from './activity.js';
@@ -16,6 +15,7 @@ import { KIND_NAMES, NO_DEVICE } from './tool-kinds.js';
 import { ownReach } from './writes.js';
 import { redact, type Policy } from './policy.js';
 import { givenUp, onlyReads, refused, ToolError, type Op } from './tool.js';
+import { holding } from './turn.js';
 
 const everyOp = (
   ctx: ServerContext,
@@ -25,9 +25,6 @@ const everyOp = (
   runner: FlowRunner,
   tools: () => Record<string, Op>,
 ) => catalogOf(piecesOf(ctx, answers, steps, report, runner, tools));
-
-/** The queue a call that acts holds: what it calls in turn, a step's op, runs within it, not after it. */
-const holding = new AsyncLocalStorage<DeviceQueue>();
 
 /**
  * An op that acts waits for the one before it: a tap sent with another aimed at the screen before the first, and landed

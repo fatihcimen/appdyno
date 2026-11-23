@@ -260,6 +260,21 @@ describe('hand_off', () => {
   );
 
   it(
+    'takes a read that failed for no change of the screen',
+    fakeTimed(async () => {
+      let hash = () => 'before';
+      const ctx = context(() => hash());
+      const asked = handOff(ctx).handler({ reason: 'the passcode', timeoutS: 3 });
+      await vi.advanceTimersByTimeAsync(500);
+      hash = () => {
+        throw new Error('the runner is starting');
+      };
+      await expect(asked).resolves.toMatchObject({ data: { by: 'timeout' } });
+    }),
+    30_000,
+  );
+
+  it(
     'shows a request no call came back for no more once its time is up, and asks anew after',
     fakeTimed(async () => {
       const alert = vi.fn();
