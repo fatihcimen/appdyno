@@ -608,6 +608,60 @@ describe('wire tree to screen', () => {
   });
 });
 
+describe('names', () => {
+  const at = (x: number, y: number, width: number, height: number) => ({ x, y, width, height });
+  it("names a bar by a field's name, not by what was typed in it, and a picture by its file's own name", () => {
+    // the bar was named "Go back Harbour Clear", and the picture by its folder and its query
+    const els: UiElement[] = [
+      root,
+      {
+        type: 'android.widget.LinearLayout',
+        ref: '@e2',
+        parent: 0,
+        clickable: true,
+        identifier: 'dev.app:id/find_bar',
+        rect: at(0, 100, 402, 60),
+      },
+      {
+        type: 'android.widget.ImageButton',
+        ref: '@e3',
+        parent: 1,
+        clickable: true,
+        label: 'Go back',
+        rect: at(0, 100, 60, 60),
+      },
+      {
+        type: 'android.widget.EditText',
+        ref: '@e4',
+        parent: 1,
+        editable: true,
+        text: 'Harbour',
+        placeholder: 'Find a stop',
+        rect: at(60, 100, 280, 60),
+      },
+      {
+        type: 'android.widget.ImageButton',
+        ref: '@e5',
+        parent: 1,
+        clickable: true,
+        label: 'Clear',
+        rect: at(340, 100, 60, 60),
+      },
+      {
+        type: 'android.widget.Image',
+        ref: '@e6',
+        parent: 0,
+        label: 'https://img.example.org/w/120px-Harbour_map.svg.png?source=example.org',
+        rect: at(0, 300, 402, 200),
+      },
+    ];
+    const byRef = new Map(screenElements(els, ios).map((e) => [e.ref, e]));
+    expect(byRef.get('@e2')?.label).toBe('Go back Find a stop Clear');
+    expect(byRef.get('@e3')?.label).toBe('Go back');
+    expect(byRef.get('@e6')?.label).toBe('120px-Harbour_map.svg.png');
+  });
+});
+
 describe('fold', () => {
   it('matches text without a locale: case, accents, dotted and dotless i', () => {
     expect(fold('INFO')).toBe('info');

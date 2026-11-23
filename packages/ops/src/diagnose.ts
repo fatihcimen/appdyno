@@ -75,8 +75,9 @@ export function diagnoseOps(ctx: ServerContext, { clean }: Answers) {
           type: i.type,
           rule: i.rule,
           message: clean(i.message),
-          ...(i.element?.t || i.element?.d
-            ? { label: clean(i.element.t ?? must(i.element.d, 'its description')) }
+          // by the name a read gives it first: a field filled is named by its label, not by what it holds
+          ...(i.element?.d || i.element?.t
+            ? { label: clean(i.element.d ?? must(i.element.t, 'its text')) }
             : {}),
           ...(i.b && {
             x: Math.round((i.b[0] + i.b[2]) / 2),

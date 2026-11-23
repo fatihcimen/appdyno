@@ -130,6 +130,8 @@ export function auditAndroid(
   const add = (i: number, type: AuditType, rule: string, message: string) => {
     const e = el(i);
     const r = must(e.rect, 'a rect');
+    // a field with no label of its own is named by its hint, as a read names it
+    const named = e.label || (e.editable ? e.placeholder : undefined);
     issues.push({
       type,
       rule: `android.${rule}`,
@@ -138,7 +140,7 @@ export function auditAndroid(
       element: {
         c: e.type,
         ...(e.identifier && { id: e.identifier }),
-        ...(e.label && { d: e.label }),
+        ...(named && { d: named }),
         ...(e.text && { t: e.text }),
       },
     });

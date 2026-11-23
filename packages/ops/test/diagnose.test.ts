@@ -583,6 +583,24 @@ describe('audit', () => {
     expect(r.text).toContain('1 accessibility issue');
     expect(r.text).toContain('android.textContrast: ratio 2.1 "Low" at 50,20');
     expect(r.structuredContent).toMatchObject({ engine: 'rules', truncated: false });
+    // a field filled is named by its label, as a read names it, not by what it holds
+    device.audit = () =>
+      Promise.resolve({
+        engine: 'rules',
+        truncated: false,
+        elapsedMs: 3,
+        issues: [
+          {
+            type: 'hitRegion' as const,
+            rule: 'android.touchTarget',
+            message: 'small',
+            element: { c: 'android.widget.EditText', d: 'Find a stop', t: 'Harbour Road' },
+          },
+        ],
+      });
+    expect((await call('check_screen', { check: 'accessibility' })).text).toContain(
+      'android.touchTarget: small "Find a stop"',
+    );
   });
 
   it('says the same issue at one point once, with how many, as rows a list piles there while it loads', async () => {

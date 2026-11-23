@@ -69,6 +69,11 @@ const isWebView = (type: string) => /^web.?view$/.test(bare(type));
 /** `com.android.systemui:id/clock` → `com.android.systemui`. */
 export const packageOf = (id: string | undefined) => /^([A-Za-z][\w.]*):id\//.exec(id ?? '')?.[1];
 const ownName = (el: UiElement) => (el.label || el.text || '').trim();
+/** A picture a page names by its file, as one with no words of its own does: `120px-Map.svg.png?source=…`. */
+const PICTURE_FILE =
+  /^(?:[a-z][\w+.-]*:\/\/)?(?:\S*\/)?([^\s/?#]+\.(?:png|jpe?g|gif|webp|svg|avif|bmp|heic))(?:[?#]\S*)?$/i;
+/** By its file's own name, with no folder or query; other words as they are. */
+const pictureName = (words: string) => PICTURE_FILE.exec(words)?.[1] ?? words;
 /** At most `max` characters, the last an ellipsis where it was cut. */
 export const cutAt = (text: string, max: number) => {
   const chars = Array.from(text); // code points: never half a surrogate pair
@@ -219,11 +224,12 @@ function appTree(elements: UiElement[], opts: ScreenOptions) {
     family.descendants(i).flatMap((d) => items.get(d) ?? []);
   const { ancestors } = family;
   // an icon and the text beside it often carry the same words: one right after the same, joined, is said once; a value
-  // with no letter or of one character, as a score of 3 to 3, is each one's own
+  // with no letter or of one character, as a score of 3 to 3, is each one's own. A field inside says its name, not what
+  // was typed in it: a search bar is not named by the words looked for
   const nameOf = (i: Item) =>
     ownName(i.el) ||
     descendants(i.index)
-      .map((d) => ownName(d.el))
+      .map((d) => (d.role === 'textField' ? (fieldName(d.el) ?? '') : ownName(d.el)))
       .filter(Boolean)
       .filter((n, k, names) => n !== names[k - 1] || !/\p{L}/u.test(n) || Array.from(n).length < 2)
       .join(' ');
@@ -337,7 +343,8 @@ export function screenElements(
     const named = field ? fieldName(i.el) || inner : undefined;
     // a container named by its kind alone, as iOS names a tab bar "Tab Bar", has no words of its own
     const own = i.role === undefined && opts.port.kindWords?.(i.el) ? '' : ownName(i.el);
-    const words = named || (control ? nameOf(i) : own);
+    const given = named || (control ? nameOf(i) : own);
+    const words = ROLES[i.type] === 'image' ? pictureName(given) : given;
     const label = cut(words);
     const id = idOf(i.el.identifier);
     const idOnly = opts.port.listsByIdAlone && i.type === 'other' && id !== undefined;

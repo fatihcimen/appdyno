@@ -100,6 +100,18 @@ describe('android accessibility checks', () => {
     expect(audit(t)).toEqual([['hitRegion', 'android.touchTarget', 'small']]);
   });
 
+  it('names a filled field with no label of its own by its hint, as a read names it, not by what it holds', () => {
+    const t = tree({
+      c: 'android.widget.EditText',
+      h: 'Find a stop',
+      t: 'Harbour Road',
+      b: [100, 100, 163, 163],
+      f: C | F.editable,
+    });
+    const [issue] = auditAndroid(t, null, { scale: SCALE }).issues;
+    expect(issue?.element).toMatchObject({ d: 'Find a stop', t: 'Harbour Road' });
+  });
+
   it('a target cut by a scrolling list or the screen edge is not measured', () => {
     const t = tree(
       { c: 'androidx.recyclerview.widget.RecyclerView', b: [0, 500, W, 1500], f: V | F.scrollable },
