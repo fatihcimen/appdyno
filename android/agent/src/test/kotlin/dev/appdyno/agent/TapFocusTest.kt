@@ -57,7 +57,7 @@ class TapFocusTest {
 
     @Test
     fun aFieldThatOpensElsewhereIsTyped() {
-        // Wikipedia's search box opens a screen whose field is at its top, away from the point
+        // an app's search box opens a screen whose field is at its top, away from the point
         val d = Device(0L to null, 600L to "search")
         assertEquals("search", d.field(old = null, pick = null))
     }
