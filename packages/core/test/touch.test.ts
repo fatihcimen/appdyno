@@ -126,6 +126,21 @@ describe('where a touch on an element goes', () => {
     expect(touchPoint(tall, [tall, middle]).point).toEqual({ x: 40, y: 100 });
   });
 
+  it("is at the middle of a tab, with no word of a row's control that lies under its bar there", () => {
+    // a row's control scrolled under a floating bar of tabs, within a tab's box: the bar takes the touch
+    const bar = el('@bar', 'Tabs', [0, 790, 400, 84], { role: 'other', flags: [] });
+    const tab = el('@tab', 'Settings', [110, 795, 94, 54], { parent: 0 });
+    const cell = el('@cell', 'A post', [0, 600, 400, 260], { role: 'cell' });
+    const under = el('@under', 'Share', [130, 800, 60, 30], { parent: 2 });
+    expect(touchPoint(tab, [bar, tab, cell, under])).toEqual({ point: { x: 157, y: 822 } });
+    // and so where the bar is no line of its own, the tab hung from nothing listed and the control from its row
+    const loose = { ...tab, parent: undefined };
+    expect(touchPoint(loose, [bar, loose, cell, under])).toEqual({ point: { x: 157, y: 822 } });
+    // one of the bar's own is the tab's neighbour there, and is kept clear of
+    const own = { ...under, parent: 0 };
+    expect(touchPoint(tab, [bar, tab, cell, own])).toMatchObject({ why: 'clear', other: own });
+  });
+
   it('stays at the middle where no point is clear, and says whose it is', () => {
     const bar = el('@bar', 'Player', [0, 0, 400, 80]);
     const wide = el('@wide', 'Pause', [0, 10, 400, 30]);

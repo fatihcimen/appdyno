@@ -138,6 +138,12 @@ export type TouchPoint<E extends Touchable = ScreenElement> = {
   other?: E;
 };
 
+/** `c` is held by `e` in the tree, through what is listed between them. */
+function heldBy<E extends Touchable>(list: E[], e: E, c: E) {
+  for (let up = c.parent; up !== undefined; up = list[up]?.parent) if (list[up] === e) return true;
+  return false;
+}
+
 /** Where a touch on a listed control goes where its middle is not its own. */
 function ownPoint<E extends Touchable>(e: E, list: E[]): TouchPoint<E> | undefined {
   if (!list.includes(e) || !e.flags.includes('clickable') || e.flags.includes('web')) return;
@@ -161,8 +167,13 @@ function ownPoint<E extends Touchable>(e: E, list: E[]): TouchPoint<E> | undefin
   if (own) return { point: { x: own.x, y: own.y }, why: 'own', other: own };
   // its own words past the list's cut are its own still
   const words = (c: E) => c.whole ?? c.label;
+  // one from another part of the tree lies under it there, as a row scrolled under a floating tab bar lies under a
+  // tab, whose bar takes the touch: what is its own, or its container's, is
   const controls = smaller.filter(
-    (c) => c.flags.includes('clickable') && !(words(c) && words(e).includes(words(c))),
+    (c) =>
+      c.flags.includes('clickable') &&
+      !(words(c) && words(e).includes(words(c))) &&
+      (c.parent === e.parent || heldBy(list, e, c)),
   );
   const over = controls.find((c) => holds(c.rect, e));
   if (!over) return;
@@ -190,11 +201,6 @@ const sameBox = (a: Rect, b: Rect) =>
 function drawnOver<E extends Touchable>(e: E, list: E[], p: Point): E | undefined {
   const at = e.order;
   if (at === undefined || e.flags.includes('web')) return undefined;
-  const inside = (c: E) => {
-    for (let up = c.parent; up !== undefined; up = list[up]?.parent)
-      if (list[up] === e) return true;
-    return false;
-  };
   const whole = (c: E) => list.every((o) => within(o.rect, c.rect));
   let top: E | undefined;
   for (const c of list)
@@ -204,7 +210,7 @@ function drawnOver<E extends Touchable>(e: E, list: E[], p: Point): E | undefine
       (c.flags.includes('clickable') || c.role === 'textField') &&
       holds(c.rect, p) &&
       !sameBox(c.rect, e.rect) &&
-      !inside(c) &&
+      !heldBy(list, e, c) &&
       !whole(c)
     )
       top = c;
