@@ -40,7 +40,14 @@ class SettingsScriptTest {
 
     @Test
     fun theWatcherWaitsForTheAgentToGoFirst() {
-        val w = SettingsScript.watch(42, "system", listOf("a" to "1"))
+        val w = SettingsScript.watch(42, SettingsScript.restore("system", listOf("a" to "1")))
         assertTrue(w, w.startsWith("while kill -0 42 2>/dev/null; do sleep 1; done; settings put system a 1"))
+    }
+
+    @Test
+    fun aTurnIsPutBackByItsWatcherAsByARelease() {
+        val turn = listOf("user_rotation" to "0", "accelerometer_rotation" to "1")
+        val w = SettingsScript.watch(42, SettingsScript.restoreTurn(turn))
+        assertEquals("while kill -0 42 2>/dev/null; do sleep 1; done; ${SettingsScript.restoreTurn(turn)}", w)
     }
 }

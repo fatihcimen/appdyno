@@ -103,13 +103,32 @@ class Automation private constructor(private val looper: Looper) {
     /** The rotation before the first turn no host wrote down, which goes back when the automation is let go. */
     private var beforeTurn: List<String>? = null
 
+    /**
+     * Puts [beforeTurn] back if this process ends before the automation is let go, as a killed agent lets go of nothing:
+     * a phone's is killed at its session's end, sooner than the release after the last host leaves.
+     */
+    private var turnWatch: Process? = null
+
     private fun rotation() = ROTATION.map { sh("settings", "get", "system", it).trim() }
 
     /** Before a turn: `kept`, its host wrote the lock down and puts it back itself. */
     @Synchronized
     fun turning(kept: Boolean) {
         keepTurn = kept
-        beforeTurn = if (kept) null else beforeTurn ?: rotation()
+        if (kept) {
+            forgetTurn()
+        } else if (beforeTurn == null) {
+            val was = rotation()
+            beforeTurn = was
+            val back = SettingsScript.restoreTurn(ROTATION.zip(was))
+            turnWatch = ProcessBuilder("sh", "-c", SettingsScript.watch(android.os.Process.myPid(), back)).start()
+        }
+    }
+
+    private fun forgetTurn() {
+        beforeTurn = null
+        turnWatch?.destroy()
+        turnWatch = null
     }
 
     /** Closes the connection (accessibility goes off in the apps); the next use opens it again. */
@@ -120,7 +139,7 @@ class Automation private constructor(private val looper: Looper) {
         // host wrote down stays, and that host puts it back; any other goes back to how it was before, as a person's turn
         // in a window does
         val turn = if (keepTurn) rotation() else beforeTurn
-        beforeTurn = null
+        forgetTurn()
         conn?.let { unreleased.keep(ua to it) }
         if (turn != null) sh("sh", "-c", SettingsScript.restoreTurn(ROTATION.zip(turn)))
     }

@@ -4,6 +4,7 @@ import { promisify } from 'node:util';
 import { beforeAll, describe, expect, it, onTestFinished } from 'vitest';
 import { Adb, androidProvider, simulatorProvider } from './workspace.js';
 import { opsOn, type Call } from './helpers.js';
+import { agentMayGo } from './one-agent.js';
 import { untilWithin } from './until.js';
 
 /**
@@ -88,6 +89,19 @@ describe.skipIf(!EMULATOR)('conditions on an emulator', () => {
     await device.setOrientation(1);
     expect(lock()).toEqual(['0', '1']);
     device.close();
+    await until('the rotation back', () => lock().join() === was.join());
+  });
+
+  it('puts a turn no condition wrote down back where its agent is ended before it lets go, as a phone session ends', async () => {
+    const lock = () =>
+      ['accelerometer_rotation', 'user_rotation'].map((k) => adb('settings', 'get', 'system', k));
+    const was = lock();
+    const { device } = await ctx.session();
+    await device.setOrientation(1);
+    expect(lock()).toEqual(['0', '1']);
+    // at once, as a phone's session end takes the agent off: no release, which waits 2 s for a host to come back
+    agentMayGo();
+    await device.stopAgent();
     await until('the rotation back', () => lock().join() === was.join());
   });
 

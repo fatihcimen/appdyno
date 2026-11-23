@@ -350,7 +350,9 @@ okunup not edilir, böylece hiçbiri diğerinin üstüne geri yükleme yapmaz.
 ve kullanıcı dönüşünü (`accelerometer_rotation`, `user_rotation`) bir koşul olarak not eder; bunlar
 `set_device restore` ile ve oturum sonunda, komut satırınınki yalnızca restore ile geri konur. Sistem, ajan UI
 automation'ı bıraktığında onun son bağlandığında bulduğu dönüşü geri koyar, bu yüzden ajan host'un not ettiği,
-`kept` ile gelen bir dönüşü ondan sonra yeniden yazar; başka biri, bir penceredeki kişinin dönüşü gibi, önceki haline döner.
+`kept` ile gelen bir dönüşü ondan sonra yeniden yazar; başka biri, bir penceredeki kişinin dönüşü gibi, önceki haline döner,
+ajan UI automation'ı bırakmadan önce, bir telefonunki oturum sonunda olduğu gibi, sona erdiğinde de: kendine ait bir
+shell onun bitmesini bekler ve o dönüşü geri koyar.
 
 `orientation.get` (iOS), cihazın dönüşünü `orientation.set`'in aldığı biçimde `{rotation}` olarak yanıtlar; düz yatan bir
 cihaz için 0. Döndürme kilidi olmayan bir simulator'da host bir dönüşten önce bu dönüşü not eder ve Android'de kilidi

@@ -14,7 +14,7 @@ class HeldSettings(private val namespace: String, private val keys: List<String>
         if (saved != null) return false
         val old = keys.map { sh("settings", "get", namespace, it).trim() }
         saved = old
-        watcher = ProcessBuilder("sh", "-c", SettingsScript.watch(android.os.Process.myPid(), namespace, keys.zip(old))).start()
+        watcher = ProcessBuilder("sh", "-c", SettingsScript.watch(android.os.Process.myPid(), SettingsScript.restore(namespace, keys.zip(old)))).start()
         return true
     }
 
@@ -58,5 +58,6 @@ object SettingsScript {
         return "${restore("system", old)}; for i in 1 2 3; do sleep 1; ${restore("system", sensor)}; done"
     }
 
-    fun watch(pid: Int, namespace: String, old: List<Pair<String, String>>) = "while kill -0 $pid 2>/dev/null; do sleep 1; done; ${restore(namespace, old)}"
+    /** Runs `then` once the process `pid` has ended, however it ended. */
+    fun watch(pid: Int, then: String) = "while kill -0 $pid 2>/dev/null; do sleep 1; done; $then"
 }

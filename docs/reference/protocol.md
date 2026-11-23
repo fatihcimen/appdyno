@@ -350,7 +350,9 @@ value read and written down, so neither restores over the other.
 lock and the user rotation it found (`accelerometer_rotation`, `user_rotation`) down as a condition, put back at
 `set_device restore` and at the session's end, a command line's at restore only. The system puts back the rotation
 it found when UI automation last connected once the agent lets it go, so the agent writes back a turn sent with
-`kept`, which the host wrote down; any other goes back to how it was before it, as a person's turn in a window.
+`kept`, which the host wrote down; any other goes back to how it was before it, as a person's turn in a window, and
+also where the agent ends before it lets UI automation go, as a phone's at a session's end: a shell of its own waits
+for it to end and puts that turn back.
 
 `orientation.get` (iOS) answers `{rotation}`, the device's turn as `orientation.set` takes it, 0 for one lying flat. On a
 simulator, which has no rotation lock, the host writes that turn down before a turn and puts it back with
