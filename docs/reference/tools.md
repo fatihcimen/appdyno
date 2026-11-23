@@ -283,6 +283,8 @@ Four or more elements at one point, none holding another, are rows a list has no
 
 What an element wholly off the screen holds is left out with it, wherever the tree places it: iOS 27.2 gives a table's rows below the screen texts at the top of the screen, called visible, where a touch by their words would land on what is really there.
 
+A character of Unicode's private use areas, where an icon font draws an icon, as a React Native app's, says nothing to a reader and is no word of a label or a text: a text of such characters alone is left out, and a control named by one alone is a nameless one, as its icon was to a screen reader.
+
 A nameless control that takes the very box of a named one is left out, wherever it stands in the tree, as a React Native app draws a touchable beside the button a screen reader names: a touch on the named one is a touch on it.
 
 ### Refs
@@ -298,7 +300,7 @@ A whole screen in an answer folds what repeats.
 - A toggle that holds its own switch, as SwiftUI's, is one line: the switch inside it, a control of its words inside it, and the cell around it named by its words and its state ("Bold Text 0") get none, nor does a cell around a toggle of its words.
 - A cell of iOS 27's Settings holds a button of its words over its middle: the cell's line says both, though it joins its texts with a space more ("Capacity, 494, 38 GB" for the button's "Capacity, 494,38 GB"). So does a cell whose words begin with those of a button over all of it, as a SwiftUI List's row named "Send Feedback Paper Plane Send Feedback" by its button, the button's icon and its text, with the button "Send Feedback" over it. The mark at a row's end, a `button "chevron"` the system turns off, is not listed at all: a touch reaches the row.
 - A row named by the words inside it says a name that comes right after the same once; a value with no letter or of one character, as a score of 3 to 3, stays as many times as it is there.
-- Placeholders an app draws while their words load, as SwiftUI draws each word as a run of one SF Symbols glyph of the private use area of plane 16, are one line, `12 placeholders (loading): their words are not drawn yet; read again`, and their glyphs name nothing. One such glyph alone, as an SF Symbol in a label, is a symbol and stays, and so does a run of an icon font's glyph, as a rating's five stars.
+- Placeholders an app draws while their words load, as SwiftUI draws each word as a run of one SF Symbols glyph of the private use area of plane 16, are one line, `12 placeholders (loading): their words are not drawn yet; read again`, and their glyphs name nothing. One such glyph alone, and an icon font's glyphs, as a rating's five stars, are no placeholders: they are left out of the words, as every character of the private use areas is.
 - Three or more like rows in a sequence share one header (`cell x=201 clickable: ref "label" y`).
 - Rows that only their context tells apart share one too, each with its context after its place (`button x=339 clickable: ref "label" y — context`, then `@d62s "Add" 137 — Product 35`).
 - A label that an element gives twice is shown once, and what tells two like elements apart, such as their place, is shown only when another line has the same name. Like names with nothing around them to tell them apart say the ids the app gave them (`button "Aa" 606,1978 clickable — id=button_theme_dark`), in the list and in a refusal that lists several matches.

@@ -9,7 +9,6 @@ import {
   fold,
   oneOf,
   personNeeded,
-  renderFolded,
   refHash,
   renderFolded,
   screenElements,
@@ -394,6 +393,25 @@ describe('wire tree to screen', () => {
     ).toEqual(['button Share', 'tappable ']);
   });
 
+  it("reads no words in an icon font's characters, and names a control by the rest", () => {
+    // icon glyphs in Unicode's private use areas, as an icon font draws them; U+F8FF, Apple's logo, is a word
+    const tree = wireTree([
+      { c: 'android.widget.TextView', t: '\ue001', b: [40, 300, 120, 360], f: 1 | 16 },
+      { c: 'android.widget.TextView', t: '\u{F0001}', b: [40, 400, 120, 460], f: 1 | 16 },
+      {
+        c: 'android.widget.Button',
+        d: '\u{F0002} Add photo',
+        b: [0, 900, 160, 1020],
+        f: 1 | 2 | 16,
+      },
+      { c: 'android.widget.TextView', t: 'Lists', b: [200, 300, 520, 360], f: 1 | 16 },
+      { c: 'android.widget.TextView', t: '\uf8ff', b: [600, 300, 680, 360], f: 1 | 16 },
+    ]);
+    expect(
+      buildScreen(tree, { port: plainScreen }).list.map((e) => `${e.role} ${e.label}`),
+    ).toEqual(['button Add photo', 'text Lists', 'text \uf8ff']);
+  });
+
   it('lists what takes typing as a field, whatever its type is called', () => {
     const tree = wireTree([
       { c: 'TextView', d: 'Delivery instructions', b: [0, 100, 1000, 200], f: 1 | 4 | 16 | 128 },
@@ -564,7 +582,7 @@ describe('wire tree to screen', () => {
     expect(listed.filter((l) => l.includes('Lighthouses'))).toEqual([]);
   });
 
-  it('says placeholders drawn while their words load as how many, and keeps a symbol a label carries', () => {
+  it('says placeholders drawn while their words load as how many, and counts no lone symbol or icon font among them', () => {
     // a SwiftUI list loading on iOS 27.2: each word a run of one private-use glyph, U+100BB7
     const run = (n: number) => '\u{100BB7}'.repeat(n);
     const rows = [0, 1, 2].flatMap((r): Partial<WireNode>[] => [
@@ -574,7 +592,7 @@ describe('wire tree to screen', () => {
     const tree = wireTree([
       { t: 'Latest', b: [0, 100, 1080, 200] },
       ...rows,
-      // one glyph is a symbol, as an SF Symbol a button's label carries
+      // one glyph alone is no placeholder, as an SF Symbol a button's label carries
       { c: 'android.widget.Button', d: '\u{100184}', b: [900, 100, 1080, 200], f: 19 },
       // nor is a run of an icon font's glyph a placeholder, as a rating's five stars
       { c: 'android.widget.Button', d: '\uF005'.repeat(5), b: [0, 1000, 400, 1100], f: 19 },
@@ -584,8 +602,8 @@ describe('wire tree to screen', () => {
     expect(text).toContain('3 placeholders (loading)');
     expect(text).not.toContain(run(2));
     expect(text).toContain('Latest');
-    expect(list.map((e) => e.label)).toContain('\u{100184}');
-    expect(list.map((e) => e.label)).toContain('\uF005'.repeat(5));
+    // both are no words either, as every private-use character is: their buttons are nameless
+    expect(list.some((e) => /[\u{E000}-\u{F8FE}\u{100000}-\u{10FFFD}]/u.test(`${e.label ?? ''}${e.text ?? ''}`))).toBe(false);
     expect(list.filter((e) => e.loading)).toHaveLength(3);
   });
 });

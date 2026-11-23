@@ -76,6 +76,17 @@ const SYSTEM = 3;
 const SYSTEM_UI = 'com.android.systemui';
 
 /**
+ * Unicode's private use areas, where an icon font draws its icons: a character of them says nothing to a reader. Not
+ * U+F8FF, which Apple's fonts draw as its logo, in words as "\u{F8FF} Pay".
+ */
+const PRIVATE_USE = /[\u{E000}-\u{F8FE}\u{F0000}-\u{FFFFD}\u{100000}-\u{10FFFD}]/gu;
+/** Words as a reader takes them: an icon font's characters left out, and none where nothing else is. */
+const words = (s: string | undefined) => {
+  const rest = s?.replace(PRIVATE_USE, '');
+  return rest?.trim() ? rest : undefined;
+};
+
+/**
  * The agent's tree as screen elements: the keyboard, accessibility overlays and the system UI's own
  * windows (status bar, navigation bar, notification shade) are left out; system dialogs (permission
  * prompts, "app isn't responding") stay, as they are what the user sees and answers, and so does a system
@@ -98,8 +109,8 @@ export function elementsOf(tree: Tree, traversal: Traversal[] = []): UiElement[]
     const redacted = redactedRun(n.d) || redactedRun(n.t);
     const el: UiElement = {
       type: n.c,
-      ...(n.d && !redacted && { label: n.d }),
-      ...(n.t && !redacted && { text: n.t }),
+      ...(!redacted && words(n.d) && { label: words(n.d) }),
+      ...(!redacted && words(n.t) && { text: words(n.t) }),
       ...(redacted && { redacted: true }),
       ...(n.id && { identifier: n.id }),
       ...(n.h && { placeholder: n.h }),
