@@ -47,7 +47,20 @@ export type UiElement = {
   /** The stable refs' context: the text that tells this element from identical ones. */
   refContext?: string;
   name?: string;
+  /** Its words are a placeholder's, drawn while they load: kept out of `label` and `text`; set only when true. */
+  redacted?: boolean;
 };
+
+/**
+ * Words SwiftUI hides behind a placeholder while they load (`.redacted(reason: .placeholder)`), drawn as one glyph of
+ * a font's private use for each letter, as iOS 27.2 gives U+100BB7: a run of one such glyph, two or more. One glyph alone,
+ * as an SF Symbol a label carries, is a symbol and stays.
+ */
+export function redactedRun(s: string | undefined): boolean {
+  const glyphs = Array.from(s?.replace(/\s+/g, '') ?? '');
+  const [first] = glyphs;
+  return glyphs.length >= 2 && !!first && /\p{Co}/u.test(first) && glyphs.every((g) => g === first);
+}
 
 /** Accessibility window types (Android) that are never the app's screen. */
 const INPUT_METHOD = 2;
@@ -75,10 +88,12 @@ export function elementsOf(tree: Tree, traversal: Traversal[] = []): UiElement[]
     const [l, t, r, b] = n.b;
     const win = tree.windows[n.w];
     const parent = n.p >= 0 ? index.get(n.p) : undefined;
+    const redacted = redactedRun(n.d) || redactedRun(n.t);
     const el: UiElement = {
       type: n.c,
-      ...(n.d && { label: n.d }),
-      ...(n.t && { text: n.t }),
+      ...(n.d && !redacted && { label: n.d }),
+      ...(n.t && !redacted && { text: n.t }),
+      ...(redacted && { redacted: true }),
       ...(n.id && { identifier: n.id }),
       ...(n.h && { placeholder: n.h }),
       rect: { x: l, y: t, width: r - l, height: b - t },

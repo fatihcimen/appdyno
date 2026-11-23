@@ -215,8 +215,12 @@ export function renderFolded(
     if (first) lead.set(first, p);
   }
   const inside = insideRows(list.filter((e) => !said.has(e.ref)));
-  const rows = list.filter((e) => lead.has(e) || (!said.has(e.ref) && !inside.has(e)));
-  const folded = list.length - rows.length + lead.size;
+  // placeholders a screen draws while its words load are said as how many they are
+  const loading = list.filter((e) => e.loading).length;
+  const rows = list.filter(
+    (e) => lead.has(e) || (!said.has(e.ref) && !inside.has(e) && !e.loading),
+  );
+  const folded = list.length - rows.length - loading + lead.size;
   const named = (e: Pick<ScreenElement, 'role' | 'label'>) => `${e.role} ${e.label}`;
   // a context tells apart what is shown together, and needs few words for that; a nameless element has
   // nothing else to go by. Redacted before it is cut, or part of a secret would stay
@@ -232,6 +236,9 @@ export function renderFolded(
     elementLine(told ? { ...bare, refContext: told } : bare, say);
   const lines = [
     `${screenHeader(list.length)}${folded ? `; ${folded} folded in, by selector` : ''}${lead.size ? `; ${PARAGRAPH_HEAD}` : ''}`,
+    ...(loading
+      ? [`${loading} placeholders (loading): their words are not drawn yet; read again`]
+      : []),
   ];
   const byRef = new Map(list.map((e) => [e.ref, e] as const));
   for (let i = 0, end: number; i < rows.length; i = end) {

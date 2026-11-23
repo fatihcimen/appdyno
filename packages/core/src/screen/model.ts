@@ -248,6 +248,8 @@ export type ScreenElement = {
   screenReaderFocusable?: boolean;
   /** The app of its window. */
   pkg?: string;
+  /** A placeholder the app draws while its words load, with no words of its own: said as a count; set only when true. */
+  loading?: boolean;
 };
 
 /** What names a field whatever it holds: its label, else its placeholder, as a URL field has only that. */
@@ -321,6 +323,8 @@ export function screenElements(
     if (!all && !control && !label && !idOnly && !focused && !i.el.checked) continue;
     const x = Math.round(i.r.x + i.r.w / 2);
     const y = Math.round(i.r.y + i.r.h / 2);
+    const loading =
+      !words && (!!i.el.redacted || descendants(i.index).some((d) => !!d.el.redacted));
     // a page's heading, said as one: what the app's own screens call a heading stays as it was read before
     const heading = web && !!label && (!!i.el.heading || !!opts.port.heading?.(i.el));
     const role = heading ? 'heading' : (i.role ?? (label ? 'text' : i.type));
@@ -353,6 +357,7 @@ export function screenElements(
         ...(focused ? (['focused'] as const) : []),
         ...(web ? (['web'] as const) : []),
       ],
+      ...(loading && { loading }),
     });
     from.push(i.index);
   }

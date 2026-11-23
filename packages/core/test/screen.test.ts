@@ -9,6 +9,7 @@ import {
   fold,
   personNeeded,
   refHash,
+  renderFolded,
   screenElements,
   selectIn,
   withStableRefs,
@@ -504,6 +505,28 @@ describe('wire tree to screen', () => {
     const listed = screenElements(els, ios).map((e) => e.label);
     expect(listed).toContain('Harbours');
     expect(listed.filter((l) => l.includes('Lighthouses'))).toEqual([]);
+  });
+
+  it('says placeholders drawn while their words load as how many, and keeps a symbol a label carries', () => {
+    // a SwiftUI list loading on iOS 27.2: each word a run of one private-use glyph, U+100BB7
+    const run = (n: number) => '\u{100BB7}'.repeat(n);
+    const rows = [0, 1, 2].flatMap((r): Partial<WireNode>[] => [
+      { c: 'android.widget.LinearLayout', b: [0, 300 + r * 200, 1080, 480 + r * 200], f: 19 },
+      { p: 2 + r * 2, t: `${run(7)} ${run(12)}`, b: [40, 320 + r * 200, 900, 380 + r * 200] },
+    ]);
+    const tree = wireTree([
+      { t: 'Popular', b: [0, 100, 1080, 200] },
+      ...rows,
+      // one glyph is a symbol, as an SF Symbol a button's label carries
+      { c: 'android.widget.Button', d: '\u{100184}', b: [900, 100, 1080, 200], f: 19 },
+    ]);
+    const { list } = buildScreen(tree, { port: plainScreen });
+    const text = renderFolded(list);
+    expect(text).toContain('3 placeholders (loading)');
+    expect(text).not.toContain(run(2));
+    expect(text).toContain('Popular');
+    expect(list.map((e) => e.label)).toContain('\u{100184}');
+    expect(list.filter((e) => e.loading)).toHaveLength(3);
   });
 });
 
