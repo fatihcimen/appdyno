@@ -126,8 +126,15 @@ static NSString *const kWidgetKey = @"w";
   MVPaneWatch(self, @"views", watching, nil);
   if (watching) return;
   [self mark:-1];
-  // they are read again as the pane next shows: until then the picture they are cut from, decoded and on the GPU, goes
+  // they are read again as the pane next shows: until then nothing of the last read stays, its views, their planes and
+  // rows, nor the picture they are cut from, decoded and on the GPU
+  _views = @[];
+  _widgets = @[];
+  _file = nil;
+  _placed = nil;
   [_scene showViews:_views picture:nil];
+  _list.rows = @[];
+  [self showDetail];
 }
 
 - (void)again:(id)sender {

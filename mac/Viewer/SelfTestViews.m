@@ -337,5 +337,7 @@ void MVCheckViews(NSString *fixtures) {
                                                                                                  @"on": @NO}] &&
                                                                           marked.lastObject == NSNull.null,
           sent.description);
+  // it reads again as it next shows: nothing of this read stays meanwhile
+  MVCheck(@"views: hidden, it keeps no view, plane or row of its last read", scene.planes == 0 && pane.rows.count == 0 && scene.screen.width == 0, [NSString stringWithFormat:@"%lu planes, %lu rows", (unsigned long)scene.planes, (unsigned long)pane.rows.count]);
   [NSFileManager.defaultManager removeItemAtPath:file error:nil];
 }
