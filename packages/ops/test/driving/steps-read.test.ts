@@ -24,6 +24,25 @@ describe('a batch that fails', () => {
     expect(quiet.data.hint).toMatch(/^read the screen/);
   });
 
+  it('keeps to its own lines where the failing step reads none, whatever the call reads', async () => {
+    const { call } = await connect(new FakeDevice());
+    for (const step of [
+      { tool: 'tap_screen', selector: { text: 'Kaydet' }, read: 'none' },
+      // a tool's call as a step, its read its own
+      { tool: 'answer_alert', answer: 'Allow', read: 'none' },
+    ]) {
+      const quiet = await call('run_steps', { steps: [step] });
+      expect(quiet.error, step.tool).toBe(true);
+      expect(quiet.text, step.tool).not.toMatch(SCREEN);
+    }
+    // a step that says nothing of it reads as the call does
+    const shown = await call('run_steps', {
+      read: 'full',
+      steps: [{ tool: 'tap_screen', selector: { text: 'Kaydet' } }],
+    });
+    expect(shown.text).toMatch(SCREEN);
+  });
+
   it('shows the screen with any other read, and says it is above', async () => {
     for (const read of ['diff', 'full'] as const) {
       const shown = await failing(read);

@@ -348,7 +348,9 @@ export function stepsOp(
         } catch (e) {
           if (!(e instanceof ToolError)) throw e;
           const screen = await s.read().catch(() => undefined);
-          const shown = read === 'none' ? undefined : screen;
+          // as the failing step asked to read, where it said, else as the call did
+          const asked = (p.st ? p.read : p.ownRead && (p.args.read as ReadMode)) || read;
+          const shown = asked === 'none' ? undefined : screen;
           const own = e instanceof AppDied;
           const appDied = own
             ? undefined
@@ -366,7 +368,7 @@ export function stepsOp(
               ...(between ? [between] : []),
               ...(appDied ? [`${diedLine(appDied)}, by step ${i + 1}`] : []),
               // as the call asked to read: what differs from the screen shown last, all of it, or none of it
-              ...(shown ? [left(s, shown, read === 'diff' ? 'diff' : 'full')] : []),
+              ...(shown ? [left(s, shown, asked === 'diff' ? 'diff' : 'full')] : []),
             ].join('\n'),
             own || appDied ? 'APP_NOT_RUNNING' : e.code,
             appDied ? diedHint(appDied) : shown ? hintWithScreen(e.hint, s, shown) : e.hint,
