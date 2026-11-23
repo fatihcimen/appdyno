@@ -60,7 +60,8 @@ function watchedDevice(dir: string, ended = true, serial = 'emulator-5590', held
       Promise.resolve({
         stop: () => {
           device.crashReports = [
-            { at: localStamp(t0 + 40 - AHEAD), reason: 'APP CRASH(EXCEPTION)', file: report },
+            // by the device's own clock, as an exit's report stamps it
+            { at: localStamp(t0 + 40), reason: 'APP CRASH(EXCEPTION)', file: report },
           ];
           const lines = [
             'I Test: APPDYNO_MARK checkout.pay begin',

@@ -31,8 +31,8 @@ export type PassiveRun = {
 export type Watching = { stop(): Promise<PassiveRun> };
 
 /**
- * A crash's time as its report says it, by this Mac's clock: `2026-11-18 03:11:59.170` on Android (its local time, read
- * in this Mac's zone, as its driver reads it) and `2026-11-18 03:11:59.00 +0300` on iOS. One of no such shape has none.
+ * A crash's time as its report says it, by the device's own clock: `2026-11-18 03:11:59.170` on Android (its local time,
+ * read in this Mac's zone, as its driver reads it) and `2026-11-18 03:11:59.00 +0300` on iOS. One of no such shape has none.
  */
 export function crashTime(at: string): number | undefined {
   const m = /^(\d{4}-\d\d-\d\d)[ T](\d\d:\d\d:\d\d(?:\.\d+)?)(?:\s*([+-]\d\d):?(\d\d))?/.exec(at);

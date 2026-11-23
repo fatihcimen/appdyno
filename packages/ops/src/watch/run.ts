@@ -154,9 +154,11 @@ export async function startMeasure(
         watched,
       );
       if (!whole) throw new Error('a run measures as one span');
+      // a report's stamp is the device's own clock, as the spans are: an emulator 193 ms ahead put a crash past the case
+      // it ended
       const crashes: Crash[] = run.crashes.map((c) => {
-        const at = crashTime(c.at);
-        return at === undefined ? c : { ...c, atMs: at + first.offsetMs };
+        const atMs = crashTime(c.at);
+        return atMs === undefined ? c : { ...c, atMs };
       });
       const files: string[] = [];
       const copied = await Promise.all(
