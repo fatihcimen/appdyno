@@ -145,11 +145,13 @@ fi
 
 # the SDK where appdyno looks: ANDROID_HOME, else Android Studio's, on Linux as on a Mac
 sdk=${ANDROID_HOME:-$HOME/$([[ $OSTYPE == darwin* ]] && echo Library/Android/sdk || echo Android/Sdk)}
-# the fixture, and the push fixture push.test.ts sends to
+# the fixture, then the other apps named after the serial: the push fixture push.test.ts sends to, which the Android
+# smoke's job does not build
 install_fixture() {
-  local app
-  for app in fixture push-fixture; do
-    "$sdk/platform-tools/adb" -s $1 install -r -g android/$app/build/outputs/apk/debug/$app-debug.apk || return
+  local serial=$1 app
+  shift
+  for app in fixture $@; do
+    "$sdk/platform-tools/adb" -s $serial install -r -g android/$app/build/outputs/apk/debug/$app-debug.apk || return
   done
 }
 xb() { DEVELOPER_DIR=${DEVELOPER_DIR:-$(xcode-select -p)} xcodebuild build-for-testing -project ios/Appdyno.xcodeproj -scheme Runner -jobs 2 -quiet "$@"; }
@@ -170,7 +172,7 @@ fi
 
 if [[ -n $serial ]]; then
   export APPDYNO_ANDROID_SERIAL=$serial
-  step fixture-install install_fixture $serial
+  step fixture-install install_fixture $serial push-fixture
   step device-functional ran device-functional device-tests/android.test.ts device-tests/smoke.test.ts device-tests/mcp-stdio.test.ts
   step device-perf measured device-perf device-tests/perf.test.ts
   if ((nightly)); then
@@ -200,7 +202,7 @@ if [[ -n $all_on ]]; then
   shift suites
   export $variable=$all_on
   case $variable in
-    APPDYNO_ANDROID_SERIAL) step fixture-install install_fixture $all_on ;;
+    APPDYNO_ANDROID_SERIAL) step fixture-install install_fixture $all_on push-fixture ;;
     APPDYNO_IOS_UDID) step ios-build ios_build ;;
     APPDYNO_IPHONE_UDID)
       step iphone-build iphone_build
