@@ -12,11 +12,17 @@ const ONE_POINT = 4;
 /** The mark at the end of a row of iOS 27's Settings, a button the system has turned off. */
 const ROW_MARK = 'chevron';
 
+/** The count at the end of a label, as a button's "Arrow Loop 12" or "Reply 1.2K". */
+const countIn = (label: string) => /(?:^|\s)(\d[\d.,]*[KMB]?)$/i.exec(label)?.[1];
+
 /**
  * A nameless control inside a named one that takes the same touch, as the icon of a button: the named one is the
  * target, and the icon listed beside it, `button ""` at the same point, is only another line to read. So is a row's
  * mark that takes no touch of its own (`off`), where a touch reaches the row, and a nameless control that takes the very
- * box of a named one, wherever it is in the tree. A field, and what is checked or has the focus, stays.
+ * box of a named one, wherever it is in the tree. A field, and what is checked or has the focus, stays. A button inside a
+ * named one on its very box is that one too, whatever its words, as SwiftUI gives a Button holding a Label: the app names
+ * the outer one ("Repost"), the symbol and the text it draws the inner ("Arrow Loop 12"). Its count is the outer's value.
+ * One with an id of its own stays, for what names it by that.
  */
 export function echoesOf(
   out: ScreenElement[],
@@ -35,6 +41,18 @@ export function echoesOf(
   const echoes = new Set<number>();
   out.forEach((e, n) => {
     const at = must(from[n], 'its element');
+    const filled =
+      e.role === 'button' && e.flags.includes('clickable') && !e.value && !e.id
+        ? ancestors(at)
+            .map((a) => named.get(a))
+            .find((p) => p?.role === 'button' && box(p) === box(e))
+        : undefined;
+    if (filled) {
+      echoes.add(n);
+      const count = countIn(e.whole ?? e.label);
+      if (count && !filled.value) filled.value = count;
+      return;
+    }
     const mark = e.role === 'button' && e.label === ROW_MARK && !e.id && off(at);
     if (
       !mark &&
