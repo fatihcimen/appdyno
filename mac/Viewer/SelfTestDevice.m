@@ -30,6 +30,7 @@ static NSDictionary *listSaid(void) {
                @"value": @"off (allowed 0)",
                @"on": @NO},
              @{@"name": @"proxy", @"value": @"none"},
+             @{@"name": @"locale", @"value": @"en-US"},
              @{@"name": @"call", @"why": @"Only an emulator takes a call from here."},
              @{@"name": @"location"},
            ]};
@@ -103,8 +104,17 @@ void MVCheckDevice(void) {
   MVPump(0.3);
   MVCheck(@"device: its tab shows the pane, which asks for every condition as it shows", window.inspector.chosen == MVPaneDevice && sent.count == 1 && [sent[0][@"name"] isEqual:@"deviceList"], sent.description);
   MVCheck(@"device: nothing can be changed before the device is read", [[pane shown:@"dark_mode"] hasPrefix:@"disabled"] && !MVFindControl(window.nsWindow.contentView, @"deviceBack").enabled, [pane shown:@"dark_mode"]);
+  // the platform is said first, before the device is read: a menu offers its own, a row of another platform's stands
+  // hidden, and a field shows nothing that would read as the device's own
+  [pane show:@{@"op": @"answer", @"name": @"device", @"platform": @"android"}];
+  NSDictionary<NSString *, MVConditionRow *> *rows = [pane valueForKey:@"_rows"];
+  NSTextField *reading = [pane valueForKey:@"_reading"];
+  NSString *before = [@[[pane shown:@"liquid_glass"], [pane shown:@"standby"], [pane shown:@"show_borders"], [pane shown:@"animations"], @([(NSPopUpButton *)rows[@"text_size"].control numberOfItems]), @([(NSPopUpButton *)rows[@"display"].control numberOfItems]), rows[@"locale"].field.placeholderString ?: @""] componentsJoinedByString:@"|"];
+  MVCheck(@"device: told the platform first, it offers its choices and keeps to its own rows while the device is read", [before isEqual:@"absent|absent|absent|disabled: |8|2|"] && !reading.hidden, before);
   [pane show:listSaid()];
   MVPump(0.1);
+  NSString *hint = rows[@"locale"].field.placeholderString;
+  MVCheck(@"device: a language to type is an example in the window's own, once it can be typed", reading.hidden && [hint isEqual:MVWord(@"en-US")] && [MVInTurkish(@"en-US") isEqual:@"tr-TR"], hint);
   MVCheck(@"device: each row stands as the device reads it, a scale and a level as a person reads them", [[pane shown:@"dark_mode"] isEqual:@"off"] && [[pane shown:@"text_size"] isEqual:@"1.3"] && [[pane shown:@"network"] isEqual:@"full"] && [[pane shown:@"battery"] isEqual:@"85"] && [[pane shown:@"proxy"] isEqual:@""], [@[[pane shown:@"dark_mode"], [pane shown:@"text_size"], [pane shown:@"network"], [pane shown:@"battery"]] componentsJoinedByString:@"|"]);
   // a field and a menu at a line's end start where each other does, and a label beside one stands whole
   NSArray<NSString *> *lined = @[@"text_size", @"locale", @"color_filter", @"network", @"proxy", @"battery"];
@@ -278,6 +288,7 @@ void MVCheckDevice(void) {
                @"platform": @"ios",
                @"conditions": @[@{@"name": @"text_size", @"value": @"extra-extra-large"}, @{@"name": @"thermal", @"value": @"ThermalStateFair"}]}];
   MVCheck(@"device: an iPhone's text size stands as read, not as the first size its name ends like", [[pane shown:@"text_size"] isEqual:@"extra-extra-large"] && [[pane shown:@"thermal"] isEqual:@"fair"], [pane shown:@"text_size"]);
+  MVCheck(@"device: and on iOS an Android row not read stands hidden, and an iOS one stands", [[pane shown:@"sensor"] isEqual:@"absent"] && ![[pane shown:@"liquid_glass"] isEqual:@"absent"], [pane shown:@"liquid_glass"]);
   // a Samsung's own scale, none of the menu's, read 1.1 where the menu's read as percents
   [pane show:@{@"op": @"answer",
                @"name": @"device",

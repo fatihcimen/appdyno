@@ -99,6 +99,8 @@ const MVWordRow MVWordTableDevice[] = {
     {"Accessibility Extra Extra Large", "Erişilebilirlik: Daha da Büyük"},
     {"Accessibility Extra Extra Extra Large", "Erişilebilirlik: En Büyük"},
     {"host:port", "host:port"},
+    // a language and region to type, as an example in the window's own
+    {"en-US", "tr-TR"},
     {"Sent from the window", "Pencereden gönderildi"},
     {"Latitude, longitude", "Enlem, boylam"},
     {"Phone number", "Telefon numarası"},

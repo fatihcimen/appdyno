@@ -49,7 +49,7 @@ static void addViews(NSStackView *column, NSArray *parts, BOOL headed) {
   NSPopUpButton *_preset;
   NSButton *_apply, *_save;
   NSTextField *_presetName;
-  BOOL _android;
+  NSString *_platform;
   /// What it adds once first in a window, a pass at a time.
   NSArray<dispatch_block_t> *_later;
   /// The passes its rows took to come, for the self test.
@@ -187,11 +187,9 @@ static void addViews(NSStackView *column, NSArray *parts, BOOL headed) {
 }
 
 - (void)setPlatform:(NSString *)platform {
-  BOOL android = [platform isEqual:@"android"];
-  if (android == _android && [(NSPopUpButton *)_rows[@"text_size"].control numberOfItems]) return;
-  _android = android;
-  for (MVConditionRow *row in _ordered)
-    if (row.kind == MVRowChoice) [row offerChoices:android];
+  if ([platform isEqual:_platform]) return;
+  _platform = platform;
+  for (MVConditionRow *row in _ordered) row.platform = platform;
 }
 
 /// The presets as the parent last said them, each by its name, its line under the pointer.
@@ -238,7 +236,8 @@ static void addViews(NSStackView *column, NSArray *parts, BOOL headed) {
     [changing fill];
   }
   [_certificate show:m];
-  if (m[@"conditions"]) _reading.hidden = YES;
+  // read, or an answer that it could not be
+  if (m[@"conditions"] || m[@"ok"]) _reading.hidden = YES;
   [_answer show:[m[@"ok"] boolValue] && asked ? [self done:asked said:m] : m];
   // every control back to what the device last read, one a person moved while another change was on its way too: its
   // value and whether it can be changed in one step, and a row that stands so already left as it is

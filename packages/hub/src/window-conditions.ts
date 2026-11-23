@@ -137,6 +137,7 @@ export const personal = (why: string) =>
  */
 const NONE_OF_IT: readonly RegExp[] = [
   /^Android has no \w+ switch/,
+  /^iOS has no animations setting/,
   /^\w+ is Android's: iOS has none/,
   /^this tool sets no thermal state on Android/,
   /^a simulator has no (battery|sensors|radios|thermal state|telephony)/,
@@ -237,13 +238,16 @@ export function conditionSends(
   };
 
   return {
-    deviceList: async () =>
+    deviceList: async () => {
+      // what the pane's choices and rows follow, said before the first read opens a session and starts the device agent
+      tell('device', { platform: device.platform });
       tell('device', {
         platform: device.platform,
         conditions: [...(await rows()), ...events(), location()],
         certificate: certificateNow(device.serial),
         presets: presets(),
-      }),
+      });
+    },
 
     /** One condition or event, by the op's own arguments; a condition comes back as the device then reads it. */
     deviceSet: async (m: ViewerControl<'deviceSet'>) => {

@@ -1,8 +1,15 @@
-import { mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { hostCan, must, startOf, type DeviceEvents, type WindowControl } from '@appdyno/core';
+import {
+  hostCan,
+  must,
+  startOf,
+  type DeviceEvents,
+  type SettingName,
+  type WindowControl,
+} from '@appdyno/core';
 import { DeviceError } from '@appdyno/protocol';
 import { conditions, DEFAULT_POLICY, ServerContext } from '@appdyno/ops';
 import { windowSends } from '../src/window-sends.js';
@@ -47,16 +54,39 @@ describe("a window's Device pane", () => {
     const sends = windowSends(new ServerContext(DEFAULT_POLICY, []), device, () => ({
       tell: (m) => void told.push(m),
     }));
+    /** What the pane is told of what it asked: the device read, or what the op answered. */
     const said = async (name: string, m: Record<string, unknown> = {}) => {
       told.length = 0;
       expect(sends.onWindow({ op: 'control', name, ...m } as WindowControl)).toBe(true);
-      await expect.poll(() => told.length).toBeGreaterThan(0);
-      return must(told[0], 'an answer');
+      const answer = () => told.find((t) => 'conditions' in t || 'ok' in t);
+      await expect.poll(answer).toBeDefined();
+      return must(answer(), 'an answer');
     };
     const rowOf = (m: Record<string, unknown>, name: string) =>
       (m.conditions as { name: string }[]).find((r) => r.name === name);
-    return { sends, said, rowOf };
+    return { sends, said, rowOf, told };
   };
+
+  it('tells the platform before the device is read, which a slow read does not hold', async () => {
+    const { device } = deviceWith({});
+    let release: (() => void) | undefined;
+    const get = device.settings.get.bind(device.settings);
+    device.settings.get = (name, app) =>
+      name === 'sensor'
+        ? new Promise((resolve) => (release = () => resolve('light 0')))
+        : get(name, app);
+    const { sends, told, rowOf } = paneOn(device);
+    sends.onWindow({ op: 'control', name: 'deviceList' });
+    // the session open and every other row read, the sensors still being read
+    await expect.poll(() => release).toBeDefined();
+    expect(told).toEqual([{ op: 'answer', name: 'device', platform: 'android' }]);
+    must(release, 'the read')();
+    await expect.poll(() => told.length).toBe(2);
+    expect(rowOf(must(told[1], 'the read'), 'sensor')).toEqual({
+      name: 'sensor',
+      value: 'light 0',
+    });
+  });
 
   it('reads each condition as the device does, and says why where it cannot', async () => {
     const { device } = deviceWith(
@@ -347,9 +377,48 @@ describe("a window's Device pane", () => {
         'Only iOS has this.',
       );
       expect(noneOfIt("doze is Android's: iOS has none to set")).toBe(true);
+      expect(noneOfIt('iOS has no animations setting: use reduce_motion')).toBe(true);
       expect(noneOfIt('a simulator has no telephony: it cannot take a call')).toBe(true);
       expect(noneOfIt('a phone has no calls: only an emulator console has')).toBe(false);
       expect(noneOfIt('this device has no TalkBack installed')).toBe(false);
+    },
+  );
+
+  // before the device is read, the Mac app's Device pane hides a row it names as one platform's
+  it.runIf(hostCan('hub'))(
+    "names as one platform's only a row each device of the other has none of",
+    async () => {
+      const source = readFileSync(
+        join(import.meta.dirname, '../../../mac/Viewer/DeviceRow.m'),
+        'utf8',
+      );
+      const only = [
+        ...source.matchAll(
+          /^\s*\{"(\w+)", "[^"]*", MVRow\w+, (?:NULL|"[^"]*"), "(ios|android)"\},$/gm,
+        ),
+      ].map((m) => ({ name: m[1] as SettingName, ios: m[2] === 'ios' }));
+      const android = [
+        new AndroidDevice('emulator-5999', new Adb()),
+        new AndroidDevice('R5PHONE0SERIAL', new Adb()),
+      ];
+      const ios = [
+        new IosSimulatorDevice('00000000-0000-4000-8000-000000000001'),
+        new IosPhoneDevice('00008110-0011223344556677'),
+      ];
+      const kept = await Promise.all(
+        only.flatMap(({ name, ios: of }) =>
+          (of ? android : ios).map(async (d) => {
+            const why = await d.settings.get(name).then(
+              () => 'read',
+              (e: unknown) => (e instanceof Error ? e.message : String(e)),
+            );
+            return noneOfIt(why) ? [] : [`${name} on ${d.serial}: ${why}`];
+          }),
+        ),
+      );
+      for (const d of [...android, ...ios]) d.close();
+      expect(only.length).toBeGreaterThan(10);
+      expect(kept.flat()).toEqual([]);
     },
   );
 });

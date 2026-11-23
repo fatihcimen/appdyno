@@ -8,41 +8,42 @@
 /// is left of the pane's 288 points and the line's two gaps, and takes a second line where it needs one.
 static const double kControlWide = 164, kLabelWide = 288 - kControlWide - 12, kMark = 6;
 
-/// Each row by the op's name for it, under the heading it opens where it opens one.
+/// Each row by the op's name for it, under the heading it opens where it opens one, and the one platform it is of where
+/// only one has it: until the device is read, a row of another platform's stands hidden.
 static const struct {
   const char *name, *title;
   MVRowKind kind;
-  const char *heading;
+  const char *heading, *only;
 } kRows[] = {
-    {"dark_mode", "Dark Mode", MVRowSwitch, "General"},
-    {"text_size", "Text Size", MVRowChoice, NULL},
-    {"display", "Display Size", MVRowChoice, NULL},
-    {"locale", "Language and Region", MVRowField, NULL},
-    {"status_bar", "Clean Status Bar", MVRowSwitch, NULL},
-    {"liquid_glass", "Liquid Glass Opacity", MVRowField, NULL},
-    {"standby", "StandBy", MVRowSwitch, NULL},
-    {"reduce_motion", "Reduce Motion", MVRowSwitch, "Accessibility"},
-    {"increase_contrast", "Increase Contrast", MVRowSwitch, NULL},
-    {"show_borders", "Show Borders", MVRowSwitch, NULL},
-    {"reduce_transparency", "Reduce Transparency", MVRowSwitch, NULL},
-    {"animations", "Animations", MVRowSwitch, NULL},
-    {"voiceover", "Screen Reader", MVRowSwitch, NULL},
-    {"color_filter", "Color Filter", MVRowChoice, NULL},
-    {"network", "Network Speed", MVRowChoice, "Network"},
-    {"wifi", "Wi-Fi", MVRowSwitch, NULL},
-    {"mobile_data", "Mobile Data", MVRowSwitch, NULL},
-    {"airplane", "Airplane Mode", MVRowSwitch, NULL},
-    {"proxy", "Proxy", MVRowField, NULL},
-    {"battery", "Battery", MVRowField, "Hardware"},
-    {"sensor", "Sensors", MVRowField, NULL},
-    {"doze", "Doze", MVRowSwitch, NULL},
-    {"battery_saver", "Battery Saver", MVRowSwitch, NULL},
-    {"thermal", "Thermal State", MVRowChoice, NULL},
-    {"fold", "Fold", MVRowChoice, NULL},
-    {"location", "Location", MVRowLocation, NULL},
-    {"biometric", "Face ID or Fingerprint", MVRowBiometric, "Events"},
-    {"call", "Incoming Call", MVRowCall, NULL},
-    {"sms", "Text Message", MVRowSms, NULL},
+    {"dark_mode", "Dark Mode", MVRowSwitch, "General", NULL},
+    {"text_size", "Text Size", MVRowChoice, NULL, NULL},
+    {"display", "Display Size", MVRowChoice, NULL, "android"},
+    {"locale", "Language and Region", MVRowField, NULL, NULL},
+    {"status_bar", "Clean Status Bar", MVRowSwitch, NULL, NULL},
+    {"liquid_glass", "Liquid Glass Opacity", MVRowField, NULL, "ios"},
+    {"standby", "StandBy", MVRowSwitch, NULL, "ios"},
+    {"reduce_motion", "Reduce Motion", MVRowSwitch, "Accessibility", NULL},
+    {"increase_contrast", "Increase Contrast", MVRowSwitch, NULL, NULL},
+    {"show_borders", "Show Borders", MVRowSwitch, NULL, "ios"},
+    {"reduce_transparency", "Reduce Transparency", MVRowSwitch, NULL, "ios"},
+    {"animations", "Animations", MVRowSwitch, NULL, "android"},
+    {"voiceover", "Screen Reader", MVRowSwitch, NULL, NULL},
+    {"color_filter", "Color Filter", MVRowChoice, NULL, NULL},
+    {"network", "Network Speed", MVRowChoice, "Network", NULL},
+    {"wifi", "Wi-Fi", MVRowSwitch, NULL, "android"},
+    {"mobile_data", "Mobile Data", MVRowSwitch, NULL, "android"},
+    {"airplane", "Airplane Mode", MVRowSwitch, NULL, "android"},
+    {"proxy", "Proxy", MVRowField, NULL, NULL},
+    {"battery", "Battery", MVRowField, "Hardware", "android"},
+    {"sensor", "Sensors", MVRowField, NULL, "android"},
+    {"doze", "Doze", MVRowSwitch, NULL, "android"},
+    {"battery_saver", "Battery Saver", MVRowSwitch, NULL, "android"},
+    {"thermal", "Thermal State", MVRowChoice, NULL, "ios"},
+    {"fold", "Fold", MVRowChoice, NULL, NULL},
+    {"location", "Location", MVRowLocation, NULL, NULL},
+    {"biometric", "Face ID or Fingerprint", MVRowBiometric, "Events", NULL},
+    {"call", "Incoming Call", MVRowCall, NULL, NULL},
+    {"sms", "Text Message", MVRowSms, NULL, NULL},
 };
 enum { kRowCount = sizeof kRows / sizeof kRows[0] };
 
@@ -142,7 +143,9 @@ static NSTextField *plated(NSTextField *field, double wide, NSMutableArray<NSVie
 /// with the pane held its first show past 50 ms. What is said of it before then waits in the row, and stands as it is made.
 @implementation MVConditionRow {
   __weak id<MVConditionTarget> _target;
-  BOOL _android, _offered, _enabled;
+  BOOL _enabled;
+  /// The one platform it is of, where only one has it; what its field shows greyed where it can be typed in.
+  NSString *_only, *_hint;
   /// What its controls were last filled from, and what they showed then.
   NSDictionary *_filledSaid;
   NSString *_filledWarning, *_filledShows;
@@ -163,6 +166,7 @@ static NSTextField *plated(NSTextField *field, double wide, NSMutableArray<NSVie
     _title = MVWord(@(kRows[i].title));
     _kind = kRows[i].kind;
     _heading = kRows[i].heading ? @(kRows[i].heading) : nil;
+    _only = kRows[i].only ? @(kRows[i].only) : nil;
     _target = target;
   }
   return self;
@@ -221,7 +225,7 @@ static NSTextField *plated(NSTextField *field, double wide, NSMutableArray<NSVie
   }
   [parts addObject:_note];
   _view = MVPlaceColumn(parts, 4);
-  if (_offered) [self offerChoices:_android];
+  if (_platform) self.platform = _platform;
   [self fill];
   [self enable:_enabled];
   if (_pending) self.pending = YES;
@@ -245,8 +249,9 @@ static NSTextField *plated(NSTextField *field, double wide, NSMutableArray<NSVie
     _control.action = @selector(chosen:);
     [_control.widthAnchor constraintEqualToConstant:kControlWide].active = YES;
   } else if (_kind == MVRowField) {
-    NSString *hint = @{@"locale": @"tr-TR", @"proxy": @"host:port", @"battery": @"0–100, unplugged", @"sensor": @"light 250", @"liquid_glass": @"0–1"}[_name];
-    _field = plated(MVSendField(named, hint, _title, target, @selector(typed:)), kControlWide, views, controls);
+    // an example in the window's language: a language and region as Android and set_device write one
+    _hint = @{@"locale": @"en-US", @"proxy": @"host:port", @"battery": @"0–100, unplugged", @"sensor": @"light 250", @"liquid_glass": @"0–1"}[_name];
+    _field = plated(MVSendField(named, _hint, _title, target, @selector(typed:)), kControlWide, views, controls);
   } else if (_kind == MVRowLocation) {
     _field = plated(MVSendField(named, @"41.0082, 28.9784", @"Latitude, longitude", target, @selector(typed:)), 0, views, controls);
     button(@"Route…", @"route");
@@ -276,10 +281,12 @@ static NSTextField *plated(NSTextField *field, double wide, NSMutableArray<NSVie
   return views;
 }
 
-- (void)offerChoices:(BOOL)android {
-  _android = android;
-  _offered = YES;
-  [self offer:choicesOf(_name, android)];
+- (void)setPlatform:(NSString *)platform {
+  _platform = [platform copy];
+  if (_kind == MVRowChoice) [self offer:choicesOf(_name, [platform isEqual:@"android"])];
+  // whether it stands at all is the platform's until the device is read
+  _filled = NO;
+  [self fill];
 }
 
 - (void)offer:(NSArray<NSArray<NSString *> *> *)options {
@@ -326,13 +333,15 @@ static NSTextField *plated(NSTextField *field, double wide, NSMutableArray<NSVie
   NSString *why = [_said[@"why"] isKindOfClass:NSString.class] ? _said[@"why"] : @"";
   NSString *value = [_said[@"value"] isKindOfClass:NSString.class] ? _said[@"value"] : nil;
   _can = !why.length && (_kind >= MVRowLocation || value);
-  // a condition the device has none of, its platform's or its kind's, has no row
-  _view.hidden = [_said[@"absent"] boolValue];
+  // a condition the device has none of, its platform's or its kind's, has no row: before the read, by its platform
+  _view.hidden = _said ? [_said[@"absent"] boolValue] : _only && _platform && ![_only isEqual:_platform];
   // why it cannot be changed, else that the device did not take a change of it
   _note.stringValue = why.length ? MVSentence(MVCapitalized(why)) : _warning ?
                                                                              : @"";
   _note.textColor = why.length ? MVQuietColor() : MVOrange();
   _note.hidden = !_note.stringValue.length;
+  // what to type shows where something can be typed: before the read it would read as the device's own
+  if (_kind == MVRowField) _field.placeholderString = _can ? MVWord(_hint) : nil;
   _label.textColor = _can ? MVInkColor() : MVQuietColor();
   _mark.hidden = !self.changed;
   if (!value) return;

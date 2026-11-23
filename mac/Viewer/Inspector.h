@@ -135,7 +135,8 @@ typedef NS_ENUM(NSInteger, MVRowKind) { MVRowSwitch,
 @property(nonatomic, copy, nullable) NSDictionary *said;
 /// It can be changed, and was changed here, as the parent last said.
 @property(nonatomic, readonly) BOOL can, changed;
-- (void)offerChoices:(BOOL)android;
+/// The device's platform: a choice offers its own, and a row of another platform's stands hidden until the device is read.
+@property(nonatomic, copy, nullable) NSString *platform;
 - (void)fill;
 - (void)enable:(BOOL)on;
 /// As the parent last said it, and whether it can be changed, in one step.
