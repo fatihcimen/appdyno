@@ -8,10 +8,14 @@ import { selectIn, type Selector } from './screen/select.js';
 export const MAX_VIEW_LINES = 300;
 const MAX_WORDS = 80;
 
-/** A class as a line shows it: a generic's arguments, which run to hundreds of characters in SwiftUI's, left out. */
+/**
+ * A class as a line shows it: a generic's arguments, which run to hundreds of characters in SwiftUI's, left out, and a
+ * type private to its file by its own name, where Swift adds the file's 32-digit hash, `(Button in _A98CD29F…)`.
+ */
 const shortClass = (cls: string) => {
   const at = cls.indexOf('<');
-  return onLine(at > 0 ? `${cls.slice(0, at)}<…>` : cls);
+  const name = (at > 0 ? cls.slice(0, at) : cls).replace(/\((\S+) in _[0-9A-F]{32}\)/g, '$1');
+  return onLine(at > 0 ? `${name}<…>` : name);
 };
 
 const drawn = (v: NativeView) =>

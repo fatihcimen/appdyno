@@ -71,6 +71,30 @@ describe('the native views as lines', () => {
     ]);
   });
 
+  it('names a type private to its file by its own name, without the hash Swift adds', () => {
+    // as UIKit's back button is named on iOS 27.2, and a SwiftUI Label of an app's own module
+    const views = [
+      view(
+        'UIKit.ButtonBarButtonVisualProvider.(Button in _A98CD29F4F6ECA17AFECE41BBB264E59)',
+        undefined,
+        {
+          label: 'Back',
+        },
+      ),
+      view('SwiftUI.ModifiedContent<(Label in _0F1E2D3C4B5A69788796A5B4C3D2E1F0), Style>', 0),
+    ];
+    // an extension's module is no file's hash, and stays
+    const lens =
+      '(extension in UIKit):__C._UILiquidLensView.(ClearGlassView in _0123456789ABCDEF0123456789ABCDEF)';
+    expect(viewLine(view(lens), plain)).toBe(
+      '(extension in UIKit):__C._UILiquidLensView.ClearGlassView 0,0 390x844',
+    );
+    expect(viewLines({ views, truncated: false }, plain)).toEqual([
+      'UIKit.ButtonBarButtonVisualProvider.Button "Back" 0,0 390x844',
+      ' SwiftUI.ModifiedContent<…> 0,0 390x844',
+    ]);
+  });
+
   it('cleans the words first, then cuts what runs long', () => {
     const views = [view('UILabel', undefined, { text: `token=abc ${'a'.repeat(100)}` })];
     const [line] = viewLines({ views, truncated: false }, (s) => s.replace('abc', '***'));
