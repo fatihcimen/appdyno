@@ -18,6 +18,7 @@ import { loadavg, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { byMinute, quietAndBusy } from './mirror-bench-minutes.mjs';
+import { panelHz, phoneFpsNeeded } from './mirror-bench-phone.mjs';
 import { frames, inputs, nowMs, readProbe, stalls } from './mirror-bench-probe.mjs';
 import {
   MirrorSession,
@@ -292,12 +293,8 @@ const guestFrames = async () =>
     /Total frames rendered: (\d+)/.exec(await adbShell(`dumpsys gfxinfo ${FIXTURE}`))?.[1] ?? 0,
   );
 
-/** The rate a phone's display runs at now: a target of 60 frames says nothing of a 90 or 120 Hz panel. */
-const displayHz = async () => {
-  const rate = /renderFrameRate ([\d.]+)/.exec(await adbShell('dumpsys display'))?.[1];
-  if (!rate) throw new Error("the display's rate is not in dumpsys display on this device");
-  return Number(rate);
-};
+/** The fastest a phone's own panel runs. */
+const displayHz = async () => panelHz(await adbShell('dumpsys display'));
 
 const result = {
   serial,
@@ -484,7 +481,9 @@ await settled();
 const touchesTo = nowMs();
 const moved = [];
 const movingFrom = nowMs();
-const guestBefore = kind === 'emulator' ? await guestFrames() : 0;
+// an Android guest's own frames, an emulator's or a phone's app's: what its picture has to carry
+const drawn = kind === 'emulator' || kind === 'phone';
+const guestBefore = drawn ? await guestFrames() : 0;
 const busyFile = join(tmpdir(), `appdyno-bench-busy-${process.pid}.png`);
 const busy = values.busy
   ? setInterval(() => session.tell({ op: 'snapshot', file: busyFile }), 150)
@@ -504,29 +503,23 @@ while (Date.now() - start < SECONDS * 1000) {
   moved.push(...seconds.slice(from));
 }
 clearInterval(busy);
-const guest =
-  kind === 'emulator'
-    ? ((await guestFrames()) - guestBefore) / ((Date.now() - start) / 1000)
-    : undefined;
+const guest = drawn
+  ? ((await guestFrames()) - guestBefore) / ((Date.now() - start) / 1000)
+  : undefined;
 // a screen that coasts slows its own rate as it stops: only seconds of real motion say anything of this path
 const fullSeconds = moved.slice(1).filter((n) => Number(n.arrived) >= 30);
 const fps = median(fullSeconds.map((n) => Number(n.arrived)));
 const best = Math.max(...fullSeconds.map((n) => Number(n.arrived)));
 const hz = kind === 'phone' ? await displayHz() : 60;
-// what a phone's picture must hold is 60 frames, or all its display has: `auto` trades what is past that for a touch
 const fpsNeeded =
-  kind === 'emulator'
-    ? (guest ?? 0) * 0.9
-    : kind === 'phone'
-      ? Math.min(59, Math.floor((hz * 59) / 60))
-      : 58;
+  kind === 'emulator' ? (guest ?? 0) * 0.9 : kind === 'phone' ? phoneFpsNeeded(hz, guest ?? 0) : 58;
 const fpsTarget =
   kind === 'emulator'
     ? guest
       ? `>= ${fpsNeeded.toFixed(1)} (90 % of the guest's ${guest.toFixed(1)})`
       : ''
     : kind === 'phone'
-      ? `>= ${fpsNeeded} at its ${Math.round(hz)} Hz display`
+      ? `>= ${fpsNeeded.toFixed(1)} at its ${Math.round(hz)} Hz display, its app drawing ${(guest ?? 0).toFixed(1)}`
       : '>= 58';
 note(
   'frames/s while moving, median',
