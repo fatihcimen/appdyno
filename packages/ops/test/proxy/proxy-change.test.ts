@@ -4,6 +4,7 @@ import { controlLines, howOf } from '../../src/network-answer.js';
 import { ruleLine, rulesOf } from '../../src/network-rules.js';
 import { RuleBook } from '../../src/proxy/rules.js';
 import type { RunningProxy } from '../../src/proxy/server.js';
+import { NOT_TRUSTED } from '../../src/proxy/tunnel.js';
 import { readFileSync } from 'node:fs';
 import {
   folder,
@@ -115,6 +116,11 @@ describe("appdyno's proxy, by a rule that changes what it takes", () => {
       /\(0 taken; its host is read host only, as the app takes no certificate/,
     );
     expect(byHost).toMatch(/\(0 taken\)$/);
+    // and from the first refused handshake, before a connection has passed
+    const refused = { method: 'CONNECT', url: 'https://secure.test', error: NOT_TRUSTED };
+    expect(controlLines({ rules: lines } as never, [refused])[0]).toMatch(
+      /; its host is read host only/,
+    );
   });
 
   it('changes an HTTPS answer for a client that trusts the capture’s CA, and passes one over 4 MB or a WebSocket as it came', async () => {

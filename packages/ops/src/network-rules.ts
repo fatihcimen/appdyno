@@ -4,6 +4,7 @@ import type { NetworkEntry, NetworkRule, NetworkThrottle } from '@appdyno/core';
 import { FlowError, mockRule, parseFlow, stepLine, type FlowStep } from '@appdyno/flows';
 import { byPerson, type Policy } from './policy.js';
 import { RuleBook } from './proxy/rules.js';
+import { NOT_TRUSTED } from './proxy/tunnel.js';
 import { ToolError } from './tool.js';
 import { readInside } from './writes.js';
 
@@ -125,12 +126,15 @@ export function checkRules(policy: Policy, lines: string[]) {
 }
 
 /**
- * The ids of the rules that name a host whose connections appdyno's proxy passed unread, and ask more of a request
- * than its host: they take none of its requests, as only the host of a connection there is seen.
+ * The ids of the rules that name a host whose connections appdyno's proxy passes unread, from the handshake the app
+ * refused on, and ask more of a request than its host: they take none of its requests, as only the host of a
+ * connection there is seen.
  */
 export function unreadRules(lines: string[], entries: NetworkEntry[]) {
   const passed = entries.flatMap((e) =>
-    e.how === 'passed' && e.url && URL.canParse(e.url) ? [new URL(e.url)] : [],
+    (e.how === 'passed' || e.error === NOT_TRUSTED) && e.url && URL.canParse(e.url)
+      ? [new URL(e.url)]
+      : [],
   );
   if (passed.length === 0) return new Set<string>();
   const book = new RuleBook(
