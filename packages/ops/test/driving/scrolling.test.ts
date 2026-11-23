@@ -360,9 +360,14 @@ describe('swipe exact', () => {
     expect(r.text).toMatch(/^scrolled up 300 of 1000 in \d strokes?: the list ended/);
   });
 
-  it('wants a distance', async () => {
+  it('wants a distance, in tap units', async () => {
     const { call } = await connect(new Dragged());
     expect((await call('swipe_screen', { direction: 'up', exact: true })).error).toBe(true);
+    // a share of the screen is no distance: the refusal names the unit
+    const share = await call('swipe_screen', { direction: 'up', distance: 0.6, exact: true });
+    expect(share.text).toMatch(
+      /^INVALID_ARGUMENT: distance: tap units, as x and y are: 10 to 5000/,
+    );
   });
 });
 

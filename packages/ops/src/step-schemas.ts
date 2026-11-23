@@ -124,7 +124,12 @@ export const SwipeStep = z
     action: z.literal('swipe'),
     direction: Direction,
     ...Target,
-    distance: z.number().min(10).max(5_000).optional(),
+    // a share of the screen reads as a few tap units, and is refused so
+    distance: z
+      .number()
+      .min(10, 'tap units, as x and y are: 10 to 5000')
+      .max(5_000, 'tap units, as x and y are: 10 to 5000')
+      .optional(),
     durationMs: z.number().int().min(50).max(5_000).optional(),
     exact: z.boolean().optional(),
   })
