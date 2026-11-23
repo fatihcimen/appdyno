@@ -108,6 +108,33 @@ const gateJson = (r: Parameters<typeof text>[0]) =>
   };
 
 describe('the gate', () => {
+  it('compares what was measured last where no scenario is named, and says what else is kept', async () => {
+    const dir = fresh();
+    const project = fresh();
+    const ops = context({ ms: 500 }, dir, project);
+    for (let i = 0; i < 3; i++) await ops.launch.handler({ mode: 'cold', repeats: 5 });
+    await ops.gate.handler({ action: 'baseline', format: 'text', last: 3 });
+    // an idle snapshot with no baseline, then the launch measured again
+    await ops.snapshot.handler({});
+    await ops.launch.handler({ mode: 'cold', repeats: 5 });
+    const after = await ops.gate.handler({ action: 'compare', format: 'text', last: 1 });
+    expect(text(after).split('\n')[0]).toBe('PASS');
+    expect(after.data.reports).toEqual([expect.objectContaining({ scenario: 'launch-cold' })]);
+    expect(text(after)).toMatch(
+      /\nthe scenario measured last; others kept, which scenario names: idle$/,
+    );
+    // a gate's own formats judge every scenario kept, as does one where nothing was measured, as a command line's
+    const json = await ops.gate.handler({ action: 'compare', format: 'json', last: 1 });
+    expect(
+      gateJson(json)
+        .reports.map((r) => r.scenario)
+        .sort(),
+    ).toEqual(['idle', 'launch-cold']);
+    const gate = context({ ms: 500 }, dir, project).gate;
+    const every = await gate.handler({ action: 'compare', format: 'text', last: 1 });
+    expect(text(every).split('\n')[0]).toMatch(/^INCONCLUSIVE: .* idle: no baseline/);
+  });
+
   it('measures, keeps a baseline, stays quiet on no change and fails on a regression', async () => {
     const dir = fresh();
     const project = fresh();

@@ -39,7 +39,7 @@ import type { FlowRunner } from '../flow/runner.js';
 import { defined } from '../flow/shared.js';
 import { CompareOut } from './schemas.js';
 import { DESTRUCTIVE, definePart, reply, ToolError } from '../tool.js';
-import { pruneNow, rewriteDashboard } from './keep-run.js';
+import { measuredLast, pruneNow, rewriteDashboard } from './keep-run.js';
 import { Scenario } from './shared.js';
 import { gateLooks } from './why.js';
 
@@ -183,6 +183,36 @@ async function pruneReply(
     },
   );
 }
+
+/**
+ * The keys a comparison judges: in text, named by no scenario (`free`), one after a measure here is of what it measured,
+ * and a last line names the rest of that app's kept; else, as a gate's JSON and JUnit, every key asked for.
+ */
+function measuredKeys(
+  ctx: ServerContext,
+  all: RunKey[],
+  action: string,
+  free: boolean,
+  format: string,
+) {
+  const latest = measuredLast.get(ctx);
+  const asked =
+    (action === 'compare' || action === 'why') && free && format === 'text' && latest
+      ? all.filter((k) => k.app === latest.app && k.scenario === latest.scenario)
+      : [];
+  const keys = asked.length > 0 ? asked : all;
+  const rest = [
+    ...new Set(
+      all.filter((k) => !keys.includes(k) && k.app === latest?.app).map((k) => k.scenario),
+    ),
+  ];
+  const besides =
+    rest.length > 0
+      ? [`the scenario measured last; others kept, which scenario names: ${rest.join(', ')}`]
+      : [];
+  return { keys, besides };
+}
+
 /** A budget kept where no run is yet, which the next one is held to. */
 const heldToNothing = (set: { line: string; file: string }) =>
   reply(`${set.line}\nno run is kept yet to hold to it: it holds from the next one`, {
@@ -289,11 +319,12 @@ export function perfCompareOp(ctx: ServerContext, runner: FlowRunner) {
         return reply(`dashboard: ${file}`, { failed: false, exitCode: 0, reports: [], file });
       }
       const set = await keepBudget(project, action, { kind, max, min, app, scenario, deviceClass });
-      const keys = await runKeys(dir, {
+      const all = await runKeys(dir, {
         ...(app && { app }),
         ...(scenario && { scenario }),
         ...(deviceClass && { deviceClass }),
       });
+      const { keys, besides } = measuredKeys(ctx, all, action, !scenario && !deviceClass, format);
       if (keys.length === 0 && set) return heldToNothing(set);
       if (keys.length === 0) {
         const others = deviceClass
@@ -368,7 +399,7 @@ export function perfCompareOp(ctx: ServerContext, runner: FlowRunner) {
             ? JSON.stringify({ ...said, answers }, null, 2)
             : format === 'junit'
               ? toJUnit(reports)
-              : [outcomeLine(reports), ...answers.map(answerText)].join('\n\n');
+              : [outcomeLine(reports), ...answers.map(answerText), ...besides].join('\n\n');
         return reply(words, { ...said, exitCode: code, reports, answers });
       }
       const out =
@@ -377,7 +408,7 @@ export function perfCompareOp(ctx: ServerContext, runner: FlowRunner) {
           : format === 'junit'
             ? toJUnit(reports)
             : toText(reports);
-      if (!set) return reply(out, { ...said, exitCode: code, reports });
+      if (!set) return reply([out, ...besides].join('\n'), { ...said, exitCode: code, reports });
       const held = kinds.has(set.kind)
         ? []
         : [`no run kept here has ${set.kind}: they have ${[...kinds].join(', ')}`];

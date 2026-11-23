@@ -20,7 +20,14 @@ import { scrollArea, strokeCentre } from '../scroll.js';
 import { ToolError } from '../tool.js';
 import { readInside } from '../writes.js';
 import { xcodeFolder } from '../builds-found.js';
-import { keepRefusal, keepRun, type KeptRun, pruneWhenDue, rewriteDashboard } from './keep-run.js';
+import {
+  keepRefusal,
+  keepRun,
+  type KeptRun,
+  measuredLast,
+  pruneWhenDue,
+  rewriteDashboard,
+} from './keep-run.js';
 import { runnerOnly } from '../runner-only.js';
 
 /** What each mark of a less sure number means, as an answer says it. */
@@ -196,7 +203,11 @@ export function perfTools(ctx: ServerContext) {
     await pruneWhenDue(ctx);
     return saved;
   };
-  const keep = (s: Session, run: KeptRun) => keepRun(ctx, s, run);
+  const keep = async (s: Session, run: KeptRun) => {
+    const noise = await keepRun(ctx, s, run);
+    measuredLast.set(ctx, { app: run.app, scenario: run.scenario });
+    return noise;
+  };
   const noisy = (noise: string[]) =>
     noise.length ? [`noise: ${noise.map((n) => NOISE_WORDS[n] ?? n).join('; ')}`] : [];
   /**

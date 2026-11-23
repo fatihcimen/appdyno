@@ -246,6 +246,12 @@ export type KeptRun = {
 export const WRAPPED_SOURCE = 'measure';
 
 /**
+ * The app and scenario `measure_performance` kept last in each context, which a comparison naming no scenario is of:
+ * a run any other way keeps, as a flow's journey, forgets it, as a gate then judges them all.
+ */
+export const measuredLast = new WeakMap<ServerContext, { app: string; scenario: string }>();
+
+/**
  * A run's records, with the context each number is judged by; read after the measured window, so it does not
  * disturb it. Whatever measures next (a flow's journey, step by step) keeps its numbers here and compare_performance
  * reads them like any other: name the scenario and the metrics.
@@ -278,6 +284,7 @@ export async function keepRun(
     metrics,
   );
   await saveRun(ctx.measurementsDir, records);
+  measuredLast.delete(ctx);
   await rewriteDashboard(ctx);
   await pruneWhenDue(ctx);
   return [...new Set(records.flatMap((r) => r.noise))];
