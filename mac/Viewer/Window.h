@@ -124,6 +124,8 @@ BOOL MVShortcutMayAct(NSEvent *_Nullable current, MVOffscreenWindow *window);
 /// A window as the window server composites it, to a PNG; NO if it cannot.
 BOOL MVWriteWindow(NSWindow *window, NSString *file);
 BOOL MVWriteWindowPart(NSWindow *window, NSRect part, NSString *file);
+/// The same, the main thread held only to take it: written on a queue of its own, which tells `done` whether it was.
+void MVWriteWindowLater(NSWindow *window, NSRect part, NSString *file, void (^done)(BOOL ok));
 /// Every word and symbol a window shows, with where it stands from its top left: how its contrast is read off a picture.
 NSArray<NSDictionary *> *MVWindowParts(NSWindow *window);
 
@@ -424,7 +426,8 @@ NSString *MVSystemName(NSDictionary *row);
 - (void)showStatus:(NSDictionary *)message;
 /// Presses a device's button as a person does.
 - (void)poke:(NSDictionary *)message;
-- (BOOL)snapshot:(NSString *)file;
+/// The window to a PNG, as MVWriteWindowLater writes one.
+- (void)snapshot:(NSString *)file then:(void (^)(BOOL ok))then;
 - (NSArray<NSDictionary *> *)parts;
 @end
 

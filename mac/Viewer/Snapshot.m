@@ -33,25 +33,45 @@ BOOL MVShortcutMayAct(NSEvent *_Nullable current, MVOffscreenWindow *window) {
   return current.type != NSEventTypeKeyDown || window.personHere;
 }
 
-/// `part` is in the window's own points, from its bottom left; empty for all of it.
-BOOL MVWriteWindowPart(NSWindow *window, NSRect part, NSString *file) {
+/// The window as the window server composites it now. `part` is in the window's own points, from its bottom left; empty
+/// for all of it.
+CF_RETURNS_RETAINED static CGImageRef _Nullable captured(NSWindow *window, NSRect part) {
   // shortcut: the SDK hides this for ScreenCaptureKit, which asks a person for Screen Recording; a process's own
   // window needs no permission here. Move when macOS drops the symbol: a nil here refuses, and no window is harmed.
   MVCapture capture = (MVCapture)dlsym(RTLD_DEFAULT, "CGWindowListCreateImage");
-  if (!capture) return NO;
+  if (!capture) return NULL;
   CGImageRef image = capture(CGRectNull, kCGWindowListOptionIncludingWindow, (CGWindowID)window.windowNumber, kCGWindowImageBoundsIgnoreFraming);
+  if (!image || NSIsEmptyRect(part)) return image;
+  double scale = CGImageGetWidth(image) / window.frame.size.width;
+  CGRect flipped = CGRectMake(part.origin.x * scale, (window.frame.size.height - NSMaxY(part)) * scale, part.size.width * scale, part.size.height * scale);
+  CGImageRef cut = CGImageCreateWithImageInRect(image, flipped);
+  CGImageRelease(image);
+  return cut;
+}
+
+/// A picture to a PNG, from any thread; the picture is let go.
+static BOOL written(CGImageRef _Nullable CF_CONSUMED image, NSString *file) {
   if (!image) return NO;
-  if (!NSIsEmptyRect(part)) {
-    double scale = CGImageGetWidth(image) / window.frame.size.width;
-    CGRect flipped = CGRectMake(part.origin.x * scale, (window.frame.size.height - NSMaxY(part)) * scale, part.size.width * scale, part.size.height * scale);
-    CGImageRef cut = CGImageCreateWithImageInRect(image, flipped);
-    CGImageRelease(image);
-    image = cut;
-    if (!image) return NO;
-  }
   NSBitmapImageRep *rep = [[NSBitmapImageRep alloc] initWithCGImage:image];
   CGImageRelease(image);
   return [[rep representationUsingType:NSBitmapImageFileTypePNG properties:@{}] writeToFile:file atomically:YES];
+}
+
+BOOL MVWriteWindowPart(NSWindow *window, NSRect part, NSString *file) {
+  return written(captured(window, part), file);
+}
+
+void MVWriteWindowLater(NSWindow *window, NSRect part, NSString *file, void (^done)(BOOL ok)) {
+  static dispatch_queue_t queue;
+  static dispatch_once_t once;
+  dispatch_once(&once, ^{
+    queue = dispatch_queue_create("appdyno.snapshot", dispatch_queue_attr_make_with_qos_class(DISPATCH_QUEUE_SERIAL, QOS_CLASS_USER_INITIATED, 0));
+  });
+  // only the taking is the main thread's: a whole window's PNG held it 100 ms and more
+  CGImageRef image = captured(window, part);
+  dispatch_async(queue, ^{
+    done(written(image, file));
+  });
 }
 
 void MVCopyImage(NSString *file) {

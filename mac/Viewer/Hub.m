@@ -398,8 +398,8 @@ static NSString *stateWords(NSDictionary *device) {
   if (_held) MVEmit(@{@"op": @"control", @"name": @"reconnect", @"stage": _held});
 }
 
-- (BOOL)snapshot:(NSString *)file {
-  return MVWriteWindow(_window.attachedSheet ?: _window, file);
+- (void)snapshot:(NSString *)file then:(void (^)(BOOL ok))then {
+  MVWriteWindowLater(_window.attachedSheet ?: _window, NSZeroRect, file, then);
 }
 
 - (void)windowDidResize:(NSNotification *)notification {

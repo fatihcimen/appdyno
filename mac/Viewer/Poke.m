@@ -99,8 +99,9 @@ NSDictionary *MVClickControl(NSWindow *window, NSButton *_Nullable button, NSStr
   });
 }
 
-- (BOOL)snapshot:(NSString *)file {
-  return MVWriteWindow(self.nsWindow, file);
+- (void)snapshot:(NSString *)file screen:(BOOL)screen then:(void (^)(BOOL ok))then {
+  NSView *view = self.screenView;
+  MVWriteWindowLater(self.nsWindow, screen ? [view convertRect:view.bounds toView:nil] : NSZeroRect, file, then);
 }
 
 /// The pointer over the picture: a window kept behind has no pointer to track.
@@ -108,10 +109,6 @@ NSDictionary *MVClickControl(NSWindow *window, NSButton *_Nullable button, NSStr
   NSView *view = self.screenView;
   NSPoint at = [view convertPoint:NSMakePoint(x * view.bounds.size.width, (1 - y) * view.bounds.size.height) toView:nil];
   [view mouseMoved:[NSEvent mouseEventWithType:NSEventTypeMouseMoved location:at modifierFlags:0 timestamp:NSProcessInfo.processInfo.systemUptime windowNumber:self.nsWindow.windowNumber context:nil eventNumber:0 clickCount:0 pressure:0]];
-}
-
-- (BOOL)snapshotScreen:(NSString *)file {
-  return MVWriteWindowPart(self.nsWindow, [self.screenView convertRect:self.screenView.bounds toView:nil], file);
 }
 
 - (void)pokeButton:(NSString *)name {

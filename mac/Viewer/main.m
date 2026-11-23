@@ -196,7 +196,14 @@ NSDictionary<NSString *, Class> *MVSourceClasses(void) {
   if ([op isEqual:@"poke"]) return [_hub poke:m];
   if ([op isEqual:@"snapshot"]) {
     NSString *file = m[@"file"] ?: @"";
-    return MVEmit(@{@"op": @"snapped", @"file": file, @"ok": @([_hub snapshot:file]), @"parts": [_hub parts]});
+    NSArray<NSDictionary *> *parts = [_hub parts];
+    return [_hub snapshot:file
+                     then:^(BOOL ok) {
+                       MVEmit(@{@"op": @"snapped",
+                                @"file": file,
+                                @"ok": @(ok),
+                                @"parts": parts});
+                     }];
   }
   if ([op isEqual:@"quit"]) {
     MVEmit(@{@"op": @"closed"});

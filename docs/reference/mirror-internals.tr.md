@@ -222,7 +222,7 @@ Pencerenin bu Mac'te bir kareyle yaptığını görüntüleyicinin bir test buil
 
 Arkada tutulan ya da hiç penceresi olmayan bir görüntüleyici kendine ait bir panoya, `dev.appdyno.behind`'a kopyalar, çünkü bu Mac'in panosu bir kişinindir. `packages/core/test/viewer-behind.test.ts`, bir kopyalamanın öncesinde ve sonrasında Mac'in kendi sayacını okur; görüntüleyicinin öz testi de yaptığı her şeyin çevresinde.
 
-`packages/appdyno/scripts/mirror-shots.mjs <simulator> <folder>`, hiçbir şeyi öne getirmeden bir pencerenin her durumunu açık ve koyu olarak yazar. `--behind` gerçek bir pencereyi her ekranın dışında tutar; pencere sunucusu onu orada da, cam ve görüntü dahil, birleştirir ve `{"op":"snapshot","file":...}` onu dışarı yazar; hiçbir izin sorulmaz, çünkü bir süreç kendi penceresini okuyabilir. İmleç üzerinde durma, animasyon, sayfalar ve menü çubuğu bu yolla görülemez: bunları elle denemek gerekir.
+`packages/appdyno/scripts/mirror-shots.mjs <simulator> <folder>`, hiçbir şeyi öne getirmeden bir pencerenin her durumunu açık ve koyu olarak yazar. `--behind` gerçek bir pencereyi her ekranın dışında tutar; pencere sunucusu onu orada da, cam ve görüntü dahil, birleştirir ve `{"op":"snapshot","file":...}` onu dışarı yazar: resim pencerenin ana iş parçacığında, pencere o an nasılsa öyle alınır ve PNG'si onun dışında yazılır; böylece self test'in penceresi o iş parçacığını 88 ms yerine 13 ms tuttu; `snapped` dosya yerindeyken bunu söyler. Hiçbir izin sorulmaz, çünkü bir süreç kendi penceresini okuyabilir. İmleç üzerinde durma, animasyon, sayfalar ve menü çubuğu bu yolla görülemez: bunları elle denemek gerekir.
 
 ## Pencerenin iletişim protokolü
 

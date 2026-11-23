@@ -207,8 +207,11 @@ static NSMutableDictionary<NSString *, NSDictionary *> *gStills;
   if ([op isEqual:@"poke"]) return [self poke:m];
   if ([op isEqual:@"snapshot"]) {
     NSString *file = m[@"file"] ?: @"";
-    BOOL ok = [m[@"screen"] boolValue] ? [_window snapshotScreen:file] : [_window snapshot:file];
-    return [self say:@{@"op": @"snapped", @"file": file, @"ok": @(ok)}];
+    void (^said)(BOOL) = ^(BOOL ok) {
+      [self say:@{@"op": @"snapped", @"file": file, @"ok": @(ok)}];
+    };
+    if (!_window) return said(NO);
+    return [_window snapshot:file screen:[m[@"screen"] boolValue] then:said];
   }
   if ([op isEqual:@"mark"]) return [_stats mark:[m[@"bigger"] boolValue]];
   if ([op isEqual:@"watch"]) return [self watch:m];

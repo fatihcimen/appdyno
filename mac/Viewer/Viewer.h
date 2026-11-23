@@ -271,10 +271,8 @@ void MVLayoutTurned(CALayer *layer, CGSize parent, int turns);
 - (void)pokeButton:(NSString *)name;
 /// The pointer over this fraction of the picture.
 - (void)pokeHoverX:(double)x y:(double)y;
-/// The window as it looks now, to a PNG.
-- (BOOL)snapshot:(NSString *)file;
-/// The device's screen alone, as this window shows it.
-- (BOOL)snapshotScreen:(NSString *)file;
+/// The window as it looks now, or the device's screen alone as it shows it, to a PNG, as MVWriteWindowLater writes one.
+- (void)snapshot:(NSString *)file screen:(BOOL)screen then:(void (^)(BOOL ok))then;
 @end
 
 /// The app's own question, for a client that cannot ask: Allow Once or Deny, as a sheet. A message with no id ends it.
