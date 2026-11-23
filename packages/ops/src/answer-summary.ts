@@ -36,14 +36,16 @@ export const changedBeside = (
   return differs(diffScreens(beside(a), beside(b)));
 };
 
-/** What is known to keep a screen busy: the agent's own reasons, the wait its settle took, a spinner on the screen. */
+/**
+ * What is known to keep a screen busy: the agent's own reasons, the wait its settle took, a spinner on the screen. Not
+ * the wait for the app's animations an iOS touch makes, which ended before the touch.
+ */
 export function busyReasons(r: ActResult | undefined, screen: Screen): string[] {
   const spinner = screen.list.find((e) => /progress|spinner|activity.?indicator/i.test(e.role));
   return [
     ...(r?.settle?.quietMs && r.settle.quietMs > SETTLE_DEFAULT.quietMs
       ? [`the device is loaded (quiet window stretched to ${r.settle.quietMs} ms)`]
       : []),
-    ...(r?.animationWaitMs ? [`the app's animations ran ${Math.round(r.animationWaitMs)} ms`] : []),
     ...(spinner
       ? [`a progress indicator is showing${spinner.label ? ` (${onLine(spinner.label)})` : ''}`]
       : []),

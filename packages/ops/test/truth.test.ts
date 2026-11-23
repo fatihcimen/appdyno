@@ -280,9 +280,9 @@ describe('changed', () => {
       { settle: { settled: false, ms: 3000, reads: 9, quietMs: 800 }, animationWaitMs: 240 },
       screen,
     );
+    // the wait for animations was before the touch: nothing of the screen after it
     expect(reasons).toEqual([
       'the device is loaded (quiet window stretched to 800 ms)',
-      "the app's animations ran 240 ms",
       'a progress indicator is showing (Loading)',
     ]);
     expect(busyReasons(undefined, { ...screen, list: [] })).toEqual([]);
