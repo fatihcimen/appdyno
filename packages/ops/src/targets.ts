@@ -21,6 +21,7 @@ import {
 import type { Point } from '@appdyno/protocol';
 import { overApp } from './between.js';
 import { UNREAD } from './checks.js';
+import { ALERT_OPEN, alertInFront } from './noticed.js';
 import type { Session } from './session.js';
 import { NAME_AN_ELEMENT, showSelector } from './step-schemas.js';
 import { STALE_HINT, ToolError } from './tool.js';
@@ -115,8 +116,11 @@ export function missed(
 ): { over: string; said: string; hint?: string } {
   const { appId } = s;
   const front = screen.foreground;
+  // the system's own prompt over the app, as a permission's, is answered first: the app has not left
   if (appId && front && front !== appId && !s.leftApp)
-    return { over: '', said: `; ${appId} is not in front (${front})`, hint: GONE_HINT };
+    return alertInFront(s, screen)
+      ? { over: '', said: `; a system alert is in front of ${appId}`, hint: ALERT_OPEN }
+      : { over: '', said: `; ${appId} is not in front (${front})`, hint: GONE_HINT };
   return { over: overApp(s, screen, clean), said: offer(screen.list, want) };
 }
 

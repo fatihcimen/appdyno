@@ -86,6 +86,17 @@ describe('system alerts', () => {
     expect(act(d)).toEqual([]);
   });
 
+  it("sends a touch refused under a permission prompt, the system's own app in front, to answer_alert", async () => {
+    const d = new WithDialog();
+    d.add = dialog('com.google.android.permissioncontroller', 1);
+    const { call } = await connect(d);
+    const r = await call('tap_screen', { selector: { text: 'Somewhere' } });
+    expect(r.data.code).toBe('NOT_FOUND');
+    expect(r.text).toMatch(/; a system alert is in front of dev\.app \(no touch was sent\)\n/);
+    expect(r.data.hint).toBe('a system alert is open: answer it with answer_alert');
+    expect(act(d)).toEqual([]);
+  });
+
   it("says with the app's native views that a system alert is in front of them", async () => {
     const d = Object.assign(new WithDialog(), {
       views: () => Promise.resolve({ views: [], truncated: false }),
