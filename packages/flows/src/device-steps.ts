@@ -126,6 +126,8 @@ export function checkDeviceStep(st: FlowStep, line: number) {
   const a = st.args;
   if (['assert', 'clipboard', 'audit', 'notification'].includes(st.action)) checkOwnStep(st, line);
   if (st.action === 'mock') checkMock(st, line);
+  if (st.action === 'wait' && !(whole(a.ms) && Number(a.ms) >= 1 && Number(a.ms) <= MAX_WAIT_MS))
+    throw new FlowError(`wait: ms is 1 to ${MAX_WAIT_MS}`, line);
   if (
     st.action === 'network' &&
     (a.name !== 'strict' || !['on', 'off', undefined].includes(a.value as string | undefined))

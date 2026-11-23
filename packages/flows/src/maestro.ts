@@ -150,6 +150,8 @@ function commands(st: FlowStep): Yaml[] {
     case 'open_link':
       if (a.settings) unsupported('Maestro YAML opens no page of Settings');
       return [{ openLink: plain(a.url as string) }];
+    case 'wait':
+      return unsupported('Maestro YAML has no wait without a condition');
     case 'set_location':
       return [{ setLocation: { latitude: String(a.lat), longitude: String(a.lon) } }];
     case 'hide_keyboard':

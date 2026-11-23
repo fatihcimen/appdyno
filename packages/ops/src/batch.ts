@@ -1,4 +1,4 @@
-import { cutAt, reportProgress, throwIfCancelled, type ActOptions } from '@appdyno/core';
+import { cutAt, pause, reportProgress, throwIfCancelled, type ActOptions } from '@appdyno/core';
 import { z } from 'zod';
 import { SETTLE, type Answers, type ReadMode } from './answers.js';
 import {
@@ -13,13 +13,15 @@ import {
   pidInAnswer,
 } from './app-death.js';
 import type { ServerContext } from './context.js';
+import { stepOf } from './flow/aim.js';
+import { activeRecording, addSteps } from './flow/shared.js';
 import { shownByWaits } from './between.js';
 import { selectorOf } from './checks.js';
 import { renamedHint } from './renamed.js';
 import { whenBack } from './settings.js';
-import { ActionOut } from './schemas.js';
+import { ActionOut, DoneOut } from './schemas.js';
 import type { Done } from './step-call.js';
-import { LOOKS_ONLY, Read, showSelector, Step } from './step-schemas.js';
+import { LOOKS_ONLY, MAX_WAIT_MS, Read, showSelector, Step } from './step-schemas.js';
 import { hintWithScreen, type Steps } from './steps.js';
 import { NO_DEVICE, NOT_A_STEP } from './tool-kinds.js';
 import {
@@ -29,6 +31,7 @@ import {
   CHANGE_HINT,
   defineOp,
   inSelector,
+  READ,
   refusedAction,
   reply,
   ToolError,
@@ -86,15 +89,36 @@ const readsScreen = (st: Step | undefined) =>
 /** Where a client's call keeps its arguments, which a step gives beside its tool. */
 const NESTED = ['args', 'arguments', 'params', 'parameters', 'input'];
 
+/**
+ * A step that only lets time pass, as a video plays before the next step reads it: no tool, so the catalog lists nothing
+ * for it, and a recording keeps it as a flow's `wait`.
+ */
+const waitStep = (ctx: ServerContext) =>
+  defineOp({
+    name: 'wait',
+    title: 'Wait',
+    description: 'Waits ms, with no condition.',
+    input: z.object({ ms: z.number().int().min(1).max(MAX_WAIT_MS) }).strict(),
+    output: DoneOut,
+    annotations: READ,
+    run: async ({ ms }) => {
+      await pause(ms);
+      const r = activeRecording(ctx, ctx.selected);
+      if (r) addSteps(r, stepOf('wait', {}, { ms }));
+      return reply(`waited ${ms} ms`, { done: `waited ${ms} ms` });
+    },
+  });
+
 /** One step of a call, checked whole before anything acts. */
 function planned(
   tools: () => Record<string, Op>,
   x: { tool: string } & Record<string, unknown>,
   i: number,
+  wait: Op,
 ): Planned {
   const { tool, ...args } = x;
   const { read: _, ...shown } = x;
-  const op = tools()[tool];
+  const op = tool === wait.name ? wait : tools()[tool];
   const fail = (why: string, hint?: string) =>
     new ToolError(`step ${i + 1}: ${why}`, 'INVALID_ARGUMENT', hint);
   // said, or a client looks for what the steps before it did
@@ -194,17 +218,18 @@ export function stepsOp(
   { step }: Steps,
   tools: () => Record<string, Op>,
 ) {
+  const wait = waitStep(ctx);
   return defineOp({
     name: 'run_steps',
     title: 'Run steps',
-    description: `Run known actions as one call: at most ${MAX_STEPS}, each { tool: a tool's name, ...its arguments }, as { tool: tap_screen, selector: { text: OK } }; any tool but run_steps and run_flow. Stops at the first failure, saying which and why. Returns every answer, images too; a step reads the screen only with read on it, or last. As a test: run_flow.`,
+    description: `Run actions as one call: at most ${MAX_STEPS}, each { tool: a tool's name, ...its arguments }, as { tool: tap_screen, selector: { text: OK } } or { tool: wait, ms }; any tool but itself and run_flow. Stops at the first failure, saying why. Returns each answer, images too; a step reads the screen only with its read, or last. As a test: run_flow.`,
     input: StepsIn,
     output: ActionOut,
     // as far as the tools it runs reach
     annotations: beyond(ACT),
     run: async ({ steps: raw, read }) => {
       const { holdings } = ctx;
-      const plan = raw.map((x, i) => planned(tools, x, i));
+      const plan = raw.map((x, i) => planned(tools, x, i, wait));
       let s = await ctx.session();
       const on = await devicesOf(ctx, plan, s.device.serial);
       const done: string[] = [];

@@ -39,6 +39,22 @@ describe('a recording saved', () => {
     expect(text).toContain('`fresh clear`');
   });
 
+  it("keeps a run_steps wait as the flow's own wait, so that a replay waits there too", async () => {
+    const call = callerOf(context());
+    await call('run_flow', { action: 'record' });
+    await call('run_steps', {
+      steps: [
+        { tool: 'tap_screen', selector: { text: 'Form' } },
+        { tool: 'wait', ms: 300 },
+      ],
+    });
+    const r = await call('run_flow', {
+      action: 'stop',
+      file: join(dir, 'state', 'exports', 'a.flow'),
+    });
+    expect(r.text).toMatch(/\ntap role=button text="Form"\nwait 300\n/);
+  });
+
   it('says nothing of it where it ends on the screen it began on', async () => {
     expect(await saved('Ana sayfa')).not.toContain('look at the end');
   });

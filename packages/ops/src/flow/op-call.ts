@@ -256,6 +256,9 @@ export function opCall(st: FlowStep, at: StepPlace): [string, Record<string, unk
           ...defined({ types: (a.types as string | undefined)?.split(',') }),
         },
       ];
+    case 'wait':
+      // the run's own: see `checkHere`
+      throw new ToolError(`wait ${String(a.ms)} is the run's own, by no tool`, 'INVALID_ARGUMENT');
     case 'prepare':
       throw new ToolError(
         `prepare ${String(a.name)} is the run's own to carry out, by no tool`,

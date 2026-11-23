@@ -52,6 +52,13 @@ describe('the steps a replay judges', () => {
     expect(device.calls.filter((c) => c.name === 'launch')).toEqual([]);
   });
 
+  it('waits a wait step out, with no tool and nothing sent to the device', async () => {
+    const out = run(context(), 'wait 1500');
+    await vi.advanceTimersByTimeAsync(1_500);
+    expect((await out).text).toContain('passed: 1 step');
+    expect(device.calls.filter((c) => ['act', 'key', 'launch'].includes(c.name))).toEqual([]);
+  });
+
   it('counts the elements a selector names, and fails saying how many there are', async () => {
     device.screen = 'login';
     const count = (words: string) => run(context(), `assert role=button text="Add" ${words}`);

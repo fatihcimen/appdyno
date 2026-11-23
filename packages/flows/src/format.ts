@@ -87,7 +87,7 @@ export type Flow = {
 
 export type Action = keyof typeof SPECS;
 
-const NUMERIC_WORDS = new Set(['lat', 'lon']);
+const NUMERIC_WORDS = new Set(['lat', 'lon', 'ms']);
 const SELECTOR_KEYS = ['id', 'role', 'text'] as const;
 const FLAGS: readonly string[] = ['ambiguous', 'coordinates', 'running', 'review'] satisfies Flag[];
 const NAME = /^[A-Z_][A-Z0-9_]*$/;

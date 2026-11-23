@@ -39,6 +39,7 @@ tap id=add_button index=1 !ambiguous
 | `type "text" [target] [replace] [submit]`                                                                                          | `type_text`                                                                      |
 | `press_key back [count=]`, `swipe up [target] [distance=] [durationMs=] [exact]`, `scroll_to <selector> [direction=] [maxSwipes=]` | `press_key`, `swipe_screen`, `scroll_to` için `until` ile                        |
 | `wait_for <selector> [gone] [timeoutMs=]`                                                                                          | `timeoutMs` ile `check_element`                                                  |
+| `wait 5000`                                                                                                                        | çalıştırmanın kendisi: o kadar ms, 1 ile 15000 arası, hiçbir koşul olmadan       |
 | `assert <selector> [check=] [equals=] [min=] [max=] [expect=false] [timeoutMs=]`                                                   | `check_element`; `check=count` çalıştırmanın kendi okumasıdır                    |
 | `open_link "url"` ya da `open_link settings=`, `set_location 41.0 29.0`, `alert allow`, `hide_keyboard`                            | `open_link`, `set_device`, `answer_alert`, `press_key`                           |
 | `screenshot home`, `visual home [tolerance=] [mask=]...`                                                                           | `file` ile `take_screenshot`, `check_screen`                                     |

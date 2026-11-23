@@ -302,6 +302,26 @@ describe('steps across screens', () => {
     expect(read.text).toContain('step 1');
   });
 
+  it('waits as a step of its own, with no condition, sending nothing, and reads the screen after it as the last', async () => {
+    const d = new FakeDevice();
+    const { call } = await connect(d);
+    const r = await call('run_steps', {
+      steps: [
+        { tool: 'tap_screen', selector: { text: 'Form' } },
+        { tool: 'wait', ms: 300 },
+      ],
+    });
+    expect(r.error).toBe(false);
+    expect(r.text).toMatch(/\n2\. waited 300 ms\n/);
+    expect(r.text).toContain('Gönder');
+    expect(d.calls.filter((c) => c.name === 'act')).toHaveLength(1);
+    for (const wrong of [{ ms: 0 }, { ms: 20_000 }, { ms: 300, device: 'x' }, {}]) {
+      const no = await call('run_steps', { steps: [{ tool: 'wait', ...wrong }] });
+      expect(no.error).toBe(true);
+      expect(no.text).toContain('step 1');
+    }
+  });
+
   it('says which step failed, with what the others answered', async () => {
     const { call } = await connect(new FakeDevice());
     const r = await call('run_steps', {

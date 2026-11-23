@@ -11,12 +11,13 @@ const CLIPBOARD_GAP_MS = 250;
 
 /**
  * The checks a run makes itself, by a read of the device and no tool: how many elements a selector names, and what the
- * clipboard holds. No tool's answer is their verdict, so no tool's schema grows by them.
+ * clipboard holds; and a wait, which reads nothing. No tool's answer is their verdict, so no tool's schema grows by them.
  */
 export const checkedHere = (st: FlowStep) =>
   (st.action === 'assert' && st.args.check === 'count') ||
   (st.action === 'clipboard' && st.args.text === undefined) ||
-  st.action === 'notification';
+  st.action === 'notification' ||
+  st.action === 'wait';
 
 /**
  * A `notification` step: the app shows one whose title or text has `contains=`, waited for as an `assert` is, else it
@@ -66,6 +67,7 @@ export async function checkHere(
   line: (e: ScreenElement, among?: ScreenElement[]) => string,
 ) {
   const a = st.args;
+  if (st.action === 'wait') return pause(a.ms as number);
   const ms = (a.timeoutMs as number | undefined) ?? REPLAY_WAIT_MS;
   if (st.action === 'assert') {
     const sel = st.selector ?? {};
