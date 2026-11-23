@@ -15,7 +15,7 @@ import { cleanHeaders, harOf } from './network-har.js';
 import { compactList } from './network-list.js';
 import { messageLines, streamPart, streams, windowMessages } from './network-messages.js';
 import { heldData, heldLines } from './network-hold.js';
-import { ruleHits } from './network-rules.js';
+import { ruleHits, unreadRules } from './network-rules.js';
 import { redact, redactLog } from './policy.js';
 import type { Session } from './session.js';
 import { writeInside } from './writes.js';
@@ -106,16 +106,22 @@ export function windowCounts(ended: NetworkEntry[]) {
   };
 }
 
+/** Why a rule on a host the proxy passes unread takes nothing there. */
+const UNREAD_HOST =
+  'its host is read host only, as the app takes no certificate of the capture: only a rule by the host alone takes it';
+
 /**
  * The capture's rules, each by its id, with what each took, and its throttle, as the last lines of an answer; none
  * where it has neither.
  */
 export function controlLines(c: Capture | undefined, entries: NetworkEntry[]) {
   const hits = ruleHits(c?.rules ?? [], entries);
+  // a rule that asks more than a host whose connections pass unread can take none of them, as the Network pane greys it
+  const unread = unreadRules(c?.rules ?? [], entries);
   return [
     ...hits.map(
       (h) =>
-        `rule ${h.id}${h.off ? ' (off)' : ''}: ${h.rule} (${h.hits} taken${h.set === undefined ? '' : `, ${h.set} set`}${h.unset ? `; not set: ${h.unset.join('; ')}` : ''})`,
+        `rule ${h.id}${h.off ? ' (off)' : ''}: ${h.rule} (${h.hits} taken${h.set === undefined ? '' : `, ${h.set} set`}${h.unset ? `; not set: ${h.unset.join('; ')}` : ''}${unread.has(h.id) ? `; ${UNREAD_HOST}` : ''})`,
     ),
     ...(c?.throttle ? [`throttle: ${c.throttle}`] : []),
     ...(c?.strict ? ['strict: on'] : []),

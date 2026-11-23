@@ -107,6 +107,14 @@ describe("appdyno's proxy, by a rule that changes what it takes", () => {
     const url = new URL('https://secure.test/');
     expect(book.takeHost(url)).toBeUndefined();
     expect(book.unread(url)).toEqual([rule?.id]);
+    // its line says so, where the capture saw that host host only: a rule by the host alone says nothing more
+    const passed = { method: 'CONNECT', url: 'https://secure.test', how: 'passed' as const };
+    const lines = ['secure.test/v1/* fail=offline', 'secure.test fail=offline'];
+    const [byPath, byHost] = controlLines({ rules: lines } as never, [passed]);
+    expect(byPath).toMatch(
+      /\(0 taken; its host is read host only, as the app takes no certificate/,
+    );
+    expect(byHost).toMatch(/\(0 taken\)$/);
   });
 
   it('changes an HTTPS answer for a client that trusts the capture’s CA, and passes one over 4 MB or a WebSocket as it came', async () => {
