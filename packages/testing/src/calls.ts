@@ -100,12 +100,12 @@ export async function keptBy(
   tool: OpName,
   args: Record<string, unknown>,
   measures: Record<string, unknown>,
+  device = new FakeDevice(),
 ): Promise<{
   lines: string[];
   data: Record<string, unknown>;
   kept: { kind: string; value: number; source: string }[];
 }> {
-  const device = new FakeDevice();
   device.virtual = false;
   Object.defineProperty(device, 'measure', {
     value: { ...device.measure, ...measures },

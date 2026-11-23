@@ -202,6 +202,8 @@ They go oldest first, and never what a baseline took its numbers from, what one 
 
 On Android, `measure_performance frames` records what each frame's main thread did and answers for the frames that missed their deadline (`android_frame_stats`, `overrun` over 0): how long a frame it spent waiting for a monitor (`android_monitor_contention`), in binder calls (`android_binder_txns`), waiting for the collector (`GC: Wait For Completion`), and from `thread_state` at work, waiting for a CPU, blocked in the kernel or asleep with nothing named holding it. A wait is also a sleep, so it is taken out of the sleep. One is named only at 10 ms a frame or more and 40 % of the time or more; otherwise the frames are unexplained, which is said, not guessed at. The window is the frame's `doFrame`, so a stall before it began, or on the render thread, reads as unexplained.
 
+With no `app`, `measure_performance frames` measures the app the session selected. Where another app is in front, as one `launch_app` with another `app` brought there, its answer says first that the app measured is not in front, and which is: `measure_performance` with `app` measures that one.
+
 How this was checked, and on which devices: [the evidence](perf-evidence.md#why-a-slow-frame-was-slow).
 
 ## Why a hang was a hang, and which function moved

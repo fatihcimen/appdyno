@@ -255,6 +255,14 @@ function timelineSaid(
   };
 }
 
+/** Where the app measured, the session's, is not the one in front: said, as its numbers are of an app not shown. */
+async function awayNote(s: Session, pkg: string) {
+  const front = (await s.current().catch(() => undefined))?.foreground;
+  return front && front !== pkg
+    ? `${pkg} is the app measured, and it is not in front: ${front} is; measure_performance with app measures that one`
+    : undefined;
+}
+
 export function perfTraceOp(ctx: ServerContext) {
   const { measure, measuredApp, virtualNote, save, keep, noisy, withProbe, scroller } =
     perfTools(ctx);
@@ -281,6 +289,7 @@ export function perfTraceOp(ctx: ServerContext) {
     run: async ({ app, seconds, scroll, what, dsym, probe, scenario }) => {
       const s = await ctx.session();
       const pkg = measuredApp(s, app);
+      const away = app ? undefined : await awayNote(s, pkg);
       const name = scenario ?? (what === 'frames' ? 'trace' : what);
       /** A reading saved, its numbers kept, and said: `lines` above the noise, `after` (given the raw file) below it. */
       const answer = async (m: Measured<unknown>, o: Said) => {
@@ -296,6 +305,7 @@ export function perfTraceOp(ctx: ServerContext) {
         return reply(
           [
             `measurement ${saved.id}${virtualNote(s)}`,
+            ...(away ? [away] : []),
             ...o.lines,
             ...noisy(noise),
             ...o.after(saved.txt),

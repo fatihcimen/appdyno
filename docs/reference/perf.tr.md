@@ -202,6 +202,8 @@ En eskiden başlayarak giderler; bir baseline'ın sayılarını aldığı, bir s
 
 Android'de `measure_performance frames`, her karenin ana thread'inin ne yaptığını kaydeder ve süre sınırını kaçıran kareler (`android_frame_stats`, 0'ın üstünde `overrun`) için yanıt verir: kare başına ne kadarını bir monitörü bekleyerek (`android_monitor_contention`), binder çağrılarında (`android_binder_txns`), toplayıcıyı bekleyerek (`GC: Wait For Completion`) ve `thread_state`'e göre çalışarak, bir CPU bekleyerek, kernel'de engellenmiş olarak ya da tutan hiçbir şey adlandırılmadan uykuda geçirdiğini. Bir bekleme aynı zamanda bir uykudur, bu yüzden uykudan çıkarılır. Biri yalnızca kare başına 10 ms ya da fazlası ve zamanın %40'ı ya da fazlası olduğunda adlandırılır; aksi halde kareler açıklanmamıştır ve bu söylenir, tahmin edilmez. Pencere karenin `doFrame`'idir, bu yüzden o başlamadan önceki ya da render thread'indeki bir duraklama açıklanmamış okunur.
 
+`app` olmadan `measure_performance frames`, oturumun seçtiği uygulamayı ölçer. Önde başka bir uygulama varsa, başka bir `app` ile `launch_app`'in öne getirdiği gibi, yanıtı önce ölçülen uygulamanın önde olmadığını ve hangisinin önde olduğunu söyler: `app` ile `measure_performance` onu ölçer.
+
 Bunun nasıl ve hangi cihazlarda sınandığı: [kanıtlar](perf-evidence.tr.md#yavaş-bir-kare-neden-yavaştı).
 
 ## Bir donma neden donmaydı ve hangi fonksiyon değişti

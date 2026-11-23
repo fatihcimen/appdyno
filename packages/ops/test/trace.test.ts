@@ -1,6 +1,7 @@
 import { must } from '@appdyno/core';
 import { describe, expect, it, vi } from 'vitest';
 import { keptBy } from '@appdyno/testing/calls.js';
+import { FakeDevice } from '@appdyno/testing/fake-device.js';
 
 // whether this Mac is loaded right now is no part of these answers
 vi.mock('node:os', async (original) => ({
@@ -10,8 +11,11 @@ vi.mock('node:os', async (original) => ({
 
 const at = '2026-11-03T00:00:00.000Z';
 
-const traced = (args: Record<string, unknown>, measures: Record<string, unknown>) =>
-  keptBy('measure_performance', { ...args, metric: 'frames' }, measures);
+const traced = (
+  args: Record<string, unknown>,
+  measures: Record<string, unknown>,
+  device?: FakeDevice,
+) => keptBy('measure_performance', { ...args, metric: 'frames' }, measures, device);
 
 const common = {
   id: expect.any(String) as unknown,
@@ -22,6 +26,43 @@ const common = {
 const head = expect.stringMatching(/^measurement pm-\w+$/) as unknown;
 
 describe('measure_performance frames', () => {
+  it('says the app measured is not in front where another app is and none was named', async () => {
+    const trace = {
+      frameTrace: () =>
+        Promise.resolve({
+          value: {
+            kind: 'timeline',
+            frames: 0,
+            janky: 0,
+            jankyPercent: 0,
+            appDeadlineMissed: 0,
+            appJankPercent: 0,
+            bufferStuffing: 0,
+            surfaceFlinger: 0,
+            p50Ms: 0,
+            p95Ms: 0,
+            worstMs: 0,
+            frozen: 0,
+          },
+          raw: 'csv',
+          at,
+          source: 'a timeline tool',
+        }),
+    };
+    class Away extends FakeDevice {
+      override current() {
+        const t = super.current();
+        return { ...t, windows: t.windows.map((w) => ({ ...w, pkg: 'com.example.maps' })) };
+      }
+    }
+    const said =
+      'dev.app is the app measured, and it is not in front: com.example.maps is; measure_performance with app measures that one';
+    expect((await traced({}, trace, new Away())).lines).toContain(said);
+    // named, or in front, it says nothing of it
+    expect((await traced({ app: 'dev.app' }, trace, new Away())).lines).not.toContain(said);
+    expect((await traced({}, trace)).lines.join('\n')).not.toContain('not in front');
+  });
+
   describe('a hold of the main thread', () => {
     const timeline = (over: Record<string, number>) => ({
       frameTrace: () =>
