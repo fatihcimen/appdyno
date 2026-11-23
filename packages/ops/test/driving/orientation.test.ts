@@ -218,6 +218,33 @@ describe('a turn of the screen', () => {
     expect((await call('use_device', { device: d.serial })).text).toContain(', screen 2400x1080');
   });
 
+  it('scales a tablet turned since its hello by the screen its read shows, where the device says nothing of it now', async () => {
+    /** As an iPad's runner says hello portrait, 820x1180, and its app is read and pictured in landscape. */
+    class Pad extends FakeDevice {
+      override hello = {
+        ...new FakeDevice().hello,
+        screen: { w: 820, h: 1180, density: 2, rotation: 0 },
+      };
+      override current() {
+        const t = super.current();
+        for (const n of [...t.windows, ...t.nodes]) n.b = [n.b[0], n.b[1], 1180, 820];
+        return t;
+      }
+      override screenshot() {
+        return Promise.resolve({
+          meta: { w: 1007, h: 700, format: 'jpeg' as const, bytes: 24 },
+          data: pngOf(1007, 700),
+        });
+      }
+    }
+    const { call } = await connect(new Pad());
+    const shot = await call('take_screenshot');
+    expect(shot.text).toMatch(
+      /^image 1007x700 px; its pixel x,y is tapped at x × 1\.172, y × 1\.172/,
+    );
+    expect(shot.data.scale).toBe(1.172);
+  });
+
   it(
     'gives no scale for a picture that stands otherwise than the screen, nor a turn nothing read',
     fakeTimed(async () => {
