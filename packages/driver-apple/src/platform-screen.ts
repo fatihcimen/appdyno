@@ -8,9 +8,11 @@ import {
   type AlertWords,
   type PlatformScreen,
   type UiElement,
+  type ActOptions,
   must,
+  noteInAnswer,
 } from '@appdyno/core';
-import { NODE_FLAGS, type Point, type Tree } from '@appdyno/protocol';
+import { NODE_FLAGS, type ActResult, type Point, type Tree } from '@appdyno/protocol';
 import { KEY_LAYOUT, keyboardStanding, popoverCloser } from './keyboard-turn.js';
 import type { Prompt } from './simtree.js';
 
@@ -49,6 +51,56 @@ export function promptButton(t: Tree, name: string): Point | undefined {
     .filter((n) => n.c === 'Button')
     .map((n) => ({ label: label(n), x: (n.b[0] + n.b[2]) / 2, y: (n.b[1] + n.b[3]) / 2 }));
   return openButton({ words, buttons }, name);
+}
+
+/**
+ * The back button of the navigation bar in front, the last in the read, as a sheet's comes after the screen under it: by
+ * the name UIKit gives it, `BackButton`, never by its words, which are the screen before's title in the app's language,
+ * nor by its place, where a Cancel may stand. With its words and the bar's title.
+ */
+export function backButton(t: Tree): { at: Point; label: string; bar?: string } | undefined {
+  // the bar of a screen gone back stays in the read a moment, hidden, past the screen's right edge
+  const shown = (n: Tree['nodes'][number]) =>
+    (n.f & NODE_FLAGS.visible) !== 0 &&
+    n.b[2] > n.b[0] &&
+    n.b[0] < (t.windows[n.w]?.b[2] ?? Infinity);
+  const bar = t.nodes.findLastIndex((n) => n.c === 'NavigationBar' && shown(n));
+  const under = (i: number): boolean => {
+    const p = t.nodes[i]?.p ?? -1;
+    return p === bar || (p >= 0 && under(p));
+  };
+  const b =
+    bar < 0
+      ? undefined
+      : t.nodes.find((n, i) => n.c === 'Button' && n.id === 'BackButton' && shown(n) && under(i));
+  if (!b) return undefined;
+  // its title as it shows it; a SwiftUI bar with none is named by its host's class, `_TtGC7SwiftUI…`, which says nothing
+  const text = t.nodes.find((n, i) => n.c === 'StaticText' && under(i));
+  const own = t.nodes[bar]?.id;
+  const title = text?.d ?? text?.t ?? (own?.startsWith('_Tt') ? undefined : own);
+  return {
+    at: { x: (b.b[0] + b.b[2]) / 2, y: (b.b[1] + b.b[3]) / 2 },
+    label: b.d ?? b.t ?? '',
+    ...(title && { bar: title }),
+  };
+}
+
+/**
+ * iOS has no back key: the navigation bar's own back button is one, touched where the screen has it, and named in the
+ * answer by its bar. A press after it reads the screen its touch brought, as a count's next press does. Undefined with
+ * none, for the key to be refused as it is.
+ */
+export async function tappedBack(
+  d: { tree(): Promise<Tree>; tap(at: Point, opts?: ActOptions): Promise<ActResult> },
+  opts: ActOptions | undefined,
+) {
+  const back = backButton(await d.tree());
+  if (!back) return undefined;
+  const r = await d.tap(back.at, opts?.settle === false ? { ...opts, settle: {} } : opts);
+  noteInAnswer(
+    `back: the back button "${back.label}" of the navigation bar${back.bar ? ` "${back.bar}"` : ''}`,
+  );
+  return r;
 }
 
 /** The words of a read that are no control's. */

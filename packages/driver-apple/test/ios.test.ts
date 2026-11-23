@@ -460,6 +460,84 @@ describe('Spotlight on a simulator', () => {
   });
 });
 
+describe('back on iOS', () => {
+  afterEach(() => void vi.restoreAllMocks());
+  /** Settings' About, a page pushed on General, as an iOS 27.2 simulator read it. */
+  const about = () =>
+    JSON.parse(
+      readFileSync(join(import.meta.dirname, 'fixtures/ios-screens/settings-about.json'), 'utf8'),
+    ) as Tree;
+  const pressed = async (read: Tree, opts?: { settle: false }) => {
+    const device = new IosSimulatorDevice('7994F239-7CD7-4247-9FC0-4F92C7CFC951');
+    const sent: unknown[] = [];
+    vi.spyOn(device, 'act').mockImplementation((a, o) => {
+      sent.push([a, o]);
+      return Promise.resolve({});
+    });
+    vi.spyOn(device, 'tree').mockResolvedValue(read);
+    const notes: string[] = [];
+    await inCall({ notes }, () => device.key('back', opts));
+    return { sent, notes };
+  };
+
+  it("taps the navigation bar's own back button, named by the bar, where the screen has one", async () => {
+    const { sent, notes } = await pressed(about());
+    expect(sent).toEqual([[{ kind: 'tap', x: 38, y: 84 }, undefined]]);
+    expect(notes).toEqual(['back: the back button "General" of the navigation bar "About"']);
+  });
+
+  it("names no bar by its host's class, as a SwiftUI stack's bar with no title is named", async () => {
+    // as the fixture's NavigationStack read on an iOS 27.2 simulator, a screen pushed with no title
+    const t = about();
+    const read = {
+      ...t,
+      // the bar's title gone, its place in the read kept
+      nodes: t.nodes.map((n) =>
+        n.c === 'NavigationBar'
+          ? { ...n, id: '_TtGC7SwiftUI32NavigationStackHosting' }
+          : n.c === 'StaticText' && n.d === 'About'
+            ? { ...n, c: 'Other' }
+            : n,
+      ),
+    };
+    expect((await pressed(read)).notes).toEqual([
+      'back: the back button "General" of the navigation bar',
+    ]);
+  });
+
+  it('goes as the key it was where the bar is that of a screen gone back, hidden past the right edge', async () => {
+    // as the fixture's stack read just after a pop on an iOS 27.2 simulator: the bar at x 402 to 804, not visible
+    const t = about();
+    const gone = {
+      ...t,
+      nodes: t.nodes.map((n) =>
+        n.c === 'NavigationBar' || n.id === 'BackButton'
+          ? { ...n, b: [n.b[0] + 402, n.b[1], n.b[2] + 402, n.b[3]] as typeof n.b, f: n.f & ~1 }
+          : n,
+      ),
+    };
+    expect((await pressed(gone)).sent).toEqual([[{ kind: 'key', key: 'back' }, undefined]]);
+  });
+
+  it('settles its touch where the press would not, as the presses of a count before the last', async () => {
+    const { sent } = await pressed(about(), { settle: false });
+    expect(sent).toEqual([[{ kind: 'tap', x: 38, y: 84 }, { settle: {} }]]);
+  });
+
+  it('goes as the key it was, refused by the runner, where the bar in front has none: a sheet over the page', async () => {
+    const t = about();
+    // a sheet's bar, after the page's in the read, with only a Cancel
+    const sheet = t.nodes.length;
+    t.nodes.push(
+      { p: 0, w: 0, c: 'NavigationBar', b: [0, 400, 402, 454], f: 17, id: 'Edit' },
+      { p: sheet, w: 0, c: 'Button', b: [16, 400, 80, 444], f: 19, d: 'Cancel' },
+    );
+    const { sent, notes } = await pressed(t);
+    expect(sent).toEqual([[{ kind: 'key', key: 'back' }, undefined]]);
+    expect(notes).toEqual([]);
+  });
+});
+
 describe('home on a simulator', () => {
   afterEach(() => void vi.restoreAllMocks());
   const shows = (pkg: string): Tree => ({
