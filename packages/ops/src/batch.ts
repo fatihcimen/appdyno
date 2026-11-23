@@ -1,4 +1,4 @@
-import { reportProgress, throwIfCancelled, type ActOptions } from '@appdyno/core';
+import { cutAt, reportProgress, throwIfCancelled, type ActOptions } from '@appdyno/core';
 import { z } from 'zod';
 import { SETTLE, type Answers, type ReadMode } from './answers.js';
 import {
@@ -83,6 +83,9 @@ const readsScreen = (st: Step | undefined) =>
     ('ref' in st && !!st.ref) ||
     ('selector' in st && !!st.selector));
 
+/** Where a client's call keeps its arguments, which a step gives beside its tool. */
+const NESTED = ['args', 'arguments', 'params', 'parameters', 'input'];
+
 /** One step of a call, checked whole before anything acts. */
 function planned(
   tools: () => Record<string, Op>,
@@ -97,6 +100,15 @@ function planned(
   // said, or a client looks for what the steps before it did
   if (!op || NOT_A_STEP.has(tool)) throw fail(`no step ${tool}`, renamedHint(tool) ?? CHANGE_HINT);
   const p = op.input.safeParse(args);
+  // a step written as a call is, its arguments under a key of their own
+  const nested = Object.entries(args).find(
+    ([k, v]) => NESTED.includes(k) && typeof v === 'object' && v !== null && !Array.isArray(v),
+  );
+  if (!p.success && nested && Object.keys(args).length === 1)
+    throw fail(
+      `a step is { tool, ...arguments }, its arguments beside tool, not under ${nested[0]}`,
+      `as ${cutAt(JSON.stringify({ tool, ...(nested[1] as object) }), 120)}`,
+    );
   if (!p.success)
     throw fail(
       z.prettifyError(p.error),

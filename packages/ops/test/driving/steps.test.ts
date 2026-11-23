@@ -219,6 +219,22 @@ describe('steps across screens', () => {
     );
   });
 
+  it("says a step's arguments go beside its tool, where they were written under args as a call has them", async () => {
+    const d = new FakeDevice();
+    const { call } = await connect(d);
+    const steps = [
+      { tool: 'launch_app', args: { restart: true } },
+      { tool: 'tap_screen', args: { selector: { text: 'OK' } } },
+    ];
+    expect((await call('run_steps', { steps })).text).toBe(
+      'INVALID_ARGUMENT: step 1: a step is { tool, ...arguments }, its arguments beside tool, not under args\nhint: as {"tool":"launch_app","restart":true}',
+    );
+    expect((await call('run_steps', { steps: steps.slice(1) })).text).toBe(
+      'INVALID_ARGUMENT: step 1: a step is { tool, ...arguments }, its arguments beside tool, not under args\nhint: as {"tool":"tap_screen","selector":{"text":"OK"}}',
+    );
+    expect(d.calls.filter((c) => c.name === 'launch' || c.name === 'act')).toEqual([]);
+  });
+
   it("says where a tool's target goes by its own selector, as a tap with text at the top has it", async () => {
     const d = new FakeDevice();
     const { call } = await connect(d);
