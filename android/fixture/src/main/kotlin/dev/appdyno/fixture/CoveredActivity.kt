@@ -23,7 +23,7 @@ private const val WRAP = ViewGroup.LayoutParams.WRAP_CONTENT
  * drawer kept behind the main screen, as React Native's drawers are; `covered_faded`, that drawer over it at alpha 0;
  * `covered_overlay`, a host as large as the screen that draws nothing but a snackbar at its foot, over a list a person
  * still sees whole; `covered_coach`, a view as large as the screen that takes every touch and shows a hint in a corner,
- * over a list seen through it.
+ * over a list seen through it; `covered_toolbar`, an article's bar of actions kept over the foot of its lines.
  */
 class CoveredActivity : Activity() {
     override fun onCreate(state: Bundle?) {
@@ -34,6 +34,7 @@ class CoveredActivity : Activity() {
                 "covered_faded" -> drawer(faded = true)
                 "covered_overlay" -> overlay()
                 "covered_coach" -> coach()
+                "covered_toolbar" -> toolbar()
                 else -> sheet()
             },
         )
@@ -54,7 +55,32 @@ class CoveredActivity : Activity() {
         addView(catcher, FrameLayout.LayoutParams(MATCH, MATCH))
     }
 
+    /** Lines under a bar of five actions across the screen's foot, raised over them: the last line wholly under it. */
+    private fun toolbar() = FrameLayout(this).apply {
+        setBackgroundColor(Color.WHITE)
+        addView(rows("Line", 13), FrameLayout.LayoutParams(MATCH, MATCH))
+        val bar = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setBackgroundColor(Color.rgb(240, 240, 240))
+            elevation = 8 * dp
+            for (action in listOf("Save", "Language", "Find", "Theme", "Contents")) {
+                addView(
+                    TextView(context).apply {
+                        text = action
+                        gravity = Gravity.CENTER
+                        isClickable = true
+                    },
+                    LinearLayout.LayoutParams(0, MATCH, 1f),
+                )
+            }
+        }
+        addView(bar, FrameLayout.LayoutParams(MATCH, (96 * dp).toInt(), Gravity.BOTTOM))
+    }
+
     private val dp get() = resources.displayMetrics.density
+
+    /** Where a screen's words begin: below a status bar as tall as an emulator's with a cutout, 52 dp, as edge to edge leaves it. */
+    private val belowBar get() = (72 * dp).toInt()
 
     /** A row that takes a touch and holds its words in a text of its own, as a list's row and a React Native button do. */
     private fun LinearLayout.row(words: String) = addView(
@@ -73,14 +99,14 @@ class CoveredActivity : Activity() {
 
     private fun rows(prefix: String, n: Int) = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
-        setPadding(0, (48 * dp).toInt(), 0, 0)
+        setPadding(0, belowBar, 0, 0)
         for (i in 1..n) row("$prefix $i")
     }
 
-    private fun Context.panel(color: Int, build: LinearLayout.() -> Unit) = LinearLayout(this).apply {
+    private fun Context.panel(color: Int, first: Int = (24 * dp).toInt(), build: LinearLayout.() -> Unit) = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
         setBackgroundColor(color)
-        setPadding((24 * dp).toInt(), (24 * dp).toInt(), (24 * dp).toInt(), (24 * dp).toInt())
+        setPadding((24 * dp).toInt(), first, (24 * dp).toInt(), (24 * dp).toInt())
         build()
     }
 
@@ -101,7 +127,7 @@ class CoveredActivity : Activity() {
             },
         )
         // a view as large as the first row that takes its touch and draws nothing: the row is seen through it
-        addView(View(context).apply { isClickable = true }, CoordinatorLayout.LayoutParams(MATCH, (72 * dp).toInt()).apply { topMargin = (48 * dp).toInt() })
+        addView(View(context).apply { isClickable = true }, CoordinatorLayout.LayoutParams(MATCH, (72 * dp).toInt()).apply { topMargin = belowBar })
         val sheet = FrameLayout(context).apply {
             isClickable = true
             elevation = 8 * dp
@@ -122,14 +148,14 @@ class CoveredActivity : Activity() {
     }
 
     private fun drawer(faded: Boolean) = FrameLayout(this).apply {
-        val folders = context.panel(Color.rgb(230, 230, 230)) {
+        val folders = context.panel(Color.rgb(230, 230, 230), belowBar) {
             label("Folders")
             row("Inbox")
             addView(View(context), LinearLayout.LayoutParams(MATCH, 0, 1f))
             row("Trash")
             button("Settings") { }
         }
-        val notes = context.panel(Color.WHITE) {
+        val notes = context.panel(Color.WHITE, belowBar) {
             label("Notes")
             addView(rows("Note", 3))
             addView(View(context), LinearLayout.LayoutParams(MATCH, 0, 1f))

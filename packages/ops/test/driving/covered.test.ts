@@ -90,6 +90,21 @@ describe('what a view drawn over it covers', () => {
     }),
   );
 
+  it(
+    'leaves out a line wholly under the bar of actions at the foot, its actions between them, and refuses it',
+    fakeTimed(async () => {
+      const tree = recorded('toolbar');
+      const { call } = await connect(new Pictured(tree, words(tree)), FIXTURE_APP);
+      const r = await call('read_screen');
+      expect(r.text).not.toContain('"Line 12"');
+      for (const shown of ['Line 11', 'Save', 'Contents']) expect(r.text).toContain(`"${shown}"`);
+      const tap = await call('tap_screen', { selector: { text: 'Line 12' }, read: 'none' });
+      expect(tap.text).toMatch(
+        /^NOT_FOUND: text="Line 12" names @\w+ "Line 12" is covered by @\w+ "Save"/,
+      );
+    }),
+  );
+
   it('swipes no list for what it covers: no swipe brings it out', async () => {
     const d = new Pictured(recorded('sheet'));
     const { call } = await connect(d, FIXTURE_APP);

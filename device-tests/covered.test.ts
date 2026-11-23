@@ -49,6 +49,12 @@ function coveredOf(get: () => Call) {
     expect(listed(text, 'Notes', 'Note 1', 'NEW NOTE')).toHaveLength(3);
   });
 
+  it('leaves out a line wholly under the bar of actions at the foot, and keeps one in part above it', async () => {
+    const text = await open('covered_toolbar');
+    expect(listed(text, 'Line 12')).toEqual([]);
+    expect(listed(text, 'Line 11', 'Save', 'Contents')).toHaveLength(3);
+  });
+
   it('reads a drawer kept over the screen at alpha 0 as not shown', async () => {
     const text = await open('covered_faded');
     expect(listed(text, 'Folders', 'Inbox', 'Trash', 'SETTINGS')).toEqual([]);
