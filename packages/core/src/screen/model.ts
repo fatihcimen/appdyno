@@ -395,8 +395,8 @@ const ROW_MARK = 'chevron';
 /**
  * A nameless control inside a named one that takes the same touch, as the icon of a button: the named one is the
  * target, and the icon listed beside it, `button ""` at the same point, is only another line to read. So is a row's
- * mark that takes no touch of its own (`off`), where a touch reaches the row. A field, and what is checked or has the
- * focus, stays.
+ * mark that takes no touch of its own (`off`), where a touch reaches the row, and a nameless control that takes the very
+ * box of a named one, wherever it is in the tree. A field, and what is checked or has the focus, stays.
  */
 function echoesOf(
   out: ScreenElement[],
@@ -405,8 +405,12 @@ function echoesOf(
   off: (i: number) => boolean,
 ) {
   const named = new Map<number, ScreenElement>();
+  const box = (e: ScreenElement) => `${e.rect.x},${e.rect.y},${e.rect.width},${e.rect.height}`;
+  const boxes = new Set<string>();
   out.forEach((e, n) => {
-    if (e.label && e.flags.includes('clickable')) named.set(must(from[n], 'its element'), e);
+    if (!e.label || !e.flags.includes('clickable')) return;
+    named.set(must(from[n], 'its element'), e);
+    boxes.add(box(e));
   });
   const echoes = new Set<number>();
   out.forEach((e, n) => {
@@ -421,12 +425,16 @@ function echoesOf(
         e.flags.includes('focused'))
     )
       return;
-    const over = ancestors(at).some((a) => {
-      const p = named.get(a);
-      return (
-        !!p && (mark || (Math.abs(p.x - e.x) <= ONE_POINT && Math.abs(p.y - e.y) <= ONE_POINT))
-      );
-    });
+    // or one beside it in the tree that takes the very box, as a React Native app draws its touchable apart from its button
+    const twin = !mark && e.flags.includes('clickable') && boxes.has(box(e));
+    const over =
+      twin ||
+      ancestors(at).some((a) => {
+        const p = named.get(a);
+        return (
+          !!p && (mark || (Math.abs(p.x - e.x) <= ONE_POINT && Math.abs(p.y - e.y) <= ONE_POINT))
+        );
+      });
     if (over) echoes.add(n);
   });
   return echoes;

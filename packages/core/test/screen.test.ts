@@ -380,6 +380,20 @@ describe('wire tree to screen', () => {
     expect(renderFolded(typed)).not.toMatch(/text "Delivery note"/);
   });
 
+  it("lists no nameless control that takes a named one's very box beside it in the tree", () => {
+    // a toolbar whose touchable is drawn apart from the button a screen reader names, as React Native draws one
+    const tree = wireTree([
+      { c: 'android.view.ViewGroup', b: [0, 1800, 1080, 1920], f: 1 | 16 },
+      { p: 1, c: 'android.view.ViewGroup', b: [0, 1800, 160, 1920], f: 1 | 16 },
+      { p: 1, c: 'android.widget.Button', d: 'Share', b: [0, 1800, 160, 1920], f: 1 | 2 | 16 },
+      { p: 2, c: 'android.view.ViewGroup', b: [0, 1800, 160, 1920], f: 1 | 2 | 16 },
+      { p: 1, c: 'android.view.ViewGroup', b: [160, 1800, 320, 1920], f: 1 | 2 | 16 },
+    ]);
+    expect(
+      buildScreen(tree, { port: plainScreen }).list.map((e) => `${e.role} ${e.label}`),
+    ).toEqual(['button Share', 'tappable ']);
+  });
+
   it('lists what takes typing as a field, whatever its type is called', () => {
     const tree = wireTree([
       { c: 'TextView', d: 'Delivery instructions', b: [0, 100, 1000, 200], f: 1 | 4 | 16 | 128 },

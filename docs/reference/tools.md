@@ -283,6 +283,8 @@ Four or more elements at one point, none holding another, are rows a list has no
 
 What an element wholly off the screen holds is left out with it, wherever the tree places it: iOS 27.2 gives a table's rows below the screen texts at the top of the screen, called visible, where a touch by their words would land on what is really there.
 
+A nameless control that takes the very box of a named one is left out, wherever it stands in the tree, as a React Native app draws a touchable beside the button a screen reader names: a touch on the named one is a touch on it.
+
 ### Refs
 
 A ref names an element by what it is, so it holds across scrolls and redraws; a field with no id of its own is named by the words around it, so its ref holds while its placeholder comes and as it is typed in. A field with a name of its own, only a placeholder, or a label it draws inside it, as Compose's text field does, is listed with what it holds after the name, as `textField "Search" ="shoes"` or `textField "URL" ="https://example.com/feed.xml"`, and a selector's `text` matches the name whether the field is filled or not; a password's is left out; what takes typing is a `textField` whatever the app calls it, and an iOS text view that does not say it takes typing, as a footer of Settings, is a `text`.
