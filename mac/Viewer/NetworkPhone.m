@@ -148,6 +148,8 @@ static NSString *_Nullable textOf(id value) {
   NSString *note = fault ? MVSentence(fault) : nil;
   if (!note && on && [phone[@"moved"] boolValue]) note = MVWord(@"The port the iPhone was set to was taken: set its proxy to this one.");
   if (!note && on && !paired && !url) note = MVWord(@"This QR has expired. Make a new one to pair the iPhone.");
+  // the phone goes through this Mac only while a capture takes it
+  if (!note && on && paired && !_compact) note = MVWord(@"While no capture runs, the iPhone's requests through this Mac fail: start one above, or turn its proxy off.");
   _note.stringValue = note ?: @"";
   _note.hidden = !note;
   NSString *profile = textOf(phone[@"profile"]) ?: @"appdyno", *ca = textOf(phone[@"ca"]) ?: @"appdyno";

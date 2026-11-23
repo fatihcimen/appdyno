@@ -158,21 +158,24 @@ describe("the Network pane's iPhone over Wi-Fi card", () => {
     expect(pairedNow(p.device.serial)).toBeUndefined();
   });
 
-  it('keeps the pairing for the next time it is turned on, until it is let go', async () => {
+  it('pairs for as long as it is on: turned on again, the port is the same and the phone scans anew', async () => {
     const first = pane();
     first.control({ name: 'networkPhone', act: 'on' });
     await expect.poll(() => first.card()?.url).toBeDefined();
-    expect(await fetched(String(first.card()?.url))).toBe(200);
+    const { port, url } = first.card() ?? {};
+    expect(await fetched(String(url))).toBe(200);
     await expect.poll(() => first.card()?.paired).toBe('127.0.0.1');
+    // a new QR while paired, for a phone whose address changed
+    first.control({ name: 'networkPhone', act: 'fresh' });
+    await expect.poll(() => first.card()?.url).toMatch(/k=[\w-]{22}$/);
     first.control({ name: 'networkPhone', act: 'off' });
     await expect.poll(() => first.card()?.on).toBe(false);
     first.control({ name: 'networkPhone', act: 'on' });
     await expect.poll(() => first.card()?.on).toBe(true);
-    expect(first.card()).toMatchObject({ paired: '127.0.0.1' });
-    expect(first.card()?.url).toBeUndefined();
-    // a new QR, for a phone whose address changed
-    first.control({ name: 'networkPhone', act: 'fresh' });
-    await expect.poll(() => first.card()?.url).toMatch(/k=[\w-]{22}$/);
+    expect(first.card()).toMatchObject({ port });
+    expect(first.card()?.paired).toBeUndefined();
+    expect(first.card()?.url).not.toBe(url);
+    expect(await fetched(String(url).replace(/\?.*/, ''))).toBe(403);
     await first.network.end();
   });
 

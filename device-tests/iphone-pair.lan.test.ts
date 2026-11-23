@@ -1,5 +1,5 @@
 import { mkdtempSync, realpathSync } from 'node:fs';
-import { request } from 'node:http';
+import { createServer, request } from 'node:http';
 import { connect } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -99,7 +99,11 @@ describe.runIf(lan)(
       // the same code is good no more for another, and the paired one needs none
       expect((await asked(String(lan), port, '/appdyno-ca.crt')).status).toBe(200);
       // an agent's capture, in its own server: what the phone sends through the card's address is ruled and read
-      const started = await call('capture_network', { action: 'start', via: 'proxy' });
+      const started = await call('capture_network', {
+        action: 'start',
+        via: 'proxy',
+        bodies: true,
+      });
       expect(started.text).toContain(
         `appdyno's proxy takes the iPhone at ${String(lan)} on ${String(lan)}:${String(port)}`,
       );
@@ -108,6 +112,25 @@ describe.runIf(lan)(
       expect((await call('capture_network', { action: 'read' })).text).toMatch(
         /GET .*\/hello 204 .*\[mocked\]|\/hello 204/,
       );
+      // a server on this Mac's network, as a phone's app reaches one: its request sent again from this Mac
+      const served: string[] = [];
+      const server = createServer((req, res) => {
+        served.push(String(req.url));
+        res.end('served');
+      });
+      await new Promise<void>((r) => server.listen(0, lan, r));
+      const at = (server.address() as { port: number }).port;
+      try {
+        const url = `http://${String(lan)}:${String(at)}/item`;
+        expect((await asked(String(lan), port, url)).body).toBe('served');
+        const listed = (await call('capture_network', { action: 'read', contains: '/item' })).data
+          .entries as { id: number }[];
+        const again = await call('capture_network', { action: 'send', id: listed[0]?.id });
+        expect(again.text).toMatch(/^sent again from this Mac, not the device: /);
+        expect(served).toEqual(['/item', '/item']);
+      } finally {
+        server.close();
+      }
       await call('capture_network', { action: 'stop' });
       expect((await asked(String(lan), port, 'http://lan.test/hello')).status).toBe(503);
       await card.off();

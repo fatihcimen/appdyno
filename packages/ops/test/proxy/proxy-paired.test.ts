@@ -7,8 +7,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { callerOf } from '@appdyno/testing/calls.js';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
 import { DEFAULT_POLICY, ServerContext, ToolError, WINDOW } from '../../src/index.js';
-import { byOwnProxy, captures } from '../../src/network-capture.js';
-import { PAIR_HINT, pairs } from '../../src/network-pair.js';
+import { captures } from '../../src/network-capture.js';
+import { captureFor, PAIR_HINT, pairs } from '../../src/network-pair.js';
 import { NO_CAPTURE, openGate, type Gate } from '../../src/proxy/gate.js';
 import { Pairing } from '../../src/proxy/pairing.js';
 import { PROFILE_TYPE } from '../../src/proxy/profile.js';
@@ -17,6 +17,8 @@ import { origin, viaProxy } from './proxy-net.js';
 /** The loopback stands for the phone's network: the gate listens there, and every connection comes from 127.0.0.1. */
 const HERE = '127.0.0.1';
 const NO_SETTING = "an iPhone's proxy is in its Wi-Fi settings";
+/** A process that has ended: no pid this high runs, as macOS gives out no more than 99,999. */
+const GONE = { pid: 2 ** 22 + 1, started: 'gone', tool: WINDOW, since: '2026-11-23T00:00:00Z' };
 
 describe('capture_network on an iPhone the Mac app paired over Wi-Fi', () => {
   let device: FakeDevice;
@@ -79,7 +81,7 @@ describe('capture_network on an iPhone the Mac app paired over Wi-Fi', () => {
       port: 1,
       client: HERE,
       address: HERE,
-      owner: { pid: 2 ** 22 + 1, started: 'gone', tool: WINDOW, since: '2026-11-23T00:00:00Z' },
+      owner: GONE,
     });
     expect((await refusal(call('capture_network', { action: 'start', via: 'proxy' })))?.hint).toBe(
       PAIR_HINT,
@@ -92,10 +94,7 @@ describe('capture_network on an iPhone the Mac app paired over Wi-Fi', () => {
     gate = await openGate({
       address: HERE,
       pairing: new Pairing(HERE),
-      capture: () => {
-        const c = captures.read(device.serial);
-        return byOwnProxy(c) ? Number(c?.handle?.port) : undefined;
-      },
+      capture: () => captureFor(device.serial),
       profile: 'the card serves its own',
       paired: () => undefined,
     });
@@ -125,7 +124,11 @@ describe('capture_network on an iPhone the Mac app paired over Wi-Fi', () => {
     expect(set).not.toHaveBeenCalled();
     await call('capture_network', {
       action: 'mock',
-      rules: ['api.test/pay fail=dns', `api.test to=127.0.0.1:${String(web.http)}`],
+      rules: [
+        'api.test/pay fail=dns',
+        'api.test/held hold',
+        `api.test to=127.0.0.1:${String(web.http)}`,
+      ],
     });
     expect(await viaProxy(gate.port, 'http://api.test/login')).toMatchObject({ status: 200 });
     expect(await viaProxy(gate.port, 'http://api.test/pay')).toMatchObject({ status: 502 });
@@ -141,6 +144,15 @@ describe('capture_network on an iPhone the Mac app paired over Wi-Fi', () => {
     expect((await call('capture_network', { action: 'throttle', throttle: 'slow' })).text).toMatch(
       /slow/,
     );
+    // held, and let go by its id, as on Android
+    const held = viaProxy(gate.port, 'http://api.test/held');
+    await vi.waitFor(async () =>
+      expect((await call('capture_network', { action: 'read' })).text).toMatch(/^held: 1 /m),
+    );
+    const id = (await call('capture_network', { action: 'read' })).data.held as { id: number }[];
+    const letGo = await call('capture_network', { action: 'release', id: id[0]?.id });
+    expect(letGo.text).toMatch(/^request \d+, GET http:\/\/api\.test\/held: let go/);
+    expect(await held).toHaveProperty('status');
     // the CA, asked for through the proxy at the gate's address: the profile, from the capture's proxy itself
     const ca = await viaProxy(gate.port, `http://${at}/appdyno-ca.crt?k=used`);
     expect(ca).toMatchObject({ status: 200, headers: { 'content-type': PROFILE_TYPE } });
@@ -153,6 +165,17 @@ describe('capture_network on an iPhone the Mac app paired over Wi-Fi', () => {
       status: 503,
       body: NO_CAPTURE,
     });
+    // the record of one whose server died names a port something else may hold now: nothing goes there
+    captures.write(device.serial, {
+      via: 'proxy',
+      since: Date.now(),
+      handle: { via: 'proxy', dir: '/nowhere', log: '/nowhere/log.jsonl', port: web.http },
+      proxy: `127.0.0.1:${String(web.http)}`,
+      owner: GONE,
+    });
+    expect(captureFor(device.serial)).toBeUndefined();
+    expect(await viaProxy(gate.port, 'http://api.test/login')).toMatchObject({ status: 503 });
+    captures.remove(device.serial);
     ctx.close();
   });
 });

@@ -68,7 +68,7 @@ void MVCheckNetworkPhone(MVWindow *window, MVNetworkPane *pane, NSMutableArray<N
   MVCheck(@"phone: another address chosen turns it on there", [sent.lastObject isEqual:(@{@"op": @"control", @"name": @"networkPhone", @"act": @"on", @"address": @"198.51.100.4"})], [sent.lastObject description]);
   [pane show:onWith(nil, @"192.0.2.30")];
   NSButton *unpair = MVFindControl(card.view, @"networkPhoneUnpair"), *fresh = MVFindControl(card.view, @"networkPhoneFresh");
-  MVCheck(@"phone: paired, it says whom, and offers Unpair and a new QR in place of the QR", [card.said containsString:MVFormat(@"Paired: %@", @[@"192.0.2.30"])] && qrRow.isHiddenOrHasHiddenAncestor && MVStands(unpair, pane) && MVStands(fresh, pane), card.said);
+  MVCheck(@"phone: paired, it says whom and that the phone has no network through it while no capture runs, and offers Unpair and a new QR in place of the QR", [card.said containsString:MVFormat(@"Paired: %@", @[@"192.0.2.30"])] && [card.said containsString:MVWord(@"While no capture runs, the iPhone's requests through this Mac fail: start one above, or turn its proxy off.")] && qrRow.isHiddenOrHasHiddenAncestor && MVStands(unpair, pane) && MVStands(fresh, pane), card.said);
   MVLook(window, @"phone-paired");
   [sent removeAllObjects];
   [window pokeClick:@"networkPhoneUnpair"];

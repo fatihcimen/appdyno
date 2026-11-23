@@ -12,10 +12,10 @@ import { CA_PATH } from './proxy/server.js';
 import { keptCa } from './proxy/tls.js';
 
 /**
- * An iPhone paired with appdyno's proxy over Wi-Fi in the Mac app, by its id: the port kept for it across sessions, as
- * its Wi-Fi setting names it, and the address it was paired from; while the card that pairs it is on, this Mac's
- * address it listens on and the process it listens in. What an agent reads to know a capture reaches the phone; never
- * what lets anything listen.
+ * An iPhone's pairing with appdyno's proxy over Wi-Fi in the Mac app, by its id: the port kept for it across sessions,
+ * as its Wi-Fi setting names it; while the card is on, this Mac's address it listens on, the process it listens in,
+ * and the address it paired. What an agent reads to know a capture reaches the phone; never what lets anything listen,
+ * nor whom the card takes, which it holds in memory alone.
  */
 const Pair = z.object({
   port: z.number().int(),
@@ -34,6 +34,15 @@ export function pairedNow(serial: string) {
 }
 
 export type Paired = NonNullable<ReturnType<typeof pairedNow>>;
+
+/**
+ * The loopback port of the capture appdyno's proxy runs for the phone, where the server that runs it still does: the
+ * record of one whose server died names a port that something else may hold now.
+ */
+export function captureFor(serial: string) {
+  const c = captures.read(serial);
+  return byOwnProxy(c) && c?.owner && isAlive(c.owner) ? Number(c.handle?.port) : undefined;
+}
 
 /** What a refusal for an iPhone no card has paired says a person does. */
 export const PAIR_HINT =
@@ -135,11 +144,8 @@ export function phonePairing(serial: string, tell: (card: PhoneCard) => void) {
     gate?.close();
     gate = undefined;
     url = undefined;
-    // what the next session keeps: the port and whom it paired, not that it listened
-    pairs.update(
-      serial,
-      (now) => now && { port: now.port, ...(now.client && { client: now.client }) },
-    );
+    // what the next session keeps: the port alone, as the phone's setting names it; it pairs by a new scan
+    pairs.update(serial, (now) => now && { port: now.port });
   };
 
   const on = async (asked?: string) => {
@@ -152,16 +158,13 @@ export function phonePairing(serial: string, tell: (card: PhoneCard) => void) {
     const ca = await keptCa(keptCaHome(serial));
     const mac = await macName();
     named = { profile: profileName(mac), ca: ca.name };
-    pairing = new Pairing(kept?.client);
+    pairing = new Pairing();
     const held = pairing;
     gate = await openGate({
       address: at,
       port: kept?.port,
       pairing: held,
-      capture: () => {
-        const c = captures.read(serial);
-        return byOwnProxy(c) ? Number(c?.handle?.port) : undefined;
-      },
+      capture: () => captureFor(serial),
       profile: caProfile(readFileSync(ca.certFile, 'utf8'), mac),
       paired: () => {
         if (held !== pairing) return;
@@ -171,7 +174,7 @@ export function phonePairing(serial: string, tell: (card: PhoneCard) => void) {
     });
     address = at;
     save();
-    if (!pairing.client) fresh();
+    fresh();
     return told();
   };
 

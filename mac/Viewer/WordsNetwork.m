@@ -84,6 +84,7 @@ const MVWordRow MVWordTableNetwork[] = {
     {"New QR", "Yeni QR"},
     {"The port the iPhone was set to was taken: set its proxy to this one.", "iPhone'un ayarlandığı kapı kullanımda: proxy'sini bu kapıya ayarlayın."},
     {"This QR has expired. Make a new one to pair the iPhone.", "Bu QR'ın süresi doldu. iPhone'u eşleştirmek için yenisini oluşturun."},
+    {"While no capture runs, the iPhone's requests through this Mac fail: start one above, or turn its proxy off.", "Hiçbir yakalama sürmezken iPhone'un bu Mac üzerinden giden istekleri başarısız olur: yukarıdan birini başlatın ya da proxy'sini kapatın."},
     {"This Mac has no address on a network that a phone can reach", "Bu Mac'in bir telefonun ulaşabileceği bir ağda adresi yok"},
     {"On the iPhone, on the same Wi-Fi as this Mac: Settings, Wi-Fi, ⓘ beside the network, Configure Proxy, Manual: the Server and Port above.", "iPhone'da, bu Mac ile aynı Wi-Fi'da: Ayarlar, Wi-Fi, ağın yanındaki ⓘ, Proxy’yi Ayarla, Elle: yukarıdaki Sunucu ve Kapı."},
     {"Scan the QR with the Camera, open it in Safari, then Allow.", "QR'ı Kamera ile tarayın, Safari'de açın, sonra İzin Ver."},
