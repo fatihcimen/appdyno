@@ -126,16 +126,32 @@ export function redactData(policy: Policy, text: string) {
   return redactLog(policy, keyed);
 }
 
-/** The preferences as an agent reads them: a file's name, then each key; and how many were hidden. */
+/** A data value's bytes as text, where they are UTF-8 with no control character: none where they are not. */
+function dataText(base64: string) {
+  try {
+    const text = new TextDecoder('utf-8', { fatal: true }).decode(Buffer.from(base64, 'base64'));
+    // eslint-disable-next-line no-control-regex -- what a person cannot read is no text
+    return text && !/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(text) ? text : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * The preferences as an agent reads them: a file's name, then each key, a data value that is text as that text; and
+ * how many were hidden, judged by what is shown as well as by what is kept.
+ */
 export function prefsText(policy: Policy, files: PrefsFile[], unread: string[]) {
   let hidden = 0;
   const lines = files.flatMap((f) => [
     `${f.name}:${f.prefs.length === 0 ? ' empty' : ''}`,
     ...f.prefs.map((p: Pref) => {
-      const secret = hiddenPref(policy, p.key, p.value);
+      const text = p.type === 'data' ? dataText(p.value) : undefined;
+      const shown = text ?? p.value;
+      const secret = hiddenPref(policy, p.key, p.value) || hiddenPref(policy, p.key, shown);
       if (secret) hidden++;
-      const value = p.value.length > VALUE_CHARS ? `${p.value.slice(0, VALUE_CHARS)}…` : p.value;
-      return `  ${p.key} (${p.type}): ${secret ? '•••' : value}`;
+      const value = shown.length > VALUE_CHARS ? `${shown.slice(0, VALUE_CHARS)}…` : shown;
+      return `  ${p.key} (${p.type}${text === undefined ? '' : ', as text'}): ${secret ? '•••' : value}`;
     }),
   ]);
   if (hidden > 0)

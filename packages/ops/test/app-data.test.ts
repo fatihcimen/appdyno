@@ -164,6 +164,35 @@ describe('preferences', () => {
     ]);
   });
 
+  it('shows a data value that is UTF-8 text as its text, hides a secret it holds, and keeps base64 for bytes', () => {
+    const b64 = (s: string | Buffer) => Buffer.from(s).toString('base64');
+    const lines = prefsText(
+      policy,
+      [
+        {
+          name: 'dev.app',
+          prefs: [
+            { key: 'seen-intro', type: 'data', value: b64('true') },
+            { key: 'last-state', type: 'data', value: b64('{"count":4,"ready":false}') },
+            { key: 'note', type: 'data', value: b64('Gölge ağacı') },
+            { key: 'header', type: 'data', value: b64('Bearer abcdefghijklmnop') },
+            { key: 'icon', type: 'data', value: b64(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0, 1])) },
+          ],
+        },
+      ],
+      [],
+    );
+    expect(lines).toEqual([
+      'dev.app:',
+      '  seen-intro (data, as text): true',
+      '  last-state (data, as text): {"count":4,"ready":false}',
+      '  note (data, as text): Gölge ağacı',
+      '  header (data, as text): •••',
+      `  icon (data): ${b64(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0, 1]))}`,
+      "1 hidden as secrets (•••): a person sees them in the Mac app's Data pane",
+    ]);
+  });
+
   it('hides in a file shown whole what its key names as a secret, in a plist and in SharedPreferences alike', () => {
     const plist =
       '<dict>\n\t<key>auth_token</key>\n\t<string>abc</string>\n\t<key>greeting</key>\n\t<string>hello</string>\n</dict>';
