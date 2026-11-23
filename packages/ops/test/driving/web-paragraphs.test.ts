@@ -4,8 +4,9 @@ import { join } from 'node:path';
 import { must } from '@appdyno/core';
 import type { ActParams } from '@appdyno/protocol';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { FakeDevice } from '@appdyno/testing/fake-device.js';
 import { recorded, simulator } from '../efficiency/kit.js';
-import { connect } from './shared.js';
+import { connect, withScreen } from './shared.js';
 
 beforeEach(() => {
   vi.stubEnv('APPDYNO_STATE_DIR', mkdtempSync(join(tmpdir(), 'appdyno-driving-')));
@@ -77,5 +78,36 @@ describe('a web page read as paragraphs', () => {
     const refused = await call('tap_screen', { selector: { text: 'Nowhere' }, read: 'full' });
     expect(refused.data.code).toBe('NOT_FOUND');
     expect(refused.text).toMatch(lead);
+  });
+
+  it('sends the whole screen where a link loads another page in the web view, as a navigation does', async () => {
+    // the cut lines of a diff were the answer, as the browser's bar and the site's menu stayed
+    const box = (l: number, t: number, r: number, b: number): [number, number, number, number] => [
+      l,
+      t,
+      r,
+      b,
+    ];
+    const page = (title: string, words: string[], go?: string) => [
+      { c: 'android.widget.EditText', t: `example.org/${title}`, b: box(0, 0, 1080, 120) },
+      ...['Menu', 'Search', 'Share', 'Tabs', 'More', 'Home'].map((w, i) => ({
+        c: 'android.widget.Button',
+        t: w,
+        b: box(i * 180, 2200, i * 180 + 180, 2300),
+        f: 19,
+      })),
+      { c: 'android.webkit.WebView', t: title, b: box(0, 120, 1080, 2200) },
+      ...words.map((w, i) => ({ p: 8, t: w, b: box(40, 300 + i * 200, 1040, 460 + i * 200) })),
+      ...(go ? [{ p: 8, t: 'Next page', b: box(40, 1800, 400, 1860), f: 19, go }] : []),
+    ];
+    withScreen('first', page('First title', ['Opening words of one page.'], 'second'));
+    withScreen('second', page('Second title', ['Other words.', 'More of them.']));
+    const d = new FakeDevice();
+    d.screen = 'first';
+    const { call } = await connect(d);
+    await call('read_screen');
+    const r = await call('tap_screen', { selector: { text: 'Next page' } });
+    expect(r.data.screen).toBe('full');
+    expect(r.text).not.toMatch(/^screen changed/m);
   });
 });

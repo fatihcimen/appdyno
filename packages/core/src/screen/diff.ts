@@ -94,6 +94,19 @@ export function diffScreens(prev: ScreenElement[], next: ScreenElement[]): Scree
   return { added, removed, changed };
 }
 
+/**
+ * Another page in a web view in place of the one before, as a link on its site loads one: the web view's own words, its
+ * page's title, changed. Its lines cut short say less of that page than the page read whole. A web view that names no
+ * page, as Safari's, tells nothing so.
+ */
+export function pageReplaced({ changed }: ScreenDiff, list: ScreenElement[]) {
+  const area = (e: ScreenElement) => e.rect.width * e.rect.height;
+  const page = list
+    .filter((e) => e.flags.includes('web'))
+    .reduce<ScreenElement | undefined>((a, e) => (a && area(a) >= area(e) ? a : e), undefined);
+  return changed.some(({ now, was }) => now === page && now.label !== was.label);
+}
+
 /** How diffText starts when nothing changed. */
 export const UNCHANGED = 'screen unchanged';
 

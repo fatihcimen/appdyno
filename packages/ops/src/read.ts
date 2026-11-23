@@ -4,7 +4,6 @@ import { dirname, join } from 'node:path';
 import {
   attributesOf,
   diffScreens,
-  diffText,
   imageSize,
   must,
   safeName,
@@ -273,9 +272,7 @@ export function readOps(
           ...(found && !gone && { found: { ref: found.ref, label: shownLabel(found, clean) } }),
         };
         const diff =
-          read === 'diff' && before
-            ? shorter(diffText(diffScreens(before, last.list), last.list.length, clean), last)
-            : undefined;
+          read === 'diff' && before ? shorter(diffScreens(before, last.list), last) : undefined;
         const why = met ? undefined : missing(s, last, { ...a, seen: !!seen });
         const told = `${why?.over ?? ''}${head}${why?.said ?? ''}`;
         const said = read === 'none' ? told : `${told}\n${diff ?? header(last)}`;
