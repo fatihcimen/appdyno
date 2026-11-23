@@ -1,7 +1,7 @@
 import { must, type Screen } from '@appdyno/core';
 import { type ActParams, type Tree } from '@appdyno/protocol';
 import { describe, expect, it } from 'vitest';
-import { FakeDevice } from '@appdyno/testing/fake-device.js';
+import { FakeDevice, WithKeyboard } from '@appdyno/testing/fake-device.js';
 import { SCREENS } from '@appdyno/testing/fake-screens.js';
 import { fakeTimed } from '@appdyno/testing/fake-time.js';
 import { scrollArea, strokeCentre } from '../../src/scroll.js';
@@ -377,5 +377,54 @@ describe('the list a scroll moves', () => {
     // the middle a scroll's stroke crosses is above the keys, and so is its lowest point
     const c = strokeCentre(box, {}, true);
     expect(c.y + box.height * 0.35).toBeLessThan(590);
+  });
+
+  /** A list of rows under a keyboard the app keeps open, its window from 1500 down, as a search's results. */
+  class ListUnderKeyboard extends WithKeyboard {
+    offset = 0;
+    override current(): Tree {
+      SCREENS.scroll = Array.from({ length: 30 }, (_, i) => ({
+        t: `Row ${i}`,
+        b: [0, 200 * i - this.offset, 1080, 200 * i - this.offset + 180] as Bounds,
+      })).filter((r) => r.b[3] > 0 && r.b[1] < 2400);
+      this.screen = 'scroll';
+      return super.current();
+    }
+    override async act(action: ActParams, opts = {}) {
+      if (action.kind === 'gesture') {
+        const p = must(action.pointers[0], 'a path');
+        // a stroke that starts on the keys moves no list
+        const start = must(p[0], 'its start').y;
+        if (start < this.top) {
+          const by = start - must(p.at(-1), 'its end').y;
+          // the list ends with its last row at the screen's bottom
+          this.offset = Math.min(Math.max(this.offset + by, 0), 200 * 30 - 2400);
+        }
+      }
+      return super.act(action, opts);
+    }
+  }
+
+  it('brings a row under the keyboard above it, where a touch would not type', async () => {
+    const d = new ListUnderKeyboard();
+    d.closes = false;
+    const { call } = await connect(d);
+    const r = await call('swipe_screen', { direction: 'up', until: { text: 'Row 8' } });
+    expect(r.error, r.text).toBe(false);
+    expect(r.text).not.toMatch(/after 0 swipes/);
+    const row = must(
+      (await call('read_screen', { selector: { text: 'Row 8' } })).data.matches?.[0],
+      'the row',
+    );
+    expect(row.y).toBeLessThan(d.top);
+  });
+
+  it('says a row the list cannot bring above the keyboard is still under it', async () => {
+    const d = new ListUnderKeyboard();
+    d.closes = false;
+    const { call } = await connect(d);
+    const r = await call('swipe_screen', { direction: 'up', until: { text: 'Row 29' } });
+    expect(r.error, r.text).toBe(false);
+    expect(r.text).toContain('still under the keyboard');
   });
 });

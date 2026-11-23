@@ -154,6 +154,16 @@ function cut(hit: ScreenElement, list: ScreenElement[], box: Box, vertical: bool
   );
 }
 
+/** Its middle under the keyboard, where a swipe up brings it above: a touch there would type. */
+function underKeyboard(hit: ScreenElement, list: ScreenElement[]) {
+  const k = list.find((e) => e.ref === KEYBOARD_REF)?.rect;
+  return hit.ref !== KEYBOARD_REF && !!k && hit.y >= k.y && hit.x >= k.x && hit.x <= k.x + k.width;
+}
+
+/** What a scroll that found its element under the keyboard, with the list at its end, adds to its answer. */
+const STILL_UNDER =
+  ', still under the keyboard: the list goes no further, and a touch there would type';
+
 /** Reads until the selector's element has kept its place for a while, the last read with it; it may be gone or still moving at the cap. */
 const holdsStill = async (s: Session, sel: SelectorOf): Promise<Screen> => {
   const end = Date.now() + STILL_CAP_MS;
@@ -210,18 +220,22 @@ const scrollTo = async (
       const one = chosen(hits, a.selector.index);
       const many = 'miss' in one && one.miss === 'several';
       const shown = many ? hits : [pick(hits, a.selector, swipes > 0)];
-      // what the edge cuts to a sliver takes no touch, as a card 35 px of which show: one more swipe brings it in
+      // what the edge cuts to a sliver takes no touch, as a card 35 px of which show: one more swipe brings it in; and
+      // what lies under the keyboard is brought above it while the list still moves
       const more =
-        !pushed &&
         swipes < a.maxSwipes &&
-        shown.every((hit) => cut(hit, screen.list, box, vertical, sign));
+        shown.every(
+          (hit) =>
+            (!pushed && cut(hit, screen.list, box, vertical, sign)) ||
+            (a.direction === 'up' && still < STILL_STROKES && underKeyboard(hit, screen.list)),
+        );
       const hit = must(shown[0], 'a match');
       if (!more)
         return {
           r: last,
           done: many
             ? `found ${hits.length} that match ${what} after ${swipes} swipes: ${listed(hits, line)}`
-            : `found ${line(hit)} after ${swipes} swipes${partly(hit, a.selector)}`,
+            : `found ${line(hit)} after ${swipes} swipes${partly(hit, a.selector)}${underKeyboard(hit, screen.list) ? STILL_UNDER : ''}`,
           found: true,
         };
       pushed = true;
