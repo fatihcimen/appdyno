@@ -2,8 +2,9 @@ import type { FrameCause, SlowFrameCauses } from '@appdyno/core';
 import { parseCsv, cellNum } from './parse-common.js';
 
 /**
- * Where the main thread's time went during the frames that missed, from Perfetto's modules. Each frame's window is its
- * `doFrame`.
+ * Where the main thread's time went during the frames that missed and that the app was late on, as the frames' own count
+ * of them says, from Perfetto's modules: a frame only the compositor held, buffer stuffing, is not the app's, and an
+ * emulator's smooth run had three, its main thread asleep waiting for a buffer. Each frame's window is its `doFrame`.
  * shortcut: a stall before `doFrame` began, or on the render thread, is not in that window, and reads as unexplained;
  * widen the window to the frame's vsync if a real app shows those
  */
@@ -17,7 +18,9 @@ WITH slow AS (
   FROM android_frames f
   JOIN android_frame_stats s USING (frame_id)
   JOIN slice d ON d.id = f.do_frame_id
+  JOIN actual_frame_timeline_slice a ON a.id = f.actual_frame_timeline_id
   WHERE f.process_name = '${pkg}' AND s.overrun > 0
+    AND (a.jank_type GLOB '*App Deadline Missed*' OR a.jank_type GLOB '*App Resynced Jitter*')
 ), spans AS (
   SELECT 'lock' AS cause, blocked_utid AS utid, ts, dur,
     blocking_thread_name || ' in ' || short_blocking_method AS detail
