@@ -35,6 +35,11 @@ export const NEEDS = {
     title: 'This version of the OS is too old',
     fix: 'Update the device.',
   },
+  /** A device that gives no live picture at all, whatever its OS, as an iPad that said "Remote control is not supported". */
+  'not-supported': {
+    title: 'Not supported on this device',
+    fix: 'The runner still drives the phone, by screenshots and its own input.',
+  },
   'camera-or-mic': {
     title: 'The camera or microphone is in use',
     fix: 'Close the app using it. The picture comes back by itself.',

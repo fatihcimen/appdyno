@@ -55,6 +55,7 @@ const MVWordRow MVWordTable[] = {
     {"The developer disk image is not mounted", "Geliştirici disk görüntüsü bağlı değil"},
     {"This version of the OS is too old", "Bu sistem sürümü çok eski"},
     {"Update the device.", "Cihazı güncelleyin."},
+    {"Not supported on this device", "Bu cihazda desteklenmiyor"},
     {"The camera or microphone is in use", "Kamera ya da mikrofon kullanımda"},
     {"Close the app using it. The picture comes back by itself.", "Onu kullanan uygulamayı kapatın. Görüntü kendiliğinden geri gelir."},
     {"A call is in progress", "Görüşme sürüyor"},

@@ -730,6 +730,7 @@ describe('the table of needs', () => {
         'ui-automation-off',
         'disk-image-missing',
         'os-too-old',
+        'not-supported',
         'camera-or-mic',
         'call',
         'siri',

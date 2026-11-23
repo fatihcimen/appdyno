@@ -280,6 +280,7 @@ describe('what a phone says', () => {
     expect(needOf('A phone or VoIP call is currently in progress on the device.')).toBe('call');
     expect(needOf('The personal assistant is currently active on the device.')).toBe('siri');
     expect(needOf('Remote control requires iOS 27.0, watchOS 27.0')).toBe('os-too-old');
+    expect(needOf('Remote control is not supported on this device.')).toBe('not-supported');
     expect(needOf('Something else')).toBeUndefined();
   });
 

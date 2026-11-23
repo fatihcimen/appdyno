@@ -136,4 +136,14 @@ describe('a watch with no picture', () => {
     const failing = { check: () => Promise.reject(new Error('gone')) };
     expect(await noPicture(failing, 'os-too-old')).toBe(tooOld);
   });
+
+  it('says a device that gives none at all does not support it, not that its OS is too old', async () => {
+    const said = 'Remote control is not supported on this device.';
+    const mirror = {
+      check: () => Promise.resolve({ ok: false, need: 'not-supported', detail: said } as never),
+    };
+    expect(await noPicture(mirror, 'not-supported')).toBe(
+      `Not supported on this device: it said "${said}"`,
+    );
+  });
 });
