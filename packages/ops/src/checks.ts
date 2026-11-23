@@ -3,6 +3,7 @@ import {
   frontChanged,
   frontOf,
   must,
+  oneOf,
   selectIn,
   type Screen,
   type ScreenElement,
@@ -87,7 +88,9 @@ export function checksFor({
           };
     }
     if (hits.length === 0) return { pass: false, why: missing, none: true };
-    if (hits.length > 1)
+    // a control and its own text inside it are one element, as a touch takes them
+    const one = hits.length > 1 ? oneOf(hits) : hits[0];
+    if (!one)
       return {
         pass: false,
         why: `${hits.length} elements match ${what}: ${hits
@@ -95,7 +98,7 @@ export function checksFor({
           .map((e) => line(e, hits))
           .join('; ')}`,
       };
-    const at = attributesOf(screen.elements, must(hits[0], 'the one match'));
+    const at = attributesOf(screen.elements, one);
     if (a.check === 'text') {
       if (a.equals === undefined)
         throw new ToolError('check text needs equals', 'INVALID_ARGUMENT');
@@ -109,9 +112,9 @@ export function checksFor({
         why: reads && !a.expect ? `${why}, which it must not` : why,
       };
     }
-    const state = a.check as 'enabled' | 'checked' | 'focused';
+    const state = a.check as 'enabled' | 'checked' | 'selected' | 'focused';
     return {
-      pass: at[state] === a.expect,
+      pass: !!at[state] === a.expect,
       why: `${what} is ${at[state] ? '' : 'not '}${state}`,
     };
   };

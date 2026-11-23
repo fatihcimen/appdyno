@@ -120,6 +120,7 @@ export const FindOut = z.object({
       y: z.number(),
       enabled: z.boolean(),
       checked: z.boolean(),
+      selected: z.literal(true).optional(),
       focused: z.boolean(),
       value: z.string().optional(),
       bounds: z.object({ x: z.number(), y: z.number(), w: z.number(), h: z.number() }),

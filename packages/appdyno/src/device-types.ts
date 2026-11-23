@@ -22,7 +22,7 @@ export type ScreenElement = {
   /** Its middle. */
   x: number;
   y: number;
-  flags: ('clickable' | 'checked' | 'focused' | 'web')[];
+  flags: ('clickable' | 'checked' | 'selected' | 'focused' | 'web')[];
   /** The place in `elements` of its nearest ancestor that is listed too; none for one that has none. */
   parent?: number;
   /** The app of the window it is in: a package on Android, a bundle id on iOS. */

@@ -195,11 +195,22 @@ function appTree(elements: UiElement[], opts: ScreenOptions) {
     if (el.visible === false || (shown && !onScreen(el.rect, shown))) return;
     const type = bare(el.type);
     const known = ROLES[type];
+    // a selected tab takes no touch, as Android's bottom navigation has it: it is the control its siblings in its row
+    // or its column are
+    const r = el.rect;
+    const peer = (o: UiElement) =>
+      o.parent === el.parent &&
+      o.type === el.type &&
+      !!o.clickable &&
+      !!o.rect &&
+      ((o.rect.y === r.y && o.rect.height === r.height) ||
+        (o.rect.x === r.x && o.rect.width === r.width));
+    const clickable = el.clickable || (el.selected && elements.some(peer));
     const role =
-      known === 'image' && el.clickable
+      known === 'image' && clickable
         ? 'button'
         : // what takes typing is a field whatever its type is called, as a web page's text area
-          (known ?? (el.editable ? 'textField' : el.clickable ? ('tappable' as const) : undefined));
+          (known ?? (el.editable ? 'textField' : clickable ? ('tappable' as const) : undefined));
     const { x, y, width, height } = el.rect;
     items.set(index, { el, index, type, role, r: { x, y, w: width, h: height } });
   });
@@ -240,7 +251,7 @@ export type ScreenElement = {
   /** Centre in tap units. */
   x: number;
   y: number;
-  flags: ('clickable' | 'checked' | 'focused' | 'web')[];
+  flags: ('clickable' | 'checked' | 'selected' | 'focused' | 'web')[];
   /** What `withFamily` adds for a caller that walks the list: its place among the listed in `readingOrder`. */
   order?: number;
   /** The place in the list of its nearest listed ancestor. */
@@ -302,6 +313,11 @@ export function screenElements(
       .map((o) => ({ o, k: rank(o) }))
       .sort((a, b) => a.k[0] - b.k[0] || a.k[1] - b.k[1])[0];
     return best && cutContext(ownName(best.o.el));
+  };
+  // Android selects what a selected view holds as well: the control is the outermost
+  const selectedControl = (n: number) => {
+    const it = items.get(n);
+    return !!it?.el.selected && it.role !== undefined && it.role !== 'image';
   };
   const out: ScreenElement[] = [];
   const from: number[] = [];
@@ -370,6 +386,9 @@ export function screenElements(
       y,
       flags: [
         ...(['clickable', 'checked'] as const).filter((f) => i.el[f]),
+        ...(control && i.el.selected && !ancestors(i.index).some(selectedControl)
+          ? (['selected'] as const)
+          : []),
         ...(focused ? (['focused'] as const) : []),
         ...(web ? (['web'] as const) : []),
       ],

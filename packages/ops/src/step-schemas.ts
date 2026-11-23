@@ -104,7 +104,16 @@ export const MAX_WAIT_MS = 15_000;
 
 export const SCROLL_MAX = 10;
 
-export const Check = z.enum(['exists', 'absent', 'text', 'enabled', 'checked', 'focused', 'moves']);
+export const Check = z.enum([
+  'exists',
+  'absent',
+  'text',
+  'enabled',
+  'checked',
+  'selected',
+  'focused',
+  'moves',
+]);
 
 const TapStep = z.object({ action: z.literal('tap'), ...Target }).strict();
 

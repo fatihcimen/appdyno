@@ -23,7 +23,7 @@ export const checkElement = ({ wait_for: wait, assert }: Pick<Pieces, 'wait_for'
   mergeOp({
     name: 'check_element',
     title: 'Check or wait for an element',
-    description: `Assert or wait for an element, touching nothing: check exists, absent, text (equals), enabled, checked, focused, moves; expect: false for the opposite. timeoutMs (at most ${MAX_WAIT_MS}) waits until it holds. Returns one line, or fails with CHECK_FAILED saying what it found. Whole screen: check_screen; look only: read_screen.`,
+    description: `Assert or wait for an element, touching nothing: check exists, absent, text (equals), enabled, checked, selected, focused, moves; expect: false negates. timeoutMs (at most ${MAX_WAIT_MS}) waits till it holds. Returns one line, or CHECK_FAILED saying what it found. Whole screen: check_screen; look only: read_screen.`,
     input: z.object({ ...assert.input.shape, read: wait.input.shape.read }).strict(),
     annotations: READ,
     parts: [wait, assert],

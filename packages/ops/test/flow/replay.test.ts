@@ -69,6 +69,15 @@ assert id=result check=text equals="Gönderildi"
       expect(timings[0]?.settledMs).toBeGreaterThanOrEqual(0);
     });
 
+    it('checks which tab is selected', async () => {
+      device.screen = 'chosenTab';
+      const call = callerOf(context());
+      const file = flowFile(
+        'app dev.app\nassert text="Library" check=selected\nassert text="Inbox" check=selected expect=false\n',
+      );
+      expect((await call('run_flow', { action: 'run', file })).text).toContain('passed: 2 steps');
+    });
+
     it('closes a full-screen keyboard over the button a step taps, which the touch would type on', async () => {
       const keyboard = new WithKeyboard();
       keyboard.top = 0;

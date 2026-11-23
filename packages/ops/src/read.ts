@@ -240,7 +240,7 @@ export function readOps(
             .map(
               (m) =>
                 `${m.ref} ${m.role} ${JSON.stringify(m.label)} ${m.x},${m.y} ${m.bounds.w}x${m.bounds.h}` +
-                `${m.enabled ? '' : ' disabled'}${m.checked ? ' checked' : ''}${m.focused ? ' focused' : ''}` +
+                `${m.enabled ? '' : ' disabled'}${m.checked ? ' checked' : ''}${m.selected ? ' selected' : ''}${m.focused ? ' focused' : ''}` +
                 (m.value !== undefined ? ` value=${JSON.stringify(m.value)}` : ''),
             )
             .join('\n'),

@@ -485,6 +485,26 @@ describe('find and assert', () => {
     ).toHaveLength(1);
   });
 
+  it('says which tab is selected, reads one that takes no touch as a tab, and checks it', async () => {
+    const d = new FakeDevice();
+    d.screen = 'chosenTab';
+    const { call } = await connect(d);
+    const read = (await call('read_screen', {})).text;
+    expect(read).toMatch(/ tappable "Library" 180,2200 selected\n/);
+    expect(read).toMatch(/ tappable "Inbox" 540,2200 clickable\n/);
+    expect(read).toMatch(/ text "Now playing" 540,330\n/);
+    expect(read).not.toMatch(/text "(Library|Inbox)"/);
+    const sel = { text: 'Library', role: 'tappable' };
+    const match = await call('read_screen', { selector: sel });
+    expect(match.text).toMatch(/ 360x200 selected$/);
+    expect(match.data.matches?.[0]).toMatchObject({ selected: true });
+    const library = { selector: { text: 'Library' }, check: 'selected' };
+    expect((await call('check_element', library)).error).toBe(false);
+    // a tab and its own text inside it are one element, as a touch takes them
+    const other = await call('check_element', { selector: { text: 'Inbox' }, check: 'selected' });
+    expect(other.text).toContain('is not selected');
+  });
+
   it('answers a passing check, and refuses a failing one saying what it found', async () => {
     withScreen('state', [
       { c: 'android.widget.CheckBox', t: 'Agree', b: [0, 300, 500, 400], f: 1 | 2 | 16 | 32 },

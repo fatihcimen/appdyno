@@ -56,8 +56,12 @@ const clickable = (e: ScreenElement) => e.flags.includes('clickable');
 export function insideRows(list: ScreenElement[]): Set<ScreenElement> {
   const around = holders(list);
   const parts = toggleParts(list);
+  // a selected tab that takes no touch says its words as one that does
   const rows = list.filter(
-    (e) => e.label && (clickable(e) || e.role === 'textField') && !around.has(e),
+    (e) =>
+      e.label &&
+      (clickable(e) || e.role === 'textField' || e.flags.includes('selected')) &&
+      !around.has(e),
   );
   // a web page's words are plain as any: a link's own text is the link's
   const flagsOf = (e: ScreenElement) => e.flags.filter((f) => f !== 'web').join();

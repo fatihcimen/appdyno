@@ -77,6 +77,8 @@ export type Attributes = {
   text: string;
   enabled: boolean;
   checked: boolean;
+  /** Set only when true, as most elements are none. */
+  selected?: true;
   focused: boolean;
   /** What a field, slider or switch holds. */
   value?: string;
@@ -91,6 +93,7 @@ export function attributesOf(elements: UiElement[], e: ScreenElement): Attribute
     text: (e.role !== 'heading' && el?.text) || el?.label || e.label,
     enabled: el?.enabled !== false,
     checked: !!el?.checked,
+    ...(el?.selected && { selected: true as const }),
     focused: !!el?.focused,
     ...(holds && el?.text && !el.password && { value: el.text }),
     bounds: { x: e.rect.x, y: e.rect.y, w: e.rect.width, h: e.rect.height },

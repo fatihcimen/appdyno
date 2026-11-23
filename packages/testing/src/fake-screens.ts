@@ -106,6 +106,18 @@ export const SCREENS: Record<string, Node[]> = {
     { c: 'android.widget.Button', t: 'Siparişler', b: [0, 2150, 1080, 2350], f: 19 },
     { c: 'android.widget.Button', t: 'Hesap', b: [400, 2200, 800, 2400], f: 19 },
   ],
+  // Android selects what a selected view holds too, and a bottom bar's tab takes no touch while it is selected
+  chosenTab: [
+    { c: 'android.view.ViewGroup', b: [0, 2100, 1080, 2300] },
+    { p: 1, c: 'android.widget.FrameLayout', d: 'Library', b: [0, 2100, 360, 2300], f: 85 },
+    { p: 2, c: 'android.widget.ImageView', b: [150, 2130, 210, 2190], f: 81 },
+    { p: 2, t: 'Library', b: [130, 2200, 230, 2250], f: 81 },
+    { p: 1, c: 'android.widget.FrameLayout', d: 'Inbox', b: [360, 2100, 720, 2300], f: 23 },
+    { p: 5, t: 'Inbox', b: [490, 2200, 590, 2250] },
+    // a text that scrolls as a marquee is selected too, beside a text that takes a touch, and is no control
+    { t: 'Now playing', b: [0, 300, 1080, 360], f: 85 },
+    { t: 'Lyrics', b: [0, 400, 540, 460], f: 23 },
+  ],
   form: FORM,
   sent: [...FORM, { t: 'Gönderildi', id: 'dev.app:id/result', b: [0, 700, 1080, 800] }],
 };
