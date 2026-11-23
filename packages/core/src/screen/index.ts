@@ -1,6 +1,6 @@
 import type { Traversal, Tree } from '@appdyno/protocol';
 import { must } from '../must.js';
-import { coveredIn, coversOf, type Covered } from './cover.js';
+import { coverBlank, coveredIn, coversOf, laterOver, type Covered } from './cover.js';
 import { elementsOf, type Rect, type UiElement } from './elements.js';
 import { screenElements, windowRect, type ScreenElement } from './model.js';
 import type { ScreenOptions } from './port.js';
@@ -83,14 +83,30 @@ export function buildScreen(
     opts,
   );
   const win = windowRect(elements, opts.port);
-  const { sure: covers, unsure: maybe } = coversOf(elements, win);
+  const { sure: covers, unsure: drawn } = coversOf(elements, win);
   const at = (i: number) => must(elements[i], 'an element');
   const keyOf = (i: number, by: number) => {
     const { ref = '', rect } = at(i);
     return `${ref}@${rect ? [rect.x, rect.y, rect.width, rect.height].join() : ''}<${at(by).ref ?? by}`;
   };
-  for (const [i, by] of maybe) if (blank?.(keyOf(i, by))) covers.set(i, by);
-  const list = [...screenElements(elements, opts, false, covers), ...keyboardOf(tree, opts, win)];
+  // where the tree tells no drawing order, a panel is known by its words given after what they meet in the list
+  const { port } = opts;
+  const first = port.inOrder && screenElements(elements, opts, false, covers);
+  const indexOf = first && new Map(elements.map((e, i) => [e.ref, i] as const));
+  const maybe = first
+    ? laterOver(
+        elements,
+        first.flatMap((e) => (e.label ? (indexOf?.get(e.ref) ?? []) : [])),
+        win,
+        (i) => port.inOrder?.(elements, i) === true,
+      )
+    : drawn;
+  const told = covers.size;
+  if (blank) coverBlank(elements, covers, maybe, (i, by) => blank(keyOf(i, by)));
+  const list = [
+    ...(first && covers.size === told ? first : screenElements(elements, opts, false, covers)),
+    ...keyboardOf(tree, opts, win),
+  ];
   const covered = covers.size ? coveredIn(elements, all(), covers) : [];
   // a row named by its words inside is asked as a whole, as the words are
   const named = new Set(list.flatMap((e) => (e.label ? [e.ref] : [])));

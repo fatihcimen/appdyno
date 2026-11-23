@@ -298,6 +298,17 @@ export const iosScreen: PlatformScreen = {
 
   homeScreen: (pkg) => pkg === HOME_SCREEN_APP,
 
+  /**
+   * The tree's order, but for what a bar holds, as content scrolled under a bar is seen through it, and a sheet's region
+   * that closes it, which is the sheet's `overlay`.
+   */
+  inOrder(elements, i) {
+    if (elements[i]?.identifier === DISMISS_REGION) return false;
+    for (let q: number | undefined = i; q !== undefined; q = elements[q]?.parent)
+      if (/^(navigationbar|tabbar|toolbar)$/.test(bare(elements[q]?.type ?? ''))) return false;
+    return true;
+  },
+
   /** The navigation bars across the screen that begin where the status bar ends, at most as tall as it gets. */
   topBars(elements) {
     return elements.flatMap((e, i) =>

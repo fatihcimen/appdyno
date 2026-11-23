@@ -102,6 +102,28 @@ struct CoveredScreen: View {
     }
 }
 
+/// A coach mark kept over a list: a dimming layer over the whole screen, with a hint in it, that a tap anywhere closes.
+/// What it lies over is seen through it.
+struct CoachScreen: View {
+    @State private var shown = true
+
+    var body: some View {
+        ZStack {
+            List(1 ... 12, id: \.self) { row in
+                Button("Place \(row)") {}
+            }
+            if shown {
+                Color.black.opacity(0.4)
+                    .ignoresSafeArea()
+                    .overlay(alignment: .center) {
+                        Text("Tap anywhere to start").foregroundStyle(.white)
+                    }
+                    .onTapGesture { shown = false }
+            }
+        }
+    }
+}
+
 private struct CoveredTable: UIViewControllerRepresentable {
     func makeUIViewController(context _: Context) -> Controller { Controller() }
     func updateUIViewController(_: Controller, context _: Context) {}

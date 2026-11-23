@@ -85,6 +85,11 @@ export type PlatformScreen = {
    * takes no touch, and a read leaves it out, as the platform does once the sheet has come in.
    */
   heldBelow?(tree: Tree, elements: UiElement[]): number[];
+  /**
+   * The tree tells no drawing order, but gives a panel's words after what the panel is drawn over (`laterOver`), as iOS's
+   * does: whether the element at `i` may be one such or lie under one, as what a bar holds, seen through, does not.
+   */
+  inOrder?(elements: UiElement[], i: number): boolean;
   /** The app that shows the home screen, where a tap on an icon opens another app. */
   homeScreen?(pkg: string): boolean;
 };
