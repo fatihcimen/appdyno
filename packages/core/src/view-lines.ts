@@ -45,8 +45,9 @@ function described(v: NativeView, clean: (s: string) => string) {
 
 /**
  * The views as lines, each a space further in than its parent's. A view with one child and no words of its own is joined
- * to it by `>`, a controller named where it changes; what is not drawn is left out with what it holds. `clean` takes a
- * view's id and words as an answer does, before they are cut.
+ * to it by `>`, a controller named where it changes; what is not drawn is left out with what it holds. Two or more
+ * siblings after one of their shape, as a list's rows, are one line with their places. `clean` takes a view's id and
+ * words as an answer does, before they are cut.
  */
 export function viewLines(tree: ViewTree, clean: (s: string) => string, max = MAX_VIEW_LINES) {
   const at = (i: number) => must(tree.views[i], 'a view of the tree');
@@ -55,6 +56,17 @@ export function viewLines(tree: ViewTree, clean: (s: string) => string, max = MA
     if (v.parent !== undefined) kids.set(v.parent, [...(kids.get(v.parent) ?? []), i]);
   });
   const shown = (i: number) => (kids.get(i) ?? []).filter((k) => drawn(at(k)));
+  // what a view and all it holds are, but for places and words: a list's rows are one shape
+  const shapes = new Map<number, string>();
+  const shapeOf = (i: number): string => {
+    const { class: cls, id, flags } = at(i);
+    const known =
+      shapes.get(i) ??
+      `${cls}#${id ?? ''}[${flags?.join() ?? ''}](${shown(i).map(shapeOf).join()})`;
+    shapes.set(i, known);
+    return known;
+  };
+  const size = (i: number): number => shown(i).reduce((n, k) => n + size(k), 1);
   const lines: string[] = [];
   let placed = 0;
   let drawnAll = 0;
@@ -77,7 +89,25 @@ export function viewLines(tree: ViewTree, clean: (s: string) => string, max = MA
       lines.push(`${' '.repeat(depth)}${names.join(' > ')} ${described(at(last), clean)}`);
       placed += run.length;
     }
-    for (const k of shown(last)) walk(k, depth + 1, held);
+    const inner = shown(last);
+    for (let n = 0; n < inner.length;) {
+      const first = must(inner[n], 'a child');
+      walk(first, depth + 1, held);
+      let end = n + 1;
+      while (end < inner.length && shapeOf(must(inner[end], 'a child')) === shapeOf(first)) end++;
+      // siblings of the first one's shape after it, as a list's rows: one line, the first said whole
+      const like = inner.slice(n + 1, end);
+      n = like.length >= 2 ? end : n + 1;
+      if (like.length < 2) continue;
+      const views = like.reduce((all, i) => all + size(i), 0);
+      drawnAll += views;
+      if (lines.length >= max) continue;
+      const places = like.map((i) => `${Math.round(at(i).rect.x)},${Math.round(at(i).rect.y)}`);
+      lines.push(
+        `${' '.repeat(depth + 1)}${shortClass(at(first).class)} ×${like.length} more as the one above, at ${places.join(' ')}`,
+      );
+      placed += views;
+    }
   };
   tree.views.forEach((v, i) => {
     if (v.parent === undefined && drawn(v)) walk(i, 0, undefined);

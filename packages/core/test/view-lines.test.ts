@@ -104,14 +104,46 @@ describe('the native views as lines', () => {
   it('counts the views past its lines, and says the device cut the tree short', () => {
     const views = [
       view('UIWindow', undefined, { id: 'w' }),
-      ...Array.from({ length: 5 }, () => view('UILabel', 0, { text: 'row' })),
+      // each its own id: rows of one shape would fold into a line
+      ...Array.from({ length: 5 }, (_, i) => view('UILabel', 0, { id: `r${i}`, text: 'row' })),
     ];
     expect(viewLines({ views, truncated: true }, plain, 3)).toEqual([
       'UIWindow #w 0,0 390x844',
-      ' UILabel "row" 0,0 390x844',
-      ' UILabel "row" 0,0 390x844',
+      ' UILabel #r0 "row" 0,0 390x844',
+      ' UILabel #r1 "row" 0,0 390x844',
       '… 3 more views past these 3 lines',
       'the device cut the tree short: views past its limit are not here',
+    ]);
+  });
+
+  it('says the rows of a list after the first as one line with their places, the first whole', () => {
+    const box = (x: number, y: number, width: number, height: number) => ({ x, y, width, height });
+    // a row, its picture and its title, whose height differs from row to row
+    const row = (head: number, y: number, height: number) => [
+      view('ConstraintLayout', 1, {
+        id: 'app:id/row',
+        flags: ['clickable'],
+        rect: box(0, y, 1080, 240),
+      }),
+      view('ImageView', head, { id: 'app:id/thumb', rect: box(24, y + 24, 300, 180) }),
+      view('TextView', head, { id: 'app:id/title', rect: box(340, y + 30, 700, height) }),
+    ];
+    const views = [
+      view('FrameLayout'),
+      view('RecyclerView', 0, { id: 'app:id/list' }),
+      ...row(2, 200, 80),
+      ...row(5, 440, 48),
+      ...row(8, 680, 80),
+      ...row(11, 920, 48),
+      view('TextView', 1, { id: 'app:id/footer', rect: box(0, 2100, 1080, 40) }),
+    ];
+    expect(viewLines({ views, truncated: false }, plain)).toEqual([
+      'FrameLayout > RecyclerView #list 0,0 390x844',
+      ' ConstraintLayout #row 0,200 1080x240 clickable',
+      '  ImageView #thumb 24,224 300x180',
+      '  TextView #title 340,230 700x80',
+      ' ConstraintLayout ×3 more as the one above, at 0,440 0,680 0,920',
+      ' TextView #footer 0,2100 1080x40',
     ]);
   });
 
