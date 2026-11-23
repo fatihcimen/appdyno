@@ -41,6 +41,18 @@ import XCTest
     /// The most one group's queries take before they are left unasked: a read's own deadline is 15 s.
     static let copiesGroupS = 3.0
 
+    /// XCTest answers a system alert over an app by itself before an XCUI touch, key or typing in that app, by its
+    /// cancel button, else its last default one (iOS 27.2: the location prompt's "Don't Allow", the notifications
+    /// one's "Allow"). Every app the runner names, or XCTest gives it, is told it handles none, as only answer_alert
+    /// answers one; false where this XCTest has no such switch, and then no input goes (`RunnerTests.handle`).
+    static let leavesAlerts: Bool = {
+        let read = NSSelectorFromString("doesNotHandleUIInterruptions")
+        guard let method = class_getInstanceMethod(XCUIApplication.self, read) else { return false }
+        let yes: @convention(block) (AnyObject) -> Bool = { _ in true }
+        method_setImplementation(method, imp_implementationWithBlock(yes))
+        return true
+    }()
+
     /// The protected resources by the names `app grant` and `revoke` take: a reset is all iOS offers.
     static let resources: [String: XCUIProtectedResource] = [
         "contacts": .contacts, "calendar": .calendar, "reminders": .reminders, "photos": .photos,

@@ -52,8 +52,11 @@ const ENDS_POLL_MS = 20;
 
 const RUNNER_TEST = 'Runner/RunnerTests/testServe';
 
-/** The runner's `protocol.minor` this host relies on, RunnerCore's `protocolMinor`: 1, `tree.get`'s `pkg`. */
-export const RUNNER_MINOR = 1;
+/**
+ * The runner's `protocol.minor` this host relies on, RunnerCore's `protocolMinor`: 1, `tree.get`'s `pkg`; 2, no system
+ * alert answered by XCTest itself, as an older runner's answered one over the app before an XCUI input.
+ */
+export const RUNNER_MINOR = 2;
 
 /** Why a runner's hello is older than this host, if it is: one that says no minor is from before 1.3.8. */
 export const olderRunner = olderThan(RUNNER_MINOR);

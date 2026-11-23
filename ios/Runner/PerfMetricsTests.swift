@@ -7,6 +7,10 @@ final class PerfMetricsTests: XCTestCase {
         guard let id = ProcessInfo.processInfo.environment["APPDYNO_METRICS_APP"], !id.isEmpty else {
             throw AgentError("INVALID_ARGUMENT", "APPDYNO_METRICS_APP is required")
         }
+        // its scrolls are XCUI's, which would answer an alert over the app
+        guard Device.leavesAlerts else {
+            throw AgentError("UNSUPPORTED", "this XCTest answers a system alert by itself")
+        }
         return XCUIApplication(bundleIdentifier: id)
     }
 

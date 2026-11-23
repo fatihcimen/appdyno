@@ -36,8 +36,9 @@ Bir bağlantıdaki ilk istek, ajanın açılışta aldığı başlatma token'ın
 
 Sonuç ajanın build'ini, protokol sürümünü (`major` host'unkine eşit olmalıdır), platformu, işletim sistemini,
 modeli ve ekranı (cihaz pikseli cinsinden `w` ve `h`, `density`, `rotation`) bildirir. `protocol`'ünde ayrıca bir `minor` vardır: ajanın o major içinde aldığı ve bir host'un dayandığı şeyler; hiç olmaması 0 demektir. iOS runner'ınınki
-`tree.get` `pkg` aldığından beri 1, Android ajanınınki de `text.set` `secret` aldığından beri 1'dir; daha eski bir ajan onu
-yapıştırırdı. Bir host yalnızca kendi build'inin ajanını başlatır; bulduğu başka bir build'in ajanı aşağıdaki gibi paylaşılır,
+bir sistem uyarısını `answer_alert`'e bıraktığından beri 2'dir; daha eski bir runner'da XCTest, uygulamanın üstündeki bir
+uyarıyı bir girdiden önce kendiliğinden yanıtlardı; `tree.get` `pkg` aldığından beri 1'di. Android ajanınınki `text.set`
+`secret` aldığından beri 1'dir; daha eski bir ajan onu yapıştırırdı. Bir host yalnızca kendi build'inin ajanını başlatır; bulduğu başka bir build'in ajanı aşağıdaki gibi paylaşılır,
 ancak o ajanın `minor`'ı host'unkinden küçükse değil: böyle bir ajan, onu kim kullanırsa kullansın değiştirilir,
 çünkü daha yeni bir ajan daha eski bir host'a hizmet eder, daha eski bir ajan ise daha yenisine etmez.
 

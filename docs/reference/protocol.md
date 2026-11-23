@@ -36,8 +36,9 @@ The first request on a connection must be `hello` with the launch token the agen
 
 The result names the agent build, the protocol version (`major` must equal the host's), the platform, OS,
 model and screen (`w`, `h` in device pixels, `density`, `rotation`). Its `protocol` also has a `minor`: what the agent
-took within that major that a host relies on, and none is 0. The iOS runner's is 1 since `tree.get` took `pkg`, the
-Android agent's 1 since `text.set` took `secret`, which an older agent would paste. A host starts only the agent of its
+took within that major that a host relies on, and none is 0. The iOS runner's is 2 since it leaves a system alert to
+`answer_alert`, whose XCTest in an older runner answered one over the app by itself before an input, and was 1 since
+`tree.get` took `pkg`; the Android agent's is 1 since `text.set` took `secret`, which an older agent would paste. A host starts only the agent of its
 own build, and one of another build it finds is shared as below, unless that agent's `minor` is below the host's: such
 an agent is replaced, whoever uses it, as a newer agent serves an older host and an older one does not serve a newer.
 

@@ -59,6 +59,10 @@ final class RunnerTests: XCTestCase {
     }
 
     @MainActor private static func handle(_ job: Job, _ d: Device, _ pump: MainPump) throws -> Reply {
+        if ["act", "text.set", "text.keys"].contains(job.method), !Device.leavesAlerts {
+            throw AgentError("UNSUPPORTED", "this XCTest answers a system alert over the app by itself before an "
+                + "input, and has no switch that stops it")
+        }
         _ = IssueTrap.take()
         let reply = try serve(job, d, pump)
         if let issue = IssueTrap.take() { throw AgentError("INTERNAL", "XCTest: \(issue)") }
