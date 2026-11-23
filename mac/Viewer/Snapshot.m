@@ -82,6 +82,29 @@ void MVCopyImage(NSString *file) {
   [board writeObjects:@[image]];
 }
 
+NSImage *_Nullable MVPictureFitting(id source, NSSize points, CGSize *_Nullable pixels) {
+  CGImageSourceRef from = [source isKindOfClass:NSData.class] ? CGImageSourceCreateWithData((__bridge CFDataRef)source, NULL) : CGImageSourceCreateWithURL((__bridge CFURLRef)[NSURL fileURLWithPath:source], NULL);
+  if (!from) return nil;
+  NSDictionary *about = CFBridgingRelease(CGImageSourceCopyPropertiesAtIndex(from, 0, NULL));
+  CGSize whole = CGSizeMake([about[(id)kCGImagePropertyPixelWidth] doubleValue], [about[(id)kCGImagePropertyPixelHeight] doubleValue]);
+  // a photo taken on its side is stood up, its sides with it
+  if ([about[(id)kCGImagePropertyOrientation] integerValue] >= kCGImagePropertyOrientationLeftMirrored) whole = CGSizeMake(whole.height, whole.width);
+  CGFloat scale = 1;
+  for (NSScreen *screen in NSScreen.screens) scale = MAX(scale, screen.backingScaleFactor);
+  // its longest side as the view fits it in, never larger than it is
+  double fitted = MIN(1, MIN(points.width / MAX(1, whole.width), points.height / MAX(1, whole.height)));
+  NSDictionary *fit = @{(id)kCGImageSourceCreateThumbnailFromImageAlways: @YES,
+                        (id)kCGImageSourceCreateThumbnailWithTransform: @YES,
+                        (id)kCGImageSourceThumbnailMaxPixelSize: @(MAX(1, ceil(MAX(whole.width, whole.height) * fitted * scale)))};
+  CGImageRef image = whole.width > 0 && whole.height > 0 ? CGImageSourceCreateThumbnailAtIndex(from, 0, (__bridge CFDictionaryRef)fit) : NULL;
+  CFRelease(from);
+  if (!image) return nil;
+  if (pixels) *pixels = whole;
+  NSImage *picture = [[NSImage alloc] initWithCGImage:image size:NSMakeSize(whole.width, whole.height)];
+  CGImageRelease(image);
+  return picture;
+}
+
 NSButton *_Nullable MVFindControl(NSView *view, NSString *name) {
   if ([view isKindOfClass:NSButton.class] && [view.identifier isEqual:name]) return (NSButton *)view;
   NSMutableArray<NSView *> *inside = [NSMutableArray arrayWithArray:view.subviews];

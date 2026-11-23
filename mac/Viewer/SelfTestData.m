@@ -54,10 +54,10 @@ static NSArray<NSString *> *titles(NSArray<MVRow *> *rows) {
   return [rows valueForKey:@"title"];
 }
 
-/// A small picture of this user's own, as the parent copies one out of the app.
+/// A picture of a phone's screen, as the parent copies one out of the app.
 static NSString *picture(void) {
   NSString *file = [NSTemporaryDirectory() stringByAppendingPathComponent:[NSString stringWithFormat:@"appdyno-data-test-%d.png", getpid()]];
-  NSBitmapImageRep *rep = [[NSBitmapImageRep alloc] initWithBitmapDataPlanes:NULL pixelsWide:4 pixelsHigh:4 bitsPerSample:8 samplesPerPixel:4 hasAlpha:YES isPlanar:NO colorSpaceName:NSDeviceRGBColorSpace bytesPerRow:0 bitsPerPixel:0];
+  NSBitmapImageRep *rep = [[NSBitmapImageRep alloc] initWithBitmapDataPlanes:NULL pixelsWide:1206 pixelsHigh:2622 bitsPerSample:8 samplesPerPixel:4 hasAlpha:YES isPlanar:NO colorSpaceName:NSDeviceRGBColorSpace bytesPerRow:0 bitsPerPixel:0];
   [[rep representationUsingType:NSBitmapImageFileTypePNG properties:@{}] writeToFile:file atomically:YES];
   return file;
 }
@@ -82,6 +82,12 @@ static void checkFiles(MVDataPane *pane, NSMutableArray<NSDictionary *> *sent) {
   NSString *file = picture();
   [pane show:@{@"op": @"answer", @"name": @"data", @"opened": @"Library/Caches/a.png", @"size": @"2.0 KB", @"picture": file}];
   MVCheck(@"data: a picture shows as itself", [pane.preview isEqual:@"picture: Library/Caches/a.png"], pane.preview);
+  // its pixels as they are held: an image's representation says them at the size it is drawn at
+  NSImage *shown = ((NSImageView *)[pane valueForKey:@"_picture"]).image;
+  CGImageRef kept = [shown CGImageForProposedRect:NULL context:nil hints:nil];
+  CGFloat scale = 1;
+  for (NSScreen *screen in NSScreen.screens) scale = MAX(scale, screen.backingScaleFactor);
+  MVCheck(@"data: a phone's screen is held at the size the card draws it, and says its own", kept && CGImageGetHeight(kept) <= ceil(170 * scale) && NSEqualSizes(shown.size, NSMakeSize(1206, 2622)), [NSString stringWithFormat:@"%zux%zu of %@", CGImageGetWidth(kept), CGImageGetHeight(kept), NSStringFromSize(shown.size)]);
   [NSFileManager.defaultManager removeItemAtPath:file error:nil];
   [sent removeAllObjects];
   [pane choose:@"f:Documents/notes.json"];

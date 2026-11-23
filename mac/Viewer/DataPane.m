@@ -301,7 +301,7 @@ NSArray<MVRow *> *MVDataTreeRows(NSArray<NSDictionary *> *entries, NSSet<NSStrin
 
 - (void)showOpened:(NSDictionary *)m {
   if ([m[@"picture"] isKindOfClass:NSString.class]) {
-    _picture.image = [[NSImage alloc] initWithContentsOfFile:m[@"picture"]];
+    _picture.image = MVPictureFitting(m[@"picture"], NSMakeSize(MVInspectorWidth, kPreviewHigh), NULL);
     _picture.toolTip = m[@"opened"];
     _picture.hidden = NO;
     _card.hidden = YES;

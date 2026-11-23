@@ -129,6 +129,10 @@ void MVNoteFrontApp(NSString *name);
 NSString *_Nullable MVFrontApp(void);
 /// Text as it is typed or stored, to be read exactly and selected.
 NSTextField *MVCodeText(NSString *text);
+/// A picture, from its file's path or its bytes, decoded no larger than a view of `points` draws it on this Mac's
+/// sharpest screen, at the size in points it says it is; and its own size in pixels. A phone's screen or a photo decoded
+/// whole is many times what such a view shows. Nil where it holds none.
+NSImage *_Nullable MVPictureFitting(id source, NSSize points, CGSize *_Nullable pixels);
 /// Where a copy goes: nowhere a person would meet it, for a window kept behind for a test.
 NSPasteboard *MVPlaceBoard(void);
 void MVPlaceBehind(BOOL behind);

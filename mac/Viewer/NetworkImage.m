@@ -1,6 +1,7 @@
 // A picture a request sent or got, on its card in the Network pane, in place of a text it has none of. A capture keeps
 // a picture's bytes whole where they are 64 kB at most, for a person to see here; an agent is told its type and size.
 #import "NetworkCard.h"
+#import "Place.h"
 #import "Window.h"
 #import "Words.h"
 
@@ -57,12 +58,13 @@ static NSString *_Nullable kindOf(NSData *bytes) {
   if ([base64 isEqual:_shown]) return self.image != nil;
   _shown = [base64 copy];
   NSData *bytes = [[NSData alloc] initWithBase64EncodedString:base64 options:0];
-  NSImage *image = bytes ? [[NSImage alloc] initWithData:bytes] : nil;
-  NSImageRep *rep = image.representations.firstObject;
+  // 64 kB of bytes may hold many megabytes of pixels: it is decoded as large as the well can draw it, opened to the
+  // whole pane as tall as a screen
+  CGSize pixels = CGSizeZero;
+  self.image = bytes ? MVPictureFitting(bytes, NSMakeSize(MVInspectorWidth, NSScreen.mainScreen.frame.size.height ?: 1200), &pixels) : nil;
   NSString *kind = bytes ? kindOf(bytes) : nil;
-  self.image = rep.pixelsWide > 0 && rep.pixelsHigh > 0 ? image : nil;
   self.accessibilityLabel = MVWord(@"The picture it holds");
-  _said = self.image ? [NSString stringWithFormat:@"%@ · %ld × %ld", kind ?: MVWord(@"Picture"), (long)rep.pixelsWide, (long)rep.pixelsHigh] : @"";
+  _said = self.image ? [NSString stringWithFormat:@"%@ · %.0f × %.0f", kind ?: MVWord(@"Picture"), pixels.width, pixels.height] : @"";
   return self.image != nil;
 }
 
