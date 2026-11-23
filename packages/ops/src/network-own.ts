@@ -85,11 +85,15 @@ export async function startOwnProxy(o: {
 /** Ends at once a proxy this process runs for the capture of that handle: one another process runs ends with its folder. */
 export const closeOwnProxy = (h: NetworkHandle) => running.get(String(h.dir))?.close();
 
-/** What a start of appdyno's proxy says: where it listens, what it set, and whose CA reads HTTPS. */
+/**
+ * What a start of appdyno's proxy says: where it listens, what it set, whose CA reads HTTPS, and of an app that runs
+ * already, that what it opened before goes around the proxy.
+ */
 export function ownProxyStarted(
   c: { handle?: NetworkHandle | undefined },
   byPerson: boolean,
   address: string | undefined,
+  running?: string,
 ) {
   const h = c.handle ?? {};
   const port = String(h.port);
@@ -101,7 +105,11 @@ export function ownProxyStarted(
     typeof h.caUrl === 'string'
       ? `the CA appdyno keeps for this device, ${String(h.caName)}, which a person installs once from ${h.caUrl} (set_device certificate appdyno says how)`
       : `the capture's CA, ${String(h.caName)} (${String(h.ca)}), which set_device certificate appdyno puts on the device, or says how`;
-  return `${where}. HTTPS is read whole where the app trusts ${trusted}; else by its host from its second connection, where the app's refusal said so; one that refuses silently fails each time`;
+  // a client keeps a connection open to a host for its next requests, which go on to the host, not through the proxy
+  const before = running
+    ? `. ${running} ran before: what it opened goes around the proxy until launch_app restart`
+    : '';
+  return `${where}. HTTPS is read whole where the app trusts ${trusted}; else by its host from its second connection, where the app's refusal said so; one that refuses silently fails each time${before}`;
 }
 
 const read = async (h: NetworkHandle): Promise<NetworkAnswer> => {

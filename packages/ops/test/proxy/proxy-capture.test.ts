@@ -76,6 +76,10 @@ describe("capture_network by appdyno's proxy", () => {
     expect(started.text).toContain(
       '), which set_device certificate appdyno puts on the device, or says how; else',
     );
+    // an app that ran before keeps what it opened outside the proxy until it starts again
+    expect(started.text).toMatch(
+      /\. dev\.app ran before: what it opened goes around the proxy until launch_app restart$/,
+    );
     expect(proxySetting).toMatch(/^127\.0\.0\.1:\d+$/);
     const port = Number(proxySetting.split(':')[1]);
     const folder = String(captures.read(device.serial)?.handle?.dir);

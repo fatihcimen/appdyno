@@ -283,7 +283,13 @@ export function networkOps(ctx: ServerContext) {
             const was = await proxyNow(s);
             if (proxy === undefined && (was === 'none' || was instanceof Error)) {
               const c = await startOwnProxyCapture(s, ctx.policy, bodies === true, was);
-              return told(ownProxyStarted(c, was instanceof Error, ctx.policy.proxyAddress));
+              const running =
+                target && (await s.device.appRunning(target).catch(() => false))
+                  ? target
+                  : undefined;
+              return told(
+                ownProxyStarted(c, was instanceof Error, ctx.policy.proxyAddress, running),
+              );
             }
             if (was instanceof Error) throw was;
             const want = proxy ?? was;
