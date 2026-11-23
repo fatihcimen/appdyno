@@ -32,14 +32,7 @@ import {
 } from './answer-summary.js';
 import type { ServerContext } from './context.js';
 import { afterRequests, failedSince } from './network-watch.js';
-import {
-  broughtUp,
-  lateContent,
-  lateReaction,
-  noticed,
-  pageCame,
-  type TappedAt,
-} from './noticed.js';
+import { broughtUp, cameTo, lateReaction, noticed, type TappedAt } from './noticed.js';
 import { redact, redactLog } from './policy.js';
 import type { Session } from './session.js';
 import { refusedAction, reply } from './tool.js';
@@ -375,12 +368,10 @@ async function afterChange(
   }
   reportProgress('waiting for the screen to settle');
   // from the screen the change came to, as a launch's start is no page's time
-  const first = await pageCame(s, prior ?? [], await settleRead(s, maxMs), started);
-  // what a launch that started the app shows: a first-run sheet may come once its first screen held still
-  const content =
-    fresh && s.device.platformScreen.lateAfterLaunch
-      ? await lateContent(s, first.screen, first.settled)
-      : first;
+  const content = await cameTo(s, prior ?? [], await settleRead(s, maxMs), started, {
+    launched: !!launched,
+    fresh: !!fresh,
+  });
   const {
     screen,
     settled,
@@ -403,7 +394,11 @@ async function afterChange(
     launched,
     ran,
     // the screen listed has the last word: a turn slower than the wait for it shows there
-    notes: [...(ready?.met(screen) ? [] : notes), ...waited],
+    notes: [
+      ...(ready?.met(screen) ? [] : notes),
+      ...(screen.list.length === 0 ? content.notes : []),
+      ...waited,
+    ],
     seen,
   });
 }

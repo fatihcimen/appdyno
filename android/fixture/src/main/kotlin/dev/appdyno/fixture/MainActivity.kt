@@ -8,6 +8,7 @@ import android.os.Handler
 import android.os.Looper
 import android.view.FrameMetrics
 import android.view.Window
+import android.widget.FrameLayout
 
 private val SCREENS = linkedMapOf(
     "form" to ("Form" to FormActivity::class.java),
@@ -76,7 +77,14 @@ class MainActivity : Activity() {
             finish()
             return
         }
-        home()
+        // the home screen `files/first_content_ms` after an empty window, as a React Native app's comes once its code ran
+        val late = costMs("first_content_ms")
+        if (late == null) {
+            home()
+        } else {
+            setContentView(FrameLayout(this))
+            window.decorView.postDelayed({ home() }, late)
+        }
         route(intent)
         // the start's "fully drawn" mark (time to full display) `files/ttfd_ms` after the first frame is up;
         // a post from here runs at the first traversal, a good 100 ms before that frame is on screen
@@ -107,7 +115,7 @@ class MainActivity : Activity() {
     private fun showExtras(intent: Intent?) {
         val extras = intent?.extras ?: return
         val text = extras.keySet().sorted().joinToString(", ") { "$it=${extras.getString(it)}" }
-        findViewById<android.widget.TextView>(R.id.push_extras).text = "extras: $text"
+        findViewById<android.widget.TextView>(R.id.push_extras)?.text = "extras: $text"
         android.util.Log.i("appdyno-fixture", "launched with extras: $text")
     }
 

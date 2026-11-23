@@ -121,6 +121,23 @@ export async function lateContent(s: Session, screen: Screen, settled: boolean) 
   return now;
 }
 
+/** How long a launch whose screen lists nothing is watched for its first content: an app that draws its own never brings it. */
+export const FIRST_CONTENT_MS = 3_000;
+
+/** What a launch's answer says where its screen still lists nothing. */
+export const NOTHING_LISTED = `the screen lists nothing after ${FIRST_CONTENT_MS / 1_000} s: its content may be still to come, or the app draws it itself, as a game or a canvas does; read_screen again, or take_screenshot`;
+
+/**
+ * What a launch shows first, where its screen held still with nothing listed, as a React Native app's while its code
+ * loads: watched for FIRST_CONTENT_MS, and settled again once something came, else said.
+ */
+export async function firstContent(s: Session, now: { screen: Screen; settled: boolean }) {
+  if (now.screen.list.length > 0) return { ...now, notes: [] };
+  const came = await s.until((x) => x.list.length > 0, FIRST_CONTENT_MS);
+  if (!came.met) return { ...now, screen: came.screen ?? now.screen, notes: [NOTHING_LISTED] };
+  return { ...(await s.settle(SETTLE_DEFAULT.quietMs, SETTLE_DEFAULT.maxMs)), notes: [] };
+}
+
 /**
  * A web view a link or a launch brought up whose page has yet to come (the platform's `pageToCome`, against `prior`,
  * the screen before the change): watched for until WEB_PAGE_MS from `since`, when the change was done, as a touch's own
@@ -137,6 +154,27 @@ export async function pageCame(
   const page = await s.until((x) => !coming(x), Math.max(0, since + WEB_PAGE_MS - Date.now()));
   if (!page.met) return { screen: page.screen ?? first.screen, settled: false };
   return s.settle(SETTLE_DEFAULT.quietMs, SETTLE_DEFAULT.maxMs);
+}
+
+/**
+ * What the screen a link or a launch changed to comes to: its web page, where one is to come; a launch's first content,
+ * where its screen lists nothing; and what an app started anew shows late, where the platform says such comes.
+ */
+export async function cameTo(
+  s: Session,
+  prior: Tree['nodes'],
+  read: { screen: Screen; settled: boolean },
+  since: number,
+  { launched, fresh }: { launched: boolean; fresh: boolean },
+) {
+  const page = await pageCame(s, prior, read, since);
+  const first = launched ? await firstContent(s, page) : { ...page, notes: [] };
+  // a first-run sheet may come once its first screen held still
+  const late =
+    fresh && s.device.platformScreen.lateAfterLaunch
+      ? await lateContent(s, first.screen, first.settled)
+      : first;
+  return { ...late, notes: first.notes };
 }
 
 /** How long an actionable tap that changed nothing is watched for a late reaction, as an iOS device watches itself. */
