@@ -1,7 +1,9 @@
 // How smoothly the hub moves as a person moves it: its sidebar scrolled with ten devices and with thirty, a search typed
 // a letter at a time, the window made smaller and larger a step at a time with a device in its room, the Inspector
 // opening and closing, a place coming in. Each is timed a pass of the main thread at a time, from its wake to the end of
-// its commit, as a display's frame waits on it. Judged as the other times are (MVJudgeTime), said everywhere else.
+// its commit, as a display's frame waits on it, and judged by the main thread's CPU time in it, its length said beside
+// it: a hub kept behind is an app that never comes forward, which macOS runs at the default priority, where a pass waits
+// for a core a person's app would have. Judged as the other times are (MVJudgeTime), said everywhere else.
 #import "HubParts.h"
 #import "SelfTest.h"
 #import "Words.h"
@@ -19,22 +21,47 @@ static const double kLetterHeldMs = 22, kSheetHeldMs = 58, kPlaceHeldMs = 84;
 /// A trackpad's step, in points, and a window edge's step as a person drags it.
 static const double kScrollPoints = 12, kResizePoints = 24;
 
-static NSMutableArray<NSNumber *> *gPasses;
-static double gWoke;
+/// Passes of the main thread, each by the main thread's CPU time in it, which is judged, and by its length.
+typedef struct {
+  NSMutableArray<NSNumber *> *cpu, *wall;
+} Times;
+
+static Times noTimes(void) {
+  return (Times){[NSMutableArray array], [NSMutableArray array]};
+}
+
+/// Those of `from` from its `first` on, kept in `into`.
+static void keep(Times into, Times from, NSUInteger first) {
+  if (first >= from.cpu.count) return;
+  NSRange rest = NSMakeRange(first, from.cpu.count - first);
+  [into.cpu addObjectsFromArray:[from.cpu subarrayWithRange:rest]];
+  [into.wall addObjectsFromArray:[from.wall subarrayWithRange:rest]];
+}
+
+static Times gPasses;
+static double gWoke, gWokeCpu;
+
+static double cpuMs(void) {
+  return clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID) / 1e6;
+}
 
 static void woke(__unused CFRunLoopObserverRef o, __unused CFRunLoopActivity a, __unused void *i) {
   gWoke = MVNowMs();
+  gWokeCpu = cpuMs();
 }
 
 static void slept(__unused CFRunLoopObserverRef o, __unused CFRunLoopActivity a, __unused void *i) {
-  if (gWoke > 0) [gPasses addObject:@(MVNowMs() - gWoke)];
+  if (gWoke > 0) {
+    [gPasses.cpu addObject:@(cpuMs() - gWokeCpu)];
+    [gPasses.wall addObject:@(MVNowMs() - gWoke)];
+  }
   gWoke = 0;
 }
 
 /// Every pass of the main thread from `act` until `seconds` have run, the act's own first: the first is what a person
 /// waits on to see what they did, and those after are what it animates.
-static NSArray<NSNumber *> *passes(double seconds, void (^act)(void)) {
-  gPasses = [NSMutableArray array];
+static Times passes(double seconds, void (^act)(void)) {
+  gPasses = noTimes();
   CFRunLoopObserverRef wake = CFRunLoopObserverCreate(NULL, kCFRunLoopAfterWaiting, YES, LONG_MIN, woke, NULL);
   CFRunLoopObserverRef sleep = CFRunLoopObserverCreate(NULL, kCFRunLoopBeforeWaiting, YES, LONG_MAX, slept, NULL);
   // and the mode AppKit moves a sheet in, a run loop of its own inside the act, a frame a pass
@@ -44,6 +71,7 @@ static NSArray<NSNumber *> *passes(double seconds, void (^act)(void)) {
     CFRunLoopAddObserver(CFRunLoopGetMain(), sleep, (__bridge CFStringRef)mode);
   }
   gWoke = MVNowMs();
+  gWokeCpu = cpuMs();
   act();
   // one pass at the least, which is where AppKit lays out, draws and commits what the act changed
   MVPump(MAX(seconds, 0.001));
@@ -61,16 +89,22 @@ static double at(NSArray<NSNumber *> *values, double p) {
   return sorted.count ? sorted[MIN(sorted.count - 1, (NSUInteger)(sorted.count * p))].doubleValue : -1;
 }
 
-static NSString *spread(NSArray<NSNumber *> *values) {
-  return [NSString stringWithFormat:@"%lu, p50 %.1f, p95 %.1f, longest %.1f ms", (unsigned long)values.count, at(values, 0.5), at(values, 0.95), at(values, 1)];
+static NSString *spread(Times t) {
+  return [NSString stringWithFormat:@"%lu, p50 %.1f, p95 %.1f, longest %.1f ms of the main thread's CPU (wall p50 %.1f, p95 %.1f, longest %.1f)", (unsigned long)t.cpu.count, at(t.cpu, 0.5), at(t.cpu, 0.95), at(t.cpu, 1), at(t.wall, 0.5), at(t.wall, 0.95), at(t.wall, 1)];
 }
 
 /// Of each act's passes, the first, as the frame that shows the act.
-static NSMutableArray<NSNumber *> *firsts;
+static Times firsts;
+
+/// The first of an act's passes, kept in `into`.
+static void keepFirst(Times into, Times each) {
+  if (!each.cpu.count) return;
+  [into.cpu addObject:each.cpu[0]];
+  [into.wall addObject:each.wall[0]];
+}
 
 static void step(void (^act)(void)) {
-  NSArray<NSNumber *> *each = passes(0, act);
-  if (each.count) [firsts addObject:each[0]];
+  keepFirst(firsts, passes(0, act));
 }
 
 /// Names a person meets, many of them alike, as a Mac with many simulators and emulators lists them.
@@ -106,7 +140,7 @@ static void checkScroll(MVHub *hub) {
     MVList *list = [hub valueForKey:@"_list"];
     NSClipView *clip = list.contentView;
     double end = MAX(0, NSHeight(list.documentView.frame) - NSHeight(clip.bounds));
-    firsts = [NSMutableArray array];
+    firsts = noTimes();
     for (int way = 0; way < 2; way++)
       for (double y = 0; y <= end; y += kScrollPoints) {
         double to = way ? end - y : y;
@@ -115,8 +149,8 @@ static void checkScroll(MVHub *hub) {
           [list reflectScrolledClipView:clip];
         });
       }
-    worstP95 = MAX(worstP95, at(firsts, 0.95));
-    worst = MAX(worst, at(firsts, 1));
+    worstP95 = MAX(worstP95, at(firsts.cpu, 0.95));
+    worst = MAX(worst, at(firsts.cpu, 1));
     [said addObject:[NSString stringWithFormat:@"%@ devices, %.0f points to scroll: %@", count, end, spread(firsts)]];
   }
   MVJudgeTime(@"smooth: the sidebar scrolls a frame a step, with ten devices and with thirty", worstP95 < kFrame && worst < kHitch, [said componentsJoinedByString:@"; "]);
@@ -141,20 +175,20 @@ static void checkSearch(MVHub *hub) {
   MVPump(0.2);
   NSView *before = [table viewAtColumn:0 row:shown makeIfNecessary:NO];
   NSString *beforeKey = list.rows[(NSUInteger)shown].key;
-  firsts = [NSMutableArray array];
-  NSMutableArray<NSNumber *> *after = [NSMutableArray array];
+  firsts = noTimes();
+  Times after = noTimes();
   NSString *words = @"pixel 9";
   for (NSUInteger i = 0; i < words.length; i++) {
-    NSArray<NSNumber *> *each = passes(0.3, ^{
+    Times each = passes(0.3, ^{
       typeKey(window, [words substringWithRange:NSMakeRange(i, 1)]);
     });
-    if (each.count) [firsts addObject:each[0]];
-    if (each.count > 1) [after addObjectsFromArray:[each subarrayWithRange:NSMakeRange(1, each.count - 1)]];
+    keepFirst(firsts, each);
+    keep(after, each, 1);
   }
   BOOL typed = [search.stringValue isEqual:words];
   NSString *detail = [NSString stringWithFormat:@"typed \"%@\": each letter to the list drawn %@; what moves after %@", search.stringValue, spread(firsts), spread(after)];
   MVCheck(@"smooth: a search typed a letter at a time reaches the field and narrows the list", typed && [[hub valueForKey:@"_list"] rows].count < 30, detail);
-  MVJudgeTime(@"smooth: a search typed a letter at a time shows most letters within a frame", at(firsts, 0.5) < kFrame && at(firsts, 1) < kLetterHeldMs && at(after, 1) < kFrame, [NSString stringWithFormat:@"%@; the longest letter held above budget (budget %.1f ms) at %.0f ms", detail, kFrame, kLetterHeldMs]);
+  MVJudgeTime(@"smooth: a search typed a letter at a time shows most letters within a frame", at(firsts.cpu, 0.5) < kFrame && at(firsts.cpu, 1) < kLetterHeldMs && at(after.cpu, 1) < kFrame, [NSString stringWithFormat:@"%@; the longest letter held above budget (budget %.1f ms) at %.0f ms", detail, kFrame, kLetterHeldMs]);
   search.stringValue = @"";
   [NSNotificationCenter.defaultCenter postNotificationName:NSControlTextDidChangeNotification object:search];
   MVPump(0.3);
@@ -178,7 +212,7 @@ static void checkResize(MVHub *hub) {
   NSWindow *window = hub.room.window;
   NSRect was = window.frame;
   double wide = 1600, high = 1000, least = window.contentMinSize.width, low = window.contentMinSize.height;
-  firsts = [NSMutableArray array];
+  firsts = noTimes();
   for (int way = 0; way < 2; way++)
     for (double d = 0; wide - d >= least; d += kResizePoints) {
       double w = way ? least + d : wide - d, h = MAX(low, high - (wide - w) / 2);
@@ -186,29 +220,34 @@ static void checkResize(MVHub *hub) {
         [window setFrame:NSMakeRect(NSMinX(was), NSMaxY(was) - h, w, h) display:YES];
       });
     }
-  MVJudgeTime(@"smooth: the hub resized a step at a time with a device in its room, a frame a step", at(firsts, 0.95) < kFrame && at(firsts, 1) < kHitch, [NSString stringWithFormat:@"%@, %.0f to %.0f points wide", spread(firsts), wide, least]);
+  MVJudgeTime(@"smooth: the hub resized a step at a time with a device in its room, a frame a step", at(firsts.cpu, 0.95) < kFrame && at(firsts.cpu, 1) < kHitch, [NSString stringWithFormat:@"%@, %.0f to %.0f points wide", spread(firsts), wide, least]);
   [window setFrame:was display:YES];
   MVPump(0.2);
 }
 
 /// An act that animates: its passes over the animation's time, kept in `all`.
-static NSString *animated(NSString *name, double seconds, NSMutableArray<NSNumber *> *all, void (^act)(void)) {
-  NSArray<NSNumber *> *each = passes(seconds, act);
+static NSString *animated(NSString *name, double seconds, Times all, void (^act)(void)) {
+  Times each = passes(seconds, act);
   int over = 0;
-  for (NSNumber *ms in each) over += ms.doubleValue > kFrame;
-  [all addObjectsFromArray:each];
-  return [NSString stringWithFormat:@"%@: %lu passes, %d over a frame, longest %.1f ms", name, (unsigned long)each.count, over, at(each, 1)];
+  for (NSNumber *ms in each.cpu) over += ms.doubleValue > kFrame;
+  keep(all, each, 0);
+  return [NSString stringWithFormat:@"%@: %lu passes, %d over a frame, longest %.1f ms of CPU (wall %.1f)", name, (unsigned long)each.cpu.count, over, at(each.cpu, 1), at(each.wall, 1)];
+}
+
+static void clear(Times t) {
+  [t.cpu removeAllObjects];
+  [t.wall removeAllObjects];
 }
 
 static void checkMotion(MVHub *hub, MVWindow *room) {
-  NSMutableArray<NSNumber *> *all = [NSMutableArray array];
+  Times all = noTimes();
   NSMutableArray<NSString *> *said = [NSMutableArray array];
   for (int turn = 0; turn < 4; turn++)
     [said addObject:animated(room.inspecting ? @"the Inspector closes" : @"the Inspector opens", 0.6, all, ^{
             [room perform:@"inspector"];
           })];
-  MVJudgeTime(@"smooth: the Inspector opens and closes a frame a pass", at(all, 0.95) < kFrame && at(all, 1) < kHitch, [NSString stringWithFormat:@"%@; all %@", [said componentsJoinedByString:@"; "], spread(all)]);
-  [all removeAllObjects];
+  MVJudgeTime(@"smooth: the Inspector opens and closes a frame a pass", at(all.cpu, 0.95) < kFrame && at(all.cpu, 1) < kHitch, [NSString stringWithFormat:@"%@; all %@", [said componentsJoinedByString:@"; "], spread(all)]);
+  clear(all);
   [said removeAllObjects];
   // a sheet and a popover come and go as AppKit animates them
   NSWindow *window = hub.room.window;
@@ -223,8 +262,8 @@ static void checkMotion(MVHub *hub, MVWindow *room) {
     [said addObject:animated(how, 0.5, all, ^{
             [room control:status];
           })];
-  MVJudgeTime(@"smooth: a sheet and a popover come and go a frame a pass", status && at(all, 0.95) < kFrame && at(all, 1) < kSheetHeldMs, [NSString stringWithFormat:@"%@; all %@; the longest held above budget (budget %.0f ms) at %.0f ms", [said componentsJoinedByString:@"; "], spread(all), kHitch, kSheetHeldMs]);
-  [all removeAllObjects];
+  MVJudgeTime(@"smooth: a sheet and a popover come and go a frame a pass", status && at(all.cpu, 0.95) < kFrame && at(all.cpu, 1) < kSheetHeldMs, [NSString stringWithFormat:@"%@; all %@; the longest held above budget (budget %.0f ms) at %.0f ms", [said componentsJoinedByString:@"; "], spread(all), kHitch, kSheetHeldMs]);
+  clear(all);
   [said removeAllObjects];
   MVList *list = [hub valueForKey:@"_list"];
   for (NSString *title in @[@"Help", @"Goals", @"AI Clients"])
@@ -232,7 +271,7 @@ static void checkMotion(MVHub *hub, MVWindow *room) {
       if ([row.title isEqual:MVWord(title)]) [said addObject:animated(title, 0.4, all, ^{
                                                      list.onSelect(row);
                                                    })];
-  MVJudgeTime(@"smooth: a place comes in within a hitch the first time", at(all, 1) < kPlaceHeldMs, [NSString stringWithFormat:@"%@; held above budget (budget %.0f ms) at %.0f ms", [said componentsJoinedByString:@"; "], kHitch, kPlaceHeldMs]);
+  MVJudgeTime(@"smooth: a place comes in within a hitch the first time", at(all.cpu, 1) < kPlaceHeldMs, [NSString stringWithFormat:@"%@; held above budget (budget %.0f ms) at %.0f ms", [said componentsJoinedByString:@"; "], kHitch, kPlaceHeldMs]);
 }
 
 void MVCheckSmooth(void) {
