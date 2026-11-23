@@ -91,6 +91,12 @@ describe('a mock step', () => {
     expect(refused('a.test to=a/b')).toMatch(/to is a host/);
     expect(refused('a.test status=200 header=none')).toMatch(/a header is "Name: value"/);
     expect(refused('status=200')).toMatch(/mock needs request/);
+    // a key alone would take only a request that gives it no value
+    expect(refused('a.test query=term status=503')).toMatch(
+      /query is name=value pairs joined by &, each as the request has it: term has no =/,
+    );
+    expect(refused('a.test query="page=2&term" status=503')).toMatch(/: term has no =/);
+    expect(rule('a.test query=term= status=503').query).toEqual([['term', '']]);
   });
 
   it('holds a request, or its answer, for its time or 30 s, and is one thing a rule does', () => {

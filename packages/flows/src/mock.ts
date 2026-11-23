@@ -101,7 +101,14 @@ export function mockRule(st: FlowStep, line = st.line): NetworkRule {
   // `localhost` with no scheme is a server on this Mac, which seldom speaks TLS: plain HTTP, by the address, which
   // an app's transport security lets through where a name it does not know is refused
   const local = to && !to[1] && /^localhost$/i.test(String(to[2]));
-  const query = a.query === undefined ? undefined : [...new URLSearchParams(String(a.query))];
+  const asked = a.query === undefined ? undefined : String(a.query);
+  // a key alone reads as that key with no value, which a request that gives it one never has
+  const bare = asked?.split('&').find((p) => p && !p.includes('='));
+  if (bare !== undefined)
+    throw wrong(
+      `query is name=value pairs joined by &, each as the request has it: ${bare} has no =`,
+    );
+  const query = asked === undefined ? undefined : [...new URLSearchParams(asked)];
   return {
     // the same on and off, so that what it took stays counted
     id: createHash('sha1')
