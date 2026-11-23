@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { must } from '../src/must.js';
 import {
+  diffScreens,
   diffText,
   insideRows,
+  pageReplaced,
   renderFolded,
   renderScreen,
   type ScreenElement,
@@ -461,5 +463,30 @@ describe('what only holds what is listed', () => {
       element('@place', 'text', 'Istanbul', 0, at(20, 950, 100, 30)),
     ];
     expect(hidden(list)).toEqual(['@panel', '@name', '@place']);
+  });
+});
+
+describe('another page in a web view', () => {
+  const web = (ref: string, label: string, rect: ScreenElement['rect']) =>
+    element(ref, 'text', label, rect.y + rect.height / 2, { rect, flags: ['web'] });
+  const box = (x: number, y: number, width: number, height: number) => ({ x, y, width, height });
+
+  it('is a change of the words of the web view that holds the page, its title', () => {
+    const page = (title: string) => [
+      web('@view', title, box(0, 100, 400, 700)),
+      web('@p', 'Words of the page', box(20, 200, 360, 40)),
+    ];
+    const [before, after] = [page('One title'), page('Another title')];
+    expect(pageReplaced(diffScreens(before, after), after)).toBe(true);
+  });
+
+  it("is not a change of the largest of a page's own elements, which holds no other", () => {
+    // as Safari's, whose web view is no element of the list
+    const page = (caption: string) => [
+      web('@picture', caption, box(0, 100, 400, 300)),
+      web('@p', 'Words beside it', box(0, 420, 400, 40)),
+    ];
+    const [before, after] = [page('One caption'), page('Another caption')];
+    expect(pageReplaced(diffScreens(before, after), after)).toBe(false);
   });
 });

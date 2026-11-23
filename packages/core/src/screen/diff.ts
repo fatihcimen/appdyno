@@ -101,10 +101,22 @@ export function diffScreens(prev: ScreenElement[], next: ScreenElement[]): Scree
  */
 export function pageReplaced({ changed }: ScreenDiff, list: ScreenElement[]) {
   const area = (e: ScreenElement) => e.rect.width * e.rect.height;
-  const page = list
-    .filter((e) => e.flags.includes('web'))
-    .reduce<ScreenElement | undefined>((a, e) => (a && area(a) >= area(e) ? a : e), undefined);
-  return changed.some(({ now, was }) => now === page && now.label !== was.label);
+  const web = list.filter((e) => e.flags.includes('web'));
+  const page = web.reduce<ScreenElement | undefined>(
+    (a, e) => (a && area(a) >= area(e) ? a : e),
+    undefined,
+  );
+  // the web view holds all its page shows: the largest of the page's own elements is no page
+  const holds = (r: ScreenElement['rect']) =>
+    !!page &&
+    r.x >= page.rect.x &&
+    r.y >= page.rect.y &&
+    r.x + r.width <= page.rect.x + page.rect.width &&
+    r.y + r.height <= page.rect.y + page.rect.height;
+  return (
+    web.every((e) => holds(e.rect)) &&
+    changed.some(({ now, was }) => now === page && now.label !== was.label)
+  );
 }
 
 /** How diffText starts when nothing changed. */
