@@ -107,7 +107,10 @@ describe("capture_network of a Flutter app's own requests", () => {
     expect(one).toContain("by the app's client: Connection established +0 ms");
     const got = await call({ action: 'read', id: 0 });
     expect(got).not.toContain('fixture-secret-token');
-    expect(await call({ action: 'stop' })).toMatch(/^3 of 3 from dart since /);
+    // what it read while it ran is not said again: how many, and where they went
+    expect(await call({ action: 'stop' })).toMatch(
+      /^stopped: 3 requests from dart since \S+; last id 2; 1 went wrong\nits list and bodies went with it: stop with save keeps them in a HAR, which read with har lists$/,
+    );
     expect(captures.read(device.serial)).toBeUndefined();
   });
 
@@ -146,7 +149,9 @@ describe("capture_network of a Flutter app's own requests", () => {
     const har = readFileSync(file, 'utf8');
     expect(har).toContain('{\\"name\\":\\"\\",\\"password\\":\\"•••\\"}');
     expect(har).not.toContain('fixture-secret-token');
-    expect(stopped).toContain('bodies: in the HAR');
+    expect(stopped).toMatch(
+      /^saved 3 requests as HAR 1\.2 in \S+\.har.*; read with har lists them$/m,
+    );
   });
 
   it("answers a save within a client's call while its requests are read, and the same stop made again saves them", async () => {

@@ -106,8 +106,9 @@ describe("capture_network by appdyno's proxy", () => {
     expect(one.text).not.toContain('s3cr3t');
     expect(one.text).not.toContain('abc123');
     const stopped = await call('capture_network', { action: 'stop' });
-    // what ended with it first, then what it saw
-    expect(stopped.text).toMatch(/^stopped; 2 rules ended with it\n2 of 2 from proxy since /);
+    // what ended with it first, then how much it saw, which its reads listed
+    expect(stopped.text).toMatch(/^stopped; 2 rules ended with it\n2 requests from proxy since /);
+    expect(stopped.data).not.toHaveProperty('entries');
     expect(proxySetting).toBe('none');
     expect(existsSync(folder)).toBe(false);
     expect(await viaProxy(port, 'http://api.test/login')).toHaveProperty('error');

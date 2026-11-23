@@ -1,5 +1,6 @@
 import { connect } from 'node:net';
 import {
+  callClient,
   must,
   noteInAnswer,
   reportProgress,
@@ -9,7 +10,15 @@ import {
 } from '@appdyno/core';
 import { STATUS } from '@appdyno/flows';
 import type { ServerContext } from './context.js';
-import { endedLines, line, networkAnswers, type Asked } from './network-answer.js';
+import { WINDOW } from './context-options.js';
+import {
+  endedLines,
+  flightLine,
+  line,
+  networkAnswers,
+  windowCounts,
+  type Asked,
+} from './network-answer.js';
 import {
   captures,
   endCapture,
@@ -61,6 +70,8 @@ const STARTED: Partial<Record<string, (app: string) => string>> = {
   trace: (app) =>
     `: ${app} was launched again under the recording; stop ends both and lists its requests, in about a minute`,
 };
+/** The ways whose stop lists what they saw: read only then, or as counts by host. */
+const AT_STOP: readonly string[] = ['trace', 'packets', 'bytes'];
 /**
  * The actions that change nothing on the device, and a release, which lets go a request another call may wait on: none
  * waits for the device's turn.
@@ -200,7 +211,29 @@ async function stopped(
   const told = why
     ? { ...end, unread: why, note: [why, end.note].filter(Boolean).join('; ') }
     : end;
-  return answer(s, now, told, rest, now.via, saved, true);
+  // a list of requests read while the capture ran is not said again at its end, but to a person's window, which keeps
+  // it; a trace and a packet trace are read at their stop alone, and bytes are counts by host, no requests
+  if (why || callClient() === WINDOW || AT_STOP.includes(now.via))
+    return answer(s, now, told, rest, now.via, saved, true);
+  const ended = end.entries.filter((e) => !e.inFlight);
+  const { total, failed } = windowCounts(ended).counts;
+  const lastId = ended.at(-1)?.id;
+  const counted = `${total} request${total === 1 ? '' : 's'} from ${now.via} since ${new Date(now.since).toISOString()}${lastId === undefined ? '' : `; last id ${lastId}`}${failed ? `; ${failed} went wrong` : ''}`;
+  const head = endedLines(now);
+  const t = [
+    ...head,
+    head.length ? counted : `stopped: ${counted}`,
+    ...(end.note ? [end.note] : []),
+    ...flightLine(end.entries),
+    saved
+      ? `${saved}; read with har lists them`
+      : 'its list and bodies went with it: stop with save keeps them in a HAR, which read with har lists',
+  ].join('\n');
+  return reply(t, {
+    source: now.via,
+    ...(saved && { saved }),
+    ...(end.note && { note: end.note }),
+  });
 }
 
 export function networkOps(ctx: ServerContext) {
