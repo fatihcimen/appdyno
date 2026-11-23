@@ -1,10 +1,12 @@
 import type { Traversal, Tree } from '@appdyno/protocol';
+import { coveredIn, coversOf, type Covered } from './cover.js';
 import { elementsOf, type Rect, type UiElement } from './elements.js';
 import { screenElements, windowRect, type ScreenElement } from './model.js';
 import type { ScreenOptions } from './port.js';
 import { proseOf, type Prose } from './prose.js';
-import { withStableRefs } from './refs.js';
+import { stableRefs } from './refs.js';
 
+export * from './cover.js';
 export * from './elements.js';
 export * from './model.js';
 export * from './port.js';
@@ -33,6 +35,8 @@ export type Screen = {
   window?: { w: number; h: number };
   /** What of the list a web page's paragraphs say, for the answer's text: the list itself stays whole. */
   prose?: Prose;
+  /** What the list leaves out as under a view drawn over it, each with the view: a target among them is refused so. */
+  covered?: Covered[];
 };
 
 /** The on-screen keyboard as the list holds it: one element, as an agent types with type_text and taps no key. */
@@ -53,9 +57,11 @@ function keyboardOf(tree: Tree, { port }: ScreenOptions, win?: Rect): ScreenElem
 
 /** `traversal`: what an audit's read tells of the order a screen reader takes, kept on the elements. */
 export function buildScreen(tree: Tree, opts: ScreenOptions, traversal?: Traversal[]): Screen {
-  const elements = withStableRefs(elementsOf(tree, traversal), opts);
+  const { elements, all } = stableRefs(elementsOf(tree, traversal), opts);
   const win = windowRect(elements, opts.port);
-  const list = [...screenElements(elements, opts), ...keyboardOf(tree, opts, win)];
+  const covers = coversOf(elements, win);
+  const list = [...screenElements(elements, opts, false, covers), ...keyboardOf(tree, opts, win)];
+  const covered = covers.size ? coveredIn(elements, all(), covers) : [];
   // the topmost active application window (a dialog activity over the app), else the topmost
   const app = tree.windows.filter((w) => w.type === 1).sort((a, b) => b.layer - a.layer);
   const active = app.find((w) => w.active) ?? app[0];
@@ -65,6 +71,7 @@ export function buildScreen(tree: Tree, opts: ScreenOptions, traversal?: Travers
     list,
     prose: proseOf(elements, list, opts.port),
     hash: tree.hash,
+    ...(covered.length > 0 && { covered }),
     ...(active?.pkg && { foreground: active.pkg }),
     ...(win && { window: { w: win.x + win.width, h: win.height } }),
   };

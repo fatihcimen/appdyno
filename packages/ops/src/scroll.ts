@@ -16,7 +16,7 @@ import { SETTLE } from './answers.js';
 import { slowingPath } from './gesture-paths.js';
 import type { Session } from './session.js';
 import { type Direction, showSelector } from './step-schemas.js';
-import { listed, partly } from './targets.js';
+import { coveredRefusal, listed, partly } from './targets.js';
 import { ToolError } from './tool.js';
 
 /** A scroll's finger travels this share of the list either way from its middle. */
@@ -95,6 +95,7 @@ type Around = {
   line: (e: ScreenElement, among?: ScreenElement[]) => string;
   pick: (hits: ScreenElement[], sel: SelectorOf, sent: boolean) => ScreenElement;
   offer: (list: ScreenElement[], want?: string) => string;
+  clean: (s: string) => string;
 };
 
 /**
@@ -185,7 +186,7 @@ const holdsStill = async (s: Session, sel: SelectorOf): Promise<Screen> => {
 
 /** Scrolls until the selector's element is on the screen; a list that did not move has ended. */
 const scrollTo = async (
-  { windowSize, line, pick, offer }: Around,
+  { windowSize, line, pick, offer, clean }: Around,
   s: Session,
   a: {
     selector: SelectorOf;
@@ -213,6 +214,9 @@ const scrollTo = async (
       last = { ...last, ...(last.tree && { tree: screen.tree }) };
       hits = selectIn(screen.list, a.selector);
     }
+    // under a view drawn over it no swipe of the list brings it out
+    const under = hits.length === 0 ? selectIn(screen.covered ?? [], a.selector)[0] : undefined;
+    if (under) throw coveredRefusal(a.selector, under, clean, swipes > 0);
     const box = scrollArea(screen, a, await windowSize(s), vertical);
     if (hits.length > 0) {
       // what is looked for is on the screen though several stand apart that match, as a heading a page gives as three

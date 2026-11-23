@@ -59,6 +59,7 @@ export function stepsFor(
     line,
     pick: (hits, sel, sent) => pick(hits, sel, line, sent),
     offer,
+    clean,
   });
   const checks = checksFor({ ctx, clean, line, offer });
   /** What a wait that ran out says: the nearest of what it waited to show, and what to do next. */

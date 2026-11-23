@@ -118,19 +118,32 @@ export type Reader<S> = {
   until(met: (s: S) => boolean, timeoutMs: number): Promise<{ screen?: S; met: boolean }>;
 };
 
-/** How a read gives its elements: the list a selector names one of, and the element of a ref. */
-export type Reads<S, E> = { list(screen: S): E[]; byRef(screen: S, ref: string): E | undefined };
+/**
+ * How a read gives its elements: the list a selector names one of, the element of a ref, and what the list leaves out
+ * as under a panel drawn over it, each with the panel.
+ */
+export type Reads<S, E> = {
+  list(screen: S): E[];
+  byRef(screen: S, ref: string): E | undefined;
+  covered?(screen: S): (E & { by: E })[];
+};
 
 /**
  * The one element a target names on a read, with the list it is one of, or why none: `ref`, the ref is not there;
  * `none`, nothing matches the selector; `index`, its index is past the last of `hits`; `several`, `hits` stand apart
- * and no index picks one; `unread`, no read came back.
+ * and no index picks one; `unread`, no read came back; `covered`, the ref or the selector names `under`, which a panel
+ * drawn over it hides.
  */
 export type Sought<S, E> =
   | { element: E; list: E[]; screen: S }
-  | { miss: 'ref' | 'none' | 'index' | 'several' | 'unread'; hits: E[]; screen?: S };
+  | {
+      miss: 'ref' | 'none' | 'index' | 'several' | 'unread' | 'covered';
+      hits: E[];
+      screen?: S;
+      under?: E & { by: E };
+    };
 
-type Aimable = Touchable & Selectable;
+type Aimable = Touchable & Selectable & { ref: string };
 
 /** The one of a selector's matches it names, or why none. */
 export function chosen<E extends Aimable>(
@@ -154,15 +167,20 @@ export function seekOn<S, E extends Aimable>(
   only?: (e: E) => boolean,
 ): Sought<S, E> {
   const list = reads.list(screen);
+  const covered = () => reads.covered?.(screen) ?? [];
+  const under = (u: (E & { by: E }) | undefined) =>
+    u && { miss: 'covered' as const, hits: [], screen, under: u };
   if ('ref' in target) {
     const element = reads.byRef(screen, target.ref);
-    return element ? { element, list, screen } : { miss: 'ref', hits: [], screen };
+    if (element) return { element, list, screen };
+    return under(covered().find((c) => c.ref === target.ref)) ?? { miss: 'ref', hits: [], screen };
   }
   const all = selectIn(list, target);
   const kind = only && target.index === undefined && all.length > 1 ? all.filter(only) : [];
   const hits = kind.length === 1 ? kind : all;
   const one = chosen(hits, target.index);
-  return 'element' in one ? { ...one, list, screen } : { ...one, hits, screen };
+  if ('element' in one) return { ...one, list, screen };
+  return (one.miss === 'none' && under(selectIn(covered(), target)[0])) || { ...one, hits, screen };
 }
 
 /**

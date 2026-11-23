@@ -71,7 +71,17 @@ function contextOf(
  * Identities that still repeat get `-2`, `-3` in tree order; two identities with the same 4 characters
  * both take the 7-character form. Elements the app's screen does not show keep no ref.
  */
-export function withStableRefs(elements: UiElement[], opts: ScreenOptions): UiElement[] {
+export const withStableRefs = (elements: UiElement[], opts: ScreenOptions): UiElement[] =>
+  stableRefs(elements, opts).elements;
+
+/**
+ * The tree with stable refs, as `withStableRefs` gives it, and `all`, every element with a ref as `screenElements` lists
+ * it with `all`, under its stable ref: what a read that needs it takes at no second walk.
+ */
+export function stableRefs(
+  elements: UiElement[],
+  opts: ScreenOptions,
+): { elements: UiElement[]; all: () => ScreenElement[] } {
   const list = screenElements(elements, opts, true);
   const index = new Map(elements.map((e, i) => [e.ref, i]));
   const children = new Map<number, number[]>();
@@ -133,10 +143,13 @@ export function withStableRefs(elements: UiElement[], opts: ScreenOptions): UiEl
       ...(context !== undefined && { context }),
     });
   }
-  return elements.map(({ ref, refContext: _old, ...el }) => {
-    const stable = ref ? byOld.get(ref) : undefined;
-    return stable
-      ? { ...el, ref: stable.ref, ...(stable.context && { refContext: stable.context }) }
-      : el;
-  });
+  return {
+    elements: elements.map(({ ref, refContext: _old, ...el }) => {
+      const stable = ref ? byOld.get(ref) : undefined;
+      return stable
+        ? { ...el, ref: stable.ref, ...(stable.context && { refContext: stable.context }) }
+        : el;
+    }),
+    all: () => list.map((e) => ({ ...e, ref: byOld.get(e.ref)?.ref ?? e.ref })),
+  };
 }

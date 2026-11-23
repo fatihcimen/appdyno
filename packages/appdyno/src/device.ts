@@ -1,6 +1,7 @@
 import {
   AGENT_REFUSES_STALE,
   buildScreen,
+  coveredWords,
   frontChanged,
   frontOf,
   refName,
@@ -126,9 +127,16 @@ export async function openDevice(asked: string, options: OpenOptions = {}): Prom
     fronts.delete(tree.hash);
     fronts.set(tree.hash, frontOf(tree));
     for (const old of [...fronts.keys()].slice(0, -READS_KEPT)) fronts.delete(old);
-    const { list, elements, hash, foreground, window } = buildScreen(tree, reads, traversal);
+    const { list, elements, hash, foreground, window, covered } = buildScreen(
+      tree,
+      reads,
+      traversal,
+    );
     return {
       elements: withFamily(list, elements).map((e) => hidden(e, clean)),
+      ...(covered && {
+        covered: covered.map(({ by, ...e }) => ({ ...hidden(e, clean), by: hidden(by, clean) })),
+      }),
       hash,
       ...(foreground && { foreground }),
       ...(window && { window }),
@@ -266,6 +274,7 @@ const AIM_WAIT_MS = 1_500;
 const READS: Reads<Screen, ScreenElement> = {
   list: (x) => x.elements,
   byRef: (x, ref) => x.elements.find((e) => e.ref === ref),
+  covered: (x) => x.covered ?? [],
 };
 
 /** What was sought as where a touch on it goes, or the refusal of one not found. */
@@ -275,6 +284,12 @@ function aimed(got: Sought<Screen, ScreenElement>, target: Selector | { ref: str
   const said = JSON.stringify(target);
   const n = got.hits.length;
   if (got.miss === 'unread') throw new DeviceError('NOT_FOUND', 'the screen could not be read');
+  if (got.under)
+    throw new DeviceError(
+      'ref' in target ? 'STALE' : 'NOT_FOUND',
+      coveredWords(got.under),
+      'close what covers it, or act in it',
+    );
   if (got.miss === 'ref')
     throw new DeviceError('STALE', 'the ref is not on this read', 'aim on a new read');
   if (got.miss === 'none') throw new DeviceError('NOT_FOUND', `no element matches ${said}`);

@@ -11,6 +11,8 @@ import {
   seek,
   touchPoint,
   withFamily,
+  coveredWords,
+  type Covered,
   type Reads,
   type Screen,
   type ScreenElement,
@@ -137,7 +139,28 @@ export function missed(
 }
 
 /** How a session's read gives its elements: a ref names one of the list, else one of the whole tree. */
-const READS: Reads<Screen, ScreenElement> = { list: (x) => x.list, byRef };
+const READS: Reads<Screen, ScreenElement> = {
+  list: (x) => x.list,
+  byRef,
+  covered: (x) => x.covered ?? [],
+};
+
+/**
+ * The refusal of a target that names `under`, an element a view drawn over it covers, which a touch at its place would
+ * reach in its stead. `sent`: swipes went before, as a scroll to it did.
+ */
+export const coveredRefusal = (
+  target: { ref: string } | SelectorOf,
+  under: Covered,
+  clean: Words['clean'],
+  sent = false,
+) =>
+  new ToolError(
+    `${'ref' in target ? '' : `${showSelector(target)} names `}${coveredWords(under, clean)}: a touch there lands on that`,
+    'ref' in target ? 'STALE' : 'NOT_FOUND',
+    'close what covers it (its own control, or back) or act in it',
+    sent || undefined,
+  );
 
 /** What typing is for: of a label and the field named by it, a text goes into the field. */
 const isField = (e: ScreenElement) => e.role === 'textField';
@@ -259,6 +282,7 @@ export async function found(
   const on = got.screen;
   if (!on) throw new ToolError('the screen could not be read', 'NOT_FOUND', UNREAD);
   try {
+    if (got.under) throw coveredRefusal(target, got.under, clean);
     if ('ref' in target) {
       const was = s.refWords.get(target.ref);
       throw new ToolError(

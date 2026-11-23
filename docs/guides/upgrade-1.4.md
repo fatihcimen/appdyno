@@ -12,6 +12,7 @@
 | `appdyno test --measure` in CI                        | [expect the gate's exit code](#the-gate-exits-3)                     |
 | a flow that finds a web page's heading by `role=text` | [find it by its text, or `role=heading`](#flows-that-find-otherwise) |
 | a flow that finds a field by what was typed in it     | [check what it holds](#flows-that-find-otherwise)                    |
+| a flow that taps what a panel covers, on Android      | [close the panel, or act in it](#flows-that-find-otherwise)          |
 | a session that opens more than 4 devices              | [hold 4 at most](#refused-now)                                       |
 | iPhone profiles of more than one team                 | [name the team](#refused-now)                                        |
 | a server started below its project's root             | [start it at the root](#refused-now)                                 |
@@ -35,6 +36,7 @@ A check of `!= 0` keeps working. A check of `== 1` misses an undecided change: t
 
 - A web page's heading in Safari or Chrome is `heading`, where it was `text`: a flow that found one by `role=text` no longer finds it. Find it by its text alone, or `role=heading`.
 - A field named only by its placeholder keeps that name once filled, so a selector's `text` finds it by that name and no longer by what was typed in it: `check_element` `check: text` with `equals` reads what it holds.
+- On Android, an element wholly under a view of the app drawn over it, as a player kept open over search results, is no longer read or found: a flow's tap on it went to that view, and is refused now, saying what covers it. Close the view, or act in it. The agent on the device is replaced at the first call, as one of an older protocol is.
 
 ## Refused now
 

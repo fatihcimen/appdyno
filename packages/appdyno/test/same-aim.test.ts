@@ -66,6 +66,29 @@ describe('a tool and a device opened from code', () => {
     }
   });
 
+  it('refuse alike a target that a panel drawn over it covers, saying what covers it', async () => {
+    device = new FakeDevice(SERIAL);
+    device.screen = 'covered';
+    const opened = await openDevice(SERIAL, { app: 'dev.app', share: true });
+    const { elements, covered } = await opened.screen();
+    const refused = (e: unknown) => e as { code: string; message: string };
+    const own = await opened.aim({ text: 'Sipariş 2' }, { waitMs: 0 }).catch(refused);
+    await opened.close();
+    expect(elements.map((e) => e.label)).not.toContain('Sipariş 2');
+    expect(covered?.map((c) => [c.label, c.by.label])).toEqual([['Sipariş 2', 'Şimdi çalıyor']]);
+    const said = `"Sipariş 2" is covered by ${String(covered?.[0]?.by.ref)} "Şimdi çalıyor", drawn over it`;
+    expect('code' in own && own.code).toBe('NOT_FOUND');
+    expect('message' in own && own.message).toContain(said);
+    const tools = connect({ device: SERIAL, app: 'dev.app', share: true });
+    try {
+      const tool = await tools.tool('tap_screen', { ref: covered?.[0]?.ref }).catch(refused);
+      expect('code' in tool && tool.code).toBe('STALE');
+      expect('message' in tool && tool.message).toContain(said);
+    } finally {
+      await tools.close();
+    }
+  });
+
   let points = 0;
 
   it.each(Object.keys(SCREENS))('aim at the same point on the screen %s', async (screen) => {

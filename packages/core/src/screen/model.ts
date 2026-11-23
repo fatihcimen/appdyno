@@ -144,9 +144,13 @@ const onScreen = (r: Rect, w: Rect) => {
 
 /**
  * The app's part of the tree: what the platform says is none of the app's goes, with what it holds but
- * for what carries the app's own id. Elements mostly off the screen are left out.
+ * for what carries the app's own id. Elements mostly off the screen are left out, and those `covered` names.
  */
-function appTree(elements: UiElement[], opts: ScreenOptions) {
+function appTree(
+  elements: UiElement[],
+  opts: ScreenOptions,
+  covered?: ReadonlyMap<number, number>,
+) {
   const { port } = opts;
   // an app not on the screen has nothing to keep apart from: what is in front is what must be seen
   const front = elements.some((el) => el.pkg === opts.appId) ? opts.appId : undefined;
@@ -197,7 +201,7 @@ function appTree(elements: UiElement[], opts: ScreenOptions) {
     )
       return;
     const shown = seen && shownIn(index);
-    if (el.visible === false || (shown && !onScreen(el.rect, shown))) return;
+    if (el.visible === false || (shown && !onScreen(el.rect, shown)) || covered?.has(index)) return;
     const type = bare(el.type);
     const known = ROLES[type];
     // a selected tab takes no touch, as Android's bottom navigation has it: it is the control its siblings in its row
@@ -288,14 +292,15 @@ function heldBy(el: UiElement, name: string, named: boolean) {
 /**
  * The elements a tester reads or taps: controls, elements with a label or text, and where the platform
  * says so an untyped one named only by its id; system UI excluded. A control's label falls back to the text inside it. `all`:
- * every app element with a ref.
+ * every app element with a ref. `covered`: the elements left out as under a panel drawn over them, by index.
  */
 export function screenElements(
   elements: UiElement[],
   opts: ScreenOptions,
   all = false,
+  covered?: ReadonlyMap<number, number>,
 ): ScreenElement[] {
-  const { items, nameOf, ancestors, descendants, win } = appTree(elements, opts);
+  const { items, nameOf, ancestors, descendants, win } = appTree(elements, opts, covered);
   const screenWide = (r: Rect | undefined) =>
     !!r && !!win && r.width * r.height >= 0.5 * Math.min(win.width * win.height, 1e8);
   const at = (n: number) => must(elements[n], `element ${n}`);

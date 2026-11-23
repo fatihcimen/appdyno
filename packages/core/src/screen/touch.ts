@@ -91,14 +91,15 @@ export function landing(e: Touchable, list: Touchable[]): Point {
 
 /**
  * The element of a ref: one of the list, else one the list leaves out that the whole tree gives, as a container, at its
- * middle as a listed one is. It has no words of its own, or the list would hold it.
+ * middle as a listed one is. It has no words of its own, or the list would hold it; none that a panel covers.
  */
 export function byRef(
-  x: { list: ScreenElement[]; elements: UiElement[] },
+  x: { list: ScreenElement[]; elements: UiElement[]; covered?: { ref: string }[] },
   ref: string,
 ): ScreenElement | undefined {
   const listed = x.list.find((e) => e.ref === ref);
   if (listed) return listed;
+  if (x.covered?.some((c) => c.ref === ref)) return undefined;
   const el = x.elements.find((e) => e.ref === ref);
   const rect = el?.rect;
   if (!el || !rect) return undefined;

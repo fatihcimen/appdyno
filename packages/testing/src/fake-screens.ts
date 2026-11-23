@@ -120,4 +120,12 @@ export const SCREENS: Record<string, Node[]> = {
   ],
   form: FORM,
   sent: [...FORM, { t: 'Gönderildi', id: 'dev.app:id/result', b: [0, 700, 1080, 800] }],
+  // a panel that takes the touch drawn over the list's last row, as Android tells by the order each is drawn in
+  covered: [
+    { c: 'android.widget.Button', t: 'Sipariş 1', b: [0, 200, 1080, 400], f: 19, z: 1 },
+    { c: 'android.widget.Button', t: 'Sipariş 2', b: [0, 1400, 1080, 1600], f: 19, z: 1 },
+    { c: 'android.widget.FrameLayout', b: [0, 1200, 1080, 2400], f: 19, z: 2 },
+    { p: 3, c: 'android.widget.LinearLayout', b: [0, 1200, 1080, 2400], z: 1 },
+    { p: 4, t: 'Şimdi çalıyor', b: [40, 1250, 1000, 1350], z: 1 },
+  ],
 };

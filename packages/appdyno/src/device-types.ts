@@ -46,6 +46,11 @@ export type Selector = { text?: string; id?: string; role?: string; index?: numb
 /** One read of the screen. */
 export type Screen = {
   elements: ScreenElement[];
+  /**
+   * What `elements` leaves out as under a panel drawn over it in its window, each with the panel (`by`): aiming at one
+   * is refused saying so, as a touch at its place would land on the panel. Android tells what is drawn over what.
+   */
+  covered?: (ScreenElement & { by: ScreenElement })[];
   /** Names this read: what a touch takes as `before`. */
   hash: string;
   /** The app of the window in front. */
