@@ -43,6 +43,12 @@ function coveredOf(get: () => Call) {
     );
   });
 
+  it('leaves out a drawer kept behind the screen, by the picture where only the picture tells', async () => {
+    const text = await open('covered_drawer');
+    expect(listed(text, 'Inbox', 'Trash', 'SETTINGS')).toEqual([]);
+    expect(listed(text, 'Notes', 'Note 1', 'NEW NOTE')).toHaveLength(3);
+  });
+
   it('reads a drawer kept over the screen at alpha 0 as not shown', async () => {
     const text = await open('covered_faded');
     expect(listed(text, 'Folders', 'Inbox', 'Trash', 'SETTINGS')).toEqual([]);

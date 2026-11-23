@@ -1,6 +1,5 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 import {
-  buildScreen,
   DeviceQueue,
   must,
   opStartedAt,
@@ -19,6 +18,7 @@ import {
 } from '@appdyno/core';
 import { DeviceError, type Tree } from '@appdyno/protocol';
 import { appInFront } from './apps-guard.js';
+import { lookedUnder, screenFor } from './covered-look.js';
 import { guardInputs, type InputGuard } from './power.js';
 import { shownSize, type Size } from './shown-size.js';
 import type { RunningFlight } from './timeline/flight.js';
@@ -255,10 +255,7 @@ export class Session {
   }
 
   screenOf(tree: Tree): Screen {
-    return buildScreen(tree, {
-      port: this.device.platformScreen,
-      ...(this.appId && { appId: this.appId }),
-    });
+    return screenFor(this, tree);
   }
 
   /** The last read had no word in its tree: a game, a canvas, anything drawn. */
@@ -273,7 +270,7 @@ export class Session {
   /** A tree as a screen, with the words of its picture where it has none of its own. */
   async seen(tree: Tree, again = () => this.device.tree()): Promise<Screen> {
     const worded = (x: Screen) => x.list.some((e) => e.label);
-    let screen = this.screenOf(tree);
+    let screen = await lookedUnder(this, this.screenOf(tree));
     // a device that reads its screen by the picture alone has read it already
     if (tree.picture) {
       this.wordless = true;

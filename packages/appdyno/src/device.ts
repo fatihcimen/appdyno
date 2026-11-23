@@ -1,6 +1,8 @@
 import {
   AGENT_REFUSES_STALE,
   buildScreen,
+  coverPicture,
+  CoverLooks,
   coveredWords,
   frontChanged,
   frontOf,
@@ -123,15 +125,15 @@ export async function openDevice(asked: string, options: OpenOptions = {}): Prom
   const reads = { port: device.platformScreen, ...(app && { appId: app }) };
   /** What was in front on the reads this object gave, the last `READS_KEPT`, by their hash: what `before` names. */
   const fronts = new Map<string, Front>();
-  const shown = (tree: Tree, traversal?: Traversal[]): Screen => {
+  /** What pictures showed of what a view drawn over the app may hide, as a tool's session keeps it. */
+  const looks = new CoverLooks();
+  const built = (tree: Tree, traversal?: Traversal[]) =>
+    buildScreen(tree, reads, traversal, looks.blank);
+  const shown = (tree: Tree, traversal?: Traversal[], read = built(tree, traversal)): Screen => {
     fronts.delete(tree.hash);
     fronts.set(tree.hash, frontOf(tree));
     for (const old of [...fronts.keys()].slice(0, -READS_KEPT)) fronts.delete(old);
-    const { list, elements, hash, foreground, window, covered } = buildScreen(
-      tree,
-      reads,
-      traversal,
-    );
+    const { list, elements, hash, foreground, window, covered } = read;
     return {
       elements: withFamily(list, elements).map((e) => hidden(e, clean)),
       ...(covered && {
@@ -142,7 +144,11 @@ export async function openDevice(asked: string, options: OpenOptions = {}): Prom
       ...(window && { window }),
     };
   };
-  const screen = async () => shown(await device.tree());
+  const screen = async () => {
+    const tree = await device.tree();
+    const read = () => built(tree);
+    return shown(tree, undefined, await looks.look(read(), () => coverPicture(device), read));
+  };
   /**
    * Refuses a touch aimed on a read that no longer has in front what it had, with nothing sent. Android's agent does
    * this itself as it sends the touch; an iPhone's does not, so there it is one more read here, just before.

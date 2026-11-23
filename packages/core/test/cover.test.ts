@@ -1,9 +1,12 @@
 import type { Tree, WireNode } from '@appdyno/protocol';
 import { wireTree } from '@appdyno/testing/fake-agent.js';
 import { describe, expect, it } from 'vitest';
+import { encodePng, type Image } from '../src/png.js';
 import {
+  blankIn,
   buildScreen,
   byRef,
+  CoverLooks,
   seekOn,
   type Reads,
   type Screen,
@@ -128,6 +131,7 @@ describe('what a view drawn over it covers', () => {
       const s = buildScreen(sheetOverList(z), ANDROID);
       expect(labels(s)).toEqual(expect.arrayContaining(['Result 3', 'Behind']));
       expect(s.covered).toBeUndefined();
+      expect(s.unsure).toBeUndefined();
     }
   });
 
@@ -146,6 +150,24 @@ describe('what a view drawn over it covers', () => {
     expect(seekOn(s, { text: 'Result 2' }, READS)).toMatchObject({
       element: { label: 'Result 2' },
     });
+  });
+
+  it('under a screen-wide view that takes no touch, is kept until a picture of it shows nothing there', () => {
+    const s = buildScreen(drawerBehind, ANDROID);
+    expect(labels(s)).not.toContain('Settings');
+    expect(labels(s)).toContain('Inbox');
+    // the row, named by the words inside it, is asked as they are
+    const asked = new Set(s.unsure?.map((a) => a.key));
+    expect(s.unsure?.map((a) => s.list.find((e) => e.ref === a.ref)?.label)).toEqual([
+      'Inbox',
+      'Inbox',
+    ]);
+    const looked = buildScreen(drawerBehind, ANDROID, undefined, (key) => asked.has(key));
+    expect(labels(looked)).not.toContain('Inbox');
+    expect(looked.covered?.map((c) => c.label)).toEqual(
+      expect.arrayContaining(['Inbox', 'Settings']),
+    );
+    expect(looked.unsure).toBeUndefined();
   });
 
   it('is left out under the rows drawn over it that hold it between them, and kept where they leave a strip', () => {
@@ -195,12 +217,93 @@ describe('what a view drawn over it covers', () => {
       expect.arrayContaining(['Istanbul', 'Hotel 1', 'Hotel 2', 'Tap to start']),
     );
     expect(s.covered).toBeUndefined();
+    expect(new Set(s.unsure?.map((a) => s.list.find((e) => e.ref === a.ref)?.label))).toEqual(
+      new Set(['Istanbul', 'Hotel 1', 'Hotel 2']),
+    );
+  });
+});
+
+/** A white picture of `w` x `h`, with dark marks in the boxes `ink` gives, as words drawn there. */
+function picture(
+  w: number,
+  h: number,
+  ink: [number, number, number, number][] = [],
+  rgb = 40,
+): Image {
+  const data = new Uint8Array(w * h * 3).fill(255);
+  for (const [x, y, iw, ih] of ink)
+    for (let j = y; j < y + ih; j++)
+      for (let i = x; i < x + iw; i++) data.fill(rgb, (j * w + i) * 3, (j * w + i) * 3 + 3);
+  return { width: w, height: h, channels: 3, data };
+}
+
+describe('a picture of what may be covered', () => {
+  it('is blank where one colour fills the box and the band around it, and not where something is drawn', () => {
+    const img = picture(100, 100, [[10, 10, 30, 8]]);
+    expect(blankIn(img, { x: 0, y: 50, width: 100, height: 30 }, 1)).toBe(true);
+    expect(blankIn(img, { x: 0, y: 0, width: 100, height: 30 }, 1)).toBe(false);
+    // the same box in tap units twice the picture's
+    expect(blankIn(img, { x: 0, y: 0, width: 200, height: 60 }, 0.5)).toBe(false);
+    const fade = picture(100, 100);
+    for (let p = 0; p < fade.data.length; p++) fade.data[p] = Math.floor(p / 300) * 2;
+    expect(blankIn(fade, { x: 0, y: 0, width: 100, height: 100 }, 1)).toBe(false);
+    // a swatch of one colour on another is something shown
+    const swatch = picture(100, 100, [[40, 40, 20, 20]], 200);
+    expect(blankIn(swatch, { x: 40, y: 40, width: 20, height: 20 }, 1)).toBe(false);
   });
 
-  it('is kept under a screen-wide view that takes no touch, but for what a panel of its own covers', () => {
-    const s = buildScreen(drawerBehind, ANDROID);
-    expect(labels(s)).not.toContain('Settings');
-    expect(labels(s)).toContain('Inbox');
-    expect(s.covered?.map((c) => [c.label, c.by.label])).toEqual([['Settings', 'New note']]);
+  /** Pictures of the drawer's screen at a tenth of its size: white but for the notes' words, or with the drawer's too. */
+  const NOTES = encodePng(
+    picture(108, 240, [
+      [6, 6, 40, 6],
+      [6, 221, 50, 10],
+    ]),
+  );
+  const DRAWER = encodePng(
+    picture(108, 240, [
+      [6, 6, 40, 6],
+      [6, 221, 50, 10],
+      [12, 16, 30, 6],
+    ]),
+  );
+  const shooting = (...shots: Buffer[]) => {
+    const taken: number[] = [];
+    return {
+      taken,
+      shoot: () => {
+        taken.push(1);
+        const next = shots[Math.min(taken.length - 1, shots.length - 1)];
+        return next ? Promise.resolve(next) : Promise.reject(new Error('no picture'));
+      },
+    };
+  };
+  const reading = (looks: CoverLooks) => () =>
+    buildScreen(drawerBehind, ANDROID, undefined, looks.blank);
+
+  it('leaves out what two pictures show nothing of, and asks of it no more', async () => {
+    const looks = new CoverLooks();
+    const build = reading(looks);
+    const { taken, shoot } = shooting(NOTES);
+    expect(labels(await looks.look(build(), shoot, build))).not.toContain('Inbox');
+    expect(labels(await looks.look(build(), shoot, build))).not.toContain('Inbox');
+    expect(taken).toHaveLength(2);
+  });
+
+  it('keeps what only one picture showed nothing of, as one taken a frame later than the tree', async () => {
+    const looks = new CoverLooks();
+    const build = reading(looks);
+    const { taken, shoot } = shooting(NOTES, DRAWER);
+    expect(labels(await looks.look(build(), shoot, build))).toContain('Inbox');
+    expect(labels(await looks.look(build(), shoot, build))).toContain('Inbox');
+    expect(taken).toHaveLength(2);
+  });
+
+  it('keeps all where no picture comes, as of a window marked secure, and asks no more', async () => {
+    const looks = new CoverLooks();
+    const build = reading(looks);
+    const { taken, shoot } = shooting();
+    expect(labels(await looks.look(build(), shoot, build))).toContain('Inbox');
+    expect(labels(await looks.look(build(), shoot, build))).toContain('Inbox');
+    expect(taken).toHaveLength(1);
   });
 });

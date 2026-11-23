@@ -1,4 +1,5 @@
 import type { Traversal, Tree } from '@appdyno/protocol';
+import { must } from '../must.js';
 import { coveredIn, coversOf, type Covered } from './cover.js';
 import { elementsOf, type Rect, type UiElement } from './elements.js';
 import { screenElements, windowRect, type ScreenElement } from './model.js';
@@ -7,6 +8,7 @@ import { proseOf, type Prose } from './prose.js';
 import { stableRefs } from './refs.js';
 
 export * from './cover.js';
+export * from './cover-look.js';
 export * from './elements.js';
 export * from './model.js';
 export * from './port.js';
@@ -37,6 +39,11 @@ export type Screen = {
   prose?: Prose;
   /** What the list leaves out as under a view drawn over it, each with the view: a target among them is refused so. */
   covered?: Covered[];
+  /**
+   * What of the list that has a name only a view as wide as the screen drawn over it covers: whether it hides them only
+   * the picture tells (`CoverLooks`). `key`: the element, its place and the view, as a verdict on it is kept.
+   */
+  unsure?: { ref: string; rect: Rect; key: string }[];
 };
 
 /** The on-screen keyboard as the list holds it: one element, as an agent types with type_text and taps no key. */
@@ -55,13 +62,36 @@ function keyboardOf(tree: Tree, { port }: ScreenOptions, win?: Rect): ScreenElem
   ];
 }
 
-/** `traversal`: what an audit's read tells of the order a screen reader takes, kept on the elements. */
-export function buildScreen(tree: Tree, opts: ScreenOptions, traversal?: Traversal[]): Screen {
+/**
+ * `traversal`: what an audit's read tells of the order a screen reader takes, kept on the elements. `blank`: whether a
+ * picture showed nothing of an element that only a view as wide as the screen may hide, by its `unsure` key: one it did
+ * is left out as covered.
+ */
+export function buildScreen(
+  tree: Tree,
+  opts: ScreenOptions,
+  traversal?: Traversal[],
+  blank?: (key: string) => boolean,
+): Screen {
   const { elements, all } = stableRefs(elementsOf(tree, traversal), opts);
   const win = windowRect(elements, opts.port);
-  const covers = coversOf(elements, win);
+  const { sure: covers, unsure: maybe } = coversOf(elements, win);
+  const at = (i: number) => must(elements[i], 'an element');
+  const keyOf = (i: number, by: number) => {
+    const { ref = '', rect } = at(i);
+    return `${ref}@${rect ? [rect.x, rect.y, rect.width, rect.height].join() : ''}<${at(by).ref ?? by}`;
+  };
+  for (const [i, by] of maybe) if (blank?.(keyOf(i, by))) covers.set(i, by);
   const list = [...screenElements(elements, opts, false, covers), ...keyboardOf(tree, opts, win)];
   const covered = covers.size ? coveredIn(elements, all(), covers) : [];
+  // a row named by its words inside is asked as a whole, as the words are
+  const named = new Set(list.flatMap((e) => (e.label ? [e.ref] : [])));
+  const unsure = [...maybe].flatMap(([i, by]) => {
+    const { ref, rect } = at(i);
+    return !covers.has(i) && ref && rect && named.has(ref)
+      ? [{ ref, rect, key: keyOf(i, by) }]
+      : [];
+  });
   // the topmost active application window (a dialog activity over the app), else the topmost
   const app = tree.windows.filter((w) => w.type === 1).sort((a, b) => b.layer - a.layer);
   const active = app.find((w) => w.active) ?? app[0];
@@ -72,6 +102,7 @@ export function buildScreen(tree: Tree, opts: ScreenOptions, traversal?: Travers
     prose: proseOf(elements, list, opts.port),
     hash: tree.hash,
     ...(covered.length > 0 && { covered }),
+    ...(unsure.length > 0 && { unsure }),
     ...(active?.pkg && { foreground: active.pkg }),
     ...(win && { window: { w: win.x + win.width, h: win.height } }),
   };
