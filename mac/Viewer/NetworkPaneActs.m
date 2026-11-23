@@ -135,6 +135,10 @@ static NSString *const kBodiesKept = @"networkBodies";
   [self showDetail:_list.selected.key];
 }
 
+- (void)chooseRequest:(NSString *)key {
+  [_list selectKey:key];
+}
+
 /// Esc in the list: a request opened full goes back under the list; otherwise the request chosen is left, and its card closes.
 - (void)leave {
   if (_full) return [self openFull:NO];

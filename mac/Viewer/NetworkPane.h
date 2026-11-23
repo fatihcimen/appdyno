@@ -128,8 +128,10 @@ BOOL MVNetworkLists(NSString *_Nullable via);
 - (void)sectionChosen:(NSInteger)at;
 - (void)readAgain:(nullable id)sender;
 - (void)wayChosen:(nullable id)sender;
-/// A host's heading opened or closed; the request chosen left; and what is done to one request, by its name.
+/// A host's heading opened or closed; a request chosen by its key, as a click on its row chooses it; the request chosen
+/// left; and what is done to one request, by its name.
 - (void)toggle:(NSString *)host;
+- (void)chooseRequest:(NSString *)key;
 - (void)leave;
 - (void)act:(NSString *)name on:(nullable NSString *)key;
 - (NSArray<NSAccessibilityCustomAction *> *)actionsOn:(NSString *)key;

@@ -1,5 +1,5 @@
 import { execFile, execFileSync } from 'node:child_process';
-import { existsSync, mkdtempSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { loadavg, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
@@ -85,6 +85,56 @@ const BUDGET = {
   /** the hub's own memory, as Activity Monitor says it, with two devices and every pane of each shown, MB */
   hubFootprintMb: 170,
 };
+
+/** The Inspector's panes, by the index a poke shows them by, Data the last; and the Network pane's. */
+const PANES = 12;
+const NETWORK_PANE = 5;
+
+/**
+ * A HAR file a person opens in the Network pane, so that its card stands as theirs does: a JSON answer with its phases,
+ * read as a tree, and a picture.
+ */
+function harFile(dir: string) {
+  const items = Array.from({ length: 200 }, (_, i) => ({
+    id: i,
+    name: `item ${String(i)}`,
+    price: i * 1.5,
+    tags: ['a', 'b'],
+  }));
+  const picture = readFileSync(new URL('../mac/Viewer/tile.png', import.meta.url)).toString(
+    'base64',
+  );
+  const file = join(dir, 'speed.har');
+  const entry = (url: string, mimeType: string, content: Record<string, unknown>) => ({
+    startedDateTime: '2026-11-20T10:00:00.000Z',
+    time: 120,
+    request: { method: 'GET', url, httpVersion: 'HTTP/2', headers: [] },
+    response: {
+      status: 200,
+      headers: [{ name: 'Content-Type', value: mimeType }],
+      content: { mimeType, ...content },
+    },
+    timings: { dns: 5, connect: 40, ssl: 30, send: 0, wait: 60, receive: 15 },
+  });
+  const text = JSON.stringify({ items });
+  writeFileSync(
+    file,
+    JSON.stringify({
+      log: {
+        version: '1.2',
+        entries: [
+          entry('https://api.test/items', 'application/json', { size: text.length, text }),
+          entry('https://cdn.test/tile.png', 'image/png', {
+            size: 50_484,
+            text: picture,
+            encoding: 'base64',
+          }),
+        ],
+      },
+    }),
+  );
+  return file;
+}
 
 /** How long the hub is left at rest, and its whole tree counted. */
 const REST_SECONDS = 10;
@@ -398,6 +448,7 @@ describe.runIf(PAIR.length === 2)("the Mac app's memory", () => {
     const binary = await viewerTestBinary();
     let link: ViewerProcess | undefined;
     let footprint = 0;
+    const cardClicks: boolean[] = [];
     const ctx = new ServerContext({ ...DEFAULT_POLICY, devices: new RegExp(`^(${a}|${b})$`) }, [
       androidProvider(new Adb(), {}),
       simulatorProvider(),
@@ -411,15 +462,32 @@ describe.runIf(PAIR.length === 2)("the Mac app's memory", () => {
         link = new ViewerProcess(binary, ['--hub', '--behind']);
         link.onMessage((m) => {
           if (m.op === 'stats' && Number(m.footprintMb) > 0) footprint = Number(m.footprintMb);
+          if (m.op === 'clicked' && m.name.startsWith('network')) cardClicks.push(m.found);
         });
         return link;
       },
     });
     const poke = (m: Record<string, unknown>) => must(link, 'the hub').send({ op: 'poke', ...m });
+    const har = harFile(probeDir);
+    const carded = new Set<string>();
     const panes = async (stage: string) => {
-      for (let pane = 0; pane < 11; pane++) {
+      for (let pane = 0; pane < PANES; pane++) {
         poke({ stage, pane });
         await pause(1_000);
+        if (pane !== NETWORK_PANE || carded.has(stage)) continue;
+        carded.add(stage);
+        // a request's card, as a person opens one: its answer as a tree, then a picture
+        poke({ stage, har });
+        await pause(1_500);
+        for (const step of [
+          { request: 0 },
+          { clickOn: 'networkResponse' },
+          { clickOn: 'networkTree' },
+          { request: 1 },
+        ]) {
+          poke({ stage, ...step });
+          await pause(1_000);
+        }
       }
       // and back to the Performance pane a room opens on
       poke({ stage, pane: 0 });
@@ -442,6 +510,12 @@ describe.runIf(PAIR.length === 2)("the Mac app's memory", () => {
         await annotate('a busy Mac: run it later', 'notice');
         return;
       }
+      expect(cardClicks, "each device's Network card stood, its answer as a tree").toEqual([
+        true,
+        true,
+        true,
+        true,
+      ]);
       expect(footprint, said).toBeGreaterThan(0);
       expect(footprint, said).toBeLessThanOrEqual(BUDGET.hubFootprintMb);
     } finally {

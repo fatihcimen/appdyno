@@ -2,6 +2,7 @@
 // parent's messages about the device come here.
 #import "HubParts.h"
 #import "Motion.h"
+#import "NetworkPane.h"
 #import "Place.h"
 #import "Viewer.h"
 #import "ViewsPane.h"
@@ -100,6 +101,8 @@ static NSMutableDictionary<NSString *, NSDictionary *> *gStills;
   if (m[@"push"]) return [_window.inspector.push fill:m[@"push"]];
   if (m[@"condition"]) return [_window.inspector.device set:m[@"condition"] to:m[@"value"] ?: @""];
   if (m[@"issue"]) return [_window.inspector.audit choose:[m[@"issue"] description]];
+  if (m[@"har"]) return [_window.inspector.network openHar:[m[@"har"] description]];
+  if (m[@"request"]) return [_window.inspector.network chooseRequest:[m[@"request"] description]];
   if ([m[@"viewsAt"] isKindOfClass:NSDictionary.class]) return [self say:[_window.inspector.views clickAt:m[@"viewsAt"]]];
   if (m[@"app"]) return [_window.inspector pokeApp:[m[@"app"] description]];
   if (m[@"click"]) return [_window chooseClick:m[@"click"]];
