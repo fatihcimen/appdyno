@@ -51,15 +51,22 @@ export type UiElement = {
   redacted?: boolean;
 };
 
+/** Where SF Symbols draw their glyphs: the private use area of plane 16, past what icon fonts take in the first. */
+const SYMBOLS_PLANE = 0x100000;
+
 /**
- * Words SwiftUI hides behind a placeholder while they load (`.redacted(reason: .placeholder)`), drawn as one glyph of
- * a font's private use for each letter, as iOS 27.2 gives U+100BB7: a run of one such glyph, two or more. One glyph alone,
- * as an SF Symbol a label carries, is a symbol and stays.
+ * Words SwiftUI hides behind a placeholder while they load (`.redacted(reason: .placeholder)`), drawn as one SF Symbols
+ * glyph for each letter, as iOS 27.2 gives U+100BB7: a run of one such glyph, two or more. One glyph alone, as an SF
+ * Symbol a label carries, is a symbol and stays, and so is a run of an icon font's glyph, as five stars of a rating.
  */
 export function redactedRun(s: string | undefined): boolean {
   const glyphs = Array.from(s?.replace(/\s+/g, '') ?? '');
   const [first] = glyphs;
-  return glyphs.length >= 2 && !!first && /\p{Co}/u.test(first) && glyphs.every((g) => g === first);
+  return (
+    glyphs.length >= 2 &&
+    (first?.codePointAt(0) ?? 0) >= SYMBOLS_PLANE &&
+    glyphs.every((g) => g === first)
+  );
 }
 
 /** Accessibility window types (Android) that are never the app's screen. */

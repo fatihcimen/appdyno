@@ -515,17 +515,20 @@ describe('wire tree to screen', () => {
       { p: 2 + r * 2, t: `${run(7)} ${run(12)}`, b: [40, 320 + r * 200, 900, 380 + r * 200] },
     ]);
     const tree = wireTree([
-      { t: 'Popular', b: [0, 100, 1080, 200] },
+      { t: 'Latest', b: [0, 100, 1080, 200] },
       ...rows,
       // one glyph is a symbol, as an SF Symbol a button's label carries
       { c: 'android.widget.Button', d: '\u{100184}', b: [900, 100, 1080, 200], f: 19 },
+      // nor is a run of an icon font's glyph a placeholder, as a rating's five stars
+      { c: 'android.widget.Button', d: '\uF005'.repeat(5), b: [0, 1000, 400, 1100], f: 19 },
     ]);
     const { list } = buildScreen(tree, { port: plainScreen });
     const text = renderFolded(list);
     expect(text).toContain('3 placeholders (loading)');
     expect(text).not.toContain(run(2));
-    expect(text).toContain('Popular');
+    expect(text).toContain('Latest');
     expect(list.map((e) => e.label)).toContain('\u{100184}');
+    expect(list.map((e) => e.label)).toContain('\uF005'.repeat(5));
     expect(list.filter((e) => e.loading)).toHaveLength(3);
   });
 });
