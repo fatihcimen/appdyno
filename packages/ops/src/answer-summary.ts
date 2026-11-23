@@ -13,9 +13,20 @@ export type Clean = (s: string) => string;
 
 const MAYBE_MOVING = 'the screen may still be changing';
 
-/** Why a settle did not end: the spinner that kept it from its end, by its id or label, where one did. */
-const unsettled = (turning?: string) =>
-  turning === undefined ? MAYBE_MOVING : `a spinner kept turning${turning ? `: ${turning}` : ''}`;
+/** A web view's page that had not come when the wait for it ended: the screen listed is not the action's answer. */
+const PAGE_LOADING =
+  'the web page was still loading: what it shows is not listed yet; check_element with timeoutMs waits for it';
+
+/**
+ * Why a settle did not end: the page still loading, else the spinner that kept it from its end, by its id or label, where
+ * one did.
+ */
+const unsettled = (turning?: string, loading?: boolean) =>
+  loading
+    ? PAGE_LOADING
+    : turning === undefined
+      ? MAYBE_MOVING
+      : `a spinner kept turning${turning ? `: ${turning}` : ''}`;
 
 /** `earlier`: the diff shown, from the last answer, has a change the screen had before the action. */
 export const noChange = (ms: number, watchedMs?: number, earlier = false) =>
@@ -61,10 +72,11 @@ export const settleWords = (
   busy: string[],
   part?: string,
   turning?: string,
+  loading?: boolean,
 ) =>
   settled === false
-    ? turning !== undefined
-      ? ` (${unsettled(turning)})`
+    ? loading || turning !== undefined
+      ? ` (${unsettled(turning, loading)})`
       : ` (${MAYBE_MOVING}${busy.length ? `: ${busy.join('; ')}` : ''})`
     : part
       ? ` (moving: ${part})`
@@ -84,6 +96,8 @@ export type Findings = {
   found?: boolean | undefined;
   /** The spinner that kept the settle from its end. */
   turning?: string | undefined;
+  /** A web view's page had not come when the wait for it ended. */
+  loading?: boolean | undefined;
 };
 
 /** The structured answer of an action (ActionOut). */
@@ -118,7 +132,7 @@ export const summaryOf = (
   ...(o.found && { found: true }),
   warnings: [
     ...(o.fg ? [o.fg.trim()] : []),
-    ...(o.settled === false ? [unsettled(o.turning)] : []),
+    ...(o.settled === false ? [unsettled(o.turning, o.loading)] : []),
     ...(o.notes ?? []),
   ],
 });

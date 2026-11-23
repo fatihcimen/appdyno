@@ -125,20 +125,30 @@ public func surrounded(_ nodes: [Node]) -> Bool {
 /// At most so many named in a web view: its page is yet to come, or a placeholder stands in its place.
 let pageToComeNamed = 2
 
-/// A web view a touch brought up whose page has yet to come: none was shown before, and it names next to nothing now,
-/// as a reader app's "No selection" a second before its article (iOS 27.2), or a page the tree has not joined yet.
-public func pageToCome(before: [Node], now: [Node]) -> Bool {
-    func web(_ node: Node) -> Bool { node.type == "WebView" && shown(node) }
-    guard let view = now.firstIndex(where: web), !before.contains(where: web) else { return false }
+/// What the first web view shown over half the screen or more names, on the screen or past it, but for its scroll
+/// bars; nil where none is. A page holds what is scrolled out of sight too, so one scrolled to a picture still names
+/// its words, where one not in the tree yet names none.
+func pageNamed(_ nodes: [Node]) -> Int? {
+    func area(_ node: Node) -> Int { (node.right - node.left) * (node.bottom - node.top) }
+    let screen = nodes.first.map(area) ?? 0
+    guard let view = nodes.firstIndex(where: { $0.type == "WebView" && shown($0) && area($0) * 2 >= screen })
+    else { return nil }
     func inWeb(_ index: Int) -> Bool {
-        let parent = now[index].parent
+        let parent = nodes[index].parent
         return parent == view || (parent > view && parent < index && inWeb(parent))
     }
-    let named = now.indices.filter { index in
-        let node = now[index]
-        return index > view && shown(node) && !(node.label ?? node.text ?? "").isEmpty && inWeb(index)
-    }
-    return named.count <= pageToComeNamed
+    return nodes.indices.filter { index in
+        let node = nodes[index]
+        return index > view && !(node.label ?? node.text ?? "").isEmpty && !isPercentage(node.text) && inWeb(index)
+    }.count
+}
+
+/// A web view an action brought up whose page has yet to come: it names next to nothing now, and none was shown before
+/// or the one before had a page, as a reader app's "No selection" a second before its article, or an encyclopedia's
+/// next article, 5 to 7 s after a link to it (iOS 27.2). A web view a corner of the screen holds is no page.
+public func pageToCome(before: [Node], now: [Node]) -> Bool {
+    guard let named = pageNamed(now), named <= pageToComeNamed else { return false }
+    return pageNamed(before).map { $0 > pageToComeNamed } ?? true
 }
 
 /// Can a tap at (x, y) start a reaction the screen does not show yet? Yes when any shown node there, or an

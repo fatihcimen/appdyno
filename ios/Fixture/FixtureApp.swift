@@ -78,6 +78,8 @@ struct FixtureApp: App {
 
     /// A marquee's key is its mode as well.
     private static let marquee: (String) -> AnyView = { AnyView(MarqueeScreen(mode: $0)) }
+    /// A slow web page's key says whether it shows at once.
+    private static let slowWeb: (String) -> AnyView = { AnyView(SlowWebScreen(open: $0 == "web_slow_open")) }
 
     private static let screens: [String: (String) -> AnyView] = [
         "form": { _ in AnyView(FormScreen()) },
@@ -110,6 +112,7 @@ struct FixtureApp: App {
         "slide": { _ in AnyView(SlideScreen()) },
         "a11y": { _ in AnyView(A11yScreen()) },
         "web": { _ in AnyView(WebScreen()) },
+        "web_slow": slowWeb, "web_slow_open": slowWeb,
         "canvas": { _ in AnyView(CanvasScreen()) },
         "marquee": marquee, "marquee_jumps": marquee, "marquee_back": marquee, "marquee_cut": marquee,
         "locale": { _ in AnyView(LocaleScreen()) },

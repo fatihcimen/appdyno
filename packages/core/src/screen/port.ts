@@ -72,6 +72,12 @@ export type PlatformScreen = {
    * each settle, as it learns from the reads it is shown.
    */
   settling?(): Settling;
+  /**
+   * A web view an action brought up whose page has yet to come, by the screen before the action and the one now: a link
+   * or a launch waits for it until WEB_PAGE_MS from its start, as a touch's own settle does, and an answer it never
+   * reached says so.
+   */
+  pageToCome?(before: Tree['nodes'], now: Tree['nodes']): boolean;
   /** The app's own sheet or dialog over the rest of its screen; a system alert is `systemAlert`'s. */
   overlay?(tree: Tree, elements: UiElement[]): Overlay | undefined;
   /** The app that shows the home screen, where a tap on an icon opens another app. */

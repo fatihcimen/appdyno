@@ -4,11 +4,12 @@ import {
   onLine,
   personNeeded,
   PICTURE_TEXT,
+  WEB_PAGE_MS,
   type Screen,
   type ScreenElement,
   type SystemAlert,
 } from '@appdyno/core';
-import { SETTLE_DEFAULT, type Point } from '@appdyno/protocol';
+import { SETTLE_DEFAULT, type Point, type Tree } from '@appdyno/protocol';
 import { inAlert } from './power.js';
 import type { Session } from './session.js';
 
@@ -118,6 +119,24 @@ export async function lateContent(s: Session, screen: Screen, settled: boolean) 
   for (let i = 0; i < 2 && (await s.until(bulk(now.screen), (i + 1) * LAUNCH_WATCH_MS)).met; i++)
     now = await s.settle(SETTLE_DEFAULT.quietMs, SETTLE_DEFAULT.maxMs);
   return now;
+}
+
+/**
+ * A web view a link or a launch brought up whose page has yet to come (the platform's `pageToCome`, against `prior`,
+ * the screen before the change): watched for until WEB_PAGE_MS from `since`, when the change was done, as a touch's own
+ * settle watches from the touch, and settled again once it came.
+ */
+export async function pageCame(
+  s: Session,
+  prior: Tree['nodes'],
+  first: { screen: Screen; settled: boolean },
+  since: number,
+) {
+  const coming = (x: Screen) => !!s.device.platformScreen.pageToCome?.(prior, x.tree.nodes);
+  if (!coming(first.screen)) return first;
+  const page = await s.until((x) => !coming(x), Math.max(0, since + WEB_PAGE_MS - Date.now()));
+  if (!page.met) return { screen: page.screen ?? first.screen, settled: false };
+  return s.settle(SETTLE_DEFAULT.quietMs, SETTLE_DEFAULT.maxMs);
 }
 
 /** How long an actionable tap that changed nothing is watched for a late reaction, as an iOS device watches itself. */

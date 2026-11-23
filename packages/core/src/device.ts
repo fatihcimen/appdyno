@@ -50,6 +50,13 @@ import type { Framework } from './framework-label.js';
  */
 export const TRANSITION_MS = 650;
 
+/**
+ * Until when after an action a web view it brought up is watched for its page, which joins the tree seconds after the
+ * view shows: an encyclopedia app's article came 5 to 7 s after the tap, on an iOS 27.2 simulator at load 6 to 31. An
+ * answer the page had not reached by then says so.
+ */
+export const WEB_PAGE_MS = 10_000;
+
 /** Whether a touch during a slide is lost, as UIKit drops it: Android's agent waits for rest before each action. */
 export const SLIDE_DROPS_TOUCH: Record<Platform, boolean> = { android: false, ios: true };
 

@@ -52,6 +52,7 @@ import {
 import type { SettingsLinks } from './settings-pages.js';
 import { untilTaken } from './sim-open.js';
 import { assertBundle, runsBy } from './simctl.js';
+import { pageToCome } from './simpage.js';
 import { launchSettling } from './simsettle.js';
 
 const SETTINGS_APP = 'com.apple.Preferences';
@@ -109,7 +110,7 @@ export type RunnerTurn = {
  */
 export abstract class IosDevice extends RpcDevice implements Device {
   readonly platform = 'ios' as const;
-  readonly platformScreen: PlatformScreen = { ...iosScreen, settling: launchSettling };
+  readonly platformScreen: PlatformScreen = { ...iosScreen, settling: launchSettling, pageToCome };
   abstract readonly virtual: boolean;
   abstract readonly apps: AppManager;
   abstract readonly settings: DeviceSettings;

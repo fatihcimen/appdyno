@@ -9,7 +9,7 @@
     "gapMs": 300,
     "keptMs": 30000,
     "ownMs": 3000,
-    "webPageMs": 3000
+    "webPageMs": 10000
   },
   "copies": {
     "screen": {
@@ -1977,7 +1977,7 @@
       ]
     },
     {
-      "why": "a web view there before",
+      "why": "a web view there before, with next to nothing in it then too",
       "comes": false,
       "before": [
         { "p": -1, "w": 0, "c": "Application", "b": [0, 0, 402, 874], "f": 17 },
@@ -2018,6 +2018,286 @@
       "now": [
         { "p": -1, "w": 0, "c": "Application", "b": [0, 0, 402, 874], "f": 17 },
         { "p": 0, "w": 0, "c": "Button", "d": "Daring Fireball", "b": [16, 62, 60, 106], "f": 19 }
+      ]
+    },
+    {
+      "why": "the page left for another, its web view emptied: a link in an article to the next",
+      "comes": true,
+      "before": [
+        { "p": -1, "w": 0, "c": "Application", "b": [0, 0, 402, 874], "f": 17 },
+        { "p": 0, "w": 0, "c": "Button", "d": "Back", "b": [16, 62, 122, 106], "f": 19 },
+        {
+          "p": 0,
+          "w": 0,
+          "c": "Button",
+          "d": "Chapters",
+          "b": [36, 806, 69, 839],
+          "f": 19
+        },
+        { "p": 0, "w": 0, "c": "WebView", "b": [0, 0, 402, 874], "f": 273 },
+        { "p": 3, "w": 0, "c": "WebView", "b": [0, 0, 402, 874], "f": 273 },
+        {
+          "p": 4,
+          "w": 0,
+          "c": "StaticText",
+          "d": "First article",
+          "b": [20, 140, 380, 160],
+          "f": 17
+        },
+        {
+          "p": 4,
+          "w": 0,
+          "c": "StaticText",
+          "d": "The first paragraph.",
+          "b": [20, 170, 380, 190],
+          "f": 17
+        },
+        {
+          "p": 4,
+          "w": 0,
+          "c": "StaticText",
+          "d": "Next article",
+          "b": [20, 200, 380, 220],
+          "f": 17
+        }
+      ],
+      "now": [
+        { "p": -1, "w": 0, "c": "Application", "b": [0, 0, 402, 874], "f": 17 },
+        { "p": 0, "w": 0, "c": "Button", "d": "Back", "b": [16, 62, 122, 106], "f": 19 },
+        {
+          "p": 0,
+          "w": 0,
+          "c": "Button",
+          "d": "Chapters",
+          "b": [36, 806, 69, 839],
+          "f": 19
+        },
+        { "p": 0, "w": 0, "c": "WebView", "b": [0, 0, 402, 874], "f": 273 },
+        { "p": 3, "w": 0, "c": "WebView", "b": [0, 0, 402, 874], "f": 273 }
+      ]
+    },
+    {
+      "why": "the page left for another that has come",
+      "comes": false,
+      "before": [
+        { "p": -1, "w": 0, "c": "Application", "b": [0, 0, 402, 874], "f": 17 },
+        { "p": 0, "w": 0, "c": "Button", "d": "Back", "b": [16, 62, 122, 106], "f": 19 },
+        {
+          "p": 0,
+          "w": 0,
+          "c": "Button",
+          "d": "Chapters",
+          "b": [36, 806, 69, 839],
+          "f": 19
+        },
+        { "p": 0, "w": 0, "c": "WebView", "b": [0, 0, 402, 874], "f": 273 },
+        { "p": 3, "w": 0, "c": "WebView", "b": [0, 0, 402, 874], "f": 273 },
+        {
+          "p": 4,
+          "w": 0,
+          "c": "StaticText",
+          "d": "First article",
+          "b": [20, 140, 380, 160],
+          "f": 17
+        },
+        {
+          "p": 4,
+          "w": 0,
+          "c": "StaticText",
+          "d": "The first paragraph.",
+          "b": [20, 170, 380, 190],
+          "f": 17
+        },
+        {
+          "p": 4,
+          "w": 0,
+          "c": "StaticText",
+          "d": "Next article",
+          "b": [20, 200, 380, 220],
+          "f": 17
+        }
+      ],
+      "now": [
+        { "p": -1, "w": 0, "c": "Application", "b": [0, 0, 402, 874], "f": 17 },
+        { "p": 0, "w": 0, "c": "Button", "d": "Back", "b": [16, 62, 122, 106], "f": 19 },
+        {
+          "p": 0,
+          "w": 0,
+          "c": "Button",
+          "d": "Chapters",
+          "b": [36, 806, 69, 839],
+          "f": 19
+        },
+        { "p": 0, "w": 0, "c": "WebView", "b": [0, 0, 402, 874], "f": 273 },
+        { "p": 3, "w": 0, "c": "WebView", "b": [0, 0, 402, 874], "f": 273 },
+        {
+          "p": 4,
+          "w": 0,
+          "c": "StaticText",
+          "d": "Second article",
+          "b": [20, 140, 380, 160],
+          "f": 17
+        },
+        {
+          "p": 4,
+          "w": 0,
+          "c": "StaticText",
+          "d": "Its first paragraph.",
+          "b": [20, 170, 380, 190],
+          "f": 17
+        },
+        {
+          "p": 4,
+          "w": 0,
+          "c": "StaticText",
+          "d": "Its second paragraph.",
+          "b": [20, 200, 380, 220],
+          "f": 17
+        }
+      ]
+    },
+    {
+      "why": "a web view a corner of the screen holds, as an advertisement's",
+      "comes": false,
+      "before": [
+        { "p": -1, "w": 0, "c": "Application", "b": [0, 0, 402, 874], "f": 17 },
+        { "p": 0, "w": 0, "c": "Cell", "d": "Inbox", "b": [0, 120, 402, 208], "f": 19 }
+      ],
+      "now": [
+        { "p": -1, "w": 0, "c": "Application", "b": [0, 0, 402, 874], "f": 17 },
+        { "p": 0, "w": 0, "c": "Button", "d": "Back", "b": [16, 62, 122, 106], "f": 19 },
+        {
+          "p": 0,
+          "w": 0,
+          "c": "Button",
+          "d": "Chapters",
+          "b": [36, 806, 69, 839],
+          "f": 19
+        },
+        { "p": 0, "w": 0, "c": "WebView", "b": [41, 760, 361, 810], "f": 273 }
+      ]
+    },
+    {
+      "why": "a page scrolled to a picture: its words are past the screen, and still in the tree",
+      "comes": false,
+      "before": [
+        { "p": -1, "w": 0, "c": "Application", "b": [0, 0, 402, 874], "f": 17 },
+        { "p": 0, "w": 0, "c": "Button", "d": "Back", "b": [16, 62, 122, 106], "f": 19 },
+        {
+          "p": 0,
+          "w": 0,
+          "c": "Button",
+          "d": "Chapters",
+          "b": [36, 806, 69, 839],
+          "f": 19
+        },
+        { "p": 0, "w": 0, "c": "WebView", "b": [0, 0, 402, 874], "f": 273 },
+        { "p": 3, "w": 0, "c": "WebView", "b": [0, 0, 402, 874], "f": 273 },
+        { "p": 4, "w": 0, "c": "StaticText", "d": "Gallery", "b": [20, 140, 380, 160], "f": 17 },
+        {
+          "p": 4,
+          "w": 0,
+          "c": "StaticText",
+          "d": "The first paragraph.",
+          "b": [20, 170, 380, 190],
+          "f": 17
+        },
+        {
+          "p": 4,
+          "w": 0,
+          "c": "StaticText",
+          "d": "Next article",
+          "b": [20, 200, 380, 220],
+          "f": 17
+        }
+      ],
+      "now": [
+        { "p": -1, "w": 0, "c": "Application", "b": [0, 0, 402, 874], "f": 17 },
+        { "p": 0, "w": 0, "c": "Button", "d": "Back", "b": [16, 62, 122, 106], "f": 19 },
+        {
+          "p": 0,
+          "w": 0,
+          "c": "Button",
+          "d": "Chapters",
+          "b": [36, 806, 69, 839],
+          "f": 19
+        },
+        { "p": 0, "w": 0, "c": "WebView", "b": [0, 0, 402, 874], "f": 273 },
+        { "p": 3, "w": 0, "c": "WebView", "b": [0, 0, 402, 874], "f": 273 },
+        {
+          "p": 4,
+          "w": 0,
+          "c": "Other",
+          "d": "Vertical scroll bar, 42 pages",
+          "t": "%39",
+          "b": [369, 116, 399, 812],
+          "f": 16
+        },
+        {
+          "p": 4,
+          "w": 0,
+          "c": "StaticText",
+          "d": "Gallery",
+          "b": [20, -1860, 380, -1840],
+          "f": 16
+        },
+        {
+          "p": 4,
+          "w": 0,
+          "c": "StaticText",
+          "d": "The first paragraph.",
+          "b": [20, -1830, 380, -1810],
+          "f": 16
+        },
+        {
+          "p": 4,
+          "w": 0,
+          "c": "StaticText",
+          "d": "Next article",
+          "b": [20, -1800, 380, -1780],
+          "f": 16
+        },
+        { "p": 4, "w": 0, "c": "Image", "b": [0, 120, 402, 800], "f": 17 }
+      ]
+    },
+    {
+      "why": "an article not in the tree yet, but for its scroll bars, from a list",
+      "comes": true,
+      "before": [
+        { "p": -1, "w": 0, "c": "Application", "b": [0, 0, 402, 874], "f": 17 },
+        { "p": 0, "w": 0, "c": "Cell", "d": "North Pier", "b": [0, 120, 402, 208], "f": 19 }
+      ],
+      "now": [
+        { "p": -1, "w": 0, "c": "Application", "b": [0, 0, 402, 874], "f": 17 },
+        { "p": 0, "w": 0, "c": "Button", "d": "Back", "b": [16, 62, 122, 106], "f": 19 },
+        {
+          "p": 0,
+          "w": 0,
+          "c": "Button",
+          "d": "Chapters",
+          "b": [36, 806, 69, 839],
+          "f": 19
+        },
+        { "p": 0, "w": 0, "c": "WebView", "b": [0, 0, 402, 874], "f": 273 },
+        { "p": 3, "w": 0, "c": "WebView", "b": [0, 0, 402, 874], "f": 273 },
+        {
+          "p": 4,
+          "w": 0,
+          "c": "Other",
+          "d": "Vertical scroll bar, 42 pages",
+          "t": "%39",
+          "b": [369, 116, 399, 812],
+          "f": 16
+        },
+        {
+          "p": 4,
+          "w": 0,
+          "c": "Other",
+          "d": "Horizontal scroll bar, 1 page",
+          "t": "%0",
+          "b": [62, 841, 340, 871],
+          "f": 16
+        }
       ]
     }
   ]

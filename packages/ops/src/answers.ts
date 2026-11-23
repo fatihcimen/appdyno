@@ -32,7 +32,14 @@ import {
 } from './answer-summary.js';
 import type { ServerContext } from './context.js';
 import { afterRequests, failedSince } from './network-watch.js';
-import { broughtUp, lateContent, lateReaction, noticed, type TappedAt } from './noticed.js';
+import {
+  broughtUp,
+  lateContent,
+  lateReaction,
+  noticed,
+  pageCame,
+  type TappedAt,
+} from './noticed.js';
 import { redact, redactLog } from './policy.js';
 import type { Session } from './session.js';
 import { refusedAction, reply } from './tool.js';
@@ -74,6 +81,8 @@ type Aftermath = {
   part?: string | undefined;
   /** The spinner that held the settle to its end, by its id or label. */
   turning?: string | undefined;
+  /** The screen before the action, by its nodes: a web view's page yet to come is told against it. */
+  prior?: Screen['tree']['nodes'] | undefined;
   ms: number;
   /** What the device watched for a system alert, past `ms`. */
   idleMs?: number | undefined;
@@ -162,8 +171,11 @@ async function afterAction(
     });
   const seen = await noticed(s, screen, changed === false || !!o.launched);
   const fg = o.ran ? broughtUp(s, screen, seen) : seen;
-  const busy = o.settled === false ? o.busy : [];
-  const moving = settleWords(o.settled, busy, o.part, o.turning);
+  // a web view's page that had not come when the wait for it ended: what is listed is not yet what the action brought
+  const loading = !!s.device.platformScreen.pageToCome?.(o.prior ?? [], screen.tree.nodes);
+  const settled = loading ? false : o.settled;
+  const busy = settled === false ? o.busy : [];
+  const moving = settleWords(settled, busy, o.part, o.turning, loading);
   const notes = [
     ...(o.notes ?? []),
     ...(changed === false && !o.launched ? [noChange(o.ms, o.idleMs, !!d && differs(d))] : []),
@@ -177,7 +189,7 @@ async function afterAction(
       diff,
       d,
       fg,
-      settled: o.settled,
+      settled,
       moving: o.moving,
       changed,
       busy,
@@ -185,6 +197,7 @@ async function afterAction(
       settleMs: o.settleMs,
       found: o.found,
       turning: o.turning,
+      loading,
     }),
   );
 }
@@ -205,6 +218,7 @@ async function act(
 ) {
   const started = Date.now();
   const before = s.shown;
+  const prior = s.fresh?.tree.nodes;
   // the app's process after the action comes with the answer where the device can tell it
   const pidOf = read !== 'none' && s.device.appPid ? s.appId : undefined;
   const opts: ActOptions =
@@ -277,6 +291,7 @@ async function act(
     pidNow: pidInAnswer(pidOf, r),
     before,
     base,
+    prior: aimedAt?.tree.nodes ?? prior,
     settled: late.settled ?? after.settled,
     moving: r.settle?.moving,
     ms: r.settle?.ms ?? Date.now() - started,
@@ -302,7 +317,16 @@ const saidOf = (said: Said, screen?: Screen) => (typeof said === 'string' ? said
  * What a change is compared with, whether the selected app was in front as it began, and when it began; `seen`: the
  * action confirmed its effect itself, which the screen's list may not show.
  */
-type Was = { before: Shown; base: Shown; ran: boolean; since: number; seen?: true; started?: true };
+type Was = {
+  before: Shown;
+  base: Shown;
+  ran: boolean;
+  since: number;
+  seen?: true;
+  started?: true;
+  /** The screen before the change, by its nodes, where it was read since the last action. */
+  prior?: Screen['tree']['nodes'] | undefined;
+};
 
 /**
  * A change on the device by its call alone, as a launch, a link or a turn, and what its answer compares with: the newest
@@ -310,17 +334,21 @@ type Was = { before: Shown; base: Shown; ran: boolean; since: number; seen?: tru
  */
 async function changing<T>(s: Session, change: () => Promise<T>) {
   const before = s.shown;
+  const prior = s.fresh?.tree.nodes;
   const since = Date.now();
   const { result, aimedAt } = await s.aiming(change);
   const ran = !!s.appId && aimedAt?.foreground === s.appId;
-  return { result, was: { before, base: aimedAt?.list ?? before, ran, since } satisfies Was };
+  return {
+    result,
+    was: { before, base: aimedAt?.list ?? before, ran, since, prior } satisfies Was,
+  };
 }
 
 async function afterChange(
   clean: Clean,
   cleanLog: Clean,
   s: Session,
-  { before, base, ran: wasInFront, since, seen, started: fresh }: Was,
+  { before, base, ran: wasInFront, since, seen, started: fresh, prior }: Was,
   said: Said,
   read: ReadMode,
   launched?: string,
@@ -346,7 +374,8 @@ async function afterChange(
     );
   }
   reportProgress('waiting for the screen to settle');
-  const first = await settleRead(s, maxMs);
+  // from the screen the change came to, as a launch's start is no page's time
+  const first = await pageCame(s, prior ?? [], await settleRead(s, maxMs), started);
   // what a launch that started the app shows: a first-run sheet may come once its first screen held still
   const content =
     fresh && s.device.platformScreen.lateAfterLaunch
@@ -361,6 +390,7 @@ async function afterChange(
     app,
     before,
     base,
+    prior,
     settled,
     // the last settle's, a second one's where content came late
     part: s.lastSettle.moving,

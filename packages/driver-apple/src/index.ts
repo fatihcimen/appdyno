@@ -5,6 +5,7 @@ export { NOT_READY } from './xcode-said.js';
 export { iphoneProvider } from './phone-provider.js';
 export { IosDevice, type IosDeviceOps } from './device.js';
 export { ALERT_WORDS, iosScreen, promptButton } from './platform-screen.js';
+export { pageToCome } from './simpage.js';
 export { IosSimulatorDevice } from './simulator.js';
 export { WatchSimulatorDevice } from './sim-watch.js';
 export { simulatorOps } from './simulator-ops.js';

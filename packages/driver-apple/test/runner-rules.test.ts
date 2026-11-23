@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { assert, describe, expect, it } from 'vitest';
-import { must } from '@appdyno/core';
+import { must, WEB_PAGE_MS } from '@appdyno/core';
 import type { Tree } from '@appdyno/protocol';
 import {
   COPIES_STILL_MS,
@@ -12,13 +12,8 @@ import {
   repeatedControls,
 } from '../src/simcopies.js';
 import { CYCLE_MS, Cycling, GAP_MS, KEPT_MS, OWN_MS, regionBetween } from '../src/simcycling.js';
-import {
-  ALERT_APPEAR_MS,
-  ALERT_WATCH_MS,
-  INERT_QUIET_MS,
-  settle,
-  WEB_PAGE_MS,
-} from '../src/simsettle.js';
+import { pageToCome } from '../src/simpage.js';
+import { ALERT_APPEAR_MS, ALERT_WATCH_MS, INERT_QUIET_MS, settle } from '../src/simsettle.js';
 import {
   CHECKABLE,
   CLICKABLE,
@@ -31,7 +26,6 @@ import {
   containerBars,
   hasAlert,
   layoutHash,
-  pageToCome,
   popoverClosing,
   sameLayout,
   scrollIndicators,

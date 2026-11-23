@@ -112,7 +112,7 @@ extension Device {
             // a reaction that began after the settle, the alert or the app's own
             if watch.changed, let from = last { settleAgain(from: from, atLeast: 0) }
             // a web view the tap brought up shows next to nothing until its page comes: watched for, and settled again
-            let page = awaitPage(before: tappedOn, last: &last, job: job, read: read)
+            let page = awaitPage(before: tappedOn, last: &last, job: job, actionAt: actionAt, read: read)
             ms += page.ms
             if page.came, let from = last { settleAgain(from: from, atLeast: 1000) }
         }
@@ -120,13 +120,14 @@ extension Device {
     }
 
     /// Where the last read shows a web view the tap brought up with next to nothing in it, reads until its page comes,
-    /// at most `SettleTimes.webPageMs`, by the settle's `read`: the milliseconds that took, and whether it came.
-    private func awaitPage(before: [Node], last: inout Capture?, job: Job,
+    /// until `SettleTimes.webPageMs` from the tap, by the settle's `read`: the milliseconds that took, and whether it
+    /// came.
+    private func awaitPage(before: [Node], last: inout Capture?, job: Job, actionAt: Int,
                            read: () -> Capture) -> (ms: Int, came: Bool) {
         guard var now = last, pageToCome(before: before, now: now.nodes) else { return (0, false) }
         let start = Date()
-        while pageToCome(before: before, now: now.nodes), !job.over,
-              Date().timeIntervalSince(start) * 1000 < Double(SettleTimes.webPageMs) {
+        let end = Date(timeIntervalSince1970: Double(actionAt + SettleTimes.webPageMs) / 1000)
+        while pageToCome(before: before, now: now.nodes), !job.over, Date() < end {
             RunLoop.current.run(until: Date().addingTimeInterval(0.1))
             now = read()
         }

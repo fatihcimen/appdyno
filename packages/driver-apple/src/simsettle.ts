@@ -1,11 +1,11 @@
-import { sleep as wait, type ActOptions, type Settling } from '@appdyno/core';
+import { sleep as wait, WEB_PAGE_MS, type ActOptions, type Settling } from '@appdyno/core';
 import { Settle, type ActParams, type Tree } from '@appdyno/protocol';
 import { Cycling, regionBetween } from './simcycling.js';
+import { pageToCome } from './simpage.js';
 import {
   actionable,
   hasAlert,
   leftBehind,
-  pageToCome,
   popoverClosing,
   sameContent,
   sameLayout,
@@ -69,9 +69,6 @@ export const ALERT_WATCH_MS = 800;
 export const ALERT_APPEAR_MS = 450;
 
 const ALERT_GONE_MS = 600;
-
-/** How long a web view a tap brought up is watched for its page (RunnerCore's `SettleTimes.webPageMs`). */
-export const WEB_PAGE_MS = 3_000;
 
 /** What a page that came is settled within, at least, though the action's own time is over. */
 const PAGE_SETTLE_MS = 1_000;
@@ -260,10 +257,11 @@ export async function settleAfter(on: SettleOn, action: ActParams, opts: ActOpti
     // a reaction that began after the settle, an alert or the app's own, within what is left of the action's time
     if (!unmoved(last.tree.nodes)) await settleAgain(actionAt + maxMs - on.clock());
   }
-  // a web view the tap brought up shows next to nothing until its page comes: watched for it, and settled again from it
+  // a web view the tap brought up shows next to nothing until its page comes: watched for it, until WEB_PAGE_MS from the
+  // tap (RunnerCore's `SettleTimes.webPageMs`), and settled again from it
   if (tap && !inert && pageToCome(seen, last.tree.nodes)) {
     const at = Date.now();
-    while (Date.now() - at < WEB_PAGE_MS && pageToCome(seen, last.tree.nodes)) {
+    while (on.clock() - actionAt < WEB_PAGE_MS && pageToCome(seen, last.tree.nodes)) {
       await wait(100);
       last = await read();
     }

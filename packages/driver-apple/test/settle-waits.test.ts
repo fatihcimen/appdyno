@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import type { Tree } from '@appdyno/protocol';
 import { fakeTimed } from '@appdyno/testing/fake-time.js';
 import { Cycling } from '../src/simcycling.js';
-import { settleAfter, type SettleOn, WEB_PAGE_MS } from '../src/simsettle.js';
+import { WEB_PAGE_MS } from '@appdyno/core';
+import { settleAfter, type SettleOn } from '../src/simsettle.js';
 import { layoutHash } from '../src/simtree.js';
 
 type Node = Tree['nodes'][number];
@@ -99,16 +100,25 @@ describe('a web view a tap brought up', () => {
     ...view,
     { p: 2, w: 0, c: 'StaticText', d: 'No selection', b: [136, 426, 253, 451], f: 17 },
   ]);
-  const page = screen([
-    ...view,
-    ...['Daring Fireball', 'John Gruber', 'Jon McCormack Retires From Apple'].map((d, i): Node => ({
+  const words = (...d: string[]) =>
+    d.map((d, i): Node => ({
       p: 2,
       w: 0,
       c: 'StaticText',
       d,
       b: [20, 140 + 30 * i, 380, 160 + 30 * i],
       f: 17,
-    })),
+    }));
+  const page = screen([
+    ...view,
+    ...words('Daring Fireball', 'John Gruber', 'Jon McCormack Retires From Apple'),
+  ]);
+  // as an encyclopedia app's article reads before its page joins the tree, iOS 27.2: the bars, and a web view
+  // with nothing in it
+  const empty = screen(view);
+  const next = screen([
+    ...view,
+    ...words('Second article', 'Its first paragraph', 'Its second one'),
   ]);
 
   it(
@@ -126,6 +136,24 @@ describe('a web view a tap brought up', () => {
       const r = answered(await tapOn(list, () => placeholder, 201, 164));
       expect(r.tree.hash).toBe(placeholder.hash);
       expect(r.settle.ms).toBeLessThan(WEB_PAGE_MS + 1_000);
+    }),
+  );
+
+  it(
+    'is waited for where its page joins the tree seconds after the tap, as an article from a search',
+    fakeTimed(async () => {
+      const r = answered(await tapOn(list, (ms) => (ms < 6_000 ? empty : page), 201, 164));
+      expect(r.tree.hash).toBe(page.hash);
+      expect(r.settle.ms).toBeGreaterThanOrEqual(6_000);
+    }),
+  );
+
+  it(
+    'is waited for after a link in a page to the next, its web view emptied meanwhile',
+    fakeTimed(async () => {
+      const r = answered(await tapOn(page, (ms) => (ms < 2_500 ? empty : next), 201, 200));
+      expect(r.tree.nodes.map((n) => n.d)).toContain('Second article');
+      expect(r.settle.ms).toBeGreaterThanOrEqual(2_500);
     }),
   );
 
