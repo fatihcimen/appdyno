@@ -291,7 +291,7 @@ Adlı bir kontrolün kutusunun tam aynısını alan adsız bir kontrol, ağaçta
 
 Yalnızca türüyle adlanan bir şeyin kendi sözü yoktur: iOS'ta türünün adlandırdığı bir çubuk, `Tab Bar` ya da `Toolbar`, ve bir web sayfasının çizgisi, `separator`, listelenmez; başka türlü adlanan listelenir. Hiçbir şey tutmayan, 24 dokunma birimi ya da daha alçak adsız bir satır da, bir listenin satırları arasında bıraktığı boşluk, listelenmez.
 
-Bir sayfanın, kendi sözcükleri olmayan bir görsel gibi dosyasıyla adlandırdığı bir resim, klasörü ve sorgusu olmadan dosyanın kendi adıyla adlandırılır, `120px-Harbour_map.svg.png` gibi. Tuttuğu sözcüklerle adlandırılan bir kontrol, aralarındaki bir alanı içine yazılanla değil alanın adıyla söyler; böylece bir arama çubuğu aranan şeyle adlandırılmaz. `check_screen` `accessibility` bir öğeyi bir okumanın adlandırdığı gibi adlandırır: dolu bir alanı tuttuğuyla değil etiketi ya da ipucuyla.
+Bir sayfanın, kendi sözcükleri olmayan bir görsel gibi dosyasıyla adlandırdığı bir resim, klasörü ve sorgusu olmadan dosyanın kendi adıyla adlandırılır, `120px-Harbour_map.svg.png` gibi. Tuttuğu sözcüklerle adlandırılan bir kontrol, aralarındaki bir alanı içine yazılanla değil alanın adıyla söyler; böylece bir arama çubuğu aranan şeyle adlandırılmaz. `check_screen` `accessibility` ve Mac uygulamasının Accessibility paneli bir öğeyi bir okumanın adlandırdığı gibi adlandırır: dolu bir alanı tuttuğuyla değil etiketi ya da ipucuyla.
 
 ### Ref'ler
 

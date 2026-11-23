@@ -57,7 +57,8 @@ const isOf = (issue: AuditIssue, e: ScreenElement) => {
 
 /** An issue as the Accessibility pane lists it, with where it stands on the picture. */
 function issueShown(i: AuditIssue, o: InspectPort, size: Size | undefined) {
-  const named = i.element?.t ?? i.element?.d;
+  // by the name a read gives it, as the tool's line does: a field filled by its label, not by what it holds
+  const named = i.element?.d ?? i.element?.t;
   return {
     type: i.type,
     rule: i.rule,

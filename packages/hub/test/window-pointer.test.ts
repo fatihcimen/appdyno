@@ -221,6 +221,12 @@ describe('the Accessibility pane', () => {
         element: { c: 'android.widget.Button', t: 'Form' },
       },
       { type: 'hitRegion', rule: 'android.touchTarget', message: 'touch target 30x30 dp' },
+      {
+        type: 'hitRegion',
+        rule: 'android.touchTarget',
+        message: 'touch target 40x40 dp',
+        element: { c: 'android.widget.EditText', d: 'Find a stop', t: 'Harbour Road' },
+      },
     ],
   };
   const shown = () => {
@@ -248,6 +254,8 @@ describe('the Accessibility pane', () => {
           rect: { x: 0, y: 300 / 2400, w: 1, h: 100 / 2400 },
         },
         { type: 'hitRegion', message: 'touch target 30x30 dp' },
+        // a field filled is named by its label, as a read and the tool's line name it
+        { type: 'hitRegion', label: 'Find a stop' },
       ],
     });
     // the same screen is not audited again

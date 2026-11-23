@@ -291,7 +291,7 @@ A nameless control that takes the very box of a named one is left out, wherever 
 
 What is named by its kind alone has no words of its own: on iOS a bar its type names, `Tab Bar` or `Toolbar`, and a web page's rule, `separator`, are not listed, and one named otherwise is. Nor is a nameless row 24 tap units high or less that holds nothing, the gap a list leaves between its rows.
 
-A picture a page names by its file, as one with no words of its own, is named by the file's own name, as `120px-Harbour_map.svg.png`, with no folder and no query. A control named by the words it holds says a field among them by the field's name, not by what was typed in it, so a search bar is not named by what is looked for. `check_screen` `accessibility` names an element as a read does: a filled field by its label or hint, not by what it holds.
+A picture a page names by its file, as one with no words of its own, is named by the file's own name, as `120px-Harbour_map.svg.png`, with no folder and no query. A control named by the words it holds says a field among them by the field's name, not by what was typed in it, so a search bar is not named by what is looked for. `check_screen` `accessibility`, and the Mac app's Accessibility pane, name an element as a read does: a filled field by its label or hint, not by what it holds.
 
 ### Refs
 
