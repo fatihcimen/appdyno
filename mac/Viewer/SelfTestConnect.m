@@ -315,7 +315,8 @@ static void checkWays(MVHub *hub) {
   NSButton *simulator = MVFindControl(page, @"newSimulator"), *emulator = MVFindControl(page, @"newEmulator");
   MVCheck(@"started: the two ways to make a device are worded alike", [simulator.title isEqual:MVWord(@"New Simulator")] && [emulator.title isEqual:MVWord(@"New Emulator")], [NSString stringWithFormat:@"%@ | %@", simulator.title, emulator.title]);
   [hub pokeClick:@"newSimulator"];
-  MVPump(0.3);
+  // it comes a few passes after it is asked for
+  for (int tries = 0; tries < 100 && !hub.room.window.attachedSheet; tries++) MVPump(0.05);
   MVCheck(@"started: New Simulator asks what to make", hub.room.window.attachedSheet != nil, nil);
   if (hub.room.window.attachedSheet) [hub.room.window endSheet:hub.room.window.attachedSheet];
   MVPump(0.3);

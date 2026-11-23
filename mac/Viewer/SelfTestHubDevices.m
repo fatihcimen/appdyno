@@ -265,7 +265,8 @@ static void checkSheet(void) {
     [gSaid addObject:message];
   });
   [hub poke:@{@"ask": @"simulator"}];
-  MVPump(0.2);
+  // it comes a few passes after it is asked for
+  for (int tries = 0; tries < 100 && !window.attachedSheet; tries++) MVPump(0.05);
   NSWindow *panel = window.attachedSheet;
   NSView *sheet = panel.contentView;
   if (!panel || !sheet) return MVCheck(@"sheet: it stands at once", NO, nil);
@@ -316,7 +317,8 @@ static void checkSheet(void) {
   // under a device allow list Create is refused, and the reason is said before it is pressed
   NSString *why = @"The hub was started with a list of allowed devices, so it makes no new one: start it without --allow-devices to make one.";
   [hub poke:@{@"ask": @"emulator"}];
-  MVPump(0.2);
+  // it comes a few passes after it is asked for
+  for (int tries = 0; tries < 100 && !window.attachedSheet; tries++) MVPump(0.05);
   [hub show:@{@"choices": @{@"emulator": @{@"models": @[@{@"name": @"Pixel 9", @"id": @"p"}], @"systems": @[@{@"name": @"API 36", @"id": @"i"}], @"refused": why}}}];
   MVPump(0.1);
   sheet = window.attachedSheet.contentView;
@@ -361,7 +363,8 @@ static void checkDownload(void) {
     [gSaid addObject:message];
   });
   [hub poke:@{@"ask": @"emulator"}];
-  MVPump(0.2);
+  // it comes a few passes after it is asked for
+  for (int tries = 0; tries < 100 && !window.attachedSheet; tries++) MVPump(0.05);
   NSDictionary *fetch = @{@"parts": @[@"the emulator"],
                           @"bytes": @2293321026,
                           @"disk": @7789740007,

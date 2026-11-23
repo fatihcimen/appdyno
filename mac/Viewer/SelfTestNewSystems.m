@@ -24,7 +24,8 @@ void MVCheckNewSystems(void) {
     [said addObject:message];
   });
   [hub poke:@{@"ask": @"simulator"}];
-  MVPump(0.2);
+  // it comes a few passes after it is asked for
+  for (int tries = 0; tries < 100 && !window.attachedSheet; tries++) MVPump(0.05);
   NSString *type = @"com.apple.CoreSimulator.SimDeviceType.iPhone-17";
   NSDictionary *offer = @{@"id": @"23E244",
                           @"name": @"iOS 26.4",
@@ -65,7 +66,8 @@ void MVCheckNewSystems(void) {
   // many: the newest stand at once, the one chosen among them, and those before come above it in the passes after, the
   // menu as wide all along, and the first of them is the one asked for when it is chosen
   [hub poke:@{@"ask": @"simulator"}];
-  MVPump(0.2);
+  // it comes a few passes after it is asked for
+  for (int tries = 0; tries < 100 && !window.attachedSheet; tries++) MVPump(0.05);
   NSMutableArray<NSDictionary *> *many = [NSMutableArray array];
   for (int i = 0; i < 20; i++) [many addObject:@{@"id": [NSString stringWithFormat:@"r%d", i],
                                                  @"name": [NSString stringWithFormat:@"iOS %d.0", 7 + i],
