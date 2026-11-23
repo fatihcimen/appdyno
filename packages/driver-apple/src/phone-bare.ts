@@ -23,6 +23,12 @@ import type { GivenSigning } from './signing.js';
 
 /** As long as a phone's lock screen takes to go after a press. */
 const WAKE_MS = 1_500;
+/**
+ * What the phone's list of processes marks in front on its lit lock screen, behind a passcode, on iOS 27.2: a read then
+ * holds one text. shortcut: seen once, by that id alone; the passcode check judges, so another screen it marks costs one
+ * check. Upgrade if a lit lock screen is seen marked otherwise.
+ */
+const LOCK_FRONT = 'com.apple.AccessibilityUIServer';
 
 type Call = { id: number; method: string; params: Record<string, unknown> };
 
@@ -182,17 +188,19 @@ export class IosBarePhone extends IosPhoneDevice {
 
   /**
    * A dark screen is woken, and with no passcode its lock screen opened, before it is read, as the runner's read does:
-   * the first press wakes it to the lock screen, the next opens it.
+   * the first press wakes it to the lock screen, the next opens it. A lit lock screen behind a passcode is refused alike.
    */
   override async tree(opts: TreeOptions = {}) {
     const read = await super.tree(opts);
-    if (opts.asItIs || !read.dark) return read;
+    const onLock = read.dark === true || read.windows[0]?.pkg === LOCK_FRONT;
+    if (opts.asItIs || !onLock) return read;
     if ((await this.ctl.lockState()).passcodeRequired)
       throw new DeviceError(
         'DEVICE_LOCKED',
         `${this.serial} is locked behind its passcode`,
         LOCKED_HINT,
       );
+    if (!read.dark) return read;
     this.link?.freshInput();
     await this.key('home', { settle: false });
     await sleep(WAKE_MS);

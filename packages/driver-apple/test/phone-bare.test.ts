@@ -1,4 +1,5 @@
 import { encodePng, must, readPicture, TIMEOUTS, type InputEvent } from '@appdyno/core';
+import { LOCKED_HINT } from '@appdyno/protocol';
 import { fakeTimed } from '@appdyno/testing/fake-time.js';
 import { describe, expect, it, vi } from 'vitest';
 import { IosBarePhone } from '../src/phone-bare.js';
@@ -165,6 +166,43 @@ describe('an iPhone driven with nothing installed', () => {
       await unwalked.phone.tree();
       expect(unwalked.counts()).toEqual([2, 2]);
       unwalked.phone.close();
+    });
+  });
+
+  describe('a lit lock screen', () => {
+    const lit = encodePng({ width: 4, height: 4, channels: 3, data: new Uint8Array(48).fill(200) });
+    // what a lit lock screen behind a passcode read as on iOS 27.2: that front, and one text
+    const clock = [{ text: '09:41', x: 0.3, y: 0.2, w: 0.4, h: 0.1, confidence: 1 }];
+    const onLock = () =>
+      fakeLink({
+        front: () => Promise.resolve('com.apple.AccessibilityUIServer'),
+        picture: () => Promise.resolve(lit),
+      });
+
+    it('is refused by name behind a passcode, as a dark one is, with nothing sent to the phone', async () => {
+      vi.mocked(readPicture).mockReset().mockResolvedValue({ words: clock, level: 'accurate' });
+      const { phone, sent } = onLock();
+      const asked = vi.spyOn(phone.ctl, 'lockState').mockResolvedValue({ passcodeRequired: true });
+      await expect(phone.tree()).rejects.toMatchObject({
+        code: 'DEVICE_LOCKED',
+        message: `${UDID} is locked behind its passcode`,
+        hint: LOCKED_HINT,
+      });
+      // with none, it is read as it is, and nothing presses past it
+      asked.mockResolvedValue({ passcodeRequired: false });
+      expect((await phone.tree()).windows[0]?.pkg).toBe('com.apple.AccessibilityUIServer');
+      expect(asked).toHaveBeenCalledTimes(2);
+      expect(sent).toEqual([]);
+      phone.close();
+    });
+
+    it('is not asked after where an app is in front', async () => {
+      vi.mocked(readPicture).mockReset().mockResolvedValue({ words: clock, level: 'accurate' });
+      const { phone } = fakeLink({ picture: () => Promise.resolve(lit) });
+      const asked = vi.spyOn(phone.ctl, 'lockState');
+      expect((await phone.tree()).windows[0]?.pkg).toBe('dev.appdyno.fixture');
+      expect(asked).not.toHaveBeenCalled();
+      phone.close();
     });
   });
 
