@@ -904,7 +904,7 @@ It finds the service as `read_screen` `views` does for a Flutter app's widgets (
 
 ### How lines are shown
 
-A message of several lines is one line of the answer, and `limit` never starts in the middle of one. What every line repeats is said once, in a line under the first (`every line: 11-15, pid 6178, left out below`): the day, and the process where one wrote them all, so a line begins at its time. A log that runs past midnight keeps its days, and one of two processes keeps them.
+A message of several lines is one line of the answer, and `limit` never starts in the middle of one. What every line repeats is said once, in a line under the first (`every line: 11-15, pid 6178, left out below`): the day, and the process where one wrote them all, so a line begins at its time. A log that runs past midnight keeps its days, and one of two processes keeps them. A line that comes again just as it is, its time too, is said once with how many times it came, `… asked of a link not open ×4`; the count at the top is of the log's lines, each of them.
 
 ### Filtering: `contains` and `since`
 

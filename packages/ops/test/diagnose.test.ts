@@ -91,6 +91,28 @@ describe('logs', () => {
     expect(found.text).not.toContain('hunter2');
   });
 
+  it('says a line the log repeats as it is once, with how many times it came', async () => {
+    const device = new FakeDevice();
+    const busy = '2026-11-18 10:42:07.120 E  App[1:2] [dev.app:net] asked of a link not open';
+    device.logLines = [
+      busy,
+      busy,
+      busy,
+      '2026-11-18 10:42:07.300 E  App[1:2] [dev.app:net] the link closed',
+      busy,
+    ];
+    const { call } = await connect(device);
+    const all = await call('read_logs');
+    expect(all.text.split('\n').slice(1)).toEqual([
+      'every line: 2026-11-18, App[1], left out below',
+      '10:42:07.120 E  2 [dev.app:net] asked of a link not open ×3',
+      '10:42:07.300 E  2 [dev.app:net] the link closed',
+      '10:42:07.120 E  2 [dev.app:net] asked of a link not open',
+    ]);
+    // the count is the log's lines, each of them
+    expect(all.structuredContent).toMatchObject({ lines: 5 });
+  });
+
   it('takes a time as long ago, 30s, 5m or 2h, for logs and crashes alike', async () => {
     const device = new FakeDevice();
     const { call } = await connect(device);

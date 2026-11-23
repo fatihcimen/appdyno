@@ -5,7 +5,7 @@ import type { Answers } from './answers.js';
 import type { ServerContext } from './context.js';
 import { checkApp, noApp, redactLog } from './policy.js';
 import { AuditOut, CrashesOut, LogsOut, NotificationsOut } from './diagnose-schemas.js';
-import { sharedHead } from './log-heads.js';
+import { foldRuns, sharedHead } from './log-heads.js';
 import type { Session } from './session.js';
 import { definePart, READ, reply, ToolError } from './tool.js';
 import { readInside } from './writes.js';
@@ -134,7 +134,8 @@ export function diagnoseOps(ctx: ServerContext, { clean }: Answers) {
           ...(note ? [note] : []),
           ...(shared.length ? [`every line: ${shared.join(', ')}, left out below`] : []),
         ];
-        return reply([...head, ...short].join('\n'), {
+        // a line the log repeats as it is, said once with its count
+        return reply([...head, ...foldRuns(short)].join('\n'), {
           lines: shown.length,
           dropped,
           source,

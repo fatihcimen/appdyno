@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { sharedHead } from '../src/log-heads.js';
+import { foldRuns, sharedHead } from '../src/log-heads.js';
 
 describe("what a log's lines repeat", () => {
+  it('says each run of one line once, with its count, and a line again apart from its run', () => {
+    expect(foldRuns(['a', 'a', 'b', 'a', 'c', 'c', 'c'])).toEqual(['a ×2', 'b', 'a', 'c ×3']);
+    expect(foldRuns([])).toEqual([]);
+  });
+
   it("says logcat's day and process once, and keeps each line's time, thread, rank and words", () => {
     const lines = [
       '11-14 22:59:50.001  4242  4242 I App: started',

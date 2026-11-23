@@ -904,7 +904,7 @@ Service'i, `read_screen` `views`'in bir Flutter uygulamasının widget'ları iç
 
 ### Satırlar nasıl gösterilir
 
-Birkaç satırlık bir ileti yanıtın tek satırıdır ve `limit` hiçbirinin ortasından başlamaz. Her satırın yinelediği şey ilk satırın altındaki bir satırda bir kez söylenir (`every line: 11-15, pid 6178, left out below`): gün ve hepsini tek bir süreç yazdıysa süreç; böylece bir satır saatiyle başlar. Gece yarısını aşan bir log günlerini, iki sürecin logu süreçlerini korur.
+Birkaç satırlık bir ileti yanıtın tek satırıdır ve `limit` hiçbirinin ortasından başlamaz. Her satırın yinelediği şey ilk satırın altındaki bir satırda bir kez söylenir (`every line: 11-15, pid 6178, left out below`): gün ve hepsini tek bir süreç yazdıysa süreç; böylece bir satır saatiyle başlar. Gece yarısını aşan bir log günlerini, iki sürecin logu süreçlerini korur. Saatiyle birlikte olduğu gibi yeniden gelen bir satır, kaç kez geldiğiyle bir kez söylenir, `… asked of a link not open ×4`; baştaki sayı logun satırlarının, her birinin sayısıdır.
 
 ### Süzme: `contains` ve `since`
 

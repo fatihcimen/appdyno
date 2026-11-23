@@ -17,6 +17,15 @@ const PROCESS: { head: RegExp; named: (m: RegExpExecArray) => string; rest: stri
   },
 ];
 
+/** Each run of one line said once, with how many times it came: `… ×4`. */
+export const foldRuns = (lines: string[]) =>
+  lines.flatMap((l, i) => {
+    if (lines[i + 1] === l) return [];
+    let n = 1;
+    while (lines[i - n] === l) n++;
+    return [n > 1 ? `${l} ×${n}` : l];
+  });
+
 /** Fewer lines than this save nothing over the line that says what they left out. */
 const MIN_LINES = 3;
 
