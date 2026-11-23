@@ -40,6 +40,8 @@ void MVCheckWelcome(void) {
               @"choices": @{@"simulator": kinds}}];
   MVPump(0.2);
   clickStep(hub, @"welcomeDevice");
+  // it comes a few passes after it is asked for
+  for (int tries = 0; tries < 100 && !hub.room.window.attachedSheet; tries++) MVPump(0.05);
   NSWindow *sheet = hub.room.window.attachedSheet;
   MVCheck(@"welcome: where Xcode can make one, it asks for a new simulator", sheet != nil, nil);
   if (sheet) [hub.room.window endSheet:sheet];
