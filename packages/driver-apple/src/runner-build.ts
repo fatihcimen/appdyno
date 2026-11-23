@@ -5,7 +5,15 @@ import { readFile, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline';
 import { DeviceError } from '@appdyno/protocol';
-import { inCheckout, inPackage, reportProgress, run, stateDir, must } from '@appdyno/core';
+import {
+  inCheckout,
+  inPackage,
+  noteInAnswer,
+  reportProgress,
+  run,
+  stateDir,
+  must,
+} from '@appdyno/core';
 import { brandSimulatorRunner } from './brand.js';
 import { fetchRunner } from './runner-fetch.js';
 import { xcodeEnv } from './simctl.js';
@@ -14,14 +22,32 @@ const buildIds = new Map<string, { mtime: number; sha256: string }>();
 
 type Kind = 'simulator' | 'device';
 const DERIVED = { simulator: '.derived', device: '.derived-device' } as const;
+const DESTINATION = {
+  simulator: 'generic/platform=iOS Simulator',
+  device: 'generic/platform=iOS',
+} as const;
+
+/** What xcodebuild is told to build a checkout's runner in its `ios` folder. */
+const checkoutArgs = (kind: Kind, ios: string) => [
+  'build-for-testing',
+  '-project',
+  join(ios, 'Appdyno.xcodeproj'),
+  '-scheme',
+  'Runner',
+  '-destination',
+  DESTINATION[kind],
+  '-derivedDataPath',
+  join(ios, DERIVED[kind]),
+  ...(kind === 'device' ? ['CODE_SIGNING_ALLOWED=NO'] : []),
+];
+
+const lineOf = (kind: Kind) =>
+  `(cd ios && xcodebuild ${checkoutArgs(kind, '')
+    .map((a) => (a.includes('/') ? `'${a}'` : a))
+    .join(' ')})`;
 
 /** The line that builds a checkout's runner, run from its root. */
-export const BUILD_LINE = {
-  simulator:
-    "(cd ios && xcodebuild build-for-testing -project Appdyno.xcodeproj -scheme Runner -destination 'generic/platform=iOS Simulator' -derivedDataPath .derived)",
-  device:
-    "(cd ios && xcodebuild build-for-testing -project Appdyno.xcodeproj -scheme Runner -destination 'generic/platform=iOS' -derivedDataPath .derived-device CODE_SIGNING_ALLOWED=NO)",
-} as const;
+export const BUILD_LINE = { simulator: lineOf('simulator'), device: lineOf('device') };
 
 /** What a build of the runner reads in a checkout's ios folder. */
 const SOURCES = ['Runner', 'RunnerCore', 'Fixture', 'Appdyno.xcodeproj/project.pbxproj'];
@@ -85,17 +111,39 @@ export function rebuildHint(kind: Kind, ios = inCheckout('ios')): string {
 }
 
 /**
+ * A checkout's runner products built again where they are older than its sources, as `appdyno ios build` asks: there a
+ * person decides to build, where a session only says so. Whether they were.
+ */
+export async function buildCheckoutAgain(kind: Kind, ios = inCheckout('ios')): Promise<boolean> {
+  const found = ios && devProducts(kind, ios);
+  if (!ios || !found || !checkoutBehind(kind, found, ios)) return false;
+  await xcodebuildTelling(
+    checkoutArgs(kind, ios),
+    `building this checkout's iOS runner for the ${kind} again, as ios/ changed since its build`,
+  );
+  return true;
+}
+
+/**
  * The runner's products for a simulator or a phone: a development build, else the release's own for a simulator, fetched
  * once, else built once from the packaged sources.
  */
-export async function iosProducts(kind: Kind, build = true): Promise<string | undefined> {
+export async function iosProducts(
+  kind: Kind,
+  build = true,
+  repo = inCheckout('ios'),
+): Promise<string | undefined> {
   const has = (dir: string) => hasRunner(kind, dir);
-  const repo = inCheckout('ios');
   const found = devProducts(kind, repo);
   if (found) {
-    // said, not refused nor built here: a person decides when to build
+    // said in the answer of what takes it, not refused nor built here: a person decides when to build. A look that
+    // would build none, as doctor's, says it as its own check
     const behind = checkoutBehind(kind, found, repo);
-    if (behind) reportProgress(`this checkout's iOS runner is older than ios/: ${behind}`);
+    if (behind && build) {
+      const line = `this checkout's iOS runner is older than ios/: ${behind}`;
+      reportProgress(line);
+      noteInAnswer(line);
+    }
     return found;
   }
   const src = inPackage('ios');
@@ -116,7 +164,7 @@ export async function iosProducts(kind: Kind, build = true): Promise<string | un
           '-scheme',
           'Runner',
           '-destination',
-          kind === 'simulator' ? 'generic/platform=iOS Simulator' : 'generic/platform=iOS',
+          DESTINATION[kind],
           '-derivedDataPath',
           out,
           ...(kind === 'device'

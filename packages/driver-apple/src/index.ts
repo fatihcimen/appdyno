@@ -26,7 +26,7 @@ export {
   type PhoneSigning,
 } from './signing.js';
 export { IosRunnerLauncher } from './runner.js';
-export { iosProducts, pruneIosBuilds, runnerBuild } from './runner-build.js';
+export { buildCheckoutAgain, iosProducts, pruneIosBuilds, runnerBuild } from './runner-build.js';
 export { logShowArgs, simulatorLogs, PHONE_LOGS_NOTE } from './logs.js';
 export { parseIps, phoneCrashes, reportsIn, simulatorCrashes } from './crashes.js';
 export { isWatch, Simctl, xcodeEnv, type Simulator } from './simctl.js';

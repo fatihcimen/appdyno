@@ -1,15 +1,25 @@
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, utimesSync, writeFileSync } from 'node:fs';
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  utimesSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
-import { inCall } from '@appdyno/core';
+import { inCall, noting } from '@appdyno/core';
 import { DeviceError } from '@appdyno/protocol';
 import {
   BUILD_LINE,
+  buildCheckoutAgain,
   buildPhase,
   checkoutBehind,
+  iosProducts,
   pruneIosBuilds,
   rebuildHint,
   xcodebuildTelling,
@@ -61,6 +71,46 @@ describe("a checkout's runner products", () => {
     expect(rebuildHint('device', ios)).toBe(
       'APPDYNO_IOS_DEVICE_PRODUCTS names an older build of it: build that again, or unset it',
     );
+  });
+
+  it('are said behind in the answer of the call that takes them, a client that asked no progress too', async () => {
+    const { ios, at } = checkout();
+    vi.stubEnv('APPDYNO_IOS_DEVICE_PRODUCTS', '');
+    onTestFinished(() => void vi.unstubAllEnvs());
+    vi.spyOn(process.stderr, 'write').mockReturnValue(true);
+    const fresh = await noting(() => iosProducts('device', true, ios));
+    expect(fresh).toEqual({ value: join(ios, '.derived-device/Build/Products'), notes: [] });
+    at('Runner/A.swift', 120);
+    const { notes } = await noting(() => iosProducts('device', true, ios));
+    expect(notes).toEqual([`this checkout's iOS runner is older than ios/: ${BUILD_LINE.device}`]);
+    // a look that builds nothing, as doctor's, which says it as a check of its own
+    expect((await noting(() => iosProducts('device', false, ios))).notes).toEqual([]);
+  });
+
+  it('are built again by the person’s own build, and only when behind', async () => {
+    const { ios, at } = checkout();
+    vi.stubEnv('APPDYNO_IOS_DEVICE_PRODUCTS', '');
+    const dir = mkdtempSync(join(tmpdir(), 'appdyno-xcodebuild-'));
+    const asked = join(dir, 'asked');
+    writeFileSync(join(dir, 'xcodebuild'), `#!/bin/sh\necho "$@" >> ${asked}\n`);
+    chmodSync(join(dir, 'xcodebuild'), 0o755);
+    vi.stubEnv('PATH', `${dir}:${String(process.env.PATH)}`);
+    onTestFinished(() => void vi.unstubAllEnvs());
+    vi.spyOn(process.stderr, 'write').mockReturnValue(true);
+    expect(await buildCheckoutAgain('device', ios)).toBe(false);
+    expect(existsSync(asked)).toBe(false);
+    at('RunnerCore/Sources/B.swift', 120);
+    expect(await buildCheckoutAgain('device', ios)).toBe(true);
+    expect(readFileSync(asked, 'utf8').trim()).toBe(
+      `build-for-testing -project ${join(ios, 'Appdyno.xcodeproj')} -scheme Runner -destination generic/platform=iOS -derivedDataPath ${join(ios, '.derived-device')} CODE_SIGNING_ALLOWED=NO`,
+    );
+    // the line a person is told runs the same build from the checkout's root
+    expect(BUILD_LINE).toEqual({
+      simulator:
+        "(cd ios && xcodebuild build-for-testing -project Appdyno.xcodeproj -scheme Runner -destination 'generic/platform=iOS Simulator' -derivedDataPath .derived)",
+      device:
+        "(cd ios && xcodebuild build-for-testing -project Appdyno.xcodeproj -scheme Runner -destination 'generic/platform=iOS' -derivedDataPath .derived-device CODE_SIGNING_ALLOWED=NO)",
+    });
   });
 
   it('are none of this when they are not the checkout’s own', () => {

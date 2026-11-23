@@ -1,6 +1,7 @@
 import { parseArgs } from 'node:util';
 import { hostMust } from '@appdyno/core';
 import {
+  buildCheckoutAgain,
   iosProducts,
   keptTeam,
   listPhones,
@@ -62,14 +63,18 @@ export async function iosTeamCommand(
 }
 
 /**
- * `appdyno ios build`: both runners now, so a device session never waits for one; then the runner signed for each
- * iPhone on a cable, which is from then on driven by it. Exit 1 when a phone could not be signed.
+ * `appdyno ios build`: both runners now, so a device session never waits for one, a checkout's built again where its
+ * sources changed since; then the runner signed for each iPhone on a cable, which is from then on driven by it. Exit 1
+ * when a phone could not be signed.
  */
 async function iosBuildCommand(args: string[], say: Say) {
   if (parseArgs({ args, options: COMMANDS['ios build'].flags }).values['no-fetch'])
     process.env.APPDYNO_NO_FETCH = '1';
-  for (const kind of ['simulator', 'device'] as const)
-    say(`${kind}: ${(await iosProducts(kind)) ?? 'no packaged sources'}`);
+  for (const kind of ['simulator', 'device'] as const) {
+    const again = await buildCheckoutAgain(kind);
+    const products = (await iosProducts(kind)) ?? 'no packaged sources';
+    say(`${kind}: ${products}${again ? ' (built again: ios/ had changed since)' : ''}`);
+  }
   say(`older builds removed: ${await pruneIosBuilds()}`);
   let failed = 0;
   for (const { udid } of await listPhones().catch(() => []))
