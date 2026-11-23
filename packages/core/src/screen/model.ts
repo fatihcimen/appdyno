@@ -1,5 +1,6 @@
 import { must } from '../must.js';
 import { familyOf, type Rect, type UiElement } from './elements.js';
+import { echoesOf, withoutPiles } from './echoes.js';
 import type { PlatformScreen, ScreenOptions } from './port.js';
 
 type Role =
@@ -379,78 +380,4 @@ export function screenElements(
     from.filter((_, n) => !echoes.has(n)),
     ancestors,
   );
-}
-
-/**
- * As many elements as this at one point, none inside another, are rows not laid out yet, piled where their list begins
- * at places nothing is: none of them is on the screen.
- */
-const PILED = 4;
-/** Two centres this close, in tap units, are one point. */
-const ONE_POINT = 4;
-
-/** The mark at the end of a row of iOS 27's Settings, a button the system has turned off. */
-const ROW_MARK = 'chevron';
-
-/**
- * A nameless control inside a named one that takes the same touch, as the icon of a button: the named one is the
- * target, and the icon listed beside it, `button ""` at the same point, is only another line to read. So is a row's
- * mark that takes no touch of its own (`off`), where a touch reaches the row, and a nameless control that takes the very
- * box of a named one, wherever it is in the tree. A field, and what is checked or has the focus, stays.
- */
-function echoesOf(
-  out: ScreenElement[],
-  from: number[],
-  ancestors: (i: number) => number[],
-  off: (i: number) => boolean,
-) {
-  const named = new Map<number, ScreenElement>();
-  const box = (e: ScreenElement) => `${e.rect.x},${e.rect.y},${e.rect.width},${e.rect.height}`;
-  const boxes = new Set<string>();
-  out.forEach((e, n) => {
-    if (!e.label || !e.flags.includes('clickable')) return;
-    named.set(must(from[n], 'its element'), e);
-    boxes.add(box(e));
-  });
-  const echoes = new Set<number>();
-  out.forEach((e, n) => {
-    const at = must(from[n], 'its element');
-    const mark = e.role === 'button' && e.label === ROW_MARK && !e.id && off(at);
-    if (
-      !mark &&
-      (e.label ||
-        e.id ||
-        e.role === 'textField' ||
-        e.flags.includes('checked') ||
-        e.flags.includes('focused'))
-    )
-      return;
-    // or one beside it in the tree that takes the very box, as a React Native app draws its touchable apart from its button
-    const twin = !mark && e.flags.includes('clickable') && boxes.has(box(e));
-    const over =
-      twin ||
-      ancestors(at).some((a) => {
-        const p = named.get(a);
-        return (
-          !!p && (mark || (Math.abs(p.x - e.x) <= ONE_POINT && Math.abs(p.y - e.y) <= ONE_POINT))
-        );
-      });
-    if (over) echoes.add(n);
-  });
-  return echoes;
-}
-
-function withoutPiles(out: ScreenElement[], from: number[], ancestors: (i: number) => number[]) {
-  const key = (e: ScreenElement) => `${Math.round(e.x / ONE_POINT)},${Math.round(e.y / ONE_POINT)}`;
-  const at = new Map<string, number[]>();
-  out.forEach((e, n) => at.set(key(e), [...(at.get(key(e)) ?? []), n]));
-  const piled = new Set<number>();
-  for (const here of at.values()) {
-    const which = new Set(here.map((n) => from[n]));
-    const apart = here.filter(
-      (n) => !ancestors(must(from[n], 'its element')).some((a) => which.has(a)),
-    );
-    if (apart.length >= PILED) for (const n of here) piled.add(n);
-  }
-  return piled.size ? out.filter((_, n) => !piled.has(n)) : out;
 }
