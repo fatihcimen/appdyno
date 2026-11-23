@@ -2,7 +2,7 @@
 
 [Türkçe](CHANGELOG.tr.md)
 
-## Unreleased
+## 1.4.0 - 2026-11-24
 
 appdyno 1.4.0 drives several devices in one session and runs a folder of flows across a pool of them in parallel lanes. It measures an app while another runner's tests run, with nothing on the device, and its gate now tells a regression from a change it could not decide, which exits 3. It reads an app's network on Android through its own proxy and probe, a Flutter app's from its Dart VM service and an iPhone app's by a trace, holds a request until it is let go and sends one again. It reads an app's files, preferences and databases, installs every kind of package, and drives an iPhone on iOS 27 with nothing installed, an Apple Watch simulator, and Android from a Linux host. The Mac app gains goals, a run page, Measure Around, a 3D view of an app's views, a Data pane and a Homebrew cask, and makes its panes in short passes as they first show. The catalog a client reads is 30,135 characters, from 26,838 in 1.3.10, with no tool added. A CI step that tests the gate's exit code for `1` must read `3` too: see Breaking.
 

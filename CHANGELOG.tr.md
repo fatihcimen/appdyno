@@ -2,7 +2,7 @@
 
 [English](CHANGELOG.md)
 
-## Yayımlanmamış
+## 1.4.0 - 2026-11-24
 
 appdyno 1.4.0 tek oturumda birden çok cihaz sürer ve bir flow klasörünü bunların bir pool'u üzerinde paralel lane'lerde çalıştırır. Başka bir runner'ın testleri çalışırken bir uygulamayı, cihaza hiçbir şey koymadan ölçer; kapısı artık bir gerilemeyi karar veremediği bir değişiklikten ayırır ve karar veremediğinde 3 ile çıkar. Bir uygulamanın ağını Android'de kendi proxy'si ve probe'uyla, bir Flutter uygulamasınınkini Dart VM service'inden, bir iPhone uygulamasınınkini bir trace ile okur; bir isteği bırakılana kadar tutar ve birini yeniden gönderir. Bir uygulamanın dosyalarını, tercihlerini ve veritabanlarını okur, her tür paketi kurar; iOS 27'deki bir iPhone'u hiçbir şey kurmadan, bir Apple Watch simulator'ını ve bir Linux host'tan Android'i sürer. Mac uygulaması hedefler, bir çalıştırma sayfası, Etrafında Ölç, bir uygulamanın görünümlerinin 3B görüntüsü, bir Veri paneli ve bir Homebrew cask'ı kazanır; panellerini ilk gösterilişlerinde kısa geçişlerle kurar. Hiçbir araç eklenmeden, bir istemci artık 1.3.10'daki 26.838 yerine 30.135 karakter okur. Kapının çıkış kodunu `1` için sınayan bir CI adımı `3`'ü de okumalıdır: Uyumluluğu bozan değişiklikler'e bakın.
 
