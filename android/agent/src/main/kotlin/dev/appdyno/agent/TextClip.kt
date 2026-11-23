@@ -14,9 +14,14 @@ object TextClip {
     /** At most this many characters of a text are located. */
     const val MAX_CHARS = 500
 
-    /** Hidden characters of `text`, given each located character's [left, top, right, bottom] (null: not shown). */
+    /**
+     * Hidden characters of `text`, given each located character's [left, top, right, bottom] (null: not shown). None where
+     * every character stands at one place: that is the text's own box given for each, as a web view gives it, and no
+     * place of a character is known.
+     */
     fun hidden(text: CharSequence, boxes: List<FloatArray?>): Int {
         var n = 0
+        var placed = 0
         val places = HashSet<Long>()
         for (i in boxes.indices) {
             if (i >= text.length) break
@@ -27,10 +32,11 @@ object TextClip {
                 n++
                 continue
             }
+            placed++
             val place = (Math.round(b[0]).toLong() shl 32) or (Math.round(b[1]).toLong() and 0xffffffffL)
             if (!places.add(place)) n++
         }
-        return n
+        return if (placed > 1 && places.size == 1 && n == placed - 1) 0 else n
     }
 
     /** Characters located and hidden of one node; null where the app gives no character locations. */

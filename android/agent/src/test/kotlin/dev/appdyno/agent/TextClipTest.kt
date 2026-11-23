@@ -43,6 +43,16 @@ class TextClipTest {
     }
 
     @Test
+    fun theTextsOwnBoxForEveryCharacterTellsNoPlace() {
+        // a web view's text, each character given the box of the whole text: nothing can be told cut
+        val box = floatArrayOf(40f, 120f, 920f, 200f)
+        assertEquals(0, TextClip.hidden("Station", List(7) { box }))
+        assertEquals(0, TextClip.hidden("a or b", List(6) { box }))
+        // one character missing besides is no such box: what is not shown counts
+        assertEquals(2, TextClip.hidden("abc", listOf(box, box, null)))
+    }
+
+    @Test
     fun onlyLocatedCharactersAreCounted() {
         assertEquals(0, TextClip.hidden("abc", line(1)))
     }
