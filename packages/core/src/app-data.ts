@@ -48,6 +48,8 @@ export type AppData = {
   setPref(app: string, name: string, key: string, value?: Omit<Pref, 'key'>): Promise<void>;
   /** Where the container is on this Mac, a simulator's, which Finder can show. */
   local?(app: string): Promise<string>;
+  /** The App Groups the app is in, whose containers `app` takes by their ids: none for a group. */
+  groups?(app: string): Promise<string[]>;
 };
 
 /**

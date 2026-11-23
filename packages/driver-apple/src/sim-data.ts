@@ -121,6 +121,11 @@ export class SimulatorData implements AppData {
     return { path: fileURLToPath(url), apps };
   }
 
+  async groups(app: string) {
+    if (isGroup(app)) return [];
+    return Object.keys((await listedApps(this.simctl, this.udid))[app]?.GroupContainers ?? {});
+  }
+
   async local(app: string) {
     return isGroup(app) ? (await this.group(app)).path : dataContainer(this.simctl, this.udid, app);
   }

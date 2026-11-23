@@ -45,6 +45,12 @@ function appOf(policy: Policy, s: Session, app: string | undefined) {
   return pkg;
 }
 
+/** The App Groups the app is in, as an answer's last line, so a read of their data knows the ids to name. */
+async function groupsLine(data: AppData, app: string) {
+  const groups = (await data.groups?.(app)) ?? [];
+  return groups.length > 0 ? [`App Groups: ${groups.join(', ')}; app with one reads its data`] : [];
+}
+
 /** The app's files under `path` as a tree, `depth` levels deep, each folder with what its files come to. */
 async function listOf(data: AppData, app: string, path: string | undefined, depth: Given | null) {
   // a command line's flag comes as text
@@ -58,7 +64,7 @@ async function listOf(data: AppData, app: string, path: string | undefined, dept
   const top = treeOf(await data.files(app, from), from);
   if (top.kids.size === 0) return `${app}${from ? ` ${from}` : ''}: nothing there`;
   const head = `${app}${from ? ` ${from}/` : ''}: ${sizeText(top.size)} in ${String(top.files)} file${top.files === 1 ? '' : 's'}`;
-  return [head, ...treeLines(top, levels)].join('\n');
+  return [head, ...treeLines(top, levels), ...(from ? [] : await groupsLine(data, app))].join('\n');
 }
 
 /** A cell of a row, hidden where its column or its shape is a secret's. */
@@ -182,7 +188,8 @@ export const dataOps = (ctx: ServerContext) => [
         : files;
       if (key && shown.length === 0) return done(`${key} is in no preferences file of ${pkg}`);
       const lines = prefsText(ctx.policy, shown, key ? [] : unread);
-      return done(lines.join('\n') || `${pkg} has no preferences file`);
+      const groups = key || path ? [] : await groupsLine(data, pkg);
+      return done([lines.join('\n') || `${pkg} has no preferences file`, ...groups].join('\n'));
     },
   }),
 ];

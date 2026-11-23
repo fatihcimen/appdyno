@@ -36,6 +36,11 @@ class Data implements AppData {
     },
   ];
   writes: string[] = [];
+  inGroups: string[] = [];
+
+  groups(app: string) {
+    return Promise.resolve(app.startsWith('group.') ? [] : this.inGroups);
+  }
 
   files(_app: string, path: string) {
     const out: { path: string; size: number; folder?: true }[] = [];
@@ -311,6 +316,27 @@ describe('transfer_files on an app’s data', () => {
       'settings fresh removed',
       'settings greeting string hello',
     ]);
+  });
+
+  it('names the App Groups the app is in at the top of its files and with all its preferences', async () => {
+    const { data, call } = await opened();
+    data.write('Documents/notes.json', '{"a":1}');
+    data.inGroups = ['group.dev.example.shop'];
+    const named = 'App Groups: group.dev.example.shop; app with one reads its data';
+    expect((await call('transfer_files', { action: 'list' })).text).toBe(
+      `dev.app: 7 B in 1 file\nDocuments/ 7 B\n  notes.json 7 B\n${named}`,
+    );
+    expect((await call('transfer_files', { action: 'prefs' })).text.split('\n').at(-1)).toBe(named);
+    // not of one folder, one key or the group itself
+    expect(
+      (await call('transfer_files', { action: 'list', path: 'Documents' })).text,
+    ).not.toContain('App Groups');
+    expect((await call('transfer_files', { action: 'prefs', key: 'greeting' })).text).not.toContain(
+      'App Groups',
+    );
+    expect(
+      (await call('transfer_files', { action: 'list', app: 'group.dev.example.shop' })).text,
+    ).not.toContain('App Groups');
   });
 
   it('removes a key, as the person allowed, and puts it back at the end of the session', async () => {
