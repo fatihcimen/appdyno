@@ -603,9 +603,7 @@ describe('wire tree to screen', () => {
     expect(text).not.toContain(run(2));
     expect(text).toContain('Latest');
     // both are no words either, as every private-use character is: their buttons are nameless
-    expect(list.some((e) => /[\u{E000}-\u{F8FE}\u{100000}-\u{10FFFD}]/u.test(e.label ?? ''))).toBe(
-      false,
-    );
+    expect(list.some((e) => /[\u{E000}-\u{F8FE}\u{100000}-\u{10FFFD}]/u.test(e.label))).toBe(false);
     expect(list.filter((e) => e.loading)).toHaveLength(3);
   });
 });
