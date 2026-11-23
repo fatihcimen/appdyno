@@ -343,6 +343,9 @@ describe('swipe exact', () => {
       expect(r.error).toBe(false);
       expect(Math.abs(d.offset - 3000)).toBeLessThanOrEqual(2);
       expect(r.text).toMatch(/^scrolled up 3\d{3} of 3000 in \d strokes/);
+      // its own strokes are the change, which its reads between them saw
+      expect(r.text).not.toContain('no change seen');
+      expect(r.data.changed).toBe(true);
       const moves = act(d).filter((a) => a.kind === 'gesture');
       expect(moves.length).toBeGreaterThan(1);
     }),

@@ -109,6 +109,7 @@ export function stepsFor(
   const one = async (s: Session, st: Step, read: ReadMode) => {
     let done = '';
     let found = false;
+    let seen = false;
     let back: Done['back'];
     let at: Done['at'];
     return act(
@@ -118,6 +119,7 @@ export function stepsFor(
         const x = await step(s, st, o);
         done = x.done;
         found = x.found === true;
+        seen = x.seen === true;
         back = x.back;
         at = x.at;
         return x.r;
@@ -126,6 +128,7 @@ export function stepsFor(
       () => found,
       (x) => back?.(x) ?? true,
       () => at,
+      () => seen,
     ).catch(async (e: unknown) => {
       throw await withScreen(s, e, read);
     });

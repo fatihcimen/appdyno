@@ -380,6 +380,8 @@ const scrollBy = async (
   return {
     r: last,
     done: `scrolled ${a.direction} ${moved} of ${a.distance} in ${strokes} stroke${strokes === 1 ? '' : 's'}${end}`,
+    // its reads between the strokes saw what moved, the last after them
+    seen: moved !== 0,
   };
 };
 

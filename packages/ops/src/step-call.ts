@@ -63,6 +63,8 @@ export type Done = {
   r: ActResult | TextResult;
   done: string;
   found?: boolean;
+  /** It saw its own change, which the read it compares with was made after. */
+  seen?: boolean;
   back?: ((x: Screen) => boolean) | undefined;
   at?: Point;
   /** What a wait found its element on. */

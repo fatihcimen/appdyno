@@ -1,6 +1,5 @@
-import { reportProgress, throwIfCancelled, type ActOptions, type Screen } from '@appdyno/core';
+import { reportProgress, throwIfCancelled, type ActOptions } from '@appdyno/core';
 import { z } from 'zod';
-import type { Point } from '@appdyno/protocol';
 import { SETTLE, type Answers, type ReadMode } from './answers.js';
 import {
   aimedApp,
@@ -19,6 +18,7 @@ import { selectorOf } from './checks.js';
 import { renamedHint } from './renamed.js';
 import { whenBack } from './settings.js';
 import { ActionOut } from './schemas.js';
+import type { Done } from './step-call.js';
 import { LOOKS_ONLY, Read, showSelector, Step } from './step-schemas.js';
 import { hintWithScreen, type Steps } from './steps.js';
 import { NO_DEVICE, NOT_A_STEP } from './tool-kinds.js';
@@ -312,30 +312,21 @@ export function stepsOp(
             if (!LOOKS_ONLY.has(st.action)) unseen.add(s.device.serial);
             continue;
           }
-          let stepDone = '';
-          // a step that only looked, or found what it scrolled to, is no action whose change is to be seen
-          let said = LOOKS_ONLY.has(st.action);
-          let back: ((x: Screen) => boolean) | undefined;
-          let at: Point | undefined;
-          let found: Screen | undefined;
+          // what the step did, as its answer is made of it
+          let did: Done | undefined;
           const fg = front ?? seen;
           const r = await act(
             s,
             reads,
-            async (o) => {
-              const x = await attempt(o);
-              stepDone = x.done;
-              said ||= x.found === true;
-              back = x.back;
-              at = x.at;
-              found = x.screen;
-              return x.r;
-            },
-            () => stepDone,
-            () => said,
-            (x) => back?.(x) ?? true,
-            () => at,
+            async (o) => (did = await attempt(o)).r,
+            () => did?.done ?? '',
+            // a step that only looked, or found what it scrolled to, is no action whose change is to be seen
+            () => LOOKS_ONLY.has(st.action) || did?.found === true,
+            (x) => did?.back?.(x) ?? true,
+            () => did?.at,
+            () => did?.seen === true,
           );
+          const found = did?.screen;
           if (found && st.action === 'wait_for' && !st.gone)
             waits.passed(s.device.serial, targetOf(st), i + 1, found);
           done.push(on.line(i, told(st, answerText(r), fg)));

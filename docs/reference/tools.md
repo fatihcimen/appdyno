@@ -186,7 +186,7 @@ An action answers with the settled screen. `settled` means the screen was still 
 
 A launch or a link waits the same way, by reads, for its screen to hold still for 200 ms, at most 3 s, a link 5 s. On iOS a spinner on the screen holds that wait, as it holds an action's, so that a screen that loads is answered with what it loaded; where one never stops, the answer's first line says so in place of the screen may still be changing, as `(a spinner kept turning)`, with the spinner's id or label where it has one. A part that moves by itself, under half the screen, as a carousel on an app's first screen, holds it no longer once the reads have seen that part alone move for 1 s while the rest held still: the answer is `settled`, and its first line names the part, as `(moving: promo_slide at y 162-182)`. Two parts that move, or one over half the screen, are waited for as before, and what a launch learns of a part is not kept for the next action. Android's reads leave such a part out already.
 
-If nothing changed the answer says "no change seen in N ms; if a slow reaction is expected, use check_element with timeoutMs"; where the screen it lists had changed before the action, it says "no change seen in N ms after the action: the screen changed before it".
+If nothing changed the answer says "no change seen in N ms; if a slow reaction is expected, use check_element with timeoutMs"; where the screen it lists had changed before the action, it says "no change seen in N ms after the action: the screen changed before it". An action that read what it moved between its own strokes, as a `swipe_screen` with `distance` and `exact` does, changed the screen by them and says neither.
 
 ### The structured answer
 

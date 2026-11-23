@@ -194,6 +194,8 @@ async function act(
   found: () => boolean = () => false,
   ready?: (x: Screen) => boolean,
   tappedAt?: TappedAt,
+  /** The action saw its own change, as a scroll by a distance measures what it moved: the screen changed by it. */
+  sawOwn?: () => boolean,
 ) {
   const started = Date.now();
   const before = s.shown;
@@ -279,6 +281,7 @@ async function act(
     found: isFound,
     ran,
     notes: after.notes,
+    seen: sawOwn?.(),
   });
 }
 
@@ -391,7 +394,8 @@ export function answersFor(ctx: ServerContext) {
       found?: () => boolean,
       ready?: (x: Screen) => boolean,
       tappedAt?: TappedAt,
-    ) => act(clean, cleanLog, s, read, run, done, found, ready, tappedAt),
+      seen?: () => boolean,
+    ) => act(clean, cleanLog, s, read, run, done, found, ready, tappedAt, seen),
     settleRead,
     changing,
     afterChange: (
