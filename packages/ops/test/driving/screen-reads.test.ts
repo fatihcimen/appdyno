@@ -336,6 +336,33 @@ describe('a folded answer', () => {
     ]);
   });
 
+  it("gives a selector's match its whole words, where a read of the screen cuts them", async () => {
+    const words =
+      'A paragraph of an article in an app of its own, longer than a line of a read shows, which a selector gives whole.';
+    withScreen('article', [
+      { b: [42, 400, 1038, 700], c: 'android.widget.TextView', t: words, f: 17 },
+    ]);
+    const d = new FakeDevice();
+    d.screen = 'article';
+    const { call } = await connect(d);
+    expect((await call('read_screen')).text).not.toContain(words);
+    const found = await call('read_screen', { selector: { text: 'A paragraph of an article' } });
+    expect(found.data.matches?.[0]?.label).toBe(words);
+    expect(found.text).toContain(JSON.stringify(words));
+    // many matches, as a role alone finds, are said as a read says them
+    withScreen(
+      'article',
+      Array.from({ length: 4 }, (_, k) => ({
+        b: [42, 400 + k * 320, 1038, 700 + k * 320] as [number, number, number, number],
+        c: 'android.widget.TextView',
+        t: `${k} ${words}`,
+        f: 17,
+      })),
+    );
+    const many = await call('read_screen', { selector: { role: 'text' } });
+    expect(many.data.matches?.every((m) => m.label.endsWith('…'))).toBe(true);
+  });
+
   it('leaves what a row holds to find, a selector and the ref find gives', async () => {
     const { d, call } = await folded();
     await call('read_screen');

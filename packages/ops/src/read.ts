@@ -30,6 +30,9 @@ import { readViews } from './views.js';
 import { webLines } from './web.js';
 import { inside } from './writes.js';
 
+/** At most this many matches of a selector are said with their whole words. */
+const WHOLE_MATCHES = 3;
+
 /** The fixtures' and Settings' smallest text still reads at this quality, and an answer costs half as much. */
 const SHOT_QUALITY = 60;
 const MAX_SHOT_PX = 8_192;
@@ -221,7 +224,8 @@ export function readOps(
           return {
             ref: e.ref,
             role: e.role,
-            label: shownLabel(e, clean),
+            // a few matches' whole words, which a read cuts: a native app's paragraph is read here
+            label: hits.length <= WHOLE_MATCHES ? clean(e.whole ?? e.label) : shownLabel(e, clean),
             ...(e.id && { id: clean(e.id) }),
             x: e.x,
             y: e.y,
