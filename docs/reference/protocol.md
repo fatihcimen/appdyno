@@ -38,7 +38,8 @@ The result names the agent build, the protocol version (`major` must equal the h
 model and screen (`w`, `h` in device pixels, `density`, `rotation`). Its `protocol` also has a `minor`: what the agent
 took within that major that a host relies on, and none is 0. The iOS runner's is 2 since it leaves a system alert to
 `answer_alert`, whose XCTest in an older runner answered one over the app by itself before an input, and was 1 since
-`tree.get` took `pkg`; the Android agent's is 1 since `text.set` took `secret`, which an older agent would paste. A host starts only the agent of its
+`tree.get` took `pkg`; the Android agent's is 2 since a tree's node took `z`, without which what a panel covers is
+read as shown, and was 1 since `text.set` took `secret`, which an older agent would paste. A host starts only the agent of its
 own build, and one of another build it finds is shared as below, unless that agent's `minor` is below the host's: such
 an agent is replaced, whoever uses it, as a newer agent serves an older host and an older one does not serve a newer.
 
@@ -205,7 +206,9 @@ focused 8, enabled 16, checked 32, selected 64, editable 128, scrollable 256, pa
 
 Android adds flag 4096 (not important for accessibility: a screen reader skips the node), 8192 (a
 screen reader reads the node with its children as one unit, Android 9+) and 16384 (a heading, as a web page's h1 to h6
-and a table's header cell, Android 9+); all are local fields of the node.
+and a table's header cell, Android 9+); all are local fields of the node. It adds `z` too, the node's place from 1 in
+its parent's drawing (`getDrawingOrder`, elevation counted): a sibling with a higher one is drawn over it, and equal ones
+say nothing. Where it is 0 none is sent: a window's root, a web view's nodes, and the first child of a Compose node, which counts from 0.
 
 `truncated` is true when a limit (depth, nodes, 8 s) or an unreadable node cut the walk short;
 `elapsedMs` is the agent's own time; `hash` is the layout digest (class, id and bounds of the visible

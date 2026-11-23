@@ -40,6 +40,8 @@ export type UiElement = {
   traversalAfter?: number;
   /** Index of the parent in the flat list; absent for a root. */
   parent?: number;
+  /** Android: its place in its parent's drawing, where the tree tells it: a sibling with a higher one is drawn over it. */
+  z?: number;
   /** Package of the window the element is in (Android). */
   pkg?: string;
   /** In a system UI window that holds the focus: what is on the screen (Android). */
@@ -130,6 +132,7 @@ export function elementsOf(tree: Tree, traversal: Traversal[] = []): UiElement[]
       ...(has('screenReaderFocusable') && { screenReaderFocusable: true }),
       ...(has('heading') && { heading: true }),
       ...(parent !== undefined && { parent }),
+      ...(n.z !== undefined && { z: n.z }),
       ...(win?.pkg && { pkg: win.pkg }),
       ...(win && systemUi(win) && { prompt: true }),
     };

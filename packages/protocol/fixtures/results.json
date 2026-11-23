@@ -3,7 +3,7 @@
     "method": "hello",
     "result": {
       "agentVersion": "0.0.0",
-      "protocol": { "major": 2, "minor": 1 },
+      "protocol": { "major": 2, "minor": 2 },
       "platform": "android",
       "osVersion": "15",
       "sdk": 35,
@@ -51,7 +51,8 @@
           "d": "Başla",
           "h": "ipucu",
           "b": [10, 20, 110, 80],
-          "f": 19
+          "f": 19,
+          "z": 1
         }
       ],
       "truncated": false,

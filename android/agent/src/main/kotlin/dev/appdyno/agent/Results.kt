@@ -39,6 +39,8 @@ object Results {
             n.text?.let { o.put("t", it) }
             n.desc?.let { o.put("d", it) }
             n.hint?.let { o.put("h", it) }
+            // none where it is 0: a window's root, a web view's nodes, and the first child of a Compose node, which counts from 0
+            if (n.z > 0) o.put("z", n.z)
             nodes.put(o.put("b", rect(n.left, n.top, n.right, n.bottom)).put("f", n.flags))
         }
         return JSONObject().put("windows", windows).put("nodes", nodes).put("truncated", c.truncated)

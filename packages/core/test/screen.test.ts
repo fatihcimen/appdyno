@@ -412,6 +412,12 @@ describe('wire tree to screen', () => {
     ).toEqual(['button Add photo', 'text Lists', 'text \uf8ff']);
   });
 
+  it("carries Android's drawing order on an element, and none where it says nothing", () => {
+    const els = elementsOf(wireTree([{ t: 'Under', z: 1 }, { t: 'Over', z: 2 }, { t: 'Compose' }]));
+    expect(els.map((e) => e.z)).toEqual([undefined, 1, 2, undefined]);
+    expect(els[3]).not.toHaveProperty('z');
+  });
+
   it('lists what takes typing as a field, whatever its type is called', () => {
     const tree = wireTree([
       { c: 'TextView', d: 'Delivery instructions', b: [0, 100, 1000, 200], f: 1 | 4 | 16 | 128 },

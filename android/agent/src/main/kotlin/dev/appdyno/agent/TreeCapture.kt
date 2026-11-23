@@ -388,6 +388,7 @@ class TreeCapture(private val automation: Automation) {
             parent, windowIndex, cls, n.viewIdResourceName, text,
             n.contentDescription?.toString(), hint, r.left, r.top, maxOf(r.right, r.left), maxOf(r.bottom, r.top), f,
             indeterminate = spinning(cls, n.rangeInfo?.type),
+            z = n.drawingOrder,
         )
     }
 

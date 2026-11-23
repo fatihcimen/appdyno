@@ -37,8 +37,9 @@ Bir bağlantıdaki ilk istek, ajanın açılışta aldığı başlatma token'ın
 Sonuç ajanın build'ini, protokol sürümünü (`major` host'unkine eşit olmalıdır), platformu, işletim sistemini,
 modeli ve ekranı (cihaz pikseli cinsinden `w` ve `h`, `density`, `rotation`) bildirir. `protocol`'ünde ayrıca bir `minor` vardır: ajanın o major içinde aldığı ve bir host'un dayandığı şeyler; hiç olmaması 0 demektir. iOS runner'ınınki
 bir sistem uyarısını `answer_alert`'e bıraktığından beri 2'dir; daha eski bir runner'da XCTest, uygulamanın üstündeki bir
-uyarıyı bir girdiden önce kendiliğinden yanıtlardı; `tree.get` `pkg` aldığından beri 1'di. Android ajanınınki `text.set`
-`secret` aldığından beri 1'dir; daha eski bir ajan onu yapıştırırdı. Bir host yalnızca kendi build'inin ajanını başlatır; bulduğu başka bir build'in ajanı aşağıdaki gibi paylaşılır,
+uyarıyı bir girdiden önce kendiliğinden yanıtlardı; `tree.get` `pkg` aldığından beri 1'di. Android ajanınınki bir tree'nin
+düğümü `z` aldığından beri 2'dir, o olmadan bir panelin örttüğü görünüyor diye okunur; `text.set` `secret` aldığından
+beri 1'di, daha eski bir ajan onu yapıştırırdı. Bir host yalnızca kendi build'inin ajanını başlatır; bulduğu başka bir build'in ajanı aşağıdaki gibi paylaşılır,
 ancak o ajanın `minor`'ı host'unkinden küçükse değil: böyle bir ajan, onu kim kullanırsa kullansın değiştirilir,
 çünkü daha yeni bir ajan daha eski bir host'a hizmet eder, daha eski bir ajan ise daha yenisine etmez.
 
@@ -206,6 +207,8 @@ focused 8, enabled 16, checked 32, selected 64, editable 128, scrollable 256, pa
 Android 4096 bayrağını (erişilebilirlik için önemli değil: bir ekran okuyucu düğümü atlar), 8192'yi (bir
 ekran okuyucu düğümü çocuklarıyla birlikte tek bir birim olarak okur, Android 9+) ve 16384'ü (bir başlık, bir web
 sayfasının h1'den h6'ya başlıkları ve bir tablonun başlık hücresi gibi, Android 9+) ekler; hepsi düğümün yerel alanlarıdır.
+`z`'yi de ekler: düğümün ebeveyninin çiziminde 1'den başlayan yeri (`getDrawingOrder`, elevation sayılarak); daha yüksek
+olanı olan bir kardeş onun üstüne çizilir, eşit olanlar bir şey söylemez. 0 olduğu yerde gönderilmez: bir pencerenin kökü, bir web view'in düğümleri ve 0'dan sayan bir Compose düğümünün ilk çocuğu.
 
 `truncated`, bir sınır (derinlik, düğüm, 8 s) ya da okunamayan bir düğüm dolaşmayı yarıda kestiğinde true'dur;
 `elapsedMs` ajanın kendi süresidir; `hash` yerleşim özetidir (uygulamanın ve sistem iletişim kutularının pencerelerindeki görünür

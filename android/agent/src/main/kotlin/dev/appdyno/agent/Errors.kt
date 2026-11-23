@@ -7,10 +7,10 @@ import java.lang.reflect.InvocationTargetException
 const val PROTOCOL_MAJOR = 2
 
 /**
- * What the agent took within that major that a host relies on, the host's `AGENT_MINOR`: 1, `text.set`'s `secret`. A
- * host replaces an agent that says less, whoever uses it.
+ * What the agent took within that major that a host relies on, the host's `AGENT_MINOR`: 1, `text.set`'s `secret`; 2,
+ * a tree node's `z`, what is drawn over what. A host replaces an agent that says less, whoever uses it.
  */
-const val PROTOCOL_MINOR = 1
+const val PROTOCOL_MINOR = 2
 
 /** The protocol's error codes, in the order that gives their JSON-RPC numbers (-32000 minus index). */
 val ERROR_CODES = listOf(

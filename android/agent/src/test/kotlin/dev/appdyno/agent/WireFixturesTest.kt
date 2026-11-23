@@ -57,7 +57,7 @@ class WireFixturesTest {
         val nodes = (0 until ns.length()).map { i ->
             val n = ns.getJSONObject(i)
             val b = n.getJSONArray("b")
-            CNode(n.getInt("p"), n.getInt("w"), n.getString("c"), n.text("id"), n.text("t"), n.text("d"), n.text("h"), b.getInt(0), b.getInt(1), b.getInt(2), b.getInt(3), n.getInt("f"))
+            CNode(n.getInt("p"), n.getInt("w"), n.getString("c"), n.text("id"), n.text("t"), n.text("d"), n.text("h"), b.getInt(0), b.getInt(1), b.getInt(2), b.getInt(3), n.getInt("f"), z = n.optInt("z"))
         }
         return Capture(windows, nodes, t.getBoolean("truncated"), t.getLong("elapsedMs"), DisplayInfo(1080, 2400, 420, 0))
     }

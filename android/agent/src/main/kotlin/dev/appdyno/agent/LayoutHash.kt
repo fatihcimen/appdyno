@@ -16,6 +16,8 @@ class CNode(
     var flags: Int,
     /** A progress bar that shows no progress (`spinning`): busy while it shows. Not on the wire, where flags go. */
     val indeterminate: Boolean = false,
+    /** Its place in its parent's drawing (`getDrawingOrder`, a local field): a sibling with a higher one is drawn over it. */
+    val z: Int = 0,
 )
 
 /** RangeInfo.RANGE_TYPE_INDETERMINATE, from Android 16: before it, no range has this type. */

@@ -38,6 +38,12 @@ export const WireNode = z.object({
   h: z.string().optional(),
   b: Rect,
   f: z.number().int().nonnegative(),
+  /**
+   * Android: its place in its parent's drawing, from 1; a sibling with a higher one is drawn over it, and equal ones
+   * say nothing. Absent where it is 0 or not told: a window's root, a web view's nodes, the first child of a Compose
+   * node, which counts from 0, and iOS.
+   */
+  z: z.number().int().positive().optional(),
 });
 export type WireNode = z.infer<typeof WireNode>;
 
