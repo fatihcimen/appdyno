@@ -106,9 +106,7 @@ export function ownProxyStarted(
       ? `the CA appdyno keeps for this device, ${String(h.caName)}, which a person installs once from ${h.caUrl} (set_device certificate appdyno says how)`
       : `the capture's CA, ${String(h.caName)} (${String(h.ca)}), which set_device certificate appdyno puts on the device, or says how`;
   // a client keeps a connection open to a host for its next requests, which go on to the host, not through the proxy
-  const before = running
-    ? `. ${running} ran before: what it opened goes around the proxy until launch_app restart`
-    : '';
+  const before = running ? `. Restart ${running}: its open connections skip the proxy` : '';
   return `${where}. HTTPS is read whole where the app trusts ${trusted}; else by its host from its second connection, where the app's refusal said so; one that refuses silently fails each time${before}`;
 }
 
