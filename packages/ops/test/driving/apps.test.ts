@@ -388,12 +388,14 @@ describe('a web link the selected app does not open', () => {
       this.sent.push([url, pkg]);
       if (pkg && !url.startsWith('app:'))
         return Promise.reject(new DeviceError('NOT_FOUND', `${pkg} does not open ${url}`));
-      // a browser: its page is a web view
+      // a browser: its page is a web view, its words in it
       if (!pkg)
         this.fixture = tree(
           [
             { c: 'android.webkit.WebView', b: [0, 200, 1080, 2400] },
-            { t: 'Example Domain', b: [0, 300, 1080, 400] },
+            { p: 1, t: 'Example Domain', b: [0, 300, 1080, 400] },
+            { p: 1, t: 'This domain is for use in examples.', b: [0, 420, 1080, 520] },
+            { p: 1, t: 'More information', b: [0, 540, 1080, 640] },
           ],
           'browser',
         );

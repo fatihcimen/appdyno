@@ -6,6 +6,7 @@ import {
   type PlatformScreen,
 } from '@appdyno/core';
 import type { Tree } from '@appdyno/protocol';
+import { pageToCome } from './web-page.js';
 
 const INPUT_METHOD_WINDOW = 2;
 const SYSTEM_WINDOW = 3;
@@ -159,4 +160,6 @@ export const androidScreen: PlatformScreen = {
       w !== top && w.type === APP_WINDOW && w.pkg === top.pkg && w.layer < top.layer ? [i] : [],
     );
   },
+
+  pageToCome,
 };

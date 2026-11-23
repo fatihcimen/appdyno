@@ -34,6 +34,7 @@ private val LINKED = mapOf(
     "leak" to LeakActivity::class.java,
     "network" to NetworkActivity::class.java,
     "late" to LateActivity::class.java,
+    "web_late" to WebActivity::class.java,
     "gestures" to GesturesActivity::class.java,
     "code" to CodeActivity::class.java,
     "a11y" to A11yActivity::class.java,
@@ -75,13 +76,7 @@ class MainActivity : Activity() {
             finish()
             return
         }
-        column {
-            label("appdyno fixture", R.id.title)
-            label("", R.id.push_extras)
-            for (v in SCREENS.values) button(v.first) { startActivity(Intent(this@MainActivity, v.second)) }
-            button("Crash") { throw IllegalStateException("fixture crash") }
-            button("Freeze") { Thread.sleep(12_000) }
-        }
+        home()
         route(intent)
         // the start's "fully drawn" mark (time to full display) `files/ttfd_ms` after the first frame is up;
         // a post from here runs at the first traversal, a good 100 ms before that frame is on screen
@@ -98,6 +93,14 @@ class MainActivity : Activity() {
             },
             Handler(Looper.getMainLooper()),
         )
+    }
+
+    private fun home() = column {
+        label("appdyno fixture", R.id.title)
+        label("", R.id.push_extras)
+        for (v in SCREENS.values) button(v.first) { startActivity(Intent(this@MainActivity, v.second)) }
+        button("Crash") { throw IllegalStateException("fixture crash") }
+        button("Freeze") { Thread.sleep(12_000) }
     }
 
     /** What a tapped push hands its launcher activity: its data, as the intent's extras. */
