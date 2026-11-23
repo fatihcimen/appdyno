@@ -437,7 +437,41 @@ describe('perf tools', () => {
     expect(seen).toEqual(['up', 'up', 'read', 'up', 'up', 'read', 'up', 'up', 'read']);
   });
 
-  it("scroll and trace: a probe's relaunch measures nothing, as it leaves the app on its first screen", async () => {
+  it("scroll and trace: a probe's relaunch measures nothing where it leaves the app on a first screen other than the one asked for", async () => {
+    const dev = new FakeDevice();
+    let probed = false;
+    Object.defineProperty(dev, 'measure', {
+      value: {
+        ...dev.measure,
+        framesByProbe: true,
+        // the relaunch shows the app's first screen
+        attachProbe: () => {
+          if (probed) return Promise.resolve(false);
+          probed = true;
+          dev.screen = 'home';
+          return Promise.resolve(true);
+        },
+      },
+    });
+    const t = await connect({}, dev);
+    for (const metric of ['scroll', 'frames']) {
+      probed = false;
+      dev.screen = 'settings';
+      const relaunched = await t.call('measure_performance', { metric });
+      expect(relaunched.structuredContent).toMatchObject({
+        code: 'CHECK_FAILED',
+        hint: "open the screen to measure again and call once more: the probe stays in this tool's launches of the app",
+      });
+      expect(relaunched.content[0]?.text).toBe(
+        "CHECK_FAILED: dev.app was relaunched with the frame probe in it, and shows its first screen: nothing was measured\nhint: open the screen to measure again and call once more: the probe stays in this tool's launches of the app",
+      );
+      expect(dev.calls.some((c) => c.name.startsWith('perf.'))).toBe(false);
+      expect((await t.call('measure_performance', { metric })).isError).toBeUndefined();
+      dev.calls.length = 0;
+    }
+  });
+
+  it("scroll and trace: a probe's relaunch that shows the screen asked for measures it in the same call", async () => {
     const dev = new FakeDevice();
     let probed = false;
     Object.defineProperty(dev, 'measure', {
@@ -450,17 +484,12 @@ describe('perf tools', () => {
     const t = await connect({}, dev);
     for (const metric of ['scroll', 'frames']) {
       probed = false;
-      const relaunched = await t.call('measure_performance', { metric });
-      expect(relaunched.structuredContent).toMatchObject({
-        code: 'CHECK_FAILED',
-        hint: "open the screen to measure again and call once more: the probe stays in this tool's launches of the app",
-      });
-      expect(relaunched.content[0]?.text).toBe(
-        "CHECK_FAILED: dev.app was relaunched with the frame probe in it, and shows its first screen: nothing was measured\nhint: open the screen to measure again and call once more: the probe stays in this tool's launches of the app",
-      );
-      expect(dev.calls.some((c) => c.name.startsWith('perf.'))).toBe(false);
-      expect((await t.call('measure_performance', { metric })).isError).toBeUndefined();
-      dev.calls.length = 0;
+      // on the app's first screen, which the relaunch shows again
+      dev.screen = 'home';
+      const measured = await t.call('measure_performance', { metric });
+      expect(measured.isError).toBeUndefined();
+      expect(probed).toBe(true);
+      expect(measured.content[0]?.text).toMatch(/^measurement pm-/);
     }
   });
 

@@ -7,9 +7,10 @@ import {
   type Measured,
   must,
   pause,
+  type ScreenElement,
 } from '@appdyno/core';
 import { type MeasureId, store } from '@appdyno/perf';
-import { DeviceError, type Point } from '@appdyno/protocol';
+import { DeviceError, SETTLE_DEFAULT, type Point } from '@appdyno/protocol';
 import { z } from 'zod';
 import type { ServerContext } from '../context.js';
 import { checkApp, checkLaunch, noApp, type Policy } from '../policy.js';
@@ -32,6 +33,14 @@ const NOISE_WORDS: Record<string, string | undefined> = {
   'device-state-unread': "the device's load and heat could not be read",
   'host-load-unread':
     'this Mac is a virtual machine, whose load average says nothing of how busy it is',
+};
+
+/** Two reads of one screen: nine in ten of the elements of either are in the other, by their refs. */
+const sameScreen = (a: ScreenElement[], b: ScreenElement[]) => {
+  const refs = new Set(a.map((e) => e.ref));
+  return (
+    a.length > 0 && b.filter((e) => refs.has(e.ref)).length >= 0.9 * Math.max(a.length, b.length)
+  );
 };
 
 /** What to do after the frame probe's relaunch, which left the app on its first screen. */
@@ -192,11 +201,16 @@ export function perfTools(ctx: ServerContext) {
     noise.length ? [`noise: ${noise.map((n) => NOISE_WORDS[n] ?? n).join('; ')}`] : [];
   /**
    * Frames on a simulator come through the probe unless told otherwise. Its relaunch leaves the app on its first screen,
-   * and a measure of that is not of the screen asked for: no way back to it is sure, so the call stops there.
+   * which is measured where it is the screen read before it; another is not the screen asked for, and no way back to it
+   * is sure, so the call stops there.
    */
   const withProbe = async (s: Session, pkg: string, probe = s.device.measure.framesByProbe) => {
-    if (!probe || !(await measure(s, 'attachProbe')(pkg))) return;
+    if (!probe) return;
+    const was = await s.current();
+    if (!(await measure(s, 'attachProbe')(pkg))) return;
     s.acted();
+    const { screen } = await s.settle(SETTLE_DEFAULT.quietMs, SETTLE_DEFAULT.maxMs);
+    if (sameScreen(was.list, screen.list)) return;
     throw new ToolError(
       `${pkg} was relaunched with the frame probe in it, and shows its first screen: nothing was measured`,
       'CHECK_FAILED',
