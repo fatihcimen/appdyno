@@ -79,13 +79,17 @@ export function pushOps(ctx: ServerContext, { changing, afterChange }: Answers) 
           v ? [k] : [],
         );
         if (!type && given.length === 0 && !payload) {
-          // types that go one way, or are refused for one reason, as all of an app with no FCM, share a line
-          const ways = new Map<string, string[]>();
-          for (const r of routes) {
-            const how = 'route' in r ? r.route : `no: ${r.why}`;
-            ways.set(how, [...(ways.get(how) ?? []), r.type]);
-          }
-          const t = [...ways].map(([how, types]) => `${types.join(', ')}: ${how}`).join('\n');
+          // types refused for one reason, as all of an app with no FCM, share a line where the first of them stood
+          const refused = new Map<string, string[]>();
+          for (const r of routes)
+            if (!('route' in r)) refused.set(r.why, [...(refused.get(r.why) ?? []), r.type]);
+          const t = routes
+            .flatMap((r) => {
+              if ('route' in r) return [`${r.type}: ${r.route}`];
+              const types = refused.get(r.why) ?? [r.type];
+              return types[0] === r.type ? [`${types.join(', ')}: no: ${r.why}`] : [];
+            })
+            .join('\n');
           return reply(t, { done: t, screen: 'none', warnings: [], types: routes });
         }
         const works = routes.flatMap((r) => ('route' in r ? [r.type] : []));

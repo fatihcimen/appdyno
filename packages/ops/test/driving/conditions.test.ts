@@ -421,13 +421,14 @@ describe('device conditions', () => {
         { type: 'alert', why: 'the app has no Firebase Messaging' },
         { type: 'background', route: 'by hand', fields: ['data'], template: '{}' },
         { type: 'rich', why: 'the app has no Firebase Messaging' },
+        { type: 'voip', route: 'by hand', fields: ['data'], template: '{}' },
       ]);
-    // types refused for one reason say it once
+    // types refused for one reason say it once; each type that goes says its own way, as a person reads it by its type
     expect((await call('send_push')).text).toBe(
-      'alert, rich: no: the app has no Firebase Messaging\nbackground: by hand',
+      'alert, rich: no: the app has no Firebase Messaging\nbackground: by hand\nvoip: by hand',
     );
     expect((await call('send_push', { body: 'Order 42 shipped' })).text).toBe(
-      'UNSUPPORTED: a title or body with no type goes as alert, and alert cannot go here: the app has no Firebase Messaging\nhint: type background still works here',
+      'UNSUPPORTED: a title or body with no type goes as alert, and alert cannot go here: the app has no Firebase Messaging\nhint: type background, voip still work here',
     );
     expect(settings.pushed).toHaveLength(1);
   });
