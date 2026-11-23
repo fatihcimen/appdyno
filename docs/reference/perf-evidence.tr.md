@@ -53,7 +53,7 @@ Profilli ve profilsiz açılışlar sırayla ölçülür. Önce birinin hepsini,
 | başkasının `.dm`'si | evet  | `status=verify reason=install-dm`, hiçbir şey derlenmemiş |           |          |                 |
 | `com.android.shell` | hayır | `status=verify reason=prebuilt`                           |           |          | APK'da yok      |
 
-2026-11-08'de API 37'li bir emulator'da aynı test geçti; başka bir aralığın `.dm`'si kurulumda reddedildi. Bir emulator'ın süreleri bu Mac'e göredir ve bir telefonun ne kazandığı ölçülmedi: ProfileInstaller denenen tek telefonu reddetti. İki sayı `launch-baseline-profile` senaryosu altında `launch.without_profile_ms` ve `launch.with_profile_ms` olarak saklanır.
+2026-11-08'de API 37'li bir emulator'da aynı test geçti; başka bir aralığın `.dm`'si kurulumda reddedilmiş okundu; oysa adb 37, cihazın uygulamayı kurduktan sonra verdiği uyarı için 1 ile çıkar: 2026-11-23'te aynı kurulum uygulamayı kurulu bıraktı, `status=verify reason=install-dm`. Bir emulator'ın süreleri bu Mac'e göredir ve bir telefonun ne kazandığı ölçülmedi: ProfileInstaller denenen tek telefonu reddetti. İki sayı `launch-baseline-profile` senaryosu altında `launch.without_profile_ms` ve `launch.with_profile_ms` olarak saklanır.
 
 ## Kapı
 

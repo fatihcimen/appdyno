@@ -363,7 +363,7 @@ Every Android device suite ran on an emulator of Android 17, API 37, on 2026-11-
 - The credential prompt is the biometric one with a credential view in it, and read as a fingerprint: it reads as a passcode.
 - An app that targets 37 reaches this Mac at `10.0.2.2`, or the LAN, only with `ACCESS_LOCAL_NETWORK`: without it the fixture's download hung, and `measure_performance snapshot` and `capture_network` counted 0 bytes. The fixture asks for it, and `adb install -g` grants it; an app of yours that targets 37 needs it for the same. `capture_network` with `via: proxy` for such an app was not tried.
 - `cmd package compile --reset` keeps a `.dm`'s profile and compiles nothing with it, so a launch measure with `compile` left an app the `.dm` had compiled at `verify`. It compiles that app at `speed-profile` again, which then reads `reason=cmdline`.
-- A `.dm` for another range of API is refused at install, "The profile is in the wrong format", where API 34 took it and compiled nothing.
+- A `.dm` for another range of API read as refused at install, "The profile is in the wrong format", where API 34 took it and compiled nothing. That was adb 37's exit 1 for a warning given after the install: on 2026-11-23, on revision 7 of the same image, the app was installed, `status=verify reason=install-dm`.
 - `dumpsys meminfo` lists native allocations by kind, with a bitmap row only where the app holds one: there no row reads 0 bitmaps, where an Android with no such list reads none.
 - `locksettings clear` fails where no PIN is set, saying it "has no password", as after a test has cleared its own: that test's cleanup takes the answer as done.
 

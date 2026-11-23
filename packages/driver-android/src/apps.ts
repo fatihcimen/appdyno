@@ -74,7 +74,7 @@ const XIAOMI = /\b(xiaomi|redmi|poco)\b/i;
 /** A refusal sooner than this had no prompt for anyone to answer: a phone that asks gives a person 10 s. */
 const AT_ONCE_MS = 5_000;
 
-/** What the device says of a `.dm` it cannot load, as a warning before Android 17 and as its refusal from it. */
+/** What Android 17 warns of a `.dm` it cannot load, after it installed the app; alone, a refusal for it. */
 const WRONG_PROFILE = 'The profile is in the wrong format';
 
 const INSTALLED = /^(Success|Completed with warning\(s\))$/;
@@ -244,7 +244,7 @@ export class AndroidApps implements AppManager {
           `${what} was not installed: ${refused[1]} (${reason})${also}`,
           refused[2],
         );
-      // Android 17 refuses a .dm for another range of API, where an older one installs the app and compiles nothing
+      // a device that said it with no word of an install refused for it: Android 17 installs the app and warns
       if (adbSaid.includes(WRONG_PROFILE))
         throw new DeviceError(
           'INVALID_ARGUMENT',

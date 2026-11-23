@@ -12,7 +12,7 @@ import { grantAsInstalled, opsOn, type Call } from './helpers.js';
  *   (cd android && ./gradlew :fixture:assembleDebug :fixture:assembleRelease)
  *
  * The build's folder holds a `.dm` per range of API, and one for another range installs and compiles nothing,
- * where Android 17 refuses the install. The debug build goes back at the end. Each install is `manage_app install`,
+ * where Android 17 warns that it cannot load the profile. The debug build goes back at the end. Each install is `manage_app install`,
  * which answers a Xiaomi's prompt before an install over USB: no person taps it.
  */
 const APP = 'dev.appdyno.fixture';
@@ -42,6 +42,7 @@ describe.skipIf(!SERIAL)('a Baseline Profile', { timeout: 300_000 }, () => {
     const r = await call('manage_app', { action: 'install', files });
     if (r.error) throw new Error(r.text);
     process.stderr.write(`--- install\n${r.text}\n---\n`);
+    return r.text;
   };
   const profile = async (app = APP) => {
     const r = await call('measure_performance', {
@@ -107,17 +108,11 @@ describe.skipIf(!SERIAL)('a Baseline Profile', { timeout: 300_000 }, () => {
   });
 
   it('calls a .dm that compiled nothing what it is, whatever its reason says', async () => {
-    if (Number(adb('shell', 'getprop', 'ro.build.version.sdk')) >= 37) {
-      // Android 17 refuses the install of a .dm for another range of API, so none compiles nothing
-      await expect(installed(RELEASE, DM_FOR_OLDER)).rejects.toThrow(
-        'was not installed: the device cannot load the profile its .dm holds ("The profile is in the wrong format")',
-      );
-      await installed(RELEASE);
-      return;
-    }
-    // the app is installed all the same, where the device may warn that it could not load the profile, which adb 37
-    // exits 1 for and appdyno quotes
-    await installed(RELEASE, DM_FOR_OLDER);
+    // the app is installed all the same, where Android 17 warns that it could not load the profile, which adb 37 exits 1
+    // for and appdyno quotes: a test that ran adb itself read that as a refusal
+    const said = await installed(RELEASE, DM_FOR_OLDER);
+    if (Number(adb('shell', 'getprop', 'ro.build.version.sdk')) >= 37)
+      expect(said).toContain('the device installed it and warned: ');
     expect(state()).toContain('reason=install-dm');
     const r = await call('measure_performance', {
       metric: 'launch',

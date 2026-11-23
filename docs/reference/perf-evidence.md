@@ -53,7 +53,7 @@ By `device-tests/baseline-profile.test.ts`, on an emulator with API 34, host loa
 | another's `.dm`     | yes     | `status=verify reason=install-dm`, nothing compiled |         |        |                 |
 | `com.android.shell` | no      | `status=verify reason=prebuilt`                     |         |        | none in the APK |
 
-On an emulator with API 37 on 2026-11-08 the same test passed, the `.dm` of another range refused at install. An emulator's times are relative to this Mac, and what a phone gains has not been measured: ProfileInstaller refused the only phone tried. The two numbers are kept as `launch.without_profile_ms` and `launch.with_profile_ms`, under the scenario `launch-baseline-profile`.
+On an emulator with API 37 on 2026-11-08 the same test passed, the `.dm` of another range read as refused at install, where adb 37 exits 1 for the warning the device gave after installing the app: on 2026-11-23 the same install left it installed, `status=verify reason=install-dm`. An emulator's times are relative to this Mac, and what a phone gains has not been measured: ProfileInstaller refused the only phone tried. The two numbers are kept as `launch.without_profile_ms` and `launch.with_profile_ms`, under the scenario `launch-baseline-profile`.
 
 ## The gate
 
