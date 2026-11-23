@@ -29,6 +29,22 @@ NSArray<NSString *> *MVNamedParts(NSString *name);
 - (void)putAway;
 @end
 
+/// The sheet that makes a simulator or an emulator: it stands at once, and asks the hub what can be made.
+@interface MVNewDevice : NSObject
+- (void)askIn:(NSWindow *)window kind:(NSString *)kind;
+/// Made, and coming a pass after: a second ask meanwhile would stand a second sheet behind it.
+@property(nonatomic, readonly) BOOL opening;
+/// What the hub said can be made, by kind; or why nothing can.
+- (void)heard:(NSDictionary *)choices;
+/// Why Create failed, said in the sheet, which stays.
+- (void)failed:(nullable NSDictionary *)problem;
+/// How far along making one is, as its download goes.
+- (void)making:(NSDictionary *)making;
+- (void)done;
+- (void)create:(nullable id)sender;
+- (void)setName:(NSString *)name;
+@end
+
 @interface MVHub () {
   MVOffscreenWindow *_window;
   MVList *_list;

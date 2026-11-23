@@ -1,6 +1,6 @@
 // The sheet that makes a new simulator or emulator. It stands at once and asks the hub what can be made, so a tool that
 // failed or was slow when the hub started answers now; what goes wrong is said in the sheet, which stays.
-#import "Window.h"
+#import "HubParts.h"
 #import "Words.h"
 
 /// The newest systems a menu lists at once, and those before them it adds a pass: AppKit lays a pop-up out by each of its
@@ -181,11 +181,28 @@ NSString *MVSystemName(NSDictionary *row) {
   // Create stood against the sheet's edge, cut where an answer came as the sheet still opened
   [_stack.trailingAnchor constraintGreaterThanOrEqualToAnchor:grid.trailingAnchor constant:20].active = YES;
   [_name.widthAnchor constraintGreaterThanOrEqualToConstant:260].active = YES;
-  _sheet = [[NSPanel alloc] initWithContentRect:NSMakeRect(0, 0, 380, 220) styleMask:NSWindowStyleMaskTitled backing:NSBackingStoreBuffered defer:NO];
-  _sheet.contentView = _stack;
-  _sheet.defaultButtonCell = _create.cell;
+  _fitLater = YES;
   [self askAgain:nil];
-  [window beginSheet:_sheet completionHandler:nil];
+  // its parts are laid out a pass after they are made, its window is made a pass after that, and the sheet comes a pass
+  // after that: the parts' first layout and the window's, done in the pass it is made in, each take half a pass, and all
+  // in one held that pass 42 to 51 ms of the main thread
+  _opening = YES;
+  MVInPasses(@[^{
+                 [self->_stack layoutSubtreeIfNeeded];
+               },
+               ^{
+                 NSSize size = self->_stack.fittingSize;
+                 self->_sheet = [[NSPanel alloc] initWithContentRect:NSMakeRect(0, 0, size.width, size.height) styleMask:NSWindowStyleMaskTitled backing:NSBackingStoreBuffered defer:NO];
+                 self->_sheet.contentView = self->_stack;
+                 self->_sheet.defaultButtonCell = self->_create.cell;
+                 self->_fitLater = NO;
+                 [self fit];
+               },
+               ^{
+                 if (!self->_opening) return;
+                 self->_opening = NO;
+                 [window beginSheet:self->_sheet completionHandler:nil];
+               }]);
 }
 
 /// One state of the sheet: whether it waits, what it says, and whether Create can be pressed.
@@ -349,7 +366,7 @@ static NSString *problemWords(NSDictionary *problem) {
 }
 
 - (void)done {
-  _making = NO;
+  _making = _opening = NO;
   [_owner endSheet:_sheet];
 }
 
@@ -360,7 +377,7 @@ static NSString *problemWords(NSDictionary *problem) {
 /// What it was making stops with it: a download left to go on made and started one after the sheet had gone.
 - (void)cancel:(id)sender {
   if (_making) MVEmit(@{@"op": @"hub", @"action": @"cancel", @"kind": _kind});
-  _making = NO;
+  _making = _opening = NO;
   [_owner endSheet:_sheet];
 }
 

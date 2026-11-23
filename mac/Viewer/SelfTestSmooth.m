@@ -15,9 +15,8 @@ static const double kHitch = 50;
 /// Where these miss it, each is held where it was measured at a load under 10, a tenth more, and may only come down, its
 /// cause as a sample of it shows: the letters that narrow the list most take most of its rows away, which the table fades
 /// out (15.6 to 18.4 ms at loads of 5 to 7, with its cells kept, which took the median letter from 7.6 to 12.2 to 5.9 to
-/// 10.2; the list reloaded whole instead took 41 to 49); and the New sheet comes as AppKit's own loop moves it and dims
-/// what is under it (44 to 53).
-static const double kLetterHeldMs = 22, kSheetHeldMs = 58;
+/// 10.2; the list reloaded whole instead took 41 to 49).
+static const double kLetterHeldMs = 22;
 /// A trackpad's step, in points, and a window edge's step as a person drags it.
 static const double kScrollPoints = 12, kResizePoints = 24;
 
@@ -262,7 +261,8 @@ static void checkMotion(MVHub *hub, MVWindow *room) {
     [said addObject:animated(how, 0.5, all, ^{
             [room control:status];
           })];
-  MVJudgeTime(@"smooth: a sheet and a popover come and go a frame a pass", status && at(all.cpu, 0.95) < kFrame && at(all.cpu, 1) < kSheetHeldMs, [NSString stringWithFormat:@"%@; all %@; the longest held above budget (budget %.0f ms) at %.0f ms", [said componentsJoinedByString:@"; "], spread(all), kHitch, kSheetHeldMs]);
+  // the New sheet's parts, their layout, its window and its coming a pass each: all in one held a pass 42 to 51 ms
+  MVJudgeTime(@"smooth: a sheet and a popover come and go a frame a pass", status && at(all.cpu, 0.95) < kFrame && at(all.cpu, 1) < kHitch, [NSString stringWithFormat:@"%@; all %@; budget %.0f ms", [said componentsJoinedByString:@"; "], spread(all), kHitch]);
   clear(all);
   [said removeAllObjects];
   MVList *list = [hub valueForKey:@"_list"];

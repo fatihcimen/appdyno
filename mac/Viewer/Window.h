@@ -397,20 +397,6 @@ void MVPresent(MVOffscreenWindow *window, MVShow how);
 /// A system a new device may run, as a person reads it.
 NSString *MVSystemName(NSDictionary *row);
 
-/// The sheet that makes a simulator or an emulator: it stands at once, and asks the hub what can be made.
-@interface MVNewDevice : NSObject
-- (void)askIn:(NSWindow *)window kind:(NSString *)kind;
-/// What the hub said can be made, by kind; or why nothing can.
-- (void)heard:(NSDictionary *)choices;
-/// Why Create failed, said in the sheet, which stays.
-- (void)failed:(nullable NSDictionary *)problem;
-/// How far along making one is, as its download goes.
-- (void)making:(NSDictionary *)making;
-- (void)done;
-- (void)create:(nullable id)sender;
-- (void)setName:(NSString *)name;
-@end
-
 @class MVPlace;
 
 /// The window of `appdyno hub`: what its parent says is there, and what a person asks of it.

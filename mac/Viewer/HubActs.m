@@ -15,7 +15,7 @@
 
 /// The sheet stands at once and asks what can be made as it opens: what failed or was slow at the hub's start may answer now.
 - (void)ask:(NSString *)kind {
-  if (_window.attachedSheet) return;
+  if (_window.attachedSheet || _asking.opening) return;
   _asking = [MVNewDevice new];
   [_asking askIn:_window kind:kind];
 }
