@@ -18,10 +18,12 @@ const uncut = (s: string) => (s.endsWith('…') ? s.slice(0, -1) : s);
 const wordEdge = (c: string | undefined) => !c || !/[\p{L}\p{N}]/u.test(c);
 
 /**
- * `label` holds `part` as whole words: "On" is no part of "Online". A long text is cut short in both, so
- * then what the row has left of it must be how the part starts.
+ * `label` holds `part` as whole words, whatever their case: "On" is no part of "Online", and the icon "home" is part of
+ * the tab "Home". A long text is cut short in both, so then what the row has left of it must be how the part starts.
  */
-function holds(label: string, part: string) {
+function holds(whole: string, of: string) {
+  const label = whole.toLowerCase();
+  const part = of.toLowerCase();
   const row = uncut(label);
   const own = uncut(part);
   // a row cut short before the end of a part it holds has only how that part starts

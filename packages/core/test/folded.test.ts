@@ -45,6 +45,14 @@ describe('what repeats in an answer', () => {
     ]);
   });
 
+  it('leaves out an icon a control names in another case, as the tab "Home" its icon "home"', () => {
+    const list = [
+      element('@tab', 'button', 'Home', 100, { flags: ['clickable'] }),
+      element('@icon', 'image', 'home', 95, inner({ y: 90 })),
+    ];
+    expect([...insideRows(list)].map((e) => e.ref)).toEqual(['@icon']);
+  });
+
   it('keeps what a row does not say or what acts or shows a state by itself', () => {
     const y = inner({ y: 85 });
     const kept = [
