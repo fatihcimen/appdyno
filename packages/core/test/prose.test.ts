@@ -101,6 +101,45 @@ describe('a web page read as paragraphs', () => {
     );
   });
 
+  it('says a heading where the page has it, between the paragraphs before and under it', () => {
+    // the list's breadth-first order put the heading, nearer the page's root, before both
+    const block = (y: number, words: string[]): Spec => ({
+      c: 'View',
+      b: [0, y, 400, y + 80],
+      kids: [
+        {
+          c: 'View',
+          b: [0, y, 400, y + 80],
+          kids: words.map((w, k) => text(w, [10, y + 10 + k * 30, 200, y + 30 + k * 30])),
+        },
+      ],
+    });
+    const heading: Spec = {
+      c: 'View',
+      b: [0, 120, 400, 160],
+      f: SHOWN | NODE_FLAGS.heading,
+      kids: [
+        { c: 'TextView', t: 'Origins', b: [10, 125, 110, 155], f: SHOWN | NODE_FLAGS.heading },
+      ],
+    };
+    const deep = buildScreen(
+      tree({
+        c: 'android.webkit.WebView',
+        b: [0, 0, 400, 800],
+        kids: [
+          block(0, ['Words before', 'the heading.']),
+          heading,
+          block(170, ['Words under', 'it.']),
+        ],
+      }),
+      { port: plainScreen },
+    );
+    const lines = renderFolded(deep.list, undefined, deep.prose).split('\n');
+    const at = (words: string) => lines.findIndex((l) => l.includes(words));
+    expect(at('heading "Origins"')).toBeGreaterThan(at('"Words before the heading."'));
+    expect(at('heading "Origins"')).toBeLessThan(at('"Words under it."'));
+  });
+
   it('says nothing new of a screen with no web view', () => {
     const native = buildScreen(
       tree({ c: 'FrameLayout', b: [0, 0, 400, 800], kids: [text('Hello', [0, 0, 100, 20])] }),

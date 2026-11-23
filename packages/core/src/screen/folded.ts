@@ -208,7 +208,7 @@ const alike = (a: ScreenElement, b: ScreenElement) =>
 export function renderFolded(
   list: ScreenElement[],
   clean: (s: string) => string = (s) => s,
-  { paragraphs, held }: Prose = { paragraphs: [], held: [] },
+  { paragraphs, held, order = [] }: Prose = { paragraphs: [], held: [] },
 ): string {
   const say = (s: string) => once(clean(s));
   // a paragraph is said where the list first has one of what it says
@@ -221,9 +221,18 @@ export function renderFolded(
   const inside = insideRows(list.filter((e) => !said.has(e.ref)));
   // placeholders a screen draws while its words load are said as how many they are
   const loading = list.filter((e) => e.loading).length;
-  const rows = list.filter(
+  const listed = list.filter(
     (e) => lead.has(e) || (!said.has(e.ref) && !inside.has(e) && !e.loading),
   );
+  // a page's lines in the order the page has them, each in a place a line of the page had: a heading before the
+  // paragraph it heads, which the list's breadth-first order puts after it
+  const rank = new Map(order.map((ref, k) => [ref, k] as const));
+  const rankOf = (e: ScreenElement) => rank.get(lead.get(e)?.members[0] ?? e.ref);
+  const page = listed
+    .filter((e) => rankOf(e) !== undefined)
+    .sort((a, b) => must(rankOf(a), 'a rank') - must(rankOf(b), 'a rank'));
+  let next = 0;
+  const rows = listed.map((e) => (rankOf(e) === undefined ? e : must(page[next++], 'a page line')));
   const folded = list.length - rows.length - loading + lead.size;
   const named = (e: Pick<ScreenElement, 'role' | 'label'>) => `${e.role} ${e.label}`;
   // a context tells apart what is shown together, and needs few words for that; a nameless element has

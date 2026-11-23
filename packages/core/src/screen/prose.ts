@@ -16,6 +16,8 @@ export type Prose = {
   paragraphs: Paragraph[];
   /** What says nothing a line of its own would: a landmark around what it holds, a heading's own text. */
   held: string[];
+  /** The page's listed elements in the order the page has them, which the list's breadth-first order is not. */
+  order?: string[];
 };
 
 /** Fewer words than this are said as their own lines. */
@@ -135,10 +137,19 @@ export function proseOf(elements: UiElement[], list: ScreenElement[], port: Plat
       own.length >= MIN_WORDS && !!first && !!last && first.rect.y >= last.rect.y + last.rect.height
     );
   };
+  const order: string[] = [];
+  const walk = (i: number) => {
+    if (!holds(i)) return;
+    if (listed.has(i)) order.push(refOf(i));
+    kids(i).forEach(walk);
+  };
   elements.forEach((e, i) => {
-    if (e.parent === undefined && holds(i)) visit(i);
+    if (e.parent === undefined && holds(i)) {
+      visit(i);
+      walk(i);
+    }
   });
-  return { paragraphs, held: held.map(refOf) };
+  return { paragraphs, held: held.map(refOf), order };
 }
 
 /**
