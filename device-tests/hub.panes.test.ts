@@ -1,0 +1,205 @@
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import {
+  must,
+  viewerTestBinary,
+  ViewerProcess,
+  type ViewerMessage,
+} from '../packages/core/src/index.js';
+import { androidProvider, Adb } from '../packages/driver-android/src/index.js';
+import { simulatorProvider } from '../packages/driver-apple/src/index.js';
+import { DEFAULT_POLICY, ServerContext } from '../packages/ops/src/index.js';
+import { runHub } from '../packages/hub/src/index.js';
+import { checkedOps } from '@appdyno/testing/calls.js';
+import { opCaller, SIM_FIXTURE, type Call } from './helpers.js';
+import { Simctl } from './workspace.js';
+import { untilWithin } from './until.js';
+
+/**
+ * Each pane of the hub's Inspector a person reads a device by, in its real window kept off every screen, on our own
+ * emulator (APPDYNO_ANDROID_SERIAL) or simulator (APPDYNO_IOS_UDID) with the fixture in front: each comes to what it
+ * shows within its time, not to an empty or waiting state, by the words the window says it shows: its snapshot with no
+ * file, which captures nothing of the screen. Each pane is timed the first time it is shown, from the click on its tab,
+ * as what a pane shows stays as it was when it is shown again; Performance, which the Inspector opens on, from the
+ * fixture's launch. APPDYNO_PANES_WORDS names a folder for the words each pane came to.
+ */
+const serial = process.env.APPDYNO_ANDROID_SERIAL ?? process.env.APPDYNO_IOS_UDID ?? '';
+const android = !!process.env.APPDYNO_ANDROID_SERIAL;
+const kept = process.env.APPDYNO_PANES_WORDS ?? '';
+const APP = 'dev.appdyno.fixture';
+/** The fixture's name, as a list of apps shows it. */
+const LABEL = 'appdyno fixture';
+const LIVE_MS = 180_000;
+/** How often the window is looked at while a pane comes. */
+const LOOK_MS = 400;
+
+/** What the Inspector shows: the words at its side of the window. */
+type Words = string[];
+/** A pane by its tab, what tells it came to its content in the words it shows, and how long it may take. */
+type Pane = { tab: string; ms: number; shows: (w: Words) => boolean };
+const PANES: readonly Pane[] = [
+  // the fixture's readings, as a measure of it is offered
+  {
+    tab: 'tabPerformance',
+    ms: 5_000,
+    shows: (w) => w.includes(`A measure restarts ${LABEL}.`) && w.some((t) => /^\d+ MB$/.test(t)),
+  },
+  // read, and none of the other platform's rows: its first ask opens the window's session, which starts the device agent
+  {
+    tab: 'tabDevice',
+    ms: 15_000,
+    shows: (w) =>
+      w.includes('Dark Mode') &&
+      !w.includes('Reading the device') &&
+      !w.includes(android ? 'Liquid Glass Opacity' : 'Doze'),
+  },
+  // a simulator lists the system's apps too, by their ids, which stand before the fixture's
+  {
+    tab: 'tabApps',
+    ms: 5_000,
+    shows: (w) => w.includes(LABEL) || w.some((t) => t.includes(' · ')),
+  },
+  { tab: 'tabViews', ms: 20_000, shows: (w) => w.some((t) => /^\d+ views? drawn/.test(t)) },
+  // with no capture running, what starts one, which only the hub's answer offers
+  { tab: 'tabNetwork', ms: 5_000, shows: (w) => w.includes('Start') },
+  {
+    tab: 'tabData',
+    ms: 10_000,
+    shows: (w) => w.some((t) => (android ? /^(files|cache)$/ : /^(Documents|Library)$/).test(t)),
+  },
+  // a line of the app's log under the pane's own words
+  {
+    tab: 'tabLogs',
+    ms: 10_000,
+    shows: (w) => w.indexOf('Clear') > 0 && w.length > w.indexOf('Clear') + 2,
+  },
+  {
+    tab: 'tabAccessibility',
+    ms: 15_000,
+    shows: (w) => w.some((t) => /^(No issue|\d+ issues?) on this screen$/.test(t)),
+  },
+];
+
+const until = untilWithin(60_000);
+const quiet = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+describe.runIf(serial)("the hub's Inspector, pane by pane", () => {
+  const told: ViewerMessage[] = [];
+  const sent: Record<string, unknown>[] = [];
+  let link: ViewerProcess;
+  let done: Promise<number>;
+  let ctx: ServerContext;
+  let call: Call;
+  let launched = 0;
+
+  const ok: Call = async (name, args = {}) => {
+    const r = await call(name, args);
+    expect(r.error ? r.text : '').toBe('');
+    return r;
+  };
+  /** The words the window shows at its Inspector's side, as its snapshot with no file says them. */
+  const words = async () => {
+    const from = told.length;
+    link.send({ op: 'snapshot', file: '' });
+    await until('a snapshot', () => told.slice(from).some((m) => m.op === 'snapped'));
+    const parts = (
+      told.slice(from).find((m) => m.op === 'snapped') as unknown as {
+        parts: { text: string; x: number; w: number }[];
+      }
+    ).parts;
+    const right = Math.max(...parts.map((p) => p.x + p.w));
+    return parts.filter((p) => p.x >= right - 330 && p.text).map((p) => p.text);
+  };
+  /** From `asked` to the first look that shows its content: its time, or none where it never did. */
+  const lookFor = async ({ tab, ms, shows }: Pane, asked: number) => {
+    let seen: Words = [];
+    while (Date.now() - asked < ms + 10_000) {
+      seen = await words();
+      if (shows(seen)) break;
+      await quiet(LOOK_MS);
+    }
+    if (kept) {
+      const name = `panes-${android ? 'android' : 'ios'}-${tab.slice(3).toLowerCase()}`;
+      writeFileSync(join(kept, `${name}.json`), JSON.stringify(seen, null, 1));
+    }
+    return { tab, took: shows(seen) ? Date.now() - asked : undefined, ms, seen };
+  };
+  /** A pane shown the first time, by a click on its tab as a person's. */
+  const walk = async (pane: Pane) => {
+    const from = told.length;
+    const asked = Date.now();
+    link.send({ op: 'poke', stage: serial, clickOn: pane.tab });
+    await until(`the ${pane.tab} tab`, () => told.slice(from).some((m) => m.op === 'clicked'));
+    return lookFor(pane, asked);
+  };
+
+  beforeAll(async () => {
+    if (kept) mkdirSync(kept, { recursive: true });
+    if (!android) await new Simctl().install(serial, SIM_FIXTURE);
+    const binary = await viewerTestBinary();
+    const policy = { ...DEFAULT_POLICY, devices: new RegExp(`^${serial}$`) };
+    ctx = new ServerContext(
+      policy,
+      [android ? androidProvider(new Adb(), {}) : simulatorProvider()],
+      {
+        device: serial,
+        app: APP,
+      },
+    );
+    call = opCaller(checkedOps(ctx));
+    done = runHub(ctx, {
+      focus: false,
+      behind: true,
+      log: () => undefined,
+      viewer: () => {
+        link = new ViewerProcess(binary, ['--hub', '--behind']);
+        link.onMessage((m) => told.push(m));
+        const send = link.send.bind(link);
+        link.send = (m) => {
+          sent.push(m);
+          send(m);
+        };
+        return link;
+      },
+    });
+    await until('the hub', () => sent.some((m) => m.op === 'hub'));
+    const live = () => told.some((m) => m.op === 'first' && m.stage === serial);
+    for (let tries = 0; !live() && tries < 18; tries++) {
+      link.send({ op: 'poke', id: serial });
+      await quiet(10_000);
+    }
+    await until('the device live in the hub', live, LIVE_MS);
+    // the fixture in front, on a screen of views: on a simulator with the view probe in it, which reads them
+    await ok('launch_app', { restart: true, read: 'none', ...(!android && { probe: true }) });
+    if (!android) await ok('open_link', { url: 'appdyno-fixture://open/uikit' });
+    launched = Date.now();
+  }, LIVE_MS + 240_000);
+
+  afterAll(async () => {
+    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- unset where beforeAll failed
+    link?.send({ op: 'quit' });
+    await done;
+    ctx.close();
+  }, 120_000);
+
+  it('shows each pane its content within its time, each the first time it is shown', async () => {
+    const [performance, ...others] = PANES;
+    // the Inspector opens on Performance, whose readings of the fixture run from its launch
+    const walked = [await lookFor(must(performance, 'the Performance pane'), launched)];
+    for (const pane of others) walked.push(await walk(pane));
+    console.log(
+      walked
+        .map(
+          (p) =>
+            `${p.tab}: ${p.took === undefined ? 'none' : `${String(p.took)} ms`} of ${String(p.ms)}`,
+        )
+        .join('\n'),
+    );
+    expect(
+      walked
+        .filter((p) => p.took === undefined || p.took > p.ms)
+        .map((p) => `${p.tab}: ${p.seen.join(' | ')}`),
+    ).toEqual([]);
+  }, 600_000);
+});

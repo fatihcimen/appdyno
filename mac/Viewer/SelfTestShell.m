@@ -333,6 +333,12 @@ static void checkStoppedWords(void) {
   NSString *words = [[MVWindowParts(window.nsWindow) valueForKey:@"text"] componentsJoinedByString:@"|"];
   MVTestTurkish(NO);
   MVCheck(@"stopped: a stream that stopped ten times says so in Turkish, with what to do, and Try Again", [words containsString:@"10 denemede görüntü gelmedi"] && [words containsString:@"Görüntü durdu. Telefonun kilidini açın"] && [words containsString:@"Yeniden Dene"], words);
+  // a text view's words, as the Logs pane's, are among those a window shows, by their head
+  NSTextView *log = [[NSTextView alloc] initWithFrame:NSMakeRect(0, 0, 200, 60)];
+  log.string = [@"first line\n" stringByPaddingToLength:600 withString:@"é" startingAtIndex:0];
+  [window.nsWindow.contentView addSubview:log];
+  NSDictionary *lines = [MVWindowParts(window.nsWindow) filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"kind == 'lines'"]].firstObject;
+  MVCheck(@"words: a text view's lines are among a window's words, by their head", [lines[@"text"] hasPrefix:@"first line\n"] && [lines[@"text"] length] == 500, lines.description);
   [window.nsWindow orderOut:nil];
 }
 

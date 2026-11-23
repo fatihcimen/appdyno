@@ -197,13 +197,15 @@ NSDictionary<NSString *, Class> *MVSourceClasses(void) {
   if ([op isEqual:@"snapshot"]) {
     NSString *file = m[@"file"] ?: @"";
     NSArray<NSDictionary *> *parts = [_hub parts];
-    return [_hub snapshot:file
-                     then:^(BOOL ok) {
-                       MVEmit(@{@"op": @"snapped",
-                                @"file": file,
-                                @"ok": @(ok),
-                                @"parts": parts});
-                     }];
+    void (^said)(BOOL) = ^(BOOL ok) {
+      MVEmit(@{@"op": @"snapped",
+               @"file": file,
+               @"ok": @(ok),
+               @"parts": parts});
+    };
+    // with no file, only the words it shows: nothing of the screen is captured
+    if (!file.length) return said(NO);
+    return [_hub snapshot:file then:said];
   }
   if ([op isEqual:@"quit"]) {
     MVEmit(@{@"op": @"closed"});

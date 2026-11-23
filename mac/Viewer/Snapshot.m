@@ -104,10 +104,15 @@ static void addParts(NSView *view, NSView *top, double height, NSMutableArray *p
                                                                                                                : nil;
   NSImage *symbol = [view isKindOfClass:NSImageView.class] ? ((NSImageView *)view).image : [view isKindOfClass:NSButton.class] ? ((NSButton *)view).image
                                                                                                                                : nil;
+  // a text view's words, as a log or a body shows them, by their head: lines, apart from a field's one
+  BOOL lines = [view isKindOfClass:NSTextView.class];
+  if (lines) text = ((NSTextView *)view).string;
+  if (lines && text.length > 500) text = [text substringToIndex:[text rangeOfComposedCharacterSequenceAtIndex:500].location];
   if (text.length || symbol.size.width > 0 || [view isKindOfClass:MVInk.class]) {
     NSRect at = [view convertRect:view.bounds toView:top];
+    NSString *kind = lines ? @"lines" : @"text";
     [parts addObject:@{@"text": text ?: @"",
-                       @"kind": text.length ? @"text" : @"symbol",
+                       @"kind": text.length ? kind : @"symbol",
                        @"x": @(NSMinX(at)),
                        @"y": @(height - NSMaxY(at)),
                        @"w": @(at.size.width),
