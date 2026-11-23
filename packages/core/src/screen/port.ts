@@ -42,6 +42,8 @@ export type PlatformScreen = {
   windowByBars(elements: UiElement[]): Rect | undefined;
   /** An untyped element with no words of its own is listed when an id names it. */
   readonly listsByIdAlone: boolean;
+  /** An element whose words name only its kind, as a bar's that names it by its type, and nothing of its own. */
+  kindWords?(el: UiElement): boolean;
   /** A web page's heading where the tree tells it by other than its flag. */
   heading?(el: UiElement): boolean;
   /**

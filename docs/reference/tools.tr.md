@@ -287,6 +287,8 @@ Unicode'un özel kullanım alanlarından bir karakter, bir React Native uygulama
 
 Adlı bir kontrolün kutusunun tam aynısını alan adsız bir kontrol, ağaçta nerede durursa dursun dışarıda bırakılır; bir React Native uygulamasının bir dokunulabiliri, bir ekran okuyucusunun adlandırdığı düğmenin yanına çizmesi gibi: adlı olana bir dokunuş ona bir dokunuştur.
 
+Yalnızca türüyle adlanan bir şeyin kendi sözü yoktur: iOS'ta türünün adlandırdığı bir çubuk, `Tab Bar` ya da `Toolbar`, ve bir web sayfasının çizgisi, `separator`, listelenmez; başka türlü adlanan listelenir. Hiçbir şey tutmayan, 24 dokunma birimi ya da daha alçak adsız bir satır da, bir listenin satırları arasında bıraktığı boşluk, listelenmez.
+
 ### Ref'ler
 
 Bir ref bir öğeyi ne olduğuyla adlandırır, bu yüzden kaydırmalarda ve yeniden çizimlerde kalır; kendi kimliği olmayan bir alan çevresindeki sözcüklerle adlandırılır, bu yüzden yer tutucusu gelirken ve içine yazılırken ref'i kalır. Kendi adı, yalnızca bir yer tutucusu ya da Compose'un text field'ı gibi içinde çizdiği bir etiketi olan bir alan, adından sonra içinde ne olduğuyla listelenir, `textField "Search" ="shoes"` ya da `textField "URL" ="https://example.com/feed.xml"` gibi; bir seçicinin `text`'i alan dolu olsun olmasın adla eşleşir; bir parolanınki yazılmaz. İçine yazılan her şey, uygulama ona ne derse desin, bir `textField`'dır; içine yazılabildiğini söylemeyen bir iOS text view'u ise, Ayarlar'daki bir dipnot gibi, bir `text`'tir.

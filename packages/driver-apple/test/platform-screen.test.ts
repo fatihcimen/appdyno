@@ -192,6 +192,58 @@ describe('what a tester sees of a tree', () => {
     expect(seen([other])).toEqual(['card']);
   });
 
+  it("lists no bar named by its kind alone, nor a page's rule, and lists one with words of its own", () => {
+    const el = (
+      type: string,
+      label: string,
+      y: number,
+      more: Partial<UiElement> = {},
+    ): UiElement => ({
+      type,
+      label,
+      ref: `@${String(y)}`,
+      parent: 0,
+      rect: { x: 0, y, width: 402, height: 40 },
+      ...more,
+    });
+    expect(
+      seen([
+        el('TabBar', 'Tab Bar', 800),
+        el('Toolbar', 'Toolbar', 100, { identifier: 'Toolbar' }),
+        el('Other', 'separator', 300, { rect: { x: 16, y: 300, width: 370, height: 2 } }),
+        el('Toolbar', 'Editing tools', 200),
+        el('StaticText', 'separator', 400),
+      ]),
+    ).toEqual(['Editing tools', 'separator']);
+  });
+
+  it('lists no nameless row a gap high that holds nothing, and one that holds words', () => {
+    const row = (y: number, height: number): UiElement => ({
+      type: 'Cell',
+      ref: `@c${String(y)}`,
+      parent: 0,
+      clickable: true,
+      rect: { x: 0, y, width: 402, height },
+    });
+    const words: UiElement = {
+      type: 'StaticText',
+      label: 'Gentle rain',
+      ref: '@t',
+      parent: 3,
+      rect: { x: 16, y: 304, width: 200, height: 20 },
+    };
+    const list = screenElements(
+      withStableRefs([root, row(116, 20), row(136, 128), row(300, 24), words], ios),
+      ios,
+    );
+    // the gap between two posts goes; a tall nameless row and a short one with words stay
+    expect(list.map((e) => `${e.role} ${String(e.rect.y)}`)).toEqual([
+      'cell 136',
+      'cell 300',
+      'text 304',
+    ]);
+  });
+
   it('takes the width of a bar for the screen when no root tells it', () => {
     const offset: UiElement = { ...root, rect: { x: 50, y: 0, width: 300, height: 874 } };
     const nav: UiElement = {

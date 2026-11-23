@@ -240,6 +240,13 @@ export const iosScreen: PlatformScreen = {
 
   listsByIdAlone: true,
 
+  /** XCUI names a bar by its type alone, "Tab Bar", "Toolbar", and WebKit a page's rule between its parts "separator". */
+  kindWords: (el) => {
+    const type = bare(el.type);
+    const words = (el.label || el.text || '').replace(/\s+/g, '').toLowerCase();
+    return words === type || (type === 'other' && words === 'separator');
+  },
+
   /** WebKit gives a heading as an untyped element named by its words, with its level, 1 to 6, as its value. */
   heading: (el) => bare(el.type) === 'other' && !!el.label && /^[1-6]$/.test(el.text ?? ''),
 

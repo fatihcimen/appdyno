@@ -56,6 +56,8 @@ const ROLES: Record<string, Role> = {
 /** Less of an element than this on the screen: a hidden pager page or a scrolled-away carousel item. */
 const MIN_ON_SCREEN = 0.5;
 const MAX_LABEL = 60;
+/** A row this high, in tap units, holds no line of words: one with none is a gap. */
+const GAP = 24;
 const MAX_CONTEXT = 40;
 
 export const bare = (type: string) => {
@@ -317,7 +319,9 @@ export function screenElements(
           .find((n) => n && n !== i.el.text?.trim()) ?? '')
       : '';
     const named = field ? fieldName(i.el) || inner : undefined;
-    const words = named || (control ? nameOf(i) : ownName(i.el));
+    // a container named by its kind alone, as iOS names a tab bar "Tab Bar", has no words of its own
+    const own = i.role === undefined && opts.port.kindWords?.(i.el) ? '' : ownName(i.el);
+    const words = named || (control ? nameOf(i) : own);
     const label = cut(words);
     const id = idOf(i.el.identifier);
     const idOnly = opts.port.listsByIdAlone && i.type === 'other' && id !== undefined;
@@ -331,6 +335,8 @@ export function screenElements(
       );
     const focused = i.el.focused && (!web || i.el.editable) && (control || !!label || !holds());
     if (!all && !control && !label && !idOnly && !focused && !i.el.checked) continue;
+    // a nameless row no taller than a gap, holding nothing, is the space a list leaves between its rows
+    if (!all && i.role === 'cell' && !label && !id && i.r.h <= GAP && !holds()) continue;
     const x = Math.round(i.r.x + i.r.w / 2);
     const y = Math.round(i.r.y + i.r.h / 2);
     const loading =

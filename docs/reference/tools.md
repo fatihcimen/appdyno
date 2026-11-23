@@ -287,6 +287,8 @@ A character of Unicode's private use areas, where an icon font draws an icon, as
 
 A nameless control that takes the very box of a named one is left out, wherever it stands in the tree, as a React Native app draws a touchable beside the button a screen reader names: a touch on the named one is a touch on it.
 
+What is named by its kind alone has no words of its own: on iOS a bar its type names, `Tab Bar` or `Toolbar`, and a web page's rule, `separator`, are not listed, and one named otherwise is. Nor is a nameless row 24 tap units high or less that holds nothing, the gap a list leaves between its rows.
+
 ### Refs
 
 A ref names an element by what it is, so it holds across scrolls and redraws; a field with no id of its own is named by the words around it, so its ref holds while its placeholder comes and as it is typed in. A field with a name of its own, only a placeholder, or a label it draws inside it, as Compose's text field does, is listed with what it holds after the name, as `textField "Search" ="shoes"` or `textField "URL" ="https://example.com/feed.xml"`, and a selector's `text` matches the name whether the field is filled or not; a password's is left out; what takes typing is a `textField` whatever the app calls it, and an iOS text view that does not say it takes typing, as a footer of Settings, is a `text`.
