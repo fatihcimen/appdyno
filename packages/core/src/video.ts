@@ -1,5 +1,5 @@
 import { createReadStream, createWriteStream } from 'node:fs';
-import { open, rename, rm, type FileHandle } from 'node:fs/promises';
+import { copyFile, open, rename, rm, type FileHandle } from 'node:fs/promises';
 import { pipeline } from 'node:stream/promises';
 import { DeviceError } from '@appdyno/protocol';
 import { must } from './must.js';
@@ -256,6 +256,14 @@ function withDuration(m: Buffer, at: Box, duration: number) {
   else out.writeUInt32BE(duration, offset);
   return out;
 }
+
+/** A finished video to another path: copied where the two are on other volumes, as the state folder may be. */
+export const moveFile = (from: string, to: string) =>
+  rename(from, to).catch(async (e: unknown) => {
+    if (!(e instanceof Error && 'code' in e && e.code === 'EXDEV')) throw e;
+    await copyFile(from, to);
+    await rm(from, { force: true });
+  });
 
 /**
  * Segments of one recording as one video track in `out`: the frames copied as they are, the tables in

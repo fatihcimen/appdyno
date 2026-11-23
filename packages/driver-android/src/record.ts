@@ -1,9 +1,10 @@
 import { randomBytes } from 'node:crypto';
-import { copyFile, mkdir, mkdtemp, rename, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import {
   must,
   joinVideos,
+  moveFile,
   pause,
   readVideo,
   stateDir,
@@ -26,15 +27,8 @@ const START_MS = 15_000;
 const FIRST_FRAME_MS = 2_000;
 const PULL_MS = 600_000;
 
-/** The state folder may be on another volume than the video. */
 /** A recording's folder on the device, as `start` names it. */
 const VIDEO_DIR = new RegExp(`^${REMOTE_DIR}/video-[0-9a-f]{8}$`);
-
-const move = (from: string, to: string) =>
-  rename(from, to).catch(async (e: unknown) => {
-    if (!(e instanceof Error && 'code' in e && e.code === 'EXDEV')) throw e;
-    await copyFile(from, to);
-  });
 
 const segmentSeconds = () => Number(process.env.APPDYNO_RECORD_SEGMENT_S ?? SEGMENT_S);
 
@@ -188,7 +182,7 @@ export class AndroidRecorder implements ScreenRecorder {
   /** One file: the only segment, or all of them joined; else the segments, next to it, in order. */
   private async finish(good: string[], file: string, notes: string[]) {
     if (good.length === 1) {
-      await move(must(good[0], 'a file'), file);
+      await moveFile(must(good[0], 'a file'), file);
       return [file];
     }
     try {
@@ -200,7 +194,7 @@ export class AndroidRecorder implements ScreenRecorder {
       return Promise.all(
         good.map(async (g, i) => {
           const to = file.replace(/(\.\w+)?$/, `-${i + 1}$1`);
-          await move(g, to);
+          await moveFile(g, to);
           return to;
         }),
       );

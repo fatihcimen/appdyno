@@ -3,6 +3,7 @@ import { dirname, join, resolve } from 'node:path';
 import {
   safeName,
   deviceState,
+  moveFile,
   must,
   Owner,
   readVideo,
@@ -73,13 +74,40 @@ export async function noRecordingRuns(s: Session, also = ''): Promise<string | u
   return `the last recording on ${serial} ended on its own${at ? ` at ${new Date(at).toISOString()}` : ''}: ${kept}`;
 }
 
-/** Ends the device's recording and checks what came of it; a file that does not play is a refusal. */
-export async function endRecording(s: Session) {
+/**
+ * A video file a caller names, as the device records: of its kind, not one there already unless `overwrite`, in a folder
+ * that can be written. Said before the recording starts or ends, not after.
+ */
+function namedVideo(ctx: ServerContext, s: Session, file: string, overwrite?: boolean) {
+  const { extension } = s.device.recorder;
+  const to = resolve(inside(ctx.policy, file));
+  if (!to.toLowerCase().endsWith(`.${extension}`))
+    throw new ToolError(`${to}: a .${extension} file, as this device records`, 'INVALID_ARGUMENT');
+  if (existsSync(to) && !overwrite)
+    throw new ToolError(`${to} is there already`, 'INVALID_ARGUMENT', 'overwrite replaces it');
+  return folderFor(to);
+}
+
+/** A folder that cannot be written is said now, not after the recording. */
+function folderFor(to: string) {
+  try {
+    mkdirSync(dirname(to), { recursive: true });
+  } catch (e) {
+    throw new ToolError(`cannot write ${to}: ${(e as Error).message}`, 'INVALID_ARGUMENT');
+  }
+  return to;
+}
+
+/**
+ * Ends the device's recording and checks what came of it; a file that does not play is a refusal. `into`: where the
+ * video goes, the parts that would not join each beside it with its number.
+ */
+export async function endRecording(s: Session, into?: string) {
   const serial = s.device.serial;
   const r = filming.read(serial);
   if (!r) return undefined;
   reportProgress('ending the recording');
-  const { files, note } = await s.device.recorder.stop(r.handle).catch((e: unknown) => {
+  const ended = await s.device.recorder.stop(r.handle).catch((e: unknown) => {
     // the next start must not be refused for a recording that has ended, however it ended; a device
     // that went away may come back, and its recording with it
     const code = (e as DeviceError).code;
@@ -87,6 +115,16 @@ export async function endRecording(s: Session) {
     throw e;
   });
   filming.remove(serial);
+  const { note } = ended;
+  const files = into
+    ? await Promise.all(
+        ended.files.map(async (f, i, all) => {
+          const to = all.length > 1 ? into.replace(/(\.\w+)?$/, `-${i + 1}$1`) : into;
+          await moveFile(f, to);
+          return to;
+        }),
+      )
+    : ended.files;
   const videos = await Promise.all(files.map((f) => readVideo(f)));
   const lines = files.map((f, i) => {
     const v = must(videos[i], `the video of ${f}`);
@@ -124,37 +162,21 @@ export function recordOps(ctx: ServerContext) {
         const s = await ctx.session();
         const recorder = s.device.recorder;
         if (action === 'stop') {
-          const end = await endRecording(s);
+          const r = filming.read(s.device.serial);
+          // a file named at the stop is where the video goes, as one named at the start
+          const into =
+            file && r && resolve(file) !== r.file ? namedVideo(ctx, s, file, overwrite) : undefined;
+          const end = await endRecording(s, into);
           if (!end) throw new ToolError(`no recording runs on ${s.device.serial}`, 'NOT_FOUND');
           return reply(end.text, end.data);
         }
         const ended = await noRecordingRuns(s);
         const since = new Date().toISOString();
-        const to = resolve(
-          (file ? inside(ctx.policy, file) : undefined) ??
-            join(
-              reportVideoDir(s.device.serial) ?? join(stateDir(), 'video'),
-              `${safeName(s.device.serial)}-${since.replace(/\W/g, '')}.${recorder.extension}`,
-            ),
+        const own = join(
+          reportVideoDir(s.device.serial) ?? join(stateDir(), 'video'),
+          `${safeName(s.device.serial)}-${since.replace(/\W/g, '')}.${recorder.extension}`,
         );
-        // a file given is a video of this device's kind, and one that is there is replaced only when asked
-        if (file && !to.toLowerCase().endsWith(`.${recorder.extension}`))
-          throw new ToolError(
-            `${to}: a .${recorder.extension} file, as this device records`,
-            'INVALID_ARGUMENT',
-          );
-        if (file && existsSync(to) && !overwrite)
-          throw new ToolError(
-            `${to} is there already`,
-            'INVALID_ARGUMENT',
-            'overwrite replaces it',
-          );
-        // a folder that cannot be written is said now, not after the recording
-        try {
-          mkdirSync(dirname(to), { recursive: true });
-        } catch (e) {
-          throw new ToolError(`cannot write ${to}: ${(e as Error).message}`, 'INVALID_ARGUMENT');
-        }
+        const to = file ? namedVideo(ctx, s, file, overwrite) : folderFor(own);
         const handle = await recorder.start(to, { maxSeconds });
         const until = new Date(Date.now() + maxSeconds * 1_000).toISOString();
         filming.write(s.device.serial, { handle, since, file: to, owner: s.owner, until });

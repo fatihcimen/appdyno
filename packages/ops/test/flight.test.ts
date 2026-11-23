@@ -461,6 +461,19 @@ describe('the flight recorder', () => {
     await call('record_session', { kind: 'report', action: 'stop' });
   });
 
+  it('keeps what it holds in the folder a flight write names', async () => {
+    // the folder was left out, and the page went where the start had put it
+    const d = new FlightDevice();
+    const { call } = connect(d, 20);
+    const dir = join(state, 'reports', 'moment');
+    await call('record_session', { kind: 'flight', action: 'start' });
+    const r = call('record_session', { kind: 'flight', action: 'write', dir });
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect((await r).data.file).toMatch(new RegExp(`^${dir}/.*\\.timeline\\.html$`));
+    expect(saved()).toHaveLength(0);
+    await call('record_session', { kind: 'flight', action: 'stop' });
+  });
+
   it('says no flight recorder runs here where a write asks one to keep, and writes no report instead', async () => {
     // a report went to the state folder, said as done, and nothing of the moment was kept
     const d = new FlightDevice();

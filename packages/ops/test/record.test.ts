@@ -81,6 +81,23 @@ describe('record', () => {
     await call({ action: 'start', file, overwrite: true });
   });
 
+  it('puts the video where a stop names, checked before the recording ends, as a start would', async () => {
+    // the file named at the stop was left out, and the video stayed in the state folder
+    const { call, serial } = connect(
+      recorder((h) => {
+        writeFileSync(String(h.file), fakeVideo([Buffer.from('aaa')]));
+        return Promise.resolve({ files: [String(h.file)] });
+      }),
+    );
+    await call({ action: 'start' });
+    await expect(call({ action: 'stop', file: `${file}.txt` })).rejects.toThrow(/a \.mp4 file/);
+    expect(filming.read(serial)).toBeDefined();
+    const r = await call({ action: 'stop', file });
+    expect(r.data).toMatchObject({ files: [file] });
+    expect(r.blocks[0]).toMatchObject({ text: expect.stringMatching(`^${file}: `) as unknown });
+    expect(readFileSync(file).length).toBeGreaterThan(0);
+  });
+
   it('keeps a recording whose device went away, for when it comes back', async () => {
     let gone = true;
     const { call } = connect(

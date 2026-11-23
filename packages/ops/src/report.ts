@@ -79,8 +79,10 @@ const ownFlight = (s: Session) => {
   );
 };
 
-async function keepFlight(flight: RunningFlight) {
-  const page = await flight.save();
+/** `dir`: a folder of the caller's, made now, as a start makes its own. */
+async function keepFlight(flight: RunningFlight, dir?: string) {
+  if (dir) mkdirSync(dir, { recursive: true });
+  const page = await flight.save(dir);
   const t = page ? `kept: ${page}` : 'a save is under way';
   return reply(t, { done: t, dir: dirname(page ?? ''), ...(page && { file: page }) });
 }
@@ -190,7 +192,7 @@ export function reportFor(ctx: ServerContext) {
       run: async ({ action, dir }) => {
         const s = await ctx.session();
         if (action === 'flight') return startFlightOn(ctx, s, dir);
-        if (action === 'keep') return keepFlight(ownFlight(s));
+        if (action === 'keep') return keepFlight(ownFlight(s), dir && inside(ctx.policy, dir));
         if (action === 'stop' && s.flight) return stopFlight(ctx, s, s.flight, dir);
         // the flight recorder keeps its pages where it was started: a write that names a folder is a report's
         if (action === 'write' && s.flight && !dir) return keepFlight(s.flight);

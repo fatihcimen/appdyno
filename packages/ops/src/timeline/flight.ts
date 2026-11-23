@@ -62,8 +62,8 @@ export type RunningFlight = {
   saved: string[];
   /** What its start finished: a recording that had ended on its own. */
   ended?: string;
-  /** Keeps what it holds now, as a stall would. */
-  save(): Promise<string | undefined>;
+  /** Keeps what it holds now, as a stall would: in `dir` where given, else where its start said. */
+  save(dir?: string): Promise<string | undefined>;
   /** Ends every source and leaves nothing of what was held. */
   stop(): Promise<void>;
 };
@@ -283,7 +283,7 @@ export async function startFlight(
   };
 
   /** Ends what is armed, and writes a page of it if there is a reason to. */
-  const disarm = async (why: string | undefined) => {
+  const disarm = async (why: string | undefined, into = to) => {
     const a = armed;
     if (!a) return undefined;
     armed = undefined;
@@ -298,7 +298,7 @@ export async function startFlight(
       filming.remove(serial);
       return undefined;
     }
-    const page = await pageOf(ctx, s, a, { app, why, marks, end, seconds, folder, to });
+    const page = await pageOf(ctx, s, a, { app, why, marks, end, seconds, folder, to: into });
     clear();
     saved.push(page.file);
     lastSave = Date.now();
@@ -320,9 +320,9 @@ export async function startFlight(
     }
   };
 
-  const keep = async (why: string) => {
+  const keep = async (why: string, into?: string) => {
     try {
-      return await disarm(why);
+      return await disarm(why, into);
     } finally {
       if (!over) await arm();
     }
@@ -378,7 +378,7 @@ export async function startFlight(
     seconds,
     saved,
     ...(ended && { ended }),
-    save: () => alone(() => keep('a person asked')).then((page) => page ?? undefined),
+    save: (into) => alone(() => keep('a person asked', into)).then((page) => page ?? undefined),
     stop: async () => {
       over = true;
       await working;
