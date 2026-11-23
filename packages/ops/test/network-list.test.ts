@@ -54,6 +54,21 @@ describe('a list of requests as few lines as tell them apart', () => {
     expect(lines.reduce((n, l) => n + l.requests, 0)).toBe(entries.length);
   });
 
+  it('says one reason at several places once, with the places, and how many where one came again', () => {
+    const refused = (id: number, host: string) =>
+      get(id, `https://${host}`, { method: 'CONNECT', status: 0, error: 'no certificate taken' });
+    const entries = [refused(0, 'a.test'), refused(1, 'b.test'), refused(2, 'c.test')];
+    const lines = compactList(entries, (e) => String(e.id));
+    expect(lines.map((l) => l.text)).toEqual([
+      '! CONNECT https://a.test, https://b.test, https://c.test failed: no certificate taken (ids 0 to 2)',
+    ]);
+    const twice = compactList([...entries, refused(3, 'a.test')], (e) => String(e.id));
+    expect(twice[0]?.text).toBe(
+      '! CONNECT https://a.test, https://b.test, https://c.test ×4 failed: no certificate taken (ids 0 to 3)',
+    );
+    expect(twice[0]?.requests).toBe(4);
+  });
+
   it('counts the failures past the most it lists, and takes an address that is none as it is', () => {
     const many = Array.from({ length: 23 }, (_, i) =>
       get(i, `https://a.test/${i}`, { status: 500 }),

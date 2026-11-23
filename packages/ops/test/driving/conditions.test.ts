@@ -420,7 +420,12 @@ describe('device conditions', () => {
       Promise.resolve([
         { type: 'alert', why: 'the app has no Firebase Messaging' },
         { type: 'background', route: 'by hand', fields: ['data'], template: '{}' },
+        { type: 'rich', why: 'the app has no Firebase Messaging' },
       ]);
+    // types refused for one reason say it once
+    expect((await call('send_push')).text).toBe(
+      'alert, rich: no: the app has no Firebase Messaging\nbackground: by hand',
+    );
     expect((await call('send_push', { body: 'Order 42 shipped' })).text).toBe(
       'UNSUPPORTED: a title or body with no type goes as alert, and alert cannot go here: the app has no Firebase Messaging\nhint: type background still works here',
     );

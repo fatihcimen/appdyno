@@ -61,14 +61,12 @@ describe.skipIf(!ANDROID)('a push to an Android emulator, over MCP', () => {
   it('says which types it takes, and how', async () => {
     const r = await call('send_push');
     expect(r.text).toContain('tapped: the launcher activity');
+    // the four refused for one reason say it once
     expect(r.text).toContain(
-      "background: no: dev.appdyno.fixture has no Firebase Messaging, which takes FCM's own message",
+      "alert, background, rich, live_activity: no: dev.appdyno.fixture has no Firebase Messaging, which takes FCM's own message",
     );
     expect(r.text.split('\n').map((l) => l.split(':')[0])).toEqual([
-      'alert',
-      'background',
-      'rich',
-      'live_activity',
+      'alert, background, rich, live_activity',
       'tapped',
       'voip',
       'widgets',

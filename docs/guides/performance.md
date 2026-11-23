@@ -112,7 +112,7 @@ appdyno has no service and no token, and posts nothing. It writes a file, and yo
 
 ### What to expect of a runner
 
-- On a Mac of your own, a change seen under load is `noisy`: it exits 3 and fails the job as not decided, not as slower, and the answer tells you to measure again. A run under load is refused as a baseline.
+- On a Mac of your own, a change seen under load is `noisy`: it exits 3 and fails the job as not decided, not as slower, and the answer tells you to measure again. A run under load is refused as a baseline, and several refused for one reason say it once, with how many, as `not added, high-host-load: measure launch-cold again ×3`.
 - A GitHub runner is a virtual Mac, whose load average says nothing of how busy it is (a runner of 3 cores read 115 to 650 at rest), so appdyno does not read it there: its numbers say `host-load-unread`, and the gate's own tests judge the noise. The job measures until `perf baseline` says, by its exit code, that three runs are in.
 - A new simulator is busy by itself at first: about 3 minutes and 7 cores on an M5 Pro with iOS 27.2. So on a Mac of your own the job waits for the load to fall before the base's build and again after the head's; on a virtual Mac it does not wait.
 - `macos-latest` is an arm64 runner, and [those have no nested virtualization](https://docs.github.com/en/actions/reference/runners/github-hosted-runners). An Android emulator runs on GitHub's Linux runner on x86-64 instead, under KVM, as this repository's Android smoke does: see [An Android emulator on GitHub's Linux runner](../reference/ci.md#an-android-emulator-on-githubs-linux-runner).

@@ -30,7 +30,8 @@ export type ListLine = { text: string; requests: number };
 /**
  * The requests of a capture as few lines as tell them apart, for a reader who pays for each: those that failed or
  * were refused first, each whole, as they are what a list is read for, and one that failed again the same way, as each
- * attempt of a refused connection, folded with how many; each socket and stream whole; then each host
+ * attempt of a refused connection, folded with how many, and one reason at several places once, with the places; each
+ * socket and stream whole; then each host
  * once, with under it each method and path once, a query by its names, and the ones asked several times folded into
  * one line with how many, their statuses and their median time; pictures last, counted. `whole` writes a request's
  * own line, and `mark` what a rule did to it.
@@ -62,17 +63,20 @@ export function compactList(
     const ids = group.flatMap((g) => (g.id === undefined ? [] : [g.id]));
     return ids.length > 0 ? ` (ids ${Math.min(...ids)} to ${Math.max(...ids)})` : '';
   };
-  // the same failure again, whatever its time: one line, by the last of them
+  // the same failure again, whatever its time: one line, by the last of them; and one reason at several places, as a
+  // refused connection to each host of an app that takes no certificate, is said once, with the places
   const again = new Map<string, NetworkEntry[]>();
   for (const e of bad.slice(-MAX_FAILED)) {
-    const key = [e.method, e.url ?? e.host, e.status, e.error, mark(e)].join('\n');
+    const key = [e.method, e.error ? '' : (e.url ?? e.host), e.status, e.error, mark(e)].join('\n');
     again.set(key, [...(again.get(key) ?? []), e]);
   }
   const failure = (group: NetworkEntry[]): ListLine => {
     const e = group.at(-1);
     if (group.length === 1 || !e) return { text: `! ${e ? whole(e) : ''}`, requests: 1 };
+    const places = distinct(group.map((g) => g.url ?? g.host ?? ''));
+    const times = group.length > places.length ? ` ×${group.length}` : '';
     return {
-      text: `! ${e.method ?? 'GET'} ${e.url ?? e.host ?? ''}${e.status ? ` ${e.status}` : ''} ×${group.length}${e.error ? ` failed: ${e.error}` : ''}${how(group)}${idsOf(group)}`,
+      text: `! ${e.method ?? 'GET'} ${places.join(', ')}${e.status ? ` ${e.status}` : ''}${times}${e.error ? ` failed: ${e.error}` : ''}${how(group)}${idsOf(group)}`,
       requests: group.length,
     };
   };

@@ -269,7 +269,8 @@ describe('the gate', () => {
     const ops = context({ ms: 500 }, fresh(), fresh(), { thermalStatus: 3 });
     const kept = await ops.launch.handler({ mode: 'cold', repeats: 5, baseline: true });
     expect(kept.data.next).toMatch(
-      /^not a baseline yet: not added, hot-device: measure launch-cold again; .*baseline unchanged: 0 of the 3 runs a comparison needs, 3 missing/,
+      // each of the three loud runs is said once, with how many
+      /^not a baseline yet: not added, hot-device: measure launch-cold again ×3; baseline unchanged: 0 of the 3 runs a comparison needs, 3 missing/,
     );
     expect(kept.data.baselineFile).toBeUndefined();
   });

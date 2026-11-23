@@ -585,6 +585,31 @@ describe('audit', () => {
     expect(r.structuredContent).toMatchObject({ engine: 'rules', truncated: false });
   });
 
+  it('says the same issue at one point once, with how many, as rows a list piles there while it loads', async () => {
+    const device = new FakeDevice();
+    const nameless = {
+      type: 'sufficientElementDescription' as const,
+      rule: 'android.clickableNoLabel',
+      message: 'clickable element without any text or content description',
+      b: [0, 400, 1080, 600] as [number, number, number, number],
+    };
+    device.audit = () =>
+      Promise.resolve({
+        engine: 'rules',
+        truncated: false,
+        elapsedMs: 3,
+        issues: [...Array.from({ length: 12 }, () => nameless), { ...nameless, b: [0, 0, 10, 10] }],
+      });
+    const { call } = await connect(device);
+    const r = await call('check_screen', { check: 'accessibility' });
+    expect(r.text.split('\n')).toEqual([
+      '13 accessibility issues',
+      'sufficientElementDescription android.clickableNoLabel: clickable element without any text or content description at 540,500 ×12',
+      'sufficientElementDescription android.clickableNoLabel: clickable element without any text or content description at 5,5',
+    ]);
+    expect((r.structuredContent as { issues: unknown[] }).issues).toHaveLength(13);
+  });
+
   it('names a kind once where its rule says no more than it', async () => {
     const device = new FakeDevice();
     device.audit = () =>

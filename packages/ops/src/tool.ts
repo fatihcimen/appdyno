@@ -296,6 +296,13 @@ export const text = (t: string): Block[] => [{ type: 'text', text: t }];
 export const textOf = (blocks: Block[]) =>
   blocks.flatMap((b) => (b.type === 'text' ? [b.text] : [])).join('\n');
 
+/** Each line once, where it first came, with how many times past one: a reader pays for every repeat. */
+export const counted = (lines: string[]) =>
+  [...new Set(lines)].map((l) => {
+    const n = lines.filter((o) => o === l).length;
+    return n > 1 ? `${l} ×${n}` : l;
+  });
+
 export const reply = <D>(t: string, data: D, extra: Block[] = []): ToolResult<D> => ({
   blocks: [{ type: 'text', text: t }, ...extra],
   data,

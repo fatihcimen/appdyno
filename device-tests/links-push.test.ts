@@ -175,8 +175,9 @@ describe.each(kinds.filter((k) => k.serial))('links and pushes on $kind', ({ kin
     'says which pushes a phone takes, each by APNs once a person sets it up, and a tap only by hand',
     async () => {
       const types = (await call('send_push')).text;
-      expect(types).toMatch(/^alert: no: .*APNs/m);
-      expect(types).toMatch(/^tapped: no: /m);
+      // types refused for one reason share a line
+      expect(types).toMatch(/^alert(, \w+)*: no: .*APNs/m);
+      expect(types).toMatch(/^(\w+, )*tapped(, \w+)*: no: /m);
       const r = await raw('send_push', { type: 'alert', title: 'Order 42', data: { link: FORM } });
       expect(r.error).toBe(true);
       expect(r.text).toContain('appdyno push setup apns');

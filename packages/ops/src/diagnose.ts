@@ -7,7 +7,7 @@ import { checkApp, noApp, redactLog } from './policy.js';
 import { AuditOut, CrashesOut, LogsOut, NotificationsOut } from './diagnose-schemas.js';
 import { foldRuns, sharedHead } from './log-heads.js';
 import type { Session } from './session.js';
-import { definePart, READ, reply, ToolError } from './tool.js';
+import { counted, definePart, READ, reply, ToolError } from './tool.js';
 import { readInside } from './writes.js';
 import { xcodeFolder } from './builds-found.js';
 import { notificationLine, notificationsOf } from './notifications.js';
@@ -87,10 +87,13 @@ export function diagnoseOps(ctx: ServerContext, { clean }: Answers) {
         return reply(
           [
             head,
-            ...issues.map(
-              (i) =>
-                // iOS's rule is the kind again, `XCUIAccessibilityAuditType.textClipped`
-                `${i.rule.endsWith(`.${i.type}`) ? i.type : `${i.type} ${i.rule}`}: ${i.message}${i.label ? ` ${JSON.stringify(i.label)}` : ''}${i.x !== undefined && i.y !== undefined ? ` at ${i.x},${i.y}` : ''}`,
+            // the same issue at one point, as rows a list piles there while it loads, is one line
+            ...counted(
+              issues.map(
+                (i) =>
+                  // iOS's rule is the kind again, `XCUIAccessibilityAuditType.textClipped`
+                  `${i.rule.endsWith(`.${i.type}`) ? i.type : `${i.type} ${i.rule}`}: ${i.message}${i.label ? ` ${JSON.stringify(i.label)}` : ''}${i.x !== undefined && i.y !== undefined ? ` at ${i.x},${i.y}` : ''}`,
+              ),
             ),
           ].join('\n'),
           { engine: r.engine, truncated: r.truncated, issues },

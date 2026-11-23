@@ -38,7 +38,7 @@ import type { ServerContext } from '../context.js';
 import type { FlowRunner } from '../flow/runner.js';
 import { defined } from '../flow/shared.js';
 import { CompareOut } from './schemas.js';
-import { DESTRUCTIVE, definePart, reply, ToolError } from '../tool.js';
+import { counted, DESTRUCTIVE, definePart, reply, ToolError } from '../tool.js';
 import { measuredLast, pruneNow, rewriteDashboard } from './keep-run.js';
 import { Scenario } from './shared.js';
 import { gateLooks } from './why.js';
@@ -96,9 +96,12 @@ export async function keepBaseline(
       : samples < MIN_SAMPLES
         ? `${held} runs, with ${samples} of the ${MIN_SAMPLES} samples a comparison needs: it cannot call a regression yet`
         : `${held} runs`;
-  if (!base || usable === 0) return { lines: [...lines, `baseline unchanged: ${count}`], ready };
+  // each run a loud host kept out says so in the same words: once, with how many
+  if (!base || usable === 0)
+    return { lines: [...counted(lines), `baseline unchanged: ${count}`], ready };
   const file = await saveBaseline(project, base);
-  lines.push(
+  const said = counted(lines);
+  said.push(
     [
       `baseline: ${file}: ${count}`,
       ...(repeated ? [`${repeated} already in it, not added again`] : []),
@@ -109,7 +112,7 @@ export async function keepBaseline(
         : []),
     ].join('; '),
   );
-  return { lines, file, ready };
+  return { lines: said, file, ready };
 }
 
 /**
