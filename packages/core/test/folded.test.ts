@@ -117,7 +117,7 @@ describe('what repeats in an answer', () => {
       element(
         '@cut',
         'cell',
-        'Harbour Lights, A lighthouse on the northern pier Dardanell…',
+        'Harbour Lights, A lighthouse on the northern pier Harbour Li…',
         0,
         at(320),
       ),
