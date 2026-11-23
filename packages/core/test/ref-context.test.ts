@@ -16,6 +16,44 @@ const node = (
   ...more,
 });
 
+describe('what tells two fields apart', () => {
+  /** A settings page's form: a list of choices, then each field alone in its row, named by its own label. */
+  const form = (fields: string[]) => [
+    node('n0', undefined, [0, 0, 820, 1180]),
+    node('n1', 0, [0, 100, 820, 900], { type: 'Table' }),
+    node('n2', 1, [0, 110, 820, 44], { type: 'Cell', label: 'Off', clickable: true }),
+    node('n3', 1, [0, 154, 820, 44], { type: 'Cell', label: 'Manual', clickable: true }),
+    node('n4', 1, [0, 198, 820, 44], { type: 'Cell', label: 'Automatic', clickable: true }),
+    ...fields.flatMap((name, k) => [
+      node(`n${5 + 2 * k}`, 1, [0, 260 + k * 44, 820, 44], { type: 'Cell' }),
+      node(`n${6 + 2 * k}`, 5 + 2 * k, [200, 260 + k * 44, 600, 44], {
+        type: 'TextField',
+        label: name,
+        editable: true,
+        clickable: true,
+      }),
+    ]),
+  ];
+  const refs = (fields: string[]) =>
+    Object.fromEntries(
+      screenElements(withStableRefs(form(fields), android), android)
+        .filter((e) => e.role === 'textField')
+        .map((e) => [e.label, e.ref]),
+    );
+
+  it('is their own names, where what holds them both says the same of each', () => {
+    const manual = refs(['Server', 'Port']);
+    // none is the other's with a count after it: a ref read before names the field it named, or none
+    expect(Object.values(manual).every((r) => /^@\w+$/.test(r))).toBe(true);
+    expect(manual.Server).not.toBe(manual.Port);
+    // the page in its other mode holds one field, which is no field of the first
+    const automatic = refs(['URL']);
+    expect([manual.Server, manual.Port]).not.toContain(automatic.URL);
+    // and each keeps its ref as the page changes around it
+    expect(refs(['Server', 'Port', 'Username'])).toMatchObject(manual);
+  });
+});
+
 describe('what tells like elements apart', () => {
   it('is never the words of an element hidden, or of no size, beside them', () => {
     // a gallery's grid and its fast scroller, whose thumb is 0x0 and hidden until the grid scrolls

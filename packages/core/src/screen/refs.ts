@@ -35,11 +35,15 @@ function contextOf(
   const at = (n: number) => must(elements[n], `element ${n}`);
   const self = ownText(at(i));
   const below = (n: number): number[] => (children.get(n) ?? []).flatMap((c) => [c, ...below(c)]);
+  // a field's placeholder, else its label: its label may be what was typed, as a search field's on iOS
+  const named = at(i).editable ? (at(i).placeholder || at(i).label)?.trim() : undefined;
   for (let p = at(i).parent; p !== undefined; p = at(p).parent) {
     // the screen's root holds every text: no context of a card
     if (at(p).parent === undefined) break;
     // what a field holds is typed, and a field's ref must not change with another's
     const held = new Set([p, ...below(p)]);
+    // what holds another field says the same of both: a field's own name tells it apart
+    if (named && [...held].some((n) => n !== i && at(n).editable)) return named;
     const texts = [...held]
       .filter((n) => !at(n).editable && shown(at(n)))
       .map((n) => ownText(at(n)))
