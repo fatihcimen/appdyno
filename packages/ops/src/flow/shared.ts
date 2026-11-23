@@ -104,13 +104,21 @@ export const addSteps = (r: Recording, step: FlowStep | FlowStep[] | undefined) 
   if (steps.length) keepRecording(r);
 };
 
-/** What a person should look at in a flow, by step. */
-export const flagged = (flow: Flow) =>
+const RUNNING =
+  'running: the app was already running, so a replay goes on from whatever screen it is on then; for a fresh start, record launch_app restart: true in its place';
+/** The same of a first step, where the recording ends on another screen: one line says both, and both ways out. */
+const RUNNING_TO_END =
+  'running, and it ends on another screen: a replay begins where the app is then; record launch_app restart: true in its place, or `fresh clear` among the first lines for an app that opens on its last screen';
+
+/** What a person should look at in a flow, by step; `moved`: it ends on another screen than it began on. */
+export const flagged = (flow: Flow, moved = false) =>
   flow.steps.flatMap((st, i) => {
     const why = [
       ...st.flags.map((f) =>
         f === 'running'
-          ? 'running: the app was already running, so a replay goes on from whatever screen it is on then; for a fresh start, record launch_app restart: true in its place'
+          ? i === 0 && moved
+            ? RUNNING_TO_END
+            : RUNNING
           : f === 'review'
             ? 'review: the number is what the recording found on that screen, not what it should hold: set it'
             : f,
@@ -140,16 +148,22 @@ function sameShape(a: string[], b: string[]) {
 }
 
 /** What a person should look at in a recording: its flagged steps, and an end on another screen than its start. */
-export const notesOf = (r: Recording, end: Pick<Screen, 'list'> | undefined) => [
-  ...flagged(r.flow()),
-  // an app that brings back its last screen as it starts begins a replay there: NetNewsWire's flow passed 2 of 2 so,
-  // 0 of 2 without it
-  ...(r.state.start && end && !sameShape(r.state.start, shapeOf(end))
-    ? [
-        'the end: another screen than the start, where an app that opens on its last screen begins a replay; `fresh clear` among the first lines starts it anew',
-      ]
-    : []),
-];
+export const notesOf = (r: Recording, end: Pick<Screen, 'list'> | undefined) => {
+  const flow = r.flow();
+  const moved = r.state.start && end ? !sameShape(r.state.start, shapeOf(end)) : false;
+  // a first step on an app already running says it in its own line, which tells already where a replay begins
+  const said = moved && flow.steps[0]?.flags.includes('running') === true;
+  return [
+    ...flagged(flow, moved),
+    // an app that brings back its last screen as it starts begins a replay there: NetNewsWire's flow passed 2 of 2 so,
+    // 0 of 2 without it
+    ...(moved && !said
+      ? [
+          'the end: another screen than the start, where an app that opens on its last screen begins a replay; `fresh clear` among the first lines starts it anew',
+        ]
+      : []),
+  ];
+};
 
 /** A recording as its file: what is there stays unless `overwrite`. `end`: the screen it ends on. */
 export function saveRecording(

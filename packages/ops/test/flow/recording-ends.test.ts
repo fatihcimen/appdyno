@@ -42,6 +42,23 @@ describe('a recording saved', () => {
   it('says nothing of it where it ends on the screen it began on', async () => {
     expect(await saved('Ana sayfa')).not.toContain('look at the end');
   });
+
+  it("says it in the first step's one line where that brought an app already running to the front", async () => {
+    // the line of a running first step tells already that a replay begins where the app is: said twice, it was 159 characters more
+    const call = callerOf(context());
+    await call('run_flow', { action: 'record' });
+    await call('launch_app');
+    await call('tap_screen', { selector: { text: 'Form' } });
+    const file = join(dir, 'state', 'exports', 'a.flow');
+    const r = await call('run_flow', { action: 'stop', file });
+    expect(r.text).toContain('\nlaunch !running\n');
+    expect(r.data.flagged).toEqual([
+      expect.stringMatching(
+        /^step 1: running, and it ends on another screen: .*restart: true in its place, or `fresh clear` among the first lines/,
+      ),
+    ]);
+    expect(r.text).not.toContain('look at the end');
+  });
 });
 
 describe('a replay that fails on a target not there', () => {
