@@ -81,9 +81,16 @@ export function insideRows(list: ScreenElement[]): Set<ScreenElement> {
     list.some(
       (t) => toggleOver(t, e) && t.x === e.x && t.y === e.y && once(t.label) === once(e.label),
     );
-  // a control of a cell's words over its middle takes the cell's touch, as iOS 27's Settings gives a button in each row,
-  // a point off the cell: the cell says it, though it joins its texts with a space more
+  // a control of a cell's words, or of the words they begin with, over its middle takes the cell's touch, as iOS 27's
+  // Settings gives a button in each row, a point off the cell, and a SwiftUI row a button over all of it beside its icon:
+  // the cell says it, though it joins its texts with a space more
   const bare = (s: string) => once(s).replace(/\s+/g, '');
+  const spaced = (s: string) => once(uncut(s)).replace(/\s+/g, ' ');
+  // the cell's words begin with the control's, up to a word's edge: "Add" does not begin "Address book"
+  const begins = (cell: string, control: string) => {
+    const [c, e] = [spaced(cell), spaced(control)];
+    return c.startsWith(e) && wordEdge(c[e.length]);
+  };
   const over = (e: ScreenElement, c: ScreenElement) =>
     c.x >= e.rect.x &&
     c.x <= e.rect.x + e.rect.width &&
@@ -97,7 +104,7 @@ export function insideRows(list: ScreenElement[]): Set<ScreenElement> {
       (c) =>
         c.role === 'cell' &&
         clickable(c) &&
-        bare(c.label) === bare(e.label) &&
+        (bare(c.label) === bare(e.label) || begins(c.label, e.label)) &&
         over(e, c) &&
         over(c, e),
     );

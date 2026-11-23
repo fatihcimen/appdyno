@@ -95,6 +95,32 @@ describe('what repeats in an answer', () => {
     expect([...insideRows(list)].map((e) => e.ref)).toEqual(['@nameB', '@sizeB']);
   });
 
+  it('says a row once, by its cell, where the cell is named by a button over all of it and what the button holds', () => {
+    // a SwiftUI List's row and a search result, iOS 27.2: the cell joins the button's name and then its icon and text
+    const at = (y: number) => ({
+      rect: { x: 16, y, width: 370, height: 52 },
+      x: 201,
+      y: y + 26,
+      flags: ['clickable' as const],
+    });
+    const list = [
+      element('@row', 'cell', 'Send Feedback Paper Plane Send Feedback', 0, at(260)),
+      element('@rowB', 'button', 'Send Feedback', 0, at(260)),
+      element(
+        '@cut',
+        'cell',
+        'Harbour Lights, A lighthouse on the northern pier Dardanell…',
+        0,
+        at(320),
+      ),
+      element('@cutB', 'button', 'Harbour Lights, A lighthouse on the northern pier', 0, at(320)),
+      // a word the cell's first one only begins is another control's
+      element('@book', 'cell', 'Address book', 0, at(380)),
+      element('@add', 'button', 'Add', 0, at(380)),
+    ];
+    expect([...insideRows(list)].map((e) => e.ref)).toEqual(['@rowB', '@cutB']);
+  });
+
   it("says a toggle row once, by its toggle, as SwiftUI's four parts of one Toggle say it", () => {
     // as Settings' Display & Text Size reads on iOS 26: the cell, the toggle, its label as a button, its switch
     const at = (x: number, y: number, width: number, height: number) => ({
