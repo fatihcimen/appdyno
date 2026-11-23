@@ -7,6 +7,7 @@
     <item name="gsm_layout" type="id" />
     <item name="gsm_input" type="id" />
     <item name="password_input" type="id" />
+    <item name="coupon_input" type="id" />
     <item name="submit" type="id" />
     <item name="result" type="id" />
     <item name="locale_whole" type="id" />

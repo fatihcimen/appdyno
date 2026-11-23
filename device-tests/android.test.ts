@@ -318,6 +318,27 @@ describe.skipIf(!serial)('android agent on a device', () => {
     expect(done.tree?.nodes.some((n) => n.t === 'Sent: Çağrı İşgüzar öğün')).toBe(true);
   });
 
+  // a field that takes no text set from outside: an emulator's clipboard may be the Mac's, so there plain text goes as keys
+  // and other letters are refused; a phone's text goes by a paste, and its log says the clipboard was put back
+  it('types into a field that refuses a text set from outside', async () => {
+    const s = await open('FORM');
+    const coupon = s.list.find((e) => e.id === 'coupon_input');
+    assert(coupon);
+    if (serial.startsWith('emulator-')) {
+      expect(await d.typeText('KUPON42', { at: coupon, replace: true })).toMatchObject({
+        mode: 'keys',
+        verified: true,
+      });
+      await expect(d.typeText('İndirim', { at: coupon, replace: true })).rejects.toMatchObject({
+        code: 'INTERNAL',
+      });
+    } else
+      expect(await d.typeText('İndirim 42', { at: coupon, replace: true })).toMatchObject({
+        mode: 'paste',
+        verified: true,
+      });
+  });
+
   // a loaded Mac starves the emulator: an A/B run's device stopped for 3.5 s while a phone number was
   // typed, its clock going on, and the field stayed empty. The emulator's process is stopped here as the
   // Mac's load stopped it (the guest's time goes on: its timeouts run out meanwhile)

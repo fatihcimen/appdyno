@@ -1,8 +1,11 @@
 package dev.appdyno.fixture
 
+import android.annotation.SuppressLint
 import android.app.Activity
+import android.content.Context
 import android.os.Bundle
 import android.text.InputType
+import android.view.accessibility.AccessibilityNodeInfo
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -61,6 +64,17 @@ class FormActivity : Activity() {
             button("Send", R.id.submit) { result.text = "Sent: ${name.text}" }
             result.id = R.id.result
             addView(result)
+            NoSetText(context).apply {
+                id = R.id.coupon_input
+                hint = "Coupon"
+                addView(this)
+            }
         }
     }
+}
+
+/** A field that takes no text set from outside, as some apps' own fields: what is typed goes by a paste, or by keys. */
+@SuppressLint("AppCompatCustomView") // the fixture draws the platform's own views, and has no AppCompat
+private class NoSetText(context: Context) : EditText(context) {
+    override fun performAccessibilityAction(action: Int, arguments: Bundle?) = action != AccessibilityNodeInfo.ACTION_SET_TEXT && super.performAccessibilityAction(action, arguments)
 }

@@ -55,11 +55,14 @@ class Clipboard {
         },
         paste,
     ) { was ->
-        // one that cannot go back, as a clip of another app's files, leaves none: never the text typed
-        runCatching { if (was != null) put(was) else clear() }.onFailure {
-            runCatching(::clear)
-            Log.w(TextInput.TAG, "the clipboard could not be put back as it was: it is cleared")
-        }
+        // one that cannot go back, as a clip of another app's files, leaves none: never the text typed. Whether it went back
+        // is logged, never what it held
+        runCatching { if (was != null) put(was) else clear() }
+            .onSuccess { Log.i(TextInput.TAG, "the clipboard after a paste: restored: yes") }
+            .onFailure {
+                runCatching(::clear)
+                Log.w(TextInput.TAG, "the clipboard could not be put back as it was: it is cleared; restored: no")
+            }
     }
 
     private fun clear() {
