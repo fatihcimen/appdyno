@@ -149,6 +149,21 @@ describe('what repeats in an answer', () => {
     expect([...insideRows(list)].map((e) => e.ref).sort()).toEqual(['@b', '@c', '@o', '@s']);
   });
 
+  it('says a toggle row once where its cell takes the very box of its switch, as a SwiftUI Form gives it', () => {
+    const box = { rect: { x: 16, y: 360, width: 370, height: 44 }, x: 201, y: 382 };
+    const list = [
+      element('@row', 'cell', 'Follow the clock 1', 382, { ...box, flags: ['clickable'] }),
+      element('@sw', 'switch', 'Follow the clock', 382, {
+        ...box,
+        flags: ['clickable', 'checked'],
+      }),
+    ];
+    expect([...insideRows(list)].map((e) => e.ref)).toEqual(['@row']);
+    expect(renderFolded(list).split('\n').slice(1)).toEqual([
+      '@sw switch "Follow the clock" 201,382 clickable checked',
+    ]);
+  });
+
   it('says a row and its toggle at one place by the toggle, on or off', () => {
     // as a Flutter switch tile reads on Android: the row, then its switch, alike in words and place
     const tile = (ref: string, label: string, y: number, on: boolean) => [

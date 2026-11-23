@@ -152,9 +152,9 @@ function toggleParts(list: ScreenElement[]): Set<ScreenElement> {
     // its words as a control of their own are its label where it holds its own switch: elsewhere they may do more
     for (const e of own.length ? inner : [])
       if (e.role === t.role || (clickable(e) && once(e.label) === once(t.label))) out.add(e);
-    // a cell no larger than its toggle is a row with a state of its own beside it
+    // the cell around it, or on its very box as a SwiftUI Form's row is, named by its words and its state
     for (const c of list)
-      if (c.role === 'cell' && area(t) < area(c) && within(t.rect, c.rect))
+      if (c.role === 'cell' && area(t) <= area(c) && within(t.rect, c.rect))
         if (holds(c.label, t.label) && /^\s*\d*\s*$/.test(uncut(c.label).replace(t.label, '')))
           out.add(c);
   }
