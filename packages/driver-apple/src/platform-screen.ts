@@ -11,6 +11,7 @@ import {
   must,
 } from '@appdyno/core';
 import { NODE_FLAGS, type Point, type Tree } from '@appdyno/protocol';
+import { KEY_LAYOUT, keyboardStanding, popoverCloser } from './keyboard-turn.js';
 import type { Prompt } from './simtree.js';
 
 /** The home screen app, whose alerts are the system's (permission prompts), never the app's own. */
@@ -62,7 +63,11 @@ const KEYBOARD_BAR_PT = 80;
  * place with no control, which closes it in an app that takes that as leaving the field. A web form takes a touch
  * beside its fields as none.
  */
-export function keyboardCloser(t: Tree): Point {
+export function keyboardCloser(read: Tree): Point {
+  // a number pad's popover closes by a tap beside it, and a keyboard whose way is not known is left alone
+  const t = keyboardStanding(read);
+  const away = popoverCloser(read, DISMISS_REGION);
+  if (!t || away) return away ?? inertPoint(read);
   const said = (n: Node) => n.d ?? n.t ?? '';
   const keyboard = t.nodes.find((n) => /keyboard$/i.test(n.c));
   const key =
@@ -128,6 +133,9 @@ const STATUS_BAR_PT = 50;
 /** What a sheet's dimmed surround is named, in any language: a tap on it closes the sheet. */
 export const DISMISS_REGION = 'PopoverDismissRegion';
 const SHEET_CLOSES = 'close it (swipe it down, or a tap outside) or act in it';
+/** A number pad an iPad shows in a popover, which the app's screen under it is not read past. */
+const PAD_CLOSES =
+  'the app under it is not read: closing the keyboard closes it, as a tap beside it does';
 
 /** A caller testing in another language passes its own. */
 export const ALERT_WORDS: AlertWords = {
@@ -206,16 +214,19 @@ export const iosScreen: PlatformScreen = {
 
   contrastAudits: ['contrast'],
 
-  keyboardOpen: (tree) => tree.nodes.some((n) => /keyboard$/i.test(n.c)),
+  // a number pad's popover holds its keys' layout with no keyboard element
+  keyboardOpen: (tree) => tree.nodes.some((n) => /keyboard$/i.test(n.c) || n.id === KEY_LAYOUT),
 
   /**
    * The keyboard's element, down to the screen's bottom where it spans the screen: iOS 27 puts the keyboard switch and
    * dictation under the keys, outside the element, and a touch there reaches them.
    */
-  keyboardArea(tree) {
-    const b = tree.nodes.find((n) => /keyboard$/i.test(n.c))?.b;
+  keyboardArea(read) {
+    // where its way is not known its place is not either, and no touch is refused for it
+    const tree = keyboardStanding(read);
+    const b = tree?.nodes.find((n) => /keyboard$/i.test(n.c))?.b;
     if (!b) return undefined;
-    const screen = tree.nodes.find((n) => n.c === 'Application' || n.c === 'Window')?.b;
+    const screen = read.nodes.find((n) => n.c === 'Application' || n.c === 'Window')?.b;
     const docked = !!screen && b[2] - b[0] >= 0.9 * (screen[2] - screen[0]);
     const bottom = docked ? Math.max(b[3], screen[3]) : b[3];
     return { x: b[0], y: b[1], width: b[2] - b[0], height: bottom - b[1] };
@@ -275,7 +286,14 @@ export const iosScreen: PlatformScreen = {
     const sheet = elements.find(
       (x) => x.parent === region?.parent && x.identifier !== DISMISS_REGION,
     )?.rect;
-    return region && sheet && { kind: 'sheet', rect: sheet, close: SHEET_CLOSES };
+    const pad = elements.some((x) => x.identifier === KEY_LAYOUT);
+    return (
+      region &&
+      sheet &&
+      (pad
+        ? { kind: 'number pad', rect: sheet, close: PAD_CLOSES }
+        : { kind: 'sheet', rect: sheet, close: SHEET_CLOSES })
+    );
   },
 
   homeScreen: (pkg) => pkg === HOME_SCREEN_APP,
