@@ -80,6 +80,11 @@ export type PlatformScreen = {
   pageToCome?(before: Tree['nodes'], now: Tree['nodes']): boolean;
   /** The app's own sheet or dialog over the rest of its screen; a system alert is `systemAlert`'s. */
   overlay?(tree: Tree, elements: UiElement[]): Overlay | undefined;
+  /**
+   * The app's own windows under a sheet or a dialog of its own, by their place in the tree's windows: what they show
+   * takes no touch, and a read leaves it out, as the platform does once the sheet has come in.
+   */
+  heldBelow?(tree: Tree, elements: UiElement[]): number[];
   /** The app that shows the home screen, where a tap on an icon opens another app. */
   homeScreen?(pkg: string): boolean;
 };

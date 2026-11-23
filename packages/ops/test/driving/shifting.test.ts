@@ -45,6 +45,49 @@ describe('what covers the app', () => {
     );
   });
 
+  it('says it too where the page under the sheet is read beside it, as Android 17 reads it coming in', async () => {
+    const sheet = recorded('android-fixture-sheet');
+    const page = sheet.nodes.length;
+    const d = new FakeDevice();
+    d.fixture = {
+      ...sheet,
+      windows: [
+        ...sheet.windows.map((w) => (w.type === 1 ? { ...w, layer: 2 } : w)),
+        {
+          type: 1,
+          pkg: 'dev.appdyno.fixture',
+          layer: 0,
+          b: [0, 142, 1080, 2361],
+          active: false,
+          focused: false,
+        },
+      ],
+      nodes: [
+        ...sheet.nodes,
+        { p: -1, w: 2, c: 'android.widget.LinearLayout', b: [0, 142, 1080, 2361], f: 17 },
+        { p: page, w: 2, c: 'android.widget.TextView', t: 'Plans', b: [32, 238, 1048, 300], f: 17 },
+        {
+          p: page,
+          w: 2,
+          c: 'android.widget.Button',
+          id: 'dev.appdyno.fixture:id/next_button',
+          t: 'NEXT',
+          b: [32, 300, 1048, 426],
+          f: 19,
+        },
+      ],
+    };
+    const { call } = await connect(d, FIXTURE_APP);
+    const r = await call('run_steps', {
+      steps: [{ tool: 'tap_screen', selector: { id: 'next_button' } }],
+      read: 'none',
+    });
+    expect(r.text).toMatch(
+      /^NOT_FOUND: 1\. tap_screen failed, the rest were not run: a bottom sheet is open over the app: "Choose a plan"; close it \(.+\) or act in it; no element matches id="next_button"/,
+    );
+    expect(d.calls.filter((c) => c.name === 'act')).toEqual([]);
+  });
+
   it(
     'says it of a dialog where a touch finds no target, a ref is stale, or a check finds none',
     fakeTimed(async () => {

@@ -73,7 +73,15 @@ export function buildScreen(
   traversal?: Traversal[],
   blank?: (key: string) => boolean,
 ): Screen {
-  const { elements, all } = stableRefs(elementsOf(tree, traversal), opts);
+  const read = elementsOf(tree, traversal);
+  // a page under the app's own sheet or dialog takes no touch: not shown, as once the sheet has come in; by the refs
+  // `elementsOf` gives, its nodes' places
+  const held = new Set(opts.port.heldBelow?.(tree, read));
+  const below = (e: UiElement) => held.has(tree.nodes[Number(e.ref?.slice(1))]?.w ?? -1);
+  const { elements, all } = stableRefs(
+    held.size ? read.map((e) => (below(e) ? { ...e, visible: false } : e)) : read,
+    opts,
+  );
   const win = windowRect(elements, opts.port);
   const { sure: covers, unsure: maybe } = coversOf(elements, win);
   const at = (i: number) => must(elements[i], 'an element');

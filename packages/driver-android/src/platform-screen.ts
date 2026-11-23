@@ -147,4 +147,16 @@ export const androidScreen: PlatformScreen = {
   },
 
   homeScreen: (pkg) => LAUNCHER.test(pkg),
+
+  /**
+   * The app's windows under the active one where that holds its sheet or dialog: on Android 17 the page a sheet opens
+   * over was read beside the sheet as it came in, and a touch found its button there.
+   */
+  heldBelow(tree, elements) {
+    const top = tree.windows.find((w) => w.type === APP_WINDOW && w.active);
+    if (!top || !androidScreen.overlay?.(tree, elements)) return [];
+    return tree.windows.flatMap((w, i) =>
+      w !== top && w.type === APP_WINDOW && w.pkg === top.pkg && w.layer < top.layer ? [i] : [],
+    );
+  },
 };

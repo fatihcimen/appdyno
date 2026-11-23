@@ -405,6 +405,31 @@ describe('what the app shows over its screen', () => {
     });
   });
 
+  it('holds the page under the sheet out of a read where it is read beside the sheet coming in', () => {
+    const page = { ...window(1, [0, 142, 1080, 2361]), layer: 0, active: false, focused: false };
+    const sheet = { ...window(1, [0, 142, 1080, 2361]), layer: 2 };
+    const t = {
+      ...treeOf([page, sheet, STATUS]),
+      nodes: [
+        node('dev.app:id/container', [0, 142, 1080, 2361], 0),
+        { ...node('dev.app:id/next_button', [32, 300, 1048, 426], 0), p: 0, f: 19, t: 'Next' },
+        node('dev.app:id/touch_outside', [0, 142, 1080, 2361], 1),
+        node('dev.app:id/design_bottom_sheet', [0, 1908, 1080, 2361], 1),
+        { ...node('dev.app:id/plan', [48, 1956, 1032, 2019], 1), p: 3, t: 'Choose a plan' },
+      ],
+    };
+    expect(androidScreen.heldBelow?.(t, elementsOf(t))).toEqual([0]);
+    const s = buildScreen(t, { port: androidScreen, appId: 'dev.app' });
+    expect(s.list.map((e) => e.label)).toEqual(['Choose a plan']);
+    // with no sheet over it, the page is the screen
+    const alone = {
+      ...t,
+      windows: [{ ...page, active: true }, STATUS],
+      nodes: t.nodes.slice(0, 2),
+    };
+    expect(androidScreen.heldBelow?.(alone, elementsOf(alone))).toEqual([]);
+  });
+
   it('names a dialog by its window, clear of the sides and below the status bar, the keyboard aside', () => {
     expect(over([window(1, [28, 995, 1052, 1508]), STATUS])?.kind).toBe('dialog');
     const keyboard = {
