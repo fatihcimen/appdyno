@@ -25,6 +25,16 @@ export function baselineVerdict({ without, with: withProfile }: BaselineReading)
     : { verdict: 'slower' as const, line: `${said}: slower with it` };
 }
 
+/** The starts the system did not time cold, which the two are without: 11 samples are not read as the 12 asked. */
+const untimedLine = ({ without, with: withProfile, untimed }: BaselineReading) => {
+  if (!untimed) return [];
+  const of = (cold: number[], other: string[]) => `${cold.length} of ${cold.length + other.length}`;
+  const others = [...untimed.without, ...untimed.with];
+  return [
+    `timed cold: ${of(without, untimed.without)} starts without, ${of(withProfile, untimed.with)} with; the system timed ${others.length === 1 ? 'the other' : 'the others'} as ${others.join(', ')}, left out`,
+  ];
+};
+
 export const baselineLines = (b: BaselineReading) => [
   b.present
     ? 'Baseline Profile: in the APK'
@@ -32,4 +42,5 @@ export const baselineLines = (b: BaselineReading) => [
   onDevice(b),
   ...(b.rules ? [`${b.rules} rules once installed`] : []),
   ...(b.without.length > 0 ? [baselineVerdict(b).line] : []),
+  ...untimedLine(b),
 ];

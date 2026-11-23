@@ -85,8 +85,10 @@ describe.skipIf(!SERIAL)('a Baseline Profile', { timeout: 300_000 }, () => {
     // a Samsung names a fresh install's reason install-speg: its filter is verify all the same, nothing compiled
     expect(b.state).toMatch(/^status=verify reason=install(-speg)?$/);
     expect(b.rules).toBeGreaterThan(1_000);
-    expect(b.withoutMs).toHaveLength(12);
-    expect(b.withMs).toHaveLength(12);
+    // 12 cold starts of each, less one the system timed UNKNOWN, which is left out: a REDMI 15C with HyperOS 3 drew no
+    // "Displayed" for one of its 30 starts, in 4 runs of 4
+    expect(b.withoutMs.length + b.withMs.length).toBeGreaterThanOrEqual(23);
+    expect(Math.max(b.withoutMs.length, b.withMs.length)).toBe(12);
     expect(b.verdict).toBe('worth-it');
     expect(r.text).toContain('not applied');
     expect(r.text).toMatch(/cold start \d+ ms without, \d+ ms with: \d+ ms faster/);

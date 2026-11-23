@@ -147,6 +147,8 @@ export type BaselineReading = {
   /** Cold starts, taken in turns; none with no profile to try. */
   without: number[];
   with: number[];
+  /** Of the starts asked each way, what the system timed those it timed as no cold start as, left out of the two. */
+  untimed?: { without: string[]; with: string[] };
 };
 
 export type BuildType = 'debug' | 'profileable' | 'release' | 'unknown';

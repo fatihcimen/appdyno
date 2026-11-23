@@ -6,6 +6,9 @@ import type { PerfDevice } from '../src/perf/shared.js';
 import { baselineProfile } from '../src/perf/baseline.js';
 import { resetCompile } from '../src/perf/launch.js';
 
+/** Which launch, counted from 1, the system times as no cold start, as a phone's did once in 30. */
+const untimedAt = vi.hoisted(() => ({ launch: 0, seen: 0 }));
+
 /** A measured launch as the device did it: compiled as asked, one start of what that compiled, and reset. */
 vi.mock('../src/perf/launch.js', async (original) => {
   const real = await original<typeof import('../src/perf/launch.js')>();
@@ -16,10 +19,11 @@ vi.mock('../src/perf/launch.js', async (original) => {
       const status = parseCompileStatus(await real.dexoptState(d, pkg));
       const totalMs = status?.includes('speed-profile') ? 150 : 300;
       await d.shell(`cmd package compile --reset ${pkg}`);
-      return {
-        value: { samples: [{ totalMs, state: 'COLD' }], compile: { asked: o.compile, status } },
-        raw: '',
-      };
+      const start =
+        ++untimedAt.seen === untimedAt.launch
+          ? { state: 'UNKNOWN (0)' }
+          : { totalMs, state: 'COLD' };
+      return { value: { samples: [start], compile: { asked: o.compile, status } }, raw: '' };
     },
   };
 });
@@ -94,6 +98,18 @@ describe('a Baseline Profile', () => {
       rules: 34371,
       without: [300, 300, 300],
       with: [150, 150, 150],
+    });
+  });
+
+  it('keeps what the system timed a start as where it timed it as no cold start, and leaves it out', async () => {
+    Object.assign(untimedAt, { launch: 5, seen: 0 });
+    const { value } = await baselineProfile(app().d, 'dev.app', { repeats: 1 });
+    Object.assign(untimedAt, { launch: 0, seen: 0 });
+    // the fifth launch is the third round's without
+    expect(value).toMatchObject({
+      without: [300, 300],
+      with: [150, 150, 150],
+      untimed: { without: ['UNKNOWN (0)'], with: [] },
     });
   });
 

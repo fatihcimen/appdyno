@@ -49,6 +49,18 @@ describe('a profile in words', () => {
     expect(baselineLines(reading([], []))[1]).toContain('not applied');
   });
 
+  it('says how many of the starts asked were timed cold, where the system timed one as no cold start', () => {
+    // as a REDMI 15C with HyperOS 3 did, one of 30
+    const lines = baselineLines({
+      ...reading(SLOW.slice(1), FAST),
+      untimed: { without: ['UNKNOWN (0)'], with: [] },
+    });
+    expect(lines.at(-1)).toBe(
+      'timed cold: 11 of 12 starts without, 12 of 12 with; the system timed the other as UNKNOWN (0), left out',
+    );
+    expect(baselineLines(reading(SLOW, FAST)).join('\n')).not.toContain('timed cold');
+  });
+
   it('says what a build leaves when none is there', () => {
     expect(baselineLines({ ...reading([], []), present: false })[0]).toContain(
       'none in the APK: assets/dexopt/baseline.prof',

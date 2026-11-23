@@ -11,10 +11,14 @@ const PROFILE = 'assets/dexopt/baseline.prof';
 const ROUNDS = 3;
 const COMPILED = 'status=speed-profile';
 
-const coldStarts = (m: Measured<LaunchStats>) =>
-  m.value.samples.flatMap((s) =>
-    s.totalMs !== undefined && s.state === 'COLD' ? [s.totalMs] : [],
-  );
+/** A turn's cold starts, and what the system timed its others as: a REDMI 15C timed one of 30 `UNKNOWN (0)`. */
+const startsOf = (m: Measured<LaunchStats>) => {
+  const cold = (s: LaunchStats['samples'][number]) => s.totalMs !== undefined && s.state === 'COLD';
+  return {
+    cold: m.value.samples.flatMap((s) => (cold(s) ? [must(s.totalMs, 'a time')] : [])),
+    other: m.value.samples.flatMap((s) => (cold(s) ? [] : [s.state ?? 'no state'])),
+  };
+};
 
 /** The rules of the profile the device holds for the app, from API 34; nothing where it cannot say. */
 async function profileRules(d: PerfDevice, pkg: string) {
@@ -61,6 +65,7 @@ export async function baselineProfile(
   const raws = [listing, state ?? ''];
   const without: number[] = [];
   const withProfile: number[] = [];
+  const untimed = { without: [] as string[], with: [] as string[] };
   let rules: number | undefined;
   for (let i = 0; found.present && i < ROUNDS; i++) {
     const off = await launch(d, pkg, { mode: 'cold', repeats, compile: 'verify' });
@@ -75,12 +80,22 @@ export async function baselineProfile(
         'UNSUPPORTED',
         `the profile compiled nothing here (${String(on.value.compile?.status)}): ProfileInstaller answered ${/result=\d+/.exec(said)?.[0] ?? said.trim()}, where 0 is none in the app and 3 an Android newer than it knows: install the APK with its .dm`,
       );
-    without.push(...coldStarts(off));
-    withProfile.push(...coldStarts(on));
+    const [a, b] = [startsOf(off), startsOf(on)];
+    without.push(...a.cold);
+    withProfile.push(...b.cold);
+    untimed.without.push(...a.other);
+    untimed.with.push(...b.other);
     raws.push(off.raw, said, on.raw);
   }
+  const left = untimed.without.length + untimed.with.length > 0;
   return {
-    value: { ...found, ...(rules && { rules }), without, with: withProfile },
+    value: {
+      ...found,
+      ...(rules && { rules }),
+      without,
+      with: withProfile,
+      ...(left && { untimed }),
+    },
     raw: raws.join('\n---\n'),
     at: at(),
   };
