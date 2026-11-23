@@ -59,7 +59,7 @@ import {
 import { readInside } from './writes.js';
 
 const SEES_PROXY =
-  "every HTTP request of an app that keeps the system proxy, through a proxy you run; HTTPS shows only its host unless the proxy decrypts it, with its own CA on the device (this tool installs none). Bodies: only in the proxy's export, only where it decrypted. Pinned apps and apps that set no proxy do not show";
+  'a proxy you run, for the apps that keep the system proxy: HTTPS by its host unless the proxy decrypts it with its own CA on the device (none installed here); bodies only in its export. Not pinned apps';
 /** How a start takes appdyno's own proxy, which a model names as it would a host. */
 const OWN_PROXY = "leave proxy out for appdyno's own";
 /** The actions that take `strict`: each starts the probe's capture, or changes what it does. */
@@ -276,7 +276,7 @@ export function networkOps(ctx: ServerContext) {
         if (action === 'paths') {
           const ways = await pathsOf(ctx, s);
           const t = ways.map((p) => `${p.via}: ${p.sees ?? `no: ${String(p.refused)}`}`).join('\n');
-          return reply(clean(t), { done: clean(t), paths: ways });
+          return reply(clean(t), { paths: ways });
         }
         if (strict !== undefined && !SETS.includes(action))
           throw new ToolError('strict goes with start, mock or throttle', 'INVALID_ARGUMENT');

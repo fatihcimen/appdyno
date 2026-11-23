@@ -178,6 +178,20 @@ describe('what each launch of an app on a simulator carries', () => {
     ]);
   });
 
+  it('says in a line what each way sees, what it costs and what it misses', async () => {
+    const { simctl } = simulator();
+    const ways = await new SimulatorNetwork(simctl, SIM, new HeldLaunches(SIM)).paths();
+    const probe = ways.find((p) => p.via === 'probe')?.sees ?? '';
+    // the restart, the pinning that is not asked while it is in, and what it does not see
+    expect(probe).toMatch(/restarted with the probe/);
+    expect(probe).toMatch(/pinning .* not asked/);
+    expect(probe).toMatch(/Not background sessions or Network\.framework/);
+    // what an agent reads before it starts one, where it read 1,890 characters with the proxy's
+    expect(
+      ways.map((p) => `${p.via}: ${p.sees ?? `no: ${String(p.refused)}`}`).join('\n').length,
+    ).toBeLessThan(850);
+  });
+
   it("sends what no protocol carries to appdyno's proxy beside it, in the proxy's folder, its CA as DER", async () => {
     const { simctl, launches } = simulator();
     const network = new SimulatorNetwork(simctl, SIM, new HeldLaunches(SIM));

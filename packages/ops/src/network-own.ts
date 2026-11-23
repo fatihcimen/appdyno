@@ -35,7 +35,7 @@ const hostPort = (address: string, port: unknown) =>
 
 /** What appdyno's proxy sees, as `paths` and a start say it. */
 export const SEES_OWN =
-  "With no proxy given, appdyno's own on this Mac: every app's HTTP whole; HTTPS whole where the app trusts the capture's CA, else by its host from its second connection, where the app's refusal said so (one that refuses silently fails each time); bodies, mock and throttle as the probe's. Not apps that name their own proxy or none, nor Flutter's dart:io; a pinned app's HTTPS by its host";
+  "With no proxy given, appdyno's own on this Mac: every app's HTTP; HTTPS whole where the app trusts the capture's CA, else by its host; bodies, mock and throttle. Not apps that set their own proxy or none, nor Flutter's dart:io";
 
 /**
  * appdyno's proxy for a capture, in this process, in a folder of its own: its handle, which names the folder, the port

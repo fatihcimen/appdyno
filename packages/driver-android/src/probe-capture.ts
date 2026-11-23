@@ -21,7 +21,7 @@ import {
 
 /** What the probe sees, and what not: `paths` says it, and the docs. */
 export const PROBE_SEES =
-  "the requests of a debuggable build, restarted with the probe, which holds its start 0.1 to 0.2 s on an emulator, 0.3 s on a phone: each client that asks the system's proxy (HttpURLConnection, OkHttp, their WebSockets and streams), through appdyno's proxy by the device's reverse port, no device setting changed; bodies, mock and throttle as a simulator's. HTTPS whole but for a host the app's network security config gives trust of its own; a pin in the app's code (OkHttp's CertificatePinner) fails its request, never sent, and the host is listed with why. The app speaks HTTP/1.1 to the proxy; servers see this Mac's address. Not a release build (via proxy). Not tried: clients that name their own proxy or none, and Flutter's dart:io (unseen); gRPC and Cronet (may fail without HTTP/2)";
+  "the requests of a debuggable build, restarted with the probe: each client that asks the system's proxy (HttpURLConnection, OkHttp, their WebSockets and streams), through appdyno's proxy, no device setting changed; bodies, mock and throttle. HTTPS whole but for a host the app's network security config trusts apart; a pinned request fails, unsent, and says why. Not a release build (via proxy), nor Flutter's dart:io";
 
 /** Why a device takes no probe, if it does not. */
 export const probeRefusal = (sdk: number) =>

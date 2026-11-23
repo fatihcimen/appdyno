@@ -27,7 +27,7 @@ const TOOL_LIMIT_S = LIMIT_S + 60;
 
 /** What the trace sees on an iPhone, as `paths` says it. */
 export const TRACE_SEES =
-  "the URLSession requests of one app signed for development (get-task-allow: built and run from Xcode, or signed with your development profile; not an App Store, TestFlight or Ad Hoc build), by Instruments' HTTP Traffic: start launches the app again under the recording; stop ends the recording and the app, which takes about a minute, and lists each request: method, URL, status, time and its phases; headers and text bodies with bodies, in the HAR save writes at stop. A request that failed is said to, not why. Read at stop only: no read or check before, no mock or throttle. Not a web view's requests, nor Network.framework's";
+  "the requests of an app signed for development (built and run from Xcode, not App Store, TestFlight or Ad Hoc), by Instruments' HTTP Traffic: start launches it again under the recording; stop ends both, in about a minute, and lists each request with its phases; headers and text bodies with bodies, in the HAR save writes. Read at stop only: no read, check, mock or throttle. Not web views or Network.framework";
 
 /** Why a trace is not read while it records. */
 const AT_STOP = 'a trace is read when its recording ends: stop ends it, and lists its requests';

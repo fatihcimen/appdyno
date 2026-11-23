@@ -506,7 +506,7 @@ describe.skipIf(!simulator)('network on a simulator', () => {
     expect(r.text).toMatch(/^proxy: .*Now: /m);
     // its web views go through appdyno's proxy beside it
     expect(r.text).toMatch(
-      /^probe: .*web views' requests too: .*Not background sessions or Network\.framework/m,
+      /^probe: .*web views' requests too, .*Not background sessions or Network\.framework/m,
     );
     expect(r.text).toMatch(/^packets: no:/m);
     expect(r.text).toMatch(/^bytes: no:/m);

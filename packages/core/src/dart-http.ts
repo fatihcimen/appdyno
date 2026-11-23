@@ -11,7 +11,7 @@ import { BODY_CAP, isText } from './network-folder-write.js';
 
 /** What the way sees, as `capture_network paths` says it. */
 export const DART_SEES =
-  "a Flutter debug or profile build's dart:io requests (its HttpClient's, which package:http's and Dio's go through) from its Dart VM service, with headers as the app sent and got them, and bodies with bodies: no proxy, no certificate, nothing restarted. Not a release build, nor what another isolate (compute, Isolate.run) sends, nor what went before the start";
+  "a Flutter debug or profile build's dart:io requests (package:http's and Dio's too) from its Dart VM service, with headers, and bodies with bodies; nothing restarted. Not a release build, another isolate's requests, or those before the start";
 
 /** A request as `ext.dart.io.getHttpProfile` lists it, times in µs since 1970 on the device's clock. */
 type Profiled = {
