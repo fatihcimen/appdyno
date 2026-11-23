@@ -12,6 +12,7 @@ import { captures } from '../../src/network-capture.js';
 import { requestsFrom } from '../../src/network-check.js';
 import { origin, viaProxy } from './proxy-net.js';
 import { keptCaHome } from '../../src/network-own.js';
+import { PAIR_HINT } from '../../src/network-pair.js';
 
 describe("capture_network by appdyno's proxy", () => {
   let dir: string;
@@ -225,7 +226,7 @@ describe("capture_network by appdyno's proxy", () => {
       (e: unknown) => e as ToolError,
     );
     expect(no?.message).toBe("an iPhone's proxy is in its Wi-Fi settings");
-    expect(no?.hint).toMatch(/--proxy-address/);
+    expect(no?.hint).toBe(PAIR_HINT);
     // paths says the same way, not the refusal alone
     expect((await callerOf(without)('capture_network', { action: 'paths' })).text).toBe(
       `proxy: no: an iPhone's proxy is in its Wi-Fi settings; ${String(no?.hint)}`,

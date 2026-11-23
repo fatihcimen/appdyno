@@ -260,7 +260,8 @@ describe("a window's Network pane", () => {
       measuring: () => false,
     });
   };
-  const said = (t: ReturnType<typeof on>) => t.of('network').at(-1);
+  // the capture as the pane is told it, an iPhone's card apart
+  const said = (t: ReturnType<typeof on>) => t.of('network').findLast((m) => !('phone' in m));
   const answered = (t: ReturnType<typeof on>) =>
     t
       .of('answer')

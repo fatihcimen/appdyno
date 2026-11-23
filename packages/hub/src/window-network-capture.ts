@@ -1,6 +1,14 @@
 import type { Device, NetworkEntry, NetworkPath, NetworkVia, ViewerTold } from '@appdyno/core';
 import { DeviceError } from '@appdyno/protocol';
-import { byOwnProxy, captures, takesRules, wayOf, wentWrong, type Capture } from '@appdyno/ops';
+import {
+  byOwnProxy,
+  captures,
+  pairedNow,
+  takesRules,
+  wayOf,
+  wentWrong,
+  type Capture,
+} from '@appdyno/ops';
 import { madeBy, type heldBy, type Named } from './window-network-rules.js';
 import { frontApp } from './controls.js';
 import type { windowSends } from './window-sends.js';
@@ -17,7 +25,7 @@ const holding = (c: Capture | undefined) =>
 /** The ways that list requests; the others count bytes. */
 const REQUESTS: readonly NetworkVia[] = ['probe', 'proxy', 'trace', 'dart'];
 export const IPHONE_NEEDS =
-  "An iPhone's requests show here by a trace, for an app signed for development, or through appdyno's own proxy where the server was started with --proxy-address and --proxy-client, the iPhone's address, set in the iPhone's Wi-Fi settings. This window changes no setting on a phone.";
+  "An iPhone's requests show here by a trace, for an app signed for development, or through appdyno's own proxy once iPhone over Wi-Fi below pairs it. This window changes no setting on a phone.";
 export const ANDROID_NEEDS =
   'Requests show only through an HTTP proxy you run, set on this device. This window changes no proxy: without one it counts what the app sends and receives.';
 export const PROBE_WHILE =
@@ -73,9 +81,11 @@ async function waysOf(device: Device) {
       e instanceof DeviceError && e.code === 'UNSUPPORTED' ? undefined : 'none',
     );
   const proxy = held ?? 'none';
-  // the device's own first, those that list requests before those that count: a proxy the Mac or the device goes
-  // through is a person's, and is offered last
+  // an iPhone its card paired goes through appdyno's own, first; else the device's own, those that list requests
+  // before those that count: a proxy the Mac or the device goes through is a person's, and is offered last
+  const paired = held === undefined && pairedNow(device.serial) !== undefined;
   const usable = [
+    ...(paired ? (['proxy'] as const) : []),
     ...own
       .filter((p) => !p.refused)
       .map((p) => p.via)
@@ -85,7 +95,9 @@ async function waysOf(device: Device) {
   // an iPhone is told both its ways, as is a device with no way of its own; an Android that only counts, what it lacks
   const needs =
     held === undefined
-      ? IPHONE_NEEDS
+      ? paired
+        ? undefined
+        : IPHONE_NEEDS
       : // a Flutter app's own profile lists only a Flutter build's: what an app of another kind needs is still said
         usable.some((v) => REQUESTS.includes(v) && v !== 'dart')
         ? undefined
@@ -255,7 +267,7 @@ export function paneCapture(
       action: 'start',
       via,
       ...(app && { app }),
-      ...(bodies && (via === 'probe' || via === 'dart') && { bodies }),
+      ...(bodies && (via === 'probe' || via === 'dart' || via === 'proxy') && { bodies }),
     });
     // what the op says it sees is the pane's to say, in its own words
     answer(said.ok ? { ok: true, text: 'Capture started' } : said);

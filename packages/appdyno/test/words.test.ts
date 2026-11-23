@@ -296,6 +296,7 @@ describe('the table of words', () => {
       ...quoted('hub/src/window-network-repeat.ts', sentence),
       ...quoted('hub/src/window-network-har.ts', sentence),
       ...quoted('hub/src/window-certificate.ts', sentence),
+      ...quoted('ops/src/network-pair.ts', sentence),
       ...quoted('driver-apple/src/network.ts', /note: '([^']+)'/g),
       ...quoted('driver-apple/src/logs.ts', /PHONE_LOGS_NOTE =\s*"([^"]+)"/g),
       // what an iPhone's log is said to hold, its values as an answer fills them, begun as the pane begins a sentence

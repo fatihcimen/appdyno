@@ -4,6 +4,22 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
+/// The iPhone over Wi-Fi card: a switch, where appdyno's proxy takes the phone on this Mac's network, the QR that pairs
+/// it with the steps a person takes on it, and whom it paired. What it asks goes to the pane's parent.
+@interface MVPhoneCard : NSObject
+- (instancetype)initWithPane:(NSView<MVAsks> *)pane;
+- (void)show:(NSDictionary *)phone;
+@property(nonatomic, readonly) NSView *view;
+/// While a capture runs the steps give their room to its list.
+@property(nonatomic) BOOL compact;
+/// The QR shown, how many were begun, one for each code, and how long the last took to make, in ms, off the main thread.
+@property(nonatomic, readonly, nullable) NSImage *qr;
+@property(nonatomic, readonly) NSUInteger made;
+@property(nonatomic, readonly) double qrMs;
+/// What it says as a person reads it, what is hidden left out.
+@property(nonatomic, readonly) NSString *said;
+@end
+
 @interface MVNetworkPane () <NSMenuItemValidation, NSMenuDelegate, NSSplitViewDelegate> {
   MVNetworkDetailView *_detailView;
   NSSplitView *_split;
@@ -64,6 +80,8 @@ NS_ASSUME_NONNULL_BEGIN
   NSTimer *_seeking;
   /// The HAR file the list holds in place of the capture's requests, by its name; nil while it holds the capture's.
   NSString *_har;
+  /// An iPhone's card for appdyno's proxy over Wi-Fi, made as the parent first tells of one.
+  MVPhoneCard *_phone;
 }
 /// The request chosen's card, made as the first is chosen.
 - (MVNetworkDetailView *)detailView;
@@ -138,6 +156,11 @@ BOOL MVNetworkLists(NSString *_Nullable via);
 - (void)closeHar;
 - (void)showHar:(nullable NSString *)har;
 - (void)showHarList:(NSDictionary *)m;
+@end
+
+/// The iPhone over Wi-Fi card, under the one that starts a capture.
+@interface MVNetworkPane (Phone)
+- (void)showPhone:(NSDictionary *)phone;
 @end
 
 /// What the pane says and offers, from what it was last told; and the time gone, kept only while it is looked at.

@@ -79,7 +79,8 @@ static NSString *const kBodiesKept = @"networkBodies";
   if (chosen < 0 || chosen >= (NSInteger)_ways.count) return;
   _go.enabled = NO;
   [self foot:@{@"sending": MVWord(@"Starting the capture")}];
-  if (([_ways[chosen] isEqual:@"probe"] || [_ways[chosen] isEqual:@"dart"]) && _bodies.state == NSControlStateValueOn) MVPaneSend(self, @{@"op": @"control", @"name": @"networkStart", @"via": _ways[chosen], @"bodies": @YES});
+  // the box stands where the way chosen keeps them: the probe, a Flutter app's own profile, and appdyno's proxy
+  if (!_bodies.hidden && _bodies.state == NSControlStateValueOn) MVPaneSend(self, @{@"op": @"control", @"name": @"networkStart", @"via": _ways[chosen], @"bodies": @YES});
   else MVPaneSend(self, @{@"op": @"control", @"name": @"networkStart", @"via": _ways[chosen]});
 }
 

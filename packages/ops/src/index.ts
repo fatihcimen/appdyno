@@ -92,6 +92,7 @@ export {
   wayOf,
   type Capture,
 } from './network-capture.js';
+export { pairedNow, phonePairing, type PhoneCard } from './network-pair.js';
 export { ruleId, ruleLine, ruleStep, ruleSwitched, unreadRules } from './network-rules.js';
 export { detailLines, wentWrong } from './network-answer.js';
 export { ruleFromRequest } from './network-from.js';

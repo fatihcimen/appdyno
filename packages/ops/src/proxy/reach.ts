@@ -8,13 +8,19 @@ OWN.addSubnet('0.0.0.0', 8, 'ipv4');
 OWN.addAddress('::1', 'ipv6');
 OWN.addAddress('::', 'ipv6');
 
+/** A socket's address as it names a device: an IPv4 one as IPv4, where IPv6 writes it mapped; nothing that is no address. */
+export const plainAddress = (at: string | undefined) => {
+  const plain = (at ?? '').replace(/^::ffff:(?=[\d.]+$)/i, '');
+  return isIP(plain) ? plain : undefined;
+};
+
 /** Whether a connection comes from `client`, an IPv4 address also as IPv6 writes it mapped. */
 export function onlyFrom(client: string) {
   const one = new BlockList();
   one.addAddress(client, isIP(client) === 6 ? 'ipv6' : 'ipv4');
   return (s: { remoteAddress?: string | undefined }) => {
-    const at = (s.remoteAddress ?? '').replace(/^::ffff:(?=[\d.]+$)/i, '');
-    return isIP(at) !== 0 && one.check(at, isIP(at) === 6 ? 'ipv6' : 'ipv4');
+    const at = plainAddress(s.remoteAddress);
+    return !!at && one.check(at, isIP(at) === 6 ? 'ipv6' : 'ipv4');
   };
 }
 

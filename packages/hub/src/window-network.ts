@@ -13,6 +13,7 @@ import { heldBy, RULE_MOVED, ruleControls, type Named } from './window-network-r
 import { heldControls } from './window-network-hold.js';
 import { repeatControls } from './window-network-repeat.js';
 import { networkTools } from './window-network-tools.js';
+import { phoneCard } from './window-network-phone.js';
 import type { WindowSession } from './controls.js';
 import type { windowSends } from './window-sends.js';
 
@@ -71,6 +72,8 @@ export function windowNetwork(
     measuring: () => o.measuring(),
     ...(o.named && { named: o.named }),
   });
+  // a paired iPhone has appdyno's own proxy among its ways: the pane is told them again
+  const phone = phoneCard(device, tell, () => capture.look());
   const stamp = () => new Date().toISOString().slice(0, 19).replace(/[T:]/g, '-');
 
   /** Whether the capture holds the rule of that id now. */
@@ -108,6 +111,7 @@ export function windowNetwork(
         answer({ ok: true, text: 'Capture stopped' });
     },
     networkRead: capture.read,
+    networkPhone: (m: ViewerControl<'networkPhone'>) => phone.control(m),
     networkFind: ({ words, failed }: ViewerControl<'networkFind'>) => capture.find(words, failed),
     networkDetail: (m: ViewerControl<'networkDetail'>) =>
       har.isOpen() ? har.detail(m.id, m.real) : tools.detail(m.id, m.real),
@@ -153,6 +157,7 @@ export function windowNetwork(
       }
       if (m.op !== 'paneWatch' || m.pane !== 'network') return false;
       wanted = m.on;
+      if (wanted) void phone.show();
       if (wanted && !har.isOpen())
         void capture
           .look()
@@ -161,11 +166,12 @@ export function windowNetwork(
       return true;
     },
 
-    /** The window closed: a capture it started ends with it, as a movie does. */
+    /** The window closed: a capture it started ends with it, as a movie does, and its card listens no more. */
     async end() {
       wanted = false;
       capture.quiet();
       har.close();
+      await phone.end();
       if (capture.ours() && captures.read(serial))
         await op({ action: 'stop' }).catch(() => undefined);
     },

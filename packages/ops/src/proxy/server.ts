@@ -21,6 +21,7 @@ import { HOLD_MS } from './wire.js';
 import { Link } from './link.js';
 import { EMULATOR_HOST, guardedLookup, isLoopback, onlyFrom, serverName } from './reach.js';
 import { RuleBook } from './rules.js';
+import { caProfile, macName, PROFILE_TYPE } from './profile.js';
 import { keptCa, sessionCa, type SessionCa } from './tls.js';
 import { tunnel } from './tunnel.js';
 import { upgrade } from './upgrade.js';
@@ -49,6 +50,11 @@ export type ProxyOptions = {
   caHome?: string | undefined;
   /** Where its requests' numbers start: past a probe's, which writes in the same log. */
   numbersFrom?: number | undefined;
+  /**
+   * Where the Mac app's gate takes a paired iPhone in on this Mac's network, and passes it on here: the CA asked for
+   * there is given here as the phone installs it, and the proxy sends nothing to it.
+   */
+  gate?: { address: string; port: number } | undefined;
 };
 
 /** Where the proxy gives its CA's certificate, to a person's browser on a device: Safari on an iPhone installs it as a profile. */
@@ -117,17 +123,20 @@ export class ProxyState {
    * Why a request may not go where it asks, if it may not; where it may, its address as the proxy dials it. A phone's own
    * loopback is no address of this Mac's, and the proxy does not hand the Mac's to it, unless a rule sent it there. An
    * emulator reaches this Mac's loopback by itself, at `10.0.2.2`: a request from it for that, or for its own loopback,
-   * which Android sends through the proxy too, goes there. The proxy does not send to itself. `target` is changed to the
-   * address it dials.
+   * which Android sends through the proxy too, goes there. The proxy does not send to itself, nor to the gate that
+   * passes a paired iPhone on to it. `target` is changed to the address it dials.
    */
   refusal(target: URL, byRule: boolean, from: Socket) {
     const fromDevice = isLoopback((this.raw.get(from) ?? from).localAddress ?? '');
+    const port = Number(target.port || (target.protocol === 'https:' ? 443 : 80));
+    const host = target.hostname.replace(/^\[(.*)\]$/, '$1');
+    if (host === this.o.gate?.address && port === this.o.gate.port)
+      return 'this is the proxy itself';
     const mac =
       !!this.o.emulator &&
       fromDevice &&
       (target.hostname === EMULATOR_HOST || isLoopback(target.hostname));
     if (!mac && !isLoopback(target.hostname)) return undefined;
-    const port = Number(target.port || (target.protocol === 'https:' ? 443 : 80));
     if (port === this.port) return 'this is the proxy itself';
     if (!mac && !byRule)
       return `${target.hostname} is the device's own address, which this proxy on the Mac does not reach`;
@@ -217,15 +226,19 @@ async function listeningAt(server: Server, port: number | undefined, host: strin
   return listening(server, only ? (port ?? 0) : 0, host);
 }
 
-/** Whether a request asks the proxy itself for its CA: by its path alone, or through it with the proxy's own address. */
-function asksCa(req: IncomingMessage, url: URL | undefined, port: number, address?: string) {
+/**
+ * Whether a request asks the proxy itself for its CA: by its path alone, or through it with the proxy's own address, or
+ * the gate's that passes a paired iPhone on to it. What follows the path, as the QR's code, is not looked at.
+ */
+function asksCa(req: IncomingMessage, url: URL | undefined, port: number, o: ProxyOptions) {
   if (req.method !== 'GET') return false;
-  if (!url) return req.url === CA_PATH;
+  if (!url) return (req.url ?? '').split('?')[0] === CA_PATH;
   const host = url.hostname.replace(/^\[(.*)\]$/, '$1');
+  const at = Number(url.port || 80);
   return (
     url.pathname === CA_PATH &&
-    Number(url.port || 80) === port &&
-    (isLoopback(host) || host === address)
+    ((at === port && (isLoopback(host) || host === o.address)) ||
+      (host === o.gate?.address && at === o.gate.port))
   );
 }
 
@@ -240,19 +253,26 @@ export async function startProxy(o: ProxyOptions): Promise<RunningProxy> {
   const ca = o.caHome ? await keptCa(o.caHome) : await sessionCa(o.dir);
   const http = createServer({ keepAlive: true });
   const p = new ProxyState(folder, ca, http, o);
+  // a paired iPhone installs it as a profile named for this Mac
+  const profile = o.gate && caProfile(readFileSync(ca.certFile, 'utf8'), await macName());
   http.on('connection', (s: Socket) => p.track(s));
   http.on('clientError', (_, s: Socket) => s.destroy());
   // what goes wrong with one request or connection ends it alone: the server the proxy runs in goes on
   http.on('request', (req, res) => {
     p.asked.add(req.socket);
     const url = urlOf(p, req);
-    if (asksCa(req, url, p.port, o.address))
+    if (asksCa(req, url, p.port, o))
       res
-        .writeHead(200, {
-          'Content-Type': 'application/x-x509-ca-cert',
-          'Content-Disposition': 'attachment; filename="appdyno-ca.crt"',
-        })
-        .end(readFileSync(ca.certFile));
+        .writeHead(
+          200,
+          profile
+            ? { 'Content-Type': PROFILE_TYPE, 'Cache-Control': 'no-store' }
+            : {
+                'Content-Type': 'application/x-x509-ca-cert',
+                'Content-Disposition': 'attachment; filename="appdyno-ca.crt"',
+              },
+        )
+        .end(profile || readFileSync(ca.certFile));
     else if (url) exchange(p, req, res, url).catch(() => req.socket.destroy());
     else
       res

@@ -127,6 +127,8 @@ void MVCheckNetworkShared(MVWindow *window, MVNetworkPane *pane, NSMutableArray<
 void MVCheckNetworkMessages(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent);
 /// A request a rule holds: its row, its editor, and what Let Go and Fail send.
 void MVCheckNetworkHeld(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent);
+/// The iPhone over Wi-Fi card: its switch, where it listens, the QR made off the main thread once a code, whom it paired.
+void MVCheckNetworkPhone(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent);
 /// What the card shows beside its text: how the time was spent, a JSON body as a tree, a picture; and a HAR opened.
 void MVCheckNetworkViews(MVWindow *window, MVNetworkPane *pane, NSDictionary *parts);
 void MVCheckNetworkHar(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent);

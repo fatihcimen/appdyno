@@ -2,6 +2,7 @@ import { reportProgress } from '@appdyno/core';
 import { DeviceError } from '@appdyno/protocol';
 import { byNow, captures, type Capture } from './network-capture.js';
 import { ownProxy, startOwnProxy } from './network-own.js';
+import { PAIR_HINT, pairedNow } from './network-pair.js';
 import type { Policy } from './policy.js';
 import type { Session } from './session.js';
 import { setCondition } from './settings.js';
@@ -25,19 +26,16 @@ export async function ownProxyRefusal(s: Session, policy: Policy, was: string | 
   const cannot = await s.device.settings.cannotSet?.('proxy');
   if (cannot)
     return new ToolError(`${cannot}; the probe sees a simulator's app: via probe`, 'UNSUPPORTED');
-  if (was instanceof Error && !policy.proxyAddress)
-    return new ToolError(
-      was.message,
-      'UNSUPPORTED',
-      "a person points its Wi-Fi at appdyno's proxy where the server was started with --proxy-address and --proxy-client, the device's address",
-    );
+  if (was instanceof Error && !policy.proxyAddress && !pairedNow(s.device.serial))
+    return new ToolError(was.message, 'UNSUPPORTED', PAIR_HINT);
   return undefined;
 }
 
 /**
  * A capture by appdyno's own proxy on this Mac, the device pointed at it where its proxy can be set: through
  * the device's own reverse port, written down and put back as `set_device proxy` is. A device a person points there finds it on the
- * address `--proxy-address` gives. It runs in this process, as a command line's ends with its command.
+ * address `--proxy-address` gives, or an iPhone the Mac app paired through the gate the app listens with. It runs in
+ * this process, as a command line's ends with its command.
  */
 export async function startOwnProxyCapture(
   s: Session,
@@ -48,10 +46,13 @@ export async function startOwnProxyCapture(
   const refused = await ownProxyRefusal(s, policy, was);
   if (refused) throw refused;
   reportProgress("starting appdyno's proxy");
+  // the Mac app's gate listens for a paired iPhone: this proxy, on the loopback alone, is where it passes it on
+  const paired = was instanceof Error ? pairedNow(s.device.serial) : undefined;
   const handle = await startOwnProxy({
     bodies,
-    address: policy.proxyAddress,
-    client: policy.proxyClient,
+    ...(paired
+      ? { gate: { address: paired.address, port: paired.port } }
+      : { address: policy.proxyAddress, client: policy.proxyClient }),
     // a simulator is refused above: a virtual device here is an emulator
     emulator: s.device.virtual,
     // a device a person points here keeps its port and its CA, set and trusted once
@@ -74,5 +75,5 @@ export async function startOwnProxyCapture(
     by: byNow(),
   };
   captures.write(s.device.serial, capture);
-  return capture;
+  return { capture, paired };
 }

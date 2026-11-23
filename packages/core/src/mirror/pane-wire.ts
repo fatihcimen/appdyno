@@ -63,7 +63,12 @@ export type PaneControl =
       body?: string;
     }
   /** A HAR file a person picked, opened in the Network pane to read; with no file, the one open closed. */
-  | { name: 'networkHar'; file?: string };
+  | { name: 'networkHar'; file?: string }
+  /**
+   * The Network pane's iPhone over Wi-Fi card: turned on, on the address of this Mac's a person chose where it has more
+   * than one, or off; a new QR; the paired phone let go.
+   */
+  | { name: 'networkPhone'; act: 'on' | 'off' | 'fresh' | 'unpair'; address?: string };
 
 /** What the Network pane is told beside a capture's requests. */
 export type NetworkToldMore = {
@@ -78,4 +83,6 @@ export type NetworkToldMore = {
   repeat?: unknown;
   /** The HAR file the list holds, by its name, in place of a capture's requests. */
   har?: string;
+  /** An iPhone's card for appdyno's proxy over Wi-Fi: off, or where it listens, the QR's address, and whom it paired. */
+  phone?: unknown;
 };

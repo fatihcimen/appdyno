@@ -30,7 +30,7 @@ let personPort: number | undefined;
 export const keptCaHome = (serial: string) => join(stateDir(), 'network-ca', safeName(serial));
 
 /** An address and a port as a URL has them: an IPv6 address in brackets. */
-const hostPort = (address: string, port: unknown) =>
+export const hostPort = (address: string, port: unknown) =>
   `${isIP(address) === 6 ? `[${address}]` : address}:${String(port)}`;
 
 /** What appdyno's proxy sees, as `paths` and a start say it. */
@@ -51,6 +51,8 @@ export async function startOwnProxy(o: {
   kept?: string | undefined;
   /** Where its requests' numbers start: past a simulator's probe's, beside which it writes in one log. */
   numbersFrom?: number | undefined;
+  /** Where the Mac app's gate takes a paired iPhone in, and passes it on here. */
+  gate?: { address: string; port: number } | undefined;
 }): Promise<NetworkHandle> {
   const { dir, log } = captureFolder();
   writeControl(dir, { bodies: o.bodies, rules: [] });
@@ -61,6 +63,7 @@ export async function startOwnProxy(o: {
       client: o.client,
       emulator: o.emulator,
       numbersFrom: o.numbersFrom,
+      gate: o.gate,
       ...(o.kept && { port: personPort, caHome: keptCaHome(o.kept) }),
     });
     running.set(dir, p);
@@ -94,15 +97,19 @@ export function ownProxyStarted(
   byPerson: boolean,
   address: string | undefined,
   running?: string,
+  paired?: { client: string; address: string; port: number },
 ) {
   const h = c.handle ?? {};
   const port = String(h.port);
   const there = address && hostPort(address, port);
-  const where = byPerson
-    ? `appdyno's proxy listens on ${String(there)}: set this device's Wi-Fi proxy to it, which appdyno cannot; the port stays for this server's life`
-    : `traffic goes through appdyno's proxy at 127.0.0.1:${port}, none before, put back at stop${there ? `; it listens on ${there} too` : ''}`;
-  const trusted =
-    typeof h.caUrl === 'string'
+  const where = paired
+    ? `appdyno's proxy takes the iPhone at ${paired.client} on ${hostPort(paired.address, paired.port)}, as the Mac app paired it, where its Wi-Fi proxy is set`
+    : byPerson
+      ? `appdyno's proxy listens on ${String(there)}: set this device's Wi-Fi proxy to it, which appdyno cannot; the port stays for this server's life`
+      : `traffic goes through appdyno's proxy at 127.0.0.1:${port}, none before, put back at stop${there ? `; it listens on ${there} too` : ''}`;
+  const trusted = paired
+    ? `the CA appdyno keeps for it, ${String(h.caName)}, which its QR installs`
+    : typeof h.caUrl === 'string'
       ? `the CA appdyno keeps for this device, ${String(h.caName)}, which a person installs once from ${h.caUrl} (set_device certificate appdyno says how)`
       : `the capture's CA, ${String(h.caName)} (${String(h.ca)}), which set_device certificate appdyno puts on the device, or says how`;
   // a client keeps a connection open to a host for its next requests, which go on to the host, not through the proxy

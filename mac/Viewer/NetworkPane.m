@@ -220,6 +220,7 @@ static NSString *const kBodiesKept = @"networkBodies";
     [self showDetail:_list.selected.key];
     return;
   }
+  if (m[@"phone"]) return [self showPhone:m[@"phone"]];
   if ([m[@"messages"] isKindOfClass:NSDictionary.class]) return [_detailView showMessages:m[@"messages"]];
   if ([m[@"held"] isKindOfClass:NSDictionary.class]) return [_detailView showHeld:m[@"held"]];
   if ([m[@"repeat"] isKindOfClass:NSDictionary.class]) return [_detailView showRepeat:m[@"repeat"]];
@@ -338,7 +339,7 @@ static void stand(NSView *view, NSStackView *stack, NSUInteger at, BOOL wide) {
   // a pop-up or a box stands in the pane once it first shows: hidden, its first layout, SwiftUI's, held the pane's first show
   _way.hidden = _capturing || _har || _ways.count < 2;
   if (!_way.hidden) stand(_way, starts ? _cardRows : _captureRow, starts ? 2 : NSUIntegerMax, starts);
-  _bodies.hidden = _capturing || !([via isEqual:@"probe"] || [via isEqual:@"dart"]);
+  _bodies.hidden = _capturing || !([via isEqual:@"probe"] || [via isEqual:@"dart"] || ([via isEqual:@"proxy"] && !_proxy));
   if (!_bodies.hidden) stand(_bodies, _cardRows, [_cardRows.arrangedSubviews indexOfObject:_go], YES);
   _captureRow.hidden = starts;
   _again.hidden = !_capturing || probe || _har;
@@ -353,6 +354,7 @@ static void stand(NSView *view, NSStackView *stack, NSUInteger at, BOOL wide) {
   (_onRules ? self.rules : _rules).hidden = !_onRules;
   _split.hidden = _onRules || !_list.rows.count;
   _card.hidden = _onRules || any;
+  _phone.compact = _capturing != nil;
   if (!_card.hidden) [self sayCard:via];
   // the list is the latest of more; and what a capture that ended can no longer do, with why
   NSMutableArray<NSString *> *notes = [NSMutableArray array];

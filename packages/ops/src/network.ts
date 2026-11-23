@@ -37,8 +37,9 @@ import { diffLines, shapeLines, valueLine } from './network-body.js';
 import { awaitRequest } from './network-check.js';
 import { notRead } from './network-watch.js';
 import { harEntries } from './network-har.js';
-import { ownProxyStarted, SEES_OWN } from './network-own.js';
+import { hostPort, ownProxyStarted, SEES_OWN } from './network-own.js';
 import { ownProxyRefusal, proxyNow, startOwnProxyCapture } from './network-own-start.js';
+import { pairedNow } from './network-pair.js';
 import { NetworkIn, NetworkOut } from './network-schemas.js';
 import { release } from './network-hold.js';
 import { sendAgain } from './network-send.js';
@@ -106,13 +107,16 @@ async function pathsOf(ctx: ServerContext, s: Session): Promise<NetworkPath[]> {
   // appdyno's own is said only where a start would run it
   const refusal = await ownProxyRefusal(s, ctx.policy, was);
   const ours = !refusal;
+  const paired = was instanceof Error ? pairedNow(s.device.serial) : undefined;
   const proxy: NetworkPath =
     typeof was === 'string'
       ? { via: 'proxy', sees: `${SEES_PROXY}. Now: ${was}.${ours ? ` ${SEES_OWN}` : ''}` }
       : ours
         ? {
             via: 'proxy',
-            sees: `${SEES_OWN}, on ${String(ctx.policy.proxyAddress)}, where a person points this device's Wi-Fi`,
+            sees: paired
+              ? `${SEES_OWN}, from the iPhone at ${paired.client}, paired in the Mac app on ${hostPort(paired.address, paired.port)}`
+              : `${SEES_OWN}, on ${String(ctx.policy.proxyAddress)}, where a person points this device's Wi-Fi`,
           }
         : // a device a person points by hand: the server's flags that let appdyno's own run for it, as a start says
           {
@@ -315,13 +319,24 @@ export function networkOps(ctx: ServerContext) {
           if (via === 'proxy') {
             const was = await proxyNow(s);
             if (proxy === undefined && (was === 'none' || was instanceof Error)) {
-              const c = await startOwnProxyCapture(s, ctx.policy, bodies === true, was);
+              const { capture, paired } = await startOwnProxyCapture(
+                s,
+                ctx.policy,
+                bodies === true,
+                was,
+              );
               const running =
                 target && (await s.device.appRunning(target).catch(() => false))
                   ? target
                   : undefined;
               return told(
-                ownProxyStarted(c, was instanceof Error, ctx.policy.proxyAddress, running),
+                ownProxyStarted(
+                  capture,
+                  was instanceof Error,
+                  ctx.policy.proxyAddress,
+                  running,
+                  paired,
+                ),
               );
             }
             if (was instanceof Error) throw was;

@@ -34,6 +34,9 @@ static NSString *const kWays[][4] = {
 
 enum { kWayCount = sizeof kWays / sizeof kWays[0] };
 
+/// appdyno's own proxy, offered for an iPhone its card paired: the proxy a person set on the phone, which this tool runs.
+static NSString *const kOwnProxy = @"Lists each request of the apps on this iPhone that go through appdyno's proxy on this Mac: method, address, status, time and size. HTTPS is read whole once the iPhone trusts the CA its QR installed, else by its host.";
+
 static NSString *const kAndroidProbe = @"Restarts a debug build of the app with a probe in it, then lists each request it makes through the system's proxy, as HttpURLConnection and OkHttp do: method, address, status, time and size. A request to a host the app pins a certificate for fails while it is in.";
 
 /// What a capture by this way is doing, from a time: what a screen reader is told of the line that shows the time gone.
@@ -161,6 +164,10 @@ NSString *MVNetworkWayTitle(NSString *via) {
   NSString *title = chosen >= 0 ? MVWord(kWays[chosen][2]) : MVWord(@"No requests to show on this device"), *words = chosen >= 0 ? MVWord(kWays[chosen][3]) : @"";
   // Android's probe goes in another way, and a pin of the app's own is asked there
   if (_android && [via isEqual:@"probe"]) words = MVWord(kAndroidProbe);
+  if ([via isEqual:@"proxy"] && !_proxy) {
+    title = MVWord(@"See what goes through appdyno's proxy");
+    words = MVWord(kOwnProxy);
+  }
   BOOL counts = _capturing && !MVNetworkLists(_capturing);
   if (_capturing && !counts) {
     title = MVWord(@"Listening");
