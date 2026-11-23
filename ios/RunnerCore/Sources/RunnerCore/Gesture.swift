@@ -55,6 +55,43 @@ public struct GesturePoint {
     public let x: Double, y: Double, t: Double
 }
 
+/// One finger's straight path as XCUI's drag takes it (`oneFingerDrag`).
+public struct FingerDrag {
+    public let from: GesturePoint, to: GesturePoint
+    /// Seconds pressed at the start, a tap's at least; points a second on the way; seconds held at the end.
+    public let press: Double, velocity: Double, hold: Double
+}
+
+/**
+ * One finger's path as XCUI's drag, which takes the way the screen stands from the app, where no turn is known for
+ * the synthesizer (`touchTurn` nil: an iPad lying flat, a wide app on a phone lying flat): pressed at its first point
+ * for as long as it rests there, then on a straight line to its last at its mean speed, held there for as long as it
+ * rests. Nil for several fingers, which XCUI has no gesture of, for a finger that stays where it went down, and for
+ * one that leaves the line or goes back along it, which a drag would cut. Nil too where the app (`app`, its width and
+ * height) stands wide or is not known: on an iPad simulator lying flat in landscape a seek's strokes so dragged ran
+ * past their row in 7 of 15 seeks, and in portrait in none of 6.
+ */
+public func oneFingerDrag(_ fingers: [[GesturePoint]], app: (w: Double, h: Double)?) -> FingerDrag? {
+    guard let app, app.h > app.w, fingers.count == 1, let path = fingers.first, let from = path.first,
+          let to = path.last else { return nil }
+    let (runX, runY) = (to.x - from.x, to.y - from.y)
+    let distance = hypot(runX, runY)
+    guard distance > 0 else { return nil }
+    // how far along the line each point is, and how far off it: a point off by more than one is no straight drag
+    var along = 0.0
+    for sample in path {
+        let (offX, offY) = (sample.x - from.x, sample.y - from.y)
+        let at = (offX * runX + offY * runY) / distance
+        guard abs(offX * runY - offY * runX) / distance <= 1, at >= along - 1, at <= distance + 1 else { return nil }
+        along = max(along, at)
+    }
+    // the last point still where it went down, and the first where it ends: before and after are rests
+    let left = path.last { $0.x == from.x && $0.y == from.y } ?? from
+    let arrived = path.first { $0.x == to.x && $0.y == to.y } ?? to
+    return FingerDrag(from: from, to: to, press: max(0.05, (left.t - from.t) / 1000),
+                      velocity: distance / max(0.02, (arrived.t - left.t) / 1000), hold: (to.t - arrived.t) / 1000)
+}
+
 /**
  * A gesture's fingers on one timeline, as the protocol has them: down together at their first sample and
  * up together after the last sample of any. Offsets only rise: two samples at one time go a millisecond

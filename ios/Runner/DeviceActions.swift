@@ -82,8 +82,17 @@ extension Device {
         let plan = try gestureTimeline(pointers)
         guard EventShim.gestureAvailable else { throw Self.noSynthesizer(pointers, path) }
         // XCUI has no gesture of many fingers to fall back on: a wide app on a phone lying flat stands either way, and
-        // any app on an iPad lying flat
+        // any app on an iPad lying flat. One finger on a straight line over a tall app, as a scroll's stroke on an iPad
+        // on a desk, goes as XCUI's drag, which knows the way
         guard let turn = touchOrientation() else {
+            if let d = oneFingerDrag(pointers, app: appFrame.map { (w: Double($0.width), h: Double($0.height)) }) {
+                let waited = animationsOver(d.from.x, d.from.y)
+                try job.stillWaited(before: "the gesture")
+                point(d.from.x, d.from.y).press(forDuration: d.press, thenDragTo: point(d.to.x, d.to.y),
+                                                withVelocity: XCUIGestureVelocity(d.velocity),
+                                                thenHoldForDuration: d.hold)
+                return waited
+            }
             throw AgentError(
                 "UNSUPPORTED",
                 "this device lies flat, so which way its screen stands is not known: stand it up"

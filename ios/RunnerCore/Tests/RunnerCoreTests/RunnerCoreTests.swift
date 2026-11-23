@@ -250,6 +250,36 @@ final class GestureTimelineTests: XCTestCase {
         XCTAssertEqual(t[2], 0.101, accuracy: 0.0001)
     }
 
+    func testOneFingerWithNoTurnKnownGoesAsADragFromItsFirstPointToItsLastHeldThereForItsRest() throws {
+        let tall = (w: 820.0, h: 1_180.0)
+        let flat = { (fingers: [[GesturePoint]]) in oneFingerDrag(fingers, app: tall) }
+        // a scroll's stroke, as the host sends it: slowing to a stop over 400 ms, then resting 150 ms
+        let stroke = [sample(400, 700, 1_000), sample(400, 500, 1_100), sample(400, 320, 1_300),
+                      sample(400, 300, 1_400), sample(400, 300, 1_550)]
+        let drag = try XCTUnwrap(flat([stroke]))
+        XCTAssertEqual([drag.from.x, drag.from.y, drag.to.x, drag.to.y], [400, 700, 400, 300])
+        XCTAssertEqual(drag.velocity, 1_000, accuracy: 0.001)
+        XCTAssertEqual([drag.press, drag.hold], [0.05, 0.15])
+        // a finger that never stops lifts as it arrives
+        XCTAssertEqual(try XCTUnwrap(flat([[sample(0, 0, 0), sample(0, 100, 100)]])).hold, 0)
+        // a drag that lifts a row rests where it went down first: that rest is the press, not part of the move
+        let lift = try XCTUnwrap(flat([[sample(50, 400, 0), sample(50, 400, 500), sample(50, 100, 800),
+                                        sample(50, 100, 880)]]))
+        XCTAssertEqual([lift.press, lift.hold], [0.5, 0.08])
+        XCTAssertEqual(lift.velocity, 1_000, accuracy: 0.001)
+        // XCUI has no gesture of several fingers; a finger that stays where it went down, turns a corner or goes
+        // back is no straight drag
+        XCTAssertNil(flat([stroke, stroke]))
+        XCTAssertNil(flat([[sample(5, 5, 0), sample(5, 5, 300)]]))
+        XCTAssertNil(flat([[sample(0, 0, 0), sample(100, 0, 100), sample(100, 100, 200)]]))
+        XCTAssertNil(flat([[sample(0, 0, 0), sample(0, 300, 100), sample(0, 100, 200)]]))
+        XCTAssertNil(flat([]))
+        // over an app standing wide, or one not read yet, it stays refused: lying flat in landscape a seek ran past
+        // its row
+        XCTAssertNil(oneFingerDrag([stroke], app: (w: 1_180, h: 820)))
+        XCTAssertNil(oneFingerDrag([stroke], app: nil))
+    }
+
     func testBadGesturesAreRefused() {
         XCTAssertThrowsError(try gestureTimeline([]))
         XCTAssertThrowsError(try gestureTimeline([[sample(0, 0, 0)], []]))
