@@ -7,8 +7,10 @@ import {
   readState,
   startViewer,
   writeState,
+  type Mirror,
   type MotionRegion,
   type MotionWatch,
+  type Need,
 } from '@appdyno/core';
 import { z } from 'zod';
 import type { ServerContext } from './context.js';
@@ -31,6 +33,16 @@ const EDGE = 0.07;
 
 const cannot = (why: string, fix?: string) =>
   new ToolError(`cannot watch this device: ${why}`, 'UNSUPPORTED', fix);
+
+/**
+ * What keeps a picture from a device, in its own words too where its mirror kept them: an iPad on iPadOS 26 was told
+ * only that its OS is too old, which says nothing of what it needs.
+ */
+export async function noPicture(mirror: Pick<Mirror, 'check'>, need: Need) {
+  const c = await mirror.check().catch(() => undefined);
+  const said = c && !c.ok && c.need === need ? c.detail : undefined;
+  return said ? `${NEEDS[need].title}: it said "${said}"` : NEEDS[need].title;
+}
 
 /** One slot to a device: a second watch takes the first's place, and the first hears that its window did not answer. */
 const asked = (serial: string) => deviceStateFile('watch', serial);
@@ -86,7 +98,7 @@ async function byOwnStream(ctx: ServerContext, serial: string, ms: number, strip
       if (status.state === 'live') break;
       if (status.state === 'stopped') throw cannot(status.why);
       if (status.state === 'waiting')
-        throw cannot(NEEDS[status.need].title, NEEDS[status.need].fix);
+        throw cannot(await noPicture(device.mirror, status.need), NEEDS[status.need].fix);
       if (Date.now() > end) throw cannot(`no picture came in ${LIVE_MS / 1_000} s`);
       await pause(POLL_MS);
     }

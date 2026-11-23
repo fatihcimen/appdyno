@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { deviceStateFile, writeState, type MotionRegion, type MotionWatch } from '@appdyno/core';
 import { describe, expect, it, vi } from 'vitest';
-import { answerWatches, motionText, movedIn, regionLine } from '../src/watch.js';
+import { answerWatches, motionText, movedIn, noPicture, regionLine } from '../src/watch.js';
 
 const SCREEN = { w: 400, h: 800 };
 const band: MotionRegion = {
@@ -115,5 +115,25 @@ describe('a window that shares its stream', () => {
     writeFileSync(file, '{"id":');
     answerWatches('phone', { watch: watching })();
     expect(watching).not.toHaveBeenCalled();
+  });
+});
+
+describe('a watch with no picture', () => {
+  it("says what the device said of it, where its mirror kept that, beside the need's words", async () => {
+    // an iPad on iPadOS 26: the phone stream's own words, and the need they were read as
+    const said = 'Remote control requires iOS 27.0, watchOS 27.0';
+    const mirror = (c: object) => ({ check: () => Promise.resolve(c as never) });
+    const tooOld = 'This version of the OS is too old';
+    expect(
+      await noPicture(mirror({ ok: false, need: 'os-too-old', detail: said }), 'os-too-old'),
+    ).toBe(`${tooOld}: it said "${said}"`);
+    // nothing kept, another need now, or a check that fails: the need's words alone
+    for (const c of [
+      { ok: false, need: 'os-too-old' },
+      { ok: false, need: 'locked', detail: said },
+    ])
+      expect(await noPicture(mirror(c), 'os-too-old')).toBe(tooOld);
+    const failing = { check: () => Promise.reject(new Error('gone')) };
+    expect(await noPicture(failing, 'os-too-old')).toBe(tooOld);
   });
 });
