@@ -13,7 +13,7 @@ import {
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { DEFAULT_POLICY } from '../../src/policy.js';
 import { edited, editsOf } from '../../src/network-edit.js';
-import { ruleLine, rulesOf } from '../../src/network-rules.js';
+import { ruleHits, ruleLine, rulesOf } from '../../src/network-rules.js';
 import type { RunningProxy } from '../../src/proxy/server.js';
 import { folder, log, origin, proxyFor, tell, viaProxy, type Answer } from './proxy-net.js';
 
@@ -85,6 +85,9 @@ describe("appdyno's proxy, by a rule that holds what it takes", () => {
     expect(h.request.headers.Authorization).toBe('Bearer real-token-123');
     const open = must(entries(dir).at(-1), 'its entry');
     expect(open).toMatchObject({ inFlight: true, holding: { at: 'request', key: h.key } });
+    // taken by its rule while it is held, not only once it goes on
+    const [zipped] = ruleHits(lines.map(ruleLine), entries(dir));
+    expect(zipped).toMatchObject({ rule: ruleLine('api.test/zipped hold'), hits: 1 });
     expect(
       await letGo(dir, h.key, goOf(h, ['path=/zipped', 'X-Mine: new', 'X-Extra: 1'], 'edited')),
     ).toBe('taken');

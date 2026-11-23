@@ -216,10 +216,13 @@ function heldBy(on: Probed, e: Line) {
   if (e.let !== undefined) {
     on.holding = undefined;
     on.held = e.let;
-  } else if (e.key !== undefined && e.until !== undefined)
+  } else if (e.key !== undefined && e.until !== undefined) {
+    // taken by its rule from its hold on, not only once it ends
+    if (e.rule) on.rule = e.rule;
     on.holding = {
       at: e.phase === 'answer' ? 'answer' : 'request',
       until: new Date(e.until).toISOString(),
       key: e.key,
     };
+  }
 }

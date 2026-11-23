@@ -74,7 +74,7 @@ export async function holding(
       },
     }),
   };
-  p.folder.line({ hold: n, at, phase: held.phase, until: held.until, key });
+  p.folder.line({ hold: n, at, phase: held.phase, until: held.until, key, rule: rule.id });
   const { go, said } = await holdFor(p.folder.dir, held, () =>
     h.gone()
       ? 'the app gave up on it while it was held'

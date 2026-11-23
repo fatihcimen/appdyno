@@ -90,7 +90,8 @@ static void holdThen(int number, NSDictionary *rule, NSDictionary *record, NSStr
                @"at": @(at),
                @"phase": held[@"phase"],
                @"until": @(at + ms),
-               @"key": key});
+               @"key": key,
+               @"rule": held[@"rule"]});
   lookHeld(number, key, ms / 1000, CFAbsoluteTimeGetCurrent() + ms / 1000, ^NSString * { return gone() ?: (controlNow() ? nil : @"let go as it was: the capture stopped"); }, then);
 }
 
