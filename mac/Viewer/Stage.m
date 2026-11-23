@@ -5,6 +5,7 @@
 #import "Place.h"
 #import "Viewer.h"
 #import "ViewsPane.h"
+#import <os/lock.h>
 #import <stdatomic.h>
 
 /// Each hub device's last picture, by its stage's name, with what showed it: what stands for it as it is chosen again.
@@ -28,8 +29,15 @@ static NSMutableDictionary<NSString *, NSDictionary *> *gStills;
   id _last;
   /// It stands as its device was last seen, and the parent has attached no stream yet.
   BOOL _still;
-  /// A new size or turn on its way to the main thread, to be laid out before a picture of it is shown.
-  _Atomic(int) _shaping;
+  /// New sizes and turns told, and laid out: a size is laid out on the main thread with the first picture of it, so the
+  /// window shows the last picture of the shape before until then, and each picture between waits there too.
+  _Atomic(uint64_t) _shapes, _laidOut;
+  /// Of the sizes and turns told, those the main thread has heard.
+  uint64_t _heard;
+  /// The pictures handed over, counted, and the latest of them on its layer, which the lock keeps in step with the layer.
+  _Atomic(uint64_t) _handed;
+  uint64_t _taken;
+  os_unfair_lock _taking;
 }
 
 - (instancetype)initNamed:(nullable NSString *)name room:(nullable NSView *)room windowless:(BOOL)windowless {
@@ -320,14 +328,12 @@ static NSMutableDictionary<NSString *, NSDictionary *> *gStills;
 }
 
 - (void)source:(id)from size:(CGSize)size codec:(NSString *)codec {
-  atomic_fetch_add(&_shaping, 1);
+  atomic_fetch_add(&_shapes, 1);
   dispatch_async(dispatch_get_main_queue(), ^{
-    if ([self isCurrent:from]) {
-      self->_sourceSize = size;
-      self->_codec = codec;
-      [self sayShape];
-    }
-    atomic_fetch_sub(&self->_shaping, 1);
+    self->_heard++;
+    if (![self isCurrent:from]) return;
+    self->_sourceSize = size;
+    self->_codec = codec;
   });
 }
 
@@ -354,19 +360,24 @@ static NSMutableDictionary<NSString *, NSDictionary *> *gStills;
 }
 
 /// On the source's thread: the picture goes to its layer at once, as a video's does, so a main thread at work holds no
-/// frame back, and what the window does with it follows on the main thread. One of a new size or turn waits there behind
-/// its layout.
+/// frame back, and what the window does with it follows on the main thread. One that comes after a new size or turn goes
+/// there, behind its layout; a new size is laid out with it, and until then the window stands as it was, on its last picture.
 - (void)source:(id)from image:(CVImageBufferRef)image {
   if (![self isCurrent:from]) return;
   MV_PROBE(double handed = MVNowMs());
-  BOOL now = !atomic_load(&_shaping);
-  if (now) [self take:image];
-  MV_PROBE(if (now) MVProbeShown(_stats, image, handed, MVNowMs()));
+  uint64_t order = atomic_fetch_add(&_handed, 1) + 1;
+  BOOL now = atomic_load(&_shapes) == atomic_load(&_laidOut);
+  __unused BOOL took = now && [self take:image order:order];
+  MV_PROBE(if (took) MVProbeShown(_stats, image, handed, MVNowMs()));
   CVBufferRetain(image);
   dispatch_async(dispatch_get_main_queue(), ^{
     if ([self isCurrent:from]) {
-      if (!now) [self take:image];
-      MV_PROBE(if (!now) MVProbeShown(self->_stats, image, handed, -1));
+      if (!now) {
+        [self sayShape];
+        atomic_store(&self->_laidOut, self->_heard);
+      }
+      __unused BOOL late = !now && [self take:image order:order];
+      MV_PROBE(if (late) MVProbeShown(self->_stats, image, handed, -1));
       [self->_window followImage:image];
       self->_last = (__bridge id)image;
       if (self->_watch) [self watchImage:image];
@@ -375,21 +386,31 @@ static NSMutableDictionary<NSString *, NSDictionary *> *gStills;
   });
 }
 
-/// A picture to its layer, from any thread.
-- (void)take:(CVImageBufferRef)image {
-  MVWindow *window = _window;
-  if (window) _stats.layer = [window takeImage:image] ? @"ok" : @"failed";
-  [_stats shown];
+/// A picture to its layer, from any thread, unless a later one is there already: one that waited for its layout never
+/// covers a picture that came after it.
+- (BOOL)take:(CVImageBufferRef)image order:(uint64_t)order {
+  os_unfair_lock_lock(&_taking);
+  BOOL latest = order > _taken;
+  if (latest) {
+    _taken = order;
+    MVWindow *window = _window;
+    if (window) _stats.layer = [window takeImage:image] ? @"ok" : @"failed";
+  }
+  os_unfair_lock_unlock(&_taking);
+  if (latest) [_stats shown];
+  else [_stats dropped:1];
+  return latest;
 }
 
 - (void)source:(id)from turns:(int)turns {
-  atomic_fetch_add(&_shaping, 1);
+  atomic_fetch_add(&_shapes, 1);
   dispatch_async(dispatch_get_main_queue(), ^{
-    if ([self isCurrent:from]) {
-      self->_turns = turns;
-      [self sayShape];
-    }
-    atomic_fetch_sub(&self->_shaping, 1);
+    self->_heard++;
+    if (![self isCurrent:from]) return;
+    self->_turns = turns;
+    // at once: a phone's turn is read by a poll of its own, and on a still screen no picture may come after it
+    [self sayShape];
+    atomic_store(&self->_laidOut, self->_heard);
   });
 }
 

@@ -151,6 +151,38 @@ void MVCheckStill(void) {
   BOOL waited = first.stats.layer.length == 0;
   MVPump(0.2);
   MVCheck(@"a stream's picture of a new size waits for the window's layout", waited && [first.stats.layer isEqual:@"ok"], first.stats.layer);
+  // and never covers one that came once the layout was done and was taken before it: a still screen would stand on the
+  // older of the two
+  CVPixelBufferRef older = filled(0xff0000), newer = filled(0x00ff00);
+  [first source:standing size:CGSizeMake(108, 240) codec:@"h264"];
+  dispatch_async(dispatch_get_main_queue(), ^{
+    dispatch_sync(dispatch_get_global_queue(QOS_CLASS_USER_INTERACTIVE, 0), ^{
+      [first source:standing image:newer];
+    });
+  });
+  [first source:standing image:older];
+  MVPump(0.3);
+  middle = seenHeld(shown, ^{});
+  MVCheck(@"a picture that waited for its layout never covers a later one", near(middle, 0, 1, 0), middle.description);
+  // a new size is laid out with its first picture: until that comes, the window stands as it was, on the last picture
+  // of the shape before, and never shows it letterboxed in the new layout; a turn at once, as no picture may follow it
+  [first source:standing size:CGSizeMake(240, 108) codec:@"h264"];
+  MVPump(0.2);
+  CGSize before = [[shown valueForKey:@"_picture"] sizeValue];
+  [first source:standing image:older];
+  MVPump(0.2);
+  CGSize after = [[shown valueForKey:@"_picture"] sizeValue];
+  [first source:standing turns:1];
+  MVPump(0.2);
+  CGSize turned = [[shown valueForKey:@"_picture"] sizeValue];
+  MVCheck(@"a new size is laid out with its first picture, and a turn at once", CGSizeEqualToSize(before, CGSizeMake(108, 240)) && CGSizeEqualToSize(after, CGSizeMake(240, 108)) && CGSizeEqualToSize(turned, CGSizeMake(108, 240)),
+          [NSString stringWithFormat:@"%@, then %@, turned %@", NSStringFromSize(before), NSStringFromSize(after), NSStringFromSize(turned)]);
+  [first source:standing turns:0];
+  [first source:standing size:CGSizeMake(108, 240) codec:@"h264"];
+  [first source:standing image:newer];
+  MVPump(0.2);
+  CVBufferRelease(older);
+  CVBufferRelease(newer);
   CVBufferRelease(picture);
   MVPump(0.2);
   // a picture of the window: only its taking is the main thread's, and it is said once its file is written
