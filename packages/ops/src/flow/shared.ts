@@ -108,7 +108,7 @@ const RUNNING =
   'running: the app was already running, so a replay goes on from whatever screen it is on then; for a fresh start, record launch_app restart: true in its place';
 /** The same of a first step, where the recording ends on another screen: one line says both, and both ways out. */
 const RUNNING_TO_END =
-  'running, and it ends on another screen: a replay begins where the app is then; record launch_app restart: true in its place, or `fresh clear` among the first lines for an app that opens on its last screen';
+  'running: a replay begins where the app is; record launch_app restart: true instead, or a `fresh clear` line for an app that reopens its last screen';
 
 /** What a person should look at in a flow, by step; `moved`: it ends on another screen than it began on. */
 export const flagged = (flow: Flow, moved = false) =>

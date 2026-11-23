@@ -54,7 +54,7 @@ describe('a recording saved', () => {
     expect(r.text).toContain('\nlaunch !running\n');
     expect(r.data.flagged).toEqual([
       expect.stringMatching(
-        /^step 1: running, and it ends on another screen: .*restart: true in its place, or `fresh clear` among the first lines/,
+        /^step 1: running: a replay begins where the app is; .*restart: true instead, or a `fresh clear` line for an app that reopens its last screen$/,
       ),
     ]);
     expect(r.text).not.toContain('look at the end');
