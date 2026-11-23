@@ -2,7 +2,7 @@ import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, assert, beforeAll, describe, expect, it, vi } from 'vitest';
-import { SIM_FIXTURE } from './helpers.js';
+import { opsOn, SIM_FIXTURE } from './helpers.js';
 import { Simctl, simulatorProvider, sleep, type Device, type Tree } from './workspace.js';
 
 /**
@@ -10,7 +10,8 @@ import { Simctl, simulatorProvider, sleep, type Device, type Tree } from './work
  * each kind of input the runner sends, aimed at the app's own text under the prompt, leaves the prompt up and the
  * permission unasked, 3 times each. Every input goes by the runner, as on an iPhone. XCTest's own handling of an alert
  * over the app, which taps its cancel button, else its last default one, before an XCUI input, answered "Don't Allow"
- * for each of these but the plain tap, which goes by XCTest's synthesizer, until the runner turned it off.
+ * for each of these but the plain tap, which goes by XCTest's synthesizer, until the runner turned it off. Then the same
+ * through the tools, which refuse such an input first, naming the alert and its buttons.
  */
 const udid = process.env.APPDYNO_IOS_UDID ?? '';
 const APP = 'dev.appdyno.fixture';
@@ -103,4 +104,29 @@ describe.skipIf(!udid)('a system alert no input was aimed at, on a simulator', (
         await unanswered(`${what} ${String(i + 1)}`, said);
       }
     }, 180_000);
+
+  it('the tools refuse an input under the prompt, naming it and its buttons, and touch nothing', async () => {
+    const t = opsOn(simulatorProvider(), udid, APP);
+    try {
+      for (let i = 0; i < REPEATS; i++) {
+        const p = await prompted();
+        const said = answered().length;
+        for (const [tool, args] of [
+          ['tap_screen', { selector: { text: 'no location' } }],
+          ['tap_screen', { ...p, count: 2 }],
+          ['press_key', { key: 'enter' }],
+          ['run_steps', { steps: [{ tool: 'tap_screen', ...p }] }],
+        ] as const) {
+          const r = await t.call(tool, args);
+          expect(r.error, `${tool} ${JSON.stringify(args)}`).toBe(true);
+          expect(r.text).toMatch(
+            /would reach a system alert, not the app, so nothing was sent: the system asks: .*\(.*Allow.*\): answer it with answer_alert/,
+          );
+        }
+        await unanswered(`the tools ${String(i + 1)}`, said);
+      }
+    } finally {
+      t.ctx.close();
+    }
+  }, 240_000);
 });

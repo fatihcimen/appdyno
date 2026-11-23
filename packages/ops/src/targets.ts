@@ -19,6 +19,7 @@ import {
   shownLabel,
 } from '@appdyno/core';
 import type { Point } from '@appdyno/protocol';
+import { alertOver, alertRefusal } from './apps-guard.js';
 import { overApp } from './between.js';
 import { UNREAD } from './checks.js';
 import { ALERT_OPEN, alertInFront } from './noticed.js';
@@ -186,6 +187,8 @@ export async function aim(s: Session, a: Aim, words: Words, typing = false): Pro
     return { point: { x: a.x, y: a.y }, name: `${a.x},${a.y}` };
   }
   const got = await found(s, target, words, typing);
+  const asks = alertOver(s.device.platformScreen, got.screen, got.element.ref);
+  if (asks) throw alertRefusal(asks, typing ? 'typing' : 'a touch');
   const aimed = aimedAt(got.element, clean, got.screen);
   if (!a.selector || a.ref) return aimed;
   return {

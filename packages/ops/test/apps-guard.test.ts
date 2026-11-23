@@ -291,7 +291,7 @@ describe('an input under an app allow list', () => {
     expect(other.sent()).toEqual([]);
   });
 
-  it('goes as it did with no list, and in an allowed app over its keyboard and prompts', async () => {
+  it('goes as it did with no list, and on the keyboard and the prompt over an allowed app', async () => {
     const free = await onDevice(home, {});
     expect((await free.call('tap_screen', { x: 540, y: 1000 })).code).toBeUndefined();
     const own = await onDevice(
@@ -303,9 +303,11 @@ describe('an input under an app allow list', () => {
       ),
       { apps: APPS },
     );
-    for (const y of [300, 1200, 2000])
+    for (const y of [1200, 2000])
       expect((await own.call('tap_screen', { x: 540, y })).code, String(y)).toBeUndefined();
-    expect(own.sent()).toHaveLength(3);
+    // the app under the prompt takes no touch: the prompt's refusal, not the list's
+    expect((await own.call('tap_screen', { x: 540, y: 300 })).code).toBe('NOT_FOUND');
+    expect(own.sent()).toHaveLength(2);
   });
 });
 

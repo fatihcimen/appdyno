@@ -83,6 +83,16 @@ describe('system alerts', () => {
       expect(r.text).toContain('"Close app"');
       expect(r.text).toMatch(/\nhint: a system alert is open: answer it with answer_alert$/);
     }
+    // a place off the dialog, and a key, which its focused button would take
+    for (const r of [
+      await call('tap_screen', { x: 540, y: 300 }),
+      await call('press_key', { key: 'enter' }),
+    ]) {
+      expect(r.data.code).toBe('NOT_FOUND');
+      expect(r.text).toContain(
+        'not the app, so nothing was sent: the system asks: Pixel keeps stopping (Close app, App info)',
+      );
+    }
     expect(act(d)).toEqual([]);
   });
 

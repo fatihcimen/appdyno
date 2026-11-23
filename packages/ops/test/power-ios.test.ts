@@ -234,7 +234,7 @@ describe('a system alert over the app, which the runner reads alone, and what th
     expect(sent()).toEqual([]);
   });
 
-  it("lets the alert's own button and the app go, with nothing over the app but the alert, as an iPhone read it", async () => {
+  it("lets the alert's own button go and refuses the app under it, with nothing over the app but the alert, as an iPhone read it", async () => {
     const home = recorded('ios-nothing-over-springboard');
     const withAlert: Tree = {
       ...home,
@@ -247,8 +247,8 @@ describe('a system alert over the app, which the runner reads alone, and what th
     };
     const { call, sent, asked } = await over(withAlert, [APP]);
     expect((await call('tap_screen', allow)).error).toBe(false);
-    expect((await call('tap_screen', { x: 200, y: 700 })).error).toBe(false);
-    expect([sent().length, asked]).toEqual([2, []]);
+    expect((await call('tap_screen', { x: 200, y: 700 })).code).toBe('NOT_FOUND');
+    expect([sent().length, asked]).toEqual([1, []]);
   });
 
   it('asks before a touch on the Call of the alert iOS shows for a call link the app opened, and not on its Cancel', async () => {

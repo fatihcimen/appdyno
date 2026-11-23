@@ -23,6 +23,14 @@ const recorded = (name: string) =>
 
 const APP = { defaults: { app: 'dev.appdyno.fixture' } };
 
+/** iOS's notifications prompt over the fixture, as the runner reads it: the app's window, and the alert's. */
+const prompt = JSON.parse(
+  readFileSync(
+    join(import.meta.dirname, '../../../driver-apple/test/fixtures/ios-notification-prompt.json'),
+    'utf8',
+  ),
+) as Tree;
+
 /** The form with its keyboard: the app's first window, its own, and two more the keyboard's. */
 const keyboardUp = recorded('form-letters-keyboard');
 
@@ -103,15 +111,6 @@ describe('an iOS screen', () => {
   });
 
   it("answers a system alert, by alert or by a tap on it, with the app's screen, not the home screen's card of it while the app comes back", async () => {
-    const prompt = JSON.parse(
-      readFileSync(
-        join(
-          import.meta.dirname,
-          '../../../driver-apple/test/fixtures/ios-notification-prompt.json',
-        ),
-        'utf8',
-      ),
-    ) as Tree;
     const app: Tree = {
       ...prompt,
       windows: prompt.windows.slice(0, 1),
@@ -167,6 +166,59 @@ describe('an iOS screen', () => {
         expect(r.text).toContain(`${said}\nforeground: dev.appdyno.fixture`);
         expect(r.text).not.toMatch(/WARNING|AppSwitcherContentView/);
       }
+  });
+
+  it('sends nothing under a system alert, by any tool, step or key, and names the alert; a touch on it, and home, go', async () => {
+    const d = new Simulator(prompt);
+    const { call } = await connect(d, APP);
+    const under = { selector: { text: 'Allow notifications' } };
+    for (const [tool, args] of [
+      ['tap_screen', under],
+      ['tap_screen', { ...under, count: 2 }],
+      ['tap_screen', { ...under, holdMs: 800 }],
+      ['tap_screen', { x: 200, y: 700 }],
+      ['swipe_screen', { direction: 'up', x: 200, y: 700 }],
+      ['type_text', { text: 'x', ...under }],
+      ['press_key', { key: 'enter' }],
+      ['press_key', { key: 'escape' }],
+      ['run_steps', { steps: [{ tool: 'tap_screen', ...under }] }],
+    ] as const) {
+      const r = await call(tool, args);
+      expect(r.data.code, `${tool} ${JSON.stringify(args)}`).toBe('NOT_FOUND');
+      expect(r.text).toContain(
+        'would reach a system alert, not the app, so nothing was sent: the system asks: “appdyno fixture” Would Like to Send You Notifications',
+      );
+      expect(r.text).toContain('(Don’t Allow, Allow): answer it with answer_alert');
+    }
+    expect(d.calls.filter((c) => c.name === 'act')).toEqual([]);
+    expect(d.typed).toEqual([]);
+    // Allow by its place on the alert, and home, which reaches no alert
+    expect((await call('tap_screen', { x: 275, y: 518 })).error).toBe(false);
+    expect((await call('press_key', { key: 'home' })).error).toBe(false);
+    expect(d.calls.filter((c) => c.name === 'act').map((c) => c.args[0])).toEqual([
+      { kind: 'tap', x: 275, y: 518 },
+      { kind: 'key', key: 'home' },
+    ]);
+  });
+
+  it("refuses an app's element whose middle lies under the alert's button, and lets that button go by its ref", async () => {
+    // the app's row where the alert's Don't Allow is drawn over it
+    const row = { p: 14, w: 0, c: 'Button', d: 'Products', b: [57, 494, 197, 542], f: 19 };
+    const d = new Simulator({ ...prompt, nodes: [...prompt.nodes, row] as Tree['nodes'] });
+    const { call } = await connect(d, APP);
+    for (const r of [
+      await call('tap_screen', { selector: { text: 'Products' } }),
+      await call('type_text', { text: 'x', selector: { text: 'Products' } }),
+    ]) {
+      expect(r.data.code).toBe('NOT_FOUND');
+      expect(r.text).toContain('would reach a system alert, not the app, so nothing was sent');
+    }
+    expect(d.calls.filter((c) => c.name === 'act')).toEqual([]);
+    expect(d.typed).toEqual([]);
+    expect((await call('tap_screen', { selector: { text: 'Don’t Allow' } })).error).toBe(false);
+    expect(d.calls.filter((c) => c.name === 'act').map((c) => c.args[0])).toEqual([
+      { kind: 'tap', x: 127, y: 518 },
+    ]);
   });
 
   it('refuses typing with no field focused and no keyboard, before any key is sent', async () => {

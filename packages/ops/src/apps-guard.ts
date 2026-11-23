@@ -1,8 +1,9 @@
-import type { PlatformScreen, Screen } from '@appdyno/core';
+import type { PlatformScreen, Screen, SystemAlert } from '@appdyno/core';
 import { NODE_FLAGS, type Point, type Tree } from '@appdyno/protocol';
 import { ALLOW_POWER, approvePower } from './approval.js';
 import { byPerson, type Policy } from './policy.js';
-import { LEAVES, SIDE_KEYS } from './keys.js';
+import { BUTTONS, LEAVES, SIDE_KEYS } from './keys.js';
+import { systemAsks } from './noticed.js';
 import { inAlert, overTheApp, powerGuard, windowAt, type Input, type InputGuard } from './power.js';
 import type { Session } from './session.js';
 import { ToolError } from './tool.js';
@@ -131,7 +132,47 @@ async function pressedByName(policy: Policy, s: Session, name: string) {
   );
 }
 
-/** Every input of a session passes the allowed apps first, then the power guard, both by one read. */
+/**
+ * While a system alert stands over the app on the read an input is aimed by, one that would not land on the alert is
+ * refused: the app under it takes no touch, a key or typing would go to the alert, and the iOS runner's XCTest answered
+ * it by itself before such an input. A touch on the alert goes, `answer_alert`'s and one aimed at its button, and so
+ * do the device's own buttons.
+ */
+async function underAlert(s: Session, input: Input) {
+  if (!input.types && input.points.length === 0 && BUTTONS.has(input.key ?? '')) return;
+  const screen = await s.current();
+  const port = s.device.platformScreen;
+  const asks = port.systemAlert(screen.tree, screen.elements);
+  const t = screen.tree;
+  const onIt = (p: Point) => port.overApp(t, windowAt(t, p) ?? -1);
+  if (!asks || (!input.types && input.points.length > 0 && input.points.every(onIt))) return;
+  throw alertRefusal(asks, input.types ? 'typing' : input.key ? `the ${input.key} key` : 'a touch');
+}
+
+/** An input `how` would go, refused under a system alert by the alert's words and buttons. */
+export const alertRefusal = (asks: SystemAlert, how: string) =>
+  new ToolError(
+    `${how} would reach a system alert, not the app, so nothing was sent: ${systemAsks(asks)}`,
+    'NOT_FOUND',
+  );
+
+/**
+ * The system alert an element aimed at on `screen` lies under, where one stands over the app and the element is the app's:
+ * its middle may lie under the alert's own button, which the touch would then press.
+ */
+export function alertOver(port: PlatformScreen, screen: Screen, ref: string) {
+  const asks = port.systemAlert(screen.tree, screen.elements);
+  const pkg = screen.elements.find((e) => e.ref === ref)?.pkg;
+  const t = screen.tree;
+  // shortcut: in a read of the home screen app alone the app's elements carry its id too and pass here, where the point
+  // guard still holds them off all but the alert's box; tell them by the alert's subtree if that read must be closed too
+  return asks && !t.windows.some((w, i) => w.pkg === pkg && port.overApp(t, i)) ? asks : undefined;
+}
+
+/**
+ * Every input of a session passes the allowed apps, the power guard, then a system alert, all by one read: what the home
+ * screen app shows beside an alert and no read has, as Control Center, is the first two's.
+ */
 export const inputGuard = (policy: Policy): InputGuard => {
   const apps = appsGuard(policy);
   const power = powerGuard(policy);
@@ -139,5 +180,6 @@ export const inputGuard = (policy: Policy): InputGuard => {
     if (input.named !== undefined) return pressedByName(policy, s, input.named);
     await apps(s, input);
     await power(s, input);
+    await underAlert(s, input);
   };
 };
