@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 /// A page under a sheet that opens with it, as an app asks for a choice as it starts; with `laterMs`, `laterMs` after a
 /// tap on "Choose later", as an app puts its sheet back over the screen by itself (`sheet_later`, 1500 ms unless the
@@ -66,6 +67,82 @@ struct MovesOnScreen: View {
             DispatchQueue.main.asyncAfter(deadline: .now() + (fixtureCost("moves_on") ?? 300) / 1000) {
                 onward = true
             }
+        }
+    }
+}
+
+/// A panel kept over the lower part of a list, as a player opens over search results: no sheet and no modal, so what
+/// it covers is still in the app's tree. `uikit`: the same in UIKit, a view added over a table. Two rows of each carry
+/// one id, `probe`, one beside the panel and one under it: of such copies the runner asks XCUI which a tap reaches.
+struct CoveredScreen: View {
+    var uikit = false
+
+    var body: some View {
+        if uikit {
+            CoveredTable()
+        } else {
+            GeometryReader { geometry in
+                ZStack(alignment: .bottom) {
+                    List(1 ... 12, id: \.self) { row in
+                        Button("Result \(row)") {}.accessibilityIdentifier([2, 10].contains(row) ? "probe" : "")
+                    }
+                    VStack(alignment: .leading, spacing: 12) {
+                        Text("Now playing")
+                        Button("Pause") {}
+                        Button("Comments") {}
+                        Spacer()
+                    }
+                    .padding()
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .frame(height: geometry.size.height * 0.6)
+                    .background(Color(white: 0.92))
+                }
+            }
+        }
+    }
+}
+
+private struct CoveredTable: UIViewControllerRepresentable {
+    func makeUIViewController(context _: Context) -> Controller { Controller() }
+    func updateUIViewController(_: Controller, context _: Context) {}
+
+    final class Controller: UIViewController, UITableViewDataSource {
+        override func viewDidLoad() {
+            super.viewDidLoad()
+            let table = UITableView(frame: view.bounds)
+            table.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+            table.dataSource = self
+            table.register(UITableViewCell.self, forCellReuseIdentifier: "row")
+            view.addSubview(table)
+            let panel = UIStackView()
+            panel.axis = .vertical
+            panel.alignment = .leading
+            panel.isLayoutMarginsRelativeArrangement = true
+            panel.backgroundColor = UIColor(white: 0.92, alpha: 1)
+            let title = UILabel()
+            title.text = "Now playing"
+            let pause = UIButton(type: .system)
+            pause.setTitle("Pause", for: .normal)
+            for part in [title, pause, UIView()] { panel.addArrangedSubview(part) }
+            panel.translatesAutoresizingMaskIntoConstraints = false
+            view.addSubview(panel)
+            NSLayoutConstraint.activate([
+                panel.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+                panel.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+                panel.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+                panel.heightAnchor.constraint(equalTo: view.heightAnchor, multiplier: 0.6)
+            ])
+        }
+
+        func tableView(_: UITableView, numberOfRowsInSection _: Int) -> Int { 20 }
+
+        func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
+            let cell = tableView.dequeueReusableCell(withIdentifier: "row", for: indexPath)
+            var content = cell.defaultContentConfiguration()
+            content.text = "Row \(indexPath.row + 1)"
+            cell.contentConfiguration = content
+            cell.accessibilityIdentifier = [1, 15].contains(indexPath.row) ? "probe" : nil
+            return cell
         }
     }
 }
