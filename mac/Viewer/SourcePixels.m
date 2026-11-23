@@ -7,7 +7,8 @@
 #import <sys/mman.h>
 #import <sys/stat.h>
 
-// the one on screen, the one being written, and one to spare: a layer may hold on to the last a moment longer
+// the one on screen, the one being written, and one to spare where the system still composites the one before: each is
+// a whole frame, 10 MB at 1080x2400, and the spare is made only when it is wanted
 enum { kSurfaces = 3,
        kMaxSide = 16384 };
 
@@ -28,7 +29,8 @@ static IOSurfaceRef newSurface(size_t w, size_t h) {
   const uint8_t *_map;
   size_t _mapped;
   id _surfaces[kSurfaces];
-  int _next;
+  /// The one given to the window last.
+  int _shown;
   os_unfair_lock _lock;
   size_t _pendingW, _pendingH;
   int _pendingTurns;
@@ -126,8 +128,9 @@ static IOSurfaceRef newSurface(size_t w, size_t h) {
     [sink.stats dropped:1];
     return;
   }
-  if (!_surfaces[_next]) _surfaces[_next] = (__bridge_transfer id)newSurface(outW, outH);
-  IOSurfaceRef surface = (__bridge IOSurfaceRef)_surfaces[_next];
+  int at = [self freeSurface];
+  if (!_surfaces[at]) _surfaces[at] = (__bridge_transfer id)newSurface(outW, outH);
+  IOSurfaceRef surface = (__bridge IOSurfaceRef)_surfaces[at];
   if (!surface) return [self lost:@"no memory for a surface"];
   double started = MVNowMs();
   IOSurfaceLock(surface, 0, NULL);
@@ -145,7 +148,21 @@ static IOSurfaceRef newSurface(size_t w, size_t h) {
   IOSurfaceUnlock(surface, 0, NULL);
   [sink.stats decodedMs:MVNowMs() - started];
   [sink source:self surface:surface];
-  _next = (_next + 1) % kSurfaces;
+  _shown = at;
+}
+
+/// Where the next frame is written: past the one shown, one the system no longer uses, where none is a new one, and
+/// where every one is in use the oldest, as before.
+- (int)freeSurface {
+  for (int i = 1; i < kSurfaces; i++) {
+    int at = (_shown + i) % kSurfaces;
+    if (_surfaces[at] && !IOSurfaceIsInUse((__bridge IOSurfaceRef)_surfaces[at])) return at;
+  }
+  for (int i = 1; i < kSurfaces; i++) {
+    int at = (_shown + i) % kSurfaces;
+    if (!_surfaces[at]) return at;
+  }
+  return (_shown + 1) % kSurfaces;
 }
 
 - (void)setHidden:(BOOL)hidden {
