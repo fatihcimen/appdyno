@@ -9,7 +9,7 @@ import { LOOKS_ONLY, Step } from './step-schemas.js';
 import { scrollingFor } from './scroll.js';
 import { checksFor } from './checks.js';
 import { pastKeyboard } from './keyboard.js';
-import { aim, missed, NO_MATCH_HINT, pick, wordsOf, type Aim } from './targets.js';
+import { aim, missed, NO_MATCH_HINT, pick, refusedOn, wordsOf, type Aim } from './targets.js';
 import { wentAgain } from './between.js';
 import { ALERT_OPEN, alertInFront } from './noticed.js';
 import { onTheScreen, stepOnDevice, windowSize, type Done, type Kit } from './step-call.js';
@@ -95,8 +95,9 @@ export function stepsFor(
   const withScreen = async (s: Session, e: unknown, read: ReadMode) => {
     if (!(e instanceof ToolError) || read === 'none') return e;
     if (e.code !== 'STALE' && e.code !== 'NOT_FOUND') return e;
-    // a fresh read: what the device refused the touch for may be what the last read does not show
-    const screen = await s.read().catch(() => undefined);
+    // the read a target's refusal was decided on, which it agrees with; else a fresh read, as what the device refused
+    // the touch for may be what the last read does not show
+    const screen = refusedOn(e) ?? (await s.read().catch(() => undefined));
     if (!screen) return e;
     return new ToolError(
       `${e.message}\n${left(s, screen, read)}`,

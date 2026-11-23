@@ -2,6 +2,7 @@ import { AsyncLocalStorage } from 'node:async_hooks';
 import {
   byRef,
   chosen,
+  seekOn,
   cutContext,
   inPart,
   KEYBOARD_REF,
@@ -106,6 +107,16 @@ export function pick(
 const GONE_HINT =
   'launch_app brings it back, and read_logs with source crashes says why if it crashed';
 
+/** What to do about a system alert over the app, in a call and in a flow: answering it puts the app back. */
+const ALERT_HINT = `${ALERT_OPEN}, or in a flow with an alert allow or alert deny step`;
+
+/** The selected app and another in front on `screen`, where the app did not leave by an action of ours. */
+const away = (s: Session, screen: Screen) => {
+  const { appId: app } = s;
+  const front = screen.foreground;
+  return app && front && front !== app && !s.leftApp ? { app, front } : undefined;
+};
+
 /**
  * What a screen with no match offers in its place: the nearest labels, or, with the app gone from the front by itself,
  * that it is, as the labels would be another app's.
@@ -116,13 +127,12 @@ export function missed(
   want: string | undefined,
   { clean, offer }: Words,
 ): { over: string; said: string; hint?: string } {
-  const { appId } = s;
-  const front = screen.foreground;
+  const gone = away(s, screen);
   // the system's own prompt over the app, as a permission's, is answered first: the app has not left
-  if (appId && front && front !== appId && !s.leftApp)
+  if (gone)
     return alertInFront(s, screen)
-      ? { over: '', said: `; a system alert is in front of ${appId}`, hint: ALERT_OPEN }
-      : { over: '', said: `; ${appId} is not in front (${front})`, hint: GONE_HINT };
+      ? { over: '', said: `; a system alert is in front of ${gone.app}`, hint: ALERT_HINT }
+      : { over: '', said: `; ${gone.app} is not in front (${gone.front})`, hint: GONE_HINT };
   return { over: overApp(s, screen, clean), said: offer(screen.list, want) };
 }
 
@@ -199,6 +209,10 @@ export async function aim(s: Session, a: Aim, words: Words, typing = false): Pro
   };
 }
 
+/** The read a refusal of `found` was decided on: what its answer shows, so that the two say the same. */
+const decided = new WeakMap<ToolError, Screen>();
+export const refusedOn = (e: ToolError) => decided.get(e);
+
 /** An element a target named, on the screen it was found on. */
 export type Found = { element: ScreenElement; screen: Screen };
 
@@ -222,33 +236,47 @@ export async function found(
   typing = false,
 ): Promise<{ element: ScreenElement; screen: Screen }> {
   const { clean, line, offer } = words;
-  const got = await seek(
+  const only = typing ? isField : undefined;
+  let got = await seek(
     { now: () => s.justNow(), until: (met, ms) => s.until(met, ms) },
     target,
     READS,
     NO_MATCH_WAIT_MS,
-    typing ? isField : undefined,
+    only,
   );
+  // another app in front on the wait's last read may be gone on the next, as an iPhone's runner read the home screen app
+  // a moment while the app was in front (1 tap of 2, iOS 27.2): it is read once more, and a refusal is of that read. A
+  // system alert stays until it is answered
+  if (!('element' in got) && got.screen && away(s, got.screen) && !alertInFront(s, got.screen)) {
+    const again = await s.read().catch(() => undefined);
+    if (again) got = seekOn(again, target, READS, only);
+  }
   if ('element' in got) {
     const into = finding.getStore();
     if (into) into.found = { element: got.element, screen: got.screen };
     return got;
   }
-  if (!got.screen) throw new ToolError('the screen could not be read', 'NOT_FOUND', UNREAD);
-  if ('ref' in target) {
-    const was = s.refWords.get(target.ref);
+  const on = got.screen;
+  if (!on) throw new ToolError('the screen could not be read', 'NOT_FOUND', UNREAD);
+  try {
+    if ('ref' in target) {
+      const was = s.refWords.get(target.ref);
+      throw new ToolError(
+        `${missed(s, on, undefined, words).over}${STALE}: ${target.ref}${was ? ` ${JSON.stringify(clean(was))}` : ''} is not on this screen${was ? offer(on.list, was) : ''}`,
+        'STALE',
+        STALE_HINT,
+      );
+    }
+    // several, or an index past the last: refused with the matches listed
+    if (got.miss !== 'none') pick(got.hits, target, line);
+    const why = missed(s, on, target.text ?? target.id, words);
     throw new ToolError(
-      `${missed(s, got.screen, undefined, words).over}${STALE}: ${target.ref}${was ? ` ${JSON.stringify(clean(was))}` : ''} is not on this screen${was ? offer(got.screen.list, was) : ''}`,
-      'STALE',
-      STALE_HINT,
+      `${why.over}no element matches ${showSelector(target)} after ${NO_MATCH_WAIT_MS} ms${why.said}`,
+      'NOT_FOUND',
+      why.hint ?? NO_MATCH_HINT,
     );
+  } catch (e) {
+    if (e instanceof ToolError) decided.set(e, on);
+    throw e;
   }
-  // several, or an index past the last: refused with the matches listed
-  if (got.miss !== 'none') pick(got.hits, target, line);
-  const why = missed(s, got.screen, target.text ?? target.id, words);
-  throw new ToolError(
-    `${why.over}no element matches ${showSelector(target)} after ${NO_MATCH_WAIT_MS} ms${why.said}`,
-    'NOT_FOUND',
-    why.hint ?? NO_MATCH_HINT,
-  );
 }

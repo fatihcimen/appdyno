@@ -103,7 +103,9 @@ describe('system alerts', () => {
     const r = await call('tap_screen', { selector: { text: 'Somewhere' } });
     expect(r.data.code).toBe('NOT_FOUND');
     expect(r.text).toMatch(/; a system alert is in front of dev\.app \(no touch was sent\)\n/);
-    expect(r.data.hint).toBe('a system alert is open: answer it with answer_alert');
+    expect(r.data.hint).toBe(
+      'a system alert is open: answer it with answer_alert, or in a flow with an alert allow or alert deny step',
+    );
     expect(act(d)).toEqual([]);
   });
 
