@@ -141,13 +141,17 @@ function appOp(ctx: ServerContext, { changing, afterChange }: Answers) {
       switch (action) {
         case 'list': {
           const list = await apps.listApps(all);
+          const left = !all && apps.notListed ? [apps.notListed] : [];
           return done(
-            list
-              .map(
-                (a) =>
-                  `${a.id}${a.name ? ` ${quoted(a.name)}` : ''}${a.version ? ` ${onLine(a.version)}` : ''}`,
-              )
-              .join('\n') || 'no apps',
+            [
+              list
+                .map(
+                  (a) =>
+                    `${a.id}${a.name ? ` ${quoted(a.name)}` : ''}${a.version ? ` ${onLine(a.version)}` : ''}`,
+                )
+                .join('\n') || 'no apps',
+              ...left,
+            ].join('\n'),
             { apps: list },
           );
         }

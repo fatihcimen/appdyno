@@ -128,6 +128,15 @@ describe('a link on an iPhone with no app named', () => {
   });
 });
 
+describe("an iPhone's list of apps", () => {
+  it("says, beside the apps it lists, that they are a developer's builds and that all lists the rest", () => {
+    const d = new IosPhoneDevice('00001234-0123456789ABCDEF', { profile: '/p' });
+    expect(d.apps.notListed).toBe(
+      'these are the apps a developer built and installed: all: true lists the rest too, the system apps and those from the App Store',
+    );
+  });
+});
+
 describe('the link prompt', () => {
   /** A read of an iOS 27.2 simulator by the runner, with the alert up and dismissed after. */
   const read = (name: string) =>

@@ -65,6 +65,9 @@ const DATA_MS = 600_000;
 export class PhoneApps implements AppManager {
   // the system's reset of an authorization is the only way a grant is made here
   readonly grantResets = true;
+  // devicectl's own default: an app from the App Store is in none of it
+  readonly notListed =
+    'these are the apps a developer built and installed: all: true lists the rest too, the system apps and those from the App Store';
   readonly installs = ['iphone'] as const;
   get data() {
     return new PhoneData(this.ctl);
