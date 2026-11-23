@@ -41,6 +41,10 @@ import {
   textSize,
 } from './manage.js';
 
+/** Where an iPhone opens a web link that no app is named for, as a simulator does. */
+export const SAFARI = 'com.apple.mobilesafari';
+export const webLink = (url: string) => /^https?:/i.test(url);
+
 const PHONE_CANNOT = {
   push: "a real iPhone takes a push only from Apple's servers, once a person sets APNs up with `appdyno push setup apns`: else open the app's deep link, or push to a simulator",
   tapped: 'nothing taps a push on an iPhone but a person: push an alert, and a person taps it',
@@ -201,9 +205,9 @@ export class PhoneApps implements AppManager {
     return awaitAppExit(this.ctl, app, ms);
   }
 
-  /** An iPhone's link opens in the app it is sent to, by `devicectl`, and in none without one. */
-  opener(_url: string, app?: string) {
-    return Promise.resolve(app);
+  /** An iPhone's link opens in the app it is sent to, by `devicectl`; without one, a web link in Safari and any other in none. */
+  opener(url: string, app?: string) {
+    return Promise.resolve(app ?? (webLink(url) ? SAFARI : undefined));
   }
 
   links(): Promise<never> {

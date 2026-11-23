@@ -745,6 +745,8 @@ Bir uygulamanın kimliğiyle `open_link` `links`, kurulu uygulamadan okuyarak on
 
 `restart`, bağlantı onu başlatsın diye önce seçili uygulamayı kapatır: soğuk başlatma; uygulama çalışmazken bir bildirimden ya da başka bir uygulamadan gelen bir bağlantı gibi; bir uygulama bağlantısını o zaman, çalışırken okuduğundan başka bir yerde okur. Seçili uygulama yoksa reddedilir. Bir iPhone'da bağlantı sonra `devicectl`'in bağlantıyla başlatmasıyla, o uygulamaya tutularak gider.
 
+Bir iPhone ya da iPad'de bağlantı, `devicectl`'in seçili uygulamayı bağlantıyla başlatmasıyla gider. Seçili uygulama yoksa bir web bağlantısı, bir simulator'daki gibi Safari'de açılır ve yanıt bunu söyler; başka her bağlantı reddedilir, çünkü bir iPhone onu yalnızca kendisi için adı verilmiş bir uygulamada açar. `--allow-apps` ile Safari'ye yalnızca liste `com.apple.mobilesafari`'yi adlandırıyorsa gider.
+
 Android'de bir bağlantı seçili uygulamaya, orada tutularak gider; `--allow-apps` yoksa o uygulamanın açmadığı bir web bağlantısı onu açan uygulamaya, çoğu zaman bir tarayıcıya gider ve yanıt, uygulamanın onu açmadığını söyler. Hiçbir uygulamanın tutmadığı bir web bağlantısı, ekranda bir web sayfası ya da başka bir uygulama olunca ve ekran artık bağlantının gönderildiği ekran olmayınca yanıtlanır, çünkü tarayıcı, cihaz bağlantıyı aldıktan bir an sonra öne gelir; 3 sn içinde ikisi de gelmediyse yanıt bunu söyler.
 
 ### Bir bağlantı ne zaman açılmış sayılır

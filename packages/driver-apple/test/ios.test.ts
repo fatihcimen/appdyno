@@ -2,7 +2,7 @@ import { appendFileSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } f
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { must, RpcDevice } from '@appdyno/core';
+import { inCall, must, RpcDevice } from '@appdyno/core';
 import { DeviceError } from '@appdyno/protocol';
 import { IosSimulatorDevice } from '../src/simulator.js';
 import { IosPhoneDevice } from '../src/phone.js';
@@ -92,6 +92,39 @@ describe('iPhone inputs', () => {
       '00001234-0123456789ABCDEF; ls',
     ])
       expect(() => assertPhoneUdid(bad), bad).toThrow(/not an iPhone UDID/);
+  });
+});
+
+describe('a link on an iPhone with no app named', () => {
+  afterEach(() => void vi.restoreAllMocks());
+  const phone = () => {
+    const d = new IosPhoneDevice('00001234-0123456789ABCDEF', { profile: '/p' });
+    const launched = vi.spyOn(d.ctl, 'launch').mockResolvedValue({});
+    return { d, launched };
+  };
+
+  it('opens a web link in Safari, as a simulator does, and says so', async () => {
+    const { d, launched } = phone();
+    const notes: string[] = [];
+    await inCall({ notes }, () => d.openUrl('https://example.com/a'));
+    expect(launched.mock.calls).toEqual([['com.apple.mobilesafari', 'https://example.com/a']]);
+    expect(notes).toEqual(['opened in Safari: no app was named for the link']);
+  });
+
+  it('refuses any other link as before: only a named app takes it', async () => {
+    const { d, launched } = phone();
+    await expect(d.openUrl('demo://x')).rejects.toMatchObject({
+      code: 'UNSUPPORTED',
+      hint: 'select the app first',
+    });
+    expect(launched).not.toHaveBeenCalled();
+  });
+
+  it('is told before it is sent: an allowlist sees Safari as the app it opens in', async () => {
+    const { d } = phone();
+    expect(await d.apps.opener('https://example.com/a')).toBe('com.apple.mobilesafari');
+    expect(await d.apps.opener('demo://x')).toBeUndefined();
+    expect(await d.apps.opener('https://example.com/a', 'dev.app')).toBe('dev.app');
   });
 });
 

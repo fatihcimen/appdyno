@@ -745,6 +745,8 @@ With `verify: true`, on Android it first checks the app's App Links again. It re
 
 `restart` ends the selected app first, so that the link starts it: a cold start, as when a link comes from a notification or another app while the app is not running, which an app reads its link at in another place than when it runs. With no app selected it is refused. On an iPhone the link then goes by `devicectl`'s launch with the link, held to that app.
 
+On an iPhone or iPad a link goes by `devicectl`'s launch of the selected app with the link. With no app selected, a web link opens in Safari, as on a simulator, and the answer says so; any other link is refused, as an iPhone opens it only in an app named for it. Under `--allow-apps` it goes to Safari only where the list names `com.apple.mobilesafari`.
+
 On Android a link goes to the selected app, held there; with no `--allow-apps`, a web link that app does not open goes to whatever does, a browser most often, and the answer says the app does not open it. A web link that no app holds is answered once a web page, or another app, is on the screen and the screen is no longer the one the link was sent from, as the browser comes in front a moment after the device took the link; where neither came in 3 s, the answer says so.
 
 ### When a link has opened
