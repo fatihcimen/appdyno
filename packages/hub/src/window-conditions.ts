@@ -102,7 +102,7 @@ export const PERSON_REASONS: readonly (readonly [RegExp, string])[] = [
     /^an Android phone takes a fingerprint only from a person/,
     'Only an emulator takes a fingerprint from here. On a phone, use your own finger.',
   ],
-  [/^an iPhone has no \w+ switch/, "This can't be changed on an iPhone from here."],
+  [/^an iPhone or iPad has no \w+ switch/, "This can't be changed on an iPhone or iPad from here."],
   [
     /^an iPhone draws its own status bar/,
     "An iPhone draws its own status bar. Only a simulator's is drawn clean.",
@@ -144,7 +144,7 @@ const NONE_OF_IT: readonly RegExp[] = [
   /^simctl has no fold pose/,
   /^this device (does not fold|has no fold states)/,
   /^an iPhone folds only/,
-  /^an iPhone has no \w+ switch/,
+  /^an iPhone or iPad has no \w+ switch/,
   /^an iPhone draws its own status bar/,
 ];
 

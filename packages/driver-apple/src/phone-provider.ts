@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { Devicectl, phoneFacts } from './devicectl.js';
 import { iphoneGuide } from './guide.js';
 import { IosBarePhone } from './phone-bare.js';
-import { driveOf, phoneOs, runnerAtHand } from './phone-drive.js';
+import { driveOf, phoneKind, phoneOs, runnerAtHand } from './phone-drive.js';
 import { phoneReadiness } from './phone-ready.js';
 import type { GivenSigning } from './signing.js';
 import { xcodeTools } from './simctl.js';
@@ -70,7 +70,24 @@ async function usbPhoneNeed(
   }
 }
 
-/** iPhones on a cable, and those paired for Wi-Fi with none. */
+/** What a phone says of itself, asked once a plug-in: it changes only through a restart, which plugs it in anew. */
+function perPlugIn(read: (udid: string) => Promise<string | undefined>) {
+  const asked = new Map<string, Promise<string | undefined>>();
+  return ({ udid, deviceId }: UsbAttach) => {
+    const key = `${udid}@${deviceId}`;
+    let v = asked.get(key);
+    if (!v) {
+      v = read(udid).catch(() => {
+        asked.delete(key);
+        return undefined;
+      });
+      asked.set(key, v);
+    }
+    return v;
+  };
+}
+
+/** iPhones and iPads on a cable, and those paired for Wi-Fi with none. */
 export function iphoneProvider(
   connected: {
     phones: () => Promise<UsbAttach[]>;
@@ -79,6 +96,8 @@ export function iphoneProvider(
     devicectl?: (udid: string) => Pick<Devicectl, 'listed' | 'lockState'>;
     /** The phone's iOS, which says how it is driven. */
     osVersion?: (udid: string) => Promise<string | undefined>;
+    /** What it is, as lockdown's `DeviceClass` says: iPhone, iPad. */
+    kind?: (udid: string) => Promise<string | undefined>;
     /** What a phone needs before it is driven, read from it. */
     readiness?: (udid: string) => Promise<Check[]>;
   } = {
@@ -89,21 +108,8 @@ export function iphoneProvider(
   signing?: GivenSigning,
 ): DeviceProvider {
   const devicectl = connected.devicectl ?? ((udid) => new Devicectl(udid));
-  const osVersion = connected.osVersion ?? phoneOs;
-  /** Each plug-in's iOS, asked once: a phone is updated only through a restart, which plugs it in anew. */
-  const versions = new Map<string, Promise<string | undefined>>();
-  const versionOf = ({ udid, deviceId }: UsbAttach) => {
-    const key = `${udid}@${deviceId}`;
-    let v = versions.get(key);
-    if (!v) {
-      v = osVersion(udid).catch(() => {
-        versions.delete(key);
-        return undefined;
-      });
-      versions.set(key, v);
-    }
-    return v;
-  };
+  const versionOf = perPlugIn(connected.osVersion ?? phoneOs);
+  const kindOf = perPlugIn(connected.kind ?? phoneKind);
   /** How the phone is driven when it is opened; unsaid where its iOS cannot be read. */
   const driveFor = async (attached: UsbAttach) => {
     if (runnerAtHand(attached.udid, signing)) return 'runner' as const;
@@ -118,18 +124,19 @@ export function iphoneProvider(
       return [
         ...(await Promise.all(
           attached.map(async (p) => {
-            const drive = await driveFor(p);
+            const [drive, kind] = await Promise.all([driveFor(p), kindOf(p)]);
             return {
               serial: p.udid,
               state: 'usb',
               ready: true,
-              model: 'iPhone',
+              model: kind ?? 'iPhone',
               link: 'USB' as const,
               ...(drive && { drive }),
             };
           }),
         )),
         // with no cable a window is all it can do, and whether the phone is there is that window's to say
+        // shortcut: named an iPhone, as nothing is asked of it off its cable; upgrade if an iPad paired for Wi-Fi is met
         ...(connected.paired?.() ?? [])
           .filter((udid) => !phones.some((phone) => sameUdid(phone, udid)))
           .map((udid) => ({

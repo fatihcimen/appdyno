@@ -147,7 +147,7 @@ function phoneOps(
       if (!b)
         throw new DeviceError(
           'UNSUPPORTED',
-          'on an iPhone a link is opened in a named app',
+          'on an iPhone or iPad a link is opened in a named app',
           'select the app first',
         );
       await ctl.launch(b, url);

@@ -161,7 +161,7 @@ const MVWordRow MVWordTableDevice[] = {
     {"Only iOS has this.", "Bu yalnızca iOS'ta var."},
     {"Only an emulator takes a text message from here.", "Buradan yalnızca bir emulator kısa mesaj alır."},
     {"Only an emulator takes a fingerprint from here. On a phone, use your own finger.", "Buradan yalnızca bir emulator parmak izi alır. Telefonda kendi parmağınızı kullanın."},
-    {"This can't be changed on an iPhone from here.", "Bu, bir iPhone'da buradan değiştirilemez."},
+    {"This can't be changed on an iPhone or iPad from here.", "Bu, bir iPhone'da ya da iPad'de buradan değiştirilemez."},
     {"An iPhone draws its own status bar. Only a simulator's is drawn clean.", "iPhone durum çubuğunu kendisi çizer. Yalnızca simulator'ınki temiz çizilir."},
     {"An iPhone does not fold.", "iPhone katlanmaz."},
     {"Set an iPhone's language on the phone itself.", "iPhone'un dilini telefonun kendisinde ayarlayın."},

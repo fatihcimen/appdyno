@@ -270,7 +270,7 @@ const REFUSED: Partial<Record<string, string>> = {
 const noSwitch = (name: SettingName) =>
   new DeviceError(
     'UNSUPPORTED',
-    REFUSED[name] ?? `an iPhone has no ${name} switch this tool can reach`,
+    REFUSED[name] ?? `an iPhone or iPad has no ${name} switch this tool can reach`,
   );
 
 /** Where the profile a CA becomes on an iPhone is installed, and taken back by Remove Profile. */

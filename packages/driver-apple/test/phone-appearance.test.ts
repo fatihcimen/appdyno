@@ -40,3 +40,13 @@ describe("an iPhone's status bar", () => {
       );
   });
 });
+
+describe('a switch no real iOS device has here', () => {
+  it('is refused in words true of an iPad as of an iPhone', async () => {
+    const settings = phone(false);
+    for (const work of [settings.get('proxy'), settings.set('proxy', '192.0.2.1:8080')])
+      await expect(work).rejects.toThrow(
+        'an iPhone or iPad has no proxy switch this tool can reach',
+      );
+  });
+});

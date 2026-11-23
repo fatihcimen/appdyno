@@ -33,6 +33,9 @@ export const driveOf = (atHand: boolean, osVersion: string | undefined): Drive =
 /** The phone's iOS, as lockdown says it on the cable with no session. */
 export const phoneOs = (udid: string) => lockdownValue(udid, 'ProductVersion');
 
+/** What the phone is, iPhone or iPad, as lockdown says it on the cable with no session. */
+export const phoneKind = (udid: string) => lockdownValue(udid, 'DeviceClass');
+
 /** Said once, where a session opens a phone with nothing installed. */
 export const BARE_SAID =
   'driven with nothing installed: reads, touches, keys and the log work, a read in about 1.5 s where the signed runner takes 0.1 s; measuring and the STALE check need the runner: appdyno ios build';

@@ -286,7 +286,8 @@ describe("a window's Network pane", () => {
       });
     const iphone = on();
     iphone.device.settings = {
-      get: () => Promise.reject(new Error('an iPhone has no proxy switch this tool can reach')),
+      get: () =>
+        Promise.reject(new Error('an iPhone or iPad has no proxy switch this tool can reach')),
       set: () => Promise.reject(new Error('no')),
     };
     open(iphone).onWindow({ op: 'paneWatch', pane: 'network', on: true });

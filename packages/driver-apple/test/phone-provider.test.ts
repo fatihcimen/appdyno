@@ -21,6 +21,29 @@ describe('the iPhone provider', () => {
     ]);
   });
 
+  it('lists an iPad as one, by what it says of itself on the cable, asked once a plug-in', async () => {
+    let asked = 0;
+    const on = (said: string | undefined) =>
+      iphoneProvider({
+        phones: () => Promise.resolve([{ udid: phone, deviceId: 4 }]),
+        osVersion: () => Promise.resolve('26.5'),
+        kind: () => {
+          asked++;
+          return said === undefined
+            ? Promise.reject(new Error('no lockdown'))
+            : Promise.resolve(said);
+        },
+      });
+    const pad = on('iPad');
+    expect(await pad.list()).toEqual([
+      { serial: phone, state: 'usb', ready: true, model: 'iPad', link: 'USB', drive: 'runner' },
+    ]);
+    await pad.list();
+    expect(asked).toBe(1);
+    // one that says nothing of its kind is the iPhone it most often is
+    expect(await on(undefined).list()).toMatchObject([{ model: 'iPhone' }]);
+  });
+
   it('asks each plug-in its iOS once, and a phone with a runner at hand none', async () => {
     let asked = 0;
     const osVersion = () => {
