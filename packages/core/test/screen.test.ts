@@ -7,7 +7,9 @@ import {
   elementLine,
   elementsOf,
   fold,
+  oneOf,
   personNeeded,
+  renderFolded,
   refHash,
   renderFolded,
   screenElements,
@@ -335,6 +337,47 @@ describe('wire tree to screen', () => {
     const els = elementsOf(wireTree([{ t: 'Names', f: 1 | 16 | 16384 }, { t: 'Body' }]));
     expect(els[1]).toMatchObject({ text: 'Names', heading: true });
     expect(els[2]).not.toHaveProperty('heading');
+  });
+
+  it('names a field by the label it draws inside it, filled or not, apart from what it holds', () => {
+    // a Compose text field: its label is a text inside it, and the field says only what was typed; a button that clears
+    // it and a counter inside it are no part of its name
+    const list = (t: string | undefined) =>
+      buildScreen(
+        wireTree([
+          {
+            c: 'android.widget.EditText',
+            ...(t !== undefined && { t }),
+            b: [40, 600, 1040, 760],
+            f: 1 | 2 | 4 | 16 | 128,
+          },
+          {
+            p: 1,
+            c: 'android.widget.TextView',
+            t: 'Delivery note',
+            b: [80, 620, 360, 660],
+            f: 1 | 16,
+          },
+          { p: 1, c: 'android.widget.Button', d: 'Clear', b: [900, 640, 1000, 740], f: 1 | 2 | 16 },
+          { p: 1, c: 'android.widget.TextView', t: '0/80', b: [880, 700, 1000, 740], f: 1 | 16 },
+        ]),
+        { port: plainScreen },
+      ).list;
+    const field = (t: string | undefined) => must(list(t)[0], 'the field');
+    expect(elementLine(field(undefined))).toMatch(
+      /^@\w+ textField "Delivery note" 540,680 clickable/,
+    );
+    const typed = list('Ring the bell twice');
+    expect(elementLine(must(typed[0], 'the field'))).toMatch(
+      /^@\w+ textField "Delivery note" ="Ring the bell twice" 540,680 clickable/,
+    );
+    // a selector by the label reaches the field, and a check of its text reads what it holds
+    expect(oneOf(selectIn(typed, { text: 'Delivery note' }))?.ref).toBe(
+      must(typed[0], 'the field').ref,
+    );
+    expect(typed.map((e) => e.label)).toEqual(['Delivery note', 'Delivery note', 'Clear', '0/80']);
+    // a read says the label once, in the field's line
+    expect(renderFolded(typed)).not.toMatch(/text "Delivery note"/);
   });
 
   it('lists what takes typing as a field, whatever its type is called', () => {

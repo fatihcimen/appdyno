@@ -259,9 +259,9 @@ const fieldName = (el: UiElement) => el.label?.trim() || el.placeholder?.trim();
  * What a field with a name holds: none where that is nothing, a password, its name again, or its placeholder, which an
  * empty field's value is on iOS. What was typed is said where the name holds it, as `Nat` in "Native field".
  */
-function heldBy(el: UiElement, name: string) {
+function heldBy(el: UiElement, name: string, named: boolean) {
   const held = el.text?.trim();
-  const told = fieldName(el) && held && !el.password && held !== name.trim();
+  const told = named && held && !el.password && held !== name.trim();
   return told && held !== el.placeholder?.trim() ? held : undefined;
 }
 
@@ -306,8 +306,17 @@ export function screenElements(
     if (!i.el.ref) continue;
     const control = i.role !== undefined && i.role !== 'image';
     const field = i.role === 'textField';
-    // a field keeps its name as it fills: what it holds is said apart
-    const words = (field && fieldName(i.el)) || (control ? nameOf(i) : ownName(i.el));
+    // a field keeps its name as it fills: what it holds is said apart. One that draws its label inside it, as Compose's
+    // TextField, is named by the first text it holds besides what was typed: not by a control inside it, as a button that
+    // clears it, nor by what comes after, as a counter
+    const inner = field
+      ? (descendants(i.index)
+          .filter((d) => !d.el.clickable && !d.el.editable)
+          .map((d) => ownName(d.el))
+          .find((n) => n && n !== i.el.text?.trim()) ?? '')
+      : '';
+    const named = field ? fieldName(i.el) || inner : undefined;
+    const words = named || (control ? nameOf(i) : ownName(i.el));
     const label = cut(words);
     const id = idOf(i.el.identifier);
     const idOnly = opts.port.listsByIdAlone && i.type === 'other' && id !== undefined;
@@ -328,7 +337,7 @@ export function screenElements(
     // a page's heading, said as one: what the app's own screens call a heading stays as it was read before
     const heading = web && !!label && (!!i.el.heading || !!opts.port.heading?.(i.el));
     const role = heading ? 'heading' : (i.role ?? (label ? 'text' : i.type));
-    const value = field ? heldBy(i.el, words) : undefined;
+    const value = field ? heldBy(i.el, words, !!named) : undefined;
     const shown = cut(words);
     const path = !shown && !id ? pathOf(i, i.role ?? i.type) : undefined;
     const [name, nameKind] = id
