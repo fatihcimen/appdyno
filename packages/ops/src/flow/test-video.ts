@@ -84,6 +84,8 @@ export function videosOf(mode: VideoMode | undefined, log: (line: string) => voi
       starting.delete(begun);
     }
     return async (go) => {
+      // a Ctrl-C's session end stopped it first and kept its file, before a phone's agent went and the go failed with it
+      if (ending && !filming.read(serial)) return undefined;
       const ended = await endRecording(s).catch((e: unknown) => {
         say(`  no video on ${serial}: ${(e as Error).message}`);
         return undefined;
