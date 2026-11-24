@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Client } from '@modelcontextprotocol/client';
 import { StdioClientTransport } from '@modelcontextprotocol/client/stdio';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { madeUp, toolCaller } from './helpers.js';
 import { IosSimulatorDevice } from './workspace.js';
 
@@ -28,7 +28,7 @@ const SIMULATOR = process.env.APPDYNO_IOS_UDID ?? '';
 function server(
   serial: string,
   app: string | undefined = APP,
-  env: Record<string, string> = {
+  env: { APPDYNO_STATE_DIR: string } = {
     APPDYNO_STATE_DIR: mkdtempSync(join(tmpdir(), 'appdyno-push-suite-')),
   },
 ) {
@@ -51,7 +51,14 @@ function server(
     });
     client = new Client({ name: 'push-test', version: '0' });
     await client.connect(transport);
-    return () => client.close();
+    return async () => {
+      await client.close();
+      // the simulator's runner this server started, kept in its state folder, not in the suite's
+      if (serial !== SIMULATOR) return;
+      vi.stubEnv('APPDYNO_STATE_DIR', env.APPDYNO_STATE_DIR);
+      await new IosSimulatorDevice(serial).stopAgent();
+      vi.unstubAllEnvs();
+    };
   });
   return call;
 }
@@ -248,7 +255,6 @@ describe.skipIf(!ANDROID)("FCM's own message to the push fixture on an emulator,
 
 describe.skipIf(!SIMULATOR)('a push to a simulator, over MCP', () => {
   const call = server(SIMULATOR);
-  afterAll(() => new IosSimulatorDevice(SIMULATOR).stopAgent());
   const last = async () =>
     /"([^"]*)"/.exec((await call('read_screen', { selector: { id: 'push_last' } })).text)?.[1];
 
@@ -326,7 +332,6 @@ describe.skipIf(!SIMULATOR)('a push to a simulator, over MCP', () => {
 
 describe.skipIf(!SIMULATOR)('a simulator with no app named, over MCP', () => {
   const call = server(SIMULATOR, undefined);
-  afterAll(() => new IosSimulatorDevice(SIMULATOR).stopAgent());
 
   it('reads the app a link brought back, with a runner up, and a push says it was in front', async () => {
     await call('open_link', { url: 'appdyno-fixture://open/push' });
@@ -345,7 +350,6 @@ describe.skipIf(!SIMULATOR)('a simulator with no app named, over MCP', () => {
 
 describe.skipIf(!SIMULATOR)('a simulator with APNs set up, over MCP', () => {
   const call = server(SIMULATOR, APP, madeUp('apns'));
-  afterAll(() => new IosSimulatorDevice(SIMULATOR).stopAgent());
 
   it("takes what simctl cannot by APNs' sandbox, and only by a token the app printed in this session", async () => {
     const types = (await call('send_push')).text;
