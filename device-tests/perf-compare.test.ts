@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { promisify } from 'node:util';
 import { afterAll, assert, describe, expect, it } from 'vitest';
 import { Adb, androidProvider, iphoneProvider, simulatorProvider, Simctl } from './workspace.js';
-import { latestRuns, rankTest, runKeys, type Comparison } from '@appdyno/perf';
+import { latestRuns, loud, rankTest, runKeys, type Comparison } from '@appdyno/perf';
 import { DEFAULT_POLICY, ServerContext } from '@appdyno/ops';
 import { checkedOps } from '@appdyno/testing/calls.js';
 
@@ -174,10 +174,11 @@ for (const t of targets)
 
       const [key] = await runKeys(dir, { app: APP });
       assert(key !== undefined);
+      // a mark (a phone's state unread, a debuggable build) says what a number is, and leaves it in
       const runs = (await latestRuns(dir, key, 100)).filter((r) => {
         const [first] = r;
         assert(first);
-        return !first.noise.some((n) => n !== 'debuggable-build');
+        return loud(first.noise).length === 0;
       });
       const samples = runs.map((r) => {
         const record = r.find((x) => x.kind === t.kind);
@@ -203,6 +204,10 @@ for (const t of targets)
       note(
         `${t.name} run medians: ${medians.join(' ')}; across ${pairs} ordered pairs of unchanged runs: rank test alone alarms ${rankAlarms}, a 10 % difference of medians alone ${percentAlarms}`,
       );
+      expect(
+        pairs,
+        'unchanged runs measured with nothing in their way, to check across',
+      ).toBeGreaterThan(0);
 
       await t.inject(t.injectMs, t.serial);
       let caught = await (async () => {
