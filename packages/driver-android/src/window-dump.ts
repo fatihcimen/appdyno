@@ -25,8 +25,9 @@ export async function noWindowHint(e: unknown, focus: () => Promise<string>): Pr
     throw new DeviceError(
       e.code,
       "no window to read: the assistant's sheet is in front, which gives no elements",
-      // an emulator's assistant took some 10 s to put its own screen in the sheet's place
-      'read again in a moment: the assistant may open a screen of its own, which reads and which the back key leaves; the home key closes the sheet now, and the app launched again comes back on the screen it was on',
+      // an emulator's assistant listened some 10 s, let a home or back key pressed meanwhile pass in 9 of 10 tries, and
+      // then put its own screen in the sheet's place, which a home key closed in 3 of 3
+      'read again in a moment: while the assistant listens, some 10 s, it may take no key; then it may open a screen of its own, which reads and which the back key leaves, and the home key closes the sheet or that screen; the app launched again comes back on the screen it was on',
     );
   throw hint ? new DeviceError(e.code, e.message, hint) : e;
 }

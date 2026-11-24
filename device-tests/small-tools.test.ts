@@ -56,12 +56,15 @@ describe.skipIf(!ANDROID)('small tools on Android', () => {
 
   it.skipIf(!EMULATOR)('calls the assistant', async () => {
     expect(ok(await call('press_key', { key: 'siri' })).text).toContain('not read');
-    ok(await call('press_key', { key: 'home', read: 'none' }));
-    // the assistant's sheet takes a moment to go, and leaves no window to read until it has
-    await vi.waitFor(async () => ok(await call('launch_app')), {
-      timeout: 15_000,
-      interval: 1_000,
-    });
+    // while the assistant listens, some 10 s, it may take no key: home and the app again until the app reads, so no
+    // sheet is left over a later suite's app
+    await vi.waitFor(
+      async () => {
+        ok(await call('press_key', { key: 'home', read: 'none' }));
+        ok(await call('launch_app'));
+      },
+      { timeout: 30_000, interval: 1_000 },
+    );
   });
 
   it('fixes a position and ends it, with no test provider left', async () => {

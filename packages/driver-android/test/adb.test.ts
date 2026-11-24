@@ -73,7 +73,7 @@ describe('an agent reached', () => {
       code: 'NOT_FOUND',
       message: "no window to read: the assistant's sheet is in front, which gives no elements",
       hint: expect.stringMatching(
-        /^read again in a moment: the assistant may open a screen of its own.*the home key closes the sheet now/,
+        /^read again in a moment: while the assistant listens.*it may take no key.*the home key closes the sheet/,
       ) as unknown,
     };
     await expect(device.tree()).rejects.toMatchObject(sheet);
