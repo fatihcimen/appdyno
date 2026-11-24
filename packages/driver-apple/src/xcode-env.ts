@@ -28,19 +28,53 @@ function selectedDeveloperDir(): string | undefined {
   }
 }
 
+/** The version of the Xcode whose developer folder this is, from its version.plist: '' where it has none. */
+function versionOf(dir: string) {
+  const plist = join(dir, '../version.plist');
+  const version = existsSync(plist)
+    ? /CFBundleShortVersionString<\/key>\s*<string>([^<]*)/.exec(readFileSync(plist, 'utf8'))
+    : null;
+  return version?.[1] ?? '';
+}
+
 /** Xcode*.app in /Applications that are Xcodes (Xcodes.app, a version manager, has no developer folder). */
-function installedXcodes(): { dir: string; version: string }[] {
+export function installedXcodes(): { dir: string; version: string }[] {
   const apps = '/Applications';
   if (!existsSync(apps)) return [];
   return readdirSync(apps)
     .filter((f) => /^Xcode.*\.app$/.test(f) && existsSync(join(apps, f, 'Contents/Developer')))
     .map((f) => {
-      const plist = join(apps, f, 'Contents/version.plist');
-      const version = existsSync(plist)
-        ? /CFBundleShortVersionString<\/key>\s*<string>([^<]*)/.exec(readFileSync(plist, 'utf8'))
-        : null;
-      return { dir: join(apps, f, 'Contents/Developer'), version: version?.[1] ?? '' };
+      const dir = join(apps, f, 'Contents/Developer');
+      return { dir, version: versionOf(dir) };
     });
+}
+
+/** The Xcode this driver works through, by its developer folder and version: none where there is no Xcode. */
+export function xcodeInUse(): { dir: string; version: string } | undefined {
+  const dir = xcodeEnv().DEVELOPER_DIR;
+  return dir ? { dir, version: versionOf(dir) } : undefined;
+}
+
+/**
+ * What to say where Xcode's tools hung on a simulator whose iOS is newer than that Xcode, as Xcode 26.5's trace tool
+ * never begins a recording on iOS 27.2 where 27.2's records in seconds: the Xcode in use, the runtime, and the
+ * installed Xcode to name in DEVELOPER_DIR. Nothing where the Xcode is as new as the runtime.
+ */
+export function olderXcodeHint(
+  xcode: { dir: string; version: string },
+  runtime: string,
+  installed: { dir: string; version: string }[],
+): string | undefined {
+  const major = (v: string) => parseInt(v, 10);
+  if (!(major(xcode.version) < major(runtime))) return undefined;
+  const fit = installed
+    .filter((x) => major(x.version) >= major(runtime))
+    .toSorted((a, b) => a.version.localeCompare(b.version, undefined, { numeric: true }))
+    .at(-1);
+  const then = fit
+    ? `set DEVELOPER_DIR=${fit.dir} (Xcode ${fit.version}) where appdyno runs, or select it with xcode-select, then`
+    : `install Xcode ${String(major(runtime))} or newer, then`;
+  return `appdyno works through Xcode ${xcode.version} (${xcode.dir}), older than this simulator's iOS ${runtime}, and its trace tool hangs there: ${then} measure again`;
 }
 
 let developerDir: { dir: string | undefined } | undefined;

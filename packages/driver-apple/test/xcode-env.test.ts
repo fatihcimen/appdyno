@@ -2,7 +2,13 @@ import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
-import { chooseDeveloperDir, xcodeEnv, xcodeTool, xcodeTools } from '../src/xcode-env.js';
+import {
+  chooseDeveloperDir,
+  olderXcodeHint,
+  xcodeEnv,
+  xcodeTool,
+  xcodeTools,
+} from '../src/xcode-env.js';
 
 const dev = (app: string) => `/Applications/${app}/Contents/Developer`;
 const CLT = '/Library/Developer/CommandLineTools';
@@ -32,6 +38,31 @@ describe('the developer folder', () => {
   it('is DEVELOPER_DIR when that is set', () => {
     const env = { DEVELOPER_DIR: '/somewhere' };
     expect(xcodeEnv(env)).toBe(env);
+  });
+});
+
+describe('an Xcode older than the simulator', () => {
+  const xcode = { dir: dev('Xcode.app'), version: '26.5' };
+  const installed = [
+    xcode,
+    { dir: dev('Xcode-27.1.app'), version: '27.1' },
+    { dir: dev('Xcode-27.2.0.app'), version: '27.2' },
+  ];
+
+  it('is named with the runtime, and the newest installed Xcode as new is given to DEVELOPER_DIR', () => {
+    expect(olderXcodeHint(xcode, '27.2', installed)).toBe(
+      `appdyno works through Xcode 26.5 (${dev('Xcode.app')}), older than this simulator's iOS 27.2, and its trace tool hangs there: set DEVELOPER_DIR=${dev('Xcode-27.2.0.app')} (Xcode 27.2) where appdyno runs, or select it with xcode-select, then measure again`,
+    );
+    expect(olderXcodeHint(xcode, '27.2', [xcode])).toMatch(
+      /hangs there: install Xcode 27 or newer, then measure again$/,
+    );
+  });
+
+  it('says nothing where the Xcode is as new as the runtime', () => {
+    expect(olderXcodeHint(xcode, '26.2', installed)).toBeUndefined();
+    expect(
+      olderXcodeHint({ dir: dev('Xcode-27.1.app'), version: '27.1' }, '27.2', installed),
+    ).toBeUndefined();
   });
 });
 

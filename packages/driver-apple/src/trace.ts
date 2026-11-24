@@ -14,7 +14,8 @@ import { existsSync } from 'node:fs';
 import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { DeviceError } from '@appdyno/protocol';
-import { xcodeEnv } from './simctl.js';
+import { Simctl, xcodeEnv } from './simctl.js';
+import { installedXcodes, olderXcodeHint, xcodeInUse } from './xcode-env.js';
 import { heldTable, hitchSummary, stallSpans, traceDigest } from './trace-parse.js';
 import { exporting, stoppedLate, traceTable } from './trace-read.js';
 import { shownTable } from './trace-show.js';
@@ -130,6 +131,17 @@ const failure = (log: string) => {
   return (errors.length ? errors : lines.slice(-2)).join(' ');
 };
 
+/** Where this device is a simulator of a newer iOS than the Xcode in use, what to say of it. */
+async function olderXcodeOf(device: string) {
+  const runtime = /iOS-(\d+)-(\d+)$/.exec(
+    (await new Simctl().list()).find((s) => s.udid === device)?.runtime ?? '',
+  );
+  const xcode = xcodeInUse();
+  return runtime && xcode
+    ? olderXcodeHint(xcode, `${runtime[1] ?? ''}.${runtime[2] ?? ''}`, installedXcodes())
+    : undefined;
+}
+
 async function recordOnce(r: TraceRecording, attach: number | undefined): Promise<string> {
   await mkdir(r.dir, { recursive: true });
   const tracePath = join(
@@ -244,7 +256,8 @@ async function recordOnce(r: TraceRecording, attach: number | undefined): Promis
       throw new DeviceError(
         'TIMEOUT',
         `the trace tool did not start a ${r.seconds} s recording in ${START_MS / 1000} s: it was stopped`,
-        'nothing is wrong with the device: the trace tool hung before it recorded; measure again',
+        (await olderXcodeOf(r.device).catch(() => undefined)) ??
+          'nothing is wrong with the device: the trace tool hung before it recorded; measure again',
       );
     // a stopped recording still has what it caught
     if (
