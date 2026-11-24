@@ -346,7 +346,12 @@ describe.skipIf(!serial)('android agent on a device', () => {
     'types the text in although the device stops for 3.5 s mid-typing (4 of 4)',
     async () => {
       const port = serial.slice('emulator-'.length);
-      const pids = spawnSync('pgrep', ['-f', `qemu.*-port ${port}( |$)`])
+      // one started by hand has no -port, as `emulator -avd <name>` takes the first free one: its AVD names it then
+      const avd = spawnSync('adb', ['-s', serial, 'emu', 'avd', 'name']).stdout.toString();
+      const pids = spawnSync('pgrep', [
+        '-f',
+        `qemu.*(-port ${port}|-avd ${avd.split(/\s/)[0] ?? ''})( |$)`,
+      ])
         .stdout.toString()
         .trim()
         .split('\n')
