@@ -151,11 +151,13 @@ function suite(
 }
 
 describe.skipIf(!ANDROID)('--allow-apps on an Android emulator', () => {
-  // the fixture goes in with all it asks for granted (install -g): its location taken back, asking brings the prompt
+  // the fixture goes in with all it asks for granted (install -g): its location taken back, asking brings the prompt.
+  // Stopped too, as the afterAll leaves it: a task an earlier suite started with one of these links outlives a revoke
+  // and an install, and that link again only brings it back, on the screen it showed
   beforeAll(() =>
     new Adb().exec(
       ANDROID,
-      `pm revoke ${APP} android.permission.ACCESS_FINE_LOCATION; pm revoke ${APP} android.permission.ACCESS_COARSE_LOCATION`,
+      `pm revoke ${APP} android.permission.ACCESS_FINE_LOCATION; pm revoke ${APP} android.permission.ACCESS_COARSE_LOCATION; am force-stop ${APP}`,
     ),
   );
   suite(
