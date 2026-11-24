@@ -77,7 +77,11 @@ const iosDelay = (get: () => Call) => (ms?: number) =>
  * Steps on screens that change under them: a sheet that opens with its page, and a page that moves on by itself after
  * it appears, `delay` setting how long after (none: the fixture's 300 ms).
  */
-function shiftsOf(get: () => Call, delay: (ms?: number) => Promise<unknown>) {
+function shiftsOf(
+  get: () => Call,
+  delay: (ms?: number) => Promise<unknown>,
+  allApps?: () => Promise<unknown>,
+) {
   const call: Call = (n, a) => get()(n, a);
   const fresh = async () => {
     await call('manage_app', { action: 'stop' });
@@ -150,6 +154,10 @@ function shiftsOf(get: () => Call, delay: (ms?: number) => Promise<unknown>) {
   it('says once that launch_app opens an app more steadily than its icon', async () => {
     await fresh();
     ok(await call('press_key', { key: 'home' }));
+    // a new emulator's home holds no icon of an app installed as it booted, and takes no swipe to its list of all apps
+    const icon = { text: 'appdyno fixture' };
+    if (allApps && !(await call('check_element', { selector: icon, timeoutMs: 1_000 })).data.met)
+      await allApps();
     const r = ok(
       await call('run_steps', {
         steps: [
@@ -173,15 +181,18 @@ describe.skipIf(!ANDROID)('steps on Android', () => {
     o = opsOn(androidProvider(new Adb()), ANDROID, APP);
   });
   afterAll(() => o.ctx.close());
+  const shell = async (command: string) =>
+    ((await o.ctx.session()).device as AndroidDevice).shell(command);
   stepsOf(() => o.call);
   shiftsOf(
     () => o.call,
-    async (ms) =>
-      ((await o.ctx.session()).device as AndroidDevice).shell(
+    (ms) =>
+      shell(
         ms === undefined
           ? `run-as ${APP} rm -f files/moves_on_ms`
           : `run-as ${APP} sh -c 'mkdir -p files; echo ${String(ms)} > files/moves_on_ms'`,
       ),
+    () => shell('input keyevent KEYCODE_ALL_APPS'),
   );
 });
 
