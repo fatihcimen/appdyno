@@ -169,6 +169,10 @@ describe('ci.sh', () => {
     expect(text.match(/step \S+-perf measured /g)).toHaveLength(2);
     expect(text).toContain("grep -q 'inconclusive: host busy'");
     expect(text).not.toMatch(/APPDYNO_(BUSY|LOCK)_FILE/);
+    // a suite's own measure under the gate is the gate's, where it waited for the gate to end
+    expect(readFileSync(join(root, 'scripts/host-gate.mjs'), 'utf8')).toMatch(
+      /\[MEASURE_PID\]: String\(process\.pid\)/,
+    );
   });
 
   it("runs the Android smoke alone, on what its job built, and leaves Google's search out alone", () => {

@@ -7,7 +7,7 @@
 // Exits as the command does, or 3 when the host stayed busy past the wait, having run nothing, with the line that says
 // so: `inconclusive: host busy`.
 import { spawn } from 'node:child_process';
-import { HostBusy, measureAlone } from '@appdyno/core';
+import { HostBusy, MEASURE_PID, measureAlone } from '@appdyno/core';
 
 /** As long as appdyno's command line waits for the host. */
 const WAIT_MS = 300_000;
@@ -26,7 +26,11 @@ try {
     () =>
       /** @type {Promise<number>} */ (
         new Promise((resolve, reject) => {
-          spawn(command, args, { stdio: 'inherit' })
+          // the command's own measures are this one's: a suite's measure under the gate waited for the gate to end
+          spawn(command, args, {
+            stdio: 'inherit',
+            env: { ...process.env, [MEASURE_PID]: String(process.pid) },
+          })
             .on('error', reject)
             .on('close', (code) => resolve(code ?? 1));
         })
