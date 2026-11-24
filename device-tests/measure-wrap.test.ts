@@ -4,7 +4,14 @@ import { cpus, loadavg, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { assert, beforeAll, describe, expect, it } from 'vitest';
-import { androidProvider, Adb, Simctl, simulatorProvider, sleep } from './workspace.js';
+import {
+  androidProvider,
+  Adb,
+  IosSimulatorDevice,
+  Simctl,
+  simulatorProvider,
+  sleep,
+} from './workspace.js';
 import { opsOn, SIM_FIXTURE } from './helpers.js';
 
 /**
@@ -109,6 +116,8 @@ const targets: Target[] = [
     name: 'ios simulator',
     serial: udid,
     runner: async () => {
+      // a runner an earlier suite left, or this suite's last case, is appdyno's: none is on the device
+      await new IosSimulatorDevice(udid).stopAgent();
       await new Simctl().install(udid, SIM_FIXTURE);
       const derived = mkdtempSync(join(tmpdir(), 'appdyno-fixture-tests-'));
       const built = await run('xcodebuild', [
