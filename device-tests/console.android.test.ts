@@ -77,7 +77,8 @@ describe.skipIf(!EMULATOR)("an emulator's conditions, as the app reads them", ()
     it(`sets a sensor, which the app reads, and puts them all back: go ${n}`, async () => {
       const line = async () =>
         (await call('read_screen', { selector: { id: 'cond_sensors' } })).data.matches[0]?.label;
-      const seen = await line();
+      // a new emulator's app reads -1e30 for a temperature never sent, where its console says 0, which restore puts back
+      const seen = (await line())?.replace(/temperature -1\d{30}\.0\b/, 'temperature 0.0');
       const was = String(ok(await set(call, 'sensor')).data.value);
       expect(was).toMatch(/^light \S+, proximity \S+, pressure \S+/);
       // every sensor this profile has on, each as the app reads it
