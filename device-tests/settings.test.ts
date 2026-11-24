@@ -56,6 +56,9 @@ describe.skipIf(!EMULATOR)('conditions on an emulator', () => {
     const lock = () =>
       ['accelerometer_rotation', 'user_rotation'].map((k) => adb('settings', 'get', 'system', k));
     // from auto-rotate on, as a person's phone often is: a lock put back where the lock was proves nothing
+    // the session's agent up first: one it starts in place of an earlier suite's, kept in another state folder, has the
+    // system put back the rotation that agent found, over a lock set after it
+    await call('read_screen');
     const [found = 'null'] = lock();
     onTestFinished(() => {
       if (found === 'null') adb('settings', 'delete', 'system', 'accelerometer_rotation');
