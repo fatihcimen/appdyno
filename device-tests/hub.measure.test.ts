@@ -22,6 +22,11 @@ const APP = 'dev.appdyno.fixture';
 const ADB = new Adb().bin;
 const main = join(import.meta.dirname, '../packages/appdyno/dist/main.js');
 const RUN_MS = 300_000;
+/** The fixture's cases, put on the device here: no suite before this one need have. */
+const TEST_APK = join(
+  import.meta.dirname,
+  '../android/fixture/build/outputs/apk/androidTest/debug/fixture-debug-androidTest.apk',
+);
 const until = untilWithin(60_000);
 
 type Run = { name?: string; code?: number; text?: string; stopped?: boolean; file?: string };
@@ -55,6 +60,11 @@ describe.runIf(serial)("the hub's Measure Around", () => {
     (await new Adb().exec(serial, 'dumpsys accessibility')).includes('Ui Automation[');
 
   beforeAll(async () => {
+    expect(
+      existsSync(TEST_APK),
+      `${TEST_APK}: (cd android && ./gradlew :fixture:assembleDebugAndroidTest)`,
+    ).toBe(true);
+    await new Adb().run(['-s', serial, 'install', '-r', '-g', TEST_APK]);
     // an agent an earlier suite left idles with no UI automation open, but it is appdyno's: none is on the device
     for (const line of await agents())
       await new Adb().exec(serial, `kill ${line.trim().split(/\s+/, 1)[0] ?? ''}`);
