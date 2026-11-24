@@ -93,6 +93,21 @@ static void checkSections(void) {
   MVPokeRow(hub, open);
   MVPump(0.2);
   MVCheckRowClick(@"devices: folded, it keeps what runs", ![hub.rowTitles containsObject:@"off11"] && [hub.rowTitles containsObject:@"up"], [hub.rowTitles componentsJoinedByString:@"|"]);
+  // a search sets the fold aside on the same heading, drawn anew where rows come and go beside it, and leaves it as it was
+  MVList *list = [hub valueForKey:@"_list"];
+  // folded as its click folds it, where this macOS takes no click a test sends
+  if ([hub.rowTitles containsObject:open]) list.onSelect(rowTitled(hub, open));
+  NSSearchField *search = [hub valueForKey:@"_search"];
+  search.stringValue = @"off1";
+  [NSNotificationCenter.defaultCenter postNotificationName:NSControlTextDidChangeNotification object:search];
+  MVPump(0.4);
+  NSUInteger heading = [list.rows indexOfObject:rowTitled(hub, MVWord(@"Simulators"))];
+  NSView *drawn = heading == NSNotFound ? nil : [list.documentView viewAtColumn:0 row:(NSInteger)heading makeIfNecessary:NO];
+  NSString *reads = [drawn.subviews.firstObject isKindOfClass:NSTextField.class] ? ((NSTextField *)drawn.subviews.firstObject).stringValue : drawn.className;
+  search.stringValue = @"";
+  [NSNotificationCenter.defaultCenter postNotificationName:NSControlTextDidChangeNotification object:search];
+  MVPump(0.4);
+  MVCheck(@"devices: a search sets a heading's fold aside and draws it so, and leaves it folded", [reads isEqual:MVWord(@"Simulators")] && [hub.rowTitles containsObject:[open stringByReplacingOccurrencesOfString:@"▾" withString:@"▸"]] && ![hub.rowTitles containsObject:@"off11"], [NSString stringWithFormat:@"drawn %@; then %@", reads, [hub.rowTitles componentsJoinedByString:@"|"]]);
   // why a kind has none, and what to do, where its tool fails; and that a slow one is still asked
   [hub show:@{@"devices": @[],
               @"kinds": @[@{@"kind": @"simulator",

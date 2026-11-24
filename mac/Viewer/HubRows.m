@@ -138,6 +138,9 @@ static MVRow *sayRow(NSString *kind, NSString *title, NSString *detail, NSString
   BOOL foldable = count > kFoldPast && !words.length, folded = foldable && [_folds containsObject:kind];
   MVRow *header = [MVRow headerNamed:foldable ? [NSString stringWithFormat:@"%@ %@ (%lu)", folded ? @"▸" : @"▾", MVWord(kindTitle(kind)), (unsigned long)count] : MVWord(kindTitle(kind))];
   if (foldable) header.key = [MVFoldKey stringByAppendingString:kind];
+  // the same heading as a search sets its fold aside, so its first letter draws it anew in place: one heading faded out and
+  // another in, each a row made and laid out, were half that letter's pass
+  header.identity = [@"kind heading:" stringByAppendingString:kind];
   [rows addObject:header];
   NSDictionary *problem = [about[@"problem"] isKindOfClass:NSDictionary.class] ? about[@"problem"] : nil;
   if (problem) {
@@ -169,6 +172,15 @@ static MVRow *sayRow(NSString *kind, NSString *title, NSString *detail, NSString
     if (said || [[_devices valueForKey:@"kind"] containsObject:kind]) [kinds addObject:said ?: @{@"kind": kind}];
   }
   return kinds;
+}
+
+/// AppKit makes its spell checker at the first letter typed into any field, a third of that letter's pass: it is made in
+/// the pass after the search takes the keyboard, before a person can type.
+- (nullable id)windowWillReturnFieldEditor:(NSWindow *)sender toObject:(nullable id)client {
+  if (client == _search) MVInPasses(@[^{
+    [NSSpellChecker sharedSpellChecker];
+  }]);
+  return nil;
 }
 
 /// The places first, which a long list of devices would push out of sight; then what needs a person, phones, and a

@@ -237,6 +237,8 @@ NSColor *MVMarkRed(void);
 /// Its symbol stands on a tile of this colour.
 @property(nonatomic, nullable) NSColor *tile;
 @property(nonatomic, copy, nullable) NSString *key;
+/// What a list knows it by from one telling to the next, where its title and key change: its key, or its title, unless set.
+@property(nonatomic, copy, null_resettable) NSString *identity;
 /// A heading over the rows beneath it, which cannot be chosen.
 @property(nonatomic) BOOL header;
 /// A row of one line, as a list of lines draws it: its status and its method before `line`, the words it shows in place

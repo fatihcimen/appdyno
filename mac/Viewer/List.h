@@ -3,6 +3,10 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
+/// A row of a list: the chosen one wears the house's mark, its title weighed, and a heading held at the top has a ground.
+@interface MVRowView : NSTableRowView
+@end
+
 /// Its title is its own: as a cell's `textField` the table would take over its colour.
 @interface MVRowCell : NSTableCellView
 @property(nonatomic) NSTextField *title;

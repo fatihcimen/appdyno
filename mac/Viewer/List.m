@@ -4,63 +4,17 @@
 #import "Place.h"
 #import "Words.h"
 
-static const double kLineHeight = 28, kFloatAlpha = 0.9;
-static const double kHeaderHeight = 30, kChangeSeconds = 0.2, kTileSide = 26, kChosenAlpha = 0.2, kChosenRound = 10, kChosenInset = 4;
+static const double kLineHeight = 28;
+static const double kHeaderHeight = 30, kChangeSeconds = 0.2, kTileSide = 26;
 /// What an inset table's row keeps on each side, and the room a row's end keeps, all told.
 static const double kWrapMargins = 28;
-
-@interface MVRowView : NSTableRowView
-@end
-
-@implementation MVRowView
-- (void)drawSelectionInRect:(NSRect)dirty {
-  NSRect pill = NSInsetRect(self.bounds, kChosenInset, 1);
-  NSBezierPath *shape = [NSBezierPath bezierPathWithRoundedRect:pill xRadius:kChosenRound yRadius:kChosenRound];
-  [[MVAccent() colorWithAlphaComponent:kChosenAlpha] setFill];
-  [shape fill];
-  if (!MVWithoutColor()) return;
-  [MVInkColor() setStroke];
-  [shape stroke];
-}
-
-- (void)weigh {
-  for (NSView *view in self.subviews)
-    if ([view isKindOfClass:MVRowCell.class] && !((MVRowCell *)view).line.header) {
-      ((MVRowCell *)view).title.font = [NSFont systemFontOfSize:NSFont.systemFontSize weight:self.selected ? NSFontWeightSemibold : NSFontWeightRegular];
-      [(MVRowCell *)view choose:self.selected];
-    }
-}
-
-/// A heading held at the list's top as its rows pass under it stands on a ground of its own, so that they do not show through.
-- (void)drawBackgroundInRect:(NSRect)dirty {
-  if (!self.isGroupRowStyle || !self.isFloating) return;
-  // held, and not merely the first heading of a list at rest: only then do rows pass under it
-  NSTableView *table = (NSTableView *)self.superview;
-  NSInteger row = [table isKindOfClass:NSTableView.class] ? [table rowForView:self] : -1;
-  if (row < 0 || NSMinY(self.frame) <= NSMinY([table rectOfRow:row]) + 0.5) return;
-  [[MVSurface() colorWithAlphaComponent:kFloatAlpha] setFill];
-  NSRectFillUsingOperation(self.bounds, NSCompositingOperationSourceOver);
-}
-
-- (void)setSelected:(BOOL)selected {
-  super.selected = selected;
-  [self weigh];
-}
-
-- (void)didAddSubview:(NSView *)subview {
-  [super didAddSubview:subview];
-  // what a screen reader may do on the row is its cell's: a Start it has, whether or not the button stands
-  if ([subview isKindOfClass:MVRowCell.class]) self.accessibilityCustomActions = subview.accessibilityCustomActions;
-  [self weigh];
-}
-@end
 
 @class MVRow;
 static NSString *identityOf(MVRow *row);
 
 @implementation MVRow
 - (NSString *)identity {
-  return identityOf(self);
+  return _identity ?: identityOf(self);
 }
 
 + (instancetype)headerNamed:(NSString *)title {
@@ -106,7 +60,8 @@ static NSString *identityOf(MVRow *row) {
   return row.key ?: row.title;
 }
 
-/// What comes opens and what goes closes, where nothing else moved: a device arriving is a state changing.
+/// What comes opens and what goes closes, where nothing else moved: a device arriving is a state changing. A row kept
+/// whose looks changed, as a heading a search sets its fold aside on, is drawn anew.
 - (BOOL)changeTo:(NSArray<MVRow *> *)rows {
   NSArray *before = [_rows valueForKey:@"identity"], *after = [rows valueForKey:@"identity"];
   NSIndexSet *gone = [before indexesOfObjectsPassingTest:^BOOL(id one, __unused NSUInteger i, __unused BOOL *stop) {
@@ -119,6 +74,7 @@ static NSString *identityOf(MVRow *row) {
   [kept removeObjectsAtIndexes:gone];
   [still removeObjectsAtIndexes:come];
   if (![kept isEqual:still] || (!gone.count && !come.count)) return NO;
+  NSDictionary<NSString *, MVRow *> *was = [NSDictionary dictionaryWithObjects:_rows forKeys:before];
   _rows = [rows copy];
   [NSAnimationContext runAnimationGroup:^(NSAnimationContext *context) {
     context.duration = kChangeSeconds;
@@ -127,6 +83,7 @@ static NSString *identityOf(MVRow *row) {
     [self->_table insertRowsAtIndexes:come withAnimation:NSTableViewAnimationEffectFade | NSTableViewAnimationSlideDown];
     [self->_table endUpdates];
   }];
+  [self redrawWhereDiffers:was];
   return YES;
 }
 
@@ -181,6 +138,18 @@ static NSString *looksOf(MVRow *row) {
   return [@[row.title ?: @"", row.detail ?: @"", row.help ?: @"", row.symbol ?: @"", drawnColor(row.tint), drawnColor(row.tile), drawnColor(row.dot), row.dotShape ?: @"", row.button ?: @"", @(row.wraps), @(row.header)] componentsJoinedByString:@"\x1f"];
 }
 
+/// Each row whose looks differ from the row it was is drawn anew, and its height asked again: a line beneath that wraps
+/// may now take more lines, or fewer.
+- (void)redrawWhereDiffers:(NSDictionary<NSString *, MVRow *> *)was {
+  NSIndexSet *changed = [_rows indexesOfObjectsPassingTest:^BOOL(MVRow *row, __unused NSUInteger at, __unused BOOL *stop) {
+    MVRow *before = was[row.identity];
+    return before && ![looksOf(row) isEqual:looksOf(before)];
+  }];
+  if (!changed.count) return;
+  [_table reloadDataForRowIndexes:changed columnIndexes:[NSIndexSet indexSetWithIndex:0]];
+  [_table noteHeightOfRowsWithIndexesChanged:changed];
+}
+
 /// The same rows told again: one that moved is moved, and only those that differ are drawn anew. A list of thirty devices
 /// told again as one of them started laid all thirty out again, for a twentieth of a second.
 - (BOOL)changeWhereDiffers:(NSArray<MVRow *> *)rows {
@@ -189,7 +158,6 @@ static NSString *looksOf(MVRow *row) {
   if (!_rows.count || before.count != after.count || same.count != after.count || ![same isEqualToSet:[NSSet setWithArray:before]]) return NO;
   NSDictionary<NSString *, MVRow *> *was = [NSDictionary dictionaryWithObjects:_rows forKeys:before];
   NSMutableArray *order = [before mutableCopy];
-  NSMutableIndexSet *changed = [NSMutableIndexSet indexSet];
   _rows = [rows copy];
   // a move is a jump unless rows that come and go are shown coming and going
   [NSAnimationContext beginGrouping];
@@ -202,14 +170,9 @@ static NSString *looksOf(MVRow *row) {
       [order removeObjectAtIndex:from];
       [order insertObject:after[at] atIndex:at];
     }
-    if (![looksOf(rows[at]) isEqual:looksOf(was[after[at]])]) [changed addIndex:at];
   }
   [_table endUpdates];
-  if (changed.count) {
-    [_table reloadDataForRowIndexes:changed columnIndexes:[NSIndexSet indexSetWithIndex:0]];
-    // a line beneath that wraps may now take more lines, or fewer
-    [_table noteHeightOfRowsWithIndexesChanged:changed];
-  }
+  [self redrawWhereDiffers:was];
   [NSAnimationContext endGrouping];
   return YES;
 }
