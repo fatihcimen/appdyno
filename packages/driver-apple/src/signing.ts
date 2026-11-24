@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { cp, mkdir, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { DeviceError } from '@appdyno/protocol';
 import { BRAND_VERSION, brandRunner } from './brand.js';
 import { parsePlist, plistXml } from './usbmux.js';
@@ -50,14 +50,47 @@ export function runnerAppId(appId: string): string {
   );
 }
 
-/** The development identities a `security find-identity` listing names, by certificate hash. */
-export function developmentIdentities(listing: string): Set<string> {
-  return new Set(
-    [...listing.matchAll(/\b([0-9A-F]{40}) "(?:Apple Development|iPhone Developer):/g)].map((m) =>
-      must(m[1], 'a hash'),
-    ),
-  );
+/** Development identities by certificate hash: those that sign, and the others with why `security` passes them over. */
+export type Identities = { valid: Set<string>; unusable: Map<string, string> };
+
+const STATUS_WORDS: Record<string, string> = {
+  CSSMERR_TP_CERT_REVOKED: 'revoked',
+  CSSMERR_TP_CERT_EXPIRED: 'expired',
+};
+
+/**
+ * The development identities a `security find-identity` listing names. Even `-v` lists a revoked or expired one, with
+ * its status after the name: such a one signs nothing a phone installs.
+ */
+export function developmentIdentities(listing: string): Identities {
+  const ids: Identities = { valid: new Set(), unusable: new Map() };
+  for (const m of listing.matchAll(
+    /\b([0-9A-F]{40}) "(?:Apple Development|iPhone Developer):[^\n]*?"[ \t]*(.*)$/gm,
+  )) {
+    const hash = must(m[1], 'a hash');
+    const status = (m[2] ?? '').trim().replace(/^\((.*)\)$/, '$1');
+    if (status) ids.unusable.set(hash, STATUS_WORDS[status] ?? status);
+    else ids.valid.add(hash);
+  }
+  return ids;
 }
+
+/** Each certificate, by its hash's first 8 characters, with what the keychain holds of it where that is no signing identity. */
+export const certificateWords = (ids: Identities, certs: string[]) =>
+  certs
+    .map(
+      (h) =>
+        `${h.slice(0, 8)}${ids.valid.has(h) ? '' : ` ${ids.unusable.get(h) ?? 'not in the keychain'}`}`,
+    )
+    .join(', ');
+
+export const NEW_CERTIFICATE =
+  'make a new development certificate (Xcode, Settings, Accounts, Manage Certificates) and a profile with it';
+
+const breadth = (id: string) => (id === '*' ? 2 : id.endsWith('.*') ? 1 : 0);
+// Xcode's provisioning also makes one for the test app under our id, which is no runner's
+const holdsRunner = (id: string) =>
+  breadth(id) > 0 || (id.startsWith('dev.appdyno.') && id.endsWith('.xctrunner'));
 
 /**
  * The profile that signs the runner for a phone: it names the phone, has not expired and a development
@@ -72,16 +105,13 @@ export function chooseProfile<P extends Profile & { path: string }>(
   identities: Set<string>,
   now = Date.now(),
 ): P | undefined {
-  const breadth = (id: string) => (id === '*' ? 2 : id.endsWith('.*') ? 1 : 0);
   return profiles
     .filter(
       (p) =>
         p.devices.includes(udid) &&
         (p.expires === undefined || Date.parse(p.expires) > now) &&
         p.certSha1.some((h) => identities.has(h)) &&
-        // Xcode's provisioning also makes one for the test app under our id, which is no runner's
-        (breadth(p.appId) > 0 ||
-          (p.appId.startsWith('dev.appdyno.') && p.appId.endsWith('.xctrunner'))),
+        holdsRunner(p.appId),
     )
     .sort(
       (a, b) =>
@@ -89,6 +119,33 @@ export function chooseProfile<P extends Profile & { path: string }>(
         Date.parse(b.expires ?? '') - Date.parse(a.expires ?? '') ||
         a.path.localeCompare(b.path),
     )[0];
+}
+
+/**
+ * Why each profile that names the phone and could hold the runner signs nothing, by its file: its end, and each of its
+ * certificates' identity as the keychain holds it. The same profile under several paths is said once.
+ */
+export function whySkipped(
+  profiles: (Profile & { path: string })[],
+  udid: string,
+  ids: Identities,
+  now = Date.now(),
+): string[] {
+  const said = profiles
+    .filter((p) => p.devices.includes(udid) && holdsRunner(p.appId))
+    .map((p) => {
+      const on = p.expires ?? '';
+      const end = on ? Date.parse(on) : Infinity;
+      const why = [
+        ...(end < now ? [`expired on ${on}`] : []),
+        ...(end >= now && end < now + USABLE_MS ? [`ends within the hour, on ${on}`] : []),
+        ...(p.certSha1.some((h) => ids.valid.has(h))
+          ? []
+          : [`certificates ${certificateWords(ids, p.certSha1)}`]),
+      ];
+      return why.length ? `${basename(p.path)} (${p.appId}): ${why.join('; ')}` : '';
+    });
+  return [...new Set(said.filter(Boolean))];
 }
 
 /** Identities of a keychain (no keychain: the search list). */
@@ -173,12 +230,14 @@ export async function signedRunner(
       'download it again, or name its team with `appdyno ios team <id>` and leave the profile out, so Xcode renews it',
     );
   const appId = runnerAppId(profile.appId);
-  const ids = await listIdentities(signing.keychain);
-  const identity = profile.certSha1.find((h) => ids.includes(h));
+  // the runner's entitlements allow a debugger: only a development identity signs it
+  const ids = developmentIdentities(await listIdentities(signing.keychain));
+  const identity = profile.certSha1.find((h) => ids.valid.has(h));
   if (!identity)
     throw new DeviceError(
       'UNSUPPORTED',
-      `the keychain has no identity of the profile's certificates`,
+      `the keychain has no identity of the profile's certificates that signs: ${certificateWords(ids, profile.certSha1)}`,
+      profile.certSha1.some((h) => ids.unusable.has(h)) ? NEW_CERTIFICATE : undefined,
     );
   const binary = join(builtApp, 'PlugIns/Runner.xctest/Runner');
   const key = createHash('sha256')

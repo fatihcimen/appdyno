@@ -8,8 +8,10 @@ import {
   type SigningSources,
 } from './signing-find.js';
 import {
+  certificateWords,
   developmentIdentities,
   listIdentities,
+  NEW_CERTIFICATE,
   phoneSigningFromEnv,
   readProfile,
 } from './signing.js';
@@ -41,7 +43,8 @@ export async function signingCheck(
     const ids = found.keychain
       ? developmentIdentities(await listIdentities(found.keychain))
       : await sources.identities();
-    const identity = profile.certSha1.some((h) => ids.has(h));
+    const identity = profile.certSha1.some((h) => ids.valid.has(h));
+    const unusable = profile.certSha1.some((h) => ids.unusable.has(h));
     const inProfile = !udid || profile.devices.includes(udid);
     const teams = await sources.teams();
     const team = teams?.find((t) => t.id === profile.team);
@@ -56,8 +59,12 @@ export async function signingCheck(
       name,
       ok: identity && inProfile && (days === undefined || days > 0),
       ...((late || failed) && { warn: true }),
-      detail: `${profile.appId} (${teamWords({ id: profile.team, ...(team && { free: team.free }) })}), ${renews ? 'renews by itself, ' : ''}${days === undefined ? 'no expiry' : `expires in ${days} days`}, ${identity ? 'identity in the keychain' : 'no identity of the profile in the keychain'}${inProfile ? '' : ', phone not in the profile'}${failed ? `; its last renewal failed: ${failed}` : ''}`,
-      ...(!identity && { fix: "import the profile's development certificate into the keychain" }),
+      detail: `${profile.appId} (${teamWords({ id: profile.team, ...(team && { free: team.free }) })}), ${renews ? 'renews by itself, ' : ''}${days === undefined ? 'no expiry' : `expires in ${days} days`}, ${identity ? 'identity in the keychain' : unusable ? `no identity of the profile in the keychain signs: ${certificateWords(ids, profile.certSha1)}` : 'no identity of the profile in the keychain'}${inProfile ? '' : ', phone not in the profile'}${failed ? `; its last renewal failed: ${failed}` : ''}`,
+      ...(!identity && {
+        fix: unusable
+          ? NEW_CERTIFICATE
+          : "import the profile's development certificate into the keychain",
+      }),
       ...(!inProfile && { fix: "add the phone's UDID to the profile and download it again" }),
       ...(identity &&
         inProfile &&

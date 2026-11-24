@@ -429,7 +429,7 @@ appdyno puts a small test app on the phone, the runner. iOS runs it only with tw
 - an **identity**: your development certificate, with its private key in the login keychain
 - a **provisioning profile**: a file that names the identity, this phone, and the app id
 
-appdyno finds a profile that is installed. Where none fits, it asks Xcode to make one with the team's account, as Xcode does when you build an app for the phone. `appdyno doctor` only reads: it says what the first session would make, and makes nothing.
+appdyno finds a profile that is installed, or one Xcode made for appdyno before. It passes over an identity the keychain lists as revoked or expired, and a profile that has expired; where nothing is left, its answer names each one passed over and why. Where none fits, it asks Xcode to make one with the team's account, as Xcode does when you build an app for the phone. `appdyno doctor` only reads: it says what the first session would make, and makes nothing.
 
 ### Signing by a team
 

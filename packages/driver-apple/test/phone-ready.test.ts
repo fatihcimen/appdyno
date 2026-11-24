@@ -81,7 +81,7 @@ describe("an iPhone's readiness", () => {
     let made = 0;
     const sources: SigningSources = {
       profiles: () => Promise.resolve([]),
-      identities: () => Promise.resolve(new Set<string>()),
+      identities: () => Promise.resolve({ valid: new Set<string>(), unusable: new Map() }),
       teams: () => Promise.resolve([{ id: 'TEAMID1234', free: false }]),
       provision: () => {
         made++;

@@ -429,7 +429,7 @@ appdyno telefona küçük bir test uygulaması, yani runner yükler. iOS onu anc
 - **kimlik**: geliştirme sertifikanız ve giriş anahtar zincirindeki özel anahtarı
 - **provisioning profile**: kimliği, bu telefonu ve uygulama kimliğini adıyla yazan bir dosya
 
-appdyno kurulu bir profili bulur. Uyan yoksa, telefon için bir uygulama derlediğinizde Xcode'un yaptığı gibi, ekibin hesabıyla bir tane yapmasını Xcode'dan ister. `appdyno doctor` yalnızca okur: ilk oturumun ne yapacağını söyler, hiçbir şey yapmaz.
+appdyno kurulu bir profili ya da Xcode'un daha önce appdyno için yaptığı bir profili bulur. Anahtar zincirinin revoked ya da expired diye listelediği bir kimliği ve süresi dolmuş bir profili atlar; geriye hiçbiri kalmazsa yanıtı atladığı her birini nedeniyle söyler. Uyan yoksa, telefon için bir uygulama derlediğinizde Xcode'un yaptığı gibi, ekibin hesabıyla bir tane yapmasını Xcode'dan ister. `appdyno doctor` yalnızca okur: ilk oturumun ne yapacağını söyler, hiçbir şey yapmaz.
 
 ### Bir ekiple imzalamak
 

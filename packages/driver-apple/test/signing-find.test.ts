@@ -1,13 +1,18 @@
 import { createHash } from 'node:crypto';
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DeviceError } from '@appdyno/protocol';
 import { signingCheck } from '../src/signing-check.js';
-import { findPhoneSigning, provisionFailed, type SigningSources } from '../src/signing-find.js';
+import {
+  findPhoneSigning,
+  MAC_SIGNING,
+  provisionFailed,
+  type SigningSources,
+} from '../src/signing-find.js';
 import { keptTeam, runnerIdFor, teamIdOf, teamsIn, type XcodeTeam } from '../src/teams.js';
-import type { Profile } from '../src/signing.js';
+import { developmentIdentities, type Profile } from '../src/signing.js';
 import { plistXml } from '../src/usbmux.js';
 
 const UDID = '00001234-0123456789ABCDEF';
@@ -40,7 +45,7 @@ const madeFor = (team: string) => [
   profile(team, runnerIdFor(team), at(7 * DAY)),
 ];
 
-function mac(o: { profiles?: P[]; teams?: XcodeTeam[] }) {
+function mac(o: { profiles?: P[]; teams?: XcodeTeam[]; listing?: string }) {
   let installed = [...(o.profiles ?? [])];
   const provision = vi.fn((team: string) => {
     installed = [...installed, ...madeFor(team)];
@@ -48,7 +53,12 @@ function mac(o: { profiles?: P[]; teams?: XcodeTeam[] }) {
   });
   const sources: SigningSources = {
     profiles: () => Promise.resolve(installed),
-    identities: () => Promise.resolve(new Set(['MINE'])),
+    identities: () =>
+      Promise.resolve(
+        o.listing
+          ? developmentIdentities(o.listing)
+          : { valid: new Set(['MINE']), unusable: new Map() },
+      ),
     teams: () => Promise.resolve(o.teams),
     provision,
   };
@@ -208,6 +218,50 @@ describe('the team that signs an iPhone runner', () => {
     expect(refused.hint).toContain('add an Apple ID in Xcode, Settings, Accounts');
   });
 
+  describe('an identity the keychain still lists, revoked', () => {
+    // made-up hashes, as `security find-identity -v -p codesigning` lists them
+    const REVOKED = '1'.repeat(40);
+    const GOOD = '2'.repeat(40);
+    const listing = [
+      `  1) ${REVOKED} "Apple Development: Someone (${B})" (CSSMERR_TP_CERT_REVOKED)`,
+      `  2) ${GOOD} "Apple Development: Someone (${B})"`,
+      '     2 valid identities found',
+    ].join('\n');
+    const old = {
+      ...profile(A, '*', at(400 * DAY)),
+      certSha1: [REVOKED, '3'.repeat(40)],
+      path: '/profiles/old.mobileprovision',
+    };
+    const valid = { ...profile(A, 'dev.appdyno.*', at(300 * DAY)), certSha1: [GOOD] };
+
+    it('signs with no profile of it, though it is the broadest and lasts longest', async () => {
+      const { find } = mac({ profiles: [old, valid], listing });
+      await expect(find()).resolves.toMatchObject({ profile: valid.path });
+    });
+
+    it('is named, with why, where no profile is left', async () => {
+      const gone = { ...valid, expires: at(-DAY), path: '/profiles/gone.mobileprovision' };
+      const refused = await refusal(mac({ profiles: [old, gone], teams: [], listing }).find());
+      expect(refused.message).toContain(
+        `passed over: old.mobileprovision (*): certificates 11111111 revoked, 33333333 not in the keychain; gone.mobileprovision (dev.appdyno.*): expired on ${at(-DAY)})`,
+      );
+      const { find, provision } = mac({ profiles: [old], teams: [{ id: A, free: true }], listing });
+      await expect(find({ provision: false })).resolves.toEqual({
+        team: A,
+        said: `provisioned by Xcode for Personal Team ${A} (free) at first use (passed over: old.mobileprovision (*): certificates 11111111 revoked, 33333333 not in the keychain)`,
+      });
+      expect(provision).not.toHaveBeenCalled();
+      const teams = [
+        { id: A, free: true },
+        { id: B, free: false },
+      ];
+      const two = await refusal(mac({ profiles: [old], teams, listing }).find());
+      expect(two.message).toContain(
+        `hold more than one: ${A}, ${B} (passed over: old.mobileprovision (*): certificates 11111111 revoked`,
+      );
+    });
+  });
+
   it("quotes Xcode's error line, and the free team's limit where Xcode met one", () => {
     const said = [
       'note: Using new build system',
@@ -274,7 +328,7 @@ describe("doctor's word on a phone's signing", () => {
   const sha1 = (s: string) => createHash('sha1').update(s).digest('hex').toUpperCase();
   const sources = (profiles: P[], teams: XcodeTeam[]): SigningSources => ({
     profiles: () => Promise.resolve(profiles),
-    identities: () => Promise.resolve(new Set([sha1('mine')])),
+    identities: () => Promise.resolve({ valid: new Set([sha1('mine')]), unusable: new Map() }),
     teams: () => Promise.resolve(teams),
     provision: () => Promise.reject(new Error('doctor provisions nothing')),
   });
@@ -306,5 +360,55 @@ describe("doctor's word on a phone's signing", () => {
     expect(alone.detail).not.toContain('renews by itself');
     const named = await signingCheck(UDID, NOW, sources([week], two), { APPDYNO_IOS_TEAM: A });
     expect(named.warn).toBeUndefined();
+  });
+
+  it('says an identity the keychain lists revoked signs nothing, and what to make', async () => {
+    const given = onDisk(A, '*', at(300 * DAY), 'old');
+    const revoked: SigningSources = {
+      ...sources([], []),
+      identities: () =>
+        Promise.resolve(
+          developmentIdentities(
+            `  1) ${sha1('old')} "Apple Development: Someone (${B})" (CSSMERR_TP_CERT_REVOKED)`,
+          ),
+        ),
+    };
+    const check = await signingCheck(UDID, NOW, revoked, { APPDYNO_IOS_PROFILE: given.path });
+    expect(check).toMatchObject({
+      ok: false,
+      fix: 'make a new development certificate (Xcode, Settings, Accounts, Manage Certificates) and a profile with it',
+    });
+    expect(check.detail).toContain(
+      `no identity of the profile in the keychain signs: ${sha1('old').slice(0, 8)} revoked`,
+    );
+  });
+});
+
+describe('the profiles this Mac holds', () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("are Xcode's, and those Xcode embedded in what appdyno's own provisioning built", async () => {
+    const home = mkdtempSync(join(tmpdir(), 'signing-home-'));
+    const state = mkdtempSync(join(tmpdir(), 'signing-state-'));
+    vi.stubEnv('HOME', home);
+    vi.stubEnv('APPDYNO_STATE_DIR', state);
+    const xml = `0\u0080${plistXml({
+      TeamIdentifier: [A],
+      ExpirationDate: at(300 * DAY),
+      Entitlements: { 'application-identifier': `${A}.*` },
+      DeveloperCertificates: [Buffer.from('mine').toString('base64')],
+      ProvisionedDevices: [UDID],
+    })}\u0000`;
+    const xcode = join(home, 'Library/Developer/Xcode/UserData/Provisioning Profiles');
+    const app = join(state, 'ios-provision/Build/Products/Debug-iphoneos/Runner-Runner.app');
+    mkdirSync(xcode, { recursive: true });
+    mkdirSync(app, { recursive: true });
+    writeFileSync(join(xcode, 'one.mobileprovision'), xml);
+    writeFileSync(join(app, 'embedded.mobileprovision'), xml);
+    const found = await MAC_SIGNING.profiles();
+    expect(found.map((p) => p.path).sort()).toEqual(
+      [join(app, 'embedded.mobileprovision'), join(xcode, 'one.mobileprovision')].sort(),
+    );
+    expect(found[0]).toMatchObject({ team: A, appId: '*', devices: [UDID] });
   });
 });

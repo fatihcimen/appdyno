@@ -11,7 +11,9 @@ import {
   phoneSigningFromEnv,
   readProfile,
   USABLE_MS,
+  whySkipped,
   type GivenSigning,
+  type Identities,
   type PhoneSigning,
   type Profile,
 } from './signing.js';
@@ -25,7 +27,7 @@ type FoundProfile = Profile & { path: string };
 /** What this Mac holds for signing, each read only but `provision`. A test gives its own. */
 export type SigningSources = {
   profiles(): Promise<FoundProfile[]>;
-  identities(): Promise<Set<string>>;
+  identities(): Promise<Identities>;
   teams(): Promise<XcodeTeam[] | undefined>;
   /** Xcode makes the runner's profile for the phone from the team's account. */
   provision(team: string, udid: string): Promise<void>;
@@ -47,16 +49,25 @@ const PROFILE_DIRS = [
   'Library/MobileDevice/Provisioning Profiles',
 ];
 
-/** The profiles installed for this user; one that cannot be read is passed over. */
+const within = (dir: string, end: string) =>
+  existsSync(dir)
+    ? readdirSync(dir)
+        .filter((f) => f.endsWith(end))
+        .map((f) => join(dir, f))
+    : [];
+
+/**
+ * The profiles installed for this user, and those Xcode embedded in what appdyno's own provisioning built, which it
+ * may keep nowhere else; one that cannot be read is passed over.
+ */
 async function installedProfiles(): Promise<FoundProfile[]> {
-  const files = PROFILE_DIRS.flatMap((d) => {
-    const dir = join(homedir(), d);
-    return existsSync(dir)
-      ? readdirSync(dir)
-          .filter((f) => f.endsWith('.mobileprovision'))
-          .map((f) => join(dir, f))
-      : [];
-  });
+  const files = [
+    ...PROFILE_DIRS.flatMap((d) => within(join(homedir(), d), '.mobileprovision')),
+    ...within(join(stateDir(), 'ios-provision', 'Build', 'Products'), '-iphoneos')
+      .flatMap((d) => within(d, '.app'))
+      .map((app) => join(app, 'embedded.mobileprovision'))
+      .filter((f) => existsSync(f)),
+  ];
   const read = await Promise.all(
     files.map((path) =>
       readProfile(path).then(
@@ -150,18 +161,19 @@ export function namedTeam(given: GivenSigning | undefined, env: NodeJS.ProcessEn
 const ASK_TEAM =
   'ask your person which team signs it, then: appdyno ios team <id> (kept until appdyno ios team --forget)';
 
-const several = (ids: string[], where: string) =>
+const several = (ids: string[], where: string, skipped = '') =>
   new DeviceError(
     'UNSUPPORTED',
-    `no team chosen for the iPhone runner, and ${where} more than one: ${ids.join(', ')}. appdyno never guesses one`,
+    `no team chosen for the iPhone runner, and ${where} more than one: ${ids.join(', ')}${skipped}. appdyno never guesses one`,
     ASK_TEAM,
   );
 
-const NO_TEAM = new DeviceError(
-  'UNSUPPORTED',
-  "no signing for the iPhone runner: no development profile on this Mac names the phone, and Xcode's accounts hold no team. The phone's own accessibility service reads and presses without one",
-  'add an Apple ID in Xcode, Settings, Accounts (a free one will do); or set APPDYNO_IOS_PROFILE to a profile',
-);
+const noTeam = (skipped: string) =>
+  new DeviceError(
+    'UNSUPPORTED',
+    `no signing for the iPhone runner: no development profile on this Mac that names the phone signs${skipped}, and Xcode's accounts hold no team. The phone's own accessibility service reads and presses without one`,
+    'add an Apple ID in Xcode, Settings, Accounts (a free one will do); or set APPDYNO_IOS_PROFILE to a profile',
+  );
 
 const days = (expires: string | undefined, now: number) =>
   expires ? Math.max(0, Math.round((Date.parse(expires) - now) / 86_400_000)) : undefined;
@@ -188,10 +200,11 @@ export async function findPhoneSigning(
   if (explicit?.profile) return explicit;
   const named = namedTeam(given, env);
   const identities = await sources.identities();
-  const fits = (await sources.profiles()).filter(
-    (p) =>
-      (!named || p.team === named.team) && chooseProfile([p], udid, identities, now + USABLE_MS),
-  );
+  const ofTeam = (await sources.profiles()).filter((p) => !named || p.team === named.team);
+  const fits = ofTeam.filter((p) => chooseProfile([p], udid, identities.valid, now + USABLE_MS));
+  // what names the phone and signs nothing, said where no profile signs
+  const passed = whySkipped(ofTeam, udid, identities, now);
+  const skipped = passed.length ? ` (passed over: ${passed.join('; ')})` : '';
   const fitTeams = [...new Set(fits.map((p) => p.team))];
   if (!named && fitTeams.length > 1) throw several(fitTeams, 'the profiles that fit are of');
   const signingOf = (p: FoundProfile, said?: string): FoundSigning => ({
@@ -200,9 +213,9 @@ export async function findPhoneSigning(
     ...(p.expires && { expires: p.expires }),
     ...(said && { said }),
   });
-  const fresh = chooseProfile(fits, udid, identities, now + RENEW_MS);
+  const fresh = chooseProfile(fits, udid, identities.valid, now + RENEW_MS);
   if (fresh) return signingOf(fresh);
-  const expiring = chooseProfile(fits, udid, identities, now + USABLE_MS);
+  const expiring = chooseProfile(fits, udid, identities.valid, now + USABLE_MS);
   const teams = await sources.teams();
   let team = named;
   if (!team) {
@@ -219,8 +232,9 @@ export async function findPhoneSigning(
       throw several(
         teams.map((t) => t.id),
         "Xcode's accounts hold",
+        skipped,
       );
-    else throw NO_TEAM;
+    else throw noTeam(skipped);
   }
   const known = teams?.find((t) => t.id === team.team);
   if (teams && !known)
@@ -233,7 +247,7 @@ export async function findPhoneSigning(
   if (ask.provision === false)
     return {
       team: team.team,
-      said: `${expiring ? 'renewed' : 'provisioned'} by Xcode for ${words} at first use`,
+      said: `${expiring ? 'renewed' : 'provisioned'} by Xcode for ${words} at first use${skipped}`,
     };
   // what is wanted is the profile: a build that stops after Xcode made it has done its part
   const failed = await sources.provision(team.team, udid).then(
@@ -243,7 +257,7 @@ export async function findPhoneSigning(
   const made = chooseProfile(
     (await sources.profiles()).filter((p) => p.team === team.team),
     udid,
-    await sources.identities(),
+    (await sources.identities()).valid,
     now + RENEW_MS,
   );
   // Xcode keeps a profile while it is valid: the one with hours left still signs, and the next open asks again
@@ -257,12 +271,15 @@ export async function findPhoneSigning(
       failed: why,
     };
   }
-  if (!made && failed) throw failed;
+  if (!made && failed)
+    throw failed instanceof DeviceError && skipped
+      ? new DeviceError(failed.code, `${failed.message}${skipped}`, failed.hint)
+      : failed;
   if (!named && made) keptTeam.write(team.team);
   if (!made)
     throw new DeviceError(
       'UNSUPPORTED',
-      `Xcode provisioned for ${words}, and no profile it made names the phone ${udid} with an identity in the keychain`,
+      `Xcode provisioned for ${words}, and no profile it made names the phone ${udid} with an identity in the keychain${skipped}`,
       'open ios/Appdyno.xcodeproj in Xcode, scheme Runner, with the phone chosen: it says what the account lacks',
     );
   const left = days(made.expires, now);

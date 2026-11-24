@@ -2,7 +2,9 @@ import { createHash } from 'node:crypto';
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { run } from '@appdyno/core';
+import type { DeviceError } from '@appdyno/protocol';
 import {
   chooseProfile,
   developmentIdentities,
@@ -16,6 +18,12 @@ import {
   stampOf,
 } from '../src/signing.js';
 import { parsePlist, plistXml } from '../src/usbmux.js';
+
+// no test asks this Mac's keychain
+vi.mock('@appdyno/core', async (actual) => ({
+  ...(await actual<typeof import('@appdyno/core')>()),
+  run: vi.fn(),
+}));
 
 describe('iPhone runner signing', () => {
   it('reads a profile: team, app id without the team, certificate hashes, devices', () => {
@@ -73,7 +81,26 @@ describe('iPhone runner signing', () => {
         '  2) 80B0230F16A62BFA7309F044D5CD55C9576599A1 "Apple Development: Someone (BBBBB22222)"',
       ].join('\n'),
     );
-    expect([...ids]).toEqual(['80B0230F16A62BFA7309F044D5CD55C9576599A1']);
+    expect([...ids.valid]).toEqual(['80B0230F16A62BFA7309F044D5CD55C9576599A1']);
+  });
+
+  it('passes over an identity `security` lists as revoked or expired, even under -v, and says why', () => {
+    // as `security find-identity -v -p codesigning` prints them: the status follows the name
+    const ids = developmentIdentities(
+      [
+        '  1) 1111111111111111111111111111111111111111 "Apple Development: Someone (BBBBB22222)" (CSSMERR_TP_CERT_REVOKED)',
+        '  2) 2222222222222222222222222222222222222222 "Apple Development: Someone (BBBBB22222)"',
+        '  3) 3333333333333333333333333333333333333333 "iPhone Developer: Someone (BBBBB22222)" (CSSMERR_TP_CERT_EXPIRED)',
+        '  4) 4444444444444444444444444444444444444444 "Apple Development: Someone (BBBBB22222)" (CSSMERR_TP_NOT_TRUSTED)',
+        '     4 valid identities found',
+      ].join('\n'),
+    );
+    expect([...ids.valid]).toEqual(['2222222222222222222222222222222222222222']);
+    expect(Object.fromEntries(ids.unusable)).toEqual({
+      '1111111111111111111111111111111111111111': 'revoked',
+      '3333333333333333333333333333333333333333': 'expired',
+      '4444444444444444444444444444444444444444': 'CSSMERR_TP_NOT_TRUSTED',
+    });
   });
 
   describe('chooses the profile by itself', () => {
@@ -158,5 +185,38 @@ describe('iPhone runner signing', () => {
       /expired on/,
     );
     await expect(readProfile(path)).resolves.toMatchObject({ team: 'AAAAA11111', appId: '*' });
+  });
+
+  it('signs with no identity the keychain lists revoked, though the profile given names it', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'signing-'));
+    const path = join(dir, 'p.mobileprovision');
+    const cert = Buffer.from('old');
+    const hash = createHash('sha1').update(cert).digest('hex').toUpperCase();
+    writeFileSync(
+      path,
+      plistXml({
+        TeamIdentifier: ['AAAAA11111'],
+        ExpirationDate: '2027-11-02T00:00:00Z',
+        Entitlements: { 'application-identifier': 'AAAAA11111.*' },
+        DeveloperCertificates: [cert.toString('base64')],
+      }),
+    );
+    vi.mocked(run).mockResolvedValueOnce({
+      stdout: `  1) ${hash} "Apple Development: Someone (BBBBB22222)" (CSSMERR_TP_CERT_REVOKED)\n     1 valid identities found\n`,
+    } as Awaited<ReturnType<typeof run>>);
+    const refused = await signedRunner(
+      '/no/app',
+      { profile: path },
+      dir,
+      Date.parse('2026-11-02T00:00:00Z'),
+    ).then(
+      () => {
+        throw new Error('signed');
+      },
+      (e: unknown) => e as DeviceError,
+    );
+    expect(refused.message).toContain(`that signs: ${hash.slice(0, 8)} revoked`);
+    expect(refused.hint).toContain('new development certificate');
+    expect(run).toHaveBeenCalledWith('security', ['find-identity', '-v', '-p', 'codesigning']);
   });
 });
