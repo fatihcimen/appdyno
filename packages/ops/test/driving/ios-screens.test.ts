@@ -221,6 +221,33 @@ describe('an iOS screen', () => {
     ]);
   });
 
+  it('answers an alert the home screen app shows alone, the app under it gone, and still sends nothing off it', async () => {
+    const d = new Simulator(recorded('location-prompt-home'));
+    const { call } = await connect(d, APP);
+    for (const r of [
+      await call('tap_screen', { x: 200, y: 700 }),
+      await call('press_key', { key: 'enter' }),
+    ]) {
+      expect(r.data.code).toBe('NOT_FOUND');
+      expect(r.text).toContain(
+        'would reach a system alert, not the app, so nothing was sent: the system asks: Allow “appdyno fixture” to use your location?',
+      );
+    }
+    expect(d.calls.filter((c) => c.name === 'act')).toEqual([]);
+    const r = await call('answer_alert', { answer: 'deny' });
+    expect(r.text).toContain('answered the system alert: "Don’t Allow"');
+    expect((await call('tap_screen', { x: 201, y: 442 })).error).toBe(false);
+    expect(d.calls.filter((c) => c.name === 'act').map((c) => c.args[0])).toEqual([
+      { kind: 'tap', x: 201, y: 554 },
+      { kind: 'tap', x: 201, y: 442 },
+    ]);
+    // an app's own alert under the system's, in the app's window, is no place on the system's
+    const own = { p: 14, w: 0, c: 'Alert', d: 'Sure?', b: [0, 600, 402, 800], f: 17 };
+    const under = new Simulator({ ...prompt, nodes: [...prompt.nodes, own] as Tree['nodes'] });
+    const refused = await (await connect(under, APP)).call('tap_screen', { x: 200, y: 700 });
+    expect(refused.data.code).toBe('NOT_FOUND');
+  });
+
   it('refuses typing with no field focused and no keyboard, before any key is sent', async () => {
     const d = new Simulator(keyboardDown(keyboardUp));
     const { call } = await connect(d, APP);

@@ -144,7 +144,19 @@ async function underAlert(s: Session, input: Input) {
   const port = s.device.platformScreen;
   const asks = port.systemAlert(screen.tree, screen.elements);
   const t = screen.tree;
-  const onIt = (p: Point) => port.overApp(t, windowAt(t, p) ?? -1);
+  // the home screen app read alone, as when the app under the alert has gone: the alert is a node of its one window
+  const alone = !t.windows.some((_, i) => port.overApp(t, i));
+  const onIt = (p: Point) =>
+    port.overApp(t, windowAt(t, p) ?? -1) ||
+    (alone &&
+      t.nodes.some(
+        (n) =>
+          /^(Alert|Sheet)$/.test(n.c) &&
+          p.x >= n.b[0] &&
+          p.x <= n.b[2] &&
+          p.y >= n.b[1] &&
+          p.y <= n.b[3],
+      ));
   if (!asks || (!input.types && input.points.length > 0 && input.points.every(onIt))) return;
   throw alertRefusal(asks, input.types ? 'typing' : input.key ? `the ${input.key} key` : 'a touch');
 }
