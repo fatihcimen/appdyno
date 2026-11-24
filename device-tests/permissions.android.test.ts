@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { beforeAll, describe, expect, it, onTestFinished } from 'vitest';
 import { Adb, androidProvider } from './workspace.js';
-import { opsOn, type Call } from './helpers.js';
+import { grantAsInstalled, opsOn, type Call } from './helpers.js';
 
 /**
  * A permission back to never asked, on the fixture: its prompt seen again after a person turned it down for good, and
@@ -37,7 +37,11 @@ describe.skipIf(!SERIAL)('permissions and App Links on Android', () => {
     const o = opsOn(androidProvider(new Adb()), SERIAL, APP);
     call = o.call;
     ctx = o.ctx;
-    return () => call('set_device', { name: 'restore' });
+    return async () => {
+      await call('set_device', { name: 'restore' });
+      // the cases leave location as never asked: granted again, as the sweep's install left it for the suites after
+      grantAsInstalled(SERIAL);
+    };
   });
 
   /** The fixture asks for its location: whether the system's prompt came, turned down here if it did. */
