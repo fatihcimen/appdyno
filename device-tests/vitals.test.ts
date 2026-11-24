@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { afterAll, assert, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { Adb, androidProvider, sleep as pause, type AndroidDevice } from './workspace.js';
 import { latestRuns, runKeys } from '@appdyno/perf';
@@ -66,7 +67,8 @@ describe.skipIf(!serial)("Android against Play's definitions", () => {
     console.log(
       query,
       r.data.frames,
-      r.text.split('\n').filter((l) => l.startsWith('Play')),
+      // a refused read whole, as a busy host's
+      r.error ? r.text : r.text.split('\n').filter((l) => l.startsWith('Play')),
     );
     return r;
   };
@@ -91,6 +93,15 @@ describe.skipIf(!serial)("Android against Play's definitions", () => {
 
   it('a light screen would not count as slow', async () => {
     const r = await framesOf('frames=300', 60);
+    // Android's own median frame, from the read's raw output: an emulator whose light frame takes longer than 16 ms (an
+    // API 37 one, 17 ms on the Mac's GPU) is held to its own frames, which Play would count as slow
+    const raw = readFileSync(/^raw output: (.+)$/m.exec(r.text)?.[1] ?? '', 'utf8');
+    const median = Number(/^50th percentile: (\d+)ms$/m.exec(raw)?.[1]);
+    if (d.virtual && median > 16) {
+      expect(framesIn(r.data).slowPercent).toBeGreaterThanOrEqual(50);
+      expect(r.text).toContain('this session would count as slow frames');
+      return;
+    }
     expect(framesIn(r.data).slowPercent).toBeLessThan(50);
     expect(r.text).toContain('this session would not count as slow frames');
   }, 180_000);
