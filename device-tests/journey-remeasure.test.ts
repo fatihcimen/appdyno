@@ -44,9 +44,12 @@ describe.skipIf(!serial)('a journey measured again on android', () => {
       `app ${APP}\nstop\nlaunch as=start\ntap text="Delayed" as=delayed.screen\ntap id=load as=delayed.load\nassert text="Result 1" as=delayed.shown\n`,
     );
     await delayed('rm -f files/delayed_ms');
-    for (let i = 0; i < 3; i++) {
+    // fifteen samples kept: a run measured on a busy Mac is not added, and is measured again
+    for (let tries = 0; tries < 8; tries++) {
       await measured({ iterations: 5 });
-      console.log((await ops.call('compare_performance', { action: 'baseline', scenario })).text);
+      const b = await ops.call('compare_performance', { action: 'baseline', scenario });
+      console.log(b.text);
+      if (b.data.exitCode === 0) break;
     }
     await delayed(`mkdir -p files; echo ${INJECT_MS} > files/delayed_ms`);
     const once = await measured({ iterations: 3, remeasure: 0 });

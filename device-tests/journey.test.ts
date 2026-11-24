@@ -9,7 +9,7 @@ import { latestRuns, runKeys, type PerfRecord, type Comparison } from '@appdyno/
 import { opsOn, runnerPhones } from './helpers.js';
 
 /**
- * A journey measured and gated on a known cost, through the operations: a baseline of three runs, an unchanged run, then
+ * A journey measured and gated on a known cost, through the operations: a baseline that can call a regression, an unchanged run, then
  * one step of the flow made slower by a known amount. The gate must name that step, within a share of the cost, and
  * leave the others alone. Numbers are printed: docs/reference/perf-evidence.md quotes them. APPDYNO_ANDROID_SERIAL or APPDYNO_IPHONE_UDID
  * with APPDYNO_IPHONE_FIXTURE_APP.
@@ -91,8 +91,9 @@ for (const t of targets)
       const scenario = `journey-${t.name}`;
       const kept = (r: PerfRecord[], what: string) => r.find((x) => x.kind.endsWith(what));
 
-      // a number under load is left out and said to be; the step that is timed on the device stays in
-      for (let i = 0; i < 3; i++) {
+      // a number under load is left out and said to be; the step that is timed on the device stays in. A run measured on
+      // a busy Mac is not added, and is measured again until the baseline can call a regression
+      for (let tries = 0; tries < 8; tries++) {
         const m = await measure();
         expect(m.error, m.text).toBe(false);
         const [load] = loadavg();
@@ -100,6 +101,7 @@ for (const t of targets)
         console.log(m.text, `\nhost load ${load.toFixed(0)} on ${cpus().length} cores`);
         const b = await ops.call('compare_performance', { action: 'baseline', scenario });
         console.log(b.text);
+        if (b.data.exitCode === 0) break;
       }
 
       const same = await measure();
