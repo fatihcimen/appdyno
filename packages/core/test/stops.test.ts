@@ -39,4 +39,10 @@ describe('a refresh, by when frames came', () => {
     expect(refreshMsOf([])).toBeCloseTo(16.67, 1);
     expect(refreshMsOf([0, 500, 1_000])).toBeCloseTo(16.67, 1);
   });
+
+  it('takes 60 Hz where a few frames round a launch disagree on it', () => {
+    // a timeline's frames on a 60 Hz emulator, the main thread held 1.5 s between them
+    const times = [0, 20.6, 20.6, 20.6, 46.1, 46.1, 176.4, 193.4, 861, 2_387.3, 2_394.7];
+    expect(refreshMsOf(times)).toBeCloseTo(16.67, 1);
+  });
 });

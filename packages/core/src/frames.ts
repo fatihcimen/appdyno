@@ -179,15 +179,20 @@ const SKIPPED_FRAMES = /Skipped (\d+) frames!/;
 /** How long a refresh can be for what follows to mean anything: 240 Hz, and 30 Hz at its slowest. */
 const REFRESH_MS = { least: 4, most: 34, otherwise: 1_000 / 60 };
 
-/** A refresh on this device, by when its frames came: the middle gap between them. */
+/**
+ * A refresh on this device, by when its frames came: the middle gap between frames a refresh apart, where most such gaps
+ * agree on it. A few frames scattered round a launch tell nothing: 11 on a 60 Hz emulator, 7 to 26 ms apart, read as
+ * 25.5 ms, and a hold of 90 frames skipped as 2.3 s.
+ */
 export function refreshMsOf(times: number[]) {
   const gaps = times
     .slice(1)
     .map((t, i) => t - must(times[i], 'a time'))
-    .filter((g) => g > 0)
+    .filter((g) => g >= REFRESH_MS.least && g <= REFRESH_MS.most)
     .sort((a, b) => a - b);
   const usual = gaps[gaps.length >> 1] ?? 0;
-  return usual >= REFRESH_MS.least && usual <= REFRESH_MS.most ? usual : REFRESH_MS.otherwise;
+  const agree = gaps.filter((g) => Math.abs(g - usual) <= usual / 10).length;
+  return agree >= Math.max(2, gaps.length / 2) ? usual : REFRESH_MS.otherwise;
 }
 
 /**
