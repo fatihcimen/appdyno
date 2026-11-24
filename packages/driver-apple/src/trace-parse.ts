@@ -170,6 +170,40 @@ export function parseXctMetrics(json: string): Record<string, number[]> {
   return out;
 }
 
+/** What XCTest said of the test in its result bundle, its warnings and failures, from `xcresulttool get test-results tests`. */
+export function parseXctIssues(json: string): string[] {
+  type Node = { name?: string; nodeType?: string; children?: Node[] };
+  const said: string[] = [];
+  const walk = (n: Node) => {
+    if (n.name && (n.nodeType === 'Runtime Warning' || n.nodeType === 'Failure Message'))
+      // Xcode 26's tool starts it with the test's file and line
+      said.push(n.name.replace(/^\S+\.swift:\d+: /, ''));
+    n.children?.forEach(walk);
+  };
+  (JSON.parse(json) as { testNodes?: Node[] }).testNodes?.forEach(walk);
+  return [...new Set(said)];
+}
+
+/** The iterations each `measure()` of the runner's PerfMetricsTests runs: XCTMeasureOptions' default, which it keeps. */
+export const XCT_ITERATIONS = 5;
+
+/**
+ * XCTest's readings as they stand: where it measured fewer iterations than it ran, as XCTest does on an iOS 27
+ * simulator, the figures it has and the note that says so and why; nothing at all is its reason alone.
+ */
+export function xctReading(
+  metrics: Record<string, number[]>,
+  issues: string[],
+): { metrics: Record<string, number[]>; note?: string } | { why: string } {
+  const counts = Object.values(metrics).map((xs) => xs.length);
+  const why = issues.length ? `: XCTest says ${issues.join('; ')}` : '';
+  if (!counts.some((n) => n > 0)) return { why: `the test ran and recorded no value${why}` };
+  const measured = Math.min(...counts);
+  return measured < XCT_ITERATIONS
+    ? { metrics, note: `${measured} of ${XCT_ITERATIONS} iterations measured${why}` }
+    : { metrics };
+}
+
 /** An exported table as strings, the heaviest rows first where it has a duration or a weight. */
 export function traceDigest(
   tracePath: string,

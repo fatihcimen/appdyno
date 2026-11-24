@@ -298,15 +298,28 @@ describe.skipIf(!udid)('ios simulator perf accuracy', () => {
 
   // the runner gives way to the test and the next command starts it again: these come last
   describe("XCTest's metrics", () => {
-    it('launch', async () => {
-      const m = (await d.measure.xctMetrics(APP, 'launch')).value;
-      console.log('xct launch', JSON.stringify(m.metrics));
+    it('launch: the iterations XCTest measured, those it lost said', async () => {
+      // on an iOS 27 simulator XCTest's launch metric loses iterations, now and then all of a run's, which is refused
+      let m: Awaited<ReturnType<typeof d.measure.xctMetrics>>['value'] | undefined;
+      for (let i = 0; i < 3 && !m; i++)
+        m = await d.measure.xctMetrics(APP, 'launch').then(
+          (r) => r.value,
+          (e: unknown) => {
+            if (!(e instanceof DeviceError) || !e.message.includes('recorded no value')) throw e;
+            console.log('xct launch', e.message);
+            return undefined;
+          },
+        );
+      assert(m, 'XCTest measured no launch in 3 runs');
+      console.log('xct launch', JSON.stringify(m.metrics), m.note);
       const [durations] = Object.values(m.metrics);
       assert(durations);
-      expect(durations.length).toBeGreaterThanOrEqual(5);
       expect(durations[0]).toBeGreaterThan(0);
+      if (durations.length < 5)
+        expect(m.note).toMatch(new RegExp(`^${String(durations.length)} of 5 iterations measured`));
+      else expect(m.note).toBeUndefined();
       await d.tree();
-    }, 400_000);
+    }, 900_000);
 
     it('hitches: says plainly when a simulator records none', async () => {
       await open('list');

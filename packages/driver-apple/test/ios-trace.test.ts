@@ -16,8 +16,10 @@ import {
   parsePowerImpact,
   parseTimeProfile,
   parseTraceTable,
+  parseXctIssues,
   parseXctMetrics,
   traceDigest,
+  xctReading,
 } from '../src/trace-parse.js';
 import { queryTraceFile } from '../src/trace.js';
 import { childrenNamed, endLeftBehind } from '../src/left-behind.js';
@@ -335,6 +337,29 @@ describe('iOS trace export', () => {
     expect(durations).toHaveLength(5);
     expect(durations?.[0]).toBeCloseTo(1.1223, 3);
     expect(parseXctMetrics('[{"testRuns":[{"metrics":[]}]}]')).toEqual({});
+  });
+
+  it('answers the iterations XCTest measured short of those it ran, with its reason, and refuses only none', () => {
+    const metrics = parseXctMetrics(fixture('ios-xct-launch-short.json'));
+    const tests = fixture('ios-xct-launch-short-tests.json');
+    const said =
+      'Received unexpected number of metrics: 0 in iteration with index 4. Got 1 in iteration with index 0';
+    expect(parseXctIssues(tests)).toEqual([said]);
+    // Xcode 26's tool fails the test for it, and starts its words with the file and line
+    const failed = tests
+      .replace('"Runtime Warning"', '"Failure Message"')
+      .replace(`"${said}"`, `"PerfMetricsTests.swift:42: ${said}"`);
+    expect(parseXctIssues(failed)).toEqual([said]);
+    expect(xctReading(metrics, [said])).toEqual({
+      metrics,
+      note: `4 of 5 iterations measured: XCTest says ${said}`,
+    });
+    const five = parseXctMetrics(fixture('ios-xct-launch.json'));
+    expect(xctReading(five, [])).toEqual({ metrics: five });
+    expect(xctReading({}, [])).toEqual({ why: 'the test ran and recorded no value' });
+    expect(xctReading({ 'a.duration': [] }, ['why'])).toEqual({
+      why: 'the test ran and recorded no value: XCTest says why',
+    });
   });
 
   it('a trace of another kind is not this driver’s', async () => {
