@@ -9,7 +9,12 @@ const row = (mah: number, cpu: number) =>
   `    UID u0a192: ${mah} ( cpu=${cpu} (1s) screen=0.1 (5s) ) `;
 
 /** A device that answers what a read asks, in turn, and says which commands it was given. */
-function device(reads: string[], guard = 'Enabled: no-auto-reset', battery = 'AC powered: true') {
+function device(
+  reads: string[],
+  guard = 'Enabled: no-auto-reset',
+  battery = 'AC powered: true',
+  virtual = false,
+) {
   const sent: string[] = [];
   let tick = 0;
   const left = [...reads];
@@ -27,7 +32,7 @@ function device(reads: string[], guard = 'Enabled: no-auto-reset', battery = 'AC
     if (c.includes('batterystats --usage')) return Promise.resolve(left.shift() ?? '');
     return Promise.resolve('');
   };
-  return { sent, d: { serial: 'x', shell } as unknown as PerfDevice };
+  return { sent, d: { serial: 'x', virtual, shell } as unknown as PerfDevice };
 }
 
 describe('energy on Android', () => {
@@ -52,6 +57,23 @@ describe('energy on Android', () => {
     const flat = await energy(device([usage(row(1, 0)), usage(row(1.2, 0))]).d, 'dev.app', 10);
     expect(flat.value.note).toMatch(/A model, not a reading/);
     expect(flat.value.mah).toBeUndefined();
+  });
+
+  it("is this tool's model on an emulator whatever its profile counts, as an idle app's screen there", async () => {
+    // API 37's emulator: an idle window grew a ten-thousandth of a mAh, a busy one next to nothing
+    const { d } = device([usage(row(1, 0)), usage(row(1.0001, 0))], undefined, undefined, true);
+    // an app at rest: its CPU time stays where it was
+    const idle = {
+      ...d,
+      shell: (cmd: string) =>
+        cmd.includes('/proc/4242/stat')
+          ? Promise.resolve('4242 (app) S 1 2 3 4 5 6 7 8 9 10 0 0 0 0\n100\n')
+          : d.shell(cmd),
+    };
+    const { value } = await energy(idle, 'dev.app', 10);
+    expect(value.note).toMatch(/A model, not a reading/);
+    expect(value.mah).toBeUndefined();
+    expect(value.mj).toBe(0);
   });
 
   it('never unplugs a build that does not take the guard', async () => {

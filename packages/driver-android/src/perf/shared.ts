@@ -6,7 +6,14 @@ export const at = () => new Date().toISOString();
 
 export type PerfDevice = Pick<
   AndroidDevice,
-  'serial' | 'shell' | 'shellAlongside' | 'shellBuffer' | 'pull' | 'readyToMeasure' | 'ensureAwake'
+  | 'serial'
+  | 'virtual'
+  | 'shell'
+  | 'shellAlongside'
+  | 'shellBuffer'
+  | 'pull'
+  | 'readyToMeasure'
+  | 'ensureAwake'
 >;
 
 /** Commands run in the C locale: a localized device writes `0,0`. */

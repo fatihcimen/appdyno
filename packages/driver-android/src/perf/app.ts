@@ -104,7 +104,9 @@ const LEAST_MAH_A_CPU_SECOND = 0.001;
  * The charge batterystats estimates for the app over the window: the difference of its count since the last
  * charge, whose history is left alone. It counts on battery only, so the phone is told it is unplugged for the
  * time (and told the truth after). An estimate from the power profile's model, not a measure. A device whose power
- * profile computes nothing (an emulator's is all zeros: a core busy for seconds reads cpu=0) gets this tool's model.
+ * profile computes nothing gets this tool's model, and so does every emulator: its profile is made up, all zeros up to
+ * API 36, and on API 37 a ten-thousandth of a mAh for an idle screen and next to nothing for a busy core, so two reads
+ * of one emulator would otherwise come in two units.
  */
 export async function energy(
   d: PerfDevice,
@@ -131,6 +133,7 @@ export async function energy(
     // what it counts of the window: a busy core that grew next to nothing is no estimate of it
     const cpuGrew = usage.breakdown?.cpu ?? 0;
     const none =
+      d.virtual ||
       after.mah === undefined ||
       !usage.mah ||
       (cpuMs > NOTICED_CPU_MS && cpuGrew < (cpuMs / 1000) * LEAST_MAH_A_CPU_SECOND);
