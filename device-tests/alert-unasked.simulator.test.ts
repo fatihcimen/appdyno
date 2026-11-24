@@ -2,7 +2,7 @@ import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, assert, beforeAll, describe, expect, it, vi } from 'vitest';
-import { opsOn, SIM_FIXTURE } from './helpers.js';
+import { noAlertLeft, opsOn, SIM_FIXTURE } from './helpers.js';
 import { Simctl, simulatorProvider, sleep, type Device, type Tree } from './workspace.js';
 
 /**
@@ -41,6 +41,8 @@ describe.skipIf(!udid)('a system alert no input was aimed at, on a simulator', (
     await device.open();
   }, 300_000);
   afterAll(async () => {
+    // the last prompt answered: resetting the permission ends the app and leaves its prompt over the home screen
+    await noAlertLeft(simulatorProvider(), udid);
     await simctl.privacy(udid, 'reset', 'location', APP).catch(() => undefined);
     device.close();
   });

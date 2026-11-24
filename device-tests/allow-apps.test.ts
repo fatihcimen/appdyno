@@ -12,7 +12,7 @@ import {
   Simctl,
   type DeviceProvider,
 } from './workspace.js';
-import { type Call, opCaller, SIM_FIXTURE, SUITE_POLICY } from './helpers.js';
+import { type Call, noAlertLeft, opCaller, SIM_FIXTURE, SUITE_POLICY } from './helpers.js';
 
 /**
  * `--allow-apps` on a device, the fixture alone allowed: it is driven, over its keyboard and its permission prompt, and
@@ -183,6 +183,8 @@ describe.skipIf(!ANDROID)('--allow-apps on an Android emulator', () => {
 
 describe.skipIf(!SIMULATOR)('--allow-apps on a simulator', () => {
   beforeAll(() => new Simctl().install(SIMULATOR, SIM_FIXTURE), 300_000);
+  // the location prompt answered, where a test failed before it was
+  afterAll(() => noAlertLeft(simulatorProvider(), SIMULATOR));
   suite(
     () => ({ provider: simulatorProvider(), serial: SIMULATOR }),
     /Safari|Settings|Photos/,

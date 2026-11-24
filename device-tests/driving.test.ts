@@ -10,6 +10,7 @@ import { checkedOps } from '@appdyno/testing/calls.js';
 import {
   NO_DIRECT,
   grantAsInstalled,
+  noAlertLeft,
   opCaller,
   SUITE_POLICY,
   type Answer,
@@ -540,6 +541,8 @@ describe.skipIf(!ios)('driving on a simulator', () => {
   afterAll(async () => {
     await h.ctx.end();
     h.ctx.close();
+    // a permission prompt answered, where a test failed before it was
+    await noAlertLeft(simulatorProvider(), ios);
   }, 60_000);
 
   shared(() => h, open, {
@@ -704,6 +707,8 @@ describe.skipIf(!iphone || !iphoneFixture)('driving on an iPhone', () => {
   afterAll(async () => {
     await h.ctx.end();
     h.ctx.close();
+    // a permission prompt answered, where a test failed before it was
+    await noAlertLeft(simulatorProvider(), ios);
   }, 60_000);
 
   shared(() => h, open, {

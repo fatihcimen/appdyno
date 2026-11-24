@@ -68,6 +68,30 @@ export const NO_DIRECT =
 // said in the run's output too: a reporter lists no reason for a skip in a file that passed
 if (NO_DIRECT) console.log(`what proves the simulator's helpers skips: ${NO_DIRECT}`);
 
+/**
+ * Every system alert left open on the device answered, its deny where it has one: the runner answers none by itself,
+ * and an alert a suite leaves up, as a failed test does before it answers, would refuse every input of the suites after.
+ */
+export async function noAlertLeft(provider: DeviceProvider, device: string) {
+  const t = opsOn(provider, device, 'dev.appdyno.fixture');
+  try {
+    for (let i = 0; i < 3; i++) {
+      const open = await t.call('answer_alert', {});
+      if (open.text.startsWith('no system alert')) return;
+      const r = await t.call('answer_alert', { answer: 'deny', read: 'none' });
+      if (r.error) {
+        const button = /buttons: "([^"]+)"/.exec(open.text)?.[1];
+        assert(button, open.text);
+        await t.call('answer_alert', { answer: button, read: 'none' });
+      }
+    }
+    const left = await t.call('answer_alert', {});
+    assert(left.text.startsWith('no system alert'), `an alert stays open: ${left.text}`);
+  } finally {
+    t.ctx.close();
+  }
+}
+
 /** The fixture CONTRIBUTING's simulator build makes, for a suite to install on its simulator. */
 export const SIM_FIXTURE = join(
   import.meta.dirname,
