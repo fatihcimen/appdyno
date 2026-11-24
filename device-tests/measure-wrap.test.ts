@@ -66,6 +66,12 @@ type Target = {
   framesWithin: (agent: number) => [number, number];
 };
 
+/** Frames counted while this Mac is loaded are its own, not the app's: a measure waits for it to quiet, up to 5 min. */
+const quiet = async () => {
+  const end = Date.now() + 5 * 60_000;
+  while ((loadavg()[0] ?? 0) > cpus().length * 0.7 && Date.now() < end) await sleep(15_000);
+};
+
 const run = (file: string, args: string[]) =>
   new Promise<{ code: number; out: string }>((done) => {
     execFile(file, args, { timeout: LONG_MS, maxBuffer: 1 << 26 }, (e, out, err) =>
@@ -204,6 +210,7 @@ for (const t of targets)
           await sleep(1_000);
         }
       })();
+      await quiet();
       const at = load();
       const r = await run(process.execPath, [
         CLI,
@@ -284,11 +291,18 @@ for (const t of targets)
         const ops = opsOn(t.provider(), t.serial, APP);
         try {
           await t.openList(ops.call);
-          const r = await ops.call('measure_performance', {
+          // a scroll measured on a loaded Mac says so, and its frames are not the app's: measured again once it quiets
+          await quiet();
+          let r = await ops.call('measure_performance', {
             metric: 'scroll',
             swipes: 5,
             repeats: 3,
           });
+          for (let tries = 1; tries < 3 && r.data.noise.includes('high-host-load'); tries++) {
+            console.log(`measured again: ${load()}\n${r.text}`);
+            await quiet();
+            r = await ops.call('measure_performance', { metric: 'scroll', swipes: 5, repeats: 3 });
+          }
           const rounds = (r.data.rounds as { p95Ms?: number }[]).flatMap((x) =>
             x.p95Ms === undefined ? [] : [x.p95Ms],
           );
@@ -306,6 +320,6 @@ for (const t of targets)
           ops.ctx.close();
         }
       },
-      LONG_MS,
+      3 * LONG_MS,
     );
   });
