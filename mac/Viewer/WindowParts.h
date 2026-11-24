@@ -26,6 +26,8 @@ NS_ASSUME_NONNULL_BEGIN
   CGSize _picture;
   double _zoom;
   int _turns;
+  /// Stats seconds running in which the picture moved.
+  int _moving;
   NSString *_name, *_kind;
   NSDictionary *_look;
   NSPopover *_numbers;

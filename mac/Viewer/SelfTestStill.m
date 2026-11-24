@@ -248,6 +248,14 @@ void MVCheckStill(void) {
   [again handle:@"attach" message:attach];
   [again handle:@"status" message:@{@"state": @"live"}];
   MVCheck(@"chosen again: the parent's attach takes it up, and a live stream shows undimmed", !again.isStill && [again valueForKey:@"_window"] == window && !dimmed(window), nil);
+  // the capsule says the picture's rate once it has moved three seconds running: a still screen's tick, or a change that
+  // moved it a second or two, leaves the capsule and the bar as they were
+  NSMutableArray<NSNumber *> *rates = [NSMutableArray array];
+  for (NSNumber *shown in @[@21, @17, @0, @4, @0, @1, @0, @21, @15, @0, @60, @60, @60, @58, @0]) {
+    [window showStats:@{@"shown": shown}];
+    [rates addObject:@(window.line.rate)];
+  }
+  MVCheck(@"capsule: a rate once the picture has moved three seconds running, none for a change that moved it less", [rates isEqual:@[@0, @0, @0, @0, @0, @0, @0, @0, @0, @0, @0, @0, @60, @58, @0]], [rates componentsJoinedByString:@" "]);
   again.onGone = ^{
   };
   [again handle:@"quit" message:@{}];

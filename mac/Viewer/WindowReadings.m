@@ -1,6 +1,9 @@
 // What a window shows of its device's numbers: the readings, a measure under way and its result, the picture's rate.
 #import "WindowParts.h"
 
+/// Seconds running a picture moves before the capsule says its rate.
+static const int kMovingSeconds = 3;
+
 @implementation MVWindow (Readings)
 
 - (void)showPerf:(NSDictionary *)message {
@@ -20,11 +23,16 @@
 }
 
 - (void)showStats:(NSDictionary *)stats {
-  [_hud setPictureRate:[stats[@"shown"] doubleValue]];
-  [_inspector.perf setPictureRate:[stats[@"shown"] doubleValue]];
+  double shown = [stats[@"shown"] doubleValue];
+  [_hud setPictureRate:shown];
+  [_inspector.perf setPictureRate:shown];
   [_inspector showStats:stats];
-  if (_line.rate == [stats[@"shown"] doubleValue]) return;
-  _line.rate = [stats[@"shown"] doubleValue];
+  // the capsule says a rate once the picture has moved a few seconds running: a clock's tick on a still screen widened it
+  // for a second and narrowed it again, and the bar was laid out anew each time, 10 to 20 ms of a still second
+  _moving = shown > 0 ? _moving + 1 : 0;
+  double rate = _moving >= kMovingSeconds ? shown : 0;
+  if (_line.rate == rate) return;
+  _line.rate = rate;
   [self showState];
 }
 
