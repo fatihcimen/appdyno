@@ -12,7 +12,7 @@ import {
   simulatorProvider,
   sleep,
 } from './workspace.js';
-import { opsOn, SIM_FIXTURE } from './helpers.js';
+import { opsOn, quietHost, SIM_FIXTURE } from './helpers.js';
 
 /**
  * `appdyno measure` around a runner that is not appdyno, by the built command line: the fixtures' three cases, run by
@@ -64,12 +64,6 @@ type Target = {
   openList: (call: ReturnType<typeof opsOn>['call']) => Promise<void>;
   /** What the wrapped scroll's frames p95 may read, by measure_performance's of the same list. */
   framesWithin: (agent: number) => [number, number];
-};
-
-/** Frames counted while this Mac is loaded are its own, not the app's: a measure waits for it to quiet, up to 5 min. */
-const quiet = async () => {
-  const end = Date.now() + 5 * 60_000;
-  while ((loadavg()[0] ?? 0) > cpus().length * 0.7 && Date.now() < end) await sleep(15_000);
 };
 
 const run = (file: string, args: string[]) =>
@@ -210,7 +204,7 @@ for (const t of targets)
           await sleep(1_000);
         }
       })();
-      await quiet();
+      await quietHost();
       const at = load();
       const r = await run(process.execPath, [
         CLI,
@@ -292,7 +286,7 @@ for (const t of targets)
         try {
           await t.openList(ops.call);
           // a scroll measured on a loaded Mac says so, and its frames are not the app's: measured again once it quiets
-          await quiet();
+          await quietHost();
           let r = await ops.call('measure_performance', {
             metric: 'scroll',
             swipes: 5,
@@ -300,7 +294,7 @@ for (const t of targets)
           });
           for (let tries = 1; tries < 3 && r.data.noise.includes('high-host-load'); tries++) {
             console.log(`measured again: ${load()}\n${r.text}`);
-            await quiet();
+            await quietHost();
             r = await ops.call('measure_performance', { metric: 'scroll', swipes: 5, repeats: 3 });
           }
           const rounds = (r.data.rounds as { p95Ms?: number }[]).flatMap((x) =>

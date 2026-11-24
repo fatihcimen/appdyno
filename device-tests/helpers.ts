@@ -1,7 +1,7 @@
 import { execFileSync, spawnSync } from 'node:child_process';
 import { generateKeyPairSync } from 'node:crypto';
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { cpus, loadavg, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { assert } from 'vitest';
 import { iphoneProvider, Devicectl, IosPhoneDevice } from './workspace.js';
@@ -36,6 +36,16 @@ export function opsOn(
     ...(person && { person }),
   });
   return { ctx, measurements, call: opCaller(checkedOps(ctx)) };
+}
+
+/**
+ * A measure on a loaded Mac is refused or noisy, and a run that learns it costs as long as one that counts: this waits for
+ * the load to fall under 0.7 a core (the gate calls 0.8 high), up to `maxMs`.
+ */
+export async function quietHost(maxMs = 5 * 60_000) {
+  const end = Date.now() + maxMs;
+  while ((loadavg()[0] ?? 0) > cpus().length * 0.7 && Date.now() < end)
+    await new Promise((r) => setTimeout(r, 15_000));
 }
 
 /**

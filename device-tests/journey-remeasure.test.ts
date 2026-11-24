@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { promisify } from 'node:util';
 import { afterAll, describe, expect, it } from 'vitest';
 import { Adb, androidProvider } from './workspace.js';
-import { opsOn } from './helpers.js';
+import { opsOn, quietHost } from './helpers.js';
 
 /**
  * A journey the gate could not decide for want of samples on its own side is measured again on the device, once, and
@@ -46,6 +46,7 @@ describe.skipIf(!serial)('a journey measured again on android', () => {
     await delayed('rm -f files/delayed_ms');
     // fifteen samples kept: a run measured on a busy Mac is not added, and is measured again
     for (let tries = 0; tries < 8; tries++) {
+      await quietHost();
       await measured({ iterations: 5 });
       const b = await ops.call('compare_performance', { action: 'baseline', scenario });
       console.log(b.text);

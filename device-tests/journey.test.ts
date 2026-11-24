@@ -6,7 +6,7 @@ import { promisify } from 'node:util';
 import { afterAll, assert, describe, expect, it } from 'vitest';
 import { Adb, androidProvider } from './workspace.js';
 import { latestRuns, runKeys, type PerfRecord, type Comparison } from '@appdyno/perf';
-import { opsOn, runnerPhones } from './helpers.js';
+import { opsOn, quietHost, runnerPhones } from './helpers.js';
 
 /**
  * A journey measured and gated on a known cost, through the operations: a baseline that can call a regression, an unchanged run, then
@@ -94,6 +94,7 @@ for (const t of targets)
       // a number under load is left out and said to be; the step that is timed on the device stays in. A run measured on
       // a busy Mac is not added, and is measured again until the baseline can call a regression
       for (let tries = 0; tries < 8; tries++) {
+        await quietHost();
         const m = await measure();
         expect(m.error, m.text).toBe(false);
         const [load] = loadavg();
