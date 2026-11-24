@@ -69,7 +69,7 @@ export async function recordXctMetrics(
     .finally(() => rm(derived, { recursive: true, force: true }));
   if (failure !== undefined && (signal?.aborted || !existsSync(resultBundle)))
     throw failed(failure);
-  const results = (what: 'metrics' | 'tests') =>
+  const results = (what: 'metrics' | 'test-details') =>
     run(
       'xcrun',
       [
@@ -79,7 +79,8 @@ export async function recordXctMetrics(
         what,
         '--path',
         resultBundle,
-        ...(what === 'metrics' ? ['--test-id', `PerfMetricsTests/${name}()`] : []),
+        '--test-id',
+        `PerfMetricsTests/${name}()`,
         '--compact',
       ],
       { env: xcodeEnv(), maxBuffer: 64 * 1024 * 1024, timeout: 60_000 },
@@ -87,7 +88,7 @@ export async function recordXctMetrics(
   // one at a time: the first read of a bundle makes its database, and a second at once failed with "DBError error 0"
   const { stdout } = await results('metrics');
   // what XCTest said is the why of a short reading, never a reason to lose it
-  const issues = await results('tests').then(
+  const issues = await results('test-details').then(
     (t) => parseXctIssues(t.stdout),
     () => [],
   );

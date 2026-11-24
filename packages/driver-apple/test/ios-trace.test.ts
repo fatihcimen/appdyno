@@ -341,15 +341,17 @@ describe('iOS trace export', () => {
 
   it('answers the iterations XCTest measured short of those it ran, with its reason, and refuses only none', () => {
     const metrics = parseXctMetrics(fixture('ios-xct-launch-short.json'));
-    const tests = fixture('ios-xct-launch-short-tests.json');
-    const said =
-      'Received unexpected number of metrics: 0 in iteration with index 4. Got 1 in iteration with index 0';
-    expect(parseXctIssues(tests)).toEqual([said]);
-    // Xcode 26's tool fails the test for it, and starts its words with the file and line
-    const failed = tests
-      .replace('"Runtime Warning"', '"Failure Message"')
-      .replace(`"${said}"`, `"PerfMetricsTests.swift:42: ${said}"`);
-    expect(parseXctIssues(failed)).toEqual([said]);
+    const lost = (i: number) =>
+      `Received unexpected number of metrics: 0 in iteration with index ${String(i)}. Got 1 in iteration with index 0`;
+    // Xcode 27 warns of each iteration it lost, and passes the test
+    expect(parseXctIssues(fixture('ios-xct-launch-lost-details.json'))).toEqual([
+      lost(2),
+      lost(3),
+      lost(4),
+    ]);
+    // Xcode 26 fails the test's run by it
+    expect(parseXctIssues(fixture('ios-xct-launch-failed-details.json'))).toEqual([lost(4)]);
+    const said = lost(4);
     expect(xctReading(metrics, [said])).toEqual({
       metrics,
       note: `4 of 5 iterations measured: XCTest says ${said}`,

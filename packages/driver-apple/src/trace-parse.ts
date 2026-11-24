@@ -170,17 +170,23 @@ export function parseXctMetrics(json: string): Record<string, number[]> {
   return out;
 }
 
-/** What XCTest said of the test in its result bundle, its warnings and failures, from `xcresulttool get test-results tests`. */
+/**
+ * What XCTest said of the test in its result bundle, each warning and failure, from `xcresulttool get test-results
+ * test-details`: its `tests` puts two warnings or more in one, "Multiple Runtime Warnings".
+ */
 export function parseXctIssues(json: string): string[] {
-  type Node = { name?: string; nodeType?: string; children?: Node[] };
+  type Node = { name?: string; nodeType?: string; result?: string; children?: Node[] };
   const said: string[] = [];
   const walk = (n: Node) => {
-    if (n.name && (n.nodeType === 'Runtime Warning' || n.nodeType === 'Failure Message'))
-      // Xcode 26's tool starts it with the test's file and line
-      said.push(n.name.replace(/^\S+\.swift:\d+: /, ''));
+    // a warning is a node of its own; a failure, as Xcode 26 makes the lost iteration, names the test's run
+    const issue =
+      n.nodeType === 'Runtime Warning' ||
+      n.nodeType === 'Failure Message' ||
+      (n.nodeType === 'Test Case Run' && n.result === 'Failed');
+    if (n.name && issue) said.push(n.name.replace(/^\S+\.swift:\d+: /, ''));
     n.children?.forEach(walk);
   };
-  (JSON.parse(json) as { testNodes?: Node[] }).testNodes?.forEach(walk);
+  (JSON.parse(json) as { testRuns?: Node[] }).testRuns?.forEach(walk);
   return [...new Set(said)];
 }
 
