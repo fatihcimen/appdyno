@@ -243,12 +243,15 @@ describe('the probe loaded over JDWP', () => {
     await expect(
       inCall(cancelled, () => loadProbe(adb, 'emulator-5554', p, '42')),
     ).rejects.toBeInstanceOf(Error);
-    expect(ran).toEqual(['am force-stop a.b']);
+    // and Android's hold of that start, where it still stands, as a start stopped before its process came leaves it
+    const stop =
+      "am force-stop a.b; dumpsys activity processes | grep -F 'mDebugApp=a.b/' | grep -q 'mDebugTransient=true' && am clear-debug-app";
+    expect(ran).toEqual([stop]);
     ran.length = 0;
     await expect(
       inCall({ signal: cancel.signal }, () => startProbed(adb, 'emulator-5554', p)),
     ).rejects.toThrow('cancelled');
-    expect(ran.at(-1)).toBe('am force-stop a.b');
+    expect(ran.at(-1)).toBe(stop);
   });
 });
 

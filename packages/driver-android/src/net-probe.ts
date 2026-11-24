@@ -187,9 +187,20 @@ export async function loadProbe(adb: Adb, serial: string, p: Probed, first?: str
   }
 }
 
-/** The app stopped, where a start held it for its debugger: outside the call, whose cancel would keep it held. */
+/**
+ * The app stopped, where a start held it for its debugger: outside the call, whose cancel would keep it held. A start
+ * stopped before its process came leaves Android's hold of that one start standing: the app's next start, anyone's,
+ * waits for a debugger, and the next held start makes the hold its lasting one. So a hold of this app still standing
+ * goes too. shortcut: that takes back a debug app a person set for good too, which a held start had set aside; put it
+ * back from `orig=` if a person ever keeps one.
+ */
 const stopHeld = (adb: Adb, serial: string, app: string) =>
-  inCall({}, () => adb.exec(serial, `am force-stop ${app}`)).catch(() => undefined);
+  inCall({}, () =>
+    adb.exec(
+      serial,
+      `am force-stop ${app}; dumpsys activity processes | grep -F 'mDebugApp=${app}/' | grep -q 'mDebugTransient=true' && am clear-debug-app`,
+    ),
+  ).catch(() => undefined);
 
 /**
  * `app` started anew with the probe in it: stopped, started under its debugger with `extra` for `am start`, and the
