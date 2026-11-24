@@ -233,6 +233,7 @@ appdyno 1.4.0 drives several devices in one session and runs a folder of flows a
 - Library: a device is held per holder in one process. One holder's `close()`, or the end of a server session, no longer drops another holder's claim, as a second `openDevice` of the same device did.
 - Mac app: the Data pane's first read, and Start With the View Probe, on a simulator just booted or on a loaded Mac wait for the simulator's read helper to start, where they said to open an app of yours until read again: its first answer took 4.5 s after a boot, where the look at the app in front gave it 5 s.
 - Mac app: the Network pane says "Changed by a rule" of a request a rule's `set=` changed, and what of the rule could not be made and why, as `capture_network` tells an agent: "Not set: its body is not JSON".
+- On iOS, `measure_performance` `what: xct_launch` and `xct_hitches` answer the iterations XCTest measured when it lost some, with "4 of 5 iterations measured" and XCTest's own words for why: on an iOS 27 simulator XCTest now and then records nothing in an iteration, and under Xcode 26 that failed the whole run as `UNSUPPORTED`. Only a run it measured nothing in is refused.
 
 ## 1.3.10 - 2026-11-21
 

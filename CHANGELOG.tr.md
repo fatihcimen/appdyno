@@ -233,6 +233,7 @@ appdyno 1.4.0 tek oturumda birden çok cihaz sürer ve bir flow klasörünü bun
 - Kütüphane: bir cihaz, bir süreç içinde her tutan için ayrı tutulur. Bir tutanın `close()`'u ya da bir sunucu oturumunun sonu artık başka bir tutanın sahiplenmesini düşürmez; aynı cihazın ikinci bir `openDevice`'ı bunu yapıyordu.
 - Mac uygulaması: Veri panelinin ilk okuması ve Görünüm Probe'uyla Başlat, yeni açılmış bir simulator'da ya da yüklü bir Mac'te simulator'ın okuma yardımcısının başlamasını bekler; önceden yeniden okunana dek kendi uygulamalarınızdan birini açmanızı söylüyordu: ilk yanıtı bir açılıştan sonra 4,5 s sürdü, öndeki uygulamaya bakış ona 5 s veriyordu.
 - Mac uygulaması: Ağ paneli, bir kuralın `set=`'inin değiştirdiği bir istek için "Bir kural değiştirdi" der ve kuralın neyinin neden yapılamadığını, `capture_network`'ün bir ajana söylediği gibi söyler: "Yazılmadı: gövdesi JSON değil".
+- iOS'ta `measure_performance` `what: xct_launch` ve `xct_hitches`, XCTest yinelemelerin bazılarını kaybettiğinde ölçtüklerini verir; "4 of 5 iterations measured" der ve nedenini XCTest'in kendi sözleriyle ekler: iOS 27 simulator'ında XCTest ara sıra bir yinelemede hiçbir şey kaydetmez ve Xcode 26 altında bu, çalıştırmanın tamamını `UNSUPPORTED` olarak düşürüyordu. Artık yalnızca hiçbir şey ölçülmemiş bir çalıştırma reddedilir.
 
 ## 1.3.10 - 2026-11-21
 
