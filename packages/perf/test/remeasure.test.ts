@@ -107,13 +107,17 @@ describe('deciding on recorded histories', () => {
     const r = await remeasure({ key, run: short, baseline: base, rules: [], ...g });
     expect(g.measured).toBe(1);
     expect(r.goes).toBe(2);
-    // a start's worst is one sample a run: against a baseline of 3, no number of goes decides it
+    // a start's worst is one sample a run: against a baseline of 3, no number of goes decides it; nor do they decide a
+    // change within how far the baseline's runs move apart, which only another baseline can
     expect(reasonsOf([r.report])).toEqual([
+      expect.stringMatching(
+        /^noisy launch\.ttfd_ms .*: the baseline's runs disagree \(medians 6243, 4670, 4302 ms\)/,
+      ),
       expect.stringMatching(/^few-samples launch\.worst_cold_ms .*: 2 against 3 samples/),
     ]);
     expect(curable(r.report, base)).toBe(false);
     expect(r.says).toMatch(
-      /^measured again once in 40 s: still few-samples launch\.worst_cold_ms in \S+ launch-cold: 2 against 3 samples/,
+      /^measured again once in 40 s: still noisy launch\.ttfd_ms in \S+ launch-cold: the baseline's runs disagree/,
     );
   });
 
@@ -127,7 +131,11 @@ describe('deciding on recorded histories', () => {
     }));
     const report = reportKey(key, [run], base, []);
     expect(outcomeOf(report)).toBe('regression');
-    expect(reasonsOf([report]).map((r) => r.split(' ')[0])).toEqual(['regression', 'few-samples']);
+    expect(reasonsOf([report]).map((r) => r.split(' ')[0])).toEqual([
+      'regression',
+      'noisy',
+      'few-samples',
+    ]);
     expect(curable(report, base)).toBe(false);
     const g = goes([run]);
     const r = await remeasure({ key, run, baseline: base, rules: [], times: 3, ...g });

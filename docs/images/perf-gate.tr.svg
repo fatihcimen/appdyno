@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 760" width="960" height="760" role="img" aria-labelledby="title desc">
   <title id="title">Performans kapısı nasıl karar verir</title>
-  <desc id="desc">Bir çalıştırmanın her ölçümü sırayla değerlendirilir. Baseline yoksa new olur. Başka bir build ya da derleme durumuyla refused olur. Tabanını aşacak kadar oynamadıysa ok olur. Çok az çalıştırma ya da örnekle few-samples olur. Daha iyi bir değişiklik, sıra testi de aynı şeyi söylüyorsa improvement’tır, değilse ok. Sıra testinin doğrulamadığı daha kötü bir değişiklik noisy’dir, p 0,05 ya da üstündeyse ok; yük, ısı ya da açık bir yansıtma altında ölçülen de noisy’dir; değilse regression’dır. ok, improvement ve new 0 ile çıkar. Geri kalan her şey ve aşılan bir bütçe 1 ile çıkar.</desc>
+  <desc id="desc">Bir çalıştırmanın her ölçümü sırayla değerlendirilir. Baseline yoksa new olur. Başka bir build ya da derleme durumuyla refused olur. Birime göre tabanını aşacak kadar oynamadıysa ok olur; onu aşıp baseline’ın çalıştırma medyanlarının 4 standart sapması içinde kalan daha kötü bir değişiklik p 0,05 altındaysa noisy, değilse ok olur. Çok az çalıştırma ya da örnekle few-samples olur. Daha iyi bir değişiklik, sıra testi de aynı şeyi söylüyorsa improvement’tır, değilse ok. Sıra testinin doğrulamadığı daha kötü bir değişiklik noisy’dir, p 0,05 ya da üstündeyse ok; yük, ısı ya da açık bir yansıtma altında ölçülen de noisy’dir; değilse regression’dır. ok, improvement ve new 0 ile çıkar. Geri kalan her şey ve aşılan bir bütçe 1 ile çıkar.</desc>
   <style>
     svg { --ground: #EEF0FF; --card: #FFFFFF; --ink: #0A0E2E; --soft: #3D4570; --host: #2447E0; --device: #7A2EE0; --person: #A8189A; --host-band: #2447E01A; --device-band: #7A2EE01A; }
     text { font-family: system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; fill: var(--ink); }
@@ -51,8 +51,8 @@
 
   <rect class="card s-h" x="32" y="232" width="560" height="84" rx="12"/>
   <text class="name" x="52" y="260">Tabanı aştı mı?</text>
-  <text class="text" x="52" y="281">bir süre için şunların en büyüğü: %15, 10 ms ve baseline’ın</text>
-  <text class="text" x="52" y="301">çalıştırma medyanlarının 4 standart sapması</text>
+  <text class="text" x="52" y="281">bir süre için %15 ve 10 ms; çalıştırma medyanlarının 4 standart</text>
+  <text class="text" x="52" y="301">sapması içindeki daha kötüsü p 0,05 altında noisy</text>
 
   <rect class="card s-h" x="32" y="340" width="560" height="62" rx="12"/>
   <text class="name" x="52" y="368">Karar vermeye yetecek kadar var mı?</text>

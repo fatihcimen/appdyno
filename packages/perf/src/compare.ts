@@ -1,4 +1,5 @@
 import type { Build, Noise, PerfRecord, StepKey, Unit } from './record.js';
+import { NEW_BASELINE } from './outcome.js';
 import { median, rankTest, shift } from './stats.js';
 import { checkSteps, wholeOf } from './steps-check.js';
 
@@ -112,7 +113,9 @@ const r3 = (x: number) => Math.round(x * 1000) / 1000;
  * sample), a practical floor by unit, and the baseline's own run-to-run movement. The last is what a rank
  * test on samples cannot see: samples of one run share its load and heat, so two runs of an unchanged app
  * differ "significantly" (docs/reference/perf-evidence.md has the rates with and without it). A worse shift past both floors
- * with p from ALPHA to SUSPECT is no pass either: it is `noisy`, as the gate can neither call it nor rule it out.
+ * with p from ALPHA to SUSPECT is no pass either: it is `noisy`, as the gate can neither call it nor rule it out. Nor is a
+ * worse shift past the unit's floor and within the runs' movement, with p under SUSPECT: it is `noisy`, as the runs
+ * disagree by more than it moved.
  */
 export function compareMetric(
   kind: string,
@@ -180,7 +183,8 @@ export function compareMetric(
       : RUN_SDS *
         Math.sqrt(medians.reduce((a, b) => a + (b - mean) ** 2, 0) / (medians.length - 1));
   const limits = FLOOR[unit];
-  const floor = Math.max((Math.abs(reference) * limits.percent) / 100, limits.absolute, runToRun);
+  const least = Math.max((Math.abs(reference) * limits.percent) / 100, limits.absolute);
+  const floor = Math.max(least, runToRun);
   const percent = percentChange(moved, reference);
   const stats = {
     ...head,
@@ -188,7 +192,11 @@ export function compareMetric(
     ...(percent !== undefined && { percent }),
     floor: r3(floor),
   };
-  if (Math.abs(moved) <= floor) return { ...stats, verdict: 'ok' };
+  const worse = better === 'lower' ? moved > 0 : moved < 0;
+  // a worse change past the unit's floor and under the runs' alone is judged on: how far the runs move apart hides a
+  // change as well as it allows one (an iPhone's launch medians of 533, 1,600 and 1,071 ms let +467 ms through as ok)
+  const withinRuns = worse && Math.abs(moved) > least;
+  if (Math.abs(moved) <= floor && !withinRuns) return { ...stats, verdict: 'ok' };
   if (base.runs.length < MIN_BASELINE_RUNS)
     return {
       ...stats,
@@ -203,9 +211,14 @@ export function compareMetric(
     };
   const p = rankTest(samples, current.samples);
   const tested = { ...stats, p: Math.round(p * 1e5) / 1e5 };
-  const worse = better === 'lower' ? moved > 0 : moved < 0;
   if (!worse) return { ...tested, verdict: p < ALPHA ? 'improvement' : 'ok' };
   if (p >= SUSPECT) return { ...tested, verdict: 'ok' };
+  if (Math.abs(moved) <= floor)
+    return {
+      ...tested,
+      verdict: 'noisy',
+      note: `the baseline's runs disagree (medians ${medians.map(r3).join(', ')} ${unit}) by more than this change: take a baseline of runs that agree, ${NEW_BASELINE}`,
+    };
   // past the floor, which the runs' medians set, while the samples overlap: a few slow launches in the baseline hide a
   // real shift from the rank test, so this is a change the gate cannot call either way, not a pass
   if (p >= ALPHA)

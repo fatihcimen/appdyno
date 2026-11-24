@@ -105,7 +105,7 @@ const CHANGES = [
  * The verdicts a row shows, each by its first letter.
  * @type {import('@appdyno/perf').Verdict[]}
  */
-const SHOWN = ['ok', 'few-samples', 'regression', 'improvement'];
+const SHOWN = ['ok', 'few-samples', 'noisy', 'regression', 'improvement'];
 for (const n of [1, 5]) {
   for (const [title, plus] of CHANGES) {
     for (const rate of [0, 0.1, 0.5, 1, 2, 3, 5, 10]) {

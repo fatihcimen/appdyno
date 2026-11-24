@@ -177,7 +177,41 @@ describe('compare', () => {
     ]);
     const c = compareMetric('x', current([800, 800, 800, 800, 800]), base, 'ms', 'lower');
     expect(c.floor).toBe(400);
-    expect(c.verdict).toBe('ok');
+    // past 15 %, and held under the floor by the runs alone: they disagree, and no pass is said
+    expect(c.verdict).toBe('noisy');
+    expect(c.note).toMatch(/the baseline's runs disagree \(medians 400, 500, 600 ms\)/);
+    expect(
+      compareMetric('x', current([300, 300, 300, 300, 300]), base, 'ms', 'lower').verdict,
+    ).toBe('ok');
+    // a change there the samples say nothing of is ok, as it is past the floor
+    const overlap = compareMetric(
+      'x',
+      current([420, 820, 480, 900, 610, 560]),
+      base,
+      'ms',
+      'lower',
+    );
+    expect([overlap.verdict, overlap.shift]).toEqual(['ok', 95]);
+    expect(overlap.p).toBeGreaterThan(0.05);
+  });
+
+  it("a worse change the baseline's disagreeing runs alone keep under the floor is judged, not passed", () => {
+    // an iPhone's cold launches, by a first read that waited 0.15 s or 1.15 s, then 400 ms put into the start
+    const base = metric([
+      [533, 533, 520, 545, 1590, 530],
+      [1600, 1600, 1590, 1615, 545, 1610],
+      [1071, 540, 1600, 1071, 560, 1620],
+    ]);
+    const slower = current([950, 960, 2010, 2016, 2017, 2030]);
+    const c = compareMetric('launch.until_ms', slower, base, 'ms', 'lower');
+    expect(c.floor).toBeGreaterThan(2_000);
+    expect(c.shift).toBeGreaterThan(400);
+    expect(c.p).toBeLessThan(0.05);
+    expect(c.verdict).toBe('noisy');
+    expect(c.note).toMatch(/^the baseline's runs disagree \(medians 533, 1600, 1071 ms\)/);
+    // what the unit's floor alone keeps under it is ok, however the runs move
+    const same = current([560, 1590, 545, 1600, 1071, 530]);
+    expect(compareMetric('launch.until_ms', same, base, 'ms', 'lower').verdict).toBe('ok');
   });
 
   it('a change under high load warns; a debuggable build does not change the call', () => {

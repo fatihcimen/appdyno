@@ -127,7 +127,10 @@ export function toText(reports: KeyReport[]): string {
     outcomeLine(reports),
     ...lines,
     ...cannot('few-samples', 'this is no pass, measure more'),
-    ...cannot('noisy', 'measured under load or noise, this is no pass, measure again'),
+    ...cannot(
+      'noisy',
+      "measured under load or noise, this is no pass: measure again, or take a baseline of runs that agree where the baseline's runs disagree",
+    ),
     ...cannot('refused', `the two sides are not comparable, ${unlike.join('; ')}: this is no pass`),
     ...reports
       .filter(unjudged)

@@ -337,15 +337,14 @@ describe('a diagram', () => {
     const { percent, absolute } = FLOOR.ms;
     for (const gate of ['perf-gate', 'perf-gate.dark'].map(drawn))
       for (const said of [
-        `${percent} %, ${absolute} ms, and ${RUN_SDS} standard`,
+        `${percent} % and ${absolute} ms; a worse one within ${RUN_SDS} standard`,
         `${MIN_BASELINE_RUNS} baseline runs, and ${MIN_SAMPLES} samples`,
         `p &lt; ${ALPHA}`,
       ])
         expect(gate).toContain(said);
     for (const gate of ['perf-gate.tr', 'perf-gate.tr.dark'].map(drawn))
       for (const said of [
-        `%${percent}, ${absolute} ms ve`,
-        `${RUN_SDS} standart sapma`,
+        `%${percent} ve ${absolute} ms; çalıştırma medyanlarının ${RUN_SDS} standart<`,
         `${MIN_BASELINE_RUNS} baseline çalıştırması ve her iki yanda ${MIN_SAMPLES} örnek`,
         `p &lt; ${String(ALPHA).replace('.', ',')}`,
       ])

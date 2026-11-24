@@ -22,7 +22,7 @@ const STATUS: Record<GateStatus, string> = {
 
 /** What would decide what the gate could not, said beside it wherever its answer goes. */
 const TO_DECIDE: Partial<Record<GateStatus, string>> = {
-  noisy: 'measure again once this Mac and the device are quiet, with more repeats',
+  noisy: `measure again once this Mac and the device are quiet, with more repeats; where the baseline's runs disagree, take one of runs that agree: ${NEW_BASELINE}`,
   'few-samples': `measure more: ${MIN_SAMPLES} samples a side, against a baseline of ${MIN_BASELINE_RUNS} runs`,
   refused: `measure the build the baseline was measured on, or take a new baseline: ${NEW_BASELINE}`,
   'steps-changed': `name the steps you gate on with as=, then take a new baseline: ${NEW_BASELINE}`,

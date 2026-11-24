@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 760" width="960" height="760" role="img" aria-labelledby="title desc">
   <title id="title">How the performance gate decides</title>
-  <desc id="desc">Each measure of a run is judged in order. With no baseline it is new. With another build or compile state it is refused. If it did not move past its floor it is ok. With too few runs or samples it is few-samples. A better change is an improvement where the rank test agrees, and otherwise ok. A worse change the rank test does not confirm is noisy, or ok at p 0.05 or more, and one measured under load, heat or a mirror is noisy too; otherwise it is a regression. ok, improvement and new exit 0. Everything else, and a broken budget, exits 1.</desc>
+  <desc id="desc">Each measure of a run is judged in order. With no baseline it is new. With another build or compile state it is refused. If it did not move past its floor by unit it is ok; a worse change past that and within 4 standard deviations of the baseline's run medians is noisy at p under 0.05, and ok otherwise. With too few runs or samples it is few-samples. A better change is an improvement where the rank test agrees, and otherwise ok. A worse change the rank test does not confirm is noisy, or ok at p 0.05 or more, and one measured under load, heat or a mirror is noisy too; otherwise it is a regression. ok, improvement and new exit 0. Everything else, and a broken budget, exits 1.</desc>
   <style>
     svg { --ground: #EEF0FF; --card: #FFFFFF; --ink: #0A0E2E; --soft: #3D4570; --host: #2447E0; --device: #7A2EE0; --person: #A8189A; --host-band: #2447E01A; --device-band: #7A2EE01A; }
     text { font-family: system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; fill: var(--ink); }
@@ -51,8 +51,8 @@
 
   <rect class="card s-h" x="32" y="232" width="560" height="84" rx="12"/>
   <text class="name" x="52" y="260">Did it move past the floor?</text>
-  <text class="text" x="52" y="281">for a time, the largest of 15 %, 10 ms, and 4 standard</text>
-  <text class="text" x="52" y="301">deviations of the baseline's run medians</text>
+  <text class="text" x="52" y="281">for a time, 15 % and 10 ms; a worse one within 4 standard</text>
+  <text class="text" x="52" y="301">deviations of the run medians is noisy at p under 0.05</text>
 
   <rect class="card s-h" x="32" y="340" width="560" height="62" rx="12"/>
   <text class="name" x="52" y="368">Is there enough to call it?</text>

@@ -16,10 +16,11 @@ export const REMEASURE = { times: 1, most: 3, withinMs: 10 * 60_000 } as const;
 
 /**
  * What more of the run's own samples can decide: a change under noise, or too few samples on the run's side. Not a
- * number the run lacks altogether, which another go of the same steps lacks again.
+ * number the run lacks altogether, which another go of the same steps lacks again, nor a change within how far the
+ * baseline's runs move apart (the one `noisy` under its floor), which only another baseline decides.
  */
 const cures = (c: Comparison) =>
-  c.verdict === 'noisy' ||
+  (c.verdict === 'noisy' && Math.abs(c.shift ?? 0) > (c.floor ?? 0)) ||
   (c.verdict === 'few-samples' &&
     c.n.current > 0 &&
     c.n.current < MIN_SAMPLES &&
