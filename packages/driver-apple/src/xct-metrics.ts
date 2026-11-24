@@ -84,8 +84,13 @@ export async function recordXctMetrics(
       ],
       { env: xcodeEnv(), maxBuffer: 64 * 1024 * 1024, timeout: 60_000 },
     );
-  const [{ stdout }, tests] = await Promise.all([results('metrics'), results('tests')]);
-  const issues = parseXctIssues(tests.stdout);
+  // one at a time: the first read of a bundle makes its database, and a second at once failed with "DBError error 0"
+  const { stdout } = await results('metrics');
+  // what XCTest said is the why of a short reading, never a reason to lose it
+  const issues = await results('tests').then(
+    (t) => parseXctIssues(t.stdout),
+    () => [],
+  );
   const reading = xctReading(
     parseXctMetrics(stdout),
     issues.length || failure === undefined ? issues : [failure],

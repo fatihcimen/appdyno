@@ -299,6 +299,31 @@ describe('what each launch of an app on a simulator carries', () => {
     expect(said('args')).toBe('-AppleLanguages\n(tr-TR)\n-AppleLocale\ntr_TR');
     expect(said('env')).toBe(`APPDYNO_PROBE_OUT=/f\nDYLD_INSERT_LIBRARIES=${lib('SimProbe')}`);
   });
+
+  it("answers the bundle's figures though its tests can't be read, and reads one thing of it at a time", async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'appdyno-xcresult-'));
+    const metrics = join(import.meta.dirname, 'fixtures', 'ios-xct-launch-short.json');
+    // the bundle made where it was asked for; a read while another runs fails as Xcode 27's did
+    writeFileSync(
+      join(dir, 'xcodebuild'),
+      `#!/bin/sh\nwhile [ "$1" != -resultBundlePath ]; do shift; done\nmkdir -p "$2"\n`,
+    );
+    writeFileSync(
+      join(dir, 'xcrun'),
+      `#!/bin/sh\nmkdir '${dir}/reading' || { echo DBError >&2; exit 1; }\nsleep 0.2\nrmdir '${dir}/reading'\ncase "$*" in *' metrics '*) cat '${metrics}';; *) echo DBError >&2; exit 1;; esac\n`,
+    );
+    for (const tool of ['xcodebuild', 'xcrun']) chmodSync(join(dir, tool), 0o755);
+    vi.stubEnv('PATH', `${dir}:${String(process.env.PATH)}`);
+    const m = await recordXctMetrics(
+      SIM,
+      '/nowhere.xctestrun',
+      APP,
+      'launch',
+      heldLaunch(SIM, APP),
+    );
+    expect(Object.values(m.value.metrics)[0]).toHaveLength(4);
+    expect(m.value.note).toBe('4 of 5 iterations measured');
+  });
 });
 
 describe('a capture by the network probe', () => {
