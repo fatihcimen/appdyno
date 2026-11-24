@@ -62,6 +62,8 @@ type Target = {
   provider: () => ReturnType<typeof androidProvider>;
   /** The list on the screen, for measure_performance. */
   openList: (call: ReturnType<typeof opsOn>['call']) => Promise<void>;
+  /** What the wrapped scroll's frames p95 may read, by measure_performance's of the same list. */
+  framesWithin: (agent: number) => [number, number];
 };
 
 const run = (file: string, args: string[]) =>
@@ -104,6 +106,8 @@ const targets: Target[] = [
     passed: (m) => new RegExp(`test=${m}\\r?\\nINSTRUMENTATION_STATUS_CODE: 0\\r?\\n`),
     ours: agentsOn,
     provider: () => androidProvider(new Adb(), {}),
+    // both read the frames the app drew
+    framesWithin: (agent) => [agent * 0.8, agent * 1.2],
     openList: async () => {
       await new Adb().exec(
         serialA,
@@ -165,6 +169,10 @@ const targets: Target[] = [
       );
     },
     provider: () => simulatorProvider(),
+    // a wrap reads the simulator's screen as the Mac is told it presented, measure_performance the app's own pacing by
+    // its probe: over a scroll the probe read at 16.7 ms the presents read 33 ms in stretches, and late, two at once.
+    // A scroll whose every frame the app drew in time reads no sooner than that, and no slower than every one doubled.
+    framesWithin: (agent) => [agent * 0.8, agent * 2],
     openList: async (call) => {
       // the frame probe goes in by a launch of its own, which shows the first screen and measures nothing
       await call('measure_performance', { metric: 'scroll', repeats: 1 });
@@ -290,7 +298,9 @@ for (const t of targets)
             `frames p95: wrapped ${String(passive)} ms, measure_performance ${String(agent)} ms (${rounds.join(', ')}); ${load()}`,
           );
           assert(agent !== undefined && passive !== undefined);
-          expect(Math.abs(passive - agent)).toBeLessThanOrEqual(agent * 0.2);
+          const [least, most] = t.framesWithin(agent);
+          expect(passive).toBeGreaterThanOrEqual(least);
+          expect(passive).toBeLessThanOrEqual(most);
         } finally {
           await ops.ctx.end().catch(() => []);
           ops.ctx.close();
