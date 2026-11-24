@@ -31,12 +31,19 @@ extension Device {
 
     /// How long a read waits for XCTest to take an app iOS has in front for running.
     static let startingWaitS = 1.0
+    /// How often a read asks again of an app just started that cannot answer yet, and for how long: a start timed by
+    /// its first read is timed within this without XCTest's own wait.
+    static let startingAskMs = 20
+    static let startingReadS = 5.0
+    /// The apps whose private read gave nothing for all of `startingReadS`.
+    static var unanswered = Set<String>()
 
     /// The snapshot of `app`, whose id is `id`. A process just started is in iOS's list of apps in front some 300 ms
     /// before XCTest takes it for running, and the list's object of it stays not running: XCTest's own object for the
     /// id is waited for then, up to `startingWaitS` and no longer than the job.
-    private func snapshot(of app: XCUIApplication, id: String, job: Job?) throws -> XCUIElementSnapshot {
-        do { return try KeyedSnapshot.of(app) ?? app.snapshot() } catch {
+    private func snapshot(of app: XCUIApplication, id: String, job: Job?, front: Bool) throws -> XCUIElementSnapshot {
+        if let snap = KeyedSnapshot.of(app) ?? (front ? startingSnapshot(app, id, job: job) : nil) { return snap }
+        do { return try app.snapshot() } catch {
             let own = application(id)
             let end = Date().addingTimeInterval(Device.startingWaitS)
             // XCTest's wait runs the main run loop, where the news of the process comes; a sleep would hold it out
@@ -46,6 +53,29 @@ extension Device {
             }
             return again
         }
+    }
+
+    /// The private read of an object XCTest made for an app just started gives nothing, and its public read finds the
+    /// process first: on an iPhone 13 Pro Max that held a start's first read 1.15 s against 0.15 s, on half of the
+    /// launches, where the app could not answer yet. iOS's list of apps in front names the process once it is there:
+    /// its private read is asked again every `startingAskMs` until the app answers, up to `startingReadS` and no
+    /// longer than the job, and only then is the public read taken. An app that did not answer so in all that time is
+    /// not waited for again until it is named the target again.
+    private func startingSnapshot(_ app: XCUIApplication, _ id: String, job: Job?) -> XCUIElementSnapshot? {
+        guard KeyedSnapshot.available, !Device.unanswered.contains(id) else { return nil }
+        // the run loop, not a sleep: XCTest's news of the process comes there
+        let asking = Asking(clock: { Int(Date().timeIntervalSince1970 * 1000) },
+                            sleep: { RunLoop.current.run(until: Date().addingTimeInterval(Double($0) / 1000)) })
+        let snap = asking.first(withinMs: Int(Device.startingReadS * 1000), everyMs: Device.startingAskMs,
+                                stop: { job?.over == true },
+                                ask: {
+                                    KeyedSnapshot.of(app)
+                                        ?? inFront().flatMap { listed, listedId in
+                                            listedId == id ? KeyedSnapshot.of(listed) : nil
+                                        }
+                                })
+        if snap == nil, job?.over != true { Device.unanswered.insert(id) }
+        return snap
     }
 
     private func application(_ id: String) -> XCUIApplication {
@@ -80,7 +110,7 @@ extension Device {
                 for c in snap.children { queue.append(Pending(snap: c, parent: index, depth: pending.depth + 1)) }
             }
         }
-        let snap = try snapshot(of: app, id: id, job: job)
+        let snap = try snapshot(of: app, id: id, job: job, front: pkg == nil)
         // the app's frame, not UIScreen's: a runner without a launch screen is told 320 x 480 on a bigger one. The home
         // screen app read in place of an app it shows something over: asking that app how it stands held a read 15 s
         // once it had gone behind the home screen
@@ -289,6 +319,9 @@ extension Device {
         guard let said = (got as? NSDictionary)?[name] as? String else { return nil }
         return Range(NSRangeFromString(said))
     }
+
+    /// Whether this XCTest has what a private snapshot asks with.
+    static var available: Bool { parts != nil }
 
     static func of(_ app: XCUIApplication) -> XCUIElementSnapshot? {
         guard let p = parts, let process = ask(app, "currentProcess"),

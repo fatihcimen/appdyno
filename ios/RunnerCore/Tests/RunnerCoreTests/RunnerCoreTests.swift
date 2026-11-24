@@ -31,6 +31,39 @@ final class FrameTests: XCTestCase {
     }
 }
 
+final class AskingTests: XCTestCase {
+    private final class Clock {
+        var now = 0
+    }
+
+    /// An app just started answers 130 ms in, each ask costing 25 ms: it is taken then, not at a retry a second later.
+    func testTakesAnAppJustStartedAsSoonAsItAnswers() {
+        let c = Clock()
+        var asks = 0
+        let got = Asking(clock: { c.now }, sleep: { c.now += $0 }).first(
+            withinMs: 1000, everyMs: 20, stop: { false },
+            ask: { () -> Int? in
+                asks += 1
+                c.now += 25
+                return c.now >= 130 ? c.now : nil
+            })
+        XCTAssertLessThan(got ?? .max, 180)
+        XCTAssertEqual(asks, 4)
+    }
+
+    func testGivesUpAtItsTimeOrWhenTheJobEnds() {
+        let c = Clock()
+        let asking = Asking(clock: { c.now }, sleep: { c.now += $0 })
+        XCTAssertNil(asking.first(withinMs: 1000, everyMs: 20, stop: { false },
+                                  ask: { () -> Int? in c.now += 25; return nil }))
+        XCTAssertLessThan(c.now, 1100)
+        var asks = 0
+        XCTAssertNil(asking.first(withinMs: 1000, everyMs: 20, stop: { asks >= 2 },
+                                  ask: { () -> Int? in asks += 1; return nil }))
+        XCTAssertEqual(asks, 2)
+    }
+}
+
 final class SettlerTests: XCTestCase {
     private final class Clock {
         var now = 0

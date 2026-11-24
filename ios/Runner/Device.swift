@@ -73,6 +73,7 @@ import XCTest
     }
 
     func setTarget(_ id: String) {
+        Device.unanswered.remove(id)
         targetId = id
         target = XCUIApplication(bundleIdentifier: id)
     }
@@ -89,7 +90,7 @@ import XCTest
 
     /// The app in front by XCTest's private list, as public XCUI tells only of an app it is named; with an alert the
     /// home screen app may come along, and the app under it is what is read.
-    private func inFront() -> (XCUIApplication, String)? {
+    func inFront() -> (XCUIApplication, String)? {
         guard let client = KeyedSnapshot.ask(XCUIDevice.shared, "accessibilityInterface"),
               let apps = KeyedSnapshot.ask(client, "activeForegroundApplications") as? [XCUIApplication]
         else { return nil }

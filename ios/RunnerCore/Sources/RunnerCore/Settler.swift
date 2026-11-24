@@ -108,3 +108,26 @@ public extension Settler {
         }
     }
 }
+
+/// A question asked again on a clock until it is answered.
+public struct Asking {
+    let clock: () -> Int
+    let sleep: (Int) -> Void
+
+    public init(clock: @escaping () -> Int, sleep: @escaping (Int) -> Void) {
+        self.clock = clock
+        self.sleep = sleep
+    }
+
+    /// Asks every `everyMs` until `ask` answers, for at most `withinMs` from the first ask and no longer once `stop`
+    /// says so: the first answer, or nil.
+    public func first<T>(withinMs: Int, everyMs: Int, stop: () -> Bool, ask: () -> T?) -> T? {
+        let end = clock() + withinMs
+        while true {
+            if let answer = ask() { return answer }
+            let now = clock()
+            if stop() || now >= end { return nil }
+            sleep(max(1, min(everyMs, end - now)))
+        }
+    }
+}

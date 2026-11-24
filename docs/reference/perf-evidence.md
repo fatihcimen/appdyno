@@ -67,7 +67,7 @@ ordered pairs of unchanged runs, a rank test alone and a 10 % difference of medi
 | iPhone, 9 runs at any host load              | 72    | 10              | 9                     | 0                        |
 | iOS simulator, an earlier 9 runs, load 10-15 | 72    | 28              | 25                    | 0                        |
 
-Run medians of the unchanged app: emulator 371-667 ms, simulator 1,661-1,705 ms, iPhone 554-626 ms. On an emulator the same launch read
+Run medians of the unchanged app: emulator 371-667 ms, simulator 1,661-1,705 ms, iPhone 554-626 ms (646-656 ms on 2026-11-24, below). On an emulator the same launch read
 350 ms and 700 ms minutes apart between load 11 and 16 on 15 cores, and one baseline run at load 41 read 1,661 ms; so a run with host load over
 0.8 per core is marked noisy and is left out of a baseline. So is a phone's number that is timed on the Mac (an iPhone's launch, to the first screen it reads), and not what a phone reports itself.
 
@@ -89,7 +89,9 @@ of 3 runs, 6 unchanged runs, then the fixture's start made slower by a known amo
 | ----------------- | --------------- | ---------------------------- | ------------ | ----------------- | --------------------------- |
 | Android emulator  | 491 ms          | 366-764 ms, floor 509 ms     | 0 of 6       | 800 ms            | regression, +553 ms, exit 1 |
 | iOS simulator     | 1,673 ms        | 1,659-1,787 ms, floor 251 ms | 0 of 6       | 1,000 ms          | regression, +983 ms, exit 1 |
-| iPhone 13 Pro Max | 563 ms          | 553-620 ms, floor 84 ms      | 0 of 6       | 400 ms            | regression, +471 ms, exit 1 |
+| iPhone 13 Pro Max | 648.5 ms        | 644.5-651.5 ms, floor 97 ms  | 0 of 6       | 400 ms            | regression, +438 ms, exit 1 |
+
+The iPhone's row is of 2026-11-24, iOS 27, host load 1.5-2.6, once the runner stopped leaving a start's first read to XCTest's own search for the app. Before, a new process XCTest had not found yet was read by its public snapshot, which found it in 0.15 s or 1.15 s: the same app's starts read about 640 or 1,720 ms, the runs' medians 533 to 1,615 ms, the floor 2,136 ms, and the 400 ms put in passed as `ok`. Now 14 starts read 621-666 ms in turns with 14 made 400 ms slower at 1,055-1,102 ms, and the medians of the 9 unchanged runs are 646-656 ms, with no alarm across their 72 ordered pairs by the rank test alone or by a 10 % difference of medians.
 
 On 2026-11-03 the iPhone's gate passed once and, at host load 10-38 with other work on the Mac, called one unchanged run in another: 623 ms against 540.5, a shift of 83.5 over a floor of 81. A third run had 5 of 5 unchanged runs ok, then reached its hour's limit at host load over 100. So 0 of 6 is what those runs show, not a rate. The floor was left as it is.
 

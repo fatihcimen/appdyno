@@ -67,7 +67,7 @@ sıralı çiftinde, tek başına bir sıra testi ve tek başına medyanlarda %10
 | iPhone, herhangi bir host yükünde 9 çalıştırma       | 72      | 10                  | 9                          | 0                               |
 | iOS simulator'ı, daha önceki 9 çalıştırma, yük 10-15 | 72      | 28                  | 25                         | 0                               |
 
-Değişmemiş uygulamanın çalıştırma medyanları: emulator 371-667 ms, simulator 1.661-1.705 ms, iPhone 554-626 ms. Bir emulator'da aynı açılış,
+Değişmemiş uygulamanın çalıştırma medyanları: emulator 371-667 ms, simulator 1.661-1.705 ms, iPhone 554-626 ms (2026-11-24'te 646-656 ms, aşağıda). Bir emulator'da aynı açılış,
 15 çekirdekte yük 11 ile 16 arasında, dakikalar arayla 350 ms ve 700 ms okudu, yük 41'deki bir baseline çalıştırması da 1.661 ms okudu; bu yüzden çekirdek başına host yükü
 0,8'in üstünde olan bir çalıştırma gürültülü işaretlenir ve baseline'ın dışında bırakılır. Bir telefonun Mac'te ölçülen sayısı da öyledir (bir iPhone'un açılışı, okuduğu ilk ekrana kadar), telefonun kendisinin bildirdiği değil.
 
@@ -89,7 +89,9 @@ Neden bir sayımın tabanı 0,5'tir: aynı betikten, kapının kendisiyle, Poiss
 | ------------------ | ---------------- | ---------------------------- | --------------- | ------------------ | ---------------------------- |
 | Android emulator'ı | 491 ms           | 366-764 ms, taban 509 ms     | 6'da 0          | 800 ms             | regression, +553 ms, çıkış 1 |
 | iOS simulator'ı    | 1.673 ms         | 1.659-1.787 ms, taban 251 ms | 6'da 0          | 1.000 ms           | regression, +983 ms, çıkış 1 |
-| iPhone 13 Pro Max  | 563 ms           | 553-620 ms, taban 84 ms      | 6'da 0          | 400 ms             | regression, +471 ms, çıkış 1 |
+| iPhone 13 Pro Max  | 648,5 ms         | 644,5-651,5 ms, taban 97 ms  | 6'da 0          | 400 ms             | regression, +438 ms, çıkış 1 |
+
+iPhone'un satırı 2026-11-24 tarihlidir, iOS 27, host yükü 1,5-2,6; runner bir açılışın ilk okumasını XCTest'in uygulamayı kendi aramasına bırakmayı bıraktıktan sonra. Önceden XCTest'in henüz bulmadığı yeni bir süreç onun genel snapshot'ıyla okunuyordu, o da onu 0,15 s ya da 1,15 s'de buluyordu: aynı uygulamanın açılışları yaklaşık 640 ya da 1.720 ms okudu, çalıştırmaların medyanları 533 ile 1.615 ms, taban 2.136 ms idi ve konan 400 ms `ok` diye geçti. Şimdi 14 açılış, sırayla 400 ms yavaşlatılmış 14 açılışla birlikte 621-666 ms okudu, yavaşlatılmışlar 1.055-1.102 ms; 9 değişmemiş çalıştırmanın medyanları 646-656 ms ve onların 72 sıralı çiftinde ne yalnız sıra testiyle ne de medyanların %10'luk farkıyla bir alarm var.
 
 2026-11-03'te iPhone'un kapısı bir kez geçti; bir başka seferde, Mac'te başka işler varken host yükü 10-38'de, değişmemiş bir çalıştırmayı değişiklik saydı: 540,5'e karşı 623 ms, 81'lik bir tabanın üstünde 83,5'lik bir kayma. Üçüncü bir seferde 5 değişmemiş çalıştırmanın 5'i ok çıktı, sonra host yükü 100'ün üstündeyken bir saatlik sınırına ulaştı. Yani 6'da 0, o çalıştırmaların gösterdiğidir, bir oran değil. Taban olduğu gibi bırakıldı.
 
