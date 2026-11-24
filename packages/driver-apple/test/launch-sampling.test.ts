@@ -1,13 +1,21 @@
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { Cannot, cannot, deviceStateFile, stateDir, thisOwner } from '@appdyno/core';
-import type { Tree } from '@appdyno/protocol';
+import { DeviceError, type Tree } from '@appdyno/protocol';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { IosSimulatorPerf } from '../src/perf.js';
 import { IosPhoneDevice } from '../src/phone.js';
 import { IosPhonePerf } from '../src/phone-perf.js';
 import { Simctl } from '../src/simctl.js';
+import { recordTrace } from '../src/trace.js';
 import { fakeTimed } from '@appdyno/testing/fake-time.js';
+
+// the real recording, unless a case says otherwise
+vi.mock('../src/trace.js', async (actual) => {
+  const m = await actual<typeof import('../src/trace.js')>();
+  return { ...m, recordTrace: vi.fn(m.recordTrace) };
+});
 
 const APP = 'dev.appdyno.fixture';
 
@@ -294,6 +302,29 @@ describe('a CPU profile on a simulator', () => {
       code: 'DEVICE_CLAIMED',
       message: expect.stringContaining('a second would come back empty') as unknown,
     });
+    vi.unstubAllEnvs();
+  });
+
+  it('says why the trace failed where sample saw nothing either, as a tool hung under an older Xcode', async () => {
+    const udid = 'F7A3E1C2-0000-4000-8000-000000000004';
+    const hung = new DeviceError(
+      'TIMEOUT',
+      'the trace tool did not start a 1 s recording in 90 s: it was stopped',
+      "appdyno works through Xcode 26.5, older than this simulator's iOS 27.2",
+    );
+    vi.mocked(recordTrace).mockRejectedValueOnce(hung);
+    // sample of a simulator app under macOS 27: no busy sample
+    const bin = mkdtempSync(join(tmpdir(), 'appdyno-sample-'));
+    writeFileSync(join(bin, 'sample'), '#!/bin/sh\necho "Sampling process $1 for $2 seconds"\n');
+    chmodSync(join(bin, 'sample'), 0o755);
+    vi.stubEnv('PATH', `${bin}:${String(process.env.PATH)}`);
+    const perf = new IosSimulatorPerf(
+      udid,
+      running(udid, 4242),
+      () => Promise.resolve(true),
+      cannot("XCTest's metrics"),
+    );
+    await expect(perf.cpuProfile(APP, 1_000)).rejects.toBe(hung);
     vi.unstubAllEnvs();
   });
 });

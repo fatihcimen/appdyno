@@ -303,6 +303,7 @@ export class IosSimulatorPerf extends IosPerf implements MeasureSource {
     // set inside `once`, where the compiler does not follow it
     let ran = false as boolean;
     const once = during && (() => ((ran = true), during()));
+    let refused: DeviceError | undefined;
     const traced = await recordTrace({
       template: 'Time Profiler',
       device: this.udid,
@@ -317,8 +318,11 @@ export class IosSimulatorPerf extends IosPerf implements MeasureSource {
         return { trace, profile: parseTimeProfile(named) };
       },
       // another recording is no reason to sample, which would answer as empty as the trace: it is said
-      (e: unknown) =>
-        e instanceof DeviceError && e.code === 'DEVICE_CLAIMED' ? Promise.reject(e) : undefined,
+      (e: unknown) => {
+        if (e instanceof DeviceError && e.code === 'DEVICE_CLAIMED') return Promise.reject(e);
+        if (e instanceof DeviceError) refused = e;
+        return undefined;
+      },
     );
     if (traced && traced.profile.samples > 0)
       return {
@@ -339,6 +343,8 @@ export class IosSimulatorPerf extends IosPerf implements MeasureSource {
       ? await readFile(file, 'utf8').finally(() => rm(file, { force: true }))
       : stdout;
     const { samples, top } = parseSampleTop(report);
+    // a sample that saw nothing either answers nothing: why the trace failed, as a hang under an older Xcode, does
+    if (samples === 0 && refused) throw refused;
     return {
       value: { durationMs: s * 1000, samples, top, appTop: parseSampleApp(report) },
       raw: report,
