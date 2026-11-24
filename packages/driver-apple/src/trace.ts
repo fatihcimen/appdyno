@@ -211,12 +211,14 @@ async function recordOnce(r: TraceRecording, attach: number | undefined): Promis
   let end = setTimeout(() => rec.kill('SIGKILL'), cap + KILL_MS);
   // its limit counts from its start, which took more than a minute on a Mac at load 200
   let over = false;
-  void started.then((said) => {
+  void started.then(async (said) => {
     if (over) return;
     // a tool this silent hung before it recorded: its time and stop window, waited out as well, made 213 s
     if (!said) {
       clearTimeout(stop);
       clearTimeout(end);
+      // its service outlives a tool ended so, as Xcode 26.5's did on an iOS 27.2 simulator
+      await helpers();
       rec.kill('SIGINT');
       end = setTimeout(() => rec.kill('SIGKILL'), KILL_MS);
       return;
