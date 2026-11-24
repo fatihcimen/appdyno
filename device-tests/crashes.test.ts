@@ -86,9 +86,12 @@ describe.skipIf(!ANDROID)('a crash on an emulator', () => {
     assert(other.report);
     expect(other.report.detail).not.toContain('fixture_native_crash');
 
-    const none = await call('read_logs', { source: 'crashes', since, symbols: '/no/such/folder' });
+    const none = await call('read_logs', { source: 'crashes', since, symbols: join(LIBS, 'none') });
     expect(none.data.code).toBe('NOT_FOUND');
-    expect(none.text).toContain('no such folder of symbols');
+    expect(none.text).toContain('no such file or folder');
+    // a folder outside where a tool reads is refused before it is looked for
+    const outside = await call('read_logs', { source: 'crashes', since, symbols: '/no/such' });
+    expect(outside.data.code).toBe('POLICY_DENIED');
   });
 
   it('says a crash with no tombstone has nothing to name', async () => {

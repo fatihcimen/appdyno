@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, mkdtempSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
@@ -95,7 +95,10 @@ describe.skipIf(!SERIAL)('an Android app bundle on a device', () => {
   }, 300_000);
 
   it('refuses an iOS app by what it is, before anything reaches the device', async () => {
-    const r = await call('manage_app', { action: 'install', path: '/builds/Fixture.ipa' });
+    // where a tool reads, as a package is read nowhere else: its name alone refuses it
+    const ipa = join(mkdtempSync(join(tmpdir(), 'appdyno-package-')), 'Fixture.ipa');
+    writeFileSync(ipa, '');
+    const r = await call('manage_app', { action: 'install', path: ipa });
     expect(r.data.code).toBe('UNSUPPORTED');
     expect(r.text).toContain('is an iOS app (.ipa), and this is Android');
   }, 60_000);
