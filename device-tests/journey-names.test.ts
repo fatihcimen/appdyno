@@ -70,10 +70,12 @@ for (const t of targets)
     };
 
     it('keeps its history when a step is put in before it, and says once when unnamed ones move', async () => {
-      for (let i = 0; i < 3; i++) {
+      // three runs kept: one measured on a busy Mac is not added, and is measured again
+      for (let tries = 0; tries < 8; tries++) {
         await measure(flow());
         const b = await ops.call('compare_performance', { action: 'baseline', scenario });
         console.log(b.text);
+        if (b.data.exitCode === 0) break;
       }
       await measure(flow());
       const before = (await compare()).of(t.step);
