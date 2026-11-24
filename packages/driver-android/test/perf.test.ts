@@ -586,6 +586,7 @@ describe('the measures of a device', () => {
   const on = (serial: string, answer: string) =>
     new AndroidPerf({
       serial,
+      virtual: false,
       shell: () => Promise.resolve(answer),
       shellAlongside: () => Promise.resolve(answer),
       shellBuffer: () => Promise.resolve(Buffer.from(answer)),
@@ -628,6 +629,7 @@ describe('the measures of a device', () => {
   it('keeps no size of an app whose files it could not read, where none would read as 0 bytes', async () => {
     const device = {
       serial: 'R58M',
+      virtual: false,
       shell: (cmd: string) =>
         Promise.resolve(cmd.includes('pm path') ? 'package:/data/app/a.apk\n' : 'nope'),
       shellAlongside: () => Promise.resolve(''),
@@ -649,6 +651,7 @@ describe('the measures of a device', () => {
     const recording = new Promise<string>((_, reject) => (fail = reject));
     const device = {
       serial: 'R58M',
+      virtual: false,
       shell: () => Promise.resolve('4242\n'),
       shellAlongside: () => recording,
       shellBuffer: () => Promise.resolve(Buffer.from('')),
@@ -672,6 +675,7 @@ describe('the measures of a device', () => {
     const sent: string[] = [];
     const device = {
       serial: 'R58M',
+      virtual: false,
       shell: (cmd: string) => {
         sent.push(cmd);
         return Promise.resolve(cmd.includes('perfetto') ? '4242\n' : '');
@@ -696,6 +700,7 @@ describe('the measures of a device', () => {
     const ready = vi.fn(() => Promise.resolve());
     const device = {
       serial: 'R58M',
+      virtual: false,
       shell: () => Promise.resolve(''),
       shellAlongside: () => Promise.resolve(''),
       shellBuffer: () => Promise.resolve(Buffer.from('')),
