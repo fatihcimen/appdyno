@@ -285,14 +285,14 @@ for (const { platform, serial, form } of targets)
     it(
       'stops at a miss with the nearest candidates, and goes on with --from',
       async () => {
-        const flow = join(dir, `${platform}-miss.flow`);
+        const flow = join(exports, `${platform}-miss.flow`);
         writeFileSync(
           flow,
           `app ${APP}\nstop\nlaunch\n# not a thing\ntap text="${form}x"\ntap text="${form}"\n`,
         );
         const r = await raw('run_flow', { action: 'run', file: flow });
         expect(r.error).toBe(true);
-        expect(r.data.code).toBe('NOT_FOUND');
+        expect(r.data.code, r.text).toBe('NOT_FOUND');
         expect(r.text).toContain(`${flow}:5: step 3 failed`);
         expect(r.text).toMatch(new RegExp(`nearest: @\\w+ \\w+ "${form}"`, 'i'));
         // the screen as it was: the home, untouched
@@ -310,14 +310,14 @@ for (const { platform, serial, form } of targets)
     it(
       'refuses several matches rather than take one',
       async () => {
-        const flow = join(dir, `${platform}-many.flow`);
+        const flow = join(exports, `${platform}-many.flow`);
         writeFileSync(
           flow,
           `app ${APP}\nopen_link "appdyno-fixture://open/list"\ntap id=add_button\n`,
         );
         const r = await raw('run_flow', { action: 'run', file: flow });
         expect(r.error).toBe(true);
-        expect(r.data.code).toBe('AMBIGUOUS');
+        expect(r.data.code, r.text).toBe('AMBIGUOUS');
         expect(r.text).toContain(`${flow}:3`);
         await call('check_element', { selector: { text: 'In basket: 1' }, check: 'absent' });
       },
