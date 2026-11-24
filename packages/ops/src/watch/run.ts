@@ -67,6 +67,23 @@ type Crash = CrashReport & { atMs?: number };
 const inSpan = (at: number | undefined, s: { at: number; ms: number }) =>
   at !== undefined && at >= s.at && at <= s.at + s.ms;
 
+/**
+ * The span a crash fell in: one that holds it, else the nearest whose ends, as far as they are known (`withinMs`), may.
+ * A case that ends by a crash is seen to end after it, by this Mac's clock: under load its end read 1.5 ms before the
+ * crash, at a 35.5 ms bound, and the crash was the run's.
+ */
+function spanOfCrash<S extends { at: number; ms: number; withinMs: number }>(
+  at: number | undefined,
+  spans: S[],
+): S | undefined {
+  if (at === undefined) return undefined;
+  const off = (s: S) => Math.max(s.at - at, at - s.at - s.ms, 0);
+  return (
+    spans.find((s) => inSpan(at, s)) ??
+    spans.filter((s) => off(s) <= s.withinMs).sort((a, b) => off(a) - off(b))[0]
+  );
+}
+
 /** What of the run was not seen, each once with its reason: never written as a zero. */
 function notSeen(run: PassiveRun, whole: MeasuredSpan) {
   return [
@@ -199,10 +216,10 @@ export async function startMeasure(
         spans: measured.map((s) => ({
           ...s,
           errors: errorsIn(s),
-          crashes: kept.filter((k) => inSpan(k.c.atMs, s)).map((k) => k.shown),
+          crashes: kept.filter((k) => spanOfCrash(k.c.atMs, measured) === s).map((k) => k.shown),
         })),
         // a crash between spans is the run's
-        crashes: kept.filter((k) => !measured.some((s) => inSpan(k.c.atMs, s))).map((k) => k.shown),
+        crashes: kept.filter((k) => !spanOfCrash(k.c.atMs, measured)).map((k) => k.shown),
         notSeen: notSeen(run, whole),
       };
       const json = join(o.dir, 'measure.json');

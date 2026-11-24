@@ -31,7 +31,13 @@ const localStamp = (ms: number) => {
  * A device whose passive source draws a burst, logs a span with an error in it, and crashes inside the span; one that
  * opens its agent, or is touched by anything but a reading of CPU and memory, fails the test.
  */
-function watchedDevice(dir: string, ended = true, serial = 'emulator-5590', held = false) {
+function watchedDevice(
+  dir: string,
+  ended = true,
+  serial = 'emulator-5590',
+  held = false,
+  crashAt = 40,
+) {
   const device = new FakeDevice(serial);
   let opened = false;
   // a device a session holds is opened by its use_device, and by nothing that measures it
@@ -61,7 +67,7 @@ function watchedDevice(dir: string, ended = true, serial = 'emulator-5590', held
         stop: () => {
           device.crashReports = [
             // by the device's own clock, as an exit's report stamps it
-            { at: localStamp(t0 + 40), reason: 'APP CRASH(EXCEPTION)', file: report },
+            { at: localStamp(t0 + crashAt), reason: 'APP CRASH(EXCEPTION)', file: report },
           ];
           const lines = [
             'I Test: APPDYNO_MARK checkout.pay begin',
@@ -87,9 +93,9 @@ function watchedDevice(dir: string, ended = true, serial = 'emulator-5590', held
   return { device, opened: () => opened };
 }
 
-function setUp(ended = true) {
+function setUp(ended = true, crashAt = 40) {
   const dir = mkdtempSync(join(tmpdir(), 'appdyno-measure-'));
-  const { device, opened } = watchedDevice(dir, ended);
+  const { device, opened } = watchedDevice(dir, ended, undefined, undefined, crashAt);
   const ctx = new ServerContext(
     DEFAULT_POLICY,
     [
@@ -154,6 +160,27 @@ describe('a measure with nothing on the device', () => {
     expect(read(join(out, 'index.html'))).toContain('Crashes');
     expect(read(join(out, 'verdict.txt')).split('\n')[0]).toBe('PASS');
     expect(done.line).toMatch(/^tests exit 0; 1 span; app active .*; 1 crash$/);
+  });
+
+  it("puts a crash just past a span's end in it, where that end is known only so closely, and one further out in the run", async () => {
+    // the span ends at 60 ms, read to 1 ms: a case that ends by a crash is seen to end after it
+    for (const [crashAt, inIt] of [
+      [61, true],
+      [64, false],
+    ] as const) {
+      const { dir, device, ctx } = setUp(true, crashAt);
+      const out = join(dir, 'out');
+      const running = await startMeasure(ctx, device, { app: APP, dir: out, marks: 'both' });
+      await sleep(150);
+      await running.stop({ exit: 0 });
+      const record = JSON.parse(read(join(out, 'measure.json'))) as {
+        spans: { crashes: unknown[] }[];
+        crashes: unknown[];
+      };
+      expect([record.spans[0]?.crashes.length, record.crashes.length]).toEqual(
+        inIt ? [1, 0] : [0, 1],
+      );
+    }
   });
 
   it('keeps the spans under a scenario where the command passed, and gates them', async () => {
