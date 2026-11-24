@@ -27,7 +27,7 @@ describe.skipIf(!udid)('an audit while a sheet comes over the screen, on a simul
     const r = await t.call('check_screen', { check: 'accessibility' });
     return { ...r, ms: Date.now() - from };
   };
-  let auditMs = 0;
+  let auditMs = Infinity;
 
   beforeAll(async () => {
     await new Simctl().install(udid, SIM_FIXTURE);
@@ -41,8 +41,11 @@ describe.skipIf(!udid)('an audit while a sheet comes over the screen, on a simul
       await t.call('read_screen', {});
       const r = await audit();
       said.push(`${String(r.ms)} ms: ${r.text.split('\n').slice(0, 2).join(' | ')}`);
+      // an audit that could not run says nothing of a change either
+      expect(r.error, r.text).toBe(false);
       expect(r.text).not.toMatch(CHANGED);
-      auditMs = Math.max(auditMs, r.ms);
+      // the fastest: a session's first audit took 8.9 s and the next 2.1 s, so half the first came after the audit
+      auditMs = Math.min(auditMs, r.ms);
     }
     console.log(said.join('\n'));
   }, 300_000);
