@@ -290,7 +290,9 @@ describe.runIf(UDID || SERIAL)('the Mac app against its budgets', () => {
       const clicks = inputs(lines, clicksFrom, movingFrom);
       const stalled = stalls(lines, clicksFrom, movingTo);
       const lost = dropped(lines, movingFrom, movingTo);
-      const said = `load ${load().toFixed(0)}: ${JSON.stringify({ moving, lost, clicks, stalled, stillCpu })}`;
+      // each still second with the frames that arrived in it: a second past the budget says whether the screen moved
+      const still = seconds.slice(stillFrom);
+      const said = `load ${load().toFixed(0)}: ${JSON.stringify({ moving, lost, clicks, stalled, stillCpu, still })}`;
       // the numbers themselves, read in a sweep's log as well as in its report
       console.log(said);
       await annotate(said, 'notice');
