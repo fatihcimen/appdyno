@@ -39,11 +39,10 @@ type Words = string[];
 /** A pane by its tab, what tells it came to its content in the words it shows, and how long it may take. */
 type Pane = { tab: string; ms: number; shows: (w: Words) => boolean };
 const PANES: readonly Pane[] = [
-  // the fixture's readings, as a measure of it is offered: the pane finds the app the launch brought to the front at its
-  // look each 5 s (window-perf.ts APP_LOOK_MS), and reads it after, so up to 5 s and a reading from the launch
+  // the fixture's readings, as a measure of it is offered
   {
     tab: 'tabPerformance',
-    ms: 7_000,
+    ms: 5_000,
     shows: (w) => w.includes(`A measure restarts ${LABEL}.`) && w.some((t) => /^\d+ MB$/.test(t)),
   },
   // read, and none of the other platform's rows: its first ask opens the window's session, which starts the device agent

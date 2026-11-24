@@ -47,7 +47,14 @@ export function windowPerf(parts: WindowParts, measures: WindowMeasures) {
     const own = device.liveMetrics;
     const live = own ?? measuredLive(device, undefined, undefined, networkWanted);
     const stop = await live.start(
-      (sample) => session().tell(perfMessage(sample)),
+      (sample) => {
+        session().tell(perfMessage(sample));
+        // measures name the app they read, which is the one in front: its name and results follow it with that second,
+        // where the look below came up to 5 s after a launch
+        if (own || !sample.app || sample.app === front) return;
+        front = sample.app;
+        void tellHistory(front).catch(() => undefined);
+      },
       own ? front : undefined,
     );
     void tellHistory(front).catch(() => undefined);
