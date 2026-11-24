@@ -80,6 +80,8 @@ static NSString *shownName(NSDictionary *row) {
     NSStackView *column = MVPlaceColumn(@[MVPlaceHead(@"sparkles", MVHueTile(4), @"AI Clients", @"Connect an AI app, and it can see and drive your devices."), _hereGroup, _awayGroup, _browserGroup, [self serverCard]], 8);
     [column setCustomSpacing:16 afterView:column.arrangedSubviews[0]];
     for (NSView *group in @[_hereGroup, _awayGroup, _browserGroup]) [column setCustomSpacing:16 afterView:group];
+    // its head and the clients on this Mac stand in the pass that shows it, and the rest a part a pass after
+    MVPlaceLater(column, 2);
     NSScrollView *page = MVPlacePage(column);
     page.frame = self.bounds;
     page.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable;

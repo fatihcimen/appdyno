@@ -233,7 +233,16 @@ static MVRow *sayRow(NSString *kind, NSString *title, NSString *detail, NSString
   _placeShown = place.view;
   _placeKey = [NSString stringWithFormat:@"%@%lu", MVPlaceKey, (unsigned long)[_places indexOfObject:place]];
   ((MVRoomView *)_room).place = _placeShown;
-  [_room addSubview:_placeShown];
+  // its page comes in the pass after the room makes way for it: the Inspector shut and the page laid out in one held Help's
+  // first pass at 100 M cycles, past a hitch on a core at 1.7 GHz
+  NSView *page = _placeShown;
+  MVInPasses(@[^{
+    if (self->_placeShown != page || page.superview == self->_room) return;
+    [self->_room addSubview:page];
+    // a backdrop fades as a device's would; a person who asked for less motion has a cut
+    page.wantsLayer = YES;
+    MVFade(page.layer, 0, 1, kPlaceSeconds);
+  }]);
   [_list selectKey:_placeKey];
   // a place says its own name, large, at the head of its page
   [_bare setName:@"" about:nil];
@@ -241,9 +250,6 @@ static MVRow *sayRow(NSString *kind, NSString *title, NSString *detail, NSString
   [_help fillDevice:_lastDevice app:MVFrontApp()];
   [_tools fillDevice:_lastDevice];
   [_goals fillDevice:_lastDevice];
-  // a backdrop fades as a device's would; a person who asked for less motion has a cut
-  _placeShown.wantsLayer = YES;
-  MVFade(_placeShown.layer, 0, 1, kPlaceSeconds);
 }
 
 - (void)leavePlaceFor:(nullable NSDictionary *)device {
