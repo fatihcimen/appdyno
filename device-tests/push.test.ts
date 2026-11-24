@@ -1,4 +1,7 @@
 import { execFileSync, spawnSync } from 'node:child_process';
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Client } from '@modelcontextprotocol/client';
 import { StdioClientTransport } from '@modelcontextprotocol/client/stdio';
@@ -18,8 +21,17 @@ const PICTURE = fileURLToPath(new URL('../docs/images/social.png', import.meta.u
 const ANDROID = process.env.APPDYNO_ANDROID_SERIAL ?? '';
 const SIMULATOR = process.env.APPDYNO_IOS_UDID ?? '';
 
-/** The server on that device, with `app` named as its app, or none, as in a window. */
-function server(serial: string, app: string | undefined = APP, env: Record<string, string> = {}) {
+/**
+ * The server on that device, with `app` named as its app, or none, as in a window. Its state folder is its own, empty
+ * where `env` names none: push credentials this Mac keeps would route what a plain server refuses.
+ */
+function server(
+  serial: string,
+  app: string | undefined = APP,
+  env: Record<string, string> = {
+    APPDYNO_STATE_DIR: mkdtempSync(join(tmpdir(), 'appdyno-push-suite-')),
+  },
+) {
   let client: Client;
   const call = toolCaller(() => client);
   beforeAll(async () => {
