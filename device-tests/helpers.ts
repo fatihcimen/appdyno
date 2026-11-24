@@ -1,4 +1,4 @@
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { generateKeyPairSync } from 'node:crypto';
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -44,13 +44,15 @@ export function opsOn(
  * notification, or on Android 17 cannot reach this Mac at all.
  */
 export function grantAsInstalled(serial: string, app = 'dev.appdyno.fixture') {
-  const adb = (...words: string[]) =>
-    execFileSync('adb', ['-s', serial, ...words], { encoding: 'utf8' });
-  const asked = adb('shell', 'dumpsys', 'package', app).split(/runtime permissions:\n/)[1] ?? '';
-  for (const [, name = ''] of (asked.split(/\n\s*\n/)[0] ?? '').matchAll(
-    /^\s*([\w.]+): granted=false/gm,
-  ))
-    adb('shell', 'pm', 'grant', app, name);
+  const said = execFileSync('adb', ['-s', serial, 'shell', 'dumpsys', 'package', app], {
+    encoding: 'utf8',
+  });
+  // what the app asks for: right after a fresh install Android 17 lists none of its runtime permissions yet, as granted
+  // or not, so each one not granted is granted, and one no grant takes (a permission of install time) is let be
+  const asked = /requested permissions:\n((?:\s+[\w.]+\n)+)/.exec(said)?.[1] ?? '';
+  for (const name of asked.split(/\s+/).filter(Boolean))
+    if (!said.includes(`${name}: granted=true`))
+      spawnSync('adb', ['-s', serial, 'shell', 'pm', 'grant', app, name]);
 }
 
 /** A fixture signed for the iPhone APPDYNO_IPHONE_UDID names. */
