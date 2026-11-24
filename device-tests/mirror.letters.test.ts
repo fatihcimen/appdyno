@@ -24,7 +24,14 @@ const HARD = [' ', '-', 'i', 'ı', '@', '"', 'I', 'İ', 'ğ', 'ş', 'ç'];
 const WORD = 'zqwordofaperson';
 const SECRET = 'zqs3cr3t';
 
-type Element = { id?: string; label: string; x: number; y: number; flags?: string[] };
+type Element = {
+  id?: string;
+  label: string;
+  value?: string;
+  x: number;
+  y: number;
+  flags?: string[];
+};
 
 /** What drives a phone, filled in as a suite begins. */
 type Driven = { device?: IosPhoneDevice | AndroidDevice; session?: MirrorSession };
@@ -69,12 +76,17 @@ const on = (w: Driven) => {
     await tap(name);
     await until('its focus', async () => !!(await found('name_input')).flags?.includes('focused'));
     const at = { x: name.x, y: name.y };
+    // Android's field reads its text as its value, its hint as its label
+    const holds = async (text: string) => {
+      const e = await found('name_input');
+      return (e.value ?? e.label) === text;
+    };
     for (const ch of HARD) {
       await device().typeText('x', { at, replace: true, settle: false });
       typed(`${ch}x`);
-      await until(`${ch} by a window`, async () => (await found('name_input')).label === `x${ch}x`);
+      await until(`${ch} by a window`, () => holds(`x${ch}x`));
       await device().typeText(`y${ch}y`, { at, replace: true, settle: false });
-      await until(`${ch} by the tool`, async () => (await found('name_input')).label === `y${ch}y`);
+      await until(`${ch} by the tool`, () => holds(`y${ch}y`));
     }
   };
   return { device, field, found, tap, form, typed, hardOnes };
