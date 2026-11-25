@@ -203,7 +203,7 @@ class Automation private constructor(private val looper: Looper) {
         // a fresh connection learns the windows over a moment, and the apps turn their accessibility on: a
         // read before then shows part of the screen (seen: 17 nodes, then 46). Until the app's window is
         // known and its events have gone quiet.
-        while (SystemClock.uptimeMillis() - start < WINDOWS_WAIT_MS &&
+        while (SystemClock.uptimeMillis() - start < WINDOWS_WAIT_MS && alive(ua) &&
             (
                 ua.windows.none { it.type == AccessibilityWindowInfo.TYPE_APPLICATION } ||
                     SystemClock.uptimeMillis() - lastEventAt < OPEN_QUIET_MS
@@ -211,8 +211,16 @@ class Automation private constructor(private val looper: Looper) {
         ) {
             Thread.sleep(20)
         }
+        // kept, a dropped one read no window for as long as it was held, and every read said the app in front hung
+        if (!alive(ua)) {
+            System.err.println("UI automation was taken away as it connected: connecting again")
+            throw AgentFailure(DROPPED, "the system took UI automation away as this agent connected")
+        }
         lastOpenMs = SystemClock.uptimeMillis() - start
     }
+
+    /** Whether the system still holds `ua`'s connection: one it took away (connection id -1) has no service info, and reads no window. */
+    private fun alive(ua: UiAutomation) = runCatching { ua.serviceInfo != null || ua.windows.isNotEmpty() }.getOrDefault(false)
 
     /**
      * Whether an event can mean the layout moved: focus changes and pure text changes (a countdown, a

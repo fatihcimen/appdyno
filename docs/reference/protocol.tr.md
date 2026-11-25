@@ -518,6 +518,9 @@ Başka bir nedenle başarısız olan bir açılış, yüklü bir cihazda 5 s'sin
 bırakır; sistem onu yine de almıştı: tutulsaydı, o ajanın sonraki her açılışı `AGENT_CONFLICT` ile reddedilirdi ve
 cihazı ajanın kendisi tutardı. Ajanın bırakamadığı bir bağlantı `AGENT_UNAVAILABLE` ile söylenir ve ajan cevap verince
 sona erer: sistem onu süreçle birlikte bırakır, sonraki çağrı da başka bir ajan başlatır.
+Sistemin kurulurken elinden aldığı bir bağlantı, UI automation'ı tutan bir ajanı az önce sonlandırmış bir ajanı
+kaydettikten 9 ms sonra yaptığı gibi, aynı 4 s içinde yeniden kurulur: tutulsaydı hiçbir pencere okumaz, her okuma öndeki
+uygulamanın yanıt vermediğini söylerdi. Sistemin elinden almayı sürdürdüğü bir bağlantı da `AGENT_UNAVAILABLE` ile söylenir.
 
 Bu durum klasörünün hiçbir şey bilmediği bize ait bir ajan bir kez değiştirilir, çünkü temizlenmiş bir önbellek geride bir tane bırakır; ancak
 `/proc/net/unix` ona bağlı bir host gösteriyorsa değiştirilmez: bu, kendine ait bir durum klasörü olan bir host'tur ve başlatma

@@ -36,6 +36,13 @@ class PastConflictTest {
     }
 
     @Test
+    fun connectsAgainWhenTheSystemTookTheConnectionAway() {
+        assertEquals("ok", run { if (attempts < 2) throw AgentFailure(DROPPED, "taken away") else "ok" })
+        assertEquals(2, attempts)
+        assertEquals(200, now)
+    }
+
+    @Test
     fun doesNotWaitOutAnyOtherFailure() {
         val e = assertThrows(AgentFailure::class.java) {
             run { throw AgentFailure("UNSUPPORTED", "no constructor") }

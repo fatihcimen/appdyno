@@ -1,9 +1,20 @@
 package dev.appdyno.agent
 
 /**
- * `attempt` again while it is refused as AGENT_CONFLICT, at most `waitMs`: the system keeps UI automation for a
- * holder that was killed for about 2 s after its process has gone (measured on an emulator: held at 1.3 s, free at
- * 2.3 s), and a client that only came too early must not be told that someone else holds the device.
+ * A connection the system took away as it made it, which holds nothing: an agent that had just ended another holding UI
+ * automation was registered, and 9 ms later dropped with the old one's (an emulator with API 37). Never sent to a
+ * host: one that stays dropped past the wait is said as AGENT_UNAVAILABLE.
+ */
+internal const val DROPPED = "DROPPED"
+
+/** What a new connection is made again for, within the wait. */
+private fun tryAgain(e: AgentFailure) = e.code == "AGENT_CONFLICT" || e.code == DROPPED
+
+/**
+ * `attempt` again while it is refused as AGENT_CONFLICT, or its connection is DROPPED, at most `waitMs`: the system
+ * keeps UI automation for a holder that was killed for about 2 s after its process has gone (measured on an emulator:
+ * held at 1.3 s, free at 2.3 s), and a client that only came too early must not be told that someone else holds the
+ * device.
  */
 internal fun <T> pastConflict(
     waitMs: Long,
@@ -17,7 +28,7 @@ internal fun <T> pastConflict(
         try {
             return attempt()
         } catch (e: AgentFailure) {
-            if (e.code != "AGENT_CONFLICT" || clock() >= end) throw e
+            if (!tryAgain(e) || clock() >= end) throw e
             pause(pauseMs)
         }
     }
@@ -37,7 +48,7 @@ internal class Unreleased<C>(private val letGo: (C) -> Boolean) {
         try {
             return open(made)
         } catch (e: Throwable) {
-            if ((e as? AgentFailure)?.code != "AGENT_CONFLICT") keep(made)
+            if (!(e is AgentFailure && tryAgain(e))) keep(made)
             throw e
         }
     }
@@ -56,6 +67,13 @@ internal class Unreleased<C>(private val letGo: (C) -> Boolean) {
             "AGENT_UNAVAILABLE",
             "UI automation is held by this agent's own connection, which it could not let go after an open that failed: " +
                 "the system lets it go when the agent ends, and the agent ends now",
+            "try once more: the next call starts another agent",
+            e,
+        )
+    } else if (e.code == DROPPED) {
+        AgentFailure(
+            "AGENT_UNAVAILABLE",
+            "the system took UI automation away from this agent each time it connected: the agent ends now",
             "try once more: the next call starts another agent",
             e,
         )

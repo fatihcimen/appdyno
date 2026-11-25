@@ -518,6 +518,9 @@ An open that fails otherwise, as a connect that ran past its 5 s on a loaded dev
 which the system had taken all the same: kept, it had every later open of that agent refused with `AGENT_CONFLICT`,
 the device held by the agent itself. One the agent cannot let go is said with `AGENT_UNAVAILABLE`, and the agent ends
 once it has answered: the system lets it go with the process, and the next call starts another.
+A connection the system takes away as it is made, as it did 9 ms after registering an agent that had just ended
+another holding UI automation, is made again within the same 4 s: kept, it read no window, and every read said the app
+in front was not answering. One the system keeps taking away is said with `AGENT_UNAVAILABLE` the same way.
 
 An agent of ours that this state folder knows nothing of is replaced once, as a cleared cache leaves one behind, unless
 `/proc/net/unix` shows a host connected to it: that is a host with a state folder of its own, and the start is refused

@@ -71,6 +71,19 @@ class UnreleasedTest {
     }
 
     @Test
+    fun aConnectionTheSystemTookAwayIsNotKept() {
+        val dropped = assertThrows(AgentFailure::class.java) {
+            unreleased.open(++made) { throw AgentFailure(DROPPED, "taken away") }
+        }
+        // one that stays taken away ends the agent, as the next agent connects anew
+        assertEquals("AGENT_UNAVAILABLE", unreleased.told(dropped).code)
+        // it holds nothing: a conflict after it is another holder's
+        registered = 99
+        val e = assertThrows(AgentFailure::class.java) { open() }
+        assertSame(e, unreleased.told(e))
+    }
+
+    @Test
     fun aConnectionWhoseDisconnectFailedIsKeptAndLetGoLater() {
         assertEquals(1, open())
         letGoFails = 1
