@@ -145,6 +145,8 @@ fi
 
 # the SDK where appdyno looks: ANDROID_HOME, else Android Studio's, on Linux as on a Mac
 sdk=${ANDROID_HOME:-$HOME/$([[ $OSTYPE == darwin* ]] && echo Library/Android/sdk || echo Android/Sdk)}
+# the device suites call adb by its name: with none on the caller's PATH, 30 Android suites failed on ENOENT
+export PATH=$sdk/platform-tools:$PATH
 # the fixture, then the other apps named after the serial: the push fixture push.test.ts sends to, which the Android
 # smoke's job does not build
 install_fixture() {
