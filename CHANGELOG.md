@@ -242,6 +242,7 @@ appdyno 1.4.0 drives several devices in one session and runs a folder of flows a
 - A main-thread hold that Android's log tells of by its Skipped frames line is sized by a refresh the frames agree on, or 60 Hz: with a few scattered frames, as round a launch, the timeline's Stalls row and `measure_performance frames` `heldMs` read a 1.5 s hold as 2.3 s.
 - On a simulator, `launch_app` returns once the app has grown to the screen, about 0.3 s after the system's launch returns, and its settle reads the app by the read helper. Its first read went to the runner, which waited 3 s for one still starting at the session's start: beside a part that moves by itself, as a carousel, the launch then said the screen had not settled.
 - Mac app: the hub ends on a stop that comes while it first lists the devices, as a Quit or a logout just after it opened, where a phone slow to answer holds that listing up for seconds: it went on running, with no window, until killed.
+- On iOS, a crash is dated by when it happened, not by when the system wrote its report: a loaded Mac wrote a simulator's report 22 s after the crash, and `appdyno measure` put the crash past the end of the case it happened in.
 
 ## 1.3.10 - 2026-11-21
 

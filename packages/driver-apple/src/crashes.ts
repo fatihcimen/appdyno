@@ -83,7 +83,8 @@ export function parseIps(text: string): Ips | undefined {
     const signal = [ex?.type, ex?.signal, body.termination?.indicator].filter(Boolean).join(' ');
     return {
       ...(bundle && { bundle }),
-      at: head.timestamp ?? '',
+      // when it crashed: a loaded Mac wrote a simulator's report 22 s after, past the end of the case it crashed in
+      at: body.captureTime ?? head.timestamp ?? '',
       time: Date.parse(body.captureTime ?? head.timestamp ?? '') || 0,
       reason:
         [signal, said].filter(Boolean).join(', ') || `report of type ${head.bug_type ?? 'unknown'}`,

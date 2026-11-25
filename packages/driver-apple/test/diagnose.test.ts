@@ -93,6 +93,9 @@ describe('crash reports', () => {
       reason: 'EXC_BAD_ACCESS SIGSEGV Segmentation fault: 11',
       detail: 'App crash()\nlibsystem start',
     });
+    // the crash's own time, not the report's, written as much as 22 s after on a loaded Mac
+    const late = { at: '2026-11-25 14:38:54.00 +0300', captured: '2026-11-25 14:38:32.2919 +0300' };
+    expect(parseIps(ips('dev.app', UDID, 'app', late))?.at).toBe(late.captured);
     expect(parseIps('not json')).toBeUndefined();
   });
 
