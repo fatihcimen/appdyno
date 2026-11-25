@@ -243,6 +243,7 @@ appdyno 1.4.0 drives several devices in one session and runs a folder of flows a
 - On a simulator, `launch_app` returns once the app has grown to the screen, about 0.3 s after the system's launch returns, and its settle reads the app by the read helper. Its first read went to the runner, which waited 3 s for one still starting at the session's start: beside a part that moves by itself, as a carousel, the launch then said the screen had not settled.
 - Mac app: the hub ends on a stop that comes while it first lists the devices, as a Quit or a logout just after it opened, where a phone slow to answer holds that listing up for seconds: it went on running, with no window, until killed.
 - On iOS, a crash is dated by when it happened, not by when the system wrote its report: a loaded Mac wrote a simulator's report 22 s after the crash, and `appdyno measure` put the crash past the end of the case it happened in.
+- An Android agent that ends one no host uses connects again when the system takes its UI automation away as it connects: the system dropped the new agent's connection with the old one's, 9 ms after registering it, and every read of that agent said for minutes that the app in front was not answering. One the system keeps taking away is said with `AGENT_UNAVAILABLE`, and the next call starts another agent.
 
 ## 1.3.10 - 2026-11-21
 

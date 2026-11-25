@@ -243,6 +243,7 @@ appdyno 1.4.0 tek oturumda birden çok cihaz sürer ve bir flow klasörünü bun
 - Bir simulator'da `launch_app`, uygulama ekranı kaplayacak kadar büyüdüğünde döner, sistemin açılışı döndükten yaklaşık 0,3 s sonra; ardından gelen durulma uygulamayı okuma yardımcısıyla okur. İlk okuma runner'a gidiyordu; runner oturumun başında henüz başlıyorsa bu okuma 3 s bekliyordu: bir carousel gibi kendi kendine hareket eden bir parçanın yanında açılış o zaman ekranın durulmadığını söylüyordu.
 - Mac uygulaması: hub, cihazları ilk kez listelerken gelen bir durdurmada kapanır; açıldıktan hemen sonraki bir Çıkış ya da oturum kapatma gibi. Yanıtı yavaş bir telefon bu listelemeyi saniyelerce uzatabiliyor: hub öldürülene dek penceresiz çalışmayı sürdürüyordu.
 - iOS'ta bir çöküş, sistemin raporunu yazdığı ana göre değil, olduğu ana göre tarihlenir: yüklü bir Mac bir simulator'ın raporunu çöküşten 22 s sonra yazdı ve `appdyno measure` çöküşü, olduğu durumun sonundan sonraya koydu.
+- Hiçbir host'un kullanmadığı bir ajanı sonlandıran bir Android ajanı, sistem UI automation'ını bağlanırken elinden alırsa yeniden bağlanır: sistem yeni ajanın bağlantısını, kaydettikten 9 ms sonra eskisininkiyle birlikte düşürüyordu ve o ajanın her okuması dakikalarca öndeki uygulamanın yanıt vermediğini söylüyordu. Sistemin elinden almayı sürdürdüğü bir bağlantı `AGENT_UNAVAILABLE` ile söylenir ve sonraki çağrı başka bir ajan başlatır.
 
 ## 1.3.10 - 2026-11-21
 
