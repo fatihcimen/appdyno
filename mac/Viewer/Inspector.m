@@ -33,6 +33,8 @@ static const struct {
   NSTextField *_paneName;
   NSView *_paneTool;
   NSView *_panes[MVPanes];
+  /// A pane made as it was shown, which stands in the pass after, or as soon as anything asks for it.
+  NSView *_unplaced;
   /// What the Performance and Flow panes' rows send to, as they are made.
   __weak id _target;
   MVNumbers *_counted;
@@ -119,6 +121,7 @@ static const struct {
 /// A pane, made the first time it is wanted: all ten made with the window held its room's first pass for a tenth of a
 /// second. Whatever a pane is given, it is given as it is made.
 - (NSView *)paneAt:(NSInteger)at {
+  if (_panes[at] && _panes[at] == _unplaced) [self placeUnplaced];
   if (_panes[at]) return _panes[at];
   NSView *pane;
   switch (at) {
@@ -157,6 +160,8 @@ static const struct {
 }
 
 - (nullable NSView *)madePane:(NSInteger)pane {
+  // one still to stand is not placed for this: a pane shown this pass has started no capture, and Flow's is asked here
+  // in the pass that shows it
   return _panes[pane];
 }
 
@@ -280,6 +285,7 @@ static const struct {
   [self mark:pane];
   // a pane's own control stands at the end of the line of its name, while it is the pane that shows
   [_paneTool removeFromSuperview];
+  BOOL made = _panes[pane] != nil;
   NSView *shown = [self paneAt:pane];
   _paneTool = [shown conformsToProtocol:@protocol(MVTitled)] ? ((id<MVTitled>)shown).titleTool : nil;
   if (_paneTool) {
@@ -291,11 +297,25 @@ static const struct {
       [_paneTool.centerYAnchor constraintEqualToAnchor:_paneName.centerYAnchor],
     ]];
   }
-  if (!shown.superview) [self place:shown];
+  // one made now stands in the pass after, or as soon as anything asks for it: made, laid out and drawn in one pass, the
+  // Network pane's first show held a hub's main thread 27 to 50 ms
+  if (!shown.superview && !made) {
+    [self placeUnplaced];
+    _unplaced = shown;
+    MVInPasses(@[^{
+      [self placeUnplaced];
+    }]);
+  } else if (!shown.superview) [self place:shown];
   for (int i = 0; i < MVPanes; i++) _panes[i].hidden = i != pane;
   [self watchPanes];
   if (self.onPane) self.onPane();
   if (pane == MVPaneLinks || pane == MVPanePush || pane == MVPaneDevice) [(id<MVSendPane>)shown ask];
+}
+
+- (void)placeUnplaced {
+  NSView *pane = _unplaced;
+  _unplaced = nil;
+  if (pane && !pane.superview) [self place:pane];
 }
 
 /// A pane stands in the Inspector from the first time it is shown: all ten laid out as it first opened held the window
