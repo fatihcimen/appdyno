@@ -240,6 +240,7 @@ appdyno 1.4.0 tek oturumda birden çok cihaz sürer ve bir flow klasörünü bun
 - Mac uygulaması: Android'de ve simulator'larda Performans paneli öndeki uygulamanın adını ve sonuçlarını, rakamları ona geçtiği saniye içinde gösterir; bir açılıştan sonra 5 s'ye kadar bir uygulamanın rakamları başka bir uygulamanın adı altında kalıyordu.
 - Android'de asistanın sayfası altındaki bir okuma, asistanın dinlerken (yaklaşık 10 s) hiçbir tuşu almayabileceğini ve sayfayı ondan sonra home tuşunun kapattığını söyler: home tuşunun sayfayı hemen kapattığını söylüyordu, oysa bir emulator'ın asistanı 10 denemenin 9'unda bu tuşu geçiştirdi.
 - Android günlüğünün Skipped frames satırıyla bildirdiği bir ana iş parçacığı bekletmesi, karelerin üzerinde birleştiği yenileme hızına, yoksa 60 Hz'e göre ölçülür: bir açılış çevresindeki gibi birkaç dağınık karede zaman çizelgesinin Stalls satırı ve `measure_performance frames` `heldMs` 1,5 s'lik bir bekletmeyi 2,3 s okuyordu.
+- Bir simulator'da `launch_app`, uygulama ekranı kaplayacak kadar büyüdüğünde döner, sistemin açılışı döndükten yaklaşık 0,3 s sonra; ardından gelen durulma uygulamayı okuma yardımcısıyla okur. İlk okuma runner'a gidiyordu; runner oturumun başında henüz başlıyorsa bu okuma 3 s bekliyordu: bir carousel gibi kendi kendine hareket eden bir parçanın yanında açılış o zaman ekranın durulmadığını söylüyordu.
 
 ## 1.3.10 - 2026-11-21
 

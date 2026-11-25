@@ -152,17 +152,36 @@ async function alertUp(direct: DirectSim) {
   }
 }
 
+/** How long an app come in front may grow from its icon to the screen: 290 to 330 ms after its launch returned. */
+const GROW_MS = 1_000;
+
 /**
- * Whether the helper sees `app` come in front within `ms`. During a launch no app is primary, for seconds on a loaded
- * Mac; the home screen stays so under a system alert over the app, which only the runner can tell apart: at one, no
- * longer wait brings the app in front.
+ * Until `app`, in front, has grown to the screen, at most GROW_MS: the helper reads no window smaller than the screen,
+ * and a launch's first look then went to the runner, which held it 3 s where it was still starting.
+ */
+async function grown(direct: DirectSim, app: string) {
+  const end = Date.now() + GROW_MS;
+  while (Date.now() < end) {
+    const r = await direct.read(app).catch(() => undefined);
+    if (!r || !('refused' in r) || r.refused !== 'window-not-full-screen') return;
+    await sleep(20);
+  }
+}
+
+/**
+ * Whether the helper sees `app` come in front within `ms`, and grown to the screen. During a launch no app is primary,
+ * for seconds on a loaded Mac; the home screen stays so under a system alert over the app, which only the runner can
+ * tell apart: at one, no longer wait brings the app in front.
  */
 export async function helperSeesFront(direct: DirectSim, app: string, ms: number) {
   const end = Date.now() + ms;
   let homeSince: number | undefined;
   while (direct.reads && Date.now() < end) {
     const front = await direct.front().catch(() => undefined);
-    if (front === app) return true;
+    if (front === app) {
+      await grown(direct, app);
+      return true;
+    }
     homeSince = front === HOME_SCREEN_APP ? (homeSince ?? Date.now()) : undefined;
     const home = homeSince === undefined ? 0 : Date.now() - homeSince;
     if (home > HOME_FRONT_MS || (home > ALERT_LOOK_MS && (await alertUp(direct)))) return false;

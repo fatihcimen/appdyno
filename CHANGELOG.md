@@ -240,6 +240,7 @@ appdyno 1.4.0 drives several devices in one session and runs a folder of flows a
 - Mac app: on Android and simulators the Performance pane names the app in front, and shows its results, within the second its figures move to it, where it took up to 5 s after a launch with one app's figures under another's name.
 - On Android, a read under the assistant's sheet says that the assistant may take no key while it listens, some 10 s, and that the home key closes the sheet after: it said the home key closes the sheet now, which an emulator's assistant let pass in 9 of 10 tries.
 - A main-thread hold that Android's log tells of by its Skipped frames line is sized by a refresh the frames agree on, or 60 Hz: with a few scattered frames, as round a launch, the timeline's Stalls row and `measure_performance frames` `heldMs` read a 1.5 s hold as 2.3 s.
+- On a simulator, `launch_app` returns once the app has grown to the screen, about 0.3 s after the system's launch returns, and its settle reads the app by the read helper. Its first read went to the runner, which waited 3 s for one still starting at the session's start: beside a part that moves by itself, as a carousel, the launch then said the screen had not settled.
 
 ## 1.3.10 - 2026-11-21
 

@@ -162,9 +162,16 @@ describe('an app just stopped on a simulator', () => {
 });
 
 describe('an app just opened on a simulator', () => {
+  /** The helper's read of an app that has grown to the screen. */
+  const grownRead = () => Promise.resolve({ tree: { nodes: [] } });
   /** When the next touch may go: the app opening takes none, whoever saw it come to the front. */
   const touchFrom = async (reads: boolean) => {
-    const direct = { reads, front: () => Promise.resolve('dev.app'), close: vi.fn() };
+    const direct = {
+      reads,
+      front: () => Promise.resolve('dev.app'),
+      read: grownRead,
+      close: vi.fn(),
+    };
     const device = new IosSimulatorDevice(UDID, new Listed(''), direct as never);
     const before = Date.now();
     await (device as unknown as { untilFront: (b: string) => Promise<void> }).untilFront('dev.app');
@@ -179,7 +186,7 @@ describe('an app just opened on a simulator', () => {
   it('started afresh is waited for in front by the helper, so that no read goes to a runner meanwhile', async () => {
     const fronts = ['com.apple.springboard', 'com.apple.springboard', 'dev.app'];
     const front = vi.fn(() => Promise.resolve(fronts.shift() ?? 'dev.app'));
-    const direct = { reads: true, front, close: vi.fn() };
+    const direct = { reads: true, front, read: grownRead, close: vi.fn() };
     const simctl = Object.assign(new Listed(''), { restart: vi.fn(() => Promise.resolve()) });
     const device = new IosSimulatorDevice(UDID, simctl, direct as never);
     const callNow = vi.fn(() => Promise.reject(new Error('the runner is starting')));
@@ -239,7 +246,12 @@ describe('an app just opened on a simulator', () => {
           method === 'tree.get' ? tree : method === 'app.foreground' ? { pkg: 'dev.app' } : {},
       });
     };
-    const direct = { reads, front: () => Promise.resolve('dev.app'), close: vi.fn() };
+    const direct = {
+      reads,
+      front: () => Promise.resolve('dev.app'),
+      read: grownRead,
+      close: vi.fn(),
+    };
     const simctl = Object.assign(new Listed(LISTING, RUNNING), { launch: () => Promise.resolve() });
     const device = new IosSimulatorDevice(UDID, simctl, direct as never);
     Object.defineProperty(device, 'runnerUp', { value: true });

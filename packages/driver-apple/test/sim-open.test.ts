@@ -5,6 +5,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { IosSimulatorDevice } from '../src/index.js';
 import { Simctl } from '../src/simctl.js';
 import { openButton } from '../src/platform-screen.js';
+import { helperSeesFront } from '../src/sim-open.js';
+import type { DirectSim } from '../src/simdirect.js';
 import { fakeTimed } from '@appdyno/testing/fake-time.js';
 
 const UDID = 'C8F701E7-9A02-4465-AC91-F4C85FBA788D';
@@ -221,4 +223,18 @@ describe('a link on a simulator the helper does not read, by the runner', () => 
       expect((await early.open()).r).toEqual({ answered: 'appdyno fixture' });
     }),
   );
+});
+
+describe('an app launched on a simulator', () => {
+  it('is in front once its window has grown to the screen, which the helper reads, not the runner', async () => {
+    let growing = 3;
+    const read = vi.fn(() =>
+      Promise.resolve(
+        growing-- > 0 ? { refused: 'window-not-full-screen' } : { tree: { nodes: [] } },
+      ),
+    );
+    const direct = { reads: true, front: () => Promise.resolve(APP), read } as unknown as DirectSim;
+    expect(await helperSeesFront(direct, APP, 1_000)).toBe(true);
+    expect(read).toHaveBeenCalledTimes(4);
+  });
 });
