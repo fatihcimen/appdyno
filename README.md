@@ -208,7 +208,7 @@ Claude Desktop installs appdyno from one file, with no terminal: download `appdy
 - **iOS simulator**: nothing more. Start one in Xcode's Simulator, or ask your agent to. The first action that needs appdyno's helper fetches the one its release built, under 1 MB, from the release's page on GitHub, and uses it only if its sha256 is the one the package carries; where it cannot, it builds one, which takes a few minutes. `--no-fetch` or `APPDYNO_NO_FETCH=1` turns the fetch off. `appdyno ios build` does this ahead of time for a simulator and an iPhone, whose helper is always built. It also deletes builds of older versions, except one that a running process still uses.
 - **Android emulator**: create one in Android Studio's Device Manager and start it. On a Mac with Apple silicon and no Android SDK, ask your agent to create one, or press Create an Android Emulator in the hub: appdyno asks you first, then downloads Google's emulator and an Android 16 image, 2.3 GB, checked by their sha256, with no Java and no Android Studio. See [Starting a simulator or emulator](docs/reference/tools.md#starting-a-simulator-or-emulator).
 - **Android phone**: turn on Developer options (Settings, About phone, tap Build number seven times), then USB debugging in them. Connect the cable and answer Allow on the phone. For Wi-Fi, pair once under Wireless debugging, Pair device with pairing code: `appdyno pair <address> <code>`.
-- **iPhone**: connect the cable and answer Trust, turn on Developer Mode, and give it a development signing identity with a profile: [An iPhone or a simulator](docs/guides/clients.md#an-iphone-or-a-simulator) takes you through it. For Wi-Fi, pair once on the cable: `appdyno pair --device <udid>`.
+- **iPhone**: connect the cable and answer Trust, turn on Developer Mode, and give it a development signing identity with a profile: [An iPhone or a simulator](docs/guides/clients.md#an-iphone-or-a-simulator) takes you through it. Paired once on the cable (`appdyno pair --device <udid>`), it shows in the live window over Wi-Fi; driving it takes the cable.
 
 ### 5. Check
 
@@ -226,7 +226,7 @@ With more than one device connected, a command names the one it drives, `appdyno
 
 ### On Linux
 
-appdyno drives Android devices from Linux: the MCP server, the command line and the library. iOS devices, the live window, the hub and the Mac app need a Mac, and each is refused in one line, such as `iOS devices need a Mac; this host is Linux`. A person reads the command line and a test run's report page. It was tried on GitHub's `ubuntu-latest` as Ubuntu 24.04 and as 26.04, on x86-64, each with an API 34 emulator under KVM, and on no other distribution or processor.
+appdyno drives Android devices from Linux: the MCP server, the command line and the library. iOS devices, the live window, the hub and the Mac app need a Mac, and each is refused in one line, such as `iOS devices need a Mac; this host is Linux`. A person reads the command line and a test run's report page. It was tried on GitHub's `ubuntu-latest` as Ubuntu 24.04 and as 26.04, on x86-64, each with an API 34 emulator under KVM, and on no other distribution or processor; a phone on USB was not tried there.
 
 1. Node 22 or newer, then `npm install -g appdyno`.
 2. The Android SDK, with `ANDROID_HOME` naming it; without it, Android Studio's `~/Android/Sdk` is looked in. For `adb` alone, `appdyno tools install adb --accept-license` fetches Google's platform-tools for Linux, on x86-64 only, by their sha256.
