@@ -129,7 +129,9 @@ static void sweepHub(NSAppearanceName appearance, NSSize size) {
   for (NSString *kind in @[@"simulator", @"emulator"]) {
     [hub poke:@{@"ask": kind}];
     [hub show:@{@"choices": @{kind: catalog([kind isEqual:@"emulator"])}}];
-    MVPump(0.1);
+    // it comes in four passes: 0.1 s of them held none on a Mac with its cores taken
+    for (int tries = 0; tries < 20 && !window.attachedSheet; tries++) MVPump(0.05);
+    MVPump(0.05);
     lookAtSheet(window, [@"sheet: new " stringByAppendingString:kind]);
   }
   [hub openWelcome:nil];
