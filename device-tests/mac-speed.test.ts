@@ -429,11 +429,12 @@ describe.runIf(UDID || SERIAL)('the Mac app against its budgets', () => {
         .trim()
         .split('\n')
         .map((l) => JSON.parse(l) as (typeof lines)[number]);
-      for (const l of lines.filter((l) => l.check?.startsWith('smooth:')))
-        await annotate(
-          `run ${String(i + 1)}: ${String(l.check)}: ${String(l.skipped ?? l.detail)}`,
-          'notice',
-        );
+      for (const l of lines.filter((l) => l.check?.startsWith('smooth:'))) {
+        const said = `run ${String(i + 1)}: ${String(l.check)}: ${String(l.skipped ?? l.detail)}`;
+        // the numbers themselves, read in a sweep's log as well as in its report
+        console.log(said);
+        await annotate(said, 'notice');
+      }
     }
     expect(lines.filter((l) => l.ok === false)).toEqual([]);
     expect(lines.filter((l) => l.check?.startsWith('smooth:')).length).toBe(7);
