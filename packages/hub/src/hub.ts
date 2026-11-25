@@ -248,10 +248,12 @@ export async function runHub(ctx: ServerContext, o: HubRun): Promise<number> {
     void list.refresh().catch(() => undefined);
     void paths.refresh().catch(() => undefined);
   }, POLL_MS);
-  await list.refresh().catch((e: unknown) => o.log(e instanceof Error ? e.message : String(e)));
-  await new Promise<void>((done) => {
+  // before the first listing, which a phone slow to answer holds up for seconds: a stop then ended nothing, for good
+  const closed = new Promise<void>((done) => {
     ended = done;
   });
+  await list.refresh().catch((e: unknown) => o.log(e instanceof Error ? e.message : String(e)));
+  await closed;
   clearInterval(timer);
   await Promise.all([o.services?.end(), parent.stopAll('the hub closed')]);
   await Promise.all(parent.done.values());

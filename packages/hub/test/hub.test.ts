@@ -298,6 +298,18 @@ describe('the hub', () => {
     expect(end).toHaveBeenCalledOnce();
   });
 
+  it('ends on a stop that comes while it first lists the devices, as a phone slow to answer holds that up', async () => {
+    const slow = new Simulated();
+    let listed: (() => void) | undefined;
+    slow.startable = () => new Promise((r) => (listed = () => r(slow.all)));
+    const { link } = window();
+    const done = runHub(context(slow), { focus: false, log: () => undefined, viewer: () => link });
+    await vi.waitFor(() => expect(listed).toBeDefined());
+    process.emit('SIGTERM');
+    listed?.();
+    expect(await done).toBe(0);
+  });
+
   it('outlives another process asking for a window that stands in it', async () => {
     const { link, told, close } = window();
     const before = process.listenerCount(FOCUS_SIGNAL);
