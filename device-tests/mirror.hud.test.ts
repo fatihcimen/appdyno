@@ -126,14 +126,20 @@ describe.runIf(udid || serial)("a window's live numbers", () => {
 
   // a fact of the layout, not of the numbers: a phone's tall picture opens the window at its least width, 780 pt, where
   // an Android device's bar holds four device buttons and, once its capsule says the picture's rate, folds Show
-  // Performance into its » overflow, where no click on the bar reaches it
+  // Performance into its » overflow, where no click on the bar reaches it. The capsule says a rate only once the
+  // picture has moved three seconds running, as the window counts its seconds of stats: the ticker's does.
   it.runIf(!udid)(
     "folds Show Performance into the bar's overflow on an Android phone's shape",
     async (t) => {
       const first = heard.find((m) => m.op === 'first');
       // an open foldable's picture is near square: its window opens wider, and holds the whole bar
       if (first && first.h < first.w * 1.5) return t.skip();
-      await until('a picture rate', () => heard.some((m) => m.op === 'stats' && m.decoded > 0));
+      await until('a picture rate in the capsule', () => {
+        const last = heard
+          .filter((m): m is Extract<ViewerMessage, { op: 'stats' }> => m.op === 'stats')
+          .slice(-3);
+        return last.length === 3 && last.every((m) => Number(m.shown) > 0);
+      });
       await new Promise((r) => setTimeout(r, 1_500));
       session.tell({ op: 'poke', clickOn: 'hud' });
       await until('the answer to the click', () => heard.some((m) => m.op === 'clicked'));
