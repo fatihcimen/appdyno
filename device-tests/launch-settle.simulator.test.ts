@@ -24,6 +24,9 @@ describe.skipIf(!udid)('a launch onto a screen that keeps moving, on a simulator
 
   beforeAll(async () => {
     await new Simctl().install(udid, SIM_FIXTURE);
+    // a runner up and warm, as a session has it after its first seconds: its start, and its first word on the slides'
+    // copies, are a session's once, and no launch's settle
+    await startOn('web');
     return () => t.ctx.close();
   }, 240_000);
 
