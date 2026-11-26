@@ -205,11 +205,11 @@ describe('what a tag is held to', () => {
     ]);
   });
 
-  it('holds a run to a week before the tagged commit, and every step of it to its exit', () => {
+  it('holds a run to a week before the check, and every step of it to its exit', () => {
     const e = evidence(passing('simulator'), passing('android'));
     expect(held(e, { now: START + 8 * 86_400_000 })).toEqual([
-      'iPhone 18 Pro simulator: run 2026-11-17, over 7 days before this commit',
-      'sdk_gphone64_arm64 emulator: run 2026-11-17, over 7 days before this commit',
+      'iPhone 18 Pro simulator: run 2026-11-17, over 7 days ago',
+      'sdk_gphone64_arm64 emulator: run 2026-11-17, over 7 days ago',
     ]);
     const lint = passing('android');
     const failedLint = {
@@ -386,10 +386,14 @@ function repoOf(o: { git?: string; adb?: string } = {}) {
   };
   const git = (...args: string[]) =>
     execFileSync('/usr/bin/git', args, { cwd: dir, encoding: 'utf8', env }).trim();
-  /** Everything in the tree, committed: the new commit. */
-  const commit = (message: string) => {
+  /** Everything in the tree, committed at `at`: the new commit. */
+  const commit = (message: string, at = Date.now()) => {
     git('add', '-A');
-    git('commit', '-q', '-m', message);
+    const date = new Date(at).toISOString();
+    execFileSync('/usr/bin/git', ['commit', '-q', '-m', message, '--date', date], {
+      cwd: dir,
+      env: { ...env, GIT_COMMITTER_DATE: date },
+    });
     return git('rev-parse', 'HEAD');
   };
   for (const f of ['packages/appdyno/scripts/release-evidence.mjs', 'scripts/device-suites.mjs'])
@@ -417,7 +421,10 @@ function repoOf(o: { git?: string; adb?: string } = {}) {
         [join(dir, 'packages/appdyno/scripts/release-evidence.mjs'), ...args],
         { cwd: dir, encoding: 'utf8', env },
       ),
-    /** This version's evidence of `commit`, a passed sweep and soak of each kind run at `at`, written and committed. */
+    /**
+     * This version's evidence of `commit`, a passed sweep and soak of each kind run at `at`, written, and committed an
+     * hour after its run.
+     */
     evidenced(commit_: string, at = Date.now() - DAY) {
       const run = (facts: typeof SIMULATOR, suite: string) =>
         runOf(
@@ -441,7 +448,7 @@ function repoOf(o: { git?: string; adb?: string } = {}) {
         run(EMULATOR, 'android'),
       );
       write('docs/reference/evidence/1.4.0.json', `${JSON.stringify(e, null, 2)}\n`);
-      return commit('the evidence');
+      return commit('the evidence', at + 3_600_000);
     },
   };
 }
@@ -456,6 +463,19 @@ describe('the command, in a repository of its own', () => {
     const check = r.run('check');
     expect([check.status, check.stderr]).toEqual([0, '']);
     expect(check.stdout).toContain(`Commit \`${r.first}\`.`);
+  });
+
+  it('holds a run to a week before the check, by the clock: evidence committed in its week grows old as any', () => {
+    const r = repoOf();
+    const at = Date.now() - 10 * DAY;
+    r.evidenced(r.first, at);
+    const check = r.run('check');
+    const day = new Date(at).toISOString().slice(0, 10);
+    expect(check.stderr.trim().split('\n')).toEqual([
+      `release evidence: iPhone 18 Pro simulator: run ${day}, over 7 days ago`,
+      `release evidence: sdk_gphone64_arm64 emulator: run ${day}, over 7 days ago`,
+    ]);
+    expect(check.status).toBe(1);
   });
 
   it('counts a file that left the code for the docs as a change of the code', () => {

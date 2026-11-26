@@ -135,7 +135,7 @@ export function merged(was, version, commit, run) {
 
 /**
  * What a tag lacks, by this evidence: each problem a line. `changed` is what changed since its commit, none where that
- * commit is not an ancestor; `now` is the tagged commit's time; `expected` each kind's suites, as device-suites lists them.
+ * commit is not an ancestor; `now` is the time of the check, as a commit's own time never grows old; `expected` each kind's suites, as device-suites lists them.
  * @param {Evidence | undefined} e
  * @param {{ version: string; now: number; changed: string[] | undefined; expected: Partial<Record<string, string[]>> }} o
  */
@@ -168,7 +168,7 @@ export function problems(e, { version, now, changed, expected }) {
 function runProblems(r, now, expected) {
   const out = [];
   const age = (now - Date.parse(r.at)) / 86_400_000;
-  if (!(age <= DAYS)) out.push(`run ${r.at.slice(0, 10)}, over ${DAYS} days before this commit`);
+  if (!(age <= DAYS)) out.push(`run ${r.at.slice(0, 10)}, over ${DAYS} days ago`);
   for (const s of r.steps)
     if (s.exit !== 0)
       out.push(`step ${s.step} ${s.exit === null ? 'did not run' : `failed (exit ${s.exit})`}`);
@@ -409,7 +409,7 @@ function check(version) {
     /^[0-9a-f]{40}$/.test(ran) && holds('git', 'merge-base', '--is-ancestor', ran, 'HEAD');
   const p = problems(e, {
     version,
-    now: Date.parse(git('log', '-1', '--format=%cI', 'HEAD')),
+    now: Date.now(),
     // a file moved into the docs is one taken from the code: both of its paths
     changed: ancestor
       ? git('diff', '--name-only', '--no-renames', ran, 'HEAD').split('\n').filter(Boolean)
