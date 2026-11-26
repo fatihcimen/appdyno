@@ -17,6 +17,8 @@ enum {
   kClockEverySeconds = 10,
   // pings answer in this time, whatever the screen does: past it the far end is gone
   kSilentSeconds = 25,
+  // the adb server answers a handshake at once, or it is wedged: less than a stop waits for this thread
+  kHandshakeSeconds = 3,
   kPipePollMs = 200,
 };
 
@@ -184,10 +186,26 @@ static NSString *askAdb(int fd, NSString *request) {
     [self lost:@"adb server not reachable" fatal:NO];
     return -1;
   }
+  struct timeval handshake = {.tv_sec = kHandshakeSeconds};
+  setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &handshake, sizeof handshake);
+  BOOL stopping;
+  @synchronized(self) {
+    // a stop reaches a handshake that hangs, as it reaches a read of frames
+    stopping = _stopping;
+    if (!stopping) _fd = fd;
+  }
+  if (stopping) {
+    close(fd);
+    return -1;
+  }
   NSString *failed = askAdb(fd, [NSString stringWithFormat:@"host:transport:%@", _options[@"serial"]])
                          ?: askAdb(fd, [NSString stringWithFormat:@"localabstract:%@", _options[@"socket"]]);
   if (failed) {
-    close(fd);
+    // let go of before it is closed: its number may be another's by the time a stop shuts it down
+    @synchronized(self) {
+      _fd = -1;
+      close(fd);
+    }
     [self lost:failed fatal:NO];
     return -1;
   }
