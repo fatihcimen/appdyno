@@ -65,6 +65,25 @@ describe("the tools' catalog, by the reference's table", () => {
       required: ['list_devices.selected'],
     });
   });
+
+  it('counts an input that comes required to a tool that was there as one now required, and a new tool whole as added', () => {
+    const after = catalogOf(
+      pageOf(
+        '`list_devices` | Lists | `selected`',
+        '`manage_simulator` | Boots | **`action`**: `list`, `boot`; `name`; `timeoutMs`: `5000` (default)',
+        '`take_screenshot` | Takes | **`file`**',
+        '`send_push` | Sends | **`payload`**',
+      ),
+    );
+    const c = changes(catalogOf(BEFORE), after);
+    expect(c).toEqual({
+      added: ['take_screenshot.file', 'send_push', 'send_push.payload'],
+      removed: [],
+      required: ['take_screenshot.file'],
+    });
+    // a call of take_screenshot that 1.3 took is refused by it
+    expect(refused('1.4.0', '1.3.2', c)).toEqual(['requires take_screenshot.file']);
+  });
 });
 
 describe('what a release may change of it', () => {
