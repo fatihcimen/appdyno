@@ -24,6 +24,7 @@
 # when the host stays busy past 5 minutes.
 set -u
 cd "${0:A:h}/.."
+source scripts/ci-lib.sh
 serial=""
 nightly=0
 ios=""
@@ -77,11 +78,8 @@ if ((evidence)); then
     exit 2
   fi
   mise exec -- node packages/appdyno/scripts/release-evidence.mjs ready || exit 2
-  # the perf and Mac suites time an emulator by the host's GPU: one booted drawing in software streamed 38 frames a
-  # second where 60 were, and its frame timeline and starts read otherwise than a phone's
-  if [[ $all_on == emulator-* ]] && adb -s $all_on shell dumpsys SurfaceFlinger | grep -m1 'GLES:' | grep -q SwiftShader; then
-    echo "$all_on draws in software (SwiftShader): boot it with -gpu host, or set hw.gpu.enabled=yes and hw.gpu.mode=host in its AVD" >&2
-    exit 2
+  if [[ $all_on == emulator-* ]]; then
+    hardware_gpu $all_on || exit 2
   fi
   head=$(git rev-parse HEAD)
 fi
@@ -149,10 +147,6 @@ if [[ -z $smoke ]]; then
   fi
 fi
 
-# the SDK where appdyno looks: ANDROID_HOME, else Android Studio's, on Linux as on a Mac
-sdk=${ANDROID_HOME:-$HOME/$([[ $OSTYPE == darwin* ]] && echo Library/Android/sdk || echo Android/Sdk)}
-# the device suites call adb by its name: with none on the caller's PATH, 30 Android suites failed on ENOENT
-export PATH=$sdk/platform-tools:$PATH
 # the fixture, then the other apps named after the serial: the push fixture push.test.ts sends to, which the Android
 # smoke's job does not build
 install_fixture() {

@@ -18,9 +18,10 @@ check() { # name, command…
 posix=(scripts/install.sh scripts/lint-native.sh scripts/homebrew-tap.sh mac/App/appdyno mac/App/no-tool)
 check shellcheck shellcheck "${posix[@]}"
 check shfmt shfmt -i 2 -ci -d "${posix[@]}"
-# ShellCheck reads no zsh: ci.sh is zsh's to parse, and shfmt's to format
+# ShellCheck reads no zsh: ci.sh and what it sources are zsh's to parse, and shfmt's to format
 check ci.sh zsh -n scripts/ci.sh
-check ci.sh-format shfmt -ln zsh -i 2 -ci -d scripts/ci.sh
+check ci-lib.sh zsh -n scripts/ci-lib.sh
+check ci.sh-format shfmt -ln zsh -i 2 -ci -d scripts/ci.sh scripts/ci-lib.sh
 
 check actionlint actionlint
 # a token adds the audits that ask GitHub, as CI has

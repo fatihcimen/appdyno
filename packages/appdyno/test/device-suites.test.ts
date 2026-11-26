@@ -1,5 +1,12 @@
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import {
+  chmodSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { must } from '@appdyno/core';
@@ -211,5 +218,51 @@ describe('ci.sh', () => {
     const text = readFileSync(ci, 'utf8');
     expect(text.match(/vitest run --config/g)).toHaveLength(1);
     expect(text).toMatch(/ran\(\) \{[^]*device-suites\.mjs check/);
+  });
+});
+
+/** An SDK folder for ANDROID_HOME: empty, or with an adb that is this shell script. */
+const sdkWith = (adb?: string) => {
+  const sdk = mkdtempSync(join(tmpdir(), 'appdyno-sdk-'));
+  if (adb !== undefined) {
+    mkdirSync(join(sdk, 'platform-tools'));
+    writeFileSync(join(sdk, 'platform-tools/adb'), `#!/bin/sh\n${adb}\n`);
+    chmodSync(join(sdk, 'platform-tools/adb'), 0o755);
+  }
+  return sdk;
+};
+/** None of this Mac's own tools: no adb, no mise, no node. */
+const BARE = { PATH: '/usr/bin:/bin', HOME: tmpdir() };
+/** What ci.sh is made of, sourced by itself: `script` runs after it. */
+const lib = (script: string, env: Record<string, string> = {}) =>
+  spawnSync('zsh', ['-c', `source ${join(root, 'scripts/ci-lib.sh')} || exit 99\n${script}`], {
+    encoding: 'utf8',
+    cwd: mkdtempSync(join(tmpdir(), 'appdyno-ci-')),
+    env: { ...BARE, ...env },
+  });
+
+describe('what ci.sh asks of adb before an Android run', () => {
+  const drawn = (adb: string | undefined) =>
+    lib('hardware_gpu emulator-5554', { ANDROID_HOME: sdkWith(adb) });
+
+  it('takes an emulator that draws on the host GPU, by the adb of the SDK', () => {
+    const r = drawn(
+      'echo "GLES: Google (Apple), Android Emulator OpenGL ES Translator (Apple M3)"',
+    );
+    expect([r.status, r.stderr]).toEqual([0, '']);
+  });
+
+  it('refuses one that draws in software', () => {
+    const r = drawn('echo "GLES: Google (SwiftShader), Android Emulator OpenGL ES Translator"');
+    expect(r.status).toBe(2);
+    expect(r.stderr).toContain('emulator-5554 draws in software (SwiftShader)');
+  });
+
+  it('refuses one that does not say how it draws: not reached, or no GLES line', () => {
+    for (const adb of ['echo "error: device offline" >&2; exit 1', 'echo "Build configuration:"']) {
+      const r = drawn(adb);
+      expect(r.status, adb).toBe(2);
+      expect(r.stderr).toContain('emulator-5554 does not say how it draws');
+    }
   });
 });
