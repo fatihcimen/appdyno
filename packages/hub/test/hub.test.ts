@@ -8,6 +8,7 @@ import type {
   Startable,
   ViewerLink,
   ViewerMessage,
+  ViewerStart,
   VirtualCatalog,
   VirtualDevices,
 } from '@appdyno/core';
@@ -393,6 +394,35 @@ describe('the hub', () => {
     await vi.waitFor(() => expect(goals().at(-1)).toEqual({ op: 'path', serial: 'R58M' }));
     close();
     await done;
+  });
+
+  it('tells every stream it holds that the Mac sleeps and wakes, which its window says once for them all', async () => {
+    const { link, told, say, close } = window();
+    const heard: Record<string, string[]> = {};
+    // a stream as its session stands in the window: what its stage hears is all the session is told
+    const open = vi.spyOn(Parent.prototype, 'open').mockImplementation(async function (
+      this: Parent,
+      serial: string,
+    ) {
+      const { viewer } = (this as unknown as { o: { viewer: (s: string) => ViewerStart } }).o;
+      const stage = await viewer(serial)();
+      stage.onMessage((m) => (heard[serial] ??= []).push(m.op));
+    });
+    const done = runHub(context(new Simulated()), {
+      focus: false,
+      log: () => undefined,
+      viewer: () => link,
+    });
+    await vi.waitFor(() => expect(lastList(told)).toBeDefined());
+    say({ op: 'hub', action: 'pair', serial: 'R58M', with: 'B' });
+    await vi.waitFor(() => expect(open).toHaveBeenCalledTimes(2));
+    say({ op: 'sleep' });
+    say({ op: 'wake' });
+    say({ op: 'ready', stage: 'B' });
+    expect(heard).toEqual({ R58M: ['sleep', 'wake'], B: ['sleep', 'wake', 'ready'] });
+    close();
+    await done;
+    open.mockRestore();
   });
 
   it('says at once that a stage has ended once its window has, as a limit would hold the hub up for nothing', () => {

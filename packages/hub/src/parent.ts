@@ -121,6 +121,7 @@ export class Parent {
     const file = {
       pid: process.pid,
       started: startOf(process.pid),
+      startedUtc: startOf(process.pid, 'UTC'),
       session: randomBytes(4).toString('hex'),
       serial,
     };

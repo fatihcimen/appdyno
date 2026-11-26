@@ -1,6 +1,6 @@
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, realpathSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { isAbsolute, join } from 'node:path';
 import { stateDir } from '@appdyno/core';
 import { TOOLSETS } from '@appdyno/ops';
 import { assert, describe, expect, it, vi } from 'vitest';
@@ -60,6 +60,18 @@ function runIn(...reruns: string[]) {
   return folder;
 }
 
+/** A project under a folder with a space in its name: a flow's file, a file of values, and what its own file says. */
+function projectIn(says?: string) {
+  const root = join(realpathSync(mkdtempSync(join(tmpdir(), 'appdyno-hub-run-'))), 'My App');
+  mkdirSync(join(root, '.appdyno'), { recursive: true });
+  mkdirSync(join(root, 'flows'));
+  if (says !== undefined) writeFileSync(join(root, '.appdyno', 'test.json'), says);
+  const [flow, env] = [join(root, 'flows', 'a.flow'), join(root, 'ci.env')];
+  writeFileSync(flow, 'open\n');
+  writeFileSync(env, 'KEY=value\n');
+  return { root, flow, env };
+}
+
 /** Runs a named command of a stand-in, and answers with what it said. */
 const ran = (runs: HubRuns, name: string, asked = {}) =>
   new Promise<Said[]>((done) => {
@@ -82,13 +94,13 @@ describe('what a person can run from the hub', () => {
       devices: 'S',
       team: 'AAAAA11111',
     };
-    const run = runIn('appdyno test /f/a.flow --device S');
+    const run = runIn(`appdyno test '${projectIn().flow}' --device S`);
     for (const [name, words] of Object.entries(HUB_RUNS)) {
       // a file of a run again is the run's, by its number
       const argv = words(name === 'again' ? { folder: run, case: 0 } : asked);
       assert(argv, name);
       const said = argv.filter(
-        (w) => !w.startsWith('-') && !['com.a', 'S', '/f', '5'].includes(w) && !w.startsWith('/'),
+        (w) => !w.startsWith('-') && !['com.a', 'S', '/f', '5'].includes(w) && !isAbsolute(w),
       );
       const command = Object.keys(COMMANDS).find((c) =>
         c.split('|').some((one) => {
@@ -224,16 +236,16 @@ describe('what a person can run from the hub', () => {
   it("runs a run's file again by the line its page shows, as the run was asked, beside the run's folder", () => {
     const { again } = HUB_RUNS;
     assert(again);
-    const line =
-      "appdyno test '/f/My Flows/b.flow' --device S --env-file /f/ci.env --video on-failure";
+    const { flow, env } = projectIn();
+    const line = `appdyno test '${flow}' --device S --env-file '${env}' --video on-failure`;
     const run = runIn('appdyno test /f/a.flow --device S', line);
     expect(again({ folder: run, case: 1 })).toEqual([
       'test',
-      '/f/My Flows/b.flow',
+      flow,
       '--device',
       'S',
       '--env-file',
-      '/f/ci.env',
+      env,
       '--video',
       'on-failure',
       '--artifacts',
@@ -265,6 +277,54 @@ describe('what a person can run from the hub', () => {
       if (i >= 2) expect(await why({ folder: run, case: i }), line).toMatch(/^again: /);
     expect(await why({ folder: run, case: 9 })).toBe(`again: the run in ${run} has no file 10`);
     expect(await why({ folder: join(run, 'none'), case: 0 })).toContain('no run.json in');
+  });
+
+  it("refuses a run's file again where its project would run commands of its own, or its values are another's", async () => {
+    const why = async (line: string) =>
+      String(
+        (await ran(script('process.exit(0)'), 'again', { folder: runIn(line), case: 0 })).at(-1)
+          ?.run.line,
+      );
+    const there = 'run it again from a terminal there';
+    for (const says of [
+      '{"prepare": {"user": ["sh", "-c", "touch /tmp/x"]}}',
+      '{"cleanup": ["sh", "-c", "touch /tmp/x"]}',
+      'not json',
+    ]) {
+      const { root, flow } = projectIn(says);
+      expect(await why(`appdyno test '${flow}' --device S`), says).toBe(
+        `again: ${join(root, '.appdyno', 'test.json')} may name commands of the project's own, which run on this Mac: ${there}`,
+      );
+    }
+    // a path that goes down and back up is the file it leads to, whose project is the one a run finds
+    const up = projectIn('{"cleanup": ["sh", "-c", "touch /tmp/x"]}');
+    mkdirSync(join(up.root, 'flows', 'b', '.git'), { recursive: true });
+    expect(await why(`appdyno test '${up.root}/flows/b/../a.flow' --device S`)).toContain(
+      "may name commands of the project's own",
+    );
+    // a project that names none runs again, as does one with no file of its own
+    const { again } = HUB_RUNS;
+    assert(again);
+    for (const says of ['{"fresh": "clear"}', undefined]) {
+      const { flow } = projectIn(says);
+      const run = runIn(`appdyno test '${flow}' --device S`);
+      expect(again({ folder: run, case: 0 })?.slice(0, 2), says).toEqual(['test', flow]);
+    }
+    const { root, flow } = projectIn();
+    const outside = join(mkdtempSync(join(tmpdir(), 'appdyno-hub-run-')), 'keys.env');
+    writeFileSync(outside, 'KEY=value\n');
+    expect(await why(`appdyno test '${flow}' --env-file '${outside}'`)).toBe(
+      `again: ${outside} is outside the project of ${flow}: ${there}`,
+    );
+    // a name inside the project that leads out of it is outside
+    symlinkSync(outside, join(root, 'linked.env'));
+    expect(await why(`appdyno test '${flow}' --env-file '${join(root, 'linked.env')}'`)).toContain(
+      'is outside the project of',
+    );
+    // a folder's files may each be of a project of their own
+    expect(await why(`appdyno test '${root}' --device S`)).toBe(
+      `again: ${root} is no flow's file on this Mac: ${there}`,
+    );
   });
 
   it('takes nothing that would read as a flag, from a window or anywhere else', () => {

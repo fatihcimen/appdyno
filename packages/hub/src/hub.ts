@@ -210,6 +210,8 @@ export async function runHub(ctx: ServerContext, o: HubRun): Promise<number> {
       return;
     }
     if (m.op === 'closed') leaving = true;
+    // the Mac sleeps and wakes for every device at once, and the window says it once: each stream ends and comes back
+    if (m.op === 'sleep' || m.op === 'wake') for (const stage of stages.values()) stage.message(m);
     if (m.op !== 'hub') return;
     Promise.resolve()
       // one table of every action, each of its own: a call by one name takes what that name gives

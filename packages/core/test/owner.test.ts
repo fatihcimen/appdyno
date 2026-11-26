@@ -12,6 +12,7 @@ import {
   processAlive,
   ownerGone,
   ownerIn,
+  startOf,
   thisOwner,
 } from '../src/index.js';
 
@@ -43,6 +44,36 @@ describe('a process that runs', () => {
     } finally {
       vi.unstubAllEnvs();
     }
+  });
+});
+
+describe('a process that runs, after the Mac moved to another time zone', () => {
+  it('is alive still, as is one whose record an older version wrote in the zone it began in', () => {
+    const here = thisOwner('one');
+    const other = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)']);
+    const pid = must(other.pid, 'pid');
+    const older = { pid, started: startOf(pid) };
+    const startedUtc = startOf(pid, 'UTC');
+    // a zone that is not this Mac's, wherever it is
+    const [there, next] =
+      older.started === startOf(pid, 'UTC')
+        ? ['Asia/Tokyo', 'America/Lima']
+        : ['UTC', 'Asia/Tokyo'];
+    vi.stubEnv('TZ', there);
+    try {
+      expect(startOf(pid)).not.toBe(older.started);
+      expect(isAlive(here)).toBe(true);
+      expect(isAlive({ ...older, startedUtc })).toBe(true);
+      // a pid used again began at another moment, in any zone
+      expect(isAlive({ ...older, startedUtc: 'Thu Nov 26 10:57:36 2026' })).toBe(false);
+      vi.stubEnv('TZ', next);
+      expect(isAlive(here)).toBe(true);
+    } finally {
+      vi.unstubAllEnvs();
+      other.kill('SIGKILL');
+    }
+    // one of before this version holds no moment but its zone's, and reads as it did
+    expect(isAlive({ pid: process.pid, started: startOf(process.pid) })).toBe(true);
   });
 });
 
@@ -149,7 +180,7 @@ describe('who owns a file', () => {
   });
 
   it('tells a pid used again by another process from its first owner', () => {
-    const before = { ...thisOwner('here'), started: 'long ago' };
+    const before = { ...thisOwner('here'), started: 'long ago', startedUtc: 'long ago' };
     expect(isThisProcess(before)).toBe(false);
     expect(isAlive(before)).toBe(false);
     expect(ownerGone(before)).toBe(true);

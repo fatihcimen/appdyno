@@ -197,22 +197,42 @@ export async function verifyRelease(wanted: Wanted, run: Run, tmp = tmpdir()) {
   }
 }
 
-/** The exact version, by the manager that keeps this copy. npm takes it from what it just verified. */
-export function install(place: Manager, spec: string, run: Run) {
-  const args =
-    place.by === 'npm'
-      ? [
-          'install',
-          '--global',
-          '--prefix',
-          place.prefix,
-          // from npm's cache, so that the tarball is the one verified, not the registry's of this moment
-          '--offline',
-          '--ignore-scripts',
-          '--no-audit',
-          '--no-fund',
-          spec,
-        ]
-      : ['add', '--global', '--ignore-scripts', spec];
-  return call(run, place.by, args, { timeout: INSTALL_MS });
+/**
+ * The exact version, by the manager that keeps this copy. npm takes it from what it just verified. pnpm has a store of
+ * its own and asks a registry again: it is told npm's, as its own settings may name another, whose file of the version
+ * nothing here verified.
+ */
+export async function install(place: Manager, spec: string, run: Run) {
+  if (place.by === 'pnpm') {
+    const registry = (await call(run, 'npm', ['config', 'get', 'registry'])).trim();
+    if (!/^https?:\/\/\S+$/.test(registry))
+      throw refuse(
+        `npm names no registry (${registry})`,
+        'CHECK_FAILED',
+        'see npm config get registry',
+      );
+    return call(
+      run,
+      'pnpm',
+      ['add', '--global', '--ignore-scripts', `--registry=${registry}`, spec],
+      { timeout: INSTALL_MS },
+    );
+  }
+  return call(
+    run,
+    'npm',
+    [
+      'install',
+      '--global',
+      '--prefix',
+      place.prefix,
+      // from npm's cache, so that the tarball is the one verified, not the registry's of this moment
+      '--offline',
+      '--ignore-scripts',
+      '--no-audit',
+      '--no-fund',
+      spec,
+    ],
+    { timeout: INSTALL_MS },
+  );
 }

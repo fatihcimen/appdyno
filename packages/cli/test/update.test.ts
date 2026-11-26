@@ -14,6 +14,8 @@ const MANIFEST = {
 const LATEST = '1.1.0';
 const SPEC = `tool@${LATEST}`;
 const GLOBAL = 'lib/node_modules/tool';
+/** The registry npm is set to, which is not the one pnpm would ask by itself. */
+const REGISTRY = 'https://npm.example.test/';
 
 const temp = () => mkdtempSync(join(tmpdir(), 'appdyno-update-test-'));
 /** The registry's path never reads an appcast. */
@@ -84,6 +86,7 @@ type Answers = {
   fetch?: Answer;
   audit?: Answer;
   upgrade?: Answer;
+  registry?: Answer;
   list?: Answer;
 };
 const wordOf = (file: string, args: string[]): keyof Answers => {
@@ -91,6 +94,7 @@ const wordOf = (file: string, args: string[]): keyof Answers => {
   if (args[0] === 'view') return 'view';
   if (args[0] === 'audit') return 'audit';
   if (args[0] === 'ls') return 'list';
+  if (args[0] === 'config') return 'registry';
   return args.includes('--global') ? 'upgrade' : 'fetch';
 };
 
@@ -106,6 +110,7 @@ function fake(root: string, answers: Answers = {}) {
       writeFileSync(join(root, 'package.json'), JSON.stringify({ ...MANIFEST, version: LATEST }));
       return 'changed 1 package\n';
     },
+    registry: `${REGISTRY}\n`,
     list: JSON.stringify([{ dependencies: { tool: { version: LATEST } } }]),
     ...answers,
   };
@@ -207,8 +212,29 @@ describe('appdyno update', () => {
     expect(r.npm.calls.find((c) => c.word === 'audit')?.file).toBe('npm');
     expect(r.npm.calls.find((c) => c.word === 'upgrade')).toMatchObject({
       file: 'pnpm',
-      args: ['add', '--global', '--ignore-scripts', SPEC],
+      args: ['add', '--global', '--ignore-scripts', `--registry=${REGISTRY}`, SPEC],
     });
+  });
+
+  it('has pnpm ask the registry npm verified the version at, by the exact version, and no other', async () => {
+    const pnpmRoot = () => copyAt('pnpm/global/5/.pnpm/tool@1.0.0/node_modules/tool');
+    const r = await updating(pnpmRoot());
+    expect(await r.going).toBe(0);
+    expect(r.npm.words()).toEqual(['npm', 'view', 'fetch', 'audit', 'registry', 'upgrade', 'list']);
+    expect(r.npm.calls.find((c) => c.word === 'registry')).toMatchObject({
+      file: 'npm',
+      args: ['config', 'get', 'registry'],
+      cwd: tmpdir(),
+    });
+    const { args } = r.npm.calls.find((c) => c.word === 'upgrade') ?? { args: [] };
+    expect(args.at(-1)).toBe(SPEC);
+    expect(args.some((a) => a.includes('/') && !a.startsWith('--registry='))).toBe(false);
+    // npm that names none: pnpm is not left to choose one
+    for (const registry of ['undefined\n', '', failure('EUNKNOWN')]) {
+      const none = await updating(pnpmRoot(), { registry });
+      await expect(none.going).rejects.toThrow(/upgrading with pnpm|names no registry/);
+      expect(none.npm.words()).not.toContain('upgrade');
+    }
   });
 
   it('changes nothing with --check, and says what would happen', async () => {
