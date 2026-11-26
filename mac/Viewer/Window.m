@@ -424,6 +424,7 @@ void MVPresent(MVOffscreenWindow *window, MVShow how) {
 }
 
 - (void)windowWillClose:(NSNotification *)notification {
+  MVEndRecordings();
   MVEmit(@{@"op": @"closed"});
   exit(0);
 }

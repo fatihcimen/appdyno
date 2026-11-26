@@ -699,6 +699,33 @@ describe('what the session reports', () => {
     await expect(second).resolves.toEqual({ frames: 0, why: 'the window had gone' });
   });
 
+  it('keeps what a window said of a movie it ended itself, for the stop that comes after', async () => {
+    const { session, viewer, live } = setup();
+    await live();
+    session.recording.start('/m.mp4');
+    viewer().say('recorded', { frames: 90, seconds: 3 });
+    await expect(session.recording.stop(50)).resolves.toMatchObject({ frames: 90, seconds: 3 });
+    expect(viewer().of('recordStop')).toHaveLength(0);
+    // said once: the next movie's stop is the viewer's to answer
+    session.recording.start('/n.mp4');
+    const next = session.recording.stop(50);
+    expect(viewer().of('recordStop')).toHaveLength(1);
+    viewer().say('recorded', { frames: 7 });
+    await expect(next).resolves.toMatchObject({ frames: 7 });
+  });
+
+  it('a window closed while it made a movie says what the movie came to, and the stop after has it', async () => {
+    const { session, viewer, live } = setup();
+    await live();
+    session.recording.start('/m.mp4');
+    viewer().say('recorded', { frames: 90, seconds: 3 });
+    viewer().say('closed');
+    viewer().die();
+    await flush();
+    expect(session.status.state).toBe('stopped');
+    await expect(session.recording.stop(50)).resolves.toMatchObject({ frames: 90, seconds: 3 });
+  });
+
   it('answers what it asked when it stops, and leaves no wait with no viewer', async () => {
     const { session, live } = setup();
     await live();

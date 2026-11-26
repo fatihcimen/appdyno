@@ -118,10 +118,21 @@ static NSMutableDictionary<NSString *, NSDictionary *> *gStills;
 }
 
 - (void)recordStop {
-  NSDictionary *told = [(id)_source respondsToSelector:@selector(finishRecording)] ? [(MVSourceStream *)_source finishRecording] : nil;
-  NSMutableDictionary *answer = [told ?: @{@"frames": @0, @"why": @"nothing was being recorded"} mutableCopy];
+  if (![self endRecording:nil]) [self say:@{@"op": @"recorded", @"frames": @0, @"why": @"nothing was being recorded"}];
+}
+
+- (BOOL)endRecording:(nullable NSString *)why {
+  id<MVSource> source;
+  @synchronized(self) {
+    source = _source;
+  }
+  NSDictionary *told = [(id)source respondsToSelector:@selector(finishRecording)] ? [(MVSourceStream *)source finishRecording] : nil;
+  if (!told) return NO;
+  NSMutableDictionary *answer = [told mutableCopy];
   answer[@"op"] = @"recorded";
+  if (why && !answer[@"why"]) answer[@"why"] = why;
   [self say:answer];
+  return YES;
 }
 
 - (void)quit {

@@ -7,15 +7,24 @@ export type RecordingResult = { frames: number; seconds?: number; dropped?: numb
 /** One movie through a viewer: it starts at a key frame, and the viewer answers for its end. */
 export class MirrorRecording {
   private answer: ((r: RecordingResult) => void) | undefined;
+  /** What the viewer said of a movie it ended itself: its window closed, or its stream went. */
+  private ended: RecordingResult | undefined;
 
   constructor(private readonly viewer: () => ViewerLink | undefined) {}
 
   start(file: string) {
+    this.ended = undefined;
     this.viewer()?.send({ op: 'record', file });
   }
 
   stop(timeoutMs = 60_000): Promise<RecordingResult> {
     return new Promise((resolve) => {
+      const { ended } = this;
+      this.ended = undefined;
+      if (ended) {
+        resolve(ended);
+        return;
+      }
       const viewer = this.viewer();
       if (!viewer) {
         resolve({ frames: 0, why: 'the window had gone' });
@@ -34,7 +43,8 @@ export class MirrorRecording {
   }
 
   onMessage(m: ViewerSaid<'recorded'>) {
-    this.answer?.(m);
+    if (this.answer) this.answer(m);
+    else this.ended = m;
     this.answer = undefined;
   }
 

@@ -14,6 +14,9 @@ double MVNowMs(void);
 extern CFStringRef const MVCapturedAt;
 /// One JSON line on stdout, from any thread.
 void MVEmit(NSDictionary *message);
+/// Each movie being made ends with what it holds, and the parent is told as a stop tells it: before the process goes, from
+/// any thread.
+void MVEndRecordings(void);
 /// The same, from what stands on a stage, so that a parent with several hears which device it is about.
 void MVEmitFrom(NSView *_Nullable view, NSDictionary *message);
 
