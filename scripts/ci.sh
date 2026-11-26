@@ -77,6 +77,12 @@ if ((evidence)); then
     exit 2
   fi
   mise exec -- node packages/appdyno/scripts/release-evidence.mjs ready || exit 2
+  # the perf and Mac suites time an emulator by the host's GPU: one booted drawing in software streamed 38 frames a
+  # second where 60 were, and its frame timeline and starts read otherwise than a phone's
+  if [[ $all_on == emulator-* ]] && adb -s $all_on shell dumpsys SurfaceFlinger | grep -m1 'GLES:' | grep -q SwiftShader; then
+    echo "$all_on draws in software (SwiftShader): boot it with -gpu host, or set hw.gpu.enabled=yes and hw.gpu.mode=host in its AVD" >&2
+    exit 2
+  fi
   head=$(git rev-parse HEAD)
 fi
 stamp=$(date -u +%Y%m%dT%H%M%SZ)
