@@ -284,6 +284,8 @@ appdyno 1.4.0 tek oturumda birden çok cihaz sürer ve bir flow klasörünü bun
 - Bütün bir simulator'ın `locale`'i kendi `AppleLanguages` listesiyle geri konur ve olmayan her anahtar silinir: geri yükleme locale'den yapılmış tek bir dil bırakıyordu.
 - Temiz çubuğu açık bir simulator'da `set_device status_bar 12:00` bir değişiklik olarak yanıtlanır ve `restore` onu geri koyar.
 - Bir simulator kaydını durdurmak artık zamanlayıcısının numarasını almış bir sürece sinyal göndermez.
+- Yan çevrilmiş bir iPhone'da `press_key` `control_center` ve `notification_center` ekranın duruşuna göre kaydırır; önceden dik boyut birinde Notification Center'ı açıyor, ötekinde hiçbir şey açmıyordu. Orada `app_switch` `UNSUPPORTED` ile reddedilir, çünkü yan dururken hiçbir sürükleme switcher'ı açmaz.
+- Bir iPhone'da, `appdyno`'nun her komutu gibi uygulama adı verilmeden açılan `notification_center` Notification Center'ı okur: kilit ekranının tarihi kilitli bir telefon sanılıyor ve ana ekrana kadar home'a basılıyordu.
 
 ## 1.3.10 - 2026-11-21
 

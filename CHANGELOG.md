@@ -284,6 +284,8 @@ appdyno 1.4.0 drives several devices in one session and runs a folder of flows a
 - A whole simulator's `locale` is put back with its own `AppleLanguages` list, and each key is removed where there was none: a restore left one language made of the locale.
 - `set_device status_bar 12:00` on a simulator whose clean bar is on answers as a change, and `restore` puts it back.
 - Stopping a simulator recording no longer signals a process that took the number of its timer.
+- On an iPhone on its side, `press_key` `control_center` and `notification_center` swipe on the screen as it stands, where the upright size opened Notification Center for the one and nothing for the other; `app_switch` there is refused `UNSUPPORTED`, as no drag opens the switcher on its side.
+- On an iPhone, `notification_center` with no app named, as each command of `appdyno` is, reads Notification Center: its lock screen's date was taken for a locked phone, and home was pressed past it to the home screen.
 
 ## 1.3.10 - 2026-11-21
 
