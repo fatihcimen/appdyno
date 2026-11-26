@@ -161,6 +161,7 @@ appdyno 1.4.0 drives several devices in one session and runs a folder of flows a
 - Security: an Android system image chosen from Google's list is left out unless its name is plain folder names, as the name is the folder it is unpacked into, and SECURITY.md says which download is checked by which hash.
 - Security: under pnpm, `appdyno update` installs the version it verified from the registry npm verified it at, not from one pnpm's own settings name.
 - Security: a file pushed into an Android app's data waits on the device under a name no one can guess, new each time.
+- Security: a run's page in the Mac app loads nothing but files: a picture or a style that a copied page named on a server told its sender who opened it, and when.
 - **A system alert over the app was answered by input not aimed at it.** On iOS, XCTest's own handling of an alert tapped its cancel or default button before the runner's double tap, long press, swipe, typing or key went: on iOS 27.2 the location prompt's Don't Allow and the notifications prompt's Allow. It is off, and the runner's protocol minor is 2, so an older runner is replaced. A touch under such an alert, or on an app element under its button, typing, and any key but the device's own buttons are refused `NOT_FOUND` with nothing sent, naming the alert's words and buttons, and so on Android under a system dialog. A target missed under a permission prompt says to answer it, and a touch or a wait refused under an alert hints `answer_alert` and a flow's `alert allow` or `alert deny` step. `answer_alert`, or a touch on the alert itself, answers it. 1.3.10 and earlier are affected.
 - **The gate no longer passes a worse change that only the baseline's own run-to-run movement held under its floor.** Past the floor by unit (15 % and 10 ms for a time) and within 4 standard deviations of the baseline's run medians, such a change goes on to the rank test. At p 0.05 or more it is `ok`. Under that it is `noisy` and exits 3, naming the run medians and asking for a baseline of runs that agree, and it is not measured again. An iPhone's launch medians of 533, 1,600 and 1,071 ms had let a start 467 ms slower pass as `ok`.
 - **An iPhone's launch is timed in one mode, not two.** The runner's first read of an app just started fell to XCTest's own search for it, which took 0.15 s or 1.15 s, so the same cold start read about 640 or 1,720 ms at random. The read now asks iOS's list of apps in front every 20 ms until the app answers. 14 starts read 621 to 666 ms, and 400 ms put into the start read +438 ms, a `regression`.
@@ -268,6 +269,14 @@ appdyno 1.4.0 drives several devices in one session and runs a folder of flows a
 - A change of the Mac's time zone no longer makes every live owner of a device, a mirror or a lock read as gone.
 - The hub's streams end when the Mac sleeps and come back when it wakes, as a device's own window's do: the hub dropped both.
 - The hub no longer shows old activity again when a device's activity log is trimmed, and the trim is atomic.
+- Closing a mirror window or the hub's, quitting, or Ctrl-C or a kill of `appdyno mirror --record` while it records finishes the movie first: the file was left with no index, and would not play.
+- A movie that its stream's end ended, as a phone's screen going dark or its cable pulled, is said with its frames, the window says what was saved, and the next Record starts a new one: a later stop was told nothing was being recorded.
+- A recording's stop is answered at once when its window has gone, where it waited a minute to say the recording did not end in time.
+- A mirror stopped or paused while it opened no longer leaves the device's stream running.
+- A covered mirror window stops decoding after a reconnect too, and a covered hub window does at all.
+- A wedged adb server no longer holds a mirror window for 5 s at each reconnect.
+- The mirror's capture latency follows the device's clock after one unusually quick answer, which was the last taken.
+- Open Hub and a click on the Dock bring the hub's window forward when the hub has started other processes, as an emulator.
 
 ## 1.3.10 - 2026-11-21
 
