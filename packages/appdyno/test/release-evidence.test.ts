@@ -7,6 +7,7 @@ import {
   readdirSync,
   readFileSync,
   realpathSync,
+  rmSync,
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -229,6 +230,14 @@ describe('what a tag is held to', () => {
       'iPhone 18 Pro simulator: run 2026-11-17, over 7 days ago',
       'sdk_gphone64_arm64 emulator: run 2026-11-17, over 7 days ago',
     ]);
+    const cut = passing('android');
+    const cutShort = {
+      ...cut,
+      steps: cut.steps.map((s) => (s.step === 'build' ? { ...s, exit: null } : s)),
+    };
+    expect(held(evidence(passing('simulator'), cutShort))).toEqual([
+      'sdk_gphone64_arm64 emulator: step build did not run',
+    ]);
     const lint = passing('android');
     const failedLint = {
       ...lint,
@@ -321,6 +330,11 @@ describe('what a tag is held to', () => {
     expect(said(soakFile({ ratePct: 98.5, passed: false }))).toEqual(
       on('soak failed: 98.5 % of 1312 calls, 0 faults not reported as they should be'),
     );
+    // a soak that made no call passed nothing, whatever it says of itself
+    const idle = soakFile();
+    expect(said({ ...idle, summary: { ...idle.summary, calls: 0 } })).toEqual(
+      on('soak failed: 100 % of 0 calls, 0 faults not reported as they should be'),
+    );
     expect(said(soakFile({ faults: 2, passed: false }))).toEqual(
       on('soak failed: 100 % of 1312 calls, 2 faults not reported as they should be'),
     );
@@ -379,7 +393,7 @@ const stampOf = (at: number) => new Date(at).toISOString().replace(/[-:]|\.\d+/g
  * A repository of its own in the test's temporary folder, with the gate's two scripts where they stand here, as the
  * command reads the repository it stands in: a package at 1.4.0, one suite a simulator takes and one an Android device
  * does. Its git is this Mac's under no configuration but its own, or the shell script `git` in its place; adb,
- * xcodebuild and sw_vers are scripts that say what `tools` gives, and no device is asked anything.
+ * xcodebuild, sw_vers and xcrun are scripts of its own, and no device is asked anything.
  */
 function repoOf(o: { git?: string; adb?: string } = {}) {
   const dir = realpathSync(mkdtempSync(join(tmpdir(), 'appdyno-gate-')));
@@ -424,6 +438,7 @@ function repoOf(o: { git?: string; adb?: string } = {}) {
   tool('.tools/sdk/platform-tools/adb', o.adb ?? 'exit 1');
   tool('.tools/xcodebuild', 'echo "Xcode 27.2"; echo "Build version 18C52"');
   tool('.tools/sw_vers', 'echo 27.1');
+  tool('.tools/xcrun', 'exit 1');
   if (o.git) tool('.tools/git', o.git);
   git('init', '-q', '-b', 'main');
   const first = commit('the code');
@@ -494,6 +509,103 @@ describe('the command, in a repository of its own', () => {
       `release evidence: sdk_gphone64_arm64 emulator: run ${day}, over 7 days ago`,
     ]);
     expect(check.status).toBe(1);
+  });
+
+  it('is ready on a tree as committed, and on no other: a file not tracked would run too', () => {
+    const r = repoOf();
+    expect([r.run('ready').status, r.run('ready').stderr]).toEqual([0, '']);
+    r.write('device-tests/stray.test.ts', '// APPDYNO_IOS_UDID\n');
+    const stray = r.run('ready');
+    expect(stray.status).toBe(2);
+    expect(stray.stderr).toBe(
+      'commit first: a run of code not committed proves nothing of a commit\n?? device-tests/stray.test.ts\n',
+    );
+  });
+
+  /** A run's record as ci.sh leaves it, with its suite's report and its soak's file: the record's path. */
+  const ranOn = (r: ReturnType<typeof repoOf>) => {
+    const stamp = stampOf(Date.now() - 3_600_000);
+    const steps = [...GATES, 'fixture-install', 'android.test', 'soak-fixture', 'soak'];
+    r.write(
+      '.ci/runs/run.json',
+      JSON.stringify({ stamp, steps: steps.map((step) => ({ step, exit: 0, seconds: 2 })) }),
+    );
+    r.write(
+      `.ci/logs/${stamp}-android.test.json`,
+      JSON.stringify({ numPassedTests: 7, numFailedTests: 0, numPendingTests: 1, testResults: [] }),
+    );
+    r.write(`.ci/logs/${stamp}-soak/soak.json`, JSON.stringify(soakFile()));
+    return '.ci/runs/run.json';
+  };
+  const ADB =
+    'case "$*" in *ro.product.model*) echo sdk_gphone64_arm64 ;; *version.release*) echo 16 ;; *version.sdk*) echo 36 ;; esac';
+  const FILE = 'docs/reference/evidence/1.4.0.json';
+
+  it("adds a run to the evidence of the commit it ran on, the device by its model, and check then asks for the other kind's", () => {
+    const r = repoOf({ adb: ADB });
+    // what a sweep leaves behind is not tracked, and stops nothing
+    r.write('leftover/screen.png', '');
+    const add = r.run('add', ranOn(r), 'emulator-5554', r.first);
+    expect([add.status, add.stderr]).toEqual([0, '']);
+    expect(add.stdout).toBe(`${FILE}: sdk_gphone64_arm64 emulator, 1 suites\n`);
+    const text = readFileSync(join(r.dir, FILE), 'utf8');
+    expect(JSON.parse(text)).toMatchObject({
+      version: '1.4.0',
+      commit: r.first,
+      runs: [
+        {
+          kind: 'android',
+          device: 'sdk_gphone64_arm64 emulator',
+          os: 'Android 16 (API 36)',
+          host: { macOS: '27.1', xcode: '27.2 (18C52)' },
+          suites: [{ file: 'android', exit: 0, passed: 7, skipped: 1 }],
+          soak: { minutes: 30.4, passed: true },
+        },
+      ],
+    });
+    expect(text).not.toContain('emulator-5554');
+    expect(text).not.toContain(r.dir);
+    rmSync(join(r.dir, 'leftover'), { recursive: true });
+    r.commit('the evidence');
+    const check = r.run('check');
+    expect([check.status, check.stderr]).toEqual([
+      1,
+      'release evidence: no sweep of a simulator\n',
+    ]);
+  });
+
+  it('writes nothing of a run whose commit is not the one checked out, or whose tree changed under it', () => {
+    const r = repoOf({ adb: ADB });
+    const record = ranOn(r);
+    r.write('docs/guides/flows.md', 'words\n');
+    r.commit('the docs, while it ran');
+    const moved = r.run('add', record, 'emulator-5554', r.first);
+    expect([moved.status, moved.stderr]).toEqual([
+      2,
+      `HEAD moved from ${r.first} while it ran: nothing written\n`,
+    ]);
+    r.write('packages/appdyno/src/main.ts', 'export const changed = 1;\n');
+    const changed = r.run('add', record, 'emulator-5554', r.git('rev-parse', 'HEAD'));
+    expect(changed.status).toBe(2);
+    expect(changed.stderr).toContain('commit first: ');
+    expect(changed.stderr).toContain(' M packages/appdyno/src/main.ts');
+    expect(r.git('status', '--porcelain', '--', 'docs')).toBe('');
+  });
+
+  it('refuses evidence of a commit that is not this one nor before it, a branch left behind or no commit at all', () => {
+    const r = repoOf();
+    r.git('checkout', '-q', '-b', 'aside');
+    r.write('packages/appdyno/src/main.ts', 'export const aside = 1;\n');
+    const aside = r.commit('aside');
+    r.git('checkout', '-q', 'main');
+    for (const commit of [aside, COMMIT]) {
+      r.evidenced(commit);
+      const check = r.run('check');
+      expect([check.status, check.stderr]).toEqual([
+        1,
+        `release evidence: it ran on ${commit.slice(0, 12)}, which is not this commit nor one before it\n`,
+      ]);
+    }
   });
 
   it('counts a file that left the code for the docs as a change of the code', () => {
