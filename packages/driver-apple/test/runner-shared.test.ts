@@ -108,7 +108,7 @@ describe('a runner of another build on a simulator', () => {
 
   it('is sent its token only while the process this host started it by still runs', async () => {
     /** A runner of this host's build as its state names it, and whether it was reached, which sends the token. */
-    const reached = async (by: { pid?: number; started?: string }) => {
+    const reached = async (by: { pid?: number; started?: string; startedUtc?: string }) => {
       writeFileSync(
         join(state, `ios-${UDID}.json`),
         JSON.stringify({ port: 1, token: TOKEN, sha256: 'a'.repeat(64), ...by }),
@@ -129,6 +129,10 @@ describe('a runner of another build on a simulator', () => {
     // its number taken by a process that started at another time
     expect(await reached({ pid, started: 'Thu Jan  1 00:00:00 2026' })).toEqual(none);
     expect(await reached({ pid, started: startOf(pid) })).toEqual([true, false]);
+    // the Mac's zone changed since: its start as no zone says it is the same
+    expect(
+      await reached({ pid, started: 'Thu Jan  1 00:00:00 2026', startedUtc: startOf(pid, 'UTC') }),
+    ).toEqual([true, false]);
     // a state from before the start was written is known by its pid alone, and one with no pid is reached as it was
     expect(await reached({ pid })).toEqual([true, false]);
     expect(await reached({})).toEqual([true, false]);

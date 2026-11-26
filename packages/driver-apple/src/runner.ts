@@ -335,12 +335,15 @@ export class IosRunnerLauncher {
     let exited: number | null | undefined;
     child.once('exit', (code) => (exited = code));
     const started = child.pid ? startOf(child.pid) : '';
+    // and as no zone says it, which a change of the Mac's zone leaves as it was
+    const startedUtc = child.pid ? startOf(child.pid, 'UTC') : '';
     const s: State = {
       port,
       token,
       sha256: build.sha256,
       ...(child.pid && { pid: child.pid }),
       ...(started && { started }),
+      ...(startedUtc && { startedUtc }),
     };
     const startedAt = Date.now();
     // a person's line, by the device, as the device's other lines on stderr are: a lane's output and a terminal show it
