@@ -19,9 +19,10 @@ export const PROCESS_STATS =
   'data_sources { config { name: "linux.process_stats" target_buffer: 0 process_stats_config { scan_all_processes_on_start: true } } }';
 
 /**
- * The jank of a frame of `actual_frame_timeline_slice a`, as the frame's own timing classed it: while the display's
- * power mode changes, the compositor labels a janky frame "PowerModeChange in progress" and keeps the class it had in
- * an arg (an emulator: 36 of 39 frames of 105 ms, each still "App Deadline Missed" there).
+ * The jank of a frame of `actual_frame_timeline_slice a`: while the display's power mode changes, the compositor labels
+ * a janky frame "PowerModeChange in progress" in place of whose it was, and the timeline's other classification, in an
+ * arg, still says (an emulator drawing in software: 36 of 39 frames of 105 ms, each "App Deadline Missed" there). The two
+ * differ on frames the label leaves alone, so only a labelled frame is read from the arg.
  */
 export const FRAME_JANK = `IIF(a.jank_type GLOB '*PowerModeChange*', COALESCE(EXTRACT_ARG(a.arg_set_id, 'Jank type (experimental)'), a.jank_type), a.jank_type)`;
 
