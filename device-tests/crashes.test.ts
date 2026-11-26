@@ -4,7 +4,13 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, assert, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { Adb, androidProvider, simulatorProvider, sleep } from './workspace.js';
-import { keepCrashReports, opsOn, type Call, SIM_FIXTURE } from './helpers.js';
+import {
+  keepCrashReports,
+  keepSimulatorCrashReports,
+  opsOn,
+  type Call,
+  SIM_FIXTURE,
+} from './helpers.js';
 
 /**
  * A real crash on the fixture, found by `crashes`, then named from a real symbol file: a function that only
@@ -112,6 +118,7 @@ describe.skipIf(!SIMULATOR || !RELEASE)('a crash on a simulator', () => {
 
   beforeAll(() => {
     expect(existsSync(join(build, 'Fixture.app.dSYM'))).toBe(true);
+    keepSimulatorCrashReports();
     execFileSync('xcrun', ['simctl', 'install', SIMULATOR, join(build, 'Fixture.app')]);
     // a real dSYM of another binary: what a stale one looks like
     const source = join(dir, 'other.c');
@@ -154,7 +161,11 @@ describe.skipIf(!SIMULATOR || !RELEASE)('a crash on a simulator', () => {
   });
 
   it('refuses a path with no dSYM', async () => {
-    const none = await call('read_logs', { source: 'crashes', symbols: '/no/such/thing.dSYM' });
+    // where a tool reads, as a path outside it is refused before it is looked for
+    const none = await call('read_logs', {
+      source: 'crashes',
+      symbols: join(tmpdir(), 'appdyno-no-such.dSYM'),
+    });
     expect(none.data.code).toBe('NOT_FOUND');
     const empty = await call('read_logs', {
       source: 'crashes',

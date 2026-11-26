@@ -12,7 +12,7 @@ import {
   simulatorProvider,
   sleep,
 } from './workspace.js';
-import { opsOn, quietHost, SIM_FIXTURE } from './helpers.js';
+import { keepSimulatorCrashReports, opsOn, quietHost, SIM_FIXTURE } from './helpers.js';
 
 /**
  * `appdyno measure` around a runner that is not appdyno, by the built command line: the fixtures' three cases, run by
@@ -195,6 +195,8 @@ for (const t of targets)
     const load = () => `host load ${(loadavg()[0] ?? 0).toFixed(1)} on ${cpus().length} cores`;
 
     beforeAll(async () => {
+      // the crash case's report is read from this Mac's folder of them
+      if (t.name === 'ios simulator') keepSimulatorCrashReports();
       const runner = await t.runner();
       const seen = new Set<string>();
       const watch = { on: true };

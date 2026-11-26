@@ -23,7 +23,12 @@ import {
 } from '@appdyno/ops';
 import { checkedOps } from '@appdyno/testing/calls.js';
 import { afterAll, assert, beforeAll, describe, expect, it } from 'vitest';
-import { keepCrashReports, SIM_FIXTURE, runnerPhones } from './helpers.js';
+import {
+  keepCrashReports,
+  keepSimulatorCrashReports,
+  SIM_FIXTURE,
+  runnerPhones,
+} from './helpers.js';
 
 /** Conflicts with a real holder, logs and crashes of the fixture, cancellation: on the devices named. */
 const APP = 'dev.appdyno.fixture';
@@ -200,6 +205,7 @@ describe.skipIf(!udid)('simulator: logs and crashes of the fixture', () => {
   let call: Call;
 
   beforeAll(async () => {
+    keepSimulatorCrashReports();
     await simctl.install(udid, SIM_FIXTURE);
     ctx = new ServerContext(DEFAULT_POLICY, [simulatorProvider()], { device: udid, app: APP });
     call = caller(ctx);
