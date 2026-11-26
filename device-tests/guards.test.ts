@@ -13,14 +13,22 @@ import { opsOn, runnerPhones } from './helpers.js';
 
 /**
  * No silent success, on a device: a failed action says whether it touched anything, a locked phone refuses by name and
- * is not touched, two recordings at once refuse by name. A PIN is set only on an emulator, and taken off again; a phone
- * keeps what it has. APPDYNO_ANDROID_SERIAL, APPDYNO_IOS_UDID, APPDYNO_IPHONE_UDID.
+ * is not touched, two recordings at once refuse by name. A PIN, a lock screen a swipe opens and a screen that dims soon
+ * are set only on an emulator, and taken off again; a phone keeps what it has, and a case it cannot show is skipped.
+ * APPDYNO_ANDROID_SERIAL, APPDYNO_IOS_UDID, APPDYNO_IPHONE_UDID.
  */
 const android = process.env.APPDYNO_ANDROID_SERIAL ?? '';
 const phone = process.env.APPDYNO_IPHONE_UDID ?? '';
 const simulator = process.env.APPDYNO_IOS_UDID ?? '';
 const APP = 'dev.appdyno.fixture';
 const PIN = '1234';
+const EMULATOR = android.startsWith('emulator-');
+/** A setting at `value`, and what puts it back as it was: for an emulator's alone. */
+const setFor = async (d: AndroidDevice, key: string, value: string) => {
+  const was = (await d.shell(`settings get ${key}`)).trim();
+  await d.shell(`settings put ${key} ${value}`);
+  return () => d.shell(was === 'null' ? `settings delete ${key}` : `settings put ${key} ${was}`);
+};
 /** With no credential to give, `verify` passes: a lock screen a swipe opens. */
 const swipeOnly =
   !!android &&
@@ -49,45 +57,66 @@ describe.skipIf(!android)('guards on Android', () => {
   it.runIf(swipeOnly)(
     'a lock screen with no credential is passed: no refusal, and the app is read',
     async (ctx) => {
-      await d.shell('input keyevent KEYCODE_SLEEP');
-      const locked = async () => (await d.shell(KEYGUARD_READ)).includes('=true');
-      // a phone may lock some time after its screen goes dark: a Xiaomi's had not 3 s on
-      for (let i = 0; i < 15 && !(await locked()); i++) await pause(1_000);
-      if (!(await locked())) {
-        await d.ensureAwake();
-        return ctx.skip();
+      // an emulator set to no lock screen at all shows none: it is given one a swipe opens, and has it taken back
+      const none = EMULATOR && (await d.shell('locksettings get-disabled')).includes('true');
+      if (none) await d.shell('locksettings set-disabled false');
+      try {
+        await d.shell('input keyevent KEYCODE_SLEEP');
+        const locked = async () => (await d.shell(KEYGUARD_READ)).includes('=true');
+        // a phone may lock some time after its screen goes dark: a Xiaomi's had not 3 s on
+        for (let i = 0; i < 15 && !(await locked()); i++) await pause(1_000);
+        if (!(await locked())) {
+          await d.ensureAwake();
+          return ctx.skip();
+        }
+        const read = await t.call('read_screen');
+        console.log(read.error, read.data.code, read.text.slice(0, 150));
+        expect(read.error, read.text).toBe(false);
+        expect(await d.shell(KEYGUARD_READ)).toContain('false');
+        expect(await d.foreground()).toBe(APP);
+      } finally {
+        if (none) await d.shell('locksettings set-disabled true');
       }
-      const read = await t.call('read_screen');
-      console.log(read.error, read.data.code, read.text.slice(0, 150));
-      expect(read.error, read.text).toBe(false);
-      expect(await d.shell(KEYGUARD_READ)).toContain('false');
-      expect(await d.foreground()).toBe(APP);
     },
     60_000,
   );
 
   it('a touch on a dimmed screen reaches the app, not only the brightness', async (ctx) => {
-    const dimsAfter = Number(await d.shell('settings get system screen_off_timeout'));
-    // a phone that is not soon to dim says nothing
-    if (dimsAfter > 120_000) return ctx.skip();
-    await d.shell(
-      `am start -W -a android.intent.action.VIEW -d appdyno-fixture://open/gestures ${APP}`,
-    );
-    const pad = (await d.tree()).nodes.find((n) => n.d === 'Gesture pad');
-    assert(pad);
-    const [l, top, r, b] = pad.b;
-    await vi.waitFor(
-      async () =>
-        expect(await d.shell('dumpsys display | grep -m1 mPowerRequest=')).toContain('policy=DIM'),
-      { timeout: dimsAfter, interval: 1_000 },
-    );
-    await d.tap({ x: (l + r) / 2, y: (top + b) / 2 }, { settle: false });
-    await vi.waitFor(async () =>
-      expect((await d.tree()).nodes.some((n) => n.t?.includes('travel:'))).toBe(true),
-    );
+    // an emulator dims late, or never while it charges: for this case it dims in half a minute, and is put back
+    const back: (() => Promise<unknown>)[] = [];
+    try {
+      if (EMULATOR) {
+        back.push(await setFor(d, 'system screen_off_timeout', '30000'));
+        back.push(await setFor(d, 'global stay_on_while_plugged_in', '0'));
+        // its half minute counts from a key, not from a touch long before the setting
+        await d.shell('input keyevent KEYCODE_WAKEUP');
+      }
+      const dimsAfter = Number(await d.shell('settings get system screen_off_timeout'));
+      // a phone that is not soon to dim says nothing
+      if (dimsAfter > 120_000) return ctx.skip();
+      await d.shell(
+        `am start -W -a android.intent.action.VIEW -d appdyno-fixture://open/gestures ${APP}`,
+      );
+      const pad = (await d.tree()).nodes.find((n) => n.d === 'Gesture pad');
+      assert(pad);
+      const [l, top, r, b] = pad.b;
+      await vi.waitFor(
+        async () =>
+          expect(await d.shell('dumpsys display | grep -m1 mPowerRequest=')).toContain(
+            'policy=DIM',
+          ),
+        { timeout: dimsAfter, interval: 1_000 },
+      );
+      await d.tap({ x: (l + r) / 2, y: (top + b) / 2 }, { settle: false });
+      await vi.waitFor(async () =>
+        expect((await d.tree()).nodes.some((n) => n.t?.includes('travel:'))).toBe(true),
+      );
+    } finally {
+      for (const put of back) await put();
+    }
   }, 150_000);
 
-  it.runIf(android.startsWith('emulator-'))(
+  it.runIf(EMULATOR)(
     'a phone locked behind a PIN refuses by name, reads and touches alike',
     async () => {
       const seen = async (name: 'read_screen' | 'tap_screen' | 'swipe_screen', args = {}) => {
