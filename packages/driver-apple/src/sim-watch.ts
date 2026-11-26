@@ -1,6 +1,6 @@
 import { must, sleep, type ActOptions, type CrownWord, type DeviceHardware } from '@appdyno/core';
 import { DeviceError, type ActParams, type Modifier, type Tree } from '@appdyno/protocol';
-import type { RunnerTurn } from './device.js';
+import type { RunnerTurn } from './device-ops.js';
 import { DirectSim } from './simdirect.js';
 import type { HelperProcess } from './simhelper.js';
 import { IosSimulatorDevice } from './simulator.js';

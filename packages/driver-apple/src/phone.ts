@@ -19,7 +19,8 @@ import {
   noteInAnswer,
   noteOnDevice,
 } from '@appdyno/core';
-import { type IosDeviceOps, IosDevice } from './device.js';
+import { IosDevice } from './device.js';
+import type { IosDeviceOps } from './device-ops.js';
 import { phoneRecorder } from './record.js';
 import { type RunnerTransport, IosRunnerLauncher } from './runner.js';
 import { BUILD_LINE, iosProducts, rebuildHint } from './runner-build.js';

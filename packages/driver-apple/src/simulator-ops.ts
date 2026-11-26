@@ -1,6 +1,6 @@
 import { basename } from 'node:path';
 import { simulatorCrashes } from './crashes.js';
-import type { IosDeviceOps } from './device.js';
+import type { IosDeviceOps } from './device-ops.js';
 import { simulatorLogs } from './logs.js';
 import { simulatorPassive } from './sim-passive.js';
 import { SIMULATOR_LINKS } from './settings-pages.js';
