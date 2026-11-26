@@ -2,7 +2,7 @@
 // all it holds, so a green run could mean nothing was tried. Run by `scripts/ci.sh`.
 //
 //   node scripts/device-suites.mjs of <serial>         its variable, then a suite a line: each file that reads it
-//   node scripts/device-suites.mjs check <report>      exit 3 where a vitest JSON report ran nothing
+//   node scripts/device-suites.mjs check <report>      exit 3 where a vitest JSON report ran nothing, each test named
 import { readdirSync, readFileSync, realpathSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -54,12 +54,19 @@ function main() {
   } else if (command === 'check' && argument) {
     /** @type {unknown} */
     const report = JSON.parse(readFileSync(argument, 'utf8'));
-    const { numPassedTests, numFailedTests, numTotalTests } =
-      /** @type {{ numPassedTests: number; numFailedTests: number; numTotalTests: number }} */ (
-        report
-      );
+    const {
+      numPassedTests,
+      numFailedTests,
+      numTotalTests,
+      testResults = [],
+    } = /** @type {{ numPassedTests: number; numFailedTests: number; numTotalTests: number; testResults?: { assertionResults: { fullName: string }[] }[] }} */ (
+      report
+    );
     if (numPassedTests + numFailedTests === 0) {
       console.log(`ran nothing: all ${numTotalTests} tests skipped`);
+      // each by its name, into the step's log: the count alone says nothing of which gate kept them
+      for (const t of testResults)
+        for (const a of t.assertionResults) console.log(`  ${a.fullName}`);
       process.exit(3);
     }
   } else {

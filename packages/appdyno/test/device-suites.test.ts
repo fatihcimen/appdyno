@@ -119,7 +119,7 @@ describe('which suites a device can take', () => {
 });
 
 describe('a run of a suite', () => {
-  const report = (counts: Record<string, number>) => {
+  const report = (counts: Record<string, unknown>) => {
     const file = join(mkdtempSync(join(tmpdir(), 'appdyno-suites-')), 'report.json');
     writeFileSync(file, JSON.stringify(counts));
     return run('check', file);
@@ -129,6 +129,25 @@ describe('a run of a suite', () => {
     const none = report({ numPassedTests: 0, numFailedTests: 0, numTotalTests: 21 });
     expect(none.status).toBe(3);
     expect(none.stdout).toContain('ran nothing: all 21 tests skipped');
+  });
+
+  it("that skipped all it holds names each test it skipped, as its step's log is where a sweep is read", () => {
+    const none = report({
+      numPassedTests: 0,
+      numFailedTests: 0,
+      numTotalTests: 2,
+      testResults: [
+        {
+          assertionResults: [
+            { status: 'skipped', fullName: 'a fold on a foldable emulator folds' },
+            { status: 'pending', fullName: 'a fold on a foldable simulator folds' },
+          ],
+        },
+      ],
+    });
+    expect(none.stdout).toBe(
+      'ran nothing: all 2 tests skipped\n  a fold on a foldable emulator folds\n  a fold on a foldable simulator folds\n',
+    );
   });
 
   it('that ran anything is left to its own exit code', () => {
