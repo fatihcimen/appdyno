@@ -270,7 +270,7 @@ const git = (...args) =>
  * @param {string} command
  * @param {...string} args
  */
-function said(command, ...args) {
+function probed(command, ...args) {
   const r = spawnSync(command, args, { cwd: repo, encoding: 'utf8', timeout: 60_000 });
   return r.status === 0 ? r.stdout.trim() : '';
 }
@@ -294,11 +294,12 @@ const read = (path) => (existsSync(path) ? parsed(readFileSync(path, 'utf8')) : 
 
 /**
  * The device's model and OS, by what the platform's own tools say of it: a simulator by its type, not the name a person
- * gave it, and no serial.
+ * gave it, and no serial. `said` is how a tool is asked, which a test answers in the tools' place.
  * @param {string} serial
+ * @param {(command: string, ...args: string[]) => string} [said]
  * @returns {Facts}
  */
-export function factsOf(serial) {
+export function factsOf(serial, said = probed) {
   const kind = kindOf(serial);
   const xcode = /Xcode (\S+)\s+Build version (\S+)/.exec(said('xcodebuild', '-version'));
   const host = {

@@ -12,8 +12,9 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
+import { must } from '@appdyno/core';
 import { describe, expect, it } from 'vitest';
-import { AFTER_RUN, merged, page, problems, runOf } from '../scripts/release-evidence.mjs';
+import { AFTER_RUN, factsOf, merged, page, problems, runOf } from '../scripts/release-evidence.mjs';
 
 const root = join(import.meta.dirname, '../../..');
 const SCRIPT = join(root, 'packages/appdyno/scripts/release-evidence.mjs');
@@ -151,6 +152,106 @@ describe('a run, as the evidence keeps it', () => {
     expect(again.runs[1]?.suites.every((s) => s.failed === 0)).toBe(true);
     const later = merged(again, '1.4.0', 'b'.repeat(40), runFrom('android'));
     expect([later.commit, later.runs.length]).toEqual(['b'.repeat(40), 1]);
+  });
+});
+
+describe('what a device is, as the evidence names it', () => {
+  const UDID = '8F1C2D3E-4A5B-4C6D-8E7F-0A1B2C3D4E5F';
+  const PHONE = '00008140-001A2B3C4D5E6F70';
+  const RUNTIME = 'com.apple.CoreSimulator.SimRuntime.iOS-27-2';
+  const TYPE = 'com.apple.CoreSimulator.SimDeviceType.iPhone-18-Pro';
+  const HOME = '/Users/someone/Library/Developer/CoreSimulator';
+  /** Each tool's answer in the tool's own form, with all a release must not name: ids, a person's names, paths. */
+  const tools = (command: string, ...args: string[]) => {
+    const asked = [command, ...args].join(' ');
+    if (asked === 'xcodebuild -version') return 'Xcode 27.2\nBuild version 18C52';
+    if (asked === 'sw_vers -productVersion') return '27.1';
+    if (asked === 'xcrun simctl list devices -j')
+      return JSON.stringify({
+        devices: {
+          [RUNTIME]: [
+            {
+              udid: UDID,
+              name: "Someone's test phone",
+              state: 'Booted',
+              deviceTypeIdentifier: TYPE,
+              dataPath: `${HOME}/Devices/${UDID}/data`,
+              logPath: '/Users/someone/Library/Logs/CoreSimulator',
+            },
+          ],
+        },
+      });
+    if (asked === 'xcrun simctl list runtimes -j')
+      return JSON.stringify({
+        runtimes: [
+          {
+            identifier: RUNTIME,
+            name: 'iOS 27.2',
+            buildversion: '24C101',
+            bundlePath: `${HOME}/Volumes/iOS_24C101/iOS 27.2.simruntime`,
+          },
+        ],
+      });
+    if (asked === 'xcrun simctl list devicetypes -j')
+      return JSON.stringify({
+        devicetypes: [{ identifier: TYPE, name: 'iPhone 18 Pro', bundlePath: '/Applications/X' }],
+      });
+    if (asked.startsWith('xcrun devicectl device info details')) {
+      const file = must(args.at(-1), 'the file devicectl writes');
+      mkdirSync(dirname(file), { recursive: true });
+      writeFileSync(
+        file,
+        JSON.stringify({
+          info: { arguments: asked.split(' '), outcome: 'success' },
+          result: {
+            identifier: UDID,
+            hardwareProperties: {
+              marketingName: 'iPhone 17 Pro',
+              udid: PHONE,
+              serialNumber: 'F2LXK0ABCD',
+            },
+            deviceProperties: {
+              name: "Someone's iPhone",
+              osVersionNumber: '27.1',
+              osBuildUpdate: '24B83',
+            },
+          },
+        }),
+      );
+      return '';
+    }
+    const prop = /adb -s (\S+) shell getprop (\S+)$/.exec(asked);
+    const props: Record<string, string> = {
+      'ro.product.model': 'Pixel 9',
+      'ro.build.version.release': '16',
+      'ro.build.version.sdk': '36',
+      'ro.serialno': String(prop?.[1]),
+    };
+    return (prop && props[String(prop[2])]) ?? '';
+  };
+  const host = { macOS: '27.1', xcode: '27.2 (18C52)', node: process.version };
+
+  it("is its model and its OS by the platform's own tools, with no id, no name a person gave and no path", () => {
+    const facts = [UDID, PHONE, 'emulator-5554', '3A121FDJG000XY'].map((id) => factsOf(id, tools));
+    expect(facts).toEqual([
+      { kind: 'simulator', device: 'iPhone 18 Pro simulator', os: 'iOS 27.2 (24C101)', host },
+      { kind: 'iphone', device: 'iPhone 17 Pro', os: 'iOS 27.1 (24B83)', host },
+      { kind: 'android', device: 'Pixel 9 emulator', os: 'Android 16 (API 36)', host },
+      { kind: 'android', device: 'Pixel 9', os: 'Android 16 (API 36)', host },
+    ]);
+    expect(JSON.stringify(facts)).not.toMatch(
+      /\/Users\/|\/Applications\/|Someone|[0-9A-F]{8}-[0-9A-F]{4}-|emulator-\d|3A121FDJG000XY|F2LXK0ABCD/i,
+    );
+  });
+
+  it('says what it could not read as unknown, and makes nothing up', () => {
+    const silent = () => '';
+    const none = { macOS: 'unknown', xcode: 'none', node: process.version };
+    expect([UDID, PHONE, 'emulator-5554'].map((id) => factsOf(id, silent))).toEqual([
+      { kind: 'simulator', device: 'an iOS simulator', os: 'unknown', host: none },
+      { kind: 'iphone', device: 'an iPhone', os: 'unknown', host: none },
+      { kind: 'android', device: 'Android emulator', os: 'unknown', host: none },
+    ]);
   });
 });
 
