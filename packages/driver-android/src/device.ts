@@ -31,7 +31,7 @@ import { Adb, amStartError, assertPkg, assertSerial, shq, wholeAnswer } from './
 import { keepOffTheMac } from './clipboard.js';
 import { androidCrashes, androidCrashing, androidRunning, stopIfHeld } from './crashes.js';
 import { androidLogs, androidNotifications } from './logs.js';
-import { auditAndroid } from './audit.js';
+import { auditAndroid, refuseUnchecked } from './audit.js';
 import { AndroidAgentLauncher } from './agent.js';
 import { AgentReach } from './reach.js';
 import { clearStaleTestLocation, clearTestLocation, setTestLocation } from './location.js';
@@ -277,6 +277,7 @@ export class AndroidDevice extends RpcDevice implements Device {
    * tree read, a PNG screenshot and the characters each text does not show.
    */
   async audit(opts: { types?: AuditType[]; maxIssues?: number } = {}): Promise<AuditResult> {
+    refuseUnchecked(opts.types);
     const startedAt = Date.now();
     const hello = await this.open();
     const { tree, clips, traversal } = (await this.call('a11y.read', {}, TIMEOUTS.read)).result;

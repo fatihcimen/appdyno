@@ -376,7 +376,7 @@ engine's `rule`, a `message`, the element's box `b` in tap units and the element
   most; the nodes' traversal hints, resolved after the walk, 300 ms at most) and a PNG screenshot: `hitRegion` (a control under 48×48 dp), `contrast` (text under
   4.5:1, 3:1 for text 28 dp tall, from the screenshot's pixels), `imageContrast` (an icon that is
   tapped or named, 12–96 dp, under 3:1), `sufficientElementDescription` (a control, field or icon a
-  screen reader cannot name), `duplicateLabel` (controls read alike), `textClipped`. Elements cut by
+  screen reader cannot name), `duplicateLabel` (controls read alike), `textClipped`. A type asked for that is none of these answers `UNSUPPORTED`. Elements cut by
   the screen or a scrolling container's edge are not measured; nodes not important for accessibility
   are skipped. Colours are read from the middle half of a text's height, 6 dp in from its sides (a
   button's transparent inset is not its colour), and from an icon's inner 70 %. The result carries that
