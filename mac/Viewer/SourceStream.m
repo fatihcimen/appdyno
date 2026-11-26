@@ -17,8 +17,13 @@ enum {
   kClockEverySeconds = 10,
   // pings answer in this time, whatever the screen does: past it the far end is gone
   kSilentSeconds = 25,
+  // the adb server answers a handshake at once, or it is wedged: less than a stop waits for this thread
+  kHandshakeSeconds = 3,
   kPipePollMs = 200,
 };
+
+/// What the shortest round trip grows by at each answer passed over: a minute or two of them, and an ordinary one is taken.
+static const double kClockAges = 1.1;
 
 static BOOL readAll(int fd, void *into, size_t length) {
   uint8_t *p = into;
@@ -184,10 +189,26 @@ static NSString *askAdb(int fd, NSString *request) {
     [self lost:@"adb server not reachable" fatal:NO];
     return -1;
   }
+  struct timeval handshake = {.tv_sec = kHandshakeSeconds};
+  setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &handshake, sizeof handshake);
+  BOOL stopping;
+  @synchronized(self) {
+    // a stop reaches a handshake that hangs, as it reaches a read of frames
+    stopping = _stopping;
+    if (!stopping) _fd = fd;
+  }
+  if (stopping) {
+    close(fd);
+    return -1;
+  }
   NSString *failed = askAdb(fd, [NSString stringWithFormat:@"host:transport:%@", _options[@"serial"]])
                          ?: askAdb(fd, [NSString stringWithFormat:@"localabstract:%@", _options[@"socket"]]);
   if (failed) {
-    close(fd);
+    // let go of before it is closed: its number may be another's by the time a stop shuts it down
+    @synchronized(self) {
+      _fd = -1;
+      close(fd);
+    }
     [self lost:failed fatal:NO];
     return -1;
   }
@@ -342,11 +363,15 @@ static NSString *askAdb(int fd, NSString *request) {
   id<MVSink> sink = _sink;
   if (sentAt) {
     double now = MVNowMs(), rtt = now - sentAt.doubleValue;
-    // the offset of the shortest round trip is the truest; it drifts, so a later one is taken if near as good
+    // the offset of the shortest round trip is the truest; it drifts, so a later one is taken if near as good. The
+    // shortest grows old: each one passed over lets the next be a little longer, or one quick answer would be the last
+    // taken, and a clock that moved after it would never be followed
     if (!_haveOffset || rtt <= _bestRtt * 1.5) {
       _offsetMs = [m[@"result"][@"now"] doubleValue] / 1e6 - (now + sentAt.doubleValue) / 2;
       _bestRtt = _haveOffset ? MIN(_bestRtt, rtt) : rtt;
       _haveOffset = YES;
+    } else {
+      _bestRtt *= kClockAges;
     }
     return NO;
   }

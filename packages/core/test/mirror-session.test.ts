@@ -568,6 +568,73 @@ describe('a mirror, whatever the device', () => {
     expect(viewer().of('attach')).toHaveLength(0);
   });
 
+  it('an open that outlives a stop or a pause has what it opened closed', async () => {
+    const { session, mirror } = setup();
+    const releases: (() => void)[] = [];
+    const open = mirror.open.bind(mirror);
+    mirror.open = async (o, s, t) => {
+      await new Promise<void>((r) => releases.push(r));
+      return open(o, s, t);
+    };
+    await session.start();
+    await flush();
+    await session.pause();
+    expect(mirror.closes).toBe(1);
+    must(releases[0], 'an open')();
+    await flush();
+    expect(mirror.closes).toBe(2);
+    session.resume();
+    await flush();
+    await session.stop('asked to');
+    expect(mirror.closes).toBe(3);
+    must(releases[1], 'an open')();
+    await flush();
+    expect(mirror.closes).toBe(4);
+  });
+
+  it("an open that a later open overtook closes nothing: the device is the later one's", async () => {
+    const { session, mirror, viewer } = setup();
+    const releases: (() => void)[] = [];
+    const open = mirror.open.bind(mirror);
+    mirror.open = async (o, s, t) => {
+      await new Promise<void>((r) => releases.push(r));
+      return open(o, s, t);
+    };
+    await session.start();
+    await flush();
+    await session.pause();
+    session.resume();
+    await flush();
+    expect(releases).toHaveLength(2);
+    must(releases[0], 'an open')();
+    await flush();
+    expect(mirror.closes).toBe(1);
+    expect(viewer().of('attach')).toHaveLength(0);
+    must(releases[1], 'an open')();
+    await flush();
+    expect(viewer().of('attach')).toHaveLength(1);
+  });
+
+  it('once stopped, each open that comes back late is closed: no later one is left to own the device', async () => {
+    const { session, mirror } = setup();
+    const releases: (() => void)[] = [];
+    const open = mirror.open.bind(mirror);
+    mirror.open = async (o, s, t) => {
+      await new Promise<void>((r) => releases.push(r));
+      return open(o, s, t);
+    };
+    await session.start();
+    await flush();
+    await session.pause();
+    session.resume();
+    await flush();
+    await session.stop('asked to');
+    expect(mirror.closes).toBe(2);
+    must(releases[0], 'an open')();
+    await flush();
+    expect(mirror.closes).toBe(3);
+  });
+
   it('a device left waiting stops polling when stopped', async () => {
     const { session, mirror, clock } = setup();
     mirror.checkAnswer = { ok: false, need: 'not-connected' };
@@ -686,6 +753,47 @@ describe('what the session reports', () => {
     viewer().die('a crash');
     await expect(watching).resolves.toEqual({ why: 'its window went' });
     await expect(marked).resolves.toBeNaN();
+  });
+
+  it("answers a movie's stop at once when the viewer asked has gone", async () => {
+    const { session, viewer, live } = setup();
+    await live();
+    const stopping = session.recording.stop(50);
+    viewer().die('a crash');
+    await expect(stopping).resolves.toEqual({ frames: 0, why: 'the window had gone' });
+    const second = session.recording.stop(50);
+    await session.stop('done');
+    await expect(second).resolves.toEqual({ frames: 0, why: 'the window had gone' });
+  });
+
+  it('keeps what a window said of a movie it ended itself, for the stop that comes after', async () => {
+    const { session, viewer, live } = setup();
+    await live();
+    const heard: unknown[] = [];
+    session.recording.start('/m.mp4', (r) => heard.push(r));
+    viewer().say('recorded', { frames: 90, seconds: 3 });
+    expect(heard).toMatchObject([{ frames: 90, seconds: 3 }]);
+    await expect(session.recording.stop(50)).resolves.toMatchObject({ frames: 90, seconds: 3 });
+    expect(viewer().of('recordStop')).toHaveLength(0);
+    // said once: the next movie's stop is the viewer's to answer
+    session.recording.start('/n.mp4', (r) => heard.push(r));
+    const next = session.recording.stop(50);
+    expect(viewer().of('recordStop')).toHaveLength(1);
+    viewer().say('recorded', { frames: 7 });
+    await expect(next).resolves.toMatchObject({ frames: 7 });
+    expect(heard).toHaveLength(1);
+  });
+
+  it('a window closed while it made a movie says what the movie came to, and the stop after has it', async () => {
+    const { session, viewer, live } = setup();
+    await live();
+    session.recording.start('/m.mp4');
+    viewer().say('recorded', { frames: 90, seconds: 3 });
+    viewer().say('closed');
+    viewer().die();
+    await flush();
+    expect(session.status.state).toBe('stopped');
+    await expect(session.recording.stop(50)).resolves.toMatchObject({ frames: 90, seconds: 3 });
   });
 
   it('answers what it asked when it stops, and leaves no wait with no viewer', async () => {

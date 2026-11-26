@@ -71,7 +71,11 @@ NSDictionary<NSString *, Class> *MVSourceClasses(void) {
 - (void)openHub:(BOOL)focus;
 - (instancetype)initWithWindow:(BOOL)window;
 - (void)receive:(NSDictionary *)message;
+- (void)endRecordings;
 @end
+
+/// The one this process has: what ends it reaches its stages through here.
+static MVApp *gApp;
 
 @implementation MVApp {
   NSMutableDictionary<NSString *, MVStage *> *_stages;
@@ -114,6 +118,7 @@ NSDictionary<NSString *, Class> *MVSourceClasses(void) {
 }
 
 - (void)applicationWillTerminate:(NSNotification *)notification {
+  MVEndRecordings();
   MVEmit(@{@"op": @"closed"});
 }
 
@@ -132,6 +137,14 @@ NSDictionary<NSString *, Class> *MVSourceClasses(void) {
   dispatch_resume(timer);
   // kept for the life of the process
   CFBridgingRetain(timer);
+}
+
+- (void)endRecordings {
+  NSArray<MVStage *> *stages;
+  @synchronized(self) {
+    stages = _stages.allValues;
+  }
+  for (MVStage *stage in stages) [stage endRecording:nil];
 }
 
 - (void)reportStages {
@@ -208,6 +221,7 @@ NSDictionary<NSString *, Class> *MVSourceClasses(void) {
     return [_hub snapshot:file then:said];
   }
   if ([op isEqual:@"quit"]) {
+    MVEndRecordings();
     MVEmit(@{@"op": @"closed"});
     exit(0);
   }
@@ -262,6 +276,27 @@ NSDictionary<NSString *, Class> *MVSourceClasses(void) {
 
 @end
 
+void MVEndRecordings(void) {
+  [gApp endRecordings];
+}
+
+/// Ctrl-C in a terminal, or a kill, ends it as closing its window does. Heard on the main queue, as ending a movie is
+/// nothing a signal's own handler may do; a main thread that is wedged hears neither, and the parent's last word is a kill.
+static void endOnSignals(void) {
+  for (NSNumber *which in @[@(SIGINT), @(SIGTERM)]) {
+    signal(which.intValue, SIG_IGN);
+    dispatch_source_t heard = dispatch_source_create(DISPATCH_SOURCE_TYPE_SIGNAL, (uintptr_t)which.intValue, 0, dispatch_get_main_queue());
+    dispatch_source_set_event_handler(heard, ^{
+      MVEndRecordings();
+      MVEmit(@{@"op": @"closed"});
+      exit(0);
+    });
+    dispatch_resume(heard);
+    // kept for the life of the process
+    CFBridgingRetain(heard);
+  }
+}
+
 static void readParent(MVApp *app) {
   char *line = NULL;
   size_t capacity = 0;
@@ -272,7 +307,8 @@ static void readParent(MVApp *app) {
       if ([message isKindOfClass:NSDictionary.class]) [app receive:message];
     }
   }
-  // the parent is gone: the sockets close with the process, and the far end sees that
+  // the parent is gone: the sockets close with the process, and the far end sees that. A movie is a person's all the same
+  MVEndRecordings();
   exit(0);
 }
 
@@ -290,6 +326,8 @@ int main(__unused int argc, __unused char **argv) {
 #endif
     BOOL headless = [args containsObject:@"--headless"];
     MVApp *app = [[MVApp alloc] initWithWindow:!headless];
+    gApp = app;
+    endOnSignals();
     app.behind = [args containsObject:@"--behind"];
     // no window, so no person asked for a copy: this Mac's pasteboard is theirs
     if (headless) MVPlaceBehind(YES);

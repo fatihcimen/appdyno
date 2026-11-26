@@ -389,6 +389,9 @@ typedef NS_ENUM(NSInteger, MVShow) { MVShowBehind,
 /// This second's numbers, which the parent hears as being this stage's.
 - (NSDictionary *)report;
 - (void)showReport:(NSDictionary *)report;
+/// A movie being made ends with what it holds, and the parent is told, with `why` if it ended early; NO where none was
+/// being made. From any thread.
+- (BOOL)endRecording:(nullable NSString *)why;
 @end
 
 /// How a window shows itself. Only a person's `--focus` gives it the keyboard; a click does the rest.

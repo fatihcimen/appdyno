@@ -53,6 +53,8 @@ static MVRunPage *gShown;
   NSProgressIndicator *_turning;
   NSButton *_share, *_stop, *_again;
   NSMenu *_cases;
+  /// The rule that keeps a page to its files is in: no page is loaded before it.
+  BOOL _confined;
   NSString *_running;
   NSMutableString *_heard;
 }
@@ -73,6 +75,21 @@ static MVRunPage *gShown;
     look.defaultWebpagePreferences.allowsContentJavaScript = NO;
     _web = [[WKWebView alloc] initWithFrame:NSZeroRect configuration:look];
     _web.navigationDelegate = self;
+    // a page that came in a copy may name a picture or a style on a server, which would tell its sender who opened it and
+    // when: nothing but a file is fetched, and which files is the folder's to say. The rule is compiled into a folder that
+    // is not the person's Library, and with no rule there is no page
+    WKUserContentController *content = look.userContentController;
+    NSString *rules = @"[{\"trigger\":{\"url-filter\":\".*\"},\"action\":{\"type\":\"block\"}},"
+                       "{\"trigger\":{\"url-filter\":\"^file:\"},\"action\":{\"type\":\"ignore-previous-rules\"}}]";
+    NSURL *kept = [NSURL fileURLWithPath:[NSTemporaryDirectory() stringByAppendingPathComponent:@"appdyno-run-page"]];
+    [[WKContentRuleListStore storeWithURL:kept] compileContentRuleListForIdentifier:@"files"
+                                                             encodedContentRuleList:rules
+                                                                  completionHandler:^(WKContentRuleList *list, __unused NSError *error) {
+                                                                    if (!list) return;
+                                                                    [content addContentRuleList:list];
+                                                                    self->_confined = YES;
+                                                                    if (self->_file) [self showPage];
+                                                                  }];
     _cases = [[NSMenu alloc] initWithTitle:@""];
     NSView *bar = [self bar], *ground = [NSView new];
     for (NSView *part in @[bar, _web]) {
@@ -140,6 +157,12 @@ static MVRunPage *gShown;
   return _cases;
 }
 
+/// The page asked for, once the rule is in: asked before it, it waits for the rule.
+- (void)showPage {
+  NSURL *page = [NSURL fileURLWithPath:_file];
+  [_web loadFileURL:page allowingReadAccessToURL:page.URLByDeletingLastPathComponent];
+}
+
 /// A page into the window, and a question to the hub for what its folder holds.
 - (void)load:(NSString *)file {
   _file = [file copy];
@@ -147,7 +170,7 @@ static MVRunPage *gShown;
   NSURL *page = [NSURL fileURLWithPath:file];
   _window.title = page.URLByDeletingLastPathComponent.lastPathComponent;
   _window.subtitle = self.folder.stringByDeletingLastPathComponent;
-  [_web loadFileURL:page allowingReadAccessToURL:page.URLByDeletingLastPathComponent];
+  if (_confined) [self showPage];
   // in the Mac's language as it is when a page opens
   _stop.title = MVWord(@"Stop");
   _again.title = MVWord(@"Run Again");

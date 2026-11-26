@@ -57,7 +57,7 @@ MVShow MVShowOf(BOOL focus, BOOL behind) {
       [room addSubview:root];
       _room = (MVRoomView *)room;
       // the hub's window is its own delegate: its being hidden is heard here only by the system's word for it
-      [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(watchReadings) name:NSWindowDidChangeOcclusionStateNotification object:_window];
+      [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(windowDidChangeOcclusionState:) name:NSWindowDidChangeOcclusionStateNotification object:_window];
       _slot = _room.slot;
     } else {
       [self splitAround:root];
@@ -424,6 +424,7 @@ void MVPresent(MVOffscreenWindow *window, MVShow how) {
 }
 
 - (void)windowWillClose:(NSNotification *)notification {
+  MVEndRecordings();
   MVEmit(@{@"op": @"closed"});
   exit(0);
 }

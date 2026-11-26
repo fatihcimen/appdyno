@@ -223,17 +223,21 @@ export class PhoneMirror implements Mirror {
 
   async open(
     options: MirrorOptions,
-    _signal?: AbortSignal,
+    signal?: AbortSignal,
     tell: (message: ViewerOrder) => void = () => undefined,
   ): Promise<MirrorSource> {
     this.say = (text) => tell({ op: 'note', text });
     const stream = await this.stream();
     if (!stream) throw new NeedError('no-phone-stream');
+    signal?.throwIfAborted();
     const file = join(framesDir(), `${safeName(this.udid)}-${process.pid}-${this.attaches++}`);
     this.dropPipe();
     await this.makePipe(file);
     this.pipe = file;
     const wifi = await stream.onWifi(this.udid, options.wifi === true);
+    // a session that stopped while this waited has closed already: no stream begins for it, and its pipe goes
+    if (signal?.aborted) this.dropPipe();
+    signal?.throwIfAborted();
     this.handle ??= this.begin(stream, { ...options, wifi });
     this.handle.attach(file);
     return {

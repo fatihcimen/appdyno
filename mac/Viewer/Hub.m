@@ -436,6 +436,7 @@ static NSString *stateWords(NSDictionary *device) {
 }
 
 - (void)windowWillClose:(NSNotification *)notification {
+  MVEndRecordings();
   MVEmit(@{@"op": @"closed"});
   exit(0);
 }

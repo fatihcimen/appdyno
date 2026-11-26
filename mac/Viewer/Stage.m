@@ -30,6 +30,8 @@ static NSMutableDictionary<NSString *, NSDictionary *> *gStills;
   id _last;
   /// It stands as its device was last seen, and the parent has attached no stream yet.
   BOOL _still;
+  /// The window is covered, as it last said: a source made since has yet to hear it.
+  BOOL _hidden;
   /// New sizes and turns told, and laid out: a size is laid out on the main thread with the first picture of it, so the
   /// window shows the last picture of the shape before until then, and each picture between waits there too.
   _Atomic(uint64_t) _shapes, _laidOut;
@@ -118,10 +120,25 @@ static NSMutableDictionary<NSString *, NSDictionary *> *gStills;
 }
 
 - (void)recordStop {
-  NSDictionary *told = [(id)_source respondsToSelector:@selector(finishRecording)] ? [(MVSourceStream *)_source finishRecording] : nil;
-  NSMutableDictionary *answer = [told ?: @{@"frames": @0, @"why": @"nothing was being recorded"} mutableCopy];
+  if (![self endRecording:nil]) [self say:@{@"op": @"recorded", @"frames": @0, @"why": @"nothing was being recorded"}];
+}
+
+- (BOOL)endRecording:(nullable NSString *)why {
+  id<MVSource> source;
+  @synchronized(self) {
+    source = _source;
+  }
+  NSDictionary *told;
+  // one at a time, of all stages: a second thread that ends the process waits here for a movie the first is still ending
+  @synchronized(MVStage.class) {
+    told = [(id)source respondsToSelector:@selector(finishRecording)] ? [(MVSourceStream *)source finishRecording] : nil;
+  }
+  if (!told) return NO;
+  NSMutableDictionary *answer = [told mutableCopy];
   answer[@"op"] = @"recorded";
+  if (why && !answer[@"why"]) answer[@"why"] = why;
   [self say:answer];
+  return YES;
 }
 
 - (void)quit {
@@ -258,6 +275,8 @@ static NSMutableDictionary<NSString *, NSDictionary *> *gStills;
 
 - (void)detach {
   _attaching++;
+  // a movie is one stream's frames and cannot go on into the next: it ends here, said as a stop says it
+  if ([self endRecording:@"the stream ended, so the movie ends here"]) [_window setRecording:NO];
   id<MVSource> source;
   @synchronized(self) {
     source = _source;
@@ -320,6 +339,7 @@ static NSMutableDictionary<NSString *, NSDictionary *> *gStills;
 }
 
 - (void)setHidden:(BOOL)hidden {
+  _hidden = hidden;
   id<MVSource> source = _source;
   if ([(id)source respondsToSelector:@selector(setHidden:)]) [source setHidden:hidden];
 }
@@ -351,6 +371,8 @@ static NSMutableDictionary<NSString *, NSDictionary *> *gStills;
   [_window setTurns:_turns];
   [_window setPicture:size];
   [self say:@{@"op": @"first", @"w": @(size.width), @"h": @(size.height), @"codec": _codec}];
+  // a source made under a covered window hears of it only now: one that drew nothing had no first picture to tell of
+  if (_hidden) [self setHidden:YES];
 }
 
 /// A simulator's or an emulator's surface goes as a stream's picture does, wrapped with no copy: from the source's own thread

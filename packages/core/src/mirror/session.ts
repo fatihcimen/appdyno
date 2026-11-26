@@ -33,6 +33,8 @@ export class MirrorSession {
   private viewer: ViewerLink | undefined;
   /** Stands for what is being connected: a later one makes what an earlier one awaits worthless. */
   private run = 0;
+  /** Counts the opens asked of the device: the last of them is the one whose stream it holds. */
+  private opens = 0;
   private cancelTimer: (() => void) | undefined;
   private abort = new AbortController();
   private readonly retries = new MirrorRetries();
@@ -114,6 +116,7 @@ export class MirrorSession {
     const v = this.viewer;
     this.viewer = undefined;
     this.requests.gone();
+    this.recording.gone();
     this.set({ state: 'stopped', why, ...(need && { need }) });
     v?.send({ op: 'quit' });
     // a viewer wedged in a framework hears no quit; one that heard it holds nothing up
@@ -241,11 +244,17 @@ export class MirrorSession {
       return;
     }
     this.abort = new AbortController();
+    const opened = ++this.opens;
     try {
       const source = await this.o.mirror.open(this.o.options, this.abort.signal, (m) =>
         this.viewer?.send(m),
       );
-      if (stale()) return;
+      if (stale()) {
+        // what it opened is no one's: closed, unless a later open has the device's end by now, which a stop leaves none to
+        if (opened === this.opens || this.status.state === 'stopped')
+          await this.o.mirror.close().catch(() => undefined);
+        return;
+      }
       this.note = source.note;
       this.encoded = source.encoded === true;
       this.viewer?.send({
@@ -410,6 +419,7 @@ export class MirrorSession {
     const v = this.viewer;
     this.viewer = undefined;
     this.requests.gone();
+    this.recording.gone();
     v?.kill();
     if (this.current.state === 'stopped') return;
     const end = this.retries.ended(this.closedByPerson, this.refusedNeed, this.clock.now(), tail);
