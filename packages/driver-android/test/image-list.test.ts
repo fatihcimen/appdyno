@@ -119,6 +119,20 @@ describe("Google's list of system images", () => {
       }),
     ]);
   });
+
+  it('keeps no image whose name would unpack it outside the tools folder', () => {
+    const zip = [{ file: 'z.zip', size: 1, sha1: SHA }];
+    const xml = list(
+      listed('..;android-35;..;arm64-v8a', zip),
+      listed('system-images;android-35;../../../Library;arm64-v8a', zip),
+      listed('/tmp;android-35;google_apis;arm64-v8a', zip),
+      listed('system-images;android-35;google_apis;arm64-v8a;..;..;..;..;x', zip),
+      listed('system-images;android-35;google_apis_playstore;arm64-v8a', zip),
+    );
+    expect(imagesOf(xml, 'google_apis').map((i) => i.at)).toEqual([
+      'system-images/android-35/google_apis_playstore/arm64-v8a',
+    ]);
+  });
 });
 
 /** A zip holding `folder` with these files, as Google's hold one folder each. */

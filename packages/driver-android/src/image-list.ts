@@ -61,6 +61,8 @@ export function imagesOf(xml: string, folder: string, on = host()): ListedImage[
     const level = Number(tag(block, 'api-level'));
     const license = /<uses-license ref="([^"]+)"/.exec(block)?.[1] ?? '';
     if (
+      // the id is the folder it is unpacked into, under the tools folder and nowhere else
+      !id.split(';').every((part) => /^[\w.-]+$/.test(part) && !part.includes('..')) ||
       abi !== on.abi ||
       !/^android-\d+(\.\d+)?$/.test(api) ||
       !(level >= OLDEST_API) ||
