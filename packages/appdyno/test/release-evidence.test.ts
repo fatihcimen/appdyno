@@ -212,6 +212,37 @@ describe('what a tag is held to', () => {
     ]);
   });
 
+  it('takes a suite that ran nothing only where it is named for that kind of device, by its counts', () => {
+    const nothing = (kind: 'simulator' | 'android', ...files: string[]) => {
+      const run = passing(kind);
+      const suites = run.suites.map((s) =>
+        files.includes(s.file) ? { ...s, exit: 3, passed: 0, skipped: 4 } : s,
+      );
+      return { ...run, suites };
+    };
+    // a foldable and a phone's window: no release emulator has either
+    expect(
+      held(evidence(passing('simulator'), nothing('android', 'fold', 'mirror.window.android'))),
+    ).toEqual([]);
+    expect(held(evidence(nothing('simulator', 'fold'), passing('android')))).toEqual([]);
+    expect(
+      held(evidence(nothing('simulator', 'ios', 'keys'), nothing('android', 'guards'))),
+    ).toEqual([
+      'iPhone 18 Pro simulator: ios ran nothing, 4 skipped: here only flutter, fold may',
+      'iPhone 18 Pro simulator: keys ran nothing, 4 skipped: here only flutter, fold may',
+      'sdk_gphone64_arm64 emulator: guards ran nothing, 4 skipped: here only flutter, fold, mirror.window.android may',
+    ]);
+    // vitest's own exit of a file that skipped all it holds
+    const quiet = passing('android');
+    const zero = {
+      ...quiet,
+      suites: quiet.suites.map((s) => (s.file === 'battery' ? { ...s, passed: 0 } : s)),
+    };
+    expect(held(evidence(passing('simulator'), zero))).toEqual([
+      expect.stringContaining('emulator: battery ran nothing'),
+    ]);
+  });
+
   it('holds a run to every gate before the devices, by its name: one that skipped them is no evidence', () => {
     const smoke = {
       ...passing('android'),

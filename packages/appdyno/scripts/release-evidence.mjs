@@ -30,6 +30,17 @@ const SOAK_MINUTES = 30;
 const SOAK_RATE = 99;
 /** The gates a run of ci.sh makes before its devices, by their steps' names: `--smoke-android` runs none of them. */
 const GATES = ['install', 'format', 'lint', 'lint-native', 'typecheck', 'unit', 'agent', 'build'];
+/**
+ * The suites that may run nothing on a kind of device, each behind a gate of its own no release device opens: a Flutter
+ * build given by its own variable, a foldable, and a person's window on a phone. Any other that ran nothing is no pass.
+ * The emulator's are those its sweeps ended on with exit 3; the simulator's are fold, by the 1.3.0 sweep, and flutter, by
+ * its gate as written. An iPhone has no list.
+ * @type {Partial<Record<string, string[]>>}
+ */
+export const MAY_RUN_NOTHING = {
+  simulator: ['flutter', 'fold'],
+  android: ['flutter', 'fold', 'mirror.window.android'],
+};
 /** What may change after the run and before the tag: nothing that ships, or that a suite runs. */
 export const AFTER_RUN = /^(docs|site)\/|^(CHANGELOG|README)(\.tr)?\.md$/;
 
@@ -166,11 +177,16 @@ function runProblems(r, now, expected) {
   const missing = expected.filter((f) => !ran.has(f));
   if (missing.length)
     out.push(`${missing.length} suites not run: ${missing.slice(0, 5).join(', ')}`);
-  // a suite that ran nothing under a sweep, exit 3, has a gate of its own and fails nothing
+  // by its counts, as the smoke's summary reads a suite: vitest exits 0 on a file that skipped all it holds
+  const idle = MAY_RUN_NOTHING[r.kind] ?? [];
   for (const s of r.suites)
     if (s.failed > 0 || (s.exit !== 0 && s.exit !== 3))
       out.push(
         `${s.file} failed${s.failures[0] ? `: ${s.failures[0]}` : ` (exit ${String(s.exit)})`}`,
+      );
+    else if (s.passed === 0 && !idle.includes(s.file))
+      out.push(
+        `${s.file} ran nothing, ${s.skipped} skipped: here ${idle.length ? `only ${idle.join(', ')}` : 'no suite'} may`,
       );
   if (r.kind === 'iphone') return out;
   const k = r.soak;
