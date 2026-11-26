@@ -4,6 +4,7 @@ import { createServer, type AddressInfo, type Server } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
+import { inCall } from '@appdyno/core';
 import { DeviceError } from '@appdyno/protocol';
 import { Adb, amStartError, assertSerial, cableSerial, overNetwork, shq } from '../src/adb.js';
 import { parseDevices } from '../src/adb-wire.js';
@@ -566,5 +567,37 @@ describe('what am start said went wrong', () => {
       'java.lang.SecurityException: Permission Denial: starting Intent { cmp=dev.app/.Secret } not exported from uid 10190',
     ])
       expect(amStartError(`Starting: Intent { cmp=dev.app/.Secret }\n${line}\n`)).toBe(line);
+  });
+});
+
+describe('an adb command ended before it was done', () => {
+  const slow = () => {
+    const dir = mkdtempSync(join(tmpdir(), 'appdyno-adb-'));
+    const bin = join(dir, 'adb');
+    writeFileSync(bin, '#!/bin/sh\necho "[ 12%] /data/local/tmp/big"\nexec sleep 20\n');
+    chmodSync(bin, 0o755);
+    return { adb: new Adb({ bin }), done: () => rmSync(dir, { recursive: true }) };
+  };
+
+  it('says the time it was given, with what adb had said so far kept', async () => {
+    const { adb, done } = slow();
+    await expect(
+      adb.run(['-s', 'R58M', 'push', 'big', '/data/local/tmp/big'], 300),
+    ).rejects.toMatchObject({
+      code: 'TIMEOUT',
+      message: 'adb did not end within 0.3 s (-s R58M push big /data/local/tmp/big)',
+      cause: expect.any(String) as string,
+    });
+    done();
+  });
+
+  it("says the client cancelled it, as the call's other waits do", async () => {
+    const { adb, done } = slow();
+    const cancel = new AbortController();
+    setTimeout(() => cancel.abort(), 300);
+    await expect(
+      inCall({ signal: cancel.signal }, () => adb.run(['-s', 'R58M', 'pull', 'a', 'b'])),
+    ).rejects.toMatchObject({ code: 'CANCELLED', cause: expect.any(String) as string });
+    done();
   });
 });

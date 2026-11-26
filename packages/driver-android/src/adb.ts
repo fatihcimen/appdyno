@@ -239,9 +239,21 @@ export class Adb {
       let out = '';
       p.stdout.on('data', (b: Buffer) => (out += b.toString()));
       p.stderr.on('data', (b: Buffer) => (out += b.toString()));
-      const timer = setTimeout(() => p.kill('SIGKILL'), timeoutMs);
+      // adb killed here says nothing of why: its time ran out, or the client cancelled the call
+      let ended: DeviceError | undefined;
+      const what = args.join(' ');
+      const timer = setTimeout(() => {
+        ended = new DeviceError(
+          'TIMEOUT',
+          `adb did not end within ${String(timeoutMs / 1000)} s (${what.slice(0, 200)})`,
+        );
+        p.kill('SIGKILL');
+      }, timeoutMs);
       const signal = callSignal();
-      const abort = () => p.kill('SIGKILL');
+      const abort = () => {
+        if (signal?.aborted) ended ??= cancelled(`adb ${what.slice(0, 40)}`);
+        p.kill('SIGKILL');
+      };
       for (const s of [signal, stop]) s?.addEventListener('abort', abort, { once: true });
       p.once('close', () => {
         for (const s of [signal, stop]) s?.removeEventListener('abort', abort);
@@ -256,7 +268,7 @@ export class Adb {
         clearTimeout(timer);
         if (code === 0) resolve(out);
         // all it said, where the message keeps its start: a reason may come after it
-        else reject(Object.assign(gone(out, args.join(' ')), { cause: out }));
+        else reject(Object.assign(ended ?? gone(out, what), { cause: out }));
       });
     });
   }
