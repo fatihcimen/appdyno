@@ -18,7 +18,8 @@ import { type Answer, type Call, IPHONE, onIphone, opsOn, SIM_FIXTURE } from './
 
 /**
  * A prompt only a person can answer, said by the call that met it with nothing asked: on the simulator APPDYNO_IOS_UDID
- * names and the emulator APPDYNO_ANDROID_SERIAL names, which is given a PIN for it if it has none, and keeps none it was given.
+ * names and the emulator APPDYNO_ANDROID_SERIAL names, which is given a PIN and a fingerprint for it if it has none,
+ * and keeps none it was given.
  */
 const APP = 'dev.appdyno.fixture';
 const ANDROID = process.env.APPDYNO_ANDROID_SERIAL ?? '';
@@ -250,20 +251,32 @@ describe.skipIf(!EMULATOR)('a prompt on an emulator', () => {
     ok(await o.call('press_key', { key: 'back' }));
   });
 
-  // a fingerprint is enrolled by settings.test.ts, which keeps it
-  it('a fingerprint: the tap that raised it says so', async (t) => {
-    if (!enrolled()) return t.skip();
-    const r = await asks(o.call);
-    expect(r.text).toContain('needs a person: a fingerprint or a face');
-    expect(ok(await o.call('take_screenshot')).text).toContain('needs a person');
-    ok(await o.call('set_device', { name: 'biometric', value: 'match' }));
-    ok(
-      await o.call('check_element', {
-        selector: { id: 'result', text: 'Authenticated' },
-        timeoutMs: 8_000,
-      }),
-    );
-  });
+  // settings.test.ts leaves none enrolled, so this enrols its own as that does, on the PIN set above, and takes it off
+  it('a fingerprint: the tap that raised it says so', async () => {
+    const own = !enrolled();
+    if (own) ok(await o.call('set_device', { name: 'biometric', value: 'enroll' }));
+    try {
+      expect(enrolled()).toBe(true);
+      const r = await asks(o.call);
+      expect(r.text).toContain('needs a person: a fingerprint or a face');
+      expect(ok(await o.call('take_screenshot')).text).toContain('needs a person');
+      ok(await o.call('set_device', { name: 'biometric', value: 'match' }));
+      ok(
+        await o.call('check_element', {
+          selector: { id: 'result', text: 'Authenticated' },
+          timeoutMs: 8_000,
+        }),
+      );
+    } finally {
+      // a fingerprint goes with the lock it stands on: the PIN off, then on again as the cases after found it
+      if (own) {
+        adb('locksettings', 'clear', '--old', PIN);
+        adb('locksettings', 'set-pin', PIN);
+      }
+    }
+    // none is left for settings.test.ts, which starts from none
+    if (own) await vi.waitFor(() => expect(enrolled()).toBe(false), { timeout: 10_000 });
+  }, 180_000);
 
   // Google's sign-in, which an image with Google Play services opens to add an account: nothing is typed in it
   it("Google's sign-in: the person is told once, within 2 s of the answer that showed it", async (t) => {
