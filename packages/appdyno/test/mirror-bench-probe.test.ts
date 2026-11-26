@@ -1,5 +1,15 @@
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { actionPasses, actions, frames, inputs, stalls } from '../scripts/mirror-bench-probe.mjs';
+import {
+  actionPasses,
+  actions,
+  frames,
+  inputs,
+  readProbe,
+  stalls,
+} from '../scripts/mirror-bench-probe.mjs';
 
 /** Two devices' frames as the viewer's probe writes them, one of them taken over by a later one at its tick. */
 const LINES = [
@@ -18,6 +28,25 @@ const LINES = [
 ].map((l) => ({ in: -1, cap: -1, sup: false, ...l })) as unknown as Parameters<typeof frames>[0];
 
 describe("the window's probe, read back", () => {
+  it("reads the viewer's times onto this process's clock, which counted the Mac's sleep too", () => {
+    const file = join(mkdtempSync(join(tmpdir(), 'appdyno-probe-')), 'probe.jsonl');
+    const lines = [
+      { e: 'start', at: 5_000, continuous: 16_441_000, began: 4_000 },
+      { e: 'f', st: 'a', h: 6_000, sh: 6_001, c: 6_002, t: 6_005, v: 6_015, in: -1, cap: 30 },
+      { e: 'hz', n: 60, at: 6_500 },
+    ];
+    writeFileSync(file, lines.map((l) => JSON.stringify(l)).join('\n'));
+    const [start, frame, hz] = readProbe(file);
+    expect(start).toMatchObject({ at: 16_441_000, began: 16_440_000 });
+    // a time of -1 is none, and a latency is no time
+    expect(frame).toMatchObject({ h: 16_442_000, v: 16_442_015, in: -1, cap: 30 });
+    expect(frames(readProbe(file), 16_441_500, 16_443_000)).toMatchObject({
+      handed: 1,
+      displayHz: 60,
+    });
+    expect(hz?.n).toBe(60);
+  });
+
   it('counts what reached the glass, what a later frame took over, and what came late', () => {
     const f = frames(LINES, 0, 2000);
     expect(f).toMatchObject({ handed: 5, superseded: 1, late: 1, perSecond: 2, displayHz: 120 });

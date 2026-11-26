@@ -157,8 +157,10 @@ void MVProbeStart(void) {
   gCommitted = [NSMutableArray array];
   gActed = [NSMutableArray array];
   gArrivals = [NSMutableDictionary dictionary];
+  // the clock that counts sleep too, at the same moment: a reader's own, as Node's hrtime is, apart by every sleep since boot
   writeLine(@{@"e": @"start",
               @"at": @(MVNowMs()),
+              @"continuous": @(clock_gettime_nsec_np(CLOCK_MONOTONIC_RAW) / 1e6),
               @"pid": @(getpid()),
               @"began": @(startedMs(getpid())),
               @"parentBegan": @(startedMs(getppid()))});

@@ -1,7 +1,8 @@
 // What a test build's viewer timed (APPDYNO_VIEWER_PROBE, mac/Viewer/SelfTestProbe.m), read back for a span of a
 // run: frames from the Mac's hand-off to the display's tick, a person's click to the frame it changed on the glass,
-// the main thread's stalls, and actions on the window. Times are on the viewer's clock, which is this process's
-// `process.hrtime`.
+// the main thread's stalls, and actions on the window. Times are read onto this process's `process.hrtime`, a clock
+// that counts the Mac's sleep, from the viewer's, which does not: after a sleep of 3 h they were 11,441 s apart, and no
+// frame fell in a span.
 import { readFileSync } from 'node:fs';
 
 /** The clock the viewer's lines are on. */
@@ -37,20 +38,29 @@ export const spread = (values) => ({
  */
 
 /** @param {string} file */
-export const readProbe = (file) =>
-  readFileSync(file, 'utf8')
+export const readProbe = (file) => {
+  const lines = readFileSync(file, 'utf8')
     .split('\n')
     .filter(Boolean)
     .map((l) => {
       /** @type {unknown} */
       const line = JSON.parse(l);
-      return /** @type {Line} */ ({
-        in: -1,
-        cap: -1,
-        sup: false,
-        .../** @type {Partial<Line>} */ (line),
-      });
+      return /** @type {Partial<Line> & Record<string, unknown>} */ (line);
     });
+  const start = lines.find((l) => l.e === 'start');
+  const ahead = typeof start?.continuous === 'number' ? start.continuous - (start.at ?? 0) : 0;
+  return lines.map((line) => {
+    /** @type {Record<string, unknown>} */
+    const moved = {};
+    for (const k of TIMES)
+      if (typeof line[k] === 'number' && /** @type {number} */ (line[k]) >= 0)
+        moved[k] = /** @type {number} */ (line[k]) + ahead;
+    return /** @type {Line} */ ({ in: -1, cap: -1, sup: false, ...line, ...moved });
+  });
+};
+
+/** The fields that are times on the viewer's clock; a time of -1 is none. */
+const TIMES = ['at', 'h', 'sh', 'c', 't', 'v', 'in', 'idle', 'began', 'parentBegan'];
 
 /**
  * The time between frames on the glass, each device's apart.
