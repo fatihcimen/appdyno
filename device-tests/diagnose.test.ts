@@ -23,7 +23,7 @@ import {
 } from '@appdyno/ops';
 import { checkedOps } from '@appdyno/testing/calls.js';
 import { afterAll, assert, beforeAll, describe, expect, it } from 'vitest';
-import { SIM_FIXTURE, runnerPhones } from './helpers.js';
+import { keepCrashReports, SIM_FIXTURE, runnerPhones } from './helpers.js';
 
 /** Conflicts with a real holder, logs and crashes of the fixture, cancellation: on the devices named. */
 const APP = 'dev.appdyno.fixture';
@@ -134,6 +134,8 @@ describe.skipIf(!serial)('android: logs and crashes of the fixture', () => {
     // as a tap would: the app goes down while the action runs
     const crashing = async () => {
       const was = (await adb.exec(serial, `pidof ${APP}`)).trim();
+      // the next case reads its report
+      await keepCrashReports(serial);
       await adb.exec(serial, `am crash ${APP}`);
       for (let i = 0; i < 60 && (await adb.exec(serial, `pidof ${APP}`)).trim() === was; i++)
         await pause(250);

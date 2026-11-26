@@ -4,13 +4,21 @@ import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { cpus, loadavg, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { assert } from 'vitest';
-import { iphoneProvider, Devicectl, IosPhoneDevice } from './workspace.js';
+import { Adb, iphoneProvider, Devicectl, IosPhoneDevice } from './workspace.js';
 import type { DeviceProvider } from '@appdyno/core';
 import { DEFAULT_POLICY, ServerContext } from '@appdyno/ops';
 import { checkedOps, opCaller } from '@appdyno/testing/calls.js';
 import type { Client } from '@modelcontextprotocol/client';
 
 export { opCaller, type Answer, type Call } from '@appdyno/testing/calls.js';
+
+/**
+ * Lets the device keep the report of the next crash: Android keeps 6 of an app in 10 minutes, then 1 in 20 of one that
+ * crashes often, and a suite after another's crashes found none of its own (API 37, 31 dropped). Older releases have no
+ * such command, and say so.
+ */
+export const keepCrashReports = (serial: string) =>
+  new Adb().exec(serial, 'cmd activity reset-dropbox-rate-limiter || true');
 
 /** A person named the device to the suite: what it loses there is the fixture's, asked of nobody. Its files go to temporary folders. */
 export const SUITE_POLICY = {

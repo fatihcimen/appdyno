@@ -2,15 +2,15 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterAll, assert, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, assert, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { Adb, androidProvider, simulatorProvider, sleep } from './workspace.js';
-import { opsOn, type Call, SIM_FIXTURE } from './helpers.js';
+import { keepCrashReports, opsOn, type Call, SIM_FIXTURE } from './helpers.js';
 
 /**
  * A real crash on the fixture, found by `crashes`, then named from a real symbol file: a function that only
  * that file can name, in a library or a binary that has lost it. Android: the fixture as `assembleDebug`
  * leaves it, whose APK holds a stripped library, on the device APPDYNO_ANDROID_SERIAL names; this needs a
- * tombstone, and a device keeps 6 of an app in some minutes, so a run soon after many crashes has none. A simulator
+ * tombstone, which a device keeps 6 of in some minutes, so each crash lets it keep the next. A simulator
  * (APPDYNO_IOS_UDID) needs a stripped Release build with its dSYM beside it, in APPDYNO_IOS_RELEASE_BUILD:
  *
  *   xcodebuild build -project ios/Appdyno.xcodeproj -target Fixture -configuration Release \
@@ -56,6 +56,7 @@ describe.skipIf(!ANDROID)('a crash on an emulator', () => {
   beforeAll(() => {
     call = opsOn(androidProvider(new Adb()), ANDROID, APP).call;
   });
+  beforeEach(() => keepCrashReports(ANDROID));
   // an emulator's crash dialog holds the crashed process, and the next suite would read the dialog for the app
   afterAll(() => execFileSync('adb', ['-s', ANDROID, 'shell', 'am', 'force-stop', APP]));
 
