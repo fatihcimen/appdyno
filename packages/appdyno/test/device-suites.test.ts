@@ -204,7 +204,9 @@ describe('ci.sh', () => {
     const text = readFileSync(ci, 'utf8');
     expect(text).toMatch(/measured\(\) \{[^}]*scripts\/host-gate\.mjs/);
     expect(text.match(/step \S+-perf measured /g)).toHaveLength(2);
-    expect(text).toContain("grep -q 'inconclusive: host busy'");
+    expect(readFileSync(join(root, 'scripts/ci-lib.sh'), 'utf8')).toContain(
+      "grep -q 'inconclusive: host busy'",
+    );
     expect(text).not.toMatch(/APPDYNO_(BUSY|LOCK)_FILE/);
     // a suite's own measure under the gate is the gate's, where it waited for the gate to end
     expect(readFileSync(join(root, 'scripts/host-gate.mjs'), 'utf8')).toMatch(
@@ -297,5 +299,74 @@ describe('an Android run of ci.sh with no adb', () => {
       expect([option, r.status, r.stdout]).toEqual([option, 2, '']);
       expect(r.stderr).toContain('no adb in ');
     }
+  });
+});
+
+describe("ci.sh's steps and its exit", () => {
+  /** Steps run as ci.sh runs them, in a folder of their own: each line they print, their record, and the run's exit. */
+  const run = (...steps: string[]) => {
+    const r = lib(
+      [
+        'stamp=T results=() failed=0 postponed=0 sweeping=0',
+        'mkdir -p .ci/logs',
+        ...steps,
+        'print -r -- "[${(j:,:)results}]"',
+        'verdict',
+      ].join('\n'),
+    );
+    const lines = r.stdout.trim().split('\n');
+    const record = JSON.parse(must(lines.pop(), 'the record')) as Record<string, unknown>[];
+    return { lines, record, status: r.status, stderr: r.stderr };
+  };
+  const BUSY = `zsh -c 'echo "inconclusive: host busy"; exit 3'`;
+
+  it('passes a run whose steps all passed, each with its exit and its seconds in the record', () => {
+    const r = run('step one true', 'step two true');
+    expect(r.lines).toEqual([
+      expect.stringMatching(/^ok {3}one \(\ds\)$/),
+      expect.stringMatching(/^ok {3}two \(\ds\)$/),
+    ]);
+    expect(r.record).toEqual([
+      { step: 'one', exit: 0, seconds: expect.any(Number) as number },
+      { step: 'two', exit: 0, seconds: expect.any(Number) as number },
+    ]);
+    expect([r.status, r.stderr]).toEqual([0, '']);
+  });
+
+  it('fails a run in which one step failed, goes on to the next, and keeps what the step said in its log', () => {
+    const r = run(
+      `step bad zsh -c 'echo broke; exit 7'`,
+      'step after true',
+      'cat .ci/logs/T-bad.log',
+    );
+    expect(r.lines).toEqual([
+      expect.stringMatching(/^FAIL bad \(\ds\): \.ci\/logs\/T-bad\.log$/),
+      expect.stringMatching(/^ok {3}after /),
+      'broke',
+    ]);
+    expect(r.record.map((s) => s.exit)).toEqual([7, 0]);
+    expect(r.status).toBe(1);
+  });
+
+  it('exits 3 on a run with nothing failed and a measure postponed on a busy host, and 1 where a step failed too', () => {
+    const r = run(`step perf ${BUSY}`, 'step after true');
+    expect(r.lines[0]).toMatch(/^skip perf \(\ds\): the host stayed busy, postponed: /);
+    expect(r.record[0]).toMatchObject({ step: 'perf', exit: 3, postponed: true });
+    expect(r.status).toBe(3);
+    expect(r.stderr).toBe('postponed steps did not run: this is no pass\n');
+    expect(run(`step perf ${BUSY}`, 'step bad false').status).toBe(1);
+  });
+
+  it('fails a named suite that ran nothing, exit 3, and reads it as none under a sweep alone', () => {
+    const named = run('step ios-functional zsh -c "exit 3"');
+    expect(named.lines[0]).toMatch(/^FAIL ios-functional /);
+    expect(named.status).toBe(1);
+    const swept = run('sweeping=1', 'step fold.test zsh -c "exit 3"', 'step ios.test false');
+    expect(swept.lines).toEqual([
+      expect.stringMatching(/^none fold\.test \(\ds\): ran nothing here, /),
+      expect.stringMatching(/^FAIL ios\.test /),
+    ]);
+    expect(swept.record.map((s) => s.exit)).toEqual([3, 1]);
+    expect(run('sweeping=1', 'step fold.test zsh -c "exit 3"').status).toBe(0);
   });
 });

@@ -107,31 +107,6 @@ results=()
 failed=0
 postponed=0
 sweeping=0
-step() { # name, command…
-  local name=$1
-  shift
-  local t0=$(date +%s)
-  local log=.ci/logs/$stamp-$name.log
-  "$@" >$log 2>&1
-  local code=$?
-  local secs=$(($(date +%s) - t0))
-  # a measure the host gate kept off a busy host measured nothing: postponed, not failed
-  local busy=0
-  ((code == 3)) && grep -q 'inconclusive: host busy' $log && busy=1
-  results+=("{\"step\":\"$name\",\"exit\":$code,\"seconds\":$secs$( ((busy)) && echo ',"postponed":true')}")
-  if ((code == 0)); then
-    echo "ok   $name (${secs}s)"
-  elif ((busy)); then
-    echo "skip $name (${secs}s): the host stayed busy, postponed: $log"
-    postponed=1
-  elif ((code == 3 && sweeping)); then
-    echo "none $name (${secs}s): ran nothing here, .ci/logs/$stamp-$name.log"
-  else
-    echo "FAIL $name (${secs}s): .ci/logs/$stamp-$name.log"
-    failed=1
-  fi
-  return $code
-}
 gated=()
 ran() { # report name, test files…: exit 3 for a run that skipped all it holds, which vitest calls a pass
   local report=.ci/logs/$stamp-$1.json
@@ -252,9 +227,5 @@ echo "run: .ci/runs/$stamp.json"
 if ((evidence)); then
   mise exec -- node packages/appdyno/scripts/release-evidence.mjs add .ci/runs/$stamp.json $all_on $head || failed=1
 fi
-if ((failed)); then exit 1; fi
-if ((postponed)); then
-  echo "postponed steps did not run: this is no pass" >&2
-  exit 3
-fi
-exit 0
+verdict
+exit $?
