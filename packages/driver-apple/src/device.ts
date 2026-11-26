@@ -166,15 +166,22 @@ export abstract class IosDevice extends RpcDevice implements Device {
 
   override async key(key: string, opts?: ActOptions, modifiers?: Modifier[]) {
     if (key === 'home' && this.underView) {
-      const app = this.underView;
+      const { app } = this.underView;
       this.underView = undefined;
       const r = await super.key(key, { settle: {}, read: 'none' });
-      await this.target(app);
+      if (app) await this.target(app);
       return opts?.read === 'tree' ? { ...r, tree: await this.tree() } : r;
     }
     if (key === 'appSwitch') {
       // iOS has no such key: the home indicator's slow drag up, held until the switcher shows, on a phone
       const { w, h } = await this.touchScreen();
+      // an iPhone on its side shows no switcher by that drag, nor by any other tried; no iPad is as narrow
+      if (w > h && h < 600)
+        throw new DeviceError(
+          'UNSUPPORTED',
+          `${this.serial} is on its side, where the drag that opens the app switcher opens nothing`,
+          'set_device orientation portrait, then press app_switch',
+        );
       const [x, y] = [Math.round(w / 2), Math.round(h * 0.55)];
       return this.act(
         {
@@ -247,7 +254,7 @@ export abstract class IosDevice extends RpcDevice implements Device {
    * miss the view. Spotlight is an app of its own, read once it is in front.
    */
   async openView(view: SystemView) {
-    this.underView ??= this.targetApp;
+    this.underView ??= { app: this.targetApp };
     await this.target(HOME_SCREEN_APP);
     if (view === 'spotlight') {
       await super.key('home', { settle: {}, read: 'none' });
@@ -291,8 +298,11 @@ export abstract class IosDevice extends RpcDevice implements Device {
     await this.untilFront(SPOTLIGHT_APP);
   }
 
-  /** The app a view went over: home closes the view, and it is what is read again. */
-  protected underView: string | undefined;
+  /**
+   * A view opened here, and the app it went over: home closes the view, and that app is read again. With no app named the
+   * view is still known for one, where Notification Center has the lock screen's date.
+   */
+  protected underView: { app: string | undefined } | undefined;
 
   /**
    * The screen as it stands now, which a touch's place is in: the hello has its size as it stood at the connection, and

@@ -310,8 +310,12 @@ describe("the system's own drags on an iPhone", () => {
       const wide = phone(rotation);
       await wide.device.openView('control_center');
       await wide.device.openView('notification_center');
-      await wide.device.key('appSwitch');
-      // from the corner by the battery of a screen 844 wide, and up from the edge that is now its bottom
+      // an iPhone on its side opened no switcher by any drag tried: refused, with nothing sent
+      await expect(wide.device.key('appSwitch')).rejects.toMatchObject({
+        code: 'UNSUPPORTED',
+        hint: 'set_device orientation portrait, then press app_switch',
+      });
+      // from the corner by the battery of a screen 844 wide
       expect(wide.paths.map(ends)).toEqual([
         [
           [709, 5],
@@ -321,12 +325,24 @@ describe("the system's own drags on an iPhone", () => {
           [253, 0],
           [253, 254],
         ],
-        [
-          [422, 386],
-          [422, 215],
-        ],
       ]);
     }
+  });
+
+  it('reads Notification Center opened with no app named as it is, not as a lock screen to press past', async () => {
+    const { device } = phone(0);
+    // what Notification Center reads as: the lock screen's date, over the home screen app
+    const view = { windows: [], nodes: [{ id: 'lockscreen-date-view' }] } as unknown as Tree;
+    vi.spyOn(
+      Object.getPrototypeOf(IosPhoneDevice.prototype) as IosPhoneDevice,
+      'tree',
+    ).mockResolvedValue(view);
+    const locked = vi.spyOn(device.ctl, 'lockState').mockResolvedValue({ passcodeRequired: false });
+    const keys = vi.spyOn(device, 'key').mockResolvedValue({});
+    await device.openView('notification_center');
+    expect(await device.tree()).toBe(view);
+    expect(locked).not.toHaveBeenCalled();
+    expect(keys).not.toHaveBeenCalled();
   });
 });
 
