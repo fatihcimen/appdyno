@@ -1,15 +1,15 @@
 import {
   appendFileSync,
   closeSync,
+  fstatSync,
   mkdirSync,
   openSync,
   readFileSync,
   readSync,
   statSync,
-  writeFileSync,
 } from 'node:fs';
 import { dirname } from 'node:path';
-import { callClient, deviceStateFile } from '@appdyno/core';
+import { callClient, deviceStateFile, writeWhole } from '@appdyno/core';
 import type { ServerContext } from './context.js';
 import { redactLog } from './policy.js';
 import { shownArgs } from './report-journal.js';
@@ -46,7 +46,8 @@ export function appendActivity(serial: string, line: ActivityLine) {
   const { size } = statSync(file);
   if (size <= MAX_BYTES) return;
   const text = readFileSync(file, 'utf8');
-  writeFileSync(file, text.slice(text.indexOf('\n', text.length / 2) + 1), { mode: 0o600 });
+  // whole by a rename: a reader has the old file or the new, and by its being another file knows which
+  writeWhole(file, text.slice(text.indexOf('\n', text.length / 2) + 1));
 }
 
 // one to a process: a client's actions run one at a time, and a touch on another device is told in no line of this one
@@ -109,31 +110,51 @@ const linesOf = (lines: string[]) =>
     }
   });
 
-/** The lines added since it began, for as long as it is called: a file that shrank starts over. */
+/** Which file is there now and how long it is, with its text from where `from` says for those: nothing where none is. */
+function readFrom(file: string, from: (size: number, ino: number) => number) {
+  let fd;
+  try {
+    fd = openSync(file, 'r');
+    const { size, ino } = fstatSync(fd);
+    const start = from(size, ino);
+    const chunk = Buffer.alloc(size - start);
+    readSync(fd, chunk, 0, chunk.length, start);
+    return { size, ino, text: chunk.toString('utf8') };
+  } catch {
+    return { size: 0, ino: 0, text: '' };
+  } finally {
+    if (fd !== undefined) closeSync(fd);
+  }
+}
+
+/**
+ * The lines added since it began, for as long as it is called, each once. A file that shrank starts over. Another file
+ * under the name is the newer half of the one before, which a rename put there, or a new one: it is read on from after
+ * the last line this had, where it holds that line, and from its start where it does not.
+ */
 export function activityFollower(serial: string) {
   const file = fileOf(serial);
-  const sizeOf = () => {
-    try {
-      return statSync(file).size;
-    } catch {
-      return 0;
-    }
-  };
-  let at = sizeOf();
+  let at = 0;
+  let ino = 0;
   let partial = '';
-  return (): ActivityLine[] => {
-    const size = sizeOf();
-    if (size < at) at = 0;
-    if (size === at) return [];
-    const fd = openSync(file, 'r');
-    const chunk = Buffer.alloc(size - at);
-    readSync(fd, chunk, 0, chunk.length, at);
-    closeSync(fd);
-    at = size;
-    const lines = (partial + chunk.toString('utf8')).split('\n');
+  let last = '';
+  const whole = (): string[] => {
+    const now = readFrom(file, (size, its) => (its !== ino || size < at ? 0 : at));
+    const { text } = now;
+    const other = now.ino !== ino;
+    ({ size: at, ino } = now);
+    // with no file, nothing was had
+    if (ino === 0) last = '';
+    if (other) partial = '';
+    const had = other && last !== '' ? `\n${text}`.lastIndexOf(`\n${last}\n`) : -1;
+    const lines = (partial + (had < 0 ? text : text.slice(had + last.length + 1))).split('\n');
     partial = lines.pop() ?? '';
-    return linesOf(lines);
+    last = lines.at(-1) ?? last;
+    return lines;
   };
+  // all that is there as it begins is behind it
+  whole();
+  return (): ActivityLine[] => linesOf(whole());
 }
 
 /** A device's calls from `since` on, oldest first: what a step's check reads was done, by whoever did it. */

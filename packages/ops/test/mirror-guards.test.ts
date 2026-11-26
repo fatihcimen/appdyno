@@ -1,6 +1,14 @@
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import type { Device, DeviceProvider } from '@appdyno/core';
 import { noiseOf } from '@appdyno/perf';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -123,6 +131,37 @@ describe('the activity of a device', () => {
     expect(lines()).toEqual([]);
     writeFileSync(activityFile(), `${readFileSync(activityFile(), 'utf8')}lf"}\n`);
     expect(lines().map((l) => l.tool)).toEqual(['half']);
+  });
+
+  it('a follower gets each line once when the older half goes, the one that made it go too', () => {
+    rmSync(activityFile(), { force: true });
+    const args = { pad: 'x'.repeat(1_000) };
+    const add = (at: number) => {
+      appendActivity('guarded', { at, tool: 't', ms: 1, ok: true, args });
+    };
+    for (let i = 0; i < 200; i++) add(i);
+    const lines = activityFollower('guarded');
+    const got: number[] = [];
+    let trims = 0;
+    for (let i = 200; i < 700; i++) {
+      const before = statSync(activityFile()).size;
+      add(i);
+      if (statSync(activityFile()).size < before) trims++;
+      // read at each line or now and then: the half that stays holds what it has had, or only part of it
+      if (i < 450 || i % 37 === 0) got.push(...lines().map((l) => l.at));
+    }
+    got.push(...lines().map((l) => l.at));
+    expect(trims).toBeGreaterThan(2);
+    expect(got).toEqual(Array.from({ length: 500 }, (_, i) => i + 200));
+    // one that has read nothing yet has all that was there behind it, whichever half it is in now
+    const quiet = activityFollower('guarded');
+    let next = 700;
+    for (let size = 0; statSync(activityFile()).size > size;) {
+      size = statSync(activityFile()).size;
+      add(next++);
+    }
+    expect(quiet().map((l) => l.at)).toEqual(Array.from({ length: next - 700 }, (_, i) => i + 700));
+    expect(readdirSync(dirname(activityFile()))).toEqual(['guarded.jsonl']);
   });
 
   it('stays small through a long session', () => {
