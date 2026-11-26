@@ -1092,7 +1092,7 @@ While it is open, reads, touches, `take_screenshot` and `record_session` are of 
 
 On a simulator, with an app given or selected, `locale` holds that app in a language for every launch this tool makes, by `-AppleLanguages` and `-AppleLocale`, kept on this Mac: nothing changes on the simulator. With an app selected, what does not change is the system's own text, such as permission prompts and Settings, and a launch this tool does not make: an icon tap, a link or a push that starts the app, the app starting itself again.
 
-`app ""` sets the whole simulator, and the answer names which it took. An app that runs is started again in it, and again at `restore`. XCTest's launch measure is given the same arguments, which has not been checked.
+`app ""` sets the whole simulator, and the answer names which it took. The whole simulator reads with its language list where that is more than the locale's one language, as `en_US (languages en-US, tr-TR)`, or `(languages none)` where it has no list: `restore` writes the locale and the list back as they were, and removes the one that was not there. An app that runs is started again in it, and again at `restore`. XCTest's launch measure is given the same arguments, which has not been checked.
 
 `launch_app` `language` is that launch's alone, on a simulator and an iPhone: the next launch is in the language held, else the system's. One app's language is held at a time: another is refused until `restore`.
 

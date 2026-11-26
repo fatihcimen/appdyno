@@ -1092,7 +1092,7 @@ Android'de `locale`, API 33'ten itibaren, uygulama verildiğinde ya da biri seç
 
 Bir simulator'da, bir uygulama verildiğinde ya da seçiliyken `locale`, bu aracın yaptığı her başlatmada o uygulamayı bir dilde tutar; bunu bu Mac'te tutulan `-AppleLanguages` ve `-AppleLocale` ile yapar: simulator'da hiçbir şey değişmez. Bir uygulama seçiliyken değişmeyenler, izin soruları ve Ayarlar gibi sistemin kendi metni ve bu aracın yapmadığı bir başlatmadır: bir simge dokunuşu, uygulamayı başlatan bir bağlantı ya da push, uygulamanın kendini yeniden başlatması.
 
-`app ""` bütün simulator'ı ayarlar ve yanıt hangisini aldığını adlandırır. Çalışan bir uygulama o dilde yeniden başlatılır, `restore`'da da yeniden. XCTest'in açılış ölçümüne de aynı argümanlar verilir, bu denetlenmedi.
+`app ""` bütün simulator'ı ayarlar ve yanıt hangisini aldığını adlandırır. Bütün simulator, dil listesi locale'in tek dilinden fazlaysa onunla birlikte okunur, `en_US (languages en-US, tr-TR)` gibi, listesi yoksa `(languages none)` ile: `restore` locale'i ve listeyi oldukları gibi geri yazar, orada olmayanı da kaldırır. Çalışan bir uygulama o dilde yeniden başlatılır, `restore`'da da yeniden. XCTest'in açılış ölçümüne de aynı argümanlar verilir, bu denetlenmedi.
 
 `launch_app` `language` yalnızca o başlatmanındır, bir simulator'da ve bir iPhone'da: sonraki başlatma tutulan dilde, yoksa sistemin dilinde olur. Bir seferde bir uygulamanın dili tutulur: bir başkası `restore`'a kadar reddedilir.
 
