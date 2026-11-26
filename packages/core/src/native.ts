@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from 'node:crypto';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { chmod, mkdir, readFile, rename } from 'node:fs/promises';
-import { dirname, join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Check } from './device.js';
 import { userDir } from './host.js';
@@ -22,15 +22,33 @@ export const NATIVE_PARTS = {
 type NativePart = keyof typeof NATIVE_PARTS;
 
 const here = dirname(fileURLToPath(import.meta.url));
-const root = join(here, '../../..');
 
 /**
- * A part in the repository, when this runs from a checkout. An installed package sits at the same depth, so a folder
- * that merely is at that place must not count: a project has an `ios` of its own.
+ * The repository the code in `folder` is a package of, if it is: `packages/<one>/<src or dist>` of a root that has the
+ * runner's project and this repository's own name. An installed package sits at the same depth, under `node_modules`,
+ * in a project that may have an `ios` of its own, by that name too: what is there is the project's, and none of it is
+ * compiled, run or put on a device.
  */
+export function checkoutOf(folder: string): string | undefined {
+  const top = join(folder, '../../..');
+  if (basename(join(folder, '../..')) !== 'packages') return undefined;
+  if (!existsSync(join(top, NATIVE_PARTS.ios.repo, 'Appdyno.xcodeproj'))) return undefined;
+  try {
+    const { name } = JSON.parse(readFileSync(join(top, 'package.json'), 'utf8')) as {
+      name?: unknown;
+    };
+    return name === 'appdyno-workspace' ? top : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+let root: { at: string | undefined } | undefined;
+
+/** A part in the repository, when this runs from a checkout. */
 export function inCheckout(part: NativePart, file = ''): string | undefined {
-  const isCheckout = existsSync(join(root, NATIVE_PARTS.ios.repo, 'Appdyno.xcodeproj'));
-  return isCheckout ? join(root, NATIVE_PARTS[part].repo, file) : undefined;
+  root ??= { at: checkoutOf(here) };
+  return root.at === undefined ? undefined : join(root.at, NATIVE_PARTS[part].repo, file);
 }
 
 /** A part in the published package, or in a checkout where a driver's build left its own. */
