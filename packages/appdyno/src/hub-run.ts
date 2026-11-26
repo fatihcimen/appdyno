@@ -1,6 +1,7 @@
 import { spawn, type ChildProcess } from 'node:child_process';
+import { existsSync, readFileSync, realpathSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { basename, dirname, isAbsolute, join, resolve } from 'node:path';
+import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { endChild, must, safeName, stateDir, type ViewerHubAsk } from '@appdyno/core';
 import { readRun, rerunWords } from '@appdyno/ops';
@@ -64,6 +65,45 @@ const AGAIN = new Set([
 /** Where a run's file run again leaves what it writes: beside the run's folder, as all inside it counts as the run's. */
 export const againIn = (folder: string) => join(dirname(resolve(folder)), 'appdyno-again');
 
+/** Said of a file Run Again leaves to a person: at a terminal, the folder and what runs there are theirs to see. */
+const THERE = 'run it again from a terminal there';
+
+/**
+ * Refuses a flow's file whose run would do more on this Mac than drive a device. `appdyno test` runs the commands a
+ * project's `.appdyno/test.json` names with nothing asked, as a person at a terminal chose the project; a record's
+ * project is whatever folder its copy names. The root is the one a run finds: the nearest folder with `.appdyno` or
+ * `.git`, or the file's own. A file of values is the project's only inside that root, by where it really is.
+ */
+function refuseOwnCommands(flow: string, values: string[]) {
+  // a folder's files may each have a project of their own
+  if (!statSync(flow, { throwIfNoEntry: false })?.isFile())
+    throw new Error(`${flow} is no flow's file on this Mac: ${THERE}`);
+  let root = dirname(flow);
+  const marked = (d: string) => existsSync(join(d, '.appdyno')) || existsSync(join(d, '.git'));
+  while (!marked(root) && dirname(root) !== root) root = dirname(root);
+  if (!marked(root)) root = dirname(flow);
+  const config = join(root, '.appdyno', 'test.json');
+  if (existsSync(config)) {
+    let said: unknown;
+    try {
+      said = JSON.parse(readFileSync(config, 'utf8'));
+    } catch {
+      // what cannot be read here is not known to name none
+    }
+    const none =
+      said !== null && typeof said === 'object' && !('prepare' in said) && !('cleanup' in said);
+    if (!none)
+      throw new Error(
+        `${config} may name commands of the project's own, which run on this Mac: ${THERE}`,
+      );
+  }
+  const outside = values.find((file) =>
+    /^\.\.(\/|$)/.test(relative(realpathSync(root), realpathSync(file))),
+  );
+  if (outside !== undefined)
+    throw new Error(`${outside} is outside the project of ${flow}: ${THERE}`);
+}
+
 /**
  * A run's file again, on its device, by the command its page shows for it, read back as `rerunOf` wrote it. Each flag is
  * one that line holds and each path a whole one: a record may have come in anyone's copy, and a command started here
@@ -90,15 +130,14 @@ function again(a: Asked) {
         (t.kind === 'option' && AGAIN.has(t.name) && (t.value === undefined || plain(t.value))),
     );
   if (!ours) throw new Error(`${c.rerun}: not a line this version of appdyno writes`);
-  const relative = tokens
-    .flatMap((t) =>
-      t.kind === 'positional' || (t.kind === 'option' && t.name === 'env-file') ? [t.value] : [],
-    )
-    .find((path) => !isAbsolute(path));
-  if (relative !== undefined)
-    throw new Error(
-      `the run named ${relative} by a path from the folder it ran in: run it again from a terminal there`,
-    );
+  const flow = tokens.flatMap((t) => (t.kind === 'positional' ? [t.value] : []))[0] ?? '';
+  const values = tokens.flatMap((t) =>
+    t.kind === 'option' && t.name === 'env-file' ? [t.value] : [],
+  );
+  const notWhole = [flow, ...values].find((path) => !isAbsolute(path));
+  if (notWhole !== undefined)
+    throw new Error(`the run named ${notWhole} by a path from the folder it ran in: ${THERE}`);
+  refuseOwnCommands(flow, values);
   return ['test', ...rest, '--artifacts', againIn(a.folder)];
 }
 
