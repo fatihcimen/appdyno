@@ -506,6 +506,17 @@ describe('a phone mirror', () => {
     expect(module.start).toHaveBeenCalledWith(UDID, OPTIONS, expect.any(Function));
   });
 
+  it('begins no stream for a session that stopped while it opened', async () => {
+    const { mirror, module } = fake();
+    const stopped = new AbortController();
+    const opening = mirror.open(OPTIONS, stopped.signal);
+    stopped.abort();
+    await expect(opening).rejects.toThrow(/abort/i);
+    expect(module.start).not.toHaveBeenCalled();
+    await mirror.open(OPTIONS, new AbortController().signal);
+    expect(module.start).toHaveBeenCalledTimes(1);
+  });
+
   it('input, a key and a stop go to the stream, and a second stop to nothing', async () => {
     const { mirror, handle } = fake();
     await mirror.open(OPTIONS);

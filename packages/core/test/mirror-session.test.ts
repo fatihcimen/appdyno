@@ -568,6 +568,53 @@ describe('a mirror, whatever the device', () => {
     expect(viewer().of('attach')).toHaveLength(0);
   });
 
+  it('an open that outlives a stop or a pause has what it opened closed', async () => {
+    const { session, mirror } = setup();
+    const releases: (() => void)[] = [];
+    const open = mirror.open.bind(mirror);
+    mirror.open = async (o, s, t) => {
+      await new Promise<void>((r) => releases.push(r));
+      return open(o, s, t);
+    };
+    await session.start();
+    await flush();
+    await session.pause();
+    expect(mirror.closes).toBe(1);
+    must(releases[0], 'an open')();
+    await flush();
+    expect(mirror.closes).toBe(2);
+    session.resume();
+    await flush();
+    await session.stop('asked to');
+    expect(mirror.closes).toBe(3);
+    must(releases[1], 'an open')();
+    await flush();
+    expect(mirror.closes).toBe(4);
+  });
+
+  it("an open that a later open overtook closes nothing: the device is the later one's", async () => {
+    const { session, mirror, viewer } = setup();
+    const releases: (() => void)[] = [];
+    const open = mirror.open.bind(mirror);
+    mirror.open = async (o, s, t) => {
+      await new Promise<void>((r) => releases.push(r));
+      return open(o, s, t);
+    };
+    await session.start();
+    await flush();
+    await session.pause();
+    session.resume();
+    await flush();
+    expect(releases).toHaveLength(2);
+    must(releases[0], 'an open')();
+    await flush();
+    expect(mirror.closes).toBe(1);
+    expect(viewer().of('attach')).toHaveLength(0);
+    must(releases[1], 'an open')();
+    await flush();
+    expect(viewer().of('attach')).toHaveLength(1);
+  });
+
   it('a device left waiting stops polling when stopped', async () => {
     const { session, mirror, clock } = setup();
     mirror.checkAnswer = { ok: false, need: 'not-connected' };
