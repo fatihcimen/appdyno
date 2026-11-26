@@ -1,6 +1,7 @@
 import { mkdirSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
+import type { RecordingResult } from '@appdyno/core';
 import type { WindowParts } from './controls.js';
 
 const RECORD_MAX_S = 3_600;
@@ -12,15 +13,20 @@ export type MovieEnd = { kept: boolean; what: string; why?: string };
 export function windowMovie({ device, session, note, stem }: WindowParts) {
   let stopRecording: (() => Promise<MovieEnd>) | undefined;
 
-  /** A movie into `file`, by what this source has, and how to end it: once, however many ask. */
-  const movieTo = async (file: string) => {
+  /**
+   * A movie into `file`, by what this source has, and how to end it: once, however many ask. `ended` hears of one the
+   * viewer ended itself, with its stream or its window.
+   */
+  const movieTo = async (file: string, ended?: (end: MovieEnd) => void) => {
     const { recorder } = device;
     let finish: () => Promise<MovieEnd>;
+    let ending: Promise<MovieEnd> | undefined;
+    const stop = () => {
+      if (stopRecording === stop) stopRecording = undefined;
+      return (ending ??= finish());
+    };
     if (session().streamsItsOwn) {
-      // its frames as the stream has them: nothing is encoded twice
-      session().recording.start(file);
-      finish = async () => {
-        const r = await session().recording.stop();
+      const endOf = (r: RecordingResult): MovieEnd => {
         const took = r.seconds ? ` in ${r.seconds.toFixed(1)} s` : '';
         return {
           kept: r.frames > 0,
@@ -28,6 +34,17 @@ export function windowMovie({ device, session, note, stem }: WindowParts) {
           ...(r.why && { why: r.why }),
         };
       };
+      // its frames as the stream has them: nothing is encoded twice
+      session().recording.start(file, (r) => {
+        // no stop is asked of a movie that ended: its own stop answers with it, and the next press starts a new one
+        const end = endOf(r);
+        ending ??= Promise.resolve(end);
+        if (stopRecording !== stop) return;
+        stopRecording = undefined;
+        session().tell({ op: 'recording', on: false });
+        ended?.(end);
+      });
+      finish = async () => endOf(await session().recording.stop());
     } else {
       const handle = await recorder.start(file, { maxSeconds: RECORD_MAX_S });
       finish = async () => {
@@ -36,27 +53,25 @@ export function windowMovie({ device, session, note, stem }: WindowParts) {
         return { kept: files.length > 0, what, ...(why && { why }) };
       };
     }
-    let ending: Promise<MovieEnd> | undefined;
-    const stop = () => {
-      stopRecording = undefined;
-      return (ending ??= finish());
-    };
     stopRecording = stop;
     return stop;
   };
+
+  /** What a movie into Movies came to: one that ended early and holds something says both. */
+  const say = ({ kept, what, why }: MovieEnd) =>
+    note(kept && why ? `Saved to Movies: ${what} (${why})` : (why ?? `Saved to Movies: ${what}`));
 
   /** The Record button: a movie into Movies, or the end of the one running. */
   const record = async () => {
     if (stopRecording) {
       session().tell({ op: 'recording', on: false });
-      const { what, why } = await stopRecording();
-      note(why ?? `Saved to Movies: ${what}`);
+      say(await stopRecording());
       return;
     }
     const movies = join(homedir(), 'Movies');
     mkdirSync(movies, { recursive: true });
     const type = session().streamsItsOwn ? 'mp4' : device.recorder.extension;
-    await movieTo(join(movies, `${stem()}.${type}`));
+    await movieTo(join(movies, `${stem()}.${type}`), say);
     session().tell({ op: 'recording', on: true });
   };
 

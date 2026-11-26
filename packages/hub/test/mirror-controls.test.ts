@@ -254,6 +254,45 @@ describe("a window's captures", () => {
     }, WAIT);
   });
 
+  it('a movie the viewer ended itself is said as a stop says it, and the next press starts a new one', async () => {
+    const { controls, told, recording } = fixture('android', {}, true);
+    controls.onWindow({ op: 'control', name: 'record' });
+    await vi.waitFor(() => expect(told).toContainEqual({ op: 'recording', on: true }), WAIT);
+    const ended = must(
+      recording.start.mock.calls[0]?.[1] as ((r: object) => void) | undefined,
+      'what hears of its end',
+    );
+    ended({ frames: 90, seconds: 3, why: 'the stream ended, so the movie ends here' });
+    await vi.waitFor(() => {
+      expect(told).toContainEqual({ op: 'recording', on: false });
+      expect(told).toContainEqual({
+        op: 'note',
+        text: 'Saved to Movies: 90 frames in 3.0 s (the stream ended, so the movie ends here)',
+      });
+    }, WAIT);
+    told.length = 0;
+    controls.onWindow({ op: 'control', name: 'record' });
+    await vi.waitFor(() => expect(told).toContainEqual({ op: 'recording', on: true }), WAIT);
+    expect(recording.start).toHaveBeenCalledTimes(2);
+    expect(recording.stop).not.toHaveBeenCalled();
+    expect(told.filter((m) => m.op === 'note')).toEqual([]);
+  });
+
+  it('a movie to a file given, ended by the viewer, answers its own stop with itself whatever was recorded since', async () => {
+    const { controls, told, recording } = fixture('android', {}, true);
+    const stop = await controls.movieTo('/tmp/given.mp4');
+    const ended = must(
+      recording.start.mock.calls[0]?.[1] as ((r: object) => void) | undefined,
+      'what hears of its end',
+    );
+    ended({ frames: 90, seconds: 3 });
+    controls.onWindow({ op: 'control', name: 'record' });
+    await vi.waitFor(() => expect(told).toContainEqual({ op: 'recording', on: true }), WAIT);
+    await expect(stop()).resolves.toEqual({ kept: true, what: '90 frames in 3.0 s' });
+    expect(recording.stop).not.toHaveBeenCalled();
+    expect(told.filter((m) => m.op === 'note')).toEqual([]);
+  });
+
   it("records by the device's own recorder where the picture is no stream", async () => {
     const start = vi.fn(() => Promise.resolve({ pid: 1 }));
     const stop = vi.fn(() => Promise.resolve({ files: ['a.mp4'] }));

@@ -9,18 +9,21 @@ export class MirrorRecording {
   private answer: ((r: RecordingResult) => void) | undefined;
   /** What the viewer said of a movie it ended itself: its window closed, or its stream went. */
   private ended: RecordingResult | undefined;
+  private unasked: ((r: RecordingResult) => void) | undefined;
 
   constructor(private readonly viewer: () => ViewerLink | undefined) {}
 
-  start(file: string) {
+  /** `unasked` hears of a movie the viewer ended itself, which no stop is then needed for. */
+  start(file: string, unasked?: (r: RecordingResult) => void) {
     this.ended = undefined;
+    this.unasked = unasked;
     this.viewer()?.send({ op: 'record', file });
   }
 
   stop(timeoutMs = 60_000): Promise<RecordingResult> {
     return new Promise((resolve) => {
       const { ended } = this;
-      this.ended = undefined;
+      this.ended = this.unasked = undefined;
       if (ended) {
         resolve(ended);
         return;
@@ -44,8 +47,11 @@ export class MirrorRecording {
 
   onMessage(m: ViewerSaid<'recorded'>) {
     if (this.answer) this.answer(m);
-    else this.ended = m;
-    this.answer = undefined;
+    else {
+      this.ended = m;
+      this.unasked?.(m);
+    }
+    this.answer = this.unasked = undefined;
   }
 
   /** The viewer asked has gone, and nothing else answers its stop. */

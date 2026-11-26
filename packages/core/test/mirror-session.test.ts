@@ -769,16 +769,19 @@ describe('what the session reports', () => {
   it('keeps what a window said of a movie it ended itself, for the stop that comes after', async () => {
     const { session, viewer, live } = setup();
     await live();
-    session.recording.start('/m.mp4');
+    const heard: unknown[] = [];
+    session.recording.start('/m.mp4', (r) => heard.push(r));
     viewer().say('recorded', { frames: 90, seconds: 3 });
+    expect(heard).toMatchObject([{ frames: 90, seconds: 3 }]);
     await expect(session.recording.stop(50)).resolves.toMatchObject({ frames: 90, seconds: 3 });
     expect(viewer().of('recordStop')).toHaveLength(0);
     // said once: the next movie's stop is the viewer's to answer
-    session.recording.start('/n.mp4');
+    session.recording.start('/n.mp4', (r) => heard.push(r));
     const next = session.recording.stop(50);
     expect(viewer().of('recordStop')).toHaveLength(1);
     viewer().say('recorded', { frames: 7 });
     await expect(next).resolves.toMatchObject({ frames: 7 });
+    expect(heard).toHaveLength(1);
   });
 
   it('a window closed while it made a movie says what the movie came to, and the stop after has it', async () => {
