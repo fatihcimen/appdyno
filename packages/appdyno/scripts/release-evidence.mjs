@@ -41,8 +41,12 @@ export const MAY_RUN_NOTHING = {
   simulator: ['flutter', 'fold'],
   android: ['flutter', 'fold', 'mirror.window.android'],
 };
-/** What may change after the run and before the tag: nothing that ships, or that a suite runs. */
-export const AFTER_RUN = /^(docs|site)\/|^(CHANGELOG|README)(\.tr)?\.md$/;
+/**
+ * What may change after the run and before the tag: nothing that ships, or that a suite runs. Of the docs, the suites
+ * read the examples' flows and one picture, which are held as code is: release-evidence.test.ts looks for others.
+ */
+export const AFTER_RUN =
+  /^docs\/(?!examples\/|images\/social\.png$)|^site\/|^(CHANGELOG|README)(\.tr)?\.md$/;
 
 /**
  * A step of `scripts/ci.sh`'s run record, a vitest JSON report as far as this reads it, the soak's soak.json, what a

@@ -4,6 +4,7 @@ import {
   cpSync,
   mkdirSync,
   mkdtempSync,
+  readdirSync,
   readFileSync,
   realpathSync,
   writeFileSync,
@@ -181,6 +182,8 @@ describe('what a tag is held to', () => {
     const e = evidence(passing('simulator'), passing('android'));
     for (const f of [
       'docs/guides/flows.md',
+      'docs/reference/evidence/1.4.0.json',
+      'docs/images/hub.png',
       'site/src/a.ts',
       'CHANGELOG.tr.md',
       'README.md',
@@ -193,8 +196,23 @@ describe('what a tag is held to', () => {
       'scripts/ci.sh',
       'packages/appdyno/README.md',
       '.github/workflows/release.yml',
+      // what a suite reads from the docs is run as the code is
+      'docs/examples/vitest/flows/form.flow',
+      'docs/images/social.png',
     ])
       expect(AFTER_RUN.test(f), f).toBe(false);
+    // each path under docs/ or site/ a device suite names in its text
+    const suites = join(root, 'device-tests');
+    const read = readdirSync(suites)
+      .filter((f) => f.endsWith('.ts'))
+      .flatMap((f) => [
+        ...readFileSync(join(suites, f), 'utf8').matchAll(
+          /['"`](?:\.\.\/)*((?:docs|site)\/[^'"`]+)['"`]/g,
+        ),
+      ])
+      .map((m) => String(m[1]));
+    expect(read.length).toBeGreaterThanOrEqual(2);
+    expect(read.filter((f) => AFTER_RUN.test(f))).toEqual([]);
     expect(held(e, { changed: ['docs/guides/flows.md', 'packages/appdyno/package.json'] })).toEqual(
       [
         `since ${COMMIT.slice(0, 12)}, 1 files changed that ship or are tested: packages/appdyno/package.json`,
