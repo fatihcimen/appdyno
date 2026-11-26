@@ -3,10 +3,12 @@ import {
   type AuditIssue,
   type AuditResult,
   type AuditType,
+  type Hello,
+  type ResultOf,
   type TextClip,
   type Tree,
 } from '@appdyno/protocol';
-import { elementsOf, familyOf, must, type Image, type UiElement } from '@appdyno/core';
+import { decodePng, elementsOf, familyOf, must, type Image, type UiElement } from '@appdyno/core';
 
 /**
  * Android's accessibility checks, computed on the host from the agent's tree, a screenshot and the
@@ -287,4 +289,42 @@ export function auditAndroid(
     truncated: asked.length > max,
     elapsedMs: o.startedAt === undefined ? 0 : Date.now() - o.startedAt,
   };
+}
+
+/** What an audit reads of the device, in this order: its hello, the agent's `a11y.read` and a PNG screenshot. */
+export type AuditReads = {
+  open(): Promise<Hello>;
+  read(): Promise<ResultOf<'a11y.read'>>;
+  screenshot(): Promise<{ data: Buffer }>;
+};
+
+/**
+ * The screen's accessibility issues (docs/reference/protocol.md "Accessibility audit"): the host's checks of a
+ * tree read, a PNG screenshot and the characters each text does not show.
+ */
+export async function auditScreen(
+  device: AuditReads,
+  opts: { types?: AuditType[]; maxIssues?: number },
+): Promise<AuditResult> {
+  refuseUnchecked(opts.types);
+  const startedAt = Date.now();
+  const hello = await device.open();
+  const { tree, clips, traversal } = await device.read();
+  const shot = await device.screenshot();
+  const img = decodePng(shot.data);
+  // contrast is read from the picture: none to read is no contrast found
+  if (!img && (!opts.types || opts.types.some((t) => t === 'contrast' || t === 'imageContrast')))
+    throw new DeviceError(
+      'INTERNAL',
+      'the screenshot could not be decoded, so contrast could not be checked',
+      'audit again, or name the types without contrast and imageContrast',
+    );
+  const r = auditAndroid(tree, img, {
+    scale: hello.screen.density / 160,
+    clips,
+    ...(opts.types && { types: opts.types }),
+    ...(opts.maxIssues && { maxIssues: opts.maxIssues }),
+    startedAt,
+  });
+  return { ...r, read: { tree, traversal } };
 }
