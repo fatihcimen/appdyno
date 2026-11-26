@@ -81,7 +81,8 @@ describe('energy on Android', () => {
     const { value } = await energy(d, 'dev.app', 10);
     expect(sent).not.toContain('dumpsys battery unplug');
     expect(value.note).toMatch(/A model, not a reading/);
-    expect(sent.at(-1)).toMatch(/battery reset/);
+    // nothing was changed, so nothing is put back: a reset would let go of a level someone holds
+    expect(sent.filter((c) => c.includes('battery reset'))).toEqual([]);
   });
 
   it('leaves a battery held unplugged, as Doze holds it, as it is held', async () => {
@@ -92,12 +93,21 @@ describe('energy on Android', () => {
     expect(sent.filter((c) => /battery (unplug|reset)|no-auto-reset/.test(c))).toEqual([]);
   });
 
-  it('unplugs for the reading a battery held at a level on its charger, which is no unplug', async () => {
-    const level = "  (UPDATES STOPPED -- use 'reset' to restart)\n  AC powered: true\n  level: 50";
+  const level = "  (UPDATES STOPPED -- use 'reset' to restart)\n  AC powered: true\n  level: 50";
+
+  it('unplugs for the reading a battery held at a level on its charger, and holds it at that level again', async () => {
     const { d, sent } = device([usage(row(1, 0.5)), usage(row(1.5, 0.9))], undefined, level);
     await energy(d, 'dev.app', 10);
     expect(sent).toContain('dumpsys battery unplug');
-    expect(sent.at(-1)).toMatch(/battery reset/);
+    expect(sent.at(-1)).toBe(
+      'dumpsys battery reset; dumpsys batterystats disable no-auto-reset; dumpsys battery set level 50',
+    );
+  });
+
+  it('leaves a level held on a charger alone on a build that does not take the guard', async () => {
+    const { d, sent } = device([usage(row(1, 0.5)), usage(row(1.5, 0.9))], 'unknown option', level);
+    await energy(d, 'dev.app', 10);
+    expect(sent.filter((c) => /battery (unplug|reset|set)/.test(c))).toEqual([]);
   });
 
   it('puts the battery back when a read fails', async () => {

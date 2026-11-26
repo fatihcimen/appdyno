@@ -117,11 +117,18 @@ export async function energy(
   // a battery held unplugged already, as Doze holds it, stays as it is held: its own record puts it back. A level held
   // on a charger is no unplug, and is told it runs on battery for the reading as ever
   const battery = await sh(d, 'dumpsys battery');
-  const held = battery.includes('UPDATES STOPPED') && !battery.includes('powered: true');
+  const stopped = battery.includes('UPDATES STOPPED');
+  const held = stopped && !battery.includes('powered: true');
+  // the level it is held at on its charger, as `battery` holds a phone's: the reset that plugs it in again lets it go
+  const level = stopped && !held ? /^\s*level: (\d+)/m.exec(battery)?.[1] : undefined;
+  let unplugged = false;
   try {
     // a build that does not take the guard is never told it is unplugged: that could reset its history
     const guarded = held || (await sh(d, BATTERY_GUARD)).includes('Enabled: no-auto-reset');
-    if (guarded && !held) await sh(d, 'dumpsys battery unplug');
+    if (guarded && !held) {
+      unplugged = true;
+      await sh(d, 'dumpsys battery unplug');
+    }
     // Android 15 and later collect their samples first for this one, and it prints no more than the estimate
     const read = () => sh(d, 'dumpsys batterystats --usage', 60_000);
     const before = parseBatteryUsage(await read(), uid);
@@ -153,7 +160,9 @@ export async function energy(
       at: at(),
     };
   } finally {
-    if (!held) await sh(d, BATTERY_BACK);
+    // only what this reading changed goes back, and a level that was held is held again
+    if (unplugged)
+      await sh(d, `${BATTERY_BACK}${level ? `; dumpsys battery set level ${level}` : ''}`);
   }
 }
 
