@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync, statSync } from 'node:fs';
+import { lstatSync, mkdtempSync, realpathSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { run, type AppData, type DataEntry } from '@appdyno/core';
@@ -20,13 +20,9 @@ export const databasesOf = (entries: DataEntry[]) =>
 const withLog = (db: string, entries: DataEntry[]) =>
   [db, `${db}-wal`, `${db}-shm`].filter((p) => p === db || entries.some((e) => e.path === p));
 
-const sizeOn = (file: string) => {
-  try {
-    return statSync(file).size;
-  } catch {
-    return -1;
-  }
-};
+/** What was copied, by itself: a link is not followed to what it names. */
+const onDisk = (file: string) => lstatSync(file, { throwIfNoEntry: false });
+const sizeOn = (file: string) => onDisk(file)?.size ?? -1;
 
 /**
  * A copy of a database on this Mac with its log, in a folder of this user's alone, gone after `use`: copied again where
@@ -39,7 +35,7 @@ export async function withCopy<T>(
   use: (file: string, moving: boolean) => Promise<T>,
 ) {
   const dir = db.includes('/') ? db.slice(0, db.lastIndexOf('/')) : '';
-  const folder = mkdtempSync(join(tmpdir(), 'appdyno-sql-'));
+  const folder = realpathSync(mkdtempSync(join(tmpdir(), 'appdyno-sql-')));
   try {
     let moving = true;
     for (let i = 0; i < COPIES && moving; i++) {
@@ -54,6 +50,15 @@ export async function withCopy<T>(
         },
       );
       if (!copied) continue;
+      // the app wrote what was copied: a link among it, or in the path to it, would have `sqlite3` read a file of this Mac
+      for (const p of paths) {
+        const file = join(folder, p);
+        if (onDisk(file) && (!onDisk(file)?.isFile() || realpathSync(file) !== file))
+          throw new ToolError(
+            `${p} is no file of the app's data but a link or a folder: only a file is read`,
+            'INVALID_ARGUMENT',
+          );
+      }
       const after = await data.files(app, dir);
       moving = paths.some((p) => sizeOn(join(folder, p)) !== after.find((e) => e.path === p)?.size);
     }
