@@ -94,7 +94,7 @@ export type FrameTimeline = {
   appDeadlineMissed: number;
   /** Frames of FROZEN_FRAME_MS or longer. */
   frozen: number;
-  /** Frames late for the app's own timing: "App Resynced Jitter". */
+  /** Frames late for the app's own timing alone: "App Resynced Jitter" without "App Deadline Missed". */
   appResynced?: number;
   /** The app's own share: frames whose type says the app was at fault (deadline missed, resynced). */
   appJankPercent: number;
