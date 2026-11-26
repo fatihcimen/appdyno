@@ -236,8 +236,18 @@ describe('appdyno update', () => {
     expect(upgraded?.args).not.toContain(SPEC);
     expect(given).toBe('verified');
     expect(readdirSync(r.tmp)).toEqual([]);
+    // pnpm may list one it took from a file by the file: what its folder holds says the version
+    const copy = (version: string) =>
+      copyAt('pnpm/global/5/.pnpm/tool/node_modules/tool', { ...MANIFEST, version });
+    const listed = (path: string) =>
+      JSON.stringify([{ dependencies: { tool: { version: 'file:tool.tgz', path } } }]);
+    const moved = await updating(copy('1.0.0'), { list: listed(copy(LATEST)) });
+    expect(await moved.going).toBe(0);
+    expect(moved.npm.words()).toContain('upgrade');
+    const stayed = await updating(copy('1.0.0'), { list: listed(copy('1.0.0')) });
+    await expect(stayed.going).rejects.toThrow(/pnpm said it upgraded, and tool is 1\.0\.0/);
     // npm with no file of the version in its cache: nothing is installed
-    const none = await updating(pnpmRoot, { pack: failure('ENOTCACHED') });
+    const none = await updating(copy('1.0.0'), { pack: failure('ENOTCACHED') });
     await expect(none.going).rejects.toThrow(/upgrading with pnpm/);
     expect(none.npm.words()).not.toContain('upgrade');
     expect(readdirSync(none.tmp)).toEqual([]);

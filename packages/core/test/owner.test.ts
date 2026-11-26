@@ -54,14 +54,19 @@ describe('a process that runs, after the Mac moved to another time zone', () => 
     const pid = must(other.pid, 'pid');
     const older = { pid, started: startOf(pid) };
     const startedUtc = startOf(pid, 'UTC');
-    vi.stubEnv('TZ', 'Asia/Tokyo');
+    // a zone that is not this Mac's, wherever it is
+    const [there, next] =
+      older.started === startOf(pid, 'UTC')
+        ? ['Asia/Tokyo', 'America/Lima']
+        : ['UTC', 'Asia/Tokyo'];
+    vi.stubEnv('TZ', there);
     try {
       expect(startOf(pid)).not.toBe(older.started);
       expect(isAlive(here)).toBe(true);
       expect(isAlive({ ...older, startedUtc })).toBe(true);
       // a pid used again began at another moment, in any zone
       expect(isAlive({ ...older, startedUtc: 'Thu Nov 26 10:57:36 2026' })).toBe(false);
-      vi.stubEnv('TZ', 'America/Lima');
+      vi.stubEnv('TZ', next);
       expect(isAlive(here)).toBe(true);
     } finally {
       vi.unstubAllEnvs();
