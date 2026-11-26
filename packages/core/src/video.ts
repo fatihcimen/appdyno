@@ -193,6 +193,22 @@ export async function videoStamps(file: string): Promise<number[] | undefined> {
   }
 }
 
+/** Each video frame's size in the file, in the order the file keeps them. */
+export async function videoFrameBytes(file: string): Promise<number[]> {
+  const f = await open(file, 'r');
+  try {
+    const { moov, root } = await moovOf(f);
+    const stsz = need(moov, videoTrack(moov, root), 'mdia', 'minf', 'stbl', 'stsz');
+    const fixed = moov.readUInt32BE(stsz.body + 4);
+    return Array.from(
+      { length: moov.readUInt32BE(stsz.body + 8) },
+      (_, i) => fixed || moov.readUInt32BE(stsz.body + 12 + i * 4),
+    );
+  } finally {
+    await f.close();
+  }
+}
+
 export const box = (type: string, ...parts: Buffer[]) => {
   const body = Buffer.concat(parts);
   const head = Buffer.alloc(8);

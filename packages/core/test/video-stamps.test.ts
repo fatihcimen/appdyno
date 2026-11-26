@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { assert, describe, expect, it } from 'vitest';
 import { must } from '../src/must.js';
-import { box, parseStamps, u32s, videoStamps } from '../src/video.js';
+import { box, parseStamps, u32s, videoFrameBytes, videoStamps } from '../src/video.js';
 
 const dir = mkdtempSync(join(tmpdir(), 'appdyno-stamps-'));
 
@@ -103,5 +103,22 @@ describe('a recording that keeps its own clock', () => {
   it('never refuses a video for what it cannot read of this', async () => {
     expect(await videoStamps(write('nothing.mp4', Buffer.from('not a video')))).toBeUndefined();
     expect(await videoStamps(join(dir, 'gone.mp4'))).toBeUndefined();
+  });
+});
+
+describe("a recording's frames", () => {
+  it('reads the size of each, as a table or as one size for all', async () => {
+    const file = (stsz: Buffer) =>
+      write(
+        'sizes.mp4',
+        Buffer.concat([
+          box('ftyp', Buffer.from('isom')),
+          box('moov', box('mvhd', u32(0)), trak('vide', box('stbl', stsz))),
+        ]),
+      );
+    expect(await videoFrameBytes(file(box('stsz', u32(0, 0, 3, 17393, 971, 20681))))).toEqual([
+      17393, 971, 20681,
+    ]);
+    expect(await videoFrameBytes(file(box('stsz', u32(0, 512, 2))))).toEqual([512, 512]);
   });
 });

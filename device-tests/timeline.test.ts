@@ -9,6 +9,7 @@ import {
   androidProvider,
   simulatorProvider,
   sleep as pause,
+  videoFrameBytes,
   videoStamps,
 } from './workspace.js';
 import { opsOn } from './helpers.js';
@@ -84,12 +85,19 @@ describe.skipIf(!serial)('a timeline of a journey', () => {
     expect(worst.late).toBe(true);
     expect(page.video?.bytes).toBeGreaterThan(1_000);
 
-    const stamps = await videoStamps(join(dir, 'video', 'screen.mp4'));
+    const video = join(dir, 'video', 'screen.mp4');
+    const [stamps, bytes] = [await videoStamps(video), await videoFrameBytes(video)];
     assert(stamps && page.video);
     expect(page.video.firstAt).toBe(stamps[0]);
+    // a frame of a tenth of the usual size shows the picture before it: the encoder sends one now and then over a screen
+    // that stands still (971 bytes against a median of 17,393, its pixels the same but for the codec's, 319 ms into a
+    // stall of 1,014 ms on an emulator); screenrecord writes no B-frames, so sizes and stamps go in one order
+    expect(bytes).toHaveLength(stamps.length);
+    const median = bytes.toSorted((a, b) => a - b)[bytes.length >> 1] ?? 0;
+    const moved = stamps.filter((_, i) => (bytes[i] ?? 0) > median / 10);
     const end = worst.at + worst.ms;
-    const last = stamps.findLast((x) => x < worst.at + worst.ms / 2);
-    const next = stamps.find((x) => x > worst.at + worst.ms / 2);
+    const last = moved.findLast((x) => x < worst.at + worst.ms / 2);
+    const next = moved.find((x) => x > worst.at + worst.ms / 2);
     assert(last !== undefined && next !== undefined);
     console.log(
       `the video stood still ${(next - last).toFixed(1)} ms, for a frame of ${worst.ms} ms: ` +
@@ -97,9 +105,9 @@ describe.skipIf(!serial)('a timeline of a journey', () => {
     );
     expect(next - last).toBeGreaterThan(worst.ms * 0.9);
     // no further off than the page says it is
-    const video = page.clock.sources.find((s) => s.row === 'Video');
-    assert(video);
-    const within = video.withinMs;
+    const source = page.clock.sources.find((s) => s.row === 'Video');
+    assert(source);
+    const within = source.withinMs;
     expect(Math.abs(worst.at - last)).toBeLessThan(within);
     expect(Math.abs(next - end)).toBeLessThan(within);
 

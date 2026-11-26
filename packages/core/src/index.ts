@@ -52,7 +52,14 @@ export * from './cdp.js';
 export * from './dart-vm.js';
 export * from './dart-http.js';
 export * from './flutter-widgets.js';
-export { joinVideos, moveFile, readVideo, videoStamps, type VideoInfo } from './video.js';
+export {
+  joinVideos,
+  moveFile,
+  readVideo,
+  videoFrameBytes,
+  videoStamps,
+  type VideoInfo,
+} from './video.js';
 export * from './png.js';
 export * from './png-marks.js';
 export * from './html.js';
