@@ -88,6 +88,8 @@ Pencere en çok basılanları gösterir; geri kalanı **Diğer Denetimler** içi
 
 Bir ajan yönetirken ekranın çevresinde mor bir halka döner, kapsül bunu söyler, istemci kim olduğunu söylüyorsa onun adını verir, her dokunuşun indiği yerde de bir nokta solar. Bir kişiye yöneltilen bir istek halkayı turuncuya çevirir.
 
+Bir yayının kendi karelerinden yapılan film yayını bittiği yerde biter, telefonun ekranı karardığında ya da kablosu çekildiğinde olduğu gibi: elindekini tutar, pencere kayıt yaptığını söylemeyi bırakır; pencereyi kapatmak ya da çıkmak da onu **Ekranı Kayda Al**'a yeniden basmak gibi bitirir.
+
 Bir cihazla görüntüsü arasında duran şey, sonraki adımıyla birlikte sözlerle söylenir. Uykudaysa ya da kilitliyse, soluklaşmış görüntünün üstünde yapılacak şeyi ve **Yeniden Dene**'yi gösteren bir kart durur; düğmesinin yanına bir tıklama yine cihaza gider. Karanlık bir ekranda ikisi de ekranı yakar, çünkü bunu isteyen kişi ekranı geri istiyordur. İlk görüntüsünden önce takılıp kalan bir cihazın soluklaştıracak görüntüsü yoktur, bu yüzden alan bunu aynı sözlerle söyler. Kablosu çıkarılan bir telefon **Sizi Bekleyenler** altında "Bağlantısı kesildi" olarak seçili kalır ve kendiliğinden geri gelir; başka bir cihazla değiştirilmez. Yalnızca şarj eden bir kablo hiç telefon yokmuş gibi görünür, çünkü bu Mac'e ikisini ayırt ettirecek hiçbir şey ulaşmaz; bu yüzden bir kişinin okuduğu metin bunu da söyler.
 
 ### Denetçi

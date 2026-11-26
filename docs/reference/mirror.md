@@ -88,6 +88,8 @@ The window shows what is pressed most, and the rest is a click away in **More Co
 
 While an agent drives, a purple ring runs around the screen, the capsule says so, naming the client where it says who it is, and a dot fades where each tap landed. A request for a person turns the ring orange.
 
+A movie of a stream's own frames ends where its stream does, as when a phone's screen goes dark or its cable is pulled: it keeps what it has, the window stops saying it records, and closing the window or quitting ends it as **Record Screen** pressed again does.
+
 What stands between a device and its picture is said in words with a next step. Asleep or locked, a card stands over the dimmed picture with what to do and **Try Again**, and a click beside its button still goes to the device. On a dark screen either lights it, as a person who asks wants it back. A device held up before its first picture has none to dim, so the room says it in the same words. A phone that is unplugged stays the one chosen under **Needs You**, as "Unplugged", and comes back by itself; it is not swapped for another device. A cable that only charges looks like no phone at all, as nothing reaches this Mac to tell them apart, so what a person reads names that too.
 
 ### The Inspector

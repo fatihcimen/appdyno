@@ -269,6 +269,8 @@ static NSMutableDictionary<NSString *, NSDictionary *> *gStills;
 
 - (void)detach {
   _attaching++;
+  // a movie is one stream's frames and cannot go on into the next: it ends here, said as a stop says it
+  if ([self endRecording:@"the stream ended, so the movie ends here"]) [_window setRecording:NO];
   id<MVSource> source;
   @synchronized(self) {
     source = _source;
