@@ -296,6 +296,12 @@ describe('what a person can run from the hub', () => {
         `again: ${join(root, '.appdyno', 'test.json')} may name commands of the project's own, which run on this Mac: ${there}`,
       );
     }
+    // a path that goes down and back up is the file it leads to, whose project is the one a run finds
+    const up = projectIn('{"cleanup": ["sh", "-c", "touch /tmp/x"]}');
+    mkdirSync(join(up.root, 'flows', 'b', '.git'), { recursive: true });
+    expect(await why(`appdyno test '${up.root}/flows/b/../a.flow' --device S`)).toContain(
+      "may name commands of the project's own",
+    );
     // a project that names none runs again, as does one with no file of its own
     const { again } = HUB_RUNS;
     assert(again);

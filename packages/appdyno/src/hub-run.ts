@@ -78,10 +78,12 @@ function refuseOwnCommands(flow: string, values: string[]) {
   // a folder's files may each have a project of their own
   if (!statSync(flow, { throwIfNoEntry: false })?.isFile())
     throw new Error(`${flow} is no flow's file on this Mac: ${THERE}`);
-  let root = dirname(flow);
+  // as a run reads the path: one that goes down and back up is the file it leads to
+  const own = dirname(resolve(flow));
+  let root = own;
   const marked = (d: string) => existsSync(join(d, '.appdyno')) || existsSync(join(d, '.git'));
   while (!marked(root) && dirname(root) !== root) root = dirname(root);
-  if (!marked(root)) root = dirname(flow);
+  if (!marked(root)) root = own;
   const config = join(root, '.appdyno', 'test.json');
   if (existsSync(config)) {
     let said: unknown;
