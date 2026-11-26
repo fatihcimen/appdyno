@@ -30,6 +30,8 @@ static NSMutableDictionary<NSString *, NSDictionary *> *gStills;
   id _last;
   /// It stands as its device was last seen, and the parent has attached no stream yet.
   BOOL _still;
+  /// The window is covered, as it last said: a source made since has yet to hear it.
+  BOOL _hidden;
   /// New sizes and turns told, and laid out: a size is laid out on the main thread with the first picture of it, so the
   /// window shows the last picture of the shape before until then, and each picture between waits there too.
   _Atomic(uint64_t) _shapes, _laidOut;
@@ -333,6 +335,7 @@ static NSMutableDictionary<NSString *, NSDictionary *> *gStills;
 }
 
 - (void)setHidden:(BOOL)hidden {
+  _hidden = hidden;
   id<MVSource> source = _source;
   if ([(id)source respondsToSelector:@selector(setHidden:)]) [source setHidden:hidden];
 }
@@ -364,6 +367,8 @@ static NSMutableDictionary<NSString *, NSDictionary *> *gStills;
   [_window setTurns:_turns];
   [_window setPicture:size];
   [self say:@{@"op": @"first", @"w": @(size.width), @"h": @(size.height), @"codec": _codec}];
+  // a source made under a covered window hears of it only now: one that drew nothing had no first picture to tell of
+  if (_hidden) [self setHidden:YES];
 }
 
 /// A simulator's or an emulator's surface goes as a stream's picture does, wrapped with no copy: from the source's own thread
