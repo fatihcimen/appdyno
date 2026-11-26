@@ -33,12 +33,13 @@ const GATES = ['install', 'format', 'lint', 'lint-native', 'typecheck', 'unit', 
 /**
  * The suites that may run nothing on a kind of device, each behind a gate of its own no release device opens: a Flutter
  * build given by its own variable, a foldable, and a person's window on a phone. Any other that ran nothing is no pass.
- * The emulator's are those its sweeps ended on with exit 3; the simulator's are fold, by the 1.3.0 sweep, and flutter, by
- * its gate as written. An iPhone has no list.
+ * So may the simulator's clipboard suite, which skips itself on a Mac that does not sync a simulator's pasteboard, a
+ * setting no suite changes. Each list is what a whole sweep of that kind ended on with exit 3, but crashes on a
+ * simulator, which the sweep builds a Release fixture for. An iPhone has no list.
  * @type {Partial<Record<string, string[]>>}
  */
 export const MAY_RUN_NOTHING = {
-  simulator: ['flutter', 'fold'],
+  simulator: ['clipboard.simulator', 'flutter', 'fold'],
   android: ['flutter', 'fold', 'mirror.window.android'],
 };
 /**

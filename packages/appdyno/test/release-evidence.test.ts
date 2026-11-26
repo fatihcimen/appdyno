@@ -362,11 +362,21 @@ describe('what a tag is held to', () => {
       held(evidence(passing('simulator'), nothing('android', 'fold', 'mirror.window.android'))),
     ).toEqual([]);
     expect(held(evidence(nothing('simulator', 'fold'), passing('android')))).toEqual([]);
+    // a Mac that does not sync a simulator's pasteboard, which no suite sets: the whole sweep of 1.4.0 ended so
+    const sim = passing('simulator');
+    const unsynced = {
+      ...sim,
+      suites: [
+        ...sim.suites,
+        { ...must(sim.suites[0], 'a suite'), file: 'clipboard.simulator', exit: 3, passed: 0 },
+      ],
+    };
+    expect(held(evidence(unsynced, passing('android')))).toEqual([]);
     expect(
       held(evidence(nothing('simulator', 'ios', 'keys'), nothing('android', 'guards'))),
     ).toEqual([
-      'iPhone 18 Pro simulator: ios ran nothing, 4 skipped: here only flutter, fold may',
-      'iPhone 18 Pro simulator: keys ran nothing, 4 skipped: here only flutter, fold may',
+      'iPhone 18 Pro simulator: ios ran nothing, 4 skipped: here only clipboard.simulator, flutter, fold may',
+      'iPhone 18 Pro simulator: keys ran nothing, 4 skipped: here only clipboard.simulator, flutter, fold may',
       'sdk_gphone64_arm64 emulator: guards ran nothing, 4 skipped: here only flutter, fold, mirror.window.android may',
     ]);
     // vitest's own exit of a file that skipped all it holds
