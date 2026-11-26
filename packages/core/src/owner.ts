@@ -9,6 +9,11 @@ export const Owner = z.object({
   pid: z.number(),
   /** A pid alone may be some later process's: the start time tells them apart. */
   started: z.string(),
+  /**
+   * The same moment as the clock of no zone says it. `started` is in the Mac's zone of the time it was asked, and reads
+   * as another process's once the zone changes: it stays for the versions before 1.4.0, which read nothing else.
+   */
+  startedUtc: z.string().optional(),
   tool: z.string(),
   since: z.string(),
 });
@@ -16,12 +21,13 @@ export type Owner = z.infer<typeof Owner>;
 
 /**
  * When a process started, as `ps` says it; empty when it has gone. In one language whoever asks: `ps` writes the day and
- * the month in the asker's, and a window opened from the Dock has none where a terminal has the person's.
+ * the month in the asker's, and a window opened from the Dock has none where a terminal has the person's. In the Mac's
+ * time zone of now, unless `zone` names one.
  */
-export const startOf = (pid: number) => {
+export const startOf = (pid: number, zone?: 'UTC') => {
   try {
     return execFileSync('ps', ['-o', 'lstart=', '-p', String(pid)], {
-      env: { ...process.env, LC_ALL: 'C' },
+      env: { ...process.env, LC_ALL: 'C', ...(zone && { TZ: zone }) },
       encoding: 'utf8',
       stdio: ['ignore', 'pipe', 'ignore'],
     }).trim();
@@ -31,6 +37,7 @@ export const startOf = (pid: number) => {
 };
 
 let started: string | undefined;
+let startedUtc: string | undefined;
 
 const startedHere = () => (started ??= startOf(process.pid));
 
@@ -38,6 +45,7 @@ const startedHere = () => (started ??= startOf(process.pid));
 export const thisOwner = (tool: string): Owner => ({
   pid: process.pid,
   started: startedHere(),
+  startedUtc: (startedUtc ??= startOf(process.pid, 'UTC')),
   tool,
   since: new Date().toISOString(),
 });
@@ -52,8 +60,15 @@ export const processAlive = (pid: number) => {
   }
 };
 
-export const isAlive = (o: Pick<Owner, 'pid' | 'started'>) =>
-  o.started !== '' && startOf(o.pid) === o.started;
+/**
+ * Whether the process a record names still runs: it began at the moment the record holds, as the Mac's zone of now says
+ * it or, where the record has it, as no zone does. A pid nothing runs under is asked once.
+ */
+export const isAlive = (o: Pick<Owner, 'pid' | 'started' | 'startedUtc'>) => {
+  const now = startOf(o.pid);
+  if (now === '' || now === o.started) return now !== '';
+  return !!o.startedUtc && startOf(o.pid, 'UTC') === o.startedUtc;
+};
 
 /** No owner is a command line's: its process ends with the command, and what it set stays until asked. */
 export const isThisProcess = (o: Owner | undefined) =>
