@@ -13,6 +13,8 @@ import { type Answer, type Call, IPHONE, onIphone, opsOn, SIM_FIXTURE } from './
 const APP = 'dev.appdyno.fixture';
 const ANDROID = process.env.APPDYNO_ANDROID_SERIAL ?? '';
 const EMULATOR = ANDROID.startsWith('emulator-');
+/** How long an emulator's assistant listens once called, past which a key it was given takes. */
+const LISTENS_MS = 12_000;
 const SIMULATOR = process.env.APPDYNO_IOS_UDID ?? '';
 /** One for the file: a describe in a folder of its own finds no agent there, and the one it starts ends the last. */
 const STATE = mkdtempSync(join(tmpdir(), 'appdyno-small-'));
@@ -56,14 +58,17 @@ describe.skipIf(!ANDROID)('small tools on Android', () => {
 
   it.skipIf(!EMULATOR)('calls the assistant', async () => {
     expect(ok(await call('press_key', { key: 'siri' })).text).toContain('not read');
-    // while the assistant listens, some 10 s, it may take no key: home and the app again until the app reads, so no
-    // sheet is left over a later suite's app
+    const pressed = Date.now();
+    // while the assistant listens, some 10 s, it may take no key, and then opens a screen of its own: an app that read
+    // at 3 s was under the sheet again by the next case. Home and the app again until it is past and no sheet is left
     await vi.waitFor(
       async () => {
         ok(await call('press_key', { key: 'home', read: 'none' }));
         ok(await call('launch_app'));
+        expect(Date.now() - pressed).toBeGreaterThan(LISTENS_MS);
+        expect(shell('dumpsys', 'window', 'windows')).not.toContain('VoiceInteractionSession');
       },
-      { timeout: 30_000, interval: 1_000 },
+      { timeout: 40_000, interval: 1_000 },
     );
   });
 
