@@ -1,0 +1,39 @@
+// A stage's parts, for the files it is split across.
+#import "Motion.h"
+#import "Viewer.h"
+#import "Window.h"
+#import <os/lock.h>
+#import <stdatomic.h>
+
+@interface MVStage () {
+  MVStats *_stats;
+  MVWindow *_window;
+  id<MVSource> _source;
+  NSString *_name;
+  NSView *_room;
+  BOOL _windowless;
+  NSString *_lastSized, *_codec;
+  CGSize _sourceSize;
+  int _turns;
+  MVWatch *_watch;
+  /// Counts each attach and detach: an attach handed to a later pass is dropped where another came first.
+  NSUInteger _attaching;
+  /// What the parent attached with, and the picture shown last: what a still is made of.
+  NSDictionary *_attach;
+  id _last;
+  /// It stands as its device was last seen, and the parent has attached no stream yet.
+  BOOL _still;
+  /// The window is covered, as it last said: a source made since has yet to hear it.
+  BOOL _hidden;
+  /// New sizes and turns told, and laid out: a size is laid out on the main thread with the first picture of it, so the
+  /// window shows the last picture of the shape before until then, and each picture between waits there too.
+  _Atomic(uint64_t) _shapes, _laidOut;
+  /// Of the sizes and turns told, those the main thread has heard.
+  uint64_t _heard;
+  /// The pictures handed over, counted, and the latest of them on its layer, which the lock keeps in step with the layer.
+  _Atomic(uint64_t) _handed;
+  uint64_t _taken;
+  os_unfair_lock _taking;
+}
+- (void)makeWindow;
+@end

@@ -24,6 +24,7 @@ NSArray<NSString *> *MVNamedParts(NSString *name);
 @interface MVStage (Still)
 + (BOOL)hasStill:(NSString *)name;
 + (void)keepStillsOf:(NSArray<NSDictionary *> *)devices;
+- (void)keepStill;
 - (void)showStill;
 - (BOOL)isStill;
 - (void)putAway;
