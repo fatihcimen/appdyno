@@ -113,9 +113,15 @@ describe("a debuggable app's data", () => {
     expect(said.at(-1)).toContain(
       "'mv shared_prefs/settings.xml.appdyno shared_prefs/settings.xml && rm -f shared_prefs/settings.xml.bak'",
     );
+    // staged under a name no other app can guess, and that one file copied in and removed
+    const staged = /push \S+ (\/data\/local\/tmp\/appdyno-[0-9a-f]{32})$/.exec(
+      said.find((c) => c.includes(' push ')) ?? '',
+    )?.[1];
+    expect(staged).toBeDefined();
     expect(said).toContain(
-      "run-as dev.app sh -c 'mkdir -p '\\''shared_prefs'\\'' && cp /data/local/tmp/appdyno-in-dev.app '\\''shared_prefs/settings.xml.appdyno'\\''' 2>&1",
+      `run-as dev.app sh -c 'mkdir -p '\\''shared_prefs'\\'' && cp ${String(staged)} '\\''shared_prefs/settings.xml.appdyno'\\''' 2>&1`,
     );
+    expect(said).toContain(`rm -f ${String(staged)} 2>&1`);
     expect(prefsOfXml(written[0] ?? '')[6]).toEqual({
       key: 'greeting',
       type: 'string',

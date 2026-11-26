@@ -77,6 +77,22 @@ describe('an Android app data', () => {
     expect(said.at(-1)).toContain('rm -f /data/local/tmp/');
   });
 
+  it('stages the archive under a name no other app can guess, one for each call', async () => {
+    writeFileSync(join(folder, 'a.txt'), 'new');
+    const staged = async () => {
+      const { apps, said } = phone([['tar -tf', 'read']]);
+      await apps.replaceData(PKG, folder);
+      const paths = said.flatMap((c) => c.match(/\/data\/local\/tmp\/\S+/g) ?? []);
+      // pushed, read, unpacked and removed: one file
+      expect(paths).toHaveLength(4);
+      expect(new Set(paths).size).toBe(1);
+      return paths[0];
+    };
+    const [one, two] = [await staged(), await staged()];
+    expect(one).toMatch(/^\/data\/local\/tmp\/appdyno-[0-9a-f]{32}$/);
+    expect(two).not.toBe(one);
+  });
+
   it('only empties, given an empty folder', async () => {
     const { apps, said } = phone([]);
     await apps.replaceData(PKG, folder);

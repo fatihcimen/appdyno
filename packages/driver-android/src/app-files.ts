@@ -3,7 +3,7 @@ import { dirname } from 'node:path';
 import { dataPath, run, type AppData, type DataEntry, type Pref } from '@appdyno/core';
 import { DeviceError } from '@appdyno/protocol';
 import { type Adb, shq } from './adb.js';
-import { DATA_MS, dataOpen, withArchive, type Shell } from './app-data.js';
+import { DATA_MS, dataOpen, stagedPath, withArchive, type Shell } from './app-data.js';
 import { EMPTY_PREFS, prefsOfXml, withPref } from './app-prefs.js';
 
 /** What leads each file's text in one read of them all. */
@@ -70,7 +70,7 @@ export class AndroidData implements AppData {
   async copyIn(app: string, from: string, path: string) {
     const pkg = await dataOpen(this.sh, app);
     const to = dataPath(path);
-    const remote = `/data/local/tmp/appdyno-in-${pkg}`;
+    const remote = stagedPath();
     await this.adb.run(['-s', this.serial, 'push', from, remote], DATA_MS);
     try {
       // the app's own user reads it, as a file of this Mac's may be this user's alone
