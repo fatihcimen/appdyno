@@ -7,12 +7,15 @@ const MAX_DEATHS = 2;
 const MAX_ATTEMPTS = 10;
 const BACKOFF_FIRST_MS = 200;
 const BACKOFF_MAX_MS = 5_000;
+const DECODER_FAILURES = 3;
 
 /** How a mirror tries again: an open backs off up to a number of tries, and a viewer that goes on dying is let go. */
 export class MirrorRetries {
   /** Tries since the last picture. */
   attempt = 0;
   private deaths: number[] = [];
+  /** The stream was renewed for its decoder, and has decoded nothing since. */
+  private renewed = false;
 
   /** One more try and the wait before it, or why there is none. */
   next(why: string): { waitMs: number } | { gaveUp: string } {
@@ -35,5 +38,19 @@ export class MirrorRetries {
     if (this.diedTooOften(now))
       return { why: `the viewer died twice in a minute: ${tail.slice(-400) || 'it said nothing'}` };
     return undefined;
+  }
+
+  /** A picture was decoded: a decoder that fails from here renews the stream again. */
+  decoded() {
+    this.renewed = false;
+  }
+
+  /** What failures of the decoder in a row come to: nothing yet, a new stream once, or why there is none. */
+  decoderFailed(consecutive: number): 'renew' | { gaveUp: string } | undefined {
+    if (consecutive < DECODER_FAILURES) return undefined;
+    if (this.renewed)
+      return { gaveUp: `the decoder failed ${DECODER_FAILURES} times in a row, twice` };
+    this.renewed = true;
+    return 'renew';
   }
 }

@@ -6,7 +6,6 @@ import type { DeviceState, InputEvent } from './port.js';
 import type { MirrorSessionOptions } from './session-options.js';
 import {
   realClock,
-  wordsOf,
   type MirrorClock,
   type MirrorState,
   type MirrorStats,
@@ -14,12 +13,12 @@ import {
 } from './state.js';
 import type { ViewerLink } from './viewer.js';
 import type { ViewerOrder, ViewerSaid } from './viewer-wire.js';
+import { attachOrder, statusOrder } from './viewer-orders.js';
 import { ViewerRequests } from './viewer-requests.js';
 import { handleViewerMessage, type ViewerHandlers } from './viewer-handlers.js';
 
 const WAITING_POLL_MS = 1_000;
 const NO_FIRST_FRAME_MS = 15_000;
-const DECODER_FAILURES = 3;
 const QUIT_MS = 5_000;
 
 /**
@@ -38,7 +37,6 @@ export class MirrorSession {
   private cancelTimer: (() => void) | undefined;
   private abort = new AbortController();
   private readonly retries = new MirrorRetries();
-  private renewed = false;
   private zoom: number | undefined;
   private stats: MirrorStats | undefined;
   private picture: { w: number; h: number; codec: string } | undefined;
@@ -91,13 +89,7 @@ export class MirrorSession {
   }
 
   private tellViewerState() {
-    const need = 'need' in this.current ? this.current.need : undefined;
-    this.viewer?.send({
-      op: 'status',
-      state: this.current.state,
-      ...wordsOf(this.current),
-      ...(need && { need }),
-    });
+    this.viewer?.send(statusOrder(this.current));
   }
 
   async start() {
@@ -257,15 +249,7 @@ export class MirrorSession {
       }
       this.note = source.note;
       this.encoded = source.encoded === true;
-      this.viewer?.send({
-        op: 'attach',
-        source,
-        title: check.routes.includes('wifi') ? `${this.o.title} on Wi-Fi` : this.o.title,
-        input: this.o.noInput ? false : this.o.inputOnClick ? 'click' : true,
-        ...(this.o.look && { look: this.o.look }),
-        focus: this.o.focus === true && !this.focused,
-        ...(this.zoom && { zoom: this.zoom }),
-      });
+      this.viewer?.send(attachOrder(this.o, source, check.routes, !this.focused, this.zoom));
       if (this.note) this.viewer?.send({ op: 'note', text: this.note });
       this.focused = true;
       this.armFirstFrame(run);
@@ -336,7 +320,7 @@ export class MirrorSession {
     stats: (stats, decoded) => {
       // a viewer's -1 is no reading, and goes no further than here
       this.stats = Object.fromEntries(Object.entries(stats).filter(([, v]) => v !== -1));
-      if (decoded > 0) this.renewed = false;
+      if (decoded > 0) this.retries.decoded();
       this.o.onChange?.(this.status);
     },
     lost: (why, fatal) => this.onLost(why, fatal),
@@ -406,13 +390,9 @@ export class MirrorSession {
 
   private onNeedKey(consecutive: number) {
     void this.o.mirror.keyframe().catch(() => undefined);
-    if (consecutive < DECODER_FAILURES) return;
-    if (this.renewed) {
-      void this.stop(`the decoder failed ${DECODER_FAILURES} times in a row, twice`);
-      return;
-    }
-    this.renewed = true;
-    this.renew('the decoder failed');
+    const next = this.retries.decoderFailed(consecutive);
+    if (next === 'renew') this.renew('the decoder failed');
+    else if (next) void this.stop(next.gaveUp);
   }
 
   private async onViewerExit(tail: string) {
