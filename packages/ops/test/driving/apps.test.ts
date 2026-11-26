@@ -1,4 +1,4 @@
-import { mkdtempSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { type AppManager } from '@appdyno/core';
@@ -267,6 +267,49 @@ describe('app management', () => {
       const missing = await call('transfer_files', { ...up, path: join(base, 'gone') });
       expect(missing.error).toBe(true);
       expect(apps.log).toHaveLength(2);
+    } finally {
+      rmSync(base, { recursive: true, force: true });
+    }
+  });
+
+  it('copies an app data into no folder a tool reads its own files from', async () => {
+    const base = realpathSync(mkdtempSync(join(tmpdir(), 'app-data-own-')));
+    const apps = manager();
+    const { call } = await connect(Object.assign(new FakeDevice(), { apps }), {
+      policy: { writeDirs: [base] },
+    });
+    try {
+      for (const own of [
+        '.appdyno',
+        '.github/workflows',
+        'copy/.git',
+        'ios',
+        'ios/SimHelper',
+        'IOS/simhelper/Sources',
+        'ios/Appdyno.xcodeproj',
+        'mac',
+        'mac/Viewer',
+      ]) {
+        const r = await call('transfer_files', {
+          action: 'pull',
+          app: 'dev.app',
+          path: join(base, own),
+        });
+        expect(r.text, own).toMatch(/^POLICY_DENIED: .* a copy of an app's data goes in no folder/);
+        expect(existsSync(join(base, own)), own).toBe(false);
+      }
+      expect(apps.log).toEqual([]);
+      for (const plain of ['copy', 'ios/fixtures', 'machine', 'data/a.b'])
+        expect(
+          (
+            await call('transfer_files', {
+              action: 'pull',
+              app: 'dev.app',
+              path: join(base, plain),
+            })
+          ).error,
+          plain,
+        ).toBe(false);
     } finally {
       rmSync(base, { recursive: true, force: true });
     }
