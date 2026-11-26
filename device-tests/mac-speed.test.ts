@@ -193,6 +193,7 @@ afterAll(() => rmSync(probeDir, { recursive: true, force: true }));
 describe.runIf(UDID || SERIAL)('the Mac app against its budgets', () => {
   it('opens the hub, lists thirty devices, scrolls them and shows each place and pane within its time', async ({
     annotate,
+    skip,
   }) => {
     const binary = await viewerTestBinary();
     let lines: { check?: string; ok?: boolean; skipped?: string; detail?: string }[] = [];
@@ -213,11 +214,16 @@ describe.runIf(UDID || SERIAL)('the Mac app against its budgets', () => {
       }
     }
     expect(lines.filter((l) => l.ok === false)).toEqual([]);
-    expect(lines.filter((l) => l.check?.startsWith('speed:')).length).toBe(9);
+    const judged = lines.filter((l) => l.check?.startsWith('speed:') && l.skipped === undefined);
+    // a line the self-test skipped, as on a busy Mac, judged nothing and counts for none of them
+    const left = lines.find((l) => l.check?.startsWith('speed:') && l.skipped !== undefined);
+    if (left) skip(`${String(left.check)} was not judged: ${String(left.skipped)}`);
+    expect(judged.length).toBe(9);
   }, 180_000);
 
   it('shows a moving stream on the glass at its rate, and a click within its time, with no stall', async ({
     annotate,
+    skip,
   }) => {
     const adb = new Adb();
     const device: Device = UDID ? new IosSimulatorDevice(UDID) : new AndroidDevice(SERIAL, adb);
@@ -296,10 +302,9 @@ describe.runIf(UDID || SERIAL)('the Mac app against its budgets', () => {
       // the numbers themselves, read in a sweep's log as well as in its report
       console.log(said);
       await annotate(said, 'notice');
-      if (load() > LOAD_LIMIT) {
-        await annotate('a busy Mac: run it later', 'notice');
-        return;
-      }
+      // numbers of a busy Mac are judged by no budget: skipped, and said so, where a return read as a pass
+      if (load() > LOAD_LIMIT)
+        skip(`a busy Mac, load ${load().toFixed(0)} over ${String(LOAD_LIMIT)}: run it later`);
       if (!UDID && !SERIAL.startsWith('emulator-')) return;
       expect(moving.displayHz, 'a display that ticks').toBeGreaterThan(0);
       expect(moving.perSecond, said).toBeGreaterThanOrEqual(BUDGET.glassPerSecond);
@@ -318,6 +323,7 @@ describe.runIf(UDID || SERIAL)('the Mac app against its budgets', () => {
 
   it("opens a device's room in the hub, then each pane and Tools, with no pass of the main thread past its budget", async ({
     annotate,
+    skip,
   }) => {
     const target = UDID || SERIAL;
     const probe = join(probeDir, 'hub.jsonl');
@@ -387,10 +393,9 @@ describe.runIf(UDID || SERIAL)('the Mac app against its budgets', () => {
       const said = `load ${load().toFixed(0)}: ${JSON.stringify({ room, tools, panes, wall, onPlace, onDevice })}`;
       console.log(said);
       await annotate(said, 'notice');
-      if (load() > LOAD_LIMIT) {
-        await annotate('a busy Mac: run it later', 'notice');
-        return;
-      }
+      // numbers of a busy Mac are judged by no budget: skipped, and said so, where a return read as a pass
+      if (load() > LOAD_LIMIT)
+        skip(`a busy Mac, load ${load().toFixed(0)} over ${String(LOAD_LIMIT)}: run it later`);
       expect(room, `the room, held above budget (budget 50 ms): ${said}`).toBeLessThan(
         BUDGET.roomHeld,
       );
@@ -416,6 +421,7 @@ describe.runIf(UDID || SERIAL)('the Mac app against its budgets', () => {
 
   it('moves smoothly: a scroll, a search typed, a resize, the Inspector, a sheet and a place, a frame a pass', async ({
     annotate,
+    skip,
   }) => {
     const binary = await viewerTestBinary();
     let lines: { check?: string; ok?: boolean; skipped?: string; detail?: string }[] = [];
@@ -437,7 +443,11 @@ describe.runIf(UDID || SERIAL)('the Mac app against its budgets', () => {
       }
     }
     expect(lines.filter((l) => l.ok === false)).toEqual([]);
-    expect(lines.filter((l) => l.check?.startsWith('smooth:')).length).toBe(7);
+    const judged = lines.filter((l) => l.check?.startsWith('smooth:') && l.skipped === undefined);
+    // a line the self-test skipped, as on a busy Mac, judged nothing and counts for none of them
+    const left = lines.find((l) => l.check?.startsWith('smooth:') && l.skipped !== undefined);
+    if (left) skip(`${String(left.check)} was not judged: ${String(left.skipped)}`);
+    expect(judged.length).toBe(7);
   }, 400_000);
 });
 
@@ -446,6 +456,7 @@ describe.runIf(UDID || SERIAL)('the Mac app against its budgets', () => {
 describe.runIf(PAIR.length === 2)("the Mac app's memory", () => {
   it('holds two devices, with every pane of each shown, within its memory', async ({
     annotate,
+    skip,
   }) => {
     const [a = '', b = ''] = PAIR;
     const binary = await viewerTestBinary();
@@ -509,10 +520,9 @@ describe.runIf(PAIR.length === 2)("the Mac app's memory", () => {
       const said = `load ${load().toFixed(0)}: footprint ${String(footprint)} MB`;
       console.log(said);
       await annotate(said, 'notice');
-      if (load() > LOAD_LIMIT) {
-        await annotate('a busy Mac: run it later', 'notice');
-        return;
-      }
+      // numbers of a busy Mac are judged by no budget: skipped, and said so, where a return read as a pass
+      if (load() > LOAD_LIMIT)
+        skip(`a busy Mac, load ${load().toFixed(0)} over ${String(LOAD_LIMIT)}: run it later`);
       expect(cardClicks, "each device's Network card stood, its answer as a tree").toEqual([
         true,
         true,
