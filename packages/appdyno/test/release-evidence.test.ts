@@ -1,6 +1,15 @@
-import { spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { execFileSync, spawnSync } from 'node:child_process';
+import {
+  chmodSync,
+  cpSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { AFTER_RUN, merged, page, problems, runOf } from '../scripts/release-evidence.mjs';
 
@@ -243,6 +252,21 @@ describe('what a tag is held to', () => {
     ]);
   });
 
+  it('refuses a suite the busy host postponed, which ran as little as one that skipped itself', () => {
+    const s = sweep('android');
+    const steps = s.run.steps.map((x) => (x.step === 'fold.test' ? { ...x, postponed: true } : x));
+    const run = runOf({ ...s.run, steps }, (step) => s.reports[step], soakFile(), EMULATOR);
+    expect(run.suites.find((x) => x.file === 'fold')).toMatchObject({ exit: 3, postponed: true });
+    const all = passing('android');
+    const postponed = {
+      ...all,
+      suites: all.suites.map((x) => (x.file === 'fold' ? { ...x, exit: 3, postponed: true } : x)),
+    };
+    expect(held(evidence(passing('simulator'), postponed))).toEqual([
+      'sdk_gphone64_arm64 emulator: fold was postponed on a busy host, and measured nothing',
+    ]);
+  });
+
   it('holds a run to every gate before the devices, by its name: one that skipped them is no evidence', () => {
     const smoke = {
       ...passing('android'),
@@ -325,5 +349,141 @@ describe('the command', () => {
   it('says how it is called', () => {
     expect(run('add', 'one').status).toBe(2);
     expect(run().stderr).toContain('usage: release-evidence.mjs');
+  });
+});
+
+const GATES = ['install', 'format', 'lint', 'lint-native', 'typecheck', 'unit', 'agent', 'build'];
+const DAY = 86_400_000;
+/** ci.sh's stamp of a time. */
+const stampOf = (at: number) => new Date(at).toISOString().replace(/[-:]|\.\d+/g, '');
+
+/**
+ * A repository of its own in the test's temporary folder, with the gate's two scripts where they stand here, as the
+ * command reads the repository it stands in: a package at 1.4.0, one suite a simulator takes and one an Android device
+ * does. Its git is this Mac's under no configuration but its own, or the shell script `git` in its place; adb,
+ * xcodebuild and sw_vers are scripts that say what `tools` gives, and no device is asked anything.
+ */
+function repoOf(o: { git?: string; adb?: string } = {}) {
+  const dir = realpathSync(mkdtempSync(join(tmpdir(), 'appdyno-gate-')));
+  const write = (file: string, text: string) => {
+    mkdirSync(dirname(join(dir, file)), { recursive: true });
+    writeFileSync(join(dir, file), text);
+  };
+  const tool = (file: string, script: string) => {
+    write(file, `#!/bin/sh\n${script}\n`);
+    chmodSync(join(dir, file), 0o755);
+  };
+  const env = {
+    PATH: `${dir}/.tools:/usr/bin:/bin`,
+    HOME: dir,
+    ANDROID_HOME: `${dir}/.tools/sdk`,
+    GIT_CONFIG_GLOBAL: '/dev/null',
+    GIT_CONFIG_NOSYSTEM: '1',
+    GIT_AUTHOR_NAME: 'a test',
+    GIT_AUTHOR_EMAIL: 'test@example.com',
+    GIT_COMMITTER_NAME: 'a test',
+    GIT_COMMITTER_EMAIL: 'test@example.com',
+  };
+  const git = (...args: string[]) =>
+    execFileSync('/usr/bin/git', args, { cwd: dir, encoding: 'utf8', env }).trim();
+  /** Everything in the tree, committed: the new commit. */
+  const commit = (message: string) => {
+    git('add', '-A');
+    git('commit', '-q', '-m', message);
+    return git('rev-parse', 'HEAD');
+  };
+  for (const f of ['packages/appdyno/scripts/release-evidence.mjs', 'scripts/device-suites.mjs'])
+    cpSync(join(root, f), join(dir, f));
+  write('packages/appdyno/package.json', '{ "version": "1.4.0" }\n');
+  write('packages/appdyno/src/main.ts', 'export {};\n');
+  write('device-tests/ios.test.ts', '// APPDYNO_IOS_UDID\n');
+  write('device-tests/android.test.ts', '// APPDYNO_ANDROID_SERIAL\n');
+  write('.gitignore', '.ci/\n.tools/\n');
+  tool('.tools/sdk/platform-tools/adb', o.adb ?? 'exit 1');
+  tool('.tools/xcodebuild', 'echo "Xcode 27.2"; echo "Build version 18C52"');
+  tool('.tools/sw_vers', 'echo 27.1');
+  if (o.git) tool('.tools/git', o.git);
+  git('init', '-q', '-b', 'main');
+  const first = commit('the code');
+  return {
+    dir,
+    first,
+    write,
+    git,
+    commit,
+    run: (...args: string[]) =>
+      spawnSync(
+        process.execPath,
+        [join(dir, 'packages/appdyno/scripts/release-evidence.mjs'), ...args],
+        { cwd: dir, encoding: 'utf8', env },
+      ),
+    /** This version's evidence of `commit`, a passed sweep and soak of each kind run at `at`, written and committed. */
+    evidenced(commit_: string, at = Date.now() - DAY) {
+      const run = (facts: typeof SIMULATOR, suite: string) =>
+        runOf(
+          {
+            stamp: stampOf(at),
+            steps: [...GATES, `${suite}.test`].map((step) => ({ step, exit: 0, seconds: 1 })),
+          },
+          () => ({
+            numPassedTests: 3,
+            numFailedTests: 0,
+            numPendingTests: 0,
+            testResults: [],
+          }),
+          soakFile(),
+          facts,
+        );
+      const e = merged(
+        merged(undefined, '1.4.0', commit_, run(SIMULATOR, 'ios')),
+        '1.4.0',
+        commit_,
+        run(EMULATOR, 'android'),
+      );
+      write('docs/reference/evidence/1.4.0.json', `${JSON.stringify(e, null, 2)}\n`);
+      return commit('the evidence');
+    },
+  };
+}
+
+describe('the command, in a repository of its own', () => {
+  it("passes a tag of the commit that holds the evidence of the one before it, and of a later one in the docs' words alone", () => {
+    const r = repoOf();
+    r.evidenced(r.first);
+    expect(r.run('check').stderr).toBe('');
+    r.write('docs/guides/flows.md', 'words\n');
+    r.commit('the docs');
+    const check = r.run('check');
+    expect([check.status, check.stderr]).toEqual([0, '']);
+    expect(check.stdout).toContain(`Commit \`${r.first}\`.`);
+  });
+
+  it('counts a file that left the code for the docs as a change of the code', () => {
+    const r = repoOf();
+    r.evidenced(r.first);
+    r.git('mv', 'packages/appdyno/src/main.ts', 'docs/main.ts');
+    r.commit('moved');
+    const check = r.run('check');
+    expect(check.stderr).toContain(
+      `release evidence: since ${r.first.slice(0, 12)}, 1 files changed that ship or are tested: packages/appdyno/src/main.ts`,
+    );
+    expect(check.status).toBe(1);
+  });
+
+  it('passes nothing where git fails: a diff not made is no diff of nothing, a status not read no clean tree', () => {
+    const failing = (command: string) =>
+      repoOf({
+        git: `case "$1" in ${command}) echo "fatal: no ${command}" >&2; exit 128 ;; esac\nexec /usr/bin/git "$@"`,
+      });
+    const diff = failing('diff');
+    diff.evidenced(diff.first);
+    diff.write('packages/appdyno/src/main.ts', 'export const changed = 1;\n');
+    diff.commit('the code, changed');
+    const check = diff.run('check');
+    expect(check.status).not.toBe(0);
+    expect(check.stderr).toContain('fatal: no diff');
+    const ready = failing('status').run('ready');
+    expect(ready.status).not.toBe(0);
+    expect(ready.stderr).toContain('fatal: no status');
   });
 });

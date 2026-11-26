@@ -7,7 +7,7 @@
 //   node packages/appdyno/scripts/release-evidence.mjs add <run.json> <id> <commit>   that run's sweep and soak, in place of the same device's
 //   node packages/appdyno/scripts/release-evidence.mjs check [<version>]              exit 1 with what a tag of this commit lacks
 //   node packages/appdyno/scripts/release-evidence.mjs show [<version>]               the file as a page a person reads
-import { spawnSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import {
   appendFileSync,
   existsSync,
@@ -52,7 +52,7 @@ export const AFTER_RUN = /^(docs|site)\/|^(CHANGELOG|README)(\.tr)?\.md$/;
  * @typedef {{ numPassedTests: number; numFailedTests: number; numPendingTests: number; numTodoTests?: number; testResults: { assertionResults: { status: string; fullName: string }[] }[] }} Report
  * @typedef {{ minutes: number; seed: number; threshold: number; startedAt: string; endedAt: string; summary: { ratePct: number; calls: number; failedCalls: number; passed: boolean; mismatches: unknown[] } }} SoakFile
  * @typedef {{ kind: string; device: string; os: string; host: { macOS: string; xcode: string; node: string } }} Facts
- * @typedef {{ file: string; exit: number | null; passed: number; failed: number; skipped: number; seconds: number; failures: string[] }} Suite
+ * @typedef {{ file: string; exit: number | null; postponed?: boolean; passed: number; failed: number; skipped: number; seconds: number; failures: string[] }} Suite
  * @typedef {{ minutes: number; asked: number; seed: number; threshold: number; ratePct: number; calls: number; failedCalls: number; mismatches: number; passed: boolean }} Soak
  * @typedef {Facts & { at: string; steps: Step[]; suites: Suite[]; soak?: Soak }} Run
  * @typedef {{ schema: number; version: string; commit: string; runs: Run[] }} Evidence
@@ -74,10 +74,10 @@ export function runOf(record, reportOf, soak, facts) {
   const steps = [];
   /** @type {Suite[]} */
   const suites = [];
-  for (const { step, exit, seconds = 0 } of record.steps) {
+  for (const { step, exit, seconds = 0, postponed } of record.steps) {
     const file = SUITE.exec(step)?.[1];
     if (!file) {
-      steps.push({ step, exit, seconds });
+      steps.push({ step, exit, seconds, ...(postponed && { postponed }) });
       continue;
     }
     const r = reportOf(step);
@@ -87,6 +87,7 @@ export function runOf(record, reportOf, soak, facts) {
     suites.push({
       file,
       exit,
+      ...(postponed && { postponed }),
       passed: r?.numPassedTests ?? 0,
       failed: r?.numFailedTests ?? 0,
       skipped: (r?.numPendingTests ?? 0) + (r?.numTodoTests ?? 0),
@@ -180,7 +181,8 @@ function runProblems(r, now, expected) {
   // by its counts, as the smoke's summary reads a suite: vitest exits 0 on a file that skipped all it holds
   const idle = MAY_RUN_NOTHING[r.kind] ?? [];
   for (const s of r.suites)
-    if (s.failed > 0 || (s.exit !== 0 && s.exit !== 3))
+    if (s.postponed) out.push(`${s.file} was postponed on a busy host, and measured nothing`);
+    else if (s.failed > 0 || (s.exit !== 0 && s.exit !== 3))
       out.push(
         `${s.file} failed${s.failures[0] ? `: ${s.failures[0]}` : ` (exit ${String(s.exit)})`}`,
       );
@@ -253,7 +255,14 @@ export function page(e) {
 }
 
 /**
- * A command's output, or nothing where it failed or is not here.
+ * What git says of this repository. It throws where git fails: nothing said would read as nothing changed.
+ * @param {...string} args
+ */
+const git = (...args) =>
+  execFileSync('git', args, { cwd: repo, encoding: 'utf8', timeout: 60_000 }).trimEnd();
+
+/**
+ * What a device's or this Mac's own tool says, or nothing where it failed or is not here: a fact not read is `unknown`.
  * @param {string} command
  * @param {...string} args
  */
@@ -345,7 +354,7 @@ export function factsOf(serial) {
  * @param {'all' | 'no'} untracked
  */
 const changes = (untracked) =>
-  said('git', 'status', '--porcelain', `--untracked-files=${untracked}`, '--', '.', `:!${FOLDER}`)
+  git('status', '--porcelain', `--untracked-files=${untracked}`, '--', '.', `:!${FOLDER}`)
     .split('\n')
     .filter(Boolean);
 
@@ -363,7 +372,7 @@ const evidenceOf = (version) =>
  * @param {string} commit
  */
 function add(recordFile, serial, commit) {
-  if (said('git', 'rev-parse', 'HEAD') !== commit) {
+  if (git('rev-parse', 'HEAD') !== commit) {
     console.error(`HEAD moved from ${commit} while it ran: nothing written`);
     return 2;
   }
@@ -400,9 +409,10 @@ function check(version) {
     /^[0-9a-f]{40}$/.test(ran) && holds('git', 'merge-base', '--is-ancestor', ran, 'HEAD');
   const p = problems(e, {
     version,
-    now: Date.parse(said('git', 'log', '-1', '--format=%cI', 'HEAD')),
+    now: Date.parse(git('log', '-1', '--format=%cI', 'HEAD')),
+    // a file moved into the docs is one taken from the code: both of its paths
     changed: ancestor
-      ? said('git', 'diff', '--name-only', ran, 'HEAD').split('\n').filter(Boolean)
+      ? git('diff', '--name-only', '--no-renames', ran, 'HEAD').split('\n').filter(Boolean)
       : undefined,
     expected: Object.fromEntries(
       NEEDED.map((kind) => [
