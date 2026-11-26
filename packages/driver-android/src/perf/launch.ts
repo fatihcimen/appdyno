@@ -183,8 +183,11 @@ export async function launch(
     if (opts.compile) await resetCompile(d, pkg, before);
   }
   const want = mode.toUpperCase();
+  // a start the system timed as another state is none of this mode's; one it gave no state is counted, as the answer
+  // counts it
   const ok = samples.filter(
-    (s): s is LaunchSample & { totalMs: number } => s.totalMs !== undefined && s.state === want,
+    (s): s is LaunchSample & { totalMs: number } =>
+      s.totalMs !== undefined && !(s.state && s.state !== want),
   );
   const m = medianMs(ok.map((s) => s.totalMs));
   const drawn = medianMs(ok.flatMap((s) => s.fullyDrawnMs ?? []));

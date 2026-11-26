@@ -781,6 +781,37 @@ describe('a hot launch', () => {
   });
 });
 
+describe('a launch the system times with no state', () => {
+  it('counts in the median, as the answer counts it: only a start timed as another state is left out', async () => {
+    vi.useFakeTimers();
+    try {
+      // the third start found the app still running
+      const said = [
+        'TotalTime: 300\n',
+        'TotalTime: 500\n',
+        'TotalTime: 700\n',
+        'LaunchState: HOT\nTotalTime: 20\n',
+      ];
+      const d = {
+        readyToMeasure: () => Promise.resolve(),
+        ensureAwake: () => Promise.resolve({ woke: false, unlocked: false, locked: false }),
+        shell: (command: string) => {
+          if (command.includes('resolve-activity')) return Promise.resolve('dev.app/.Main\n');
+          if (command.includes('am start -W')) return Promise.resolve(said.shift() ?? '');
+          return Promise.resolve('');
+        },
+      } as unknown as PerfDevice;
+      const measured = launch(d, 'dev.app', { mode: 'cold', repeats: 3 });
+      await vi.runAllTimersAsync();
+      const { value } = await measured;
+      expect(value.samples.map((s) => s.state)).toEqual([undefined, undefined, 'HOT']);
+      expect(value.medianMs).toBe(600);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
 describe('memory the system did not say', () => {
   it('is a timeout to ask again, with what the system said, and no bare parse error', async () => {
     const d = {
