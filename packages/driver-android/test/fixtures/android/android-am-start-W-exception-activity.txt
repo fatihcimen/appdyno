@@ -1,0 +1,7 @@
+Starting: Intent { act=android.intent.action.VIEW dat=demo://errors/... pkg=dev.app }
+Status: ok
+LaunchState: COLD
+Activity: dev.app/.ExceptionDemoActivity
+TotalTime: 412
+WaitTime: 415
+Complete

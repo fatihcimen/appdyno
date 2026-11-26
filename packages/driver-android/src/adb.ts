@@ -55,11 +55,12 @@ export const shortFirstLine = (s: string) => s.trim().split('\n')[0]?.slice(0, 2
 /**
  * What `am start -W` said went wrong. `Status: timeout` is no failure: the activity was started and had not
  * drawn when the wait ended (seen at load 500), and a read will tell what is on the screen.
+ * A line that only names a component is none either, as `Activity: app/.ExceptionDemoActivity`.
  */
 export const amStartError = (out: string) =>
   out
     .split('\n')
-    .find((line) => /^Error|Exception/.test(line))
+    .find((line) => /^(Error|Exception occurred|[\w.$]+Exception:)/.test(line))
     ?.trim()
     .slice(0, 200);
 

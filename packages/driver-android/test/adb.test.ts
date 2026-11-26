@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { DeviceError } from '@appdyno/protocol';
-import { Adb, assertSerial, cableSerial, overNetwork, shq } from '../src/adb.js';
+import { Adb, amStartError, assertSerial, cableSerial, overNetwork, shq } from '../src/adb.js';
 import { parseDevices } from '../src/adb-wire.js';
 import { heldForDialog } from '../src/crashes.js';
 import { AndroidDevice } from '../src/device.js';
@@ -542,4 +542,29 @@ describe('an agent stuck on an app that is not responding', () => {
       expect(Date.now() - began).toBeLessThan(60_000);
     }),
   );
+});
+
+describe('what am start said went wrong', () => {
+  const said = (name: string) =>
+    readFileSync(new URL(`./fixtures/android/${name}`, import.meta.url), 'utf8');
+
+  it('is no line that only names an activity called after an exception', async () => {
+    const out = said('android-am-start-W-exception-activity.txt');
+    expect(amStartError(out)).toBeUndefined();
+    const adb = { exec: () => Promise.resolve(out) } as unknown as Adb;
+    await expect(
+      new AndroidDevice('emulator-5640', adb).openUrl('demo://errors/1', 'dev.app'),
+    ).resolves.toBeUndefined();
+  });
+
+  it('is the line am or the system refused with', () => {
+    expect(amStartError(said('android-am-start-W.txt'))).toBeUndefined();
+    for (const line of [
+      'Error: Activity class {dev.app/dev.app.Gone} does not exist.',
+      'Error type 3',
+      "Exception occurred while executing 'start':",
+      'java.lang.SecurityException: Permission Denial: starting Intent { cmp=dev.app/.Secret } not exported from uid 10190',
+    ])
+      expect(amStartError(`Starting: Intent { cmp=dev.app/.Secret }\n${line}\n`)).toBe(line);
+  });
 });
