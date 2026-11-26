@@ -250,8 +250,9 @@ export class MirrorSession {
         this.viewer?.send(m),
       );
       if (stale()) {
-        // what it opened is no one's: closed, unless a later open has the device's end by now
-        if (opened === this.opens) await this.o.mirror.close().catch(() => undefined);
+        // what it opened is no one's: closed, unless a later open has the device's end by now, which a stop leaves none to
+        if (opened === this.opens || this.status.state === 'stopped')
+          await this.o.mirror.close().catch(() => undefined);
         return;
       }
       this.note = source.note;

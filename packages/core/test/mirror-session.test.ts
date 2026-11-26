@@ -615,6 +615,26 @@ describe('a mirror, whatever the device', () => {
     expect(viewer().of('attach')).toHaveLength(1);
   });
 
+  it('once stopped, each open that comes back late is closed: no later one is left to own the device', async () => {
+    const { session, mirror } = setup();
+    const releases: (() => void)[] = [];
+    const open = mirror.open.bind(mirror);
+    mirror.open = async (o, s, t) => {
+      await new Promise<void>((r) => releases.push(r));
+      return open(o, s, t);
+    };
+    await session.start();
+    await flush();
+    await session.pause();
+    session.resume();
+    await flush();
+    await session.stop('asked to');
+    expect(mirror.closes).toBe(2);
+    must(releases[0], 'an open')();
+    await flush();
+    expect(mirror.closes).toBe(3);
+  });
+
   it('a device left waiting stops polling when stopped', async () => {
     const { session, mirror, clock } = setup();
     mirror.checkAnswer = { ok: false, need: 'not-connected' };
