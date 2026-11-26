@@ -162,6 +162,9 @@ appdyno 1.4.0 drives several devices in one session and runs a folder of flows a
 - Security: under pnpm, `appdyno update` installs the version it verified from the registry npm verified it at, not from one pnpm's own settings name.
 - Security: a file pushed into an Android app's data waits on the device under a name no one can guess, new each time.
 - Security: a run's page in the Mac app loads nothing but files: a picture or a style that a copied page named on a server told its sender who opened it, and when.
+- Security: a simulator runner's token is sent only to the runner this host started, by its process and the time it began, never to whatever listens on a port a gone runner left.
+- Security: `transfer_files pull` refuses a folder whose name starts with a dot and appdyno's own source folders (`ios/SimHelper`, `ios/Appdyno.xcodeproj`, `mac`), where a tool would read what the app wrote there as the project's.
+- Security: `transfer_files sql` reads a copied database only when it and its `-wal` and `-shm` are files, where a link the app left in its data had `sqlite3` read a file of this Mac.
 - **A system alert over the app was answered by input not aimed at it.** On iOS, XCTest's own handling of an alert tapped its cancel or default button before the runner's double tap, long press, swipe, typing or key went: on iOS 27.2 the location prompt's Don't Allow and the notifications prompt's Allow. It is off, and the runner's protocol minor is 2, so an older runner is replaced. A touch under such an alert, or on an app element under its button, typing, and any key but the device's own buttons are refused `NOT_FOUND` with nothing sent, naming the alert's words and buttons, and so on Android under a system dialog. A target missed under a permission prompt says to answer it, and a touch or a wait refused under an alert hints `answer_alert` and a flow's `alert allow` or `alert deny` step. `answer_alert`, or a touch on the alert itself, answers it. 1.3.10 and earlier are affected.
 - **The gate no longer passes a worse change that only the baseline's own run-to-run movement held under its floor.** Past the floor by unit (15 % and 10 ms for a time) and within 4 standard deviations of the baseline's run medians, such a change goes on to the rank test. At p 0.05 or more it is `ok`. Under that it is `noisy` and exits 3, naming the run medians and asking for a baseline of runs that agree, and it is not measured again. An iPhone's launch medians of 533, 1,600 and 1,071 ms had let a start 467 ms slower pass as `ok`.
 - **An iPhone's launch is timed in one mode, not two.** The runner's first read of an app just started fell to XCTest's own search for it, which took 0.15 s or 1.15 s, so the same cold start read about 640 or 1,720 ms at random. The read now asks iOS's list of apps in front every 20 ms until the app answers. 14 starts read 621 to 666 ms, and 400 ms put into the start read +438 ms, a `regression`.
@@ -277,6 +280,10 @@ appdyno 1.4.0 drives several devices in one session and runs a folder of flows a
 - A wedged adb server no longer holds a mirror window for 5 s at each reconnect.
 - The mirror's capture latency follows the device's clock after one unusually quick answer, which was the last taken.
 - Open Hub and a click on the Dock bring the hub's window forward when the hub has started other processes, as an emulator.
+- A flow's `request … has=` reads bodies in a run with no call before it: the capture its `mock` or `network` step starts keeps bodies, and one already running begins to.
+- A whole simulator's `locale` is put back with its own `AppleLanguages` list, and each key is removed where there was none: a restore left one language made of the locale.
+- `set_device status_bar 12:00` on a simulator whose clean bar is on answers as a change, and `restore` puts it back.
+- Stopping a simulator recording no longer signals a process that took the number of its timer.
 
 ## 1.3.10 - 2026-11-21
 
