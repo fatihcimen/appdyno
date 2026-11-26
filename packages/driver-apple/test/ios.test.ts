@@ -251,6 +251,85 @@ describe('the app switcher on a simulator', () => {
   });
 });
 
+describe("the system's own drags on an iPhone", () => {
+  afterEach(() => void vi.restoreAllMocks());
+
+  /** A phone whose runner said its screen upright at the hello and says how it is turned now; each gesture's path. */
+  const phone = (rotation: 0 | 1 | 2 | 3 | DeviceError) => {
+    const device = new IosPhoneDevice('00001234-0123456789ABCDEF', { profile: '/p' });
+    const paths: { x: number; y: number }[][] = [];
+    Object.assign(device, {
+      helloInfo: { screen: { w: 390, h: 844, density: 3, rotation: 0 } },
+      call: (method: string) =>
+        method === 'orientation.get' && rotation instanceof DeviceError
+          ? Promise.reject(rotation)
+          : Promise.resolve({ result: method === 'orientation.get' ? { rotation } : {} }),
+      target: () => Promise.resolve(),
+      act: (a: { pointers: { x: number; y: number }[][] }) => {
+        paths.push(must(a.pointers[0], 'a finger'));
+        return Promise.resolve({});
+      },
+    });
+    return { device, paths };
+  };
+  const ends = (path: { x: number; y: number }[] | undefined) =>
+    [path?.[0], path?.at(-1)].map((p) => [Math.round(p?.x ?? -1), Math.round(p?.y ?? -1)]);
+
+  it('go by the screen as it stands: upright, and wide once the phone is turned on its side', async () => {
+    const tall = phone(0);
+    await tall.device.openView('control_center');
+    await tall.device.openView('notification_center');
+    await tall.device.key('appSwitch');
+    expect(tall.paths.map(ends)).toEqual([
+      [
+        [328, 10],
+        [328, 464],
+      ],
+      [
+        [117, 0],
+        [117, 549],
+      ],
+      [
+        [195, 840],
+        [195, 464],
+      ],
+    ]);
+    // driven with nothing installed it reads no turn, and its drags stay in the screen it said
+    const bare = phone(new DeviceError('UNSUPPORTED', 'orientation.get needs the signed runner'));
+    await bare.device.openView('control_center');
+    expect(bare.paths.map(ends)).toEqual([
+      [
+        [328, 10],
+        [328, 464],
+      ],
+    ]);
+    await expect(
+      phone(new DeviceError('TIMEOUT', 'no answer')).device.openView('control_center'),
+    ).rejects.toThrow('no answer');
+    for (const rotation of [1, 3] as const) {
+      const wide = phone(rotation);
+      await wide.device.openView('control_center');
+      await wide.device.openView('notification_center');
+      await wide.device.key('appSwitch');
+      // from the corner by the battery of a screen 844 wide, and up from the edge that is now its bottom
+      expect(wide.paths.map(ends)).toEqual([
+        [
+          [709, 5],
+          [709, 215],
+        ],
+        [
+          [253, 0],
+          [253, 254],
+        ],
+        [
+          [422, 386],
+          [422, 215],
+        ],
+      ]);
+    }
+  });
+});
+
 describe('Spotlight on a simulator', () => {
   afterEach(() => void vi.restoreAllMocks());
 
