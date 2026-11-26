@@ -1,6 +1,6 @@
 // What a release adds to the tools a client is offered, and takes from them, against the release before: read from the
 // table of every tool in docs/reference/tools.md, which tools-table.test.ts holds to the tools' own schemas at each
-// commit. A patch release adds nothing and takes nothing; a minor one takes nothing and makes no input required, so what
+// commit. A patch release adds nothing and takes nothing; a minor one takes nothing and requires no input more, so what
 // a client sent to the one before still works. `.github/workflows/release.yml` runs it on a tag.
 //   node packages/appdyno/scripts/catalog-diff.mjs [<tag>]      against that tag, else the newest release tag below this version
 // Exits 1 where this version may not make the changes it makes, 2 where it cannot tell, a tag before it not found too.
@@ -45,7 +45,7 @@ export function catalogOf(text) {
 }
 
 /**
- * What came and what went between two catalogs, and the inputs that were there and are now required.
+ * What came and what went between two catalogs, and the inputs now required of a tool that was there, new ones too.
  * @param {Set<string>} before
  * @param {Set<string>} after
  */
@@ -55,7 +55,8 @@ export function changes(before, after) {
     added: [...after].filter((w) => plain(w) && !before.has(w)),
     removed: [...before].filter((w) => plain(w) && !after.has(w)),
     required: [...after]
-      .filter((w) => !plain(w) && !before.has(w) && before.has(w.slice(0, -1)))
+      // of a tool that was there: its callers send no input that came since
+      .filter((w) => !plain(w) && !before.has(w) && before.has(w.slice(0, w.indexOf('.'))))
       .map((w) => w.slice(0, -1)),
   };
 }

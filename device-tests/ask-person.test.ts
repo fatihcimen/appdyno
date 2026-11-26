@@ -10,16 +10,18 @@ import { viewerBinary, ViewerProcess, type ViewerMessage } from '../packages/cor
 import { simulatorProvider } from '../packages/driver-apple/src/index.js';
 import { runHub } from '../packages/hub/src/index.js';
 import { DEFAULT_POLICY, liveMirror, ServerContext } from '../packages/ops/src/index.js';
-import { toolCaller } from './helpers.js';
+import { grantAsInstalled, toolCaller } from './helpers.js';
 import { untilWithin } from './until.js';
 
 /**
  * The built MCP server over stdio, as a client starts it, asks the person before `manage_app clear`: a client that shows the
  * question and says yes, one that says no, and one that cannot ask, whose person the Mac app's window asks in a hub kept
  * off every screen, on the simulator APPDYNO_IOS_UDID names with the
- * fixture installed. A file the fixture keeps says whether its data went.
+ * fixture installed. A file the fixture keeps says whether its data went. The first three run on the Android device
+ * APPDYNO_ANDROID_SERIAL names too, where every other suite is allowed all a device can lose: the fixture's data alone.
  */
 const SIMULATOR = process.env.APPDYNO_IOS_UDID ?? '';
+const ANDROID = process.env.APPDYNO_ANDROID_SERIAL ?? '';
 const APP = 'dev.appdyno.fixture';
 const MAIN = fileURLToPath(new URL('../packages/appdyno/dist/main.js', import.meta.url));
 
@@ -31,78 +33,115 @@ const kept = () =>
     'Documents/kept-by-a-person.txt',
   );
 
-describe.skipIf(!SIMULATOR).each(REVISIONS)('what loses data, over stdio, on %s', (revision) => {
-  const clients: Client[] = [];
-  const asked: string[] = [];
+const inFixture = (script: string) =>
+  execFileSync('adb', ['-s', ANDROID, 'shell', `run-as ${APP} sh -c '${script}'`], {
+    encoding: 'utf8',
+  });
+/** Where the fixture's data is asked for: the file put there, and whether it still is. */
+const TARGETS = [
+  {
+    on: '',
+    device: SIMULATOR,
+    virtual: true,
+    keep: () => {
+      mkdirSync(dirname(kept()), { recursive: true });
+      writeFileSync(kept(), 'mine');
+    },
+    has: () => existsSync(kept()),
+  },
+  {
+    on: ' on Android',
+    device: ANDROID,
+    virtual: ANDROID.startsWith('emulator-'),
+    keep: () => inFixture('mkdir -p files && echo mine > files/kept-by-a-person.txt'),
+    has: () => inFixture('ls files 2>/dev/null || true').includes('kept-by-a-person.txt'),
+  },
+];
 
-  /** A server for one client: `answer` is the person's, shown by a client that declares it can ask. */
-  async function connect(answer?: ElicitResult['action'], flags: string[] = []) {
-    const client = new Client(
-      { name: 'ask-person-test', version: '0' },
-      {
-        ...(answer && { capabilities: { elicitation: {} } }),
-        ...(revision === '2026-07-28' && { versionNegotiation: { mode: { pin: revision } } }),
-      },
-    );
-    if (answer)
-      client.setRequestHandler('elicitation/create', (r) => {
-        asked.push(r.params.message);
-        return { action: answer };
+for (const { on, device, virtual, keep, has } of TARGETS)
+  describe.skipIf(!device).each(REVISIONS)(
+    `what loses data${on}, over stdio, on %s`,
+    (revision) => {
+      const clients: Client[] = [];
+      const asked: string[] = [];
+
+      /** A server for one client: `answer` is the person's, shown by a client that declares it can ask. */
+      async function connect(answer?: ElicitResult['action'], flags: string[] = []) {
+        const client = new Client(
+          { name: 'ask-person-test', version: '0' },
+          {
+            ...(answer && { capabilities: { elicitation: {} } }),
+            ...(revision === '2026-07-28' && { versionNegotiation: { mode: { pin: revision } } }),
+          },
+        );
+        if (answer)
+          client.setRequestHandler('elicitation/create', (r) => {
+            asked.push(r.params.message);
+            return { action: answer };
+          });
+        const args = [MAIN, 'mcp', '--device', device, '--allow-devices', `^${device}$`];
+        // the flag is what the test gives, never the shell's
+        const { APPDYNO_ALLOW_DATA_LOSS: _, ...env } = process.env as Record<string, string>;
+        await client.connect(
+          new StdioClientTransport({ command: process.execPath, args: [...args, ...flags], env }),
+        );
+        clients.push(client);
+        return toolCaller(() => client);
+      }
+
+      beforeEach(() => {
+        asked.length = 0;
+        keep();
       });
-    const args = [MAIN, 'mcp', '--device', SIMULATOR, '--allow-devices', `^${SIMULATOR}$`];
-    // the flag is what the test gives, never the shell's
-    const { APPDYNO_ALLOW_DATA_LOSS: _, ...env } = process.env as Record<string, string>;
-    await client.connect(
-      new StdioClientTransport({ command: process.execPath, args: [...args, ...flags], env }),
-    );
-    clients.push(client);
-    return toolCaller(() => client);
-  }
+      afterEach(async () => {
+        await Promise.all(clients.splice(0).map((c) => c.close()));
+      });
+      // a clear takes the fixture's permissions with its data: back as the sweep's install granted them
+      afterAll(() => {
+        if (device === ANDROID) grantAsInstalled(ANDROID);
+      });
 
-  beforeEach(() => {
-    asked.length = 0;
-    mkdirSync(dirname(kept()), { recursive: true });
-    writeFileSync(kept(), 'mine');
-  });
-  afterEach(async () => {
-    await Promise.all(clients.splice(0).map((c) => c.close()));
-  });
+      it('leaves the data on a no, never says a person declined, and says how a person allows it ahead', async () => {
+        const r = await (await connect('decline'))('manage_app', { action: 'clear', app: APP });
+        expect(r.error).toBe(true);
+        expect(r.text).toMatch(
+          new RegExp(
+            `^PERMISSION_REQUIRED: manage_app clear on .*${device}.* was not allowed: its question got no yes, and nothing was done\\nhint: a client may answer no by itself, with no person shown the question; a person allows it ahead in this server's own command line: --allow-data-loss virtual`,
+          ),
+        );
+        expect(asked).toEqual([
+          expect.stringMatching(
+            new RegExp(
+              `^Clear the data of ${APP} on .*${device}.*\\? All it keeps there is lost for good\\.$`,
+            ),
+          ),
+        ]);
+        expect(has()).toBe(true);
+      }, 120_000);
 
-  it('leaves the data on a no, never says a person declined, and says how a person allows it ahead', async () => {
-    const r = await (await connect('decline'))('manage_app', { action: 'clear', app: APP });
-    expect(r.error).toBe(true);
-    expect(r.text).toMatch(
-      new RegExp(
-        `^PERMISSION_REQUIRED: manage_app clear on .*${SIMULATOR}.* was not allowed: its question got no yes, and nothing was done\\nhint: a client may answer no by itself, with no person shown the question; a person allows it ahead in this server's own command line: --allow-data-loss virtual`,
-      ),
-    );
-    expect(asked).toEqual([
-      expect.stringMatching(
-        new RegExp(
-          `^Clear the data of ${APP} on .*${SIMULATOR}.*\\? All it keeps there is lost for good\\.$`,
-        ),
-      ),
-    ]);
-    expect(existsSync(kept())).toBe(true);
-  }, 120_000);
+      it('clears it on the yes of the person the client asked', async () => {
+        const r = await (await connect('accept'))('manage_app', { action: 'clear', app: APP });
+        expect(r.error ? r.text : '').toBe('');
+        expect(r.text).toBe(`cleared the data of ${APP}`);
+        expect(asked).toHaveLength(1);
+        expect(has()).toBe(false);
+      }, 120_000);
 
-  it('clears it on the yes of the person the client asked', async () => {
-    const r = await (await connect('accept'))('manage_app', { action: 'clear', app: APP });
-    expect(r.error ? r.text : '').toBe('');
-    expect(r.text).toBe(`cleared the data of ${APP}`);
-    expect(asked).toHaveLength(1);
-    expect(existsSync(kept())).toBe(false);
-  }, 120_000);
-
-  it('clears it with nothing asked on a server a person started with --allow-data-loss virtual', async () => {
-    const r = await (
-      await connect('decline', ['--allow-data-loss', 'virtual'])
-    )('manage_app', { action: 'clear', app: APP });
-    expect(r.error ? r.text : '').toBe('');
-    expect(asked).toEqual([]);
-    expect(existsSync(kept())).toBe(false);
-  }, 120_000);
-});
+      // a phone is no virtual device, and its fixture's data is asked for under that flag as under none
+      it.runIf(virtual)(
+        'clears it with nothing asked on a server a person started with --allow-data-loss virtual',
+        async () => {
+          const r = await (
+            await connect('decline', ['--allow-data-loss', 'virtual'])
+          )('manage_app', { action: 'clear', app: APP });
+          expect(r.error ? r.text : '').toBe('');
+          expect(asked).toEqual([]);
+          expect(has()).toBe(false);
+        },
+        120_000,
+      );
+    },
+  );
 
 /**
  * A client that cannot ask, over stdio: the Mac app's window asks in its place. The hub stands here, kept off every screen,

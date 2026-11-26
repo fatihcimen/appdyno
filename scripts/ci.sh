@@ -8,7 +8,8 @@
 #   scripts/ci.sh --ios <simulator id>    + the iOS runner build and the simulator suites (contract, perf, stdio)
 #   scripts/ci.sh --iphone <UDID>         + the iPhone runner build and the iPhone suites (APPDYNO_IOS_* signing, and
 #                                           APPDYNO_IPHONE_FIXTURE_APP: with no fixture its measures would not run)
-#   scripts/ci.sh --all-on <serial>       + every suite that device can take, one file at a time (docs/reference/ci.md)
+#   scripts/ci.sh --all-on <serial>       + every suite that device can take, one file at a time (docs/reference/ci.md);
+#                                           for a simulator the stripped Release fixture is built first, for crashes
 #   scripts/ci.sh --release-evidence --all-on <serial>
 #                                         + a half-hour soak of it, and the run kept for this version's release in
 #                                           docs/reference/evidence: of a committed tree only
@@ -24,6 +25,7 @@
 # when the host stays busy past 5 minutes.
 set -u
 cd "${0:A:h}/.."
+source scripts/ci-lib.sh
 serial=""
 nightly=0
 ios=""
@@ -71,17 +73,32 @@ if [[ -n $iphone && -z ${APPDYNO_IPHONE_FIXTURE_APP:-} ]]; then
   echo "--iphone needs APPDYNO_IPHONE_FIXTURE_APP: with no fixture its measures skip, and the step reads ok" >&2
   exit 2
 fi
+# the smoke runs none of the gates before the devices, on what its job built: evidence of it would vouch for neither
+if ((evidence)) && [[ -n $smoke ]]; then
+  echo "--release-evidence goes with no --smoke-android: the smoke skips the install, the lint, the unit suites and the build" >&2
+  exit 2
+fi
+# what the suites run under: mise's pins, or where there is no mise, as on a CI job that set up its own Node, that Node
+mx=()
+(($+commands[mise])) && mx=(mise exec --)
+variable=""
+if [[ -n $all_on ]]; then
+  suites=("${(@f)$($mx node scripts/device-suites.mjs of $all_on)}")
+  variable=$suites[1]
+  shift suites
+fi
+# with no adb every Android suite fails on ENOENT, one by one: the run ends here
+if [[ -n $serial || -n $smoke || $variable == APPDYNO_ANDROID_SERIAL ]]; then
+  need_adb || exit 2
+fi
 if ((evidence)); then
   if [[ -z $all_on ]]; then
     echo "--release-evidence takes --all-on <serial>: the device whose sweep and soak it keeps" >&2
     exit 2
   fi
   mise exec -- node packages/appdyno/scripts/release-evidence.mjs ready || exit 2
-  # the perf and Mac suites time an emulator by the host's GPU: one booted drawing in software streamed 38 frames a
-  # second where 60 were, and its frame timeline and starts read otherwise than a phone's
-  if [[ $all_on == emulator-* ]] && adb -s $all_on shell dumpsys SurfaceFlinger | grep -m1 'GLES:' | grep -q SwiftShader; then
-    echo "$all_on draws in software (SwiftShader): boot it with -gpu host, or set hw.gpu.enabled=yes and hw.gpu.mode=host in its AVD" >&2
-    exit 2
+  if [[ $all_on == emulator-* ]]; then
+    hardware_gpu $all_on || exit 2
   fi
   head=$(git rev-parse HEAD)
 fi
@@ -91,34 +108,6 @@ results=()
 failed=0
 postponed=0
 sweeping=0
-step() { # name, command…
-  local name=$1
-  shift
-  local t0=$(date +%s)
-  local log=.ci/logs/$stamp-$name.log
-  "$@" >$log 2>&1
-  local code=$?
-  local secs=$(($(date +%s) - t0))
-  # a measure the host gate kept off a busy host measured nothing: postponed, not failed
-  local busy=0
-  ((code == 3)) && grep -q 'inconclusive: host busy' $log && busy=1
-  results+=("{\"step\":\"$name\",\"exit\":$code,\"seconds\":$secs$( ((busy)) && echo ',"postponed":true')}")
-  if ((code == 0)); then
-    echo "ok   $name (${secs}s)"
-  elif ((busy)); then
-    echo "skip $name (${secs}s): the host stayed busy, postponed: $log"
-    postponed=1
-  elif ((code == 3 && sweeping)); then
-    echo "none $name (${secs}s): ran nothing here, .ci/logs/$stamp-$name.log"
-  else
-    echo "FAIL $name (${secs}s): .ci/logs/$stamp-$name.log"
-    failed=1
-  fi
-  return $code
-}
-# what the suites run under: mise's pins, or where there is no mise, as on a CI job that set up its own Node, that Node
-mx=()
-(($+commands[mise])) && mx=(mise exec --)
 gated=()
 ran() { # report name, test files…: exit 3 for a run that skipped all it holds, which vitest calls a pass
   local report=.ci/logs/$stamp-$1.json
@@ -149,10 +138,6 @@ if [[ -z $smoke ]]; then
   fi
 fi
 
-# the SDK where appdyno looks: ANDROID_HOME, else Android Studio's, on Linux as on a Mac
-sdk=${ANDROID_HOME:-$HOME/$([[ $OSTYPE == darwin* ]] && echo Library/Android/sdk || echo Android/Sdk)}
-# the device suites call adb by its name: with none on the caller's PATH, 30 Android suites failed on ENOENT
-export PATH=$sdk/platform-tools:$PATH
 # the fixture, then the other apps named after the serial: the push fixture push.test.ts sends to, which the Android
 # smoke's job does not build
 install_fixture() {
@@ -205,21 +190,8 @@ if [[ -n $iphone ]]; then
 fi
 
 if [[ -n $all_on ]]; then
-  suites=("${(@f)$(mise exec -- node scripts/device-suites.mjs of $all_on)}")
-  variable=$suites[1]
-  shift suites
   export $variable=$all_on
-  case $variable in
-    APPDYNO_ANDROID_SERIAL) step fixture-install install_fixture $all_on push-fixture ;;
-    APPDYNO_IOS_UDID) step ios-build ios_build ;;
-    APPDYNO_IPHONE_UDID)
-      step iphone-build iphone_build
-      # the fixture on the phone before the first suite that reads its data, as no suite installs it first
-      if [[ -n ${APPDYNO_IPHONE_FIXTURE_APP:-} ]]; then
-        step fixture-install xcrun devicectl device install app --device $all_on $APPDYNO_IPHONE_FIXTURE_APP
-      fi
-      ;;
-  esac
+  before_sweep $variable $all_on
   # a file with a gate of its own reads `none`, and fails nothing: this sweeps, where a suite named above is asked for
   sweeping=1
   for file in $suites; do
@@ -246,9 +218,5 @@ echo "run: .ci/runs/$stamp.json"
 if ((evidence)); then
   mise exec -- node packages/appdyno/scripts/release-evidence.mjs add .ci/runs/$stamp.json $all_on $head || failed=1
 fi
-if ((failed)); then exit 1; fi
-if ((postponed)); then
-  echo "postponed steps did not run: this is no pass" >&2
-  exit 3
-fi
-exit 0
+verdict
+exit $?

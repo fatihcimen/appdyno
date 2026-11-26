@@ -7,7 +7,7 @@
 //   node packages/appdyno/scripts/release-evidence.mjs add <run.json> <id> <commit>   that run's sweep and soak, in place of the same device's
 //   node packages/appdyno/scripts/release-evidence.mjs check [<version>]              exit 1 with what a tag of this commit lacks
 //   node packages/appdyno/scripts/release-evidence.mjs show [<version>]               the file as a page a person reads
-import { spawnSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import {
   appendFileSync,
   existsSync,
@@ -28,8 +28,26 @@ export const NEEDED = ['simulator', 'android'];
 const DAYS = 7;
 const SOAK_MINUTES = 30;
 const SOAK_RATE = 99;
-/** What may change after the run and before the tag: nothing that ships, or that a suite runs. */
-export const AFTER_RUN = /^(docs|site)\/|^(CHANGELOG|README)(\.tr)?\.md$/;
+/** The gates a run of ci.sh makes before its devices, by their steps' names: `--smoke-android` runs none of them. */
+const GATES = ['install', 'format', 'lint', 'lint-native', 'typecheck', 'unit', 'agent', 'build'];
+/**
+ * The suites that may run nothing on a kind of device, each behind a gate of its own no release device opens: a Flutter
+ * build given by its own variable, a foldable, and a person's window on a phone. Any other that ran nothing is no pass.
+ * So may the simulator's clipboard suite, which skips itself on a Mac that does not sync a simulator's pasteboard, a
+ * setting no suite changes. Each list is what a whole sweep of that kind ended on with exit 3, but crashes on a
+ * simulator, which the sweep builds a Release fixture for. An iPhone has no list.
+ * @type {Partial<Record<string, string[]>>}
+ */
+export const MAY_RUN_NOTHING = {
+  simulator: ['clipboard.simulator', 'flutter', 'fold'],
+  android: ['flutter', 'fold', 'mirror.window.android'],
+};
+/**
+ * What may change after the run and before the tag: nothing that ships, or that a suite runs. Of the docs, the suites
+ * read the examples' flows and one picture, which are held as code is: release-evidence.test.ts looks for others.
+ */
+export const AFTER_RUN =
+  /^docs\/(?!examples\/|images\/social\.png$)|^site\/|^(CHANGELOG|README)(\.tr)?\.md$/;
 
 /**
  * A step of `scripts/ci.sh`'s run record, a vitest JSON report as far as this reads it, the soak's soak.json, what a
@@ -39,7 +57,7 @@ export const AFTER_RUN = /^(docs|site)\/|^(CHANGELOG|README)(\.tr)?\.md$/;
  * @typedef {{ numPassedTests: number; numFailedTests: number; numPendingTests: number; numTodoTests?: number; testResults: { assertionResults: { status: string; fullName: string }[] }[] }} Report
  * @typedef {{ minutes: number; seed: number; threshold: number; startedAt: string; endedAt: string; summary: { ratePct: number; calls: number; failedCalls: number; passed: boolean; mismatches: unknown[] } }} SoakFile
  * @typedef {{ kind: string; device: string; os: string; host: { macOS: string; xcode: string; node: string } }} Facts
- * @typedef {{ file: string; exit: number | null; passed: number; failed: number; skipped: number; seconds: number; failures: string[] }} Suite
+ * @typedef {{ file: string; exit: number | null; postponed?: boolean; passed: number; failed: number; skipped: number; seconds: number; failures: string[] }} Suite
  * @typedef {{ minutes: number; asked: number; seed: number; threshold: number; ratePct: number; calls: number; failedCalls: number; mismatches: number; passed: boolean }} Soak
  * @typedef {Facts & { at: string; steps: Step[]; suites: Suite[]; soak?: Soak }} Run
  * @typedef {{ schema: number; version: string; commit: string; runs: Run[] }} Evidence
@@ -61,10 +79,10 @@ export function runOf(record, reportOf, soak, facts) {
   const steps = [];
   /** @type {Suite[]} */
   const suites = [];
-  for (const { step, exit, seconds = 0 } of record.steps) {
+  for (const { step, exit, seconds = 0, postponed } of record.steps) {
     const file = SUITE.exec(step)?.[1];
     if (!file) {
-      steps.push({ step, exit, seconds });
+      steps.push({ step, exit, seconds, ...(postponed && { postponed }) });
       continue;
     }
     const r = reportOf(step);
@@ -74,6 +92,7 @@ export function runOf(record, reportOf, soak, facts) {
     suites.push({
       file,
       exit,
+      ...(postponed && { postponed }),
       passed: r?.numPassedTests ?? 0,
       failed: r?.numFailedTests ?? 0,
       skipped: (r?.numPendingTests ?? 0) + (r?.numTodoTests ?? 0),
@@ -121,7 +140,7 @@ export function merged(was, version, commit, run) {
 
 /**
  * What a tag lacks, by this evidence: each problem a line. `changed` is what changed since its commit, none where that
- * commit is not an ancestor; `now` is the tagged commit's time; `expected` each kind's suites, as device-suites lists them.
+ * commit is not an ancestor; `now` is the time of the check, as a commit's own time never grows old; `expected` each kind's suites, as device-suites lists them.
  * @param {Evidence | undefined} e
  * @param {{ version: string; now: number; changed: string[] | undefined; expected: Partial<Record<string, string[]>> }} o
  */
@@ -154,19 +173,27 @@ export function problems(e, { version, now, changed, expected }) {
 function runProblems(r, now, expected) {
   const out = [];
   const age = (now - Date.parse(r.at)) / 86_400_000;
-  if (!(age <= DAYS)) out.push(`run ${r.at.slice(0, 10)}, over ${DAYS} days before this commit`);
+  if (!(age <= DAYS)) out.push(`run ${r.at.slice(0, 10)}, over ${DAYS} days ago`);
   for (const s of r.steps)
     if (s.exit !== 0)
       out.push(`step ${s.step} ${s.exit === null ? 'did not run' : `failed (exit ${s.exit})`}`);
+  const absent = GATES.filter((g) => !r.steps.some((s) => s.step === g));
+  if (absent.length) out.push(`no step ${absent.join(', ')}: its run left them out`);
   const ran = new Set(r.suites.map((s) => s.file));
   const missing = expected.filter((f) => !ran.has(f));
   if (missing.length)
     out.push(`${missing.length} suites not run: ${missing.slice(0, 5).join(', ')}`);
-  // a suite that ran nothing under a sweep, exit 3, has a gate of its own and fails nothing
+  // by its counts, as the smoke's summary reads a suite: vitest exits 0 on a file that skipped all it holds
+  const idle = MAY_RUN_NOTHING[r.kind] ?? [];
   for (const s of r.suites)
-    if (s.failed > 0 || (s.exit !== 0 && s.exit !== 3))
+    if (s.postponed) out.push(`${s.file} was postponed on a busy host, and measured nothing`);
+    else if (s.failed > 0 || (s.exit !== 0 && s.exit !== 3))
       out.push(
         `${s.file} failed${s.failures[0] ? `: ${s.failures[0]}` : ` (exit ${String(s.exit)})`}`,
+      );
+    else if (s.passed === 0 && !idle.includes(s.file))
+      out.push(
+        `${s.file} ran nothing, ${s.skipped} skipped: here ${idle.length ? `only ${idle.join(', ')}` : 'no suite'} may`,
       );
   if (r.kind === 'iphone') return out;
   const k = r.soak;
@@ -233,11 +260,18 @@ export function page(e) {
 }
 
 /**
- * A command's output, or nothing where it failed or is not here.
+ * What git says of this repository. It throws where git fails: nothing said would read as nothing changed.
+ * @param {...string} args
+ */
+const git = (...args) =>
+  execFileSync('git', args, { cwd: repo, encoding: 'utf8', timeout: 60_000 }).trimEnd();
+
+/**
+ * What a device's or this Mac's own tool says, or nothing where it failed or is not here: a fact not read is `unknown`.
  * @param {string} command
  * @param {...string} args
  */
-function said(command, ...args) {
+function probed(command, ...args) {
   const r = spawnSync(command, args, { cwd: repo, encoding: 'utf8', timeout: 60_000 });
   return r.status === 0 ? r.stdout.trim() : '';
 }
@@ -261,11 +295,12 @@ const read = (path) => (existsSync(path) ? parsed(readFileSync(path, 'utf8')) : 
 
 /**
  * The device's model and OS, by what the platform's own tools say of it: a simulator by its type, not the name a person
- * gave it, and no serial.
+ * gave it, and no serial. `said` is how a tool is asked, which a test answers in the tools' place.
  * @param {string} serial
+ * @param {(command: string, ...args: string[]) => string} [said]
  * @returns {Facts}
  */
-export function factsOf(serial) {
+export function factsOf(serial, said = probed) {
   const kind = kindOf(serial);
   const xcode = /Xcode (\S+)\s+Build version (\S+)/.exec(said('xcodebuild', '-version'));
   const host = {
@@ -325,7 +360,7 @@ export function factsOf(serial) {
  * @param {'all' | 'no'} untracked
  */
 const changes = (untracked) =>
-  said('git', 'status', '--porcelain', `--untracked-files=${untracked}`, '--', '.', `:!${FOLDER}`)
+  git('status', '--porcelain', `--untracked-files=${untracked}`, '--', '.', `:!${FOLDER}`)
     .split('\n')
     .filter(Boolean);
 
@@ -343,7 +378,7 @@ const evidenceOf = (version) =>
  * @param {string} commit
  */
 function add(recordFile, serial, commit) {
-  if (said('git', 'rev-parse', 'HEAD') !== commit) {
+  if (git('rev-parse', 'HEAD') !== commit) {
     console.error(`HEAD moved from ${commit} while it ran: nothing written`);
     return 2;
   }
@@ -380,9 +415,10 @@ function check(version) {
     /^[0-9a-f]{40}$/.test(ran) && holds('git', 'merge-base', '--is-ancestor', ran, 'HEAD');
   const p = problems(e, {
     version,
-    now: Date.parse(said('git', 'log', '-1', '--format=%cI', 'HEAD')),
+    now: Date.now(),
+    // a file moved into the docs is one taken from the code: both of its paths
     changed: ancestor
-      ? said('git', 'diff', '--name-only', ran, 'HEAD').split('\n').filter(Boolean)
+      ? git('diff', '--name-only', '--no-renames', ran, 'HEAD').split('\n').filter(Boolean)
       : undefined,
     expected: Object.fromEntries(
       NEEDED.map((kind) => [
