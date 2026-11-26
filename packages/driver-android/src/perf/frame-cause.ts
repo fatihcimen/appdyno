@@ -1,5 +1,6 @@
 import type { FrameCause, SlowFrameCauses } from '@appdyno/core';
 import { parseCsv, cellNum } from './parse-common.js';
+import { FRAME_JANK } from './perfetto.js';
 
 /**
  * Where the main thread's time went during the frames that missed and that the app was late on, as the frames' own count
@@ -20,7 +21,7 @@ WITH slow AS (
   JOIN slice d ON d.id = f.do_frame_id
   JOIN actual_frame_timeline_slice a ON a.id = f.actual_frame_timeline_id
   WHERE f.process_name = '${pkg}' AND s.overrun > 0
-    AND (a.jank_type GLOB '*App Deadline Missed*' OR a.jank_type GLOB '*App Resynced Jitter*')
+    AND (${FRAME_JANK} GLOB '*App Deadline Missed*' OR ${FRAME_JANK} GLOB '*App Resynced Jitter*')
 ), spans AS (
   SELECT 'lock' AS cause, blocked_utid AS utid, ts, dur,
     blocking_thread_name || ' in ' || short_blocking_method AS detail

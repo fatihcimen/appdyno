@@ -25,7 +25,13 @@ import {
 } from './parse.js';
 import { type PerfDevice, pidOf, sh, at } from './shared.js';
 import { watchSurface } from './surface.js';
-import { recordTrace, NAME_NEW_PROCESSES, PROCESS_STATS, queryFile } from './perfetto.js';
+import {
+  FRAME_JANK,
+  recordTrace,
+  NAME_NEW_PROCESSES,
+  PROCESS_STATS,
+  queryFile,
+} from './perfetto.js';
 
 const frameStatsSql = (pkg: string) => `
 INCLUDE PERFETTO MODULE android.frames.timeline;
@@ -169,7 +175,7 @@ export async function frameTimeline(
   );
   const raw = await queryFile(
     file,
-    `SELECT a.ts, a.dur, a.jank_type FROM actual_frame_timeline_slice a JOIN process p USING (upid) WHERE p.name = '${pkg}' ORDER BY a.ts;`,
+    `SELECT a.ts, a.dur, ${FRAME_JANK} AS jank_type FROM actual_frame_timeline_slice a JOIN process p USING (upid) WHERE p.name = '${pkg}' ORDER BY a.ts;`,
   );
   const stats = parseAndroidFrameStats(await queryFile(file, frameStatsSql(pkg)));
   const causes = parseFrameCauses(await queryFile(file, frameCauseSql(pkg)));

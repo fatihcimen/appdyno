@@ -3,6 +3,7 @@ import { assertPkg } from '../adb.js';
 import { traceProcessor } from '../tools.js';
 import { cellNum, nsToMs, parseCsv } from './parse-common.js';
 import {
+  FRAME_JANK,
   NAME_NEW_PROCESSES,
   PROCESS_STATS,
   queryFile,
@@ -47,7 +48,7 @@ const config = (pkg: string, ms: number, keepSeconds?: number) => [
 
 // in µs: a wall clock in ns is past what a double holds, and the CSV is read into doubles
 const framesSql = (pkg: string) => `
-SELECT to_realtime(a.ts) / 1000 AS at_us, a.dur, a.jank_type
+SELECT to_realtime(a.ts) / 1000 AS at_us, a.dur, ${FRAME_JANK} AS jank_type
 FROM actual_frame_timeline_slice a JOIN process p USING (upid)
 WHERE p.name = '${pkg}' ORDER BY a.ts;`;
 

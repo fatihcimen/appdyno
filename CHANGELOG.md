@@ -244,6 +244,7 @@ appdyno 1.4.0 drives several devices in one session and runs a folder of flows a
 - Mac app: the hub ends on a stop that comes while it first lists the devices, as a Quit or a logout just after it opened, where a phone slow to answer holds that listing up for seconds: it went on running, with no window, until killed.
 - On iOS, a crash is dated by when it happened, not by when the system wrote its report: a loaded Mac wrote a simulator's report 22 s after the crash, and `appdyno measure` put the crash past the end of the case it happened in.
 - An Android agent that ends one no host uses connects again when the system takes its UI automation away as it connects: the system dropped the new agent's connection with the old one's, 9 ms after registering it, and every read of that agent said for minutes that the app in front was not answering. One the system keeps taking away is said with `AGENT_UNAVAILABLE`, and the next call starts another agent.
+- On Android, a frame the app was late on counts as the app's while the display's power mode changes: the compositor labels it `PowerModeChange in progress` in place of `App Deadline Missed`, and keeps that in the frame's args, now read. An emulator labelled 36 of 39 frames of 105 ms so, and `measure_performance frames` counted 3 slow frames and 6 late by the app, where all 39 were.
 
 ## 1.3.10 - 2026-11-21
 

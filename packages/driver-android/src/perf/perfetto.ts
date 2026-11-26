@@ -18,6 +18,13 @@ export const NAME_NEW_PROCESSES =
 export const PROCESS_STATS =
   'data_sources { config { name: "linux.process_stats" target_buffer: 0 process_stats_config { scan_all_processes_on_start: true } } }';
 
+/**
+ * The jank of a frame of `actual_frame_timeline_slice a`, as the frame's own timing classed it: while the display's
+ * power mode changes, the compositor labels a janky frame "PowerModeChange in progress" and keeps the class it had in
+ * an arg (an emulator: 36 of 39 frames of 105 ms, each still "App Deadline Missed" there).
+ */
+export const FRAME_JANK = `IIF(a.jank_type GLOB '*PowerModeChange*', COALESCE(EXTRACT_ARG(a.arg_set_id, 'Jank type (experimental)'), a.jank_type), a.jank_type)`;
+
 export const REMOTE_TRACES = '/data/misc/perfetto-traces';
 
 /** The trace processor's answer to `sql`, as its CSV text. */
