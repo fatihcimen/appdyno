@@ -121,6 +121,55 @@ describe("an app's language", () => {
     expect(launchLanguage(SIM, APP)).toEqual([]);
   });
 
+  it('reads the whole simulator with its languages, and puts back each key as it was or was not', async () => {
+    /** The simulator's global defaults, read and written as its `defaults` does: a list as an old-style plist. */
+    const sim = (kept: Record<string, string | string[]>) => {
+      const simctl = {
+        exec: ([, , , verb, , key = '', ...rest]: string[]) => {
+          const now = kept[key];
+          if (verb === 'read') {
+            if (now === undefined) return Promise.reject(new Error(`${key} does not exist`));
+            return Promise.resolve(
+              typeof now === 'string'
+                ? `${now}\n`
+                : `(\n${now.map((l) => `    ${/^\w+$/.test(l) ? l : `"${l}"`}`).join(',\n')}\n)\n`,
+            );
+          }
+          if (verb === 'delete') {
+            if (now === undefined) return Promise.reject(new Error(`${key} does not exist`));
+            Reflect.deleteProperty(kept, key);
+          } else kept[key] = rest[0] === '-array' ? rest.slice(1) : (rest[0] ?? '');
+          return Promise.resolve('');
+        },
+      } as unknown as Simctl;
+      return new SimulatorSettings(simctl, SIM);
+    };
+    for (const [was, reads] of [
+      [
+        { AppleLocale: 'en_US', AppleLanguages: ['en-US', 'tr-TR', 'de'] },
+        'en_US (languages en-US, tr-TR, de)',
+      ],
+      [{ AppleLocale: 'en_GB', AppleLanguages: ['en-GB'] }, 'en_GB'],
+      [{ AppleLocale: 'en_US' }, 'en_US (languages none)'],
+      [{ AppleLanguages: ['en'] }, '(languages en)'],
+      [{}, ''],
+    ] as const) {
+      const kept: Record<string, string | string[]> = structuredClone(was) as never;
+      const settings = sim(kept);
+      const before = await settings.get('locale');
+      expect(before).toBe(reads);
+      await settings.set('locale', 'tr-TR');
+      expect(kept).toEqual({ AppleLocale: 'tr_TR', AppleLanguages: ['tr-TR'] });
+      expect(await settings.get('locale')).toBe('tr_TR');
+      await settings.set('locale', before);
+      expect(kept, reads).toEqual(was);
+      expect(await settings.get('locale')).toBe(before);
+    }
+    await expect(sim({}).set('locale', 'tr_TR (languages tr-TR, $(x))')).rejects.toThrow(
+      'locale: a language is as tr-TR, not $(x)',
+    );
+  });
+
   it('goes on every launch of an iPhone, and the phone itself is not the tool’s to change', async () => {
     const said: string[][] = [];
     const ctl = new Devicectl(PHONE);

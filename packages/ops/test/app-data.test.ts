@@ -1,5 +1,13 @@
 import { execFileSync } from 'node:child_process';
-import { cpSync, mkdirSync, mkdtempSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import {
+  cpSync,
+  mkdirSync,
+  mkdtempSync,
+  rmSync,
+  statSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import type { AppData, Pref, PrefsFile } from '@appdyno/core';
@@ -388,4 +396,25 @@ describe('transfer_files on an app’s data', () => {
       'INVALID_ARGUMENT: list takes value: a depth from 1 to 10',
     );
   });
+  it.skipIf(!hasSqlite)(
+    'reads a database that is a file of the app, and no link to one of this Mac',
+    async () => {
+      const { data, call } = await opened();
+      // a database of this Mac's, as a person's own app keeps one, outside the app's data
+      const mine = join(mkdtempSync(join(tmpdir(), 'appdyno-sql-mac-')), 'mine.db');
+      const make = "CREATE TABLE keys (v TEXT); INSERT INTO keys VALUES ('of-this-mac');";
+      execFileSync('sqlite3', [mine], { input: make });
+      data.write('Documents/own.db', '');
+      execFileSync('sqlite3', [join(data.top, 'Documents/own.db')], { input: make });
+      const query = { action: 'sql', value: 'SELECT v FROM keys' };
+      expect((await call('transfer_files', { ...query, path: 'Documents/own.db' })).text).toBe(
+        'Documents/own.db: 1 row\nv\nof-this-mac',
+      );
+      symlinkSync(mine, join(data.top, 'Documents/a.db'));
+      const linked = await call('transfer_files', { ...query, path: 'Documents/a.db' });
+      expect(linked.text).toBe(
+        "INVALID_ARGUMENT: Documents/a.db is no file of the app's data but a link or a folder: only a file is read",
+      );
+    },
+  );
 });

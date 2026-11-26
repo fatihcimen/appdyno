@@ -301,7 +301,7 @@ export class IosPhoneDevice extends IosDevice {
   protected async drag(way: SystemSwipe) {
     await this.act({
       kind: 'gesture',
-      pointers: [swipePath(way, must(this.helloInfo, 'the hello').screen)],
+      pointers: [swipePath(way, await this.touchScreen())],
     });
   }
 

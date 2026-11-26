@@ -49,6 +49,11 @@ const CORRECTIONS = [
   [KEYBOARD, 'HWKeyboardPeriodShortcut'],
   [KEYBOARD, 'SmartTyping'],
 ] as const;
+/** A locale read with its languages after it, as `wholeLocale` writes them. */
+const WITH_LANGUAGES = /^(.*?) ?\(languages (.*)\)$/;
+/** The one language a locale alone is set with; none for no locale. */
+const languagesOf = (locale: string) => (locale ? [locale.replace('_', '-')] : undefined);
+
 /** What tells the keyboard of a change, which then holds for the text it is typing: smart punctuation waits for its next field. */
 const KEYBOARD_TOLD = [
   'AppleKeyboardsPreferencesChangedNotification',
@@ -101,6 +106,49 @@ export class SimulatorSettings implements DeviceSettings {
     return said.trim();
   };
 
+  /**
+   * The whole simulator's locale, with its languages where they are not the one list `set` makes of a locale, so that
+   * what is written down holds both keys as they were: `en_US (languages en-US, tr-TR)`, `none` where it has no list,
+   * and no locale before it where it has none.
+   */
+  private async wholeLocale() {
+    const [locale, list] = await Promise.all([
+      this.spawn('defaults', 'read', '-g', 'AppleLocale').then(
+        (v) => v.trim(),
+        () => '',
+      ),
+      // an old-style plist: each language on its line, in quotes where it has a hyphen
+      this.spawn('defaults', 'read', '-g', 'AppleLanguages').then(
+        (v) => [...v.matchAll(/"([^"]*)"|([\w-]+)/g)].map((m) => m[1] ?? m[2] ?? ''),
+        () => undefined,
+      ),
+    ]);
+    const made = languagesOf(locale);
+    return list?.join() === made?.join() && !list === !made
+      ? locale
+      : `${locale} (languages ${list?.join(', ') ?? 'none'})`.trim();
+  }
+
+  /** Sets both keys as `wholeLocale` reads them: a locale alone makes its one language, and none removes both. */
+  private async setWholeLocale(value: string) {
+    const both = WITH_LANGUAGES.exec(value);
+    const locale = both ? (both[1] ?? '') : value;
+    const languages = both
+      ? both[2] === 'none'
+        ? undefined
+        : (both[2] ?? '').split(', ').filter(Boolean)
+      : languagesOf(locale);
+    const wrong = languages?.find((l) => !/^[\w-]+$/.test(l));
+    if (wrong !== undefined)
+      throw new DeviceError('INVALID_ARGUMENT', `locale: a language is as tr-TR, not ${wrong}`);
+    if (locale)
+      await this.spawn('defaults', 'write', '-g', 'AppleLocale', locale.replace('-', '_'));
+    else await this.spawn('defaults', 'delete', '-g', 'AppleLocale').catch(() => undefined);
+    if (languages)
+      await this.spawn('defaults', 'write', '-g', 'AppleLanguages', '-array', ...languages);
+    else await this.spawn('defaults', 'delete', '-g', 'AppleLanguages').catch(() => undefined);
+  }
+
   async get(name: SettingName, app?: string): Promise<string> {
     switch (name) {
       case 'dark_mode':
@@ -128,7 +176,7 @@ export class SimulatorSettings implements DeviceSettings {
         return this.sight(name);
       case 'locale':
         if (app) return appLanguage(this.udid, app);
-        return (await this.spawn('defaults', 'read', '-g', 'AppleLocale').catch(() => '')).trim();
+        return this.wholeLocale();
       case 'animations':
         throw new DeviceError('UNSUPPORTED', 'iOS has no animations setting: use reduce_motion');
       case 'network':
@@ -240,20 +288,7 @@ export class SimulatorSettings implements DeviceSettings {
           const held = await holdAppLanguage(this.udid, app, value, () => this.restart(app));
           return `${held}: app "" for the whole simulator`;
         }
-        if (value) {
-          await this.spawn('defaults', 'write', '-g', 'AppleLocale', value.replace('-', '_'));
-          await this.spawn(
-            'defaults',
-            'write',
-            '-g',
-            'AppleLanguages',
-            '-array',
-            value.replace('_', '-'),
-          );
-        } else {
-          await this.spawn('defaults', 'delete', '-g', 'AppleLocale').catch(() => undefined);
-          await this.spawn('defaults', 'delete', '-g', 'AppleLanguages').catch(() => undefined);
-        }
+        await this.setWholeLocale(value);
         return "the whole simulator: app for one app's launches";
       case 'proxy':
         throw new DeviceError('UNSUPPORTED', await this.followsMac());

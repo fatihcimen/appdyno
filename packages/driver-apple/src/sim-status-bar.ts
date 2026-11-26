@@ -27,14 +27,20 @@ const CLEAN = [
 /** By simctl's own words, "All overrides are cosmetic": what an app reads of the network and the battery is the Mac's. */
 export const DRAWN = "drawn only: the time, network and battery an app reads are still the Mac's";
 
+/** The time `on` draws, the one Apple's own screenshots show. */
+const CLEAN_TIME = '9:41';
+
 /**
- * A simulator's status bar, `on` while simctl draws one of its own over it and `off` while it draws the device's: the
- * list under simctl's heading is empty where nothing is drawn over.
+ * A simulator's status bar: `off` while it draws the device's, the list under simctl's heading being empty then, `on`
+ * while simctl draws the clean one over it, and the time drawn where that is another, as `set` takes it: one set over
+ * the clean bar reads as changed, and is put back as it was.
  */
 export async function statusBar(simctl: Simctl, udid: string) {
   const listed = await simctl.exec(['status_bar', udid, 'list']);
   const under = listed.split(/^=+$/m)[1] ?? '';
-  return under.trim() ? 'on' : 'off';
+  if (!under.trim()) return 'off';
+  const time = /^Time: 0?(\d{1,2}:\d\d)\s*$/m.exec(under)?.[1];
+  return time === undefined || time === CLEAN_TIME ? 'on' : time.padStart(5, '0');
 }
 
 export async function setStatusBar(simctl: Simctl, udid: string, value: string) {
@@ -42,7 +48,7 @@ export async function setStatusBar(simctl: Simctl, udid: string, value: string) 
     await simctl.exec(['status_bar', udid, 'clear']);
     return undefined;
   }
-  const time = value === 'on' ? '9:41' : TIME.test(value) ? value : undefined;
+  const time = value === 'on' ? CLEAN_TIME : TIME.test(value) ? value : undefined;
   if (!time)
     throw new DeviceError(
       'INVALID_ARGUMENT',

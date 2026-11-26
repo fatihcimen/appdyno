@@ -56,16 +56,17 @@ class ToolRecorder implements ScreenRecorder {
     readonly oneAtATime?: boolean,
   ) {}
 
+  /** What a sleeper asks of the recorder before it ends it, which tells that sleeper from any other process too. */
+  private asks(pid: number) {
+    return `ps -o command= -p ${pid} | grep -q ${this.mark}`;
+  }
+
   /** Asks the recorder to end after `seconds`, if it is still that recorder; ends with `stop` too. */
   private sleeper(pid: number, seconds: number) {
-    const child = spawn(
-      'sh',
-      [
-        '-c',
-        `sleep ${seconds}; ps -o command= -p ${pid} | grep -q ${this.mark} && kill -INT ${pid}`,
-      ],
-      { detached: true, stdio: 'ignore' },
-    );
+    const child = spawn('sh', ['-c', `sleep ${seconds}; ${this.asks(pid)} && kill -INT ${pid}`], {
+      detached: true,
+      stdio: 'ignore',
+    });
     child.unref();
     return must(child.pid, "the sleeper's pid");
   }
@@ -114,11 +115,11 @@ class ToolRecorder implements ScreenRecorder {
   }
 
   /** Its own process, not another that took its number after it ended. */
-  private async alive(pid: number) {
+  private async alive(pid: number, mark = this.mark) {
     const { stdout } = await run('ps', ['-o', 'command=', '-p', String(pid)]).catch(() => ({
       stdout: '',
     }));
-    return stdout.includes(this.mark);
+    return stdout.includes(mark);
   }
 
   /** Ended as its process went, at its limit or not, when the movie or else its log was last written. */
@@ -134,11 +135,12 @@ class ToolRecorder implements ScreenRecorder {
     const pid = Number(h.pid);
     const file = String(h.file);
     const wasAlive = await this.alive(pid);
-    if (h.sleeper) {
+    // its time may have come, and its number gone to a process of the person's
+    if (h.sleeper && (await this.alive(Number(h.sleeper), this.asks(pid)))) {
       try {
         process.kill(Number(h.sleeper));
       } catch {
-        // its time came, and it has gone
+        // it went meanwhile
       }
     }
     if (wasAlive) process.kill(pid, 'SIGINT');

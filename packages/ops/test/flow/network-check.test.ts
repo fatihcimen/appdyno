@@ -189,4 +189,34 @@ describe('a check of a request', () => {
     );
     expect(text).toContain('request "/v1/profile" method=PUT has="name=Ada"\n');
   });
+  it('keeps bodies in the capture a flow starts, and in one that runs, where a request step of it reads one', async () => {
+    const ctx = context();
+    const flows = flowsFor(ctx);
+    at.probe.entries = [PUT];
+    at.probe.details = { 0: SENT };
+    const flow = at.flowFile(
+      'mock api.test/v1/other status=204\nrequest "/v1/profile" has="name=Ada" timeoutMs=300',
+    );
+    // no tool call before it: the capture is the one its mock step starts
+    const alone = await flows.replay(flow);
+    expect(alone.failure?.message).toBeUndefined();
+    expect(alone.passed).toBe(true);
+    expect(at.probe.started).toEqual([{ app: 'dev.app', bodies: true }]);
+    // a flow with no such step starts one that keeps none, and the next flow's step turns them on in it
+    const call = callerOf(ctx);
+    await call('capture_network', { action: 'stop' });
+    const plain = at.flowFile('mock api.test/v1/other status=204');
+    expect((await flows.replay(plain)).passed).toBe(true);
+    expect(at.probe.started.at(-1)).toEqual({ app: 'dev.app', bodies: false });
+    expect(at.probe.told?.bodies).toBe(false);
+    at.probe.read = () => Promise.resolve({ entries: [] });
+    const later = at.flowFile(
+      'mock api.test/v1/other status=204\nrequest "/v1/profile" has="name=Ada" timeoutMs=300',
+    );
+    expect((await flows.replay(later)).failure?.message).toBe(
+      'no request /v1/profile has name=Ada in 300 ms: the app made none',
+    );
+    expect(at.probe.started).toHaveLength(2);
+    expect(at.probe.told?.bodies).toBe(true);
+  });
 });

@@ -211,7 +211,7 @@ export abstract class IosDevice extends RpcDevice implements Device {
     }
     if (key === 'appSwitch') {
       // iOS has no such key: the home indicator's slow drag up, held until the switcher shows, on a phone
-      const { w, h } = must(this.helloInfo, 'the hello').screen;
+      const { w, h } = await this.touchScreen();
       const [x, y] = [Math.round(w / 2), Math.round(h * 0.55)];
       return this.act(
         {
@@ -330,6 +330,25 @@ export abstract class IosDevice extends RpcDevice implements Device {
 
   /** The app a view went over: home closes the view, and it is what is read again. */
   protected underView: string | undefined;
+
+  /**
+   * The screen as it stands now, which a touch's place is in: the hello has its size as it stood at the connection, and
+   * a device turned on its side since has it wide. One lying flat reads as upright, as the runner says it; an iPhone
+   * driven with nothing installed says no turn, and its touches go in the hello's screen.
+   */
+  protected async touchScreen() {
+    const rotation = await this.call('orientation.get', {}, TIMEOUTS.read).then(
+      (r) => r.result.rotation,
+      (e: unknown) => {
+        if (e instanceof DeviceError && e.code === 'UNSUPPORTED') return undefined;
+        throw e;
+      },
+    );
+    const { w, h } = must(this.helloInfo, 'the hello').screen;
+    if (rotation === undefined) return { w, h };
+    const [short, long] = [Math.min(w, h), Math.max(w, h)];
+    return rotation % 2 ? { w: long, h: short } : { w: short, h: long };
+  }
 
   /** A drag that belongs to the system: the app under it is told nothing. */
   protected abstract drag(way: SystemSwipe): Promise<void>;

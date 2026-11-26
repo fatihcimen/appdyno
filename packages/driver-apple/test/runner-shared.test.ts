@@ -106,6 +106,34 @@ describe('a runner of another build on a simulator', () => {
     expect(ended).toMatchObject({ pid: 4242, by: process.pid, why });
   });
 
+  it('is sent its token only while the process this host started it by still runs', async () => {
+    /** A runner of this host's build as its state names it, and whether it was reached, which sends the token. */
+    const reached = async (by: { pid?: number; started?: string }) => {
+      writeFileSync(
+        join(state, `ios-${UDID}.json`),
+        JSON.stringify({ port: 1, token: TOKEN, sha256: 'a'.repeat(64), ...by }),
+      );
+      const through = transport();
+      const open = vi.spyOn(through, 'open');
+      const found = await new IosRunnerLauncher(UDID, through).connect().then(
+        (f) => (f.rpc.close(), f.started),
+        (e: unknown) => (e as Error).message,
+      );
+      return [open.mock.calls.length > 0, found];
+    };
+    const pid = must(other.pid, 'its pid');
+    const none = [false, 'a new runner was asked for'];
+    // its process gone, and its port left to whatever binds it next
+    expect(await reached({ pid: 99_999_999, started: 'Thu Nov 26 10:00:00 2026' })).toEqual(none);
+    expect(await reached({ pid: 99_999_999 })).toEqual(none);
+    // its number taken by a process that started at another time
+    expect(await reached({ pid, started: 'Thu Jan  1 00:00:00 2026' })).toEqual(none);
+    expect(await reached({ pid, started: startOf(pid) })).toEqual([true, false]);
+    // a state from before the start was written is known by its pid alone, and one with no pid is reached as it was
+    expect(await reached({ pid })).toEqual([true, false]);
+    expect(await reached({})).toEqual([true, false]);
+  });
+
   it('gives way when nobody else uses it', async () => {
     left(false);
     const through = transport();

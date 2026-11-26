@@ -22,7 +22,9 @@ const simulator = () => {
     exec: (args: string[]) => {
       calls.push(args);
       const verb = args[2];
-      if (verb === 'override') listed = DRAWN;
+      // as iOS 27.2 lists a time given: two digits an hour
+      if (verb === 'override')
+        listed = DRAWN.replace('09:41', (args[args.indexOf('--time') + 1] ?? '').padStart(5, '0'));
       if (verb === 'clear') listed = NONE;
       return Promise.resolve(verb === 'list' ? listed : '');
     },
@@ -72,5 +74,19 @@ describe("a simulator's clean status bar", () => {
       await expect(settings.set('status_bar', bad)).rejects.toThrow(
         `status_bar: on (9:41), a time as HH:MM, or off, not ${bad}`,
       );
+  });
+  it('reads a time of its own back, so that one set over the clean bar reads as changed', async () => {
+    const { settings } = simulator();
+    await settings.set('status_bar', 'on');
+    expect(await settings.get('status_bar')).toBe('on');
+    await settings.set('status_bar', '12:00');
+    expect(await settings.get('status_bar')).toBe('12:00');
+    // as it is given back to be put back
+    await settings.set('status_bar', '7:05');
+    expect(await settings.get('status_bar')).toBe('07:05');
+    await settings.set('status_bar', '07:05');
+    expect(await settings.get('status_bar')).toBe('07:05');
+    await settings.set('status_bar', '9:41');
+    expect(await settings.get('status_bar')).toBe('on');
   });
 });

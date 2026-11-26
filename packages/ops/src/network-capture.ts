@@ -266,9 +266,14 @@ export const inServer = (via: NetworkVia, network: NetworkSource | undefined) =>
 
 /**
  * The probe's capture, which its rules and its throttle live in: the one that runs, or one started for `app`, which
- * restarts it.
+ * restarts it. `bodies`: it keeps them, from its start or, where it runs without, from here on.
  */
-async function probeCapture(s: Session, app: string | undefined, what: string) {
+async function probeCapture(
+  s: Session,
+  app: string | undefined,
+  what: string,
+  bodies: boolean | undefined,
+) {
   const serial = s.device.serial;
   const now = captures.read(serial);
   if (now?.via === 'trace')
@@ -288,9 +293,12 @@ async function probeCapture(s: Session, app: string | undefined, what: string) {
       'UNSUPPORTED',
       NO_PROBE_HINT,
     );
-  if (now) return { capture: now, started: false };
+  if (now) {
+    if (bodies && !now.bodies) changeCapture(s, (c) => ({ ...c, bodies: true }));
+    return { capture: now, started: false };
+  }
   if (!app) throw new ToolError(`${what} goes into one app: give app`, 'INVALID_ARGUMENT');
-  return { capture: (await startOwn(s, 'probe', app, false)).capture, started: true };
+  return { capture: (await startOwn(s, 'probe', app, bodies === true)).capture, started: true };
 }
 
 /** What the capture's probe does from now on, as the capture has it. */
@@ -347,6 +355,7 @@ export async function setRules(
   lines: string[],
   add = false,
   rule?: string,
+  bodies?: boolean,
 ) {
   // refused before anything starts, where a line is no rule or sends requests where it may not
   checkRules(policy, lines);
@@ -354,7 +363,7 @@ export async function setRules(
   const given = lines.map(ruleLine);
   // a rule named is one a running capture holds: none is started to look for it
   if (rule !== undefined && !captures.read(s.device.serial)) withRule([], rule);
-  const { started } = await probeCapture(s, app, 'a rule');
+  const { started } = await probeCapture(s, app, 'a rule', bodies);
   const capture = changeCapture(s, (c) => {
     const now = c.rules ?? [];
     const rules =
@@ -402,9 +411,14 @@ export function dropRules(
 }
 
 /** How slow the capture's probe makes the app's network, by its word; `full` is no slower. */
-export async function setThrottle(s: Session, app: string | undefined, word: string) {
+export async function setThrottle(
+  s: Session,
+  app: string | undefined,
+  word: string,
+  bodies?: boolean,
+) {
   const full = throttleOf(word) === undefined;
-  const { started } = await probeCapture(s, app, 'a throttle');
+  const { started } = await probeCapture(s, app, 'a throttle', bodies);
   const capture = changeCapture(s, ({ throttle: _, ...rest }) =>
     full ? rest : { ...rest, throttle: word.trim() },
   );
@@ -419,10 +433,11 @@ export async function setKept(
   s: Session,
   app: string | undefined,
   to: { strict?: boolean | undefined; unmatched?: 'pass' | 'fail' | undefined },
+  bodies?: boolean,
 ) {
   if (to.strict && byOwnProxy(captures.read(s.device.serial)))
     throw new ToolError(BY_APP, 'UNSUPPORTED');
-  const { started } = await probeCapture(s, app, 'strict and unmatched');
+  const { started } = await probeCapture(s, app, 'strict and unmatched', bodies);
   const capture = changeCapture(s, ({ strict, unmatched, ...rest }) => ({
     ...rest,
     ...((to.strict ?? strict) && { strict: true }),

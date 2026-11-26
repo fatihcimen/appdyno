@@ -12,12 +12,14 @@ import {
   sleep,
   greet,
   olderThan,
+  isAlive,
   processAlive,
   readStateFile,
   reportProgress,
   run,
   agentLeft,
   sharedAgent,
+  startOf,
   stateDir,
   writeStateFile,
   type Owner,
@@ -66,8 +68,23 @@ const State = z.object({
   token: z.string(),
   sha256: z.string(),
   pid: z.number().optional(),
+  /** When that process started, as `startOf` and a host that keeps the time in UTC write it: a pid alone may be a later one's. */
+  started: z.string().optional(),
+  startedUtc: z.string().optional(),
 });
 type State = z.infer<typeof State>;
+
+/**
+ * Whether the process a runner was started by still runs, by its pid and its start; by its pid alone for a state from
+ * before the start was written, and taken as running with no pid. Once it has gone its port is anyone's to bind, and
+ * what listens there is no runner of this host's to be sent the token.
+ */
+const stillOurs = (s: State) => {
+  if (s.pid === undefined) return true;
+  if (s.started === undefined && s.startedUtc === undefined) return processAlive(s.pid);
+  const by = { pid: s.pid, started: s.started ?? '', startedUtc: s.startedUtc };
+  return isAlive(by);
+};
 
 async function freePort(): Promise<number> {
   return new Promise((resolve, reject) => {
@@ -190,10 +207,11 @@ export class IosRunnerLauncher {
       const state = await this.readState();
       return sharedAgent(
         this.udid,
-        state,
+        // before anything is sent to its port
+        state && stillOurs(state) ? state : undefined,
         build.sha256,
         (s, helloMs) => this.tryConnect(s, helloMs),
-        (s) => s.pid === undefined || processAlive(s.pid),
+        stillOurs,
         olderRunner,
       );
     };
@@ -316,7 +334,14 @@ export class IosRunnerLauncher {
     if (child.pid) void this.transport.watch?.(child.pid, this.udid).catch(() => undefined);
     let exited: number | null | undefined;
     child.once('exit', (code) => (exited = code));
-    const s: State = { port, token, sha256: build.sha256, ...(child.pid && { pid: child.pid }) };
+    const started = child.pid ? startOf(child.pid) : '';
+    const s: State = {
+      port,
+      token,
+      sha256: build.sha256,
+      ...(child.pid && { pid: child.pid }),
+      ...(started && { started }),
+    };
     const startedAt = Date.now();
     // a person's line, by the device, as the device's other lines on stderr are: a lane's output and a terminal show it
     const say = (line: string) => process.stderr.write(`${this.udid}: ${line}\n`);
