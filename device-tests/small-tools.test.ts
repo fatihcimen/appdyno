@@ -60,13 +60,14 @@ describe.skipIf(!ANDROID)('small tools on Android', () => {
     expect(ok(await call('press_key', { key: 'siri' })).text).toContain('not read');
     const pressed = Date.now();
     // while the assistant listens, some 10 s, it may take no key, and then opens a screen of its own: an app that read
-    // at 3 s was under the sheet again by the next case. Home and the app again until it is past and no sheet is left
+    // at 3 s was under the sheet again by the next case. Home and the app again until it is past and no sheet is in front
     await vi.waitFor(
       async () => {
         ok(await call('press_key', { key: 'home', read: 'none' }));
         ok(await call('launch_app'));
         expect(Date.now() - pressed).toBeGreaterThan(LISTENS_MS);
-        expect(shell('dumpsys', 'window', 'windows')).not.toContain('VoiceInteractionSession');
+        // the sheet's window stays listed, hidden, once it is closed: what counts is whether it has the focus
+        expect(shell('dumpsys', 'window')).not.toMatch(/mCurrentFocus=.*VoiceInteractionSession/);
       },
       { timeout: 40_000, interval: 1_000 },
     );
