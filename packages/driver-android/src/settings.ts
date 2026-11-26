@@ -281,7 +281,8 @@ export class AndroidSettings implements DeviceSettings {
         const mode =
           ({ on: 'yes', true: 'yes', off: 'no', false: 'no' } as Record<string, string>)[word] ??
           word;
-        if (!['yes', 'no', 'auto'].includes(mode))
+        // a person sets on or off; a schedule of the device's own is read as its word, and goes back by it
+        if (!['yes', 'no', 'auto', 'custom_schedule', 'custom_bedtime'].includes(mode))
           throw new DeviceError('INVALID_ARGUMENT', `dark_mode: on or off, not ${value}`);
         await this.sh(`cmd uimode night ${mode}`);
         if (unset) await this.sh(NIGHT_KEYS.map((k) => `settings delete secure ${k}`).join('; '));

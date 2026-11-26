@@ -582,6 +582,33 @@ describe('dark mode', () => {
   });
 });
 
+describe('a dark theme on a schedule', () => {
+  it.each(['custom_schedule', 'custom_bedtime'])(
+    'reads as %s, and goes back to it after a change',
+    async (scheduled) => {
+      // as an API 37 emulator answers: the two words are read and taken as yes, no and auto are
+      let mode = scheduled;
+      const one = (command: string) => {
+        const asked = /^cmd uimode night ([a-z_]+)/.exec(command)?.[1];
+        if (asked && !['yes', 'no', 'auto', 'custom_schedule', 'custom_bedtime'].includes(asked))
+          return 'usage: uimode night [yes|no|auto|custom_schedule|custom_bedtime]';
+        if (asked) mode = asked;
+        if (command.startsWith('cmd uimode night')) return `Night mode: ${mode}`;
+        return command.startsWith('settings get secure ui_night_mode') ? '3' : '';
+      };
+      const exec = (_serial: string, command: string) =>
+        Promise.resolve(command.split('; ').map(one).join('\n'));
+      const settings = new AndroidSettings({ exec } as unknown as Adb, 'emulator-5554');
+      const was = await settings.get('dark_mode');
+      expect(was).toBe(scheduled);
+      await settings.set('dark_mode', 'on');
+      expect(mode).toBe('yes');
+      await settings.set('dark_mode', was);
+      expect(mode).toBe(scheduled);
+    },
+  );
+});
+
 describe('a proxy', () => {
   it('reads the :0 a device held for none as it, and puts it back, where none deletes the setting', async () => {
     let held = ':0';
