@@ -8,7 +8,8 @@
 #   scripts/ci.sh --ios <simulator id>    + the iOS runner build and the simulator suites (contract, perf, stdio)
 #   scripts/ci.sh --iphone <UDID>         + the iPhone runner build and the iPhone suites (APPDYNO_IOS_* signing, and
 #                                           APPDYNO_IPHONE_FIXTURE_APP: with no fixture its measures would not run)
-#   scripts/ci.sh --all-on <serial>       + every suite that device can take, one file at a time (docs/reference/ci.md)
+#   scripts/ci.sh --all-on <serial>       + every suite that device can take, one file at a time (docs/reference/ci.md);
+#                                           for a simulator the stripped Release fixture is built first, for crashes
 #   scripts/ci.sh --release-evidence --all-on <serial>
 #                                         + a half-hour soak of it, and the run kept for this version's release in
 #                                           docs/reference/evidence: of a committed tree only
@@ -190,17 +191,7 @@ fi
 
 if [[ -n $all_on ]]; then
   export $variable=$all_on
-  case $variable in
-    APPDYNO_ANDROID_SERIAL) step fixture-install install_fixture $all_on push-fixture ;;
-    APPDYNO_IOS_UDID) step ios-build ios_build ;;
-    APPDYNO_IPHONE_UDID)
-      step iphone-build iphone_build
-      # the fixture on the phone before the first suite that reads its data, as no suite installs it first
-      if [[ -n ${APPDYNO_IPHONE_FIXTURE_APP:-} ]]; then
-        step fixture-install xcrun devicectl device install app --device $all_on $APPDYNO_IPHONE_FIXTURE_APP
-      fi
-      ;;
-  esac
+  before_sweep $variable $all_on
   # a file with a gate of its own reads `none`, and fails nothing: this sweeps, where a suite named above is asked for
   sweeping=1
   for file in $suites; do

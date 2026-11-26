@@ -53,6 +53,35 @@ step() { # name, command…
   return $code
 }
 
+# the stripped Release fixture with its dSYM beside it, under the folder given: device-tests/crashes.test.ts names a
+# simulator's crash from it, and skips itself where APPDYNO_IOS_RELEASE_BUILD names none
+fixture_release() { # SYMROOT
+  DEVELOPER_DIR=${DEVELOPER_DIR:-$(xcode-select -p)} xcodebuild build -project ios/Appdyno.xcodeproj -target Fixture \
+    -configuration Release -sdk iphonesimulator ARCHS=arm64 ONLY_ACTIVE_ARCH=NO DEBUG_INFORMATION_FORMAT=dwarf-with-dsym \
+    DEPLOYMENT_POSTPROCESSING=YES STRIP_INSTALLED_PRODUCT=YES SYMROOT=$1 -jobs 2 -quiet
+}
+
+# what a sweep's suites find in place before the first of them, by the variable that names its device. The builds and
+# installs are ci.sh's own
+before_sweep() { # variable, id
+  case $1 in
+    APPDYNO_ANDROID_SERIAL) step fixture-install install_fixture $2 push-fixture ;;
+    APPDYNO_IOS_UDID)
+      step ios-build ios_build
+      # named to the suites whether it built or not: a build that failed fails its step, and crashes after it
+      export APPDYNO_IOS_RELEASE_BUILD=$PWD/.ci/fixture-release
+      step fixture-release fixture_release $APPDYNO_IOS_RELEASE_BUILD
+      ;;
+    APPDYNO_IPHONE_UDID)
+      step iphone-build iphone_build
+      # the fixture on the phone before the first suite that reads its data, as no suite installs it first
+      if [[ -n ${APPDYNO_IPHONE_FIXTURE_APP:-} ]]; then
+        step fixture-install xcrun devicectl device install app --device $2 $APPDYNO_IPHONE_FIXTURE_APP
+      fi
+      ;;
+  esac
+}
+
 # the run's exit: 1 when a step failed, and 3 when none did and something was postponed
 verdict() {
   if ((failed)); then return 1; fi

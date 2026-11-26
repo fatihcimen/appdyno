@@ -389,3 +389,61 @@ describe("ci.sh's steps and its exit", () => {
     expect(run('sweeping=1', 'step fold.test zsh -c "exit 3"').status).toBe(0);
   });
 });
+
+describe('what a sweep puts in place before its suites', () => {
+  /** `before_sweep` as ci.sh calls it, its builds and installs faked and xcodebuild this shell script. */
+  const before = (variable: string, id: string, xcodebuild = 'echo "xcodebuild $*"') => {
+    const tools = mkdtempSync(join(tmpdir(), 'appdyno-tools-'));
+    writeFileSync(join(tools, 'xcodebuild'), `#!/bin/sh\n${xcodebuild}\n`);
+    chmodSync(join(tools, 'xcodebuild'), 0o755);
+    return lib(
+      [
+        'stamp=T results=() failed=0 postponed=0 sweeping=0',
+        'mkdir -p .ci/logs',
+        'install_fixture() { echo "installed $*" }',
+        'ios_build() { echo built }',
+        `before_sweep ${variable} ${id}`,
+        // as a suite's own process reads it
+        `zsh -c 'echo "release=\${APPDYNO_IOS_RELEASE_BUILD:-}"'`,
+        'echo "here=$PWD"',
+        'cat .ci/logs/T-fixture-release.log 2>/dev/null',
+        'verdict',
+      ].join('\n'),
+      { PATH: `${tools}:${BARE.PATH}` },
+    );
+  };
+
+  it("builds the stripped Release fixture for a simulator's sweep, and names it to the suites: crashes skips itself with none", () => {
+    const r = before('APPDYNO_IOS_UDID', SIMULATOR);
+    const [build, release, said, here, xcodebuild] = r.stdout.trim().split('\n');
+    expect([build, release]).toEqual([
+      expect.stringMatching(/^ok {3}ios-build /),
+      expect.stringMatching(/^ok {3}fixture-release /),
+    ]);
+    const dir = `${must(here, 'its folder').replace('here=', '')}/.ci/fixture-release`;
+    expect(said).toBe(`release=${dir}`);
+    expect(xcodebuild).toBe(
+      `xcodebuild build -project ios/Appdyno.xcodeproj -target Fixture -configuration Release -sdk iphonesimulator ARCHS=arm64 ONLY_ACTIVE_ARCH=NO DEBUG_INFORMATION_FORMAT=dwarf-with-dsym DEPLOYMENT_POSTPROCESSING=YES STRIP_INSTALLED_PRODUCT=YES SYMROOT=${dir} -jobs 2 -quiet`,
+    );
+    expect(r.status).toBe(0);
+  });
+
+  it('fails the run where that build fails, and skips nothing for it', () => {
+    const r = before('APPDYNO_IOS_UDID', SIMULATOR, 'echo "** BUILD FAILED **"; exit 65');
+    expect(r.stdout).toMatch(/^FAIL fixture-release \(\ds\): \.ci\/logs\/T-fixture-release\.log$/m);
+    expect(r.stdout).toContain('** BUILD FAILED **');
+    // the suite still finds its variable, and fails on the build that is not there
+    expect(r.stdout).toMatch(/^release=\/.+\/\.ci\/fixture-release$/m);
+    expect(r.status).toBe(1);
+  });
+
+  it("builds none for an Android device's sweep, which gets its fixtures installed", () => {
+    const r = before('APPDYNO_ANDROID_SERIAL', 'emulator-5554');
+    expect(r.stdout.trim().split('\n').slice(0, 2)).toEqual([
+      expect.stringMatching(/^ok {3}fixture-install /),
+      'release=',
+    ]);
+    expect(r.stdout).not.toContain('xcodebuild');
+    expect(r.status).toBe(0);
+  });
+});
