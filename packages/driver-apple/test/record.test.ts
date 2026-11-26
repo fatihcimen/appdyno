@@ -45,4 +45,33 @@ describe('a recording that may have ended by itself', () => {
       child.kill();
     }
   });
+  it('ends at stop the sleeper it started, and no other process that took its number', async () => {
+    writeFileSync(file, 'frames');
+    writeFileSync(log, 'Recording started');
+    const up = async (script: string) => {
+      const child = spawn('sh', ['-c', `echo up; ${script}`], {
+        stdio: ['ignore', 'pipe', 'ignore'],
+      });
+      await once(child.stdout, 'data');
+      return child;
+    };
+    // as the recorder starts one, for a recorder long gone; and a process of the person's with the number of another
+    const sleeper = await up(
+      'sleep 30; ps -o command= -p 99999999 | grep -q recordVideo && kill -INT 99999999',
+    );
+    const other = await up('sleep 30; : a build of the person');
+    const gone = once(sleeper, 'exit');
+    try {
+      for (const child of [other, sleeper]) {
+        writeFileSync(log, 'Recording started');
+        await recorder.stop({ pid: 99_999_999, file, log, sleeper: Number(child.pid) });
+      }
+      await gone;
+      expect(sleeper.signalCode).toBe('SIGTERM');
+      expect(other.signalCode).toBe(null);
+    } finally {
+      other.kill();
+      sleeper.kill();
+    }
+  });
 });
