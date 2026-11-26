@@ -255,6 +255,15 @@ describe('android perf parsers on recorded outputs', () => {
     });
   });
 
+  it('counts a frame both late and resynced once among those the app was late on', () => {
+    const csv =
+      '"ts","dur","jank_type"\n1,1000000,"App Deadline Missed, App Resynced Jitter"\n2,1000000,"App Resynced Jitter"\n3,1000000,"App Deadline Missed"\n';
+    const read = parseFrameTimelineCsv(csv);
+    expect(read).toMatchObject({ frames: 3, appDeadlineMissed: 2, appResynced: 1 });
+    expect(read.appDeadlineMissed + (read.appResynced ?? 0)).toBe(3);
+    expect(read.appJankPercent).toBe(100);
+  });
+
   it('reads the objects of meminfo', () => {
     expect(parseMeminfo(fx('android-meminfo.txt'))).toMatchObject({
       viewRootImpl: 1,
