@@ -24,7 +24,10 @@ function fakeAdb(uid: { now: string | undefined }) {
       if (command.startsWith('pid=$(pidof dev.appdyno.fixture)'))
         return Promise.resolve(uid.now ? 'RssAnon:\t   51200 kB\nVmSwap:\t    1024 kB\n' : '');
       if (command.startsWith('pm list packages -U'))
-        return Promise.resolve(uid.now ? `package:dev.appdyno.fixture uid:${uid.now}\n` : '');
+        return Promise.resolve(
+          // pm lists every package whose name holds the one asked for, in its own order
+          `package:dev.appdyno.fixture.debug uid:10999\n${uid.now ? `package:dev.appdyno.fixture uid:${uid.now}\n` : ''}`,
+        );
       return Promise.resolve('');
     },
     open: (_serial: string, service: string) => {
