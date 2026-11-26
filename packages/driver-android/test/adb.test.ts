@@ -9,6 +9,8 @@ import { Adb, assertSerial, cableSerial, overNetwork, shq } from '../src/adb.js'
 import { parseDevices } from '../src/adb-wire.js';
 import { heldForDialog } from '../src/crashes.js';
 import { AndroidDevice } from '../src/device.js';
+import { fakeAgent, HELLO } from '@appdyno/testing/fake-agent.js';
+import { fakeTimed } from '@appdyno/testing/fake-time.js';
 
 describe('an agent reached', () => {
   const reached = (animations: 'on' | 'off', started: boolean) => {
@@ -511,20 +513,33 @@ describe('what a window calls a device', () => {
 });
 
 describe('an agent stuck on an app that is not responding', () => {
-  it('says which app the system asks about, as what held it up', async () => {
-    const adb = {
-      exec: (_serial: string, command: string) =>
-        Promise.resolve(
-          command.includes('Application Not Responding')
-            ? 'Application Not Responding: org.wikipedia.alpha\n'
-            : '',
-        ),
-    } as unknown as Adb;
-    const d = new AndroidDevice('emulator-5640', adb) as unknown as {
-      restartStuck(rpc: { close(): void }): Promise<string | undefined>;
-    };
-    await expect(d.restartStuck({ close: () => undefined })).resolves.toBe(
-      "org.wikipedia.alpha is not responding, and the system asks whether to wait for it or close it: that alert is answered as any of the system's",
-    );
-  });
+  it(
+    'says which app the system asks about, as what held it up, from within the call that found it stuck',
+    fakeTimed(async () => {
+      const adb = {
+        exec: (_serial: string, command: string) =>
+          Promise.resolve(
+            command.includes('Application Not Responding')
+              ? 'Application Not Responding: org.wikipedia.alpha\n'
+              : '',
+          ),
+      } as unknown as Adb;
+      const d = new AndroidDevice('emulator-5640', adb, { animations: 'on' });
+      const never = () => new Promise<never>(() => undefined);
+      const { rpc } = fakeAgent({ 'app.foreground': never });
+      Object.assign(d, {
+        reach: { connect: () => Promise.resolve({ rpc, hello: HELLO, started: false }) },
+        launcher: { stop: () => Promise.resolve() },
+      });
+      const began = Date.now();
+      await expect(d.foreground()).rejects.toMatchObject({
+        code: 'TIMEOUT',
+        hint: expect.stringContaining(
+          "org.wikipedia.alpha is not responding, and the system asks whether to wait for it or close it: that alert is answered as any of the system's",
+        ) as string,
+      });
+      // the call holds the device's turn: a read that waited for one would come when the wait is given up
+      expect(Date.now() - began).toBeLessThan(60_000);
+    }),
+  );
 });

@@ -217,8 +217,9 @@ export class AndroidDevice extends RpcDevice implements Device {
     if (this.rpc === rpc) this.rpc = undefined;
     rpc.close();
     await this.launcher.stop();
-    // a touch on an app that is not responding waits on it, and the agent with it; the system's dialog stays until answered
-    const dialog = await this.sh(
+    // a touch on an app that is not responding waits on it, and the agent with it; the system's dialog stays until answered.
+    // Not through `shell`: this runs inside the stuck call's own turn of the queue
+    const dialog = await this.shellAlongside(
       "dumpsys window windows 2>/dev/null | grep -m 1 -o 'Application Not Responding: [^ }]*'",
     ).catch(() => '');
     const app = /Application Not Responding: (\S+)/.exec(dialog)?.[1];
