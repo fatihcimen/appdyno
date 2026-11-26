@@ -1,4 +1,6 @@
+import { existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { ToolError } from '@appdyno/ops';
 import { installApp, readAppcast, type Get } from './appcast.js';
 import {
@@ -73,8 +75,12 @@ async function versionNow(root: string, name: string, place: Manager, run: Run) 
   if (place.by === 'npm') return manifestOf(root).version;
   const [global] = JSON.parse(
     await call(run, 'pnpm', ['ls', '--global', '--json', '--depth', '0']),
-  ) as { dependencies?: Record<string, { version: string }> }[];
-  return global?.dependencies?.[name]?.version;
+  ) as { dependencies?: Record<string, { version: string; path?: string }> }[];
+  const kept = global?.dependencies?.[name];
+  // one installed from a file may be listed by the file's name: what is in its folder says the version
+  return kept?.path && existsSync(join(kept.path, 'package.json'))
+    ? manifestOf(kept.path).version
+    : kept?.version;
 }
 
 const stays = (root: string, version: string) => {
@@ -93,7 +99,7 @@ async function upgrade(o: UpdateOptions, me: Manifest, version: string, place: M
   o.out(`verified: ${spec}, built from ${built}`);
   o.out(`upgrading with ${place.by}`);
   try {
-    await install(place, spec, o.run);
+    await install(place, spec, o.run, o.tmp);
   } catch (e) {
     const why = failed(e, `upgrading with ${place.by}`);
     const left = stays(o.root, me.version) ? `${me.version} stays` : SEE_DOCTOR;

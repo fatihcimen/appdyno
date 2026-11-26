@@ -66,7 +66,7 @@ Mac'inizde bir şey değişmeden önce doğrulama yapılır ve bunu atlayan bir 
 
 Bunun için npm 11.12 ya da üstü gerekir, appdyno'yu pnpm kurmuş olsa bile: eski sürümler hangi paketi doğruladığını söylemez. Node 22 daha eski bir npm ile gelir, bu yüzden önce `npm install -g npm@latest` çalıştırın.
 
-Ardından appdyno'yu hangi araç kurduysa onunla yükseltir. Hangisi olduğunu, sürümü ve klasörüyle birlikte `appdyno doctor` gösterir.
+Ardından appdyno'yu hangi araç kurduysa onunla yükseltir. npm doğruladığı tarball'ı kendi önbelleğinden kurar; pnpm'e aynı tarball bir dosya olarak verilir, yeniden indireceği sürüm adı değil. Hangisi olduğunu, sürümü ve klasörüyle birlikte `appdyno doctor` gösterir.
 
 | neyle kuruldu                | `appdyno update`                                                  |
 | ---------------------------- | ----------------------------------------------------------------- |

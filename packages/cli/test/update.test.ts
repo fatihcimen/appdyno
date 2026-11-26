@@ -77,13 +77,14 @@ const failure = (code: string, stdout = JSON.stringify({ error: { code, summary:
     stderr: `npm error code ${code}\nnpm error ${code} went wrong\n`,
   });
 
-type Answer = string | Error | (() => string);
+type Answer = string | Error | ((args: string[]) => string);
 type Answers = {
   npm?: Answer;
   view?: Answer;
   fetch?: Answer;
   audit?: Answer;
   upgrade?: Answer;
+  pack?: Answer;
   list?: Answer;
 };
 const wordOf = (file: string, args: string[]): keyof Answers => {
@@ -91,6 +92,7 @@ const wordOf = (file: string, args: string[]): keyof Answers => {
   if (args[0] === 'view') return 'view';
   if (args[0] === 'audit') return 'audit';
   if (args[0] === 'ls') return 'list';
+  if (args[0] === 'pack') return 'pack';
   return args.includes('--global') ? 'upgrade' : 'fetch';
 };
 
@@ -106,6 +108,12 @@ function fake(root: string, answers: Answers = {}) {
       writeFileSync(join(root, 'package.json'), JSON.stringify({ ...MANIFEST, version: LATEST }));
       return 'changed 1 package\n';
     },
+    // the file npm has of the version, where it is told to put it
+    pack: (args) => {
+      const file = `tool-${LATEST}.tgz`;
+      writeFileSync(join(String(args[args.indexOf('--pack-destination') + 1]), file), 'verified');
+      return `${file}\n`;
+    },
     list: JSON.stringify([{ dependencies: { tool: { version: LATEST } } }]),
     ...answers,
   };
@@ -113,7 +121,7 @@ function fake(root: string, answers: Answers = {}) {
     const word = wordOf(file, args);
     calls.push({ file, args, cwd, word });
     const answer = all[word];
-    const given = typeof answer === 'function' ? answer() : answer;
+    const given = typeof answer === 'function' ? answer(args) : answer;
     if (given instanceof Error) return Promise.reject(given);
     return Promise.resolve({ stdout: given });
   };
@@ -205,10 +213,34 @@ describe('appdyno update', () => {
     const r = await updating(pnpmRoot);
     expect(await r.going).toBe(0);
     expect(r.npm.calls.find((c) => c.word === 'audit')?.file).toBe('npm');
-    expect(r.npm.calls.find((c) => c.word === 'upgrade')).toMatchObject({
-      file: 'pnpm',
-      args: ['add', '--global', '--ignore-scripts', SPEC],
+    expect(r.npm.words()).toEqual(['npm', 'view', 'fetch', 'audit', 'pack', 'upgrade', 'list']);
+  });
+
+  it('gives pnpm the file npm verified, never a name for it to ask the registry of again', async () => {
+    const pnpmRoot = copyAt('pnpm/global/5/.pnpm/tool@1.0.0/node_modules/tool');
+    let given = '';
+    const r = await updating(pnpmRoot, {
+      upgrade: (args) => {
+        given = readFileSync(String(args.at(-1)), 'utf8');
+        return 'done\n';
+      },
     });
+    expect(await r.going).toBe(0);
+    const packed = r.npm.calls.find((c) => c.word === 'pack');
+    expect(packed).toMatchObject({ file: 'npm' });
+    expect(packed?.args).toEqual(expect.arrayContaining(['pack', SPEC, '--offline']));
+    const upgraded = r.npm.calls.find((c) => c.word === 'upgrade');
+    expect(upgraded?.file).toBe('pnpm');
+    expect(upgraded?.args.slice(0, -1)).toEqual(['add', '--global', '--ignore-scripts']);
+    expect(upgraded?.args.at(-1)).toBe(join(String(packed?.cwd), `tool-${LATEST}.tgz`));
+    expect(upgraded?.args).not.toContain(SPEC);
+    expect(given).toBe('verified');
+    expect(readdirSync(r.tmp)).toEqual([]);
+    // npm with no file of the version in its cache: nothing is installed
+    const none = await updating(pnpmRoot, { pack: failure('ENOTCACHED') });
+    await expect(none.going).rejects.toThrow(/upgrading with pnpm/);
+    expect(none.npm.words()).not.toContain('upgrade');
+    expect(readdirSync(none.tmp)).toEqual([]);
   });
 
   it('changes nothing with --check, and says what would happen', async () => {
