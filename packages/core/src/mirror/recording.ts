@@ -37,4 +37,10 @@ export class MirrorRecording {
     this.answer?.(m);
     this.answer = undefined;
   }
+
+  /** The viewer asked has gone, and nothing else answers its stop. */
+  gone() {
+    this.answer?.({ frames: 0, why: 'the window had gone' });
+    this.answer = undefined;
+  }
 }

@@ -114,6 +114,7 @@ export class MirrorSession {
     const v = this.viewer;
     this.viewer = undefined;
     this.requests.gone();
+    this.recording.gone();
     this.set({ state: 'stopped', why, ...(need && { need }) });
     v?.send({ op: 'quit' });
     // a viewer wedged in a framework hears no quit; one that heard it holds nothing up
@@ -410,6 +411,7 @@ export class MirrorSession {
     const v = this.viewer;
     this.viewer = undefined;
     this.requests.gone();
+    this.recording.gone();
     v?.kill();
     if (this.current.state === 'stopped') return;
     const end = this.retries.ended(this.closedByPerson, this.refusedNeed, this.clock.now(), tail);

@@ -688,6 +688,17 @@ describe('what the session reports', () => {
     await expect(marked).resolves.toBeNaN();
   });
 
+  it("answers a movie's stop at once when the viewer asked has gone", async () => {
+    const { session, viewer, live } = setup();
+    await live();
+    const stopping = session.recording.stop(50);
+    viewer().die('a crash');
+    await expect(stopping).resolves.toEqual({ frames: 0, why: 'the window had gone' });
+    const second = session.recording.stop(50);
+    await session.stop('done');
+    await expect(second).resolves.toEqual({ frames: 0, why: 'the window had gone' });
+  });
+
   it('answers what it asked when it stops, and leaves no wait with no viewer', async () => {
     const { session, live } = setup();
     await live();
