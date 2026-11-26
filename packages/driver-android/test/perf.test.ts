@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { assert, describe, expect, it, vi } from 'vitest';
 import { quantile, type CompileMode } from '@appdyno/core';
-import { parseExitInfo } from '../src/crashes.js';
+import { parseDropbox, parseExitInfo } from '../src/crashes.js';
 import { THERMAL_READ } from '../src/perf/app.js';
 import { AndroidPerf } from '../src/perf/index.js';
 import { launch } from '../src/perf/launch.js';
@@ -479,6 +479,27 @@ describe('android perf parsers on recorded outputs', () => {
       ],
     });
     expect(parseCsv('')).toEqual({ columns: [], rows: [] });
+  });
+
+  it("reads an exit whose time is in the digits of the phone's language, as one in ar-EG prints it", () => {
+    expect(parseExitInfo(fx('android-exit-info-ar.txt'))).toEqual([
+      {
+        at: '2026-11-26 14:00:19.978',
+        time: new Date('2026-11-26T14:00:19.978').getTime(),
+        pid: '14695',
+        reason: 'APP CRASH(EXCEPTION)',
+        detail: 'crash',
+      },
+    ]);
+    // every number of it so, and in digits whose zero is at no multiple of 16
+    const all = fx('android-exit-info-ar.txt').replace(/\d/g, (d) =>
+      String.fromCodePoint(0x966 + Number(d)),
+    );
+    expect(parseExitInfo(all)).toMatchObject([{ at: '2026-11-26 14:00:19.978', pid: '14695' }]);
+    const drop = '२०२६-११-२६ १४:००:२० data_app_crash (text, 9 bytes)\nProcess: dev.app\n';
+    expect(parseDropbox(drop, 'dev.app')).toMatchObject([
+      { at: '2026-11-26 14:00:20', text: drop.trim() },
+    ]);
   });
 
   it('counts crashes and ANRs from a recorded exit list', () => {

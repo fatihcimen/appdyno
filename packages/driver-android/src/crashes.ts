@@ -33,12 +33,25 @@ type Exit = {
 export const stampTime = (at: string) => new Date(at.replace(' ', 'T')).getTime();
 
 /**
+ * A dump's numbers in the digits a pattern here reads: the system prints them in the phone's language, as `٢٠٢٦-١١-٢٦`
+ * on one in ar-EG. A script's ten digits stand in a row from its zero, and where several rows touch each is ten long.
+ */
+export const plainDigits = (text: string) =>
+  text.replace(/[^\0-\x7f]/gu, (c) => {
+    if (!/\p{Nd}/u.test(c)) return c;
+    const at = must(c.codePointAt(0), 'a digit');
+    let zero = at;
+    while (/\p{Nd}/u.test(String.fromCodePoint(zero - 1))) zero--;
+    return String((at - zero) % 10);
+  });
+
+/**
  * Every exit in `dumpsys activity exit-info <pkg>`, newest first as printed. Shortcut: its times are the
  * device's local time read in the host's zone; a phone in another zone needs its offset. Most exits read
  * `pss=0.00`, so what memory it died with is given only where the system kept it.
  */
 export function allExits(text: string): Exit[] {
-  return text
+  return plainDigits(text)
     .split(/ApplicationExitInfo #\d+:/)
     .slice(1)
     .flatMap((block) => {
@@ -59,8 +72,8 @@ export function allExits(text: string): Exit[] {
           ...(description && description !== 'null' && { detail: description }),
           ...(subreason && subreason !== 'UNKNOWN' && { subreason }),
           ...(status && status !== '0' && { status }),
-          // in the phone's language: `0,00` on one in Turkish
-          ...(pss && !/^0[.,]0+$/.test(pss) && { memory: `pss ${pss}, rss ${String(rss)}` }),
+          // in the phone's language: `0,00` on one in Turkish, `٠٫٠٠` on one in Arabic
+          ...(pss && !/^0[.,٫]0+$/.test(pss) && { memory: `pss ${pss}, rss ${String(rss)}` }),
         },
       ];
     });
@@ -88,7 +101,8 @@ type Drop = { at: string; time: number; tag: string; text: string };
 /** The entries of `dumpsys dropbox --print <tags>` that are about `app`: its processes (`app:push`), not `app.other`'s. */
 export function parseDropbox(text: string, app: string): Drop[] {
   return text.split(/^={10,}\s*$/m).flatMap((block) => {
-    const h = /^\s*(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d) (\w+) \(/.exec(block);
+    // its time alone in plain digits: the entry stays as the system printed it
+    const h = /^\s*(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d) (\w+) \(/.exec(plainDigits(block));
     const about = new RegExp(`^(Process|Package): ${app.replace(/\./g, '\\.')}(?=[:\\s]|$)`, 'm');
     if (!h || !about.test(block)) return [];
     const at = must(h[1], 'a time');
