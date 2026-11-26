@@ -7,6 +7,7 @@ import { assert, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import {
   AndroidDevice,
   androidProvider,
+  median,
   sleep as pause,
   traceProcessor,
   type Screen,
@@ -205,24 +206,29 @@ describe.skipIf(!serial)('android perf accuracy', () => {
   it('launch: 400 ms more of slow start raises the time to display by 400 ms', async () => {
     // from a start that is slow already: from none, seven rounds read 200 ms as +65, 400 ms as +226 and
     // 800 ms as +766 here; 200 to 600 holds. Turn by turn: the host's load drifts over a minute, and one
-    // after the other reads the drift too.
-    const raised: number[] = [];
+    // after the other reads the drift too. Each start alone strays some 70 ms on an emulator, and the median of
+    // five rounds of two read +505 once: every round's starts are taken together, the median of 15 against 15
+    const starts = { base: [] as number[], slow: [] as number[] };
+    const cold = (v: { samples: { totalMs?: number; state?: string }[] }) =>
+      v.samples.flatMap((x) => (x.state === 'COLD' && x.totalMs !== undefined ? [x.totalMs] : []));
     try {
       for (let i = 0; i < 5; i++) {
         await setCost('startup_ms', 200);
-        const base = (await d.measure.launch(APP, { mode: 'cold', repeats: 2 })).value;
+        starts.base.push(
+          ...cold((await d.measure.launch(APP, { mode: 'cold', repeats: 3 })).value),
+        );
         await setCost('startup_ms', 600);
-        const slow = (await d.measure.launch(APP, { mode: 'cold', repeats: 2 })).value;
-        assert(slow.medianMs !== undefined && base.medianMs !== undefined);
-        raised.push(slow.medianMs - base.medianMs);
+        starts.slow.push(
+          ...cold((await d.measure.launch(APP, { mode: 'cold', repeats: 3 })).value),
+        );
       }
     } finally {
       await clearCosts();
     }
-    console.log('startup 400 ms:', raised);
-    const [, , median] = [...raised].sort((a, b) => a - b);
-    assert(median !== undefined);
-    expect(Math.abs(median - 400)).toBeLessThanOrEqual(100);
+    console.log('startup 400 ms:', median(starts.slow) - median(starts.base), starts);
+    expect(starts.base.length).toBeGreaterThanOrEqual(12);
+    expect(starts.slow.length).toBeGreaterThanOrEqual(12);
+    expect(Math.abs(median(starts.slow) - median(starts.base) - 400)).toBeLessThanOrEqual(100);
   }, 300_000);
 
   it('launch: a 1500 ms start is named by the trace analysis, with its slow part', async () => {
