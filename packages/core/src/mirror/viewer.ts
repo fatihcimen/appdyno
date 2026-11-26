@@ -85,6 +85,9 @@ export type ViewerLink = {
   kill(): void;
 };
 
+/** What a viewer told to go has to end a movie in, which it waits 30 s for: past it, it is wedged and hears no signal. */
+const KILL_MS = 35_000;
+
 /** What is kept of what a viewer says on stderr, for a stop's reason. */
 const STDERR_TAIL = 2_000;
 
@@ -96,7 +99,12 @@ export class ViewerProcess implements ViewerLink {
   private ended = false;
   private readonly child;
 
-  constructor(binary: string, args: string[], env?: NodeJS.ProcessEnv) {
+  constructor(
+    binary: string,
+    args: string[],
+    env?: NodeJS.ProcessEnv,
+    private readonly killMs = KILL_MS,
+  ) {
     this.child = spawn(binary, args, {
       stdio: ['pipe', 'pipe', 'pipe'],
       ...(env && { env }),
@@ -139,9 +147,14 @@ export class ViewerProcess implements ViewerLink {
     else this.exits.push(listener);
   }
 
+  /** It ends what movie it makes and goes; one that has not by its time is killed, and holds no process up meanwhile. */
   kill() {
     this.child.stdin.end();
     this.child.kill('SIGTERM');
+    if (this.ended) return;
+    setTimeout(() => {
+      if (!this.ended) this.child.kill('SIGKILL');
+    }, this.killMs).unref();
   }
 }
 

@@ -128,7 +128,11 @@ static NSMutableDictionary<NSString *, NSDictionary *> *gStills;
   @synchronized(self) {
     source = _source;
   }
-  NSDictionary *told = [(id)source respondsToSelector:@selector(finishRecording)] ? [(MVSourceStream *)source finishRecording] : nil;
+  NSDictionary *told;
+  // one at a time, of all stages: a second thread that ends the process waits here for a movie the first is still ending
+  @synchronized(MVStage.class) {
+    told = [(id)source respondsToSelector:@selector(finishRecording)] ? [(MVSourceStream *)source finishRecording] : nil;
+  }
   if (!told) return NO;
   NSMutableDictionary *answer = [told mutableCopy];
   answer[@"op"] = @"recorded";

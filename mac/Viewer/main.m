@@ -280,6 +280,23 @@ void MVEndRecordings(void) {
   [gApp endRecordings];
 }
 
+/// Ctrl-C in a terminal, or a kill, ends it as closing its window does. Heard on the main queue, as ending a movie is
+/// nothing a signal's own handler may do; a main thread that is wedged hears neither, and the parent's last word is a kill.
+static void endOnSignals(void) {
+  for (NSNumber *which in @[@(SIGINT), @(SIGTERM)]) {
+    signal(which.intValue, SIG_IGN);
+    dispatch_source_t heard = dispatch_source_create(DISPATCH_SOURCE_TYPE_SIGNAL, (uintptr_t)which.intValue, 0, dispatch_get_main_queue());
+    dispatch_source_set_event_handler(heard, ^{
+      MVEndRecordings();
+      MVEmit(@{@"op": @"closed"});
+      exit(0);
+    });
+    dispatch_resume(heard);
+    // kept for the life of the process
+    CFBridgingRetain(heard);
+  }
+}
+
 static void readParent(MVApp *app) {
   char *line = NULL;
   size_t capacity = 0;
@@ -310,6 +327,7 @@ int main(__unused int argc, __unused char **argv) {
     BOOL headless = [args containsObject:@"--headless"];
     MVApp *app = [[MVApp alloc] initWithWindow:!headless];
     gApp = app;
+    endOnSignals();
     app.behind = [args containsObject:@"--behind"];
     // no window, so no person asked for a copy: this Mac's pasteboard is theirs
     if (headless) MVPlaceBehind(YES);
