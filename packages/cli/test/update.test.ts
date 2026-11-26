@@ -14,6 +14,8 @@ const MANIFEST = {
 const LATEST = '1.1.0';
 const SPEC = `tool@${LATEST}`;
 const GLOBAL = 'lib/node_modules/tool';
+/** The registry npm is set to, which is not the one pnpm would ask by itself. */
+const REGISTRY = 'https://npm.example.test/';
 
 const temp = () => mkdtempSync(join(tmpdir(), 'appdyno-update-test-'));
 /** The registry's path never reads an appcast. */
@@ -77,14 +79,14 @@ const failure = (code: string, stdout = JSON.stringify({ error: { code, summary:
     stderr: `npm error code ${code}\nnpm error ${code} went wrong\n`,
   });
 
-type Answer = string | Error | ((args: string[]) => string);
+type Answer = string | Error | (() => string);
 type Answers = {
   npm?: Answer;
   view?: Answer;
   fetch?: Answer;
   audit?: Answer;
   upgrade?: Answer;
-  pack?: Answer;
+  registry?: Answer;
   list?: Answer;
 };
 const wordOf = (file: string, args: string[]): keyof Answers => {
@@ -92,7 +94,7 @@ const wordOf = (file: string, args: string[]): keyof Answers => {
   if (args[0] === 'view') return 'view';
   if (args[0] === 'audit') return 'audit';
   if (args[0] === 'ls') return 'list';
-  if (args[0] === 'pack') return 'pack';
+  if (args[0] === 'config') return 'registry';
   return args.includes('--global') ? 'upgrade' : 'fetch';
 };
 
@@ -108,12 +110,7 @@ function fake(root: string, answers: Answers = {}) {
       writeFileSync(join(root, 'package.json'), JSON.stringify({ ...MANIFEST, version: LATEST }));
       return 'changed 1 package\n';
     },
-    // the file npm has of the version, where it is told to put it
-    pack: (args) => {
-      const file = `tool-${LATEST}.tgz`;
-      writeFileSync(join(String(args[args.indexOf('--pack-destination') + 1]), file), 'verified');
-      return `${file}\n`;
-    },
+    registry: `${REGISTRY}\n`,
     list: JSON.stringify([{ dependencies: { tool: { version: LATEST } } }]),
     ...answers,
   };
@@ -121,7 +118,7 @@ function fake(root: string, answers: Answers = {}) {
     const word = wordOf(file, args);
     calls.push({ file, args, cwd, word });
     const answer = all[word];
-    const given = typeof answer === 'function' ? answer(args) : answer;
+    const given = typeof answer === 'function' ? answer() : answer;
     if (given instanceof Error) return Promise.reject(given);
     return Promise.resolve({ stdout: given });
   };
@@ -213,44 +210,31 @@ describe('appdyno update', () => {
     const r = await updating(pnpmRoot);
     expect(await r.going).toBe(0);
     expect(r.npm.calls.find((c) => c.word === 'audit')?.file).toBe('npm');
-    expect(r.npm.words()).toEqual(['npm', 'view', 'fetch', 'audit', 'pack', 'upgrade', 'list']);
+    expect(r.npm.calls.find((c) => c.word === 'upgrade')).toMatchObject({
+      file: 'pnpm',
+      args: ['add', '--global', '--ignore-scripts', `--registry=${REGISTRY}`, SPEC],
+    });
   });
 
-  it('gives pnpm the file npm verified, never a name for it to ask the registry of again', async () => {
-    const pnpmRoot = copyAt('pnpm/global/5/.pnpm/tool@1.0.0/node_modules/tool');
-    let given = '';
-    const r = await updating(pnpmRoot, {
-      upgrade: (args) => {
-        given = readFileSync(String(args.at(-1)), 'utf8');
-        return 'done\n';
-      },
-    });
+  it('has pnpm ask the registry npm verified the version at, by the exact version, and no other', async () => {
+    const pnpmRoot = () => copyAt('pnpm/global/5/.pnpm/tool@1.0.0/node_modules/tool');
+    const r = await updating(pnpmRoot());
     expect(await r.going).toBe(0);
-    const packed = r.npm.calls.find((c) => c.word === 'pack');
-    expect(packed).toMatchObject({ file: 'npm' });
-    expect(packed?.args).toEqual(expect.arrayContaining(['pack', SPEC, '--offline']));
-    const upgraded = r.npm.calls.find((c) => c.word === 'upgrade');
-    expect(upgraded?.file).toBe('pnpm');
-    expect(upgraded?.args.slice(0, -1)).toEqual(['add', '--global', '--ignore-scripts']);
-    expect(upgraded?.args.at(-1)).toBe(join(String(packed?.cwd), `tool-${LATEST}.tgz`));
-    expect(upgraded?.args).not.toContain(SPEC);
-    expect(given).toBe('verified');
-    expect(readdirSync(r.tmp)).toEqual([]);
-    // pnpm may list one it took from a file by the file: what its folder holds says the version
-    const copy = (version: string) =>
-      copyAt('pnpm/global/5/.pnpm/tool/node_modules/tool', { ...MANIFEST, version });
-    const listed = (path: string) =>
-      JSON.stringify([{ dependencies: { tool: { version: 'file:tool.tgz', path } } }]);
-    const moved = await updating(copy('1.0.0'), { list: listed(copy(LATEST)) });
-    expect(await moved.going).toBe(0);
-    expect(moved.npm.words()).toContain('upgrade');
-    const stayed = await updating(copy('1.0.0'), { list: listed(copy('1.0.0')) });
-    await expect(stayed.going).rejects.toThrow(/pnpm said it upgraded, and tool is 1\.0\.0/);
-    // npm with no file of the version in its cache: nothing is installed
-    const none = await updating(copy('1.0.0'), { pack: failure('ENOTCACHED') });
-    await expect(none.going).rejects.toThrow(/upgrading with pnpm/);
-    expect(none.npm.words()).not.toContain('upgrade');
-    expect(readdirSync(none.tmp)).toEqual([]);
+    expect(r.npm.words()).toEqual(['npm', 'view', 'fetch', 'audit', 'registry', 'upgrade', 'list']);
+    expect(r.npm.calls.find((c) => c.word === 'registry')).toMatchObject({
+      file: 'npm',
+      args: ['config', 'get', 'registry'],
+      cwd: tmpdir(),
+    });
+    const { args } = r.npm.calls.find((c) => c.word === 'upgrade') ?? { args: [] };
+    expect(args.at(-1)).toBe(SPEC);
+    expect(args.some((a) => a.includes('/') && !a.startsWith('--registry='))).toBe(false);
+    // npm that names none: pnpm is not left to choose one
+    for (const registry of ['undefined\n', '', failure('EUNKNOWN')]) {
+      const none = await updating(pnpmRoot(), { registry });
+      await expect(none.going).rejects.toThrow(/upgrading with pnpm|names no registry/);
+      expect(none.npm.words()).not.toContain('upgrade');
+    }
   });
 
   it('changes nothing with --check, and says what would happen', async () => {

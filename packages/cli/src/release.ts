@@ -1,4 +1,4 @@
-import { mkdtemp, readdir, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { ToolError } from '@appdyno/ops';
@@ -199,44 +199,40 @@ export async function verifyRelease(wanted: Wanted, run: Run, tmp = tmpdir()) {
 
 /**
  * The exact version, by the manager that keeps this copy. npm takes it from what it just verified. pnpm has a store of
- * its own and would ask the registry again, so it is given the file of npm's cache, in a folder of its own under `tmp`.
+ * its own and asks a registry again: it is told npm's, as its own settings may name another, whose file of the version
+ * nothing here verified.
  */
-export async function install(place: Manager, spec: string, run: Run, tmp = tmpdir()) {
-  if (place.by === 'npm')
+export async function install(place: Manager, spec: string, run: Run) {
+  if (place.by === 'pnpm') {
+    const registry = (await call(run, 'npm', ['config', 'get', 'registry'])).trim();
+    if (!/^https?:\/\/\S+$/.test(registry))
+      throw refuse(
+        `npm names no registry (${registry})`,
+        'CHECK_FAILED',
+        'see npm config get registry',
+      );
     return call(
       run,
-      'npm',
-      [
-        'install',
-        '--global',
-        '--prefix',
-        place.prefix,
-        // from npm's cache, so that the tarball is the one verified, not the registry's of this moment
-        '--offline',
-        '--ignore-scripts',
-        '--no-audit',
-        '--no-fund',
-        spec,
-      ],
+      'pnpm',
+      ['add', '--global', '--ignore-scripts', `--registry=${registry}`, spec],
       { timeout: INSTALL_MS },
     );
-  const dir = await mkdtemp(join(tmp, 'appdyno-update-'));
-  try {
-    await call(
-      run,
-      'npm',
-      ['pack', spec, '--offline', '--ignore-scripts', '--pack-destination', dir],
-      {
-        cwd: dir,
-        timeout: INSTALL_MS,
-      },
-    );
-    const [file] = await readdir(dir);
-    if (file === undefined) throw refuse(`npm has no file of ${spec}`, 'CHECK_FAILED', 'try again');
-    return await call(run, 'pnpm', ['add', '--global', '--ignore-scripts', join(dir, file)], {
-      timeout: INSTALL_MS,
-    });
-  } finally {
-    await rm(dir, { recursive: true, force: true });
   }
+  return call(
+    run,
+    'npm',
+    [
+      'install',
+      '--global',
+      '--prefix',
+      place.prefix,
+      // from npm's cache, so that the tarball is the one verified, not the registry's of this moment
+      '--offline',
+      '--ignore-scripts',
+      '--no-audit',
+      '--no-fund',
+      spec,
+    ],
+    { timeout: INSTALL_MS },
+  );
 }

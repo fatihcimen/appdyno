@@ -66,7 +66,7 @@ It verifies before anything on your Mac changes, and there is no flag to skip th
 
 This takes npm 11.12 or newer, even if pnpm installed appdyno, because older versions do not say which package they verified. Node 22 comes with an older one, so run `npm install -g npm@latest` first.
 
-It then upgrades with whatever installed appdyno. npm installs the tarball it verified, from its own cache; pnpm is handed that same tarball as a file, not the release's name to fetch again. `appdyno doctor` shows which, with the version and the folder.
+It then upgrades with whatever installed appdyno. npm installs the tarball it verified, from its own cache; pnpm is told that exact version and npm's own registry (`npm config get registry`), so a mirror of pnpm's own settings is not asked. `appdyno doctor` shows which, with the version and the folder.
 
 | installed with               | `appdyno update`                                                                |
 | ---------------------------- | ------------------------------------------------------------------------------- |
