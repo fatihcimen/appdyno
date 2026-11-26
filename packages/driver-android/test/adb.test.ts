@@ -4,11 +4,14 @@ import { createServer, type AddressInfo, type Server } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
+import { inCall } from '@appdyno/core';
 import { DeviceError } from '@appdyno/protocol';
-import { Adb, assertSerial, cableSerial, overNetwork, shq } from '../src/adb.js';
+import { Adb, amStartError, assertSerial, cableSerial, overNetwork, shq } from '../src/adb.js';
 import { parseDevices } from '../src/adb-wire.js';
 import { heldForDialog } from '../src/crashes.js';
 import { AndroidDevice } from '../src/device.js';
+import { fakeAgent, HELLO } from '@appdyno/testing/fake-agent.js';
+import { fakeTimed } from '@appdyno/testing/fake-time.js';
 
 describe('an agent reached', () => {
   const reached = (animations: 'on' | 'off', started: boolean) => {
@@ -511,20 +514,90 @@ describe('what a window calls a device', () => {
 });
 
 describe('an agent stuck on an app that is not responding', () => {
-  it('says which app the system asks about, as what held it up', async () => {
-    const adb = {
-      exec: (_serial: string, command: string) =>
-        Promise.resolve(
-          command.includes('Application Not Responding')
-            ? 'Application Not Responding: org.wikipedia.alpha\n'
-            : '',
-        ),
-    } as unknown as Adb;
-    const d = new AndroidDevice('emulator-5640', adb) as unknown as {
-      restartStuck(rpc: { close(): void }): Promise<string | undefined>;
-    };
-    await expect(d.restartStuck({ close: () => undefined })).resolves.toBe(
-      "org.wikipedia.alpha is not responding, and the system asks whether to wait for it or close it: that alert is answered as any of the system's",
-    );
+  it(
+    'says which app the system asks about, as what held it up, from within the call that found it stuck',
+    fakeTimed(async () => {
+      const adb = {
+        exec: (_serial: string, command: string) =>
+          Promise.resolve(
+            command.includes('Application Not Responding')
+              ? 'Application Not Responding: org.wikipedia.alpha\n'
+              : '',
+          ),
+      } as unknown as Adb;
+      const d = new AndroidDevice('emulator-5640', adb, { animations: 'on' });
+      const never = () => new Promise<never>(() => undefined);
+      const { rpc } = fakeAgent({ 'app.foreground': never });
+      Object.assign(d, {
+        reach: { connect: () => Promise.resolve({ rpc, hello: HELLO, started: false }) },
+        launcher: { stop: () => Promise.resolve() },
+      });
+      const began = Date.now();
+      await expect(d.foreground()).rejects.toMatchObject({
+        code: 'TIMEOUT',
+        hint: expect.stringContaining(
+          "org.wikipedia.alpha is not responding, and the system asks whether to wait for it or close it: that alert is answered as any of the system's",
+        ) as string,
+      });
+      // the call holds the device's turn: a read that waited for one would come when the wait is given up
+      expect(Date.now() - began).toBeLessThan(60_000);
+    }),
+  );
+});
+
+describe('what am start said went wrong', () => {
+  const said = (name: string) =>
+    readFileSync(new URL(`./fixtures/android/${name}`, import.meta.url), 'utf8');
+
+  it('is no line that only names an activity called after an exception', async () => {
+    const out = said('android-am-start-W-exception-activity.txt');
+    expect(amStartError(out)).toBeUndefined();
+    const adb = { exec: () => Promise.resolve(out) } as unknown as Adb;
+    await expect(
+      new AndroidDevice('emulator-5640', adb).openUrl('demo://errors/1', 'dev.app'),
+    ).resolves.toBeUndefined();
+  });
+
+  it('is the line am or the system refused with', () => {
+    expect(amStartError(said('android-am-start-W.txt'))).toBeUndefined();
+    for (const line of [
+      'Error: Activity class {dev.app/dev.app.Gone} does not exist.',
+      'Error type 3',
+      "Exception occurred while executing 'start':",
+      'java.lang.SecurityException: Permission Denial: starting Intent { cmp=dev.app/.Secret } not exported from uid 10190',
+    ])
+      expect(amStartError(`Starting: Intent { cmp=dev.app/.Secret }\n${line}\n`)).toBe(line);
+  });
+});
+
+describe('an adb command ended before it was done', () => {
+  const slow = () => {
+    const dir = mkdtempSync(join(tmpdir(), 'appdyno-adb-'));
+    const bin = join(dir, 'adb');
+    writeFileSync(bin, '#!/bin/sh\necho "[ 12%] /data/local/tmp/big"\nexec sleep 20\n');
+    chmodSync(bin, 0o755);
+    return { adb: new Adb({ bin }), done: () => rmSync(dir, { recursive: true }) };
+  };
+
+  it('says the time it was given, with what adb had said so far kept', async () => {
+    const { adb, done } = slow();
+    await expect(
+      adb.run(['-s', 'R58M', 'push', 'big', '/data/local/tmp/big'], 300),
+    ).rejects.toMatchObject({
+      code: 'TIMEOUT',
+      message: 'adb did not end within 0.3 s (-s R58M push big /data/local/tmp/big)',
+      cause: expect.any(String) as string,
+    });
+    done();
+  });
+
+  it("says the client cancelled it, as the call's other waits do", async () => {
+    const { adb, done } = slow();
+    const cancel = new AbortController();
+    setTimeout(() => cancel.abort(), 300);
+    await expect(
+      inCall({ signal: cancel.signal }, () => adb.run(['-s', 'R58M', 'pull', 'a', 'b'])),
+    ).rejects.toMatchObject({ code: 'CANCELLED', cause: expect.any(String) as string });
+    done();
   });
 });

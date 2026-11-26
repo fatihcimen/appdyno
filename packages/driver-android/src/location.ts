@@ -98,7 +98,7 @@ export function parseTestLocation(text: string): { pid?: number; providers: stri
  * gps; the shell user's mock-location right). A provider is ours only when our own add created it: a
  * provider that is already a test provider (the probe of its state succeeds) is used and never added
  * or listed, whatever a snapshot of the device's providers showed. Ours carry the tag TEST_TAG and are
- * listed on the device (TEST_LOCATION, with this host's process); clearing, stopping the agent and the next
+ * listed on the device (TEST_LOCATION, with the process of the host that fixed a place last); clearing, stopping the agent and the next
  * agent start once this process is gone remove them, each only after reading again that the provider
  * is still a test provider with our tag.
  */
@@ -112,11 +112,9 @@ export async function setTestLocation(shell: Shell, lat: number, lon: number) {
       `this device refused the test location: ${shortFirstLine(out)}`,
     );
   const run = parseLocationRun(out);
-  // still ours: what this call created, and what an earlier call of this process created that is still there
-  const kept =
-    before.pid === process.pid
-      ? before.providers.filter((e) => run.had.includes(providerOf(e)))
-      : [];
+  // still ours: what this call created, and what an earlier call created that is still there, whichever host's it
+  // was: the marker is the only list of them, and one written without them would leave them on the device
+  const kept = before.providers.filter((e) => run.had.includes(providerOf(e)));
   await shell(
     `mkdir -p ${REMOTE_DIR}; echo ${process.pid} ${[...kept, ...run.made].join(' ')} > ${TEST_LOCATION}`,
   );

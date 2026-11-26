@@ -1,4 +1,11 @@
-import type { AuditIssue, AuditResult, AuditType, TextClip, Tree } from '@appdyno/protocol';
+import {
+  DeviceError,
+  type AuditIssue,
+  type AuditResult,
+  type AuditType,
+  type TextClip,
+  type Tree,
+} from '@appdyno/protocol';
 import { elementsOf, familyOf, must, type Image, type UiElement } from '@appdyno/core';
 
 /**
@@ -82,6 +89,24 @@ const ICON_DP = [12, 96] as const;
 const IMAGE = /(ImageView|ImageButton)$/;
 type Rect = NonNullable<UiElement['rect']>;
 
+/** The types these checks report: the rest of the audit's are the iOS platform's alone. */
+const CHECKED = [
+  'hitRegion',
+  'sufficientElementDescription',
+  'contrast',
+  'imageContrast',
+  'textClipped',
+  'duplicateLabel',
+] as const satisfies readonly AuditType[];
+type Checked = (typeof CHECKED)[number];
+
+/** A type asked for that nothing here checks is said, as iOS says its own: no issue of it found would read as none there. */
+export function refuseUnchecked(types: readonly AuditType[] | undefined) {
+  const lacking = types?.find((t) => !(CHECKED as readonly AuditType[]).includes(t));
+  if (lacking)
+    throw new DeviceError('UNSUPPORTED', `the Android accessibility checks have no ${lacking}`);
+}
+
 /**
  * The Android checks of one screen. `scale`: px per dp (density dpi / 160). `clips`: `a11y.read`'s
  * hidden characters per tree node. Elements cut by the window or by a scrolling container's edge are not
@@ -98,6 +123,7 @@ export function auditAndroid(
     startedAt?: number;
   },
 ): AuditResult {
+  refuseUnchecked(o.types);
   const els = elementsOf(tree);
   const byRef = new Map(els.map((e, i) => [e.ref, i] as const));
   const { ancestors, descendants } = familyOf(els);
@@ -127,7 +153,7 @@ export function auditAndroid(
   const dp = (px: number) => px / o.scale;
 
   const issues: AuditIssue[] = [];
-  const add = (i: number, type: AuditType, rule: string, message: string) => {
+  const add = (i: number, type: Checked, rule: string, message: string) => {
     const e = el(i);
     const r = must(e.rect, 'a rect');
     // a field with no label of its own is named by its hint, as a read names it

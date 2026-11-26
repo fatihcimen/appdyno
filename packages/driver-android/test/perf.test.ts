@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { assert, describe, expect, it, vi } from 'vitest';
 import { quantile, type CompileMode } from '@appdyno/core';
-import { parseExitInfo } from '../src/crashes.js';
+import { parseDropbox, parseExitInfo } from '../src/crashes.js';
 import { THERMAL_READ } from '../src/perf/app.js';
 import { AndroidPerf } from '../src/perf/index.js';
 import { launch } from '../src/perf/launch.js';
@@ -255,6 +255,15 @@ describe('android perf parsers on recorded outputs', () => {
     });
   });
 
+  it('counts a frame both late and resynced once among those the app was late on', () => {
+    const csv =
+      '"ts","dur","jank_type"\n1,1000000,"App Deadline Missed, App Resynced Jitter"\n2,1000000,"App Resynced Jitter"\n3,1000000,"App Deadline Missed"\n';
+    const read = parseFrameTimelineCsv(csv);
+    expect(read).toMatchObject({ frames: 3, appDeadlineMissed: 2, appResynced: 1 });
+    expect(read.appDeadlineMissed + (read.appResynced ?? 0)).toBe(3);
+    expect(read.appJankPercent).toBe(100);
+  });
+
   it('reads the objects of meminfo', () => {
     expect(parseMeminfo(fx('android-meminfo.txt'))).toMatchObject({
       viewRootImpl: 1,
@@ -470,6 +479,27 @@ describe('android perf parsers on recorded outputs', () => {
       ],
     });
     expect(parseCsv('')).toEqual({ columns: [], rows: [] });
+  });
+
+  it("reads an exit whose time is in the digits of the phone's language, as one in ar-EG prints it", () => {
+    expect(parseExitInfo(fx('android-exit-info-ar.txt'))).toEqual([
+      {
+        at: '2026-11-26 14:00:19.978',
+        time: new Date('2026-11-26T14:00:19.978').getTime(),
+        pid: '14695',
+        reason: 'APP CRASH(EXCEPTION)',
+        detail: 'crash',
+      },
+    ]);
+    // every number of it so, and in digits whose zero is at no multiple of 16
+    const all = fx('android-exit-info-ar.txt').replace(/\d/g, (d) =>
+      String.fromCodePoint(0x966 + Number(d)),
+    );
+    expect(parseExitInfo(all)).toMatchObject([{ at: '2026-11-26 14:00:19.978', pid: '14695' }]);
+    const drop = '२०२६-११-२६ १४:००:२० data_app_crash (text, 9 bytes)\nProcess: dev.app\n';
+    expect(parseDropbox(drop, 'dev.app')).toMatchObject([
+      { at: '2026-11-26 14:00:20', text: drop.trim() },
+    ]);
   });
 
   it('counts crashes and ANRs from a recorded exit list', () => {
@@ -766,6 +796,37 @@ describe('a hot launch', () => {
       const { value } = await measured;
       expect(value.samples.map((s) => s.state)).toEqual(['HOT', 'HOT']);
       expect(value.medianMs).toBe(40);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
+describe('a launch the system times with no state', () => {
+  it('counts in the median, as the answer counts it: only a start timed as another state is left out', async () => {
+    vi.useFakeTimers();
+    try {
+      // the third start found the app still running
+      const said = [
+        'TotalTime: 300\n',
+        'TotalTime: 500\n',
+        'TotalTime: 700\n',
+        'LaunchState: HOT\nTotalTime: 20\n',
+      ];
+      const d = {
+        readyToMeasure: () => Promise.resolve(),
+        ensureAwake: () => Promise.resolve({ woke: false, unlocked: false, locked: false }),
+        shell: (command: string) => {
+          if (command.includes('resolve-activity')) return Promise.resolve('dev.app/.Main\n');
+          if (command.includes('am start -W')) return Promise.resolve(said.shift() ?? '');
+          return Promise.resolve('');
+        },
+      } as unknown as PerfDevice;
+      const measured = launch(d, 'dev.app', { mode: 'cold', repeats: 3 });
+      await vi.runAllTimersAsync();
+      const { value } = await measured;
+      expect(value.samples.map((s) => s.state)).toEqual([undefined, undefined, 'HOT']);
+      expect(value.medianMs).toBe(600);
     } finally {
       vi.useRealTimers();
     }

@@ -269,6 +269,26 @@ describe('android accessibility checks', () => {
       expect(of(['duplicateLabel'], 1).truncated).toBe(false);
     });
 
+    it('refuses a type it has no check for, where none found would read as none there', async () => {
+      const d = new AndroidDevice('emulator-5640', {} as Adb);
+      let read = 0;
+      Object.assign(d, {
+        open: () => Promise.resolve({ screen: { density: 420 } }),
+        call: () => Promise.resolve((read++, { result: { tree: t, clips: [], traversal: [] } })),
+        screenshot: () => Promise.resolve({ data: encodePng(canvas()) }),
+      });
+      for (const lacking of ['dynamicType', 'trait', 'elementDetection'] as const)
+        await expect(d.audit({ types: ['hitRegion', lacking] })).rejects.toMatchObject({
+          code: 'UNSUPPORTED',
+          message: `the Android accessibility checks have no ${lacking}`,
+        });
+      // said before the screen is read
+      expect(read).toBe(0);
+      expect(() => auditAndroid(t, null, { scale: SCALE, types: ['trait'] })).toThrow(
+        'the Android accessibility checks have no trait',
+      );
+    });
+
     it("takes them from the device's audit", async () => {
       const d = new AndroidDevice('emulator-5640', {} as Adb);
       Object.assign(d, {

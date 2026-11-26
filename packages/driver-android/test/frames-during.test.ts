@@ -121,4 +121,29 @@ describe('frames of what ran, on Android', () => {
       expect(lost.value.frozenFrames).toBe(1);
     }),
   );
+
+  it(
+    "stops reading the app's surface when what ran fails",
+    fakeTimed(async () => {
+      let reads = 0;
+      const said = (command: string) => {
+        if (command.includes('--list')) return 'SurfaceView[dev.app/x](BLAST)#3\n';
+        if (command.includes('--latency')) reads++;
+        return '';
+      };
+      const shell = (command: string) => Promise.resolve(said(command));
+      const d = {
+        serial: 'x',
+        readyToMeasure: () => Promise.resolve(),
+        shell,
+        shellAlongside: shell,
+      } as unknown as PerfDevice;
+      await expect(
+        framesDuring(d, 'dev.app', 0, () => Promise.reject(new Error('the swipe found no list'))),
+      ).rejects.toThrow('the swipe found no list');
+      const after = reads;
+      await new Promise((r) => setTimeout(r, 5_000));
+      expect(reads).toBe(after);
+    }),
+  );
 });

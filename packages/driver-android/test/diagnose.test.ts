@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { crashReports, parseDropbox, parseExitInfo } from '../src/crashes.js';
+import { androidCrashes, crashReports, parseDropbox, parseExitInfo } from '../src/crashes.js';
 import { conflictHint, holdersIn, PROCESS_LIST } from '../src/holders.js';
 import type { Adb } from '../src/adb.js';
 import { androidLogs, logcatCommand, markOfLine } from '../src/logs.js';
@@ -350,5 +350,26 @@ describe('crashes', () => {
         since: new Date('2026-11-03T00:00:00').getTime(),
       }),
     ).toEqual([]);
+  });
+
+  it('says of a Java crash with no stack that the system kept no report of it, and nothing where it kept one', async () => {
+    const adb = (dropbox: string) =>
+      ({
+        exec: (_serial: string, command: string) =>
+          Promise.resolve(command.includes('exit-info') ? EXIT_INFO : dropbox),
+      }) as unknown as Adb;
+    const q = { app: 'dev.appdyno.fixture', limit: 5 };
+    const bare = await androidCrashes(adb(''), 'R1', q);
+    expect(bare.reports).toEqual([
+      expect.objectContaining({ reason: 'APP CRASH(EXCEPTION)', detail: 'crash' }),
+    ]);
+    expect(bare.note).toBe(
+      'a crash here has no stack: the system kept no report of it, as it keeps few of an app, 6 in 10 minutes and then one in 20',
+    );
+    expect(bare.unkept).toBeUndefined();
+    expect((await androidCrashes(adb(DROPBOX), 'R1', q)).note).toBeUndefined();
+    // with symbols asked for, both are said
+    const both = await androidCrashes(adb(''), 'R1', { ...q, symbols: '/nowhere' });
+    expect(both.note?.split('\n')).toHaveLength(2);
   });
 });

@@ -31,7 +31,7 @@ import { Adb, amStartError, assertPkg, assertSerial, shq, wholeAnswer } from './
 import { keepOffTheMac } from './clipboard.js';
 import { androidCrashes, androidCrashing, androidRunning, stopIfHeld } from './crashes.js';
 import { androidLogs, androidNotifications } from './logs.js';
-import { auditAndroid } from './audit.js';
+import { auditAndroid, refuseUnchecked } from './audit.js';
 import { AndroidAgentLauncher } from './agent.js';
 import { AgentReach } from './reach.js';
 import { clearStaleTestLocation, clearTestLocation, setTestLocation } from './location.js';
@@ -217,8 +217,9 @@ export class AndroidDevice extends RpcDevice implements Device {
     if (this.rpc === rpc) this.rpc = undefined;
     rpc.close();
     await this.launcher.stop();
-    // a touch on an app that is not responding waits on it, and the agent with it; the system's dialog stays until answered
-    const dialog = await this.sh(
+    // a touch on an app that is not responding waits on it, and the agent with it; the system's dialog stays until answered.
+    // Not through `shell`: this runs inside the stuck call's own turn of the queue
+    const dialog = await this.shellAlongside(
       "dumpsys window windows 2>/dev/null | grep -m 1 -o 'Application Not Responding: [^ }]*'",
     ).catch(() => '');
     const app = /Application Not Responding: (\S+)/.exec(dialog)?.[1];
@@ -276,6 +277,7 @@ export class AndroidDevice extends RpcDevice implements Device {
    * tree read, a PNG screenshot and the characters each text does not show.
    */
   async audit(opts: { types?: AuditType[]; maxIssues?: number } = {}): Promise<AuditResult> {
+    refuseUnchecked(opts.types);
     const startedAt = Date.now();
     const hello = await this.open();
     const { tree, clips, traversal } = (await this.call('a11y.read', {}, TIMEOUTS.read)).result;

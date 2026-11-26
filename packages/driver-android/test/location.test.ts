@@ -6,6 +6,7 @@ import {
   parseLocationRun,
   parseTestLocation,
   removableProviders,
+  setTestLocation,
 } from '../src/location.js';
 
 describe('test location bookkeeping', () => {
@@ -104,5 +105,30 @@ describe('clearing the test location', () => {
     const { ran, shell } = shellWith(`${GONE} gps`);
     await clearStaleTestLocation(shell);
     expect(removal(ran)).toHaveLength(1);
+  });
+
+  it("keeps another host's providers listed when it fixes a place over them, so a clear still removes them", async () => {
+    // a device that keeps the marker, and answers the fix as one whose three providers are test providers already
+    let marker = `${GONE} gps network fused`;
+    const ran: string[] = [];
+    const shell = (command: string) => {
+      ran.push(command);
+      const wrote = /echo (.*) > /.exec(command)?.[1];
+      if (wrote !== undefined) marker = wrote;
+      if (command.startsWith('cat ')) return Promise.resolve(marker);
+      if (command === 'dumpsys location')
+        return Promise.resolve(dumpsys.concat(dumpsys.replace(/gps/, 'fused')));
+      return Promise.resolve(
+        command.includes('set-test-provider-enabled')
+          ? 'had gps\nhad network\nhad fused\ndone\n'
+          : '',
+      );
+    };
+    await setTestLocation(shell, 41.0082, 28.9784);
+    expect(marker).toBe(`${process.pid} gps network fused`);
+    await clearTestLocation(shell);
+    expect(removal(ran)[0]).toMatch(
+      /remove-test-provider gps; .*remove-test-provider fused; rm -f /,
+    );
   });
 });

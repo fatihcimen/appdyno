@@ -376,7 +376,7 @@ nasıl geri koyuyorsa onu da `orientation.set` ile geri koyar.
   düğümlerin gezinme ipuçları, dolaşmadan sonra çözülür, en çok 300 ms) ve bir PNG ekran görüntüsü üzerindeki denetimleri: `hitRegion` (48×48 dp'nin altında bir kontrol), `contrast` (ekran görüntüsünün piksellerinden,
   4,5:1'in, 28 dp yüksekliğindeki metin için 3:1'in altındaki metin), `imageContrast` (dokunulan ya da
   adlandırılan, 12–96 dp, 3:1'in altında bir simge), `sufficientElementDescription` (bir ekran okuyucunun
-  adlandıramadığı bir kontrol, alan ya da simge), `duplicateLabel` (aynı şekilde okunan kontroller), `textClipped`. Ekranın ya da kayan bir
+  adlandıramadığı bir kontrol, alan ya da simge), `duplicateLabel` (aynı şekilde okunan kontroller), `textClipped`. Bunlardan biri olmayan bir tür istenirse yanıt `UNSUPPORTED` olur. Ekranın ya da kayan bir
   kapsayıcının kenarıyla kesilen öğeler ölçülmez; erişilebilirlik için önemli olmayan düğümler
   atlanır. Renkler bir metnin yüksekliğinin orta yarısından, kenarlarından 6 dp içeriden okunur (bir
   düğmenin saydam iç boşluğu onun rengi değildir) ve bir simgenin iç %70'inden. Sonuç, ekran okuyucunun

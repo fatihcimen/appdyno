@@ -32,6 +32,8 @@ export const REMOTE_DIR = '/data/local/tmp/appdyno';
  * loaded host took over 20 s (load 85). A process that is gone fails the start at once.
  */
 const START_MS = 60_000;
+/** How a start leaves the agent running behind its shell: these words are in that shell's command line alone. */
+const DETACHED = '2>&1 < /dev/null &';
 /** A start that has no process after this long has failed (the process shows within a second). */
 const NO_PROCESS_MS = 5_000;
 const POLL_MS = 100;
@@ -224,7 +226,7 @@ export class AndroidAgentLauncher {
     const session = await this.adb.startDetached(
       this.serial,
       `cd ${REMOTE_DIR} && CLASSPATH=${shq(remote)} setsid nohup app_process / ${AGENT_MAIN} ` +
-        `--socket ${socket} --token-file ${tokenFile} > ${log} 2>&1 < /dev/null &`,
+        `--socket ${socket} --token-file ${tokenFile} > ${log} ${DETACHED}`,
       START_MS + 2_000,
     );
     try {
@@ -284,12 +286,20 @@ export class AndroidAgentLauncher {
     }
   }
 
-  /** Our agent process for this socket is running (its command line names the socket). */
+  /**
+   * Our agent process for this socket is running (its command line names the socket). The shell that holds a start's
+   * session open names it too, for as long as it holds: it is told by the words that detach the agent, which only a
+   * shell's command line has, and is not the agent. A process that cannot be read counts as running.
+   */
   private async running(socket: string): Promise<boolean> {
     // [g]etir… never matches this shell's own command line
     const pattern = `[${socket.charAt(0)}]${socket.slice(1)}`;
+    const holds = `tr '\\0' ' ' < /proc/$p/cmdline 2>/dev/null | grep -qF ${shq(DETACHED)}`;
     const out = await this.adb
-      .exec(this.serial, `pgrep -f '${pattern}' >/dev/null && echo yes; true`)
+      .exec(
+        this.serial,
+        `for p in $(pgrep -f '${pattern}'); do ${holds} || { echo yes; break; }; done; true`,
+      )
       .catch(() => 'yes');
     return out.includes('yes');
   }

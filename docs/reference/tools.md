@@ -448,7 +448,7 @@ On Android, `set_device` sets the states that hold an app back overnight, each r
 - `standby_bucket` puts an app in `active`, `working_set`, `frequent`, `rare`, `restricted` or `never`: the app `app` names, else the selected one. An exempted app, such as a system app, is refused. On the emulator a bucket set here stayed through a launch of the app.
 - `background` `restricted` holds the app back in the background, as a person's Restricted battery choice does (`RUN_ANY_IN_BACKGROUND` `ignore`). `allowed` lets it run there. One never set reads `default (now allowed)`.
 
-`doze`, `battery_saver` and `standby_bucket` hold only on battery, so each first tells the device it is unplugged. That only happens after the device has agreed to keep its battery count since the last charge: a build that does not agree is refused. `battery` is written down once, before the first of them, and goes back after them all, at `restore` and at the session's end, which plugs the charger back in. A `measure_performance` energy reading meanwhile leaves the battery as it is held.
+`doze`, `battery_saver` and `standby_bucket` hold only on battery, so each first tells the device it is unplugged. That only happens after the device has agreed to keep its battery count since the last charge: a build that does not agree is refused. `battery` is written down once, before the first of them, and goes back after them all, at `restore` and at the session's end, which plugs the charger back in. A `measure_performance` energy reading meanwhile leaves the battery as it is held. A phone's level held on its charger by `battery` is told it is unplugged for the reading, and is held at that level again after it.
 
 `manage_app` `run_job` runs the app's scheduled jobs now, as `cmd jobscheduler run -f` does, whatever each waits for, or only the one whose id `service` gives. The answer says `ran` once the system's own job history has the start. In deep Doze the system holds even a job run this way: the answer says it waits, and on the emulator the job ran as soon as Doze ended.
 
@@ -956,7 +956,7 @@ On iOS that is a `.dSYM`, or a folder holding them such as the build's products,
 
 On Android it is a folder of libraries that keep their symbols, such as the `lib` folder of a build (`merged_native_libs/.../out/lib`, the ABI found from the tombstone), read by `ndk-stack` from the newest NDK in the SDK, which leaves a library of another build unread, and the answer says which ids differ.
 
-A tombstone comes a moment after the crash, and a Java crash has none. Android keeps few tombstones: on API 34, of an app's first 6 native crashes in a few minutes, one left a tombstone and the next none. The answer says so, and a loop of crashing runs will meet it. The whole stack is left in the file `named` gives. Optimized Swift may give a function with no line.
+A tombstone comes a moment after the crash, and a Java crash has none. Android keeps few tombstones: on API 34, of an app's first 6 native crashes in a few minutes, one left a tombstone and the next none. The answer says so, and a loop of crashing runs will meet it. A Java crash's report is kept as sparingly: the system keeps 6 of an app in 10 minutes and then one in 20, and a crash past that reads with its exit and no stack, which the answer says too. The whole stack is left in the file `named` gives. Optimized Swift may give a function with no line.
 
 ### Notifications
 

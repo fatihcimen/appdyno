@@ -86,8 +86,11 @@ async function followFrames(
   };
 }
 
+/** The app's own: pm lists every package whose name holds `pkg`, as its `.debug` twin. */
 const uidOf = async (adb: Adb, serial: string, pkg: string) =>
-  /uid:(\d+)/.exec(await adb.exec(serial, `pm list packages -U ${pkg}`))?.[1];
+  new RegExp(`^package:${pkg.replace(/\./g, '\\.')} uid:(\\d+)`, 'm').exec(
+    await adb.exec(serial, `pm list packages -U ${pkg}`),
+  )?.[1];
 
 /** What a long run's log keeps: lines past the newest `KEPT_LINES` go, but for marks. */
 export function keepNewest(lines: string[], kept = KEPT_LINES) {

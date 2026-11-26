@@ -33,12 +33,25 @@ type Exit = {
 export const stampTime = (at: string) => new Date(at.replace(' ', 'T')).getTime();
 
 /**
+ * A dump's numbers in the digits a pattern here reads: the system prints them in the phone's language, as `٢٠٢٦-١١-٢٦`
+ * on one in ar-EG. A script's ten digits stand in a row from its zero, and where several rows touch each is ten long.
+ */
+export const plainDigits = (text: string) =>
+  text.replace(/[^\0-\x7f]/gu, (c) => {
+    if (!/\p{Nd}/u.test(c)) return c;
+    const at = must(c.codePointAt(0), 'a digit');
+    let zero = at;
+    while (/\p{Nd}/u.test(String.fromCodePoint(zero - 1))) zero--;
+    return String((at - zero) % 10);
+  });
+
+/**
  * Every exit in `dumpsys activity exit-info <pkg>`, newest first as printed. Shortcut: its times are the
  * device's local time read in the host's zone; a phone in another zone needs its offset. Most exits read
  * `pss=0.00`, so what memory it died with is given only where the system kept it.
  */
 export function allExits(text: string): Exit[] {
-  return text
+  return plainDigits(text)
     .split(/ApplicationExitInfo #\d+:/)
     .slice(1)
     .flatMap((block) => {
@@ -59,8 +72,8 @@ export function allExits(text: string): Exit[] {
           ...(description && description !== 'null' && { detail: description }),
           ...(subreason && subreason !== 'UNKNOWN' && { subreason }),
           ...(status && status !== '0' && { status }),
-          // in the phone's language: `0,00` on one in Turkish
-          ...(pss && !/^0[.,]0+$/.test(pss) && { memory: `pss ${pss}, rss ${String(rss)}` }),
+          // in the phone's language: `0,00` on one in Turkish, `٠٫٠٠` on one in Arabic
+          ...(pss && !/^0[.,٫]0+$/.test(pss) && { memory: `pss ${pss}, rss ${String(rss)}` }),
         },
       ];
     });
@@ -88,7 +101,8 @@ type Drop = { at: string; time: number; tag: string; text: string };
 /** The entries of `dumpsys dropbox --print <tags>` that are about `app`: its processes (`app:push`), not `app.other`'s. */
 export function parseDropbox(text: string, app: string): Drop[] {
   return text.split(/^={10,}\s*$/m).flatMap((block) => {
-    const h = /^\s*(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d) (\w+) \(/.exec(block);
+    // its time alone in plain digits: the entry stays as the system printed it
+    const h = /^\s*(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d) (\w+) \(/.exec(plainDigits(block));
     const about = new RegExp(`^(Process|Package): ${app.replace(/\./g, '\\.')}(?=[:\\s]|$)`, 'm');
     if (!h || !about.test(block)) return [];
     const at = must(h[1], 'a time');
@@ -117,9 +131,12 @@ const stackOf = (entry: string) => {
 const NO_TOMBSTONE =
   'a native crash here has no tombstone: one comes a moment after it, and Android keeps few of them, 6 of an app in some minutes on API 34';
 const NOT_NATIVE = 'nothing to name: only a native crash leaves a tombstone';
+/** The dropbox takes 6 reports of an app in 10 minutes, then one in 20: a crash past that leaves its exit and no stack. */
+const NO_REPORT =
+  'a crash here has no stack: the system kept no report of it, as it keeps few of an app, 6 in 10 minutes and then one in 20';
 
-/** A report and the tombstone it came with: what `symbols` can name. */
-type Found = CrashReport & { tombstone?: string };
+/** A report and the tombstone it came with: what `symbols` can name. `bare`: a Java crash's exit with no report. */
+type Found = CrashReport & { tombstone?: string; bare?: true };
 const NATIVE = 'data_app_native_crash';
 
 /** Exits with the stack of the dropbox entry written within seconds of each; dropbox-only entries too. */
@@ -135,6 +152,9 @@ export function crashReports(exitInfo: string, dropbox: string, q: CrashesQuery)
       reason: e.reason,
       ...(detail && { detail }),
       ...(stack?.tag === NATIVE && { tombstone: stack.text }),
+      ...(!stack &&
+        e.reason.includes('CRASH') &&
+        !e.reason.includes('NATIVE') && { bare: true as const }),
     };
   });
   const orphans = drops
@@ -190,7 +210,7 @@ export async function androidCrashes(
   await writeFile(file, `${exitInfo}\n\n${about}\n`, { mode: 0o600 });
   const otherBuilds = new Set<string>();
   const named: CrashReport[] = [];
-  for (const [i, { tombstone, ...r }] of reports.entries()) {
+  for (const [i, { tombstone, bare: _bare, ...r }] of reports.entries()) {
     if (!tombstone || !q.symbols) {
       named.push({ ...r, file });
       continue;
@@ -200,15 +220,18 @@ export async function androidCrashes(
     other.forEach((b) => otherBuilds.add(b));
     named.push({ ...r, file, detail, symbolicated });
   }
+  const notes = [
+    ...otherBuilds,
+    ...(q.symbols && reports.every((r) => !r.tombstone)
+      ? [reports.some((r) => r.reason.includes('NATIVE')) ? NO_TOMBSTONE : NOT_NATIVE]
+      : []),
+    ...(reports.some((r) => r.bare) ? [NO_REPORT] : []),
+  ];
   return {
     reports: named,
     source: 'dumpsys activity exit-info, dumpsys dropbox',
     exits,
-    ...(otherBuilds.size > 0 && { note: [...otherBuilds].join('\n') }),
-    ...(q.symbols &&
-      reports.every((r) => !r.tombstone) && {
-        note: reports.some((r) => r.reason.includes('NATIVE')) ? NO_TOMBSTONE : NOT_NATIVE,
-      }),
+    ...(notes.length > 0 && { note: notes.join('\n') }),
   };
 }
 

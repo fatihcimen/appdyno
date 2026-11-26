@@ -13,6 +13,7 @@ import { join } from 'node:path';
 import { must, olderThan } from '@appdyno/core';
 import { DeviceError, type Hello } from '@appdyno/protocol';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { fakeTimed } from '@appdyno/testing/fake-time.js';
 import type { Adb } from '../src/adb.js';
 import { AGENT_MINOR, AndroidAgentLauncher, agentApk, leftovers } from '../src/agent.js';
 
@@ -190,4 +191,71 @@ describe("an agent older than this host's", () => {
       `of protocol 2.0, where 2.${AGENT_MINOR} is needed`,
     );
   });
+});
+
+describe('an agent that ends before it is ready', () => {
+  let state: string;
+
+  beforeEach(() => {
+    state = mkdtempSync(join(tmpdir(), 'appdyno-agent-'));
+    process.env.APPDYNO_STATE_DIR = state;
+    process.env.APPDYNO_ANDROID_AGENT = join(state, 'agent.apk');
+    writeFileSync(process.env.APPDYNO_ANDROID_AGENT, 'an agent');
+  });
+  afterEach(() => {
+    delete process.env.APPDYNO_ANDROID_AGENT;
+    rmSync(state, { recursive: true, force: true });
+  });
+
+  /**
+   * A device whose process list holds the shell that keeps the start's session open, as adbd runs it, command line and
+   * all, and the agent itself while `alive`: `pgrep -f` answers by that list, and a `grep` of a process by its line.
+   */
+  const device = async (alive: boolean) => {
+    const { sha256 } = await agentApk();
+    let processes: string[] = [];
+    const adb = {
+      exec: (_: string, command: string) => {
+        if (command.startsWith('sha256sum')) return Promise.resolve(`${sha256} agent.apk`);
+        const pattern = /pgrep -f '([^']+)'.*echo yes/.exec(command)?.[1];
+        if (!pattern) return Promise.resolve('');
+        const left = /grep -qF '([^']+)'/.exec(command)?.[1];
+        const found = processes
+          .filter((line) => new RegExp(pattern).test(line))
+          .filter((line) => !left || !line.includes(left));
+        return Promise.resolve(found.length ? 'yes\n' : '');
+      },
+      execIn: () => Promise.resolve(),
+      startDetached: (_: string, command: string, holdMs: number) => {
+        const agent = /app_process .* --token-file \S+/.exec(command)?.[0] ?? '';
+        processes = [
+          `sh -c (${command}) ; sleep ${String(Math.ceil(holdMs / 1000))}`,
+          ...(alive ? [agent] : []),
+        ];
+        return Promise.resolve({ close: () => (processes = processes.slice(1)) });
+      },
+      open: () => Promise.reject(new Error('no such socket')),
+    } as unknown as Adb;
+    return new AndroidAgentLauncher(adb, SERIAL);
+  };
+
+  it(
+    'is said to have ended, though the shell that holds its session open names its socket too',
+    fakeTimed(async () => {
+      await expect((await device(false)).connect()).rejects.toMatchObject({
+        code: 'AGENT_UNAVAILABLE',
+        message: 'the Android agent process ended before it was ready',
+      });
+    }),
+  );
+
+  it(
+    'is waited for its whole time while its process is there',
+    fakeTimed(async () => {
+      await expect((await device(true)).connect()).rejects.toMatchObject({
+        code: 'AGENT_UNAVAILABLE',
+        message: 'the Android agent did not start within 60000 ms',
+      });
+    }),
+  );
 });

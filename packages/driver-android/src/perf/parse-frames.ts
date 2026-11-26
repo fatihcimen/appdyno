@@ -182,7 +182,10 @@ export function parseFrameTimelineCsv(csv: string): FrameTimeline {
     jankyPercent: rows.length ? Math.round((janky / rows.length) * 1000) / 10 : 0,
     appDeadlineMissed: rows.filter((r) => has(r.jank, /App Deadline Missed/)).length,
     frozen: ms.filter((x) => x >= FROZEN_FRAME_MS).length,
-    appResynced: rows.filter((r) => has(r.jank, /App Resynced Jitter/)).length,
+    // those not counted above: a frame may be both, and the two add up to the frames the app was late on
+    appResynced: rows.filter(
+      (r) => has(r.jank, /App Resynced Jitter/) && !has(r.jank, /App Deadline Missed/),
+    ).length,
     appJankPercent: rows.length ? Math.round((appJank / rows.length) * 1000) / 10 : 0,
     bufferStuffing: rows.filter((r) => has(r.jank, /Buffer Stuffing/)).length,
     surfaceFlinger: rows.filter((r) => has(r.jank, /SurfaceFlinger|Display HAL|Prediction Error/))

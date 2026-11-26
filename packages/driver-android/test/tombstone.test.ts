@@ -139,9 +139,12 @@ describe('a tombstone', () => {
     it('says a native crash’s tombstone is late or was not kept, and that nothing else has one', async () => {
       expect(await noteOf('APP CRASH(NATIVE)')).toContain('has no tombstone');
       expect(await noteOf('APP CRASH(NATIVE)')).toContain('Android keeps few of them');
-      expect(await noteOf('APP CRASH(EXCEPTION)')).toBe(
+      // a Java crash with no report kept says that too, on a line of its own
+      expect((await noteOf('APP CRASH(EXCEPTION)'))?.split('\n')).toEqual([
         'nothing to name: only a native crash leaves a tombstone',
-      );
+        expect.stringContaining('the system kept no report of it'),
+      ]);
+      expect(await noteOf('APP CRASH(NATIVE)')).not.toContain('kept no report');
     });
   });
 

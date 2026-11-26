@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import { mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -20,6 +21,12 @@ export async function dataOpen(sh: Shell, app: string) {
     );
   return pkg;
 }
+
+/**
+ * Where what goes into an app waits on the device for the app to read it: the app's own user must read it, so any app
+ * could, and its name is one none of them can guess, new each time. Another app cannot list the folder it is in.
+ */
+export const stagedPath = () => `/data/local/tmp/appdyno-${randomBytes(16).toString('hex')}`;
 
 /** A folder of ours on this Mac for the archive that carries an app's data, gone after. */
 export async function withArchive(use: (file: string) => Promise<void>) {
@@ -46,7 +53,7 @@ export async function downloadData(adb: Adb, serial: string, sh: Shell, app: str
 export async function replaceData(adb: Adb, serial: string, sh: Shell, app: string, from: string) {
   const pkg = await dataOpen(sh, app);
   const names = readdirSync(from);
-  const remote = names.length ? `/data/local/tmp/appdyno-data-${pkg}.tar` : undefined;
+  const remote = names.length ? stagedPath() : undefined;
   if (remote) {
     await withArchive(async (file) => {
       // by name, not `.`: that entry would put this folder's mode on the app's, and `run-as` then refuses it
