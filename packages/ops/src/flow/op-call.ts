@@ -26,6 +26,8 @@ export type StepPlace = {
   update: boolean;
   /** The rules the run's `mock` steps have added so far, each as its line. */
   mocked: string[];
+  /** A `request` step of the run reads a body: the capture its `mock` and `network` steps start or find keeps them. */
+  bodies?: boolean;
   /** The request a `request` step looks past: the capture's newest as the run began, while that capture runs. */
   after?: () => number | undefined;
 };
@@ -85,6 +87,7 @@ const routeFile = (st: FlowStep, at: StepPlace) => {
 
 export function opCall(st: FlowStep, at: StepPlace): [string, Record<string, unknown>] {
   const a = st.args;
+  const kept = at.bodies ? { bodies: true } : {};
   const target = {
     ...(st.selector && { selector: st.selector }),
     ...(a.x !== undefined && { x: a.x, y: a.y }),
@@ -208,16 +211,22 @@ export function opCall(st: FlowStep, at: StepPlace): [string, Record<string, unk
     case 'mock': {
       // added to the rules there, and taken out when the run of its file ends
       if (a.request !== undefined)
-        return ['capture_network', { action: 'mock', rules: [mockLine(st, at)], add: true }];
+        return [
+          'capture_network',
+          { action: 'mock', rules: [mockLine(st, at)], add: true, ...kept },
+        ];
       // a file of answers is found from the flow's folder, as a rule's own file is
       const from =
         typeof a.from === 'string' && !/^\d+$/.test(a.from)
           ? resolve(dirname(st.file ?? at.file), a.from)
           : a.from;
-      return ['capture_network', { action: 'mock', ...defined({ from, unmatched: a.unmatched }) }];
+      return [
+        'capture_network',
+        { action: 'mock', ...defined({ from, unmatched: a.unmatched }), ...kept },
+      ];
     }
     case 'network':
-      return ['capture_network', { action: 'mock', strict: a.value !== 'off' }];
+      return ['capture_network', { action: 'mock', strict: a.value !== 'off', ...kept }];
     case 'request':
       return [
         'capture_network',

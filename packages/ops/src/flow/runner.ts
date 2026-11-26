@@ -360,8 +360,9 @@ export function flowRunner(
     const at = placeOf(ctx, s, flow, file, o);
     validate(flow, at);
     await readerAsTheFlowSays(s, flow, at.platform);
-    if (stepsInOrder(flow, 1, at.platform).some((st) => st.action === 'request'))
-      at.after = await requestsFrom(s);
+    const asked = stepsInOrder(flow, 1, at.platform).filter((st) => st.action === 'request');
+    if (asked.length > 0) at.after = await requestsFrom(s);
+    at.bodies = asked.some((st) => st.args.has !== undefined);
     let values: Record<string, string>;
     try {
       const env = { ...ctx.options.env, ...o.fromFile };

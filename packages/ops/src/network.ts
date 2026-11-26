@@ -293,7 +293,7 @@ export function networkOps(ctx: ServerContext) {
             s,
             left,
             target,
-            { action, rules, add, rule, from, unmatched, strict, throttle },
+            { action, rules, add, rule, from, unmatched, strict, throttle, bodies },
             asked,
           );
         }
