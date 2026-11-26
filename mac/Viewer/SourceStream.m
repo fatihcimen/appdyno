@@ -22,6 +22,9 @@ enum {
   kPipePollMs = 200,
 };
 
+/// What the shortest round trip grows by at each answer passed over: a minute or two of them, and an ordinary one is taken.
+static const double kClockAges = 1.1;
+
 static BOOL readAll(int fd, void *into, size_t length) {
   uint8_t *p = into;
   while (length) {
@@ -360,11 +363,15 @@ static NSString *askAdb(int fd, NSString *request) {
   id<MVSink> sink = _sink;
   if (sentAt) {
     double now = MVNowMs(), rtt = now - sentAt.doubleValue;
-    // the offset of the shortest round trip is the truest; it drifts, so a later one is taken if near as good
+    // the offset of the shortest round trip is the truest; it drifts, so a later one is taken if near as good. The
+    // shortest grows old: each one passed over lets the next be a little longer, or one quick answer would be the last
+    // taken, and a clock that moved after it would never be followed
     if (!_haveOffset || rtt <= _bestRtt * 1.5) {
       _offsetMs = [m[@"result"][@"now"] doubleValue] / 1e6 - (now + sentAt.doubleValue) / 2;
       _bestRtt = _haveOffset ? MIN(_bestRtt, rtt) : rtt;
       _haveOffset = YES;
+    } else {
+      _bestRtt *= kClockAges;
     }
     return NO;
   }
