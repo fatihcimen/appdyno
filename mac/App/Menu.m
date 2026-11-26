@@ -11,6 +11,9 @@
 #import <Cocoa/Cocoa.h>
 #import <libproc.h>
 
+/// The hub's window, by its bundle in this app's Helpers.
+static NSString *const kWindowBundle = @"dev.appdyno.window";
+
 /// The release a person last said no to, which is not offered again by itself, and when a release was last looked for.
 static NSString *const SaidNo = @"declinedUpdate";
 static NSString *const LookedAt = @"lastUpdateCheck";
@@ -219,17 +222,21 @@ static void Ask(NSArray<NSString *> *words, void (^done)(int code, NSString *sai
 /// where the app in front lets it, and as this app was just opened, it is that app.
 - (void)openHub {
   if (_hub.running) {
-    pid_t children[8];
-    if (proc_listchildpids(_hub.processIdentifier, children, sizeof children) > 0) {
-      NSRunningApplication *window = [NSRunningApplication runningApplicationWithProcessIdentifier:children[0]];
-      if (!window) return;
+    // the hub starts more than its window: emulators, a window of one device, short calls to the tools. Slots it did
+    // not fill stay 0, whatever the call says it counted
+    pid_t children[256] = {0};
+    proc_listchildpids(_hub.processIdentifier, children, sizeof children);
+    for (size_t i = 0; i < sizeof children / sizeof children[0]; i++) {
+      NSRunningApplication *window = children[i] > 0 ? [NSRunningApplication runningApplicationWithProcessIdentifier:children[i]] : nil;
+      if (![window.bundleIdentifier isEqual:kWindowBundle]) continue;
       if (@available(macOS 14, *)) [NSApp yieldActivationToApplication:window];
       [window activateWithOptions:NSApplicationActivateAllWindows];
+      break;
     }
     return;
   }
   if (@available(macOS 14, *))
-    if (!_behind) [NSApp yieldActivationToApplicationWithBundleIdentifier:@"dev.appdyno.window"];
+    if (!_behind) [NSApp yieldActivationToApplicationWithBundleIdentifier:kWindowBundle];
   _hub = Start(@[@"hub", _behind ? @"--behind" : @"--focus"], NSFileHandle.fileHandleWithNullDevice);
 }
 
