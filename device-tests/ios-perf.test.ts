@@ -95,7 +95,8 @@ describe.skipIf(!udid)('ios simulator perf accuracy', () => {
     expect(prof.appTop[0]?.symbol).toMatch(/CpuScreen/);
     expect(prof.appTop[0]?.percent).toBeGreaterThan(30);
     await pause(2_000);
-  }, 60_000);
+    // the trace tool's start took over a minute on a busy Mac, and a test cut short holds the device's recording
+  }, 240_000);
 
   it('heap: a memory graph with the leaks summary', async () => {
     const s = await open('memory');

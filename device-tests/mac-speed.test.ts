@@ -266,8 +266,11 @@ describe.runIf(UDID || SERIAL)('the Mac app against its budgets', () => {
       await until('a picture', () => session.status.state === 'live');
       await pause(3_000);
       const stillFrom = seconds.length;
-      await pause(4_000);
-      const stillCpu = Math.max(...seconds.slice(stillFrom).map((s) => s.cpu));
+      await pause(6_000);
+      // the seconds in which no frame arrived: iOS 27's Settings changes its search field's words every few seconds,
+      // and a stream that sends frames of a still screen leaves no such second
+      const quiet = seconds.slice(stillFrom).filter((s) => s.arrived === 0);
+      const stillCpu = Math.max(-1, ...quiet.map((s) => s.cpu));
       let down = true;
       const move = () => {
         if (SERIAL) {
@@ -313,6 +316,10 @@ describe.runIf(UDID || SERIAL)('the Mac app against its budgets', () => {
       expect(clicks.toGlass.n, said).toBeGreaterThanOrEqual(CLICKS / 2);
       expect(clicks.toGlass.p50, said).toBeLessThanOrEqual(BUDGET.clickToGlassP50);
       expect(stalled.cpu.over100, said).toBe(0);
+      expect(
+        quiet.length,
+        `seconds of a still screen with no frame: ${said}`,
+      ).toBeGreaterThanOrEqual(2);
       expect(stillCpu, said).toBeLessThanOrEqual(BUDGET.stillCpu);
       expect(lost.percent, said).toBeLessThan(BUDGET.droppedPercent);
     } finally {
