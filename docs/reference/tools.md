@@ -956,7 +956,7 @@ On iOS that is a `.dSYM`, or a folder holding them such as the build's products,
 
 On Android it is a folder of libraries that keep their symbols, such as the `lib` folder of a build (`merged_native_libs/.../out/lib`, the ABI found from the tombstone), read by `ndk-stack` from the newest NDK in the SDK, which leaves a library of another build unread, and the answer says which ids differ.
 
-A tombstone comes a moment after the crash, and a Java crash has none. Android keeps few tombstones: on API 34, of an app's first 6 native crashes in a few minutes, one left a tombstone and the next none. The answer says so, and a loop of crashing runs will meet it. The whole stack is left in the file `named` gives. Optimized Swift may give a function with no line.
+A tombstone comes a moment after the crash, and a Java crash has none. Android keeps few tombstones: on API 34, of an app's first 6 native crashes in a few minutes, one left a tombstone and the next none. The answer says so, and a loop of crashing runs will meet it. A Java crash's report is kept as sparingly: the system keeps 6 of an app in 10 minutes and then one in 20, and a crash past that reads with its exit and no stack, which the answer says too. The whole stack is left in the file `named` gives. Optimized Swift may give a function with no line.
 
 ### Notifications
 

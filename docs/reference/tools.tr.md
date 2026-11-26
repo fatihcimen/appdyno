@@ -956,7 +956,7 @@ iOS'ta bu bir `.dSYM` ya da build'in ürünleri gibi onları tutan bir klasörd�
 
 Android'de bu, sembollerini tutan kütüphanelerin bir klasörüdür, bir build'in `lib` klasörü gibi (`merged_native_libs/.../out/lib`, ABI tombstone'dan bulunur); SDK'daki en yeni NDK'nın `ndk-stack`'i ile okunur, bu da başka bir build'in kütüphanesini okumadan bırakır ve yanıt hangi kimliklerin farklı olduğunu söyler.
 
-Bir tombstone crash'ten bir an sonra gelir ve bir Java crash'inin hiç tombstone'u yoktur. Android az tombstone tutar: API 34'te bir uygulamanın birkaç dakika içindeki ilk 6 native crash'inden biri bir tombstone bıraktı, sonraki hiç bırakmadı. Yanıt bunu söyler; çöken çalıştırmalardan oluşan bir döngü buna rastlayacaktır. Bütün yığın `named`'in verdiği dosyada bırakılır. Optimize edilmiş Swift, satırı olmayan bir fonksiyon verebilir.
+Bir tombstone crash'ten bir an sonra gelir ve bir Java crash'inin hiç tombstone'u yoktur. Android az tombstone tutar: API 34'te bir uygulamanın birkaç dakika içindeki ilk 6 native crash'inden biri bir tombstone bıraktı, sonraki hiç bırakmadı. Yanıt bunu söyler; çöken çalıştırmalardan oluşan bir döngü buna rastlayacaktır. Bir Java crash'inin raporu da aynı ölçüde az tutulur: sistem bir uygulamanın 10 dakikada 6 raporunu, sonra 20 dakikada birini tutar; bunu aşan bir crash çıkış kaydıyla ve yığınsız okunur, yanıt bunu da söyler. Bütün yığın `named`'in verdiği dosyada bırakılır. Optimize edilmiş Swift, satırı olmayan bir fonksiyon verebilir.
 
 ### Bildirimler
 

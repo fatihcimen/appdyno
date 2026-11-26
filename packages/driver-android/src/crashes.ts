@@ -117,9 +117,12 @@ const stackOf = (entry: string) => {
 const NO_TOMBSTONE =
   'a native crash here has no tombstone: one comes a moment after it, and Android keeps few of them, 6 of an app in some minutes on API 34';
 const NOT_NATIVE = 'nothing to name: only a native crash leaves a tombstone';
+/** The dropbox takes 6 reports of an app in 10 minutes, then one in 20: a crash past that leaves its exit and no stack. */
+const NO_REPORT =
+  'a crash here has no stack: the system kept no report of it, as it keeps few of an app, 6 in 10 minutes and then one in 20';
 
-/** A report and the tombstone it came with: what `symbols` can name. */
-type Found = CrashReport & { tombstone?: string };
+/** A report and the tombstone it came with: what `symbols` can name. `bare`: a Java crash's exit with no report. */
+type Found = CrashReport & { tombstone?: string; bare?: true };
 const NATIVE = 'data_app_native_crash';
 
 /** Exits with the stack of the dropbox entry written within seconds of each; dropbox-only entries too. */
@@ -135,6 +138,9 @@ export function crashReports(exitInfo: string, dropbox: string, q: CrashesQuery)
       reason: e.reason,
       ...(detail && { detail }),
       ...(stack?.tag === NATIVE && { tombstone: stack.text }),
+      ...(!stack &&
+        e.reason.includes('CRASH') &&
+        !e.reason.includes('NATIVE') && { bare: true as const }),
     };
   });
   const orphans = drops
@@ -190,7 +196,7 @@ export async function androidCrashes(
   await writeFile(file, `${exitInfo}\n\n${about}\n`, { mode: 0o600 });
   const otherBuilds = new Set<string>();
   const named: CrashReport[] = [];
-  for (const [i, { tombstone, ...r }] of reports.entries()) {
+  for (const [i, { tombstone, bare: _bare, ...r }] of reports.entries()) {
     if (!tombstone || !q.symbols) {
       named.push({ ...r, file });
       continue;
@@ -200,15 +206,18 @@ export async function androidCrashes(
     other.forEach((b) => otherBuilds.add(b));
     named.push({ ...r, file, detail, symbolicated });
   }
+  const notes = [
+    ...otherBuilds,
+    ...(q.symbols && reports.every((r) => !r.tombstone)
+      ? [reports.some((r) => r.reason.includes('NATIVE')) ? NO_TOMBSTONE : NOT_NATIVE]
+      : []),
+    ...(reports.some((r) => r.bare) ? [NO_REPORT] : []),
+  ];
   return {
     reports: named,
     source: 'dumpsys activity exit-info, dumpsys dropbox',
     exits,
-    ...(otherBuilds.size > 0 && { note: [...otherBuilds].join('\n') }),
-    ...(q.symbols &&
-      reports.every((r) => !r.tombstone) && {
-        note: reports.some((r) => r.reason.includes('NATIVE')) ? NO_TOMBSTONE : NOT_NATIVE,
-      }),
+    ...(notes.length > 0 && { note: notes.join('\n') }),
   };
 }
 
