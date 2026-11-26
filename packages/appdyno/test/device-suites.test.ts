@@ -8,7 +8,7 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { must } from '@appdyno/core';
 import { describe, expect, it } from 'vitest';
 
@@ -232,7 +232,7 @@ const sdkWith = (adb?: string) => {
   return sdk;
 };
 /** None of this Mac's own tools: no adb, no mise, no node. */
-const BARE = { PATH: '/usr/bin:/bin', HOME: tmpdir() };
+const BARE = { PATH: '/usr/bin:/bin', HOME: tmpdir(), DEVELOPER_DIR: '/none' };
 /** What ci.sh is made of, sourced by itself: `script` runs after it. */
 const lib = (script: string, env: Record<string, string> = {}) =>
   spawnSync('zsh', ['-c', `source ${join(root, 'scripts/ci-lib.sh')} || exit 99\n${script}`], {
@@ -263,6 +263,29 @@ describe('what ci.sh asks of adb before an Android run', () => {
       const r = drawn(adb);
       expect(r.status, adb).toBe(2);
       expect(r.stderr).toContain('emulator-5554 does not say how it draws');
+    }
+  });
+});
+
+describe('an Android run of ci.sh with no adb', () => {
+  it('is told from one with it, by where appdyno looks for the SDK', () => {
+    const sdk = sdkWith();
+    const none = lib('need_adb', { ANDROID_HOME: sdk });
+    expect(none.status).toBe(2);
+    expect(none.stderr).toContain(`no adb in ${sdk}/platform-tools, nor on the PATH`);
+    expect(lib('need_adb', { ANDROID_HOME: sdkWith('exit 0') }).status).toBe(0);
+  });
+
+  it('ends before its first step, whichever option named the device', () => {
+    // node, by which --all-on learns the kind of its device
+    const PATH = `${dirname(process.execPath)}:${BARE.PATH}`;
+    for (const option of ['--device', '--smoke-android', '--all-on']) {
+      const r = spawnSync('zsh', [join(root, 'scripts/ci.sh'), option, 'emulator-5554'], {
+        encoding: 'utf8',
+        env: { ...BARE, PATH, ANDROID_HOME: sdkWith() },
+      });
+      expect([option, r.status, r.stdout]).toEqual([option, 2, '']);
+      expect(r.stderr).toContain('no adb in ');
     }
   });
 });

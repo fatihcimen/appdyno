@@ -72,6 +72,19 @@ if [[ -n $iphone && -z ${APPDYNO_IPHONE_FIXTURE_APP:-} ]]; then
   echo "--iphone needs APPDYNO_IPHONE_FIXTURE_APP: with no fixture its measures skip, and the step reads ok" >&2
   exit 2
 fi
+# what the suites run under: mise's pins, or where there is no mise, as on a CI job that set up its own Node, that Node
+mx=()
+(($+commands[mise])) && mx=(mise exec --)
+variable=""
+if [[ -n $all_on ]]; then
+  suites=("${(@f)$($mx node scripts/device-suites.mjs of $all_on)}")
+  variable=$suites[1]
+  shift suites
+fi
+# with no adb every Android suite fails on ENOENT, one by one: the run ends here
+if [[ -n $serial || -n $smoke || $variable == APPDYNO_ANDROID_SERIAL ]]; then
+  need_adb || exit 2
+fi
 if ((evidence)); then
   if [[ -z $all_on ]]; then
     echo "--release-evidence takes --all-on <serial>: the device whose sweep and soak it keeps" >&2
@@ -114,9 +127,6 @@ step() { # name, command…
   fi
   return $code
 }
-# what the suites run under: mise's pins, or where there is no mise, as on a CI job that set up its own Node, that Node
-mx=()
-(($+commands[mise])) && mx=(mise exec --)
 gated=()
 ran() { # report name, test files…: exit 3 for a run that skipped all it holds, which vitest calls a pass
   local report=.ci/logs/$stamp-$1.json
@@ -199,9 +209,6 @@ if [[ -n $iphone ]]; then
 fi
 
 if [[ -n $all_on ]]; then
-  suites=("${(@f)$(mise exec -- node scripts/device-suites.mjs of $all_on)}")
-  variable=$suites[1]
-  shift suites
   export $variable=$all_on
   case $variable in
     APPDYNO_ANDROID_SERIAL) step fixture-install install_fixture $all_on push-fixture ;;

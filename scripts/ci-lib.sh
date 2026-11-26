@@ -4,6 +4,11 @@
 sdk=${ANDROID_HOME:-$HOME/$([[ $OSTYPE == darwin* ]] && echo Library/Android/sdk || echo Android/Sdk)}
 # the device suites call adb by its name: with none on the caller's PATH, 30 Android suites failed on ENOENT
 export PATH=$sdk/platform-tools:$PATH
+need_adb() {
+  whence -p adb >/dev/null && return
+  echo "no adb in $sdk/platform-tools, nor on the PATH: install the SDK's platform-tools, or name the SDK in ANDROID_HOME" >&2
+  return 2
+}
 
 # the perf and Mac suites time an emulator by the host's GPU: one booted drawing in software streamed 38 frames a
 # second where 60 were, and its frame timeline and starts read otherwise than a phone's. One that does not say how it
