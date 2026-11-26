@@ -180,7 +180,7 @@ export abstract class IosDevice extends RpcDevice implements Device {
         throw new DeviceError(
           'UNSUPPORTED',
           `${this.serial} is on its side, where the drag that opens the app switcher opens nothing`,
-          'set_device orientation portrait, then press app_switch',
+          'stand the phone upright first',
         );
       const [x, y] = [Math.round(w / 2), Math.round(h * 0.55)];
       return this.act(

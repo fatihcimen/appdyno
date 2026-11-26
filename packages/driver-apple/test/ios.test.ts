@@ -313,7 +313,7 @@ describe("the system's own drags on an iPhone", () => {
       // an iPhone on its side opened no switcher by any drag tried: refused, with nothing sent
       await expect(wide.device.key('appSwitch')).rejects.toMatchObject({
         code: 'UNSUPPORTED',
-        hint: 'set_device orientation portrait, then press app_switch',
+        hint: 'stand the phone upright first',
       });
       // from the corner by the battery of a screen 844 wide
       expect(wide.paths.map(ends)).toEqual([
