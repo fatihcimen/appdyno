@@ -109,14 +109,16 @@ export async function framesDuring(
       await sleep(RING_READ_MS);
     }
   })();
+  let drawn: Awaited<ReturnType<NonNullable<typeof surface>['stop']>>;
   try {
     await during();
     await sleep(COAST_MS);
   } finally {
     on = false;
     await reading;
+    // here, as what ran may fail: a surface left watched is read for as long as the process lives
+    drawn = await surface?.stop().catch(() => undefined);
   }
-  const drawn = await surface?.stop().catch(() => undefined);
   const m = await frames(d, pkg);
   keep(m.raw);
   const moments = frozenMoments(
