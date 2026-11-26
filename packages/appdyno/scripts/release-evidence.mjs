@@ -28,6 +28,8 @@ export const NEEDED = ['simulator', 'android'];
 const DAYS = 7;
 const SOAK_MINUTES = 30;
 const SOAK_RATE = 99;
+/** The gates a run of ci.sh makes before its devices, by their steps' names: `--smoke-android` runs none of them. */
+const GATES = ['install', 'format', 'lint', 'lint-native', 'typecheck', 'unit', 'agent', 'build'];
 /** What may change after the run and before the tag: nothing that ships, or that a suite runs. */
 export const AFTER_RUN = /^(docs|site)\/|^(CHANGELOG|README)(\.tr)?\.md$/;
 
@@ -158,6 +160,8 @@ function runProblems(r, now, expected) {
   for (const s of r.steps)
     if (s.exit !== 0)
       out.push(`step ${s.step} ${s.exit === null ? 'did not run' : `failed (exit ${s.exit})`}`);
+  const absent = GATES.filter((g) => !r.steps.some((s) => s.step === g));
+  if (absent.length) out.push(`no step ${absent.join(', ')}: its run left them out`);
   const ran = new Set(r.suites.map((s) => s.file));
   const missing = expected.filter((f) => !ran.has(f));
   if (missing.length)

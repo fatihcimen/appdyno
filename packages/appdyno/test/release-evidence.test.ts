@@ -212,6 +212,19 @@ describe('what a tag is held to', () => {
     ]);
   });
 
+  it('holds a run to every gate before the devices, by its name: one that skipped them is no evidence', () => {
+    const smoke = {
+      ...passing('android'),
+      steps: [
+        { step: 'install', exit: 0, seconds: 9 },
+        { step: 'fixture-install', exit: 0, seconds: 3 },
+      ],
+    };
+    expect(held(evidence(passing('simulator'), smoke))).toEqual([
+      'sdk_gphone64_arm64 emulator: no step format, lint, lint-native, typecheck, unit, agent, build: its run left them out',
+    ]);
+  });
+
   it('holds a soak to half an hour, its own bar of 99 % or more, and every fault reported', () => {
     const soaked = (soak: ReturnType<typeof soakFile> | undefined) => {
       const run = passing('android');

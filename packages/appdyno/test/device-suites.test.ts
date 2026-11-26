@@ -137,6 +137,26 @@ describe('a run of a suite', () => {
   });
 });
 
+/** An SDK folder for ANDROID_HOME: empty, or with an adb that is this shell script. */
+const sdkWith = (adb?: string) => {
+  const sdk = mkdtempSync(join(tmpdir(), 'appdyno-sdk-'));
+  if (adb !== undefined) {
+    mkdirSync(join(sdk, 'platform-tools'));
+    writeFileSync(join(sdk, 'platform-tools/adb'), `#!/bin/sh\n${adb}\n`);
+    chmodSync(join(sdk, 'platform-tools/adb'), 0o755);
+  }
+  return sdk;
+};
+/** None of this Mac's own tools: no adb, no mise, no node. */
+const BARE = { PATH: '/usr/bin:/bin', HOME: tmpdir(), DEVELOPER_DIR: '/none' };
+/** What ci.sh is made of, sourced by itself: `script` runs after it. */
+const lib = (script: string, env: Record<string, string> = {}) =>
+  spawnSync('zsh', ['-c', `source ${join(root, 'scripts/ci-lib.sh')} || exit 99\n${script}`], {
+    encoding: 'utf8',
+    cwd: mkdtempSync(join(tmpdir(), 'appdyno-ci-')),
+    env: { ...BARE, ...env },
+  });
+
 describe('ci.sh', () => {
   const ci = join(root, 'scripts/ci.sh');
 
@@ -161,6 +181,16 @@ describe('ci.sh', () => {
     expect(text).toMatch(
       /\n {2}mise exec -- node \S+release-evidence\.mjs add \.ci\/runs\/\$stamp\.json \$all_on \$head/,
     );
+  });
+
+  it("keeps no evidence of the Android smoke's run, which skips every gate before the devices", () => {
+    const r = spawnSync(
+      'zsh',
+      [ci, '--release-evidence', '--all-on', 'emulator-5554', '--smoke-android', 'emulator-5554'],
+      { encoding: 'utf8', env: BARE },
+    );
+    expect(r.status).toBe(2);
+    expect(r.stderr).toContain('--release-evidence goes with no --smoke-android');
   });
 
   it('has every suite it names, as a path that moved would pass by skipping', () => {
@@ -220,26 +250,6 @@ describe('ci.sh', () => {
     expect(text).toMatch(/ran\(\) \{[^]*device-suites\.mjs check/);
   });
 });
-
-/** An SDK folder for ANDROID_HOME: empty, or with an adb that is this shell script. */
-const sdkWith = (adb?: string) => {
-  const sdk = mkdtempSync(join(tmpdir(), 'appdyno-sdk-'));
-  if (adb !== undefined) {
-    mkdirSync(join(sdk, 'platform-tools'));
-    writeFileSync(join(sdk, 'platform-tools/adb'), `#!/bin/sh\n${adb}\n`);
-    chmodSync(join(sdk, 'platform-tools/adb'), 0o755);
-  }
-  return sdk;
-};
-/** None of this Mac's own tools: no adb, no mise, no node. */
-const BARE = { PATH: '/usr/bin:/bin', HOME: tmpdir(), DEVELOPER_DIR: '/none' };
-/** What ci.sh is made of, sourced by itself: `script` runs after it. */
-const lib = (script: string, env: Record<string, string> = {}) =>
-  spawnSync('zsh', ['-c', `source ${join(root, 'scripts/ci-lib.sh')} || exit 99\n${script}`], {
-    encoding: 'utf8',
-    cwd: mkdtempSync(join(tmpdir(), 'appdyno-ci-')),
-    env: { ...BARE, ...env },
-  });
 
 describe('what ci.sh asks of adb before an Android run', () => {
   const drawn = (adb: string | undefined) =>

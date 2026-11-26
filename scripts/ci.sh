@@ -72,6 +72,11 @@ if [[ -n $iphone && -z ${APPDYNO_IPHONE_FIXTURE_APP:-} ]]; then
   echo "--iphone needs APPDYNO_IPHONE_FIXTURE_APP: with no fixture its measures skip, and the step reads ok" >&2
   exit 2
 fi
+# the smoke runs none of the gates before the devices, on what its job built: evidence of it would vouch for neither
+if ((evidence)) && [[ -n $smoke ]]; then
+  echo "--release-evidence goes with no --smoke-android: the smoke skips the install, the lint, the unit suites and the build" >&2
+  exit 2
+fi
 # what the suites run under: mise's pins, or where there is no mise, as on a CI job that set up its own Node, that Node
 mx=()
 (($+commands[mise])) && mx=(mise exec --)
