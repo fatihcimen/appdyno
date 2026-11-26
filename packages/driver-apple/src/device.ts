@@ -1,10 +1,7 @@
 import {
   sleep,
   type LogsQuery,
-  type PassiveSource,
-  type LogsAnswer,
   type CrashesQuery,
-  type CrashesAnswer,
   RETRY_SAFE,
   RpcDevice,
   type AppManager,
@@ -28,6 +25,7 @@ import {
   INSTALLED_APPS,
   type PlatformScreen,
 } from '@appdyno/core';
+import type { IosDeviceOps, RunnerTurn } from './device-ops.js';
 import { APPLE_CONTROLS } from './mirror-press.js';
 import {
   type Tree,
@@ -49,7 +47,6 @@ import {
   iosScreen,
   staticTexts,
 } from './platform-screen.js';
-import type { SettingsLinks } from './settings-pages.js';
 import { untilTaken } from './sim-open.js';
 import { assertBundle, runsBy } from './simctl.js';
 import { pageToCome } from './simpage.js';
@@ -68,40 +65,6 @@ const LEAVES_MS = 5_000;
 
 /** How long a link to an app is watched for its prompt and its screen; the screen's first change ends it. */
 const LINK_LOOK_MS = 10_000;
-
-/** What differs between a simulator and a phone: whether it is up, app lifecycle, links, location. */
-export type IosDeviceOps = {
-  /** Up and usable (a simulator booted, a phone connected); asked only before a new runner starts. */
-  up(): Promise<boolean>;
-  launch(bundle: string): Promise<void>;
-  terminate(bundle: string): Promise<void>;
-  openUrl(url: string, bundle?: string): Promise<void>;
-  setLocation(lat: number, lon: number): Promise<void>;
-  clearLocation(): Promise<void>;
-  /** A link to an app first asks "Open in …?" (the simulator does, a link given to the app does not). */
-  linkPrompt: boolean;
-  /** The device, for messages. */
-  name: string;
-  /** The process id of a running app (for the trace tool). */
-  pid(bundle: string): Promise<number>;
-  /** Settings' pages this device has a link to, and how a private link gets there. */
-  settingsLinks: SettingsLinks;
-  openSettings(link: string): Promise<void>;
-  logs(q: LogsQuery): Promise<LogsAnswer>;
-  crashes(q: CrashesQuery): Promise<CrashesAnswer>;
-  /** What is read with nothing of this tool's on the device, where this kind of device has a way. */
-  passive?: PassiveSource;
-};
-
-/**
- * A device's turn, which its runner alone reads and makes: `start` brings the runner up, `now` reads the turn where it
- * is up and nothing where it is not, and `set` turns it.
- */
-export type RunnerTurn = {
-  start(): Promise<void>;
-  now(): Promise<number | undefined>;
-  set(rotation: 0 | 1 | 2 | 3): Promise<void>;
-};
 
 /**
  * An iOS device driven through the runner: every command has a timeout, commands never overlap,

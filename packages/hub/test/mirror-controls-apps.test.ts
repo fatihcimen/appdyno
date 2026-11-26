@@ -1,0 +1,92 @@
+import type { Device } from '@appdyno/core';
+import { DEFAULT_POLICY } from '@appdyno/ops';
+import { describe, expect, it, vi } from 'vitest';
+import { fixture, mocks, WAIT } from './mirror-controls-setup.js';
+
+describe("a window's Apps pane", () => {
+  const apps = {
+    listApps: vi.fn(() => Promise.resolve([{ id: 'a.b', name: 'App' }])),
+    uninstall: vi.fn(() => Promise.resolve(undefined)),
+  };
+
+  it('lists them', async () => {
+    const { controls, told } = fixture('ios', { apps } as unknown as Partial<Device>);
+    controls.onWindow({ op: 'app', action: 'list' });
+    await vi.waitFor(
+      () => expect(told).toContainEqual({ op: 'apps', apps: [{ id: 'a.b', name: 'App' }] }),
+      WAIT,
+    );
+  });
+
+  it('launches and quits, on a device made ready for it', async () => {
+    const { controls, device } = fixture('ios', { apps } as unknown as Partial<Device>);
+    controls.onWindow({ op: 'app', action: 'launch', id: 'a.b' });
+    controls.onWindow({ op: 'app', action: 'quit', id: 'a.b' });
+    await vi.waitFor(() => {
+      expect(mocks(device).launch).toHaveBeenCalledWith('a.b');
+      expect(mocks(device).terminate).toHaveBeenCalledWith('a.b');
+    }, WAIT);
+    expect(mocks(device).open).toHaveBeenCalledOnce();
+  });
+
+  it('says what became of a launch or a quit, by the name of the app', async () => {
+    const { controls, told } = fixture('ios', { apps } as unknown as Partial<Device>);
+    controls.onWindow({ op: 'app', action: 'launch', id: 'a.b' });
+    await vi.waitFor(
+      () =>
+        expect(told).toContainEqual(expect.objectContaining({ op: 'apps', note: 'Launched App' })),
+      WAIT,
+    );
+    controls.onWindow({ op: 'app', action: 'quit', id: 'a.b' });
+    await vi.waitFor(
+      () => expect(told).toContainEqual(expect.objectContaining({ op: 'apps', note: 'Quit App' })),
+      WAIT,
+    );
+  });
+
+  it('removes an app and shows the list without it', async () => {
+    apps.uninstall.mockClear();
+    const { controls, told } = fixture('ios', { apps } as unknown as Partial<Device>);
+    controls.onWindow({ op: 'app', action: 'remove', id: 'a.b' });
+    await vi.waitFor(() => expect(told.some((m) => m.op === 'apps')).toBe(true), WAIT);
+    expect(apps.uninstall).toHaveBeenCalledWith('a.b');
+  });
+
+  it("lists them again after an agent's call puts an app on the device or takes one off, and after no other", async () => {
+    const { controls, told } = fixture('ios', { apps } as unknown as Partial<Device>);
+    const call = (tool: string, action: string, ok = true) =>
+      controls.heard({ at: 0, tool, ms: 1, ok, args: { action } });
+    call('manage_app', 'state');
+    call('manage_app', 'install', false);
+    call('tap_screen', 'install');
+    await new Promise((r) => setTimeout(r, 50));
+    expect(told.filter((m) => m.op === 'apps')).toEqual([]);
+    for (const action of ['install', 'uninstall', 'build_and_run']) call('manage_app', action);
+    await vi.waitFor(() => expect(told.filter((m) => m.op === 'apps')).toHaveLength(3), WAIT);
+  });
+
+  it('keeps to --allow-apps, as the Links and Push panes do: another app is not launched, quit or removed', async () => {
+    apps.uninstall.mockClear();
+    const only = { ...DEFAULT_POLICY, apps: ['dev.app'] };
+    const { controls, device, told } = fixture(
+      'ios',
+      { apps } as unknown as Partial<Device>,
+      false,
+      only,
+    );
+    for (const action of ['launch', 'quit', 'remove'] as const)
+      controls.onWindow({ op: 'app', action, id: 'a.b' });
+    await vi.waitFor(
+      () =>
+        expect(
+          told.filter(
+            (m) => m.op === 'note' && String(m.text).includes('a.b is not an allowed app'),
+          ),
+        ).toHaveLength(3),
+      WAIT,
+    );
+    expect(mocks(device).launch).not.toHaveBeenCalled();
+    expect(mocks(device).terminate).not.toHaveBeenCalled();
+    expect(apps.uninstall).not.toHaveBeenCalled();
+  });
+});

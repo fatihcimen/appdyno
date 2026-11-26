@@ -1,23 +1,13 @@
 import { existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { must, type Device, type InputEvent } from '@appdyno/core';
-import { afterAll, describe, expect, it, vi, type Mock } from 'vitest';
-import {
-  NOT_SHAKEN,
-  stamp,
-  windowControls,
-  windowLook,
-  type WindowSession,
-} from '../src/controls.js';
-import {
-  MEASURE_YOURS,
-  WAKE_AND_OPEN,
-  type JourneyKept,
-  type MeasureWords,
-} from '../src/measures.js';
-import { DEFAULT_POLICY, PROBE_HINT, type JourneyAnswer, type Policy } from '@appdyno/ops';
+import { must, type Device } from '@appdyno/core';
+import { afterAll, describe, expect, it, vi } from 'vitest';
+import { NOT_SHAKEN, stamp, windowControls, windowLook } from '../src/controls.js';
+import { MEASURE_YOURS, WAKE_AND_OPEN, type MeasureWords } from '../src/measures.js';
+import { DEFAULT_POLICY, PROBE_HINT } from '@appdyno/ops';
 import { fakeTimed } from '@appdyno/testing/fake-time.js';
+import { fixture, mocks, WAIT } from './mirror-controls-setup.js';
 
 const home = mkdtempSync(join(tmpdir(), 'appdyno-controls-'));
 vi.mock('node:os', async (real) => ({
@@ -28,78 +18,6 @@ afterAll(() => rmSync(home, { recursive: true, force: true }));
 
 /** Only for what must not happen, which no wait can see: all else waits for what it is after. */
 const nothingFor = () => new Promise((r) => setTimeout(r, 400));
-/** A gesture takes real time, and more of it on a loaded Mac: a test waits for its end, not for a guess at it. */
-const WAIT = { timeout: 10_000 };
-
-/** The fake device's members, as the mocks they are. */
-const mocks = (d: Device) =>
-  d as unknown as Record<'open' | 'setOrientation' | 'launch' | 'terminate', Mock>;
-
-function fixture(
-  platform: 'ios' | 'android',
-  device: Partial<Device> = {},
-  streams = false,
-  policy: Policy = DEFAULT_POLICY,
-) {
-  const sent: InputEvent[] = [];
-  const told: Record<string, unknown>[] = [];
-  const recording = {
-    start: vi.fn(),
-    stop: vi.fn(() => Promise.resolve({ frames: 12 })),
-  };
-  const picture = { w: 1080, h: 2400 };
-  const session = {
-    send: (e: InputEvent) => sent.push(e),
-    tell: (m: Record<string, unknown>) => told.push(m),
-    status: { state: 'live', picture },
-    recording,
-    streamsItsOwn: streams,
-    askAgain: vi.fn(),
-  } as unknown as WindowSession;
-  const whole = {
-    serial: 'S',
-    mirror: {},
-    open: vi.fn(() => Promise.resolve(undefined)),
-    foreground: vi.fn(() => Promise.resolve('dev.app')),
-    setOrientation: vi.fn(() => {
-      [picture.w, picture.h] = [picture.h, picture.w];
-      return Promise.resolve();
-    }),
-    screenshot: vi.fn(() => Promise.resolve({ meta: {}, data: Buffer.from('png') })),
-    launch: vi.fn(() => Promise.resolve('')),
-    terminate: vi.fn(() => Promise.resolve(undefined)),
-    ...device,
-  } as unknown as Device;
-  const hardware = { platform, controls: [], model: 'Test Phone' };
-  const measured = {
-    title: 'Cold launch',
-    value: '412 ms',
-    detail: 'median of 5',
-    why: 'dev.app',
-    flagged: false,
-  };
-  const measures = {
-    launch: vi.fn((_app: string, say: (line: string) => void) => {
-      say('launch 1 of 5');
-      return Promise.resolve(measured);
-    }),
-    scroll: vi.fn(() => Promise.resolve(measured)),
-    journey: vi.fn((_file: string, _app: string | undefined) =>
-      Promise.resolve({
-        said: measured,
-        ran: { totalMs: 412, scenario: 'journey-x' } as JourneyAnswer,
-      }),
-    ),
-    again: vi.fn((_kept: JourneyKept) =>
-      Promise.resolve<MeasureWords>({ ...measured, verdict: 'pass', title: 'Journey' }),
-    ),
-    dashboard: vi.fn(() => Promise.resolve(undefined)),
-    history: vi.fn(() => Promise.resolve([])),
-  };
-  const turned = vi.fn();
-  const controls = windowControls(whole, hardware, () => session, measures, policy, turned);
-  return { controls, sent, told, device: whole, session, recording, measures, turned };
-}
 
 describe("a window's look", () => {
   it('draws the frame and the controls the device says it has', () => {
@@ -395,94 +313,6 @@ describe("a window's live numbers", () => {
     finish();
     await ending;
     expect(ended).toBe(true);
-  });
-});
-
-describe("a window's Apps pane", () => {
-  const apps = {
-    listApps: vi.fn(() => Promise.resolve([{ id: 'a.b', name: 'App' }])),
-    uninstall: vi.fn(() => Promise.resolve(undefined)),
-  };
-
-  it('lists them', async () => {
-    const { controls, told } = fixture('ios', { apps } as unknown as Partial<Device>);
-    controls.onWindow({ op: 'app', action: 'list' });
-    await vi.waitFor(
-      () => expect(told).toContainEqual({ op: 'apps', apps: [{ id: 'a.b', name: 'App' }] }),
-      WAIT,
-    );
-  });
-
-  it('launches and quits, on a device made ready for it', async () => {
-    const { controls, device } = fixture('ios', { apps } as unknown as Partial<Device>);
-    controls.onWindow({ op: 'app', action: 'launch', id: 'a.b' });
-    controls.onWindow({ op: 'app', action: 'quit', id: 'a.b' });
-    await vi.waitFor(() => {
-      expect(mocks(device).launch).toHaveBeenCalledWith('a.b');
-      expect(mocks(device).terminate).toHaveBeenCalledWith('a.b');
-    }, WAIT);
-    expect(mocks(device).open).toHaveBeenCalledOnce();
-  });
-
-  it('says what became of a launch or a quit, by the name of the app', async () => {
-    const { controls, told } = fixture('ios', { apps } as unknown as Partial<Device>);
-    controls.onWindow({ op: 'app', action: 'launch', id: 'a.b' });
-    await vi.waitFor(
-      () =>
-        expect(told).toContainEqual(expect.objectContaining({ op: 'apps', note: 'Launched App' })),
-      WAIT,
-    );
-    controls.onWindow({ op: 'app', action: 'quit', id: 'a.b' });
-    await vi.waitFor(
-      () => expect(told).toContainEqual(expect.objectContaining({ op: 'apps', note: 'Quit App' })),
-      WAIT,
-    );
-  });
-
-  it('removes an app and shows the list without it', async () => {
-    apps.uninstall.mockClear();
-    const { controls, told } = fixture('ios', { apps } as unknown as Partial<Device>);
-    controls.onWindow({ op: 'app', action: 'remove', id: 'a.b' });
-    await vi.waitFor(() => expect(told.some((m) => m.op === 'apps')).toBe(true), WAIT);
-    expect(apps.uninstall).toHaveBeenCalledWith('a.b');
-  });
-
-  it("lists them again after an agent's call puts an app on the device or takes one off, and after no other", async () => {
-    const { controls, told } = fixture('ios', { apps } as unknown as Partial<Device>);
-    const call = (tool: string, action: string, ok = true) =>
-      controls.heard({ at: 0, tool, ms: 1, ok, args: { action } });
-    call('manage_app', 'state');
-    call('manage_app', 'install', false);
-    call('tap_screen', 'install');
-    await new Promise((r) => setTimeout(r, 50));
-    expect(told.filter((m) => m.op === 'apps')).toEqual([]);
-    for (const action of ['install', 'uninstall', 'build_and_run']) call('manage_app', action);
-    await vi.waitFor(() => expect(told.filter((m) => m.op === 'apps')).toHaveLength(3), WAIT);
-  });
-
-  it('keeps to --allow-apps, as the Links and Push panes do: another app is not launched, quit or removed', async () => {
-    apps.uninstall.mockClear();
-    const only = { ...DEFAULT_POLICY, apps: ['dev.app'] };
-    const { controls, device, told } = fixture(
-      'ios',
-      { apps } as unknown as Partial<Device>,
-      false,
-      only,
-    );
-    for (const action of ['launch', 'quit', 'remove'] as const)
-      controls.onWindow({ op: 'app', action, id: 'a.b' });
-    await vi.waitFor(
-      () =>
-        expect(
-          told.filter(
-            (m) => m.op === 'note' && String(m.text).includes('a.b is not an allowed app'),
-          ),
-        ).toHaveLength(3),
-      WAIT,
-    );
-    expect(mocks(device).launch).not.toHaveBeenCalled();
-    expect(mocks(device).terminate).not.toHaveBeenCalled();
-    expect(apps.uninstall).not.toHaveBeenCalled();
   });
 });
 

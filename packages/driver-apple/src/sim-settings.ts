@@ -7,7 +7,7 @@ import {
   type SettingName,
 } from '@appdyno/core';
 import { DeviceError } from '@appdyno/protocol';
-import type { RunnerTurn } from './device.js';
+import type { RunnerTurn } from './device-ops.js';
 import { macProxy } from './network.js';
 import { SimulatorAppearance } from './sim-appearance.js';
 import { SimulatorCertificates } from './sim-certificate.js';

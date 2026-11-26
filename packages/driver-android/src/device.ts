@@ -10,7 +10,6 @@ import {
 import {
   assertLatLon,
   must,
-  decodePng,
   RETRY_SAFE,
   RpcDevice,
   swipeThrough,
@@ -31,7 +30,7 @@ import { Adb, amStartError, assertPkg, assertSerial, shq, wholeAnswer } from './
 import { keepOffTheMac } from './clipboard.js';
 import { androidCrashes, androidCrashing, androidRunning, stopIfHeld } from './crashes.js';
 import { androidLogs, androidNotifications } from './logs.js';
-import { auditAndroid, refuseUnchecked } from './audit.js';
+import { auditScreen } from './audit.js';
 import { AndroidAgentLauncher } from './agent.js';
 import { AgentReach } from './reach.js';
 import { clearStaleTestLocation, clearTestLocation, setTestLocation } from './location.js';
@@ -272,32 +271,16 @@ export class AndroidDevice extends RpcDevice implements Device {
     });
   }
 
-  /**
-   * The screen's accessibility issues (docs/reference/protocol.md "Accessibility audit"): the host's checks of a
-   * tree read, a PNG screenshot and the characters each text does not show.
-   */
+  /** The screen's accessibility issues, by the host's checks (`auditScreen`). */
   async audit(opts: { types?: AuditType[]; maxIssues?: number } = {}): Promise<AuditResult> {
-    refuseUnchecked(opts.types);
-    const startedAt = Date.now();
-    const hello = await this.open();
-    const { tree, clips, traversal } = (await this.call('a11y.read', {}, TIMEOUTS.read)).result;
-    const shot = await this.screenshot({ format: 'png' });
-    const img = decodePng(shot.data);
-    // contrast is read from the picture: none to read is no contrast found
-    if (!img && (!opts.types || opts.types.some((t) => t === 'contrast' || t === 'imageContrast')))
-      throw new DeviceError(
-        'INTERNAL',
-        'the screenshot could not be decoded, so contrast could not be checked',
-        'audit again, or name the types without contrast and imageContrast',
-      );
-    const r = auditAndroid(tree, img, {
-      scale: hello.screen.density / 160,
-      clips,
-      ...(opts.types && { types: opts.types }),
-      ...(opts.maxIssues && { maxIssues: opts.maxIssues }),
-      startedAt,
-    });
-    return { ...r, read: { tree, traversal } };
+    return auditScreen(
+      {
+        open: () => this.open(),
+        read: async () => (await this.call('a11y.read', {}, TIMEOUTS.read)).result,
+        screenshot: () => this.screenshot({ format: 'png' }),
+      },
+      opts,
+    );
   }
 
   /**
