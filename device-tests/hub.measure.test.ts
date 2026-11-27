@@ -39,12 +39,15 @@ describe.runIf(serial)("the hub's Measure Around", () => {
   let page = '';
   const home = mkdtempSync(join(tmpdir(), 'appdyno-hub-measure-'));
 
+  /** A real click on a control by its name, once the window shows it: one not there yet took no click, and is sent again. */
   const click = async (name: string) => {
-    told.length = 0;
-    link.send({ op: 'poke', clickOn: name });
     const of = () => told.find((m) => m.op === 'clicked' && m.name === name);
-    await until(`a click on ${name}`, () => of() !== undefined);
-    expect(of(), name).toMatchObject({ found: true });
+    await until(`a click on ${name}`, async () => {
+      told.length = 0;
+      link.send({ op: 'poke', clickOn: name });
+      await untilWithin(10_000)('its answer', () => of() !== undefined);
+      return (of() as { found?: boolean } | undefined)?.found === true;
+    });
   };
   const runs = (from: number) =>
     sent

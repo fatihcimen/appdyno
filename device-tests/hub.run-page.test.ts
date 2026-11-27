@@ -54,14 +54,19 @@ describe.runIf(udid)('the run page', () => {
     services.act({ do: 'run', ...m }, (said) => {
       link.send({ op: 'clients', ...said });
     });
-  /** A control of the run page by a real click, and what the window said of that click, by its name. */
+  /**
+   * A control of the run page by a real click, once the page shows it, and what the window said of that click, by its
+   * name: one not there yet took no click, and is sent again.
+   */
   const click = async (name: string) => {
-    told.length = 0;
-    link.send({ op: 'poke', clickOn: name });
     const of = () => told.find((m) => m.op === 'clicked' && m.name === name);
-    await until(`a click on ${name}`, () => of() !== undefined);
+    await until(`a click on ${name}`, async () => {
+      told.length = 0;
+      link.send({ op: 'poke', clickOn: name });
+      await untilWithin(10_000)('its answer', () => of() !== undefined);
+      return (of() as { found?: boolean } | undefined)?.found === true;
+    });
     const clicked = of();
-    expect(clicked, name).toMatchObject({ found: true });
     // the click landed on the control, which a hidden one is not; a file of Run Again's list is chosen as its menu would
     expect(clicked && 'isIt' in clicked ? clicked.isIt : true, name).toBeTruthy();
   };

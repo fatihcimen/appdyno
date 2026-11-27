@@ -63,13 +63,19 @@ describe.runIf(process.env.APPDYNO_HUB_PLACES)('AI Clients and Help', () => {
 
   const quiet = (ms: number) => new Promise((r) => setTimeout(r, ms));
   const until = untilWithin(30_000);
-  /** Clicks a control as a mouse does: the window's own events, through its hit testing. */
+  /**
+   * Clicks a control as a mouse does, once the window shows it: the window's own events, through its hit testing. One
+   * not there yet took no click, and is sent again.
+   */
   const click = async (name: string) => {
-    heard.length = 0;
-    link.send({ op: 'poke', clickOn: name });
-    await until(`click on ${name}`, () => heard.some((m) => m.op === 'clicked'));
-    const clicked = heard.find((m) => m.op === 'clicked');
-    expect(clicked).toMatchObject({ found: true, isIt: 1, name });
+    const of = () => heard.find((m) => m.op === 'clicked' && m.name === name);
+    await until(`click on ${name}`, async () => {
+      heard.length = 0;
+      link.send({ op: 'poke', clickOn: name });
+      await untilWithin(10_000)('its answer', () => of() !== undefined);
+      return (of() as { found?: boolean } | undefined)?.found === true;
+    });
+    expect(of()).toMatchObject({ isIt: 1 });
   };
   const clickRow = async (title: string) => {
     heard.length = 0;

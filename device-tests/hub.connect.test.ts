@@ -69,11 +69,16 @@ describe.runIf(process.env.APPDYNO_HUB_CONNECT)('Connect a Phone and Tools', () 
     };
     return parts.map((p) => p.text).join('|');
   };
+  /** A real click on a control by its name, once the window shows it: one not there yet took no click, and is sent again. */
   const click = async (name: string) => {
-    heard.length = 0;
-    link.send({ op: 'poke', clickOn: name });
-    await until(`click on ${name}`, () => heard.some((m) => m.op === 'clicked'));
-    expect(heard.find((m) => m.op === 'clicked')).toMatchObject({ found: true, isIt: 1, name });
+    const of = () => heard.find((m) => m.op === 'clicked' && m.name === name);
+    await until(`click on ${name}`, async () => {
+      heard.length = 0;
+      link.send({ op: 'poke', clickOn: name });
+      await untilWithin(10_000)('its answer', () => of() !== undefined);
+      return (of() as { found?: boolean } | undefined)?.found === true;
+    });
+    expect(of()).toMatchObject({ isIt: 1 });
   };
   const clickRow = async (title: string) => {
     heard.length = 0;
