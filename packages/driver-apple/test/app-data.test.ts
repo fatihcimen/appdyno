@@ -11,6 +11,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { Devicectl } from '../src/devicectl.js';
+import { PhoneData } from '../src/phone-data.js';
 import { PhoneApps } from '../src/phone-manage.js';
 import { SimulatorData } from '../src/sim-data.js';
 import type { Simctl } from '../src/simctl.js';
@@ -96,6 +97,25 @@ describe('an iOS app data', () => {
     ]);
     await data.copyOut(APP, ['Documents/old.txt'], to);
     expect(readFileSync(join(to, 'Documents', 'old.txt'), 'utf8')).toBe('old');
+  });
+
+  it("a phone's preferences are read from no link the copy of them holds", async () => {
+    const host = join(folder, 'host.plist');
+    writeFileSync(
+      host,
+      '<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>k</key><string>secret</string></dict></plist>',
+    );
+    const ctl = {
+      udid: UDID,
+      // a copy that lands the app's link as a link, which leads to a file of this Mac
+      json: (args: string[]) => {
+        if (args[1] === 'copy') symlinkSync(host, args.at(-1) ?? '');
+        return Promise.resolve({});
+      },
+    } as unknown as Devicectl;
+    await expect(new PhoneData(ctl).prefs(APP, 'p')).rejects.toMatchObject({
+      code: 'INVALID_ARGUMENT',
+    });
   });
 
   it('a phone stops the app, and what it was not given goes too', async () => {
