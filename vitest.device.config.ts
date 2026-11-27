@@ -13,7 +13,7 @@ const src = (p: string) => fileURLToPath(new URL(`./packages/${p}/src/index.ts`,
  */
 if (process.env.APPDYNO_TRACES_DIR === undefined) {
   // by this run's pid, which device-tests/own-traces.ts goes by at the end
-  const own = join(tmpdir(), `appdyno-device-traces-${process.pid}`);
+  const own = join(tmpdir(), 'appdyno-device-traces', String(process.pid));
   mkdirSync(own, { recursive: true });
   // here, and not in `test.env`: the end of the run reads it in this process, not in a worker
   process.env.APPDYNO_TRACES_DIR = own;

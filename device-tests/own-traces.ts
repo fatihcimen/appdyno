@@ -1,9 +1,9 @@
-import { readdirSync, rmSync } from 'node:fs';
+import { mkdirSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-/** A run's own traces folder, in the temporary folder: this and the pid of its run (`vitest.device.config.ts`). */
-export const RUN_TRACES = 'appdyno-device-traces-';
+/** Where each run's own traces folder is, by the pid of its run (`vitest.device.config.ts`). */
+const RUNS = join(tmpdir(), 'appdyno-device-traces');
 
 const alive = (pid: number) => {
   try {
@@ -17,16 +17,17 @@ const alive = (pid: number) => {
 
 /** What a run killed before its end left, a restart of this Mac among them: no process is there to take it away. */
 export function setup() {
-  for (const name of readdirSync(tmpdir())) {
-    if (!name.startsWith(RUN_TRACES)) continue;
-    const pid = Number(name.slice(RUN_TRACES.length));
+  // none yet where a caller named the run's folder
+  mkdirSync(RUNS, { recursive: true });
+  for (const name of readdirSync(RUNS)) {
+    const pid = Number(name);
     if (Number.isInteger(pid) && pid !== process.pid && !alive(pid))
-      rmSync(join(tmpdir(), name), { recursive: true, force: true });
+      rmSync(join(RUNS, name), { recursive: true, force: true });
   }
 }
 
 /** Takes away the run's own traces, and none a caller named. */
 export function teardown() {
-  const own = join(tmpdir(), `${RUN_TRACES}${process.pid}`);
+  const own = join(RUNS, String(process.pid));
   if (process.env.APPDYNO_TRACES_DIR === own) rmSync(own, { recursive: true, force: true });
 }
