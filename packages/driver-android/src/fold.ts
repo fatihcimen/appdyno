@@ -103,6 +103,22 @@ export class AndroidFold {
     }
   }
 
+  /**
+   * Until the displays have taken state `id`: `dumpsys display` names the state they have and one they have yet to take,
+   * on Android 17 for half a second after the state is the device's. A device that names neither has nothing to wait for.
+   */
+  private async displaysTake(id: number) {
+    const end = Date.now() + COMMITTED_MS;
+    for (;;) {
+      const dump = await this.sh("dumpsys display | grep -E 'm(Pending)?DeviceState=' || true");
+      const pending = /mPendingDeviceState=(-?\d+)/.exec(dump)?.[1];
+      const shown = /(?:^|\s)mDeviceState=(-?\d+)/.exec(dump)?.[1];
+      if (pending === undefined || (pending === '-1' && shown === String(id)) || Date.now() >= end)
+        return;
+      await sleep(READ_AGAIN_MS);
+    }
+  }
+
   /** The display apps see, once two reads of it are alike: a fold swaps it a moment after the state is the device's. */
   private async display() {
     const end = Date.now() + SETTLED_MS;
@@ -151,6 +167,7 @@ export class AndroidFold {
         'UNSUPPORTED',
         `asked for fold ${value} and the device stays in state ${now}: the request holds until restore resets it`,
       );
+    await this.displaysTake(state.id);
     const display = await this.display();
     // the log's line of a relaunch has its time to the millisecond: another than before is this change's
     const became =

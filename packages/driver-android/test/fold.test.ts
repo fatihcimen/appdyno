@@ -11,20 +11,42 @@ const STATES = `Supported states: [
 const state = (key: string, id: number, name: string) =>
   `  ${key}=Optional[DeviceState{identifier=${id}, name='${name}', app_accessible=true}]`;
 
-/** A foldable whose request is `override`, if any, and what it was asked. */
-const foldable = (states = STATES) => {
+/**
+ * A foldable whose request is `override`, if any, and what it was asked. With `lag`, its displays take a state that many
+ * reads of `dumpsys display` after it is the device's, as Android 17's do half a second after.
+ */
+const foldable = (states = STATES, lag?: number) => {
   const asked: string[] = [];
   let override: [number, string] | undefined;
   const relaunches: number[] = [];
+  /** The state the displays have, and one they have yet to take with the reads left before they do. */
+  let shown = 3;
+  let pending: { id: number; reads: number } | undefined;
+  const take = (id: number) => {
+    if (id === 1 && shown !== 1) relaunches.push(100 + relaunches.length);
+    shown = id;
+  };
   const fold = new AndroidFold((c) => {
     asked.push(c);
     if (c === 'cmd device_state print-states') return Promise.resolve(states);
     if (c === 'cmd device_state print-state') return Promise.resolve(`${override?.[0] ?? 3}\n`);
     if (c === 'cmd device_state state reset') override = undefined;
     const id = /state (\d+)$/.exec(c)?.[1];
-    if (id === '1') relaunches.push(100 + relaunches.length);
+    if (id) {
+      if (lag === undefined) take(Number(id));
+      else pending = { id: Number(id), reads: lag };
+    }
     if (id)
       override = [Number(id), must(['', 'CLOSED', 'HALF_OPENED', 'OPENED'][Number(id)], 'a state')];
+    if (lag !== undefined && c.startsWith('dumpsys display')) {
+      if (pending && pending.reads-- <= 0) {
+        take(pending.id);
+        pending = undefined;
+      }
+      return Promise.resolve(
+        `  mDeviceState=${String(shown)}\n  mPendingDeviceState=${String(pending?.id ?? -1)}\n`,
+      );
+    }
     if (c === 'dumpsys device_state')
       return Promise.resolve(
         [
@@ -39,7 +61,7 @@ const foldable = (states = STATES) => {
       );
     if (c === 'wm size; wm density')
       return Promise.resolve(
-        override?.[0] === 1
+        shown === 1
           ? 'Physical size: 1080x2424\nPhysical density: 390\n'
           : 'Physical size: 2076x2152\nPhysical density: 390\n',
       );
@@ -99,6 +121,16 @@ describe('a fold', () => {
     expect(
       displayOf('Physical size: 1080x2424\nOverride size: 720x1616\nPhysical density: 390\n'),
     ).toBe('display 720x1616 at 390 dpi');
+  });
+
+  it("waits for the displays to take the state, as Android 17 swaps them half a second after it is the device's", async () => {
+    const { fold } = foldable(STATES, 4);
+    expect(await fold.set('closed')).toBe(
+      'display 1080x2424 at 390 dpi; dev.appdyno.fixture/.MainActivity was recreated',
+    );
+    expect(await fold.set('open')).toBe(
+      'display 2076x2152 at 390 dpi; dev.appdyno.fixture/.MainActivity was kept',
+    );
   });
 
   it('is asked for by its id, read back, and put back by a reset', async () => {
