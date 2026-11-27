@@ -10,7 +10,8 @@ import { processAlive, run, stateDir } from '@appdyno/core';
  * what this run was seen to hold goes, as a file of theirs can stand closed between its writing and its reading.
  * `DTServiceHub` writes the file and keeps it open after the tool has gone: 4-12 s at load 60, past 150 s once on a recording
  * of this Mac. No measure waits for that: clearing goes on behind it, and what stays open, or a process that ends first,
- * leaves a line for the next recording.
+ * leaves a line for the next recording, which waits as long for what holds the files: a simulator's service records on
+ * to a killed tool's time limit.
  */
 const KTRACE = /^instruments.*\.ktrace$/;
 const TOOL = /\/(xctrace|Instruments)$/;
@@ -71,14 +72,21 @@ const heldBy = async (pid: number, dir: string) => {
 
 const ledger = () => join(stateDir(), 'trace-temp');
 
-/** What goes of a run's files, and how many stay open: all that was made, or with others at work what it held. */
+/** What goes of a run's files, and what stays open: all that was made, or with others at work what it held. */
 async function clear(dir: string, window: { from: number; to: number }, kept: Set<string> | false) {
   const made = (await ktraces(dir)).filter((f) => f.born >= window.from && f.born <= window.to);
   const ours = kept ? made.filter((f) => kept.has(f.path)) : made;
-  const open = await openOf(ours.map((f) => f.path));
-  await Promise.all(ours.filter((f) => !open.has(f.path)).map((f) => rm(f.path, { force: true })));
-  return ours.filter((f) => open.has(f.path)).length;
+  return removeClosed(ours.map((f) => f.path));
 }
+
+/** Removes what of these no process has open, and answers what stays. */
+async function removeClosed(paths: string[]) {
+  const open = await openOf(paths);
+  await Promise.all(paths.filter((p) => !open.has(p)).map((p) => rm(p, { force: true })));
+  return paths.filter((p) => open.has(p));
+}
+
+const pause = (ms: number) => new Promise((r) => setTimeout(r, ms).unref());
 
 /** Lines of the runs still at work in this process. */
 const working = new Set<string>();
@@ -94,6 +102,7 @@ async function sweep(
   spanMs: number,
   others: () => Promise<boolean>,
   before: number,
+  closeMs: number,
 ): Promise<{ cleared: Promise<void> }> {
   const left = (await readdir(ledger()).catch(() => [] as string[])).flatMap((line) => {
     // a line of no run of this tool reads as no process and no time
@@ -102,10 +111,18 @@ async function sweep(
   });
   if (left.length === 0 || (await others())) return { cleared: Promise.resolve() };
   const cleared = (async () => {
-    for (const { line, from } of left) {
-      const open = await clear(dir, { from, to: Math.min(from + spanMs, before) }, false);
-      if (open === 0) await rm(join(ledger(), line), { force: true });
+    const open = new Map<string, string[]>();
+    for (const { line, from } of left)
+      open.set(line, await clear(dir, { from, to: Math.min(from + spanMs, before) }, false));
+    // what recorded for a killed tool records on to its time limit, writing the file: it goes once that lets go
+    const giveUp = Date.now() + closeMs;
+    while ([...open.values()].some((o) => o.length > 0) && Date.now() < giveUp) {
+      await pause(CLOSE_EVERY_MS);
+      for (const [line, paths] of open)
+        if (paths.length > 0) open.set(line, await removeClosed(paths));
     }
+    for (const [line, paths] of open)
+      if (paths.length === 0) await rm(join(ledger(), line), { force: true });
   })().catch(() => undefined);
   return { cleared };
 }
@@ -123,7 +140,7 @@ export async function watchKtraces({
 }: TempOptions) {
   const temp = dir ?? (await userTemp());
   const from = Date.now();
-  const { cleared } = await sweep(temp, spanMs, others, from);
+  const { cleared } = await sweep(temp, spanMs, others, from, closeMs);
   const line = `${process.pid}-${from}`;
   working.add(line);
   await mkdir(ledger(), { recursive: true });
@@ -135,7 +152,7 @@ export async function watchKtraces({
   void (async () => {
     while (!over) {
       if (tool) for (const path of await heldBy(tool, temp)) seen.add(path);
-      await new Promise((r) => setTimeout(r, seenEveryMs).unref());
+      await pause(seenEveryMs);
     }
   })();
   return {
@@ -145,10 +162,10 @@ export async function watchKtraces({
       const clearing = async () =>
         clear(temp, { from, to: Infinity }, (await others()) ? seen : false);
       const giveUp = Date.now() + closeMs;
-      let open = await clearing();
+      let open = (await clearing()).length;
       while (open > 0 && Date.now() < giveUp) {
-        await new Promise((r) => setTimeout(r, CLOSE_EVERY_MS).unref());
-        open = await clearing();
+        await pause(CLOSE_EVERY_MS);
+        open = (await clearing()).length;
       }
       // what came before this run is cleared beside it, from windows apart from its own
       await cleared;

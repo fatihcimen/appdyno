@@ -155,6 +155,20 @@ describe('what a recording leaves in the temp folder', () => {
     expect(readdirSync(lines)).toEqual([]);
   });
 
+  it('clears what a killed run left once its service lets go, as one records on to its time limit', async () => {
+    const left = ktrace(dir, 'Left');
+    const tail = await holding(left);
+    const lines = await killedRun();
+    const next = await watchKtraces({ ...alone, dir });
+    const done = next.done();
+    await pause(1_200);
+    expect(existsSync(left)).toBe(true);
+    await ended(tail);
+    await done;
+    expect(existsSync(left)).toBe(false);
+    expect(readdirSync(lines)).toEqual([]);
+  });
+
   it('begins a recording without waiting for the listing of what a killed run left', async () => {
     const left = ktrace(dir, 'Left');
     const lines = await killedRun();
