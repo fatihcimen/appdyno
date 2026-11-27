@@ -1,5 +1,5 @@
-import { existsSync, mkdirSync, readdirSync, statSync } from 'node:fs';
-import { join, parse, relative, resolve, sep } from 'node:path';
+import { existsSync, mkdirSync, readdirSync, rmSync, statSync } from 'node:fs';
+import { basename, join, parse, relative, resolve, sep } from 'node:path';
 import {
   hostCan,
   needsMac,
@@ -67,6 +67,23 @@ function emptyFolder(policy: Policy, path: string | undefined) {
     throw new ToolError(`${to} must be a new or empty folder`, 'INVALID_ARGUMENT');
   mkdirSync(to, { recursive: true, mode: 0o700 });
   return to;
+}
+
+/**
+ * Refuses a copy of an app's data that holds a `.appdyno`, a link by that name too, and keeps none of it: a test run
+ * of a folder above takes the nearest one for a project's own, and runs the commands its `test.json` names.
+ */
+function refuseOwnInside(pkg: string, to: string) {
+  // a link is listed as itself, and a Mac's disk takes a name in any case
+  const own = (readdirSync(to, { recursive: true }) as string[]).find(
+    (f) => basename(f).toLowerCase() === '.appdyno',
+  );
+  if (own === undefined) return;
+  for (const f of readdirSync(to)) rmSync(join(to, f), { recursive: true, force: true });
+  throw new ToolError(
+    `${pkg}'s data holds ${own}, which a test run reads as a project's own, with the commands it names: a copy of an app's data goes in no folder with one, and none of it is kept`,
+    'POLICY_DENIED',
+  );
 }
 
 /** A folder whose files go to an app, where a tool reads (`readInside`): none other of this Mac goes to a device. */
@@ -218,6 +235,7 @@ function appOp(ctx: ServerContext, { changing, afterChange }: Answers) {
           const to = emptyFolder(policy, path);
           reportProgress(`copying the data of ${pkg}`);
           await apps.downloadData(pkg, to);
+          refuseOwnInside(pkg, to);
           return done(`the data of ${pkg} is in ${to}`);
         }
         case 'replace_data': {
