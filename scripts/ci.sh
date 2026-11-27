@@ -234,6 +234,8 @@ if [[ -n $all_on ]]; then
   sweeping=0
   # a release's soak, on the fixture put back as the suites build it: an iPhone has none
   if ((evidence)) && [[ $variable != APPDYNO_IPHONE_UDID ]] && [[ -z $rerun || $rerun == soak ]]; then
+    # the suites before it boot a device: half an hour held to a rate starts on a quiet Mac, as a measure does
+    quiet_host $QUIET_WAIT soak
     case $variable in
       APPDYNO_ANDROID_SERIAL) step soak-fixture install_fixture $all_on ;;
       APPDYNO_IOS_UDID) step soak-fixture xcrun simctl install $all_on ios/.derived/Build/Products/Debug-iphonesimulator/Fixture.app ;;

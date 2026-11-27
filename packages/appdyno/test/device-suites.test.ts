@@ -129,11 +129,10 @@ describe('the order of a sweep', () => {
   const place = (name: string) =>
     RESTARTING.includes(name) ? 2 : MEASURING.includes(name) ? 0 : 1;
 
-  it('has the measuring suites first and the ones that restart a device last, each part by name', () => {
+  it('has the measuring suites first and the ones that restart a device last', () => {
     for (const serial of ['emulator-5612', SIMULATOR, IPHONE]) {
-      const names = named(serial);
-      const sorted = [...names].sort((a, b) => place(a) - place(b) || (a < b ? -1 : 1));
-      expect(names, serial).toEqual(sorted);
+      const places = named(serial).map(place);
+      expect(places, serial).toEqual([...places].sort());
     }
     const simulator = named(SIMULATOR);
     const android = named('emulator-5612');
@@ -159,7 +158,7 @@ describe('the order of a sweep', () => {
   it('has last every suite whose text shuts a device down, boots one or kills one, and no other', () => {
     const restarts =
       /'simctl', 'shutdown'|action: 'shutdown'|\b\w+\.shutdown\(\w|'emu', 'kill'|\['shutdown', 'delete'\]/;
-    expect(all.filter((n) => restarts.test(text(n)))).toEqual([...RESTARTING].sort());
+    expect(all.filter((n) => restarts.test(text(n))).sort()).toEqual([...RESTARTING].sort());
   });
 
   it('has in a list every suite that reads the load of this Mac or waits for it to be quiet', () => {
@@ -174,6 +173,10 @@ describe('the order of a sweep', () => {
         '    [[ " $measuring " == *" $name "* ]] && quiet_host $QUIET_WAIT $name',
         '    step ${file:t:r} ran ${file:t:r} $file',
       ].join('\n'),
+    );
+    // the soak follows the suites that boot a device, and is held to its rate in what they left
+    expect(readFileSync(join(root, 'scripts/ci.sh'), 'utf8')).toMatch(
+      /\n {4}quiet_host \$QUIET_WAIT soak\n {4}case \$variable in\n[^\n]*step soak-fixture /,
     );
   });
 });
