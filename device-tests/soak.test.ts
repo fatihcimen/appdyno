@@ -31,11 +31,11 @@ import {
 
 /**
  * A long session on one device through the library, as a program drives it: the fixture's screens in a seeded random
- * order each cycle, with a rotation, a web view, a crash and the agent ended under the session among them. Only when
- * APPDYNO_SOAK_DEVICE names a simulator, an emulator or an Android phone with the fixture installed: it runs for
- * APPDYNO_SOAK_MINUTES (30), and a sweep of a device's suites never takes it. soak.json and soak.md go to
- * APPDYNO_SOAK_OUT, else a temporary folder; under APPDYNO_SOAK_MIN_RATE (99) % of calls, or a fault put in that was
- * not reported as it should be, fails the run.
+ * order each cycle, with a rotation, a web view, a crash, on a simulator in its first cycle alone, and the agent ended
+ * under the session among them. Only when APPDYNO_SOAK_DEVICE names a simulator, an emulator or an Android phone with
+ * the fixture installed: it runs for APPDYNO_SOAK_MINUTES (30), and a sweep of a device's suites never takes it.
+ * soak.json and soak.md go to APPDYNO_SOAK_OUT, else a temporary folder; under APPDYNO_SOAK_MIN_RATE (99) % of calls,
+ * or a fault put in that was not reported as it should be, fails the run.
  */
 const DEVICE = process.env.APPDYNO_SOAK_DEVICE ?? '';
 const MINUTES = Number(process.env.APPDYNO_SOAK_MINUTES ?? 30);
@@ -375,7 +375,11 @@ it.skipIf(!DEVICE)(
       await call('type_text', { selector: { id: 'name_input' }, text: 'Warm', replace: true });
       for (const end = started + MINUTES * 60_000; Date.now() < end;) {
         cycle++;
-        const order = shuffled();
+        // a simulator's crash once a run: macOS keeps some 25 reports a day of one process's crash of one kind, and a
+        // soak's one each cycle used them up, so another suite's crash got none. The shuffle draws as before
+        const order = shuffled().filter(
+          (n) => n !== 'crash' || platform !== 'ios' || r.crashesInjected === 0,
+        );
         const from = { at: Date.now(), calls: run.calls.length };
         for (const name of order) {
           scenario = name;
