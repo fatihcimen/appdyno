@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -86,8 +86,10 @@ async function launchOnBoth({ call, apps }: ReturnType<typeof serverOn>) {
 
 describe.skipIf(!SIMULATOR || !ANDROID)('one session on a simulator and an Android device', () => {
   const s = serverOn(SIMULATOR, ON_SIMULATORS);
-  // in the server's state folder, where it may write a run's report
-  const flows = mkdtempSync(join(s.state, 'flows-'));
+  // in the state folder's for what a test run makes, where a tool call may read and write
+  const tests = join(s.state, 'appdyno-test');
+  mkdirSync(tests);
+  const flows = mkdtempSync(join(tests, 'flows-'));
   const darkOf = {
     ios: () =>
       execFileSync('xcrun', ['simctl', 'ui', SIMULATOR, 'appearance'], { encoding: 'utf8' }).trim(),
