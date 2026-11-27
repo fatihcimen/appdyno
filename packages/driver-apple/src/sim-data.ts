@@ -5,11 +5,12 @@ import {
   mkdirSync,
   mkdtempSync,
   readdirSync,
+  realpathSync,
   rmSync,
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { dirname, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { dataPath, run, type AppData, type DataEntry, type Pref } from '@appdyno/core';
 import { DeviceError } from '@appdyno/protocol';
@@ -77,6 +78,38 @@ export function filesUnder(top: string, dir: string): DataEntry[] {
   return out;
 }
 
+/**
+ * A place in an app's container by a caller's path, refused where a link in the container leads out of it: the app
+ * makes its links, and the container is a folder of this Mac, with this Mac's own files past it.
+ */
+function placed(top: string, path: string) {
+  const at = join(top, path);
+  if (!existsSync(top)) return at;
+  // what is not there yet is under the nearest that is, a link that leads nowhere among them
+  const there = (p: string) => {
+    try {
+      lstatSync(p);
+      return true;
+    } catch {
+      return false;
+    }
+  };
+  let near = at;
+  while (!there(near)) near = dirname(near);
+  let from = '..';
+  try {
+    from = relative(realpathSync(top), realpathSync(near));
+  } catch {
+    // a link to nothing leads out too: a file written by it lands where it says
+  }
+  if (from === '..' || from.startsWith(`..${sep}`))
+    throw new DeviceError(
+      'INVALID_ARGUMENT',
+      `${path} is reached by a link that leads out of the app's data: only what is in it is read or written`,
+    );
+  return at;
+}
+
 /** A preferences plist by its name, as `defaults` takes a file: its whole path, with no extension. */
 const prefsAt = (top: string, name: string) => join(top, 'Library', 'Preferences', name);
 
@@ -131,19 +164,21 @@ export class SimulatorData implements AppData {
   }
 
   async files(app: string, path: string) {
-    return filesUnder(await this.local(app), dataPath(path));
+    const top = await this.local(app);
+    placed(top, dataPath(path));
+    return filesUnder(top, dataPath(path));
   }
 
   async copyOut(app: string, paths: string[], to: string) {
     const top = await this.local(app);
     for (const p of paths.map(dataPath)) {
       mkdirSync(dirname(join(to, p)), { recursive: true });
-      cpSync(join(top, p), join(to, p), { recursive: true, verbatimSymlinks: true });
+      cpSync(placed(top, p), join(to, p), { recursive: true, verbatimSymlinks: true });
     }
   }
 
   async copyIn(app: string, from: string, path: string) {
-    const to = join(await this.local(app), dataPath(path));
+    const to = placed(await this.local(app), dataPath(path));
     mkdirSync(dirname(to), { recursive: true });
     cpSync(from, to);
   }
