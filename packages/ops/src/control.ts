@@ -1,5 +1,5 @@
 import { existsSync, mkdirSync, readdirSync, rmSync, statSync } from 'node:fs';
-import { basename, join, parse, relative, resolve, sep } from 'node:path';
+import { join, parse, relative, resolve, sep } from 'node:path';
 import {
   hostCan,
   needsMac,
@@ -74,14 +74,20 @@ function emptyFolder(policy: Policy, path: string | undefined) {
  * of a folder above takes the nearest one for a project's own, and runs the commands its `test.json` names.
  */
 function refuseOwnInside(pkg: string, to: string) {
-  // a link is listed as itself, and a Mac's disk takes a name in any case
-  const own = (readdirSync(to, { recursive: true }) as string[]).find(
-    (f) => basename(f).toLowerCase() === '.appdyno',
-  );
-  if (own === undefined) return;
+  let own: string | undefined;
+  try {
+    // each entry by its own kind, so a link is named and never followed; a Mac's disk takes a name in any case
+    const found = readdirSync(to, { recursive: true, withFileTypes: true }).find(
+      (e) => e.name.toLowerCase() === '.appdyno',
+    );
+    if (!found) return;
+    own = relative(to, join(found.parentPath, found.name));
+  } catch {
+    // what could not be looked through is not known to hold none
+  }
   for (const f of readdirSync(to)) rmSync(join(to, f), { recursive: true, force: true });
   throw new ToolError(
-    `${pkg}'s data holds ${own}, which a test run reads as a project's own, with the commands it names: a copy of an app's data goes in no folder with one, and none of it is kept`,
+    `${pkg}'s data ${own ? `holds ${own}` : 'could not be looked through for a .appdyno'}, which a test run reads as a project's own, with the commands it names: a copy of an app's data goes in no folder with one, and none of it is kept`,
     'POLICY_DENIED',
   );
 }

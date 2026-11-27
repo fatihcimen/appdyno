@@ -6,6 +6,7 @@ import {
   realpathSync,
   rmSync,
   statSync,
+  symlinkSync,
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -343,6 +344,25 @@ describe('app management', () => {
       const r = await call('transfer_files', { action: 'pull', app: 'dev.app', path: to });
       expect(r.text).toMatch(/^POLICY_DENIED: dev\.app's data holds Documents\/\.Appdyno, /);
       expect(readdirSync(to)).toEqual([]);
+
+      // a link in the data is looked at as itself: what it leads to is no part of the copy
+      const outside = join(base, 'outside');
+      mkdirSync(join(outside, '.appdyno'), { recursive: true });
+      const linked = manager({
+        downloadData: (_app: string, at: string) => {
+          symlinkSync(outside, join(at, 'out'));
+          return Promise.resolve();
+        },
+      });
+      const other = await connect(Object.assign(new FakeDevice(), { apps: linked }), {
+        policy: { writeDirs: [base] },
+      });
+      const kept = join(base, 'linked');
+      expect(
+        (await other.call('transfer_files', { action: 'pull', app: 'dev.app', path: kept })).error,
+      ).toBe(false);
+      expect(readdirSync(kept)).toEqual(['out']);
+      expect(existsSync(join(outside, '.appdyno'))).toBe(true);
     } finally {
       rmSync(base, { recursive: true, force: true });
     }
