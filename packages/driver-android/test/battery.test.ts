@@ -31,6 +31,7 @@ describe("a battery's one owner", () => {
       'dumpsys batterystats enable no-auto-reset',
       'emu power ac off',
       'emu power status discharging',
+      'dumpsys power | grep mIsPowered',
     ]);
     expect(sent).not.toContain('dumpsys battery unplug');
   });
@@ -80,6 +81,10 @@ describe("a battery's one owner", () => {
   it('unplugs a phone by dumpsys, where its console is none', async () => {
     const { battery, sent } = on('R58M');
     await battery.set('unplugged');
-    expect(sent).toEqual(['dumpsys batterystats enable no-auto-reset', 'dumpsys battery unplug']);
+    expect(sent).toEqual([
+      'dumpsys batterystats enable no-auto-reset',
+      'dumpsys battery unplug',
+      'dumpsys power | grep mIsPowered',
+    ]);
   });
 });

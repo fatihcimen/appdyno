@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { fakeTimed } from '@appdyno/testing/fake-time.js';
 import { AndroidPower, DOZE_ON, ON_BATTERY_SAID } from '../src/power.js';
 
 const APP = 'dev.app';
@@ -7,11 +8,14 @@ const APP = 'dev.app';
  * A device as an emulator with API 37 answered each command, its state kept: deep Doze forced or not, the charger, Battery
  * Saver's two settings, the app's bucket and its background op. What it was sent is kept in turn.
  */
-function device(guard = 'Enabled: no-auto-reset') {
+function device(guard = 'Enabled: no-auto-reset', lag = 0) {
   const s = {
     deep: 'ACTIVE',
     force: 'false',
     plugged: true,
+    /** What the power service reads, `lag` reads of it after an unplug. */
+    powered: true,
+    reads: 0,
     lowPower: '0',
     sticky: 'null',
     bucket: '10',
@@ -32,13 +36,17 @@ function device(guard = 'Enabled: no-auto-reset') {
     }
     if (c === 'dumpsys batterystats enable no-auto-reset') return `${guard}\n`;
     if (c === 'dumpsys battery unplug') {
-      s.plugged = false;
+      [s.plugged, s.reads] = [false, 0];
       return '';
+    }
+    if (c === 'dumpsys power | grep mIsPowered') {
+      if (!s.plugged && s.reads++ >= lag) s.powered = false;
+      return `    mIsPowered=${String(s.powered)}\n`;
     }
     if (c === 'settings get global low_power') return `${s.lowPower}\n`;
     if (c === 'settings get global low_power_sticky') return `${s.sticky}\n`;
-    // on a charger the system leaves Battery Saver off, as an emulator did
-    if (c === 'cmd power set-mode 1' && !s.plugged) [s.lowPower, s.sticky] = ['1', '1'];
+    // on a charger, as the power service reads it, the system leaves Battery Saver off, as an emulator did
+    if (c === 'cmd power set-mode 1' && !s.powered) [s.lowPower, s.sticky] = ['1', '1'];
     if (c === 'cmd power set-mode 0') [s.lowPower, s.sticky] = ['0', s.plugged ? s.sticky : '0'];
     if (c === 'settings delete global low_power_sticky') s.sticky = 'null';
     if (c === 'settings put global low_power_sticky 0') s.sticky = '0';
@@ -66,12 +74,27 @@ describe("Android's power states", () => {
   it('unplugs only with the battery count kept, and refuses a build that would reset it', async () => {
     const { power, s, sent } = device();
     await power.unplug();
-    expect(sent).toEqual(['dumpsys batterystats enable no-auto-reset', 'dumpsys battery unplug']);
+    expect(sent).toEqual([
+      'dumpsys batterystats enable no-auto-reset',
+      'dumpsys battery unplug',
+      'dumpsys power | grep mIsPowered',
+    ]);
     expect(s.plugged).toBe(false);
     const old = device('unknown option');
     await expect(old.power.unplug()).rejects.toThrow(/never told it runs on battery/);
     expect(old.s.plugged).toBe(true);
   });
+
+  it(
+    'turns Battery Saver on where the power service takes the unplug some reads later, as a busy device did',
+    fakeTimed(async () => {
+      const { power, s } = device('Enabled: no-auto-reset', 3);
+      await power.unplug();
+      expect(s.powered).toBe(false);
+      await power.setSaver('on');
+      expect(await power.saver()).toBe('on');
+    }),
+  );
 
   it('forces deep Doze, reads it with the state of the moment, and lets it go', async () => {
     const { power, sent } = device();

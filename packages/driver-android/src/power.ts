@@ -1,4 +1,4 @@
-import { must } from '@appdyno/core';
+import { must, sleep } from '@appdyno/core';
 import { DeviceError } from '@appdyno/protocol';
 import { assertPkg } from './adb.js';
 
@@ -38,6 +38,22 @@ const MODES: Record<string, string> = { ignore: 'restricted', allow: 'allowed', 
 
 /** What holds only on battery says so, once: the charger goes back with the record `battery` keeps. */
 export const ON_BATTERY_SAID = 'the device reads as on battery until its battery is put back';
+const ON_BATTERY_MS = 5_000;
+
+/**
+ * Until the power service reads the device on battery: it takes an unplug a moment after, and on a busy device battery
+ * saver set before it was refused as on a charger, in 8 of 15 tries, where none was once it read on battery.
+ */
+export async function untilOnBattery(sh: (command: string) => Promise<string>) {
+  const end = Date.now() + ON_BATTERY_MS;
+  // grep reads it all: one that stops at the first line breaks dumpsys's pipe
+  while (
+    (await sh('dumpsys power | grep mIsPowered')).includes('mIsPowered=true') &&
+    Date.now() < end
+  )
+    await sleep(100);
+}
+
 export const DOZE_ON = `the device stays in deep Doze until doze off, the screen on or not: its network, alarms and jobs wait as they do overnight; ${ON_BATTERY_SAID}`;
 
 /** A switch as `set` takes it: `on`, `off`, or as `get` read it, its state of the moment after. */
@@ -59,6 +75,7 @@ export class AndroidPower {
   async unplug(): Promise<undefined> {
     await keepCount(this.sh);
     await this.sh('dumpsys battery unplug');
+    await untilOnBattery(this.sh);
     return undefined;
   }
 

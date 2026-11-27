@@ -1,6 +1,6 @@
 import { DeviceError } from '@appdyno/protocol';
 import { EmulatorBattery } from './console-conditions.js';
-import { type AndroidPower, BATTERY_BACK, keepCount } from './power.js';
+import { type AndroidPower, BATTERY_BACK, keepCount, untilOnBattery } from './power.js';
 
 type Shell = (command: string) => Promise<string>;
 type Console = (what: string, ...words: string[]) => Promise<string>;
@@ -46,7 +46,9 @@ export class AndroidBattery {
       if (value === 'unplugged') await keepCount(this.sh);
       else if (value.includes(', plugged,'))
         await this.sh('dumpsys batterystats disable no-auto-reset');
-      return this.console.set(value);
+      await this.console.set(value);
+      if (value === 'unplugged') await untilOnBattery(this.sh);
+      return undefined;
     }
     if (value === 'unplugged') return this.power.unplug();
     if (value.startsWith('default')) await this.sh(BATTERY_BACK);
