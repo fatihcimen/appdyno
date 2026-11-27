@@ -2,6 +2,23 @@
 
 [English](CHANGELOG.md)
 
+## Yayımlanmamış
+
+appdyno 1.4.1 bir adım dizisinde zamanın geçmesine izin verir ve iOS'ta geri gider; iOS'ta bir listenin üzerinde tutulan bir panelin kapladığını da artık okumaz.
+
+### Eklenenler
+
+- **Yalın bir bekleme.** `run_steps` `{ tool: wait, ms }` alır, bir flow da `wait 5000`: hiçbir koşul olmadan 1 ile 15000 ms arası, bir sonraki adım okumadan önce bir videonun oynaması gibi. Cihaza hiçbir şey gönderilmez ve sondaki bir beklemeyi, ondan önceki adımların dokunduğu ekranın okuması izler. Bir kayıt onu bir flow'un `wait` satırı olarak tutar; Maestro YAML'a aktarım onu reddeder, çünkü Maestro'da koşulsuz bekleme yoktur.
+- **iOS'ta `press_key` `back`.** iOS'ta geri tuşu yoktur ve `back` her ekranda reddediliyordu. Bir simulator'da ve bir iPhone'da artık öndeki navigation bar'ın geri düğmesine dokunur; onu sözcükleriyle ya da yeriyle değil, UIKit'in verdiği adla bulur ve yanıt onu bar'ıyla adlandırır: `back: the back button "General" of the navigation bar "About"`. Öndeki bar'da böyle bir düğme yoksa, bir uygulamanın ilk ekranında ya da bir sheet'te olduğu gibi, önceki gibi reddedilir.
+
+### Düzeltilenler
+
+- iOS'ta, bir listenin üzerinde tutulan bir panelin altındaki bir satır, panel SwiftUI'ın da olsa UIKit'in de olsa, resim ondan hiçbir şey göstermiyorsa artık okunmaz; onu adlandıran bir seçici, bir ref ya da bir kaydırmanın `until`'ı, Android'de olduğu gibi, onu neyin kapladığı söylenerek reddedilir: `"Result 9" is covered by "Now playing", drawn over it`. Panelin kendi sözcüklerinin altındaki bir satır yine okunur. Böyle bir ekranın okuması bir ya da iki resim alır: bir iOS 27.2 simulator'ında ilk okuması, 130 ms sürdüğü yerde 378 ile 470 ms arası sürdü. Böyle bir satıra dokunan bir flow için: [1.3'ten 1.4'e geçiş](docs/guides/upgrade-1.4.tr.md#başka-türlü-bulan-flowlar).
+- Hiçbir uygulama seçili değilken `http` ya da `https` bağlantısıyla `open_link`, bir iPhone ya da iPad'de onu, bir simulator'da olduğu gibi, Safari'de açar; önceden reddediliyordu. Yanıt orada açıldığını söyler. `--allow-apps` altında oraya yalnızca liste `com.apple.mobilesafari`'yi adlandırıyorsa gider.
+- Bir iPhone ya da iPad'de `manage_app` `list`, listeden sonraki bir satırda bir geliştiricinin derleyip kurduğu uygulamaları gösterdiğini ve `all: true`'nun sistemin ve App Store'un uygulamalarını da listelediğini söyler. Önceden bir App Store uygulaması, nedenini söyleyen hiçbir şey olmadan eksikti ve boş bir liste hiç uygulama yok diye okunuyordu.
+- Bir etiket taşıyan bir SwiftUI düğmesi tek bir kutuda iki düğme olarak okunuyordu, `"Repost"` ve `"Arrow Loop 12"` gibi. İçteki artık listeye alınmaz ve sözcüklerinin sonundaki bir sayı dıştakinin değeri olur: `button "Repost" ="12"`. Kendi id'si olan bir düğme kalır.
+- Hiç canlı görüntü vermeyen ve "Remote control is not supported on this device" diyen bir cihaz, `take_screenshot` `watchMs`, `show_mirror` ve Mac uygulamasında `Not supported on this device` olarak bildirilir; önceden çok eski denen bir sistemi güncellemesi söyleniyordu. Runner onu ekran görüntüleriyle ve kendi girdisiyle sürmeyi sürdürür.
+
 ## 1.4.0 - 2026-11-28
 
 appdyno 1.4.0 tek oturumda birden çok cihaz sürer ve bir flow klasörünü bunların bir pool'u üzerinde paralel lane'lerde çalıştırır. Başka bir runner'ın testleri çalışırken bir uygulamayı, cihaza hiçbir şey koymadan ölçer; kapısı artık bir gerilemeyi karar veremediği bir değişiklikten ayırır ve karar veremediğinde 3 ile çıkar. Bir uygulamanın ağını Android'de kendi proxy'si ve probe'uyla, bir Flutter uygulamasınınkini Dart VM service'inden, bir iPhone uygulamasınınkini bir trace ile okur; bir isteği bırakılana kadar tutar ve birini yeniden gönderir. Bir uygulamanın dosyalarını, tercihlerini ve veritabanlarını okur, her tür paketi kurar; iOS 27'deki bir iPhone'u hiçbir şey kurmadan, bir Apple Watch simulator'ını ve bir Linux host'tan Android'i sürer. Mac uygulaması hedefler, bir çalıştırma sayfası, Etrafında Ölç, bir uygulamanın görünümlerinin 3B görüntüsü, bir Veri paneli ve bir Homebrew cask'ı kazanır; panellerini ilk gösterilişlerinde kısa geçişlerle kurar. Hiçbir araç eklenmeden, bir istemci artık 1.3.10'daki 26.838 yerine 30.135 karakter okur. Kapının çıkış kodunu `1` için sınayan bir CI adımı `3`'ü de okumalıdır: Uyumluluğu bozan değişiklikler'e bakın.
