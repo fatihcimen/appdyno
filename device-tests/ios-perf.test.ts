@@ -13,7 +13,7 @@ import type { AddressInfo } from 'node:net';
 import { mkdtempSync, statSync } from 'node:fs';
 import { release, tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { SIM_FIXTURE } from './helpers.js';
+import { quietHost, SIM_FIXTURE } from './helpers.js';
 
 /**
  * Accuracy of the iOS simulator perf tools against the fixture's measurement screens (APPDYNO_IOS_UDID):
@@ -45,6 +45,8 @@ describe.skipIf(!udid)('ios simulator perf accuracy', () => {
     return e;
   };
 
+  // each measure here is of one app's cost: a Mac busy with something else, as a boot a suite before made, gives it less
+  beforeAll(() => quietHost(), 330_000);
   beforeAll(async () => {
     await new Simctl().install(udid, SIM_FIXTURE);
     d = new IosSimulatorDevice(udid);

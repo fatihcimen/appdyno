@@ -1,4 +1,4 @@
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { join } from 'node:path';
 import { afterAll, assert, beforeAll, describe, expect, it } from 'vitest';
 import {
@@ -11,6 +11,7 @@ import { simulatorProvider } from '../packages/driver-apple/src/index.js';
 import { DEFAULT_POLICY, ServerContext } from '../packages/ops/src/index.js';
 import { CREATE_REFUSED, runHub } from '../packages/hub/src/index.js';
 import { liveMirror } from '../packages/ops/src/mirror-state.js';
+import { quietHost } from './helpers.js';
 import { untilWithin } from './until.js';
 
 /**
@@ -77,15 +78,35 @@ describe.runIf(udid)('the hub', () => {
     await new Promise((r) => setTimeout(r, 3_000));
   }, BOOT_MS + 60_000);
 
-  afterAll(async () => {
-    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- unset where beforeAll failed
-    link?.kill();
-    await done;
-    // as it was found: a sweep's later suites need it booted
-    if (udid && booted() !== wasBooted)
-      execFileSync('xcrun', ['simctl', wasBooted ? 'boot' : 'shutdown', udid]);
-    if (wasBooted) execFileSync('xcrun', ['simctl', 'bootstatus', udid, '-b']);
-  }, BOOT_MS);
+  afterAll(
+    async () => {
+      // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- unset where beforeAll failed
+      link?.kill();
+      await done;
+      // as it was found: a sweep's later suites need it booted
+      if (!wasBooted) {
+        if (booted()) execFileSync('xcrun', ['simctl', 'shutdown', udid]);
+        return;
+      }
+      // booted again until it stays so: one booted here went off once more some seconds later, and the suite after
+      // it then booted it in its own time, and measured in that boot's load
+      const end = Date.now() + BOOT_MS;
+      for (let stood = 0; stood < 20_000 && Date.now() < end;) {
+        if (booted()) stood += 2_000;
+        else {
+          stood = 0;
+          // one still shutting down refuses a boot: the next turn asks again
+          spawnSync('xcrun', ['simctl', 'boot', udid], { stdio: 'ignore' });
+          spawnSync('xcrun', ['simctl', 'bootstatus', udid, '-b'], { stdio: 'ignore' });
+        }
+        await new Promise((r) => setTimeout(r, 2_000));
+      }
+      expect(booted(), 'the simulator booted again as it was found').toBe(true);
+      // a boot loads this Mac for minutes after it says booted: the sweep's next suite measures
+      await quietHost();
+    },
+    2 * BOOT_MS + 5 * 60_000,
+  );
 
   it(
     'starts a simulator, opens a window of its own on it, closes that and stops it',

@@ -10,7 +10,7 @@ import {
   simulatorProvider,
   type DeviceProvider,
 } from './workspace.js';
-import { opsOn, SIM_FIXTURE, type Answer, type Call } from './helpers.js';
+import { opsOn, quietHost, SIM_FIXTURE, type Answer, type Call } from './helpers.js';
 
 /**
  * What the system tells an app, counted by the fixture's lifecycle screen itself: one memory warning and one shake a
@@ -95,6 +95,8 @@ const ON_SIMULATOR: Platform = {
     assert(simulators, 'the simulators');
     await simulators.shutdown(SIMULATOR);
     await simulators.boot(SIMULATOR);
+    // a boot loads this Mac for minutes after it says booted, and the cases here time an app's start
+    await quietHost();
     await new Simctl().install(SIMULATOR, SIM_FIXTURE);
   },
   stop: (call) => call('manage_app', { action: 'stop', background: true }),
@@ -121,7 +123,7 @@ for (const p of PLATFORMS)
       await p.ready?.();
       o = opsOn(p.provider(), p.serial, APP);
       call = o.call;
-    }, 300_000);
+    }, 600_000);
     afterAll(() => o.ctx.close());
 
     it('counts exactly one shake a call, several in a row', async () => {
