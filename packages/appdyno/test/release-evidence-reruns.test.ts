@@ -1,0 +1,422 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { must } from '@appdyno/core';
+import { describe, expect, it } from 'vitest';
+import {
+  gateOf,
+  gateRun,
+  merged,
+  page,
+  problems,
+  rerunRefusal,
+  runOf,
+  withRerun,
+} from '../scripts/release-evidence.mjs';
+import {
+  DAY,
+  EMULATOR,
+  GATES,
+  repoOf,
+  SIMULATOR,
+  soakFile,
+  stampOf,
+  START,
+} from './release-evidence-repo.js';
+
+const COMMIT = 'a'.repeat(40);
+const HOUR = 3_600_000;
+const NOW = START + DAY;
+const step = (name: string, exit: number | null = 0) => ({ step: name, exit, seconds: 1 });
+/** A suite's report as vitest writes it, with one test failed where asked. */
+const report = (failed = false) => ({
+  numPassedTests: 3,
+  numFailedTests: failed ? 1 : 0,
+  numPendingTests: 0,
+  testResults: failed ? [{ assertionResults: [{ status: 'failed', fullName: 'reads low' }] }] : [],
+});
+const FAILED_SOAK = { ratePct: 98.5, passed: false };
+const SOAK = ['soak-fixture', 'soak'];
+
+/**
+ * A simulator's sweep as ci.sh records it, two suites and the soak: with its own gates or with none, and one of the
+ * three failed where it is named.
+ */
+const swept = (o: { gates?: string[]; failing?: string; stamp?: string } = {}) => {
+  const failed = (name: string) => name === o.failing || name === `${String(o.failing)}.test`;
+  const steps = [...(o.gates ?? GATES), 'ios-build', 'ios.test', 'ios-perf.test', ...SOAK];
+  return runOf(
+    { stamp: o.stamp ?? stampOf(START), steps: steps.map((s) => step(s, failed(s) ? 1 : 0)) },
+    (s) => report(failed(s)),
+    soakFile(o.failing === 'soak' ? FAILED_SOAK : {}),
+    SIMULATOR,
+  );
+};
+const ANDROID = runOf(
+  {
+    stamp: stampOf(START),
+    steps: [...GATES, 'fixture-install', 'android.test', ...SOAK].map((s) => step(s)),
+  },
+  () => report(),
+  soakFile(),
+  EMULATOR,
+);
+/** A suite of that sweep, or its soak, run again alone hours after it, as the evidence keeps it. */
+const again = (of: string, o: { failed?: boolean; after?: number; build?: number } = {}) => {
+  const steps =
+    of === 'soak'
+      ? [step('ios-build', o.build), step('soak-fixture'), step('soak', o.failed ? 1 : 0)]
+      : [step('ios-build', o.build), step(`${of}.test`, o.failed ? 1 : 0)];
+  const run = runOf(
+    { stamp: stampOf(START + (o.after ?? 3) * HOUR), steps },
+    () => report(o.failed),
+    of === 'soak' ? soakFile(o.failed ? FAILED_SOAK : {}) : undefined,
+    SIMULATOR,
+  );
+  const suite = run.suites.find((s) => s.file === of);
+  return {
+    of,
+    at: run.at,
+    steps: run.steps,
+    ...(suite && { suite }),
+    ...(run.soak && { soak: run.soak }),
+  };
+};
+type Run = ReturnType<typeof swept>;
+const evidence = (simulator: Run) =>
+  merged(merged(undefined, '1.4.0', COMMIT, simulator), '1.4.0', COMMIT, ANDROID);
+const held = (e: Parameters<typeof problems>[0], now = NOW) =>
+  problems(e, {
+    version: '1.4.0',
+    now,
+    changed: [],
+    expected: { simulator: ['ios', 'ios-perf'], android: ['android'] },
+  });
+const on = (...said: string[]) => said.map((p) => `iPhone 18 Pro simulator: ${p}`);
+
+/** A run of the gates alone as ci.sh records it, an hour before the sweep. */
+const gates = (o: { head?: string; clean?: boolean; failing?: string; at?: number } = {}) => ({
+  stamp: stampOf(o.at ?? START - HOUR),
+  head: o.head ?? COMMIT,
+  clean: o.clean ?? true,
+  steps: [...GATES, 'runner-core'].map((s) => step(s, s === o.failing ? 1 : 0)),
+});
+
+describe("a commit's gates, run once", () => {
+  it('are those of the run that passed them on that commit, the tree as committed, within the week', () => {
+    const run = gates();
+    expect(gateRun([run], COMMIT, NOW)).toBe(run);
+    expect(gateRun([gates({ head: 'b'.repeat(40) })], COMMIT, NOW)).toBeUndefined();
+    expect(gateRun([gates({ clean: false })], COMMIT, NOW)).toBeUndefined();
+    expect(gateRun([gates({ failing: 'unit' })], COMMIT, NOW)).toBeUndefined();
+    expect(gateRun([run], COMMIT, START + 8 * DAY)).toBeUndefined();
+    // a record of before a run said its whole commit and its tree
+    const { head: _head, clean: _clean, ...old } = run;
+    expect(gateRun([old], COMMIT, NOW)).toBeUndefined();
+    expect(gateRun([], COMMIT, NOW)).toBeUndefined();
+  });
+
+  it('are the last run of them alone: what is built now is what that run built', () => {
+    const run = gates();
+    const sweep = { ...gates({ at: START }), steps: [step('ios-build'), step('ios.test', 1)] };
+    // a sweep that took them ran none, and a record of the latency suite has no step
+    const latency = { stamp: stampOf(START + HOUR) } as Parameters<typeof gateRun>[0][number];
+    expect(gateRun([sweep, run, latency], COMMIT, NOW)).toBe(run);
+    const other = gates({ head: 'b'.repeat(40), at: START });
+    expect(gateRun([run, other], COMMIT, NOW)).toBeUndefined();
+    // a sweep that ran them itself answers for the next, whatever its suites did
+    const whole = { ...gates({ at: START }), steps: [...gates().steps, step('ios.test', 1)] };
+    expect(gateRun([run, whole], COMMIT, NOW)).toBe(whole);
+    expect(gateOf(whole).steps.map((s) => s.step)).toEqual([...GATES, 'runner-core']);
+  });
+
+  it('answer for a sweep that ran none of them, by the run the evidence names', () => {
+    const none = swept({ gates: [] });
+    expect(held(evidence(none))).toEqual(
+      on(
+        'no step install, format, lint, lint-native, typecheck, unit, agent, build: its run left them out',
+      ),
+    );
+    const gate = gateOf(gates());
+    expect(gate).toMatchObject({ at: '2026-11-17T14:00:00Z', commit: COMMIT, clean: true });
+    expect(held(evidence({ ...none, gate }))).toEqual([]);
+  });
+
+  it('are refused of another commit, of a tree with a change, failed, cut short or over a week old', () => {
+    const none = swept({ gates: [] });
+    const said = (o: Parameters<typeof gates>[0], now = NOW) =>
+      held(evidence({ ...none, gate: gateOf(gates(o)) }), now);
+    expect(said({ head: 'b'.repeat(40) })).toEqual(
+      on('its gates ran on bbbbbbbbbbbb, not this one'),
+    );
+    expect(said({ clean: false })).toEqual(
+      on('its gates ran on a tree with a change not committed'),
+    );
+    expect(said({ failing: 'unit' })).toEqual(on('step unit failed (exit 1)'));
+    const cut = gateOf(gates());
+    const short = { ...cut, steps: cut.steps.filter((s) => s.step !== 'build') };
+    expect(held(evidence({ ...none, gate: short }))).toEqual(
+      on('no step build: its gates left them out'),
+    );
+    // the sweep is of the day, and the gates of eight days before it
+    expect(said({ at: START - 8 * DAY + 2 * HOUR }, START + 2 * HOUR)).toEqual(
+      on('its gates ran 2026-11-09, over 7 days ago'),
+    );
+  });
+
+  it('take the place of a gate the sweep failed itself, by a run of them alone on the same commit', () => {
+    const flaky = swept({ failing: 'unit' });
+    expect(held(evidence(flaky))).toEqual(on('step unit failed (exit 1)'));
+    expect(held(evidence({ ...flaky, gate: gateOf(gates()) }))).toEqual([]);
+    // a step of the sweep's own that is no gate stays held
+    const build = swept({ failing: 'ios-build' });
+    expect(held(evidence({ ...build, gate: gateOf(gates()) }))).toEqual(
+      on('step ios-build failed (exit 1)'),
+    );
+  });
+});
+
+describe('a failed suite, run again alone', () => {
+  const failed = swept({ failing: 'ios-perf' });
+  const SAID = 'ios-perf failed: reads low';
+  const withRuns = (run: Run, ...reruns: ReturnType<typeof again>[]) =>
+    reruns.reduce((e, x) => withRerun(e, SIMULATOR, x), evidence(run));
+
+  it('passes its sweep where it passed later, and both results are kept', () => {
+    expect(held(evidence(failed))).toEqual(on(SAID));
+    const e = withRuns(failed, again('ios-perf'));
+    expect(held(e)).toEqual([]);
+    const [simulator, android] = e.runs;
+    expect(simulator?.suites.find((s) => s.file === 'ios-perf')).toMatchObject({ failed: 1 });
+    expect(simulator?.reruns).toEqual([
+      expect.objectContaining({ of: 'ios-perf', at: '2026-11-17T18:00:00Z' }),
+    ]);
+    expect(simulator?.reruns?.[0]?.suite).toMatchObject({ file: 'ios-perf', passed: 3, failed: 0 });
+    expect(android).toBe(ANDROID);
+  });
+
+  it('passes nothing where it failed again, ran nothing, lost a step of its own or is not later', () => {
+    expect(held(withRuns(failed, again('ios-perf', { failed: true })))).toEqual(
+      on(SAID, `run again alone, ${SAID}`),
+    );
+    const idle = again('ios-perf');
+    const nothing = { ...idle, suite: { ...must(idle.suite, 'its suite'), exit: 3, passed: 0 } };
+    expect(held(withRuns(failed, nothing))).toEqual(
+      on(SAID, 'run again alone, ios-perf ran nothing, 0 skipped: here no suite may'),
+    );
+    expect(held(withRuns(failed, again('ios-perf', { build: 65 })))).toEqual(
+      on(SAID, 'run again alone, step ios-build failed (exit 65)'),
+    );
+    expect(held(withRuns(failed, again('ios-perf', { after: -1 })))).toEqual(
+      on(SAID, 'the rerun of ios-perf is not later than its sweep'),
+    );
+    const { suite: _suite, ...lost } = again('ios-perf');
+    expect(held(withRuns(failed, lost))).toEqual(
+      on(SAID, 'run again alone, ios-perf left no result'),
+    );
+  });
+
+  it('is run again once: a second rerun is refused before it runs, and by the check', () => {
+    const may = rerunRefusal(evidence(failed), '1.4.0', COMMIT, SIMULATOR, 'ios-perf');
+    expect(may).toBeUndefined();
+    const once = withRuns(failed, again('ios-perf', { failed: true }));
+    expect(rerunRefusal(once, '1.4.0', COMMIT, SIMULATOR, 'ios-perf')).toBe(
+      'ios-perf was run again once already: a suite has one rerun, and then a sweep',
+    );
+    // written by hand past that refusal, a pass after a failure is still no pass
+    const twice = withRuns(failed, again('ios-perf'), again('ios-perf', { after: 4 }));
+    expect(held(twice)).toEqual(on('ios-perf was run again 2 times: a suite has one rerun'));
+  });
+
+  it('is only what its sweep did not pass, on the device and the commit of that sweep', () => {
+    const e = evidence(failed);
+    const refused = (of: string, o: { commit?: string; facts?: typeof SIMULATOR } = {}) =>
+      rerunRefusal(e, '1.4.0', o.commit ?? COMMIT, o.facts ?? SIMULATOR, of);
+    expect(refused('ios')).toBe('ios passed in that sweep: only what failed is run again');
+    expect(refused('soak')).toBe('soak passed in that sweep: only what failed is run again');
+    expect(refused('android')).toBe('android is no suite of that sweep, nor its soak');
+    const none =
+      'no sweep of iPhone 18 Pro simulator on this commit to run ios-perf again in: a sweep first';
+    expect(refused('ios-perf', { commit: 'b'.repeat(40) })).toBe(none);
+    expect(rerunRefusal(undefined, '1.4.0', COMMIT, SIMULATOR, 'ios-perf')).toBe(none);
+    expect(refused('ios-perf', { facts: { ...SIMULATOR, os: 'iOS 27.3 (24D5)' } })).toBe(none);
+  });
+
+  it('is a suite the busy host postponed too, which measured nothing', () => {
+    const suites = failed.suites.map((s) =>
+      s.file === 'ios-perf' ? { ...s, exit: 3, failed: 0, failures: [], postponed: true } : s,
+    );
+    const postponed = { ...failed, suites };
+    expect(held(evidence(postponed))).toEqual(
+      on('ios-perf was postponed on a busy host, and measured nothing'),
+    );
+    expect(
+      rerunRefusal(evidence(postponed), '1.4.0', COMMIT, SIMULATOR, 'ios-perf'),
+    ).toBeUndefined();
+    expect(held(withRuns(postponed, again('ios-perf')))).toEqual([]);
+  });
+
+  it('is the soak as a whole, with the fixture put back before it', () => {
+    const soaked = swept({ failing: 'soak' });
+    const said = [
+      'step soak failed (exit 1)',
+      'soak failed: 98.5 % of 1312 calls, 0 faults not reported as they should be',
+    ];
+    expect(held(evidence(soaked))).toEqual(on(...said));
+    expect(rerunRefusal(evidence(soaked), '1.4.0', COMMIT, SIMULATOR, 'soak')).toBeUndefined();
+    const e = withRuns(soaked, again('soak'));
+    expect(held(e)).toEqual([]);
+    expect(e.runs[0]?.soak).toMatchObject({ passed: false });
+    expect(e.runs[0]?.reruns?.[0]?.soak).toMatchObject({ passed: true, minutes: 30.4 });
+    expect(held(withRuns(soaked, again('soak', { failed: true })))).toEqual(
+      on(...said, 'run again alone, step soak failed (exit 1)'),
+    );
+    // a rerun of a suite answers for no soak
+    expect(held(withRuns(soaked, again('ios-perf')))).toEqual(on(...said));
+  });
+
+  it('is listed on the page beside its sweep, with the run its gates are of', () => {
+    const gate = gateOf(gates());
+    const e = withRerun(evidence(failed), SIMULATOR, again('ios-perf'), gate);
+    expect(e.runs[0]?.gate).toBe(gate);
+    const text = page(withRerun(e, SIMULATOR, again('soak', { failed: true, after: 4 })));
+    expect(text).toContain(
+      'The steps before the devices passed on this commit in the run of 2026-11-17T14:00:00Z.',
+    );
+    expect(text).toContain('| ios-perf | 3 | 1 | 0 | 1 |');
+    expect(text).toContain(
+      [
+        '| run again | at | result | seconds |',
+        '| --- | --- | --- | --- |',
+        '| ios-perf | 2026-11-17T18:00:00Z | 3 passed, 0 failed, 0 skipped | 1 |',
+        '| soak | 2026-11-17T19:00:00Z | 98.5 % of 1312 calls, 30.4 min, failed | 1 |',
+      ].join('\n'),
+    );
+    // a sweep with nothing run again says nothing of it
+    expect(page(evidence(swept()))).not.toMatch(/run again|steps before the devices/);
+  });
+});
+
+describe('the command, of gates run once and a suite run again', () => {
+  const FILE = 'docs/reference/evidence/1.4.0.json';
+  const ADB =
+    'case "$*" in *ro.product.model*) echo sdk_gphone64_arm64 ;; *version.release*) echo 16 ;; *version.sdk*) echo 36 ;; esac';
+  type Repo = ReturnType<typeof repoOf>;
+  /** A run's record as ci.sh leaves it, so many hours ago: its path. */
+  const record = (r: Repo, hours: number, steps: ReturnType<typeof step>[], more = {}) => {
+    const stamp = stampOf(Date.now() - hours * HOUR);
+    r.write(`.ci/runs/${stamp}.json`, JSON.stringify({ stamp, steps, ...more }));
+    return { stamp, file: `.ci/runs/${stamp}.json` };
+  };
+  type Ran = { gates?: boolean; failed?: boolean; soak?: boolean };
+  /** An Android sweep's or rerun's record, with its suite's report and, where it soaked, the soak's file. */
+  const ran = (r: Repo, hours: number, o: Ran) => {
+    const steps = [
+      ...(o.gates ? GATES : []),
+      'fixture-install',
+      'android.test',
+      ...(o.soak === false ? [] : SOAK),
+    ].map((s) => step(s, o.failed && s === 'android.test' ? 1 : 0));
+    const { stamp, file } = record(r, hours, steps);
+    r.write(`.ci/logs/${stamp}-android.test.json`, JSON.stringify(report(o.failed)));
+    if (o.soak !== false) r.write(`.ci/logs/${stamp}-soak/soak.json`, JSON.stringify(soakFile()));
+    return file;
+  };
+  const kept = (r: Repo) =>
+    JSON.parse(readFileSync(join(r.dir, FILE), 'utf8')) as ReturnType<typeof merged>;
+  const SIMULATOR_ONLY = 'release evidence: no sweep of a simulator\n';
+
+  it("finds the run that passed a commit's gates, and none for another commit or a tree with a change", () => {
+    const r = repoOf();
+    const none = r.run('gate', r.first);
+    expect([none.status, none.stdout, none.stderr]).toEqual([1, '', '']);
+    record(r, 5, GATES.map((s) => step(s)), { head: r.first, clean: false });
+    expect(r.run('gate', r.first).status).toBe(1);
+    const { file } = record(r, 4, GATES.map((s) => step(s)), { head: r.first, clean: true });
+    const found = r.run('gate', r.first);
+    expect([found.status, found.stdout, found.stderr]).toEqual([0, `${file}\n`, '']);
+    expect(r.run('gate', COMMIT).status).toBe(1);
+  });
+
+  it('adds a sweep that ran no gate with the run it took them from, and the check holds it to that run', () => {
+    const r = repoOf({ adb: ADB });
+    const gate = record(r, 4, GATES.map((s) => step(s)), { head: r.first, clean: true });
+    const add = r.run('add', ran(r, 3, {}), 'emulator-5554', r.first, gate.file);
+    expect([add.status, add.stderr]).toEqual([0, '']);
+    expect(kept(r).runs[0]?.gate).toMatchObject({ commit: r.first, clean: true });
+    expect(kept(r).runs[0]?.gate?.steps.map((s) => s.step)).toEqual(GATES);
+    expect(kept(r).runs[0]?.steps.map((s) => s.step)).toEqual([
+      'fixture-install',
+      'soak-fixture',
+      'soak',
+    ]);
+    const check = r.run('check');
+    expect([check.status, check.stderr]).toEqual([1, SIMULATOR_ONLY]);
+    // with no run named, a sweep that ran none of them is no evidence
+    r.run('add', ran(r, 2, {}), 'emulator-5554', r.first);
+    expect(r.run('check').stderr).toContain(
+      'sdk_gphone64_arm64 emulator: no step install, format, lint, lint-native, typecheck, unit, agent, build',
+    );
+  });
+
+  it('runs a failed suite again once into its sweep, and the check passes the sweep by it', () => {
+    const r = repoOf({ adb: ADB });
+    const ask = (...more: string[]) => r.run('rerun', 'android', 'emulator-5554', r.first, ...more);
+    const early = ask();
+    expect([early.status, early.stderr]).toEqual([
+      2,
+      'release evidence: no sweep of sdk_gphone64_arm64 emulator on this commit to run android again in: a sweep first\n',
+    ]);
+    r.run('add', ran(r, 3, { gates: true, failed: true }), 'emulator-5554', r.first);
+    expect(r.run('check').stderr).toContain(
+      'sdk_gphone64_arm64 emulator: android failed: reads low',
+    );
+    const may = ask();
+    expect([may.status, may.stdout, may.stderr]).toEqual([0, '', '']);
+    const done = ask(ran(r, 1, { soak: false }));
+    expect([done.status, done.stderr]).toEqual([0, '']);
+    expect(done.stdout).toBe(`${FILE}: sdk_gphone64_arm64 emulator, android run again\n`);
+    const [run] = kept(r).runs;
+    expect(run?.suites).toMatchObject([{ file: 'android', failed: 1 }]);
+    expect(run?.reruns).toMatchObject([
+      { of: 'android', steps: [{ step: 'fixture-install' }], suite: { passed: 3, failed: 0 } },
+    ]);
+    const check = r.run('check');
+    expect([check.status, check.stderr]).toEqual([1, SIMULATOR_ONLY]);
+    expect(check.stdout).toContain('| android | ');
+    expect(check.stdout).toContain('| run again | at | result | seconds |');
+    const twice = ask();
+    expect([twice.status, twice.stderr]).toEqual([
+      2,
+      'release evidence: android was run again once already: a suite has one rerun, and then a sweep\n',
+    ]);
+    expect(r.run('rerun', 'soak', 'emulator-5554', r.first).stderr).toBe(
+      'release evidence: soak passed in that sweep: only what failed is run again\n',
+    );
+  });
+
+  it("names a commit's gates passed in a run of their own in place of a sweep's failed ones", () => {
+    const r = repoOf({ adb: ADB });
+    const none = r.run('regate');
+    expect([none.status, none.stderr]).toEqual([
+      2,
+      'release evidence: no evidence of this commit to name its gates in\n',
+    ]);
+    const steps = [...GATES, 'fixture-install', 'android.test', ...SOAK];
+    const sweep = record(r, 3, steps.map((s) => step(s, s === 'unit' ? 1 : 0)));
+    r.write(`.ci/logs/${sweep.stamp}-android.test.json`, JSON.stringify(report()));
+    r.write(`.ci/logs/${sweep.stamp}-soak/soak.json`, JSON.stringify(soakFile()));
+    r.run('add', sweep.file, 'emulator-5554', r.first);
+    expect(r.run('check').stderr).toContain(
+      'sdk_gphone64_arm64 emulator: step unit failed (exit 1)',
+    );
+    const early = r.run('regate');
+    expect(early.status).toBe(2);
+    expect(early.stderr).toContain("passed this commit's gates, the tree as committed");
+    record(r, 1, GATES.map((s) => step(s)), { head: r.first, clean: true });
+    const done = r.run('regate');
+    expect([done.status, done.stderr]).toEqual([0, '']);
+    expect(kept(r).runs[0]?.gate).toMatchObject({ commit: r.first, clean: true });
+    const check = r.run('check');
+    expect([check.status, check.stderr]).toEqual([1, SIMULATOR_ONLY]);
+  });
+});
