@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { fakeTimed } from '@appdyno/testing/fake-time.js';
 import { Simulators } from '../src/simulators.js';
-import type { Simctl } from '../src/simctl.js';
+import { Simctl } from '../src/simctl.js';
+
+const UDID = 'C8F701E7-9A02-4465-AC91-F4C85FBA788D';
 
 const RUNTIME = 'com.apple.CoreSimulator.SimRuntime.iOS-27-2';
 const TYPE = 'com.apple.CoreSimulator.SimDeviceType.';
@@ -80,4 +83,44 @@ describe("a Mac's simulators", () => {
     await simulators(said).shutdown('A');
     expect(said).toEqual(['end the runner of A', 'shutdown A']);
   });
+});
+
+describe('a shutdown', () => {
+  it(
+    'is asked once, so one booted again as it went down, as by Start pressed just after Stop, is left on',
+    fakeTimed(async () => {
+      let state = 'Booted';
+      const asked: string[] = [];
+      const simctl = Object.assign(new Simctl({}), {
+        state: () => Promise.resolve(state),
+        exec: (args: string[]) => {
+          asked.push(args.join(' '));
+          // the other's boot waited on this one, and came up as it ended
+          state = 'Booted';
+          return Promise.resolve('');
+        },
+      });
+      await simctl.shutdown(UDID);
+      await new Promise((r) => setTimeout(r, 10_000));
+      expect(asked).toEqual([`shutdown ${UDID}`]);
+      expect(state).toBe('Booted');
+    }),
+  );
+
+  it(
+    'waits while the list says it is still going down, as on a loaded Mac',
+    fakeTimed(async () => {
+      const states = ['Booted', 'Shutting Down', 'Shutting Down', 'Shutdown'];
+      let asked = 0;
+      const simctl = Object.assign(new Simctl({}), {
+        state: () => Promise.resolve(states.shift() ?? 'Booted'),
+        exec: () => {
+          asked++;
+          return Promise.resolve('');
+        },
+      });
+      await simctl.shutdown(UDID);
+      expect([asked, states]).toEqual([1, []]);
+    }),
+  );
 });

@@ -296,22 +296,21 @@ export class Simctl {
     await this.exec(['bootstatus', udid, '-b'], 300_000);
   }
 
-  /** Shuts down and waits until the state says so (a loaded Mac can leave a first request unfinished). */
+  /**
+   * Shuts down, asked once, and waits while the list says it is still going down. One asked again whenever it read
+   * booted after its request took was booted by another, as Start pressed just after Stop, and shut down each time it
+   * came up, for 3 minutes. What booted one again by itself was its runner, which `Simulators.shutdown` ends first.
+   */
   async shutdown(udid: string) {
-    const end = Date.now() + 180_000;
-    for (;;) {
-      const state = await this.state(udid);
-      if (state === 'Shutdown') return;
-      await this.exec(['shutdown', assertUdid(udid)], 120_000).catch((e: unknown) => {
-        if (!(e instanceof DeviceError && /current state: Shutdown/i.test(e.message))) throw e;
-      });
+    if ((await this.state(udid)) === 'Shutdown') return;
+    await this.exec(['shutdown', assertUdid(udid)], 120_000).catch((e: unknown) => {
+      if (!(e instanceof DeviceError && /current state: Shutdown/i.test(e.message))) throw e;
+    });
+    const end = Date.now() + 60_000;
+    while ((await this.state(udid)) === 'Shutting Down')
       if (Date.now() > end)
-        throw new DeviceError(
-          'TIMEOUT',
-          `simulator ${udid} did not shut down (state ${String(state)})`,
-        );
-      await sleep(2_000);
-    }
+        throw new DeviceError('TIMEOUT', `simulator ${udid} did not finish shutting down`);
+      else await sleep(1_000);
   }
 
   install(udid: string, appPath: string) {
