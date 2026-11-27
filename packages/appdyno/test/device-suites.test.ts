@@ -423,7 +423,7 @@ describe('what a sweep puts in place before its suites', () => {
     const dir = `${must(here, 'its folder').replace('here=', '')}/.ci/fixture-release`;
     expect(said).toBe(`release=${dir}`);
     expect(xcodebuild).toBe(
-      `xcodebuild build -project ios/Appdyno.xcodeproj -target Fixture -configuration Release -sdk iphonesimulator ARCHS=arm64 ONLY_ACTIVE_ARCH=NO DEBUG_INFORMATION_FORMAT=dwarf-with-dsym DEPLOYMENT_POSTPROCESSING=YES STRIP_INSTALLED_PRODUCT=YES SYMROOT=${dir} -jobs 2 -quiet`,
+      `xcodebuild build -project ios/Appdyno.xcodeproj -target Fixture -configuration Release -sdk iphonesimulator ARCHS=arm64 ONLY_ACTIVE_ARCH=NO DEBUG_INFORMATION_FORMAT=dwarf-with-dsym DEPLOYMENT_POSTPROCESSING=YES STRIP_INSTALLED_PRODUCT=YES PRODUCT_NAME=FixtureRelease PRODUCT_MODULE_NAME=Fixture SYMROOT=${dir} -jobs 2 -quiet`,
     );
     expect(r.status).toBe(0);
   });

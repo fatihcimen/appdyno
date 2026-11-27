@@ -21,8 +21,11 @@ import {
  *
  *   xcodebuild build -project ios/Appdyno.xcodeproj -target Fixture -configuration Release \
  *     -sdk iphonesimulator ARCHS=arm64 ONLY_ACTIVE_ARCH=NO DEBUG_INFORMATION_FORMAT=dwarf-with-dsym \
- *     DEPLOYMENT_POSTPROCESSING=YES STRIP_INSTALLED_PRODUCT=YES SYMROOT=<dir>
+ *     DEPLOYMENT_POSTPROCESSING=YES STRIP_INSTALLED_PRODUCT=YES PRODUCT_NAME=FixtureRelease \
+ *     PRODUCT_MODULE_NAME=Fixture SYMROOT=<dir>
  *
+ * Its process is FixtureRelease: macOS keeps some 25 reports a day of one process's crash of one kind, which the Debug
+ * fixture's crashes in a day of sweeps use up.
  * The Debug build goes back on the simulator at the end, for the suites that need it.
  */
 const APP = 'dev.appdyno.fixture';
@@ -117,9 +120,9 @@ describe.skipIf(!SIMULATOR || !RELEASE)('a crash on a simulator', () => {
   const other = join(dir, 'other.dSYM');
 
   beforeAll(() => {
-    expect(existsSync(join(build, 'Fixture.app.dSYM'))).toBe(true);
+    expect(existsSync(join(build, 'FixtureRelease.app.dSYM'))).toBe(true);
     keepSimulatorCrashReports();
-    execFileSync('xcrun', ['simctl', 'install', SIMULATOR, join(build, 'Fixture.app')]);
+    execFileSync('xcrun', ['simctl', 'install', SIMULATOR, join(build, 'FixtureRelease.app')]);
     // a real dSYM of another binary: what a stale one looks like
     const source = join(dir, 'other.c');
     writeFileSync(source, 'int main(void) { return 0; }\n');
@@ -140,13 +143,13 @@ describe.skipIf(!SIMULATOR || !RELEASE)('a crash on a simulator', () => {
     const bare = await report(call, since);
     assert(bare.report);
     expect(bare.report.reason).toContain('EXC_BREAKPOINT');
-    expect(bare.report.detail).toMatch(/^Fixture$/m);
+    expect(bare.report.detail).toMatch(/^FixtureRelease$/m);
     expect(bare.report.detail).not.toContain('fixtureCrash');
 
-    for (const symbols of [build, join(build, 'Fixture.app.dSYM')]) {
+    for (const symbols of [build, join(build, 'FixtureRelease.app.dSYM')]) {
       const named = await report(call, since, symbols);
       assert(named.report);
-      expect(named.report.detail).toContain('Fixture fixtureCrash(_:)');
+      expect(named.report.detail).toContain('FixtureRelease fixtureCrash(_:)');
       expect(named.data.note).toBeUndefined();
       assert(named.report.symbolicated);
       expect(readFileSync(named.report.symbolicated, 'utf8')).toContain('fixtureCrash');
@@ -156,7 +159,9 @@ describe.skipIf(!SIMULATOR || !RELEASE)('a crash on a simulator', () => {
     assert(wrong.report);
     expect(wrong.report.detail).not.toContain('fixtureCrash');
     expect(wrong.report.symbolicated).toBeUndefined();
-    expect(wrong.data.note).toMatch(/no dSYM for Fixture [0-9a-f-]+: .*other\.dSYM has other /);
+    expect(wrong.data.note).toMatch(
+      /no dSYM for FixtureRelease [0-9a-f-]+: .*other\.dSYM has other /,
+    );
     expect(wrong.data.note).not.toContain('Gestures');
   });
 

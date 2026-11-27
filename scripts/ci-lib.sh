@@ -54,11 +54,14 @@ step() { # name, command…
 }
 
 # the stripped Release fixture with its dSYM beside it, under the folder given: device-tests/crashes.test.ts names a
-# simulator's crash from it, and skips itself where APPDYNO_IOS_RELEASE_BUILD names none
+# simulator's crash from it, and skips itself where APPDYNO_IOS_RELEASE_BUILD names none. Its process has a name of its
+# own: macOS keeps some 25 reports a day of one process's crash of one kind, and the Debug fixture's crashes in a day's
+# sweeps and soaks used them up, so the Release one's crash got none
 fixture_release() { # SYMROOT
   DEVELOPER_DIR=${DEVELOPER_DIR:-$(xcode-select -p)} xcodebuild build -project ios/Appdyno.xcodeproj -target Fixture \
     -configuration Release -sdk iphonesimulator ARCHS=arm64 ONLY_ACTIVE_ARCH=NO DEBUG_INFORMATION_FORMAT=dwarf-with-dsym \
-    DEPLOYMENT_POSTPROCESSING=YES STRIP_INSTALLED_PRODUCT=YES SYMROOT=$1 -jobs 2 -quiet
+    DEPLOYMENT_POSTPROCESSING=YES STRIP_INSTALLED_PRODUCT=YES PRODUCT_NAME=FixtureRelease PRODUCT_MODULE_NAME=Fixture \
+    SYMROOT=$1 -jobs 2 -quiet
 }
 
 # what a sweep's suites find in place before the first of them, by the variable that names its device. The builds and
