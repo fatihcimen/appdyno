@@ -50,12 +50,15 @@ describe.runIf(base)('the pool in the hub', () => {
   let link: ViewerProcess;
   let done: Promise<number>;
 
+  /** A real click on a control by its name, once the window shows it: a place makes its controls a moment after its row. */
   const click = async (name: string) => {
-    told.length = 0;
-    link.send({ op: 'poke', clickOn: name });
-    const of = () => told.find((m) => m.op === 'clicked' && m.name === name);
-    await until(`a click on ${name}`, () => of() !== undefined);
-    expect(of(), name).toMatchObject({ found: true });
+    await until(`a click on ${name}`, async () => {
+      told.length = 0;
+      link.send({ op: 'poke', clickOn: name });
+      const of = () => told.find((m) => m.op === 'clicked' && m.name === name);
+      await untilWithin(10_000)('its answer', () => of() !== undefined);
+      return (of() as { found?: boolean } | undefined)?.found === true;
+    });
   };
   const runsOf = (name: string, from: number) =>
     sent
