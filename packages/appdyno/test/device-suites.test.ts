@@ -11,6 +11,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { must } from '@appdyno/core';
 import { describe, expect, it } from 'vitest';
+import { MEASURING, RESTARTING } from '../../../scripts/device-suites.mjs';
 
 const root = join(import.meta.dirname, '../../..');
 const SCRIPT = join(root, 'scripts/device-suites.mjs');
@@ -118,6 +119,65 @@ describe('which suites a device can take', () => {
   });
 });
 
+describe('the order of a sweep', () => {
+  const named = (serial: string) =>
+    on(serial).files.map((f) => f.replace(/^device-tests\/|\.test\.ts$/g, ''));
+  const all = readdirSync(suites)
+    .filter((f) => f.endsWith('.test.ts'))
+    .map((f) => f.replace(/\.test\.ts$/, ''));
+  const text = (name: string) => readFileSync(join(suites, `${name}.test.ts`), 'utf8');
+  const place = (name: string) =>
+    RESTARTING.includes(name) ? 2 : MEASURING.includes(name) ? 0 : 1;
+
+  it('has the measuring suites first and the ones that restart a device last, each part by name', () => {
+    for (const serial of ['emulator-5612', SIMULATOR, IPHONE]) {
+      const names = named(serial);
+      const sorted = [...names].sort((a, b) => place(a) - place(b) || (a < b ? -1 : 1));
+      expect(names, serial).toEqual(sorted);
+    }
+    const simulator = named(SIMULATOR);
+    const android = named('emulator-5612');
+    const at = (names: string[], name: string) => {
+      expect(names).toContain(name);
+      return names.indexOf(name);
+    };
+    // the suite that read low after hub's boot of the simulator is before every suite that is no measure
+    expect(at(simulator, 'ios-perf')).toBeLessThan(at(simulator, 'alert-unasked.simulator'));
+    expect(at(simulator, 'alert-unasked.simulator')).toBeLessThan(at(simulator, 'hub'));
+    expect(at(android, 'perf')).toBeLessThan(at(android, 'android'));
+    expect(at(android, 'android')).toBeLessThan(at(android, 'lifecycle'));
+    expect(place(must(simulator.at(0), 'its first'))).toBe(0);
+    expect(place(must(simulator.at(-1), 'its last'))).toBe(2);
+  });
+
+  it('names a suite in one list alone, and only suites there are', () => {
+    expect([...MEASURING, ...RESTARTING].filter((n) => !all.includes(n))).toEqual([]);
+    expect(MEASURING.filter((n) => RESTARTING.includes(n))).toEqual([]);
+    expect(run('measuring').stdout.trim().split('\n')).toEqual(MEASURING);
+  });
+
+  it('has last every suite whose text shuts a device down, boots one or kills one, and no other', () => {
+    const restarts =
+      /'simctl', 'shutdown'|action: 'shutdown'|\b\w+\.shutdown\(\w|'emu', 'kill'|\['shutdown', 'delete'\]/;
+    expect(all.filter((n) => restarts.test(text(n)))).toEqual([...RESTARTING].sort());
+  });
+
+  it('has in a list every suite that reads the load of this Mac or waits for it to be quiet', () => {
+    const reads = all.filter((n) => /\bloadavg\b|\bquietHost\b/.test(text(n)));
+    expect(reads.length).toBeGreaterThan(8);
+    expect(reads.filter((n) => place(n) === 1)).toEqual([]);
+  });
+
+  it('waits for a quiet Mac before each measuring suite of a sweep, and no other', () => {
+    expect(readFileSync(join(root, 'scripts/ci.sh'), 'utf8')).toContain(
+      [
+        '    [[ " $measuring " == *" $name "* ]] && quiet_host $QUIET_WAIT $name',
+        '    step ${file:t:r} ran ${file:t:r} $file',
+      ].join('\n'),
+    );
+  });
+});
+
 describe('a run of a suite', () => {
   const report = (counts: Record<string, unknown>) => {
     const file = join(mkdtempSync(join(tmpdir(), 'appdyno-suites-')), 'report.json');
@@ -198,8 +258,49 @@ describe('ci.sh', () => {
     const text = readFileSync(ci, 'utf8');
     expect(text).toContain('step soak ran soak device-tests/soak.test.ts');
     expect(text).toMatch(
-      /\n {2}mise exec -- node \S+release-evidence\.mjs add \.ci\/runs\/\$stamp\.json \$all_on \$head/,
+      /\n +mise exec -- node \S+release-evidence\.mjs add \.ci\/runs\/\$stamp\.json \$all_on \$head \$gate_run /,
     );
+  });
+
+  it('runs the steps before the devices once a commit, and none of them for a suite run again alone', () => {
+    const text = readFileSync(ci, 'utf8');
+    // the run that passed them is asked for under --release-evidence alone, where the tree is as committed
+    expect(text).toMatch(
+      /\nif \(\(evidence\)\); then\n[^]*?\n {2}gate_run=\$\(mise exec -- node \S+release-evidence\.mjs gate \$head\)\nfi\n/,
+    );
+    expect(text).toContain(
+      '\nif [[ -z $smoke && -z $rerun && -z $gate_run ]]; then\n  step install ',
+    );
+    // a later sweep takes a run's gates by its whole commit and its tree as committed, which its record says
+    expect(text).toContain('{"stamp":"%s","commit":"%s","head":"%s","clean":%s,');
+  });
+
+  it('runs one suite again only into the evidence of a sweep, and asks whether it may before it runs anything', () => {
+    const r = spawnSync('zsh', [ci, '--rerun', 'ios-perf', '--all-on', SIMULATOR], {
+      encoding: 'utf8',
+      env: BARE,
+    });
+    expect([r.status, r.stdout]).toEqual([2, '']);
+    expect(r.stderr).toContain('--rerun goes with --release-evidence --all-on <serial>');
+    const text = readFileSync(ci, 'utf8');
+    const asked = text.indexOf('release-evidence.mjs rerun $rerun $all_on $head || exit 2');
+    expect(asked).toBeGreaterThan(0);
+    expect(asked).toBeLessThan(text.indexOf('preflight $variable $all_on $$ || exit 2'));
+    expect(text).toContain('    [[ -n $rerun && $rerun != $name ]] && continue\n');
+    // its soak is run again whole, and with no suite
+    expect(text).toContain('[[ -z $rerun || $rerun == soak ]]; then');
+    expect(text).toMatch(
+      /release-evidence\.mjs rerun \$rerun \$all_on \$head \.ci\/runs\/\$stamp\.json \$gate_run /,
+    );
+  });
+
+  it('refuses a sweep before its first step, and after every refusal of what it was called with', () => {
+    const text = readFileSync(ci, 'utf8');
+    const asked = text.indexOf(
+      '\nif [[ -n $all_on ]]; then\n  preflight $variable $all_on $$ || exit 2\nfi\n',
+    );
+    expect(asked).toBeGreaterThan(text.indexOf('release-evidence.mjs ready || exit 2'));
+    expect(asked).toBeLessThan(text.indexOf('\nstamp='));
   });
 
   it("keeps no evidence of the Android smoke's run, which skips every gate before the devices", () => {
@@ -236,7 +337,7 @@ describe('ci.sh', () => {
   it("runs the Android smoke alone, on what its job built, and leaves Google's search out alone", () => {
     const text = readFileSync(ci, 'utf8');
     // none of the gates: its job built and checked the tree
-    expect(text).toMatch(/\nif \[\[ -z \$smoke \]\]; then\n {2}step install /);
+    expect(text).toMatch(/\nif \[\[ -z \$smoke && [^\n]*\]\]; then\n {2}step install /);
     const smoke = /\nif \[\[ -n \$smoke \]\]; then\n([^]*?)\nfi\n/.exec(text)?.[1] ?? '';
     const run = /step smoke-android ran smoke-android -t '([^']+)' (.+)/.exec(smoke);
     expect(run?.[2]?.split(' ')).toEqual(
@@ -295,6 +396,113 @@ describe('what ci.sh asks of adb before an Android run', () => {
       expect(r.status, adb).toBe(2);
       expect(r.stderr).toContain('emulator-5554 does not say how it draws');
     }
+  });
+});
+
+/** A folder for the PATH with a tool for each name, each this shell script: what ci.sh asks of this Mac, answered. */
+const toolsOf = (scripts: Record<string, string>) => {
+  const dir = mkdtempSync(join(tmpdir(), 'appdyno-tools-'));
+  for (const [name, script] of Object.entries(scripts)) {
+    writeFileSync(join(dir, name), `#!/bin/sh\n${script}\n`);
+    chmodSync(join(dir, name), 0o755);
+  }
+  return dir;
+};
+
+describe('what ci.sh asks of this Mac before a sweep', () => {
+  const ME = 500;
+  /** What ps says: this run, the run that started it, what it started, and whatever else is named. */
+  const ps = (...others: string[]) =>
+    [
+      "cat <<'END'",
+      '  100     1 /bin/zsh -l',
+      '  400   100 /bin/zsh scripts/ci.sh',
+      `  ${String(ME)}   400 /bin/zsh /repo/scripts/ci.sh --all-on emulator-5554`,
+      `  501   ${String(ME)} /bin/zsh /repo/scripts/ci.sh --all-on emulator-5554`,
+      ...others,
+      'END',
+    ].join('\n');
+  const OTHER_SWEEP =
+    '  600   100 /bin/zsh scripts/ci.sh --release-evidence --all-on emulator-5554';
+  const OTHER_SUITE =
+    '  700   100 node /repo/node_modules/vitest/vitest.mjs run --config vitest.device.config.ts device-tests/ios.test.ts';
+  /** A Mac a sweep starts on: no other run, 200 GB free, the simulator booted, 8 cores at a load of 2. */
+  const QUIET = {
+    ps: ps(
+      '  800   100 vim scripts/ci.sh',
+      '  801   100 node /repo/node_modules/vitest/vitest.mjs run',
+    ),
+    df: [
+      'echo "Filesystem 1024-blocks Used Available Capacity Mounted on"',
+      'echo "/dev/disk3s5 971350180 500000000 209715200 71% /System/Volumes/Data"',
+    ].join('\n'),
+    xcrun: `echo "== Devices =="\necho "    iPhone 18 Pro (${SIMULATOR}) (Booted)"`,
+    sysctl: 'echo "{ 2.00 3.00 4.00 }"',
+    getconf: 'echo 8',
+  };
+  const asked = (script: string, tools: Record<string, string> = {}, adb?: string) =>
+    lib(`QUIET_WAIT=0\n${script}`, {
+      PATH: `${toolsOf({ ...QUIET, ...tools })}:${BARE.PATH}`,
+      ANDROID_HOME: sdkWith(adb),
+    });
+  const sweep = (tools: Record<string, string> = {}) =>
+    asked(`preflight APPDYNO_IOS_UDID ${SIMULATOR} ${String(ME)}`, tools);
+
+  it('starts a sweep on a quiet Mac with room, alone, its device up', () => {
+    const r = sweep();
+    expect([r.status, r.stdout, r.stderr]).toEqual([0, '', '']);
+  });
+
+  it('finds another run of ci.sh or of the device suites, not itself, what started it, nor what it started', () => {
+    const r = asked(`other_runs ${String(ME)}`, { ps: ps(OTHER_SWEEP, OTHER_SUITE) });
+    expect(r.stdout.split('\n').filter(Boolean).sort()).toEqual([OTHER_SWEEP, OTHER_SUITE]);
+    for (const other of [OTHER_SWEEP, OTHER_SUITE]) {
+      const refused = sweep({ ps: ps(other) });
+      expect(refused.status).toBe(2);
+      expect(refused.stderr).toContain('another run of ci.sh or of the device suites is going');
+      expect(refused.stderr).toContain(other.trim());
+    }
+  });
+
+  it('refuses a disk with under 20 GB free, by what df says of the home folder', () => {
+    const df = QUIET.df.replace('209715200', String(19 * 1024 * 1024));
+    expect(asked('free_gb $HOME', { df }).stdout).toBe('19\n');
+    const r = sweep({ df });
+    expect(r.status).toBe(2);
+    expect(r.stderr).toContain('19 GB free where ');
+    expect(r.stderr).toContain(', under 20: ');
+  });
+
+  it('refuses a simulator that is not booted, and an Android device adb does not reach', () => {
+    const off = sweep({ xcrun: 'echo "== Devices =="' });
+    expect(off.status).toBe(2);
+    expect(off.stderr).toBe(
+      `simulator ${SIMULATOR} is not booted: xcrun simctl boot ${SIMULATOR}\n`,
+    );
+    const android = (adb: string) =>
+      asked(`preflight APPDYNO_ANDROID_SERIAL emulator-5554 ${String(ME)}`, {}, adb);
+    expect(android('echo device').status).toBe(0);
+    for (const adb of ['echo offline', 'echo "error: device not found" >&2; exit 1']) {
+      const r = android(adb);
+      expect(r.status, adb).toBe(2);
+      expect(r.stderr).toContain('adb does not reach emulator-5554 as a device');
+    }
+    // an iPhone is not asked
+    expect(asked(`preflight APPDYNO_IPHONE_UDID ${IPHONE} ${String(ME)}`).status).toBe(0);
+  });
+
+  it('refuses a host that stays busy past its wait: a load over 0.7 a core, read in no locale', () => {
+    const busy = { sysctl: 'echo "{ 9.50 3.00 4.00 }"' };
+    expect(asked('host_load', busy).stdout).toBe('9.50\n');
+    const r = sweep(busy);
+    expect(r.status).toBe(2);
+    expect(r.stderr).toContain('the host stayed busy for 0 s, at a load of 9.50');
+    // 5.6 on 8 cores is the bar
+    expect(asked('quiet_host 0 perf', { sysctl: 'echo "{ 5.50 9.00 9.00 }"' }).status).toBe(0);
+    expect(asked('quiet_host 0 perf', { sysctl: 'echo "{ 5.70 1.00 1.00 }"' }).status).toBe(1);
+    expect(readFileSync(join(root, 'scripts/ci-lib.sh'), 'utf8')).toContain(
+      'LC_ALL=C sysctl -n vm.loadavg',
+    );
   });
 });
 
