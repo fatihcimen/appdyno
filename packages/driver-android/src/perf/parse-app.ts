@@ -153,7 +153,7 @@ const THREAD_LIMIT_PERCENT = 90;
 /**
  * The shell loop's reads of every thread's `stat` under `/proc/<pid>/task`: a `== <ns>` line, then one stat
  * line per thread; the first line is `hz <clock ticks per second>`. A thread new since the last read started
- * from zero. `over90Ms` adds up the time above the limit, as Flashlight does.
+ * from zero. `over90Ms` adds up the time each thread spent above 90 % of a core.
  */
 export function parseThreadReads(text: string): ThreadReading {
   // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing -- a hz of 0 is none too

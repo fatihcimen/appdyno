@@ -26,14 +26,14 @@ describe('who holds UI automation', () => {
       /^am force-stop com\.example\.automation$/,
     ],
     [
-      'io.appium.uiautomator2.server.test',
+      'com.example.uiautomator2.server.test',
       'instrumentation',
-      /^am force-stop io\.appium\.uiautomator2\.server$/,
+      /^am force-stop com\.example\.uiautomator2\.server$/,
     ],
     [
-      'io.appium.uiautomator2.server',
+      'com.example.uiautomator2.server',
       'instrumentation',
-      /^am force-stop io\.appium\.uiautomator2\.server$/,
+      /^am force-stop com\.example\.uiautomator2\.server$/,
     ],
     ['uiautomator events', 'uiautomator', /^kill 901$/],
     ['/system/bin/uiautomator dump', 'uiautomator', /^kill 901$/],
