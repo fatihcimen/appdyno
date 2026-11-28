@@ -218,6 +218,10 @@ export const ReactNativeOut = z.object({
   dropped: z.number().int().optional(),
 });
 
+const Box = z.object({ x: z.number(), y: z.number(), w: z.number(), h: z.number() });
+/** An element's four boxes by CSS's names, outermost first. */
+const Boxes = z.object({ margin: Box, border: Box, padding: Box, content: Box });
+
 export const WebOut = z.object({
   done: z.string().optional(),
   page: z.string().optional(),
@@ -244,6 +248,19 @@ export const WebOut = z.object({
       }),
     )
     .optional(),
+  matches: z
+    .array(
+      z.object({
+        tag: z.string(),
+        selector: z.string().optional(),
+        inline: z.string().optional(),
+        boxes: Boxes.optional(),
+        tap: Boxes.optional(),
+        computed: z.record(z.string(), z.string()),
+      }),
+    )
+    .optional(),
+  more: z.number().optional(),
 });
 
 export const ReportOut = z.object({

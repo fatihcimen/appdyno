@@ -23,7 +23,7 @@ const pictureName = (file: string) => safeName(basename(file, extname(file))).sl
 const LOOKS: Record<string, string[]> = {
   manage_app: ['list', 'state'],
   capture_network: ['paths', 'read'],
-  inspect_app: ['web_pages', 'web_elements', 'rn_targets', 'rn_logs', 'ax_list'],
+  inspect_app: ['web_pages', 'web_elements', 'web_measure', 'rn_targets', 'rn_logs', 'ax_list'],
 };
 
 /**
