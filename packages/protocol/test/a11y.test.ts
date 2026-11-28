@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { A11yScan, Finding, Observed, STANDARDS } from '../src/a11y.js';
+import { A11yScan, A11yFinding, Observed, STANDARDS } from '../src/a11y.js';
 import { AuditIssue } from '../src/audit.js';
 
 const contrast = {
@@ -26,15 +26,15 @@ const finding = {
 
 describe('a finding', () => {
   it('keeps a measured value as it was measured', () => {
-    expect(Finding.parse(finding).measured).toMatchObject({ ratio: 4.49995 });
+    expect(A11yFinding.parse(finding).measured).toMatchObject({ ratio: 4.49995 });
   });
 
   it('is failed or for a person: a pass is never said of an element', () => {
-    expect(Finding.safeParse({ ...finding, outcome: 'passed' }).success).toBe(false);
+    expect(A11yFinding.safeParse({ ...finding, outcome: 'passed' }).success).toBe(false);
   });
 
   it('needs what its rule decided of a contrast, which an observation does not have yet', () => {
-    expect(Finding.safeParse({ ...finding, measured: contrast }).success).toBe(false);
+    expect(A11yFinding.safeParse({ ...finding, measured: contrast }).success).toBe(false);
     expect(Observed.parse(contrast)).toEqual(contrast);
   });
 });

@@ -4,9 +4,6 @@ export * from '@appdyno/core';
 export * from '@appdyno/perf';
 export * from '@appdyno/driver-android';
 export * from '@appdyno/driver-apple';
-// two packages give each of these names: a finding here is an accessibility one, and what was measured is core's, as before
-export { Finding } from '@appdyno/protocol';
-export type { Measured } from '@appdyno/core';
 export {
   benchmark,
   appdynoDriver,

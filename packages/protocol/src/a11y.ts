@@ -149,8 +149,8 @@ const measures = [
 ] as const;
 
 /** What was measured, never rounded: sizes in pt (iOS) or dp (Android). */
-export const Measured = z.discriminatedUnion('kind', [contrast, ...measures]);
-export type Measured = z.infer<typeof Measured>;
+export const A11yMeasured = z.discriminatedUnion('kind', [contrast, ...measures]);
+export type A11yMeasured = z.infer<typeof A11yMeasured>;
 
 /**
  * What a driver measured, before any rule: a contrast has no `need` and no `textSize` yet, as whether its text is large
@@ -172,7 +172,7 @@ export const Reading = z.object({
 export type Reading = z.infer<typeof Reading>;
 
 /** One finding: an issue as 1.3.1 gave it (`type`, `rule`, `message`, `label`, `rect`), and what the rules said of it. */
-export const Finding = z.object({
+export const A11yFinding = z.object({
   /** The kind 1.3.1 named: `contrast`, `hitRegion`; a new rule may add one. */
   type: z.string(),
   /** The rule's id, as the standards table names it: `text-contrast`. */
@@ -197,7 +197,7 @@ export const Finding = z.object({
   /** Where a `platform` or `bestPractice` finding comes from, in words. */
   guidance: z.string().optional(),
   key: ElementKey.optional(),
-  measured: Measured.optional(),
+  measured: A11yMeasured.optional(),
   readings: z.array(Reading).optional(),
   /** The exceptions looked at, and the ones left to a person: `equivalent control`, `essential`. */
   exceptions: z.object({ checked: z.array(z.string()), open: z.array(z.string()) }).optional(),
@@ -211,7 +211,7 @@ export const Finding = z.object({
   /** Across a flow: how many screens it was found on. */
   screens: z.number().int().optional(),
 });
-export type Finding = z.infer<typeof Finding>;
+export type A11yFinding = z.infer<typeof A11yFinding>;
 
 /** What one rule did in a scan: `passed` and `inapplicable` are counted here alone, never said of an element. */
 export const RuleCount = z.object({
@@ -243,7 +243,7 @@ export const A11yScan = z.object({
   /** The conditions it ran under, by their `set_device` names. */
   settings: z.record(z.string(), z.string()),
   /** The findings: the name is 1.3.1's. */
-  issues: z.array(Finding),
+  issues: z.array(A11yFinding),
   rules: z.array(RuleCount),
   /** Every criterion the standard counts, with the outcome its findings and rules add up to. */
   criteria: z.array(z.object({ sc: z.string(), outcome: ActOutcome })),
