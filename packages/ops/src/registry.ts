@@ -85,6 +85,14 @@ const hiding = (ctx: ServerContext, op: Op): Op => ({
   ...op,
   handler: async (args) => {
     const { policy } = ctx;
+    // a passcode to save is hidden from here on, for the session: before the call waits its turn, runs or is refused
+    if (op.name === 'set_device' && typeof args.value === 'string') {
+      const given =
+        args.name === 'passcode'
+          ? args.value
+          : args.name === 'preset' && /(?:^|\s)passcode=(\S+)/.exec(args.value)?.[1];
+      if (given) ctx.hide([given]);
+    }
     try {
       const r = await op.handler(args);
       if (policy.secrets.length === 0) return r;

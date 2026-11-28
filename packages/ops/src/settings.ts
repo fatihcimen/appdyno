@@ -18,6 +18,7 @@ import { mediaRestored } from './media.js';
 import { capturingApp } from './network-capture.js';
 import { conditionApp, preset } from './presets.js';
 import { SettingOut } from './schemas.js';
+import { passcodeOp } from './passcode.js';
 import { routeNow, stopRoute } from './route.js';
 import { isOneShot, oneShot, ONE_SHOT } from './setting-events.js';
 import type { Session } from './session.js';
@@ -375,12 +376,12 @@ export function settingOps(ctx: ServerContext, { clean }: Answers) {
       name: 'device_setting',
       input: z
         .object({
-          name: z.enum([...SETTINGS, CERTIFICATE, 'restore', 'preset', ...ONE_SHOT]),
+          name: z.enum([...SETTINGS, CERTIFICATE, 'restore', 'preset', 'passcode', ...ONE_SHOT]),
           value: z
             .string()
             .max(500)
             .describe(
-              'Switch: on, off; status_bar: on (9:41), HH:MM, off; liquid_glass: 0-1; color_filter: grayscale, protanopia, deuteranopia, tritanopia, none; text_size: Android 1.3, iOS extra-large; locale: tr-TR (app "": the whole device); network: slow, full; thermal: serious; proxy: host:port, none; certificate: a CA file, appdyno, none; battery: 0-100, emulator also unplugged, plugged, full, overheat, absent; sensor: light 250 (emulator); fold: closed, half, open; display: tablet; preset: dark_mode=on locale=tr-TR or a saved name, title saves. One-shot: biometric (match, nomatch, enroll), call (number; accept, end number), sms (value; title: number), keychain (reset), memory_warning (Android: trim level), shake.',
+              'Switch: on, off; status_bar: on (9:41), HH:MM, off; liquid_glass: 0-1; color_filter: grayscale, protanopia, deuteranopia, tritanopia, none; text_size: Android 1.3, iOS extra-large; locale: tr-TR (app "": the whole device); network: slow, full; thermal: serious; proxy: host:port, none; certificate: a CA file, appdyno, none; battery: 0-100, emulator also unplugged, plugged, full, overheat, absent; sensor: light 250 (emulator); fold: closed, half, open; display: tablet; preset: dark_mode=on locale=tr-TR or a saved name, title saves. One-shot: biometric (match, nomatch, enroll), call (number; accept, end number), sms (value; title: number), keychain (reset), memory_warning (Android: trim level), shake, unlock. passcode: the device\'s own, saved and never read back.',
             )
             .optional(),
           title: z.string().max(200).optional(),
@@ -393,6 +394,7 @@ export function settingOps(ctx: ServerContext, { clean }: Answers) {
         const s = await ctx.session();
         if (name === 'restore') return restoreAll(s);
         if (name === CERTIFICATE) return certificateOp(policy, s, value);
+        if (name === 'passcode') return passcodeOp(policy, s.device.serial, value);
         if (isOneShot(name))
           return oneShot(name, {
             policy,

@@ -1,6 +1,7 @@
 import { must, type CallAct, type SettingName } from '@appdyno/core';
 import { approve } from './approval.js';
 import { mediaFiles } from './media.js';
+import { unlockAsked } from './passcode.js';
 import { checkApp, noApp, type Policy } from './policy.js';
 import type { Session } from './session.js';
 import { reply, ToolError } from './tool.js';
@@ -21,6 +22,7 @@ export const ONE_SHOT = [
   'memory_warning',
   'shake',
   'media',
+  'unlock',
 ] as const;
 type OneShot = (typeof ONE_SHOT)[number];
 
@@ -100,6 +102,12 @@ const EVENTS: Record<OneShot, (a: Asked) => Promise<string>> = {
     const said = await s.device.shake();
     s.acted();
     return and('the device was shaken', said);
+  },
+  // the screen it opens is another: what was read before it is none of it
+  unlock: async ({ policy, s }) => {
+    const said = await unlockAsked(policy, s.device);
+    s.acted();
+    return said;
   },
   media: async ({ policy, s, value }) => {
     if (!s.device.addMedia) throw lacks('photos or videos into its library');

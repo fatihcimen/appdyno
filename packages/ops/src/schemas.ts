@@ -150,6 +150,8 @@ export const DevicesOut = z.object({
       selected: z.boolean(),
       /** Held by this session beside the selected one, which a tool's `device` names. */
       held: z.boolean().optional(),
+      /** A passcode is saved for it: that it is, and never the passcode. */
+      passcode: z.literal(true).optional(),
       /** The name the device was held by, given with `use_device` `as`. */
       as: z.string().optional(),
       heldBy: z

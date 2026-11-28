@@ -223,6 +223,8 @@ export class Session {
     guard?: InputGuard,
     /** The device waits for a person, for this (Face ID, a passcode): they are told, unasked. */
     readonly personNeeded?: (what: string) => void,
+    /** Opens a lock behind a saved passcode for the call that met it: whether the read is worth another try. */
+    private readonly unlock?: () => Promise<boolean>,
   ) {
     this.app = appId;
     // what its launches hold from now is this session's to let go, as a condition it set is
@@ -308,10 +310,12 @@ export class Session {
     // another session's input that went while this one read may not be in it
     const others = this.othersInputs();
     // a read that fails has seen nothing: what was read before it says nothing of a screen that now refuses
-    const tree = await this.device.tree().catch((e: unknown) => {
+    const tree = await this.device.tree().catch(async (e: unknown) => {
       this.keep(undefined);
-      // a lock that no tool opens, as one behind a passcode is
-      if (e instanceof DeviceError && e.code === 'DEVICE_LOCKED') this.personNeeded?.('a passcode');
+      if (!(e instanceof DeviceError && e.code === 'DEVICE_LOCKED')) throw e;
+      // a saved passcode opens it within the call, which goes on; a lock nothing opens is the person's, told unasked
+      if (await this.unlock?.()) return this.device.tree();
+      this.personNeeded?.('a passcode');
       throw e;
     });
     const screen = await this.seen(tree);

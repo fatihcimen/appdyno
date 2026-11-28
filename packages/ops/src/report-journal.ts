@@ -55,7 +55,11 @@ export function shownArgs(op: Op, args: unknown, clean: (s: string) => string): 
     if (!v || typeof v !== 'object') return v;
     const o = v as Record<string, unknown>;
     const all = shown || LOOKS_ONLY.has(String(o.tool));
-    return Object.fromEntries(Object.entries(o).map(([k, x]) => [k, walk(x, all || NAMES.has(k))]));
+    // a passcode to save is shown by nothing, its length least of all
+    const kept = o.name === 'passcode' && o.value ? { ...o, value: '•••' } : o;
+    return Object.fromEntries(
+      Object.entries(kept).map(([k, x]) => [k, x === '•••' ? x : walk(x, all || NAMES.has(k))]),
+    );
   };
   return walk(args, onlyReads(op));
 }

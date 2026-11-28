@@ -66,6 +66,10 @@ const locked = (message: string) =>
     'ask the person for the right passcode, or to unlock the device: never guess one',
   );
 
+/** What an unlock is refused with once the saved passcode was tried and the device still stands locked. */
+export const passcodeRefused = (wrong: number) =>
+  locked(wrong >= PASSCODE_CAP ? PASSCODE_CAPPED : PASSCODE_WRONG);
+
 /** The Mac's login Keychain, by its own tool. */
 const keychain = (tool: SecretTool) => {
   const item = (id: string) => ['-a', id, '-s', PASSCODE_SERVICE];
@@ -182,8 +186,7 @@ export function passcodes(tool: SecretTool = systemTool) {
     async forTry(id: string): Promise<string> {
       const refuse = (now: Kept) => {
         if (!now.saved) throw locked('no passcode is saved for this device');
-        if (now.wrong >= PASSCODE_CAP) throw locked(PASSCODE_CAPPED);
-        if (now.tried !== undefined) throw locked(PASSCODE_WRONG);
+        if (now.wrong >= PASSCODE_CAP || now.tried !== undefined) throw passcodeRefused(now.wrong);
       };
       refuse(state(known(id)));
       // one line end is the tool's own; any other character is the passcode's

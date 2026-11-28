@@ -88,6 +88,13 @@ export async function preset(
       `a preset's name is letters, digits, . _ or -, not ${title}`,
       'INVALID_ARGUMENT',
     );
+  // a preset's line is saved in a file and said back: a passcode is in neither, so the line is refused whole
+  if (/(^|\s)passcode=/.test(value ?? ''))
+    throw new ToolError(
+      'a preset holds no passcode',
+      'INVALID_ARGUMENT',
+      'set_device passcode saves one, by itself',
+    );
   const saved = savedPresets();
   if (value === undefined && title === undefined) {
     const names = Object.entries(saved).map(([name, line]) => `${name}: ${line}`);

@@ -135,6 +135,8 @@ const OPS: Record<string, ToStep> = {
   set_device: (a) => {
     const value = a.value as string | undefined;
     if (a.name === 'restore') return stepOf('setting', {}, { name: 'restore' });
+    // a file would hold the secret: a save is no step, and a flow's run has it saved before it
+    if (a.name === 'passcode') return undefined;
     // a read of the clipboard changed nothing; a text put there is a step of its own
     if (a.name === 'clipboard')
       return value === undefined ? undefined : stepOf('clipboard', {}, { text: value });
