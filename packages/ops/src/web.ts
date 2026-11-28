@@ -13,6 +13,7 @@ import { z } from 'zod';
 import type { ServerContext } from './context.js';
 import { checkApp, checkLocked, redactLog } from './policy.js';
 import { WebOut } from './schemas.js';
+import { MEASURE, measureAnswer, type Measured } from './web-measure.js';
 import type { Session } from './session.js';
 import { NO_MATCH_WAIT_MS } from './targets.js';
 import { definePart, DESTRUCTIVE, reply, ToolError } from './tool.js';
@@ -185,7 +186,7 @@ export function webOps(ctx: ServerContext) {
       name: 'webview',
       input: z
         .object({
-          action: z.enum(['pages', 'elements', 'click', 'eval']),
+          action: z.enum(['pages', 'elements', 'click', 'eval', 'measure']),
           page: z.string().max(500).optional(),
           selector: z.string().max(500).optional(),
           js: z.string().max(10_000).optional(),
@@ -228,24 +229,40 @@ export function webOps(ctx: ServerContext) {
             elements: list,
           });
         }
-        if (action === 'click') {
+        if (action === 'click' || action === 'measure') {
           if (!selector)
-            throw new ToolError('web_click needs selector: a CSS selector', 'INVALID_ARGUMENT');
+            throw new ToolError(`web_${action} needs selector: a CSS selector`, 'INVALID_ARGUMENT');
           // waited for as a selector on the screen is: a web view just shown lists its page while it is still
           // about:blank (iOS 27.2), and a click at once found nothing on it
-          const click = async () =>
-            (await web.evaluate(on, CLICK(selector))) as { tag: string; text: string } | null;
           const end = Date.now() + NO_MATCH_WAIT_MS;
-          let hit = await click();
-          while (!hit && Date.now() < end) {
-            await sleep(100);
-            hit = await click();
+          const found = async <T>(ask: () => Promise<T | undefined>) => {
+            let hit = await ask();
+            while (!hit && Date.now() < end) {
+              await sleep(100);
+              hit = await ask();
+            }
+            if (!hit)
+              throw new ToolError(
+                `nothing on the page matches ${selector} after ${NO_MATCH_WAIT_MS} ms`,
+                'NOT_FOUND',
+              );
+            return hit;
+          };
+          if (action === 'measure') {
+            const dom = await found(async () => {
+              const m = (await web.evaluate(on, MEASURE(selector))) as Measured;
+              if ('bad' in m)
+                throw new ToolError(`${selector} is no CSS selector: ${m.bad}`, 'INVALID_ARGUMENT');
+              return m.count > 0 ? m : undefined;
+            });
+            const { text, ...data } = measureAnswer(dom, webViewRect(await s.current()), clean);
+            return reply(text, { page: on.id, ...data });
           }
-          if (!hit)
-            throw new ToolError(
-              `nothing on the page matches ${selector} after ${NO_MATCH_WAIT_MS} ms`,
-              'NOT_FOUND',
-            );
+          const hit = await found(
+            async () =>
+              ((await web.evaluate(on, CLICK(selector))) as { tag: string; text: string } | null) ??
+              undefined,
+          );
           s.acted();
           const t = `clicked ${hit.tag} ${quoted(clean(hit.text))}`;
           return reply(t, { done: t, page: on.id });
