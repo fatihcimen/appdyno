@@ -169,12 +169,12 @@ More: [Performance](perf.md), and the guide [Measuring performance](../guides/pe
 
 ## Listing only some tools
 
-A client reads the whole list of tools in every session. A server started with `--toolsets`, or with `APPDYNO_TOOLSETS` in its environment, lists only the groups it names, with a comma between them, as `appdyno mcp --toolsets core,network,perf`. Left out, it lists every tool. A word that names no group is refused, and the server does not start. The sizes are characters of the list a client is sent; the whole list is 30,177.
+A client reads the whole list of tools in every session. A server started with `--toolsets`, or with `APPDYNO_TOOLSETS` in its environment, lists only the groups it names, with a comma between them, as `appdyno mcp --toolsets core,network,perf`. Left out, it lists every tool. A word that names no group is refused, and the server does not start. The sizes are characters of the list a client is sent; the whole list is 30,206.
 
 | group      | tools                                                                                                                                                                                           | size   |
 | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
 | `core`     | `list_devices`, `use_device`, `read_screen`, `take_screenshot`, `check_element`, `tap_screen`, `swipe_screen`, `type_text`, `press_key`, `run_steps`, `answer_alert`, `launch_app`, `open_link` | 10,846 |
-| `device`   | `manage_simulator`, `set_device`, `ask_person`, `show_mirror`                                                                                                                                   | 4,094  |
+| `device`   | `manage_simulator`, `set_device`, `ask_person`, `show_mirror`                                                                                                                                   | 4,123  |
 | `apps`     | `manage_app`, `transfer_files`, `send_push`, `inspect_app`                                                                                                                                      | 4,230  |
 | `evidence` | `read_logs`, `check_screen`, `record_session`, `run_flow`                                                                                                                                       | 4,568  |
 | `network`  | `capture_network`                                                                                                                                                                               | 2,553  |
@@ -616,7 +616,7 @@ What a platform cannot do is refused with the reason (`UNSUPPORTED`):
 | dark mode, text, motion, contrast               | yes                                                     | yes                                                                                                  | `devicectl`                                  | `devicectl`                                     |
 | reduce transparency                             | no: its blurs are a developer option                    | yes                                                                                                  | `devicectl`                                  | `devicectl`                                     |
 | animations                                      | yes                                                     | no: use `reduce_motion`                                                                              | no                                           | no                                              |
-| locale                                          | per app, API 33+; whole device below                    | per app; `app ""`: the whole simulator                                                               | per app, the tool's launches                 | per app, the tool's launches                    |
+| locale                                          | per app, API 33+; `app ""` or below: the whole device   | per app; `app ""`: the whole simulator                                                               | per app, the tool's launches                 | per app, the tool's launches                    |
 | slow network, thermal state                     | emulator; a phone's downloads, 13+                      | no                                                                                                   | Xcode's conditions                           | Xcode's conditions                              |
 | biometrics                                      | an emulator's fingerprint                               | yes                                                                                                  | no: `devicectl` simulates none               | no                                              |
 | airplane, Wi-Fi, mobile data                    | yes, read back                                          | no: it has the Mac's network                                                                         | no                                           | no                                              |
@@ -1089,7 +1089,7 @@ While it is open, reads, touches, `take_screenshot` and `record_session` are of 
 
 ### A language on Android
 
-`locale` on Android is an app's own from API 33, given the app or with one selected, by `cmd locale`. Below API 33, where apps have none, it is the whole device's, set by the agent as Settings sets it: Android keeps it in `persist.sys.locale`, so the old value is written down first and put back. A device that had never chosen one keeps the old language as chosen after.
+`locale` on Android is an app's own from API 33, given the app or with one selected, by `cmd locale`. With `app ""` on every API, and below API 33 where apps have none, it is the whole device's, set by the agent as Settings sets it: Android keeps it in `persist.sys.locale`, so the old value is written down first and put back. A device that had never chosen one keeps the old language as chosen after. On API 33 and later an app given a language of its own keeps it over the whole device's.
 
 ### A language on a simulator
 
