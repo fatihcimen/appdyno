@@ -137,12 +137,12 @@ Nothing the agent sends counts as a yes, and no tool erases or resets a device. 
   <img src="docs/images/devices.svg" alt="What works on each device: an iOS simulator, an iPhone, an Android emulator and an Android phone, row by row, from reading the screen to biometrics and the network">
 </picture>
 
-| device           | what it needs                                                                   |
-| ---------------- | ------------------------------------------------------------------------------- |
-| iOS simulator    | Xcode. No account and no signing                                                |
-| iPhone           | Xcode, Developer Mode, and a development signing identity with a profile for it |
-| Android emulator | adb, from Android Studio or Google's platform tools                             |
-| Android phone    | adb, and USB debugging. Wi-Fi once paired                                       |
+| device           | what it needs                                                                                                                                                                         |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| iOS simulator    | Xcode. No account and no signing                                                                                                                                                      |
+| iPhone           | Xcode and Developer Mode. On iOS 27 and later that is all, driven with nothing installed; to measure, and on iOS 26 and earlier, a development signing identity with a profile for it |
+| Android emulator | adb, from Android Studio or Google's platform tools                                                                                                                                   |
+| Android phone    | adb, and USB debugging. Wi-Fi once paired                                                                                                                                             |
 
 [What works where](docs/reference/perf.md#what-works-where) has every measure on every device, and how each was proved. An iPhone's live picture is experimental, and rests on undocumented Apple services that may change.
 
@@ -208,7 +208,7 @@ Claude Desktop installs appdyno from one file, with no terminal: download `appdy
 - **iOS simulator**: nothing more. Start one in Xcode's Simulator, or ask your agent to. The first action that needs appdyno's helper fetches the one its release built, under 1 MB, from the release's page on GitHub, and uses it only if its sha256 is the one the package carries; where it cannot, it builds one, which takes a few minutes. `--no-fetch` or `APPDYNO_NO_FETCH=1` turns the fetch off. `appdyno ios build` does this ahead of time for a simulator and an iPhone, whose helper is always built. It also deletes builds of older versions, except one that a running process still uses.
 - **Android emulator**: create one in Android Studio's Device Manager and start it. On a Mac with Apple silicon and no Android SDK, ask your agent to create one, or press Create an Android Emulator in the hub: appdyno asks you first, then downloads Google's emulator and an Android 16 image, 2.3 GB, checked by their sha256, with no Java and no Android Studio. See [Starting a simulator or emulator](docs/reference/tools.md#starting-a-simulator-or-emulator).
 - **Android phone**: turn on Developer options (Settings, About phone, tap Build number seven times), then USB debugging in them. Connect the cable and answer Allow on the phone. For Wi-Fi, pair once under Wireless debugging, Pair device with pairing code: `appdyno pair <address> <code>`.
-- **iPhone**: connect the cable and answer Trust, turn on Developer Mode, and give it a development signing identity with a profile: [An iPhone or a simulator](docs/guides/clients.md#an-iphone-or-a-simulator) takes you through it. Paired once on the cable (`appdyno pair --device <udid>`), it shows in the live window over Wi-Fi; driving it takes the cable.
+- **iPhone**: connect the cable and answer Trust, and turn on Developer Mode. On iOS 27 and later that is all: with no runner signed for it, it is driven with nothing installed on it, a read taking about 1.5 s where the runner's takes 0.1 s, and a measure is refused. For the runner, and on iOS 26 and earlier, give it a development signing identity with a profile: [An iPhone or a simulator](docs/guides/clients.md#an-iphone-or-a-simulator) takes you through it. Paired once on the cable (`appdyno pair --device <udid>`), it shows in the live window over Wi-Fi; driving it takes the cable.
 
 ### 5. Check
 

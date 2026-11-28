@@ -17,6 +17,7 @@ appdyno 1.4.1 bir adım dizisinde zamanın geçmesine izin verir ve iOS'ta geri 
 
 ### Düzeltilenler
 
+- README bir iPhone'un bir geliştirme imzası ve bir profil istediğini söylüyordu. Kılavuzların dediği gibi iOS 27 ve sonrasında hiçbir şey kurulmadan sürülür: imza, ölçümün ve iOS 26 ile öncesinin istediği runner içindir.
 - `appdyno measure --help` ve kullanım satırı `-- command [args]`'ı seçeneklerden sonraya koyar, çünkü `--`'den sonrası hep komuttur: başta duruyordu, ardından yazılan bir seçenek komuta giderdi.
 - Daha önce birleştirilmiş bir kaydın `appdyno test merge`'ü çalışmayan bir shard'ı korur; PASS okunuyordu: birleştirilmiş bir kaydın kendi shard'ı yoktur ve birinin hiç gelmediğini söyleyen satırı kaybediyordu. Bir birleştirme hiçbir cihaz açmayan bir lane'i de korur, JUnit de çalışmayan her shard'ı `shards` adlı bir suite'in başarısız bir case'i olarak sayar; hiçbir başarısızlık saymıyordu.
 - Bir `capture_network` kuralının tuttuğu ve yakalama durduğu için olduğu gibi bırakılan bir istek sunucusuna gider ve yanıtı uygulamaya ulaşır; appdyno'nun proxy'si önce kapanıp onu `socket hang up` ile kesebiliyordu. Kapanan bir proxy yeni bağlantı almaz, yoldakinin bitmesini 2 saniyeye kadar bekler, sonra kalanı keser.
