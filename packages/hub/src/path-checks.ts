@@ -144,6 +144,7 @@ const CHECKS: ReadonlySet<FlowStep['action']> = new Set(['assert', 'visual']);
 const NOT_ACTIONS: ReadonlySet<FlowStep['action']> = new Set([
   ...CHECKS,
   'wait_for',
+  'wait',
   'screenshot',
   'audit',
 ]);

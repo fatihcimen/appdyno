@@ -78,6 +78,8 @@ export type AppManager = {
   /** Its files, preferences and copies of them one at a time, where the device opens an app's data. */
   readonly data?: AppData;
   listApps(all: boolean): Promise<AppEntry[]>;
+  /** What `listApps(false)` leaves out, said beside it, where that is more than a person would look for. */
+  readonly notListed?: string;
   /** The installed app's version and build, where one read tells them: else `listApps` has the version. */
   appInfo?(app: string): Promise<{ version?: string; build?: string }>;
   /** Installed and running; `foreground` is told by the caller, which has the screen. */

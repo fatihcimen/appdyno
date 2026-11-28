@@ -4,9 +4,24 @@
 
 ## Unreleased
 
+appdyno 1.4.1 lets time pass in a run of steps and goes back on iOS, and on iOS it no longer reads what a panel kept over a list covers.
+
+### Added
+
+- **A plain wait.** `run_steps` takes `{ tool: wait, ms }` and a flow takes `wait 5000`: 1 to 15000 ms with no condition, as a video plays before the next step reads it. Nothing is sent to the device, and a last wait is followed by the read of the screen the steps before it touched. A recording keeps it as a flow's `wait` line; the export to Maestro YAML refuses it, as Maestro has no wait without a condition.
+- **`press_key` `back` on iOS.** iOS has no back key, and `back` was refused on every screen. On a simulator and an iPhone it now taps the back button of the navigation bar in front, found by the name UIKit gives it and not by its words or its place, and the answer names it by the bar, as `back: the back button "General" of the navigation bar "About"`. Where the bar in front has none, as on an app's first screen or a sheet, it is refused as before.
+
 ### Changed
 
 - **The Mac app's icon is Dyno**, the site's dragon, rendered from its model; at 64 px and below it shows the head alone. The live window's icon in the Dock, the runner's on an iPhone and the desktop extension's follow. The menu bar, the favicon and the MCP server's icon keep the mark, where a picture this detailed would not read.
+
+### Fixed
+
+- On iOS, a row under a panel kept over a list, SwiftUI's or UIKit's, is no longer read where the picture shows nothing of it, and a selector, a ref or a swipe's `until` that names it is refused saying what covers it, as on Android: `"Result 9" is covered by "Now playing", drawn over it`. A row under the panel's own words is still read. Such a read asks for the picture: on an iOS 27.2 simulator, by the runner's read, the first read of such a screen took 378 to 470 ms where it took 130. A flow that tapped such a row: [Upgrading from 1.3 to 1.4](docs/guides/upgrade-1.4.md#flows-that-find-otherwise).
+- `open_link` with an `http` or `https` link and no app selected opens it in Safari on an iPhone or iPad, as on a simulator, where it was refused; the answer says it opened there. Under `--allow-apps` it goes there only where the list names `com.apple.mobilesafari`.
+- `manage_app` `list` on an iPhone or iPad says in a line after the list that it shows the apps a developer built and installed, and that `all: true` lists the system's and the App Store's too. Before, an App Store app was missing with nothing to say why, and an empty list read as no apps at all.
+- A SwiftUI button holding a label read as two buttons at one box, as `"Repost"` and `"Arrow Loop 12"`. The inner one is now left out, and a count at the end of its words is the outer one's value: `button "Repost" ="12"`. A button with an id of its own stays.
+- A device that gives no live picture at all, which says "Remote control is not supported on this device", is `Not supported on this device` in `take_screenshot` `watchMs`, `show_mirror` and the Mac app, where it was told to update an OS said to be too old. The runner still drives it, by screenshots and its own input.
 
 ## 1.4.0 - 2026-11-28
 

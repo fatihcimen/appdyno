@@ -48,6 +48,8 @@ export const SPECS = {
   },
   scroll_to: { target: 'needed', text: ['direction'], number: ['maxSwipes'] },
   wait_for: { target: 'needed', bool: ['gone'], number: ['timeoutMs'] },
+  /** Time let pass with no condition, `wait 5000`, as a video plays before the next step reads it. */
+  wait: { words: ['ms'] },
   /** `check=count`: how many elements the selector names, `equals=` a number or within `min=` and `max=`. */
   assert: {
     target: 'needed',

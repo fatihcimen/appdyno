@@ -23,7 +23,9 @@ const WORDS: [RegExp, Need][] = [
   [/microphone or camera/i, 'camera-or-mic'],
   [/phone or voip call/i, 'call'],
   [/personal assistant/i, 'siri'],
-  [/requires iOS|not supported on this device/i, 'os-too-old'],
+  [/requires iOS/i, 'os-too-old'],
+  // a device with no stream at all, whatever its OS: no update brings one
+  [/not supported on this device/i, 'not-supported'],
 ];
 
 export const needOf = (words: string): Need | undefined => WORDS.find(([w]) => w.test(words))?.[1];

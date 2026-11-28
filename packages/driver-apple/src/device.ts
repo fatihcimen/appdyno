@@ -44,6 +44,7 @@ import {
   HOME_SCREEN_APP,
   SPOTLIGHT_APP,
   keyboardCloser,
+  tappedBack,
   iosScreen,
   staticTexts,
 } from './platform-screen.js';
@@ -165,6 +166,8 @@ export abstract class IosDevice extends RpcDevice implements Device {
   }
 
   override async key(key: string, opts?: ActOptions, modifiers?: Modifier[]) {
+    const back = key === 'back' && !modifiers?.length ? await tappedBack(this, opts) : undefined;
+    if (back) return back;
     if (key === 'home' && this.underView) {
       const { app } = this.underView;
       this.underView = undefined;
@@ -331,10 +334,7 @@ export abstract class IosDevice extends RpcDevice implements Device {
     return super.typeText(text, { focusTimeoutMs: KEYS_AFTER_MS, ...opts });
   }
 
-  /**
-   * The platform accessibility audit of the app in front (the runner's `audit`, Xcode's audit types);
-   * UNSUPPORTED where the platform cannot run it.
-   */
+  /** The platform's accessibility audit of the app in front (the runner's `audit`), UNSUPPORTED where it cannot run. */
   async audit(opts: { types?: AuditType[]; maxIssues?: number } = {}): Promise<AuditResult> {
     const { result } = await this.call('audit', opts, TIMEOUTS.audit);
     return { engine: 'platform', ...result };

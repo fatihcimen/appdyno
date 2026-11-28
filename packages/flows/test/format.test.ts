@@ -30,6 +30,7 @@ tap id=add_button index=2 !ambiguous
 tap x=540 y=1200 screen=1080x2400 !coordinates
 open_link "appdyno-fixture://open/form?a=1&b=2"
 set_location 41.0082 28.9784
+wait 5000
 alert allow
 hide_keyboard
 launch language=pt-BR
@@ -54,6 +55,7 @@ describe('the flow format', () => {
       lat: 41.0082,
       lon: 28.9784,
     });
+    expect(f.steps.find((s) => s.action === 'wait')?.args).toEqual({ ms: 5000 });
     expect(f.steps.find((s) => s.flags.includes('ambiguous'))?.selector?.index).toBe(2);
     expect(f.steps.filter((s) => s.action === 'launch').map((s) => s.args)).toEqual([
       {},
@@ -158,6 +160,11 @@ describe('the flow format', () => {
     bad('launch env=API_URL', /env is NAME=value/, 1);
     bad('type', /type needs text/, 1);
     bad('set_location 41 east', /lon needs a number/, 1);
+    bad('wait', /wait needs ms/, 1);
+    bad('wait soon', /ms needs a number/, 1);
+    bad('wait 0', /wait: ms is 1 to 15000/, 1);
+    bad('wait 20000', /wait: ms is 1 to 15000/, 1);
+    bad('wait 2.5', /wait: ms is 1 to 15000/, 1);
     bad('tap text="open', /not closed/, 1);
     bad('launch\napp x', /comes before the steps/, 2);
     bad('secret lower\nlaunch', /names are like/, 1);

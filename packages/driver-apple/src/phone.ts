@@ -1,6 +1,6 @@
 import { phoneCrashes } from './crashes.js';
 import { loadPhoneStream, PhoneMirror } from './mirror-phone.js';
-import { PhoneApps, PhoneEvents, PhoneSettings } from './phone-manage.js';
+import { PhoneApps, PhoneEvents, PhoneSettings, SAFARI, webLink } from './phone-manage.js';
 import { PhoneLogs } from './phone-logs.js';
 import type { PhoneBuild } from './phone-apns.js';
 import { existsSync, statSync } from 'node:fs';
@@ -145,6 +145,12 @@ function phoneOps(
     launch: (b) => logs.launch(b),
     terminate: (b) => ctl.terminate(b),
     openUrl: async (url, b) => {
+      // a web link with no app named goes to Safari, as a simulator's does
+      if (!b && webLink(url)) {
+        await ctl.launch(SAFARI, url);
+        noteInAnswer('opened in Safari: no app was named for the link');
+        return;
+      }
       if (!b)
         throw new DeviceError(
           'UNSUPPORTED',

@@ -67,6 +67,26 @@ describe('app management', () => {
     ]);
   });
 
+  it('says what a list leaves out where the device says it leaves out more than a person looks for, as an iPhone', async () => {
+    const said = async (apps: object, all?: boolean) => {
+      const d = Object.assign(new FakeDevice(), { apps: { ...manager(), ...apps } });
+      const { call } = await connect(d, allowed);
+      return (await call('manage_app', { action: 'list', ...(all && { all }) })).text;
+    };
+    const phone = { notListed: 'these are the builds: all: true lists the rest' };
+    expect(await said(phone)).toMatch(
+      /^dev\.app.*\nthese are the builds: all: true lists the rest$/s,
+    );
+    expect(await said({ ...phone, listApps: () => Promise.resolve([]) })).toBe(
+      'no apps\nthese are the builds: all: true lists the rest',
+    );
+    for (const [apps, all] of [
+      [phone, true],
+      [{}, false],
+    ] as const)
+      expect(await said(apps, all)).not.toContain('builds');
+  });
+
   it('does each action, with the selected app by default', async () => {
     const apps = manager();
     const d = Object.assign(new FakeDevice(), { apps });

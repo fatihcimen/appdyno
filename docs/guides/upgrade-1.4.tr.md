@@ -12,7 +12,7 @@
 | CI'da `appdyno test --measure`                              | [kapının çıkış kodunu bekleyin](#kapı-3-ile-çıkar)                        |
 | bir web sayfasının başlığını `role=text` ile bulan bir flow | [onu metniyle ya da `role=heading` ile bulun](#başka-türlü-bulan-flowlar) |
 | bir alanı içine yazılanla bulan bir flow                    | [içinde ne olduğunu denetleyin](#başka-türlü-bulan-flowlar)               |
-| Android'de bir panelin örttüğüne dokunan bir flow           | [paneli kapatın ya da içinde işlem yapın](#başka-türlü-bulan-flowlar)     |
+| Android'de ya da iOS'ta bir panelin örttüğüne dokunan flow  | [paneli kapatın ya da içinde işlem yapın](#başka-türlü-bulan-flowlar)     |
 | 4'ten çok cihaz açan bir oturum                             | [en çok 4 tanesini tutun](#artık-reddedilenler)                           |
 | birden çok ekibin iPhone profilleri                         | [ekibi adlandırın](#artık-reddedilenler)                                  |
 | projesinin kökünün altında başlatılan bir sunucu            | [onu kökte başlatın](#artık-reddedilenler)                                |
@@ -37,6 +37,7 @@ Performans kapısının üçüncü bir sonucu var. Karar veremediği bir değiş
 - Safari'de ya da Chrome'da bir web sayfasının başlığı artık `heading`'dir, önceden `text`'ti: birini `role=text` ile bulan bir flow onu artık bulamaz. Onu yalnızca metniyle ya da `role=heading` ile bulun.
 - Yalnızca yer tutucusuyla adlanan bir alan dolunca da o adı korur; bu yüzden bir seçicinin `text`'i onu o adla bulur, içine yazılanla artık bulmaz: içinde ne olduğunu `check_element` `check: text`, `equals` ile okur.
 - Android'de, uygulamanın üstüne çizilmiş bir view'inin altında tamamen kalan bir öğe, arama sonuçlarının üstünde açık tutulan bir player gibi, artık okunmaz ve bulunmaz: bir flow'un ona dokunuşu o view'e gidiyordu, artık neyin örttüğü söylenerek reddedilir. View'i kapatın ya da içinde işlem yapın. Cihazdaki ajan, daha eski bir protokolünki gibi ilk çağrıda değiştirilir.
+- 1.4.1'den beri iOS'ta da, uygulamanın üstünde tutulan bir panelin altında kalan ve resimde hiçbir şeyi görünmeyen bir satır artık okunmaz ve bulunmaz; bir flow'un ona dokunuşu da aynı biçimde reddedilir. Panelin kendi sözcüklerinin altındaki bir satır yine okunur.
 
 ## Artık reddedilenler
 

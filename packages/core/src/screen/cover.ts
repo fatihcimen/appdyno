@@ -1,6 +1,6 @@
 import { must } from '../must.js';
 import type { Image } from '../png.js';
-import type { Rect, UiElement } from './elements.js';
+import { familyOf, type Rect, type UiElement } from './elements.js';
 import { shownLabel, type ScreenElement } from './model.js';
 import { refName } from './touch.js';
 
@@ -36,7 +36,7 @@ const shown = (e: UiElement): e is UiElement & { rect: Rect } =>
  * screen kept over a drawer, or a host as large as the screen that draws a snackbar at its foot and nothing else, or a
  * list whose rows begin below its top: whether it hides what is under it, only the picture tells. Each by the tree's
  * drawing order, with the element's part on the screen (`win`) inside the view's box. Nothing is covered where the tree
- * gives no order, as iOS and a web view do not, nor by siblings of the same order, nor by a smaller view that
+ * gives no order, as iOS's (`laterOver` reads it) and a web view's do not, nor by siblings of the same order, nor by a smaller view that
  * draws nothing there, as one that takes a touch outside a popup or holds a hint in a corner: what is under it is seen
  * through it.
  */
@@ -151,8 +151,96 @@ function byPlace<V extends { rect: Rect }>(views: V[], win: Rect | undefined): (
   };
 }
 
-/** Whether `p` is drawn after `i`: where their paths from the window's root part, `p`'s side has the higher order. */
+/**
+ * Where the tree tells no drawing order, as iOS's does not, what a panel drawn over the rest may cover, each by its index
+ * with the panel's words over it, of `listed`, the elements a read lists with words, by index, those `inOrder` allows.
+ * The topmost words over one given before them stand on a panel: words given after a part of the tree they lie inside,
+ * as a player's title after the list it is kept over, that meet words that part holds, and are no copy of them. Every one
+ * given before them that reaches below their top may lie under that panel. Unsure all: whether the panel hides them, or
+ * draws nothing there and is seen through, only the picture tells; under the panel's own words it shows something, and
+ * they stay. A link in a paragraph that wraps meets the words before it, which hold nothing: it stands on nothing.
+ */
+export function laterOver(
+  elements: UiElement[],
+  listed: number[],
+  win: Rect | undefined,
+  inOrder: (i: number) => boolean,
+): Map<number, number> {
+  const part = parting(elements);
+  const words = (i: number) => elements[i]?.label || elements[i]?.text;
+  const boxes = listed.flatMap((i) => {
+    const e = must(elements[i], 'a listed element');
+    const r = shown(e) && inOrder(i) ? clipped(e.rect, win) : undefined;
+    return r && r.width > SLACK && r.height > SLACK ? [{ i, r }] : [];
+  });
+  const meet = (a: Rect, b: Rect) => {
+    const c = clipped(a, b);
+    return c.width > SLACK && c.height > SLACK;
+  };
+  // siblings in the order the tree gives them, as the list's own order is
+  const after = (p: number, i: number) => {
+    const [a, b] = part(p, i) ?? [];
+    return a !== undefined && b !== undefined && a > b ? b : undefined;
+  };
+  const stands = (o: (typeof boxes)[number]) =>
+    boxes.some((e) => {
+      const under = meet(e.r, o.r) ? after(o.i, e.i) : undefined;
+      const box = under === undefined ? undefined : elements[under]?.rect;
+      return !!box && under !== e.i && within(o.r, box) && words(e.i) !== words(o.i);
+    });
+  let top: (typeof boxes)[number] | undefined;
+  for (const o of boxes) if ((!top || o.r.y < top.r.y) && stands(o)) top = o;
+  if (!top) return new Map();
+  const panel = top;
+  return new Map(
+    boxes.flatMap(({ i, r }) =>
+      after(panel.i, i) !== undefined && r.y + r.height > panel.r.y + SLACK
+        ? [[i, panel.i] as const]
+        : [],
+    ),
+  );
+}
+
+/**
+ * Into `covers`, what of `maybe` a picture showed nothing of (`blank`), with all it holds, as a row's words the list folds
+ * into the row; and a holder of `maybe` named by no words of its own, all of whose words that covers: none is seen.
+ */
+export function coverBlank(
+  elements: UiElement[],
+  covers: Map<number, number>,
+  maybe: ReadonlyMap<number, number>,
+  blank: (i: number, by: number) => boolean,
+) {
+  const shut = [...maybe].filter(([i, by]) => blank(i, by));
+  if (!shut.length) return;
+  const { descendants } = familyOf(elements);
+  const cover = (i: number, by: number) => {
+    for (const d of [i, ...descendants(i)]) if (!covers.has(d)) covers.set(d, by);
+  };
+  for (const [i, by] of shut) cover(i, by);
+  const worded = (i: number) => !!(elements[i]?.label || elements[i]?.text);
+  for (const [i, by] of maybe) {
+    const words = worded(i) || covers.has(i) ? [] : descendants(i).filter(worded);
+    if (words.length && words.every((d) => covers.has(d))) cover(i, by);
+  }
+}
+
+/** Whether `p` is drawn after `i`: where their paths from the window's root part, `p`'s side has the higher `z`. */
 function drawnAfter(elements: UiElement[]) {
+  const part = parting(elements);
+  return (p: number, i: number) => {
+    const [a, b] = part(p, i) ?? [];
+    const za = a === undefined ? undefined : elements[a]?.z;
+    const zb = b === undefined ? undefined : elements[b]?.z;
+    return za !== undefined && zb !== undefined && za > zb;
+  };
+}
+
+/**
+ * Where the paths of `p` and `i` from the window's root part: the two siblings, `p`'s side first; none in another window,
+ * or where one holds the other.
+ */
+function parting(elements: UiElement[]) {
   const paths = new Map<number, number[]>();
   const path = (i: number): number[] => {
     const known = paths.get(i);
@@ -162,16 +250,13 @@ function drawnAfter(elements: UiElement[]) {
     paths.set(i, p);
     return p;
   };
-  return (p: number, i: number) => {
+  return (p: number, i: number): [number, number] | undefined => {
     const a = path(p);
     const b = path(i);
     let k = 0;
     while (k < a.length && k < b.length && a[k] === b[k]) k++;
-    // another window, or one holds the other
-    if (k === 0 || k >= a.length || k >= b.length) return false;
-    const za = elements[must(a[k], 'a step')]?.z;
-    const zb = elements[must(b[k], 'a step')]?.z;
-    return za !== undefined && zb !== undefined && za > zb;
+    if (k === 0 || k >= a.length || k >= b.length) return undefined;
+    return [must(a[k], 'a step'), must(b[k], 'a step')];
   };
 }
 

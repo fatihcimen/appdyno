@@ -26,7 +26,7 @@ static const double kBetween = 10;
     _field = MVSendField(@"linkField", @"https://… or yourapp://…", @"Link to open", self, @selector(open:));
     _field.usesSingleLineMode = YES;
     _field.lineBreakMode = NSLineBreakByTruncatingMiddle;
-    // an iPhone opens a link only in a named app; elsewhere none lets the system choose
+    // an iPhone opens a web link in Safari when no app is named, any other only in a named app; elsewhere none lets the system choose
     _app = MVSendField(@"linkApp", @"Any app, or one app's id", @"App to open it in", self, @selector(open:));
     _app.delegate = self;
     // a cold start: the app ends first, so that the link starts it

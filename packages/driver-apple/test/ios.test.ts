@@ -2,7 +2,7 @@ import { appendFileSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } f
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { must, RpcDevice } from '@appdyno/core';
+import { inCall, must, RpcDevice } from '@appdyno/core';
 import { DeviceError } from '@appdyno/protocol';
 import { IosSimulatorDevice } from '../src/simulator.js';
 import { IosPhoneDevice } from '../src/phone.js';
@@ -92,6 +92,48 @@ describe('iPhone inputs', () => {
       '00001234-0123456789ABCDEF; ls',
     ])
       expect(() => assertPhoneUdid(bad), bad).toThrow(/not an iPhone UDID/);
+  });
+});
+
+describe('a link on an iPhone with no app named', () => {
+  afterEach(() => void vi.restoreAllMocks());
+  const phone = () => {
+    const d = new IosPhoneDevice('00001234-0123456789ABCDEF', { profile: '/p' });
+    const launched = vi.spyOn(d.ctl, 'launch').mockResolvedValue({});
+    return { d, launched };
+  };
+
+  it('opens a web link in Safari, as a simulator does, and says so', async () => {
+    const { d, launched } = phone();
+    const notes: string[] = [];
+    await inCall({ notes }, () => d.openUrl('https://example.com/a'));
+    expect(launched.mock.calls).toEqual([['com.apple.mobilesafari', 'https://example.com/a']]);
+    expect(notes).toEqual(['opened in Safari: no app was named for the link']);
+  });
+
+  it('refuses any other link as before: only a named app takes it', async () => {
+    const { d, launched } = phone();
+    await expect(d.openUrl('demo://x')).rejects.toMatchObject({
+      code: 'UNSUPPORTED',
+      hint: 'select the app first',
+    });
+    expect(launched).not.toHaveBeenCalled();
+  });
+
+  it('is told before it is sent: an allowlist sees Safari as the app it opens in', async () => {
+    const { d } = phone();
+    expect(await d.apps.opener('https://example.com/a')).toBe('com.apple.mobilesafari');
+    expect(await d.apps.opener('demo://x')).toBeUndefined();
+    expect(await d.apps.opener('https://example.com/a', 'dev.app')).toBe('dev.app');
+  });
+});
+
+describe("an iPhone's list of apps", () => {
+  it("says, beside the apps it lists, that they are a developer's builds and that all lists the rest", () => {
+    const d = new IosPhoneDevice('00001234-0123456789ABCDEF', { profile: '/p' });
+    expect(d.apps.notListed).toBe(
+      'these are the apps a developer built and installed: all: true lists the rest too, the system apps and those from the App Store',
+    );
   });
 });
 
@@ -415,6 +457,84 @@ describe('Spotlight on a simulator', () => {
         'Spotlight did not open: neither Command-Space nor a drag down on the home screen brought it',
     });
     expect(seen).toEqual(BY_DRAG);
+  });
+});
+
+describe('back on iOS', () => {
+  afterEach(() => void vi.restoreAllMocks());
+  /** Settings' About, a page pushed on General, as an iOS 27.2 simulator read it. */
+  const about = () =>
+    JSON.parse(
+      readFileSync(join(import.meta.dirname, 'fixtures/ios-screens/settings-about.json'), 'utf8'),
+    ) as Tree;
+  const pressed = async (read: Tree, opts?: { settle: false }) => {
+    const device = new IosSimulatorDevice('7994F239-7CD7-4247-9FC0-4F92C7CFC951');
+    const sent: unknown[] = [];
+    vi.spyOn(device, 'act').mockImplementation((a, o) => {
+      sent.push([a, o]);
+      return Promise.resolve({});
+    });
+    vi.spyOn(device, 'tree').mockResolvedValue(read);
+    const notes: string[] = [];
+    await inCall({ notes }, () => device.key('back', opts));
+    return { sent, notes };
+  };
+
+  it("taps the navigation bar's own back button, named by the bar, where the screen has one", async () => {
+    const { sent, notes } = await pressed(about());
+    expect(sent).toEqual([[{ kind: 'tap', x: 38, y: 84 }, undefined]]);
+    expect(notes).toEqual(['back: the back button "General" of the navigation bar "About"']);
+  });
+
+  it("names no bar by its host's class, as a SwiftUI stack's bar with no title is named", async () => {
+    // as the fixture's NavigationStack read on an iOS 27.2 simulator, a screen pushed with no title
+    const t = about();
+    const read = {
+      ...t,
+      // the bar's title gone, its place in the read kept
+      nodes: t.nodes.map((n) =>
+        n.c === 'NavigationBar'
+          ? { ...n, id: '_TtGC7SwiftUI32NavigationStackHosting' }
+          : n.c === 'StaticText' && n.d === 'About'
+            ? { ...n, c: 'Other' }
+            : n,
+      ),
+    };
+    expect((await pressed(read)).notes).toEqual([
+      'back: the back button "General" of the navigation bar',
+    ]);
+  });
+
+  it('goes as the key it was where the bar is that of a screen gone back, hidden past the right edge', async () => {
+    // as the fixture's stack read just after a pop on an iOS 27.2 simulator: the bar at x 402 to 804, not visible
+    const t = about();
+    const gone = {
+      ...t,
+      nodes: t.nodes.map((n) =>
+        n.c === 'NavigationBar' || n.id === 'BackButton'
+          ? { ...n, b: [n.b[0] + 402, n.b[1], n.b[2] + 402, n.b[3]] as typeof n.b, f: n.f & ~1 }
+          : n,
+      ),
+    };
+    expect((await pressed(gone)).sent).toEqual([[{ kind: 'key', key: 'back' }, undefined]]);
+  });
+
+  it('settles its touch where the press would not, as the presses of a count before the last', async () => {
+    const { sent } = await pressed(about(), { settle: false });
+    expect(sent).toEqual([[{ kind: 'tap', x: 38, y: 84 }, { settle: {} }]]);
+  });
+
+  it('goes as the key it was, refused by the runner, where the bar in front has none: a sheet over the page', async () => {
+    const t = about();
+    // a sheet's bar, after the page's in the read, with only a Cancel
+    const sheet = t.nodes.length;
+    t.nodes.push(
+      { p: 0, w: 0, c: 'NavigationBar', b: [0, 400, 402, 454], f: 17, id: 'Edit' },
+      { p: sheet, w: 0, c: 'Button', b: [16, 400, 80, 444], f: 19, d: 'Cancel' },
+    );
+    const { sent, notes } = await pressed(t);
+    expect(sent).toEqual([[{ kind: 'key', key: 'back' }, undefined]]);
+    expect(notes).toEqual([]);
   });
 });
 
