@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { Traversal } from './a11y.js';
+import { ElementKey, IssueElement, Observed, Traversal } from './a11y.js';
 import { Tree, WireNode } from './tree.js';
 
 /**
@@ -26,15 +26,15 @@ export const AuditIssue = z.object({
   message: z.string(),
   /** The element's [left, top, right, bottom] in tap units; absent when the element is gone. */
   b: WireNode.shape.b.optional(),
-  /** The element as a tree node names it: class or type, id, description (label), text. */
-  element: z
-    .object({
-      c: z.string(),
-      id: z.string().optional(),
-      d: z.string().optional(),
-      t: z.string().optional(),
-    })
-    .optional(),
+  element: IssueElement.optional(),
+  /** What the check measured, never rounded: with it an issue is an observation, which the host's rules judge. */
+  measured: Observed.optional(),
+  /** What to search the source for, where the driver knows it. */
+  key: ElementKey.optional(),
+  /** Whose check it was; absent from an agent or a runner of before 1.5. */
+  source: z.enum(['appdyno', 'apple-audit']).optional(),
+  /** The platform audit's detailed words, whole. */
+  detail: z.string().optional(),
 });
 export type AuditIssue = z.infer<typeof AuditIssue>;
 
