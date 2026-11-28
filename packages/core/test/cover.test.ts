@@ -298,6 +298,21 @@ describe('a picture of what may be covered', () => {
     expect(taken).toHaveLength(2);
   });
 
+  it('asks again where the view over it moved, as a drawer pictured while it slid in', async () => {
+    const looks = new CoverLooks();
+    // the drawer 40 points lower than where it comes to stand, its rows' words still to be seen under it
+    const sliding: typeof drawerBehind = {
+      ...drawerBehind,
+      nodes: drawerBehind.nodes.map((n, i) => (i === 5 ? { ...n, b: [0, 40, 1080, 2440] } : n)),
+    };
+    const { taken, shoot } = shooting(DRAWER, NOTES);
+    const slid = () => buildScreen(sliding, ANDROID, undefined, looks.blank);
+    expect(labels(await looks.look(slid(), shoot, slid))).toContain('Inbox');
+    const build = reading(looks);
+    expect(labels(await looks.look(build(), shoot, build))).not.toContain('Inbox');
+    expect(taken).toHaveLength(3);
+  });
+
   it('keeps all where no picture comes, as of a window marked secure, and asks no more', async () => {
     const looks = new CoverLooks();
     const build = reading(looks);

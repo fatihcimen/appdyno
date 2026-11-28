@@ -15,7 +15,7 @@ export const coverPicture = async (device: Pick<Device, 'screenshot'>) =>
 
 /**
  * What pictures showed of what screens were unsure of (`Screen.unsure`), by each one's key, its element, place and the
- * view over it: one is looked at once, and every read that has it after, a wait's and a scroll's too, leaves it out as
+ * view over it with that view's place: one is looked at once, and every read that has it after, a wait's and a scroll's too, leaves it out as
  * covered where it was blank. A screen that moves elsewhere, as a banner, asks for no new picture.
  */
 export class CoverLooks {

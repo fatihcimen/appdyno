@@ -85,10 +85,13 @@ export function buildScreen(
   const win = windowRect(elements, opts.port);
   const { sure: covers, unsure: drawn } = coversOf(elements, win);
   const at = (i: number) => must(elements[i], 'an element');
-  const keyOf = (i: number, by: number) => {
-    const { ref = '', rect } = at(i);
-    return `${ref}@${rect ? [rect.x, rect.y, rect.width, rect.height].join() : ''}<${at(by).ref ?? by}`;
+  const placeOf = (i: number) => {
+    const { rect } = at(i);
+    return rect ? [rect.x, rect.y, rect.width, rect.height].join() : '';
   };
+  // the view over it by its place too: a panel pictured as it slid in is looked at again once it stands
+  const keyOf = (i: number, by: number) =>
+    `${at(i).ref ?? ''}@${placeOf(i)}<${at(by).ref ?? String(by)}@${placeOf(by)}`;
   // where the tree tells no drawing order, a panel is known by its words given after what they meet in the list
   const { port } = opts;
   const first = port.inOrder && screenElements(elements, opts, false, covers);
