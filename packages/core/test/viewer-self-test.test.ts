@@ -1,11 +1,58 @@
+import { spawn } from 'node:child_process';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { hostCan } from '../src/host.js';
 import { VIEWER_TEST_FILES } from '../src/index.js';
-import { compiled, run, VIEWER } from './viewer-helpers.js';
+import { compiled, VIEWER } from './viewer-helpers.js';
 
 const built = compiled();
+
+/**
+ * A hang is a self test that says nothing: its longest silence is the sweep's, 42 s on a quiet Mac, before the lines of
+ * all its surfaces. Its whole time is no hang: it took 227 s on a quiet Mac and 279 s on a hosted one, and grows with
+ * its checks, so that a limit on it alone ended a run that was going on.
+ */
+const SILENT_MS = 120_000;
+const WHOLE_MS = 600_000;
+
+/** What the self test said, and how it ended where no verdict came: by its silence, its time, a signal or an exit. */
+function selfTest(binary: string, args: string[]): Promise<{ stdout: string; ended: string }> {
+  return new Promise((resolve) => {
+    const child = spawn(binary, args, { stdio: ['ignore', 'pipe', 'pipe'] });
+    let stdout = '';
+    let stderr = '';
+    let cut = '';
+    const end = (why: string) => {
+      cut = why;
+      child.kill('SIGTERM');
+    };
+    const silent = setTimeout(() => end(`no line for ${String(SILENT_MS / 1000)} s`), SILENT_MS);
+    const whole = setTimeout(() => end(`past ${String(WHOLE_MS / 1000)} s`), WHOLE_MS);
+    child.stdout.setEncoding('utf8').on('data', (d: string) => {
+      stdout += d;
+      silent.refresh();
+    });
+    child.stderr.setEncoding('utf8').on('data', (d: string) => {
+      stderr = (stderr + d).slice(-1_000);
+    });
+    child.on('close', (code, signal) => {
+      clearTimeout(silent);
+      clearTimeout(whole);
+      // past its verdict the lines say which check failed: what stderr held last was AppKit's, and read as the cause
+      const verdict = stdout.includes('"selftest":"done"');
+      // a line cut as it ended is no line
+      const lines = stdout.slice(0, stdout.lastIndexOf('\n') + 1);
+      resolve({
+        stdout: lines,
+        ended:
+          code === 0 || verdict
+            ? ''
+            : `it ended by ${cut || signal || `exit ${String(code)}`}: ${stderr}`,
+      });
+    });
+  });
+}
 
 // the viewer is compiled for the Mac, with its compilers and frameworks
 describe.runIf(hostCan('window'))('the viewer, compiled by its first-use path', () => {
@@ -23,27 +70,10 @@ describe.runIf(hostCan('window'))('the viewer, compiled by its first-use path', 
     annotate,
   }) => {
     // a failed check exits 1, and it is the lines that say which; one that ends them early is a crash, which says how
-    const { stdout, ended } = await run(
-      built.testBinary,
-      ['--selftest', join(VIEWER, 'fixtures')],
-      {
-        timeout: 300_000,
-      },
-    ).then(
-      ({ stdout }) => ({ stdout, ended: '' }),
-      (failed: unknown) => {
-        // what execFile rejects with: the error, with what the binary said
-        const e = failed as { stdout: string; stderr: string; code?: number; signal?: string };
-        // past its verdict the lines say which check failed: what stderr held last was AppKit's, and read as the cause
-        const verdict = e.stdout.includes('"selftest":"done"');
-        return {
-          stdout: e.stdout,
-          ended: verdict
-            ? ''
-            : `it ended by ${e.signal ?? `exit ${String(e.code)}`}: ${e.stderr.slice(-1_000)}`,
-        };
-      },
-    );
+    const { stdout, ended } = await selfTest(built.testBinary, [
+      '--selftest',
+      join(VIEWER, 'fixtures'),
+    ]);
     const lines = stdout
       .trim()
       .split('\n')
@@ -120,5 +150,5 @@ describe.runIf(hostCan('window'))('the viewer, compiled by its first-use path', 
     expect(named).toContain(
       'sheet: stop a capture: no word of its own cut, in English and Turkish, small and large',
     );
-  }, 320_000);
+  }, 620_000); // WHOLE_MS and 20 s for the test to say why
 });
