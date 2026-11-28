@@ -1015,7 +1015,7 @@ On an iPhone `devicectl device process sendMemoryWarning` sends it to the app's 
 
 ### Shakes
 
-`shake` posts the notification a simulator's UIKit takes for a shake, which the app in front gets, one a call. On an emulator the accelerometer is pulled from side to side across gravity's axis, four ways of 80 ms, and its reading put back: the fixture counted one shake a call. A phone and an iPhone are shaken only by hand, and refuse it.
+`shake` posts the notification a simulator's UIKit takes for a shake, which the app in front gets, one a call. On an emulator the accelerometer is pulled from side to side across gravity's axis, four ways of 80 ms, and its reading put back: the fixture counted one shake a call. A phone and an iPhone are shaken only by hand, and refuse it. For React Native's dev menu, `inspect_app` `rn_dev_menu` reaches both: an Android phone by the menu key, an iPhone through Metro.
 
 ### Photos and videos
 

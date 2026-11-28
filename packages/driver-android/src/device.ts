@@ -178,6 +178,8 @@ export class AndroidDevice extends RpcDevice implements Device {
   private readonly life: AndroidLifecycle;
   memoryWarning = (app: string, level?: string) => this.life.memoryWarning(app, level);
   shake = () => this.life.shake();
+  // React Native's own page gives the menu key; a debug build opens its menu on it, Metro or none
+  devMenu = () => this.sh('input keyevent 82').then(() => 'the menu key');
   endInBackground = (app: string) => this.life.endInBackground(app);
   addMedia = (files: string[]) => this.addedMedia.add(files);
   dismissKeyboard = async () => {

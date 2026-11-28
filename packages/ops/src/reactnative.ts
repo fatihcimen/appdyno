@@ -127,15 +127,17 @@ export function reactNativeOps(ctx: ServerContext) {
           });
         }
         if (action === 'dev_menu') {
-          await askMenu(metro).catch((e: unknown) => {
-            throw new ToolError(
-              `no Metro answers at ${base}: ${e instanceof Error ? e.message : String(e)}. Start it (npx react-native start), or give metro`,
-              'NOT_FOUND',
-            );
-          });
-          const asked = `the React Native dev menu was asked for through the Metro at ${base}, in every app connected to it`;
-          // a session's device is read for the menu: with none, what was asked is all there is to say
+          // the device in use is asked by its own way, which reaches it alone; else Metro, which reaches every app on it
           const s = await ctx.session().catch(() => undefined);
+          const by = s?.device.devMenu ? await s.device.devMenu() : undefined;
+          if (!by)
+            await askMenu(metro).catch((e: unknown) => {
+              throw new ToolError(
+                `no Metro answers at ${base}: ${e instanceof Error ? e.message : String(e)}. Start it (npx react-native start), or give metro`,
+                'NOT_FOUND',
+              );
+            });
+          const asked = `the React Native dev menu was asked for ${by ? `by ${by}` : `through the Metro at ${base}, in every app connected to it`}`;
           const end = Date.now() + MENU_MS;
           let shown = false;
           while (s && !shown && Date.now() < end) {
@@ -149,7 +151,7 @@ export function reactNativeOps(ctx: ServerContext) {
             ? asked
             : shown
               ? `${asked}, and it is on the screen`
-              : `${asked}, and it did not appear on the screen: the app in front may be no debug React Native build, or not connected to this Metro`;
+              : `${asked}, and it did not appear on the screen: the app in front may be no debug React Native build${by ? '' : ', or not connected to this Metro'}`;
           return reply(t, { done: t, ...(s && { shown }) });
         }
         if (action === 'reload') {

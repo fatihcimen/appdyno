@@ -2,6 +2,7 @@ import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node
 import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { DeviceError } from '@appdyno/protocol';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
 import type { Policy } from '../../src/index.js';
 import { connect } from './shared.js';
@@ -37,6 +38,16 @@ describe('the one-shot events of device_setting', () => {
     );
     expect((await call('transfer_files', { action: 'media', path: 'a.png' })).text).toBe(
       'UNSUPPORTED: this device takes no photos or videos into its library',
+    );
+  });
+
+  it("names React Native's dev menu where a phone is shaken only by hand", async () => {
+    const phone = Object.assign(new FakeDevice(), {
+      shake: () => Promise.reject(new DeviceError('UNSUPPORTED', 'a phone is shaken only by hand')),
+    });
+    const { call } = await connect(phone);
+    expect((await call('set_device', { name: 'shake' })).text).toBe(
+      "UNSUPPORTED: a phone is shaken only by hand\nhint: React Native's dev menu: inspect_app rn_dev_menu",
     );
   });
 

@@ -1,4 +1,5 @@
 import { must, type CallAct, type SettingName } from '@appdyno/core';
+import { DeviceError } from '@appdyno/protocol';
 import { approve } from './approval.js';
 import { mediaFiles } from './media.js';
 import { checkApp, noApp, type Policy } from './policy.js';
@@ -97,7 +98,16 @@ const EVENTS: Record<OneShot, (a: Asked) => Promise<string>> = {
   },
   shake: async ({ s }) => {
     if (!s.device.shake) throw lacks('shake');
-    const said = await s.device.shake();
+    const said = await s.device.shake().catch((e: unknown) => {
+      // a phone that is shaken only by hand opens React Native's dev menu another way
+      throw e instanceof DeviceError && e.code === 'UNSUPPORTED'
+        ? new ToolError(
+            e.message,
+            'UNSUPPORTED',
+            "React Native's dev menu: inspect_app rn_dev_menu",
+          )
+        : e;
+    });
     s.acted();
     return and('the device was shaken', said);
   },

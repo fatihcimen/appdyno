@@ -182,7 +182,7 @@ describe('react_native', () => {
     );
   });
 
-  it('says whether the dev menu came up on the screen of the device in use', async () => {
+  it('asks the device in use by its own way where it has one, else Metro, and says whether the menu came up', async () => {
     metro = await fakeMetro({ reloadRoute: true });
     const device = new FakeDevice();
     const provider: DeviceProvider = {
@@ -215,11 +215,24 @@ describe('react_native', () => {
       `the React Native dev menu was asked for through the Metro at http://${metro.metro}, in every app connected to it, and it is on the screen`,
       true,
     ]);
+    // an Android device's own way, the menu key, reaches it alone: Metro is not asked
+    let keys = 0;
+    Object.assign(device, {
+      devMenu: () => {
+        keys++;
+        return Promise.resolve('the menu key');
+      },
+    });
     device.fixture = undefined;
+    const before = metro.calls.length;
     const none = await call('inspect_app', { action: 'rn_dev_menu', metro: metro.metro });
-    expect(none.text).toMatch(
-      /, and it did not appear on the screen: the app in front may be no debug React Native build/,
+    expect(none.text).toBe(
+      'the React Native dev menu was asked for by the menu key, and it did not appear on the screen: the app in front may be no debug React Native build',
     );
+    expect([keys, metro.calls.slice(before).some((c) => c.startsWith('message'))]).toEqual([
+      1,
+      false,
+    ]);
   }, 20_000);
 
   describe('during a recording', () => {

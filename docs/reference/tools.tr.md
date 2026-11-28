@@ -1015,7 +1015,7 @@ Bir iPhone'da `devicectl device process sendMemoryWarning` onu uygulamanın sür
 
 ### Sallamalar
 
-`shake`, bir simulator'ın UIKit'inin sallama olarak aldığı bildirimi gönderir; öndeki uygulama onu alır, her çağrıda bir kez. Bir emulator'da ivmeölçer yerçekiminin eksenine dik olarak bir yandan öbür yana, 80 ms'lik dört hamleyle çekilir ve okuması geri konur: fixture her çağrıda bir sallama saydı. Bir telefon ve bir iPhone yalnızca elle sallanır ve onu reddeder.
+`shake`, bir simulator'ın UIKit'inin sallama olarak aldığı bildirimi gönderir; öndeki uygulama onu alır, her çağrıda bir kez. Bir emulator'da ivmeölçer yerçekiminin eksenine dik olarak bir yandan öbür yana, 80 ms'lik dört hamleyle çekilir ve okuması geri konur: fixture her çağrıda bir sallama saydı. Bir telefon ve bir iPhone yalnızca elle sallanır ve onu reddeder. React Native'in geliştirici menüsü için `inspect_app` `rn_dev_menu` ikisine de ulaşır: bir Android telefona menü tuşuyla, bir iPhone'a Metro üzerinden.
 
 ### Fotoğraflar ve videolar
 
