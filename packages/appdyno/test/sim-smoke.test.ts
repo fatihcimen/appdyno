@@ -1,5 +1,12 @@
 import { spawnSync } from 'node:child_process';
-import { chmodSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import {
+  chmodSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { must } from '@appdyno/core';
@@ -288,9 +295,44 @@ describe('the workflows', () => {
     expect(release).toMatch(/publish:\n {4}needs: \[gate, checks\]/);
     // one artifact for each attempt, so that a job run again keeps the one before; the last is the one the gate passed on
     expect(text('ci.yml')).toContain('name: sim-smoke-attempt-${{ github.run_attempt }}');
-    expect(release).toMatch(
-      /pattern: sim-smoke-attempt-\*[^]*sim-smoke-attempt-\* \| sort -V \| tail -n 1\)"\n *cp "\$last\/device-summary\.md" \.\n[^]*>SHA256SUMS/,
+    expect(release).toMatch(/pattern: sim-smoke-attempt-\*[^]*>SHA256SUMS/);
+  });
+
+  // download-artifact lays out a pattern's one match in the folder itself, and each of several in a folder of its own
+  it.each([
+    ['one attempt', { 'device-summary.md': 'first' }, 'first'],
+    [
+      'two attempts',
+      {
+        'sim-smoke-attempt-1/device-summary.md': 'first',
+        'sim-smoke-attempt-2/device-summary.md': 'second',
+      },
+      'second',
+    ],
+  ])("a release attaches the simulator job's last summary, of %s", (_, files, kept) => {
+    const steps =
+      /\n *(last="\$\(printf[^\n]*)\n(?: *#[^\n]*\n)* *(cp [^\n]*device-summary\.md" \.)\n/.exec(
+        text('release.yml'),
+      );
+    const tmp = mkdtempSync(join(tmpdir(), 'appdyno-release-'));
+    for (const [f, body] of Object.entries(files)) {
+      mkdirSync(join(tmp, 'sim-smoke', f, '..'), { recursive: true });
+      writeFileSync(join(tmp, 'sim-smoke', f), body);
+    }
+    const r = spawnSync(
+      'bash',
+      [
+        '-ec',
+        `shopt -s nullglob\n${must(steps?.[1], 'the last attempt line')}\n${must(steps?.[2], 'the summary copy')}`,
+      ],
+      {
+        cwd: tmp,
+        env: { ...process.env, RUNNER_TEMP: tmp },
+        encoding: 'utf8',
+      },
     );
+    expect(r.stderr).toBe('');
+    expect(readFileSync(join(tmp, 'device-summary.md'), 'utf8')).toBe(kept);
   });
 
   it('publish a tag only after the Android job too, on Linux, and attach what it said', () => {

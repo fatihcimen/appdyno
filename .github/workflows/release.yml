@@ -144,7 +144,8 @@ jobs:
           shopt -s nullglob
           version="$(node -p "require('../packages/appdyno/package.json').version")"
           last="$(printf '%s\n' "$RUNNER_TEMP"/sim-smoke/sim-smoke-attempt-* | sort -V | tail -n 1)"
-          cp "$last/device-summary.md" .
+          # one attempt alone is laid out in the folder itself, as download-artifact does for a pattern of one match
+          cp "${last:-$RUNNER_TEMP/sim-smoke}/device-summary.md" .
           cp "$RUNNER_TEMP/android-smoke/smoke-android/device-summary.md" device-summary-android.md
           # the device suites and the soak run on a Mac, as committed for this version
           node ../packages/appdyno/scripts/release-evidence.mjs show "$version" >release-evidence.md
