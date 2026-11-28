@@ -13,6 +13,7 @@ import { reportFor } from './report.js';
 import { stepsFor, type Steps } from './steps.js';
 import { KIND_NAMES, NO_DEVICE } from './tool-kinds.js';
 import { ownReach } from './writes.js';
+import { lockedHintOff } from './passcode.js';
 import { redact, type Policy } from './policy.js';
 import { givenUp, onlyReads, refused, ToolError, type Op } from './tool.js';
 import { holding } from './turn.js';
@@ -85,14 +86,6 @@ const hiding = (ctx: ServerContext, op: Op): Op => ({
   ...op,
   handler: async (args) => {
     const { policy } = ctx;
-    // a passcode to save is hidden from here on, for the session: before the call waits its turn, runs or is refused
-    if (op.name === 'set_device' && typeof args.value === 'string') {
-      const given =
-        args.name === 'passcode'
-          ? args.value
-          : args.name === 'preset' && /(?:^|\s)passcode=(\S+)/.exec(args.value)?.[1];
-      if (given) ctx.hide([given]);
-    }
     try {
       const r = await op.handler(args);
       if (policy.secrets.length === 0) return r;
@@ -104,6 +97,12 @@ const hiding = (ctx: ServerContext, op: Op): Op => ({
         data: hiddenIn(policy, r.data) as Record<string, unknown>,
       };
     } catch (e) {
+      // a server with the saved passcode off tells nobody to save or to unlock with one
+      const hint =
+        e instanceof ToolError && e.code === 'DEVICE_LOCKED'
+          ? lockedHintOff(policy, ctx.currentSerial)
+          : undefined;
+      if (hint) Object.assign(e as ToolError, { hint });
       if (e instanceof ToolError && policy.secrets.length > 0)
         Object.assign(e, {
           message: redact(policy, e.message),

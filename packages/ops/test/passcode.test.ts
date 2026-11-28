@@ -12,7 +12,6 @@ import { join } from 'node:path';
 import {
   PASSCODE_CAPPED,
   PASSCODE_WRONG,
-  type Device,
   type DeviceProvider,
   type SecretTool,
 } from '@appdyno/core';
@@ -23,7 +22,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_POLICY, flowsFor, opsFor, ServerContext, type Policy } from '../src/index.js';
 import { passcodeTool, UNLOCKED } from '../src/passcode.js';
 import { ANYWHERE } from './flow/harness.js';
-import { readFlow } from '../src/flow/shared.js';
+import { readFlow, refuseHeldSecret } from '../src/flow/shared.js';
+import { laneEnv } from '../src/flow/test-lanes.js';
+import { parseFlow } from '@appdyno/flows';
 import { toolStep } from '../src/flow/tool-steps.js';
 import { z } from 'zod';
 
@@ -111,7 +112,7 @@ let state: string;
 beforeEach(() => {
   state = mkdtempSync(join(tmpdir(), 'appdyno-passcode-'));
   vi.stubEnv('APPDYNO_STATE_DIR', state);
-  passcodeTool(fakeTool());
+  passcodeTool(fakeTool(), join(state, 'passcode'));
 });
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -160,9 +161,12 @@ describe('set_device passcode', () => {
         error: true,
         data: { code: 'POLICY_DENIED' },
       });
-      // the lock is refused in the words of a server with nothing saved
-      const bare = serverOf(lockable(SERIAL, right, false).device);
-      expect((await off.call('read_screen')).text).toBe((await bare.call('read_screen')).text);
+      // the lock is refused as with nothing saved, and its hint names no save and no unlock this server refuses
+      const refused = await off.call('read_screen');
+      expect(refused).toMatchObject({ error: true, data: { code: 'DEVICE_LOCKED' } });
+      expect(refused.text).toContain(`${SERIAL} is locked behind its passcode`);
+      expect(refused.text).toContain('a saved passcode is off on this server');
+      expect(refused.text).not.toMatch(/set_device (passcode|unlock)/);
       expect(lock.keys).toBe(0);
       await on.call('set_device', { name: 'passcode', value: '' });
     }
@@ -276,7 +280,10 @@ describe('unlocking with the saved passcode', () => {
     await save();
     expect((await call('read_screen')).text).toContain(PASSCODE_WRONG);
     await save();
-    expect((await call('set_device', { name: 'unlock' })).text).toContain(PASSCODE_CAPPED);
+    const capped = await call('set_device', { name: 'unlock' });
+    expect(capped.text).toContain(PASSCODE_CAPPED);
+    // what lifts it is said with it
+    expect(capped.text).toContain('set_device unlock sees it open and lifts this');
     expect(lock.keys).toBe(typed * 3);
     for (const refused of [
       await save(),
@@ -320,6 +327,25 @@ describe('unlocking with the saved passcode', () => {
     expect((await call('read_screen')).text).toContain(UNLOCKED);
   });
 
+  it('does not try again a passcode that did not open it after a person opened the device by hand', async () => {
+    const { device, lock } = lockable(SERIAL, random());
+    const { call } = serverOf(device);
+    await call('set_device', { name: 'passcode', value: random() });
+    expect((await call('read_screen')).text).toContain(PASSCODE_WRONG);
+    const typed = lock.keys;
+    lock.locked = false;
+    expect((await call('set_device', { name: 'unlock' })).text).toBe('not locked');
+    // the count is lifted, and the mark of the wrong one stands
+    expect(everythingIn(join(state, 'passcode'))).toContain('"wrong":0');
+    expect((await call('set_device', { name: 'passcode' })).text).toBe(
+      'saved, and it did not open the device',
+    );
+    lock.locked = true;
+    expect((await call('read_screen')).text).toContain(PASSCODE_WRONG);
+    expect((await call('set_device', { name: 'unlock' })).text).toContain(PASSCODE_WRONG);
+    expect(lock.keys).toBe(typed);
+  });
+
   it('counts a crash between the keys as the try', async () => {
     const right = random();
     const { device, lock } = lockable(SERIAL, right);
@@ -354,19 +380,23 @@ describe('unlocking with the saved passcode', () => {
 });
 
 describe('the value stays out of everything', () => {
-  it('is in no answer, no Activity line and no file of the state folder, a refusal that echoes it included', async () => {
+  it('is in no answer, no Activity line and no file of the state folder, a driver that echoes it included', async () => {
     const right = random();
     const { device } = lockable(SERIAL, right);
     const { call } = serverOf(device);
     const said: { error: boolean; text: string; data: unknown }[] = [
       await call('set_device', { name: 'passcode', value: right }),
     ];
-    // a device that says the value back, as a broken driver or a screen could
+    // a driver that says the value back once it has it, as a broken one could: its words are said by nobody
     Object.assign(device, {
-      typePasscode: () => Promise.reject(new DeviceError('INTERNAL', `could not type ${right}`)),
+      typePasscode: async (secret: () => Promise<string>) => {
+        throw new DeviceError('INTERNAL', `could not type ${await secret()}`);
+      },
     });
     said.push(await call('set_device', { name: 'unlock' }), await call('read_screen'));
-    expect(said[1]?.text).toContain('could not type •••');
+    expect(said[1]).toMatchObject({ error: true, data: { code: 'DEVICE_LOCKED' } });
+    expect(said[1]?.text).toContain('the saved passcode could not be typed: it counts as its try');
+    expect(said[2]?.text).toContain(PASSCODE_WRONG);
     said.push(await call('set_device', { name: 'preset', value: `passcode=${right}`, title: 'p' }));
     expect(said[3]).toMatchObject({ error: true, data: { code: 'INVALID_ARGUMENT' } });
     expect(JSON.stringify(said)).not.toContain(right);
@@ -378,37 +408,72 @@ describe('the value stays out of everything', () => {
     expect(files).not.toContain(Buffer.from(right).toString('hex'));
   });
 
-  it('hides one this session never saw, saved by the command line or an earlier server', async () => {
+  it("says a driver's own refusal as it is where the passcode was not yet taken", async () => {
     const right = random();
     const { device } = lockable(SERIAL, right);
-    await serverOf(device).call('set_device', { name: 'passcode', value: right });
-    // a new server: the value was in none of its calls
     const { call } = serverOf(device);
-    const echo = (device as Device).typePasscode?.bind(device);
+    await call('set_device', { name: 'passcode', value: right });
     Object.assign(device, {
-      typePasscode: async (secret: () => Promise<string>) => {
-        await echo?.(secret);
-        throw new DeviceError('INTERNAL', `the keys ${right} went, and then nothing`);
-      },
+      typePasscode: () => Promise.reject(new DeviceError('DEVICE_LOCKED', 'its lock is a pattern')),
     });
-    const said = [await call('read_screen'), await call('set_device', { name: 'unlock' })];
-    expect(said[0]?.text).toContain('the keys ••• went');
-    Object.assign(device, {
-      typePasscode: () => Promise.reject(new DeviceError('INTERNAL', `still ${right}`)),
-    });
-    said.push(await call('set_device', { name: 'unlock' }));
-    expect(JSON.stringify(said)).not.toContain(right);
-    expect(everythingIn(state)).not.toContain(right);
+    expect((await call('set_device', { name: 'unlock' })).text).toContain('its lock is a pattern');
+    expect((await call('set_device', { name: 'passcode' })).text).toBe('saved');
   });
 
-  it('hides a value the call was refused for before it ran', async () => {
-    const right = random();
-    const { call } = serverOf(lockable(SERIAL, right).device, { passcode: false });
+  it("is on no list of the session's secrets: no refusal and no mask tells a text that holds it from one that does not", async () => {
+    const right = '5554';
+    const { device, lock } = lockable('emulator-5554', right);
+    const { ctx, call } = serverOf(device);
     await call('set_device', { name: 'passcode', value: right });
-    // typed into a field later, it is shown by no answer
-    const typed = await call('type_text', { text: right });
-    expect(JSON.stringify(typed)).not.toContain(right);
-    expect(everythingIn(state)).not.toContain(right);
+    expect((await call('read_screen')).text).toContain(UNLOCKED);
+    expect(lock.locked).toBe(false);
+    expect(ctx.policy.secrets).toEqual([]);
+    // the clipboard refuses a listed secret, and so would answer a guess: both go on it alike
+    const [holds, lacks] = [
+      await call('set_device', { name: 'clipboard', value: `a${right}b` }),
+      await call('set_device', { name: 'clipboard', value: 'a5555b' }),
+    ];
+    expect(holds).toEqual(lacks);
+    expect(holds.error).toBe(false);
+    // an export refuses a flow that holds a listed secret: one that types the passcode's digits is no such flow
+    const flow = parseFlow(`app dev.app\ntype "${right}"\n`);
+    expect(() => refuseHeldSecret(flow, 'a.flow', ctx.policy.secrets)).not.toThrow();
+    // digits that are also a device's name are masked nowhere
+    expect((await call('list_devices')).text).toContain('emulator-5554 ');
+    // a value refused as it was read masks nothing either
+    expect((await call('set_device', { name: 'passcode', value: 'a\nb' })).error).toBe(true);
+    expect((await call('list_devices')).text).not.toContain('•••');
+    expect((await call('list_devices')).text).toContain('passcode saved');
+    expect(ctx.policy.secrets).toEqual([]);
+  });
+
+  it('is in no file the lanes of a parallel run are given their secrets by', async () => {
+    const right = random();
+    const { device } = lockable(SERIAL, right);
+    const { ctx, call } = serverOf(device, { secrets: ['a-listed-secret'] });
+    await call('set_device', { name: 'passcode', value: right });
+    expect((await call('read_screen')).text).toContain(UNLOCKED);
+    const lanes = laneEnv(ctx);
+    try {
+      const given = readFileSync(lanes.env.APPDYNO_SECRETS_FILE, 'utf8');
+      expect(given).toBe('a-listed-secret');
+      expect(given).not.toContain(right);
+    } finally {
+      lanes.end();
+    }
+  });
+
+  it('saves none for an iOS simulator, which has no passcode', async () => {
+    const { device } = lockable(SERIAL, random());
+    const { call } = serverOf(device);
+    // the session is open before the device is said to be a simulator: the fake is an Android one to everything else
+    expect((await call('set_device', { name: 'passcode' })).text).toBe('none saved');
+    Object.assign(device, { platform: 'ios', virtual: true });
+    const save = await call('set_device', { name: 'passcode', value: random() });
+    expect(save).toMatchObject({ error: true, data: { code: 'UNSUPPORTED' } });
+    expect(save.text).toContain('a simulator has no passcode');
+    expect((await call('set_device', { name: 'passcode' })).text).toBe('none saved');
+    expect(everythingIn(join(state, 'passcode'))).toBe('');
   });
 });
 

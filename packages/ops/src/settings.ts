@@ -394,7 +394,7 @@ export function settingOps(ctx: ServerContext, { clean }: Answers) {
         const s = await ctx.session();
         if (name === 'restore') return restoreAll(s);
         if (name === CERTIFICATE) return certificateOp(policy, s, value);
-        if (name === 'passcode') return passcodeOp(policy, s.device.serial, value);
+        if (name === 'passcode') return passcodeOp(policy, s.device, value);
         if (isOneShot(name))
           return oneShot(name, {
             policy,

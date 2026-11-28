@@ -97,7 +97,7 @@ function startLane(
  * among them, in a file of this user's alone that goes once they have ended, and none of the shell's for them, which
  * the run read already, or would have refused. No secret is on a lane's command line.
  */
-function laneEnv(ctx: ServerContext) {
+export function laneEnv(ctx: ServerContext) {
   const { APPDYNO_SECRETS: _listed, APPDYNO_SECRETS_FILE: _file, ...env } = process.env;
   const dir = mkdtempSync(join(tmpdir(), 'appdyno-lanes-'));
   const file = join(dir, 'secrets');
