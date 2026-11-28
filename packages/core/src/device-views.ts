@@ -39,11 +39,17 @@ export type NativeView = {
    * `system`'s chrome, owned by no code of the app. A SwiftUI node that is neither a view nor a modifier has none.
    */
   part?: 'view' | 'modifier' | 'made' | 'host' | 'layer' | 'system';
-  /** Where it was read, when not in the platform's own walk of views: SwiftUI's debug data, the accessibility tree, Compose's slot tables. */
+  /**
+   * Where it was read, when not in the platform's own walk of views: SwiftUI's debug data, the accessibility tree, or
+   * Compose's slot tables.
+   */
   from?: 'swiftui' | 'semantics' | 'slots';
   /** A host's representable, as the app names its type: `MyApp.MapView`. */
   representable?: string;
-  /** Its four corners on the screen in tap units, x then y, from the top left as its own bounds turn: only where it is turned or scaled. */
+  /**
+   * Its four corners on the screen in tap units, x then y, from the top left as its own bounds turn: only where it is
+   * turned or scaled.
+   */
   quad?: [number, number, number, number, number, number, number, number];
   /** What its ancestors' clipping leaves of it on the screen; width 0: clipped away. None: all of `rect`. */
   clip?: Rect;

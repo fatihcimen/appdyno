@@ -113,11 +113,9 @@ async function oneView(
   const one = must(picked[0], 'the view named');
   // a view read from a framework's own data is placed by that framework: no read of its placing is made
   const by = placedBy(at(one));
-  const view = by ? at(one) : await placed(s, tree, one, sel, elements);
-  const placing = by
-    ? [...(view.modifiers?.length ? [`modifiers: ${view.modifiers.join(', ')}`] : []), by]
-    : (view.constraints ?? []);
-  const lines = placing.map((c) => `  ${clean(c)}`);
+  const view = by ? { ...at(one), constraints: [by] } : await placed(s, tree, one, sel, elements);
+  const modifiers = by && view.modifiers?.length ? [`modifiers: ${view.modifiers.join(', ')}`] : [];
+  const lines = [...modifiers, ...(view.constraints ?? [])].map((c) => `  ${clean(c)}`);
   return reply([viewLine(view, clean), ...lines, ...notes].join('\n'), {
     elements: 1,
     warnings: notes,

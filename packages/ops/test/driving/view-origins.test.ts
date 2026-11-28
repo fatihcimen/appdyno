@@ -95,6 +95,7 @@ describe('the origins of the native views of a screen', () => {
     expect(r.text).toBe(
       '[SwiftUI] SwiftUI.Button<…> "Pay hunter2" 16,100 120x44\n  modifiers: buttonStyle, padding\n  placed by SwiftUI: no constraints',
     );
+    expect(r.data.views?.[0]?.constraints).toEqual(['placed by SwiftUI: no constraints']);
     expect(asked).toHaveLength(1);
     // a view of the platform's own walk is read again for its constraints, with the same elements
     await call('read_screen', { views: true, selector: { id: 'wifi' } }).catch(() => undefined);

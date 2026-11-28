@@ -141,6 +141,7 @@ describe('the depth of each view by paint order', () => {
         })),
       ).flat(),
     );
+    expect(viewDepths(list, 'paint').depth).toEqual(paneLayers(list, shownViews(list)));
     const times = Array.from({ length: 9 }, () => {
       const from = performance.now();
       viewDepths(list, 'paint');
