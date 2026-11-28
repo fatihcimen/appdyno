@@ -291,7 +291,7 @@ A tap waits until the screen has been still for 200 ms and answers with what cha
 
 ## Security
 
-Local only: no network listener by default, no telemetry, and you decide which devices, apps and links it may touch. Use a test device and test accounts. See [SECURITY.md](SECURITY.md).
+Local only: no network listener by default, no telemetry, and you decide which devices, apps and links it may touch. Use a test device and test accounts. A device's passcode can be saved for runs nobody watches, write-only: [A saved device passcode](docs/reference/tools.md#a-saved-device-passcode) says where it is kept and its limits. See [SECURITY.md](SECURITY.md).
 
 ## Contributing
 

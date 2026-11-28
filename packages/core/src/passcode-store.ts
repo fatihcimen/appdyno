@@ -1,6 +1,6 @@
 import { readdirSync } from 'node:fs';
 import { dirname } from 'node:path';
-import { DeviceError } from '@appdyno/protocol';
+import { DeviceError, LOCKED_HINT } from '@appdyno/protocol';
 import { z } from 'zod';
 import { onMac } from './host.js';
 import { run } from './run.js';
@@ -59,12 +59,7 @@ const SECURITY = '/usr/bin/security';
 /** A refusal in words of its own: what the tool said may hold the secret, and is never passed on. */
 const failed = (what: string, hint?: string) => new DeviceError('UNSUPPORTED', what, hint);
 
-const locked = (message: string) =>
-  new DeviceError(
-    'DEVICE_LOCKED',
-    message,
-    'ask the person for the right passcode, or to unlock the device: never guess one',
-  );
+const locked = (message: string) => new DeviceError('DEVICE_LOCKED', message, LOCKED_HINT);
 
 /** What an unlock is refused with once the saved passcode was tried and the device still stands locked. */
 export const passcodeRefused = (wrong: number) =>
