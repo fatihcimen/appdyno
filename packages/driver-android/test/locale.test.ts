@@ -34,6 +34,7 @@ describe('a locale', () => {
     for (const [sdk, app] of [
       [30, 'com.example'],
       [34, undefined],
+      [37, ''],
     ] as const) {
       const { locale, shell, agent } = on(sdk);
       expect(await locale.get(app)).toBe('en-US');

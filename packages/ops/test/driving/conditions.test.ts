@@ -323,6 +323,31 @@ describe('device conditions', () => {
     expect((await call('set_device', { name: 'restore' })).text).toBe('restored locale');
   });
 
+  it('sets the whole device for app "", not the app selected, and puts it back', async () => {
+    const settings = new Settings();
+    const asked: (string | undefined)[] = [];
+    const set = settings.set;
+    settings.set = (name: SettingName, value: string, app?: string) => {
+      asked.push(app);
+      return set(name, value);
+    };
+    settings.values.locale = 'en-US';
+    const { call } = await connect(Object.assign(new FakeDevice(), { settings }));
+    await call('set_device', { name: 'locale', value: 'tr-TR', app: '' });
+    expect(settings.values.locale).toBe('tr-TR');
+    // two values under one name could not both be put back
+    const own = await call('set_device', { name: 'locale', value: 'de-DE', app: 'a.one' });
+    expect(own.text).toBe(
+      'INVALID_ARGUMENT: locale is held for the whole device until it is put back\nhint: set_device restore first',
+    );
+    expect((await call('set_device', { name: 'restore' })).text).toBe('restored locale: en-US');
+    expect(settings.values.locale).toBe('en-US');
+    // the selected app, dev.app, was never asked for
+    expect(asked.every((app) => !app)).toBe(true);
+    await call('set_device', { name: 'locale', value: 'tr-TR' });
+    expect(asked.at(-1)).toBe('dev.app');
+  });
+
   it('reads a locale none holds the app in as none set, not as nothing', async () => {
     const settings = new Settings();
     const { call } = await connect(Object.assign(new FakeDevice(), { settings }));
