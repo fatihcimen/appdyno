@@ -69,10 +69,12 @@ async function fakeMetro(opts: {
   const sockets: Socket[] = [];
   server.on('upgrade', (req, socket) => {
     sockets.push(socket as Socket);
+    // Metro's socket for its own messages to its apps takes a peer of this Mac with no Origin
+    const peer = req.url === '/message' && req.headers.origin === undefined;
     // React Native 0.88's check: a debugger's socket comes from a page on this Mac, by its Origin
     const origin = req.headers.origin ?? '';
     const host = URL.canParse(origin) ? new URL(origin).hostname : '';
-    if (opts.refuses || !['localhost', '127.0.0.1', '0.0.0.0', '[::]'].includes(host)) {
+    if (!peer && (opts.refuses || !['localhost', '127.0.0.1', '0.0.0.0', '[::]'].includes(host))) {
       socket.end('HTTP/1.1 401 Unauthorized\r\n\r\n');
       return;
     }
@@ -86,6 +88,10 @@ async function fakeMetro(opts: {
       if ((d.readUInt8(0) & 0x0f) !== 1) return;
       const m = JSON.parse(unmask(d)) as { id: number; method: string };
       calls.push(m.method);
+      if (peer) {
+        calls.push(`message ${unmask(d)}`);
+        return;
+      }
       socket.write(frame(JSON.stringify({ id: m.id, result: {} })));
       if (m.method === 'Runtime.enable')
         socket.write(
@@ -163,6 +169,58 @@ describe('react_native', () => {
     expect(await call({ action: 'reload', metro: metro.metro })).toBe('reloaded device-0');
     expect(metro.calls).toContain('Page.reload');
   });
+
+  it("asks Metro for the dev menu as its d key does, and says it opened no device's screen where none is used", async () => {
+    metro = await fakeMetro({ reloadRoute: true });
+    expect(await call({ action: 'dev_menu', metro: metro.metro })).toBe(
+      `the React Native dev menu was asked for through the Metro at http://${metro.metro}, in every app connected to it`,
+    );
+    const calls = metro.calls;
+    await vi.waitFor(() => expect(calls).toContain('message {"version":2,"method":"devMenu"}'));
+    await expect(call({ action: 'dev_menu', metro: '127.0.0.1:1' })).rejects.toThrow(
+      /no Metro answers/,
+    );
+  });
+
+  it('says whether the dev menu came up on the screen of the device in use', async () => {
+    metro = await fakeMetro({ reloadRoute: true });
+    const device = new FakeDevice();
+    const provider: DeviceProvider = {
+      list: () => Promise.resolve([{ serial: device.serial, state: 'device', ready: true }]),
+      handles: () => true,
+      open: () => device,
+    };
+    const call = callerOf(new ServerContext(DEFAULT_POLICY, [provider]));
+    // React Native's Android dialog, as its header names it
+    device.fixture = {
+      windows: [
+        { type: 1, pkg: 'dev.app', layer: 0, b: [0, 0, 1080, 2400], active: true, focused: true },
+      ],
+      nodes: [
+        {
+          p: -1,
+          w: 0,
+          c: 'android.widget.TextView',
+          t: 'React Native Dev Menu',
+          b: [60, 300, 1020, 380],
+          f: 0,
+        },
+      ],
+      truncated: false,
+      elapsedMs: 0,
+      hash: 'menu',
+    };
+    const shown = await call('inspect_app', { action: 'rn_dev_menu', metro: metro.metro });
+    expect([shown.text, shown.data.shown]).toEqual([
+      `the React Native dev menu was asked for through the Metro at http://${metro.metro}, in every app connected to it, and it is on the screen`,
+      true,
+    ]);
+    device.fixture = undefined;
+    const none = await call('inspect_app', { action: 'rn_dev_menu', metro: metro.metro });
+    expect(none.text).toMatch(
+      /, and it did not appear on the screen: the app in front may be no debug React Native build/,
+    );
+  }, 20_000);
 
   describe('during a recording', () => {
     let opens: number;

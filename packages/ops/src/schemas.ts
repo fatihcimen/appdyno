@@ -233,6 +233,8 @@ export const ReactNativeOut = z.object({
   targets: z.array(z.object({ id: z.string(), title: z.string().optional() })).optional(),
   lines: z.number().int().optional(),
   dropped: z.number().int().optional(),
+  /** Whether the dev menu was seen on the screen after it was asked for. */
+  shown: z.boolean().optional(),
 });
 
 const Box = z.object({ x: z.number(), y: z.number(), w: z.number(), h: z.number() });

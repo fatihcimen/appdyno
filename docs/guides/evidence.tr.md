@@ -114,7 +114,7 @@ satırla ve sözcüklerini gösteren öğeyle; Android'de ve bir simulator'da, h
 ## React Native
 
 React Native için `inspect_app` bu Mac'teki Metro ile konuşur ve cihaz gerektirmez: `rn_targets`, `rn_logs` (Hermes çalışma zamanının DevTools
-protokolü üzerinden JS konsolu, `ms` boyunca, gizli değerler gizlenmiş) ve `rn_reload` (Metro'nun yolu, yoksa çalışma zamanınınki). Yalnızca Metro'nun yerine geçen bir taklide karşı test edildi, gerçek bir uygulamaya karşı değil. Dışarıda kalanlar:
+protokolü üzerinden JS konsolu, `ms` boyunca, gizli değerler gizlenmiş), `rn_reload` (Metro'nun yolu, yoksa çalışma zamanınınki) ve `rn_dev_menu`: geliştirici menüsü, Metro'dan kendi d tuşunun istediği gibi istenir, böylece cihaza ne sallama ne tuş gider, ve o Metro'ya bağlı her debug uygulamada açılır. Kullanımda bir cihaz varsa cevap, menünün onun ekranına gelip gelmediğini söyler. Yalnızca Metro'nun yerine geçen bir taklide karşı test edildi, gerçek bir uygulamaya karşı değil. Dışarıda kalanlar:
 bileşen ağacı ve JS profilleri. Android'de bir cihaz Metro'ya sizin kendi `adb reverse tcp:8081 tcp:8081` komutunuzla ulaşır. `metro`, `localhost`, `127.0.0.1` ya da `[::1]` ve bir porttur; böylece bu Mac başka bir sunucuyu aramaz; Metro'nun başka bir sunucuda ya da portta adlandırdığı bir çalışma zamanı soketi açılmaz.
 
 ## Görsel karşılaştırma

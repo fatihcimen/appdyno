@@ -11,6 +11,34 @@ const DEFAULT_LOG_MS = 3_000;
 /** How long `logs` may listen: a call answers within 45 s of its start. */
 const MAX_LOG_MS = 40_000;
 const MAX_LINES = 500;
+/** How long the dev menu is looked for once asked: the app opens it on its own main thread. */
+const MENU_MS = 3_000;
+/** The dev menu's own title on both platforms, in React Native's iOS sheet and its Android strings. */
+const MENU_TITLE = 'React Native Dev Menu';
+
+/**
+ * What the d key in Metro's own terminal does: one message on its `/message` socket, which Metro hands to every app
+ * connected to it. Metro takes it from a socket of this Mac with no Origin, and a debug build alone opens the menu.
+ */
+const askMenu = (metro: string) =>
+  new Promise<void>((done, fail) => {
+    const ws = new WebSocket(`ws://${metro}/message`);
+    const timer = setTimeout(() => {
+      ws.close();
+      fail(new Error('no answer in 5 s'));
+    }, 5_000);
+    // the message goes out before the close that follows it: Metro's answer to the close is not waited for
+    ws.addEventListener('open', () => {
+      clearTimeout(timer);
+      ws.send(JSON.stringify({ version: 2, method: 'devMenu' }));
+      ws.close();
+      done();
+    });
+    ws.addEventListener('error', () => {
+      clearTimeout(timer);
+      fail(new Error('the connection failed'));
+    });
+  });
 
 type Console = {
   type?: string;
@@ -71,7 +99,7 @@ export function reactNativeOps(ctx: ServerContext) {
       name: 'react_native',
       input: z
         .object({
-          action: z.enum(['targets', 'logs', 'reload']),
+          action: z.enum(['targets', 'logs', 'reload', 'dev_menu']),
           metro: z
             .string()
             .regex(
@@ -97,6 +125,32 @@ export function reactNativeOps(ctx: ServerContext) {
             done: t,
             targets: list.map((x) => ({ id: x.id, ...(x.title && { title: x.title }) })),
           });
+        }
+        if (action === 'dev_menu') {
+          await askMenu(metro).catch((e: unknown) => {
+            throw new ToolError(
+              `no Metro answers at ${base}: ${e instanceof Error ? e.message : String(e)}. Start it (npx react-native start), or give metro`,
+              'NOT_FOUND',
+            );
+          });
+          const asked = `the React Native dev menu was asked for through the Metro at ${base}, in every app connected to it`;
+          // a session's device is read for the menu: with none, what was asked is all there is to say
+          const s = await ctx.session().catch(() => undefined);
+          const end = Date.now() + MENU_MS;
+          let shown = false;
+          while (s && !shown && Date.now() < end) {
+            const screen = await s.read().catch(() => undefined);
+            shown = !!screen?.elements.some((e) =>
+              [e.label, e.text].some((w) => w?.includes(MENU_TITLE)),
+            );
+            if (!shown) await pause(200);
+          }
+          const t = !s
+            ? asked
+            : shown
+              ? `${asked}, and it is on the screen`
+              : `${asked}, and it did not appear on the screen: the app in front may be no debug React Native build, or not connected to this Metro`;
+          return reply(t, { done: t, ...(s && { shown }) });
         }
         if (action === 'reload') {
           // Metro's own route; a server without it still has the runtime's
