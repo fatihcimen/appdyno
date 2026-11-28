@@ -8,17 +8,24 @@
 #import <sys/stat.h>
 
 static int gFailed;
+/// When the self test began: each line says how far in it came, so a run its time limit ended says where its time went.
+static uint64_t gBegan;
+
+static NSNumber *msIn(void) {
+  return @((clock_gettime_nsec_np(CLOCK_UPTIME_RAW) - gBegan) / 1000000);
+}
 
 void MVCheck(NSString *name, BOOL ok, NSString *_Nullable detail) {
   if (!ok) gFailed++;
   NSMutableDictionary *line = [@{@"check": name,
-                                 @"ok": @(ok)} mutableCopy];
+                                 @"ok": @(ok),
+                                 @"ms": msIn()} mutableCopy];
   if (detail) line[@"detail"] = detail;
   MVEmit(line);
 }
 
 void MVSkip(NSString *name, NSString *why) {
-  MVEmit(@{@"check": name, @"skipped": why});
+  MVEmit(@{@"check": name, @"skipped": why, @"ms": msIn()});
 }
 
 @implementation MVTestSink {
@@ -352,6 +359,7 @@ static void checkStats(void) {
 }
 
 int MVSelfTest(NSString *fixtures) {
+  gBegan = clock_gettime_nsec_np(CLOCK_UPTIME_RAW);
   // before any check, so that one failing cannot reach this Mac's pasteboard, which is a person's
   MVPlaceBehind(YES);
   // motion as a Mac with it on has it, whatever this one asks: GitHub's runners ask for less. A check of a cut holds still
