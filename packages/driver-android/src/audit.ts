@@ -1,6 +1,7 @@
 import {
   DeviceError,
   type AuditIssue,
+  type Observed,
   type AuditResult,
   type AuditType,
   type Hello,
@@ -17,10 +18,10 @@ import { decodePng, elementsOf, familyOf, must, type Image, type UiElement } fro
  */
 
 type Rgb = [number, number, number];
-/** WCAG relative luminance and contrast ratio. */
+/** WCAG 2.2's relative luminance (0.04045, as its note 2 says since May 2021) and contrast ratio. */
 const lum = ([r, g, b]: Rgb) => {
   const lin = (v: number) =>
-    v / 255 <= 0.03928 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4;
+    v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4;
   return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
 };
 export const contrastRatio = (a: Rgb, b: Rgb) => {
@@ -75,12 +76,13 @@ function sample(img: Image, r: { x: number; y: number; w: number; h: number }) {
   return { bg, fg, colours: list.filter((b) => b.share >= 0.01).length };
 }
 
-/** Material's minimum touch target (dp). */
+/**
+ * What is observed, for the host's rules to judge: a target under Android's own 48 dp, a text under 7:1 (WCAG 1.4.6, the
+ * highest bar a rule has), an icon under 3:1 (1.4.11). No rule judges more than these.
+ */
 const TARGET_DP = 48;
-/** WCAG 1.4.3: 4.5:1, large text 3:1 (a frame this many dp tall); 1.4.11 non-text 3:1. */
-const TEXT_MIN = 4.5;
-const LARGE_MIN = 3;
-const LARGE_TEXT_DP = 28;
+const TEXT_UNDER = 7;
+const ICON_UNDER = 3;
 /** A clean sample: its background covers this share and few colours are common (no photo). */
 const CLEAN_TEXT = 0.5;
 const CLEAN_ICON = 0.4;
@@ -155,15 +157,17 @@ export function auditAndroid(
   const dp = (px: number) => px / o.scale;
 
   const issues: AuditIssue[] = [];
-  const add = (i: number, type: Checked, rule: string, message: string) => {
+  const add = (i: number, type: Checked, rule: string, message: string, measured?: Observed) => {
     const e = el(i);
     const r = must(e.rect, 'a rect');
     // a field with no label of its own is named by its hint, as a read names it
     const named = e.label || (e.editable ? e.placeholder : undefined);
     issues.push({
       type,
-      rule: `android.${rule}`,
+      rule,
       message,
+      source: 'appdyno',
+      ...(measured && { measured }),
       b: [r.x, r.y, r.x + r.width, r.y + r.height],
       element: {
         c: e.type,
@@ -190,12 +194,13 @@ export function auditAndroid(
 
     // touch target
     if (clickable(e) && !twin && Math.min(dp(r.width), dp(r.height)) < TARGET_DP && !cut(i))
-      add(
-        i,
-        'hitRegion',
-        'touchTarget',
-        `touch target ${Math.round(dp(r.width))}×${Math.round(dp(r.height))} dp, under ${TARGET_DP}×${TARGET_DP} dp`,
-      );
+      add(i, 'hitRegion', 'target-size', 'touch target', {
+        kind: 'target',
+        width: dp(r.width),
+        height: dp(r.height),
+        unit: 'dp',
+        hit: 'view-bounds',
+      });
 
     // a name a screen reader can say
     const actionable = clickable(e) || e.editable || (image && e.focusable);
@@ -203,7 +208,7 @@ export function auditAndroid(
       add(
         i,
         'sufficientElementDescription',
-        image || e.editable ? 'missingLabel' : 'clickableNoLabel',
+        e.editable ? 'field-label' : 'name',
         e.editable
           ? 'text field without a label or hint'
           : image
@@ -224,14 +229,14 @@ export function auditAndroid(
       const s = sample(img, inner((6 * o.scale) / r.width, 0.25));
       if (s?.fg && s.bg.share >= CLEAN_TEXT && s.colours <= MAX_COMMON) {
         const ratio = contrastRatio(s.fg.rgb, s.bg.rgb);
-        const need = dp(r.height) >= LARGE_TEXT_DP ? LARGE_MIN : TEXT_MIN;
-        if (ratio < need)
-          add(
-            i,
-            'contrast',
-            'textContrast',
-            `text contrast ${ratio.toFixed(2)}:1 (${hex(s.fg.rgb)} on ${hex(s.bg.rgb)}), under ${need}:1`,
-          );
+        if (ratio < TEXT_UNDER)
+          add(i, 'contrast', 'text-contrast', 'text contrast', {
+            kind: 'contrast',
+            ratio,
+            fg: hex(s.fg.rgb),
+            bg: hex(s.bg.rgb),
+            colours: 'pixels',
+          });
       }
     }
     // an icon that is not decoration (it is tapped or named) against what is around it
@@ -245,13 +250,14 @@ export function auditAndroid(
       const s = sample(img, inner(0.15, 0.15));
       if (s?.fg && s.bg.share >= CLEAN_ICON && s.colours <= MAX_COMMON) {
         const ratio = contrastRatio(s.fg.rgb, s.bg.rgb);
-        if (ratio < LARGE_MIN)
-          add(
-            i,
-            'imageContrast',
-            'imageContrast',
-            `icon contrast ${ratio.toFixed(2)}:1 (${hex(s.fg.rgb)} on ${hex(s.bg.rgb)}), under ${LARGE_MIN}:1`,
-          );
+        if (ratio < ICON_UNDER)
+          add(i, 'imageContrast', 'nontext-contrast', 'icon contrast', {
+            kind: 'contrast',
+            ratio,
+            fg: hex(s.fg.rgb),
+            bg: hex(s.bg.rgb),
+            colours: 'pixels',
+          });
       }
     }
   });
@@ -260,7 +266,11 @@ export function auditAndroid(
   for (const c of o.clips ?? []) {
     const i = byRef.get(`n${c.n}`);
     if (i === undefined || c.hidden === 0 || !shown(el(i)) || cut(i)) continue;
-    add(i, 'textClipped', 'textClipped', `${c.hidden} of ${c.chars} characters are not shown`);
+    add(i, 'textClipped', 'text-clipped', `${c.hidden} of ${c.chars} characters are not shown`, {
+      kind: 'clip',
+      chars: c.chars,
+      hidden: c.hidden,
+    });
   }
 
   // controls a screen reader announces alike (the outermost of nested clickables)
@@ -276,7 +286,7 @@ export function auditAndroid(
       add(
         must(list[0], 'a control'),
         'duplicateLabel',
-        'duplicateLabel',
+        'duplicate-name',
         `${list.length} controls are read as "${name}"`,
       );
 
