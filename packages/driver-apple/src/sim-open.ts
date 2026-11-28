@@ -79,23 +79,25 @@ const PROMPT_COMES_MS = 1_000;
 export async function untilOpened(app: string, name: string, looks: LinkLooks, ms: number) {
   const start = Date.now();
   const end = start + ms;
-  let answered = 0;
+  let touched = 0;
+  let answered = false;
   let stayed = true;
   while (Date.now() < end) {
     const front = await looks.front();
     if (front === app && (!stayed || Date.now() - start >= PROMPT_COMES_MS))
-      return { stayed, answered: answered > 0 };
+      return { stayed, answered };
     if (front !== app) stayed = false;
-    if (front === HOME_SCREEN_APP && Date.now() - answered > PROMPT_AGAIN_MS) {
+    if (front === HOME_SCREEN_APP && Date.now() - touched > PROMPT_AGAIN_MS) {
       const open = openButton(await looks.prompt(), name);
       if (open) {
-        await looks.tap(open);
-        answered = Date.now();
+        touched = Date.now();
+        // a touch that went nowhere answered nothing
+        if (await looks.tap(open)) answered = true;
       }
     }
     await sleep(20);
   }
-  return { stayed: undefined, answered: answered > 0 };
+  return { stayed: undefined, answered };
 }
 
 /** What a link's look by reads asks: the screen, and a touch on its prompt with the settle after it. */

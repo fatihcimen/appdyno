@@ -11,7 +11,6 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { must } from '@appdyno/core';
 import { describe, expect, it } from 'vitest';
-import { MEASURING, RESTARTING } from '../../../scripts/device-suites.mjs';
 
 const root = join(import.meta.dirname, '../../..');
 const SCRIPT = join(root, 'scripts/device-suites.mjs');
@@ -19,6 +18,10 @@ const suites = join(root, 'device-tests');
 
 const run = (...args: string[]) =>
   spawnSync(process.execPath, [SCRIPT, ...args], { encoding: 'utf8' });
+// read as the script prints them: a test reaches nothing outside its package but by running it
+const listed = (command: string) => run(command).stdout.trim().split('\n');
+const MEASURING = listed('measuring');
+const RESTARTING = listed('restarting');
 const on = (serial: string) => {
   const [variable, ...files] = run('of', serial).stdout.trim().split('\n');
   return { variable, files };
@@ -152,7 +155,6 @@ describe('the order of a sweep', () => {
   it('names a suite in one list alone, and only suites there are', () => {
     expect([...MEASURING, ...RESTARTING].filter((n) => !all.includes(n))).toEqual([]);
     expect(MEASURING.filter((n) => RESTARTING.includes(n))).toEqual([]);
-    expect(run('measuring').stdout.trim().split('\n')).toEqual(MEASURING);
   });
 
   it('has last every suite whose text shuts a device down, boots one or kills one, and no other', () => {

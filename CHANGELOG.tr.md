@@ -23,6 +23,7 @@ appdyno 1.4.1 bir adım dizisinde zamanın geçmesine izin verir ve iOS'ta geri 
 
 ### Düzeltilenler
 
+- Bir iOS simülatöründe `open_link`, sistemin "Open in …?" sorusunu yanıtladığını yalnızca ona bir dokunuş gittiğinde söyler: hem helper'ın hem runner'ın başaramadığı bir dokunuş da onu yanıtlamış sayılıyordu.
 - README bir iPhone'un bir geliştirme imzası ve bir profil istediğini söylüyordu. Kılavuzların dediği gibi iOS 27 ve sonrasında hiçbir şey kurulmadan sürülür: imza, ölçümün ve iOS 26 ile öncesinin istediği runner içindir.
 - `appdyno measure --help` ve kullanım satırı `-- command [args]`'ı seçeneklerden sonraya koyar, çünkü `--`'den sonrası hep komuttur: başta duruyordu, ardından yazılan bir seçenek komuta giderdi.
 - Daha önce birleştirilmiş bir kaydın `appdyno test merge`'ü çalışmayan bir shard'ı korur; PASS okunuyordu: birleştirilmiş bir kaydın kendi shard'ı yoktur ve birinin hiç gelmediğini söyleyen satırı kaybediyordu. Bir birleştirme hiçbir cihaz açmayan bir lane'i de korur, JUnit de çalışmayan her shard'ı `shards` adlı bir suite'in başarısız bir case'i olarak sayar; hiçbir başarısızlık saymıyordu.

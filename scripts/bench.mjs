@@ -90,6 +90,20 @@ async function formOnBoth(call) {
   return !(await on('ios')).isError && !(await on('android')).isError;
 }
 
+/**
+ * What the fixture's form shows on one platform alone, as read on each: an answer that names none of it found no
+ * difference, whatever it says. On iOS the button "Üstteki" and the two close buttons under the heading; on Android the
+ * Coupon field and the line under the mobile number.
+ */
+const ONLY_ON = {
+  ios: [/üstteki/i, /x-mark|close button|\bx button/i],
+  android: [/coupon/i, /reach you at this number/i],
+};
+
+/** @param {string} said */
+const namesADifference = (said) =>
+  Object.values(ONLY_ON).some((on) => on.some((r) => r.test(said)));
+
 /** The fixture stopped on the emulator too, as the simulator's is before each task. */
 const stopOnAndroid = () =>
   void spawnSync('adb', ['-s', android, 'shell', 'am', 'force-stop', APP]);
@@ -143,13 +157,13 @@ const TASKS = {
     ask: DIFFER,
     both: true,
     before: stopOnAndroid,
-    done: async (call, said) => said.length > 0 && (await formOnBoth(call)),
+    done: async (call, said) => namesADifference(said) && (await formOnBoth(call)),
   },
   'differ-turns': {
     ask: `${DIFFER} Work on one device at a time: select it with use_device, give no other tool its device argument, and select the other after.`,
     both: true,
     before: stopOnAndroid,
-    done: async (call, said) => said.length > 0 && (await formOnBoth(call)),
+    done: async (call, said) => namesADifference(said) && (await formOnBoth(call)),
   },
 };
 
