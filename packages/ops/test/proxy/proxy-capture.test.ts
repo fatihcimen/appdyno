@@ -291,7 +291,7 @@ describe("capture_network by appdyno's proxy", () => {
     // a request for the CA by its path, as Safari asks a host, or through the proxy, as it asks with the proxy set
     const fetched = (port: string | undefined, path: string) =>
       new Promise<{ status?: number; type?: string; body: string }>((resolve) => {
-        const r = request({ host: '::1', port: Number(port), path });
+        const r = request({ host: '::1', port: Number(port), path, agent: false });
         r.on('response', (res) => {
           let body = '';
           res.on('data', (b: Buffer) => (body += String(b)));
