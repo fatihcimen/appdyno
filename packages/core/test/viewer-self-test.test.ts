@@ -48,11 +48,24 @@ describe.runIf(hostCan('window'))('the viewer, compiled by its first-use path', 
       .trim()
       .split('\n')
       .map((l) => JSON.parse(l) as Record<string, unknown>);
+    // where the time went, each check since the line before it: a hosted Mac takes most of the limit
+    const slowest = lines
+      .map((l, i) => ({
+        check: String(l.check ?? l.selftest),
+        ms: Number(l.ms ?? 0) - Number(lines[i - 1]?.ms ?? 0),
+      }))
+      .sort((a, b) => b.ms - a.ms)
+      .slice(0, 5)
+      .map((c) => `${c.check}: ${String(c.ms)} ms`)
+      .join('; ');
+    await annotate(`slowest: ${slowest}`, 'notice');
+    const why =
+      ended && `${ended}; the last done: ${String(lines.at(-1)?.check)}; slowest: ${slowest}`;
     expect(
       lines.filter((l) => l.ok === false),
-      ended,
+      why,
     ).toEqual([]);
-    expect(lines.at(-1), ended).toMatchObject({ selftest: 'done', failed: 0 });
+    expect(lines.at(-1), why).toMatchObject({ selftest: 'done', failed: 0 });
     // what this Mac cannot run is said by name, with why: a check not run never reads as one passed
     for (const l of lines.filter((l) => l.skipped))
       await annotate(`not run here: ${String(l.check)}: ${String(l.skipped)}`, 'notice');
