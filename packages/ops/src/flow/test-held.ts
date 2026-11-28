@@ -1,6 +1,6 @@
 import { join } from 'node:path';
 import { progressAs, safeName } from '@appdyno/core';
-import { mergeRecords, tally, verdictOf, type RunRecord } from '@appdyno/flows';
+import { besideCases, mergeRecords, tally, verdictOf, type RunRecord } from '@appdyno/flows';
 import type { ErrorCode } from '@appdyno/protocol';
 import type { ServerContext } from '../context.js';
 import { refused, reply, ToolError } from '../tool.js';
@@ -95,7 +95,11 @@ export async function runHeld(
   >;
   const r: RunRecord = {
     ...merged,
-    ...verdictOf(merged.cases, { failOnFlaky: o.failOnFlaky === true, also: why }),
+    // what the parts said beside their cases, as a shard that never ran, stays
+    ...verdictOf(merged.cases, {
+      failOnFlaky: o.failOnFlaky === true,
+      also: [...new Set([...besideCases(merged.why), ...why])],
+    }),
     host: { ...merged.host, ...(Object.keys(tools).length > 0 && { tools }) },
     contents: contentsOf(o.artifacts, merged.cases, ctx.policy.secrets.length),
   };

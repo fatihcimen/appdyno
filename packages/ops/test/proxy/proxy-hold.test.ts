@@ -212,3 +212,28 @@ describe("appdyno's proxy, by a rule that holds what it takes", () => {
     tell(dir, { bodies: true, rules: rulesOf(lines.map(ruleLine)) });
   });
 });
+
+describe('a proxy closed as its capture stops', () => {
+  it('lets a held request go on as it was, and ends once it has', async () => {
+    const web = await origin();
+    const dir = folder();
+    const proxy = await proxyFor(dir, { ca: web.ca });
+    try {
+      tell(dir, { bodies: true, rules: rulesOf(['api.test/zipped hold'].map(ruleLine)) });
+      const sent = viaProxy(proxy.port, `http://api.test:${String(web.http)}/zipped`);
+      await heldNow(dir);
+      // as a stop does it: the folder goes, and the proxy is closed at once, before the hold has looked again
+      rmSync(dir, { recursive: true, force: true });
+      proxy.close();
+      expect(body(await sent).status).toBe(200);
+      await proxy.closed;
+      expect(
+        await viaProxy(proxy.port, `http://api.test:${String(web.http)}/zipped`),
+      ).toHaveProperty('error');
+    } finally {
+      proxy.close();
+      web.close();
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});

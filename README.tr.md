@@ -137,12 +137,12 @@ Ajanın gönderdiği hiçbir şey evet sayılmaz; hiçbir araç bir cihazı silm
   <img src="docs/images/devices.tr.svg" alt="Her cihazda ne çalışır: iOS simulator'ı, iPhone, Android emulator'ı ve Android telefon, ekranı okumaktan biyometriye ve ağa kadar satır satır">
 </picture>
 
-| cihaz              | gerekenler                                                             |
-| ------------------ | ---------------------------------------------------------------------- |
-| iOS simulator'ı    | Xcode. Hesap da imzalama da gerekmez                                   |
-| iPhone             | Xcode, Geliştirici Modu, bir geliştirme imzası ve ona ait bir profil   |
-| Android emulator'ı | Android Studio'dan ya da Google'ın platform-tools paketinden gelen adb |
-| Android telefon    | adb ve USB hata ayıklama. Bir kez eşleştirildikten sonra Wi-Fi         |
+| cihaz              | gerekenler                                                                                                                                                               |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| iOS simulator'ı    | Xcode. Hesap da imzalama da gerekmez                                                                                                                                     |
+| iPhone             | Xcode ve Geliştirici Modu. iOS 27 ve sonrasında bu kadar, hiçbir şey kurulmadan sürülür; ölçmek için ve iOS 26 ile öncesinde bir geliştirme imzası ve ona ait bir profil |
+| Android emulator'ı | Android Studio'dan ya da Google'ın platform-tools paketinden gelen adb                                                                                                   |
+| Android telefon    | adb ve USB hata ayıklama. Bir kez eşleştirildikten sonra Wi-Fi                                                                                                           |
 
 Her ölçümün her cihazdaki durumu ve nasıl kanıtlandığı: [Ne nerede çalışır](docs/reference/perf.tr.md#ne-nerede-çalışır). iPhone'un canlı görüntüsü deneyseldir; Apple'ın belgelenmemiş, değişebilecek servislerine dayanır.
 
@@ -208,7 +208,7 @@ Claude Desktop, appdyno'yu terminal olmadan tek bir dosyadan kurar: `appdyno-<ve
 - **iOS simulator'ı**: başka bir şey gerekmez. Xcode'un Simulator uygulamasından açın ya da ajanınızdan açmasını isteyin. appdyno'nun yardımcısını gerektiren ilk işlem, sürümün derlediği yardımcıyı (1 MB'tan küçük) sürümün GitHub'daki sayfasından indirir ve yalnızca sha256'sı paketin taşıdığıyla aynıysa kullanır; kullanamazsa bir tane derler, bu birkaç dakika sürer. `--no-fetch` ya da `APPDYNO_NO_FETCH=1` indirmeyi kapatır. `appdyno ios build` bunu simulator ve iPhone için önceden yapar; iPhone'un yardımcısı her zaman derlenir. Eski sürümlerin build'lerini de siler; çalışan bir sürecin hâlâ kullandığı build'e dokunmaz.
 - **Android emulator'ı**: Android Studio'nun Device Manager'ında bir sanal cihaz oluşturup başlatın. Android SDK'sı olmayan Apple silicon'lu bir Mac'te ajanınızdan bir tane oluşturmasını isteyin ya da hub'da Bir Android Emulator'ı Oluştur'a basın: appdyno önce size sorar, sonra Google'ın emulator'ını ve bir Android 16 image'ını, 2,3 GB, sha256'larıyla doğrulayarak indirir; Java ve Android Studio gerekmez. Bkz. [Bir simulator ya da emulator başlatmak](docs/reference/tools.tr.md#bir-simulator-ya-da-emulator-başlatmak).
 - **Android telefon**: geliştirici seçeneklerini açın (Ayarlar, Telefon hakkında, Derleme numarasına yedi kez dokunun), ardından orada USB hata ayıklamayı açın. Kabloyu takın ve telefonun sorusuna İzin ver deyin. Wi-Fi için Kablosuz hata ayıklama altında, eşleme koduyla cihaz eşleştirmeyi seçerek bir kez eşleştirin: `appdyno pair <address> <code>`.
-- **iPhone**: kabloyu takın ve Güven deyin, Geliştirici Modu'nu açın, bir geliştirme imzası ve ona ait bir profil verin: [iPhone veya simulator](docs/guides/clients.tr.md#iphone-veya-simulator) adım adım anlatır. Kabloluyken bir kez eşleştirilince (`appdyno pair --device <udid>`) canlı pencerede Wi-Fi üzerinden görünür; sürmek için kablo gerekir.
+- **iPhone**: kabloyu takın ve Güven deyin, Geliştirici Modu'nu açın. iOS 27 ve sonrasında bu kadar: kendisi için imzalanmış bir runner yoksa üzerine hiçbir şey kurulmadan sürülür; bir okuma runner'ın 0,1 saniyesi yerine yaklaşık 1,5 saniye sürer ve ölçüm reddedilir. Runner için ve iOS 26 ile öncesinde ona bir geliştirme imzası ve ona ait bir profil verin: [iPhone veya simulator](docs/guides/clients.tr.md#iphone-veya-simulator) adım adım anlatır. Kabloluyken bir kez eşleştirilince (`appdyno pair --device <udid>`) canlı pencerede Wi-Fi üzerinden görünür; sürmek için kablo gerekir.
 
 ### 5. Kontrol edin
 

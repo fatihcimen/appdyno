@@ -126,6 +126,31 @@ describe('records merged', () => {
     expect(short).toMatchObject({ verdict: 'FAIL', why: ['shard 2/3 did not run'] });
   });
 
+  it('keep a shard that did not run when the merge is merged again, and take it once it is there', () => {
+    // shard 2/3 never came: the first merge says so, and holds no shard of its own
+    const first = mergeRecords([shard(1, 3, ['a.flow']), shard(3, 3, ['c.flow'])]);
+    expect(first.shard).toBeUndefined();
+    const again = mergeRecords([first, aRecord([aCase('d.flow')])]);
+    expect(again).toMatchObject({ verdict: 'FAIL', why: ['shard 2/3 did not run'] });
+    // the shard that did not run, merged in later, makes the split whole
+    expect(mergeRecords([first, shard(2, 3, ['b.flow'])])).toMatchObject({
+      verdict: 'PASS',
+      why: [],
+    });
+    expect(() => mergeRecords([first, shard(1, 3, ['e.flow'])])).toThrow('shard 1/3');
+  });
+
+  it('keep what a part said beside its cases, as a lane that opened no device', () => {
+    const lane = aRecord([aCase('a.flow')], {
+      verdict: 'FAIL',
+      why: ['emulator-5556 ran nothing: no device'],
+    });
+    expect(mergeRecords([lane, aRecord([aCase('b.flow')])])).toMatchObject({
+      verdict: 'FAIL',
+      why: ['emulator-5556 ran nothing: no device'],
+    });
+  });
+
   it('keep a part that failed by --fail-on-flaky failed', () => {
     const flaky = aRecord([aCase('a.flow', { outcome: 'flaky' })], {
       verdict: 'FAIL',
@@ -174,6 +199,13 @@ describe('a record as JUnit', () => {
     suitesOf(r, (under) => `out/${under}`),
     'shard 2/4',
   );
+
+  it('fails a shard that did not run as a case of its own', () => {
+    const merged = mergeRecords([aRecord([aCase('a.flow')], { shard: { i: 1, n: 2 } })]);
+    const shards = junitXml(suitesOf(merged, (under) => under));
+    expect(shards).toContain('<testsuite name="shards" tests="1" failures="1"');
+    expect(shards).toContain('<testcase name="shard 2/2 did not run"');
+  });
 
   it('names the shard, the device, the commit and the command that runs a case again', () => {
     expect(xml).toContain('<testsuites name="shard 2/4" tests="7" failures="4"');
