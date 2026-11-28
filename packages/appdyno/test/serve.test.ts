@@ -249,3 +249,10 @@ it('turns a saved passcode off by --no-passcode or its variable, and leaves it o
   expect(policyFor({ policy: { passcode: false } }).passcode).toBe(false);
   expect(policyFor({ policy: {} }).passcode).toBeUndefined();
 });
+
+it('gives --no-passcode to the servers the hub starts, where this one has it', () => {
+  const flags = allowFlags(policyOf({ 'no-passcode': true }, {}));
+  expect(flags).toEqual(['--no-passcode']);
+  const { values } = parseArgs({ args: flags, options: COMMANDS.mcp.flags });
+  expect(policyOf(values, {}).passcode).toBe(false);
+});

@@ -99,7 +99,11 @@ export async function passcodeCommand(args: string[], use: Use = terminalUse()) 
         use.say('No passcode was given: none is saved.');
         return 1;
       }
-      use.say(await savePasscode(DEFAULT_POLICY, device, value));
+      // the variable that turns it off for a server turns it off here
+      const off = process.env.APPDYNO_NO_PASSCODE === '1';
+      use.say(
+        await savePasscode({ ...DEFAULT_POLICY, ...(off && { passcode: false }) }, device, value),
+      );
     }
     return 0;
   } catch (e) {

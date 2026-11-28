@@ -54,7 +54,7 @@ beforeEach(() => {
   state = mkdtempSync(join(tmpdir(), 'appdyno-passcode-cli-'));
   vi.stubEnv('APPDYNO_STATE_DIR', state);
   store = fakeStore();
-  passcodeTool(store.tool);
+  passcodeTool(store.tool, join(state, 'passcode'));
 });
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -137,6 +137,19 @@ describe('appdyno passcode', () => {
     expect(passcodeAsFlag('set-device', ['passcode', '--device', 'emulator-5554'])).toBeUndefined();
     expect(passcodeAsFlag('set-device', ['--name', 'locale', '--value', 'tr-TR'])).toBeUndefined();
     expect(passcodeAsFlag('type-text', ['--text', 'passcode', '--value', 'x'])).toBeUndefined();
+  });
+
+  it('saves nothing where APPDYNO_NO_PASSCODE turns it off, and still forgets and says', async () => {
+    await passcodeCommand(['set', '--device', ID], use({ piped: random() }).use);
+    vi.stubEnv('APPDYNO_NO_PASSCODE', '1');
+    const value = random();
+    const off = use({ piped: value });
+    expect(await passcodeCommand(['set', '--device', ID], off.use)).toBe(1);
+    expect(off.said.join('\n')).toContain('a saved passcode is off');
+    expect(store.items.get(ID)).not.toBe(value);
+    expect(await passcodeCommand(['status', '--device', ID], off.use)).toBe(0);
+    expect(await passcodeCommand(['forget', '--device', ID], off.use)).toBe(0);
+    expect(store.items.size).toBe(0);
   });
 
   it('saves nothing where nothing was given, and names its use where no device was', async () => {

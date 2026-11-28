@@ -191,9 +191,10 @@ export const ownPaths = <V extends object>(
 });
 
 /** The devices and apps a server this process starts may drive, as its flags: the same as this one's. */
-export const allowFlags = ({ devices, apps }: Policy) => [
+export const allowFlags = ({ devices, apps, passcode }: Policy) => [
   ...(devices ? ['--allow-devices', devices.source] : []),
   ...(apps.length > 0 ? ['--allow-apps', apps.join(',')] : []),
+  ...(passcode === false ? ['--no-passcode'] : []),
 ];
 
 /** It goes in a URL as well as a header, and it is all that stands between a tunnel and a phone. */
