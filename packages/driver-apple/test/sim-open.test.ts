@@ -124,6 +124,19 @@ describe("a link in a scheme of the app's own on a simulator", () => {
   );
 
   it(
+    'says no prompt was answered where no touch of it went through',
+    fakeTimed(async () => {
+      const { d, send } = linked([HOME, HOME, APP]);
+      send.mockResolvedValue(false);
+      Object.assign(d, {
+        callNow: () => Promise.resolve({}),
+        actByRunner: () => Promise.reject(new Error('the runner timed out')),
+      });
+      expect(await d.openUrl('appdyno-fixture://open/list', APP)).toBeUndefined();
+    }),
+  );
+
+  it(
     'answers "Open in …?" that comes over the app in front a moment after the link',
     fakeTimed(async () => {
       // the first look came before the prompt: on the simulator it took the front 25 to 35 ms after the link
