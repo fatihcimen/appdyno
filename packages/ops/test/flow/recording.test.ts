@@ -2,7 +2,7 @@ import { existsSync, mkdtempSync, readFileSync, symlinkSync, writeFileSync } fro
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { must, type AppManager } from '@appdyno/core';
-import { DeviceError } from '@appdyno/protocol';
+import { DeviceError, type AuditIssue } from '@appdyno/protocol';
 import { parseFlow } from '@appdyno/flows';
 import { asHost } from '@appdyno/testing/fake-host.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -327,10 +327,19 @@ assert id=result check=text equals="Gönderildi"
         device.audit = () =>
           Promise.resolve({
             engine: 'rules',
-            issues: Array<{ type: string; rule: string; message: string }>(found).fill({
+            // a contrast of colours the app declared fails for certain, which a step counts
+            issues: Array<AuditIssue>(found).fill({
               type: 'contrast',
-              rule: 'TextContrast',
-              message: 'low',
+              rule: 'text-contrast',
+              message: 'text contrast',
+              source: 'appdyno',
+              measured: {
+                kind: 'contrast',
+                ratio: 2,
+                fg: '#999999',
+                bg: '#FFFFFF',
+                colours: 'declared',
+              },
             }),
             truncated: false,
             elapsedMs: 1,

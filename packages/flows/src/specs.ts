@@ -61,8 +61,12 @@ export const SPECS = {
   clipboard: { words: ['text?'], text: ['equals', 'contains'], number: ['timeoutMs'] },
   /** The app posted a notification whose title or text has `contains=`, as the device reads it: one shown, not dismissed. */
   notification: { text: ['contains'], number: ['timeoutMs'] },
-  /** The screen's accessibility audit, failed by more issues than `max=`: 0 unless given. `types=` names the kinds, by commas. */
-  audit: { text: ['types'], number: ['max'] },
+  /**
+   * The screen's accessibility audit, failed by more findings than `max=` that pass `gate=`: 0 unless given. `gate=`:
+   * `certain` (unless given) counts the failed WCAG findings that are certain, `likely` those that are likely too, `all`
+   * every finding. `types=` names the kinds, by commas; `standard=` what they are counted against.
+   */
+  audit: { text: ['types', 'standard', 'gate'], number: ['max'] },
   open_link: { words: ['url?'], text: ['settings'] },
   set_location: { words: ['lat', 'lon'] },
   alert: { words: ['answer'] },

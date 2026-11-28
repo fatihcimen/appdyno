@@ -3,6 +3,7 @@ import type { Point } from '@appdyno/protocol';
 import type { Session } from '../session.js';
 import type { Step } from '../step-schemas.js';
 import { type Aim, type Size, stepOf, unrecorded } from './aim.js';
+import { passesGate } from './own-checks.js';
 
 /** A target as the flat form the ops take. */
 export type Target = { ref?: string; x?: number; y?: number; selector?: FlowSelector };
@@ -46,14 +47,20 @@ export const webClickStep = (a: Args, data: Args) =>
     { css: text(a.selector), page: a.page === data.page ? undefined : text(a.page) },
   );
 
-/** An audit: what it found then is no standard, so the step keeps the count, flagged for a person to set. */
+/**
+ * An audit: what it found then is no standard, so the step keeps the count its gate would fail on, flagged for a person
+ * to set; the same count a replay's verdict takes.
+ */
 export const auditStep = (a: Args, data: Args) =>
   stepOf(
     'audit',
     { flags: ['review'] },
     {
       types: (a.types as string[] | undefined)?.join(','),
-      max: (data.issues as unknown[]).length,
+      standard: a.standard as string | undefined,
+      max: (data.issues as Parameters<typeof passesGate>[1][]).filter((f) =>
+        passesGate('certain', f),
+      ).length,
     },
   );
 

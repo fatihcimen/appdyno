@@ -253,7 +253,10 @@ export function opCall(st: FlowStep, at: StepPlace): [string, Record<string, unk
         'check_screen',
         {
           check: 'accessibility',
-          ...defined({ types: (a.types as string | undefined)?.split(',') }),
+          ...defined({
+            types: (a.types as string | undefined)?.split(','),
+            standard: a.standard,
+          }),
         },
       ];
     case 'wait':

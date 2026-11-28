@@ -152,14 +152,22 @@ describe('the steps a replay judges', () => {
     expect(e.message).toContain("this device's notifications are not read here");
   });
 
-  it('fails an audit over its threshold, 0 unless given, and one that was cut short', async () => {
-    const issue = { type: 'contrast', rule: 'TextContrast', message: 'low contrast' };
-    const audit = (issues: number, truncated = false) => {
+  it('fails an audit over its threshold of the findings its gate counts, 0 unless given, and one cut short', async () => {
+    const issue = {
+      type: 'contrast',
+      rule: 'text-contrast',
+      message: 'text contrast',
+      source: 'appdyno',
+      measured: { kind: 'contrast', ratio: 2, fg: '#999999', bg: '#FFFFFF', colours: 'declared' },
+    };
+    // a contrast read from pixels is likely, which only gate=likely counts
+    const likely = { ...issue, measured: { ...issue.measured, colours: 'pixels' } };
+    const audit = (issues: number, truncated = false, which: object = issue) => {
       device.audit = ((o) => {
         device.calls.push({ name: 'audit', args: [o] });
         return Promise.resolve({
           engine: 'rules',
-          issues: Array(issues).fill(issue),
+          issues: Array(issues).fill(which),
           truncated,
           elapsedMs: 1,
         });
@@ -173,11 +181,20 @@ describe('the steps a replay judges', () => {
     const e = await refusal(run(context(), 'audit max=1'));
     expect(e.code).toBe('CHECK_FAILED');
     // its line, which a run's verdict, JUnit and pull request text keep alone, says what it found and the threshold
-    expect(e.message).toContain(
-      '\n2 accessibility issues, and this step allows 1: contrast TextContrast: low contrast (no element given) ×2\n',
+    expect(e.message).toMatch(
+      /\n2 failed certain findings, and this step allows 1: [0-9a-z]{4} 1\.4\.3 2:1 #999999 on #FFFFFF, no element; [0-9a-z]{4} 1\.4\.3 2:1 #999999 on #FFFFFF, no element\n/,
     );
     audit(1, true);
     expect((await refusal(run(context(), 'audit max=5'))).message).toContain('more not shown');
+    audit(2, false, likely);
+    await run(context(), 'audit');
+    expect((await refusal(run(context(), 'audit gate=likely max=1'))).message).toContain(
+      '2 failed certain or likely findings, and this step allows 1',
+    );
+    expect((await refusal(run(context(), 'audit gate=all'))).message).toContain(
+      '2 findings, and this step allows 0',
+    );
+    expect((await refusal(run(context(), 'audit gate=some'))).code).toBe('INVALID_ARGUMENT');
     const bad = await refusal(run(context(), 'launch', 'audit types=colour'));
     expect(bad.code).toBe('INVALID_ARGUMENT');
     expect(device.calls.filter((c) => c.name === 'launch')).toEqual([]);
