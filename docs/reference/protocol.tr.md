@@ -374,14 +374,19 @@ nasıl geri koyuyorsa onu da `orientation.set` ile geri koyar.
 - Android: host'un tek bir `a11y.read` (ağaç; her metin düğümü için kaç karakterin
   görünür bir yeri olmadığı: çerçeveyle kesilmiş ya da üç noktayla değiştirilmiş, düğüm başına uygulamaya bir çağrı, en çok 1,5 s;
   düğümlerin gezinme ipuçları, dolaşmadan sonra çözülür, en çok 300 ms) ve bir PNG ekran görüntüsü üzerindeki denetimleri: `hitRegion` (48×48 dp'nin altında bir kontrol), `contrast` (ekran görüntüsünün piksellerinden,
-  4,5:1'in, 28 dp yüksekliğindeki metin için 3:1'in altındaki metin), `imageContrast` (dokunulan ya da
+  7:1'in altındaki metin), `imageContrast` (dokunulan ya da
   adlandırılan, 12–96 dp, 3:1'in altında bir simge), `sufficientElementDescription` (bir ekran okuyucunun
   adlandıramadığı bir kontrol, alan ya da simge), `duplicateLabel` (aynı şekilde okunan kontroller), `textClipped`. Bunlardan biri olmayan bir tür istenirse yanıt `UNSUPPORTED` olur. Ekranın ya da kayan bir
   kapsayıcının kenarıyla kesilen öğeler ölçülmez; erişilebilirlik için önemli olmayan düğümler
   atlanır. Renkler bir metnin yüksekliğinin orta yarısından, kenarlarından 6 dp içeriden okunur (bir
   düğmenin saydam iç boşluğu onun rengi değildir) ve bir simgenin iç %70'inden. Sonuç, ekran okuyucunun
   okuma sırasını çıkaran bir çağıran için o okumayı (`read`: ağaç ve gezinme ipuçları)
-  taşır.
+  taşır. Her sorun bir hüküm değil, bir gözlemdir: kuralının kimliğini `rule` olarak
+  (`target-size`, `name`, `field-label`, `text-contrast`, `nontext-contrast`, `duplicate-name`,
+  `text-clipped`), `source: appdyno`'yu ve `measured` içinde ölçüleni yuvarlanmadan taşır: bir
+  kontrastın oranı ve renkleri, bir hedefin dp cinsinden boyutu, bir metnin kesilen karakterleri.
+  Core'daki kurallar (`evaluate`) onları bir WCAG standardına göre değerlendirir; 4,5:1 ya da üstündeki bir
+  metin, ya da 3:1'deki büyük bir metin, orada bir bulgu değildir.
 - Sınırlar: Compose'un üç noktayla kısaltılmış metni bulunmaz (Compose karakterlerinin yerlerini başka bir
   ölçekte ve hepsini metnin içinde bildirir);
   bir görüntü ya da gradyan üzerindeki metnin renkleri ölçülmez (temiz bir örnek yok).

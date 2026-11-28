@@ -374,14 +374,18 @@ engine's `rule`, a `message`, the element's box `b` in tap units and the element
 - Android: the host's checks of one `a11y.read` (the tree; per text node, how many characters have no
   visible place: cut by the frame or replaced by an ellipsis, one call to the app per node, 1.5 s at
   most; the nodes' traversal hints, resolved after the walk, 300 ms at most) and a PNG screenshot: `hitRegion` (a control under 48×48 dp), `contrast` (text under
-  4.5:1, 3:1 for text 28 dp tall, from the screenshot's pixels), `imageContrast` (an icon that is
+  7:1, from the screenshot's pixels), `imageContrast` (an icon that is
   tapped or named, 12–96 dp, under 3:1), `sufficientElementDescription` (a control, field or icon a
   screen reader cannot name), `duplicateLabel` (controls read alike), `textClipped`. A type asked for that is none of these answers `UNSUPPORTED`. Elements cut by
   the screen or a scrolling container's edge are not measured; nodes not important for accessibility
   are skipped. Colours are read from the middle half of a text's height, 6 dp in from its sides (a
   button's transparent inset is not its colour), and from an icon's inner 70 %. The result carries that
   read (`read`: the tree and its traversal hints) for a caller that works out the screen reader's
-  reading order.
+  reading order. Each issue is an observation, not a verdict: it carries its rule's id as `rule`
+  (`target-size`, `name`, `field-label`, `text-contrast`, `nontext-contrast`, `duplicate-name`,
+  `text-clipped`), `source: appdyno`, and in `measured` what was measured, unrounded: a contrast's ratio
+  and colours, a target's size in dp, a text's characters cut. The rules in core (`evaluate`) judge them
+  against a WCAG standard, and a text at 4.5:1 or more, or a large one at 3:1, is no finding there.
 - Limits: Compose's ellipsized text is not found (Compose reports its characters' places at another
   scale, all inside the text);
   colours of text over a picture or a gradient are not measured (no clean sample).
