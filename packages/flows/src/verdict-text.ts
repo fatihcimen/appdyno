@@ -156,7 +156,7 @@ export function factsOf(r: RunRecord) {
       : []),
     ...r.devices.map(
       (d) =>
-        `device: ${d.name} (${d.serial}), ${d.os}${d.virtual ? ', virtual' : ''}${
+        `device: ${d.name} (${d.serial}), ${d.os}${d.virtual ? ', virtual' : ''}${d.memMb ? `, memory ${(d.memMb.peak / 1024).toFixed(1)} GB at the peak` : ''}${
           Object.keys(d.conditions).length > 0
             ? `; ${Object.entries(d.conditions)
                 .map(([k, v]) => `${k} ${v}`)
