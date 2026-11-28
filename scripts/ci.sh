@@ -222,6 +222,9 @@ fi
 if [[ -n $all_on ]]; then
   export $variable=$all_on
   before_sweep $variable $all_on
+  # a case that fails leaves the device's screen, and on a simulator the runner's and the system's logs, by its name
+  export APPDYNO_SMOKE_OUT=$PWD/.ci/logs/$stamp-failed
+  mkdir -p $APPDYNO_SMOKE_OUT
   # a file with a gate of its own reads `none`, and fails nothing: this sweeps, where a suite named above is asked for
   sweeping=1
   for file in $suites; do

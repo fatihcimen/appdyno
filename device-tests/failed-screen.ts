@@ -6,7 +6,7 @@ import { stateDir } from './workspace.js';
 
 /**
  * Every suite on a device, by the config: where a run keeps what it leaves (`APPDYNO_SMOKE_OUT`, as the smokes on a
- * hosted runner do, which no one watches), the device's screen as a case failed on it, named by the case, and on a
+ * hosted runner and a sweep here do, which no one watches), the device's screen as a case failed on it, named by the case, and on a
  * simulator the runner's log as it stood then, each start of a runner beginning it again, and the system's last minutes.
  */
 const out = process.env.APPDYNO_SMOKE_OUT;
@@ -23,7 +23,6 @@ function keep(named: string) {
       stdio: 'ignore',
       timeout: 30_000,
     });
-    copyFileSync(join(stateDir(), `ios-${udid}.log`), `${named}.runner.log`);
     // what the home screen and the system did, as whether a link's "Open in …?" was opened or cancelled
     const system = execFileSync(
       'xcrun',
@@ -43,6 +42,8 @@ function keep(named: string) {
       { timeout: 60_000, maxBuffer: 1 << 26, stdio: ['ignore', 'pipe', 'ignore'] },
     );
     writeFileSync(`${named}.system.log`, system);
+    // last: a suite with a state folder of its own has no runner log here
+    copyFileSync(join(stateDir(), `ios-${udid}.log`), `${named}.runner.log`);
   } else if (serial) {
     const adb = sdk ? join(sdk, 'platform-tools/adb') : 'adb';
     const png = execFileSync(adb, ['-s', serial, 'exec-out', 'screencap', '-p'], {
@@ -50,6 +51,12 @@ function keep(named: string) {
       maxBuffer: 1 << 26,
     });
     writeFileSync(`${named}.png`, png);
+    // what the system said as it failed: an activity opened, a permission asked or not, a process that died
+    const said = execFileSync(adb, ['-s', serial, 'logcat', '-d', '-t', '5000'], {
+      timeout: 30_000,
+      maxBuffer: 1 << 26,
+    });
+    writeFileSync(`${named}.logcat`, said);
   }
 }
 
