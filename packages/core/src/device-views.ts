@@ -1,5 +1,5 @@
 import { DeviceError } from '@appdyno/protocol';
-import type { FrameworkLabel } from './framework-label.js';
+import type { Framework, FrameworkLabel } from './framework-label.js';
 import type { Rect } from './screen/elements.js';
 
 /** One view of the app's own tree, as its toolkit holds it: the classes and places an accessibility tree leaves out. */
@@ -28,6 +28,33 @@ export type NativeView = {
    * `start = parent.start + 16dp`, read from inside a debuggable build, or a line saying why there are none.
    */
   constraints?: string[];
+  /**
+   * Whose API the app's code changes this part through, as a fix names it: UIKit that SwiftUI made (a `Toggle`'s
+   * `UISwitch`) is SwiftUI's, a representable's views are UIKit's. None: not known, as from a probe of before 1.5.
+   */
+  origin?: Framework;
+  /**
+   * What it is in its framework: the app's own `view`; a SwiftUI `modifier`, the parent of the view it wraps; a view
+   * the framework `made` to draw with; a `host` of one framework in another; a bare `layer` with no view; or the
+   * `system`'s chrome, owned by no code of the app. A SwiftUI node that is neither a view nor a modifier has none.
+   */
+  part?: 'view' | 'modifier' | 'made' | 'host' | 'layer' | 'system';
+  /** Where it was read, when not in the platform's own walk of views: SwiftUI's debug data, the accessibility tree, Compose's slot tables. */
+  from?: 'swiftui' | 'semantics' | 'slots';
+  /** A host's representable, as the app names its type: `MyApp.MapView`. */
+  representable?: string;
+  /** Its four corners on the screen in tap units, x then y, from the top left as its own bounds turn: only where it is turned or scaled. */
+  quad?: [number, number, number, number, number, number, number, number];
+  /** What its ancestors' clipping leaves of it on the screen; width 0: clipped away. None: all of `rect`. */
+  clip?: Rect;
+  /** When it is painted, over the whole screen, 0 at the back. None in any view: the order of `views`. */
+  order?: number;
+  /** It draws pixels of its own, so it stands as a plane; false: an outline. None: not known, taken as drawing. */
+  paints?: boolean;
+  /** A SwiftUI view's modifiers by their short names, the outermost last: `padding`, `background`, `frame`. */
+  modifiers?: string[];
+  /** On a layer SwiftUI drew a view into: that view's index in `views`. */
+  drawn?: number;
 };
 
 /** The app's views on the screen now, each with its parent's index. */

@@ -22,6 +22,60 @@ const drawn = (v: NativeView) =>
   !v.hidden && (v.alpha ?? 1) > 0 && v.rect.width > 0 && v.rect.height > 0;
 const wordless = (v: NativeView) => !v.id && !v.label && !v.text;
 
+/** A class by its own name, for a role that gives no package or module: `TextView`, `_UIHostingView`. */
+const ownName = (cls: string) => {
+  const plain = cls.split('<')[0] ?? cls;
+  return plain.slice(plain.lastIndexOf('.') + 1);
+};
+
+/** SwiftUI's wrappers around what an app wrote, which its debug data lists as nodes of their own. */
+const WRAPPER =
+  /^(SwiftUI\.(TupleView|_ConditionalContent|ModifiedContent|AnyView|EmptyView)|Swift\.Optional)\b/;
+
+/** What the lines leave out and raw data keeps, each by what the last line calls it; its children stand in its place. */
+const UNLISTED = {
+  layer: ['drawing layer', 'drawing layers'],
+  modifier: ['modifier', 'modifiers'],
+  wrapper: ["wrapper of SwiftUI's own", "wrappers of SwiftUI's own"],
+  helper: ['view Compose draws with', 'views Compose draws with'],
+} as const;
+function unlisted(v: NativeView): keyof typeof UNLISTED | undefined {
+  if (v.part === 'layer' || v.part === 'modifier') return v.part;
+  if (v.part === 'made' && v.origin === 'Compose') return 'helper';
+  // a node of SwiftUI's data that is neither a view nor a modifier has no part: one of its own by its name is a wrapper
+  const own = WRAPPER.test(v.class) || (v.part === undefined && v.class.startsWith('SwiftUI._'));
+  return v.from === 'swiftui' && own ? 'wrapper' : undefined;
+}
+/** A modifier or a wrapper holds a view whatever place it has itself. */
+const placeless = (v: NativeView) => ['modifier', 'wrapper'].includes(unlisted(v) ?? '');
+
+/** What a line last said of the views above one: their controller, their origin, and whether a framework made them. */
+type Held = { owner?: string | undefined; origin?: string | undefined; made?: boolean };
+
+/**
+ * A view as a line names it, after what the line above held: its origin in brackets where it changes, a representable
+ * by its own type in place of its host's class, `(made by SwiftUI)` on the first of the views SwiftUI made, `host` on
+ * a host, and its controller where it changes.
+ */
+function named(v: NativeView, held: Held): string {
+  const tag = v.origin !== undefined && v.origin !== held.origin ? `[${v.origin}] ` : '';
+  const kind = v.class.includes('ViewControllerRepresentable') ? 'UIViewController' : 'UIView';
+  const name = v.representable
+    ? `${ownName(onLine(v.representable))} (${kind}Representable)`
+    : shortClass(v.class);
+  const by = v.part === 'made' ? v.origin : undefined;
+  const part =
+    by && !held.made ? ` (made by ${by})` : v.part === 'host' && !v.representable ? ' host' : '';
+  const owner =
+    v.controller !== undefined && v.controller !== held.owner
+      ? ` (${shortClass(v.controller)})`
+      : '';
+  held.origin = v.origin ?? held.origin;
+  held.made = by !== undefined;
+  held.owner = v.controller ?? held.owner;
+  return `${tag}${name}${part}${owner}`;
+}
+
 /**
  * What a line says of the last view of its run: its id (an Android one by its name, as a screen's lines say it), its
  * words (the label, else the text, and a text that differs from the label after it), its place in tap units, how clear
@@ -55,7 +109,11 @@ export function viewLines(tree: ViewTree, clean: (s: string) => string, max = MA
   tree.views.forEach((v, i) => {
     if (v.parent !== undefined) kids.set(v.parent, [...(kids.get(v.parent) ?? []), i]);
   });
-  const shown = (i: number) => (kids.get(i) ?? []).filter((k) => drawn(at(k)));
+  const open = drawnViews(tree);
+  // the views a line is written for, of these and of what the unlisted among them hold
+  const listed = (of: number[]): number[] =>
+    of.flatMap((k) => (!open[k] ? [] : unlisted(at(k)) ? listed(kids.get(k) ?? []) : [k]));
+  const shown = (i: number) => listed(kids.get(i) ?? []);
   // what a view and all it holds are, but for places and words: a list's rows are one shape
   const shapes = new Map<number, string>();
   const shapeOf = (i: number): string => {
@@ -70,7 +128,7 @@ export function viewLines(tree: ViewTree, clean: (s: string) => string, max = MA
   const lines: string[] = [];
   let placed = 0;
   let drawnAll = 0;
-  const walk = (start: number, depth: number, owner: string | undefined) => {
+  const walk = (start: number, depth: number, above: Held) => {
     const run = [start];
     let last = start;
     for (let next = shown(last); next.length === 1 && wordless(at(last)); next = shown(last)) {
@@ -78,13 +136,8 @@ export function viewLines(tree: ViewTree, clean: (s: string) => string, max = MA
       run.push(last);
     }
     drawnAll += run.length;
-    let held = owner;
-    const names = run.map((i) => {
-      const { class: cls, controller } = at(i);
-      const changed = controller !== undefined && controller !== held;
-      held = controller ?? held;
-      return changed ? `${shortClass(cls)} (${shortClass(controller)})` : shortClass(cls);
-    });
+    const held = { ...above };
+    const names = run.map((i) => named(at(i), held));
     if (lines.length < max) {
       lines.push(`${' '.repeat(depth)}${names.join(' > ')} ${described(at(last), clean)}`);
       placed += run.length;
@@ -109,33 +162,69 @@ export function viewLines(tree: ViewTree, clean: (s: string) => string, max = MA
       placed += views;
     }
   };
-  tree.views.forEach((v, i) => {
-    if (v.parent === undefined && drawn(v)) walk(i, 0, undefined);
-  });
+  for (const i of listed(tree.views.flatMap((v, k) => (v.parent === undefined ? [k] : []))))
+    walk(i, 0, {});
   if (drawnAll > placed) lines.push(`… ${drawnAll - placed} more views past these ${max} lines`);
+  const left = Object.entries(UNLISTED).flatMap(([kind, words]) => {
+    const n = tree.views.filter((v, i) => open[i] && unlisted(v) === kind).length;
+    return n > 0 ? [`${n} ${words[n > 1 ? 1 : 0]}`] : [];
+  });
+  if (left.length > 0)
+    lines.push(
+      `${[left.slice(0, -1).join(', '), left.at(-1)].filter(Boolean).join(' and ')} not listed: raw has them`,
+    );
   if (tree.truncated)
     lines.push('the device cut the tree short: views past its limit are not here');
   return lines;
 }
 
-/** One view's line, as `viewLines` writes the last of a run. */
+/** One view's line, as `viewLines` writes the last of a run: with its origin, where the device told it. */
 export const viewLine = (v: NativeView, clean: (s: string) => string) =>
-  `${shortClass(v.class)} ${described(v, clean)}`;
+  `${named(v, { owner: v.controller })} ${described(v, clean)}`;
 
-/** Which views the lines show: each drawn, in a view that is. A parent comes before its children. */
-export function shownViews(tree: ViewTree): boolean[] {
-  const shown: boolean[] = [];
+/**
+ * What places a view that no constraint or layout parameter does, for one read from a framework's own data: a line a
+ * read of its placing would give, with no such read made.
+ */
+export const placedBy = (v: NativeView) =>
+  v.from === 'swiftui'
+    ? 'placed by SwiftUI: no constraints'
+    : v.from && 'placed by Compose: no layout parameters';
+
+/**
+ * How many of the views the lines show are each origin's, the most first, and how many are the system's chrome, as one
+ * line; none where the device told no origin.
+ */
+export function originsLine(tree: ViewTree): string | undefined {
+  const shown = shownViews(tree);
+  const counts = new Map<string, number>();
   tree.views.forEach((v, i) => {
-    shown[i] = drawn(v) && (v.parent === undefined || shown[v.parent] === true);
+    const of = v.part === 'system' ? 'system' : v.origin;
+    if (shown[i] && of) counts.set(of, (counts.get(of) ?? 0) + 1);
   });
-  return shown;
+  const system = counts.get('system');
+  counts.delete('system');
+  const said = [...counts].sort((a, b) => b[1] - a[1]).map(([of, n]) => `${n} ${of}`);
+  if (system) said.push(`${system} system`);
+  return said.length > 0 ? `origins: ${said.join(', ')}` : undefined;
 }
 
-/** A class by its own name, for a role that gives no package or module: `TextView`, `_UIHostingView`. */
-const ownName = (cls: string) => {
-  const plain = cls.split('<')[0] ?? cls;
-  return plain.slice(plain.lastIndexOf('.') + 1);
-};
+/**
+ * Which views are on the screen: each drawn, in a view that is, a modifier or a wrapper whatever its own place. A
+ * parent comes before its children.
+ */
+export function drawnViews(tree: ViewTree): boolean[] {
+  const open: boolean[] = [];
+  tree.views.forEach((v, i) => {
+    open[i] = (placeless(v) || drawn(v)) && (v.parent === undefined || open[v.parent] === true);
+  });
+  return open;
+}
+
+/** Which views the lines show: those on the screen that a line is written for. */
+export function shownViews(tree: ViewTree): boolean[] {
+  return drawnViews(tree).map((open, i) => open && !unlisted(must(tree.views[i], 'a view')));
+}
 
 /**
  * The indices of the views shown that a selector names, as it names elements: `id` the view's id, `text` its label or

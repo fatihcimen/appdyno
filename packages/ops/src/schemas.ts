@@ -1,3 +1,4 @@
+import { FRAMEWORKS } from '@appdyno/core';
 import { Contents } from '@appdyno/flows';
 import { z } from 'zod';
 
@@ -84,6 +85,22 @@ const ViewNode = z.object({
   parent: z.number().int().optional(),
   /** With a selector, the constraints that place the view it names, a line each. */
   constraints: z.array(z.string()).optional(),
+  /** Whose API the app changes it through, where the device tells: `SwiftUI`, `UIKit`, `Compose`, `Android views`. */
+  origin: z.enum(FRAMEWORKS).optional(),
+  part: z.enum(['view', 'modifier', 'made', 'host', 'layer', 'system']).optional(),
+  /** Where it was read, when not in the platform's own walk of views. */
+  from: z.enum(['swiftui', 'semantics', 'slots']).optional(),
+  representable: z.string().optional(),
+  /** Its four corners in tap units, x then y, where it is turned or scaled. */
+  quad: z.array(z.number()).length(8).optional(),
+  /** What its ancestors' clipping leaves of it on the screen. */
+  clip: Place.optional(),
+  /** When it is painted, 0 at the back. */
+  order: z.number().int().optional(),
+  paints: z.boolean().optional(),
+  modifiers: z.array(z.string()).optional(),
+  /** On a layer SwiftUI drew a view into: that view's index in `views`. */
+  drawn: z.number().int().optional(),
 });
 
 /** A Flutter app's own widget, for `read_screen views raw`: the element that shows its words, and that element's place. */
