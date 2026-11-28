@@ -10,7 +10,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { must } from '@appdyno/core';
 import { wholeMain } from '../packages/appdyno/scripts/bundling.mjs';
-import { render } from './build-icons.mjs';
+import { faces, render } from './build-icons.mjs';
 import { bundlePath, json, MCPB, parsed, run, strangerEnv, toolsOf } from './check-mcpb.mjs';
 import { macIcon } from './icon-art.mjs';
 
@@ -40,7 +40,7 @@ try {
   );
   writeFileSync(join(stage, 'manifest.json'), `${JSON.stringify({ ...kept, tools }, null, 2)}\n`);
   // the size the packer asks for
-  render(macIcon(512), join(stage, kept.icon));
+  render(macIcon(512, faces()), join(stage, kept.icon));
 
   const out = bundlePath();
   mkdirSync(dirname(out), { recursive: true });

@@ -13,6 +13,16 @@ import { fileURLToPath } from 'node:url';
 import { dmgBackground, GENERATED, iosIcon, macIcon, menuGlyph, social } from './icon-art.mjs';
 
 const repo = join(dirname(fileURLToPath(import.meta.url)), '..');
+
+/**
+ * Dyno's face, as scripts/render-dragon.py's `icon` and `icon-tight` left it: the large in the glass icon, which
+ * takes it as a layer, the head alone beside it.
+ * @returns {{ face: string, tight: string }}
+ */
+export const faces = () => ({
+  face: readFileSync(join(repo, 'mac/App/appdyno.icon/Assets/dyno-face.png')).toString('base64'),
+  tight: readFileSync(join(repo, 'mac/App/dyno-face-tight.png')).toString('base64'),
+});
 /**
  * @param {string} command
  * @param {...string} args
@@ -59,7 +69,8 @@ export function buildIcns(out) {
   const made = mkdtempSync(join(tmpdir(), 'appdyno-iconset-'));
   const set = join(made, 'appdyno.iconset');
   mkdirSync(set);
-  for (const [name, px] of ICONSET) render(macIcon(px), join(set, `icon_${name}.png`));
+  const drawn = faces();
+  for (const [name, px] of ICONSET) render(macIcon(px, drawn), join(set, `icon_${name}.png`));
   sh('iconutil', '-c', 'icns', set, '-o', out);
   rmSync(made, { recursive: true, force: true });
 }
@@ -118,13 +129,17 @@ function main() {
     mkdirSync(dirname(join(repo, path)), { recursive: true });
     writeFileSync(join(repo, path), text);
   }
-  render(iosIcon(120), join(repo, 'ios/Branding/AppIcon60x60@2x.png'));
-  render(iosIcon(180), join(repo, 'ios/Branding/AppIcon60x60@3x.png'));
-  render(macIcon(256), join(repo, 'mac/Viewer/tile.png'));
+  const drawn = faces();
+  render(iosIcon(120, drawn.face), join(repo, 'ios/Branding/AppIcon60x60@2x.png'));
+  render(iosIcon(180, drawn.face), join(repo, 'ios/Branding/AppIcon60x60@3x.png'));
+  render(macIcon(256, drawn), join(repo, 'mac/Viewer/tile.png'));
   // the card shows the hub as the README does, from its picture
   const shot = join(mkdtempSync(join(tmpdir(), 'appdyno-shot-')), 'hub.png');
   sh('sips', '-s', 'format', 'png', join(repo, 'docs/images/hub.webp'), '--out', shot);
-  render(social(readFileSync(shot).toString('base64')), join(repo, 'docs/images/social.png'));
+  render(
+    social(readFileSync(shot).toString('base64'), drawn),
+    join(repo, 'docs/images/social.png'),
+  );
   rmSync(dirname(shot), { recursive: true, force: true });
   const proof = mkdtempSync(join(tmpdir(), 'appdyno-proof-'));
   buildGlassIcon(proof, '14.0');
