@@ -6,8 +6,14 @@
 
 appdyno 1.4.1 lets time pass in a run of steps and goes back on iOS, and on iOS it no longer reads what a panel kept over a list covers.
 
+### Security
+
+- `transfer_files` `pull` refuses a copy of an app's data that holds a `.appdyno`, at any depth and in any case, and keeps none of it: a test run of a folder above would take it for a project's own and run the commands its `test.json` names. A link in the data is looked at as itself, and what it leads to is no part of the copy.
+- On a simulator an app's data is listed, copied and written by no link that leads out of its container, where a path through a link the app made reached this Mac's own files. On an iPhone, preferences are read only from regular files of the copy, where a link among them would have had a file of this Mac read as the app's.
+
 ### Added
 
+- `APPDYNO_TRACES_DIR` names where traces are written, whatever the state folder; `perf prune` and the server's own prune go by the state folder's and leave it alone. A run of the device suites takes a folder of its own there and removes it at its end.
 - **A plain wait.** `run_steps` takes `{ tool: wait, ms }` and a flow takes `wait 5000`: 1 to 15000 ms with no condition, as a video plays before the next step reads it. Nothing is sent to the device, and a last wait is followed by the read of the screen the steps before it touched. A recording keeps it as a flow's `wait` line; the export to Maestro YAML refuses it, as Maestro has no wait without a condition.
 - **`press_key` `back` on iOS.** iOS has no back key, and `back` was refused on every screen. On a simulator and an iPhone it now taps the back button of the navigation bar in front, found by the name UIKit gives it and not by its words or its place, and the answer names it by the bar, as `back: the back button "General" of the navigation bar "About"`. Where the bar in front has none, as on an app's first screen or a sheet, it is refused as before.
 

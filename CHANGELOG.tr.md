@@ -6,8 +6,14 @@
 
 appdyno 1.4.1 bir adım dizisinde zamanın geçmesine izin verir ve iOS'ta geri gider; iOS'ta bir listenin üzerinde tutulan bir panelin kapladığını da artık okumaz.
 
+### Güvenlik
+
+- `transfer_files` `pull`, verisinde hangi derinlikte ve hangi büyük küçük harfle olursa olsun bir `.appdyno` bulunan bir uygulama verisi kopyasını reddeder ve hiçbir parçasını tutmaz: üstteki bir klasörün test koşusu onu bir projenin kendisinin sayar ve `test.json`'unun adlandırdığı komutları çalıştırırdı. Verideki bir link kendisi olarak okunur; götürdüğü yer kopyanın parçası değildir.
+- Bir simulator'da bir uygulamanın verisi, container'ının dışına götüren hiçbir link üzerinden listelenmez, kopyalanmaz ve yazılmaz; uygulamanın yaptığı bir linkten geçen bir yol bu Mac'in kendi dosyalarına ulaşıyordu. Bir iPhone'da tercihler yalnızca kopyanın sıradan dosyalarından okunur; aralarındaki bir link bu Mac'in bir dosyasının uygulamanınki gibi okunmasına yol açardı.
+
 ### Eklenenler
 
+- `APPDYNO_TRACES_DIR` trace'lerin, durum klasörü ne olursa olsun, nereye yazılacağını adlandırır; `perf prune` ve sunucunun kendi budaması durum klasörününkine bakar, buna dokunmaz. Cihaz suite'lerinin bir koşusu orada kendine bir klasör alır ve sonunda onu kaldırır.
 - **Yalın bir bekleme.** `run_steps` `{ tool: wait, ms }` alır, bir flow da `wait 5000`: hiçbir koşul olmadan 1 ile 15000 ms arası, bir sonraki adım okumadan önce bir videonun oynaması gibi. Cihaza hiçbir şey gönderilmez ve sondaki bir beklemeyi, ondan önceki adımların dokunduğu ekranın okuması izler. Bir kayıt onu bir flow'un `wait` satırı olarak tutar; Maestro YAML'a aktarım onu reddeder, çünkü Maestro'da koşulsuz bekleme yoktur.
 - **iOS'ta `press_key` `back`.** iOS'ta geri tuşu yoktur ve `back` her ekranda reddediliyordu. Bir simulator'da ve bir iPhone'da artık öndeki navigation bar'ın geri düğmesine dokunur; onu sözcükleriyle ya da yeriyle değil, UIKit'in verdiği adla bulur ve yanıt onu bar'ıyla adlandırır: `back: the back button "General" of the navigation bar "About"`. Öndeki bar'da böyle bir düğme yoksa, bir uygulamanın ilk ekranında ya da bir sheet'te olduğu gibi, önceki gibi reddedilir.
 
