@@ -18,6 +18,20 @@ type Use = {
   say(line: string): void;
 };
 
+const NO_ARGUMENT =
+  'A passcode is never a flag or an argument, which other programs can read: type it when asked, or pipe it in.';
+
+/**
+ * `appdyno set-device --name passcode --value …` would put the passcode in this process's arguments: refused in these
+ * words, for `appdyno passcode` to save or forget it. With no value it only says whether one is saved.
+ */
+export const passcodeAsFlag = (command: string | undefined, args: string[]) =>
+  command === 'set-device' &&
+  args.some((a) => a === 'passcode' || a === '--name=passcode') &&
+  args.some((a) => a === '--value' || a.startsWith('--value='))
+    ? `${NO_ARGUMENT} appdyno passcode set|forget --device S does it.`
+    : undefined;
+
 /** The terminal this runs in: its question on stderr, and nothing typed shown. */
 function terminalUse(): Use {
   const say = (line: string) => console.log(line);
@@ -54,18 +68,14 @@ export async function passcodeCommand(args: string[], use: Use = terminalUse()) 
     parsed = parseArgs({ args, allowPositionals: true, options: COMMANDS.passcode.flags });
   } catch {
     // in words of its own: what was given may be the passcode
-    use.say(
-      'A passcode is never a flag or an argument, which other programs can read: type it when asked, or pipe it in.',
-    );
+    use.say(NO_ARGUMENT);
     use.say(usage('passcode'));
     return 2;
   }
   const { device } = parsed.values;
   const [verb, ...more] = parsed.positionals;
   if (more.length > 0) {
-    use.say(
-      'A passcode is never a flag or an argument, which other programs can read: type it when asked, or pipe it in.',
-    );
+    use.say(NO_ARGUMENT);
     return 2;
   }
   try {

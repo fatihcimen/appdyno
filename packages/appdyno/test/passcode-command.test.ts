@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import type { SecretTool } from '@appdyno/core';
 import { passcodeTool } from '@appdyno/ops';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { passcodeCommand } from '../src/passcode-command.js';
+import { passcodeAsFlag, passcodeCommand } from '../src/passcode-command.js';
 
 const random = () => `pc-${randomBytes(9).toString('base64url')}`;
 
@@ -117,6 +117,21 @@ describe('appdyno passcode', () => {
       expect(u.ask).not.toHaveBeenCalled();
     }
     expect(store.items.size).toBe(0);
+  });
+
+  it('refuses one given to set-device as a flag, and lets its status be read', () => {
+    const value = random();
+    for (const args of [
+      ['--name', 'passcode', '--value', value],
+      ['--name=passcode', `--value=${value}`],
+    ]) {
+      const said = passcodeAsFlag('set-device', args);
+      expect(said).toContain('never a flag or an argument');
+      expect(said).not.toContain(value);
+    }
+    expect(passcodeAsFlag('set-device', ['--name', 'passcode'])).toBeUndefined();
+    expect(passcodeAsFlag('set-device', ['--name', 'locale', '--value', 'tr-TR'])).toBeUndefined();
+    expect(passcodeAsFlag('type-text', ['--text', 'passcode', '--value', 'x'])).toBeUndefined();
   });
 
   it('saves nothing where nothing was given, and names its use where no device was', async () => {

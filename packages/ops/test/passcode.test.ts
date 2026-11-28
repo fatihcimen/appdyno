@@ -381,6 +381,18 @@ describe('a flow and a passcode', () => {
     expect(everythingIn(join(state, 'passcode'))).toBe('');
   });
 
+  it("saves nothing by a step whose name a variable gave: a name is the file's own word", async () => {
+    const right = random();
+    const { ctx } = serverOf(lockable(SERIAL, right).device);
+    const file = flow('app dev.app\nparam WHAT\nparam VALUE\nsetting ${WHAT} ${VALUE}\n');
+    const e = await flowsFor(ctx)
+      .replay(file, { params: { WHAT: 'passcode', VALUE: right } })
+      .catch((x: unknown) => x as Error);
+    expect(e).toBeInstanceOf(Error);
+    expect((e as Error).message).not.toContain(right);
+    expect(everythingIn(join(state, 'passcode'))).toBe('');
+  });
+
   it('runs a setting unlock step, which holds none', async () => {
     const right = random();
     const { device, lock } = lockable(SERIAL, right);
