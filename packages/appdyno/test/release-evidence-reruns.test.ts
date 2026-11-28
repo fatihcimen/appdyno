@@ -329,9 +329,19 @@ describe('the command, of gates run once and a suite run again', () => {
     const r = repoOf();
     const none = r.run('gate', r.first);
     expect([none.status, none.stdout, none.stderr]).toEqual([1, '', '']);
-    record(r, 5, GATES.map((s) => step(s)), { head: r.first, clean: false });
+    record(
+      r,
+      5,
+      GATES.map((s) => step(s)),
+      { head: r.first, clean: false },
+    );
     expect(r.run('gate', r.first).status).toBe(1);
-    const { file } = record(r, 4, GATES.map((s) => step(s)), { head: r.first, clean: true });
+    const { file } = record(
+      r,
+      4,
+      GATES.map((s) => step(s)),
+      { head: r.first, clean: true },
+    );
     const found = r.run('gate', r.first);
     expect([found.status, found.stdout, found.stderr]).toEqual([0, `${file}\n`, '']);
     expect(r.run('gate', COMMIT).status).toBe(1);
@@ -339,7 +349,12 @@ describe('the command, of gates run once and a suite run again', () => {
 
   it('adds a sweep that ran no gate with the run it took them from, and the check holds it to that run', () => {
     const r = repoOf({ adb: ADB });
-    const gate = record(r, 4, GATES.map((s) => step(s)), { head: r.first, clean: true });
+    const gate = record(
+      r,
+      4,
+      GATES.map((s) => step(s)),
+      { head: r.first, clean: true },
+    );
     const add = r.run('add', ran(r, 3, {}), 'emulator-5554', r.first, gate.file);
     expect([add.status, add.stderr]).toEqual([0, '']);
     expect(kept(r).runs[0]?.gate).toMatchObject({ commit: r.first, clean: true });
@@ -402,7 +417,11 @@ describe('the command, of gates run once and a suite run again', () => {
       'release evidence: no evidence of this commit to name its gates in\n',
     ]);
     const steps = [...GATES, 'fixture-install', 'android.test', ...SOAK];
-    const sweep = record(r, 3, steps.map((s) => step(s, s === 'unit' ? 1 : 0)));
+    const sweep = record(
+      r,
+      3,
+      steps.map((s) => step(s, s === 'unit' ? 1 : 0)),
+    );
     r.write(`.ci/logs/${sweep.stamp}-android.test.json`, JSON.stringify(report()));
     r.write(`.ci/logs/${sweep.stamp}-soak/soak.json`, JSON.stringify(soakFile()));
     r.run('add', sweep.file, 'emulator-5554', r.first);
@@ -412,7 +431,12 @@ describe('the command, of gates run once and a suite run again', () => {
     const early = r.run('regate');
     expect(early.status).toBe(2);
     expect(early.stderr).toContain("passed this commit's gates, the tree as committed");
-    record(r, 1, GATES.map((s) => step(s)), { head: r.first, clean: true });
+    record(
+      r,
+      1,
+      GATES.map((s) => step(s)),
+      { head: r.first, clean: true },
+    );
     const done = r.run('regate');
     expect([done.status, done.stderr]).toEqual([0, '']);
     expect(kept(r).runs[0]?.gate).toMatchObject({ commit: r.first, clean: true });

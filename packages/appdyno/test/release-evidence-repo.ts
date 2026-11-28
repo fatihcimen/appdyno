@@ -40,7 +40,16 @@ export const EMULATOR = {
   host,
 };
 
-export const GATES = ['install', 'format', 'lint', 'lint-native', 'typecheck', 'unit', 'agent', 'build'];
+export const GATES = [
+  'install',
+  'format',
+  'lint',
+  'lint-native',
+  'typecheck',
+  'unit',
+  'agent',
+  'build',
+];
 export const DAY = 86_400_000;
 /** ci.sh's stamp of a time. */
 export const stampOf = (at: number) => new Date(at).toISOString().replace(/[-:]|\.\d+/g, '');
