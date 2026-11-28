@@ -1,13 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { run } from '@appdyno/core';
+import { onMac, run } from '@appdyno/core';
 import type { Adb } from '../src/adb.js';
 import { AndroidAgentLauncher } from '../src/agent.js';
-import { sharedWithMac } from '../src/clipboard.js';
+import { clipboardShared, sharedWithMac } from '../src/clipboard.js';
 import { AndroidDevice } from '../src/device.js';
 
 vi.mock('@appdyno/core', async (original) => ({
   ...(await original<typeof import('@appdyno/core')>()),
   run: vi.fn(),
+  onMac: vi.fn(() => true),
 }));
 
 // as `ps -o args=` lists them
@@ -27,6 +28,21 @@ const mac = (processes: string) =>
 /** A device whose agent is never reached here: what gets past the guard says so. */
 const device = (serial: string) => new AndroidDevice(serial, {} as Adb);
 const listed = () => vi.mocked(run).mock.calls.filter(([cmd]) => cmd === 'ps').length;
+
+it('reads no executable names on Linux, which cuts a headless one to qemu-system-x86 as it would one with a window', async () => {
+  vi.mocked(onMac).mockReturnValue(false);
+  const ps = (_cmd: string, args?: readonly string[]) =>
+    Promise.resolve({
+      stdout: args?.includes('comm=')
+        ? 'qemu-system-x86\n'
+        : HEADLESS.replaceAll('darwin-aarch64', 'linux-x86_64').replaceAll('aarch64', 'x86_64'),
+      stderr: '',
+    });
+  vi.mocked(run).mockImplementation(ps as unknown as typeof run);
+  expect(await clipboardShared('emulator-5554')).toBe(false);
+  vi.mocked(onMac).mockReturnValue(true);
+  vi.mocked(run).mockReset();
+});
 
 describe("an emulator's clipboard and the Mac's", () => {
   beforeEach(() => {

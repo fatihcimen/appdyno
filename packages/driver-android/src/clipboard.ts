@@ -1,4 +1,4 @@
-import { run } from '@appdyno/core';
+import { onMac, run } from '@appdyno/core';
 import { DeviceError, type ActParams, type Method } from '@appdyno/protocol';
 
 /**
@@ -19,12 +19,13 @@ export const sharedWithMac = (processes: string) =>
 
 /**
  * Whether this device's clipboard may be this Mac's now: an emulator's, by `sharedWithMac` of each process's executable
- * and its arguments, as either may name it; a phone's never is.
+ * and its arguments, as either may name it; a phone's never is. Linux cuts an executable's name at 15 characters, so a
+ * headless one reads `qemu-system-x86` there, as one with a window would: only its arguments are read.
  */
 export async function clipboardShared(serial: string) {
   if (!serial.startsWith('emulator-')) return false;
   const lists = await Promise.all([
-    run('ps', ['-axo', 'comm=']),
+    ...(onMac() ? [run('ps', ['-axo', 'comm='])] : []),
     run('ps', ['-axww', '-o', 'args=']),
   ]);
   return sharedWithMac(lists.map((r) => r.stdout).join('\n'));
