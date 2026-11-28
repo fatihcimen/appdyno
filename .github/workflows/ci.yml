@@ -50,22 +50,9 @@ jobs:
         with:
           distribution: temurin
           java-version: 25
-      # the native linters ask nothing of Node: once is enough
-      - uses: jdx/mise-action@b44d12e7d0d8ee7461bb893e1b1993500433185b # v5.2.7
-        if: matrix.node == 26
-        with:
-          version: 2026.11.4
-          # the linters .mise.toml pins: Node, pnpm and Java are the steps above
-          install_args: uv pipx:clang-format shellcheck shfmt actionlint zizmor swiftlint ktlint
       - run: pnpm install --frozen-lockfile
       # on both: eslint and its typescript-eslint run on the Node a contributor has
       - run: pnpm lint
-      - name: Native lint
-        if: matrix.node == 26
-        run: scripts/lint-native.sh
-        env:
-          # the audits of zizmor that ask GitHub
-          GH_TOKEN: ${{ github.token }}
       - run: pnpm typecheck
       - run: pnpm test
       # before `pnpm build`, which packages it
@@ -74,6 +61,36 @@ jobs:
       - run: pnpm build
       - name: Runner core unit tests
         run: swift test --package-path ios/RunnerCore
+
+  # the linters of all that is not TypeScript, beside the check and not in it: on a hosted Mac they take 17 to 22
+  # minutes, Android Lint, the viewer's compiles and the analyzer most of it, and with the tests ran past its limit
+  native-lint:
+    if: ${{ !startsWith(github.ref, 'refs/heads/ci-trial/') }}
+    runs-on: macos-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # the cask's version is read by Node; nothing is installed with it
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 26
+          package-manager-cache: false
+      - uses: actions/setup-java@77dd5b2ce225ea11469928ac317850245a74ae78 # v6.2.0
+        with:
+          distribution: temurin
+          java-version: 25
+      - uses: jdx/mise-action@b44d12e7d0d8ee7461bb893e1b1993500433185b # v5.2.7
+        with:
+          version: 2026.11.4
+          # the linters .mise.toml pins: Node and Java are the steps above
+          install_args: uv pipx:clang-format shellcheck shfmt actionlint zizmor swiftlint ktlint
+      - name: Native lint
+        run: scripts/lint-native.sh
+        env:
+          # the audits of zizmor that ask GitHub
+          GH_TOKEN: ${{ github.token }}
 
   # cases of the device suites on a simulator of the image's own Xcode, which scripts/sim-smoke.mjs makes and deletes,
   # by the runner alone where the host has no helpers for a simulator. It publishes nothing and keeps no cache: what it
