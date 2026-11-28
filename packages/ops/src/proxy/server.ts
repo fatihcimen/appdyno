@@ -28,6 +28,8 @@ import { upgrade } from './upgrade.js';
 
 /** How often the capture's folder is looked at: gone, the proxy ends. */
 const LOOK_MS = 1_000;
+/** How long a closing proxy lets what is on its way end, before it cuts the rest: a tunnel kept open among them. */
+const ENDING_MS = 2_000;
 
 export type ProxyOptions = {
   /** The capture's folder: what the proxy is told, and where it writes, as the simulator's probe does. */
@@ -308,12 +310,23 @@ export async function startProxy(o: ProxyOptions): Promise<RunningProxy> {
   const look = setInterval(() => {
     if (!folder.control()) close();
   }, LOOK_MS).unref();
+  let closing = false;
   const close = () => {
+    if (closing) return;
+    closing = true;
     clearInterval(look);
     extra?.close();
-    http.close(() => ended());
-    http.closeAllConnections();
-    p.close();
+    // nothing new comes, and what is on its way ends first: a hold let go as the capture stopped goes on as it was
+    const cut = setTimeout(() => {
+      http.closeAllConnections();
+      p.close();
+    }, ENDING_MS).unref();
+    http.close(() => {
+      clearTimeout(cut);
+      p.close();
+      ended();
+    });
+    http.closeIdleConnections();
   };
   return { port: p.port, ca, closed, close };
 }
