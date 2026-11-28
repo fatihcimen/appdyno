@@ -223,13 +223,13 @@ export async function runLanes(ctx: ServerContext, runner: FlowRunner, o: LaneRu
   const twice = lanes.find((d, k) => d && !isPoolName(d) && lanes.indexOf(d) !== k);
   if (twice)
     throw new ToolError(`${twice} is named twice: a device is one lane`, 'INVALID_ARGUMENT');
-  // each lane drives a device on this Mac, whoever booted it
-  if (!o.parallel.force) checkRoom({}, lanes.length, '--force');
   if (o.eachDevice && lanes.some((d) => d && isPoolName(d)))
     throw new ToolError(
       "--each-device runs every file on each device: a pool's devices are alike, so name the devices",
       'INVALID_ARGUMENT',
     );
+  // each lane drives a device on this Mac, whoever booted it; after the usage errors, which hold on any Mac
+  if (!o.parallel.force) checkRoom({}, lanes.length, '--force');
   const log = o.log ?? (() => undefined);
   const base = recordOf(ctx, o);
   const tag = o.iterations ? (o.measureTag ?? 'perf') : undefined;
