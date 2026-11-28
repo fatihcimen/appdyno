@@ -1,7 +1,9 @@
 // Which device suites a device can take, and whether a run of them ran anything: vitest exits 0 on a file that skipped
 // all it holds, so a green run could mean nothing was tried. Run by `scripts/ci.sh`.
 //
-//   node scripts/device-suites.mjs of <serial>         its variable, then a suite a line: each file that reads it
+//   node scripts/device-suites.mjs of <serial>         its variable, then a suite a line: each file that reads it,
+//                                                      in the order a sweep runs them
+//   node scripts/device-suites.mjs measuring           the suites that measure, a name a line
 //   node scripts/device-suites.mjs check <report>      exit 3 where a vitest JSON report ran nothing, each test named
 import { readdirSync, readFileSync, realpathSync } from 'node:fs';
 import { join } from 'node:path';
@@ -30,6 +32,53 @@ const BY_HELPERS = {
   APPDYNO_IPHONE_UDID: /import \{[^}]*\bIPHONE\b[^}]*\} from '\.\/helpers\.js'/,
 };
 
+/**
+ * The suites whose cases hold a measured time, rate or share of a core to a bound, which this Mac's load moves: a sweep
+ * runs them first, each once the Mac is quiet, as one read in the load a boot or the suites before it left failed its
+ * whole sweep.
+ */
+export const MEASURING = [
+  'baseline-profile',
+  'frame-cause',
+  'function-diff',
+  'gate-why',
+  'ios-perf',
+  'journey',
+  'journey-names',
+  'journey-remeasure',
+  'mac-speed',
+  'measure-wrap',
+  'measures-android',
+  'measures-sim',
+  'mirror.record',
+  'perf',
+  'perf-compare',
+  'start-info',
+  'timeline',
+  'vitals',
+];
+/**
+ * The suites that shut a device down, boot one or kill one: a sweep runs them last, as a boot loads this Mac for
+ * minutes after it says booted. One that measures too is here, and waits for the quiet itself.
+ */
+export const RESTARTING = [
+  'driving',
+  'hub',
+  'hub.pool',
+  'lifecycle',
+  'mirror.android',
+  'mirror.simulator',
+  'pool',
+  'simulator-create',
+];
+
+/** Where a sweep runs a suite, by its file: the measuring ones, the rest, then the restarting ones. */
+/** @param {string} file */
+const place = (file) => {
+  const name = file.replace(/\.test\.ts$/, '');
+  return RESTARTING.includes(name) ? 2 : MEASURING.includes(name) ? 0 : 1;
+};
+
 /** @param {string} variable */
 const suites = (variable) =>
   readdirSync(SUITES)
@@ -39,8 +88,8 @@ const suites = (variable) =>
       const helpers = /** @type {Record<string, RegExp | undefined>} */ (BY_HELPERS)[variable];
       return text.includes(variable) || !!helpers?.test(text);
     })
-    .map((f) => `device-tests/${f}`)
-    .sort();
+    .sort((a, b) => place(a) - place(b) || (a < b ? -1 : 1))
+    .map((f) => `device-tests/${f}`);
 
 /** The suites a kind of device takes, as `of` lists them: `simulator`, `android` or `iphone`. */
 /** @param {string} kind */
@@ -51,6 +100,8 @@ function main() {
   if (command === 'of' && argument) {
     const variable = VARIABLES[kindOf(argument)] ?? '';
     console.log([variable, ...suites(variable)].join('\n'));
+  } else if (command === 'measuring') {
+    console.log(MEASURING.join('\n'));
   } else if (command === 'check' && argument) {
     /** @type {unknown} */
     const report = JSON.parse(readFileSync(argument, 'utf8'));
@@ -70,7 +121,7 @@ function main() {
       process.exit(3);
     }
   } else {
-    console.error('usage: device-suites.mjs of <serial> | check <report.json>');
+    console.error('usage: device-suites.mjs of <serial> | measuring | check <report.json>');
     process.exit(2);
   }
 }

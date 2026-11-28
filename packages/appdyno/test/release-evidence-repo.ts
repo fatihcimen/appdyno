@@ -1,0 +1,143 @@
+// What the tests of the release evidence share: a soak's file, the two devices as the evidence names them, and a
+// repository of its own for the command to stand in.
+import { execFileSync, spawnSync } from 'node:child_process';
+import { chmodSync, cpSync, mkdirSync, mkdtempSync, realpathSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { merged, runOf } from '../scripts/release-evidence.mjs';
+
+const root = join(import.meta.dirname, '../../..');
+
+export const START = Date.parse('2026-11-17T15:00:00Z');
+/** The soak's file as it writes it, the calls left out, as this reads none. */
+export const soakFile = (
+  o: { ran?: number; threshold?: number; ratePct?: number; passed?: boolean; faults?: number } = {},
+) => ({
+  minutes: 30,
+  seed: 20261115,
+  threshold: o.threshold ?? 99,
+  startedAt: new Date(START).toISOString(),
+  endedAt: new Date(START + (o.ran ?? 30.4) * 60_000).toISOString(),
+  summary: {
+    ratePct: o.ratePct ?? 100,
+    calls: 1312,
+    failedCalls: 0,
+    passed: o.passed ?? true,
+    mismatches: Array.from({ length: o.faults ?? 0 }, () => ({})),
+  },
+});
+const host = { macOS: '27.1', xcode: '27.2 (18C52)', node: 'v26.1.0' };
+export const SIMULATOR = {
+  kind: 'simulator',
+  device: 'iPhone 18 Pro simulator',
+  os: 'iOS 27.2 (24C101)',
+  host,
+};
+export const EMULATOR = {
+  kind: 'android',
+  device: 'sdk_gphone64_arm64 emulator',
+  os: 'Android 16 (API 36)',
+  host,
+};
+
+export const GATES = ['install', 'format', 'lint', 'lint-native', 'typecheck', 'unit', 'agent', 'build'];
+export const DAY = 86_400_000;
+/** ci.sh's stamp of a time. */
+export const stampOf = (at: number) => new Date(at).toISOString().replace(/[-:]|\.\d+/g, '');
+
+/**
+ * A repository of its own in the test's temporary folder, with the gate's two scripts where they stand here, as the
+ * command reads the repository it stands in: a package at 1.4.0, one suite a simulator takes and one an Android device
+ * does. Its git is this Mac's under no configuration but its own, or the shell script `git` in its place; adb,
+ * xcodebuild, sw_vers and xcrun are scripts of its own, and no device is asked anything.
+ */
+export function repoOf(o: { git?: string; adb?: string } = {}) {
+  const dir = realpathSync(mkdtempSync(join(tmpdir(), 'appdyno-gate-')));
+  const write = (file: string, text: string) => {
+    mkdirSync(dirname(join(dir, file)), { recursive: true });
+    writeFileSync(join(dir, file), text);
+  };
+  const tool = (file: string, script: string) => {
+    write(file, `#!/bin/sh\n${script}\n`);
+    chmodSync(join(dir, file), 0o755);
+  };
+  const env = {
+    PATH: `${dir}/.tools:/usr/bin:/bin`,
+    HOME: dir,
+    ANDROID_HOME: `${dir}/.tools/sdk`,
+    GIT_CONFIG_GLOBAL: '/dev/null',
+    GIT_CONFIG_NOSYSTEM: '1',
+    GIT_AUTHOR_NAME: 'a test',
+    GIT_AUTHOR_EMAIL: 'test@example.com',
+    GIT_COMMITTER_NAME: 'a test',
+    GIT_COMMITTER_EMAIL: 'test@example.com',
+  };
+  const git = (...args: string[]) =>
+    execFileSync('/usr/bin/git', args, { cwd: dir, encoding: 'utf8', env }).trim();
+  /** Everything in the tree, committed at `at`: the new commit. */
+  const commit = (message: string, at = Date.now()) => {
+    git('add', '-A');
+    const date = new Date(at).toISOString();
+    execFileSync('/usr/bin/git', ['commit', '-q', '-m', message, '--date', date], {
+      cwd: dir,
+      env: { ...env, GIT_COMMITTER_DATE: date },
+    });
+    return git('rev-parse', 'HEAD');
+  };
+  for (const f of ['packages/appdyno/scripts/release-evidence.mjs', 'scripts/device-suites.mjs'])
+    cpSync(join(root, f), join(dir, f));
+  write('packages/appdyno/package.json', '{ "version": "1.4.0" }\n');
+  write('packages/appdyno/src/main.ts', 'export {};\n');
+  write('device-tests/ios.test.ts', '// APPDYNO_IOS_UDID\n');
+  write('device-tests/android.test.ts', '// APPDYNO_ANDROID_SERIAL\n');
+  write('.gitignore', '.ci/\n.tools/\n');
+  tool('.tools/sdk/platform-tools/adb', o.adb ?? 'exit 1');
+  tool('.tools/xcodebuild', 'echo "Xcode 27.2"; echo "Build version 18C52"');
+  tool('.tools/sw_vers', 'echo 27.1');
+  tool('.tools/xcrun', 'exit 1');
+  if (o.git) tool('.tools/git', o.git);
+  git('init', '-q', '-b', 'main');
+  const first = commit('the code');
+  return {
+    dir,
+    first,
+    write,
+    git,
+    commit,
+    run: (...args: string[]) =>
+      spawnSync(
+        process.execPath,
+        [join(dir, 'packages/appdyno/scripts/release-evidence.mjs'), ...args],
+        { cwd: dir, encoding: 'utf8', env },
+      ),
+    /**
+     * This version's evidence of `commit`, a passed sweep and soak of each kind run at `at`, written, and committed an
+     * hour after its run.
+     */
+    evidenced(commit_: string, at = Date.now() - DAY) {
+      const run = (facts: typeof SIMULATOR, suite: string) =>
+        runOf(
+          {
+            stamp: stampOf(at),
+            steps: [...GATES, `${suite}.test`].map((step) => ({ step, exit: 0, seconds: 1 })),
+          },
+          () => ({
+            numPassedTests: 3,
+            numFailedTests: 0,
+            numPendingTests: 0,
+            testResults: [],
+          }),
+          soakFile(),
+          facts,
+        );
+      const e = merged(
+        merged(undefined, '1.4.0', commit_, run(SIMULATOR, 'ios')),
+        '1.4.0',
+        commit_,
+        run(EMULATOR, 'android'),
+      );
+      write('docs/reference/evidence/1.4.0.json', `${JSON.stringify(e, null, 2)}\n`);
+      return commit('the evidence', at + 3_600_000);
+    },
+  };
+}

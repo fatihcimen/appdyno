@@ -25,6 +25,81 @@ hardware_gpu() { # serial
   fi
 }
 
+# this Mac's load over the last minute, and its cores. The load is read in no locale: a Turkish one writes 1,65
+host_load() {
+  local one=$(LC_ALL=C sysctl -n vm.loadavg 2>/dev/null | awk '{ print $2 }')
+  [[ -n $one ]] || one=$(cut -d' ' -f1 /proc/loadavg)
+  echo $one
+}
+# quiet as device-tests/helpers.ts's quietHost takes it, a load under 0.7 a core, waited for up to the seconds given:
+# exit 1 where it stayed over. A measure read in the load of a boot or of the suites before it failed a whole sweep.
+# QUIET_WAIT is as long as quietHost waits
+QUIET_WAIT=300
+quiet_host() { # seconds, what waits
+  local end=$((SECONDS + $1)) cores=$(getconf _NPROCESSORS_ONLN) load told=0
+  while load=$(host_load) && ((load > cores * 0.7)); do
+    ((SECONDS >= end)) && return 1
+    ((told)) || echo "wait ${2:-}: the host's load is $load on $cores cores, and quiet is under 0.7 a core"
+    told=1
+    sleep 15
+  done
+  return 0
+}
+
+# another run of ci.sh, or of the device suites, by ps: not this run, what started it, nor what it started
+other_runs() { # this run's pid
+  ps -Ao pid=,ppid=,args= | awk -v me=$1 '
+    { parent[$1] = $2; line[$1] = $0 }
+    END {
+      for (p = me; p in parent && !(p in mine); p = parent[p]) mine[p] = 1
+      run = "zsh [^ ]*scripts/ci[.]sh( |$)|vitest.* --config vitest[.]device[.]config"
+      for (p in line) if (!(p in mine) && parent[p] != me && line[p] ~ run) print line[p]
+    }'
+}
+
+# the least free space a sweep starts on, in GB: a sweep's suites leave GBs of traces in ~/Library/Caches/appdyno/traces
+MIN_FREE_GB=20
+free_gb() { # a folder: what its volume has free
+  df -Pk $1 | awk 'NR == 2 { print int($4 / 1048576) }'
+}
+
+# whether the device answers, by its own tool: a simulator booted, an Android device as adb's `device`. An iPhone is
+# not asked
+# shortcut: devicectl lists a phone by an id of its own, not its UDID; read its JSON once a sweep of one is evidence
+device_ready() { # variable, id
+  case $1 in
+    APPDYNO_IOS_UDID)
+      xcrun simctl list devices booted 2>/dev/null | grep -q "($2)" && return
+      echo "simulator $2 is not booted: xcrun simctl boot $2" >&2
+      ;;
+    APPDYNO_ANDROID_SERIAL)
+      [[ $(adb -s $2 get-state 2>/dev/null) == device ]] && return
+      echo "adb does not reach $2 as a device: is it booted, and listed by adb devices?" >&2
+      ;;
+    *) return 0 ;;
+  esac
+  return 2
+}
+
+# what a sweep is refused on before its first step, each with its reason: hours of it are void on any of these
+preflight() { # variable, id, this run's pid
+  local others=$(other_runs $3)
+  if [[ -n $others ]]; then
+    echo "another run of ci.sh or of the device suites is going, and a sweep measures alone:\n$others" >&2
+    return 2
+  fi
+  local free=$(free_gb $HOME)
+  if ((free < MIN_FREE_GB)); then
+    echo "$free GB free where $HOME is, under $MIN_FREE_GB: a sweep's traces in ~/Library/Caches/appdyno take GBs" >&2
+    return 2
+  fi
+  device_ready $1 $2 || return 2
+  if ! quiet_host $QUIET_WAIT 'the sweep'; then
+    echo "the host stayed busy for $QUIET_WAIT s, at a load of $(host_load): a sweep's measures read low on it" >&2
+    return 2
+  fi
+}
+
 # a step of the run, by its exit: ok, FAIL, skip where the host gate postponed it, and none where a swept suite ran
 # nothing. It reads and sets ci.sh's own: stamp, results, failed, postponed, sweeping
 step() { # name, command…

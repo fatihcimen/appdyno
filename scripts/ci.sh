@@ -12,13 +12,17 @@
 #                                           for a simulator the stripped Release fixture is built first, for crashes
 #   scripts/ci.sh --release-evidence --all-on <serial>
 #                                         + a half-hour soak of it, and the run kept for this version's release in
-#                                           docs/reference/evidence: of a committed tree only
+#                                           docs/reference/evidence: of a committed tree only. The steps before
+#                                           the devices are not run again where a run of this commit passed them
+#   scripts/ci.sh --release-evidence --rerun <suite> --all-on <serial>
+#                                         one suite that sweep failed, or its soak, alone and once, kept beside it
 #   scripts/ci.sh --smoke-android <emulator serial>
 #                                         the Android smoke alone, on what is built, as ci.yml's android-smoke job runs
 #                                           it: no gate above, the fixture, the contract suite whole, keys, flows
 #                                           replayed and a run's report, and their device-summary.md in .ci/smoke-android
 #
-# Exits 1 when a step failed, and 3 when none did and something was postponed: what never ran is no pass.
+# Exits 1 when a step failed, and 3 when none did and something was postponed: what never ran is no pass. A sweep is
+# refused, exit 2, before its first step: on a disk nearly full, beside another run, on a busy host, on a device not up.
 #
 # A measuring step (device-perf, ios-perf, latency) has this Mac to itself under appdyno's host gate, as every measure
 # of appdyno's does: it waits while another appdyno process measures or runs flow files unmeasured, and is postponed
@@ -32,6 +36,8 @@ ios=""
 iphone=""
 all_on=""
 evidence=0
+rerun=""
+gate_run=""
 smoke=""
 while (($#)); do
   case $1 in
@@ -59,6 +65,10 @@ while (($#)); do
       evidence=1
       shift
       ;;
+    --rerun)
+      rerun=$2
+      shift 2
+      ;;
     --smoke-android)
       smoke=$2
       shift 2
@@ -81,11 +91,16 @@ fi
 # what the suites run under: mise's pins, or where there is no mise, as on a CI job that set up its own Node, that Node
 mx=()
 (($+commands[mise])) && mx=(mise exec --)
+if [[ -n $rerun ]] && ((!evidence)); then
+  echo "--rerun goes with --release-evidence --all-on <serial>: it runs again one suite of that device's sweep" >&2
+  exit 2
+fi
 variable=""
 if [[ -n $all_on ]]; then
   suites=("${(@f)$($mx node scripts/device-suites.mjs of $all_on)}")
   variable=$suites[1]
   shift suites
+  measuring=("${(@f)$($mx node scripts/device-suites.mjs measuring)}")
 fi
 # with no adb every Android suite fails on ENOENT, one by one: the run ends here
 if [[ -n $serial || -n $smoke || $variable == APPDYNO_ANDROID_SERIAL ]]; then
@@ -101,7 +116,20 @@ if ((evidence)); then
     hardware_gpu $all_on || exit 2
   fi
   head=$(git rev-parse HEAD)
+  # asked before anything runs: a suite that passed, one run again already and one this device's sweep has not are refused
+  if [[ -n $rerun ]]; then
+    mise exec -- node packages/appdyno/scripts/release-evidence.mjs rerun $rerun $all_on $head || exit 2
+  fi
+  # this commit's passed run of the steps before the devices, where there is one: a sweep runs them once a commit
+  gate_run=$(mise exec -- node packages/appdyno/scripts/release-evidence.mjs gate $head)
 fi
+if [[ -n $all_on ]]; then
+  preflight $variable $all_on $$ || exit 2
+fi
+# the tree as committed, at the start and at the end: a later sweep of this commit takes this run's gates only then
+began=$(git rev-parse HEAD)
+clean=true
+$mx node packages/appdyno/scripts/release-evidence.mjs ready >/dev/null 2>&1 || clean=false
 stamp=$(date -u +%Y%m%dT%H%M%SZ)
 mkdir -p .ci/runs .ci/logs
 results=()
@@ -120,8 +148,10 @@ measured() { # report name, test files…: as ran, with this Mac to itself under
   ran "$@"
 }
 
-# the smoke runs on what its job built and checked
-if [[ -z $smoke ]]; then
+# the smoke runs on what its job built and checked, a rerun on what its sweep built, and a sweep with the commit's
+# gates passed on what that run built
+[[ -n $gate_run ]] && echo "gate: $gate_run passed on this commit, and its steps are not run again"
+if [[ -z $smoke && -z $rerun && -z $gate_run ]]; then
   step install mise exec -- pnpm install --frozen-lockfile
   step format mise exec -- pnpm exec prettier --check .
   step lint mise exec -- pnpm lint
@@ -195,11 +225,17 @@ if [[ -n $all_on ]]; then
   # a file with a gate of its own reads `none`, and fails nothing: this sweeps, where a suite named above is asked for
   sweeping=1
   for file in $suites; do
+    name=${file:t:r:r}
+    [[ -n $rerun && $rerun != $name ]] && continue
+    # a measure waits for a quiet Mac, and past 5 minutes runs on the one it has: its own cases say what they met
+    [[ " $measuring " == *" $name "* ]] && quiet_host $QUIET_WAIT $name
     step ${file:t:r} ran ${file:t:r} $file
   done
   sweeping=0
   # a release's soak, on the fixture put back as the suites build it: an iPhone has none
-  if ((evidence)) && [[ $variable != APPDYNO_IPHONE_UDID ]]; then
+  if ((evidence)) && [[ $variable != APPDYNO_IPHONE_UDID ]] && [[ -z $rerun || $rerun == soak ]]; then
+    # the suites before it boot a device: half an hour held to a rate starts on a quiet Mac, as a measure does
+    quiet_host $QUIET_WAIT soak
     case $variable in
       APPDYNO_ANDROID_SERIAL) step soak-fixture install_fixture $all_on ;;
       APPDYNO_IOS_UDID) step soak-fixture xcrun simctl install $all_on ios/.derived/Build/Products/Debug-iphonesimulator/Fixture.app ;;
@@ -209,14 +245,20 @@ if [[ -n $all_on ]]; then
   fi
 fi
 
+[[ $(git rev-parse HEAD) == $began ]] && git diff --quiet HEAD -- . ':!docs/reference/evidence' || clean=false
 {
-  printf '{"stamp":"%s","commit":"%s","device":"%s","nightly":%s,"steps":[%s]}\n' \
-    "$stamp" "$(git rev-parse --short HEAD)" "$serial" "$( ((nightly)) && echo true || echo false)" "${(j:,:)results}"
+  printf '{"stamp":"%s","commit":"%s","head":"%s","clean":%s,"device":"%s","nightly":%s,"steps":[%s]}\n' \
+    "$stamp" "$(git rev-parse --short HEAD)" "$began" "$clean" "$serial" \
+    "$( ((nightly)) && echo true || echo false)" "${(j:,:)results}"
 } >.ci/runs/$stamp.json
 echo "run: .ci/runs/$stamp.json"
 # what ran, passed or not, as a release is checked against it
 if ((evidence)); then
-  mise exec -- node packages/appdyno/scripts/release-evidence.mjs add .ci/runs/$stamp.json $all_on $head || failed=1
+  if [[ -n $rerun ]]; then
+    mise exec -- node packages/appdyno/scripts/release-evidence.mjs rerun $rerun $all_on $head .ci/runs/$stamp.json $gate_run || failed=1
+  else
+    mise exec -- node packages/appdyno/scripts/release-evidence.mjs add .ci/runs/$stamp.json $all_on $head $gate_run || failed=1
+  fi
 fi
 verdict
 exit $?
