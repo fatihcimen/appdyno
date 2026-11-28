@@ -22,15 +22,18 @@ const NO_ARGUMENT =
   'A passcode is never a flag or an argument, which other programs can read: type it when asked, or pipe it in.';
 
 /**
- * `appdyno set-device --name passcode --value …` would put the passcode in this process's arguments: refused in these
- * words, for `appdyno passcode` to save or forget it. With no value it only says whether one is saved.
+ * `appdyno set-device passcode` with anything more, as a word, a flag or JSON, would have the passcode in this process's
+ * arguments: refused in these words, for `appdyno passcode` to save or forget it. With the name alone it only says
+ * whether one is saved.
  */
-export const passcodeAsFlag = (command: string | undefined, args: string[]) =>
-  command === 'set-device' &&
-  args.some((a) => a === 'passcode' || a === '--name=passcode') &&
-  args.some((a) => a === '--value' || a.startsWith('--value='))
-    ? `${NO_ARGUMENT} appdyno passcode set|forget --device S does it.`
-    : undefined;
+export function passcodeAsFlag(command: string | undefined, args: string[]) {
+  if (command !== 'set-device' || !args.some((a) => a.includes('passcode'))) return undefined;
+  const at = args.indexOf('--device');
+  const asked = (at < 0 ? args : args.toSpliced(at, 2)).join(' ');
+  return asked === 'passcode' || asked === '--name passcode'
+    ? undefined
+    : `${NO_ARGUMENT} appdyno passcode set|forget --device S does it.`;
+}
 
 /** The terminal this runs in: its question on stderr, and nothing typed shown. */
 function terminalUse(): Use {

@@ -124,12 +124,17 @@ describe('appdyno passcode', () => {
     for (const args of [
       ['--name', 'passcode', '--value', value],
       ['--name=passcode', `--value=${value}`],
+      ['passcode', value],
+      ['--device', 'emulator-5554', 'passcode', value],
+      ['--json', JSON.stringify({ name: 'passcode', value })],
+      ['--name', 'passcode', '--value', ''],
     ]) {
       const said = passcodeAsFlag('set-device', args);
       expect(said).toContain('never a flag or an argument');
       expect(said).not.toContain(value);
     }
     expect(passcodeAsFlag('set-device', ['--name', 'passcode'])).toBeUndefined();
+    expect(passcodeAsFlag('set-device', ['passcode', '--device', 'emulator-5554'])).toBeUndefined();
     expect(passcodeAsFlag('set-device', ['--name', 'locale', '--value', 'tr-TR'])).toBeUndefined();
     expect(passcodeAsFlag('type-text', ['--text', 'passcode', '--value', 'x'])).toBeUndefined();
   });

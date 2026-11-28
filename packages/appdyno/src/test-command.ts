@@ -34,6 +34,7 @@ type Opens = (values: {
   wait?: string;
   measurements?: string;
   'update-baselines'?: boolean;
+  'no-passcode'?: boolean;
 }) => ServerContext;
 
 /** The words as they were typed, a param's value left out: what a run's record says ran. */
@@ -266,6 +267,7 @@ export async function testCommand(
     ...(values.wait !== undefined && { wait: values.wait }),
     ...(values.measurements && { measurements: values.measurements }),
     ...(values['update-baselines'] && { 'update-baselines': true }),
+    ...(values['no-passcode'] && { 'no-passcode': true }),
   });
   // a recorder runs apart from this process: a Ctrl-C ends the session, which stops it and puts back what the run changed,
   // once: a second signal of the other kind does not start it again, and one of the same kind finds no listener

@@ -29,6 +29,8 @@ export type CallScope = {
   notes?: string[];
   /** When the op being served began, in ms since the epoch: what it set off on the device dates from then. */
   opStartedAt?: number;
+  /** The op being served, until it answers: what it left running reads this scope long after. */
+  op?: { live: boolean };
   /** What says yes ahead on this caller's own line, the command line's --yes: none over MCP, as a model shown it could run that. */
   yes?: string;
   /** Who what the call sets is said to be by, where that is not its client: a flow's step, by its file. */
@@ -47,8 +49,18 @@ const scope = new AsyncLocalStorage<CallScope>();
 export const inCall = <T>(s: CallScope, fn: () => Promise<T>): Promise<T> => scope.run(s, fn);
 
 /** `fn` as an op of its own, within the call it serves: what it does on the device dates from now. */
-export const inOp = <T>(fn: () => Promise<T>): Promise<T> =>
-  scope.run({ ...scope.getStore(), opStartedAt: Date.now() }, fn);
+export const inOp = <T>(fn: () => Promise<T>): Promise<T> => {
+  const op = { live: true };
+  return scope.run({ ...scope.getStore(), opStartedAt: Date.now(), op }, fn).finally(() => {
+    op.live = false;
+  });
+};
+
+/**
+ * An op is being served here and has not answered yet. A timer or a watch it started keeps its scope, and is no call
+ * of a client once the op is over.
+ */
+export const servingOp = () => scope.getStore()?.op?.live === true;
 
 /**
  * `fn` within the call it serves, which `stop` ends as the client's cancel does: its device calls and waits end there,

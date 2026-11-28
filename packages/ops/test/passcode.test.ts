@@ -12,6 +12,7 @@ import { join } from 'node:path';
 import {
   PASSCODE_CAPPED,
   PASSCODE_WRONG,
+  type Device,
   type DeviceProvider,
   type SecretTool,
 } from '@appdyno/core';
@@ -218,6 +219,30 @@ describe('unlocking with the saved passcode', () => {
     expect(lock).toMatchObject({ locked: true, keys: 0 });
   });
 
+  it('never unlocks for what a call left running once the call has answered', async () => {
+    const right = random();
+    const { device, lock } = lockable(SERIAL, right);
+    const { ctx, call } = serverOf(device);
+    await call('set_device', { name: 'passcode', value: right });
+    lock.locked = false;
+    // a watcher a call starts, as a recording's source is, reads on after the call
+    let late: Promise<unknown> | undefined;
+    let over: () => void = () => undefined;
+    const answered = new Promise<void>((r) => (over = r));
+    const tree = device.tree.bind(device);
+    Object.assign(device, {
+      tree: () => {
+        late ??= answered.then(async () => (await ctx.session()).read());
+        return tree();
+      },
+    });
+    await call('read_screen');
+    lock.locked = true;
+    over();
+    await expect(late).rejects.toMatchObject({ code: 'DEVICE_LOCKED' });
+    expect(lock).toMatchObject({ locked: true, keys: 0 });
+  });
+
   it('tries nothing on a device whose driver types no passcode yet', async () => {
     const right = random();
     const { call } = serverOf(lockable(SERIAL, right, false).device);
@@ -347,6 +372,29 @@ describe('the value stays out of everything', () => {
     expect(files).not.toContain(Buffer.from(right).toString('hex'));
   });
 
+  it('hides one this session never saw, saved by the command line or an earlier server', async () => {
+    const right = random();
+    const { device } = lockable(SERIAL, right);
+    await serverOf(device).call('set_device', { name: 'passcode', value: right });
+    // a new server: the value was in none of its calls
+    const { call } = serverOf(device);
+    const echo = (device as Device).typePasscode?.bind(device);
+    Object.assign(device, {
+      typePasscode: async (secret: () => Promise<string>) => {
+        await echo?.(secret);
+        throw new DeviceError('INTERNAL', `the keys ${right} went, and then nothing`);
+      },
+    });
+    const said = [await call('read_screen'), await call('set_device', { name: 'unlock' })];
+    expect(said[0]?.text).toContain('the keys ••• went');
+    Object.assign(device, {
+      typePasscode: () => Promise.reject(new DeviceError('INTERNAL', `still ${right}`)),
+    });
+    said.push(await call('set_device', { name: 'unlock' }));
+    expect(JSON.stringify(said)).not.toContain(right);
+    expect(everythingIn(state)).not.toContain(right);
+  });
+
   it('hides a value the call was refused for before it ran', async () => {
     const right = random();
     const { call } = serverOf(lockable(SERIAL, right).device, { passcode: false });
@@ -439,8 +487,15 @@ describe('nothing answers a passcode', () => {
           new Promise((r) => setTimeout(() => r('still waiting'), 2_000)),
         ]),
       );
-    await tell(call('record_session', { kind: 'report', action: 'start', dir: join(kept, 'run') }));
-    await tell(call('record_session', { kind: 'flight', action: 'start' }));
+    for (const kind of ['report', 'flight'] as const) {
+      const started = await call('record_session', {
+        kind,
+        action: 'start',
+        ...(kind === 'report' && { dir: join(kept, 'run') }),
+      });
+      expect(started.error, started.text).toBe(false);
+      said.push(started);
+    }
     await tell(call('set_device', { name: 'passcode', value: right }));
     // the unlock is in the report and the recorder's span too
     await tell(call('read_screen'));

@@ -1,6 +1,6 @@
 import {
   noteOnDevice,
-  opStartedAt,
+  servingOp,
   passcodeRefused,
   passcodes,
   type Device,
@@ -75,12 +75,17 @@ const unlocking = new Map<string, Promise<'unlocked' | 'not locked'>>();
  * secret only then. A device that still stands locked refuses in the try's own words; one seen unlocked clears the mark
  * and the count.
  */
-function unlockNow(device: Device) {
+function unlockNow(policy: Policy, device: Device) {
   const { serial } = device;
   const under = unlocking.get(serial);
   if (under) return under;
   const run = (async () => {
-    const stands = await device.typePasscode?.(() => store.forTry(serial));
+    const stands = await device.typePasscode?.(async () => {
+      const secret = await store.forTry(serial);
+      // one saved by the command line or an earlier server was never in a call of this session: hidden from here on
+      if (!policy.secrets.includes(secret)) policy.secrets.push(secret);
+      return secret;
+    });
     // nothing was tried, and nothing counted
     if (!stands) throw new ToolError('this device cannot type a passcode yet', 'UNSUPPORTED');
     if (stands !== 'still locked') {
@@ -97,19 +102,19 @@ function unlockNow(device: Device) {
 export async function unlockAsked(policy: Policy, device: Device) {
   checkOn(policy);
   if (!passcodeSaved(device.serial)) return 'no passcode is saved for this device';
-  return (await unlockNow(device)) === 'unlocked' ? UNLOCKED : 'not locked';
+  return (await unlockNow(policy, device)) === 'unlocked' ? UNLOCKED : 'not locked';
 }
 
 /**
  * A call that found its device locked: with a passcode saved it is unlocked within the call, whose answer says so once,
  * and the call goes on (true). Only a client's call or a flow's step does: a read of the Mac app's, the live window's,
- * the pool's or an audit's own is in no op, and a phone nobody drives stays locked. With none saved, with it off, or on
+ * the pool's or an audit's own is in no op that still runs, and a phone nobody drives stays locked. With none saved, with it off, or on
  * a device that cannot type one, false: the refusal stands as it was.
  */
 export async function unlockInCall(policy: Policy, device: Device) {
-  if (opStartedAt() === undefined || off(policy)) return false;
+  if (!servingOp() || off(policy)) return false;
   if (!device.typePasscode || !passcodeSaved(device.serial)) return false;
-  if ((await unlockNow(device)) === 'unlocked') noteOnDevice(device.serial, UNLOCKED);
+  if ((await unlockNow(policy, device)) === 'unlocked') noteOnDevice(device.serial, UNLOCKED);
   return true;
 }
 
