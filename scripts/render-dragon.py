@@ -26,6 +26,8 @@ REST = (150, 214)
 TALL = 150
 # a camera a little above it and turned to its face, as the site's poster shows it
 AZIMUTH, ELEVATION = 35, 12
+# the icon's, nearer its face: both eyes show
+ICON_AZIMUTH, ICON_ELEVATION = 55, 8
 
 args = sys.argv[sys.argv.index("--") + 1 :]
 mode, out = args[:2]
@@ -93,14 +95,14 @@ def put(pose):
     bpy.context.view_layer.update()
 
 
-def camera(ortho):
+def camera(ortho, azimuth=AZIMUTH, elevation=ELEVATION):
     data = bpy.data.cameras.new("eye")
     data.type = "ORTHO"
     data.ortho_scale = ortho
     eye = bpy.data.objects.new("eye", data)
     scene.collection.objects.link(eye)
     scene.camera = eye
-    a, e = math.radians(AZIMUTH), math.radians(ELEVATION)
+    a, e = math.radians(azimuth), math.radians(elevation)
     back = Vector((math.sin(a) * math.cos(e), -math.cos(a) * math.cos(e), math.sin(e)))
     eye.rotation_euler = (-back).to_track_quat("-Z", "Y").to_euler()
     return eye, back
@@ -237,5 +239,42 @@ def welcome():
     bpy.ops.render.render(animation=True)
 
 
+def icon(tight):
+    """The app's icon: its face, more toward the viewer than the still, square and 1024 pixels across, on no ground.
+    The large icon holds the head and the top of the chest; `tight`, for 64 px and below, the head alone."""
+    put(sample("idle", 0))
+    eye, back = camera(3.0, ICON_AZIMUTH, ICON_ELEVATION)
+    eye.location = Vector((0, 0, 0.5)) + back * 10
+    scene.render.engine = "CYCLES"
+    scene.cycles.use_denoising = True
+    scene.render.image_settings.file_format = "PNG"
+    scene.render.image_settings.color_mode = "RGBA"
+    scene.render.filepath = out
+    # the outline's top, from a small quick picture, and where the head is in it
+    side = 256
+    scene.cycles.samples = 4
+    scene.render.resolution_x = scene.render.resolution_y = side
+    bpy.ops.render.render(write_still=True)
+    picture = bpy.data.images.load(out)
+    alpha = picture.pixels[3::4]
+    top = (max(i // side for i, a in enumerate(alpha) if a > 0.01) + 1) / side
+    bpy.data.images.remove(picture)
+    head = world_to_camera_view(scene, eye, rig.matrix_world @ rig.pose.bones["Head"].head)
+    mouth = world_to_camera_view(scene, eye, rig.matrix_world @ rig.pose.bones["FireSocket"].head)
+    # from the crest's top down past the neck, centred on the face, a little toward the neck from the snout
+    span = (top - head.y) * (1.15 if tight else 1.5)
+    cx, cy = head.x + (mouth.x - head.x) * 0.2, top + 0.015 - span / 2
+    eye.data.ortho_scale = 3.0 * span
+    eye.data.shift_x, eye.data.shift_y = (cx - 0.5) / span, (cy - 0.5) / span
+    scene.render.resolution_x = scene.render.resolution_y = 1024
+    scene.cycles.samples = 256
+    bpy.ops.render.render(write_still=True)
+
+
 light()
-{"still": still, "welcome": welcome}[mode]()
+{
+    "still": still,
+    "welcome": welcome,
+    "icon": lambda: icon(False),
+    "icon-tight": lambda: icon(True),
+}[mode]()

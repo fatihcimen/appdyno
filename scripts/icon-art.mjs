@@ -1,11 +1,11 @@
 /**
- * The icon as vector and nothing else: a device cut by the curve a dyno pull draws.
+ * The app's icon is Dyno, the dragon: its face, rendered by scripts/render-dragon.py, on the night it flies in.
+ * The mark, a device cut by the curve a dyno pull draws, stays where a picture cannot go: the menu bar's template,
+ * the favicon, a page's header and the MCP server's icon, each a few hundred bytes of vector.
  * Every picture the project shows comes from here, through scripts/build-icons.mjs.
  *
- * Two drawings of one idea. From 128 px up, a device on a body of the hub's gradient. At 64 px and below that
- * closes into a ring and reads as a letter, so the body itself becomes the device, cut by the same curve. That
- * second drawing is for a Mac below the glass one: on macOS 26 and later the system draws mac/App/appdyno.icon at
- * every size, and a device with a two-toned inside holds at 16 px there.
+ * Two crops of one face. From 128 px up, the head and the top of the chest; at 64 px and below, the head alone,
+ * as the chest turns to a smudge there. On macOS 26 and later the system draws mac/App/appdyno.icon at every size.
  */
 
 /** From the hub's palette, mac/Viewer/Palette.m, as `brand.test.ts` holds them. */
@@ -71,73 +71,21 @@ const gradient = (id, stops, attributes = 'x1="0" y1="0" x2="0" y2="1"') =>
     .join('')}</linearGradient>`;
 
 const FULL = '<rect width="1024" height="1024" fill="url(#';
-const DIAGONAL = 'x1=".2" y1="0" x2=".8" y2="1"';
 const GLOW = `<radialGradient id="glow" cx="1" cy="1" r=".95"><stop offset="0" stop-color="${PINK}"/><stop offset="1" stop-color="${PINK}" stop-opacity="0"/></radialGradient>`;
+const NIGHT_FILL = `<radialGradient id="night" cx=".5" cy=".3" r=".85"><stop offset="0" stop-color="${SURFACE}"/><stop offset="1" stop-color="${NIGHT}"/></radialGradient>`;
 
-/** The large drawing: a device on the body, with the ground's pink coming up in a corner. */
-const SLAB = rounded(262, 128, 500, 768, 112);
-const PULL = 'M250 770C390 770 450 660 520 500C580 366 650 300 790 292';
-const UNDER_PULL = `${PULL}L790 930L250 930Z`;
+/**
+ * The face on the night, with the ground's pink coming up in a corner.
+ * @param {string} face the render, a PNG as base64
+ */
+const dyno = (face) =>
+  `<defs>${NIGHT_FILL}${GLOW}</defs>${FULL}night)"/>${FULL}glow)" opacity=".4"/>` +
+  `<image width="1024" height="1024" href="data:image/png;base64,${face}"/>`;
 
-function large() {
-  const defs =
-    gradient(
-      'body',
-      [
-        [0, BLUE],
-        [1, VIOLET],
-      ],
-      DIAGONAL,
-    ) +
-    GLOW +
-    gradient('sky', [
-      [0, WHITE, 0.2],
-      [0.55, WHITE, 0],
-    ]) +
-    gradient('light', [
-      [0, WHITE, 1],
-      [0.45, WHITE, 0.15],
-      [1, WHITE, 0],
-    ]) +
-    gradient('slab', [
-      [0, SURFACE],
-      [0.4, NIGHT],
-    ]) +
-    gradient('fill', [
-      [0, WHITE],
-      [1, MIST],
-    ]) +
-    '<filter id="soft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="22"/></filter>' +
-    `<clipPath id="in"><path d="${SLAB}"/></clipPath>`;
-  return (
-    `<defs>${defs}</defs>${FULL}body)"/>${FULL}glow)"/>${FULL}sky)"/>` +
-    `<path d="${SLAB}" transform="translate(0 18)" fill="#000" opacity=".46" filter="url(#soft)"/>` +
-    `<path d="${SLAB}" fill="url(#slab)"/>` +
-    `<path d="${SLAB}" fill="none" stroke="url(#light)" stroke-width="8" clip-path="url(#in)" opacity=".28"/>` +
-    `<path d="${UNDER_PULL}" fill="url(#fill)" clip-path="url(#in)"/>`
-  );
-}
-
-/** The small drawing: the curve across the whole body, heavier as the pixels get fewer. */
+/** The fixture's launcher's curve, heavier as the pixels get fewer. */
 const CUT = 'M-20 700C260 700 380 610 480 450C570 310 680 262 1044 256';
 /** @type {Record<number, number>} */
 const RIBBON = { 64: 54, 32: 72, 16: 96 };
-
-/** @param {number} px */
-const small = (px) =>
-  `<defs>${gradient('up', [
-    [0, SURFACE],
-    [1, NIGHT],
-  ])}${gradient(
-    'low',
-    [
-      [0, BLUE],
-      [1, VIOLET],
-    ],
-    DIAGONAL,
-  )}</defs>${FULL}up)"/>` +
-  `<path d="${CUT}L1044 1044L-20 1044Z" fill="url(#low)"/>` +
-  `<path d="${CUT}" fill="none" stroke="${WHITE}" stroke-width="${String(RIBBON[px])}"/>`;
 
 /** The body on a Mac's canvas, as this Mac's own icons have it: 824 at an inset of 100. */
 const BODY = rounded(100, 100, 824, 824, 217);
@@ -146,8 +94,9 @@ const IN_BODY = 'translate(100 100) scale(.8046875)';
 /**
  * Drawn at exactly `px`, never scaled from a bigger picture.
  * @param {number} px
+ * @param {{ face: string, tight: string }} faces the two renders, PNGs as base64
  */
-export function macIcon(px) {
+export function macIcon(px, faces) {
   const large_ = px > 64;
   const shadow = large_
     ? `<path d="${BODY}" transform="translate(0 12)" fill="#000" opacity=".3" filter="url(#drop)"/>`
@@ -165,16 +114,17 @@ export function macIcon(px) {
       [1, WHITE, 0.2],
     ]) +
     `</defs>${shadow}<g clip-path="url(#mask)"><g transform="${IN_BODY}">` +
-    `${large_ ? large() : small(px)}</g></g>${rim}</svg>`
+    `${dyno(large_ ? faces.face : faces.tight)}</g></g>${rim}</svg>`
   );
 }
 
 /**
  * Full bleed: iOS masks it.
  * @param {number} px
+ * @param {string} face the large render, a PNG as base64
  */
-export const iosIcon = (px) =>
-  `<svg ${SVG} width="${px}" height="${px}" viewBox="0 0 1024 1024">${large()}</svg>`;
+export const iosIcon = (px, face) =>
+  `<svg ${SVG} width="${px}" height="${px}" viewBox="0 0 1024 1024">${dyno(face)}</svg>`;
 
 /**
  * The curve as two closed parts with a gap, so a mark needs no mask and works in any colour.
@@ -281,8 +231,9 @@ const SHOT = { from: 244, width: 1240, height: 820, x: 628, y: 64, shown: 612 };
 /**
  * GitHub's card for a link to the repository: the mark, the name and the README's first line, beside the hub at work.
  * @param {string} hub docs/images/hub.webp as a PNG, base64
+ * @param {{ face: string, tight: string }} faces the app icon's two renders, PNGs as base64
  */
-export function social(hub) {
+export function social(hub, faces) {
   const [w, h] = [1280, 640];
   const blooms = BLOOMS.map(
     ([x, y, reach, strength, color], i) =>
@@ -304,7 +255,7 @@ export function social(hub) {
     `<filter id="lift" x="-10%" y="-10%" width="120%" height="130%"><feGaussianBlur stdDeviation="18"/></filter></defs>` +
     `<rect width="${w}" height="${h}" fill="${NIGHT}"/>` +
     blooms.map((_, i) => `<rect width="${w}" height="${h}" fill="url(#s${String(i)})"/>`).join('') +
-    `<g transform="translate(72 96) scale(.1171875)">${macIcon(1024).replace(/^<svg[^>]*>|<\/svg>$/g, '')}</g>` +
+    `<g transform="translate(72 96) scale(.1171875)">${macIcon(1024, faces).replace(/^<svg[^>]*>|<\/svg>$/g, '')}</g>` +
     `${word.svg}${line(430, 'Let an AI agent drive, test and')}${line(472, 'measure your iOS and Android app.')}` +
     `<rect ${frame} fill="${NIGHT}" opacity=".7" filter="url(#lift)" transform="translate(0 14)"/>` +
     `<image x="${n(SHOT.x - SHOT.from * scale)}" y="${SHOT.y}" width="${n(SHOT.width * scale)}" height="${shown.h}" ` +
@@ -477,35 +428,26 @@ const androidArt = `<?xml version="1.0" encoding="utf-8"?>
 export const GENERATED = {
   'docs/images/logo.svg': logo(),
   'docs/images/logo.dark.svg': logo(PALE),
-  'mac/App/appdyno.icon/Assets/slab.svg': layer(`<path d="${SLAB}" fill="${NIGHT}"/>`),
-  'mac/App/appdyno.icon/Assets/curve.svg': layer(
-    `<defs><clipPath id="in"><path d="${SLAB}"/></clipPath></defs><path d="${UNDER_PULL}" fill="${WHITE}" clip-path="url(#in)"/>`,
-  ),
   'mac/App/appdyno.icon/Assets/glow.svg': layer(
-    `<defs>${GLOW}</defs><rect width="1024" height="1024" fill="url(#glow)"/>`,
+    `<defs>${GLOW}</defs><rect width="1024" height="1024" fill="url(#glow)" opacity=".4"/>`,
   ),
   'mac/App/appdyno.icon/icon.json': `${JSON.stringify(
     {
       fill: {
         'linear-gradient': [
-          'extended-srgb:0.24706,0.41961,1.00000,1.00000',
-          'extended-srgb:0.47843,0.23922,0.94118,1.00000',
+          'extended-srgb:0.10196,0.14118,0.37647,1.00000',
+          'extended-srgb:0.03922,0.05490,0.18039,1.00000',
         ],
-        orientation: { start: { x: 0.2, y: 0 }, stop: { x: 0.8, y: 1 } },
+        orientation: { start: { x: 0.5, y: 0 }, stop: { x: 0.5, y: 1 } },
       },
       groups: [
         {
-          layers: [{ 'image-name': 'curve.svg', name: 'curve', glass: true }],
-          shadow: { kind: 'neutral', opacity: 0.4 },
-          translucency: { enabled: true, value: 0.2 },
-        },
-        {
-          layers: [{ 'image-name': 'slab.svg', name: 'slab', glass: true }],
-          shadow: { kind: 'neutral', opacity: 0.5 },
+          // the face, scripts/render-dragon.py's: a picture of its own light, no glass over it
+          layers: [{ 'image-name': 'dyno-face.png', name: 'dyno', glass: false }],
+          shadow: { kind: 'neutral', opacity: 0.35 },
           translucency: { enabled: false, value: 0.5 },
         },
         {
-          // a stain on the black body of the dark icon, which the system draws for itself
           layers: [
             {
               'image-name': 'glow.svg',

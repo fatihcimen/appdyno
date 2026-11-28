@@ -9,7 +9,7 @@ type Point = [number, number];
 const root = join(import.meta.dirname, '../../..');
 const art = (await import(join(root, 'scripts/icon-art.mjs'))) as {
   GENERATED: Record<string, string>;
-  macIcon(px: number): string;
+  macIcon(px: number, faces: { face: string; tight: string }): string;
   luminance(color: string): number;
   DMG: { size: Point; icon: number; app: Point; applications: Point; hidden: Point };
 };
@@ -37,9 +37,11 @@ describe('the icon', () => {
     }
   });
 
-  it('has no closed ring at 64 px and below: that reads as a letter', () => {
-    for (const px of [16, 32, 64]) expect(art.macIcon(px)).not.toContain('id="slab"');
-    for (const px of [128, 256, 512, 1024]) expect(art.macIcon(px)).toContain('id="slab"');
+  it("shows Dyno's head alone at 64 px and below: the chest turns to a smudge there", () => {
+    const faces = { face: 'LARGE', tight: 'TIGHT' };
+    for (const px of [16, 32, 64]) expect(art.macIcon(px, faces)).toContain('base64,TIGHT"');
+    for (const px of [128, 256, 512, 1024])
+      expect(art.macIcon(px, faces)).toContain('base64,LARGE"');
   });
 
   it('keeps colours of an earlier life out of every tracked text', () => {
