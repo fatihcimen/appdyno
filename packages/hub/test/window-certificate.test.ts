@@ -117,7 +117,10 @@ describe('Trust a Certificate in the Device pane', () => {
 
   it('trusts nothing but what was shown: another file under the same name is refused', async () => {
     const p = pane();
-    p.control('deviceCaTrust', { file: at('ca.pem'), sha256: sha256.replace(/^../, '00') });
+    // another certificate's: its first byte changed, as a certificate made for the run may begin with 00 itself
+    const other = sha256.replace(/^../, (b) => (b === '00' ? 'FF' : '00'));
+    expect(other).not.toBe(sha256);
+    p.control('deviceCaTrust', { file: at('ca.pem'), sha256: other });
     await expect
       .poll(() => p.last())
       .toMatchObject({

@@ -143,11 +143,18 @@ void MVCheckRunPage(void) {
   MVCheck(@"run page: its head says the verdict and the count", [shown.facts[@"verdict"] isEqual:@"FAIL"] && MVFindControl(window.contentView, @"pageShare").enabled, nil);
   // a link on the page opens outside, and the page stays
   MVOpenOutside(@"");
-  // clicked as soon as the page has its link, as its load may still be under way
-  for (int i = 0; i < 100 && ![MVLastOpened() hasSuffix:@"tree.json"]; i++) {
-    [(WKWebView *)shown.web evaluateJavaScript:@"document.getElementById('tree')?.click()" completionHandler:nil];
+  // clicked once, when the page has its link, as its load may still be under way: a click sent again while one is on
+  // its way opens tree.json on a slow Mac after the check below has begun
+  __block BOOL linked = NO;
+  for (int i = 0; i < 100 && !linked; i++) {
+    [(WKWebView *)shown.web evaluateJavaScript:@"!!document.getElementById('tree')"
+                             completionHandler:^(id has, __unused NSError *error) {
+                               if ([has boolValue]) linked = YES;
+                             }];
     MVPump(0.1);
   }
+  [(WKWebView *)shown.web evaluateJavaScript:@"document.getElementById('tree').click()" completionHandler:nil];
+  for (int i = 0; i < 100 && ![MVLastOpened() hasSuffix:@"tree.json"]; i++) MVPump(0.1);
   NSString *tree = [folder stringByAppendingPathComponent:@"S/b.flow/tree.json"];
   MVCheck(@"run page: what the page links to opens outside, and the page stays", [MVLastOpened() isEqual:tree] && [shown.pageURL.path isEqual:page], MVLastOpened());
   // a program in the folder, and a file out of it, are no run's evidence: a folder may have come in anyone's copy
