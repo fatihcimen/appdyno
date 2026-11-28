@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import type { AppData, Pref, PrefsFile } from '@appdyno/core';
+import { onMac, type AppData, type Pref, type PrefsFile } from '@appdyno/core';
 import { DEFAULT_POLICY } from '@appdyno/ops';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
@@ -135,7 +135,7 @@ describe("a window's Data pane", () => {
     const opened = await said('opened');
     expect(opened.text).toBe('{"session_token": "•••", "a": 1}');
     // a plist is read by plutil, which a Mac has and Linux, where no window opens, has not
-    if (process.platform === 'darwin') {
+    if (onMac()) {
       control({ name: 'dataOpen', path: 'Library/Preferences/dev.app.plist' });
       const plist = String((await said('opened')).text);
       expect(plist).toContain('<string>•••</string>');
