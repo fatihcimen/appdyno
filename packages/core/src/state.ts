@@ -22,8 +22,14 @@ const LOCK_WAIT_MS = 2_000;
 /** This machine's state: agent tokens, downloaded tools, measurements. */
 export const stateDir = () => process.env.APPDYNO_STATE_DIR ?? join(userDir('state'), 'appdyno');
 
-/** Where traces are kept, and from where the prune takes them. */
-export const tracesDir = (state = stateDir()) => join(state, 'traces');
+/**
+ * Where traces are kept, and from where the prune takes them: a state folder's own. APPDYNO_TRACES_DIR moves what is
+ * written now and leaves the rest of the state where it is, as a run of the device suites does: a prune never looks there.
+ */
+export const tracesDir = (state?: string) =>
+  state === undefined
+    ? (process.env.APPDYNO_TRACES_DIR ?? join(stateDir(), 'traces'))
+    : join(state, 'traces');
 
 /** A device's id or a label as part of a file name. */
 export const safeName = (s: string) => s.replace(/[^\w.-]/g, '_');

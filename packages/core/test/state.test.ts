@@ -13,7 +13,14 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
-import { deviceState, readState, updateState, writeState, writeWhole } from '../src/state.js';
+import {
+  deviceState,
+  readState,
+  tracesDir,
+  updateState,
+  writeState,
+  writeWhole,
+} from '../src/state.js';
 
 const Counter = z.object({ n: z.number() });
 
@@ -110,6 +117,19 @@ describe('state files', () => {
     kept.remove('a:1');
     expect(kept.read('a:1')).toBeUndefined();
     expect(kept.read('b')).toEqual({ n: 2 });
+  });
+
+  it('writes traces where APPDYNO_TRACES_DIR says, and a named state folder keeps its own', () => {
+    vi.stubEnv('APPDYNO_STATE_DIR', dir);
+    expect(tracesDir()).toBe(join(dir, 'traces'));
+    vi.stubEnv('APPDYNO_TRACES_DIR', join(dir, 'elsewhere'));
+    try {
+      expect(tracesDir()).toBe(join(dir, 'elsewhere'));
+      // what a prune goes by
+      expect(tracesDir(dir)).toBe(join(dir, 'traces'));
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 
   it('refuses to keep what it could not read back, and leaves the old file', () => {
