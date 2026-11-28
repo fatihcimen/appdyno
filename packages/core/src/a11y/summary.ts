@@ -10,15 +10,18 @@ const NAMED = 3;
 /** The fixed phrase: nothing an answer says is a verdict on the app as a whole. */
 export const NOT_CONFORMANCE = 'Not a conformance result.';
 
-/** What a person greps for: an Android id as `id/pay`, an iOS identifier as `#pay`, else the words, else the place. */
+/**
+ * What a person greps for: an Android id as `id/pay`, an iOS identifier as `#pay`, else the words, else the place, in
+ * tap units; else the words the issue gave, of an element no read had.
+ */
 export function keyWords(f: A11yFinding, unit: Unit) {
   const k = f.key;
   if (k?.kind === 'id' || k?.kind === 'testTag')
     return unit === 'dp' ? `${k.kind === 'id' ? 'id' : 'tag'}/${k.value}` : `#${k.value}`;
   if (k?.kind === 'label') return JSON.stringify(k.value);
-  return f.rect
-    ? `at ${Math.round(f.rect.x + f.rect.width / 2)},${Math.round(f.rect.y + f.rect.height / 2)}`
-    : '';
+  if (f.rect)
+    return `at ${Math.round(f.rect.x + f.rect.width / 2)},${Math.round(f.rect.y + f.rect.height / 2)}`;
+  return f.label ? JSON.stringify(f.label) : '';
 }
 
 const variantOf = (f: A11yFinding) =>

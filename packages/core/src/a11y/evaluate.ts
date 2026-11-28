@@ -123,7 +123,8 @@ function judgeAll(r: AuditResult, ctx: EvaluateContext, S: ReadonlySet<string>):
   };
   return r.issues.flatMap((issue): Made[] => {
     const rule = a11yRuleOf(issue);
-    if (!rule?.judge || rule.waits) return [];
+    // a kind not asked for is no finding, as its rule says it did not run
+    if (!rule?.judge || rule.waits || (ctx.types && !ctx.types.includes(rule.type))) return [];
     const i = elementFor(issue, els);
     const e = i === undefined ? undefined : els[i];
     const tap = issue.b ? rectOf(issue.b) : e?.rect;
