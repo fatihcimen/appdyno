@@ -91,7 +91,7 @@ fi
 # what the suites run under: mise's pins, or where there is no mise, as on a CI job that set up its own Node, that Node
 mx=()
 (($+commands[mise])) && mx=(mise exec --)
-if [[ -n $rerun ]] && ((!evidence)); then
+if [[ -n $rerun ]] && ((! evidence)); then
   echo "--rerun goes with --release-evidence --all-on <serial>: it runs again one suite of that device's sweep" >&2
   exit 2
 fi
