@@ -1,5 +1,15 @@
+import { mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { androidCrashes, crashReports, parseDropbox, parseExitInfo } from '../src/crashes.js';
+import {
+  androidCrashes,
+  COPIES_KEPT,
+  crashReports,
+  keepNewestCopies,
+  parseDropbox,
+  parseExitInfo,
+} from '../src/crashes.js';
 import { conflictHint, holdersIn, PROCESS_LIST } from '../src/holders.js';
 import type { Adb } from '../src/adb.js';
 import { androidLogs, logcatCommand, markOfLine } from '../src/logs.js';
@@ -350,6 +360,26 @@ describe('crashes', () => {
         since: new Date('2026-11-03T00:00:00').getTime(),
       }),
     ).toEqual([]);
+  });
+
+  it("keeps an app's newest reads alone, and no other app's copies go", async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'crashes-'));
+    try {
+      const app = 'dev.appdyno.fixture';
+      for (let ms = 1; ms <= COPIES_KEPT + 3; ms++)
+        writeFileSync(join(dir, `${app}-${String(ms)}.txt`), '');
+      writeFileSync(join(dir, `${app}-2-0.symbolicated.txt`), '');
+      writeFileSync(join(dir, `${app}.other-1.txt`), '');
+      await keepNewestCopies(dir, app);
+      const left = readdirSync(dir);
+      expect(left.filter((f) => f.startsWith(`${app}-`))).toHaveLength(COPIES_KEPT);
+      expect(left).not.toContain(`${app}-3.txt`);
+      expect(left).not.toContain(`${app}-2-0.symbolicated.txt`);
+      expect(left).toContain(`${app}-4.txt`);
+      expect(left).toContain(`${app}.other-1.txt`);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 
   it('says of a Java crash with no stack that the system kept no report of it, and nothing where it kept one', async () => {

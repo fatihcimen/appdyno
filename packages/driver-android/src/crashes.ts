@@ -1,4 +1,4 @@
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import {
   must,
@@ -183,6 +183,24 @@ async function stampsAheadOf(adb: Adb, serial: string) {
   return Number.isNaN(at) ? 0 : at - Date.now();
 }
 
+/** One app's crash reads kept on this Mac: each copy holds the device's whole exit record, megabytes where it crashed often. */
+export const COPIES_KEPT = 20;
+
+/** Past the newest `COPIES_KEPT` reads of `app` in `dir`, their copies go, symbolicated ones with them. */
+export async function keepNewestCopies(dir: string, app: string) {
+  const of = new RegExp(`^${app.replace(/\./g, '\\.')}-(\\d+)(?:-\\d+\\.symbolicated)?\\.txt$`);
+  const copies = (await readdir(dir)).flatMap((name) => {
+    const m = of.exec(name);
+    return m ? [{ name, ms: Number(m[1]) }] : [];
+  });
+  const old = new Set(
+    [...new Set(copies.map((c) => c.ms))].sort((a, b) => b - a).slice(COPIES_KEPT),
+  );
+  await Promise.all(
+    copies.filter((c) => old.has(c.ms)).map((c) => rm(join(dir, c.name), { force: true })),
+  );
+}
+
 export async function androidCrashes(
   adb: Adb,
   serial: string,
@@ -208,6 +226,8 @@ export async function androidCrashes(
     .map((d) => d.text)
     .join('\n\n');
   await writeFile(file, `${exitInfo}\n\n${about}\n`, { mode: 0o600 });
+  // a copy that cannot go leaves the read as it was
+  await keepNewestCopies(dir, q.app).catch(() => undefined);
   const otherBuilds = new Set<string>();
   const named: CrashReport[] = [];
   for (const [i, { tombstone, bare: _bare, ...r }] of reports.entries()) {

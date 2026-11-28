@@ -23,6 +23,7 @@ appdyno 1.4.1 lets time pass in a run of steps and goes back on iOS, and on iOS 
 
 ### Fixed
 
+- `read_logs` `crashes` on Android keeps on this Mac the copies of an app's 20 newest reads alone. Each copy holds the device's whole record of exits, megabytes on a device that crashed often, and none was ever removed: a few thousand reads filled gigabytes.
 - `open_link` on an iOS simulator says it answered the system's "Open in …?" only where a touch of it went through: a touch that failed, of the helper and the runner both, was said to answer it.
 - The README said an iPhone needs a development signing identity and a profile. On iOS 27 and later it is driven with nothing installed, as the guides say: the signing is for the runner, which measuring and iOS 26 and earlier need.
 - `appdyno measure --help` and the usage line put `-- command [args]` after the flags, as after `--` all is the command: it stood first, where a flag written after it would go to the command.

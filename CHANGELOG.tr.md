@@ -23,6 +23,7 @@ appdyno 1.4.1 bir adım dizisinde zamanın geçmesine izin verir ve iOS'ta geri 
 
 ### Düzeltilenler
 
+- Android'de `read_logs` `crashes`, bu Mac'te bir uygulamanın yalnızca en yeni 20 okumasının kopyalarını tutar. Her kopya cihazın çıkış kaydının tamamını taşır; sık çöken bir cihazda megabaytlar eder ve hiçbiri silinmiyordu: birkaç bin okuma gigabaytları dolduruyordu.
 - Bir iOS simülatöründe `open_link`, sistemin "Open in …?" sorusunu yanıtladığını yalnızca ona bir dokunuş gittiğinde söyler: hem helper'ın hem runner'ın başaramadığı bir dokunuş da onu yanıtlamış sayılıyordu.
 - README bir iPhone'un bir geliştirme imzası ve bir profil istediğini söylüyordu. Kılavuzların dediği gibi iOS 27 ve sonrasında hiçbir şey kurulmadan sürülür: imza, ölçümün ve iOS 26 ile öncesinin istediği runner içindir.
 - `appdyno measure --help` ve kullanım satırı `-- command [args]`'ı seçeneklerden sonraya koyar, çünkü `--`'den sonrası hep komuttur: başta duruyordu, ardından yazılan bir seçenek komuta giderdi.
