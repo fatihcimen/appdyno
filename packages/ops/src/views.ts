@@ -2,6 +2,8 @@ import {
   frameworkOfViews,
   must,
   NoViewProbe,
+  originsLine,
+  placedBy,
   selectViews,
   shownViews,
   viewLine,
@@ -9,6 +11,7 @@ import {
   type FrameworkLabel,
   type NativeView,
   type Selector,
+  type UiElement,
   type ViewTree,
 } from '@appdyno/core';
 import { DeviceError } from '@appdyno/protocol';
@@ -45,10 +48,16 @@ const same = (a: NativeView | undefined, b: NativeView | undefined) =>
  * The view at `at` read again with its constraints, which the probe gives only for the view a read names; where the
  * screen moved between the two reads, the selector names it in the new one, once more.
  */
-async function placed(s: Session, tree: ViewTree, at: number, sel: Selector) {
+async function placed(
+  s: Session,
+  tree: ViewTree,
+  at: number,
+  sel: Selector,
+  elements: UiElement[] | undefined,
+) {
   let was = tree.views[at];
   for (let tries = 0, now = at; tries < 2; tries++) {
-    const again = await s.device.views?.(now);
+    const again = await s.device.views?.(now, elements);
     const view = again?.views[now];
     if (view && same(view, was)) {
       // a device that reads them gives at least a line of what places the view: a probe of before them, none
@@ -83,6 +92,7 @@ async function oneView(
   sel: Selector,
   clean: (t: string) => string,
   notes: string[],
+  elements: UiElement[] | undefined,
 ) {
   const { index, ...named } = sel;
   const hits = selectViews(tree, named);
@@ -101,8 +111,11 @@ async function oneView(
     });
   }
   const one = must(picked[0], 'the view named');
-  const view = await placed(s, tree, one, sel);
-  const lines = (view.constraints ?? []).map((c) => `  ${clean(c)}`);
+  // a view read from a framework's own data is placed by that framework: no read of its placing is made
+  const by = placedBy(at(one));
+  const view = by ? { ...at(one), constraints: [by] } : await placed(s, tree, one, sel, elements);
+  const modifiers = by && view.modifiers?.length ? [`modifiers: ${view.modifiers.join(', ')}`] : [];
+  const lines = [...modifiers, ...(view.constraints ?? [])].map((c) => `  ${clean(c)}`);
   return reply([viewLine(view, clean), ...lines, ...notes].join('\n'), {
     elements: 1,
     warnings: notes,
@@ -135,7 +148,7 @@ export async function readViews(
   });
   const app = s.appId ?? look?.foreground;
   const flutter = () => flutterViews(s, app, look?.list ?? [], clean);
-  const tree = await s.device.views().catch(async (e: unknown) => {
+  const tree = await s.device.views(undefined, look?.elements).catch(async (e: unknown) => {
     if (!(e instanceof NoViewProbe)) throw e;
     // a Flutter app's own widgets need no probe: its Dart VM service gives them
     const widgets = !selector && e.framework === 'Flutter' ? await flutter() : undefined;
@@ -159,14 +172,16 @@ export async function readViews(
       ? [`a system alert is in front of these views, which are the app's: ${systemAsks(asks)}`]
       : []),
   ];
-  if (selector) return oneView(s, tree, selector, clean, notes);
+  if (selector) return oneView(s, tree, selector, clean, notes, look?.elements);
   const framework = frameworkOfViews(tree, s.device.platform);
   const said = framework && frameworkSaid(framework);
+  const origins = originsLine(tree);
   const lines = viewLines(tree, clean);
   const widgets = framework?.name === 'Flutter' ? await flutter() : undefined;
   return reply(
     [
       said ? `framework: ${said}` : 'no view is drawn',
+      ...(origins ? [origins] : []),
       ...lines,
       ...notes,
       ...(widgets?.lines ?? []),

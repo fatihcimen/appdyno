@@ -42,6 +42,8 @@ import type {
 } from './device-logs.js';
 import type { NetworkSource, WebInspector } from './device-network.js';
 import type { ViewTree } from './device-views.js';
+import type { ViewPlanes } from './view-planes.js';
+import type { UiElement } from './screen/elements.js';
 import type { Framework } from './framework-label.js';
 
 /**
@@ -221,9 +223,16 @@ export type Device = {
   tree(opts?: TreeOptions): Promise<Tree>;
   /**
    * The native views of the app in front, where this kind of device can read them; with `placing`, the view at that index
-   * of the walk carries the constraints that place it, where the device reads them.
+   * of the walk carries the constraints that place it, where the device reads them. `elements` are the screen as it was
+   * just read, for a device that tells a framework's parts by them: the same in a read and in the one that places a view
+   * of it, so an index names one view in both.
    */
-  views?(placing?: number): Promise<ViewTree>;
+  views?(placing?: number, elements?: UiElement[]): Promise<ViewTree>;
+  /**
+   * Each drawing view's own pixels, for the Views pane alone, as it runs the app's draw code: never part of a read of
+   * the views. `read` names the views read they are of, and planes of a screen that changed since are refused `STALE`.
+   */
+  viewPlanes?(read: number): Promise<ViewPlanes>;
   act(action: ActParams, opts?: ActOptions): Promise<ActResult>;
   tap(p: Point, opts?: ActOptions): Promise<ActResult>;
   longPress(p: Point, durationMs?: number, opts?: ActOptions): Promise<ActResult>;

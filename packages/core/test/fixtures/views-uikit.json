@@ -1,0 +1,613 @@
+[
+  { "class": "UIWindow", "rect": { "x": 0, "y": 0, "width": 402, "height": 874 } },
+  {
+    "class": "UITransitionView",
+    "rect": { "x": 0, "y": 0, "width": 402, "height": 874 },
+    "parent": 0
+  },
+  {
+    "class": "UIDropShadowView",
+    "rect": { "x": 0, "y": 0, "width": 402, "height": 874 },
+    "parent": 1
+  },
+  {
+    "class": "SwiftUI._UIHostingView<SwiftUI.ModifiedContent<SwiftUI.LazyView<SwiftUI.(SceneBridgeReader in $1ca5ff000)<SwiftUI.SubscriptionView<Combine.PassthroughSubject<Any, Swift.Never>, SwiftUI.NavigationStack<Swift.Array<Swift.String>, SwiftUI.ModifiedContent<Fixture.Home, SwiftUI.NavigationDestinationModifier<Swift.String, SwiftUI._ConditionalContent<SwiftUI.AnyView, SwiftUI.Text>>>>>>>, SwiftUI.RootModifier>>",
+    "rect": { "x": 0, "y": 0, "width": 402, "height": 874 },
+    "controller": "SwiftUI.UIHostingController<SwiftUI.ModifiedContent<SwiftUI.LazyView<SwiftUI.(SceneBridgeReader in $1ca5ff000)<SwiftUI.SubscriptionView<Combine.PassthroughSubject<Any, Swift.Never>, SwiftUI.NavigationStack<Swift.Array<Swift.String>, SwiftUI.ModifiedContent<Fixture.Home, SwiftUI.NavigationDestinationModifier<Swift.String, SwiftUI._ConditionalContent<SwiftUI.AnyView, SwiftUI.Text>>>>>>>, SwiftUI.RootModifier>>",
+    "parent": 2
+  },
+  {
+    "class": "SwiftUI.UIKitPlatformViewHost<SwiftUI.PlatformViewControllerRepresentableAdaptor<SwiftUI.(NavigationStackRepresentable in $1ca654f04)>>",
+    "rect": { "x": 0, "y": 0, "width": 402, "height": 874 },
+    "parent": 3
+  },
+  {
+    "class": "UILayoutContainerView",
+    "rect": { "x": 0, "y": 0, "width": 402, "height": 874 },
+    "controller": "SwiftUI.UIKitNavigationController",
+    "parent": 4
+  },
+  {
+    "class": "UINavigationTransitionView",
+    "rect": { "x": 0, "y": 0, "width": 402, "height": 874 },
+    "parent": 5
+  },
+  {
+    "class": "UIViewControllerWrapperView",
+    "rect": { "x": 0, "y": 0, "width": 402, "height": 874 },
+    "parent": 6
+  },
+  {
+    "class": "SwiftUI.NavigationStackHostingController<SwiftUI.AnyView>.(HostingView in $1ca654c88)",
+    "rect": { "x": 0, "y": 0, "width": 402, "height": 874 },
+    "controller": "SwiftUI.NavigationStackHostingController<SwiftUI.AnyView>",
+    "parent": 7
+  },
+  {
+    "class": "SwiftUI.UIKitPlatformViewHost<SwiftUI.PlatformViewControllerRepresentableAdaptor<Fixture.UIKitScreen>>",
+    "rect": { "x": 0, "y": 116, "width": 402, "height": 724 },
+    "parent": 8
+  },
+  {
+    "class": "UIView",
+    "rect": { "x": 0, "y": 116, "width": 402, "height": 724 },
+    "controller": "Fixture.UIKitScreen.TableController",
+    "parent": 9
+  },
+  {
+    "class": "UIStackView",
+    "rect": { "x": 16, "y": 116, "width": 370, "height": 724 },
+    "parent": 10
+  },
+  {
+    "class": "UILabel",
+    "rect": { "x": 16, "y": 116, "width": 370, "height": 20.3 },
+    "parent": 11,
+    "id": "uikit_label",
+    "label": "UIKit label",
+    "text": "UIKit label"
+  },
+  {
+    "class": "UITableView",
+    "rect": { "x": 16, "y": 144.3, "width": 370, "height": 695.7 },
+    "parent": 11,
+    "id": "uikit_table"
+  },
+  {
+    "class": "UITableViewCell",
+    "rect": { "x": 16, "y": 833.3, "width": 370, "height": 53 },
+    "parent": 13
+  },
+  {
+    "class": "_UISystemBackgroundView",
+    "rect": { "x": 16, "y": 833.3, "width": 370, "height": 53 },
+    "parent": 14
+  },
+  { "class": "UIView", "rect": { "x": 16, "y": 833.3, "width": 370, "height": 53 }, "parent": 15 },
+  {
+    "class": "UIListContentView",
+    "rect": { "x": 16, "y": 833.3, "width": 370, "height": 53 },
+    "parent": 14
+  },
+  {
+    "class": "UILabel",
+    "rect": { "x": 24, "y": 849.7, "width": 91, "height": 20.3 },
+    "parent": 17,
+    "label": "UIKit row 14",
+    "text": "UIKit row 14"
+  },
+  {
+    "class": "_UITableViewCellSeparatorView",
+    "rect": { "x": 36, "y": 885.3, "width": 342, "height": 1 },
+    "parent": 14
+  },
+  {
+    "class": "UITableViewCell",
+    "rect": { "x": 16, "y": 780.3, "width": 370, "height": 53 },
+    "parent": 13
+  },
+  {
+    "class": "_UISystemBackgroundView",
+    "rect": { "x": 16, "y": 780.3, "width": 370, "height": 53 },
+    "parent": 20
+  },
+  { "class": "UIView", "rect": { "x": 16, "y": 780.3, "width": 370, "height": 53 }, "parent": 21 },
+  {
+    "class": "UIListContentView",
+    "rect": { "x": 16, "y": 780.3, "width": 370, "height": 53 },
+    "parent": 20
+  },
+  {
+    "class": "UILabel",
+    "rect": { "x": 24, "y": 796.7, "width": 91, "height": 20.3 },
+    "parent": 23,
+    "label": "UIKit row 13",
+    "text": "UIKit row 13"
+  },
+  {
+    "class": "_UITableViewCellSeparatorView",
+    "rect": { "x": 36, "y": 832.3, "width": 342, "height": 1 },
+    "parent": 20
+  },
+  {
+    "class": "UITableViewCell",
+    "rect": { "x": 16, "y": 727.3, "width": 370, "height": 53 },
+    "parent": 13
+  },
+  {
+    "class": "_UISystemBackgroundView",
+    "rect": { "x": 16, "y": 727.3, "width": 370, "height": 53 },
+    "parent": 26
+  },
+  { "class": "UIView", "rect": { "x": 16, "y": 727.3, "width": 370, "height": 53 }, "parent": 27 },
+  {
+    "class": "UIListContentView",
+    "rect": { "x": 16, "y": 727.3, "width": 370, "height": 53 },
+    "parent": 26
+  },
+  {
+    "class": "UILabel",
+    "rect": { "x": 24, "y": 743.7, "width": 90.3, "height": 20.3 },
+    "parent": 29,
+    "label": "UIKit row 12",
+    "text": "UIKit row 12"
+  },
+  {
+    "class": "_UITableViewCellSeparatorView",
+    "rect": { "x": 36, "y": 779.3, "width": 342, "height": 1 },
+    "parent": 26
+  },
+  {
+    "class": "UITableViewCell",
+    "rect": { "x": 16, "y": 674.3, "width": 370, "height": 53 },
+    "parent": 13
+  },
+  {
+    "class": "_UISystemBackgroundView",
+    "rect": { "x": 16, "y": 674.3, "width": 370, "height": 53 },
+    "parent": 32
+  },
+  { "class": "UIView", "rect": { "x": 16, "y": 674.3, "width": 370, "height": 53 }, "parent": 33 },
+  {
+    "class": "UIListContentView",
+    "rect": { "x": 16, "y": 674.3, "width": 370, "height": 53 },
+    "parent": 32
+  },
+  {
+    "class": "UILabel",
+    "rect": { "x": 24, "y": 690.7, "width": 88, "height": 20.3 },
+    "parent": 35,
+    "label": "UIKit row 11",
+    "text": "UIKit row 11"
+  },
+  {
+    "class": "_UITableViewCellSeparatorView",
+    "rect": { "x": 36, "y": 726.3, "width": 342, "height": 1 },
+    "parent": 32
+  },
+  {
+    "class": "UITableViewCell",
+    "rect": { "x": 16, "y": 621.3, "width": 370, "height": 53 },
+    "parent": 13
+  },
+  {
+    "class": "_UISystemBackgroundView",
+    "rect": { "x": 16, "y": 621.3, "width": 370, "height": 53 },
+    "parent": 38
+  },
+  { "class": "UIView", "rect": { "x": 16, "y": 621.3, "width": 370, "height": 53 }, "parent": 39 },
+  {
+    "class": "UIListContentView",
+    "rect": { "x": 16, "y": 621.3, "width": 370, "height": 53 },
+    "parent": 38
+  },
+  {
+    "class": "UILabel",
+    "rect": { "x": 24, "y": 637.7, "width": 91, "height": 20.3 },
+    "parent": 41,
+    "label": "UIKit row 10",
+    "text": "UIKit row 10"
+  },
+  {
+    "class": "_UITableViewCellSeparatorView",
+    "rect": { "x": 36, "y": 673.3, "width": 342, "height": 1 },
+    "parent": 38
+  },
+  {
+    "class": "UITableViewCell",
+    "rect": { "x": 16, "y": 568.3, "width": 370, "height": 53 },
+    "parent": 13
+  },
+  {
+    "class": "_UISystemBackgroundView",
+    "rect": { "x": 16, "y": 568.3, "width": 370, "height": 53 },
+    "parent": 44
+  },
+  { "class": "UIView", "rect": { "x": 16, "y": 568.3, "width": 370, "height": 53 }, "parent": 45 },
+  {
+    "class": "UIListContentView",
+    "rect": { "x": 16, "y": 568.3, "width": 370, "height": 53 },
+    "parent": 44
+  },
+  {
+    "class": "UILabel",
+    "rect": { "x": 24, "y": 584.7, "width": 83.7, "height": 20.3 },
+    "parent": 47,
+    "label": "UIKit row 9",
+    "text": "UIKit row 9"
+  },
+  {
+    "class": "_UITableViewCellSeparatorView",
+    "rect": { "x": 36, "y": 620.3, "width": 342, "height": 1 },
+    "parent": 44
+  },
+  {
+    "class": "UITableViewCell",
+    "rect": { "x": 16, "y": 515.3, "width": 370, "height": 53 },
+    "parent": 13
+  },
+  {
+    "class": "_UISystemBackgroundView",
+    "rect": { "x": 16, "y": 515.3, "width": 370, "height": 53 },
+    "parent": 50
+  },
+  { "class": "UIView", "rect": { "x": 16, "y": 515.3, "width": 370, "height": 53 }, "parent": 51 },
+  {
+    "class": "UIListContentView",
+    "rect": { "x": 16, "y": 515.3, "width": 370, "height": 53 },
+    "parent": 50
+  },
+  {
+    "class": "UILabel",
+    "rect": { "x": 24, "y": 531.7, "width": 83.7, "height": 20.3 },
+    "parent": 53,
+    "label": "UIKit row 8",
+    "text": "UIKit row 8"
+  },
+  {
+    "class": "_UITableViewCellSeparatorView",
+    "rect": { "x": 36, "y": 567.3, "width": 342, "height": 1 },
+    "parent": 50
+  },
+  {
+    "class": "UITableViewCell",
+    "rect": { "x": 16, "y": 462.3, "width": 370, "height": 53 },
+    "parent": 13
+  },
+  {
+    "class": "_UISystemBackgroundView",
+    "rect": { "x": 16, "y": 462.3, "width": 370, "height": 53 },
+    "parent": 56
+  },
+  { "class": "UIView", "rect": { "x": 16, "y": 462.3, "width": 370, "height": 53 }, "parent": 57 },
+  {
+    "class": "UIListContentView",
+    "rect": { "x": 16, "y": 462.3, "width": 370, "height": 53 },
+    "parent": 56
+  },
+  {
+    "class": "UILabel",
+    "rect": { "x": 24, "y": 478.7, "width": 82.3, "height": 20.3 },
+    "parent": 59,
+    "label": "UIKit row 7",
+    "text": "UIKit row 7"
+  },
+  {
+    "class": "_UITableViewCellSeparatorView",
+    "rect": { "x": 36, "y": 514.3, "width": 342, "height": 1 },
+    "parent": 56
+  },
+  {
+    "class": "UITableViewCell",
+    "rect": { "x": 16, "y": 409.3, "width": 370, "height": 53 },
+    "parent": 13
+  },
+  {
+    "class": "_UISystemBackgroundView",
+    "rect": { "x": 16, "y": 409.3, "width": 370, "height": 53 },
+    "parent": 62
+  },
+  { "class": "UIView", "rect": { "x": 16, "y": 409.3, "width": 370, "height": 53 }, "parent": 63 },
+  {
+    "class": "UIListContentView",
+    "rect": { "x": 16, "y": 409.3, "width": 370, "height": 53 },
+    "parent": 62
+  },
+  {
+    "class": "UILabel",
+    "rect": { "x": 24, "y": 425.7, "width": 83.7, "height": 20.3 },
+    "parent": 65,
+    "label": "UIKit row 6",
+    "text": "UIKit row 6"
+  },
+  {
+    "class": "_UITableViewCellSeparatorView",
+    "rect": { "x": 36, "y": 461.3, "width": 342, "height": 1 },
+    "parent": 62
+  },
+  {
+    "class": "UITableViewCell",
+    "rect": { "x": 16, "y": 356.3, "width": 370, "height": 53 },
+    "parent": 13
+  },
+  {
+    "class": "_UISystemBackgroundView",
+    "rect": { "x": 16, "y": 356.3, "width": 370, "height": 53 },
+    "parent": 68
+  },
+  { "class": "UIView", "rect": { "x": 16, "y": 356.3, "width": 370, "height": 53 }, "parent": 69 },
+  {
+    "class": "UIListContentView",
+    "rect": { "x": 16, "y": 356.3, "width": 370, "height": 53 },
+    "parent": 68
+  },
+  {
+    "class": "UILabel",
+    "rect": { "x": 24, "y": 372.7, "width": 83.3, "height": 20.3 },
+    "parent": 71,
+    "label": "UIKit row 5",
+    "text": "UIKit row 5"
+  },
+  {
+    "class": "_UITableViewCellSeparatorView",
+    "rect": { "x": 36, "y": 408.3, "width": 342, "height": 1 },
+    "parent": 68
+  },
+  {
+    "class": "UITableViewCell",
+    "rect": { "x": 16, "y": 303.3, "width": 370, "height": 53 },
+    "parent": 13
+  },
+  {
+    "class": "_UISystemBackgroundView",
+    "rect": { "x": 16, "y": 303.3, "width": 370, "height": 53 },
+    "parent": 74
+  },
+  { "class": "UIView", "rect": { "x": 16, "y": 303.3, "width": 370, "height": 53 }, "parent": 75 },
+  {
+    "class": "UIListContentView",
+    "rect": { "x": 16, "y": 303.3, "width": 370, "height": 53 },
+    "parent": 74
+  },
+  {
+    "class": "UILabel",
+    "rect": { "x": 24, "y": 319.7, "width": 83.7, "height": 20.3 },
+    "parent": 77,
+    "label": "UIKit row 4",
+    "text": "UIKit row 4"
+  },
+  {
+    "class": "_UITableViewCellSeparatorView",
+    "rect": { "x": 36, "y": 355.3, "width": 342, "height": 1 },
+    "parent": 74
+  },
+  {
+    "class": "UITableViewCell",
+    "rect": { "x": 16, "y": 250.3, "width": 370, "height": 53 },
+    "parent": 13
+  },
+  {
+    "class": "_UISystemBackgroundView",
+    "rect": { "x": 16, "y": 250.3, "width": 370, "height": 53 },
+    "parent": 80
+  },
+  { "class": "UIView", "rect": { "x": 16, "y": 250.3, "width": 370, "height": 53 }, "parent": 81 },
+  {
+    "class": "UIListContentView",
+    "rect": { "x": 16, "y": 250.3, "width": 370, "height": 53 },
+    "parent": 80
+  },
+  {
+    "class": "UILabel",
+    "rect": { "x": 24, "y": 266.7, "width": 83.3, "height": 20.3 },
+    "parent": 83,
+    "label": "UIKit row 3",
+    "text": "UIKit row 3"
+  },
+  {
+    "class": "_UITableViewCellSeparatorView",
+    "rect": { "x": 36, "y": 302.3, "width": 342, "height": 1 },
+    "parent": 80
+  },
+  {
+    "class": "UITableViewCell",
+    "rect": { "x": 16, "y": 197.3, "width": 370, "height": 53 },
+    "parent": 13
+  },
+  {
+    "class": "_UISystemBackgroundView",
+    "rect": { "x": 16, "y": 197.3, "width": 370, "height": 53 },
+    "parent": 86
+  },
+  { "class": "UIView", "rect": { "x": 16, "y": 197.3, "width": 370, "height": 53 }, "parent": 87 },
+  {
+    "class": "UIListContentView",
+    "rect": { "x": 16, "y": 197.3, "width": 370, "height": 53 },
+    "parent": 86
+  },
+  {
+    "class": "UILabel",
+    "rect": { "x": 24, "y": 213.7, "width": 83, "height": 20.3 },
+    "parent": 89,
+    "label": "UIKit row 2",
+    "text": "UIKit row 2"
+  },
+  {
+    "class": "_UITableViewCellSeparatorView",
+    "rect": { "x": 36, "y": 249.3, "width": 342, "height": 1 },
+    "parent": 86
+  },
+  {
+    "class": "UITableViewCell",
+    "rect": { "x": 16, "y": 144.3, "width": 370, "height": 53 },
+    "parent": 13
+  },
+  {
+    "class": "_UISystemBackgroundView",
+    "rect": { "x": 16, "y": 144.3, "width": 370, "height": 53 },
+    "parent": 92
+  },
+  { "class": "UIView", "rect": { "x": 16, "y": 144.3, "width": 370, "height": 53 }, "parent": 93 },
+  {
+    "class": "UIListContentView",
+    "rect": { "x": 16, "y": 144.3, "width": 370, "height": 53 },
+    "parent": 92
+  },
+  {
+    "class": "UILabel",
+    "rect": { "x": 24, "y": 160.7, "width": 80.7, "height": 20.3 },
+    "parent": 95,
+    "label": "UIKit row 1",
+    "text": "UIKit row 1"
+  },
+  {
+    "class": "_UITableViewCellSeparatorView",
+    "rect": { "x": 36, "y": 196.3, "width": 342, "height": 1 },
+    "parent": 92
+  },
+  {
+    "class": "_UIScrollViewScrollIndicator",
+    "rect": { "x": 380, "y": 105.3, "width": 3, "height": 36 },
+    "alpha": 0,
+    "parent": 13,
+    "label": "Vertical scroll bar, 2 pages"
+  },
+  {
+    "class": "_UIScrollViewScrollIndicator",
+    "rect": { "x": -23, "y": 834, "width": 36, "height": 3 },
+    "alpha": 0,
+    "parent": 13,
+    "label": "Horizontal scroll bar, 1 page"
+  },
+  {
+    "class": "UIView",
+    "rect": { "x": 342, "y": 794, "width": 44, "height": 22 },
+    "parent": 10,
+    "id": "uikit_badge"
+  },
+  {
+    "class": "UIView",
+    "rect": { "x": 360, "y": 803, "width": 8, "height": 8 },
+    "parent": 100,
+    "id": "uikit_dot"
+  },
+  {
+    "class": "SwiftUI.UIKitNavigationBar",
+    "rect": { "x": 0, "y": 62, "width": 402, "height": 54 },
+    "parent": 5,
+    "id": "_TtGC7SwiftUI32NavigationStackHosting"
+  },
+  {
+    "class": "_UIBarBackground",
+    "rect": { "x": 0, "y": 0, "width": 402, "height": 116 },
+    "parent": 102
+  },
+  {
+    "class": "UIKit.NavigationBarContentView",
+    "rect": { "x": 0, "y": 62, "width": 402, "height": 54 },
+    "parent": 102
+  },
+  {
+    "class": "UIKit.NavigationBarTransitionContainer",
+    "rect": { "x": 0, "y": 62, "width": 402, "height": 54 },
+    "parent": 104
+  },
+  {
+    "class": "_UINavigationBarHostedViewContainer",
+    "rect": { "x": 0, "y": 62, "width": 402, "height": 54 },
+    "parent": 105
+  },
+  { "class": "UIView", "rect": { "x": 0, "y": 62, "width": 402, "height": 54 }, "parent": 105 },
+  {
+    "class": "UIKit.NavigationBarPlatterContainer",
+    "rect": { "x": 0, "y": 62, "width": 402, "height": 54 },
+    "parent": 105
+  },
+  {
+    "class": "UIKit.(PlatterContainerHostingView in $1c566ff84)<UIKit.(NavigationBarPlatterContent in $1c56700d0)>",
+    "rect": { "x": 0, "y": 62, "width": 402, "height": 54 },
+    "parent": 108
+  },
+  {
+    "class": "SwiftUI._UIInheritedView",
+    "rect": { "x": 0, "y": 62, "width": 402, "height": 54 },
+    "parent": 109
+  },
+  {
+    "class": "SwiftUI._UIInheritedView",
+    "rect": { "x": 0, "y": 62, "width": 402, "height": 54 },
+    "parent": 110
+  },
+  {
+    "class": "SwiftUI._UIInheritedView",
+    "rect": { "x": 0, "y": 62, "width": 0, "height": 0 },
+    "parent": 111
+  },
+  {
+    "class": "UIKit.(UIPlatformGlassInteractionView in _F83AB3ECBB2C378B4FCEB681A4D7DB74)",
+    "rect": { "x": 16, "y": 62, "width": 44, "height": 44 },
+    "parent": 112
+  },
+  {
+    "class": "SwiftUI._UIInheritedView",
+    "rect": { "x": 16, "y": 62, "width": 44, "height": 44 },
+    "parent": 113
+  },
+  {
+    "class": "UIKit.UIKitCorePlatformViewHost<UIKit.PlatformViewRepresentableAdaptor<UIKit.(NavigationBarPlatterRepresentable in $1c56701b0)>>",
+    "rect": { "x": 16, "y": 62, "width": 44, "height": 44 },
+    "parent": 114
+  },
+  {
+    "class": "_UIButtonBarButton",
+    "rect": { "x": 16, "y": 62, "width": 44, "height": 44 },
+    "parent": 115,
+    "id": "BackButton"
+  },
+  {
+    "class": "UIKit.ButtonBarButtonVisualProvider.(BackButtonMaskView in _A98CD29F4F6ECA17AFECE41BBB264E59)",
+    "rect": { "x": 16, "y": 62, "width": 44, "height": 44 },
+    "hidden": true,
+    "parent": 116
+  },
+  {
+    "class": "UIKit.ButtonBarButtonVisualProvider.(Button in _A98CD29F4F6ECA17AFECE41BBB264E59)",
+    "rect": { "x": 16, "y": 72.7, "width": 44, "height": 23 },
+    "parent": 116,
+    "label": "Back"
+  },
+  {
+    "class": "UIImageView",
+    "rect": { "x": 29.7, "y": 72.7, "width": 16.3, "height": 23 },
+    "parent": 118,
+    "id": "chevron.backward",
+    "label": "Back"
+  },
+  {
+    "class": "_UIPointerInteractionAssistantEffectContainerView",
+    "rect": { "x": 0, "y": 62, "width": 0, "height": 0 },
+    "parent": 108
+  },
+  {
+    "class": "_UIPointerInteractionAssistantEffectContainerView",
+    "rect": { "x": 0, "y": 62, "width": 0, "height": 0 },
+    "parent": 102
+  },
+  {
+    "class": "_UIFloatingBarContainerView",
+    "rect": { "x": 0, "y": 0, "width": 402, "height": 874 },
+    "parent": 5,
+    "id": "Toolbar",
+    "label": "Toolbar"
+  },
+  {
+    "class": "UIKit.(FloatingBarHostingView in $1c568131c)<UIKit.FloatingBarContainer>",
+    "rect": { "x": 0, "y": 0, "width": 402, "height": 874 },
+    "parent": 122
+  },
+  {
+    "class": "_UIPointerInteractionAssistantEffectContainerView",
+    "rect": { "x": 0, "y": 0, "width": 0, "height": 0 },
+    "parent": 122
+  }
+]
