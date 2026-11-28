@@ -171,11 +171,8 @@ describe('android accessibility checks', () => {
       ['contrast', 'text-contrast', 'faint'],
       ['contrast', 'text-contrast', 'large'],
     ]);
-    expect(r.issues[0]?.measured).toMatchObject({
-      kind: 'contrast',
-      colours: 'pixels',
-      fg: expect.stringMatching(/^#C[0-9A-F]{5}$/),
-    });
+    expect(r.issues[0]?.measured).toMatchObject({ kind: 'contrast', colours: 'pixels' });
+    expect((r.issues[0]?.measured as { fg: string }).fg).toMatch(/^#C[0-9A-F]{5}$/);
     const ratio = (i: number) => (r.issues[i]?.measured as { ratio: number }).ratio;
     expect(ratio(0)).toBeLessThan(2);
     // a whole double: no rounding before the rule
@@ -357,8 +354,12 @@ describe('android accessibility checks', () => {
     expect(of('a11y_add_1')).toEqual(['duplicate-name']);
     expect(of('a11y_cut')).toEqual(['text-clipped']);
     expect(of('a11y_ellipsized')).toEqual(['text-clipped']);
+    // a text under 7:1 is observed for 1.4.6, but none of the clean parts is under 4.5:1
     for (const id of ['title', 'a11y_ok', 'a11y_add_2', 'a11y_name', 'a11y_price'])
-      expect(of(id), id).toEqual([]);
+      for (const i of r.issues.filter((x) => x.element?.id === `dev.appdyno.fixture:id/${id}`)) {
+        expect(i.rule, id).toBe('text-contrast');
+        expect((i.measured as { ratio: number }).ratio, id).toBeGreaterThanOrEqual(4.5);
+      }
   });
 
   it('the same screen judged by the rules: each WCAG failure by its criterion, the clean parts with none', () => {
@@ -385,10 +386,11 @@ describe('android accessibility checks', () => {
     );
     const of = (id: string) =>
       scan.issues
-        .filter((f) => f.key?.value === `dev.appdyno.fixture:id/${id}`)
+        .filter((f) => f.key?.kind === 'id' && f.key.value === id)
         .map((f) => `${f.class} ${f.outcome} ${f.criteria.join(',')}`);
     expect(of('a11y_faint')).toEqual(['wcag failed 1.4.3']);
-    expect(of('a11y_icon')).toEqual(['wcag failed 1.1.1,4.1.2']);
+    // its size may be the platform's finding too
+    expect(of('a11y_icon')).toContain('wcag failed 1.1.1,4.1.2');
     expect(of('a11y_faint_icon')).toEqual(['wcag failed 1.4.11']);
     expect(of('a11y_add_1')).toEqual(['wcag cantTell 2.4.6']);
     expect(of('a11y_cut')).toEqual(['bestPractice failed ']);

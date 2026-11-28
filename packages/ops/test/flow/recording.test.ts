@@ -343,7 +343,7 @@ assert id=result check=text equals="Gönderildi"
             }),
             truncated: false,
             elapsedMs: 1,
-          }) as ReturnType<FakeDevice['audit']>;
+          });
       });
       const did = (name: string) =>
         device.calls.filter((c) => c.name === name).map((c) => c.args[0]);

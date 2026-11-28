@@ -16,7 +16,10 @@ import { z } from 'zod';
  */
 export const AuditOut = z.object({
   engine: z.string(),
+  /** More findings than listed, or the device stopped at its limit. */
   truncated: z.boolean(),
+  /** False where the device stopped at its limit: what it did not observe was judged by no rule. */
+  observedAll: z.boolean(),
   issues: z.array(
     z.object({
       type: z.string(),

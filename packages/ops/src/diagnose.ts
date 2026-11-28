@@ -87,6 +87,7 @@ function auditData(engine: string, scan: A11yScan, max: number) {
   return {
     engine,
     truncated: scan.truncated || scan.issues.length > max,
+    observedAll: !scan.truncated,
     issues,
     standard: scan.standard,
     failed,

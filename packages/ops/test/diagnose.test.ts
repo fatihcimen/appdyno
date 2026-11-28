@@ -667,7 +667,7 @@ describe('audit', () => {
     const [id] = (first.structuredContent as { issues: { id: string }[] }).issues.map((f) => f.id);
     device.audit = observed([]);
     const again = await call('check_screen', { check: 'accessibility', standard: 'wcag20-aa' });
-    expect(again.text).toContain(`: fixed ${id}; still failing none; new none; gone none`);
+    expect(again.text).toContain(`: fixed ${String(id)}; still failing none; new none; gone none`);
   });
 
   it('refuses the settings, which this build does not check under, before the device is asked', async () => {
