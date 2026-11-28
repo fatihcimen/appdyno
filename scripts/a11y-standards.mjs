@@ -13,7 +13,7 @@ if (!from) throw new Error('usage: node scripts/a11y-standards.mjs <standards-ma
 /** @typedef {Record<string, unknown>} Row */
 /** @type {unknown} */
 const read = JSON.parse(readFileSync(from, 'utf8'));
-const map = /** @type {{ criteria: Row[]; beyond: Row[] }} */ (read);
+const map = /** @type {{ criteria: Row[] }} */ (read);
 
 /**
  * A value as this repository writes one: single quotes, and a key bare where it can be.
@@ -102,29 +102,10 @@ export type CriterionRow = {
   checks: readonly RuleRef[];
 };
 
-/** A clause that is no success criterion and that a finding can cite. */
-export type BeyondRow = {
-  id: string;
-  name: string;
-  /** What each version of EN 301 549 says of it: \`shall\`, \`should\`, or the clauses it holds. */
-  v321: string;
-  v411: string;
-  /** Section 508's neighbour, with its scope where that is not an app's. */
-  section508: string | null;
-  automatable: Automatable;
-  checks: readonly RuleRef[];
-  note?: string;
-};
-
 // prettier-ignore
 export const CRITERIA = [
 ${rows(criteria)}
 ] as const satisfies readonly CriterionRow[];
-
-// prettier-ignore
-export const BEYOND = [
-${rows(map.beyond)}
-] as const satisfies readonly BeyondRow[];
 `;
 
 writeFileSync(join(import.meta.dirname, '../packages/protocol/src/a11y-standards.ts'), text);

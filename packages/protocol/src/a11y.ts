@@ -33,23 +33,14 @@ export const Confidence = z.enum(['certain', 'likely', 'needs-human']);
 export type Confidence = z.infer<typeof Confidence>;
 
 /**
- * `wcag`: a WCAG success criterion, or an EN 301 549 or Section 508 clause beyond it. `platform`: the platform's own
- * guidance, never a WCAG failure. `bestPractice`: neither.
+ * `wcag`: a WCAG success criterion. `platform`: the platform's own guidance, never a WCAG failure. `bestPractice`:
+ * neither.
  */
 export const FindingClass = z.enum(['wcag', 'platform', 'bestPractice']);
 export type FindingClass = z.infer<typeof FindingClass>;
 
 /** What a scan is filtered and counted against: `wcag22-aa` where none is asked. */
-export const STANDARDS = [
-  'wcag22-aa',
-  'wcag21-aa',
-  'wcag20-aa',
-  'wcag22-aaa',
-  'en301549-v3',
-  'en301549-v4',
-  'section508',
-  'ada-title-ii',
-] as const;
+export const STANDARDS = ['wcag22-aa', 'wcag21-aa', 'wcag20-aa', 'wcag22-aaa'] as const;
 export const Standard = z.enum(STANDARDS);
 export type Standard = z.infer<typeof Standard>;
 
@@ -190,7 +181,7 @@ export const A11yFinding = z.object({
   outcome: z.enum(['failed', 'cantTell']),
   confidence: Confidence,
   class: FindingClass,
-  /** WCAG criteria (`1.4.3`), or clauses beyond WCAG (`EN 11.7`, `508 503.2`); none for `platform` and `bestPractice`. */
+  /** WCAG criteria, by number (`1.4.3`); none for `platform` and `bestPractice`. */
   criteria: z.array(z.string()),
   /** The AAA criteria it also misses. */
   advisory: z.array(z.string()).optional(),
