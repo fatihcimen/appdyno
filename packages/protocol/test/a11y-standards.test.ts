@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BEYOND, CRITERIA, type CriterionRow } from '../src/a11y-standards.js';
+import { CRITERIA, type CriterionRow } from '../src/a11y-standards.js';
 
 const rows: readonly CriterionRow[] = CRITERIA;
 const row = (sc: string) => rows.find((r) => r.sc === sc);
@@ -87,26 +87,8 @@ describe('the standards table', () => {
   });
 
   it('names a rule in kebab case, the platform audit’s after its own prefix', () => {
-    const rules = [...rows, ...BEYOND].flatMap((r) => r.checks.map((c) => c.rule));
+    const rules = rows.flatMap((r) => r.checks.map((c) => c.rule));
     expect(rules.length).toBeGreaterThan(50);
     expect(rules.filter((r) => !/^([a-z0-9]+(-[a-z0-9]+)*|apple:[a-zA-Z]+)$/.test(r))).toEqual([]);
-  });
-
-  it('holds the clauses beyond WCAG that a finding can cite', () => {
-    expect(BEYOND.map((b) => b.id)).toEqual([
-      'EN 11.5.2.3',
-      'EN 11.5.2.5',
-      'EN 11.5.2.7',
-      'EN 11.5.2.8',
-      'EN 11.5.2.11',
-      'EN 11.5.2.15',
-      'EN 11.6.2',
-      'EN 11.7',
-      'EN 5.10',
-    ]);
-    // the one clause V4.1.1 turned from a requirement into a recommendation
-    expect(BEYOND.filter((b) => b.v321 !== b.v411 && b.v321 === 'shall').map((b) => b.id)).toEqual([
-      'EN 11.5.2.3',
-    ]);
   });
 });

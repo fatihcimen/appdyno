@@ -34,20 +34,6 @@ export type CriterionRow = {
   checks: readonly RuleRef[];
 };
 
-/** A clause that is no success criterion and that a finding can cite. */
-export type BeyondRow = {
-  id: string;
-  name: string;
-  /** What each version of EN 301 549 says of it: `shall`, `should`, or the clauses it holds. */
-  v321: string;
-  v411: string;
-  /** Section 508's neighbour, with its scope where that is not an app's. */
-  section508: string | null;
-  automatable: Automatable;
-  checks: readonly RuleRef[];
-  note?: string;
-};
-
 // prettier-ignore
 export const CRITERIA = [
   { sc: '1.1.1', name: 'Non-text Content', level: 'A', since: '2.0', in: { '2.0': true, '2.1': true, '2.2': true }, native: 'applies', en301549: { v321: '11.1.1.1.1', v411: '11.1.1.1' }, section508: 'E207.2', adaTitleII: true, automatable: 'auto', checks: [{ rule: 'name', status: 'shipped' }, { rule: 'apple:sufficientElementDescription', status: 'shipped' }, { rule: 'focusable-silent', status: 'lane-6' }] },
@@ -138,16 +124,3 @@ export const CRITERIA = [
   { sc: '4.1.2', name: 'Name, Role, Value', level: 'A', since: '2.0', in: { '2.0': true, '2.1': true, '2.2': true }, native: 'applies', en301549: { v321: '11.4.1.2.1', v411: '11.4.1.2' }, section508: 'E207.2', adaTitleII: true, automatable: 'auto', checks: [{ rule: 'name', status: 'shipped' }, { rule: 'field-label', status: 'shipped' }, { rule: 'apple:sufficientElementDescription', status: 'shipped' }, { rule: 'apple:trait', status: 'shipped' }, { rule: 'state', status: 'lane-2' }, { rule: 'editable-description', status: 'lane-2' }, { rule: 'focusable-silent', status: 'lane-6' }] },
   { sc: '4.1.3', name: 'Status Messages', level: 'AA', since: '2.1', in: { '2.0': false, '2.1': true, '2.2': true }, native: 'applies', en301549: { v321: '11.4.1.3.1', v411: '11.4.1.3' }, section508: null, adaTitleII: true, automatable: 'partial', checks: [{ rule: 'status-announce', status: 'later' }] },
 ] as const satisfies readonly CriterionRow[];
-
-// prettier-ignore
-export const BEYOND = [
-  { id: 'EN 11.5.2.3', name: 'Use of accessibility services', v321: 'shall', v411: 'should (recommendation)', section508: null, automatable: 'partial', checks: [{ rule: 'name', status: 'shipped' }], note: 'an element the platform tree does not show is the evidence' },
-  { id: 'EN 11.5.2.5', name: 'Object information (role, state, boundary, name, description)', v321: 'shall', v411: 'shall', section508: '502.3.1 (platform software scope; an app meets it through E207.2, WCAG 2.0 4.1.2)', automatable: 'partial', checks: [{ rule: 'name', status: 'shipped' }, { rule: 'apple:trait', status: 'shipped' }, { rule: 'state', status: 'lane-2' }] },
-  { id: 'EN 11.5.2.7', name: 'Values (current, min, max)', v321: 'shall', v411: 'shall', section508: '502.3.4 (platform software scope)', automatable: 'partial', checks: [{ rule: 'adjustable-value', status: 'later' }] },
-  { id: 'EN 11.5.2.8', name: 'Label relationships', v321: 'shall', v411: 'shall', section508: '502.3.6 (platform software scope)', automatable: 'partial', checks: [{ rule: 'field-label', status: 'shipped' }] },
-  { id: 'EN 11.5.2.11', name: 'List of available actions', v321: 'shall', v411: 'shall', section508: '502.3.10 (platform software scope)', automatable: 'partial', checks: [] },
-  { id: 'EN 11.5.2.15', name: 'Change notification', v321: 'shall', v411: 'shall', section508: '502.3.14 (platform software scope)', automatable: 'partial', checks: [{ rule: 'status-announce', status: 'later' }] },
-  { id: 'EN 11.6.2', name: 'No disruption of accessibility features', v321: 'shall', v411: 'shall', section508: '502.2.2', automatable: 'manual', checks: [] },
-  { id: 'EN 11.7', name: 'User preferences', v321: 'shall: units of measurement, colour, contrast, font type, font size, focus cursor', v411: 'shall: the values of user preference settings for documented platform accessibility features (note 6: colour filters, contrast, text size, pointer size, text cursor); one mode follows the system settings', section508: '503.2 (color, contrast, font type, font size, focus cursor)', automatable: 'partial', checks: [{ rule: 'text-not-resized', status: 'core' }, { rule: 'contrast-pref-ignored', status: 'core' }, { rule: 'bold-pref-ignored', status: 'core' }], note: "Annex C step 1 (does the UI follow the setting) is what a tool can do; step 2 (would following it fundamentally alter the function) is a person's" },
-  { id: 'EN 5.10', name: 'Authoring tools (V3.2.1 11.8)', v321: '11.8.1-11.8.5', v411: '5.10.1-5.10.5', section508: '504', automatable: 'manual', checks: [], note: 'only for apps that author content' },
-] as const satisfies readonly BeyondRow[];
