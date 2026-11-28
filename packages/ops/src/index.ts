@@ -112,6 +112,13 @@ export { ServerContext } from './context.js';
 export { deviceNamed } from './device-names.js';
 export { Session } from './session.js';
 export { shownSize } from './shown-size.js';
+export {
+  forgetPasscode,
+  passcodeStatus,
+  passcodeStatuses,
+  passcodeTool,
+  savePasscode,
+} from './passcode.js';
 export * from './policy.js';
 export { databasesOf, queryOf, tablesOf, withCopy } from './data-sqlite.js';
 export { hiddenPref, prefWrite, prefWritten, redactData } from './data-prefs.js';

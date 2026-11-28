@@ -133,6 +133,7 @@ export function policyOf(values: ServerFlags, env: NodeJS.ProcessEnv = process.e
     ...((values['allow-build'] || env.APPDYNO_ALLOW_BUILD === '1') && { allowBuild: true }),
     ...(proxyAddress && { proxyAddress, proxyClient }),
     ...(poolMax && { poolMax }),
+    ...((values['no-passcode'] || env.APPDYNO_NO_PASSCODE === '1') && { passcode: false }),
     writeDirs: writeDirsOf(
       [...(values['allow-write'] ?? []), ...formFolders(env.APPDYNO_FORM_ALLOW_WRITE)],
       env,

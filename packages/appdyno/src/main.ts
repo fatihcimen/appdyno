@@ -39,6 +39,7 @@ import { benchmark, appdynoDriver, table, type BenchResult } from './bench.js';
 import { hubServices } from './hub-services.js';
 import { hubCommand, mirrorCommand } from './mirror-args.js';
 import { pairCommand } from './pair.js';
+import { passcodeCommand } from './passcode-command.js';
 import { pushCommand } from './push-setup.js';
 import { deviceProviders as providers } from './providers.js';
 import { COMMANDS, commandList, helpFor, usage } from './usage.js';
@@ -230,6 +231,7 @@ async function operationCommand(command: string | undefined, rest: string[]) {
   if (command === 'perf' && rest[0] === 'comment') return commentCommand(rest.slice(1));
   // `push setup` keeps a push service's credentials; the tool is `send-push`
   if (command === 'push' && rest[0] === 'setup') return pushCommand(rest);
+  if (command === 'passcode') return passcodeCommand(rest);
   // `perf compare|baseline|budget [flags]`: the gate's names for one operation
   const gate = command === 'perf' ? rest.shift() : undefined;
   if (

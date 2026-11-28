@@ -54,6 +54,7 @@ export function policyFor(given: Allowed): ToolPolicy {
     ...(devices && { devices }),
     ...(urls && { urls }),
     ...(given.allowBuild === true && { allowBuild: true }),
+    ...(policy.passcode === false && { passcode: false }),
     apps: texts(policy.apps, 'policy.apps'),
     // `secrets` by its name takes one text too, as it did before `policy` was there
     secrets: secretsOf(process.env, [
