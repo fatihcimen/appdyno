@@ -37,6 +37,8 @@ const PROPERTIES: [string, string][] = [
   ['opacity', '1'],
   ['z-index', 'auto'],
   ['overflow', 'visible'],
+  // the boxes of a transformed element are of its drawing: this says by what
+  ['transform', 'none'],
 ];
 const FLEX: [string, string][] = [
   ['flex-direction', 'row'],
@@ -48,7 +50,8 @@ const FLEX: [string, string][] = [
 const GRID: [string, string][] = [
   ['grid-template-columns', 'none'],
   ['grid-template-rows', 'none'],
-  ['justify-items', 'legacy'],
+  // 'legacy' as written, 'normal' as Chromium 158 computes it
+  ['justify-items', 'normal'],
   ['align-items', 'normal'],
   ['gap', 'normal'],
 ];
@@ -78,7 +81,7 @@ export const MEASURE = (selector: string) => `(() => {
     if (mt || mr || mb || ml) computed.margin = sides([mt, mr, mb, ml]);
     if (pt || pr || pb || pl) computed.padding = sides([pt, pr, pb, pl]);
     if (bt || br || bb || bl) computed.border = sides([bt, br, bb, bl]) + ' ' + s.getPropertyValue('border-top-style') + ' ' + s.getPropertyValue('border-top-color');
-    // shortcut: a transformed element, and an inline one across two lines, give the box that holds them, not their shape; getClientRects when an agent needs the lines
+    // shortcut: an inline element across two lines gives the box that holds them, not its lines; getClientRects when an agent needs them
     const r = e.getBoundingClientRect();
     const drawn = display !== 'none' && (r.width > 0 || r.height > 0);
     const border = { x: r.left, y: r.top, w: r.width, h: r.height };

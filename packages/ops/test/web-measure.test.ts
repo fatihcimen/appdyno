@@ -21,6 +21,7 @@ const COMPUTED: Record<string, string> = {
   opacity: '1',
   'z-index': 'auto',
   overflow: 'visible',
+  transform: 'none',
   'flex-direction': 'row',
   'flex-wrap': 'nowrap',
   'border-top-style': 'none',
