@@ -123,7 +123,7 @@ describe('measure on the command line', () => {
 
   it('is listed with what it takes', () => {
     expect(line('measure')).toBe(
-      'measure -- command [args] --app A [--device S] [--scenario name] [--gate [--inconclusive fail|pass]] [--dir dir] [--marks both|log|stdout|off] [--until-stopped] [--wait S] [--measurements dir]',
+      'measure --app A [--device S] [--scenario name] [--gate [--inconclusive fail|pass]] [--dir dir] [--marks both|log|stdout|off] [--until-stopped] [--wait S] [--measurements dir] -- command [args]',
     );
   });
 });

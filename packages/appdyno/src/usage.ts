@@ -344,7 +344,14 @@ export function line(name: Name) {
       const whole = [spelled(flag, f), ...inner].join(' ');
       return f.needed ? whole : `[${whole}]${f.multiple ? '...' : ''}`;
     });
-  return [name, ...(takes ? [takes] : []), ...said].join(' ');
+  // after `--` all is the command, so what it takes goes last there
+  const last = takes?.startsWith('-- ');
+  return [
+    name,
+    ...(takes && !last ? [takes] : []),
+    ...said,
+    ...(takes && last ? [takes] : []),
+  ].join(' ');
 }
 
 /** The lines of what `prefix` starts, as an answer to words that make no call. */

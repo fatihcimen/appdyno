@@ -81,7 +81,7 @@ appdyno perf functions --from pm-a --to pm-b [--measurements dir]
 appdyno perf prune [--limit-gb N] [--dry-run]
 appdyno timeline --app A [--device S] [--flow file] [--seconds N] [--dir dir] [--full-urls]
 appdyno flight --app A [--device S] [--seconds N] [--dir dir] [--full-urls]
-appdyno measure -- command [args] --app A [--device S] [--scenario name] [--gate [--inconclusive fail|pass]] [--dir dir] [--marks both|log|stdout|off] [--until-stopped] [--wait S] [--measurements dir]
+appdyno measure --app A [--device S] [--scenario name] [--gate [--inconclusive fail|pass]] [--dir dir] [--marks both|log|stdout|off] [--until-stopped] [--wait S] [--measurements dir] -- command [args]
 appdyno perf dashboard [--app A] [--out dir] [--open] [--measurements dir]
 appdyno perf survey --app A [--device S] [--measurements dir] [--share]
 ```

@@ -17,6 +17,7 @@ appdyno 1.4.1 lets time pass in a run of steps and goes back on iOS, and on iOS 
 
 ### Fixed
 
+- `appdyno measure --help` and the usage line put `-- command [args]` after the flags, as after `--` all is the command: it stood first, where a flag written after it would go to the command.
 - `appdyno test merge` of a record merged already keeps a shard that did not run, where it read PASS: a merged record holds no shard of its own, and it lost the line that said one never came. A merge also keeps a lane that opened no device, and JUnit fails each shard that did not run as a case of a suite `shards`, where it counted no failure.
 - A request a `capture_network` rule held, let go as it was because the capture stopped, goes on to its server and its answer reaches the app, where appdyno's proxy could close first and cut it, as `socket hang up`. A closing proxy takes no new connection and lets what is on its way end for up to 2 s, then cuts the rest.
 - On iOS, a row under a panel kept over a list, SwiftUI's or UIKit's, is no longer read where the picture shows nothing of it, and a selector, a ref or a swipe's `until` that names it is refused saying what covers it, as on Android: `"Result 9" is covered by "Now playing", drawn over it`. A row under the panel's own words is still read. Such a read asks for the picture: on an iOS 27.2 simulator, by the runner's read, the first read of such a screen took 378 to 470 ms where it took 130. A flow that tapped such a row: [Upgrading from 1.3 to 1.4](docs/guides/upgrade-1.4.md#flows-that-find-otherwise).
