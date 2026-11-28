@@ -414,6 +414,44 @@ describe('nothing answers a passcode', () => {
     );
   };
 
+  it('is given back by no tool called with nothing asked, no status, and nothing a report, the flight recorder or Activity keeps', async () => {
+    const right = random();
+    const { device, lock } = lockable(SERIAL, right);
+    const kept = mkdtempSync(join(tmpdir(), 'appdyno-kept-'));
+    const { ctx, call } = serverOf(device, { writeDirs: [kept] });
+    const said: unknown[] = [];
+    const tell = async (work: Promise<unknown>) =>
+      said.push(
+        await Promise.race([
+          work.catch((e: unknown) => String(e)),
+          new Promise((r) => setTimeout(() => r('still waiting'), 2_000)),
+        ]),
+      );
+    await tell(call('record_session', { kind: 'report', action: 'start', dir: join(kept, 'run') }));
+    await tell(call('record_session', { kind: 'flight', action: 'start' }));
+    await tell(call('set_device', { name: 'passcode', value: right }));
+    // the unlock is in the report and the recorder's span too
+    await tell(call('read_screen'));
+    expect(lock.locked).toBe(false);
+    const ops = opsFor(ctx);
+    // every tool as it answers with nothing asked of it: what reads by default reads, and the rest say what they take
+    for (const op of Object.values(ops)) await tell(opCaller(ops)(op.name as 'read_screen', {}));
+    expect(said.length).toBeGreaterThan(20);
+    await tell(call('set_device', { name: 'passcode' }));
+    await tell(call('record_session', { kind: 'flight', action: 'write' }));
+    await tell(call('record_session', { kind: 'report', action: 'stop' }));
+    const all = [JSON.stringify(said), everythingIn(state), everythingIn(kept)].join('\n');
+    expect(all).toContain(UNLOCKED);
+    expect(all).toContain('•••');
+    expect(everythingIn(kept)).toContain('set_device');
+    for (const form of [
+      right,
+      Buffer.from(right).toString('hex'),
+      Buffer.from(right).toString('base64'),
+    ])
+      expect(all).not.toContain(form);
+  }, 60_000);
+
   it('has no field in any output schema that could hold one', () => {
     const { ctx } = serverOf(new FakeDevice());
     const named = Object.values(opsFor(ctx)).flatMap((op) =>
