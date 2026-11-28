@@ -79,11 +79,10 @@ describe.runIf(hostCan('window'))('the viewer, compiled by its first-use path', 
       .split('\n')
       .map((l) => JSON.parse(l) as Record<string, unknown>);
     // where the time went, each check since the line before it: a hosted Mac takes most of the limit
-    const slowest = lines
-      .map((l, i) => ({
-        check: String(l.check ?? l.selftest),
-        ms: Number(l.ms ?? 0) - Number(lines[i - 1]?.ms ?? 0),
-      }))
+    // a check's line, not one of the viewer's own messages, which an `ms` of their own may be in
+    const timed = lines.filter((l) => 'check' in l && typeof l.ms === 'number');
+    const slowest = timed
+      .map((l, i) => ({ check: String(l.check), ms: Number(l.ms) - Number(timed[i - 1]?.ms ?? 0) }))
       .sort((a, b) => b.ms - a.ms)
       .slice(0, 5)
       .map((c) => `${c.check}: ${String(c.ms)} ms`)
