@@ -24,6 +24,8 @@ const NAMES_A_PLATFORM = [
   'packages/perf/src/dashboard/format.ts',
   'packages/perf/src/dashboard/measures.ts',
   'packages/perf/src/vitals.ts',
+  // what an accessibility scan was of, by the wire's names: messages.ts imports this file, so it cannot import them
+  'packages/protocol/src/a11y.ts',
   'packages/protocol/src/messages.ts',
 ];
 
