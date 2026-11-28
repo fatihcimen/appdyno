@@ -264,7 +264,9 @@ describe.runIf(UDID || SERIAL)('the Mac app against its budgets', () => {
       }
       await session.start();
       await until('a picture', () => session.status.state === 'live');
-      await pause(3_000);
+      // a still screen's budget is of a viewer settled: after the hub's test, its first seconds live read 1.7-2.1 %,
+      // 3 to 5 s in, where alone they read as the rest, under 1 %
+      await pause(6_000);
       const stillFrom = seconds.length;
       await pause(6_000);
       // the seconds in which no frame arrived: iOS 27's Settings changes its search field's words every few seconds,
