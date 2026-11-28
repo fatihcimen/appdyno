@@ -602,20 +602,22 @@ describe('audit', () => {
     const r = await call('check_screen', { check: 'accessibility' });
     const lines = r.text.split('\n');
     expect(lines[0]).toBe(
-      'WCAG 2.2 AA, this screen: 1 failed, 0 for a person; 1 of 55 criteria tested, 54 not. Not a conformance result.',
+      'WCAG 2.2 AA, this screen: 1 failed, 0 for a person; 8 of 55 criteria tested, 47 not. Not a conformance result.',
     );
     expect(lines[1]).toMatch(
       /^F [0-9a-z]{4} 1\.4\.3 likely 2\.1:1 #999999 on #FFFFFF "Ana sayfa"$/,
     );
     expect(lines[2]).toBe('also: platform 1 (under 48 dp: "Find a stop")');
-    expect(lines.at(-1)).toMatch(/^not tested: 1\.1\.1 /);
+    expect(lines.at(-1)).toBe(
+      'not tested: 1.2.* 1.3.2-5 1.4.1-2,4-5,10,12-13 2.1.1-2,4 2.2.* 2.3.1 2.4.1-5,7,11 2.5.1-4,7 3.1.* 3.2.* 3.3.1,3-4,7-8 4.1.3',
+    );
     expect(r.structuredContent).toMatchObject({
       engine: 'rules',
       truncated: false,
       standard: 'wcag22-aa',
       failed: 1,
       cantTell: 0,
-      tested: ['1.4.3'],
+      tested: ['1.1.1', '1.3.1', '1.4.3', '1.4.11', '2.4.6', '2.5.8', '3.3.2', '4.1.2'],
       issues: [
         {
           rule: 'text-contrast',
@@ -660,7 +662,7 @@ describe('audit', () => {
     const { call } = await connect(device);
     const first = await call('check_screen', { check: 'accessibility', standard: 'wcag20-aa' });
     expect(first.text.split('\n')[0]).toMatch(
-      /^WCAG 2\.0 AA, this screen: 1 failed, 0 for a person; 1 of 38 criteria/,
+      /^WCAG 2\.0 AA, this screen: 1 failed, 0 for a person; 6 of 38 criteria/,
     );
     const [id] = (first.structuredContent as { issues: { id: string }[] }).issues.map((f) => f.id);
     device.audit = observed([]);

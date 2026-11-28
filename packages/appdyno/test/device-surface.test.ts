@@ -437,8 +437,9 @@ describe('an audit', () => {
       },
     ]);
     expect(JSON.stringify(audit)).not.toContain('hunter2');
-    expect(audit).toMatchObject({ standard: 'wcag22-aa', tested: [] });
-    expect(audit.untested).toHaveLength(55);
+    // the rule ran on no control a person taps: 2.5.8 is tested, inapplicable, and the rest of 2.2 AA's 55 is not
+    expect(audit).toMatchObject({ standard: 'wcag22-aa', tested: ['2.5.8'] });
+    expect(audit.untested).toHaveLength(54);
     expect(audit.elements.map((e) => [e.label, e.order])).toEqual([
       ['One', 1],
       ['Two', 2],
