@@ -144,8 +144,9 @@ export async function openDevice(asked: string, options: OpenOptions = {}): Prom
       ...(window && { window }),
     };
   };
-  const screen = async () => {
-    const tree = await device.tree();
+  /** The screen read now, or of a tree just read. */
+  const screen = async (given?: Tree) => {
+    const tree = given ?? (await device.tree());
     const read = () => built(tree);
     return shown(tree, undefined, await looks.look(read(), () => coverPicture(device), read));
   };

@@ -394,7 +394,7 @@ describe('a turn of the device', () => {
 });
 
 describe('an audit', () => {
-  it('gives its issues with the elements the checks ran on and the order they are read in', async () => {
+  it('gives its findings, as the rules judge them, with the elements the checks ran on and the order they are read in', async () => {
     const read = tree([
       { t: 'One', b: [0, 100, 1080, 200] },
       { t: 'Two', b: [0, 200, 1080, 300] },
@@ -406,10 +406,12 @@ describe('an audit', () => {
         issues: [
           {
             type: 'hitRegion',
-            rule: 'android.touchTarget',
-            message: 'hunter2 is 20 dp tall',
+            rule: 'target-size',
+            message: 'touch target',
             b: [0, 300, 1080, 400],
             element: { c: 'android.widget.TextView', t: 'hunter2' },
+            source: 'appdyno',
+            measured: { kind: 'target', width: 400, height: 20, unit: 'dp', hit: 'view-bounds' },
           },
         ],
         truncated: false,
@@ -419,15 +421,24 @@ describe('an audit', () => {
       });
     const d = await openDevice(SERIAL, { share: true, policy: { secrets: ['hunter2'] } });
     const audit = await d.audit({ types: ['hitRegion'], maxIssues: 5 });
-    expect(audit.issues).toEqual([
+    // under 24 dp with no other target near: Android's own guidance, no WCAG failure
+    expect(audit.issues).toMatchObject([
       {
         type: 'hitRegion',
-        rule: 'android.touchTarget',
-        message: '••• is 20 dp tall',
+        rule: 'target-size',
+        message: '400×20 dp',
         label: '•••',
         rect: { x: 0, y: 300, width: 1080, height: 100 },
+        outcome: 'failed',
+        confidence: 'likely',
+        class: 'platform',
+        criteria: [],
+        guidance: 'under 48 dp',
       },
     ]);
+    expect(JSON.stringify(audit)).not.toContain('hunter2');
+    expect(audit).toMatchObject({ standard: 'wcag22-aa', tested: [] });
+    expect(audit.untested).toHaveLength(55);
     expect(audit.elements.map((e) => [e.label, e.order])).toEqual([
       ['One', 1],
       ['Two', 2],
@@ -448,6 +459,10 @@ describe('an audit', () => {
     await expect(d.audit({ types: ['colour'] })).rejects.toMatchObject({
       code: 'INVALID_ARGUMENT',
     });
+    await expect(d.audit({ standard: 'section508' })).rejects.toMatchObject({
+      code: 'INVALID_ARGUMENT',
+    });
+    expect(await d.audit({ standard: 'wcag21-aa' })).toMatchObject({ standard: 'wcag21-aa' });
     await d.close();
   });
 });
