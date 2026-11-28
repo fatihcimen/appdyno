@@ -20,7 +20,8 @@ export function countedCriteria(s: Standard): readonly CriterionRow[] {
 }
 
 /** A criterion's row, by its number. */
-export const criterionRow = (sc: string) => CRITERIA.find((c) => c.sc === sc);
+export const criterionRow = (sc: string): CriterionRow | undefined =>
+  CRITERIA.find((c) => c.sc === sc);
 
 /** Whether a criterion is Level AAA: one a standard of AA never counts, and a finding names it only as advice. */
 export const isAAA = (sc: string) => criterionRow(sc)?.level === 'AAA';

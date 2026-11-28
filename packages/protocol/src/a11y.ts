@@ -279,6 +279,9 @@ export const A11yScan = z.object({
     .optional(),
   truncated: z.boolean(),
   elapsedMs: z.number(),
-  files: z.object({ scan: z.string(), screen: z.string(), crops: z.string() }).optional(),
+  /** Where `dir` kept the scan: `screen` is absent where the device gave no PNG. */
+  files: z
+    .object({ scan: z.string(), screen: z.string().optional(), crops: z.string() })
+    .optional(),
 });
 export type A11yScan = z.infer<typeof A11yScan>;

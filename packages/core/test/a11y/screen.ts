@@ -1,5 +1,5 @@
 import type { AuditIssue, AuditResult } from '@appdyno/protocol';
-import type { EvaluateContext, UiElement } from '../../src/index.js';
+import { must, type EvaluateContext, type UiElement } from '../../src/index.js';
 
 /** A screen's elements by place in a list, each with its rect in tap units. */
 export const el = (
@@ -58,7 +58,7 @@ export const ELEMENTS: UiElement[] = [
   }),
 ];
 
-const at = (i: number) => ELEMENTS[i] as UiElement;
+const at = (i: number) => must(ELEMENTS[i], 'an element');
 const issue = (i: number, more: Omit<AuditIssue, 'b' | 'source'>): AuditIssue => ({
   b: b(at(i)),
   element: {

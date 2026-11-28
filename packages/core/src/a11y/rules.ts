@@ -1,4 +1,4 @@
-import type { AuditIssue, FindingClass, Observed } from '@appdyno/protocol';
+import type { AuditIssue, FindingClass } from '@appdyno/protocol';
 import type { Rect, UiElement } from '../screen/elements.js';
 import { judgeNonTextContrast, judgeTextContrast } from './contrast-judge.js';
 import type { Judged } from './judged.js';
@@ -39,10 +39,7 @@ const IMAGE = /(Image|ImageView|ImageButton|Icon)$/;
 const clickable = (e: UiElement) => !!e.clickable;
 const texts = (e: UiElement) => !!e.text?.trim();
 const images = (e: UiElement) => IMAGE.test(e.type);
-const contrastOf = (i: AuditIssue) =>
-  i.measured?.kind === 'contrast'
-    ? (i.measured as Extract<Observed, { kind: 'contrast' }>)
-    : undefined;
+const contrastOf = (i: AuditIssue) => (i.measured?.kind === 'contrast' ? i.measured : undefined);
 const heightOf = (o: RuleInput) => o.rect?.height;
 const nameCriteria = (e?: UiElement) => (e && images(e) ? ['1.1.1', '4.1.2'] : ['4.1.2']);
 const SWEEP = 'the settings sweep: check_screen settings';

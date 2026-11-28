@@ -1,6 +1,13 @@
 import type { AuditResult } from '@appdyno/protocol';
 import { describe, expect, it } from 'vitest';
-import { anchorsOf, compareScans, evaluate, findingIds, type UiElement } from '../../src/index.js';
+import {
+  anchorsOf,
+  compareScans,
+  evaluate,
+  findingIds,
+  must,
+  type UiElement,
+} from '../../src/index.js';
 import { CONTEXT, el, ELEMENTS, OBSERVED } from './screen.js';
 
 const idOf = (r: AuditResult, els: UiElement[] = ELEMENTS, more = {}) =>
@@ -40,7 +47,7 @@ describe("a finding's id", () => {
 
   it('is told apart for two elements with one label and no id, by their place', () => {
     const twins = [
-      ELEMENTS[0] as UiElement,
+      must(ELEMENTS[0], 'an element'),
       el('android.widget.Button', [0, 0, 200, 60], { clickable: true, text: 'Add' }),
       el('android.widget.Button', [0, 100, 200, 60], { clickable: true, text: 'Add' }),
     ];
@@ -98,7 +105,7 @@ describe('a scan against the last', () => {
     expect((now.scan.compared as { new: string[] }).new).toHaveLength(now.scan.issues.length);
     expect(now.scan.issues.every((f) => f.verdict === 'new')).toBe(true);
     const other = [
-      ELEMENTS[0] as UiElement,
+      must(ELEMENTS[0], 'an element'),
       el('android.widget.TextView', [0, 0, 10, 10], { identifier: 'p:id/else' }),
     ];
     expect(

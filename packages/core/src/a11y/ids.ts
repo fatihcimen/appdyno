@@ -14,7 +14,7 @@ function base32(digest: Buffer, n: number) {
   for (let k = 0; k < n; k++) {
     const bit = k * 5;
     const two = ((digest[bit >> 3] ?? 0) << 8) | (digest[(bit >> 3) + 1] ?? 0);
-    out += ALPHABET[(two >> (11 - (bit & 7))) & 31];
+    out += ALPHABET.charAt((two >> (11 - (bit & 7))) & 31);
   }
   return out;
 }
@@ -39,10 +39,11 @@ export function anchorsOf(els: readonly UiElement[]): string[] {
     const own = unique(i);
     if (own) return `#${own}`;
     const holder = ancestors(i).find((a) => unique(a) !== undefined);
+    const name = holder === undefined ? undefined : unique(holder);
     const scope = holder === undefined ? all : (within.get(holder) ?? descendants(holder));
     if (holder !== undefined) within.set(holder, scope);
     const place = scope.filter((k) => els[k]?.type === e.type).indexOf(i);
-    return `${holder === undefined ? '' : `#${unique(holder)}/`}${e.type}[${place}]`;
+    return `${name === undefined ? '' : `#${name}/`}${e.type}[${place}]`;
   });
 }
 

@@ -1,6 +1,6 @@
 import type { AuditResult } from '@appdyno/protocol';
 import { describe, expect, it } from 'vitest';
-import { evaluate, expandCriteria, countedCriteria, scanSummary } from '../../src/index.js';
+import { evaluate, expandCriteria, countedCriteria, must, scanSummary } from '../../src/index.js';
 import { CONTEXT, el, ELEMENTS, OBSERVED } from './screen.js';
 
 const sc = (s: Parameters<typeof countedCriteria>[0]) => countedCriteria(s).map((c) => c.sc);
@@ -52,10 +52,9 @@ describe("the fixture's accessibility screen", () => {
     expect(of('1.3.1')).toBe('inapplicable');
     expect(of('1.4.4')).toBe('untested');
     // the sweep's rules wait for it, saying so
-    expect(scan.rules.find((r) => r.rule === 'clipped-at-200')).toMatchObject({
-      ran: false,
-      why: expect.stringContaining('settings'),
-    });
+    const waits = scan.rules.find((r) => r.rule === 'clipped-at-200');
+    expect(waits?.ran).toBe(false);
+    expect(waits?.why).toContain('settings');
   });
 
   it('never names a WCAG criterion of a platform or best-practice finding', () => {
@@ -80,7 +79,7 @@ describe('a standard', () => {
       ...OBSERVED,
       issues: [
         {
-          ...(OBSERVED.issues[0] as AuditResult['issues'][number]),
+          ...must(OBSERVED.issues[0], 'an issue'),
           measured: {
             kind: 'contrast',
             ratio: 5.2,
@@ -96,7 +95,7 @@ describe('a standard', () => {
     expect(aaa.issues).toMatchObject([{ class: 'wcag', criteria: ['1.4.6'], outcome: 'failed' }]);
     // a 24 dp target misses 2.5.5, which AAA counts
     const small = evaluate(
-      { ...OBSERVED, issues: [OBSERVED.issues[2] as AuditResult['issues'][number]] },
+      { ...OBSERVED, issues: [must(OBSERVED.issues[2], 'an issue')] },
       { ...CONTEXT, standard: 'wcag22-aaa' },
     );
     expect(small.scan.issues).toMatchObject([{ class: 'wcag', criteria: ['2.5.5'] }]);
@@ -125,7 +124,7 @@ describe('a standard', () => {
       evaluate(tiny, { ...CONTEXT, elements: els, standard: 'wcag21-aa' }).scan.issues,
     ).toMatchObject([{ class: 'platform', criteria: [], guidance: 'under 48 dp' }]);
     // 1.4.11 is WCAG 2.1's: under 2.0 there is no finding of it
-    const icon = { ...OBSERVED, issues: [OBSERVED.issues[3] as AuditResult['issues'][number]] };
+    const icon = { ...OBSERVED, issues: [must(OBSERVED.issues[3], 'an issue')] };
     expect(evaluate(icon, { ...CONTEXT, standard: 'wcag20-aa' }).scan.issues).toEqual([]);
   });
 });

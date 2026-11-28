@@ -69,9 +69,9 @@ export function writeScanFiles(folder: string, scan: A11yScan, png?: Buffer, tap
         h: r.h + 2 * MARGIN,
       });
       if (!crop.width || !crop.height) continue;
-      // where the crop met the picture's edge, the element starts nearer its corner
-      const x = Math.max(0, Math.min(MARGIN, Math.floor(r.x)));
-      const y = Math.max(0, Math.min(MARGIN, Math.floor(r.y)));
+      // the element's corner in the crop, which the picture's edge may have cut nearer
+      const x = Math.floor(r.x) - Math.max(0, Math.floor(r.x - MARGIN));
+      const y = Math.floor(r.y) - Math.max(0, Math.floor(r.y - MARGIN));
       strokeRect(
         crop,
         {
@@ -87,5 +87,9 @@ export function writeScanFiles(folder: string, scan: A11yScan, png?: Buffer, tap
       writeFileSync(join(crops, name), encodePng(crop));
     }
   }
-  return { scan: join(folder, 'scan.json'), screen: join(folder, 'screen.png'), crops };
+  return {
+    scan: join(folder, 'scan.json'),
+    ...(png && { screen: join(folder, 'screen.png') }),
+    crops,
+  };
 }

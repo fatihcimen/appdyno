@@ -34,7 +34,7 @@ const keyOf = (f: Pick<Kept, 'id' | 'variant'>) => `${f.id} ${f.variant ?? ''}`;
  * here: another screen, and no verdicts. `fixed` needs the element here and its rule run; one not here is `gone`.
  */
 export function compareScans(now: LastScan, last: LastScan | undefined) {
-  if (!last || last.standard !== now.standard) return undefined;
+  if (last?.standard !== now.standard) return undefined;
   const here = new Set(now.anchors);
   const common = last.anchors.filter((a) => here.has(a)).length;
   if (common * 2 < last.anchors.length)

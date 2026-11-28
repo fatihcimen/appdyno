@@ -10,7 +10,7 @@ function runs(ns: number[]) {
   for (let i = 0; i < ns.length;) {
     let j = i;
     while (j + 1 < ns.length && ns[j + 1] === (ns[j] ?? 0) + 1) j++;
-    out.push(j > i ? `${ns[i]}-${ns[j]}` : String(ns[i]));
+    out.push(j > i ? `${String(ns[i])}-${String(ns[j])}` : String(ns[i]));
     i = j + 1;
   }
   return out.join(',');
