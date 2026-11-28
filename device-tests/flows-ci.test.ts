@@ -1,7 +1,7 @@
 import { execFile } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { RunCase, RunRecord } from '@appdyno/flows';
 import { assert, describe, expect, it } from 'vitest';
@@ -174,7 +174,13 @@ for (const [platform, serial] of targets)
             .toString(),
         ).toBe('PNG');
         expect(run.contents).toMatchObject({ shots: 1, painted: 1, trees: 1 });
-        expect(r.junit).toContain(`[[ATTACHMENT|${join(r.artifacts, String(shot))}]]`);
+        // by the working folder, where a CI system looks: relative on Linux, whole where macOS names the temporary
+        // folder by its /private path and the working folder does not
+        const attached = /\[\[ATTACHMENT\|([^\]]+)\]\]/.exec(r.junit)?.[1] ?? '';
+        expect([
+          join(r.artifacts, String(shot)),
+          join(basename(r.artifacts), String(shot)),
+        ]).toContain(attached);
         for (const name of ['run.json', 'verdict.txt', 'index.html', 'pr.md'])
           expect(read(name), name).not.toContain(PASSWORD);
         expect(read('index.html')).toContain('<p class="verdict fail">FAIL</p>');

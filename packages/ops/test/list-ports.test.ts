@@ -26,7 +26,8 @@ it('lists a phone on a cable with the USB port adb names, and one by Wi-Fi with 
   };
   const call = opCaller(checkedOps(new ServerContext(DEFAULT_POLICY, [provider])));
   const listed = await call('list_devices');
-  expect(listed.text.split('\n')).toEqual([
+  // a Linux host adds its line on iOS
+  expect(listed.text.split('\n').filter((l) => !l.startsWith('iOS devices need a Mac'))).toEqual([
     'R58M device  (phone on usb:1-1)',
     '192.168.1.5:5555 device  (phone)',
   ]);

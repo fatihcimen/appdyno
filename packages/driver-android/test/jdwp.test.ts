@@ -257,7 +257,8 @@ describe('the probe loaded over JDWP', () => {
 
 describe('the handshake', () => {
   it('refuses a stream reset at its handshake, as adb resets one another debugger holds, with no error left uncaught', async () => {
-    const reset = createServer((s) => s.resetAndDestroy());
+    // reset once the handshake comes: one reset at accept fails the connect itself on Linux, before any handshake
+    const reset = createServer((s) => s.once('data', () => s.resetAndDestroy()));
     servers.push(reset);
     await new Promise<void>((r) => reset.listen(0, '127.0.0.1', r));
     const socket = await new Promise<Socket>((r) => {

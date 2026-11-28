@@ -127,10 +127,11 @@ void MVCheckDevice(void) {
   }
   [pane layoutSubtreeIfNeeded];
   // on this Mac each row takes a few ms of the main thread with its layout: several come in a pass, where one a pass held
-  // a simulator's pane unfilled 1.8 s after it opened
+  // a simulator's pane unfilled 1.8 s after it opened. Fewer passes than parts: a slow Mac fits fewer in each (20 for 32
+  // on a CI runner), and only one a pass is the fault
   for (int tries = 0; tries < 100 && !viewIdentified(pane, @"condition:sms").window; tries++) MVPump(0.05);
   NSInteger steps = [[pane valueForKey:@"_steps"] integerValue];
-  MVCheck(@"device: its rows come several a pass where each takes little of it", viewIdentified(pane, @"condition:sms").window && steps > 0 && steps < 20, [NSString stringWithFormat:@"%ld passes for 32 parts", (long)steps]);
+  MVCheck(@"device: its rows come several a pass where each takes little of it", viewIdentified(pane, @"condition:sms").window && steps > 0 && steps < 32, [NSString stringWithFormat:@"%ld passes for 32 parts", (long)steps]);
   NSMutableArray<NSString *> *edges = [NSMutableArray array];
   NSMutableSet<NSNumber *> *lefts = [NSMutableSet set];
   for (NSString *name in lined) {

@@ -134,10 +134,13 @@ describe("a window's Data pane", () => {
     control({ name: 'dataOpen', path: 'Documents/notes.json' });
     const opened = await said('opened');
     expect(opened.text).toBe('{"session_token": "•••", "a": 1}');
-    control({ name: 'dataOpen', path: 'Library/Preferences/dev.app.plist' });
-    const plist = String((await said('opened')).text);
-    expect(plist).toContain('<string>•••</string>');
-    expect(plist).toContain('<string>hello</string>');
+    // a plist is read by plutil, which a Mac has and Linux, where no window opens, has not
+    if (process.platform === 'darwin') {
+      control({ name: 'dataOpen', path: 'Library/Preferences/dev.app.plist' });
+      const plist = String((await said('opened')).text);
+      expect(plist).toContain('<string>•••</string>');
+      expect(plist).toContain('<string>hello</string>');
+    }
     control({ name: 'dataReal', on: true });
     control({ name: 'dataOpen', path: 'Documents/notes.json' });
     expect((await said('opened')).text).toBe('{"session_token": "abc", "a": 1}');

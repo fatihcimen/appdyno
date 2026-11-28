@@ -200,8 +200,8 @@ static void checkPlaces(void) {
   MVCheck(@"hub: the keyboard starts on the list, with no caret blinking in Search", [hub.room.window.initialFirstResponder isKindOfClass:NSTableView.class], nil);
   MVCheck(@"sidebar: a place has its row", [hub.rowTitles containsObject:@"Help"], [hub.rowTitles componentsJoinedByString:@"|"]);
   [hub choosePlace:place];
-  // its page comes in the pass after the room makes way for it
-  MVPump(0.05);
+  // its page comes in the pass after the room makes way for it, later on a busy Mac
+  for (int tries = 0; tries < 40 && room.superview != hub.room; tries++) MVPump(0.05);
   MVCheck(@"sidebar: a place takes the room", room.superview == hub.room, nil);
   [hub leavePlaceFor:@{}];
   NSWindow *window = hub.room.window;
