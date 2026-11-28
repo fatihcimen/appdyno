@@ -1,5 +1,5 @@
-import { must } from '@appdyno/core';
-import { AUDIT_TYPES } from '@appdyno/protocol';
+import { must, scanSummary, sizeUnitOf } from '@appdyno/core';
+import { AUDIT_TYPES, STANDARDS, SWEEP_SETTINGS, type A11yScan } from '@appdyno/protocol';
 import { z } from 'zod';
 import type { Answers } from './answers.js';
 import type { ServerContext } from './context.js';
@@ -7,9 +7,10 @@ import { checkApp, noApp, redactLog } from './policy.js';
 import { AuditOut, CrashesOut, LogsOut, NotificationsOut } from './diagnose-schemas.js';
 import { foldRuns, sharedHead } from './log-heads.js';
 import type { Session } from './session.js';
-import { counted, definePart, READ, reply, ToolError } from './tool.js';
+import { definePart, READ, reply, SAVES, ToolError } from './tool.js';
 import { readInside } from './writes.js';
 import { auditOfScreen } from './audit-screens.js';
+import { scanDirAllowed, scanOfAudit, writeScanDetail } from './audit-scan.js';
 import { xcodeFolder } from './builds-found.js';
 import { notificationLine, notificationsOf } from './notifications.js';
 
@@ -18,6 +19,8 @@ const DEFAULT_LINES = 200;
 /** What an answer may hold of a log, however long its lines. */
 const MAX_LOG_CHARS = 20_000;
 const MAX_ISSUES = 50;
+/** What a device is asked for: observations the rules may judge as passed, more than the findings an answer lists. */
+const OBSERVED_MAX = 200;
 const App = z.string().max(200).optional().describe('default: the selected app');
 const Since = z.string().max(40).optional().describe('ISO time; default: since the last action');
 
@@ -57,6 +60,44 @@ export function boundLines(lines: string[], maxLines: number, maxChars = MAX_LOG
   return { kept, dropped: lines.length - kept.length };
 }
 
+/** A scan as a tool's data: what 1.3.1 gave of each issue, and what the rules said of it; the rest is in `scan.json`. */
+function auditData(engine: string, scan: A11yScan, max: number) {
+  const issues = scan.issues.slice(0, max).map((f) => ({
+    type: f.type,
+    rule: f.rule,
+    message: f.message,
+    ...(f.label && { label: f.label }),
+    ...(f.rect && {
+      x: Math.round(f.rect.x + f.rect.width / 2),
+      y: Math.round(f.rect.y + f.rect.height / 2),
+    }),
+    id: f.id,
+    outcome: f.outcome,
+    confidence: f.confidence,
+    class: f.class,
+    criteria: f.criteria,
+    ...(f.advisory && { advisory: f.advisory }),
+    ...(f.key && { key: f.key }),
+    ...(f.fix && { fix: f.fix }),
+    ...(f.variant && { variant: f.variant }),
+    ...(f.verdict && { verdict: f.verdict }),
+  }));
+  const wcag = scan.issues.filter((f) => f.class === 'wcag');
+  const failed = wcag.filter((f) => f.outcome === 'failed').length;
+  return {
+    engine,
+    truncated: scan.truncated || scan.issues.length > max,
+    issues,
+    standard: scan.standard,
+    failed,
+    cantTell: wcag.length - failed,
+    tested: scan.tested,
+    ...(scan.compared && { compared: scan.compared }),
+    ...(scan.sweep && { sweep: scan.sweep }),
+    ...(scan.files && { files: scan.files }),
+  };
+}
+
 export function diagnoseOps(ctx: ServerContext, { clean }: Answers) {
   return [
     definePart({
@@ -65,43 +106,42 @@ export function diagnoseOps(ctx: ServerContext, { clean }: Answers) {
         .object({
           types: z.array(z.enum(AUDIT_TYPES)).max(AUDIT_TYPES.length).optional(),
           maxIssues: z.number().int().min(1).max(MAX_ISSUES).default(MAX_ISSUES),
+          standard: z.enum(STANDARDS).optional(),
+          settings: z.array(z.enum(SWEEP_SETTINGS)).max(SWEEP_SETTINGS.length).optional(),
+          dir: z.string().max(1_000).optional(),
         })
         .strict(),
       output: AuditOut,
-      annotations: READ,
-      run: async ({ types, maxIssues }) => {
+      // with dir it writes the scan on this Mac; the device stays as it was
+      annotations: SAVES,
+      run: async ({ types, maxIssues, standard, settings, dir }) => {
+        // shortcut: the sweep (lane C) is not built yet; a given setting is refused, never left out unsaid
+        if (settings?.length)
+          throw new ToolError(
+            'settings: checking again under each setting is not in this build yet',
+            'UNSUPPORTED',
+            'check_screen without settings, or set_device the setting and check again',
+          );
+        if (dir) scanDirAllowed(ctx.policy, dir);
         const s = await ctx.session();
-        const { r, note } = await auditOfScreen(s, () =>
-          s.device.audit({ ...(types && { types }), maxIssues }),
+        const { r, note, screen } = await auditOfScreen(s, () =>
+          s.device.audit({ ...(types && { types }), maxIssues: OBSERVED_MAX }),
         );
-        const issues = r.issues.map((i) => ({
-          type: i.type,
-          rule: i.rule,
-          message: clean(i.message),
-          // by the name a read gives it first: a field filled is named by its label, not by what it holds
-          ...(i.element?.d || i.element?.t
-            ? { label: clean(i.element.d ?? must(i.element.t, 'its text')) }
-            : {}),
-          ...(i.b && {
-            x: Math.round((i.b[0] + i.b[2]) / 2),
-            y: Math.round((i.b[1] + i.b[3]) / 2),
-          }),
-        }));
-        const head = `${issues.length} accessibility issue${issues.length === 1 ? '' : 's'}${r.truncated ? ' (more not shown)' : ''}`;
+        const scan = scanOfAudit(s, r, screen, {
+          ...(standard && { standard }),
+          ...(types && { types }),
+          clean,
+        });
+        if (dir) scan.files = await writeScanDetail(s, ctx.policy, dir, scan);
+        const [head = '', ...rest] = scanSummary(scan, {
+          unit: sizeUnitOf(s.device).unit,
+          ...(scan.app && { app: scan.app.id }),
+          max: maxIssues,
+          ...(scan.files && { folder: scan.files.scan.replace(/\/scan\.json$/, '') }),
+        });
         return reply(
-          [
-            head,
-            ...(note ? [note] : []),
-            // the same issue at one point, as rows a list piles there while it loads, is one line
-            ...counted(
-              issues.map(
-                (i) =>
-                  // iOS's rule is the kind again, `XCUIAccessibilityAuditType.textClipped`
-                  `${i.rule.endsWith(`.${i.type}`) ? i.type : `${i.type} ${i.rule}`}: ${i.message}${i.label ? ` ${JSON.stringify(i.label)}` : ''}${i.x !== undefined && i.y !== undefined ? ` at ${i.x},${i.y}` : i.label ? '' : ' (no element given)'}`,
-              ),
-            ),
-          ].join('\n'),
-          { engine: r.engine, truncated: r.truncated, issues },
+          [head, ...(note ? [note] : []), ...rest].join('\n'),
+          auditData(r.engine, scan, maxIssues),
         );
       },
     }),

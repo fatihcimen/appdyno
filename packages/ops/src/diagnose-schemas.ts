@@ -1,5 +1,19 @@
+import {
+  A11yFinding,
+  A11yScan,
+  Confidence,
+  ElementKey,
+  FindingClass,
+  Fix,
+  Standard,
+  SweepVariant,
+} from '@appdyno/protocol';
 import { z } from 'zod';
 
+/**
+ * An audit's data: each finding as 1.3.1 gave an issue (`type`, `rule`, `message`, `label`, `x`, `y`), with its id, ACT
+ * outcome, confidence, class and criteria; the counts by WCAG; what was tested. The rest of a scan is in `scan.json`.
+ */
 export const AuditOut = z.object({
   engine: z.string(),
   truncated: z.boolean(),
@@ -11,8 +25,27 @@ export const AuditOut = z.object({
       label: z.string().optional(),
       x: z.number().optional(),
       y: z.number().optional(),
+      id: z.string(),
+      outcome: A11yFinding.shape.outcome,
+      confidence: Confidence,
+      class: FindingClass,
+      criteria: z.array(z.string()),
+      advisory: z.array(z.string()).optional(),
+      key: ElementKey.optional(),
+      fix: Fix.optional(),
+      variant: SweepVariant.optional(),
+      verdict: A11yFinding.shape.verdict,
     }),
   ),
+  standard: Standard,
+  /** WCAG findings failed, and those for a person. */
+  failed: z.number().int(),
+  cantTell: z.number().int(),
+  /** The criteria a rule ran for. */
+  tested: z.array(z.string()),
+  compared: A11yScan.shape.compared,
+  sweep: A11yScan.shape.sweep,
+  files: A11yScan.shape.files,
 });
 
 export const LogsOut = z.object({

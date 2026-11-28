@@ -36,7 +36,7 @@ export const checkScreen = ({ audit, visual }: Pick<Pieces, 'audit' | 'visual'>)
     name: 'check_screen',
     title: 'Check the whole screen',
     description:
-      'Check the whole screen. accessibility: an accessibility audit of contrast, touch targets, labels, reading order (types, maxIssues). visual: a visual regression test against the image name in dir, failing with CHECK_FAILED and a diff image past tolerance (percent of pixels); masks are left out. visual_baseline saves it. One element: check_element; pixels: take_screenshot. Returns the issues or the diff.',
+      'Check the whole screen. accessibility: an accessibility audit by WCAG 2.2: findings failed or for a person, with ids, exact values, what was not tested. visual: a visual regression test against the image name in dir, failing with CHECK_FAILED and a diff image past tolerance (percent of pixels); visual_baseline saves it. Audit: standard; settings checks again at 200 % text, dark, contrast, bold, landscape, each put back; dir keeps all. One element: check_element. Returns findings or the diff.',
     input: z
       .object({
         check: z.enum(['accessibility', 'visual', 'visual_baseline']),
@@ -45,7 +45,7 @@ export const checkScreen = ({ audit, visual }: Pick<Pieces, 'audit' | 'visual'>)
         ...audit.input.shape,
       })
       .strict(),
-    // a baseline is a file on this Mac; the device stays as it was
+    // a baseline and a scan's detail are files on this Mac; settings are changed for the check and put back
     annotations: SAVES,
     parts: [audit, visual],
     pick: ({ check, ...a }) =>

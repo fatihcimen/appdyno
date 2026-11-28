@@ -31,7 +31,7 @@ function whose(issues: AuditResult['issues'], before: Screen, after: Screen) {
 /**
  * The audit of the screen as it stands, and what its answer says of a screen that changed while it ran, as an app's
  * sheet that came over it during an audit of 12.5 s (a SwiftUI app, iOS 27.2): a quick one is run once more on the
- * screen now. The screen is read before and after it, by layout and the app in front.
+ * screen now. The screen is read before and after it, by layout and the app in front; `screen` is the read the issues are of, the one after it unless told.
  */
 export async function auditOfScreen(s: Session, audit: () => Promise<AuditResult>) {
   let before = await s.justNow();
@@ -47,10 +47,11 @@ export async function auditOfScreen(s: Session, audit: () => Promise<AuditResult
     ms = Date.now() - at;
     after = await s.read();
   }
-  const note = moved(before, after)
-    ? `the screen changed while the audit ran (${(ms / 1000).toFixed(1)} s): these issues are ${whose(r.issues, before, after)}; check_screen again audits the screen now`
+  const of = moved(before, after) ? whose(r.issues, before, after) : undefined;
+  const note = of
+    ? `the screen changed while the audit ran (${(ms / 1000).toFixed(1)} s): these issues are ${of}; check_screen again audits the screen now`
     : again
       ? 'the screen changed while a first audit ran: these issues are of a second one, of the screen now'
       : undefined;
-  return { r, note };
+  return { r, note, screen: of === 'of the screen before it' ? before : after };
 }

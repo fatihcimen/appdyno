@@ -19,6 +19,7 @@ const WRITERS: [string, Record<string, unknown>, string][] = [
   ['take_screenshot', {}, 'file'],
   ['check_screen', { check: 'visual_baseline', name: 'home' }, 'dir'],
   ['check_screen', { check: 'visual', name: 'home' }, 'dir'],
+  ['check_screen', { check: 'accessibility' }, 'dir'],
   ['record_session', { kind: 'video', action: 'start' }, 'file'],
   ['record_session', { kind: 'report', action: 'start' }, 'dir'],
   ['record_session', { kind: 'report', action: 'write' }, 'dir'],
