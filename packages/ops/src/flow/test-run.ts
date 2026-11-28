@@ -17,6 +17,7 @@ import {
 } from '@appdyno/flows';
 import { EXIT, exitAs, unmeasuredExit, type InconclusiveAs } from '@appdyno/perf';
 import type { ServerContext } from '../context.js';
+import { watchMemory } from '../device-memory.js';
 import { isPoolName } from '../pool.js';
 import type { Session } from '../session.js';
 import type { Policy } from '../policy.js';
@@ -155,6 +156,9 @@ export function checkTest(
 }
 
 /** The folder all of a run's files share: a file is named by its path under it, so two smoke.flow in two folders are two. */
+/** How often a lane looks at its device's memory: a process table each time. */
+const MEMORY_LOOK_MS = 5_000;
+
 const sharedBy = (files: string[]) =>
   files
     .map((f) => dirname(resolve(f)))
@@ -361,14 +365,18 @@ export async function runTests(
         also.push(why);
         continue;
       }
+      // a lane's device is looked at as its files run: what makes one lane slower than the others explainable
+      const memory = s && o.lane ? watchMemory(s.device.serial, MEMORY_LOOK_MS) : undefined;
+      let entry: (typeof devices)[number] | undefined;
       if (s) {
         const bootMs = ctx.holdings.booted.get(s.device.serial);
-        devices.push({
+        entry = {
           ...(await deviceFacts(s)),
           ...(device && isPoolName(device) && { pool: true }),
           ...(bootMs !== undefined && { bootMs }),
           ...(o.lane && { lane: o.lane.i }),
-        });
+        };
+        devices.push(entry);
         const tools = await toolOf(s.device.serial);
         if (Object.keys(tools).length > 0) host.tools = { ...host.tools, ...tools };
       }
@@ -420,6 +428,11 @@ export async function runTests(
       if (queue && o.retries)
         for (const [i, file] of files.entries())
           if (!stopped && queue.again(i, labelOf(file))) await one(file);
+      const memMb = await memory?.stop();
+      if (entry && memMb) {
+        entry.memMb = memMb;
+        saveRecord(o.artifacts, record());
+      }
     }
   } finally {
     busy?.end();

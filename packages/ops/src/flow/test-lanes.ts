@@ -180,6 +180,7 @@ async function unrun(
 }
 
 const files = (n: number) => `${String(n)} file${n === 1 ? '' : 's'}`;
+const gb = (mb: number) => `${(mb / 1024).toFixed(1)} GB`;
 
 /** The host over the lanes: its load at the start and at the peak, and its free memory at the lowest. */
 type Host = { start: number; peak: number; lowestMb: number };
@@ -195,7 +196,7 @@ function summaryOf(ended: Ended[], host: Host) {
     ...ended.map(({ k, device, code, record: r }) => {
       const d = r?.devices[0];
       const waited = r?.cases.find((c) => c.queuedMs !== undefined)?.queuedMs ?? 0;
-      const ran = `${d?.bootMs === undefined ? '' : `booted in ${s(d.bootMs)}, `}${files(r?.cases.length ?? 0)}${waited >= 1_000 ? `, waited ${s(waited)} in line` : ''}`;
+      const ran = `${d?.bootMs === undefined ? '' : `booted in ${s(d.bootMs)}, `}${files(r?.cases.length ?? 0)}${waited >= 1_000 ? `, waited ${s(waited)} in line` : ''}${d?.memMb ? `, memory ${gb(d.memMb.peak)} at the peak` : ''}`;
       const what = !r ? `left no record (exit ${String(code)})` : d ? ran : `opened none`;
       return `lane ${String(k)}: ${d?.serial ?? device ?? 'device'}, ${what}`;
     }),

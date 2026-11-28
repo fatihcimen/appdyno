@@ -122,6 +122,8 @@ const Device = z.object({
   pool: z.boolean().optional(),
   bootMs: z.number().optional(),
   lane: z.number().int().optional(),
+  /** A lane's device: its own processes' resident memory in MB, at the start of its files, at the peak and at the end. */
+  memMb: z.object({ start: z.number(), peak: z.number(), end: z.number() }).optional(),
   /** Read from the device once, as the run opened it. */
   conditions: z.record(z.string(), z.string()),
 });

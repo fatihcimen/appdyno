@@ -110,7 +110,10 @@ describe('a parallel run', () => {
     expect(laneLines.every((l) => /^\[(emulator-555[46])\] /.test(l))).toBe(true);
     expect(out).toEqual(
       expect.arrayContaining([
-        expect.stringMatching(/^lane 1: emulator-5554, \d files?$/),
+        // a real emulator of that port, which the night's sweep runs, is the one whose memory a lane reads
+        expect.stringMatching(
+          /^lane 1: emulator-5554, \d files?(, memory \d+\.\d GB at the peak)?$/,
+        ),
         expect.stringMatching(/ at the end; free memory \d+\.\d GB at the lowest$/),
       ]),
     );
