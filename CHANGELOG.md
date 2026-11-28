@@ -23,6 +23,7 @@ appdyno 1.4.1 lets time pass in a run of steps and goes back on iOS, and on iOS 
 
 ### Fixed
 
+- `open_link` on an iOS simulator says it answered the system's "Open in …?" only where a touch of it went through: a touch that failed, of the helper and the runner both, was said to answer it.
 - The README said an iPhone needs a development signing identity and a profile. On iOS 27 and later it is driven with nothing installed, as the guides say: the signing is for the runner, which measuring and iOS 26 and earlier need.
 - `appdyno measure --help` and the usage line put `-- command [args]` after the flags, as after `--` all is the command: it stood first, where a flag written after it would go to the command.
 - `appdyno test merge` of a record merged already keeps a shard that did not run, where it read PASS: a merged record holds no shard of its own, and it lost the line that said one never came. A merge also keeps a lane that opened no device, and JUnit fails each shard that did not run as a case of a suite `shards`, where it counted no failure.
