@@ -101,15 +101,17 @@ function unlockNow(policy: Policy, device: Device) {
 /** `set_device unlock`: the one-shot's answer. */
 export async function unlockAsked(policy: Policy, device: Device) {
   checkOn(policy);
-  if (!passcodeSaved(device.serial)) return 'no passcode is saved for this device';
+  const { saved, wrong } = store.state(device.serial);
+  // with wrong tries counted and the passcode forgotten, the device is still asked: seen open, it lifts the count
+  if (!saved && wrong === 0) return 'no passcode is saved for this device';
   return (await unlockNow(policy, device)) === 'unlocked' ? UNLOCKED : 'not locked';
 }
 
 /**
  * A call that found its device locked: with a passcode saved it is unlocked within the call, whose answer says so once,
  * and the call goes on (true). Only a client's call or a flow's step does: a read of the Mac app's, the live window's,
- * the pool's or an audit's own is in no op that still runs, and a phone nobody drives stays locked. With none saved, with it off, or on
- * a device that cannot type one, false: the refusal stands as it was.
+ * the pool's or an audit's own is in no op that still runs, and a phone nobody drives stays locked. With none saved,
+ * with it off, or on a device that cannot type one, false: the refusal stands as it was.
  */
 export async function unlockInCall(policy: Policy, device: Device) {
   if (!servingOp() || off(policy)) return false;

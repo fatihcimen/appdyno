@@ -290,12 +290,18 @@ describe('unlocking with the saved passcode', () => {
     await call('set_device', { name: 'passcode', value: '' });
     expect((await save()).text).toContain(PASSCODE_CAPPED);
     expect(lock.keys).toBe(typed * 3);
-    // a person opened it by hand, and the device is seen so
+    expect(lock.keys).toBe(typed * 3);
+    // locked still, with none saved: nothing is typed, and nothing lifted
+    expect((await call('set_device', { name: 'unlock' })).error).toBe(true);
+    expect((await save()).text).toContain(PASSCODE_CAPPED);
+    // a person opened it by hand, and an unlock sees it so, though none is saved
     lock.locked = false;
+    expect((await call('set_device', { name: 'unlock' })).text).toBe('not locked');
+    expect((await save()).error).toBe(false);
+    expect((await call('set_device', { name: 'passcode', value: '' })).error).toBe(false);
     expect((await call('set_device', { name: 'unlock' })).text).toBe(
       'no passcode is saved for this device',
     );
-    expect((await save()).text).toContain(PASSCODE_CAPPED);
   });
 
   it('lifts the cap once an unlock sees the device open', async () => {
