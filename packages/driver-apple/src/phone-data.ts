@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
+import { lstatSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { dataPath, run, type AppData, type DataEntry } from '@appdyno/core';
@@ -104,6 +104,12 @@ export class PhoneData implements AppData {
       await this.copyOut(app, plists, dir);
       const files = [];
       for (const p of plists) {
+        // the app wrote what was copied: a link among it would have a file of this Mac read as its preferences
+        if (!lstatSync(join(dir, p)).isFile())
+          throw new DeviceError(
+            'INVALID_ARGUMENT',
+            `${p} is no file of the app's data but a link or a folder: only a file is read`,
+          );
         const { stdout } = await run('plutil', ['-convert', 'xml1', '-o', '-', join(dir, p)]);
         files.push({
           name: p.slice(PREFS.length + 1, -'.plist'.length),

@@ -1,9 +1,19 @@
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { Devicectl } from '../src/devicectl.js';
+import { PhoneData } from '../src/phone-data.js';
 import { PhoneApps } from '../src/phone-manage.js';
+import { SimulatorData } from '../src/sim-data.js';
 import type { Simctl } from '../src/simctl.js';
 import { SimulatorApps } from '../src/simulator-manage.js';
 
@@ -56,6 +66,56 @@ describe('an iOS app data', () => {
   it('a simulator refuses a container that is not its own', async () => {
     container = join(folder, 'elsewhere');
     await expect(simulator().downloadData(APP, folder)).rejects.toMatchObject({ code: 'INTERNAL' });
+  });
+
+  it("a simulator reads and writes nothing by a link that leads out of the app's data", async () => {
+    // the app makes its links, and its container is a folder of this Mac
+    const host = join(folder, 'host');
+    put(host, 'secret.txt', 'secret');
+    symlinkSync(host, join(container, 'Documents', 'out'));
+    const simctl = {
+      exec: (args: string[]) =>
+        Promise.resolve(args[0] === 'get_app_container' ? `${container}\n` : ''),
+    } as unknown as Simctl;
+    const data = new SimulatorData(simctl, UDID);
+    const to = join(folder, 'to');
+    mkdirSync(to);
+    const refused = { code: 'INVALID_ARGUMENT' };
+    await expect(data.files(APP, 'Documents/out')).rejects.toMatchObject(refused);
+    await expect(data.copyOut(APP, ['Documents/out/secret.txt'], to)).rejects.toMatchObject(
+      refused,
+    );
+    expect(existsSync(join(to, 'Documents', 'out', 'secret.txt'))).toBe(false);
+    await expect(
+      data.copyIn(APP, join(host, 'secret.txt'), 'Documents/out/new.txt'),
+    ).rejects.toMatchObject(refused);
+    expect(existsSync(join(host, 'new.txt'))).toBe(false);
+    // the link is listed as itself, and what is in the data is read as before
+    expect((await data.files(APP, 'Documents')).map((f) => f.path)).toEqual([
+      'Documents/old.txt',
+      'Documents/out',
+    ]);
+    await data.copyOut(APP, ['Documents/old.txt'], to);
+    expect(readFileSync(join(to, 'Documents', 'old.txt'), 'utf8')).toBe('old');
+  });
+
+  it("a phone's preferences are read from no link the copy of them holds", async () => {
+    const host = join(folder, 'host.plist');
+    writeFileSync(
+      host,
+      '<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>k</key><string>secret</string></dict></plist>',
+    );
+    const ctl = {
+      udid: UDID,
+      // a copy that lands the app's link as a link, which leads to a file of this Mac
+      json: (args: string[]) => {
+        if (args[1] === 'copy') symlinkSync(host, args.at(-1) ?? '');
+        return Promise.resolve({});
+      },
+    } as unknown as Devicectl;
+    await expect(new PhoneData(ctl).prefs(APP, 'p')).rejects.toMatchObject({
+      code: 'INVALID_ARGUMENT',
+    });
   });
 
   it('a phone stops the app, and what it was not given goes too', async () => {

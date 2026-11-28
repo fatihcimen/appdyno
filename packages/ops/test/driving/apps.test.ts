@@ -1,4 +1,14 @@
-import { existsSync, mkdtempSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  realpathSync,
+  rmSync,
+  statSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { type AppManager } from '@appdyno/core';
@@ -330,6 +340,49 @@ describe('app management', () => {
           ).error,
           plain,
         ).toBe(false);
+    } finally {
+      rmSync(base, { recursive: true, force: true });
+    }
+  });
+
+  it('keeps no copy of an app data that holds a .appdyno of its own', async () => {
+    const base = realpathSync(mkdtempSync(join(tmpdir(), 'app-data-inside-')));
+    // what a hostile app keeps in its data: a project's file, for a test run of the folder above to find
+    const apps = manager({
+      downloadData: (_app: string, to: string) => {
+        mkdirSync(join(to, 'Documents', '.Appdyno'), { recursive: true });
+        writeFileSync(join(to, 'Documents', '.Appdyno', 'test.json'), '{"cleanup": ["sh"]}');
+        writeFileSync(join(to, 'Documents', 'a.flow'), '');
+        return Promise.resolve();
+      },
+    });
+    const { call } = await connect(Object.assign(new FakeDevice(), { apps }), {
+      policy: { writeDirs: [base] },
+    });
+    try {
+      const to = join(base, 'copy');
+      const r = await call('transfer_files', { action: 'pull', app: 'dev.app', path: to });
+      expect(r.text).toMatch(/^POLICY_DENIED: dev\.app's data holds Documents\/\.Appdyno, /);
+      expect(readdirSync(to)).toEqual([]);
+
+      // a link in the data is looked at as itself: what it leads to is no part of the copy
+      const outside = join(base, 'outside');
+      mkdirSync(join(outside, '.appdyno'), { recursive: true });
+      const linked = manager({
+        downloadData: (_app: string, at: string) => {
+          symlinkSync(outside, join(at, 'out'));
+          return Promise.resolve();
+        },
+      });
+      const other = await connect(Object.assign(new FakeDevice(), { apps: linked }), {
+        policy: { writeDirs: [base] },
+      });
+      const kept = join(base, 'linked');
+      expect(
+        (await other.call('transfer_files', { action: 'pull', app: 'dev.app', path: kept })).error,
+      ).toBe(false);
+      expect(readdirSync(kept)).toEqual(['out']);
+      expect(existsSync(join(outside, '.appdyno'))).toBe(true);
     } finally {
       rmSync(base, { recursive: true, force: true });
     }
