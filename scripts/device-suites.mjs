@@ -102,6 +102,8 @@ function main() {
     console.log([variable, ...suites(variable)].join('\n'));
   } else if (command === 'measuring') {
     console.log(MEASURING.join('\n'));
+  } else if (command === 'restarting') {
+    console.log(RESTARTING.join('\n'));
   } else if (command === 'check' && argument) {
     /** @type {unknown} */
     const report = JSON.parse(readFileSync(argument, 'utf8'));
@@ -121,7 +123,9 @@ function main() {
       process.exit(3);
     }
   } else {
-    console.error('usage: device-suites.mjs of <serial> | measuring | check <report.json>');
+    console.error(
+      'usage: device-suites.mjs of <serial> | measuring | restarting | check <report.json>',
+    );
     process.exit(2);
   }
 }
