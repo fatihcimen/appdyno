@@ -41,6 +41,9 @@ const on = (provider: DeviceProvider, device: string, apps = [APP], app = APP) =
 async function nodeIn(ctx: ServerContext, pkg: RegExp, words: RegExp) {
   const s = await ctx.session();
   const end = Date.now() + 15_000;
+  // where it stood at the read before: a prompt slides in, and a touch at where it was read on the way lands on the
+  // button that comes there after ("Don't allow" under "Allow"), twice of which Android takes as denied for good
+  let was = '';
   for (;;) {
     const tree = await s.read().then(
       (r) => r.tree,
@@ -55,8 +58,10 @@ async function nodeIn(ctx: ServerContext, pkg: RegExp, words: RegExp) {
         x.b[2] > x.b[0] &&
         (words.test(`${x.t ?? ''} ${x.d ?? ''} ${x.h ?? ''}`.trim()) || words.test(x.id ?? '')),
     );
-    if (n || Date.now() > end)
+    const at = n ? n.b.join(',') : '';
+    if ((n && at === was) || Date.now() > end)
       return n && { x: Math.round((n.b[0] + n.b[2]) / 2), y: Math.round((n.b[1] + n.b[3]) / 2) };
+    was = at;
     await pause(300);
   }
 }
@@ -157,7 +162,7 @@ describe.skipIf(!ANDROID)('--allow-apps on an Android emulator', () => {
   beforeAll(() =>
     new Adb().exec(
       ANDROID,
-      `pm revoke ${APP} android.permission.ACCESS_FINE_LOCATION; pm revoke ${APP} android.permission.ACCESS_COARSE_LOCATION; am force-stop ${APP}`,
+      `pm revoke ${APP} android.permission.ACCESS_FINE_LOCATION; pm revoke ${APP} android.permission.ACCESS_COARSE_LOCATION; pm clear-permission-flags ${APP} android.permission.ACCESS_FINE_LOCATION user-set user-fixed; pm clear-permission-flags ${APP} android.permission.ACCESS_COARSE_LOCATION user-set user-fixed; am force-stop ${APP}`,
     ),
   );
   suite(

@@ -554,8 +554,9 @@ describe.skipIf(!serial)('android agent on a device', () => {
   });
 
   it('finds the system permission prompt and answers it', async () => {
+    // denied twice before, by a person or a suite, Android shows no prompt again until its flags are cleared
     await d.shell(
-      `pm revoke ${APP} android.permission.ACCESS_FINE_LOCATION; pm revoke ${APP} android.permission.ACCESS_COARSE_LOCATION`,
+      `pm revoke ${APP} android.permission.ACCESS_FINE_LOCATION; pm revoke ${APP} android.permission.ACCESS_COARSE_LOCATION; pm clear-permission-flags ${APP} android.permission.ACCESS_FINE_LOCATION user-set user-fixed; pm clear-permission-flags ${APP} android.permission.ACCESS_COARSE_LOCATION user-set user-fixed`,
     );
     const s = await open('PERMISSION');
     await d.tap(found(s, 'REQUEST LOCATION'), { settle: SETTLE, read: 'none' });
