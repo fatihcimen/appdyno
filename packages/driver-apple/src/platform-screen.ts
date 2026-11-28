@@ -265,6 +265,7 @@ export const iosScreen: PlatformScreen = {
   },
 
   contrastAudits: ['contrast'],
+  sizeUnit: 'pt',
 
   // a number pad's popover holds its keys' layout with no keyboard element
   keyboardOpen: (tree) => tree.nodes.some((n) => /keyboard$/i.test(n.c) || n.id === KEY_LAYOUT),

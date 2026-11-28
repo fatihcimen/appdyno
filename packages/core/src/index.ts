@@ -51,6 +51,7 @@ export * from './measure-source.js';
 export * from './passive.js';
 export * from './energy-model.js';
 export * from './screen/index.js';
+export * from './a11y/index.js';
 export * from './cdp.js';
 export * from './dart-vm.js';
 export * from './dart-http.js';

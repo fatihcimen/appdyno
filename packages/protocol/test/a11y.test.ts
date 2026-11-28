@@ -72,6 +72,7 @@ describe('a scan', () => {
     rules: [
       {
         rule: 'text-contrast',
+        version: 1,
         ran: true,
         targets: 3,
         failed: 1,

@@ -104,8 +104,11 @@ const contrast = z.object({
   bg: z.string(),
   /** `declared-text`: the text's colour is declared, and its background is from the pixels or an ancestor. */
   colours: z.enum(['declared', 'pixels', 'declared-text']),
-  /** The picture's, as read. */
-  profile: z.enum(['sRGB', 'Display P3', 'untagged']),
+  /**
+   * The picture's, as read. Absent: the profile was not read, and the values are of sRGB, as WCAG's relative luminance
+   * (note 3) has them where no other colour space is known.
+   */
+  profile: z.enum(['sRGB', 'Display P3', 'untagged']).optional(),
   /** The ratios against the worst and the best background seen. */
   bgRange: z.tuple([z.number(), z.number()]).optional(),
   /** The size at the default text size, where known. */
@@ -207,6 +210,8 @@ export type A11yFinding = z.infer<typeof A11yFinding>;
 /** What one rule did in a scan: `passed` and `inapplicable` are counted here alone, never said of an element. */
 export const RuleCount = z.object({
   rule: z.string(),
+  /** The rule's own version: a scan is compared with one of another version of a rule for none of its findings. */
+  version: z.number().int(),
   ran: z.boolean(),
   why: z.string().optional(),
   targets: z.number().int(),

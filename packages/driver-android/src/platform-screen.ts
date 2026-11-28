@@ -102,6 +102,7 @@ export const androidScreen: PlatformScreen = {
   },
 
   contrastAudits: ['contrast', 'imageContrast'],
+  sizeUnit: 'dp',
 
   keyboardOpen: (tree) => tree.windows.some((w) => w.type === INPUT_METHOD_WINDOW),
 
