@@ -228,6 +228,10 @@ describe('the size a text is judged at (F18 to F21)', () => {
         expect.objectContaining({ name: 'android-checks', outcome: 'passed' }),
       ]) as unknown,
     });
+    const declared = (ratio: number) =>
+      ({ ...m, ratio, colours: 'declared', pixels: { ratio, bg: '#FFFFFF' }, textPt: 18 }) as const;
+    expect(outcome(judgeTextContrast(declared(3.5)))).toBe('failed likely');
+    expect(outcome(judgeTextContrast(declared(2.9)))).toBe('failed certain');
   });
 
   it('F19 to F21: 20 sp is the weight’s, a frame under 18.662 bounds it, and one over says nothing', () => {

@@ -128,7 +128,8 @@ export function judgeTextContrast(
       ...base,
       ...(note && { message: `${words(m)}; the platforms' own checks pass it at 18 pt, or bold` }),
       outcome: 'failed',
-      confidence: certain(m),
+      // in the band only WCAG2ICT's reading fails it, so no colour the app declared makes it certain
+      confidence: band && hi >= LARGE_NEED ? 'likely' : certain(m),
       criteria: ['1.4.3'],
       advisory,
       ...(band && { readings: platformReadings(hi) }),
