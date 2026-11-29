@@ -1,4 +1,4 @@
-import type { A11yMeasured, Observed, Reading } from '@appdyno/protocol';
+import { Reading, type A11yMeasured, type Observed } from '@appdyno/protocol';
 import { linear, luminance, type Rgb } from './colour.js';
 import type { Judged } from './judged.js';
 import { cutDown } from './targets.js';
@@ -75,10 +75,13 @@ function largeOf(size: number | undefined, sizing: Measure['textSize']) {
   return size >= LARGE ? true : undefined;
 }
 
+/** The platforms' own readings, by the wire's names: every one but WCAG2ICT's. */
+const PLATFORM_READINGS = Reading.shape.name.exclude(['wcag2ict']).options;
+
 /** Apple's and Android's own readings of 18 pt or dp up to 18.662, where WCAG2ICT still calls it small. */
 const platformReadings = (ratio: number): Reading[] => [
   { name: 'wcag2ict', largeText: false, need: SMALL_NEED, outcome: 'failed' },
-  ...(['apple-hig', 'android-checks'] as const).map((name) => ({
+  ...PLATFORM_READINGS.map((name) => ({
     name,
     largeText: true,
     need: LARGE_NEED,
