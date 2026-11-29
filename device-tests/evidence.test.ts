@@ -265,7 +265,8 @@ for (const { platform, serial, provider } of targets)
       it('is one folder with the steps, a screen and an image after each, and hides secrets', async () => {
         const folder = file('report');
         await h.ok('record_session', { kind: 'report', action: 'start', dir: folder });
-        await h.ok('open_link', { url: 'appdyno-fixture://open/form' });
+        // the query makes the link a new intent: one equal to the task's root only brings the task to front
+        await h.ok('open_link', { url: `appdyno-fixture://open/form?n=${Date.now()}` });
         await h.ok('type_text', { selector: { id: 'name_input' }, text: SECRET });
         await h.ok('type_text', { selector: { id: 'password_input' }, text: PASSWORD });
         await h.ok('press_key', { key: 'hide_keyboard' }).catch(() => undefined);

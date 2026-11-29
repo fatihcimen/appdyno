@@ -76,13 +76,33 @@ describe.skipIf(!udid)('ios runner on a simulator', () => {
     }
   };
 
+  /**
+   * What waited on the runner meanwhile: a call while it was not up. One that came up meanwhile, as on a loaded Mac
+   * before a tap's settle is over, checks a layout new to it once, and that waits on nothing.
+   */
+  const waitedOnRunner = async (f: () => Promise<unknown>) => {
+    const own = d as unknown as { callNow: (...a: unknown[]) => Promise<unknown> };
+    const callNow = own.callNow.bind(d);
+    let waited = 0;
+    const spy = vi.spyOn(own, 'callNow').mockImplementation((...a) => {
+      if (!d.agentUp) waited++;
+      return callNow(...a);
+    });
+    try {
+      await f();
+      return waited;
+    } finally {
+      spy.mockRestore();
+    }
+  };
+
   it('launches, reads and taps with no runner, from the first touch on', async (ctx) => {
     if (NO_DIRECT) return ctx.skip(NO_DIRECT);
     expect(d.hello?.agentVersion).toBe('helper');
     const s = await home();
     // not Form: its control found twice at different places is the runner's to tell apart, once it is up
     let r: Awaited<ReturnType<IosSimulatorDevice['tap']>> | undefined;
-    const asked = await askedOfRunner(async () => {
+    const asked = await waitedOnRunner(async () => {
       r = await d.tap(found(s, 'Dialog'), { settle: SETTLE, read: 'tree', before: s.hash });
     });
     expect(r?.tree?.nodes.some((n) => n.id === 'open_dialog')).toBe(true);
@@ -143,9 +163,10 @@ describe.skipIf(!udid)('ios runner on a simulator', () => {
     await d.tap(foundId(await d.read(APP), 'authenticate'), { settle: false, read: 'none' });
     let said = false;
     for (let end = Date.now() + 10_000; !said && Date.now() < end;) {
-      // as `screen` does: the read, then the look
+      // as `screen` does: the read, then the look, which with no runner yet and a sheet come since says nothing, and
+      // the next read, with the sheet over the app, brings the runner
       await d.read(APP);
-      said = (await d.systemWords()).some((w) => /face id/i.test(w));
+      said = (await d.systemWords().catch(() => [])).some((w) => /face id/i.test(w));
     }
     expect(said).toBe(true);
     await d.events.biometric('nomatch');

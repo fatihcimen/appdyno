@@ -463,7 +463,7 @@ describe.runIf(emulator)('an emulator picture by gRPC', () => {
     await viewerBinary();
     await session.start();
     await until('picture', () => session.status.state === 'live');
-    expect(session.status.picture?.codec).toBe('pixels');
+    expect(session.status.picture?.codec, session.status.note).toBe('pixels');
     expect(session.status.note).toBeUndefined();
     await sleep(3_000);
     const { w, h } = pictureOf(session);
@@ -567,7 +567,7 @@ describe.runIf(emulator && avd)('an emulator killed under its stream', () => {
     await until('the emulator gone from adb', async () => !(await listed()), 60_000);
     await new AndroidEmulators(adb).boot(avd, serial);
     await until('a new picture', () => seen.slice(back).some((s) => s.state === 'live'), 240_000);
-    expect(session.status.picture?.codec).toBe('pixels');
+    expect(session.status.picture?.codec, session.status.note).toBe('pixels');
     expect(session.status.note).toBeUndefined();
     await session.stop('the test ended');
   }, 600_000);

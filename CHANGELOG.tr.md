@@ -2,7 +2,7 @@
 
 [English](CHANGELOG.md)
 
-## Yayımlanmamış
+## 1.4.1 - 2026-11-29
 
 appdyno 1.4.1 bir adım dizisinde zamanın geçmesine izin verir ve iOS'ta geri gider; iOS'ta bir listenin üzerinde tutulan bir panelin kapladığını da artık okumaz. Mac uygulamasının simgesi Dyno'dur. Bu Mac'e kopyalanan bir uygulama verisi Mac'in başka hiçbir dosyasına ulaşmaz ve bir test koşusuna kendi projesini taşımaz. Bir yakalamanın tuttuğu istek, yakalama dururken artık kesilmez; birleştirilmiş bir test kaydı hiç çalışmayan bir shard'ı korur.
 

@@ -2,7 +2,7 @@
 
 [Türkçe](CHANGELOG.tr.md)
 
-## Unreleased
+## 1.4.1 - 2026-11-29
 
 appdyno 1.4.1 lets time pass in a run of steps and goes back on iOS, and on iOS it no longer reads what a panel kept over a list covers. The Mac app's icon is Dyno. An app's data copied to this Mac reaches none of its other files and carries no project of its own to a test run. A request a capture held is no longer cut as the capture stops, and a merged test record keeps a shard that never ran.
 

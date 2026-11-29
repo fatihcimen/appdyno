@@ -16,8 +16,11 @@ const TIMES = 3;
 const adb = (command: string) =>
   execFileSync('adb', ['-s', SERIAL, 'shell', command], { encoding: 'utf8' }).trim();
 const until = untilWithin(15_000);
+// the query makes each link a new intent: one equal to the task's root only brings the task to front
 const front = () =>
-  adb(`am start -W -a android.intent.action.VIEW -d 'appdyno-fixture://open/form' ${APP}`);
+  adb(
+    `am start -W -a android.intent.action.VIEW -d 'appdyno-fixture://open/form?n=${Date.now()}' ${APP}`,
+  );
 
 const READS: Record<string, () => string> = {
   compat: () => adb('dumpsys platform_compat | grep -E "name=UNIVERSAL_RESIZABLE_BY_DEFAULT;"'),
