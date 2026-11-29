@@ -9,6 +9,7 @@ import {
   type Startable,
   type VirtualCatalog,
   freeAt,
+  onMac,
   pause,
   run,
   studioSdk,
@@ -98,9 +99,10 @@ const readOr = (file: string) => {
  * was seen to work: a snapshot holds the GL driver the guest booted with.
  * shortcut: only emulator 37.2.12 and images of API 37 were seen to work; widen once an older one is seen to boot so.
  */
-export function guestAngle(bin: string, avd: string, platform = process.platform): string[] {
-  if (platform !== 'darwin') return [];
-  const emulator = /^Pkg\.Revision\s*=\s*([\d.]+)/m.exec(readOr(join(dirname(bin), 'source.properties')))?.[1];
+export function guestAngle(bin: string, avd: string): string[] {
+  if (!onMac()) return [];
+  const props = readOr(join(dirname(bin), 'source.properties'));
+  const emulator = /^Pkg\.Revision\s*=\s*([\d.]+)/m.exec(props)?.[1];
   const config = readOr(join(avdDir(), `${avd}.avd/config.ini`));
   const api = Number(/^image\.sysdir\.1\s*=\s*system-images\/android-(\d+)/m.exec(config)?.[1]);
   const seen = emulator && emulator.localeCompare('37.2.12', 'en', { numeric: true }) >= 0;

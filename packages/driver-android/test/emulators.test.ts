@@ -1,6 +1,7 @@
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { onHost } from '@appdyno/testing/fake-host.js';
 import { describe, expect, it, vi } from 'vitest';
 import type { Adb } from '../src/adb.js';
 import { AndroidEmulators, guestAngle, portFor } from '../src/emulators.js';
@@ -83,23 +84,27 @@ describe('an emulator drawn by ANGLE over Vulkan', () => {
   };
   const API_37 = 'system-images/android-37.0/google_apis/arm64-v8a/';
 
-  it('boots so on a Mac, cold, by the emulator and the image it was seen to work on', () => {
-    expect(guestAngle(made('37.2.12', API_37), 'lane', 'darwin')).toEqual([
-      '-feature',
-      'GuestAngle',
-      '-no-snapshot-load',
-    ]);
-    expect(guestAngle(made('37.10.1', API_37), 'lane', 'darwin')).toHaveLength(3);
+  it('boots so on a Mac, cold, by the emulator and the image it was seen to work on', async () => {
+    await onHost('darwin', () => {
+      expect(guestAngle(made('37.2.12', API_37), 'lane')).toEqual([
+        '-feature',
+        'GuestAngle',
+        '-no-snapshot-load',
+      ]);
+      expect(guestAngle(made('37.10.1', API_37), 'lane')).toHaveLength(3);
+    });
     vi.unstubAllEnvs();
   });
 
-  it('leaves the rest as they were: Linux, an older emulator or image, and what is not known', () => {
-    expect(guestAngle(made('37.2.12', API_37), 'lane', 'linux')).toEqual([]);
-    expect(guestAngle(made('37.2.11', API_37), 'lane', 'darwin')).toEqual([]);
-    const api36 = 'system-images/android-36/google_apis/arm64-v8a/';
-    expect(guestAngle(made('37.2.12', api36), 'lane', 'darwin')).toEqual([]);
-    expect(guestAngle(made('37.2.12', API_37), 'another', 'darwin')).toEqual([]);
-    expect(guestAngle('/none/emulator/emulator', 'lane', 'darwin')).toEqual([]);
+  it('leaves the rest as they were: Linux, an older emulator or image, and what is not known', async () => {
+    await onHost('linux', () => expect(guestAngle(made('37.2.12', API_37), 'lane')).toEqual([]));
+    await onHost('darwin', () => {
+      expect(guestAngle(made('37.2.11', API_37), 'lane')).toEqual([]);
+      const api36 = 'system-images/android-36/google_apis/arm64-v8a/';
+      expect(guestAngle(made('37.2.12', api36), 'lane')).toEqual([]);
+      expect(guestAngle(made('37.2.12', API_37), 'another')).toEqual([]);
+      expect(guestAngle('/none/emulator/emulator', 'lane')).toEqual([]);
+    });
     vi.unstubAllEnvs();
   });
 });

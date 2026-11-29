@@ -434,10 +434,7 @@ describe('what ci.sh asks of adb before an Android run', () => {
     });
 
     it('does not take a Vulkan dump on an EGL other than ANGLE for one', () => {
-      const r = started(
-        angle.replace('echo angle', 'echo emulation'),
-        '-port 5554 -gpu host',
-      );
+      const r = started(angle.replace('echo angle', 'echo emulation'), '-port 5554 -gpu host');
       expect(r.status).toBe(2);
       expect(r.stderr).toContain('emulator-5554 does not say how it draws');
     });
