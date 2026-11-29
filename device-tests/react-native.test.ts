@@ -35,7 +35,8 @@ import { type Answer, opsOn } from './helpers.js';
  *     -destination 'generic/platform=iOS Simulator' -derivedDataPath ios/build ARCHS=arm64 build
  *   # ios/build/Build/Products/Debug-iphonesimulator/RnFixture.app
  *
- * The suite starts Metro from APPDYNO_RN_DIR, and stops it at the end: on 8082 for Android, the port its build has, and
+ * APPDYNO_ALLOW_WRITE names APPDYNO_RN_DIR too, as a server is started on a project outside its folder. The suite starts
+ * Metro from APPDYNO_RN_DIR, and stops it at the end: on 8082 for Android, the port its build has, and
  * on 8083 for iOS, which each launch gives the app as RCT_jsLocation, as 8081, the build's own, is often held by
  * something else: a proxy on the Mac it was first run on.
  */
