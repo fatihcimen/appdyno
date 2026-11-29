@@ -44,7 +44,14 @@ const ISLANDS: ReadonlySet<Framework> = new Set(['UIKit', 'Android views']);
 /** More of the content than this, and a framework draws the screen. */
 const MOST = 0.5;
 
-type Node = { cls: string; rect?: Rect | undefined; shown: boolean; parent?: number | undefined };
+type Node = {
+  cls: string;
+  rect?: Rect | undefined;
+  shown: boolean;
+  parent?: number | undefined;
+  /** The framework it is the root of, where more than its class tells it. */
+  kind?: Framework | undefined;
+};
 
 const area = (r: Rect) => Math.max(0, r.width) * Math.max(0, r.height);
 const overlap = (a: Rect, b: Rect) =>
@@ -81,7 +88,7 @@ function readNodes(nodes: Node[]) {
  */
 function levelsOf(nodes: Node[], content: Rect) {
   const { drawn, ancestors } = readNodes(nodes);
-  const kinds = nodes.map((n) => kindOf(n.cls));
+  const kinds = nodes.map((n) => n.kind ?? kindOf(n.cls));
   const roots = nodes.flatMap((n, i) => (kinds[i] && n.rect && drawn(i) ? [i] : []));
   const above = new Map(roots.map((r) => [r, ancestors(r).find((a) => roots.includes(a))]));
   const levels: Framework[] = [];
@@ -132,7 +139,9 @@ export const frameworkOfViews = (tree: ViewTree, platform: Platform) =>
 
 /**
  * What draws most of the screen by its accessibility tree, where a class tells: an element's class is the one its view
- * gives a screen reader, so a toolkit's own is seldom there, and none tells SwiftUI from UIKit. Undefined: not known.
+ * gives a screen reader, so a toolkit's own is seldom there, and none tells SwiftUI from UIKit. Compose is told by the
+ * flag on each node it made, whatever a shrinker named its classes: the outermost of them stands for the area of all it
+ * holds. Undefined: not known.
  */
 export const frameworkOfElements = (elements: UiElement[]) =>
   label(
@@ -141,5 +150,6 @@ export const frameworkOfElements = (elements: UiElement[]) =>
       rect: e.rect,
       shown: e.visible !== false,
       parent: e.parent,
+      kind: e.compose && !elements[e.parent ?? -1]?.compose ? ('Compose' as const) : undefined,
     })),
   );

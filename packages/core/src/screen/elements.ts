@@ -35,6 +35,8 @@ export type UiElement = {
   screenReaderFocusable?: boolean;
   /** A heading, as a web page's h1 to h6 (Android 9+); set only when true. */
   heading?: boolean;
+  /** Android 8+: a node Compose made, by the semantics id it lists, whatever a shrinker named; set only when true. */
+  compose?: boolean;
   /** Android: a screen reader reads it before / after the element at this index (`a11y.read`'s hints). */
   traversalBefore?: number;
   traversalAfter?: number;
@@ -131,6 +133,7 @@ export function elementsOf(tree: Tree, traversal: Traversal[] = []): UiElement[]
       ...(has('notImportant') && { notImportant: true }),
       ...(has('screenReaderFocusable') && { screenReaderFocusable: true }),
       ...(has('heading') && { heading: true }),
+      ...(has('compose') && { compose: true }),
       ...(parent !== undefined && { parent }),
       ...(n.z !== undefined && { z: n.z }),
       ...(win?.pkg && { pkg: win.pkg }),
