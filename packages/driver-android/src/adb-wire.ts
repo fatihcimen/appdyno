@@ -79,7 +79,7 @@ export async function okay(reader: Reader, serial?: string): Promise<void> {
 
 const GONE_HINT = 'check that the device is connected and authorized (adb devices)';
 const ENDED_HINT =
-  'boot it again (the manage_simulator tool, or appdyno manage-simulator boot): its own output says why it ended, and a crash leaves a report in ~/Library/Logs/DiagnosticReports';
+  "boot it again: its own output says why it ended, and a crash leaves a report in the Mac's DiagnosticReports";
 
 /**
  * An adb failure as a typed error: a missing or offline device is DEVICE_GONE. An emulator gone as its own process

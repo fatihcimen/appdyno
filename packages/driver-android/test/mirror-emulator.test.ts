@@ -139,7 +139,9 @@ describe('an emulator whose own process ended', () => {
     expect(e.message).toBe(
       "adb: device 'emulator-5730' not found (emulator-5730): the emulator itself ended: its process 999998 no longer runs, and left its run file, which a shutdown takes away",
     );
-    expect(e.hint).toMatch(/^boot it again .*DiagnosticReports$/);
+    expect(e.hint).toBe(
+      "boot it again: its own output says why it ended, and a crash leaves a report in the Mac's DiagnosticReports",
+    );
     // the adb binary's own call names the serial among its words
     expect(notFound('emulator-5730', '-s emulator-5730 install -r a.apk').message).toContain(
       'its process 999998',

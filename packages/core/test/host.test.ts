@@ -62,8 +62,8 @@ const MAC_FOLDERS: Record<string, string> = {
   'packages/cli/src/on-path.ts': "the Mac app's link, which the app alone makes",
   'packages/ops/src/builds-found.ts':
     "Xcode's DerivedData, where a Mac's builds are found: elsewhere there is none",
-  'packages/driver-android/src/mirror-emulator.ts':
-    "an emulator's own run files on a Mac, read for the live window alone",
+  'packages/driver-android/src/emulator-runs.ts':
+    "an emulator's own run files on a Mac, read for the live window and to tell an emulator that ended",
 };
 
 describe('the host', () => {
