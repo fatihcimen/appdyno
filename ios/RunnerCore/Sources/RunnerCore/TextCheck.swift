@@ -115,8 +115,9 @@ public struct ClearProbe {
  * Clears a field by deletes alone, as its software keyboard's own: a key with a modifier, as select-all's ⌘a, made
  * iOS take a hardware keyboard, which on a hosted Mac hid the software one 0.1 s after each, and held every event while
  * it handed the keyboard over. As many deletes as the field holds characters go at once, in about a second at most,
- * none past them: a field that takes a delete on an empty field to move back to the one before it, as a code's boxes
- * do, would have it. They are taken once the field holds nothing or has held still for `stillS`. What they left, as a
+ * and no more: a field that takes a delete on an empty field to move back to the one before it, as a code's boxes do,
+ * would have one. A formatting field that drops a separator with its digit is empty before its last ones, which an
+ * empty field ignores. They are taken once the field holds nothing or has held still for `stillS`. What they left, as a
  * formatting field drops keys that come while it rewrites itself, goes a key at a time, each seen taken
  * (`deleteEach`), and where a delete then takes nothing the caret was not after the text: it is put there, once, and
  * the rest goes the same way. True where the field holds nothing or is gone.

@@ -242,7 +242,6 @@ extension Device {
     /// field is its start; its left end there, once one is met.
     private func clear(_ input: FieldInput) throws -> Bool {
         guard try focused(input), !input.over else { return false }
-        let frame = input.snap.frame
         NSLog("appdyno runner: the field is cleared by deletes")
         let delete = XCUIKeyboardKey.delete.rawValue
         let cleared = try clearText(delete, stillS: 0.5, waitS: Device.echoWaitS, ClearProbe(
@@ -250,6 +249,8 @@ extension Device {
             burst: { try self.type($0, into: input, perSecond: $1) },
             toEnd: {
                 NSLog("appdyno runner: a delete took nothing: the field is tapped at its end, for its caret")
+                // where it stands now: a search field narrows for its Cancel button, which its old end would tap
+                let frame = (try? input.field.snapshot())?.frame ?? input.snap.frame
                 self.point(frame.maxX - min(8, frame.width / 4), frame.midY).tap()
             }))
         if !cleared { NSLog("appdyno runner: the deletes left %d characters", currentText(input.field)?.count ?? 0) }
