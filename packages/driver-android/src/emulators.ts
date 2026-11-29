@@ -109,6 +109,13 @@ export function guestAngle(bin: string, avd: string): string[] {
   return seen && api >= 37 ? ['-feature', 'GuestAngle', '-no-snapshot-load'] : [];
 }
 
+/** The flags an AVD starts with where APPDYNO_EMULATOR_ARGS names none. */
+export const defaultArgs = (avd: string, bin = emulatorBin()) => [
+  '-no-snapshot-save',
+  '-no-boot-anim',
+  ...guestAngle(bin, avd),
+];
+
 /** The AVDs the emulator lists, which are those it can start: none yet where it is not here but can be fetched. */
 export const avdNames = () =>
   new Promise<string[]>((resolve, reject) => {
@@ -310,11 +317,8 @@ export class AndroidEmulators implements VirtualDevices {
     const serial = `emulator-${port}`;
     const bin = emulatorBin();
     // APPDYNO_EMULATOR_ARGS: for instance -no-window on a machine with no screen to spare
-    const extra = process.env.APPDYNO_EMULATOR_ARGS?.split(/\s+/).filter(Boolean) ?? [
-      '-no-snapshot-save',
-      '-no-boot-anim',
-      ...guestAngle(bin, id),
-    ];
+    const extra =
+      process.env.APPDYNO_EMULATOR_ARGS?.split(/\s+/).filter(Boolean) ?? defaultArgs(id, bin);
     const grpc = grpcArgs(extra, extra.includes('-grpc') ? 0 : await freePort());
     const child = spawn(bin, ['-avd', id, '-port', String(port), ...extra, ...this.own, ...grpc], {
       detached: true,
