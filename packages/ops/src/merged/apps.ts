@@ -13,7 +13,7 @@ export const manageApp = ({
     name: 'manage_app',
     title: 'Manage apps',
     description:
-      'Install and manage apps: list (all: system apps too), state, install (path, fresh; files: an .apk with its .dm or split APKs), uninstall, stop (background: as the system ends it, state kept), clear (data), grant, revoke (service: location, photos…; a wrong word lists them), run_job (Android; service: job id), build_and_run (path: Xcode project or Gradle folder; scheme or module; configuration or variant; args, env). Starting one: launch_app; its data: transfer_files. Returns what was done.',
+      'Install and manage apps: list (all: system apps too), state, install (path, fresh; files: an .apk with its .dm or split APKs), uninstall, clear (data), stop (background: as the system ends it, state kept), suspend, resume, signal (args), await_exit, grant, revoke, reset_permission, run_job (Android), build_and_run (path: Xcode project or Gradle folder; scheme or module; configuration or variant; args, env). Starting one: launch_app; its data: transfer_files. Returns what was done.',
     input: z
       .object({
         action: z.enum(
@@ -33,6 +33,9 @@ export const manageApp = ({
         ...app.input.omit({ action: true }).shape,
         // the packages install takes are more than its description has room for: the rest are in the docs
         path: app.input.shape.path.describe('.apk .aab .ipa .zip…; none: builds found'),
+        service: app.input.shape.service.describe(
+          'location, photos… or a job id; a wrong word lists them',
+        ),
         ...stop.input.shape,
       })
       .strict(),
@@ -90,7 +93,7 @@ export const inspectApp = ({
     name: 'inspect_app',
     title: 'Inside an app',
     description:
-      "Reach inside an app where read_screen cannot: a web view, React Native, or an iPhone with no runner. Web view of a debuggable app: web_pages, web_elements (the DOM, at tap coordinates), web_click (selector: CSS), web_eval (js); page: id or part of a title or URL. Metro: rn_targets, rn_logs (the JS console for ms), rn_reload. The iPhone's accessibility service: ax_list, ax_press (name). Returns the listing, or what was done.",
+      "Reach inside an app where read_screen cannot: a web view, React Native, or an iPhone with no runner. Web view of a debuggable app: web_pages, web_elements (the DOM, at tap coordinates), web_click (selector: CSS), web_eval (runs js in the page); page: id or part of a title or URL. Metro (localhost:8081): rn_targets, rn_logs (the JS console for ms), rn_reload. The iPhone's accessibility service: ax_list, ax_press (name). Returns the listing, or what was done.",
     input: z
       .object({
         action: z.enum([

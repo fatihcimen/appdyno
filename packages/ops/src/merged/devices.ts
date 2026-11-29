@@ -11,7 +11,7 @@ export const listDevices = ({
     name: 'list_devices',
     title: 'List devices',
     description:
-      "List connected phones, simulators and emulators. Returns each one's serial, state, model, whether this server may drive it, who holds it, what blocks it and the fix. selected: only the device in use, with OS, screen, agent version and the app in front. One not running: manage_simulator.",
+      "List connected phones, simulators and emulators. Returns each one's serial, state, model, whether this server may drive it, who holds it, what blocks it and the fix. selected: true gives only the device in use, with OS, screen, agent version and the app in front. To pick one: use_device; one not running: manage_simulator.",
     input: z.object({ selected: z.boolean().optional() }).strict(),
     annotations: READ,
     parts: [all, one],

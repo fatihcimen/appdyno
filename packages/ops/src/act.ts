@@ -33,7 +33,7 @@ function tapScreenOp(ctx: ServerContext, { one }: Steps) {
     name: 'tap_screen',
     title: 'Tap',
     description:
-      'Tap a target in place: ref, selector or x,y. count: 2 is a double tap; holdMs: a long press. A moving finger: swipe_screen; a system alert: answer_alert. Returns the screen after. Several matches refuse, listing refs; no match waits briefly, then refuses with the nearest labels.',
+      'Tap a target in place: ref, else selector, else x,y. count: 2 is a double tap; holdMs: a long press. A moving finger: swipe_screen; a system alert: answer_alert. Returns the screen after. Several matches refuse, listing refs; no match waits briefly, then refuses with the nearest labels.',
     input: z
       .object({
         ...Target,
