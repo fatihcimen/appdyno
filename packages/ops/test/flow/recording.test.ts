@@ -11,7 +11,7 @@ import { flowRecorder } from '../../src/flow/recorder.js';
 import { ACT, defineOp, reply } from '../../src/index.js';
 import { FakeDevice, WithKeyboard } from '@appdyno/testing/fake-device.js';
 import { servedFolder } from '@appdyno/testing/served-folder.js';
-import { callerOf, SECRET, flowHelpers } from './harness.js';
+import { callerOf, CERTAIN_CONTRAST, SECRET, flowHelpers } from './harness.js';
 
 // a window and a person are a Mac's: this file holds what a Mac does, on any host
 asHost('darwin');
@@ -327,21 +327,7 @@ assert id=result check=text equals="Gönderildi"
         device.audit = () =>
           Promise.resolve({
             engine: 'rules',
-            // a contrast of colours the app declared, as the picture shows them, fails for certain, which a step counts
-            issues: Array<AuditIssue>(found).fill({
-              type: 'contrast',
-              rule: 'text-contrast',
-              message: 'text contrast',
-              source: 'appdyno',
-              measured: {
-                kind: 'contrast',
-                ratio: 2,
-                fg: '#999999',
-                bg: '#FFFFFF',
-                colours: 'declared',
-                pixels: { ratio: 2, bg: '#FFFFFF' },
-              },
-            }),
+            issues: Array<AuditIssue>(found).fill(CERTAIN_CONTRAST),
             truncated: false,
             elapsedMs: 1,
           });

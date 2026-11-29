@@ -5,7 +5,7 @@ import type { AppNotification, Device } from '@appdyno/core';
 import { DeviceError } from '@appdyno/protocol';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
-import { callerOf, flowHelpers, SECRET } from './harness.js';
+import { callerOf, CERTAIN_CONTRAST, flowHelpers, SECRET } from './harness.js';
 
 describe('the steps a replay judges', () => {
   let dir: string;
@@ -153,20 +153,7 @@ describe('the steps a replay judges', () => {
   });
 
   it('fails an audit over its threshold of the findings its gate counts, 0 unless given, and one cut short', async () => {
-    const issue = {
-      type: 'contrast',
-      rule: 'text-contrast',
-      message: 'text contrast',
-      source: 'appdyno',
-      measured: {
-        kind: 'contrast',
-        ratio: 2,
-        fg: '#999999',
-        bg: '#FFFFFF',
-        colours: 'declared',
-        pixels: { ratio: 2, bg: '#FFFFFF' },
-      },
-    };
+    const issue = CERTAIN_CONTRAST;
     // a contrast read from pixels is likely, which only gate=likely counts
     const likely = { ...issue, measured: { ...issue.measured, colours: 'pixels' } };
     const audit = (issues: number, truncated = false, which: object = issue) => {
