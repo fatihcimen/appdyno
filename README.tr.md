@@ -18,6 +18,7 @@
 [![npm](https://img.shields.io/npm/v/appdyno)](https://www.npmjs.com/package/appdyno)
 [![CI](https://github.com/fatihcimen/appdyno/actions/workflows/ci.yml/badge.svg)](https://github.com/fatihcimen/appdyno/actions/workflows/ci.yml)
 [![Lisans: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+[![fatihcimen/appdyno MCP server](https://glama.ai/mcp/servers/fatihcimen/appdyno/badges/score.svg)](https://glama.ai/mcp/servers/fatihcimen/appdyno)
 
 **Geçiş mi yapıyorsunuz?** 1.3'ten geçerken kapı, karar veremediği bir değişiklikte 3 ile çıkar: neyin değişeceği [1.3'ten 1.4'e geçiş](docs/guides/upgrade-1.4.tr.md) sayfasında. 1.2'den geçerken 1.3 araçların adlarını değiştirdi: [1.2'den 1.3'e geçiş](docs/guides/upgrade-1.3.tr.md).
 
