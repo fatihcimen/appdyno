@@ -11,6 +11,7 @@ import type {
 } from '@appdyno/protocol';
 import { familyOf, type Rect, type UiElement } from '../screen/elements.js';
 import { compareScans, verdictKey, type LastScan } from './compare.js';
+import type { Words } from './contrast.js';
 import { anchorsOf, elementKeyOf, findingIds } from './ids.js';
 import type { Judged } from './judged.js';
 import { A11Y_RULES, a11yRuleOf, type A11yRule } from './rules.js';
@@ -24,6 +25,8 @@ export type EvaluateContext = {
   unit: Unit;
   /** Tap units in one pt or dp: Android's density over 160, 1 on iOS, whose taps are in points. */
   scale: number;
+  /** The words the platform says an element draws, where they are not its text: none for a control's value. */
+  words?: Words;
   /** The screen the audit was of, as `elementsOf` reads it: its elements anchor the findings and count the targets. */
   elements: readonly UiElement[];
   standard?: Standard;
@@ -41,13 +44,20 @@ export type EvaluateContext = {
   clean?: (s: string) => string;
 };
 
-/** The unit a device's sizes are judged in, and its tap units in one: Android's taps are pixels, iOS's points. */
+/**
+ * The unit a device's sizes are judged in, its tap units in one (Android's taps are pixels, iOS's points), and the
+ * words its elements draw where the platform says.
+ */
 export function sizeUnitOf(d: {
-  platformScreen: { sizeUnit: Unit };
+  platformScreen: { sizeUnit: Unit; wordsDrawn?: Words };
   hello?: { screen: { density: number } } | undefined;
 }) {
-  const unit = d.platformScreen.sizeUnit;
-  return { unit, scale: unit === 'dp' ? (d.hello?.screen.density ?? 160) / 160 : 1 };
+  const { sizeUnit: unit, wordsDrawn } = d.platformScreen;
+  return {
+    unit,
+    scale: unit === 'dp' ? (d.hello?.screen.density ?? 160) / 160 : 1,
+    ...(wordsDrawn && { words: wordsDrawn }),
+  };
 }
 
 /** A scan, and what to keep of it for the next one to compare with. */
@@ -201,8 +211,9 @@ function ruleCounts(
     const mine = findings.filter((f) => f.rule === rule.id);
     const failed = mine.filter((f) => f.outcome === 'failed').length;
     const cantTell = mine.length - failed;
-    const count = (applies?: (e: UiElement) => boolean) =>
-      ran && applies ? ctx.elements.filter((e) => shown(e) && applies(e)).length : 0;
+    const by = { scale: ctx.scale, words: ctx.words };
+    const count = (applies?: (e: UiElement, c: typeof by) => boolean) =>
+      ran && applies ? ctx.elements.filter((e) => shown(e) && applies(e, by)).length : 0;
     const targets = count(rule.targets);
     // an audit the device stopped at its limit dropped observations: what it did not name is not known to pass
     const rest = Math.max(0, targets - failed - cantTell);

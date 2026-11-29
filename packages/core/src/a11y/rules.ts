@@ -1,6 +1,6 @@
 import type { AuditIssue, FindingClass } from '@appdyno/protocol';
 import type { Rect, UiElement } from '../screen/elements.js';
-import { hintShown, textShown } from './contrast.js';
+import { contrastKind, hintShown, textShown, type Words } from './contrast.js';
 import { judgeNonTextContrast, judgeTextContrast } from './contrast-judge.js';
 import type { Judged } from './judged.js';
 import { judgeTarget, type Unit } from './targets.js';
@@ -18,6 +18,9 @@ export type RuleInput = {
   slack: number;
 };
 
+/** What a rule's targets are read by: tap units in a pt or dp, and the words the platform says an element draws. */
+export type TargetContext = { scale: number; words?: Words | undefined };
+
 /**
  * One rule: what it decides and of what. `type`: the kind `types` asks it by, and its findings' kind. `criteria`: every
  * criterion it can decide, which it counts as tested when it ran. `source`: whose observations it reads. `waits`: why a
@@ -33,8 +36,8 @@ export type A11yRule = {
   source: 'appdyno' | 'apple-audit';
   guidance?: string;
   waits?: string;
-  targets?: (e: UiElement) => boolean;
-  inapplicable?: (e: UiElement) => boolean;
+  targets?: (e: UiElement, c: TargetContext) => boolean;
+  inapplicable?: (e: UiElement, c: TargetContext) => boolean;
   judge?: (o: RuleInput) => Judged | 'passed';
 };
 
@@ -43,11 +46,15 @@ const clickable = (e: UiElement) => !!e.clickable;
 const texts = (e: UiElement) => !!e.text?.trim();
 const images = (e: UiElement) => IMAGE.test(e.type);
 const contrastOf = (i: AuditIssue) => (i.measured?.kind === 'contrast' ? i.measured : undefined);
-const heightOf = (o: RuleInput) => o.rect?.height;
+// a frame given in whole points may be a point short of the text's own height
+const heightOf = (o: RuleInput) => (o.rect ? o.rect.height + o.slack : undefined);
 const nameCriteria = (e?: UiElement) => (e && images(e) ? ['1.1.1', '4.1.2'] : ['4.1.2']);
 const off = (e: UiElement) => e.enabled === false;
-/** What the contrast reader measures: words it draws, of a control a person can use. */
-const measuredText = (e: UiElement) => !!textShown(e) && !off(e);
+/** What the contrast reader reads an element as, and as what it would were the element enabled. */
+const read = (kind: 'text' | 'icon') => (e: UiElement, c: TargetContext) =>
+  contrastKind(e, c) === kind;
+const readOff = (kind: 'text' | 'icon') => (e: UiElement, c: TargetContext) =>
+  off(e) && contrastKind({ ...e, enabled: true }, c) === kind;
 const SWEEP = 'the settings sweep: check_screen settings';
 
 /** A target, by its rect: unrounded where the driver measured it, else the frame the issue gives, whole on iOS. */
@@ -119,8 +126,8 @@ export const A11Y_RULES: readonly A11yRule[] = [
     criteria: ['1.4.3', '1.4.6'],
     class: 'wcag',
     source: 'appdyno',
-    targets: measuredText,
-    inapplicable: (e) => !!textShown(e) && off(e),
+    targets: read('text'),
+    inapplicable: readOff('text'),
     judge: (o) =>
       judgeTextContrast(contrastOf(o.issue), heightOf(o), !!o.element && hintShown(o.element)),
   },
@@ -131,8 +138,8 @@ export const A11Y_RULES: readonly A11yRule[] = [
     criteria: ['1.4.11'],
     class: 'wcag',
     source: 'appdyno',
-    targets: (e) => images(e) && !off(e),
-    inapplicable: (e) => images(e) && off(e),
+    targets: read('icon'),
+    inapplicable: readOff('icon'),
     judge: (o) => judgeNonTextContrast(contrastOf(o.issue)),
   },
   {
@@ -223,12 +230,14 @@ export const A11Y_RULES: readonly A11yRule[] = [
     criteria: ['1.4.3'],
     class: 'wcag',
     source: 'apple-audit',
-    targets: (e) => !!textShown(e),
-    // measured by this tool too: where its own text-contrast decides, that finding says so and this is no second one
+    targets: (e, c) => !!textShown(e, c.words),
+    // measured by this tool too: where its own text-contrast fails it, that finding says so and this is no second one
     judge: (o) => {
       const m = contrastOf(o.issue);
       const own = m && judgeTextContrast(m, heightOf(o));
-      return own && (own === 'passed' || own.outcome === 'failed') ? 'passed' : apple(['1.4.3'])(o);
+      const failed =
+        own && own !== 'passed' && own.outcome === 'failed' && own.criteria?.includes('1.4.3');
+      return failed ? 'passed' : apple(['1.4.3'])(o);
     },
   },
   {
