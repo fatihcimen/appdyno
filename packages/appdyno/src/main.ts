@@ -231,7 +231,7 @@ async function operationCommand(command: string | undefined, rest: string[]) {
   if (command === 'perf' && rest[0] === 'comment') return commentCommand(rest.slice(1));
   // `push setup` keeps a push service's credentials; the tool is `send-push`
   if (command === 'push' && rest[0] === 'setup') return pushCommand(rest);
-  if (command === 'passcode') return passcodeCommand(rest);
+  if (command === 'passcode') return passcodeCommand(rest, undefined, providers());
   const refused = passcodeAsFlag(command, rest);
   if (refused) {
     err(refused);

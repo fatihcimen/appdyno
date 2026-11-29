@@ -19,7 +19,7 @@ import { calledOn, holder } from './claims.js';
 import { endSession, leftHere, sweep, type Taken } from './leftovers.js';
 import { anotherDevice, letGo } from './replaced.js';
 import { inputGuard } from './apps-guard.js';
-import { WAIT_MS, type ContextOptions, type Person } from './context-options.js';
+import { WAIT_MS, WINDOW, type ContextOptions, type Person } from './context-options.js';
 import { DeviceOpener } from './device-open.js';
 import { noticePerson } from './mirror/notice.js';
 import { unlockInCall } from './passcode.js';
@@ -289,7 +289,7 @@ export class ServerContext {
       inputGuard(this.policy),
       (what) => noticePerson(this, s.device, what),
       () =>
-        unlockInCall(this.policy, s.device).catch((e: unknown) => {
+        unlockInCall(this.policy, s.device, tool === WINDOW).catch((e: unknown) => {
           // the saved one did not open it: the person is who can
           noticePerson(this, s.device, 'a passcode');
           throw e;

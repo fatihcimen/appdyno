@@ -97,12 +97,6 @@ const hiding = (ctx: ServerContext, op: Op): Op => ({
         data: hiddenIn(policy, r.data) as Record<string, unknown>,
       };
     } catch (e) {
-      // a server with the saved passcode off tells nobody to save or to unlock with one
-      const hint =
-        e instanceof ToolError && e.code === 'DEVICE_LOCKED'
-          ? lockedHintOff(policy, ctx.currentSerial)
-          : undefined;
-      if (hint) Object.assign(e as ToolError, { hint });
       if (e instanceof ToolError && policy.secrets.length > 0)
         Object.assign(e, {
           message: redact(policy, e.message),
@@ -111,6 +105,23 @@ const hiding = (ctx: ServerContext, op: Op): Op => ({
       throw e;
     }
   },
+});
+
+/**
+ * A server with the saved passcode off tells nobody to save or to unlock with one: the hint of a `DEVICE_LOCKED` is
+ * its own there. Nearest the op, so that Activity and a report keep the hint a client reads.
+ */
+const lockedOff = (ctx: ServerContext, op: Op): Op => ({
+  ...op,
+  handler: (args) =>
+    op.handler(args).catch(async (e: unknown) => {
+      const hint =
+        e instanceof ToolError && e.code === 'DEVICE_LOCKED'
+          ? await lockedHintOff(ctx.policy, ctx.openSession?.device).catch(() => undefined)
+          : undefined;
+      if (hint) Object.assign(e as ToolError, { hint });
+      throw e;
+    }),
 });
 
 /** A line of an answer about one device, as one that was slow, names it where the session holds several. */
@@ -131,7 +142,7 @@ function build(ctx: ServerContext) {
   raw = Object.fromEntries(
     everyOp(ctx, answers, steps, report, runner, () => ops).map((op) => [
       op.name,
-      report.wrap(activity(op)),
+      report.wrap(activity(lockedOff(ctx, op))),
     ]),
   );
   ops = Object.fromEntries(

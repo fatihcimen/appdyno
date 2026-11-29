@@ -1,6 +1,7 @@
 import { createInterface } from 'node:readline/promises';
 import { Writable } from 'node:stream';
 import { parseArgs } from 'node:util';
+import { kindOf, type DeviceProvider } from '@appdyno/core';
 import {
   DEFAULT_POLICY,
   forgetPasscode,
@@ -65,7 +66,19 @@ function terminalUse(): Use {
  * `appdyno passcode set|forget|status`: a device's passcode saved as `set_device passcode` saves it, by a hidden prompt
  * or a line of standard input, never by an argument, which every process on this host can read. Nothing says it back.
  */
-export async function passcodeCommand(args: string[], use: Use = terminalUse()) {
+export async function passcodeCommand(
+  args: string[],
+  use: Use = terminalUse(),
+  providers: DeviceProvider[] = [],
+) {
+  /** The device behind a serial where it is listed now: what it is, which its passcode is kept under, and its kind. */
+  const listed = async (serial: string) => {
+    const provider = providers.find((p) => p.handles(serial));
+    const found = provider && (await provider.list()).find((d) => d.serial === serial);
+    return provider && found
+      ? { device: provider.open(serial), simulator: kindOf(found) === 'simulator' }
+      : undefined;
+  };
   let parsed;
   try {
     parsed = parseArgs({ args, allowPositionals: true, options: COMMANDS.passcode.flags });
@@ -91,9 +104,22 @@ export async function passcodeCommand(args: string[], use: Use = terminalUse()) 
       use.say(usage('passcode'));
       return 2;
     }
-    if (verb === 'status') use.say(`${device}: ${passcodeStatus(device)}`);
-    else if (verb === 'forget') use.say(await forgetPasscode(device));
+    const there = await listed(device);
+    // one not connected is named by what `status` lists it under, and that alone
+    const of = there?.device ?? { serial: device };
+    if (verb === 'status') use.say(`${device}: ${await passcodeStatus(of)}`);
+    else if (verb === 'forget') use.say(await forgetPasscode(of));
     else {
+      if (!there) {
+        use.say(
+          `${device} is not connected: a passcode is kept for the device itself, which is known once appdyno devices lists it.`,
+        );
+        return 1;
+      }
+      if (there.simulator) {
+        use.say('A simulator has no passcode: none is saved.');
+        return 1;
+      }
       const value = use.ask ? await use.ask(`Passcode of ${device}: `) : await use.line();
       if (!value) {
         use.say('No passcode was given: none is saved.');
@@ -102,7 +128,7 @@ export async function passcodeCommand(args: string[], use: Use = terminalUse()) 
       // the variable that turns it off for a server turns it off here
       const off = process.env.APPDYNO_NO_PASSCODE === '1';
       use.say(
-        await savePasscode({ ...DEFAULT_POLICY, ...(off && { passcode: false }) }, device, value),
+        await savePasscode({ ...DEFAULT_POLICY, ...(off && { passcode: false }) }, of, value),
       );
     }
     return 0;

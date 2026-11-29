@@ -15,7 +15,7 @@ import {
 } from '@appdyno/core';
 import { z } from 'zod';
 import type { Answers } from './answers.js';
-import { passcodeSaved } from './passcode.js';
+import { passcodeMark } from './passcode.js';
 import type { Policy } from './policy.js';
 import type { ServerContext } from './context.js';
 import { DeviceOut, DevicesOut, ActionOut, DoneOut } from './schemas.js';
@@ -143,7 +143,7 @@ export function deviceOps(ctx: ServerContext, { info, changing, afterChange }: A
             ...holderOf(ctx.heldBy(d.serial)),
             ...(pooled && { pool: { waiting: waitingFor(pooled) } }),
             ...(blocked && { blocked }),
-            ...(passcodeSaved(d.serial) && { passcode: true as const }),
+            ...(allowed && (await passcodeMark(ctx.providers, d.serial))),
           };
         };
         // each driver's blocks are read once that driver has listed, not once the slowest has

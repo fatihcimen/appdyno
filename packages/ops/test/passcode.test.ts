@@ -10,6 +10,7 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
+  inCall,
   PASSCODE_CAPPED,
   PASSCODE_WRONG,
   type DeviceProvider,
@@ -19,7 +20,14 @@ import { DeviceError, LOCKED_HINT } from '@appdyno/protocol';
 import { opCaller } from '@appdyno/testing/calls.js';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { DEFAULT_POLICY, flowsFor, opsFor, ServerContext, type Policy } from '../src/index.js';
+import {
+  DEFAULT_POLICY,
+  flowsFor,
+  opsFor,
+  ServerContext,
+  WINDOW,
+  type Policy,
+} from '../src/index.js';
 import { passcodeTool, UNLOCKED } from '../src/passcode.js';
 import { ANYWHERE } from './flow/harness.js';
 import { readFlow, refuseHeldSecret } from '../src/flow/shared.js';
@@ -42,7 +50,7 @@ function fakeTool(): SecretTool {
       return Promise.resolve('');
     }
     const had = items.get(id);
-    if (had === undefined) return Promise.reject(new Error('none'));
+    if (had === undefined) return Promise.reject(Object.assign(new Error('none'), { code: 44 }));
     if (args[0] === 'delete-generic-password') items.delete(id);
     return Promise.resolve(args.includes('-w') ? `${had}\n` : '');
   };
@@ -167,6 +175,10 @@ describe('set_device passcode', () => {
       expect(refused.text).toContain(`${SERIAL} is locked behind its passcode`);
       expect(refused.text).toContain('a saved passcode is off on this server');
       expect(refused.text).not.toMatch(/set_device (passcode|unlock)/);
+      // Activity keeps the hint the client read, and not the one that names a save
+      const kept = everythingIn(join(state, 'activity'));
+      expect(kept).toContain('a saved passcode is off on this server');
+      expect(kept).not.toContain('save that with set_device passcode');
       expect(lock.keys).toBe(0);
       await on.call('set_device', { name: 'passcode', value: '' });
     }
@@ -245,6 +257,63 @@ describe('unlocking with the saved passcode', () => {
     over();
     await expect(late).rejects.toMatchObject({ code: 'DEVICE_LOCKED' });
     expect(lock).toMatchObject({ locked: true, keys: 0 });
+  });
+
+  it("never unlocks for the Mac app's window, by its own context or by its name on a call", async () => {
+    const right = random();
+    const { device, lock } = lockable(SERIAL, right);
+    const { call } = serverOf(device);
+    await call('set_device', { name: 'passcode', value: right });
+    const provider: DeviceProvider = {
+      list: () => Promise.resolve([{ serial: SERIAL, state: 'device', ready: true }]),
+      handles: () => true,
+      open: () => device,
+    };
+    // a pane's action, as the window sends one: an op of the window's own context
+    const window = new ServerContext(DEFAULT_POLICY, [provider], { app: 'dev.app', tool: WINDOW });
+    const pane = await opCaller(opsFor(window))('read_screen');
+    expect(pane).toMatchObject({ error: true, data: { code: 'DEVICE_LOCKED' } });
+    // and a call that says it is the window's, on any context
+    const named = await inCall({ client: WINDOW }, () => call('read_screen'));
+    expect(named).toMatchObject({ error: true, data: { code: 'DEVICE_LOCKED' } });
+    expect(lock).toMatchObject({ locked: true, keys: 0 });
+    // a client's call still opens it
+    expect((await call('read_screen')).text).toContain(UNLOCKED);
+  });
+
+  it('keeps the passcode and its tries for the device behind a serial, not for the serial', async () => {
+    const right = random();
+    const phone = (serial: string, identity: string) => {
+      const made = lockable(serial, right);
+      Object.assign(made.device, { identity: () => Promise.resolve(identity) });
+      return { ...made, ...serverOf(made.device) };
+    };
+    // one phone, on its cable and over Wi-Fi
+    const usb = phone('R58N123', 'R58N123XYZ');
+    const wifi = phone('adb-R58N123._adb-tls-connect._tcp', 'R58N123XYZ');
+    const wrong = (on: typeof usb) => on.call('set_device', { name: 'passcode', value: random() });
+    await wrong(usb);
+    expect((await usb.call('read_screen')).text).toContain(PASSCODE_WRONG);
+    expect((await wifi.call('set_device', { name: 'passcode' })).text).toBe(
+      'saved, and it did not open the device',
+    );
+    expect((await wifi.call('list_devices')).text).toContain('passcode saved');
+    // three wrong in a row over both names, and not three for each
+    await wrong(wifi);
+    expect((await wifi.call('read_screen')).text).toContain(PASSCODE_WRONG);
+    await wrong(usb);
+    expect((await usb.call('read_screen')).text).toContain(PASSCODE_CAPPED);
+    expect((await wrong(wifi)).text).toContain(PASSCODE_CAPPED);
+    expect(usb.lock.keys + wifi.lock.keys).toBeGreaterThan(0);
+    expect(everythingIn(join(state, 'passcode'))).toContain('"wrong":3');
+    // another device on a serial that one had: it finds no passcode, and nothing is typed on it
+    const next = phone('R58N123', 'ANOTHER-ONE');
+    expect((await next.call('set_device', { name: 'passcode' })).text).toBe('none saved');
+    expect((await next.call('list_devices')).text).not.toContain('passcode saved');
+    expect((await next.call('read_screen')).text).toContain(
+      'R58N123 is locked behind its passcode',
+    );
+    expect(next.lock.keys).toBe(0);
   });
 
   it('tries nothing on a device whose driver types no passcode yet', async () => {
@@ -429,6 +498,38 @@ describe('the value stays out of everything', () => {
     }
     expect(lines[0]).toBe(lines[1]);
     expect(lines[0]).toContain('passcode=•••');
+  });
+
+  it('refuses and masks a preset line that holds one after a comma, saves no preset of it, and reads no such flow', async () => {
+    const value = 'pc4821zz';
+    const { call } = serverOf(lockable(SERIAL, random()).device);
+    const refused = await call('set_device', {
+      name: 'preset',
+      value: `dark_mode=on,passcode=${value}`,
+      title: 'night',
+    });
+    expect(refused).toMatchObject({ error: true, data: { code: 'INVALID_ARGUMENT' } });
+    expect(refused.text).toContain('a preset holds no passcode');
+    // what the Mac app's Activity pane reads, and the presets' file
+    const kept = everythingIn(state);
+    expect(kept).toContain('"value":"passcode=•••"');
+    expect(kept).not.toContain(value);
+    expect(kept).not.toContain('dark_mode=on');
+    expect((await call('set_device', { name: 'preset' })).text).toBe('no preset is saved');
+    // in a flow's file the line is refused before the run: no record, report or log of a run has it
+    const dir = mkdtempSync(join(tmpdir(), 'appdyno-flow-'));
+    const file = join(dir, 'a.flow');
+    writeFileSync(file, `app dev.app\nsetting preset dark_mode=on,passcode=${value}\n`);
+    const e = (() => {
+      try {
+        return readFlow(file, ANYWHERE);
+      } catch (x) {
+        return x as Error;
+      }
+    })();
+    expect(e).toBeInstanceOf(Error);
+    expect((e as Error).message).toContain('a file holds no passcode');
+    expect((e as Error).message).not.toContain(value);
   });
 
   it("says a driver's own refusal as it is where the passcode was not yet taken", async () => {

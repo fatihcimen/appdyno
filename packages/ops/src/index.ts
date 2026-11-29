@@ -114,6 +114,7 @@ export { Session } from './session.js';
 export { shownSize } from './shown-size.js';
 export {
   forgetPasscode,
+  passcodeKey,
   passcodeStatus,
   passcodeStatuses,
   passcodeTool,
