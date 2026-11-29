@@ -83,7 +83,12 @@ export declare function asked(a: string, b: string): void;
   it('hold a member that calls a tool by the calls it takes, and what it answers as each tool answers', () => {
     const project = mkdtempSync(join(tmpdir(), 'appdyno-kept-'));
     mkdirSync(join(project, 'node_modules'));
-    const face = (tools: string, asked: string, close: string) => `export interface Tools {
+    const face = (
+      tools: string,
+      asked: string,
+      close: string,
+      returned: string,
+    ) => `export interface Tools {
 ${tools}
 }
 export type ToolName = keyof Tools & string;
@@ -97,11 +102,14 @@ export type Sibling = {
   tool<N extends ToolName>(name: N, args: Tools[N]['args']): Promise<Answer<N>>;
   close(): Promise<{ cleanup: ${close} }>;
 };
+export type Returned = { tool<N extends ToolName>(name: N, args: Tools[N]['args']): Promise<${returned}> };
 `;
     install(
       project,
       WAS,
-      types(face(`  t: { args: { x?: string }; data: { r: string } };`, '', 'string[]')),
+      types(
+        face(`  t: { args: { x?: string }; data: { r: string } };`, '', 'string[]', 'Answer<N>'),
+      ),
     );
     install(
       project,
@@ -112,11 +120,12 @@ export type Sibling = {
   added: { args: object; data: object };`,
           ', options: { n: number }',
           'number',
+          'void',
         ),
       ),
     );
     expect(notKept(project, { 'dist/index.d.ts': 'appdyno' }).sort()).toEqual(
-      ['appdyno Asked.tool', 'appdyno Sibling'].sort(),
+      ['appdyno Asked.tool', 'appdyno Returned.tool answer', 'appdyno Sibling'].sort(),
     );
   });
 });

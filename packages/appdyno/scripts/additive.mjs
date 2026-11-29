@@ -71,8 +71,8 @@ function exportsOf(file) {
  * members the new adds: so a field is added only as optional, and a type only widened, as a union is by a value.
  * `Answered`, for what a tool answers: no key of the old is gone, and the old fits the new with each field made
  * optional, so a field may be added as required, as a reader that never asked for it is not changed by it. `Takes`: a
- * function takes every call the old one took. A generic is checked at `any`. A type's `CALL` is held by `Takes` and the
- * rest of the type by `Kept`: held whole, it would hold each tool's answer to `Kept`, not `Answered`.
+ * function takes every call the old one took. A generic is checked at `any`. A type's `CALL` is held by `Takes` and what
+ * it answers by `Answered`, the rest of the type by `Kept`: held whole, it would hold each tool's answer to `Kept`.
  */
 const RULE = `type Fits<O, N> = [O] extends [N] ? true : false;
 type Added<O, N> = Exclude<keyof N, keyof O>;
@@ -112,6 +112,10 @@ function checksOf(e, o, n) {
     return [
       ['', `Kept<Omit<${was}${args}, '${CALL}'>, Omit<${now}${args}, '${CALL}'>>`],
       [`.${CALL}`, `Takes<${was}${args}['${CALL}'], ${now}${args}['${CALL}']>`],
+      [
+        `.${CALL} answer`,
+        `Answered<Awaited<ReturnType<${was}${args}['${CALL}']>>, Awaited<ReturnType<${now}${args}['${CALL}']>>>`,
+      ],
     ];
   return [['', `Kept<${was}${args}, ${now}${args}>`]];
 }
