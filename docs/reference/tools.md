@@ -418,7 +418,7 @@ A selector goes in `selector` in every tool and step that takes one, `read_scree
 
 ### A change is read back
 
-Each change is read back: the answer says `changed` only when the device then reads otherwise than before, and `restore` says restored only of what then reads as it was. `text_size` on iOS is one of its sizes, from `extra-small` to `accessibility-extra-extra-extra-large`, and on Android a scale from 0.25 to 5 or `default`: another is refused, with what it takes. On a simulator and an iPhone an accessibility size turns on Larger Accessibility Sizes with it, which iOS 27.2 then leaves on: it is written down first, and `restore` puts it back after the size. A location `set_device` `location` fixes is written down as a condition is, so `restore` and the session's end take it back to the real one.
+Each change is read back: the answer says `changed` only when the device then reads otherwise than before, and `restore` says restored only of what then reads as it was. `text_size` on iOS is one of its sizes, from `extra-small` to `accessibility-extra-extra-extra-large`, and on Android a scale from 0.25 to 5 or `default`: another is refused, with what it takes. On a simulator an accessibility size turns on Larger Accessibility Sizes with it, which iOS 27.2 then leaves on: it is written down first, and `restore` puts it back after the size. On an iPhone `set_device` turns it on itself before such a size, written down and put back the same way. A location `set_device` `location` fixes is written down as a condition is, so `restore` and the session's end take it back to the real one.
 
 ### Presets
 

@@ -418,7 +418,7 @@ Bir seçici, onu alan her araçta ve adımda, aralarında `read_screen` ve `chec
 
 ### Bir değişiklik geri okunur
 
-Her değişiklik geri okunur: yanıt `changed`'i yalnızca cihaz sonra öncekinden başka okunduğunda söyler, `restore` da yalnızca yeniden eskisi gibi okunan için "geri konuldu" der. `text_size` iOS'ta kendi boyutlarından biridir, `extra-small`'dan `accessibility-extra-extra-extra-large`'a kadar; Android'de 0,25 ile 5 arasında bir ölçek ya da `default`: başkası, aldıklarıyla birlikte reddedilir. Bir simulator'da ve bir iPhone'da bir erişilebilirlik boyutu Larger Accessibility Sizes'ı da açar ve iOS 27.2 onu sonra açık bırakır: önce yazılır, `restore` da onu boyuttan sonra geri koyar. `set_device` `location`'ın sabitlediği bir konum da bir koşul gibi yazılır, böylece `restore` ve oturumun sonu onu gerçek konuma geri götürür.
+Her değişiklik geri okunur: yanıt `changed`'i yalnızca cihaz sonra öncekinden başka okunduğunda söyler, `restore` da yalnızca yeniden eskisi gibi okunan için "geri konuldu" der. `text_size` iOS'ta kendi boyutlarından biridir, `extra-small`'dan `accessibility-extra-extra-extra-large`'a kadar; Android'de 0,25 ile 5 arasında bir ölçek ya da `default`: başkası, aldıklarıyla birlikte reddedilir. Bir simulator'da bir erişilebilirlik boyutu Larger Accessibility Sizes'ı da açar ve iOS 27.2 onu sonra açık bırakır: önce yazılır, `restore` da onu boyuttan sonra geri koyar. Bir iPhone'da böyle bir boyuttan önce onu `set_device` kendisi açar; aynı biçimde yazılır ve geri konur. `set_device` `location`'ın sabitlediği bir konum da bir koşul gibi yazılır, böylece `restore` ve oturumun sonu onu gerçek konuma geri götürür.
 
 ### Hazır ayarlar
 
