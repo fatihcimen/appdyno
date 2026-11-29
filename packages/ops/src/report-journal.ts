@@ -2,6 +2,7 @@ import { appendFileSync, existsSync, readFileSync } from 'node:fs';
 import { renderScreen } from '@appdyno/core';
 import type { ServerContext } from './context.js';
 import { redactLog } from './policy.js';
+import { holdsPasscode } from './presets.js';
 import { journalOf, openReports, type Step } from './report-state.js';
 import { reportShot } from './report-write.js';
 import { LOOKS_ONLY } from './step-schemas.js';
@@ -60,7 +61,7 @@ export function shownArgs(op: Op, args: unknown, clean: (s: string) => string): 
     const hidden =
       o.name === 'passcode' && o.value
         ? '•••'
-        : o.name === 'preset' && typeof o.value === 'string' && /(^|\s)passcode=/.test(o.value)
+        : o.name === 'preset' && typeof o.value === 'string' && holdsPasscode(o.value)
           ? 'passcode=•••'
           : undefined;
     return Object.fromEntries(

@@ -158,9 +158,15 @@ export function checkDeviceStep(st: FlowStep, line: number) {
   }
   if (st.action !== 'setting') return;
   // said without the line's words: one of them may be the passcode
-  if (a.name === 'passcode')
+  if (
+    a.name === 'passcode' ||
+    (a.name === 'preset' &&
+      String(a.value ?? '')
+        .split(/[\s,]+/)
+        .some((pair) => /^passcode(=|$)/i.test(pair)))
+  )
     throw new FlowError(
-      'setting passcode: a file holds no passcode. Save it before the run, by appdyno passcode set, and open the device with setting unlock',
+      'setting: a file holds no passcode, in a preset line either. Save it before the run, by appdyno passcode set, and open the device with setting unlock',
       line,
     );
   if (a.name === 'restore' && Object.keys(a).length > 1)
