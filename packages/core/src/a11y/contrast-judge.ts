@@ -18,17 +18,25 @@ const OPEN = ['logotype', 'incidental'];
 
 const said = (m: Pick<Seen, 'ratio' | 'fg' | 'bg'>) =>
   `${cutDown(m.ratio, 4)}:1 ${m.fg} on ${m.bg}`;
-/** The measure in words, with what keeps it from the whole truth: a background of many colours, thin strokes. */
+/**
+ * The measure in words, with what keeps it from the whole truth: a background of many colours, thin strokes, a second
+ * ink beside the main one.
+ */
 const words = (m: Seen) =>
   m.bgRange
     ? `${said(m)}, ${cutDown(m.bgRange[0], 4)} to ${cutDown(m.bgRange[1], 4)}:1 over its background`
     : m.lowerBound
       ? `at least ${said(m)}, its strokes thinner than their colour`
-      : said(m);
+      : m.other
+        ? `${said(m)}, beside its main ink at ${cutDown(m.other.ratio, 4)}:1 ${m.other.fg}`
+        : said(m);
 
-/** The ratios the truth lies between: against the worst and best background seen, and up from a thin stroke's. */
+/**
+ * The ratios the truth lies between: against the worst and best background seen, up from a thin stroke's, and from a
+ * second ink's to the main one's (a caret, an emoji or a link may be no part of the text).
+ */
 const rangeOf = (m: Seen): [number, number] => {
-  const [lo, hi] = m.bgRange ?? [m.ratio, m.ratio];
+  const [lo, hi] = m.bgRange ?? [m.ratio, m.other?.ratio ?? m.ratio];
   return [lo, m.lowerBound ? Infinity : hi];
 };
 
@@ -40,16 +48,20 @@ const yOf = (hex: string) =>
 
 /**
  * Why what was measured is not the colours a person sees, where it is not: a profile this tool does not read, or
- * declared colours the picture disagrees with, its background more than 0.01 apart in luminance or its ratio over 5 %
- * above the declared one or 15 % under it (antialiasing only lowers a measured ratio).
+ * declared colours the picture disagrees with, its background more than 0.01 apart in luminance, its ratio over 5 %
+ * above the declared one or 15 % under it (antialiasing only lowers a measured ratio), or on the other side of a
+ * threshold from it, as `need` and 3:1 are.
  */
-function doubtOf(m: Seen) {
+function doubtOf(m: Seen, need: number) {
   if (m.profile === 'unknown') return "the picture's colour profile is not one appdyno reads";
   const p = m.pixels;
+  if (m.colours === 'pixels' || !p) return undefined;
+  const across = [LARGE_NEED, need].some((t) => p.ratio < t !== m.ratio < t);
   if (
-    m.colours !== 'pixels' &&
-    p &&
-    (p.ratio > m.ratio * 1.05 || p.ratio < m.ratio * 0.85 || Math.abs(yOf(p.bg) - yOf(m.bg)) > 0.01)
+    across ||
+    p.ratio > m.ratio * 1.05 ||
+    p.ratio < m.ratio * 0.85 ||
+    Math.abs(yOf(p.bg) - yOf(m.bg)) > 0.01
   )
     return 'the colours on the screen are not the declared ones: a scrim or an overlay?';
   return undefined;
@@ -116,7 +128,7 @@ export function judgeTextContrast(
     ...(criteria.includes('1.4.3') && { advisory }),
     ...(why && { message: `${words(m)}, ${why}` }),
   });
-  const doubt = doubtOf(m);
+  const doubt = doubtOf(m, need);
   if (doubt) return person(doubt);
   if (hint && lo < SMALL_NEED) return person("a field's hint");
   const fails = (ratio: number) => ratio < LARGE_NEED || (known !== undefined && ratio < known);
@@ -128,18 +140,21 @@ export function judgeTextContrast(
       ...base,
       ...(note && { message: `${words(m)}; the platforms' own checks pass it at 18 pt, or bold` }),
       outcome: 'failed',
-      // in the band only WCAG2ICT's reading fails it, so no colour the app declared makes it certain
-      confidence: band && hi >= LARGE_NEED ? 'likely' : certain(m),
+      // in the band only WCAG2ICT's reading fails it, and a frame's bound is no size: neither is certain
+      confidence: (band || note) && hi >= LARGE_NEED ? 'likely' : certain(m),
       criteria: ['1.4.3'],
       advisory,
       ...(band && { readings: platformReadings(hi) }),
     };
   }
-  if (fails(lo)) return person();
-  if (known === undefined && lo < SMALL_NEED) return person('text size not known');
+  if (fails(lo))
+    return person(m.other && 'a second colour beside the text: a link, an icon or a caret?');
+  // in the band from 18.662 to 23.994 only the weight is not known
+  const unknown = m.textPt === undefined ? 'text size not known' : 'its weight not known';
+  if (known === undefined && lo < SMALL_NEED) return person(unknown);
   // 1.4.3 is met here; 1.4.6 alone counts only where the standard is of AAA, and from 4.5 the size decides it
   if (advisory.length && large === undefined && lo >= ENHANCED.large)
-    return person('text size not known', advisory);
+    return person(unknown, advisory);
   if (advisory.length && hi < enhanced)
     return {
       ...base,
@@ -160,9 +175,9 @@ export function judgeNonTextContrast(m: Seen | undefined): Judged | 'passed' {
       message: 'contrast reported with no ratio',
     };
   const [lo, hi] = rangeOf(m);
-  if (lo >= LARGE_NEED) return 'passed';
+  const doubt = doubtOf(m, LARGE_NEED);
+  if (lo >= LARGE_NEED && !doubt) return 'passed';
   const measured: Measure = { ...m, need: LARGE_NEED, textSize: 'unknown' };
-  const doubt = doubtOf(m);
   if (doubt || hi >= LARGE_NEED)
     return {
       outcome: 'cantTell',
