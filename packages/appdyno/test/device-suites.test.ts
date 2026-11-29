@@ -379,14 +379,68 @@ describe('ci.sh', () => {
 });
 
 describe('what ci.sh asks of adb before an Android run', () => {
-  const drawn = (adb: string | undefined) =>
-    lib('hardware_gpu emulator-5554', { ANDROID_HOME: sdkWith(adb) });
+  const drawn = (adb: string | undefined, env: Record<string, string> = {}) =>
+    lib('hardware_gpu emulator-5554', { ANDROID_HOME: sdkWith(adb), ...env });
 
   it('takes an emulator that draws on the host GPU, by the adb of the SDK', () => {
+    // as appdyno-rel140 read with -gpu host on 2026-11-29
     const r = drawn(
-      'echo "GLES: Google (Apple), Android Emulator OpenGL ES Translator (Apple M3)"',
+      'echo "GLES: Google (Apple), Android Emulator OpenGL ES Translator (Apple M1 Pro), OpenGL ES 3.0 (4.1 Metal - 90.5)"',
     );
     expect([r.status, r.stderr]).toEqual([0, '']);
+  });
+
+  describe('one that draws by ANGLE over Vulkan, with no GLES line', () => {
+    // the getprop is as appdyno-rel140 read with -feature GuestAngle on 2026-11-29; the dump's header is AOSP's
+    // GaneshVkRenderEngine's, as that boot was told, as the run kept no dump
+    const angle = `case "$*" in
+      *SurfaceFlinger*) printf '%s\\n' 'SurfaceFlinger global state:' ' ------------RE Vulkan (Ganesh)----------' 'Vulkan device initialized: 1' ;;
+      *ro.hardware.egl*) echo angle ;;
+    esac`;
+    const qemu = (args: string) =>
+      toolsOf({
+        ps: `echo "/Users/me/Library/Android/sdk/emulator/qemu/darwin-aarch64/qemu-system-aarch64-headless -avd appdyno-rel140 ${args}"`,
+      });
+    const started = (adb: string, args: string) =>
+      drawn(adb, { PATH: `${qemu(args)}:/usr/bin:/bin` });
+
+    it('takes it where its emulator was started on the host GPU', () => {
+      const r = started(
+        angle,
+        '-port 5554 -gpu host -no-window -no-audio -no-boot-anim -grpc 8554 -grpc-use-token -feature GuestAngle -no-snapshot-load -no-snapshot-save',
+      );
+      expect([r.status, r.stderr]).toEqual([0, '']);
+    });
+
+    it('refuses it on a software Vulkan, or where no -gpu says which', () => {
+      for (const gpu of [
+        '-gpu swiftshader_indirect',
+        '-gpu lavapipe',
+        '-gpu swangle',
+        '-gpu guest',
+        '',
+      ]) {
+        const r = started(angle, `-port 5554 ${gpu} -no-window -feature GuestAngle`);
+        expect(r.status, gpu).toBe(2);
+        expect(r.stderr).toContain('emulator-5554 draws by ANGLE over Vulkan');
+        expect(r.stderr).toContain(gpu ? `(${gpu})` : '(no -gpu on its process)');
+      }
+    });
+
+    it("goes by its own emulator's process, not another's on a port that starts the same", () => {
+      const r = started(angle, '-port 55540 -gpu host -feature GuestAngle');
+      expect(r.status).toBe(2);
+      expect(r.stderr).toContain('(no -gpu on its process)');
+    });
+
+    it('does not take a Vulkan dump on an EGL other than ANGLE for one', () => {
+      const r = started(
+        angle.replace('echo angle', 'echo emulation'),
+        '-port 5554 -gpu host',
+      );
+      expect(r.status).toBe(2);
+      expect(r.stderr).toContain('emulator-5554 does not say how it draws');
+    });
   });
 
   it('refuses one that draws in software', () => {
