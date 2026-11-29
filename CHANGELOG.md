@@ -2,6 +2,17 @@
 
 [Türkçe](CHANGELOG.tr.md)
 
+## Unreleased
+
+### Changed
+
+- **Every tool says what its arguments are, to a model that reads it alone.** `device`, `read` and an `app` that falls back on the selected one say what they are on each tool that takes them, and `read` its default, `diff`, where the server's instructions alone said them, which a client may not give its model; so does a measure's `scenario` on `run_flow`, `record_session` and `compare_performance`. The descriptions of `open_link`, `compare_performance`, `record_session`, `answer_alert`, `read_logs`, `run_flow`, `run_steps`, `send_push` and `show_mirror` say first what each is for, then each action, what it changes and returns, and which tool does what it does not. `manage_app` names every action, `use_device` and `set_device` each say when the other is the one, and `launch_app`, `inspect_app`, `read_screen`, `list_devices`, `tap_screen`, `swipe_screen` and `measure_performance` each say a little more of what they do. `compare_performance` `replace`, `dryRun` and `kind`, `record_session` `maxSeconds`, `manage_app` `service`, `set_device` `app` and `show_mirror` `wifi` say what they are.
+
+### Fixed
+
+- A trace a baseline took was pinned for good in `traces-pinned.json`, and `perf prune` never removed it: on a Mac whose test runs took baselines in projects deleted after, 1,297 pins held 13.5 GB that nothing could free. A pin now names the project and the key of the baseline that took it, in `traces-pins.json`, and holds only while that baseline still holds the run. `traces-pinned.json` stays the list of the names held, which an older build sharing the folder reads, and a name in it alone, as one written before 1.5.0, holds for 30 days from that file's last write.
+- A release sweep whose device died before its end, as an emulator's renderer did after its last suite, could not be run again: the device was read as the sweep ended, as `Android emulator` on `unknown`, and a `--rerun` on it, booted again, found no sweep of it. `scripts/ci.sh --release-evidence` reads the device's model and OS before its first step, while it answers, and keeps them in the run's record, which `add` and `--rerun` go by.
+
 ## 1.4.1 - 2026-11-29
 
 appdyno 1.4.1 lets time pass in a run of steps and goes back on iOS, and on iOS it no longer reads what a panel kept over a list covers. The Mac app's icon is Dyno. An app's data copied to this Mac reaches none of its other files and carries no project of its own to a test run. A request a capture held is no longer cut as the capture stops, and a merged test record keeps a shard that never ran.

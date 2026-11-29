@@ -2,6 +2,17 @@
 
 [English](CHANGELOG.md)
 
+## Unreleased
+
+### Değişenler
+
+- **Her araç, onu tek başına okuyan bir modele argümanlarının ne olduğunu söyler.** `device`, `read` ve seçili olana düşen bir `app`, onları alan her araçta ne olduklarını, `read` de varsayılanını, `diff`, söyler; bunları yalnızca sunucunun talimatları söylüyordu, bir istemci de talimatları modeline vermeyebilir. Bir ölçümün `scenario`'su da `run_flow`, `record_session` ve `compare_performance` üzerinde söyler. `open_link`, `compare_performance`, `record_session`, `answer_alert`, `read_logs`, `run_flow`, `run_steps`, `send_push` ve `show_mirror` açıklamaları önce her birinin ne için olduğunu, sonra her eylemi, neyi değiştirip ne döndürdüğünü ve yapmadığını hangi aracın yaptığını söyler. `manage_app` her eylemi adlandırır, `use_device` ile `set_device` her biri ötekinin ne zaman doğru araç olduğunu söyler, `launch_app`, `inspect_app`, `read_screen`, `list_devices`, `tap_screen`, `swipe_screen` ve `measure_performance` da her biri yaptığından biraz daha fazlasını söyler. `compare_performance` `replace`, `dryRun` ve `kind`, `record_session` `maxSeconds`, `manage_app` `service`, `set_device` `app` ve `show_mirror` `wifi` ne olduklarını söyler.
+
+### Düzeltilenler
+
+- Bir baseline'ın aldığı bir trace `traces-pinned.json` içinde kalıcı olarak sabitlenirdi ve `perf prune` onu hiç silmezdi: test çalıştırmaları sonradan silinen projelerde baseline alan bir Mac'te 1.297 sabitleme, hiçbir şeyin boşaltamadığı 13,5 GB tutuyordu. Bir sabitleme artık onu alan baseline'ın projesini ve anahtarını `traces-pins.json` içinde adlandırır ve yalnızca o baseline çalıştırmayı tuttuğu sürece geçerlidir. `traces-pinned.json`, klasörü paylaşan daha eski bir sürümün okuduğu, tutulan adların listesi olarak kalır; yalnızca onda olan bir ad, 1.5.0'dan önce yazılmış biri gibi, o dosyanın son yazılışından itibaren 30 gün geçerlidir.
+- Cihazı sonundan önce ölen bir sürüm taraması, bir emulator'ın renderer'ının son suite'inden sonra öldüğü gibi, yeniden çalıştırılamazdı: cihaz tarama biterken okunurdu, `unknown` üzerinde `Android emulator` olarak, ve yeniden açılan cihazdaki bir `--rerun` onun hiçbir taramasını bulamazdı. `scripts/ci.sh --release-evidence` cihazın modelini ve OS'unu ilk adımından önce, cihaz yanıt verirken okur ve `add` ile `--rerun`'ın dayandığı çalıştırma kaydında saklar.
+
 ## 1.4.1 - 2026-11-29
 
 appdyno 1.4.1 bir adım dizisinde zamanın geçmesine izin verir ve iOS'ta geri gider; iOS'ta bir listenin üzerinde tutulan bir panelin kapladığını da artık okumaz. Mac uygulamasının simgesi Dyno'dur. Bu Mac'e kopyalanan bir uygulama verisi Mac'in başka hiçbir dosyasına ulaşmaz ve bir test koşusuna kendi projesini taşımaz. Bir yakalamanın tuttuğu istek, yakalama dururken artık kesilmez; birleştirilmiş bir test kaydı hiç çalışmayan bir shard'ı korur.
