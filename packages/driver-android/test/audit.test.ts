@@ -242,6 +242,14 @@ describe('android accessibility checks', () => {
     ]);
     // at another text scale an sp size says nothing of the size delivered
     expect(at('1.3')[0]).not.toHaveProperty('textPt');
+    // nor does a size of no unit, at any scale (review 17: taken as delivered)
+    const plain = auditAndroid(t, picture(img), {
+      scale: SCALE,
+      rendering: rendering.map((r) => (r.n === 1 ? { ...r, unit: undefined } : r)),
+      textScale: 'default',
+    }).issues[0]?.measured;
+    expect(plain).toMatchObject({ colours: 'declared' });
+    expect(plain).not.toHaveProperty('textPt');
   });
 
   it("a button's transparent inset (the page around its fill) is not taken for its text colour", () => {

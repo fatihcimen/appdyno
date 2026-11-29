@@ -78,8 +78,10 @@ export function declaredOf(
   };
   return (i: number): Declared | undefined => {
     const r = row(i);
+    // a size of no unit may be scaled by anything: it is no size delivered
     const sized =
       r?.px !== undefined &&
+      r.unit !== undefined &&
       (r.unit !== SP || (o.textScale !== undefined && atDefault(o.textScale)));
     const colours = !!r && opaque(r.text) && opaque(r.bg) && shownWhole(i);
     if (!r || (!sized && !colours)) return undefined;
