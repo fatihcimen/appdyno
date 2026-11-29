@@ -1,4 +1,4 @@
-import type { AuditIssue, Observed } from '@appdyno/protocol';
+import type { AuditIssue, AuditResult, Observed } from '@appdyno/protocol';
 import { describe, expect, it } from 'vitest';
 import {
   boundText,
@@ -12,6 +12,7 @@ import {
   readContrast,
   screenContrast,
   type Declared,
+  type UiElement,
 } from '../../src/index.js';
 import { cicp, iccp, displayP3, png16, png8 } from './pictures.js';
 import { CONTEXT, el, OBSERVED } from './screen.js';
@@ -36,7 +37,7 @@ const read = (
     ...(o.declared && { declared: o.declared }),
   });
 const seen = (m: ReturnType<typeof read>): Seen => {
-  if (!m || typeof m === 'string') throw new Error(`no contrast read: ${m}`);
+  if (typeof m === 'string') throw new Error(`no contrast read: ${m}`);
   return m;
 };
 const outcome = (j: ReturnType<typeof judgeTextContrast>) =>
@@ -362,6 +363,32 @@ describe("a screen's contrast", () => {
       passed: 0,
       notMeasured: 1,
     });
+  });
+
+  it('counts as targets only the words a platform says an element draws (review 9)', () => {
+    const els = [
+      must(CONTEXT.elements[0], 'the root'),
+      el('StaticText', [40, 100, 200, 20], { label: 'Wi-Fi' }),
+      // a switch's value, its state
+      el('Switch', [40, 140, 51, 31], { label: 'Wi-Fi', text: '1' }),
+    ];
+    const ios = { ...CONTEXT, platform: 'ios' as const, unit: 'pt' as const, elements: els };
+    const r: AuditResult = {
+      engine: 'platform',
+      issues: [],
+      truncated: false,
+      elapsedMs: 1,
+      alsoRan: ['text-contrast'],
+    };
+    const targets = (words?: (e: UiElement) => string | undefined) => {
+      const { rules } = evaluate(r, { ...ios, ...(words && { words }) }).scan;
+      return ['text-contrast', 'apple:contrast'].map(
+        (id) => rules.find((x) => x.rule === id)?.targets,
+      );
+    };
+    expect(targets((e) => (e.type === 'StaticText' ? e.label : undefined))).toEqual([1, 1]);
+    // with none, the switch's value is read as its text
+    expect(targets()).toEqual([2, 2]);
   });
 
   it('counts the unmeasured out of the passes, a disabled text inapplicable, the host’s rules beside', () => {
