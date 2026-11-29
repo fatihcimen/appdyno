@@ -137,7 +137,11 @@ describe('a background of more than one colour (F10)', () => {
     expect(lo).toBeLessThan(4.5);
     expect(hi).toBeGreaterThanOrEqual(4.5);
     expect(outcome(judgeTextContrast(range, 16))).toBe('cantTell needs-human');
-    expect(outcome(judgeTextContrast(over(0x76, 0x88, 0x99), 16))).toBe('failed likely');
+    // its whole range under 3:1, from 1.3685 to 1.4974 (review 13: it had none, and failed by its one ratio)
+    const under = over(0x76, 0x88, 0x99);
+    expect(must(under.bgRange, 'a range')[0]).toBeCloseTo(1.3685, 3);
+    expect(must(under.bgRange, 'a range')[1]).toBeCloseTo(1.4974, 3);
+    expect(outcome(judgeTextContrast(under, 16))).toBe('failed likely');
     // a range whose best is under the need fails
     expect(outcome(judgeTextContrast({ ...range, bgRange: [2.1, 4.2] }, 16))).toBe('failed likely');
   });
@@ -168,15 +172,19 @@ describe("a picture's profile (F11 to F16)", () => {
     expect(p3(green, []).ratio).toBeCloseTo(4.419904940168463, 6);
   });
 
-  it('F13, F14: takes cICP as the profile, and one it does not read is a person’s', () => {
+  it('F13, F14: takes cICP as the profile, and one it does not read is not measured', () => {
     expect(p3(violet, [cicp(12, 13, 0, 1)]).ratio).toBeCloseTo(4.491413860684723, 6);
-    const pq = p3(violet, [cicp(9, 16, 0, 1)]);
-    expect(pq.profile).toBe('unknown');
-    const j = judgeTextContrast(pq, 16);
+    const white: [number, number, number] = [65535, 65535, 65535];
+    const pq = png16(W, H, (x) => (x % 12 < 3 ? violet : white), [cicp(9, 16, 0, 1)]);
+    expect(read(pq)).toBe('colours-unknown');
+    // an observation of such a picture is a person's, an icon's too, which passed at 3:1 (review 6)
+    const unknown: Seen = { ...p3(violet, []), profile: 'unknown' };
+    const j = judgeTextContrast(unknown, 16);
     expect(outcome(j)).toBe('cantTell needs-human');
     expect(j !== 'passed' && j.message).toContain(
       "the picture's colour profile is not one appdyno reads",
     );
+    expect(outcome(judgeNonTextContrast(unknown))).toBe('cantTell needs-human');
   });
 
   it('F15: an untagged picture is read as sRGB and says so', () => {
@@ -200,12 +208,14 @@ describe("a picture's profile (F11 to F16)", () => {
 describe('declared colours (F17)', () => {
   const declared: Declared = { text: 0xff777777, bg: 0xffffffff, colours: 'declared' };
 
-  it('fail for certain where the picture agrees, and are a person’s under a scrim', () => {
+  it('fail for certain where the picture agrees at a known size, and are a person’s under a scrim', () => {
     const m = seen(read(strokes(grey(0x77), grey(0xff)), { declared }));
     expect(m).toMatchObject({ colours: 'declared', fg: '#777777', bg: '#FFFFFF' });
     expect(m.ratio).toBeCloseTo(4.478089453577214, 9);
     expect(m.pixels?.bg).toBe('#FFFFFF');
-    expect(outcome(judgeTextContrast(m, 16))).toBe('failed certain');
+    expect(outcome(judgeTextContrast({ ...m, textPt: 16 }))).toBe('failed certain');
+    // a frame's bound is no size: only likely (review 8)
+    expect(outcome(judgeTextContrast(m, 16))).toBe('failed likely');
     // a 50 % black scrim over it
     const scrim = seen(read(strokes(grey(0x3c), grey(0x80)), { declared }));
     const j = judgeTextContrast(scrim, 16);
@@ -215,6 +225,23 @@ describe('declared colours (F17)', () => {
     expect(outcome(judgeTextContrast({ ...m, colours: 'declared-text' }, 16))).toBe(
       'failed likely',
     );
+  });
+
+  it('are a person’s where the picture is across a threshold from them (review 7)', () => {
+    const across = (ratio: number, pixels: number): Seen => ({
+      kind: 'contrast',
+      ratio,
+      fg: '#777777',
+      bg: '#FFFFFF',
+      colours: 'declared',
+      pixels: { ratio: pixels, bg: '#FFFFFF' },
+    });
+    // failed certain and passed 1.4.3 before
+    expect(outcome(judgeTextContrast(across(4.4781, 4.674), 16))).toBe('cantTell needs-human');
+    expect(outcome(judgeTextContrast(across(4.5422, 3.9494), 16))).toBe('cantTell needs-human');
+    // a frame's bound is no size: at 3:1 or more it fails only likely, where it was certain (review 8)
+    expect(outcome(judgeTextContrast(across(3.5, 3.5), 16))).toBe('failed likely');
+    expect(outcome(judgeTextContrast(across(2.5, 2.5), 16))).toBe('failed certain');
   });
 });
 
@@ -235,7 +262,10 @@ describe('the size a text is judged at (F18 to F21)', () => {
   });
 
   it('F19 to F21: 20 sp is the weight’s, a frame under 18.662 bounds it, and one over says nothing', () => {
-    expect(outcome(judgeTextContrast({ ...m, textPt: 20 }))).toBe('cantTell needs-human');
+    const band = judgeTextContrast({ ...m, textPt: 20 });
+    expect(outcome(band)).toBe('cantTell needs-human');
+    // its size is known, its weight not (review 20)
+    expect(band !== 'passed' && band.message).toContain('its weight not known');
     expect(judgeTextContrast(m, 17)).toMatchObject({
       outcome: 'failed',
       confidence: 'likely',
@@ -309,6 +339,31 @@ describe("a screen's contrast", () => {
     expect(r.notMeasured).toHaveLength(4);
   });
 
+  it('counts what it reads nothing of, and takes as targets only what it reads (review 1)', () => {
+    const faint = png8(200, 60, (x, y) =>
+      y >= 10 && y < 30 && x % 12 < 3 ? grey(0xee) : grey(255),
+    );
+    const els = [
+      must(CONTEXT.elements[0], 'the root'),
+      text(10),
+      el('TextView', [0, 30, 200, 20], { text: 'Skip', notImportant: true }),
+    ];
+    const r = screenContrast(els, must(pictureOf(faint), 'a picture'), { px: 1, scale: 1 });
+    expect(r).toEqual({
+      issues: [],
+      notMeasured: [{ rule: 'text-contrast', why: 'unread', count: 1 }],
+    });
+    const scan = evaluate(
+      { ...OBSERVED, issues: [], notMeasured: r.notMeasured },
+      { ...CONTEXT, elements: els },
+    ).scan;
+    expect(scan.rules.find((x) => x.rule === 'text-contrast')).toMatchObject({
+      targets: 1,
+      passed: 0,
+      notMeasured: 1,
+    });
+  });
+
   it('counts the unmeasured out of the passes, a disabled text inapplicable, the host’s rules beside', () => {
     const off = el('android.widget.TextView', [40, 900, 200, 40], { text: 'Off', enabled: false });
     const ctx = { ...CONTEXT, elements: [...CONTEXT.elements, off] };
@@ -355,5 +410,41 @@ describe("a screen's contrast", () => {
     const m: Seen = { kind: 'contrast', ratio: 2, fg: '#C8C8C8', bg: '#FFFFFF', colours: 'pixels' };
     expect(found(apple(m))).toEqual([]);
     expect(found(apple())).toMatchObject([{ outcome: 'cantTell' }]);
+    // a pass of its own does not drop Apple's word: a person's (review 11)
+    expect(found(apple({ ...m, ratio: 21, fg: '#000000' }))).toMatchObject([
+      { outcome: 'cantTell' },
+    ]);
+  });
+
+  it('takes a frame in whole points as up to a point taller (review 15)', () => {
+    const at = (height: number) =>
+      evaluate(
+        {
+          engine: 'platform',
+          issues: [
+            {
+              type: 'contrast',
+              rule: 'text-contrast',
+              message: 'text contrast',
+              source: 'appdyno',
+              b: [40, 100, 440, 100 + height],
+              measured: {
+                kind: 'contrast',
+                ratio: 3.5,
+                fg: '#888888',
+                bg: '#FFFFFF',
+                colours: 'pixels',
+              },
+            },
+          ],
+          truncated: false,
+          elapsedMs: 1,
+          alsoRan: ['text-contrast'],
+        },
+        { ...CONTEXT, platform: 'ios', unit: 'pt' },
+      ).scan.issues.find((f) => f.rule === 'text-contrast');
+    // 18 pt may be 18.9: no bound; 17 is under 18.662 whatever it was
+    expect(at(18)).toMatchObject({ outcome: 'cantTell' });
+    expect(at(17)).toMatchObject({ outcome: 'failed', confidence: 'likely' });
   });
 });
