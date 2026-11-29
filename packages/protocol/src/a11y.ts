@@ -130,6 +130,8 @@ const contrast = z.object({
   lowerBound: z.boolean().optional(),
   /** Where the colours are declared: what the picture gave, which they are checked against. */
   pixels: z.object({ ratio: z.number(), bg: z.string() }).optional(),
+  /** The ratio is of a second ink beside the main one, as a link, an icon, a caret or another shade: the main ink's. */
+  other: z.object({ ratio: z.number(), fg: z.string() }).optional(),
   /** The size at the default text size, where known. */
   textPt: z.number().optional(),
   /** `bounded`: the frame is under 18.662 pt or dp, so the text in it is not large. */
@@ -228,7 +230,8 @@ export type A11yFinding = z.infer<typeof A11yFinding>;
 
 /**
  * Why an element was not measured: cut by an edge, covered by what is drawn over it, off the screen, in a secure
- * window, under a colour filter, or too small to read.
+ * window, under a colour filter or colours not known (a profile not read, a filter that could not be read), too small
+ * to read, or nothing in it read apart from its background (`unread`: too faint, outside its middle, or a picture).
  */
 export const NotMeasuredWhy = z.enum([
   'cut',
@@ -236,7 +239,9 @@ export const NotMeasuredWhy = z.enum([
   'off-screen',
   'secure',
   'colours-altered',
+  'colours-unknown',
   'too-small',
+  'unread',
 ]);
 export type NotMeasuredWhy = z.infer<typeof NotMeasuredWhy>;
 
