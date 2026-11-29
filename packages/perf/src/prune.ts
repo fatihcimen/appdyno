@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
-import { appendFile, lstat, mkdir, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
+import { appendFile, lstat, readdir, readFile, rm, stat } from 'node:fs/promises';
 import { basename, isAbsolute, join, resolve, sep } from 'node:path';
-import { tracesDir } from '@appdyno/core';
+import { tracesDir, writeWhole } from '@appdyno/core';
 import { z } from 'zod';
 import type { Baseline } from './compare.js';
 import {
@@ -61,7 +61,9 @@ class Unread extends Error {}
 const fileOf = (state: string) => ({
   traces: tracesDir(state),
   measurements: join(state, 'measurements'),
-  pins: join(state, 'traces-pinned.json'),
+  pins: join(state, 'traces-pins.json'),
+  // older builds sharing this cache read and write the names alone, here, so it lists every name held
+  mirror: join(state, 'traces-pinned.json'),
   log: join(state, 'traces-pruned.log'),
 });
 
@@ -92,7 +94,7 @@ async function namedBy(records: PerfRecord[]): Promise<string[]> {
 }
 
 /**
- * How long a pin of before 1.5.0 holds, from its file's last write: it is a name alone, and nothing can say when the
+ * How long a name alone holds, as a build before 1.5.0 pins one, from its file's last write: nothing can say when the
  * baseline that took it is gone. 30 days lets a project that still needs it take that baseline again, which pins it
  * with an owner, and no longer: such pins once held 13.5 GB on one Mac that nothing could free.
  */
@@ -101,7 +103,7 @@ const OWNERLESS_MS = 30 * GRACE_MS;
 const Name = z.string().refine(isKeyName);
 /**
  * A pin: the trace, the time of the run that took it, and whose it is, the project whose baseline of that key holds the
- * run. One of before 1.5.0 has no owner.
+ * run. A name alone, of an older build, has no owner.
  */
 const Pin = z.object({
   trace: z.string(),
@@ -110,16 +112,28 @@ const Pin = z.object({
   key: z.object({ app: Name, scenario: Name, deviceClass: Name }).optional(),
 });
 type Pin = z.infer<typeof Pin>;
-/** The file as written now, or before 1.5.0 a list of names. */
-const PinFile = z.array(z.union([z.string(), Pin]));
 
-/** The pins kept; a name alone takes the file's last write as its date. A list that is not one is `Unread`. */
-async function pinsOf(file: string): Promise<Pin[]> {
-  if (!existsSync(file)) return [];
-  const read = PinFile.safeParse(JSON.parse(await textOf(file)));
-  if (!read.success) throw new Unread(`${file} is not a list of pins`);
-  const at = (await stat(file)).mtime.toISOString();
-  return read.data.map((p) => (typeof p === 'string' ? { trace: p, at } : p));
+const Pins = z.array(Pin);
+const Names = z.array(z.string());
+/** What a file of pins holds, read: none where it is not there. */
+const listIn = async (file: string) =>
+  existsSync(file) ? (JSON.parse(await textOf(file)) as unknown) : [];
+
+/**
+ * The pins kept, each list `Unread` where it is not one. A name of the mirror's that the pins do not list can only be
+ * an older build's, the whole list where there are no pins yet: a pin of nobody, dated by the mirror's last write. A
+ * name the pins list goes by its pin alone, so the mirror never holds what has lapsed.
+ */
+async function pinsOf(f: { pins: string; mirror: string }): Promise<Pin[]> {
+  const owned = Pins.safeParse(await listIn(f.pins));
+  if (!owned.success) throw new Unread(`${f.pins} is not a list of pins`);
+  const names = Names.safeParse(await listIn(f.mirror));
+  if (!names.success) throw new Unread(`${f.mirror} is not a list of names`);
+  const listed = new Set(owned.data.map((p) => p.trace));
+  const theirs = names.data.filter((n) => !listed.has(n));
+  if (theirs.length === 0) return owned.data;
+  const at = (await stat(f.mirror)).mtime.toISOString();
+  return [...owned.data, ...theirs.map((trace) => ({ trace, at }))];
 }
 
 /** The times of the runs a baseline holds, as each run was kept. */
@@ -164,19 +178,20 @@ async function holding(pins: Pin[]): Promise<Pin[]> {
 /**
  * What a baseline took stays whichever project asks, while that baseline holds it: one project cannot see another's
  * baselines, so each says what it took and whose it is, once its baseline is saved. A pin that no longer holds is left
- * out as the list is written again, and one of before 1.5.0 keeps its date.
+ * out as the list is written again, and a name alone goes into it with its date. The pins are written first, then the
+ * mirror of their names, each whole.
  */
 export async function pinBaseline(state: string, project: string, records: PerfRecord[]) {
-  const { pins } = fileOf(state);
-  const held = await holding(await pinsOf(pins));
+  const f = fileOf(state);
+  const held = await holding(await pinsOf(f));
   for (const r of records) {
     const key = { app: r.app, scenario: r.scenario, deviceClass: r.deviceClass };
     for (const trace of await namedBy([r]))
       held.push({ trace, at: r.at, project: resolve(project), key });
   }
-  const once = new Map(held.map((p) => [JSON.stringify(p), p]));
-  await mkdir(state, { recursive: true });
-  await writeFile(pins, JSON.stringify([...once.values()]));
+  const once = [...new Map(held.map((p) => [JSON.stringify(p), p])).values()];
+  writeWhole(f.pins, JSON.stringify(once));
+  writeWhole(f.mirror, JSON.stringify([...new Set(once.map((p) => p.trace))]));
 }
 
 /** A key's run files a baseline took its numbers from: a run file's name begins with its time. */
@@ -263,7 +278,7 @@ export async function pruneTraces(o: PruneOptions): Promise<PruneReport> {
   if (beforeBytes <= o.limitBytes) return report(beforeBytes, []);
   let named: Set<string>;
   try {
-    named = new Set((await holding(await pinsOf(f.pins))).map((p) => p.trace));
+    named = new Set((await holding(await pinsOf(f))).map((p) => p.trace));
     for (const name of await namedByRuns(f.measurements, o.project)) named.add(name);
   } catch (e) {
     if (e instanceof Unread || e instanceof SyntaxError) return report(beforeBytes, [], e.message);
