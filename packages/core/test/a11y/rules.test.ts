@@ -77,7 +77,7 @@ describe("a text's contrast", () => {
     expect(judgeTextContrast(grey(4.49995), 16)).toMatchObject({
       outcome: 'failed',
       confidence: 'likely',
-      message: '4.4999:1 #777777 on #FFFFFF',
+      message: "4.4999:1 #777777 on #FFFFFF; the platforms' own checks pass it at 18 pt, or bold",
     });
     expect(judgeTextContrast(grey(4.54222), 16)).toMatchObject({ criteria: ['1.4.6'] });
   });
@@ -117,9 +117,11 @@ describe("a text's contrast", () => {
         { name: 'android-checks', outcome: 'passed' },
       ],
     });
-    // declared colours are what the app set: certain
+    // declared colours the picture agrees with are what the app set: certain; unseen, only likely
+    const declared = { colours: 'declared', pixels: { ratio: 1.95, bg: '#FFFFFF' } } as const;
+    expect(judgeTextContrast(grey(2, declared), 16)).toMatchObject({ confidence: 'certain' });
     expect(judgeTextContrast(grey(2, { colours: 'declared' }), 16)).toMatchObject({
-      confidence: 'certain',
+      confidence: 'likely',
     });
   });
 });

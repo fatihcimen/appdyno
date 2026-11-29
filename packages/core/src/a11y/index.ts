@@ -1,5 +1,6 @@
 export * from './colour.js';
 export * from './compare.js';
+export * from './contrast.js';
 export * from './contrast-judge.js';
 export * from './evaluate.js';
 export * from './files.js';

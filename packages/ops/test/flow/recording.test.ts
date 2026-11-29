@@ -327,7 +327,7 @@ assert id=result check=text equals="Gönderildi"
         device.audit = () =>
           Promise.resolve({
             engine: 'rules',
-            // a contrast of colours the app declared fails for certain, which a step counts
+            // a contrast of colours the app declared, as the picture shows them, fails for certain, which a step counts
             issues: Array<AuditIssue>(found).fill({
               type: 'contrast',
               rule: 'text-contrast',
@@ -339,6 +339,7 @@ assert id=result check=text equals="Gönderildi"
                 fg: '#999999',
                 bg: '#FFFFFF',
                 colours: 'declared',
+                pixels: { ratio: 2, bg: '#FFFFFF' },
               },
             }),
             truncated: false,

@@ -1,5 +1,6 @@
 import type { AuditIssue, FindingClass } from '@appdyno/protocol';
 import type { Rect, UiElement } from '../screen/elements.js';
+import { hintShown, textShown } from './contrast.js';
 import { judgeNonTextContrast, judgeTextContrast } from './contrast-judge.js';
 import type { Judged } from './judged.js';
 import { judgeTarget, type Unit } from './targets.js';
@@ -20,7 +21,8 @@ export type RuleInput = {
 /**
  * One rule: what it decides and of what. `type`: the kind `types` asks it by, and its findings' kind. `criteria`: every
  * criterion it can decide, which it counts as tested when it ran. `source`: whose observations it reads. `waits`: why a
- * scan of the screen as it is does not run it. `targets`: the elements it applies to, counted for its passes.
+ * scan of the screen as it is does not run it. `targets`: the elements it applies to, counted for its passes;
+ * `inapplicable`: those it is said not to apply to, as a disabled control is 1.4.3's inactive part.
  */
 export type A11yRule = {
   id: string;
@@ -32,6 +34,7 @@ export type A11yRule = {
   guidance?: string;
   waits?: string;
   targets?: (e: UiElement) => boolean;
+  inapplicable?: (e: UiElement) => boolean;
   judge?: (o: RuleInput) => Judged | 'passed';
 };
 
@@ -42,6 +45,9 @@ const images = (e: UiElement) => IMAGE.test(e.type);
 const contrastOf = (i: AuditIssue) => (i.measured?.kind === 'contrast' ? i.measured : undefined);
 const heightOf = (o: RuleInput) => o.rect?.height;
 const nameCriteria = (e?: UiElement) => (e && images(e) ? ['1.1.1', '4.1.2'] : ['4.1.2']);
+const off = (e: UiElement) => e.enabled === false;
+/** What the contrast reader measures: words it draws, of a control a person can use. */
+const measuredText = (e: UiElement) => !!textShown(e) && !off(e);
 const SWEEP = 'the settings sweep: check_screen settings';
 
 /** A target, by its rect: unrounded where the driver measured it, else the frame the issue gives, whole on iOS. */
@@ -113,8 +119,10 @@ export const A11Y_RULES: readonly A11yRule[] = [
     criteria: ['1.4.3', '1.4.6'],
     class: 'wcag',
     source: 'appdyno',
-    targets: texts,
-    judge: (o) => judgeTextContrast(contrastOf(o.issue), heightOf(o)),
+    targets: measuredText,
+    inapplicable: (e) => !!textShown(e) && off(e),
+    judge: (o) =>
+      judgeTextContrast(contrastOf(o.issue), heightOf(o), !!o.element && hintShown(o.element)),
   },
   {
     id: 'nontext-contrast',
@@ -123,7 +131,8 @@ export const A11Y_RULES: readonly A11yRule[] = [
     criteria: ['1.4.11'],
     class: 'wcag',
     source: 'appdyno',
-    targets: images,
+    targets: (e) => images(e) && !off(e),
+    inapplicable: (e) => images(e) && off(e),
     judge: (o) => judgeNonTextContrast(contrastOf(o.issue)),
   },
   {
@@ -214,8 +223,13 @@ export const A11Y_RULES: readonly A11yRule[] = [
     criteria: ['1.4.3'],
     class: 'wcag',
     source: 'apple-audit',
-    targets: texts,
-    judge: apple(['1.4.3']),
+    targets: (e) => !!textShown(e),
+    // measured by this tool too: where its own text-contrast decides, that finding says so and this is no second one
+    judge: (o) => {
+      const m = contrastOf(o.issue);
+      const own = m && judgeTextContrast(m, heightOf(o));
+      return own && (own === 'passed' || own.outcome === 'failed') ? 'passed' : apple(['1.4.3'])(o);
+    },
   },
   {
     id: 'apple:hitRegion',

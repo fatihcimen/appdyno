@@ -158,7 +158,14 @@ describe('the steps a replay judges', () => {
       rule: 'text-contrast',
       message: 'text contrast',
       source: 'appdyno',
-      measured: { kind: 'contrast', ratio: 2, fg: '#999999', bg: '#FFFFFF', colours: 'declared' },
+      measured: {
+        kind: 'contrast',
+        ratio: 2,
+        fg: '#999999',
+        bg: '#FFFFFF',
+        colours: 'declared',
+        pixels: { ratio: 2, bg: '#FFFFFF' },
+      },
     };
     // a contrast read from pixels is likely, which only gate=likely counts
     const likely = { ...issue, measured: { ...issue.measured, colours: 'pixels' } };

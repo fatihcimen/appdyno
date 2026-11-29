@@ -106,11 +106,16 @@ const contrast = z.object({
   colours: z.enum(['declared', 'pixels', 'declared-text']),
   /**
    * The picture's, as read. Absent: the profile was not read, and the values are of sRGB, as WCAG's relative luminance
-   * (note 3) has them where no other colour space is known.
+   * (note 3) has them where no other colour space is known. `unknown`: one this tool does not read, its values taken as
+   * sRGB's, for a person.
    */
-  profile: z.enum(['sRGB', 'Display P3', 'untagged']).optional(),
+  profile: z.enum(['sRGB', 'Display P3', 'untagged', 'unknown']).optional(),
   /** The ratios against the worst and the best background seen. */
   bgRange: z.tuple([z.number(), z.number()]).optional(),
+  /** The strokes never reach their own colour, as a thin font's do not: the true ratio is this or higher. */
+  lowerBound: z.boolean().optional(),
+  /** Where the colours are declared: what the picture gave, which they are checked against. */
+  pixels: z.object({ ratio: z.number(), bg: z.string() }).optional(),
   /** The size at the default text size, where known. */
   textPt: z.number().optional(),
   /** `bounded`: the frame is under 18.662 pt or dp, so the text in it is not large. */
@@ -207,6 +212,20 @@ export const A11yFinding = z.object({
 });
 export type A11yFinding = z.infer<typeof A11yFinding>;
 
+/**
+ * Why an element was not measured: cut by an edge, covered by what is drawn over it, off the screen, in a secure
+ * window, under a colour filter, or too small to read.
+ */
+export const NotMeasuredWhy = z.enum([
+  'cut',
+  'covered',
+  'off-screen',
+  'secure',
+  'colours-altered',
+  'too-small',
+]);
+export type NotMeasuredWhy = z.infer<typeof NotMeasuredWhy>;
+
 /** What one rule did in a scan: `passed` and `inapplicable` are counted here alone, never said of an element. */
 export const RuleCount = z.object({
   rule: z.string(),
@@ -246,12 +265,7 @@ export const A11yScan = z.object({
   tested: z.array(z.string()),
   untested: z.array(z.string()),
   /** What no rule could measure, counted and never a finding. */
-  notMeasured: z.array(
-    z.object({
-      why: z.enum(['cut', 'covered', 'off-screen', 'secure', 'colours-altered', 'too-small']),
-      count: z.number().int(),
-    }),
-  ),
+  notMeasured: z.array(z.object({ why: NotMeasuredWhy, count: z.number().int() })),
   /** Against the last scan of this app: finding ids by verdict, or that it was of another screen. */
   compared: z
     .union([

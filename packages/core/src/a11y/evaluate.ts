@@ -4,6 +4,7 @@ import type {
   ActOutcome,
   AuditIssue,
   AuditResult,
+  NotMeasuredWhy,
   RuleCount,
   Standard,
   SweepVariant,
@@ -172,7 +173,20 @@ const cleanElement = (el: NonNullable<AuditIssue['element']>, clean: (s: string)
   ...(el.t !== undefined && { t: clean(el.t) }),
 });
 
-/** What each rule of the engine that ran did: run or not and why, and its counts. */
+/** How many of a rule's targets the checks counted as not measured. */
+const unmeasured = (r: AuditResult, rule: string) =>
+  (r.notMeasured ?? []).filter((n) => n.rule === rule).reduce((sum, n) => sum + n.count, 0);
+
+/** What the checks of the rules that ran could not measure, by why: an element two rules skip counts for each. */
+function notMeasuredOf(r: AuditResult, rules: readonly RuleCount[]) {
+  const by = new Map<NotMeasuredWhy, number>();
+  for (const n of r.notMeasured ?? [])
+    if (rules.some((x) => x.ran && x.rule === n.rule))
+      by.set(n.why, (by.get(n.why) ?? 0) + n.count);
+  return [...by].map(([why, count]) => ({ why, count }));
+}
+
+/** What each rule of the engine that ran did, and each of the host's beside it: run or not and why, and its counts. */
 function ruleCounts(
   r: AuditResult,
   ctx: EvaluateContext,
@@ -180,15 +194,19 @@ function ruleCounts(
 ): RuleCount[] {
   const source = r.engine === 'platform' ? 'apple-audit' : 'appdyno';
   const asked = (type: string) => !ctx.types || ctx.types.includes(type);
-  return A11Y_RULES.filter((rule) => rule.source === source || rule.waits).map((rule) => {
+  const of = (rule: A11yRule) =>
+    rule.source === source || !!rule.waits || !!r.alsoRan?.includes(rule.id);
+  return A11Y_RULES.filter(of).map((rule) => {
     const ran = !rule.waits && !!rule.judge && asked(rule.type);
     const mine = findings.filter((f) => f.rule === rule.id);
     const failed = mine.filter((f) => f.outcome === 'failed').length;
     const cantTell = mine.length - failed;
-    const targets =
-      ran && rule.targets ? ctx.elements.filter((e) => shown(e) && rule.targets?.(e)).length : 0;
+    const count = (applies?: (e: UiElement) => boolean) =>
+      ran && applies ? ctx.elements.filter((e) => shown(e) && applies(e)).length : 0;
+    const targets = count(rule.targets);
     // an audit the device stopped at its limit dropped observations: what it did not name is not known to pass
     const rest = Math.max(0, targets - failed - cantTell);
+    const unseen = Math.min(rest, unmeasured(r, rule.id));
     return {
       rule: rule.id,
       version: rule.version,
@@ -197,9 +215,9 @@ function ruleCounts(
       targets,
       failed,
       cantTell,
-      passed: r.truncated ? 0 : rest,
-      inapplicable: 0,
-      notMeasured: r.truncated ? rest : 0,
+      passed: r.truncated ? 0 : rest - unseen,
+      inapplicable: count(rule.inapplicable),
+      notMeasured: r.truncated ? rest : unseen,
     };
   });
 }
@@ -283,8 +301,7 @@ export function evaluate(r: AuditResult, ctx: EvaluateContext): Evaluated {
       criteria,
       tested: criteria.filter((c) => c.outcome !== 'untested').map((c) => c.sc),
       untested: criteria.filter((c) => c.outcome === 'untested').map((c) => c.sc),
-      // shortcut: the drivers do not count what they left unmeasured yet (cut, covered); lane B's engine counts them
-      notMeasured: [],
+      notMeasured: notMeasuredOf(r, rules),
       ...(against && { compared: against.compared }),
       truncated: r.truncated,
       elapsedMs: r.elapsedMs,
