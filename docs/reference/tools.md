@@ -169,16 +169,16 @@ More: [Performance](perf.md), and the guide [Measuring performance](../guides/pe
 
 ## Listing only some tools
 
-A client reads the whole list of tools in every session. A server started with `--toolsets`, or with `APPDYNO_TOOLSETS` in its environment, lists only the groups it names, with a comma between them, as `appdyno mcp --toolsets core,network,perf`. Left out, it lists every tool. A word that names no group is refused, and the server does not start. The sizes are characters of the list a client is sent; the whole list is 30,135.
+A client reads the whole list of tools in every session. A server started with `--toolsets`, or with `APPDYNO_TOOLSETS` in its environment, lists only the groups it names, with a comma between them, as `appdyno mcp --toolsets core,network,perf`. Left out, it lists every tool. A word that names no group is refused, and the server does not start. The sizes are characters of the list a client is sent; the whole list is 33,580.
 
 | group      | tools                                                                                                                                                                                           | size   |
 | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
-| `core`     | `list_devices`, `use_device`, `read_screen`, `take_screenshot`, `check_element`, `tap_screen`, `swipe_screen`, `type_text`, `press_key`, `run_steps`, `answer_alert`, `launch_app`, `open_link` | 10,846 |
-| `device`   | `manage_simulator`, `set_device`, `ask_person`, `show_mirror`                                                                                                                                   | 4,094  |
-| `apps`     | `manage_app`, `transfer_files`, `send_push`, `inspect_app`                                                                                                                                      | 4,188  |
-| `evidence` | `read_logs`, `check_screen`, `record_session`, `run_flow`                                                                                                                                       | 4,568  |
-| `network`  | `capture_network`                                                                                                                                                                               | 2,553  |
-| `perf`     | `measure_performance`, `compare_performance`                                                                                                                                                    | 3,941  |
+| `core`     | `list_devices`, `use_device`, `read_screen`, `take_screenshot`, `check_element`, `tap_screen`, `swipe_screen`, `type_text`, `press_key`, `run_steps`, `answer_alert`, `launch_app`, `open_link` | 12,305 |
+| `device`   | `manage_simulator`, `set_device`, `ask_person`, `show_mirror`                                                                                                                                   | 4,511  |
+| `apps`     | `manage_app`, `transfer_files`, `send_push`, `inspect_app`                                                                                                                                      | 4,836  |
+| `evidence` | `read_logs`, `check_screen`, `record_session`, `run_flow`                                                                                                                                       | 5,078  |
+| `network`  | `capture_network`                                                                                                                                                                               | 2,641  |
+| `perf`     | `measure_performance`, `compare_performance`                                                                                                                                                    | 4,264  |
 
 A group is a shorter list, not a permission. What a server may do is said by its `--allow-` flags. [The command line](cli.md) and [the library](library.md) reach every tool, whatever is listed, and `run_steps` every tool but `run_steps` and `run_flow`. The server's instructions name tools of every group, so a client that lists `core` alone may read of a tool it does not have.
 
