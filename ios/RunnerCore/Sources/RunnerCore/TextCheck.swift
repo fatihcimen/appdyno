@@ -143,6 +143,7 @@ public func clearText(_ key: String, stillS: Double, waitS: Double, _ field: Cle
     if left.isEmpty { return true }
     guard !keys.over() else { return false }
     try field.toEnd()
+    guard !keys.over() else { return false }
     if try atOnce(left).isEmpty { return true }
     guard !keys.over() else { return false }
     return try deleteEach(key, waitS: waitS, keys)

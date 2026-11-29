@@ -156,4 +156,12 @@ final class ClearTextTests: XCTestCase {
         XCTAssertEqual(field.text, " Yılmaz")
         XCTAssertEqual(field.taps, 0)
     }
+
+    func testNoDeleteGoesAfterATapAtTheEndThatOutlastedTheCaller() {
+        let field = CaretField("Ayşe Yılmaz", caret: 4)
+        XCTAssertFalse(clear(field, over: { field.taps > 0 }))
+        XCTAssertEqual(bursts.map(\.count), [11])
+        XCTAssertEqual(field.taps, 1)
+        XCTAssertEqual(field.text, " Yılmaz")
+    }
 }

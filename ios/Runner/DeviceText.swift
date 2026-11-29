@@ -254,7 +254,7 @@ extension Device {
                 // where it stands now: a search field narrows for its Cancel button, which its old end would tap
                 let frame = (try? input.field.snapshot())?.frame ?? input.snap.frame
                 self.point(frame.maxX - min(8, frame.width / 4), frame.midY).tap()
-                guard self.holdsFocus(input) else { throw Device.lostFocus }
+                guard input.over || self.holdsFocus(input) else { throw Device.lostFocus }
             }))
         let ms = Int(Date().timeIntervalSince(began) * 1000)
         if cleared {
