@@ -173,7 +173,11 @@ async function unrun(
         ...(await run(undefined, new Error(why), file, label, '', (f) => f)),
         start: { changed: {} },
         // a lane's file is one the run does not measure
-        ...rerunOf(file, device, { ...o, iterations: undefined }),
+        ...rerunOf(file, device, {
+          ...o,
+          iterations: undefined,
+          noPasscode: ctx.policy.passcode === false,
+        }),
       });
     }
   return left;
