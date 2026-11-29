@@ -9,7 +9,7 @@ import {
   profileOf,
   ratioOf,
   toSrgb,
-  type Profile,
+  type ColourProfile,
   type Rgb,
 } from './colour.js';
 
@@ -21,7 +21,7 @@ import {
 type Seen = Extract<Observed, { kind: 'contrast' }>;
 
 /** A picture to read colours from: its pixels and the profile its chunks give. */
-export type Picture = { img: Image; profile: Profile };
+export type Picture = { img: Image; profile: ColourProfile };
 
 /** A PNG as a picture to read contrast from; null where `decodePng` reads none. */
 export function pictureOf(png: Buffer): Picture | null {

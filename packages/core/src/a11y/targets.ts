@@ -10,7 +10,7 @@ const PLATFORM = { pt: 44, dp: 48 } as const;
 /** What 2.5.8 leaves to a person, and what the tool cannot see. */
 const OPEN = ['equivalent control', 'inline', 'size set by the platform', 'essential'];
 
-export type Unit = 'pt' | 'dp';
+export type SizeUnit = 'pt' | 'dp';
 type Point = { x: number; y: number };
 
 const middle = (r: Rect): Point => ({ x: r.x + r.width / 2, y: r.y + r.height / 2 });
@@ -48,7 +48,7 @@ export const cutDown = (n: number, places: number) => Math.floor(n * 10 ** place
  */
 export function judgeTarget(
   me: Rect,
-  o: { unit: Unit; others: readonly Rect[]; slack?: number; reported?: boolean },
+  o: { unit: SizeUnit; others: readonly Rect[]; slack?: number; reported?: boolean },
 ): Judged | 'passed' {
   const slack = o.slack ?? 0;
   const least = Math.min(me.width, me.height);

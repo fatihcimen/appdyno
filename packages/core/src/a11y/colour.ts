@@ -7,7 +7,7 @@ export type Rgb = [number, number, number];
  * What a picture's colours are, by its chunks: a profile this tool reads, `untagged` (taken as sRGB, as WCAG 2.2's
  * relative luminance, note 3, says to), or `unknown`, one it does not read, whose pixels give no ratio.
  */
-export type Profile = 'sRGB' | 'Display P3' | 'untagged' | 'unknown';
+export type ColourProfile = 'sRGB' | 'Display P3' | 'untagged' | 'unknown';
 
 /** WCAG 2.2's sRGB transfer, with 0.04045 as its note 2 has it since May 2021: Display P3 has the same. */
 export const linear = (c: number) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
@@ -30,7 +30,7 @@ export const P3_TO_SRGB = [
 ] as const;
 
 /** A linear colour of the picture's profile as linear sRGB, never clipped: one out of sRGB's gamut stays out. */
-export function toSrgb(profile: Profile, c: Rgb): Rgb {
+export function toSrgb(profile: ColourProfile, c: Rgb): Rgb {
   if (profile !== 'Display P3') return c;
   const [r, g, b] = c;
   return P3_TO_SRGB.map(([x, y, z]) => x * r + y * g + z * b) as Rgb;
@@ -112,7 +112,7 @@ const isSrgbCurve = (c: Curve) =>
       c.table.every((v, k) => Math.abs(v - linear(k / (c.table.length - 1))) <= 1 / 1024);
 
 /** Each profile's colorants, adapted to D50: sRGB's as the system's sRGB profile has them, Display P3's an iPhone's. */
-const COLORANTS: [Profile, number[][]][] = [
+const COLORANTS: [ColourProfile, number[][]][] = [
   [
     'sRGB',
     [
@@ -132,7 +132,7 @@ const COLORANTS: [Profile, number[][]][] = [
 ];
 
 /** An ICC profile as one this tool reads: its colorants within 0.002 of one's, and its curves sRGB's. */
-function iccProfile(icc: Buffer): Profile {
+function iccProfile(icc: Buffer): ColourProfile {
   const m = readIcc(icc);
   if (!m?.curves.every(isSrgbCurve)) return 'unknown';
   const { colorants } = m;
@@ -149,7 +149,7 @@ const SRGB_GAMA = 45455;
  * The profile a PNG's chunks give, the first that says: cICP (sRGB's or Display P3's primaries, with sRGB's transfer at
  * full range), iCCP, then sRGB. With none, untagged, unless gAMA or cHRM says the colours are some other than sRGB's.
  */
-export function profileOf(c: PngColour | undefined): Profile {
+export function profileOf(c: PngColour | undefined): ColourProfile {
   if (c?.cicp) {
     const [primaries, transfer, matrix, full] = c.cicp;
     if (transfer !== 13 || matrix !== 0 || full !== 1) return 'unknown';

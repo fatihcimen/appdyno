@@ -16,13 +16,13 @@ import { anchorsOf, elementKeyOf, findingIds } from './ids.js';
 import type { Judged } from './judged.js';
 import { A11Y_RULES, a11yRuleOf, type A11yRule } from './rules.js';
 import { countedCriteria, DEFAULT_STANDARD, isAAA } from './standards.js';
-import type { Unit } from './targets.js';
+import type { SizeUnit } from './targets.js';
 
 export type EvaluateContext = {
   platform: A11yScan['platform'];
   device: A11yScan['device'];
   /** pt or dp: the unit sizes are judged in. */
-  unit: Unit;
+  unit: SizeUnit;
   /** Tap units in one pt or dp: Android's density over 160, 1 on iOS, whose taps are in points. */
   scale: number;
   /** The words the platform says an element draws, where they are not its text: none for a control's value. */
@@ -49,7 +49,7 @@ export type EvaluateContext = {
  * words its elements draw where the platform says.
  */
 export function sizeUnitOf(d: {
-  platformScreen: { sizeUnit: Unit; wordsDrawn?: Words };
+  platformScreen: { sizeUnit: SizeUnit; wordsDrawn?: Words };
   hello?: { screen: { density: number } } | undefined;
 }) {
   const { sizeUnit: unit, wordsDrawn } = d.platformScreen;

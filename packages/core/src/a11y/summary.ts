@@ -1,6 +1,6 @@
 import type { A11yFinding, A11yScan } from '@appdyno/protocol';
 import { countedCriteria, standardName } from './standards.js';
-import type { Unit } from './targets.js';
+import type { SizeUnit } from './targets.js';
 import { compressCriteria } from './untested.js';
 
 /** More of one rule, outcome and setting than this are one line. */
@@ -14,7 +14,7 @@ export const NOT_CONFORMANCE = 'Not a conformance result.';
  * What a person greps for: an Android id as `id/pay`, an iOS identifier as `#pay`, else the words, else the place, in
  * tap units; else the words the issue gave, of an element no read had.
  */
-export function keyWords(f: A11yFinding, unit: Unit) {
+export function keyWords(f: A11yFinding, unit: SizeUnit) {
   const k = f.key;
   if (k?.kind === 'id' || k?.kind === 'testTag')
     return unit === 'dp' ? `${k.kind === 'id' ? 'id' : 'tag'}/${k.value}` : `#${k.value}`;
@@ -29,7 +29,7 @@ const variantOf = (f: A11yFinding) =>
 const letter = (f: A11yFinding) => (f.outcome === 'failed' ? 'F' : '?');
 
 /** One WCAG finding: id, criteria, how sure, the value, the key; the words where they help; the API to change. */
-function line(f: A11yFinding, unit: Unit) {
+function line(f: A11yFinding, unit: SizeUnit) {
   const key = keyWords(f, unit);
   const words =
     f.key?.kind === 'id' && f.rule.endsWith('contrast') && f.label
@@ -40,7 +40,7 @@ function line(f: A11yFinding, unit: Unit) {
 }
 
 /** The elements a line names, the same key once with how many: rows a list piles at one place while it loads. */
-const keysOf = (fs: readonly A11yFinding[], unit: Unit) => {
+const keysOf = (fs: readonly A11yFinding[], unit: SizeUnit) => {
   const times = new Map<string, number>();
   for (const f of fs) {
     const k = keyWords(f, unit) || f.id;
@@ -51,7 +51,7 @@ const keysOf = (fs: readonly A11yFinding[], unit: Unit) => {
 };
 
 /** The WCAG findings, one a line, and more than three of one rule, outcome and setting as one. */
-function wcagLines(fs: readonly A11yFinding[], unit: Unit) {
+function wcagLines(fs: readonly A11yFinding[], unit: SizeUnit) {
   const groups = new Map<string, A11yFinding[]>();
   for (const f of fs) {
     const k = `${f.rule} ${f.outcome} ${variantOf(f)}`;
@@ -72,7 +72,7 @@ function wcagLines(fs: readonly A11yFinding[], unit: Unit) {
 }
 
 /** What is not WCAG's, folded by where its guidance comes from: `platform 1 (under 48 dp: id/small)`. */
-function alsoLine(fs: readonly A11yFinding[], unit: Unit) {
+function alsoLine(fs: readonly A11yFinding[], unit: SizeUnit) {
   const part = (cls: A11yFinding['class'], name: string) => {
     const mine = fs.filter((f) => f.class === cls);
     if (!mine.length) return [];
@@ -106,7 +106,7 @@ function comparedLine(scan: A11yScan, app: string | undefined) {
  */
 export function scanSummary(
   scan: A11yScan,
-  o: { unit: Unit; app?: string; max?: number; folder?: string },
+  o: { unit: SizeUnit; app?: string; max?: number; folder?: string },
 ): string[] {
   const all = countedCriteria(scan.standard);
   const wcag = scan.issues.filter((f) => f.class === 'wcag');

@@ -3,7 +3,7 @@ import type { Rect, UiElement } from '../screen/elements.js';
 import { contrastKind, hintShown, textShown, type Words } from './contrast.js';
 import { judgeNonTextContrast, judgeTextContrast } from './contrast-judge.js';
 import type { Judged } from './judged.js';
-import { judgeTarget, TARGET_MIN, type Unit } from './targets.js';
+import { judgeTarget, TARGET_MIN, type SizeUnit } from './targets.js';
 
 /** What a rule is given of one observation. */
 export type RuleInput = {
@@ -11,7 +11,7 @@ export type RuleInput = {
   element?: UiElement;
   /** The element's rect in pt or dp, where one is known. */
   rect?: Rect;
-  unit: Unit;
+  unit: SizeUnit;
   /** The other targets on the screen, in pt or dp: not this one, nor what holds it or what it holds. */
   others: () => Rect[];
   /** How far a size given may be from the true one, as a frame in whole points is. */
