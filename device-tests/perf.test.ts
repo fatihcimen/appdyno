@@ -314,7 +314,7 @@ describe.skipIf(!serial)('android perf accuracy', () => {
   it('memory: Activities grows by the leaks and stays flat without', async () => {
     const link = async (screen: string) => {
       await d.shell(
-        `am start -W -a android.intent.action.VIEW -d appdyno-fixture://open/${screen} ${APP}`,
+        `am start -W -a android.intent.action.VIEW -d 'appdyno-fixture://open/${screen}?n=${Date.now()}' ${APP}`,
       );
       await pause(300);
       // the link's home screen goes again
