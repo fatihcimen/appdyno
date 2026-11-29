@@ -208,6 +208,42 @@ describe('android accessibility checks', () => {
     ]);
   });
 
+  it('takes the colours an app declared where they are drawn, and an sp size at the default scale', () => {
+    const img = canvas();
+    const box: Box = [100, 100, 700, 160];
+    paint(img, box, '#EFEFEF');
+    strokes(img, box, '#6D6D6D');
+    strokes(img, [100, 300, 700, 360], '#777777');
+    const t = tree(
+      { id: 'own', t: 'Kendi', b: box },
+      { id: 'faded', t: 'Soluk', b: [100, 300, 700, 360] },
+    );
+    const argb = (hex: string) => parseInt(`FF${hex.slice(1)}`, 16) | 0;
+    const rendering = [
+      { n: 0, alpha: 1 },
+      { n: 1, px: 42, unit: 2, text: argb('#6D6D6D'), bg: argb('#EFEFEF'), alpha: 1 },
+      // drawn at half its opacity: the picture's to read
+      { n: 2, px: 42, unit: 2, text: argb('#777777'), bg: argb('#FFFFFF'), alpha: 0.5 },
+    ];
+    const at = (textScale?: string) =>
+      auditAndroid(t, picture(img), {
+        scale: SCALE,
+        rendering,
+        ...(textScale && { textScale }),
+      }).issues.map((i) => i.measured);
+    expect(at('default')).toMatchObject([
+      {
+        colours: 'declared',
+        ratio: expect.closeTo(4.499948402271119, 9) as number,
+        textPt: 16,
+        pixels: { bg: '#EFEFEF' },
+      },
+      { colours: 'pixels', textPt: 16 },
+    ]);
+    // at another text scale an sp size says nothing of the size delivered
+    expect(at('1.3')[0]).not.toHaveProperty('textPt');
+  });
+
   it("a button's transparent inset (the page around its fill) is not taken for its text colour", () => {
     // Material's button: a grey fill 16 px in from its box, dark text in the middle (live: 1.42:1 filed)
     const img = canvas();

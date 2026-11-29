@@ -7,6 +7,20 @@ export const TextClip = z.object({
   hidden: z.number().int(),
 });
 export type TextClip = z.infer<typeof TextClip>;
+/**
+ * Android `a11y.read`: how the app draws a node, by its rendering info: a text's size in px and its unit
+ * (`TypedValue`'s, API 30); from API 37 its text colour, its background where that is one colour, as signed
+ * `0xAARRGGBB` ints, and its opacity, 0 to 1. Each absent where the app gives none; an ancestor of a text has no size.
+ */
+export const Rendering = z.object({
+  n: z.number().int(),
+  px: z.number().optional(),
+  unit: z.number().int().optional(),
+  text: z.number().int().optional(),
+  bg: z.number().int().optional(),
+  alpha: z.number().optional(),
+});
+export type Rendering = z.infer<typeof Rendering>;
 /** Android `a11y.read`: a node's traversal hints as node indices (a screen reader reads `n` before `before`, after `after`). */
 export const Traversal = z.object({
   n: z.number().int(),

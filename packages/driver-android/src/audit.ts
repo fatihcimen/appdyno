@@ -5,6 +5,7 @@ import {
   type AuditResult,
   type AuditType,
   type Hello,
+  type Rendering,
   type ResultOf,
   type TextClip,
   type Tree,
@@ -18,6 +19,7 @@ import {
   must,
   pictureOf,
   screenContrast,
+  type Declared,
   type NotMeasured,
   type Picture,
   type UiElement,
@@ -49,6 +51,45 @@ const CHECKED = [
 ] as const satisfies readonly AuditType[];
 type Checked = (typeof CHECKED)[number];
 
+/** `TypedValue.COMPLEX_UNIT_SP`: a size the text scale scales. */
+const SP = 2;
+const opaque = (c: number | undefined) => c !== undefined && c >>> 24 === 255;
+/** The text scale a device reads at its default: `default` where never set. */
+const atDefault = (v: string) => v === 'default' || Number(v) === 1;
+
+/**
+ * What the app declared of each element, by the agent's rendering info: its text's size in dp (an sp size only at the
+ * default text scale, where sp is dp: Android 14 scales sp unevenly), and its colours where they are what is drawn,
+ * its text and its own background opaque and every view from it to the window's root fully opaque. A background only
+ * an ancestor gives is the picture's to read: one of more than one colour is given as none, so the nearest given may
+ * not be what is under the text.
+ */
+export function declaredOf(
+  els: readonly UiElement[],
+  rendering: readonly Rendering[] | undefined,
+  o: { scale: number; textScale?: string },
+) {
+  const byNode = new Map((rendering ?? []).map((r) => [r.n, r]));
+  const row = (i: number) => byNode.get(Number(els[i]?.ref?.slice(1)));
+  const shownWhole = (i: number) => {
+    for (let at: number | undefined = i; at !== undefined; at = els[at]?.parent)
+      if (row(at)?.alpha !== 1) return false;
+    return true;
+  };
+  return (i: number): Declared | undefined => {
+    const r = row(i);
+    const sized =
+      r?.px !== undefined &&
+      (r.unit !== SP || (o.textScale !== undefined && atDefault(o.textScale)));
+    const colours = !!r && opaque(r.text) && opaque(r.bg) && shownWhole(i);
+    if (!r || (!sized && !colours)) return undefined;
+    return {
+      ...(sized && r.px !== undefined && { textPt: r.px / o.scale }),
+      ...(colours && { text: r.text, bg: r.bg, colours: 'declared' as const }),
+    };
+  };
+}
+
 /** Contrast is asked for: of text or of icons, or every type. */
 const contrastAsked = (types: readonly AuditType[] | undefined) =>
   !types || types.some((t) => t === 'contrast' || t === 'imageContrast');
@@ -72,6 +113,9 @@ export function auditAndroid(
   o: {
     scale: number;
     clips?: TextClip[];
+    /** The agent's rendering info, and the text scale read where an sp size needs it. */
+    rendering?: Rendering[];
+    textScale?: string;
     types?: AuditType[];
     maxIssues?: number;
     startedAt?: number;
@@ -174,6 +218,7 @@ export function auditAndroid(
       px: 1,
       scale: o.scale,
       icons: true,
+      declared: declaredOf(els, o.rendering, o),
       skip: (i) => (cut(i) ? 'cut' : underWindow(i) || sure.has(i) ? 'covered' : undefined),
     });
     issues.push(...seen.issues);
@@ -242,7 +287,7 @@ export async function auditScreen(
   refuseUnchecked(opts.types);
   const startedAt = Date.now();
   const hello = await device.open();
-  const { tree, clips, traversal } = await device.read();
+  const { tree, clips, traversal, rendering } = await device.read();
   const shot = await device.screenshot();
   const pic = pictureOf(shot.data);
   // contrast is read from the picture: none to read is no contrast found
@@ -252,17 +297,22 @@ export async function auditScreen(
       'the screenshot could not be decoded, so contrast could not be checked',
       'audit again, or name the types without contrast and imageContrast',
     );
+  let scaleRead: Promise<string> | undefined;
+  const textScale = () => (scaleRead ??= device.textScale());
+  const sp = rendering?.some((x) => x.unit === SP && x.px !== undefined);
   const r = auditAndroid(tree, pic, {
     scale: hello.screen.density / 160,
     clips,
+    ...(rendering && { rendering }),
+    ...(sp && { textScale: await textScale() }),
     ...(opts.types && { types: opts.types }),
     ...(opts.maxIssues && { maxIssues: opts.maxIssues }),
     startedAt,
   });
   // text drawn under its delivered size: a frame bounds none
   await boundText(r.issues, async () => {
-    const v = await device.textScale();
-    return v !== 'default' && Number(v) < 1;
+    const v = await textScale();
+    return !atDefault(v) && Number(v) < 1;
   });
   return { ...r, read: { tree, traversal } };
 }
