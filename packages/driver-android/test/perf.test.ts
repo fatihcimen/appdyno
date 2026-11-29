@@ -79,12 +79,21 @@ describe('android perf parsers on recorded outputs', () => {
     expect(parseFrameStats(text, newest)).not.toHaveProperty('badRows');
   });
 
-  it('reads an app drawn by Vulkan as one drawn by GL: nothing read goes by the pipeline', () => {
-    // no dump of an emulator drawn by ANGLE over Vulkan was kept: this one with the line HWUI prints for Vulkan
-    const text = fx('android-gfxinfo-framestats-emulator.txt');
-    const vulkan = text.replace('Pipeline=Skia (OpenGL)', 'Pipeline=Skia (Vulkan)');
-    expect(vulkan).not.toBe(text);
-    expect(parseFrameStats(vulkan)).toEqual(parseFrameStats(text));
+  it('reads an app drawn by ANGLE over Vulkan on an API 37 emulator, its two new columns and the GPU top bucket', () => {
+    // emulator 37.2.12 with -feature GuestAngle: Pipeline=Skia (Vulkan), WorkloadTarget and AnimationTime before
+    // SyncQueued, and a GPU HISTOGRAM with one frame at 4950 ms, which is no frozen frame of the app
+    const text = fx('android-gfxinfo-framestats-emulator-vulkan.txt');
+    const s = parseFrameStats(text);
+    // 36 rows in three window blocks, three flagged 1 (a window change): 33 frames, 8 of them over two intervals
+    expect(s).toMatchObject({ totalFrames: 36, jankyFrames: 9, frozenFrames: 0, p99Ms: 81 });
+    expect(s.frames).toMatchObject({ count: 33, slow: 8 });
+    expect(s).not.toHaveProperty('badRows');
+    // IntendedVsync 1463193404504 → FrameCompleted 1463276711156 is 83.3 ms at FrameInterval 16666666
+    expect(parseFramestats(text)[0]).toEqual({
+      durationMs: 83.3,
+      intervalMs: 16.7,
+      startNs: 1463193404504,
+    });
   });
 
   it('reads on from the newest frame a reader saw, with no reset between: the rows a device keeps outlive a second', () => {
