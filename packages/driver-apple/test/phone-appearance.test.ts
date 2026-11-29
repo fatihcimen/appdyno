@@ -63,3 +63,31 @@ describe("an iPhone's Bold Text", () => {
       });
   });
 });
+
+describe("an iPhone's Larger Accessibility Sizes", () => {
+  // what an accessibility text size turns on, which set_device writes down before the size, as on a simulator
+  it('is read and set by devicectl, and refused where the phone reads none, so a size is set without it', async () => {
+    const udid = '00008110-000000000000001E';
+    let larger: boolean | undefined = false;
+    const asked: string[][] = [];
+    const settings = new PhoneSettings({
+      udid,
+      json: (args: string[]) => {
+        asked.push(args);
+        if (args[1] === 'settings') larger = args.at(-1) === 'on';
+        return Promise.resolve({ result: { largerAccessibilitySizesEnabled: larger } });
+      },
+    } as unknown as Devicectl);
+    expect(await settings.get('larger_sizes')).toBe('off');
+    await settings.set('larger_sizes', 'on');
+    expect(await settings.get('larger_sizes')).toBe('on');
+    expect(asked.filter((a) => a[1] === 'settings')).toEqual([
+      ['device', 'settings', 'appearance', '--device', udid, '--larger-accessibility-sizes', 'on'],
+    ]);
+    larger = undefined;
+    await expect(settings.get('larger_sizes')).rejects.toMatchObject({
+      code: 'UNSUPPORTED',
+      message: "this iPhone's iOS has no larger_sizes to read",
+    });
+  });
+});

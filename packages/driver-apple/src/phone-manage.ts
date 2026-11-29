@@ -225,6 +225,8 @@ const APPEARANCE: ReadonlySet<SettingName> = new Set<SettingName>([
   'increase_contrast',
   'reduce_transparency',
   'color_filter',
+  // what an accessibility text size turns on, written down before it as on a simulator
+  'larger_sizes',
 ]);
 
 /** A colour filter as `devicectl` reads it: iOS 27.2 names it under `filterType`, as `Protanopia`, or by its sight. */
@@ -322,14 +324,19 @@ export class PhoneSettings implements DeviceSettings {
       increaseContrast?: boolean | { enabled?: boolean }; // devicectl gives this one bare
       reduceTransparency?: { enabled?: boolean };
       colorFilter?: { enabled?: boolean; type?: string; filterType?: { name?: string } };
+      largerAccessibilitySizesEnabled?: boolean;
     };
     if (name === 'color_filter') return phoneFilter(a.colorFilter);
     if (name === 'dark_mode') return a.userInterfaceStyle ?? '';
     if (name === 'text_size') return phoneTextSize(a.textSize ?? '');
+    // as a simulator's: an iOS that reads none has none to write down, and a size is set without it
+    if (name === 'larger_sizes' && a.largerAccessibilitySizesEnabled === undefined)
+      throw new DeviceError('UNSUPPORTED', "this iPhone's iOS has no larger_sizes to read");
     const flags = {
       reduce_motion: a.reduceMotion,
       increase_contrast: a.increaseContrast,
       reduce_transparency: a.reduceTransparency,
+      larger_sizes: a.largerAccessibilitySizesEnabled,
     };
     const flag = flags[name as keyof typeof flags];
     return (typeof flag === 'boolean' ? flag : flag?.enabled) ? 'on' : 'off';
@@ -352,6 +359,7 @@ export class PhoneSettings implements DeviceSettings {
     } else if (name === 'reduce_motion') await this.appearance('--reduce-motion', value);
     else if (name === 'increase_contrast') await this.appearance('--increase-contrast', value);
     else if (name === 'reduce_transparency') await this.appearance('--reduce-transparency', value);
+    else if (name === 'larger_sizes') await this.appearance('--larger-accessibility-sizes', value);
     else if (name === 'voiceover') await setVoiceOver(this.ctl, value);
     else if (name === 'color_filter') {
       const filter = colorFilterOf(value);
