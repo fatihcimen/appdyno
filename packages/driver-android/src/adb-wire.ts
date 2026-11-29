@@ -1,5 +1,6 @@
 import type { Socket } from 'node:net';
 import { DeviceError } from '@appdyno/protocol';
+import { endedEmulator } from './emulator-runs.js';
 
 /** The adb server's own protocol: a request framed by its length, an answer read to the byte. */
 
@@ -76,15 +77,28 @@ export async function okay(reader: Reader, serial?: string): Promise<void> {
   throw gone(message, serial ?? '');
 }
 
-/** An adb failure as a typed error: a missing or offline device is DEVICE_GONE. */
-export function gone(message: string, what: string): DeviceError {
+const GONE_HINT = 'check that the device is connected and authorized (adb devices)';
+const ENDED_HINT =
+  'boot it again (the manage_simulator tool, or appdyno manage-simulator boot): its own output says why it ended, and a crash leaves a report in ~/Library/Logs/DiagnosticReports';
+
+/**
+ * An adb failure as a typed error: a missing or offline device is DEVICE_GONE. An emulator gone as its own process
+ * ended says so, where the file it keeps while it runs is left: `runs` is where that file is looked for.
+ */
+export function gone(message: string, what: string, runs?: string): DeviceError {
   const isGone = /device .*not found|offline|unauthorized|no devices|device still connecting/i.test(
     message,
   );
+  const emulator = isGone ? /\bemulator-\d+\b/.exec(what)?.[0] : undefined;
+  const ended = emulator === undefined ? undefined : endedEmulator(emulator, runs);
+  const why =
+    ended === undefined
+      ? ''
+      : `: the emulator itself ended: its process ${String(ended)} no longer runs, and left its run file, which a shutdown takes away`;
   return new DeviceError(
     isGone ? 'DEVICE_GONE' : 'INTERNAL',
-    `adb: ${message.trim().slice(0, 300)}${what ? ` (${what})` : ''}`,
-    isGone ? 'check that the device is connected and authorized (adb devices)' : undefined,
+    `adb: ${message.trim().slice(0, 300)}${what ? ` (${what})` : ''}${why}`,
+    why ? ENDED_HINT : isGone ? GONE_HINT : undefined,
   );
 }
 

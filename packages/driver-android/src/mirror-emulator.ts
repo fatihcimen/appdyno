@@ -1,14 +1,5 @@
-import {
-  closeSync,
-  mkdirSync,
-  openSync,
-  readdirSync,
-  readFileSync,
-  rmSync,
-  ftruncateSync,
-} from 'node:fs';
+import { closeSync, mkdirSync, openSync, readdirSync, rmSync, ftruncateSync } from 'node:fs';
 import http2, { type ClientHttp2Session } from 'node:http2';
-import { homedir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 import {
   deviceStateFile,
@@ -20,6 +11,7 @@ import {
   processAlive,
   type ViewerOrder,
 } from '@appdyno/core';
+import { emulatorRuns } from './emulator-runs.js';
 import { GrpcMessages, grpcFrame, imageInfo, imageRequest } from './grpc-image.js';
 import type { AndroidMirror } from './mirror.js';
 
@@ -31,34 +23,13 @@ const TURNS_POLL_MS = 500;
 
 export type GrpcEndpoint = { port: number; token?: string };
 
-/** Where a running emulator describes itself on a Mac. */
-const runningDir = () => join(homedir(), 'Library/Caches/TemporaryItems/avd/running');
-
 /** The gRPC port of the emulator with this serial, as its own run file says; its token, if it wants one. */
-export function findGrpc(serial: string, dir = runningDir()): GrpcEndpoint | undefined {
-  const console = serial.replace(/^emulator-/, '');
-  let names: string[];
-  try {
-    names = readdirSync(dir);
-  } catch {
-    return undefined;
-  }
-  for (const name of names) {
-    const pid = /^pid_(\d+)\.ini$/.exec(name)?.[1];
-    if (!pid || !processAlive(Number(pid))) continue;
-    const lines = readFileSync(join(dir, name), 'utf8').split('\n');
-    const value = (key: string) =>
-      lines
-        .find((l) => l.startsWith(`${key}=`))
-        ?.slice(key.length + 1)
-        .trim();
-    if (value('port.serial') !== console) continue;
-    const port = Number(value('grpc.port'));
-    if (!port) return undefined;
-    const token = value('grpc.token');
-    return { port, ...(token && { token }) };
-  }
-  return undefined;
+export function findGrpc(serial: string, dir?: string): GrpcEndpoint | undefined {
+  const run = emulatorRuns(serial, dir).find((r) => r.alive);
+  const port = Number(run?.value('grpc.port'));
+  if (!run || !port) return undefined;
+  const token = run.value('grpc.token');
+  return { port, ...(token && { token }) };
 }
 
 /**
