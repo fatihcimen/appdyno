@@ -327,10 +327,61 @@ const lowest = (m: Seen) =>
   Math.min(m.ratio, m.bgRange?.[0] ?? m.ratio, m.pixels?.ratio ?? m.ratio);
 
 /**
- * Each text's and icon's contrast on a screen, observed where it is under the highest bar a rule judges by, with what
- * was not measured counted by rule and why. A text is read from the middle half of its height, 6 pt or dp in from its
- * sides (a button's transparent inset is no colour of it); an icon that is tapped or named, 12 to 96 pt or dp, from its
- * inner 70 %. A disabled element is not read: its rule counts it inapplicable.
+ * One element's contrast, as a screen's is read: a text from the middle half of its height, 6 pt or dp in from its
+ * sides (a button's transparent inset is no colour of it); an icon that is tapped or named, 12 to 96 pt or dp, from
+ * its inner 70 %. None where it is neither, or disabled (its rule counts it inapplicable) or hidden; why, where it
+ * could not be read.
+ */
+export function elementContrast(
+  e: UiElement,
+  i: number,
+  pic: Picture,
+  o: ScreenContrast,
+): { text: boolean; m: Seen | NotMeasuredWhy | undefined } | undefined {
+  const r = e.rect;
+  if (
+    !r ||
+    r.width <= 0 ||
+    r.height <= 0 ||
+    e.visible === false ||
+    e.notImportant ||
+    e.enabled === false
+  )
+    return undefined;
+  const size = (n: number) => n / o.scale;
+  const text = !!textShown(e);
+  const icon =
+    !text &&
+    !!o.icons &&
+    ICON.test(e.type) &&
+    (!!e.clickable || !!(e.label || e.text)?.trim()) &&
+    Math.min(size(r.width), size(r.height)) >= ICON_SIZE[0] &&
+    Math.max(size(r.width), size(r.height)) <= ICON_SIZE[1];
+  if (!text && !icon) return undefined;
+  const frame = { x: r.x * o.px, y: r.y * o.px, w: r.width * o.px, h: r.height * o.px };
+  const { width, height } = pic.img;
+  const why =
+    o.skip?.(i) ??
+    (frame.x >= width || frame.y >= height || frame.x + frame.w <= 0 || frame.y + frame.h <= 0
+      ? 'off-screen'
+      : text && (size(r.width) < TEXT_LEAST.width || size(r.height) < TEXT_LEAST.height)
+        ? 'too-small'
+        : undefined);
+  if (why) return { text, m: why };
+  const inset = text ? (6 * o.scale * o.px) / frame.w : 0.15;
+  const region = {
+    x: frame.x + inset * frame.w,
+    y: frame.y + (text ? 0.25 : 0.15) * frame.h,
+    w: (1 - 2 * inset) * frame.w,
+    h: (text ? 0.5 : 0.7) * frame.h,
+  };
+  const declared = o.declared?.(i);
+  return { text, m: readContrast(pic, region, frame, { icon, ...(declared && { declared }) }) };
+}
+
+/**
+ * Each text's and icon's contrast on a screen (`elementContrast`), observed where it is under the highest bar a rule
+ * judges by, with what was not measured counted by rule and why.
  */
 export function screenContrast(
   els: readonly UiElement[],
@@ -339,62 +390,19 @@ export function screenContrast(
 ): { issues: AuditIssue[]; notMeasured: NotMeasured } {
   const issues: AuditIssue[] = [];
   const counts = new Map<string, NotMeasured[number]>();
-  const skipped = (rule: string, why: NotMeasuredWhy) => {
-    const c = counts.get(`${rule} ${why}`) ?? { rule, why, count: 0 };
-    c.count++;
-    counts.set(`${rule} ${why}`, c);
-  };
-  const size = (n: number) => n / o.scale;
   els.forEach((e, i) => {
-    const r = e.rect;
-    if (
-      e.visible === false ||
-      !r ||
-      r.width <= 0 ||
-      r.height <= 0 ||
-      e.notImportant ||
-      e.enabled === false
-    )
-      return;
-    const text = !!textShown(e);
-    const icon =
-      !text &&
-      !!o.icons &&
-      ICON.test(e.type) &&
-      (!!e.clickable || !!(e.label || e.text)?.trim()) &&
-      Math.min(size(r.width), size(r.height)) >= ICON_SIZE[0] &&
-      Math.max(size(r.width), size(r.height)) <= ICON_SIZE[1];
-    if (!text && !icon) return;
-    const [type, rule] = text
+    const read = elementContrast(e, i, pic, o);
+    if (!read) return;
+    const [type, rule] = read.text
       ? (['contrast', 'text-contrast'] as const)
       : (['imageContrast', 'nontext-contrast'] as const);
-    const frame = { x: r.x * o.px, y: r.y * o.px, w: r.width * o.px, h: r.height * o.px };
-    const why =
-      o.skip?.(i) ??
-      (frame.x >= pic.img.width ||
-      frame.y >= pic.img.height ||
-      frame.x + frame.w <= 0 ||
-      frame.y + frame.h <= 0
-        ? 'off-screen'
-        : text && (size(r.width) < TEXT_LEAST.width || size(r.height) < TEXT_LEAST.height)
-          ? 'too-small'
-          : undefined);
-    if (why) {
-      skipped(rule, why);
-      return;
-    }
-    const inset = text ? (6 * o.scale * o.px) / frame.w : 0.15;
-    const region = {
-      x: frame.x + inset * frame.w,
-      y: frame.y + (text ? 0.25 : 0.15) * frame.h,
-      w: (1 - 2 * inset) * frame.w,
-      h: (text ? 0.5 : 0.7) * frame.h,
-    };
-    const declared = o.declared?.(i);
-    const m = readContrast(pic, region, frame, { icon, ...(declared && { declared }) });
-    if (typeof m === 'string') skipped(rule, m);
-    else if (m && lowest(m) < (text ? TEXT_UNDER : ICON_UNDER))
-      issues.push(issueOf(e, type, rule, text ? 'text contrast' : 'icon contrast', m));
+    const { m } = read;
+    if (typeof m === 'string') {
+      const c = counts.get(`${rule} ${m}`) ?? { rule, why: m, count: 0 };
+      c.count++;
+      counts.set(`${rule} ${m}`, c);
+    } else if (m && lowest(m) < (read.text ? TEXT_UNDER : ICON_UNDER))
+      issues.push(issueOf(e, type, rule, read.text ? 'text contrast' : 'icon contrast', m));
   });
   return { issues, notMeasured: [...counts.values()] };
 }
@@ -405,7 +413,7 @@ export function screenContrast(
  */
 export async function boundText(issues: readonly AuditIssue[], smaller: () => Promise<boolean>) {
   const open = issues.flatMap((i) =>
-    i.rule === 'text-contrast' && i.measured?.kind === 'contrast' && i.measured.textPt === undefined
+    i.type === 'contrast' && i.measured?.kind === 'contrast' && i.measured.textPt === undefined
       ? [i.measured]
       : [],
   );

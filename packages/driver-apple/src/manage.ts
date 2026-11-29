@@ -171,7 +171,7 @@ export function on(v: string, yes: string, no: string) {
 }
 
 /** iOS's text sizes, as simctl and devicectl both take them. */
-const TEXT_SIZES = [
+export const TEXT_SIZES = [
   'extra-small',
   'small',
   'medium',

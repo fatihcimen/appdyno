@@ -254,8 +254,7 @@ describe('the size a text is judged at (F18 to F21)', () => {
   });
 
   it('takes no bound where the device draws text under its default size', async () => {
-    const issue = { measured: { ...m } } as AuditIssue;
-    const issues = [{ ...issue, rule: 'text-contrast' }];
+    const issues = [{ type: 'contrast', measured: { ...m } } as AuditIssue];
     await boundText(issues, () => Promise.resolve(true));
     expect(issues[0]?.measured).toMatchObject({ textSize: 'unknown' });
     expect(outcome(judgeTextContrast(issues[0]?.measured as Seen, 16))).toBe(
