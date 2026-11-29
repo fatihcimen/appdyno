@@ -303,6 +303,93 @@ final class DeleteEachTests: XCTestCase {
     }
 }
 
+/// A plain field with a caret: a delete takes the character before it, and none at the start.
+private final class CaretField {
+    var text: String
+    var caret: Int
+    var now = 0.0
+    private(set) var taps = 0
+
+    init(_ text: String, caret: Int? = nil) {
+        self.text = text
+        self.caret = caret ?? text.count
+    }
+
+    func type(_ keys: String) {
+        for _ in keys where caret > 0 {
+            text.remove(at: text.index(text.startIndex, offsetBy: caret - 1))
+            caret -= 1
+        }
+    }
+
+    func toEnd() {
+        taps += 1
+        caret = text.count
+    }
+}
+
+final class ClearTextTests: XCTestCase {
+    private var bursts: [(count: Int, perSecond: UInt64)] = []
+
+    private func clear(_ send: @escaping (String) -> Void, read: @escaping () -> String?, clock: @escaping () -> Double,
+                       pause: @escaping (Double) -> Void, toEnd: @escaping () -> Void = {},
+                       over: @escaping () -> Bool = { false }) -> Bool {
+        let keys = KeysProbe(send: send, read: read, clock: clock, pause: pause, over: over)
+        return (try? clearText(FormattingField.delete, stillS: 0.5, waitS: 1.5, ClearProbe(
+            keys: keys, burst: { self.bursts.append(($0.count, $1)); send($0) }, toEnd: toEnd))) ?? false
+    }
+
+    private func clear(_ field: CaretField, over: @escaping () -> Bool = { false }) -> Bool {
+        clear(field.type, read: { field.text }, clock: { field.now }, pause: { field.now += $0 }, toEnd: field.toEnd,
+              over: over)
+    }
+
+    func testAFieldWithItsCaretAfterItsTextGoesInOneBurstOfAsManyDeletesWithNoSelectAllAndNoTap() {
+        let field = CaretField("Ayşe Yılmaz")
+        XCTAssertTrue(clear(field))
+        XCTAssertEqual(field.text, "")
+        XCTAssertEqual(bursts.map(\.count), [11])
+        XCTAssertEqual(bursts.map(\.perSecond), [60])
+        XCTAssertEqual(field.taps, 0)
+    }
+
+    func testALongFieldsDeletesTakeAboutASecond() {
+        XCTAssertTrue(clear(CaretField(String(repeating: "a", count: 600))))
+        XCTAssertEqual(bursts.map(\.perSecond), [600])
+    }
+
+    func testWhatAFormattingFieldDroppedOfTheBurstGoesAKeyAtATimeAndNothingPastItsEnd() {
+        // a hosted Mac's phone field, rewriting itself for 0.1 s after each key: of 14 deletes at once it took one
+        let field = FormattingField(rewriteS: 0.1, holding: "5999999900")
+        XCTAssertTrue(clear(field.type, read: field.read, clock: { field.now }, pause: { field.now += $0 }))
+        XCTAssertEqual(field.read(), "")
+        XCTAssertEqual(field.sent.first?.count, 12)
+        XCTAssertEqual(field.sent.dropFirst(), Array(repeating: FormattingField.delete, count: 9)[...])
+    }
+
+    func testACaretInTheTextIsPutAfterItOnceWhereADeleteTakesNothing() {
+        // the tap that gave the field the focus put its caret after "Ayşe"
+        let field = CaretField("Ayşe Yılmaz", caret: 4)
+        XCTAssertTrue(clear(field))
+        XCTAssertEqual(field.text, "")
+        XCTAssertEqual(field.taps, 1)
+        XCTAssertGreaterThanOrEqual(field.now, 1.5)
+    }
+
+    func testAnEmptyOrGoneFieldTakesNoDelete() {
+        XCTAssertTrue(clear(CaretField("")))
+        XCTAssertTrue(clear({ _ in XCTFail("a key") }, read: { nil }, clock: { 0 }, pause: { _ in }))
+        XCTAssertTrue(bursts.isEmpty)
+    }
+
+    func testNothingMoreGoesOnceTheCallerNoLongerWaits() {
+        let field = CaretField("Ayşe Yılmaz", caret: 4)
+        XCTAssertFalse(clear(field, over: { !self.bursts.isEmpty }))
+        XCTAssertEqual(field.text, " Yılmaz")
+        XCTAssertEqual(field.taps, 0)
+    }
+}
+
 final class RepeatedControlTests: XCTestCase {
     private func control(_ id: String?, flags: Int = Flag.visible, window: Int = 0) -> Node {
         Node(parent: -1, window: window, type: "Button", id: id, left: 0, top: 0, right: 10, bottom: 10, flags: flags)

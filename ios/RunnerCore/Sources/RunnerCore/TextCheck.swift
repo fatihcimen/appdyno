@@ -103,6 +103,42 @@ public func deleteEach(_ key: String, waitS: Double, _ keys: KeysProbe) throws -
     return true
 }
 
+/// What `clearText` asks of its caller beside the field's keys and reads: keys sent at a rate of its choosing, and a
+/// tap that puts the field's caret after its text.
+public struct ClearProbe {
+    public let keys: KeysProbe
+    public let burst: (String, UInt64) throws -> Void
+    public let toEnd: () throws -> Void
+}
+
+/**
+ * Clears a field by deletes alone, as its software keyboard's own: a key with a modifier, as select-all's ⌘a, made
+ * iOS take a hardware keyboard, which on a hosted Mac hid the software one 0.1 s after each, and held every event while
+ * it handed the keyboard over. As many deletes as the field holds characters go at once, in about a second at most,
+ * none past them: a field that takes a delete on an empty field to move back to the one before it, as a code's boxes
+ * do, would have it. They are taken once the field holds nothing or has held still for `stillS`. What they left, as a
+ * formatting field drops keys that come while it rewrites itself, goes a key at a time, each seen taken
+ * (`deleteEach`), and where a delete then takes nothing the caret was not after the text: it is put there, once, and
+ * the rest goes the same way. True where the field holds nothing or is gone.
+ */
+public func clearText(_ key: String, stillS: Double, waitS: Double, _ field: ClearProbe) throws -> Bool {
+    let keys = field.keys
+    guard var left = keys.read(), !left.isEmpty else { return true }
+    try field.burst(String(repeating: key, count: left.count), max(60, UInt64(left.count)))
+    var changed = keys.clock()
+    while !left.isEmpty, keys.clock() - changed < stillS, !keys.over() {
+        keys.pause(0.05)
+        guard let now = keys.read() else { return true }
+        if now != left { (left, changed) = (now, keys.clock()) }
+    }
+    if left.isEmpty { return true }
+    guard !keys.over() else { return false }
+    if try deleteEach(key, waitS: waitS, keys) { return true }
+    guard !keys.over() else { return false }
+    try field.toEnd()
+    return try deleteEach(key, waitS: waitS, keys)
+}
+
 /**
  * Types `text` a key at a time, each once the field shows the key before it (`read` changed from what it was): a field
  * that formats what is typed drops a key that comes while it rewrites itself, and on a loaded Mac that rewrite

@@ -86,8 +86,7 @@ extension Device {
         var verified: Bool? = false
         var input = FieldInput(field: field, snap: snap, app: app, job: job, focusS: timeout, end: job.deadline)
         if field.exists {
-            // an empty field has nothing to select: XCTest's keyboard keys of the select-all hid the software keyboard
-            // on a hosted Mac each time, the text's keys brought it back, and the app was slow for seconds after
+            // an empty field has nothing to clear, and its focus is not looked at once more for it
             if replace, !before.isEmpty, try !clear(input) {
                 try job.stillWaited(before: "the text was typed")
                 throw Device.lostFocus
@@ -235,21 +234,25 @@ extension Device {
         return out.merging(textWire(focusMs: focusMs, verified: nil)) { $1 }
     }
 
-    /// Clears what the text replaces: all of it selected and deleted at once, as deleting a formatting field's
-    /// characters one by one moves its cursor and scrambles what is typed after (live: a phone number typed out of
-    /// order). The focus is made sure of before the selection and before the delete: a hosted Mac's field had let go of
-    /// it there, and XCUI's delete ended the runner. What the selection left, as a field that rewrote itself over it,
-    /// goes a key at a time, each seen taken (`deleteEach`). False where the focus did not come back, or the field's
-    /// end came meanwhile: one look at a hosted Mac's field took 11 s there.
+    /// Clears what the text replaces by deletes alone (`clearText`), where ⌘a, a hardware keyboard's key, hid a hosted
+    /// Mac's software keyboard each time and held every event for seconds after. The focus is made sure of before the
+    /// deletes: a hosted Mac's field had let go of it there, and XCUI's delete ended the runner. False where the focus
+    /// did not come back, or the field's end came meanwhile: one look at a hosted Mac's field took 11 s there.
+    /// shortcut: the tap that puts the caret after the text goes to the field's right end, which in a right-to-left
+    /// field is its start; its left end there, once one is met.
     private func clear(_ input: FieldInput) throws -> Bool {
         guard try focused(input), !input.over else { return false }
-        typeKey("a", .command, in: input.app)
-        guard try focused(input), !input.over else { return false }
-        try type(XCUIKeyboardKey.delete.rawValue, into: input, perSecond: 60)
-        if let left = currentText(input.field), !left.isEmpty {
-            NSLog("appdyno runner: select all left %d characters, deleted one at a time", left.count)
-            _ = try deleteEach(XCUIKeyboardKey.delete.rawValue, waitS: Device.echoWaitS, keys(input, perSecond: 60))
-        }
+        let frame = input.snap.frame
+        NSLog("appdyno runner: the field is cleared by deletes")
+        let delete = XCUIKeyboardKey.delete.rawValue
+        let cleared = try clearText(delete, stillS: 0.5, waitS: Device.echoWaitS, ClearProbe(
+            keys: keys(input, perSecond: 60),
+            burst: { try self.type($0, into: input, perSecond: $1) },
+            toEnd: {
+                NSLog("appdyno runner: a delete took nothing: the field is tapped at its end, for its caret")
+                self.point(frame.maxX - min(8, frame.width / 4), frame.midY).tap()
+            }))
+        if !cleared { NSLog("appdyno runner: the deletes left %d characters", currentText(input.field)?.count ?? 0) }
         return true
     }
 
