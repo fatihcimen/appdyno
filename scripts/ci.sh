@@ -134,9 +134,10 @@ $mx node packages/appdyno/scripts/release-evidence.mjs ready >/dev/null 2>&1 || 
 stamp=$(date -u +%Y%m%dT%H%M%SZ)
 mkdir -p .ci/runs .ci/logs
 # the device's model and OS read now, while it answers, and kept in the run's record: one that dies before the end, as
-# an emulator's renderer did after its last suite, is named as it was, and a rerun on it finds its sweep
+# an emulator's renderer did after its last suite, is named as it was, and a rerun on it finds its sweep. What is no
+# JSON object is null, as a record that does not parse stops every later read of .ci/runs
 if ((evidence)); then
-  facts=$(mise exec -- node packages/appdyno/scripts/release-evidence.mjs facts $all_on) && [[ -n $facts ]] || facts=null
+  facts=$(mise exec -- node packages/appdyno/scripts/release-evidence.mjs facts $all_on) && [[ $facts == \{*\} ]] || facts=null
 fi
 results=()
 failed=0
