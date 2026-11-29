@@ -191,12 +191,12 @@ export function mirrorOps(ctx: ServerContext) {
       name: 'show_mirror',
       title: 'Live window',
       description:
-        'Open a live screen mirror for your person, who can touch it as you drive. open, close; status: what stands in its way, the fix; stats: true frame rates. It gives you no frames: take_screenshot, record_session. Returns its state.',
+        'Open a live screen mirror window on this Mac for your person, who can watch and touch it as you drive. open, close; status: what stands in its way, the fix; stats: true frame rates. It shows you nothing: see the screen by read_screen or take_screenshot, video by record_session. Returns its state.',
       input: z
         .object({
           action: z.enum(['open', 'close', 'status', 'stats']),
           quality: z.enum(['auto', 'high', 'standard']).default('auto'),
-          wifi: z.boolean().default(false),
+          wifi: z.boolean().default(false).describe('an iPhone paired for Wi-Fi'),
         })
         .strict(),
       output: MirrorOut,

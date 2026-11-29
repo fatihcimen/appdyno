@@ -12,7 +12,7 @@ export const readLogs = ({
     name: 'read_logs',
     title: 'Logs and crashes',
     description:
-      "Read the app's log, or with source crashes its crash, ANR and exit reports, or notifications those it posted (Android). Returns, for the log, its own lines (logcat on Android), newest last, secrets redacted; level, contains, limit (200). For crashes: a bounded summary and each report's file; limit (5), symbols. Requests: capture_network.",
+      "Read the app's log, or with source crashes its crash, ANR and exit reports, or notifications those it posted (Android). The log returns the app's own lines (logcat on Android), newest last, secrets redacted; level, contains, limit (200). crashes returns a bounded summary and each report's file; limit (5), symbols. Use it when the app misbehaves; its requests: capture_network. Returns the lines or reports.",
     input: z
       .object({
         source: z.enum(['app', 'crashes', 'notifications']).default('app'),

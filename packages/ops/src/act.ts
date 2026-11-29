@@ -103,7 +103,7 @@ function swipeScreenOp(
     name: 'swipe_screen',
     title: 'Swipe, scroll, drag, pinch',
     description:
-      'Move a finger: swipe, scroll to an element, drag or pinch. direction: a swipe, from a target if given; up moves content up. until: swipes until that selector shows (maxSwipes, 10); x,y: which list. to: drags the target there, no flick; holdMs first lifts a row. scale: pinch, > 1 zooms in. pointers: paths, one per finger, t in ms. exact: content moves distance (tap units) and stops. In place: tap_screen. Returns the screen after.',
+      'Move a finger: swipe, scroll to an element, drag or pinch. direction: a swipe, from a target if given; up moves content up. until: swipes until that selector shows (maxSwipes, 10), in the list at x,y. to: drags the target there, no flick; holdMs first lifts a row. scale: pinch, > 1 zooms in. pointers: paths, one per finger, t in ms. exact: content moves distance (tap units) and stops. durationMs: how long. In place: tap_screen. Returns the screen after.',
     input: z
       .object({
         direction: Direction.optional(),

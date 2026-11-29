@@ -31,7 +31,7 @@ export const setDevice = ({
     name: 'set_device',
     title: 'Device conditions',
     description:
-      'Read or set a device condition: dark mode, orientation (landscape), GPS location, clipboard, Face ID, fingerprint, memory warning, shake, text size, locale, slow network, airplane mode, Wi-Fi, battery, fold, status bar, calls, SMS, Doze, battery saver. No value reads it. App permissions: manage_app; photos: transfer_files. Returns the value; orientation the screen too. Put back at the session end or by restore, but for the clipboard.',
+      "Read or set a device condition: dark mode, orientation (landscape), GPS location, clipboard, Face ID, fingerprint, memory warning, shake, text size, locale, slow network, airplane mode and the rest name lists. No value reads it. App permissions: manage_app; photos: transfer_files; the device to drive: use_device. Returns the value; orientation the screen too. What it sets is put back at the session's end or by restore, except the clipboard.",
     input: z
       .object({
         name: z.enum([
@@ -49,6 +49,7 @@ export const setDevice = ({
             `orientation: ${turn.input.shape.orientation.unwrap().options.join(', ')}; location: lat,lon, a .gpx route, none; clipboard: its text. ${String(setting.input.shape.value.unwrap().description)}`,
           ),
         ...setting.input.omit({ name: true, value: true }).shape,
+        app: setting.input.shape.app.describe('locale, app settings; default: the selected app'),
         read: turn.input.shape.read,
       })
       .strict(),
