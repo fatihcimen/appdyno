@@ -265,6 +265,13 @@ describe('ci.sh', () => {
     expect(text).toMatch(
       /\n +mise exec -- node \S+release-evidence\.mjs add \.ci\/runs\/\$stamp\.json \$all_on \$head \$gate_run /,
     );
+    // the device as it answers before the first step, in the run's record: one that dies in the sweep is named by it
+    const facts = text.indexOf('release-evidence.mjs facts $all_on)');
+    expect(facts).toBeGreaterThan(text.indexOf('\n  preflight $variable $all_on $$ || exit 2\n'));
+    expect(facts).toBeGreaterThan(text.indexOf('\nmkdir -p .ci/runs .ci/logs\n'));
+    expect(facts).toBeLessThan(text.indexOf('\n  step install '));
+    expect(text).toContain('"steps":[%s],"facts":%s}');
+    expect(text).toContain('"${(j:,:)results}" "$facts"\n');
   });
 
   it('runs the steps before the devices once a commit, and none of them for a suite run again alone', () => {

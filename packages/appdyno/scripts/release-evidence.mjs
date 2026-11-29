@@ -6,6 +6,8 @@
 //   node packages/appdyno/scripts/release-evidence.mjs ready                          exit 2 where the tree holds a change
 //   node packages/appdyno/scripts/release-evidence.mjs gate <commit>
 //     the record of the run that passed that commit's gates, exit 1 with none
+//   node packages/appdyno/scripts/release-evidence.mjs facts <id>
+//     the device's model and OS as JSON, which ci.sh keeps in a sweep's record before its first step
 //   node packages/appdyno/scripts/release-evidence.mjs add <run.json> <id> <commit> [<gate.json>]
 //     that run's sweep and soak, in place of the same device's, with the run whose gates it took
 //   node packages/appdyno/scripts/release-evidence.mjs rerun <suite> <id> <commit> [<run.json> [<gate.json>]]
@@ -65,7 +67,7 @@ export const AFTER_RUN =
  * A step of `scripts/ci.sh`'s run record, a vitest JSON report as far as this reads it, the soak's soak.json, what a
  * device and this Mac are, and what this keeps of a run.
  * @typedef {{ step: string; exit: number | null; seconds?: number; postponed?: boolean }} Step
- * @typedef {{ stamp: string; steps: Step[]; head?: string; clean?: boolean }} RunRecord
+ * @typedef {{ stamp: string; steps: Step[]; head?: string; clean?: boolean; facts?: Facts | null }} RunRecord
  * @typedef {{ numPassedTests: number; numFailedTests: number; numPendingTests: number; numTodoTests?: number; testResults: { assertionResults: { status: string; fullName: string }[] }[] }} Report
  * @typedef {{ minutes: number; seed: number; threshold: number; startedAt: string; endedAt: string; summary: { ratePct: number; calls: number; failedCalls: number; passed: boolean; mismatches: unknown[] } }} SoakFile
  * @typedef {{ kind: string; device: string; os: string; host: { macOS: string; xcode: string; node: string } }} Facts
@@ -373,7 +375,11 @@ export function withRerun(e, facts, rerun, gate) {
   return { ...e, runs };
 }
 
-/** A run of the same device: its kind, its model and its OS. */
+/**
+ * A run of the same device: its kind, its model and its OS, each read as its run began, while the device answered. A
+ * sweep whose device was read as `unknown` is no sweep of the device a rerun reads, and stays so: a looser match would
+ * let a rerun stand for another device's sweep.
+ */
 const sameAs = (/** @type {Facts} */ f) => (/** @type {Run} */ r) =>
   r.kind === f.kind && r.device === f.device && r.os === f.os;
 
@@ -583,7 +589,8 @@ function gateHere(commit) {
 }
 
 /**
- * A run as the evidence keeps it, from ci.sh's record of it and what it left in the logs.
+ * A run as the evidence keeps it, from ci.sh's record of it and what it left in the logs. The device is as the record
+ * read it before the first step: one that died during the run is asked of now only where a record has none.
  * @param {string} recordFile
  * @param {string} serial
  */
@@ -594,7 +601,7 @@ function ranOn(recordFile, serial) {
     record,
     (step) => /** @type {Report | undefined} */ (read(logs(`${step}.json`))),
     /** @type {SoakFile | undefined} */ (read(join(logs('soak'), 'soak.json'))),
-    factsOf(serial),
+    record.facts ?? factsOf(serial),
   );
 }
 
@@ -642,14 +649,14 @@ function rerun(of, serial, commit, recordFile, gateFile) {
   }
   const version = versionHere();
   const e = evidenceOf(version);
-  const facts = factsOf(serial);
+  const run = recordFile ? ranOn(recordFile, serial) : undefined;
+  const facts = run ?? factsOf(serial);
   const refusal = rerunRefusal(e, version, commit, facts, of);
   if (!e || refusal) {
     console.error(`release evidence: ${String(refusal)}`);
     return 2;
   }
-  if (!recordFile) return 0;
-  const run = ranOn(recordFile, serial);
+  if (!run) return 0;
   const suite = run.suites.find((s) => s.file === of);
   const { at, steps, soak } = run;
   const x = { of, at, steps, ...(suite && { suite }), ...(of === 'soak' && soak && { soak }) };
@@ -733,6 +740,10 @@ function main([command, ...args]) {
     if (record) console.log(`${RUNS}/${record.stamp}.json`);
     return record ? 0 : 1;
   }
+  if (command === 'facts' && args.length === 1) {
+    console.log(JSON.stringify(factsOf(a)));
+    return 0;
+  }
   const version = args[0] ?? versionHere();
   if (command === 'check') return check(version);
   if (command === 'show') {
@@ -743,7 +754,7 @@ function main([command, ...args]) {
     return 0;
   }
   console.error(
-    'usage: release-evidence.mjs ready | gate <commit> | add <run.json> <id> <commit> [<gate.json>] | rerun <suite> <id> <commit> [<run.json> [<gate.json>]] | regate | check [<version>] | show [<version>]',
+    'usage: release-evidence.mjs ready | gate <commit> | facts <id> | add <run.json> <id> <commit> [<gate.json>] | rerun <suite> <id> <commit> [<run.json> [<gate.json>]] | regate | check [<version>] | show [<version>]',
   );
   return 2;
 }

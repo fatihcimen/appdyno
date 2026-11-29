@@ -39,6 +39,7 @@ evidence=0
 rerun=""
 gate_run=""
 smoke=""
+facts=null
 while (($#)); do
   case $1 in
     --device)
@@ -132,6 +133,11 @@ clean=true
 $mx node packages/appdyno/scripts/release-evidence.mjs ready >/dev/null 2>&1 || clean=false
 stamp=$(date -u +%Y%m%dT%H%M%SZ)
 mkdir -p .ci/runs .ci/logs
+# the device's model and OS read now, while it answers, and kept in the run's record: one that dies before the end, as
+# an emulator's renderer did after its last suite, is named as it was, and a rerun on it finds its sweep
+if ((evidence)); then
+  facts=$(mise exec -- node packages/appdyno/scripts/release-evidence.mjs facts $all_on) && [[ -n $facts ]] || facts=null
+fi
 results=()
 failed=0
 postponed=0
@@ -250,9 +256,9 @@ fi
 
 [[ $(git rev-parse HEAD) == $began ]] && git diff --quiet HEAD -- . ':!docs/reference/evidence' || clean=false
 {
-  printf '{"stamp":"%s","commit":"%s","head":"%s","clean":%s,"device":"%s","nightly":%s,"steps":[%s]}\n' \
+  printf '{"stamp":"%s","commit":"%s","head":"%s","clean":%s,"device":"%s","nightly":%s,"steps":[%s],"facts":%s}\n' \
     "$stamp" "$(git rev-parse --short HEAD)" "$began" "$clean" "$serial" \
-    "$( ((nightly)) && echo true || echo false)" "${(j:,:)results}"
+    "$( ((nightly)) && echo true || echo false)" "${(j:,:)results}" "$facts"
 } >.ci/runs/$stamp.json
 echo "run: .ci/runs/$stamp.json"
 # what ran, passed or not, as a release is checked against it
