@@ -120,22 +120,31 @@ public struct ClearProbe {
  * empty field ignores. They are taken once the field holds nothing or has held still for `stillS`. What they left had
  * its caret before it (a tap that gave the field the focus put it inside the text), or is what a formatting field
  * dropped of them, as it drops keys that come while it rewrites itself: either way the caret is put after the text at
- * once, which changes nothing of the second, and the rest goes a key at a time, each seen taken (`deleteEach`). True
- * where the field holds nothing or is gone; false where a delete with the caret there took nothing within `waitS`.
+ * once, which changes nothing of the second, and as many deletes go again; a key at a time, each seen taken, there went
+ * 0.3 s a character on a simulator. What they left goes so (`deleteEach`). True where the field holds nothing or is
+ * gone; false where a delete with the caret after the text took nothing within `waitS`.
  */
 public func clearText(_ key: String, stillS: Double, waitS: Double, _ field: ClearProbe) throws -> Bool {
     let keys = field.keys
-    guard var left = keys.read(), !left.isEmpty else { return true }
-    try field.burst(String(repeating: key, count: left.count), max(60, UInt64(left.count)))
-    var changed = keys.clock()
-    while !left.isEmpty, keys.clock() - changed < stillS, !keys.over() {
-        keys.pause(0.05)
-        guard let now = keys.read() else { return true }
-        if now != left { (left, changed) = (now, keys.clock()) }
+    // what the field holds once deletes for all of `held` went at once and it held nothing, or still, after them
+    func atOnce(_ held: String) throws -> String {
+        try field.burst(String(repeating: key, count: held.count), max(60, UInt64(held.count)))
+        var left = held
+        var changed = keys.clock()
+        while !left.isEmpty, keys.clock() - changed < stillS, !keys.over() {
+            keys.pause(0.05)
+            guard let now = keys.read() else { return "" }
+            if now != left { (left, changed) = (now, keys.clock()) }
+        }
+        return left
     }
+    guard let held = keys.read(), !held.isEmpty else { return true }
+    let left = try atOnce(held)
     if left.isEmpty { return true }
     guard !keys.over() else { return false }
     try field.toEnd()
+    if try atOnce(left).isEmpty { return true }
+    guard !keys.over() else { return false }
     return try deleteEach(key, waitS: waitS, keys)
 }
 

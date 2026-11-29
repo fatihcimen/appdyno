@@ -97,7 +97,8 @@ final class ClearTextTests: XCTestCase {
         let field = CaretField("Ayşe Yılmaz", caret: 4)
         XCTAssertTrue(clear(field))
         XCTAssertEqual(field.text, "")
-        XCTAssertEqual(bursts.count, 1)
+        // the rest at once after the tap, not a key at a time
+        XCTAssertEqual(bursts.map(\.count), [11, 7])
         XCTAssertEqual(field.taps, 1)
         // the still wait alone, with no wait on a delete that takes nothing
         XCTAssertLessThan(field.now, 1)
@@ -109,18 +110,30 @@ final class ClearTextTests: XCTestCase {
         let field = CaretField("(599) 999-9900", caret: 1, formats: true)
         XCTAssertTrue(clear(field))
         XCTAssertEqual(field.text, "")
+        XCTAssertEqual(bursts.map(\.count), [14, 14])
         XCTAssertEqual(field.taps, 1)
         XCTAssertLessThan(field.now, 1)
     }
 
-    func testWhatAFormattingFieldDroppedOfTheBurstGoesAKeyAtATimeAfterATapAtItsEnd() {
-        // a hosted Mac's phone field, rewriting itself for 0.1 s after each key: of 12 deletes at once it took one
+    func testWhatAFormattingFieldDroppedOfTwoBurstsGoesAKeyAtATimeAfterATapAtItsEnd() {
+        // a hosted Mac's phone field, rewriting itself for 0.1 s after each key: of each burst it took one
         let field = FormattingField(rewriteS: 0.1, holding: "5999999900")
         XCTAssertTrue(clear(field))
         XCTAssertEqual(field.read(), "")
         XCTAssertEqual(taps, 1)
-        XCTAssertEqual(field.sent.first?.count, 12)
-        XCTAssertEqual(field.sent.dropFirst(), Array(repeating: FormattingField.delete, count: 9)[...])
+        XCTAssertEqual(bursts.map(\.count), [12, 11])
+        XCTAssertEqual(field.sent.dropFirst(2), Array(repeating: FormattingField.delete, count: 8)[...])
+    }
+
+    func testATapAtTheEndThatLostTheFocusSendsNoDeleteAfterIt() {
+        struct Lost: Error {}
+        let field = CaretField("Ayşe Yılmaz", caret: 4)
+        let keys = KeysProbe(send: field.type, read: { field.text }, clock: { field.now }, pause: { field.now += $0 },
+                             over: { false })
+        XCTAssertThrowsError(try clearText(FormattingField.delete, stillS: 0.5, waitS: 1.5, ClearProbe(
+            keys: keys, burst: { self.bursts.append(($0.count, $1)); field.type($0) }, toEnd: { throw Lost() })))
+        XCTAssertEqual(bursts.map(\.count), [11])
+        XCTAssertEqual(field.text, " Yılmaz")
     }
 
     func testADeleteThatTakesNothingWithTheCaretAtTheEndEndsItAtTheWait() {

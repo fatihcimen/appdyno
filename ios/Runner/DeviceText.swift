@@ -237,7 +237,8 @@ extension Device {
     /// Clears what the text replaces by deletes alone (`clearText`), where ⌘a, a hardware keyboard's key, hid a hosted
     /// Mac's software keyboard each time and held every event for seconds after. The focus is made sure of before the
     /// deletes: a hosted Mac's field had let go of it there, and XCUI's delete ended the runner. False where the focus
-    /// did not come back, or the field's end came meanwhile: one look at a hosted Mac's field took 11 s there.
+    /// did not come back, or the field's end came meanwhile: one look at a hosted Mac's field took 11 s there. A throw
+    /// where the tap at the field's end lost the focus, as the deletes after it would go to what took it.
     /// shortcut: the tap that puts the caret after the text goes to the field's right end, which in a right-to-left
     /// field is its start; its left end there, once one is met.
     private func clear(_ input: FieldInput) throws -> Bool {
@@ -253,6 +254,7 @@ extension Device {
                 // where it stands now: a search field narrows for its Cancel button, which its old end would tap
                 let frame = (try? input.field.snapshot())?.frame ?? input.snap.frame
                 self.point(frame.maxX - min(8, frame.width / 4), frame.midY).tap()
+                guard self.holdsFocus(input) else { throw Device.lostFocus }
             }))
         let ms = Int(Date().timeIntervalSince(began) * 1000)
         if cleared {
