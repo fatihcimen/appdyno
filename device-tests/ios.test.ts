@@ -210,6 +210,20 @@ describe.skipIf(!udid)('ios runner on a simulator', () => {
     }
   });
 
+  it('replaces the text of a phone field that keeps its caret where the edit was, from a caret inside it', async () => {
+    const s = await open('Form');
+    const e = foundId(s, 'gsm_caret_input');
+    // near its start, the caret inside the text: a delete there takes what is before it alone, and the rest stays
+    const start = { x: e.rect.x + 12, y: e.y };
+    for (const n of ['5999999900', '5321234567']) {
+      await d.tap(start, { settle: SETTLE });
+      const r = await d.typeText(n, { at: start, replace: true });
+      expect(r.verified).toBe(true);
+      const field = (await d.tree()).nodes.find((x) => x.id === 'gsm_caret_input');
+      expect(field?.t?.replace(/\D/g, '')).toBe(n);
+    }
+  });
+
   it('types a phone number whole into an empty field that formats it, after a secure field, by keys alone', async (ctx) => {
     if (NO_DIRECT) return ctx.skip(NO_DIRECT);
     const s = await open('Form');

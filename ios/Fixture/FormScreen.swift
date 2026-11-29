@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 struct FormScreen: View {
     @State private var name = ""
@@ -33,6 +34,8 @@ struct FormScreen: View {
                     let f = Self.phone(value)
                     if f != value { gsm = f }
                 }
+            // the same digits, formatted by a UIKit field's delegate that keeps its caret where the edit was
+            CaretPhoneField()
             Button("Send") { result = "Sent: \(name)" }.accessibilityIdentifier("submit")
             // the same control twice, one copy drawn under another control (as an overlay's spare bubble
             // under a header): only the one in the open can be tapped
@@ -48,6 +51,48 @@ struct FormScreen: View {
         }
         .textFieldStyle(.roundedBorder)
         .padding()
+    }
+}
+
+/// A phone field formatted in its delegate, as UIKit's phone fields are, its caret put back where the edit was,
+/// counted in digits: SwiftUI's field sets its text again, and its caret goes to the end, where here a caret a tap put
+/// inside the text stays there, and a delete takes only what is before it.
+struct CaretPhoneField: UIViewRepresentable {
+    func makeUIView(context: Context) -> UITextField {
+        let field = UITextField()
+        field.placeholder = "Mobile phone, caret kept"
+        field.borderStyle = .roundedRect
+        field.keyboardType = .phonePad
+        field.accessibilityIdentifier = "gsm_caret_input"
+        field.setContentHuggingPriority(.required, for: .vertical)
+        field.delegate = context.coordinator
+        return field
+    }
+
+    func updateUIView(_: UITextField, context _: Context) {}
+
+    func makeCoordinator() -> Coordinator { Coordinator() }
+
+    final class Coordinator: NSObject, UITextFieldDelegate {
+        func textField(_ field: UITextField, shouldChangeCharactersIn range: NSRange,
+                       replacementString string: String) -> Bool {
+            let old = field.text ?? ""
+            guard let edit = Range(range, in: old) else { return false }
+            let digits = old[..<edit.lowerBound].filter(\.isNumber).count + string.filter(\.isNumber).count
+            let text = FormScreen.phone(old.replacingCharacters(in: edit, with: string))
+            field.text = text
+            // setting the text put the caret at the end: it goes after as many digits as came before the edit's end
+            var offset = 0
+            var seen = 0
+            for c in text where seen < digits {
+                offset += 1
+                if c.isNumber { seen += 1 }
+            }
+            if let at = field.position(from: field.beginningOfDocument, offset: offset) {
+                field.selectedTextRange = field.textRange(from: at, to: at)
+            }
+            return false
+        }
     }
 }
 
