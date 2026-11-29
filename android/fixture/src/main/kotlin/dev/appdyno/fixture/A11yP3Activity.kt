@@ -17,8 +17,9 @@ import androidx.compose.ui.unit.sp
 
 /**
  * A Display P3 colour for the audit's contrast proof (a11y-core §3.3, F11): P3(180, 0, 255) on white is 4.4914:1 by
- * the P3 matrix, 4.7894 were its picture read as sRGB. The window asks for the wide gamut (the manifest's colorMode),
- * so a wide display draws the colour itself.
+ * the P3 matrix in a P3 picture, about 4.3586 in an sRGB one, which clips it to #C500FF, and 4.7894 were P3's values
+ * read as sRGB's. The window asks for the wide gamut (the manifest's colorMode), so a wide display draws the colour
+ * itself.
  */
 class A11yP3Activity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {

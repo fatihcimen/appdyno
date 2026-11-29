@@ -21,8 +21,9 @@ struct A11yScreen: View {
                 Text("Ayran 1 L").accessibilityIdentifier("a11y_name")
             }
             .frame(width: 200, height: 64, alignment: .topLeading)
-            // the contrast edge: 4.4999:1 fails, 4.5422:1 passes, and a Display P3 colour at 4.4914:1 that read
-            // as sRGB would pass (4.7894); each small enough that its frame bounds its size
+            // the contrast edge: 4.4999:1 fails, 4.5422:1 passes, and a Display P3 colour at 4.4914:1 in a P3
+            // picture, about 4.3586 where an sRGB one clips it to #C500FF, and 4.7894 were P3's values read as
+            // sRGB's; each small enough that its frame bounds its size
             edge("4.4999 on grey", "a11y_edge", Color(red: 0x6D / 255, green: 0x6D / 255, blue: 0x6D / 255),
                  on: Color(red: 0xEF / 255, green: 0xEF / 255, blue: 0xEF / 255))
             edge("4.5422 on white", "a11y_enough", Color(red: 0x76 / 255, green: 0x76 / 255, blue: 0x76 / 255))
