@@ -2,7 +2,7 @@ import { spawn } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { homedir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import {
   type NewDevice,
   type VirtualDevices,
@@ -83,6 +83,29 @@ const freePort = () =>
  */
 export const grpcArgs = (extra: string[], port: number) =>
   extra.includes('-grpc') ? [] : ['-grpc', String(port), '-grpc-use-token'];
+
+const readOr = (file: string) => {
+  try {
+    return readFileSync(file, 'utf8');
+  } catch {
+    return '';
+  }
+};
+
+/**
+ * On a Mac, the flags that have an AVD draw by ANGLE over the Mac's Vulkan (GuestAngle), not by the emulator's GL
+ * translator: on Apple's GL over Metal that one let two threads use one context and aborted mid-stream. Cold, as it
+ * was seen to work: a snapshot holds the GL driver the guest booted with.
+ * shortcut: only emulator 37.2.12 and images of API 37 were seen to work; widen once an older one is seen to boot so.
+ */
+export function guestAngle(bin: string, avd: string, platform = process.platform): string[] {
+  if (platform !== 'darwin') return [];
+  const emulator = /^Pkg\.Revision\s*=\s*([\d.]+)/m.exec(readOr(join(dirname(bin), 'source.properties')))?.[1];
+  const config = readOr(join(avdDir(), `${avd}.avd/config.ini`));
+  const api = Number(/^image\.sysdir\.1\s*=\s*system-images\/android-(\d+)/m.exec(config)?.[1]);
+  const seen = emulator && emulator.localeCompare('37.2.12', 'en', { numeric: true }) >= 0;
+  return seen && api >= 37 ? ['-feature', 'GuestAngle', '-no-snapshot-load'] : [];
+}
 
 /** The AVDs the emulator lists, which are those it can start: none yet where it is not here but can be fetched. */
 export const avdNames = () =>
@@ -283,13 +306,14 @@ export class AndroidEmulators implements VirtualDevices {
     if (id.startsWith('emulator-')) return id;
     const port = portFor(new Set((await this.adb.devices()).map((d) => d.serial)), ranAs);
     const serial = `emulator-${port}`;
+    const bin = emulatorBin();
     // APPDYNO_EMULATOR_ARGS: for instance -no-window on a machine with no screen to spare
     const extra = process.env.APPDYNO_EMULATOR_ARGS?.split(/\s+/).filter(Boolean) ?? [
       '-no-snapshot-save',
       '-no-boot-anim',
+      ...guestAngle(bin, id),
     ];
     const grpc = grpcArgs(extra, extra.includes('-grpc') ? 0 : await freePort());
-    const bin = emulatorBin();
     const child = spawn(bin, ['-avd', id, '-port', String(port), ...extra, ...this.own, ...grpc], {
       detached: true,
       stdio: 'ignore',
