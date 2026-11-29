@@ -8,7 +8,7 @@ import {
 } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, isAbsolute, join, parse, relative, resolve } from 'node:path';
-import { stateDir } from '@appdyno/core';
+import { passcodeDir, stateDir } from '@appdyno/core';
 import { byPerson, type Policy } from './policy.js';
 import { ToolError } from './tool.js';
 
@@ -91,6 +91,12 @@ export function inside(policy: Folders, path: string, itself = false, byReal = f
   };
   const own = (p: string | undefined, state: string | undefined) =>
     within(p, state) && !OUTPUT_FOLDERS.some((f) => state && within(p, join(state, f)));
+  // a count a tool could write is one it could set back to 0, whichever folder the server was started with
+  if (within(to, passcodeDir()) || within(real(to), passcodeDir()))
+    throw new ToolError(
+      `${to} is where appdyno counts a saved passcode's wrong tries: no tool writes there`,
+      'POLICY_DENIED',
+    );
   if (own(to, stateDir()) || own(real(to), real(stateDir())))
     throw new ToolError(
       `${to} is in appdyno's own state folder, where a tool reads and writes only in ${OUTPUT_FOLDERS.join(', ')}`,

@@ -7,10 +7,11 @@ import {
   statSync,
   writeFileSync,
 } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
   inCall,
+  passcodeDir,
   PASSCODE_CAPPED,
   PASSCODE_WRONG,
   type DeviceProvider,
@@ -34,6 +35,7 @@ import { readFlow, refuseHeldSecret } from '../src/flow/shared.js';
 import { laneEnv } from '../src/flow/test-lanes.js';
 import { parseFlow } from '@appdyno/flows';
 import { toolStep } from '../src/flow/tool-steps.js';
+import { inside } from '../src/writes.js';
 import { z } from 'zod';
 
 /** A passcode of this test's own making: a search for it finds what this test left, and nothing else. */
@@ -598,6 +600,16 @@ describe('the value stays out of everything', () => {
     expect(save.text).toContain('a simulator has no passcode');
     expect((await call('set_device', { name: 'passcode' })).text).toBe('none saved');
     expect(everythingIn(join(state, 'passcode'))).toBe('');
+  });
+});
+
+describe('the folder the wrong tries are counted in', () => {
+  it('is written by no tool, whatever folders the server was started with', () => {
+    const file = join(passcodeDir(), 'emulator-5554.json');
+    expect(() => inside({ writeDirs: [homedir()] }, file)).toThrow(
+      /counts a saved passcode's wrong tries: no tool writes there/,
+    );
+    expect(() => inside({ writeDirs: [passcodeDir()] }, passcodeDir())).toThrow(/no tool writes/);
   });
 });
 
