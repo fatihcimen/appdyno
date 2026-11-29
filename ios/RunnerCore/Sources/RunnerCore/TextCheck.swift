@@ -117,10 +117,11 @@ public struct ClearProbe {
  * it handed the keyboard over. As many deletes as the field holds characters go at once, in about a second at most,
  * and no more: a field that takes a delete on an empty field to move back to the one before it, as a code's boxes do,
  * would have one. A formatting field that drops a separator with its digit is empty before its last ones, which an
- * empty field ignores. They are taken once the field holds nothing or has held still for `stillS`. What they left, as a
- * formatting field drops keys that come while it rewrites itself, goes a key at a time, each seen taken
- * (`deleteEach`), and where a delete then takes nothing the caret was not after the text: it is put there, once, and
- * the rest goes the same way. True where the field holds nothing or is gone.
+ * empty field ignores. They are taken once the field holds nothing or has held still for `stillS`. What they left had
+ * its caret before it (a tap that gave the field the focus put it inside the text), or is what a formatting field
+ * dropped of them, as it drops keys that come while it rewrites itself: either way the caret is put after the text at
+ * once, which changes nothing of the second, and the rest goes a key at a time, each seen taken (`deleteEach`). True
+ * where the field holds nothing or is gone; false where a delete with the caret there took nothing within `waitS`.
  */
 public func clearText(_ key: String, stillS: Double, waitS: Double, _ field: ClearProbe) throws -> Bool {
     let keys = field.keys
@@ -133,8 +134,6 @@ public func clearText(_ key: String, stillS: Double, waitS: Double, _ field: Cle
         if now != left { (left, changed) = (now, keys.clock()) }
     }
     if left.isEmpty { return true }
-    guard !keys.over() else { return false }
-    if try deleteEach(key, waitS: waitS, keys) { return true }
     guard !keys.over() else { return false }
     try field.toEnd()
     return try deleteEach(key, waitS: waitS, keys)
