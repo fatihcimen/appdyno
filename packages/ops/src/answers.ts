@@ -267,8 +267,12 @@ async function act(
   if (read === 'none') s.skippedSettle(aimed);
   const said = typeof done === 'string' ? done : done(r);
   const isFound = found();
-  // an iOS runner whose own settle would outlast its time answers with no screen: it is settled and read here
-  const own = read === 'none' || r.tree ? undefined : await settleRead(s).catch(() => undefined);
+  // a text an iOS runner answered with no screen, as its own settle would outlast its time, is settled and read here;
+  // an action asked to leave the screen unread (a power key's, which a look would wake) is left so
+  const own =
+    read === 'none' || r.tree || !('mode' in r)
+      ? undefined
+      : await settleRead(s).catch(() => undefined);
   const seen = read === 'none' ? undefined : r.tree ? await s.seen(r.tree) : own?.screen;
   if (!seen) return reply(said, summaryOf(clean, said, undefined, { found: isFound }));
   const shown =
@@ -287,7 +291,7 @@ async function act(
     base,
     prior: aimedAt?.tree.nodes ?? prior,
     settled: late.settled ?? after.settled,
-    moving: r.settle?.moving ?? own?.moving,
+    moving: r.settle?.moving,
     ms: r.settle?.ms ?? Date.now() - started,
     idleMs: late.idleMs,
     busy: busyReasons(r, screen),
