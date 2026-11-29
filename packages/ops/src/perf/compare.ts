@@ -22,6 +22,7 @@ import {
   mostSamples,
   runsIn,
   type KeyReport,
+  type PerfRecord,
   type RunKey,
   reportKey,
   exitCode,
@@ -62,6 +63,7 @@ export async function keepBaseline(
   let anew = replace;
   let usable = 0;
   let repeated = 0;
+  const taken: PerfRecord[] = [];
   // oldest first, as a baseline holds them
   for (const run of runs.toReversed()) {
     // a number of the device's own in the same run stands
@@ -82,7 +84,7 @@ export async function keepBaseline(
     if (!anew && runsIn(base) === before) repeated++;
     anew = false;
     usable++;
-    await pinBaseline(stateDir(), clean);
+    taken.push(...clean);
     if (noisy.length) lines.push(`left out, ${said}: ${noisy.map((r) => r.kind).join(', ')}`);
   }
   const held = runsIn(base);
@@ -100,6 +102,8 @@ export async function keepBaseline(
   if (!base || usable === 0)
     return { lines: [...counted(lines), `baseline unchanged: ${count}`], ready };
   const file = await saveBaseline(project, base);
+  // pinned once the baseline holds it, as a pin holds only while it does
+  await pinBaseline(stateDir(), project, taken);
   const said = counted(lines);
   said.push(
     [

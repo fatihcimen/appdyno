@@ -1,8 +1,18 @@
 import { existsSync } from 'node:fs';
-import { appendFile, lstat, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
-import { basename, join, resolve, sep } from 'node:path';
+import { appendFile, lstat, mkdir, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
+import { basename, isAbsolute, join, resolve, sep } from 'node:path';
 import { tracesDir } from '@appdyno/core';
-import { loadBaseline, readRun, runFiles, runKeys, type RunKey } from './store.js';
+import { z } from 'zod';
+import type { Baseline } from './compare.js';
+import {
+  baselineFile,
+  isKeyName,
+  loadBaseline,
+  readRun,
+  runFiles,
+  runKeys,
+  type RunKey,
+} from './store.js';
 import type { PerfRecord } from './record.js';
 
 /** What a limit of nothing asked for is: a phone's trace is tens of MB, and the Mac's disk is not ours. */
@@ -81,23 +91,92 @@ async function namedBy(records: PerfRecord[]): Promise<string[]> {
   return names;
 }
 
-const pinned = async (pins: string) => {
-  if (!existsSync(pins)) return new Set<string>();
-  const list = JSON.parse(await textOf(pins)) as unknown;
-  if (!Array.isArray(list)) throw new Unread(`${pins} is not a list`);
-  return new Set(list as string[]);
-};
+/**
+ * How long a pin of before 1.5.0 holds, from its file's last write: it is a name alone, and nothing can say when the
+ * baseline that took it is gone. 30 days lets a project that still needs it take that baseline again, which pins it
+ * with an owner, and no longer: such pins once held 13.5 GB on one Mac that nothing could free.
+ */
+const OWNERLESS_MS = 30 * GRACE_MS;
+
+const Name = z.string().refine(isKeyName);
+/**
+ * A pin: the trace, the time of the run that took it, and whose it is, the project whose baseline of that key holds the
+ * run. One of before 1.5.0 has no owner.
+ */
+const Pin = z.object({
+  trace: z.string(),
+  at: z.string(),
+  project: z.string().refine(isAbsolute).optional(),
+  key: z.object({ app: Name, scenario: Name, deviceClass: Name }).optional(),
+});
+type Pin = z.infer<typeof Pin>;
+/** The file as written now, or before 1.5.0 a list of names. */
+const PinFile = z.array(z.union([z.string(), Pin]));
+
+/** The pins kept; a name alone takes the file's last write as its date. A list that is not one is `Unread`. */
+async function pinsOf(file: string): Promise<Pin[]> {
+  if (!existsSync(file)) return [];
+  const read = PinFile.safeParse(JSON.parse(await textOf(file)));
+  if (!read.success) throw new Unread(`${file} is not a list of pins`);
+  const at = (await stat(file)).mtime.toISOString();
+  return read.data.map((p) => (typeof p === 'string' ? { trace: p, at } : p));
+}
+
+/** The times of the runs a baseline holds, as each run was kept. */
+const runTimes = (b: Baseline | undefined) =>
+  Object.values(b?.metrics ?? {}).flatMap((m) => m.runs.map((r) => r.at));
 
 /**
- * What a baseline took stays whichever project asks: one project cannot see another's baselines, so each says what it
- * took, at the moment it takes it. A baseline dropped later keeps its pins, which is only a trace kept for longer.
+ * The run times of the baseline in a file: none where it or its project is gone, and none known where it is there and
+ * does not read, which holds every pin of it, as not knowing is never nothing needed. A folder macOS keeps from this
+ * process is one of those, where a look that took any error for gone would free what it took.
  */
-export async function pinBaseline(state: string, records: PerfRecord[]) {
+async function timesIn(file: string): Promise<string[] | undefined> {
+  try {
+    return runTimes(JSON.parse(await readFile(file, 'utf8')) as Baseline);
+  } catch (e) {
+    const code = (e as NodeJS.ErrnoException).code;
+    return code === 'ENOENT' || code === 'ENOTDIR' ? [] : undefined;
+  }
+}
+
+/**
+ * The pins that hold: one with an owner while that project's baseline of its key holds the run that took it, so a
+ * project or a baseline deleted, or a baseline taken again without that run, frees what it took; one with none for 30
+ * days from its date. Each baseline is read once.
+ */
+async function holding(pins: Pin[]): Promise<Pin[]> {
+  const read = new Map<string, Promise<string[] | undefined>>();
+  const out: Pin[] = [];
+  for (const p of pins) {
+    if (!p.project || !p.key) {
+      if (Date.now() - Date.parse(p.at) < OWNERLESS_MS) out.push(p);
+      continue;
+    }
+    const file = baselineFile(p.project, p.key);
+    if (!read.has(file)) read.set(file, timesIn(file));
+    const times = await read.get(file);
+    if (!times || times.includes(p.at)) out.push(p);
+  }
+  return out;
+}
+
+/**
+ * What a baseline took stays whichever project asks, while that baseline holds it: one project cannot see another's
+ * baselines, so each says what it took and whose it is, once its baseline is saved. A pin that no longer holds is left
+ * out as the list is written again, and one of before 1.5.0 keeps its date.
+ */
+export async function pinBaseline(state: string, project: string, records: PerfRecord[]) {
   const { pins } = fileOf(state);
-  const held = await pinned(pins);
-  for (const name of await namedBy(records)) held.add(name);
+  const held = await holding(await pinsOf(pins));
+  for (const r of records) {
+    const key = { app: r.app, scenario: r.scenario, deviceClass: r.deviceClass };
+    for (const trace of await namedBy([r]))
+      held.push({ trace, at: r.at, project: resolve(project), key });
+  }
+  const once = new Map(held.map((p) => [JSON.stringify(p), p]));
   await mkdir(state, { recursive: true });
-  await writeFile(pins, JSON.stringify([...held]));
+  await writeFile(pins, JSON.stringify([...once.values()]));
 }
 
 /** A key's run files a baseline took its numbers from: a run file's name begins with its time. */
@@ -105,8 +184,7 @@ const inBaseline = async (project: string, k: RunKey) => {
   const b = await loadBaseline(project, k).catch(() => {
     throw new Unread(`cannot read the baseline of ${k.scenario}`);
   });
-  const times = Object.values(b?.metrics ?? {}).flatMap((m) => m.runs.map((r) => r.at));
-  return times.map((at) => at.replace(/[:.]/g, '-'));
+  return runTimes(b).map((at) => at.replace(/[:.]/g, '-'));
 };
 
 /**
@@ -185,7 +263,7 @@ export async function pruneTraces(o: PruneOptions): Promise<PruneReport> {
   if (beforeBytes <= o.limitBytes) return report(beforeBytes, []);
   let named: Set<string>;
   try {
-    named = await pinned(f.pins);
+    named = new Set((await holding(await pinsOf(f.pins))).map((p) => p.trace));
     for (const name of await namedByRuns(f.measurements, o.project)) named.add(name);
   } catch (e) {
     if (e instanceof Unread || e instanceof SyntaxError) return report(beforeBytes, [], e.message);

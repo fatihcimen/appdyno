@@ -159,18 +159,6 @@ describe('kept traces pruned', () => {
     expect(r.over).toBe(true);
   });
 
-  it('never takes what the baseline of another project took: it is pinned, however old', async () => {
-    const s = store();
-    const t = s.trace('elsewhere.pftrace', 4, 40);
-    const { records } = await s.run('pm-77777777', 40, 'elsewhere.pftrace');
-    await pinBaseline(s.state, records);
-    // no baseline of this project names it, and it is out of the recent runs
-    for (let i = 0; i < 31; i++) await s.run(`pm-8${String(i).padStart(7, '0')}`, 1);
-    const r = await s.prune(1);
-    expect(r.removed).toEqual([]);
-    expect(existsSync(t)).toBe(true);
-  });
-
   it('takes the trace of a run that is neither recent nor in a baseline', async () => {
     const s = store();
     s.trace('old-run.pftrace', 4, 40);
@@ -219,6 +207,92 @@ describe('kept traces pruned', () => {
   });
 });
 
+describe("what another project's baseline took", () => {
+  /**
+   * A trace `days` old that a run took, that run pushed out of the recent ones, and no baseline of this project: only
+   * a pin can keep it. The other project's folder, which has no baseline yet.
+   */
+  const elsewhere = async (s: ReturnType<typeof store>, name: string, days = 40) => {
+    const path = s.trace(name, 4, days);
+    const { records } = await s.run(`pm-${String(days).padStart(8, '7')}`, days, name);
+    for (let i = 0; i < 31; i++) await s.run(`pm-${String(days)}${String(i).padStart(6, '0')}`, 1);
+    return { path, records, other: join(s.root, 'other') };
+  };
+  const pinsIn = (s: ReturnType<typeof store>) =>
+    JSON.parse(readFileSync(join(s.state, 'traces-pinned.json'), 'utf8')) as {
+      trace: string;
+      at: string;
+      project?: string;
+    }[];
+
+  it.each([
+    ['its baseline', (other: string) => rmSync(join(other, 'baselines'), { recursive: true })],
+    ['its project', (other: string) => rmSync(other, { recursive: true })],
+  ])('is pinned while that baseline holds it, and free once %s is gone', async (_what, drop) => {
+    const s = store();
+    const { path, records, other } = await elsewhere(s, 'theirs.pftrace');
+    await saveBaseline(other, addToBaseline(s.key, undefined, records));
+    await pinBaseline(s.state, other, records);
+    expect((await s.prune(1)).removed).toEqual([]);
+    expect(existsSync(path)).toBe(true);
+    drop(other);
+    expect((await s.prune(1)).removed.map((x) => x.name)).toEqual(['theirs.pftrace']);
+    expect(existsSync(path)).toBe(false);
+  });
+
+  it('is free once that baseline is taken again without it, and what it took instead is pinned', async () => {
+    const s = store();
+    const old = await elsewhere(s, 'old.pftrace', 41);
+    const now = await elsewhere(s, 'new.pftrace', 40);
+    await saveBaseline(old.other, addToBaseline(s.key, undefined, old.records));
+    await pinBaseline(s.state, old.other, old.records);
+    await saveBaseline(old.other, addToBaseline(s.key, undefined, now.records, true));
+    await pinBaseline(s.state, old.other, now.records);
+    // the list written again leaves out the pin that no longer holds
+    expect(pinsIn(s).map((p) => p.trace)).not.toContain('old.pftrace');
+    const r = await s.prune(1);
+    expect(r.removed.map((x) => x.name)).toEqual(['old.pftrace']);
+    expect(existsSync(now.path)).toBe(true);
+  });
+
+  it('stays pinned where that baseline is there and does not read: not knowing is not nothing needed', async () => {
+    const s = store();
+    const { path, records, other } = await elsewhere(s, 'theirs.pftrace');
+    const file = await saveBaseline(other, addToBaseline(s.key, undefined, records));
+    await pinBaseline(s.state, other, records);
+    writeFileSync(file, 'not json');
+    const r = await s.prune(1);
+    expect([r.removed, r.stopped]).toEqual([[], undefined]);
+    expect(existsSync(path)).toBe(true);
+  });
+
+  it('reads a list of names, as before 1.5.0, as pins of nobody: 30 days from its last write', async () => {
+    const s = store();
+    const { path, other } = await elsewhere(s, 'legacy.pftrace');
+    const file = join(s.state, 'traces-pinned.json');
+    const written = (days: number) => {
+      writeFileSync(file, JSON.stringify(['legacy.pftrace']));
+      const at = new Date(Date.now() - days * DAY);
+      utimesSync(file, at, at);
+    };
+    written(29);
+    expect((await s.prune(1)).removed).toEqual([]);
+    // a pin written since keeps the old one's date, and does not renew it
+    await pinBaseline(s.state, other, (await s.anyRun()).records);
+    const legacy = must(
+      pinsIn(s).find((p) => p.trace === 'legacy.pftrace'),
+      'the pin of before',
+    );
+    expect([legacy.project, Date.now() - Date.parse(legacy.at) > 28 * DAY]).toEqual([
+      undefined,
+      true,
+    ]);
+    written(31);
+    expect((await s.prune(1)).removed.map((x) => x.name)).toEqual(['legacy.pftrace']);
+    expect(existsSync(path)).toBe(false);
+  });
+});
+
 describe('what it does not know, it does not delete', () => {
   it.each([
     ['no run at all', () => undefined],
@@ -240,6 +314,7 @@ describe('what it does not know, it does not delete', () => {
     ['a run that is half written', 'run'],
     ['a measurement that is gone', 'raw'],
     ['a list of pins that does not read', 'pins'],
+    ['a list of pins of another form', 'pin'],
     ['a baseline that does not read', 'baseline'],
   ])('%s: removes nothing, and says why', async (_what, broken) => {
     const s = store();
@@ -248,6 +323,8 @@ describe('what it does not know, it does not delete', () => {
     if (broken === 'run') writeFileSync(file, '[{"half');
     if (broken === 'raw') rmSync(raw);
     if (broken === 'pins') writeFileSync(join(s.state, 'traces-pinned.json'), 'not json');
+    if (broken === 'pin')
+      writeFileSync(join(s.state, 'traces-pinned.json'), JSON.stringify([{ trace: 'a' }]));
     if (broken === 'baseline') {
       const f = join(s.project, 'baselines', s.key.app, s.key.scenario);
       mkdirSync(f, { recursive: true });
