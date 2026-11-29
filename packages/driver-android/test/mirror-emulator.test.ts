@@ -313,6 +313,33 @@ describe('an emulator mirror', () => {
     expect(seen).toEqual([]);
   });
 
+  it('two opens at once leave one stream, the later one: the emulator reads each frame once a stream', async () => {
+    const streams: http2.ServerHttp2Stream[] = [];
+    const emulator = await fakeEmulator((s) => {
+      streams.push(s);
+      s.respond({ ':status': 200 });
+    });
+    close = emulator.close;
+    const p = phone();
+    let release: () => void = () => undefined;
+    const held = new Promise<void>((r) => (release = r));
+    const screen = { w: 1080, h: 2400, rotation: 0 };
+    p.status = () => held.then(() => screen) as ReturnType<AndroidMirror['status']>;
+    const mirror = new EmulatorMirror('emulator-5720', p, () => ({ port: emulator.port }));
+    const first = mirror.open({ quality: 'auto' }, signal, () => undefined);
+    const second = mirror.open({ quality: 'auto' }, signal, () => undefined);
+    release();
+    await Promise.all([first, second]);
+    expect(await second).toMatchObject({ kind: 'pixels' });
+    // the earlier one may have ended before it reached the emulator at all
+    const open = () => streams.filter((s) => !s.closed);
+    await until(() => open().length === 1);
+    await new Promise((r) => setTimeout(r, 100));
+    expect(open()).toHaveLength(1);
+    await mirror.close();
+    await until(() => open().length === 0);
+  });
+
   it('no port: the guest encodes at half size, and it says so', async () => {
     const p = phone();
     const mirror = new EmulatorMirror('emulator-5720', p, () => undefined);

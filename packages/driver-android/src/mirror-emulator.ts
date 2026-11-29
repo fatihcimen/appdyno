@@ -76,6 +76,8 @@ export class EmulatorMirror implements Mirror {
    * the display it was built with. The guest's own picture is taken for it, until the device has another size.
    */
   private stretched: string | undefined;
+  /** Opens begun: the newest owns the stream, and one before it that fails meanwhile ends nothing of it. */
+  private opens = 0;
 
   constructor(
     private readonly serial: string,
@@ -94,6 +96,7 @@ export class EmulatorMirror implements Mirror {
     _signal: AbortSignal,
     tell: (message: ViewerOrder) => void,
   ): Promise<MirrorSource> {
+    const own = ++this.opens;
     const grpc = this.endpoint();
     if (!grpc) return this.guest(opts, 'this emulator has no gRPC port');
     if (this.stretched && (await this.sizeNow()) === this.stretched) {
@@ -106,7 +109,7 @@ export class EmulatorMirror implements Mirror {
     try {
       return await this.openPixels(grpc, tell);
     } catch (e) {
-      this.endPixels();
+      if (own === this.opens) this.endPixels();
       return this.guest(opts, (e as Error).message);
     }
   }
@@ -174,13 +177,18 @@ export class EmulatorMirror implements Mirror {
     const sideways = screen.rotation % 2 === 1;
     const w = sideways ? screen.h : screen.w;
     const h = sideways ? screen.w : screen.h;
+    // one stream at a time: one an earlier open left would have the emulator read each frame for it too
+    this.endPixels();
     const file = this.makeFile(w, h);
     const client = http2.connect(`http://127.0.0.1:${grpc.port}`, {
       settings: { initialWindowSize: WINDOW_BYTES },
     });
     this.client = client;
     client.on('error', () => undefined);
-    client.on('connect', () => client.setLocalWindowSize(WINDOW_BYTES));
+    // a stream ended as it began, by a close or a later open, still connects: its window is set on nothing
+    client.on('connect', () => {
+      if (!client.destroyed) client.setLocalWindowSize(WINDOW_BYTES);
+    });
     const stream = client.request({
       ':method': 'POST',
       ':path': STREAM_PATH,
