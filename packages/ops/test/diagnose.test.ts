@@ -609,7 +609,7 @@ describe('audit', () => {
     );
     expect(lines[2]).toBe('also: platform 1 (under 48 dp: "Find a stop")');
     expect(lines.at(-1)).toBe(
-      'not tested: 1.2.* 1.3.2-5 1.4.1-2,4-5,10,12-13 2.1.1-2,4 2.2.* 2.3.1 2.4.1-5,7,11 2.5.1-4,7 3.1.* 3.2.* 3.3.1,3-4,7-8 4.1.3',
+      'not tested: 1.2.* 1.3.2-5 1.4.1-2,4-5,10,12-13 2.1.* 2.2.* 2.3.1 2.4.1-5,7,11 2.5.1-4,7 3.1.* 3.2.* 3.3.1,3-4,7-8 4.1.3',
     );
     expect(r.structuredContent).toMatchObject({
       engine: 'rules',

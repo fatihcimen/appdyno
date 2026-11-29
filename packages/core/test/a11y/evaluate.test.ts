@@ -23,9 +23,9 @@ describe("the fixture's accessibility screen", () => {
       '3.3.2',
       '4.1.2',
     ]);
-    // a.11y-core §1.5's line, with 3.2 as `*`, since every criterion of 3.2 WCAG 2.2 AA counts is in it
+    // a11y-core §1.5's line, with 2.1 and 3.2 as `*`, since every criterion of each that WCAG 2.2 AA counts is in it
     expect(text.at(-1)).toBe(
-      'not tested: 1.2.* 1.3.2-5 1.4.1-2,4-5,10,12-13 2.1.1-2,4 2.2.* 2.3.1 2.4.1-5,7,11 2.5.1-4,7 3.1.* 3.2.* 3.3.1,3-4,7-8 4.1.3',
+      'not tested: 1.2.* 1.3.2-5 1.4.1-2,4-5,10,12-13 2.1.* 2.2.* 2.3.1 2.4.1-5,7,11 2.5.1-4,7 3.1.* 3.2.* 3.3.1,3-4,7-8 4.1.3',
     );
     expect(
       expandCriteria(text.at(-1)?.slice('not tested: '.length) ?? '', sc('wcag22-aa')),
