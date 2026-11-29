@@ -3,7 +3,7 @@ import type { Rect, UiElement } from '../screen/elements.js';
 import { contrastKind, hintShown, textShown, type Words } from './contrast.js';
 import { judgeNonTextContrast, judgeTextContrast } from './contrast-judge.js';
 import type { Judged } from './judged.js';
-import { judgeTarget, type Unit } from './targets.js';
+import { judgeTarget, TARGET_MIN, type Unit } from './targets.js';
 
 /** What a rule is given of one observation. */
 export type RuleInput = {
@@ -57,11 +57,16 @@ const readOff = (kind: 'text' | 'icon') => (e: UiElement, c: TargetContext) =>
   off(e) && contrastKind({ ...e, enabled: true }, c) === kind;
 const SWEEP = 'the settings sweep: check_screen settings';
 
-/** A target, by its rect: unrounded where the driver measured it, else the frame the issue gives, whole on iOS. */
+/**
+ * A target, by its rect: unrounded where the driver measured it, else the frame the issue gives, whole on iOS. A size
+ * measured with no place is judged where it is 24 or over, as only a smaller one's spacing needs where it is.
+ */
 const target = (o: RuleInput, reported: boolean) => {
   const m = o.issue.measured;
-  const rect =
-    m?.kind === 'target' && o.rect ? { ...o.rect, width: m.width, height: m.height } : o.rect;
+  const size = m?.kind === 'target' ? { width: m.width, height: m.height } : undefined;
+  const rect = o.rect
+    ? { ...o.rect, ...size }
+    : size && Math.min(size.width, size.height) >= TARGET_MIN && { x: 0, y: 0, ...size };
   if (!rect)
     return { outcome: 'cantTell', confidence: 'needs-human', message: 'no element' } as const;
   return judgeTarget(rect, { unit: o.unit, others: o.others(), slack: m ? 0 : o.slack, reported });

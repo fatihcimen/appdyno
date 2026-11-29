@@ -148,6 +148,31 @@ describe('an observation', () => {
     });
   });
 
+  it('of a target measured with no place is judged by its size from 24, and is a person’s under it', () => {
+    const of = (width: number) =>
+      evaluate(
+        {
+          ...OBSERVED,
+          issues: [
+            {
+              type: 'hitRegion',
+              rule: 'target-size',
+              message: 'm',
+              element: { c: 'android.widget.Button', t: 'Go' },
+              source: 'appdyno',
+              measured: { kind: 'target', width, height: width, unit: 'dp', hit: 'view-bounds' },
+            },
+          ],
+        },
+        CONTEXT,
+      ).scan.issues;
+    expect(of(40)).toMatchObject([
+      { outcome: 'failed', class: 'platform', criteria: [], message: '40×40 dp' },
+    ]);
+    // under 24 the spacing test needs where it is
+    expect(of(20)).toMatchObject([{ outcome: 'cantTell', class: 'wcag', criteria: ['2.5.8'] }]);
+  });
+
   it("of Apple's audit is that engine's, its contrast a person's and an element it names with no label failed", () => {
     const r: AuditResult = {
       engine: 'platform',
