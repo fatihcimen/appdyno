@@ -408,6 +408,29 @@ describe('the value stays out of everything', () => {
     expect(files).not.toContain(Buffer.from(right).toString('hex'));
   });
 
+  it('shows a refused preset line that holds one as the same fixed text, whatever its length', async () => {
+    const lines = [];
+    // a PIN of 4 and a password of 10, each in its own state folder: what Activity and a report keep of the call
+    for (const value of ['4821', 'pc-Xy7Qw2z']) {
+      const own = mkdtempSync(join(tmpdir(), 'appdyno-preset-'));
+      vi.stubEnv('APPDYNO_STATE_DIR', own);
+      const { call } = serverOf(lockable(SERIAL, random()).device);
+      const refused = await call('set_device', {
+        name: 'preset',
+        value: `dark_mode=on passcode=${value}`,
+      });
+      expect(refused).toMatchObject({ error: true, data: { code: 'INVALID_ARGUMENT' } });
+      const kept = everythingIn(join(own, 'activity'));
+      expect(kept).toContain('"args":{"name":"preset","value":"passcode=•••"');
+      expect(kept).not.toContain(value);
+      expect(kept).not.toMatch(/\(\d+ characters\)/);
+      // the line as kept, but for its time and how long it took
+      lines.push(kept.replace(/^.*\n/, '').replace(/"(at|ms)":\d+/g, '"$1":0'));
+    }
+    expect(lines[0]).toBe(lines[1]);
+    expect(lines[0]).toContain('passcode=•••');
+  });
+
   it("says a driver's own refusal as it is where the passcode was not yet taken", async () => {
     const right = random();
     const { device } = lockable(SERIAL, right);

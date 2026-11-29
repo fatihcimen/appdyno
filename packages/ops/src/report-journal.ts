@@ -55,10 +55,19 @@ export function shownArgs(op: Op, args: unknown, clean: (s: string) => string): 
     if (!v || typeof v !== 'object') return v;
     const o = v as Record<string, unknown>;
     const all = shown || LOOKS_ONLY.has(String(o.tool));
-    // a passcode to save is shown by nothing, its length least of all
-    const kept = o.name === 'passcode' && o.value ? { ...o, value: '•••' } : o;
+    // a passcode to save is shown by nothing, its length least of all: a preset's line that holds one, refused as it
+    // is, would say that length too, and is shown as one fixed text whatever else it held
+    const hidden =
+      o.name === 'passcode' && o.value
+        ? '•••'
+        : o.name === 'preset' && typeof o.value === 'string' && /(^|\s)passcode=/.test(o.value)
+          ? 'passcode=•••'
+          : undefined;
     return Object.fromEntries(
-      Object.entries(kept).map(([k, x]) => [k, x === '•••' ? x : walk(x, all || NAMES.has(k))]),
+      Object.entries(o).map(([k, x]) => [
+        k,
+        hidden && k === 'value' ? hidden : walk(x, all || NAMES.has(k)),
+      ]),
     );
   };
   return walk(args, onlyReads(op));
