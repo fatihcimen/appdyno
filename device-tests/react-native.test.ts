@@ -1,5 +1,6 @@
 import { spawn, type ChildProcess } from 'node:child_process';
-import { existsSync } from 'node:fs';
+import { existsSync, openSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { Adb, androidProvider, simulatorProvider } from './workspace.js';
@@ -34,7 +35,9 @@ import { type Answer, opsOn } from './helpers.js';
  *     -destination 'generic/platform=iOS Simulator' -derivedDataPath ios/build ARCHS=arm64 build
  *   # ios/build/Build/Products/Debug-iphonesimulator/RnFixture.app
  *
- * The suite starts Metro from APPDYNO_RN_DIR on the port the build was made for, and stops it at the end.
+ * The suite starts Metro from APPDYNO_RN_DIR, and stops it at the end: on 8082 for Android, the port its build has, and
+ * on 8083 for iOS, which each launch gives the app as RCT_jsLocation, as 8081, the build's own, is often held by
+ * something else: a proxy on the Mac it was first run on.
  */
 const DIR = process.env.APPDYNO_RN_DIR ?? '';
 const APP = 'dev.appdyno.rnfixture';
@@ -45,6 +48,7 @@ const SUITES = [
     device: process.env.APPDYNO_ANDROID_SERIAL ?? '',
     built: join(DIR, 'android/app/build/outputs/apk/debug/app-debug.apk'),
     port: 8082,
+    launch: {},
     menuBy: 'the menu key',
     provider: () => androidProvider(new Adb()),
   },
@@ -53,7 +57,9 @@ const SUITES = [
     platform: 'ios',
     device: process.env.APPDYNO_IOS_UDID ?? '',
     built: join(DIR, 'ios/build/Build/Products/Debug-iphonesimulator/RnFixture.app'),
-    port: 8081,
+    port: 8083,
+    // read from the app's defaults, which a launch's arguments are over, before the 8081 compiled into React
+    launch: { args: ['-RCT_jsLocation', 'localhost:8083'] },
     menuBy: 'a shake of the simulator',
     provider: simulatorProvider,
   },
@@ -82,13 +88,16 @@ const OFFLINE = {
   NO_PROXY: 'localhost,127.0.0.1,::1',
 };
 
-/** Metro from the fixture's own project, on a port nothing else holds, once it answers. */
+/** Metro from the fixture's own project, on a port nothing else holds, once it answers; what it says, in a file. */
 async function startMetro(port: number) {
-  expect(await status(port), `port ${String(port)} is taken: another Metro runs`).toBe('');
+  expect(await status(port), `port ${String(port)} is taken by something else`).toBe('');
+  const log = join(tmpdir(), `appdyno-rn-metro-${String(port)}.log`);
+  const out = openSync(log, 'w');
+  console.log(`Metro's output: ${log}`);
   const metro = spawn(
     process.execPath,
     ['node_modules/react-native/cli.js', 'start', '--port', String(port)],
-    { cwd: DIR, detached: true, stdio: 'ignore', env: { ...process.env, ...OFFLINE } },
+    { cwd: DIR, detached: true, stdio: ['ignore', out, out], env: { ...process.env, ...OFFLINE } },
   );
   const end = Date.now() + 60_000;
   while ((await status(port)) !== 'packager-status:running') {
@@ -111,7 +120,7 @@ for (const s of SUITES)
       const metro = `localhost:${String(s.port)}`;
       let server: ChildProcess | undefined;
       const start = async () => {
-        ok(await t.call('launch_app', { restart: true, read: 'none' }));
+        ok(await t.call('launch_app', { restart: true, ...s.launch, read: 'none' }));
         ok(await t.call('check_element', { selector: { text: 'Taps: 0' }, timeoutMs: 30_000 }));
       };
 
@@ -136,7 +145,7 @@ for (const s of SUITES)
       });
 
       it('waits at its launch for what its code draws, from the bundle Metro serves', async () => {
-        const launched = ok(await t.call('launch_app', { restart: true }));
+        const launched = ok(await t.call('launch_app', { restart: true, ...s.launch }));
         expect(launched.text).not.toContain('the screen lists nothing');
         ok(await t.call('check_element', { selector: { text: 'Taps: 0' }, timeoutMs: 30_000 }));
       }, 120_000);
@@ -171,7 +180,7 @@ for (const s of SUITES)
 
       it('is React Native by the view its screen hangs from', async () => {
         if (s.platform === 'ios') {
-          ok(await t.call('launch_app', { restart: true, probe: true, read: 'none' }));
+          ok(await t.call('launch_app', { restart: true, ...s.launch, probe: true, read: 'none' }));
           ok(await t.call('check_element', { selector: { text: 'Taps: 0' }, timeoutMs: 30_000 }));
         } else await start();
         const r = ok(await t.call('read_screen', { views: true }));
