@@ -99,12 +99,12 @@ extension Device {
             // it holds the focus again: a field that let go of it reads back as other
             let known = replace || before.isEmpty
             verified = secure ? nil : echoed(field, job: job, givesUp: known, until: input.end, holds: holds)
-            // from `extrasEnd` on no retype begins, and its keys and reads stop: a look held for all of XCTest's wait
-            // then would outlast the deadline
+            // from `extrasEnd` on no step of the retype begins, each checked before it goes: a look held for all of
+            // XCTest's wait then would outlast the deadline. The first attempt goes on to the deadline, as before
             input.end = job.extrasEnd
-            if retypes(verified: verified, known: known, text: text), field.exists, !input.over, try clear(input) {
+            if retypes(verified: verified, known: known, text: text), !input.over, field.exists, try clear(input) {
                 try typeEach(text, waitS: Device.echoWaitS, keys(input, perSecond: 15))
-                verified = echoed(field, job: job, givesUp: false, until: input.end, holds: holds)
+                if !input.over { verified = echoed(field, job: job, givesUp: false, until: input.end, holds: holds) }
             }
         }
         // no verdict when the field cannot be read back: gone (it took the text and submitted), or secure
@@ -128,8 +128,8 @@ extension Device {
     }
 
     /// The field keys go to: its element, the snapshot that found its focus, its app, the request, how long a tap
-    /// that gives it the focus again is waited for, and when its keys and reads stop (the deadline, or for a retype
-    /// `Job.extrasEnd`).
+    /// that gives it the focus again is waited for, and from when none of its keys and reads begins (the deadline, or
+    /// for a retype `Job.extrasEnd`).
     struct FieldInput {
         let field: XCUIElement
         let snap: XCUIElementSnapshot
@@ -242,7 +242,7 @@ extension Device {
     /// goes a key at a time, each seen taken (`deleteEach`). False where the focus did not come back, or the field's
     /// end came meanwhile: one look at a hosted Mac's field took 11 s there.
     private func clear(_ input: FieldInput) throws -> Bool {
-        guard try focused(input) else { return false }
+        guard try focused(input), !input.over else { return false }
         typeKey("a", .command, in: input.app)
         guard try focused(input), !input.over else { return false }
         try type(XCUIKeyboardKey.delete.rawValue, into: input, perSecond: 60)
