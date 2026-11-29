@@ -118,7 +118,11 @@ export function scanSummary(
     `${standardName(scan.standard)}, this screen: ${failed} failed, ${person} for a person; ${scan.tested.length} of ${all.length} criteria tested, ${scan.untested.length} not. ${NOT_CONFORMANCE}`,
     ...comparedLine(scan, o.app),
     ...wcagLines(listed, o.unit),
-    ...(left > 0 ? [`(+${left} more in the data)`] : []),
+    ...(left > 0
+      ? [
+          `(+${left} more${o.folder ? ` in ${o.folder}/scan.json` : ', not listed: dir keeps every one'})`,
+        ]
+      : []),
     ...alsoLine(scan.issues, o.unit),
     `not tested: ${
       compressCriteria(

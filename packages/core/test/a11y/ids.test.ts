@@ -87,6 +87,17 @@ describe('a scan against the last', () => {
     expect(scan.issues.every((f) => f.verdict === 'stillFailing')).toBe(true);
   });
 
+  it('keeps a finding still failing when its id grows or shrinks, as another sharing its first 4 comes or goes', () => {
+    const one = must(first.record.findings[0], 'a finding');
+    const long = { ...first.record, findings: [{ ...one, id: `${one.id.slice(0, 4)}zz` }] };
+    const short = { ...first.record, findings: [one] };
+    expect(compareScans(short, long)?.compared).toMatchObject({
+      stillFailing: [one.id],
+      fixed: [],
+      new: [],
+    });
+  });
+
   it('says gone, never fixed, of a finding whose element left', () => {
     const els = ELEMENTS.filter((e) => !e.identifier?.endsWith('a11y_icon'));
     const issues = OBSERVED.issues.filter((i) => i.rule !== 'name');

@@ -187,6 +187,8 @@ function ruleCounts(
     const cantTell = mine.length - failed;
     const targets =
       ran && rule.targets ? ctx.elements.filter((e) => shown(e) && rule.targets?.(e)).length : 0;
+    // an audit the device stopped at its limit dropped observations: what it did not name is not known to pass
+    const rest = Math.max(0, targets - failed - cantTell);
     return {
       rule: rule.id,
       version: rule.version,
@@ -195,17 +197,18 @@ function ruleCounts(
       targets,
       failed,
       cantTell,
-      passed: Math.max(0, targets - failed - cantTell),
+      passed: r.truncated ? 0 : rest,
       inapplicable: 0,
-      notMeasured: 0,
+      notMeasured: r.truncated ? rest : 0,
     };
   });
 }
 
 /**
  * Each criterion the standard counts, by ACT's outcomes: failed where a WCAG finding failed it, cantTell where one is a
- * person's, passed where a rule for it ran on elements it applies to (no failure found; more testing is needed),
- * inapplicable where its rules ran on none, else untested.
+ * person's, passed where a rule for it ran on elements it applies to (no failure found; more testing is needed), but
+ * cantTell where the audit stopped at its limit before naming them all, inapplicable where its rules ran on none, else
+ * untested.
  */
 function criteriaOf(
   sc: readonly string[],
@@ -220,7 +223,8 @@ function criteriaOf(
       (r) => r.ran && A11Y_RULES.find((x) => x.id === r.rule)?.criteria.includes(c),
     );
     if (!ran.length) return { sc: c, outcome: 'untested' };
-    return { sc: c, outcome: ran.some((r) => r.targets > 0) ? 'passed' : 'inapplicable' };
+    if (!ran.some((r) => r.targets > 0)) return { sc: c, outcome: 'inapplicable' };
+    return { sc: c, outcome: ran.some((r) => r.notMeasured > 0) ? 'cantTell' : 'passed' };
   });
 }
 
@@ -258,8 +262,10 @@ export function evaluate(r: AuditResult, ctx: EvaluateContext): Evaluated {
     })),
   };
   const against = compareScans(record, ctx.last);
-  for (const { finding: f } of made) {
-    const v = against?.verdicts.get(verdictKey({ id: f.id, ...(variant && { variant }) }));
+  for (const { finding: f, anchor } of made) {
+    const v = against?.verdicts.get(
+      verdictKey({ id: f.id, rule: f.rule, anchor, ...(variant && { variant }) }),
+    );
     if (v) f.verdict = v;
   }
   const issues = made.map((m) => m.finding).sort((a, b) => rank(a) - rank(b));

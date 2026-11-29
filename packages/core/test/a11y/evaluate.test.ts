@@ -42,6 +42,11 @@ describe("the fixture's accessibility screen", () => {
       '? <id> 2.4.6 needs-human 2 controls are read as "add" id/a11y_add_1',
       'also: platform 1 (under 48 dp: id/a11y_small); best practice 2 (cut at the default size: id/a11y_cut id/a11y_ellipsized)',
     ]);
+    // what is not listed is named where it is: the tool's data holds only what the lines do
+    const two = (folder?: string) =>
+      scanSummary(scan, { unit: 'dp', max: 2, ...(folder && { folder }) });
+    expect(two()).toContain('(+2 more, not listed: dir keeps every one)');
+    expect(two('/x/a11y-1')).toContain('(+2 more in /x/a11y-1/scan.json)');
   });
 
   it('counts each criterion by its rules: inapplicable where a rule found nothing to apply to', () => {
@@ -55,6 +60,10 @@ describe("the fixture's accessibility screen", () => {
     const waits = scan.rules.find((r) => r.rule === 'clipped-at-200');
     expect(waits?.ran).toBe(false);
     expect(waits?.why).toContain('settings');
+    // an audit stopped at its limit passes nothing it did not name
+    const cut = evaluate({ ...OBSERVED, truncated: true }, CONTEXT).scan;
+    expect(cut.criteria.find((x) => x.sc === '2.5.8')?.outcome).toBe('cantTell');
+    expect(cut.rules.find((r) => r.rule === 'target-size')).toMatchObject({ passed: 0 });
   });
 
   it('never names a WCAG criterion of a platform or best-practice finding', () => {

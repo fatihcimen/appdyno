@@ -26,7 +26,9 @@ export type LastScan = z.infer<typeof LastScan>;
 type Kept = LastScan['findings'][number];
 export type Compared = NonNullable<A11yScan['compared']>;
 
-const keyOf = (f: Pick<Kept, 'id' | 'variant'>) => `${f.id} ${f.variant ?? ''}`;
+// an id is 6 characters only while another of its scan shares its first 4: like with like by those, its rule and anchor
+const keyOf = (f: Pick<Kept, 'id' | 'rule' | 'anchor' | 'variant'>) =>
+  `${f.id.slice(0, 4)} ${f.rule} ${f.anchor} ${f.variant ?? ''}`;
 
 /**
  * This scan against the last of the same app, like with like: the same standard, a rule at the same version, and a
@@ -66,5 +68,5 @@ export function compareScans(now: LastScan, last: LastScan | undefined) {
   return { compared, verdicts };
 }
 
-/** A verdict on one finding of this scan, by its id and setting. */
+/** A verdict on one finding of this scan, by its id, rule, anchor and setting. */
 export const verdictKey = keyOf;

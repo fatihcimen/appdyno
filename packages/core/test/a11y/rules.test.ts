@@ -87,6 +87,15 @@ describe("a text's contrast", () => {
       outcome: 'cantTell',
       confidence: 'needs-human',
     });
+    // from 4.5 1.4.3 is met, and 1.4.6 is a person's too where the size is not known: large text meets it at 4.5
+    expect(judgeTextContrast(grey(5), 30)).toMatchObject({
+      outcome: 'cantTell',
+      criteria: ['1.4.6'],
+    });
+    expect(judgeTextContrast(grey(5), 16)).toMatchObject({
+      outcome: 'failed',
+      criteria: ['1.4.6'],
+    });
     expect(judgeTextContrast(grey(2.99535), 30)).toMatchObject({
       outcome: 'failed',
       measured: { need: 3 },

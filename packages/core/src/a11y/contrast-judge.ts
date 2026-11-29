@@ -78,7 +78,7 @@ export function judgeTextContrast(m: Seen | undefined, height?: number): Judged 
       ...(band && { readings: platformReadings(m.ratio) }),
     };
   }
-  if (m.ratio < SMALL_NEED)
+  if (known === undefined && m.ratio < SMALL_NEED)
     return {
       ...base,
       outcome: 'cantTell',
@@ -87,7 +87,15 @@ export function judgeTextContrast(m: Seen | undefined, height?: number): Judged 
       advisory,
       message: `${said(m)}, text size not known`,
     };
-  // 1.4.3 is met here; 1.4.6 alone counts only where the standard is of AAA
+  // 1.4.3 is met here; 1.4.6 alone counts only where the standard is of AAA, and from 4.5 the size decides it
+  if (advisory.length && large === undefined && m.ratio >= ENHANCED.large)
+    return {
+      ...base,
+      outcome: 'cantTell',
+      confidence: 'needs-human',
+      criteria: advisory,
+      message: `${said(m)}, text size not known`,
+    };
   if (advisory.length)
     return {
       ...base,

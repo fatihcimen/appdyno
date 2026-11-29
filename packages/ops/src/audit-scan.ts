@@ -31,7 +31,9 @@ export function scanOfAudit(
   const hello = s.device.hello;
   const app = screen.foreground ?? s.appId;
   const serial = s.device.serial;
-  const last = app ? lastScans.read(serial)?.[app] : undefined;
+  // a scan the device cut short is missing what it dropped: compared, that would read as fixed
+  const whole = !r.truncated;
+  const last = app && whole ? lastScans.read(serial)?.[app] : undefined;
   const { scan, record } = evaluate(r, {
     platform: s.device.platform,
     device: {
@@ -48,7 +50,7 @@ export function scanOfAudit(
     ...(last && { last }),
     clean: o.clean,
   });
-  if (app) lastScans.update(serial, (now) => ({ ...now, [app]: record }));
+  if (app && whole) lastScans.update(serial, (now) => ({ ...now, [app]: record }));
   return scan;
 }
 

@@ -665,6 +665,12 @@ describe('audit', () => {
       /^WCAG 2\.0 AA, this screen: 1 failed, 0 for a person; 6 of 38 criteria/,
     );
     const [id] = (first.structuredContent as { issues: { id: string }[] }).issues.map((f) => f.id);
+    // one the device cut short is missing what it dropped: not compared, nor kept to compare the next with
+    device.audit = () =>
+      Promise.resolve({ engine: 'rules', truncated: true, elapsedMs: 3, issues: [] });
+    const cut = await call('check_screen', { check: 'accessibility', standard: 'wcag20-aa' });
+    expect(cut.text).not.toContain('since the last scan');
+    expect(cut.structuredContent).toMatchObject({ truncated: true });
     device.audit = observed([]);
     const again = await call('check_screen', { check: 'accessibility', standard: 'wcag20-aa' });
     expect(again.text).toContain(`: fixed ${String(id)}; still failing none; new none; gone none`);
