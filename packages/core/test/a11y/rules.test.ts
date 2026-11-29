@@ -21,11 +21,13 @@ const grey = (ratio: number, more = {}) =>
 describe('a target', () => {
   it('under 24 fails 2.5.8 where its circle meets another, and is the platform’s alone where it is clear', () => {
     const me = box(0, 0, 20);
-    expect(spacingMeets(me, [box(25, 0, 20)])).toBe(true);
+    // two 24 circles meet where their middles are under 24 apart: 23 are, 25 are not
+    expect(spacingMeets(me, [box(23, 0, 20)])).toBe(true);
+    expect(spacingMeets(me, [box(25, 0, 20)])).toBe(false);
     expect(spacingMeets(me, [box(40, 0, 20)])).toBe(false);
     // a large target 11 from the middle is inside the circle
     expect(spacingMeets(me, [box(21, -50, 100)])).toBe(true);
-    expect(judgeTarget(me, { unit: 'dp', others: [box(25, 0, 20)] })).toMatchObject({
+    expect(judgeTarget(me, { unit: 'dp', others: [box(23, 0, 20)] })).toMatchObject({
       outcome: 'failed',
       confidence: 'likely',
       criteria: ['2.5.8'],
@@ -50,12 +52,21 @@ describe('a target', () => {
     });
     // Android's bar is its checks' own, rounded: 47.6 dp is 48
     expect(judgeTarget(box(0, 0, 47.6), { unit: 'dp', others: [] })).toBe('passed');
-    // a frame in whole points just at 24 may be under it: a person's, never passed
+    // a frame in whole points just at 24 may be under it: a person's where its circle meets another, never passed
     expect(
-      judgeTarget(box(0, 0, 24), { unit: 'pt', others: [box(10, 30, 30)], slack: 1 }),
+      judgeTarget(box(0, 0, 24), { unit: 'pt', others: [box(25, 0, 20)], slack: 1 }),
     ).toMatchObject({
       outcome: 'cantTell',
       criteria: ['2.5.8'],
+    });
+    // and where a large one is 18 from its middle, clear: the platform's alone
+    expect(
+      judgeTarget(box(0, 0, 24), { unit: 'pt', others: [box(10, 30, 30)], slack: 1 }),
+    ).toMatchObject({
+      outcome: 'failed',
+      class: 'platform',
+      criteria: [],
+      exceptions: { checked: ['spacing: clear'] },
     });
     // a platform's audit that names a target its own size or over: its hit area is not the frame
     expect(judgeTarget(box(0, 0, 50), { unit: 'pt', others: [], reported: true })).toMatchObject({
