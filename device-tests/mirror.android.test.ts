@@ -53,7 +53,7 @@ const overAnApp = async (adb: Adb, serial: string, turn: () => Promise<void>) =>
   // the fixture, which turns on any phone: a maker's own Settings may not, as a Xiaomi's stays upright
   await adb.exec(
     serial,
-    'am start -W -a android.intent.action.VIEW -d appdyno-fixture://open/gestures dev.appdyno.fixture',
+    `am start -W -a android.intent.action.VIEW -d 'appdyno-fixture://open/gestures?n=${Date.now()}' dev.appdyno.fixture`,
   );
   try {
     await turn();
@@ -102,7 +102,7 @@ describe.runIf(serial)('the agent stream', () => {
     await viewerBinary();
     await adb.exec(
       serial,
-      'am start -W -a android.intent.action.VIEW -d appdyno-fixture://open/frames dev.appdyno.fixture',
+      `am start -W -a android.intent.action.VIEW -d 'appdyno-fixture://open/frames?n=${Date.now()}' dev.appdyno.fixture`,
     );
   }, 300_000);
 
@@ -302,7 +302,7 @@ describe.runIf(serial && process.env.APPDYNO_MIRROR_WINDOW === '1')('the one rea
     const device = new AndroidDevice(serial, adb);
     await adb.exec(
       serial,
-      'am start -W -a android.intent.action.VIEW -d appdyno-fixture://open/list dev.appdyno.fixture',
+      `am start -W -a android.intent.action.VIEW -d 'appdyno-fixture://open/list?n=${Date.now()}' dev.appdyno.fixture`,
     );
     const session = new MirrorSession({
       mirror: device.mirror,
@@ -331,7 +331,7 @@ describe.runIf(serial && process.env.APPDYNO_MIRROR_WINDOW === '1')('the one rea
     await adb.exec(serial, 'am force-stop dev.appdyno.fixture');
     await adb.exec(
       serial,
-      'am start -W -a android.intent.action.VIEW -d appdyno-fixture://open/frames dev.appdyno.fixture',
+      `am start -W -a android.intent.action.VIEW -d 'appdyno-fixture://open/frames?n=${Date.now()}' dev.appdyno.fixture`,
     );
     let node;
     for (let i = 0; i < 40 && !node; i++) {
@@ -529,7 +529,7 @@ describe.runIf(emulator)('an emulator picture by gRPC', () => {
   it('ticks follow the fixture while it moves, and stop when it stops', async () => {
     await adb.exec(
       serial,
-      'am start -W -a android.intent.action.VIEW -d appdyno-fixture://open/ticker dev.appdyno.fixture',
+      `am start -W -a android.intent.action.VIEW -d 'appdyno-fixture://open/ticker?n=${Date.now()}' dev.appdyno.fixture`,
     );
     const { session, seen } = start(device.mirror);
     await session.start();

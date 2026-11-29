@@ -494,7 +494,7 @@ describe.skipIf(!serial)('android agent on a device', () => {
 
   it('types a code into one-character fields key by key (the app moves from box to box)', async () => {
     await d.shell(
-      'am start -W -a android.intent.action.VIEW -d appdyno-fixture://open/code dev.appdyno.fixture',
+      `am start -W -a android.intent.action.VIEW -d 'appdyno-fixture://open/code?n=${Date.now()}' dev.appdyno.fixture`,
     );
     await new Promise((r) => setTimeout(r, 1_000));
     const first = (await screen()).list.find((e) => e.label === 'Code');

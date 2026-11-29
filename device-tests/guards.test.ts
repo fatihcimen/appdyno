@@ -95,7 +95,7 @@ describe.skipIf(!android)('guards on Android', () => {
       // a phone that is not soon to dim says nothing
       if (dimsAfter > 120_000) return ctx.skip();
       await d.shell(
-        `am start -W -a android.intent.action.VIEW -d appdyno-fixture://open/gestures ${APP}`,
+        `am start -W -a android.intent.action.VIEW -d 'appdyno-fixture://open/gestures?n=${Date.now()}' ${APP}`,
       );
       const pad = (await d.tree()).nodes.find((n) => n.d === 'Gesture pad');
       assert(pad);
