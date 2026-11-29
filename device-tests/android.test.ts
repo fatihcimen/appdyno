@@ -56,8 +56,12 @@ describe.skipIf(!serial)('android agent on a device', () => {
   };
   const labels = (s: Screen) => s.list.map((e) => dotless(e.label));
   /** A settle's reads within one window; over it, the agent's log of each read and hold says which began it again. */
-  const expectOneWindow = async (settle: { reads: number; quietMs?: number }) => {
+  const expectOneWindow = async (settle: { reads: number; ms: number; quietMs?: number }) => {
     assert(settle.quietMs !== undefined);
+    // each run's count, as the agent's log line of it says "settled at <ms>"
+    console.log(
+      `settle: ${settle.reads} reads, settled at ${settle.ms} ms, window ${settle.quietMs} ms`,
+    );
     const over = settle.reads > oneWindow(settle.quietMs);
     const log = over
       ? await d.shell("logcat -d -s appdyno:I | grep 'settle reads' | tail -n 1")
