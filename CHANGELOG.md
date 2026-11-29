@@ -11,7 +11,7 @@
 ### Fixed
 
 - A trace a baseline took was pinned for good in `traces-pinned.json`, and `perf prune` never removed it: on a Mac whose test runs took baselines in projects deleted after, 1,297 pins held 13.5 GB that nothing could free. A pin now names the project and the key of the baseline that took it, in `traces-pins.json`, and holds only while that baseline still holds the run. `traces-pinned.json` stays the list of the names held, which an older build sharing the folder reads, and a name in it alone, as one written before 1.5.0, holds for 30 days from that file's last write.
-- A release sweep whose device died before its end, as an emulator's renderer did after its last suite, could not be run again: the device was read as the sweep ended, as `Android emulator` on `unknown`, and a `--rerun` on it, booted again, found no sweep of it. `scripts/ci.sh --release-evidence` reads the device's model and OS before its first step, while it answers, and keeps them in the run's record, which `add` and `--rerun` go by.
+- A release sweep whose device died before its end, as an emulator did when its renderer aborted in the sweep's last suite, could not be run again: the device was read as the sweep ended, as `Android emulator` on `unknown`, and a `--rerun` on it, booted again, found no sweep of it. `scripts/ci.sh --release-evidence` reads the device's model and OS before its first step, while it answers, and keeps them in the run's record, which `add` and `--rerun` go by.
 
 ## 1.4.1 - 2026-11-29
 

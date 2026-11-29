@@ -11,7 +11,7 @@
 ### Düzeltilenler
 
 - Bir baseline'ın aldığı bir trace `traces-pinned.json` içinde kalıcı olarak sabitlenirdi ve `perf prune` onu hiç silmezdi: test çalıştırmaları sonradan silinen projelerde baseline alan bir Mac'te 1.297 sabitleme, hiçbir şeyin boşaltamadığı 13,5 GB tutuyordu. Bir sabitleme artık onu alan baseline'ın projesini ve anahtarını `traces-pins.json` içinde adlandırır ve yalnızca o baseline çalıştırmayı tuttuğu sürece geçerlidir. `traces-pinned.json`, klasörü paylaşan daha eski bir sürümün okuduğu, tutulan adların listesi olarak kalır; yalnızca onda olan bir ad, 1.5.0'dan önce yazılmış biri gibi, o dosyanın son yazılışından itibaren 30 gün geçerlidir.
-- Cihazı sonundan önce ölen bir sürüm taraması, bir emulator'ın renderer'ının son suite'inden sonra öldüğü gibi, yeniden çalıştırılamazdı: cihaz tarama biterken okunurdu, `unknown` üzerinde `Android emulator` olarak, ve yeniden açılan cihazdaki bir `--rerun` onun hiçbir taramasını bulamazdı. `scripts/ci.sh --release-evidence` cihazın modelini ve OS'unu ilk adımından önce, cihaz yanıt verirken okur ve `add` ile `--rerun`'ın dayandığı çalıştırma kaydında saklar.
+- Cihazı sonundan önce ölen bir sürüm taraması, bir emulator'ın renderer'ı taramanın son suite'inde çöktüğünde öldüğü gibi, yeniden çalıştırılamazdı: cihaz tarama biterken okunurdu, `unknown` üzerinde `Android emulator` olarak, ve yeniden açılan cihazdaki bir `--rerun` onun hiçbir taramasını bulamazdı. `scripts/ci.sh --release-evidence` cihazın modelini ve OS'unu ilk adımından önce, cihaz yanıt verirken okur ve `add` ile `--rerun`'ın dayandığı çalıştırma kaydında saklar.
 
 ## 1.4.1 - 2026-11-29
 
