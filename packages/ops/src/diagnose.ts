@@ -8,6 +8,7 @@ import { AuditOut, CrashesOut, LogsOut, NotificationsOut } from './diagnose-sche
 import { foldRuns, sharedHead } from './log-heads.js';
 import type { Session } from './session.js';
 import { counted, definePart, READ, reply, ToolError } from './tool.js';
+import { App } from './step-schemas.js';
 import { readInside } from './writes.js';
 import { auditOfScreen } from './audit-screens.js';
 import { xcodeFolder } from './builds-found.js';
@@ -18,7 +19,6 @@ const DEFAULT_LINES = 200;
 /** What an answer may hold of a log, however long its lines. */
 const MAX_LOG_CHARS = 20_000;
 const MAX_ISSUES = 50;
-const App = z.string().max(200).optional().describe('default: the selected app');
 const Since = z.string().max(40).optional().describe('ISO time; default: since the last action');
 
 function appOf(s: Session, ctx: ServerContext, app?: string) {

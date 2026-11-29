@@ -3,7 +3,7 @@ import { safeName, stateDir } from '@appdyno/core';
 import { z } from 'zod';
 import type { ServerContext } from '../context.js';
 import { measuredAlone } from '../perf/keep-run.js';
-import { Scenario } from '../perf/shared.js';
+import { App, Scenario } from '../perf/shared.js';
 import { checkApp } from '../policy.js';
 import { ReportOut } from '../schemas.js';
 import { definePart, DESTRUCTIVE, reply, ToolError } from '../tool.js';
@@ -120,7 +120,7 @@ export function measureOps(ctx: ServerContext) {
       input: z
         .object({
           action: z.enum(['start', 'stop']),
-          app: z.string().max(200).optional(),
+          app: App,
           scenario: Scenario,
           dir: z.string().max(1_000).optional(),
         })

@@ -251,7 +251,7 @@ describe('commands from the operations', () => {
   it('calls only what has no default required', async () => {
     const help = (await run('check-element', '--help')).out.join('\n');
     expect(help).not.toContain('required; default');
-    expect(help).toMatch(/--read <diff\|full\|none> {2}default "diff"/);
+    expect(help).toMatch(/--read <diff\|full\|none> {2}the screen after; default "diff"/);
     expect((await run('use-device', '--help')).out.join('\n')).toMatch(
       /--device <\w+> {2}required/,
     );

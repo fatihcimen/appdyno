@@ -88,27 +88,16 @@ export const structuredOf = ({ blocks, data }: ToolResult): Record<string, unkno
 };
 
 /**
- * What many tools would each say of an argument: the server's instructions say the app's default once, and
- * `measure_performance` what a scenario is.
+ * A JSON schema without what every tool would repeat: arguments are checked strictly when they arrive. An argument many
+ * tools share keeps its words and its default on each of them.
  */
-const SAID_ONCE = new Set(['default: the selected app', 'kept under this name']);
-
-/**
- * A JSON schema without what every tool would repeat: arguments are checked strictly when they arrive, and
- * the default of `read` is in the server's instructions.
- */
+// a client may not hand the server's instructions to its model, and a reader may weigh one tool alone
 function slim(schema: unknown): unknown {
   if (Array.isArray(schema)) return schema.map(slim);
   if (typeof schema !== 'object' || schema === null) return schema;
   return Object.fromEntries(
     Object.entries(schema)
-      .filter(
-        ([k, v]) =>
-          k !== '$schema' &&
-          !(k === 'additionalProperties' && v === false) &&
-          !(k === 'default' && v === 'diff') &&
-          !(k === 'description' && typeof v === 'string' && SAID_ONCE.has(v)),
-      )
+      .filter(([k, v]) => k !== '$schema' && !(k === 'additionalProperties' && v === false))
       .map(([k, v]) => [k, slim(v)]),
   );
 }

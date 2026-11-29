@@ -33,7 +33,7 @@ import { ActionOut, DoneOut } from './schemas.js';
 import type { Session } from './session.js';
 import { askLanguage } from './power.js';
 import { setCondition } from './settings.js';
-import { Read } from './step-schemas.js';
+import { App, Read } from './step-schemas.js';
 import type { Steps } from './steps.js';
 import { ACT, beyond, defineOp, definePart, DESTRUCTIVE, reply, ToolError } from './tool.js';
 import { webViewRect } from './web.js';
@@ -271,9 +271,7 @@ export function appOps(ctx: ServerContext, { changing, afterChange }: Answers, {
     launchOp(ctx, { changing, afterChange }, { appNamed, notThere }),
     definePart({
       name: 'terminate_app',
-      input: z
-        .object({ app: z.string().max(200).optional(), background: z.boolean().optional() })
-        .strict(),
+      input: z.object({ app: App, background: z.boolean().optional() }).strict(),
       output: DoneOut,
       annotations: DESTRUCTIVE,
       run: async ({ app, background }) => {
@@ -335,7 +333,7 @@ function launchOp(
       'Launch an app by its id or the name manage_app list gives, to the front on the screen it was on if it runs. restart: start it fresh, as args (Android: key=value extras), env and language (tr, pt-BR; en-XA long, ar-XB right to left) do. probe: with the view probe read_screen views reads. By URL: open_link; to stop it: manage_app. Returns the screen after.',
     input: z
       .object({
-        app: z.string().max(200).optional(),
+        app: App,
         restart: z.boolean().optional(),
         args: z.array(z.string().max(500)).max(50).optional(),
         env: z.record(z.string(), z.string().max(1_000)).optional(),

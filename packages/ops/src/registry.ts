@@ -51,15 +51,17 @@ const inTurn = (queue: DeviceQueue, op: Op): Op =>
 
 /**
  * Every tool that acts on a device takes `device`, here and nowhere else: a device the session holds, by its serial or
- * the name use_device gave it, which its call acts on, and all it calls in turn. What it means is in the server's
- * instructions, said once for every tool.
+ * the name use_device gave it, which its call acts on, and all it calls in turn. What it means is said on each tool, as
+ * the server's instructions say it too.
  */
 const onDevice = (ctx: ServerContext, op: Op): Op =>
   NO_DEVICE.has(op.name)
     ? op
     : {
         ...op,
-        input: op.input.extend({ device: z.string().max(64).optional() }),
+        input: op.input.extend({
+          device: z.string().max(64).optional().describe('serial, else the selected one'),
+        }),
         handler: ({ device, ...args }) =>
           typeof device === 'string'
             ? ctx.holdings.onDevice(device, () => op.handler(args))

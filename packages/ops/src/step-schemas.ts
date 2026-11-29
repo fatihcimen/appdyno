@@ -4,7 +4,10 @@ import { z } from 'zod';
 import { BUTTONS } from './keys.js';
 
 /** The screen in the answer after an action: its changes, all of it, or nothing. */
-export const Read = z.enum(['diff', 'full', 'none']).default('diff');
+export const Read = z.enum(['diff', 'full', 'none']).default('diff').describe('the screen after');
+
+/** An app by its id, where a tool falls back on the selected one. */
+export const App = z.string().max(200).optional().describe('default: the selected app');
 
 // a check, not a pattern: a pattern in the schema costs the catalog on every tool that takes a ref
 export const Ref = z
