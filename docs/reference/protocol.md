@@ -371,7 +371,7 @@ engine's `rule`, a `message`, the element's box `b` in tap units and the element
   `contrast`, `elementDetection`, `hitRegion`, `sufficientElementDescription`, `dynamicType`,
   `textClipped`, `trait` (`types` picks some). The runner takes every issue itself, so none becomes a
   test failure. An audit the platform cannot run answers `UNSUPPORTED`.
-  Unless `types` leaves `contrast` out, the host then reads the runner's tree and a PNG screenshot and measures each `StaticText` as below: Apple's `contrast` issue carries the host's `measured` of the element at its box, and `alsoRan` names `text-contrast`.
+  Unless `types` leaves `contrast` out, the host then reads the runner's tree and a PNG screenshot and measures each `StaticText`'s label and each field's words as below (a switch's value is its state, no words it draws): Apple's `contrast` issue carries the host's `measured` of the element at its box, and is no second finding only where the host's own fails 1.4.3 there, a person's elsewhere; `alsoRan` names `text-contrast`.
 - Android: the host's checks of one `a11y.read` (the tree; per text node, how many characters have no
   visible place: cut by the frame or replaced by an ellipsis, one call to the app per node, 1.5 s at
   most; the nodes' traversal hints, resolved after the walk, 300 ms at most) and a PNG screenshot: `hitRegion` (a control under 48×48 dp), `contrast` (text under
@@ -388,13 +388,13 @@ engine's `rule`, a `message`, the element's box `b` in tap units and the element
   and colours, a target's size in dp, a text's characters cut. The rules in core (`evaluate`) judge them
   against a WCAG standard, and a text at 4.5:1 or more, or a large one at 3:1, is no finding there.
   From API 30 the read gives each text node's `rendering`, its size in px and its `unit`, and from API 37 its colours, `text` and `bg` as `0xAARRGGBB`, and its `alpha`: one call to the app per node, 1 s at most in all.
-- Contrast, on both: a picture's colours are its profile's, by its chunks (cICP, iCCP, then sRGB). One with none is `untagged`, read as sRGB as WCAG 2.2 says, and one this host does not read is `unknown`, whose pixels give no ratio. Display P3 is turned into sRGB by its matrix, and 16-bit samples are read whole.
-  A text's background is the region's most common colour, and its colour the median of its 10 % of pixels farthest from that: a stroke too thin to reach its colour gives `lowerBound`, a background of more than one colour `bgRange`, and a second hue in the text the lower ratio.
-  Colours an app declares (Android 37: an opaque text on its own opaque background, with nothing above it faded) are the measure, with the pixels' own in `pixels`; they are `certain` only where the two agree. A size declared in sp is taken at the default text scale only, and under a smaller one a text's frame bounds nothing.
-  What is not measured is counted in `notMeasured`, by rule and why: `cut`, `covered` (by another window or the keyboard), `off-screen`, `secure`, `colours-altered` (a simulator's colour filter) and `too-small`.
+- Contrast, on both: a picture's colours are its profile's, by its chunks (cICP, iCCP, then sRGB). One with none is `untagged`, read as sRGB as WCAG 2.2 says, unless a gAMA or cHRM chunk says other than sRGB's; that and one this host does not read are `unknown`, whose elements are counted as `colours-unknown`. Display P3 is turned into sRGB by its matrix, and 16-bit samples are read whole.
+  A text's background is the most common colour of the ring 2 px inside its frame, or the region's own where the two agree or where it fills half the region (a button's fill); its colour is the median of its 10 % of pixels farthest from that. A stroke too thin to reach its colour gives `lowerBound`. Where under 80 % of the rest is within 2 % of the background's luminance (plus 0.05), `bgRange` gives the ratios against its 5th and 95th percentiles; on one background a second ink (another hue, another shade, or a colour on the other side of the background) gives the lower ratio, with the main ink's in `other`, a person's unless the main ink fails too.
+  Colours an app declares (Android 37: an opaque text on its own opaque background, with nothing above it faded) are the measure, with the pixels' own in `pixels`; they are `certain` only where the two agree, and a person's where the pixels are on the other side of 3:1 or 4.5:1 from them. A size declared in sp is taken at the default text scale only, and one of no unit never; under a smaller scale a text's frame bounds nothing, and a failure a frame bounds at 3:1 or more is only `likely`.
+  What is not measured is counted in `notMeasured`, by rule and why: `cut`, `covered` (by another window, the keyboard, a bar, or an alert's or a sheet's scrim), `off-screen`, `secure`, `colours-altered` (a simulator's colour filter), `colours-unknown` (a profile not read, or a filter that could not be read), `too-small` and `unread` (no ink apart from the background, or an icon that is a picture).
 - Limits: Compose's ellipsized text is not found (Compose reports its characters' places at another
   scale, all inside the text);
-  a text over a picture or a gradient is judged on the range of its backgrounds, a person's to decide where the range spans the threshold, and an icon on more than one colour is not measured.
+  a text over a picture or a gradient is judged on the range of its backgrounds, a person's to decide where the range spans the threshold, and an icon on more than one colour is counted `unread`.
 
 ### A stream (Android)
 
