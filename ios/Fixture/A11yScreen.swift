@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Known accessibility problems for the platform audit's device tests: faint text, a small target, a
 /// control without a name, a fixed font size, text cut by its frame, and a price read before the name above
-/// it. "Continue" has none of them.
+/// it; and the contrast edge rows (a11y-core §3.3). "Continue" has none of them.
 struct A11yScreen: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -21,6 +21,12 @@ struct A11yScreen: View {
                 Text("Ayran 1 L").accessibilityIdentifier("a11y_name")
             }
             .frame(width: 200, height: 64, alignment: .topLeading)
+            // the contrast edge: 4.4999:1 fails, 4.5422:1 passes, and a Display P3 colour at 4.4914:1 that read
+            // as sRGB would pass (4.7894); each small enough that its frame bounds its size
+            edge("4.4999 on grey", "a11y_edge", Color(red: 0x6D / 255, green: 0x6D / 255, blue: 0x6D / 255),
+                 on: Color(red: 0xEF / 255, green: 0xEF / 255, blue: 0xEF / 255))
+            edge("4.5422 on white", "a11y_enough", Color(red: 0x76 / 255, green: 0x76 / 255, blue: 0x76 / 255))
+            edge("Display P3 4.4914", "a11y_p3", Color(.displayP3, red: 180 / 255, green: 0, blue: 1))
             // a dark tint: the system blue on white is under 4.5:1 for text. The hit area is the label's own
             // frame (a frame around the button does not widen it): 44 pt tall, whatever the text size (a
             // bare text label is 19 pt at the "medium" size, a hit area the audit reports)
@@ -33,5 +39,11 @@ struct A11yScreen: View {
         .padding()
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Color.white)
+    }
+
+    /// A footnote of `colour` on a row of `background` as wide as the screen.
+    private func edge(_ text: String, _ id: String, _ colour: Color, on background: Color = .white) -> some View {
+        Text(text).font(.footnote).foregroundColor(colour).accessibilityIdentifier(id)
+            .frame(maxWidth: .infinity, alignment: .leading).background(background)
     }
 }

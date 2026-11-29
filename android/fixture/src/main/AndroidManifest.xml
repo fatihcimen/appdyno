@@ -73,6 +73,7 @@
         <activity android:name=".PhotosActivity" />
         <activity android:name=".GesturesActivity" />
         <activity android:name=".A11yActivity" />
+        <activity android:name=".A11yP3Activity" android:colorMode="wideColorGamut" />
         <activity android:name=".CodeActivity" android:windowSoftInputMode="stateVisible" />
         <activity android:name=".SheetActivity" />
         <activity android:name=".CoveredActivity" />
