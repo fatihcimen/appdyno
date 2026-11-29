@@ -2,7 +2,9 @@
 
 [Türkçe](CHANGELOG.tr.md)
 
-## Unreleased
+## 1.4.2 - 2026-11-29
+
+appdyno 1.4.2 makes 1.4 sturdier where hosted runners and long sweeps found it weak. On iOS the runner types a field's new text without the select-all that hid the keyboard, and answers within its time where a loaded Mac held its keys. An emulator whose own process ended is named as such, and its mirror keeps one stream. Every tool says what its shared arguments are, for a client that does not hand its model the server's instructions, and a trace a baseline took no longer stays pinned for good.
 
 ### Changed
 

@@ -2,7 +2,9 @@
 
 [English](CHANGELOG.md)
 
-## Unreleased
+## 1.4.2 - 2026-11-29
+
+appdyno 1.4.2, 1.4'ü barındırılan runner'ların ve uzun taramaların zayıf bulduğu yerlerde sağlamlaştırır. iOS'ta runner bir alanın yeni metnini klavyeyi gizleyen tümünü seç olmadan yazar ve yüklü bir Mac tuşlarını tuttuğunda kendi süresi içinde yanıt verir. Kendi süreci sona eren bir emulator bu adla söylenir ve aynası tek bir akış tutar. Her araç, sunucunun yönergelerini modeline vermeyen bir istemci için ortak argümanlarının ne olduğunu kendisi söyler; bir baseline'ın aldığı bir trace de artık sonsuza dek sabitlenmiş kalmaz.
 
 ### Değişenler
 
