@@ -94,10 +94,12 @@ async function startMetro(port: number) {
   const log = join(tmpdir(), `appdyno-rn-metro-${String(port)}.log`);
   const out = openSync(log, 'w');
   console.log(`Metro's output: ${log}`);
+  // a test's NODE_ENV, which vitest sets, stops Metro's start: it asks for its DevTools launcher to be mocked
+  const { NODE_ENV: _, ...env } = process.env;
   const metro = spawn(
     process.execPath,
     ['node_modules/react-native/cli.js', 'start', '--port', String(port)],
-    { cwd: DIR, detached: true, stdio: ['ignore', out, out], env: { ...process.env, ...OFFLINE } },
+    { cwd: DIR, detached: true, stdio: ['ignore', out, out], env: { ...env, ...OFFLINE } },
   );
   const end = Date.now() + 60_000;
   while ((await status(port)) !== 'packager-status:running') {
