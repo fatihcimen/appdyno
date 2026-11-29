@@ -105,7 +105,7 @@ describe('a colour as WCAG reads it', () => {
       [-0.019638, -0.078636, 1.098274],
     ];
     P3_TO_SRGB.forEach((row, r) => {
-      expect(row.reduce((a, b) => a + b, 0)).toBeCloseTo(1, 12);
+      expect(row.reduce<number>((a, b) => a + b, 0)).toBeCloseTo(1, 12);
       row.forEach((v, c) => expect(v).toBeCloseTo(spec[r]?.[c] ?? NaN, 5));
     });
     const red = toSrgb('Display P3', [1, 0, 0]);

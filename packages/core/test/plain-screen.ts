@@ -3,6 +3,7 @@ import type { PlatformScreen } from '../src/screen/index.js';
 /** A platform with nothing of its own on the screen: what `core` holds on any. */
 export const plainScreen: PlatformScreen = {
   contrastAudits: [],
+  sizeUnit: 'pt',
   systemAlert: () => undefined,
   overApp: () => false,
   personPrompt: () => undefined,

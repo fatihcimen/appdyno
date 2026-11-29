@@ -570,8 +570,8 @@ describe('audit', () => {
   });
   afterEach(() => vi.unstubAllEnvs());
 
-  const contrast = {
-    type: 'contrast' as const,
+  const contrast: AuditIssue = {
+    type: 'contrast',
     rule: 'text-contrast',
     message: 'text contrast',
     b: [0, 100, 1080, 200] as [number, number, number, number],
@@ -580,7 +580,7 @@ describe('audit', () => {
     measured: { kind: 'contrast', ratio: 2.1, fg: '#999999', bg: '#FFFFFF', colours: 'pixels' },
   };
   const observed =
-    (issues: AuditIssue[], engine = 'rules') =>
+    (issues: AuditIssue[], engine: 'platform' | 'rules' = 'rules') =>
     () =>
       Promise.resolve({ engine, truncated: false, elapsedMs: 3, issues });
 
