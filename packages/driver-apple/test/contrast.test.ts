@@ -39,7 +39,8 @@ const reads = (size = 'large', more: Partial<AuditReads> = {}): AuditReads => ({
   tree: () => Promise.resolve(tree),
   screenshot: () => Promise.resolve({ data: picture() }),
   screen: () => ({ w: 100, h: 200 }),
-  textSize: () => Promise.resolve(size),
+  setting: (name) => Promise.resolve(name === 'text_size' ? size : 'grayscale'),
+  virtual: false,
   platform: () => Promise.resolve({ issues: [apple], truncated: false, elapsedMs: 5 }),
   ...more,
 });
@@ -73,5 +74,12 @@ describe("iOS text contrast beside Apple's audit", () => {
     );
     expect(read).toBe(0);
     expect(none.alsoRan).toBeUndefined();
+  });
+
+  it("counts every text as not measured under a simulator's colour filter, which its picture shows", async () => {
+    const r = await auditWithContrast(reads('large', { virtual: true }), {});
+    expect(r.issues.map((i) => i.source)).toEqual(['apple-audit']);
+    expect(r.issues[0]?.measured).toBeUndefined();
+    expect(r.notMeasured).toEqual([{ rule: 'text-contrast', why: 'colours-altered', count: 1 }]);
   });
 });
