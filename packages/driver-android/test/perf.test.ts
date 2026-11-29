@@ -79,6 +79,14 @@ describe('android perf parsers on recorded outputs', () => {
     expect(parseFrameStats(text, newest)).not.toHaveProperty('badRows');
   });
 
+  it('reads an app drawn by Vulkan as one drawn by GL: nothing read goes by the pipeline', () => {
+    // no dump of an emulator drawn by ANGLE over Vulkan was kept: this one with the line HWUI prints for Vulkan
+    const text = fx('android-gfxinfo-framestats-emulator.txt');
+    const vulkan = text.replace('Pipeline=Skia (OpenGL)', 'Pipeline=Skia (Vulkan)');
+    expect(vulkan).not.toBe(text);
+    expect(parseFrameStats(vulkan)).toEqual(parseFrameStats(text));
+  });
+
   it('reads on from the newest frame a reader saw, with no reset between: the rows a device keeps outlive a second', () => {
     const text = fx('android-gfxinfo-framestats.txt');
     const rows = parseFramestats(text).toSorted((a, b) => a.startNs - b.startNs);
