@@ -266,6 +266,13 @@ export const iosScreen: PlatformScreen = {
 
   contrastAudits: ['contrast'],
   sizeUnit: 'pt',
+  // a static text's label and a field's words are drawn; another element's value is its state, as a switch's 1
+  wordsDrawn: (e) =>
+    (e.type === 'StaticText'
+      ? e.label?.trim() || e.text?.trim()
+      : e.editable
+        ? e.text?.trim() || e.placeholder?.trim()
+        : undefined) || undefined,
 
   // a number pad's popover holds its keys' layout with no keyboard element
   keyboardOpen: (tree) => tree.nodes.some((n) => /keyboard$/i.test(n.c) || n.id === KEY_LAYOUT),
