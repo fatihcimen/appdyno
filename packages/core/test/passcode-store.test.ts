@@ -1,13 +1,16 @@
 import { randomBytes } from 'node:crypto';
 import { mkdtempSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { onHost } from '@appdyno/testing/fake-host.js';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { passcodeDir } from '../src/host.js';
 import {
   PASSCODE_CAP,
   PASSCODE_CAPPED,
   PASSCODE_SERVICE,
+  PASSCODE_CHANGED,
+  PASSCODE_TRYING,
   PASSCODE_WRONG,
   keepPasscodeStateIn,
   passcodes,
@@ -34,7 +37,9 @@ function fakeKeychain() {
       return Promise.resolve('');
     }
     const had = items.get(account(args));
-    if (had === undefined) return Promise.reject(new Error('could not be found'));
+    // as the tool exits where no item matches
+    if (had === undefined)
+      return Promise.reject(Object.assign(new Error('not found'), { code: 44 }));
     if (args[0] === 'delete-generic-password') items.delete(account(args));
     return Promise.resolve(args.includes('-w') ? `${had}\n` : 'attributes');
   };
@@ -88,7 +93,7 @@ describe.each([
       expect(await store.save(ID, secret)).toEqual({ replaced: false });
       expect(items.get(ID)).toBe(secret);
       expect(await store.save(ID, secret)).toEqual({ replaced: true });
-      expect(store.state(ID)).toEqual({ id: ID, saved: true, wrong: 0 });
+      expect(store.state(ID)).toMatchObject({ id: ID, saved: true, wrong: 0 });
       expect(await store.forTry(ID)).toBe(secret);
       expect(await store.forget(ID)).toBe(true);
       expect(items.has(ID)).toBe(false);
@@ -179,8 +184,27 @@ describe('one try per save, and a cap no save lifts', () => {
       const again = passcodes(fakeKeychain().tool, state);
       expect(again.state(ID)).toMatchObject({ saved: true, wrong: 1 });
       expect(again.state(ID).tried).toBeTypeOf('number');
-      await expect(again.forTry(ID)).rejects.toThrow(PASSCODE_WRONG);
+      // to another process it is a try under way, for as long as a try takes
+      await expect(again.forTry(ID)).rejects.toThrow(PASSCODE_TRYING);
       await expect(store.forTry(ID)).rejects.toMatchObject({ code: 'DEVICE_LOCKED' });
+      // a minute on with no end written down, it is a try that crashed
+      const now = Date.now();
+      vi.spyOn(Date, 'now').mockReturnValue(now + 61_000);
+      try {
+        await expect(again.forTry(ID)).rejects.toThrow(PASSCODE_WRONG);
+      } finally {
+        vi.restoreAllMocks();
+      }
+      expect(again.state(ID).wrong).toBe(1);
+    }));
+
+  it('says a try that ended with the device locked failed, at once', () =>
+    on(async (store) => {
+      await store.save(ID, random());
+      await store.forTry(ID);
+      expect(store.stillLocked(ID).message).toBe(PASSCODE_WRONG);
+      await expect(store.forTry(ID)).rejects.toThrow(PASSCODE_WRONG);
+      expect(store.state(ID)).toMatchObject({ wrong: 1, stood: true });
     }));
 
   it('gives no secret where none is saved or the store gave none, and counts nothing', () =>
@@ -190,7 +214,7 @@ describe('one try per save, and a cap no save lifts', () => {
       await store.save(ID, random());
       const broken = passcodes(() => Promise.reject(new Error('gone')), state);
       await expect(broken.forTry(ID)).rejects.toThrow(/did not give/);
-      expect(store.state(ID)).toEqual({ id: ID, saved: true, wrong: 0 });
+      expect(store.state(ID)).toMatchObject({ id: ID, saved: true, wrong: 0 });
     }));
 
   it('a save lifts the mark and keeps the count; the device seen unlocked clears both', () =>
@@ -198,11 +222,11 @@ describe('one try per save, and a cap no save lifts', () => {
       await store.save(ID, random());
       await store.forTry(ID);
       await store.save(ID, random());
-      expect(store.state(ID)).toEqual({ id: ID, saved: true, wrong: 1 });
+      expect(store.state(ID)).toMatchObject({ id: ID, saved: true, wrong: 1 });
       await store.forTry(ID);
       expect(store.state(ID).wrong).toBe(2);
       store.opened(ID);
-      expect(store.state(ID)).toEqual({ id: ID, saved: true, wrong: 0 });
+      expect(store.state(ID)).toMatchObject({ id: ID, saved: true, wrong: 0 });
       // the one that opened it is tried again the next time the device locks
       await expect(store.forTry(ID)).resolves.toBeTypeOf('string');
     }));
@@ -253,7 +277,7 @@ describe('a save proves the new passcode was stored', () => {
       await expect(passcodes(failing, state).save(ID, next)).rejects.toThrow(/none is saved now/);
       expect(items.has(ID)).toBe(false);
       // not "replaced", and the wrong one's mark and count stand: nothing is typed again
-      expect(store.state(ID)).toEqual({ id: ID, saved: false, tried, wrong: 1 });
+      expect(store.state(ID)).toMatchObject({ id: ID, saved: false, tried, wrong: 1 });
       await expect(store.forTry(ID)).rejects.toThrow(/no passcode is saved/);
     }));
 
@@ -264,6 +288,7 @@ describe('a save proves the new passcode was stored', () => {
       const store = passcodes(tool, state);
       await store.save(ID, old);
       await store.forTry(ID);
+      store.stillLocked(ID);
       const before = store.state(ID);
       const keeping: SecretTool = (file, args, stdin) =>
         args[0] === 'delete-generic-password' || args[0] === '-i'
@@ -355,9 +380,10 @@ describe('the count of wrong tries', () => {
     on(async (store) => {
       await store.save(ID, random());
       await store.forTry(ID);
+      store.stillLocked(ID);
       const { tried } = store.state(ID);
       store.seenOpen(ID);
-      expect(store.state(ID)).toEqual({ id: ID, saved: true, tried, wrong: 0 });
+      expect(store.state(ID)).toMatchObject({ id: ID, saved: true, tried, wrong: 0 });
       await expect(store.forTry(ID)).rejects.toThrow(PASSCODE_WRONG);
       // only a new save lifts the mark
       await store.save(ID, random());
@@ -366,7 +392,8 @@ describe('the count of wrong tries', () => {
 
   it('refuses a save that a third wrong try came beside', () =>
     onHost('darwin', async () => {
-      const { tool } = fakeKeychain();
+      const kept = fakeKeychain();
+      const { tool } = kept;
       const store = passcodes(tool, state);
       for (let n = 0; n < PASSCODE_CAP - 1; n++) {
         await store.save(ID, random());
@@ -379,7 +406,225 @@ describe('the count of wrong tries', () => {
         return tool(file, args, stdin);
       };
       await expect(passcodes(beside, state).save(ID, random())).rejects.toThrow(PASSCODE_CAPPED);
+      // the item the refused save had just added is taken out again: nothing is kept that nothing knows of
+      expect(kept.items.has(ID)).toBe(false);
+      expect(store.state(ID).saved).toBe(false);
       expect(store.state(ID).wrong).toBe(PASSCODE_CAP);
       expect(store.state(ID).tried).toBeTypeOf('number');
     }));
+});
+
+describe('what the Keychain did not say', () => {
+  /** A keychain that is locked: its tool fails, and not as it does where no item matches. */
+  const lockedKeychain =
+    (tool: SecretTool): SecretTool =>
+    (file, args, stdin) =>
+      args[0] === 'delete-generic-password' ||
+      (args[0] === 'find-generic-password' && !args.includes('-w'))
+        ? Promise.reject(Object.assign(new Error('interaction not allowed'), { code: 36 }))
+        : tool(file, args, stdin);
+
+  it('is not read as no item: a save is refused with the one before, its mark and its count as they were', () =>
+    onHost('darwin', async () => {
+      const { tool, items } = fakeKeychain();
+      const store = passcodes(tool, state);
+      await store.save(ID, random());
+      await store.forTry(ID);
+      store.stillLocked(ID);
+      const before = store.state(ID);
+      const next = random();
+      const e = await passcodes(lockedKeychain(tool), state)
+        .save(ID, next)
+        .catch((x: unknown) => x as Error);
+      expect((e as Error).message).toMatch(/did not say whether a passcode is saved/);
+      expect((e as Error).message).not.toContain(next);
+      expect(store.state(ID)).toEqual(before);
+      expect(items.has(ID)).toBe(true);
+    }));
+
+  it('is not said to be forgotten', () =>
+    onHost('darwin', async () => {
+      const { tool, items } = fakeKeychain();
+      const store = passcodes(tool, state);
+      await store.save(ID, random());
+      await expect(passcodes(lockedKeychain(tool), state).forget(ID)).rejects.toThrow(
+        /may still be saved/,
+      );
+      expect(store.state(ID).saved).toBe(true);
+    }));
+
+  it('rejects, and does not crash, where the tool cannot be started', async () => {
+    await expect(systemTool('/nonexistent/appdyno-no-such-tool', [], 'x')).rejects.toThrow();
+  });
+});
+
+describe('the count of wrong tries', () => {
+  const on = (work: (store: ReturnType<typeof passcodes>) => Promise<void>) =>
+    onHost('darwin', () => work(passcodes(fakeKeychain().tool, state)));
+
+  it.each([
+    ['not JSON', '{"id":"emulator-5554","saved":tr'],
+    ['not what is written here', JSON.stringify({ id: ID, saved: true, wrong: -1 })],
+    ['empty', ''],
+  ])('reads a file that is %s as the cap, never as 0', (_what, text) =>
+    on(async (store) => {
+      await store.save(ID, random());
+      writeFileSync(join(state, `${ID}.json`), text);
+      expect(store.state(ID).wrong).toBe(PASSCODE_CAP);
+      await expect(store.forTry(ID)).rejects.toThrow(/no passcode is saved|in a row/);
+      await expect(store.save(ID, random())).rejects.toThrow(PASSCODE_CAPPED);
+      // the device seen unlocked lifts it, as it lifts a count
+      store.seenOpen(ID);
+      await expect(store.save(ID, random())).resolves.toEqual({ replaced: false });
+    }),
+  );
+
+  it('stays where it is when the state folder moves', () =>
+    onHost('darwin', async () => {
+      const own = mkdtempSync(join(tmpdir(), 'appdyno-passcode-own-'));
+      const was = keepPasscodeStateIn(own);
+      try {
+        const { tool } = fakeKeychain();
+        const first = passcodes(tool);
+        await first.save(ID, random());
+        await first.forTry(ID);
+        process.env.APPDYNO_STATE_DIR = mkdtempSync(join(tmpdir(), 'appdyno-other-state-'));
+        expect(passcodes(tool).state(ID)).toMatchObject({ saved: true, wrong: 1 });
+        expect(filesOf(process.env.APPDYNO_STATE_DIR)).toEqual({});
+        expect(filesOf(state)).toEqual({});
+      } finally {
+        keepPasscodeStateIn(was);
+      }
+    }));
+
+  it('is lifted by the device seen open by hand, which leaves the mark of a wrong passcode', () =>
+    on(async (store) => {
+      await store.save(ID, random());
+      await store.forTry(ID);
+      store.stillLocked(ID);
+      const { tried } = store.state(ID);
+      store.seenOpen(ID);
+      expect(store.state(ID)).toMatchObject({ id: ID, saved: true, tried, wrong: 0 });
+      await expect(store.forTry(ID)).rejects.toThrow(PASSCODE_WRONG);
+      // only a new save lifts the mark
+      await store.save(ID, random());
+      await expect(store.forTry(ID)).resolves.toBeTypeOf('string');
+    }));
+
+  it('refuses a save that a third wrong try came beside', () =>
+    onHost('darwin', async () => {
+      const kept = fakeKeychain();
+      const { tool } = kept;
+      const store = passcodes(tool, state);
+      for (let n = 0; n < PASSCODE_CAP - 1; n++) {
+        await store.save(ID, random());
+        await store.forTry(ID);
+      }
+      await store.save(ID, random());
+      // the third try is marked after the save's first look at the count, and before the save is written down
+      const beside: SecretTool = async (file, args, stdin) => {
+        if (args[0] === 'delete-generic-password') await store.forTry(ID);
+        return tool(file, args, stdin);
+      };
+      await expect(passcodes(beside, state).save(ID, random())).rejects.toThrow(PASSCODE_CAPPED);
+      // the item the refused save had just added is taken out again: nothing is kept that nothing knows of
+      expect(kept.items.has(ID)).toBe(false);
+      expect(store.state(ID).saved).toBe(false);
+      expect(store.state(ID).wrong).toBe(PASSCODE_CAP);
+      expect(store.state(ID).tried).toBeTypeOf('number');
+    }));
+});
+
+describe('what the Keychain did not say', () => {
+  /** A keychain that is locked: its tool fails, and not as it does where no item matches. */
+  const lockedKeychain =
+    (tool: SecretTool): SecretTool =>
+    (file, args, stdin) =>
+      args[0] === 'delete-generic-password' ||
+      (args[0] === 'find-generic-password' && !args.includes('-w'))
+        ? Promise.reject(Object.assign(new Error('interaction not allowed'), { code: 36 }))
+        : tool(file, args, stdin);
+
+  it('is not read as no item: a save is refused with the one before, its mark and its count as they were', () =>
+    onHost('darwin', async () => {
+      const { tool, items } = fakeKeychain();
+      const store = passcodes(tool, state);
+      await store.save(ID, random());
+      await store.forTry(ID);
+      store.stillLocked(ID);
+      const before = store.state(ID);
+      const next = random();
+      const e = await passcodes(lockedKeychain(tool), state)
+        .save(ID, next)
+        .catch((x: unknown) => x as Error);
+      expect((e as Error).message).toMatch(/did not say whether a passcode is saved/);
+      expect((e as Error).message).not.toContain(next);
+      expect(store.state(ID)).toEqual(before);
+      expect(items.has(ID)).toBe(true);
+    }));
+
+  it('is not said to be forgotten', () =>
+    onHost('darwin', async () => {
+      const { tool, items } = fakeKeychain();
+      const store = passcodes(tool, state);
+      await store.save(ID, random());
+      // the delete failed too, as it does on a locked keychain
+      const failing: SecretTool = (file, args, stdin) =>
+        args[0] === 'delete-generic-password'
+          ? Promise.reject(Object.assign(new Error('interaction not allowed'), { code: 36 }))
+          : lockedKeychain(tool)(file, args, stdin);
+      await expect(passcodes(failing, state).forget(ID)).rejects.toThrow(/did not say/);
+      expect(items.has(ID)).toBe(true);
+      expect(store.state(ID).saved).toBe(true);
+    }));
+});
+
+describe('a save beside a try', () => {
+  it('is not lost: a try that read the passcode before it marks nothing, and the new one is tried next', () =>
+    onHost('darwin', async () => {
+      const { tool } = fakeKeychain();
+      const store = passcodes(tool, state);
+      const [old, next] = [random(), random()];
+      await store.save(ID, old);
+      // the save comes after the try's read of the old passcode and before its mark
+      const reading: SecretTool = async (file, args, stdin) => {
+        const out = await tool(file, args, stdin);
+        if (args.includes('-w')) await store.save(ID, next);
+        return out;
+      };
+      await expect(passcodes(reading, state).forTry(ID)).rejects.toThrow(PASSCODE_CHANGED);
+      expect(store.state(ID)).toMatchObject({ saved: true, wrong: 0 });
+      expect(store.state(ID).tried).toBeUndefined();
+      await expect(store.forTry(ID)).resolves.toBe(next);
+    }));
+
+  it('stamps each save with another stamp, also within one millisecond', () =>
+    onHost('darwin', async () => {
+      const store = passcodes(fakeKeychain().tool, state);
+      vi.spyOn(Date, 'now').mockReturnValue(1_800_000_000_000);
+      try {
+        await store.save(ID, random());
+        const first = store.state(ID).savedAt;
+        await store.save(ID, random());
+        expect(store.state(ID).savedAt).not.toBe(first);
+      } finally {
+        vi.restoreAllMocks();
+      }
+    }));
+});
+
+describe('where the count is kept', () => {
+  it("is one folder of the person's own, which no variable moves and no cleaner of caches empties", async () => {
+    vi.stubEnv('XDG_STATE_HOME', '/somewhere/else');
+    vi.stubEnv('APPDYNO_STATE_DIR', '/another/place');
+    try {
+      const mac = await onHost('darwin', () => passcodeDir());
+      const linux = await onHost('linux', () => passcodeDir());
+      expect(mac).toBe(join(homedir(), 'Library', 'Application Support', 'appdyno', 'passcode'));
+      expect(linux).toBe(join(homedir(), '.local', 'state', 'appdyno', 'passcode'));
+      expect(mac).not.toContain('Caches');
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
 });

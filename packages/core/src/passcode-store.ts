@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { DeviceError, LOCKED_HINT } from '@appdyno/protocol';
 import { z } from 'zod';
-import { onMac, userDir } from './host.js';
+import { onMac, passcodeDir } from './host.js';
 import { run } from './run.js';
 import { readState, safeName, updateState } from './state.js';
 
@@ -21,6 +21,13 @@ export const PASSCODE_CAP = 3;
 
 export const PASSCODE_WRONG = 'the saved passcode did not open it: save the right one';
 export const PASSCODE_CAPPED = `${PASSCODE_CAP} wrong passcodes in a row: a person unlocks the device by hand first`;
+/** Another process has marked a try and not yet said how it ended: said for as long as a try takes, and no longer. */
+export const PASSCODE_TRYING = 'a try of the saved passcode is under way on this device';
+/** A save came between a try's read of the passcode and its mark: the old one is not typed, the new one not marked. */
+export const PASSCODE_CHANGED =
+  'the saved passcode was replaced as it was taken: nothing was typed, and the next call tries the new one';
+/** How long a marked try with no end written down is taken to be under way: past it, it is a try that crashed. */
+const TRY_MS = 60_000;
 /** What lifts the cap, said with it: no save does. */
 export const CAP_LOCKED_HINT =
   'a person unlocks the device by hand, then set_device unlock sees it open and lifts this. Never guess a passcode';
@@ -50,16 +57,20 @@ const Kept = z
     tried: z.number().optional(),
     /** Wrong tries in a row, across saves: only the device seen unlocked clears it. */
     wrong: z.number().int().min(0),
+    /** A stamp of the save, another at each: a try that read the passcode of one marks nothing against the next. */
+    savedAt: z.number().optional(),
+    /** The try ended with the device still locked: until then another process's try is under way, not failed. */
+    stood: z.boolean().optional(),
   })
   .strict();
 type Kept = z.infer<typeof Kept>;
 
 /**
- * Where the plain state is kept: one folder for this user, whatever `APPDYNO_STATE_DIR` says, as the system's store is
- * one for this user too. A count that moved with the state folder would begin again at 0 in each.
+ * Where the plain state is kept: one folder for this user (`passcodeDir`), whatever `APPDYNO_STATE_DIR` or XDG's
+ * variables say, as the system's store is one for this user too. A count that moved with the state folder would begin
+ * again at 0 in each, and one in a folder of caches goes with them.
  */
 let folder: string | undefined;
-const userFolder = () => join(userDir('state'), 'appdyno', 'passcode');
 
 /** The folder a test keeps the plain state in, in place of this user's own; the one it was kept in, to put back. */
 export function keepPasscodeStateIn(dir: string | undefined) {
@@ -104,9 +115,19 @@ const locked = (message: string) =>
     message === PASSCODE_CAPPED ? CAP_LOCKED_HINT : LOCKED_HINT,
   );
 
-/** What an unlock is refused with once the saved passcode was tried and the device still stands locked. */
-export const passcodeRefused = (wrong: number) =>
-  locked(wrong >= PASSCODE_CAP ? PASSCODE_CAPPED : PASSCODE_WRONG);
+/** What a try is refused with, by what is written down: nothing saved, the cap, a try under way, or one that failed. */
+function refuse(now: Kept) {
+  if (!now.saved) throw locked('no passcode is saved for this device');
+  if (now.wrong >= PASSCODE_CAP) throw locked(PASSCODE_CAPPED);
+  if (now.tried === undefined) return;
+  throw locked(!now.stood && Date.now() - now.tried < TRY_MS ? PASSCODE_TRYING : PASSCODE_WRONG);
+}
+
+/**
+ * The exit of `security find-generic-password` where no item matches.
+ * shortcut: 44 is the tool's documented errSecItemNotFound and unverified on this Mac, confirm at the device proof
+ */
+const NOT_FOUND = 44;
 
 /** A save that did not store the new passcode: why, and whether the one saved before is gone with it. */
 type NotStored = { why: DeviceError; gone: boolean };
@@ -114,10 +135,16 @@ type NotStored = { why: DeviceError; gone: boolean };
 /** The Mac's login Keychain, by its own tool. */
 const keychain = (tool: SecretTool) => {
   const item = (id: string) => ['-a', id, '-s', PASSCODE_SERVICE];
+  // only the tool's own "no such item" is no item: a keychain that is locked, or a tool that failed, has said nothing
   const has = (id: string) =>
     tool(SECURITY, ['find-generic-password', ...item(id)]).then(
       () => true,
-      () => false,
+      (e: unknown) => {
+        if ((e as { code?: unknown }).code === NOT_FOUND) return false;
+        throw failed(
+          'the Keychain did not say whether a passcode is saved: unlock it and try again',
+        );
+      },
     );
   return {
     async save(id: string, secret: string): Promise<NotStored | undefined> {
@@ -134,9 +161,15 @@ const keychain = (tool: SecretTool) => {
       await tool(SECURITY, ['-i'], `add-generic-password ${item(id).join(' ')} -X ${hex}\n`).catch(
         () => undefined,
       );
-      return (await has(id))
-        ? undefined
-        : { why: failed('the Keychain did not take the passcode: none is saved now'), gone: true };
+      const there = await has(id).catch(() => undefined);
+      if (there) return undefined;
+      // not known to be there: taken out, so that nothing is kept that nothing knows of
+      if (there === undefined)
+        await tool(SECURITY, ['delete-generic-password', ...item(id)]).catch(() => undefined);
+      return {
+        why: failed('the Keychain did not take the passcode: none is saved now'),
+        gone: true,
+      };
     },
     read: (id: string) =>
       tool(SECURITY, ['find-generic-password', ...item(id), '-w']).catch(() => {
@@ -188,7 +221,7 @@ const secretService = (tool: SecretTool) => {
  * the command line, the Mac app. Nothing here answers the secret but `forTry`, which a driver alone calls, on a lock
  * screen it has checked.
  */
-export function passcodes(tool: SecretTool = systemTool, dir = folder ?? userFolder()) {
+export function passcodes(tool: SecretTool = systemTool, dir = folder ?? passcodeDir()) {
   const system = () => (onMac() ? keychain(tool) : secretService(tool));
   const fileOf = (id: string) => join(dir, `${safeName(id)}.json`);
   const state = (id: string): Kept => readKept(fileOf(id), id);
@@ -240,10 +273,25 @@ export function passcodes(tool: SecretTool = systemTool, dir = folder ?? userFol
         if (not.gone) write(id, (now) => ({ ...now, saved: false }));
         throw not.why;
       }
-      write(id, (now) => {
-        capped(now);
-        return { id, saved: true, wrong: now.wrong };
-      });
+      try {
+        write(id, (now) => {
+          capped(now);
+          // another stamp than the last, also within one millisecond of it
+          const savedAt = Math.max(Date.now(), (now.savedAt ?? 0) + 1);
+          return { id, saved: true, wrong: now.wrong, savedAt };
+        });
+      } catch (e) {
+        // refused at the last, or not written down: the item just added is taken out again, as nothing knows of it
+        await system()
+          .forget(id)
+          .catch(() => undefined);
+        try {
+          write(id, (now) => ({ ...now, saved: false }));
+        } catch {
+          // the refusal below is the one to say
+        }
+        throw e;
+      }
       return { replaced: saved };
     },
     /** Forgets the device's passcode; whether one was saved. The count of wrong tries stays. */
@@ -258,23 +306,30 @@ export function passcodes(tool: SecretTool = systemTool, dir = folder ?? userFol
      * row, so that a crash between the keys counts as the try. Refused where it was tried already, or at the cap.
      */
     async forTry(id: string): Promise<string> {
-      const refuse = (now: Kept) => {
-        if (!now.saved) throw locked('no passcode is saved for this device');
-        if (now.wrong >= PASSCODE_CAP || now.tried !== undefined) throw passcodeRefused(now.wrong);
-      };
-      refuse(state(known(id)));
+      const before = state(known(id));
+      refuse(before);
       // one line end is the tool's own; any other character is the passcode's
       const secret = (await system().read(id)).replace(/\r?\n$/, '');
-      // checked again under the file's lock: of two processes at once, one tries
+      // checked again under the file's lock: of two processes at once, one tries. A save that came since the read has
+      // another passcode in the store than the one read: this try marks nothing, and that one is tried next
       write(id, (now) => {
         refuse(now);
-        return { ...now, tried: Date.now(), wrong: now.wrong + 1 };
+        if (now.savedAt !== before.savedAt) throw locked(PASSCODE_CHANGED);
+        return { ...now, tried: Date.now(), wrong: now.wrong + 1, stood: undefined };
       });
       return secret;
     },
+    /**
+     * The try ended with the device still locked, or with no word of how it ended: written down, so that another
+     * process no longer takes it to be under way. What the next unlock is refused with.
+     */
+    stillLocked(id: string): DeviceError {
+      const now = write(id, (was) => (was.tried === undefined ? was : { ...was, stood: true }));
+      return locked((now?.wrong ?? 0) >= PASSCODE_CAP ? PASSCODE_CAPPED : PASSCODE_WRONG);
+    },
     /** The saved passcode opened the device: its mark and the count are cleared, and it is tried again at the next lock. */
     opened(id: string) {
-      write(id, (now) => ({ id, saved: now.saved, wrong: 0 }));
+      write(id, (now) => ({ id, saved: now.saved, wrong: 0, savedAt: now.savedAt }));
     },
     /**
      * The device was seen unlocked with nothing typed, as a person opened it by hand: the count is cleared, and the
