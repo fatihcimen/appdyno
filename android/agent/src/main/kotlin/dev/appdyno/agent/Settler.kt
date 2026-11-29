@@ -1,7 +1,11 @@
 package dev.appdyno.agent
 
-/** `quietMs`: the window in effect at the end (stretched on a loaded device). */
-class SettleOutcome<S>(val settled: Boolean, val reads: Int, val last: S, val elapsedMs: Long, val quietMs: Long = 0)
+/**
+ * `quietMs`: the window in effect at the end (stretched on a loaded device). `trace`: each read, as ms after the action
+ * it began + its own ms, `changed` or `busy` where it began the window again, the ms since the last layout event and
+ * the window where it was stretched; and each hold, which begins the window again too. For the agent's log.
+ */
+class SettleOutcome<S>(val settled: Boolean, val reads: Int, val last: S, val elapsedMs: Long, val quietMs: Long = 0, val trace: String = "")
 
 /**
  * After an action: call the screen settled once it has been still for `quietMs` — every read the layout of
@@ -86,6 +90,8 @@ class Settler(
         var lastReadAt = actionAt
         // with the caller's layout known, a read before the window ends can only say "the same"
         var nextRead = if (before != null) actionAt + quietMs else actionAt
+        val trace = StringBuilder()
+        var held = false
         while (true) {
             val t = clock()
             if (t < nextRead && t < deadline && !cancelled()) {
@@ -97,9 +103,12 @@ class Settler(
             if (clock() < deadline && hold() && !cancelled()) {
                 changedAt = clock()
                 nextRead = changedAt
+                if (!held) trace.append("held ${changedAt - actionAt}, ")
+                held = true
                 pause(minOf(POLL_MS, deadline - changedAt).coerceAtLeast(1))
                 continue
             }
+            held = false
             // read as soon as the hold ends: a new window's first layout passes that land after this read show in the
             // next, POLL_MS later, and the window counts from the last change either way
             val readStart = clock()
@@ -111,13 +120,21 @@ class Settler(
             val quiet = (quietMs * slowdown()).toLong()
             val prev = anchor
             // a read shows the layout as it was when it began: stillness is proven up to its start only
-            val moved = prev == null || !same(next, prev) || busy(next)
+            val changed = prev == null || !same(next, prev)
+            val moved = changed || busy(next)
             if (moved) {
                 changedAt = readStart
                 anchor = next
             }
             val stillLayout = readStart - changedAt
             val quietEvents = now - maxOf(lastEventAt(), actionAt)
+            val began = when {
+                changed -> " changed"
+                moved -> " busy"
+                else -> ""
+            }
+            val stretched = if (quiet != quietMs) " q$quiet" else ""
+            trace.append("${readStart - actionAt}+${now - readStart}$began ev$quietEvents$stretched, ")
             // a read slower than the window could be all of the "still" time: one more, on a loaded device. Where reads
             // take that long with no load, it says nothing, and a window shorter than a read would never be proven
             val settled = prev != null && !busy(next) && now - readStart <= maxOf(quiet, usualRead(size(next))) &&
@@ -127,10 +144,10 @@ class Settler(
             if (settled && now < deadline && (outdated(next) || hold())) {
                 changedAt = now
                 nextRead = now
+                trace.append("again ${now - actionAt}, ")
                 continue
             }
-            if (settled) return SettleOutcome(true, reads, next, now - actionAt, quiet)
-            if (cancelled() || now >= deadline) return SettleOutcome(false, reads, next, now - actionAt, quiet)
+            if (settled || cancelled() || now >= deadline) return SettleOutcome(settled, reads, next, now - actionAt, quiet, trace.removeSuffix(", ").toString())
             // the moment a read could end this; a move shows only in reads when it sends no events, so it is followed
             val proof = minOf(maxOf(changedAt + quiet, lastEventAt() + quiet), changedAt + 2 * quiet)
             nextRead = if (moved) minOf(now + POLL_MS, proof) else proof
