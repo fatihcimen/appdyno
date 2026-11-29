@@ -267,13 +267,14 @@ async function act(
   if (read === 'none') s.skippedSettle(aimed);
   const said = typeof done === 'string' ? done : done(r);
   const isFound = found();
-  if (read === 'none' || !r.tree)
-    return reply(said, summaryOf(clean, said, undefined, { found: isFound }));
-  const seen = await s.seen(r.tree);
+  // an iOS runner whose own settle would outlast its time answers with no screen: it is settled and read here
+  const own = read === 'none' || r.tree ? undefined : await settleRead(s).catch(() => undefined);
+  const seen = read === 'none' ? undefined : r.tree ? await s.seen(r.tree) : own?.screen;
+  if (!seen) return reply(said, summaryOf(clean, said, undefined, { found: isFound }));
   const shown =
     ready && !ready(seen) ? ((await s.until(ready, SETTLE.maxMs)).screen ?? seen) : seen;
   // what the app asked for as the action began, while a capture runs, is waited for and its screen settled again
-  const after = await afterRequests(s, started, clean, shown, r.settle?.settled);
+  const after = await afterRequests(s, started, clean, shown, r.settle?.settled ?? own?.settled);
   // an actionable tap that changed nothing may be answered late, where the device did not watch for that itself
   const late = await lateReaction(s, base, aimedAt, tappedAt?.(), after.screen, r.settle?.idleMs);
   const screen = late.screen;
@@ -286,7 +287,7 @@ async function act(
     base,
     prior: aimedAt?.tree.nodes ?? prior,
     settled: late.settled ?? after.settled,
-    moving: r.settle?.moving,
+    moving: r.settle?.moving ?? own?.moving,
     ms: r.settle?.ms ?? Date.now() - started,
     idleMs: late.idleMs,
     busy: busyReasons(r, screen),
