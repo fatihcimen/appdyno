@@ -6,7 +6,7 @@
 
 ### Düzeltilenler
 
-- Bir Mac'te `manage_simulator`, Mac uygulaması ve pool'un lane'leri, API 37 ya da sonrası bir emulator'ı, emulator 37.2.12 ya da sonrasında, `-feature GuestAngle` ile soğuk açar: o, Mac'in Vulkan'ı üzerinden ANGLE ile çizer. Emulator'ın GL yolunda iki iş parçacığı aynı anda tek bir bağlamı kullanıyordu ve Apple'ın Metal üzerindeki GL'i onu akışın ortasında çökertti. `APPDYNO_EMULATOR_ARGS` varsayılan seçeneklerin yerini almaya devam eder; daha eski bir emulator ya da imaj, ve Linux, eskisi gibi açılır.
+- Bir Mac'te `manage_simulator`, Mac uygulaması ve pool'un lane'leri, API 37 ya da sonrası bir emulator'ı, emulator 37.2.12 ya da sonrasında, `-feature GuestAngle` ile soğuk açar: o, Mac'in Vulkan'ı üzerinden ANGLE ile çizer. Emulator'ın GL yolunda iki iş parçacığı aynı anda tek bir bağlamı kullanıyordu ve Apple'ın Metal üzerindeki GL'i onu akışın ortasında çökertti. `APPDYNO_EMULATOR_ARGS` varsayılan seçeneklerin yerini almaya devam eder; daha eski bir emulator ya da imaj, ve Linux, eskisi gibi açılır. Penceresi olan bir emulator'da reddedilen bir pano çağrısı, onu penceresiz başlatan değişken değerini söyler; AVD'sinde varsa GuestAngle'ın seçenekleri de bunların arasındadır.
 
 ## 1.4.1 - 2026-11-29
 

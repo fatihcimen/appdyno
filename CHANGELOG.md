@@ -6,7 +6,7 @@
 
 ### Fixed
 
-- On a Mac, `manage_simulator`, the Mac app and the pool's lanes boot an emulator of API 37 or later, on emulator 37.2.12 or later, cold with `-feature GuestAngle`: it draws by ANGLE over the Mac's Vulkan. On the emulator's GL path two of its threads used one context at once, and Apple's GL over Metal aborted it mid-stream. `APPDYNO_EMULATOR_ARGS` still replaces the default flags, and an older emulator or image, and Linux, boot as before.
+- On a Mac, `manage_simulator`, the Mac app and the pool's lanes boot an emulator of API 37 or later, on emulator 37.2.12 or later, cold with `-feature GuestAngle`: it draws by ANGLE over the Mac's Vulkan. On the emulator's GL path two of its threads used one context at once, and Apple's GL over Metal aborted it mid-stream. `APPDYNO_EMULATOR_ARGS` still replaces the default flags, and an older emulator or image, and Linux, boot as before. A clipboard call refused on an emulator with a window names the `APPDYNO_EMULATOR_ARGS` value that starts it with no window, GuestAngle's flags among them where its AVD has them.
 
 ## 1.4.1 - 2026-11-29
 
