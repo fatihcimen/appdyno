@@ -284,6 +284,8 @@ describe('the framework of a screen by its accessibility tree', () => {
     ];
     expect(frameworkOfElements(elements(minified))).toBeUndefined();
     expect(frameworkOfElements(flagged(minified, [2, 3]))).toEqual({ name: 'Compose' });
+    // where the root node of its view is not flagged, the view that holds what is counts
+    expect(frameworkOfElements(flagged(minified, [3]))).toEqual({ name: 'Compose' });
     // a Compose view in a screen of views, its nodes on less than half of it
     const island: Spec[] = [
       ['android.widget.FrameLayout', [0, 0, 1080, 2400]],

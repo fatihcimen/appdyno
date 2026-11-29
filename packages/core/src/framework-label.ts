@@ -140,16 +140,20 @@ export const frameworkOfViews = (tree: ViewTree, platform: Platform) =>
 /**
  * What draws most of the screen by its accessibility tree, where a class tells: an element's class is the one its view
  * gives a screen reader, so a toolkit's own is seldom there, and none tells SwiftUI from UIKit. Compose is told by the
- * flag on each node it made, whatever a shrinker named its classes: the outermost of them stands for the area of all it
- * holds. Undefined: not known.
+ * flag on each node it made, whatever a shrinker named its classes: the outermost of them, and the view that holds it,
+ * stand for the area of all it holds, whether or not the root node Compose gives its view is flagged. Undefined: not
+ * known.
  */
-export const frameworkOfElements = (elements: UiElement[]) =>
-  label(
-    elements.map((e) => ({
+export function frameworkOfElements(elements: UiElement[]) {
+  const outermost = (e: UiElement) => !!e.compose && !elements[e.parent ?? -1]?.compose;
+  const holds = new Set(elements.flatMap((e) => (outermost(e) ? [e.parent] : [])));
+  return label(
+    elements.map((e, i) => ({
       cls: e.type,
       rect: e.rect,
       shown: e.visible !== false,
       parent: e.parent,
-      kind: e.compose && !elements[e.parent ?? -1]?.compose ? ('Compose' as const) : undefined,
+      kind: outermost(e) || holds.has(i) ? ('Compose' as const) : undefined,
     })),
   );
+}
