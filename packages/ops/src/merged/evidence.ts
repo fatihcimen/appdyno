@@ -75,7 +75,7 @@ export const recordSession = ({
     name: 'record_session',
     title: 'Video and report',
     description:
-      'Keep evidence. kind video: screen video, one per device; start, stop. report: a test report, index.html with steps, video, logs, crashes, measurements, secrets hidden; start, write, stop. timeline: start, the journey, stop: timeline.html of video, touches, frames, requests, log, memory on one clock. flight: the last seconds, kept on a crash or stall; start, stop. measure: start, run tests anywhere, stop: spans, crashes, app busy time; nothing on the device. To replay actions: run_flow. Returns the file.',
+      "Keep evidence as files: start a kind, then stop it. video: the screen, one per device. report: a test report, index.html of steps, video, logs, crashes, measures, secrets hidden; write too. timeline: timeline.html of the journey's video, touches, frames, requests, log, memory on one clock. flight: the last seconds, kept on a crash or stall; start, stop. measure: spans, crashes, app busy time while tests run anywhere; nothing on the device. One image: take_screenshot; replays: run_flow. Returns the file.",
     input: z
       .object({
         kind: z
@@ -87,6 +87,7 @@ export const recordSession = ({
         ...record.input.omit({ action: true }).shape,
         ...report.input.omit({ action: true }).shape,
         ...measure.input.omit({ action: true, dir: true }).shape,
+        maxSeconds: record.input.shape.maxSeconds.describe('video: it stops itself after this'),
       })
       .strict(),
     annotations: DESTRUCTIVE,

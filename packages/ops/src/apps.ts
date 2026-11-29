@@ -202,7 +202,7 @@ export function appOps(ctx: ServerContext, { changing, afterChange }: Answers, {
       name: 'open_link',
       title: 'Open link',
       description:
-        "Open one of: url, a web URL, deep link, universal link or App Link, in the selected app if any (unknown schemes ask first; restart: a cold start); settings, a Settings page (about, privacy) or an app's (its id, or app); links, an app's id: the links it opens (verify: App Links checked again). An app by id: launch_app. Returns the screen after, or links.",
+        "Open a deep link, universal link, App Link or web URL, or a Settings page. Give one of url, settings or links. url opens in the selected app if any; an unknown scheme or a call link asks the person first, and restart: true stops the app first, for a cold start. settings opens a Settings page (about, privacy) or an app's own (its id, or app). links, an app's id, lists the links that app opens; verify checks its App Links again. An app by id: launch_app. Returns the screen after, or the links.",
       input: z
         .object({
           url: z.string().min(3).max(2_000).optional(),
