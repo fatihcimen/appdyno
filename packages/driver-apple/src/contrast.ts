@@ -60,7 +60,12 @@ export async function auditWithContrast(
   const filter = device.virtual
     ? await device.setting('color_filter').catch(() => undefined)
     : 'none';
-  const o = { px, scale: 1, words: iosScreen.wordsDrawn, skip: coverOf(els, filterWhy(filter)) };
+  const o = {
+    px,
+    scale: 1,
+    words: iosScreen.wordsDrawn,
+    skip: coverOf(els, filterWhy(filter), w * h),
+  };
   const own = screenContrast(els, pic, o);
   // Apple's contrast issue with this host's measure of the element at its place
   const issues = r.issues.map((i) => {
@@ -99,13 +104,15 @@ const filterWhy = (v: string | undefined): NotMeasuredWhy | undefined =>
 /**
  * Why an element is not measured, by what is over it: the keyboard or a bar over more than a tenth of it, neither
  * holding it nor held by it (the keyboard's own keys are the system's), or the scrim of an alert or a sheet it is no
- * part of.
+ * part of. A toolbar the size of the screen, `area`, holds a page and covers nothing.
  */
-function coverOf(els: UiElement[], filter: NotMeasuredWhy | undefined) {
+function coverOf(els: UiElement[], filter: NotMeasuredWhy | undefined, area: number) {
   const { ancestors, descendants } = familyOf(els);
   const keys = new Set(iosScreen.keyboardParts?.(els) ?? []);
-  const covers = els.flatMap((e, i) => ((keys.has(i) || BARS.test(e.type)) && e.rect ? [i] : []));
-  const scrims = els.flatMap((e, i) => (SCRIMS.test(e.type) ? [i] : []));
+  const bar = (e: UiElement) =>
+    BARS.test(e.type) && !!e.rect && e.rect.width * e.rect.height < area;
+  const covers = els.flatMap((e, i) => ((keys.has(i) && e.rect) || bar(e) ? [i] : []));
+  const scrims = els.flatMap((e, i) => (SCRIMS.test(e.type) && e.visible !== false ? [i] : []));
   return (i: number): NotMeasuredWhy | undefined => {
     if (filter) return filter;
     const box = must(els[i]?.rect, 'a rect');

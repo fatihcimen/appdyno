@@ -120,12 +120,14 @@ describe("iOS text contrast beside Apple's audit", () => {
     );
     expect(await over({ p: 0, w: 0, c: 'Keyboard', b: [0, 30, 100, 200], f: 17 })).toEqual(covered);
     expect(await over({ p: 0, w: 0, c: 'Alert', b: [10, 100, 90, 160], f: 17 })).toEqual(covered);
-    // a bar that only touches it, and an alert that holds it, cover nothing
+    // a bar that only touches it, a sheet that holds it and a toolbar that holds the page cover nothing
     const t = { ...tree, nodes: [...tree.nodes] };
     t.nodes.splice(1, 0, { p: 0, w: 0, c: 'Sheet', b: [0, 0, 100, 200], f: 17 });
     t.nodes[2] = { ...must(t.nodes[2], 'the text'), p: 1 };
     t.nodes[3] = { ...must(t.nodes[3], 'the switch'), p: 1 };
     t.nodes.push({ p: 0, w: 0, c: 'TabBar', b: [0, 35, 100, 80], f: 17 });
+    // SwiftUI's toolbar that holds the page, the size of the screen
+    t.nodes.push({ p: 0, w: 0, c: 'Toolbar', b: [0, 0, 100, 200], f: 17 });
     const held = await auditWithContrast(reads('large', { tree: () => Promise.resolve(t) }), {});
     expect(held.notMeasured).toBeUndefined();
     expect(held.issues.map((i) => i.source)).toEqual(['apple-audit', 'appdyno']);
