@@ -124,7 +124,7 @@ for (const s of SUITES)
       let server: ChildProcess | undefined;
       const start = async () => {
         ok(await t.call('launch_app', { restart: true, ...s.launch, read: 'none' }));
-        ok(await t.call('check_element', { selector: { text: 'Taps: 0' }, timeoutMs: 30_000 }));
+        ok(await t.call('check_element', { selector: { text: 'Taps: 0' }, timeoutMs: 15_000 }));
       };
 
       beforeAll(async () => {
@@ -150,7 +150,7 @@ for (const s of SUITES)
       it('waits at its launch for what its code draws, from the bundle Metro serves', async () => {
         const launched = ok(await t.call('launch_app', { restart: true, ...s.launch }));
         expect(launched.text).not.toContain('the screen lists nothing');
-        ok(await t.call('check_element', { selector: { text: 'Taps: 0' }, timeoutMs: 30_000 }));
+        ok(await t.call('check_element', { selector: { text: 'Taps: 0' }, timeoutMs: 15_000 }));
       }, 120_000);
 
       it('takes its elements by their testID and words: a button, a field and a row far down a list', async () => {
@@ -184,7 +184,7 @@ for (const s of SUITES)
       it('is React Native by the view its screen hangs from', async () => {
         if (s.platform === 'ios') {
           ok(await t.call('launch_app', { restart: true, ...s.launch, probe: true, read: 'none' }));
-          ok(await t.call('check_element', { selector: { text: 'Taps: 0' }, timeoutMs: 30_000 }));
+          ok(await t.call('check_element', { selector: { text: 'Taps: 0' }, timeoutMs: 15_000 }));
         } else await start();
         const r = ok(await t.call('read_screen', { views: true }));
         expect(r.data.framework).toBe('React Native');
@@ -216,7 +216,7 @@ for (const s of SUITES)
         // which way it went: Metro's own route, or the runtime's where Metro has none
         console.log(r.text);
         expect(r.text).toMatch(/^reloaded (through Metro|\S+)$/);
-        ok(await t.call('check_element', { selector: { text: 'Taps: 0' }, timeoutMs: 30_000 }));
+        ok(await t.call('check_element', { selector: { text: 'Taps: 0' }, timeoutMs: 15_000 }));
       }, 60_000);
 
       it("opens React Native's dev menu by the device's own way", async () => {
