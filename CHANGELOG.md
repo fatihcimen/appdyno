@@ -2,6 +2,12 @@
 
 [Türkçe](CHANGELOG.tr.md)
 
+## Unreleased
+
+### Fixed
+
+- On a Mac, `manage_simulator`, the Mac app and the pool's lanes boot an emulator of API 37 or later, on emulator 37.2.12 or later, cold with `-feature GuestAngle`: it draws by ANGLE over the Mac's Vulkan. On the emulator's GL path two of its threads used one context at once, and Apple's GL over Metal aborted it mid-stream. `APPDYNO_EMULATOR_ARGS` still replaces the default flags, and an older emulator or image, and Linux, boot as before.
+
 ## 1.4.1 - 2026-11-29
 
 appdyno 1.4.1 lets time pass in a run of steps and goes back on iOS, and on iOS it no longer reads what a panel kept over a list covers. The Mac app's icon is Dyno. An app's data copied to this Mac reaches none of its other files and carries no project of its own to a test run. A request a capture held is no longer cut as the capture stops, and a merged test record keeps a shard that never ran.
