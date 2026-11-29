@@ -294,6 +294,9 @@ export class AndroidDevice extends RpcDevice implements Device {
     );
     const error = amStartError(out);
     if (error) throw linkRefused(url, pkg, error);
+    if (out.includes('intent has been delivered to currently running top-most instance'))
+      return { toFront: true as const };
+    return undefined;
   }
 
   /** Over another tool's automation this session is refused, and must have left the device alone. */
