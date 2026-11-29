@@ -6,13 +6,14 @@ import {
   luminance,
   must,
   P3_TO_SRGB,
+  pictureOf,
   profileOf,
   ratioOf,
   readIcc,
   toSrgb,
   type Rgb,
 } from '../../src/index.js';
-import { displayP3, icc, P3_COLORANTS, SRGB_PARA } from './pictures.js';
+import { chunk, displayP3, icc, P3_COLORANTS, png8, SRGB_PARA, tagged } from './pictures.js';
 
 const SRGB_D50 = [
   [0.436066, 0.222488, 0.013916],
@@ -60,6 +61,28 @@ describe("a picture's profile", () => {
     expect(profileOf({ cicp: [1, 13, 0, 0] })).toBe('unknown');
     expect(profileOf({ srgb: true })).toBe('sRGB');
     expect(profileOf(undefined)).toBe('untagged');
+  });
+
+  it("is unknown untagged where gAMA or cHRM says other than sRGB's, and untagged where they say sRGB's", () => {
+    const srgbChrm = [31270, 32900, 64000, 33000, 30000, 60000, 15000, 6000];
+    expect(profileOf({ gama: 45455, chrm: srgbChrm })).toBe('untagged');
+    // a gamma of 1.8 (review 14: read as sRGB before)
+    expect(profileOf({ gama: 55556 })).toBe('unknown');
+    // Display P3's primaries
+    const p3 = [31270, 32900, 68000, 32000, 26500, 69000, 15000, 6000];
+    expect(profileOf({ chrm: p3 })).toBe('unknown');
+    // an sRGB chunk or a profile says more than either
+    expect(profileOf({ srgb: true, gama: 55556 })).toBe('sRGB');
+    const words = (v: number[]) => {
+      const b = Buffer.alloc(4 * v.length);
+      v.forEach((n, k) => b.writeUInt32BE(n, 4 * k));
+      return b;
+    };
+    const white = png8(8, 8, () => [255, 255, 255]);
+    const of = (extra: Buffer[]) => must(pictureOf(tagged(white, extra)), 'a picture').profile;
+    expect(of([chunk('gAMA', words([55556]))])).toBe('unknown');
+    expect(of([chunk('cHRM', words(p3))])).toBe('unknown');
+    expect(of([chunk('gAMA', words([45455])), chunk('cHRM', words(srgbChrm))])).toBe('untagged');
   });
 });
 

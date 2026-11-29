@@ -5,7 +5,14 @@ import { must } from './must.js';
  * What a PNG's colour chunks say of its samples, as stored: `cicp`'s primaries, transfer, matrix and range, the ICC
  * profile inflated, and whether it has `sRGB`.
  */
-export type PngColour = { cicp?: [number, number, number, number]; icc?: Buffer; srgb?: boolean };
+export type PngColour = {
+  cicp?: [number, number, number, number];
+  icc?: Buffer;
+  srgb?: boolean;
+  /** gAMA's value, times 100,000; cHRM's white point and primaries, x and y each, times 100,000. */
+  gama?: number;
+  chrm?: number[];
+};
 
 /**
  * A decoded screenshot: 8-bit RGB or RGBA rows, top to bottom. A 16-bit PNG's samples are whole in `wide`, and what its
@@ -49,6 +56,10 @@ function storedRows(buf: Buffer) {
       colour = { ...colour, cicp: [data[0] ?? 0, data[1] ?? 0, data[2] ?? 0, data[3] ?? 0] };
     else if (type === 'iCCP') colour = { ...colour, icc: inflatedIcc(data) };
     else if (type === 'sRGB') colour = { ...colour, srgb: true };
+    else if (type === 'gAMA' && data.length >= 4)
+      colour = { ...colour, gama: data.readUInt32BE(0) };
+    else if (type === 'cHRM' && data.length >= 32)
+      colour = { ...colour, chrm: Array.from({ length: 8 }, (_, k) => data.readUInt32BE(4 * k)) };
     else if (type === 'IEND') break;
     p += 12 + len;
   }

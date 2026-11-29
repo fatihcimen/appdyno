@@ -141,9 +141,13 @@ function iccProfile(icc: Buffer): Profile {
   return COLORANTS.find(([, set]) => near(set))?.[0] ?? 'unknown';
 }
 
+/** sRGB's white point and primaries as cHRM writes them, and its gamma as gAMA does (1 / 2.2), each times 100,000. */
+const SRGB_CHRM = [31270, 32900, 64000, 33000, 30000, 60000, 15000, 6000];
+const SRGB_GAMA = 45455;
+
 /**
  * The profile a PNG's chunks give, the first that says: cICP (sRGB's or Display P3's primaries, with sRGB's transfer at
- * full range), iCCP, then sRGB; with none, untagged.
+ * full range), iCCP, then sRGB. With none, untagged, unless gAMA or cHRM says the colours are some other than sRGB's.
  */
 export function profileOf(c: PngColour | undefined): Profile {
   if (c?.cicp) {
@@ -152,5 +156,8 @@ export function profileOf(c: PngColour | undefined): Profile {
     return primaries === 1 ? 'sRGB' : primaries === 12 ? 'Display P3' : 'unknown';
   }
   if (c?.icc) return iccProfile(c.icc);
-  return c?.srgb ? 'sRGB' : 'untagged';
+  if (c?.srgb) return 'sRGB';
+  const gamma = c?.gama === undefined || Math.abs(c.gama - SRGB_GAMA) <= 100;
+  const primaries = !c?.chrm || c.chrm.every((v, k) => Math.abs(v - (SRGB_CHRM[k] ?? NaN)) <= 100);
+  return gamma && primaries ? 'untagged' : 'unknown';
 }
