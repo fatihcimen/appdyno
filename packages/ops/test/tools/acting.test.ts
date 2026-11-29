@@ -171,6 +171,20 @@ describe('act and read', () => {
     );
   });
 
+  it('says text read back as other where the device answered with no settle and no screen', async () => {
+    const home = (await t.textOf('read_screen')).text;
+    const form = (await t.textOf('tap_screen', { ref: refOf(home, 'Form') })).text;
+    // as the iOS runner answers where one look held for all of XCTest's wait would outlast the deadline
+    t.device.typeText = () => Promise.resolve({ mode: 'setText', verified: false, focusMs: 5 });
+    const r = await t.textOf('type_text', {
+      ref: refOf(form, 'Adınız'),
+      text: '5321234567',
+      replace: true,
+    });
+    expect(r.error).toBe(false);
+    expect(r.text).toMatch(/^typed \(10 characters, the field read back holds other text\)/);
+  });
+
   it(
     'runs steps with one read at the end, and stops at a stale ref before doing anything',
     fakeTimed(async () => {
