@@ -77,7 +77,7 @@ A client started on this Mac over stdio that declares no elicitation is no longe
 
 ## The catalog
 
-The catalog a client reads in every session is 30,206 characters, from 26,838 in 1.3.10: no tool was added, and the parameters and actions above take the room. A client that counts its tokens can list only the groups it uses, as `appdyno mcp --toolsets core,network,perf`: [Listing only some tools](../reference/tools.md#listing-only-some-tools) gives each group's size.
+The catalog a client reads in every session is 30,513 characters, from 26,838 in 1.3.10: no tool was added, and the parameters and actions above take the room. A client that counts its tokens can list only the groups it uses, as `appdyno mcp --toolsets core,network,perf`: [Listing only some tools](../reference/tools.md#listing-only-some-tools) gives each group's size.
 
 ## What stays the same
 

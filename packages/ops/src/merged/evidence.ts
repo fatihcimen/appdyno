@@ -36,7 +36,7 @@ export const checkScreen = ({ audit, visual }: Pick<Pieces, 'audit' | 'visual'>)
     name: 'check_screen',
     title: 'Check the whole screen',
     description:
-      'Check the whole screen. accessibility: an accessibility audit by WCAG 2.2: findings failed or for a person, with ids, exact values, what was not tested. visual: a visual regression test against the image name in dir, failing with CHECK_FAILED and a diff image past tolerance (percent of pixels); visual_baseline saves it. Audit: standard; settings checks again at 200 % text, dark, contrast, bold, landscape, each put back; dir keeps all. One element: check_element. Returns findings or the diff.',
+      'Check the whole screen. accessibility: an accessibility audit by WCAG 2.2: findings failed or for a person, with ids, exact values, what was not tested. visual: a visual regression test against the image name in dir, failing with CHECK_FAILED and a diff image past tolerance (percent of pixels); visual_baseline saves it. Audit: standard; settings checks again under each, text at 200 %, each put back; dir keeps all. One element: check_element. Returns findings or the diff.',
     input: z
       .object({
         check: z.enum(['accessibility', 'visual', 'visual_baseline']),
