@@ -121,6 +121,8 @@ const UNIFORM = 0.8;
 const NEAR = 0.02;
 /** A background colour of the ring, where it is of more than one: at least this share of it. */
 const BACKGROUND_SHARE = 0.1;
+/** An icon's background, at least this share of its inner part: under it, it is a picture. */
+const ICON_BACKGROUND = 0.4;
 
 /** A text's or an icon's pixels against the background: the colour its core is, whether it reaches it, the ratio. */
 type Ink = { fg: Px; ratio: number; plateau: boolean };
@@ -202,9 +204,15 @@ export function readContrast(
   if (!px) return 'too-small';
   if (black(px)) return 'secure';
   const bins = binned(px);
-  // a photo is no icon: too many colours of note
-  if (o.icon && bins.filter((b) => b.length >= px.length * 0.01).length > 8) return undefined;
-  const bg = meanOf(must(bins[0], 'a colour'));
+  const modal = must(bins[0], 'a colour');
+  // a photo is no icon: too many colours of note, or none that is most of it
+  if (
+    o.icon &&
+    (modal.length < ICON_BACKGROUND * px.length ||
+      bins.filter((b) => b.length >= px.length * 0.01).length > 8)
+  )
+    return undefined;
+  const bg = meanOf(modal);
   // the ink is on the side of the background its farthest pixel is: the other side's are the background's own shades
   const extreme = px.reduce((a, p) => (Math.abs(p.y - bg.y) > Math.abs(a.y - bg.y) ? p : a), bg);
   const side = Math.sign(extreme.y - bg.y);

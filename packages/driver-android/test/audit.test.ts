@@ -3,9 +3,9 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { crc32, deflateSync } from 'node:zlib';
 import { NODE_FLAGS, type AuditType, type Tree, type WireNode } from '@appdyno/protocol';
-import { decodePng, elementsOf, evaluate, must, type Image } from '@appdyno/core';
+import { decodePng, elementsOf, evaluate, must, pictureOf, type Image } from '@appdyno/core';
 import type { Adb } from '../src/adb.js';
-import { auditAndroid, contrastRatio } from '../src/audit.js';
+import { auditAndroid } from '../src/audit.js';
 import { AndroidDevice } from '../src/device.js';
 
 /** A 1080×2400 screen at 2.625 px/dp (420 dpi), white, every pixel `fill` until painted. */
@@ -79,16 +79,16 @@ const tree = (...nodes: N[]): Tree => ({
   elapsedMs: 1,
   hash: 'h',
 });
+/** The picture of an image, as a screenshot's PNG decodes. */
+const picture = (img: Image) => pictureOf(encodePng(img));
 const audit = (
   t: Tree,
   img: Image | null = null,
   clips?: { n: number; chars: number; hidden: number }[],
 ) =>
-  auditAndroid(t, img, { scale: SCALE, ...(clips && { clips }) }).issues.map((i) => [
-    i.type,
-    i.rule,
-    i.element?.id ?? i.element?.d ?? i.element?.t,
-  ]);
+  auditAndroid(t, img && picture(img), { scale: SCALE, ...(clips && { clips }) }).issues.map(
+    (i) => [i.type, i.rule, i.element?.id ?? i.element?.d ?? i.element?.t],
+  );
 
 describe('android accessibility checks', () => {
   it('a control under 48×48 dp is a small touch target; its clickable child of the same box is not counted twice', () => {
@@ -166,7 +166,7 @@ describe('android accessibility checks', () => {
       { id: 'dark', t: 'Koyu metin', b: dark },
       { id: 'large', t: 'Büyük başlık', b: large },
     );
-    const r = auditAndroid(t, decodePng(encodePng(img)), { scale: SCALE });
+    const r = auditAndroid(t, picture(img), { scale: SCALE });
     expect(r.issues.map((i) => [i.type, i.rule, i.element?.id])).toEqual([
       ['contrast', 'text-contrast', 'faint'],
       ['contrast', 'text-contrast', 'large'],
@@ -178,7 +178,34 @@ describe('android accessibility checks', () => {
     // a whole double: no rounding before the rule
     expect(ratio(1)).toBeGreaterThan(3);
     expect(ratio(1)).toBeLessThan(4.5);
-    expect(contrastRatio([0x8c, 0x8c, 0x8c], [255, 255, 255])).toBeGreaterThan(3);
+  });
+
+  it('counts a text under a window above or at an edge as not measured, never as found', () => {
+    const img = canvas();
+    for (const box of [
+      [100, 100, 700, 160],
+      [0, 300, 700, 360],
+    ] as const)
+      strokes(img, [...box], '#C8C8C8');
+    const t = tree(
+      { id: 'under', t: 'Altta', b: [100, 100, 700, 160] },
+      { id: 'edge', t: 'Kenar', b: [0, 300, 700, 360] },
+    );
+    // the status bar's window, drawn over the top of the first
+    t.windows.push({
+      type: 3,
+      pkg: 'com.android.systemui',
+      layer: 1,
+      b: [0, 0, W, 136],
+      active: false,
+      focused: false,
+    });
+    const r = auditAndroid(t, picture(img), { scale: SCALE });
+    expect(r.issues).toEqual([]);
+    expect(r.notMeasured).toEqual([
+      { rule: 'text-contrast', why: 'covered', count: 1 },
+      { rule: 'text-contrast', why: 'cut', count: 1 },
+    ]);
   });
 
   it("a button's transparent inset (the page around its fill) is not taken for its text colour", () => {
@@ -188,7 +215,7 @@ describe('android accessibility checks', () => {
     paint(img, [b[0] + 10, b[1] + 16, b[2] - 10, b[3] - 16], '#D6D7D7');
     strokes(img, [440, 600, 640, 642], '#212121');
     const t = tree({ c: 'android.widget.Button', id: 'add', t: 'EKLE', b, f: C });
-    expect(auditAndroid(t, decodePng(encodePng(img)), { scale: SCALE }).issues).toEqual([]);
+    expect(auditAndroid(t, picture(img), { scale: SCALE }).issues).toEqual([]);
   });
 
   it('a faint icon a person taps is low contrast; a photo and a decoration are not measured', () => {
@@ -214,9 +241,7 @@ describe('android accessibility checks', () => {
       { c: 'android.widget.ImageView', id: 'decoration', b: [100, 300, 240, 440], f: V },
       { c: 'android.widget.ImageView', id: 'photo', d: 'Ürün', b: [100, 500, 240, 640], f: C },
     );
-    expect(audit(t, decodePng(encodePng(img)))).toEqual([
-      ['imageContrast', 'nontext-contrast', 'faint_icon'],
-    ]);
+    expect(audit(t, img)).toEqual([['imageContrast', 'nontext-contrast', 'faint_icon']]);
   });
 
   it('text with hidden characters is clipped, unless a scrolling list cuts it', () => {
@@ -339,7 +364,7 @@ describe('android accessibility checks', () => {
       tree: Tree;
       clips: { n: number; chars: number; hidden: number }[];
     };
-    const img = decodePng(readFileSync(join(dir, 'screen.png')));
+    const img = pictureOf(readFileSync(join(dir, 'screen.png')));
     expect(img).not.toBeNull();
     const r = auditAndroid(read.tree, img, { scale: read.density / 160, clips: read.clips });
     const of = (id: string) =>
@@ -369,7 +394,7 @@ describe('android accessibility checks', () => {
       tree: Tree;
       clips: { n: number; chars: number; hidden: number }[];
     };
-    const img = decodePng(readFileSync(join(dir, 'screen.png')));
+    const img = pictureOf(readFileSync(join(dir, 'screen.png')));
     const scale = read.density / 160;
     const r = auditAndroid(read.tree, img, { scale, clips: read.clips });
     const { scan } = evaluate(
