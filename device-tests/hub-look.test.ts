@@ -134,9 +134,8 @@ describe.runIf(shots)('the hub, looked at', () => {
   beforeAll(async () => {
     mkdirSync(shots, { recursive: true });
     process.env.APPDYNO_STATE_DIR = join(mkdtempSync(join(tmpdir(), 'appdyno-hub-look-')), 'state');
-    // an emulator's own window stays off the screen a person uses; it draws by ANGLE, as the defaults have one of API 37
-    process.env.APPDYNO_EMULATOR_ARGS ??=
-      '-no-window -no-snapshot-save -no-boot-anim -gpu host -feature GuestAngle -no-snapshot-load';
+    // an emulator's own window stays off the screen a person uses
+    process.env.APPDYNO_EMULATOR_ARGS ??= '-no-window -no-snapshot-save -no-boot-anim -gpu host';
     ctx = new ServerContext(
       DEFAULT_POLICY,
       [keptTo(androidProvider(new Adb())), keptTo(simulatorProvider())],
