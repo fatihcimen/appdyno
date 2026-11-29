@@ -50,3 +50,16 @@ describe('a switch no real iOS device has here', () => {
       );
   });
 });
+
+describe("an iPhone's Bold Text", () => {
+  // Xcode 27.2: `devicectl device settings appearance --help` lists no bold
+  it('is refused, read or set, in words that begin as the settings sweep says it', async () => {
+    const settings = phone(false);
+    for (const work of [settings.get('bold_text'), settings.set('bold_text', 'on')])
+      await expect(work).rejects.toMatchObject({
+        code: 'UNSUPPORTED',
+        message:
+          'no switch on this device: devicectl sets no Bold Text on an iPhone or iPad, and simctl reaches a simulator alone',
+      });
+  });
+});

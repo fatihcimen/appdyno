@@ -251,6 +251,9 @@ const REFUSED: Partial<Record<string, string>> = {
   // seen on iOS 27.2: the phone lists no such capability, and `devicectl device simulate statusBar` refuses it
   status_bar:
     "an iPhone draws its own status bar: devicectl draws a clean one over a simulator's alone, as the phone lists no Simulate Status Bar",
+  // Xcode 27.2's `devicectl device settings appearance` has no bold, and `simctl ui` is a simulator's
+  bold_text:
+    'no switch on this device: devicectl sets no Bold Text on an iPhone or iPad, and simctl reaches a simulator alone',
 };
 
 const noSwitch = (name: SettingName) =>

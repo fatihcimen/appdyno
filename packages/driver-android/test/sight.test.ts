@@ -1,19 +1,24 @@
 import { DeviceError } from '@appdyno/protocol';
 import { describe, expect, it } from 'vitest';
-import { AFTER_SCREENSHOTS, AndroidSight, NO_READER } from '../src/sight.js';
+import { AFTER_SCREENSHOTS, AndroidSight, NO_READER, noBold } from '../src/sight.js';
 
 const TALKBACK =
   'com.google.android.marvin.talkback/com.google.android.marvin.talkback.TalkBackService';
 const SWITCH = 'com.google.android.accessibility.switchaccess/.SwitchAccessService';
 
-/** A device's secure settings, by the commands `settings` takes, and the packages it has. */
-function device(secure: Record<string, string>, packages = ['com.google.android.marvin.talkback']) {
+/** A device's secure settings, by the commands `settings` takes, the packages it has, and its API. */
+function device(
+  secure: Record<string, string>,
+  packages = ['com.google.android.marvin.talkback'],
+  sdk = 36,
+) {
   const sh = (command: string) =>
     Promise.resolve(
       command
         .split('; ')
         .map((c) => {
           if (c === 'pm list packages') return packages.map((p) => `package:${p}\r\n`).join('');
+          if (c === 'getprop ro.build.version.sdk') return `${sdk}\n`;
           const [, verb, key, value] =
             /^settings (get|put|delete) secure (\S+) ?(.*)$/.exec(c) ?? [];
           if (!key) throw new Error(`not a settings command: ${c}`);
@@ -90,5 +95,43 @@ describe('the screen reader and the colour filter on Android', () => {
       'deuteranopia',
     );
     await expect(sight.setFilter('sepia')).rejects.toThrow(/grayscale, protanopia/);
+  });
+});
+
+describe('bold text on Android', () => {
+  it("is Settings' own weight, and goes back as it was: unset, 0 or a weight of its own", async () => {
+    for (const [start, reads] of [
+      [undefined, 'off'],
+      ['0', 'off'],
+      ['150', '150'],
+    ] as const) {
+      const secure: Record<string, string> = start ? { font_weight_adjustment: start } : {};
+      const sight = device(secure);
+      const was = await sight.bold();
+      expect(was).toBe(reads);
+      await sight.setBold('on');
+      expect([await sight.bold(), secure.font_weight_adjustment]).toEqual(['on', '300']);
+      await sight.setBold(was);
+      // off deletes the key: 0 and unset read alike
+      expect([await sight.bold(), secure.font_weight_adjustment]).toEqual([
+        reads,
+        start === '150' ? '150' : undefined,
+      ]);
+    }
+    await expect(device({}).setBold('loud')).rejects.toThrow('bold_text: on or off, not loud');
+  });
+
+  it('is refused below API 31, read or set, and nothing is written', async () => {
+    const secure: Record<string, string> = {};
+    const sight = device(secure, undefined, 30);
+    const e = await sight.bold().catch((x: unknown) => x);
+    expect(e).toBeInstanceOf(DeviceError);
+    expect([(e as DeviceError).code, (e as DeviceError).message]).toEqual([
+      'UNSUPPORTED',
+      noBold(30),
+    ]);
+    await expect(sight.setBold('on')).rejects.toThrow(noBold(30));
+    expect(secure).toEqual({});
+    expect(noBold(30)).toBe("bold text is Android 12's and later (API 31): this device has API 30");
   });
 });
