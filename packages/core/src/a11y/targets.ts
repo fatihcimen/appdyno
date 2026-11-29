@@ -58,6 +58,16 @@ export function judgeTarget(
   // Android's own checks round to whole dp before comparing, and on its own bar this tool agrees with them
   const underPlatform = o.unit === 'dp' ? Math.round(least) < platform : least < platform;
   const guidance = `under ${platform} ${o.unit}`;
+  // short of the platform's size alone: no WCAG criterion is failed
+  const short: Judged = {
+    outcome: 'failed',
+    confidence: 'likely',
+    class: 'platform',
+    criteria: [],
+    advisory,
+    guidance,
+    message: measured,
+  };
   if (least < TARGET_MIN + slack) {
     const meets = spacingMeets(me, o.others);
     const exceptions = {
@@ -85,27 +95,9 @@ export function judgeTarget(
         exceptions,
       };
     // clear of every circle: 2.5.8's spacing exception holds, and the platform's size is still not met
-    return {
-      outcome: 'failed',
-      confidence: 'likely',
-      class: 'platform',
-      criteria: [],
-      advisory,
-      guidance,
-      message: measured,
-      exceptions,
-    };
+    return { ...short, exceptions };
   }
-  if (underPlatform)
-    return {
-      outcome: 'failed',
-      confidence: 'likely',
-      class: 'platform',
-      criteria: [],
-      advisory,
-      guidance,
-      message: measured,
-    };
+  if (underPlatform) return short;
   if (!o.reported) return 'passed';
   return {
     outcome: 'cantTell',
