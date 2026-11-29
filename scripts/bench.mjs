@@ -92,11 +92,11 @@ async function formOnBoth(call) {
 
 /**
  * What the fixture's form shows on one platform alone, as read on each: an answer that names none of it found no
- * difference, whatever it says. On iOS the button "Üstteki" and the two close buttons under the heading; on Android the
- * Coupon field and the line under the mobile number.
+ * difference, whatever it says. On iOS the button "Üstteki", the two close buttons under the heading and the second
+ * mobile phone field, "Mobile phone, caret kept"; on Android the Coupon field and the line under the mobile number.
  */
 const ONLY_ON = {
-  ios: [/üstteki/i, /x-mark|close button|\bx button/i],
+  ios: [/üstteki/i, /x-mark|close button|\bx button/i, /caret kept|gsm_caret_input/i],
   android: [/coupon/i, /reach you at this number/i],
 };
 
