@@ -35,7 +35,7 @@ const POLL_MS = 40;
  * read begun `quietMs` after the action with no layout event for `quietMs`, or begun 2 × `quietMs` after it whatever
  * the events, and an event brings the next read forward to POLL_MS after the last one. So every read but the last
  * begins in [POLL_MS, 2 × quietMs), POLL_MS apart at least. A read that saw a change, or a hold, begins the window
- * again.
+ * again; a read slower than the window, or a window stretched before the last read, adds reads too.
  */
 const oneWindow = (quietMs: number) => Math.ceil((2 * quietMs) / POLL_MS);
 

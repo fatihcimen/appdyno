@@ -90,7 +90,7 @@ class SettlerTest {
     @Test
     fun eventsEvery70MsMakeSevenReadsOfAStillTicker() {
         // CI, 2026-11-29: a tap on the ticker's STOP settled in 7 reads of a 200 ms window, where "one window" allowed
-        // 6. A layout event every 70 ms, from any window, does it: no read sees a change and nothing holds
+        // 6. A layout event every 70 ms, from any window, is enough for that: no read sees a change and nothing holds
         val o = stillWith((10L until 3_000L step 70).toList(), 12)
         assertTrue(o.settled)
         assertEquals(o.trace, 7, o.reads)

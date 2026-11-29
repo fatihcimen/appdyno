@@ -127,8 +127,8 @@ class Settling(private val automation: Automation, private val capture: TreeCapt
                 { c -> WindowIds.replaced(WindowIds.app(c.windows.map { w -> w.id to w.type }), appWindows()) },
             )
             out.put("settle", Results.settle(o, last?.sliding == true || transitions.runningNow()))
-            // each read and hold, so the log names the one that began a long settle's window again
-            Log.i(TextInput.TAG, "settle reads (window $quiet ms, ${if (o.settled) "settled" else "unsettled"} at ${o.elapsedMs} ms): ${o.trace}")
+            // each read and hold of a settle that took more than one read, so the log names the one that began it again
+            if (o.reads > 1) Log.i(TextInput.TAG, "settle reads (window $quiet ms, ${if (o.settled) "settled" else "unsettled"} at ${o.elapsedMs} ms): ${o.trace}")
             // what the action did has been waited for
             if (o.settled) unsettledAt = 0
         }
