@@ -20,22 +20,46 @@ enum { kHeldFailCount = sizeof kHeldFails / sizeof kHeldFails[0] };
 /// What stands for a hidden value in what the parent shows.
 static NSString *const kHidden = @"•••";
 
-NSString *MVKeptEdit(NSString *typed, NSString *was, NSString *now) {
-  if ([typed isEqual:was]) return now;
-  NSArray<NSString *> *pieces = [was componentsSeparatedByString:kHidden], *mine = [typed componentsSeparatedByString:kHidden];
+/// The values `cleaned` hides of `real`, in their order: what stands in `real` where `cleaned` has its mark, found by the
+/// words around each. None where `real` is not `cleaned` with them, or where two marks stand together.
+static NSArray<NSString *> *_Nullable hiddenOf(NSString *real, NSString *cleaned) {
+  NSArray<NSString *> *pieces = [cleaned componentsSeparatedByString:kHidden];
   // an empty string is no prefix or suffix to Foundation: a hidden value at either end has none to match
-  if (pieces.count < 2 || mine.count != pieces.count || (pieces[0].length && ![now hasPrefix:pieces[0]])) return typed;
-  NSMutableString *out = [mine[0] mutableCopy];
+  if (pieces[0].length && ![real hasPrefix:pieces[0]]) return nil;
+  NSMutableArray<NSString *> *values = [NSMutableArray array];
   NSUInteger at = pieces[0].length;
   for (NSUInteger i = 1; i < pieces.count; i++) {
-    // a hidden value is what the new text holds up to where the words after it start again
     BOOL last = i + 1 == pieces.count;
-    NSUInteger end = last ? now.length - MIN(now.length, pieces[i].length) : [now rangeOfString:pieces[i] options:0 range:NSMakeRange(at, now.length - at)].location;
-    if (end == NSNotFound || end < at || (!last && !pieces[i].length) || (last && pieces[i].length && ![now hasSuffix:pieces[i]])) return typed;
-    [out appendFormat:@"%@%@", [now substringWithRange:NSMakeRange(at, end - at)], mine[i]];
+    if (!last && !pieces[i].length) return nil;
+    NSUInteger end = last ? real.length - MIN(real.length, pieces[i].length) : [real rangeOfString:pieces[i] options:0 range:NSMakeRange(at, real.length - at)].location;
+    if (end == NSNotFound || end < at || (last && pieces[i].length && ![real hasSuffix:pieces[i]])) return nil;
+    [values addObject:[real substringWithRange:NSMakeRange(at, end - at)]];
     at = end + pieces[i].length;
   }
-  return out;
+  return values;
+}
+
+NSString *MVKeptEdit(NSString *typed, NSString *was, NSString *now) {
+  if ([typed isEqual:was]) return now;
+  BOOL hid = [was containsString:kHidden], hides = [now containsString:kHidden];
+  if (hid && !hides) {
+    // real values come: each hidden one a person left stands as it really is
+    NSArray<NSString *> *values = hiddenOf(now, was), *mine = [typed componentsSeparatedByString:kHidden];
+    if (!values || mine.count != values.count + 1) return typed;
+    NSMutableString *out = [mine[0] mutableCopy];
+    for (NSUInteger i = 0; i < values.count; i++) [out appendFormat:@"%@%@", values[i], mine[i + 1]];
+    return out;
+  }
+  if (!hid && hides) {
+    // real values go: each is hidden again in what was typed, and an edit they cannot be told in goes with them
+    NSArray<NSString *> *values = hiddenOf(was, now);
+    if (!values) return now;
+    NSString *out = typed;
+    for (NSString *value in values)
+      if (value.length) out = [out stringByReplacingOccurrencesOfString:value withString:kHidden];
+    return out;
+  }
+  return typed;
 }
 
 /// What the editor shows of a held request, field by field: its method, address and status, its headers a line each,

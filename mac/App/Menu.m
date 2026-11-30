@@ -24,8 +24,10 @@ static NSString *Command(void) {
   return [NSBundle.mainBundle.resourcePath stringByAppendingPathComponent:@"bin/appdyno"];
 }
 
-static NSTask *Start(NSArray<NSString *> *words, id output) {
+/// `ended` is set before it runs, so that one that ends at once is heard too.
+static NSTask *Start(NSArray<NSString *> *words, id output, void (^ended)(NSTask *)) {
   NSTask *task = [NSTask new];
+  task.terminationHandler = ended;
   task.executableURL = [NSURL fileURLWithPath:Command()];
   task.arguments = words;
   task.standardInput = NSFileHandle.fileHandleWithNullDevice;
@@ -37,7 +39,7 @@ static NSTask *Start(NSArray<NSString *> *words, id output) {
 /// What a command says, whole, on the main queue, once it has ended.
 static void Ask(NSArray<NSString *> *words, void (^done)(int code, NSString *said)) {
   NSPipe *pipe = NSPipe.pipe;
-  NSTask *task = Start(words, pipe);
+  NSTask *task = Start(words, pipe, nil);
   if (!task) return done(127, MVWord(@"appdyno could not be started"));
   [pipe.fileHandleForWriting closeFile];
   dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
@@ -237,23 +239,34 @@ static void Ask(NSArray<NSString *> *words, void (^done)(int code, NSString *sai
   }
   if (@available(macOS 14, *))
     if (!_behind) [NSApp yieldActivationToApplicationWithBundleIdentifier:kWindowBundle];
-  _hub = Start(@[@"hub", _behind ? @"--behind" : @"--focus"], NSFileHandle.fileHandleWithNullDevice);
+  _hub = Start(@[@"hub", _behind ? @"--behind" : @"--focus"], NSFileHandle.fileHandleWithNullDevice, nil);
 }
 
-/// A device's window; one that could not open, or stopped, says why here, where its lines went nowhere and nothing
-/// showed.
+/// A device's window; one that never showed its device says why here, where its lines went nowhere and nothing showed.
+/// They go to a file, not a pipe: the window outlives this app, as through Install and Restart.
 - (void)openWindow:(NSMenuItem *)item {
   NSMutableArray *words = [@[@"mirror", @"--device", item.representedObject] mutableCopy];
   if (_behind) [words addObject:@"--behind"];
   NSString *name = item.title;
-  Ask(words, ^(int code, NSString *said) {
-    // a window the device had already came forward, which is what was asked
-    if (code == 0 || [said containsString:@"which was brought forward"]) return;
+  NSString *log = [NSTemporaryDirectory() stringByAppendingPathComponent:[NSString stringWithFormat:@"appdyno-mirror-%@.log", NSUUID.UUID.UUIDString]];
+  [NSFileManager.defaultManager createFileAtPath:log contents:nil attributes:nil];
+  NSFileHandle *out = [NSFileHandle fileHandleForWritingAtPath:log];
+  NSTask *task = Start(words, out ?: NSFileHandle.fileHandleWithNullDevice, ^(NSTask *ended) {
+    NSString *said = [[NSString stringWithContentsOfFile:log encoding:NSUTF8StringEncoding error:NULL] ?: @"" stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
+    [NSFileManager.defaultManager removeItemAtPath:log error:NULL];
+    // a window that showed its device, or one the device had already that came forward, is what was asked
+    if (ended.terminationStatus == 0 || [said containsString:@": live"] || [said containsString:@"which was brought forward"]) return;
     NSArray<NSString *> *lines = [said componentsSeparatedByString:@"\n"];
     NSUInteger last = MIN(lines.count, (NSUInteger)3);
     NSString *why = [[lines subarrayWithRange:NSMakeRange(lines.count - last, last)] componentsJoinedByString:@"\n"];
-    [self tell:MVFormat(@"%@ could not be shown", @[name]) saying:why.length ? why : MVWord(@"appdyno gave no answer.")];
+    dispatch_async(dispatch_get_main_queue(), ^{
+      [self tell:MVFormat(@"%@ could not be shown", @[name]) saying:why.length ? why : MVWord(@"appdyno gave no answer.")];
+    });
   });
+  [out closeFile];
+  if (task) return;
+  [NSFileManager.defaultManager removeItemAtPath:log error:NULL];
+  [self tell:MVFormat(@"%@ could not be shown", @[name]) saying:MVWord(@"appdyno could not be started")];
 }
 
 - (void)read:(void (^)(void))done {

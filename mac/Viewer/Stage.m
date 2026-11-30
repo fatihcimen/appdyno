@@ -247,10 +247,15 @@ static const double kFollowSeconds = 0.5;
 /// Before the first picture a window of its own stands with what the parent says, Connecting or what it waits for:
 /// it waited for the attach, and a person who opened a device saw nothing, however long that took.
 - (void)showStatus:(NSDictionary *)m {
-  BOOL early = !_window && !_windowless && !_room;
-  if (early) [self makeWindow];
+  if (!_window && !_windowless && !_room) {
+    [self makeWindow];
+    // ordered a pass later, as an attach's window is: the two at once held the main thread as the process began
+    MVWindow *window = _window;
+    dispatch_async(dispatch_get_main_queue(), ^{
+      if (window == self->_window) [window raise];
+    });
+  }
   [_window setStatus:m];
-  if (early) [_window raise];
 }
 
 - (void)makeWindow {

@@ -109,6 +109,16 @@ void MVCheckNetworkHeld(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NS
   MVCheck(@"held: Let Go sends what the editor holds, once", [sent isEqual:@[let]] && !go.enabled, sent.description);
   [pane choose:@"networkReal"];
   [pane show:@{@"op": @"network",
+               @"held": @{@"id": @12,
+                          @"at": @"request",
+                          @"method": @"POST",
+                          @"url": @"https://pay.test/v1/charge",
+                          @"headers": @[@{@"name": @"Authorization", @"value": @"•••"}, @{@"name": @"Content-Type", @"value": @"application/json"}],
+                          @"body": @"{\"amount\":5}",
+                          @"size": @12,
+                          @"until": @0}}];
+  MVCheck(@"held: real values turned off are hidden again in what was typed, which stays", [headers.string isEqual:@"Authorization: •••\nContent-Type: text/plain"] && [body.string isEqual:@"{\"amount\":9}"], headers.string);
+  [pane show:@{@"op": @"network",
                @"held": @{@"id": @12, @"at": @"request", @"method": @"POST", @"url": @"https://pay.test/v1/charge", @"headers": @[], @"size": @0, @"until": @0}}];
   NSPopUpButton *fail = (NSPopUpButton *)MVFindNamed(pane, @"networkHeldFail");
   [sent removeAllObjects];

@@ -66,8 +66,8 @@ export function windowNetwork(
   /** The list a capture this window stopped left, told again with what is kept of it as the pane shows again. */
   let left: ViewerTold<'network'> = {};
   const live = (m: ViewerTold<'network'>) => {
-    // a capture that runs is no longer the one kept past its stop
-    if (typeof m.capturing === 'string') tools.forget();
+    // a capture that runs is no longer the one kept past its stop: one there now, not a read of it told late
+    if (typeof m.capturing === 'string' && captures.read(serial)) tools.forget();
     const kept = m.capturing === false ? tools.kept() : undefined;
     if (kept && m.entries) left = m;
     const told = kept ? { ...(!m.entries && left), ...m, kept: true, bodies: kept.bodies } : m;
@@ -115,8 +115,13 @@ export function windowNetwork(
     networkStop: async ({ save }: ViewerControl<'networkStop'>) => {
       const was = captures.read(serial);
       if (takesRules(was)) {
-        const data = await capture.stop(tools.keptFile, (d) => tools.keep(d, was?.bodies === true));
-        if (!data || data.unread) return;
+        const data = await capture.stop(tools.keptFile, (d, entries) =>
+          tools.keep(d, entries, was?.bodies === true),
+        );
+        if (!data || data.unread) {
+          tools.forget();
+          return;
+        }
         if (save && tools.kept()) await tools.save(stamp(), 'Capture stopped. Saved to the Desktop');
         else answer({ ok: true, text: 'Capture stopped' });
         return;

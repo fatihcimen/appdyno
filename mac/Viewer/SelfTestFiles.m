@@ -50,6 +50,7 @@ static void checkEarlyStatus(void) {
   stage.onGone = ^{
   };
   [stage handle:@"status" message:@{@"op": @"status", @"state": @"waiting", @"title": @"The screen is off", @"fix": @"Wake the device."}];
+  MVPump(0.1);
   NSWindow *window = ((MVWindow *)[stage valueForKey:@"_window"]).nsWindow;
   [window layoutIfNeeded];
   NSString *words = [[MVWindowParts(window) valueForKey:@"text"] componentsJoinedByString:@"|"];

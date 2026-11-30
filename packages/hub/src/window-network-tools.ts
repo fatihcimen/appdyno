@@ -49,8 +49,13 @@ export function networkTools(
   const as = (real: boolean) => (real ? (text: string) => text : clean);
   /** Where a capture this window stopped is kept, as the HAR its stop wrote, as clean as an agent's. */
   const keptFile = join(stateDir(), 'exports', `kept ${device.serial.replace(/[^\w.-]/g, '_')}.har`);
-  /** What of it is kept: whether it kept headers and bodies, and each request's place in the file by its id. */
-  let kept: { bodies: boolean; places: Map<number, number> } | undefined;
+  /**
+   * What of it is kept: whether it kept headers and bodies, each request as the list had it, which a HAR holds less of,
+   * and its place in the file, by its id.
+   */
+  let kept:
+    | { bodies: boolean; listed: Map<number, NetworkEntry>; places: Map<number, number> }
+    | undefined;
 
   const whole = async (id: number): Promise<Whole | undefined> => {
     const c = captures.read(device.serial);
@@ -59,7 +64,13 @@ export function networkTools(
     if (!c?.handle || !way) {
       const at = kept?.places.get(id);
       const one = at === undefined ? undefined : await harRequest(keptFile, at);
-      return one && { entry: { ...one.entry, id }, detail: one.detail, timings: one.timings };
+      const listed = kept?.listed.get(id);
+      return (
+        one &&
+        (listed?.timings
+          ? { entry: listed, detail: one.detail }
+          : { entry: listed ?? { ...one.entry, id }, detail: one.detail, timings: one.timings })
+      );
     }
     const entry = (await way.read(c.handle)).entries.find((e) => e.id === id);
     return entry && { entry, detail: await way.detail?.(c.handle, id) };
@@ -211,20 +222,26 @@ export function networkTools(
 
     har,
     keptFile,
-    /** What the stop wrote to `keptFile`, kept: its requests stay whole in the pane, and Save HAR saves them. */
-    async keep(data: Record<string, unknown>, bodies: boolean) {
+    /**
+     * What the stop wrote to `keptFile`, kept with the list it told: its requests stay whole in the pane, and Save HAR
+     * saves them.
+     */
+    async keep(data: Record<string, unknown>, entries: NetworkEntry[], bodies: boolean) {
       if (!data.saved) return;
       const ids = await harIds(keptFile).catch(() => []);
       kept = {
         bodies,
+        listed: new Map(entries.flatMap((e) => (e.id === undefined ? [] : [[e.id, e] as const]))),
         places: new Map(ids.flatMap((id, at) => (typeof id === 'number' ? [[id, at] as const] : []))),
       };
     },
     /** Whether a stopped capture is kept, and with its headers and bodies. */
     kept: () => kept && { bodies: kept.bodies },
-    /** What was kept goes: another capture began, the list was cleared, or the window closed. */
+    /**
+     * What was kept goes, its file too, which a stop that could not read its log may have left: another capture began,
+     * the list was cleared, or the window closed.
+     */
     forget() {
-      if (!kept) return;
       kept = undefined;
       rmSync(keptFile, { force: true });
     },

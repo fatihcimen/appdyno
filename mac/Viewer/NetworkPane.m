@@ -127,7 +127,7 @@ static NSString *const kBodiesKept = @"networkBodies";
   MVHoldContent(_cardWords);
   _bodies = MVCheckbox(MVWord(@"Keep headers and bodies"), self, @selector(bodiesChosen:));
   _bodies.identifier = @"networkBodies";
-  _bodies.toolTip = MVWord(@"Keeps each request's headers and text bodies for its detail, after the capture stops too, until another starts or the list is cleared.");
+  _bodies.toolTip = MVWord(@"Keeps each request's headers and text bodies for its detail. A capture by the probe or appdyno's proxy that this window stops keeps them until another starts or the list is cleared.");
   // on unless a person turned it off: a request's detail is what one opens it for
   _bodies.state = [MVDefaults() objectForKey:kBodiesKept] && ![MVDefaults() boolForKey:kBodiesKept] ? NSControlStateValueOff : NSControlStateValueOn;
   _cardRows = MVPaneStack(@[_cardTitle, _cardWords], 8);
