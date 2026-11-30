@@ -200,6 +200,8 @@ export const rerunOf = (
     envFile?: string;
     params?: Record<string, string>;
     noSetup?: boolean;
+    /** The run had the saved passcode off: one file of it run again has it off too. */
+    noPasscode?: boolean;
     video?: VideoMode;
     iterations?: number;
     remeasure?: number;
@@ -215,6 +217,7 @@ export const rerunOf = (
       ...(serial ? ['--device', serial] : []),
       ...(o.envFile ? ['--env-file', o.envFile] : []),
       ...(o.noSetup ? ['--no-setup'] : []),
+      ...(o.noPasscode ? ['--no-passcode'] : []),
       ...(o.video && o.video !== 'off' ? ['--video', o.video] : []),
       ...(iterations ? ['--measure'] : []),
       ...(iterations && iterations !== JOURNEY_ITERATIONS

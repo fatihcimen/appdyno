@@ -305,6 +305,22 @@ export type Device = {
   memoryWarning?(app: string, level?: string): Promise<string | undefined>;
   /** The device shaken, as a person shakes one; what the answer should add. */
   shake?(): Promise<string | undefined>;
+  /**
+   * Types this device's saved passcode on its own lock screen, and says how the device then stands. `secret` writes the
+   * try down and answers the passcode: it is called once, after every check below has passed and before the first key,
+   * and what it refuses is thrown on with nothing typed. A driver checks, each time:
+   * - no lock screen behind a credential is up: `not locked`, and `secret` is not called;
+   * - the screen in front is the system's own credential entry of this device's lock screen, by the system's word and
+   *   not by what the screen shows, with no other window above it: never an app, a web page, a prompt inside an app
+   *   (a purchase, a profile, a VPN), or Settings;
+   * - the lock is a PIN or a password, not a pattern; it shows no wait ("try again in …"); and the device has been
+   *   unlocked once since it started.
+   * A check that fails is `DEVICE_LOCKED` in its own words, and nothing is typed or counted. The keys go one by one by
+   * the path that sends keys, never by a shell's command line; the front window is asked again after the last key, and
+   * the confirm is not sent if it changed. No key and no frame of the span reaches a log, a recording or a read. A
+   * driver that has this refuses its reads `DEVICE_LOCKED` whenever such a lock screen is up.
+   */
+  typePasscode?(secret: () => Promise<string>): Promise<'unlocked' | 'not locked' | 'still locked'>;
   /** Photos and videos, each a file on this Mac, into the device's library; what the answer should add. */
   addMedia?(files: string[]): Promise<string | undefined>;
   /** What `addMedia` added, where this kind of device can take it out again. */

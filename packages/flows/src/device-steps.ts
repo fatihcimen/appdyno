@@ -68,7 +68,7 @@ export function maskText(m: Mask): string {
 }
 
 /** The settings a line names with no value, each a one-shot that takes none, or none it needs. */
-export const VALUELESS_SETTINGS: readonly string[] = ['shake', 'memory_warning'];
+export const VALUELESS_SETTINGS: readonly string[] = ['shake', 'memory_warning', 'unlock'];
 
 /** A `mock` line is a rule, or with no request what rules are made of and what becomes of a request none takes. */
 function checkMock(st: FlowStep, line: number) {
@@ -157,6 +157,18 @@ export function checkDeviceStep(st: FlowStep, line: number) {
     for (const m of (a.mask as string[] | undefined) ?? []) maskOf(m, line);
   }
   if (st.action !== 'setting') return;
+  // said without the line's words: one of them may be the passcode
+  if (
+    a.name === 'passcode' ||
+    (a.name === 'preset' &&
+      String(a.value ?? '')
+        .split(/[\s,]+/)
+        .some((pair) => /^passcode(=|$)/i.test(pair)))
+  )
+    throw new FlowError(
+      'setting: a file holds no passcode, in a preset line either. Save it before the run, by appdyno passcode set, and open the device with setting unlock',
+      line,
+    );
   if (a.name === 'restore' && Object.keys(a).length > 1)
     throw new FlowError(
       'setting restore puts back every setting changed: it takes nothing more',

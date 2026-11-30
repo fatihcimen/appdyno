@@ -100,9 +100,12 @@ const BY_NUMBER = new Map(Object.entries(RPC_CODES).map(([code, n]) => [n, code 
 export const rpcCode = (code: ErrorCode) => RPC_CODES[code];
 export const codeOfRpc = (n: number): ErrorCode => BY_NUMBER.get(n) ?? 'INTERNAL';
 
-/** What every `DEVICE_LOCKED` tells its caller: only the person opens the phone, and nobody types its secret for them. */
+/**
+ * What every `DEVICE_LOCKED` tells its caller: a passcode the person saved opens the device, and one nobody saved is
+ * the person's to give or to type, never anyone's to guess.
+ */
 export const LOCKED_HINT =
-  'ask the person to unlock the phone, then try again: never ask for its passcode, PIN or pattern, nor type one';
+  'if list_devices says a passcode is saved, set_device unlock opens it. If none is, ask the person to unlock it, or to give its passcode, and save that with set_device passcode. Never guess a passcode, and never repeat one a person gave';
 
 export class DeviceError extends Error {
   readonly retryable: boolean;

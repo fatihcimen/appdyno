@@ -18,6 +18,9 @@ const xdg = (name: string, otherwise: string) => {
 /** A Mac's, and on any host Linux's too: a test may be Linux on a Mac, and the other way round. */
 export const REAL = [
   join(home, 'Library/Caches'),
+  // where a saved passcode's wrong tries are counted, whatever a variable says
+  join(home, 'Library/Application Support'),
+  join(home, '.local/state'),
   xdg('XDG_STATE_HOME', '.local/state'),
   xdg('XDG_CACHE_HOME', '.cache'),
 ].map((dir) => join(dir, 'appdyno'));

@@ -33,6 +33,8 @@ export type Policy = {
   proxyClient?: string;
   /** `--locked`: what loses data, a build or a flow's preparation, and a script run in a web page are off, asked of nobody. */
   locked?: boolean;
+  /** `--no-passcode`: no device passcode is saved, and none saved unlocks a device. `--locked` is that too. */
+  passcode?: boolean;
   /**
    * How many devices of a platform the pool may grow to where a lease finds none free, a copy made like the others:
    * `--pool-max`. With none, a lease makes none.
