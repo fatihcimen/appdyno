@@ -99,6 +99,30 @@ describe('an accessibility baseline file', () => {
     );
   });
 
+  it("hides the secrets an element's identifier was built from, as a label's, and matches it so hidden", () => {
+    const email = 'ayse.yilmaz@example.com';
+    const token = 'tok_9f8e7d6c5b4a3210';
+    // as an answer hides a session's secrets
+    const clean = (s: string) => [email, token].reduce((t, x) => t.split(x).join('•••'), s);
+    const elements = ELEMENTS.map((e) =>
+      e.identifier?.endsWith('/a11y_faint')
+        ? { ...e, identifier: `dev.appdyno.fixture:id/row_${email}_${token}` }
+        : e,
+    );
+    const e = scanOf({ elements });
+    const write = (b = EMPTY_BASELINE) =>
+      withBaseline(e.scan, e.record, b, { file: 'b.json', today: TODAY, write: true, clean });
+    const base = must(write().written, 'the file written');
+    const text = baselineText(base);
+    expect(text).not.toContain(email);
+    expect(text).not.toContain(token);
+    expect(base.findings.find((f) => f.rule === 'text-contrast')?.anchor).toBe('#row_•••_•••');
+    // the next scan of the same screen finds it known, and writes no byte of it again
+    const again = withBaseline(e.scan, e.record, base, { file: 'b.json', today: TODAY, clean });
+    expect(again.scan.baseline).toMatchObject({ new: [], known: 7, fixed: [] });
+    expect(baselineText(must(write(base).written, 'the file written again'))).toBe(text);
+  });
+
   it('refuses a field it does not know, a date that is none, a waiver with no reason or target, a newer version', () => {
     const file = (o: object) => JSON.stringify({ version: 1, ...o });
     expect(parseBaseline(file({}))).toEqual(EMPTY_BASELINE);

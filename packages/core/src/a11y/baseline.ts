@@ -191,14 +191,21 @@ function merged(
 
 /**
  * A scan against a baseline file: each finding marked `new`, `known` or `waived`, the new ones first, and what the file
- * says of the scan. With `write`, the file as the scan leaves it too, and the marks are against that.
+ * says of the scan. With `write`, the file as the scan leaves it too, and the marks are against that. `clean` hides
+ * secrets in the anchors as a label's are, so an identifier the app built from one is written and matched hidden.
  */
 export function withBaseline(
   scan: A11yScan,
-  record: LastScan,
+  raw: LastScan,
   b: A11yBaseline,
-  o: { file: string; today: string; write?: boolean },
+  o: { file: string; today: string; write?: boolean; clean?: (s: string) => string },
 ): { scan: A11yScan; written?: A11yBaseline } {
+  const clean = o.clean ?? ((s: string) => s);
+  const record = {
+    ...raw,
+    anchors: raw.anchors.map(clean),
+    findings: raw.findings.map((f) => ({ ...f, anchor: clean(f.anchor) })),
+  };
   const was = judge(b, scan, record, o.today);
   const written = o.write ? merged(b, scan, record, was) : undefined;
   const is = written ? judge(written, scan, record, o.today) : was;

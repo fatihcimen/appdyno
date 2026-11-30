@@ -101,10 +101,11 @@ export function againstBaseline(
   { scan, record }: Evaluated,
   { path, base }: { path: string; base: A11yBaseline },
   write: boolean,
+  clean: (s: string) => string,
 ) {
   const near = relative(process.cwd(), path);
   const file = near && !near.startsWith('..') && !isAbsolute(near) ? near : path;
-  const judged = withBaseline(scan, record, base, { file, today: utcDay(), write });
+  const judged = withBaseline(scan, record, base, { file, today: utcDay(), write, clean });
   if (judged.written) {
     mkdirSync(dirname(path), { recursive: true });
     writeFileSync(path, baselineText(judged.written));

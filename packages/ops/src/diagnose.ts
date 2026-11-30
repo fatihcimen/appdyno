@@ -154,7 +154,7 @@ export function diagnoseOps(ctx: ServerContext, { clean }: Answers) {
           ...(types && { types }),
           clean,
         });
-        const scan = base ? againstBaseline(judged, base, update) : judged.scan;
+        const scan = base ? againstBaseline(judged, base, update, clean) : judged.scan;
         if (dir) scan.files = await writeScanDetail(s, ctx.policy, dir, scan);
         const [head = '', ...rest] = scanSummary(scan, {
           unit: sizeUnitOf(s.device).unit,
