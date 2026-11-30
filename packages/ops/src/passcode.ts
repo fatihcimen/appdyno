@@ -17,6 +17,8 @@ import { reply, ToolError } from './tool.js';
 
 /** What an answer says once of a lock a saved passcode opened. */
 export const UNLOCKED = 'unlocked with the saved passcode';
+/** What `set_device unlock` says of a lock screen it opened where no passcode guards it. */
+export const OPENED = 'opened: its lock screen was up, with no passcode';
 
 let made: Passcodes | undefined;
 /** The one store of this process, made when first asked: the folder of its plain state is known by then. */
@@ -170,10 +172,21 @@ async function unlockNow(device: Device) {
 
 /** `set_device unlock`: the one-shot's answer. */
 export async function unlockAsked(policy: Policy, device: Device) {
+  // a lock screen no passcode guards opens as a person's press opens it, saved passcode or none
+  const lock = await device.openLock?.();
+  if (lock === 'opened') return OPENED;
   checkOn(policy);
   const { saved, wrong } = store().state(await passcodeKey(device));
   // with wrong tries counted and the passcode forgotten, the device is still asked: seen open, it lifts the count
-  if (!saved && wrong === 0) return 'no passcode is saved for this device';
+  if (!saved && wrong === 0) {
+    if (lock === 'passcode')
+      throw new DeviceError(
+        'DEVICE_LOCKED',
+        'it is locked behind its passcode, and none is saved for it',
+        LOCKED_HINT,
+      );
+    return lock === 'not locked' ? 'not locked' : 'no passcode is saved for this device';
+  }
   return (await unlockNow(device)) === 'unlocked' ? UNLOCKED : 'not locked';
 }
 

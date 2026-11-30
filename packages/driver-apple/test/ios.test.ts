@@ -6,6 +6,8 @@ import { inCall, must, RpcDevice } from '@appdyno/core';
 import { DeviceError } from '@appdyno/protocol';
 import { IosSimulatorDevice } from '../src/simulator.js';
 import { IosPhoneDevice } from '../src/phone.js';
+import { LOCK_OPENED, openPhoneLock } from '../src/phone-lock.js';
+import type { Devicectl } from '../src/devicectl.js';
 import { startHint, startPhase } from '../src/runner-start.js';
 import type { Tree } from '@appdyno/protocol';
 import { assertBundle, assertUdid, type Simctl } from '../src/simctl.js';
@@ -374,7 +376,10 @@ describe("the system's own drags on an iPhone", () => {
   it('reads Notification Center opened with no app named as it is, not as a lock screen to press past', async () => {
     const { device } = phone(0);
     // what Notification Center reads as: the lock screen's date, over the home screen app
-    const view = { windows: [], nodes: [{ id: 'lockscreen-date-view' }] } as unknown as Tree;
+    const view = {
+      windows: [],
+      nodes: [{ id: 'lockscreen-date-view', f: 1, b: [0, 0, 390, 844] }],
+    } as unknown as Tree;
     vi.spyOn(
       Object.getPrototypeOf(IosPhoneDevice.prototype) as IosPhoneDevice,
       'tree',
@@ -386,6 +391,87 @@ describe("the system's own drags on an iPhone", () => {
     expect(locked).not.toHaveBeenCalled();
     expect(keys).not.toHaveBeenCalled();
   });
+
+  /** A phone whose reads go as `reads` says, its lock wanting a passcode or not; the keys it was pressed. */
+  const onLock = (reads: boolean[], passcode = false) => {
+    const { device, paths } = phone(0);
+    const lock = {
+      windows: [],
+      nodes: [{ id: 'lockscreen-date-view', f: 1, b: [0, 0, 390, 844] }],
+    } as unknown as Tree;
+    const open = { windows: [], nodes: [{ id: 'home' }] } as unknown as Tree;
+    vi.spyOn(
+      Object.getPrototypeOf(IosPhoneDevice.prototype) as IosPhoneDevice,
+      'tree',
+    ).mockImplementation(() => Promise.resolve(reads.shift() ? lock : open));
+    vi.spyOn(device.ctl, 'lockState').mockResolvedValue({ passcodeRequired: passcode });
+    const keys = vi.spyOn(device, 'key').mockResolvedValue({});
+    const launches = vi.spyOn(device.ctl, 'launch').mockResolvedValue({});
+    return { device, keys, launches, open, paths };
+  };
+
+  it(
+    'opens a lock screen no passcode guards before a read by a launch, again where the first left it up, and says so',
+    fakeTimed(async () => {
+      const { device, keys, launches, open, paths } = onLock([true, true, false]);
+      const notes: string[] = [];
+      expect(await inCall({ notes }, () => device.tree())).toBe(open);
+      // for each look Home, a launch of Settings, as no app is under test, and Home again for the home screen: no swipe
+      expect(keys.mock.calls.map((c) => c[0])).toEqual(['home', 'home', 'home', 'home']);
+      expect(launches.mock.calls.map((c) => c[0])).toEqual([
+        'com.apple.Preferences',
+        'com.apple.Preferences',
+      ]);
+      expect(paths).toEqual([]);
+      expect(notes).toEqual([LOCK_OPENED]);
+    }),
+  );
+
+  it('opens a lock screen no passcode guards by a launch alone, for code with no runner yet', async () => {
+    const lockState = vi.fn().mockResolvedValue({ passcodeRequired: false });
+    const launch = vi.fn().mockResolvedValue({});
+    const ctl = { lockState, launch } as unknown as Devicectl;
+    expect(await openPhoneLock('U', undefined, ctl)).toBe('opened');
+    expect(await openPhoneLock('U', 'dev.appdyno.fixture', ctl)).toBe('opened');
+    expect(launch.mock.calls).toEqual([['com.apple.Preferences'], ['dev.appdyno.fixture']]);
+    lockState.mockResolvedValue({ passcodeRequired: true });
+    expect(await openPhoneLock('U', undefined, ctl)).toBe('passcode');
+    expect(launch).toHaveBeenCalledTimes(2);
+  });
+
+  it("takes the other screen's lock screen of a phone of two screens, larger than the one in front, as none", async () => {
+    const { device } = phone(0);
+    // as iPhone Duo's home screen read once the lock screen in front was open
+    const home = {
+      windows: [{ b: [0, 0, 466, 678] }],
+      nodes: [{ id: 'lockscreen-date-view', f: 1, b: [0, 0, 669, 951] }],
+    } as unknown as Tree;
+    vi.spyOn(
+      Object.getPrototypeOf(IosPhoneDevice.prototype) as IosPhoneDevice,
+      'tree',
+    ).mockResolvedValue(home);
+    const keys = vi.spyOn(device, 'key').mockResolvedValue({});
+    expect(await device.tree()).toBe(home);
+    expect(await device.openLock()).toBe('not locked');
+    expect(keys).not.toHaveBeenCalled();
+  });
+
+  it(
+    "set_device unlock's open: opened, not locked, or a passcode's to type, which nothing here presses",
+    fakeTimed(async () => {
+      expect(await onLock([true, false]).device.openLock()).toBe('opened');
+      const open = onLock([false]);
+      expect(await open.device.openLock()).toBe('not locked');
+      const guarded = onLock([true], true);
+      expect(await guarded.device.openLock()).toBe('passcode');
+      expect(guarded.keys).not.toHaveBeenCalled();
+      // a lock screen that stays through each press
+      await expect(onLock([true, true, true, true]).device.openLock()).rejects.toMatchObject({
+        code: 'DEVICE_LOCKED',
+        message: '00001234-0123456789ABCDEF stays on its lock screen',
+      });
+    }),
+  );
 });
 
 describe('Spotlight on a simulator', () => {

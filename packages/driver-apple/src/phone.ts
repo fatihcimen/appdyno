@@ -7,7 +7,7 @@ import type { PhoneBuild } from './phone-apns.js';
 import { existsSync, statSync } from 'node:fs';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { DeviceError, LOCKED_HINT, type Point, type Tree } from '@appdyno/protocol';
+import { DeviceError, LOCKED_HINT, type Point } from '@appdyno/protocol';
 import {
   sleep,
   stateDir,
@@ -42,6 +42,7 @@ import { PhoneTraceNetwork } from './phone-network.js';
 import { connectPort, listDevices } from './usbmux.js';
 import { pairedPhones } from './wifi-paired.js';
 import { Devicectl } from './devicectl.js';
+import { LOCK_GOES_MS, LOCK_OPENED, LOCK_PRESSES, onLock, SETTINGS } from './phone-lock.js';
 
 /** The runner built for phones (unsigned; signed for the profile at first use): built once when missing. */
 export async function phoneRunnerApp(build = true): Promise<string> {
@@ -57,11 +58,6 @@ export async function phoneRunnerApp(build = true): Promise<string> {
 }
 
 const TEXT_FIELDS = new Set(['TextField', 'SecureTextField', 'TextView', 'SearchField']);
-
-/** What the phone's lock screen shows, in any language. */
-const LOCK_SCREEN = 'lockscreen-date-view';
-const LOCK_PRESSES = 3;
-const LOCK_GOES_MS = 1_500;
 
 const signedRunners = new Map<string, ReturnType<typeof signedRunner>>();
 
@@ -166,7 +162,7 @@ function phoneOps(
     linkPrompt: false,
     settingsLinks: PHONE_LINKS,
     openSettings: async (link) => {
-      await ctl.launch('com.apple.Preferences', link);
+      await ctl.launch(SETTINGS, link);
     },
     logs: (q) => logs.read(q),
     crashes: (q) => phoneCrashes(ctl, q, builds.get(q.app)?.extensions),
@@ -222,7 +218,13 @@ export class IosPhoneDevice extends IosDevice {
   endInBackground = (app: string) => this.life.endInBackground(app);
   shake = () => this.life.shake();
   addMedia = () => this.life.addMedia();
-  readiness = async () => [...(await phoneReadiness(this.ctl)), await runnerProfile(this.serial)];
+  readiness = async () => [
+    // the lock screen as the runner sees it, where it runs: devicectl says only whether a passcode is wanted
+    ...(await phoneReadiness(this.ctl, undefined, () =>
+      this.agentUp && !this.underView ? super.tree().then(onLock) : Promise.resolve(undefined),
+    )),
+    await runnerProfile(this.serial),
+  ];
 
   /**
    * That point of the text field under a share of the screen, false with none there; undefined when another app is in
@@ -281,29 +283,50 @@ export class IosPhoneDevice extends IosDevice {
 
   /**
    * A phone locks itself about a minute after the last touch, and a swipe or a tap on its lock screen goes to the system
-   * (one opened Spotlight): with no passcode the home button gets past it, then the app comes back; with one, nothing
-   * here can, and the read refuses by name before anything touches it.
+   * (one opened Spotlight): with no passcode a launch gets past it, and the read says so; with one, the read refuses by
+   * name before anything touches it.
    */
   override async tree({ asItIs, ...opts }: TreeOptions = {}) {
-    const onLock = (t: Tree) => t.nodes.some((n) => n.id === LOCK_SCREEN);
     const read = await super.tree(opts);
     // Notification Center, opened here, has the lock screen's date
     if (asItIs || !onLock(read) || this.underView) return read;
+    const after = await this.pastLock(opts);
+    noteOnDevice(this.serial, LOCK_OPENED);
+    return after;
+  }
+
+  /** Past a lock screen no passcode guards, by a launch: the read after; refused where one does, or where it stays. */
+  private async pastLock(opts: TreeOptions) {
     if ((await this.ctl.lockState()).passcodeRequired)
       throw new DeviceError(
         'DEVICE_LOCKED',
         `${this.serial} is locked behind its passcode`,
         LOCKED_HINT,
       );
-    // on a dark screen the first press only wakes it, with the lock screen still up; a launch does that as well
+    // Home lights a dark screen, and on iPhone Duo (iOS 27.2.1) its lock screen stayed up after four presses: a launch
+    // opens it, of the app under test, else of Settings, left by Home for the home screen. The home indicator's swipe
+    // up, by XCUI's drag or the event synthesizer, left it dimmed and halfway, taking no touch until it locked again
     for (let press = 0; press < LOCK_PRESSES; press++) {
       await this.key('home', { settle: false });
       if (this.targetApp) await this.launch(this.targetApp);
+      else {
+        await this.ctl.launch(SETTINGS);
+        await this.key('home', { settle: false });
+      }
       await sleep(LOCK_GOES_MS);
       const after = await super.tree(opts);
       if (!onLock(after)) return after;
     }
     throw new DeviceError('DEVICE_LOCKED', `${this.serial} stays on its lock screen`, LOCKED_HINT);
+  }
+
+  /** An unlock asked where no passcode is wanted: a lock screen up, a dark one too, opened by a launch. */
+  async openLock() {
+    // Notification Center, opened here, has the lock screen's date
+    if (this.underView || !onLock(await super.tree())) return 'not locked' as const;
+    if ((await this.ctl.lockState()).passcodeRequired) return 'passcode' as const;
+    await this.pastLock({});
+    return 'opened' as const;
   }
 
   /**

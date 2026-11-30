@@ -88,6 +88,8 @@ async function factChecks(load: () => Promise<PhoneStreamModule | undefined>, ud
 export async function phoneReadiness(
   ctl: Pick<Devicectl, 'udid' | 'json' | 'lockState'>,
   load: () => Promise<PhoneStreamModule | undefined> = loadPhoneStream,
+  /** Whether its lock screen is up, as its runner reads it: undefined where nothing reads it. */
+  lockScreen: () => Promise<boolean | undefined> = () => Promise.resolve(undefined),
 ): Promise<Check[]> {
   const [details, lock, facts] = await Promise.all([
     ctl.json(['device', 'info', 'details', '--device', ctl.udid]).then(
@@ -95,10 +97,19 @@ export async function phoneReadiness(
       (e: unknown) => e,
     ),
     ctl.lockState().then(
-      (l) =>
-        l.passcodeRequired
-          ? warn('lock', 'locked behind its passcode', 'unlock it')
-          : ok('lock', 'unlocked'),
+      async (l) => {
+        if (l.passcodeRequired) return warn('lock', 'locked behind its passcode', 'unlock it');
+        const up = await lockScreen().catch(() => undefined);
+        // devicectl says no passcode is wanted while the lock screen is up, or dark, as well
+        if (up === undefined) return ok('lock', 'no passcode wanted');
+        return up
+          ? warn(
+              'lock',
+              'on its lock screen, which no passcode guards',
+              'appdyno opens it before its next action, or as asked to unlock it',
+            )
+          : ok('lock', 'unlocked');
+      },
       (e: unknown) => warn('lock', `not read: ${why(e)}`),
     ),
     factChecks(load, ctl.udid),
