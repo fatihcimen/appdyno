@@ -93,7 +93,12 @@ export function repoOf(o: { git?: string; adb?: string } = {}) {
     });
     return git('rev-parse', 'HEAD');
   };
-  for (const f of ['packages/appdyno/scripts/release-evidence.mjs', 'scripts/device-suites.mjs'])
+  for (const f of [
+    ...['', '-facts', '-page', '-rules'].map(
+      (m) => `packages/appdyno/scripts/release-evidence${m}.mjs`,
+    ),
+    'scripts/device-suites.mjs',
+  ])
     cpSync(join(root, f), join(dir, f));
   write('packages/appdyno/package.json', '{ "version": "1.4.0" }\n');
   write('packages/appdyno/src/main.ts', 'export {};\n');

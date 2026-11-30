@@ -31,6 +31,8 @@ const sources = [
     .filter((p) => statSync(join(packages, p)).isDirectory())
     .flatMap((p) => sourcesIn(join(packages, p, 'src'), /\.ts$/)),
   ...NATIVE.flatMap((dir) => sourcesIn(join(root, dir), /\.(kt|java|swift|m|h)$/)),
+  // the gate a release's tag passes, held as code is, where a bench or a build script is not
+  ...sourcesIn(join(packages, 'appdyno/scripts'), /\/release-evidence[\w-]*\.mjs$/),
 ].map((file) => ({ name: relative(root, file), text: readFileSync(file, 'utf8') }));
 
 const lineCount = (text: string) => text.trimEnd().split('\n').length;
@@ -167,8 +169,9 @@ describe('repeated code', () => {
     expect(logicLines("import {\n  a,\n} from 'b';\nconst x = 1;")).toEqual(['const x = 1;']);
   });
 
-  it('takes in the native code', () => {
+  it('takes in the native code, and the release evidence script', () => {
     for (const file of [
+      'packages/appdyno/scripts/release-evidence.mjs',
       'mac/Viewer/main.m',
       'android/agent/src/main/kotlin/dev/appdyno/agent/Handlers.kt',
       'android/fixture/src/main/kotlin/dev/appdyno/fixture/MainActivity.kt',
