@@ -321,6 +321,17 @@ export const METHODS = {
       behind: z.boolean().optional(),
     }),
   },
+  /**
+   * The device's saved passcode on its own lock screen, key by key, then its confirm where it has one: Android's agent and
+   * the iPhone's runner, each checking that screen first, and refusing `DEVICE_LOCKED` where it is not the lock screen's.
+   * With no `keys` nothing is typed: asked first, so that an agent that cannot is refused before the passcode is read,
+   * and `entry` says whether the credential's entry is up yet. `confirmed`: false where the screen in front changed
+   * before the confirm, which was then not sent.
+   */
+  'passcode.type': {
+    params: z.object({ keys: z.string().min(1).max(64).optional() }),
+    result: z.object({ entry: z.boolean().optional(), confirmed: z.boolean().optional() }),
+  },
   cancel: { params: z.object({ id: z.number().int() }), result: z.object({}) },
   shutdown: { params: z.object({}), result: z.object({}) },
 } as const;

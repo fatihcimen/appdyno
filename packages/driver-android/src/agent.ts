@@ -47,10 +47,10 @@ const AGENT_BUILD =
 
 /**
  * The agent's `protocol.minor` this host relies on, the agent's `PROTOCOL_MINOR`: 1, `text.set`'s `secret`, which an
- * older agent would paste; 2, a tree node's `z`, without which what a panel covers is read as shown. One that says less
- * is replaced whoever uses it.
+ * older agent would paste; 2, a tree node's `z`, without which what a panel covers is read as shown; 3, `passcode.type`,
+ * without which a saved passcode would be read and not typed. One that says less is replaced whoever uses it.
  */
-export const AGENT_MINOR = 2;
+export const AGENT_MINOR = 3;
 
 /** The agent APK the package ships (or a development build), and its sha256. */
 export async function agentApk(): Promise<{ path: string; sha256: string }> {

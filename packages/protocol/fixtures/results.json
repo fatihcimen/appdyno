@@ -3,7 +3,7 @@
     "method": "hello",
     "result": {
       "agentVersion": "0.0.0",
-      "protocol": { "major": 2, "minor": 2 },
+      "protocol": { "major": 2, "minor": 3 },
       "platform": "android",
       "osVersion": "15",
       "sdk": 35,
@@ -192,6 +192,7 @@
       "traversal": [{ "n": 1, "before": 2 }, { "n": 2, "after": 1 }, { "n": 5 }]
     }
   },
+  "passcode.type": { "method": "passcode.type", "result": { "confirmed": true } },
   "rest.wait": { "method": "rest.wait", "result": {} },
   "animations.set": { "method": "animations.set", "result": {} },
   "permission.reset": { "method": "permission.reset", "result": {} },
