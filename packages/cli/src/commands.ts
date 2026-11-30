@@ -63,7 +63,7 @@ const leadingOf = ({ properties = {}, required = [] }: ReturnType<typeof schemaO
 /** What run-flow takes on the command line beside its schema's flags. */
 const FLOW_FLAGS = [
   '  --param <NAME=value>  a param, once for each, in place of --params',
-  '  --update-baselines  with run: each visual step saves its baseline in place of comparing',
+  '  --update-baselines  with run: each visual step saves its baseline in place of comparing, and each audit step writes its accessibility baseline',
 ];
 
 /** An op's flags in words, from its schema. */

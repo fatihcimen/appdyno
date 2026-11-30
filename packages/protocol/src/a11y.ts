@@ -223,6 +223,8 @@ export const A11yFinding = z.object({
   variant: SweepVariant.optional(),
   /** Against the last scan of this app. */
   verdict: z.enum(['new', 'stillFailing']).optional(),
+  /** Against a baseline file: in it (`known`), let through by a waiver in it, or neither. */
+  baseline: z.enum(['new', 'known', 'waived']).optional(),
   /** Across a flow: how many screens it was found on. */
   screens: z.number().int().optional(),
 });
@@ -261,6 +263,23 @@ export const RuleCount = z.object({
 });
 export type RuleCount = z.infer<typeof RuleCount>;
 
+/**
+ * A scan against a baseline file a project keeps: its findings new, known and waived, the file's that are fixed (their
+ * element here, their rule run, the finding gone), and waivers that would have let one through but ran out.
+ */
+export const BaselineSummary = z.object({
+  file: z.string(),
+  new: z.array(z.string()),
+  known: z.number().int(),
+  waived: z.number().int(),
+  fixed: z.array(z.string()),
+  /** By id, or rule and anchor, with the day each ran out. */
+  expired: z.array(z.string()),
+  /** What the scan wrote into it: ids put in, and ids taken out, as fixed or waived now. */
+  written: z.object({ added: z.array(z.string()), removed: z.array(z.string()) }).optional(),
+});
+export type BaselineSummary = z.infer<typeof BaselineSummary>;
+
 /** A whole scan: what the library's audit gives, and what a folder keeps as `scan.json`. */
 export const A11yScan = z.object({
   standard: Standard,
@@ -298,6 +317,7 @@ export const A11yScan = z.object({
       z.object({ at: z.string(), otherScreen: z.literal(true) }),
     ])
     .optional(),
+  baseline: BaselineSummary.optional(),
   sweep: z
     .object({
       ran: z.array(

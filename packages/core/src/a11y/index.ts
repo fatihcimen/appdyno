@@ -1,3 +1,4 @@
+export * from './baseline.js';
 export * from './colour.js';
 export * from './compare.js';
 export * from './contrast.js';

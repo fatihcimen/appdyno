@@ -20,6 +20,7 @@ const WRITERS: [string, Record<string, unknown>, string][] = [
   ['check_screen', { check: 'visual_baseline', name: 'home' }, 'dir'],
   ['check_screen', { check: 'visual', name: 'home' }, 'dir'],
   ['check_screen', { check: 'accessibility' }, 'dir'],
+  ['check_screen', { check: 'accessibility_baseline' }, 'baseline'],
   ['record_session', { kind: 'video', action: 'start' }, 'file'],
   ['record_session', { kind: 'report', action: 'start' }, 'dir'],
   ['record_session', { kind: 'report', action: 'write' }, 'dir'],
@@ -152,13 +153,16 @@ describe('a file a tool writes where its caller says', () => {
     const ops = opsFor(new ServerContext(DEFAULT_POLICY, []));
     const named = Object.values(ops).flatMap((op) =>
       Object.keys(op.input.shape)
-        .filter((k) => ['file', 'dir', 'path', 'save', 'to', 'out', 'folder'].includes(k))
+        .filter((k) =>
+          ['file', 'dir', 'path', 'save', 'to', 'out', 'folder', 'baseline'].includes(k),
+        )
         .map((k) => `${op.name} ${k}`),
     );
-    // a place on the screen, a measurement's id, and what install and build_and_run read
+    // a place on the screen, a measurement's id, a measure kept as a baseline, and what install and build_and_run read
     const others = [
       'swipe_screen to',
       'compare_performance to',
+      'measure_performance baseline',
       'manage_app path',
       'capture_network path',
     ];

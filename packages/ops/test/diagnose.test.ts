@@ -1,5 +1,5 @@
 import type { CrashesQuery, Device } from '@appdyno/core';
-import { mkdtempSync, readFileSync, realpathSync } from 'node:fs';
+import { mkdtempSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { DeviceError, type AuditIssue } from '@appdyno/protocol';
@@ -8,6 +8,7 @@ import { boundLines } from '../src/diagnose.js';
 import { DEFAULT_POLICY, redactLog } from '../src/policy.js';
 import { CrashesOut, LogsOut } from '../src/diagnose-schemas.js';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
+import { tree } from '@appdyno/testing/fake-screens.js';
 import { connect } from './truth-client.js';
 
 // a crash report's wait and a deadline are the code's: the clock is faked, and runs on under a call
@@ -722,5 +723,121 @@ describe('audit', () => {
     };
     expect(kept.statement).toContain('These are automated checks of what was on the screen.');
     expect(kept.criteria.find((c) => c.sc === '1.4.3')?.en301549).toBeDefined();
+  });
+
+  it('compares with a baseline file, and writes one with accessibility_baseline alone, inside the folders it writes in', async () => {
+    const out = realpathSync(mkdtempSync(join(tmpdir(), 'appdyno-baseline-')));
+    const file = join(out, '.appdyno', 'a11y-baseline.json');
+    const target: AuditIssue = {
+      type: 'hitRegion',
+      rule: 'target-size',
+      message: 'touch target',
+      element: { c: 'android.widget.EditText', d: 'Find a stop', t: 'Harbour Road' },
+      source: 'appdyno',
+      measured: { kind: 'target', width: 40, height: 40, unit: 'dp', hit: 'view-bounds' },
+    };
+    let asked = 0;
+    const device = new FakeDevice();
+    const audits = (issues: AuditIssue[]) =>
+      (device.audit = () => {
+        asked++;
+        return observed(issues)();
+      });
+    audits([contrast]);
+    const { call } = await connect(device, { writeDirs: [out] });
+    expect((await call('check_screen', { check: 'accessibility', baseline: file })).text).toMatch(
+      /^NOT_FOUND: no accessibility baseline .*\nhint: check_screen with check accessibility_baseline and baseline writes it/,
+    );
+    const elsewhere = join(realpathSync(tmpdir()), 'appdyno-not-a-write-folder.json');
+    const refused = await call('check_screen', {
+      check: 'accessibility_baseline',
+      baseline: elsewhere,
+    });
+    expect(refused.text).toMatch(/^POLICY_DENIED: /);
+    // a file there that is no baseline is not written over
+    const other = join(out, 'package.json');
+    writeFileSync(other, '{"name": "shop"}\n');
+    const notOne = await call('check_screen', { check: 'accessibility_baseline', baseline: other });
+    expect(notOne.text).toMatch(/^INVALID_ARGUMENT: .*package\.json: /);
+    expect(readFileSync(other, 'utf8')).toBe('{"name": "shop"}\n');
+    expect(asked).toBe(0);
+
+    const wrote = await call('check_screen', { check: 'accessibility_baseline', baseline: file });
+    expect(wrote.text.split('\n')[1]).toBe(
+      `${file} written: 1 put in, 0 taken out; known 1; waived 0`,
+    );
+    const text = readFileSync(file, 'utf8');
+    expect(JSON.parse(text)).toMatchObject({
+      version: 1,
+      findings: [
+        { platform: 'android', app: 'dev.app', rule: 'text-contrast', criteria: ['1.4.3'] },
+      ],
+      waivers: [],
+    });
+    expect(text).not.toContain('Ana sayfa');
+    expect(text).not.toContain(device.serial);
+
+    // a finding beside the known one is new, listed first and alone, and the known one counted
+    audits([contrast, target]);
+    const again = await call('check_screen', { check: 'accessibility', baseline: file });
+    expect(again.text).toContain(`\nagainst ${file}: new 1; known 1; waived 0\n`);
+    expect(again.text).toContain('also: platform 1 (under 48 dp: "Find a stop")');
+    expect(again.text).not.toMatch(/\nF \w+ 1\.4\.3/);
+    expect(again.structuredContent).toMatchObject({
+      failed: 1,
+      issues: [
+        { rule: 'target-size', baseline: 'new' },
+        { rule: 'text-contrast', baseline: 'known' },
+      ],
+      baseline: { file, new: [expect.any(String)], known: 1, waived: 0, fixed: [], expired: [] },
+    });
+    expect(readFileSync(file, 'utf8')).toBe(text);
+
+    // gone from the screen it was on, the known one is fixed, and the file stays until a write takes it out
+    const [{ id }] = (JSON.parse(text) as { findings: [{ id: string }] }).findings;
+    audits([]);
+    const fixed = await call('check_screen', { check: 'accessibility', baseline: file });
+    expect(fixed.text).toContain(
+      `\nagainst ${file}: new 0; known 0; waived 0; fixed ${id}, in it and gone now: accessibility_baseline takes them out`,
+    );
+    expect(readFileSync(file, 'utf8')).toBe(text);
+    const shrunk = await call('check_screen', { check: 'accessibility_baseline', baseline: file });
+    expect(shrunk.text).toContain(`\n${file} written: 0 put in, 1 taken out; known 0; waived 0`);
+    expect(JSON.parse(readFileSync(file, 'utf8'))).toMatchObject({ findings: [], waivers: [] });
+  });
+
+  it('hides an e-mail address and a token an identifier holds from the baseline git keeps, though no secret of the run', async () => {
+    const out = realpathSync(mkdtempSync(join(tmpdir(), 'appdyno-baseline-')));
+    const file = join(out, 'a11y-baseline.json');
+    const email = 'ayse.yilmaz@example.com';
+    const jwt =
+      'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.dozjgNryP4J3jVmNHl0w5N_XgL0n3I9PlFUP0THsR8U';
+    const ids = [`row_${email}`, `session_${jwt}`, 'price_note'];
+    const at = (k: number): [number, number, number, number] => [
+      0,
+      100 + 200 * k,
+      1080,
+      200 + 200 * k,
+    ];
+    const device = new FakeDevice();
+    device.fixture = tree(
+      ids.map((id, k) => ({ t: 'Ana sayfa', id: `dev.app:id/${id}`, b: at(k) })),
+    );
+    device.audit = observed(ids.map((_, k) => ({ ...contrast, b: at(k) })));
+    const { call } = await connect(device, { writeDirs: [out] });
+    const shown = await call('check_screen', { check: 'accessibility_baseline', baseline: file });
+    expect(shown.text).toContain(`${file} written: 3 put in, 0 taken out; known 3; waived 0`);
+    const text = readFileSync(file, 'utf8');
+    expect(text).not.toContain(email);
+    expect(text).not.toContain('eyJ');
+    const anchors = (JSON.parse(text) as { findings: { anchor: string }[] }).findings.map(
+      (f) => f.anchor,
+    );
+    expect(anchors.sort()).toEqual(['#price_note', '#session_•••', '#•••']);
+    // matched so hidden: the same screen is known, and written again changes no byte
+    const again = await call('check_screen', { check: 'accessibility', baseline: file });
+    expect(again.text).toContain(`against ${file}: new 0; known 3; waived 0`);
+    await call('check_screen', { check: 'accessibility_baseline', baseline: file });
+    expect(readFileSync(file, 'utf8')).toBe(text);
   });
 });

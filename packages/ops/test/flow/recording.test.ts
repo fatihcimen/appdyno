@@ -391,6 +391,25 @@ assert id=result check=text equals="Gönderildi"
         );
       });
 
+      it('keeps the baseline an audit wrote, and no count of what it holds', async () => {
+        device.audit = () =>
+          Promise.resolve({
+            engine: 'rules',
+            issues: [CERTAIN_CONTRAST],
+            truncated: false,
+            elapsedMs: 1,
+          });
+        const call = callerOf(context());
+        const file = join(dir, 'flows', 'a11y.json');
+        await call('run_flow', { action: 'record' });
+        await call('check_screen', { check: 'accessibility_baseline', baseline: file });
+        await call('check_screen', { check: 'accessibility', baseline: file });
+        const stop = await call('run_flow', { action: 'stop' });
+        expect(stop.text).toContain(
+          `audit baseline=${file} max=0 !review\naudit baseline=${file} max=0 !review`,
+        );
+      });
+
       it('keeps a push whose data name holds an equals sign unrecorded: no line reads back as it', async () => {
         const call = callerOf(context());
         const { text } = await recorded(call, () =>

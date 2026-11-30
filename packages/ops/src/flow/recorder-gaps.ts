@@ -1,9 +1,12 @@
+import { relative, resolve } from 'node:path';
+import { BASELINE_FILE } from '@appdyno/core';
 import { type Flag, type FlowSelector, type FlowStep, selectorLine } from '@appdyno/flows';
 import type { Point } from '@appdyno/protocol';
 import type { Session } from '../session.js';
 import type { Step } from '../step-schemas.js';
 import { type Aim, type Size, stepOf, unrecorded } from './aim.js';
 import { passesGate } from './own-checks.js';
+import { projectRoot } from './prepare.js';
 
 /** A target as the flat form the ops take. */
 export type Target = { ref?: string; x?: number; y?: number; selector?: FlowSelector };
@@ -47,9 +50,16 @@ export const webClickStep = (a: Args, data: Args) =>
     { css: text(a.selector), page: a.page === data.page ? undefined : text(a.page) },
   );
 
+/** A baseline as a flow names it, from the project's root, where a replay finds it; none where it is the project's own. */
+function baselineWords(given: unknown) {
+  if (typeof given !== 'string') return undefined;
+  const near = relative(projectRoot(process.cwd()), resolve(given));
+  return near === BASELINE_FILE ? undefined : near.startsWith('..') ? resolve(given) : near;
+}
+
 /**
  * An audit: what it found then is no standard, so the step keeps the count its gate would fail on, flagged for a person
- * to set; the same count a replay's verdict takes.
+ * to set; the same count a replay's verdict takes, of the new findings alone against a baseline, none once it wrote one.
  */
 export const auditStep = (a: Args, data: Args) =>
   stepOf(
@@ -58,6 +68,7 @@ export const auditStep = (a: Args, data: Args) =>
     {
       types: (a.types as string[] | undefined)?.join(','),
       standard: a.standard as string | undefined,
+      baseline: baselineWords(a.baseline),
       max: (data.issues as Parameters<typeof passesGate>[1][]).filter((f) =>
         passesGate('certain', f),
       ).length,

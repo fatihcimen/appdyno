@@ -1,9 +1,11 @@
 import { existsSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
+import { BASELINE_FILE } from '@appdyno/core';
 import { dropOf, maskOf, stepLine, type FlowStep } from '@appdyno/flows';
 import { LONG_PRESS_MS } from '../step-schemas.js';
 import { ToolError } from '../tool.js';
 import { HIDE_KEYBOARD } from '../touch.js';
+import { projectRoot } from './prepare.js';
 import { defined } from './shared.js';
 
 /**
@@ -51,6 +53,23 @@ function visualCall(st: FlowStep, at: StepPlace): Record<string, unknown> {
       masks: (st.args.mask as string[] | undefined)?.map((m) => maskOf(m)),
     }),
   };
+}
+
+/**
+ * An `audit` step's accessibility baseline: the file `baseline=` names, from the project's root, which must be there
+ * unless the run writes it; else the project's own where it has one. With `--update-baselines` the step writes it.
+ */
+function a11yBaselineOf(st: FlowStep, at: StepPlace) {
+  const named = st.args.baseline as string | undefined;
+  const file = resolve(projectRoot(dirname(st.file ?? at.file)), named ?? BASELINE_FILE);
+  if (existsSync(file)) return file;
+  if (named === undefined) return undefined;
+  if (at.update) return file;
+  throw new ToolError(
+    `${st.file ?? at.file}:${st.line}: no accessibility baseline ${file}: appdyno test or run-flow run with --update-baselines writes it`,
+    'NOT_FOUND',
+    `or check_screen with check accessibility_baseline and baseline ${file}`,
+  );
 }
 
 /** A `mock` step's rule as `capture_network` takes it: its line, a file it answers with found from the flow's folder. */
@@ -251,17 +270,20 @@ export function opCall(st: FlowStep, at: StepPlace): [string, Record<string, unk
     case 'notification':
       // a wait for one is the run's own: see `checkHere`
       return ['read_logs', { source: 'notifications', contains: a.contains }];
-    case 'audit':
+    case 'audit': {
+      const baseline = a11yBaselineOf(st, at);
       return [
         'check_screen',
         {
-          check: 'accessibility',
+          check: baseline && at.update ? 'accessibility_baseline' : 'accessibility',
           ...defined({
             types: (a.types as string | undefined)?.split(','),
             standard: a.standard,
+            baseline,
           }),
         },
       ];
+    }
     case 'wait':
       // the run's own: see `checkHere`
       throw new ToolError(`wait ${String(a.ms)} is the run's own, by no tool`, 'INVALID_ARGUMENT');
