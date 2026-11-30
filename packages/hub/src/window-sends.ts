@@ -250,8 +250,9 @@ export function windowSends(
       // each takes the control of its own name, which is the one it is found by
       const send = (sends as Record<string, (m: ViewerSaid<'control'>) => Promise<unknown>>)[name];
       if (!send) return false;
-      void (ACTS.has(name) ? inOrder(() => send(m)) : send(m)).catch((e: unknown) =>
-        tell(answering(name), { ok: false, text: e instanceof Error ? e.message : String(e) }),
+      void (ACTS.has(name) ? inOrder(() => send(m).then(() => undefined)) : send(m)).catch(
+        (e: unknown) =>
+          tell(answering(name), { ok: false, text: e instanceof Error ? e.message : String(e) }),
       );
       return true;
     },
