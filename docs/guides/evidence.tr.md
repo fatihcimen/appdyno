@@ -83,8 +83,8 @@ Okunacak başka şeyler, her biri [performans başvurusunda](../reference/perf.t
 
 `proxy` verilmeden, hiçbir proxy'de olmayan bir Android cihazında `start`, appdyno'nun kendi proxy'sini bu Mac'te çalıştırır ve cihazı `stop`'a kadar ona yöneltir: her uygulamanın HTTP'sini bütünüyle, HTTPS'i de uygulamanın yakalamanın kendi CA'sına güvendiği yerde bütünüyle, güvenmediği yerde, uygulamanın reddi bunu söylediğinde, o host'a ikinci bağlantısından itibaren host'uyla okur. `read`, `bodies`, `mock`, `throttle` ve `check`'i probe'unkilerdir, aynı kurallar aynı istekleri alır; `fail=`'in yedi sözcüğü de aynıdır. Her birinin ne yaptığı ve neyi görmediği için [appdyno'nun ağ proxy'si](../reference/tools.tr.md#appdynonun-ağ-proxysi), neyi okuyabildiği için [SECURITY.tr.md](../../SECURITY.tr.md) bölümüne bakın.
 
-Aksi halde proxy sizin çalıştırdığınız bir proxy'dir. `read` onun gördüklerini listeler: bu aracın çağırabildiği yerde proxy'nin kendi dışa aktarımıyla, herhangi bir proxy'den de bir dosyayla,
-`har`, yani HAR olarak dışa aktarılmış oturumuyla. Bir liste, `start`'tan bu yana herhangi bir istemciden proxy'den geçeni tutar. HTTPS'i
+Aksi halde proxy sizin çalıştırdığınız bir proxy'dir. `read` onun gördüklerini bir dosyadan listeler: `har`, yani HAR olarak dışa aktarılmış,
+her proxy uygulamasının yazdığı oturumu. Bir liste, `start`'tan bu yana herhangi bir istemciden proxy'den geçeni tutar. HTTPS'i
 bir proxy üzerinden görmek için cihaz onun CA'sına güvenir: `set_device` `certificate` bir simulator'a ya da emulator'a önce sorarak bir tane koyar
 ve geri alır, bir telefonda ise bir kişinin ne yapacağını söyler ([Bir cihazın güvendiği CA](../reference/tools.tr.md#bir-cihazın-güvendiği-ca)). Bir iPhone'un proxy'si Wi-Fi ayarlarındadır: onda `har` ile `read` vardır, Mac uygulamasının Wi-Fi üzerinden iPhone kartı onu bir QR ile eşleştirince, ya da sunucu `--proxy-address` ve iPhone'un adresi olan `--proxy-client` ile başlatıldıysa ve bir kişi iPhone'u oraya yönelttiyse appdyno'nun kendi proxy'si de.
 

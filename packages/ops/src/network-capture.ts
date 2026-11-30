@@ -1,6 +1,3 @@
-import { existsSync, mkdtempSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import {
   callBy,
   deviceState,
@@ -8,13 +5,11 @@ import {
   must,
   Owner,
   reportProgress,
-  run,
   type NetworkAnswer,
   type NetworkSource,
   type NetworkVia,
 } from '@appdyno/core';
 import { z } from 'zod';
-import { harEntries } from './network-har.js';
 import { closeOwnProxy, ownProxy, startOwnProxy } from './network-own.js';
 import {
   checkRules,
@@ -113,41 +108,17 @@ export const capturingApp = (serial: string) => {
   return typeof app === 'string' ? app : undefined;
 };
 
-const PROXYMAN_CLI = [
-  '/Applications/Proxyman.app/Contents/MacOS/proxyman-cli',
-  '/Applications/Setapp/Proxyman.app/Contents/MacOS/proxyman-cli',
-];
-
-/** What a running proxy app listening on `proxy`'s port has seen, if that is what `proxy` is. */
-async function proxymanEntries(proxy: string | undefined, since: number) {
-  const cli = PROXYMAN_CLI.find((p) => existsSync(p));
-  if (!cli) return undefined;
-  const host = await run(cli, ['proxy-host'], { timeout: 10_000 }).catch(() => undefined);
-  const port = host && /"port"\s*:\s*(\d+)/.exec(host.stdout)?.[1];
-  if (!port || !proxy?.endsWith(`:${port}`)) return undefined;
-  const dir = mkdtempSync(join(tmpdir(), 'appdyno-har-'));
-  try {
-    const file = join(dir, 'export.har');
-    await run(cli, ['export-log', '-m', 'all', '-f', 'har', '-o', file], { timeout: 300_000 });
-    return await harEntries(file, since);
-  } finally {
-    rmSync(dir, { recursive: true, force: true });
-  }
-}
-
-/** What a running capture has seen so far, `bare` with nothing asked of the device beside; none from a proxy whose list this tool cannot read. */
+/** What a running capture has seen so far, `bare` with nothing asked of the device beside; none from a proxy of a person's own, whose list comes as a HAR file. */
 export async function readCapture(
   s: Session,
   c: Capture,
   bare = false,
 ): Promise<NetworkAnswer | undefined> {
-  if (c.via !== 'proxy' || byOwnProxy(c))
-    return must(wayOf(s, c), "the device's capture").read(
-      must(c.handle, "the capture's handle"),
-      bare,
-    );
-  const entries = await proxymanEntries(c.proxy, c.since);
-  return entries && { entries };
+  if (c.via === 'proxy' && !byOwnProxy(c)) return undefined;
+  return must(wayOf(s, c), "the device's capture").read(
+    must(c.handle, "the capture's handle"),
+    bare,
+  );
 }
 
 /**

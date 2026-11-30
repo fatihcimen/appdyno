@@ -342,8 +342,7 @@ static const double kWellRound = 9, kWellInset = 10;
   } else if ([_entry[@"how"] isEqual:@"passed"]) none = MVWord(@"Only its host is seen: the app took no certificate of this capture. Trust the capture's CA in the Device pane to read it whole.");
   else if (_reading) none = MVWord(@"Reading");
   else if (lost) none = lost;
-  else if (!_parts) none = [_entry[@"body"] boolValue] ? MVWord(@"Its body is in the proxy's export") : _why ?
-                                                                                                             : MVWord(@"This way of capturing keeps no headers or bodies.");
+  else if (!_parts) none = _why ?: MVWord(@"This way of capturing keeps no headers or bodies.");
   else if (at == 0) text = MVNetworkHeadersText(@[@[MVWord(@"Request"), _parts[@"requestHeaders"] ?: @[]], @[MVWord(@"Response"), _parts[@"responseHeaders"] ?: @[]]]);
   else {
     NSString *body = _parts[at == 1 ? @"requestBody" : @"responseBody"], *image = _parts[at == 1 ? @"requestImage" : @"responseImage"];

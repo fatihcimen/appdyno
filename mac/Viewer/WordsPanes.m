@@ -174,7 +174,6 @@ const MVWordRow MVWordTablePanes[] = {
     {"Request body", "İstek gövdesi"},
     {"Response body", "Yanıt gövdesi"},
     {"%@, not text or not kept", "%@, metin değil ya da tutulmadı"},
-    {"Its body is in the proxy's export", "Gövdesi proxy'nin dışa aktarımında"},
     {"Starting the capture", "Yakalama başlatılıyor"},
     {"Keep headers and bodies", "Başlıkları ve gövdeleri tut"},
     {"Filter by address, method or status", "Adrese, yönteme ya da duruma göre süz"},

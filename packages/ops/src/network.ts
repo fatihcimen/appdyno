@@ -3,7 +3,6 @@ import {
   callClient,
   must,
   noteInAnswer,
-  reportProgress,
   unreadLog,
   type NetworkAnswer,
   type NetworkPath,
@@ -383,7 +382,6 @@ export function networkOps(ctx: ServerContext) {
             `no capture runs on ${serial}: start one, or give har (a proxy's export)`,
             'NOT_FOUND',
           );
-        if (now.via === 'proxy' && !now.handle) reportProgress('exporting from the proxy');
         const read = await readCapture(s, now);
         if (!read)
           throw new ToolError(
