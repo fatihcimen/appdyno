@@ -204,7 +204,8 @@ for (const s of SUITES)
         console.log(r.text);
         expect(r.text).toContain('log: rn-fixture up');
         expect(r.text).toContain('log: tapped 1');
-        expect(r.text).toContain('Bearer •••');
+        // a header's value hidden to the end of its line, its scheme too
+        expect(r.text).toContain('log: authorization: •••');
         expect(r.text).not.toContain('fixture-secret-token');
       }, 60_000);
 
