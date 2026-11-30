@@ -46,7 +46,7 @@ const HOLDS = 'ComposeView';
 /** Compose's holder of an app's view, by its package where its name was kept: AndroidViewHolder, ViewFactoryHolder. */
 const INTEROP = 'androidx.compose.ui.viewinterop.';
 
-/** The classes Compose gives its roles, by their bare names, as `read_screen` names the roles. */
+/** The classes Compose gives its roles, by their bare names, as a read of the screen names the roles. */
 const ROLES: Readonly<Record<string, string>> = {
   button: 'button',
   checkbox: 'checkbox',
@@ -57,7 +57,7 @@ const ROLES: Readonly<Record<string, string>> = {
   seekbar: 'slider',
 };
 
-/** A Compose node's role as `read_screen` names it: by its class, else what it takes, else whether it has words. */
+/** A Compose node's role as a read of the screen names it: by its class, else what it takes, else whether it has words. */
 function roleOf(e: UiElement) {
   const known = ROLES[bare(e.type)];
   if (known === 'image' && e.clickable) return 'button';
