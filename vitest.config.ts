@@ -50,7 +50,10 @@ export default defineConfig({
       // every folder a test makes under tmpdir() is this run's, and goes with it
       TMPDIR: scratch,
     },
-    setupFiles: ['packages/appdyno/test/no-real-state.setup.ts'],
+    setupFiles: [
+      'packages/appdyno/test/no-real-state.setup.ts',
+      'packages/core/test/no-real-passcodes.setup.ts',
+    ],
     globalSetup: ['packages/appdyno/test/no-real-state.teardown.ts'],
     // the phone's stream keeps its tests in its folder, so that it can go whole
     include: [

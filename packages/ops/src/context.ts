@@ -19,9 +19,10 @@ import { calledOn, holder } from './claims.js';
 import { endSession, leftHere, sweep, type Taken } from './leftovers.js';
 import { anotherDevice, letGo } from './replaced.js';
 import { inputGuard } from './apps-guard.js';
-import { WAIT_MS, type ContextOptions, type Person } from './context-options.js';
+import { WAIT_MS, WINDOW, type ContextOptions, type Person } from './context-options.js';
 import { DeviceOpener } from './device-open.js';
 import { noticePerson } from './mirror/notice.js';
+import { unlockInCall } from './passcode.js';
 import { APP_ID, byPerson, checkApp, checkLaunch, hiding, type Policy } from './policy.js';
 import { Holdings } from './holdings.js';
 import { isPoolName } from './pool.js';
@@ -274,7 +275,7 @@ export class ServerContext {
     // a holder's first call, once it holds the device: one that never says it made a call keeps none
     if (this.options.claims) calledOn(serial);
     const owner = this.options.storage?.remember ? undefined : thisOwner(tool);
-    const s = new Session(
+    const s: Session = new Session(
       // a replay, a test run and a survey ask for a session outside any op
       await this.opener
         .open(serial, launching, app ?? this.options.app ?? saved?.app)
@@ -287,6 +288,12 @@ export class ServerContext {
       owner,
       inputGuard(this.policy),
       (what) => noticePerson(this, s.device, what),
+      () =>
+        unlockInCall(this.policy, s.device, tool === WINDOW).catch((e: unknown) => {
+          // the saved one did not open it: the person is who can
+          noticePerson(this, s.device, 'a passcode');
+          throw e;
+        }),
     );
     if (saved) s.carryOver(saved);
     this.identities.set(serial, await s.device.identity?.().catch(() => undefined));

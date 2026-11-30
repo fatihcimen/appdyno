@@ -176,6 +176,15 @@ describe('a link the system did not open', () => {
     });
   });
 
+  it("says when the system gave it to the screen in front with no new start, as to a link equal to its task's first", async () => {
+    // as the emulator answered the fixture's form link sent again, its task started by it and its home in front
+    const toTop =
+      'Warning: Activity not started, intent has been delivered to currently running top-most instance.\nStatus: ok\nLaunchState: UNKNOWN (0)\nActivity: dev.app/.MainActivity\nComplete\n';
+    expect(await opening(toTop).openUrl('demo://open/form', 'dev.app')).toEqual({ toFront: true });
+    const started = 'Status: ok\nLaunchState: WARM\nActivity: dev.app/.FormActivity\nComplete\n';
+    expect(await opening(started).openUrl('demo://open/form', 'dev.app')).toBeUndefined();
+  });
+
   it("says the system's own reason, without the intent it was given", async () => {
     const denied =
       'java.lang.SecurityException: Permission Denial: starting Intent { act=android.intent.action.VIEW dat=demo://x/... cmp=dev.app/.Secret } from null (pid=4242, uid=2000) not exported from uid 10190\n';

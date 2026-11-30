@@ -48,6 +48,7 @@ describe('a unit test and this Mac’s own state', () => {
   it("holds Linux's folders as it holds the Mac's, on either host", () => {
     expect(FOLDERS.map((f) => f.split('/').slice(-2).join('/'))).toEqual([
       'Caches/appdyno',
+      'Application Support/appdyno',
       'state/appdyno',
       '.cache/appdyno',
     ]);

@@ -187,6 +187,8 @@ export class AndroidSettings implements DeviceSettings {
         return this.sight.reader();
       case 'color_filter':
         return this.sight.filter();
+      case 'bold_text':
+        return this.sight.bold();
       case 'locale':
         return this.locale.get(app);
       case 'network':
@@ -315,6 +317,8 @@ export class AndroidSettings implements DeviceSettings {
         return this.sight.setReader(value);
       case 'color_filter':
         return this.sight.setFilter(value);
+      case 'bold_text':
+        return this.sight.setBold(value);
       case 'locale':
         return this.locale.set(value, app);
       case 'network':

@@ -205,8 +205,8 @@ focused 8, enabled 16, checked 32, selected 64, editable 128, scrollable 256, pa
 `dark` is true when the screen is off, though the app's windows may still be listed, as they are while a display dozes; `moving` is true while a window still slides to its place, and the places given are those it comes to rest at.
 
 Android adds flag 4096 (not important for accessibility: a screen reader skips the node), 8192 (a
-screen reader reads the node with its children as one unit, Android 9+) and 16384 (a heading, as a web page's h1 to h6
-and a table's header cell, Android 9+); all are local fields of the node. It adds `z` too, the node's place from 1 in
+screen reader reads the node with its children as one unit, Android 9+), 16384 (a heading, as a web page's h1 to h6
+and a table's header cell, Android 9+) and 32768 (a node Compose made, by the extra-data key `androidx.compose.ui.semantics.id` it lists, Android 8+); all are local fields of the node. It adds `z` too, the node's place from 1 in
 its parent's drawing (`getDrawingOrder`, elevation counted): a sibling with a higher one is drawn over it, and equal ones
 say nothing. Where it is 0 none is sent: a window's root, a web view's nodes, and the first child of a Compose node, which counts from 0.
 

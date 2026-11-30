@@ -102,6 +102,8 @@ export type Policy = {
   urls?: RegExp;
   /** Folders a file may be written in, beside the folder the program runs in and appdyno's own state folder. */
   write?: string[];
+  /** `false`: no device passcode is saved, and none saved unlocks a device. */
+  passcode?: boolean;
 };
 
 /**

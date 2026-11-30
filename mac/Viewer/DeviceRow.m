@@ -24,6 +24,7 @@ static const struct {
     {"standby", "StandBy", MVRowSwitch, NULL, "ios"},
     {"reduce_motion", "Reduce Motion", MVRowSwitch, "Accessibility", NULL},
     {"increase_contrast", "Increase Contrast", MVRowSwitch, NULL, NULL},
+    {"bold_text", "Bold Text", MVRowSwitch, NULL, NULL},
     {"show_borders", "Show Borders", MVRowSwitch, NULL, "ios"},
     {"reduce_transparency", "Reduce Transparency", MVRowSwitch, NULL, "ios"},
     {"animations", "Animations", MVRowSwitch, NULL, "android"},

@@ -220,6 +220,9 @@ export function opCall(st: FlowStep, at: StepPlace): [string, Record<string, unk
     case 'visual':
       return ['check_screen', visualCall(st, at)];
     case 'setting':
+      // a name a variable gave is known only here: a flow saves no passcode by any spelling
+      if (a.name === 'passcode')
+        throw new ToolError('setting passcode: a flow holds no passcode', 'INVALID_ARGUMENT');
       // photos into the gallery are a setting of a flow, and a transfer of the tools
       return a.name === 'media'
         ? ['transfer_files', { action: 'media', path: a.value, ...defined({ app: a.app }) }]

@@ -45,8 +45,11 @@ describe('error codes', () => {
       'INTERNAL',
     ]);
   });
-  it('has every locked phone opened by its person, with nothing offered that would type its secret', () => {
-    expect(LOCKED_HINT).toMatch(/^ask the person to unlock the phone\b/);
+  it('has every locked phone opened by the passcode its person saved or by its person, with nothing offered that would guess one', () => {
+    expect(LOCKED_HINT).toMatch(
+      /^if list_devices says a passcode is saved, set_device unlock opens it\b/,
+    );
+    expect(LOCKED_HINT).toContain('Never guess a passcode');
     const packages = join(import.meta.dirname, '../..');
     const raised = readdirSync(packages, { recursive: true })
       .map(String)

@@ -20,6 +20,11 @@ export const NODE_FLAGS = {
   screenReaderFocusable: 8192,
   /** Android 9+: a heading, as a web page's h1 to h6. */
   heading: 16384,
+  /**
+   * Android 8+: a node Compose made, by the extra-data key it lists (`androidx.compose.ui.semantics.id`), a string a
+   * shrinker leaves as it is: a local field of the node.
+   */
+  compose: 32768,
 } as const;
 
 const Rect = z.tuple([z.number(), z.number(), z.number(), z.number()]);

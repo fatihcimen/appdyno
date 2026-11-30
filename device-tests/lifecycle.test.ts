@@ -132,6 +132,17 @@ for (const p of PLATFORMS)
       expect(await shows(call, 'shakes', 'Shakes: 3')).toBe(true);
     });
 
+    it("asks for React Native's dev menu by the device's own way, and says an app of none showed it", async () => {
+      await fresh(p, call);
+      const asked = ok(await call('inspect_app', { action: 'rn_dev_menu' }));
+      const by = p === ON_EMULATOR ? 'the menu key' : 'a shake of the simulator';
+      expect(asked.text).toBe(
+        `the React Native dev menu was asked for by ${by}, and it did not appear on the screen: the app in front may be no debug React Native build`,
+      );
+      // the simulator's way is a shake, which the fixture counts; Metro was not asked, so none had to run
+      if (p === ON_SIMULATOR) expect(await shows(call, 'shakes', 'Shakes: 1')).toBe(true);
+    }, 60_000);
+
     it('keeps what the app saved for its next launch, in a new process', async () => {
       await fresh(p, call);
       const kept = unique('kept');

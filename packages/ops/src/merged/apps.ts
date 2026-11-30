@@ -93,7 +93,7 @@ export const inspectApp = ({
     name: 'inspect_app',
     title: 'Inside an app',
     description:
-      "Reach inside an app where read_screen cannot: a web view, React Native, or an iPhone with no runner. Web view of a debuggable app: web_pages, web_elements (the DOM, at tap coordinates), web_click (selector: CSS), web_measure (boxes, style), web_eval (runs js in the page); page: id or part of a title or URL. Metro (localhost:8081): rn_targets, rn_logs (the JS console for ms), rn_reload. The iPhone's accessibility service: ax_list, ax_press (name). Returns the listing, or what was done.",
+      "Reach inside an app where read_screen cannot: a web view, React Native, or an iPhone with no runner. Web view of a debuggable app: web_pages, web_elements (the DOM, at tap coordinates), web_click (selector: CSS), web_measure (boxes, style), web_eval (runs js in the page); page: id or part of a title or URL. Metro (localhost:8081): rn_targets, rn_logs (the JS console for ms), rn_reload, rn_dev_menu. The iPhone's accessibility service: ax_list, ax_press (name). Returns the listing, or what was done.",
     input: z
       .object({
         action: z.enum([
@@ -105,6 +105,7 @@ export const inspectApp = ({
           'rn_targets',
           'rn_logs',
           'rn_reload',
+          'rn_dev_menu',
           'ax_list',
           'ax_press',
         ]),

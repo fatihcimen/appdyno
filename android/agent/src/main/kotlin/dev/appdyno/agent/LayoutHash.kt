@@ -45,6 +45,9 @@ object Flags {
     const val NOT_IMPORTANT = 4096
     const val SCREEN_READER_FOCUSABLE = 8192
     const val HEADING = 16384
+
+    /** A node Compose made, by the extra-data key it lists (`composeFlag`). */
+    const val COMPOSE = 32768
 }
 
 /**

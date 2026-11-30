@@ -8,12 +8,12 @@ import { commandList, COMMANDS, helpFor, line, usage } from '../src/usage.js';
 describe('usage', () => {
   it('says a command as its table has it', () => {
     expect(line('mcp')).toBe(
-      'mcp [--device S] [--app A] [--allow-devices RE] [--allow-apps a,b] [--allow-urls RE] [--allow-data-loss virtual|all] [--allow-power virtual|all] [--allow-write dir]... [--allow-build] [--locked] [--toolsets core,device,apps,evidence,network,perf] [--no-home] [--silent] [--quiet] [--takeover] [--share] [--animations on|off] [--measurements dir] [--trace-limit-gb N] [--flight-seconds N] [--full-urls] [--proxy-address IP] [--proxy-client IP] [--pool-max N] [--no-install-consent] [--accept-install-warnings] [--no-fetch] [--http 127.0.0.1:PORT]',
+      'mcp [--device S] [--app A] [--allow-devices RE] [--allow-apps a,b] [--allow-urls RE] [--allow-data-loss virtual|all] [--allow-power virtual|all] [--allow-write dir]... [--allow-build] [--locked] [--toolsets core,device,apps,evidence,network,perf] [--no-home] [--no-passcode] [--silent] [--quiet] [--takeover] [--share] [--animations on|off] [--measurements dir] [--trace-limit-gb N] [--flight-seconds N] [--full-urls] [--proxy-address IP] [--proxy-client IP] [--pool-max N] [--no-install-consent] [--accept-install-warnings] [--no-fetch] [--http 127.0.0.1:PORT]',
     );
     expect(line('install')).toBe('install [--yes] [--dry-run] [--remove]');
     expect(line('ios build')).toBe('ios build [--no-fetch]');
     expect(line('test')).toBe(
-      'test <dir or files> [--device S]... [--param NAME=value]... [--env-file F] [--tag T]... [--exclude-tag T]... [--shard i/n [--timings file]] [--parallel [--each-device] [--force]] [--artifacts dir] [--junit file] [--pr-body file] [--no-report] [--share] [--wait S] [--retries N [--fail-on-flaky]] [--update-baselines] [--measure [--iterations N] [--measurements dir] [--measure-tag T] [--remeasure N] [--inconclusive fail|pass]] [--no-setup] [--video off|on-failure|always]',
+      'test <dir or files> [--device S]... [--param NAME=value]... [--env-file F] [--tag T]... [--exclude-tag T]... [--shard i/n [--timings file]] [--parallel [--each-device] [--force]] [--artifacts dir] [--junit file] [--pr-body file] [--no-report] [--share] [--wait S] [--retries N [--fail-on-flaky]] [--update-baselines] [--measure [--iterations N] [--measurements dir] [--measure-tag T] [--remeasure N] [--inconclusive fail|pass]] [--no-setup] [--no-passcode] [--video off|on-failure|always]',
     );
     expect(line('pool up')).toBe('pool up [--ios N] [--android N] [--from S]... [--force]');
     expect(line('bench')).toBe('bench --serial S [--n 50] [--out file] [--max-load N]');

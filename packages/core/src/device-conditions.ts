@@ -5,6 +5,8 @@ export const SETTINGS = [
   'text_size',
   'reduce_motion',
   'increase_contrast',
+  // iOS's Bold Text, Android's bold text from API 31
+  'bold_text',
   'reduce_transparency',
   'animations',
   'locale',

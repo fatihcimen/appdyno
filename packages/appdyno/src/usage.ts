@@ -42,6 +42,7 @@ export const COMMANDS = {
       locked: on,
       toolsets: value(TOOLSET_NAMES.join(',')),
       'no-home': on,
+      'no-passcode': on,
       silent: on,
       quiet: on,
       takeover: on,
@@ -117,6 +118,7 @@ export const COMMANDS = {
       remeasure: under('measure', 'N'),
       inconclusive: under('measure', 'fail|pass'),
       'no-setup': on,
+      'no-passcode': on,
       video: value('off|on-failure|always'),
       lane: unsaidValue,
     },
@@ -173,6 +175,11 @@ export const COMMANDS = {
     takes: 'apns|fcm',
     flags: { forget: on },
     what: "a push service's credentials, which a person gives here and send_push uses; --forget deletes them",
+  },
+  passcode: {
+    takes: 'set|forget|status',
+    flags: { device: value('S') },
+    what: "a device's passcode, saved for set_device unlock and never said back: set asks for it unseen at a terminal, or reads one line of standard input; forget deletes it; status says which devices have one",
   },
   'tools install': {
     takes: '[adb|bundletool]',

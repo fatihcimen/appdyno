@@ -253,6 +253,15 @@ describe('what a person can run from the hub', () => {
     ]);
     expect(againIn(run)).toBe(join(run, '..', 'appdyno-again'));
     expect(again({ folder: run })).toBeUndefined();
+    // a run that had the saved passcode off is run again with it off
+    const off = runIn('appdyno test /f/a.flow --device S', `appdyno test '${flow}' --no-passcode`);
+    expect(again({ folder: off, case: 1 })).toEqual([
+      'test',
+      flow,
+      '--no-passcode',
+      '--artifacts',
+      join(off, '..', 'appdyno-again'),
+    ]);
   });
 
   it("refuses a run's file it cannot run again as its page shows it, and says why", async () => {

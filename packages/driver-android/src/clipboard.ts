@@ -1,5 +1,6 @@
 import { onMac, run } from '@appdyno/core';
 import { DeviceError, type ActParams, type Method } from '@appdyno/protocol';
+import { defaultArgs } from './emulators.js';
 
 /**
  * The emulator's QEMU, as `ps` lists it with its arguments. The build with a window has Qt, which shares the clipboard
@@ -17,19 +18,36 @@ const HEADLESS = /qemu-system-\w+-headless(\s|$)/m;
 export const sharedWithMac = (processes: string) =>
   WINDOWED.test(processes) || !HEADLESS.test(processes);
 
+/** This Mac's processes, as `sharedWithMac` reads them. */
+const processes = async () => {
+  const lists = await Promise.all([
+    ...(onMac() ? [run('ps', ['-axo', 'comm='])] : []),
+    run('ps', ['-axww', '-o', 'args=']),
+  ]);
+  return lists.map((r) => r.stdout).join('\n');
+};
+
 /**
  * Whether this device's clipboard may be this Mac's now: an emulator's, by `sharedWithMac` of each process's executable
  * and its arguments, as either may name it; a phone's never is. Linux cuts an executable's name at 15 characters, so a
  * headless one reads `qemu-system-x86` there, as one with a window would: only its arguments are read.
  */
 export async function clipboardShared(serial: string) {
-  if (!serial.startsWith('emulator-')) return false;
-  const lists = await Promise.all([
-    ...(onMac() ? [run('ps', ['-axo', 'comm='])] : []),
-    run('ps', ['-axww', '-o', 'args=']),
-  ]);
-  return sharedWithMac(lists.map((r) => r.stdout).join('\n'));
+  return serial.startsWith('emulator-') && sharedWithMac(await processes());
 }
+
+/**
+ * The AVD of the emulator on this serial's port, by its QEMU's arguments.
+ * shortcut: one started by hand with no -port names none, and its hint has no AVD's own flags; read `emu avd name` then.
+ */
+const avdOn = (listed: string, serial: string) => {
+  const port = /^emulator-(\d+)$/.exec(serial)?.[1];
+  if (!port) return undefined;
+  const line = listed
+    .split('\n')
+    .find((l) => l.includes('qemu-system') && new RegExp(`\\s-port ${port}(\\s|$)`).test(l));
+  return line && /\s-avd (\S+)/.exec(line)?.[1];
+};
 
 const TYPE_IT = 'type the text into its field instead';
 /** What a refusal says while it may be shared, by what was asked, with what to do instead. */
@@ -60,11 +78,15 @@ function asks(method: Method, params: unknown): keyof typeof SHARED | undefined 
  */
 export async function keepOffTheMac(serial: string, method: Method, params: unknown) {
   const asked = asks(method, params);
-  if (!asked || !(await clipboardShared(serial))) return;
+  if (!asked || !serial.startsWith('emulator-')) return;
+  const listed = await processes();
+  if (!sharedWithMac(listed)) return;
   const [what, hint] = SHARED[asked];
+  // the variable replaces the defaults: those of its AVD go in it too, as GuestAngle's, or it would boot without them
+  const args = ['-no-window', ...defaultArgs(avdOn(listed, serial) ?? '')].join(' ');
   throw new DeviceError(
     'UNSUPPORTED',
     `an emulator with a window shares its clipboard with this Mac's, so ${what}: one started with -no-window shares none`,
-    `${hint}, or start the emulator with -no-window (APPDYNO_EMULATOR_ARGS="-no-window -no-snapshot-save -no-boot-anim")`,
+    `${hint}, or start the emulator with -no-window (APPDYNO_EMULATOR_ARGS="${args}")`,
   );
 }

@@ -15,6 +15,7 @@ import {
 } from '@appdyno/core';
 import { z } from 'zod';
 import type { Answers } from './answers.js';
+import { passcodeMark } from './passcode.js';
 import type { Policy } from './policy.js';
 import type { ServerContext } from './context.js';
 import { DeviceOut, DevicesOut, ActionOut, DoneOut } from './schemas.js';
@@ -59,13 +60,16 @@ async function orientationNow(s: Session) {
 const turnedTo = (wide: boolean) => (x: Screen) =>
   !!x.window && x.window.w > x.window.h === wide && x.list.length > 0;
 
-/** Who holds a device, as list_devices gives it: its last call where it keeps one. */
-const holderOf = (h: NonNullable<ReturnType<ServerContext['heldBy']>>) => ({
-  pid: h.pid,
-  tool: h.tool,
-  since: h.since,
-  ...(h.lastCall && { lastCall: h.lastCall }),
-});
+/** Who holds a device, as list_devices gives it: its last call where it keeps one. None where nobody does. */
+const holderOf = (h: ReturnType<ServerContext['heldBy']>) =>
+  h && {
+    heldBy: {
+      pid: h.pid,
+      tool: h.tool,
+      since: h.since,
+      ...(h.lastCall && { lastCall: h.lastCall }),
+    },
+  };
 
 /** Lays a device flat, written down first as a turn is and put back as one, its screen left as it stood. */
 async function lieFlat(s: Session, flat: (typeof LYING)[number]) {
@@ -121,7 +125,6 @@ export function deviceOps(ctx: ServerContext, { info, changing, afterChange }: A
       run: async () => {
         const pool = new Map(poolDevices().map((d) => [d.serial, d.platform]));
         const row = async (d: ListedDevice) => {
-          const h = ctx.heldBy(d.serial);
           const pooled = pool.get(d.serial);
           const allowed = ctx.allowed(d.serial);
           // a block is read on the device itself, and a device this server may not drive is asked nothing
@@ -137,9 +140,10 @@ export function deviceOps(ctx: ServerContext, { info, changing, afterChange }: A
             selected,
             ...(held && !selected && { held: true }),
             ...(held?.as && { as: held.as }),
-            ...(h && { heldBy: holderOf(h) }),
+            ...holderOf(ctx.heldBy(d.serial)),
             ...(pooled && { pool: { waiting: waitingFor(pooled) } }),
             ...(blocked && { blocked }),
+            ...(allowed && (await passcodeMark(ctx.providers, d.serial))),
           };
         };
         // each driver's blocks are read once that driver has listed, not once the slowest has
@@ -150,7 +154,7 @@ export function deviceOps(ctx: ServerContext, { info, changing, afterChange }: A
           devices.length > 0
             ? devices.map(
                 (d) =>
-                  `${d.serial} ${d.state} ${d.model ?? ''} (${d.kind}${d.port ? ` on ${d.port}` : ''}${d.drive ? `, drive: ${d.drive}` : ''}${d.pool ? `, pool${d.pool.waiting ? `, ${d.pool.waiting} waiting` : ''}` : ''})${d.allowed ? '' : ' (not allowed on this server)'}${d.selected ? ' ← selected' : d.held ? ' ← held' : ''}${d.as ? ` as ${d.as}` : ''}${d.heldBy ? ` (held by pid ${d.heldBy.pid}, ${d.heldBy.tool}, since ${d.heldBy.since}${lastCallText(d.heldBy)})` : ''}${d.blocked ? `: ${d.blocked.title}. ${d.blocked.fix}` : ''}`,
+                  `${d.serial} ${d.state} ${d.model ?? ''} (${d.kind}${d.port ? ` on ${d.port}` : ''}${d.drive ? `, drive: ${d.drive}` : ''}${d.pool ? `, pool${d.pool.waiting ? `, ${d.pool.waiting} waiting` : ''}` : ''})${d.allowed ? '' : ' (not allowed on this server)'}${d.selected ? ' ← selected' : d.held ? ' ← held' : ''}${d.as ? ` as ${d.as}` : ''}${d.heldBy ? ` (held by pid ${d.heldBy.pid}, ${d.heldBy.tool}, since ${d.heldBy.since}${lastCallText(d.heldBy)})` : ''}${d.passcode ? ', passcode saved' : ''}${d.blocked ? `: ${d.blocked.title}. ${d.blocked.fix}` : ''}`,
               )
             : [
                 hostCan('iOS')

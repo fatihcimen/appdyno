@@ -50,18 +50,28 @@ const keysOf = (fs: readonly A11yFinding[], unit: SizeUnit) => {
   return `${keys.slice(0, NAMED).join(' ')}${keys.length > NAMED ? ` (+${keys.length - NAMED})` : ''}`;
 };
 
-/** The WCAG findings, one a line, and more than three of one rule, outcome and setting as one. */
+/**
+ * The WCAG findings, one a line, and more than three of one rule, outcome and setting as one. Fewer that say the same
+ * at one place, as rows a list piles there while it loads, are one line with how many: its first id, the rest in data.
+ */
 function wcagLines(fs: readonly A11yFinding[], unit: SizeUnit) {
   const groups = new Map<string, A11yFinding[]>();
   for (const f of fs) {
     const k = `${f.rule} ${f.outcome} ${variantOf(f)}`;
     groups.set(k, [...(groups.get(k) ?? []), f]);
   }
+  const same = (f: A11yFinding) => line({ ...f, id: '' }, unit);
   const done = new Set<string>();
   return fs.flatMap((f) => {
     const k = `${f.rule} ${f.outcome} ${variantOf(f)}`;
     const group = groups.get(k) ?? [];
-    if (group.length <= FOLD_OVER) return [line(f, unit)];
+    if (group.length <= FOLD_OVER) {
+      const s = same(f);
+      if (done.has(s)) return [];
+      done.add(s);
+      const n = group.filter((g) => same(g) === s).length;
+      return [`${line(f, unit)}${n > 1 ? ` ×${n}` : ''}`];
+    }
     if (done.has(k)) return [];
     done.add(k);
     const criteria = [...new Set(group.flatMap((g) => g.criteria))].join(',');

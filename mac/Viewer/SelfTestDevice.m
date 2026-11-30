@@ -5,7 +5,8 @@
 #import "WindowParts.h"
 #import "Words.h"
 
-/// The conditions as an emulator reads them: one changed here, one its platform has not got, one only a phone refuses.
+/// The conditions as an emulator reads them: one changed here, one its platform has not got, one only a phone refuses,
+/// and Bold Text on.
 static NSDictionary *listSaid(void) {
   return @{@"op": @"answer",
            @"name": @"device",
@@ -31,6 +32,9 @@ static NSDictionary *listSaid(void) {
                @"on": @NO},
              @{@"name": @"proxy", @"value": @"none"},
              @{@"name": @"locale", @"value": @"en-US"},
+             @{@"name": @"bold_text",
+               @"value": @"on",
+               @"on": @YES},
              @{@"name": @"call", @"why": @"Only an emulator takes a call from here."},
              @{@"name": @"location"},
            ]};
@@ -131,7 +135,7 @@ void MVCheckDevice(void) {
   // on a CI runner), and only one a pass is the fault
   for (int tries = 0; tries < 100 && !viewIdentified(pane, @"condition:sms").window; tries++) MVPump(0.05);
   NSInteger steps = [[pane valueForKey:@"_steps"] integerValue];
-  MVCheck(@"device: its rows come several a pass where each takes little of it", viewIdentified(pane, @"condition:sms").window && steps > 0 && steps < 32, [NSString stringWithFormat:@"%ld passes for 32 parts", (long)steps]);
+  MVCheck(@"device: its rows come several a pass where each takes little of it", viewIdentified(pane, @"condition:sms").window && steps > 0 && steps < 33, [NSString stringWithFormat:@"%ld passes for 33 parts", (long)steps]);
   NSMutableArray<NSString *> *edges = [NSMutableArray array];
   NSMutableSet<NSNumber *> *lefts = [NSMutableSet set];
   for (NSString *name in lined) {
@@ -228,6 +232,7 @@ void MVCheckDevice(void) {
   MVCheck(@"device: Doze stands as the device holds it, and Battery Saver has a row of its own", [[pane shown:@"doze"] isEqual:@"on"] && [pane shown:@"battery_saver"] != nil, [pane shown:@"doze"]);
   MVCheck(@"device: a tablet's display reads as Tablet, and a still status bar as off", [[pane shown:@"display"] isEqual:@"tablet"] && [[pane shown:@"status_bar"] isEqual:@"off"], [pane shown:@"display"]);
   MVCheck(@"device: the screen reader has a row, and a colour filter a choice of the five", [pane shown:@"voiceover"] != nil && filters.numberOfItems == 5 && [filters.itemArray[2].representedObject isEqual:@"protanopia"], [pane shown:@"voiceover"]);
+  MVCheck(@"device: Bold Text is a switch, standing as the device reads it", [[pane shown:@"bold_text"] isEqual:@"on"] && [MVInTurkish(@"Bold Text") isEqual:@"Kalın Metin"], [pane shown:@"bold_text"]);
   [window pokeClick:@"deviceBack"];
   MVPump(0.2);
   MVCheck(@"device: Put Back All sends restore, by a real click", [sent.lastObject[@"name"] isEqual:@"deviceRestore"], sent.description);
@@ -287,8 +292,10 @@ void MVCheckDevice(void) {
   [pane show:@{@"op": @"answer",
                @"name": @"device",
                @"platform": @"ios",
-               @"conditions": @[@{@"name": @"text_size", @"value": @"extra-extra-large"}, @{@"name": @"thermal", @"value": @"ThermalStateFair"}]}];
+               @"conditions": @[@{@"name": @"text_size", @"value": @"extra-extra-large"}, @{@"name": @"thermal", @"value": @"ThermalStateFair"}, @{@"name": @"bold_text", @"why": @"This can't be changed on an iPhone or iPad from here."}]}];
   MVCheck(@"device: an iPhone's text size stands as read, not as the first size its name ends like", [[pane shown:@"text_size"] isEqual:@"extra-extra-large"] && [[pane shown:@"thermal"] isEqual:@"fair"], [pane shown:@"text_size"]);
+  NSString *bold = [pane shown:@"bold_text"];
+  MVCheck(@"device: and its Bold Text, which the phone has and appdyno cannot set, stands greyed with why", [bold isEqual:[@"disabled: " stringByAppendingString:MVWord(@"This can't be changed on an iPhone or iPad from here.")]] && !MVFindControl(window.nsWindow.contentView, @"condition:bold_text").enabled, bold);
   MVCheck(@"device: and on iOS an Android row not read stands hidden, and an iOS one stands", [[pane shown:@"sensor"] isEqual:@"absent"] && ![[pane shown:@"liquid_glass"] isEqual:@"absent"], [pane shown:@"liquid_glass"]);
   // a Samsung's own scale, none of the menu's, read 1.1 where the menu's read as percents
   [pane show:@{@"op": @"answer",

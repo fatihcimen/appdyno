@@ -78,20 +78,31 @@ const APPS_SWIPES = 20;
 
 /** How long a link's screen has to hold still: an app it starts, as an action's settle allows 3 s. */
 const LINK_SETTLE_MS = 5_000;
+/** Android's answer to a link equal to the one that started the app's task: the task comes to the front, and that is all. */
+const TO_FRONT =
+  ": Android gave it to the screen in front with no new start, as it does a link equal to the one that started the app's task; restart: true sends it to a fresh start";
 
 /**
  * What a link did, by the screen it left: iOS asks before a scheme first opens an app, and nothing opens until then.
- * `answered`: the app whose "Open in …?" the device answered on the way. `before`: the screen before a link held to
- * the app, where one that changed nothing on it is not said opened, answered or not. A part the settle found moving by
- * itself, as a carousel, changes with no link taken: only a change beside it counts.
+ * `said.answered`: the app whose "Open in …?" the device answered on the way. `before`: the screen before a link held
+ * to the app, where one that changed nothing on it is not said opened, answered or not. A part the settle found moving
+ * by itself, as a carousel, changes with no link taken: only a change beside it counts. `said.toFront` with a screen
+ * that did not change: the link reached no activity, and a fresh start is how it reaches one.
  */
 const linkSaid =
-  (s: Session, href: string, answered?: string, notIn?: string, before?: Screen, fresh = '') =>
+  (
+    s: Session,
+    href: string,
+    said: { answered?: string; toFront?: true } = {},
+    notIn?: string,
+    before?: Screen,
+    fresh = '',
+  ) =>
   (screen: Screen | undefined) => {
     const asks = screen && s.device.platformScreen.systemAlert(screen.tree, screen.elements);
     if (asks) return `sent ${href}, and ${systemAsks(asks)}`;
     const same = before && screen && !changedBeside(before.list, screen.list, s.lastSettle.band);
-    return `${same ? 'sent' : 'opened'} ${href}${notIn ? ` in another app: ${notIn} does not open it` : ''}${answered ? `, answering the system's "Open in …?" for ${answered} on the way` : ''}${fresh}`;
+    return `${same ? 'sent' : 'opened'} ${href}${notIn ? ` in another app: ${notIn} does not open it` : ''}${said.answered ? `, answering the system's "Open in …?" for ${said.answered} on the way` : ''}${fresh}${same && said.toFront ? TO_FRONT : ''}`;
   };
 
 export function appOps(ctx: ServerContext, { changing, afterChange }: Answers, { one }: Steps) {
@@ -247,7 +258,7 @@ export function appOps(ctx: ServerContext, { changing, afterChange }: Answers, {
           result: { result, notIn },
           was,
         } = await changing(s, () => openIn(s, href, app));
-        const answered = typeof result === 'object' ? result.answered : undefined;
+        const said = typeof result === 'object' ? result : undefined;
         const arrived = {
           // an app that takes the site's links comes in front with no page to show
           met: (x: Screen) =>
@@ -260,7 +271,7 @@ export function appOps(ctx: ServerContext, { changing, afterChange }: Answers, {
         return afterChange(
           s,
           held ? { ...was, base: held.list } : was,
-          linkSaid(s, href, answered, notIn, held, fresh),
+          linkSaid(s, href, said, notIn, held, fresh),
           read,
           undefined,
           from !== undefined && (!app || notIn) ? arrived : undefined,
