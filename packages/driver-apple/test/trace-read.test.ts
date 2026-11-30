@@ -1,11 +1,13 @@
+import { randomUUID } from 'node:crypto';
 import { chmodSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
-import { hostCan } from '@appdyno/core';
+import { exclusively, hostCan, sleep } from '@appdyno/core';
 import { DeviceError } from '@appdyno/protocol';
 import { queryTraceFile, recordTrace, traceTable } from '../src/trace.js';
 import { againHint, stoppedLate } from '../src/trace-read.js';
+import { startFile } from '../src/runner-start.js';
 
 const TABLE =
   '<trace-query-result><node><schema name="t"><col><mnemonic>a</mnemonic></col></schema></node></trace-query-result>';
@@ -97,6 +99,34 @@ describe('reading a trace', () => {
         message: 'the trace tool did not find process 42 for 240 s, though it runs',
         hint: "a phone's trace tool does not find a process for minutes after a recording attached to it: measure again in a few minutes",
       });
+      expect(tries()).toBe(1);
+    },
+  );
+
+  // the tool begun in the first second or so of a runner's xcodebuild hung before it recorded, on a simulator
+  it.runIf(hostCan('iOS'))(
+    'begins no recording on a device while a runner starts on it, here or in another process',
+    async () => {
+      const tries = fakeTool('exit 1');
+      const device = randomUUID().toUpperCase();
+      const start = { done: (): void => undefined };
+      const starting = exclusively(
+        startFile(device),
+        'a runner start',
+        () => new Error('held'),
+        () => new Promise<void>((done) => (start.done = done)),
+      );
+      const recording = recordTrace({
+        template: 'Time Profiler',
+        device,
+        seconds: 1,
+        dir: mkdtempSync(join(tmpdir(), 'appdyno-record-')),
+      }).catch((e: unknown) => e);
+      await sleep(1_000);
+      expect(tries()).toBe(0);
+      start.done();
+      await starting;
+      expect(await recording).toMatchObject({ code: 'UNSUPPORTED' });
       expect(tries()).toBe(1);
     },
   );

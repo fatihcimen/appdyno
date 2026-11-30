@@ -33,15 +33,8 @@ import { heldLaunch } from './sim-held.js';
 import { assertUdid, Simctl, xcodeEnv } from './simctl.js';
 import { recordXctMetrics } from './xct-metrics.js';
 import { watchSimulator } from './runner-watch.js';
-import { startHint, startPhase } from './runner-start.js';
+import { ON_ITS_WAY_MS, START_MS, startFile, startHint, startPhase } from './runner-start.js';
 
-/** A first start installs the runner (on a phone, UI automation may wait for an approval): allow for it. */
-const START_MS = 180_000;
-/**
- * What a start that has got on to launching the runner has from then: one killed there at its time, on a Mac at load
- * 40 to 370, was started again from nothing, seven times.
- */
-const ON_ITS_WAY_MS = 90_000;
 const POLL_MS = 250;
 const PROGRESS_MS = 5_000;
 
@@ -172,7 +165,7 @@ export class IosRunnerLauncher {
     return join(stateDir(), `ios-${this.udid}.log`);
   }
   private get startPath() {
-    return join(stateDir(), `ios-${this.udid}.starting`);
+    return startFile(this.udid);
   }
   /** What xcodebuild keeps of a session, replaced at each start: left to itself it keeps every one, in DerivedData. */
   private get keptPath() {

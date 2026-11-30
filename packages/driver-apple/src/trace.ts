@@ -22,6 +22,7 @@ import { shownTable } from './trace-show.js';
 import { childrenNamed, endLeftBehind, HUB } from './left-behind.js';
 import { startWord } from './trace-processes.js';
 import { watchKtraces } from './trace-temp.js';
+import { runnerStarted } from './runner-start.js';
 
 export { traceDetail, traceTable } from './trace-read.js';
 
@@ -143,6 +144,7 @@ async function olderXcodeOf(device: string) {
 }
 
 async function recordOnce(r: TraceRecording, attach: number | undefined): Promise<string> {
+  await runnerStarted(r.device);
   await mkdir(r.dir, { recursive: true });
   const tracePath = join(
     r.dir,

@@ -1,3 +1,28 @@
+import { join } from 'node:path';
+import { ownerIn, pause, reportProgress, stateDir } from '@appdyno/core';
+
+/** A first start installs the runner (on a phone, UI automation may wait for an approval): allow for it. */
+export const START_MS = 180_000;
+/**
+ * What a start that has got on to launching the runner has from then: one killed there at its time, on a Mac at load
+ * 40 to 370, was started again from nothing, seven times.
+ */
+export const ON_ITS_WAY_MS = 90_000;
+
+/** The file a runner's start holds on its device, whichever process starts it: one start at a time. */
+export const startFile = (udid: string) => join(stateDir(), `ios-${udid}.starting`);
+
+/**
+ * Once no runner is starting on `udid`, by this process or another, for as long as a start may take. The trace tool
+ * begun 0.5 to 1 s into a runner's start hung before it recorded, 2 times of 3 on an iOS 27.2 simulator; begun before
+ * the start, or 1.5 s and more into it, it recorded, 6 of 6. A phone waits the same, untried there.
+ */
+export async function runnerStarted(udid: string) {
+  const ends = Date.now() + START_MS + ON_ITS_WAY_MS;
+  if (ownerIn(startFile(udid))) reportProgress('waiting for the iOS runner to start');
+  while (ownerIn(startFile(udid)) && Date.now() < ends) await pause(250);
+}
+
 /**
  * Where a runner's start has got to, by the last milestone of xcodebuild's log: the runner's own first line once it is
  * launched (`Runner-Runner[pid:tid] Running tests...`), its test suite once it runs. xcodebuild names where it writes its
