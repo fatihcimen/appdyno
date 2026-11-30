@@ -9,6 +9,8 @@ import { GrpcMessages, grpcFrame, imageInfo, imageRequest } from '../src/grpc-im
 import { grpcArgs } from '../src/emulators.js';
 import { EmulatorMirror, findGrpc } from '../src/mirror-emulator.js';
 import type { AndroidMirror } from '../src/mirror.js';
+import { MirrorSession, type MirrorState } from '@appdyno/core';
+import { FakeViewer } from '@appdyno/testing/mirror-fakes.js';
 
 const dir = mkdtempSync(join(tmpdir(), 'appdyno-grpc-'));
 const stateBefore = process.env.APPDYNO_STATE_DIR;
@@ -209,6 +211,7 @@ const phone = (
     status: vi.fn(() => Promise.resolve(screen)),
     check: vi.fn(() => Promise.resolve({ ok: true, routes: ['agent'] })),
     keyframe: vi.fn(() => Promise.resolve()),
+    wake: vi.fn(() => Promise.resolve()),
     watch: vi.fn(() => () => undefined),
     ...mocks,
   } as unknown as AndroidMirror;
@@ -395,8 +398,8 @@ describe('an emulator mirror', () => {
   });
 
   /**
-   * The picture is the viewer's before the emulator answers: a refusal ends it, the session opens it again, and that
-   * open is the guest's.
+   * The picture is the viewer's before the emulator answers: a refusal ends it and asks to be opened again, and that
+   * open is the guest's. It never says the emulator does not answer: it did.
    */
   const refusedThenGuest = async (port: number) => {
     const seen: string[] = [];
@@ -404,7 +407,10 @@ describe('an emulator mirror', () => {
     mirror.watch((s) => seen.push(s));
     const open = () => mirror.open({ quality: 'auto' }, signal, () => undefined);
     expect(await open()).toMatchObject({ kind: 'pixels' });
-    await until(() => seen.includes('emulator-off'));
+    await until(() => seen.length > 0);
+    // what its close would say comes after, and is not said
+    await new Promise((r) => setTimeout(r, 50));
+    expect(seen).toEqual(['reopen']);
     const guest = await open();
     expect(guest).toMatchObject({ kind: 'adb' });
     // the one after it asks the emulator again
@@ -426,6 +432,35 @@ describe('an emulator mirror', () => {
 
   it('a port nothing listens on: the same', async () => {
     expect(await refusedThenGuest(1)).toMatch(/ECONNREFUSED|connect/);
+  });
+
+  it("in a session, a refusal shows the guest's picture and its reason at once, and no word of an emulator off", async () => {
+    const emulator = await fakeEmulator((s) => {
+      s.respond(
+        { ':status': 200, 'grpc-status': '16', 'grpc-message': 'no token' },
+        { endStream: true },
+      );
+    });
+    close = emulator.close;
+    const viewer = new FakeViewer();
+    const states: MirrorState[] = [];
+    const session = new MirrorSession({
+      mirror: new EmulatorMirror('emulator-5720', phone(), () => ({ port: emulator.port })),
+      viewer: () => Promise.resolve(viewer),
+      options: { quality: 'auto' },
+      title: 'an emulator',
+      onChange: (s) => states.push(s),
+    });
+    const began = Date.now();
+    await session.start();
+    await until(() => viewer.of('attach').length === 2);
+    // it waited a second for the device's check, where it said the emulator did not answer
+    expect(Date.now() - began).toBeLessThan(200);
+    const sources = viewer.of('attach').map((m) => (m as { source: { kind: string } }).source.kind);
+    expect(sources).toEqual(['pixels', 'adb']);
+    expect((viewer.of('note').at(-1) as { text: string }).text).toContain('no token');
+    expect(states.filter((s) => s.state === 'waiting')).toEqual([]);
+    await session.stop('done');
   });
 
   it('input goes as on a phone, and close ends both; twice is once', async () => {
