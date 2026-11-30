@@ -51,14 +51,10 @@ import {
   staticTexts,
 } from './platform-screen.js';
 import { untilTaken } from './sim-open.js';
+import { openSettingsLink, SETTINGS_APP } from './settings-pages.js';
 import { assertBundle, runsBy } from './simctl.js';
 import { pageToCome } from './simpage.js';
 import { launchSettling } from './simsettle.js';
-
-const SETTINGS_APP = 'com.apple.Preferences';
-const ANOTHER_SECTION = 'prefs:root=SCREEN_TIME';
-/** Long enough for Settings to take the first of two links. */
-const SECTION_MS = 700;
 
 /** How long a field has to report the focus before the keys go to whatever has the keyboard. */
 const KEYS_AFTER_MS = 2_000;
@@ -238,12 +234,7 @@ export abstract class IosDevice extends RpcDevice implements Device {
       );
     const row = 'app' in to ? await this.appName(to.app) : undefined;
     await this.target(SETTINGS_APP);
-    await this.queue.run(async () => {
-      // a link while it shows another page of that section only brings that page back; a restart cost a read 15 s
-      await this.ops.openSettings(ANOTHER_SECTION);
-      await sleep(SECTION_MS);
-      await this.ops.openSettings(link);
-    });
+    await this.queue.run(() => openSettingsLink((l) => this.ops.openSettings(l), link));
     return row ? { row } : {};
   }
 
