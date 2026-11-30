@@ -1,5 +1,5 @@
 import { join } from 'node:path';
-import { keepPasscodeStateIn } from '../src/passcode-store.js';
+import { keepPasscodeStateIn } from '../src/passcode-folder.js';
 
 /**
  * Runs in every worker of a unit test run, before any test: the plain state of a saved passcode is one folder of this

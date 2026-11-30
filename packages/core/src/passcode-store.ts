@@ -3,8 +3,11 @@ import { join } from 'node:path';
 import { DeviceError, LOCKED_HINT } from '@appdyno/protocol';
 import { z } from 'zod';
 import { onMac, passcodeDir } from './host.js';
+import { passcodeStateIn } from './passcode-folder.js';
 import { run } from './run.js';
 import { readState, safeName, updateState } from './state.js';
+
+export { keepPasscodeStateIn } from './passcode-folder.js';
 
 /**
  * A device's saved passcode: written by a person or an agent, typed only on that device's own lock screen, and given
@@ -64,20 +67,6 @@ const Kept = z
   })
   .strict();
 type Kept = z.infer<typeof Kept>;
-
-/**
- * Where the plain state is kept: one folder for this user (`passcodeDir`), whatever `APPDYNO_STATE_DIR` or XDG's
- * variables say, as the system's store is one for this user too. A count that moved with the state folder would begin
- * again at 0 in each, and one in a folder of caches goes with them.
- */
-let folder: string | undefined;
-
-/** The folder a test keeps the plain state in, in place of this user's own; the one it was kept in, to put back. */
-export function keepPasscodeStateIn(dir: string | undefined) {
-  const was = folder;
-  folder = dir;
-  return was;
-}
 
 /**
  * A device's state as its file has it. No file is nothing saved and nothing wrong; a file that cannot be read, or is
@@ -221,7 +210,7 @@ const secretService = (tool: SecretTool) => {
  * the command line, the Mac app. Nothing here answers the secret but `forTry`, which a driver alone calls, on a lock
  * screen it has checked.
  */
-export function passcodes(tool: SecretTool = systemTool, dir = folder ?? passcodeDir()) {
+export function passcodes(tool: SecretTool = systemTool, dir = passcodeStateIn() ?? passcodeDir()) {
   const system = () => (onMac() ? keychain(tool) : secretService(tool));
   const fileOf = (id: string) => join(dir, `${safeName(id)}.json`);
   const state = (id: string): Kept => readKept(fileOf(id), id);
