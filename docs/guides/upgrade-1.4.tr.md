@@ -77,7 +77,7 @@ Bu Mac'te stdio üzerinden başlatılan ve elicitation bildirmeyen bir istemci a
 
 ## Katalog
 
-Bir istemcinin her oturumda okuduğu katalog 33.651 karakterdir, 1.3.10'da 26.838 idi: hiçbir araç eklenmedi. Yer yukarıdaki parametreler ve eylemlerin; 1.4.2'den beri her araç ortak argümanlarının ne olduğunu da söyler. Token'larını sayan bir istemci yalnızca kullandığı grupları listeletebilir, örneğin `appdyno mcp --toolsets core,network,perf`: her grubun boyutu [Yalnızca bazı araçları listelemek](../reference/tools.tr.md#yalnızca-bazı-araçları-listelemek) bölümünde.
+Bir istemcinin her oturumda okuduğu katalog 33.783 karakterdir, 1.3.10'da 26.838 idi: hiçbir araç eklenmedi. Yer yukarıdaki parametreler ve eylemlerin; 1.4.2'den beri her araç ortak argümanlarının ne olduğunu da söyler. Token'larını sayan bir istemci yalnızca kullandığı grupları listeletebilir, örneğin `appdyno mcp --toolsets core,network,perf`: her grubun boyutu [Yalnızca bazı araçları listelemek](../reference/tools.tr.md#yalnızca-bazı-araçları-listelemek) bölümünde.
 
 ## Aynı kalanlar
 
