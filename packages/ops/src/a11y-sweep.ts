@@ -269,6 +269,8 @@ export async function sweptScan(s: Session, o: SweepOptions) {
         continue;
       }
       set = true;
+      // what was read before the setting is no longer the screen
+      s.acted();
       await s.settle(SETTLE.quietMs, SETTLE.maxMs);
       const now = await s.read();
       if (
@@ -312,6 +314,11 @@ export async function sweptScan(s: Session, o: SweepOptions) {
       back.notRestored.push(...done.notRestored);
       if (done.notRestored.length) say(`could not put back ${done.notRestored.join('; ')}`);
       else if (set) say('put back');
+      if (set) {
+        // the next setting, and the call after the sweep, start from the screen as it was again
+        s.acted();
+        await s.settle(SETTLE.quietMs, SETTLE.maxMs).catch(() => undefined);
+      }
     }
   }
   const whole = !first.r.truncated && variants.every((v) => !v.scan.truncated);
@@ -327,5 +334,5 @@ export async function sweptScan(s: Session, o: SweepOptions) {
   keepScan(s, base.app, whole, record);
   scan.sweep = { ran, ...back };
   scan.elapsedMs = Date.now() - t0;
-  return { scan, engine: first.r.engine, note: first.note, swept: base };
+  return { scan, engine: first.r.engine, note: first.note, swept: base, screen: first.screen.hash };
 }

@@ -128,14 +128,20 @@ export function diagnoseOps(ctx: ServerContext, { clean }: Answers) {
         const audit = () => s.device.audit({ ...(types && { types }), maxIssues: OBSERVED_MAX });
         const o = { standard, types, clean };
         // a sweep changes the device: in turn with the actions sent before it, as `inTurn` passes a call that reads
-        const { scan, engine, note, swept } = settings?.length
+        const { scan, engine, note, swept, screen } = settings?.length
           ? await afterActions(ctx.acting, () => sweptScan(s, { ...o, settings, audit }))
           : await auditOfScreen(s, audit).then(({ r, note, screen }) => {
               const judged = scanOfAudit(s, r, screen, o);
-              return { scan: judged.scan, engine: r.engine, note, swept: judged };
+              return {
+                scan: judged.scan,
+                engine: r.engine,
+                note,
+                swept: judged,
+                screen: screen.hash,
+              };
             });
         if (dir) scan.files = await writeScanDetail(s, ctx.policy, dir, scan);
-        lastAudit.set(s, { scan, swept });
+        lastAudit.set(s, { scan, swept, screen });
         const [head = '', ...rest] = scanSummary(scan, {
           unit: sizeUnitOf(s.device).unit,
           ...(scan.app && { app: scan.app.id }),

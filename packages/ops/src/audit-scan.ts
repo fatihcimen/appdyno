@@ -86,10 +86,10 @@ export function scanOfAudit(s: Session, r: AuditResult, screen: Screen, o: ScanO
 }
 
 /**
- * A session's last audit: its scan as answered, and the screen as it was with what its rules made of it, which a
- * flow's run keeps of each audit step and compares a language's run with.
+ * A session's last audit: its scan as answered, the screen as it was with what its rules made of it, and that screen's
+ * layout digest, which a flow's run keeps of each audit step and compares a language's run with.
  */
-export const lastAudit = new WeakMap<Session, { scan: A11yScan; swept: Swept }>();
+export const lastAudit = new WeakMap<Session, { scan: A11yScan; swept: Swept; screen: string }>();
 
 /** Where a scan's detail may go, refused before anything is asked of the device: a folder the server writes in. */
 export const scanDirAllowed = (policy: Pick<Policy, 'writeDirs'>, dir: string) =>

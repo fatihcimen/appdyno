@@ -153,6 +153,9 @@ describe('a settings sweep', () => {
     expect(sweep.ran[0]).toMatchObject({ setting: 'dark', outcome: 'screen-changed' });
     expect(now.dark_mode).toBe('no');
     expect(r.text).toContain('dark on not checked, the screen changed');
+    // what is read next is the screen put back, not the one the setting brought up
+    expect((await call('read_screen', {})).text).toContain('"OK"');
+    expect((await call('tap_screen', { selector: { text: 'OK' } })).text).not.toMatch(/^[A-Z_]+:/);
   });
 
   it('says a setting the device refuses was not set, and one it reads as on already, and changes neither', async () => {

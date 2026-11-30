@@ -304,10 +304,11 @@ export function flowRunner(
   };
 
   /** An audit the tool answered, kept with the screen it was of: `after`, the step whose new screen `audit each` took. */
-  const keep = async (s: Session, st: FlowStep, at: Place, t0: number, after?: number) => {
+  const keep = (s: Session, st: FlowStep, at: Place, t0: number, after?: number) => {
     const last = lastAudit.get(s);
     if (!last) return;
-    const screen = (await s.current()).hash;
+    // the screen audited, not one a sweep's settings left a read of
+    const { screen } = last;
     at.seen.add(screen);
     at.swept.push(last.swept);
     at.audits.push(
@@ -357,7 +358,7 @@ export function flowRunner(
     const answered = await must(ops()[name], `the op ${name}`).handler(
       opInput(name, args, `audit each, line ${String(each.line)}`),
     );
-    await keep(s, each, at, t0, st.line);
+    keep(s, each, at, t0, st.line);
     try {
       auditWithin(each, answered);
     } catch (e) {
@@ -418,7 +419,7 @@ export function flowRunner(
     const warnings = [...(data.warnings ?? []), ...(await failedSince(s, t0, '', clean))];
     const whole = Date.now() - t0;
     if (st.action === 'audit' && answered) {
-      await keep(s, st, at, t0);
+      keep(s, st, at, t0);
       if (st.args.each) at.each = st;
       auditWithin(st, answered);
     } else if (at.each) await auditEach(s, st, at);
