@@ -305,4 +305,32 @@ final class PressSeenTests: XCTestCase {
         XCTAssertEqual(press("c", into: field, over: { field.sent.count >= 1 }), Pressed(seen: false, sent: 1))
         XCTAssertEqual(field.sent.count, 1)
     }
+
+    /// A lock screen's keypad as iOS lays it out, each key labelled as `label` makes it.
+    private func keypad(_ label: (Character) -> String = { String($0) }) -> [PadKey] {
+        let digits = Array("1234567890").enumerated().map { at, digit in
+            PadKey(label: label(digit), x: Double(at % 3), y: Double(at / 3))
+        }
+        return digits + [PadKey(label: "Emergency", x: 0, y: 4), PadKey(label: "Cancel", x: 2, y: 4)]
+    }
+
+    func testAPasscodeIsPressedOnTheKeysItsDigitsAreOn() {
+        let taps = passcodeTaps("1905", on: keypad())
+        XCTAssertEqual(taps?.map(\.label), ["1", "9", "0", "5"])
+        XCTAssertEqual(taps?.first.map { [$0.x, $0.y] }, [0, 0])
+        // the letters under a digit, as some keys say them
+        let lettered = keypad { $0 == "2" ? "2 ABC" : $0 == "7" ? "7, PQRS" : String($0) }
+        XCTAssertEqual(passcodeTaps("27", on: lettered)?.map(\.label), ["2 ABC", "7, PQRS"])
+    }
+
+    func testNothingIsPressedWhereAKeyIsMissingOrTheKeysAreNoKeypad() {
+        XCTAssertNil(passcodeTaps("12a4", on: keypad()))
+        XCTAssertNil(passcodeTaps("", on: keypad()))
+        XCTAssertNil(passcodeTaps("1234", on: Array(keypad().dropFirst())))
+        // a digit on two keys is no keypad of a lock screen's
+        XCTAssertNil(passcodeTaps("1234", on: keypad() + [PadKey(label: "3", x: 9, y: 9)]))
+        // a label that is a number, or a word that begins with a digit
+        XCTAssertFalse(keypadShown(keypad { $0 == "4" ? "42" : String($0) }))
+        XCTAssertFalse(keypadShown(keypad { $0 == "4" ? "4th" : String($0) }))
+    }
 }

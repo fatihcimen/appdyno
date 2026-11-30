@@ -22,6 +22,7 @@ export * from './pool-state.js';
 export * from './host-gate.js';
 export * from './host.js';
 export * from './passcode-store.js';
+export * from './passcode-span.js';
 export { agentLeft, olderThan, otherHosts, sharedAgent } from './agent-hosts.js';
 export * from './stats.js';
 export * from './must.js';

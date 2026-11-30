@@ -187,6 +187,21 @@ export class IosBarePhone extends IosPhoneDevice {
   }
 
   /**
+   * The runner types a saved passcode; with nothing installed none is typed, as the phone's key service was not seen to
+   * reach its lock screen. Refused before the passcode is read, so nothing is counted.
+   */
+  override async typePasscode(secret: () => Promise<string>) {
+    if (this.byRunner) return super.typePasscode(secret);
+    const wanted = await this.ctl.passcodeWanted();
+    if (wanted === false) return 'not locked';
+    throw new DeviceError(
+      'DEVICE_LOCKED',
+      `${this.serial} is driven with nothing installed, where a saved passcode is not typed: the signed runner types it`,
+      LOCKED_HINT,
+    );
+  }
+
+  /**
    * A dark screen is woken, and with no passcode its lock screen opened, before it is read, as the runner's read does:
    * the first press wakes it to the lock screen, the next opens it. A lit lock screen behind a passcode is refused alike.
    */

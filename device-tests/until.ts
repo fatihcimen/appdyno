@@ -26,6 +26,8 @@ const NAMED = [
   'APPDYNO_VIEWS_DEVICE',
   'APPDYNO_PAIR',
   'APPDYNO_SEVERAL',
+  'APPDYNO_PASSCODE_EMULATOR',
+  'APPDYNO_PASSCODE_IPHONE',
 ];
 
 export const devicesOfRun = (env: Record<string, string | undefined> = process.env) => [

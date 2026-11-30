@@ -261,3 +261,58 @@ extension Device {
         }
     }
 }
+
+extension Device {
+    /// What the lock screen shows, in any language.
+    static let lockScreenMark = "lockscreen-date-view"
+
+    /// The saved passcode on the lock screen's own keypad (`passcode.type`): the home screen app alone in front with
+    /// its lock screen, read from one snapshot; each key then pressed at its place by the event synthesizer, which
+    /// writes no label of it in what xcodebuild keeps, the home screen app asked again before each key and the keypad
+    /// read again before the last, which confirms a passcode of the length the phone asks for. No `keys`: only the
+    /// check, and whether the keypad is up.
+    func typePasscode(_ keys: String?, job: Job) throws -> [String: Any] {
+        guard EventShim.available else {
+            throw AgentError("UNSUPPORTED", "this XCTest has no event synthesizer, and a key pressed otherwise is "
+                + "written by its label in what xcodebuild keeps")
+        }
+        let pad = try lockScreenPad()
+        guard let keys else { return ["entry": keypadShown(pad)] }
+        guard let taps = passcodeTaps(keys, on: pad) else {
+            throw AgentError("DEVICE_LOCKED", "the lock screen's keypad has no key for each character of the passcode")
+        }
+        for (index, key) in taps.enumerated() {
+            try job.stillWaited(before: "a key")
+            if index == taps.count - 1, try lockScreenPad() != pad { return ["confirmed": false] }
+            guard front().1 == Device.springboardId else {
+                throw AgentError("DEVICE_LOCKED", "the lock screen is no longer in front")
+            }
+            guard try EventShim.tap(CGPoint(x: key.x, y: key.y), orientation: 1) else {
+                throw AgentError("INTERNAL", "the event synthesizer refused a key")
+            }
+        }
+        return ["confirmed": true]
+    }
+
+    /// The keypad's keys of the lock screen, none while it is not up: the home screen app alone in front, by XCTest's
+    /// word, showing its lock screen's mark or that keypad.
+    private func lockScreenPad() throws -> [PadKey] {
+        guard front().1 == Device.springboardId, let snap = KeyedSnapshot.of(springboard) else {
+            throw AgentError("DEVICE_LOCKED", "the lock screen is not in front")
+        }
+        var keys: [PadKey] = []
+        var marked = false
+        var queue = [snap]
+        while let node = queue.popLast() {
+            if node.identifier == Device.lockScreenMark { marked = true }
+            if node.elementType == .button, node.isEnabled, keypadDigit(node.label) != nil {
+                keys.append(PadKey(label: node.label, x: node.frame.midX, y: node.frame.midY))
+            }
+            queue.append(contentsOf: node.children)
+        }
+        guard marked || keypadShown(keys) else {
+            throw AgentError("DEVICE_LOCKED", "the home screen app is in front, and its lock screen is not")
+        }
+        return keys.sorted { ($0.y, $0.x) < ($1.y, $1.x) }
+    }
+}

@@ -17,6 +17,7 @@ class Handlers(private val automation: Automation, private val token: String) {
     private val settling = Settling(automation, capture)
     private val a11y = AccessibilityRead(capture, settling)
     private val screenshots = Screenshots(automation, settling)
+    private val passcode = Passcode(automation, input)
     private val startedAt = SystemClock.uptimeMillis()
 
     /** No host connected: the UI automation is let go (accessibility off) until the next request. */
@@ -83,6 +84,8 @@ class Handlers(private val automation: Automation, private val token: String) {
         }
 
         "locales" -> Reply(JSONObject().put("tags", OneValue.tags(p)?.let(Locales::set) ?: Locales.get()))
+
+        "passcode.type" -> passcode.type(p)
 
         "orientation.set" -> {
             automation.turning(OneValue.kept(p))

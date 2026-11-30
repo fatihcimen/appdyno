@@ -1,6 +1,7 @@
 import {
   callClient,
   noteOnDevice,
+  typingPasscode,
   servingOp,
   PASSCODE_CAP,
   passcodes,
@@ -131,12 +132,17 @@ async function unlockNow(device: Device) {
   const run = (async () => {
     let taken = false;
     const type = async () => {
+      const typePasscode = device.typePasscode?.bind(device);
+      if (!typePasscode) return undefined;
       try {
-        return await device.typePasscode?.(async () => {
-          const secret = await store().forTry(key);
-          taken = true;
-          return secret;
-        });
+        // no picture of the screen from before the wake until the try has ended, by this call or another
+        return await typingPasscode(device.serial, () =>
+          typePasscode(async () => {
+            const secret = await store().forTry(key);
+            taken = true;
+            return secret;
+          }),
+        );
       } catch (e) {
         // before the passcode was taken the driver's words are its own check's; after it they may quote the passcode,
         // and are said by none of them

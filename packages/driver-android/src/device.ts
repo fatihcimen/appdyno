@@ -10,6 +10,7 @@ import {
 import {
   assertLatLon,
   must,
+  pastPasscode,
   RETRY_SAFE,
   RpcDevice,
   swipeThrough,
@@ -50,6 +51,7 @@ import { androidHardware } from './hardware.js';
 import { EmulatorMirror } from './mirror-emulator.js';
 import { androidScreen } from './platform-screen.js';
 import { AndroidRecorder } from './record.js';
+import { typeOnKeyguard } from './passcode.js';
 import { ANDROID_PAGES, openSearch, openSettingsAt } from './settings-pages.js';
 import { AndroidWeb } from './web.js';
 import { currentFocus, focusSteady, lockedError, wakeScreen } from './wake.js';
@@ -181,6 +183,9 @@ export class AndroidDevice extends RpcDevice implements Device {
   private readonly life: AndroidLifecycle;
   memoryWarning = (app: string, level?: string) => this.life.memoryWarning(app, level);
   shake = () => this.life.shake();
+  /** The saved passcode on the keyguard's own entry (`passcode.ts`). */
+  typePasscode = (secret: () => Promise<string>) =>
+    typeOnKeyguard(this.serial, this.sh, (p) => this.callInSpan('passcode.type', p), secret);
   // React Native's own page gives the menu key; a debug build opens its menu on it, Metro or none
   devMenu = () => this.sh('input keyevent 82').then(() => 'the menu key');
   endInBackground = (app: string) => this.life.endInBackground(app);
@@ -267,6 +272,7 @@ export class AndroidDevice extends RpcDevice implements Device {
   }
 
   async act(action: ActParams, opts: ActOptions = {}): Promise<ActResult> {
+    await pastPasscode(this.serial);
     const once = () => this.queue.run(() => this.actNow(action, opts, durationOf(action)));
     return once().catch(async (e: unknown) => {
       // the agent refuses a touch on a dark screen before it is made: it would reach nothing

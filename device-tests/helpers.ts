@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { assert } from 'vitest';
 import { Adb, iphoneProvider, Devicectl, IosPhoneDevice } from './workspace.js';
 import type { DeviceProvider } from '@appdyno/core';
-import { DEFAULT_POLICY, ServerContext } from '@appdyno/ops';
+import { DEFAULT_POLICY, ServerContext, writeDirsOf } from '@appdyno/ops';
 import { checkedOps, opCaller } from '@appdyno/testing/calls.js';
 import type { Client } from '@modelcontextprotocol/client';
 
@@ -36,7 +36,8 @@ export function keepSimulatorCrashReports() {
 export const SUITE_POLICY = {
   ...DEFAULT_POLICY,
   allowDataLoss: 'all' as const,
-  writeDirs: [tmpdir()],
+  // and APPDYNO_ALLOW_WRITE's, as a server takes them: a build made outside the checkout
+  writeDirs: writeDirsOf([tmpdir()]),
 };
 
 /** The operations on one device with stores of their own, as a client calls them. */

@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { mkdir, mkdtemp, rm } from 'node:fs/promises';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import {
   must,
   joinVideos,
@@ -40,6 +40,39 @@ function folderOf(h: RecordingHandle) {
   return dir;
 }
 
+/** A hole a hold left in a recording: the segment before it, and when it began and ended, in ns of the device's clock. */
+const HOLE = /^hole (seg\d+\.mp4) (\d+) (\d+)$/;
+
+/** The holes after each segment, in ms, by the segment's name. */
+function holesIn(lines: string[]) {
+  const after = new Map<string, number>();
+  for (const l of lines) {
+    const m = HOLE.exec(l.trim());
+    if (m?.[1]) after.set(m[1], (after.get(m[1]) ?? 0) + (Number(m[3]) - Number(m[2])) / 1e6);
+  }
+  return after;
+}
+
+/** Each recording's folder on the device that still records. */
+const RECORDING = `for d in ${REMOTE_DIR}/video-*; do [ -d "$d" ] && [ ! -e "$d/done" ] || continue; `;
+
+/**
+ * Every recording on the device held between two of its segments, whichever host started it: its `screenrecord` ends
+ * now, its file whole, and none starts again until `FREE_RECORDINGS`. Says `held` once no `screenrecord` runs on the
+ * device at all, else `still`: what records the screen then is another's, and nothing is to be shown to it.
+ */
+export const HOLD_RECORDINGS =
+  `${RECORDING}date +%s%N > "$d/hold"; p=$(cat "$d/pid" 2>/dev/null); ` +
+  `[ -n "$p" ] && grep -q screenrecord /proc/$p/cmdline 2>/dev/null && kill -INT $p; done; ` +
+  'n=0; while pgrep -x screenrecord >/dev/null && [ $n -lt 50 ]; do sleep 0.1; n=$((n+1)); done; ' +
+  'pgrep -x screenrecord >/dev/null && echo still || echo held';
+
+/** Every held recording let go, the hole it leaves written down after its last segment. */
+export const FREE_RECORDINGS =
+  `for d in ${REMOTE_DIR}/video-*; do [ -e "$d/hold" ] || continue; ` +
+  `echo "hole seg$(ls "$d" | grep -c '^seg[0-9]*[.]mp4$').mp4 $(cat "$d/hold") $(date +%s%N)" >> "$d/holes"; ` +
+  'rm -f "$d/hold"; done';
+
 /**
  * `screenrecord` runs on the device, one segment after another, in a shell that needs no host: a command
  * line's `stop` is another process. A file ends properly only on the first SIGINT its process gets: the
@@ -62,11 +95,14 @@ export class AndroidRecorder implements ScreenRecorder {
     const dir = `${REMOTE_DIR}/video-${randomBytes(4).toString('hex')}`;
     const segment = segmentSeconds();
     const bitRate = light ? LIGHT_BIT_RATE : BIT_RATE;
+    // a held recording (`HOLD_RECORDINGS`) starts no segment until it is let go, and counts only the time it recorded
     const loop =
-      `cd ${dir}; i=0; left=${maxSeconds}; while [ ! -e stop ] && [ $left -gt 0 ]; do i=$((i+1)); ` +
-      `t=${segment}; [ $left -lt $t ] && t=$left; left=$((left-t)); ` +
+      `cd ${dir}; i=0; left=${maxSeconds}; while [ ! -e stop ] && [ $left -gt 0 ]; do ` +
+      `while [ -e hold ] && [ ! -e stop ]; do sleep 0.2; done; [ -e stop ] && break; i=$((i+1)); ` +
+      `t=${segment}; [ $left -lt $t ] && t=$left; s=$(date +%s); ` +
       `screenrecord --time-limit $t --bit-rate ${bitRate} seg$i.mp4 >>log 2>&1 & echo $! > pid; wait $!; ` +
-      `c=$?; [ $c -eq 0 ] || { echo "screenrecord exited with $c" >> log; break; }; done; touch done`;
+      `c=$?; [ $c -eq 0 ] || { echo "screenrecord exited with $c" >> log; break; }; ` +
+      `e=$(($(date +%s)-s)); [ $e -lt 1 ] && e=1; left=$((left-e)); done; touch done`;
     const session = await this.adb.startDetached(
       this.serial,
       `mkdir -p ${dir} && setsid nohup sh -c ${shq(loop)} > /dev/null 2>&1 < /dev/null &`,
@@ -108,7 +144,9 @@ export class AndroidRecorder implements ScreenRecorder {
    */
   async endedAt(h: RecordingHandle): Promise<number | undefined> {
     const dir = folderOf(h);
-    const live = 'grep -q screenrecord /proc/$(cat pid 2>/dev/null)/cmdline 2>/dev/null';
+    // a held one records again once let go
+    const live =
+      '{ [ -e hold ] || grep -q screenrecord /proc/$(cat pid 2>/dev/null)/cmdline 2>/dev/null; }';
     const out = await this.sh(
       `cd ${dir} 2>/dev/null || { echo gone; exit; }; ` +
         `if [ ! -e done ]; then ${live} && exit; sleep 1; [ ! -e done ] && ${live} && exit; fi; ` +
@@ -128,7 +166,7 @@ export class AndroidRecorder implements ScreenRecorder {
       `cd ${dir} || { echo no-dir; exit; }; touch stop; last=; n=0; while [ ! -e done ] && [ $n -lt 300 ]; do ` +
         `p=$(cat pid 2>/dev/null); if [ -n "$p" ] && [ "$p" != "$last" ] && grep -q screenrecord /proc/$p/cmdline 2>/dev/null; then ` +
         `kill -INT $p; last=$p; fi; sleep 0.2; n=$((n+1)); [ $n -eq 100 ] && last=; done; ` +
-        `[ -e done ] && echo stopped; echo; cat log 2>/dev/null; echo; ls -1 seg*.mp4 2>/dev/null`,
+        `[ -e done ] && echo stopped; echo; cat log 2>/dev/null; echo; cat holes 2>/dev/null; ls -1 seg*.mp4 2>/dev/null`,
       90_000,
     );
     if (out.startsWith('no-dir'))
@@ -139,8 +177,11 @@ export class AndroidRecorder implements ScreenRecorder {
       .filter((l) => /^seg\d+\.mp4$/.test(l.trim()))
       .map((l) => l.trim())
       .sort((a, b) => parseInt(a.slice(3), 10) - parseInt(b.slice(3), 10));
+    const holes = holesIn(lines);
     const log = lines
-      .filter((l) => l.trim() && l !== 'stopped' && !/^seg\d+\.mp4$/.test(l.trim()))
+      .filter(
+        (l) => l.trim() && l !== 'stopped' && !/^seg\d+\.mp4$/.test(l.trim()) && !HOLE.test(l),
+      )
       .join(' ')
       .slice(0, 300);
     // not beside the video: a session's end may be cut short while this copies, and leaves it
@@ -171,7 +212,13 @@ export class AndroidRecorder implements ScreenRecorder {
         ...(torn.length > 0 ? [`left out as torn: ${torn.join('; ')}`] : []),
         ...(stopped ? [] : ['screenrecord did not stop when asked, so the last part may be lost']),
       ];
-      const files = await this.finish(good, file, notes);
+      const held = good.map((g) => holes.get(basename(g)) ?? 0);
+      const heldMs = held.reduce((a, b) => a + b, 0);
+      if (heldMs > 0)
+        notes.push(
+          `no frame of ${(heldMs / 1000).toFixed(1)} s in which the saved passcode was typed: the frame before it stays on screen there`,
+        );
+      const files = await this.finish(good, file, notes, held);
       await this.sh(`rm -rf ${dir}`);
       return { files, ...(notes.length > 0 && { note: notes.join('; ') }) };
     } finally {
@@ -180,13 +227,13 @@ export class AndroidRecorder implements ScreenRecorder {
   }
 
   /** One file: the only segment, or all of them joined; else the segments, next to it, in order. */
-  private async finish(good: string[], file: string, notes: string[]) {
+  private async finish(good: string[], file: string, notes: string[], held: number[]) {
     if (good.length === 1) {
       await moveFile(must(good[0], 'a file'), file);
       return [file];
     }
     try {
-      await joinVideos(good, file);
+      await joinVideos(good, file, held);
       notes.push(`${good.length} segments joined: a moment is lost at each join`);
       return [file];
     } catch (e) {

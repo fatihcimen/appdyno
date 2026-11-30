@@ -1,6 +1,11 @@
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { must, readVideo } from '@appdyno/core';
+import { fakeVideo } from '@appdyno/testing/fake-video.js';
 import { describe, expect, it, vi } from 'vitest';
 import type { Adb } from '../src/adb.js';
-import { AndroidRecorder } from '../src/record.js';
+import { AndroidRecorder, FREE_RECORDINGS, HOLD_RECORDINGS } from '../src/record.js';
 
 /** A device whose folder reads as `reads` says, one read at a time, the last for ever. */
 const saying = (...reads: string[]) =>
@@ -109,5 +114,50 @@ describe('a recording that stops', () => {
       r.stop({ dir: '/data/local/tmp/appdyno/video-0123abcd', file: 'out.mp4' }),
     ).rejects.toMatchObject({ code: 'NOT_FOUND' });
     expect(asked[0]).toMatch(/^cd \/data\/local\/tmp\/appdyno\/video-0123abcd \|\|/);
+  });
+});
+
+describe('a recording held while the saved passcode was typed', () => {
+  it('keeps the frame before the hole on screen over it, and says so', async () => {
+    const state = mkdtempSync(join(tmpdir(), 'appdyno-record-'));
+    vi.stubEnv('APPDYNO_STATE_DIR', state);
+    try {
+      const r = new AndroidRecorder(
+        {
+          exec: (_serial: string, command: string) =>
+            Promise.resolve(
+              command.startsWith('cd') && command.includes('touch stop')
+                ? 'stopped\n\n\nhole seg1.mp4 1000000000 3500000000\nseg1.mp4\nseg2.mp4\n'
+                : '',
+            ),
+          run: (args: string[]) => {
+            writeFileSync(
+              must(args.at(-1), 'where'),
+              fakeVideo([Buffer.from('a'), Buffer.from('b')]),
+            );
+            return Promise.resolve('');
+          },
+        } as unknown as Adb,
+        'R58M',
+      );
+      const file = join(state, 'out.mp4');
+      const done = await r.stop({ dir: '/data/local/tmp/appdyno/video-0123abcd', file });
+      expect(done.note).toContain(
+        'no frame of 2.5 s in which the saved passcode was typed: the frame before it stays on screen there',
+      );
+      // two segments of 67 ms, and the hole between them
+      expect((await readVideo(file)).durationMs).toBe(2_633);
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it('holds every recording of the device whoever started it, and lets each go with its hole written down', () => {
+    expect(HOLD_RECORDINGS).toContain('/data/local/tmp/appdyno/video-*');
+    expect(HOLD_RECORDINGS).toContain('kill -INT');
+    // another's screenrecord left running is something that records the screen
+    expect(HOLD_RECORDINGS).toMatch(/pgrep -x screenrecord.*echo still \|\| echo held$/);
+    expect(FREE_RECORDINGS).toContain('>> "$d/holes"');
+    expect(FREE_RECORDINGS).toContain('rm -f "$d/hold"');
   });
 });

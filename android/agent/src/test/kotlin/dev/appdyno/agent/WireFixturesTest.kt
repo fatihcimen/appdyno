@@ -138,6 +138,8 @@ class WireFixturesTest {
         assertEquals(7, OneValue.id(params("cancel")))
         assertEquals("tr-TR,en-US", OneValue.tags(params("locales")))
         assertNull(OneValue.tags(JSONObject()))
+        assertEquals("482915", OneValue.keys(params("passcode.type")))
+        assertNull(OneValue.keys(JSONObject()))
     }
 
     @Test

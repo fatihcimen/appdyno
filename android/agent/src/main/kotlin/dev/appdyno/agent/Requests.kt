@@ -138,6 +138,9 @@ object OneValue {
 
     /** Language tags to set, if any. */
     fun tags(p: JSONObject): String? = p.optString("set").takeIf { it.isNotEmpty() }
+
+    /** The keys of `passcode.type`, none where only its check is asked. */
+    fun keys(p: JSONObject): String? = p.optString("keys").takeIf { it.isNotEmpty() }
 }
 
 private fun JSONObject.x() = getDouble("x").toFloat()

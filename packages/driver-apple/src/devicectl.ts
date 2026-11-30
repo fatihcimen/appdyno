@@ -208,9 +208,14 @@ export class Devicectl {
 
   /** Whether the phone wants its passcode now. */
   async lockState() {
+    return { passcodeRequired: (await this.passcodeWanted()) === true };
+  }
+
+  /** Whether the phone wants its passcode now, in so many words: undefined where `devicectl` says neither. */
+  async passcodeWanted() {
     const r = await this.json(['device', 'info', 'lockState', '--device', this.udid]);
-    const result = (r.result ?? r) as { passcodeRequired?: boolean };
-    return { passcodeRequired: result.passcodeRequired === true };
+    const said = ((r.result ?? r) as { passcodeRequired?: unknown }).passcodeRequired;
+    return typeof said === 'boolean' ? said : undefined;
   }
 
   /** The phone's simulated position (Xcode's location simulation; it stays until cleared). */

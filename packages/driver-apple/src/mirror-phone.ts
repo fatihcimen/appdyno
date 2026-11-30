@@ -8,6 +8,7 @@ import {
   imageSize,
   NeedError,
   noteInAnswer,
+  pastPasscode,
   pause,
   safeName,
   startOf,
@@ -167,6 +168,7 @@ export class PhoneMirror implements Mirror {
    * this build, or a phone that does not offer it. The answer says where it was made.
    */
   async screenshot(format: 'png' | 'jpeg', maxPx?: number) {
+    await pastPasscode(this.udid);
     const stream = await this.stream();
     if (!stream) return undefined;
     const png = await stream.screenshot(this.udid).catch(() => undefined);

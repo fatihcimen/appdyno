@@ -120,6 +120,7 @@ export {
   passcodeStatuses,
   passcodeTool,
   savePasscode,
+  UNLOCKED,
 } from './passcode.js';
 export * from './policy.js';
 export { databasesOf, queryOf, tablesOf, withCopy } from './data-sqlite.js';
