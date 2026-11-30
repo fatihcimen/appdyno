@@ -270,6 +270,41 @@ describe('a finding carries its key, origin and fix', () => {
     expect(tagged.id).toBe(scanOf(plain).issues[0]?.id);
   });
 
+  it("in Compose: a faint text's line keeps its words beside its tag, as an id's does", () => {
+    const els = [
+      ROOT,
+      el('android.widget.TextView', [40, 200, 400, 40], {
+        identifier: 'faint',
+        text: 'Faint',
+        compose: true,
+      }),
+    ];
+    const { scan } = evaluate(
+      observed([
+        {
+          type: 'contrast',
+          rule: 'text-contrast',
+          message: 'text contrast',
+          b: [40, 200, 440, 240],
+          element: { c: 'android.widget.TextView', t: 'Faint', id: 'faint' },
+          source: 'appdyno',
+          measured: {
+            kind: 'contrast',
+            ratio: 2.1,
+            fg: '#999999',
+            bg: '#FFFFFF',
+            colours: 'pixels',
+          },
+        },
+      ]),
+      { ...CONTEXT, elements: els },
+    );
+    expect(scan.issues[0]?.key).toEqual({ kind: 'testTag', value: 'faint' });
+    expect(scanSummary(scan, { unit: 'dp' }).filter((l) => l.startsWith('F '))).toEqual([
+      expect.stringMatching(/ tag\/faint "Faint"$/) as unknown,
+    ]);
+  });
+
   it('on an iPhone, whose tree tells no toolkit: both, each named, in one line', () => {
     const els: UiElement[] = [
       { type: 'Application', rect: { x: 0, y: 0, width: 402, height: 874 } },

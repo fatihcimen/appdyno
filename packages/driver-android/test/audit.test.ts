@@ -3,7 +3,15 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { crc32, deflateSync } from 'node:zlib';
 import { NODE_FLAGS, type AuditType, type Tree, type WireNode } from '@appdyno/protocol';
-import { decodePng, elementsOf, evaluate, must, pictureOf, type Image } from '@appdyno/core';
+import {
+  decodePng,
+  elementsOf,
+  evaluate,
+  must,
+  pictureOf,
+  scanSummary,
+  type Image,
+} from '@appdyno/core';
 import type { Adb } from '../src/adb.js';
 import { auditAndroid } from '../src/audit.js';
 import { AndroidDevice } from '../src/device.js';
@@ -479,6 +487,13 @@ describe('android accessibility checks', () => {
     ]);
     expect(new Set(scan.issues.map((f) => f.origin?.framework))).toEqual(
       new Set(['Android views']),
+    );
+    // in words: the finding's line ends with its key, and the rule's API is one line of its own
+    const lines = scanSummary(scan, { unit: 'dp', app: 'dev.appdyno.fixture' });
+    const line = lines.find((l) => l.startsWith(`F ${must(icon, 'the icon').id} `));
+    expect(line).toMatch(/^F \w+ 1\.1\.1,4\.1\.2 \w+ image control, no name id\/a11y_icon$/);
+    expect(lines).toContain(
+      'fix name: Android views android:contentDescription or setContentDescription',
     );
   });
 });

@@ -32,7 +32,7 @@ const letter = (f: A11yFinding) => (f.outcome === 'failed' ? 'F' : '?');
 function line(f: A11yFinding, unit: SizeUnit) {
   const key = keyWords(f, unit);
   const words =
-    f.key?.kind === 'id' && f.rule.endsWith('contrast') && f.label
+    (f.key?.kind === 'id' || f.key?.kind === 'testTag') && f.rule.endsWith('contrast') && f.label
       ? ` ${JSON.stringify(f.label)}`
       : '';
   return `${letter(f)} ${f.id}${variantOf(f)} ${f.criteria.join(',')} ${f.confidence} ${f.message}${key ? ` ${key}` : ''}${words}`;
