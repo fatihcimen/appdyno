@@ -11,6 +11,10 @@
 #import <os/lock.h>
 #import <stdatomic.h>
 
+/// How long the main thread leaves a stream's pictures before it follows the latest again: what the window reads of one, the
+/// ground's hue, it reads at most every 2 s, and a hop for each picture woke the main thread 60 to 120 times a second for it.
+static const double kFollowSeconds = 0.5;
+
 @implementation MVStage
 
 - (instancetype)initNamed:(nullable NSString *)name room:(nullable NSView *)room windowless:(BOOL)windowless {
@@ -51,12 +55,12 @@
   id<MVSource> source;
   @synchronized(self) {
     source = _source;
+    // the first may come on the heels of its `attach`, before the source is made: the attach goes through the main
+    // queue, and a window of its own makes it a pass later still. The newest is kept for the source, as on a still
+    // screen no other comes, where the window waited 15 s for the session to try again
+    if (!source) _earlyTick = message;
   }
-  // the first may come on the heels of its `attach`, which is on its way through the main queue
-  if (!source) dispatch_async(dispatch_get_main_queue(), ^{
-    if ([(id)self->_source respondsToSelector:@selector(tick:)]) [self->_source tick:message];
-  });
-  else if ([(id)source respondsToSelector:@selector(tick:)]) [source tick:message];
+  if ([(id)source respondsToSelector:@selector(tick:)]) [source tick:message];
 }
 
 - (void)poke:(NSDictionary *)m {
@@ -122,7 +126,13 @@
 
 - (void)handle:(NSString *)op message:(NSDictionary *)m {
   if ([op isEqual:@"attach"]) return [self attach:m];
-  if ([op isEqual:@"detach"]) return [self detach];
+  if ([op isEqual:@"detach"]) {
+    // a tick kept for a source to come was the stream's that ends here
+    @synchronized(self) {
+      _earlyTick = nil;
+    }
+    return [self detach];
+  }
   if ([op isEqual:@"status"]) return [_window setStatus:m];
   if ([op isEqual:@"raise"]) return [_window raise];
   if ([op isEqual:@"turns"]) {
@@ -172,6 +182,7 @@
   if (_watch) return [self say:@{@"op": @"watched", @"id": m[@"id"] ?: @"", @"why": @"another watch is running on this stream"}];
   MVWatch *watch = [[MVWatch alloc] initWithId:m[@"id"] ?: @"" ms:[m[@"ms"] doubleValue] strip:[m[@"strip"] boolValue]];
   _watch = watch;
+  atomic_store(&_watching, true);
   // a still screen sends nothing, and its time runs out all the same
   dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(watch.ms * NSEC_PER_MSEC)), dispatch_get_main_queue(), ^{
     if (!watch.started) [self endWatch:watch];
@@ -181,6 +192,7 @@
 - (void)endWatch:(MVWatch *)watch {
   if (_watch != watch) return;
   _watch = nil;
+  atomic_store(&_watching, false);
   [self say:watch.finish];
 }
 
@@ -253,10 +265,14 @@
   _stats.source = options[@"kind"];
   _stats.mode = @"";
   id<MVSource> source = [[kind alloc] initWithOptions:options sink:self];
+  NSDictionary *early;
   @synchronized(self) {
     _source = source;
+    early = _earlyTick;
+    _earlyTick = nil;
   }
   [source start];
+  if (early && [(id)source respondsToSelector:@selector(tick:)]) [source tick:early];
 }
 
 - (void)setHidden:(BOOL)hidden {
@@ -306,8 +322,9 @@
 }
 
 /// On the source's thread: the picture goes to its layer at once, as a video's does, so a main thread at work holds no
-/// frame back, and what the window does with it follows on the main thread. One that comes after a new size or turn goes
-/// there, behind its layout; a new size is laid out with it, and until then the window stands as it was, on its last picture.
+/// frame back, and what the window does with it follows on the main thread, with the latest picture, now and then. One that
+/// comes after a new size or turn goes there, behind its layout; a new size is laid out with it, and until then the window
+/// stands as it was, on its last picture.
 - (void)source:(id)from image:(CVImageBufferRef)image {
   if (![self isCurrent:from]) return;
   MV_PROBE(double handed = MVNowMs());
@@ -315,6 +332,8 @@
   BOOL now = atomic_load(&_shapes) == atomic_load(&_laidOut);
   __unused BOOL took = now && [self take:image order:order];
   MV_PROBE(if (took) MVProbeShown(_stats, image, handed, MVNowMs()));
+  // on its layer already, and the main thread follows the latest soon: nothing of this one is wanted there
+  if (now && !atomic_load(&_watching) && atomic_exchange(&_following, true)) return;
   CVBufferRetain(image);
   dispatch_async(dispatch_get_main_queue(), ^{
     if ([self isCurrent:from]) {
@@ -324,12 +343,36 @@
       }
       __unused BOOL late = !now && [self take:image order:order];
       MV_PROBE(if (late) MVProbeShown(self->_stats, image, handed, -1));
-      [self->_window followImage:image];
-      self->_last = (__bridge id)image;
       if (self->_watch) [self watchImage:image];
+      [self follow];
     }
     CVBufferRelease(image);
   });
+}
+
+/// The window follows the latest picture, and looks again in a while, until no other came: the last one always reaches it.
+- (void)follow {
+  atomic_store(&_following, true);
+  id latest = self.latest;
+  if (latest && latest != _followed) {
+    _followed = latest;
+    [_window followImage:(__bridge CVImageBufferRef)latest];
+  }
+  if (_looksAgain) return;
+  _looksAgain = YES;
+  dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(kFollowSeconds * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+    self->_looksAgain = NO;
+    atomic_store(&self->_following, false);
+    // one that came as the flag fell sent nothing here, and is followed now
+    if (self.latest != self->_followed) [self follow];
+  });
+}
+
+- (nullable id)latest {
+  os_unfair_lock_lock(&_taking);
+  id latest = _latest;
+  os_unfair_lock_unlock(&_taking);
+  return latest;
 }
 
 /// A picture to its layer, from any thread, unless a later one is there already: one that waited for its layout never
@@ -339,6 +382,7 @@
   BOOL latest = order > _taken;
   if (latest) {
     _taken = order;
+    _latest = (__bridge id)image;
     MVWindow *window = _window;
     if (window) _stats.layer = [window takeImage:image] ? @"ok" : @"failed";
   }

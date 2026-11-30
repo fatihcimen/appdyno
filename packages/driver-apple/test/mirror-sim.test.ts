@@ -37,7 +37,7 @@ function setup(state = 'Booted', exec?: (args: string[]) => Promise<string>) {
   const startReader = vi.fn(() => Promise.resolve(reader as unknown as HelperProcess));
   const mirror = new SimulatorMirror(
     UDID,
-    { state: () => Promise.resolve(state), exec } as unknown as Simctl,
+    { list: () => Promise.resolve([{ udid: UDID, state }]), exec } as unknown as Simctl,
     start,
     paste,
     startReader,

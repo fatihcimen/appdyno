@@ -140,6 +140,9 @@ export const simctlSaid = (stderr: string) => {
 };
 
 /** The simulator tool, always for one named simulator (never "booted": other simulators may run). */
+/** Each Xcode's names of its kinds of device, by its developer dir. */
+const typeNamesOf = new Map<string, Promise<Map<string, string>>>();
+
 export class Simctl {
   constructor(private readonly env: NodeJS.ProcessEnv = xcodeEnv()) {}
 
@@ -190,15 +193,31 @@ export class Simctl {
     return stdout;
   }
 
-  /** What people call each kind of device: an id says less, and these do not change as a Mac runs. */
+  /**
+   * What people call each kind of device: an id says less, and these do not change as a Mac runs, so a process asks
+   * once for each Xcode, where each device object asked again as a hub's window opened, 160 ms of its switch.
+   */
   typeNames() {
-    this.names ??= this.exec(['list', 'devicetypes', '-j']).then((out) => {
-      const { devicetypes } = JSON.parse(out) as {
-        devicetypes: { name: string; identifier: string }[];
-      };
-      return new Map(devicetypes.map((t) => [t.identifier, t.name]));
-    });
-    return this.names;
+    const ask = () =>
+      this.exec(['list', 'devicetypes', '-j']).then((out) => {
+        const { devicetypes } = JSON.parse(out) as {
+          devicetypes: { name: string; identifier: string }[];
+        };
+        return new Map(devicetypes.map((t) => [t.identifier, t.name]));
+      });
+    // a stand-in's answer is its own
+    if (this.exec !== Simctl.prototype.exec) return (this.names ??= ask());
+    const key = this.env.DEVELOPER_DIR ?? '';
+    let names = typeNamesOf.get(key);
+    if (!names) {
+      names = ask();
+      typeNamesOf.set(key, names);
+      // a failure is never kept
+      names.catch(() => {
+        if (typeNamesOf.get(key) === names) typeNamesOf.delete(key);
+      });
+    }
+    return names;
   }
 
   private names: Promise<Map<string, string>> | undefined;
