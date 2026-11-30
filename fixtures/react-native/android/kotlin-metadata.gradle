@@ -1,0 +1,8 @@
+// React Native 0.88's Gradle plugin is compiled by Kotlin 2.2, which reads metadata up to 2.3, against the API of the
+// repo's Gradle 9.9.1, built by Kotlin 2.4; the template's Gradle 9.4.1 is in no cache here. Passed by --init-script.
+allprojects {
+  if (rootProject.name == 'gradle-plugin-root')
+    tasks.matching { it.name ==~ /compile.*Kotlin/ }.configureEach {
+      compilerOptions.freeCompilerArgs.add('-Xskip-metadata-version-check')
+    }
+}
