@@ -441,9 +441,13 @@ Bir iPhone Duo simulator'ında katlanma, simulator'ın kendi menteşe kaydırıc
 
 Android'de `locale` bir API 30 emulator'ında çalıştırıldı; Ayarlar `tr-TR`'den sonra Türkçe, `restore`'dan sonra İngilizce okundu. Bir simulator'da iOS 27.2'li bir iPhone 17 Pro'da çalıştırıldı; `tr-TR`'de tutulan Settings, simulator'ın kendi `AppleLocale`'i olduğu gibi kalırken Ayarlar diye okundu, `restore`'dan sonra yeniden Settings diye okundu.
 
+Bütün dil ve bölge ile `web_inspector`, `auto_lock` ve `assistive_touch`, Ayarlar uygulamasında runner'ın dokunuşlarıyla ayarlanarak 2026-11-30'da çalıştırıldı. Türkçe, parolasız, iOS 27.2.1'li bir iPhone Duo'da `tr_TR`, Ayarlar'ın ve runner'ın dört yeniden başlamasından geçerek `en_US (languages en-US, tr-US)` oldu ve geri döndü, her biri Dil ve Bölge'de olduğu gibi okundu; her anahtar öbür yana çevrildi ve geri kondu, Ayarlar'da okundu: `device-tests/settings-app.iphone.test.ts` bütünüyle geçti. Son düzeltmeden önceki bir çalıştırma, liste bir kaydırmadan sonra hâlâ kayarken Bölge Seçin'in satırına dokundu ve Ayarlar hiçbir şey sormadı; liste durana dek okumak bunu düzeltti. appdyno-rel140 simulator'ında `device-tests/settings-app.simulator.test.ts`, `en_TR`'yi `en_US` yaptı, Almanca ekledi ve ikisini de geri koydu; orada eklenen bir dil, kaldırıldıktan sonra klavyesini bıraktı, test artık onu geri koyar.
+
 ## Kilitli bir telefon
 
 API 36'lı ve test için PIN ayarlanmış bir emulator'da, host yükü 220-250'de, `read_screen`, `tap_screen` ve `swipe_screen` `DEVICE_LOCKED` ile reddedildi ve hiçbir dokunuş gitmedi, `device-tests/guards.test.ts` ile. Parolası olmayan bir iPhone'da son dokunuştan 90 s sonraki bir kaydırma ana ekran düğmesine tek basıştan sonra uygulamaya ulaştı, bir başlatma ekranı uyandırdı ve uygulama seçilmemiş bir oturum kilit ekranını kendiliğinden geçti. Denenen telefon `passcodeRequired: false` okur; bu yüzden parolalı bir telefon için ret yalnızca koddan gelir ve çalıştırılmadı.
+
+2026-11-30'da, iOS 27.2.1'li ve parolasız bir iPhone Duo'da Home ekranı aydınlattı ve dört basıştan sonra da kilit ekranını açık bıraktı; XCTest'in çizdiği ana ekran çubuğu kaydırması onu soluk ve yarıda bıraktı, yeniden kilitlenene dek hiçbir dokunuş almadı; test edilen uygulamanın ya da Home ile bırakılan Ayarlar'ın başlatılması onu açtı. `device-tests/lock.iphone.test.ts` iki durumunu da iki kez geçti: `set_device unlock` da sonraki okuma da onu açtı ve bunu söyledi, ardından fixture öndeydi. Runner'ın bastığı yan tuş o telefonu kilitlemedi; bir dakikalık Otomatik Kilit'i kilitledi, durum başına 76 s kadar.
 
 ## Başka bir runner'ın testleri
 
