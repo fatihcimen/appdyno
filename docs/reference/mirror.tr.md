@@ -452,7 +452,15 @@ Pencerenin başlığı Wi-Fi'da olduğunu, bir not da bunun neye mal olduğunu s
 
 Bir iPhone için yeniden çalıştırılan `appdyno pair` de kablosu üzerinden gider: bu Mac'i hâlâ tanıdığını kanıtlayan bir telefon,
 bir iPhone 13 Pro Max'te olduğu gibi, hiçbir şey sorulmadan olduğu gibi bırakılır; bu Mac'i unutmuş bir telefon ya da burada okunamayan bir eşleştirme
-bir kişinin onayıyla yeniden eşleştirilir. Bu ikinci yolu birim testleri doğrular ve hiçbir telefon onu göstermedi.
+bir kişinin onayıyla yeniden eşleştirilir. Bu ikinci yolu birim testleri doğrular. O iPhone'da, iOS 27'de, sorusu
+göründü ve yanıtsız kaldı; bu yüzden orada bir kişi onayladıktan sonra olanlar henüz görülmedi. Onda ve bir iPhone
+Duo'da, ikisi de iOS 27.2.1'de ve kendi kayıtlarının dediği gibi ekranları uykudayken, soru o an onu gösterebilecek bir
+şey olmadığı için bekletildi; kilidi açıkken o iPhone onu hemen gösterdi. Bu yüzden eşleştirmeden önce telefonun kilidini açın.
+
+Yeni bir eşleştirme "Telefonda Güven'e dokunun." sözünü telefon sorduğunu söyleyince der, önce değil. Soru bir kişiyi
+iki dakika bekler ve `appdyno pair` beklemeyi bırakınca kaybolur. Yanıtsız kalırsa ret, sorunun kaybolduğunu ve
+telefonun kilidi açık, elinizdeyken yeniden eşleştirip Güven'e dokunmayı ve parolasını girmeyi söyler. 8 sn içinde
+kimseye sormayan bir telefon da öyle söylenir, ne denenebileceğiyle.
 
 Bunların hepsi hub'da da var. Telefon Bağla'da kablodaki bir telefon için bir kart vardır, Kablosuz: Wi-Fi için Eşleştir
 aynı `appdyno pair`'i çalıştırır; bir iPhone için tek tıkla, bir Android telefon için telefonun gösterdiği adres ve kodla. Eşleştirmeyi Unut

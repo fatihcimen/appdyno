@@ -452,7 +452,15 @@ The window's title says it is on Wi-Fi, and a note says what that costs. An iPho
 
 `appdyno pair` run again for an iPhone goes by its cable too: a phone that proves it still knows this Mac is left as it
 is with nothing asked, as an iPhone 13 Pro Max was, and one that forgot this Mac, or a pairing here that cannot be read,
-is paired anew, with a person accepting. That second way is held by unit tests, and no phone has shown it.
+is paired anew, with a person accepting. That second way is held by unit tests. On that iPhone, on iOS 27, its question
+appeared and was left unanswered, so what comes after a person accepts there has not been seen. On it and on an iPhone
+Duo, both on iOS 27.2.1 with their screens asleep, as their own logs said, the question was held back as nothing could
+show it then; unlocked, that iPhone showed it at once. So unlock the phone before pairing.
+
+A new pairing says "Tap Trust on the phone." once the phone says it has asked, and not before. The question waits two
+minutes for a person, and goes when `appdyno pair` stops waiting. Left unanswered, the refusal says the question is gone
+and to pair again with the phone unlocked in hand, then tap Trust and enter its passcode. A phone that asks no one
+within 8 s is said as that, with what to try.
 
 All of it is in the hub too. Connect a Phone has a card, Without a Cable, for a phone on a cable: Pair for Wi-Fi runs the
 same `appdyno pair`, for an iPhone at a click and for an Android phone with the address and code it shows. Forget Pairing
