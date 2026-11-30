@@ -152,7 +152,7 @@ export async function loadRefusals(dir: string): Promise<Refusal[]> {
   return out;
 }
 
-const baselineFile = (projectDir: string, k: RunKey) =>
+export const baselineFile = (projectDir: string, k: RunKey) =>
   join(projectDir, 'baselines', keyed(k).app, k.scenario, `${k.deviceClass}.json`);
 
 export async function loadBaseline(projectDir: string, k: RunKey): Promise<Baseline | undefined> {

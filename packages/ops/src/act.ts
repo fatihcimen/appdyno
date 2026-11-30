@@ -33,7 +33,7 @@ function tapScreenOp(ctx: ServerContext, { one }: Steps) {
     name: 'tap_screen',
     title: 'Tap',
     description:
-      'Tap a target in place: ref, selector or x,y. count: 2 is a double tap; holdMs: a long press. A moving finger: swipe_screen; a system alert: answer_alert. Returns the screen after. Several matches refuse, listing refs; no match waits briefly, then refuses with the nearest labels.',
+      'Tap a target in place: ref, else selector, else x,y. count: 2 is a double tap; holdMs: a long press. A moving finger: swipe_screen; a system alert: answer_alert. Returns the screen after. Several matches refuse, listing refs; no match waits briefly, then refuses with the nearest labels.',
     input: z
       .object({
         ...Target,
@@ -103,7 +103,7 @@ function swipeScreenOp(
     name: 'swipe_screen',
     title: 'Swipe, scroll, drag, pinch',
     description:
-      'Move a finger: swipe, scroll to an element, drag or pinch. direction: a swipe, from a target if given; up moves content up. until: swipes until that selector shows (maxSwipes, 10); x,y: which list. to: drags the target there, no flick; holdMs first lifts a row. scale: pinch, > 1 zooms in. pointers: paths, one per finger, t in ms. exact: content moves distance (tap units) and stops. In place: tap_screen. Returns the screen after.',
+      'Move a finger: swipe, scroll to an element, drag or pinch. direction: a swipe, from a target if given; up moves content up. until: swipes until that selector shows (maxSwipes, 10), in the list at x,y. to: drags the target there, no flick; holdMs first lifts a row. scale: pinch, > 1 zooms in. pointers: paths, one per finger, t in ms. exact: content moves distance (tap units) and stops. durationMs: how long. In place: tap_screen. Returns the screen after.',
     input: z
       .object({
         direction: Direction.optional(),
@@ -221,7 +221,7 @@ function alertOp(ctx: ServerContext, { act, summary, clean }: Answers) {
     name: 'answer_alert',
     title: 'System alert',
     description:
-      "Read or answer the open system alert, as a permission prompt; an app's own dialog: tap_screen. answer: a button's label to touch, or allow (least: once, else while using) or deny, in any language. Returns its text and buttons, or the screen after; NOT_FOUND if none is open.",
+      "Read or answer the open system alert, such as a permission prompt; an app's own dialog: tap_screen. With no answer it returns the alert's text and buttons, or says none is open. answer: a button's label to touch, or allow (least: once, else while using) or deny, in any language. Returns the screen after; NOT_FOUND when an answer finds no alert or no button, AMBIGUOUS when several match.",
     input: z.object({ answer: z.string().min(1).max(200).optional(), read: Read }).strict(),
     output: ActionOut,
     annotations: ACT,

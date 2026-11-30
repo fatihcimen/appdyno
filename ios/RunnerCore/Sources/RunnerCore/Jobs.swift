@@ -1,5 +1,9 @@
 import Foundation
 
+/// The longest XCTest waits for an app's main thread to take one look or one key before it gives up: a hosted Mac's
+/// home screen app, its keyboard's focus held up, kept a text's settle that long in one look, with 17 s of 48 left.
+public let busyAppWaitS = 30.0
+
 /// One request's work: run on the main thread in arrival order, stopped by its deadline or a cancel. Unchecked: its
 /// params are never changed once made, and `cancelled` is behind its lock.
 public final class Job: @unchecked Sendable {
@@ -24,6 +28,15 @@ public final class Job: @unchecked Sendable {
 
     /// True once the caller no longer waits (cancelled, or past its deadline).
     public var over: Bool { cancelled || Date() >= deadline }
+
+    /// When work a request can do without (a text's retype, its settle) no longer begins: a look begun before it that
+    /// an app holds for all of `busyAppWaitS` still ends by the deadline, and the request answers with what it has.
+    public var extrasEnd: Date { deadline.addingTimeInterval(-busyAppWaitS) }
+
+    /// Whether such work of `seconds` at most, begun `now`, ends by `extrasEnd`.
+    public func extrasFit(_ seconds: Double = 0, now: Date = Date()) -> Bool {
+        now.addingTimeInterval(seconds) <= extrasEnd
+    }
 
     /// What the caller was told once it no longer waits, thrown for work that must not begin after that: it may ask
     /// again.

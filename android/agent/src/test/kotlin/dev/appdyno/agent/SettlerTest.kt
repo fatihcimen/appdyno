@@ -65,6 +65,39 @@ class SettlerTest {
         assertTrue("settled ${o.elapsedMs}", o.elapsedMs in 500..600)
     }
 
+    /** A layout that never changes, read in `readMs`, after an action at `now` with a layout event at each of `events` ms after it. */
+    private fun stillWith(events: List<Long>, readMs: Long): SettleOutcome<R> {
+        val start = now
+        val at = events.map { start + it }
+        return Settler({ now }, { ms ->
+            // an event ends the sleep
+            now = at.firstOrNull { it in now + 1..now + ms } ?: (now + ms)
+        }, { at.lastOrNull { it <= now } ?: 0L }).run(start, 200, 3_000, R("L"), {
+            now += readMs
+            R("L")
+        }, { a, b -> a.hash == b.hash }, { it.busy }, { false })
+    }
+
+    @Test
+    fun eventsThatNeverStopTakeAReadEveryPollForTwoWindows() {
+        // the most reads of a window never begun again: one POLL_MS after the last, from POLL_MS to 2 × quietMs
+        val o = stillWith((1L..3_000L).toList(), 0)
+        assertTrue(o.settled)
+        assertEquals(2 * 200 / Settler.POLL_MS, o.reads.toLong())
+        assertEquals(400L, o.elapsedMs)
+    }
+
+    @Test
+    fun eventsEvery70MsMakeSevenReadsOfAStillTicker() {
+        // CI, 2026-11-29: a tap on the ticker's STOP settled in 7 reads of a 200 ms window, where "one window" allowed
+        // 6. A layout event every 70 ms, from any window, is enough for that: no read sees a change and nothing holds
+        val o = stillWith((10L until 3_000L step 70).toList(), 12)
+        assertTrue(o.settled)
+        assertEquals(o.trace, 7, o.reads)
+        assertFalse(o.trace, o.trace.contains("changed") || o.trace.contains("held") || o.trace.contains("again"))
+        assertEquals(o.trace, 7, o.trace.split(", ").size)
+    }
+
     @Test
     fun aCreepUnderTheToleranceBetweenReadsIsStillAMove() {
         // a list's slow tail: 6 px every 40 ms, read about every 50 ms (an event every 5 ms ends each sleep), under the
@@ -220,6 +253,8 @@ class SettlerTest {
         )
         assertTrue(o.settled)
         assertEquals("B", o.last.hash)
+        // the log names what began the window again: the hold after the read that would have settled it
+        assertTrue(o.trace, o.trace.startsWith("200+10 ev210, again 210, held 210, 410+10 changed"))
     }
 
     @Test

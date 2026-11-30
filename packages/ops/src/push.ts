@@ -22,7 +22,7 @@ const PushOut = ActionOut.extend({
     )
     .optional(),
 });
-import { Read } from './step-schemas.js';
+import { App, Read } from './step-schemas.js';
 import { ACT, beyond, defineOp, reply, ToolError } from './tool.js';
 
 /** APNs' limit for a payload, which a simulator's push keeps too. */
@@ -49,10 +49,10 @@ export function pushOps(ctx: ServerContext, { changing, afterChange }: Answers) 
       name: 'send_push',
       title: 'Send push notification',
       description:
-        "Send the app a push notification: remote notification, rich notification, Live Activity, by APNs or FCM. No type: lists what this device takes and how, sending nothing. title, body, image, data; or payload, APNs' or FCM's own JSON. Returns what was sent, and the screen after.",
+        "Send the app a push notification: a remote notification, rich notification or Live Activity, by APNs or FCM. No type and no content lists what this device takes and how, sending nothing. Give title, body, image and data, or payload, APNs' or FCM's own JSON, not both; a title or body alone goes as an alert. A type the device cannot take is refused, naming those that work. Returns what was sent, and the screen after.",
       input: z
         .object({
-          app: z.string().max(200).optional(),
+          app: App,
           type: z.string().max(40).optional(),
           title: z.string().max(200).optional(),
           body: z.string().max(2_000).optional(),

@@ -54,7 +54,7 @@ const sameScreen = (a: ScreenElement[], b: ScreenElement[]) => {
 export const PROBE_HINT =
   "open the screen to measure again and call once more: the probe stays in this tool's launches of the app";
 
-export const App = z.string().max(200).optional();
+export { App } from '../step-schemas.js';
 
 export const Scenario = z
   .string()

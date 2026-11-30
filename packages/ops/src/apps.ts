@@ -33,7 +33,7 @@ import { ActionOut, DoneOut } from './schemas.js';
 import type { Session } from './session.js';
 import { askLanguage } from './power.js';
 import { setCondition } from './settings.js';
-import { Read } from './step-schemas.js';
+import { App, Read } from './step-schemas.js';
 import type { Steps } from './steps.js';
 import { ACT, beyond, defineOp, definePart, DESTRUCTIVE, reply, ToolError } from './tool.js';
 import { webViewRect } from './web.js';
@@ -202,7 +202,7 @@ export function appOps(ctx: ServerContext, { changing, afterChange }: Answers, {
       name: 'open_link',
       title: 'Open link',
       description:
-        "Open one of: url, a web URL, deep link, universal link or App Link, in the selected app if any (unknown schemes ask first; restart: a cold start); settings, a Settings page (about, privacy) or an app's (its id, or app); links, an app's id: the links it opens (verify: App Links checked again). An app by id: launch_app. Returns the screen after, or links.",
+        "Open a deep link, universal link, App Link or web URL, or a Settings page. Give one of url, settings or links. url opens in the selected app if any; an unknown scheme or a call link asks the person first, and restart: true stops the app first, for a cold start. settings opens a Settings page (about, privacy) or an app's own (its id, or app). links, an app's id, lists the links that app opens; verify checks its App Links again. An app by id: launch_app. Returns the screen after, or the links.",
       input: z
         .object({
           url: z.string().min(3).max(2_000).optional(),
@@ -271,9 +271,7 @@ export function appOps(ctx: ServerContext, { changing, afterChange }: Answers, {
     launchOp(ctx, { changing, afterChange }, { appNamed, notThere }),
     definePart({
       name: 'terminate_app',
-      input: z
-        .object({ app: z.string().max(200).optional(), background: z.boolean().optional() })
-        .strict(),
+      input: z.object({ app: App, background: z.boolean().optional() }).strict(),
       output: DoneOut,
       annotations: DESTRUCTIVE,
       run: async ({ app, background }) => {
@@ -332,10 +330,10 @@ function launchOp(
     name: 'launch_app',
     title: 'Launch app',
     description:
-      'Launch an app by its id or the name manage_app list gives, to the front on the screen it was on if it runs. restart: start it fresh, as args (Android: key=value extras), env and language (tr, pt-BR; en-XA long, ar-XB right to left) do. probe: with the view probe read_screen views reads. By URL: open_link; to stop it: manage_app. Returns the screen after.',
+      'Launch an app by its id or the name manage_app list gives, to the front on the screen it was on if it runs. restart: start it fresh, as args (Android: key=value extras), env and language (tr, pt-BR; en-XA long, ar-XB right to left) do. probe: true puts in the view probe read_screen views reads. By URL: open_link; to stop it: manage_app. Returns the screen after; NOT_FOUND if not installed.',
     input: z
       .object({
-        app: z.string().max(200).optional(),
+        app: App,
         restart: z.boolean().optional(),
         args: z.array(z.string().max(500)).max(50).optional(),
         env: z.record(z.string(), z.string().max(1_000)).optional(),

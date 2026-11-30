@@ -222,7 +222,7 @@ export function stepsOp(
   return defineOp({
     name: 'run_steps',
     title: 'Run steps',
-    description: `Run actions as one call: at most ${MAX_STEPS}, each { tool: a tool's name, ...its arguments }, as { tool: tap_screen, selector: { text: OK } } or { tool: wait, ms }; any tool but itself and run_flow. Stops at the first failure, saying why. Returns each answer, images too; a step reads the screen only with its read, or last. As a test: run_flow.`,
+    description: `Run several actions as one call: at most ${MAX_STEPS}, each { tool: a tool's name, ...its arguments }, as { tool: tap_screen, selector: { text: OK } } or { tool: wait, ms }; any tool but itself and run_flow. Each step acts as its tool would; the first failure stops the run, saying why. Returns each answer, images too; a step reads the screen only with its read, or the last. A test to replay later: run_flow.`,
     input: StepsIn,
     output: ActionOut,
     // as far as the tools it runs reach

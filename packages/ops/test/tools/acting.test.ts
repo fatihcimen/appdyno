@@ -171,6 +171,26 @@ describe('act and read', () => {
     );
   });
 
+  it('settles and reads the screen itself where the device answered with no settle and no screen', async () => {
+    const home = (await t.textOf('read_screen')).text;
+    const form = (await t.textOf('tap_screen', { ref: refOf(home, 'Form') })).text;
+    // as the iOS runner answers where its own settle would outlast its time, the app having gone meanwhile
+    t.device.typeText = () => {
+      t.device.screen = 'home';
+      return Promise.resolve({ mode: 'setText', verified: false, focusMs: 5 });
+    };
+    const reads = t.device.calls.filter((c) => c.name === 'tree').length;
+    const r = await t.textOf('type_text', {
+      ref: refOf(form, 'Adınız'),
+      text: '5321234567',
+      replace: true,
+    });
+    expect(r.error).toBe(false);
+    expect(r.text).toMatch(/^typed \(10 characters, the field read back holds other text\)/);
+    expect(t.device.calls.filter((c) => c.name === 'tree').length).toBeGreaterThan(reads);
+    expect(r.text).toContain('"Form"');
+  });
+
   it(
     'runs steps with one read at the end, and stops at a stale ref before doing anything',
     fakeTimed(async () => {

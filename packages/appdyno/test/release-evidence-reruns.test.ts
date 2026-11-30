@@ -307,8 +307,11 @@ describe('the command, of gates run once and a suite run again', () => {
     r.write(`.ci/runs/${stamp}.json`, JSON.stringify({ stamp, steps, ...more }));
     return { stamp, file: `.ci/runs/${stamp}.json` };
   };
-  type Ran = { gates?: boolean; failed?: boolean; soak?: boolean };
-  /** An Android sweep's or rerun's record, with its suite's report and, where it soaked, the soak's file. */
+  type Ran = { gates?: boolean; failed?: boolean; soak?: boolean; facts?: typeof EMULATOR };
+  /**
+   * An Android sweep's or rerun's record, with its suite's report and, where it soaked, the soak's file; with `facts`,
+   * the device as ci.sh read it before the first step.
+   */
   const ran = (r: Repo, hours: number, o: Ran) => {
     const steps = [
       ...(o.gates ? GATES : []),
@@ -316,7 +319,7 @@ describe('the command, of gates run once and a suite run again', () => {
       'android.test',
       ...(o.soak === false ? [] : SOAK),
     ].map((s) => step(s, o.failed && s === 'android.test' ? 1 : 0));
-    const { stamp, file } = record(r, hours, steps);
+    const { stamp, file } = record(r, hours, steps, o.facts && { facts: o.facts });
     r.write(`.ci/logs/${stamp}-android.test.json`, JSON.stringify(report(o.failed)));
     if (o.soak !== false) r.write(`.ci/logs/${stamp}-soak/soak.json`, JSON.stringify(soakFile()));
     return file;
@@ -406,6 +409,47 @@ describe('the command, of gates run once and a suite run again', () => {
     ]);
     expect(r.run('rerun', 'soak', 'emulator-5554', r.first).stderr).toBe(
       'release evidence: soak passed in that sweep: only what failed is run again\n',
+    );
+  });
+
+  it('names the device as its record read it as the run began, and asks it only where a record has none', () => {
+    const r = repoOf({ adb: ADB });
+    const began = { ...EMULATOR, os: 'Android 17 (API 37)' };
+    const add = r.run('add', ran(r, 3, { gates: true, facts: began }), 'emulator-5554', r.first);
+    expect([add.status, add.stderr]).toEqual([0, '']);
+    expect(kept(r).runs).toMatchObject([{ kind: 'android', os: 'Android 17 (API 37)' }]);
+    // a record ci.sh wrote before it kept the device's facts has none: the device is as adb reads it now
+    r.run('add', ran(r, 2, { gates: true }), 'emulator-5554', r.first);
+    expect(kept(r).runs.map((x) => x.os)).toEqual(['Android 17 (API 37)', 'Android 16 (API 36)']);
+  });
+
+  it('runs again the soak of a sweep whose device was gone by its end, by the device its record named', () => {
+    // adb reaches nothing: the emulator's renderer died as its last suite ended, before the soak
+    const r = repoOf();
+    const add = r.run(
+      'add',
+      ran(r, 3, { gates: true, soak: false, facts: EMULATOR }),
+      'emulator-5554',
+      r.first,
+    );
+    expect([add.status, add.stderr]).toEqual([0, '']);
+    expect(kept(r).runs).toMatchObject([{ device: EMULATOR.device, os: EMULATOR.os }]);
+    // booted again, it answers
+    const live = `#!/bin/sh\n${ADB}\n`;
+    r.write('.tools/sdk/platform-tools/adb', live);
+    const may = r.run('rerun', 'soak', 'emulator-5554', r.first);
+    expect([may.status, may.stderr]).toEqual([0, '']);
+    const done = r.run('rerun', 'soak', 'emulator-5554', r.first, ran(r, 1, { facts: EMULATOR }));
+    expect([done.status, done.stderr]).toEqual([0, '']);
+    expect(kept(r).runs[0]?.reruns).toMatchObject([{ of: 'soak', soak: { passed: true } }]);
+    // a record with none, of a device gone by its end, names it by what it is and no OS: no rerun stands for it, as
+    // a match looser than the model and the OS would let one stand for another device's sweep
+    const before = repoOf();
+    before.run('add', ran(before, 3, { gates: true, soak: false }), 'emulator-5554', before.first);
+    expect(kept(before).runs).toMatchObject([{ device: 'Android emulator', os: 'unknown' }]);
+    before.write('.tools/sdk/platform-tools/adb', live);
+    expect(before.run('rerun', 'soak', 'emulator-5554', before.first).stderr).toBe(
+      `release evidence: no sweep of ${EMULATOR.device} on this commit to run soak again in: a sweep first\n`,
     );
   });
 

@@ -28,8 +28,16 @@ import {
 const serial = process.env.APPDYNO_ANDROID_SERIAL ?? '';
 const APP = 'dev.appdyno.fixture';
 const SETTLE = { quietMs: 200, maxMs: 3_000 };
-/** At most this many reads in one quiet window (the agent reads far less than this bound allows). */
-const oneWindow = (quietMs: number) => Math.ceil(quietMs / 40) + 1;
+/** The agent's settle's poll (Settler.POLL_MS). */
+const POLL_MS = 40;
+/**
+ * The most reads of a settle whose window never began again, by the agent's rule (Settler.kt): it ends at the first
+ * read begun `quietMs` after the action with no layout event for `quietMs`, or begun 2 × `quietMs` after it whatever
+ * the events, and an event brings the next read forward to POLL_MS after the last one. So every read but the last
+ * begins in [POLL_MS, 2 × quietMs), POLL_MS apart at least. A read that saw a change, or a hold, begins the window
+ * again; a read slower than the window, or a window stretched before the last read, adds reads too.
+ */
+const oneWindow = (quietMs: number) => Math.ceil((2 * quietMs) / POLL_MS);
 
 describe.skipIf(!serial)('android agent on a device', () => {
   let d: AndroidDevice;
@@ -47,6 +55,19 @@ describe.skipIf(!serial)('android agent on a device', () => {
     return e;
   };
   const labels = (s: Screen) => s.list.map((e) => dotless(e.label));
+  /** A settle's reads within one window; over it, the agent's log of each read and hold says which began it again. */
+  const expectOneWindow = async (settle: { reads: number; ms: number; quietMs?: number }) => {
+    assert(settle.quietMs !== undefined);
+    // each run's count, as the agent's log line of it says "settled at <ms>"
+    console.log(
+      `settle: ${settle.reads} reads, settled at ${settle.ms} ms, window ${settle.quietMs} ms`,
+    );
+    const over = settle.reads > oneWindow(settle.quietMs);
+    const log = over
+      ? await d.shell("logcat -d -s appdyno:I | grep 'settle reads' | tail -n 1")
+      : '';
+    expect(settle.reads, log).toBeLessThanOrEqual(oneWindow(settle.quietMs));
+  };
   const helloOf = (x: AndroidDevice) => {
     assert(x.hello, 'its hello');
     return x.hello;
@@ -243,8 +264,8 @@ describe.skipIf(!serial)('android agent on a device', () => {
     // the agent's own clock: the window it used (short after a tap on plain text, stretched on a loaded
     // device) was waited out
     expect(r.settle.ms).toBeGreaterThanOrEqual(r.settle.quietMs);
-    // one window, no second one
-    expect(r.settle.reads).toBeLessThanOrEqual(oneWindow(r.settle.quietMs));
+    // one window, never begun again
+    await expectOneWindow(r.settle);
     expect(r.hash).toBe(s.hash);
   });
 
@@ -540,8 +561,8 @@ describe.skipIf(!serial)('android agent on a device', () => {
     const r = await d.tap(stop, { settle: SETTLE, read: 'none', before: s.hash });
     // the ticking text never held it to the cap: settled within one window of reads
     expect(r.settle?.settled).toBe(true);
-    assert(r.settle?.quietMs !== undefined);
-    expect(r.settle.reads).toBeLessThanOrEqual(oneWindow(r.settle.quietMs));
+    assert(r.settle);
+    await expectOneWindow(r.settle);
   });
 
   it('waits for content that arrives after a spinner', async () => {

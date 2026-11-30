@@ -61,6 +61,24 @@ final class JobTableTests: XCTestCase {
             XCTAssertEqual(($0 as? AgentError)?.code, "TIMEOUT")
         }
     }
+
+    func testATextLeavesOutItsRetypeAndSettleWhereXCTestsWaitOnABusyAppWouldOutlastTheDeadline() throws {
+        // a hosted Mac's text.set of 48 s, by its seconds: the retype began at 11.6, its clear's delete went at 23 and
+        // the next one at 25, and its settle looked at the home screen app at 31, which held that look for all of 30 s
+        let job = try Job(id: 1, method: "text.set", params: ["_deadlineMs": 48_000])
+        let at = { (second: Double) in job.deadline.addingTimeInterval(second - 48) }
+        XCTAssertTrue(job.extrasFit(now: at(11.6)))
+        XCTAssertFalse(job.extrasFit(now: at(25)))
+        XCTAssertFalse(job.extrasFit(3, now: at(31)))
+        // what is begun by 18 s ends by the deadline, as one look at a busy app ends 30 s on
+        XCTAssertTrue(job.extrasFit(3, now: at(14.9)))
+        XCTAssertFalse(job.extrasFit(3, now: at(15.1)))
+        XCTAssertEqual(job.extrasEnd.addingTimeInterval(busyAppWaitS), job.deadline)
+    }
+
+    func testAJobShorterThanXCTestsWaitDoesNothingItCanDoWithout() throws {
+        XCTAssertFalse(try Job(id: 1, method: "text.set", params: ["_deadlineMs": 20_000]).extrasFit())
+    }
 }
 
 final class TextCheckTests: XCTestCase {
@@ -100,7 +118,7 @@ final class TextCheckTests: XCTestCase {
 /// A field that writes its digits as a phone number, rewriting itself `rewriteS` after each key it takes (a digit, or
 /// a delete where `deletes`) and dropping a key that comes meanwhile; it answers a read once its rewrite is done, as an
 /// app answers a snapshot on its main thread.
-private final class FormattingField {
+final class FormattingField {
     static let delete = "\u{8}"
     var now = 0.0
     private var digits: String

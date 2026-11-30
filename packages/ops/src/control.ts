@@ -27,7 +27,7 @@ import { checkVirtual, namedVirtual, RanAs, ranAsFile, virtuals } from './device
 import { byPerson, checkApp, checkCreate, checkLocked, noApp, type Policy } from './policy.js';
 import { AppOut, DoneOut, VirtualOut } from './schemas.js';
 import type { Session } from './session.js';
-import { Read } from './step-schemas.js';
+import { App, Read } from './step-schemas.js';
 import { downloadSystem, listSystems, madeOfSystem } from './systems.js';
 import { ACT, defineOp, definePart, DESTRUCTIVE, reply, ToolError } from './tool.js';
 import { inside, readInside, writeFolders } from './writes.js';
@@ -106,7 +106,7 @@ function appOp(ctx: ServerContext, { changing, afterChange }: Answers) {
           'replace_data',
           'build_and_run',
         ]),
-        app: z.string().max(200).optional(),
+        app: App,
         path: z.string().max(1_000).optional(),
         files: z.array(z.string().max(1_000)).min(1).max(50).optional(),
         fresh: z.boolean().optional(),

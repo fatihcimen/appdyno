@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { VIA } from './network-capture.js';
+import { App } from './step-schemas.js';
 import { MAX_RULES } from './network-rules.js';
 
 const MAX_ENTRIES = 200;
@@ -20,7 +21,7 @@ export const NetworkIn = z
     action: z.enum(ACTIONS),
     via: z.enum(VIA).optional(),
     proxy: z.string().max(100).optional(),
-    app: z.string().max(200).optional(),
+    app: App,
     bodies: z.boolean().optional(),
     har: z.string().max(1_000).optional(),
     id: z.number().int().min(0).optional(),

@@ -156,23 +156,36 @@ it('keeps the tool catalog within its budget', async () => {
   await client.connect(b);
   const { tools } = await client.listTools();
   expect(tools).toHaveLength(Object.keys(opsFor(ctx)).length);
-  expect(JSON.stringify({ tools }).length).toBeLessThanOrEqual(30_206);
+  expect(JSON.stringify({ tools }).length).toBeLessThanOrEqual(33_651);
   expect(JSON.stringify(tools)).not.toMatch(
     /\$schema|taskSupport|"additionalProperties":false|"(minimum|maximum)":/,
   );
-  // what the server's instructions say once, and a test that sees it if the words on the tools change
-  expect(JSON.stringify(tools)).not.toMatch(
-    /"description":"(default: the selected app|kept under this name)"/,
-  );
-  const flag = (op: string, name: string) => {
-    const properties = opsFor(ctx)[op]?.input.toJSONSchema().properties as
-      Record<string, { description?: string }> | undefined;
-    const property = properties?.[name];
-    assert(property, `${op} has ${name}`);
-    return property.description;
-  };
-  expect(flag('read_logs', 'app')).toBe('default: the selected app');
-  expect(flag('run_flow', 'scenario')).toBe('kept under this name');
+  // an argument many tools share says what it is on each of them: a client may not hand its model the server's
+  // instructions, and a model may weigh one tool alone
+  const sharedBy = (arg: string, besides: string[] = []) =>
+    [
+      ...new Set(
+        tools.flatMap((t) => {
+          const p = t.inputSchema.properties?.[arg];
+          return p && !besides.includes(t.name) ? [JSON.stringify(p)] : [];
+        }),
+      ),
+    ].map((p) => JSON.parse(p) as unknown);
+  expect(sharedBy('read')).toEqual([
+    {
+      type: 'string',
+      enum: ['diff', 'full', 'none'],
+      default: 'diff',
+      description: 'the screen after',
+    },
+  ]);
+  // an app of its own on these: the one selected, a condition's, and a filter of pages or of kept runs
+  expect(
+    sharedBy('app', ['use_device', 'set_device', 'inspect_app', 'compare_performance']),
+  ).toEqual([{ type: 'string', description: 'default: the selected app' }]);
+  expect(sharedBy('scenario', ['measure_performance'])).toEqual([
+    { type: 'string', description: 'kept under this name' },
+  ]);
   // what a measure is kept under, what a baseline takes and what the probe does, said where a client reads them
   const measure = tools.find((t) => t.name === 'measure_performance')?.inputSchema.properties as
     Record<string, { description?: string }> | undefined;
@@ -189,14 +202,13 @@ it('keeps the tool catalog within its budget', async () => {
   assert(typeText);
   expect(typeText.description).toContain('up to 500 characters');
   for (const t of tools) expect(t.inputSchema.type).toBe('object');
-  // every tool that acts on a device takes one the session holds, said once in the instructions
+  // every tool that acts on a device takes one the session holds, and says so
   expect(
     tools.filter((t) => !('device' in (t.inputSchema.properties ?? {}))).map((t) => t.name),
   ).toEqual(['list_devices']);
-  for (const t of tools.filter((x) => x.name !== 'use_device'))
-    expect(JSON.stringify(t.inputSchema.properties?.device ?? null)).toMatch(
-      /^(null|\{"type":"string"\})$/,
-    );
+  expect(sharedBy('device', ['use_device'])).toEqual([
+    { type: 'string', description: 'serial, else the selected one' },
+  ]);
 });
 
 it("says what a model got wrong by its words: appdyno's own proxy, a devices entry, a flight recorder's actions", () => {
@@ -312,14 +324,14 @@ it('has every tool in one group, and lists a group at the size it was measured',
   for (const set of TOOLSET_NAMES) sizes[set] = await sizeOf([set]);
   // tools, then characters as the budget above counts them; each list is 12 characters of its own
   expect(sizes).toEqual({
-    core: [13, 10_846],
-    device: [4, 4_123],
-    apps: [4, 4_230],
-    evidence: [4, 4_568],
-    network: [1, 2_553],
-    perf: [2, 3_941],
+    core: [13, 12_305],
+    device: [4, 4_540],
+    apps: [4, 4_878],
+    evidence: [4, 5_078],
+    network: [1, 2_641],
+    perf: [2, 4_264],
   });
-  expect(await sizeOf(['core', 'network', 'perf'])).toEqual([16, 17_318]);
+  expect(await sizeOf(['core', 'network', 'perf'])).toEqual([16, 19_188]);
 });
 
 /** A page of the repository, as a reader is given it. */

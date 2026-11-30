@@ -84,19 +84,26 @@ extension Device {
         keyboardUp(app, job: job)
         try job.stillWaited(before: "the text was typed")
         var verified: Bool? = false
-        let input = FieldInput(field: field, snap: snap, app: app, job: job, focusS: timeout)
+        var input = FieldInput(field: field, snap: snap, app: app, job: job, focusS: timeout, end: job.deadline)
         if field.exists {
-            if replace, try !clear(input) { throw Device.lostFocus }
+            // an empty field has nothing to clear, and its focus is not looked at once more for it
+            if replace, !before.isEmpty, try !clear(input) {
+                try job.stillWaited(before: "the text was typed")
+                throw Device.lostFocus
+            }
             if !replace || field.exists { try type(text, into: input, perSecond: 60) }
             // a secure field reads back as dots: waiting for it to hold the text took the whole echo wait, 1.5 s
             // a field that formats what is typed (a phone number) drops a key that comes while it rewrites itself,
             // one of ten at 60 a second: where what it must hold is known, it is typed again, a key at a time, once
             // it holds the focus again: a field that let go of it reads back as other
             let known = replace || before.isEmpty
-            verified = secure ? nil : echoed(field, job: job, givesUp: known, holds: holds)
-            if retypes(verified: verified, known: known, text: text), field.exists, !job.over, try clear(input) {
+            verified = secure ? nil : echoed(field, job: job, givesUp: known, until: input.end, holds: holds)
+            // from `extrasEnd` on no step of the retype begins, each checked before it goes: a look held for all of
+            // XCTest's wait then would outlast the deadline. The first attempt goes on to the deadline, as before
+            input.end = job.extrasEnd
+            if retypes(verified: verified, known: known, text: text), !input.over, field.exists, try clear(input) {
                 try typeEach(text, waitS: Device.echoWaitS, keys(input, perSecond: 15))
-                verified = echoed(field, job: job, givesUp: false, holds: holds)
+                if !input.over { verified = echoed(field, job: job, givesUp: false, until: input.end, holds: holds) }
             }
         }
         // no verdict when the field cannot be read back: gone (it took the text and submitted), or secure
@@ -104,19 +111,32 @@ extension Device {
         let submits = submitsText(asked: request.submit, verified: verdict)
         // a field that is gone has taken the text and submitted it already
         if submits, field.exists, !job.over { try type("\n", into: input, perSecond: 60) }
-        let out = try after(request.after, job: job, actionAt: Int(Date().timeIntervalSince1970 * 1000), tapAt: nil)
+        let out = try afterText(request.after, job: job)
         let wire = textWire(focusMs: focusMs, verified: verdict, notSubmitted: request.submit && !submits)
         return out.merging(wire) { $1 }
     }
 
-    /// The field keys go to: its element, the snapshot that found its focus, its app, the request, and how long a tap
-    /// that gives it the focus again is waited for.
+    /// What an action does after it, where it fits before `Job.extrasEnd`: a settle's look at the home screen app was
+    /// held 30 s on a hosted Mac, with 17 s of the text's 48 left, and the text answers first.
+    private func afterText(_ request: AfterRequest, job: Job) throws -> [String: Any] {
+        guard job.extrasFit(Double(request.settle?.maxMs ?? 0) / 1000) else {
+            NSLog("appdyno runner: no settle or read after the text: XCTest's wait would outlast the deadline")
+            return [:]
+        }
+        return try after(request, job: job, actionAt: Int(Date().timeIntervalSince1970 * 1000), tapAt: nil)
+    }
+
+    /// The field keys go to: its element, the snapshot that found its focus, its app, the request, how long a tap
+    /// that gives it the focus again is waited for, and from when none of its keys and reads begins (the deadline, or
+    /// for a retype `Job.extrasEnd`).
     struct FieldInput {
         let field: XCUIElement
         let snap: XCUIElementSnapshot
         let app: XCUIApplication
         let job: Job
         let focusS: Double
+        var end: Date
+        var over: Bool { job.over || Date() >= end }
     }
 
     static let lostFocus = AgentError(
@@ -164,7 +184,7 @@ extension Device {
                 tapped = true
             },
             clock: { Date().timeIntervalSince1970 }, pause: { Thread.sleep(forTimeInterval: $0) },
-            over: { input.job.over }))
+            over: { input.over }))
         if held, tapped { keyboardUp(input.app, job: input.job) }
         return held
     }
@@ -173,12 +193,13 @@ extension Device {
      * Whether the field holds the text once the keys are handled: a field that formats what is typed takes a moment
      * more, and a loaded Mac's app takes its keys in long after they went. The wait lasts while the text keeps
      * changing, until it has held still for the echo wait (`givesUp`: half a second), counted from the read that last
-     * saw it change, as one read of a slow app took most of a second, and for `echoMostS` at most; nil: the field is
-     * gone (a code entry that submitted itself took the text).
+     * saw it change, as one read of a slow app took most of a second, and for `echoMostS` at most, none begun past
+     * `until`; nil: the field is gone (a code entry that submitted itself took the text).
      */
-    private func echoed(_ field: XCUIElement, job: Job, givesUp: Bool, holds: (String) -> Bool) -> Bool? {
+    private func echoed(_ field: XCUIElement, job: Job, givesUp: Bool, until: Date,
+                        holds: (String) -> Bool) -> Bool? {
         let stillS = givesUp ? 0.5 : Device.echoWaitS
-        let end = Date().addingTimeInterval(Device.echoMostS)
+        let end = min(Date().addingTimeInterval(Device.echoMostS), until)
         var last = currentText(field)
         var changed = Date()
         while let now = last, !holds(now), Date().timeIntervalSince(changed) < stillS, Date() < end, !job.over {
@@ -213,19 +234,34 @@ extension Device {
         return out.merging(textWire(focusMs: focusMs, verified: nil)) { $1 }
     }
 
-    /// Clears what the text replaces: all of it selected and deleted at once, as deleting a formatting field's
-    /// characters one by one moves its cursor and scrambles what is typed after (live: a phone number typed out of
-    /// order). The focus is made sure of before the selection and before the delete: a hosted Mac's field had let go of
-    /// it there, and XCUI's delete ended the runner. What the selection left, as a field that rewrote itself over it,
-    /// goes a key at a time, each seen taken (`deleteEach`). False where the focus did not come back.
+    /// Clears what the text replaces by deletes alone (`clearText`), where ⌘a, a hardware keyboard's key, hid a hosted
+    /// Mac's software keyboard each time and held every event for seconds after. The focus is made sure of before the
+    /// deletes: a hosted Mac's field had let go of it there, and XCUI's delete ended the runner. False where the focus
+    /// did not come back, or the field's end came meanwhile: one look at a hosted Mac's field took 11 s there. A throw
+    /// where the tap at the field's end lost the focus, as the deletes after it would go to what took it.
+    /// shortcut: the tap that puts the caret after the text goes to the field's right end, which in a right-to-left
+    /// field is its start; its left end there, once one is met.
     private func clear(_ input: FieldInput) throws -> Bool {
-        guard try focused(input) else { return false }
-        typeKey("a", .command, in: input.app)
-        guard try focused(input) else { return false }
-        try type(XCUIKeyboardKey.delete.rawValue, into: input, perSecond: 60)
-        if let left = currentText(input.field), !left.isEmpty {
-            NSLog("appdyno runner: select all left %d characters, deleted one at a time", left.count)
-            _ = try deleteEach(XCUIKeyboardKey.delete.rawValue, waitS: Device.echoWaitS, keys(input, perSecond: 60))
+        guard try focused(input), !input.over else { return false }
+        NSLog("appdyno runner: the field is cleared by deletes")
+        let began = Date()
+        let delete = XCUIKeyboardKey.delete.rawValue
+        let cleared = try clearText(delete, stillS: 0.5, waitS: Device.echoWaitS, ClearProbe(
+            keys: keys(input, perSecond: 60),
+            burst: { try self.type($0, into: input, perSecond: $1) },
+            toEnd: {
+                NSLog("appdyno runner: the deletes left text: the field is tapped at its end, for its caret")
+                // where it stands now: a search field narrows for its Cancel button, which its old end would tap
+                let frame = (try? input.field.snapshot())?.frame ?? input.snap.frame
+                self.point(frame.maxX - min(8, frame.width / 4), frame.midY).tap()
+                guard input.over || self.holdsFocus(input) else { throw Device.lostFocus }
+            }))
+        let ms = Int(Date().timeIntervalSince(began) * 1000)
+        if cleared {
+            NSLog("appdyno runner: the field was cleared in %d ms", ms)
+        } else {
+            let left = currentText(input.field)?.count ?? 0
+            NSLog("appdyno runner: a delete took nothing after %d ms, %d characters left", ms, left)
         }
         return true
     }
@@ -234,7 +270,7 @@ extension Device {
     private func keys(_ input: FieldInput, perSecond: UInt64) -> KeysProbe {
         KeysProbe(send: { try self.type($0, into: input, perSecond: perSecond) },
                   read: { self.currentText(input.field) }, clock: { Date().timeIntervalSince1970 },
-                  pause: { Thread.sleep(forTimeInterval: $0) }, over: { input.job.over })
+                  pause: { Thread.sleep(forTimeInterval: $0) }, over: { input.over })
     }
 
     /// A field that just took the focus may not take key commands before its keyboard is up.

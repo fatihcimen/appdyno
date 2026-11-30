@@ -4,6 +4,7 @@ import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { gone } from '../src/adb-wire.js';
 import { GrpcMessages, grpcFrame, imageInfo, imageRequest } from '../src/grpc-image.js';
 import { grpcArgs } from '../src/emulators.js';
 import { EmulatorMirror, findGrpc } from '../src/mirror-emulator.js';
@@ -120,6 +121,46 @@ describe('finding an emulator gRPC port', () => {
     ini(process.pid, ['port.serial=5726']);
     expect(findGrpc('emulator-5726', running)).toBeUndefined();
     expect(findGrpc('emulator-5726', join(running, 'no-such'))).toBeUndefined();
+  });
+});
+
+describe('an emulator whose own process ended', () => {
+  const running = mkdtempSync(join(tmpdir(), 'appdyno-ended-'));
+  afterAll(() => rmSync(running, { recursive: true, force: true }));
+  const ini = (pid: number, console: number) =>
+    writeFileSync(join(running, `pid_${String(pid)}.ini`), `port.serial=${String(console)}\n`);
+  const notFound = (serial: string, what = serial) =>
+    gone(`device '${serial}' not found`, what, running);
+
+  it("is named in adb's word that the device is gone, where it left its run file", () => {
+    ini(999_998, 5730);
+    const e = notFound('emulator-5730');
+    expect(e).toMatchObject({ code: 'DEVICE_GONE' });
+    expect(e.message).toBe(
+      "adb: device 'emulator-5730' not found (emulator-5730): the emulator itself ended: its process 999998 no longer runs, and left its run file, which a shutdown takes away",
+    );
+    expect(e.hint).toBe(
+      "boot it again: its own output says why it ended, and a crash leaves a report in the Mac's DiagnosticReports",
+    );
+    // the adb binary's own call names the serial among its words
+    expect(notFound('emulator-5730', '-s emulator-5730 install -r a.apk').message).toContain(
+      'its process 999998',
+    );
+  });
+
+  it("is not, where one of that serial runs, none left a file, or adb's word is no device gone", () => {
+    ini(999_997, 5732);
+    ini(process.pid, 5732);
+    for (const serial of ['emulator-5732', 'emulator-5734'])
+      expect(notFound(serial)).toMatchObject({
+        message: `adb: device '${serial}' not found (${serial})`,
+        hint: 'check that the device is connected and authorized (adb devices)',
+      });
+    ini(999_996, 5736);
+    expect(gone('protocol fault', 'emulator-5736', running)).toMatchObject({
+      code: 'INTERNAL',
+      message: 'adb: protocol fault (emulator-5736)',
+    });
   });
 });
 
@@ -311,6 +352,33 @@ describe('an emulator mirror', () => {
     await mirror.close();
     await new Promise((r) => setTimeout(r, 100));
     expect(seen).toEqual([]);
+  });
+
+  it('two opens at once leave one stream, the later one: the emulator reads each frame once a stream', async () => {
+    const streams: http2.ServerHttp2Stream[] = [];
+    const emulator = await fakeEmulator((s) => {
+      streams.push(s);
+      s.respond({ ':status': 200 });
+    });
+    close = emulator.close;
+    const p = phone();
+    let release: () => void = () => undefined;
+    const held = new Promise<void>((r) => (release = r));
+    const screen = { w: 1080, h: 2400, rotation: 0 };
+    p.status = () => held.then(() => screen) as ReturnType<AndroidMirror['status']>;
+    const mirror = new EmulatorMirror('emulator-5720', p, () => ({ port: emulator.port }));
+    const first = mirror.open({ quality: 'auto' }, signal, () => undefined);
+    const second = mirror.open({ quality: 'auto' }, signal, () => undefined);
+    release();
+    await Promise.all([first, second]);
+    expect(await second).toMatchObject({ kind: 'pixels' });
+    // the earlier one may have ended before it reached the emulator at all
+    const open = () => streams.filter((s) => !s.closed);
+    await until(() => open().length === 1);
+    await new Promise((r) => setTimeout(r, 100));
+    expect(open()).toHaveLength(1);
+    await mirror.close();
+    await until(() => open().length === 0);
   });
 
   it('no port: the guest encodes at half size, and it says so', async () => {

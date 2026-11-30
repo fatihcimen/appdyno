@@ -1,14 +1,5 @@
-import {
-  closeSync,
-  mkdirSync,
-  openSync,
-  readdirSync,
-  readFileSync,
-  rmSync,
-  ftruncateSync,
-} from 'node:fs';
+import { closeSync, mkdirSync, openSync, readdirSync, rmSync, ftruncateSync } from 'node:fs';
 import http2, { type ClientHttp2Session } from 'node:http2';
-import { homedir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 import {
   deviceStateFile,
@@ -20,6 +11,7 @@ import {
   processAlive,
   type ViewerOrder,
 } from '@appdyno/core';
+import { emulatorRuns } from './emulator-runs.js';
 import { GrpcMessages, grpcFrame, imageInfo, imageRequest } from './grpc-image.js';
 import type { AndroidMirror } from './mirror.js';
 
@@ -31,34 +23,13 @@ const TURNS_POLL_MS = 500;
 
 export type GrpcEndpoint = { port: number; token?: string };
 
-/** Where a running emulator describes itself on a Mac. */
-const runningDir = () => join(homedir(), 'Library/Caches/TemporaryItems/avd/running');
-
 /** The gRPC port of the emulator with this serial, as its own run file says; its token, if it wants one. */
-export function findGrpc(serial: string, dir = runningDir()): GrpcEndpoint | undefined {
-  const console = serial.replace(/^emulator-/, '');
-  let names: string[];
-  try {
-    names = readdirSync(dir);
-  } catch {
-    return undefined;
-  }
-  for (const name of names) {
-    const pid = /^pid_(\d+)\.ini$/.exec(name)?.[1];
-    if (!pid || !processAlive(Number(pid))) continue;
-    const lines = readFileSync(join(dir, name), 'utf8').split('\n');
-    const value = (key: string) =>
-      lines
-        .find((l) => l.startsWith(`${key}=`))
-        ?.slice(key.length + 1)
-        .trim();
-    if (value('port.serial') !== console) continue;
-    const port = Number(value('grpc.port'));
-    if (!port) return undefined;
-    const token = value('grpc.token');
-    return { port, ...(token && { token }) };
-  }
-  return undefined;
+export function findGrpc(serial: string, dir?: string): GrpcEndpoint | undefined {
+  const run = emulatorRuns(serial, dir).find((r) => r.alive);
+  const port = Number(run?.value('grpc.port'));
+  if (!run || !port) return undefined;
+  const token = run.value('grpc.token');
+  return { port, ...(token && { token }) };
 }
 
 /**
@@ -76,6 +47,8 @@ export class EmulatorMirror implements Mirror {
    * the display it was built with. The guest's own picture is taken for it, until the device has another size.
    */
   private stretched: string | undefined;
+  /** Opens begun: the newest owns the stream, and one before it that fails meanwhile ends nothing of it. */
+  private opens = 0;
 
   constructor(
     private readonly serial: string,
@@ -94,6 +67,7 @@ export class EmulatorMirror implements Mirror {
     _signal: AbortSignal,
     tell: (message: ViewerOrder) => void,
   ): Promise<MirrorSource> {
+    const own = ++this.opens;
     const grpc = this.endpoint();
     if (!grpc) return this.guest(opts, 'this emulator has no gRPC port');
     if (this.stretched && (await this.sizeNow()) === this.stretched) {
@@ -106,7 +80,7 @@ export class EmulatorMirror implements Mirror {
     try {
       return await this.openPixels(grpc, tell);
     } catch (e) {
-      this.endPixels();
+      if (own === this.opens) this.endPixels();
       return this.guest(opts, (e as Error).message);
     }
   }
@@ -174,13 +148,18 @@ export class EmulatorMirror implements Mirror {
     const sideways = screen.rotation % 2 === 1;
     const w = sideways ? screen.h : screen.w;
     const h = sideways ? screen.w : screen.h;
+    // one stream at a time: one an earlier open left would have the emulator read each frame for it too
+    this.endPixels();
     const file = this.makeFile(w, h);
     const client = http2.connect(`http://127.0.0.1:${grpc.port}`, {
       settings: { initialWindowSize: WINDOW_BYTES },
     });
     this.client = client;
     client.on('error', () => undefined);
-    client.on('connect', () => client.setLocalWindowSize(WINDOW_BYTES));
+    // a stream ended as it began, by a close or a later open, still connects: its window is set on nothing
+    client.on('connect', () => {
+      if (!client.destroyed) client.setLocalWindowSize(WINDOW_BYTES);
+    });
     const stream = client.request({
       ':method': 'POST',
       ':path': STREAM_PATH,

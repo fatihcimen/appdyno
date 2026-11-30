@@ -30,7 +30,9 @@ function device(reconnectWaitMs: number) {
   let forever = false;
   const seen = { refused: 0 };
   const away = () => forever || Date.now() < until || (calls > 0 && calls-- > 0);
-  const notFound = () => gone(`device '${SERIAL}' not found`, SERIAL);
+  // where no emulator left its run file: this Mac's own are not read
+  const notFound = () =>
+    gone(`device '${SERIAL}' not found`, SERIAL, join(tmpdir(), 'appdyno-no-runs'));
   const agents = [0, 1].map((n) =>
     fakeAgentStream({
       hello: () => ({ result: { ...HELLO, platform: 'android', pid: PID } }),

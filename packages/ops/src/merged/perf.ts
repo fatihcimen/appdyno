@@ -22,7 +22,7 @@ export const measurePerformance = (
     name: 'measure_performance',
     title: 'Measure performance',
     description:
-      "Measure performance by metric. launch: startup time, cold, warm or hot, over repeats; trace: why. scroll: jank and frozen frames of a list (x,y or selector). heap: memory leaks, the heap to a file. frames: why frames were slow, hitches, hangs (what). cpu: top functions over seconds. snapshot: CPU, memory, frames, load and heat now (also). Returns numbers, findings, a trace's path; scenario keeps the run for compare_performance.",
+      "Measure performance by metric. launch: startup time, cold, warm or hot, over repeats; trace: why. scroll: jank and frozen frames of a list (x,y or selector). heap: memory leaks, the heap to a file. frames: why frames were slow, hitches, hangs (what). cpu: top functions over seconds. snapshot: CPU, memory, frames, load and heat now (also). Returns numbers, findings, a trace's path; scenario keeps the run for compare_performance, which judges kept runs.",
     input: z
       .object({
         metric: z.enum(['snapshot', 'launch', 'scroll', 'frames', 'cpu', 'heap']),
@@ -57,13 +57,16 @@ export const comparePerformance = ({
     name: 'compare_performance',
     title: 'Performance baseline and gate',
     description:
-      "Performance regression gate on runs measure_performance kept. compare (default): the last runs against baseline and budgets in .appdyno/perf/, failing a change statistically and practically significant. baseline: keeps the last runs (3 needed; replace anew); budget: a kind's max, min. why: a regression's cause by its flow, restarting the app; reference: its baseline side. functions: two cpu ids, from, to. query: a bounded table of a kept trace (read-only sql, table). prune: traces. Returns the verdict.",
+      "Gate measure_performance's runs on baseline and budgets in .appdyno/perf/: a performance regression gate. compare fails the last runs on a change statistically and practically significant. baseline keeps them, 3 needed; budget sets a kind's max, min. why replays a regression's flow for its cause, reference its baseline side, restarting the app. functions diffs two cpu runs (from, to). query: read-only sql on a kept trace, bounded. dashboard: a page. prune deletes traces past limitGb. Returns the verdict.",
     input: z
       .object({
         ...gate.input.shape,
         action: z.enum([...gate.input.shape.action.unwrap().options, 'query']).default('compare'),
         ...query.input.shape,
         trace: query.input.shape.trace.optional(),
+        replace: gate.input.shape.replace.describe('baseline: start it anew'),
+        dryRun: gate.input.shape.dryRun.describe('prune: list, delete nothing'),
+        kind: gate.input.shape.kind.describe('budget: as launch.ttid_ms'),
       })
       .strict(),
     // the worst of its actions: `why` and `reference` replay a flow, as far as its steps reach, and restart the app
