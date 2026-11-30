@@ -1,4 +1,7 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { onMac, run } from '@appdyno/core';
 import type { Adb } from '../src/adb.js';
 import { AndroidAgentLauncher } from '../src/agent.js';
@@ -98,5 +101,42 @@ describe("an emulator's clipboard and the Mac's", () => {
     );
     await expect(device('emulator-5554').key('v')).rejects.toThrow('reached the device');
     expect(listed()).toBe(2);
+  });
+});
+
+describe("a refusal's way out, an emulator started with -no-window", () => {
+  /** This Mac's SDK with emulator 37.2.12, and the AVD Pixel_9 of this image. */
+  const avdOf = (image: string) => {
+    const sdk = mkdtempSync(join(tmpdir(), 'appdyno-sdk-'));
+    mkdirSync(join(sdk, 'emulator'));
+    writeFileSync(join(sdk, 'emulator/emulator'), '#!/bin/sh\n', { mode: 0o755 });
+    writeFileSync(join(sdk, 'emulator/source.properties'), 'Pkg.Revision=37.2.12\n');
+    const avds = mkdtempSync(join(tmpdir(), 'appdyno-avd-'));
+    mkdirSync(join(avds, 'Pixel_9.avd'));
+    writeFileSync(join(avds, 'Pixel_9.avd/config.ini'), `image.sysdir.1=${image}\n`);
+    vi.stubEnv('ANDROID_HOME', sdk);
+    vi.stubEnv('ANDROID_AVD_HOME', avds);
+  };
+  const hint = async () => {
+    mac(WINDOWED);
+    const e: unknown = await device('emulator-5554')
+      .getClipboard()
+      .catch((x: unknown) => x);
+    return (e as { hint?: string }).hint;
+  };
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("names the flags its AVD boots with where the variable names none, as it replaces them: GuestAngle's on a Mac", async () => {
+    avdOf('system-images/android-37.0/google_apis/arm64-v8a/');
+    expect(await hint()).toContain(
+      'APPDYNO_EMULATOR_ARGS="-no-window -no-snapshot-save -no-boot-anim -feature GuestAngle -no-snapshot-load"',
+    );
+  });
+
+  it('names no GuestAngle for an AVD that boots without it', async () => {
+    avdOf('system-images/android-36/google_apis/arm64-v8a/');
+    expect(await hint()).toContain(
+      'APPDYNO_EMULATOR_ARGS="-no-window -no-snapshot-save -no-boot-anim")',
+    );
   });
 });
