@@ -12,6 +12,8 @@ type Answer = Awaited<ReturnType<Call>>['answer'];
 export const SWEEP_SAY = {
   recording: 'Settings are not changed while recording',
   measuring: 'Settings are not changed while a measure runs',
+  writeRecording: 'No baseline file is written while recording',
+  writeMeasuring: 'No baseline file is written while a measure runs',
 };
 
 /** What `check_screen` answers of a sweep and of a baseline, as its data has them. */
@@ -103,6 +105,14 @@ export function windowSweep(
 
   /** The file written from the screen shown: what it put in and took out, or the refusal, as the policy's own words. */
   const update = async (file: string, standard: unknown) => {
+    // the write audits the screen shown, which no audit does while a recording or a measure runs
+    const refused = o.recording()
+      ? SWEEP_SAY.writeRecording
+      : o.measuring() && SWEEP_SAY.writeMeasuring;
+    if (refused) {
+      tell({ baselineWrite: 'failed', ok: false, text: refused });
+      return;
+    }
     const args = { check: 'accessibility_baseline', baseline: file, ...standardOf(standard) };
     const { answer, data } = await call('', 'check_screen', args);
     const written = (data as Checked | undefined)?.baseline;

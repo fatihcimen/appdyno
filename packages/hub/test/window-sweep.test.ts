@@ -202,7 +202,7 @@ describe("the Accessibility pane's check with settings", () => {
     expect(t.judged).toEqual(['/p/b.json']);
   });
 
-  it('changes no setting while a recording or a measure runs, and says why; a refusal of the op is told as it is', async () => {
+  it('changes no setting and writes no baseline while a recording or a measure runs, and says why; a refusal of the op is told as it is', async () => {
     const t = sweepOn(() => ({
       answer: {
         ok: false,
@@ -220,7 +220,18 @@ describe("the Accessibility pane's check with settings", () => {
       text: 'Settings are not changed while a measure runs',
     });
     expect(t.calls).toEqual([]);
+    // nor is a baseline file written, which audits the screen
+    expect(await t.ended({ name: 'auditBaselineUpdate', file: '/p/b.json' })).toMatchObject({
+      baselineWrite: 'failed',
+      text: 'No baseline file is written while a measure runs',
+    });
     t.state.measuring = false;
+    t.state.recording = true;
+    expect(await t.ended({ name: 'auditBaselineUpdate', file: '/p/b.json' })).toMatchObject({
+      text: 'No baseline file is written while recording',
+    });
+    expect(t.calls).toEqual([]);
+    t.state.recording = false;
     expect(await t.ended({ name: 'auditBaselineUpdate', file: '/p/b.json' })).toMatchObject({
       baselineWrite: 'failed',
       ok: false,

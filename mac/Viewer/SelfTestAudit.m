@@ -248,6 +248,13 @@ void MVCheckAudit(MVWindow *window, NSMutableArray<NSDictionary *> *sent) {
                   @"ok": @YES,
                   @"text": written}];
   MVCheck(@"audit: what the write put in and took out is said under the head", [pane.said hasSuffix:MVFindingWords(written)] && update.enabled, pane.said);
+  NSString *writtenTR = MVInTurkish(@"/p/b.json written: 1 put in, 0 taken out");
+  MVCheck(@"words: what a baseline's write put in and took out is said in Turkish", [writtenTR isEqual:@"/p/b.json yazıldı: 1 eklendi, 0 çıkarıldı"], writtenTR);
+  // as the head says a line of the tool's: its values kept, the pane's own step by its Turkish name
+  MVTestTurkish(YES);
+  NSString *fixedTR = MVFindingWords(@"against /p/b.json: new 0; fixed a1b2, in it and gone now: Update Baseline takes them out");
+  MVTestTurkish(NO);
+  MVCheck(@"words: and the pane's own step that takes the fixed out, by its Turkish name", [fixedTR isEqual:@"/p/b.json dosyasına göre: yeni 0; düzelen a1b2: dosyada var, artık bulunmuyor; Baseline'ı Güncelle onları çıkarır"], fixedTR);
   NSString *refused = @"/p/.appdyno/a11y-baseline.json is outside the folders this server reads and writes in";
   [answers show:@{@"op": @"answer",
                   @"name": @"accessibility",

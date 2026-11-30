@@ -60,6 +60,8 @@ const MVWordRow MVWordTableAccessibility[] = {
     {"Put Back Settings puts back what changed, as set_device restore does", "Ayarları Geri Al, değişeni set_device restore gibi geri alır"},
     {"Settings are not changed while recording", "Kayıt sürerken ayarlar değiştirilmez"},
     {"Settings are not changed while a measure runs", "Ölçüm sürerken ayarlar değiştirilmez"},
+    {"No baseline file is written while recording", "Kayıt sürerken baseline dosyası yazılmaz"},
+    {"No baseline file is written while a measure runs", "Ölçüm sürerken baseline dosyası yazılmaz"},
     {"%@: setting", "%@: ayarlanıyor"},
     {"%@: checking", "%@: denetleniyor"},
     {"%@: put back", "%@: geri alındı"},
