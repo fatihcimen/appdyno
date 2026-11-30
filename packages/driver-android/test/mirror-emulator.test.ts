@@ -241,14 +241,16 @@ describe('an emulator mirror', () => {
     }));
     const source = await mirror.open({ quality: 'auto' }, signal, (m) => ticks.push(m));
     expect(source).toMatchObject({ kind: 'pixels', w: 1080, h: 2400 });
+    expect(ticks).toEqual([]);
     const file = (source as { file: string }).file;
     expect(statSync(file).mode & 0o777).toBe(0o600);
     expect(statSync(file).size).toBe(1080 * 2400 * 4);
+    // the picture is the viewer's before the emulator answers, or has heard the ask
+    await until(() => emulator.asked.length > 0);
     expect(emulator.asked[0]).toMatchObject({
       ':path': '/android.emulation.control.EmulatorController/streamScreenshot',
       authorization: 'Bearer the-token',
     });
-    expect(ticks).toEqual([]);
     await until(() => ticks.length === 2);
     expect(ticks[0]).toMatchObject({ op: 'tick', w: 1080, h: 2400, turns: 0 });
     const stream = Buffer.concat(emulator.bodies);
@@ -392,6 +394,25 @@ describe('an emulator mirror', () => {
     );
   });
 
+  /**
+   * The picture is the viewer's before the emulator answers: a refusal ends it, the session opens it again, and that
+   * open is the guest's.
+   */
+  const refusedThenGuest = async (port: number) => {
+    const seen: string[] = [];
+    const mirror = new EmulatorMirror('emulator-5720', phone(), () => ({ port }));
+    mirror.watch((s) => seen.push(s));
+    const open = () => mirror.open({ quality: 'auto' }, signal, () => undefined);
+    expect(await open()).toMatchObject({ kind: 'pixels' });
+    await until(() => seen.includes('emulator-off'));
+    const guest = await open();
+    expect(guest).toMatchObject({ kind: 'adb' });
+    // the one after it asks the emulator again
+    expect(await open()).toMatchObject({ kind: 'pixels' });
+    await mirror.close();
+    return (guest as { note: string }).note;
+  };
+
   it('a port that refuses: the same, with its reason', async () => {
     const emulator = await fakeEmulator((s) => {
       s.respond(
@@ -400,17 +421,11 @@ describe('an emulator mirror', () => {
       );
     });
     close = emulator.close;
-    const mirror = new EmulatorMirror('emulator-5720', phone(), () => ({ port: emulator.port }));
-    const source = await mirror.open({ quality: 'auto' }, signal, () => undefined);
-    expect(source).toMatchObject({ kind: 'adb' });
-    expect((source as { note: string }).note).toContain('no token');
+    expect(await refusedThenGuest(emulator.port)).toContain('no token');
   });
 
   it('a port nothing listens on: the same', async () => {
-    const mirror = new EmulatorMirror('emulator-5720', phone(), () => ({ port: 1 }));
-    await expect(mirror.open({ quality: 'auto' }, signal, () => undefined)).resolves.toMatchObject({
-      kind: 'adb',
-    });
+    expect(await refusedThenGuest(1)).toMatch(/ECONNREFUSED|connect/);
   });
 
   it('input goes as on a phone, and close ends both; twice is once', async () => {

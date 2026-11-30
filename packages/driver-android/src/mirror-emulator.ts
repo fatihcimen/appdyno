@@ -49,6 +49,8 @@ export class EmulatorMirror implements Mirror {
   private stretched: string | undefined;
   /** Opens begun: the newest owns the stream, and one before it that fails meanwhile ends nothing of it. */
   private opens = 0;
+  /** Why the emulator refused the last stream, whose picture was the viewer's already: the next open is the guest's. */
+  private refused: string | undefined;
 
   constructor(
     private readonly serial: string,
@@ -70,6 +72,9 @@ export class EmulatorMirror implements Mirror {
     const own = ++this.opens;
     const grpc = this.endpoint();
     if (!grpc) return this.guest(opts, 'this emulator has no gRPC port');
+    const refused = this.refused;
+    this.refused = undefined;
+    if (refused) return this.guest(opts, refused);
     if (this.stretched && (await this.sizeNow()) === this.stretched) {
       this.untilSized(this.stretched);
       return this.guest(
@@ -169,7 +174,9 @@ export class EmulatorMirror implements Mirror {
     });
     stream.end(grpcFrame(imageRequest(file, w, h)));
     const messages = new GrpcMessages();
-    await new Promise<void>((resolve, reject) => {
+    // the picture is the viewer's before the emulator's first answer, which comes with its first image: a refusal, or
+    // no answer, then ends it, and the session's next open takes the guest's picture with the reason
+    void new Promise<void>((resolve, reject) => {
       const timer = setTimeout(() => reject(new Error('the gRPC port did not answer')), CONNECT_MS);
       const fail = (why: string) => {
         clearTimeout(timer);
@@ -186,6 +193,10 @@ export class EmulatorMirror implements Mirror {
       });
       stream.once('error', (e: Error) => fail(e.message));
       client.once('error', (e: Error) => fail(e.message));
+    }).catch((e: unknown) => {
+      if (this.client !== client) return;
+      this.refused = (e as Error).message;
+      client.destroy();
     });
     let turns = screen.rotation;
     let seen = { w, h, seq: 0 };
