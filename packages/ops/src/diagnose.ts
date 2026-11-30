@@ -86,6 +86,7 @@ function auditData(engine: string, scan: A11yScan, max: number) {
     criteria: f.criteria,
     ...(f.advisory && { advisory: f.advisory }),
     ...(f.key && { key: f.key }),
+    ...(f.origin && { origin: f.origin }),
     ...(f.fix && { fix: f.fix }),
     ...(f.variant && { variant: f.variant }),
     // a setting's finding is no element of the screen as it is: its frame is where a window marks it
@@ -152,8 +153,8 @@ export function diagnoseOps(ctx: ServerContext, { clean }: Answers) {
         // a sweep changes the device: in turn with the actions sent before it, as `inTurn` passes a call that reads
         const { engine, note, swept, screen, ...judged } = settings?.length
           ? await afterActions(ctx.acting, () => sweptScan(s, { ...o, settings, audit }))
-          : await auditOfScreen(s, audit).then(({ r, note, screen }) => {
-              const judged = scanOfAudit(s, r, screen, o);
+          : await auditOfScreen(s, audit).then(async ({ r, note, screen }) => {
+              const judged = await scanOfAudit(s, r, screen, o);
               return {
                 scan: judged.scan,
                 record: judged.record,

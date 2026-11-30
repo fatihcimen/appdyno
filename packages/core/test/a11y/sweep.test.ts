@@ -10,10 +10,12 @@ import {
   sweepScan,
   baselineText,
   EMPTY_BASELINE,
+  FIXES,
   parseBaseline,
   variantFindings,
   withBaseline,
   type A11yBaseline,
+  type OriginEvidence,
   type Swept,
   type UiElement,
   type VariantSwept,
@@ -422,5 +424,86 @@ describe("a run's audits", () => {
     portable(['dark', 'on'], ['off', { changed: 0 }], 'dark-unchanged');
     // API 34 checks text at 2.0, API 33 at 1.3
     portable(['text', '2.0'], ['1.3', {}], 'lost-at-200');
+  });
+});
+
+describe("a finding's origin and fix", () => {
+  const title = text('title', [40, 100, 400, 40], 'A title');
+  const go = button('go', [40, 400, 200, 60]);
+  const TEXT = { setting: 'text', value: '2.0' } as const;
+  /** A screen read with what the device told of whose views they are. */
+  const drawn = (
+    origin: OriginEvidence,
+    elements: UiElement[],
+    issues: AuditIssue[],
+    variant?: SweepVariant,
+  ): Swept => ({
+    ...evaluate(
+      { engine: 'rules', truncated: false, elapsedMs: 1, issues },
+      { ...CONTEXT, elements, origin, ...(variant && { variant }) },
+    ),
+    elements,
+    window: { w: 1080, h: 2400 },
+    origin,
+  });
+  // the control is gone and the title cut at the larger text; its contrast is the screen's as it was
+  const sweep = (base: OriginEvidence, v: OriginEvidence) =>
+    sweepScan(
+      drawn(base, [ROOT, title, go], [contrast(title)]),
+      [{ ...drawn(v, [ROOT, title], [contrast(title), clip(title)], TEXT), variant: TEXT }],
+      CTX,
+    );
+
+  it("is the sweep's own rules' too, in the toolkit that drew the element", () => {
+    const { scan } = sweep({ app: 'React Native' }, { app: 'React Native' });
+    for (const rule of ['lost-at-200', 'clipped-at-200', 'text-contrast'])
+      expect(
+        scan.issues.find((f) => f.rule === rule),
+        rule,
+      ).toMatchObject({
+        origin: { framework: 'React Native', by: 'app' },
+        fix: { framework: 'React Native', api: FIXES[rule]?.['React Native'] },
+      });
+    expect(sweep({}, {}).scan.issues.find((f) => f.rule === 'lost-at-200')).toMatchObject({
+      origin: { framework: 'Android views', by: 'class' },
+      fix: { api: FIXES['lost-at-200']?.['Android views'], grep: '@+id/go or R.id.go' },
+    });
+  });
+
+  it("is more data alone: ids, the sweep's diff, a baseline's matches, waivers and the new count stay as they were", () => {
+    const plain = sweep({}, {});
+    const o = { file: 'b.json', today: '2026-11-30' };
+    const write = (r: typeof plain) =>
+      baselineText(
+        must(
+          withBaseline(r.scan, r.record, EMPTY_BASELINE, { ...o, write: true }).written,
+          'the file written',
+        ),
+      );
+    const file = parseBaseline(write(plain));
+    const waiver: A11yBaseline = {
+      ...EMPTY_BASELINE,
+      waivers: [{ rule: 'lost-at-200', anchor: '*', reason: 'a known redesign' }],
+    };
+    const read = (r: typeof plain, b: A11yBaseline) =>
+      withBaseline(r.scan, r.record, b, o).scan.baseline;
+    const fixes = (r: typeof plain) => r.scan.issues.map((f) => f.fix?.framework);
+    const ids = (r: typeof plain) =>
+      r.scan.issues.map((f) => `${f.id} ${f.rule} ${f.variant?.setting ?? ''}`);
+    expect(read(plain, file)).toMatchObject({ new: [], known: plain.scan.issues.length });
+    expect(read(plain, waiver)).toMatchObject({ waived: 1 });
+    expect(write(plain)).not.toMatch(/"origin"|"fix"|Android views/);
+    // drawn by another toolkit, and the setting's screen by another than the screen as it was
+    for (const r of [
+      sweep({ app: 'React Native' }, { app: 'React Native' }),
+      sweep({}, { app: 'Flutter' }),
+    ]) {
+      expect(fixes(r)).not.toEqual(fixes(plain));
+      // the setting's contrast finding, of another toolkit, is still the one the screen had as it was
+      expect(ids(r)).toEqual(ids(plain));
+      expect(r.record).toEqual(plain.record);
+      expect(write(r)).toBe(write(plain));
+      for (const b of [file, waiver, EMPTY_BASELINE]) expect(read(r, b)).toEqual(read(plain, b));
+    }
   });
 });

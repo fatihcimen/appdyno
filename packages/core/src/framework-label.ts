@@ -57,7 +57,8 @@ const area = (r: Rect) => Math.max(0, r.width) * Math.max(0, r.height);
 const overlap = (a: Rect, b: Rect) =>
   Math.max(0, Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x)) *
   Math.max(0, Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y));
-const kindOf = (cls: string) => ROOTS.find(([, by]) => by.test(cls))?.[0];
+/** The framework a view of this class is the root of, where its class tells. */
+export const rootFramework = (cls: string) => ROOTS.find(([, by]) => by.test(cls))?.[0];
 
 /** What is drawn of each view (it, and every view over it), and each view's ancestors, the nearest first. */
 function readNodes(nodes: Node[]) {
@@ -88,7 +89,7 @@ function readNodes(nodes: Node[]) {
  */
 function levelsOf(nodes: Node[], content: Rect) {
   const { drawn, ancestors } = readNodes(nodes);
-  const kinds = nodes.map((n) => n.kind ?? kindOf(n.cls));
+  const kinds = nodes.map((n) => n.kind ?? rootFramework(n.cls));
   const roots = nodes.flatMap((n, i) => (kinds[i] && n.rect && drawn(i) ? [i] : []));
   const above = new Map(roots.map((r) => [r, ancestors(r).find((a) => roots.includes(a))]));
   const levels: Framework[] = [];

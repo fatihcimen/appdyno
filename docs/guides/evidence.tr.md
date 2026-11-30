@@ -117,6 +117,34 @@ React Native için `inspect_app` bu Mac'teki Metro ile konuşur ve cihaz gerekti
 protokolü üzerinden JS konsolu, `ms` boyunca, gizli değerler gizlenmiş), `rn_reload` (Metro'nun yolu, yoksa çalışma zamanınınki) ve `rn_dev_menu`: debug bir derlemenin geliştirici menüsü. Kullanımdaki bir Android cihaza menü tuşu, bir simülatöre sallama gönderilir; bunlar yalnız ona ulaşır. Bir iPhone'a ya da kullanımda cihaz yokken Metro üzerinden, Metro'nun kendi d tuşunun yaptığı gibi ulaşılır ve menü o Metro'ya bağlı her uygulamada açılır. Kullanımda bir cihaz varsa cevap, menünün onun ekranına gelip gelmediğini söyler. Yalnızca Metro'nun yerine geçen bir taklide karşı test edildi, gerçek bir uygulamaya karşı değil. Dışarıda kalanlar:
 bileşen ağacı ve JS profilleri. Android'de bir cihaz Metro'ya sizin kendi `adb reverse tcp:8081 tcp:8081` komutunuzla ulaşır. `metro`, `localhost`, `127.0.0.1` ya da `[::1]` ve bir porttur; böylece bu Mac başka bir sunucuyu aramaz; Metro'nun başka bir sunucuda ya da portta adlandırdığı bir çalışma zamanı soketi açılmaz.
 
+## Bir bulgudan koda
+
+`check_screen` `accessibility` her bulgu için kaynakta neyin aranacağını ve değiştirilecek API'yi söyler; böylece bir ajan bir bulgudan onu düzelten satıra başka bir çağrı olmadan gider. Bir bulgunun satırı anahtarıyla biter: bir Android kaynak kimliği `id/pay`, bir Compose test etiketi `tag/pay`, bir iOS erişilebilirlik tanımlayıcısı `#pay`, yoksa öğenin tırnak içindeki sözcükleri. Listelenen başarısız bulguların her kuralı için bir `fix` satırı, API'yi öğeyi çizen araç takımının sözcükleriyle adlandırır: `fix name: React Native accessibilityLabel` gibi; bu bilinmediğinde platformun iki araç takımını, her birini adıyla: `fix name: SwiftUI .accessibilityLabel(_:), or UIKit accessibilityLabel` gibi. Bir etiketin ne demesi gerektiğini hiçbir zaman söylemez: o sözcükler bir kişinindir.
+
+Veride her bulgunun `key`, `origin` ve `fix` alanı vardır. `origin`, araç takımı `framework` ve bunu neyin söylediği `by`:
+
+- `semantics-id`: Compose'un kendi düğümüne koyduğu işaret;
+- `class`: öğede ya da üstünde bir motorun ya da bir web görünümünün sınıfı; Android'de Compose'un işaretlemediği bir düğüm, yani bir view'un, uygulamanın paketi bir motor göstermediğinde ya da okunamadığında;
+- `view-probe`: view probe'u olan bir simülatörde öğenin altındaki view ve asıldığı kök (bir SwiftUI hosting view'u, bir uygulamanın representable'ının sahibi, Flutter'ın tek view'u, React Native'in kökü);
+- `app`: uygulamanın paketinin ya da bundle'ının taşıdığı motor, Flutter'ınki ya da React Native'inki; ekranlarını yerel ekranlarla paylaşabilir;
+- `screen`: öğesi olmayan bir bulgu için ekranın çoğunu çizen;
+- `none`: `unknown`. Bir iPhone ve probe'u olmayan, bundle'ında motor bulunmayan bir simülatör uygulaması `unknown`'dur; hiçbir erişilebilirlik ağacı SwiftUI'yi UIKit'ten ayırmaz.
+
+`fix` içinde `api`, onun `framework`'ü, `alt` (köken bilinmediğinde öbür araç takımınınki) ve `grep`, yani anahtarın kaynakta yazıldığı biçim vardır. Bir web görünümünün öğesinde yoktur. Cihaz bir şey gözlediyse, ve kuralları daha fazlasını bulan bir taramanın her ekranında, denetim kökeni söyleyeni bir kez okur: simülatörün view probe'unu ya da Android'de uygulamanın paketini, her uygulama için oturumda bir kez.
+
+| Araç takımı   | Anahtar, `grep`'in yazdığı gibi              | API'lerden bazıları                                                                                                                                                 |
+| ------------- | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| SwiftUI       | `.accessibilityIdentifier("pay")`            | `.accessibilityLabel(_:)`, `.accessibilityAddTraits(.isButton)`, `.frame(minWidth:minHeight:)`                                                                      |
+| UIKit         | `accessibilityIdentifier = "pay"`            | `accessibilityLabel`, `accessibilityTraits`, `textColor`                                                                                                            |
+| Compose       | `testTag("pay")`                             | `contentDescription`, `Modifier.semantics { role = Role.Button }`, `Modifier.minimumInteractiveComponentSize()`                                                     |
+| Android views | `@+id/pay or R.id.pay`                       | `android:contentDescription`, `android:labelFor`, `android:minHeight`                                                                                               |
+| React Native  | `testID="pay"`                               | `accessibilityLabel`, `accessibilityRole`, `accessibilityState`, stilde `minWidth` ve `minHeight`, `allowFontScaling`, `accessible`                                 |
+| Flutter       | `Semantics(identifier: 'pay') or Key('pay')` | `Semantics(label:, button:)`, `MergeSemantics`, `ExcludeSemantics`, `InputDecoration(labelText:)`, `BoxConstraints(minWidth:, minHeight:)`, `MediaQuery.boldTextOf` |
+
+Bir React Native `testID`'si cihaza öğenin kimliği olarak ulaşır: Android'de bir kaynak kimliği, iOS'ta erişilebilirlik tanımlayıcısı. `hitSlop` yalnız dokunmayı genişletir, denetimin ölçtüğü çerçeveyi değil; bu yüzden bir hedefin düzeltmesi `minWidth` ve `minHeight`'tır. Bir Flutter `Semantics(identifier:)` de cihaza aynı yoldan ulaşır; bir `Key` hiç ulaşmaz, bu yüzden `Key('pay')` yalnız bir uygulama ikisine aynı adı verdiğinde eşleşir. Android'de `pkg:id/` olmayan bir kimlik hiçbir layout dosyasından gelmez, Compose'unkiler de işaretli gelir; bu yüzden uygulamanın paketi okunmadığında React Native ile Flutter arasında `unknown`'dur.
+
+Döngünün bir turu ilkinden sonra iki çağrı sürer: kaynakta bir değişiklik, `manage_app` `build_and_run` ve yeniden `check_screen` `accessibility`; onun `since the last scan of <app>` satırı hangi kimliklerin düzeldiğini, hâlâ başarısız olduğunu, yeni olduğunu ya da gittiğini söyler. Kaldırılan bir öğe `gone` okunur, hiçbir zaman `fixed` değil.
+
 ## Görsel karşılaştırma
 
 `check_screen` `visual_baseline` ekranı `dir` altında `name` olarak kaydeder (varsayılan `./appdyno-baselines`, projenizle commit etmek için). `visual`,

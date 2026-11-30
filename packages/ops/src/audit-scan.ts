@@ -7,6 +7,7 @@ import {
   EMPTY_BASELINE,
   evaluate,
   LastScan,
+  originEvidence,
   parseBaseline,
   scanFolderOf,
   sizeUnitOf,
@@ -39,20 +40,23 @@ export type ScanOptions = {
 };
 
 /**
- * An audit's observations judged by the rules, compared with nothing: the scan, what to keep of it, and the elements
- * it was of. The elements are the read the checks ran on where the device gives it, else the screen read after the
- * audit. `variant`: the setting the screen was under; `last`: the scan to compare with.
+ * An audit's observations judged by the rules, compared with nothing: the scan, what to keep of it, the elements it
+ * was of, and what the device told of whose views they are. The elements are the read the checks ran on where the
+ * device gives it, else the screen read after the audit. Where the device observed anything, or the screen is a
+ * sweep's, whose rules find more, whose views they are is read once, for each finding's origin and fix. `variant`: the
+ * setting the screen was under; `last`: the scan to compare with.
  */
-export function evaluatedOf(
+export async function evaluatedOf(
   s: Session,
   r: AuditResult,
   screen: Screen,
-  o: ScanOptions & { variant?: SweepVariant; last?: LastScan | undefined },
+  o: ScanOptions & { variant?: SweepVariant; last?: LastScan | undefined; sweep?: boolean },
 ) {
   const hello = s.device.hello;
   const app = screen.foreground ?? s.appId;
   const serial = s.device.serial;
   const elements = r.read ? elementsOf(r.read.tree, r.read.traversal) : screen.elements;
+  const origin = r.issues.length || o.sweep ? await originEvidence(s.device, app) : {};
   const { scan, record } = evaluate(r, {
     platform: s.device.platform,
     device: {
@@ -68,9 +72,10 @@ export function evaluatedOf(
     ...(app && { app: { id: app } }),
     ...(o.variant && { variant: o.variant }),
     ...(o.last && { last: o.last }),
+    origin,
     clean: o.clean,
   });
-  return { scan, record, elements, window: screen.window, app };
+  return { scan, record, elements, window: screen.window, app, origin };
 }
 
 /** The app's last scan on this device to compare with: none for a scan the device cut short, or of no app. */
@@ -86,11 +91,11 @@ export function keepScan(s: Session, app: string | undefined, whole: boolean, re
  * An audit's observations judged by the rules, against the app's last scan on this device, which this one then is:
  * the scan, and the screen it was of.
  */
-export function scanOfAudit(s: Session, r: AuditResult, screen: Screen, o: ScanOptions) {
+export async function scanOfAudit(s: Session, r: AuditResult, screen: Screen, o: ScanOptions) {
   const app = screen.foreground ?? s.appId;
   // a scan the device cut short is missing what it dropped: compared, that would read as fixed
   const whole = !r.truncated;
-  const judged = evaluatedOf(s, r, screen, { ...o, last: lastScanOf(s, app, whole) });
+  const judged = await evaluatedOf(s, r, screen, { ...o, last: lastScanOf(s, app, whole) });
   keepScan(s, app, whole, judged.record);
   return judged;
 }

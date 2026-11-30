@@ -6,6 +6,7 @@ import {
   type AppManager,
   type AppEntry,
   type BuildRequest,
+  type Framework,
   type LaunchOptions,
   must,
   TIMEOUTS,
@@ -23,6 +24,7 @@ import { runJobs } from './jobs.js';
 import { androidLinks } from './links.js';
 import { probed, startProbed } from './net-probe.js';
 import { AndroidPermissions } from './permissions.js';
+import { engineShipped, shipsRead } from './views.js';
 import {
   answerInstallPrompts,
   CONSENT_TAPPED,
@@ -112,6 +114,15 @@ export class AndroidApps implements AppManager {
 
   private sh = (c: string, ms: number = TIMEOUTS.app) =>
     this.adb.exec(this.serial, `${c} 2>&1`, { timeoutMs: ms });
+
+  /** What each app's package ships, read once: an app's id keeps its framework through a rebuild. */
+  private readonly engines = new Map<string, Framework | undefined>();
+  /** The engine the app's package ships, Flutter's or React Native's, by the files only they leave in it. */
+  async framework(app: string) {
+    if (!this.engines.has(app))
+      this.engines.set(app, engineShipped(await this.screen.shell(shipsRead(app))));
+    return this.engines.get(app);
+  }
 
   private files: AndroidData | undefined;
   get data() {

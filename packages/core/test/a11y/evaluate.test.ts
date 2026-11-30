@@ -40,6 +40,10 @@ describe("the fixture's accessibility screen", () => {
       'F <id> 1.4.3 likely 1.6671:1 #C8C8C8 on #FFFFFF id/a11y_faint "Faint text"',
       'F <id> 1.4.11 likely icon 1.2961:1 #E2E2E2 on #FFFFFF id/a11y_faint_icon',
       '? <id> 2.4.6 needs-human 2 controls are read as "add" id/a11y_add_1',
+      // the API to change, a line a rule, in the toolkit that drew them: views, by a class Compose did not flag
+      'fix name: Android views android:contentDescription or setContentDescription',
+      'fix text-contrast: Android views android:textColor or the theme colour',
+      'fix nontext-contrast: Android views app:tint',
       'also: platform 1 (under 48 dp: id/a11y_small); best practice 2 (cut at the default size: id/a11y_cut id/a11y_ellipsized)',
     ]);
     // what is not listed is named where it is: the tool's data holds only what the lines do

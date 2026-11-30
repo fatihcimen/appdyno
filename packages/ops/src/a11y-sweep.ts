@@ -230,7 +230,7 @@ export async function sweptScan(s: Session, o: SweepOptions) {
   };
   const first = await auditOfScreen(s, o.audit);
   await sizeBack();
-  const base = evaluatedOf(s, first.r, first.screen, o);
+  const base = await evaluatedOf(s, first.r, first.screen, { ...o, sweep: true });
   const pixels = o.settings.some((x) => BY_PIXELS.includes(x));
   const was = pixels ? await pictureOf(s) : undefined;
   const anchors = anchorsOf(first.screen.elements);
@@ -301,7 +301,7 @@ export async function sweptScan(s: Session, o: SweepOptions) {
       }
       const variant = { setting, value };
       variants.push({
-        ...evaluatedOf(s, r, screen, { ...o, variant }),
+        ...(await evaluatedOf(s, r, screen, { ...o, variant, sweep: true })),
         variant,
         ...(changed !== undefined && { changed }),
       });

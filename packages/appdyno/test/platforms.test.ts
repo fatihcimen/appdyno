@@ -15,6 +15,9 @@ const NAMES_A_PLATFORM = [
   // what is published needs no other package's types: it fails to compile until it names a device's new platform
   'packages/appdyno/src/device-types.ts',
   'packages/appdyno/src/main.ts',
+  // whose API an element is set through, by what each tells: iOS's probe's views, Android's ids that no layout gave
+  'packages/core/src/a11y/origin.ts',
+  // the device's own types, as what is published
   'packages/core/src/device.ts',
   'packages/core/src/native.ts',
   // a flow's `only` keeps a step to one platform, by its name

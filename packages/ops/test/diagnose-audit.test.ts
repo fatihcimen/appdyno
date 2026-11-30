@@ -54,7 +54,9 @@ describe('audit', () => {
     expect(lines[1]).toMatch(
       /^F [0-9a-z]{4} 1\.4\.3 likely 2\.1:1 #999999 on #FFFFFF "Ana sayfa"$/,
     );
-    expect(lines[2]).toBe('also: platform 1 (under 48 dp: "Find a stop")');
+    // what to change, a line a rule: a views app's, as Compose flagged none of its nodes and it ships no engine
+    expect(lines[2]).toBe('fix text-contrast: Android views android:textColor or the theme colour');
+    expect(lines[3]).toBe('also: platform 1 (under 48 dp: "Find a stop")');
     expect(lines.at(-1)).toBe(
       'not tested: 1.2.* 1.3.2-5 1.4.1-2,4-5,10,12-13 2.1.* 2.2.* 2.3.1 2.4.1-5,7,11 2.5.1-4,7 3.1.* 3.2.* 3.3.1,3-4,7-8 4.1.3',
     );
@@ -76,10 +78,38 @@ describe('audit', () => {
           label: 'Ana sayfa',
           x: 540,
           y: 150,
+          key: { kind: 'label', value: 'Ana sayfa' },
+          origin: { framework: 'Android views', by: 'class' },
+          fix: { api: 'android:textColor or the theme colour', framework: 'Android views' },
         },
         { rule: 'target-size', class: 'platform', criteria: [], label: 'Find a stop' },
       ],
     });
+  });
+
+  it('says whose API to change by the engine the app ships, asked once a finding is there', async () => {
+    const asked: string[] = [];
+    const device = Object.assign(new FakeDevice(), {
+      appFramework: (app: string) => {
+        asked.push(app);
+        return Promise.resolve('React Native' as const);
+      },
+    });
+    device.audit = observed([]);
+    const { call } = await connect(device);
+    await call('check_screen', { check: 'accessibility' });
+    expect(asked).toEqual([]);
+    device.audit = observed([contrast]);
+    const r = await call('check_screen', { check: 'accessibility' });
+    expect(r.text.split('\n')).toContain(
+      "fix text-contrast: React Native color in the Text's style",
+    );
+    expect((r.structuredContent as { issues: unknown[] }).issues[0]).toMatchObject({
+      key: { kind: 'label', value: 'Ana sayfa' },
+      origin: { framework: 'React Native', by: 'app' },
+      fix: { api: "color in the Text's style", framework: 'React Native' },
+    });
+    expect(asked).toEqual(['dev.app']);
   });
 
   it('folds more than three of one rule into a line, and the same place once with how many', async () => {

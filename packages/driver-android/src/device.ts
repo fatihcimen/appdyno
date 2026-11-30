@@ -87,7 +87,6 @@ export class AndroidDevice extends RpcDevice implements Device {
   readonly settingsPages = ANDROID_PAGES;
   protected readonly retrySafe = new Set<Method>([...RETRY_SAFE, 'a11y.read']);
   private readonly launcher: AndroidAgentLauncher;
-
   private readonly reach: AgentReach;
   private animations: 'on' | 'off';
 
@@ -176,6 +175,7 @@ export class AndroidDevice extends RpcDevice implements Device {
       elements,
     );
   appCrashing = (app: string) => androidCrashing(this.adb, this.serial, app);
+  appFramework = (app: string) => this.apps.framework(app);
   readonly apps: AndroidApps;
   readonly settings: AndroidSettings;
   readonly events: AndroidEvents;

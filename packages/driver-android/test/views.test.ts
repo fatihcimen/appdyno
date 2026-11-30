@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 import type { Adb } from '../src/adb.js';
 import { AndroidDevice } from '../src/device.js';
 import { androidViews as placing } from '../src/view-placing.js';
-import { focusOf, shipsRead, VIEWS_READ, viewsOf } from '../src/views.js';
+import { engineShipped, focusOf, shipsRead, VIEWS_READ, viewsOf } from '../src/views.js';
 import { NOT_ANSWERING } from '../src/window-dump.js';
 
 /**
@@ -209,6 +209,14 @@ describe('the read of the native views', () => {
     const focus = focusOf(windows);
     return focus && viewsOf(dump, focus, ships);
   };
+
+  it("names the engine an app's package ships that draws its screens, and Compose, which a view holds, never", () => {
+    expect(engineShipped(listed('lib/arm64-v8a/libflutter.so'))).toBe('Flutter');
+    expect(engineShipped(listed('lib/arm64-v8a/libreactnative.so'))).toBe('React Native');
+    expect(engineShipped(listed('lib/x86_64/libhermes.so', COMPOSE_FILE))).toBe('React Native');
+    expect(engineShipped(listed(COMPOSE_FILE))).toBeUndefined();
+    expect(engineShipped('')).toBeUndefined();
+  });
 
   it('labels a minified screen by the engine its app ships', () => {
     // FluffyChat 2.11.5 of F-Droid, whose FlutterView R8 named V4.G and its surface V4.v, on API 35

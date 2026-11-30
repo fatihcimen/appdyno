@@ -1,4 +1,4 @@
-import type { A11yFinding, A11yScan } from '@appdyno/protocol';
+import type { A11yFinding, A11yScan, Fix } from '@appdyno/protocol';
 import { countedCriteria, standardName } from './standards.js';
 import type { SizeUnit } from './targets.js';
 import { compressCriteria } from './untested.js';
@@ -28,15 +28,30 @@ const variantOf = (f: A11yFinding) =>
   f.variant ? ` [${f.variant.setting} ${f.variant.value}]` : '';
 const letter = (f: A11yFinding) => (f.outcome === 'failed' ? 'F' : '?');
 
-/** One WCAG finding: id, criteria, how sure, the value, the key; the words where they help; the API to change. */
+/** One WCAG finding: id, criteria, how sure, the value, the key; the words where they help. */
 function line(f: A11yFinding, unit: SizeUnit) {
   const key = keyWords(f, unit);
   const words =
-    f.key?.kind === 'id' && f.rule.endsWith('contrast') && f.label
+    (f.key?.kind === 'id' || f.key?.kind === 'testTag') && f.rule.endsWith('contrast') && f.label
       ? ` ${JSON.stringify(f.label)}`
       : '';
-  const fix = f.outcome === 'failed' && f.fix ? ` fix ${f.fix.api}` : '';
-  return `${letter(f)} ${f.id}${variantOf(f)} ${f.criteria.join(',')} ${f.confidence} ${f.message}${key ? ` ${key}` : ''}${words}${fix}`;
+  return `${letter(f)} ${f.id}${variantOf(f)} ${f.criteria.join(',')} ${f.confidence} ${f.message}${key ? ` ${key}` : ''}${words}`;
+}
+
+/** The API in the words of the toolkit that drew the element, else both of the platform's, each named. */
+const hint = (x: Fix) =>
+  x.framework === 'unknown' ? `${x.api}, or ${x.alt ?? ''}` : `${x.framework} ${x.api}`;
+
+/**
+ * What to change for the failed findings listed, a line a rule and not a finding: `fix name: React Native
+ * accessibilityLabel`, each toolkit once where a screen mixes them. What to search for is each finding's key.
+ */
+function fixLines(fs: readonly A11yFinding[]) {
+  const by = new Map<string, Set<string>>();
+  for (const f of fs)
+    if (f.outcome === 'failed' && f.fix)
+      by.set(f.rule, (by.get(f.rule) ?? new Set()).add(hint(f.fix)));
+  return [...by].map(([rule, apis]) => `fix ${rule}: ${[...apis].join('; ')}`);
 }
 
 /** The elements a line names, the same key once with how many: rows a list piles at one place while it loads. */
@@ -177,6 +192,7 @@ export function scanSummary(
           `(+${left} more${o.folder ? ` in ${o.folder}/scan.json` : ', not listed: dir keeps every one'})`,
         ]
       : []),
+    ...fixLines(listed),
     ...alsoLine(shown, o.unit),
     `not tested: ${
       compressCriteria(
