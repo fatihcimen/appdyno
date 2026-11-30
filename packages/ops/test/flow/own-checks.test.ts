@@ -1,4 +1,11 @@
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import type { AppNotification, Device } from '@appdyno/core';
@@ -192,5 +199,75 @@ describe('the steps a replay judges', () => {
     const bad = await refusal(run(context(), 'launch', 'audit types=colour'));
     expect(bad.code).toBe('INVALID_ARGUMENT');
     expect(device.calls.filter((c) => c.name === 'launch')).toEqual([]);
+  });
+
+  it('counts only the findings new against a baseline, says what it holds, and writes it with --update-baselines alone', async () => {
+    const audit = (issues: number) => {
+      device.audit = () =>
+        Promise.resolve({
+          engine: 'rules',
+          issues: Array<typeof CERTAIN_CONTRAST>(issues).fill(CERTAIN_CONTRAST),
+          truncated: false,
+          elapsedMs: 1,
+        });
+    };
+    // the flow's project is the nearest folder above it with .appdyno or .git: here, its own
+    const own = join(dir, 'flows', '.appdyno');
+    const named = join(own, 'a11y.json');
+    audit(2);
+    const missing = await refusal(run(context(), 'launch', 'audit baseline=.appdyno/a11y.json'));
+    expect(missing.code).toBe('NOT_FOUND');
+    expect(missing.message).toContain(`no accessibility baseline ${named}`);
+    expect(device.calls.filter((c) => c.name === 'launch')).toEqual([]);
+    // the project's own is written only where it is there or named
+    await expect(run(context([], { updateBaselines: true }), 'audit')).rejects.toThrow(
+      '2 failed certain findings, and this step allows 0',
+    );
+    expect(existsSync(join(own, 'a11y-baseline.json'))).toBe(false);
+
+    const wrote = await run(
+      context([], { updateBaselines: true }),
+      'audit baseline=.appdyno/a11y.json',
+    );
+    expect(wrote.text).toContain(`written: 2 put in, 0 taken out; known 2; waived 0`);
+    const kept = readFileSync(named, 'utf8');
+    expect(JSON.parse(kept)).toMatchObject({ version: 1, findings: [{}, {}], waivers: [] });
+    const passed = await run(context(), 'audit baseline=.appdyno/a11y.json');
+    expect(passed.text).toMatch(
+      /1\. audit baseline=\.appdyno\/a11y\.json: \d+ ms; against \S+a11y\.json: new 0; known 2; waived 0\n/,
+    );
+    audit(3);
+    const failed = await refusal(run(context(), 'audit baseline=.appdyno/a11y.json max=0'));
+    expect(failed.code).toBe('CHECK_FAILED');
+    expect(failed.message).toMatch(
+      /\n1 new failed certain findings, and this step allows 0: [0-9a-z]{4,6} 1\.4\.3 2:1 #999999 on #FFFFFF, no element; against \S+: new 1; known 2; waived 0\n/,
+    );
+    expect(readFileSync(named, 'utf8')).toBe(kept);
+    // a waiver lets the new one through until its day, and names itself once it has run out
+    const id = String(/allows 0: ([0-9a-z]{4,6}) /.exec(failed.message)?.[1]);
+    const waive = (expires?: string) =>
+      writeFileSync(
+        named,
+        JSON.stringify({
+          ...(JSON.parse(kept) as object),
+          waivers: [{ id, reason: 'brand colours', ...(expires && { expires }) }],
+        }),
+      );
+    waive();
+    expect((await run(context(), 'audit baseline=.appdyno/a11y.json max=0')).text).toContain(
+      'new 0; known 2; waived 1\n',
+    );
+    waive('2020-01-31');
+    const ranOut = await refusal(run(context(), 'audit baseline=.appdyno/a11y.json max=0'));
+    expect(ranOut.message).toContain(`allows 0: ${id} 1.4.3`);
+    expect(ranOut.message).toContain(
+      `new 1; known 2; waived 0; waivers run out: ${id} (2020-01-31)\n`,
+    );
+    writeFileSync(named, kept);
+
+    // the project's own, once there, is what a step naming none compares with
+    copyFileSync(named, join(own, 'a11y-baseline.json'));
+    audit(2);
+    expect((await run(context(), 'audit')).text).toContain('new 0; known 2; waived 0');
   });
 });

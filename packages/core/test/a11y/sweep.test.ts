@@ -9,6 +9,8 @@ import {
   sweepLine,
   sweepScan,
   variantFindings,
+  withBaseline,
+  type A11yBaseline,
   type Swept,
   type UiElement,
   type VariantSwept,
@@ -308,5 +310,56 @@ describe("a run's audits", () => {
     // what a record keeps of a finding: no rect, no element
     expect(Object.keys(audits[0]?.issues[0] ?? {})).not.toContain('rect');
     expect(audits[1]).toMatchObject({ after: 6, standard: 'wcag22-aa' });
+  });
+
+  it("matches a setting's finding with a baseline by its setting, and keeps each state and the run's counts", () => {
+    const title = text('title', [40, 100, 400, 40], 'A title');
+    const go = button('go', [40, 400, 200, 60]);
+    const { scan, record } = sweepScan(
+      swept([ROOT, title, go]),
+      [under('text', '2.0', [ROOT, title])],
+      CTX,
+    );
+    const lost = must(
+      record.findings.find((f) => f.rule === 'lost-at-200'),
+      'the lost finding',
+    );
+    const knowing = (variant?: string): A11yBaseline => ({
+      version: 1,
+      findings: [
+        {
+          id: lost.id,
+          platform: scan.platform,
+          app: scan.app?.id ?? '',
+          standard: scan.standard,
+          rule: lost.rule,
+          criteria: ['1.4.4'],
+          anchor: lost.anchor,
+          ...(variant && { variant }),
+        },
+      ],
+      waivers: [],
+    });
+    const against = (b: A11yBaseline) =>
+      withBaseline(scan, record, b, { file: 'b.json', today: '2026-11-30' }).scan;
+    const stateOf = (s: ReturnType<typeof against>) =>
+      s.issues.find((f) => f.rule === 'lost-at-200')?.baseline;
+    expect(stateOf(against(knowing()))).toBe('new');
+    const matched = against(knowing('text=2.0'));
+    expect(stateOf(matched)).toBe('known');
+    const run = a11yOfRun([runAuditOf(matched, { line: 3, screen: 'aaaa', ms: 1 })]);
+    expect(run.findings.find((f) => f.rule === 'lost-at-200')).toMatchObject({ baseline: 'known' });
+    const others = run.findings.length - 1;
+    expect(run.baseline).toEqual({
+      files: ['b.json'],
+      new: others,
+      known: 1,
+      waived: 0,
+      fixed: [],
+      expired: [],
+    });
+    expect(run.verdict).toContain(
+      `; against b.json: new ${String(others)}, known 1, waived 0; WCAG`,
+    );
   });
 });

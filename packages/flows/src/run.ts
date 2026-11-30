@@ -20,6 +20,8 @@ export type StepOutcome = {
   settled?: boolean;
   changed?: boolean;
   warnings?: string[];
+  /** What a check said beside passing, as an audit what its baseline file said: the step's line ends with it. */
+  note?: string;
   /** Values a `prepare` step gave, by name: the steps after it take them. */
   values?: Record<string, string>;
 };

@@ -42,8 +42,20 @@ describe("a flow's accessibility audits", () => {
     writeFileSync(file, `app dev.app\n${lines.join('\n')}\n`);
     return file;
   };
-  const run = (...lines: string[]) =>
-    callerOf(context())('run_flow', { action: 'run', file: write(...lines) });
+  const runWith = (ctx: ReturnType<typeof context>, ...lines: string[]) =>
+    callerOf(ctx)('run_flow', { action: 'run', file: write(...lines) });
+  const run = (...lines: string[]) => runWith(context(), ...lines);
+  const writing = () => context([], { updateBaselines: true });
+  // the flow's project is its own folder: nothing above it has .appdyno or .git
+  const BASELINE = 'baseline=.appdyno/a11y.json';
+  const darkReads = () => {
+    const now: Partial<Record<SettingName, string>> = { dark_mode: 'no' };
+    device.settings = {
+      get: (name) => Promise.resolve(now[name] ?? 'none'),
+      set: (name, value) => Promise.resolve(void (now[name] = value)),
+    };
+    return now;
+  };
 
   it('under audit each, audits every new screen once, as the audit line would, and gives the verdict', async () => {
     const out = await run(
@@ -73,11 +85,7 @@ describe("a flow's accessibility audits", () => {
   });
 
   it("checks under the device's settings, and starts the flow again right to left, the app's language put back", async () => {
-    const now: Partial<Record<SettingName, string>> = { dark_mode: 'no' };
-    device.settings = {
-      get: (name) => Promise.resolve(now[name] ?? 'none'),
-      set: (name, value) => Promise.resolve(void (now[name] = value)),
-    };
+    const now = darkReads();
     const launched: LaunchOptions[] = [];
     Object.assign(device.apps, {
       languageStays: false,
@@ -133,5 +141,73 @@ describe("a flow's accessibility audits", () => {
     ]);
     expect(kept.audits[0]?.file).toContain('a.flow');
     expect(kept.verdict).toMatch(/^accessibility: 1 failed \(1 certain\)/);
+  });
+
+  it("matches a setting's finding with a baseline by its setting: new where the file knows it at the default alone", async () => {
+    const now = darkReads();
+    let onlyDark = false;
+    device.audit = () =>
+      Promise.resolve({
+        engine: 'rules',
+        issues: !onlyDark || now.dark_mode !== 'no' ? [CERTAIN_CONTRAST] : [],
+        truncated: false,
+        elapsedMs: 1,
+      });
+    await runWith(writing(), 'launch', `audit ${BASELINE}`);
+    onlyDark = true;
+    const flow = ['launch', `audit settings=dark ${BASELINE}`];
+    const failed = await refusal(run(...flow));
+    expect(failed.code).toBe('CHECK_FAILED');
+    expect(failed.message).toContain('1 new failed certain findings, and this step allows 0');
+    expect(failed.message).toMatch(/; against \S+a11y\.json: new 1; known 0; waived 0/);
+    expect(now.dark_mode).toBe('no');
+    // written under the setting, the file holds it with the setting, and the step passes on it
+    await runWith(writing(), ...flow);
+    const file = JSON.parse(readFileSync(join(dir, 'flows', '.appdyno', 'a11y.json'), 'utf8')) as {
+      findings: { variant?: string }[];
+    };
+    expect(file.findings).toContainEqual(expect.objectContaining({ variant: 'dark=on' }));
+    expect((await run(...flow)).text).toMatch(
+      /2\. audit settings=dark baseline=\S+: [^\n]*; against \S+a11y\.json: new 0; known 1; waived 0/,
+    );
+  });
+
+  it('under audit each, counts only the findings new against its baseline, says at each step what the file held, and a11y.json keeps each state', async () => {
+    const flow = ['launch', `audit each ${BASELINE}`, 'tap text="Form"'];
+    await runWith(writing(), ...flow);
+    // the form's certain finding is known: the default max=0 lets it through
+    expect((await run(...flow)).text).toMatch(
+      /3\. tap text="Form": [^\n]*; audit each \(line 3\): against \S+a11y\.json: new 0; known 1; waived 0\n/,
+    );
+    const artifacts = join(dir, 'artifacts');
+    const r = await flowsFor(context()).test({
+      files: flowFiles(ANYWHERE, [join(dir, 'flows')]),
+      devices: [],
+      artifacts,
+      junit: join(artifacts, 'j.xml'),
+      log: () => undefined,
+    });
+    expect(r.passed).toBe(true);
+    const kept = JSON.parse(readFileSync(join(artifacts, 'a11y.json'), 'utf8')) as {
+      verdict: string;
+      findings: { rule: string; baseline?: string }[];
+      baseline: { files: string[] };
+      audits: { baseline?: { known: number } }[];
+    };
+    expect(kept.findings).toEqual([
+      expect.objectContaining({ rule: 'text-contrast', baseline: 'known' }),
+    ]);
+    expect(kept.baseline).toEqual({
+      files: [expect.stringMatching(/a11y\.json$/)],
+      new: 0,
+      known: 1,
+      waived: 0,
+      fixed: [],
+      expired: [],
+    });
+    expect(kept.audits.map((a) => a.baseline?.known)).toEqual([0, 1]);
+    expect(kept.verdict).toMatch(
+      /; against \S+a11y\.json: new 0, known 1, waived 0; WCAG 2\.2 AA;/,
+    );
   });
 });

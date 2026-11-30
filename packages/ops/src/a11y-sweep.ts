@@ -334,5 +334,12 @@ export async function sweptScan(s: Session, o: SweepOptions) {
   keepScan(s, base.app, whole, record);
   scan.sweep = { ran, ...back };
   scan.elapsedMs = Date.now() - t0;
-  return { scan, engine: first.r.engine, note: first.note, swept: base, screen: first.screen.hash };
+  return {
+    scan,
+    record,
+    engine: first.r.engine,
+    note: first.note,
+    swept: base,
+    screen: first.screen.hash,
+  };
 }

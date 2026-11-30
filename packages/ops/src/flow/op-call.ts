@@ -1,10 +1,12 @@
 import { existsSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
+import { BASELINE_FILE } from '@appdyno/core';
 import { dropOf, maskOf, stepLine, type FlowStep } from '@appdyno/flows';
 import { LOCALE_SETTINGS } from '@appdyno/protocol';
 import { LONG_PRESS_MS } from '../step-schemas.js';
 import { ToolError } from '../tool.js';
 import { HIDE_KEYBOARD } from '../touch.js';
+import { projectRoot } from './prepare.js';
 import { defined } from './shared.js';
 
 /**
@@ -52,6 +54,23 @@ function visualCall(st: FlowStep, at: StepPlace): Record<string, unknown> {
       masks: (st.args.mask as string[] | undefined)?.map((m) => maskOf(m)),
     }),
   };
+}
+
+/**
+ * An `audit` step's accessibility baseline: the file `baseline=` names, from the project's root, which must be there
+ * unless the run writes it; else the project's own where it has one. With `--update-baselines` the step writes it.
+ */
+function a11yBaselineOf(st: FlowStep, at: StepPlace) {
+  const named = st.args.baseline as string | undefined;
+  const file = resolve(projectRoot(dirname(st.file ?? at.file)), named ?? BASELINE_FILE);
+  if (existsSync(file)) return file;
+  if (named === undefined) return undefined;
+  if (at.update) return file;
+  throw new ToolError(
+    `${st.file ?? at.file}:${st.line}: no accessibility baseline ${file}: appdyno test or run-flow run with --update-baselines writes it`,
+    'NOT_FOUND',
+    `or check_screen with check accessibility_baseline and baseline ${file}`,
+  );
 }
 
 /** A `mock` step's rule as `capture_network` takes it: its line, a file it answers with found from the flow's folder. */
@@ -257,14 +276,16 @@ export function opCall(st: FlowStep, at: StepPlace): [string, Record<string, unk
       const settings = (a.settings as string | undefined)
         ?.split(',')
         .filter((x) => !(LOCALE_SETTINGS as readonly string[]).includes(x));
+      const baseline = a11yBaselineOf(st, at);
       return [
         'check_screen',
         {
-          check: 'accessibility',
+          check: baseline && at.update ? 'accessibility_baseline' : 'accessibility',
           ...defined({
             types: (a.types as string | undefined)?.split(','),
             standard: a.standard,
             settings: settings?.length ? settings : undefined,
+            baseline,
           }),
         },
       ];

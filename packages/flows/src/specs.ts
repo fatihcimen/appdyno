@@ -66,9 +66,14 @@ export const SPECS = {
    * `certain` (unless given) counts the failed WCAG findings that are certain, `likely` those that are likely too, `all`
    * every finding. `types=` names the kinds, by commas; `standard=` what they are counted against; `settings=` checks
    * again under each, by commas, as `check_screen` does, and `rtl` and `long` start the flow again in a pseudo-language.
-   * `each`: from here to the end of the file, every new screen is audited once, as if this line stood there.
+   * `each`: from here to the end of the file, every new screen is audited once, as if this line stood there. Against a
+   * baseline, `baseline=` from the project's root or the project's own where it has one, only the new findings count.
    */
-  audit: { text: ['types', 'standard', 'gate', 'settings'], number: ['max'], bool: ['each'] },
+  audit: {
+    text: ['types', 'standard', 'gate', 'settings', 'baseline'],
+    number: ['max'],
+    bool: ['each'],
+  },
   open_link: { words: ['url?'], text: ['settings'] },
   set_location: { words: ['lat', 'lon'] },
   alert: { words: ['answer'] },

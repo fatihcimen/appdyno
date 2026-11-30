@@ -94,7 +94,7 @@ const filedValues = (values: Record<string, string>, o: ReplayOptions) =>
   Object.entries(values).flatMap(([name, v]) => (o.params?.[name] === undefined && v ? [v] : []));
 
 const lineOf = (r: RunResult['steps'][number]) =>
-  `${r.phase ? `${r.phase} ` : ''}${r.n}. ${r.step}: ${r.skipped ? `skipped, ${r.skipped}` : r.settledMs !== undefined ? `settled in ${r.settledMs} ms` : `${r.ms} ms`}${r.settled === false ? ' (the screen may still be changing)' : ''}`;
+  `${r.phase ? `${r.phase} ` : ''}${r.n}. ${r.step}: ${r.skipped ? `skipped, ${r.skipped}` : r.settledMs !== undefined ? `settled in ${r.settledMs} ms` : `${r.ms} ms`}${r.settled === false ? ' (the screen may still be changing)' : ''}${r.note ? `; ${r.note}` : ''}`;
 
 /** A failure's first line: where it is, and of which part of the run. */
 const failedAt = (file: string, f: RunFailure) =>
@@ -159,6 +159,9 @@ type Audits = {
 type Place = StepPlace & PreparePlace & Audits & { platform: string };
 type Ended = NonNullable<RunAudit['sweep']>['ran'][number]['outcome'];
 type Back = { restored: string[]; notRestored: string[] };
+
+/** An audit of a run in another language: no baseline file was matched with its findings, which fail no step. */
+const unmatched = ({ baseline: _, ...a }: RunAudit): RunAudit => a;
 
 /** A step's op: a rule a flow's `mock` sets is said to be its file's, beside a person's and a client's own. */
 const stepOp = (op: Op, st: FlowStep, at: Place): Op =>
@@ -353,14 +356,18 @@ export function flowRunner(
     if (at.seen.has(now.hash)) return;
     at.seen.add(now.hash);
     const t0 = Date.now();
-    if (at.locale) return ownAudit(s, each, at, t0, st.line);
+    if (at.locale) {
+      await ownAudit(s, each, at, t0, st.line);
+      return undefined;
+    }
     const [name, args] = opCall(each, at);
     const answered = await must(ops()[name], `the op ${name}`).handler(
       opInput(name, args, `audit each, line ${String(each.line)}`),
     );
     keep(s, each, at, t0, st.line);
     try {
-      auditWithin(each, answered);
+      const said = auditWithin(each, answered);
+      return said && `audit each (line ${String(each.line)}): ${said}`;
     } catch (e) {
       if (!(e instanceof ToolError)) throw e;
       throw new ToolError(
@@ -418,11 +425,12 @@ export function flowRunner(
     // a step that only looks has no answer to say it in: a request that failed under it is this step's all the same
     const warnings = [...(data.warnings ?? []), ...(await failedSince(s, t0, '', clean))];
     const whole = Date.now() - t0;
+    let note: string | undefined;
     if (st.action === 'audit' && answered) {
       keep(s, st, at, t0);
       if (st.args.each) at.each = st;
-      auditWithin(st, answered);
-    } else if (at.each) await auditEach(s, st, at);
+      note = auditWithin(st, answered);
+    } else if (at.each) note = await auditEach(s, st, at);
     const settledMs = WHOLE_STEP.has(st.action)
       ? whole
       : LOOKS_ONLY.has(st.action)
@@ -434,6 +442,7 @@ export function flowRunner(
       ...(data.settled !== undefined && { settled: data.settled }),
       ...(data.changed !== undefined && { changed: data.changed }),
       ...(warnings.length > 0 && { warnings }),
+      ...(note && { note }),
     };
   };
 
@@ -566,7 +575,11 @@ export function flowRunner(
       const variant = { setting, value: LOCALE_LANGUAGE[setting] };
       const said = (outcome: Ended, why: string, back: Back = { restored: [], notRestored: [] }) =>
         first &&
-        out.push({ ...first, issues: [], sweep: { ran: [{ ...variant, outcome, why }], ...back } });
+        out.push({
+          ...unmatched(first),
+          issues: [],
+          sweep: { ran: [{ ...variant, outcome, why }], ...back },
+        });
       if (!steps.some((st) => st.action === 'launch')) {
         said('not-set', `the flow starts no app: a launch line would start it in ${variant.value}`);
         continue;
@@ -598,7 +611,7 @@ export function flowRunner(
         const same = sameScreen(anchorsOf(base.elements), anchorsOf(v.elements));
         const found = same ? variantFindings(base, { ...v, variant }, by) : [];
         out.push({
-          ...a,
+          ...unmatched(a),
           ms: theirs.audits[k]?.ms ?? 0,
           issues: found.map(runFindingOf),
           sweep: { ran: [{ ...variant, outcome: same ? 'checked' : 'screen-changed' }], ...put },
