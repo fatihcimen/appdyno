@@ -93,6 +93,8 @@ static NSString *askAdb(int fd, NSString *request) {
   BOOL _stopping;
   BOOL _hidden;
   BOOL _pipe;
+  /// A pipe of its own that a stop writes to, which a read of a silent stream's pipe wakes at.
+  int _wake[2];
   /// A phone's stream keeps sending a still screen, which is shown four times a second.
   BOOL _keepsSending;
   MVStill _still;
@@ -110,14 +112,30 @@ static NSString *askAdb(int fd, NSString *request) {
     _decoder = [[MVDecoder alloc] initWithSink:sink from:self];
     _decoder.hevc = [options[@"codec"] isEqual:@"hevc"];
     _pipe = [options[@"kind"] isEqual:@"pipe"];
+    _wake[0] = _wake[1] = -1;
+    if (_pipe && pipe(_wake) != 0) _wake[0] = _wake[1] = -1;
   }
   return self;
+}
+
+- (void)dealloc {
+  [self closeWake];
+}
+
+/// Under the lock a stop writes in, as the thread that reads a pipe ends.
+- (void)closeWake {
+  @synchronized(self) {
+    if (_wake[0] >= 0) close(_wake[0]);
+    if (_wake[1] >= 0) close(_wake[1]);
+    _wake[0] = _wake[1] = -1;
+  }
 }
 
 - (void)start {
   _thread = [[NSThread alloc] initWithBlock:^{
     if (self->_pipe) {
       [self servePipe];
+      [self closeWake];
     } else {
       int fd = [self connectToAdb];
       if (fd >= 0) [self serve:fd];
@@ -142,6 +160,7 @@ static NSString *askAdb(int fd, NSString *request) {
     _stopping = YES;
     // ends a read blocked on it, and the agent sees the end
     if (_fd >= 0) shutdown(_fd, SHUT_RDWR);
+    if (_wake[1] >= 0) (void)write(_wake[1], "", 1);
   }
   if (_thread) dispatch_semaphore_wait(_ended, dispatch_time(DISPATCH_TIME_NOW, 5 * NSEC_PER_SEC));
   [self finishRecording];
@@ -233,8 +252,11 @@ static NSString *askAdb(int fd, NSString *request) {
     @synchronized(self) {
       if (_stopping) return NO;
     }
-    struct pollfd wanted = {.fd = fd, .events = POLLIN};
-    if (poll(&wanted, 1, kPipePollMs) <= 0) continue;
+    // a stop wakes it, where it waited out the poll: the hub ends a phone's stream before its window, so a window
+    // left held the main thread up to 200 ms, and the next device's attach with it
+    struct pollfd wanted[2] = {{.fd = fd, .events = POLLIN}, {.fd = _wake[0], .events = POLLIN}};
+    if (poll(wanted, 2, kPipePollMs) <= 0) continue;
+    if (wanted[1].revents) return NO;
     ssize_t got = read(fd, into, length);
     if (got < 0 && (errno == EAGAIN || errno == EINTR)) continue;
     if (got <= 0) return NO;

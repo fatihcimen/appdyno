@@ -171,7 +171,7 @@ void MVCheckPipe(void) {
   // with what writes still there and silent, as a viewer told to let go has it
   NSDate *began = [NSDate date];
   [source stop];
-  MVCheck(@"pipe: a silent stream stops at once", -began.timeIntervalSinceNow < 2, [NSString stringWithFormat:@"%.2f s", -began.timeIntervalSinceNow]);
+  MVCheck(@"pipe: a silent stream stops at once", -began.timeIntervalSinceNow < 0.1, [NSString stringWithFormat:@"%.3f s", -began.timeIntervalSinceNow]);
   MVCheck(@"pipe: nothing said of a stop", sink.lost == nil, sink.lost);
   close(writer);
 }
