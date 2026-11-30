@@ -140,7 +140,7 @@ export function windowFlow(
 
   const inspector = windowInspector({
     device,
-    hardware,
+    fileName: () => `${fileName(device, hardware)} ${stamp()}`,
     latest: follow.latest,
     sizeOf,
     tell: (m) => session().tell(m),
