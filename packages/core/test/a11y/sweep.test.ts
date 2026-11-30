@@ -389,4 +389,38 @@ describe("a run's audits", () => {
       scan.issues.map(() => 'known'),
     );
   });
+
+  it('reads a baseline alike on every phone: a setting is matched by its name, its value kept as it was written', () => {
+    const title = text('title', [40, 100, 400, 40], 'A title');
+    const go = button('go', [40, 400, 200, 60]);
+    const o = { file: 'b.json', today: '2026-11-30' };
+    const scanOf = (variant: VariantSwept) => sweepScan(swept([ROOT, title, go]), [variant], CTX);
+    const portable = (
+      [setting, here]: [SweepVariant['setting'], string],
+      [there, more]: [string, Partial<VariantSwept>],
+      rule: string,
+    ) => {
+      const was = scanOf(under(setting, here, [ROOT, title], [], more));
+      const { written } = withBaseline(was.scan, was.record, EMPTY_BASELINE, { ...o, write: true });
+      const file = must(written, 'the file written');
+      expect(file.findings).toContainEqual(
+        expect.objectContaining({ rule, variant: `${setting}=${here}` }),
+      );
+      const now = scanOf(under(setting, there, [ROOT, title], [], more));
+      const read = withBaseline(now.scan, now.record, file, o);
+      expect(read.scan.issues.find((f) => f.rule === rule)).toMatchObject({
+        variant: { setting, value: there },
+        baseline: 'known',
+      });
+      expect(read.scan.baseline).toMatchObject({ new: [], fixed: [] });
+      // written there too, the file keeps the value it was found at: no byte changes
+      const again = withBaseline(now.scan, now.record, file, { ...o, write: true });
+      expect(baselineText(must(again.written, 'the file written again'))).toBe(baselineText(file));
+      expect(again.scan.baseline?.written).toEqual({ added: [], removed: [] });
+    };
+    // a light phone's dark mode is on, a dark one's off
+    portable(['dark', 'on'], ['off', { changed: 0 }], 'dark-unchanged');
+    // API 34 checks text at 2.0, API 33 at 1.3
+    portable(['text', '2.0'], ['1.3', {}], 'lost-at-200');
+  });
 });
