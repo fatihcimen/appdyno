@@ -9,11 +9,14 @@ import type {
   Standard,
   SweepVariant,
 } from '@appdyno/protocol';
+import { frameworkOfElements, frameworkOfViews } from '../framework-label.js';
 import { familyOf, type Rect, type UiElement } from '../screen/elements.js';
 import { compareScans, verdictKey, type LastScan } from './compare.js';
 import type { Words } from './contrast.js';
+import { fixOf } from './fix.js';
 import { anchorsOf, elementKeyOf, findingIds } from './ids.js';
 import type { Judged } from './judged.js';
+import { originOf, toolkitsOf, type OriginEvidence } from './origin.js';
 import { A11Y_RULES, a11yRuleOf, type A11yRule } from './rules.js';
 import { countedCriteria, DEFAULT_STANDARD, isAAA } from './standards.js';
 import type { SizeUnit } from './targets.js';
@@ -42,6 +45,8 @@ export type EvaluateContext = {
   last?: LastScan;
   /** What may show of words the screen holds: a secret's are hidden. */
   clean?: (s: string) => string;
+  /** What the device told of whose views they are beyond its read, as `originEvidence` gives it. */
+  origin?: Omit<OriginEvidence, 'screen'>;
 };
 
 /**
@@ -117,6 +122,10 @@ function judgeAll(r: AuditResult, ctx: EvaluateContext, S: ReadonlySet<string>):
   const anchors = anchorsOf(els);
   const { ancestors, descendants } = familyOf(els);
   const clean = ctx.clean ?? ((s: string) => s);
+  const views = ctx.origin?.views;
+  const screen = (views ? frameworkOfViews(views, ctx.platform) : frameworkOfElements([...els]))
+    ?.name;
+  const drawn: OriginEvidence = { ...ctx.origin, ...(screen && { screen }) };
   const inUnit = (t: Rect): Rect => ({
     x: t.x / ctx.scale,
     y: t.y / ctx.scale,
@@ -152,6 +161,9 @@ function judgeAll(r: AuditResult, ctx: EvaluateContext, S: ReadonlySet<string>):
     if (!where) return [];
     const anchor = i === undefined ? `none:${rule.id}` : (anchors[i] ?? '');
     const named = issue.element?.d ?? issue.element?.t;
+    const key = e && elementKeyOf(e, anchor, clean);
+    const origin = originOf(els, i, ancestors, ctx.platform, drawn);
+    const fix = fixOf(rule.id, origin, key, toolkitsOf(ctx.platform, e?.identifier));
     const finding: A11yFinding = {
       type: issue.type,
       rule: rule.id,
@@ -166,10 +178,12 @@ function judgeAll(r: AuditResult, ctx: EvaluateContext, S: ReadonlySet<string>):
       criteria: where.criteria,
       ...(where.advisory.length && { advisory: where.advisory }),
       ...(where.class !== 'wcag' && where.guidance && { guidance: where.guidance }),
-      ...(e && { key: elementKeyOf(e, anchor, clean) }),
+      ...(key && { key }),
       ...(out.measured && { measured: out.measured }),
       ...(out.readings && { readings: out.readings }),
       ...(out.exceptions && { exceptions: out.exceptions }),
+      origin,
+      ...(fix && { fix }),
       source: rule.source,
       ...(ctx.variant && { variant: ctx.variant }),
     };

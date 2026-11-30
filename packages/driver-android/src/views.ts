@@ -221,6 +221,10 @@ const COMPOSES = /^\s*[^\s{]+\{[0-9a-f]+ VFED/;
 const shippedOf = (ships: string, composes: boolean) =>
   SHIPPED.find(([name, file]) => file.test(ships) && (name !== 'Compose' || composes))?.[0];
 
+/** The engine `shipsRead` found that draws the app's screens itself, Flutter's or React Native's: Compose's never does. */
+export const engineShipped = (ships: string) =>
+  SHIPPED.find(([name, file]) => name !== 'Compose' && file.test(ships))?.[0];
+
 /**
  * The files of the app's package, base and splits, that tell a framework: no class of theirs keeps its name in a
  * minified build, and these do. Nothing where the phone has no unzip.

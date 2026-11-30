@@ -78,6 +78,7 @@ function auditData(engine: string, scan: A11yScan, max: number) {
     criteria: f.criteria,
     ...(f.advisory && { advisory: f.advisory }),
     ...(f.key && { key: f.key }),
+    ...(f.origin && { origin: f.origin }),
     ...(f.fix && { fix: f.fix }),
     ...(f.variant && { variant: f.variant }),
     ...(f.verdict && { verdict: f.verdict }),
@@ -128,7 +129,7 @@ export function diagnoseOps(ctx: ServerContext, { clean }: Answers) {
         const { r, note, screen } = await auditOfScreen(s, () =>
           s.device.audit({ ...(types && { types }), maxIssues: OBSERVED_MAX }),
         );
-        const scan = scanOfAudit(s, r, screen, {
+        const scan = await scanOfAudit(s, r, screen, {
           ...(standard && { standard }),
           ...(types && { types }),
           clean,

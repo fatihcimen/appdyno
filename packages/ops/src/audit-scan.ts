@@ -4,6 +4,7 @@ import {
   elementsOf,
   evaluate,
   LastScan,
+  originEvidence,
   scanFolderOf,
   sizeUnitOf,
   writeScanFiles,
@@ -20,20 +21,22 @@ export const lastScans = deviceState('a11y-scans', z.record(z.string(), LastScan
 
 /**
  * An audit's observations judged by the rules, against the app's last scan on this device, which this one then is.
- * The elements are the read the checks ran on where the device gives it, else the screen read after the audit.
+ * The elements are the read the checks ran on where the device gives it, else the screen read after the audit. Where
+ * the device observed anything, what it tells of whose views they are is read once, for each finding's origin and fix.
  */
-export function scanOfAudit(
+export async function scanOfAudit(
   s: Session,
   r: AuditResult,
   screen: Screen,
   o: { standard?: Standard; types?: readonly string[]; clean: (w: string) => string },
-): A11yScan {
+): Promise<A11yScan> {
   const hello = s.device.hello;
   const app = screen.foreground ?? s.appId;
   const serial = s.device.serial;
   // a scan the device cut short is missing what it dropped: compared, that would read as fixed
   const whole = !r.truncated;
   const last = app && whole ? lastScans.read(serial)?.[app] : undefined;
+  const origin = r.issues.length ? await originEvidence(s.device, app) : {};
   const { scan, record } = evaluate(r, {
     platform: s.device.platform,
     device: {
@@ -48,6 +51,7 @@ export function scanOfAudit(
     ...(o.types && { types: o.types }),
     ...(app && { app: { id: app } }),
     ...(last && { last }),
+    origin,
     clean: o.clean,
   });
   if (app && whole) lastScans.update(serial, (now) => ({ ...now, [app]: record }));

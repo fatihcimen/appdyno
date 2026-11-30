@@ -467,5 +467,18 @@ describe('android accessibility checks', () => {
       expect(of(id), id).toEqual([]);
     // what ran is tested, and the rest of WCAG 2.2 AA's 55 is listed as not
     expect(scan.tested.length + scan.untested.length).toBe(55);
+    // the views' own: no node is Compose's, no engine's class is there, and each id is a layout's
+    const icon = scan.issues.find((f) => f.rule === 'name' && f.key?.value === 'a11y_icon');
+    expect([icon?.origin, icon?.fix]).toEqual([
+      { framework: 'Android views', by: 'class' },
+      {
+        api: 'android:contentDescription or setContentDescription',
+        framework: 'Android views',
+        grep: '@+id/a11y_icon or R.id.a11y_icon',
+      },
+    ]);
+    expect(new Set(scan.issues.map((f) => f.origin?.framework))).toEqual(
+      new Set(['Android views']),
+    );
   });
 });

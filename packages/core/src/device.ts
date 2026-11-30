@@ -229,6 +229,11 @@ export type Device = {
    */
   views?(placing?: number, elements?: UiElement[]): Promise<ViewTree>;
   /**
+   * The engine `app`'s package ships that draws its screens itself, Flutter's or React Native's; none where it ships
+   * neither or could not be read. A simulator's says so through `views`, refused without a probe.
+   */
+  appFramework?(app: string): Promise<Framework | undefined>;
+  /**
    * Each drawing view's own pixels, for the Views pane alone, as it runs the app's draw code: never part of a read of
    * the views. `read` names the views read they are of, and planes of a screen that changed since are refused `STALE`.
    */

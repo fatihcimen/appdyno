@@ -232,6 +232,19 @@ export type AuditIssue = {
   key?: { kind: 'id' | 'testTag' | 'label' | 'path'; value: string };
   /** What was measured, unrounded: a contrast's ratio and colours, a target's size. */
   measured?: { kind: string } & Record<string, unknown>;
+  /**
+   * Whose API the element is set through, as `React Native`, and what said so: Compose's flag on the node, the element's
+   * class, the simulator's view probe, the engine the app ships, the screen, or nothing (`unknown`).
+   */
+  origin?: {
+    framework: string;
+    by: 'semantics-id' | 'view-probe' | 'class' | 'app' | 'screen' | 'none';
+  };
+  /**
+   * The API to change, never the words: `api` in that framework, `alt` the platform's other toolkit's where the origin
+   * is unknown, and `grep`, the key as the source writes it, as `testID="pay"`.
+   */
+  fix?: { api: string; framework: string; alt?: string; grep?: string };
   /** Whose check it was: appdyno's own, or Apple's audit. */
   source?: 'appdyno' | 'apple-audit';
 };
