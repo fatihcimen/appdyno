@@ -1,7 +1,7 @@
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import type { DeviceProvider, DeviceSettings, SettingName } from '@appdyno/core';
+import { inCall, type DeviceProvider, type DeviceSettings, type SettingName } from '@appdyno/core';
 import { DeviceError, LOCKED_HINT } from '@appdyno/protocol';
 import { opCaller } from '@appdyno/testing/calls.js';
 import { fakeSecretTool } from '@appdyno/testing/fake-secrets.js';
@@ -25,10 +25,12 @@ function phone() {
     auto_lock: '30s',
     assistive_touch: 'off',
     locale: 'tr_TR (languages tr-TR, en-TR)',
+    keyboards: 'tr_TR@sw=Turkish-Q;hw=Automatic, emoji@sw=Emoji',
   };
-  const lock = { locked: false, relocks: true, stuck: new Set<string>(), opened: 0 };
+  /** `breaks`: the next language change stops after its language and keyboard came, as a runner that did not come back. */
+  const lock = { locked: false, relocks: true, stuck: new Set<string>(), opened: 0, breaks: false };
   const inSettingsApp = (name: SettingName, app?: string) =>
-    BY_SETTINGS.includes(name) || (name === 'locale' && app === '');
+    BY_SETTINGS.includes(name) || name === 'keyboards' || (name === 'locale' && app === '');
   const locked = () => {
     if (lock.locked)
       throw new DeviceError(
@@ -49,8 +51,23 @@ function phone() {
       Promise.resolve().then(() => {
         locked();
         if (lock.stuck.has(name)) return undefined;
+        const keyboards = (held.keyboards ?? '').split(', ');
+        if (name === 'keyboards') {
+          held.keyboards = keyboards.filter((k) => value.split(', ').includes(k)).join(', ');
+          return undefined;
+        }
         const whole = name === 'locale' && !value.includes('(languages');
         held[name] = whole ? `${value.replace('-', '_')} (languages ${value})` : value;
+        // a language added brings its keyboard, which its removal leaves
+        const base = value.slice(0, 2);
+        if (name === 'locale' && !keyboards.some((k) => k.startsWith(`${base}_`)))
+          held.keyboards = [...keyboards, `${value.slice(0, 5).replace('-', '_')}@sw=${base}`].join(
+            ', ',
+          );
+        if (name === 'locale' && lock.breaks) {
+          lock.breaks = false;
+          throw new DeviceError('INTERNAL', 'the runner did not come back');
+        }
         // the phone restarted for its language, on its lock screen
         if (name === 'locale') lock.locked = lock.relocks;
         return undefined;
@@ -129,6 +146,24 @@ describe('conditions an iPhone holds in its Settings app', () => {
     expect(back.text).toContain('restored locale: tr_TR (languages tr-TR, en-TR)');
     expect(held.locale).toBe('tr_TR (languages tr-TR, en-TR)');
     expect(lock.opened).toBe(2);
+  });
+
+  it("puts back the language and the keyboard it brought after a change that stopped midway, as the iPhone suite's afterAll does", async () => {
+    const { device, held, lock } = phone();
+    Object.assign(lock, { relocks: false, breaks: true });
+    const { call } = serverOf(device);
+    const was = { locale: held.locale, keyboards: held.keyboards };
+    // German has no words here: the person's yes to it, as the suite gives it in that one call
+    const set = await inCall({ ask: () => Promise.resolve(true) }, () =>
+      call('set_device', { name: 'locale', value: 'de-DE', app: '' }),
+    );
+    expect(set).toMatchObject({ error: true, data: { code: 'INTERNAL' } });
+    expect(held.keyboards).toBe(`${String(was.keyboards)}, de_DE@sw=de`);
+    const back = await call('set_device', { name: 'restore' });
+    expect(back.text).toBe(
+      `restored locale: ${String(was.locale)}; keyboards: ${String(was.keyboards)}`,
+    );
+    expect(held).toMatchObject(was);
   });
 
   it('refuses the lock it cannot open with none saved, and keeps what to put back', async () => {

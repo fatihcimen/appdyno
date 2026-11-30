@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { fakeSecretTool } from '@appdyno/testing/fake-secrets.js';
 import { passcodeTool } from '@appdyno/ops';
-import { Devicectl } from './workspace.js';
+import { Devicectl, inCall, type Approval } from './workspace.js';
 import { IPHONE_FIXTURE, opsOn, runnerPhones, type Answer, type Call } from './helpers.js';
 import { takeAgentsLost } from './one-agent.js';
 
@@ -40,9 +40,7 @@ describe.runIf(IPHONE && IPHONE_FIXTURE)("an iPhone's Settings app, driven by th
     if (PASSCODE)
       passcodeTool(fakeSecretTool(), mkdtempSync(join(tmpdir(), 'appdyno-settings-pc-')));
     await new Devicectl(IPHONE).install(IPHONE_FIXTURE);
-    // a language with no words here, as German, asks the person first: allowed ahead, as a person's command line does,
-    // since Settings is driven by its ids alone
-    ops = opsOn(runnerPhones(), IPHONE, APP, undefined, { allowPower: 'all' });
+    ops = opsOn(runnerPhones(), IPHONE, APP);
     call = ops.call;
     await call('launch_app', { app: APP });
     if (PASSCODE) await call('set_device', { name: 'passcode', value: PASSCODE });
@@ -106,7 +104,16 @@ describe.runIf(IPHONE && IPHONE_FIXTURE)("an iPhone's Settings app, driven by th
     const region = was.includes('_US') ? 'GB' : 'US';
     const ids = [first, ...bases].map((b) => `${String(b)}-${region}`);
     const other = `${String(first)}_${region} (languages ${ids.join(', ')})`;
-    const set = await call('set_device', { name: 'locale', value: other, app: '' });
+    // a language with no words here asks the person first: the test says yes to that one question, in this one call
+    const asked: string[] = [];
+    const yes = (_: string, about: Approval) => {
+      asked.push(about.name);
+      return Promise.resolve(about.name === `putting the whole device in ${other}`);
+    };
+    const set = await inCall({ ask: yes }, () =>
+      call('set_device', { name: 'locale', value: other, app: '' }),
+    );
+    expect(asked).toEqual([`putting the whole device in ${other}`]);
     expect(set.error, set.text).toBe(false);
     expect(reads(set, 'locale')).toBe(other);
     expect(await front()).toBe(APP);
