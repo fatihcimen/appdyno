@@ -18,9 +18,8 @@
   MVWatch *_watch;
   /// Counts each attach and detach: an attach handed to a later pass is dropped where another came first.
   NSUInteger _attaching;
-  /// What the parent attached with, and the picture shown last: what a still is made of.
+  /// What the parent attached with: with the latest picture, what a still is made of.
   NSDictionary *_attach;
-  id _last;
   /// It stands as its device was last seen, and the parent has attached no stream yet.
   BOOL _still;
   /// The window is covered, as it last said: a source made since has yet to hear it.
@@ -33,7 +32,15 @@
   /// The pictures handed over, counted, and the latest of them on its layer, which the lock keeps in step with the layer.
   _Atomic(uint64_t) _handed;
   uint64_t _taken;
+  id _latest;
   os_unfair_lock _taking;
+  /// The main thread follows the latest picture now and then (`follow`), and each one only while a watch reads them.
+  _Atomic(bool) _following, _watching;
+  /// The main thread's: the picture it followed last, and whether it looks again soon.
+  id _followed;
+  BOOL _looksAgain;
 }
 - (void)makeWindow;
+/// The picture on the layer now, from any thread.
+- (nullable id)latest;
 @end

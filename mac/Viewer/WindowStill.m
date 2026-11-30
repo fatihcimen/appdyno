@@ -21,9 +21,10 @@ static NSMutableDictionary<NSString *, NSDictionary *> *gStills;
 
 /// A hub device's picture as its stream leaves it, with what showed it, for when it is chosen again.
 - (void)keepStill {
-  if (!_name || !_attach || !_last || _stats.size.width <= 0) return;
+  id last = self.latest;
+  if (!_name || !_attach || !last || _stats.size.width <= 0) return;
   if (!gStills) gStills = [NSMutableDictionary dictionary];
-  gStills[_name] = @{@"attach": _attach, @"picture": _last, @"size": [NSValue valueWithSize:_stats.size], @"turns": @(_turns)};
+  gStills[_name] = @{@"attach": _attach, @"picture": last, @"size": [NSValue valueWithSize:_stats.size], @"turns": @(_turns)};
 }
 
 + (BOOL)hasStill:(NSString *)name {
