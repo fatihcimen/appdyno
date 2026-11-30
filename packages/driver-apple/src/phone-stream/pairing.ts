@@ -13,6 +13,7 @@ import { hostname } from 'node:os';
 import {
   countNonce,
   derive,
+  irkIn,
   opack,
   readTlv,
   seal,
@@ -29,8 +30,8 @@ import { XpcInt64 } from './xpc-codec.js';
 
 /**
  * This process's own pairing with a phone, which the phone keeps apart from the pair record: an identity of its own,
- * made once on the cable with a person accepting on the phone, proved on the network at each start, and giving a key
- * for one tunnel.
+ * made once on the cable, with nothing asked where the phone takes it over lockdown, proved on the network at each
+ * start, and giving a key for one tunnel.
  */
 
 const WIRE_VERSION = 19;
@@ -54,6 +55,8 @@ export type Identity = {
   phone: string;
   /** What the phone proves itself with, base64: anything else on the network that answers as it is turned away. */
   phoneKey: string;
+  /** The key the phone gave at pairing for telling what it advertises apart, base64, where it gave one. */
+  phoneIrk?: string;
 };
 
 export const lastBytes = (key: { export(o: { format: 'der'; type: 'spki' }): Buffer }) =>
@@ -345,11 +348,13 @@ export class PairingChannel {
     ) {
       throw new PhoneRefusal('not-trusted', 'the phone did not prove the pairing');
     }
+    const irk = irkIn(kept.get(TAG.info));
     return {
       host,
       key: privateKey.export({ format: 'jwk' }),
       phone: who.toString(),
       phoneKey: b64(phoneKey),
+      ...(irk && { phoneIrk: b64(irk) }),
     };
   }
 

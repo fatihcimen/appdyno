@@ -207,19 +207,24 @@ export function tunnelRequest(): Buffer {
   return Buffer.concat([head, body]);
 }
 
+/** A lockdown service of the phone's, opened with the pair record: in TLS where the phone asks for it. */
+export async function serviceConnection(udid: string, name: string): Promise<Socket> {
+  const record = await readPairRecord(udid);
+  const service = await startService(udid, record, name);
+  const { socket } = await connectPort(udid, service.port);
+  return closingOnFailure(socket, async () =>
+    service.secure ? await withTls(socket, record) : socket,
+  );
+}
+
 /** Asks SpringBoard how the app in front is drawn; a closed connection is a refusal the caller takes as none. */
 export async function orientationReader(udid: string) {
-  const record = await readPairRecord(udid);
-  const service = await startService(udid, record, SPRINGBOARD_SERVICE);
-  const { socket } = await connectPort(udid, service.port);
-  return closingOnFailure(socket, async () => {
-    const stream = service.secure ? await withTls(socket, record) : socket;
-    const lockdown = new Lockdown(stream);
-    return {
-      read: async () => Number((await lockdown.ask(ORIENTATION_REQUEST)).interfaceOrientation),
-      close: () => void stream.destroy(),
-    };
-  });
+  const stream = await serviceConnection(udid, SPRINGBOARD_SERVICE);
+  const lockdown = new Lockdown(stream);
+  return {
+    read: async () => Number((await lockdown.ask(ORIENTATION_REQUEST)).interfaceOrientation),
+    close: () => void stream.destroy(),
+  };
 }
 
 /** What is done on a new connection: if it fails the connection goes with it, as an open socket holds a process for ever. */

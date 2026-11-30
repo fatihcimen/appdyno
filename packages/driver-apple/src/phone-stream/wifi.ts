@@ -7,11 +7,12 @@ import type { PhoneStreamCheck } from '../phone-stream-port.js';
 import { identityFile } from '../wifi-paired.js';
 import { PortRefused } from './ipstack.js';
 import { FramedLine, XpcLine } from './pairing-line.js';
+import { advertTag } from './pairing-wire.js';
 import { NotProved, PairingChannel, type Identity } from './pairing.js';
 import { RemoteXpc } from './remotexpc.js';
 import { readServices } from './services.js';
 import { tunnelSocket } from './tunnel-socket.js';
-import { openTunnel, PhoneRefusal, tunnelOver, type Tunnel } from './tunnel.js';
+import { openTunnel, PhoneRefusal, serviceConnection, tunnelOver, type Tunnel } from './tunnel.js';
 
 /**
  * An iPhone by the network, at a person's word: found by what it advertises, reached on the port it names, and proved
@@ -25,7 +26,7 @@ const CONNECT_MS = 4_000;
 /** Once a phone is seen, how long another has to show: what a phone advertises changes, so only its key tells them apart. */
 const OTHERS_MS = 300;
 
-export type FoundPhone = { phone: string; host: string; port: number };
+export type FoundPhone = { phone: string; host: string; port: number; tag?: string };
 
 /** What `dns-sd` prints until `enough` has what is wanted or the time is up: it never ends by itself. */
 function browse(
@@ -53,17 +54,22 @@ function browse(
 /** The phones in `dns-sd -Z`'s records: one with an address and a port once both have been seen. */
 export function phonesIn(lines: string[]): FoundPhone[] {
   const hosts = new Map<string, { host: string; port: number }>();
-  const names = new Map<string, string>();
+  const names = new Map<string, { phone: string; tag?: string }>();
   for (const line of lines) {
     const srv = /^(\S+)\._remotepairing\._tcp\s+SRV\s+\d+\s+\d+\s+(\d+)\s+(\S+)/.exec(line);
     if (srv)
       hosts.set(must(srv[1], 'a name'), { port: Number(srv[2]), host: must(srv[3], 'a host') });
     const txt = /^(\S+)\._remotepairing\._tcp\s+TXT\s.*"identifier=([^"]+)"/.exec(line);
-    if (txt) names.set(must(txt[1], 'a name'), must(txt[2], 'a value'));
+    const tag = /"authTag=([^"]+)"/.exec(line)?.[1];
+    if (txt)
+      names.set(must(txt[1], 'a name'), {
+        phone: must(txt[2], 'a value'),
+        ...(tag !== undefined && { tag }),
+      });
   }
   return [...hosts].flatMap(([instance, at]) => {
-    const phone = names.get(instance);
-    return phone ? [{ phone, ...at }] : [];
+    const said = names.get(instance);
+    return said ? [{ ...said, ...at }] : [];
   });
 }
 
@@ -73,12 +79,20 @@ const findPhones = async (whole = false) =>
     await browse(['-Z', SERVICE, 'local.'], (l) => !whole && phonesIn(l).length > 0, OTHERS_MS),
   );
 
+/** What tells the phone apart before it is asked anything: its name, and the key it gave at pairing for its adverts. */
+export type Known = Pick<Identity, 'phone' | 'phoneIrk'>;
+
 /**
- * The phone by its name first, then all else that is there: an iPhone 13 Pro Max advertised another name than it paired
- * by, and a new one by morning, so what decides is the key a phone proves it holds, and a name taken by another goes
- * first and no further.
+ * The phone by its adverts' tag, where it gave the key for it at pairing, and nothing else, as no other is spoken to.
+ * Else by its name first, then all else that is there: an iPhone 13 Pro Max advertised another name than it paired by,
+ * and a new one by morning, so what decides is the key a phone proves it holds, and a name taken by another goes first
+ * and no further.
  */
-export function phonesToTry(found: FoundPhone[], name: string) {
+export function phonesToTry(found: FoundPhone[], { phone: name, phoneIrk }: Known) {
+  if (phoneIrk) {
+    const irk = Buffer.from(phoneIrk, 'base64');
+    return found.filter((p) => p.tag === advertTag(irk, p.phone));
+  }
   return [...found.filter((p) => p.phone === name), ...found.filter((p) => p.phone !== name)];
 }
 
@@ -89,12 +103,12 @@ export function phonesToTry(found: FoundPhone[], name: string) {
  */
 export async function firstProved<T>(
   looks: (() => Promise<FoundPhone[]>)[],
-  name: string,
+  known: Known,
   prove: (phone: FoundPhone) => Promise<T>,
 ): Promise<T> {
   const tried = new Set<string>();
   for (const look of looks) {
-    for (const phone of phonesToTry(await look(), name)) {
+    for (const phone of phonesToTry(await look(), known)) {
       const at = `${phone.host}:${phone.port}`;
       if (tried.has(at)) continue;
       tried.add(at);
@@ -158,7 +172,7 @@ function connected(address: string, port: number) {
 
 /** The key is what the phone trusts: read and written by this user alone, and whole or not at all. */
 const keep = (udid: string, identity: Identity) =>
-  writeWhole(identityFile(udid), JSON.stringify(identity));
+  writeWhole(identityFile(udid), JSON.stringify(identity), { durable: true });
 
 export const isPaired = (udid: string) => existsSync(identityFile(udid));
 
@@ -182,7 +196,7 @@ const identityOf = (udid: string) => {
 };
 
 async function phonesFor(identity: Identity) {
-  const phones = phonesToTry(await findPhones(), identity.phone);
+  const phones = phonesToTry(await findPhones(), identity);
   if (!phones.length) throw new PhoneRefusal('not-connected', 'the phone is not on this network');
   return phones;
 }
@@ -233,9 +247,7 @@ async function provedBy(phone: FoundPhone, identity: Identity) {
 }
 
 const provenChannel = (identity: Identity) =>
-  firstProved([findPhones, () => findPhones(true)], identity.phone, (phone) =>
-    provedBy(phone, identity),
-  );
+  firstProved([findPhones, () => findPhones(true)], identity, (phone) => provedBy(phone, identity));
 
 /** The same tunnel as by cable, with its packets over TCP and TLS on the network. */
 export async function openWifiTunnel(udid: string): Promise<Tunnel> {
@@ -277,12 +289,53 @@ export async function portOnWifi(udid: string, port: number, open = openWifiTunn
   }
 }
 
-/** Where a phone makes a new pairing: inside a cable's tunnel, as on the network it allows none. */
+/**
+ * Where a phone makes a new pairing by its cable. Over lockdown, which the pair record opens, it asks no one: the trust a
+ * person gave the cable carries it. A phone without that service takes one inside a tunnel of ours and asks a person,
+ * as on the network it allows none.
+ */
+const LOCKDOWN_PAIRING = 'com.apple.dt.remotepairingdeviced.lockdown';
 const PAIRING_SERVICE = 'com.apple.internal.dt.coredevice.untrusted.tunnelservice';
 
 /**
+ * The phone's pairing service by the cable, and what closes all of it: over lockdown, or inside a tunnel on a phone that
+ * does not offer it there. Any other refusal stops here, as it would stop the tunnel too.
+ */
+export async function cableChannel(
+  udid: string,
+  lockdown = serviceConnection,
+  inTunnel = tunnelChannel,
+) {
+  try {
+    const channel = new PairingChannel(new FramedLine(await lockdown(udid, LOCKDOWN_PAIRING)));
+    return { channel, close: () => channel.close() };
+  } catch (e) {
+    if (!(e instanceof PhoneRefusal && e.message.endsWith('InvalidService'))) throw e;
+  }
+  return inTunnel(udid);
+}
+
+async function tunnelChannel(udid: string) {
+  const { stack, rsdPort } = await openTunnel(udid);
+  try {
+    const port = (await readServices(stack, rsdPort)).ports[PAIRING_SERVICE];
+    if (!port) throw new PhoneRefusal('not-connected', 'the phone offers no pairing on its cable');
+    const channel = new PairingChannel(new XpcLine(RemoteXpc.start(await stack.connect(port))));
+    const close = () => {
+      channel.close();
+      stack.close();
+    };
+    return { channel, close };
+  } catch (e) {
+    stack.close();
+    throw e;
+  }
+}
+
+/**
  * On a channel to a phone's pairing service: what is `known` proved, and nothing asked of anyone, or else a new identity,
- * which the phone asks a person for. A phone that forgot this Mac, or another key, or none kept, is paired anew.
+ * which a phone asks a person for only inside a tunnel. A phone that forgot this Mac, or another key, or none kept, is
+ * paired anew.
  */
 export async function pairAnew(
   channel: PairingChannel,
@@ -298,28 +351,24 @@ export async function pairAnew(
 }
 
 /**
- * Makes this Mac's identity with a phone on a cable, which it then uses on the network: the phone asks a person, and
- * `say` tells them to look. All of it goes by the cable, so a phone that forgot this Mac, or is not on this network, is
- * paired again the same way; one that proves it still knows this Mac is left as it is.
+ * Makes this Mac's identity with a phone on a cable, which it then uses on the network. A phone that trusts the cable
+ * asks no one; one that must ask a person says so, and `say` tells them to look. All of it goes by the cable, so a phone
+ * that forgot this Mac, or is not on this network, is paired again the same way; one that proves it still knows this Mac
+ * is left as it is.
  */
 export async function pairOnCable(udid: string, say: (words: string) => void): Promise<void> {
-  const { stack, rsdPort } = await openTunnel(udid);
+  const cable = await cableChannel(udid);
   try {
-    const port = (await readServices(stack, rsdPort)).ports[PAIRING_SERVICE];
-    if (!port) throw new PhoneRefusal('not-connected', 'the phone offers no pairing on its cable');
-    const channel = new PairingChannel(new XpcLine(RemoteXpc.start(await stack.connect(port))));
-    try {
-      const made = await pairAnew(channel, identityIn(udid), () => say('Tap Trust on the phone.'));
-      if (!made) {
-        say('This Mac is already paired with the phone.');
-        return;
-      }
-      keep(udid, made);
-    } finally {
-      channel.close();
+    const made = await pairAnew(cable.channel, identityIn(udid), () =>
+      say('Tap Trust on the phone.'),
+    );
+    if (!made) {
+      say('This Mac is already paired with the phone.');
+      return;
     }
+    keep(udid, made);
   } finally {
-    stack.close();
+    cable.close();
   }
   say('Paired. The phone can now be mirrored with --wifi, on the same network as this Mac.');
 }

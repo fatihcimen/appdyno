@@ -9,6 +9,7 @@ import {
   countNonce,
   derive,
   N as SRP_N,
+  opack,
   power,
   readTlv,
   seal,
@@ -82,6 +83,10 @@ export class FakePhone {
   readonly known = new Map<string, Buffer>();
   /** How a person answers its question; undefined waits for `answer`. */
   consent: boolean | undefined = true;
+  /** Whether it asks a person at all, as a phone does not over the cable's lockdown. */
+  asks = true;
+  /** The key it gives at pairing for telling its adverts apart, if any. */
+  irk: Buffer | undefined;
   /** Set to answer with another key than the one that paired. */
   impostor = false;
   /** Set to refuse a verify at its first step, before proving anything, in these words. */
@@ -179,7 +184,7 @@ export class FakePhone {
   private async setupStep({ session, plain, pairing, socket }: Talk, data: Map<number, Buffer>) {
     const state = must(data.get(TAG.state), 'a state')[0];
     if (state === 1) {
-      plain({ event: { _0: { awaitingUserConsent: {} } } });
+      if (this.asks) plain({ event: { _0: { awaitingUserConsent: {} } } });
       const yes =
         this.consent ??
         (await new Promise<boolean>((resolve) => {
@@ -283,6 +288,9 @@ export class FakePhone {
         [TAG.identifier, this.who],
         [TAG.publicKey, mine],
         [TAG.signature, sign(null, Buffer.concat([accessory, this.who, mine]), this.ed.privateKey)],
+        ...(this.irk
+          ? ([[TAG.info, opack({ model: 'iPhone', altIRK: this.irk })]] as [number, Buffer][])
+          : []),
       ]);
       pairing(
         tlv([
