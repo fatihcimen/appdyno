@@ -161,6 +161,12 @@ function underKeyboard(hit: ScreenElement, list: ScreenElement[]) {
   return hit.ref !== KEYBOARD_REF && !!k && hit.y >= k.y && hit.x >= k.x && hit.x <= k.x + k.width;
 }
 
+/** What to do at a list's end with the keyboard up: what lies under it is out of reach until it closes. */
+const atEnd = (screen: Screen, hint: string) =>
+  screen.list.some((e) => e.ref === KEYBOARD_REF)
+    ? `the keyboard is up over the list: close it (press_key hide_keyboard, or submit its field), then swipe again; else ${hint}`
+    : hint;
+
 /** What a scroll that found its element under the keyboard, with the list at its end, adds to its answer. */
 const STILL_UNDER =
   ', still under the keyboard: the list goes no further, and a touch there would type';
@@ -255,7 +261,7 @@ const scrollTo = async (
         : new ToolError(
             `${what} not found after ${swipes} swipes, which brought no new rows into view: the list may be at its end this way, as a pull to refresh at its top moves it and brings none${offer(screen.list, a.selector.text)}`,
             'NOT_FOUND',
-            'try the other direction',
+            atEnd(screen, 'try the other direction'),
             true,
           );
     const { x: cx, y: cy } = strokeCentre(box, a, vertical);
@@ -300,7 +306,7 @@ const scrollTo = async (
       throw new ToolError(
         `${what} not found: the list did not move after ${swipes + 1} swipes, so this is its end${offer(next.list, a.selector.text)}`,
         'NOT_FOUND',
-        'try the other direction, or give x and y on the list',
+        atEnd(next, 'try the other direction, or give x and y on the list'),
         true,
       );
     screen = next;

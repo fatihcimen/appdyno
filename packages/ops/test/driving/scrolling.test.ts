@@ -435,4 +435,19 @@ describe('the list a scroll moves', () => {
     expect(r.error, r.text).toBe(false);
     expect(r.text).toContain('still under the keyboard');
   });
+
+  it('says to close the keyboard where the list ends with it up and nothing found', async () => {
+    const d = new ListUnderKeyboard();
+    d.closes = false;
+    const { call } = await connect(d);
+    const r = await call('swipe_screen', {
+      direction: 'up',
+      until: { text: 'Row 99' },
+      maxSwipes: 50,
+    });
+    expect(r.data.code).toBe('NOT_FOUND');
+    expect(r.text).toMatch(
+      /\nhint: the keyboard is up over the list: close it \(press_key hide_keyboard, or submit its field\), then swipe again; else try the other direction/,
+    );
+  });
 });
