@@ -234,7 +234,7 @@ Aldıkları:
 | ------------ | ------------------------------------------------------------------------------------------------------------ |
 | `activity`   | Etkinlik paneli için bir satır.                                                                              |
 | `agent`      | Cihazı şimdi kimin, hangi araçla yönettiği.                                                                  |
-| `answer`     | Bir panelden istenen bir bağlantının, push'un ya da yakalamanın sonucu.                                      |
+| `answer`     | Bir panelden istenen bir bağlantının, push'un, yakalamanın ya da ayarlarla denetimin sonucu.                 |
 | `approval`   | Soramayan bir istemci için uygulamanın sorusu ya da sonu.                                                    |
 | `apps`       | Uygulamalar panelinin listelediği.                                                                           |
 | `attach`     | Bu kaynağı göster.                                                                                           |

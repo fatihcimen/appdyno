@@ -162,6 +162,7 @@ Denetçi (⌥⌘I) sistemin kendi denetçisidir, 320 nokta genişliğinde ve ken
 - Kayıt sürerken hiçbir denetim çalışmaz, çünkü bir tıklama o zaman kendi yaptığı ekranla adlandırılırdı; panel bunu söyler.
 - Seçilen bir bulgu, imlecin altındaki öğe gibi, cihazın görüntüsünde işaretlenir. İpucu, söylediği her şeyi, kimliğini, kaynakta neyin aranacağını ve ayrıca karşılamadığı AAA ölçütlerini tutar.
 - **Dışa Aktar**, gösterilen denetimi bütünüyle, `check_screen` aracının `dir` ile yazdığı gibi Masaüstünde bir klasöre yazar: `scan.json` ve ekran hâlâ denetlenen ekransa görüntü ile her bulgunun kırpılmış hali.
+- **Ayarlarla Denetle**, ekranı en büyük yazıyla, öbür görünümle, Kontrastı Artır, Kalın Metin ya da yatay konumla, ya da hepsiyle, `check_screen` aracının `settings` ile yaptığı gibi yeniden denetler: her biri sırayla, gösterilen standarda göre ayarlanır, denetlenir ve geri alınır. Adımları geldikçe listelenir; ardından her ayarın ne olduğu ve bir ayarın, ekranın şimdiki halinin göstermediği neyi gösterdiği. Geri alınamayan, şimdi ne okunduğuyla açıkça söylenir ve **Ayarları Geri Al** onu `set_device restore` gibi geri alır. Kayıt ya da ölçüm sürerken hiçbir şey değiştirilmez ve pencere bir ayarın yaptığı ekranların hiçbirini denetlemez. Bir ajanın yaptığı çağrı olduğundan, bir ajanınki gibi uygulamanın son taraması olarak tutulur ve bir ajanın sonraki `check_screen` çağrısı onunla karşılaştırır; pencerenin kendi denetimleri ise asla böyle tutulmaz. Bu yüzden Yeni ya da Hâlâ başarısız demez.
 
 #### Bağlantılar
 

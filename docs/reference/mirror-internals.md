@@ -234,7 +234,7 @@ What it takes:
 | ------------ | ------------------------------------------------------------------------------------------------------------- |
 | `activity`   | A line for the Activity pane.                                                                                 |
 | `agent`      | Who drives the device now, and by what tool.                                                                  |
-| `answer`     | What came of a link, a push or a capture asked for in a pane.                                                 |
+| `answer`     | What came of a link, a push, a capture or a check with settings asked for in a pane.                          |
 | `approval`   | The app's question for a client that cannot ask, or its end.                                                  |
 | `apps`       | What the Apps pane lists.                                                                                     |
 | `attach`     | Show this source.                                                                                             |

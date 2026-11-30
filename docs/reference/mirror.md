@@ -162,6 +162,7 @@ The Inspector (⌥⌘I) is the system's own, 320 points wide and edge to edge, a
 - No audit runs during a recording, as a click would then be named by the screen it made, and the pane says so.
 - A finding chosen is marked on the device's picture, as the element under the pointer is. Its tooltip holds all it says, its id, what to search the source for, and the AAA criteria it also misses.
 - **Export** writes the check shown, whole, to a folder on the Desktop, as `check_screen` with `dir` writes one: `scan.json`, and the picture and a crop of each finding while the screen is still the one checked.
+- **Check With Settings** checks the screen again under the largest text, the other appearance, Increase Contrast, Bold Text or landscape, or all of them, as `check_screen` with `settings` does: each set, checked and put back in turn, under the standard shown. Its steps are listed as they come, then what each setting came to and what a setting showed that the screen as it is does not. What could not be put back is said plainly, with what it reads now, and **Put Back Settings** puts it back as `set_device restore` does. Nothing is changed during a recording or a measure, and the window audits none of the screens a setting makes. Being the call an agent makes, it is kept as the app's last scan, which an agent's next `check_screen` compares with, as the window's own checks never are; so it says no New or Still failing.
 
 #### Links
 
