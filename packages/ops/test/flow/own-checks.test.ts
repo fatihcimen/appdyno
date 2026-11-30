@@ -243,6 +243,27 @@ describe('the steps a replay judges', () => {
       /\n1 new failed certain findings, and this step allows 0: [0-9a-z]{4,6} 1\.4\.3 2:1 #999999 on #FFFFFF, no element; against \S+: new 1; known 2; waived 0\n/,
     );
     expect(readFileSync(named, 'utf8')).toBe(kept);
+    // a waiver lets the new one through until its day, and names itself once it has run out
+    const id = String(/allows 0: ([0-9a-z]{4,6}) /.exec(failed.message)?.[1]);
+    const waive = (expires?: string) =>
+      writeFileSync(
+        named,
+        JSON.stringify({
+          ...(JSON.parse(kept) as object),
+          waivers: [{ id, reason: 'brand colours', ...(expires && { expires }) }],
+        }),
+      );
+    waive();
+    expect((await run(context(), 'audit baseline=.appdyno/a11y.json max=0')).text).toContain(
+      'new 0; known 2; waived 1\n',
+    );
+    waive('2020-01-31');
+    const ranOut = await refusal(run(context(), 'audit baseline=.appdyno/a11y.json max=0'));
+    expect(ranOut.message).toContain(`allows 0: ${id} 1.4.3`);
+    expect(ranOut.message).toContain(
+      `new 1; known 2; waived 0; waivers run out: ${id} (2020-01-31)\n`,
+    );
+    writeFileSync(named, kept);
 
     // the project's own, once there, is what a step naming none compares with
     copyFileSync(named, join(own, 'a11y-baseline.json'));

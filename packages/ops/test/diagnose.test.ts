@@ -791,5 +791,17 @@ describe('audit', () => {
       baseline: { file, new: [expect.any(String)], known: 1, waived: 0, fixed: [], expired: [] },
     });
     expect(readFileSync(file, 'utf8')).toBe(text);
+
+    // gone from the screen it was on, the known one is fixed, and the file stays until a write takes it out
+    const [{ id }] = (JSON.parse(text) as { findings: [{ id: string }] }).findings;
+    audits([]);
+    const fixed = await call('check_screen', { check: 'accessibility', baseline: file });
+    expect(fixed.text).toContain(
+      `\nagainst ${file}: new 0; known 0; waived 0; fixed ${id}, in it and gone now: accessibility_baseline takes them out`,
+    );
+    expect(readFileSync(file, 'utf8')).toBe(text);
+    const shrunk = await call('check_screen', { check: 'accessibility_baseline', baseline: file });
+    expect(shrunk.text).toContain(`\n${file} written: 0 put in, 1 taken out; known 0; waived 0`);
+    expect(JSON.parse(readFileSync(file, 'utf8'))).toMatchObject({ findings: [], waivers: [] });
   });
 });
