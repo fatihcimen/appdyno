@@ -140,6 +140,7 @@ export function windowFlow(
 
   const inspector = windowInspector({
     device,
+    hardware,
     latest: follow.latest,
     sizeOf,
     tell: (m) => session().tell(m),
@@ -235,19 +236,7 @@ export function windowFlow(
         wanted();
         return true;
       }
-      if (m.op === 'control' && m.name === 'auditAgain') {
-        inspector.again();
-        return true;
-      }
-      if (m.op === 'control' && m.name === 'auditStandard') {
-        inspector.standard(m.standard);
-        return true;
-      }
-      if (m.op === 'control' && m.name === 'auditExport') {
-        const name = `${fileName(device, hardware)} ${stamp()} accessibility`;
-        trying(() => inspector.save(join(homedir(), 'Desktop', name)));
-        return true;
-      }
+      if (inspector.control(m)) return true;
       if (m.op === 'hover') {
         inspector.hover({ x: m.x, y: m.y });
         return true;

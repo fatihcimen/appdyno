@@ -1,3 +1,5 @@
+import { homedir } from 'node:os';
+import { join } from 'node:path';
 import {
   anchorsOf,
   attributesOf,
@@ -9,6 +11,7 @@ import {
   sizeUnitOf,
   writeScanFiles,
   type Device,
+  type DeviceHardware,
   type LastScan,
   type Screen,
   type ScreenElement,
@@ -16,6 +19,7 @@ import {
   type UiElement,
   type ViewerSaid,
   type ViewerOrder,
+  type WindowControl,
 } from '@appdyno/core';
 import { elementUnder, type FlowStep, selectorLine, stepLine } from '@appdyno/flows';
 import {
@@ -26,6 +30,7 @@ import {
   type Standard,
 } from '@appdyno/protocol';
 import { type Aim, aimAt, named, type Size, stepOf } from '@appdyno/ops';
+import { fileName, stamp } from './controls.js';
 
 /** What the inspector needs of its window. */
 export type InspectPort = {
@@ -33,6 +38,8 @@ export type InspectPort = {
     Device,
     'audit' | 'platformScreen' | 'serial' | 'platform' | 'virtual' | 'hello' | 'screenshot'
   >;
+  /** What names the device in a file's name. */
+  hardware: DeviceHardware | undefined;
   latest(): Screen | undefined;
   sizeOf(screen: Screen): Size | undefined;
   tell(message: ViewerOrder): void;
@@ -159,32 +166,18 @@ function assertion(screen: Screen, e: ScreenElement): { step: FlowStep; aim: Aim
   return { step: stepOf('assert', aim, check), aim };
 }
 
-/** The element under a person's pointer, by what a tool reads and what a tap there would write. No read of its own. */
-export function windowInspector(o: InspectPort) {
-  let audit: Audit | undefined;
-  let last: { x: number; y: number } | undefined;
-  let resting: NodeJS.Timeout | undefined;
-  let auditing = false;
-  let watching: NodeJS.Timeout | undefined;
-  let settled: { hash: string; at: number } | undefined;
-  let stated: string | undefined;
-  let standard: Standard = STANDARDS[0];
-  /**
-   * The window's own scans of each app, to compare with: never the device's last scan, which an agent's `check_screen`
-   * compares with, as a screen audited here by itself would take an agent's fixed findings from it.
-   */
+/**
+ * A window's own scans of each app, to compare with: never the device's last scan, which an agent's `check_screen`
+ * compares with, as a screen audited here by itself would take an agent's fixed findings from it.
+ */
+function windowScans(o: InspectPort) {
   const kept = new Map<string, { record: LastScan; scan: A11yScan; n: number }[]>();
   let audits = 0;
-
-  const contrastTypes = (): readonly string[] => o.device.platformScreen.contrastAudits;
-  const reading = () => !!audit && !audit.scan && !audit.why;
-  const unit = () => sizeUnitOf(o.device).unit;
-
   /**
    * An audit's observations as the rules judge them, under the standard chosen. The pane's, whole, is compared with this
    * window's newest scan of the screen, by the same rule as `check_screen`'s (half its elements here), and kept.
    */
-  const judge = (a: Audit, r: AuditResult, elements: UiElement[]) => {
+  return (a: Audit, r: AuditResult, elements: UiElement[], standard: Standard) => {
     const app = a.screen.foreground;
     const keep = a.all && !r.truncated && app ? app : undefined;
     const here = new Set(anchorsOf(elements));
@@ -211,7 +204,7 @@ export function windowInspector(o: InspectPort) {
       ...sizeUnitOf(o.device),
       elements,
       standard,
-      ...(!a.all && { types: contrastTypes() }),
+      ...(!a.all && { types: o.device.platformScreen.contrastAudits }),
       ...(app && { app: { id: app } }),
       ...(last && { last: last.record }),
       clean: (text) => o.clean(text),
@@ -227,43 +220,92 @@ export function windowInspector(o: InspectPort) {
     );
     if (keep) kept.set(keep, [{ record, scan, n }, ...others].slice(0, KEPT_SCANS));
   };
+}
+
+/** The Accessibility pane's message: where its audit stands under `standard`, and what it found once done. */
+function auditMessage(
+  o: InspectPort,
+  state: string,
+  standard: Standard,
+  a: Audit | undefined,
+): Extract<ViewerOrder, { op: 'audit' }> {
+  const { unit } = sizeUnitOf(o.device);
+  const size = a && o.sizeOf(a.screen);
+  const scan = a?.scan;
+  const c = scan?.compared;
+  const fixed = new Set(c && !('otherScreen' in c) ? c.fixed : []);
+  const was = (a?.was ?? []).map((f) => ({
+    id: f.id,
+    verdict: fixed.has(f.id) ? 'fixed' : 'gone',
+    message: f.message,
+    ...(f.label && { label: f.label }),
+    class: f.class,
+    criteria: f.criteria,
+    ...(f.guidance && { guidance: f.guidance }),
+  }));
+  return {
+    op: 'audit',
+    state,
+    standard,
+    issues: onceEach((scan?.issues ?? []).map((f) => findingShown(f, unit, size))),
+    ...(scan && {
+      // the head of the tool's own answer, so that the pane and an agent say the same words
+      summary: scanSummary(scan, { unit })[0] ?? '',
+      untested: scan.untested,
+      names: namesOf([
+        ...scan.issues.flatMap((f) => [...f.criteria, ...(f.advisory ?? [])]),
+        ...scan.untested,
+        ...was.flatMap((f) => f.criteria),
+      ]),
+      was,
+    }),
+    ...(scan?.truncated && { truncated: true }),
+    ...(a?.why && { why: a.why }),
+  };
+}
+
+/**
+ * The scan the pane shows, whole, as `check_screen` with `dir` writes it, in `folder`: with its picture and crops only
+ * while the screen is still the one checked, as those of another would mark the wrong places.
+ */
+async function saveScan(o: InspectPort, a: Audit | undefined, folder: string) {
+  if (!a?.scan) {
+    o.say('Nothing checked yet to save');
+    return;
+  }
+  const same = o.may() && o.latest()?.hash === a.screen.hash;
+  const shot = same
+    ? await o.device.screenshot({ format: 'png', quality: 100 }).catch(() => undefined)
+    : undefined;
+  writeScanFiles(
+    folder,
+    a.scan,
+    shot?.meta.format === 'png' ? shot.data : undefined,
+    o.sizeOf(a.screen)?.w,
+  );
+  o.say('Saved to the Desktop');
+}
+
+/** The element under a person's pointer, by what a tool reads and what a tap there would write. No read of its own. */
+export function windowInspector(o: InspectPort) {
+  let audit: Audit | undefined;
+  let last: { x: number; y: number } | undefined;
+  let resting: NodeJS.Timeout | undefined;
+  let auditing = false;
+  let watching: NodeJS.Timeout | undefined;
+  let settled: { hash: string; at: number } | undefined;
+  let stated: string | undefined;
+  let standard: Standard = STANDARDS[0];
+
+  const contrastTypes = (): readonly string[] => o.device.platformScreen.contrastAudits;
+  const reading = () => !!audit && !audit.scan && !audit.why;
+  const judge = windowScans(o);
 
   /** What the Accessibility pane lists, each finding with where it stands on the picture; a state said once. */
   const tellAudit = (state: string, a?: Audit) => {
     if (!a && state === stated) return;
     stated = state;
-    const size = a && o.sizeOf(a.screen);
-    const scan = a?.scan;
-    const c = scan?.compared;
-    const fixed = new Set(c && !('otherScreen' in c) ? c.fixed : []);
-    const was = (a?.was ?? []).map((f) => ({
-      id: f.id,
-      verdict: fixed.has(f.id) ? 'fixed' : 'gone',
-      message: f.message,
-      ...(f.label && { label: f.label }),
-      class: f.class,
-      criteria: f.criteria,
-      ...(f.guidance && { guidance: f.guidance }),
-    }));
-    o.tell({
-      op: 'audit',
-      state,
-      standard,
-      issues: onceEach((scan?.issues ?? []).map((f) => findingShown(f, unit(), size))),
-      ...(scan && {
-        // the head of the tool's own answer, so that the pane and an agent say the same words
-        summary: scanSummary(scan, { unit: unit() })[0] ?? '',
-        untested: scan.untested,
-        names: namesOf([
-          ...scan.issues.flatMap((f) => [...f.criteria, ...(f.advisory ?? [])]),
-          ...scan.untested,
-          ...was.flatMap((f) => f.criteria),
-        ]),
-        was,
-      }),
-      ...(scan?.truncated && { truncated: true }),
-      ...(a?.why && { why: a.why }),
-    });
+    o.tell(auditMessage(o, state, standard, a));
   };
 
   /** One audit at a time, as it holds the device's queue: the pane's of every kind serves the pointer too. */
@@ -278,7 +320,7 @@ export function windowInspector(o: InspectPort) {
         maxIssues: OBSERVED_MAX,
       });
       // the read the checks ran on, where the device gives it, else the screen as it settled
-      judge(run, r, r.read ? elementsOf(r.read.tree, r.read.traversal) : screen.elements);
+      judge(run, r, r.read ? elementsOf(r.read.tree, r.read.traversal) : screen.elements, standard);
     } catch (e) {
       run.why = (e as Error).message;
     }
@@ -376,43 +418,31 @@ export function windowInspector(o: InspectPort) {
       else tellAudit(reading() && audit?.all ? 'reading' : 'waiting');
     },
 
-    /** A person asked for the screen shown to be audited again. */
-    again() {
-      const screen = o.latest();
-      if (screen && !reading()) check(screen);
-    },
-
-    /** The standard a person chose: what the pane shows is judged again under it, with no new audit of the device. */
-    standard(s: string) {
-      if (!(STANDARDS as readonly string[]).includes(s)) return;
-      standard = s as Standard;
+    /** The Accessibility pane's own controls, Check Again, a standard and Export; false: another's. */
+    control(m: WindowControl): boolean {
+      if (m.op !== 'control') return false;
       const a = audit;
-      if (!a?.all || !a.r || !a.elements) return;
-      judge(a, a.r, a.elements);
-      if (auditing) tellAudit('done', a);
-    },
-
-    /**
-     * The scan the pane shows, whole, as `check_screen` with `dir` writes it, in `folder`: with its picture and crops
-     * only while the screen is still the one checked, as those of another would mark the wrong places.
-     */
-    async save(folder: string) {
-      const a = audit?.all ? audit : undefined;
-      if (!a?.scan) {
-        o.say('Nothing checked yet to save');
-        return;
-      }
-      const same = o.may() && o.latest()?.hash === a.screen.hash;
-      const shot = same
-        ? await o.device.screenshot({ format: 'png', quality: 100 }).catch(() => undefined)
-        : undefined;
-      writeScanFiles(
-        folder,
-        a.scan,
-        shot?.meta.format === 'png' ? shot.data : undefined,
-        o.sizeOf(a.screen)?.w,
-      );
-      o.say('Saved to the Desktop');
+      if (m.name === 'auditAgain') {
+        const screen = o.latest();
+        if (screen && !reading()) check(screen);
+      } else if (m.name === 'auditStandard') {
+        // what the pane shows is judged again under it, with no new audit of the device
+        if (!(STANDARDS as readonly string[]).includes(m.standard)) return true;
+        standard = m.standard as Standard;
+        if (!a?.all || !a.r || !a.elements) return true;
+        judge(a, a.r, a.elements, standard);
+        if (auditing) tellAudit('done', a);
+      } else if (m.name === 'auditExport') {
+        const folder = join(
+          homedir(),
+          'Desktop',
+          `${fileName(o.device, o.hardware)} ${stamp()} accessibility`,
+        );
+        void saveScan(o, a?.all ? a : undefined, folder).catch((e: unknown) =>
+          o.say(e instanceof Error ? e.message : String(e)),
+        );
+      } else return false;
+      return true;
     },
 
     /** The window closed. */
