@@ -55,7 +55,7 @@ static const NSUInteger kCodeDigits = 6;
 
 - (void)draw {
   BOOL paired = [_wifi[@"paired"] boolValue];
-  NSString *words = @"Pair this iPhone once, while it is on this cable and unlocked. After that it shows here by Wi-Fi, on this Mac's network.";
+  NSString *words = @"Pair this iPhone once, while it is on this cable: a phone that trusts this Mac asks nothing. After that it shows here by Wi-Fi, on this Mac's network.";
   if (self.byCode) words = paired ? @"Paired for Wi-Fi. Unplug it, and it stays in the list while Wireless debugging is on." : @"On the phone: Settings, Developer options, Wireless debugging, Pair device with pairing code. Type here what it shows.";
   else if (paired) words = @"Paired for Wi-Fi. Unplug it, and it stays in the list while it is on this Mac's network.";
   _say.stringValue = MVWord(words);

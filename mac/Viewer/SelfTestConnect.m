@@ -132,7 +132,7 @@ static void checkWifi(MVHub *hub) {
                           @"steps": @[],
                           @"wifi": @{@"way": @"cable", @"paired": @NO}};
   look(hub, phone);
-  MVCheck(@"wi-fi: an iPhone on its cable is told to pair there, once", says(hub, @"Pair this iPhone once, while it is on this cable and unlocked. After that it shows here by Wi-Fi, on this Mac's network."), wordsOf(hub));
+  MVCheck(@"wi-fi: an iPhone on its cable is told to pair there, once", says(hub, @"Pair this iPhone once, while it is on this cable: a phone that trusts this Mac asks nothing. After that it shows here by Wi-Fi, on this Mac's network."), wordsOf(hub));
   NSDictionary *asked = clicked(hub, @"pairWifi");
   MVCheck(@"wi-fi: and Pair runs the command for that phone", [asked[@"do"] isEqual:@"run"] && [asked[@"name"] isEqual:@"pair"] && [asked[@"device"] isEqual:@"U"], nil);
   [hub showClients:@{@"run": @{@"name": @"pair", @"text": @"Tap Trust on the phone.\n"}}];
