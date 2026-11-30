@@ -330,6 +330,11 @@ export type Device = {
    * driver that has this refuses its reads `DEVICE_LOCKED` whenever such a lock screen is up.
    */
   typePasscode?(secret: () => Promise<string>): Promise<'unlocked' | 'not locked' | 'still locked'>;
+  /**
+   * A lock screen no passcode guards, a dark one too, opened as a person's press opens it, as a driver's read does by
+   * itself: `passcode` where one guards it, which `typePasscode` is for. `DEVICE_LOCKED` where it stays.
+   */
+  openLock?(): Promise<'opened' | 'not locked' | 'passcode'>;
   /** React Native's dev menu asked for on the device itself, where it has a way of its own; the way, in words. */
   devMenu?(): Promise<string>;
   /** Photos and videos, each a file on this Mac, into the device's library; what the answer should add. */

@@ -79,3 +79,55 @@ describe("a simulator keyboard's corrections", () => {
     expect(store.size).toBe(0);
   });
 });
+
+describe("a simulator's keyboards, which a language added brings", () => {
+  const TR = 'tr_TR@sw=Turkish-Q;hw=Automatic';
+  const EMOJI = 'emoji@sw=Emoji';
+  const DE = 'de_DE@sw=QWERTZ-German;hw=Automatic';
+  /** `AppleKeyboards` as `defaults` prints it, an old-style list, and as it is written and deleted; `notifyutil` heard. */
+  const keyboards = (list: string[] | undefined, failing = '') => {
+    const sim = { list, told: [] as string[] };
+    const simctl = {
+      exec: (args: string[]) => {
+        const [, , tool, verb, , key] = args;
+        if (tool === 'notifyutil') sim.told.push(String(args[4]));
+        if (tool !== 'defaults' || key !== 'AppleKeyboards') return Promise.resolve('');
+        if (verb === 'read' && failing) return Promise.reject(new Error(failing));
+        if (verb === 'read')
+          return sim.list
+            ? Promise.resolve(`(\n    "${sim.list.join('",\n    "')}"\n)\n`)
+            : Promise.reject(new Error("Could not find key 'AppleKeyboards' in domain"));
+        if (verb === 'write') sim.list = args.slice(7);
+        if (verb === 'delete') sim.list = undefined;
+        return Promise.resolve('');
+      },
+    } as unknown as Simctl;
+    return { settings: new SimulatorSettings(simctl, SIM), sim };
+  };
+
+  it('reads them by their identifiers, takes off those not listed, adds none, and tells the keyboard', async () => {
+    const { settings, sim } = keyboards([TR, EMOJI]);
+    const was = await settings.get('keyboards');
+    expect(was).toBe(`${TR}, ${EMOJI}`);
+    sim.list?.push(DE);
+    await settings.set('keyboards', was);
+    expect(sim.list).toEqual([TR, EMOJI]);
+    expect(sim.told).toContain('AppleKeyboardsPreferencesChangedNotification');
+    // one listed and gone is not added back, and a list that would keep none is left
+    await settings.set('keyboards', `${TR}, ${DE}`);
+    expect(sim.list).toEqual([TR]);
+    await settings.set('keyboards', DE);
+    expect(sim.list).toEqual([TR]);
+  });
+
+  it('reads none where the simulator has no list, puts that back by deleting it, and says any other failure', async () => {
+    const { settings, sim } = keyboards(undefined);
+    expect(await settings.get('keyboards')).toBe('none');
+    sim.list = [TR, DE];
+    await settings.set('keyboards', 'none');
+    expect(sim.list).toBeUndefined();
+    await expect(
+      keyboards([TR], 'Unable to lookup in current state: Shutdown').settings.get('keyboards'),
+    ).rejects.toThrow('Shutdown');
+  });
+});

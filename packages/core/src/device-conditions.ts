@@ -38,6 +38,11 @@ export const SETTINGS = [
   'display',
   // an emulator's, by its console
   'sensor',
+  // an iPhone's, set in its Settings app by the runner as a person sets them: Safari's Web Inspector, Auto-Lock, and
+  // AssistiveTouch, the accessibility menu that has a Shake
+  'web_inspector',
+  'auto_lock',
+  'assistive_touch',
 ] as const;
 
 /** The conditions of one app, the one a call names or else the selected app. */
@@ -80,7 +85,9 @@ export function colorFilterOf(value: string): ColorFilter {
  * on with it, and a simulator's enrolled Face ID or Touch ID, which a biometric answer needs. On Android, an app's
  * answers to its permissions, which `manage_app` `reset_permission` takes back to never asked, and its App Links, which
  * `open_link` `verify` asks the device to verify again: each the person's or the verifier's, put back as it was. On an
- * iPhone, an app's process `manage_app suspend` stopped, which goes on again.
+ * iPhone, an app's process `manage_app suspend` stopped, which goes on again. On iOS, the keyboards, as a language added
+ * brings its own and its removal leaves it: those read before a whole device's language is set, each by its identifier,
+ * and those added since taken off.
  */
 export const HELD = [
   'screen_lock',
@@ -91,6 +98,7 @@ export const HELD = [
   'permissions',
   'app_links',
   'suspended',
+  'keyboards',
 ] as const;
 
 export type SettingName = (typeof SETTINGS)[number] | (typeof HELD)[number];
@@ -161,6 +169,8 @@ export type DeviceSettings = {
   choices?(name: SettingName): Promise<string[] | undefined>;
   /** Why a condition this device reads cannot be changed here, in the words `set` refuses with; none: it can. */
   cannotSet?(name: SettingName): Promise<string | undefined>;
+  /** Whether reading `name` drives the device's Settings app, as a person's hands would: no look reads it unasked. */
+  inSettingsApp?(name: SettingName, app?: string): boolean;
   /** What was set is on the device's disk, where a kill would lose what it took last. */
   persist?(): Promise<void>;
   /** The CA certificates the device trusts beside the system's own, by their SHA-256 as `X509Certificate` writes it. */

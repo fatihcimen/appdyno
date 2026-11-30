@@ -27,6 +27,8 @@ describe('device conditions', () => {
     get = (name: SettingName) => {
       if (name === 'network')
         return Promise.reject(new DeviceError('UNSUPPORTED', 'a phone has no network shaping'));
+      if (name === 'keyboards' && !this.values.keyboards)
+        return Promise.reject(new DeviceError('UNSUPPORTED', 'Android has no keyboards switch'));
       return Promise.resolve(must(this.values[name], name));
     };
     set = (name: SettingName, value: string): Promise<undefined> => {
@@ -117,6 +119,41 @@ describe('device conditions', () => {
     expect(
       (await other('set_device', { name: 'text_size', value: 'accessibility-large' })).error,
     ).toBe(false);
+  });
+
+  it("writes the keyboards down with a whole device's language, and takes off those it brought after the language", async () => {
+    const settings = new Settings();
+    settings.values = { locale: 'tr_TR', keyboards: 'tr, emoji' };
+    const order: string[] = [];
+    const set = settings.set;
+    settings.set = (name: SettingName, value: string, app?: string) => {
+      order.push(`${name} ${value}`);
+      const now = settings.values.keyboards;
+      // a whole device's language added brings its keyboard, and its removal leaves it
+      if (name === 'locale' && app === '' && now && !now.includes(value.slice(0, 2)))
+        settings.values.keyboards = `${now}, ${value.slice(0, 2)}`;
+      // a put back takes off what it does not list
+      const kept = (now ?? '').split(', ').filter((k) => value.includes(k));
+      return set(name, name === 'keyboards' ? kept.join(', ') : value);
+    };
+    const { call } = await connect(Object.assign(new FakeDevice(), { settings }));
+    await call('set_device', { name: 'locale', value: 'en-US', app: '' });
+    await call('set_device', { name: 'locale', value: 'en-GB', app: '' });
+    expect(settings.values.keyboards).toBe('tr, emoji, en');
+    const r = await call('set_device', { name: 'restore' });
+    // the language first, as one put back may bring its keyboard again, and the keyboards then as they were
+    expect(r.text).toBe('restored locale: tr_TR; keyboards: tr, emoji');
+    expect(order).toEqual(['locale en-US', 'locale en-GB', 'locale tr_TR', 'keyboards tr, emoji']);
+    // an app's language brings none, nor does one that did not move, and a device with no keyboards here sets it alone
+    await call('set_device', { name: 'locale', value: 'en-US', app: 'a.one' });
+    await call('set_device', { name: 'restore' });
+    await call('set_device', { name: 'locale', value: 'tr_TR', app: '' });
+    expect(order.slice(4)).toEqual(['locale en-US', 'locale tr_TR', 'locale tr_TR']);
+    expect(settings.values.keyboards).toBe('tr, emoji');
+    expect((await call('set_device', { name: 'restore' })).text).toBe('nothing was changed');
+    delete settings.values.keyboards;
+    await call('set_device', { name: 'locale', value: 'en-US', app: '' });
+    expect((await call('set_device', { name: 'restore' })).text).toBe('restored locale: tr_TR');
   });
 
   it('lays a simulator flat, written down as a turn and put back as one, and reads so with the screen as it stood', async () => {
@@ -304,7 +341,8 @@ describe('device conditions', () => {
     await call('set_device', { name: 'dark_mode', value: 'on' });
     settings.failing = true;
     expect((await call('manage_simulator', { action: 'shutdown', name: 'B' })).text).toMatch(
-      /; could not put back dark_mode \(was no\): broke$/,
+      // and what it reads instead
+      /; could not put back dark_mode \(was no\): broke; it reads on$/,
     );
   });
 

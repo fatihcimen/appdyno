@@ -1,0 +1,264 @@
+import { sleep, type ActOptions, type SettingName, type SettingsPage } from '@appdyno/core';
+import {
+  DeviceError,
+  NODE_FLAGS,
+  type ActParams,
+  type Point,
+  type Tree,
+  type WireNode,
+} from '@appdyno/protocol';
+
+/** A finger's way across the screen, each point at its time from the first. */
+export type Path = { x: number; y: number; t: number }[];
+
+/**
+ * What driving the Settings app takes of a device, each by its runner, as a person's hands: what it touches it finds by
+ * its id, by its place among its kind, or by words the phone's own language does not change, and never by a place on
+ * the screen known beforehand.
+ */
+export type SettingsHands = {
+  /** Settings at one of its pages, by its link, in front. */
+  open(page: SettingsPage): Promise<void>;
+  /** What Settings shows, past a lock screen. */
+  read(): Promise<Tree>;
+  tap(at: Point): Promise<void>;
+  /** A finger put down, moved and lifted: a scroll, or a row dragged by its handle. */
+  drag(path: Path): Promise<void>;
+  /**
+   * A tap after which the phone restarts, as Settings warns: back once Settings reads again, whatever ended meanwhile.
+   * `maybe`: one that may not restart it, back once Settings' process has stood that long.
+   */
+  restarting(at: Point, maybe?: boolean): Promise<void>;
+  /** Settings at a page under a section, by a link of its own, where the device takes one: an iPhone does. */
+  link?(url: string): Promise<void>;
+};
+
+/** What the hands take of an iOS device driven by its runner. */
+export type Driven = {
+  openSettings(to: { page: SettingsPage }): Promise<unknown>;
+  tree(): Promise<Tree>;
+  act(action: ActParams, opts?: ActOptions): Promise<unknown>;
+};
+
+/** How long a restart is waited for, from the answer Settings asked for until the phone answers reads again. */
+const RESTART_MS = 180_000;
+/** Where Settings' process cannot be told apart, the time a restart takes to begin. */
+const RESTART_BEGINS_MS = 10_000;
+const LOOK_MS = 1_500;
+/** How often Settings is opened before its failure is said. */
+const OPEN_TRIES = 10;
+/** What opening Settings again would not change. */
+const REFUSALS = new Set(['UNSUPPORTED', 'INVALID_ARGUMENT']);
+/** What a tap settles by in Settings, whose pages slide in: the runner's own wait for a still screen. */
+const SETTLED: ActOptions = { settle: {}, read: 'none' };
+
+/**
+ * The hands of a device's runner in Settings. A restart is told by Settings' process, `settingsPid`, ending: the runner
+ * goes with it, and a read past it starts the runner again, as any read that lost its runner does.
+ */
+export function handsOf(d: Driven, settingsPid: () => Promise<number>): SettingsHands {
+  return {
+    open: async (page) => {
+      // just past a restart a simulator's services may not answer yet: simctl spawn said it could not reach its helper
+      for (let tries = 1; ; tries++) {
+        try {
+          await d.openSettings({ page });
+          return;
+        } catch (e) {
+          const refused = e instanceof DeviceError && REFUSALS.has(e.code);
+          if (refused || tries >= OPEN_TRIES) throw e;
+          await sleep(LOOK_MS);
+        }
+      }
+    },
+    read: () => d.tree(),
+    tap: async (at) => {
+      await d.act({ kind: 'tap', ...at }, SETTLED);
+    },
+    drag: async (path) => {
+      await d.act({ kind: 'gesture', pointers: [path] }, SETTLED);
+    },
+    restarting: async (at, maybe = false) => {
+      const before = await settingsPid().catch(() => 0);
+      // the runner may go with the restart before it answers the touch
+      await d.act({ kind: 'tap', ...at }, { settle: false, read: 'none' }).catch(() => undefined);
+      const end = Date.now() + RESTART_MS;
+      const stood = Date.now() + RESTART_BEGINS_MS;
+      if (!before) await sleep(RESTART_BEGINS_MS);
+      while (before && (await settingsPid().catch(() => 0)) === before) {
+        if (maybe && Date.now() >= stood) return;
+        if (Date.now() >= end)
+          throw new DeviceError(
+            'UNSUPPORTED',
+            `the phone did not restart within ${RESTART_MS / 1000} s of the answer Settings asked for`,
+          );
+        await sleep(LOOK_MS);
+      }
+      for (;;) {
+        try {
+          await d.tree();
+          return;
+        } catch (e) {
+          // a passcode after the restart is the caller's to type, by the saved one
+          if (e instanceof DeviceError && e.code === 'DEVICE_LOCKED') throw e;
+          if (Date.now() >= end)
+            throw new DeviceError(
+              'AGENT_UNAVAILABLE',
+              `the phone restarted as Settings said it would, and its runner did not answer again within ${RESTART_MS / 1000} s: ${e instanceof Error ? e.message : String(e)}`,
+            );
+          await sleep(LOOK_MS);
+        }
+      }
+    },
+  };
+}
+
+/** The conditions an iPhone's Settings app holds, read and set there by the runner. */
+export const IN_SETTINGS_APP: ReadonlySet<SettingName> = new Set<SettingName>([
+  'web_inspector',
+  'auto_lock',
+  'assistive_touch',
+]);
+
+/** How many scrolls a page is looked over for a row: Select Region is some 30 screens, and Apps grows with what is installed. */
+const SCROLLS = 48;
+/** A page that is still coming in is read again this many times, this far apart, before it is scrolled. */
+const COMING = 3;
+const COMING_MS = 500;
+/** Where a row stands well clear of a bar over the page, as a share of the screen's height. */
+const CLEAR_TOP = 0.15;
+const CLEAR_BOTTOM = 0.8;
+
+export const centre = (n: WireNode): Point => ({
+  x: (n.b[0] + n.b[2]) / 2,
+  y: (n.b[1] + n.b[3]) / 2,
+});
+export const has = (n: WireNode, flag: number) => (n.f & flag) !== 0;
+/** What a node says: its label, else its value. */
+export const said = (n: WireNode) => n.d ?? n.t ?? '';
+const screenOf = (t: Tree) => t.windows[0]?.b ?? [0, 0, 0, 0];
+/** Whether `n` stands within the rows `row` spans, as a control in its row does. */
+export const inRow = (n: WireNode, row: WireNode) =>
+  n !== row && n.b[1] >= row.b[1] - 1 && n.b[3] <= row.b[3] + 1;
+
+/** The ids a page shows, for a refusal that says what was there: the owner's day reads them. */
+export const idsOn = (t: Tree) =>
+  [...new Set(t.nodes.flatMap((n) => (n.id ? [n.id] : [])))].slice(0, 40);
+
+export const notOnPage = (what: string, t: Tree) =>
+  new DeviceError(
+    'UNSUPPORTED',
+    `Settings shows no ${what}: its page has ${idsOn(t).join(', ') || 'no ids'}`,
+  );
+
+/** A drag that moves a page by `span` of the screen, half by default: upward shows what is below. */
+export function scroll(t: Tree, upward = true, span = 0.5): Path {
+  const [l, top, r, bottom] = screenOf(t);
+  const x = (l + r) / 2;
+  const [from, to] = upward ? [0.5 + span / 2, 0.5 - span / 2] : [0.5 - span / 2, 0.5 + span / 2];
+  const y = (k: number) => top + (bottom - top) * k;
+  // held still at its end, so that the page stops where the finger does
+  return [
+    { x, y: y(from), t: 0 },
+    { x, y: y(to), t: 400 },
+    { x, y: y(to), t: 550 },
+  ];
+}
+
+/** Whether a row stands clear of the bars over a page. */
+const clear = (t: Tree, n: WireNode) => {
+  const [, top, , bottom] = screenOf(t);
+  const y = centre(n).y;
+  return y > top + (bottom - top) * CLEAR_TOP && y < top + (bottom - top) * CLEAR_BOTTOM;
+};
+
+/** More nodes of one kind than this at one place are a pile of rows off the screen. */
+const PILED = 3;
+
+/**
+ * What is on the screen: a long list holds its rows off it too, unseen at places of no use, or seen and piled up
+ * hundreds deep at its top, as Add Language's on iOS 27, where a tap lands on its title.
+ */
+export function onScreen(nodes: WireNode[]) {
+  const at = (n: WireNode) => `${n.c} ${n.b.join()}`;
+  const piles = new Map<string, number>();
+  for (const n of nodes) piles.set(at(n), (piles.get(at(n)) ?? 0) + 1);
+  return nodes.filter((n) => has(n, NODE_FLAGS.visible) && (piles.get(at(n)) ?? 0) <= PILED);
+}
+
+/**
+ * The node `find` takes on the page, scrolled to where it stands clear: `upward` while it is not there, or `toward` it
+ * where that says which way. Refused, with the page's ids, where the page ends without it.
+ */
+export async function seek(
+  h: SettingsHands,
+  find: (t: Tree) => WireNode | undefined,
+  what: string,
+  toward?: (t: Tree) => boolean | undefined,
+): Promise<{ node: WireNode; tree: Tree }> {
+  /** The page before the last scroll, and as the last read had it. */
+  let scrolled: string | undefined;
+  let last: string | undefined;
+  /** The way the last scroll went, and how far a scroll goes. */
+  let way: boolean | undefined;
+  let span = 0.5;
+  const seen = (r: Tree) => ({ ...r, nodes: onScreen(r.nodes) });
+  /** A read once the page holds still: a list still gliding from a scroll takes a touch as a stop, not a choice. */
+  const still = async () => {
+    let r = seen(await h.read());
+    for (let glide = 0; glide < COMING; glide++) {
+      const again = seen(await h.read());
+      if (again.hash === r.hash) return again;
+      r = again;
+    }
+    return r;
+  };
+  let t = seen(await h.read());
+  for (let look = 0; look < COMING + SCROLLS; look++) {
+    const node = find(t);
+    // at the page's end a row may stay low, where it is still the one to touch
+    if (node && (clear(t, node) || t.hash === scrolled)) return { node, tree: t };
+    if (!node && t.hash === scrolled) break;
+    // a page that still moves is still coming in: SwiftUI's fill theirs after they slide in
+    if (!node && t.hash !== last && look < COMING) {
+      last = t.hash;
+      await sleep(COMING_MS);
+      t = seen(await h.read());
+    } else {
+      scrolled = last = t.hash;
+      const [, top, , bottom] = screenOf(t);
+      const upward = node ? centre(node).y > (top + bottom) / 2 : (toward?.(t) ?? true);
+      // a list a simulator flings goes past the row, as at Select Region's end: each way back goes half as far
+      if (way !== undefined && upward !== way) span /= 2;
+      way = upward;
+      await h.drag(scroll(t, upward, span));
+      t = await still();
+    }
+  }
+  throw notOnPage(what, t);
+}
+
+export const byId = (id: string) => (t: Tree) => t.nodes.find((n) => n.id === id);
+
+/** A touch that opens another page, which then reads otherwise than `was`; refused where it stays. */
+export async function opens(h: SettingsHands, at: Point, was: string, what: string) {
+  await h.tap(at);
+  for (let look = 0; look < COMING; look++) {
+    const t = await h.read();
+    if (t.hash !== was) return;
+    await sleep(COMING_MS);
+  }
+  throw notOnPage(what, await h.read());
+}
+
+/**
+ * The page a row leads to, by the rows' ids from the page's link, each touched in turn: each page is seen to come, so
+ * that a switch is never looked for on the page before.
+ */
+export async function walk(h: SettingsHands, page: SettingsPage, rows: readonly string[]) {
+  await h.open(page);
+  for (const id of rows) {
+    const { node, tree } = await seek(h, byId(id), `row ${id}`);
+    await opens(h, centre(node), tree.hash, `page under row ${id}`);
+  }
+}

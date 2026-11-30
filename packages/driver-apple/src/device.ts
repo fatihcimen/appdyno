@@ -233,9 +233,14 @@ export abstract class IosDevice extends RpcDevice implements Device {
         'open general or apps, and tap your way from there',
       );
     const row = 'app' in to ? await this.appName(to.app) : undefined;
+    await this.settingsLink(link);
+    return row ? { row } : {};
+  }
+
+  /** Settings in front at `link`. */
+  protected async settingsLink(link: string) {
     await this.target(SETTINGS_APP);
     await this.queue.run(() => openSettingsLink((l) => this.ops.openSettings(l), link));
-    return row ? { row } : {};
   }
 
   private async appName(app: string) {

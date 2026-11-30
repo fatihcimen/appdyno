@@ -9,7 +9,7 @@ import {
 } from '@appdyno/core';
 import { DeviceError } from '@appdyno/protocol';
 import { z } from 'zod';
-import { checkApp, noApp, type Policy } from './policy.js';
+import { checkApp, checkSettings, noApp, noSettings, type Policy } from './policy.js';
 import { askLanguage } from './power.js';
 import type { Session } from './session.js';
 import { asSet, conditions, readCondition, setCondition, whenBack, wordOf } from './settings.js';
@@ -57,6 +57,11 @@ export async function conditionApp(
   const pkg = app ?? (name === 'locale' || own ? s.appId : undefined);
   if (pkg) checkApp(policy, pkg);
   else if (own) throw noApp();
+  // read and set in the device's Settings app, which the app is left for
+  if (s.device.settings.inSettingsApp?.(name, pkg)) {
+    if (!policy.allowHome) throw noSettings();
+    checkSettings(policy, s.device.platform);
+  }
   if (name === 'locale' && value) await askLanguage(policy, s, value, pkg);
   return pkg;
 }
@@ -69,9 +74,10 @@ const save = (name: string, line: string) =>
 
 /** The conditions now written down on this device, as their line: each as the device reads it. */
 async function changedLine(s: Session) {
-  const names = Object.keys(conditions.read(s.device.serial) ?? {}).filter(isCondition);
+  const held = conditions.read(s.device.serial) ?? {};
+  const names = Object.keys(held).filter(isCondition);
   const pairs = await Promise.all(
-    names.map(async (name) => `${name}=${asSet(await readCondition(s, name))}`),
+    names.map(async (name) => `${name}=${asSet(await readCondition(s, name, held[name]?.app))}`),
   );
   // a read of words apart, as a state of the moment, is no value a line can hold
   return pairs.filter((p) => !/\s/.test(p)).join(' ');

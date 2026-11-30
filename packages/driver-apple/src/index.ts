@@ -12,6 +12,7 @@ export { WatchSimulatorDevice } from './sim-watch.js';
 export { simulatorOps } from './simulator-ops.js';
 export { Devicectl, assertPhoneUdid } from './devicectl.js';
 export { IosPhoneDevice, phoneRunnerApp, signPhoneRunner } from './phone.js';
+export { openPhoneLock } from './phone-lock.js';
 export { keptTeam, phoneRunner, teamIdOf, teamWords, xcodeTeams, type XcodeTeam } from './teams.js';
 export { findPhoneSigning, MAC_SIGNING, type SigningSources } from './signing-find.js';
 export { IosBarePhone, type DriveChoice } from './phone-bare.js';

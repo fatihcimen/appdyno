@@ -360,10 +360,11 @@ describe('the library', () => {
         said.push(String(chunk));
         return true;
       });
-      // it resolves, as a close in a finally always has, and says what it left
-      expect(await d.close()).toEqual({ cleanup: ['dark_mode (was off): restore failed'] });
+      // it resolves, as a close in a finally always has, and says what it left and what it reads instead
+      const left = 'dark_mode (was off): restore failed; it reads on';
+      expect(await d.close()).toEqual({ cleanup: [left] });
       write.mockRestore();
-      expect(said).toEqual(['appdyno: could not put back: dark_mode (was off): restore failed\n']);
+      expect(said).toEqual([`appdyno: could not put back: ${left}\n`]);
       // what was left stays written down, and a restore of a later connection puts it back
       broken = false;
       const again = library.connect({ app: 'dev.app' });

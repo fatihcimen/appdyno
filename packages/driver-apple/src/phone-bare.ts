@@ -11,11 +11,13 @@ import {
   rpcCode,
   type ErrorCode,
   type Method,
+  type Tree,
 } from '@appdyno/protocol';
 import { loadPhoneStream } from './mirror-phone.js';
 import { bareAgent, type BareAgent } from './phone-bare-agent.js';
 import { BARE_SAID, driveOf, phoneOs, runnerAtHand, type Drive } from './phone-drive.js';
 import { RUNNER_HINT } from './phone-keys.js';
+import type { SettingsHands } from './settings-app.js';
 import type { BarePhoneLink, PhoneStreamModule } from './phone-stream-port.js';
 import { IosPhoneDevice } from './phone.js';
 import { HOME_SCREEN_APP } from './platform-screen.js';
@@ -186,6 +188,17 @@ export class IosBarePhone extends IosPhoneDevice {
     );
   }
 
+  /** Settings is driven by the runner's touches, found by ids the screen picture has none of. */
+  protected override async inSettings<T>(run: (h: SettingsHands) => Promise<T>): Promise<T> {
+    await this.open();
+    if (this.byRunner) return super.inSettings(run);
+    throw new DeviceError(
+      'UNSUPPORTED',
+      "this is set in the phone's Settings app by the signed runner: this iPhone is driven with nothing installed",
+      RUNNER_HINT,
+    );
+  }
+
   /**
    * The runner types a saved passcode; with nothing installed none is typed, as the phone's key service was not seen to
    * reach its lock screen. Refused before the passcode is read, so nothing is counted.
@@ -199,6 +212,25 @@ export class IosBarePhone extends IosPhoneDevice {
       `${this.serial} is driven with nothing installed, where a saved passcode is not typed: the signed runner types it`,
       LOCKED_HINT,
     );
+  }
+
+  /**
+   * With nothing installed the lock screen is the picture's: a dark screen, or the lock screen's own process in front.
+   * Its read wakes a dark one and opens it; a lit one it leaves, and that stays refused by name.
+   */
+  override async openLock() {
+    if (this.byRunner) return super.openLock();
+    const up = (t: Tree) => t.dark === true || t.windows[0]?.pkg === LOCK_FRONT;
+    if (!up(await this.tree({ asItIs: true }))) return 'not locked' as const;
+    if ((await this.ctl.lockState()).passcodeRequired) return 'passcode' as const;
+    await this.tree();
+    if (up(await this.tree({ asItIs: true })))
+      throw new DeviceError(
+        'DEVICE_LOCKED',
+        `${this.serial} stays on its lock screen`,
+        LOCKED_HINT,
+      );
+    return 'opened' as const;
   }
 
   /**

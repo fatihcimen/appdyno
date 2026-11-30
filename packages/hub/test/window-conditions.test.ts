@@ -368,13 +368,23 @@ describe("a window's Device pane", () => {
       const phone = new AndroidDevice('R5PHONE0SERIAL', new Adb());
       const said = [
         ...(await Promise.all(
-          (['animations', 'network', 'battery', 'wifi', 'fold', 'thermal'] as const).map((name) =>
-            refusal(simulator.settings.get(name)),
-          ),
+          (
+            [
+              'animations',
+              'network',
+              'battery',
+              'wifi',
+              'fold',
+              'thermal',
+              'web_inspector',
+              'auto_lock',
+              'assistive_touch',
+            ] as const
+          ).map((name) => refusal(simulator.settings.get(name))),
         )),
         must(await simulator.settings.cannotSet('proxy'), 'the proxy'),
         ...(await Promise.all(
-          (['reduce_transparency', 'thermal'] as const).map((name) =>
+          (['reduce_transparency', 'thermal', 'web_inspector', 'auto_lock'] as const).map((name) =>
             refusal(emulator.settings.get(name)),
           ),
         )),
@@ -408,6 +418,11 @@ describe("a window's Device pane", () => {
       expect(noneOfIt('a simulator has no telephony: it cannot take a call')).toBe(true);
       expect(noneOfIt('a phone has no calls: only an emulator console has')).toBe(false);
       expect(noneOfIt('this device has no TalkBack installed')).toBe(false);
+      // an iPhone's Settings app holds these: on the others they are no row
+      expect(noneOfIt('a simulator has no Auto-Lock: its screen does not lock by itself')).toBe(
+        true,
+      );
+      expect(noneOfIt("assistive_touch is an iPhone's: Android has no such menu")).toBe(true);
     },
   );
 

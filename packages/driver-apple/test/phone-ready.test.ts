@@ -43,7 +43,7 @@ describe("an iPhone's readiness", () => {
       'ok pairing: paired with this Mac',
       'ok developer mode: on',
       'ok developer disk image: mounted',
-      'ok lock: unlocked',
+      'ok lock: no passcode wanted',
       'ok battery: 100%',
       'ok free space: 206.4 GB free',
     ]);
@@ -70,6 +70,14 @@ describe("an iPhone's readiness", () => {
       'warn free space: 1.0 GB free',
     ]);
     expect(checks.every((c) => c.fix)).toBe(true);
+    // devicectl wants no passcode of a phone on its lock screen: the runner's read says it is up
+    const lock = async (up: boolean | undefined) =>
+      lines(await phoneReadiness(ctlOf(DETAILS), stream({}), () => Promise.resolve(up))).find((l) =>
+        l.includes('lock'),
+      );
+    expect(await lock(true)).toBe('warn lock: on its lock screen, which no passcode guards');
+    expect(await lock(false)).toBe('ok lock: unlocked');
+    expect(await lock(undefined)).toBe('ok lock: no passcode wanted');
     const none = await phoneReadiness(ctlOf(DETAILS), () => Promise.resolve(undefined));
     expect(lines(none).at(-1)).toBe(
       'warn battery and free space: not read: this build has no phone stream, which reads them',

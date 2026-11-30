@@ -157,6 +157,8 @@ const MVWordRow MVWordTableDevice[] = {
     {"Android has no thermal state to set. Only an iPhone has one.", "Android'de ayarlanacak bir ısıl durum yok. Yalnızca iPhone'da olur."},
     {"This device does not fold.", "Bu cihaz katlanmaz."},
     {"Only Android has this.", "Bu yalnızca Android'de var."},
+    {"Only an iPhone has this.", "Bu yalnızca iPhone'da var."},
+    {"On an iPhone, appdyno reads this in its Settings app, which it opens only when an agent asks.", "appdyno bunu bir iPhone'da Ayarlar uygulamasında okur; onu yalnızca bir ajan istediğinde açar."},
     {"A phone needs Android 13 or later to slow its network.", "Bir telefonun ağını yavaşlatmak için Android 13 ya da sonrası gerekir."},
     {"A device needs Android 12 or later for Bold Text.", "Kalın Metin için cihazda Android 12 ya da sonrası gerekir."},
     {"Only an emulator takes a call from here.", "Buradan yalnızca bir emulator arama alır."},

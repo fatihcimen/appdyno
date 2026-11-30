@@ -21,6 +21,9 @@ import { PhoneData } from './phone-data.js';
 import { groupApps, isGroup } from './phone-group.js';
 import { awaitAppExit, signalApp, suspendApp, suspendedApp } from './phone-process.js';
 import { setVoiceOver, voiceOver } from './phone-voiceover.js';
+import { IN_SETTINGS_APP, type SettingsHands } from './settings-app.js';
+import { lockTimes, readInSettings, setInSettings } from './settings-switches.js';
+import { keepKeyboards, readKeyboards, readWhole, setWhole } from './settings-language.js';
 import { assertBundle } from './simctl.js';
 import {
   DATA_FOLDERS,
@@ -276,7 +279,19 @@ const byHand = (file: string, url?: string) =>
     ? `an iPhone trusts a CA only by a person's hands, and once for this phone, as appdyno keeps this CA for it: open ${url} in Safari on it, on this Mac's network, and allow the download; install the profile in ${PROFILES}, then turn it on in Settings, General, About, Certificate Trust Settings, under Enable full trust for root certificates. While it is trusted, appdyno's proxy reads the HTTPS of every app on the phone that goes through it, not only the app under test's. Remove Profile in ${PROFILES} takes it back`
     : `an iPhone trusts a CA only by a person's hands: open ${file} on it (AirDrop it from this Mac, or mail it), install the profile in ${PROFILES}, then turn on full trust for it in Settings, General, About, Certificate Trust Settings. Remove Profile in ${PROFILES} takes it back`;
 
-/** A phone's appearance through `devicectl`; what it has no switch for says so. */
+/** `run` with the phone's Settings app driven by the runner, as a person's hands drive it. */
+export type InSettings = <T>(run: (h: SettingsHands) => Promise<T>) => Promise<T>;
+
+/** What an answer adds of a change made in the phone's Settings app. */
+const IN_SETTINGS_SAID = "set in the phone's Settings app by the runner, as a person sets it";
+const WHOLE_SAID =
+  "the whole iPhone, in its Settings app by the runner: the phone restarts with each change; app for one app's launches";
+
+/**
+ * A phone's appearance through `devicectl`; what it has no switch for says so. What only its Settings app holds, Web
+ * Inspector, Auto-Lock, AssistiveTouch, the whole phone's language and region and the keyboards a language brings, is set
+ * there by the runner.
+ */
 export class PhoneSettings implements DeviceSettings {
   private readonly conditions: PhoneConditions;
 
@@ -290,8 +305,32 @@ export class PhoneSettings implements DeviceSettings {
   constructor(
     private readonly ctl: Devicectl,
     load?: () => Promise<PhoneStreamModule | undefined>,
+    private readonly inSettings?: InSettings,
   ) {
     this.conditions = new PhoneConditions(ctl.udid, load);
+  }
+
+  /** Whether reading or setting `name` drives the phone's Settings app, which a look must not do. */
+  inSettingsApp(name: SettingName, app?: string) {
+    return (
+      !!this.inSettings &&
+      (IN_SETTINGS_APP.has(name) || name === 'keyboards' || (name === 'locale' && app === ''))
+    );
+  }
+
+  /** `run` in Settings, where this phone has a runner to drive it. */
+  private settingsApp<T>(name: SettingName, run: (h: SettingsHands) => Promise<T>) {
+    if (!this.inSettings)
+      throw new DeviceError(
+        'UNSUPPORTED',
+        `an iPhone's ${name} is set in its Settings app by the runner, which this phone has none of here`,
+      );
+    return this.inSettings(run);
+  }
+
+  /** Auto-Lock's times as the phone's own menu lists them. */
+  async choices(name: SettingName) {
+    return name === 'auto_lock' ? this.settingsApp(name, lockTimes) : undefined;
   }
 
   /** An iPhone's own language is the phone's: an app's is held for the launches this tool makes. A process is an app's. */
@@ -300,7 +339,7 @@ export class PhoneSettings implements DeviceSettings {
       throw new DeviceError(
         'UNSUPPORTED',
         name === 'locale'
-          ? "an iPhone's language is set on the phone: give app, held for its launches by this tool"
+          ? `an iPhone's language is set on the phone: give app, held for its launches by this tool${this.inSettings ? ', or app "" for the whole phone, set in its Settings app' : ''}`
           : `${name} is an app's: give app`,
       );
     return assertBundle(app);
@@ -311,7 +350,10 @@ export class PhoneSettings implements DeviceSettings {
   }
 
   async get(name: SettingName, app?: string): Promise<string> {
+    if (name === 'locale' && app === '' && this.inSettings) return this.inSettings(readWhole);
     if (name === 'locale') return appLanguage(this.ctl.udid, this.appOf(app));
+    if (IN_SETTINGS_APP.has(name)) return this.settingsApp(name, (h) => readInSettings(h, name));
+    if (name === 'keyboards') return this.settingsApp(name, readKeyboards);
     if (name === 'network' || name === 'thermal') return this.conditions.get(name);
     if (name === 'suspended') return suspendedApp(this.ctl, this.appOf(app, name));
     if (name === 'voiceover') return voiceOver(this.ctl);
@@ -343,6 +385,18 @@ export class PhoneSettings implements DeviceSettings {
   }
 
   async set(name: SettingName, value: string, app?: string): Promise<string | undefined> {
+    if (name === 'locale' && app === '' && this.inSettings) {
+      await this.inSettings((h) => setWhole(h, value));
+      return WHOLE_SAID;
+    }
+    if (IN_SETTINGS_APP.has(name)) {
+      await this.settingsApp(name, (h) => setInSettings(h, name, value));
+      return IN_SETTINGS_SAID;
+    }
+    if (name === 'keyboards') {
+      await this.settingsApp(name, (h) => keepKeyboards(h, value));
+      return;
+    }
     if (name === 'locale') {
       const bundle = this.appOf(app);
       return holdAppLanguage(this.ctl.udid, bundle, value, async () => {

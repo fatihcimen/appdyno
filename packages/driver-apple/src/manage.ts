@@ -164,6 +164,23 @@ export async function holdAppLanguage(
 
 export const appLanguage = (device: string, app: string) => appLanguages.read(device)?.[app] ?? '';
 
+/** A locale read with its languages after it, as a whole device's reads: `en_US (languages en-US, tr-TR)`. */
+const WITH_LANGUAGES = /^(.*?) ?\(languages (.*)\)$/;
+
+/**
+ * A whole device's locale as `set` takes it: the locale, and its languages where the value lists them, `none` for no
+ * list; a locale alone, none listed.
+ */
+export function wholeLocaleParts(value: string): { locale: string; languages?: string[] | 'none' } {
+  const both = WITH_LANGUAGES.exec(value);
+  if (!both) return { locale: value };
+  const languages = both[2] === 'none' ? 'none' : (both[2] ?? '').split(', ').filter(Boolean);
+  const wrong = languages === 'none' ? undefined : languages.find((l) => !/^[\w-]+$/.test(l));
+  if (wrong !== undefined)
+    throw new DeviceError('INVALID_ARGUMENT', `locale: a language is as tr-TR, not ${wrong}`);
+  return { locale: both[1] ?? '', languages };
+}
+
 export function on(v: string, yes: string, no: string) {
   const word = ({ on: yes, true: yes, off: no, false: no } as Record<string, string>)[v] ?? v;
   if (word !== yes && word !== no) throw new DeviceError('INVALID_ARGUMENT', `on or off, not ${v}`);

@@ -33,7 +33,7 @@ import {
   WINDOW,
   type Policy,
 } from '../src/index.js';
-import { passcodeTool, UNLOCKED } from '../src/passcode.js';
+import { OPENED, passcodeTool, UNLOCKED } from '../src/passcode.js';
 import { ANYWHERE } from './flow/harness.js';
 import { readFlow, refuseHeldSecret } from '../src/flow/shared.js';
 import { laneEnv } from '../src/flow/test-lanes.js';
@@ -752,5 +752,40 @@ describe('nothing answers a passcode', () => {
     const could = named.filter(([name]) => /pass(code|word)|\bpin\b|lock.?code/i.test(name));
     // the one field of the name says that one is saved, and can say nothing else
     expect(could).toEqual([['list_devices.devices.passcode', { type: 'boolean', const: true }]]);
+  });
+});
+
+describe('a lock screen no passcode guards', () => {
+  /** A device whose driver opens such a lock screen itself, as `Device.openLock` says, or finds a passcode guards it. */
+  const opening = (stands: 'opened' | 'not locked' | 'passcode') => {
+    const { device, lock } = lockable(SERIAL, random());
+    lock.locked = stands === 'passcode';
+    const opened = vi.fn(() => Promise.resolve(stands));
+    Object.assign(device, { openLock: opened });
+    return { device, lock, opened };
+  };
+
+  it('is opened by set_device unlock, with no passcode saved, on a server with them off too, and the answer says so', async () => {
+    for (const policy of [{}, { passcode: false }]) {
+      const { device, opened } = opening('opened');
+      const r = await serverOf(device, policy).call('set_device', { name: 'unlock' });
+      expect(r.text).toBe(OPENED);
+      expect(opened).toHaveBeenCalledOnce();
+    }
+    expect(
+      (await serverOf(opening('not locked').device).call('set_device', { name: 'unlock' })).text,
+    ).toBe('not locked');
+  });
+
+  it('hands a passcode over to the saved one, and with none saved refuses in so many words', async () => {
+    const { device, lock } = opening('passcode');
+    const { call } = serverOf(device);
+    const none = await call('set_device', { name: 'unlock' });
+    expect(none).toMatchObject({ error: true, data: { code: 'DEVICE_LOCKED' } });
+    expect(none.text).toContain('it is locked behind its passcode, and none is saved for it');
+    expect(lock.keys).toBe(0);
+    await call('set_device', { name: 'passcode', value: lock.right });
+    expect((await call('set_device', { name: 'unlock' })).text).toBe(UNLOCKED);
+    expect(lock.keys).toBe(lock.right.length);
   });
 });
