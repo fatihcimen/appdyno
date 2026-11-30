@@ -49,6 +49,8 @@ export class EmulatorMirror implements Mirror {
   private stretched: string | undefined;
   /** Opens begun: the newest owns the stream, and one before it that fails meanwhile ends nothing of it. */
   private opens = 0;
+  /** Why the emulator refused the last stream, whose picture was the viewer's already: the next open is the guest's. */
+  private refused: string | undefined;
 
   constructor(
     private readonly serial: string,
@@ -70,6 +72,9 @@ export class EmulatorMirror implements Mirror {
     const own = ++this.opens;
     const grpc = this.endpoint();
     if (!grpc) return this.guest(opts, 'this emulator has no gRPC port');
+    const refused = this.refused;
+    this.refused = undefined;
+    if (refused) return this.guest(opts, refused);
     if (this.stretched && (await this.sizeNow()) === this.stretched) {
       this.untilSized(this.stretched);
       return this.guest(
@@ -169,24 +174,31 @@ export class EmulatorMirror implements Mirror {
     });
     stream.end(grpcFrame(imageRequest(file, w, h)));
     const messages = new GrpcMessages();
-    await new Promise<void>((resolve, reject) => {
-      const timer = setTimeout(() => reject(new Error('the gRPC port did not answer')), CONNECT_MS);
-      const fail = (why: string) => {
+    // the picture is the viewer's before the emulator's first answer, which comes with its first image. A refusal, or
+    // no answer, ends it and has the session open it again at once, to the guest's picture with the reason: said as it
+    // comes, before the stream's close could say the emulator does not answer, where it did
+    let answered = false;
+    const refuse = (why: string) => {
+      if (answered || this.client !== client) return;
+      this.refused = why;
+      this.endPixels();
+      this.push?.('reopen');
+    };
+    const timer = setTimeout(() => refuse('the gRPC port did not answer'), CONNECT_MS);
+    client.once('close', () => clearTimeout(timer));
+    stream.once('response', (headers) => {
+      const status = headers['grpc-status'];
+      if (status !== undefined && status !== '0')
+        refuse(`the gRPC port refused: ${String(headers['grpc-message'] ?? status)}`);
+      else if (headers[':status'] !== 200)
+        refuse(`the gRPC port answered ${String(headers[':status'])}`);
+      else {
+        answered = true;
         clearTimeout(timer);
-        reject(new Error(why));
-      };
-      stream.once('response', (headers) => {
-        clearTimeout(timer);
-        const status = headers['grpc-status'];
-        if (status !== undefined && status !== '0')
-          fail(`the gRPC port refused: ${String(headers['grpc-message'] ?? status)}`);
-        else if (headers[':status'] !== 200)
-          fail(`the gRPC port answered ${String(headers[':status'])}`);
-        else resolve();
-      });
-      stream.once('error', (e: Error) => fail(e.message));
-      client.once('error', (e: Error) => fail(e.message));
+      }
     });
+    stream.once('error', (e: Error) => refuse(e.message));
+    client.once('error', (e: Error) => refuse(e.message));
     let turns = screen.rotation;
     let seen = { w, h, seq: 0 };
     const tick = () => tell({ op: 'tick', ...seen, turns });
@@ -209,7 +221,7 @@ export class EmulatorMirror implements Mirror {
           return;
         }
         seen = { w: width, h: height, seq };
-        // after the session's `attach`, which this promise's end comes before
+        // after the session's `attach`, which this open's end comes before
         setImmediate(tick);
       }
     });

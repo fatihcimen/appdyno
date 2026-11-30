@@ -60,7 +60,11 @@ export type InputEvent =
   | { kind: 'text'; s: string }
   | { kind: 'button'; name: string };
 
-export type DeviceState = 'ok' | Need;
+/**
+ * `reopen`: the source an open gave is no good, and the next open knows what to give instead, as an emulator that
+ * refused its stream gives the guest's picture: opened again at once, with nothing to wait for or say.
+ */
+export type DeviceState = 'ok' | 'reopen' | Need;
 
 /** A device's end of a mirror: only what differs between kinds of device. */
 export type Mirror = {

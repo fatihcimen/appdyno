@@ -267,10 +267,18 @@ describe('UDP and the tunnel', () => {
     stack.feed(all.subarray(0, 5));
     stack.feed(all.subarray(5, 60));
     stack.feed(all.subarray(60));
-    expect(got).toEqual([
-      ['one', 777],
-      ['two', 777],
-    ]);
+    // a byte at a time, and every cut in two: only what a cut splits is put together
+    for (const byte of all) stack.feed(Buffer.from([byte]));
+    for (let cut = 1; cut < all.length; cut++) {
+      stack.feed(all.subarray(0, cut));
+      stack.feed(all.subarray(cut));
+    }
+    expect(got).toEqual(
+      Array.from({ length: all.length + 1 }, () => [
+        ['one', 777],
+        ['two', 777],
+      ]).flat(),
+    );
   });
 
   it('a tunnel that ends takes its connections with it, and says so', async () => {

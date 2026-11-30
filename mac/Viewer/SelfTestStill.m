@@ -73,7 +73,28 @@ static BOOL near(NSColor *_Nullable color, double r, double g, double b) {
   return color && fabs(color.redComponent - r) < 0.3 && fabs(color.greenComponent - g) < 0.3 && fabs(color.blueComponent - b) < 0.3;
 }
 
+/// The picture's clock runs while pictures come and stops once none has for half a second: it woke a still window 60 times
+/// a second.
+static void checkPictureClock(void) {
+  NSView *view = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, 64, 64)];
+  view.wantsLayer = YES;
+  MVPictureLayers *layers = [[MVPictureLayers alloc] initInView:view];
+  AVSampleBufferDisplayLayer *video = (AVSampleBufferDisplayLayer *)view.layer.sublayers.firstObject;
+  CVPixelBufferRef image = NULL;
+  CVPixelBufferCreate(NULL, 16, 16, kCVPixelFormatType_32BGRA, NULL, &image);
+  [layers showImage:image];
+  double shown = CMTimebaseGetRate(video.controlTimebase);
+  MVPump(0.8);
+  double still = CMTimebaseGetRate(video.controlTimebase);
+  [layers showImage:image];
+  double again = CMTimebaseGetRate(video.controlTimebase);
+  CVPixelBufferRelease(image);
+  MVCheck(@"picture: its clock runs while pictures come, and stops on a still screen", shown == 1 && still == 0 && again == 1,
+          [NSString stringWithFormat:@"%g %g %g", shown, still, again]);
+}
+
 void MVCheckStill(void) {
+  checkPictureClock();
   MVHub *hub = [[MVHub alloc] initWithShow:MVShowBehind poses:NO];
   [hub show:@{@"devices": @[@{@"id": @"still-1", @"serial": @"still-1", @"name": @"Pixel 9", @"kind": @"emulator", @"state": @"running", @"platform": @"android"}],
               @"kinds": @[@{@"kind": @"emulator"}]}];

@@ -340,6 +340,15 @@ describe("a device's numbers each second", () => {
     expect(seen.length).toBeLessThanOrEqual(1);
   });
 
+  it('stop at once between readings, where it waited out the rest of the second', async () => {
+    const d = device();
+    const stop = await measuredLive(d, ['cpuPercent'], 60_000).start(() => undefined);
+    await vi.waitFor(() => expect(mocks(d).cpu).toHaveBeenCalled());
+    const began = Date.now();
+    await stop();
+    expect(Date.now() - began).toBeLessThan(1_000);
+  });
+
   it('stop only once the reading under way has ended, as it goes on asking the device', async () => {
     let answer: () => void = () => undefined;
     let ended = false;

@@ -139,11 +139,12 @@ export class RtpReceiver {
     if (m.readUInt8(1) & 0x80) this.finish();
   }
 
-  private addNal(nal: Buffer) {
+  /** A NAL, whole or in the pieces a fragmented one came in: the picture is put together once, at its end. */
+  private addNal(nal: Buffer, ...pieces: Buffer[]) {
     // an empty one, as an aggregate may hold, is of no type
     const type = ((nal[0] ?? 0) >> 1) & 0x3f;
     if (type >= IRAP_FIRST && type <= IRAP_LAST) this.key = true;
-    this.nals.push(START_CODE, nal);
+    this.nals.push(START_CODE, nal, ...pieces);
   }
 
   private payload(p: Buffer) {
@@ -167,7 +168,8 @@ export class RtpReceiver {
       if (!this.fragment) return;
       this.fragment.push(p.subarray(3));
       if (fu & 0x40) {
-        this.addNal(Buffer.concat(this.fragment));
+        const [head, ...pieces] = this.fragment;
+        if (head) this.addNal(head, ...pieces);
         this.fragment = undefined;
       }
     } else {

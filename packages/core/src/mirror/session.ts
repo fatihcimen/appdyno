@@ -416,6 +416,11 @@ export class MirrorSession {
   private onDevice(s: DeviceState) {
     const state = this.current.state;
     if (state === 'stopped' || this.holds.size) return;
+    if (s === 'reopen') {
+      this.letGo();
+      void this.endStream().then(() => this.connect());
+      return;
+    }
     if (s === this.o.mirror.holdsThrough) {
       if (state === 'live') this.set({ state: 'waiting', need: s as Need });
       this.held = state === 'live' || this.held;
