@@ -60,6 +60,10 @@ NSArray<MVRow *> *MVDataTreeRows(NSArray<NSDictionary *> *entries, NSSet<NSStrin
     _list.onSelect = ^(MVRow *row) {
       [weak selected:row];
     };
+    // a folder chosen stands chosen, as what Pull and Push act on: a click on it again closes or opens it
+    _list.onClickChosen = ^(MVRow *row) {
+      if ([row.key hasPrefix:@"f:"] && weak.chosenIsFolder) [weak choose:row.key];
+    };
     NSView *card;
     _text = MVReadText(@"dataPreview", @"What the file holds", &card);
     _card = card;
@@ -220,8 +224,7 @@ NSArray<MVRow *> *MVDataTreeRows(NSArray<NSDictionary *> *entries, NSSet<NSStrin
   }
   _listing = YES;
   _list.rows = rows;
-  // a folder opened or closed stays unchosen, so that a click on it again closes or opens it
-  [_list selectKey:[_chosen hasPrefix:@"f:"] && self.chosenIsFolder ? nil : _chosen];
+  [_list selectKey:_chosen];
   _listing = NO;
 }
 

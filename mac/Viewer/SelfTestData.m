@@ -74,7 +74,8 @@ static void checkFiles(MVDataPane *pane, NSMutableArray<NSDictionary *> *sent) {
   NSUInteger card = [column.arrangedSubviews indexOfObject:[pane valueForKey:@"_picture"]], real = [column.arrangedSubviews indexOfObject:[pane valueForKey:@"_realBox"]];
   MVCheck(@"data: with nothing chosen the card says what to choose, and Show Real Values stands under what it reveals", !hint.hidden && [hint.stringValue isEqual:MVWord(@"Choose a file to see it here")] && real == card + 1, [NSString stringWithFormat:@"%@ %d; real at %lu, the picture at %lu", hint.stringValue, hint.hidden, (unsigned long)real, (unsigned long)card]);
   [pane choose:@"f:Library"];
-  MVCheck(@"data: a folder chosen opens under itself", [titles(pane.rows) isEqual:(@[@"Documents", @"Library", @"  Caches", @"  Preferences"])], titles(pane.rows).description);
+  MVList *list = [pane valueForKey:@"_list"];
+  MVCheck(@"data: a folder chosen opens under itself, and stands chosen, as what Pull and Push act on", [titles(pane.rows) isEqual:(@[@"Documents", @"Library", @"  Caches", @"  Preferences"])] && [list.selected.key isEqual:@"f:Library"], [NSString stringWithFormat:@"%@, chosen %@", titles(pane.rows), list.selected.key]);
   [sent removeAllObjects];
   [pane choose:@"f:Documents/notes.json"];
   [pane show:@{@"op": @"answer", @"name": @"data", @"opened": @"Documents/notes.json", @"size": @"26 B", @"text": @"{\"notes\":[\"milk\"]}"}];
@@ -152,7 +153,7 @@ static void checkClicks(MVDataPane *pane) {
   MVPokeListRow(list, @"Library");
   BOOL turned = (pane.rows.count > 2) != was;
   MVPokeListRow(list, @"Library");
-  MVCheck(@"data: a click on a folder opens it, and a click on it again closes it", turned && (pane.rows.count > 2) == was, titles(pane.rows).description);
+  MVCheck(@"data: a click on a folder opens it, and a click on it again closes it, the folder chosen all the while", turned && (pane.rows.count > 2) == was && [list.selected.key isEqual:@"f:Library"], titles(pane.rows).description);
 }
 
 /// Remove… and a push over the app's own file ask first: Cancel does nothing, and the other button what it says.

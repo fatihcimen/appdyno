@@ -269,6 +269,8 @@ NSColor *MVMarkRed(void);
 @property(nonatomic, copy, nullable) void (^onSelect)(MVRow *_Nullable row);
 /// A row is something to press, and none is ever selected: a second click on it means as much as the first.
 @property(nonatomic, copy, nullable) void (^onClick)(MVRow *row);
+/// A click on the row already chosen, which chooses nothing new: a folder's second click, which closes it.
+@property(nonatomic, copy, nullable) void (^onClickChosen)(MVRow *row);
 /// A row's own button pressed, by its `key`.
 @property(nonatomic, copy, nullable) void (^onButton)(MVRow *row);
 @property(nonatomic, readonly, nullable) MVRow *selected;
