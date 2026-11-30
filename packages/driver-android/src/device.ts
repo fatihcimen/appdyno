@@ -25,6 +25,7 @@ import {
   type RpcClient,
   type SettingsPage,
   type SystemView,
+  type UiElement,
 } from '@appdyno/core';
 import { Adb, amStartError, assertPkg, assertSerial, shq, wholeAnswer } from './adb.js';
 import { keepOffTheMac } from './clipboard.js';
@@ -161,14 +162,16 @@ export class AndroidDevice extends RpcDevice implements Device {
   identity = async () =>
     (await wholeAnswer(this.adb, this.serial, IDENTITY)).trim().split(/\s*\n/)[0] ?? '';
   /**
-   * The views of the activity in front, from the system's own dump of it: no agent, probe or debuggable build. One
-   * view's layout parameters are read from inside a debuggable build, by a debugger's connection to its process.
+   * The views of the activity in front, from the system's own dump of it: no agent, probe or debuggable build, with
+   * Compose's nodes of the screen's `elements` in them. One view's layout parameters are read from inside a debuggable
+   * build, by a debugger's connection to its process.
    */
-  views = (placing?: number) =>
+  views = (placing?: number, elements?: UiElement[]) =>
     androidViews(
       (command, timeoutMs) => this.shell(command, timeoutMs),
       (pid) => this.adb.open(this.serial, `jdwp:${String(pid)}`),
       placing,
+      elements,
     );
   appCrashing = (app: string) => androidCrashing(this.adb, this.serial, app);
   readonly apps: AndroidApps;

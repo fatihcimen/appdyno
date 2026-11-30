@@ -173,4 +173,13 @@ object Platform {
     }
 }
 
+/**
+ * The extra-data key Compose UI lists on every node it makes, from API 26: a string a shrinker leaves as it is, where it
+ * renames Compose's own classes.
+ */
+const val COMPOSE_ID = "androidx.compose.ui.semantics.id"
+
+/** `Flags.COMPOSE` for a node that lists these extra-data keys, else 0. */
+fun composeFlag(keys: List<String>) = if (COMPOSE_ID in keys) Flags.COMPOSE else 0
+
 class DisplayInfo(val width: Int, val height: Int, val densityDpi: Int, val rotation: Int, val on: Boolean = true)
