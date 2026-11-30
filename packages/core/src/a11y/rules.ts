@@ -56,6 +56,14 @@ const read = (kind: 'text' | 'icon') => (e: UiElement, c: TargetContext) =>
 const readOff = (kind: 'text' | 'icon') => (e: UiElement, c: TargetContext) =>
   off(e) && contrastKind({ ...e, enabled: true }, c) === kind;
 const SWEEP = 'the settings sweep: check_screen settings';
+/** What each rule of the sweep's text at 200 % is, beside its id and kind. */
+const AT_200 = {
+  version: 1,
+  criteria: ['1.4.4'],
+  class: 'wcag',
+  source: 'appdyno',
+  waits: SWEEP,
+} satisfies Partial<A11yRule>;
 const LOCALE = "a flow's audit settings=rtl,long";
 
 /**
@@ -170,43 +178,11 @@ export const A11Y_RULES: readonly A11yRule[] = [
     judge: (o) => ({ outcome: 'failed', confidence: 'certain', message: o.issue.message }),
   },
   // the sweep's (lane C): made in core from one variant against the screen as it was
-  {
-    id: 'clipped-at-200',
-    version: 1,
-    type: 'textClipped',
-    criteria: ['1.4.4'],
-    class: 'wcag',
-    source: 'appdyno',
-    waits: SWEEP,
-  },
-  {
-    id: 'text-not-resized',
-    version: 1,
-    type: 'dynamicType',
-    criteria: ['1.4.4'],
-    class: 'wcag',
-    source: 'appdyno',
-    waits: SWEEP,
-  },
+  { id: 'clipped-at-200', type: 'textClipped', ...AT_200 },
+  { id: 'text-not-resized', type: 'dynamicType', ...AT_200 },
   // 1.4.4 asks for no loss of content or functionality, beyond a text cut
-  {
-    id: 'lost-at-200',
-    version: 1,
-    type: 'dynamicType',
-    criteria: ['1.4.4'],
-    class: 'wcag',
-    source: 'appdyno',
-    waits: SWEEP,
-  },
-  {
-    id: 'overlap-at-200',
-    version: 1,
-    type: 'dynamicType',
-    criteria: ['1.4.4'],
-    class: 'wcag',
-    source: 'appdyno',
-    waits: SWEEP,
-  },
+  { id: 'lost-at-200', type: 'dynamicType', ...AT_200 },
+  { id: 'overlap-at-200', type: 'dynamicType', ...AT_200 },
   {
     id: 'orientation-locked',
     version: 1,

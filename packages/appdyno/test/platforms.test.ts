@@ -21,6 +21,8 @@ const NAMES_A_PLATFORM = [
   'packages/flows/src/format.ts',
   // the kinds of device the tested page records runs on, a phone's by its platform
   'packages/hub/src/path-verified.ts',
+  // the text size nearest 200 %: iOS names its sizes and its own audit steps through them, Android gives a scale
+  'packages/ops/src/a11y-sweep.ts',
   // a simulator has no lock screen to save a passcode for, where an emulator has one
   'packages/ops/src/passcode.ts',
   'packages/perf/src/dashboard/format.ts',

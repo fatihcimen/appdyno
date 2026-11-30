@@ -1,23 +1,13 @@
 import {
   a11yOfRun,
-  anchorsOf,
   inBy,
-  LOCALE_LANGUAGE,
   must,
   nearest,
-  runAuditOf,
-  runFindingOf,
-  sameScreen,
   selectIn,
-  sizeUnitOf,
   throwIfCancelled,
   reportProgress,
   UNCHANGED,
-  variantFindings,
-  type RunAudit,
-  type Swept,
 } from '@appdyno/core';
-import type { AuditType, Standard, SweepVariant } from '@appdyno/protocol';
 import {
   type FlowStep,
   type RunOptions,
@@ -55,11 +45,9 @@ import { failedSince } from '../network-watch.js';
 import { mockLine, opCall, REPLAY_WAIT_MS, SHOTS_DIR, type StepPlace } from './op-call.js';
 import { freshen } from './fresh.js';
 import { readerAsTheFlowSays } from './reader.js';
-import { auditWithin, checkedHere, checkHere } from './own-checks.js';
-import { keptAsIs } from '../a11y-sweep.js';
-import { evaluatedOf, lastAudit, OBSERVED_MAX } from '../audit-scan.js';
-import { auditOfScreen } from '../audit-screens.js';
+import { checkedHere, checkHere } from './own-checks.js';
 import { prepared, preparedCommand, type PreparePlace } from './prepare.js';
+import { runAudits, type Audits } from './run-audits.js';
 import { cleanupLine, loadRecording, readsOf } from './shared.js';
 import { looksStill } from './still.js';
 import { keepEvidence } from './test-evidence.js';
@@ -142,26 +130,7 @@ const teardownText = (file: string, r: RunResult) =>
       ].join('\n')
     : undefined;
 
-/** What a `prepare` step needs of its run beside a step's place. */
-/**
- * What a run keeps of its audits: each as answered, and the screen it was of, in order; the screens an `audit each`
- * line audited, by layout; that line once read. `locale`: the language a run starts its flow in again, whose audits are
- * the run's own, to compare with the run's in the app's own language.
- */
-type Audits = {
-  audits: RunAudit[];
-  swept: Swept[];
-  seen: Set<string>;
-  each?: FlowStep;
-  locale?: SweepVariant;
-};
-
 type Place = StepPlace & PreparePlace & Audits & { platform: string };
-type Ended = NonNullable<RunAudit['sweep']>['ran'][number]['outcome'];
-type Back = { restored: string[]; notRestored: string[] };
-
-/** An audit of a run in another language: no baseline file was matched with its findings, which fail no step. */
-const unmatched = ({ baseline: _, ...a }: RunAudit): RunAudit => a;
 
 /** A step's op: a rule a flow's `mock` sets is said to be its file's, beside a person's and a client's own. */
 const stepOp = (op: Op, st: FlowStep, at: Place): Op =>
@@ -306,87 +275,12 @@ export function flowRunner(
     }
   };
 
-  /** An audit the tool answered, kept with the screen it was of: `after`, the step whose new screen `audit each` took. */
-  const keep = (s: Session, st: FlowStep, at: Place, t0: number, after?: number) => {
-    const last = lastAudit.get(s);
-    if (!last) return;
-    // the screen audited, not one a sweep's settings left a read of
-    const { screen } = last;
-    at.seen.add(screen);
-    at.swept.push(last.swept);
-    at.audits.push(
-      runAuditOf(last.scan, {
-        line: st.line,
-        ...(st.file && { file: st.file }),
-        ...(after !== undefined && { after }),
-        screen,
-        ms: Date.now() - t0,
-      }),
-    );
-  };
-
-  /** In another language, an audit is the run's own, of the screen alone: compared after, and failing no step. */
-  const ownAudit = async (s: Session, st: FlowStep, at: Place, t0: number, after?: number) => {
-    const types = (st.args.types as string | undefined)?.split(',') as AuditType[] | undefined;
-    const { r, screen } = await auditOfScreen(s, () =>
-      s.device.audit({ ...(types && { types }), maxIssues: OBSERVED_MAX }),
-    );
-    const judged = evaluatedOf(s, r, screen, {
-      standard: st.args.standard as Standard | undefined,
-      types,
-      clean,
-    });
-    at.seen.add(screen.hash);
-    at.swept.push(judged);
-    at.audits.push(
-      runAuditOf(judged.scan, {
-        line: st.line,
-        ...(st.file && { file: st.file }),
-        ...(after !== undefined && { after }),
-        screen: screen.hash,
-        ms: Date.now() - t0,
-      }),
-    );
-  };
-
-  /** Under an `audit each` line, the screen a step led to, audited once by its layout as if that line stood here. */
-  const auditEach = async (s: Session, st: FlowStep, at: Place) => {
-    const each = must(at.each, 'an audit each line');
-    const now = await s.current();
-    if (at.seen.has(now.hash)) return;
-    at.seen.add(now.hash);
-    const t0 = Date.now();
-    if (at.locale) {
-      await ownAudit(s, each, at, t0, st.line);
-      return undefined;
-    }
-    const [name, args] = opCall(each, at);
-    const answered = await must(ops()[name], `the op ${name}`).handler(
-      opInput(name, args, `audit each, line ${String(each.line)}`),
-    );
-    keep(s, each, at, t0, st.line);
-    try {
-      const said = auditWithin(each, answered);
-      return said && `audit each (line ${String(each.line)}): ${said}`;
-    } catch (e) {
-      if (!(e instanceof ToolError)) throw e;
-      throw new ToolError(
-        `audit each (line ${String(each.line)}) on the screen this step led to: ${e.message}`,
-        e.code,
-        e.hint,
-      );
-    }
-  };
+  const { inLanguage, afterStep, goAndAgain } = runAudits(ops, opInput, clean);
 
   const act = async (s: Session, st: FlowStep, at: Place): Promise<StepOutcome> => {
     const t0 = Date.now();
-    if (at.locale && st.action === 'audit') {
-      await ownAudit(s, st, at, t0);
-      if (st.args.each) at.each = st;
-      return { actMs: Date.now() - t0 };
-    }
-    // a picture in another language is no baseline's, and the run's own pictures stay as it took them
-    if (at.locale && (st.action === 'visual' || st.action === 'screenshot')) return { actMs: 0 };
+    const own = at.locale && (await inLanguage(s, st, at, t0));
+    if (own) return own;
     if (st.action === 'prepare') {
       const values = await prepared(ctx, s, st, at, clean);
       return { actMs: Date.now() - t0, values };
@@ -425,12 +319,7 @@ export function flowRunner(
     // a step that only looks has no answer to say it in: a request that failed under it is this step's all the same
     const warnings = [...(data.warnings ?? []), ...(await failedSince(s, t0, '', clean))];
     const whole = Date.now() - t0;
-    let note: string | undefined;
-    if (st.action === 'audit' && answered) {
-      keep(s, st, at, t0);
-      if (st.args.each) at.each = st;
-      note = auditWithin(st, answered);
-    } else if (at.each) note = await auditEach(s, st, at);
+    const note = await afterStep(s, st, at, t0, answered);
     const settledMs = WHOLE_STEP.has(st.action)
       ? whole
       : LOOKS_ONLY.has(st.action)
@@ -541,106 +430,13 @@ export function flowRunner(
   };
 
   /**
-   * The flow started again in each pseudo-language its audit steps ask for, right to left or long, and its audits
-   * compared one by one with the run's own: what the language's rules find there, which fails no step. A screen of one
-   * run is another's by its place among the audits and by half its anchors. The app's own language is put back after.
-   */
-  const languages = async (
-    s: Session,
-    flow: Flow,
-    file: string,
-    o: ReplayOptions,
-    mine: Audits,
-  ) => {
-    const steps = stepsInOrder(flow, 1, s.device.platform);
-    const asked = [
-      ...new Set(
-        steps
-          .filter((st) => st.action === 'audit')
-          .flatMap((st) => String(st.args.settings ?? '').split(',')),
-      ),
-    ].filter((x): x is keyof typeof LOCALE_LANGUAGE => x in LOCALE_LANGUAGE);
-    const out: RunAudit[] = [];
-    const first = mine.audits[0];
-    const by = {
-      platform: s.device.platform,
-      app: s.appId,
-      words: sizeUnitOf(s.device).words,
-      clean,
-    };
-    // a measure of each step, a test's progress and what a failure leaves are the run's own, not its run in another
-    // language's
-    const { onStep: _step, progress: _progress, evidence: _evidence, ...again } = o;
-    for (const setting of asked) {
-      const variant = { setting, value: LOCALE_LANGUAGE[setting] };
-      const said = (outcome: Ended, why: string, back: Back = { restored: [], notRestored: [] }) =>
-        first &&
-        out.push({
-          ...unmatched(first),
-          issues: [],
-          sweep: { ran: [{ ...variant, outcome, why }], ...back },
-        });
-      if (!steps.some((st) => st.action === 'launch')) {
-        said('not-set', `the flow starts no app: a launch line would start it in ${variant.value}`);
-        continue;
-      }
-      // the project's cleanup is handed one run's printed values
-      if (steps.some((st) => st.action === 'prepare')) {
-        said('not-set', 'its prepare steps would run again');
-        continue;
-      }
-      reportProgress(`${setting} ${variant.value}: the flow again`);
-      const theirs: Audits = { audits: [], swept: [], seen: new Set(), locale: variant };
-      const back = await keptAsIs(s, ['locale'], s.appId);
-      let failed: string | undefined;
-      try {
-        const r = await go(s, flow, file, again, theirs);
-        if (!r.passed) failed = (r.failure?.message ?? 'it did not pass').split('\n')[0];
-      } catch (e) {
-        failed = (e as Error).message;
-      }
-      const put = await back();
-      if (failed) {
-        said('failed', `the flow in ${variant.value}: ${failed}`, put);
-        continue;
-      }
-      mine.audits.forEach((a, k) => {
-        const base = mine.swept[k];
-        const v = theirs.swept[k];
-        if (!base || !v) return;
-        const same = sameScreen(anchorsOf(base.elements), anchorsOf(v.elements));
-        const found = same ? variantFindings(base, { ...v, variant }, by) : [];
-        out.push({
-          ...unmatched(a),
-          ms: theirs.audits[k]?.ms ?? 0,
-          issues: found.map(runFindingOf),
-          sweep: { ran: [{ ...variant, outcome: same ? 'checked' : 'screen-changed' }], ...put },
-        });
-      });
-    }
-    return out;
-  };
-
-  /**
    * A flow on the session's device, with each step's time from action to settled. A secret's value is
    * hidden from all this run shows or saves, as a screen may hold it. `onStep` is the hook a measure of
    * each step takes (the journey performance suite). Where its audit steps ask for a language, the flow runs again in it
    * after a pass.
    */
-  const run = async (
-    s: Session,
-    flow: Flow,
-    file: string,
-    o: ReplayOptions = {},
-  ): Promise<RunResult> => {
-    const mine: Audits = { audits: [], swept: [], seen: new Set() };
-    const result = await go(s, flow, file, o, mine);
-    // a measured go is timed, and runs again only as its measure asks
-    if (!result.passed || o.onStep) return result;
-    const more = await languages(s, flow, file, o, mine);
-    if (more.length) result.a11y = [...(result.a11y ?? []), ...more];
-    return result;
-  };
+  const run = (s: Session, flow: Flow, file: string, o: ReplayOptions = {}): Promise<RunResult> =>
+    goAndAgain(s, flow, file, o, go);
 
   return { run, linesOf, failureText, teardownText };
 }
