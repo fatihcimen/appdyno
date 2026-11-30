@@ -128,7 +128,7 @@ export type PhoneStreamModule = {
     options: { quality: MirrorQuality; wifi?: boolean },
     onEvent: (e: PhoneStreamEvent) => void,
   ): PhoneStreamHandle;
-  /** Makes this Mac's own pairing for Wi-Fi, which a person accepts on the phone. */
+  /** Makes this Mac's own pairing for Wi-Fi, by the cable, with nothing asked on a phone that trusts it. */
   pair(udid: string, say: (words: string) => void): Promise<void>;
   /** The phone, to be driven with nothing installed on it. */
   bare(udid: string): Promise<BarePhoneLink>;

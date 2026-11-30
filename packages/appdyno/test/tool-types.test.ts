@@ -38,7 +38,11 @@ describe('the published types of the tools', () => {
 describe("the published type of a run's record", () => {
   it('is written out whole from its schema, with nothing left unknown', () => {
     const text = outputType(RunRecord);
-    expect(text).not.toContain('unknown');
+    // the type `unknown` is what the schema left unsaid; a value named "unknown", as a framework, is said in full
+    const unsaid = /(?<!")\bunknown\b(?!")/;
+    expect(['{ a: unknown }', '(unknown)[]'].every((t) => unsaid.test(t))).toBe(true);
+    expect(unsaid.test('framework: "React Native" | "unknown"')).toBe(false);
+    expect(text).not.toMatch(unsaid);
     expect(text).toContain('verdict: "PASS" | "FAIL"');
     expect(text).toContain('outcome: "passed" | "failed" | "flaky" | "not_run"');
     expect(text).toContain('conditions: Record<string, string>');

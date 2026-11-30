@@ -26,6 +26,7 @@ import {
   INSTALLED_APPS,
   type PlatformScreen,
 } from '@appdyno/core';
+import { auditWithContrast } from './contrast.js';
 import type { IosDeviceOps, RunnerTurn } from './device-ops.js';
 import { APPLE_CONTROLS } from './mirror-press.js';
 import {
@@ -50,14 +51,10 @@ import {
   staticTexts,
 } from './platform-screen.js';
 import { untilTaken } from './sim-open.js';
+import { openSettingsLink, SETTINGS_APP } from './settings-pages.js';
 import { assertBundle, runsBy } from './simctl.js';
 import { pageToCome } from './simpage.js';
 import { launchSettling } from './simsettle.js';
-
-const SETTINGS_APP = 'com.apple.Preferences';
-const ANOTHER_SECTION = 'prefs:root=SCREEN_TIME';
-/** Long enough for Settings to take the first of two links. */
-const SECTION_MS = 700;
 
 /** How long a field has to report the focus before the keys go to whatever has the keyboard. */
 const KEYS_AFTER_MS = 2_000;
@@ -243,12 +240,7 @@ export abstract class IosDevice extends RpcDevice implements Device {
   /** Settings in front at `link`. */
   protected async settingsLink(link: string) {
     await this.target(SETTINGS_APP);
-    await this.queue.run(async () => {
-      // a link while it shows another page of that section only brings that page back; a restart cost a read 15 s
-      await this.ops.openSettings(ANOTHER_SECTION);
-      await sleep(SECTION_MS);
-      await this.ops.openSettings(link);
-    });
+    await this.queue.run(() => openSettingsLink((l) => this.ops.openSettings(l), link));
   }
 
   private async appName(app: string) {
@@ -343,8 +335,17 @@ export abstract class IosDevice extends RpcDevice implements Device {
 
   /** The platform's accessibility audit of the app in front (the runner's `audit`), UNSUPPORTED where it cannot run. */
   async audit(opts: { types?: AuditType[]; maxIssues?: number } = {}): Promise<AuditResult> {
-    const { result } = await this.call('audit', opts, TIMEOUTS.audit);
-    return { engine: 'platform', ...result };
+    return auditWithContrast(
+      {
+        tree: () => this.tree(),
+        screenshot: () => this.screenshot({ format: 'png' }),
+        screen: () => must(this.helloInfo, 'the hello').screen,
+        setting: (name) => this.settings.get(name),
+        virtual: this.virtual,
+        platform: async () => (await this.call('audit', opts, TIMEOUTS.audit)).result,
+      },
+      opts,
+    );
   }
 
   /** The app the runner reads and acts on while it is in front. */

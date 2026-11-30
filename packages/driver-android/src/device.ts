@@ -289,6 +289,7 @@ export class AndroidDevice extends RpcDevice implements Device {
         open: () => this.open(),
         read: async () => (await this.call('a11y.read', {}, TIMEOUTS.read)).result,
         screenshot: () => this.screenshot({ format: 'png' }),
+        textScale: () => this.settings.get('text_size'),
       },
       opts,
     );

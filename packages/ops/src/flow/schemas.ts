@@ -25,6 +25,7 @@ export const FlowOut = z.object({
         settled: z.boolean().optional(),
         changed: z.boolean().optional(),
         warnings: z.array(z.string()).optional(),
+        note: z.string().optional(),
       }),
     )
     .optional(),

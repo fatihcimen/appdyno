@@ -53,6 +53,7 @@ const OWN_GATE = [
   'passcode.android.test.ts',
   'passcode.iphone.test.ts',
   'pool.test.ts',
+  'react-native.test.ts',
   'settings-app.iphone.test.ts',
   'several-devices.test.ts',
   'soak.test.ts',

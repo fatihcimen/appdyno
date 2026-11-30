@@ -3,9 +3,9 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { crc32, deflateSync } from 'node:zlib';
 import { NODE_FLAGS, type AuditType, type Tree, type WireNode } from '@appdyno/protocol';
-import { decodePng, must, type Image } from '@appdyno/core';
+import { decodePng, elementsOf, evaluate, must, pictureOf, type Image } from '@appdyno/core';
 import type { Adb } from '../src/adb.js';
-import { auditAndroid, contrastRatio } from '../src/audit.js';
+import { auditAndroid } from '../src/audit.js';
 import { AndroidDevice } from '../src/device.js';
 
 /** A 1080×2400 screen at 2.625 px/dp (420 dpi), white, every pixel `fill` until painted. */
@@ -79,16 +79,16 @@ const tree = (...nodes: N[]): Tree => ({
   elapsedMs: 1,
   hash: 'h',
 });
+/** The picture of an image, as a screenshot's PNG decodes. */
+const picture = (img: Image) => pictureOf(encodePng(img));
 const audit = (
   t: Tree,
   img: Image | null = null,
   clips?: { n: number; chars: number; hidden: number }[],
 ) =>
-  auditAndroid(t, img, { scale: SCALE, ...(clips && { clips }) }).issues.map((i) => [
-    i.type,
-    i.rule,
-    i.element?.id ?? i.element?.d ?? i.element?.t,
-  ]);
+  auditAndroid(t, img && picture(img), { scale: SCALE, ...(clips && { clips }) }).issues.map(
+    (i) => [i.type, i.rule, i.element?.id ?? i.element?.d ?? i.element?.t],
+  );
 
 describe('android accessibility checks', () => {
   it('a control under 48×48 dp is a small touch target; its clickable child of the same box is not counted twice', () => {
@@ -97,7 +97,7 @@ describe('android accessibility checks', () => {
       { p: 1, c: 'android.view.View', b: [100, 100, 163, 163], f: C },
       { c: 'android.widget.Button', id: 'big', t: 'Devam', b: [100, 300, 1000, 440], f: C },
     );
-    expect(audit(t)).toEqual([['hitRegion', 'android.touchTarget', 'small']]);
+    expect(audit(t)).toEqual([['hitRegion', 'target-size', 'small']]);
   });
 
   it('names a filled field with no label of its own by its hint, as a read names it, not by what it holds', () => {
@@ -137,9 +137,9 @@ describe('android accessibility checks', () => {
       { p: 5, c: 'android.widget.TextView', t: 'Adresler', b: [40, 950, 600, 1050], f: V },
     );
     expect(audit(t)).toEqual([
-      ['sufficientElementDescription', 'android.missingLabel', 'icon'],
-      ['sufficientElementDescription', 'android.missingLabel', 'field'],
-      ['sufficientElementDescription', 'android.clickableNoLabel', 'row'],
+      ['sufficientElementDescription', 'name', 'icon'],
+      ['sufficientElementDescription', 'field-label', 'field'],
+      ['sufficientElementDescription', 'name', 'row'],
     ]);
   });
 
@@ -153,7 +153,7 @@ describe('android accessibility checks', () => {
     expect(audit(t)).toEqual([]);
   });
 
-  it('faint text is low contrast, dark text is not; large text needs 3:1', () => {
+  it('observes a text under 7:1 with its ratio and colours unrounded, for the rules to judge; dark text is not', () => {
     const img = canvas();
     const faint: [number, number, number, number] = [100, 100, 700, 160];
     const dark: [number, number, number, number] = [100, 300, 700, 360];
@@ -166,12 +166,90 @@ describe('android accessibility checks', () => {
       { id: 'dark', t: 'Koyu metin', b: dark },
       { id: 'large', t: 'Büyük başlık', b: large },
     );
-    const r = auditAndroid(t, decodePng(encodePng(img)), { scale: SCALE });
-    expect(r.issues.map((i) => [i.type, i.element?.id])).toEqual([['contrast', 'faint']]);
-    expect(r.issues[0]?.message).toMatch(
-      /^text contrast 1\.\d\d:1 \(#C[0-9A-F]{5} on #F[0-9A-F]{5}\), under 4\.5:1$/,
+    const r = auditAndroid(t, picture(img), { scale: SCALE });
+    expect(r.issues.map((i) => [i.type, i.rule, i.element?.id])).toEqual([
+      ['contrast', 'text-contrast', 'faint'],
+      ['contrast', 'text-contrast', 'large'],
+    ]);
+    expect(r.issues[0]?.measured).toMatchObject({ kind: 'contrast', colours: 'pixels' });
+    expect((r.issues[0]?.measured as { fg: string }).fg).toMatch(/^#C[0-9A-F]{5}$/);
+    const ratio = (i: number) => (r.issues[i]?.measured as { ratio: number }).ratio;
+    expect(ratio(0)).toBeLessThan(2);
+    // a whole double: no rounding before the rule
+    expect(ratio(1)).toBeGreaterThan(3);
+    expect(ratio(1)).toBeLessThan(4.5);
+  });
+
+  it('counts a text under a window above or at an edge as not measured, never as found', () => {
+    const img = canvas();
+    for (const box of [
+      [100, 100, 700, 160],
+      [0, 300, 700, 360],
+    ] as const)
+      strokes(img, [...box], '#C8C8C8');
+    const t = tree(
+      { id: 'under', t: 'Altta', b: [100, 100, 700, 160] },
+      { id: 'edge', t: 'Kenar', b: [0, 300, 700, 360] },
     );
-    expect(contrastRatio([0x8c, 0x8c, 0x8c], [255, 255, 255])).toBeGreaterThan(3);
+    // the status bar's window, drawn over the top of the first
+    t.windows.push({
+      type: 3,
+      pkg: 'com.android.systemui',
+      layer: 1,
+      b: [0, 0, W, 136],
+      active: false,
+      focused: false,
+    });
+    const r = auditAndroid(t, picture(img), { scale: SCALE });
+    expect(r.issues).toEqual([]);
+    expect(r.notMeasured).toEqual([
+      { rule: 'text-contrast', why: 'covered', count: 1 },
+      { rule: 'text-contrast', why: 'cut', count: 1 },
+    ]);
+  });
+
+  it('takes the colours an app declared where they are drawn, and an sp size at the default scale', () => {
+    const img = canvas();
+    const box: Box = [100, 100, 700, 160];
+    paint(img, box, '#EFEFEF');
+    strokes(img, box, '#6D6D6D');
+    strokes(img, [100, 300, 700, 360], '#777777');
+    const t = tree(
+      { id: 'own', t: 'Kendi', b: box },
+      { id: 'faded', t: 'Soluk', b: [100, 300, 700, 360] },
+    );
+    const argb = (hex: string) => parseInt(`FF${hex.slice(1)}`, 16) | 0;
+    const rendering = [
+      { n: 0, alpha: 1 },
+      { n: 1, px: 42, unit: 2, text: argb('#6D6D6D'), bg: argb('#EFEFEF'), alpha: 1 },
+      // drawn at half its opacity: the picture's to read
+      { n: 2, px: 42, unit: 2, text: argb('#777777'), bg: argb('#FFFFFF'), alpha: 0.5 },
+    ];
+    const at = (textScale?: string) =>
+      auditAndroid(t, picture(img), {
+        scale: SCALE,
+        rendering,
+        ...(textScale && { textScale }),
+      }).issues.map((i) => i.measured);
+    expect(at('default')).toMatchObject([
+      {
+        colours: 'declared',
+        ratio: expect.closeTo(4.499948402271119, 9) as number,
+        textPt: 16,
+        pixels: { bg: '#EFEFEF' },
+      },
+      { colours: 'pixels', textPt: 16 },
+    ]);
+    // at another text scale an sp size says nothing of the size delivered
+    expect(at('1.3')[0]).not.toHaveProperty('textPt');
+    // nor does a size of no unit, at any scale (review 17: taken as delivered)
+    const plain = auditAndroid(t, picture(img), {
+      scale: SCALE,
+      rendering: rendering.map((r) => (r.n === 1 ? { ...r, unit: undefined } : r)),
+      textScale: 'default',
+    }).issues[0]?.measured;
+    expect(plain).toMatchObject({ colours: 'declared' });
+    expect(plain).not.toHaveProperty('textPt');
   });
 
   it("a button's transparent inset (the page around its fill) is not taken for its text colour", () => {
@@ -181,7 +259,7 @@ describe('android accessibility checks', () => {
     paint(img, [b[0] + 10, b[1] + 16, b[2] - 10, b[3] - 16], '#D6D7D7');
     strokes(img, [440, 600, 640, 642], '#212121');
     const t = tree({ c: 'android.widget.Button', id: 'add', t: 'EKLE', b, f: C });
-    expect(auditAndroid(t, decodePng(encodePng(img)), { scale: SCALE }).issues).toEqual([]);
+    expect(auditAndroid(t, picture(img), { scale: SCALE }).issues).toEqual([]);
   });
 
   it('a faint icon a person taps is low contrast; a photo and a decoration are not measured', () => {
@@ -207,9 +285,7 @@ describe('android accessibility checks', () => {
       { c: 'android.widget.ImageView', id: 'decoration', b: [100, 300, 240, 440], f: V },
       { c: 'android.widget.ImageView', id: 'photo', d: 'Ürün', b: [100, 500, 240, 640], f: C },
     );
-    expect(audit(t, decodePng(encodePng(img)))).toEqual([
-      ['imageContrast', 'android.imageContrast', 'faint_icon'],
-    ]);
+    expect(audit(t, img)).toEqual([['imageContrast', 'nontext-contrast', 'faint_icon']]);
   });
 
   it('text with hidden characters is clipped, unless a scrolling list cuts it', () => {
@@ -224,7 +300,7 @@ describe('android accessibility checks', () => {
       { n: 2, chars: 4, hidden: 0 },
       { n: 4, chars: 17, hidden: 5 },
     ];
-    expect(audit(t, null, clips)).toEqual([['textClipped', 'android.textClipped', 'cut']]);
+    expect(audit(t, null, clips)).toEqual([['textClipped', 'text-clipped', 'cut']]);
   });
 
   it('two controls read alike are one duplicate-label issue', () => {
@@ -332,7 +408,7 @@ describe('android accessibility checks', () => {
       tree: Tree;
       clips: { n: number; chars: number; hidden: number }[];
     };
-    const img = decodePng(readFileSync(join(dir, 'screen.png')));
+    const img = pictureOf(readFileSync(join(dir, 'screen.png')));
     expect(img).not.toBeNull();
     const r = auditAndroid(read.tree, img, { scale: read.density / 160, clips: read.clips });
     const of = (id: string) =>
@@ -340,14 +416,56 @@ describe('android accessibility checks', () => {
         .filter((i) => i.element?.id === `dev.appdyno.fixture:id/${id}`)
         .map((i) => i.rule)
         .sort();
-    expect(of('a11y_faint')).toEqual(['android.textContrast']);
-    expect(of('a11y_small')).toEqual(['android.touchTarget']);
-    expect(of('a11y_icon')).toContain('android.missingLabel');
-    expect(of('a11y_faint_icon')).toEqual(['android.imageContrast']);
-    expect(of('a11y_add_1')).toEqual(['android.duplicateLabel']);
-    expect(of('a11y_cut')).toEqual(['android.textClipped']);
-    expect(of('a11y_ellipsized')).toEqual(['android.textClipped']);
+    expect(of('a11y_faint')).toEqual(['text-contrast']);
+    expect(of('a11y_small')).toEqual(['target-size']);
+    expect(of('a11y_icon')).toContain('name');
+    expect(of('a11y_faint_icon')).toEqual(['nontext-contrast']);
+    expect(of('a11y_add_1')).toEqual(['duplicate-name']);
+    expect(of('a11y_cut')).toEqual(['text-clipped']);
+    expect(of('a11y_ellipsized')).toEqual(['text-clipped']);
+    // a text under 7:1 is observed for 1.4.6, but none of the clean parts is under 4.5:1
+    for (const id of ['title', 'a11y_ok', 'a11y_add_2', 'a11y_name', 'a11y_price'])
+      for (const i of r.issues.filter((x) => x.element?.id === `dev.appdyno.fixture:id/${id}`)) {
+        expect(i.rule, id).toBe('text-contrast');
+        expect((i.measured as { ratio: number }).ratio, id).toBeGreaterThanOrEqual(4.5);
+      }
+  });
+
+  it('the same screen judged by the rules: each WCAG failure by its criterion, the clean parts with none', () => {
+    const dir = join(import.meta.dirname, 'fixtures/android-a11y');
+    const read = JSON.parse(readFileSync(join(dir, 'read.json'), 'utf8')) as {
+      density: number;
+      tree: Tree;
+      clips: { n: number; chars: number; hidden: number }[];
+    };
+    const img = pictureOf(readFileSync(join(dir, 'screen.png')));
+    const scale = read.density / 160;
+    const r = auditAndroid(read.tree, img, { scale, clips: read.clips });
+    const { scan } = evaluate(
+      { engine: 'rules', truncated: false, elapsedMs: 1, issues: r.issues },
+      {
+        platform: 'android',
+        device: { serial: 'emulator-5554', os: '15', virtual: true },
+        unit: 'dp',
+        scale,
+        elements: elementsOf(read.tree),
+        app: { id: 'dev.appdyno.fixture' },
+        at: '2026-11-29T10:00:00.000Z',
+      },
+    );
+    const of = (id: string) =>
+      scan.issues
+        .filter((f) => f.key?.kind === 'id' && f.key.value === id)
+        .map((f) => `${f.class} ${f.outcome} ${f.criteria.join(',')}`);
+    expect(of('a11y_faint')).toEqual(['wcag failed 1.4.3']);
+    // its size may be the platform's finding too
+    expect(of('a11y_icon')).toContain('wcag failed 1.1.1,4.1.2');
+    expect(of('a11y_faint_icon')).toEqual(['wcag failed 1.4.11']);
+    expect(of('a11y_add_1')).toEqual(['wcag cantTell 2.4.6']);
+    expect(of('a11y_cut')).toEqual(['bestPractice failed ']);
     for (const id of ['title', 'a11y_ok', 'a11y_add_2', 'a11y_name', 'a11y_price'])
       expect(of(id), id).toEqual([]);
+    // what ran is tested, and the rest of WCAG 2.2 AA's 55 is listed as not
+    expect(scan.tested.length + scan.untested.length).toBe(55);
   });
 });

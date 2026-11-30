@@ -178,7 +178,7 @@ const OPS: Record<string, ToStep> = {
       : undefined,
   // a baseline saved while recording is what a replay compares with, in the flow's own baselines folder
   check_screen: (a, data) =>
-    a.check === 'accessibility'
+    a.check === 'accessibility' || a.check === 'accessibility_baseline'
       ? auditStep(a, data)
       : stepOf(
           'visual',

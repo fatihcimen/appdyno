@@ -1,0 +1,67 @@
+// The Inspector's Accessibility pane: what `check_screen` finds on the screen shown, by outcome, judged against the
+// baseline file chosen for the app; and the screen checked again under each setting, with what was not put back.
+#import "Inspector.h"
+#import "Place.h"
+#import "Window.h"
+
+NS_ASSUME_NONNULL_BEGIN
+
+/// A value the parent sent as a list, or none.
+NSArray *MVAuditList(id _Nullable value);
+
+/// What `check_screen` finds on the screen shown, by outcome; one chosen is marked on the device's picture. Check With
+/// Settings checks it again under each setting, as `check_screen` with `settings` does, and says what was not put back.
+@interface MVAuditPane : NSView <MVWatches>
+/// A finding was chosen, with where it stands on the picture; nil: none.
+@property(nonatomic, copy, nullable) void (^onMark)(NSDictionary *_Nullable rect);
+/// A finding chosen, by its id (and the setting it was found under, after a space), as a person's click chooses it.
+- (void)choose:(NSString *)key;
+@property(nonatomic, readonly) NSArray<MVRow *> *rows;
+@property(nonatomic, readonly) NSString *said;
+@end
+
+/// The pane's state, which its parts in two files share.
+@interface MVAuditPane () {
+  NSTextField *_state;
+  NSButton *_again, *_export, *_restore, *_baseline, *_update;
+  NSPopUpButton *_standard;
+  /// Check With Settings: a menu that pulls down, its title the first item.
+  NSPopUpButton *_settings;
+  /// The last check with settings: where it stands, its steps as they came, then what the parent answered of it, and of
+  /// putting back what it could not.
+  NSDictionary *_swept, *_putBack;
+  NSMutableArray<NSString *> *_steps;
+  /// The last audit message, of any state, and the last that listed findings, whole: what was found stands until the
+  /// next audit begins.
+  NSDictionary *_audit, *_told;
+  /// What writing the baseline file came to, said under the head until the next audit begins.
+  NSString *_wrote;
+  MVList *_list;
+  NSView *_none;
+  NSTextField *_noneWords;
+  NSArray<NSDictionary *> *_issues;
+  /// The groups a person opened of those that stand closed, by their English names.
+  NSMutableSet<NSString *> *_open;
+  BOOL _marked;
+}
+/// The head: where the audit stands, and what writing the baseline file came to.
+- (void)sayState;
+- (MVRow *)rowOf:(NSDictionary *)finding names:(NSDictionary *)names;
+- (void)add:(NSArray<MVRow *> *)found counted:(NSUInteger)count named:(NSString *)name closed:(BOOL)closed to:(NSMutableArray<MVRow *> *)rows;
+- (void)list;
+@end
+
+/// What a person does in it beyond reading it: a check with settings, and the app's baseline file.
+@interface MVAuditPane (Acts)
+/// The rows of the controls beyond the standard and Export: Check With Settings, Put Back Settings, the baseline's.
+- (NSArray<NSView *> *)acts;
+/// What stands to be done now, by what the parent last said.
+- (void)enableActs;
+/// A check with settings and a baseline file's write, as the parent answers them by the pane's name.
+- (void)swept:(NSDictionary *)message;
+- (void)addSweepTo:(NSMutableArray<MVRow *> *)rows;
+/// A baseline file chosen for the app shown, as the open panel of Baseline… chooses it.
+- (void)chooseBaseline:(NSString *)file;
+@end
+
+NS_ASSUME_NONNULL_END

@@ -5,7 +5,7 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
-@class MVDataPane, MVRow, MVViewsPane;
+@class MVAuditPane, MVDataPane, MVRow, MVViewsPane;
 
 /// A longer look at the readings, and the real measures of the app in front, which the parent runs.
 @interface MVPerfPane : NSView
@@ -366,16 +366,6 @@ NSSearchField *MVNetworkMessagesFind(id target, SEL action);
 @end
 /// The same of every Network pane in a window, as it closes or the app quits: no, while one asks first.
 BOOL MVCapturesClose(NSWindow *window);
-
-/// What `audit` finds on the screen shown, by kind; one chosen is marked on the device's picture.
-@interface MVAuditPane : NSView <MVWatches>
-/// An issue was chosen, with where it stands on the picture; nil: none.
-@property(nonatomic, copy, nullable) void (^onMark)(NSDictionary *_Nullable rect);
-/// An issue chosen, by its place in what the parent sent, as a person's click chooses it.
-- (void)choose:(NSString *)key;
-@property(nonatomic, readonly) NSArray<MVRow *> *rows;
-@property(nonatomic, readonly) NSString *said;
-@end
 
 /// The panes of the Inspector, by the index `showPane:` takes, in the order their symbols stand.
 enum { MVPanePerf,

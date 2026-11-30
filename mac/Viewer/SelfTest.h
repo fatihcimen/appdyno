@@ -109,6 +109,10 @@ void MVPokeListRow(MVList *list, NSString *title);
 /// The same on the hub's sidebar.
 void MVPokeRow(MVHub *hub, NSString *title);
 @class MVNetworkPane, MVWindow;
+/// The Accessibility pane, shown: its states, its findings and what it asks of the parent, which `sent` holds.
+void MVCheckAudit(MVWindow *window, NSMutableArray<NSDictionary *> *sent);
+/// Whether words say an app conforms, complies or passes, in English or Turkish: no check's words may.
+BOOL MVClaimsConformance(NSString *words);
 /// The Network pane, shown: its states, a capture, the list and what narrows it; `sent` is what the pane has asked of its parent.
 void MVCheckNetwork(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent);
 /// The card of the request chosen, from its parts.

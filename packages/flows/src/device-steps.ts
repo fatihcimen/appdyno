@@ -1,3 +1,4 @@
+import { AUDIT_SETTINGS } from '@appdyno/core';
 import type { FlowStep } from './format.js';
 import { mockRule } from './mock.js';
 import { FlowError, quote, show, tokens } from './tokens.js';
@@ -85,6 +86,9 @@ function checkMock(st: FlowStep, line: number) {
 /** The longest a check waits, as the tools' own. */
 const MAX_WAIT_MS = 15_000;
 
+/** What an audit step counts against its `max=`: the failed WCAG findings that are certain, those likely too, or all. */
+export const AUDIT_GATES = ['certain', 'likely', 'all'];
+
 const whole = (v: unknown) => typeof v === 'number' && Number.isInteger(v) && v >= 0;
 
 /** What the checks a run makes itself need: a count, what the clipboard holds, a notification's words, an audit's threshold. */
@@ -118,7 +122,14 @@ function checkOwnStep(st: FlowStep, line: number) {
   if (st.action === 'notification' && a.contains === undefined)
     throw no('contains= the words its title or text has');
   if (st.action === 'audit' && a.max !== undefined && !whole(a.max))
-    throw no('max is a whole number of issues');
+    throw no('max is a whole number of findings');
+  if (st.action === 'audit' && a.gate !== undefined && !AUDIT_GATES.includes(String(a.gate)))
+    throw no(`gate is ${AUDIT_GATES.join(', ')}`);
+  const unknown = String(a.settings ?? '')
+    .split(',')
+    .filter((x) => x && !AUDIT_SETTINGS.includes(x));
+  if (st.action === 'audit' && unknown.length)
+    throw no(`settings are ${AUDIT_SETTINGS.join(', ')}, by commas: not ${unknown.join(', ')}`);
 }
 
 /** What a `screenshot`, `visual` or `setting` line needs beyond its words, refused as its line's error. */

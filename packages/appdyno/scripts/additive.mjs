@@ -14,6 +14,9 @@ export const ENTRIES = { 'dist/index.d.ts': 'appdyno', 'dist/device.d.ts': 'appd
 /** The export that maps each tool's name to its `args` and its `data`. */
 const TOOLS = 'Tools';
 
+/** The member that calls a tool by its name: what it answers is each tool's `data`, held by the checks of `TOOLS`. */
+const CALL = 'tool';
+
 /**
  * A folder of a package's types into `project`'s node_modules as `name`, with the entries the package has.
  * @param {string} project
@@ -32,8 +35,8 @@ export function install(project, name, types) {
 }
 
 /**
- * Each export of an entry's types: its name, whether it is a value, how many type parameters it takes, and for
- * `TOOLS` the names it maps.
+ * Each export of an entry's types: its name, whether it is a value, how many type parameters it takes, for `TOOLS` the
+ * names it maps, and whether it has a `CALL`.
  * @param {string} file
  */
 function exportsOf(file) {
@@ -52,12 +55,13 @@ function exportsOf(file) {
     const declared = real.declarations?.find(
       (d) => ts.isTypeAliasDeclaration(d) || ts.isInterfaceDeclaration(d),
     );
-    const mapped = s.name === TOOLS ? checker.getDeclaredTypeOfSymbol(real) : undefined;
+    const type = checker.getDeclaredTypeOfSymbol(real);
     return {
       name: s.name,
       value: (real.flags & ts.SymbolFlags.Value) !== 0,
       params: declared?.typeParameters?.length ?? 0,
-      tools: mapped && checker.getPropertiesOfType(mapped).map((p) => p.name),
+      tools: s.name === TOOLS ? checker.getPropertiesOfType(type).map((p) => p.name) : undefined,
+      calls: checker.getPropertyOfType(type, CALL) !== undefined,
     };
   });
 }
@@ -67,7 +71,8 @@ function exportsOf(file) {
  * members the new adds: so a field is added only as optional, and a type only widened, as a union is by a value.
  * `Answered`, for what a tool answers: no key of the old is gone, and the old fits the new with each field made
  * optional, so a field may be added as required, as a reader that never asked for it is not changed by it. `Takes`: a
- * function takes every call the old one took. A generic is checked at `any`.
+ * function takes every call the old one took. A generic is checked at `any`. A type's `CALL` is held by `Takes` and what
+ * it answers by `Answered`, the rest of the type by `Kept`: held whole, it would hold each tool's answer to `Kept`.
  */
 const RULE = `type Fits<O, N> = [O] extends [N] ? true : false;
 type Added<O, N> = Exclude<keyof N, keyof O>;
@@ -103,6 +108,15 @@ function checksOf(e, o, n) {
       ),
     ];
   const args = e.params ? `<${Array(e.params).fill('any').join(', ')}>` : '';
+  if (e.calls)
+    return [
+      ['', `Kept<Omit<${was}${args}, '${CALL}'>, Omit<${now}${args}, '${CALL}'>>`],
+      [`.${CALL}`, `Takes<${was}${args}['${CALL}'], ${now}${args}['${CALL}']>`],
+      [
+        `.${CALL} answer`,
+        `Answered<Awaited<ReturnType<${was}${args}['${CALL}']>>, Awaited<ReturnType<${now}${args}['${CALL}']>>>`,
+      ],
+    ];
   return [['', `Kept<${was}${args}, ${now}${args}>`]];
 }
 

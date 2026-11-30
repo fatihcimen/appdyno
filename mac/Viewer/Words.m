@@ -29,6 +29,8 @@ static void eachTable(void (^take)(const MVWordRow *, size_t)) {
   take(MVWordTableConnect, MVWordCountConnect);
   take(MVWordTableDevice, MVWordCountDevice);
   take(MVWordTablePanes, MVWordCountPanes);
+  // after the panes', where its rows stood, so that a general shape of its own is tried after theirs
+  take(MVWordTableAccessibility, MVWordCountAccessibility);
   take(MVWordTableMenus, MVWordCountMenus);
   take(MVWordTablePaths, MVWordCountPaths);
   take(MVWordTablePool, MVWordCountPool);
@@ -168,6 +170,21 @@ NSString *MVWord(NSString *english) {
 
 NSString *MVSentence(NSString *english) {
   return turkish() ? say(english, YES) : english;
+}
+
+NSString *MVFindingWords(NSString *english) {
+  if (!turkish() || exact()[english]) return MVSentence(english);
+  // its parts first, as a part's value may hold anything but a comma: `known 5; waived 2` is no `known %@`
+  NSRange semi = [english rangeOfString:@"; "];
+  if (semi.location != NSNotFound) return [@[MVFindingWords([english substringToIndex:semi.location]), MVFindingWords([english substringFromIndex:NSMaxRange(semi)])] componentsJoinedByString:@"; "];
+  if (rowFor(english, YES)) return MVSentence(english);
+  NSRange first = [english rangeOfString:@", "], at = first;
+  if (first.location == NSNotFound) return MVSentence(english);
+  // a part may hold the join, as `a link, an icon or a caret?` does: the first head the table holds, else the first
+  while (at.location != NSNotFound && !rowFor([english substringToIndex:at.location], YES))
+    at = [english rangeOfString:@", " options:0 range:NSMakeRange(NSMaxRange(at), english.length - NSMaxRange(at))];
+  if (at.location == NSNotFound) at = first;
+  return [@[MVFindingWords([english substringToIndex:at.location]), MVFindingWords([english substringFromIndex:NSMaxRange(at)])] componentsJoinedByString:@", "];
 }
 
 NSString *MVFormat(NSString *english, NSArray<NSString *> *values) {

@@ -2,10 +2,13 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
 import {
   buildScreen,
+  elementsOf,
+  evaluate,
   KEYBOARD_REF,
   ORIENTATIONS,
   otherHosts,
   rotationOf,
+  sizeUnitOf,
   type Device as Driven,
   type ScreenOptions,
 } from '@appdyno/core';
@@ -20,7 +23,9 @@ import {
 import {
   AUDIT_TYPES,
   DeviceError,
+  STANDARDS,
   type AuditType,
+  type Standard,
   type Traversal,
   type Tree,
 } from '@appdyno/protocol';
@@ -35,7 +40,8 @@ export type Opened = {
   reads: ScreenOptions;
   clean: (text: string) => string;
   shown: (tree: Tree, traversal?: Traversal[]) => Screen;
-  screen: () => Promise<Screen>;
+  /** The screen read now, or of a tree just read. */
+  screen: (tree?: Tree) => Promise<Screen>;
   /** The screen come to rest after what replaces it, as a launch or a link. */
   rested: (options?: TouchOptions) => Promise<Touched>;
   letGo: () => void;
@@ -63,6 +69,16 @@ function auditTypes(given: string[] | undefined): AuditType[] | undefined {
   if (given === undefined || given.every(known)) return given;
   throw wrong(`an audit's types are of ${AUDIT_TYPES.join(', ')}`);
 }
+
+/** The standard an audit was asked to count against, said here where it is none. */
+function auditStandard(given: string | undefined): Standard | undefined {
+  const known = (t: string): t is Standard => (STANDARDS as readonly string[]).includes(t);
+  if (given === undefined || known(given)) return given;
+  throw wrong(`an audit's standard is one of ${STANDARDS.join(', ')}`);
+}
+/** What a device is asked for: observations the rules may judge as passed, more than the findings given back. */
+const OBSERVED_MAX = 200;
+const FINDINGS = 50;
 
 /** What a device does beside reading and touching: its picture, its logs, its links, its windows and its agent. */
 export function membersOf({
@@ -169,31 +185,52 @@ export function membersOf({
         throw wrong(`an orientation is one of ${ORIENTATIONS.join(', ')}`);
       await device.setOrientation(rotationOf(orientation, device.platform, device.hello?.screen));
     },
-    async audit({ types, maxIssues } = {}) {
+    async audit({ types, maxIssues = FINDINGS, standard } = {}) {
       const asked = auditTypes(types);
-      const r = await device.audit({
-        ...(asked && { types: asked }),
-        ...(maxIssues !== undefined && { maxIssues }),
-      });
+      const against = auditStandard(standard);
+      if (!Number.isInteger(maxIssues) || maxIssues < 1 || maxIssues > OBSERVED_MAX)
+        throw wrong(`maxIssues is a whole number from 1 to ${OBSERVED_MAX}`);
+      const r = await device.audit({ ...(asked && { types: asked }), maxIssues: OBSERVED_MAX });
       // the read the checks ran on, where the device gives it, with what it tells of the order
-      const { elements } = r.read ? shown(r.read.tree, r.read.traversal) : await screen();
+      const tree = r.read?.tree ?? (await device.tree());
+      const { elements } = r.read ? shown(tree, r.read.traversal) : await screen(tree);
+      const { scan } = evaluate(r, {
+        platform: device.platform,
+        device: { serial, os: device.hello?.osVersion ?? '', virtual: device.virtual },
+        ...sizeUnitOf(device),
+        elements: elementsOf(tree, r.read?.traversal),
+        ...(against && { standard: against }),
+        ...(asked && { types: asked }),
+        ...(app && { app: { id: app } }),
+        clean,
+      });
       return {
-        issues: r.issues.map(({ type, rule, message, element, b }) => {
-          const words = element?.t ?? element?.d;
-          return {
-            type,
-            rule,
-            message: clean(message),
-            ...(words && { label: clean(words) }),
-            ...(b && { rect: { x: b[0], y: b[1], width: b[2] - b[0], height: b[3] - b[1] } }),
-          };
-        }),
-        truncated: r.truncated,
+        issues: scan.issues.slice(0, maxIssues).map((f) => ({
+          type: f.type,
+          rule: f.rule,
+          message: f.message,
+          ...(f.label && { label: f.label }),
+          ...(f.rect && { rect: f.rect }),
+          id: f.id,
+          outcome: f.outcome,
+          confidence: f.confidence,
+          class: f.class,
+          criteria: f.criteria,
+          ...(f.advisory && { advisory: f.advisory }),
+          ...(f.guidance && { guidance: f.guidance }),
+          ...(f.key && { key: f.key }),
+          ...(f.measured && { measured: f.measured }),
+          source: f.source,
+        })),
+        truncated: scan.truncated || scan.issues.length > maxIssues,
         elements,
         order: elements
           .flatMap((e) => (e.order === undefined ? [] : [{ ref: e.ref, at: e.order }]))
           .sort((a, b) => a.at - b.at)
           .map((e) => e.ref),
+        standard: scan.standard,
+        tested: scan.tested,
+        untested: scan.untested,
       };
     },
     async clearData(id) {

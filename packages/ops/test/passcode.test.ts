@@ -11,6 +11,7 @@ import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
   inCall,
+  keptDir,
   must,
   passcodeDir,
   pastPasscode,
@@ -38,7 +39,7 @@ import { readFlow, refuseHeldSecret } from '../src/flow/shared.js';
 import { laneEnv } from '../src/flow/test-lanes.js';
 import { parseFlow } from '@appdyno/flows';
 import { toolStep } from '../src/flow/tool-steps.js';
-import { inside } from '../src/writes.js';
+import { inside, readInside } from '../src/writes.js';
 import { z } from 'zod';
 
 /** A passcode of this test's own making: a search for it finds what this test left, and nothing else. */
@@ -618,6 +619,14 @@ describe('the folder the wrong tries are counted in', () => {
       /counts a saved passcode's wrong tries: no tool writes there/,
     );
     expect(() => inside({ writeDirs: [passcodeDir()] }, passcodeDir())).toThrow(/no tool writes/);
+  });
+
+  it("and neither is the folder beside it, where a phone's pairing is kept", () => {
+    const pairing = join(keptDir(), 'wifi-pairing', '00008110-0000000000000001.json');
+    expect(() => inside({ writeDirs: [homedir()] }, pairing)).toThrow(
+      /keeps its pairings with phones: no tool reads or writes there/,
+    );
+    expect(() => readInside({ writeDirs: [homedir()] }, pairing)).toThrow(/no tool reads/);
   });
 });
 

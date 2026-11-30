@@ -66,6 +66,8 @@
     <item name="a11y_price" type="id" />
     <item name="a11y_name" type="id" />
     <item name="a11y_ok" type="id" />
+    <item name="a11y_edge" type="id" />
+    <item name="a11y_enough" type="id" />
     <item name="frozen_status" type="id" />
     <item name="frozen_start" type="id" />
     <item name="battery_status" type="id" />

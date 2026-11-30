@@ -62,6 +62,16 @@ function opened(make: () => ServerContext) {
   };
 }
 
+/** The pane a send's answer goes to, by the send's name. */
+const answering = (name: string) =>
+  name.startsWith('app')
+    ? 'apps'
+    : name.startsWith('push')
+      ? 'push'
+      : name.startsWith('device')
+        ? 'device'
+        : 'openLink';
+
 /**
  * What a window sends to its device by the ops an agent calls, with the same arguments: a link, a push and the device's
  * conditions. Each line of progress goes back as it comes, then what the op did, or its refusal with what a person can
@@ -206,18 +216,12 @@ export function windowSends(
     ...certificateSends(device, call, tell),
     ...installSends(ctx, device, call, tell),
   };
-  const answering = (name: string) =>
-    name.startsWith('app')
-      ? 'apps'
-      : name.startsWith('push')
-        ? 'push'
-        : name.startsWith('device')
-          ? 'device'
-          : 'openLink';
-
   return {
     /** One op's call by a pane, on the session these sends open: a second would be a second session on the device. */
     call,
+
+    /** `set_device restore` for another pane, as Put Back All makes it, the Device pane's rows read again after. */
+    restore: () => sends.deviceRestore(),
 
     /**
      * A call a goal's step makes from its button: what it said, or why it would not. A click on the button is no yes to
@@ -244,10 +248,11 @@ export function windowSends(
       if (m.op !== 'control') return false;
       const { name } = m;
       // each takes the control of its own name, which is the one it is found by
-      const send = (sends as Record<string, (m: ViewerSaid<'control'>) => Promise<void>>)[name];
+      const send = (sends as Record<string, (m: ViewerSaid<'control'>) => Promise<unknown>>)[name];
       if (!send) return false;
-      void (ACTS.has(name) ? inOrder(() => send(m)) : send(m)).catch((e: unknown) =>
-        tell(answering(name), { ok: false, text: e instanceof Error ? e.message : String(e) }),
+      void (ACTS.has(name) ? inOrder(() => send(m).then(() => undefined)) : send(m)).catch(
+        (e: unknown) =>
+          tell(answering(name), { ok: false, text: e instanceof Error ? e.message : String(e) }),
       );
       return true;
     },

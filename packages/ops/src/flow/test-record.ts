@@ -3,6 +3,7 @@ import { existsSync, mkdirSync, readdirSync, statSync } from 'node:fs';
 import { arch, loadavg, release } from 'node:os';
 import { basename, dirname, extname, join, relative, resolve } from 'node:path';
 import {
+  a11yOfRun,
   hostOs,
   installedApp,
   osName,
@@ -303,6 +304,11 @@ export function writeRun(dir: string, r: RunRecord, o: RunFiles = {}) {
   put(junit, junitXml(suitesOf(r, named), r.shard && `shard ${r.shard.i}/${r.shard.n}`));
   if (o.report === false) return { junit };
   put(join(dir, 'verdict.txt'), verdictText(r, named));
+  // every file's audits in one, each finding once with the screens it was seen on: none where no file audited
+  const audits = r.cases.flatMap((c) =>
+    (c.a11y ?? []).map((a) => ({ ...a, file: a.file ?? c.file })),
+  );
+  if (audits.length) put(join(dir, 'a11y.json'), `${JSON.stringify(a11yOfRun(audits), null, 1)}\n`);
   const page = join(dir, 'index.html');
   put(page, testPage(r));
   put(o.prBody ?? join(dir, 'pr.md'), prBody(r));

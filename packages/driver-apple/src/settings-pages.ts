@@ -1,4 +1,16 @@
-import type { SettingsPage } from '@appdyno/core';
+import { type SettingsPage, sleep } from '@appdyno/core';
+
+export const SETTINGS_APP = 'com.apple.Preferences';
+const ANOTHER_SECTION = 'prefs:root=SCREEN_TIME';
+/** Long enough for Settings to take the first of two links. */
+const SECTION_MS = 700;
+
+/** A link while Settings shows another page of that section only brings that page back; a restart cost a read 15 s. */
+export async function openSettingsLink(open: (link: string) => Promise<void>, link: string) {
+  await open(ANOTHER_SECTION);
+  await sleep(SECTION_MS);
+  await open(link);
+}
 
 /** The links of Settings' pages, by what iOS 27 opened. */
 const EVERYWHERE = {

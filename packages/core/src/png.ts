@@ -1,8 +1,31 @@
 import { deflateSync, inflateSync } from 'node:zlib';
 import { must } from './must.js';
 
-/** A decoded screenshot: 8-bit RGB or RGBA rows, top to bottom. */
-export type Image = { width: number; height: number; channels: 3 | 4; data: Uint8Array };
+/**
+ * What a PNG's colour chunks say of its samples, as stored: `cicp`'s primaries, transfer, matrix and range, the ICC
+ * profile inflated, and whether it has `sRGB`.
+ */
+export type PngColour = {
+  cicp?: [number, number, number, number];
+  icc?: Buffer;
+  srgb?: boolean;
+  /** gAMA's value, times 100,000; cHRM's white point and primaries, x and y each, times 100,000. */
+  gama?: number;
+  chrm?: number[];
+};
+
+/**
+ * A decoded screenshot: 8-bit RGB or RGBA rows, top to bottom. A 16-bit PNG's samples are whole in `wide`, and what its
+ * colour chunks say is in `colour`.
+ */
+export type Image = {
+  width: number;
+  height: number;
+  channels: 3 | 4;
+  data: Uint8Array;
+  wide?: Uint16Array;
+  colour?: PngColour;
+};
 
 const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 
@@ -15,6 +38,7 @@ function storedRows(buf: Buffer) {
   let c: 3 | 4 | undefined;
   let sample = 1;
   const idat: Buffer[] = [];
+  let colour: PngColour | undefined;
   while (p + 8 <= buf.length) {
     const len = buf.readUInt32BE(p);
     const type = buf.toString('latin1', p + 4, p + 8);
@@ -28,6 +52,14 @@ function storedRows(buf: Buffer) {
       c = color === 6 ? 4 : 3;
       sample = depth / 8;
     } else if (type === 'IDAT') idat.push(data);
+    else if (type === 'cICP' && data.length >= 4)
+      colour = { ...colour, cicp: [data[0] ?? 0, data[1] ?? 0, data[2] ?? 0, data[3] ?? 0] };
+    else if (type === 'iCCP') colour = { ...colour, icc: inflatedIcc(data) };
+    else if (type === 'sRGB') colour = { ...colour, srgb: true };
+    else if (type === 'gAMA' && data.length >= 4)
+      colour = { ...colour, gama: data.readUInt32BE(0) };
+    else if (type === 'cHRM' && data.length >= 32)
+      colour = { ...colour, chrm: Array.from({ length: 8 }, (_, k) => data.readUInt32BE(4 * k)) };
     else if (type === 'IEND') break;
     p += 12 + len;
   }
@@ -35,7 +67,16 @@ function storedRows(buf: Buffer) {
   const stride = width * c * sample;
   const raw = inflateSync(Buffer.concat(idat), { maxOutputLength: height * (stride + 1) });
   if (raw.length < height * (stride + 1)) return null;
-  return { width, height, c, sample, stride, raw };
+  return { width, height, c, sample, stride, raw, colour };
+}
+
+/** An iCCP chunk's profile, after its name, NUL and method: one that does not inflate is empty, a profile not known. */
+function inflatedIcc(data: Buffer) {
+  try {
+    return inflateSync(data.subarray(data.indexOf(0) + 2), { maxOutputLength: 4 << 20 });
+  } catch {
+    return Buffer.alloc(0);
+  }
 }
 
 /**
@@ -53,14 +94,14 @@ export function pngChange(a: Buffer, b: Buffer): number {
 
 /**
  * PNG screenshots as pixels (zlib and the five row filters, no dependency). 16 bits a sample, as an iPhone's own screenshot
- * is, come out as their high byte.
+ * is, come out as their high byte in `data` and whole in `wide`; `colour` keeps the chunks that say what the samples are.
  * shortcut: RGB/RGBA, non-interlaced only (what the agents and an iPhone write); anything else is null
  */
 export function decodePng(buf: Buffer): Image | null {
   try {
     const rows = storedRows(buf);
     if (!rows) return null;
-    const { width, height, c, sample, stride, raw } = rows;
+    const { width, height, c, sample, stride, raw, colour } = rows;
     // a filter works on bytes, a pixel back: the pixel's bytes, whatever a sample's depth
     const pixel = c * sample;
     const out = new Uint8Array(height * stride);
@@ -92,11 +133,19 @@ export function decodePng(buf: Buffer): Image | null {
         }
       else return null;
     }
+    let wide: Uint16Array | undefined;
+    if (sample === 2) {
+      wide = new Uint16Array(out.length / 2);
+      for (let i = 0; i < wide.length; i++)
+        wide[i] = ((out[2 * i] ?? 0) << 8) | (out[2 * i + 1] ?? 0);
+    }
     return {
       width,
       height,
       channels: c,
       data: sample === 1 ? out : out.filter((_, i) => i % 2 === 0),
+      ...(wide && { wide }),
+      ...(colour && { colour }),
     };
   } catch {
     return null;

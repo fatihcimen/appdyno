@@ -1,0 +1,191 @@
+import type { A11yFinding, A11yScan } from '@appdyno/protocol';
+import { countedCriteria, standardName } from './standards.js';
+import type { SizeUnit } from './targets.js';
+import { compressCriteria } from './untested.js';
+
+/** More of one rule, outcome and setting than this are one line. */
+const FOLD_OVER = 3;
+/** How many elements a folded line or a group names before it counts the rest. */
+const NAMED = 3;
+/** The fixed phrase: nothing an answer says is a verdict on the app as a whole. */
+export const NOT_CONFORMANCE = 'Not a conformance result.';
+
+/**
+ * What a person greps for: an Android id as `id/pay`, an iOS identifier as `#pay`, else the words, else the place, in
+ * tap units; else the words the issue gave, of an element no read had.
+ */
+export function keyWords(f: A11yFinding, unit: SizeUnit) {
+  const k = f.key;
+  if (k?.kind === 'id' || k?.kind === 'testTag')
+    return unit === 'dp' ? `${k.kind === 'id' ? 'id' : 'tag'}/${k.value}` : `#${k.value}`;
+  if (k?.kind === 'label') return JSON.stringify(k.value);
+  if (f.rect)
+    return `at ${Math.round(f.rect.x + f.rect.width / 2)},${Math.round(f.rect.y + f.rect.height / 2)}`;
+  return f.label ? JSON.stringify(f.label) : '';
+}
+
+const variantOf = (f: A11yFinding) =>
+  f.variant ? ` [${f.variant.setting} ${f.variant.value}]` : '';
+const letter = (f: A11yFinding) => (f.outcome === 'failed' ? 'F' : '?');
+
+/** One WCAG finding: id, criteria, how sure, the value, the key; the words where they help; the API to change. */
+function line(f: A11yFinding, unit: SizeUnit) {
+  const key = keyWords(f, unit);
+  const words =
+    f.key?.kind === 'id' && f.rule.endsWith('contrast') && f.label
+      ? ` ${JSON.stringify(f.label)}`
+      : '';
+  const fix = f.outcome === 'failed' && f.fix ? ` fix ${f.fix.api}` : '';
+  return `${letter(f)} ${f.id}${variantOf(f)} ${f.criteria.join(',')} ${f.confidence} ${f.message}${key ? ` ${key}` : ''}${words}${fix}`;
+}
+
+/** The elements a line names, the same key once with how many: rows a list piles at one place while it loads. */
+const keysOf = (fs: readonly A11yFinding[], unit: SizeUnit) => {
+  const times = new Map<string, number>();
+  for (const f of fs) {
+    const k = keyWords(f, unit) || f.id;
+    times.set(k, (times.get(k) ?? 0) + 1);
+  }
+  const keys = [...times].map(([k, n]) => (n > 1 ? `${k} ×${n}` : k));
+  return `${keys.slice(0, NAMED).join(' ')}${keys.length > NAMED ? ` (+${keys.length - NAMED})` : ''}`;
+};
+
+/**
+ * The WCAG findings, one a line, and more than three of one rule, outcome and setting as one. Fewer that say the same
+ * at one place, as rows a list piles there while it loads, are one line with how many: its first id, the rest in data.
+ */
+function wcagLines(fs: readonly A11yFinding[], unit: SizeUnit) {
+  const groups = new Map<string, A11yFinding[]>();
+  for (const f of fs) {
+    const k = `${f.rule} ${f.outcome} ${variantOf(f)}`;
+    groups.set(k, [...(groups.get(k) ?? []), f]);
+  }
+  const same = (f: A11yFinding) => line({ ...f, id: '' }, unit);
+  const done = new Set<string>();
+  return fs.flatMap((f) => {
+    const k = `${f.rule} ${f.outcome} ${variantOf(f)}`;
+    const group = groups.get(k) ?? [];
+    if (group.length <= FOLD_OVER) {
+      const s = same(f);
+      if (done.has(s)) return [];
+      done.add(s);
+      const n = group.filter((g) => same(g) === s).length;
+      return [`${line(f, unit)}${n > 1 ? ` ×${n}` : ''}`];
+    }
+    if (done.has(k)) return [];
+    done.add(k);
+    const criteria = [...new Set(group.flatMap((g) => g.criteria))].join(',');
+    return [
+      `${letter(f)} ${group.length} ${f.rule}${variantOf(f)} (${criteria}): ${keysOf(group, unit)}`,
+    ];
+  });
+}
+
+/** What is not WCAG's, folded by where its guidance comes from: `platform 1 (under 48 dp: id/small)`. */
+function alsoLine(fs: readonly A11yFinding[], unit: SizeUnit) {
+  const part = (cls: A11yFinding['class'], name: string) => {
+    const mine = fs.filter((f) => f.class === cls);
+    if (!mine.length) return [];
+    const by = new Map<string, A11yFinding[]>();
+    for (const f of mine)
+      by.set(f.guidance ?? f.rule, [...(by.get(f.guidance ?? f.rule) ?? []), f]);
+    const groups = [...by].map(([g, list]) => `${g}: ${keysOf(list, unit)}`).join('; ');
+    return [`${name} ${mine.length} (${groups})`];
+  };
+  const parts = [...part('platform', 'platform'), ...part('bestPractice', 'best practice')];
+  return parts.length ? [`also: ${parts.join('; ')}`] : [];
+}
+
+/** Ids as a list, or `none`. */
+const list = (ids: readonly string[]) => (ids.length ? ids.join(' ') : 'none');
+
+/** What changed since the app's last scan on this device. */
+function comparedLine(scan: A11yScan, app: string | undefined) {
+  const c = scan.compared;
+  if (!c) return [];
+  const of = app ? ` of ${app}` : '';
+  if ('otherScreen' in c) return [`since the last scan${of}: another screen, so no verdicts`];
+  return [
+    `since the last scan${of}: fixed ${list(c.fixed)}; still failing ${list(c.stillFailing)}; new ${list(c.new)}; gone ${list(c.gone)}`,
+  ];
+}
+
+/** How a setting's check ended, in words. */
+const ENDED: Record<NonNullable<A11yScan['sweep']>['ran'][number]['outcome'], string> = {
+  checked: 'checked',
+  'not-set': 'not set',
+  'screen-changed': 'not checked, the screen changed',
+  failed: 'not checked',
+};
+
+/** What a sweep did: each setting and how its check ended, and whether all was put back, else what to do. */
+export function sweepLine(scan: Pick<A11yScan, 'sweep'>) {
+  const sw = scan.sweep;
+  if (!sw) return [];
+  const each = sw.ran.map(
+    (r) => `${r.setting} ${r.value} ${ENDED[r.outcome]}${r.why ? ` (${r.why})` : ''}`,
+  );
+  const back = sw.notRestored.length
+    ? `could not put back ${sw.notRestored.join('; ')}: set_device restore`
+    : 'all put back';
+  return [`settings: ${[...each, back].join('; ')}`];
+}
+
+/**
+ * What a baseline file says of a scan, or what the scan wrote into it, in one line: new, known and waived counted, the
+ * file's fixed ones by id, as `rewrite` takes them out, and waivers that ran out.
+ */
+export function baselineLine(b: NonNullable<A11yScan['baseline']>, rewrite: string) {
+  const head = b.written
+    ? `${b.file} written: ${b.written.added.length} put in, ${b.written.removed.length} taken out`
+    : `against ${b.file}: new ${b.new.length}`;
+  return [
+    head,
+    `known ${b.known}`,
+    `waived ${b.waived}`,
+    ...(b.fixed.length
+      ? [`fixed ${list(b.fixed)}, in it and gone now: ${rewrite} takes them out`]
+      : []),
+    ...(b.expired.length ? [`waivers run out: ${b.expired.join(', ')}`] : []),
+  ].join('; ');
+}
+
+/**
+ * A scan's short answer, as the tool and the Mac pane say it: the counts and what was not tested, every time; the WCAG
+ * findings a line each, at most `max` of them, only the new ones against a baseline; the rest folded into one line.
+ * Never a verdict on the app.
+ */
+export function scanSummary(
+  scan: A11yScan,
+  o: { unit: SizeUnit; app?: string; max?: number; folder?: string; rewrite?: string },
+): string[] {
+  const all = countedCriteria(scan.standard);
+  const wcag = scan.issues.filter((f) => f.class === 'wcag');
+  const failed = wcag.filter((f) => f.outcome === 'failed').length;
+  const person = wcag.length - failed;
+  const shown = scan.baseline ? scan.issues.filter((f) => f.baseline === 'new') : scan.issues;
+  const lines = shown.filter((f) => f.class === 'wcag');
+  const listed = lines.slice(0, o.max ?? lines.length);
+  const left = lines.length - listed.length;
+  return [
+    `${standardName(scan.standard)}, this screen: ${failed} failed, ${person} for a person; ${scan.tested.length} of ${all.length} criteria tested, ${scan.untested.length} not. ${NOT_CONFORMANCE}`,
+    ...comparedLine(scan, o.app),
+    ...(scan.baseline ? [baselineLine(scan.baseline, o.rewrite ?? 'a write')] : []),
+    ...wcagLines(listed, o.unit),
+    ...(left > 0
+      ? [
+          `(+${left} more${o.folder ? ` in ${o.folder}/scan.json` : ', not listed: dir keeps every one'})`,
+        ]
+      : []),
+    ...alsoLine(shown, o.unit),
+    `not tested: ${
+      compressCriteria(
+        scan.untested,
+        all.map((c) => c.sc),
+      ) || 'none'
+    }`,
+    ...(scan.truncated ? ['more were found than listed: the audit stopped at its limit'] : []),
+    ...sweepLine(scan),
+    ...(o.folder ? [`full detail: ${o.folder}/scan.json, crops in ${o.folder}/crops`] : []),
+  ];
+}

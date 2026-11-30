@@ -9,6 +9,10 @@ export type Overlay = { kind: string; rect: Rect; close: string };
 export type PlatformScreen = {
   /** What of this platform's audit is about contrast: a type it does not have refuses the whole audit. */
   readonly contrastAudits: readonly AuditType[];
+  /** The unit an accessibility rule measures sizes in, WCAG2ICT's reading of the CSS px: points or dp. */
+  readonly sizeUnit: 'pt' | 'dp';
+  /** The words an element draws, where its text is not them, as a switch's value; absent: its text. */
+  readonly wordsDrawn?: (e: UiElement) => string | undefined;
   /** The system alert on the screen, whatever it asks. */
   systemAlert(tree: Tree, elements: UiElement[]): SystemAlert | undefined;
   /** The window `w` of the tree is one a person uses over the app in front, and no app of its own: a keyboard, a system alert, a chooser. */

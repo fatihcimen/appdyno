@@ -1,4 +1,5 @@
 import {
+  a11yOfRun,
   inBy,
   must,
   nearest,
@@ -32,6 +33,7 @@ import { checkApp } from '../policy.js';
 import { LOOKS_ONLY, showSelector } from '../step-schemas.js';
 import { selectorOf } from '../checks.js';
 import type { ActionOut } from '../schemas.js';
+import type { Clean } from '../answer-summary.js';
 import type { Session } from '../session.js';
 import type { Steps } from '../steps.js';
 import { keyboardFirst } from '../keyboard.js';
@@ -44,8 +46,9 @@ import { failedSince } from '../network-watch.js';
 import { mockLine, opCall, REPLAY_WAIT_MS, SHOTS_DIR, type StepPlace } from './op-call.js';
 import { freshen } from './fresh.js';
 import { readerAsTheFlowSays } from './reader.js';
-import { auditWithin, checkedHere, checkHere } from './own-checks.js';
+import { checkedHere, checkHere } from './own-checks.js';
 import { prepared, preparedCommand, type PreparePlace } from './prepare.js';
+import { runAudits, type Audits } from './run-audits.js';
 import { cleanupLine, loadRecording, readsOf } from './shared.js';
 import { looksStill } from './still.js';
 import { keepEvidence } from './test-evidence.js';
@@ -80,7 +83,7 @@ const filedValues = (values: Record<string, string>, o: ReplayOptions) =>
   Object.entries(values).flatMap(([name, v]) => (o.params?.[name] === undefined && v ? [v] : []));
 
 const lineOf = (r: RunResult['steps'][number]) =>
-  `${r.phase ? `${r.phase} ` : ''}${r.n}. ${r.step}: ${r.skipped ? `skipped, ${r.skipped}` : r.settledMs !== undefined ? `settled in ${r.settledMs} ms` : `${r.ms} ms`}${r.settled === false ? ' (the screen may still be changing)' : ''}`;
+  `${r.phase ? `${r.phase} ` : ''}${r.n}. ${r.step}: ${r.skipped ? `skipped, ${r.skipped}` : r.settledMs !== undefined ? `settled in ${r.settledMs} ms` : `${r.ms} ms`}${r.settled === false ? ' (the screen may still be changing)' : ''}${r.note ? `; ${r.note}` : ''}`;
 
 /** A failure's first line: where it is, and of which part of the run. */
 const failedAt = (file: string, f: RunFailure) =>
@@ -111,8 +114,10 @@ const failureText = (file: string, f: RunFailure) =>
   ].join('\n');
 
 /** Every step that ran to its end, in order: the setup's, the flow's own, the teardown's. */
-const linesOf = (r: RunResult) =>
-  [...(r.setup ?? []), ...r.steps, ...(r.teardown?.steps ?? [])].map(lineOf);
+const linesOf = (r: RunResult) => [
+  ...[...(r.setup ?? []), ...r.steps, ...(r.teardown?.steps ?? [])].map(lineOf),
+  ...(r.a11y?.length ? [a11yOfRun(r.a11y).verdict] : []),
+];
 
 /**
  * A teardown's failures, apart from how the flow's own steps ended: what it was to clean up is still there, so the
@@ -126,8 +131,7 @@ const teardownText = (file: string, r: RunResult) =>
       ].join('\n')
     : undefined;
 
-/** What a `prepare` step needs of its run beside a step's place. */
-type Place = StepPlace & PreparePlace & { platform: string };
+type Place = StepPlace & PreparePlace & Audits & { platform: string };
 
 /** A step's op: a rule a flow's `mock` sets is said to be its file's, beside a person's and a client's own. */
 const stepOp = (op: Op, st: FlowStep, at: Place): Op =>
@@ -187,6 +191,7 @@ function placeOf(
   flow: Flow,
   file: string,
   o: ReplayOptions,
+  audits: Audits,
 ): Place {
   const { platform } = s.device;
   if (!flow.steps.some((st) => runsOn(st, platform)))
@@ -197,7 +202,8 @@ function placeOf(
   return {
     file,
     shots: o.shots ?? SHOTS_DIR,
-    update: ctx.options.updateBaselines === true,
+    // a run in another language saves no baseline
+    update: ctx.options.updateBaselines === true && !audits.locale,
     mocked: [],
     platform,
     prepares: o.prepares === true,
@@ -205,6 +211,7 @@ function placeOf(
     printed: o.printed ?? {},
     secrets: flow.secrets,
     kept: new Set(Object.keys(o.params ?? {})),
+    ...audits,
   };
 }
 
@@ -225,6 +232,24 @@ async function prepareStep(steps: Steps, s: Session, st: FlowStep) {
   // no error here: if it never comes, the op itself refuses, with the nearest candidates
   await steps.waitFor(s, { selector: st.selector, gone: false, timeoutMs: REPLAY_WAIT_MS }, false);
   await steps.holdsStill(s, st.selector);
+}
+
+/** A step's op that refused: no failure where an alert answered once is gone, a wait that ran out said as its time. */
+async function refusedStep(s: Session, st: FlowStep, e: unknown, steps: Steps, clean: Clean) {
+  if (!(e instanceof ToolError)) throw e;
+  // a prompt comes once: a run after the one that answered it finds none, and that is no failure of the run; a
+  // button not on it, or a screen not read, is
+  if (st.action === 'alert' && e.code === 'NOT_FOUND' && e.message.startsWith(NO_ALERT))
+    return undefined;
+  // a wait that ran out fails as a check does, and a flow says it as the time it is
+  if (st.action !== 'wait_for' || e.code !== 'CHECK_FAILED') throw e;
+  const screen = await s.read();
+  const what = showSelector(selectorOf(st.selector) ?? {});
+  const near = nearest(screen.list, st.selector?.text ?? st.selector?.id).map((e) => steps.line(e));
+  throw new ToolError(
+    `${st.args.gone ? '' : overApp(s, screen, clean)}${what} ${st.args.gone ? 'still there' : 'not shown'} after ${String(st.args.timeoutMs ?? REPLAY_WAIT_MS)} ms${near.length > 0 ? `; nearest: ${near.join('; ')}` : ''}`,
+    'TIMEOUT',
+  );
 }
 
 /** Runs flows through the operations themselves, as an agent's calls would. */
@@ -269,8 +294,12 @@ export function flowRunner(
     }
   };
 
+  const { inLanguage, afterStep, goAndAgain } = runAudits(ops, opInput, clean);
+
   const act = async (s: Session, st: FlowStep, at: Place): Promise<StepOutcome> => {
     const t0 = Date.now();
+    const own = at.locale && (await inLanguage(s, st, at, t0));
+    if (own) return own;
     if (st.action === 'prepare') {
       const values = await prepared(ctx, s, st, at, clean);
       return { actMs: Date.now() - t0, values };
@@ -279,34 +308,22 @@ export function flowRunner(
       await checkHere(s, st, clean, steps.line);
       return { actMs: Date.now() - t0 };
     }
-    const [name, args] = opCall(st, at);
+    const [name, given] = opCall(st, at);
+    // in another language, each start of the app is in it
+    const args =
+      at.locale && name === 'launch_app' ? { ...given, language: at.locale.value } : given;
     const op = stepOp(must(ops()[name], `the op ${name}`), st, at);
-    const answered = await op.handler(opInput(name, args, st.action)).catch(async (e: unknown) => {
-      if (!(e instanceof ToolError)) throw e;
-      // a prompt comes once: a run after the one that answered it finds none, and that is no failure of the run; a
-      // button not on it, or a screen not read, is
-      if (st.action === 'alert' && e.code === 'NOT_FOUND' && e.message.startsWith(NO_ALERT))
-        return undefined;
-      // a wait that ran out fails as a check does, and a flow says it as the time it is
-      if (st.action !== 'wait_for' || e.code !== 'CHECK_FAILED') throw e;
-      const screen = await s.read();
-      const what = showSelector(selectorOf(st.selector) ?? {});
-      const near = nearest(screen.list, st.selector?.text ?? st.selector?.id).map((e) =>
-        steps.line(e),
-      );
-      throw new ToolError(
-        `${st.args.gone ? '' : overApp(s, screen, clean)}${what} ${st.args.gone ? 'still there' : 'not shown'} after ${String(st.args.timeoutMs ?? REPLAY_WAIT_MS)} ms${near.length > 0 ? `; nearest: ${near.join('; ')}` : ''}`,
-        'TIMEOUT',
-      );
-    });
+    const answered = await op
+      .handler(opInput(name, args, st.action))
+      .catch((e: unknown) => refusedStep(s, st, e, steps, clean));
     const data = (answered?.data ?? {}) as Partial<ActionOut> & { added?: string[] };
     // what a file of answers made is this run's too
     if (st.action === 'mock')
       at.mocked.push(...(st.args.request === undefined ? (data.added ?? []) : [mockLine(st, at)]));
     // a step that only looks has no answer to say it in: a request that failed under it is this step's all the same
     const warnings = [...(data.warnings ?? []), ...(await failedSince(s, t0, '', clean))];
-    if (st.action === 'audit' && answered) auditWithin(st, answered);
     const whole = Date.now() - t0;
+    const note = await afterStep(s, st, at, t0, answered);
     const settledMs = WHOLE_STEP.has(st.action)
       ? whole
       : LOOKS_ONLY.has(st.action)
@@ -318,6 +335,7 @@ export function flowRunner(
       ...(data.settled !== undefined && { settled: data.settled }),
       ...(data.changed !== undefined && { changed: data.changed }),
       ...(warnings.length > 0 && { warnings }),
+      ...(note && { note }),
     };
   };
 
@@ -340,11 +358,12 @@ export function flowRunner(
    * hidden from all this run shows or saves, as a screen may hold it. `onStep` is the hook a measure of
    * each step takes (the journey performance suite).
    */
-  const run = async (
+  const go = async (
     s: Session,
     flow: Flow,
     file: string,
-    o: ReplayOptions = {},
+    o: ReplayOptions,
+    audits: Audits,
   ): Promise<RunResult> => {
     if (loadRecording(ctx, s.device.serial)?.state.running)
       throw new ToolError(
@@ -357,7 +376,7 @@ export function flowRunner(
         `from ${from}: this flow has steps 1 to ${flow.steps.length}`,
         'INVALID_ARGUMENT',
       );
-    const at = placeOf(ctx, s, flow, file, o);
+    const at = placeOf(ctx, s, flow, file, o, audits);
     validate(flow, at);
     await readerAsTheFlowSays(s, flow, at.platform);
     const asked = stepsInOrder(flow, 1, at.platform).filter((st) => st.action === 'request');
@@ -404,6 +423,7 @@ export function flowRunner(
           reportProgress(`step ${n} of ${total}: ${st.action}`);
         },
       });
+      if (at.audits.length) result.a11y = at.audits;
       return result;
     } finally {
       undo();
@@ -412,6 +432,15 @@ export function flowRunner(
       if (left && result) result.cleanup = [cleanupLine('take out its mock rules', clean(left))];
     }
   };
+
+  /**
+   * A flow on the session's device, with each step's time from action to settled. A secret's value is
+   * hidden from all this run shows or saves, as a screen may hold it. `onStep` is the hook a measure of
+   * each step takes (the journey performance suite). Where its audit steps ask for a language, the flow runs again in it
+   * after a pass.
+   */
+  const run = (s: Session, flow: Flow, file: string, o: ReplayOptions = {}): Promise<RunResult> =>
+    goAndAgain(s, flow, file, o, go);
 
   return { run, linesOf, failureText, teardownText };
 }

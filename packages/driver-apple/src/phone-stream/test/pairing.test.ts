@@ -144,7 +144,11 @@ describe('a pairing', () => {
     await channel.verify();
     const failure = await channel.pair(() => undefined).catch((e: unknown) => e);
     expect(failure).toBeInstanceOf(PhoneRefusal);
-    expect(failure).toMatchObject({ need: 'not-trusted', message: 'the person said no' });
+    expect(failure).toMatchObject({
+      need: 'not-trusted',
+      message: 'the person said no',
+      hint: expect.stringContaining('tap Trust') as unknown,
+    });
     expect(phone.known.size).toBe(0);
   });
 
@@ -238,9 +242,9 @@ describe('finding a phone', () => {
 
   it('goes by its name first, and then tries what else is there', () => {
     const found = [at('A'), at('B')];
-    expect(phonesToTry(found, 'B')).toEqual([at('B'), at('A')]);
-    expect(phonesToTry(found, 'C')).toEqual(found);
-    expect(phonesToTry([], 'C')).toEqual([]);
+    expect(phonesToTry(found, { phone: 'B' })).toEqual([at('B'), at('A')]);
+    expect(phonesToTry(found, { phone: 'C' })).toEqual(found);
+    expect(phonesToTry([], { phone: 'C' })).toEqual([]);
   });
 
   describe('the one that proves itself', () => {
@@ -257,7 +261,7 @@ describe('finding a phone', () => {
         () => Promise.resolve([at('PHONE', 'other'), at('NEW', 'it')]),
       ];
       const prove = vi.fn(proving({ other: () => Promise.reject(refusing), it: () => 'proved' }));
-      await expect(firstProved(looks, 'PHONE', prove)).resolves.toBe('proved');
+      await expect(firstProved(looks, { phone: 'PHONE' }, prove)).resolves.toBe('proved');
       expect(prove).toHaveBeenCalledTimes(2);
     });
 
@@ -268,7 +272,7 @@ describe('finding a phone', () => {
       ];
       const failure = await firstProved(
         looks,
-        'PHONE',
+        { phone: 'PHONE' },
         proving({ other: () => Promise.reject(refusing) }),
       ).catch((e: unknown) => e);
       expect(failure).toMatchObject({ need: 'not-connected' });
@@ -279,13 +283,13 @@ describe('finding a phone', () => {
       const forgot = new PhoneRefusal('not-paired', 'the phone no longer knows this Mac');
       const looks = [() => Promise.resolve([at('PHONE', 'it'), at('OTHER', 'other')])];
       const prove = vi.fn(proving({ it: () => Promise.reject(forgot), other: () => 'no' }));
-      await expect(firstProved(looks, 'PHONE', prove)).rejects.toBe(forgot);
+      await expect(firstProved(looks, { phone: 'PHONE' }, prove)).rejects.toBe(forgot);
       expect(prove).toHaveBeenCalledOnce();
     });
 
     it('with nothing there says the phone is not on this network', async () => {
       await expect(
-        firstProved([() => Promise.resolve([])], 'PHONE', vi.fn()),
+        firstProved([() => Promise.resolve([])], { phone: 'PHONE' }, vi.fn()),
       ).rejects.toMatchObject({
         need: 'not-connected',
         message: 'the phone is not on this network',
@@ -295,7 +299,7 @@ describe('finding a phone', () => {
 
   it('reads its name, host and port from what is advertised', () => {
     expect(phonesIn(browsed)).toEqual([
-      { phone: '5E1F0A2B', host: 'Test-iPhone.local.', port: 49152 },
+      { phone: '5E1F0A2B', tag: 'Ab12Cd34', host: 'Test-iPhone.local.', port: 49152 },
     ]);
     expect(phonesIn(browsed.slice(0, 3))).toEqual([]);
   });

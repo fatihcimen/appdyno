@@ -19,7 +19,15 @@ import { REPRO_FLOW, sharedFlow } from './repro-flow.js';
 import { contentsOf, filesUnder, kindOf, put, writeRun, type RunFiles } from './test-record.js';
 
 /** What a run writes at the top of its folder from its record: a merge or a copy writes its own. */
-const WRITTEN = ['run.json', 'verdict.txt', 'index.html', 'junit.xml', 'pr.md', 'timings.json'];
+const WRITTEN = [
+  'run.json',
+  'verdict.txt',
+  'index.html',
+  'junit.xml',
+  'pr.md',
+  'timings.json',
+  'a11y.json',
+];
 
 /** The record of the run a folder holds. */
 export function readRun(dir: string): RunRecord {

@@ -164,7 +164,14 @@ static MVApp *gApp;
 /// A `tick` comes up to 60 times a second and needs nothing of the main thread.
 - (void)receive:(NSDictionary *)message {
   NSString *op = message[@"op"];
-  if ([op isEqual:@"tick"]) return [[self stageNamed:message[@"stage"]] tick:message];
+  if ([op isEqual:@"tick"]) {
+    MVStage *stage = [self stageNamed:message[@"stage"]];
+    if (stage) return [stage tick:message];
+    // a stage its first `attach` makes is made on the main queue, where this follows it
+    return dispatch_async(dispatch_get_main_queue(), ^{
+      [[self stageNamed:message[@"stage"]] tick:message];
+    });
+  }
   dispatch_async(dispatch_get_main_queue(), ^{
     [self handle:op message:message];
   });

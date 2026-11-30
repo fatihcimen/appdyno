@@ -251,7 +251,28 @@ export type ViewerOrder = Staged &
         focus?: boolean;
         zoom?: number;
       }
-    | { op: 'audit'; state: string; issues: unknown[]; truncated?: boolean; why?: string }
+    /**
+     * The Accessibility pane's findings as the rules judge them, under `standard`: the head of `check_screen`'s answer
+     * (`summary`), the criteria not tested, each criterion named by its number (`names`), and what the scan it was
+     * compared with found that this one does not (`was`).
+     */
+    | {
+        op: 'audit';
+        state: string;
+        standard: string;
+        issues: unknown[];
+        summary?: string;
+        /** What a project's accessibility baseline file says of the scan, as `check_screen`'s line says it. */
+        baseline?: string;
+        /** The baseline file chosen for the app shown, and why it could not be read. */
+        baselineFile?: string;
+        baselineWhy?: string;
+        untested?: string[];
+        names?: Record<string, string>;
+        was?: unknown[];
+        truncated?: boolean;
+        why?: string;
+      }
     | { op: 'banner'; id?: string; text?: string; needsDone?: boolean; sound?: boolean }
     | ({ op: 'clients' } & Record<string, unknown>)
     | { op: 'copied'; file: string }

@@ -155,10 +155,16 @@ The Inspector (⌥⌘I) is the system's own, 320 points wide and edge to edge, a
 
 #### Accessibility
 
-- It shows what `check_screen` with `check: accessibility` finds on the screen shown, by kind, each kind counted. It is the same audit that names the contrast of the element under the pointer: one audit, never two.
+- It shows what `check_screen` with `check: accessibility` finds on the screen shown, as the tool's rules judge it, against the standard its menu names: WCAG 2.2 AA unless WCAG 2.1 AA, 2.0 AA or 2.2 AAA is chosen, which judges what is shown again with no new audit. Its head is the first line of the tool's own answer: what failed, what is for a person, how many criteria were tested and how many not, and that it is not a conformance result. It is the same audit that names the contrast of the element under the pointer: one audit, never two, and a text the rules pass is no issue there either.
+- WCAG failures come first, certain before likely, then what a person must check. Each says how sure it is in a word, Certain, Likely or Needs a person, with a symbol of its own, then its measure and the element's own words; findings that say the same at one place are one, with how many, as `×2`. The platform's guidance, good practice and the criteria no check tested stand closed under their counts until opened. Where nothing is found, the pane says no failure was found by these checks and how many criteria were not tested, never that the screen passes.
+- The window keeps its own last checks of each app, never the one an agent's `check_screen` compares with, as a screen audited here by itself would take an agent's fixed findings from it. A screen checked again, after a fix as after Check Again, says New or Still failing of each finding, and lists what the last check found and this one does not: Fixed, or Gone where its element is not on the screen.
 - The screen is read while the pane shows, and audited once it has stayed the same for a second, as an audit holds the device's queue for seconds. A new screen is audited again, and **Check Again** audits the one shown.
 - No audit runs during a recording, as a click would then be named by the screen it made, and the pane says so.
-- An issue chosen is marked on the device's picture, as the element under the pointer is.
+- A finding chosen is marked on the device's picture, as the element under the pointer is. Its tooltip holds all it says, its id, what to search the source for, and the AAA criteria it also misses.
+- **Export** writes the check shown, whole, to a folder on the Desktop, as `check_screen` with `dir` writes one: `scan.json`, and the picture and a crop of each finding while the screen is still the one checked.
+- **Check With Settings** checks the screen again under the largest text, the other appearance, Increase Contrast, Bold Text or landscape, or all of them, as `check_screen` with `settings` does: each set, checked and put back in turn, under the standard shown. Its steps are listed as they come, then what each setting came to and what a setting showed that the screen as it is does not. What could not be put back is said plainly, with what it reads now, and **Put Back Settings** puts it back as `set_device restore` does, after which the Device pane reads its rows again, as after its own Put Back All. A finding a setting showed is marked on the picture where it stands, except one found in landscape, whose frame stands nowhere on the screen as it is. Nothing is changed during a recording or a measure, and the window audits none of the screens a setting makes. Being the call an agent makes, it is kept as the app's last scan, which an agent's next `check_screen` compares with, as the window's own checks never are; so it says no New or Still failing.
+- **Baseline…** chooses the baseline file the app's checks are judged against, as `check_screen` with `baseline` judges them; a project keeps its own in `.appdyno/a11y-baseline.json`. The choice is kept for the app, from one window to the next; with none chosen, the pane says nothing of a baseline. With one, the head says what the tool's next line says, new, known and waived, and each finding says Not in the baseline, In the baseline or Waived beside its outcome. A check with settings is judged against it too. A file picked here is the person's own, read where it is as their own command line would read it, with no `--allow-write` needed: the pick is the consent. Only the one path kept for the app is read so, only a `.json` file, and never one in appdyno's own state folder; the pane says why under the head of one refused, as it does of a file it cannot read. An agent's own `check_screen` with `baseline` keeps to the folders the hub was given, whatever was picked here.
+- **Update Baseline** writes that file from the screen shown, under the standard shown, as `check_screen` with `check: accessibility_baseline` and `baseline` does: the click is the consent to write it. What it put in and took out is said under the head, and the check shown is judged against the file again. It writes where the file is, under the same limits as the pick, and whole: the new text goes to a file beside it, renamed over it once written, so a write cut short leaves the file as it was. A refusal is said plainly, in its own words. It writes nothing during a recording or a measure, as the write audits the screen. Being the call an agent makes, it is kept as the app's last scan, as a check with settings is.
 
 #### Links
 
@@ -192,7 +198,7 @@ The Inspector (⌥⌘I) is the system's own, 320 points wide and edge to edge, a
 - It shows the app's own views in 3D, as `read_screen` `views` reads them, the call an agent makes: on a simulator by the view probe, which **Start With the View Probe** puts in the app in front by starting it again, and on Android from the system's dump of the activity in front. An iPhone gives no views.
 - Each view drawn is a plane at its frame, lifted over its parent and over every view drawn before it that it covers, and its edges are lines. The screen's own view, and each view that holds no other, is cut from a screenshot taken with the read; a view that holds others is its outline alone, as is one that holds nothing and covers nearly all of the screen, which is most often a clear layer over the rest, as the container of iOS 27's floating bars is. A drag turns the views, up to 85° about the vertical and 70° about the horizontal, and **Spread** sets how far apart the layers stand.
 - The camera has no perspective, so a click on views faced straight chooses the view the read draws at that point, at any spread: the last drawn there. A click again at the same place chooses the view behind the one chosen, and so on through all that are drawn there, so a clear layer in front holds nothing back.
-- A view chosen, by a click on its plane or on its row, is marked on the device's picture, as an Accessibility issue is, and stands whole under the list: its class, id, words, frame, alpha and controller, then the constraints that place it, the lines `read_screen` `views` with a `selector` gives an agent, such as `leading = superview.margins.leading + 16 @1000`. A view SwiftUI lays out says it has none. On Android the card is headed Layout parameters, and shows the layout parameters that read gives an agent there, such as `start = parent.start + 10dp`, or that the app is no debuggable build, which alone they are read from inside. Where the screen changed since the read, the pane says so and shows nothing of another view.
+- A view chosen, by a click on its plane or on its row, is marked on the device's picture, as an Accessibility finding is, and stands whole under the list: its class, id, words, frame, alpha and controller, then the constraints that place it, the lines `read_screen` `views` with a `selector` gives an agent, such as `leading = superview.margins.leading + 16 @1000`. A view SwiftUI lays out says it has none. On Android the card is headed Layout parameters, and shows the layout parameters that read gives an agent there, such as `start = parent.start + 10dp`, or that the app is no debuggable build, which alone they are read from inside. Where the screen changed since the read, the pane says so and shows nothing of another view.
 - On a SwiftUI screen it shows the hosting views and the UIKit views SwiftUI is built on, and on iOS 27.2 none of SwiftUI's own text and shapes, as `read_screen` `views` gives an agent: `read_screen` has their words.
 - On Android, a Compose screen of any build shows Compose's nodes from the screen's elements, each under the view that holds it, by its role and at the element's place, as `read_screen` `views` gives an agent; where that view is not found they stand apart, with a note.
 - **Copy Picture** puts the view chosen on the board, cut at its frame from the screenshot the views were read with: what `take_screenshot` `ref` gives an agent of an element of the screen.
@@ -445,19 +451,30 @@ A cable stays the default. The network is a person's choice, made once for each 
 | device  | pairing                                                                                      | a window                                                     |
 | ------- | -------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
 | Android | Wireless debugging, Pair device with pairing code: `appdyno pair <address> <code>`, as shown | a device like any other: `appdyno mirror --device <ip:port>` |
-| iPhone  | on its cable, unlocked: `appdyno pair --device <udid>`, and a person accepts on it           | `appdyno mirror --device <udid> --wifi`                      |
+| iPhone  | on its cable: `appdyno pair --device <udid>`, with nothing asked on the phone                | `appdyno mirror --device <udid> --wifi`                      |
 
 The window's title says it is on Wi-Fi, and a note says what that costs. An iPhone takes the lower mode unless
 `--quality high` asks for the other.
 
-`appdyno pair` run again for an iPhone goes by its cable too: a phone that proves it still knows this Mac is left as it
-is with nothing asked, as an iPhone 13 Pro Max was, and one that forgot this Mac, or a pairing here that cannot be read,
-is paired anew, with a person accepting. That second way is held by unit tests, and no phone has shown it.
+An iPhone's pairing goes over its pairing service on lockdown, `com.apple.dt.remotepairingdeviced.lockdown`, which the
+pair record opens: the trust a person gave the cable carries it, and no Trust question appears. Run again, a phone that
+proves it still knows this Mac is left as it is, and one that forgot this Mac, or a pairing here that cannot be read, is
+paired anew the same way. Shown on an iPhone Duo and an iPhone 13 Pro Max, both on iOS 27.2.1, with their cables in: no
+Trust question in the phone's own log, a second `appdyno pair` saying the two are already paired, and a tunnel by the
+phone's Wi-Fi address that read the phone's model and version.
+
+A phone that does not offer that service is paired inside a tunnel of ours, and asks a person. There "Tap Trust on the
+phone." is said once the phone says it has asked, and not before. iOS shows that question only on an unlocked screen
+that is awake, and it goes when `appdyno pair` stops waiting, after two minutes; the refusal then says the question is
+gone and to pair again with the phone unlocked in hand. A phone that asks no one within 8 s is said as that, with what
+to try.
 
 All of it is in the hub too. Connect a Phone has a card, Without a Cable, for a phone on a cable: Pair for Wi-Fi runs the
 same `appdyno pair`, for an iPhone at a click and for an Android phone with the address and code it shows. Forget Pairing
-runs `appdyno pair --forget`, which takes this Mac's half of an iPhone's pairing; the phone keeps its half until its
-trusted computers are cleared, and an Android phone's pairing is forgotten under Wireless debugging on the phone.
+runs `appdyno pair --forget`, which takes this Mac's half of an iPhone's pairing. appdyno knows no request that asks
+the phone to drop its half. A person clears it on the phone, under Settings, Developer, Clear Trusted Computers, which
+takes this Mac's trust of the cable too; that it takes this half as well has not been tried. An Android phone's pairing
+is forgotten under Wireless debugging on the phone.
 
 One phone is one row, as it has one encoder. On a cable it goes by the cable, and a name adb found on the network is left
 out while that phone has its cable. Without one the same phone stands in the list by Wi-Fi, and the bar over it says so:

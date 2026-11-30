@@ -4,18 +4,20 @@ import { FakeDevice } from '@appdyno/testing/fake-device.js';
 import { fakeTimed } from '@appdyno/testing/fake-time.js';
 import { connect } from './truth-client.js';
 
-const issue = (message: string, t?: string, b?: [number, number, number, number]): AuditIssue => ({
+const issue = (ratio: number, t?: string, b?: [number, number, number, number]): AuditIssue => ({
   type: 'contrast',
-  rule: 'android.textContrast',
-  message,
+  rule: 'text-contrast',
+  message: 'text contrast',
   ...(b && { b }),
   ...(t && { element: { c: 'android.widget.TextView', t } }),
+  source: 'appdyno',
+  measured: { kind: 'contrast', ratio, fg: '#999999', bg: '#FFFFFF', colours: 'pixels' },
 });
 /** The fake app's home screen's issues, one of which names no element and gives no place. */
 const homeIssues = [
-  issue('ratio 2.1', 'Ana sayfa', [0, 100, 1080, 200]),
-  issue('ratio 2.4', 'Form', [0, 300, 1080, 400]),
-  issue('ratio 1.9'),
+  issue(2.1, 'Ana sayfa', [0, 100, 1080, 200]),
+  issue(2.4, 'Form', [0, 300, 1080, 400]),
+  issue(1.9),
 ];
 
 /** An audit that takes `ms`, and over which the app opens its form, as an app puts a sheet over its screen. */
@@ -39,11 +41,14 @@ describe('an audit while the screen changes', () => {
       const { call } = await connect(device);
       const r = await call('check_screen', { check: 'accessibility' });
       expect(audits()).toBe(1);
-      expect(r.text.split('\n').slice(0, 2)).toEqual([
-        '3 accessibility issues',
+      const [head, note] = r.text.split('\n');
+      expect(head).toMatch(/^WCAG 2\.2 AA, this screen: 3 failed, /);
+      expect(note).toBe(
         'the screen changed while the audit ran (12.5 s): these issues are of the screen before it; check_screen again audits the screen now',
-      ]);
-      expect(r.text).toContain('\ncontrast android.textContrast: ratio 1.9 (no element given)');
+      );
+      expect(r.text).toMatch(
+        /\nF [0-9a-z]{4} 1\.4\.3 likely 1\.9:1 #999999 on #FFFFFF, no element\n/,
+      );
     }),
   );
 
@@ -52,15 +57,16 @@ describe('an audit while the screen changes', () => {
     fakeTimed(async () => {
       const device = new FakeDevice();
       const audits = auditing(device, 400, (n) =>
-        n === 0 ? homeIssues : [issue('ratio 3.0', 'Gönder', [0, 900, 1080, 1000])],
+        n === 0 ? homeIssues : [issue(2.9, 'Gönder', [0, 900, 1080, 1000])],
       );
       const { call } = await connect(device);
       const r = await call('check_screen', { check: 'accessibility' });
       expect(audits()).toBe(2);
-      expect(r.text.split('\n').slice(0, 2)).toEqual([
-        '1 accessibility issue',
+      const [head, note] = r.text.split('\n');
+      expect(head).toMatch(/^WCAG 2\.2 AA, this screen: 1 failed, /);
+      expect(note).toBe(
         'the screen changed while a first audit ran: these issues are of a second one, of the screen now',
-      ]);
+      );
       expect(r.text).not.toContain('Ana sayfa');
     }),
   );
@@ -81,6 +87,8 @@ describe('an audit while the screen changes', () => {
     const r = await call('check_screen', { check: 'accessibility' });
     expect(n).toBe(1);
     expect(r.text).not.toContain('the screen changed');
-    expect(r.text).toContain('\ncontrast android.textContrast: ratio 2.1 "Ana sayfa" at 540,150');
+    expect(r.text).toMatch(
+      /\nF [0-9a-z]{4} 1\.4\.3 likely 2\.1:1 #999999 on #FFFFFF "Ana sayfa"\n/,
+    );
   });
 });

@@ -1,18 +1,27 @@
 import {
   attributesOf,
+  elementsOf,
   type Device,
   type Screen,
   type ScreenElement,
   type ViewerSaid,
   type ViewerOrder,
+  type WindowControl,
 } from '@appdyno/core';
 import { elementUnder, type FlowStep, selectorLine, stepLine } from '@appdyno/flows';
-import type { AuditIssue } from '@appdyno/protocol';
-import { type Aim, aimAt, named, type Size, stepOf } from '@appdyno/ops';
+import { STANDARDS, type A11yFinding, type Standard } from '@appdyno/protocol';
+import { type Aim, aimAt, named, type Policy, type Size, stepOf } from '@appdyno/ops';
+import { auditMessage, type Audit, saveScan, windowScans } from './inspect-audit.js';
+import { baselineFor, chooseBaseline } from './window-baseline.js';
 
 /** What the inspector needs of its window. */
 export type InspectPort = {
-  device: Pick<Device, 'audit' | 'platformScreen'>;
+  device: Pick<
+    Device,
+    'audit' | 'platformScreen' | 'serial' | 'platform' | 'virtual' | 'hello' | 'screenshot'
+  >;
+  /** How the window's files are named: the device, then the time. */
+  fileName(): string;
   latest(): Screen | undefined;
   sizeOf(screen: Screen): Size | undefined;
   tell(message: ViewerOrder): void;
@@ -26,55 +35,25 @@ export type InspectPort = {
   recording(): boolean;
   /** Whether an audit may start now: not with the stream down, nor over a measure's numbers. */
   may(): boolean;
-  /** What may show of a message: a test account's secret is not. */
-  clean(text: string): string;
+  /** What may show of a message, as a test account's secret may not, and what a baseline file is read through. */
+  policy: Policy;
 };
 
-const MOST_ISSUES = 50;
+/** What a device is asked for, as `check_screen` asks: observations the rules may pass, more than the findings. */
+const OBSERVED_MAX = 200;
 /** An audit waits for the pointer to rest: one for each screen passed over would be seconds of nothing. */
 const REST_MS = 300;
 /** How long a screen stays the same before the Accessibility pane audits it: one still moving is audited for nothing. */
 const SETTLED_MS = 1_000;
 const NOT_WHILE_RECORDING = 'Not read while recording';
 
-/** One audit of one screen: of all kinds for the Accessibility pane, else of contrast alone, for the pointer. */
-type Audit = {
-  screen: Screen;
-  all: boolean;
-  issues?: AuditIssue[];
-  truncated?: boolean;
-  why?: string;
-};
-
-/** An issue is of the element that holds its middle: an audit names a label inside a button. */
-const isOf = (issue: AuditIssue, e: ScreenElement) => {
-  if (!issue.b) return false;
-  const [l, t, r, b] = issue.b;
-  const [x, y] = [(l + r) / 2, (t + b) / 2];
+/** A finding is of the element that holds its middle: an audit names a label inside a button. */
+const isOf = (f: A11yFinding, e: ScreenElement) => {
+  if (!f.rect) return false;
+  const [x, y] = [f.rect.x + f.rect.width / 2, f.rect.y + f.rect.height / 2];
   const { rect } = e;
   return x >= rect.x && x <= rect.x + rect.width && y >= rect.y && y <= rect.y + rect.height;
 };
-
-/** An issue as the Accessibility pane lists it, with where it stands on the picture. */
-function issueShown(i: AuditIssue, o: InspectPort, size: Size | undefined) {
-  // by the name a read gives it, as the tool's line does: a field filled by its label, not by what it holds
-  const named = i.element?.d ?? i.element?.t;
-  return {
-    type: i.type,
-    rule: i.rule,
-    message: o.clean(i.message),
-    ...(named && { label: o.clean(named) }),
-    ...(i.b &&
-      size && {
-        rect: {
-          x: i.b[0] / size.w,
-          y: i.b[1] / size.h,
-          w: (i.b[2] - i.b[0]) / size.w,
-          h: (i.b[3] - i.b[1]) / size.h,
-        },
-      }),
-  };
-}
 
 /** The point on the newest screen under a place on the picture, and the element there. */
 function under(o: InspectPort, at: { x: number; y: number }) {
@@ -104,22 +83,18 @@ export function windowInspector(o: InspectPort) {
   let watching: NodeJS.Timeout | undefined;
   let settled: { hash: string; at: number } | undefined;
   let stated: string | undefined;
+  let standard: Standard = STANDARDS[0];
+  let held = false;
 
   const contrastTypes = (): readonly string[] => o.device.platformScreen.contrastAudits;
-  const reading = () => !!audit && !audit.issues && !audit.why;
+  const reading = () => !!audit && !audit.scan && !audit.why;
+  const judge = windowScans(o);
 
-  /** What the Accessibility pane lists, each issue with where it stands on the picture; a state said once. */
+  /** What the Accessibility pane lists, each finding with where it stands on the picture; a state said once. */
   const tellAudit = (state: string, a?: Audit) => {
     if (!a && state === stated) return;
     stated = state;
-    const size = a && o.sizeOf(a.screen);
-    o.tell({
-      op: 'audit',
-      state,
-      issues: (a?.issues ?? []).map((i) => issueShown(i, o, size)),
-      ...(a?.truncated && { truncated: true }),
-      ...(a?.why && { why: a.why }),
-    });
+    o.tell(auditMessage(o, state, standard, a));
   };
 
   /** One audit at a time, as it holds the device's queue: the pane's of every kind serves the pointer too. */
@@ -131,10 +106,10 @@ export function windowInspector(o: InspectPort) {
       const types = all ? undefined : o.device.platformScreen.contrastAudits;
       const r = await o.device.audit({
         ...(types && { types: [...types] }),
-        maxIssues: MOST_ISSUES,
+        maxIssues: OBSERVED_MAX,
       });
-      run.issues = r.issues;
-      run.truncated = r.truncated;
+      // the read the checks ran on, where the device gives it, else the screen as it settled
+      judge(run, r, r.read ? elementsOf(r.read.tree, r.read.traversal) : screen.elements, standard);
     } catch (e) {
       run.why = (e as Error).message;
     }
@@ -145,12 +120,13 @@ export function windowInspector(o: InspectPort) {
 
   const rested = () => {
     const screen = o.latest();
-    if (screen && screen.hash !== audit?.screen.hash && !reading() && !o.recording())
+    if (screen && screen.hash !== audit?.screen.hash && !reading() && !o.recording() && !held)
       void read(screen, auditing);
   };
 
   /** An audit of the screen shown, where one may run: never during a recording, whose clicks a read would come after. */
   const check = (screen: Screen) => {
+    if (held) return;
     if (o.recording()) tellAudit('recording');
     else if (!o.may()) tellAudit('held');
     else void read(screen, true);
@@ -172,12 +148,13 @@ export function windowInspector(o: InspectPort) {
   const words = (screen: Screen, e: ScreenElement) => {
     if (o.recording()) return { contrast: [], contrastNote: NOT_WHILE_RECORDING };
     const read = audit?.screen.hash === screen.hash ? audit : undefined;
+    // the findings, not what the device measured: a text the rules pass is no issue here either
     return {
       contrast:
-        read?.issues
-          ?.filter((i) => contrastTypes().includes(i.type) && isOf(i, e))
-          .map((i) => i.message) ?? [],
-      ...(!read?.issues && { contrastNote: read?.why ?? 'Reading contrast' }),
+        read?.scan?.issues
+          .filter((f) => contrastTypes().includes(f.type) && isOf(f, e))
+          .map((f) => f.message) ?? [],
+      ...(!read?.scan && { contrastNote: read?.why ?? 'Reading contrast' }),
     };
   };
 
@@ -231,11 +208,44 @@ export function windowInspector(o: InspectPort) {
       else tellAudit(reading() && audit?.all ? 'reading' : 'waiting');
     },
 
-    /** A person asked for the screen shown to be audited again. */
-    again() {
-      const screen = o.latest();
-      if (screen && !reading()) check(screen);
+    /** The Accessibility pane's own controls, Check Again, a standard, a baseline file and Export; false: another's. */
+    control(m: WindowControl): boolean {
+      if (m.op !== 'control') return false;
+      const a = audit;
+      // what the pane shows is judged again, with no new audit of the device
+      const again = () => {
+        if (!a?.all || !a.r || !a.elements) return;
+        judge(a, a.r, a.elements, standard);
+        if (auditing) tellAudit('done', a);
+      };
+      if (m.name === 'auditAgain') {
+        const screen = o.latest();
+        if (screen && !reading()) check(screen);
+      } else if (m.name === 'auditStandard') {
+        if (!(STANDARDS as readonly string[]).includes(m.standard)) return true;
+        standard = m.standard as Standard;
+        again();
+      } else if (m.name === 'auditBaseline') {
+        // the app of the check shown: the pane offers the choice only once there is one
+        const app = a?.screen.foreground;
+        if (!app || !m.file.endsWith('.json')) return true;
+        chooseBaseline(app, m.file);
+        again();
+      } else if (m.name === 'auditExport') {
+        void saveScan(o, a?.all ? a : undefined).catch((e: unknown) =>
+          o.say(e instanceof Error ? e.message : String(e)),
+        );
+      } else return false;
+      return true;
     },
+
+    /** A check with settings runs, or no longer: the screens it makes are its own, audited by it. */
+    hold: (on: boolean) => {
+      held = on;
+    },
+
+    /** The baseline file chosen for the app of the check shown, as the pane names it. */
+    baselineShown: () => baselineFor((audit?.screen ?? o.latest())?.foreground),
 
     /** The window closed. */
     end: () => {

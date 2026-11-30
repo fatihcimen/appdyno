@@ -1,6 +1,7 @@
 // The Logs, Network and Accessibility panes in a window kept behind: each asks the parent to read only while it shows,
 // says what it is told, and does nothing to the device a person did not ask for.
 #import "AppsPane.h"
+#import "AuditPane.h"
 #import "Place.h"
 #import "SelfTest.h"
 #import "WindowParts.h"
@@ -129,58 +130,6 @@ static void checkNetwork(MVWindow *window) {
   MVCheckNetworkPhone(window, pane, sent);
 }
 
-static void checkAudit(MVWindow *window) {
-  MVAuditPane *pane = window.inspector.audit;
-  NSMutableArray<NSDictionary *> *sent = heard(pane);
-  void (^marks)(NSDictionary *) = pane.onMark;
-  NSMutableArray *marked = [NSMutableArray array];
-  pane.onMark = ^(NSDictionary *rect) {
-    [marked addObject:rect ?: NSNull.null];
-    marks(rect);
-  };
-  [window pokeClick:@"tabAccessibility"];
-  MVPump(0.2);
-  MVCheck(@"audit: shown, it asks for the screen shown to be audited", [sent.lastObject isEqual:@{@"op": @"paneWatch",
-                                                                                                  @"pane": @"accessibility",
-                                                                                                  @"on": @YES}],
-          sent.description);
-  [pane show:@{@"op": @"audit",
-               @"state": @"reading",
-               @"issues": @[]}];
-  MVCheck(@"audit: it says it is reading, and holds Check Again", [pane.said isEqual:MVWord(@"Auditing the screen shown")] && ![[pane valueForKey:@"_again"] isEnabled], pane.said);
-  NSDictionary *rect = @{@"x": @0,
-                         @"y": @0.1,
-                         @"w": @1,
-                         @"h": @0.05};
-  [pane show:@{@"op": @"audit",
-               @"state": @"done",
-               @"issues": @[
-                 @{@"type": @"hitRegion", @"rule": @"touchTarget", @"message": @"touch target 30×30 dp, under 48×48 dp"},
-                 @{@"type": @"contrast", @"rule": @"textContrast", @"message": @"text contrast 2.10:1 (#999999 on #ffffff), under 4.5:1", @"label": @"Send", @"rect": rect},
-               ]}];
-  NSArray *titles = [pane.rows valueForKey:@"title"];
-  MVCheck(@"audit: issues by kind, each kind counted", titles.count == 4 && [titles[0] isEqual:[MVWord(@"Contrast") stringByAppendingString:@" · 1"]] && [titles[2] isEqual:[MVWord(@"Touch target") stringByAppendingString:@" · 1"]] && [pane.said isEqual:MVWord(@"2 issues on this screen")], [titles componentsJoinedByString:@"|"]);
-  MVPokeListRow([pane valueForKey:@"_list"], @"text contrast 2.10:1 (#999999 on #ffffff), under 4.5:1");
-  MVPump(0.1);
-  MVCheck(@"audit: one chosen is marked where it stands on the picture", [marked.lastObject isEqual:rect], [marked description]);
-  [sent removeAllObjects];
-  [window pokeClick:@"auditAgain"];
-  MVPump(0.1);
-  MVCheck(@"audit: Check Again asks for it", [sent.lastObject isEqual:@{@"op": @"control", @"name": @"auditAgain"}], sent.description);
-  [pane show:@{@"op": @"audit",
-               @"state": @"recording",
-               @"issues": @[]}];
-  MVCheck(@"audit: it says it reads nothing during a recording", [pane.said isEqual:MVWord(@"Not read while recording")], pane.said);
-  [pane show:@{@"op": @"audit",
-               @"state": @"failed",
-               @"why": @"the target app is not in front",
-               @"issues": @[]}];
-  MVCheck(@"audit: why it failed begins as a sentence does", [pane.said isEqual:@"The target app is not in front"], pane.said);
-  [window pokeClick:@"tabPerformance"];
-  MVPump(0.1);
-  MVCheck(@"audit: hidden, it stops and takes its mark away", [sent.lastObject[@"on"] isEqual:@NO] && marked.lastObject == NSNull.null, [marked description]);
-}
-
 /// Every label's words under a view.
 static void wordsIn(NSView *view, NSMutableArray<NSString *> *words) {
   if ([view isKindOfClass:NSTextField.class]) [words addObject:((NSTextField *)view).stringValue];
@@ -275,9 +224,33 @@ static void checkContent(MVWindow *window) {
   MVCheck(@"content: a field of the app's shows Small, Settings and Continue as they are in Turkish, where the window's own words are said", [shown isEqual:names] && ours, [shown componentsJoinedByString:@"|"]);
   [window.inspector.audit show:@{@"op": @"audit",
                                  @"state": @"done",
-                                 @"issues": @[@{@"type": @"hitRegion", @"rule": @"touchTarget", @"message": @"Hit area is too small", @"label": @"Small"}]}];
-  NSArray<NSString *> *issue = drawn([window.inspector.audit valueForKey:@"_list"]);
-  MVCheck(@"content: an issue is said in Turkish, and the element it names stands as the app names it", [issue containsObject:@"Dokunma alanı çok küçük"] && [issue containsObject:@"Small"] && ![issue containsObject:@"Küçük"], [issue componentsJoinedByString:@"|"]);
+                                 @"standard": @"wcag22-aa",
+                                 @"summary": @"WCAG 2.2 AA, this screen: 0 failed, 2 for a person; 8 of 55 criteria tested, 47 not. Not a conformance result.",
+                                 @"baseline": @"against .appdyno/a11y-baseline.json: new 0; known 5; waived 2; fixed k3m9 p2x4, in it and gone now: --update-baselines takes them out; waivers run out: text-contrast #promo_* (2027-03-31), w7ta (2027-01-01)",
+                                 @"issues": @[
+                                   @{@"id": @"k2mr",
+                                     @"type": @"hitRegion",
+                                     @"rule": @"apple:hitRegion",
+                                     @"message": @"Hit area is too small",
+                                     @"label": @"Small",
+                                     @"outcome": @"cantTell",
+                                     @"confidence": @"needs-human",
+                                     @"class": @"wcag",
+                                     @"criteria": @[@"2.5.8"]},
+                                   @{@"id": @"7kq2",
+                                     @"type": @"contrast",
+                                     @"rule": @"text-contrast",
+                                     @"message": @"4.4999:1 #6D6D6D on #EFEFEF, 4.2 to 5.1:1 over its background, a second colour beside the text: a link, an icon or a caret?, text size not known",
+                                     @"outcome": @"cantTell",
+                                     @"confidence": @"needs-human",
+                                     @"class": @"wcag",
+                                     @"criteria": @[@"1.4.3"]},
+                                 ],
+                                 @"untested": @[],
+                                 @"names": @{@"2.5.8": @"Target Size (Minimum)", @"1.4.3": @"Contrast (Minimum)"}}];
+  NSString *issue = [drawn([window.inspector.audit valueForKey:@"_list"]) componentsJoinedByString:@"|"];
+  NSString *head = window.inspector.audit.said;
+  MVCheck(@"content: a finding is said in Turkish, a measure's tail and a baseline's line too, and the element it names stands as the app names it", [issue containsString:@"Bir kişi gerekir · Dokunma alanı çok küçük · \"Small\""] && ![issue containsString:@"Küçük"] && [issue containsString:@"4.4999:1, #EFEFEF üzerinde #6D6D6D, arka planına göre 4.2 ile 5.1:1 arası, yazının yanında ikinci bir renk: bir bağlantı, bir simge ya da bir imleç mi?, yazı boyutu bilinmiyor"] && [head isEqual:@"WCAG 2.2 AA, bu ekran: 0 hata, kişinin bakacağı 2 bulgu; 55 ölçütten 8 tanesi sınandı, 47 tanesi sınanmadı. Bir uygunluk sonucu değildir.\n.appdyno/a11y-baseline.json dosyasına göre: yeni 0; bilinen 5; muaf 2; düzelen k3m9 p2x4: dosyada var, artık bulunmuyor; --update-baselines onları çıkarır; süresi dolan muafiyetler: text-contrast #promo_* (2027-03-31), w7ta (2027-01-01)"] && !MVClaimsConformance(issue) && !MVClaimsConformance(head), [NSString stringWithFormat:@"%@ / %@", head, issue]);
   // the apps' check before chose one by typing its id in the filter
   ((NSSearchField *)[window.inspector.apps valueForKey:@"_filter"]).stringValue = @"";
   [window.inspector showApps:@{@"op": @"apps",
@@ -409,7 +382,7 @@ void MVCheckPanes(void) {
   checkInstall(window);
   checkLogs(window);
   checkNetwork(window);
-  checkAudit(window);
+  MVCheckAudit(window, heard(window.inspector.audit));
   checkContent(window);
   [window openInspector:NO];
   MVPump(0.3);

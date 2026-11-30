@@ -1,4 +1,4 @@
-import { must } from '@appdyno/core';
+import { must, type RunAudit } from '@appdyno/core';
 import {
   fillStep,
   givesOf,
@@ -20,6 +20,8 @@ export type StepOutcome = {
   settled?: boolean;
   changed?: boolean;
   warnings?: string[];
+  /** What a check said beside passing, as an audit what its baseline file said: the step's line ends with it. */
+  note?: string;
   /** Values a `prepare` step gave, by name: the steps after it take them. */
   values?: Record<string, string>;
 };
@@ -77,6 +79,8 @@ export type RunResult = {
   teardown?: { ok: boolean; steps: StepResult[]; failed: RunFailure[] };
   /** What the run could not clean up after its steps, a line each, as the mock rules they added. */
   cleanup?: string[];
+  /** Each audit the run made, at its steps and under an `audit each` line, as `a11y.json` keeps them. */
+  a11y?: RunAudit[];
 };
 
 export type RunOptions = {

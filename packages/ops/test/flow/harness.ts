@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { type DeviceProvider } from '@appdyno/core';
+import type { AuditIssue } from '@appdyno/protocol';
 import { expect } from 'vitest';
 import {
   DEFAULT_POLICY,
@@ -24,6 +25,22 @@ export const flowsFor = (ctx: ServerContext) => {
 };
 
 export const SECRET = 's3cr3t-pass';
+
+/** A contrast of colours the app declared, as the picture shows them: it fails for certain, which an audit step counts. */
+export const CERTAIN_CONTRAST: AuditIssue = {
+  type: 'contrast',
+  rule: 'text-contrast',
+  message: 'text contrast',
+  source: 'appdyno',
+  measured: {
+    kind: 'contrast',
+    ratio: 2,
+    fg: '#999999',
+    bg: '#FFFFFF',
+    colours: 'declared',
+    pixels: { ratio: 2, bg: '#FFFFFF' },
+  },
+};
 
 /** A person's own reads, as a command line's: a path named is read where it is. */
 export const ANYWHERE = ownReach(DEFAULT_POLICY);

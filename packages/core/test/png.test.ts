@@ -2,6 +2,7 @@ import { deflateSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
 import { must } from '../src/must.js';
 import { decodePng, diffImages, encodePng, paintRects, pngChange, type Image } from '../src/png.js';
+import { cicp, displayP3, iccp, png16, srgb, tagged } from './a11y/pictures.js';
 
 const image = (w: number, h: number, channels: 3 | 4 = 3, v = 200): Image => ({
   width: w,
@@ -44,6 +45,24 @@ describe('PNG', () => {
     const back = must(decodePng(png), 'a PNG');
     expect([back.width, back.height, back.channels]).toEqual([2, 1, 4]);
     expect([...back.data]).toEqual([0x12, 0x56, 0x9a, 0xff, 0x13, 0x57, 0x9b, 0xff]);
+    // and whole, the low byte kept: contrast is read from these
+    expect([...must(back.wide, 'the samples')]).toEqual([
+      0x1234, 0x5678, 0x9abc, 0xffff, 0x1334, 0x5778, 0x9bbc, 0xffff,
+    ]);
+  });
+
+  it('gives the colour chunks that say what the samples are, and none where there are none', () => {
+    const plain = encodePng(image(2, 2));
+    expect(must(decodePng(plain), 'a PNG').colour).toBeUndefined();
+    expect(must(decodePng(tagged(plain, [srgb()])), 'a PNG').colour).toEqual({ srgb: true });
+    const profile = displayP3();
+    const iphone = png16(2, 2, () => [0, 0, 0], [cicp(12, 13, 0, 1), iccp(profile)]);
+    const read = must(decodePng(iphone), 'a PNG');
+    expect(read.colour?.cicp).toEqual([12, 13, 0, 1]);
+    expect(read.colour?.icc?.equals(profile)).toBe(true);
+    expect(read.wide).toHaveLength(12);
+    // an 8-bit one has no samples beside its bytes
+    expect(must(decodePng(plain), 'a PNG').wide).toBeUndefined();
   });
 
   it('counts the stored bytes two pictures differ by, and none of different sizes', () => {

@@ -1,6 +1,7 @@
 // The pane beside the device: what an agent has called, the device's apps, the app's log, its requests and what an audit
 // finds, and a link or a push to send, from the parent by messages; and the stream's numbers, from this process.
 #import "AppsPane.h"
+#import "AuditPane.h"
 #import "DataPane.h"
 #import "Place.h"
 #import "ViewsPane.h"
@@ -230,6 +231,7 @@ static const struct {
   if ([name isEqual:@"views"]) return self.views;
   if ([name isEqual:@"apps"]) return self.apps;
   if ([name isEqual:@"data"]) return self.data;
+  if ([name isEqual:@"accessibility"]) return self.audit;
   return [name isEqual:@"push"] ? self.push : self.links;
 }
 

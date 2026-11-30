@@ -95,8 +95,9 @@ export class SimulatorMirror implements Mirror {
     this.shown = new ShownDisplay(udid, displays);
   }
 
+  /** By the list held while the device set's files stand: a boot or a shutdown writes them, which asks the tool again. */
   async check(): Promise<MirrorCheck> {
-    return (await this.simctl.state(this.udid)) === 'Booted'
+    return (await this.simctl.list()).find((d) => d.udid === this.udid)?.state === 'Booted'
       ? { ok: true, routes: ['surface'] }
       : { ok: false, need: 'simulator-off' };
   }

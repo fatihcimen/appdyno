@@ -118,7 +118,7 @@ const PROXYMAN_CLI = [
   '/Applications/Setapp/Proxyman.app/Contents/MacOS/proxyman-cli',
 ];
 
-/** What a running Proxyman listening on `proxy`'s port has seen, if that is what `proxy` is. */
+/** What a running proxy app listening on `proxy`'s port has seen, if that is what `proxy` is. */
 async function proxymanEntries(proxy: string | undefined, since: number) {
   const cli = PROXYMAN_CLI.find((p) => existsSync(p));
   if (!cli) return undefined;

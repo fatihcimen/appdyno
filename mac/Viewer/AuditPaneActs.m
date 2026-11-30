@@ -1,0 +1,176 @@
+// What a person does in the Accessibility pane beyond reading it: checks the screen again with settings and puts back
+// what was not, and chooses the baseline file the app's checks are judged against and writes it, each by the name the
+// parent takes it by.
+#import "AuditPane.h"
+#import "Words.h"
+
+/// What a check with settings sets, as `check_screen` takes them, in the order its menu offers them; the first sets all.
+static NSString *const kSettings[][2] = {
+    {@"", @"All Settings"},
+    {@"text", @"Largest Text"},
+    {@"dark", @"The Other Appearance"},
+    {@"contrast", @"Increase Contrast"},
+    {@"bold", @"Bold Text"},
+    {@"landscape", @"Landscape"},
+};
+enum { kSettingCount = sizeof kSettings / sizeof kSettings[0] };
+
+/// What a sweep's setting came to, as the scan names it.
+static NSString *const kSwept[][2] = {
+    {@"checked", @"Checked"},
+    {@"not-set", @"Not set"},
+    {@"screen-changed", @"The screen changed"},
+    {@"failed", @"Failed"},
+};
+enum { kSweptCount = sizeof kSwept / sizeof kSwept[0] };
+
+/// A row of words alone, with a symbol where it has one.
+static MVRow *lineRow(NSString *title, NSString *detail, NSString *_Nullable symbol) {
+  MVRow *row = [MVRow new];
+  row.title = title;
+  row.detail = detail;
+  row.symbol = symbol;
+  return row;
+}
+
+/// An answer's words as a sentence begins, with what a person can do after them.
+static NSString *saidOf(NSDictionary *m) {
+  NSString *text = MVCapitalized(MVSentence([m[@"text"] description] ?: @""));
+  return m[@"hint"] ? [NSString stringWithFormat:@"%@ %@", text, MVSentence([m[@"hint"] description])] : text;
+}
+
+@implementation MVAuditPane (Acts)
+
+- (NSArray<NSView *> *)acts {
+  _settings = [[NSPopUpButton alloc] initWithFrame:NSZeroRect pullsDown:YES];
+  [_settings addItemWithTitle:MVWord(@"Check With Settings")];
+  for (NSInteger i = 0; i < kSettingCount; i++) {
+    [_settings addItemWithTitle:MVWord(kSettings[i][1])];
+    _settings.lastItem.representedObject = kSettings[i][0];
+  }
+  _settings.identifier = @"auditSweep";
+  _settings.toolTip = MVWord(@"Checks the screen again under each setting, one at a time, each put back after");
+  _settings.target = self;
+  _settings.action = @selector(sweepChosen:);
+  _restore = MVPlaceButton(@"Put Back Settings", @"auditRestore", self, @selector(restore:));
+  _restore.toolTip = MVWord(@"Puts back what changed, as set_device restore does");
+  _restore.hidden = YES;
+  _baseline = MVPlaceButton(@"Baseline…", @"auditBaselineChoose", self, @selector(openBaseline:));
+  _update = MVPlaceButton(@"Update Baseline", @"auditBaselineUpdate", self, @selector(updateBaseline:));
+  _update.toolTip = MVWord(@"Writes the baseline file from the screen shown, as check_screen with accessibility_baseline does");
+  _steps = [NSMutableArray array];
+  [self enableActs];
+  // rows of their own: beside the standard and Export, or each other, their words are cut in a narrow pane
+  return @[_settings, _restore, _baseline, _update];
+}
+
+/// What stands to be done now: a sweep or a write while none runs, a baseline once a check names the app.
+- (void)enableActs {
+  BOOL running = [_swept[@"sweep"] isEqual:@"running"];
+  NSString *file = [_audit[@"baselineFile"] description];
+  _settings.enabled = !running;
+  _restore.hidden = running || !MVAuditList(_swept[@"notRestored"]).count || [_putBack[@"ok"] isEqual:@YES];
+  _baseline.enabled = [[_told[@"summary"] description] length] > 0;
+  _baseline.toolTip = file.length ? file : MVWord(@"Chooses the baseline file this app's checks are judged against");
+  _update.enabled = file.length && !running;
+}
+
+- (void)sweepChosen:(NSPopUpButton *)sender {
+  NSString *one = sender.selectedItem.representedObject;
+  NSMutableArray<NSString *> *settings = [NSMutableArray array];
+  for (NSInteger i = 1; i < kSettingCount; i++)
+    if (!one.length || [one isEqual:kSettings[i][0]]) [settings addObject:kSettings[i][0]];
+  NSMutableDictionary *m = [@{@"op": @"control", @"name": @"auditSweep", @"settings": settings, @"standard": _standard.selectedItem.representedObject ?: @""} mutableCopy];
+  if ([_audit[@"baselineFile"] length]) m[@"baseline"] = _audit[@"baselineFile"];
+  MVPaneSend(self, m);
+}
+
+/// What the sweep could not put back, put back as `set_device restore` puts it.
+- (void)restore:(id)sender {
+  MVPaneSend(self, @{@"op": @"control", @"name": @"auditRestore"});
+  _restore.enabled = NO;
+}
+
+/// A JSON file chosen, as a project keeps its baseline in `.appdyno/a11y-baseline.json`. A panel takes the keyboard,
+/// which a window kept behind never does: a test gives the file as a person would pick it.
+- (void)openBaseline:(id)sender {
+  if (MVPlaceIsBehind()) return MVOpenOutside(@"baseline panel");
+  NSOpenPanel *panel = [NSOpenPanel openPanel];
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wdeprecated-declarations"
+  panel.allowedFileTypes = @[@"json"];
+#pragma clang diagnostic pop
+  panel.showsHiddenFiles = YES;
+  NSString *file = [_audit[@"baselineFile"] description];
+  if (file.length) panel.directoryURL = [NSURL fileURLWithPath:file.stringByDeletingLastPathComponent];
+  [panel beginSheetModalForWindow:self.window
+                completionHandler:^(NSModalResponse answer) {
+                  if (answer == NSModalResponseOK) [self chooseBaseline:panel.URL.path];
+                }];
+}
+
+- (void)chooseBaseline:(NSString *)file {
+  MVPaneSend(self, @{@"op": @"control", @"name": @"auditBaseline", @"file": file});
+}
+
+/// The person's click is the consent to write it: the parent's policy may still refuse the folder, and says so.
+- (void)updateBaseline:(id)sender {
+  NSString *file = [_audit[@"baselineFile"] description];
+  if (!file.length) return;
+  MVPaneSend(self, @{@"op": @"control", @"name": @"auditBaselineUpdate", @"file": file, @"standard": _standard.selectedItem.representedObject ?: @""});
+  _update.enabled = NO;
+}
+
+- (void)swept:(NSDictionary *)m {
+  if (m[@"line"]) [_steps addObject:[m[@"line"] description]];
+  else if (m[@"restore"]) _putBack = m;
+  else if (m[@"baselineWrite"]) {
+    _wrote = [m[@"ok"] isEqual:@YES] ? MVFindingWords([m[@"text"] description] ?: @"") : saidOf(m);
+    [self sayState];
+  } else {
+    if ([m[@"sweep"] isEqual:@"running"]) [_steps removeAllObjects];
+    _swept = m;
+    _putBack = nil;
+  }
+  [self enableActs];
+  _restore.enabled = YES;
+  [self list];
+}
+
+/// A check with settings: its steps while it runs; then what each setting came to, what was not put back, plainly, and
+/// what a setting showed that the screen as it is does not.
+- (void)addSweepTo:(NSMutableArray<MVRow *> *)rows {
+  if (!_swept) return;
+  NSMutableArray<MVRow *> *steps = [NSMutableArray array];
+  if ([_swept[@"sweep"] isEqual:@"running"]) {
+    for (NSString *line in _steps) [steps addObject:lineRow(MVFindingWords(line), @"", nil)];
+    if (!steps.count) [steps addObject:lineRow(MVWord(@"Auditing the screen shown"), @"", nil)];
+    return [self add:steps counted:steps.count named:@"Checking with settings" closed:NO to:rows];
+  }
+  for (NSDictionary *ran in MVAuditList(_swept[@"ran"])) {
+    NSString *outcome = [ran[@"outcome"] description] ?: @"";
+    for (NSInteger i = 0; i < kSweptCount; i++)
+      if ([outcome isEqual:kSwept[i][0]]) outcome = MVWord(kSwept[i][1]);
+    NSString *why = ran[@"why"] ? [NSString stringWithFormat:@"%@ · %@", outcome, MVSentence([ran[@"why"] description])] : outcome;
+    [steps addObject:lineRow([NSString stringWithFormat:@"%@ %@", ran[@"setting"] ?: @"", ran[@"value"] ?: @""], why, @"slider.horizontal.3")];
+  }
+  // what was not put back is said plainly, each with what it reads now, and Put Back Settings stands beside it
+  NSArray *left = MVAuditList(_swept[@"notRestored"]);
+  for (NSString *one in left) {
+    MVRow *row = lineRow(MVWord(@"Not put back"), MVSentence(one), @"exclamationmark.triangle");
+    row.tint = MVOrange();
+    [steps addObject:row];
+  }
+  if ([_swept[@"ok"] isEqual:@NO]) [steps addObject:lineRow(saidOf(_swept), @"", @"xmark.circle")];
+  else if (!left.count) [steps addObject:lineRow(MVWord(@"All put back"), @"", @"arrow.uturn.backward")];
+  else if (!_putBack) [steps addObject:lineRow(MVWord(@"Not all put back"), MVWord(@"Put Back Settings puts back what changed, as set_device restore does"), nil)];
+  if (_putBack) [steps addObject:lineRow(saidOf(_putBack), @"", [_putBack[@"ok"] isEqual:@YES] ? @"arrow.uturn.backward" : @"xmark.circle")];
+  [self add:steps counted:MVAuditList(_swept[@"ran"]).count named:@"Settings checked" closed:NO to:rows];
+  NSDictionary *names = [_swept[@"names"] isKindOfClass:NSDictionary.class] ? _swept[@"names"] : @{};
+  NSMutableArray<MVRow *> *found = [NSMutableArray array];
+  for (NSDictionary *f in MVAuditList(_swept[@"issues"])) [found addObject:[self rowOf:f names:names]];
+  if ([_swept[@"truncated"] boolValue]) [found addObject:lineRow(MVWord(@"More were found than listed: the audit stopped at its limit"), @"", nil)];
+  [self add:found counted:MVAuditList(_swept[@"issues"]).count named:@"Found under a setting" closed:NO to:rows];
+}
+
+@end

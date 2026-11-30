@@ -1,5 +1,5 @@
-import { must } from '@appdyno/core';
-import { AUDIT_TYPES } from '@appdyno/protocol';
+import { must, scanSummary, sizeUnitOf } from '@appdyno/core';
+import { AUDIT_TYPES, STANDARDS, SWEEP_SETTINGS, type A11yScan } from '@appdyno/protocol';
 import { z } from 'zod';
 import type { Answers } from './answers.js';
 import type { ServerContext } from './context.js';
@@ -7,10 +7,21 @@ import { checkApp, noApp, redactLog } from './policy.js';
 import { AuditOut, CrashesOut, LogsOut, NotificationsOut } from './diagnose-schemas.js';
 import { foldRuns, sharedHead } from './log-heads.js';
 import type { Session } from './session.js';
-import { counted, definePart, READ, reply, ToolError } from './tool.js';
+import { definePart, READ, reply, SAVES, ToolError } from './tool.js';
 import { App } from './step-schemas.js';
 import { readInside } from './writes.js';
 import { auditOfScreen } from './audit-screens.js';
+import {
+  againstBaseline,
+  baselineOf,
+  lastAudit,
+  OBSERVED_MAX,
+  scanDirAllowed,
+  scanOfAudit,
+  writeScanDetail,
+} from './audit-scan.js';
+import { sweptScan } from './a11y-sweep.js';
+import { afterActions } from './turn.js';
 import { xcodeFolder } from './builds-found.js';
 import { notificationLine, notificationsOf } from './notifications.js';
 
@@ -57,51 +68,115 @@ export function boundLines(lines: string[], maxLines: number, maxChars = MAX_LOG
   return { kept, dropped: lines.length - kept.length };
 }
 
+/** A scan as a tool's data: what 1.3.1 gave of each issue, and what the rules said of it; the rest is in `scan.json`. */
+function auditData(engine: string, scan: A11yScan, max: number) {
+  const issues = scan.issues.slice(0, max).map((f) => ({
+    type: f.type,
+    rule: f.rule,
+    message: f.message,
+    ...(f.label && { label: f.label }),
+    ...(f.rect && {
+      x: Math.round(f.rect.x + f.rect.width / 2),
+      y: Math.round(f.rect.y + f.rect.height / 2),
+    }),
+    id: f.id,
+    outcome: f.outcome,
+    confidence: f.confidence,
+    class: f.class,
+    criteria: f.criteria,
+    ...(f.advisory && { advisory: f.advisory }),
+    ...(f.key && { key: f.key }),
+    ...(f.fix && { fix: f.fix }),
+    ...(f.variant && { variant: f.variant }),
+    // a setting's finding is no element of the screen as it is: its frame is where a window marks it
+    ...(f.variant && f.rect && { rect: f.rect }),
+    ...(f.verdict && { verdict: f.verdict }),
+    ...(f.baseline && { baseline: f.baseline }),
+  }));
+  const wcag = scan.issues.filter((f) => f.class === 'wcag');
+  const failed = wcag.filter((f) => f.outcome === 'failed').length;
+  return {
+    engine,
+    truncated: scan.truncated || scan.issues.length > max,
+    observedAll: !scan.truncated,
+    issues,
+    standard: scan.standard,
+    failed,
+    cantTell: wcag.length - failed,
+    tested: scan.tested,
+    ...(scan.compared && { compared: scan.compared }),
+    ...(scan.baseline && { baseline: scan.baseline }),
+    ...(scan.sweep && { sweep: scan.sweep }),
+    ...(scan.files && { files: scan.files }),
+  };
+}
+
+/** What `check_screen` takes for an accessibility check, its `audit` part. */
+const AuditIn = z
+  .object({
+    types: z.array(z.enum(AUDIT_TYPES)).max(AUDIT_TYPES.length).optional(),
+    maxIssues: z.number().int().min(1).max(MAX_ISSUES).default(MAX_ISSUES),
+    standard: z.enum(STANDARDS).optional(),
+    settings: z.array(z.enum(SWEEP_SETTINGS)).max(SWEEP_SETTINGS.length).optional(),
+    dir: z.string().max(1_000).optional(),
+    baseline: z
+      .string()
+      .max(1_000)
+      .optional()
+      .describe('a file of known findings and waivers; accessibility_baseline writes it'),
+    /** `accessibility_baseline`: the scan is written into `baseline`. */
+    update: z.boolean().optional(),
+  })
+  .strict();
+
 export function diagnoseOps(ctx: ServerContext, { clean }: Answers) {
   return [
     definePart({
       name: 'audit',
-      input: z
-        .object({
-          types: z.array(z.enum(AUDIT_TYPES)).max(AUDIT_TYPES.length).optional(),
-          maxIssues: z.number().int().min(1).max(MAX_ISSUES).default(MAX_ISSUES),
-        })
-        .strict(),
+      input: AuditIn,
       output: AuditOut,
-      annotations: READ,
-      run: async ({ types, maxIssues }) => {
+      // with dir, or a baseline to write, it writes on this Mac; settings it changes are written down first and put
+      // back, so nothing is lost and a client need not ask before an audit, which a sweep is
+      annotations: SAVES,
+      run: async ({ types, maxIssues, standard, settings, dir, baseline, update = false }) => {
+        if (update && !baseline)
+          throw new ToolError(
+            'accessibility_baseline needs baseline: the file to write',
+            'INVALID_ARGUMENT',
+          );
+        if (dir) scanDirAllowed(ctx.policy, dir);
+        const base = baseline === undefined ? undefined : baselineOf(ctx.policy, baseline, update);
         const s = await ctx.session();
-        const { r, note } = await auditOfScreen(s, () =>
-          s.device.audit({ ...(types && { types }), maxIssues }),
-        );
-        const issues = r.issues.map((i) => ({
-          type: i.type,
-          rule: i.rule,
-          message: clean(i.message),
-          // by the name a read gives it first: a field filled is named by its label, not by what it holds
-          ...(i.element?.d || i.element?.t
-            ? { label: clean(i.element.d ?? must(i.element.t, 'its text')) }
-            : {}),
-          ...(i.b && {
-            x: Math.round((i.b[0] + i.b[2]) / 2),
-            y: Math.round((i.b[1] + i.b[3]) / 2),
-          }),
-        }));
-        const head = `${issues.length} accessibility issue${issues.length === 1 ? '' : 's'}${r.truncated ? ' (more not shown)' : ''}`;
+        const audit = () => s.device.audit({ ...(types && { types }), maxIssues: OBSERVED_MAX });
+        const o = { standard, types, clean };
+        // a sweep changes the device: in turn with the actions sent before it, as `inTurn` passes a call that reads
+        const { engine, note, swept, screen, ...judged } = settings?.length
+          ? await afterActions(ctx.acting, () => sweptScan(s, { ...o, settings, audit }))
+          : await auditOfScreen(s, audit).then(({ r, note, screen }) => {
+              const judged = scanOfAudit(s, r, screen, o);
+              return {
+                scan: judged.scan,
+                record: judged.record,
+                engine: r.engine,
+                note,
+                swept: judged,
+                screen: screen.hash,
+              };
+            });
+        // a setting's finding is matched with its setting, as the file keeps it
+        const scan = base ? againstBaseline(judged, base, update, ctx.policy) : judged.scan;
+        if (dir) scan.files = await writeScanDetail(s, ctx.policy, dir, scan);
+        lastAudit.set(s, { scan, swept, screen });
+        const [head = '', ...rest] = scanSummary(scan, {
+          unit: sizeUnitOf(s.device).unit,
+          ...(scan.app && { app: scan.app.id }),
+          max: maxIssues,
+          ...(scan.files && { folder: scan.files.scan.replace(/\/scan\.json$/, '') }),
+          rewrite: 'accessibility_baseline',
+        });
         return reply(
-          [
-            head,
-            ...(note ? [note] : []),
-            // the same issue at one point, as rows a list piles there while it loads, is one line
-            ...counted(
-              issues.map(
-                (i) =>
-                  // iOS's rule is the kind again, `XCUIAccessibilityAuditType.textClipped`
-                  `${i.rule.endsWith(`.${i.type}`) ? i.type : `${i.type} ${i.rule}`}: ${i.message}${i.label ? ` ${JSON.stringify(i.label)}` : ''}${i.x !== undefined && i.y !== undefined ? ` at ${i.x},${i.y}` : i.label ? '' : ' (no element given)'}`,
-              ),
-            ),
-          ].join('\n'),
-          { engine: r.engine, truncated: r.truncated, issues },
+          [head, ...(note ? [note] : []), ...rest].join('\n'),
+          auditData(engine, scan, maxIssues),
         );
       },
     }),

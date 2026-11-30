@@ -4,6 +4,7 @@ export { MEASURE_YOURS, NOT_AGAIN, PERSON_HINTS, UNDECIDED, WAKE_AND_OPEN } from
 export { PERSON_REASONS } from './window-conditions.js';
 export { VIEWS_SAY } from './window-views.js';
 export { DATA_SAY } from './window-data.js';
+export { SWEEP_SAY } from './window-sweep.js';
 export { NOT_ALLOWED } from './window-sends.js';
 export { INSTALL_SAYS, INSTALL_WORDS } from './window-install.js';
 export { STOPPED } from './path-run.js';
