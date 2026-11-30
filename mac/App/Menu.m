@@ -240,10 +240,20 @@ static void Ask(NSArray<NSString *> *words, void (^done)(int code, NSString *sai
   _hub = Start(@[@"hub", _behind ? @"--behind" : @"--focus"], NSFileHandle.fileHandleWithNullDevice);
 }
 
+/// A device's window; one that could not open, or stopped, says why here, where its lines went nowhere and nothing
+/// showed.
 - (void)openWindow:(NSMenuItem *)item {
   NSMutableArray *words = [@[@"mirror", @"--device", item.representedObject] mutableCopy];
   if (_behind) [words addObject:@"--behind"];
-  Start(words, NSFileHandle.fileHandleWithNullDevice);
+  NSString *name = item.title;
+  Ask(words, ^(int code, NSString *said) {
+    // a window the device had already came forward, which is what was asked
+    if (code == 0 || [said containsString:@"which was brought forward"]) return;
+    NSArray<NSString *> *lines = [said componentsSeparatedByString:@"\n"];
+    NSUInteger last = MIN(lines.count, (NSUInteger)3);
+    NSString *why = [[lines subarrayWithRange:NSMakeRange(lines.count - last, last)] componentsJoinedByString:@"\n"];
+    [self tell:MVFormat(@"%@ could not be shown", @[name]) saying:why.length ? why : MVWord(@"appdyno gave no answer.")];
+  });
 }
 
 - (void)read:(void (^)(void))done {

@@ -43,7 +43,22 @@ static void checkFirstTick(NSString *file, int w, int h) {
   MVTapEmits(nil);
 }
 
+/// A window of its own stands with what the parent says before the first picture, where it said nothing until then.
+static void checkEarlyStatus(void) {
+  MVStage *stage = [[MVStage alloc] initNamed:@"early" room:nil windowless:NO];
+  stage.behind = YES;
+  stage.onGone = ^{
+  };
+  [stage handle:@"status" message:@{@"op": @"status", @"state": @"waiting", @"title": @"The screen is off", @"fix": @"Wake the device."}];
+  NSWindow *window = ((MVWindow *)[stage valueForKey:@"_window"]).nsWindow;
+  [window layoutIfNeeded];
+  NSString *words = [[MVWindowParts(window) valueForKey:@"text"] componentsJoinedByString:@"|"];
+  MVCheck(@"stage: before its first picture a window of its own stands, saying what it waits for", window.visible && [words containsString:MVWord(@"The screen is off")], words);
+  [stage putAway];
+}
+
 void MVCheckPixels(void) {
+  checkEarlyStatus();
   NSString *file = [NSTemporaryDirectory() stringByAppendingPathComponent:[NSUUID.UUID.UUIDString stringByAppendingString:@".rgba"]];
   const int w = 16, h = 8;
   NSMutableData *pixels = [NSMutableData dataWithLength:w * h * 4];

@@ -52,6 +52,8 @@ and `record_session`. Over MCP `open` answers within 45 s of its call: a window 
 | window covered                 | frames are read and not decoded or drawn; back with a keyframe                                                           |
 | rotation, fold                 | a new size with no new session: the agent's encoder restarts, an emulator's picture is stood up, and so is a simulator's |
 | second window on a device      | the first comes forward, and the refusal says who has it                                                                 |
+| before the first picture       | a window of its own stands at once, with `connecting` or what it waits for                                               |
+| from the menu bar, fails       | the menu bar says why, where nothing else would                                                                          |
 | several devices                | one viewer each, `--max`; one failing leaves the others                                                                  |
 | no compiler, no window server  | `stopped` by its need, before anything opens                                                                             |
 

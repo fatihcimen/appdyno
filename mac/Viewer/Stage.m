@@ -133,7 +133,7 @@ static const double kFollowSeconds = 0.5;
     }
     return [self detach];
   }
-  if ([op isEqual:@"status"]) return [_window setStatus:m];
+  if ([op isEqual:@"status"]) return [self showStatus:m];
   if ([op isEqual:@"raise"]) return [_window raise];
   if ([op isEqual:@"turns"]) {
     if ([(id)_source respondsToSelector:@selector(setTurns:)]) [_source setTurns:[m[@"turns"] intValue] & 3];
@@ -242,6 +242,15 @@ static const double kFollowSeconds = 0.5;
     }
   }
   [self attached:m kind:kind];
+}
+
+/// Before the first picture a window of its own stands with what the parent says, Connecting or what it waits for:
+/// it waited for the attach, and a person who opened a device saw nothing, however long that took.
+- (void)showStatus:(NSDictionary *)m {
+  BOOL early = !_window && !_windowless && !_room;
+  if (early) [self makeWindow];
+  [_window setStatus:m];
+  if (early) [_window raise];
 }
 
 - (void)makeWindow {

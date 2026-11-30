@@ -52,6 +52,8 @@ açılan bir pencere bunu söyleyen `TIMEOUT` ile reddedilir ve yeniden yapılan
 | pencere örtülür                     | kareler okunur, çözülmez ve çizilmez; bir anahtar kareyle geri gelir                                                                 |
 | döndürme, katlama                   | yeni oturum olmadan yeni bir boyut: ajanın kodlayıcısı yeniden başlar, bir emulator'ın görüntüsü dik çevrilir, bir simulator'ınki de |
 | bir cihazda ikinci pencere          | ilki öne gelir ve ret onu kimin tuttuğunu söyler                                                                                     |
+| ilk görüntüden önce                 | kendi penceresi hemen açılır, `connecting` ya da neyi beklediğiyle                                                                   |
+| menü çubuğundan açılamaz            | menü çubuğu nedenini söyler; başka hiçbir yer söylemezdi                                                                             |
 | birkaç cihaz                        | her birine bir görüntüleyici, `--max`; biri başarısız olunca diğerleri sürer                                                         |
 | derleyici yok, pencere sunucusu yok | hiçbir şey açılmadan, ihtiyacıyla birlikte `stopped`                                                                                 |
 
