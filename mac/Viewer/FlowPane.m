@@ -207,7 +207,7 @@ static NSString *clickNamed(NSInteger segment) {
   _writes.stringValue = m[@"tap"] ?: @"";
   NSArray *issues = [m[@"contrast"] isKindOfClass:NSArray.class] ? m[@"contrast"] : @[];
   NSMutableArray<NSString *> *said = [NSMutableArray array];
-  for (NSString *issue in issues) [said addObject:MVSentence(issue)];
+  for (NSString *issue in issues) [said addObject:MVFindingWords(issue)];
   NSString *contrast = m[@"contrastNote"] ? MVSentence(m[@"contrastNote"]) : MVWord(@"No contrast issue");
   if (said.count) contrast = [said componentsJoinedByString:@"\n"];
   _contrast.stringValue = named ? contrast : @"";

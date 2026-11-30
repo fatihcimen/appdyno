@@ -6,6 +6,8 @@ export type Control =
   | {
       name:
         | 'auditAgain'
+        /** The scan the Accessibility pane shows, whole, in a folder on the Desktop. */
+        | 'auditExport'
         | 'both'
         | 'copy'
         | 'dashboard'
@@ -28,6 +30,8 @@ export type Control =
       args: Record<string, unknown>;
     }
   | { name: 'journey'; file: string }
+  /** What the Accessibility pane's findings are judged against: one of the standards `check_screen` takes. */
+  | { name: 'auditStandard'; standard: string }
   /** The Flow pane's step, from 1, named `as`: in the file it shows, where it shows one, else in the recording. */
   | { name: 'nameStep'; step: number; as: string; file?: string }
   | { name: 'links'; app?: string }

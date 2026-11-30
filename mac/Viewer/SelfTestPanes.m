@@ -129,6 +129,19 @@ static void checkNetwork(MVWindow *window) {
   MVCheckNetworkPhone(window, pane, sent);
 }
 
+/// What a check of the pane must never say of an app, in either language: only "Not a conformance result" names it.
+static BOOL claims(NSString *words) {
+  NSString *pattern = @"complian|conformant|\\bconforms?\\b|passes (WCAG|EN|508)|fully accessible|accessible app|certif|uyumlu|uygundur|erişilebilirdir";
+  return [words rangeOfString:pattern options:NSRegularExpressionSearch | NSCaseInsensitiveSearch].location != NSNotFound;
+}
+
+/// What a pane's rows and its head say, all of it, the words under the pointer too.
+static NSString *paneWords(MVAuditPane *pane) {
+  NSMutableArray<NSString *> *all = [NSMutableArray arrayWithObject:pane.said];
+  for (MVRow *row in pane.rows) [all addObjectsFromArray:@[row.title ?: @"", row.detail ?: @"", row.help ?: @""]];
+  return [all componentsJoinedByString:@"\n"];
+}
+
 static void checkAudit(MVWindow *window) {
   MVAuditPane *pane = window.inspector.audit;
   NSMutableArray<NSDictionary *> *sent = heard(pane);
@@ -146,39 +159,145 @@ static void checkAudit(MVWindow *window) {
           sent.description);
   [pane show:@{@"op": @"audit",
                @"state": @"reading",
+               @"standard": @"wcag22-aa",
                @"issues": @[]}];
-  MVCheck(@"audit: it says it is reading, and holds Check Again", [pane.said isEqual:MVWord(@"Auditing the screen shown")] && ![[pane valueForKey:@"_again"] isEnabled], pane.said);
+  NSButton *export = [pane valueForKey:@"_export"];
+  MVCheck(@"audit: it says it is reading, and holds Check Again and Export", [pane.said isEqual:MVWord(@"Auditing the screen shown")] && ![[pane valueForKey:@"_again"] isEnabled] && !export.enabled, pane.said);
   NSDictionary *rect = @{@"x": @0,
                          @"y": @0.1,
                          @"w": @1,
                          @"h": @0.05};
+  NSString *head = @"WCAG 2.2 AA, this screen: 2 failed, 1 for a person; 8 of 55 criteria tested, 47 not. Not a conformance result.";
+  NSDictionary *faintText = @{@"id": @"7kq2",
+                              @"type": @"contrast",
+                              @"rule": @"text-contrast",
+                              @"message": @"1.6671:1 #C8C8C8 on #FFFFFF",
+                              @"label": @"Faint text",
+                              @"rect": rect,
+                              @"outcome": @"failed",
+                              @"confidence": @"likely",
+                              @"class": @"wcag",
+                              @"criteria": @[@"1.4.3"],
+                              @"advisory": @[@"1.4.6"],
+                              @"key": @"id/a11y_faint"};
+  // as the parent sends them: WCAG's failed, certain before likely, then for a person, then the platform's
   [pane show:@{@"op": @"audit",
                @"state": @"done",
+               @"standard": @"wcag22-aa",
+               @"summary": head,
                @"issues": @[
-                 @{@"type": @"hitRegion", @"rule": @"touchTarget", @"message": @"touch target 30×30 dp, under 48×48 dp"},
-                 @{@"type": @"contrast", @"rule": @"textContrast", @"message": @"text contrast 2.10:1 (#999999 on #ffffff), under 4.5:1", @"label": @"Send", @"rect": rect},
-               ]}];
-  NSArray *titles = [pane.rows valueForKey:@"title"];
-  MVCheck(@"audit: issues by kind, each kind counted", titles.count == 4 && [titles[0] isEqual:[MVWord(@"Contrast") stringByAppendingString:@" · 1"]] && [titles[2] isEqual:[MVWord(@"Touch target") stringByAppendingString:@" · 1"]] && [pane.said isEqual:MVWord(@"2 issues on this screen")], [titles componentsJoinedByString:@"|"]);
-  MVPokeListRow([pane valueForKey:@"_list"], @"text contrast 2.10:1 (#999999 on #ffffff), under 4.5:1");
+                 @{@"id": @"m3wd",
+                   @"type": @"sufficientElementDescription",
+                   @"rule": @"name",
+                   @"message": @"image control, no name",
+                   @"outcome": @"failed",
+                   @"confidence": @"certain",
+                   @"class": @"wcag",
+                   @"criteria": @[@"1.1.1", @"4.1.2"],
+                   @"key": @"id/a11y_icon",
+                   @"verdict": @"new"},
+                 faintText,
+                 @{@"id": @"c2ve",
+                   @"type": @"duplicateLabel",
+                   @"rule": @"duplicate-name",
+                   @"message": @"2 controls are read as \"Add\"",
+                   @"outcome": @"cantTell",
+                   @"confidence": @"needs-human",
+                   @"class": @"wcag",
+                   @"criteria": @[@"2.4.6"]},
+                 @{@"id": @"p4xs",
+                   @"type": @"hitRegion",
+                   @"rule": @"target-size",
+                   @"message": @"30×30 dp",
+                   @"outcome": @"failed",
+                   @"confidence": @"likely",
+                   @"class": @"platform",
+                   @"criteria": @[],
+                   @"guidance": @"under 48 dp"},
+               ],
+               @"untested": @[@"1.2.1", @"2.4.2"],
+               @"names": @{@"1.1.1": @"Non-text Content", @"4.1.2": @"Name, Role, Value", @"1.4.3": @"Contrast (Minimum)", @"1.4.6": @"Contrast (Enhanced)", @"1.4.11": @"Non-text Contrast", @"2.4.6": @"Headings and Labels", @"1.2.1": @"Audio-only and Video-only (Prerecorded)", @"2.4.2": @"Page Titled"},
+               @"was": @[@{@"id": @"x9pa",
+                           @"verdict": @"fixed",
+                           @"message": @"icon 1.2961:1 #E2E2E2 on #FFFFFF",
+                           @"class": @"wcag",
+                           @"criteria": @[@"1.4.11"]}]}];
+  NSArray<NSString *> *titles = [pane.rows valueForKey:@"title"];
+  NSString * (^group)(NSString *, NSUInteger) = ^(NSString *name, NSUInteger count) {
+    return [NSString stringWithFormat:@"%@ · %@", MVWord(name), MVCount(count)];
+  };
+  NSArray<NSString *> *want = @[group(@"Failed", 2), @"1.1.1 Non-text Content · 4.1.2 Name, Role, Value", @"1.4.3 Contrast (Minimum)", group(@"For a person to check", 1), @"2.4.6 Headings and Labels", group(@"Platform guidance", 1), group(@"Since the last check", 1), @"1.4.11 Non-text Contrast", group(@"Not tested here", 2)];
+  MVCheck(@"audit: WCAG's failures first, certain before likely, then what is a person's, the platform's apart and closed, what the last check found and what was not tested", [titles isEqual:want] && [pane.said isEqual:MVSentence(head)] && export.enabled, [titles componentsJoinedByString:@"|"]);
+  MVRow *faint = pane.rows[2], *icon = pane.rows[1], *fixed = pane.rows[7];
+  MVCheck(@"audit: a finding says how sure it is in a word with a symbol of its own, what changed since the last check, its measure and the element's words", [icon.detail isEqual:[@[MVWord(@"Certain"), MVWord(@"New"), MVFindingWords(@"image control, no name")] componentsJoinedByString:@" · "]] && [faint.detail isEqual:[@[MVWord(@"Likely"), MVFindingWords(@"1.6671:1 #C8C8C8 on #FFFFFF"), @"\"Faint text\""] componentsJoinedByString:@" · "]] && ![faint.symbol isEqual:icon.symbol] && [pane.rows[4].detail hasPrefix:MVWord(@"Needs a person")] && [fixed.detail hasPrefix:MVWord(@"Fixed")], [@[icon.detail, faint.detail, fixed.detail] componentsJoinedByString:@"|"]);
+  MVCheck(@"audit: under the pointer, its id, what to search the source for and the AAA criterion it also misses", [faint.help containsString:MVFormat(@"Finding %@", @[@"7kq2"])] && [faint.help containsString:MVFormat(@"Search the source for %@", @[@"id/a11y_faint"])] && [faint.help containsString:@"1.4.6 Contrast (Enhanced)"], faint.help);
+  MVCheck(@"audit: no word of it says the app passes", !claims(paneWords(pane)), paneWords(pane));
+  [pane choose:@"group:Platform guidance"];
+  MVPump(0.1);
+  [pane choose:@"group:Not tested here"];
+  MVPump(0.1);
+  titles = [pane.rows valueForKey:@"title"];
+  MVCheck(@"audit: the platform's guidance and what was not tested open as they are chosen, each criterion by its name", [titles containsObject:MVSentence(@"under 48 dp")] && [titles containsObject:@"1.2.1 Audio-only and Video-only (Prerecorded)"] && [titles containsObject:@"2.4.2 Page Titled"], [titles componentsJoinedByString:@"|"]);
+  MVPokeListRow([pane valueForKey:@"_list"], @"1.4.3 Contrast (Minimum)");
   MVPump(0.1);
   MVCheck(@"audit: one chosen is marked where it stands on the picture", [marked.lastObject isEqual:rect], [marked description]);
   [sent removeAllObjects];
+  NSPopUpButton *standard = [pane valueForKey:@"_standard"];
+  [standard selectItemAtIndex:1];
+  [NSApp sendAction:standard.action to:standard.target from:standard];
+  MVCheck(@"audit: another standard is asked of the parent", [sent.lastObject isEqual:@{@"op": @"control", @"name": @"auditStandard", @"standard": @"wcag21-aa"}], sent.description);
+  [pane show:@{@"op": @"audit",
+               @"state": @"waiting",
+               @"standard": @"wcag22-aaa",
+               @"issues": @[]}];
+  MVCheck(@"audit: the menu stands at the standard the parent judged by", standard.indexOfSelectedItem == 3 && [standard.titleOfSelectedItem isEqual:@"WCAG 2.2 AAA"], standard.titleOfSelectedItem);
+  [window pokeClick:@"auditExport"];
+  MVPump(0.1);
+  MVCheck(@"audit: Export asks for the check shown", [sent.lastObject isEqual:@{@"op": @"control", @"name": @"auditExport"}], sent.description);
   [window pokeClick:@"auditAgain"];
   MVPump(0.1);
   MVCheck(@"audit: Check Again asks for it", [sent.lastObject isEqual:@{@"op": @"control", @"name": @"auditAgain"}], sent.description);
+  // the group opened above closes as it opened
+  [pane choose:@"group:Not tested here"];
+  MVPump(0.1);
+  NSMutableArray<NSString *> *untested = [NSMutableArray array];
+  for (int i = 0; i < 47; i++) [untested addObject:[NSString stringWithFormat:@"9.%d", i]];
+  [pane show:@{@"op": @"audit",
+               @"state": @"done",
+               @"standard": @"wcag22-aa",
+               @"summary": @"WCAG 2.2 AA, this screen: 0 failed, 0 for a person; 8 of 55 criteria tested, 47 not. Not a conformance result.",
+               @"issues": @[],
+               @"untested": untested}];
+  NSView *none = [pane valueForKey:@"_none"];
+  NSTextField *card = [pane valueForKey:@"_noneWords"];
+  MVCheck(@"audit: nothing found says no failure was found by these checks and what was not tested, never that it passes", !none.hidden && [card.stringValue isEqual:MVFormat(@"No failure found by these checks. %@ criteria were not tested here.", @[MVCount(47)])] && [[pane.rows valueForKey:@"title"] isEqual:@[group(@"Not tested here", 47)]] && !claims(card.stringValue), card.stringValue);
+  // shortcut: lane C's sweep has no op yet: its rows are checked by setting them as its op would
+  pane.sweep = @[@{@"setting": @"text", @"value": @"accessibility-extra-large", @"outcome": @"checked"}, @{@"setting": @"bold", @"value": @"on", @"outcome": @"not-set", @"why": @"bold not set: no switch on this device"}];
+  NSArray<MVRow *> *swept = pane.rows;
+  MVCheck(@"audit: a sweep's settings stand in a group of their own, each with what it came to", swept.count == 4 && [swept[0].title isEqual:group(@"Settings checked", 2)] && [swept[1].title isEqual:@"text accessibility-extra-large"] && [swept[2].detail isEqual:[NSString stringWithFormat:@"%@ · %@", MVWord(@"Not set"), MVSentence(@"bold not set: no switch on this device")]], [[swept valueForKey:@"title"] componentsJoinedByString:@"|"]);
+  pane.sweep = nil;
   [pane show:@{@"op": @"audit",
                @"state": @"recording",
+               @"standard": @"wcag22-aa",
                @"issues": @[]}];
   MVCheck(@"audit: it says it reads nothing during a recording", [pane.said isEqual:MVWord(@"Not read while recording")], pane.said);
   [pane show:@{@"op": @"audit",
                @"state": @"failed",
+               @"standard": @"wcag22-aa",
                @"why": @"the target app is not in front",
                @"issues": @[]}];
-  MVCheck(@"audit: why it failed begins as a sentence does", [pane.said isEqual:@"The target app is not in front"], pane.said);
+  MVCheck(@"audit: why it failed begins as a sentence does", [pane.said isEqual:MVCapitalized(MVSentence(@"the target app is not in front"))] && none.hidden, pane.said);
+  [pane show:@{@"op": @"audit",
+               @"state": @"done",
+               @"standard": @"wcag22-aa",
+               @"summary": head,
+               @"issues": @[faintText]}];
+  [pane choose:@"7kq2"];
+  MVPump(0.1);
+  BOOL shown = [marked.lastObject isEqual:rect];
   [window pokeClick:@"tabPerformance"];
   MVPump(0.1);
-  MVCheck(@"audit: hidden, it stops and takes its mark away", [sent.lastObject[@"on"] isEqual:@NO] && marked.lastObject == NSNull.null, [marked description]);
+  MVCheck(@"audit: hidden, it stops and takes its mark away", shown && [sent.lastObject[@"on"] isEqual:@NO] && marked.lastObject == NSNull.null, [marked description]);
 }
 
 /// Every label's words under a view.
@@ -275,9 +394,32 @@ static void checkContent(MVWindow *window) {
   MVCheck(@"content: a field of the app's shows Small, Settings and Continue as they are in Turkish, where the window's own words are said", [shown isEqual:names] && ours, [shown componentsJoinedByString:@"|"]);
   [window.inspector.audit show:@{@"op": @"audit",
                                  @"state": @"done",
-                                 @"issues": @[@{@"type": @"hitRegion", @"rule": @"touchTarget", @"message": @"Hit area is too small", @"label": @"Small"}]}];
-  NSArray<NSString *> *issue = drawn([window.inspector.audit valueForKey:@"_list"]);
-  MVCheck(@"content: an issue is said in Turkish, and the element it names stands as the app names it", [issue containsObject:@"Dokunma alanı çok küçük"] && [issue containsObject:@"Small"] && ![issue containsObject:@"Küçük"], [issue componentsJoinedByString:@"|"]);
+                                 @"standard": @"wcag22-aa",
+                                 @"summary": @"WCAG 2.2 AA, this screen: 0 failed, 2 for a person; 8 of 55 criteria tested, 47 not. Not a conformance result.",
+                                 @"issues": @[
+                                   @{@"id": @"k2mr",
+                                     @"type": @"hitRegion",
+                                     @"rule": @"apple:hitRegion",
+                                     @"message": @"Hit area is too small",
+                                     @"label": @"Small",
+                                     @"outcome": @"cantTell",
+                                     @"confidence": @"needs-human",
+                                     @"class": @"wcag",
+                                     @"criteria": @[@"2.5.8"]},
+                                   @{@"id": @"7kq2",
+                                     @"type": @"contrast",
+                                     @"rule": @"text-contrast",
+                                     @"message": @"4.4999:1 #6D6D6D on #EFEFEF, 4.2 to 5.1:1 over its background, a second colour beside the text: a link, an icon or a caret?, text size not known",
+                                     @"outcome": @"cantTell",
+                                     @"confidence": @"needs-human",
+                                     @"class": @"wcag",
+                                     @"criteria": @[@"1.4.3"]},
+                                 ],
+                                 @"untested": @[],
+                                 @"names": @{@"2.5.8": @"Target Size (Minimum)", @"1.4.3": @"Contrast (Minimum)"}}];
+  NSString *issue = [drawn([window.inspector.audit valueForKey:@"_list"]) componentsJoinedByString:@"|"];
+  NSString *head = window.inspector.audit.said;
+  MVCheck(@"content: a finding is said in Turkish, a measure's tail too, and the element it names stands as the app names it", [issue containsString:@"Bir kişi gerekir · Dokunma alanı çok küçük · \"Small\""] && ![issue containsString:@"Küçük"] && [issue containsString:@"4.4999:1, #EFEFEF üzerinde #6D6D6D, arka planına göre 4.2 ile 5.1:1 arası, yazının yanında ikinci bir renk: bir bağlantı, bir simge ya da bir imleç mi?, yazı boyutu bilinmiyor"] && [head isEqual:@"WCAG 2.2 AA, bu ekran: 0 hata, kişinin bakacağı 2 bulgu; 55 ölçütten 8 tanesi sınandı, 47 tanesi sınanmadı. Bir uygunluk sonucu değildir."] && !claims(issue) && !claims(head), [NSString stringWithFormat:@"%@ / %@", head, issue]);
   // the apps' check before chose one by typing its id in the filter
   ((NSSearchField *)[window.inspector.apps valueForKey:@"_filter"]).stringValue = @"";
   [window.inspector showApps:@{@"op": @"apps",

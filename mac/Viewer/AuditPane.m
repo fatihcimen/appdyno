@@ -1,25 +1,73 @@
-// The Accessibility pane: what `audit` finds on the screen shown, by kind, read by the parent once a screen has settled
-// and never while a recording runs. An issue chosen is marked on the device's picture, as the element under the pointer is.
+// The Accessibility pane: what `check_screen` finds on the screen shown, as the parent's rules judge it under the
+// standard chosen, read once a screen has settled and never while a recording runs. WCAG's failures first, certain
+// before likely, then what a person must check, then what the platform and good practice ask, and the criteria no check
+// tested: none of it says the app passes. A finding chosen is marked on the device's picture, as the element under the
+// pointer is.
 #import "Place.h"
 #import "Window.h"
 #import "Words.h"
 
-/// The kinds an audit names, in the order they stand, as a person reads them.
-static NSString *const kKinds[][2] = {
-    {@"contrast", @"Contrast"},
-    {@"imageContrast", @"Image contrast"},
-    {@"hitRegion", @"Touch target"},
-    {@"sufficientElementDescription", @"Description"},
-    {@"elementDetection", @"Element detection"},
-    {@"dynamicType", @"Dynamic Type"},
-    {@"textClipped", @"Clipped text"},
-    {@"trait", @"Traits"},
-    {@"duplicateLabel", @"Repeated label"},
+/// The standards `check_screen` takes, by its ids: their names are a standard's, said in no other language.
+static NSString *const kStandards[][2] = {
+    {@"wcag22-aa", @"WCAG 2.2 AA"},
+    {@"wcag21-aa", @"WCAG 2.1 AA"},
+    {@"wcag20-aa", @"WCAG 2.0 AA"},
+    {@"wcag22-aaa", @"WCAG 2.2 AAA"},
 };
-enum { kKindCount = sizeof kKinds / sizeof kKinds[0] };
+enum { kStandardCount = sizeof kStandards / sizeof kStandards[0] };
 
-/// What the pane says of where an audit stands, by the parent's word for it.
-static NSString *stateWords(NSDictionary *m, NSUInteger issues) {
+/// How sure a finding is, in words and with a symbol of its own, as a colour says nothing to many.
+static NSString *const kSure[][3] = {
+    {@"certain", @"Certain", @"xmark.octagon"},
+    {@"likely", @"Likely", @"exclamationmark.triangle"},
+    {@"needs-human", @"Needs a person", @"person.fill.questionmark"},
+};
+enum { kSureCount = sizeof kSure / sizeof kSure[0] };
+
+/// What a sweep's setting came to, as the scan names it.
+static NSString *const kSwept[][2] = {
+    {@"checked", @"Checked"},
+    {@"not-set", @"Not set"},
+    {@"screen-changed", @"The screen changed"},
+    {@"failed", @"Failed"},
+};
+enum { kSweptCount = sizeof kSwept / sizeof kSwept[0] };
+
+/// A row that opens or closes the group it heads, by the group's English name after this.
+static NSString *const kGroup = @"group:";
+
+static NSInteger sureOf(NSDictionary *f) {
+  for (NSInteger i = 0; i < kSureCount; i++)
+    if ([f[@"confidence"] isEqual:kSure[i][0]]) return i;
+  return kSureCount - 1;
+}
+
+static NSArray *listIn(id value) {
+  return [value isKindOfClass:NSArray.class] ? value : @[];
+}
+
+/// A finding by its id, and by the setting it was found under where it was: one id may stand under two.
+static NSString *keyOf(NSDictionary *f) {
+  NSString *id = [f[@"id"] description] ?: @"";
+  return f[@"variant"] ? [NSString stringWithFormat:@"%@ %@", id, f[@"variant"]] : id;
+}
+
+/// The criteria a finding names, each with its name in WCAG's words; else the platform's or good practice's words.
+static NSString *titleOf(NSDictionary *f, NSDictionary *names) {
+  NSMutableArray<NSString *> *named = [NSMutableArray array];
+  for (id sc in listIn(f[@"criteria"])) [named addObject:names[sc] ? [NSString stringWithFormat:@"%@ %@", sc, names[sc]] : [sc description]];
+  if (named.count) return [named componentsJoinedByString:@" · "];
+  NSString *words = [f[@"guidance"] description] ?: [f[@"rule"] description];
+  return MVSentence(words ?: @"");
+}
+
+/// The element's own words, quoted as it names itself.
+static NSString *quoted(NSDictionary *f) {
+  return [f[@"label"] length] ? [NSString stringWithFormat:@"\"%@\"", f[@"label"]] : nil;
+}
+
+/// What the pane says of where an audit stands, by the parent's word for it, and once done the head of the tool's answer.
+static NSString *stateWords(NSDictionary *m) {
   NSString *state = [m[@"state"] description] ?: @"";
   // why it failed names what the device named as it did
   if ([state isEqual:@"failed"]) return MVCapitalized(MVSentence([m[@"why"] description] ?: @""));
@@ -27,17 +75,32 @@ static NSString *stateWords(NSDictionary *m, NSUInteger issues) {
     NSDictionary *said = @{@"waiting": @"Waiting for the screen to settle", @"reading": @"Auditing the screen shown", @"recording": @"Not read while recording", @"held": @"Waits for the picture, and for a measure to end"};
     return MVWord(said[state] ?: @"");
   }
-  if (!issues) return MVWord(@"No issue on this screen");
-  if ([m[@"truncated"] boolValue]) return MVWord([NSString stringWithFormat:@"The first %lu issues on this screen", (unsigned long)issues]);
-  return MVWord(issues == 1 ? @"1 issue on this screen" : [NSString stringWithFormat:@"%lu issues on this screen", (unsigned long)issues]);
+  NSString *head = MVSentence([m[@"summary"] description] ?: @"");
+  if (![m[@"truncated"] boolValue]) return head;
+  return [NSString stringWithFormat:@"%@\n%@", head, MVWord(@"More were found than listed: the audit stopped at its limit")];
+}
+
+/// The first words of a view, as the card of nothing found has one line to say.
+static NSTextField *_Nullable wordsIn(NSView *view) {
+  for (NSView *sub in view.subviews) {
+    NSTextField *found = [sub isKindOfClass:NSTextField.class] ? (NSTextField *)sub : wordsIn(sub);
+    if (found) return found;
+  }
+  return nil;
 }
 
 @implementation MVAuditPane {
   NSTextField *_state;
-  NSButton *_again;
+  NSButton *_again, *_export;
+  NSPopUpButton *_standard;
   MVList *_list;
   NSView *_none;
+  NSTextField *_noneWords;
+  /// The last audit that listed findings, whole: what was found stands until the next audit begins.
+  NSDictionary *_told;
   NSArray<NSDictionary *> *_issues;
+  /// The groups a person opened of those that stand closed, by their English names.
+  NSMutableSet<NSString *> *_open;
   BOOL _marked;
 }
 
@@ -46,6 +109,7 @@ static NSString *stateWords(NSDictionary *m, NSUInteger issues) {
 - (instancetype)initWithFrame:(NSRect)frame {
   if ((self = [super initWithFrame:frame])) {
     _issues = @[];
+    _open = [NSMutableSet set];
     _state = MVPaneNote(@"Waiting for the screen to settle");
     _state.maximumNumberOfLines = 0;
     MVHoldContent(_state);
@@ -54,16 +118,37 @@ static NSString *stateWords(NSDictionary *m, NSUInteger issues) {
     _again.toolTip = MVWord(@"Audits the screen shown once more");
     NSStackView *head = [NSStackView stackViewWithViews:@[_state, _again]];
     head.spacing = 8;
-    _none = MVEmptyCard(@"checkmark.circle", @"Nothing found on this screen.");
+    _standard = [NSPopUpButton new];
+    for (NSInteger i = 0; i < kStandardCount; i++) {
+      [_standard addItemWithTitle:kStandards[i][1]];
+      _standard.lastItem.representedObject = kStandards[i][0];
+    }
+    _standard.identifier = @"auditStandard";
+    _standard.accessibilityLabel = MVWord(@"Standard");
+    _standard.toolTip = MVWord(@"What the findings are counted against");
+    _standard.target = self;
+    _standard.action = @selector(standardChosen:);
+    _export = MVPlaceButton(@"Export", @"auditExport", self, @selector(exportScan:));
+    _export.toolTip = MVWord(@"Saves the check shown, whole, in a folder on the Desktop");
+    _export.enabled = NO;
+    NSStackView *tools = [NSStackView stackViewWithViews:@[_standard, _export]];
+    tools.spacing = 8;
+    _none = MVEmptyCard(@"info.circle", @"");
+    _noneWords = wordsIn(_none);
     _none.hidden = YES;
     _list = [MVList new];
-    _list.accessibilityLabel = MVWord(@"Accessibility issues");
+    _list.accessibilityLabel = MVWord(@"Accessibility findings");
     [_list setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationVertical];
     __weak MVAuditPane *weak = self;
     _list.onSelect = ^(MVRow *row) {
-      [weak mark:row.key];
+      MVAuditPane *pane = weak;
+      // a group opened or closed lists anew, after the choice that asked for it is done
+      if ([row.key hasPrefix:kGroup]) return dispatch_async(dispatch_get_main_queue(), ^{
+        [pane toggle:[row.key substringFromIndex:kGroup.length]];
+      });
+      [pane mark:row.key];
     };
-    MVPaneFill(self, @[head, _none, _list], 10);
+    MVPaneFill(self, @[head, tools, _none, _list], 10);
   }
   return self;
 }
@@ -84,62 +169,161 @@ static NSString *stateWords(NSDictionary *m, NSUInteger issues) {
   MVPaneSend(self, @{@"op": @"control", @"name": @"auditAgain"});
 }
 
-/// The issue chosen, marked where it stands on the picture; one with no place, or none, takes the mark away.
+- (void)standardChosen:(NSPopUpButton *)sender {
+  MVPaneSend(self, @{@"op": @"control", @"name": @"auditStandard", @"standard": sender.selectedItem.representedObject ?: kStandards[0][0]});
+}
+
+- (void)exportScan:(id)sender {
+  MVPaneSend(self, @{@"op": @"control", @"name": @"auditExport"});
+}
+
+- (void)setSweep:(nullable NSArray<NSDictionary *> *)sweep {
+  _sweep = [sweep copy];
+  [self list];
+}
+
+- (nullable NSDictionary *)findingOf:(nullable NSString *)key {
+  for (NSDictionary *f in _issues)
+    if ([keyOf(f) isEqual:key]) return f;
+  return nil;
+}
+
+/// The finding chosen, marked where it stands on the picture; one with no place, or none, takes the mark away.
 - (void)mark:(nullable NSString *)key {
-  NSDictionary *issue = key && key.integerValue < (NSInteger)_issues.count ? _issues[key.integerValue] : nil;
-  NSDictionary *rect = [issue[@"rect"] isKindOfClass:NSDictionary.class] ? issue[@"rect"] : nil;
+  id place = [self findingOf:key][@"rect"];
+  NSDictionary *rect = [place isKindOfClass:NSDictionary.class] ? place : nil;
   if (!rect && !_marked) return;
   _marked = rect != nil;
   if (!key) [_list selectKey:nil];
   if (self.onMark) self.onMark(rect);
 }
 
-/// The issues of one kind, under a heading that counts them.
-- (void)addKind:(NSString *)kind named:(NSString *)name to:(NSMutableArray<MVRow *> *)rows {
-  NSMutableArray<MVRow *> *found = [NSMutableArray array];
-  [_issues enumerateObjectsUsingBlock:^(NSDictionary *issue, NSUInteger at, __unused BOOL *stop) {
-    if (![issue[@"type"] isEqual:kind]) return;
-    MVRow *row = [MVRow new];
-    // an audit's words are said, and what it quotes of the app, such as a label read twice, kept
-    row.title = MVSentence([issue[@"message"] description] ?: @"");
-    // the element's own words, not the rule that found it, which is an engine's name; the whole message under the pointer
-    row.detail = [issue[@"label"] length] ? issue[@"label"] : @"";
-    row.help = row.title;
-    row.symbol = issue[@"rect"] ? @"scope" : @"exclamationmark.triangle";
-    row.tint = MVOrange();
-    row.key = @(at).stringValue;
-    [found addObject:row];
-  }];
-  if (!found.count) return;
-  [rows addObject:[MVRow headerNamed:[NSString stringWithFormat:@"%@ · %lu", MVWord(name), (unsigned long)found.count]]];
-  [rows addObjectsFromArray:found];
+/// A group opened or closed, and nothing left chosen: a second click on its row closes what the first opened.
+- (void)toggle:(NSString *)group {
+  if ([_open containsObject:group]) [_open removeObject:group];
+  else [_open addObject:group];
+  [self list];
+  [_list selectKey:nil];
+  [self mark:nil];
 }
 
-/// The parent's `audit`: where it stands, and what it found once done.
+/// One finding: what it names, then how sure, what changed since the last check, the setting, the measure and the
+/// element's own words; all of it, and what to search the source for, under the pointer.
+- (MVRow *)rowOf:(NSDictionary *)f names:(NSDictionary *)names {
+  MVRow *row = [MVRow new];
+  NSInteger sure = sureOf(f);
+  row.title = titleOf(f, names);
+  NSMutableArray<NSString *> *parts = [NSMutableArray arrayWithObject:MVWord(kSure[sure][1])];
+  if (f[@"verdict"]) [parts addObject:MVWord([f[@"verdict"] isEqual:@"new"] ? @"New" : @"Still failing")];
+  if (f[@"variant"]) [parts addObject:[f[@"variant"] description]];
+  [parts addObject:MVFindingWords([f[@"message"] description] ?: @"")];
+  if (quoted(f)) [parts addObject:quoted(f)];
+  row.detail = [parts componentsJoinedByString:@" · "];
+  NSMutableArray<NSString *> *help = [NSMutableArray arrayWithObjects:row.title, row.detail, MVFormat(@"Finding %@", @[[f[@"id"] description] ?: @""]), nil];
+  if (f[@"key"]) [help addObject:MVFormat(@"Search the source for %@", @[[f[@"key"] description]])];
+  if (f[@"fix"]) [help addObject:MVFormat(@"Fix with %@", @[[f[@"fix"] description]])];
+  NSArray *advice = listIn(f[@"advisory"]);
+  if (advice.count) [help addObject:MVFormat(@"Also misses, as advice: %@", @[titleOf(@{@"criteria": advice}, names)])];
+  row.help = [help componentsJoinedByString:@"\n"];
+  row.symbol = kSure[sure][2];
+  row.tint = MVOrange();
+  row.key = keyOf(f);
+  return row;
+}
+
+/// A group's rows under a heading that counts them; one that stands closed until a person opens it is a row to choose.
+- (void)add:(NSArray<MVRow *> *)found named:(NSString *)name closed:(BOOL)closed to:(NSMutableArray<MVRow *> *)rows {
+  if (!found.count) return;
+  NSString *title = [NSString stringWithFormat:@"%@ · %@", MVWord(name), MVCount(found.count)];
+  BOOL open = !closed || [_open containsObject:name];
+  if (closed) {
+    MVRow *toggle = [MVRow new];
+    toggle.title = title;
+    toggle.symbol = open ? @"chevron.down" : @"chevron.right";
+    toggle.help = MVWord(open ? @"Hides them" : @"Shows them");
+    toggle.key = [kGroup stringByAppendingString:name];
+    [rows addObject:toggle];
+  } else [rows addObject:[MVRow headerNamed:title]];
+  if (open) [rows addObjectsFromArray:found];
+}
+
+/// What the last check found, by group: WCAG's failures and what a person must check open, the rest a person opens.
+- (void)list {
+  NSDictionary *names = [_told[@"names"] isKindOfClass:NSDictionary.class] ? _told[@"names"] : @{};
+  NSMutableArray<MVRow *> *failed = [NSMutableArray array], *person = [NSMutableArray array], *platform = [NSMutableArray array], *practice = [NSMutableArray array];
+  // the parent sends them failed first, certain before likely: a platform's or good practice's are never WCAG's failures
+  for (NSDictionary *f in _issues) {
+    NSString *kind = [f[@"class"] description];
+    NSMutableArray *into = [f[@"outcome"] isEqual:@"failed"] ? failed : person;
+    if ([kind isEqual:@"platform"]) into = platform;
+    else if (![kind isEqual:@"wcag"]) into = practice;
+    [into addObject:[self rowOf:f names:names]];
+  }
+  NSMutableArray<MVRow *> *was = [NSMutableArray array];
+  for (NSDictionary *f in listIn(_told[@"was"])) {
+    MVRow *row = [MVRow new];
+    row.title = titleOf(f, names);
+    NSString *verdict = MVWord([f[@"verdict"] isEqual:@"fixed"] ? @"Fixed" : @"Gone: its element is not on the screen");
+    NSMutableArray<NSString *> *parts = [NSMutableArray arrayWithObjects:verdict, MVFindingWords([f[@"message"] description] ?: @""), nil];
+    if (quoted(f)) [parts addObject:quoted(f)];
+    row.detail = [parts componentsJoinedByString:@" · "];
+    row.help = row.detail;
+    row.symbol = @"minus.circle";
+    row.tint = MVQuietColor();
+    row.key = [@"was:" stringByAppendingString:[f[@"id"] description] ?: @""];
+    [was addObject:row];
+  }
+  // shortcut: the settings sweep (lane C) has no op yet, so nothing sets `sweep` and no Check with Settings… stands; its
+  // rows are the scan's own `sweep.ran`, listed here once that op tells them
+  NSMutableArray<MVRow *> *swept = [NSMutableArray array];
+  for (NSDictionary *ran in _sweep) {
+    MVRow *row = [MVRow new];
+    row.title = [NSString stringWithFormat:@"%@ %@", ran[@"setting"] ?: @"", ran[@"value"] ?: @""];
+    NSString *outcome = [ran[@"outcome"] description] ?: @"";
+    for (NSInteger i = 0; i < kSweptCount; i++)
+      if ([outcome isEqual:kSwept[i][0]]) outcome = MVWord(kSwept[i][1]);
+    row.detail = ran[@"why"] ? [NSString stringWithFormat:@"%@ · %@", outcome, MVSentence([ran[@"why"] description])] : outcome;
+    row.symbol = @"slider.horizontal.3";
+    [swept addObject:row];
+  }
+  NSMutableArray<MVRow *> *untested = [NSMutableArray array];
+  for (id sc in listIn(_told[@"untested"])) {
+    MVRow *row = [MVRow new];
+    row.title = titleOf(@{@"criteria": @[sc]}, names);
+    row.detail = @"";
+    row.key = [@"untested:" stringByAppendingString:[sc description]];
+    [untested addObject:row];
+  }
+  NSMutableArray<MVRow *> *rows = [NSMutableArray array];
+  [self add:failed named:@"Failed" closed:NO to:rows];
+  [self add:person named:@"For a person to check" closed:NO to:rows];
+  [self add:platform named:@"Platform guidance" closed:YES to:rows];
+  [self add:practice named:@"Best practice" closed:YES to:rows];
+  [self add:was named:@"Since the last check" closed:NO to:rows];
+  [self add:swept named:@"Settings checked" closed:NO to:rows];
+  [self add:untested named:@"Not tested here" closed:YES to:rows];
+  _list.rows = rows;
+  _list.hidden = !rows.count;
+}
+
+/// The parent's `audit`: where it stands, the standard it judged by, and what it found once done.
 - (void)show:(NSDictionary *)m {
   NSString *state = [m[@"state"] description] ?: @"";
+  NSInteger chosen = [_standard indexOfItemWithRepresentedObject:m[@"standard"]];
+  if (chosen >= 0) [_standard selectItemAtIndex:chosen];
   // what was found stands until the next audit begins: it is of a screen that may be gone
-  BOOL found = [@[@"done", @"failed", @"reading"] containsObject:state];
-  if (found) {
+  if ([@[@"done", @"failed", @"reading"] containsObject:state]) {
     [self mark:nil];
-    _issues = [m[@"issues"] isKindOfClass:NSArray.class] ? m[@"issues"] : @[];
-    NSMutableArray<MVRow *> *rows = [NSMutableArray array];
-    NSMutableSet<NSString *> *known = [NSMutableSet set];
-    for (NSInteger i = 0; i < kKindCount; i++) {
-      [known addObject:kKinds[i][0]];
-      [self addKind:kKinds[i][0] named:kKinds[i][1] to:rows];
-    }
-    for (NSDictionary *issue in _issues)
-      if (![known containsObject:[issue[@"type"] description] ?: @""]) {
-        [known addObject:[issue[@"type"] description] ?: @""];
-        [self addKind:issue[@"type"] named:issue[@"type"] to:rows];
-      }
-    _list.rows = rows;
+    _told = m;
+    _issues = listIn(m[@"issues"]);
+    [self list];
   }
-  _state.stringValue = stateWords(m, _issues.count);
+  _state.stringValue = stateWords(m);
   _again.enabled = ![state isEqual:@"reading"];
-  _list.hidden = !_list.rows.count;
-  _none.hidden = !_list.hidden || ![state isEqual:@"done"];
+  _export.enabled = [[_told[@"summary"] description] length] > 0;
+  // nothing listed is no pass: the card says what was not tested, with no mark of success
+  _none.hidden = ![state isEqual:@"done"] || _issues.count;
+  _noneWords.stringValue = MVFormat(@"No failure found by these checks. %@ criteria were not tested here.", @[MVCount(listIn(m[@"untested"]).count)]);
 }
 
 - (NSArray<MVRow *> *)rows {

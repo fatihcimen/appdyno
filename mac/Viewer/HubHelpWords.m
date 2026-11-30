@@ -11,7 +11,7 @@ NSArray<NSArray<NSString *> *> *MVHelpMeanings(void) {
     @[MVWord(@"Device"), MVWord(@"Sets the device's conditions, such as dark mode, text size, its network and where it is, and puts them back when the device leaves the window.")],
     @[MVWord(@"Logs"), MVWord(@"The log of the app in front as it comes, and its crash reports. It reads only while it shows.")],
     @[MVWord(@"Network"), MVWord(@"The app's requests, by the way this device has to see them, or what a person needs where it has none.")],
-    @[MVWord(@"Accessibility"), MVWord(@"What an audit finds on the screen shown, by kind. One chosen is marked on the device's picture.")],
+    @[MVWord(@"Accessibility"), MVWord(@"What an audit finds on the screen shown: failures first, then what a person must check, and what was not tested. One chosen is marked on the device's picture.")],
     @[MVWord(@"Links"), MVWord(@"Opens a link on the device, a web link, a universal link or an app's own scheme, and lists the links an app takes.")],
     @[MVWord(@"Push"), MVWord(@"Sends the app a push of each kind the device takes.")],
     @[MVWord(@"Views"), MVWord(@"The app's own views in 3D, and what places the one chosen.")],

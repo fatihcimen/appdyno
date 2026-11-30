@@ -43,7 +43,7 @@ const MVWordRow MVWordTableHelp[] = {
     {"What an AI client did on this device, as runs of work that open to each step.", "Yapay zekâ istemcisinin bu cihazda yaptıkları: açılınca her adımı gösteren iş dizileri."},
     {"The log of the app in front as it comes, and its crash reports. It reads only while it shows.", "Öndeki uygulamanın logu geldikçe, bir de crash raporları. Yalnızca görünürken okur."},
     {"The app's requests, by the way this device has to see them, or what a person needs where it has none.", "Uygulamanın istekleri, bu cihazın onları görme yoluyla; yolu yoksa kişinin neye ihtiyacı olduğu."},
-    {"What an audit finds on the screen shown, by kind. One chosen is marked on the device's picture.", "Denetimin gösterilen ekranda bulduğu sorunlar, türlerine göre. Seçilen sorun cihazın görüntüsünde işaretlenir."},
+    {"What an audit finds on the screen shown: failures first, then what a person must check, and what was not tested. One chosen is marked on the device's picture.", "Denetimin gösterilen ekranda bulduğu: önce hatalar, sonra bir kişinin bakması gerekenler ve sınanmayanlar. Seçilen bulgu cihazın görüntüsünde işaretlenir."},
     {"Opens a link on the device, a web link, a universal link or an app's own scheme, and lists the links an app takes.", "Cihazda bir bağlantı açar: bir web bağlantısı, bir universal link ya da bir uygulamanın kendi şeması; bir uygulamanın aldığı bağlantıları da listeler."},
     {"Sends the app a push of each kind the device takes.", "Uygulamaya, cihazın aldığı her türden bir push gönderir."},
     {"The app's own views in 3D, and what places the one chosen.", "Uygulamanın kendi görünümleri 3D olarak, seçileni yerleştirenlerle birlikte."},

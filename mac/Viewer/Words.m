@@ -170,6 +170,20 @@ NSString *MVSentence(NSString *english) {
   return turkish() ? say(english, YES) : english;
 }
 
+NSString *MVFindingWords(NSString *english) {
+  if (!turkish() || rowFor(english, YES)) return MVSentence(english);
+  for (NSString *join in @[@"; ", @", "]) {
+    NSRange first = [english rangeOfString:join], at = first;
+    if (first.location == NSNotFound) continue;
+    // a part may hold the join, as `a link, an icon or a caret?` does: the first head the table holds, else the first
+    while (at.location != NSNotFound && !rowFor([english substringToIndex:at.location], YES))
+      at = [english rangeOfString:join options:0 range:NSMakeRange(NSMaxRange(at), english.length - NSMaxRange(at))];
+    if (at.location == NSNotFound) at = first;
+    return [@[MVFindingWords([english substringToIndex:at.location]), MVFindingWords([english substringFromIndex:NSMaxRange(at)])] componentsJoinedByString:join];
+  }
+  return MVSentence(english);
+}
+
 NSString *MVFormat(NSString *english, NSArray<NSString *> *values) {
   NSMutableString *out = [(turkish() ? templates()[english] ?: english : english) mutableCopy];
   [values enumerateObjectsUsingBlock:^(NSString *value, NSUInteger at, __unused BOOL *stop) {

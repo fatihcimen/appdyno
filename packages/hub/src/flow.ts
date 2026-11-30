@@ -239,6 +239,15 @@ export function windowFlow(
         inspector.again();
         return true;
       }
+      if (m.op === 'control' && m.name === 'auditStandard') {
+        inspector.standard(m.standard);
+        return true;
+      }
+      if (m.op === 'control' && m.name === 'auditExport') {
+        const name = `${fileName(device, hardware)} ${stamp()} accessibility`;
+        trying(() => inspector.save(join(homedir(), 'Desktop', name)));
+        return true;
+      }
       if (m.op === 'hover') {
         inspector.hover({ x: m.x, y: m.y });
         return true;

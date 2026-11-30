@@ -19,6 +19,9 @@ NSString *MVInTurkish(NSString *english);
 /// name, an element's label, an address. A part with the shape of a sentence of the table, such as a count, is said too.
 /// What comes after a comma or ` · ` is said only so, as a label may hold one: words a window joins are its to say.
 NSString *MVSentence(NSString *english);
+/// A finding's words, as the parent's checks join them: a measure, then after a comma or a semicolon what keeps it from
+/// the whole truth, each part said by its own row where no row holds them whole.
+NSString *MVFindingWords(NSString *english);
 /// A row, by its English, with what changes put in as it is: a name there may hold anything, a comma too, and is never
 /// itself said in another language.
 NSString *MVFormat(NSString *english, NSArray<NSString *> *values);

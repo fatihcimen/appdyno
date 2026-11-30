@@ -251,7 +251,23 @@ export type ViewerOrder = Staged &
         focus?: boolean;
         zoom?: number;
       }
-    | { op: 'audit'; state: string; issues: unknown[]; truncated?: boolean; why?: string }
+    /**
+     * The Accessibility pane's findings as the rules judge them, under `standard`: the head of `check_screen`'s answer
+     * (`summary`), the criteria not tested, each criterion named by its number (`names`), and what the scan it was
+     * compared with found that this one does not (`was`).
+     */
+    | {
+        op: 'audit';
+        state: string;
+        standard: string;
+        issues: unknown[];
+        summary?: string;
+        untested?: string[];
+        names?: Record<string, string>;
+        was?: unknown[];
+        truncated?: boolean;
+        why?: string;
+      }
     | { op: 'banner'; id?: string; text?: string; needsDone?: boolean; sound?: boolean }
     | ({ op: 'clients' } & Record<string, unknown>)
     | { op: 'copied'; file: string }
