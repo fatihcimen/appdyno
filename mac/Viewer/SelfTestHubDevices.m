@@ -139,7 +139,9 @@ static void checkSections(void) {
   MVTapEmits(^(NSDictionary *message) {
     [gSaid addObject:message];
   });
-  [other show:@{@"devices": @[@{@"id": @"own", @"serial": @"own", @"kind": @"simulator", @"state": @"running", @"name": @"own", @"mirrored": @YES}]}];
+  NSMutableDictionary *mirrored = [device(@"own", @"simulator", @"running") mutableCopy];
+  mirrored[@"mirrored"] = @YES;
+  [other show:@{@"devices": @[mirrored]}];
   [other poke:@{@"id": @"own", @"press": @"window"}];
   MVTapEmits(nil);
   MVCheck(@"devices: Open in New Window on one with a window of its own brings that one forward, and closes nothing", hubAsked(@"open").count == 1 && !hubAsked(@"close").count, gSaid.description);

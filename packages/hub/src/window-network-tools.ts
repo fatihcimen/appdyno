@@ -48,14 +48,17 @@ export function networkTools(
   const clean = (text: string) => redactLog(policy, text);
   const as = (real: boolean) => (real ? (text: string) => text : clean);
   /** Where a capture this window stopped is kept, as the HAR its stop wrote, as clean as an agent's. */
-  const keptFile = join(stateDir(), 'exports', `kept ${device.serial.replace(/[^\w.-]/g, '_')}.har`);
+  const keptFile = join(
+    stateDir(),
+    'exports',
+    `kept ${device.serial.replace(/[^\w.-]/g, '_')}.har`,
+  );
   /**
    * What of it is kept: whether it kept headers and bodies, each request as the list had it, which a HAR holds less of,
    * and its place in the file, by its id.
    */
   let kept:
-    | { bodies: boolean; listed: Map<number, NetworkEntry>; places: Map<number, number> }
-    | undefined;
+    { bodies: boolean; listed: Map<number, NetworkEntry>; places: Map<number, number> } | undefined;
 
   const whole = async (id: number): Promise<Whole | undefined> => {
     const c = captures.read(device.serial);
@@ -232,7 +235,9 @@ export function networkTools(
       kept = {
         bodies,
         listed: new Map(entries.flatMap((e) => (e.id === undefined ? [] : [[e.id, e] as const]))),
-        places: new Map(ids.flatMap((id, at) => (typeof id === 'number' ? [[id, at] as const] : []))),
+        places: new Map(
+          ids.flatMap((id, at) => (typeof id === 'number' ? [[id, at] as const] : [])),
+        ),
       };
     },
     /** Whether a stopped capture is kept, and with its headers and bodies. */

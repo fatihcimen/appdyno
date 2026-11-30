@@ -94,9 +94,24 @@ void MVCheckNetworkCard(MVWindow *window, MVNetworkPane *pane, NSDictionary *par
 }
 
 void MVCheckNetworkKept(MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent) {
-  NSArray<NSDictionary *> *left = @[@{@"id": @41, @"method": @"GET", @"url": @"https://a.test/kept", @"status": @200, @"ms": @3}];
-  [pane show:@{@"op": @"network", @"capturing": @"probe", @"since": @1793000000000, @"bodies": @YES, @"entries": left}];
-  [pane show:@{@"op": @"network", @"capturing": @NO, @"was": @"probe", @"kept": @YES, @"bodies": @YES, @"ways": @[@"probe"], @"entries": left, @"total": @1}];
+  NSArray<NSDictionary *> *left = @[@{@"id": @41,
+                                      @"method": @"GET",
+                                      @"url": @"https://a.test/kept",
+                                      @"status": @200,
+                                      @"ms": @3}];
+  [pane show:@{@"op": @"network",
+               @"capturing": @"probe",
+               @"since": @1793000000000,
+               @"bodies": @YES,
+               @"entries": left}];
+  [pane show:@{@"op": @"network",
+               @"capturing": @NO,
+               @"was": @"probe",
+               @"kept": @YES,
+               @"bodies": @YES,
+               @"ways": @[@"probe"],
+               @"entries": left,
+               @"total": @1}];
   [sent removeAllObjects];
   MVPokeListRow([pane valueForKey:@"_list"], @"GET /kept");
   MVPump(0.1);
@@ -108,7 +123,9 @@ void MVCheckNetworkKept(MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sen
   [pane choose:@"networkClear"];
   NSArray *names = [sent valueForKey:@"name"];
   MVCheck(@"kept: a stopped capture's request is asked for whole, and Save HAR and Clear List act on it, not Show Real Values", [names isEqual:(@[@"networkDetail", @"networkSave", @"networkClear"])] && [(id<NSMenuItemValidation>)pane validateMenuItem:save] && ![pane.detail hasSuffix:MVWord(@"The capture has ended, and the headers and bodies it kept went with it.")], [NSString stringWithFormat:@"%@ | %@", names, pane.detail]);
-  [pane show:@{@"op": @"network", @"capturing": @NO, @"ways": @[@"probe"]}];
+  [pane show:@{@"op": @"network",
+               @"capturing": @NO,
+               @"ways": @[@"probe"]}];
   [pane choose:@"networkSave"];
   MVCheck(@"kept: cleared, nothing is left to save", sent.count == 3 && ![(id<NSMenuItemValidation>)pane validateMenuItem:save] && pane.rows.count == 0, sent.description);
 }

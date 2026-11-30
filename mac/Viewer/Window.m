@@ -108,7 +108,7 @@ MVShow MVShowOf(BOOL focus, BOOL behind) {
 /// How a device is, said once: a colour around it and the capsule over it. The window's title stays for the Window menu and
 /// Mission Control, and the bar says it, as the system's own title fades to 2:1 in a window behind others.
 - (void)showState {
-  NSColor *edge = _line.failing ? MVToneColor(MVToneFailed) : _recording ? MVRed()
+  NSColor *edge = _line.failing ? MVToneColor(MVToneFailed) : _recording      ? MVRed()
                                                           : _waitingForPerson ? MVOrange()
                                                           : _line.tool        ? MVAgent()
                                                           : _line.both        ? MVAccent()

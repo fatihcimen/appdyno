@@ -15,6 +15,11 @@ NSString *MVDeviceSymbol(NSDictionary *device);
 /// A simulator's name, and the system it holds, which it carries in brackets.
 NSArray<NSString *> *MVNamedParts(NSString *name);
 
+@interface MVRoomView (Stages)
+/// The devices' stages that stand in it.
+@property(nonatomic, readonly) NSArray<NSView *> *stages;
+@end
+
 /// A device chosen again in the hub stands at once as it was last seen, until the parent attaches its stream.
 @interface MVWindow (Still)
 /// What the parent attached it with last, of the device's look alone: its bar, its Inspector and its input wait for a stream.

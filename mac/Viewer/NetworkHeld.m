@@ -68,7 +68,8 @@ static NSArray<NSString *> *textsOf(NSDictionary *held) {
   NSMutableArray<NSString *> *lines = [NSMutableArray array];
   for (NSDictionary *h in [held[@"headers"] isKindOfClass:NSArray.class] ? held[@"headers"] : @[]) [lines addObject:[NSString stringWithFormat:@"%@: %@", h[@"name"], h[@"value"]]];
   BOOL text = [held[@"body"] isKindOfClass:NSString.class];
-  NSString *body = text ? held[@"body"] : [held[@"size"] integerValue] == 0 ? @"" : MVFormat(@"%@, not text: it goes as it came", @[MVNetworkSize([held[@"size"] doubleValue])]);
+  NSString *body = text ? held[@"body"] : [held[@"size"] integerValue] == 0 ? @""
+                                                                            : MVFormat(@"%@, not text: it goes as it came", @[MVNetworkSize([held[@"size"] doubleValue])]);
   return @[[held[@"method"] description] ?: @"", [held[@"url"] description] ?: @"", held[@"status"] ? [held[@"status"] description] : @"", [lines componentsJoinedByString:@"\n"], body];
 }
 

@@ -122,7 +122,8 @@ export function windowNetwork(
           tools.forget();
           return;
         }
-        if (save && tools.kept()) await tools.save(stamp(), 'Capture stopped. Saved to the Desktop');
+        if (save && tools.kept())
+          await tools.save(stamp(), 'Capture stopped. Saved to the Desktop');
         else answer({ ok: true, text: 'Capture stopped' });
         return;
       }
