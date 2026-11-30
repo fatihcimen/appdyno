@@ -225,6 +225,7 @@ static void checkContent(MVWindow *window) {
                                  @"state": @"done",
                                  @"standard": @"wcag22-aa",
                                  @"summary": @"WCAG 2.2 AA, this screen: 0 failed, 2 for a person; 8 of 55 criteria tested, 47 not. Not a conformance result.",
+                                 @"baseline": @"against .appdyno/a11y-baseline.json: new 0; known 5; waived 2; fixed k3m9 p2x4, in it and gone now: --update-baselines takes them out; waivers run out: text-contrast #promo_* (2027-03-31), w7ta (2027-01-01)",
                                  @"issues": @[
                                    @{@"id": @"k2mr",
                                      @"type": @"hitRegion",
@@ -248,7 +249,7 @@ static void checkContent(MVWindow *window) {
                                  @"names": @{@"2.5.8": @"Target Size (Minimum)", @"1.4.3": @"Contrast (Minimum)"}}];
   NSString *issue = [drawn([window.inspector.audit valueForKey:@"_list"]) componentsJoinedByString:@"|"];
   NSString *head = window.inspector.audit.said;
-  MVCheck(@"content: a finding is said in Turkish, a measure's tail too, and the element it names stands as the app names it", [issue containsString:@"Bir kişi gerekir · Dokunma alanı çok küçük · \"Small\""] && ![issue containsString:@"Küçük"] && [issue containsString:@"4.4999:1, #EFEFEF üzerinde #6D6D6D, arka planına göre 4.2 ile 5.1:1 arası, yazının yanında ikinci bir renk: bir bağlantı, bir simge ya da bir imleç mi?, yazı boyutu bilinmiyor"] && [head isEqual:@"WCAG 2.2 AA, bu ekran: 0 hata, kişinin bakacağı 2 bulgu; 55 ölçütten 8 tanesi sınandı, 47 tanesi sınanmadı. Bir uygunluk sonucu değildir."] && !MVClaimsConformance(issue) && !MVClaimsConformance(head), [NSString stringWithFormat:@"%@ / %@", head, issue]);
+  MVCheck(@"content: a finding is said in Turkish, a measure's tail and a baseline's line too, and the element it names stands as the app names it", [issue containsString:@"Bir kişi gerekir · Dokunma alanı çok küçük · \"Small\""] && ![issue containsString:@"Küçük"] && [issue containsString:@"4.4999:1, #EFEFEF üzerinde #6D6D6D, arka planına göre 4.2 ile 5.1:1 arası, yazının yanında ikinci bir renk: bir bağlantı, bir simge ya da bir imleç mi?, yazı boyutu bilinmiyor"] && [head isEqual:@"WCAG 2.2 AA, bu ekran: 0 hata, kişinin bakacağı 2 bulgu; 55 ölçütten 8 tanesi sınandı, 47 tanesi sınanmadı. Bir uygunluk sonucu değildir.\n.appdyno/a11y-baseline.json dosyasına göre: yeni 0; bilinen 5; muaf 2; düzelen k3m9 p2x4: dosyada var, artık bulunmuyor; --update-baselines onları çıkarır; süresi dolan muafiyetler: text-contrast #promo_* (2027-03-31), w7ta (2027-01-01)"] && !MVClaimsConformance(issue) && !MVClaimsConformance(head), [NSString stringWithFormat:@"%@ / %@", head, issue]);
   // the apps' check before chose one by typing its id in the filter
   ((NSSearchField *)[window.inspector.apps valueForKey:@"_filter"]).stringValue = @"";
   [window.inspector showApps:@{@"op": @"apps",

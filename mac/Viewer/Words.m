@@ -173,17 +173,18 @@ NSString *MVSentence(NSString *english) {
 }
 
 NSString *MVFindingWords(NSString *english) {
-  if (!turkish() || rowFor(english, YES)) return MVSentence(english);
-  for (NSString *join in @[@"; ", @", "]) {
-    NSRange first = [english rangeOfString:join], at = first;
-    if (first.location == NSNotFound) continue;
-    // a part may hold the join, as `a link, an icon or a caret?` does: the first head the table holds, else the first
-    while (at.location != NSNotFound && !rowFor([english substringToIndex:at.location], YES))
-      at = [english rangeOfString:join options:0 range:NSMakeRange(NSMaxRange(at), english.length - NSMaxRange(at))];
-    if (at.location == NSNotFound) at = first;
-    return [@[MVFindingWords([english substringToIndex:at.location]), MVFindingWords([english substringFromIndex:NSMaxRange(at)])] componentsJoinedByString:join];
-  }
-  return MVSentence(english);
+  if (!turkish() || exact()[english]) return MVSentence(english);
+  // its parts first, as a part's value may hold anything but a comma: `known 5; waived 2` is no `known %@`
+  NSRange semi = [english rangeOfString:@"; "];
+  if (semi.location != NSNotFound) return [@[MVFindingWords([english substringToIndex:semi.location]), MVFindingWords([english substringFromIndex:NSMaxRange(semi)])] componentsJoinedByString:@"; "];
+  if (rowFor(english, YES)) return MVSentence(english);
+  NSRange first = [english rangeOfString:@", "], at = first;
+  if (first.location == NSNotFound) return MVSentence(english);
+  // a part may hold the join, as `a link, an icon or a caret?` does: the first head the table holds, else the first
+  while (at.location != NSNotFound && !rowFor([english substringToIndex:at.location], YES))
+    at = [english rangeOfString:@", " options:0 range:NSMakeRange(NSMaxRange(at), english.length - NSMaxRange(at))];
+  if (at.location == NSNotFound) at = first;
+  return [@[MVFindingWords([english substringToIndex:at.location]), MVFindingWords([english substringFromIndex:NSMaxRange(at)])] componentsJoinedByString:@", "];
 }
 
 NSString *MVFormat(NSString *english, NSArray<NSString *> *values) {

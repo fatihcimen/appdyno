@@ -24,6 +24,14 @@ static NSString *const kSure[][3] = {
 };
 enum { kSureCount = sizeof kSure / sizeof kSure[0] };
 
+/// What a project's accessibility baseline file says of a finding: not in it, in it, or let through by a waiver in it.
+static NSString *const kBaseline[][2] = {
+    {@"new", @"Not in the baseline"},
+    {@"known", @"In the baseline"},
+    {@"waived", @"Waived"},
+};
+enum { kBaselineCount = sizeof kBaseline / sizeof kBaseline[0] };
+
 /// What a sweep's setting came to, as the scan names it.
 static NSString *const kSwept[][2] = {
     {@"checked", @"Checked"},
@@ -76,6 +84,9 @@ static NSString *stateWords(NSDictionary *m) {
     return MVWord(said[state] ?: @"");
   }
   NSString *head = MVSentence([m[@"summary"] description] ?: @"");
+  // what a baseline file says of the scan, as the tool's next line says it. shortcut: the parent sends none until lane
+  // BW's baseline reaches stage-a; then the scan's `baseline` and each finding's go into its message
+  if ([m[@"baseline"] length]) head = [NSString stringWithFormat:@"%@\n%@", head, MVFindingWords([m[@"baseline"] description])];
   if (![m[@"truncated"] boolValue]) return head;
   return [NSString stringWithFormat:@"%@\n%@", head, MVWord(@"More were found than listed: the audit stopped at its limit")];
 }
@@ -207,13 +218,15 @@ static NSTextField *_Nullable wordsIn(NSView *view) {
   [self mark:nil];
 }
 
-/// One finding: what it names, then how sure, what changed since the last check, the setting, the measure and the
+/// One finding: what it names, then how sure, what a baseline file says of it, what changed since the last check, the setting, the measure and the
 /// element's own words; all of it, and what to search the source for, under the pointer.
 - (MVRow *)rowOf:(NSDictionary *)f names:(NSDictionary *)names {
   MVRow *row = [MVRow new];
   NSInteger sure = sureOf(f);
   row.title = titleOf(f, names);
   NSMutableArray<NSString *> *parts = [NSMutableArray arrayWithObject:MVWord(kSure[sure][1])];
+  for (NSInteger i = 0; i < kBaselineCount; i++)
+    if ([f[@"baseline"] isEqual:kBaseline[i][0]]) [parts addObject:MVWord(kBaseline[i][1])];
   if (f[@"verdict"]) [parts addObject:MVWord([f[@"verdict"] isEqual:@"new"] ? @"New" : @"Still failing")];
   if (f[@"variant"]) [parts addObject:[f[@"variant"] description]];
   [parts addObject:MVFindingWords([f[@"message"] description] ?: @"")];

@@ -262,6 +262,8 @@ export type ViewerOrder = Staged &
         standard: string;
         issues: unknown[];
         summary?: string;
+        /** What a project's accessibility baseline file says of the scan, as `check_screen`'s line says it. */
+        baseline?: string;
         untested?: string[];
         names?: Record<string, string>;
         was?: unknown[];
