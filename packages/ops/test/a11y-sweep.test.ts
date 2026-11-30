@@ -68,7 +68,13 @@ describe('a settings sweep', () => {
   afterEach(() => vi.unstubAllEnvs());
 
   it('checks the screen under each setting, one at a time, and puts each back before the next', async () => {
-    const device = new FakeDevice();
+    const asked: string[] = [];
+    const device = Object.assign(new FakeDevice(), {
+      appFramework: (app: string) => {
+        asked.push(app);
+        return Promise.resolve('React Native' as const);
+      },
+    });
     const { now, sets } = settingsOf(device);
     let audits = 0;
     device.audit = () => {
@@ -94,9 +100,13 @@ describe('a settings sweep', () => {
       restored: ['text_size: default', 'dark_mode: off'],
       notRestored: [],
     });
+    // whose API to change, read of every screen checked: the sweep's rules find more than the audit
     expect(data.issues.find((f) => f.rule === 'clipped-at-200')).toMatchObject({
       variant: { setting: 'text', value: '2.0' },
+      origin: { framework: 'React Native', by: 'app' },
+      fix: { framework: 'React Native', api: 'drop numberOfLines and a fixed height in its style' },
     });
+    expect(asked).toEqual(['dev.app', 'dev.app', 'dev.app']);
     expect(r.text).toContain('settings: text 2.0 checked; dark on checked; all put back');
     expect(r.text.split('\n')[0]).toMatch(/1 failed/);
   });
