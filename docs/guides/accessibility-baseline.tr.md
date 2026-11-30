@@ -39,7 +39,7 @@ artık yalnızca dosyaya göre yeni olan bulguları sayar, onlardan da yalnızca
 Geçen bir adım, satırından sonra dosyanın ne dediğini söyler:
 
 ```
-3. audit: 1840 ms; against .appdyno/a11y-baseline.json: new 0; known 5; waived 2; fixed 1 (k3m9), in it and gone now: --update-baselines takes them out
+3. audit: 1840 ms; against .appdyno/a11y-baseline.json: new 0; known 5; waived 2; fixed k3m9, in it and gone now: --update-baselines takes them out
 ```
 
 Başarısız olan bir adım önce yeni bulguları kimlik, ölçüt ve değerle adlandırır, sonra aynı sayıları verir:
@@ -51,7 +51,7 @@ flows/checkout.flow:7: step 3 failed: audit
 
 `baseline` ile `check_screen` yalnızca yeni bulguları listeler, her birini bir satırda, gerisini tek bir satırda sayar. Yapılandırılmış yanıtındaki her bulgunun bir `baseline`'ı vardır: `new`, `known` ya da `waived`; yeniler önce gelir. İlk satır ekranın her bulgusunu yine sayar, `dir` her bulguyu `scan.json`'da tutar: bir baseline ya da muafiyet kayıttan hiçbir şey gizlemez.
 
-**Düzelmiş (fixed)**, bulgunun dosyada olduğu, öğesinin ekranda bulunduğu, kuralının çalıştığı ve şimdi bulunmadığı anlamına gelir. Dosya birçok ekran tutar, bu yüzden öğesi bu ekranda olmayan bir bulgu hiçbir şey söylemez. Cihazın yarıda kestiği bir tarama hiçbir şeye düzelmiş demez. `--update-baselines` ile bir çalıştırma düzelmiş olanları dosyadan çıkarır ve pull request dosyanın küçüldüğünü gösterir.
+**Düzelmiş (fixed)**, bulgunun dosyada olduğu, öğesinin ekranda bulunduğu, kuralının çalıştığı ve şimdi bulunmadığı anlamına gelir. Dosya birçok ekran tutar, bu yüzden öğesi bu ekranda olmayan bir bulgu hiçbir şey söylemez. Cihazın yarıda kestiği bir tarama hiçbir şeye düzelmiş demez. Öğesi olmayan, `none:` ve kuralıyla bağlanan bir bulgu tek bir ekrana ait değildir, bu yüzden hiçbir çalıştırma ona düzelmiş demez: gittiğinde onu elle çıkarın. `--update-baselines` ile bir çalıştırma düzelmiş olanları dosyadan çıkarır ve pull request dosyanın küçüldüğünü gösterir.
 
 ## Dosyanın tuttuğu
 

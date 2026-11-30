@@ -39,7 +39,7 @@ now counts only the findings that are new against the file, and of those only th
 A step that passes says what the file said, after its line:
 
 ```
-3. audit: 1840 ms; against .appdyno/a11y-baseline.json: new 0; known 5; waived 2; fixed 1 (k3m9), in it and gone now: --update-baselines takes them out
+3. audit: 1840 ms; against .appdyno/a11y-baseline.json: new 0; known 5; waived 2; fixed k3m9, in it and gone now: --update-baselines takes them out
 ```
 
 A step that fails names the new findings first, by id, criteria and value, then the same counts:
@@ -51,7 +51,7 @@ flows/checkout.flow:7: step 3 failed: audit
 
 `check_screen` with `baseline` lists only the new findings, each a line, and counts the rest on one line. Each finding of its structured answer has `baseline`: `new`, `known` or `waived`, the new ones first. The first line still counts every finding of the screen, and `dir` keeps every finding in `scan.json`: a baseline or a waiver hides nothing from the record.
 
-**Fixed** means the finding is in the file, its element is on the screen, its rule ran, and it is not found now. The file holds many screens, so a finding whose element is not on this one says nothing. A scan the device cut short calls nothing fixed. A run with `--update-baselines` takes the fixed ones out of the file, and the pull request shows the file shrink.
+**Fixed** means the finding is in the file, its element is on the screen, its rule ran, and it is not found now. The file holds many screens, so a finding whose element is not on this one says nothing. A scan the device cut short calls nothing fixed. A finding with no element, anchored `none:` and its rule, belongs to no one screen, so no run calls it fixed: take it out by hand once it is gone. A run with `--update-baselines` takes the fixed ones out of the file, and the pull request shows the file shrink.
 
 ## What the file holds
 
