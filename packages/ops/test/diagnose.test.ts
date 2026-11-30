@@ -8,6 +8,7 @@ import { boundLines } from '../src/diagnose.js';
 import { DEFAULT_POLICY, redactLog } from '../src/policy.js';
 import { CrashesOut, LogsOut } from '../src/diagnose-schemas.js';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
+import { tree } from '@appdyno/testing/fake-screens.js';
 import { connect } from './truth-client.js';
 
 // a crash report's wait and a deadline are the code's: the clock is faked, and runs on under a call
@@ -803,5 +804,40 @@ describe('audit', () => {
     const shrunk = await call('check_screen', { check: 'accessibility_baseline', baseline: file });
     expect(shrunk.text).toContain(`\n${file} written: 0 put in, 1 taken out; known 0; waived 0`);
     expect(JSON.parse(readFileSync(file, 'utf8'))).toMatchObject({ findings: [], waivers: [] });
+  });
+
+  it('hides an e-mail address and a token an identifier holds from the baseline git keeps, though no secret of the run', async () => {
+    const out = realpathSync(mkdtempSync(join(tmpdir(), 'appdyno-baseline-')));
+    const file = join(out, 'a11y-baseline.json');
+    const email = 'ayse.yilmaz@example.com';
+    const jwt =
+      'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.dozjgNryP4J3jVmNHl0w5N_XgL0n3I9PlFUP0THsR8U';
+    const ids = [`row_${email}`, `session_${jwt}`, 'price_note'];
+    const at = (k: number): [number, number, number, number] => [
+      0,
+      100 + 200 * k,
+      1080,
+      200 + 200 * k,
+    ];
+    const device = new FakeDevice();
+    device.fixture = tree(
+      ids.map((id, k) => ({ t: 'Ana sayfa', id: `dev.app:id/${id}`, b: at(k) })),
+    );
+    device.audit = observed(ids.map((_, k) => ({ ...contrast, b: at(k) })));
+    const { call } = await connect(device, { writeDirs: [out] });
+    const shown = await call('check_screen', { check: 'accessibility_baseline', baseline: file });
+    expect(shown.text).toContain(`${file} written: 3 put in, 0 taken out; known 3; waived 0`);
+    const text = readFileSync(file, 'utf8');
+    expect(text).not.toContain(email);
+    expect(text).not.toContain('eyJ');
+    const anchors = (JSON.parse(text) as { findings: { anchor: string }[] }).findings.map(
+      (f) => f.anchor,
+    );
+    expect(anchors.sort()).toEqual(['#price_note', '#session_•••', '#•••']);
+    // matched so hidden: the same screen is known, and written again changes no byte
+    const again = await call('check_screen', { check: 'accessibility', baseline: file });
+    expect(again.text).toContain(`against ${file}: new 0; known 3; waived 0`);
+    await call('check_screen', { check: 'accessibility_baseline', baseline: file });
+    expect(readFileSync(file, 'utf8')).toBe(text);
   });
 });

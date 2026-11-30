@@ -192,7 +192,7 @@ function merged(
 /**
  * A scan against a baseline file: each finding marked `new`, `known` or `waived`, the new ones first, and what the file
  * says of the scan. With `write`, the file as the scan leaves it too, and the marks are against that. `clean` hides
- * secrets in the anchors as a label's are, so an identifier the app built from one is written and matched hidden.
+ * what the file may not hold in the anchors, so an identifier the app built from a secret is written and matched hidden.
  */
 export function withBaseline(
   scan: A11yScan,
