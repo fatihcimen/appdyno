@@ -42,9 +42,9 @@ const IN_HOLDER =
   'a view in a Compose interop holder: the composable that holds it is not known in a release build';
 
 /** A view Compose holds its content in, by the name it kept: ComposeView, AndroidComposeView, another …ComposeView. */
-const HOLDS = /ComposeView$/;
+const HOLDS = 'ComposeView';
 /** Compose's holder of an app's view, by its package where its name was kept: AndroidViewHolder, ViewFactoryHolder. */
-const INTEROP = /^androidx\.compose\.ui\.viewinterop\./;
+const INTEROP = 'androidx.compose.ui.viewinterop.';
 
 /** The classes Compose gives its roles, by their bare names, as `read_screen` names the roles. */
 const ROLES: Readonly<Record<string, string>> = {
@@ -105,7 +105,7 @@ function viewOf(
   if (there.length <= 1) return there[0];
   const named = there.filter((i) => {
     const cls = must(views[i], 'a view').class;
-    return HOLDS.test(cls) || SHRUNK.test(cls);
+    return cls.endsWith(HOLDS) || SHRUNK.test(cls);
   });
   const top = Math.min(...named.map(depth));
   const outermost = named.filter((i) => depth(i) === top);
@@ -145,7 +145,7 @@ export function composeOf(
   const mark = (i: number, part: 'host' | 'made') => {
     views[i] = { ...must(views[i], 'a view'), origin: 'Compose', part };
   };
-  let held = false;
+  let held = false as boolean;
   // the view Compose draws in is a ComposeView's one child, at its place: those it holds are what Compose made to draw
   // with, and in one of them (AndroidViewsHandler) the holders of the app's views
   // shortcut: an app's view a shrinker renamed, at a ComposeView's place over it, is taken for it; T3's names settle it
@@ -158,14 +158,14 @@ export function composeOf(
     mark(host, 'host');
     mark(drawn, 'host');
     for (const c of kids(drawn)) {
-      if (INTEROP.test(at(c).class)) {
+      if (at(c).class.startsWith(INTEROP)) {
         mark(c, 'host');
         held ||= kids(c).length > 0;
         continue;
       }
       mark(c, 'made');
       for (const g of kids(c)) {
-        const holder = INTEROP.test(at(g).class) || kids(g).length > 0;
+        const holder = at(g).class.startsWith(INTEROP) || kids(g).length > 0;
         mark(g, holder ? 'host' : 'made');
         held ||= holder && kids(g).length > 0;
       }
