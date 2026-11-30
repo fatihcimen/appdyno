@@ -367,15 +367,13 @@ NSSearchField *MVNetworkMessagesFind(id target, SEL action);
 /// The same of every Network pane in a window, as it closes or the app quits: no, while one asks first.
 BOOL MVCapturesClose(NSWindow *window);
 
-/// What `check_screen` finds on the screen shown, as the rules judge it, by outcome; one chosen is marked on the device's
-/// picture.
+/// What `check_screen` finds on the screen shown, by outcome; one chosen is marked on the device's picture.
 @interface MVAuditPane : NSView <MVWatches>
 /// A finding was chosen, with where it stands on the picture; nil: none.
 @property(nonatomic, copy, nullable) void (^onMark)(NSDictionary *_Nullable rect);
 /// A finding chosen, by its id (and the setting it was found under, after a space), as a person's click chooses it.
 - (void)choose:(NSString *)key;
-/// What a settings sweep did, each setting as the scan's `sweep.ran` has it: `setting`, `value`, `outcome`, `why`. The
-/// sweep has no op yet, so nothing sets it but a test.
+/// A settings sweep's `sweep.ran`, a row for each setting: the sweep has no op yet, so only a test sets it.
 @property(nonatomic, copy, nullable) NSArray<NSDictionary *> *sweep;
 @property(nonatomic, readonly) NSArray<MVRow *> *rows;
 @property(nonatomic, readonly) NSString *said;

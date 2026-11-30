@@ -29,6 +29,8 @@ static void eachTable(void (^take)(const MVWordRow *, size_t)) {
   take(MVWordTableConnect, MVWordCountConnect);
   take(MVWordTableDevice, MVWordCountDevice);
   take(MVWordTablePanes, MVWordCountPanes);
+  // after the panes', where its rows stood, so that a general shape of its own is tried after theirs
+  take(MVWordTableAccessibility, MVWordCountAccessibility);
   take(MVWordTableMenus, MVWordCountMenus);
   take(MVWordTablePaths, MVWordCountPaths);
   take(MVWordTablePool, MVWordCountPool);
