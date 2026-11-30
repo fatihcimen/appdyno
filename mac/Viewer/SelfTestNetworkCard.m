@@ -115,9 +115,10 @@ void MVCheckNetworkKept(MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sen
   [sent removeAllObjects];
   MVPokeListRow([pane valueForKey:@"_list"], @"GET /kept");
   MVPump(0.1);
-  NSMenuItem *save;
-  for (NSMenuItem *item in ((NSMenu *)[pane valueForKey:@"_menu"]).itemArray)
-    if ([item.identifier isEqual:@"networkSave"]) save = item;
+  NSArray<NSMenuItem *> *items = ((NSMenu *)[pane valueForKey:@"_menu"]).itemArray;
+  NSMenuItem *save = items[[items indexOfObjectPassingTest:^BOOL(NSMenuItem *one, __unused NSUInteger at, __unused BOOL *stop) {
+    return [one.identifier isEqual:@"networkSave"];
+  }]];
   [pane choose:@"networkSave"];
   [pane choose:@"networkReal"];
   [pane choose:@"networkClear"];

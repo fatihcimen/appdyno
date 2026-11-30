@@ -2,7 +2,7 @@ import { spawn } from 'node:child_process';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { startOf } from '@appdyno/core';
+import { must, startOf } from '@appdyno/core';
 import { DEFAULT_POLICY, FOCUS_SIGNAL, ServerContext, writeMirrorFile } from '@appdyno/ops';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { HubRoom } from '../src/hub-room.js';
@@ -71,8 +71,9 @@ describe("the hub's room", () => {
   });
 
   it('brings forward the window a device has of its own, and starts no second one', async () => {
-    const window = spawn('sleep', ['30']);
-    const pid = window.pid ?? 0;
+    const window = spawn('sleep', ['30'], { stdio: 'ignore' });
+    // one that did not start has no pid, and a signal to pid 0 goes to this run's whole process group
+    const pid = must(window.pid, 'the window');
     const signalled = new Promise((r) => window.on('exit', (_code, signal) => r(signal)));
     writeMirrorFile({
       pid,
