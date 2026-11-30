@@ -124,7 +124,7 @@ component tree and JS profiles. On Android, a device reaches Metro through your 
 In the data each finding has `key`, `origin` and `fix`. `origin` is the toolkit, `framework`, and what said so, `by`:
 
 - `semantics-id`: Compose's flag on its own node;
-- `class`: an engine's or a web view's class on the element or above it; on Android, a node Compose did not flag, so a view's;
+- `class`: an engine's or a web view's class on the element or above it; on Android, a node Compose did not flag, so a view's, where the app's package shows no engine or could not be read;
 - `view-probe`: on a simulator with the view probe, the view under the element and the root it hangs from (a SwiftUI hosting view, the host of an app's representable, Flutter's one view, React Native's root);
 - `app`: the engine the app's package or bundle ships, Flutter's or React Native's, which may share its screens with native ones;
 - `screen`: for a finding with no element, what draws most of the screen;

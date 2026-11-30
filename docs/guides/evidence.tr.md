@@ -124,7 +124,7 @@ bileşen ağacı ve JS profilleri. Android'de bir cihaz Metro'ya sizin kendi `ad
 Veride her bulgunun `key`, `origin` ve `fix` alanı vardır. `origin`, araç takımı `framework` ve bunu neyin söylediği `by`:
 
 - `semantics-id`: Compose'un kendi düğümüne koyduğu işaret;
-- `class`: öğede ya da üstünde bir motorun ya da bir web görünümünün sınıfı; Android'de Compose'un işaretlemediği bir düğüm, yani bir view'un;
+- `class`: öğede ya da üstünde bir motorun ya da bir web görünümünün sınıfı; Android'de Compose'un işaretlemediği bir düğüm, yani bir view'un, uygulamanın paketi bir motor göstermediğinde ya da okunamadığında;
 - `view-probe`: view probe'u olan bir simülatörde öğenin altındaki view ve asıldığı kök (bir SwiftUI hosting view'u, bir uygulamanın representable'ının sahibi, Flutter'ın tek view'u, React Native'in kökü);
 - `app`: uygulamanın paketinin ya da bundle'ının taşıdığı motor, Flutter'ınki ya da React Native'inki; ekranlarını yerel ekranlarla paylaşabilir;
 - `screen`: öğesi olmayan bir bulgu için ekranın çoğunu çizen;
