@@ -61,7 +61,11 @@ typedef NS_ENUM(NSInteger, MVTone) { MVToneLive,
                                      MVToneBusy,
                                      MVToneNeedsYou,
                                      MVToneAgent,
-                                     MVToneBad };
+                                     MVToneBad,
+                                     MVToneFailed };
+/// A state's symbol and colour, as the capsule shows it; the ring around a device takes the same colour.
+NSString *MVToneSymbol(MVTone tone);
+NSColor *MVToneColor(MVTone tone);
 
 /// All that is happening to a device, and the one thing to say of it now.
 @interface MVStatusLine : NSObject
