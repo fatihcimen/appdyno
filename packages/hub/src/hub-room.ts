@@ -4,7 +4,7 @@ import { dirname } from 'node:path';
 import { isAlive, must, pause, type ViewerHubAsk } from '@appdyno/core';
 import type { Parent } from './parent.js';
 import { pathOn } from './path-state.js';
-import { liveMirror, mirrorLog, type ServerContext, ToolError } from '@appdyno/ops';
+import { FOCUS_SIGNAL, liveMirror, mirrorLog, type ServerContext, ToolError } from '@appdyno/ops';
 
 const CLOSE_MS = 30_000;
 const OWN_WINDOW_MS = 20_000;
@@ -119,6 +119,12 @@ export class HubRoom {
   }
 
   async open(m: ViewerHubAsk<'open'>) {
+    // a device with a window of its own has that one brought forward: a second would do only that, and empty its log
+    const own = liveMirror(m.serial);
+    if (own && own.pid !== process.pid) {
+      process.kill(own.pid, FOCUS_SIGNAL);
+      return;
+    }
     this.ownWindows.set(m.serial, Date.now() + OWN_WINDOW_MS);
     await this.choose([]);
     openWindow(this.ctx, m.serial, this.behind);

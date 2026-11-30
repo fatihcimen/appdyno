@@ -274,7 +274,7 @@ The recording is the one `run_flow` keeps, a file per device. So `run_flow recor
 
 **Help**, under AI Clients, or command-?, needs no network. It says what appdyno is, gives prompts by goal filled with the device and the app last in front, each saying what it does to the device, says what each panel and number means, and runs `doctor`. Its prompts to test a flow, find why the app got slower and compare two builds each offer Follow the Goal, which opens Goals. The app is the one the Performance pane last named, so a system app, or on a simulator an app opened after its stream began, leaves a prompt saying `my app`. Help, as AI Clients does, stands where a device would, so its stream ends, and the Inspector closes until a device is chosen. While it shows, the list of clients is read every 2 s, and nothing runs when it does not.
 
-**Open in New Window**, in the More Controls menu, in a row's menu, or by shift-command-N, gives a device a window of its own, which is what `appdyno mirror` opens, by the same code: the hub shows that it is there, and can close it. A viewer that dies takes what stands in it, and the hub brings it back with the device it had. It comes back three times in a minute, and a fourth stops it.
+**Open in New Window**, in the More Controls menu, in a row's menu, or by shift-command-N, gives a device a window of its own, which is what `appdyno mirror` opens, by the same code: the hub shows that it is there, and can close it. On a device that has one, it brings that window forward. A viewer that dies takes what stands in it, and the hub brings it back with the device it had. It comes back three times in a minute, and a fourth stops it.
 
 ### Connect a Phone
 

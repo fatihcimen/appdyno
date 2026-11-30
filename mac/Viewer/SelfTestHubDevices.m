@@ -125,6 +125,15 @@ static void checkSections(void) {
   [other poke:@{@"id": @"pixel"}];
   [other show:@{@"devices": @[device(@"up", @"simulator", @"running"), @{@"id": @"emulator-5554", @"serial": @"emulator-5554", @"kind": @"emulator", @"state": @"running", @"name": @"pixel"}]}];
   MVCheck(@"devices: an emulator chosen as it started stays chosen under its serial", [other.chosen isEqual:@"emulator-5554"], other.chosen);
+  // Open in New Window on one that has a window of its own asks for that window, and never closes it
+  [gSaid removeAllObjects];
+  MVTapEmits(^(NSDictionary *message) {
+    [gSaid addObject:message];
+  });
+  [other show:@{@"devices": @[@{@"id": @"own", @"serial": @"own", @"kind": @"simulator", @"state": @"running", @"name": @"own", @"mirrored": @YES}]}];
+  [other poke:@{@"id": @"own", @"press": @"window"}];
+  MVTapEmits(nil);
+  MVCheck(@"devices: Open in New Window on one with a window of its own brings that one forward, and closes nothing", hubAsked(@"open").count == 1 && !hubAsked(@"close").count, gSaid.description);
   // one chosen by a message, under the fold of a long list, is brought into view
   NSMutableArray *many = [NSMutableArray array];
   for (int i = 0; i < 26; i++) [many addObject:device([NSString stringWithFormat:@"sim%d", i], @"simulator", @"stopped")];

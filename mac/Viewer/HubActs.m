@@ -172,9 +172,10 @@
   [self openWindow:sender];
 }
 
+/// One with a window of its own already has that window brought forward: it is no toggle that closes it.
 - (void)openWindow:(id)sender {
   if (!_shown) return;
-  MVEmit(@{@"op": @"hub", @"action": [_shown[@"mirrored"] boolValue] ? @"close" : @"open", @"id": _shown[@"id"], @"serial": _shown[@"serial"] ?: _shown[@"id"]});
+  MVEmit(@{@"op": @"hub", @"action": @"open", @"id": _shown[@"id"], @"serial": _shown[@"serial"] ?: _shown[@"id"]});
 }
 
 /// What is up to stand beside the device shown.
