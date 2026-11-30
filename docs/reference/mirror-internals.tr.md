@@ -48,13 +48,22 @@ sürecin bir thread'inde. Apple'ın kendi tünelinin keşif portuna asla bağlan
 hiç istenmez ve her ret, bir kişinin yapması gerekeni söyleyerek durur. Bunların hiçbiri için bu Mac'te soket açılmaz; böylece
 appdyno yine hiçbir dinleyici açmaz.
 
-`--wifi` ile aynı tünel ağda TCP ve TLS üzerinden çalışır. Oraya ulaştıran `wifi.ts`'dir: burada soket açan tek
-dosya odur, o da yalnızca bir telefona açar: `dns-sd` telefonun duyurduğunu bulur ve telefon, tünel için bir anahtar
-oluşturulmadan önce, eşleştirmede verdiği anahtarla kendini kanıtlar. Hiçbir şey dinlemez. O eşleştirme `appdyno pair`'in işidir:
-telefonda bir kişinin onayı, durum klasörünün `wifi-pairing/` içinde kendine ait bir kimlik, `0600`. Bir kez yapılır,
-kabloda: ağda bir telefon `allowsPairSetup: false` der ve hiçbir udid söylemez; kablonun tüneli içinde ise
-eşleştirme kabul eden bir servis sunar, böylece bu da keşif portunun yakınına bile gelmez. Eşleştirme kaydı o
-tüneli, diğer her tüneli açtığı gibi açar ve ağ üzerinden bir pencerede hiçbir rol oynamaz; bunu da bir test doğrular.
+`--wifi` ile aynı tünel ağda TCP ve TLS üzerinden çalışır. Oraya ulaştıran `wifi.ts`'dir: burada soket açan tek dosya odur,
+o da yalnızca bir telefona açar: `dns-sd` telefonun duyurduğunu bulur ve telefon, tünel için bir anahtar oluşturulmadan önce,
+eşleştirmede verdiği anahtarla kendini kanıtlar. Bir telefonun duyurduğu ad değişir ve yanında bir etiket durur: o adın,
+telefonun eşleştirmede verdiği ve bu Mac'in eşleştirmeyle birlikte tuttuğu bir anahtar altındaki SipHash'i. Böylece telefon
+etiketinden seçilir ve ağdaki başka hiçbir şeyle konuşulmaz. O anahtar tutulmadan önce yapılmış bir eşleştirmenin etiketi
+yoktur; orada olanları, önce telefonun kendi adı, biri kendini kanıtlayana kadar dener. Hiçbir şey dinlemez.
+
+O eşleştirme `appdyno pair`'in işidir: `~/Library/Application Support/appdyno/wifi-pairing/` içinde kendine ait bir
+kimlik, `0600`; bir temizleyicinin boşalttığı önbelleklerden ayrı ya da `APPDYNO_STATE_DIR` durumu nereye taşırsa orada
+tutulur ve eski bir appdyno'nun durum klasöründe bıraktığı biri, ilk okunduğunda oraya taşınır. Bir kez yapılır,
+kabloda: ağda bir telefon `allowsPairSetup: false` der ve hiçbir udid söylemez. Kabloda
+`com.apple.dt.remotepairingdeviced.lockdown`'a gider: eşleştirme kaydının TLS ile açtığı, ağın konuştuğunu konuşan ve
+PIN'siz, kişisiz bir eşleştirmeye izin veren bir lockdown servisi; çünkü o oturum zaten bir kişinin kabloya verdiği
+güveni taşır. Bu servisi sunmayan bir telefon kablonun tüneli içinde eşleştirilir ve orada bir kişiye sorar. İkisi de
+keşif portunun yakınına gelmez. Eşleştirme kaydı ikisini de, her tüneli açtığı gibi açar ve ağ üzerinden bir pencerede
+hiçbir rol oynamaz; bunu da bir test doğrular.
 
 Yayın önce uzak masaüstü profilini ister, yapılandırmaya göre 20 ile 60 Mbit/s, 4:4:4 olarak; bir telefon onu reddederse ya da
 `--quality standard` isterse daha düşük olanı, 4:2:0 olarak alır. Görüntüler görüntüleyiciye `0600` izinli adlandırılmış bir pipe ile gider; pipe,

@@ -451,19 +451,30 @@ A cable stays the default. The network is a person's choice, made once for each 
 | device  | pairing                                                                                      | a window                                                     |
 | ------- | -------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
 | Android | Wireless debugging, Pair device with pairing code: `appdyno pair <address> <code>`, as shown | a device like any other: `appdyno mirror --device <ip:port>` |
-| iPhone  | on its cable, unlocked: `appdyno pair --device <udid>`, and a person accepts on it           | `appdyno mirror --device <udid> --wifi`                      |
+| iPhone  | on its cable: `appdyno pair --device <udid>`, with nothing asked on the phone                | `appdyno mirror --device <udid> --wifi`                      |
 
 The window's title says it is on Wi-Fi, and a note says what that costs. An iPhone takes the lower mode unless
 `--quality high` asks for the other.
 
-`appdyno pair` run again for an iPhone goes by its cable too: a phone that proves it still knows this Mac is left as it
-is with nothing asked, as an iPhone 13 Pro Max was, and one that forgot this Mac, or a pairing here that cannot be read,
-is paired anew, with a person accepting. That second way is held by unit tests, and no phone has shown it.
+An iPhone's pairing goes over its pairing service on lockdown, `com.apple.dt.remotepairingdeviced.lockdown`, which the
+pair record opens: the trust a person gave the cable carries it, and no Trust question appears. Run again, a phone that
+proves it still knows this Mac is left as it is, and one that forgot this Mac, or a pairing here that cannot be read, is
+paired anew the same way. Shown on an iPhone Duo and an iPhone 13 Pro Max, both on iOS 27.2.1, with their cables in: no
+Trust question in the phone's own log, a second `appdyno pair` saying the two are already paired, and a tunnel by the
+phone's Wi-Fi address that read the phone's model and version.
+
+A phone that does not offer that service is paired inside a tunnel of ours, and asks a person. There "Tap Trust on the
+phone." is said once the phone says it has asked, and not before. iOS shows that question only on an unlocked screen
+that is awake, and it goes when `appdyno pair` stops waiting, after two minutes; the refusal then says the question is
+gone and to pair again with the phone unlocked in hand. A phone that asks no one within 8 s is said as that, with what
+to try.
 
 All of it is in the hub too. Connect a Phone has a card, Without a Cable, for a phone on a cable: Pair for Wi-Fi runs the
 same `appdyno pair`, for an iPhone at a click and for an Android phone with the address and code it shows. Forget Pairing
-runs `appdyno pair --forget`, which takes this Mac's half of an iPhone's pairing; the phone keeps its half until its
-trusted computers are cleared, and an Android phone's pairing is forgotten under Wireless debugging on the phone.
+runs `appdyno pair --forget`, which takes this Mac's half of an iPhone's pairing. appdyno knows no request that asks
+the phone to drop its half. A person clears it on the phone, under Settings, Developer, Clear Trusted Computers, which
+takes this Mac's trust of the cable too; that it takes this half as well has not been tried. An Android phone's pairing
+is forgotten under Wireless debugging on the phone.
 
 One phone is one row, as it has one encoder. On a cable it goes by the cable, and a name adb found on the network is left
 out while that phone has its cable. Without one the same phone stands in the list by Wi-Fi, and the bar over it says so:

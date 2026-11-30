@@ -43,7 +43,7 @@ export async function loadPhoneStream(entry = ENTRY): Promise<PhoneStreamModule 
   }
 }
 
-/** Makes this Mac's own pairing for Wi-Fi, which a person accepts on the phone. */
+/** Makes this Mac's own pairing for Wi-Fi, by the cable, with nothing asked on a phone that trusts it. */
 export async function pairPhone(
   udid: string,
   say: (words: string) => void,

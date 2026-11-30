@@ -8,7 +8,7 @@ import {
 } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, isAbsolute, join, parse, relative, resolve } from 'node:path';
-import { passcodeDir, stateDir } from '@appdyno/core';
+import { keptDir, passcodeDir, stateDir } from '@appdyno/core';
 import { byPerson, type Policy } from './policy.js';
 import { ToolError } from './tool.js';
 
@@ -91,12 +91,16 @@ export function inside(policy: Folders, path: string, itself = false, byReal = f
   };
   const own = (p: string | undefined, state: string | undefined) =>
     within(p, state) && !OUTPUT_FOLDERS.some((f) => state && within(p, join(state, f)));
-  // a count a tool could write is one it could set back to 0, whichever folder the server was started with
-  if (within(to, passcodeDir()) || within(real(to), passcodeDir()))
-    throw new ToolError(
-      `${to} is where appdyno counts a saved passcode's wrong tries: no tool writes there`,
-      'POLICY_DENIED',
-    );
+  // a count a tool could write is one it could set back to 0, and a pairing it read reaches the phone, whichever folder
+  // the server was started with
+  const keptBy = (p: string | undefined) =>
+    within(p, passcodeDir())
+      ? `${to} is where appdyno counts a saved passcode's wrong tries: no tool writes there`
+      : within(p, keptDir())
+        ? `${to} is where appdyno keeps its pairings with phones: no tool reads or writes there`
+        : undefined;
+  const kept = keptBy(to) ?? keptBy(real(to));
+  if (kept) throw new ToolError(kept, 'POLICY_DENIED');
   if (own(to, stateDir()) || own(real(to), real(stateDir())))
     throw new ToolError(
       `${to} is in appdyno's own state folder, where a tool reads and writes only in ${OUTPUT_FOLDERS.join(', ')}`,

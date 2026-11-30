@@ -451,19 +451,30 @@ Varsayılan kablo olarak kalır. Ağ bir kişinin seçimidir ve her telefon içi
 | cihaz   | eşleştirme                                                                                             | bir pencere                                                   |
 | ------- | ------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------- |
 | Android | Kablosuz hata ayıklama, Cihazı eşleme kodu ile eşle: gösterildiği gibi `appdyno pair <address> <code>` | diğerleri gibi bir cihaz: `appdyno mirror --device <ip:port>` |
-| iPhone  | kablosu takılıyken, kilidi açık: `appdyno pair --device <udid>` ve bir kişi telefonda onaylar          | `appdyno mirror --device <udid> --wifi`                       |
+| iPhone  | kablosu takılıyken: `appdyno pair --device <udid>`, telefonda hiçbir şey sorulmadan                    | `appdyno mirror --device <udid> --wifi`                       |
 
 Pencerenin başlığı Wi-Fi'da olduğunu, bir not da bunun neye mal olduğunu söyler. Bir iPhone, diğer kipi
 `--quality high` istemedikçe düşük kipi alır.
 
-Bir iPhone için yeniden çalıştırılan `appdyno pair` de kablosu üzerinden gider: bu Mac'i hâlâ tanıdığını kanıtlayan bir telefon,
-bir iPhone 13 Pro Max'te olduğu gibi, hiçbir şey sorulmadan olduğu gibi bırakılır; bu Mac'i unutmuş bir telefon ya da burada okunamayan bir eşleştirme
-bir kişinin onayıyla yeniden eşleştirilir. Bu ikinci yolu birim testleri doğrular ve hiçbir telefon onu göstermedi.
+Bir iPhone'un eşleştirmesi, eşleştirme kaydının açtığı lockdown üzerindeki eşleştirme servisinden,
+`com.apple.dt.remotepairingdeviced.lockdown`, gider: bir kişinin kabloya verdiği güven onu taşır ve hiçbir Güven sorusu
+çıkmaz. Yeniden çalıştırıldığında bu Mac'i hâlâ tanıdığını kanıtlayan bir telefon olduğu gibi bırakılır; bu Mac'i unutmuş
+bir telefon ya da burada okunamayan bir eşleştirme aynı yolla yeniden eşleştirilir. Bir iPhone Duo'da ve bir iPhone 13 Pro
+Max'te, ikisi de iOS 27.2.1'de ve kabloları takılıyken gösterildi: telefonun kendi kaydında hiçbir Güven sorusu yok, ikinci
+bir `appdyno pair` ikisinin zaten eşleştiğini söyledi ve telefonun Wi-Fi adresinden bir tünel telefonun modelini ve sürümünü okudu.
+
+Bu servisi sunmayan bir telefon bizim bir tünelimizin içinde eşleştirilir ve bir kişiye sorar. Orada "Telefonda Güven'e
+dokunun." sözü telefon sorduğunu söyleyince söylenir, önce değil. iOS bu soruyu yalnızca kilidi açık ve uyanık bir
+ekranda gösterir ve soru, `appdyno pair` iki dakika sonra beklemeyi bırakınca kaybolur; ret o zaman sorunun kaybolduğunu
+ve telefonun kilidi açık, elinizdeyken yeniden eşleştirmeyi söyler. 8 sn içinde kimseye sormayan bir telefon da öyle
+söylenir, ne denenebileceğiyle.
 
 Bunların hepsi hub'da da var. Telefon Bağla'da kablodaki bir telefon için bir kart vardır, Kablosuz: Wi-Fi için Eşleştir
 aynı `appdyno pair`'i çalıştırır; bir iPhone için tek tıkla, bir Android telefon için telefonun gösterdiği adres ve kodla. Eşleştirmeyi Unut
-`appdyno pair --forget`'i çalıştırır; bu, bir iPhone eşleştirmesinin bu Mac'teki yarısını siler; telefon kendi yarısını, güvenilen
-bilgisayarları temizlenene kadar tutar; bir Android telefonun eşleştirmesi ise telefonda Kablosuz hata ayıklama altında unutulur.
+`appdyno pair --forget`'i çalıştırır; bu, bir iPhone eşleştirmesinin bu Mac'teki yarısını siler. appdyno, telefondan
+kendi yarısını bırakmasını isteyen bir istek bilmez. Onu bir kişi telefonda Ayarlar, Geliştirici, Güvenilen Bilgisayarları
+Temizle altında temizler; bu, bu Mac'in kabloya olan güvenini de alır; bu yarıyı da aldığı denenmedi. Bir Android
+telefonun eşleştirmesi ise telefonda Kablosuz hata ayıklama altında unutulur.
 
 Bir telefon tek bir satırdır, çünkü tek bir kodlayıcısı vardır. Kablodayken kablodan gider ve adb'nin ağda bulduğu bir ad, o telefon
 kablosundayken dışarıda bırakılır. Kablo yokken aynı telefon listede Wi-Fi ile durur ve üstündeki çubuk bunu söyler:

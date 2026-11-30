@@ -18,6 +18,8 @@ export const TAG = {
   encrypted: 5,
   state: 6,
   error: 7,
+  /** Seconds, little-endian, beside an error that means try again later. */
+  retryDelay: 8,
   signature: 10,
   info: 17,
 } as const;
@@ -66,6 +68,68 @@ export function opack(dict: Record<string, string | Buffer>): Buffer {
     Buffer.from([0xe0 + entries.length]),
     ...entries.flatMap(([k, v]) => [item(k), item(v)]),
   ]);
+}
+
+const IRK_BYTES = 16;
+/** `altIRK` and then 16 bytes of data, as OPACK writes a key and its value. */
+const IRK_ENTRY = Buffer.from([0x46, ...Buffer.from('altIRK'), 0x70 + IRK_BYTES]);
+
+/** The key a dictionary of OPACK keeps as `altIRK`, found by its name, as nothing else of it is needed. */
+export function irkIn(info: Buffer | undefined) {
+  const at = info?.indexOf(IRK_ENTRY) ?? -1;
+  const irk = info?.subarray(at + IRK_ENTRY.length, at + IRK_ENTRY.length + IRK_BYTES);
+  return at >= 0 && irk?.length === IRK_BYTES ? irk : undefined;
+}
+
+const U64 = (1n << 64n) - 1n;
+const rotl = (x: bigint, b: bigint) => ((x << b) | (x >> (64n - b))) & U64;
+
+/** SipHash-2-4 of `data` under a 16-byte key. */
+export function siphash(key: Buffer, data: Buffer) {
+  const k0 = key.readBigUInt64LE(0);
+  const k1 = key.readBigUInt64LE(8);
+  const v = [
+    k0 ^ 0x736f6d6570736575n,
+    k1 ^ 0x646f72616e646f6dn,
+    k0 ^ 0x6c7967656e657261n,
+    k1 ^ 0x7465646279746573n,
+  ] as [bigint, bigint, bigint, bigint];
+  const round = () => {
+    v[0] = (v[0] + v[1]) & U64;
+    v[1] = rotl(v[1], 13n) ^ v[0];
+    v[0] = rotl(v[0], 32n);
+    v[2] = (v[2] + v[3]) & U64;
+    v[3] = rotl(v[3], 16n) ^ v[2];
+    v[0] = (v[0] + v[3]) & U64;
+    v[3] = rotl(v[3], 21n) ^ v[0];
+    v[2] = (v[2] + v[1]) & U64;
+    v[1] = rotl(v[1], 17n) ^ v[2];
+    v[2] = rotl(v[2], 32n);
+  };
+  const last = Buffer.alloc(8);
+  const whole = data.length - (data.length % 8);
+  data.copy(last, 0, whole);
+  last[7] = data.length & 0xff;
+  const words = [...Array(whole / 8).keys()].map((i) => data.readBigUInt64LE(i * 8));
+  for (const m of [...words, last.readBigUInt64LE(0)]) {
+    v[3] ^= m;
+    round();
+    round();
+    v[0] ^= m;
+  }
+  v[2] ^= 0xffn;
+  for (let i = 0; i < 4; i++) round();
+  return v[0] ^ v[1] ^ v[2] ^ v[3];
+}
+
+/**
+ * The tag a phone puts beside the name it advertises, which changes: SipHash of that name under the key it gave at
+ * pairing, its last 6 bytes. Only who holds the key tells the phone by it, so nothing else on the network is asked.
+ */
+export function advertTag(irk: Buffer, name: string) {
+  const out = Buffer.alloc(8);
+  out.writeBigUInt64BE(siphash(irk, Buffer.from(name.toUpperCase())));
+  return out.subarray(2).toString('base64');
 }
 
 /** The 3072-bit group of RFC 5054's appendix A, which is RFC 3526's. */
