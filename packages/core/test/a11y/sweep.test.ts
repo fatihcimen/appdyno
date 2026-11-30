@@ -8,6 +8,9 @@ import {
   scanSummary,
   sweepLine,
   sweepScan,
+  baselineText,
+  EMPTY_BASELINE,
+  parseBaseline,
   variantFindings,
   withBaseline,
   type A11yBaseline,
@@ -360,6 +363,30 @@ describe("a run's audits", () => {
     });
     expect(run.verdict).toContain(
       `; against b.json: new ${String(others)}, known 1, waived 0; WCAG`,
+    );
+  });
+
+  it('writes a baseline from a sweep whose findings name no element, and reads it back as known', () => {
+    const title = text('title', [40, 100, 400, 40], 'A title');
+    const { scan, record } = sweepScan(
+      swept([ROOT, title]),
+      [
+        under('dark', 'on', [ROOT, title], [], { changed: 0 }),
+        under('landscape', 'landscape_left', [ROOT, title]),
+      ],
+      CTX,
+    );
+    expect(rulesOf({ scan })).toEqual(
+      expect.arrayContaining(['dark-unchanged', 'orientation-locked']),
+    );
+    const o = { file: 'b.json', today: '2026-11-30' };
+    const { written } = withBaseline(scan, record, EMPTY_BASELINE, { ...o, write: true });
+    const file = parseBaseline(baselineText(must(written, 'the file written')));
+    expect(file.findings.map((k) => k.variant)).toEqual(
+      expect.arrayContaining(['dark=on', 'landscape=landscape_left']),
+    );
+    expect(withBaseline(scan, record, file, o).scan.issues.map((f) => f.baseline)).toEqual(
+      scan.issues.map(() => 'known'),
     );
   });
 });
