@@ -50,11 +50,20 @@ still opens no listener.
 
 With `--wifi` the same tunnel runs over TCP and TLS on the network. What gets there is `wifi.ts`, the one file here
 that opens a socket, and only to a phone: `dns-sd` finds what it advertises, and the phone proves itself with the key
-it gave at pairing, before a key for the tunnel is made. It listens for nothing. That pairing is `appdyno pair`'s, a
-person's word on the phone, an identity of its own in `wifi-pairing/` of the state directory, `0600`. It is made once,
-on the cable: on the network a phone says `allowsPairSetup: false` and names no udid, and inside the cable's tunnel it
-offers a service that takes a pairing, so that too comes nowhere near the discovery port. The pair record opens that
-tunnel, as it does every other, and plays no part in a window by the network, which a test holds too.
+it gave at pairing, before a key for the tunnel is made. The name a phone advertises changes, and beside it is a tag,
+SipHash of that name under a key the phone gives at pairing, which this Mac keeps with the pairing: so the phone is
+picked by its tag, and nothing else on the network is spoken to. A pairing made before that key was kept has no tag to
+go by, and tries what is there until one proves itself, the phone's own name first. It listens for nothing.
+
+That pairing is `appdyno pair`'s, an identity of its own in `~/Library/Application Support/appdyno/wifi-pairing/`,
+`0600`, apart from the caches a cleaner empties, or with the state where `APPDYNO_STATE_DIR` moves it; one an older
+appdyno left in the state directory is moved there the first time it is read. It is made once, on the cable: on the
+network a phone says `allowsPairSetup: false` and names no udid. On the cable it goes to
+`com.apple.dt.remotepairingdeviced.lockdown`, a lockdown service the pair record opens in TLS, which speaks what the
+network does and allows a pairing with no PIN and no person, as that session already carries a person's trust of the
+cable. A phone without that service is paired inside the cable's tunnel, where it asks a person. Neither comes near the
+discovery port. The pair record opens both, as it does every tunnel, and plays no part in a window by the network,
+which a test holds too.
 
 The stream asks for the remote desktop profile first, 20 to 60 Mbit/s as configured, in 4:4:4, and takes the lower one,
 in 4:2:0, if a phone refuses it or `--quality standard` asks. Pictures go to the viewer by a named pipe, `0600`, off the
