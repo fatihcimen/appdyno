@@ -11,7 +11,8 @@ import { type Answer, opsOn } from './helpers.js';
  * APPDYNO_IOS_UDID names, each run only where APPDYNO_RN_DIR holds its build: the project Metro serves, made outside
  * git from fixtures/react-native/ over React Native's own template, its packages from npm alone and iOS's frameworks
  * from Maven Central alone. Android's come from Gradle's cache, which on the Mac it was made on lacked one jar,
- * androidx.collection:collection-jvm:1.4.4's, from Google's Maven: an offline build stops there until it is fetched.
+ * androidx.collection:collection-jvm:1.4.4's: it was fetched once by a build of that module alone, google() its one
+ * repository and filtered to that module, so nothing else could come in; every build after is offline.
  *
  *   npx @react-native-community/cli@20.2.0 init RnFixture --version 0.88.1 --package-name dev.appdyno.rnfixture \
  *     --skip-install --skip-git-init true --pm npm --directory rn-fixture
