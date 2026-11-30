@@ -1,6 +1,6 @@
 import { type Socket } from 'node:net';
 import { must } from '@appdyno/core';
-import type { RemoteXpc } from './remotexpc.js';
+import { NoReply, type RemoteXpc } from './remotexpc.js';
 import { XpcInt64, type XpcValue } from './xpc-codec.js';
 
 /**
@@ -72,7 +72,7 @@ export class FramedLine implements PairingLine {
     const ready = this.arrived.shift();
     if (ready) return Promise.resolve(ready);
     return new Promise((resolve, reject) => {
-      const timer = setTimeout(() => reject(new Error('the phone did not answer')), ms);
+      const timer = setTimeout(() => reject(new NoReply('the phone did not answer')), ms);
       this.failed = (e) => {
         clearTimeout(timer);
         reject(e);
