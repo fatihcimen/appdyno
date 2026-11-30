@@ -109,6 +109,18 @@ describe('joinVideos', () => {
     expect(readFileSync(out).readUInt32BE(at + 12)).toBe(3);
   });
 
+  it('holds the last frame before a hole over it, so the frames after it keep their time', async () => {
+    const a = write('hole-a.mp4', video([Buffer.from('a1'), Buffer.from('a22')]));
+    const b = write('hole-b.mp4', video([Buffer.from('b1'), Buffer.from('b22')]));
+    const out = join(dir, 'hole-joined.mp4');
+    await joinVideos([a, b], out, [2_500]);
+    const v = await readVideo(out);
+    expect(v.frames).toBe(4);
+    // two segments of 67 ms each, and the hole between them
+    expect(v.durationMs).toBe(2_633);
+    expect(framesOf(out)).toEqual(['a1', 'a22', 'b1', 'b22']);
+  });
+
   it('takes a segment of one frame, whose size stands alone with no table', async () => {
     const a = write('one-a.mp4', video([Buffer.from('a1'), Buffer.from('a22')]));
     const b = write('one-b.mp4', video([Buffer.from('b333')], { oneSize: true }));

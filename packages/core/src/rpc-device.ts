@@ -17,6 +17,7 @@ import {
 import { agentEnded, agentMet } from './agent-hosts.js';
 import { noteOnDevice } from './call.js';
 import { must } from './must.js';
+import { pastPasscode } from './passcode-span.js';
 import { TIMEOUTS, type ActOptions, type TreeOptions } from './device.js';
 import { DeviceQueue } from './queue.js';
 import type { RpcClient } from './rpc.js';
@@ -182,9 +183,20 @@ export abstract class RpcDevice extends DeviceActions {
     return this.connecting;
   }
 
-  protected call<M extends Method>(method: M, params: ParamsOf<M>, timeoutMs: number) {
+  protected async call<M extends Method>(method: M, params: ParamsOf<M>, timeoutMs: number) {
     const closes = this.closes;
+    // no read, picture or touch of another call while the saved passcode is typed: its own go by `callNow`
+    await pastPasscode(this.serial);
     return this.queue.run(() => this.callNow(method, params, timeoutMs, closes));
+  }
+
+  /** As `call`, for the saved passcode's own: they go while every other call waits for its span. */
+  protected callInSpan<M extends Method>(
+    method: M,
+    params: ParamsOf<M>,
+    timeoutMs: number = TIMEOUTS.action,
+  ) {
+    return this.queue.run(() => this.callNow(method, params, timeoutMs));
   }
 
   /** The agent's method, for one already in the queue. */

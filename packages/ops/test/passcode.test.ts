@@ -11,14 +11,17 @@ import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
   inCall,
+  must,
   passcodeDir,
+  pastPasscode,
   PASSCODE_CAPPED,
   PASSCODE_WRONG,
+  type Device,
   type DeviceProvider,
-  type SecretTool,
 } from '@appdyno/core';
 import { DeviceError, LOCKED_HINT } from '@appdyno/protocol';
 import { opCaller } from '@appdyno/testing/calls.js';
+import { fakeSecretTool as fakeTool } from '@appdyno/testing/fake-secrets.js';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -40,23 +43,6 @@ import { z } from 'zod';
 
 /** A passcode of this test's own making: a search for it finds what this test left, and nothing else. */
 const random = () => `pc-${randomBytes(9).toString('base64url')}`;
-
-/** The system's store in memory, by the Mac's commands: no keychain hears of a test. */
-function fakeTool(): SecretTool {
-  const items = new Map<string, string>();
-  return (_file, args, stdin) => {
-    const words = args[0] === '-i' ? (stdin ?? '').trim().split(' ') : args;
-    const id = words[words.indexOf('-a') + 1] ?? '';
-    if (args[0] === '-i') {
-      items.set(id, Buffer.from(words.at(-1) ?? '', 'hex').toString('utf8'));
-      return Promise.resolve('');
-    }
-    const had = items.get(id);
-    if (had === undefined) return Promise.reject(Object.assign(new Error('none'), { code: 44 }));
-    if (args[0] === 'delete-generic-password') items.delete(id);
-    return Promise.resolve(args.includes('-w') ? `${had}\n` : '');
-  };
-}
 
 type Lock = {
   locked: boolean;
@@ -213,6 +199,27 @@ describe('unlocking with the saved passcode', () => {
     lock.locked = true;
     expect((await call('read_screen')).text.split(UNLOCKED)).toHaveLength(2);
     expect(lock.locked).toBe(false);
+  });
+
+  it('holds every picture of the device from before the driver begins until the try has ended', async () => {
+    const right = random();
+    const { device } = lockable(SERIAL, right);
+    const typed = (device as Device).typePasscode?.bind(device);
+    const seen: string[] = [];
+    Object.assign(device, {
+      typePasscode: async (secret: () => Promise<string>) => {
+        // a picture asked for as the driver begins waits for the end of the try, a refused one too
+        void pastPasscode(SERIAL).then(() => seen.push('picture'));
+        await new Promise((resolve) => setTimeout(resolve, 10));
+        seen.push('typed');
+        return must(typed, 'the lock')(secret);
+      },
+    });
+    const { call } = serverOf(device);
+    await call('set_device', { name: 'passcode', value: right });
+    expect((await call('set_device', { name: 'unlock' })).text).toBe(UNLOCKED);
+    await pastPasscode(SERIAL);
+    expect(seen).toEqual(['typed', 'picture']);
   });
 
   it('opens it once for two calls that met the lock together', async () => {

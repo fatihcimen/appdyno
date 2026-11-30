@@ -22,6 +22,7 @@ import {
   type SystemSwipe,
   type SystemView,
   must,
+  pastPasscode,
   INSTALLED_APPS,
   type PlatformScreen,
 } from '@appdyno/core';
@@ -156,6 +157,7 @@ export abstract class IosDevice extends RpcDevice implements Device {
   }
 
   async act(action: ActParams, opts: ActOptions = {}): Promise<ActResult> {
+    await pastPasscode(this.serial);
     return this.queue.run(() => this.actByRunner(action, opts));
   }
 

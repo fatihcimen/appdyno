@@ -11,6 +11,7 @@ import {
 import { agentLeft } from '../src/agent-hosts.js';
 import { namingDevices, noting } from '../src/call.js';
 import { readStateFile, writeStateFile } from '../src/state.js';
+import { pastPasscode, typingPasscode } from '../src/passcode-span.js';
 import { assertLatLon, RpcDevice } from '../src/rpc-device.js';
 import { greet, type RpcClient } from '../src/rpc.js';
 import type { ActOptions } from '../src/device.js';
@@ -527,4 +528,46 @@ describe('an agent that answers again after it came back', () => {
       expect(d.restarts).toBe(3);
     }),
   );
+});
+
+describe('the saved passcode typed on a device', () => {
+  it("holds every other call's read and picture of it until the try has ended", async () => {
+    const order: string[] = [];
+    const d = new TestDevice([
+      {
+        'tree.get': () => {
+          order.push('read');
+          return { result: wireTree([{ t: 'Merhaba' }]) };
+        },
+        screenshot: () => {
+          order.push('picture');
+          return { result: { w: 1, h: 1, format: 'png', bytes: 3 }, binary: Buffer.from('png') };
+        },
+      },
+    ]);
+    let end!: () => void;
+    const typing = typingPasscode(d.serial, async () => {
+      order.push('typing');
+      await new Promise<void>((resolve) => (end = resolve));
+      order.push('typed');
+    });
+    const others = Promise.all([d.tree(), d.screenshot()]);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(order).toEqual(['typing']);
+    end();
+    await typing;
+    await others;
+    expect(order.slice(0, 2)).toEqual(['typing', 'typed']);
+    expect(order.slice(2).sort()).toEqual(['picture', 'read']);
+    // another device's calls go on meanwhile
+    await expect(pastPasscode('another')).resolves.toBeUndefined();
+  });
+
+  it('lets them go when the try fails', async () => {
+    const d = new TestDevice([{ 'tree.get': tree }]);
+    const typing = typingPasscode(d.serial, () => Promise.reject(new Error('refused')));
+    const read = d.tree();
+    await expect(typing).rejects.toThrow('refused');
+    await expect(read).resolves.toBeDefined();
+  });
 });

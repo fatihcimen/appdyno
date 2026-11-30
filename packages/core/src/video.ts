@@ -281,12 +281,24 @@ export const moveFile = (from: string, to: string) =>
     await rm(from, { force: true });
   });
 
+/** A segment's frame times with its last frame shown `extra` longer, over a hole after it in which nothing was kept. */
+function heldOver(stts: number[], extra: number) {
+  if (extra <= 0 || stts.length < 2) return stts;
+  const [count = 0, delta = 0] = stts.slice(-2);
+  return [...stts.slice(0, -2), ...(count > 1 ? [count - 1, delta] : []), 1, delta + extra];
+}
+
 /**
  * Segments of one recording as one video track in `out`: the frames copied as they are, the tables in
  * `moov` end to end. What else they hold (Android's metadata tracks) is left out. Throws when they cannot
- * go together (other encoder settings); the caller keeps the segments.
+ * go together (other encoder settings); the caller keeps the segments. `holesMs`: after each segment, how long nothing
+ * was recorded on purpose, over which its last frame stays, so that what follows keeps its time.
  */
-export async function joinVideos(files: string[], out: string): Promise<void> {
+export async function joinVideos(
+  files: string[],
+  out: string,
+  holesMs: number[] = [],
+): Promise<void> {
   const parts = await Promise.all(files.map(segmentOf));
   const first = must(parts[0], 'a segment');
   const m = first.moov;
@@ -316,9 +328,10 @@ export async function joinVideos(files: string[], out: string): Promise<void> {
   let copied = 0;
   let frames = 0;
   let chunks = 0;
-  for (const s of parts) {
+  for (const [i, s] of parts.entries()) {
     const x = s.moov;
-    stts.push(...words(x, need(x, s.stbl, 'stts'), 2));
+    const hole = Math.round(((holesMs[i] ?? 0) * mediaScale(s).timescale) / 1000);
+    stts.push(...heldOver(words(x, need(x, s.stbl, 'stts'), 2), hole));
     if (has(s, 'ctts')) ctts.push(...words(x, need(x, s.stbl, 'ctts'), 2));
     if (has(s, 'stss')) stss.push(...words(x, need(x, s.stbl, 'stss'), 1).map((v) => v + frames));
     stsc.push(
@@ -345,8 +358,15 @@ export async function joinVideos(files: string[], out: string): Promise<void> {
     chunks += count;
   }
 
-  const movieDuration = parts.reduce((a, s) => a + movieScale(s).duration, 0);
-  const mediaDuration = parts.reduce((a, s) => a + mediaScale(s).duration, 0);
+  const holes = parts.reduce((a, _, i) => a + Math.max(0, holesMs[i] ?? 0), 0) / 1000;
+  const movieDuration = parts.reduce(
+    (a, s) => a + movieScale(s).duration,
+    Math.round(holes * movieScale(first).timescale),
+  );
+  const mediaDuration = parts.reduce(
+    (a, s) => a + mediaScale(s).duration,
+    Math.round(holes * mediaScale(first).timescale),
+  );
   if (movieDuration >= 2 ** 32 || mediaDuration >= 2 ** 32)
     throw new Error('the joined video would be too long');
 
