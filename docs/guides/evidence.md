@@ -117,6 +117,34 @@ For React Native, `inspect_app` talks to Metro on this Mac and needs no device: 
 runtime's DevTools protocol, for `ms`, secrets hidden), `rn_reload` (Metro's route, else the runtime's) and `rn_dev_menu`: the dev menu of a debug build. An Android device in use is sent the menu key and a simulator a shake, which reach it alone; an iPhone, or no device in use, is reached through Metro, as Metro's own d key does it, and the menu opens in every app connected to that Metro. With a device in use, the answer says whether the menu came up on its screen. Tested against a stand-in for Metro only, not a real app. Left out: the
 component tree and JS profiles. On Android, a device reaches Metro through your own `adb reverse tcp:8081 tcp:8081`. `metro` is `localhost`, `127.0.0.1` or `[::1]` and a port, so this Mac calls no other host, and a runtime's socket that Metro names on another host or port is not opened.
 
+## From a finding to the code
+
+`check_screen` `accessibility` says of each finding what to search the source for and the API to change, so an agent goes from a finding to the line that fixes it with no other call. A finding's line ends with its key: `id/pay` an Android resource id, `tag/pay` a Compose test tag, `#pay` an iOS accessibility identifier, else the element's words in quotes. For each rule of the failed findings listed, a line `fix` names the API in the words of the toolkit that drew the element, as `fix name: React Native accessibilityLabel`; where that is not known, the platform's two toolkits, each named, as `fix name: SwiftUI .accessibilityLabel(_:), or UIKit accessibilityLabel`. It never says what a label should say: those words are a person's.
+
+In the data each finding has `key`, `origin` and `fix`. `origin` is the toolkit, `framework`, and what said so, `by`:
+
+- `semantics-id`: Compose's flag on its own node;
+- `class`: an engine's or a web view's class on the element or above it; on Android, a node Compose did not flag, so a view's, where the app's package shows no engine or could not be read;
+- `view-probe`: on a simulator with the view probe, the view under the element and the root it hangs from (a SwiftUI hosting view, the host of an app's representable, Flutter's one view, React Native's root);
+- `app`: the engine the app's package or bundle ships, Flutter's or React Native's, which may share its screens with native ones;
+- `screen`: for a finding with no element, what draws most of the screen;
+- `none`: `unknown`. An iPhone, and a simulator app with no probe and no engine in its bundle, are `unknown`, as no accessibility tree tells SwiftUI from UIKit.
+
+`fix` has `api`, its `framework`, `alt` (the other toolkit's, where the origin is unknown) and `grep`, the key as the source writes it. A web view's element has none. Where the device observed anything, the check reads once what tells the origin: the simulator's view probe, or the app's package on Android, once a session for each app.
+
+| Toolkit       | The key, as `grep` writes it                 | Some of the APIs                                                                                                                                                    |
+| ------------- | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| SwiftUI       | `.accessibilityIdentifier("pay")`            | `.accessibilityLabel(_:)`, `.accessibilityAddTraits(.isButton)`, `.frame(minWidth:minHeight:)`                                                                      |
+| UIKit         | `accessibilityIdentifier = "pay"`            | `accessibilityLabel`, `accessibilityTraits`, `textColor`                                                                                                            |
+| Compose       | `testTag("pay")`                             | `contentDescription`, `Modifier.semantics { role = Role.Button }`, `Modifier.minimumInteractiveComponentSize()`                                                     |
+| Android views | `@+id/pay or R.id.pay`                       | `android:contentDescription`, `android:labelFor`, `android:minHeight`                                                                                               |
+| React Native  | `testID="pay"`                               | `accessibilityLabel`, `accessibilityRole`, `accessibilityState`, `minWidth` and `minHeight` in the style, `allowFontScaling`, `accessible`                          |
+| Flutter       | `Semantics(identifier: 'pay') or Key('pay')` | `Semantics(label:, button:)`, `MergeSemantics`, `ExcludeSemantics`, `InputDecoration(labelText:)`, `BoxConstraints(minWidth:, minHeight:)`, `MediaQuery.boldTextOf` |
+
+A React Native `testID` reaches the device as the element's id: a resource id on Android, the accessibility identifier on iOS. `hitSlop` widens the touch alone, not the frame the check measures, so a target's fix is its `minWidth` and `minHeight`. A Flutter `Semantics(identifier:)` reaches the device the same way; a `Key` never does, so `Key('pay')` matches only where an app gives both one name. On Android an id with no `pkg:id/` comes from no layout file, and Compose's come flagged, so where the app's package was not read it is `unknown` between React Native and Flutter.
+
+A round of the loop takes two calls after the first: a change to the source, `manage_app` `build_and_run`, and `check_screen` `accessibility` again, whose line `since the last scan of <app>` says which ids were fixed, are still failing, are new or are gone. An element taken out reads `gone`, never `fixed`.
+
 ## Visual comparison
 
 `check_screen` `visual_baseline` saves the screen as `name` under `dir` (default `./appdyno-baselines`, to commit with your project). `visual` refuses

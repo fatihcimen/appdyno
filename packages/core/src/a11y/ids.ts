@@ -47,14 +47,17 @@ export function anchorsOf(els: readonly UiElement[]): string[] {
   });
 }
 
-/** What to search the source for: the id, else the words, else the anchor, the weakest. */
+/**
+ * What to search the source for: the id, a Compose node's bare one being its test tag; else the words, else the
+ * anchor, the weakest.
+ */
 export function elementKeyOf(
   e: UiElement,
   anchor: string,
   clean: (s: string) => string,
 ): ElementKey {
   const id = idOf(e.identifier);
-  if (id) return { kind: 'id', value: id };
+  if (id) return { kind: e.compose && id === e.identifier ? 'testTag' : 'id', value: id };
   const words = (e.label || e.text || '').trim();
   return words ? { kind: 'label', value: clean(words) } : { kind: 'path', value: anchor };
 }

@@ -88,9 +88,10 @@ export const Origin = z.object({
   ]),
   /**
    * `semantics-id`: Compose's own extra on the node. `view-probe`: the simulator probe's view and its module.
-   * `class`: the element's class. `screen`: what draws most of the screen.
+   * `class`: the element's class. `app`: the engine the app's package or bundle ships, Flutter's or React Native's,
+   * which draws its screens but may share them with native ones. `screen`: what draws most of the screen.
    */
-  by: z.enum(['semantics-id', 'view-probe', 'class', 'screen', 'none']),
+  by: z.enum(['semantics-id', 'view-probe', 'class', 'app', 'screen', 'none']),
 });
 export type Origin = z.infer<typeof Origin>;
 

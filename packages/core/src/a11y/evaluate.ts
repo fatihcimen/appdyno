@@ -5,6 +5,7 @@ import type {
   AuditIssue,
   AuditResult,
   NotMeasuredWhy,
+  Origin,
   RuleCount,
   Standard,
   SweepVariant,
@@ -12,8 +13,10 @@ import type {
 import { familyOf, type Rect, type UiElement } from '../screen/elements.js';
 import { compareScans, verdictKey, type LastScan } from './compare.js';
 import type { Words } from './contrast.js';
+import { fixOf } from './fix.js';
 import { anchorsOf, elementKeyOf, findingIds } from './ids.js';
 import type { Judged } from './judged.js';
+import { drawnOf, originOf, toolkitsOf, type OriginEvidence } from './origin.js';
 import { A11Y_RULES, a11yRuleOf, type A11yRule } from './rules.js';
 import { countedCriteria, DEFAULT_STANDARD, isAAA } from './standards.js';
 import type { SizeUnit } from './targets.js';
@@ -42,6 +45,8 @@ export type EvaluateContext = {
   last?: LastScan;
   /** What may show of words the screen holds: a secret's are hidden. */
   clean?: (s: string) => string;
+  /** What the device told of whose views they are beyond its read, as `originEvidence` gives it. */
+  origin?: Omit<OriginEvidence, 'screen'>;
 };
 
 /**
@@ -130,12 +135,17 @@ export function findingOf(
     rect?: Rect | undefined;
     variant?: SweepVariant | undefined;
     clean: (s: string) => string;
+    /** Whose API the element is set through; where that is not known, the platform's two toolkits are the fix's. */
+    origin: Origin;
+    platform: A11yScan['platform'];
   },
 ): Made | undefined {
   const where = placed(out, rule, o.S);
   if (!where) return undefined;
   const { issue, element: e, clean } = o;
   const named = issue?.element?.d ?? issue?.element?.t;
+  const key = e && elementKeyOf(e, o.anchor, clean);
+  const fix = fixOf(rule.id, o.origin, key, toolkitsOf(o.platform, e?.identifier));
   const finding: A11yFinding = {
     type: issue?.type ?? rule.type,
     rule: rule.id,
@@ -152,10 +162,12 @@ export function findingOf(
     criteria: where.criteria,
     ...(where.advisory.length && { advisory: where.advisory }),
     ...(where.class !== 'wcag' && where.guidance && { guidance: where.guidance }),
-    ...(e && { key: elementKeyOf(e, o.anchor, clean) }),
+    ...(key && { key }),
     ...(out.measured && { measured: out.measured }),
     ...(out.readings && { readings: out.readings }),
     ...(out.exceptions && { exceptions: out.exceptions }),
+    origin: o.origin,
+    ...(fix && { fix }),
     source: rule.source,
     ...(o.variant && { variant: o.variant }),
   };
@@ -168,6 +180,7 @@ function judgeAll(r: AuditResult, ctx: EvaluateContext, S: ReadonlySet<string>):
   const anchors = anchorsOf(els);
   const { ancestors, descendants } = familyOf(els);
   const clean = ctx.clean ?? ((s: string) => s);
+  const drawn = drawnOf(els, ctx.platform, ctx.origin);
   const inUnit = (t: Rect): Rect => ({
     x: t.x / ctx.scale,
     y: t.y / ctx.scale,
@@ -208,6 +221,8 @@ function judgeAll(r: AuditResult, ctx: EvaluateContext, S: ReadonlySet<string>):
       rect: tap,
       variant: ctx.variant,
       clean,
+      origin: originOf(els, i, ancestors, ctx.platform, drawn),
+      platform: ctx.platform,
     });
     return m ? [m] : [];
   });

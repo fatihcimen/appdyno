@@ -32,6 +32,7 @@ const IPHONE = '00001234-0123456789ABCDEF';
 
 /** Each names its own device, by a variable of its own: nothing here can take it for one device alone. */
 const OWN_GATE = [
+  'a11y-fix-bench.test.ts',
   'apple-watch.test.ts',
   'certificate.test.ts',
   'hub-clients-dock.test.ts',

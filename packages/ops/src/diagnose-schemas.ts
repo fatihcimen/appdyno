@@ -5,6 +5,7 @@ import {
   ElementKey,
   FindingClass,
   Fix,
+  Origin,
   Standard,
   SweepVariant,
 } from '@appdyno/protocol';
@@ -35,6 +36,7 @@ export const AuditOut = z.object({
       criteria: z.array(z.string()),
       advisory: z.array(z.string()).optional(),
       key: ElementKey.optional(),
+      origin: Origin.optional(),
       fix: Fix.optional(),
       variant: SweepVariant.optional(),
       /** A setting's finding: its frame in the screen's units, as a window marks it. */

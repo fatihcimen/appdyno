@@ -5,6 +5,7 @@ import { idOf } from '../screen/model.js';
 import { textShown } from './contrast.js';
 import { findingOf, type Made } from './evaluate.js';
 import type { Judged } from './judged.js';
+import { drawnOf, originOf } from './origin.js';
 import { a11yRule, type A11yRule } from './rules.js';
 import { cutDown } from './targets.js';
 import type { Swept, VariantSwept, SweepContext } from './sweep.js';
@@ -67,6 +68,18 @@ function partsOf(base: Swept, v: VariantSwept, ctx: SweepContext, S: ReadonlySet
     const rule = must(a11yRule(id), `the rule ${id}`);
     return !ctx.types || ctx.types.includes(rule.type) ? rule : undefined;
   };
+  const whose = (s: Swept) => ({
+    s,
+    family: familyOf(s.elements),
+    drawn: drawnOf(s.elements, ctx.platform, s.origin),
+  });
+  const [now, was] = [whose(v), whose(base)];
+  // an element is the setting's screen's, or one gone at the larger text the screen's as it was
+  const originAt = (e: UiElement | undefined) => {
+    const { s, family, drawn } = e && !v.elements.includes(e) ? was : now;
+    const i = e ? s.elements.indexOf(e) : -1;
+    return originOf(s.elements, i < 0 ? undefined : i, family.ancestors, ctx.platform, drawn);
+  };
   const make = (
     rule: A11yRule,
     out: Judged,
@@ -89,6 +102,8 @@ function partsOf(base: Swept, v: VariantSwept, ctx: SweepContext, S: ReadonlySet
       rect: r,
       variant: v.variant,
       clean: ctx.clean,
+      origin: originAt(o.element),
+      platform: ctx.platform,
     });
     if (m) made.push(m);
   };

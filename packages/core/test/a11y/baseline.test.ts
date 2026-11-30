@@ -154,8 +154,10 @@ describe('a scan against the baseline', () => {
     const text = scanSummary(scan, { unit: 'dp', rewrite: 'accessibility_baseline' });
     expect(text[0]).toContain('3 failed, 1 for a person');
     expect(text[1]).toBe('against b.json: new 1; known 6; waived 0');
+    // what to change for the new one alone, as the known ones' lines are not listed
     expect(text.slice(2, -1)).toEqual([
       expect.stringMatching(/^F \w+ 1\.4\.3 likely 1\.6671:1/) as string,
+      'fix text-contrast: Android views android:textColor or the theme colour',
     ]);
   });
 

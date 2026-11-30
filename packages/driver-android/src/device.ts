@@ -20,6 +20,7 @@ import {
   type TreeOptions,
   type CrashesQuery,
   type Device,
+  type Framework,
   type LogsQuery,
   type PassiveSource,
   type Mirror,
@@ -56,6 +57,7 @@ import { ANDROID_PAGES, openSearch, openSettingsAt } from './settings-pages.js';
 import { AndroidWeb } from './web.js';
 import { currentFocus, focusSteady, lockedError, wakeScreen } from './wake.js';
 import { androidViews } from './view-placing.js';
+import { engineShipped, shipsRead } from './views.js';
 import { noWindowHint } from './window-dump.js';
 
 /** The AVD's name as an emulator of API 30 and later says it, as one before, and a device's serial number. */
@@ -176,6 +178,13 @@ export class AndroidDevice extends RpcDevice implements Device {
       elements,
     );
   appCrashing = (app: string) => androidCrashing(this.adb, this.serial, app);
+  /** What each app's package ships, read once: an app's id keeps its framework through a rebuild. */
+  private readonly engines = new Map<string, Framework | undefined>();
+  /** The engine the app's package ships, Flutter's or React Native's, by the files only they leave in it. */
+  appFramework = async (app: string) => {
+    if (!this.engines.has(app)) this.engines.set(app, engineShipped(await this.sh(shipsRead(app))));
+    return this.engines.get(app);
+  };
   readonly apps: AndroidApps;
   readonly settings: AndroidSettings;
   readonly events: AndroidEvents;

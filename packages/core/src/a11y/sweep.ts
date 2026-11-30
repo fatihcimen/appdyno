@@ -11,6 +11,7 @@ import { compareScans, verdictKey, type LastScan } from './compare.js';
 import type { Words } from './contrast.js';
 import { byRank, criteriaOf, type Evaluated, type Made } from './evaluate.js';
 import { findingIds } from './ids.js';
+import type { OriginEvidence } from './origin.js';
 import { countedCriteria } from './standards.js';
 import { anchorIn, diffOf } from './sweep-rules.js';
 
@@ -27,6 +28,8 @@ export type Swept = Evaluated & {
   elements: readonly UiElement[];
   /** The app's window in tap units, where the read shows it. */
   window?: { w: number; h: number } | undefined;
+  /** What the device told of whose views they are beyond its read, as `evaluate` took it. */
+  origin?: Omit<OriginEvidence, 'screen'> | undefined;
 };
 
 /**

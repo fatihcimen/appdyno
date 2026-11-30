@@ -84,10 +84,12 @@ export function runAudits(
     const { r, screen } = await auditOfScreen(s, () =>
       s.device.audit({ ...(types && { types }), maxIssues: OBSERVED_MAX }),
     );
-    const judged = evaluatedOf(s, r, screen, {
+    const judged = await evaluatedOf(s, r, screen, {
       standard: st.args.standard as Standard | undefined,
       types,
       clean,
+      // the language's own rules find more than the audit did
+      sweep: true,
     });
     at.seen.add(screen.hash);
     at.swept.push(judged);
