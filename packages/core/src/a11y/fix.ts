@@ -31,7 +31,7 @@ const role: Row = {
   Flutter: 'Semantics(button: true), and its state flags (selected, checked, enabled)',
 };
 const target: Row = {
-  SwiftUI: '.frame(minWidth: 24, minHeight: 24) with .contentShape(Rectangle())',
+  SwiftUI: '.frame(minWidth:minHeight:) with .contentShape(Rectangle())',
   UIKit: 'a larger frame or point(inside:with:)',
   Compose: 'Modifier.minimumInteractiveComponentSize() or sizeIn(minWidth, minHeight)',
   'Android views': 'android:minWidth/minHeight, padding, or a TouchDelegate',
@@ -63,6 +63,37 @@ const clipped: Row = {
   'Android views': 'android:maxLines, layout_height wrap_content',
   'React Native': 'drop numberOfLines and a fixed height in its style',
   Flutter: 'drop maxLines: 1 / TextOverflow.ellipsis and a fixed SizedBox height',
+};
+const lost: Row = {
+  SwiftUI: 'a ScrollView around the content, and no fixed .frame(height:)',
+  UIKit: 'a UIScrollView around the content, and no fixed height constraint',
+  Compose: 'Modifier.verticalScroll(rememberScrollState()) or a LazyColumn, and no fixed height',
+  'Android views': 'a ScrollView or NestedScrollView around it, layout_height wrap_content',
+  'React Native': 'a ScrollView around it, and no fixed height in its style',
+  Flutter: 'a SingleChildScrollView or ListView around it, and no fixed SizedBox height',
+};
+const overlap: Row = {
+  SwiftUI: 'stacks rather than .offset or .position, or ViewThatFits for a row too wide',
+  UIKit: 'a UIStackView, or constraints to its neighbours rather than fixed frames',
+  Compose: 'Row, Column or FlowRow rather than Modifier.offset, and no fixed size',
+  'Android views':
+    'constraints to its neighbours in a ConstraintLayout, wrap_content, no fixed height',
+  'React Native': 'flexbox with flexWrap rather than position absolute, and no fixed height',
+  Flutter: 'Column, Row or Wrap rather than a Stack of Positioned, and no fixed SizedBox',
+};
+const mirrored: Row = {
+  SwiftUI:
+    'leading and trailing rather than left and right: .padding(.leading), alignment: .leading',
+  UIKit:
+    'leadingAnchor and trailingAnchor rather than left and right, semanticContentAttribute where one must not turn',
+  Compose:
+    'start and end (Modifier.padding(start =), Alignment.Start) rather than absoluteOffset or absolute alignment',
+  'Android views':
+    'android:supportsRtl in the manifest, and start and end (layout_marginStart, paddingEnd) in place of left and right',
+  'React Native':
+    'start and end in its style (marginStart, paddingEnd) rather than left and right, and I18nManager.allowRTL',
+  Flutter:
+    'EdgeInsetsDirectional and AlignmentDirectional rather than EdgeInsets and Alignment, and the Directionality',
 };
 const textSize: Row = {
   SwiftUI: 'a text style (.font(.body)) or @ScaledMetric, not .font(.system(size:))',
@@ -134,6 +165,10 @@ export const FIXES: Readonly<Record<string, Row>> = {
   'text-clipped': clipped,
   'clipped-at-200': clipped,
   'apple:textClipped': clipped,
+  'clipped-long-text': clipped,
+  'lost-at-200': lost,
+  'overlap-at-200': overlap,
+  'layout-not-mirrored': mirrored,
   'text-not-resized': textSize,
   'apple:dynamicType': textSize,
   'orientation-locked': orientation,

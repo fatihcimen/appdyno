@@ -11,6 +11,8 @@ const TOOLKITS: Toolkit[] = [
   'Flutter',
 ];
 const id = (value: string): ElementKey => ({ kind: 'id', value });
+/** 1.5's rules of the 200 % and locale reruns, whose lane merges after this one: once it has, the list goes. */
+const SWEEP_LANE = ['lost-at-200', 'overlap-at-200', 'layout-not-mirrored', 'clipped-long-text'];
 const by = (framework: Origin['framework'], how: Origin['by'] = 'class'): Origin => ({
   framework,
   by: how,
@@ -27,7 +29,7 @@ describe('the fix table', () => {
     }
     // no row for a rule this release does not have, and none left both with a row and a reason
     const ids = new Set(A11Y_RULES.map((r) => r.id));
-    expect(Object.keys(FIXES).filter((r) => !ids.has(r))).toEqual([]);
+    expect(Object.keys(FIXES).filter((r) => !ids.has(r) && !SWEEP_LANE.includes(r))).toEqual([]);
     expect(Object.keys(NO_FIX).filter((r) => FIXES[r] ?? !ids.has(r))).toEqual([]);
   });
 
@@ -53,6 +55,10 @@ describe('the fix table', () => {
       /MergeSemantics, ExcludeSemantics/,
     );
     expect(cell('name', 'Compose')?.api).toMatch(/contentDescription/);
+    expect(cell('layout-not-mirrored', 'Flutter')?.api).toMatch(/^EdgeInsetsDirectional/);
+    expect(cell('layout-not-mirrored', 'React Native')?.api).toMatch(/I18nManager/);
+    expect(cell('layout-not-mirrored', 'Android views')?.api).toMatch(/supportsRtl/);
+    expect(FIXES['clipped-long-text']).toBe(FIXES['text-clipped']);
     // Apple's audit's rules share the row of the rule beside them
     expect(FIXES['apple:hitRegion']).toBe(FIXES['target-size']);
     expect(FIXES['apple:sufficientElementDescription']).toBe(FIXES.name);
