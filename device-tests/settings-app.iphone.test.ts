@@ -13,9 +13,11 @@ import { takeAgentsLost } from './one-agent.js';
  * gate, on a day with its owner: the run is given the phone as APPDYNO_SETTINGS_IPHONE and the fixture as the iPhone
  * suites take it. A phone with a passcode is given it as APPDYNO_PASSCODE_PIN, saved in a store in memory for the
  * restart a language change makes; one with none needs nothing. No sweep runs it. Each condition is read, set to
- * another value, read back, put back by `restore` and read again as it was; the phone's whole language goes to English
- * first, or from English to Turkish, in another region, every language it had kept on its list, and back, the fixture in
- * front after each. Each runs alone by `-t`, the language last, so that a put back is seen before the next change.
+ * another value, read back, put back by `restore` and read again as it was; the phone's whole language goes to one it
+ * has neither on its list nor among its keyboards, first, in another region, every language it had kept on its list,
+ * and back, the fixture in front after each: the keyboard that language brought is taken off, and the keyboards read
+ * again are those read before. Each runs alone by `-t`, the language last, so that a put back is seen before the next
+ * change.
  */
 const IPHONE = process.env.APPDYNO_SETTINGS_IPHONE ?? '';
 const PASSCODE = process.env.APPDYNO_PASSCODE_PIN ?? '';
@@ -38,7 +40,9 @@ describe.runIf(IPHONE && IPHONE_FIXTURE)("an iPhone's Settings app, driven by th
     if (PASSCODE)
       passcodeTool(fakeSecretTool(), mkdtempSync(join(tmpdir(), 'appdyno-settings-pc-')));
     await new Devicectl(IPHONE).install(IPHONE_FIXTURE);
-    ops = opsOn(runnerPhones(), IPHONE, APP);
+    // a language with no words here, as German, asks the person first: allowed ahead, as a person's command line does,
+    // since Settings is driven by its ids alone
+    ops = opsOn(runnerPhones(), IPHONE, APP, undefined, { allowPower: 'all' });
     call = ops.call;
     await call('launch_app', { app: APP });
     if (PASSCODE) await call('set_device', { name: 'passcode', value: PASSCODE });
@@ -86,24 +90,35 @@ describe.runIf(IPHONE && IPHONE_FIXTURE)("an iPhone's Settings app, driven by th
     expect(value(await read('auto_lock'))).toBe(was);
   }, 300_000);
 
-  it("sets the whole phone's language and region through its restart, and puts them back as they were", async () => {
+  it("sets the whole phone's language and region through its restart, and puts them back as they were, its keyboards too", async () => {
     const was = value(await read('locale', ''));
     expect(was).toMatch(/^[\w-]+( \(languages .+\))?$/);
-    // English first, or Turkish where English is, and another region: every language the phone had stays on its list
-    const [first, region] = was.startsWith('en') ? ['tr', 'TR'] : ['en', 'US'];
+    const keyboards = async () => (await ops.ctx.session()).device.settings.get('keyboards');
+    const before = await keyboards();
     const listed = /\(languages (.*)\)$/.exec(was)?.[1]?.split(', ') ?? [was.replace('_', '-')];
     const bases = listed.map((id) => id.replace(/-([A-Z]{2}|\d{3})$/, ''));
-    const ids = [first, ...bases.filter((b) => b !== first)].map((b) => `${b}-${region}`);
-    const other = `${first}_${region} (languages ${ids.join(', ')})`;
+    // a language the phone has neither listed nor a keyboard of, first, in another region: every language the phone
+    // had stays on its list, and the new one brings its keyboard
+    const first = ['de', 'fr', 'it', 'es', 'nl'].find(
+      (l) => !bases.includes(l) && !before.split(', ').some((k) => k.startsWith(`${l}_`)),
+    );
+    expect(first, before).toBeDefined();
+    const region = was.includes('_US') ? 'GB' : 'US';
+    const ids = [first, ...bases].map((b) => `${String(b)}-${region}`);
+    const other = `${String(first)}_${region} (languages ${ids.join(', ')})`;
     const set = await call('set_device', { name: 'locale', value: other, app: '' });
     expect(set.error, set.text).toBe(false);
     expect(reads(set, 'locale')).toBe(other);
     expect(await front()).toBe(APP);
+    const brought = (await keyboards()).split(', ');
+    expect(brought).toEqual(expect.arrayContaining(before.split(', ')));
+    expect(brought.length, brought.join(', ')).toBeGreaterThan(before.split(', ').length);
     const back = await call('set_device', { name: 'restore' });
-    expect(back.text, back.text).toContain(`restored locale: ${was}`);
+    expect(back.text, back.text).toContain(`restored locale: ${was}; keyboards: ${before}`);
     expect(value(await read('locale', ''))).toBe(was);
+    expect(await keyboards()).toBe(before);
     expect(await front()).toBe(APP);
     // each change restarted the phone's home screen and Settings, and the runner with them
     takeAgentsLost();
-  }, 900_000);
+  }, 1_200_000);
 });

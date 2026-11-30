@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { assert } from 'vitest';
 import { Adb, iphoneProvider, Devicectl, IosPhoneDevice } from './workspace.js';
 import type { DeviceProvider } from '@appdyno/core';
-import { DEFAULT_POLICY, ServerContext, writeDirsOf } from '@appdyno/ops';
+import { DEFAULT_POLICY, ServerContext, writeDirsOf, type Policy } from '@appdyno/ops';
 import { checkedOps, opCaller } from '@appdyno/testing/calls.js';
 import type { Client } from '@modelcontextprotocol/client';
 
@@ -47,10 +47,12 @@ export function opsOn(
   app: string,
   /** How the person is reached, where a suite watches that. */
   person?: NonNullable<ConstructorParameters<typeof ServerContext>[2]>['person'],
+  /** What a suite allows beside the suites' own, as a person's command line allows it ahead. */
+  policy: Partial<Policy> = {},
 ) {
   const measurements = mkdtempSync(join(tmpdir(), 'appdyno-measures-'));
   const perf = mkdtempSync(join(tmpdir(), 'appdyno-perf-'));
-  const ctx = new ServerContext(SUITE_POLICY, [provider], {
+  const ctx = new ServerContext({ ...SUITE_POLICY, ...policy }, [provider], {
     device,
     app,
     storage: { measurements, perf },
