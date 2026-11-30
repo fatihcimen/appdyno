@@ -166,6 +166,9 @@ export class Parent {
       recording: flow.recording,
       measuring: controls.measuring,
       hold: flow.holdAudits,
+      restore: sends.restore,
+      // the pane's own choice of the file again, which judges the check shown against it as written
+      judgeAgain: (file) => flow.onWindow({ op: 'control', name: 'auditBaseline', file }),
     });
     this.paths.set(serial, {
       call: sends.stepCall,

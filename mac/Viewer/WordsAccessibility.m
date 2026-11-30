@@ -53,6 +53,10 @@ const MVWordRow MVWordTableAccessibility[] = {
     {"Not put back", "Geri alınmadı"},
     {"All put back", "Hepsi geri alındı"},
     {"Not all put back", "Hepsi geri alınmadı"},
+    {"Baseline…", "Baseline Dosyası…"},
+    {"Chooses the baseline file this app's checks are judged against", "Bu uygulamanın denetimlerinin karşılaştırıldığı baseline dosyasını seçer"},
+    {"Update Baseline", "Baseline'ı Güncelle"},
+    {"Writes the baseline file from the screen shown, as check_screen with accessibility_baseline does", "Baseline dosyasını gösterilen ekrandan, check_screen'in accessibility_baseline ile yaptığı gibi yazar"},
     {"Put Back Settings puts back what changed, as set_device restore does", "Ayarları Geri Al, değişeni set_device restore gibi geri alır"},
     {"Settings are not changed while recording", "Kayıt sürerken ayarlar değiştirilmez"},
     {"Settings are not changed while a measure runs", "Ölçüm sürerken ayarlar değiştirilmez"},
@@ -72,6 +76,8 @@ const MVWordRow MVWordTableAccessibility[] = {
     {"%@ written: %@ put in, %@ taken out", "%1$@ yazıldı: %2$@ eklendi, %3$@ çıkarıldı"},
     {"known %@", "bilinen %@"},
     {"waived %@", "muaf %@"},
+    // the window names its own step, in its own words: before the shape that names a tool's
+    {"fixed %@, in it and gone now: Update Baseline takes them out", "düzelen %@: dosyada var, artık bulunmuyor; Baseline'ı Güncelle onları çıkarır"},
     {"fixed %@, in it and gone now: %@ takes them out", "düzelen %1$@: dosyada var, artık bulunmuyor; %2$@ onları çıkarır"},
     {"waivers run out: %@", "süresi dolan muafiyetler: %@"},
     // what the rules say of a finding, a part at a time (MVFindingWords): the longer of two shapes first

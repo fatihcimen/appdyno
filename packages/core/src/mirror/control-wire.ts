@@ -35,7 +35,11 @@ export type Control =
   /** What the Accessibility pane's findings are judged against: one of the standards `check_screen` takes. */
   | { name: 'auditStandard'; standard: string }
   /** The screen checked again under each setting, as `check_screen` with `settings` checks it. */
-  | { name: 'auditSweep'; settings: string[]; standard?: string }
+  | { name: 'auditSweep'; settings: string[]; standard?: string; baseline?: string }
+  /** The baseline file for the app shown, chosen by the person: each check of it is judged against it. */
+  | { name: 'auditBaseline'; file: string }
+  /** The baseline file written from the screen shown, as `check_screen` with `accessibility_baseline` writes it. */
+  | { name: 'auditBaselineUpdate'; file: string; standard?: string }
   /** The Flow pane's step, from 1, named `as`: in the file it shows, where it shows one, else in the recording. */
   | { name: 'nameStep'; step: number; as: string; file?: string }
   | { name: 'links'; app?: string }

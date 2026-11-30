@@ -1,6 +1,6 @@
-import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { type AuditIssue, type AuditResult } from '@appdyno/protocol';
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { shownSize } from '@appdyno/ops';
@@ -399,6 +399,53 @@ describe('the Accessibility pane', () => {
     ) as { statement: string; standard: string; issues: unknown[] };
     expect(scan).toMatchObject({ standard: 'wcag22-aa', issues: [{}, {}, {}] });
     expect(scan.statement).toMatch(/^These are automated checks/);
+  });
+
+  it("judges the check shown against the app's baseline file, chosen once, and says why one cannot be read", async () => {
+    const state = mkdtempSync(join(tmpdir(), 'appdyno-window-baseline-'));
+    vi.stubEnv('APPDYNO_STATE_DIR', state);
+    try {
+      const t = shown();
+      await vi.advanceTimersByTimeAsync(2_500);
+      expect(t.audits().at(-1)).not.toHaveProperty('baselineFile');
+      const file = join(state, 'appdyno-test', 'a11y-baseline.json');
+      mkdirSync(dirname(file), { recursive: true });
+      const waiver = { rule: 'name', reason: 'named by its icon' };
+      writeFileSync(file, JSON.stringify({ version: 1, waivers: [waiver] }));
+      t.flow.onWindow({ op: 'control', name: 'auditBaseline', file });
+      // judged again as it is, with no new audit
+      expect(t.audit).toHaveBeenCalledTimes(1);
+      const judged = t.audits().at(-1);
+      expect(judged).toMatchObject({
+        state: 'done',
+        baselineFile: file,
+        baseline: `against ${file}: new 2; known 0; waived 1`,
+      });
+      // what is new first, as the tool lists it
+      expect(judged?.issues.map((f) => [f.rule, f.baseline])).toEqual([
+        ['text-contrast', 'new'],
+        ['text-clipped', 'new'],
+        ['name', 'waived'],
+      ]);
+      // the app's next check is judged against it too, with no choice made again
+      t.flow.onWindow({ op: 'control', name: 'auditAgain' });
+      await vi.advanceTimersByTimeAsync(100);
+      expect(t.audit).toHaveBeenCalledTimes(2);
+      expect(t.audits().at(-1)).toMatchObject({ baselineFile: file, baseline: judged?.baseline });
+      // one the server may not read: the pane says why, as the tool would, and shows no line of it
+      const elsewhere = join(tmpdir(), 'appdyno-elsewhere.json');
+      t.flow.onWindow({ op: 'control', name: 'auditBaseline', file: elsewhere });
+      expect(t.audits().at(-1)).toMatchObject({
+        baselineFile: elsewhere,
+        baselineWhy: expect.stringContaining(
+          'outside the folders this server reads and writes in',
+        ) as unknown,
+      });
+      expect(t.audits().at(-1)).not.toHaveProperty('baseline');
+    } finally {
+      vi.unstubAllEnvs();
+      rmSync(state, { recursive: true, force: true });
+    }
   });
 
   it('audits a new screen, and the one shown again when a person asks', async () => {

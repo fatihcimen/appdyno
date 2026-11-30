@@ -37,6 +37,8 @@ export const AuditOut = z.object({
       key: ElementKey.optional(),
       fix: Fix.optional(),
       variant: SweepVariant.optional(),
+      /** A setting's finding: its frame in the screen's units, as a window marks it. */
+      rect: A11yFinding.shape.rect,
       verdict: A11yFinding.shape.verdict,
       baseline: A11yFinding.shape.baseline,
     }),

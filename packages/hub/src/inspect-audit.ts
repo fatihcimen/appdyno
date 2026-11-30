@@ -2,6 +2,7 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 import {
   anchorsOf,
+  baselineLine,
   criterionRow,
   evaluate,
   keyWords,
@@ -15,8 +16,9 @@ import {
   type ViewerOrder,
 } from '@appdyno/core';
 import type { A11yFinding, A11yScan, AuditResult, Standard } from '@appdyno/protocol';
-import type { Size } from '@appdyno/ops';
+import { redact, type Size } from '@appdyno/ops';
 import type { InspectPort } from './inspect.js';
+import { baselineFor, judgedByBaseline } from './window-baseline.js';
 
 /** An app's scans kept to compare with, newest first: a screen left and come back to, as after a rebuild, is among them. */
 const KEPT_SCANS = 8;
@@ -35,7 +37,12 @@ export type Audit = {
   why?: string;
   /** Which audit of the device it is: judged again under another standard, it is never compared with itself. */
   n?: number;
+  /** The baseline file chosen for its app, and why it could not be read. */
+  baseline?: { file: string; why?: string | undefined };
 };
+
+/** What the pane names the step that writes a baseline file, as `check_screen`'s line names `accessibility_baseline`. */
+export const REWRITE = 'Update Baseline';
 
 /** A finding as the Accessibility pane lists it, with where it stands on the picture: its words are cleaned already. */
 export function findingShown(f: A11yFinding, unit: SizeUnit, size: Size | undefined) {
@@ -65,6 +72,7 @@ export function findingShown(f: A11yFinding, unit: SizeUnit, size: Size | undefi
     ...(f.fix && { fix: f.fix.api }),
     ...(f.variant && { variant: `${f.variant.setting} ${f.variant.value}` }),
     ...(f.verdict && { verdict: f.verdict }),
+    ...(f.baseline && { baseline: f.baseline }),
   };
 }
 
@@ -134,13 +142,17 @@ export function windowScans(o: InspectPort) {
       ...(!a.all && { types: o.device.platformScreen.contrastAudits }),
       ...(app && { app: { id: app } }),
       ...(last && { last: last.record }),
-      clean: (text) => o.clean(text),
+      clean: (text) => redact(o.policy, text),
     });
     const c = scan.compared;
     const gone = new Set(c && !('otherScreen' in c) ? [...c.fixed, ...c.gone] : []);
     a.r = r;
     a.elements = elements;
-    a.scan = scan;
+    // the pointer's contrast is judged by no baseline: only what the pane lists is
+    const judged = a.all ? judgedByBaseline({ scan, record }, app, o.policy) : { scan };
+    a.scan = judged.scan;
+    a.baseline =
+      'file' in judged && judged.file ? { file: judged.file, why: judged.why } : undefined;
     a.was = last?.scan.issues.filter((f) => !f.variant && gone.has(f.id)) ?? [];
     const others = (kept.get(keep ?? '') ?? []).filter(
       (k) => k.n !== n || k.record.standard !== standard,
@@ -161,6 +173,7 @@ export function auditMessage(
   const scan = a?.scan;
   const c = scan?.compared;
   const fixed = new Set(c && !('otherScreen' in c) ? c.fixed : []);
+  const baselineFile = a?.baseline?.file ?? baselineFor((a?.screen ?? o.latest())?.foreground);
   const was = (a?.was ?? []).map((f) => ({
     id: f.id,
     verdict: fixed.has(f.id) ? 'fixed' : 'gone',
@@ -186,6 +199,9 @@ export function auditMessage(
       ]),
       was,
     }),
+    ...(scan?.baseline && { baseline: baselineLine(scan.baseline, REWRITE) }),
+    ...(baselineFile && { baselineFile }),
+    ...(a?.baseline?.why && { baselineWhy: a.baseline.why }),
     ...(scan?.truncated && { truncated: true }),
     ...(a?.why && { why: a.why }),
   };

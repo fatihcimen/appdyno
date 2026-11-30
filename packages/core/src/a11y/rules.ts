@@ -177,7 +177,7 @@ export const A11Y_RULES: readonly A11yRule[] = [
     targets: texts,
     judge: (o) => ({ outcome: 'failed', confidence: 'certain', message: o.issue.message }),
   },
-  // the sweep's (lane C): made in core from one variant against the screen as it was
+  // the sweep's: made in core from one variant against the screen as it was
   { id: 'clipped-at-200', type: 'textClipped', ...AT_200 },
   { id: 'text-not-resized', type: 'dynamicType', ...AT_200 },
   // 1.4.4 asks for no loss of content or functionality, beyond a text cut

@@ -88,6 +88,8 @@ function auditData(engine: string, scan: A11yScan, max: number) {
     ...(f.key && { key: f.key }),
     ...(f.fix && { fix: f.fix }),
     ...(f.variant && { variant: f.variant }),
+    // a setting's finding is no element of the screen as it is: its frame is where a window marks it
+    ...(f.variant && f.rect && { rect: f.rect }),
     ...(f.verdict && { verdict: f.verdict }),
     ...(f.baseline && { baseline: f.baseline }),
   }));

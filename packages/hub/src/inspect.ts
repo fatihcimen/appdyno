@@ -10,8 +10,9 @@ import {
 } from '@appdyno/core';
 import { elementUnder, type FlowStep, selectorLine, stepLine } from '@appdyno/flows';
 import { STANDARDS, type A11yFinding, type Standard } from '@appdyno/protocol';
-import { type Aim, aimAt, named, type Size, stepOf } from '@appdyno/ops';
+import { type Aim, aimAt, named, type Policy, type Size, stepOf } from '@appdyno/ops';
 import { auditMessage, type Audit, saveScan, windowScans } from './inspect-audit.js';
+import { chooseBaseline } from './window-baseline.js';
 
 /** What the inspector needs of its window. */
 export type InspectPort = {
@@ -34,8 +35,8 @@ export type InspectPort = {
   recording(): boolean;
   /** Whether an audit may start now: not with the stream down, nor over a measure's numbers. */
   may(): boolean;
-  /** What may show of a message: a test account's secret is not. */
-  clean(text: string): string;
+  /** What may show of a message, as a test account's secret may not, and what a baseline file is read through. */
+  policy: Policy;
 };
 
 /** What a device is asked for, as `check_screen` asks: observations the rules may pass, more than the findings. */
@@ -207,20 +208,29 @@ export function windowInspector(o: InspectPort) {
       else tellAudit(reading() && audit?.all ? 'reading' : 'waiting');
     },
 
-    /** The Accessibility pane's own controls, Check Again, a standard and Export; false: another's. */
+    /** The Accessibility pane's own controls, Check Again, a standard, a baseline file and Export; false: another's. */
     control(m: WindowControl): boolean {
       if (m.op !== 'control') return false;
       const a = audit;
+      // what the pane shows is judged again, with no new audit of the device
+      const again = () => {
+        if (!a?.all || !a.r || !a.elements) return;
+        judge(a, a.r, a.elements, standard);
+        if (auditing) tellAudit('done', a);
+      };
       if (m.name === 'auditAgain') {
         const screen = o.latest();
         if (screen && !reading()) check(screen);
       } else if (m.name === 'auditStandard') {
-        // what the pane shows is judged again under it, with no new audit of the device
         if (!(STANDARDS as readonly string[]).includes(m.standard)) return true;
         standard = m.standard as Standard;
-        if (!a?.all || !a.r || !a.elements) return true;
-        judge(a, a.r, a.elements, standard);
-        if (auditing) tellAudit('done', a);
+        again();
+      } else if (m.name === 'auditBaseline') {
+        // the app of the check shown: the pane offers the choice only once there is one
+        const app = a?.screen.foreground;
+        if (!app || !m.file.endsWith('.json')) return true;
+        chooseBaseline(app, m.file);
+        again();
       } else if (m.name === 'auditExport') {
         void saveScan(o, a?.all ? a : undefined).catch((e: unknown) =>
           o.say(e instanceof Error ? e.message : String(e)),

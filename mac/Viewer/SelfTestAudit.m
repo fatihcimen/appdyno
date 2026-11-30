@@ -1,6 +1,7 @@
 // The Accessibility pane in a window kept behind: the rules' findings by outcome and how sure each is, the standard
 // it judged by, what the last check found, what was not tested and a sweep's settings, and never a word that the app
 // passes.
+#import "AuditPane.h"
 #import "SelfTest.h"
 #import "Window.h"
 #import "Words.h"
@@ -179,6 +180,7 @@ void MVCheckAudit(MVWindow *window, NSMutableArray<NSDictionary *> *sent) {
                            @"confidence": @"likely",
                            @"class": @"wcag",
                            @"criteria": @[@"1.4.4"],
+                           @"rect": @{@"x": @0.1, @"y": @0.5, @"w": @0.3, @"h": @0.05},
                            @"variant": @"text 2.0"};
   [answers show:@{@"op": @"answer",
                   @"name": @"accessibility",
@@ -194,6 +196,9 @@ void MVCheckAudit(MVWindow *window, NSMutableArray<NSDictionary *> *sent) {
   NSButton *restore = [pane valueForKey:@"_restore"];
   MVCheck(@"audit: then each setting with what it came to, what was not put back said plainly, and what a setting showed", [[swept valueForKey:@"title"] isEqual:@[group(@"Settings checked", 2), @"text 2.0", @"bold on", MVWord(@"Not put back"), MVWord(@"Not all put back"), group(@"Found under a setting", 1), @"1.4.4 Resize Text", group(@"Not tested here", 47)]] && [swept[2].detail isEqual:[NSString stringWithFormat:@"%@ · %@", MVWord(@"Not set"), MVSentence(@"bold_text is on already")]] && [swept[3].detail isEqual:MVSentence(@"text_size (was default): it reads 2.0")] && [swept[6].detail containsString:@"text 2.0"] && [swept[6].key isEqual:@"t9cl text 2.0"] && settings.enabled && !restore.hidden, [[swept valueForKey:@"title"] componentsJoinedByString:@"|"]);
   MVCheck(@"audit: no word of a check with settings says the app passes", !MVClaimsConformance(paneWords(pane)), paneWords(pane));
+  [pane choose:@"t9cl text 2.0"];
+  MVPump(0.1);
+  MVCheck(@"audit: a setting's finding chosen is marked where it stands on the picture", [marked.lastObject isEqual:bigger[@"rect"]], [marked description]);
   [window pokeClick:@"auditRestore"];
   MVPump(0.1);
   MVCheck(@"audit: Put Back Settings asks for what was not put back", [sent.lastObject isEqual:@{@"op": @"control", @"name": @"auditRestore"}] && !restore.enabled, sent.description);
@@ -213,6 +218,55 @@ void MVCheckAudit(MVWindow *window, NSMutableArray<NSDictionary *> *sent) {
                   @"notRestored": @[],
                   @"issues": @[]}];
   MVCheck(@"audit: all put back is said so", [[pane.rows valueForKey:@"title"] containsObject:MVWord(@"All put back")] && restore.hidden, [[pane.rows valueForKey:@"title"] componentsJoinedByString:@"|"]);
+  // a baseline file for the app shown: chosen by the open panel's path, written by Update Baseline, its answer under the head
+  NSButton *update = [pane valueForKey:@"_update"], *choose = [pane valueForKey:@"_baseline"];
+  NSString *file = @"/p/.appdyno/a11y-baseline.json";
+  [pane show:@{@"op": @"audit",
+               @"state": @"done",
+               @"standard": @"wcag22-aa",
+               @"summary": head,
+               @"issues": @[faintText],
+               @"baselineFile": file,
+               @"baseline": [NSString stringWithFormat:@"against %@: new 1; known 0; waived 0", file]}];
+  MVCheck(@"audit: the baseline file chosen stands under Baseline…, its line under the head, and Update Baseline is offered", choose.enabled && [choose.toolTip isEqual:file] && update.enabled && [pane.said hasSuffix:MVFindingWords([NSString stringWithFormat:@"against %@: new 1; known 0; waived 0", file])], pane.said);
+  [sent removeAllObjects];
+  [window pokeClick:@"auditBaselineChoose"];
+  MVPump(0.1);
+  MVCheck(@"audit: a window kept behind opens no panel for Baseline…", [MVLastOpened() isEqual:@"baseline panel"] && !sent.count, MVLastOpened());
+  [pane chooseBaseline:@"/p/other.json"];
+  MVCheck(@"audit: a file chosen is sent as the app's baseline", [sent.lastObject isEqual:@{@"op": @"control", @"name": @"auditBaseline", @"file": @"/p/other.json"}], sent.description);
+  [settings selectItemAtIndex:2];
+  [NSApp sendAction:settings.action to:settings.target from:settings];
+  MVCheck(@"audit: a check with settings is judged against the baseline file too", [sent.lastObject[@"baseline"] isEqual:file], sent.description);
+  [window pokeClick:@"auditBaselineUpdate"];
+  MVPump(0.1);
+  MVCheck(@"audit: Update Baseline asks to write the file shown, by the standard shown, and holds itself", [sent.lastObject isEqual:@{@"op": @"control", @"name": @"auditBaselineUpdate", @"file": file, @"standard": @"wcag22-aa"}] && !update.enabled, sent.description);
+  NSString *written = [NSString stringWithFormat:@"%@ written: 1 put in, 0 taken out", file];
+  [answers show:@{@"op": @"answer",
+                  @"name": @"accessibility",
+                  @"baselineWrite": @"done",
+                  @"ok": @YES,
+                  @"text": written}];
+  MVCheck(@"audit: what the write put in and took out is said under the head", [pane.said hasSuffix:MVFindingWords(written)] && update.enabled, pane.said);
+  NSString *refused = @"/p/.appdyno/a11y-baseline.json is outside the folders this server reads and writes in";
+  [answers show:@{@"op": @"answer",
+                  @"name": @"accessibility",
+                  @"baselineWrite": @"failed",
+                  @"ok": @NO,
+                  @"text": refused}];
+  MVCheck(@"audit: the policy's refusal of the folder is said plainly", [pane.said hasSuffix:MVCapitalized(MVSentence(refused))], pane.said);
+  [pane show:@{@"op": @"audit",
+               @"state": @"reading",
+               @"standard": @"wcag22-aa",
+               @"issues": @[]}];
+  [pane show:@{@"op": @"audit",
+               @"state": @"done",
+               @"standard": @"wcag22-aa",
+               @"summary": head,
+               @"issues": @[],
+               @"baselineFile": @"/p/gone.json",
+               @"baselineWhy": @"no accessibility baseline /p/gone.json"}];
+  MVCheck(@"audit: a file that cannot be read says why under the head, and a new check says nothing of the last write", [pane.said hasSuffix:MVCapitalized(MVSentence(@"no accessibility baseline /p/gone.json"))], pane.said);
   [pane show:@{@"op": @"audit",
                @"state": @"recording",
                @"standard": @"wcag22-aa",

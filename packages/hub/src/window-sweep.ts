@@ -1,10 +1,12 @@
-import { a11yRule, sizeUnitOf, type WindowControl } from '@appdyno/core';
-import type { A11yFinding } from '@appdyno/protocol';
+import { a11yRule, baselineLine, sizeUnitOf, type Device, type WindowControl } from '@appdyno/core';
+import { shownSize } from '@appdyno/ops';
+import type { A11yFinding, A11yScan } from '@appdyno/protocol';
 import type { WindowSession } from './controls.js';
-import { findingShown, namesOf } from './inspect-audit.js';
+import { findingShown, namesOf, REWRITE } from './inspect-audit.js';
 import type { windowSends } from './window-sends.js';
 
 type Call = ReturnType<typeof windowSends>['call'];
+type Answer = Awaited<ReturnType<Call>>['answer'];
 
 /** What the sweep is refused with, in a person's words, which the window has in its own language too. */
 export const SWEEP_SAY = {
@@ -12,27 +14,37 @@ export const SWEEP_SAY = {
   measuring: 'Settings are not changed while a measure runs',
 };
 
-/** What `check_screen` answers of a sweep, as its data has it: each finding's place is its middle, not its frame. */
-type Swept = {
+/** What `check_screen` answers of a sweep and of a baseline, as its data has them. */
+type Checked = {
   issues?: A11yFinding[];
   truncated?: boolean;
   sweep?: { ran: unknown[]; restored: string[]; notRestored: string[] };
+  baseline?: A11yScan['baseline'];
 };
 
 /**
  * The Accessibility pane's check with settings: `check_screen` with `settings`, the call an agent makes, each setting
- * set, checked and put back by the op. Its steps go to the pane as they come, as `call` tells them; then what each
- * setting came to, what was put back and what was not, and what a setting showed that the screen as it is does not.
- * What it could not put back, `set_device restore` puts back, as the pane asks. The window's own audits hold meanwhile:
- * the screens a setting makes are the sweep's, never listed as the screen's. Being the agent's call, it is kept as the
- * app's last scan, as an agent's is: what it says New or Still failing is against that, so the pane is not told it.
+ * set, checked and put back by the op, against the baseline file the pane names. Its steps go to the pane as they come,
+ * as `call` tells them; then what each setting came to, what was put back and what was not, and what a setting showed
+ * that the screen as it is does not, each where it stands on the picture. What it could not put back, `set_device
+ * restore` puts back, as the pane asks. The window's own audits hold meanwhile: the screens a setting makes are the
+ * sweep's, never listed as the screen's. Being the agent's call, it is kept as the app's last scan, as an agent's is:
+ * what it says New or Still failing is against that, so the pane is not told it. Update Baseline writes the file from
+ * the screen shown, as `check_screen` with `accessibility_baseline` does, the person's click its consent.
  */
 export function windowSweep(
-  /** What names a finding's size: dp or pt. */
-  device: Parameters<typeof sizeUnitOf>[0],
+  device: Pick<Device, 'platformScreen' | 'hello'>,
   session: () => Pick<WindowSession, 'tell'>,
   call: Call,
-  o: { recording(): boolean; measuring(): boolean; hold(on: boolean): void },
+  o: {
+    recording(): boolean;
+    measuring(): boolean;
+    hold(on: boolean): void;
+    /** `set_device restore`, as the Device pane's Put Back All makes it. */
+    restore(): Promise<Answer>;
+    /** The check shown judged again against a baseline file just written. */
+    judgeAgain(file: string): void;
+  },
 ) {
   let running = false;
   /** What a sweep could not put back, until `set_device restore` puts it back: each later sweep's answer says it too. */
@@ -40,22 +52,29 @@ export function windowSweep(
   const tell = (m: Record<string, unknown>) =>
     session().tell({ op: 'answer', name: 'accessibility', ...m });
   const ended = (m: Record<string, unknown>) => tell({ ...m, notRestored: left });
+  const standardOf = (standard: unknown) => (typeof standard === 'string' ? { standard } : {});
 
-  const sweep = async (settings: unknown, standard: unknown) => {
+  const sweep = async (settings: unknown, standard: unknown, baseline: unknown) => {
     const refused = o.recording() ? SWEEP_SAY.recording : o.measuring() && SWEEP_SAY.measuring;
     if (refused) {
       ended({ sweep: 'failed', ok: false, text: refused });
       return;
     }
-    running = true;
     o.hold(true);
     tell({ sweep: 'running' });
     try {
-      const args = { check: 'accessibility', settings, ...(standard ? { standard } : {}) };
+      const args = {
+        check: 'accessibility',
+        settings,
+        ...standardOf(standard),
+        ...(typeof baseline === 'string' && baseline && { baseline }),
+      };
       const { answer, data } = await call('accessibility', 'check_screen', args);
-      const { issues = [], sweep: back, truncated } = (data ?? {}) as Swept;
+      const { issues = [], sweep: back, truncated } = (data ?? {}) as Checked;
       const found = issues.filter((f) => f.variant);
       const { unit } = sizeUnitOf(device);
+      // the screen as it is again: a turned one's frames are of another shape, and stand nowhere on it
+      const size = shownSize(device.hello?.screen, undefined);
       left = [...new Set([...left, ...(back?.notRestored ?? [])])];
       ended({
         sweep: answer.ok ? 'done' : 'failed',
@@ -65,34 +84,57 @@ export function windowSweep(
         issues: found.map(({ verdict: _, ...f }) => {
           const guidance =
             f.guidance ?? (f.class === 'wcag' ? undefined : a11yRule(f.rule)?.guidance);
-          return findingShown({ ...f, ...(guidance && { guidance }) }, unit, undefined);
+          const at = f.variant?.setting === 'landscape' ? undefined : size;
+          return findingShown({ ...f, ...(guidance && { guidance }) }, unit, at);
         }),
         names: namesOf(found.flatMap((f) => f.criteria)),
         ...(truncated && { truncated }),
       });
     } finally {
-      running = false;
       o.hold(false);
     }
   };
 
   const restore = async () => {
-    // no progress to the pane, whose button would stand again before the answer
-    const { answer } = await call('', 'set_device', { name: 'restore' }, '');
+    const answer = await o.restore();
     if (answer.ok) left = [];
     tell({ restore: answer.ok ? 'done' : 'failed', ...answer });
   };
 
+  /** The file written from the screen shown: what it put in and took out, or the refusal, as the policy's own words. */
+  const update = async (file: string, standard: unknown) => {
+    const args = { check: 'accessibility_baseline', baseline: file, ...standardOf(standard) };
+    const { answer, data } = await call('', 'check_screen', args);
+    const written = (data as Checked | undefined)?.baseline;
+    tell({
+      baselineWrite: answer.ok ? 'done' : 'failed',
+      ...answer,
+      ...(answer.ok && written && { text: baselineLine(written, REWRITE) }),
+    });
+    if (answer.ok) o.judgeAgain(file);
+  };
+
   return {
-    /** What is the sweep's of what the window says; false: another's. */
+    /** What is the sweep's or a baseline's of what the window says; false: another's. */
     onWindow(m: WindowControl): boolean {
-      if (m.op !== 'control' || (m.name !== 'auditSweep' && m.name !== 'auditRestore'))
-        return false;
+      if (m.op !== 'control') return false;
+      const work =
+        m.name === 'auditSweep'
+          ? () => sweep(m.settings, m.standard, m.baseline)
+          : m.name === 'auditRestore'
+            ? restore
+            : m.name === 'auditBaselineUpdate'
+              ? () => update(m.file, m.standard)
+              : undefined;
+      if (!work) return false;
+      // one at a time: each holds the device's queue, and a sweep changes its settings
       if (running) return true;
-      const work = m.name === 'auditSweep' ? sweep(m.settings, m.standard) : restore();
-      void work.catch((e: unknown) =>
-        ended({ sweep: 'failed', ok: false, text: e instanceof Error ? e.message : String(e) }),
-      );
+      running = true;
+      void work()
+        .catch((e: unknown) =>
+          ended({ sweep: 'failed', ok: false, text: e instanceof Error ? e.message : String(e) }),
+        )
+        .finally(() => (running = false));
       return true;
     },
   };

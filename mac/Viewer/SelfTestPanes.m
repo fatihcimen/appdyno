@@ -1,6 +1,7 @@
 // The Logs, Network and Accessibility panes in a window kept behind: each asks the parent to read only while it shows,
 // says what it is told, and does nothing to the device a person did not ask for.
 #import "AppsPane.h"
+#import "AuditPane.h"
 #import "Place.h"
 #import "SelfTest.h"
 #import "WindowParts.h"

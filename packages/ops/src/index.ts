@@ -112,6 +112,7 @@ export { ServerContext } from './context.js';
 export { deviceNamed } from './device-names.js';
 export { Session } from './session.js';
 export { shownSize } from './shown-size.js';
+export { againstBaseline, baselineOf } from './audit-scan.js';
 export {
   forgetPasscode,
   passcodeKey,

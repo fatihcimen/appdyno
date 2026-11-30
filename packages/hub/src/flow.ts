@@ -26,7 +26,6 @@ import {
   keepRecording,
   loadRecording,
   saveRecording,
-  redact,
   REPRO_FLOW,
   type ServerContext,
   type Session,
@@ -66,6 +65,15 @@ const turnStep = (device: Device, rotation: 0 | 1 | 2 | 3) => {
   const value = ORIENTATIONS.find((o) => rotationOf(o, device.platform, own) === rotation);
   return value && stepOf('setting', {}, { name: 'orientation', value });
 };
+
+/** What the pane shows of the recording. */
+const flowShown = (r: Recording | undefined, on: boolean, starting: boolean) => ({
+  op: 'flow' as const,
+  on,
+  starting,
+  lines: r?.state.steps.map(stepLine) ?? [],
+  look: r ? flagged(r.flow()) : [],
+});
 
 /** A step from the window that is no input. */
 function fromPane(m: ViewerSaid<'app'>): FlowStep | undefined {
@@ -116,16 +124,8 @@ export function windowFlow(
   const wanted = () => follow.want(recording || inspecting || auditing);
   const sizeOf = (screen: Screen) => shownSize(device.hello?.screen, screen.window);
 
-  /** What the pane shows of the recording. */
   const tellFlow = (r: Recording | undefined, extra: Record<string, unknown> = {}) =>
-    session().tell({
-      op: 'flow',
-      on: recording,
-      starting,
-      lines: r?.state.steps.map(stepLine) ?? [],
-      look: r ? flagged(r.flow()) : [],
-      ...extra,
-    });
+    session().tell({ ...flowShown(r, recording, starting), ...extra });
 
   const steps = windowSteps({
     seen: follow.seen,
@@ -152,7 +152,7 @@ export function windowFlow(
     },
     recording: () => recording,
     may: () => session().status.state === 'live' && !measuring(),
-    clean: (text) => redact(ctx.policy, text),
+    policy: ctx.policy,
   });
 
   const start = async () => {
@@ -227,6 +227,7 @@ export function windowFlow(
 
     /** A check with settings runs: the window audits none of the screens it makes. */
     holdAudits: inspector.hold,
+
     /** What is the flow's of what the window says; false: it is another's. */
     onWindow(m: WindowControl): boolean {
       const accessibility = m.op === 'paneWatch' && m.pane === 'accessibility';

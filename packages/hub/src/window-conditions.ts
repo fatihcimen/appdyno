@@ -301,7 +301,10 @@ export function conditionSends(
       tell('device', { ...answer, conditions: [location()] });
     },
 
-    /** Put Back All: what `set_device restore` puts back, a location among them, and what it leaves to a process still running. */
+    /**
+     * Put Back All: what `set_device restore` puts back, a location among them, and what it leaves to a process still
+     * running. Another pane's put back is this too, so that the Device pane's rows read again: its answer is returned.
+     */
     deviceRestore: async () => {
       const { answer, data } = await call('device', 'set_device', { name: 'restore' }, '');
       // what went back is as the restore read it back, and nothing else moved: a refusal reads every row again
@@ -312,6 +315,7 @@ export function conditionSends(
         conditions: [...(await rows(back, reads)), location()],
         certificate: certificateNow(device.serial),
       });
+      return answer;
     },
   };
 }

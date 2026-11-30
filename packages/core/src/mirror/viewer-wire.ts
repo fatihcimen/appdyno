@@ -264,6 +264,9 @@ export type ViewerOrder = Staged &
         summary?: string;
         /** What a project's accessibility baseline file says of the scan, as `check_screen`'s line says it. */
         baseline?: string;
+        /** The baseline file chosen for the app shown, and why it could not be read. */
+        baselineFile?: string;
+        baselineWhy?: string;
         untested?: string[];
         names?: Record<string, string>;
         was?: unknown[];

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { judgeTextContrast, must, pictureOf, readContrast } from '../../src/index.js';
 import { png8 } from './pictures.js';
 
-/** The reader's cases a review found wrong, each drawn as the review's port draws it (lane B, round 2). */
+/** The reader's cases a review found wrong, each drawn as the review's port draws it. */
 
 type Seen = Extract<Observed, { kind: 'contrast' }>;
 type Box = { x: number; y: number; w: number; h: number };

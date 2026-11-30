@@ -1,5 +1,6 @@
 // One device's stream and what shows it, in a window of its own or a room of the hub's. A source feeds a stage, and a
 // parent's messages about the device come here.
+#import "AuditPane.h"
 #import "HubParts.h"
 #import "Motion.h"
 #import "NetworkPane.h"
