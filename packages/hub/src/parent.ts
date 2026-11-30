@@ -2,6 +2,8 @@ import { randomBytes } from 'node:crypto';
 import {
   MirrorSession,
   startViewer,
+  type Device,
+  type DeviceHardware,
   type MirrorOptions,
   type MirrorStatus,
   type ViewerStart,
@@ -89,6 +91,8 @@ export class Parent {
   /** What a goal's step does in each device's window, as its panes would. */
   readonly paths = new Map<string, PathWindow>();
   private readonly movies = new Map<string, Promise<(() => Promise<MovieEnd>) | undefined>>();
+  /** What each device is: it stays so as the hub runs, and asking again was part of every switch to it. */
+  private readonly hardwareOf = new Map<string, Promise<DeviceHardware | undefined>>();
   private readonly sides: PairSide[] = [];
   private pair: WindowPair | undefined;
   /** What opens next stands beside what opened last. */
@@ -127,7 +131,7 @@ export class Parent {
     };
     let said = '';
     let live = false;
-    const own = await device.hardware().catch(() => undefined);
+    const own = await this.hardware(serial, device);
     const named = this.o.nameOf?.(serial);
     const hardware = own && named ? { ...own, name: named } : own;
     const controls = windowControls(
@@ -278,6 +282,18 @@ export class Parent {
     if (!end) return;
     if (!end.kept) this.failed = true;
     this.o.log(`${serial}: recorded ${end.what}${end.why ? `: ${end.why}` : ''}`);
+  }
+
+  /** Asked once for each device; a failure is not kept. */
+  private async hardware(serial: string, device: Device) {
+    let known = this.hardwareOf.get(serial);
+    if (!known) {
+      known = device.hardware().catch(() => undefined);
+      this.hardwareOf.set(serial, known);
+    }
+    const own = await known;
+    if (!own && this.hardwareOf.get(serial) === known) this.hardwareOf.delete(serial);
+    return own;
   }
 
   /** One device's window, and all it holds, while the rest go on. */

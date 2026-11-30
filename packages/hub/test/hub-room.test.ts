@@ -7,12 +7,12 @@ import { HubRoom } from '../src/hub-room.js';
 import type { Parent } from '../src/parent.js';
 import { closePath, openPath } from '../src/path-state.js';
 
-/** The room, over a parent that only says what it was asked to open and close. */
-function room() {
+/** The room, over a parent that only says what it was asked to open and close; `close`: how a close goes. */
+function room(close = (_serial: string) => Promise.resolve()) {
   const parent = {
     pairing: false,
     open: vi.fn((_serial: string) => Promise.resolve()),
-    close: vi.fn((_serial: string, _why: string) => Promise.resolve()),
+    close: vi.fn((serial: string, _why: string) => close(serial)),
   };
   const r = new HubRoom(
     new ServerContext(DEFAULT_POLICY, []),
@@ -43,6 +43,28 @@ describe("the hub's room", () => {
     await t.select('emulator-5554');
     await t.select();
     expect(t.closed()).toEqual(['emulator-5554']);
+  });
+
+  it('goes on to the next device while the one before it is still ending, and opens a device again only once it has ended', async () => {
+    const ends = new Map<string, () => void>();
+    const t = room(
+      (serial) =>
+        new Promise<void>((resolve) => {
+          ends.set(serial, resolve);
+        }),
+    );
+    await t.select('A');
+    await t.select('B');
+    // A's goodbye goes on: C opens all the same
+    await t.select('C');
+    expect(t.opened()).toEqual(['A', 'B', 'C']);
+    const again = t.select('A');
+    await new Promise((r) => setTimeout(r, 10));
+    expect(t.opened()).toEqual(['A', 'B', 'C']);
+    ends.get('A')?.();
+    await again;
+    expect(t.opened()).toEqual(['A', 'B', 'C', 'A']);
+    expect(t.closed()).toEqual(['A', 'B', 'C']);
   });
 
   it('keeps the stream of a device whose goal is open behind a place, and comes back to it as it was', async () => {
