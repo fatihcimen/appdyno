@@ -26,7 +26,14 @@ import { SimulatorFold } from './sim-fold.js';
 import { setStatusBar, statusBar } from './sim-status-bar.js';
 import { helperBinary } from './simhelper.js';
 import type { Simctl } from './simctl.js';
-import { appLanguage, heldSize, holdAppLanguage, on, textSize } from './manage.js';
+import {
+  appLanguage,
+  heldSize,
+  holdAppLanguage,
+  on,
+  textSize,
+  wholeLocaleParts,
+} from './manage.js';
 
 const TRANSPARENCY = ['com.apple.Accessibility', 'EnhancedBackgroundContrastEnabled'];
 /** Seen on iOS 27.2: a tap of appdyno's on a button under VoiceOver only selected it. */
@@ -49,8 +56,14 @@ const CORRECTIONS = [
   [KEYBOARD, 'HWKeyboardPeriodShortcut'],
   [KEYBOARD, 'SmartTyping'],
 ] as const;
-/** A locale read with its languages after it, as `wholeLocale` writes them. */
-const WITH_LANGUAGES = /^(.*?) ?\(languages (.*)\)$/;
+/** What an iPhone's Settings app has and an iOS 27.2 simulator's has not, each looked for there. */
+const NOT_IN_ITS_SETTINGS = {
+  web_inspector:
+    "a simulator has no Web Inspector switch: Safari's Advanced page lists none, as Safari and an app's inspectable web views are open to Safari's Develop menu on this Mac",
+  auto_lock: 'a simulator has no Auto-Lock: its screen does not lock by itself',
+  assistive_touch:
+    'a simulator has no AssistiveTouch: its Accessibility settings have no Touch page',
+};
 /** The one language a locale alone is set with; none for no locale. */
 const languagesOf = (locale: string) => (locale ? [locale.replace('_', '-')] : undefined);
 
@@ -134,13 +147,10 @@ export class SimulatorSettings implements DeviceSettings {
 
   /** Sets both keys as `wholeLocale` reads them: a locale alone makes its one language, and none removes both. */
   private async setWholeLocale(value: string) {
-    const both = WITH_LANGUAGES.exec(value);
-    const locale = both ? (both[1] ?? '') : value;
-    const languages = both
-      ? both[2] === 'none'
-        ? undefined
-        : (both[2] ?? '').split(', ').filter(Boolean)
-      : languagesOf(locale);
+    const parts = wholeLocaleParts(value);
+    const { locale } = parts;
+    const languages =
+      parts.languages === 'none' ? undefined : (parts.languages ?? languagesOf(locale));
     const wrong = languages?.find((l) => !/^[\w-]+$/.test(l));
     if (wrong !== undefined)
       throw new DeviceError('INVALID_ARGUMENT', `locale: a language is as tr-TR, not ${wrong}`);
@@ -206,6 +216,10 @@ export class SimulatorSettings implements DeviceSettings {
         throw new DeviceError('UNSUPPORTED', SIM_CANNOT.radio);
       case 'screen_lock':
         throw new DeviceError('UNSUPPORTED', 'a simulator has no screen lock to set');
+      case 'web_inspector':
+      case 'auto_lock':
+      case 'assistive_touch':
+        throw new DeviceError('UNSUPPORTED', NOT_IN_ITS_SETTINGS[name]);
       case 'orientation': {
         // the device's turn, written down and put back as Android's rotation lock is; the runner reads one lying flat as
         // upright, and devicectl (Xcode 27) tells the two apart

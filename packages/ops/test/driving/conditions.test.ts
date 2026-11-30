@@ -304,7 +304,8 @@ describe('device conditions', () => {
     await call('set_device', { name: 'dark_mode', value: 'on' });
     settings.failing = true;
     expect((await call('manage_simulator', { action: 'shutdown', name: 'B' })).text).toMatch(
-      /; could not put back dark_mode \(was no\): broke$/,
+      // and what it reads instead
+      /; could not put back dark_mode \(was no\): broke; it reads on$/,
     );
   });
 

@@ -42,6 +42,13 @@ const NO_THERMAL =
 const NO_GLASS = (name: string) => `Android has no ${name} switch: it is iOS's`;
 const NO_TRANSPARENCY =
   'Android has no reduce_transparency switch: its blurs are a developer option';
+/** What an iPhone's Settings app holds, which Android has in other forms that this tool does not set. */
+const IPHONE_ONLY = {
+  web_inspector:
+    "web_inspector is an iPhone's Safari switch: an Android app's web views are inspected where the app makes them debuggable",
+  auto_lock: "auto_lock is an iPhone's here: this tool does not set Android's screen timeout",
+  assistive_touch: "assistive_touch is an iPhone's: Android has no such menu",
+};
 
 export { BATTERY_BACK, BATTERY_GUARD } from './power.js';
 
@@ -217,6 +224,10 @@ export class AndroidSettings implements DeviceSettings {
       case 'enrolment':
       case 'suspended':
         throw new DeviceError('UNSUPPORTED', NO_GLASS(name));
+      case 'web_inspector':
+      case 'auto_lock':
+      case 'assistive_touch':
+        throw new DeviceError('UNSUPPORTED', IPHONE_ONLY[name]);
       case 'screen_lock':
         // which emulator had none: a serial is reused, and another's lock is not this tool's to clear
         return (await this.unlocked()) ? `none on ${await this.avd()}` : 'pin';

@@ -196,11 +196,26 @@ describe('an iPhone driven with nothing installed', () => {
       phone.close();
     });
 
+    it("is set_device unlock's to hand over behind a passcode, and said to stay with none, as its read leaves it", async () => {
+      vi.mocked(readPicture).mockReset().mockResolvedValue({ words: clock, level: 'accurate' });
+      const { phone, sent } = onLock();
+      const asked = vi.spyOn(phone.ctl, 'lockState').mockResolvedValue({ passcodeRequired: true });
+      expect(await phone.openLock()).toBe('passcode');
+      asked.mockResolvedValue({ passcodeRequired: false });
+      await expect(phone.openLock()).rejects.toMatchObject({
+        code: 'DEVICE_LOCKED',
+        message: `${UDID} stays on its lock screen`,
+      });
+      expect(sent).toEqual([]);
+      phone.close();
+    });
+
     it('is not asked after where an app is in front', async () => {
       vi.mocked(readPicture).mockReset().mockResolvedValue({ words: clock, level: 'accurate' });
       const { phone } = fakeLink({ picture: () => Promise.resolve(lit) });
       const asked = vi.spyOn(phone.ctl, 'lockState');
       expect((await phone.tree()).windows[0]?.pkg).toBe('dev.appdyno.fixture');
+      expect(await phone.openLock()).toBe('not locked');
       expect(asked).not.toHaveBeenCalled();
       phone.close();
     });

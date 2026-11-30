@@ -19,6 +19,7 @@ import {
 import { DeviceError, type Tree } from '@appdyno/protocol';
 import { appInFront } from './apps-guard.js';
 import { lookedUnder, screenFor } from './covered-look.js';
+import { unlocked } from './past-lock.js';
 import { guardInputs, type InputGuard } from './power.js';
 import { shownSize, type Size } from './shown-size.js';
 import type { RunningFlight } from './timeline/flight.js';
@@ -224,7 +225,7 @@ export class Session {
     /** The device waits for a person, for this (Face ID, a passcode): they are told, unasked. */
     readonly personNeeded?: (what: string) => void,
     /** Opens a lock behind a saved passcode for the call that met it: whether the read is worth another try. */
-    private readonly unlock?: () => Promise<boolean>,
+    readonly unlock?: () => Promise<boolean>,
   ) {
     this.app = appId;
     // what its launches hold from now is this session's to let go, as a condition it set is
@@ -313,9 +314,7 @@ export class Session {
     const tree = await this.device.tree().catch(async (e: unknown) => {
       this.keep(undefined);
       if (!(e instanceof DeviceError && e.code === 'DEVICE_LOCKED')) throw e;
-      // a saved passcode opens it within the call, which goes on; a lock nothing opens is the person's, told unasked
-      if (await this.unlock?.()) return this.device.tree();
-      this.personNeeded?.('a passcode');
+      if (await unlocked(this)) return this.device.tree();
       throw e;
     });
     const screen = await this.seen(tree);

@@ -42,6 +42,7 @@ import { PhoneTraceNetwork } from './phone-network.js';
 import { connectPort, listDevices } from './usbmux.js';
 import { pairedPhones } from './wifi-paired.js';
 import { Devicectl } from './devicectl.js';
+import { handsOf, type SettingsHands } from './settings-app.js';
 import { LOCK_GOES_MS, LOCK_OPENED, LOCK_PRESSES, onLock, SETTINGS } from './phone-lock.js';
 
 /** The runner built for phones (unsigned; signed for the profile at first use): built once when missing. */
@@ -203,7 +204,7 @@ export class IosPhoneDevice extends IosDevice {
     this.apps = new PhoneApps(ctl, builds, async (pkg, service) => {
       await this.call('permission.reset', { pkg, service }, TIMEOUTS.action);
     });
-    this.settings = new PhoneSettings(ctl);
+    this.settings = new PhoneSettings(ctl, undefined, (run) => this.inSettings(run));
     this.events = new PhoneEvents(ctl, builds, logs);
     this.inspector = new PhoneInspector(ctl);
     this.network = new PhoneTraceNetwork(serial, ctl);
@@ -352,6 +353,33 @@ export class IosPhoneDevice extends IosDevice {
       secret,
     );
   }
+
+  /**
+   * `run` with Settings driven by the runner, as a person's hands drive it; the app the session had in front comes back
+   * after it, else the home screen, whatever `run` ended in.
+   */
+  protected inSettings<T>(run: (h: SettingsHands) => Promise<T>): Promise<T> {
+    // one walk at a time: two would touch each other's pages
+    const turn = this.settingsTurn.then(async () => {
+      const was = this.targetApp;
+      // a lock screen no passcode guards goes before Settings is opened, whose link it would cover
+      await this.tree();
+      try {
+        const h = handsOf(this, () => this.ctl.pid(SETTINGS));
+        return await run({ ...h, link: (url) => this.settingsLink(url) });
+      } finally {
+        await (
+          was && was !== SETTINGS ? this.launch(was) : this.key('home', { settle: false })
+        ).catch(() => undefined);
+        // and where that launch failed, as on a lock screen, the next walk still comes back to it
+        this.targetApp = was;
+      }
+    });
+    this.settingsTurn = turn.catch(() => undefined);
+    return turn;
+  }
+
+  private settingsTurn: Promise<unknown> = Promise.resolve();
 
   /** A phone takes a mirror's input only while a stream runs: by the runner. */
   protected async drag(way: SystemSwipe) {

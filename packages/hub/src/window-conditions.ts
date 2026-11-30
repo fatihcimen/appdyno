@@ -39,6 +39,9 @@ const SWITCHES: readonly string[] = [
   'doze',
   'battery_saver',
 ];
+/** Why a row read in an iPhone's Settings app stands unread: that read drives the app, as a person's hands would. */
+export const IN_SETTINGS_WHY =
+  'On an iPhone, appdyno reads this in its Settings app, which it opens only when an agent asks.';
 /** What the pane sets is the whole device's: an app's own conditions are an agent's, which names the app. */
 const ROWS = SETTINGS.filter((n) => !APP_SETTINGS.includes(n));
 
@@ -90,6 +93,8 @@ export const PERSON_REASONS: readonly (readonly [RegExp, string])[] = [
   [/^Android has no reduce_transparency switch/, 'Android has no Reduce Transparency setting.'],
   [/^Android has no \w+ switch: it is iOS's/, 'Only iOS has this.'],
   [/^\w+ is Android's: iOS has none/, 'Only Android has this.'],
+  [/^\w+ is an iPhone's/, 'Only an iPhone has this.'],
+  [/^a simulator has no (Web Inspector|Auto-Lock|AssistiveTouch)/, 'Only an iPhone has this.'],
   [/^this device has no TalkBack installed/, 'TalkBack is not installed on this device.'],
   [
     /^this tool sets no thermal state on Android/,
@@ -145,8 +150,9 @@ const NONE_OF_IT: readonly RegExp[] = [
   /^Android has no \w+ switch/,
   /^iOS has no animations setting/,
   /^\w+ is Android's: iOS has none/,
+  /^\w+ is an iPhone's/,
   /^this tool sets no thermal state on Android/,
-  /^a simulator has no (battery|sensors|radios|thermal state|telephony)/,
+  /^a simulator has no (battery|sensors|radios|thermal state|telephony|Web Inspector|Auto-Lock|AssistiveTouch)/,
   /^simctl has no fold pose/,
   /^this device (does not fold|has no fold states)/,
   /^an iPhone folds only/,
@@ -185,13 +191,15 @@ export function conditionSends(
       ...(changed(name) && { changed: true }),
       ...(phone && CUTS.includes(name) && { why: CUTS_WHY }),
     };
+    const settingsApp = s.device.settings.inSettingsApp?.(name) === true;
+    if (read === undefined && settingsApp) return { name, why: IN_SETTINGS_WHY, ...also };
     try {
       const value = read ?? (await readCondition(s, name));
       const on = SWITCHES.includes(name) ? switchOf(name, value) : undefined;
       // read, and yet not set from here: a simulator follows the Mac's proxy
       const why = await s.device.settings.cannotSet?.(name);
       // a foldable's own poses, which no other device shares
-      const choices = await s.device.settings.choices?.(name);
+      const choices = settingsApp ? undefined : await s.device.settings.choices?.(name);
       return {
         name,
         value,

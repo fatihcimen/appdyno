@@ -236,6 +236,12 @@ export abstract class IosDevice extends RpcDevice implements Device {
         'open general or apps, and tap your way from there',
       );
     const row = 'app' in to ? await this.appName(to.app) : undefined;
+    await this.settingsLink(link);
+    return row ? { row } : {};
+  }
+
+  /** Settings in front at `link`. */
+  protected async settingsLink(link: string) {
     await this.target(SETTINGS_APP);
     await this.queue.run(async () => {
       // a link while it shows another page of that section only brings that page back; a restart cost a read 15 s
@@ -243,7 +249,6 @@ export abstract class IosDevice extends RpcDevice implements Device {
       await sleep(SECTION_MS);
       await this.ops.openSettings(link);
     });
-    return row ? { row } : {};
   }
 
   private async appName(app: string) {

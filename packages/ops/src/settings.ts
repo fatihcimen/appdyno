@@ -16,6 +16,7 @@ import type { ServerContext } from './context.js';
 import { prefsBack } from './data-prefs.js';
 import { mediaRestored } from './media.js';
 import { capturingApp } from './network-capture.js';
+import { getting, pastLock } from './past-lock.js';
 import { conditionApp, preset } from './presets.js';
 import { SettingOut } from './schemas.js';
 import { passcodeOp } from './passcode.js';
@@ -50,7 +51,7 @@ export const wordOf = (name: string, value: string) =>
 
 /** What a device reads of a condition, as an answer says it: what refuses it says why, as a refusal. */
 export const readCondition = async (s: Session, name: SettingName, app?: string) =>
-  wordOf(name, await s.device.settings.get(name, app));
+  wordOf(name, await getting(s, name, app));
 
 /** Whose entries a restore takes, by their owner. */
 export type Whose = (owner: Owner | undefined) => boolean;
@@ -64,19 +65,20 @@ async function writeDown(s: Session, settings: DeviceSettings, name: SettingName
   const held = conditions.read(serial)?.[name];
   if (held && (held.app ?? '') !== (app ?? ''))
     throw new ToolError(
-      `${name} is held for ${held.app ?? 'the whole device'} until it is put back`,
+      `${name} is held for ${held.app || 'the whole device'} until it is put back`,
       'INVALID_ARGUMENT',
       'set_device restore first',
     );
-  if (held) return { first: false, now: await settings.get(name, app) };
+  if (held) return { first: false, now: await getting(s, name, app) };
   await settings.willChange?.(name);
-  const was = await settings.get(name, app);
+  const was = await getting(s, name, app);
   let first = false;
   // another process may have written it down during the read
   conditions.update(serial, (now = {}) => {
     if (now[name]) return now;
     first = true;
-    return { ...now, [name]: { was, ...(app && { app }), owner: s.owner } };
+    // `app ""` kept as given: an iPhone's whole locale is its own, apart from no app at all
+    return { ...now, [name]: { was, ...(app !== undefined && { app }), owner: s.owner } };
   });
   return { first, now: was };
 }
@@ -129,7 +131,7 @@ export async function setCondition(s: Session, name: SettingName, value: string,
     try {
       // told once, here, and never by a put back, which leaves the charger to its own record
       if (onBattery) await settings.set('battery', 'unplugged');
-      said = await settings.set(name, value, app);
+      said = await pastLock(s, () => settings.set(name, value, app));
     } catch (e) {
       // what went out stays written down until the device reads as it was: a refusal may come after the change
       if (first && (await readsAsItWas(s, name, app))) {
@@ -139,7 +141,7 @@ export async function setCondition(s: Session, name: SettingName, value: string,
       throw e;
     }
     // a device's command may take what it cannot do and exit 0, saying "Invalid argument" and changing nothing
-    const now = await settings.get(name, app);
+    const now = await getting(s, name, app);
     const moved = !same(now, before);
     if (first && !moved) forget(s, name);
     if (!moved) await replug();
@@ -152,7 +154,7 @@ export async function setCondition(s: Session, name: SettingName, value: string,
 /** Whether the device reads what was written down for `name`; not when it cannot be read. */
 async function readsAsItWas(s: Session, name: SettingName, app?: string) {
   const was = conditions.read(s.device.serial)?.[name]?.was;
-  return s.device.settings.get(name, app).then(
+  return getting(s, name, app).then(
     (now) => same(now, was),
     () => false,
   );
@@ -285,8 +287,8 @@ async function putBack(
     forget(s, name);
     return undefined;
   }
-  await s.device.settings.set(name, c.was, c.app);
-  const now = await s.device.settings.get(name, c.app);
+  await pastLock(s, () => s.device.settings.set(name, c.was, c.app));
+  const now = await getting(s, name, c.app);
   if (!same(now, c.was)) return now;
   forget(s, name);
   return undefined;
@@ -323,7 +325,14 @@ export function restoreConditions(s: Session, whose: Whose) {
         else failed.push(`${name} (was ${c.was}): it reads ${reads}`);
         if (name !== LOCATION) now[name] = wordOf(name, reads ?? c.was);
       } catch (e) {
-        failed.push(`${name} (was ${c.was}): ${(e as Error).message}`);
+        // and what it reads now, where it still reads
+        const reads =
+          name === LOCATION || name === CERTIFICATE
+            ? undefined
+            : await getting(s, name as SettingName, c.app).catch(() => undefined);
+        failed.push(
+          `${name} (was ${c.was}): ${(e as Error).message}${reads === undefined ? '' : `; it reads ${reads}`}`,
+        );
       }
     }
     return { restored, failed, left, reads: now };

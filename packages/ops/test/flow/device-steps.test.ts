@@ -437,7 +437,8 @@ stop background
       expect(passed).toBe(false);
       // no retry starts from a device that was not put back
       expect(seen.filter((x) => x === 'dark_mode on')).toHaveLength(1);
-      const left = 'put back failed: dark_mode (was off): restore failed';
+      // with what it reads instead
+      const left = 'put back failed: dark_mode (was off): restore failed; it reads on';
       expect(lines).toContain(`  CLEANUP FAILED a.flow: ${left}`);
       const why = `a.flow was not cleaned up after (${left}), and a file after it would start from what it left`;
       expect(lines).toContain(`  NOT RUN b.flow: ${why}`);

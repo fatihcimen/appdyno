@@ -38,6 +38,11 @@ export const SETTINGS = [
   'display',
   // an emulator's, by its console
   'sensor',
+  // an iPhone's, set in its Settings app by the runner as a person sets them: Safari's Web Inspector, Auto-Lock, and
+  // AssistiveTouch, the accessibility menu that has a Shake
+  'web_inspector',
+  'auto_lock',
+  'assistive_touch',
 ] as const;
 
 /** The conditions of one app, the one a call names or else the selected app. */
@@ -161,6 +166,8 @@ export type DeviceSettings = {
   choices?(name: SettingName): Promise<string[] | undefined>;
   /** Why a condition this device reads cannot be changed here, in the words `set` refuses with; none: it can. */
   cannotSet?(name: SettingName): Promise<string | undefined>;
+  /** Whether reading `name` drives the device's Settings app, as a person's hands would: no look reads it unasked. */
+  inSettingsApp?(name: SettingName, app?: string): boolean;
   /** What was set is on the device's disk, where a kill would lose what it took last. */
   persist?(): Promise<void>;
   /** The CA certificates the device trusts beside the system's own, by their SHA-256 as `X509Certificate` writes it. */
