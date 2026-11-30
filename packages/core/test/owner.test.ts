@@ -32,6 +32,18 @@ vi.mock('node:fs', async (original) => {
   return { ...real, rmSync: first(real.rmSync), renameSync: first(real.renameSync) };
 });
 
+/** How many times `ps` and the like were run: a waiter's look at its own place runs none. */
+const runs = vi.hoisted(() => ({ n: 0 }));
+
+vi.mock('node:child_process', async (original) => {
+  const real = await original<typeof import('node:child_process')>();
+  const execFileSync = ((...a: Parameters<typeof real.execFileSync>) => {
+    runs.n++;
+    return real.execFileSync(...a);
+  }) as typeof real.execFileSync;
+  return { ...real, execFileSync };
+});
+
 const file = () => join(mkdtempSync(join(tmpdir(), 'appdyno-owner-')), 'a', 'held.json');
 const busy = (o: { tool: string }) => new Error(`held by ${o.tool}`);
 
@@ -44,6 +56,16 @@ describe('a process that runs', () => {
     } finally {
       vi.unstubAllEnvs();
     }
+  });
+});
+
+describe('this process', () => {
+  it('is alive with no process run to ask, as a waiter looks at its own place each half second', () => {
+    const here = thisOwner('one');
+    const before = runs.n;
+    expect(isAlive(here)).toBe(true);
+    expect(isAlive({ pid: here.pid, started: here.started })).toBe(true);
+    expect(runs.n).toBe(before);
   });
 });
 

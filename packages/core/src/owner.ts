@@ -65,13 +65,15 @@ export const processAlive = (pid: number) => {
  * it or, where the record has it, as no zone does. A pid nothing runs under is asked once.
  */
 export const isAlive = (o: Pick<Owner, 'pid' | 'started' | 'startedUtc'>) => {
+  // this process runs, known with no `ps`: a waiter looks at its own place and holds each half second
+  if (isThisProcess(o)) return true;
   const now = startOf(o.pid);
   if (now === '' || now === o.started) return now !== '';
   return !!o.startedUtc && startOf(o.pid, 'UTC') === o.startedUtc;
 };
 
 /** No owner is a command line's: its process ends with the command, and what it set stays until asked. */
-export const isThisProcess = (o: Owner | undefined) =>
+export const isThisProcess = (o: Pick<Owner, 'pid' | 'started'> | undefined) =>
   o?.pid === process.pid && o.started === startedHere();
 
 export const heldElsewhere = (o: Owner | undefined) => !!o && !isThisProcess(o) && isAlive(o);
