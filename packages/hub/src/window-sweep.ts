@@ -35,13 +35,16 @@ export function windowSweep(
   o: { recording(): boolean; measuring(): boolean; hold(on: boolean): void },
 ) {
   let running = false;
+  /** What a sweep could not put back, until `set_device restore` puts it back: each later sweep's answer says it too. */
+  let left: string[] = [];
   const tell = (m: Record<string, unknown>) =>
     session().tell({ op: 'answer', name: 'accessibility', ...m });
+  const ended = (m: Record<string, unknown>) => tell({ ...m, notRestored: left });
 
   const sweep = async (settings: unknown, standard: unknown) => {
     const refused = o.recording() ? SWEEP_SAY.recording : o.measuring() && SWEEP_SAY.measuring;
     if (refused) {
-      tell({ sweep: 'failed', ok: false, text: refused });
+      ended({ sweep: 'failed', ok: false, text: refused });
       return;
     }
     running = true;
@@ -53,7 +56,8 @@ export function windowSweep(
       const { issues = [], sweep: back, truncated } = (data ?? {}) as Swept;
       const found = issues.filter((f) => f.variant);
       const { unit } = sizeUnitOf(device);
-      tell({
+      left = [...new Set([...left, ...(back?.notRestored ?? [])])];
+      ended({
         sweep: answer.ok ? 'done' : 'failed',
         ...answer,
         ...back,
@@ -75,6 +79,7 @@ export function windowSweep(
   const restore = async () => {
     // no progress to the pane, whose button would stand again before the answer
     const { answer } = await call('', 'set_device', { name: 'restore' }, '');
+    if (answer.ok) left = [];
     tell({ restore: answer.ok ? 'done' : 'failed', ...answer });
   };
 
@@ -86,7 +91,7 @@ export function windowSweep(
       if (running) return true;
       const work = m.name === 'auditSweep' ? sweep(m.settings, m.standard) : restore();
       void work.catch((e: unknown) =>
-        tell({ sweep: 'failed', ok: false, text: e instanceof Error ? e.message : String(e) }),
+        ended({ sweep: 'failed', ok: false, text: e instanceof Error ? e.message : String(e) }),
       );
       return true;
     },

@@ -199,8 +199,8 @@ static NSTextField *_Nullable wordsIn(NSView *view) {
       });
       [pane mark:row.key];
     };
-    // a row of its own: beside the standard and Export its words are cut in a narrow pane
-    MVPaneFill(self, @[head, tools, [NSStackView stackViewWithViews:@[_settings, _restore]], _none, _list], 10);
+    // rows of their own: beside the standard and Export, or each other, their words are cut in a narrow pane
+    MVPaneFill(self, @[head, tools, _settings, _restore, _none, _list], 10);
   }
   return self;
 }

@@ -119,6 +119,38 @@ describe("the Accessibility pane's check with settings", () => {
     });
   });
 
+  it('says what a sweep could not put back with each answer after it, until set_device restore puts it back', async () => {
+    const back = (notRestored: string[]) => ({
+      answer: { ok: true, text: 'WCAG 2.2 AA, this screen: 0 failed' },
+      data: { issues: [], sweep: { ran: [], restored: [], notRestored } },
+    });
+    const answers = [
+      back(['text_size (was default): it reads 2.0']),
+      back([]),
+      { answer: { ok: true, text: 'Put back text_size' } },
+      back([]),
+    ];
+    const t = sweepOn(() => answers.shift() ?? back([]));
+    const ended = async (name: 'auditSweep' | 'auditRestore') => {
+      const before = t.told.length;
+      t.sweep.onWindow(
+        name === 'auditSweep'
+          ? { op: 'control', name, settings: ['text'] }
+          : { op: 'control', name },
+      );
+      await expect.poll(() => t.told.slice(before).some((m) => m.sweep !== 'running')).toBe(true);
+      return t.told.at(-1);
+    };
+    const LEFT = ['text_size (was default): it reads 2.0'];
+    expect(await ended('auditSweep')).toMatchObject({ sweep: 'done', notRestored: LEFT });
+    expect(await ended('auditSweep')).toMatchObject({ sweep: 'done', notRestored: LEFT });
+    t.state.recording = true;
+    expect(await ended('auditSweep')).toMatchObject({ sweep: 'failed', notRestored: LEFT });
+    t.state.recording = false;
+    expect(await ended('auditRestore')).toMatchObject({ restore: 'done', ok: true });
+    expect(await ended('auditSweep')).toMatchObject({ sweep: 'done', notRestored: [] });
+  });
+
   it('changes no setting while a recording or a measure runs, and says why; a refusal of the op is told as it is', async () => {
     const t = sweepOn(() => ({
       answer: { ok: false, text: 'settings: not in this build', hint: 'Check without settings' },
