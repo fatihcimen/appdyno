@@ -130,7 +130,7 @@ In the data each finding has `key`, `origin` and `fix`. `origin` is the toolkit,
 - `screen`: for a finding with no element, what draws most of the screen;
 - `none`: `unknown`. An iPhone, and a simulator app with no probe and no engine in its bundle, are `unknown`, as no accessibility tree tells SwiftUI from UIKit.
 
-`fix` has `api`, its `framework`, `alt` (the other toolkit's, where the origin is unknown) and `grep`, the key as the source writes it. A web view's element has none. Where the device observed anything, the check reads once what tells the origin: the simulator's view probe, or the app's package on Android, once a session for each app.
+`fix` has `api`, its `framework`, `alt` (the other toolkit's, where the origin is unknown) and `grep`, the key as the source writes it. A web view's element has none. Where the device observed anything, and on each screen of a sweep, whose rules find more, the check reads once what tells the origin: the simulator's view probe, or the app's package on Android, once a session for each app.
 
 | Toolkit       | The key, as `grep` writes it                 | Some of the APIs                                                                                                                                                    |
 | ------------- | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

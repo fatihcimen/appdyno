@@ -130,7 +130,7 @@ Veride her bulgunun `key`, `origin` ve `fix` alanı vardır. `origin`, araç tak
 - `screen`: öğesi olmayan bir bulgu için ekranın çoğunu çizen;
 - `none`: `unknown`. Bir iPhone ve probe'u olmayan, bundle'ında motor bulunmayan bir simülatör uygulaması `unknown`'dur; hiçbir erişilebilirlik ağacı SwiftUI'yi UIKit'ten ayırmaz.
 
-`fix` içinde `api`, onun `framework`'ü, `alt` (köken bilinmediğinde öbür araç takımınınki) ve `grep`, yani anahtarın kaynakta yazıldığı biçim vardır. Bir web görünümünün öğesinde yoktur. Cihaz bir şey gözlediyse denetim, kökeni söyleyeni bir kez okur: simülatörün view probe'unu ya da Android'de uygulamanın paketini, her uygulama için oturumda bir kez.
+`fix` içinde `api`, onun `framework`'ü, `alt` (köken bilinmediğinde öbür araç takımınınki) ve `grep`, yani anahtarın kaynakta yazıldığı biçim vardır. Bir web görünümünün öğesinde yoktur. Cihaz bir şey gözlediyse, ve kuralları daha fazlasını bulan bir taramanın her ekranında, denetim kökeni söyleyeni bir kez okur: simülatörün view probe'unu ya da Android'de uygulamanın paketini, her uygulama için oturumda bir kez.
 
 | Araç takımı   | Anahtar, `grep`'in yazdığı gibi              | API'lerden bazıları                                                                                                                                                 |
 | ------------- | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
