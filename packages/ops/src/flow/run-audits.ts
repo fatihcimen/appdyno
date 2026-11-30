@@ -50,6 +50,25 @@ type Go = (
 /** An audit of a run in another language: no baseline file was matched with its findings, which fail no step. */
 const unmatched = ({ baseline: _, ...a }: RunAudit): RunAudit => a;
 
+/** An audit the tool answered, kept with the screen it was of: `after`, the step whose new screen `audit each` took. */
+function keep(s: Session, st: FlowStep, at: Place, t0: number, after?: number) {
+  const last = lastAudit.get(s);
+  if (!last) return;
+  // the screen audited, not one a sweep's settings left a read of
+  const { screen } = last;
+  at.seen.add(screen);
+  at.swept.push(last.swept);
+  at.audits.push(
+    runAuditOf(last.scan, {
+      line: st.line,
+      ...(st.file && { file: st.file }),
+      ...(after !== undefined && { after }),
+      screen,
+      ms: Date.now() - t0,
+    }),
+  );
+}
+
 /**
  * A run's audits: each kept as the tool answered it, an `audit each` line's on every new screen, and the flow started
  * again in each pseudo-language its audit steps ask for.
@@ -59,25 +78,6 @@ export function runAudits(
   opInput: (name: string, args: Record<string, unknown>, where: string) => Record<string, unknown>,
   clean: (s: string) => string,
 ) {
-  /** An audit the tool answered, kept with the screen it was of: `after`, the step whose new screen `audit each` took. */
-  const keep = (s: Session, st: FlowStep, at: Place, t0: number, after?: number) => {
-    const last = lastAudit.get(s);
-    if (!last) return;
-    // the screen audited, not one a sweep's settings left a read of
-    const { screen } = last;
-    at.seen.add(screen);
-    at.swept.push(last.swept);
-    at.audits.push(
-      runAuditOf(last.scan, {
-        line: st.line,
-        ...(st.file && { file: st.file }),
-        ...(after !== undefined && { after }),
-        screen,
-        ms: Date.now() - t0,
-      }),
-    );
-  };
-
   /** In another language, an audit is the run's own, of the screen alone: compared after, and failing no step. */
   const ownAudit = async (s: Session, st: FlowStep, at: Place, t0: number, after?: number) => {
     const types = (st.args.types as string | undefined)?.split(',') as AuditType[] | undefined;

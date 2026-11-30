@@ -111,26 +111,29 @@ function auditData(engine: string, scan: A11yScan, max: number) {
   };
 }
 
+/** What `check_screen` takes for an accessibility check, its `audit` part. */
+const AuditIn = z
+  .object({
+    types: z.array(z.enum(AUDIT_TYPES)).max(AUDIT_TYPES.length).optional(),
+    maxIssues: z.number().int().min(1).max(MAX_ISSUES).default(MAX_ISSUES),
+    standard: z.enum(STANDARDS).optional(),
+    settings: z.array(z.enum(SWEEP_SETTINGS)).max(SWEEP_SETTINGS.length).optional(),
+    dir: z.string().max(1_000).optional(),
+    baseline: z
+      .string()
+      .max(1_000)
+      .optional()
+      .describe('a file of known findings and waivers; accessibility_baseline writes it'),
+    /** `accessibility_baseline`: the scan is written into `baseline`. */
+    update: z.boolean().optional(),
+  })
+  .strict();
+
 export function diagnoseOps(ctx: ServerContext, { clean }: Answers) {
   return [
     definePart({
       name: 'audit',
-      input: z
-        .object({
-          types: z.array(z.enum(AUDIT_TYPES)).max(AUDIT_TYPES.length).optional(),
-          maxIssues: z.number().int().min(1).max(MAX_ISSUES).default(MAX_ISSUES),
-          standard: z.enum(STANDARDS).optional(),
-          settings: z.array(z.enum(SWEEP_SETTINGS)).max(SWEEP_SETTINGS.length).optional(),
-          dir: z.string().max(1_000).optional(),
-          baseline: z
-            .string()
-            .max(1_000)
-            .optional()
-            .describe('a file of known findings and waivers; accessibility_baseline writes it'),
-          /** `accessibility_baseline`: the scan is written into `baseline`. */
-          update: z.boolean().optional(),
-        })
-        .strict(),
+      input: AuditIn,
       output: AuditOut,
       // with dir, or a baseline to write, it writes on this Mac; settings it changes are written down first and put
       // back, so nothing is lost and a client need not ask before an audit, which a sweep is

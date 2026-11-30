@@ -59,17 +59,10 @@ const person = (message: string, more: Partial<Judged> = {}): Judged => ({
 type Ran = { rule: A11yRule; targets: number };
 type Diff = { made: Made[]; ran: Ran[]; notes: Map<string, string> };
 
-/** One variant against the screen as it was: the findings its rules make, and the findings of its own scan not there before. */
-export function diffOf(
-  base: Swept,
-  v: VariantSwept,
-  ctx: SweepContext,
-  S: ReadonlySet<string>,
-): Diff {
-  const { setting, value } = v.variant;
+/** What a variant's rules share: which of them run, the finding each makes, and where an element stands in each scan. */
+function partsOf(base: Swept, v: VariantSwept, ctx: SweepContext, S: ReadonlySet<string>) {
   const made: Made[] = [];
   const ran: Ran[] = [];
-  const notes = new Map<string, string>();
   const runs = (id: string) => {
     const rule = must(a11yRule(id), `the rule ${id}`);
     return !ctx.types || ctx.types.includes(rule.type) ? rule : undefined;
@@ -105,11 +98,169 @@ export function diffOf(
   const bAt = new Map(bAnchors.map((a, i) => [a, i]));
   const words = (e: UiElement) => textShown(e, ctx.words);
   const isText = (e: UiElement) => !!words(e) && !e.editable;
-  const baseKeys = new Set(base.record.findings.map((f) => kept(f.rule, f.anchor)));
   const cutAt = (s: Swept) =>
     new Set(s.record.findings.filter((f) => CLIPS.has(f.rule)).map((f) => f.anchor));
   const cutBefore = cutAt(base);
   const cutNow = cutAt(v);
+  const value = v.variant.value;
+  return {
+    base,
+    v,
+    ctx,
+    value,
+    made,
+    ran,
+    runs,
+    make,
+    words,
+    isText,
+    vAnchors,
+    bAnchors,
+    vAt,
+    bAt,
+    cutBefore,
+    cutNow,
+  };
+}
+type Parts = ReturnType<typeof partsOf>;
+
+/** The rules of the largest text: what is cut, what kept its size, what went and what came to overlap at it. */
+function textDiff(d: Parts) {
+  const { base, v, ctx, value, ran, runs, make, words, isText } = d;
+  const { vAnchors, bAnchors, vAt, bAt, cutBefore, cutNow } = d;
+  const clipped = runs('clipped-at-200');
+  if (clipped) {
+    ran.push({ rule: clipped, targets: v.elements.filter((e) => shown(e) && isText(e)).length });
+    for (const f of v.scan.issues) {
+      const anchor = anchorIn(v, f);
+      // cut at the default size too: a best practice there, said once
+      if (!CLIPS.has(f.rule) || anchor === undefined || cutBefore.has(anchor)) continue;
+      const e = v.elements[vAt.get(anchor) ?? -1];
+      const message = `cut at ${value}: ${f.message}`;
+      const out: Judged = e?.compose
+        ? person(`${message}; Compose tells no cut characters`)
+        : {
+            outcome: 'failed',
+            // certain where the characters were counted, as appdyno's own cut is; Apple's names no count
+            confidence: f.confidence === 'certain' ? 'certain' : 'likely',
+            message,
+            ...(f.measured && { measured: f.measured }),
+          };
+      make(clipped, out, { anchor, element: e, issueOf: f.element, rect: f.rect });
+    }
+  }
+  const resized = runs('text-not-resized');
+  if (resized) {
+    let targets = 0;
+    base.elements.forEach((e, i) => {
+      const anchor = must(bAnchors[i], 'an anchor');
+      const now = v.elements[vAt.get(anchor) ?? -1];
+      // the same words at both sizes, or it is another text that took the place
+      if (!shown(e) || !isText(e) || !shown(now) || words(now) !== words(e) || cutNow.has(anchor))
+        return;
+      targets++;
+      const grown = now.rect.height / e.rect.height;
+      if (grown >= GREW) return;
+      make(
+        resized,
+        person(`kept its size at ${value}: its frame ${String(cutDown(grown, 2))}× as tall`, {
+          measured: { kind: 'resize', grown, size: value },
+        }),
+        { anchor, element: now, issueOf: wireOf(now), rect: now.rect },
+      );
+    });
+    ran.push({ rule: resized, targets });
+  }
+  const lost = runs('lost-at-200');
+  if (lost) {
+    const { ancestors } = familyOf(base.elements);
+    const counted = (e: UiElement) => shown(e) && (!!e.clickable || isText(e));
+    const gone = (i: number) => !vAt.has(bAnchors[i] ?? '');
+    const scrolls = v.elements.some((e) => shown(e) && e.scrollable);
+    let targets = 0;
+    base.elements.forEach((e, i) => {
+      if (!counted(e)) return;
+      targets++;
+      // the outermost gone: what a gone control held goes with it
+      if (
+        !gone(i) ||
+        ancestors(i).some((a) => gone(a) && counted(must(base.elements[a], 'an element')))
+      )
+        return;
+      const anchor = must(bAnchors[i], 'an anchor');
+      const what = e.clickable ? 'control' : 'text';
+      // by its own id and with nothing to scroll it into: else a list may hold it lower down, or a new one replaced it
+      const sure = anchor === `#${idOf(e.identifier) ?? ''}` && !scrolls;
+      make(
+        lost,
+        sure
+          ? {
+              outcome: 'failed',
+              confidence: 'likely',
+              message: `${what} gone at ${value}, with nothing on the screen to scroll`,
+            }
+          : person(`${what} gone at ${value}: it may be further down a list, or replaced`),
+        { anchor, element: e, issueOf: wireOf(e), rect: e.rect },
+      );
+    });
+    ran.push({ rule: lost, targets });
+  }
+  const overlap = runs('overlap-at-200');
+  if (overlap) {
+    const { ancestors } = familyOf(v.elements);
+    const items = v.elements.flatMap((e, i) =>
+      shown(e) && (!!e.clickable || isText(e)) ? [i] : [],
+    );
+    const family = (p: number, q: number) => ancestors(p).includes(q) || ancestors(q).includes(p);
+    const before = (i: number) => base.elements[bAt.get(vAnchors[i] ?? '') ?? -1];
+    for (const p of items) {
+      const e = must(v.elements[p], 'an element');
+      const was = before(p);
+      if (!shown(e) || !shown(was)) continue;
+      const over = items.filter((q) => {
+        const o = v.elements[q];
+        const oWas = before(q);
+        // two that met as they were do so by design
+        return (
+          q !== p &&
+          !family(p, q) &&
+          shown(o) &&
+          shown(oWas) &&
+          meets(e.rect, o.rect) &&
+          !meets(was.rect, oWas.rect)
+        );
+      });
+      // each pair once, on the first of it in the tree's order
+      const later = over.filter((q) => q > p);
+      const first = later[0];
+      if (first === undefined) continue;
+      const o = must(v.elements[first], 'an element');
+      const named = idOf(o.identifier) ?? JSON.stringify(ctx.clean(words(o) ?? o.label ?? o.type));
+      const message = `overlaps ${named} at ${value}${later.length > 1 ? ` (+${String(later.length - 1)})` : ''}`;
+      make(
+        overlap,
+        isText(e) && isText(o)
+          ? { outcome: 'failed', confidence: 'likely', message }
+          : person(`${message}: a control's frame may be larger than what it draws`),
+        { anchor: must(vAnchors[p], 'an anchor'), element: e, issueOf: wireOf(e), rect: e.rect },
+      );
+    }
+    ran.push({ rule: overlap, targets: items.length });
+  }
+}
+
+/** One variant against the screen as it was: the findings its rules make, and the findings of its own scan not there before. */
+export function diffOf(
+  base: Swept,
+  v: VariantSwept,
+  ctx: SweepContext,
+  S: ReadonlySet<string>,
+): Diff {
+  const { setting, value } = v.variant;
+  const d = partsOf(base, v, ctx, S);
+  const { made, ran, runs, make, isText, vAt, bAnchors, cutBefore } = d;
+  const notes = new Map<string, string>();
+  const baseKeys = new Set(base.record.findings.map((f) => kept(f.rule, f.anchor)));
 
   // what the setting's own scan found that the screen as it was did not, a contrast found only in dark among them; in
   // another language only the language's own rules speak, as the rest is no setting of a person's
@@ -120,128 +271,7 @@ export function diffOf(
     if (!baseKeys.has(kept(f.rule, anchor))) made.push({ finding: f, anchor: anchor ?? '' });
   }
 
-  if (setting === 'text') {
-    const clipped = runs('clipped-at-200');
-    if (clipped) {
-      ran.push({ rule: clipped, targets: v.elements.filter((e) => shown(e) && isText(e)).length });
-      for (const f of v.scan.issues) {
-        const anchor = anchorIn(v, f);
-        // cut at the default size too: a best practice there, said once
-        if (!CLIPS.has(f.rule) || anchor === undefined || cutBefore.has(anchor)) continue;
-        const e = v.elements[vAt.get(anchor) ?? -1];
-        const message = `cut at ${value}: ${f.message}`;
-        const out: Judged = e?.compose
-          ? person(`${message}; Compose tells no cut characters`)
-          : {
-              outcome: 'failed',
-              // certain where the characters were counted, as appdyno's own cut is; Apple's names no count
-              confidence: f.confidence === 'certain' ? 'certain' : 'likely',
-              message,
-              ...(f.measured && { measured: f.measured }),
-            };
-        make(clipped, out, { anchor, element: e, issueOf: f.element, rect: f.rect });
-      }
-    }
-    const resized = runs('text-not-resized');
-    if (resized) {
-      let targets = 0;
-      base.elements.forEach((e, i) => {
-        const anchor = must(bAnchors[i], 'an anchor');
-        const now = v.elements[vAt.get(anchor) ?? -1];
-        // the same words at both sizes, or it is another text that took the place
-        if (!shown(e) || !isText(e) || !shown(now) || words(now) !== words(e) || cutNow.has(anchor))
-          return;
-        targets++;
-        const grown = now.rect.height / e.rect.height;
-        if (grown >= GREW) return;
-        make(
-          resized,
-          person(`kept its size at ${value}: its frame ${String(cutDown(grown, 2))}× as tall`, {
-            measured: { kind: 'resize', grown, size: value },
-          }),
-          { anchor, element: now, issueOf: wireOf(now), rect: now.rect },
-        );
-      });
-      ran.push({ rule: resized, targets });
-    }
-    const lost = runs('lost-at-200');
-    if (lost) {
-      const { ancestors } = familyOf(base.elements);
-      const counted = (e: UiElement) => shown(e) && (!!e.clickable || isText(e));
-      const gone = (i: number) => !vAt.has(bAnchors[i] ?? '');
-      const scrolls = v.elements.some((e) => shown(e) && e.scrollable);
-      let targets = 0;
-      base.elements.forEach((e, i) => {
-        if (!counted(e)) return;
-        targets++;
-        // the outermost gone: what a gone control held goes with it
-        if (
-          !gone(i) ||
-          ancestors(i).some((a) => gone(a) && counted(must(base.elements[a], 'an element')))
-        )
-          return;
-        const anchor = must(bAnchors[i], 'an anchor');
-        const what = e.clickable ? 'control' : 'text';
-        // by its own id and with nothing to scroll it into: else a list may hold it lower down, or a new one replaced it
-        const sure = anchor === `#${idOf(e.identifier) ?? ''}` && !scrolls;
-        make(
-          lost,
-          sure
-            ? {
-                outcome: 'failed',
-                confidence: 'likely',
-                message: `${what} gone at ${value}, with nothing on the screen to scroll`,
-              }
-            : person(`${what} gone at ${value}: it may be further down a list, or replaced`),
-          { anchor, element: e, issueOf: wireOf(e), rect: e.rect },
-        );
-      });
-      ran.push({ rule: lost, targets });
-    }
-    const overlap = runs('overlap-at-200');
-    if (overlap) {
-      const { ancestors } = familyOf(v.elements);
-      const items = v.elements.flatMap((e, i) =>
-        shown(e) && (!!e.clickable || isText(e)) ? [i] : [],
-      );
-      const family = (p: number, q: number) => ancestors(p).includes(q) || ancestors(q).includes(p);
-      const before = (i: number) => base.elements[bAt.get(vAnchors[i] ?? '') ?? -1];
-      for (const p of items) {
-        const e = must(v.elements[p], 'an element');
-        const was = before(p);
-        if (!shown(e) || !shown(was)) continue;
-        const over = items.filter((q) => {
-          const o = v.elements[q];
-          const oWas = before(q);
-          // two that met as they were do so by design
-          return (
-            q !== p &&
-            !family(p, q) &&
-            shown(o) &&
-            shown(oWas) &&
-            meets(e.rect, o.rect) &&
-            !meets(was.rect, oWas.rect)
-          );
-        });
-        // each pair once, on the first of it in the tree's order
-        const later = over.filter((q) => q > p);
-        const first = later[0];
-        if (first === undefined) continue;
-        const o = must(v.elements[first], 'an element');
-        const named =
-          idOf(o.identifier) ?? JSON.stringify(ctx.clean(words(o) ?? o.label ?? o.type));
-        const message = `overlaps ${named} at ${value}${later.length > 1 ? ` (+${String(later.length - 1)})` : ''}`;
-        make(
-          overlap,
-          isText(e) && isText(o)
-            ? { outcome: 'failed', confidence: 'likely', message }
-            : person(`${message}: a control's frame may be larger than what it draws`),
-          { anchor: must(vAnchors[p], 'an anchor'), element: e, issueOf: wireOf(e), rect: e.rect },
-        );
-      }
-      ran.push({ rule: overlap, targets: items.length });
-    }
-  }
+  if (setting === 'text') textDiff(d);
 
   if (setting === 'contrast') {
     const vKeys = new Set(v.record.findings.map((f) => kept(f.rule, f.anchor)));

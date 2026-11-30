@@ -96,7 +96,25 @@ const pairs = (words: unknown) =>
     ]),
   );
 
-/** One step as the op it runs through. */
+/** An `audit` step's check, against the flow's baseline file where it has one, written by a run that updates it. */
+function auditCall(st: FlowStep, at: StepPlace): Record<string, unknown> {
+  const a = st.args;
+  // a language is the run's own to start the flow in again: check_screen takes the device's settings
+  const settings = (a.settings as string | undefined)
+    ?.split(',')
+    .filter((x) => !(LOCALE_SETTINGS as readonly string[]).includes(x));
+  const baseline = a11yBaselineOf(st, at);
+  return {
+    check: baseline && at.update ? 'accessibility_baseline' : 'accessibility',
+    ...defined({
+      types: (a.types as string | undefined)?.split(','),
+      standard: a.standard,
+      settings: settings?.length ? settings : undefined,
+      baseline,
+    }),
+  };
+}
+
 /** A setting's value; a route's file is found beside the flow that names it, as its other files are. */
 const routeFile = (st: FlowStep, at: StepPlace) => {
   const value = st.args.value as string | undefined;
@@ -105,6 +123,7 @@ const routeFile = (st: FlowStep, at: StepPlace) => {
     : value;
 };
 
+/** One step as the op it runs through. */
 export function opCall(st: FlowStep, at: StepPlace): [string, Record<string, unknown>] {
   const a = st.args;
   const kept = at.bodies ? { bodies: true } : {};
@@ -271,25 +290,8 @@ export function opCall(st: FlowStep, at: StepPlace): [string, Record<string, unk
     case 'notification':
       // a wait for one is the run's own: see `checkHere`
       return ['read_logs', { source: 'notifications', contains: a.contains }];
-    case 'audit': {
-      // a language is the run's own to start the flow in again: check_screen takes the device's settings
-      const settings = (a.settings as string | undefined)
-        ?.split(',')
-        .filter((x) => !(LOCALE_SETTINGS as readonly string[]).includes(x));
-      const baseline = a11yBaselineOf(st, at);
-      return [
-        'check_screen',
-        {
-          check: baseline && at.update ? 'accessibility_baseline' : 'accessibility',
-          ...defined({
-            types: (a.types as string | undefined)?.split(','),
-            standard: a.standard,
-            settings: settings?.length ? settings : undefined,
-            baseline,
-          }),
-        },
-      ];
-    }
+    case 'audit':
+      return ['check_screen', auditCall(st, at)];
     case 'wait':
       // the run's own: see `checkHere`
       throw new ToolError(`wait ${String(a.ms)} is the run's own, by no tool`, 'INVALID_ARGUMENT');

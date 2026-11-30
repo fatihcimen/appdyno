@@ -33,6 +33,7 @@ import { checkApp } from '../policy.js';
 import { LOOKS_ONLY, showSelector } from '../step-schemas.js';
 import { selectorOf } from '../checks.js';
 import type { ActionOut } from '../schemas.js';
+import type { Clean } from '../answer-summary.js';
 import type { Session } from '../session.js';
 import type { Steps } from '../steps.js';
 import { keyboardFirst } from '../keyboard.js';
@@ -233,6 +234,24 @@ async function prepareStep(steps: Steps, s: Session, st: FlowStep) {
   await steps.holdsStill(s, st.selector);
 }
 
+/** A step's op that refused: no failure where an alert answered once is gone, a wait that ran out said as its time. */
+async function refusedStep(s: Session, st: FlowStep, e: unknown, steps: Steps, clean: Clean) {
+  if (!(e instanceof ToolError)) throw e;
+  // a prompt comes once: a run after the one that answered it finds none, and that is no failure of the run; a
+  // button not on it, or a screen not read, is
+  if (st.action === 'alert' && e.code === 'NOT_FOUND' && e.message.startsWith(NO_ALERT))
+    return undefined;
+  // a wait that ran out fails as a check does, and a flow says it as the time it is
+  if (st.action !== 'wait_for' || e.code !== 'CHECK_FAILED') throw e;
+  const screen = await s.read();
+  const what = showSelector(selectorOf(st.selector) ?? {});
+  const near = nearest(screen.list, st.selector?.text ?? st.selector?.id).map((e) => steps.line(e));
+  throw new ToolError(
+    `${st.args.gone ? '' : overApp(s, screen, clean)}${what} ${st.args.gone ? 'still there' : 'not shown'} after ${String(st.args.timeoutMs ?? REPLAY_WAIT_MS)} ms${near.length > 0 ? `; nearest: ${near.join('; ')}` : ''}`,
+    'TIMEOUT',
+  );
+}
+
 /** Runs flows through the operations themselves, as an agent's calls would. */
 export function flowRunner(
   ctx: ServerContext,
@@ -294,24 +313,9 @@ export function flowRunner(
     const args =
       at.locale && name === 'launch_app' ? { ...given, language: at.locale.value } : given;
     const op = stepOp(must(ops()[name], `the op ${name}`), st, at);
-    const answered = await op.handler(opInput(name, args, st.action)).catch(async (e: unknown) => {
-      if (!(e instanceof ToolError)) throw e;
-      // a prompt comes once: a run after the one that answered it finds none, and that is no failure of the run; a
-      // button not on it, or a screen not read, is
-      if (st.action === 'alert' && e.code === 'NOT_FOUND' && e.message.startsWith(NO_ALERT))
-        return undefined;
-      // a wait that ran out fails as a check does, and a flow says it as the time it is
-      if (st.action !== 'wait_for' || e.code !== 'CHECK_FAILED') throw e;
-      const screen = await s.read();
-      const what = showSelector(selectorOf(st.selector) ?? {});
-      const near = nearest(screen.list, st.selector?.text ?? st.selector?.id).map((e) =>
-        steps.line(e),
-      );
-      throw new ToolError(
-        `${st.args.gone ? '' : overApp(s, screen, clean)}${what} ${st.args.gone ? 'still there' : 'not shown'} after ${String(st.args.timeoutMs ?? REPLAY_WAIT_MS)} ms${near.length > 0 ? `; nearest: ${near.join('; ')}` : ''}`,
-        'TIMEOUT',
-      );
-    });
+    const answered = await op
+      .handler(opInput(name, args, st.action))
+      .catch((e: unknown) => refusedStep(s, st, e, steps, clean));
     const data = (answered?.data ?? {}) as Partial<ActionOut> & { added?: string[] };
     // what a file of answers made is this run's too
     if (st.action === 'mock')
