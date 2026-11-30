@@ -51,6 +51,8 @@ export class HubRoom {
   private readonly ownWindows = new Map<string, number>();
   private wanted: string | undefined;
   private choosing: Promise<unknown> = Promise.resolve();
+  /** Each stream's end under way, by its device: one chosen again opens once its end is done. */
+  private readonly ending = new Map<string, Promise<unknown>>();
 
   constructor(
     private readonly ctx: ServerContext,
@@ -68,21 +70,35 @@ export class HubRoom {
     this.ownWindows.delete(serial);
   }
 
-  /** Choosing ends the streams of what no longer stands here. */
-  private choose(serials: string[], paired = false) {
+  /**
+   * Choosing ends the streams of what no longer stands here. A choice in the room goes on as soon as its device is open
+   * (`waits` false): the next one waits for no goodbye but that of the device it opens again, where each waited half a
+   * second to a second for the one before it to end.
+   */
+  private choose(serials: string[], paired = false, waits = true) {
     this.choosing = this.choosing
       .then(async () => {
         const stays = paired ? [] : serials;
         const leaving = this.showing
           .filter((serial) => !stays.includes(serial))
-          .map((serial) => this.parent.close(serial, 'another device was chosen'));
+          .map((serial) => {
+            const end = this.parent.close(serial, 'another device was chosen').catch(this.note);
+            this.ending.set(serial, end);
+            void end.then(() => {
+              if (this.ending.get(serial) === end) this.ending.delete(serial);
+            });
+            return end;
+          });
         // a pair opens what was just closed; else a phone's slow goodbye holds nothing up
         if (paired) await Promise.all(leaving);
         const fresh = paired ? serials : serials.filter((s) => !this.showing.includes(s));
         this.showing = serials;
         this.parent.pairing = paired;
-        for (const serial of fresh) await this.parent.open(serial);
-        await Promise.all(leaving);
+        for (const serial of fresh) {
+          await this.ending.get(serial);
+          await this.parent.open(serial);
+        }
+        if (waits) await Promise.all(leaving);
       })
       .catch(this.note);
     return this.choosing;
@@ -99,7 +115,7 @@ export class HubRoom {
     }
     // a place over a device whose goal is open leaves its stream behind it: the goal's flight recorder and recording go
     // on in its session, and the device comes back as it was
-    return this.choose(serial ? [serial] : this.showing.filter((s) => pathOn(s)));
+    return this.choose(serial ? [serial] : this.showing.filter((s) => pathOn(s)), false, false);
   }
 
   async open(m: ViewerHubAsk<'open'>) {
