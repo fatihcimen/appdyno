@@ -81,6 +81,20 @@ void MVCheckNetworkHeld(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NS
   NSTextView *headers = (NSTextView *)MVFindNamed(pane, @"networkHeldHeaders"), *body = (NSTextView *)MVFindNamed(pane, @"networkHeldBody");
   MVCheck(@"held: its headers stand a line each, a hidden one hidden, and its body to edit", [headers.string isEqual:@"Authorization: •••\nContent-Type: application/json"] && [body.string isEqual:@"{\"amount\":5}"] && body.editable && go.enabled, headers.string);
   body.string = @"{\"amount\":9}";
+  headers.string = @"Authorization: •••\nContent-Type: text/plain";
+  // a hidden value cannot be sent, and the refusal says to show real values: what was typed stays as they come
+  [pane choose:@"networkReal"];
+  [pane show:@{@"op": @"network",
+               @"held": @{@"id": @12,
+                          @"at": @"request",
+                          @"method": @"POST",
+                          @"url": @"https://pay.test/v1/charge",
+                          @"headers": @[@{@"name": @"Authorization", @"value": @"Bearer t0k"}, @{@"name": @"Content-Type", @"value": @"application/json"}],
+                          @"body": @"{\"amount\":5}",
+                          @"size": @12,
+                          @"until": @0}}];
+  MVCheck(@"held: Show Real Values keeps what was typed, and shows what was hidden in it", [headers.string isEqual:@"Authorization: Bearer t0k\nContent-Type: text/plain"] && [body.string isEqual:@"{\"amount\":9}"], headers.string);
+  MVCheck(@"held: a value hidden inside an edited line is filled in by its place", [MVKeptEdit(@"a=1&t=•••&b=2", @"a=0&t=•••&b=2", @"a=0&t=s3&b=2") isEqual:@"a=1&t=s3&b=2"] && [MVKeptEdit(@"x •••", @"y •••", @"y z") isEqual:@"x z"], MVKeptEdit(@"a=1&t=•••&b=2", @"a=0&t=•••&b=2", @"a=0&t=s3&b=2"));
   [sent removeAllObjects];
   [window pokeClick:@"networkRelease"];
   MVPump(0.1);
@@ -89,9 +103,11 @@ void MVCheckNetworkHeld(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NS
                         @"id": @12,
                         @"method": @"POST",
                         @"url": @"https://pay.test/v1/charge",
-                        @"headers": headers.string,
-                        @"body": @"{\"amount\":9}"};
+                        @"headers": @"Authorization: Bearer t0k\nContent-Type: text/plain",
+                        @"body": @"{\"amount\":9}",
+                        @"real": @YES};
   MVCheck(@"held: Let Go sends what the editor holds, once", [sent isEqual:@[let]] && !go.enabled, sent.description);
+  [pane choose:@"networkReal"];
   [pane show:@{@"op": @"network",
                @"held": @{@"id": @12, @"at": @"request", @"method": @"POST", @"url": @"https://pay.test/v1/charge", @"headers": @[], @"size": @0, @"until": @0}}];
   NSPopUpButton *fail = (NSPopUpButton *)MVFindNamed(pane, @"networkHeldFail");

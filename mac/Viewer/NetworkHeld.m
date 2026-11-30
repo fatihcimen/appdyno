@@ -17,6 +17,35 @@ static NSString *const kHeldFails[][2] = {
     {@"cut", @"Cut Off Half Way"},
 };
 enum { kHeldFailCount = sizeof kHeldFails / sizeof kHeldFails[0] };
+/// What stands for a hidden value in what the parent shows.
+static NSString *const kHidden = @"•••";
+
+NSString *MVKeptEdit(NSString *typed, NSString *was, NSString *now) {
+  if ([typed isEqual:was]) return now;
+  NSArray<NSString *> *pieces = [was componentsSeparatedByString:kHidden], *mine = [typed componentsSeparatedByString:kHidden];
+  if (pieces.count < 2 || mine.count != pieces.count || ![now hasPrefix:pieces[0]]) return typed;
+  NSMutableString *out = [mine[0] mutableCopy];
+  NSUInteger at = pieces[0].length;
+  for (NSUInteger i = 1; i < pieces.count; i++) {
+    // a hidden value is what the new text holds up to where the words after it start again
+    BOOL last = i + 1 == pieces.count;
+    NSUInteger end = last ? now.length - MIN(now.length, pieces[i].length) : [now rangeOfString:pieces[i] options:0 range:NSMakeRange(at, now.length - at)].location;
+    if (end == NSNotFound || end < at || (!last && !pieces[i].length) || (last && ![now hasSuffix:pieces[i]])) return typed;
+    [out appendFormat:@"%@%@", [now substringWithRange:NSMakeRange(at, end - at)], mine[i]];
+    at = end + pieces[i].length;
+  }
+  return out;
+}
+
+/// What the editor shows of a held request, field by field: its method, address and status, its headers a line each,
+/// and its body, or what it is where it is no text to edit.
+static NSArray<NSString *> *textsOf(NSDictionary *held) {
+  NSMutableArray<NSString *> *lines = [NSMutableArray array];
+  for (NSDictionary *h in [held[@"headers"] isKindOfClass:NSArray.class] ? held[@"headers"] : @[]) [lines addObject:[NSString stringWithFormat:@"%@: %@", h[@"name"], h[@"value"]]];
+  BOOL text = [held[@"body"] isKindOfClass:NSString.class];
+  NSString *body = text ? held[@"body"] : [held[@"size"] integerValue] == 0 ? @"" : MVFormat(@"%@, not text: it goes as it came", @[MVNetworkSize([held[@"size"] doubleValue])]);
+  return @[[held[@"method"] description] ?: @"", [held[@"url"] description] ?: @"", held[@"status"] ? [held[@"status"] description] : @"", [lines componentsJoinedByString:@"\n"], body];
+}
 
 /// The editor's parts, top down, in a card however short: they scroll under what lets it go.
 @interface MVHeldPage : NSView
@@ -161,18 +190,17 @@ static NSView *named(NSString *label, NSView *control) {
 
 - (void)showHeld:(NSDictionary *)held {
   if (![[held[@"id"] description] isEqual:[_entry[@"id"] description]]) return;
+  // the same side of the same request again, as Show Real Values asks for it while its time runs: what a person typed
+  // stays, with what was hidden in it shown
+  BOOL again = _held && [[_held[@"id"] description] isEqual:[held[@"id"] description]] && [_held[@"at"] isEqual:held[@"at"]];
+  NSArray<NSString *> *was = again ? textsOf(_held) : nil, *now = textsOf(held);
   _held = held;
-  _method.stringValue = [held[@"method"] description] ?: @"";
-  _url.stringValue = [held[@"url"] description] ?: @"";
-  _status.stringValue = held[@"status"] ? [held[@"status"] description] : @"";
-  NSMutableArray<NSString *> *lines = [NSMutableArray array];
-  for (NSDictionary *h in [held[@"headers"] isKindOfClass:NSArray.class] ? held[@"headers"] : @[]) [lines addObject:[NSString stringWithFormat:@"%@: %@", h[@"name"], h[@"value"]]];
-  _headers.string = [lines componentsJoinedByString:@"\n"];
-  BOOL text = [held[@"body"] isKindOfClass:NSString.class];
-  _body.string = text ? held[@"body"] : @"";
+  NSArray<NSTextField *> *fields = @[_method, _url, _status];
+  for (NSUInteger i = 0; i < fields.count; i++) fields[i].stringValue = was ? MVKeptEdit(fields[i].stringValue, was[i], now[i]) : now[i];
+  _headers.string = was ? MVKeptEdit(_headers.string, was[3], now[3]) : now[3];
+  _body.string = was ? MVKeptEdit(_body.string, was[4], now[4]) : now[4];
   // a body that is no text, or past what a hold keeps, goes as it was: it is shown so, and not edited
-  _body.editable = text || [held[@"size"] integerValue] == 0;
-  if (!_body.editable) _body.string = MVFormat(@"%@, not text: it goes as it came", @[MVNetworkSize([held[@"size"] doubleValue])]);
+  _body.editable = [held[@"body"] isKindOfClass:NSString.class] || [held[@"size"] integerValue] == 0;
   _go.enabled = _fail.enabled = _again.enabled = YES;
   [self tickNow];
 }
