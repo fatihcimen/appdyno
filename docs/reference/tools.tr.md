@@ -142,9 +142,9 @@ Ayrıntılar: [Simulator'da ağ](#simulatorda-ağ), [appdyno'nun ağ proxy'si](#
 
 ### Uygulamanın içi
 
-| araç          | ne yapar                                                                                                                                                                                                        | girdiler                                                                                                                                                                                                                                                                       |
-| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `inspect_app` | Bir uygulamanın içi: hata ayıklanabilir bir uygulamanın web görünümü, Metro üzerinden debug bir React Native uygulaması ya da imzalama olmadan, telefonun kendi erişilebilirlik servisiyle bir iPhone'un ekranı | **`action`**: `web_pages`, `web_elements`, `web_click`, `web_eval`, `web_measure`, `rn_targets`, `rn_logs`, `rn_reload`, `ax_list`, `ax_press`; `app`; `page`; `selector`; `js`; `metro`: `localhost:8081` (varsayılan); `target`; `ms`: `3000` (varsayılan); `name`; `device` |
+| araç          | ne yapar                                                                                                                                                                                                        | girdiler                                                                                                                                                                                                                                                                                      |
+| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `inspect_app` | Bir uygulamanın içi: hata ayıklanabilir bir uygulamanın web görünümü, Metro üzerinden debug bir React Native uygulaması ya da imzalama olmadan, telefonun kendi erişilebilirlik servisiyle bir iPhone'un ekranı | **`action`**: `web_pages`, `web_elements`, `web_click`, `web_eval`, `web_measure`, `rn_targets`, `rn_logs`, `rn_reload`, `rn_dev_menu`, `ax_list`, `ax_press`; `app`; `page`; `selector`; `js`; `metro`: `localhost:8081` (varsayılan); `target`; `ms`: `3000` (varsayılan); `name`; `device` |
 
 ### Ölçüm
 
@@ -1035,7 +1035,7 @@ Bir iPhone'da `devicectl device process sendMemoryWarning` onu uygulamanın sür
 
 ### Sallamalar
 
-`shake`, bir simulator'ın UIKit'inin sallama olarak aldığı bildirimi gönderir; öndeki uygulama onu alır, her çağrıda bir kez. Bir emulator'da ivmeölçer yerçekiminin eksenine dik olarak bir yandan öbür yana, 80 ms'lik dört hamleyle çekilir ve okuması geri konur: fixture her çağrıda bir sallama saydı. Bir telefon ve bir iPhone yalnızca elle sallanır ve onu reddeder.
+`shake`, bir simulator'ın UIKit'inin sallama olarak aldığı bildirimi gönderir; öndeki uygulama onu alır, her çağrıda bir kez. Bir emulator'da ivmeölçer yerçekiminin eksenine dik olarak bir yandan öbür yana, 80 ms'lik dört hamleyle çekilir ve okuması geri konur: fixture her çağrıda bir sallama saydı. Bir telefon ve bir iPhone yalnızca elle sallanır ve onu reddeder. React Native'in geliştirici menüsü için `inspect_app` `rn_dev_menu` ikisine de ulaşır: bir Android telefona menü tuşuyla, bir iPhone'a Metro üzerinden.
 
 ### Fotoğraflar ve videolar
 
