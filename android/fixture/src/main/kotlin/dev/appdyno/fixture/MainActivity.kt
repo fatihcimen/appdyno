@@ -39,6 +39,7 @@ private val LINKED = mapOf(
     "gestures" to GesturesActivity::class.java,
     "code" to CodeActivity::class.java,
     "a11y" to A11yActivity::class.java,
+    "a11y_p3" to A11yP3Activity::class.java,
     "biometric" to BiometricActivity::class.java,
     "crash" to CrashActivity::class.java,
     "secure" to SecureActivity::class.java,

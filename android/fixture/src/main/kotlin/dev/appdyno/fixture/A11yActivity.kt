@@ -18,7 +18,8 @@ import androidx.core.graphics.toColorInt
  * Known accessibility problems, one of each, for the audit's device tests: faint text, a small target, an
  * unnamed icon button, a faint icon, two buttons read alike, text cut by its frame, ellipsized text (a
  * view's and Compose's), and a price read before the name above it (a traversal hint: the platform sorts
- * a view's children by place). "Continue" has none of them.
+ * a view's children by place); and the contrast edge rows (a11y-core §3.3), each on its own background,
+ * which API 37 declares. "Continue" has none of them.
  */
 class A11yActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -26,6 +27,13 @@ class A11yActivity : ComponentActivity() {
         val density = resources.displayMetrics.density
         fun px(v: Int) = (v * density).toInt()
         val white = android.graphics.Color.WHITE
+
+        // a 12 sp text of `fg` on its own `bg`: its frame, under 18.662 dp, bounds its size
+        fun LinearLayout.edge(text: String, viewId: Int, fg: String, bg: String) = label(text, viewId).apply {
+            textSize = 12f
+            setTextColor(fg.toColorInt())
+            setBackgroundColor(bg.toColorInt())
+        }
         column {
             setBackgroundColor(white)
             label("Accessibility", R.id.title).setTextColor(android.graphics.Color.BLACK)
@@ -126,6 +134,9 @@ class A11yActivity : ComponentActivity() {
                 },
                 LinearLayout.LayoutParams(px(200), px(64)),
             )
+            // the contrast edge: 4.4999:1 fails, 4.5422:1 passes (the Display P3 one is A11yP3Activity's)
+            edge("4.4999 on grey", R.id.a11y_edge, "#6D6D6D", "#EFEFEF")
+            edge("4.5422 on white", R.id.a11y_enough, "#767676", "#FFFFFF")
             button("Continue", R.id.a11y_ok) {}
         }
     }

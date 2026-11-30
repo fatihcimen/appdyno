@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { TextClip, Traversal } from './a11y.js';
+import { Rendering, TextClip, Traversal } from './a11y.js';
 import { AUDIT_TYPES, AuditResult } from './audit.js';
 import { KeyName, MODIFIERS } from './keys.js';
 import { Tree } from './tree.js';
@@ -264,7 +264,13 @@ export const METHODS = {
   },
   'a11y.read': {
     params: z.object({ maxNodes: z.number().int().min(1).max(200).default(60) }),
-    result: z.object({ tree: Tree, clips: z.array(TextClip), traversal: z.array(Traversal) }),
+    result: z.object({
+      tree: Tree,
+      clips: z.array(TextClip),
+      traversal: z.array(Traversal),
+      /** Absent from an agent of before 1.5, which reads none. */
+      rendering: z.array(Rendering).optional(),
+    }),
   },
   /** Android: until a running window transition has ended (an answer can come before that). */
   'rest.wait': { params: z.object({}), result: z.object({}) },

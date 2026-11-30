@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { ElementKey, IssueElement, Observed, Traversal } from './a11y.js';
+import { ElementKey, IssueElement, NotMeasuredWhy, Observed, Traversal } from './a11y.js';
 import { Tree, WireNode } from './tree.js';
 
 /**
@@ -45,7 +45,13 @@ export const AuditResult = z.object({
   /** More issues than `maxIssues`, or the time ran out. */
   truncated: z.boolean(),
   elapsedMs: z.number(),
-  /** Android: the read the checks ran on, with the screen reader's traversal hints (its reading order). */
+  /** The read the checks ran on, with the screen reader's traversal hints (its reading order) where given. */
   read: z.object({ tree: Tree, traversal: z.array(Traversal) }).optional(),
+  /** What the host's checks could not measure, by rule and why: counted, never an issue. */
+  notMeasured: z
+    .array(z.object({ rule: z.string(), why: NotMeasuredWhy, count: z.number().int() }))
+    .optional(),
+  /** The host's own rules that ran beside the platform's audit, as its text contrast does on iOS. */
+  alsoRan: z.array(z.string()).optional(),
 });
 export type AuditResult = z.infer<typeof AuditResult>;

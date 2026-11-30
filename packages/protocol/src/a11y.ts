@@ -7,6 +7,20 @@ export const TextClip = z.object({
   hidden: z.number().int(),
 });
 export type TextClip = z.infer<typeof TextClip>;
+/**
+ * Android `a11y.read`: how the app draws a node, by its rendering info: a text's size in px and its unit
+ * (`TypedValue`'s, API 30); from API 37 its text colour, its background where that is one colour, as signed
+ * `0xAARRGGBB` ints, and its opacity, 0 to 1. Each absent where the app gives none; an ancestor of a text has no size.
+ */
+export const Rendering = z.object({
+  n: z.number().int(),
+  px: z.number().optional(),
+  unit: z.number().int().optional(),
+  text: z.number().int().optional(),
+  bg: z.number().int().optional(),
+  alpha: z.number().optional(),
+});
+export type Rendering = z.infer<typeof Rendering>;
 /** Android `a11y.read`: a node's traversal hints as node indices (a screen reader reads `n` before `before`, after `after`). */
 export const Traversal = z.object({
   n: z.number().int(),
@@ -104,10 +118,20 @@ const contrast = z.object({
   bg: z.string(),
   /** `declared-text`: the text's colour is declared, and its background is from the pixels or an ancestor. */
   colours: z.enum(['declared', 'pixels', 'declared-text']),
-  /** The picture's, as read. */
-  profile: z.enum(['sRGB', 'Display P3', 'untagged']),
+  /**
+   * The picture's, as read. Absent: the profile was not read, and the values are of sRGB, as WCAG's relative luminance
+   * (note 3) has them where no other colour space is known. `unknown`: one this tool does not read, its values taken as
+   * sRGB's, for a person.
+   */
+  profile: z.enum(['sRGB', 'Display P3', 'untagged', 'unknown']).optional(),
   /** The ratios against the worst and the best background seen. */
   bgRange: z.tuple([z.number(), z.number()]).optional(),
+  /** The strokes never reach their own colour, as a thin font's do not: the true ratio is this or higher. */
+  lowerBound: z.boolean().optional(),
+  /** Where the colours are declared: what the picture gave, which they are checked against. */
+  pixels: z.object({ ratio: z.number(), bg: z.string() }).optional(),
+  /** The ratio is of a second ink beside the main one, as a link, an icon, a caret or another shade: the main ink's. */
+  other: z.object({ ratio: z.number(), fg: z.string() }).optional(),
   /** The size at the default text size, where known. */
   textPt: z.number().optional(),
   /** `bounded`: the frame is under 18.662 pt or dp, so the text in it is not large. */
@@ -204,9 +228,28 @@ export const A11yFinding = z.object({
 });
 export type A11yFinding = z.infer<typeof A11yFinding>;
 
+/**
+ * Why an element was not measured: cut by an edge, covered by what is drawn over it, off the screen, in a secure
+ * window, under a colour filter or colours not known (a profile not read, a filter that could not be read), too small
+ * to read, or nothing in it read apart from its background (`unread`: too faint, outside its middle, or a picture).
+ */
+export const NotMeasuredWhy = z.enum([
+  'cut',
+  'covered',
+  'off-screen',
+  'secure',
+  'colours-altered',
+  'colours-unknown',
+  'too-small',
+  'unread',
+]);
+export type NotMeasuredWhy = z.infer<typeof NotMeasuredWhy>;
+
 /** What one rule did in a scan: `passed` and `inapplicable` are counted here alone, never said of an element. */
 export const RuleCount = z.object({
   rule: z.string(),
+  /** The rule's own version: a scan is compared with one of another version of a rule for none of its findings. */
+  version: z.number().int(),
   ran: z.boolean(),
   why: z.string().optional(),
   targets: z.number().int(),
@@ -241,12 +284,7 @@ export const A11yScan = z.object({
   tested: z.array(z.string()),
   untested: z.array(z.string()),
   /** What no rule could measure, counted and never a finding. */
-  notMeasured: z.array(
-    z.object({
-      why: z.enum(['cut', 'covered', 'off-screen', 'secure', 'colours-altered', 'too-small']),
-      count: z.number().int(),
-    }),
-  ),
+  notMeasured: z.array(z.object({ why: NotMeasuredWhy, count: z.number().int() })),
   /** Against the last scan of this app: finding ids by verdict, or that it was of another screen. */
   compared: z
     .union([
@@ -274,6 +312,9 @@ export const A11yScan = z.object({
     .optional(),
   truncated: z.boolean(),
   elapsedMs: z.number(),
-  files: z.object({ scan: z.string(), screen: z.string(), crops: z.string() }).optional(),
+  /** Where `dir` kept the scan: `screen` is absent where the device gave no PNG. */
+  files: z
+    .object({ scan: z.string(), screen: z.string().optional(), crops: z.string() })
+    .optional(),
 });
 export type A11yScan = z.infer<typeof A11yScan>;

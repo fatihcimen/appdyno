@@ -68,5 +68,13 @@ object Results {
         after?.let { put("after", it) }
     }
 
+    fun rendering(n: Int, r: RenderingInfo): JSONObject = JSONObject().put("n", n).apply {
+        r.px?.let { put("px", it.toDouble()) }
+        r.unit?.let { put("unit", it) }
+        r.text?.let { put("text", it) }
+        r.bg?.let { put("bg", it) }
+        r.alpha?.let { put("alpha", it.toDouble()) }
+    }
+
     private fun rect(l: Int, t: Int, r: Int, b: Int) = JSONArray().put(l).put(t).put(r).put(b)
 }

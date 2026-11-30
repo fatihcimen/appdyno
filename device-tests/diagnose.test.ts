@@ -183,7 +183,10 @@ describe.skipIf(!serial)('android: logs and crashes of the fixture', () => {
     await call('launch_app', { read: 'none' });
     const r = await call('check_screen', { check: 'accessibility', maxIssues: 5 });
     expect(r.data.engine).toBe('rules');
-    expect(textOf(r)).toMatch(/accessibility issue/);
+    expect(textOf(r)).toMatch(
+      /^WCAG 2\.2 AA, this screen: \d+ failed, \d+ for a person; \d+ of 55 criteria tested, \d+ not\. Not a conformance result\.\n/,
+    );
+    expect(textOf(r)).toMatch(/\nnot tested: /);
   });
 
   it('cancels a device call and keeps working', async () => {

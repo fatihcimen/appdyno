@@ -189,7 +189,11 @@
     "result": {
       "tree": { "windows": [], "nodes": [], "truncated": false, "elapsedMs": 1, "hash": "h" },
       "clips": [{ "n": 3, "chars": 20, "hidden": 4 }],
-      "traversal": [{ "n": 1, "before": 2 }, { "n": 2, "after": 1 }, { "n": 5 }]
+      "traversal": [{ "n": 1, "before": 2 }, { "n": 2, "after": 1 }, { "n": 5 }],
+      "rendering": [
+        { "n": 3, "px": 42, "unit": 2, "text": -9605779, "bg": -1052689, "alpha": 1 },
+        { "n": 1, "bg": -1, "alpha": 0.5 }
+      ]
     }
   },
   "rest.wait": { "method": "rest.wait", "result": {} },

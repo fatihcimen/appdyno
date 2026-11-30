@@ -106,17 +106,51 @@ export async function checkHere(
   );
 }
 
-/** An `audit` step's verdict on what the audit found: more issues than `max=` allows, 0 unless given, fail it. */
+type Found = {
+  id?: string;
+  outcome?: string;
+  confidence?: string;
+  class?: string;
+  criteria?: string[];
+  message: string;
+  label?: string;
+};
+
+/** Whether a finding counts against an audit step's `max=`: `certain` the failed WCAG ones that are, `likely` those too. */
+export const passesGate = (gate: string, f: Found) =>
+  gate === 'all' ||
+  (f.class === 'wcag' &&
+    f.outcome === 'failed' &&
+    (f.confidence === 'certain' || (gate === 'likely' && f.confidence === 'likely')));
+
+/**
+ * An `audit` step's verdict on what the audit found: more findings past its gate than `max=` allows, 0 unless given,
+ * fail it, and so does an audit the device stopped at its limit, whose count is not known.
+ */
 export function auditWithin(st: FlowStep, answered: ToolResult) {
-  const { issues, truncated } = answered.data as { issues: unknown[]; truncated: boolean };
+  const { issues, truncated, observedAll } = answered.data as {
+    issues: Found[];
+    truncated: boolean;
+    observedAll?: boolean;
+  };
   const max = (st.args.max as number | undefined) ?? 0;
-  // an audit cut short found more than it lists: no count of it is under a threshold
-  if (!truncated && issues.length <= max) return;
-  const said = answered.blocks.flatMap((b) => (b.type === 'text' ? [b.text] : [])).join('\n');
-  const [count = '', ...found] = said.split('\n');
+  const gate = (st.args.gate as string | undefined) ?? 'certain';
+  const counted = issues.filter((f) => passesGate(gate, f));
+  // the list holds the gate's findings first, so one cut while they still came has more; a device cut, any number more
+  const cut =
+    observedAll === false || (truncated && (gate === 'all' || counted.length === issues.length));
+  if (!cut && counted.length <= max) return;
+  const what =
+    gate === 'all'
+      ? 'findings'
+      : `failed ${gate === 'likely' ? 'certain or likely' : 'certain'} findings`;
+  const found = counted.slice(0, 5).map((f) => {
+    const words = f.label ? ` ${JSON.stringify(f.label)}` : '';
+    return `${f.id ?? ''} ${f.criteria?.join(',') ?? ''} ${f.message}${words}`.trim();
+  });
   // one line, as a count's is: a run's verdict and JUnit keep a failure's first line alone
   throw new ToolError(
-    `${count}, and this step allows ${max}${found.length > 0 ? `: ${found.slice(0, 5).join('; ')}` : ''}`,
+    `${counted.length}${cut ? ' or more (more not shown)' : ''} ${what}, and this step allows ${max}${found.length > 0 ? `: ${found.join('; ')}` : ''}`,
     'CHECK_FAILED',
   );
 }

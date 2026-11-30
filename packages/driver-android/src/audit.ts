@@ -1,14 +1,29 @@
 import {
   DeviceError,
   type AuditIssue,
+  type Observed,
   type AuditResult,
   type AuditType,
   type Hello,
+  type Rendering,
   type ResultOf,
   type TextClip,
   type Tree,
 } from '@appdyno/protocol';
-import { decodePng, elementsOf, familyOf, must, type Image, type UiElement } from '@appdyno/core';
+import {
+  boundText,
+  coversOf,
+  elementsOf,
+  familyOf,
+  issueOf,
+  must,
+  pictureOf,
+  screenContrast,
+  type Declared,
+  type NotMeasured,
+  type Picture,
+  type UiElement,
+} from '@appdyno/core';
 
 /**
  * Android's accessibility checks, computed on the host from the agent's tree, a screenshot and the
@@ -16,77 +31,11 @@ import { decodePng, elementsOf, familyOf, must, type Image, type UiElement } fro
  * `audit`); these checks are named after its types where they check the same thing.
  */
 
-type Rgb = [number, number, number];
-/** WCAG relative luminance and contrast ratio. */
-const lum = ([r, g, b]: Rgb) => {
-  const lin = (v: number) =>
-    v / 255 <= 0.03928 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4;
-  return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
-};
-export const contrastRatio = (a: Rgb, b: Rgb) => {
-  const [x, y] = [lum(a), lum(b)];
-  return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
-};
-const hex = (c: Rgb) =>
-  `#${c
-    .map((v) => Math.round(v).toString(16).padStart(2, '0'))
-    .join('')
-    .toUpperCase()}`;
-
-/**
- * The colours of a rect (image pixels): the dominant one (the background, its share), the far end of
- * the others from it (the glyph or icon core; anti-aliasing blends sit between) and how many are
- * common. 5-bit bins per channel: a solid colour stays in one.
- */
-function sample(img: Image, r: { x: number; y: number; w: number; h: number }) {
-  const x0 = Math.max(0, Math.round(r.x));
-  const y0 = Math.max(0, Math.round(r.y));
-  const x1 = Math.min(img.width, Math.round(r.x + r.w));
-  const y1 = Math.min(img.height, Math.round(r.y + r.h));
-  if (x1 - x0 < 4 || y1 - y0 < 4) return null;
-  const step = Math.max(1, Math.ceil(Math.sqrt(((x1 - x0) * (y1 - y0)) / 40_000)));
-  const bins = new Map<number, { n: number; s: Rgb }>();
-  let total = 0;
-  for (let y = y0; y < y1; y += step)
-    for (let x = x0; x < x1; x += step) {
-      const i = (y * img.width + x) * img.channels;
-      const px: Rgb = [
-        must(img.data[i], 'a byte'),
-        must(img.data[i + 1], 'a byte'),
-        must(img.data[i + 2], 'a byte'),
-      ];
-      const k = ((px[0] >> 3) << 10) | ((px[1] >> 3) << 5) | (px[2] >> 3);
-      const b = bins.get(k) ?? { n: 0, s: [0, 0, 0] };
-      b.n++;
-      b.s[0] += px[0];
-      b.s[1] += px[1];
-      b.s[2] += px[2];
-      bins.set(k, b);
-      total++;
-    }
-  const list = [...bins.values()]
-    .map((b) => ({ share: b.n / total, rgb: b.s.map((v) => v / b.n) as Rgb }))
-    .sort((a, b) => b.share - a.share);
-  const bg = must(list[0], 'a colour');
-  const dist = (a: Rgb, b: Rgb) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
-  const fg = list
-    .filter((b) => b.share >= 0.005 && dist(b.rgb, bg.rgb) > 30)
-    .sort((a, b) => dist(b.rgb, bg.rgb) - dist(a.rgb, bg.rgb))[0];
-  return { bg, fg, colours: list.filter((b) => b.share >= 0.01).length };
-}
-
-/** Material's minimum touch target (dp). */
+/** What is observed, for the host's rules to judge: a target under Android's own 48 dp. Contrast is core's reader's. */
 const TARGET_DP = 48;
-/** WCAG 1.4.3: 4.5:1, large text 3:1 (a frame this many dp tall); 1.4.11 non-text 3:1. */
-const TEXT_MIN = 4.5;
-const LARGE_MIN = 3;
-const LARGE_TEXT_DP = 28;
-/** A clean sample: its background covers this share and few colours are common (no photo). */
-const CLEAN_TEXT = 0.5;
-const CLEAN_ICON = 0.4;
-const MAX_COMMON = 8;
-/** An icon is checked between these sizes (dp): larger images are pictures. */
-const ICON_DP = [12, 96] as const;
+/** A window drawn above an element's own over more than this share of it covers it: a bar, the keyboard, a dialog. */
+const COVERED = 0.1;
+const ACCESSIBILITY_OVERLAY = 4;
 
 const IMAGE = /(ImageView|ImageButton)$/;
 type Rect = NonNullable<UiElement['rect']>;
@@ -102,6 +51,51 @@ const CHECKED = [
 ] as const satisfies readonly AuditType[];
 type Checked = (typeof CHECKED)[number];
 
+/** `TypedValue.COMPLEX_UNIT_SP`: a size the text scale scales. */
+const SP = 2;
+const opaque = (c: number | undefined) => c !== undefined && c >>> 24 === 255;
+/** The text scale a device reads at its default: `default` where never set. */
+const atDefault = (v: string) => v === 'default' || Number(v) === 1;
+
+/**
+ * What the app declared of each element, by the agent's rendering info: its text's size in dp (an sp size only at the
+ * default text scale, where sp is dp: Android 14 scales sp unevenly), and its colours where they are what is drawn,
+ * its text and its own background opaque and every view from it to the window's root fully opaque. A background only
+ * an ancestor gives is the picture's to read: one of more than one colour is given as none, so the nearest given may
+ * not be what is under the text.
+ */
+export function declaredOf(
+  els: readonly UiElement[],
+  rendering: readonly Rendering[] | undefined,
+  o: { scale: number; textScale?: string },
+) {
+  const byNode = new Map((rendering ?? []).map((r) => [r.n, r]));
+  const row = (i: number) => byNode.get(Number(els[i]?.ref?.slice(1)));
+  const shownWhole = (i: number) => {
+    for (let at: number | undefined = i; at !== undefined; at = els[at]?.parent)
+      if (row(at)?.alpha !== 1) return false;
+    return true;
+  };
+  return (i: number): Declared | undefined => {
+    const r = row(i);
+    // a size of no unit may be scaled by anything: it is no size delivered
+    const sized =
+      r?.px !== undefined &&
+      r.unit !== undefined &&
+      (r.unit !== SP || (o.textScale !== undefined && atDefault(o.textScale)));
+    const colours = !!r && opaque(r.text) && opaque(r.bg) && shownWhole(i);
+    if (!r || (!sized && !colours)) return undefined;
+    return {
+      ...(sized && r.px !== undefined && { textPt: r.px / o.scale }),
+      ...(colours && { text: r.text, bg: r.bg, colours: 'declared' as const }),
+    };
+  };
+}
+
+/** Contrast is asked for: of text or of icons, or every type. */
+const contrastAsked = (types: readonly AuditType[] | undefined) =>
+  !types || types.some((t) => t === 'contrast' || t === 'imageContrast');
+
 /** A type asked for that nothing here checks is said, as iOS says its own: no issue of it found would read as none there. */
 export function refuseUnchecked(types: readonly AuditType[] | undefined) {
   const lacking = types?.find((t) => !(CHECKED as readonly AuditType[]).includes(t));
@@ -112,14 +106,18 @@ export function refuseUnchecked(types: readonly AuditType[] | undefined) {
 /**
  * The Android checks of one screen. `scale`: px per dp (density dpi / 160). `clips`: `a11y.read`'s
  * hidden characters per tree node. Elements cut by the window or by a scrolling container's edge are not
- * measured (a list item scrolled half away is not small, its text not clipped).
+ * measured (a list item scrolled half away is not small, its text not clipped), nor is the contrast of one
+ * covered by a window above or a view drawn over it: each is counted.
  */
 export function auditAndroid(
   tree: Tree,
-  img: Image | null,
+  pic: Picture | null,
   o: {
     scale: number;
     clips?: TextClip[];
+    /** The agent's rendering info, and the text scale read where an sp size needs it. */
+    rendering?: Rendering[];
+    textScale?: string;
     types?: AuditType[];
     maxIssues?: number;
     startedAt?: number;
@@ -153,26 +151,27 @@ export function auditAndroid(
     );
   };
   const dp = (px: number) => px / o.scale;
+  /** Under a window drawn above its own over more than a tenth of it, by the tree's layers. */
+  const underWindow = (i: number) => {
+    const r = must(el(i).rect, 'a rect');
+    const home = tree.windows[tree.nodes[Number(el(i).ref?.slice(1))]?.w ?? -1];
+    const over = ([l, t, right, b]: number[]) =>
+      Math.max(0, Math.min(r.x + r.width, right ?? 0) - Math.max(r.x, l ?? 0)) *
+      Math.max(0, Math.min(r.y + r.height, b ?? 0) - Math.max(r.y, t ?? 0));
+    return (
+      !!home &&
+      tree.windows.some(
+        (w) =>
+          w.layer > home.layer &&
+          w.type !== ACCESSIBILITY_OVERLAY &&
+          over(w.b) > COVERED * r.width * r.height,
+      )
+    );
+  };
 
   const issues: AuditIssue[] = [];
-  const add = (i: number, type: Checked, rule: string, message: string) => {
-    const e = el(i);
-    const r = must(e.rect, 'a rect');
-    // a field with no label of its own is named by its hint, as a read names it
-    const named = e.label || (e.editable ? e.placeholder : undefined);
-    issues.push({
-      type,
-      rule: `android.${rule}`,
-      message,
-      b: [r.x, r.y, r.x + r.width, r.y + r.height],
-      element: {
-        c: e.type,
-        ...(e.identifier && { id: e.identifier }),
-        ...(named && { d: named }),
-        ...(e.text && { t: e.text }),
-      },
-    });
-  };
+  const add = (i: number, type: Checked, rule: string, message: string, measured?: Observed) =>
+    issues.push(issueOf(el(i), type, rule, message, measured));
 
   const clickable = (e: UiElement) => !!e.clickable;
   els.forEach((e, i) => {
@@ -190,12 +189,13 @@ export function auditAndroid(
 
     // touch target
     if (clickable(e) && !twin && Math.min(dp(r.width), dp(r.height)) < TARGET_DP && !cut(i))
-      add(
-        i,
-        'hitRegion',
-        'touchTarget',
-        `touch target ${Math.round(dp(r.width))}×${Math.round(dp(r.height))} dp, under ${TARGET_DP}×${TARGET_DP} dp`,
-      );
+      add(i, 'hitRegion', 'target-size', 'touch target', {
+        kind: 'target',
+        width: dp(r.width),
+        height: dp(r.height),
+        unit: 'dp',
+        hit: 'view-bounds',
+      });
 
     // a name a screen reader can say
     const actionable = clickable(e) || e.editable || (image && e.focusable);
@@ -203,64 +203,39 @@ export function auditAndroid(
       add(
         i,
         'sufficientElementDescription',
-        image || e.editable ? 'missingLabel' : 'clickableNoLabel',
+        e.editable ? 'field-label' : 'name',
         e.editable
           ? 'text field without a label or hint'
           : image
             ? 'image control without a content description'
             : 'clickable element without any text or content description',
       );
-
-    if (!img) return;
-    /** The rect less `fx`/`fy` of its size on each side: a button's transparent inset is no colour of it. */
-    const inner = (fx: number, fy: number) => ({
-      x: r.x + fx * r.width,
-      y: r.y + fy * r.height,
-      w: (1 - 2 * fx) * r.width,
-      h: (1 - 2 * fy) * r.height,
-    });
-    // text against its background: the middle half of its height (the lines), 6 dp in from the sides
-    if (e.text?.trim() && dp(r.width) >= 16 && dp(r.height) >= 8) {
-      const s = sample(img, inner((6 * o.scale) / r.width, 0.25));
-      if (s?.fg && s.bg.share >= CLEAN_TEXT && s.colours <= MAX_COMMON) {
-        const ratio = contrastRatio(s.fg.rgb, s.bg.rgb);
-        const need = dp(r.height) >= LARGE_TEXT_DP ? LARGE_MIN : TEXT_MIN;
-        if (ratio < need)
-          add(
-            i,
-            'contrast',
-            'textContrast',
-            `text contrast ${ratio.toFixed(2)}:1 (${hex(s.fg.rgb)} on ${hex(s.bg.rgb)}), under ${need}:1`,
-          );
-      }
-    }
-    // an icon that is not decoration (it is tapped or named) against what is around it
-    const [lo, hi] = ICON_DP;
-    if (
-      image &&
-      (clickable(e) || own(e)) &&
-      Math.min(dp(r.width), dp(r.height)) >= lo &&
-      Math.max(dp(r.width), dp(r.height)) <= hi
-    ) {
-      const s = sample(img, inner(0.15, 0.15));
-      if (s?.fg && s.bg.share >= CLEAN_ICON && s.colours <= MAX_COMMON) {
-        const ratio = contrastRatio(s.fg.rgb, s.bg.rgb);
-        if (ratio < LARGE_MIN)
-          add(
-            i,
-            'imageContrast',
-            'imageContrast',
-            `icon contrast ${ratio.toFixed(2)}:1 (${hex(s.fg.rgb)} on ${hex(s.bg.rgb)}), under ${LARGE_MIN}:1`,
-          );
-      }
-    }
   });
+
+  // each text's and icon's colours against what is around them
+  let notMeasured: NotMeasured = [];
+  if (pic && contrastAsked(o.types)) {
+    const { sure } = coversOf(els, win);
+    const seen = screenContrast(els, pic, {
+      px: 1,
+      scale: o.scale,
+      icons: true,
+      declared: declaredOf(els, o.rendering, o),
+      skip: (i) => (cut(i) ? 'cut' : underWindow(i) || sure.has(i) ? 'covered' : undefined),
+    });
+    issues.push(...seen.issues);
+    notMeasured = seen.notMeasured;
+  }
 
   // text the screen does not show whole (cut by its frame or ellipsized)
   for (const c of o.clips ?? []) {
     const i = byRef.get(`n${c.n}`);
     if (i === undefined || c.hidden === 0 || !shown(el(i)) || cut(i)) continue;
-    add(i, 'textClipped', 'textClipped', `${c.hidden} of ${c.chars} characters are not shown`);
+    add(i, 'textClipped', 'text-clipped', `${c.hidden} of ${c.chars} characters are not shown`, {
+      kind: 'clip',
+      chars: c.chars,
+      hidden: c.hidden,
+    });
   }
 
   // controls a screen reader announces alike (the outermost of nested clickables)
@@ -276,7 +251,7 @@ export function auditAndroid(
       add(
         must(list[0], 'a control'),
         'duplicateLabel',
-        'duplicateLabel',
+        'duplicate-name',
         `${list.length} controls are read as "${name}"`,
       );
 
@@ -288,14 +263,19 @@ export function auditAndroid(
     issues: asked.slice(0, max),
     truncated: asked.length > max,
     elapsedMs: o.startedAt === undefined ? 0 : Date.now() - o.startedAt,
+    ...(notMeasured.length && { notMeasured }),
   };
 }
 
-/** What an audit reads of the device, in this order: its hello, the agent's `a11y.read` and a PNG screenshot. */
+/**
+ * What an audit reads of the device, in this order: its hello, the agent's `a11y.read` and a PNG screenshot; the text
+ * scale (`font_scale`, `default` where never set) only where a text's frame could bound its size.
+ */
 export type AuditReads = {
   open(): Promise<Hello>;
   read(): Promise<ResultOf<'a11y.read'>>;
   screenshot(): Promise<{ data: Buffer }>;
+  textScale(): Promise<string>;
 };
 
 /**
@@ -309,22 +289,32 @@ export async function auditScreen(
   refuseUnchecked(opts.types);
   const startedAt = Date.now();
   const hello = await device.open();
-  const { tree, clips, traversal } = await device.read();
+  const { tree, clips, traversal, rendering } = await device.read();
   const shot = await device.screenshot();
-  const img = decodePng(shot.data);
+  const pic = pictureOf(shot.data);
   // contrast is read from the picture: none to read is no contrast found
-  if (!img && (!opts.types || opts.types.some((t) => t === 'contrast' || t === 'imageContrast')))
+  if (!pic && contrastAsked(opts.types))
     throw new DeviceError(
       'INTERNAL',
       'the screenshot could not be decoded, so contrast could not be checked',
       'audit again, or name the types without contrast and imageContrast',
     );
-  const r = auditAndroid(tree, img, {
+  let scaleRead: Promise<string> | undefined;
+  const textScale = () => (scaleRead ??= device.textScale());
+  const sp = rendering?.some((x) => x.unit === SP && x.px !== undefined);
+  const r = auditAndroid(tree, pic, {
     scale: hello.screen.density / 160,
     clips,
+    ...(rendering && { rendering }),
+    ...(sp && { textScale: await textScale() }),
     ...(opts.types && { types: opts.types }),
     ...(opts.maxIssues && { maxIssues: opts.maxIssues }),
     startedAt,
+  });
+  // text drawn under its delivered size: a frame bounds none
+  await boundText(r.issues, async () => {
+    const v = await textScale();
+    return !atDefault(v) && Number(v) < 1;
   });
   return { ...r, read: { tree, traversal } };
 }

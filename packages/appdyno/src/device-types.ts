@@ -202,26 +202,53 @@ export type Windows = { windows: DeviceWindow[]; keyboard?: Rect };
 
 export type Orientation = 'portrait' | 'landscape_left' | 'upside_down' | 'landscape_right';
 
-/** One accessibility issue. `type`: its kind, as `contrast` or `hitRegion`. `rule`: the engine's own name for it. */
+/**
+ * One accessibility finding. `type`: its kind, as `contrast` or `hitRegion`. `rule`: the rule's id, as `text-contrast`.
+ * What the rules said of it is optional to a program of 1.3.1, and always there from 1.5.
+ */
 export type AuditIssue = {
   type: string;
   rule: string;
+  /** One line, its values cut toward the failing side, never rounded. */
   message: string;
   /** The words of the element it is about, where it has any. */
   label?: string;
   /** Where that element is; none where it is gone. */
   rect?: Rect;
+  /** 4 base32 characters, 6 where two of one audit would share 4: the same after the element's own fix. */
+  id?: string;
+  /** W3C ACT's: failed, or one for a person to decide. A pass is never said of an element. */
+  outcome?: 'failed' | 'cantTell';
+  confidence?: 'certain' | 'likely' | 'needs-human';
+  /** `wcag`: a success criterion. `platform`: Apple's or Android's own guidance, never a WCAG failure. */
+  class?: 'wcag' | 'platform' | 'bestPractice';
+  /** The WCAG criteria it fails or leaves to a person, by number: `1.4.3`. */
+  criteria?: string[];
+  /** The AAA criteria it also misses, which a standard of AA does not count. */
+  advisory?: string[];
+  /** Where a platform or best-practice finding comes from: `under 48 dp`. */
+  guidance?: string;
+  /** What to search the source for: an id, a test tag, the words, or a path, the weakest. */
+  key?: { kind: 'id' | 'testTag' | 'label' | 'path'; value: string };
+  /** What was measured, unrounded: a contrast's ratio and colours, a target's size. */
+  measured?: { kind: string } & Record<string, unknown>;
+  /** Whose check it was: appdyno's own, or Apple's audit. */
+  source?: 'appdyno' | 'apple-audit';
 };
 
 /**
  * `elements`: the screen the checks ran on, each with its `parent` and its `order`. `order`: their refs as a screen
- * reader goes through them. `truncated`: there were more issues than were asked for, or the time ran out.
+ * reader goes through them. `truncated`: there were more issues than were asked for, or the time ran out. `standard`:
+ * what the findings were counted against; `tested` and `untested`: its criteria a rule ran for, and the rest.
  */
 export type Audit = {
   issues: AuditIssue[];
   truncated: boolean;
   elements: ScreenElement[];
   order: string[];
+  standard?: 'wcag22-aa' | 'wcag21-aa' | 'wcag20-aa' | 'wcag22-aaa';
+  tested?: string[];
+  untested?: string[];
 };
 
 /** One device, whichever platform. */
@@ -279,8 +306,11 @@ export type Device = {
   windows(): Promise<Windows>;
   /** Turns the device. A quarter turn's name is the side its top goes to. */
   setOrientation(orientation: Orientation): Promise<void>;
-  /** The accessibility issues of the screen, with the elements the checks ran on and the order they are read in. */
-  audit(options?: { types?: string[]; maxIssues?: number }): Promise<Audit>;
+  /**
+   * The accessibility findings of the screen, with the elements the checks ran on and the order they are read in.
+   * `standard`: what they are counted against, `wcag22-aa` where none is given.
+   */
+  audit(options?: { types?: string[]; maxIssues?: number; standard?: string }): Promise<Audit>;
   /** Clears the app's data, on an emulator or a simulator alone: on a phone it is refused `UNSUPPORTED`. */
   clearData(app: string): Promise<void>;
   /** Puts text on the device's clipboard. A text that holds a secret is refused `POLICY_DENIED`, as a tool refuses it. */

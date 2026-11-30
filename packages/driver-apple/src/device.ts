@@ -25,6 +25,7 @@ import {
   INSTALLED_APPS,
   type PlatformScreen,
 } from '@appdyno/core';
+import { auditWithContrast } from './contrast.js';
 import type { IosDeviceOps, RunnerTurn } from './device-ops.js';
 import { APPLE_CONTROLS } from './mirror-press.js';
 import {
@@ -336,8 +337,17 @@ export abstract class IosDevice extends RpcDevice implements Device {
 
   /** The platform's accessibility audit of the app in front (the runner's `audit`), UNSUPPORTED where it cannot run. */
   async audit(opts: { types?: AuditType[]; maxIssues?: number } = {}): Promise<AuditResult> {
-    const { result } = await this.call('audit', opts, TIMEOUTS.audit);
-    return { engine: 'platform', ...result };
+    return auditWithContrast(
+      {
+        tree: () => this.tree(),
+        screenshot: () => this.screenshot({ format: 'png' }),
+        screen: () => must(this.helloInfo, 'the hello').screen,
+        setting: (name) => this.settings.get(name),
+        virtual: this.virtual,
+        platform: async () => (await this.call('audit', opts, TIMEOUTS.audit)).result,
+      },
+      opts,
+    );
   }
 
   /** The app the runner reads and acts on while it is in front. */

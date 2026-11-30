@@ -2,7 +2,7 @@ import { existsSync, mkdtempSync, readFileSync, symlinkSync, writeFileSync } fro
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { must, type AppManager } from '@appdyno/core';
-import { DeviceError } from '@appdyno/protocol';
+import { DeviceError, type AuditIssue } from '@appdyno/protocol';
 import { parseFlow } from '@appdyno/flows';
 import { asHost } from '@appdyno/testing/fake-host.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -11,7 +11,7 @@ import { flowRecorder } from '../../src/flow/recorder.js';
 import { ACT, defineOp, reply } from '../../src/index.js';
 import { FakeDevice, WithKeyboard } from '@appdyno/testing/fake-device.js';
 import { servedFolder } from '@appdyno/testing/served-folder.js';
-import { callerOf, SECRET, flowHelpers } from './harness.js';
+import { callerOf, CERTAIN_CONTRAST, SECRET, flowHelpers } from './harness.js';
 
 // a window and a person are a Mac's: this file holds what a Mac does, on any host
 asHost('darwin');
@@ -327,14 +327,10 @@ assert id=result check=text equals="Gönderildi"
         device.audit = () =>
           Promise.resolve({
             engine: 'rules',
-            issues: Array<{ type: string; rule: string; message: string }>(found).fill({
-              type: 'contrast',
-              rule: 'TextContrast',
-              message: 'low',
-            }),
+            issues: Array<AuditIssue>(found).fill(CERTAIN_CONTRAST),
             truncated: false,
             elapsedMs: 1,
-          }) as ReturnType<FakeDevice['audit']>;
+          });
       });
       const did = (name: string) =>
         device.calls.filter((c) => c.name === name).map((c) => c.args[0]);

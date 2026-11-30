@@ -150,7 +150,7 @@ export function elementsOf(tree: Tree, traversal: Traversal[] = []): UiElement[]
 }
 
 /** Who holds whom, in a list where each names its parent by its place in the list. */
-export function familyOf(elements: { parent?: number | undefined }[]) {
+export function familyOf(elements: readonly { parent?: number | undefined }[]) {
   const children = new Map<number, number[]>();
   elements.forEach((e, i) => {
     if (e.parent !== undefined) children.set(e.parent, [...(children.get(e.parent) ?? []), i]);

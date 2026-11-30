@@ -218,6 +218,9 @@ class WireFixturesTest {
         same(traversal.getJSONObject(0), Results.traversal(1, 2, null))
         same(traversal.getJSONObject(1), Results.traversal(2, null, 1))
         same(traversal.getJSONObject(2), Results.traversal(5, null, null))
+        val rendering = read.getJSONArray("rendering")
+        same(rendering.getJSONObject(0), Results.rendering(3, RenderingInfo(42f, 2, 0xFF6D6D6D.toInt(), 0xFFEFEFEF.toInt(), 1f)))
+        same(rendering.getJSONObject(1), Results.rendering(1, RenderingInfo(null, null, null, -1, 0.5f)))
     }
 
     @Test

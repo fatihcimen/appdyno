@@ -15,7 +15,7 @@ export { ANDROID_PAGES } from './settings-pages.js';
 export { TEST_LOCATION, TEST_TAG } from './location.js';
 export { AndroidEmulators, emulatorBin } from './emulators.js';
 export { AndroidAgentLauncher, agentApk } from './agent.js';
-export { auditAndroid, contrastRatio } from './audit.js';
+export { auditAndroid } from './audit.js';
 export { AndroidPerf } from './perf/index.js';
 export type { CpuStats } from './perf/cpu.js';
 export type { LaunchStats } from './perf/launch.js';

@@ -700,8 +700,12 @@ describe.skipIf(!serial)('android agent on a device', () => {
     expect(of('a11y_add_1')).toContain('duplicateLabel');
     expect(of('a11y_cut')).toContain('textClipped');
     expect(of('a11y_ellipsized')).toContain('textClipped');
+    // a text under 7:1 is observed for 1.4.6, but none of the clean parts is under 4.5:1
     for (const id of ['a11y_ok', 'a11y_name', 'a11y_price', 'title'])
-      expect(of(id), id).toEqual([]);
+      for (const i of r.issues.filter((x) => x.element?.id === `${APP}:id/${id}`)) {
+        expect(i.rule, id).toBe('text-contrast');
+        expect((i.measured as { ratio: number }).ratio, id).toBeGreaterThanOrEqual(4.5);
+      }
     expect(r.elapsedMs).toBeLessThan(5_000);
     // the read the checks ran on carries the traversal hints: the price is read before the name above it
     assert(r.read);

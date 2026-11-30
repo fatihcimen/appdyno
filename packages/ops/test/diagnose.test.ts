@@ -1,5 +1,8 @@
 import type { CrashesQuery, Device } from '@appdyno/core';
-import { DeviceError } from '@appdyno/protocol';
+import { mkdtempSync, readFileSync, realpathSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { DeviceError, type AuditIssue } from '@appdyno/protocol';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { boundLines } from '../src/diagnose.js';
 import { DEFAULT_POLICY, redactLog } from '../src/policy.js';
@@ -561,96 +564,144 @@ describe('crashes', () => {
 });
 
 describe('audit', () => {
-  it('gives the issues in words and in structure', async () => {
+  // each test's own last scans, so that none compares with another's
+  beforeEach(() => {
+    vi.stubEnv('APPDYNO_STATE_DIR', mkdtempSync(join(tmpdir(), 'appdyno-audit-')));
+  });
+  afterEach(() => vi.unstubAllEnvs());
+
+  const contrast: AuditIssue = {
+    type: 'contrast',
+    rule: 'text-contrast',
+    message: 'text contrast',
+    b: [0, 100, 1080, 200] as [number, number, number, number],
+    element: { c: 'android.widget.TextView', t: 'Ana sayfa' },
+    source: 'appdyno' as const,
+    measured: { kind: 'contrast', ratio: 2.1, fg: '#999999', bg: '#FFFFFF', colours: 'pixels' },
+  };
+  const observed =
+    (issues: AuditIssue[], engine: 'platform' | 'rules' = 'rules') =>
+    () =>
+      Promise.resolve({ engine, truncated: false, elapsedMs: 3, issues });
+
+  it('gives the findings in words and in structure, with what was not tested and no verdict on the app', async () => {
     const device = new FakeDevice();
-    device.audit = () =>
-      Promise.resolve({
-        engine: 'rules',
-        truncated: false,
-        elapsedMs: 3,
-        issues: [
-          {
-            type: 'contrast',
-            rule: 'android.textContrast',
-            message: 'ratio 2.1',
-            b: [0, 0, 100, 40],
-            element: { c: 'android.widget.TextView', t: 'Low' },
-          },
-        ],
-      });
+    device.audit = observed([
+      contrast,
+      // a field filled is named by its label, as a read names it, not by what it holds
+      {
+        type: 'hitRegion',
+        rule: 'target-size',
+        message: 'touch target',
+        element: { c: 'android.widget.EditText', d: 'Find a stop', t: 'Harbour Road' },
+        source: 'appdyno',
+        measured: { kind: 'target', width: 40, height: 40, unit: 'dp', hit: 'view-bounds' },
+      },
+    ]);
     const { call } = await connect(device);
     const r = await call('check_screen', { check: 'accessibility' });
-    expect(r.text).toContain('1 accessibility issue');
-    expect(r.text).toContain('android.textContrast: ratio 2.1 "Low" at 50,20');
-    expect(r.structuredContent).toMatchObject({ engine: 'rules', truncated: false });
-    // a field filled is named by its label, as a read names it, not by what it holds
-    device.audit = () =>
-      Promise.resolve({
-        engine: 'rules',
-        truncated: false,
-        elapsedMs: 3,
-        issues: [
-          {
-            type: 'hitRegion' as const,
-            rule: 'android.touchTarget',
-            message: 'small',
-            element: { c: 'android.widget.EditText', d: 'Find a stop', t: 'Harbour Road' },
-          },
-        ],
-      });
-    expect((await call('check_screen', { check: 'accessibility' })).text).toContain(
-      'android.touchTarget: small "Find a stop"',
+    const lines = r.text.split('\n');
+    expect(lines[0]).toBe(
+      'WCAG 2.2 AA, this screen: 1 failed, 0 for a person; 8 of 55 criteria tested, 47 not. Not a conformance result.',
     );
+    expect(lines[1]).toMatch(
+      /^F [0-9a-z]{4} 1\.4\.3 likely 2\.1:1 #999999 on #FFFFFF "Ana sayfa"$/,
+    );
+    expect(lines[2]).toBe('also: platform 1 (under 48 dp: "Find a stop")');
+    expect(lines.at(-1)).toBe(
+      'not tested: 1.2.* 1.3.2-5 1.4.1-2,4-5,10,12-13 2.1.* 2.2.* 2.3.1 2.4.1-5,7,11 2.5.1-4,7 3.1.* 3.2.* 3.3.1,3-4,7-8 4.1.3',
+    );
+    expect(r.structuredContent).toMatchObject({
+      engine: 'rules',
+      truncated: false,
+      standard: 'wcag22-aa',
+      failed: 1,
+      cantTell: 0,
+      tested: ['1.1.1', '1.3.1', '1.4.3', '1.4.11', '2.4.6', '2.5.8', '3.3.2', '4.1.2'],
+      issues: [
+        {
+          rule: 'text-contrast',
+          outcome: 'failed',
+          confidence: 'likely',
+          class: 'wcag',
+          criteria: ['1.4.3'],
+          advisory: ['1.4.6'],
+          label: 'Ana sayfa',
+          x: 540,
+          y: 150,
+        },
+        { rule: 'target-size', class: 'platform', criteria: [], label: 'Find a stop' },
+      ],
+    });
   });
 
-  it('says the same issue at one point once, with how many, as rows a list piles there while it loads', async () => {
+  it('folds more than three of one rule into a line, and the same place once with how many', async () => {
     const device = new FakeDevice();
     const nameless = {
       type: 'sufficientElementDescription' as const,
-      rule: 'android.clickableNoLabel',
+      rule: 'name',
       message: 'clickable element without any text or content description',
       b: [0, 400, 1080, 600] as [number, number, number, number],
+      source: 'appdyno' as const,
     };
-    device.audit = () =>
-      Promise.resolve({
-        engine: 'rules',
-        truncated: false,
-        elapsedMs: 3,
-        issues: [...Array.from({ length: 12 }, () => nameless), { ...nameless, b: [0, 0, 10, 10] }],
-      });
+    device.audit = observed([
+      ...Array.from({ length: 12 }, () => nameless),
+      { ...nameless, b: [0, 0, 10, 10] },
+    ]);
     const { call } = await connect(device);
     const r = await call('check_screen', { check: 'accessibility' });
-    expect(r.text.split('\n')).toEqual([
-      '13 accessibility issues',
-      'sufficientElementDescription android.clickableNoLabel: clickable element without any text or content description at 540,500 ×12',
-      'sufficientElementDescription android.clickableNoLabel: clickable element without any text or content description at 5,5',
-    ]);
-    expect((r.structuredContent as { issues: unknown[] }).issues).toHaveLength(13);
+    expect(r.text.split('\n')[1]).toBe('F 13 name (4.1.2): at 540,500 ×12 at 5,5');
+    const { issues } = r.structuredContent as { issues: { id: string }[] };
+    expect(issues).toHaveLength(13);
+    expect(new Set(issues.map((f) => f.id)).size).toBe(13);
   });
 
-  it('names a kind once where its rule says no more than it', async () => {
+  it('counts against the standard asked for, and says what changed since the last scan of the app', async () => {
     const device = new FakeDevice();
-    device.audit = () =>
-      Promise.resolve({
-        engine: 'platform',
-        truncated: false,
-        elapsedMs: 3,
-        issues: [
-          {
-            type: 'textClipped',
-            rule: 'XCUIAccessibilityAuditType.textClipped',
-            message: 'Text clipped',
-            b: [340, 290, 372, 310],
-            element: { c: 'StaticText', t: '418' },
-          },
-        ],
-      });
+    device.audit = observed([contrast]);
     const { call } = await connect(device);
-    const r = await call('check_screen', { check: 'accessibility' });
-    expect(r.text).toContain('\ntextClipped: Text clipped "418" at 356,300');
-    // the structure keeps the rule
-    expect(r.structuredContent).toMatchObject({
-      issues: [{ rule: 'XCUIAccessibilityAuditType.textClipped' }],
-    });
+    const first = await call('check_screen', { check: 'accessibility', standard: 'wcag20-aa' });
+    expect(first.text.split('\n')[0]).toMatch(
+      /^WCAG 2\.0 AA, this screen: 1 failed, 0 for a person; 6 of 38 criteria/,
+    );
+    const [id] = (first.structuredContent as { issues: { id: string }[] }).issues.map((f) => f.id);
+    // one the device cut short is missing what it dropped: not compared, nor kept to compare the next with
+    device.audit = () =>
+      Promise.resolve({ engine: 'rules', truncated: true, elapsedMs: 3, issues: [] });
+    const cut = await call('check_screen', { check: 'accessibility', standard: 'wcag20-aa' });
+    expect(cut.text).not.toContain('since the last scan');
+    expect(cut.structuredContent).toMatchObject({ truncated: true });
+    device.audit = observed([]);
+    const again = await call('check_screen', { check: 'accessibility', standard: 'wcag20-aa' });
+    expect(again.text).toContain(`: fixed ${String(id)}; still failing none; new none; gone none`);
+  });
+
+  it('refuses the settings, which this build does not check under, before the device is asked', async () => {
+    const device = new FakeDevice();
+    let asked = 0;
+    device.audit = () => {
+      asked++;
+      return observed([])();
+    };
+    const { call } = await connect(device);
+    const r = await call('check_screen', { check: 'accessibility', settings: ['dark'] });
+    expect(r.text).toMatch(/^UNSUPPORTED: settings:/);
+    expect(asked).toBe(0);
+  });
+
+  it("keeps a scan's whole detail in dir, and says where", async () => {
+    const out = realpathSync(mkdtempSync(join(tmpdir(), 'appdyno-scan-')));
+    const device = new FakeDevice();
+    device.audit = observed([contrast]);
+    const { call } = await connect(device, { writeDirs: [out] });
+    const r = await call('check_screen', { check: 'accessibility', dir: out });
+    const files = (r.structuredContent as { files: { scan: string } }).files;
+    expect(r.text).toContain(`\nfull detail: ${dirname(files.scan)}/scan.json`);
+    const kept = JSON.parse(readFileSync(files.scan, 'utf8')) as {
+      statement: string;
+      criteria: { sc: string; en301549?: unknown }[];
+    };
+    expect(kept.statement).toContain('These are automated checks of what was on the screen.');
+    expect(kept.criteria.find((c) => c.sc === '1.4.3')?.en301549).toBeDefined();
   });
 });
