@@ -93,6 +93,10 @@ class FakeSettings implements SettingsHands {
   opened: SettingsPage[] = [];
   /** How much further than the finger a drag carries the list, as a simulator's flings it. */
   fling = 1;
+  /** A list that glides on after a drag, seen halfway on the read after it; a touch meanwhile only stops it. */
+  glide = false;
+  private gliding: number | undefined;
+  private halfway = false;
 
   constructor(readonly phone: Phone) {}
 
@@ -377,10 +381,18 @@ class FakeSettings implements SettingsHands {
   }
   read() {
     if (!this.restarted) throw new Error('a read before the restart was waited for');
-    return Promise.resolve(this.screen().tree);
+    if (this.gliding !== undefined && this.halfway)
+      [this.offset, this.gliding, this.halfway] = [this.gliding, undefined, false];
+    const { tree } = this.screen();
+    if (this.gliding !== undefined) this.halfway = true;
+    return Promise.resolve(tree);
   }
   tap(at: Point) {
     if (!this.restarted) throw new Error('a tap before the restart was waited for');
+    if (this.gliding !== undefined) {
+      [this.gliding, this.halfway] = [undefined, false];
+      return Promise.resolve();
+    }
     const hit = this.screen().taps.find(
       ({ b }) => at.x >= b[0] && at.x <= b[2] && at.y >= b[1] && at.y <= b[3],
     );
@@ -414,7 +426,10 @@ class FakeSettings implements SettingsHands {
       return Promise.resolve();
     }
     const most = Math.max(0, this.rows().length * ROW - (H - TOP));
-    this.offset = Math.max(0, Math.min(most, this.offset + (from.y - to.y) * this.fling));
+    const to_ = Math.max(0, Math.min(most, this.offset + (from.y - to.y) * this.fling));
+    if (this.glide)
+      [this.offset, this.gliding, this.halfway] = [(this.offset + to_) / 2, to_, false];
+    else this.offset = to_;
     return Promise.resolve();
   }
   restarting(at: Point, maybe = false) {
@@ -554,6 +569,14 @@ describe("the Settings app driven as a person's hands", () => {
     const h = new FakeSettings(p);
     h.fling = 2;
     // Tonga stands under the bar as the list opens at Türkiye, and each half screen's drag carries it off the screen
+    await setWhole(h, 'tr_TO (languages tr-TO, en-TO)');
+    expect(p).toMatchObject({ region: 'TO', languages: ['tr-TO', 'en-TO'] });
+  });
+
+  it('touches a row once the list holds still, as one still gliding takes a touch as a stop', async () => {
+    const p = phone();
+    const h = new FakeSettings(p);
+    h.glide = true;
     await setWhole(h, 'tr_TO (languages tr-TO, en-TO)');
     expect(p).toMatchObject({ region: 'TO', languages: ['tr-TO', 'en-TO'] });
   });

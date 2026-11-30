@@ -203,6 +203,16 @@ export async function seek(
   let way: boolean | undefined;
   let span = 0.5;
   const seen = (r: Tree) => ({ ...r, nodes: onScreen(r.nodes) });
+  /** A read once the page holds still: a list still gliding from a scroll takes a touch as a stop, not a choice. */
+  const still = async () => {
+    let r = seen(await h.read());
+    for (let glide = 0; glide < COMING; glide++) {
+      const again = seen(await h.read());
+      if (again.hash === r.hash) return again;
+      r = again;
+    }
+    return r;
+  };
   let t = seen(await h.read());
   for (let look = 0; look < COMING + SCROLLS; look++) {
     const node = find(t);
@@ -213,6 +223,7 @@ export async function seek(
     if (!node && t.hash !== last && look < COMING) {
       last = t.hash;
       await sleep(COMING_MS);
+      t = seen(await h.read());
     } else {
       scrolled = last = t.hash;
       const [, top, , bottom] = screenOf(t);
@@ -221,8 +232,8 @@ export async function seek(
       if (way !== undefined && upward !== way) span /= 2;
       way = upward;
       await h.drag(scroll(t, upward, span));
+      t = await still();
     }
-    t = seen(await h.read());
   }
   throw notOnPage(what, t);
 }
