@@ -60,6 +60,8 @@ NS_ASSUME_NONNULL_BEGIN
   /// The capture that ended was the probe's or appdyno's proxy's, and its requests still stand in the list; the one that
   /// runs is appdyno's proxy's, which takes rules, a speed and bodies as the probe's does.
   BOOL _wasProbe, _own;
+  /// A capture this window stopped is kept by the parent: its requests stay whole, and Save HAR and Clear List act on it.
+  BOOL _kept;
   /// What a socket's messages were last asked for with: the request, its count each way, and a person's words.
   NSString *_messagesAsked;
   NSUInteger _total, _answered;
@@ -115,6 +117,8 @@ BOOL MVNetworkLists(NSString *_Nullable via);
 @interface MVNetworkPane (Acts)
 /// A capture that takes rules, a speed and bodies runs: the probe's, or appdyno's proxy's.
 @property(nonatomic, readonly) BOOL probing;
+/// Whether a control of the pane's menu acts now: all while the probe's capture runs, Save HAR and Clear List on one kept.
+- (BOOL)acts:(NSString *)name;
 /// The request listed by that key, where it is.
 - (nullable NSDictionary *)entryOf:(nullable NSString *)key;
 - (void)followMessages;

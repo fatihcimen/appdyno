@@ -117,6 +117,8 @@ BOOL MVClaimsConformance(NSString *words);
 void MVCheckNetwork(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent);
 /// The card of the request chosen, from its parts.
 void MVCheckNetworkCard(MVWindow *window, MVNetworkPane *pane, NSDictionary *parts);
+/// A capture this window stopped that the parent keeps: its requests whole, Save HAR and Clear List.
+void MVCheckNetworkKept(MVNetworkPane *pane, NSMutableArray<NSDictionary *> *sent);
 /// Whether a part shows, whole, inside another; and a picture of the window as it stands, into the folder
 /// APPDYNO_NETPANE_LOOK names, for a state to be judged by eye: with no folder named it does nothing.
 BOOL MVStands(NSView *part, NSView *pane);

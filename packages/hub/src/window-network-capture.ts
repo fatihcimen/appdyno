@@ -280,8 +280,11 @@ export function paneCapture(
     await look();
   };
 
-  /** The capture ended, and with `save` written as a HAR there first, as its bodies end with it: what the op said. */
-  const stop = async (save?: string) => {
+  /**
+   * The capture ended, and with `save` written as a HAR there first, as its bodies end with it, and `saved` told of it
+   * before the pane is: what the op said.
+   */
+  const stop = async (save?: string, saved?: (data: Record<string, unknown>) => Promise<void>) => {
     const was = captures.read(serial);
     const { answer: said, data } = await op({
       action: 'stop',
@@ -299,6 +302,7 @@ export function paneCapture(
       return data;
     }
     if (!save) answer({ ok: true, text: 'Capture stopped' });
+    await saved?.(data);
     tell({
       capturing: false,
       ...(was && { was: was.via, ...owned(was) }),

@@ -1,4 +1,4 @@
-import { mkdirSync, renameSync } from 'node:fs';
+import { copyFileSync, mkdirSync, renameSync, rmSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { stateDir, type Device, type NetworkDetail, type NetworkEntry } from '@appdyno/core';
@@ -7,6 +7,8 @@ import {
   cleanHeaders,
   wayOf,
   detailLines,
+  harIds,
+  harRequest,
   redactLog,
   ruleFromRequest,
   ruleLine,
@@ -21,7 +23,8 @@ export const TOO_LONG =
 /** A rule's line holds this much: an answer past it goes in a file, where this window's server has a folder for one. */
 const MAX_RULE = 4_000;
 
-type Whole = { entry: NetworkEntry; detail: NetworkDetail | undefined };
+/** A request whole; one a stopped capture kept has its phases as its HAR holds them. */
+type Whole = { entry: NetworkEntry; detail: NetworkDetail | undefined; timings?: object };
 type Called = { answer: { ok: boolean; text: string }; data: Record<string, unknown> | undefined };
 
 /** A word of a shell, whatever it holds. */
@@ -44,12 +47,20 @@ export function networkTools(
 ) {
   const clean = (text: string) => redactLog(policy, text);
   const as = (real: boolean) => (real ? (text: string) => text : clean);
+  /** Where a capture this window stopped is kept, as the HAR its stop wrote, as clean as an agent's. */
+  const keptFile = join(stateDir(), 'exports', `kept ${device.serial.replace(/[^\w.-]/g, '_')}.har`);
+  /** What of it is kept: whether it kept headers and bodies, and each request's place in the file by its id. */
+  let kept: { bodies: boolean; places: Map<number, number> } | undefined;
 
   const whole = async (id: number): Promise<Whole | undefined> => {
     const c = captures.read(device.serial);
     // appdyno's proxy's capture is read from its folder, as the probe's
     const way = wayOf({ device }, c);
-    if (!c?.handle || !way) return undefined;
+    if (!c?.handle || !way) {
+      const at = kept?.places.get(id);
+      const one = at === undefined ? undefined : await harRequest(keptFile, at);
+      return one && { entry: { ...one.entry, id }, detail: one.detail, timings: one.timings };
+    }
     const entry = (await way.read(c.handle)).entries.find((e) => e.id === id);
     return entry && { entry, detail: await way.detail?.(c.handle, id) };
   };
@@ -104,21 +115,23 @@ export function networkTools(
     }),
   });
 
-  /**
-   * Where the op writes a HAR for a person, by its name of that time, and what moves it to their Desktop once the op
-   * said it was written, with what the pane then says.
-   */
+  /** A HAR for a person, on their Desktop by its name of that time, moved or copied there, with what the pane then says. */
+  const toDesktop = (stamp: string, from: string, said: string, move: boolean) => {
+    const file = join(homedir(), 'Desktop', `appdyno network ${stamp}.har`);
+    mkdirSync(join(homedir(), 'Desktop'), { recursive: true });
+    if (move) renameSync(from, file);
+    else copyFileSync(from, file);
+    answer({ ok: true, text: said, file });
+  };
+
+  /** Where the op writes a HAR for a person, and what moves it to their Desktop once the op said it was written. */
   const har = (stamp: string) => {
-    const name = `appdyno network ${stamp}.har`;
-    const made = join(stateDir(), 'exports', name);
+    const made = join(stateDir(), 'exports', `appdyno network ${stamp}.har`);
     return {
       made,
       keep: (data: Record<string, unknown>, said: string) => {
         if (!data.saved) return false;
-        const file = join(homedir(), 'Desktop', name);
-        mkdirSync(join(homedir(), 'Desktop'), { recursive: true });
-        renameSync(made, file);
-        answer({ ok: true, text: said, file });
+        toDesktop(stamp, made, said, true);
         return true;
       },
     };
@@ -147,7 +160,8 @@ export function networkTools(
   };
 
   return {
-    detail: (id: number, real = false) => withRequest(id, (w) => showWhole(id, w, real)),
+    detail: (id: number, real = false) =>
+      withRequest(id, (w) => showWhole(id, w, real, w.timings ? { timings: w.timings } : {})),
     /** A request read elsewhere than the capture, a HAR file's, shown as one of the capture's is. */
     showWhole,
 
@@ -196,6 +210,24 @@ export function networkTools(
       }),
 
     har,
+    keptFile,
+    /** What the stop wrote to `keptFile`, kept: its requests stay whole in the pane, and Save HAR saves them. */
+    async keep(data: Record<string, unknown>, bodies: boolean) {
+      if (!data.saved) return;
+      const ids = await harIds(keptFile).catch(() => []);
+      kept = {
+        bodies,
+        places: new Map(ids.flatMap((id, at) => (typeof id === 'number' ? [[id, at] as const] : []))),
+      };
+    },
+    /** Whether a stopped capture is kept, and with its headers and bodies. */
+    kept: () => kept && { bodies: kept.bodies },
+    /** What was kept goes: another capture began, the list was cleared, or the window closed. */
+    forget() {
+      if (!kept) return;
+      kept = undefined;
+      rmSync(keptFile, { force: true });
+    },
 
     /**
      * A socket's or a stream's messages by the op an agent reads them with, `words` choosing among them as its
@@ -223,12 +255,16 @@ export function networkTools(
       });
     },
 
-    /** The capture as a HAR on the Desktop, by the op's own export: as clean as an agent's. */
-    async save(stamp: string) {
+    /** The capture as a HAR on the Desktop, by the op's own export: as clean as an agent's. One stopped, as it was kept. */
+    async save(stamp: string, said = 'Saved to the Desktop') {
+      if (!captures.read(device.serial) && kept) {
+        toDesktop(stamp, keptFile, said, false);
+        return;
+      }
       const { made, keep } = har(stamp);
-      const { answer: said, data } = await op({ action: 'read', save: made, overwrite: true });
-      if (data?.saved) keep(data, 'Saved to the Desktop');
-      else answer(said);
+      const { answer: told, data } = await op({ action: 'read', save: made, overwrite: true });
+      if (data?.saved) keep(data, said);
+      else answer(told);
     },
   };
 }

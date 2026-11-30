@@ -343,6 +343,8 @@ export type ViewerOrder = Staged &
         needs?: string;
         /** The capture keeps each request's headers and bodies, which `networkDetail` asks for. */
         bodies?: boolean;
+        /** A capture this window stopped is kept, its list and Save HAR with it, until another starts or it is cleared. */
+        kept?: boolean;
         /** The probe's rules with what each took, and how slow it makes the app's network. */
         rules?: unknown[];
         throttle?: string;

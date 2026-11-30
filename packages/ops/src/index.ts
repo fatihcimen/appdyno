@@ -96,7 +96,7 @@ export { pairedNow, phonePairing, type PhoneCard } from './network-pair.js';
 export { ruleId, ruleLine, ruleStep, ruleSwitched, unreadRules } from './network-rules.js';
 export { detailLines, wentWrong } from './network-answer.js';
 export { ruleFromRequest } from './network-from.js';
-export { cleanHeaders, harEntries, harRequest } from './network-har.js';
+export { cleanHeaders, harEntries, harIds, harRequest } from './network-har.js';
 export { answerWatches } from './watch.js';
 export {
   MARKS,

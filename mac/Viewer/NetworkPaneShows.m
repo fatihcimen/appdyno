@@ -83,8 +83,8 @@ static const double kDetailHeight = 236, kListLeast = 96, kDetailLeast = 150;
   entry[@"id"] = key;
   _detailView.offWhy = _har ? MVWord(@"A HAR file opened here is read only: nothing is copied, mocked or sent again from it.") : nil;
   _detailView.live = self.probing;
-  _detailView.why = !_capturing && _wasProbe ? MVWord(@"The capture has ended, and the headers and bodies it kept went with it.") : self.probing && !_keeps ? MVWord(@"Its headers and bodies were not kept. Start a capture with them kept to read them.")
-                                                                                                                                                            : nil;
+  _detailView.why = !_keeps && (self.probing || _kept) ? MVWord(@"Its headers and bodies were not kept. Start a capture with them kept to read them.") : !_capturing && _wasProbe && !_kept ? MVWord(@"The capture has ended, and the headers and bodies it kept went with it.")
+                                                                                                                                                                                       : nil;
   _detailView.real = _real;
   [_detailView showEntry:entry reading:_keeps && !has];
   if (has) [_detailView showParts:_parts];

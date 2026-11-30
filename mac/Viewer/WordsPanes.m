@@ -113,7 +113,7 @@ const MVWordRow MVWordTablePanes[] = {
     {"Count what this app sends and receives", "Bu uygulamanın gönderip aldığını sayın"},
     {"Count this app's packets", "Bu uygulamanın paketlerini sayın"},
     {"See this app's requests by a trace", "Bu uygulamanın isteklerini bir izle görün"},
-    {"Keeps each request's headers and text bodies while the capture runs, for its detail. They are deleted when it stops.", "Yakalama sürerken her isteğin başlıklarını ve metin gövdelerini ayrıntısı için tutar. Yakalama durunca silinirler."},
+    {"Keeps each request's headers and text bodies for its detail, after the capture stops too, until another starts or the list is cleared.", "Her isteğin başlıklarını ve metin gövdelerini ayrıntısı için tutar; yakalama durduktan sonra da, bir başkası başlayana ya da liste temizlenene dek."},
     {"Clear List", "Listeyi Temizle"},
     {"Show Real Values", "Gerçek Değerleri Göster"},
     {"Empties this window's list. The capture keeps its requests, and an AI client still reads them all.", "Bu pencerenin listesini boşaltır. Yakalama isteklerini tutar; bir yapay zekâ istemcisi hepsini yine okur."},

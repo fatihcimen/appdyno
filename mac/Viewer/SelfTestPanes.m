@@ -127,6 +127,7 @@ static void checkNetwork(MVWindow *window) {
                                                                                              @"on": @YES}],
           sent.description);
   MVCheckNetwork(window, pane, sent);
+  MVCheckNetworkKept(pane, sent);
   MVCheckNetworkPhone(window, pane, sent);
 }
 
