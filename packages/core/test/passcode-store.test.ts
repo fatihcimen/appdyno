@@ -401,129 +401,13 @@ describe('the count of wrong tries', () => {
       }
       await store.save(ID, random());
       // the third try is marked after the save's first look at the count, and before the save is written down
+      // once, at the save's delete of the one before: the delete that takes the refused save's item out is its own
+      let third = false;
       const beside: SecretTool = async (file, args, stdin) => {
-        if (args[0] === 'delete-generic-password') await store.forTry(ID);
-        return tool(file, args, stdin);
-      };
-      await expect(passcodes(beside, state).save(ID, random())).rejects.toThrow(PASSCODE_CAPPED);
-      // the item the refused save had just added is taken out again: nothing is kept that nothing knows of
-      expect(kept.items.has(ID)).toBe(false);
-      expect(store.state(ID).saved).toBe(false);
-      expect(store.state(ID).wrong).toBe(PASSCODE_CAP);
-      expect(store.state(ID).tried).toBeTypeOf('number');
-    }));
-});
-
-describe('what the Keychain did not say', () => {
-  /** A keychain that is locked: its tool fails, and not as it does where no item matches. */
-  const lockedKeychain =
-    (tool: SecretTool): SecretTool =>
-    (file, args, stdin) =>
-      args[0] === 'delete-generic-password' ||
-      (args[0] === 'find-generic-password' && !args.includes('-w'))
-        ? Promise.reject(Object.assign(new Error('interaction not allowed'), { code: 36 }))
-        : tool(file, args, stdin);
-
-  it('is not read as no item: a save is refused with the one before, its mark and its count as they were', () =>
-    onHost('darwin', async () => {
-      const { tool, items } = fakeKeychain();
-      const store = passcodes(tool, state);
-      await store.save(ID, random());
-      await store.forTry(ID);
-      store.stillLocked(ID);
-      const before = store.state(ID);
-      const next = random();
-      const e = await passcodes(lockedKeychain(tool), state)
-        .save(ID, next)
-        .catch((x: unknown) => x as Error);
-      expect((e as Error).message).toMatch(/did not say whether a passcode is saved/);
-      expect((e as Error).message).not.toContain(next);
-      expect(store.state(ID)).toEqual(before);
-      expect(items.has(ID)).toBe(true);
-    }));
-
-  it('is not said to be forgotten', () =>
-    onHost('darwin', async () => {
-      const { tool, items } = fakeKeychain();
-      const store = passcodes(tool, state);
-      await store.save(ID, random());
-      await expect(passcodes(lockedKeychain(tool), state).forget(ID)).rejects.toThrow(
-        /may still be saved/,
-      );
-      expect(store.state(ID).saved).toBe(true);
-    }));
-
-  it('rejects, and does not crash, where the tool cannot be started', async () => {
-    await expect(systemTool('/nonexistent/appdyno-no-such-tool', [], 'x')).rejects.toThrow();
-  });
-});
-
-describe('the count of wrong tries', () => {
-  const on = (work: (store: ReturnType<typeof passcodes>) => Promise<void>) =>
-    onHost('darwin', () => work(passcodes(fakeKeychain().tool, state)));
-
-  it.each([
-    ['not JSON', '{"id":"emulator-5554","saved":tr'],
-    ['not what is written here', JSON.stringify({ id: ID, saved: true, wrong: -1 })],
-    ['empty', ''],
-  ])('reads a file that is %s as the cap, never as 0', (_what, text) =>
-    on(async (store) => {
-      await store.save(ID, random());
-      writeFileSync(join(state, `${ID}.json`), text);
-      expect(store.state(ID).wrong).toBe(PASSCODE_CAP);
-      await expect(store.forTry(ID)).rejects.toThrow(/no passcode is saved|in a row/);
-      await expect(store.save(ID, random())).rejects.toThrow(PASSCODE_CAPPED);
-      // the device seen unlocked lifts it, as it lifts a count
-      store.seenOpen(ID);
-      await expect(store.save(ID, random())).resolves.toEqual({ replaced: false });
-    }),
-  );
-
-  it('stays where it is when the state folder moves', () =>
-    onHost('darwin', async () => {
-      const own = mkdtempSync(join(tmpdir(), 'appdyno-passcode-own-'));
-      const was = keepPasscodeStateIn(own);
-      try {
-        const { tool } = fakeKeychain();
-        const first = passcodes(tool);
-        await first.save(ID, random());
-        await first.forTry(ID);
-        process.env.APPDYNO_STATE_DIR = mkdtempSync(join(tmpdir(), 'appdyno-other-state-'));
-        expect(passcodes(tool).state(ID)).toMatchObject({ saved: true, wrong: 1 });
-        expect(filesOf(process.env.APPDYNO_STATE_DIR)).toEqual({});
-        expect(filesOf(state)).toEqual({});
-      } finally {
-        keepPasscodeStateIn(was);
-      }
-    }));
-
-  it('is lifted by the device seen open by hand, which leaves the mark of a wrong passcode', () =>
-    on(async (store) => {
-      await store.save(ID, random());
-      await store.forTry(ID);
-      store.stillLocked(ID);
-      const { tried } = store.state(ID);
-      store.seenOpen(ID);
-      expect(store.state(ID)).toMatchObject({ id: ID, saved: true, tried, wrong: 0 });
-      await expect(store.forTry(ID)).rejects.toThrow(PASSCODE_WRONG);
-      // only a new save lifts the mark
-      await store.save(ID, random());
-      await expect(store.forTry(ID)).resolves.toBeTypeOf('string');
-    }));
-
-  it('refuses a save that a third wrong try came beside', () =>
-    onHost('darwin', async () => {
-      const kept = fakeKeychain();
-      const { tool } = kept;
-      const store = passcodes(tool, state);
-      for (let n = 0; n < PASSCODE_CAP - 1; n++) {
-        await store.save(ID, random());
-        await store.forTry(ID);
-      }
-      await store.save(ID, random());
-      // the third try is marked after the save's first look at the count, and before the save is written down
-      const beside: SecretTool = async (file, args, stdin) => {
-        if (args[0] === 'delete-generic-password') await store.forTry(ID);
+        if (!third && args[0] === 'delete-generic-password') {
+          third = true;
+          await store.forTry(ID);
+        }
         return tool(file, args, stdin);
       };
       await expect(passcodes(beside, state).save(ID, random())).rejects.toThrow(PASSCODE_CAPPED);
