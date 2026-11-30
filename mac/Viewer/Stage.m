@@ -54,12 +54,12 @@ static const double kFollowSeconds = 0.5;
   id<MVSource> source;
   @synchronized(self) {
     source = _source;
+    // the first may come on the heels of its `attach`, before the source is made: the attach goes through the main
+    // queue, and a window of its own makes it a pass later still. The newest is kept for the source, as on a still
+    // screen no other comes, where the window waited 15 s for the session to try again
+    if (!source) _earlyTick = message;
   }
-  // the first may come on the heels of its `attach`, which is on its way through the main queue
-  if (!source) dispatch_async(dispatch_get_main_queue(), ^{
-    if ([(id)self->_source respondsToSelector:@selector(tick:)]) [self->_source tick:message];
-  });
-  else if ([(id)source respondsToSelector:@selector(tick:)]) [source tick:message];
+  if ([(id)source respondsToSelector:@selector(tick:)]) [source tick:message];
 }
 
 - (void)poke:(NSDictionary *)m {
@@ -125,7 +125,13 @@ static const double kFollowSeconds = 0.5;
 
 - (void)handle:(NSString *)op message:(NSDictionary *)m {
   if ([op isEqual:@"attach"]) return [self attach:m];
-  if ([op isEqual:@"detach"]) return [self detach];
+  if ([op isEqual:@"detach"]) {
+    // a tick kept for a source to come was the stream's that ends here
+    @synchronized(self) {
+      _earlyTick = nil;
+    }
+    return [self detach];
+  }
   if ([op isEqual:@"status"]) return [_window setStatus:m];
   if ([op isEqual:@"raise"]) return [_window raise];
   if ([op isEqual:@"turns"]) {
@@ -258,10 +264,14 @@ static const double kFollowSeconds = 0.5;
   _stats.source = options[@"kind"];
   _stats.mode = @"";
   id<MVSource> source = [[kind alloc] initWithOptions:options sink:self];
+  NSDictionary *early;
   @synchronized(self) {
     _source = source;
+    early = _earlyTick;
+    _earlyTick = nil;
   }
   [source start];
+  if (early && [(id)source respondsToSelector:@selector(tick:)]) [source tick:early];
 }
 
 - (void)setHidden:(BOOL)hidden {

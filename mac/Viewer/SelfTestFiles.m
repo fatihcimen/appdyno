@@ -1,4 +1,5 @@
 // The self test of the sources that read a file: an emulator's frame, and a stream on a named pipe.
+#import "HubParts.h"
 #import "Place.h"
 #import "SelfTest.h"
 #import "Window.h"
@@ -7,6 +8,40 @@
 #import <Accelerate/Accelerate.h>
 #import <fcntl.h>
 #import <sys/stat.h>
+
+/// An emulator's first tick on the heels of its `attach`, from the thread that reads them, with no main pass between: it is
+/// the first picture, on a window of its own, whose source is made a pass after the attach, and on one in a room. On a
+/// still screen no other tick comes, and the window waited 15 s for the session to try again.
+static void checkFirstTick(NSString *file, int w, int h) {
+  MVHub *hub = [[MVHub alloc] initWithShow:MVShowBehind poses:NO];
+  for (NSView *room in @[NSNull.null, hub.room]) {
+    BOOL own = [room isKindOfClass:NSNull.class];
+    NSString *name = own ? @"tick-own" : @"tick-room";
+    __block BOOL first = NO;
+    MVTapEmits(^(NSDictionary *message) {
+      if ([message[@"op"] isEqual:@"first"] && [message[@"stage"] isEqual:name]) first = YES;
+    });
+    MVStage *stage = [[MVStage alloc] initNamed:name room:own ? nil : room windowless:NO];
+    stage.behind = YES;
+    stage.onGone = ^{
+    };
+    NSDictionary *source = @{@"kind": @"pixels", @"file": file};
+    NSDictionary *attach = @{@"stage": name, @"title": name, @"source": source};
+    NSDictionary *tick = @{@"w": @(w),
+                           @"h": @(h)};
+    dispatch_async(dispatch_get_main_queue(), ^{
+      [stage handle:@"attach" message:attach];
+    });
+    dispatch_sync(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
+      [stage tick:tick];
+    });
+    for (int i = 0; i < 30 && !first; i++) MVPump(0.1);
+    MVCheck([NSString stringWithFormat:@"pixels: a tick before its source is made is the first picture, %@", own ? @"on a window of its own" : @"in a room"], first, nil);
+    [stage handle:@"detach" message:@{}];
+    [stage putAway];
+  }
+  MVTapEmits(nil);
+}
 
 void MVCheckPixels(void) {
   NSString *file = [NSTemporaryDirectory() stringByAppendingPathComponent:[NSUUID.UUID.UUIDString stringByAppendingString:@".rgba"]];
@@ -57,6 +92,7 @@ void MVCheckPixels(void) {
                  @"h": @(h * 100)}];
   MVCheck(@"pixels: a size past the file is refused, unread", [sink waitForLost], sink.lost);
   [source stop];
+  checkFirstTick(file, w, h);
   [[NSFileManager defaultManager] removeItemAtPath:file error:NULL];
   sink = [MVTestSink new];
   source = [[MVSourcePixels alloc] initWithOptions:@{@"file": @"/no/such/file"} sink:sink];

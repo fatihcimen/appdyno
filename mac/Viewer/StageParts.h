@@ -18,6 +18,8 @@
   MVWatch *_watch;
   /// Counts each attach and detach: an attach handed to a later pass is dropped where another came first.
   NSUInteger _attaching;
+  /// The newest tick that came while there was no source, for the one an attach makes; under the lock of `self`.
+  NSDictionary *_earlyTick;
   /// What the parent attached with: with the latest picture, what a still is made of.
   NSDictionary *_attach;
   /// It stands as its device was last seen, and the parent has attached no stream yet.
