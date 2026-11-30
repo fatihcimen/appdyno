@@ -23,14 +23,15 @@ static NSString *const kHidden = @"•••";
 NSString *MVKeptEdit(NSString *typed, NSString *was, NSString *now) {
   if ([typed isEqual:was]) return now;
   NSArray<NSString *> *pieces = [was componentsSeparatedByString:kHidden], *mine = [typed componentsSeparatedByString:kHidden];
-  if (pieces.count < 2 || mine.count != pieces.count || ![now hasPrefix:pieces[0]]) return typed;
+  // an empty string is no prefix or suffix to Foundation: a hidden value at either end has none to match
+  if (pieces.count < 2 || mine.count != pieces.count || (pieces[0].length && ![now hasPrefix:pieces[0]])) return typed;
   NSMutableString *out = [mine[0] mutableCopy];
   NSUInteger at = pieces[0].length;
   for (NSUInteger i = 1; i < pieces.count; i++) {
     // a hidden value is what the new text holds up to where the words after it start again
     BOOL last = i + 1 == pieces.count;
     NSUInteger end = last ? now.length - MIN(now.length, pieces[i].length) : [now rangeOfString:pieces[i] options:0 range:NSMakeRange(at, now.length - at)].location;
-    if (end == NSNotFound || end < at || (!last && !pieces[i].length) || (last && ![now hasSuffix:pieces[i]])) return typed;
+    if (end == NSNotFound || end < at || (!last && !pieces[i].length) || (last && pieces[i].length && ![now hasSuffix:pieces[i]])) return typed;
     [out appendFormat:@"%@%@", [now substringWithRange:NSMakeRange(at, end - at)], mine[i]];
     at = end + pieces[i].length;
   }
