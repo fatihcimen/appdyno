@@ -345,12 +345,16 @@ describe.runIf(serials.length > 0)('the hub as one window', () => {
           2 * LIVE_MS,
         );
         const { issues } = ofIt('audit', (m) => m.state === 'done').at(-1) as {
-          issues: { label?: string; rect?: { x: number; y: number; w: number; h: number } }[];
+          issues: {
+            id: string;
+            label?: string;
+            rect?: { x: number; y: number; w: number; h: number };
+          }[];
         };
         expect(issues.length).toBeGreaterThan(0);
-        // one chosen is marked where it stands on the picture
-        const placed = issues.findIndex((i) => i.rect);
-        if (placed >= 0) link.send({ op: 'poke', stage: shown, issue: String(placed) });
+        // one chosen, by its id, is marked where it stands on the picture
+        const placed = issues.find((i) => i.rect);
+        if (placed) link.send({ op: 'poke', stage: shown, issue: placed.id });
         await looked('accessibility');
         const audits = ofIt('audit').length;
         link.send({ op: 'poke', stage: shown, clickOn: 'auditAgain' });

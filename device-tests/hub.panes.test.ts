@@ -77,7 +77,13 @@ const PANES: readonly Pane[] = [
   {
     tab: 'tabAccessibility',
     ms: 15_000,
-    shows: (w) => w.some((t) => /^(No issue|\d+ issues?) on this screen$/.test(t)),
+    // the head of check_screen's own answer, as the pane says it
+    shows: (w) =>
+      w.some((t) =>
+        /^WCAG 2\.2 AA, this screen: \d+ failed, \d+ for a person; \d+ of 55 criteria tested, \d+ not\./.test(
+          t,
+        ),
+      ),
   },
 ];
 
