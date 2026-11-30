@@ -8,6 +8,8 @@ export type Control =
         | 'auditAgain'
         /** The scan the Accessibility pane shows, whole, in a folder on the Desktop. */
         | 'auditExport'
+        /** What a check with settings could not put back, put back as `set_device restore` puts it. */
+        | 'auditRestore'
         | 'both'
         | 'copy'
         | 'dashboard'
@@ -32,6 +34,8 @@ export type Control =
   | { name: 'journey'; file: string }
   /** What the Accessibility pane's findings are judged against: one of the standards `check_screen` takes. */
   | { name: 'auditStandard'; standard: string }
+  /** The screen checked again under each setting, as `check_screen` with `settings` checks it. */
+  | { name: 'auditSweep'; settings: string[]; standard?: string }
   /** The Flow pane's step, from 1, named `as`: in the file it shows, where it shows one, else in the recording. */
   | { name: 'nameStep'; step: number; as: string; file?: string }
   | { name: 'links'; app?: string }

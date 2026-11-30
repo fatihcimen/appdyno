@@ -38,7 +38,7 @@ export type Audit = {
 };
 
 /** A finding as the Accessibility pane lists it, with where it stands on the picture: its words are cleaned already. */
-function findingShown(f: A11yFinding, unit: SizeUnit, size: Size | undefined) {
+export function findingShown(f: A11yFinding, unit: SizeUnit, size: Size | undefined) {
   return {
     id: f.id,
     type: f.type,
@@ -85,7 +85,7 @@ function onceEach(shown: ReturnType<typeof findingShown>[]) {
 }
 
 /** Each criterion a message names, with its name in WCAG's words. */
-const namesOf = (scs: Iterable<string>) =>
+export const namesOf = (scs: Iterable<string>) =>
   Object.fromEntries(
     [...new Set(scs)].flatMap((sc) => {
       const name = criterionRow(sc)?.name;

@@ -225,6 +225,8 @@ export function windowFlow(
       if (step) steps.add(step);
     },
 
+    /** A check with settings runs: the window audits none of the screens it makes. */
+    holdAudits: inspector.hold,
     /** What is the flow's of what the window says; false: it is another's. */
     onWindow(m: WindowControl): boolean {
       const accessibility = m.op === 'paneWatch' && m.pane === 'accessibility';

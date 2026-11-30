@@ -83,6 +83,7 @@ export function windowInspector(o: InspectPort) {
   let settled: { hash: string; at: number } | undefined;
   let stated: string | undefined;
   let standard: Standard = STANDARDS[0];
+  let held = false;
 
   const contrastTypes = (): readonly string[] => o.device.platformScreen.contrastAudits;
   const reading = () => !!audit && !audit.scan && !audit.why;
@@ -118,12 +119,13 @@ export function windowInspector(o: InspectPort) {
 
   const rested = () => {
     const screen = o.latest();
-    if (screen && screen.hash !== audit?.screen.hash && !reading() && !o.recording())
+    if (screen && screen.hash !== audit?.screen.hash && !reading() && !o.recording() && !held)
       void read(screen, auditing);
   };
 
   /** An audit of the screen shown, where one may run: never during a recording, whose clicks a read would come after. */
   const check = (screen: Screen) => {
+    if (held) return;
     if (o.recording()) tellAudit('recording');
     else if (!o.may()) tellAudit('held');
     else void read(screen, true);
@@ -225,6 +227,11 @@ export function windowInspector(o: InspectPort) {
         );
       } else return false;
       return true;
+    },
+
+    /** A check with settings runs, or no longer: the screens it makes are its own, audited by it. */
+    hold: (on: boolean) => {
+      held = on;
     },
 
     /** The window closed. */

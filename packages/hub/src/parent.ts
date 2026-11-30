@@ -20,6 +20,7 @@ import { windowData } from './window-data.js';
 import { windowViews } from './window-views.js';
 import { windowNetwork } from './window-network.js';
 import { windowSends } from './window-sends.js';
+import { windowSweep } from './window-sweep.js';
 import {
   answerWatches,
   askInApp,
@@ -161,6 +162,11 @@ export class Parent {
       recording: flow.recording,
       measuring: controls.measuring,
     });
+    const sweep = windowSweep(device, () => session, sends.call, {
+      recording: flow.recording,
+      measuring: controls.measuring,
+      hold: flow.holdAudits,
+    });
     this.paths.set(serial, {
       call: sends.stepCall,
       record: () => flow.onWindow({ op: 'control', name: 'recordFlow' }),
@@ -174,7 +180,7 @@ export class Parent {
         sends.call('', 'record_session', { kind: 'flight', action: 'stop' }).then(() => undefined),
     });
     /** Each part takes what is its own, and the controls what is left. */
-    const parts = [flow, sends, logs, network, naming, views, data];
+    const parts = [flow, sends, logs, network, naming, views, data, sweep];
     const session: MirrorSession = new MirrorSession({
       mirror: device.mirror,
       viewer: this.o.viewer?.(serial) ?? startViewer(this.o.headless, undefined, this.o.behind),

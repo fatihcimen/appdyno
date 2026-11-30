@@ -41,6 +41,17 @@ static NSString *const kSwept[][2] = {
 };
 enum { kSweptCount = sizeof kSwept / sizeof kSwept[0] };
 
+/// What a check with settings sets, as `check_screen` takes them, in the order its menu offers them; the first sets all.
+static NSString *const kSettings[][2] = {
+    {@"", @"All Settings"},
+    {@"text", @"Largest Text"},
+    {@"dark", @"The Other Appearance"},
+    {@"contrast", @"Increase Contrast"},
+    {@"bold", @"Bold Text"},
+    {@"landscape", @"Landscape"},
+};
+enum { kSettingCount = sizeof kSettings / sizeof kSettings[0] };
+
 /// A row that opens or closes the group it heads, by the group's English name after this.
 static NSString *const kGroup = @"group:";
 
@@ -74,6 +85,15 @@ static NSString *quoted(NSDictionary *f) {
   return [f[@"label"] length] ? [NSString stringWithFormat:@"\"%@\"", f[@"label"]] : nil;
 }
 
+/// A row of words alone, with a symbol where it has one.
+static MVRow *lineRow(NSString *title, NSString *detail, NSString *_Nullable symbol) {
+  MVRow *row = [MVRow new];
+  row.title = title;
+  row.detail = detail;
+  row.symbol = symbol;
+  return row;
+}
+
 /// What the pane says of where an audit stands, by the parent's word for it, and once done the head of the tool's answer.
 static NSString *stateWords(NSDictionary *m) {
   NSString *state = [m[@"state"] description] ?: @"";
@@ -102,7 +122,13 @@ static NSTextField *_Nullable wordsIn(NSView *view) {
 
 @implementation MVAuditPane {
   NSTextField *_state;
-  NSButton *_again, *_export;
+  NSButton *_again, *_export, *_restore;
+  /// Check With Settings: a menu that pulls down, its title the first item.
+  NSPopUpButton *_settings;
+  /// The last check with settings: where it stands, its steps as they came, then what the parent answered of it, and of
+  /// putting back what it could not.
+  NSDictionary *_swept, *_putBack;
+  NSMutableArray<NSString *> *_steps;
   NSPopUpButton *_standard;
   MVList *_list;
   NSView *_none;
@@ -142,6 +168,20 @@ static NSTextField *_Nullable wordsIn(NSView *view) {
     _export = MVPlaceButton(@"Export", @"auditExport", self, @selector(exportScan:));
     _export.toolTip = MVWord(@"Saves the check shown, whole, in a folder on the Desktop");
     _export.enabled = NO;
+    _settings = [[NSPopUpButton alloc] initWithFrame:NSZeroRect pullsDown:YES];
+    [_settings addItemWithTitle:MVWord(@"Check With Settings")];
+    for (NSInteger i = 0; i < kSettingCount; i++) {
+      [_settings addItemWithTitle:MVWord(kSettings[i][1])];
+      _settings.lastItem.representedObject = kSettings[i][0];
+    }
+    _settings.identifier = @"auditSweep";
+    _settings.toolTip = MVWord(@"Checks the screen again under each setting, one at a time, each put back after");
+    _settings.target = self;
+    _settings.action = @selector(sweepChosen:);
+    _restore = MVPlaceButton(@"Put Back Settings", @"auditRestore", self, @selector(restore:));
+    _restore.toolTip = MVWord(@"Puts back what changed, as set_device restore does");
+    _restore.hidden = YES;
+    _steps = [NSMutableArray array];
     NSStackView *tools = [NSStackView stackViewWithViews:@[_standard, _export]];
     tools.spacing = 8;
     _none = MVEmptyCard(@"info.circle", @"");
@@ -159,7 +199,8 @@ static NSTextField *_Nullable wordsIn(NSView *view) {
       });
       [pane mark:row.key];
     };
-    MVPaneFill(self, @[head, tools, _none, _list], 10);
+    // a row of its own: beside the standard and Export its words are cut in a narrow pane
+    MVPaneFill(self, @[head, tools, [NSStackView stackViewWithViews:@[_settings, _restore]], _none, _list], 10);
   }
   return self;
 }
@@ -188,9 +229,72 @@ static NSTextField *_Nullable wordsIn(NSView *view) {
   MVPaneSend(self, @{@"op": @"control", @"name": @"auditExport"});
 }
 
-- (void)setSweep:(nullable NSArray<NSDictionary *> *)sweep {
-  _sweep = [sweep copy];
+- (void)sweepChosen:(NSPopUpButton *)sender {
+  NSString *one = sender.selectedItem.representedObject;
+  NSMutableArray<NSString *> *settings = [NSMutableArray array];
+  for (NSInteger i = 1; i < kSettingCount; i++)
+    if (!one.length || [one isEqual:kSettings[i][0]]) [settings addObject:kSettings[i][0]];
+  NSString *standard = _standard.selectedItem.representedObject ?: kStandards[0][0];
+  MVPaneSend(self, @{@"op": @"control", @"name": @"auditSweep", @"settings": settings, @"standard": standard});
+}
+
+/// What the sweep could not put back, put back as `set_device restore` puts it.
+- (void)restore:(id)sender {
+  MVPaneSend(self, @{@"op": @"control", @"name": @"auditRestore"});
+  _restore.enabled = NO;
+}
+
+/// The parent's answer of a check with settings: it begins, each step as it comes, then how it ended; or what putting
+/// back came to.
+- (void)swept:(NSDictionary *)m {
+  if (m[@"line"]) [_steps addObject:[m[@"line"] description]];
+  else if (m[@"restore"]) _putBack = m;
+  else {
+    if ([m[@"sweep"] isEqual:@"running"]) [_steps removeAllObjects];
+    _swept = m;
+    _putBack = nil;
+  }
+  BOOL running = [_swept[@"sweep"] isEqual:@"running"];
+  _settings.enabled = !running;
+  _restore.hidden = running || !listIn(_swept[@"notRestored"]).count || [_putBack[@"ok"] isEqual:@YES];
+  _restore.enabled = YES;
   [self list];
+}
+
+/// A check with settings: its steps while it runs; then what each setting came to, what was not put back, plainly, and
+/// what a setting showed that the screen as it is does not.
+- (void)addSweepTo:(NSMutableArray<MVRow *> *)rows {
+  if (!_swept) return;
+  NSMutableArray<MVRow *> *steps = [NSMutableArray array];
+  if ([_swept[@"sweep"] isEqual:@"running"]) {
+    for (NSString *line in _steps) [steps addObject:lineRow(MVFindingWords(line), @"", nil)];
+    if (!steps.count) [steps addObject:lineRow(MVWord(@"Auditing the screen shown"), @"", nil)];
+    return [self add:steps counted:steps.count named:@"Checking with settings" closed:NO to:rows];
+  }
+  for (NSDictionary *ran in listIn(_swept[@"ran"])) {
+    NSString *outcome = [ran[@"outcome"] description] ?: @"";
+    for (NSInteger i = 0; i < kSweptCount; i++)
+      if ([outcome isEqual:kSwept[i][0]]) outcome = MVWord(kSwept[i][1]);
+    NSString *why = ran[@"why"] ? [NSString stringWithFormat:@"%@ · %@", outcome, MVSentence([ran[@"why"] description])] : outcome;
+    [steps addObject:lineRow([NSString stringWithFormat:@"%@ %@", ran[@"setting"] ?: @"", ran[@"value"] ?: @""], why, @"slider.horizontal.3")];
+  }
+  // what was not put back is said plainly, each with what it reads now, and Put Back Settings stands beside it
+  for (NSString *left in listIn(_swept[@"notRestored"])) {
+    MVRow *row = lineRow(MVWord(@"Not put back"), MVSentence(left), @"exclamationmark.triangle");
+    row.tint = MVOrange();
+    [steps addObject:row];
+  }
+  NSString *why = _swept[@"hint"] ? MVSentence([_swept[@"hint"] description]) : @"";
+  if ([_swept[@"ok"] isEqual:@NO]) [steps addObject:lineRow(MVCapitalized(MVSentence([_swept[@"text"] description] ?: @"")), why, @"xmark.circle")];
+  else if (!listIn(_swept[@"notRestored"]).count) [steps addObject:lineRow(MVWord(@"All put back"), @"", @"arrow.uturn.backward")];
+  else if (!_putBack) [steps addObject:lineRow(MVWord(@"Not all put back"), MVWord(@"Put Back Settings puts back what changed, as set_device restore does"), nil)];
+  if (_putBack) [steps addObject:lineRow(MVCapitalized(MVSentence([_putBack[@"text"] description] ?: @"")), @"", [_putBack[@"ok"] isEqual:@YES] ? @"arrow.uturn.backward" : @"xmark.circle")];
+  [self add:steps counted:listIn(_swept[@"ran"]).count named:@"Settings checked" closed:NO to:rows];
+  NSDictionary *names = [_swept[@"names"] isKindOfClass:NSDictionary.class] ? _swept[@"names"] : @{};
+  NSMutableArray<MVRow *> *found = [NSMutableArray array];
+  for (NSDictionary *f in listIn(_swept[@"issues"])) [found addObject:[self rowOf:f names:names]];
+  if ([_swept[@"truncated"] boolValue]) [found addObject:lineRow(MVWord(@"More were found than listed: the audit stopped at its limit"), @"", nil)];
+  [self add:found counted:listIn(_swept[@"issues"]).count named:@"Found under a setting" closed:NO to:rows];
 }
 
 - (nullable NSDictionary *)findingOf:(nullable NSString *)key {
@@ -292,19 +396,6 @@ static NSTextField *_Nullable wordsIn(NSView *view) {
     row.key = [@"was:" stringByAppendingString:[f[@"id"] description] ?: @""];
     [was addObject:row];
   }
-  // shortcut: the settings sweep (lane C) has no op yet, so nothing sets `sweep` and no Check with Settings… stands; its
-  // rows are the scan's own `sweep.ran`, listed here once that op tells them
-  NSMutableArray<MVRow *> *swept = [NSMutableArray array];
-  for (NSDictionary *ran in _sweep) {
-    MVRow *row = [MVRow new];
-    row.title = [NSString stringWithFormat:@"%@ %@", ran[@"setting"] ?: @"", ran[@"value"] ?: @""];
-    NSString *outcome = [ran[@"outcome"] description] ?: @"";
-    for (NSInteger i = 0; i < kSweptCount; i++)
-      if ([outcome isEqual:kSwept[i][0]]) outcome = MVWord(kSwept[i][1]);
-    row.detail = ran[@"why"] ? [NSString stringWithFormat:@"%@ · %@", outcome, MVSentence([ran[@"why"] description])] : outcome;
-    row.symbol = @"slider.horizontal.3";
-    [swept addObject:row];
-  }
   NSMutableArray<MVRow *> *untested = [NSMutableArray array];
   for (id sc in listIn(_told[@"untested"])) {
     MVRow *row = [MVRow new];
@@ -319,14 +410,16 @@ static NSTextField *_Nullable wordsIn(NSView *view) {
   [self add:platform counted:counted[2] named:@"Platform guidance" closed:YES to:rows];
   [self add:practice counted:counted[3] named:@"Best practice" closed:YES to:rows];
   [self add:was counted:was.count named:@"Since the last check" closed:NO to:rows];
-  [self add:swept counted:swept.count named:@"Settings checked" closed:NO to:rows];
+  [self addSweepTo:rows];
   [self add:untested counted:untested.count named:@"Not tested here" closed:YES to:rows];
   _list.rows = rows;
   _list.hidden = !rows.count;
 }
 
-/// The parent's `audit`: where it stands, the standard it judged by, and what it found once done.
+/// The parent's `audit`: where it stands, the standard it judged by, and what it found once done; or its answer of a
+/// check with settings.
 - (void)show:(NSDictionary *)m {
+  if ([m[@"op"] isEqual:@"answer"]) return [self swept:m];
   NSString *state = [m[@"state"] description] ?: @"";
   NSInteger chosen = [_standard indexOfItemWithRepresentedObject:m[@"standard"]];
   if (chosen >= 0) [_standard selectItemAtIndex:chosen];

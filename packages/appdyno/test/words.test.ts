@@ -23,6 +23,7 @@ import {
   PERSON_HINTS,
   PERSON_REASONS,
   UNDECIDED,
+  SWEEP_SAY,
   VIEWS_SAY,
   WAKE_AND_OPEN,
 } from '@appdyno/hub';
@@ -363,6 +364,21 @@ describe('the table of words', () => {
     const said = [
       ...Object.values(DATA_SAY).map((w) => w.replaceAll('%@', 'dev.app')),
       `${PHONE_PREFS[0]?.toUpperCase() ?? ''}${PHONE_PREFS.slice(1)}`,
+    ];
+    expect(said.filter((w) => !known(w))).toEqual([]);
+  });
+
+  it('has what a check with settings is told, and its steps as check_screen says them', () => {
+    const said = [
+      ...Object.values(SWEEP_SAY),
+      ...[
+        'setting',
+        'checking',
+        'put back',
+        'screen changed',
+        'not set, dark_mode is on already',
+      ].map((step) => `Dark on: ${step}`),
+      'Text 2.0: could not put back text_size (was default): it reads 2.0',
     ];
     expect(said.filter((w) => !known(w))).toEqual([]);
   });

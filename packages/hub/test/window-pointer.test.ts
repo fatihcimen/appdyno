@@ -423,6 +423,20 @@ describe('the Accessibility pane', () => {
     await t.toggle();
   });
 
+  it('audits none of the screens a check with settings makes, and goes on once it ends', async () => {
+    const t = shown();
+    await vi.advanceTimersByTimeAsync(2_000);
+    t.flow.holdAudits(true);
+    t.device.screen = 'form';
+    await vi.advanceTimersByTimeAsync(3_000);
+    t.flow.onWindow({ op: 'control', name: 'auditAgain' });
+    await vi.advanceTimersByTimeAsync(100);
+    expect(t.audit).toHaveBeenCalledTimes(1);
+    t.flow.holdAudits(false);
+    await vi.advanceTimersByTimeAsync(2_000);
+    expect(t.audit).toHaveBeenCalledTimes(2);
+  });
+
   it('reads nothing once it hides', async () => {
     const t = shown();
     await vi.advanceTimersByTimeAsync(2_000);

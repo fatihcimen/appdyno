@@ -150,11 +150,69 @@ void MVCheckAudit(MVWindow *window, NSMutableArray<NSDictionary *> *sent) {
   NSView *none = [pane valueForKey:@"_none"];
   NSTextField *card = [pane valueForKey:@"_noneWords"];
   MVCheck(@"audit: nothing found says no failure was found by these checks and what was not tested, never that it passes", !none.hidden && [card.stringValue isEqual:MVFormat(@"No failure found by these checks. %@ criteria were not tested here.", @[MVCount(47)])] && [[pane.rows valueForKey:@"title"] isEqual:@[group(@"Not tested here", 47)]] && !MVClaimsConformance(card.stringValue), card.stringValue);
-  // shortcut: lane C's sweep has no op yet: its rows are checked by setting them as its op would
-  pane.sweep = @[@{@"setting": @"text", @"value": @"accessibility-extra-large", @"outcome": @"checked"}, @{@"setting": @"bold", @"value": @"on", @"outcome": @"not-set", @"why": @"bold not set: no switch on this device"}];
+  // a check with settings, as the parent answers it by name: asked from its menu, its steps as they come, then each
+  // setting, what a setting showed, and what was not put back, plainly, with Put Back Settings
+  [sent removeAllObjects];
+  NSPopUpButton *settings = [pane valueForKey:@"_settings"];
+  [settings selectItemAtIndex:2];
+  [NSApp sendAction:settings.action to:settings.target from:settings];
+  MVCheck(@"audit: Check With Settings asks for the setting chosen, by the standard shown", [sent.lastObject isEqual:@{@"op": @"control",
+                                                                                                                       @"name": @"auditSweep",
+                                                                                                                       @"settings": @[@"text"],
+                                                                                                                       @"standard": @"wcag22-aa"}],
+          sent.description);
+  [settings selectItemAtIndex:1];
+  [NSApp sendAction:settings.action to:settings.target from:settings];
+  MVCheck(@"audit: All Settings asks for each", [sent.lastObject[@"settings"] isEqual:@[@"text", @"dark", @"contrast", @"bold", @"landscape"]], sent.description);
+  id<MVAsks> answers = [window.inspector answering:@"accessibility"];
+  [answers show:@{@"op": @"answer", @"name": @"accessibility", @"sweep": @"running"}];
+  [answers show:@{@"op": @"answer", @"name": @"accessibility", @"line": @"Text 2.0: setting"}];
+  [answers show:@{@"op": @"answer", @"name": @"accessibility", @"line": @"Text 2.0: checking"}];
+  titles = [pane.rows valueForKey:@"title"];
+  MVCheck(@"audit: a check with settings lists its steps as they come, and holds its menu", answers == pane && [titles isEqual:@[group(@"Checking with settings", 2), MVFindingWords(@"Text 2.0: setting"), MVFindingWords(@"Text 2.0: checking"), group(@"Not tested here", 47)]] && !settings.enabled, [titles componentsJoinedByString:@"|"]);
+  NSDictionary *bigger = @{@"id": @"t9cl",
+                           @"type": @"textClipped",
+                           @"rule": @"text-clipped",
+                           @"message": @"cut at the default size",
+                           @"label": @"Pay",
+                           @"outcome": @"failed",
+                           @"confidence": @"likely",
+                           @"class": @"wcag",
+                           @"criteria": @[@"1.4.4"],
+                           @"variant": @"text 2.0"};
+  [answers show:@{@"op": @"answer",
+                  @"name": @"accessibility",
+                  @"sweep": @"done",
+                  @"ok": @YES,
+                  @"text": head,
+                  @"ran": @[@{@"setting": @"text", @"value": @"2.0", @"outcome": @"checked"}, @{@"setting": @"bold", @"value": @"on", @"outcome": @"not-set", @"why": @"bold_text is on already"}],
+                  @"restored": @[],
+                  @"notRestored": @[@"text_size (was default): it reads 2.0"],
+                  @"issues": @[bigger],
+                  @"names": @{@"1.4.4": @"Resize Text"}}];
   NSArray<MVRow *> *swept = pane.rows;
-  MVCheck(@"audit: a sweep's settings stand in a group of their own, each with what it came to", swept.count == 4 && [swept[0].title isEqual:group(@"Settings checked", 2)] && [swept[1].title isEqual:@"text accessibility-extra-large"] && [swept[2].detail isEqual:[NSString stringWithFormat:@"%@ · %@", MVWord(@"Not set"), MVSentence(@"bold not set: no switch on this device")]], [[swept valueForKey:@"title"] componentsJoinedByString:@"|"]);
-  pane.sweep = nil;
+  NSButton *restore = [pane valueForKey:@"_restore"];
+  MVCheck(@"audit: then each setting with what it came to, what was not put back said plainly, and what a setting showed", [[swept valueForKey:@"title"] isEqual:@[group(@"Settings checked", 2), @"text 2.0", @"bold on", MVWord(@"Not put back"), MVWord(@"Not all put back"), group(@"Found under a setting", 1), @"1.4.4 Resize Text", group(@"Not tested here", 47)]] && [swept[2].detail isEqual:[NSString stringWithFormat:@"%@ · %@", MVWord(@"Not set"), MVSentence(@"bold_text is on already")]] && [swept[3].detail isEqual:MVSentence(@"text_size (was default): it reads 2.0")] && [swept[6].detail containsString:@"text 2.0"] && [swept[6].key isEqual:@"t9cl text 2.0"] && settings.enabled && !restore.hidden, [[swept valueForKey:@"title"] componentsJoinedByString:@"|"]);
+  MVCheck(@"audit: no word of a check with settings says the app passes", !MVClaimsConformance(paneWords(pane)), paneWords(pane));
+  [window pokeClick:@"auditRestore"];
+  MVPump(0.1);
+  MVCheck(@"audit: Put Back Settings asks for what was not put back", [sent.lastObject isEqual:@{@"op": @"control", @"name": @"auditRestore"}] && !restore.enabled, sent.description);
+  [answers show:@{@"op": @"answer",
+                  @"name": @"accessibility",
+                  @"restore": @"done",
+                  @"ok": @YES,
+                  @"text": @"Put back text_size"}];
+  MVCheck(@"audit: what putting back came to is said where it was asked, and the button goes", restore.hidden && [[pane.rows valueForKey:@"title"] containsObject:MVCapitalized(MVSentence(@"Put back text_size"))], [[pane.rows valueForKey:@"title"] componentsJoinedByString:@"|"]);
+  [answers show:@{@"op": @"answer",
+                  @"name": @"accessibility",
+                  @"sweep": @"done",
+                  @"ok": @YES,
+                  @"text": head,
+                  @"ran": @[@{@"setting": @"dark", @"value": @"on", @"outcome": @"checked"}],
+                  @"restored": @[@"dark_mode: off"],
+                  @"notRestored": @[],
+                  @"issues": @[]}];
+  MVCheck(@"audit: all put back is said so", [[pane.rows valueForKey:@"title"] containsObject:MVWord(@"All put back")] && restore.hidden, [[pane.rows valueForKey:@"title"] componentsJoinedByString:@"|"]);
   [pane show:@{@"op": @"audit",
                @"state": @"recording",
                @"standard": @"wcag22-aa",
