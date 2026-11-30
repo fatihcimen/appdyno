@@ -183,3 +183,41 @@ public func pressSeen(_ key: String, _ modifiers: Set<String>, waitS: Double, _ 
     }
     return Pressed(seen: false, sent: sent)
 }
+
+/// A key of the lock screen's keypad as read: its label and where its middle is on the screen.
+public struct PadKey: Equatable {
+    public let label: String
+    public let x: Double
+    public let y: Double
+
+    public init(label: String, x: Double, y: Double) {
+        self.label = label
+        self.x = x
+        self.y = y
+    }
+}
+
+/// The digit a key of a keypad says: "7", or with the letters under it, "7 PQRS" or "7, PQRS"; nil for any other label.
+public func keypadDigit(_ label: String) -> Character? {
+    guard let first = label.first, ("0" ... "9").contains(first) else { return nil }
+    guard let next = label.dropFirst().first else { return first }
+    return next.isLetter || next.isNumber ? nil : first
+}
+
+/// Whether the keys read are a passcode's keypad: each of the ten digits on one key.
+public func keypadShown(_ keys: [PadKey]) -> Bool {
+    let digits = keys.compactMap { keypadDigit($0.label) }
+    return Set(digits).count == 10 && digits.count == 10
+}
+
+/// Where to press for each character of `passcode`, on a keypad read as `keys`; nil where a character has no key there
+/// or the keys are no keypad, and then nothing is pressed.
+public func passcodeTaps(_ passcode: String, on keys: [PadKey]) -> [PadKey]? {
+    guard keypadShown(keys), !passcode.isEmpty else { return nil }
+    var taps: [PadKey] = []
+    for c in passcode {
+        guard let key = keys.first(where: { keypadDigit($0.label) == c }) else { return nil }
+        taps.append(key)
+    }
+    return taps
+}

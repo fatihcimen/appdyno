@@ -139,6 +139,7 @@ final class RunnerTests: XCTestCase {
             return Reply(result: [:])
         },
         "orientation.get": { _, _, _ in Reply(result: ["rotation": Device.rotation()]) },
+        "passcode.type": { job, d, _ in Reply(result: try d.typePasscode(OneValue.keys(job.params), job: job)) },
         "shutdown": { _, _, pump in
             pump.stop()
             return Reply(result: [:])

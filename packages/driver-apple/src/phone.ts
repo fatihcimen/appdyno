@@ -37,6 +37,7 @@ import { phoneRunner } from './teams.js';
 import { TRUST_HINT } from './runner-start.js';
 import { assertBundle } from './simctl.js';
 import { IosPhonePerf } from './phone-perf.js';
+import { phoneRecorded, typeOnPhone } from './phone-passcode.js';
 import { PhoneTraceNetwork } from './phone-network.js';
 import { connectPort, listDevices } from './usbmux.js';
 import { pairedPhones } from './wifi-paired.js';
@@ -303,6 +304,30 @@ export class IosPhoneDevice extends IosDevice {
       if (!onLock(after)) return after;
     }
     throw new DeviceError('DEVICE_LOCKED', `${this.serial} stays on its lock screen`, LOCKED_HINT);
+  }
+
+  /**
+   * The saved passcode on the phone's own lock screen (`phone-passcode.ts`), by the runner. Its own calls go past the
+   * queue's wait for the span, as the others wait for it.
+   */
+  async typePasscode(secret: () => Promise<string>) {
+    const passcode = (keys?: string) =>
+      this.callInSpan('passcode.type', keys ? { keys } : {}, keys ? TIMEOUTS.text : TIMEOUTS.read);
+    return typeOnPhone(
+      this.serial,
+      {
+        wanted: () => this.ctl.passcodeWanted(),
+        recorded: () => phoneRecorded(this.serial),
+        entry: async () => (await passcode()).result.entry === true,
+        home: async () => {
+          await this.queue.run(() =>
+            this.actByRunner({ kind: 'key', key: 'home' }, { settle: false }),
+          );
+        },
+        type: async (keys) => (await passcode(keys)).result.confirmed !== false,
+      },
+      secret,
+    );
   }
 
   /** A phone takes a mirror's input only while a stream runs: by the runner. */

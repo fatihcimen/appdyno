@@ -32,6 +32,9 @@ public enum OneValue {
     public static func point(_ p: Wire) throws -> (x: Double, y: Double) {
         (try requiredNumber(p, "x"), try requiredNumber(p, "y"))
     }
+
+    /// The keys of `passcode.type`, none where only its check is asked.
+    public static func keys(_ p: Wire) -> String? { p["keys"] as? String }
 }
 
 public struct TreeRequest {
