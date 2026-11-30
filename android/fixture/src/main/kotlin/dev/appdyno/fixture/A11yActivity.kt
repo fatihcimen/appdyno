@@ -15,8 +15,8 @@ import androidx.compose.ui.unit.dp
 import androidx.core.graphics.toColorInt
 
 /**
- * Known accessibility problems, one of each, for the audit's device tests: faint text, a small target, an
- * unnamed icon button, a faint icon, two buttons read alike, text cut by its frame, ellipsized text (a
+ * Known accessibility problems, one of each, for the audit's device tests: faint text, a fixed text size, a small
+ * target, an unnamed icon button, a faint icon, two buttons read alike, text cut by its frame, ellipsized text (a
  * view's and Compose's), and a price read before the name above it (a traversal hint: the platform sorts
  * a view's children by place); and the contrast edge rows (a11y-core §3.3), each on its own background,
  * which API 37 declares. "Continue" has none of them.
@@ -38,6 +38,11 @@ class A11yActivity : ComponentActivity() {
             setBackgroundColor(white)
             label("Accessibility", R.id.title).setTextColor(android.graphics.Color.BLACK)
             label("Faint text", R.id.a11y_faint).setTextColor("#C8C8C8".toColorInt())
+            // in dp, which the system's text size does not scale: its frame does not grow at 200 %
+            label("Fixed text size", R.id.a11y_fixed).apply {
+                setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 15f)
+                setTextColor(android.graphics.Color.BLACK)
+            }
             addView(
                 View(context).apply {
                     id = R.id.a11y_small

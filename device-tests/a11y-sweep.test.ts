@@ -56,6 +56,10 @@ describe.skipIf(!EMULATOR)('the settings sweep on an emulator', () => {
       expect(['checked', 'not-set'], JSON.stringify(x)).toContain(x.outcome);
     expect(await reads(t.call, names)).toEqual(before);
     expect(adb('settings', 'get', 'system', 'font_scale')).toBe(fontScale);
+    // `a11y_fixed` is 15 dp whatever the text size: its frame does not grow
+    expect(issues.some((f) => f.rule === 'text-not-resized' && f.variant?.setting === 'text')).toBe(
+      true,
+    );
     // the cut text of the fixture is cut at the default already: a best practice, never a second finding at 200 %
     const cut = issues.filter((f) => f.rule === 'clipped-at-200');
     expect(cut.every((f) => f.variant?.setting === 'text')).toBe(true);
