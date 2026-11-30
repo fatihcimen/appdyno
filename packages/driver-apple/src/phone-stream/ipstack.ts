@@ -163,21 +163,43 @@ export class IpStack {
 
   feed(chunk: Buffer) {
     this.heard = Date.now();
-    const b = this.rest ? Buffer.concat([this.rest, chunk]) : chunk;
+    let b = chunk;
+    const rest = this.rest;
+    if (rest) {
+      // only the packet cut across reads is put together, where the whole read was copied behind it: a phone's
+      // picture is most of what comes, and nearly every read cuts one
+      const head =
+        rest.length < IPV6_HEADER
+          ? Buffer.concat([rest, b.subarray(0, IPV6_HEADER - rest.length)])
+          : rest;
+      const need =
+        head.length < IPV6_HEADER ? Infinity : IPV6_HEADER + head.readUInt16BE(4) - rest.length;
+      if (b.length < need) {
+        this.rest = Buffer.concat([rest, b]);
+        return;
+      }
+      this.take(Buffer.concat([rest, b.subarray(0, need)]), 0);
+      b = b.subarray(need);
+    }
     let o = 0;
     while (b.length - o >= IPV6_HEADER) {
       const n = b.readUInt16BE(o + 4);
       if (b.length - o < IPV6_HEADER + n) break;
-      const next = b[o + 6];
-      const p = b.subarray(o + IPV6_HEADER, o + IPV6_HEADER + n);
+      this.take(b, o);
       o += IPV6_HEADER + n;
-      if (next === NEXT_UDP && p.length >= UDP_HEADER) {
-        this.udp.get(p.readUInt16BE(2))?.message?.(p.subarray(UDP_HEADER), p.readUInt16BE(0));
-      } else if (next === NEXT_TCP && p.length >= TCP_HEADER) {
-        this.tcp.get(p.readUInt16BE(2))?.onPacket(p);
-      }
     }
     this.rest = o < b.length ? b.subarray(o) : undefined;
+  }
+
+  /** The whole packet at `o`, to its port. */
+  private take(b: Buffer, o: number) {
+    const next = b[o + 6];
+    const p = b.subarray(o + IPV6_HEADER, o + IPV6_HEADER + b.readUInt16BE(o + 4));
+    if (next === NEXT_UDP && p.length >= UDP_HEADER) {
+      this.udp.get(p.readUInt16BE(2))?.message?.(p.subarray(UDP_HEADER), p.readUInt16BE(0));
+    } else if (next === NEXT_TCP && p.length >= TCP_HEADER) {
+      this.tcp.get(p.readUInt16BE(2))?.onPacket(p);
+    }
   }
 
   private onEnd(why: string) {
