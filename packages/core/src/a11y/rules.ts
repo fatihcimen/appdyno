@@ -68,7 +68,8 @@ const LOCALE = "a flow's audit settings=rtl,long";
 
 /**
  * A target, by its rect: unrounded where the driver measured it, else the frame the issue gives, whole on iOS. A size
- * measured with no place is judged where it is 24 or over, as only a smaller one's spacing needs where it is.
+ * measured with no place is judged where it is 24 or over, as only a smaller one's spacing needs where it is. One with
+ * neither is a person's, in the check's own words: the finding adds that it names no element, where it names none.
  */
 const target = (o: RuleInput, reported: boolean) => {
   const m = o.issue.measured;
@@ -77,7 +78,7 @@ const target = (o: RuleInput, reported: boolean) => {
     ? { ...o.rect, ...size }
     : size && Math.min(size.width, size.height) >= TARGET_MIN && { x: 0, y: 0, ...size };
   if (!rect)
-    return { outcome: 'cantTell', confidence: 'needs-human', message: 'no element' } as const;
+    return { outcome: 'cantTell', confidence: 'needs-human', message: o.issue.message } as const;
   return judgeTarget(rect, { unit: o.unit, others: o.others(), slack: m ? 0 : o.slack, reported });
 };
 

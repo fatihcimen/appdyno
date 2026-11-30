@@ -174,7 +174,20 @@ describe('an observation', () => {
       { outcome: 'failed', class: 'platform', criteria: [], message: '40×40 dp' },
     ]);
     // under 24 the spacing test needs where it is
-    expect(of(20)).toMatchObject([{ outcome: 'cantTell', class: 'wcag', criteria: ['2.5.8'] }]);
+    expect(of(20)).toMatchObject([
+      { outcome: 'cantTell', class: 'wcag', criteria: ['2.5.8'], message: 'm', label: 'Go' },
+    ]);
+  });
+
+  it('of a target with no place, no size and no element says it names no element once', () => {
+    const issue = { type: 'hitRegion', rule: 'XCUIAccessibilityAuditType.hitRegion' } as const;
+    const { scan } = evaluate(
+      { ...OBSERVED, issues: [{ ...issue, message: 'Hit area is too small' }] },
+      { ...CONTEXT, platform: 'ios', unit: 'pt' },
+    );
+    expect(scan.issues).toMatchObject([
+      { rule: 'apple:hitRegion', message: 'Hit area is too small, no element' },
+    ]);
   });
 
   it("of Apple's audit is that engine's, its contrast a person's and an element it names with no label failed", () => {
