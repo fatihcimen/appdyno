@@ -578,3 +578,21 @@ describe('a web link the selected app does not open', () => {
     }
   });
 });
+
+describe("a link equal to the one that started the app's task", () => {
+  it('is said given to the screen in front with no new start where nothing changed, with how a fresh start sends it', async () => {
+    const d = Object.assign(new FakeDevice(), {
+      openUrl: () => Promise.resolve({ toFront: true as const }),
+    });
+    const { call } = await connect(d);
+    expect((await call('open_link', { url: 'app://form' })).done).toBe(
+      "sent app://form: Android gave it to the screen in front with no new start, as it does a link equal to the one that started the app's task; restart: true sends it to a fresh start",
+    );
+    // one an activity on top took anew, which changed its screen, is opened as any is
+    d.openUrl = () => {
+      d.screen = 'form';
+      return Promise.resolve({ toFront: true as const });
+    };
+    expect((await call('open_link', { url: 'app://form' })).done).toBe('opened app://form');
+  });
+});
