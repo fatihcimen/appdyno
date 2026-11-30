@@ -64,10 +64,16 @@ export const SPECS = {
   /**
    * The screen's accessibility audit, failed by more findings than `max=` that pass `gate=`: 0 unless given. `gate=`:
    * `certain` (unless given) counts the failed WCAG findings that are certain, `likely` those that are likely too, `all`
-   * every finding. `types=` names the kinds, by commas; `standard=` what they are counted against. Against a baseline,
-   * `baseline=` from the project's root or the project's own where it has one, only the new findings count.
+   * every finding. `types=` names the kinds, by commas; `standard=` what they are counted against; `settings=` checks
+   * again under each, by commas, as `check_screen` does, and `rtl` and `long` start the flow again in a pseudo-language.
+   * `each`: from here to the end of the file, every new screen is audited once, as if this line stood there. Against a
+   * baseline, `baseline=` from the project's root or the project's own where it has one, only the new findings count.
    */
-  audit: { text: ['types', 'standard', 'gate', 'baseline'], number: ['max'] },
+  audit: {
+    text: ['types', 'standard', 'gate', 'settings', 'baseline'],
+    number: ['max'],
+    bool: ['each'],
+  },
   open_link: { words: ['url?'], text: ['settings'] },
   set_location: { words: ['lat', 'lon'] },
   alert: { words: ['answer'] },

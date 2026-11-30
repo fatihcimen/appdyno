@@ -1,4 +1,10 @@
-import { Standard, type A11yFinding, type A11yScan, type SweepVariant } from '@appdyno/protocol';
+import {
+  PLATFORMS,
+  Standard,
+  type A11yFinding,
+  type A11yScan,
+  type SweepVariant,
+} from '@appdyno/protocol';
 import { z } from 'zod';
 import { verdictKey, type LastScan } from './compare.js';
 
@@ -12,13 +18,13 @@ const Id = z.string().regex(/^[0-9a-z]{4,6}$/, 'an id is 4 to 6 of 0-9 and a-z')
 const Known = z
   .object({
     id: Id,
-    platform: z.enum(['ios', 'android']),
+    platform: z.enum(PLATFORMS),
     app: z.string(),
     standard: Standard,
     rule: z.string().min(1),
     criteria: z.array(z.string()),
     anchor: z.string().min(1),
-    /** `setting=value`; absent for the screen as it was. */
+    /** `setting=value` as it was found, matched by the setting alone; absent for the screen as it was. */
     variant: z.string().optional(),
   })
   .strict();
@@ -119,6 +125,11 @@ const waiverName = (w: Waiver) =>
   `${w.id ?? [w.rule, w.anchor].filter(Boolean).join(' ')} (${w.expires ?? ''})`;
 
 const variantText = (v: SweepVariant | undefined) => v && `${v.setting}=${v.value}`;
+/** A setting by its name alone: a phone's mode, or its Android version, sets the value it was checked at. */
+const settingOf = (v: string | undefined) => v?.split('=')[0];
+/** A finding as the file matches it: under a setting by the setting's name, so one file reads alike on every phone. */
+const keyOf = (f: Parameters<typeof verdictKey>[0]) =>
+  verdictKey({ ...f, variant: settingOf(f.variant) });
 /** One finding of a scan: an id and a setting are one alone. */
 const own = (f: { id: string; variant?: string | undefined }) => `${f.id} ${f.variant ?? ''}`;
 
@@ -127,21 +138,17 @@ function judge(b: A11yBaseline, scan: A11yScan, record: LastScan, today: string)
   const app = scan.app?.id ?? '';
   const ours = (k: Known) =>
     k.platform === scan.platform && k.app === app && k.standard === scan.standard;
-  const known = new Set(b.findings.filter(ours).map(verdictKey));
+  const known = new Set(b.findings.filter(ours).map(keyOf));
   const live = b.waivers.filter((w) => w.expires === undefined || w.expires >= today);
   const old = b.waivers.filter((w) => w.expires !== undefined && w.expires < today);
   const status = new Map<string, Status>();
   const expired = new Set<string>();
   for (const f of record.findings) {
     for (const w of old) if (waives(w, f)) expired.add(waiverName(w));
-    const s = live.some((w) => waives(w, f))
-      ? 'waived'
-      : known.has(verdictKey(f))
-        ? 'known'
-        : 'new';
+    const s = live.some((w) => waives(w, f)) ? 'waived' : known.has(keyOf(f)) ? 'known' : 'new';
     status.set(own(f), s);
   }
-  const now = new Set(record.findings.map(verdictKey));
+  const now = new Set(record.findings.map(keyOf));
   const here = new Set(record.anchors);
   // the file holds many screens: one whose element is not on this one says nothing, and a scan cut short nothing at all
   const fixed = scan.truncated
@@ -149,10 +156,11 @@ function judge(b: A11yBaseline, scan: A11yScan, record: LastScan, today: string)
     : b.findings.filter(
         (k) =>
           ours(k) &&
-          !now.has(verdictKey(k)) &&
+          !now.has(keyOf(k)) &&
           here.has(k.anchor) &&
           Object.hasOwn(record.rules, k.rule) &&
-          (k.variant === undefined || record.variants.includes(k.variant)),
+          (k.variant === undefined ||
+            record.variants.some((v) => settingOf(v) === settingOf(k.variant))),
       );
   return { ours, status, expired: [...expired], fixed };
 }
@@ -167,7 +175,9 @@ function merged(
   record: LastScan,
   was: ReturnType<typeof judge>,
 ): A11yBaseline {
-  const now = new Set([...record.findings, ...was.fixed].map(verdictKey));
+  const now = new Set([...record.findings, ...was.fixed].map(keyOf));
+  // one the file holds at another value of its setting keeps the value it was written at: no byte changes for the phone
+  const held = new Map(b.findings.filter(was.ours).map((k) => [keyOf(k), k.variant]));
   const criteria = new Map(
     scan.issues.map((f) => [own({ id: f.id, variant: variantText(f.variant) }), f.criteria]),
   );
@@ -181,11 +191,11 @@ function merged(
       rule: f.rule,
       criteria: criteria.get(own(f)) ?? [],
       anchor: f.anchor,
-      ...(f.variant !== undefined && { variant: f.variant }),
+      ...(f.variant !== undefined && { variant: held.get(keyOf(f)) ?? f.variant }),
     }));
   return {
     ...b,
-    findings: [...b.findings.filter((k) => !was.ours(k) || !now.has(verdictKey(k))), ...added],
+    findings: [...b.findings.filter((k) => !was.ours(k) || !now.has(keyOf(k))), ...added],
   };
 }
 
@@ -215,7 +225,7 @@ export function withBaseline(
   }));
   const count = (s: Status) => issues.filter((f) => f.baseline === s).length;
   const ids = (ks: readonly Known[]) => [...new Set(ks.map((k) => k.id))];
-  const keys = (x: A11yBaseline) => new Set(x.findings.filter(was.ours).map(verdictKey));
+  const keys = (x: A11yBaseline) => new Set(x.findings.filter(was.ours).map(keyOf));
   const [before, after] = [keys(b), written && keys(written)];
   return {
     scan: {
@@ -234,8 +244,8 @@ export function withBaseline(
         ...(written &&
           after && {
             written: {
-              added: ids(written.findings.filter((k) => was.ours(k) && !before.has(verdictKey(k)))),
-              removed: ids(b.findings.filter((k) => was.ours(k) && !after.has(verdictKey(k)))),
+              added: ids(written.findings.filter((k) => was.ours(k) && !before.has(keyOf(k)))),
+              removed: ids(b.findings.filter((k) => was.ours(k) && !after.has(keyOf(k)))),
             },
           }),
       },

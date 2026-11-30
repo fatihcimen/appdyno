@@ -1,3 +1,4 @@
+import { AUDIT_SETTINGS } from '@appdyno/core';
 import type { FlowStep } from './format.js';
 import { mockRule } from './mock.js';
 import { FlowError, quote, show, tokens } from './tokens.js';
@@ -124,6 +125,11 @@ function checkOwnStep(st: FlowStep, line: number) {
     throw no('max is a whole number of findings');
   if (st.action === 'audit' && a.gate !== undefined && !AUDIT_GATES.includes(String(a.gate)))
     throw no(`gate is ${AUDIT_GATES.join(', ')}`);
+  const unknown = String(a.settings ?? '')
+    .split(',')
+    .filter((x) => x && !AUDIT_SETTINGS.includes(x));
+  if (st.action === 'audit' && unknown.length)
+    throw no(`settings are ${AUDIT_SETTINGS.join(', ')}, by commas: not ${unknown.join(', ')}`);
 }
 
 /** What a `screenshot`, `visual` or `setting` line needs beyond its words, refused as its line's error. */

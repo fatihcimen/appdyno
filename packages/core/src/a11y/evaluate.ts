@@ -92,7 +92,7 @@ export function elementFor(issue: AuditIssue, els: readonly UiElement[]): number
  * Where a judgement stands under the standard: the criteria it counts, and the AAA ones it does not as advice. A WCAG
  * finding with no criterion the standard counts is the platform's where the rule names its guidance, else none.
  */
-function placed(out: Judged, rule: A11yRule, S: ReadonlySet<string>) {
+export function placed(out: Judged, rule: A11yRule, S: ReadonlySet<string>) {
   const named = [...new Set([...(out.criteria ?? rule.criteria), ...(out.advisory ?? [])])];
   const criteria = named.filter((sc) => S.has(sc));
   const advisory = named.filter((sc) => !S.has(sc) && isAAA(sc));
@@ -108,8 +108,59 @@ const RANK = { wcag: 0, platform: 1, bestPractice: 2 } as const;
 const SURE = { certain: 0, likely: 1, 'needs-human': 2 } as const;
 const rank = (f: A11yFinding) =>
   RANK[f.class] * 10 + (f.outcome === 'failed' ? 0 : 5) + SURE[f.confidence];
+/** Findings in the order a person reads them. */
+export const byRank = (a: A11yFinding, b: A11yFinding) => rank(a) - rank(b);
 
-type Made = { finding: A11yFinding; anchor: string };
+/** A finding, and the anchor it is kept by. */
+export type Made = { finding: A11yFinding; anchor: string };
+
+/**
+ * A rule's judgement as a finding of its element, placed under the standard `S`: none where the standard counts none of
+ * its criteria and the rule names no guidance. Its id is given after, with the scan's others.
+ */
+export function findingOf(
+  rule: A11yRule,
+  out: Judged,
+  o: {
+    S: ReadonlySet<string>;
+    anchor: string;
+    element?: UiElement | undefined;
+    /** The issue it was made of; one a sweep's rule made itself has its place and element, and the rule's kind. */
+    issue?: Pick<AuditIssue, 'b' | 'element'> & { type?: AuditIssue['type'] };
+    rect?: Rect | undefined;
+    variant?: SweepVariant | undefined;
+    clean: (s: string) => string;
+  },
+): Made | undefined {
+  const where = placed(out, rule, o.S);
+  if (!where) return undefined;
+  const { issue, element: e, clean } = o;
+  const named = issue?.element?.d ?? issue?.element?.t;
+  const finding: A11yFinding = {
+    type: issue?.type ?? rule.type,
+    rule: rule.id,
+    message: clean(
+      issue && !issue.b && !issue.element ? `${out.message}, no element` : out.message,
+    ),
+    ...(named && { label: clean(named) }),
+    ...(o.rect && { rect: o.rect }),
+    ...(issue?.element && { element: cleanElement(issue.element, clean) }),
+    id: '',
+    outcome: out.outcome,
+    confidence: out.outcome === 'cantTell' ? 'needs-human' : out.confidence,
+    class: where.class,
+    criteria: where.criteria,
+    ...(where.advisory.length && { advisory: where.advisory }),
+    ...(where.class !== 'wcag' && where.guidance && { guidance: where.guidance }),
+    ...(e && { key: elementKeyOf(e, o.anchor, clean) }),
+    ...(out.measured && { measured: out.measured }),
+    ...(out.readings && { readings: out.readings }),
+    ...(out.exceptions && { exceptions: out.exceptions }),
+    source: rule.source,
+    ...(o.variant && { variant: o.variant }),
+  };
+  return { finding, anchor: o.anchor };
+}
 
 /** Each issue as its rule judges it, with the anchor it is kept by. */
 function judgeAll(r: AuditResult, ctx: EvaluateContext, S: ReadonlySet<string>): Made[] {
@@ -148,32 +199,17 @@ function judgeAll(r: AuditResult, ctx: EvaluateContext, S: ReadonlySet<string>):
       slack: 1 / ctx.scale,
     });
     if (out === 'passed') return [];
-    const where = placed(out, rule, S);
-    if (!where) return [];
     const anchor = i === undefined ? `none:${rule.id}` : (anchors[i] ?? '');
-    const named = issue.element?.d ?? issue.element?.t;
-    const finding: A11yFinding = {
-      type: issue.type,
-      rule: rule.id,
-      message: clean(!issue.b && !issue.element ? `${out.message}, no element` : out.message),
-      ...(named && { label: clean(named) }),
-      ...(tap && { rect: tap }),
-      ...(issue.element && { element: cleanElement(issue.element, clean) }),
-      id: '',
-      outcome: out.outcome,
-      confidence: out.outcome === 'cantTell' ? 'needs-human' : out.confidence,
-      class: where.class,
-      criteria: where.criteria,
-      ...(where.advisory.length && { advisory: where.advisory }),
-      ...(where.class !== 'wcag' && where.guidance && { guidance: where.guidance }),
-      ...(e && { key: elementKeyOf(e, anchor, clean) }),
-      ...(out.measured && { measured: out.measured }),
-      ...(out.readings && { readings: out.readings }),
-      ...(out.exceptions && { exceptions: out.exceptions }),
-      source: rule.source,
-      ...(ctx.variant && { variant: ctx.variant }),
-    };
-    return [{ finding, anchor }];
+    const m = findingOf(rule, out, {
+      S,
+      anchor,
+      element: e,
+      issue,
+      rect: tap,
+      variant: ctx.variant,
+      clean,
+    });
+    return m ? [m] : [];
   });
 }
 
@@ -239,7 +275,7 @@ function ruleCounts(
  * cantTell where the audit stopped at its limit before naming them all, inapplicable where its rules ran on none, else
  * untested.
  */
-function criteriaOf(
+export function criteriaOf(
   sc: readonly string[],
   rules: readonly RuleCount[],
   findings: readonly A11yFinding[],
@@ -297,7 +333,7 @@ export function evaluate(r: AuditResult, ctx: EvaluateContext): Evaluated {
     );
     if (v) f.verdict = v;
   }
-  const issues = made.map((m) => m.finding).sort((a, b) => rank(a) - rank(b));
+  const issues = made.map((m) => m.finding).sort(byRank);
   const criteria = criteriaOf(sc, rules, issues);
   return {
     scan: {

@@ -14,10 +14,14 @@ import { auditOfScreen } from './audit-screens.js';
 import {
   againstBaseline,
   baselineOf,
+  lastAudit,
+  OBSERVED_MAX,
   scanDirAllowed,
   scanOfAudit,
   writeScanDetail,
 } from './audit-scan.js';
+import { sweptScan } from './a11y-sweep.js';
+import { afterActions } from './turn.js';
 import { xcodeFolder } from './builds-found.js';
 import { notificationLine, notificationsOf } from './notifications.js';
 
@@ -26,8 +30,6 @@ const DEFAULT_LINES = 200;
 /** What an answer may hold of a log, however long its lines. */
 const MAX_LOG_CHARS = 20_000;
 const MAX_ISSUES = 50;
-/** What a device is asked for: observations the rules may judge as passed, more than the findings an answer lists. */
-const OBSERVED_MAX = 200;
 const Since = z.string().max(40).optional().describe('ISO time; default: since the last action');
 
 function appOf(s: Session, ctx: ServerContext, app?: string) {
@@ -128,16 +130,10 @@ export function diagnoseOps(ctx: ServerContext, { clean }: Answers) {
         })
         .strict(),
       output: AuditOut,
-      // with dir or a baseline to write it writes on this Mac; the device stays as it was
+      // with dir, or a baseline to write, it writes on this Mac; settings it changes are written down first and put
+      // back, so nothing is lost and a client need not ask before an audit, which a sweep is
       annotations: SAVES,
       run: async ({ types, maxIssues, standard, settings, dir, baseline, update = false }) => {
-        // shortcut: the sweep (lane C) is not built yet; a given setting is refused, never left out unsaid
-        if (settings?.length)
-          throw new ToolError(
-            'settings: checking again under each setting is not in this build yet',
-            'UNSUPPORTED',
-            'check_screen without settings, or set_device the setting and check again',
-          );
         if (update && !baseline)
           throw new ToolError(
             'accessibility_baseline needs baseline: the file to write',
@@ -146,16 +142,26 @@ export function diagnoseOps(ctx: ServerContext, { clean }: Answers) {
         if (dir) scanDirAllowed(ctx.policy, dir);
         const base = baseline === undefined ? undefined : baselineOf(ctx.policy, baseline, update);
         const s = await ctx.session();
-        const { r, note, screen } = await auditOfScreen(s, () =>
-          s.device.audit({ ...(types && { types }), maxIssues: OBSERVED_MAX }),
-        );
-        const judged = scanOfAudit(s, r, screen, {
-          ...(standard && { standard }),
-          ...(types && { types }),
-          clean,
-        });
+        const audit = () => s.device.audit({ ...(types && { types }), maxIssues: OBSERVED_MAX });
+        const o = { standard, types, clean };
+        // a sweep changes the device: in turn with the actions sent before it, as `inTurn` passes a call that reads
+        const { engine, note, swept, screen, ...judged } = settings?.length
+          ? await afterActions(ctx.acting, () => sweptScan(s, { ...o, settings, audit }))
+          : await auditOfScreen(s, audit).then(({ r, note, screen }) => {
+              const judged = scanOfAudit(s, r, screen, o);
+              return {
+                scan: judged.scan,
+                record: judged.record,
+                engine: r.engine,
+                note,
+                swept: judged,
+                screen: screen.hash,
+              };
+            });
+        // a setting's finding is matched with its setting, as the file keeps it
         const scan = base ? againstBaseline(judged, base, update, ctx.policy) : judged.scan;
         if (dir) scan.files = await writeScanDetail(s, ctx.policy, dir, scan);
+        lastAudit.set(s, { scan, swept, screen });
         const [head = '', ...rest] = scanSummary(scan, {
           unit: sizeUnitOf(s.device).unit,
           ...(scan.app && { app: scan.app.id }),
@@ -165,7 +171,7 @@ export function diagnoseOps(ctx: ServerContext, { clean }: Answers) {
         });
         return reply(
           [head, ...(note ? [note] : []), ...rest].join('\n'),
-          auditData(r.engine, scan, maxIssues),
+          auditData(engine, scan, maxIssues),
         );
       },
     }),

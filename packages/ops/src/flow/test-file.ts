@@ -73,7 +73,7 @@ const freshOf = (file: string, o: Pick<FileOptions, 'noSetup'>, policy: Policy) 
  */
 export type FileRun = Pick<
   RunCase,
-  'outcome' | 'ms' | 'attempts' | 'steps' | 'out' | 'teardown' | 'cleanup' | 'measured'
+  'outcome' | 'ms' | 'attempts' | 'steps' | 'out' | 'teardown' | 'cleanup' | 'measured' | 'a11y'
 > & { stops?: string };
 
 /** A file of a test run, with its retries: what it logs as it goes, and how it ended. */
@@ -253,6 +253,7 @@ export function fileRunner(
         })),
       }),
       ...(out && { out }),
+      ...(result?.a11y?.length && { a11y: result.a11y }),
       ...(result?.teardown && { teardown: { ok: left.length === 0, failed: left } }),
       ...cleanup,
       ...(busy && {

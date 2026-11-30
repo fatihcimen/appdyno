@@ -110,6 +110,27 @@ function comparedLine(scan: A11yScan, app: string | undefined) {
   ];
 }
 
+/** How a setting's check ended, in words. */
+const ENDED: Record<NonNullable<A11yScan['sweep']>['ran'][number]['outcome'], string> = {
+  checked: 'checked',
+  'not-set': 'not set',
+  'screen-changed': 'not checked, the screen changed',
+  failed: 'not checked',
+};
+
+/** What a sweep did: each setting and how its check ended, and whether all was put back, else what to do. */
+export function sweepLine(scan: Pick<A11yScan, 'sweep'>) {
+  const sw = scan.sweep;
+  if (!sw) return [];
+  const each = sw.ran.map(
+    (r) => `${r.setting} ${r.value} ${ENDED[r.outcome]}${r.why ? ` (${r.why})` : ''}`,
+  );
+  const back = sw.notRestored.length
+    ? `could not put back ${sw.notRestored.join('; ')}: set_device restore`
+    : 'all put back';
+  return [`settings: ${[...each, back].join('; ')}`];
+}
+
 /**
  * What a baseline file says of a scan, or what the scan wrote into it, in one line: new, known and waived counted, the
  * file's fixed ones by id, as `rewrite` takes them out, and waivers that ran out.
@@ -164,6 +185,7 @@ export function scanSummary(
       ) || 'none'
     }`,
     ...(scan.truncated ? ['more were found than listed: the audit stopped at its limit'] : []),
+    ...sweepLine(scan),
     ...(o.folder ? [`full detail: ${o.folder}/scan.json, crops in ${o.folder}/crops`] : []),
   ];
 }

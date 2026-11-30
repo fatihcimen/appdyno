@@ -1,4 +1,4 @@
-import { median } from '@appdyno/core';
+import { median, RunAudit } from '@appdyno/core';
 import { z } from 'zod';
 import type { TestCase, TestSuite } from './junit.js';
 
@@ -75,6 +75,8 @@ const Case = z.object({
   cleanup: z.object({ ok: z.boolean(), failed: z.array(z.string()) }).optional(),
   /** Why it did not run, where a file before it on its device was not put back after and nothing else says. */
   why: z.string().optional(),
+  /** The last attempt's accessibility audits, at its audit steps and under an `audit each` line: `a11y.json`'s. */
+  a11y: z.array(RunAudit).optional(),
   /**
    * A measured file's scenario, and what the gate said of the run it kept: `pass`, `regression` or `inconclusive`; where
    * it was measured again, how many goes were judged pooled, and what measuring again did or why it was not done.

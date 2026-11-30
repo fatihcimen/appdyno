@@ -45,7 +45,7 @@ export const checkScreen = ({ audit, visual }: Pick<Pieces, 'audit' | 'visual'>)
         ...audit.input.omit({ update: true }).shape,
       })
       .strict(),
-    // a baseline and a scan's detail are files on this Mac; settings are changed for the check and put back
+    // a baseline and a scan's detail are files on this Mac; settings a sweep changes are written down first and put back
     annotations: SAVES,
     parts: [audit, visual],
     pick: ({ check, ...a }) =>
