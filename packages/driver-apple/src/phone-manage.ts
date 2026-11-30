@@ -23,7 +23,7 @@ import { awaitAppExit, signalApp, suspendApp, suspendedApp } from './phone-proce
 import { setVoiceOver, voiceOver } from './phone-voiceover.js';
 import { IN_SETTINGS_APP, type SettingsHands } from './settings-app.js';
 import { lockTimes, readInSettings, setInSettings } from './settings-switches.js';
-import { readWhole, setWhole } from './settings-language.js';
+import { keepKeyboards, readKeyboards, readWhole, setWhole } from './settings-language.js';
 import { assertBundle } from './simctl.js';
 import {
   DATA_FOLDERS,
@@ -289,7 +289,8 @@ const WHOLE_SAID =
 
 /**
  * A phone's appearance through `devicectl`; what it has no switch for says so. What only its Settings app holds, Web
- * Inspector, Auto-Lock, AssistiveTouch and the whole phone's language and region, is set there by the runner.
+ * Inspector, Auto-Lock, AssistiveTouch, the whole phone's language and region and the keyboards a language brings, is set
+ * there by the runner.
  */
 export class PhoneSettings implements DeviceSettings {
   private readonly conditions: PhoneConditions;
@@ -311,7 +312,10 @@ export class PhoneSettings implements DeviceSettings {
 
   /** Whether reading or setting `name` drives the phone's Settings app, which a look must not do. */
   inSettingsApp(name: SettingName, app?: string) {
-    return !!this.inSettings && (IN_SETTINGS_APP.has(name) || (name === 'locale' && app === ''));
+    return (
+      !!this.inSettings &&
+      (IN_SETTINGS_APP.has(name) || name === 'keyboards' || (name === 'locale' && app === ''))
+    );
   }
 
   /** `run` in Settings, where this phone has a runner to drive it. */
@@ -349,6 +353,7 @@ export class PhoneSettings implements DeviceSettings {
     if (name === 'locale' && app === '' && this.inSettings) return this.inSettings(readWhole);
     if (name === 'locale') return appLanguage(this.ctl.udid, this.appOf(app));
     if (IN_SETTINGS_APP.has(name)) return this.settingsApp(name, (h) => readInSettings(h, name));
+    if (name === 'keyboards') return this.settingsApp(name, readKeyboards);
     if (name === 'network' || name === 'thermal') return this.conditions.get(name);
     if (name === 'suspended') return suspendedApp(this.ctl, this.appOf(app, name));
     if (name === 'voiceover') return voiceOver(this.ctl);
@@ -387,6 +392,10 @@ export class PhoneSettings implements DeviceSettings {
     if (IN_SETTINGS_APP.has(name)) {
       await this.settingsApp(name, (h) => setInSettings(h, name, value));
       return IN_SETTINGS_SAID;
+    }
+    if (name === 'keyboards') {
+      await this.settingsApp(name, (h) => keepKeyboards(h, value));
+      return;
     }
     if (name === 'locale') {
       const bundle = this.appOf(app);

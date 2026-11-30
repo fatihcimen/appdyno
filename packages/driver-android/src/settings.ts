@@ -223,6 +223,7 @@ export class AndroidSettings implements DeviceSettings {
       case 'standby':
       case 'enrolment':
       case 'suspended':
+      case 'keyboards':
         throw new DeviceError('UNSUPPORTED', NO_GLASS(name));
       case 'web_inspector':
       case 'auto_lock':

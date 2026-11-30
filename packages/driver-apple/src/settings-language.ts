@@ -223,23 +223,28 @@ async function addLanguage(h: SettingsHands, lang: string, first: boolean) {
   if (button) await h.restarting(centre(button), !first);
 }
 
-async function removeLanguages(h: SettingsHands, ids: string[]) {
+/** In Edit, each row's Remove and then the Delete it brings: the Done button, the caller's to touch. */
+async function removeRows(h: SettingsHands, ids: string[], page: string) {
   // the page is read as it comes in, before its bar has its buttons
-  const { node: edit } = await seek(h, barButton, 'Edit button on Language & Region');
+  const { node: edit } = await seek(h, barButton, `Edit button on ${page}`);
   await h.tap(centre(edit));
   for (const id of ids) {
-    let now = await h.read();
-    const row = rowOf(now, id);
-    const remove = row && controls(now, row)[0];
-    if (!row || !remove) throw notOnPage(`Remove control of ${id}`, now);
+    // each where it stands clear, as a long list holds its last rows below the screen
+    const { node: row, tree } = await seek(h, (t) => rowOf(t, id), `row ${id}`);
+    const remove = controls(tree, row)[0];
+    if (!remove) throw notOnPage(`Remove control of ${id}`, tree);
     await h.tap(centre(remove));
-    now = await h.read();
+    const now = await h.read();
     // its Remove slid away to the left, and Delete stands rightmost
     const del = controls(now, row).at(-1);
     if (!del) throw notOnPage(`Delete button of ${id}`, now);
     await h.tap(centre(del));
   }
-  const { node: done } = await seek(h, barButton, 'Done button on Language & Region');
+  return (await seek(h, barButton, `Done button on ${page}`)).node;
+}
+
+async function removeLanguages(h: SettingsHands, ids: string[]) {
+  const done = await removeRows(h, ids, 'Language & Region');
   // a question may come first, or the restart at once
   await h.restarting(centre(done), true);
   const button = await answer(h);
@@ -338,4 +343,49 @@ export async function setWhole(h: SettingsHands, value: string) {
     'UNSUPPORTED',
     `Language & Region did not come to ${value} in ${STEPS} changes: it reads ${wholeOn(await page(h))}`,
   );
+}
+
+/**
+ * The Keyboards page under General's Keyboard, read on iOS 27.2.1: each keyboard's row has its identifier as its id, as
+ * `tr_TR@sw=Turkish-Q;hw=Automatic`, and the list ends with Add New Keyboard's row. A language added brings its keyboard
+ * there, which its removal leaves.
+ */
+const KEYBOARDS = 'prefs:root=General&path=Keyboard/KEYBOARDS';
+const ADD_KEYBOARD = 'AddNewKeyboard';
+/** The identifier of a keyboard of iOS's own, the only kind a language brings: another app's is left as it is. */
+const KEYBOARD_ID = '@sw=';
+
+/** The phone's keyboards, by their identifiers as the page lists them, gathered from its top to Add New Keyboard. */
+export async function readKeyboards(h: SettingsHands) {
+  if (!h.link)
+    throw new DeviceError(
+      'UNSUPPORTED',
+      'the Keyboards page opens by its link, which this device takes none of',
+    );
+  await h.link(KEYBOARDS);
+  const ids = new Set<string>();
+  const { tree } = await seek(
+    h,
+    (t) => {
+      for (const n of t.nodes) if (n.c === 'Cell' && n.id?.includes(KEYBOARD_ID)) ids.add(n.id);
+      return byId(ADD_KEYBOARD)(t);
+    },
+    'Add New Keyboard row',
+  );
+  // a phone has one at least: none read is a page not read, which a put back would take for none to keep
+  if (ids.size === 0) throw notOnPage('keyboard row', tree);
+  return [...ids].join(', ');
+}
+
+/**
+ * Takes off each keyboard `value` does not list, as a person does in Edit: one it lists and the phone has not got is
+ * not added.
+ */
+export async function keepKeyboards(h: SettingsHands, value: string) {
+  const keep = value.split(', ').filter(Boolean);
+  if (keep.length === 0)
+    throw new DeviceError('INVALID_ARGUMENT', 'keyboards: the identifiers to keep, as read');
+  const extra = (await readKeyboards(h)).split(', ').filter((id) => !keep.includes(id));
+  if (extra.length === 0) return;
+  await h.tap(centre(await removeRows(h, extra, 'Keyboards')));
 }

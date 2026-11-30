@@ -145,6 +145,33 @@ export class SimulatorSettings implements DeviceSettings {
       : `${locale} (languages ${list?.join(', ') ?? 'none'})`.trim();
   }
 
+  /**
+   * The keyboards, by their identifiers as the simulator lists them, which a language added brings: `none` where it has
+   * no list of its own.
+   */
+  private async keyboards() {
+    const said = await this.spawn('defaults', 'read', '-g', 'AppleKeyboards').catch(
+      (e: unknown) => {
+        if (e instanceof Error && /Could not find key|does not exist/.test(e.message))
+          return undefined;
+        throw e;
+      },
+    );
+    if (said === undefined) return 'none';
+    return [...said.matchAll(/"([^"]*)"|([^\s(),"]+)/g)].map((m) => m[1] ?? m[2]).join(', ');
+  }
+
+  /** Takes off each keyboard `value` does not list, and adds none: `none` takes the list away. */
+  private async keepKeyboards(value: string) {
+    const now = await this.keyboards();
+    const kept = now.split(', ').filter((k) => value.split(', ').includes(k));
+    // a list that would keep none is left as it is, which its read back says
+    if (now === 'none' || (value !== 'none' && kept.length === 0)) return;
+    if (value === 'none') await this.spawn('defaults', 'delete', '-g', 'AppleKeyboards');
+    else await this.spawn('defaults', 'write', '-g', 'AppleKeyboards', '-array', ...kept);
+    await Promise.all(KEYBOARD_TOLD.map((told) => this.spawn('notifyutil', '-p', told)));
+  }
+
   /** Sets both keys as `wholeLocale` reads them: a locale alone makes its one language, and none removes both. */
   private async setWholeLocale(value: string) {
     const parts = wholeLocaleParts(value);
@@ -250,6 +277,8 @@ export class SimulatorSettings implements DeviceSettings {
         throw new DeviceError('UNSUPPORTED', NO_SUSPEND);
       case 'autocorrect':
         return this.corrections();
+      case 'keyboards':
+        return this.keyboards();
       case 'thermal':
         throw new DeviceError(
           'UNSUPPORTED',
@@ -337,6 +366,9 @@ export class SimulatorSettings implements DeviceSettings {
         throw new DeviceError('UNSUPPORTED', NO_SUSPEND);
       case 'autocorrect':
         return this.correct(value);
+      case 'keyboards':
+        await this.keepKeyboards(value);
+        return;
       case 'orientation': {
         if (Object.values(FLAT).includes(value as Flat)) {
           await layFlat(this.ctl, value as Flat);

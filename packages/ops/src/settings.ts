@@ -13,11 +13,9 @@ import { z } from 'zod';
 import type { Answers } from './answers.js';
 import { certificateOp } from './certificate.js';
 import type { ServerContext } from './context.js';
-import { prefsBack } from './data-prefs.js';
-import { mediaRestored } from './media.js';
-import { capturingApp } from './network-capture.js';
 import { getting, pastLock } from './past-lock.js';
 import { conditionApp, preset } from './presets.js';
+import { restoreAll } from './restore-all.js';
 import { SettingOut } from './schemas.js';
 import { passcodeOp } from './passcode.js';
 import { routeNow, stopRoute } from './route.js';
@@ -127,6 +125,15 @@ export async function setCondition(s: Session, name: SettingName, value: string,
       if (await readsAsItWas(s, 'battery')) forget(s, 'battery');
     };
     const { first, now: before } = await writeDown(s, settings, name, app);
+    // a language added brings its keyboard, which its removal leaves: those the device has are written down with it
+    const typed =
+      name === 'locale' && !app
+        ? await writeDown(s, settings, 'keyboards').catch((e: unknown) => {
+            if (e instanceof DeviceError && e.code === 'UNSUPPORTED') return undefined;
+            if (first) forget(s, name);
+            throw e;
+          })
+        : undefined;
     let said: string | undefined;
     try {
       // told once, here, and never by a put back, which leaves the charger to its own record
@@ -137,6 +144,7 @@ export async function setCondition(s: Session, name: SettingName, value: string,
       if (first && (await readsAsItWas(s, name, app))) {
         forget(s, name);
         await replug();
+        if (typed?.first && (await readsAsItWas(s, 'keyboards'))) forget(s, 'keyboards');
       }
       throw e;
     }
@@ -144,6 +152,7 @@ export async function setCondition(s: Session, name: SettingName, value: string,
     const now = await getting(s, name, app);
     const moved = !same(now, before);
     if (first && !moved) forget(s, name);
+    if (typed?.first && !moved) forget(s, 'keyboards');
     if (!moved) await replug();
     // what did not move is not written down, so nothing goes back
     const also = [said, ...(moved ? [whenBack(s)] : [])].filter(Boolean).join('; ');
@@ -311,9 +320,11 @@ export function restoreConditions(s: Session, whose: Whose) {
     const left: string[] = [];
     /** What each condition put back reads now, as its read-back found it. */
     const now: Record<string, string> = {};
-    const changes = conditions.read(s.device.serial) ?? {};
-    // the newest first: two names can hold one thing (Android's animations and reduce_motion), and the older holds the user's value
-    for (const [name, c] of Object.entries(changes).reverse()) {
+    const changes = Object.entries(conditions.read(s.device.serial) ?? {}).reverse();
+    // the newest first: two names can hold one thing (Android's animations and reduce_motion), and the older holds the
+    // user's value. The keyboards last, as a language put back may bring its keyboard again
+    const keyboardsLast = ([name]: [string, unknown]) => Number(name === 'keyboards');
+    for (const [name, c] of changes.sort((a, b) => keyboardsLast(a) - keyboardsLast(b))) {
       if (!whose(c.owner)) {
         left.push(`${name} (pid ${String(c.owner?.pid)})`);
         continue;
@@ -336,45 +347,6 @@ export function restoreConditions(s: Session, whose: Whose) {
       }
     }
     return { restored, failed, left, reads: now };
-  });
-}
-
-/**
- * `restore`: the conditions this tool changed put back, the probes its launches hold let go, and the photos and videos
- * it added taken out, each where no other live process holds it.
- */
-async function restoreAll(s: Session) {
-  const { restored, failed, left, reads } = await restoreConditions(
-    s,
-    (owner) => !heldElsewhere(owner),
-  );
-  const holds = s.device.holds;
-  // a capture that runs on reads its probe in the app's next start too: its stop lets that one go
-  const capturing = capturingApp(s.device.serial);
-  const held = holds && !heldElsewhere(holds.holder()?.owner) ? holds.letGo(capturing) : [];
-  const out = await mediaRestored(s.device.addedMedia, (owner) => !heldElsewhere(owner));
-  const prefs = await prefsBack(s, (owner) => !heldElsewhere(owner));
-  const notRestored = [...failed, ...out.failed, ...prefs.failed];
-  const t =
-    [
-      ...(restored.length > 0 ? [`restored ${restored.join('; ')}`] : []),
-      ...out.done,
-      ...prefs.restored,
-      ...(held.length > 0
-        ? [`let go of ${held.join('; ')}: a probe stays in its app until the app next starts`]
-        : []),
-      ...(capturing && holds?.holder()
-        ? [
-            `kept the network probe in ${capturing}, whose capture still runs: capture_network stop ends it`,
-          ]
-        : []),
-      ...notRestored.map((f) => `could not restore ${f}`),
-      ...left.map((l) => `left alone, as its process still runs: ${l}`),
-    ].join('\n') || 'nothing was changed';
-  return reply(t, {
-    done: t,
-    ...(notRestored.length > 0 && { notRestored }),
-    ...(Object.keys(reads).length > 0 && { reads }),
   });
 }
 

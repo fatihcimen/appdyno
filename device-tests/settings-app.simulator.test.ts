@@ -13,9 +13,10 @@ import { takeAgentsLost } from './one-agent.js';
  * Our own simulator's Settings app (APPDYNO_IOS_UDID, never a default), driven by the runner as an iPhone's is: the three
  * switches only an iPhone's Settings has are refused saying so, and the whole language and region are read in Language &
  * Region as `simctl`'s defaults have them, then set there through each restart Settings makes, a region and a second
- * language, and put back exactly as read. Every touch is the runner's, as on a phone. What a failed case left is put
- * back by the simulator's own way, and AuthKit's copy of the region, which a change of region writes, as it was, as are
- * the keyboards, as a language added brings its own, which its removal leaves.
+ * language, and put back exactly as read, with the keyboards read before: the one German brought, which its removal
+ * leaves, is taken off. Every touch is the runner's, as on a phone. What a failed case left is put back by the
+ * simulator's own way, and AuthKit's copy of the region, which a change of region writes, as it was, as are the
+ * keyboards.
  */
 const udid = process.env.APPDYNO_IOS_UDID ?? '';
 const SETTINGS = 'com.apple.Preferences';
@@ -29,7 +30,7 @@ describe.skipIf(!udid)("a simulator's Settings app, driven by the runner", () =>
   let h: SettingsHands;
   let was: string;
   let authKit: string | undefined;
-  let keyboards: string[] = [];
+  let keyboards = 'none';
   const simctl = new Simctl();
   let device: Device;
   /** The whole simulator's language as `simctl`'s defaults have it, read by the simulator's own way. */
@@ -43,11 +44,7 @@ describe.skipIf(!udid)("a simulator's Settings app, driven by the runner", () =>
     device = (await o.ctx.session()).device;
     h = handsOf(device, () => simctl.pid(udid, SETTINGS));
     was = await whole();
-    keyboards = defaults('read', '-g', 'AppleKeyboards')
-      .replace(/^\(|\)$/g, '')
-      .split(',')
-      .map((k) => k.trim().replace(/^"|"$/g, ''))
-      .filter(Boolean);
+    keyboards = await device.settings.get('keyboards');
     try {
       authKit = defaults('read', '-g', 'AKLastLocale');
     } catch {
@@ -59,7 +56,8 @@ describe.skipIf(!udid)("a simulator's Settings app, driven by the runner", () =>
     // by the simulator's own way, past the record of conditions, which would put back what a failed case left
     if ((await whole()) !== was) await device.settings.set('locale', was, '');
     if (authKit) defaults('write', '-g', 'AKLastLocale', authKit);
-    if (keyboards.length) defaults('write', '-g', 'AppleKeyboards', '-array', ...keyboards);
+    if (keyboards !== 'none')
+      defaults('write', '-g', 'AppleKeyboards', '-array', ...keyboards.split(', '));
     await simctl.terminate(udid, SETTINGS).catch(() => undefined);
     o.ctx.close();
   }, 300_000);
@@ -89,6 +87,12 @@ describe.skipIf(!udid)("a simulator's Settings app, driven by the runner", () =>
     await setWhole(h, was);
     expect(await readWhole(h)).toBe(was);
     expect(await whole()).toBe(was);
+    // German brought its keyboard, which its removal left: taken off by the keyboards read before, and none of them
+    const brought = (await device.settings.get('keyboards')).split(', ');
+    expect(brought).toEqual(expect.arrayContaining(keyboards.split(', ')));
+    expect(brought.length).toBeGreaterThan(keyboards.split(', ').length);
+    await device.settings.set('keyboards', keyboards);
+    expect(await device.settings.get('keyboards')).toBe(keyboards);
     // each change restarted Settings, and the runner with it, which a read past it started again
     expect(takeAgentsLost()).toBeGreaterThan(0);
   }, 600_000);
