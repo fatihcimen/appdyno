@@ -142,6 +142,18 @@ for (const s of SUITES)
             `tcp:${String(s.port)}`,
           ]);
         ok(await t.call('manage_app', { action: 'install', path: s.built }));
+        // Android 17 asks for local network access at a debug build's first launch, as React Native's dev support
+        // requests it before it reaches Metro, and nothing loads until it is answered; an older one asks nothing
+        if (s.platform === 'android') {
+          ok(await t.call('launch_app', { restart: true, read: 'none' }));
+          const end = Date.now() + 15_000;
+          let r = await t.call('answer_alert', { answer: 'allow', read: 'none' });
+          while (r.error && Date.now() < end) {
+            await new Promise((done) => setTimeout(done, 500));
+            r = await t.call('answer_alert', { answer: 'allow', read: 'none' });
+          }
+          console.log(`local network access: ${r.text}`);
+        }
       }, 300_000);
       afterAll(() => {
         t.ctx.close();
