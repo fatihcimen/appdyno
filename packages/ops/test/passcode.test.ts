@@ -521,7 +521,8 @@ describe('the value stays out of everything', () => {
     // in a flow's file the line is refused before the run: no record, report or log of a run has it
     const dir = mkdtempSync(join(tmpdir(), 'appdyno-flow-'));
     const file = join(dir, 'a.flow');
-    writeFileSync(file, `app dev.app\nsetting preset dark_mode=on,passcode=${value}\n`);
+    // quoted, as a value that holds an equals sign is written
+    writeFileSync(file, `app dev.app\nsetting preset "dark_mode=on,passcode=${value}"\n`);
     const e = (() => {
       try {
         return readFlow(file, ANYWHERE);
