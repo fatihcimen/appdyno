@@ -5,18 +5,20 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { fakeSecretTool } from '@appdyno/testing/fake-secrets.js';
 import { passcodeTool, UNLOCKED } from '@appdyno/ops';
 import { Devicectl, PASSCODE_WRONG, stateDir, sleep as pause } from './workspace.js';
-import { IPHONE, onIphone, type Call } from './helpers.js';
+import { IPHONE_FIXTURE, opsOn, runnerPhones, type Call } from './helpers.js';
 import { untilWithin } from './until.js';
 
 /**
- * The saved passcode typed by the runner on our own iPhone's lock screen (APPDYNO_IPHONE_UDID), on a day with its owner:
- * he sets a test passcode of 4 or 6 digits on the phone, with Require Passcode set to Immediately, and gives it in chat;
- * the run is given it as APPDYNO_IPHONE_TEST_PASSCODE, and the store is one in memory, so no keychain hears of it. Saved
+ * The saved passcode typed by the runner on our own iPhone's lock screen, by its own gate, on a day with its owner: he
+ * sets a test passcode of 4 or 6 digits on the phone, with Require Passcode set to Immediately, and gives it in chat;
+ * the run is given the phone as APPDYNO_PASSCODE_IPHONE and that passcode as APPDYNO_PASSCODE_PIN, the fixture as the
+ * iPhone suites take it, and the store is one in memory, so no keychain hears of it. No sweep runs it. Saved
  * by `set_device passcode`; `set_device unlock` and a read open the phone; a recording of it refuses the unlock; the
  * passcode is in nothing `xcodebuild` keeps nor any file the run made; a wrong one is tried once, far from the cap. He
  * takes the passcode off the phone afterwards.
  */
-const PASSCODE = process.env.APPDYNO_IPHONE_TEST_PASSCODE ?? '';
+const IPHONE = process.env.APPDYNO_PASSCODE_IPHONE ?? '';
+const PASSCODE = process.env.APPDYNO_PASSCODE_PIN ?? '';
 const APP = 'dev.appdyno.fixture';
 const until = untilWithin(15_000);
 const wanted = async () => (await new Devicectl(IPHONE).passcodeWanted()) === true;
@@ -29,7 +31,7 @@ const everythingIn = (dir: string, since: number): string =>
     .map((f) => readFileSync(f).toString('latin1'))
     .join('\n');
 
-describe.runIf(IPHONE && /^\d{4}(\d{2})?$/.test(PASSCODE))(
+describe.runIf(IPHONE && IPHONE_FIXTURE && /^\d{4}(\d{2})?$/.test(PASSCODE))(
   'the saved passcode on an iPhone',
   () => {
     const began = Date.now();
@@ -44,7 +46,8 @@ describe.runIf(IPHONE && /^\d{4}(\d{2})?$/.test(PASSCODE))(
 
     beforeAll(async () => {
       passcodeTool(fakeSecretTool(), mkdtempSync(join(tmpdir(), 'appdyno-passcode-count-')));
-      call = (await onIphone(APP)).call;
+      await new Devicectl(IPHONE).install(IPHONE_FIXTURE);
+      call = opsOn(runnerPhones(), IPHONE, APP).call;
     }, 300_000);
 
     afterAll(async () => {

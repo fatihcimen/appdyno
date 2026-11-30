@@ -49,6 +49,8 @@ const OWN_GATE = [
   'netpane-look.test.ts',
   'netpane-messages.test.ts',
   'netpane-shared.test.ts',
+  'passcode.android.test.ts',
+  'passcode.iphone.test.ts',
   'pool.test.ts',
   'several-devices.test.ts',
   'soak.test.ts',
