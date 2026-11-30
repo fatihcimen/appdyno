@@ -19,4 +19,9 @@ NS_ASSUME_NONNULL_BEGIN
 @property(nonatomic, readonly) NSString *said;
 @end
 
+/// What a person typed in a field, kept as the parent shows the same part again otherwise, as with real values on or off:
+/// a field left as it was shown takes the new text, and one edited keeps its words, each value still hidden in it filled
+/// in as real values come, and each real value in it hidden again as they go.
+NSString *MVKeptEdit(NSString *typed, NSString *was, NSString *now);
+
 NS_ASSUME_NONNULL_END

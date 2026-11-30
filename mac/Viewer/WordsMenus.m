@@ -24,6 +24,7 @@ const MVWordRow MVWordTableMenus[] = {
     {"Install and Restart", "Kur ve Yeniden Başlat"},
     {"The update did not finish", "Güncelleme tamamlanmadı"},
     {"appdyno could not be started", "appdyno başlatılamadı"},
+    {"%@ could not be shown", "%@ gösterilemedi"},
     {"appdyno gave no answer.", "appdyno yanıt vermedi."},
     {"Appdyno %@ is available", "Appdyno %@ çıktı"},
     {"You have %@. It is downloaded and checked, then Appdyno opens again.", "Sizdeki sürüm %@. Yenisi indirilip denetlenir, sonra Appdyno yeniden açılır."},

@@ -61,7 +61,11 @@ typedef NS_ENUM(NSInteger, MVTone) { MVToneLive,
                                      MVToneBusy,
                                      MVToneNeedsYou,
                                      MVToneAgent,
-                                     MVToneBad };
+                                     MVToneBad,
+                                     MVToneFailed };
+/// A state's symbol and colour, as the capsule shows it; the ring around a device takes the same colour.
+NSString *MVToneSymbol(MVTone tone);
+NSColor *MVToneColor(MVTone tone);
 
 /// All that is happening to a device, and the one thing to say of it now.
 @interface MVStatusLine : NSObject
@@ -265,6 +269,8 @@ NSColor *MVMarkRed(void);
 @property(nonatomic, copy, nullable) void (^onSelect)(MVRow *_Nullable row);
 /// A row is something to press, and none is ever selected: a second click on it means as much as the first.
 @property(nonatomic, copy, nullable) void (^onClick)(MVRow *row);
+/// A click on the row already chosen, which chooses nothing new: a folder's second click, which closes it.
+@property(nonatomic, copy, nullable) void (^onClickChosen)(MVRow *row);
 /// A row's own button pressed, by its `key`.
 @property(nonatomic, copy, nullable) void (^onButton)(MVRow *row);
 @property(nonatomic, readonly, nullable) MVRow *selected;
@@ -341,7 +347,7 @@ void MVGiveWay(NSSplitViewItem *item, BOOL narrow, BOOL *gaveWay);
 @property(nonatomic, weak, nullable) id holder;
 /// What takes the room in place of a device.
 @property(nonatomic, nullable) NSView *place;
-/// What lies over a device for a moment.
+/// What lies over a device: a moment's hint, or what failed until it is closed.
 @property(nonatomic, nullable) NSView *note;
 /// A goal's steps, at the side of what stands in it.
 @property(nonatomic, nullable) NSView *path;

@@ -44,12 +44,12 @@ NSPoint MVRowOrigin(NSRect room, NSSize size, NSInteger at, NSInteger of) {
     _sideName.lineBreakMode = NSLineBreakByTruncatingTail;
     [_stage addSubview:_sideName];
   }
-  // the room's bar speaks of one side: each says its own, a failure where the person looks, in red
+  // the room's bar speaks of one side: each says its own, a failure where the person looks, in its colour
   NSString *how = _line.failing ?: _line.pairing;
   NSString *name = _line.name ?: @"";
   // the device's name is its own, and what is said of it names the other device as it is
   _sideName.stringValue = how.length ? [NSString stringWithFormat:@"%@ · %@", name, MVSentence(how)] : name;
-  _sideName.textColor = _line.failing ? MVRed() : MVInkColor();
+  _sideName.textColor = _line.failing ? MVToneColor(MVToneFailed) : MVInkColor();
   _sideName.frame = NSMakeRect(8, MAX(2, NSMinY(_frame.frame) - 24), _stage.bounds.size.width - 16, 20);
 }
 

@@ -75,7 +75,8 @@ void MVPokeListRow(MVList *list, NSString *title) {
   [list.window layoutIfNeeded];
   [list.window displayIfNeeded];
   if (tablesTakeClicks()) return MVRealClick(list.window, [list pointOfRow:at]);
-  // the table's own choosing, which its click would have set off
+  // the table's own choosing, which its click would have set off; on the row already chosen, the table's action
+  if ([list.selected.key isEqual:list.rows[at].key] && list.onClickChosen) return list.onClickChosen(list.rows[at]);
   [list selectKey:list.rows[at].key];
 }
 

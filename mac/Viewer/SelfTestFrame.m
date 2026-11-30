@@ -261,7 +261,12 @@ static void checkRoomPair(void) {
                  @"failing": @"No Add here"}];
   NSTextField *first = [one valueForKey:@"_sideName"], *second = [two valueForKey:@"_sideName"];
   MVCheck(@"room pair: each picture says whose it is and where a touch goes", !first.hidden && [first.stringValue isEqual:@"First · To both"], first.stringValue);
-  MVCheck(@"room pair: a touch that failed on one says why under it, in red, though the bar is the other's", !second.hidden && [second.stringValue isEqual:@"Second · No Add here"] && ![second.textColor isEqual:first.textColor], second.stringValue);
+  MVCheck(@"room pair: a touch that failed on one says why under it, in its colour, though the bar is the other's", !second.hidden && [second.stringValue isEqual:@"Second · No Add here"] && ![second.textColor isEqual:first.textColor], second.stringValue);
+  // a failure is no recording: its symbol, and the ring around its device, are its own
+  [one setRecording:YES];
+  CAShapeLayer *recording = [[one valueForKey:@"_frame"] valueForKey:@"_ring"], *failed = [[two valueForKey:@"_frame"] valueForKey:@"_ring"];
+  MVCheck(@"room pair: a failure's symbol and ring are not a recording's", two.line.tone == MVToneFailed && ![MVToneSymbol(MVToneFailed) isEqual:MVToneSymbol(one.line.tone)] && !CGColorEqualToColor(recording.strokeColor, failed.strokeColor), [NSString stringWithFormat:@"%@ | %@", recording.strokeColor, failed.strokeColor]);
+  [one setRecording:NO];
   [one leave];
   [two showSide];
   MVCheck(@"room pair: a device alone says nothing of a side", second.hidden, nil);

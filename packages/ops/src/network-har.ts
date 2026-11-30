@@ -127,6 +127,16 @@ export async function harEntries(file: string, since?: number): Promise<NetworkE
   return out;
 }
 
+/** Each request's `_id` by its place from 0, as `harEntries` lists them: a capture's own id, in a HAR appdyno wrote. */
+export async function harIds(file: string): Promise<unknown[]> {
+  const ids: unknown[] = [];
+  await eachEntry(file, (e) => {
+    ids.push(e._id);
+    return false;
+  });
+  return ids;
+}
+
 /** Headers as a capture keeps them, by name: one a file gives twice, with both values. */
 const headersOf = (list: HarHeader[] | undefined) => {
   const out: Record<string, string> = {};
@@ -229,8 +239,8 @@ const queryOf = (url: string) => {
 /**
  * A capture as HAR 1.2, what a proxy's viewer or `capture_network` `read` with `har` opens: each request with its headers and
  * text bodies where the capture kept them, all of it cleaned as an answer is, with the phases, the protocol and the
- * address the session measured where it sent the request; what a rule did to one is in `_how`, and a WebSocket's messages
- * in `_webSocketMessages`, as Chrome writes them. A stream's events are in its body.
+ * address the session measured where it sent the request; what a rule did to one is in `_how`, its id in the capture in
+ * `_id`, and a WebSocket's messages in `_webSocketMessages`, as Chrome writes them. A stream's events are in its body.
  */
 export async function harOf(
   entries: NetworkEntry[],
@@ -288,6 +298,7 @@ export async function harOf(
           receive: t && t.receive >= 0 ? Math.round(t.receive) : 0,
         },
         ...(t?.ip && { serverIPAddress: t.ip }),
+        ...(e.id !== undefined && { _id: e.id }),
         ...(e.how && { _how: e.how }),
         ...(e.error && { _error: clean(e.error) }),
         ...harMessages(e, d, clean),

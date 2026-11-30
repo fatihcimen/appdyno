@@ -84,6 +84,15 @@ static void checkSections(void) {
   MVCheck(@"devices: a row's Start starts it, said as starting", start && [[hubAsked(@"start").lastObject objectForKey:@"id"] isEqual:@"off1"] && [rowTitled(hub, @"off1").detail isEqual:MVWord(@"Starting…")] && !rowTitled(hub, @"off1").button, [gSaid description]);
   [hub sayNote:@"Unable to boot device in current state: Booted"];
   MVCheck(@"devices: a start that failed says why where the device stands, and its Start comes back", [rowTitled(hub, @"off1").button isEqual:@"Start"] && [[hub valueForKey:@"_about"] stringValue].length > 20, [[hub valueForKey:@"_about"] stringValue]);
+  // a live picture hides the room's own words: what failed stands over it
+  MVRootView *stage = [[MVRootView alloc] initWithFrame:NSMakeRect(0, 0, 400, 600)];
+  [hub.room addSubview:stage];
+  [hub sayNote:@"could not shut it down"];
+  NSView *band = ((MVRoomView *)hub.room).note;
+  NSTextField *said = [((NSStackView *)band.subviews.firstObject).arrangedSubviews.firstObject isKindOfClass:NSTextField.class] ? ((NSStackView *)band.subviews.firstObject).arrangedSubviews.firstObject : nil;
+  MVCheck(@"devices: what failed over a live picture stands in the band over it, where the room's own words are hidden", band.superview == hub.room && !band.hidden && [said.stringValue isEqual:MVSentence(@"could not shut it down")], said.stringValue);
+  [hub leaveNote];
+  [stage removeFromSuperview];
   // past eight a section folds at its header, and what runs stays in sight
   for (int i = 3; i < 12; i++) [devices addObject:device([NSString stringWithFormat:@"off%d", i], @"simulator", @"stopped")];
   [hub show:@{@"devices": devices,
@@ -125,6 +134,17 @@ static void checkSections(void) {
   [other poke:@{@"id": @"pixel"}];
   [other show:@{@"devices": @[device(@"up", @"simulator", @"running"), @{@"id": @"emulator-5554", @"serial": @"emulator-5554", @"kind": @"emulator", @"state": @"running", @"name": @"pixel"}]}];
   MVCheck(@"devices: an emulator chosen as it started stays chosen under its serial", [other.chosen isEqual:@"emulator-5554"], other.chosen);
+  // Open in New Window on one that has a window of its own asks for that window, and never closes it
+  [gSaid removeAllObjects];
+  MVTapEmits(^(NSDictionary *message) {
+    [gSaid addObject:message];
+  });
+  NSMutableDictionary *mirrored = [device(@"own", @"simulator", @"running") mutableCopy];
+  mirrored[@"mirrored"] = @YES;
+  [other show:@{@"devices": @[mirrored]}];
+  [other poke:@{@"id": @"own", @"press": @"window"}];
+  MVTapEmits(nil);
+  MVCheck(@"devices: Open in New Window on one with a window of its own brings that one forward, and closes nothing", hubAsked(@"open").count == 1 && !hubAsked(@"close").count, gSaid.description);
   // one chosen by a message, under the fold of a long list, is brought into view
   NSMutableArray *many = [NSMutableArray array];
   for (int i = 0; i < 26; i++) [many addObject:device([NSString stringWithFormat:@"sim%d", i], @"simulator", @"stopped")];

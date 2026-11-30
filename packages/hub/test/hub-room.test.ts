@@ -1,7 +1,9 @@
+import { spawn } from 'node:child_process';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { DEFAULT_POLICY, ServerContext } from '@appdyno/ops';
+import { must, startOf } from '@appdyno/core';
+import { DEFAULT_POLICY, FOCUS_SIGNAL, ServerContext, writeMirrorFile } from '@appdyno/ops';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { HubRoom } from '../src/hub-room.js';
 import type { Parent } from '../src/parent.js';
@@ -26,7 +28,8 @@ function room(close = (_serial: string) => Promise.resolve()) {
     r.select({ op: 'hub', action: 'select', ...(serial && { serial }) });
   const closed = () => parent.close.mock.calls.map(([serial]) => serial);
   const opened = () => parent.open.mock.calls.map(([serial]) => serial);
-  return { select, closed, opened };
+  const open = (serial: string) => r.open({ op: 'hub', action: 'open', serial });
+  return { select, closed, opened, open };
 }
 
 describe("the hub's room", () => {
@@ -65,6 +68,23 @@ describe("the hub's room", () => {
     await again;
     expect(t.opened()).toEqual(['A', 'B', 'C', 'A']);
     expect(t.closed()).toEqual(['A', 'B', 'C']);
+  });
+
+  it('brings forward the window a device has of its own, and starts no second one', async () => {
+    const window = spawn('sleep', ['30'], { stdio: 'ignore' });
+    // one that did not start has no pid, and a signal to pid 0 goes to this run's whole process group
+    const pid = must(window.pid, 'the window');
+    const signalled = new Promise((r) => window.on('exit', (_code, signal) => r(signal)));
+    writeMirrorFile({
+      pid,
+      started: startOf(pid),
+      session: 'window',
+      serial: 'R58M',
+      status: { state: 'live', since: 0, inputDropped: 0, inputFailed: 0 },
+    });
+    // this room's server has no command for a window: a second one asked for would throw
+    await room().open('R58M');
+    expect(await signalled).toBe(FOCUS_SIGNAL);
   });
 
   it('keeps the stream of a device whose goal is open behind a place, and comes back to it as it was', async () => {

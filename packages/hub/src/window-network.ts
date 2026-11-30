@@ -63,8 +63,15 @@ export function windowNetwork(
   const tools = networkTools(device, policy, tell, answer, op);
   // a HAR a person opened holds the list while it is open: the capture goes on, and is told again once it closes
   const har = paneHar(policy, tell, answer, tools);
+  /** The list a capture this window stopped left, told again with what is kept of it as the pane shows again. */
+  let left: ViewerTold<'network'> = {};
   const live = (m: ViewerTold<'network'>) => {
-    if (!har.isOpen()) tell(m);
+    // a capture that runs is no longer the one kept past its stop: one there now, not a read of it told late
+    if (typeof m.capturing === 'string' && captures.read(serial)) tools.forget();
+    const kept = m.capturing === false ? tools.kept() : undefined;
+    if (kept && m.entries) left = m;
+    const told = kept ? { ...(!m.entries && left), ...m, kept: true, bodies: kept.bodies } : m;
+    if (!har.isOpen()) tell(told);
   };
   const capture = paneCapture(device, held, live, answer, op, {
     wanted: () => wanted,
@@ -103,8 +110,23 @@ export function windowNetwork(
   };
   const controls = {
     networkStart: (m: ViewerControl<'networkStart'>) => capture.start(m.via, m.bodies),
-    // saved first, where a person asked, as its bodies end with it
+    // saved first, where a person asked, as its bodies end with it. A capture read whole here is kept past its stop, as
+    // the HAR the stop writes, for its card and Save HAR, until another starts, the list is cleared or the window closes
     networkStop: async ({ save }: ViewerControl<'networkStop'>) => {
+      const was = captures.read(serial);
+      if (takesRules(was)) {
+        const data = await capture.stop(tools.keptFile, (d, entries) =>
+          tools.keep(d, entries, was?.bodies === true),
+        );
+        if (!data || data.unread) {
+          tools.forget();
+          return;
+        }
+        if (save && tools.kept())
+          await tools.save(stamp(), 'Capture stopped. Saved to the Desktop');
+        else answer({ ok: true, text: 'Capture stopped' });
+        return;
+      }
       const har = save ? tools.har(stamp()) : undefined;
       const data = await capture.stop(har?.made);
       if (har && data && !data.unread && !har.keep(data, 'Capture stopped. Saved to the Desktop'))
@@ -119,7 +141,12 @@ export function windowNetwork(
     networkCurl: (m: ViewerControl<'networkCurl'>) => tools.curl(m.id, m.real),
     networkMockFrom: (m: ViewerControl<'networkMockFrom'>) => tools.mockFrom(m.id),
     networkSave: () => tools.save(stamp()),
-    networkClear: capture.clear,
+    // a stopped capture's list goes with what was kept of it
+    networkClear: () => {
+      if (captures.read(serial)) return capture.clear();
+      tools.forget();
+      return capture.look();
+    },
     networkHar: async ({ file }: ViewerControl<'networkHar'>) => {
       if (file === undefined) {
         har.close();
@@ -171,6 +198,7 @@ export function windowNetwork(
       wanted = false;
       capture.quiet();
       har.close();
+      tools.forget();
       await phone.end();
       if (capture.ours() && captures.read(serial))
         await op({ action: 'stop' }).catch(() => undefined);

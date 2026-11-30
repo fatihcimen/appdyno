@@ -66,7 +66,8 @@ static NSString *shortNote(NSString *note) {
 }
 
 - (MVTone)tone {
-  if (self.failing || self.recording) return MVToneBad;
+  if (self.failing) return MVToneFailed;
+  if (self.recording) return MVToneBad;
   if (self.stuck) return MVToneNeedsYou;
   if (!self.live || self.measuring) return MVToneBusy;
   return self.tool ? MVToneAgent : MVToneLive;
@@ -75,7 +76,7 @@ static NSString *shortNote(NSString *note) {
 @end
 
 /// A state is never a colour alone: each has its symbol, and the capsule has its words.
-static NSString *symbolOf(MVTone tone) {
+NSString *MVToneSymbol(MVTone tone) {
   switch (tone) {
     case MVToneLive:
       return @"circle.fill";
@@ -87,10 +88,12 @@ static NSString *symbolOf(MVTone tone) {
       return @"sparkles";
     case MVToneBad:
       return @"record.circle";
+    case MVToneFailed:
+      return @"exclamationmark.octagon.fill";
   }
 }
 
-static NSColor *colorOf(MVTone tone) {
+NSColor *MVToneColor(MVTone tone) {
   switch (tone) {
     case MVToneLive:
       return MVGreen();
@@ -102,6 +105,10 @@ static NSColor *colorOf(MVTone tone) {
       return MVAgent();
     case MVToneBad:
       return MVRed();
+    // apart from a recording's red: no hue of the palette stands clear of the ring's red, orange, purple and accent at
+    // once, and orange is the hub's own for a device that stopped
+    case MVToneFailed:
+      return MVOrange();
   }
 }
 
@@ -120,7 +127,7 @@ static NSColor *colorOf(MVTone tone) {
     self.title = @"";
     self.identifier = @"status";
     self.wantsLayer = YES;
-    _mark = [[MVInk alloc] initWithSymbol:symbolOf(MVToneBusy) color:colorOf(MVToneBusy) size:kMark];
+    _mark = [[MVInk alloc] initWithSymbol:MVToneSymbol(MVToneBusy) color:MVToneColor(MVToneBusy) size:kMark];
     _words = MVContentText(@"", MVStyleCallout);
     _words.wantsLayer = YES;
     // a note longer than the capsule is cut at its end, whole in the tooltip: it stood over the bar's every control
@@ -174,7 +181,7 @@ static NSColor *colorOf(MVTone tone) {
   BOOL turned = _shown && tone != _tone;
   if (!_shown || tone != _tone) {
     _mark.size = tone == MVToneLive ? kDotMark : kMark;
-    [_mark paint:symbolOf(tone) color:colorOf(tone)];
+    [_mark paint:MVToneSymbol(tone) color:MVToneColor(tone)];
     _tone = tone;
   }
   if (turned) MVPulse(_mark, kTurnGrows);

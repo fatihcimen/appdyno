@@ -293,18 +293,23 @@ static NSTextField *_Nullable wordsIn(NSView *view) {
   _audit = m;
   NSInteger chosen = [_standard indexOfItemWithRepresentedObject:m[@"standard"]];
   if (chosen >= 0) [_standard selectItemAtIndex:chosen];
-  // what was found stands until the next audit begins: it is of a screen that may be gone
+  // what was found stands, dimmed, until the next audit's result takes its place: a re-check of the screen a person is
+  // fixing empties nothing they read. Export saves the check under way, so it waits for it
+  BOOL reading = [state isEqual:@"reading"];
   if ([@[@"done", @"failed", @"reading"] containsObject:state]) {
     [self mark:nil];
-    _told = m;
-    if ([state isEqual:@"reading"]) _wrote = nil;
-    _issues = MVAuditList(m[@"issues"]);
-    [self list];
+    if (reading) _wrote = nil;
+    else {
+      _told = m;
+      _issues = MVAuditList(m[@"issues"]);
+      [self list];
+    }
   }
+  _list.alphaValue = reading ? 0.5 : 1;
   [self sayState];
   [self enableActs];
-  _again.enabled = ![state isEqual:@"reading"];
-  _export.enabled = [[_told[@"summary"] description] length] > 0;
+  _again.enabled = !reading;
+  _export.enabled = !reading && [[_told[@"summary"] description] length] > 0;
   // nothing listed is no pass: the card says what was not tested, with no mark of success
   _none.hidden = ![state isEqual:@"done"] || _issues.count;
   _noneWords.stringValue = MVFormat(@"No failure found by these checks. %@ criteria were not tested here.", @[MVCount(MVAuditList(m[@"untested"]).count)]);

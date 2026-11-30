@@ -20,6 +20,10 @@ static NSString *const kBodiesKept = @"networkBodies";
   return !_har && ([_capturing isEqual:@"probe"] || (_capturing && _own));
 }
 
+- (BOOL)acts:(NSString *)name {
+  return self.probing || (_kept && !_har && ([name isEqual:@"networkSave"] || [name isEqual:@"networkClear"]));
+}
+
 - (nullable NSDictionary *)entryOf:(nullable NSString *)key {
   NSUInteger at = [_entries indexOfObjectPassingTest:^BOOL(NSDictionary *one, NSUInteger i, __unused BOOL *stop) {
     return [one isKindOfClass:NSDictionary.class] && [MVNetworkKey(one, i) isEqual:key];
@@ -52,7 +56,7 @@ static NSString *const kBodiesKept = @"networkBodies";
   BOOL on = [name isEqual:@"networkReal"] ? _real : [name isEqual:@"networkByTime"] ? _byTime
                                                                                     : [name isEqual:@"networkByHost"] && !_byTime;
   item.state = on ? NSControlStateValueOn : NSControlStateValueOff;
-  return self.probing || [name hasPrefix:@"networkBy"] || [name isEqual:@"networkHarOpen"];
+  return [self acts:name] || [name hasPrefix:@"networkBy"] || [name isEqual:@"networkHarOpen"];
 }
 
 - (void)menuChosen:(NSMenuItem *)item {

@@ -97,6 +97,17 @@ static NSString *identityOf(MVRow *row) {
   if (_table.clickedRow >= 0 && (NSUInteger)_table.clickedRow < _rows.count) self.onClick(_rows[_table.clickedRow]);
 }
 
+- (void)setOnClickChosen:(nullable void (^)(MVRow *))onClickChosen {
+  _onClickChosen = [onClickChosen copy];
+  _table.target = self;
+  _table.action = @selector(chosenClicked:);
+}
+
+- (void)chosenClicked:(id)sender {
+  NSInteger at = _table.clickedRow;
+  if (at >= 0 && at == _table.chosenBefore && (NSUInteger)at < _rows.count) self.onClickChosen(_rows[at]);
+}
+
 - (void)useLines {
   _lines = YES;
   _table.style = NSTableViewStylePlain;

@@ -83,8 +83,8 @@ More to read, each in the [performance reference](../reference/perf.md):
 
 With no `proxy` given, on an Android device that is on none, `start` runs appdyno's own proxy on this Mac and points the device at it, until `stop`: it reads every app's HTTP whole, and HTTPS whole where the app trusts the capture's own CA, else by its host from its second connection to it, where the app's refusal says so. Its `read`, `bodies`, `mock`, `throttle` and `check` are the probe's, the same rules taking the same requests, with the same seven `fail=` words. See [appdyno's network proxy](../reference/tools.md#appdynos-network-proxy) for what each does and what it does not see, and [SECURITY.md](../../SECURITY.md) for what it can read.
 
-Otherwise the proxy is one you run. `read` lists what it saw: by the proxy's own export where this tool can call it, and from any proxy by a file,
-`har`, its session exported as HAR. A list holds what went through the proxy from any client, since `start`. To see HTTPS
+Otherwise the proxy is one you run. `read` lists what it saw from a file, `har`, its session exported as HAR, which any
+proxy app writes. A list holds what went through the proxy from any client, since `start`. To see HTTPS
 through a proxy, the device trusts its CA: `set_device` `certificate` puts one on a simulator or an emulator, asked
 first, and takes it back, and on a phone says what a person does ([A CA a device trusts](../reference/tools.md#a-ca-a-device-trusts)). An iPhone's proxy is in its Wi-Fi settings: it has `read` with `har`, and appdyno's own once the Mac app's iPhone over Wi-Fi card pairs it by a QR, or where the server was started with `--proxy-address` and `--proxy-client`, the iPhone's address, and a person points the iPhone there.
 

@@ -8,6 +8,7 @@ import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vites
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
 import { soughtOf } from '../src/window-network-capture.js';
 import { madeBy } from '../src/window-network-rules.js';
+import { NO_REQUEST } from '../src/window-network-tools.js';
 import { windowNetwork } from '../src/window-network.js';
 import { windowSends } from '../src/window-sends.js';
 import { setup } from './window-setup.js';
@@ -194,6 +195,49 @@ describe('the Network pane and an agent on one capture', () => {
     expect(file.startsWith(join(home, 'Desktop'))).toBe(true);
     expect(existsSync(file)).toBe(true);
     expect(captures.read(p.t.device.serial)).toBeUndefined();
+  });
+
+  it('keeps a capture it stopped, each request whole and Save HAR, until the list is cleared', async () => {
+    const p = pane([{ method: 'POST', url: 'https://a.test/pay', status: 201, ms: 4 }]);
+    const serial = p.t.device.serial;
+    captures.write(serial, { ...must(captures.read(serial), 'the capture'), bodies: true });
+    Object.assign(p.source, {
+      detail: () =>
+        Promise.resolve({
+          requestHeaders: { 'Content-Type': 'application/json' },
+          requestBody: '{"n":1}',
+          responseHeaders: {},
+          responseBody: '{"ok":true}',
+        }),
+    });
+    p.control({ name: 'networkStop' });
+    await expect.poll(() => p.answered()).toMatchObject({ ok: true, text: 'Capture stopped' });
+    expect(p.last()).toMatchObject({ capturing: false, was: 'probe', kept: true, bodies: true });
+    p.control({ name: 'networkDetail', id: 0 });
+    await expect
+      .poll(() => p.said.find((m) => 'detail' in m))
+      .toMatchObject({
+        detail: {
+          id: 0,
+          request: { method: 'POST', url: 'https://a.test/pay', status: 201 },
+          requestBody: '{"n":1}',
+          responseBody: '{"ok":true}',
+        },
+      });
+    p.control({ name: 'networkSave' });
+    await expect.poll(() => p.answered()).toMatchObject({ ok: true, text: 'Saved to the Desktop' });
+    expect(existsSync(String(p.answered()?.file))).toBe(true);
+    // shown again, the list it left stands with what is kept of it
+    p.network.onWindow({ op: 'paneWatch', pane: 'network', on: true });
+    await expect
+      .poll(() => p.last())
+      .toMatchObject({ kept: true, entries: [{ url: 'https://a.test/pay' }] });
+    p.control({ name: 'networkClear' });
+    await expect.poll(() => p.last()).not.toHaveProperty('kept');
+    expect(p.last()).toMatchObject({ capturing: false });
+    expect(p.last()).not.toHaveProperty('entries');
+    p.control({ name: 'networkDetail', id: 0 });
+    await expect.poll(() => p.answered()).toMatchObject({ ok: false, text: NO_REQUEST });
   });
 });
 

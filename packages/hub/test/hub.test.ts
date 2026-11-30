@@ -443,11 +443,14 @@ describe('the hub', () => {
   });
 
   it('takes a device back as soon as its own window has come and gone', async () => {
+    const started = join(state, 'started');
     const { link, told, say, close } = window();
-    const ctx = context(new Simulated(), [phone], ['/usr/bin/true']);
+    const ctx = context(new Simulated(), [phone], ['/bin/sh', '-c', `touch ${started}`, 'sh']);
     const done = runHub(ctx, { focus: false, log: () => undefined, viewer: () => link });
     await vi.waitFor(() => expect(lastList(told)).toBeDefined());
     say({ op: 'hub', action: 'open', serial: 'R58M' });
+    // the window comes once it was started: one there before the open is brought forward, and this run is its pid
+    await vi.waitFor(() => expect(existsSync(started)).toBe(true));
     writeMirrorFile({
       pid: process.ppid,
       started: startOf(process.ppid),

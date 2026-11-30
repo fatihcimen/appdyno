@@ -127,7 +127,7 @@ static NSString *const kBodiesKept = @"networkBodies";
   MVHoldContent(_cardWords);
   _bodies = MVCheckbox(MVWord(@"Keep headers and bodies"), self, @selector(bodiesChosen:));
   _bodies.identifier = @"networkBodies";
-  _bodies.toolTip = MVWord(@"Keeps each request's headers and text bodies while the capture runs, for its detail. They are deleted when it stops.");
+  _bodies.toolTip = MVWord(@"Keeps each request's headers and text bodies for its detail. A capture by the probe or appdyno's proxy that this window stops keeps them until another starts or the list is cleared.");
   // on unless a person turned it off: a request's detail is what one opens it for
   _bodies.state = [MVDefaults() objectForKey:kBodiesKept] && ![MVDefaults() boolForKey:kBodiesKept] ? NSControlStateValueOff : NSControlStateValueOn;
   _cardRows = MVPaneStack(@[_cardTitle, _cardWords], 8);
@@ -194,7 +194,7 @@ static NSString *const kBodiesKept = @"networkBodies";
     return [self sifted];
   }
   if ([name isEqual:@"networkHarOpen"]) return [self pickHar];
-  if (!self.probing) return;
+  if (![self acts:name]) return;
   if (![name isEqual:@"networkReal"]) return [self send:name];
   self.real = !_real;
   [self showDetail:_list.selected.key];
@@ -241,7 +241,8 @@ static NSString *const kBodiesKept = @"networkBodies";
   if ([m[@"har"] isKindOfClass:NSString.class]) return [self showHarList:m];
   if (m[@"capturing"]) [self showHar:nil];
   NSString *capturing = [m[@"capturing"] isKindOfClass:NSString.class] ? m[@"capturing"] : nil;
-  _keeps = capturing && [m[@"bodies"] boolValue];
+  if (m[@"capturing"]) _kept = !capturing && [m[@"kept"] boolValue];
+  _keeps = (capturing || _kept) && [m[@"bodies"] boolValue];
   if ([m[@"rules"] isKindOfClass:NSArray.class] || !capturing) [_rules show:_rulesSaid = [m[@"rules"] isKindOfClass:NSArray.class] ? m[@"rules"] : @[]];
   if ([m[@"rules"] isKindOfClass:NSArray.class] || !capturing) _othersRules = [[m[@"rules"] valueForKey:@"by"] indexOfObjectPassingTest:^BOOL(id by, __unused NSUInteger at, __unused BOOL *stop) {
                                                                                 return [by isKindOfClass:NSString.class];

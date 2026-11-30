@@ -121,6 +121,11 @@ static const double kFloatAlpha = 0.9, kChosenAlpha = 0.2, kChosenRound = 10, kC
   if (_onKey) _onKey(@"escape");
 }
 
+- (void)mouseDown:(NSEvent *)event {
+  _chosenBefore = self.selectedRow;
+  [super mouseDown:event];
+}
+
 @end
 
 /// The red of a mark: the palette's own, lifted in the dark look, where that one falls under 3:1 on a card.

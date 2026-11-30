@@ -27,6 +27,8 @@ NS_ASSUME_NONNULL_BEGIN
 /// The table of a list: a key pressed while it has the keyboard is the list's to act on, and reaches nothing else.
 @interface MVKeyTable : NSTableView
 @property(nonatomic, copy, nullable) BOOL (^onKey)(NSString *key);
+/// The row chosen as the last click began, before it chose any.
+@property(nonatomic, readonly) NSInteger chosenBefore;
 @end
 
 @interface MVList () {

@@ -141,6 +141,9 @@ async function finding(
   return { found, ...(exact && !failed && { matched: all }) };
 }
 
+/** What the stop wrote and listed, told before the pane is. */
+type Saved = (data: Record<string, unknown>, entries: NetworkEntry[]) => Promise<void>;
+
 /**
  * The capture as the Network pane shows it: read by the op an agent reads it with, from where a person cleared the
  * list; started and stopped for a person, and read again while a probe's requests come in and the pane shows.
@@ -280,8 +283,8 @@ export function paneCapture(
     await look();
   };
 
-  /** The capture ended, and with `save` written as a HAR there first, as its bodies end with it: what the op said. */
-  const stop = async (save?: string) => {
+  /** The capture ended: with `save`, written as a HAR first, as its bodies end with it, and told to `saved`. */
+  const stop = async (save?: string, saved?: Saved) => {
     const was = captures.read(serial);
     const { answer: said, data } = await op({
       action: 'stop',
@@ -299,10 +302,12 @@ export function paneCapture(
       return data;
     }
     if (!save) answer({ ok: true, text: 'Capture stopped' });
+    const entries = numbered(data) as NetworkEntry[];
+    await saved?.(data, entries);
     tell({
       capturing: false,
       ...(was && { was: was.via, ...owned(was) }),
-      entries: numbered(data),
+      entries,
       total: totalOf(data),
       ...(data.counts ? { counts: data.counts } : {}),
       ...(data.note ? { note: data.note } : {}),
