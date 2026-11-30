@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { fakeTimed } from '@appdyno/testing/fake-time.js';
 import { Simulators } from '../src/simulators.js';
 import { Simctl } from '../src/simctl.js';
@@ -123,4 +123,27 @@ describe('a shutdown', () => {
       expect([asked, states]).toEqual([1, []]);
     }),
   );
+});
+
+describe('the names of kinds of device', () => {
+  it('are asked once a process for each Xcode, whichever device object asks, and a failure is not kept', async () => {
+    const exec = vi
+      .spyOn(Simctl.prototype, 'exec')
+      .mockRejectedValueOnce(new Error('busy'))
+      .mockResolvedValue(
+        JSON.stringify({
+          devicetypes: [{ identifier: `${TYPE}iPhone-17-Pro`, name: 'iPhone 17 Pro' }],
+        }),
+      );
+    const xcode = { DEVELOPER_DIR: '/Applications/Xcode-names.app/Contents/Developer' };
+    await expect(new Simctl(xcode).typeNames()).rejects.toThrow('busy');
+    const [one, other] = await Promise.all([
+      new Simctl(xcode).typeNames(),
+      new Simctl(xcode).typeNames(),
+    ]);
+    expect(one.get(`${TYPE}iPhone-17-Pro`)).toBe('iPhone 17 Pro');
+    expect(other).toBe(one);
+    expect(exec).toHaveBeenCalledTimes(2);
+    exec.mockRestore();
+  });
 });
