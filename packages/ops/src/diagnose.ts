@@ -11,7 +11,15 @@ import { definePart, READ, reply, SAVES, ToolError } from './tool.js';
 import { App } from './step-schemas.js';
 import { readInside } from './writes.js';
 import { auditOfScreen } from './audit-screens.js';
-import { scanDirAllowed, scanOfAudit, writeScanDetail } from './audit-scan.js';
+import {
+  lastAudit,
+  OBSERVED_MAX,
+  scanDirAllowed,
+  scanOfAudit,
+  writeScanDetail,
+} from './audit-scan.js';
+import { sweptScan } from './a11y-sweep.js';
+import { afterActions } from './turn.js';
 import { xcodeFolder } from './builds-found.js';
 import { notificationLine, notificationsOf } from './notifications.js';
 
@@ -20,8 +28,6 @@ const DEFAULT_LINES = 200;
 /** What an answer may hold of a log, however long its lines. */
 const MAX_LOG_CHARS = 20_000;
 const MAX_ISSUES = 50;
-/** What a device is asked for: observations the rules may judge as passed, more than the findings an answer lists. */
-const OBSERVED_MAX = 200;
 const Since = z.string().max(40).optional().describe('ISO time; default: since the last action');
 
 function appOf(s: Session, ctx: ServerContext, app?: string) {
@@ -113,27 +119,23 @@ export function diagnoseOps(ctx: ServerContext, { clean }: Answers) {
         })
         .strict(),
       output: AuditOut,
-      // with dir it writes the scan on this Mac; the device stays as it was
+      // with dir it writes the scan on this Mac; settings it changes are written down first and put back, so nothing
+      // is lost and a client need not ask before an audit, which a sweep is
       annotations: SAVES,
       run: async ({ types, maxIssues, standard, settings, dir }) => {
-        // shortcut: the sweep (lane C) is not built yet; a given setting is refused, never left out unsaid
-        if (settings?.length)
-          throw new ToolError(
-            'settings: checking again under each setting is not in this build yet',
-            'UNSUPPORTED',
-            'check_screen without settings, or set_device the setting and check again',
-          );
         if (dir) scanDirAllowed(ctx.policy, dir);
         const s = await ctx.session();
-        const { r, note, screen } = await auditOfScreen(s, () =>
-          s.device.audit({ ...(types && { types }), maxIssues: OBSERVED_MAX }),
-        );
-        const scan = scanOfAudit(s, r, screen, {
-          ...(standard && { standard }),
-          ...(types && { types }),
-          clean,
-        });
+        const audit = () => s.device.audit({ ...(types && { types }), maxIssues: OBSERVED_MAX });
+        const o = { standard, types, clean };
+        // a sweep changes the device: in turn with the actions sent before it, as `inTurn` passes a call that reads
+        const { scan, engine, note, swept } = settings?.length
+          ? await afterActions(ctx.acting, () => sweptScan(s, { ...o, settings, audit }))
+          : await auditOfScreen(s, audit).then(({ r, note, screen }) => {
+              const judged = scanOfAudit(s, r, screen, o);
+              return { scan: judged.scan, engine: r.engine, note, swept: judged };
+            });
         if (dir) scan.files = await writeScanDetail(s, ctx.policy, dir, scan);
+        lastAudit.set(s, { scan, swept });
         const [head = '', ...rest] = scanSummary(scan, {
           unit: sizeUnitOf(s.device).unit,
           ...(scan.app && { app: scan.app.id }),
@@ -142,7 +144,7 @@ export function diagnoseOps(ctx: ServerContext, { clean }: Answers) {
         });
         return reply(
           [head, ...(note ? [note] : []), ...rest].join('\n'),
-          auditData(r.engine, scan, maxIssues),
+          auditData(engine, scan, maxIssues),
         );
       },
     }),

@@ -695,7 +695,7 @@ describe('audit', () => {
     expect(again.text).toContain(`: fixed ${String(id)}; still failing none; new none; gone none`);
   });
 
-  it('refuses the settings, which this build does not check under, before the device is asked', async () => {
+  it('says a setting the device did not take was not set, and audits the screen once', async () => {
     const device = new FakeDevice();
     let asked = 0;
     device.audit = () => {
@@ -704,8 +704,13 @@ describe('audit', () => {
     };
     const { call } = await connect(device);
     const r = await call('check_screen', { check: 'accessibility', settings: ['dark'] });
-    expect(r.text).toMatch(/^UNSUPPORTED: settings:/);
-    expect(asked).toBe(0);
+    expect(r.text).toContain(
+      'settings: dark on not set (the device reads it as before); all put back',
+    );
+    expect(asked).toBe(1);
+    expect(r.structuredContent).toMatchObject({
+      sweep: { ran: [{ setting: 'dark', value: 'on', outcome: 'not-set' }], notRestored: [] },
+    });
   });
 
   it("keeps a scan's whole detail in dir, and says where", async () => {

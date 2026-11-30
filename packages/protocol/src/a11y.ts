@@ -62,7 +62,15 @@ export type Standard = z.infer<typeof Standard>;
 export const SWEEP_SETTINGS = ['text', 'dark', 'contrast', 'bold', 'landscape'] as const;
 export const SweepSetting = z.enum(SWEEP_SETTINGS);
 export type SweepSetting = z.infer<typeof SweepSetting>;
-export const SweepVariant = z.object({ setting: SweepSetting, value: z.string() });
+/**
+ * A flow's own: the app started again in a pseudo-language, right to left or long, which a relaunch loses the screen
+ * for, so `check_screen` takes neither.
+ */
+export const LOCALE_SETTINGS = ['rtl', 'long'] as const;
+export const SweepVariant = z.object({
+  setting: z.enum([...SWEEP_SETTINGS, ...LOCALE_SETTINGS]),
+  value: z.string(),
+});
 export type SweepVariant = z.infer<typeof SweepVariant>;
 
 /** What drew the element, and what said so: `unknown` by `none` is a usual answer, as no tree tells SwiftUI from UIKit. */

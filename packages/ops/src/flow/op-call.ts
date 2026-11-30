@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { dropOf, maskOf, stepLine, type FlowStep } from '@appdyno/flows';
+import { LOCALE_SETTINGS } from '@appdyno/protocol';
 import { LONG_PRESS_MS } from '../step-schemas.js';
 import { ToolError } from '../tool.js';
 import { HIDE_KEYBOARD } from '../touch.js';
@@ -251,7 +252,11 @@ export function opCall(st: FlowStep, at: StepPlace): [string, Record<string, unk
     case 'notification':
       // a wait for one is the run's own: see `checkHere`
       return ['read_logs', { source: 'notifications', contains: a.contains }];
-    case 'audit':
+    case 'audit': {
+      // a language is the run's own to start the flow in again: check_screen takes the device's settings
+      const settings = (a.settings as string | undefined)
+        ?.split(',')
+        .filter((x) => !(LOCALE_SETTINGS as readonly string[]).includes(x));
       return [
         'check_screen',
         {
@@ -259,9 +264,11 @@ export function opCall(st: FlowStep, at: StepPlace): [string, Record<string, unk
           ...defined({
             types: (a.types as string | undefined)?.split(','),
             standard: a.standard,
+            settings: settings?.length ? settings : undefined,
           }),
         },
       ];
+    }
     case 'wait':
       // the run's own: see `checkHere`
       throw new ToolError(`wait ${String(a.ms)} is the run's own, by no tool`, 'INVALID_ARGUMENT');

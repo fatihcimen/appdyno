@@ -56,6 +56,7 @@ const read = (kind: 'text' | 'icon') => (e: UiElement, c: TargetContext) =>
 const readOff = (kind: 'text' | 'icon') => (e: UiElement, c: TargetContext) =>
   off(e) && contrastKind({ ...e, enabled: true }, c) === kind;
 const SWEEP = 'the settings sweep: check_screen settings';
+const LOCALE = "a flow's audit settings=rtl,long";
 
 /**
  * A target, by its rect: unrounded where the driver measured it, else the frame the issue gives, whole on iOS. A size
@@ -187,6 +188,25 @@ export const A11Y_RULES: readonly A11yRule[] = [
     source: 'appdyno',
     waits: SWEEP,
   },
+  // 1.4.4 asks for no loss of content or functionality, beyond a text cut
+  {
+    id: 'lost-at-200',
+    version: 1,
+    type: 'dynamicType',
+    criteria: ['1.4.4'],
+    class: 'wcag',
+    source: 'appdyno',
+    waits: SWEEP,
+  },
+  {
+    id: 'overlap-at-200',
+    version: 1,
+    type: 'dynamicType',
+    criteria: ['1.4.4'],
+    class: 'wcag',
+    source: 'appdyno',
+    waits: SWEEP,
+  },
   {
     id: 'orientation-locked',
     version: 1,
@@ -195,6 +215,27 @@ export const A11Y_RULES: readonly A11yRule[] = [
     class: 'wcag',
     source: 'appdyno',
     waits: SWEEP,
+  },
+  // a flow's own, in another language: localisation, not WCAG
+  {
+    id: 'layout-not-mirrored',
+    version: 1,
+    type: 'setting',
+    criteria: [],
+    class: 'bestPractice',
+    source: 'appdyno',
+    guidance: 'not mirrored right to left (localisation)',
+    waits: LOCALE,
+  },
+  {
+    id: 'clipped-long-text',
+    version: 1,
+    type: 'textClipped',
+    criteria: [],
+    class: 'bestPractice',
+    source: 'appdyno',
+    guidance: 'cut in long pseudo-text (localisation)',
+    waits: LOCALE,
   },
   // what only EN 301 549 11.7 and Section 508 503.2 cite: no WCAG criterion, and so no standard this release counts
   {

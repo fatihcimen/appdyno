@@ -58,6 +58,7 @@ export const auditStep = (a: Args, data: Args) =>
     {
       types: (a.types as string[] | undefined)?.join(','),
       standard: a.standard as string | undefined,
+      settings: (a.settings as string[] | undefined)?.join(','),
       max: (data.issues as Parameters<typeof passesGate>[1][]).filter((f) =>
         passesGate('certain', f),
       ).length,
