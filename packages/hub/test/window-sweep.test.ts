@@ -1,7 +1,7 @@
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import type { SettingName } from '@appdyno/core';
+import { dirname, join } from 'node:path';
+import { stateDir, type SettingName } from '@appdyno/core';
 import { DEFAULT_POLICY, ServerContext } from '@appdyno/ops';
 import type { AuditIssue } from '@appdyno/protocol';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
@@ -15,16 +15,18 @@ type Told = Record<string, unknown>;
 /** The pane's sweep over a fake `call`: what it was asked, and what the window was told. */
 function sweepOn(answer: (op: string) => { answer: Answer; data?: Record<string, unknown> }) {
   const told: Told[] = [];
-  const calls: { name: string; op: string; args: Record<string, unknown>; app?: string }[] = [];
+  const calls: { name: string; op: string; args: Record<string, unknown>; theirs?: true }[] = [];
   const held: boolean[] = [];
   const judged: string[] = [];
   const state = {
     recording: false,
     measuring: false,
     restore: { ok: true, text: 'Put back text_size' },
+    chosen: '/p/b.json' as string | undefined,
   };
-  const call = (name: string, op: string, args: Record<string, unknown>, app?: string) => {
-    calls.push({ name, op, args, ...(app !== undefined && { app }) });
+  // `theirs`: the path is the person's, read and written where it is
+  const call = (name: string, op: string, args: Record<string, unknown>, ...rest: unknown[]) => {
+    calls.push({ name, op, args, ...(rest[2] === true && { theirs: true as const }) });
     return Promise.resolve(answer(op));
   };
   const sweep = windowSweep(
@@ -39,6 +41,7 @@ function sweepOn(answer: (op: string) => { answer: Answer; data?: Record<string,
       measuring: () => state.measuring,
       hold: (on) => held.push(on),
       restore: () => Promise.resolve(state.restore),
+      chosen: () => state.chosen,
       judgeAgain: (file) => judged.push(file),
     },
   );
@@ -105,6 +108,7 @@ describe("the Accessibility pane's check with settings", () => {
           standard: 'wcag21-aa',
           baseline: '/p/b.json',
         },
+        theirs: true,
       },
     ]);
     expect(t.held).toEqual([true, false]);
@@ -192,6 +196,7 @@ describe("the Accessibility pane's check with settings", () => {
         name: '',
         op: 'check_screen',
         args: { check: 'accessibility_baseline', baseline: '/p/b.json', standard: 'wcag22-aa' },
+        theirs: true,
       },
     ]);
     expect(done).toMatchObject({
@@ -232,6 +237,28 @@ describe("the Accessibility pane's check with settings", () => {
     });
     expect(t.calls).toEqual([]);
     t.state.recording = false;
+    // only the file the window's open panel chose for the app shown, and none in appdyno's own state folder
+    expect(await t.ended({ name: 'auditBaselineUpdate', file: '/q/other.json' })).toMatchObject({
+      text: '/q/other.json is not the baseline file chosen for this app',
+    });
+    expect(
+      await t.ended({ name: 'auditSweep', settings: ['dark'], baseline: '/q/other.json' }),
+    ).toMatchObject({
+      sweep: 'failed',
+      text: '/q/other.json is not the baseline file chosen for this app',
+    });
+    t.state.chosen = join(stateDir(), 'appdyno-test', 'b.json');
+    expect(await t.ended({ name: 'auditBaselineUpdate', file: t.state.chosen })).toMatchObject({
+      text: expect.stringMatching(
+        / is in appdyno's own state folder, where no baseline file is kept$/,
+      ) as unknown,
+    });
+    t.state.chosen = '/p/b.txt';
+    expect(await t.ended({ name: 'auditBaselineUpdate', file: '/p/b.txt' })).toMatchObject({
+      text: '/p/b.txt: a baseline file is a .json file',
+    });
+    expect(t.calls).toEqual([]);
+    t.state.chosen = '/p/b.json';
     expect(await t.ended({ name: 'auditBaselineUpdate', file: '/p/b.json' })).toMatchObject({
       baselineWrite: 'failed',
       ok: false,
@@ -263,14 +290,19 @@ describe("the Accessibility pane's check with settings, by the op an agent calls
     rmSync(state, { recursive: true, force: true });
   });
 
-  /** A device whose settings read as they were set, and whose text is cut only at the larger size. */
-  const real = () => {
+  /**
+   * A device whose settings read as they were set, and whose text is cut only at the larger size. `stuck`: its text size
+   * stays as it is when first put back, as a setting a sweep could not put back does.
+   */
+  const real = (stuck = false) => {
     const device = new FakeDevice();
     const now: Partial<Record<SettingName, string>> = { text_size: 'default' };
+    let held = stuck;
     device.settings = {
       get: (name) => Promise.resolve(now[name] ?? 'none'),
       set: (name, value) => {
-        now[name] = value;
+        if (held && name === 'text_size' && value === 'default') held = false;
+        else now[name] = value;
         return Promise.resolve(undefined);
       },
     };
@@ -285,11 +317,13 @@ describe("the Accessibility pane's check with settings, by the op an agent calls
     const session = () => ({ tell: (m: Told) => void told.push(m) });
     const sends = windowSends(new ServerContext(DEFAULT_POLICY, []), device, session);
     const judged: string[] = [];
+    const chosen = { file: undefined as string | undefined };
     const sweep = windowSweep(device, session, sends.call, {
       recording: () => false,
       measuring: () => false,
       hold: () => undefined,
       restore: sends.restore,
+      chosen: () => chosen.file,
       judgeAgain: (file) => judged.push(file),
     });
     const ended = async (m: Told) => {
@@ -302,8 +336,10 @@ describe("the Accessibility pane's check with settings, by the op an agent calls
         .toBe(true);
       return told.filter((t) => t.name === 'accessibility' && 'ok' in t).at(-1);
     };
-    return { told, now, judged, ended };
+    return { told, now, judged, chosen, sends, ended };
   };
+  /** A project's folder, outside every folder the hub reads and writes in. */
+  const project = () => mkdtempSync(join(tmpdir(), 'appdyno-project-'));
 
   it('lists its steps as they come, then the setting, the finding it showed where it stands, and all put back', async () => {
     const t = real();
@@ -327,30 +363,71 @@ describe("the Accessibility pane's check with settings, by the op an agent calls
     });
   }, 30_000);
 
-  it("writes a baseline file where the server writes, and is refused one elsewhere in the policy's words", async () => {
+  it('writes the file the person picked where it is, whole, with no write folder given; an agent naming it keeps to the hub', async () => {
     const t = real();
-    const elsewhere = join(tmpdir(), 'appdyno-elsewhere', 'a11y-baseline.json');
-    expect(await t.ended({ name: 'auditBaselineUpdate', file: elsewhere })).toMatchObject({
-      baselineWrite: 'failed',
-      ok: false,
-      text: expect.stringContaining(
-        'outside the folders this server reads and writes in',
-      ) as unknown,
-    });
-    expect(existsSync(elsewhere)).toBe(false);
-    const file = join(state, 'appdyno-test', 'a11y-baseline.json');
-    expect(await t.ended({ name: 'auditBaselineUpdate', file })).toMatchObject({
-      baselineWrite: 'done',
-      ok: true,
-      text: expect.stringMatching(/ written: 0 put in, 0 taken out; known 0; waived 0$/) as unknown,
-    });
-    expect(JSON.parse(readFileSync(file, 'utf8'))).toMatchObject({ version: 1 });
-    expect(t.judged).toEqual([file]);
+    const folder = project();
+    try {
+      const file = join(folder, '.appdyno', 'a11y-baseline.json');
+      t.chosen.file = file;
+      expect(await t.ended({ name: 'auditBaselineUpdate', file })).toMatchObject({
+        baselineWrite: 'done',
+        ok: true,
+        text: expect.stringMatching(
+          / written: 0 put in, 0 taken out; known 0; waived 0$/,
+        ) as unknown,
+      });
+      expect(JSON.parse(readFileSync(file, 'utf8'))).toMatchObject({ version: 1 });
+      // by a rename beside it: nothing else is left in its folder
+      expect(readdirSync(dirname(file))).toEqual(['a11y-baseline.json']);
+      expect(t.judged).toEqual([file]);
+      // the same path in an agent's call is outside the folders the hub was given
+      const agent = await t.sends.call('', 'check_screen', {
+        check: 'accessibility',
+        baseline: file,
+      });
+      expect(agent.answer).toMatchObject({
+        ok: false,
+        text: expect.stringContaining(
+          'outside the folders this server reads and writes in',
+        ) as unknown,
+      });
+      // a check with settings is judged against the picked file
+      const swept = await t.ended({ name: 'auditSweep', settings: ['text'], baseline: file });
+      expect(swept).toMatchObject({ sweep: 'done', ok: true });
+      expect((swept?.issues as Told[]).find((f) => f.rule === 'clipped-at-200')).toMatchObject({
+        baseline: 'new',
+      });
+      // none in appdyno's own state folder, though the hub writes in a folder of it
+      const own = join(state, 'appdyno-test', 'a11y-baseline.json');
+      t.chosen.file = own;
+      expect(await t.ended({ name: 'auditBaselineUpdate', file: own })).toMatchObject({
+        baselineWrite: 'failed',
+        text: expect.stringContaining("is in appdyno's own state folder") as unknown,
+      });
+      expect(existsSync(own)).toBe(false);
+    } finally {
+      rmSync(folder, { recursive: true, force: true });
+    }
   }, 30_000);
 
-  it('puts back as set_device restore does, and the Device pane reads its rows again', async () => {
-    const t = real();
-    expect(await t.ended({ name: 'auditRestore' })).toMatchObject({ restore: 'done', ok: true });
-    expect(t.told.some((m) => m.name === 'device' && Array.isArray(m.conditions))).toBe(true);
+  it('puts back what a sweep under the picked file could not, as set_device restore does, and the Device pane reads its rows again', async () => {
+    const t = real(true);
+    const folder = project();
+    try {
+      const file = join(folder, 'a11y-baseline.json');
+      writeFileSync(file, '{"version": 1}\n');
+      t.chosen.file = file;
+      const swept = await t.ended({ name: 'auditSweep', settings: ['text'], baseline: file });
+      expect(swept).toMatchObject({
+        sweep: 'done',
+        notRestored: [expect.stringContaining('text_size')],
+      });
+      expect(t.now.text_size).toBe('2.0');
+      expect(await t.ended({ name: 'auditRestore' })).toMatchObject({ restore: 'done', ok: true });
+      expect(t.now.text_size).toBe('default');
+      expect(t.told.some((m) => m.name === 'device' && Array.isArray(m.conditions))).toBe(true);
+    } finally {
+      rmSync(folder, { recursive: true, force: true });
+    }
   }, 30_000);
 });

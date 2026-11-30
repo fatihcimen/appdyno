@@ -12,7 +12,7 @@ import { elementUnder, type FlowStep, selectorLine, stepLine } from '@appdyno/fl
 import { STANDARDS, type A11yFinding, type Standard } from '@appdyno/protocol';
 import { type Aim, aimAt, named, type Policy, type Size, stepOf } from '@appdyno/ops';
 import { auditMessage, type Audit, saveScan, windowScans } from './inspect-audit.js';
-import { chooseBaseline } from './window-baseline.js';
+import { baselineFor, chooseBaseline } from './window-baseline.js';
 
 /** What the inspector needs of its window. */
 export type InspectPort = {
@@ -243,6 +243,9 @@ export function windowInspector(o: InspectPort) {
     hold: (on: boolean) => {
       held = on;
     },
+
+    /** The baseline file chosen for the app of the check shown, as the pane names it. */
+    baselineShown: () => baselineFor((audit?.screen ?? o.latest())?.foreground),
 
     /** The window closed. */
     end: () => {

@@ -167,6 +167,7 @@ export class Parent {
       measuring: controls.measuring,
       hold: flow.holdAudits,
       restore: sends.restore,
+      chosen: flow.baselineShown,
       // the pane's own choice of the file again, which judges the check shown against it as written
       judgeAgain: (file) => flow.onWindow({ op: 'control', name: 'auditBaseline', file }),
     });

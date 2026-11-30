@@ -3,6 +3,7 @@ import { shownSize } from '@appdyno/ops';
 import type { A11yFinding, A11yScan } from '@appdyno/protocol';
 import type { WindowSession } from './controls.js';
 import { findingShown, namesOf, REWRITE } from './inspect-audit.js';
+import { theirBaseline } from './window-baseline.js';
 import type { windowSends } from './window-sends.js';
 
 type Call = ReturnType<typeof windowSends>['call'];
@@ -44,6 +45,8 @@ export function windowSweep(
     hold(on: boolean): void;
     /** `set_device restore`, as the Device pane's Put Back All makes it. */
     restore(): Promise<Answer>;
+    /** The baseline file the window's open panel chose for the app shown, if one. */
+    chosen(): string | undefined;
     /** The check shown judged again against a baseline file just written. */
     judgeAgain(file: string): void;
   },
@@ -55,9 +58,24 @@ export function windowSweep(
     session().tell({ op: 'answer', name: 'accessibility', ...m });
   const ended = (m: Record<string, unknown>) => tell({ ...m, notRestored: left });
   const standardOf = (standard: unknown) => (typeof standard === 'string' ? { standard } : {});
+  /** The file the pane named, as the one chosen for the app shown: the person's own, read and written where it is. */
+  const picked = (file: unknown): { path?: string; why?: string } => {
+    if (typeof file !== 'string' || !file) return {};
+    if (file !== o.chosen()) return { why: `${file} is not the baseline file chosen for this app` };
+    try {
+      return { path: theirBaseline(file) };
+    } catch (e) {
+      return { why: (e as Error).message };
+    }
+  };
 
   const sweep = async (settings: unknown, standard: unknown, baseline: unknown) => {
-    const refused = o.recording() ? SWEEP_SAY.recording : o.measuring() && SWEEP_SAY.measuring;
+    const b = picked(baseline);
+    const refused = o.recording()
+      ? SWEEP_SAY.recording
+      : o.measuring()
+        ? SWEEP_SAY.measuring
+        : b.why;
     if (refused) {
       ended({ sweep: 'failed', ok: false, text: refused });
       return;
@@ -69,9 +87,17 @@ export function windowSweep(
         check: 'accessibility',
         settings,
         ...standardOf(standard),
-        ...(typeof baseline === 'string' && baseline && { baseline }),
+        ...(b.path && { baseline: b.path }),
       };
-      const { answer, data } = await call('accessibility', 'check_screen', args);
+      // a file the person picked is theirs, read where it is, as their own command line reads it
+      const { answer, data } = await call(
+        'accessibility',
+        'check_screen',
+        args,
+        undefined,
+        false,
+        !!b.path,
+      );
       const { issues = [], sweep: back, truncated } = (data ?? {}) as Checked;
       const found = issues.filter((f) => f.variant);
       const { unit } = sizeUnitOf(device);
@@ -105,16 +131,20 @@ export function windowSweep(
 
   /** The file written from the screen shown: what it put in and took out, or the refusal, as the policy's own words. */
   const update = async (file: string, standard: unknown) => {
+    const b = picked(file);
     // the write audits the screen shown, which no audit does while a recording or a measure runs
     const refused = o.recording()
       ? SWEEP_SAY.writeRecording
-      : o.measuring() && SWEEP_SAY.writeMeasuring;
+      : o.measuring()
+        ? SWEEP_SAY.writeMeasuring
+        : b.why;
     if (refused) {
       tell({ baselineWrite: 'failed', ok: false, text: refused });
       return;
     }
-    const args = { check: 'accessibility_baseline', baseline: file, ...standardOf(standard) };
-    const { answer, data } = await call('', 'check_screen', args);
+    const args = { check: 'accessibility_baseline', baseline: b.path, ...standardOf(standard) };
+    // the person's click is the consent: the file is theirs, written where it is
+    const { answer, data } = await call('', 'check_screen', args, undefined, false, true);
     const written = (data as Checked | undefined)?.baseline;
     tell({
       baselineWrite: answer.ok ? 'done' : 'failed',

@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync } from 'node:fs';
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import {
   baselineText,
@@ -13,6 +13,7 @@ import {
   utcDay,
   withBaseline,
   writeScanFiles,
+  writeWhole,
   type A11yBaseline,
   type Evaluated,
   type Screen,
@@ -154,7 +155,8 @@ export function againstBaseline(
   const judged = withBaseline(scan, record, base, { file, today: utcDay(), write, clean });
   if (judged.written) {
     mkdirSync(dirname(path), { recursive: true });
-    writeFileSync(path, baselineText(judged.written));
+    // whole or not at all, beside it: a write cut short leaves the file a pull request reviews as it was
+    writeWhole(path, baselineText(judged.written), { mode: 0o644, durable: true });
   }
   return judged.scan;
 }

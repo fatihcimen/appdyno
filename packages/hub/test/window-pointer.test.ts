@@ -401,14 +401,16 @@ describe('the Accessibility pane', () => {
     expect(scan.statement).toMatch(/^These are automated checks/);
   });
 
-  it("judges the check shown against the app's baseline file, chosen once, and says why one cannot be read", async () => {
+  it("judges the check shown against the app's baseline file, picked once where it is, and says why one cannot be read", async () => {
     const state = mkdtempSync(join(tmpdir(), 'appdyno-window-baseline-'));
+    // a project's folder, which the hub was given no way to read in: the person's pick reads it
+    const project = mkdtempSync(join(tmpdir(), 'appdyno-project-'));
     vi.stubEnv('APPDYNO_STATE_DIR', state);
     try {
       const t = shown();
       await vi.advanceTimersByTimeAsync(2_500);
       expect(t.audits().at(-1)).not.toHaveProperty('baselineFile');
-      const file = join(state, 'appdyno-test', 'a11y-baseline.json');
+      const file = join(project, '.appdyno', 'a11y-baseline.json');
       mkdirSync(dirname(file), { recursive: true });
       const waiver = { rule: 'name', reason: 'named by its icon' };
       writeFileSync(file, JSON.stringify({ version: 1, waivers: [waiver] }));
@@ -432,19 +434,23 @@ describe('the Accessibility pane', () => {
       await vi.advanceTimersByTimeAsync(100);
       expect(t.audit).toHaveBeenCalledTimes(2);
       expect(t.audits().at(-1)).toMatchObject({ baselineFile: file, baseline: judged?.baseline });
-      // one the server may not read: the pane says why, as the tool would, and shows no line of it
-      const elsewhere = join(tmpdir(), 'appdyno-elsewhere.json');
-      t.flow.onWindow({ op: 'control', name: 'auditBaseline', file: elsewhere });
+      // none in appdyno's own state folder, nor one not there: the pane says why, and shows no line of it
+      const own = join(state, 'appdyno-test', 'a11y-baseline.json');
+      mkdirSync(dirname(own), { recursive: true });
+      writeFileSync(own, JSON.stringify({ version: 1 }));
+      t.flow.onWindow({ op: 'control', name: 'auditBaseline', file: own });
       expect(t.audits().at(-1)).toMatchObject({
-        baselineFile: elsewhere,
-        baselineWhy: expect.stringContaining(
-          'outside the folders this server reads and writes in',
-        ) as unknown,
+        baselineFile: own,
+        baselineWhy: expect.stringContaining("is in appdyno's own state folder") as unknown,
       });
       expect(t.audits().at(-1)).not.toHaveProperty('baseline');
+      const gone = join(project, 'gone.json');
+      t.flow.onWindow({ op: 'control', name: 'auditBaseline', file: gone });
+      expect(t.audits().at(-1)?.baselineWhy).toMatch(/^no accessibility baseline /);
     } finally {
       vi.unstubAllEnvs();
       rmSync(state, { recursive: true, force: true });
+      rmSync(project, { recursive: true, force: true });
     }
   });
 

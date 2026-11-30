@@ -227,6 +227,8 @@ export function windowFlow(
 
     /** A check with settings runs: the window audits none of the screens it makes. */
     holdAudits: inspector.hold,
+    /** The baseline file the open panel chose for the app of the check shown: a check with settings takes no other. */
+    baselineShown: inspector.baselineShown,
 
     /** What is the flow's of what the window says; false: it is another's. */
     onWindow(m: WindowControl): boolean {
