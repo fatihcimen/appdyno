@@ -42,7 +42,7 @@ const inFront = async () => {
   else
     await new Adb().exec(
       serial,
-      'am start -a android.intent.action.VIEW -d appdyno-fixture://open/ticker dev.appdyno.fixture',
+      `am start -a android.intent.action.VIEW -d 'appdyno-fixture://open/ticker?n=${Date.now()}' dev.appdyno.fixture`,
     );
 };
 
@@ -54,7 +54,7 @@ describe.runIf(udid || serial)("a window's live numbers", () => {
     else
       await new Adb().exec(
         serial,
-        `am start -W -a android.intent.action.VIEW -d appdyno-fixture://open/list ${FIXTURE}`,
+        `am start -W -a android.intent.action.VIEW -d 'appdyno-fixture://open/list?n=${Date.now()}' ${FIXTURE}`,
       );
   };
   const told: Record<string, unknown>[] = [];

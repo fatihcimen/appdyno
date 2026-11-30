@@ -250,7 +250,7 @@ describe.runIf(UDID || SERIAL)('the Mac app against its budgets', () => {
       } else {
         await adb.exec(
           SERIAL,
-          `am start -W -a android.intent.action.VIEW -d appdyno-fixture://open/frames ${FIXTURE}`,
+          `am start -W -a android.intent.action.VIEW -d 'appdyno-fixture://open/frames?n=${Date.now()}' ${FIXTURE}`,
           {
             timeoutMs: 30_000,
           },

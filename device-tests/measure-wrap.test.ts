@@ -111,7 +111,7 @@ const targets: Target[] = [
     openList: async () => {
       await new Adb().exec(
         serialA,
-        `am start -W -a android.intent.action.VIEW -d appdyno-fixture://open/list ${APP}`,
+        `am start -W -a android.intent.action.VIEW -d 'appdyno-fixture://open/list?n=${Date.now()}' ${APP}`,
       );
       await sleep(1_500);
     },

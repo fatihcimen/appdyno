@@ -133,6 +133,7 @@ export function policyOf(values: ServerFlags, env: NodeJS.ProcessEnv = process.e
     ...((values['allow-build'] || env.APPDYNO_ALLOW_BUILD === '1') && { allowBuild: true }),
     ...(proxyAddress && { proxyAddress, proxyClient }),
     ...(poolMax && { poolMax }),
+    ...((values['no-passcode'] || env.APPDYNO_NO_PASSCODE === '1') && { passcode: false }),
     writeDirs: writeDirsOf(
       [...(values['allow-write'] ?? []), ...formFolders(env.APPDYNO_FORM_ALLOW_WRITE)],
       env,
@@ -190,9 +191,10 @@ export const ownPaths = <V extends object>(
 });
 
 /** The devices and apps a server this process starts may drive, as its flags: the same as this one's. */
-export const allowFlags = ({ devices, apps }: Policy) => [
+export const allowFlags = ({ devices, apps, passcode }: Policy) => [
   ...(devices ? ['--allow-devices', devices.source] : []),
   ...(apps.length > 0 ? ['--allow-apps', apps.join(',')] : []),
+  ...(passcode === false ? ['--no-passcode'] : []),
 ];
 
 /** It goes in a URL as well as a header, and it is all that stands between a tunnel and a phone. */

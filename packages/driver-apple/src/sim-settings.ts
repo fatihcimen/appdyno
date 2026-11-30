@@ -95,7 +95,10 @@ export class SimulatorSettings implements DeviceSettings {
   private ui = async (...words: string[]) =>
     (await this.simctl.exec(['ui', this.udid, ...words])).trim();
   private spawn = (...words: string[]) => this.simctl.exec(['spawn', this.udid, ...words]);
-  /** VoiceOver or a colour filter, as a helper inside the simulator reads it after any change; an iOS without its call refuses. */
+  /**
+   * VoiceOver, a colour filter or Bold Text, as a helper inside the simulator reads it after any change; an iOS without
+   * its call refuses.
+   */
   private sight = async (...words: string[]) => {
     const said = await this.spawn(await helperBinary('SimAccess'), ...words).catch((e: unknown) => {
       const lacks = e instanceof Error && /this iOS has no \w+/.exec(e.message)?.[0];
@@ -173,6 +176,7 @@ export class SimulatorSettings implements DeviceSettings {
       }
       case 'voiceover':
       case 'color_filter':
+      case 'bold_text':
         return this.sight(name);
       case 'locale':
         if (app) return appLanguage(this.udid, app);
@@ -296,6 +300,9 @@ export class SimulatorSettings implements DeviceSettings {
         return (await this.sight(name, on(value, 'on', 'off'))) === 'on' ? SIM_READER : undefined;
       case 'color_filter':
         await this.sight(name, colorFilterOf(value));
+        return;
+      case 'bold_text':
+        await this.sight(name, on(value, 'on', 'off'));
         return;
       case 'fold':
         return this.fold.set(value);

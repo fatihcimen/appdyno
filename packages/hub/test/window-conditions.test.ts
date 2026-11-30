@@ -118,6 +118,33 @@ describe("a window's Device pane", () => {
     expect(rowOf(list, 'wifi')).not.toHaveProperty('why');
   });
 
+  it('has Bold Text as a switch, which stands with why where the device has it and cannot set it', async () => {
+    const refused: Record<string, string> = {};
+    const { said, rowOf } = paneOn(deviceWith({ bold_text: 'on' }, refused).device);
+    expect(rowOf(await said('deviceList'), 'bold_text')).toEqual({
+      name: 'bold_text',
+      value: 'on',
+      on: true,
+    });
+    // as an iPhone refuses it, and an Android below API 31: a greyed row, not none
+    for (const [why, words] of [
+      [
+        'no switch on this device: devicectl sets no Bold Text on an iPhone or iPad, and simctl reaches a simulator alone',
+        "This can't be changed on an iPhone or iPad from here.",
+      ],
+      [
+        "bold text is Android 12's and later (API 31): this device has API 30",
+        'A device needs Android 12 or later for Bold Text.',
+      ],
+    ] as const) {
+      refused.bold_text = why;
+      expect(rowOf(await said('deviceList'), 'bold_text')).toEqual({
+        name: 'bold_text',
+        why: words,
+      });
+    }
+  });
+
   it('changes a condition by the op, in the one record, and puts it back as the window closes', async () => {
     const { device, sets } = deviceWith({ dark_mode: 'off' });
     const { sends, said, rowOf } = paneOn(device);
@@ -352,7 +379,7 @@ describe("a window's Device pane", () => {
           ),
         )),
         ...(await Promise.all(
-          (['animations', 'battery', 'fold', 'locale'] as const).map((name) =>
+          (['animations', 'battery', 'fold', 'locale', 'bold_text'] as const).map((name) =>
             refusal(iphone.settings.get(name)),
           ),
         )),

@@ -5,10 +5,12 @@ import {
   type Framework,
   type NativeView,
   type Rect,
+  type UiElement,
   type ViewTree,
 } from '@appdyno/core';
 import { DeviceError } from '@appdyno/protocol';
 import { assertPkg } from './adb.js';
+import { composeOf, scrollsOf, SHRUNK } from './views-compose.js';
 import { NOT_ANSWERING } from './window-dump.js';
 
 /** Where the read of the windows ends and the focused activity's own dump begins. */
@@ -126,8 +128,15 @@ function viewOf(line: string, from: Rect, pkg: string): NativeView {
  * The focused activity's views from its dump, each place added up through its parents from its window's corner, in
  * the screen's pixels, Android's tap units. Undefined where the dump holds no block of that record. `ships`: what
  * `shipsRead` printed of the app, which names the framework where a shrinker named the views that hold the screen.
+ * `elements`: the screen's, read just before: where the agent flagged Compose's own nodes in them, they are grafted
+ * under the views that hold them (`composeOf`), and no name nor what the app ships is asked whether Compose draws.
  */
-export function viewsOf(dump: string, focus: Focus, ships?: string): ViewTree | undefined {
+export function viewsOf(
+  dump: string,
+  focus: Focus,
+  ships?: string,
+  elements?: UiElement[],
+): ViewTree | undefined {
   const block = blockOf(dump, focus.record);
   if (!block) return undefined;
   const failed = /Failure while dumping the activity: (.*)/.exec(block)?.[1];
@@ -163,43 +172,27 @@ export function viewsOf(dump: string, focus: Focus, ships?: string): ViewTree | 
     composes.push(COMPOSES.test(line));
     stack.push(views.push(view) - 1);
   }
-  const shrunk = shrunkOf(views, shown);
-  const plain = frameworkOfViews({ views, truncated: false }, 'android');
+  const known = elements && composeOf({ views, truncated: false }, elements, pkg);
+  // what holds Compose's nodes is told by them, whatever its name
+  const shrunk = shrunkOf(views, shown).filter((i) => known?.views[i]?.origin !== 'Compose');
+  const plain = frameworkOfViews(known ?? { views, truncated: false }, 'android');
   // a web view or a root that kept its name tells the screen by itself
   const told = plain?.name !== 'Android views' || !!plain.inside;
   const shipped =
     ships === undefined || shrunk.length === 0 || told
       ? undefined
-      : shippedOf(
-          ships,
-          shrunk.some((i) => composes[i]),
-        );
+      : shippedOf(ships, !known && shrunk.some((i) => composes[i]));
+  const framework = known?.framework ?? (shipped && { name: shipped });
   return {
-    views,
+    views: known?.views ?? views,
     truncated: false,
-    ...(shipped && { framework: { name: shipped } }),
-    notes: notesOf(views, shown, focus, shrunk, shipped),
+    ...(framework && { framework }),
+    notes: [...notesOf(views, shown, focus, shrunk, shipped), ...(known?.notes ?? [])],
   };
 }
 
-/** A container that scrolls by moving what it draws, not its children's places: theirs stay where its layout put them. */
-const SCROLLS = /(ScrollView|ViewPager)$/;
-
-const outside = (child: Rect, box: Rect) =>
-  child.x < box.x ||
-  child.y < box.y ||
-  child.x + child.width > box.x + box.width ||
-  child.y + child.height > box.y + box.height;
-
 /** At most this many containers that scroll are named; one inside another is under its note already. */
 const MAX_SCROLLED = 3;
-
-/**
- * A class its build's shrinker named, so that no name tells what draws there: one of a few characters out of any
- * package, as R8 names Compose's views `p3` and `pi` in a minified build of the fixture and the emulator's browser its
- * own `dH0`, or a short lowercase one left in its package.
- */
-const SHRUNK = /^[\w$]{1,4}$|\.[a-z][a-z0-9]{0,2}$/;
 
 /** The shown views a shrinker named that hold most of the screen, where the label cannot see past their names. */
 function shrunkOf(views: NativeView[], shown: boolean[]) {
@@ -252,12 +245,7 @@ function notesOf(
   const unnamed = shipped
     ? `${names}: ${BY_SHRINKER}; the app ships ${shipped}, which the label goes by`
     : `${names}: ${BY_SHRINKER}, so no name tells what draws there`;
-  const scrolls = views.map(
-    (v, i) =>
-      !!shown[i] &&
-      SCROLLS.test(v.class) &&
-      views.some((k, j) => k.parent === i && shown[j] && outside(k.rect, v.rect)),
-  );
+  const scrolls = scrollsOf(views, shown);
   const under = (i: number): boolean => {
     const p = views[i]?.parent;
     return p !== undefined && (!!scrolls[p] || under(p));
@@ -300,10 +288,14 @@ const notAnswering = (component: string, failure: string) =>
       );
 
 /**
- * The native views of the activity in front, from the system's own dump of it: no probe and no debuggable build. A
- * focus that moved while it was read is read once more. With the activity and the dump they came from.
+ * The native views of the activity in front, from the system's own dump of it: no probe and no debuggable build, with
+ * Compose's own nodes grafted in from `elements` where the agent flagged them. A focus that moved while it was read is
+ * read once more. With the activity and the dump they came from.
  */
-export async function readViews(sh: (command: string, timeoutMs: number) => Promise<string>) {
+export async function readViews(
+  sh: (command: string, timeoutMs: number) => Promise<string>,
+  elements?: UiElement[],
+) {
   for (let tries = 2; ; tries--) {
     const out = await sh(VIEWS_READ, TIMEOUTS.read).catch((e: unknown) => {
       if (!(e instanceof DeviceError && e.code === 'TIMEOUT')) throw e;
@@ -321,11 +313,11 @@ export async function readViews(sh: (command: string, timeoutMs: number) => Prom
         'no activity has the focus to read its views',
         'the screen may be dark or locked, or an app starting: a read of the elements on the screen wakes it and reads what is there',
       );
-    const tree = viewsOf(dump, focus);
+    const tree = viewsOf(dump, focus, undefined, elements);
     if (tree && namedByShrinker(tree)) {
       const [pkg = ''] = focus.component.split('/');
       const ships = await sh(shipsRead(pkg), TIMEOUTS.read).catch(() => '');
-      return { tree: viewsOf(dump, focus, ships) ?? tree, focus, dump };
+      return { tree: viewsOf(dump, focus, ships, elements) ?? tree, focus, dump };
     }
     if (tree) return { tree, focus, dump };
     if (tries <= 1)

@@ -167,6 +167,8 @@ export const DevicesOut = z.object({
       selected: z.boolean(),
       /** Held by this session beside the selected one, which a tool's `device` names. */
       held: z.boolean().optional(),
+      /** A passcode is saved for it: that it is, and never the passcode. */
+      passcode: z.literal(true).optional(),
       /** The name the device was held by, given with `use_device` `as`. */
       as: z.string().optional(),
       heldBy: z
@@ -233,6 +235,8 @@ export const ReactNativeOut = z.object({
   targets: z.array(z.object({ id: z.string(), title: z.string().optional() })).optional(),
   lines: z.number().int().optional(),
   dropped: z.number().int().optional(),
+  /** Whether the dev menu was seen on the screen after it was asked for. */
+  shown: z.boolean().optional(),
 });
 
 const Box = z.object({ x: z.number(), y: z.number(), w: z.number(), h: z.number() });

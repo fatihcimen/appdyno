@@ -1,5 +1,5 @@
 import type { Socket } from 'node:net';
-import { must, TIMEOUTS, type NativeView } from '@appdyno/core';
+import { must, TIMEOUTS, type NativeView, type UiElement } from '@appdyno/core';
 import { DeviceError } from '@appdyno/protocol';
 import { assertPkg, shq } from './adb.js';
 import { Jdwp } from './jdwp.js';
@@ -109,11 +109,16 @@ async function placedBy(
 }
 
 /**
- * The views of the activity in front; `placing`: the view at that index carries the lines that place it, which a
- * debuggable build gives from inside, `open` reaching it.
+ * The views of the activity in front, with Compose's nodes of `elements` in them where the agent flagged any; `placing`:
+ * the view at that index carries the lines that place it, which a debuggable build gives from inside, `open` reaching it.
  */
-export async function androidViews(sh: Sh, open: OpenJdwp, placing?: number) {
-  const { tree, focus, dump } = await readViews(sh);
+export async function androidViews(
+  sh: Sh,
+  open: OpenJdwp,
+  placing?: number,
+  elements?: UiElement[],
+) {
+  const { tree, focus, dump } = await readViews(sh, elements);
   const view = placing === undefined ? undefined : tree.views[placing];
   if (view && placing !== undefined)
     tree.views[placing] = {

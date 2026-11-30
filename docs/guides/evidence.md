@@ -114,7 +114,7 @@ element that shows its words, on Android and on a simulator, with no Flutter too
 ## React Native
 
 For React Native, `inspect_app` talks to Metro on this Mac and needs no device: `rn_targets`, `rn_logs` (the JS console over the Hermes
-runtime's DevTools protocol, for `ms`, secrets hidden) and `rn_reload` (Metro's route, else the runtime's). Tested against a stand-in for Metro only, not a real app. Left out: the
+runtime's DevTools protocol, for `ms`, secrets hidden), `rn_reload` (Metro's route, else the runtime's) and `rn_dev_menu`: the dev menu of a debug build. An Android device in use is sent the menu key and a simulator a shake, which reach it alone; an iPhone, or no device in use, is reached through Metro, as Metro's own d key does it, and the menu opens in every app connected to that Metro. With a device in use, the answer says whether the menu came up on its screen. Tested against a stand-in for Metro only, not a real app. Left out: the
 component tree and JS profiles. On Android, a device reaches Metro through your own `adb reverse tcp:8081 tcp:8081`. `metro` is `localhost`, `127.0.0.1` or `[::1]` and a port, so this Mac calls no other host, and a runtime's socket that Metro names on another host or port is not opened.
 
 ## Visual comparison

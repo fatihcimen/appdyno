@@ -1,5 +1,8 @@
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { DeviceError } from '@appdyno/protocol';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Simctl } from '../src/simctl.js';
 import { SimulatorSettings } from '../src/sim-settings.js';
 
@@ -122,6 +125,51 @@ describe("a simulator's Liquid Glass, Show Borders and Larger Accessibility Size
     await expect(old.get('show_borders')).rejects.toMatchObject({
       code: 'UNSUPPORTED',
       message: "this simulator's iOS has no show_borders to read",
+    });
+  });
+});
+
+describe("a simulator's Bold Text", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it('is set and read back by the helper inside the simulator, and refused where its iOS has no call', async () => {
+    // the helper as found built, so that nothing is compiled
+    const helpers = mkdtempSync(join(tmpdir(), 'appdyno-access-'));
+    writeFileSync(join(helpers, 'SimAccess'), '');
+    vi.stubEnv('APPDYNO_HELPERS', helpers);
+    let bold = false;
+    const asked: string[][] = [];
+    const simctl = {
+      exec: (args: string[]) => {
+        asked.push(args);
+        const value = args[4];
+        if (value) bold = value === 'on';
+        return Promise.resolve(`${bold ? 'on' : 'off'}\n`);
+      },
+    } as unknown as Simctl;
+    const settings = new SimulatorSettings(simctl, SIM);
+    expect(await settings.get('bold_text')).toBe('off');
+    await settings.set('bold_text', 'on');
+    expect(await settings.get('bold_text')).toBe('on');
+    expect(asked.map((a) => a.join(' '))).toEqual(
+      ['bold_text', 'bold_text on', 'bold_text'].map(
+        (w) => `spawn ${SIM} ${join(helpers, 'SimAccess')} ${w}`,
+      ),
+    );
+    await expect(settings.set('bold_text', 'loud')).rejects.toThrow('on or off, not loud');
+    // what the helper says where libAccessibility has no such call
+    const old = new SimulatorSettings(
+      {
+        exec: () =>
+          Promise.reject(new Error('exit 3: this iOS has no _AXSEnhanceTextLegibilityEnabled')),
+      } as unknown as Simctl,
+      SIM,
+    );
+    await expect(old.get('bold_text')).rejects.toMatchObject({
+      code: 'UNSUPPORTED',
+      message: 'this iOS has no _AXSEnhanceTextLegibilityEnabled: bold_text cannot be set on it',
     });
   });
 });

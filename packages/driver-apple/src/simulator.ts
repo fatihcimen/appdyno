@@ -118,6 +118,7 @@ export class IosSimulatorDevice extends IosDevice {
 
   memoryWarning = (app: string, level?: string) => this.life.memoryWarning(app, level);
   shake = () => this.life.shake();
+  devMenu = () => this.life.shake().then(() => 'a shake of the simulator');
   endInBackground = (app: string) => this.life.endInBackground(app);
   addMedia = (files: string[]) => this.life.addMedia(files);
 

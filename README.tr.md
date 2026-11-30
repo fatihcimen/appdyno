@@ -292,7 +292,7 @@ Diğer başvuru sayfaları [belgelerin dizininde](docs/README.tr.md).
 
 ## Güvenlik
 
-Yalnızca yereldir: varsayılan olarak ağdan bağlantı dinlemez, telemetri yoktur; hangi cihazlara, uygulamalara ve bağlantılara dokunabileceğine siz karar verirsiniz. Test cihazı ve test hesapları kullanın. Bkz. [SECURITY.tr.md](SECURITY.tr.md).
+Yalnızca yereldir: varsayılan olarak ağdan bağlantı dinlemez, telemetri yoktur; hangi cihazlara, uygulamalara ve bağlantılara dokunabileceğine siz karar verirsiniz. Test cihazı ve test hesapları kullanın. Kimsenin izlemediği çalıştırmalar için bir cihazın parolası, yalnızca yazılarak, kaydedilebilir: nerede saklandığını ve sınırlarını [Kaydedilmiş cihaz parolası](docs/reference/tools.tr.md#kaydedilmiş-cihaz-parolası) anlatır. Bkz. [SECURITY.tr.md](SECURITY.tr.md).
 
 ## Katkıda bulunmak
 

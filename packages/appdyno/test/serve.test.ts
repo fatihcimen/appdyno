@@ -1,8 +1,9 @@
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { DEFAULT_POLICY, ServerContext, toolsetsOf } from '@appdyno/ops';
+import { policyFor } from '../src/allow.js';
 import { allowFlags, goalsOf, ownPaths, policyOf, tokenFromEnv } from '../src/serve.js';
 import { COMMANDS } from '../src/usage.js';
 
@@ -239,4 +240,27 @@ describe('--locked', () => {
     });
     expect(policyOf(values, {}).locked).toBe(true);
   });
+});
+
+it('turns a saved passcode off by --no-passcode or its variable, and leaves it on with neither', () => {
+  expect(policyOf({ 'no-passcode': true }, {}).passcode).toBe(false);
+  expect(policyOf({}, { APPDYNO_NO_PASSCODE: '1' }).passcode).toBe(false);
+  expect(policyOf({}, {}).passcode).toBeUndefined();
+  expect(policyFor({ policy: { passcode: false } }).passcode).toBe(false);
+  expect(policyFor({ policy: {} }).passcode).toBeUndefined();
+  // the variable turns it off for a program too, and off wins
+  vi.stubEnv('APPDYNO_NO_PASSCODE', '1');
+  try {
+    expect(policyFor({ policy: {} }).passcode).toBe(false);
+    expect(policyFor({ policy: { passcode: true } }).passcode).toBe(false);
+  } finally {
+    vi.unstubAllEnvs();
+  }
+});
+
+it('gives --no-passcode to the servers the hub starts, where this one has it', () => {
+  const flags = allowFlags(policyOf({ 'no-passcode': true }, {}));
+  expect(flags).toEqual(['--no-passcode']);
+  const { values } = parseArgs({ args: flags, options: COMMANDS.mcp.flags });
+  expect(policyOf(values, {}).passcode).toBe(false);
 });

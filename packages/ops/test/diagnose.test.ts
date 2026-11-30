@@ -656,6 +656,25 @@ describe('audit', () => {
     expect(new Set(issues.map((f) => f.id)).size).toBe(13);
   });
 
+  it('says the same finding at one place once with how many, where its rule has too few to fold', async () => {
+    const device = new FakeDevice();
+    const nameless = {
+      type: 'sufficientElementDescription' as const,
+      rule: 'name',
+      message: 'clickable element without any text or content description',
+      b: [0, 400, 1080, 600] as [number, number, number, number],
+      source: 'appdyno' as const,
+    };
+    device.audit = observed([nameless, nameless, { ...nameless, b: [0, 0, 10, 10] }]);
+    const { call } = await connect(device);
+    const r = await call('check_screen', { check: 'accessibility' });
+    const lines = r.text.split('\n').filter((l) => l.startsWith('F '));
+    expect(lines).toHaveLength(2);
+    expect(lines[0]).toMatch(/ at 540,500 ×2$/);
+    expect(lines[1]).toMatch(/ at 5,5$/);
+    expect((r.structuredContent as { issues: unknown[] }).issues).toHaveLength(3);
+  });
+
   it('counts against the standard asked for, and says what changed since the last scan of the app', async () => {
     const device = new FakeDevice();
     device.audit = observed([contrast]);

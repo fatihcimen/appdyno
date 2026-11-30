@@ -261,8 +261,10 @@ class TreeCapture(private val automation: Automation) {
                 }
                 indices[i] = nodes.size
                 onNode?.invoke(nodes.size, item.first)
-                if (item.first.viewIdResourceName == null && TEST_TAG in item.first.availableExtraData) tagged += nodes.size to item.first
-                nodes += copy(item.first, item.second, item.third, windows[item.third], inWindow)
+                // a local field of the node, no call to the app: one read tells a test tag and Compose's own nodes
+                val extra = item.first.availableExtraData
+                if (item.first.viewIdResourceName == null && TEST_TAG in extra) tagged += nodes.size to item.first
+                nodes += copy(item.first, item.second, item.third, windows[item.third], inWindow).also { it.flags = it.flags or composeFlag(extra) }
             }
             if (truncated || ++depth >= maxDepth || SystemClock.uptimeMillis() - start > budgetMs) {
                 truncated = truncated || level.any { it.first.childCount > 0 }

@@ -1,9 +1,10 @@
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { onHost } from '@appdyno/testing/fake-host.js';
 import { describe, expect, it, vi } from 'vitest';
 import type { Adb } from '../src/adb.js';
-import { AndroidEmulators, portFor } from '../src/emulators.js';
+import { AndroidEmulators, guestAngle, portFor } from '../src/emulators.js';
 
 describe('an emulator started', () => {
   it('takes the port it ran on again, so that its serial comes back, and else the first free one', () => {
@@ -58,6 +59,52 @@ describe('an emulator started', () => {
     expect(await emulators.startable()).toEqual([
       { id: 'Pixel_34', name: 'Pixel_34', model: 'Pixel 6', state: 'stopped' },
     ]);
+    vi.unstubAllEnvs();
+  });
+});
+
+describe('an emulator drawn by ANGLE over Vulkan', () => {
+  /** An SDK's emulator of this revision, and an AVD of this image, as the SDK and avdmanager write them. */
+  const made = (revision: string, image: string) => {
+    const sdk = mkdtempSync(join(tmpdir(), 'appdyno-sdk-'));
+    mkdirSync(join(sdk, 'emulator'));
+    // as this Mac's SDK has it, with no newline at its end
+    writeFileSync(
+      join(sdk, 'emulator/source.properties'),
+      `Pkg.UserSrc=false\nPkg.Revision=${revision}\nPkg.Path=emulator\nPkg.Desc=Android Emulator\nPkg.BuildId=16428233`,
+    );
+    const avds = mkdtempSync(join(tmpdir(), 'appdyno-avd-'));
+    mkdirSync(join(avds, 'lane.avd'));
+    writeFileSync(
+      join(avds, 'lane.avd/config.ini'),
+      `hw.gpu.enabled=yes\nhw.gpu.mode=host\nimage.sysdir.1=${image}\n`,
+    );
+    vi.stubEnv('ANDROID_AVD_HOME', avds);
+    return join(sdk, 'emulator/emulator');
+  };
+  const API_37 = 'system-images/android-37.0/google_apis/arm64-v8a/';
+
+  it('boots so on a Mac, cold, by the emulator and the image it was seen to work on', async () => {
+    await onHost('darwin', () => {
+      expect(guestAngle(made('37.2.12', API_37), 'lane')).toEqual([
+        '-feature',
+        'GuestAngle',
+        '-no-snapshot-load',
+      ]);
+      expect(guestAngle(made('37.10.1', API_37), 'lane')).toHaveLength(3);
+    });
+    vi.unstubAllEnvs();
+  });
+
+  it('leaves the rest as they were: Linux, an older emulator or image, and what is not known', async () => {
+    await onHost('linux', () => expect(guestAngle(made('37.2.12', API_37), 'lane')).toEqual([]));
+    await onHost('darwin', () => {
+      expect(guestAngle(made('37.2.11', API_37), 'lane')).toEqual([]);
+      const api36 = 'system-images/android-36/google_apis/arm64-v8a/';
+      expect(guestAngle(made('37.2.12', api36), 'lane')).toEqual([]);
+      expect(guestAngle(made('37.2.12', API_37), 'another')).toEqual([]);
+      expect(guestAngle('/none/emulator/emulator', 'lane')).toEqual([]);
+    });
     vi.unstubAllEnvs();
   });
 });

@@ -517,24 +517,24 @@ Add and Update in AI Clients do this for a client opened from the Dock, from the
 
 ### Everything else
 
-| what you see                                  | what it means, and what to do                                                                                               |
-| --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| the client lists no tools, and shows no error | restart it: most read their list once. Then look in its log, and run `appdyno doctor`                                       |
-| `no connected device this server may drive`   | `appdyno devices` lists none, or `--allow-devices` shuts it out                                                             |
-| `more than one device this server may drive`  | ask your client to use the device you mean, or add `--device` to the entry                                                  |
-| `is held by pid ...`                          | another program drives that device. Stop it, or use `--share`                                                               |
-| `no signing for the iPhone runner`            | see [An iPhone or a simulator](#an-iphone-or-a-simulator)                                                                   |
-| `DEVICE_LOCKED`                               | ask the person to unlock the phone. Never ask for or type its passcode                                                      |
-| a first call on iOS fails or times out        | the runner is still building and the client gave up: run `appdyno ios build`, then try again                                |
-| a call stops at 60 seconds in Codex           | add `tool_timeout_sec` [to its entry](#codex-and-the-chatgpt-desktop-app)                                                   |
-| a call stops at 120 seconds in ChatGPT        | the Secure MCP Tunnel's limit. It cannot be raised: use something shorter, or the desktop app                               |
-| a call stops at about 4 minutes in Claude     | the hosted limit. Use something shorter, or Claude Code                                                                     |
-| `401` on the HTTP server                      | no token, or the wrong one. A client that sends none needs the token in the address                                         |
-| `403 requests from ... are not accepted`      | a web page or a client that sent an `Origin` header not of this server. It is in the server's log                           |
-| `409 this server serves one client at a time` | another client holds it, as the message says. Wait 10 minutes from its last call, or restart the server                     |
-| `address already in use`                      | the port is taken: pick another                                                                                             |
-| a connector will not add, or sees no tools    | `curl -i -X POST https://<your tunnel>/mcp` should give 401. Anything else means the tunnel is not reaching the server      |
-| a connector worked and now fails              | the server restarted with a generated token, or the tunnel's address changed. Keep `APPDYNO_HTTP_TOKEN`, use a named tunnel |
+| what you see                                  | what it means, and what to do                                                                                                                                                                |
+| --------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| the client lists no tools, and shows no error | restart it: most read their list once. Then look in its log, and run `appdyno doctor`                                                                                                        |
+| `no connected device this server may drive`   | `appdyno devices` lists none, or `--allow-devices` shuts it out                                                                                                                              |
+| `more than one device this server may drive`  | ask your client to use the device you mean, or add `--device` to the entry                                                                                                                   |
+| `is held by pid ...`                          | another program drives that device. Stop it, or use `--share`                                                                                                                                |
+| `no signing for the iPhone runner`            | see [An iPhone or a simulator](#an-iphone-or-a-simulator)                                                                                                                                    |
+| `DEVICE_LOCKED`                               | `set_device unlock` where `list_devices` says a passcode is saved; else ask the person to unlock the phone, or to give its passcode, and save it with `set_device passcode`. Never guess one |
+| a first call on iOS fails or times out        | the runner is still building and the client gave up: run `appdyno ios build`, then try again                                                                                                 |
+| a call stops at 60 seconds in Codex           | add `tool_timeout_sec` [to its entry](#codex-and-the-chatgpt-desktop-app)                                                                                                                    |
+| a call stops at 120 seconds in ChatGPT        | the Secure MCP Tunnel's limit. It cannot be raised: use something shorter, or the desktop app                                                                                                |
+| a call stops at about 4 minutes in Claude     | the hosted limit. Use something shorter, or Claude Code                                                                                                                                      |
+| `401` on the HTTP server                      | no token, or the wrong one. A client that sends none needs the token in the address                                                                                                          |
+| `403 requests from ... are not accepted`      | a web page or a client that sent an `Origin` header not of this server. It is in the server's log                                                                                            |
+| `409 this server serves one client at a time` | another client holds it, as the message says. Wait 10 minutes from its last call, or restart the server                                                                                      |
+| `address already in use`                      | the port is taken: pick another                                                                                                                                                              |
+| a connector will not add, or sees no tools    | `curl -i -X POST https://<your tunnel>/mcp` should give 401. Anything else means the tunnel is not reaching the server                                                                       |
+| a connector worked and now fails              | the server restarted with a generated token, or the tunnel's address changed. Keep `APPDYNO_HTTP_TOKEN`, use a named tunnel                                                                  |
 
 ## What this was tried on
 

@@ -56,6 +56,14 @@ export function userDir(kind: keyof typeof XDG) {
 }
 
 /**
+ * Where the wrong tries of a saved device passcode are counted: one folder of this person's, from their home folder
+ * alone. No variable moves it, as each place it moved to would count from 0, and it is no folder of caches, which a
+ * cleaner empties: a count that is gone reads as none.
+ */
+export const passcodeDir = () =>
+  join(homedir(), onMac() ? 'Library/Application Support' : '.local/state', 'appdyno', 'passcode');
+
+/**
  * `openssl` with `args`, to its end: the Mac's own, and on another host the one on the PATH, as `zip` is; refused in
  * words where the host has none.
  */

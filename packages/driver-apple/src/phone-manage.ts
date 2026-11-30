@@ -1,30 +1,22 @@
 import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { COLOR_FILTERS, colorFilterOf, PUSH_TYPES } from '@appdyno/core';
+import { COLOR_FILTERS, colorFilterOf } from '@appdyno/core';
 import type {
   AppManager,
-  Push,
-  PushRoute,
-  PushTokenKind,
   BuildRequest,
   AppEntry,
-  BiometricAnswer,
   LaunchOptions,
-  DeviceEvent,
   DeviceCertificates,
-  DeviceEvents,
   DeviceSettings,
   SettingName,
 } from '@appdyno/core';
 import { DeviceError } from '@appdyno/protocol';
-import { ApnsPush } from './apns-push.js';
 import { buildScheme } from './build.js';
 import { PhoneConditions } from './phone-conditions.js';
 import type { PhoneStreamModule } from './phone-stream-port.js';
 import type { Devicectl } from './devicectl.js';
-import { PhoneApnsTarget, readBuild, type PhoneBuild } from './phone-apns.js';
-import type { PhoneLogs } from './phone-logs.js';
+import { readBuild, type PhoneBuild } from './phone-apns.js';
 import { PhoneData } from './phone-data.js';
 import { groupApps, isGroup } from './phone-group.js';
 import { awaitAppExit, signalApp, suspendApp, suspendedApp } from './phone-process.js';
@@ -44,21 +36,6 @@ import {
 /** Where an iPhone opens a web link that no app is named for, as a simulator does. */
 export const SAFARI = 'com.apple.mobilesafari';
 export const webLink = (url: string) => /^https?:/i.test(url);
-
-const PHONE_CANNOT = {
-  push: "a real iPhone takes a push only from Apple's servers, once a person sets APNs up with `appdyno push setup apns`: else open the app's deep link, or push to a simulator",
-  tapped: 'nothing taps a push on an iPhone but a person: push an alert, and a person taps it',
-  // seen on one iPhone with no face enrolled: `devicectl device simulate biometrics` says so and exits 0, so it proves nothing
-  biometric:
-    'an iPhone takes biometrics only from a person: devicectl reads it as supporting no simulation',
-  keychain: "an iPhone's keychain is emptied only by erasing it",
-  fold: 'an iPhone folds only in a hand',
-  // seen on iOS 27.2: the phone lists no such capability, and `devicectl device simulate statusBar` refuses it
-  statusBar:
-    "an iPhone draws its own status bar: devicectl draws a clean one over a simulator's alone, as the phone lists no Simulate Status Bar",
-  call: 'an iPhone takes calls only from the network',
-  sms: 'an iPhone takes messages only from the network',
-} as const;
 
 const DATA_MS = 600_000;
 
@@ -248,6 +225,8 @@ const APPEARANCE: ReadonlySet<SettingName> = new Set<SettingName>([
   'increase_contrast',
   'reduce_transparency',
   'color_filter',
+  // what an accessibility text size turns on, written down before it as on a simulator
+  'larger_sizes',
 ]);
 
 /** A colour filter as `devicectl` reads it: iOS 27.2 names it under `filterType`, as `Protanopia`, or by its sight. */
@@ -270,8 +249,13 @@ const phoneTextSize = (shown: string) => shown.trim().toLowerCase().replace(/\s+
 
 /** What an iPhone refuses in words of its own, by the condition's name. */
 const REFUSED: Partial<Record<string, string>> = {
-  fold: PHONE_CANNOT.fold,
-  status_bar: PHONE_CANNOT.statusBar,
+  fold: 'an iPhone folds only in a hand',
+  // seen on iOS 27.2: the phone lists no such capability, and `devicectl device simulate statusBar` refuses it
+  status_bar:
+    "an iPhone draws its own status bar: devicectl draws a clean one over a simulator's alone, as the phone lists no Simulate Status Bar",
+  // Xcode 27.2's `devicectl device settings appearance` has no bold, and `simctl ui` is a simulator's
+  bold_text:
+    'no switch on this device: devicectl sets no Bold Text on an iPhone or iPad, and simctl reaches a simulator alone',
 };
 
 const noSwitch = (name: SettingName) =>
@@ -340,14 +324,19 @@ export class PhoneSettings implements DeviceSettings {
       increaseContrast?: boolean | { enabled?: boolean }; // devicectl gives this one bare
       reduceTransparency?: { enabled?: boolean };
       colorFilter?: { enabled?: boolean; type?: string; filterType?: { name?: string } };
+      largerAccessibilitySizesEnabled?: boolean;
     };
     if (name === 'color_filter') return phoneFilter(a.colorFilter);
     if (name === 'dark_mode') return a.userInterfaceStyle ?? '';
     if (name === 'text_size') return phoneTextSize(a.textSize ?? '');
+    // as a simulator's: an iOS that reads none has none to write down, and a size is set without it
+    if (name === 'larger_sizes' && a.largerAccessibilitySizesEnabled === undefined)
+      throw new DeviceError('UNSUPPORTED', "this iPhone's iOS has no larger_sizes to read");
     const flags = {
       reduce_motion: a.reduceMotion,
       increase_contrast: a.increaseContrast,
       reduce_transparency: a.reduceTransparency,
+      larger_sizes: a.largerAccessibilitySizesEnabled,
     };
     const flag = flags[name as keyof typeof flags];
     return (typeof flag === 'boolean' ? flag : flag?.enabled) ? 'on' : 'off';
@@ -370,6 +359,7 @@ export class PhoneSettings implements DeviceSettings {
     } else if (name === 'reduce_motion') await this.appearance('--reduce-motion', value);
     else if (name === 'increase_contrast') await this.appearance('--increase-contrast', value);
     else if (name === 'reduce_transparency') await this.appearance('--reduce-transparency', value);
+    else if (name === 'larger_sizes') await this.appearance('--larger-accessibility-sizes', value);
     else if (name === 'voiceover') await setVoiceOver(this.ctl, value);
     else if (name === 'color_filter') {
       const filter = colorFilterOf(value);
@@ -379,67 +369,5 @@ export class PhoneSettings implements DeviceSettings {
       );
     } else if (name === 'suspended') return suspendApp(this.ctl, this.appOf(app, name), value);
     else throw noSwitch(name);
-  }
-}
-
-/** An iPhone's one-time events: a push by APNs, once a person sets it up; for each other, why not. */
-export class PhoneEvents implements DeviceEvents {
-  private readonly target: PhoneApnsTarget;
-  private readonly apns: ApnsPush;
-
-  constructor(ctl: Devicectl, builds: Map<string, PhoneBuild>, logs?: PhoneLogs) {
-    this.target = new PhoneApnsTarget(ctl, builds, undefined, logs);
-    this.apns = new ApnsPush(this.target);
-  }
-
-  pushRoutes(): Promise<PushRoute[]> {
-    return new Promise((resolve) => {
-      const byApns = this.apns.routes();
-      resolve(
-        PUSH_TYPES.map(
-          (type) =>
-            // APNs, once set up, takes every type but a tap, which no setup makes
-            byApns.find((r) => r.type === type) ?? {
-              type,
-              why: type === 'tapped' ? PHONE_CANNOT.tapped : PHONE_CANNOT.push,
-            },
-        ),
-      );
-    });
-  }
-
-  async push(app: string, push: Push): Promise<string> {
-    const route = (await this.pushRoutes()).find((r) => r.type === push.type);
-    if (!route || 'why' in route) throw new DeviceError('UNSUPPORTED', route?.why ?? push.type);
-    return this.apns.push(app, push);
-  }
-
-  pushToken(app: string, token: string, kind?: PushTokenKind) {
-    this.apns.typed(app, token, kind);
-  }
-
-  /** Lets go of each app's console followed for its tokens. */
-  close() {
-    this.target.close();
-  }
-
-  biometric(_answer: BiometricAnswer): Promise<undefined> {
-    return Promise.reject(new DeviceError('UNSUPPORTED', PHONE_CANNOT.biometric));
-  }
-
-  resetKeychain(): Promise<number> {
-    return Promise.reject(new DeviceError('UNSUPPORTED', PHONE_CANNOT.keychain));
-  }
-
-  cannot(event: DeviceEvent) {
-    return PHONE_CANNOT[event];
-  }
-
-  call(): Promise<void> {
-    return Promise.reject(new DeviceError('UNSUPPORTED', PHONE_CANNOT.call));
-  }
-
-  sms(): Promise<void> {
-    return Promise.reject(new DeviceError('UNSUPPORTED', PHONE_CANNOT.sms));
   }
 }
