@@ -39,10 +39,10 @@ export const checkScreen = ({ audit, visual }: Pick<Pieces, 'audit' | 'visual'>)
       'Check the whole screen. accessibility: an accessibility audit by WCAG 2.2: findings failed or for a person, with ids, exact values, what was not tested. visual: a visual regression test against the image name in dir, failing with CHECK_FAILED and a diff image past tolerance (percent of pixels); visual_baseline saves it. Audit: standard; settings checks again under each, text at 200 %, each put back; dir keeps all. One element: check_element. Returns findings or the diff.',
     input: z
       .object({
-        check: z.enum(['accessibility', 'visual', 'visual_baseline']),
+        check: z.enum(['accessibility', 'visual', 'visual_baseline', 'accessibility_baseline']),
         ...visual.input.omit({ action: true }).shape,
         name: visual.input.shape.name.optional(),
-        ...audit.input.shape,
+        ...audit.input.omit({ update: true }).shape,
       })
       .strict(),
     // a baseline and a scan's detail are files on this Mac; settings are changed for the check and put back
@@ -51,7 +51,9 @@ export const checkScreen = ({ audit, visual }: Pick<Pieces, 'audit' | 'visual'>)
     pick: ({ check, ...a }) =>
       check === 'accessibility'
         ? [audit, a]
-        : [visual, { ...a, action: check === 'visual' ? 'compare' : 'baseline' }],
+        : check === 'accessibility_baseline'
+          ? [audit, { ...a, update: true }]
+          : [visual, { ...a, action: check === 'visual' ? 'compare' : 'baseline' }],
   });
 
 /** A report's part's action: a timeline and a flight recorder begin under their own word, and a recorder keeps its own. */

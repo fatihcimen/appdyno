@@ -11,7 +11,13 @@ import { definePart, READ, reply, SAVES, ToolError } from './tool.js';
 import { App } from './step-schemas.js';
 import { readInside } from './writes.js';
 import { auditOfScreen } from './audit-screens.js';
-import { scanDirAllowed, scanOfAudit, writeScanDetail } from './audit-scan.js';
+import {
+  againstBaseline,
+  baselineOf,
+  scanDirAllowed,
+  scanOfAudit,
+  writeScanDetail,
+} from './audit-scan.js';
 import { xcodeFolder } from './builds-found.js';
 import { notificationLine, notificationsOf } from './notifications.js';
 
@@ -81,6 +87,7 @@ function auditData(engine: string, scan: A11yScan, max: number) {
     ...(f.fix && { fix: f.fix }),
     ...(f.variant && { variant: f.variant }),
     ...(f.verdict && { verdict: f.verdict }),
+    ...(f.baseline && { baseline: f.baseline }),
   }));
   const wcag = scan.issues.filter((f) => f.class === 'wcag');
   const failed = wcag.filter((f) => f.outcome === 'failed').length;
@@ -94,6 +101,7 @@ function auditData(engine: string, scan: A11yScan, max: number) {
     cantTell: wcag.length - failed,
     tested: scan.tested,
     ...(scan.compared && { compared: scan.compared }),
+    ...(scan.baseline && { baseline: scan.baseline }),
     ...(scan.sweep && { sweep: scan.sweep }),
     ...(scan.files && { files: scan.files }),
   };
@@ -110,12 +118,19 @@ export function diagnoseOps(ctx: ServerContext, { clean }: Answers) {
           standard: z.enum(STANDARDS).optional(),
           settings: z.array(z.enum(SWEEP_SETTINGS)).max(SWEEP_SETTINGS.length).optional(),
           dir: z.string().max(1_000).optional(),
+          baseline: z
+            .string()
+            .max(1_000)
+            .optional()
+            .describe('a file of known findings and waivers; accessibility_baseline writes it'),
+          /** `accessibility_baseline`: the scan is written into `baseline`. */
+          update: z.boolean().optional(),
         })
         .strict(),
       output: AuditOut,
-      // with dir it writes the scan on this Mac; the device stays as it was
+      // with dir or a baseline to write it writes on this Mac; the device stays as it was
       annotations: SAVES,
-      run: async ({ types, maxIssues, standard, settings, dir }) => {
+      run: async ({ types, maxIssues, standard, settings, dir, baseline, update = false }) => {
         // shortcut: the sweep (lane C) is not built yet; a given setting is refused, never left out unsaid
         if (settings?.length)
           throw new ToolError(
@@ -123,22 +138,30 @@ export function diagnoseOps(ctx: ServerContext, { clean }: Answers) {
             'UNSUPPORTED',
             'check_screen without settings, or set_device the setting and check again',
           );
+        if (update && !baseline)
+          throw new ToolError(
+            'accessibility_baseline needs baseline: the file to write',
+            'INVALID_ARGUMENT',
+          );
         if (dir) scanDirAllowed(ctx.policy, dir);
+        const base = baseline === undefined ? undefined : baselineOf(ctx.policy, baseline, update);
         const s = await ctx.session();
         const { r, note, screen } = await auditOfScreen(s, () =>
           s.device.audit({ ...(types && { types }), maxIssues: OBSERVED_MAX }),
         );
-        const scan = scanOfAudit(s, r, screen, {
+        const judged = scanOfAudit(s, r, screen, {
           ...(standard && { standard }),
           ...(types && { types }),
           clean,
         });
+        const scan = base ? againstBaseline(judged, base, update) : judged.scan;
         if (dir) scan.files = await writeScanDetail(s, ctx.policy, dir, scan);
         const [head = '', ...rest] = scanSummary(scan, {
           unit: sizeUnitOf(s.device).unit,
           ...(scan.app && { app: scan.app.id }),
           max: maxIssues,
           ...(scan.files && { folder: scan.files.scan.replace(/\/scan\.json$/, '') }),
+          rewrite: 'accessibility_baseline',
         });
         return reply(
           [head, ...(note ? [note] : []), ...rest].join('\n'),

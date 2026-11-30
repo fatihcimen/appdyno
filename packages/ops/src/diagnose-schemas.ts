@@ -38,6 +38,7 @@ export const AuditOut = z.object({
       fix: Fix.optional(),
       variant: SweepVariant.optional(),
       verdict: A11yFinding.shape.verdict,
+      baseline: A11yFinding.shape.baseline,
     }),
   ),
   standard: Standard,
@@ -47,6 +48,7 @@ export const AuditOut = z.object({
   /** The criteria a rule ran for. */
   tested: z.array(z.string()),
   compared: A11yScan.shape.compared,
+  baseline: A11yScan.shape.baseline,
   sweep: A11yScan.shape.sweep,
   files: A11yScan.shape.files,
 });

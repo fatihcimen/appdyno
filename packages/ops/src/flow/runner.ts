@@ -80,7 +80,7 @@ const filedValues = (values: Record<string, string>, o: ReplayOptions) =>
   Object.entries(values).flatMap(([name, v]) => (o.params?.[name] === undefined && v ? [v] : []));
 
 const lineOf = (r: RunResult['steps'][number]) =>
-  `${r.phase ? `${r.phase} ` : ''}${r.n}. ${r.step}: ${r.skipped ? `skipped, ${r.skipped}` : r.settledMs !== undefined ? `settled in ${r.settledMs} ms` : `${r.ms} ms`}${r.settled === false ? ' (the screen may still be changing)' : ''}`;
+  `${r.phase ? `${r.phase} ` : ''}${r.n}. ${r.step}: ${r.skipped ? `skipped, ${r.skipped}` : r.settledMs !== undefined ? `settled in ${r.settledMs} ms` : `${r.ms} ms`}${r.settled === false ? ' (the screen may still be changing)' : ''}${r.note ? `; ${r.note}` : ''}`;
 
 /** A failure's first line: where it is, and of which part of the run. */
 const failedAt = (file: string, f: RunFailure) =>
@@ -305,7 +305,7 @@ export function flowRunner(
       at.mocked.push(...(st.args.request === undefined ? (data.added ?? []) : [mockLine(st, at)]));
     // a step that only looks has no answer to say it in: a request that failed under it is this step's all the same
     const warnings = [...(data.warnings ?? []), ...(await failedSince(s, t0, '', clean))];
-    if (st.action === 'audit' && answered) auditWithin(st, answered);
+    const note = st.action === 'audit' && answered ? auditWithin(st, answered) : undefined;
     const whole = Date.now() - t0;
     const settledMs = WHOLE_STEP.has(st.action)
       ? whole
@@ -318,6 +318,7 @@ export function flowRunner(
       ...(data.settled !== undefined && { settled: data.settled }),
       ...(data.changed !== undefined && { changed: data.changed }),
       ...(warnings.length > 0 && { warnings }),
+      ...(note && { note }),
     };
   };
 

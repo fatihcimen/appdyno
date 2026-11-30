@@ -86,7 +86,7 @@ appdyno perf dashboard [--app A] [--out dir] [--open] [--measurements dir]
 appdyno perf survey --app A [--device S] [--measurements dir] [--share]
 ```
 
-`test` ve `run-flow run`, `--update-baselines` alır: bir flow'un her `visual` adımı, [Flow'lar](../guides/flows.tr.md#ekran-görüntüleri-görsel-denetimler-ve-ayarlar) sayfasının anlattığı gibi, karşılaştırmak yerine baseline'ını kaydeder. Bir `visual` adımı, `!ambiguous` işaretli ve işlem yapan bir adımdan sonra gelen flow ilk adımından önce reddedilir ve hiçbir baseline'ı kaydedilmez.
+`test` ve `run-flow run`, `--update-baselines` alır: bir flow'un her `visual` adımı, [Flow'lar](../guides/flows.tr.md#ekran-görüntüleri-görsel-denetimler-ve-ayarlar) sayfasının anlattığı gibi, karşılaştırmak yerine baseline'ını kaydeder; erişilebilirlik baseline'ı adlandırılmış ya da orada olan her `audit` adımı da, [Erişilebilirlik baseline'ı](../guides/accessibility-baseline.tr.md) sayfasının anlattığı gibi, bulduğunu ona yazar. Bir `visual` adımı, `!ambiguous` işaretli ve işlem yapan bir adımdan sonra gelen flow ilk adımından önce reddedilir ve hiçbir baseline'ı kaydedilmez.
 
 `test` tek bir kararla biter ve artifacts klasöründe `verdict.txt`, `index.html`, `run.json`, `junit.xml` ve `pr.md` bırakır: bkz. [Bir çalıştırmanın raporu](../guides/flows.tr.md#bir-çalıştırmanın-raporu). `--pr-body file` pull request metnini başka yere koyar, `--no-report` ise yalnızca `run.json` ve JUnit yazar.
 

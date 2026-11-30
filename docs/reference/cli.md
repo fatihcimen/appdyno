@@ -86,7 +86,7 @@ appdyno perf dashboard [--app A] [--out dir] [--open] [--measurements dir]
 appdyno perf survey --app A [--device S] [--measurements dir] [--share]
 ```
 
-`test` and `run-flow run` take `--update-baselines`: each `visual` step of a flow saves its baseline in place of comparing, as [Flows](../guides/flows.md#screenshots-visual-checks-and-settings) says. A flow whose `visual` step comes after a step flagged `!ambiguous` that acts is refused before its first step, and none of its baselines is saved.
+`test` and `run-flow run` take `--update-baselines`: each `visual` step of a flow saves its baseline in place of comparing, as [Flows](../guides/flows.md#screenshots-visual-checks-and-settings) says, and each `audit` step whose accessibility baseline is named or there writes what it found into it, as [Accessibility baseline](../guides/accessibility-baseline.md) says. A flow whose `visual` step comes after a step flagged `!ambiguous` that acts is refused before its first step, and none of its baselines is saved.
 
 `test` ends in one verdict and leaves `verdict.txt`, `index.html`, `run.json`, `junit.xml` and `pr.md` in its artifacts folder: see [A run's report](../guides/flows.md#a-runs-report). `--pr-body file` puts the pull request text elsewhere, and `--no-report` writes `run.json` and JUnit alone.
 

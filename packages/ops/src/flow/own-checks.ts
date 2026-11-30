@@ -1,4 +1,11 @@
-import { pause, selectIn, type AppNotification, type ScreenElement } from '@appdyno/core';
+import {
+  baselineLine,
+  pause,
+  selectIn,
+  type AppNotification,
+  type ScreenElement,
+} from '@appdyno/core';
+import type { BaselineSummary } from '@appdyno/protocol';
 import { selectorLine, type FlowStep } from '@appdyno/flows';
 import { notificationsOf } from '../notifications.js';
 import { noApp } from '../policy.js';
@@ -114,32 +121,42 @@ type Found = {
   criteria?: string[];
   message: string;
   label?: string;
+  baseline?: string;
 };
 
-/** Whether a finding counts against an audit step's `max=`: `certain` the failed WCAG ones that are, `likely` those too. */
+/**
+ * Whether a finding counts against an audit step's `max=`: `certain` the failed WCAG ones that are, `likely` those too;
+ * against a baseline, only one neither in it nor waived.
+ */
 export const passesGate = (gate: string, f: Found) =>
-  gate === 'all' ||
-  (f.class === 'wcag' &&
-    f.outcome === 'failed' &&
-    (f.confidence === 'certain' || (gate === 'likely' && f.confidence === 'likely')));
+  (f.baseline ?? 'new') === 'new' &&
+  (gate === 'all' ||
+    (f.class === 'wcag' &&
+      f.outcome === 'failed' &&
+      (f.confidence === 'certain' || (gate === 'likely' && f.confidence === 'likely'))));
 
 /**
  * An `audit` step's verdict on what the audit found: more findings past its gate than `max=` allows, 0 unless given,
- * fail it, and so does an audit the device stopped at its limit, whose count is not known.
+ * fail it, and so does an audit the device stopped at its limit, whose count is not known. Against a baseline it says
+ * what the file said: the step's line has it where it passed.
  */
 export function auditWithin(st: FlowStep, answered: ToolResult) {
-  const { issues, truncated, observedAll } = answered.data as {
+  const { issues, truncated, observedAll, baseline } = answered.data as {
     issues: Found[];
     truncated: boolean;
     observedAll?: boolean;
+    baseline?: BaselineSummary;
   };
   const max = (st.args.max as number | undefined) ?? 0;
   const gate = (st.args.gate as string | undefined) ?? 'certain';
   const counted = issues.filter((f) => passesGate(gate, f));
-  // the list holds the gate's findings first, so one cut while they still came has more; a device cut, any number more
+  // the list holds the gate's findings first, the new ones first against a baseline, so one cut while they still came
+  // has more; a device cut, any number more
   const cut =
-    observedAll === false || (truncated && (gate === 'all' || counted.length === issues.length));
-  if (!cut && counted.length <= max) return;
+    observedAll === false ||
+    (truncated && ((gate === 'all' && !baseline) || counted.length === issues.length));
+  const said = baseline && baselineLine(baseline, '--update-baselines');
+  if (!cut && counted.length <= max) return said;
   const what =
     gate === 'all'
       ? 'findings'
@@ -150,7 +167,7 @@ export function auditWithin(st: FlowStep, answered: ToolResult) {
   });
   // one line, as a count's is: a run's verdict and JUnit keep a failure's first line alone
   throw new ToolError(
-    `${counted.length}${cut ? ' or more (more not shown)' : ''} ${what}, and this step allows ${max}${found.length > 0 ? `: ${found.join('; ')}` : ''}`,
+    `${counted.length}${cut ? ' or more (more not shown)' : ''} ${baseline ? 'new ' : ''}${what}, and this step allows ${max}${found.length > 0 ? `: ${found.join('; ')}` : ''}${said ? `; ${said}` : ''}`,
     'CHECK_FAILED',
   );
 }
