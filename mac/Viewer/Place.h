@@ -53,6 +53,8 @@ void MVSlideIn(NSView *view, double from);
 /// A phone listed by now that got ready, and what to try on it.
 - (void)openWaiting;
 - (void)leaveNote;
+/// What failed, said over the live picture, where the room's own words stand hidden.
+- (void)sayOverPicture:(NSString *)said;
 @property(nonatomic, readonly) MVToolsPane *toolsPane;
 /// What the parent says of clients.
 - (void)showClients:(NSDictionary *)message;

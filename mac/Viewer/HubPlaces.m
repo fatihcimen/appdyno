@@ -4,7 +4,7 @@
 #import "Settings.h"
 #import "Words.h"
 
-static const double kNoteSeconds = 12;
+static const double kNoteSeconds = 12, kNoteWide = 420;
 
 @implementation MVHub (Places)
 
@@ -77,21 +77,35 @@ static const double kNoteSeconds = 12;
   }
 }
 
-/// One sentence over the device that just came, and AI Clients a click away. Solid and no glass: it is no control of the device.
-- (void)sayWhatToTry {
+/// A line in the band over the device, with Close. Solid and no glass: it is no control of the device.
+- (NSView *)standNote:(NSArray<NSView *> *)parts {
   [self leaveNote];
-  NSButton *clients = MVPlacePrimary(@"AI Clients", @"noteClients", self, @selector(noteClients:));
-  NSButton *close = MVPlaceButton(@"Close", @"noteClose", self, @selector(leaveNote));
-  NSStackView *line = [NSStackView stackViewWithViews:@[MVText(@"Ask your AI app what is on its screen.", MVStyleBody), clients, close]];
+  NSStackView *line = [NSStackView stackViewWithViews:[parts arrayByAddingObject:MVPlaceButton(@"Close", @"noteClose", self, @selector(leaveNote))]];
   line.spacing = 8;
-  NSView *note = MVNote(line);
-  _note = note;
-  ((MVRoomView *)_room).note = note;
-  [_room addSubview:note];
+  _note = MVNote(line);
+  ((MVRoomView *)_room).note = _note;
+  [_room addSubview:_note];
+  return _note;
+}
+
+/// One sentence over the device that just came, and AI Clients a click away.
+- (void)sayWhatToTry {
+  NSView *note = [self standNote:@[MVText(@"Ask your AI app what is on its screen.", MVStyleBody), MVPlacePrimary(@"AI Clients", @"noteClients", self, @selector(noteClients:))]];
   __weak MVHub *weak = self;
   dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(kNoteSeconds * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
     [weak leaveNoteOf:note];
   });
+}
+
+/// A live picture hides the room's own words: what failed stands in the band over it too, and stays until it is closed
+/// or another device is chosen.
+- (void)sayOverPicture:(NSString *)said {
+  if (!((MVRoomView *)_room).stages.count) return;
+  NSTextField *words = MVWrappedText(said, MVStyleBody);
+  words.preferredMaxLayoutWidth = kNoteWide;
+  words.selectable = YES;
+  [self standNote:@[words]];
+  MVAnnounce(said);
 }
 
 - (void)leaveNoteOf:(NSView *)note {

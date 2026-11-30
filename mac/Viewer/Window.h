@@ -345,7 +345,7 @@ void MVGiveWay(NSSplitViewItem *item, BOOL narrow, BOOL *gaveWay);
 @property(nonatomic, weak, nullable) id holder;
 /// What takes the room in place of a device.
 @property(nonatomic, nullable) NSView *place;
-/// What lies over a device for a moment.
+/// What lies over a device: a moment's hint, or what failed until it is closed.
 @property(nonatomic, nullable) NSView *note;
 /// A goal's steps, at the side of what stands in it.
 @property(nonatomic, nullable) NSView *path;
