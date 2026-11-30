@@ -28,14 +28,50 @@ const DALTONIZER: Record<string, string> = {
 /** The accessibility services a person turned on, of which a screen reader is one: each other is left as it is. */
 const servicesOf = (v: string) => (v === 'null' ? [] : v.split(':').filter(Boolean));
 
+/** Bold text, read by apps from API 31 as `Configuration.fontWeightAdjustment`. */
+const BOLD = 'font_weight_adjustment';
+const BOLD_SDK = 31;
+/** What Settings' Bold text writes: a bold weight less a regular one, 700 - 400. */
+const BOLD_WEIGHT = '300';
+export const noBold = (sdk: number) =>
+  `bold text is Android 12's and later (API ${BOLD_SDK}): this device has API ${sdk}`;
+
 /**
- * What a person who does not see the screen turns on: the screen reader, TalkBack, by its service beside any other
- * service the device runs, and the colour correction Android calls the daltonizer.
+ * What a person who does not see the screen, or sees it poorly, turns on: the screen reader, TalkBack, by its service
+ * beside any other service the device runs, the colour correction Android calls the daltonizer, and bold text.
  */
 export class AndroidSight {
   constructor(private readonly sh: Shell) {}
 
+  private sdk: number | undefined;
+
   private secure = async (key: string) => (await this.sh(`settings get secure ${key}`)).trim();
+
+  /** Below API 31 nothing reads the weight: a put there would read back as set and change nothing. */
+  private async boldReads() {
+    this.sdk ??= Number((await this.sh('getprop ro.build.version.sdk')).trim());
+    if (this.sdk < BOLD_SDK) throw new DeviceError('UNSUPPORTED', noBold(this.sdk));
+  }
+
+  /** `on` at Settings' weight, `off` unset or 0, else the weight itself, so that it goes back as it was. */
+  async bold() {
+    await this.boldReads();
+    const v = await this.secure(BOLD);
+    return v === BOLD_WEIGHT ? 'on' : v === 'null' || v === '0' ? 'off' : v;
+  }
+
+  /** `off` deletes the key, as a device that never had it left it. */
+  async setBold(value: string) {
+    await this.boldReads();
+    if (value !== 'on' && value !== 'off' && !/^-?\d+$/.test(value))
+      throw new DeviceError('INVALID_ARGUMENT', `bold_text: on or off, not ${value}`);
+    await this.sh(
+      value === 'off'
+        ? `settings delete secure ${BOLD}`
+        : `settings put secure ${BOLD} ${value === 'on' ? BOLD_WEIGHT : value}`,
+    );
+    return undefined;
+  }
 
   /** On only while TalkBack's service is on and accessibility is too. */
   async reader() {

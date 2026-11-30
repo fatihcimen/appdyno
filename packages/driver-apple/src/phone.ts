@@ -1,6 +1,7 @@
 import { phoneCrashes } from './crashes.js';
 import { loadPhoneStream, PhoneMirror } from './mirror-phone.js';
-import { PhoneApps, PhoneEvents, PhoneSettings, SAFARI, webLink } from './phone-manage.js';
+import { PhoneEvents } from './phone-events.js';
+import { PhoneApps, PhoneSettings, SAFARI, webLink } from './phone-manage.js';
 import { PhoneLogs } from './phone-logs.js';
 import type { PhoneBuild } from './phone-apns.js';
 import { existsSync, statSync } from 'node:fs';
