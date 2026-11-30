@@ -48,13 +48,20 @@ export const changedBeside = (
 };
 
 /**
+ * A quiet window that long or longer is a loaded device's. An Android agent stretches its window by how late its sleeps
+ * wake: 201-205 ms is a wake a ms or two late in 80, which an emulator at rest showed as often as a loaded one; the next
+ * window measured, on either, was 220 ms.
+ */
+const LOADED_MS = (SETTLE_DEFAULT.quietMs * 11) / 10;
+
+/**
  * What is known to keep a screen busy: the agent's own reasons, the wait its settle took, a spinner on the screen. Not
  * the wait for the app's animations an iOS touch makes, which ended before the touch.
  */
 export function busyReasons(r: ActResult | undefined, screen: Screen): string[] {
   const spinner = screen.list.find((e) => /progress|spinner|activity.?indicator/i.test(e.role));
   return [
-    ...(r?.settle?.quietMs && r.settle.quietMs > SETTLE_DEFAULT.quietMs
+    ...(r?.settle?.quietMs && r.settle.quietMs >= LOADED_MS
       ? [`the device is loaded (quiet window stretched to ${r.settle.quietMs} ms)`]
       : []),
     ...(spinner

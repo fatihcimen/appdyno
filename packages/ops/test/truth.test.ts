@@ -287,6 +287,14 @@ describe('changed', () => {
     ]);
     expect(busyReasons(undefined, { ...screen, list: [] })).toEqual([]);
   });
+
+  it('calls a device loaded only for a window stretched past the few ms a calm one wakes late by', () => {
+    const empty = { list: [] } as unknown as Parameters<typeof busyReasons>[1];
+    const at = (quietMs: number) =>
+      busyReasons({ settle: { settled: false, ms: 3000, reads: 9, quietMs } }, empty);
+    for (const calm of [200, 201, 203, 205, 219]) expect(at(calm)).toEqual([]);
+    expect(at(220)).toEqual(['the device is loaded (quiet window stretched to 220 ms)']);
+  });
 });
 
 describe('failed answers', () => {
