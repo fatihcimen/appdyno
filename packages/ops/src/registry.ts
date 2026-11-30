@@ -13,6 +13,7 @@ import { reportFor } from './report.js';
 import { stepsFor, type Steps } from './steps.js';
 import { KIND_NAMES, NO_DEVICE } from './tool-kinds.js';
 import { ownReach } from './writes.js';
+import { lockedHintOff } from './passcode.js';
 import { redact, type Policy } from './policy.js';
 import { givenUp, onlyReads, refused, ToolError, type Op } from './tool.js';
 import { holding } from './turn.js';
@@ -108,6 +109,23 @@ const hiding = (ctx: ServerContext, op: Op): Op => ({
   },
 });
 
+/**
+ * A server with the saved passcode off tells nobody to save or to unlock with one: the hint of a `DEVICE_LOCKED` is
+ * its own there. Nearest the op, so that Activity and a report keep the hint a client reads.
+ */
+const lockedOff = (ctx: ServerContext, op: Op): Op => ({
+  ...op,
+  handler: (args) =>
+    op.handler(args).catch(async (e: unknown) => {
+      const hint =
+        e instanceof ToolError && e.code === 'DEVICE_LOCKED'
+          ? await lockedHintOff(ctx.policy, ctx.openSession?.device).catch(() => undefined)
+          : undefined;
+      if (hint) Object.assign(e as ToolError, { hint });
+      throw e;
+    }),
+});
+
 /** A line of an answer about one device, as one that was slow, names it where the session holds several. */
 const naming = (ctx: ServerContext, op: Op): Op => ({
   ...op,
@@ -126,7 +144,7 @@ function build(ctx: ServerContext) {
   raw = Object.fromEntries(
     everyOp(ctx, answers, steps, report, runner, () => ops).map((op) => [
       op.name,
-      report.wrap(activity(op)),
+      report.wrap(activity(lockedOff(ctx, op))),
     ]),
   );
   ops = Object.fromEntries(

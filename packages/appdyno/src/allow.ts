@@ -54,6 +54,10 @@ export function policyFor(given: Allowed): ToolPolicy {
     ...(devices && { devices }),
     ...(urls && { urls }),
     ...(given.allowBuild === true && { allowBuild: true }),
+    // off by either: the variable that turns it off for a server turns it off for a program too
+    ...((policy.passcode === false || process.env.APPDYNO_NO_PASSCODE === '1') && {
+      passcode: false,
+    }),
     apps: texts(policy.apps, 'policy.apps'),
     // `secrets` by its name takes one text too, as it did before `policy` was there
     secrets: secretsOf(process.env, [

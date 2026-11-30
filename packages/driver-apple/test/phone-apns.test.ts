@@ -10,7 +10,7 @@ import type { Devicectl } from '../src/devicectl.js';
 import { keepApnsKey } from '../src/apns-key.js';
 import { ApnsPush } from '../src/apns-push.js';
 import { apsEnvironment, PhoneApnsTarget, readBuild } from '../src/phone-apns.js';
-import { PhoneEvents } from '../src/phone-manage.js';
+import { PhoneEvents } from '../src/phone-events.js';
 
 const DEVICE = 'ab'.repeat(32);
 

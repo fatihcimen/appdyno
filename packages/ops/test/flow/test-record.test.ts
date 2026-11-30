@@ -82,6 +82,10 @@ describe('the command that runs one file again', () => {
       'appdyno test a.flow --device S --video on-failure',
     );
     expect(rerunOf('a.flow', 'S', { video: 'off' }).rerun).toBe('appdyno test a.flow --device S');
+    // a run with the saved passcode off is run again with it off
+    expect(rerunOf('a.flow', 'S', { noSetup: true, noPasscode: true }).rerun).toBe(
+      'appdyno test a.flow --device S --no-setup --no-passcode',
+    );
     expect(rerunOf('a.flow', 'S', { iterations: 5, remeasure: 1 }).rerun).toBe(
       'appdyno test a.flow --device S --measure',
     );

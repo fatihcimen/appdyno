@@ -413,7 +413,7 @@ export async function runTests(
           ...(queuedMs !== undefined && { queuedMs }),
           ...(app && { app }),
           start: { changed, ...(setup && { setup }) },
-          ...rerunOf(file, serial, o),
+          ...rerunOf(file, serial, { ...o, noPasscode: ctx.policy.passcode === false }),
         });
         queuedMs = undefined;
         stopped ??=

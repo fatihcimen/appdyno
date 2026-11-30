@@ -56,6 +56,7 @@ const AGAIN = new Set([
   'device',
   'env-file',
   'no-setup',
+  'no-passcode',
   'video',
   'measure',
   'iterations',

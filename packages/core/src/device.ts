@@ -267,9 +267,13 @@ export type Device = {
   getClipboard(): Promise<string | undefined>;
   /** `kept`: the host wrote the rotation lock down, and puts it back itself. */
   setOrientation(rotation: 0 | 1 | 2 | 3, kept?: boolean): Promise<void>;
-  /** `answered`: the app a system prompt asked to open the link in, answered on the way, as an iOS simulator asks. */
+  /**
+   * `answered`: the app a system prompt asked to open the link in, answered on the way, as an iOS simulator asks.
+   * `toFront`: the system gave the link to the screen in front with no new start, as Android says of a link equal to
+   * the one that started the app's task, which reaches no activity then, and of one an activity on top takes anew.
+   */
   // eslint-disable-next-line @typescript-eslint/no-invalid-void-type -- a driver whose links ask nothing answers nothing
-  openUrl(url: string, pkg?: string): Promise<{ answered: string } | void>;
+  openUrl(url: string, pkg?: string): Promise<{ answered?: string; toFront?: true } | void>;
   launch(pkg: string): Promise<void>;
   /** Before `open`, when a first call is to launch this app: `launch` then takes up what began here. */
   launchAlongside(pkg: string): void;
@@ -305,6 +309,24 @@ export type Device = {
   memoryWarning?(app: string, level?: string): Promise<string | undefined>;
   /** The device shaken, as a person shakes one; what the answer should add. */
   shake?(): Promise<string | undefined>;
+  /**
+   * Types this device's saved passcode on its own lock screen, and says how the device then stands. `secret` writes the
+   * try down and answers the passcode: it is called once, after every check below has passed and before the first key,
+   * and what it refuses is thrown on with nothing typed. A driver checks, each time:
+   * - no lock screen behind a credential is up: `not locked`, and `secret` is not called;
+   * - the screen in front is the system's own credential entry of this device's lock screen, by the system's word and
+   *   not by what the screen shows, with no other window above it: never an app, a web page, a prompt inside an app
+   *   (a purchase, a profile, a VPN), or Settings;
+   * - the lock is a PIN or a password, not a pattern; it shows no wait ("try again in …"); and the device has been
+   *   unlocked once since it started.
+   * A check that fails is `DEVICE_LOCKED` in its own words, and nothing is typed or counted. The keys go one by one by
+   * the path that sends keys, never by a shell's command line; the front window is asked again after the last key, and
+   * the confirm is not sent if it changed. No key and no frame of the span reaches a log, a recording or a read. A
+   * driver that has this refuses its reads `DEVICE_LOCKED` whenever such a lock screen is up.
+   */
+  typePasscode?(secret: () => Promise<string>): Promise<'unlocked' | 'not locked' | 'still locked'>;
+  /** React Native's dev menu asked for on the device itself, where it has a way of its own; the way, in words. */
+  devMenu?(): Promise<string>;
   /** Photos and videos, each a file on this Mac, into the device's library; what the answer should add. */
   addMedia?(files: string[]): Promise<string | undefined>;
   /** What `addMedia` added, where this kind of device can take it out again. */

@@ -36,6 +36,13 @@ export const presetPairs = (line: string) =>
     });
 
 /**
+ * A line of pairs that names a passcode, by the split a preset is read with, a comma as well as a space. Such a line is
+ * refused whole and shown by nothing: it would be saved in a file and said back.
+ */
+export const holdsPasscode = (line: string) =>
+  line.includes('=') && presetPairs(line).some(([name]) => name.toLowerCase() === 'passcode');
+
+/**
  * The app a condition is read or set for, allowed: the one named, else the selected app for a locale or an app's own
  * condition. A locale the person may not read is asked for first.
  */
@@ -87,6 +94,13 @@ export async function preset(
     throw new ToolError(
       `a preset's name is letters, digits, . _ or -, not ${title}`,
       'INVALID_ARGUMENT',
+    );
+  // a preset's line is saved in a file and said back: a passcode is in neither, so the line is refused whole
+  if (holdsPasscode(value ?? ''))
+    throw new ToolError(
+      'a preset holds no passcode',
+      'INVALID_ARGUMENT',
+      'set_device passcode saves one, by itself',
     );
   const saved = savedPresets();
   if (value === undefined && title === undefined) {

@@ -272,6 +272,36 @@ describe('the framework of a screen by its accessibility tree', () => {
     expect(frameworkOfElements(plain)).toBeUndefined();
   });
 
+  it("is Compose by its nodes' flag where a shrinker renamed its view, by the area of the outermost", () => {
+    const flagged = (specs: Spec[], compose: number[]) =>
+      elements(specs).map((e, i) => (compose.includes(i) ? { ...e, compose: true } : e));
+    // a minified release: the ComposeView gives its renamed class, its nodes are plain views
+    const minified: Spec[] = [
+      ['android.widget.FrameLayout', [0, 0, 1080, 2400]],
+      ['pi', [0, 0, 1080, 2400], 0],
+      ['android.view.View', [0, 0, 1080, 2400], 1],
+      ['android.widget.Button', [40, 300, 1000, 120], 2],
+    ];
+    expect(frameworkOfElements(elements(minified))).toBeUndefined();
+    expect(frameworkOfElements(flagged(minified, [2, 3]))).toEqual({ name: 'Compose' });
+    // where the root node of its view is not flagged, the view that holds what is counts
+    expect(frameworkOfElements(flagged(minified, [3]))).toEqual({ name: 'Compose' });
+    // a Compose view in a screen of views, its nodes on less than half of it
+    const island: Spec[] = [
+      ['android.widget.FrameLayout', [0, 0, 1080, 2400]],
+      ['android.widget.TextView', [0, 0, 1080, 1600], 0],
+      ['pi', [0, 1600, 1080, 800], 0],
+      ['android.view.View', [0, 1600, 1080, 800], 2],
+    ];
+    expect(frameworkOfElements(flagged(island, [3]))).toBeUndefined();
+    // a web view Compose holds is the web view inside Compose
+    const web: Spec[] = [
+      ...minified.slice(0, 3),
+      ['android.webkit.WebView', [0, 200, 1080, 2200], 2],
+    ];
+    expect(frameworkOfElements(flagged(web, [2]))).toEqual({ name: 'web view', inside: 'Compose' });
+  });
+
   it('leaves out what is not visible', () => {
     const tree = elements(
       [

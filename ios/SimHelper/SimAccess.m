@@ -1,6 +1,7 @@
-// A program run inside one simulator, for what a person who does not see the screen turns on in Settings and no simctl
-// command reaches: VoiceOver, which only its own call starts, and a colour filter. It prints what each reads after any
-// change. Private API, found at run time: an iOS without it says so. Usage: SimAccess voiceover|color_filter [value]
+// A program run inside one simulator, for what a person who does not see the screen, or sees it poorly, turns on in
+// Settings and no simctl command reaches: VoiceOver, which only its own call starts, a colour filter, and Bold Text. It
+// prints what each reads after any change. Private API, found at run time: an iOS without it says so.
+// Usage: SimAccess voiceover|color_filter|bold_text [value]
 #import <Foundation/Foundation.h>
 #include <dlfcn.h>
 
@@ -31,6 +32,19 @@ static int voiceOver(const char *value) {
     if (on && read) read(true);
     set(on);
     [NSThread sleepForTimeInterval:0.5];
+  }
+  printf("%s\n", enabled() ? "on" : "off");
+  return 0;
+}
+
+/// Bold Text, which libAccessibility names enhanced text legibility: "Enhance", not "Enhanced", in both calls.
+static int boldText(const char *value) {
+  void *ax = dlopen("/usr/lib/libAccessibility.dylib", RTLD_NOW);
+  Boolean (*enabled)(void) = found(ax, "_AXSEnhanceTextLegibilityEnabled");
+  if (value) {
+    void (*set)(Boolean) = found(ax, "_AXSSetEnhanceTextLegibilityEnabled");
+    set(!strcmp(value, "on"));
+    [NSThread sleepForTimeInterval:0.3];
   }
   printf("%s\n", enabled() ? "on" : "off");
   return 0;
@@ -74,6 +88,7 @@ int main(int argc, char **argv) {
     const char *value = argc == 3 ? argv[2] : NULL;
     if (!strcmp(argv[1], "voiceover")) return voiceOver(value);
     if (!strcmp(argv[1], "color_filter")) return colorFilter(value);
+    if (!strcmp(argv[1], "bold_text")) return boldText(value);
     return 2;
   }
 }

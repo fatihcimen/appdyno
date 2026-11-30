@@ -603,6 +603,30 @@ for (const { platform, serial, provider, pageId, other } of [
       expect(thrown.text).toMatch(/the script threw: ReferenceError/);
     }, 60_000);
 
+    it('measures an element as the page itself places it, and in tap units', async () => {
+      const r = await h.ok('inspect_app', { action: 'web_measure', selector: '#pay' });
+      expect(r.text).toMatch(
+        /^1 match \(box x,y wxh in CSS pixels, then in tap units\)\nbutton #pay\n {2}margin /,
+      );
+      const [m] = r.data.matches ?? [];
+      assert(m?.boxes && m.tap, 'a box of #pay in both units');
+      const own = await h.ok('inspect_app', {
+        action: 'web_eval',
+        js: "(() => { const r = document.getElementById('pay').getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; })()",
+      });
+      const { border } = m.boxes;
+      expect(JSON.parse(own.text)).toEqual([border.x, border.y, border.w, border.h]);
+      // its middle in tap units is where web_elements puts the button
+      const listed = await h.ok('inspect_app', { action: 'web_elements' });
+      const pay = listed.data.elements
+        ?.flatMap((e) => ('x' in e ? [e] : []))
+        .find((e) => e.text === 'Pay');
+      assert(pay, 'Pay');
+      expect(Math.abs(m.tap.border.x + m.tap.border.w / 2 - pay.x)).toBeLessThanOrEqual(1);
+      expect(Math.abs(m.tap.border.y + m.tap.border.h / 2 - pay.y)).toBeLessThanOrEqual(1);
+      expect(Object.keys(m.computed)).toEqual(expect.arrayContaining(['display', 'font-size']));
+    }, 60_000);
+
     it('brings back a long answer whole', async () => {
       const r = await h.ok('inspect_app', { action: 'web_eval', js: "'x'.repeat(100000)" });
       // an answer stops at 20,000 characters; the socket's framing is what this reads across

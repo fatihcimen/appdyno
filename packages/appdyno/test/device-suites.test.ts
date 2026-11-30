@@ -390,10 +390,64 @@ describe('what ci.sh asks of adb before an Android run', () => {
     lib('hardware_gpu emulator-5554', { ANDROID_HOME: sdkWith(adb) });
 
   it('takes an emulator that draws on the host GPU, by the adb of the SDK', () => {
+    // as appdyno-rel140 read with -gpu host on 2026-11-29
     const r = drawn(
-      'echo "GLES: Google (Apple), Android Emulator OpenGL ES Translator (Apple M3)"',
+      'echo "GLES: Google (Apple), Android Emulator OpenGL ES Translator (Apple M1 Pro), OpenGL ES 3.0 (4.1 Metal - 90.5)"',
     );
     expect([r.status, r.stderr]).toEqual([0, '']);
+  });
+
+  describe('one that draws by ANGLE over Vulkan, with no GLES line', () => {
+    // as appdyno-rel140 read with -feature GuestAngle on 2026-11-30: its dump names the host's device behind gfxstream
+    const DUMP = [
+      'SurfaceFlinger global state:',
+      '',
+      ' ------------RE Vulkan (Ganesh)----------',
+      'Vulkan device initialized: 1',
+      'Vulkan protected device initialized: 0',
+      'Device properties: [',
+      '  Name: Goldfish GFXStream (Apple M1 Pro)',
+      '  Type: 3',
+      '  Driver version: 109056099',
+      '  Supported API version: 1.3.0',
+      ']',
+    ];
+    /** That emulator's adb, with these lines for its dump and this EGL. */
+    const angle = (dump: string[], egl = 'angle') => `case "$*" in
+      *SurfaceFlinger*) printf '%s\\n' ${dump.map((l) => `'${l}'`).join(' ')} ;;
+      *ro.hardware.egl*) echo ${egl} ;;
+    esac`;
+    const named = (name: string) =>
+      DUMP.map((l) => (l.startsWith('  Name: ') ? `  Name: ${name}` : l));
+
+    it('takes it where the Vulkan device it names is a GPU', () => {
+      const r = drawn(angle(DUMP));
+      expect([r.status, r.stderr]).toEqual([0, '']);
+    });
+
+    it('refuses it on a software Vulkan, in the guest or behind gfxstream', () => {
+      // the names SwiftShader's and Mesa's llvmpipe give their devices: no such boot was kept
+      for (const name of [
+        'Goldfish GFXStream (SwiftShader Device (LLVM 10.0.0))',
+        'Goldfish GFXStream (llvmpipe (LLVM 15.0.7, 256 bits))',
+        'SwiftShader Device (Subzero)',
+      ]) {
+        const r = drawn(angle(named(name)));
+        expect(r.status, name).toBe(2);
+        expect(r.stderr).toContain(
+          `emulator-5554 draws in software, by ANGLE over a software Vulkan (${name})`,
+        );
+      }
+    });
+
+    it('does not take a Vulkan dump with no device, nor one on an EGL other than ANGLE, for one', () => {
+      const none = DUMP.slice(0, 4).map((l) => l.replace('initialized: 1', 'initialized: 0'));
+      for (const adb of [angle(none), angle(DUMP, 'emulation')]) {
+        const r = drawn(adb);
+        expect(r.status).toBe(2);
+        expect(r.stderr).toContain('emulator-5554 does not say how it draws');
+      }
+    });
   });
 
   it('refuses one that draws in software', () => {

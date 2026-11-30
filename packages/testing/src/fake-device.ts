@@ -230,7 +230,7 @@ export class FakeDevice extends DeviceActions implements Device {
   setOrientation(r: 0 | 1 | 2 | 3) {
     return answer(() => this.record('setOrientation', r));
   }
-  openUrl(url: string, pkg?: string) {
+  openUrl(url: string, pkg?: string): ReturnType<Device['openUrl']> {
     return answer(() => this.record('openUrl', url, pkg));
   }
   launch(pkg: string) {
