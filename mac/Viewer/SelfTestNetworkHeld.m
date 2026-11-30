@@ -69,15 +69,15 @@ void MVCheckNetworkHeld(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NS
     return;
   }
   MVCheck(@"held: its card says its time left, and lets nothing go before its parts are read", MVStands(editor, pane) && [editor.said hasPrefix:MVFormat(@"Its request is held. It goes on as it was in %@ s.", @[@"25"])] && !go.enabled, editor.said);
-  [pane show:@{@"op": @"network",
-               @"held": @{@"id": @12,
-                          @"at": @"request",
-                          @"method": @"POST",
-                          @"url": @"https://pay.test/v1/charge",
-                          @"headers": @[@{@"name": @"Authorization", @"value": @"•••"}, @{@"name": @"Content-Type", @"value": @"application/json"}],
-                          @"body": @"{\"amount\":5}",
-                          @"size": @12,
-                          @"until": @0}}];
+  NSDictionary *hidden = @{@"id": @12,
+                           @"at": @"request",
+                           @"method": @"POST",
+                           @"url": @"https://pay.test/v1/charge",
+                           @"headers": @[@{@"name": @"Authorization", @"value": @"•••"}, @{@"name": @"Content-Type", @"value": @"application/json"}],
+                           @"body": @"{\"amount\":5}",
+                           @"size": @12,
+                           @"until": @0};
+  [pane show:@{@"op": @"network", @"held": hidden}];
   NSTextView *headers = (NSTextView *)MVFindNamed(pane, @"networkHeldHeaders"), *body = (NSTextView *)MVFindNamed(pane, @"networkHeldBody");
   MVCheck(@"held: its headers stand a line each, a hidden one hidden, and its body to edit", [headers.string isEqual:@"Authorization: •••\nContent-Type: application/json"] && [body.string isEqual:@"{\"amount\":5}"] && body.editable && go.enabled, headers.string);
   body.string = @"{\"amount\":9}";
@@ -108,15 +108,7 @@ void MVCheckNetworkHeld(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NS
                         @"real": @YES};
   MVCheck(@"held: Let Go sends what the editor holds, once", [sent isEqual:@[let]] && !go.enabled, sent.description);
   [pane choose:@"networkReal"];
-  [pane show:@{@"op": @"network",
-               @"held": @{@"id": @12,
-                          @"at": @"request",
-                          @"method": @"POST",
-                          @"url": @"https://pay.test/v1/charge",
-                          @"headers": @[@{@"name": @"Authorization", @"value": @"•••"}, @{@"name": @"Content-Type", @"value": @"application/json"}],
-                          @"body": @"{\"amount\":5}",
-                          @"size": @12,
-                          @"until": @0}}];
+  [pane show:@{@"op": @"network", @"held": hidden}];
   MVCheck(@"held: real values turned off are hidden again in what was typed, which stays", [headers.string isEqual:@"Authorization: •••\nContent-Type: text/plain"] && [body.string isEqual:@"{\"amount\":9}"], headers.string);
   [pane show:@{@"op": @"network",
                @"held": @{@"id": @12, @"at": @"request", @"method": @"POST", @"url": @"https://pay.test/v1/charge", @"headers": @[], @"size": @0, @"until": @0}}];
