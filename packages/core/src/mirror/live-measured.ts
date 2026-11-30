@@ -191,6 +191,7 @@ export function measuredLive(
     start(onSample, app) {
       // set by the stop below, which the compiler does not follow into the loop
       let on = true as boolean;
+      let wake: () => void = () => undefined;
       const kept: Kept = { turn: 0 };
       const running = (async () => {
         while (on) {
@@ -201,12 +202,19 @@ export function measuredLive(
             ? await sampleOf(device, front, kept, only, network)
             : { at: began, absent: allAbsent(LIVE_FIELDS, WAITING) };
           // the stop may have come while it read, which the compiler does not follow
-          if (on as boolean) onSample(sample);
-          await pause(Math.max(0, everyMs - (Date.now() - began)));
+          if (!(on as boolean)) break;
+          onSample(sample);
+          // a stop ends the wait for the next second: a window closed waited out the rest of it, up to a second,
+          // and one opened again on the same device waited with it
+          await Promise.race([
+            pause(Math.max(0, everyMs - (Date.now() - began))),
+            new Promise<void>((r) => (wake = () => r())),
+          ]);
         }
       })();
       return Promise.resolve(async () => {
         on = false;
+        wake();
         await running;
         await kept.networkRead;
       });
