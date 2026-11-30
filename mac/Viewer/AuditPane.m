@@ -218,6 +218,8 @@ static NSTextField *_Nullable wordsIn(NSView *view) {
   if (f[@"variant"]) [parts addObject:[f[@"variant"] description]];
   [parts addObject:MVFindingWords([f[@"message"] description] ?: @"")];
   if (quoted(f)) [parts addObject:quoted(f)];
+  // more that say the same at one place, as a list piles rows while it loads
+  if ([f[@"count"] integerValue] > 1) [parts addObject:[NSString stringWithFormat:@"×%@", f[@"count"]]];
   row.detail = [parts componentsJoinedByString:@" · "];
   NSMutableArray<NSString *> *help = [NSMutableArray arrayWithObjects:row.title, row.detail, MVFormat(@"Finding %@", @[[f[@"id"] description] ?: @""]), nil];
   if (f[@"key"]) [help addObject:MVFormat(@"Search the source for %@", @[[f[@"key"] description]])];

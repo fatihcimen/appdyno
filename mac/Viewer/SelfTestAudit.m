@@ -79,7 +79,8 @@ void MVCheckAudit(MVWindow *window, NSMutableArray<NSDictionary *> *sent) {
                    @"outcome": @"cantTell",
                    @"confidence": @"needs-human",
                    @"class": @"wcag",
-                   @"criteria": @[@"2.4.6"]},
+                   @"criteria": @[@"2.4.6"],
+                   @"count": @2},
                  @{@"id": @"p4xs",
                    @"type": @"hitRegion",
                    @"rule": @"target-size",
@@ -104,7 +105,7 @@ void MVCheckAudit(MVWindow *window, NSMutableArray<NSDictionary *> *sent) {
   NSArray<NSString *> *want = @[group(@"Failed", 2), @"1.1.1 Non-text Content · 4.1.2 Name, Role, Value", @"1.4.3 Contrast (Minimum)", group(@"For a person to check", 1), @"2.4.6 Headings and Labels", group(@"Platform guidance", 1), group(@"Since the last check", 1), @"1.4.11 Non-text Contrast", group(@"Not tested here", 2)];
   MVCheck(@"audit: WCAG's failures first, certain before likely, then what is a person's, the platform's apart and closed, what the last check found and what was not tested", [titles isEqual:want] && [pane.said isEqual:MVSentence(head)] && export.enabled, [titles componentsJoinedByString:@"|"]);
   MVRow *faint = pane.rows[2], *icon = pane.rows[1], *fixed = pane.rows[7];
-  MVCheck(@"audit: a finding says how sure it is in a word with a symbol of its own, what changed since the last check, its measure and the element's words", [icon.detail isEqual:[@[MVWord(@"Certain"), MVWord(@"New"), MVFindingWords(@"image control, no name")] componentsJoinedByString:@" · "]] && [faint.detail isEqual:[@[MVWord(@"Likely"), MVFindingWords(@"1.6671:1 #C8C8C8 on #FFFFFF"), @"\"Faint text\""] componentsJoinedByString:@" · "]] && ![faint.symbol isEqual:icon.symbol] && [pane.rows[4].detail hasPrefix:MVWord(@"Needs a person")] && [fixed.detail hasPrefix:MVWord(@"Fixed")], [@[icon.detail, faint.detail, fixed.detail] componentsJoinedByString:@"|"]);
+  MVCheck(@"audit: a finding says how sure it is in a word with a symbol of its own, what changed since the last check, its measure, the element's words and how many say the same there", [icon.detail isEqual:[@[MVWord(@"Certain"), MVWord(@"New"), MVFindingWords(@"image control, no name")] componentsJoinedByString:@" · "]] && [faint.detail isEqual:[@[MVWord(@"Likely"), MVFindingWords(@"1.6671:1 #C8C8C8 on #FFFFFF"), @"\"Faint text\""] componentsJoinedByString:@" · "]] && ![faint.symbol isEqual:icon.symbol] && [pane.rows[4].detail hasPrefix:MVWord(@"Needs a person")] && [pane.rows[4].detail hasSuffix:@" · ×2"] && [fixed.detail hasPrefix:MVWord(@"Fixed")], [@[icon.detail, faint.detail, fixed.detail] componentsJoinedByString:@"|"]);
   MVCheck(@"audit: under the pointer, its id, what to search the source for and the AAA criterion it also misses", [faint.help containsString:MVFormat(@"Finding %@", @[@"7kq2"])] && [faint.help containsString:MVFormat(@"Search the source for %@", @[@"id/a11y_faint"])] && [faint.help containsString:@"1.4.6 Contrast (Enhanced)"], faint.help);
   MVCheck(@"audit: no word of it says the app passes", !MVClaimsConformance(paneWords(pane)), paneWords(pane));
   [pane choose:@"group:Platform guidance"];

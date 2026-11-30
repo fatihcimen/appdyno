@@ -115,6 +115,22 @@ function findingShown(f: A11yFinding, unit: SizeUnit, size: Size | undefined) {
   };
 }
 
+/**
+ * Findings that say the same at one place, as rows a list piles there while it loads, as one with how many: the first
+ * one's id, as `check_screen`'s line has it.
+ */
+function onceEach(shown: ReturnType<typeof findingShown>[]) {
+  const seen = new Map<string, ReturnType<typeof findingShown> & { count?: number }>();
+  for (const f of shown) {
+    const { id: _id, verdict: _verdict, ...same } = f;
+    const k = JSON.stringify(same);
+    const first = seen.get(k);
+    if (first) first.count = (first.count ?? 1) + 1;
+    else seen.set(k, { ...f });
+  }
+  return [...seen.values()];
+}
+
 /** Each criterion a message names, with its name in WCAG's words. */
 const namesOf = (scs: Iterable<string>) =>
   Object.fromEntries(
@@ -233,7 +249,7 @@ export function windowInspector(o: InspectPort) {
       op: 'audit',
       state,
       standard,
-      issues: (scan?.issues ?? []).map((f) => findingShown(f, unit(), size)),
+      issues: onceEach((scan?.issues ?? []).map((f) => findingShown(f, unit(), size))),
       ...(scan && {
         // the head of the tool's own answer, so that the pane and an agent say the same words
         summary: scanSummary(scan, { unit: unit() })[0] ?? '',

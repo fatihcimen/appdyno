@@ -326,6 +326,18 @@ describe('the Accessibility pane', () => {
     expect(t.audit).toHaveBeenCalledTimes(1);
   });
 
+  it('lists findings that say the same at one place once, with how many', async () => {
+    const t = shown();
+    const form = contrast([0, 300, 1080, 400], 2.1, FORM_TEXT);
+    t.audit.mockResolvedValue(observed(form, { ...form }, { ...form }, NAMELESS));
+    await vi.advanceTimersByTimeAsync(2_500);
+    const { issues } = t.audits().at(-1) ?? { issues: [] };
+    expect(issues.map((f) => [f.rule, f.count])).toEqual([
+      ['name', undefined],
+      ['text-contrast', 3],
+    ]);
+  });
+
   it('judges what it shows again under another standard, with no new audit', async () => {
     const t = shown();
     await vi.advanceTimersByTimeAsync(2_500);
