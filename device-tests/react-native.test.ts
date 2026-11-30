@@ -7,9 +7,10 @@ import { Adb, androidProvider, simulatorProvider } from './workspace.js';
 import { type Answer, opsOn } from './helpers.js';
 
 /**
- * A React Native debug build under Metro, on the emulator APPDYNO_ANDROID_SERIAL names and the simulator
- * APPDYNO_IOS_UDID names, each run only where APPDYNO_RN_DIR holds its build: the project Metro serves, made outside
- * git from fixtures/react-native/ over React Native's own template, its packages from npm alone and iOS's frameworks
+ * A React Native debug build under Metro, on the emulator APPDYNO_RN_ANDROID_SERIAL names and the simulator
+ * APPDYNO_RN_IOS_UDID names, names of its own so that no sweep of a device takes it, each run only where APPDYNO_RN_DIR
+ * holds its build: the project Metro serves, made outside git from fixtures/react-native/ over React Native's own
+ * template, its packages from npm alone and iOS's frameworks
  * from Maven Central alone. Android's come from Gradle's cache, which on the Mac it was made on lacked one jar,
  * androidx.collection:collection-jvm:1.4.4's: it was fetched once by a build of that module alone, google() its one
  * repository and filtered to that module, so nothing else could come in; every build after is offline.
@@ -47,7 +48,7 @@ const SUITES = [
   {
     on: 'an emulator',
     platform: 'android',
-    device: process.env.APPDYNO_ANDROID_SERIAL ?? '',
+    device: process.env.APPDYNO_RN_ANDROID_SERIAL ?? '',
     built: join(DIR, 'android/app/build/outputs/apk/debug/app-debug.apk'),
     port: 8082,
     launch: {},
@@ -57,7 +58,7 @@ const SUITES = [
   {
     on: 'a simulator',
     platform: 'ios',
-    device: process.env.APPDYNO_IOS_UDID ?? '',
+    device: process.env.APPDYNO_RN_IOS_UDID ?? '',
     built: join(DIR, 'ios/build/Build/Products/Debug-iphonesimulator/RnFixture.app'),
     port: 8083,
     // read from the app's defaults, which a launch's arguments are over, before the 8081 compiled into React

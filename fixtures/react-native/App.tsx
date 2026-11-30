@@ -23,7 +23,8 @@ export default function App() {
           // a credential's shape, which rn_logs hides
           console.log('authorization: Bearer fixture-secret-token-0042');
           setTaps(taps + 1);
-        }}>
+        }}
+      >
         <Text>Add</Text>
       </Pressable>
       <TextInput
