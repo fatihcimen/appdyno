@@ -24,6 +24,8 @@ export class PhoneRefusal extends Error {
   constructor(
     readonly need: RefusalNeed,
     message: string,
+    /** What a person does next, where the need alone does not say it. */
+    readonly hint?: string,
   ) {
     super(message);
   }

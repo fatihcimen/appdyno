@@ -18,6 +18,8 @@ export const TAG = {
   encrypted: 5,
   state: 6,
   error: 7,
+  /** Seconds, little-endian, beside an error that means try again later. */
+  retryDelay: 8,
   signature: 10,
   info: 17,
 } as const;

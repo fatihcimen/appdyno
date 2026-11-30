@@ -144,7 +144,11 @@ describe('a pairing', () => {
     await channel.verify();
     const failure = await channel.pair(() => undefined).catch((e: unknown) => e);
     expect(failure).toBeInstanceOf(PhoneRefusal);
-    expect(failure).toMatchObject({ need: 'not-trusted', message: 'the person said no' });
+    expect(failure).toMatchObject({
+      need: 'not-trusted',
+      message: 'the person said no',
+      hint: expect.stringContaining('tap Trust') as unknown,
+    });
     expect(phone.known.size).toBe(0);
   });
 

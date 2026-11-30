@@ -45,6 +45,9 @@ const windowUpdate = (stream: number, n: number) => {
   return frame(WINDOW_UPDATE, 0, stream, b);
 };
 
+/** Silence for as long as was waited, which a caller may tell from a connection that ended. */
+export class NoReply extends Error {}
+
 /** One service's connection: HTTP/2's frames with two channels of XPC in them. */
 export class RemoteXpc {
   private inbound: Buffer = Buffer.alloc(0);
@@ -167,7 +170,7 @@ export class RemoteXpc {
         reject,
         timer: setTimeout(() => {
           this.waiting = this.waiting.filter((w) => w !== waiter);
-          reject(new Error(`no reply in ${timeoutMs} ms`));
+          reject(new NoReply(`no reply in ${timeoutMs} ms`));
         }, timeoutMs),
       };
       this.waiting.push(waiter);

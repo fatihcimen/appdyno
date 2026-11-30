@@ -23,6 +23,7 @@ import {
   unseal,
 } from './pairing-wire.js';
 import type { Message, PairingLine } from './pairing-line.js';
+import { NoReply } from './remotexpc.js';
 import { PhoneRefusal } from './tunnel.js';
 import { XpcInt64 } from './xpc-codec.js';
 
@@ -38,6 +39,8 @@ const CONSENT_CODE = '000000';
 const ANSWER_MS = 8_000;
 /** How long a person has to read the phone's question and answer it. */
 const CONSENT_MS = 120_000;
+const ASK_AGAIN =
+  'Pair again with the phone unlocked in your hand, then tap Trust and enter its passcode.';
 export const X25519_SPKI = Buffer.from('302a300506032b656e032100', 'hex');
 export const ED25519_SPKI = Buffer.from('302a300506032b6570032100', 'hex');
 const RAW_KEY = 32;
@@ -130,8 +133,11 @@ export class PairingChannel {
     });
   }
 
-  /** An answer to a pairing's step, read; what the phone refused with stops here, in its words. */
-  private async pairingAnswer(ms?: number) {
+  /**
+   * An answer to a pairing's step, read; what the phone refused with stops here, in its words. A phone that asks a
+   * person says so first, and `asking` is told: their answer is then waited for as long as a person takes.
+   */
+  private async pairingAnswer(ms = ANSWER_MS, asking?: () => void) {
     type Event = {
       event?: {
         _0?: {
@@ -143,8 +149,8 @@ export class PairingChannel {
         };
       };
     };
-    for (;;) {
-      const event = ((await this.plainAnswer(ms)) as Event).event?._0;
+    for (let wait = ms; ; wait = CONSENT_MS) {
+      const event = ((await this.plainAnswer(wait)) as Event).event?._0;
       const refused = event?.pairingRejectedWithError;
       if (refused) {
         throw new PhoneRefusal(
@@ -157,6 +163,7 @@ export class PairingChannel {
       if (!event || !('awaitingUserConsent' in event)) {
         throw new Error('the phone answered a pairing out of step');
       }
+      asking?.();
     }
   }
 
@@ -255,11 +262,22 @@ export class PairingChannel {
       true,
       extra,
     );
-    asked();
-    const offer = await this.pairingAnswer(CONSENT_MS);
+    const offer = await this.consent(asked);
     const salt = offer.get(TAG.salt);
     const offered = offer.get(TAG.publicKey);
-    if (!salt || !offered) throw new PhoneRefusal('not-trusted', 'the phone did not agree');
+    if (!salt || !offered) {
+      const code = offer.get(TAG.error)?.[0];
+      const wait = offer.get(TAG.retryDelay);
+      throw new PhoneRefusal(
+        'not-trusted',
+        code === undefined
+          ? 'the phone did not agree'
+          : `the phone would not start a pairing (error ${code})`,
+        wait?.length
+          ? `Wait ${wait.readUIntLE(0, Math.min(wait.length, 6))} s. ${ASK_AGAIN}`
+          : ASK_AGAIN,
+      );
+    }
     const srp = srpClient(salt, offered, CONSENT_CODE);
     this.sendPairing(
       kind,
@@ -333,6 +351,35 @@ export class PairingChannel {
       phone: who.toString(),
       phoneKey: b64(phoneKey),
     };
+  }
+
+  /**
+   * The phone's answer to a new pairing's first step. It says at once that it asks a person, and only then is `asked`
+   * called; the person may take two minutes. Either wait that runs out, or a person's no, ends in what to do next: the
+   * phone's question goes with this connection, so a person who looks later sees nothing.
+   */
+  private async consent(asked: () => void) {
+    let asking = false as boolean;
+    try {
+      return await this.pairingAnswer(ANSWER_MS, () => {
+        if (!asking) asked();
+        asking = true;
+      });
+    } catch (e) {
+      if (e instanceof PhoneRefusal) throw new PhoneRefusal(e.need, e.message, ASK_AGAIN);
+      if (!(e instanceof NoReply)) throw e;
+      throw asking
+        ? new PhoneRefusal(
+            'not-trusted',
+            `nobody answered the phone's question in ${CONSENT_MS / 60_000} minutes, and it is gone now`,
+            ASK_AGAIN,
+          )
+        : new PhoneRefusal(
+            'not-trusted',
+            'the phone did not ask anyone to trust this Mac',
+            'Unlock the phone, keep it on its cable, and pair again.',
+          );
+    }
   }
 
   /** Asks for a listener for one tunnel: its port, and the key its TLS is made with. */
