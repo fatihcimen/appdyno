@@ -178,6 +178,8 @@ for (const s of SUITES)
         );
         ok(await t.call('type_text', { text: 'Ada', selector: { id: 'name' }, read: 'none' }));
         ok(await t.call('check_element', { selector: { text: 'Hello, Ada' }, timeoutMs: 5_000 }));
+        // Android's keyboard covers the list's last rows, as it would a person's view of them
+        ok(await t.call('press_key', { key: 'hide_keyboard', read: 'none' }));
         ok(
           await t.call('swipe_screen', {
             direction: 'up',
