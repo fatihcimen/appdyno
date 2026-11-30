@@ -84,8 +84,8 @@ static NSString *stateWords(NSDictionary *m) {
     return MVWord(said[state] ?: @"");
   }
   NSString *head = MVSentence([m[@"summary"] description] ?: @"");
-  // what a baseline file says of the scan, as the tool's next line says it. shortcut: the parent sends none until lane
-  // BW's baseline reaches stage-a; then the scan's `baseline` and each finding's go into its message
+  // what a baseline file says of the scan, as the tool's next line says it. shortcut: the parent reads no baseline file
+  // yet, so sends none, until where a window finds a project's is decided
   if ([m[@"baseline"] length]) head = [NSString stringWithFormat:@"%@\n%@", head, MVFindingWords([m[@"baseline"] description])];
   if (![m[@"truncated"] boolValue]) return head;
   return [NSString stringWithFormat:@"%@\n%@", head, MVWord(@"More were found than listed: the audit stopped at its limit")];
@@ -246,10 +246,11 @@ static NSTextField *_Nullable wordsIn(NSView *view) {
   return row;
 }
 
-/// A group's rows under a heading that counts them; one that stands closed until a person opens it is a row to choose.
-- (void)add:(NSArray<MVRow *> *)found named:(NSString *)name closed:(BOOL)closed to:(NSMutableArray<MVRow *> *)rows {
+/// A group's rows under a heading that counts what they hold, as the head counts it: a row of findings that say the same
+/// at one place counts each. One that stands closed until a person opens it is a row to choose.
+- (void)add:(NSArray<MVRow *> *)found counted:(NSUInteger)count named:(NSString *)name closed:(BOOL)closed to:(NSMutableArray<MVRow *> *)rows {
   if (!found.count) return;
-  NSString *title = [NSString stringWithFormat:@"%@ · %@", MVWord(name), MVCount(found.count)];
+  NSString *title = [NSString stringWithFormat:@"%@ · %@", MVWord(name), MVCount(count)];
   BOOL open = !closed || [_open containsObject:name];
   if (closed) {
     MVRow *toggle = [MVRow new];
@@ -266,6 +267,8 @@ static NSTextField *_Nullable wordsIn(NSView *view) {
 - (void)list {
   NSDictionary *names = [_told[@"names"] isKindOfClass:NSDictionary.class] ? _told[@"names"] : @{};
   NSMutableArray<MVRow *> *failed = [NSMutableArray array], *person = [NSMutableArray array], *platform = [NSMutableArray array], *practice = [NSMutableArray array];
+  NSArray<NSMutableArray<MVRow *> *> *groups = @[failed, person, platform, practice];
+  NSUInteger counted[4] = {0};
   // the parent sends them failed first, certain before likely: a platform's or good practice's are never WCAG's failures
   for (NSDictionary *f in _issues) {
     NSString *kind = [f[@"class"] description];
@@ -273,6 +276,7 @@ static NSTextField *_Nullable wordsIn(NSView *view) {
     if ([kind isEqual:@"platform"]) into = platform;
     else if (![kind isEqual:@"wcag"]) into = practice;
     [into addObject:[self rowOf:f names:names]];
+    counted[[groups indexOfObjectIdenticalTo:into]] += (NSUInteger)MAX(1, [f[@"count"] integerValue]);
   }
   NSMutableArray<MVRow *> *was = [NSMutableArray array];
   for (NSDictionary *f in listIn(_told[@"was"])) {
@@ -310,13 +314,13 @@ static NSTextField *_Nullable wordsIn(NSView *view) {
     [untested addObject:row];
   }
   NSMutableArray<MVRow *> *rows = [NSMutableArray array];
-  [self add:failed named:@"Failed" closed:NO to:rows];
-  [self add:person named:@"For a person to check" closed:NO to:rows];
-  [self add:platform named:@"Platform guidance" closed:YES to:rows];
-  [self add:practice named:@"Best practice" closed:YES to:rows];
-  [self add:was named:@"Since the last check" closed:NO to:rows];
-  [self add:swept named:@"Settings checked" closed:NO to:rows];
-  [self add:untested named:@"Not tested here" closed:YES to:rows];
+  [self add:failed counted:counted[0] named:@"Failed" closed:NO to:rows];
+  [self add:person counted:counted[1] named:@"For a person to check" closed:NO to:rows];
+  [self add:platform counted:counted[2] named:@"Platform guidance" closed:YES to:rows];
+  [self add:practice counted:counted[3] named:@"Best practice" closed:YES to:rows];
+  [self add:was counted:was.count named:@"Since the last check" closed:NO to:rows];
+  [self add:swept counted:swept.count named:@"Settings checked" closed:NO to:rows];
+  [self add:untested counted:untested.count named:@"Not tested here" closed:YES to:rows];
   _list.rows = rows;
   _list.hidden = !rows.count;
 }
