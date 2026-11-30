@@ -1,4 +1,10 @@
-import { Standard, type A11yFinding, type A11yScan, type SweepVariant } from '@appdyno/protocol';
+import {
+  PLATFORMS,
+  Standard,
+  type A11yFinding,
+  type A11yScan,
+  type SweepVariant,
+} from '@appdyno/protocol';
 import { z } from 'zod';
 import { verdictKey, type LastScan } from './compare.js';
 
@@ -12,7 +18,7 @@ const Id = z.string().regex(/^[0-9a-z]{4,6}$/, 'an id is 4 to 6 of 0-9 and a-z')
 const Known = z
   .object({
     id: Id,
-    platform: z.enum(['ios', 'android']),
+    platform: z.enum(PLATFORMS),
     app: z.string(),
     standard: Standard,
     rule: z.string().min(1),
