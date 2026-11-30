@@ -101,29 +101,52 @@ function comparedLine(scan: A11yScan, app: string | undefined) {
 }
 
 /**
+ * What a baseline file says of a scan, or what the scan wrote into it, in one line: new, known and waived counted, the
+ * file's fixed ones by id, as `rewrite` takes them out, and waivers that ran out.
+ */
+export function baselineLine(b: NonNullable<A11yScan['baseline']>, rewrite: string) {
+  const head = b.written
+    ? `${b.file} written: ${b.written.added.length} put in, ${b.written.removed.length} taken out`
+    : `against ${b.file}: new ${b.new.length}`;
+  return [
+    head,
+    `known ${b.known}`,
+    `waived ${b.waived}`,
+    ...(b.fixed.length
+      ? [`fixed ${list(b.fixed)}, in it and gone now: ${rewrite} takes them out`]
+      : []),
+    ...(b.expired.length ? [`waivers run out: ${b.expired.join(', ')}`] : []),
+  ].join('; ');
+}
+
+/**
  * A scan's short answer, as the tool and the Mac pane say it: the counts and what was not tested, every time; the WCAG
- * findings a line each, at most `max` of them; the rest folded into one line. Never a verdict on the app.
+ * findings a line each, at most `max` of them, only the new ones against a baseline; the rest folded into one line.
+ * Never a verdict on the app.
  */
 export function scanSummary(
   scan: A11yScan,
-  o: { unit: SizeUnit; app?: string; max?: number; folder?: string },
+  o: { unit: SizeUnit; app?: string; max?: number; folder?: string; rewrite?: string },
 ): string[] {
   const all = countedCriteria(scan.standard);
   const wcag = scan.issues.filter((f) => f.class === 'wcag');
   const failed = wcag.filter((f) => f.outcome === 'failed').length;
   const person = wcag.length - failed;
-  const listed = wcag.slice(0, o.max ?? wcag.length);
-  const left = wcag.length - listed.length;
+  const shown = scan.baseline ? scan.issues.filter((f) => f.baseline === 'new') : scan.issues;
+  const lines = shown.filter((f) => f.class === 'wcag');
+  const listed = lines.slice(0, o.max ?? lines.length);
+  const left = lines.length - listed.length;
   return [
     `${standardName(scan.standard)}, this screen: ${failed} failed, ${person} for a person; ${scan.tested.length} of ${all.length} criteria tested, ${scan.untested.length} not. ${NOT_CONFORMANCE}`,
     ...comparedLine(scan, o.app),
+    ...(scan.baseline ? [baselineLine(scan.baseline, o.rewrite ?? 'a write')] : []),
     ...wcagLines(listed, o.unit),
     ...(left > 0
       ? [
           `(+${left} more${o.folder ? ` in ${o.folder}/scan.json` : ', not listed: dir keeps every one'})`,
         ]
       : []),
-    ...alsoLine(scan.issues, o.unit),
+    ...alsoLine(shown, o.unit),
     `not tested: ${
       compressCriteria(
         scan.untested,
