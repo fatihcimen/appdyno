@@ -337,6 +337,17 @@ void MVCheckNetworkHar(MVWindow *window, MVNetworkPane *pane, NSMutableArray<NSD
   double listed = timedMs(window.nsWindow, ^{
     [pane show:@{@"op": @"network", @"har": @"large.har", @"entries": many}];
   });
+  // its rows are made off the main thread, and come a moment after
+  for (int i = 0; i < 300 && pane.rows.count < many.count; i++) MVPump(0.01);
+  MVCheck(@"har: a list of thousands is made off the main thread and stands whole once made", pane.rows.count == many.count, @(pane.rows.count).stringValue);
+  // a list told while the rows of one before it are made stands, and those rows, come after it, are dropped
+  [pane show:@{@"op": @"network", @"har": @"large.har", @"entries": many}];
+  [pane show:@{@"op": @"network", @"har": @"small.har", @"entries": [many subarrayWithRange:NSMakeRange(0, 2)]}];
+  MVPump(0.5);
+  NSUInteger after = pane.rows.count;
+  [pane show:@{@"op": @"network", @"har": @"large.har", @"entries": many}];
+  for (int i = 0; i < 300 && pane.rows.count < many.count; i++) MVPump(0.01);
+  MVCheck(@"har: rows made off the main thread for a list told over do not take the place of the list told after it", after == 2, @(after).stringValue);
   double narrowed = timedMs(window.nsWindow, ^{
     pane.filter.words = @"items/29";
   });

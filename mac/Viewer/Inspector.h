@@ -211,6 +211,8 @@ NSString *MVNetworkKey(NSDictionary *entry, NSUInteger at);
 /// Rows under the heading of their host, each heading with how many it has and how many failed, or as `whole` counts the
 /// whole capture by host where given; a host in `closed` keeps its heading alone.
 NSArray<MVRow *> *MVNetworkGrouped(NSArray<MVRow *> *rows, NSSet<NSString *> *_Nullable closed, NSDictionary *_Nullable whole);
+/// How many of the rows failed.
+NSUInteger MVNetworkBad(NSArray<MVRow *> *rows);
 /// Whether a request failed: refused by its server or lost on its way, and not by a rule's doing.
 BOOL MVNetworkFailed(NSDictionary *entry);
 /// How long and how much, as a person reads them: ms, then seconds, then minutes; B, KB, MB to three figures.

@@ -52,6 +52,8 @@ NS_ASSUME_NONNULL_BEGIN
   NSView *_card, *_slack;
   NSTimer *_tick;
   NSArray<MVRow *> *_allRows;
+  /// Each list told, counted: rows made off the main thread stand only where no list was told after theirs.
+  NSUInteger _toldCount;
   NSArray<NSString *> *_ways;
   NSString *_capturing, *_needs, *_noteSaid, *_unseen, *_proxy, *_wholeKey, *_askedKey, *_cutSays;
   /// The held request whose parts were last asked for, and how: by its key, and real or not.

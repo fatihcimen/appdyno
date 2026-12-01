@@ -142,6 +142,14 @@ MVRow *MVNetworkRow(NSDictionary *e, NSUInteger at) {
   return row;
 }
 
+NSUInteger MVNetworkBad(NSArray<MVRow *> *rows) {
+  // by a block, as a predicate's key path read thousands of rows' `bad` by name
+  return [rows indexesOfObjectsPassingTest:^BOOL(MVRow *row, __unused NSUInteger at, __unused BOOL *stop) {
+           return row.bad;
+         }]
+      .count;
+}
+
 /// The host a row's request went to, with its port where it names one; nil for a count, which went to none.
 static NSString *hostOf(MVRow *row) {
   NSRange space = [row.help ?: @"" rangeOfString:@" "];
@@ -176,7 +184,7 @@ NSArray<MVRow *> *MVNetworkGrouped(NSArray<MVRow *> *rows, NSSet<NSString *> *_N
     // the whole capture's, where the list is the latest of it; else those it holds
     NSArray *all = [whole[host] isKindOfClass:NSArray.class] && [whole[host] count] == 2 ? whole[host] : nil;
     head.count = all ? [all[0] unsignedIntegerValue] : under[host].count;
-    head.failed = all ? [all[1] unsignedIntegerValue] : [under[host] filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"bad == YES"]].count;
+    head.failed = all ? [all[1] unsignedIntegerValue] : MVNetworkBad(under[host]);
     head.closed = [closed containsObject:host];
     head.finds = host;
     NSString *counted = MVFormat(head.count == 1 ? @"%@ request" : @"%@ requests", @[MVCount(head.count)]);

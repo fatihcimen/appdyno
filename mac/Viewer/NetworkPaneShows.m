@@ -4,6 +4,16 @@
 #import "Words.h"
 
 static const double kDetailHeight = 236, kListLeast = 96, kDetailLeast = 150;
+/// A list this long has its rows made off the main thread: a HAR of 3,000 made there held it over 100 ms.
+static const NSUInteger kRowsApart = 500;
+
+static NSArray<MVRow *> *rowsOf(NSArray<NSDictionary *> *entries) {
+  NSMutableArray<MVRow *> *rows = [NSMutableArray arrayWithCapacity:entries.count];
+  [entries enumerateObjectsUsingBlock:^(NSDictionary *e, NSUInteger at, __unused BOOL *stop) {
+    if ([e isKindOfClass:NSDictionary.class]) [rows addObject:MVNetworkRow(e, at)];
+  }];
+  return rows;
+}
 
 @implementation MVNetworkPane (Shows)
 
@@ -11,10 +21,20 @@ static const double kDetailHeight = 236, kListLeast = 96, kDetailLeast = 150;
 /// one a person reads stays chosen, and stays open.
 - (void)showTold {
   [self join];
-  NSMutableArray<MVRow *> *rows = [NSMutableArray array];
-  [_entries enumerateObjectsUsingBlock:^(NSDictionary *e, NSUInteger at, __unused BOOL *stop) {
-    if ([e isKindOfClass:NSDictionary.class]) [rows addObject:MVNetworkRow(e, at)];
-  }];
+  NSUInteger told = ++_toldCount;
+  NSArray<NSDictionary *> *entries = _entries;
+  if (entries.count < kRowsApart) return [self showRows:rowsOf(entries)];
+  __weak MVNetworkPane *weak = self;
+  dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
+    NSArray<MVRow *> *rows = rowsOf(entries);
+    dispatch_async(dispatch_get_main_queue(), ^{
+      MVNetworkPane *pane = weak;
+      if (pane && pane->_toldCount == told) [pane showRows:rows];
+    });
+  });
+}
+
+- (void)showRows:(NSArray<MVRow *> *)rows {
   _allRows = rows;
   [self listRows];
   [self layOut];
@@ -25,17 +45,19 @@ static const double kDetailHeight = 236, kListLeast = 96, kDetailLeast = 150;
 /// case and with or without the marks on a letter; and with the scope on, only what failed. What failed is counted over
 /// the whole capture where the parent counted it.
 - (void)listRows {
-  NSArray<NSString *> *words = [MVFolded(_filter.words) componentsSeparatedByCharactersInSet:NSCharacterSet.whitespaceCharacterSet];
+  NSArray<NSString *> *words = [[MVFolded(_filter.words) componentsSeparatedByCharactersInSet:NSCharacterSet.whitespaceCharacterSet] filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"length > 0"]];
   NSNumber *failed = [_counts[@"failed"] isKindOfClass:NSNumber.class] ? _counts[@"failed"] : nil;
-  _filter.failed = failed ? failed.unsignedIntegerValue : [_allRows filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"bad == YES"]].count;
+  _filter.failed = failed ? failed.unsignedIntegerValue : MVNetworkBad(_allRows);
   BOOL scoped = _filter.failedOnly, narrowed = scoped || _filter.words.length;
-  NSArray<MVRow *> *left = [_allRows filteredArrayUsingPredicate:[NSPredicate predicateWithBlock:^BOOL(MVRow *row, __unused NSDictionary *bindings) {
-                                       if (scoped && !row.bad) return NO;
-                                       NSString *all = MVFolded([NSString stringWithFormat:@"%@ %@ %@", row.title, row.detail, row.finds ?: @""]);
-                                       for (NSString *word in words)
-                                         if (word.length && ![all containsString:word]) return NO;
-                                       return YES;
-                                     }]];
+  // no words, no row's words folded: a file of thousands opened folded each of them in the pass that showed it
+  NSArray<MVRow *> *left = !scoped && !words.count ? _allRows : [_allRows filteredArrayUsingPredicate:[NSPredicate predicateWithBlock:^BOOL(MVRow *row, __unused NSDictionary *bindings) {
+                                                                            if (scoped && !row.bad) return NO;
+                                                                            if (!words.count) return YES;
+                                                                            NSString *all = MVFolded([NSString stringWithFormat:@"%@ %@ %@", row.title, row.detail, row.finds ?: @""]);
+                                                                            for (NSString *word in words)
+                                                                              if (![all containsString:word]) return NO;
+                                                                            return YES;
+                                                                          }]];
   _cutSays = [self cutSays:left.count narrowed:narrowed];
   // by time, and what failed in either order, stand flat as each began, the newest last
   if (_byTime || scoped) {
