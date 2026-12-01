@@ -136,6 +136,24 @@ describe("the Settings app driven as a person's hands", () => {
     expect(p).toMatchObject({ region: 'TO', languages: ['tr-TO', 'en-TO'] });
   });
 
+  // Deutsch stands under the screen as Add Language opens, and under the band after one half screen's drag
+  it.each([
+    // iPhone Duo's list carries a drag 1.67 times the finger's way: a half screen more took Deutsch off the top
+    [1.67, 25, 'brings a row seen just under the band as far as the middle, no further'],
+    // and one carried off the screen even so is sought back the other way
+    [2.5, 34, 'comes back the other way to a row a scroll carried off the screen'],
+  ])(
+    'with a list carrying a drag %s times as far, %i rows over Deutsch, %s',
+    async (fling, around) => {
+      const p = phone();
+      const h = new FakeSettings(p);
+      h.fling = fling;
+      h.around = around;
+      await setWhole(h, 'de_TR (languages de-TR, tr-TR, en-TR)');
+      expect(p.languages).toEqual(['de-TR', 'tr-TR', 'en-TR']);
+    },
+  );
+
   it('touches a row once the list holds still, as one still gliding takes a touch as a stop', async () => {
     const p = phone();
     const h = new FakeSettings(p);

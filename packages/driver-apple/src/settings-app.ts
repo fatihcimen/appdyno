@@ -188,7 +188,8 @@ export function onScreen(nodes: WireNode[]) {
 
 /**
  * The node `find` takes on the page, scrolled to where it stands clear: `upward` while it is not there, or `toward` it
- * where that says which way. Refused, with the page's ids, where the page ends without it.
+ * where that says which way, and back where a scroll carried it off the screen. Refused, with the page's ids, where the
+ * page ends without it.
  */
 export async function seek(
   h: SettingsHands,
@@ -202,6 +203,9 @@ export async function seek(
   /** The way the last scroll went, and how far a scroll goes. */
   let way: boolean | undefined;
   let span = 0.5;
+  /** Whether the read before the last scroll had the row, and the way back to one that scroll carried off the screen. */
+  let had = false;
+  let back: boolean | undefined;
   const seen = (r: Tree) => ({ ...r, nodes: onScreen(r.nodes) });
   /** A read once the page holds still: a list still gliding from a scroll takes a touch as a stop, not a choice. */
   const still = async () => {
@@ -225,13 +229,19 @@ export async function seek(
       await sleep(COMING_MS);
       t = seen(await h.read());
     } else {
+      if (!node && had) back = !way;
       scrolled = last = t.hash;
       const [, top, , bottom] = screenOf(t);
-      const upward = node ? centre(node).y > (top + bottom) / 2 : (toward?.(t) ?? true);
+      const middle = (top + bottom) / 2;
+      const upward = node ? centre(node).y > middle : (back ?? toward?.(t) ?? true);
       // a list a simulator flings goes past the row, as at Select Region's end: each way back goes half as far
       if (way !== undefined && upward !== way) span /= 2;
       way = upward;
-      await h.drag(scroll(t, upward, span));
+      had = node !== undefined;
+      // a row seen goes as far as the middle, no further: a phone's list carries a half screen's drag on past one just
+      // under the band, off the screen, as iPhone Duo's Add Language in region US
+      const by = node ? Math.min(span, Math.abs(centre(node).y - middle) / (bottom - top)) : span;
+      await h.drag(scroll(t, upward, by));
       t = await still();
     }
   }

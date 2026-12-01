@@ -81,6 +81,8 @@ export class FakeSettings implements SettingsHands {
   fling = 1;
   /** A list that glides on after a drag, seen halfway on the read after it; a touch meanwhile only stops it. */
   glide = false;
+  /** Rows Add Language lists before the languages it adds and as many after, as iOS lists iPhone's own and others. */
+  around = 0;
   private gliding: number | undefined;
   private halfway = false;
 
@@ -196,8 +198,9 @@ export class FakeSettings implements SettingsHands {
             },
           },
         ];
-      case 'add':
-        return ADDABLE.map((lang) => {
+      case 'add': {
+        const others = Array.from({ length: this.around }, (_, i) => ({ words: `Dil ${i}` }));
+        const addable = ADDABLE.map((lang) => {
           const own = new Intl.DisplayNames([lang], { type: 'language' }).of(lang) ?? lang;
           const keep = new Intl.DisplayNames([this.lang], { type: 'language' }).of(this.lang) ?? '';
           return {
@@ -216,6 +219,8 @@ export class FakeSettings implements SettingsHands {
               ]),
           };
         });
+        return [...others, ...addable, ...others];
+      }
       case 'keyboards':
         return [
           ...p.keyboards
