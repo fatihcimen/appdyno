@@ -96,7 +96,7 @@ describe('the element under the pointer', () => {
       selector: 'role=button text="Form"',
       tap: 'tap role=button text="Form"',
       rect: { x: 0, y: 300 / 2400, w: 1, h: 100 / 2400 },
-      contrast: ['2.1:1 #999999 on #FFFFFF'],
+      contrast: ['1.4.3 Contrast (Minimum) · 2.1:1 #999999 on #FFFFFF'],
     });
     expect((element(t) as { ref: string }).ref).toMatch(/^@/);
   });

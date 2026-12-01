@@ -11,7 +11,7 @@ import {
 import { elementUnder, type FlowStep, selectorLine, stepLine } from '@appdyno/flows';
 import { STANDARDS, type A11yFinding, type Standard } from '@appdyno/protocol';
 import { type Aim, aimAt, named, type Policy, type Size, stepOf } from '@appdyno/ops';
-import { auditMessage, type Audit, saveScan, windowScans } from './inspect-audit.js';
+import { auditMessage, type Audit, namesOf, saveScan, windowScans } from './inspect-audit.js';
 import { baselineFor, chooseBaseline } from './window-baseline.js';
 
 /** What the inspector needs of its window. */
@@ -54,6 +54,19 @@ const isOf = (f: A11yFinding, e: ScreenElement) => {
   const { rect } = e;
   return x >= rect.x && x <= rect.x + rect.width && y >= rect.y && y <= rect.y + rect.height;
 };
+
+/**
+ * A finding as the pointer says it: what the Accessibility pane titles its row, the criteria in WCAG's words, then the
+ * measure, as the measure alone does not say what it falls short of. Joined by ` · `, which the Mac app's Turkish says
+ * a part at a time.
+ */
+function pointerWords(f: A11yFinding) {
+  const names = namesOf(f.criteria);
+  const title = f.criteria.length
+    ? f.criteria.map((sc) => (names[sc] ? `${sc} ${names[sc]}` : sc))
+    : [f.guidance ?? f.rule];
+  return [...title, f.message].join(' · ');
+}
 
 /** The point on the newest screen under a place on the picture, and the element there. */
 function under(o: InspectPort, at: { x: number; y: number }) {
@@ -153,7 +166,7 @@ export function windowInspector(o: InspectPort) {
       contrast:
         read?.scan?.issues
           .filter((f) => contrastTypes().includes(f.type) && isOf(f, e))
-          .map((f) => f.message) ?? [],
+          .map(pointerWords) ?? [],
       ...(!read?.scan && { contrastNote: read?.why ?? 'Reading contrast' }),
     };
   };
