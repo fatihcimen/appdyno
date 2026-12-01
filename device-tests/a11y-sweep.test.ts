@@ -78,8 +78,13 @@ describe.skipIf(!SIMULATOR)('the settings sweep on a simulator', () => {
   it('finds the fixed-size text at AX3, puts the text size and Larger Accessibility Sizes back, and the others', async () => {
     await t.call('launch_app', { app: APP, restart: true, read: 'none' });
     await t.call('open_link', { url: A11Y, read: 'none' });
-    const names = ['text_size', 'larger_sizes', 'dark_mode', 'increase_contrast', 'bold_text'];
-    const before = await reads(t.call, names);
+    const names = ['text_size', 'dark_mode', 'increase_contrast', 'bold_text'];
+    // Larger Accessibility Sizes is no set_device name: the sweep holds it beside an accessibility size, read here by the device
+    const all = async () => ({
+      ...(await reads(t.call, names)),
+      larger_sizes: await (await t.ctx.session()).device.settings.get('larger_sizes'),
+    });
+    const before = await all();
     const r = await t.call('check_screen', {
       check: 'accessibility',
       settings: ['text', 'dark', 'contrast', 'bold'],
@@ -89,7 +94,7 @@ describe.skipIf(!SIMULATOR)('the settings sweep on a simulator', () => {
     const { sweep, issues } = sweepOf(r.data);
     expect(sweep.notRestored).toEqual([]);
     expect(sweep.ran[0]).toMatchObject({ setting: 'text', value: 'accessibility-extra-large' });
-    expect(await reads(t.call, names)).toEqual(before);
+    expect(await all()).toEqual(before);
     // `a11y_fixed` is 15 pt whatever the size: its frame does not grow
     expect(issues.some((f) => f.rule === 'text-not-resized' && f.variant?.setting === 'text')).toBe(
       true,
