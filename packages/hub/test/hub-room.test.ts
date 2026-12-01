@@ -9,11 +9,14 @@ import { HubRoom } from '../src/hub-room.js';
 import type { Parent } from '../src/parent.js';
 import { closePath, openPath } from '../src/path-state.js';
 
-/** The room, over a parent that only says what it was asked to open and close; `close`: how a close goes. */
-function room(close = (_serial: string) => Promise.resolve()) {
+/** The room, over a parent that only says what it was asked to open and close; `close` and `opens`: how each goes. */
+function room(
+  close = (_serial: string) => Promise.resolve(),
+  opens = (_serial: string) => Promise.resolve(),
+) {
   const parent = {
     pairing: false,
-    open: vi.fn((_serial: string) => Promise.resolve()),
+    open: vi.fn(opens),
     close: vi.fn((serial: string, _why: string) => close(serial)),
   };
   const r = new HubRoom(
@@ -68,6 +71,22 @@ describe("the hub's room", () => {
     await again;
     expect(t.opened()).toEqual(['A', 'B', 'C', 'A']);
     expect(t.closed()).toEqual(['A', 'B', 'C']);
+  });
+
+  it('opens the device chosen while the one chosen before it is still opening, and closes that one once it opens', async () => {
+    // a phone slow to say what it is, or an emulator still booting
+    let opened = () => undefined as unknown;
+    const t = room(undefined, (serial) =>
+      serial === 'A' ? new Promise<void>((resolve) => (opened = resolve)) : Promise.resolve(),
+    );
+    void t.select('A');
+    await t.select('B');
+    expect(t.opened()).toEqual(['A', 'B']);
+    // a close before its open would find no stream to end, and leave it running unseen
+    expect(t.closed()).toEqual([]);
+    opened();
+    await new Promise((r) => setTimeout(r, 10));
+    expect(t.closed()).toEqual(['A']);
   });
 
   it('brings forward the window a device has of its own, and starts no second one', async () => {

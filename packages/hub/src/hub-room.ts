@@ -53,6 +53,8 @@ export class HubRoom {
   private choosing: Promise<unknown> = Promise.resolve();
   /** Each stream's end under way, by its device: one chosen again opens once its end is done. */
   private readonly ending = new Map<string, Promise<unknown>>();
+  /** Each device's open under way: one left before it was open ends once it is, as an end before finds nothing to end. */
+  private readonly opening = new Map<string, Promise<unknown>>();
 
   constructor(
     private readonly ctx: ServerContext,
@@ -71,18 +73,23 @@ export class HubRoom {
   }
 
   /**
-   * Choosing ends the streams of what no longer stands here. A choice in the room goes on as soon as its device is open
-   * (`waits` false): the next one waits for no goodbye but that of the device it opens again, where each waited half a
-   * second to a second for the one before it to end.
+   * Choosing ends the streams of what no longer stands here. A choice in the room waits for nothing of another device's
+   * (`waits` false): not for a goodbye but that of the device it opens again, where each waited half a second to a second
+   * for the one before it to end, and not for the open of one chosen before it, where a phone slow to answer or an
+   * emulator still booting held the next choice's picture back until it had opened.
    */
   private choose(serials: string[], paired = false, waits = true) {
+    // a pair's sides open in their order, and the choice is answered once its own are open
+    let opened: Promise<unknown> = Promise.resolve();
     this.choosing = this.choosing
       .then(async () => {
         const stays = paired ? [] : serials;
         const leaving = this.showing
           .filter((serial) => !stays.includes(serial))
           .map((serial) => {
-            const end = this.parent.close(serial, 'another device was chosen').catch(this.note);
+            const end = Promise.resolve(this.opening.get(serial))
+              .then(() => this.parent.close(serial, 'another device was chosen'))
+              .catch(this.note);
             this.ending.set(serial, end);
             void end.then(() => {
               if (this.ending.get(serial) === end) this.ending.delete(serial);
@@ -95,13 +102,19 @@ export class HubRoom {
         this.showing = serials;
         this.parent.pairing = paired;
         for (const serial of fresh) {
-          await this.ending.get(serial);
-          await this.parent.open(serial);
+          const open = (opened = opened
+            .then(() => this.ending.get(serial))
+            .then(() => this.parent.open(serial))
+            .catch(this.note));
+          this.opening.set(serial, open);
+          void open.then(() => {
+            if (this.opening.get(serial) === open) this.opening.delete(serial);
+          });
         }
-        if (waits) await Promise.all(leaving);
+        if (paired || waits) await Promise.all([opened, ...leaving]);
       })
       .catch(this.note);
-    return this.choosing;
+    return this.choosing.then(() => opened);
   }
 
   select(m: ViewerHubAsk<'select'>): Promise<unknown> | undefined {
