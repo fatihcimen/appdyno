@@ -130,7 +130,8 @@ describe.runIf(udid)('the hub', () => {
       expect(window.pid).not.toBe(process.pid);
       await until('the list to say so', () => listed()?.mirrored === true, WINDOW_MS);
       await picture('open');
-      press('window');
+      // Open in New Window again only brings it forward: the room's Close That Window closes it
+      press('power');
       await until('the window to close', () => !isAlive(window), WINDOW_MS);
       await until('the list to say so', () => listed()?.mirrored === false, WINDOW_MS);
       press('power');

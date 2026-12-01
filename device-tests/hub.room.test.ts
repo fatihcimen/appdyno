@@ -419,7 +419,8 @@ describe.runIf(serials.length > 0)('the hub as one window', () => {
       await picture('own-window');
       // the hub's list follows within its poll, and a press acts on what it lists
       await quiet(5_000);
-      link.send({ op: 'poke', id: serial, press: 'window' });
+      // Open in New Window again only brings it forward: the room's Close That Window closes it
+      link.send({ op: 'poke', id: serial, press: 'power' });
       await until('it to close', () => !isAlive(window), 60_000);
       await quiet(3_000);
     },
@@ -489,7 +490,7 @@ describe.runIf(serials.length > 0)('the hub as one window', () => {
         const window = liveMirror(shown);
         assert(window);
         await quiet(5_000);
-        link.send({ op: 'poke', id: shown, press: 'window' });
+        link.send({ op: 'poke', id: shown, press: 'power' });
         await until('it to close', () => !isAlive(window), 60_000);
       } finally {
         // it outlives the hub by design, so a test that fails must not leave it on a person's phone
