@@ -26,16 +26,18 @@ const INPUT_READY_MS = 1_000;
 /** What an app that starts running is said to be, by the phone's own notices. */
 const RUNNING = 'Running';
 /**
- * Marked in front with any app, as it draws the keyboard: never the app in front. The keyboard's sticker service starts
+ * Marked in front with any app, and on the home screen, as each draws over every app: never the app in front. The
+ * keyboard's interface; and the hang detection's banner, running for as long as Developer's Hang Detection is on, which
+ * read as the app in front on the home screen and on a lock screen just woken. The keyboard's sticker service starts
  * running as a field takes the focus, and is not marked.
  */
-const NEVER_FRONT = new Set(['com.apple.InputUI']);
+const NEVER_FRONT = new Set(['com.apple.InputUI', 'com.apple.HangHUD']);
 
 type Listed = { pid: number; bundleIdentifier: string };
 
 /**
- * The app in front, as the phone's list of processes marks it `foregroundRunning`, beside the home screen and the
- * keyboard's interface, which it marks always: none is the home screen. What the list said is kept until a notice of an
+ * The app in front, as the phone's list of processes marks it `foregroundRunning`, beside the home screen and what
+ * `NEVER_FRONT` names, which it marks always: none is the home screen. What the list said is kept until a notice of an
  * app's state comes; of two marked, the later to start running by the notices is in front.
  */
 export class FrontApp {

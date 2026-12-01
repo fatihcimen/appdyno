@@ -78,6 +78,21 @@ describe("the app in front, by the phone's own list", () => {
     expect(await front.bundle()).toBe('dev.appdyno.fixture');
   });
 
+  // as the same phone listed it with Developer's Hang Detection on, on its home screen and in any app
+  it('is none on the home screen where the hang detection’s banner is marked in front', async () => {
+    const hud: Listed = {
+      pid: 107,
+      bundleIdentifier: 'com.apple.HangHUD',
+      isApplication: true,
+      foregroundRunning: true,
+    };
+    const { front, push, now } = fakeHub([...HOME, hud]);
+    expect(await front.bundle()).toBeUndefined();
+    now([...KEYBOARD_UP, hud]);
+    push(notice(105, 'Running'));
+    expect(await front.bundle()).toBe('dev.appdyno.fixture');
+  });
+
   it('asks the list again only once a notice says an app changed', async () => {
     const { front, push, asked } = fakeHub(KEYBOARD_UP);
     await front.bundle();
