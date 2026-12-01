@@ -369,6 +369,9 @@ int main(__unused int argc, __unused char **argv) {
       app.poses = ![args containsObject:@"--not-key"];
     }
     if ([args containsObject:@"--hub"]) [app openHub:[args containsObject:@"--focus"]];
+    // the menu bar as the process begins, as the hub's is: the first one set loads the system's text tools, which held
+    // the main thread over 100 ms after the window stood with Connecting, as its attach set it. The attach sets it again
+    else application.mainMenu = MVMainMenu(nil);
     MV_PROBE(MVProbeAction(@"open", MVNowMs()));
     [application run];
   }

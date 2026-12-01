@@ -229,15 +229,19 @@ static const double kFollowSeconds = 0.5;
   NSDictionary *options = m[@"source"];
   Class kind = [options isKindOfClass:NSDictionary.class] ? MVSourceClasses()[options[@"kind"]] : nil;
   if (!kind) return [self say:@{@"op": @"lost", @"why": @"unknown source", @"fatal": @YES}];
-  if (!_windowless && !_window) {
-    [self makeWindow];
+  if (!_windowless && (!_window || _raising)) {
+    BOOL raising = _raising;
+    if (!_window) [self makeWindow];
     // a window of its own is made in one pass and ordered in the next: the two at once held the main thread for a
-    // fifth of a second as the process began. A detach or another attach meanwhile takes this one's place
+    // fifth of a second as the process began. One made to say Connecting is ordered in the pass after it, and its attach
+    // waits a pass more: come as it was made, the two held the main thread 170 ms. A detach or another attach meanwhile
+    // takes this one's place
     if (!_room) {
       NSUInteger attaching = _attaching;
-      dispatch_async(dispatch_get_main_queue(), ^{
+      dispatch_block_t attach = ^{
         if (attaching == self->_attaching) [self attached:m kind:kind];
-      });
+      };
+      MVInPasses(raising ? @[^{}, attach] : @[attach]);
       return;
     }
   }
@@ -249,11 +253,14 @@ static const double kFollowSeconds = 0.5;
 - (void)showStatus:(NSDictionary *)m {
   if (!_window && !_windowless && !_room) {
     [self makeWindow];
-    // ordered a pass later, as an attach's window is: the two at once held the main thread as the process began
+    // ordered a pass later, as an attach's window is: the two at once held the main thread as the process began. A pass
+    // the main queue was handed on in may run on without a sleep: the next is the one after what was made is committed
     MVWindow *window = _window;
-    dispatch_async(dispatch_get_main_queue(), ^{
+    _raising = YES;
+    MVInPasses(@[^{
+      self->_raising = NO;
       if (window == self->_window) [window raise];
-    });
+    }]);
   }
   [_window setStatus:m];
 }
