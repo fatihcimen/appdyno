@@ -4,7 +4,12 @@
 
 ## Unreleased
 
-appdyno 1.5.0 judges an app's accessibility by WCAG. Each finding says how sure it is, what was measured, which toolkit drew the element and what to change there; a text's contrast is read as a person sees it, a screen is checked again under each of larger text, dark mode, more contrast, bold text and landscape, and a baseline the repository keeps fails CI on a new finding alone. `read_screen` `views` says whose API each view is changed through, a release build's Compose nodes among them. A device's passcode can be saved write-only and typed on its own lock screen, an iPhone with no passcode is opened when it locks, and the runner sets four of an iPhone's settings in its Settings app and puts them back. An iPhone pairs for Wi-Fi with nothing asked on the phone. The catalog a client reads is 34,277 characters, from 33,580 in 1.4.2, with no tool added. A flow's `audit` step and code that reads an issue's `rule` may need a change, and a proxy app's session is read from its export alone: see Changed and Removed.
+appdyno 1.5.0 judges an app's accessibility by WCAG. Each finding says how sure it is, what was measured, which toolkit drew the element and what to change there; a text's contrast is read as a person sees it, a screen is checked again under each of larger text, dark mode, more contrast, bold text and landscape, and a baseline the repository keeps fails CI on a new finding alone. `read_screen` `views` says whose API each view is changed through, a release build's Compose nodes among them. A device's passcode can be saved write-only and typed on its own lock screen, an iPhone with no passcode is opened when it locks, and the runner sets four of an iPhone's settings in its Settings app and puts them back. An iPhone pairs for Wi-Fi with nothing asked on the phone. The catalog a client reads is 34,277 characters, from 33,580 in 1.4.2, with no tool added. A flow's `audit` step and code that reads an issue's `rule` may need a change, and a proxy app's session is read from its export alone: see Breaking and Removed.
+
+### Breaking
+
+- A flow's `audit` step counts only the failed WCAG findings that are `certain`, unless `gate=` says otherwise, where 1.4 counted every issue the device's audit gave. On Android a contrast read from pixels and a target are `likely`, and on iOS the system's audit gives nothing `certain`, so a step can pass that failed before. A step that should still count every issue adds `gate=all`, as `audit gate=all max=2`.
+- An accessibility issue's `rule`, in `check_screen`'s data and the library's `audit`, is appdyno's rule id, as `target-size`, where it was the engine's, as `android.touchTarget`. Code or a filter that reads `rule` matches the new ids, which [Tools](docs/reference/tools.md#accessibility-standards) lists; `type` still names the device's check.
 
 ### Added
 
@@ -28,8 +33,6 @@ appdyno 1.5.0 judges an app's accessibility by WCAG. Each finding says how sure 
 
 ### Changed
 
-- **Breaking:** a flow's `audit` step counts only the failed WCAG findings that are `certain`, unless `gate=` says otherwise, where 1.4 counted every issue the device's audit gave. On Android a contrast read from pixels and a target are `likely`, and on iOS the system's audit gives nothing `certain`, so a step can pass that failed before. A step that should still count every issue adds `gate=all`, as `audit gate=all max=2`.
-- **Breaking:** an accessibility issue's `rule`, in `check_screen`'s data and the library's `audit`, is appdyno's rule id, as `target-size`, where it was the engine's, as `android.touchTarget`. Code or a filter that reads `rule` matches the new ids, which [Tools](docs/reference/tools.md#accessibility-standards) lists; `type` still names the device's check.
 - The Flows pane says a contrast finding under the pointer as the Accessibility pane does: the criterion it fails in WCAG's words, then what was measured, as `1.4.3 Contrast (Minimum) · 1.673:1 #C8C8C8 on #FFFFFF`, where it said the device's own words alone, `Contrast failed` on iOS. An iOS finding that appdyno's own measure does not make keeps the system's words after the criterion.
 - The catalog a client reads is 34,277 characters, from 33,580 in 1.4.2: no tool was added, and the parameters and actions of this release take the room. `--toolsets` lists only the groups a client uses.
 
