@@ -83,6 +83,9 @@ describe.runIf(udid)('the hub', () => {
       // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- unset where beforeAll failed
       link?.kill();
       await done;
+      // it outlives the hub by design: one a failed test left open mirrored the simulator under the suites after it
+      const left = liveMirror(udid);
+      if (left && left.pid !== process.pid) process.kill(left.pid);
       // as it was found: a sweep's later suites need it booted
       if (!wasBooted) {
         if (booted()) execFileSync('xcrun', ['simctl', 'shutdown', udid]);
