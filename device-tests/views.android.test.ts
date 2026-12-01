@@ -127,12 +127,11 @@ describe.skipIf(!ANDROID)('the native views on Android', () => {
   it('says that Compose places what the view holding a Compose layout holds', async () => {
     await viewsOf('compose', 'ComposeActivity');
     const role = 'androidx.compose.ui.platform.AndroidComposeView';
+    // its lines, then the read's notes at the answer's tail, as what a read of Compose cannot give
     for (let i = 0; i < 5; i++)
       expect(
-        ok(await call('read_screen', { views: true, selector: { role } }))
-          .text.split('\n')
-          .at(-1),
-      ).toBe('  what it holds is placed by Compose, whose modifiers this read does not reach');
+        ok(await call('read_screen', { views: true, selector: { role } })).text.split('\n'),
+      ).toContain('  what it holds is placed by Compose, whose modifiers this read does not reach');
   });
 
   it('launches with no probe, saying that none is needed', async () => {
