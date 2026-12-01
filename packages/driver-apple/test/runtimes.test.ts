@@ -105,19 +105,24 @@ describe('a runtime downloaded', () => {
 
   /**
    * An xcodebuild that says `pieces` as its download goes, waits `sleep` seconds, and ends with `code`; Control-C ends
-   * it as the real one's does. The runtime is listed once it has ended, where `lists`.
+   * it as the real one's does. The runtime is listed once it has ended, where `lists`. It is Node's, not a shell's: the
+   * Mac's sh, bash 3.2, kept a Control-C that came between `sleep &` and its `wait` until the sleep ended, some 3 in 100
+   * that came 150 to 190 µs after the piece was read, and a cancel then waited the whole 30 s.
    */
   const xcodebuild = (pieces: string[], { code = 0, sleep = 0, lists = true } = {}) => {
+    const file = (name: string) => JSON.stringify(join(bin, name));
     writeFileSync(
       join(bin, 'xcodebuild'),
       [
-        '#!/bin/sh',
-        `echo "$@" > ${join(bin, 'args')}`,
-        `trap 'kill $!; echo "Download was cancelled."; exit 70' INT`,
-        ...pieces.map((p) => `printf '%s\\r' ${JSON.stringify(p)}`),
-        `sleep ${String(sleep)} & wait`,
-        lists ? `touch ${join(bin, 'listed')}` : '',
-        `exit ${String(code)}`,
+        `#!${process.execPath}`,
+        "const { writeFileSync, writeSync } = require('node:fs');",
+        `writeFileSync(${file('args')}, process.argv.slice(2).join(' '));`,
+        "process.on('SIGINT', () => { writeSync(1, 'Download was cancelled.\\n'); process.exit(70); });",
+        ...pieces.map((p) => `writeSync(1, ${JSON.stringify(`${p}\r`)});`),
+        `setTimeout(() => {`,
+        lists ? `  writeFileSync(${file('listed')}, '');` : '',
+        `  process.exit(${String(code)});`,
+        `}, ${String(sleep * 1000)});`,
       ].join('\n'),
     );
     chmodSync(join(bin, 'xcodebuild'), 0o755);
