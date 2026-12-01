@@ -44,7 +44,8 @@ static const double kSymbolSize = 14, kButtonWide = 28, kTitleWidest = 150, kTit
 
 @implementation MVToolbar {
   NSArray<NSArray<NSString *> *> *_groups;
-  id _target;
+  // its window's, which holds it: held strongly, the two kept each other and every device window ever shown
+  __weak id _target;
   SEL _action;
   NSMutableDictionary<NSString *, NSButton *> *_buttons;
   NSMutableDictionary<NSString *, MVInk *> *_inks;
