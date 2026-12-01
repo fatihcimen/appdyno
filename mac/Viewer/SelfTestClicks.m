@@ -5,6 +5,21 @@
 #import "Words.h"
 
 static const double kClickComesSeconds = 3;
+static NSString *const kRefused = @"macOS lets the app this test runs under post no events (Privacy & Security, Accessibility): no click reaches a window";
+/// A click of this group of checks that could not be posted.
+static BOOL gRefused;
+
+void MVClickRefused(void) {
+  gRefused = YES;
+}
+
+void MVClicksAnew(void) {
+  gRefused = NO;
+}
+
+NSString *_Nullable MVClicksRefused(void) {
+  return gRefused ? kRefused : nil;
+}
 
 /// A click posted to this process comes back through the window server when it will: a slowed Mac's came up to 443 ms
 /// later and was handled up to 893 ms later, where a check after it pumped a fixed 0.1 or 0.3 s (a hosted runner's AI
@@ -86,5 +101,5 @@ void MVPokeRow(MVHub *hub, NSString *title) {
 
 void MVCheckRowClick(NSString *name, BOOL ok, NSString *_Nullable detail) {
   if (tablesTakeClicks()) MVCheck(name, ok, detail);
-  else MVSkip(name, @"this macOS gives a table no click a test sends, only a person's");
+  else MVSkip(name, MVMayClick() ? @"this macOS gives a table no click a test sends, only a person's" : kRefused);
 }

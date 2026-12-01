@@ -38,6 +38,8 @@ const PANES = [
 ];
 
 const until = untilWithin(30_000);
+/** Who rings the emulator, by the pane's own control. */
+const CALLER = '5551234';
 
 describe.runIf(serial)("the hub's Device pane", () => {
   const told: ViewerMessage[] = [];
@@ -106,6 +108,9 @@ describe.runIf(serial)("the hub's Device pane", () => {
   afterAll(async () => {
     // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- unset where beforeAll failed
     link?.send({ op: 'quit' });
+    // a call the test rang and did not end rings on over the next suite's screen, whatever the hub does as it closes:
+    // none rings where it was ended
+    if (android) await device.events.call(CALLER, 'end').catch(() => undefined);
     await done;
     device.close();
   }, 60_000);
@@ -157,7 +162,7 @@ describe.runIf(serial)("the hub's Device pane", () => {
       if (android) {
         // what only an emulator takes, by the pane's own controls: a call and its end, and a text message
         for (const asked of [
-          { condition: 'call', value: '5551234' },
+          { condition: 'call', value: CALLER },
           { clickOn: 'call:end' },
           // an empty message sends the one its field shows, in the window's language
           { condition: 'sms', value: '' },

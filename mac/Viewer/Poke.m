@@ -6,7 +6,22 @@
 // as long as a mouse's: a touch that lifts in the instant it lands is no tap to a device
 static const double kClickSeconds = 0.08;
 
+BOOL MVMayClick(void) {
+#ifdef MV_SELFTEST
+  // a Mac that gives no leave, as a sweep started by launchd met under a tool given none, in the self test's build alone
+  if (getenv("APPDYNO_VIEWER_NO_CLICKS")) return NO;
+#endif
+  return CGPreflightPostEventAccess();
+}
+
 void MVRealClick(NSWindow *window, NSPoint at) {
+  // with no leave a posted click reaches nothing, and the first puts macOS's alert before a person: none is posted
+  if (!MVMayClick()) {
+#ifdef MV_SELFTEST
+    MVClickRefused();
+#endif
+    return;
+  }
   // shortcut: the event record's window and the setter of its place in it are private, and a window kept off every screen
   // is under no pointer for the server to name. Tests only: if either goes, a click reaches nothing and the check fails.
   static const CGEventField kWindowOfEvent = 51;

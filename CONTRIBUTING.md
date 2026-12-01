@@ -112,6 +112,7 @@ What a person may set is in [the CLI reference](docs/reference/cli.md#server-opt
 | `APPDYNO_PROBE_OUT`          | the frame probe's launch, for the app    | the file the probe in the app writes its frames to                                                               |
 | `APPDYNO_VIEW_SOCKET`        | the view probe's launch, for the app     | the socket the probe in the app answers on                                                                       |
 | `APPDYNO_RECORD_SEGMENT_S`   | `device-tests/evidence.test.ts`          | an Android recording's segment, 180 s otherwise, so that a test of a long one is short                           |
+| `APPDYNO_VIEWER_NO_CLICKS`   | `viewer-self-test.test.ts`               | a Mac that lets the viewer post no click, in the self test's build alone: the checks that click say why, skipped |
 
 ## Modules
 

@@ -83,6 +83,9 @@ describe.runIf(udid)('the hub', () => {
       // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- unset where beforeAll failed
       link?.kill();
       await done;
+      // it outlives the hub by design: one a failed test left open mirrored the simulator under the suites after it
+      const left = liveMirror(udid);
+      if (left && left.pid !== process.pid) process.kill(left.pid);
       // as it was found: a sweep's later suites need it booted
       if (!wasBooted) {
         if (booted()) execFileSync('xcrun', ['simctl', 'shutdown', udid]);
@@ -130,7 +133,8 @@ describe.runIf(udid)('the hub', () => {
       expect(window.pid).not.toBe(process.pid);
       await until('the list to say so', () => listed()?.mirrored === true, WINDOW_MS);
       await picture('open');
-      press('window');
+      // Open in New Window again only brings it forward: the room's Close That Window closes it
+      press('power');
       await until('the window to close', () => !isAlive(window), WINDOW_MS);
       await until('the list to say so', () => listed()?.mirrored === false, WINDOW_MS);
       press('power');

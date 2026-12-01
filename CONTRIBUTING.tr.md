@@ -112,6 +112,7 @@ Bir kişinin ayarlayabilecekleri [CLI başvurusunda](docs/reference/cli.tr.md#su
 | `APPDYNO_PROBE_OUT`          | kare probe'unun başlatılışı, uygulama için    | uygulamadaki probe'un karelerini yazdığı dosya                                                                      |
 | `APPDYNO_VIEW_SOCKET`        | görünüm probe'unun başlatılışı, uygulama için | uygulamadaki probe'un yanıt verdiği soket                                                                           |
 | `APPDYNO_RECORD_SEGMENT_S`   | `device-tests/evidence.test.ts`               | bir Android kaydının parçası, yoksa 180 sn; böylece uzun bir kaydın testi kısa sürer                                |
+| `APPDYNO_VIEWER_NO_CLICKS`   | `viewer-self-test.test.ts`                    | tıklama gönderemeyen bir görüntüleyici, yalnızca öz testin derlemesinde: tıklayan denetimler nedeniyle atlanır      |
 
 ## Modüller
 

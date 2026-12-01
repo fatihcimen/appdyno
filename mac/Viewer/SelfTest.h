@@ -15,9 +15,14 @@ int MVSelfTest(NSString *_Nullable fixtures);
 /// Writes encoded test frames to stdout, for a stand-in agent: `[u32 length][u8 key][bytes]`.
 int MVEncodeFixture(NSString *codec, int frames);
 
+/// A check's line; one that fails after a click its group could not post is skipped, saying why.
 void MVCheck(NSString *name, BOOL ok, NSString *_Nullable detail);
 void MVTestMotion(void);
 void MVSkip(NSString *name, NSString *why);
+/// A group of checks begins: no click of it was refused yet.
+void MVClicksAnew(void);
+/// Why the clicks of this group reach nothing, where one could not be posted; nil where none was refused.
+NSString *_Nullable MVClicksRefused(void);
 
 /// A sink that counts, and lets a check wait until a count is reached.
 @interface MVTestSink : NSObject <MVSink>

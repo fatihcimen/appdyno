@@ -148,11 +148,14 @@ CGImageRef _Nullable MVImageMood(CVImageBufferRef image, BOOL dark) CF_RETURNS_R
 - (void)repaint;
 @end
 
-/// A mouse's click at a point of a window, posted to this process as the window server would send it.
+/// Whether macOS lets this process post events (Accessibility, for the app it runs under): asked with no alert.
+BOOL MVMayClick(void);
+/// A mouse's click at a point of a window, posted to this process as the window server would send it, where it may.
 void MVRealClick(NSWindow *window, NSPoint at);
 #ifdef MV_SELFTEST
-/// Lets the click `tag` names come through the window server and be handled; in the self test's build alone.
+/// Lets the click `tag` names come through the window server and be handled, or tells its checks one was refused.
 void MVClickHandled(int64_t tag);
+void MVClickRefused(void);
 #endif
 /// The same on a control, wherever it is scrolled to, and what the click landed on, for the parent.
 NSDictionary *MVClickControl(NSWindow *window, NSButton *_Nullable button, NSString *name);

@@ -17,9 +17,16 @@ const SILENT_MS = 120_000;
 const WHOLE_MS = 600_000;
 
 /** What the self test said, and how it ended where no verdict came: by its silence, its time, a signal or an exit. */
-function selfTest(binary: string, args: string[]): Promise<{ stdout: string; ended: string }> {
+function selfTest(
+  binary: string,
+  args: string[],
+  env: Record<string, string> = {},
+): Promise<{ stdout: string; ended: string }> {
   return new Promise((resolve) => {
-    const child = spawn(binary, args, { stdio: ['ignore', 'pipe', 'pipe'] });
+    const child = spawn(binary, args, {
+      stdio: ['ignore', 'pipe', 'pipe'],
+      env: { ...process.env, ...env },
+    });
     let stdout = '';
     let stderr = '';
     let cut = '';
@@ -150,4 +157,28 @@ describe.runIf(hostCan('window'))('the viewer, compiled by its first-use path', 
       'sheet: stop a capture: no word of its own cut, in English and Turkish, small and large',
     );
   }, 620_000); // WHOLE_MS and 20 s for the test to say why
+
+  it('says where this Mac gives it no leave to click, skips what clicks with why, and ends in words', async () => {
+    // as a sweep started by launchd met, under a tool with no Accessibility: every click came to nothing, and the
+    // steps of a goal never opened ended the run on an index past their end
+    const { stdout, ended } = await selfTest(
+      built.testBinary,
+      ['--selftest', join(VIEWER, 'fixtures')],
+      { APPDYNO_VIEWER_NO_CLICKS: '1' },
+    );
+    const lines = stdout
+      .trim()
+      .split('\n')
+      .map((l) => JSON.parse(l) as Record<string, unknown>);
+    expect(ended).toBe('');
+    expect(lines.filter((l) => l.ok === false)).toEqual([]);
+    expect(lines.at(-1)).toMatchObject({ selftest: 'done', failed: 0 });
+    const skipped = (check: string) => lines.find((l) => l.check === check)?.skipped;
+    for (const check of [
+      'clicks: every button of a bar does what its name says',
+      'steps: the first not done is now; done, later and the one to leave out read so',
+      'steps: what came of a step stands under it',
+    ])
+      expect(skipped(check), check).toMatch(/post no events .*Accessibility/);
+  }, 120_000);
 });
