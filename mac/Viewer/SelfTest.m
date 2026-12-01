@@ -16,6 +16,8 @@ static NSNumber *msIn(void) {
 }
 
 void MVCheck(NSString *name, BOOL ok, NSString *_Nullable detail) {
+  NSString *refused = MVClicksRefused();
+  if (!ok && refused) return MVSkip(name, refused);
   if (!ok) gFailed++;
   NSMutableDictionary *line = [@{@"check": name,
                                  @"ok": @(ok),
@@ -358,6 +360,18 @@ static void checkStats(void) {
   MVCheck(@"stats: bounded", [stats.report[@"arrived"] intValue] == 10000, nil);
 }
 
+/// A group of checks: one that fails after a click of its own that could not be posted says why, and one that throws
+/// fails in words, never by ending the run, so that the groups after it are still checked.
+static void group(void (^checks)(void)) {
+  MVClicksAnew();
+  @try {
+    checks();
+  } @catch (NSException *e) {
+    MVClicksAnew();
+    MVCheck(@"self test: a group of checks ends with no exception", NO, [NSString stringWithFormat:@"%@: %@", e.name, e.reason]);
+  }
+}
+
 int MVSelfTest(NSString *fixtures) {
   gBegan = clock_gettime_nsec_np(CLOCK_UPTIME_RAW);
   // before any check, so that one failing cannot reach this Mac's pasteboard, which is a person's
@@ -367,9 +381,14 @@ int MVSelfTest(NSString *fixtures) {
   MVTestMotion();
   // the release's sweep judges the window's times on this Mac, and a sweep for pictures takes them: each asks nothing else
   const char *budgets = getenv("APPDYNO_SPEED_BUDGETS");
-  if (getenv("APPDYNO_SWEEP_LOOK") || budgets) {
-    // how smoothly the hub moves, in a process of its own: each warms the other's first times, or leaves a window at work
-    if (getenv("APPDYNO_SWEEP_LOOK")) MVCheckSweep();
+  BOOL refused = getenv("APPDYNO_VIEWER_NO_CLICKS") != NULL;
+  if (getenv("APPDYNO_SWEEP_LOOK") || budgets || refused) {
+    // how smoothly the hub moves, in a process of its own: each warms the other's first times, or leaves a window at work;
+    // and on a Mac that gives no leave to click, a bar's buttons and Goals, whose steps once ended the run there
+    if (refused) {
+      group(^{ MVCheckFrame(); });
+      group(^{ MVCheckPaths(); });
+    } else if (getenv("APPDYNO_SWEEP_LOOK")) MVCheckSweep();
     else if (budgets && !strcmp(budgets, "smooth")) MVCheckSmooth();
     else MVCheckSpeed();
     MVEmit(@{@"selftest": @"done",
@@ -377,43 +396,43 @@ int MVSelfTest(NSString *fixtures) {
              @"failed": @(gFailed)});
     return gFailed ? 1 : 0;
   }
-  checkNals();
-  checkInputMaths();
-  checkTurns();
-  checkStats();
-  MVCheckPixels();
-  MVCheckPipe();
-  MVCheckRecorder();
-  MVCheckKeyboard();
-  MVCheckFrame();
-  MVCheckPerfPane();
-  MVCheckFlow();
-  MVCheckShell();
-  MVCheckStill();
-  MVCheckPlaces();
-  MVCheckPaths();
-  MVCheckConnect();
-  MVCheckHubDevices();
-  MVCheckNewSystems();
-  MVCheckUpdates();
-  MVCheckProblem();
-  MVCheckLinks();
-  MVCheckPush();
-  MVCheckDevice();
-  MVCheckPanes();
-  MVCheckViews(fixtures);
-  MVCheckData();
-  MVCheckAsk();
-  MVCheckWelcome();
-  MVCheckRunPage();
-  MVCheckPool();
-  MVCheckSpeed();
-  MVCheckSmooth();
-  MVCheckSweep();
-  checkBroken();
-  checkCodec(NO);
-  checkCodec(YES);
-  MVCheckHevc444(fixtures);
+  group(^{ checkNals(); });
+  group(^{ checkInputMaths(); });
+  group(^{ checkTurns(); });
+  group(^{ checkStats(); });
+  group(^{ MVCheckPixels(); });
+  group(^{ MVCheckPipe(); });
+  group(^{ MVCheckRecorder(); });
+  group(^{ MVCheckKeyboard(); });
+  group(^{ MVCheckFrame(); });
+  group(^{ MVCheckPerfPane(); });
+  group(^{ MVCheckFlow(); });
+  group(^{ MVCheckShell(); });
+  group(^{ MVCheckStill(); });
+  group(^{ MVCheckPlaces(); });
+  group(^{ MVCheckPaths(); });
+  group(^{ MVCheckConnect(); });
+  group(^{ MVCheckHubDevices(); });
+  group(^{ MVCheckNewSystems(); });
+  group(^{ MVCheckUpdates(); });
+  group(^{ MVCheckProblem(); });
+  group(^{ MVCheckLinks(); });
+  group(^{ MVCheckPush(); });
+  group(^{ MVCheckDevice(); });
+  group(^{ MVCheckPanes(); });
+  group(^{ MVCheckViews(fixtures); });
+  group(^{ MVCheckData(); });
+  group(^{ MVCheckAsk(); });
+  group(^{ MVCheckWelcome(); });
+  group(^{ MVCheckRunPage(); });
+  group(^{ MVCheckPool(); });
+  group(^{ MVCheckSpeed(); });
+  group(^{ MVCheckSmooth(); });
+  group(^{ MVCheckSweep(); });
+  group(^{ checkBroken(); });
+  group(^{ checkCodec(NO); });
+  group(^{ checkCodec(YES); });
+  group(^{ MVCheckHevc444(fixtures); });
   // the one way to a board, not the general board's count: that is the whole Mac's, and anything else copying moves it
   MVCheck(@"pasteboard: a viewer kept behind copies to a board of its own", ![MVPlaceBoard().name isEqual:NSPasteboardNameGeneral], nil);
   MVEmit(@{@"selftest": @"done",

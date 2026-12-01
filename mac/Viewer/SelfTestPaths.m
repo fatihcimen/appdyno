@@ -101,6 +101,11 @@ static void checkPlace(MVHub *hub) {
   MVCheck(@"goals: Close It and Open This One closes the one open, then opens this", [both isEqual:@[@"close", @"open"]], [both description]);
 }
 
+/// A step's row, or none where the pane shows fewer: a check then fails by its name, where an index past the end ended the run.
+static NSDictionary *itemOf(MVPathPane *pane, NSUInteger at) {
+  return at < pane.items.count ? pane.items[at] : @{};
+}
+
 static void checkSteps(MVHub *hub) {
   MVPathPane *pane = [hub valueForKey:@"_path"];
   [hub pokeClick:@"goal:reproduce_bug"];
@@ -109,11 +114,11 @@ static void checkSteps(MVHub *hub) {
   MVPump(0.2);
   MVCheck(@"steps: the goal just opened stands its device up, with its steps beside it", hub.placeShown == nil && [hub.chosen isEqual:@"u"] && ((MVRoomView *)hub.room).path == pane, hub.chosen);
   MVCheck(@"steps: the first not done is now; done, later and the one to leave out read so", [states(pane) isEqual:@"now later later done later later later"], states(pane));
-  NSString *first = pane.items[0][@"detail"];
+  NSString *first = itemOf(pane, 0)[@"detail"];
   MVCheck(@"steps: the one now says why", [first containsString:MVSentence(@"The steps become a flow that replays.")], first);
   MVCheck(@"steps: and that it is verified on this kind of device, with when", [first containsString:MVFormat(@"%@: verified on this kind of device, %@", @[MVWord(@"driving the app"), @"2026-11-17"])], first);
-  MVCheck(@"steps: what came of a step stands under it", [pane.items[3][@"detail"] isEqual:MVSentence(@"reproduced on replay: it failed, at step 3")], pane.items[3][@"detail"]);
-  MVCheck(@"steps: one that may be left out says so", [pane.items[4][@"title"] isEqual:MVFormat(@"%@ (optional)", @[MVWord(@"Find why")])], pane.items[4][@"title"]);
+  MVCheck(@"steps: what came of a step stands under it", [itemOf(pane, 3)[@"detail"] isEqual:MVSentence(@"reproduced on replay: it failed, at step 3")], itemOf(pane, 3)[@"detail"]);
+  MVCheck(@"steps: one that may be left out says so", [itemOf(pane, 4)[@"title"] isEqual:MVFormat(@"%@ (optional)", @[MVWord(@"Find why")])], itemOf(pane, 4)[@"title"]);
   [hub showPath:@{@"serial": @"u", @"view": goal(1)}];
   MVCheck(@"steps: a state told ticks a step, and the next is now", [states(pane) isEqual:@"done now later done later later later"], states(pane));
   MVCheck(@"steps: a step done has no button left, but one done again by it", !MVFindControl(pane, @"pane:start") && MVFindControl(pane, @"step:record") && MVFindControl(pane, @"pane:record") && MVFindControl(pane, @"step:replay"), nil);
@@ -130,7 +135,7 @@ static void checkSteps(MVHub *hub) {
   under[@"doing"] = @"keep";
   [hub showPath:@{@"serial": @"u", @"view": under}];
   NSButton *record = (NSButton *)MVFindControl(pane, @"step:record");
-  MVCheck(@"steps: one under way says so, and no button asks for another meanwhile", [pane.items[1][@"detail"] hasPrefix:MVWord(@"Under way…")] && !record.enabled, pane.items[1][@"detail"]);
+  MVCheck(@"steps: one under way says so, and no button asks for another meanwhile", [itemOf(pane, 1)[@"detail"] hasPrefix:MVWord(@"Under way…")] && !record.enabled, itemOf(pane, 1)[@"detail"]);
   [hub showPath:@{@"serial": @"u", @"view": goal(1)}];
   [(NSButton *)MVFindControl(pane, @"step:bundle") performClick:nil];
   NSMutableDictionary *writing = [goal(1) mutableCopy];

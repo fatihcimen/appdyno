@@ -231,6 +231,8 @@ What the window does with a frame on this Mac is timed by a test build of the vi
 
 A viewer kept behind, or with no window at all, copies to a board of its own, `dev.appdyno.behind`, as this Mac's pasteboard is a person's. `packages/core/test/viewer-behind.test.ts` reads the Mac's own count around a copy, and the viewer's self test around all it does.
 
+The self test's real clicks are posted to its own process, which macOS lets a process do only where the app it runs under has Accessibility. Where it has none, as for a job launchd starts under a tool, the viewer posts no click, so no alert asks a person for it, and the self test skips each check whose group could not click, saying why. A check that throws fails in words, and the checks after it still run.
+
 `packages/appdyno/scripts/mirror-shots.mjs <simulator> <folder>` writes each state of a window, light and dark, with nothing brought forward. `--behind` keeps a real window off every screen, where the window server still composites it, glass and picture included, and `{"op":"snapshot","file":...}` writes it out: the picture is taken on the window's main thread, as the window stands then, and its PNG is written off it, so the self test's window held that thread 13 ms where it held it 88; `snapped` says so once the file is there. With no file nothing is taken: `snapped` gives the words the window shows, a text view's by their head, for a run that must capture nothing of the screen. No permission is asked, as a process may read its own window. Hover, animation, sheets and the menu bar cannot be seen this way: those take a hand run.
 
 ## The wire
