@@ -139,7 +139,7 @@ Buradaki bazı adların kendine özgü bir anlamı vardır:
 
 ## Commit'ler
 
-Commit başına tek değişiklik. Konusu en fazla 72 karakterlik tek bir satırdır, `type(scope): what changed` biçiminde; `type`, `feat`, `fix`, `perf`, `refactor`, `test`, `docs`, `build`, `ci` ya da `chore`'dan biridir, kapsam ise isteğe bağlıdır, `fix(ios): ...` gibi. Nedeni ve okurun bunun ötesinde gereksindiği, boş bir satırdan sonra gövdeye girer. Bir kullanıcının fark edeceği bir değişiklik, `CHANGELOG.md` içinde Unreleased başlığının en üstüne İngilizce tek bir satır ekler; bir refactor, bir test, CI ya da iç bir belge hiçbir satır eklemez. `CHANGELOG.tr.md`'ye dokunmayın: bir sürüm çıkarılırken bakımcı Türkçe satırları yazar ve Unreleased bölümünü iki dosyada da o sürümün bölümüne taşır. `git log`'daki eski konular daha uzundur: yenilerini buna göre yazın.
+Commit başına tek değişiklik. Konusu en fazla 72 karakterlik tek bir satırdır, `type(scope): what changed` biçiminde; `type`, `feat`, `fix`, `perf`, `refactor`, `test`, `docs`, `build`, `ci` ya da `chore`'dan biridir, kapsam ise isteğe bağlıdır, `fix(ios): ...` gibi. Nedeni ve okurun bunun ötesinde gereksindiği, boş bir satırdan sonra gövdeye girer. Bir kullanıcının fark edeceği bir değişiklik, `CHANGELOG.md` içinde Unreleased altındaki kendi bölümünün en üstüne İngilizce tek bir satır ekler; bir refactor, bir test, CI ya da iç bir belge hiçbir satır eklemez. `CHANGELOG.tr.md`'nin aynı satırları Türkçe tutan kendi Unreleased bölümü vardır: yapabiliyorsanız satırınızı oraya da yazın, eksik olanları bakımcı sürümden önce yazar. Bir sürüm çıkarılırken bakımcı Unreleased bölümünü iki dosyada da o sürümün tarihli bölümü yapar. `git log`'daki eski konular daha uzundur: yenilerini buna göre yazın.
 
 ## Yorumlar
 
@@ -153,7 +153,7 @@ Kod typescript-eslint'in tipe dayalı kurallarını kendisi karşılar: bir kura
 
 [Belgeler](docs/README.tr.md), bir işi adım adım anlatan rehberleri ve bir şeye bakmak için bir başvuruyu tutar. Yeni bir sayfa bunlardan birine ve dizine girer. Belgelerdeki bir sayı, kendi ölçtüğünüz bir sayıdır: hangi cihazda ve hangi yük altında ölçtüğünüzü söyleyin.
 
-Her belge İngilizce ve Türkçedir, `X.md` ve `X.tr.md`, ve birindeki bir değişiklik ikisinde de yapılır: `docs.test.ts` ikisini, her biri kendi dilinde, aynı satırlara, koda, sayılara ve bağlantılara bağlı tutar. Değişiklik günlüğü yayımlanmış her bölümünde böyledir, Unreleased bölümü ise [Commit'ler](#commitler) bölümünün dediği gibi yalnızca İngilizcedir.
+Her belge İngilizce ve Türkçedir, `X.md` ve `X.tr.md`, ve birindeki bir değişiklik ikisinde de yapılır: `docs.test.ts` ikisini, her biri kendi dilinde, aynı satırlara, koda, sayılara ve bağlantılara bağlı tutar. Değişiklik günlüğü yayımlanmış her bölümünde böyledir; Unreleased bölümü ise [Commit'ler](#commitler) bölümünün dediği gibi sürüme dek İngilizcede önde gidebilir ve tarihlendiğinde eşine bağlı tutulur.
 
 Türkçede sayfalar ve Mac uygulamasının sözcükleri şu terimleri İngilizce tutar: cold launch, warm launch, crash, flow, simulator, emulator, runner, deep link, push, setup, teardown ve host; `Flow'u Kayda Al`, `Flow'lar` ve `Crash'ler` gibi. Yaygın sözcükler Türkçedir: rapor, ajan, dokunuş, kaydırma. `docs.test.ts` ile `words.test.ts`, bu terimlerin yerini aldığı Türkçe sözcükleri reddeder.
 

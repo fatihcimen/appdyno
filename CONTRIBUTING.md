@@ -139,7 +139,7 @@ Some names here carry a meaning of their own:
 
 ## Commits
 
-One change per commit. Its subject is one line of at most 72 characters, as `type(scope): what changed`, with `type` one of `feat`, `fix`, `perf`, `refactor`, `test`, `docs`, `build`, `ci` or `chore`, and the scope optional, as in `fix(ios): ...`. Why, and what a reader needs beyond that, goes in the body after a blank line. A change a user would notice adds one line in English at the top of Unreleased in `CHANGELOG.md`; a refactor, a test, CI or an internal doc adds none. Leave `CHANGELOG.tr.md` alone: when a release is cut, the maintainer writes the Turkish lines and moves Unreleased into that version's section in both files. Older subjects in `git log` run longer: write new ones to this.
+One change per commit. Its subject is one line of at most 72 characters, as `type(scope): what changed`, with `type` one of `feat`, `fix`, `perf`, `refactor`, `test`, `docs`, `build`, `ci` or `chore`, and the scope optional, as in `fix(ios): ...`. Why, and what a reader needs beyond that, goes in the body after a blank line. A change a user would notice adds one line in English at the top of its section under Unreleased in `CHANGELOG.md`; a refactor, a test, CI or an internal doc adds none. `CHANGELOG.tr.md` has an Unreleased of its own with the same lines in Turkish: write yours there too if you can, and the maintainer writes any that are missing before a release. When a release is cut, the maintainer dates Unreleased as that version's section in both files. Older subjects in `git log` run longer: write new ones to this.
 
 ## Comments
 
@@ -153,7 +153,7 @@ The code meets typescript-eslint's type-checked rules by itself: a rule is turne
 
 [The docs](docs/README.md) hold guides, which take a reader through a task, and a reference to look things up in. A new page goes in one of those and in the index. A number in the docs is one you measured yourself: say on which device, and under what load.
 
-Every doc is in English and in Turkish, `X.md` and `X.tr.md`, and a change to one is made in both: `docs.test.ts` holds the two to the same lines, code, numbers and links, each in its own language. The changelog is so in each released section, and its Unreleased is in English alone, as [Commits](#commits) says.
+Every doc is in English and in Turkish, `X.md` and `X.tr.md`, and a change to one is made in both: `docs.test.ts` holds the two to the same lines, code, numbers and links, each in its own language. The changelog is so in each released section; its Unreleased may run ahead in English until the release, as [Commits](#commits) says, and is held to its pair once dated.
 
 In Turkish, the pages and the Mac app's words keep these terms in English: cold launch, warm launch, crash, flow, simulator, emulator, runner, deep link, push, setup, teardown and host, as in `Flow'u Kayda Al`, `Flow'lar` and `Crash'ler`. Common words are Turkish: rapor, ajan, dokunuş, kaydırma. `docs.test.ts` and `words.test.ts` refuse the Turkish words these terms replaced.
 

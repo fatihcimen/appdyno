@@ -123,8 +123,8 @@ const partsOf = (text: string) => {
 };
 
 /**
- * A page as its pair is held to: a changelog's Unreleased is written in English alone, and turned into Turkish when a
- * release moves it into its version's section.
+ * A page as its pair is held to: a changelog's Unreleased may run ahead in English, and is held to its Turkish once a
+ * release dates it as its version's section.
  */
 const pairedOf = (page: string) =>
   /^CHANGELOG(\.tr)?\.md$/.test(page)
