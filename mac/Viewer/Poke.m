@@ -6,6 +6,8 @@
 // as long as a mouse's: a touch that lifts in the instant it lands is no tap to a device
 static const double kClickSeconds = 0.08;
 
+NSString *const MVClicksRefusedWhy = @"macOS lets the app this test runs under post no events (Privacy & Security, Accessibility): no click reaches a window";
+
 BOOL MVMayClick(void) {
 #ifdef MV_SELFTEST
   // a Mac that gives no leave, as a sweep started by launchd met under a tool given none, in the self test's build alone
@@ -52,6 +54,13 @@ void MVRealClick(NSWindow *window, NSPoint at) {
   [NSApp postEvent:[NSEvent mouseEventWithType:type location:at modifierFlags:0 timestamp:0 windowNumber:self.nsWindow.windowNumber context:nil eventNumber:0 clickCount:1 pressure:1] atStart:NO];
 }
 
+NSDictionary *MVClickAnswer(NSDictionary *answer) {
+  if (![answer[@"found"] boolValue] || MVMayClick()) return answer;
+  NSMutableDictionary *refused = [answer mutableCopy];
+  refused[@"refused"] = MVClicksRefusedWhy;
+  return refused;
+}
+
 NSDictionary *MVClickControl(NSWindow *window, NSButton *_Nullable button, NSString *name) {
   // a hidden control takes no click, and one where it last stood would land on what stands there now
   if (!button.window || button.isHiddenOrHasHiddenAncestor) return @{@"op": @"clicked",
@@ -64,11 +73,11 @@ NSDictionary *MVClickControl(NSWindow *window, NSButton *_Nullable button, NSStr
   // the window's top view: a point in the window is a point in what it stands on
   NSView *under = [window.contentView.superview hitTest:at];
   MVRealClick(window, at);
-  return @{@"op": @"clicked",
-           @"name": name,
-           @"found": @YES,
-           @"under": NSStringFromClass(under.class) ?: @"",
-           @"isIt": @(under == button || [under isDescendantOf:button])};
+  return MVClickAnswer(@{@"op": @"clicked",
+                         @"name": name,
+                         @"found": @YES,
+                         @"under": NSStringFromClass(under.class) ?: @"",
+                         @"isIt": @(under == button || [under isDescendantOf:button])});
 }
 
 /// A click on a control where it stands, as a mouse's: through the window's own hit testing, and no shortcut to what it does.

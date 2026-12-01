@@ -19,6 +19,10 @@ void MVEmit(NSDictionary *message);
 void MVEndRecordings(void);
 /// The same, from what stands on a stage, so that a parent with several hears which device it is about.
 void MVEmitFrom(NSView *_Nullable view, NSDictionary *message);
+/// Why no click of this process reaches a window, where macOS lets it post none.
+extern NSString *const MVClicksRefusedWhy;
+/// A click's answer to the parent, with `refused` and why where a control was found and macOS posted no click to it.
+NSDictionary *MVClickAnswer(NSDictionary *answer);
 
 /// A view that says which of a process's devices it is of: the device's own views, and what stands apart from them.
 @protocol MVStaged <NSObject>

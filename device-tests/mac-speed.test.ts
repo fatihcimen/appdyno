@@ -28,7 +28,7 @@ import {
   readProbe,
   stalls,
 } from '../packages/appdyno/scripts/mirror-bench-probe.mjs';
-import { untilWithin } from './until.js';
+import { noClickRefused, untilWithin } from './until.js';
 
 /**
  * The Mac app's budgets, held on our own simulator (APPDYNO_IOS_UDID) or Android device (APPDYNO_ANDROID_SERIAL), never a
@@ -375,6 +375,7 @@ describe.runIf(UDID || SERIAL)('the Mac app against its budgets', () => {
       );
       poke({ clickOn: 'index:0' });
       expect(await clicked, 'Tools stands in the room').toBe(true);
+      noClickRefused();
       const passes = actionPasses(readProbe(probe));
       // at rest on a place, and on the device with its Performance pane's readings, every helper of the hub counted
       const onPlace = await treeCpu(REST_SECONDS);
@@ -532,6 +533,7 @@ describe.runIf(PAIR.length === 2)("the Mac app's memory", () => {
       // numbers of a busy Mac are judged by no budget: skipped, and said so, where a return read as a pass
       if (load() > LOAD_LIMIT)
         skip(`a busy Mac, load ${load().toFixed(0)} over ${String(LOAD_LIMIT)}: run it later`);
+      noClickRefused();
       expect(cardClicks, "each device's Network card stood, its answer as a tree").toEqual([
         true,
         true,

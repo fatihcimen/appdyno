@@ -1,5 +1,6 @@
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
+import { ViewerProcess, type ViewerMessage } from '../packages/core/src/index.js';
 
 /**
  * What a suite waits by. A wedged device and a failed feature read alike as a wait that ran out, so one that runs out
@@ -74,12 +75,33 @@ async function stateOf(id: string) {
 export const deviceState = async () =>
   (await Promise.all(devicesOfRun().map(stateOf))).join('; ') || 'no device named';
 
+/** What a suite stops at, at the first click macOS refused: every wait after it would only run out. */
+export const CLICKS_REFUSED =
+  "macOS refuses this process's clicks: run the sweep from an app that has Accessibility";
+
+let refused = false;
+// every window's answers, as each suite reads them: a click refused ends its waits at once, where they ran out in silence
+// eslint-disable-next-line @typescript-eslint/unbound-method -- called below on the viewer it was asked of
+const onMessage = ViewerProcess.prototype.onMessage;
+ViewerProcess.prototype.onMessage = function (this: ViewerProcess, listener) {
+  onMessage.call(this, (m: ViewerMessage) => {
+    if (m.op === 'clicked' && m.refused) refused = true;
+    listener(m);
+  });
+};
+
+/** Says so where a window's click was refused: for a suite that waits by no `until`. */
+export const noClickRefused = () => {
+  if (refused) throw new Error(CLICKS_REFUSED);
+};
+
 /** A wait of `within` ms unless told otherwise. */
 export const untilWithin =
   (within: number, stateNow: () => Promise<string> = deviceState) =>
   async (what: string, test: () => boolean | Promise<boolean>, ms = within) => {
     const end = Date.now() + ms;
     while (!(await test())) {
+      noClickRefused();
       if (Date.now() > end) throw new Error(`no ${what} in ${ms} ms; ${await stateNow()}`);
       await new Promise((r) => setTimeout(r, LOOK_MS));
     }

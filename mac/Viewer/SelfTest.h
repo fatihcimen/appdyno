@@ -48,6 +48,8 @@ void MVCheckKeyboard(void);
 void MVCheckFrame(void);
 /// The backdrop's mood from a picture; MVCheckFrame's, in its turn.
 void MVCheckMood(void);
+/// A click's answer, where macOS posts it and where it posts none; MVCheckFrame's, in its turn.
+void MVCheckClickAnswer(void);
 void MVCheckPerfPane(void);
 void MVCheckFlow(void);
 void MVCheckShell(void);

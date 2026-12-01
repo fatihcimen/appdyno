@@ -5,7 +5,6 @@
 #import "Words.h"
 
 static const double kClickComesSeconds = 3;
-static NSString *const kRefused = @"macOS lets the app this test runs under post no events (Privacy & Security, Accessibility): no click reaches a window";
 /// A click of this group of checks that could not be posted.
 static BOOL gRefused;
 
@@ -18,7 +17,7 @@ void MVClicksAnew(void) {
 }
 
 NSString *_Nullable MVClicksRefused(void) {
-  return gRefused ? kRefused : nil;
+  return gRefused ? MVClicksRefusedWhy : nil;
 }
 
 /// A click posted to this process comes back through the window server when it will: a slowed Mac's came up to 443 ms
@@ -84,6 +83,19 @@ static BOOL tablesTakeClicks(void) {
   return took;
 }
 
+void MVCheckClickAnswer(void) {
+  MVOffscreenWindow *window = [[MVOffscreenWindow alloc] initWithContentRect:NSMakeRect(0, 0, 200, 100) styleMask:NSWindowStyleMaskTitled backing:NSBackingStoreBuffered defer:NO];
+  window.releasedWhenClosed = NO;
+  NSButton *button = [NSButton buttonWithTitle:@"Trial" target:nil action:nil];
+  button.frame = NSMakeRect(20, 20, 100, 30);
+  [window.contentView addSubview:button];
+  MVPresent(window, MVShowBehind);
+  NSDictionary *answer = MVClickControl(window, button, @"trial");
+  // a test that reads `found` alone waited out its time for what the click would have done, and said nothing of why
+  MVCheck(@"clicks: a click's answer says it was refused, and why, where macOS posts no click of this process, and only there", [answer[@"refused"] isEqual:MVClicksRefusedWhy] == !MVMayClick(), answer.description);
+  [window close];
+}
+
 void MVPokeListRow(MVList *list, NSString *title) {
   NSUInteger at = [[list.rows valueForKey:@"title"] indexOfObject:MVWord(title)];
   if (at == NSNotFound) return;
@@ -101,5 +113,5 @@ void MVPokeRow(MVHub *hub, NSString *title) {
 
 void MVCheckRowClick(NSString *name, BOOL ok, NSString *_Nullable detail) {
   if (tablesTakeClicks()) MVCheck(name, ok, detail);
-  else MVSkip(name, MVMayClick() ? @"this macOS gives a table no click a test sends, only a person's" : kRefused);
+  else MVSkip(name, MVMayClick() ? @"this macOS gives a table no click a test sends, only a person's" : MVClicksRefusedWhy);
 }

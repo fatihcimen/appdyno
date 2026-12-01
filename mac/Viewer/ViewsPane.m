@@ -288,7 +288,7 @@ static NSString *const kWidgetKey = @"w";
   NSPoint at = [_scene pointOf:NSMakePoint([m[@"x"] doubleValue], [m[@"y"] doubleValue])];
   BOOL found = self.window && !_scene.isHiddenOrHasHiddenAncestor && NSPointInRect(at, _scene.bounds);
   if (found) MVRealClick(self.window, [_scene convertPoint:at toView:nil]);
-  return @{@"op": @"clicked", @"name": @"viewsScene", @"found": @(found)};
+  return MVClickAnswer(@{@"op": @"clicked", @"name": @"viewsScene", @"found": @(found)});
 }
 
 - (NSArray<MVRow *> *)rows {

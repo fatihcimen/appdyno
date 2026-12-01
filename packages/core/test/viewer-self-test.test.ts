@@ -16,6 +16,9 @@ const built = compiled();
 const SILENT_MS = 120_000;
 const WHOLE_MS = 600_000;
 
+const REFUSED_ANSWER =
+  "clicks: a click's answer says it was refused, and why, where macOS posts no click of this process, and only there";
+
 /** What the self test said, and how it ended where no verdict came: by its silence, its time, a signal or an exit. */
 function selfTest(
   binary: string,
@@ -107,6 +110,7 @@ describe.runIf(hostCan('window'))('the viewer, compiled by its first-use path', 
       await annotate(`not run here: ${String(l.check)}: ${String(l.skipped)}`, 'notice');
     const named = lines.map((l) => String(l.check));
     expect(named).toContain('nal: random bytes stay in bounds');
+    expect(named).toContain(REFUSED_ANSWER);
     expect(named).toContain('pixels: a size past the file is refused, unread');
     expect(named).toContain('stream: a frame over the limit ends it');
     expect(named).toContain('pasteboard: a viewer kept behind copies to a board of its own');
@@ -180,5 +184,7 @@ describe.runIf(hostCan('window'))('the viewer, compiled by its first-use path', 
       'steps: what came of a step stands under it',
     ])
       expect(skipped(check), check).toMatch(/post no events .*Accessibility/);
+    // what a suite reads of a click: a refused one says so, where a suite waited out its time for what it would have done
+    expect(lines.find((l) => l.check === REFUSED_ANSWER)).toMatchObject({ ok: true });
   }, 120_000);
 });

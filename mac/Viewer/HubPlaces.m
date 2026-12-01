@@ -163,7 +163,7 @@ static const double kNoteSeconds = 12, kNoteWide = 420;
   // a row below the sidebar's end is clicked where it stands in sight, not on whatever is drawn at its place
   [_list showRow:at];
   MVRealClick(_window, [_list pointOfRow:at]);
-  MVEmit(@{@"op": @"clicked", @"name": title, @"found": @YES});
+  MVEmit(MVClickAnswer(@{@"op": @"clicked", @"name": title, @"found": @YES}));
 }
 
 @end

@@ -437,6 +437,7 @@ void MVCheckFrame(void) {
   checkRoomPair();
   checkPair();
   checkClicks();
+  MVCheckClickAnswer();
   checkMenus();
   checkMenuBar();
   checkHubChoice();

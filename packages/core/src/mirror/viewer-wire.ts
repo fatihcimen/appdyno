@@ -138,7 +138,15 @@ export type ViewerMessage = Staged &
     | { op: 'app'; action: 'launch' | 'quit' | 'remove'; id: string }
     | { op: 'board'; text: string }
     | { op: 'button'; name: string }
-    | { op: 'clicked'; name: string; found: boolean; under?: string; isIt?: boolean }
+    /** `refused`: why macOS posted no click of the viewer's, where it found the control. */
+    | {
+        op: 'clicked';
+        name: string;
+        found: boolean;
+        under?: string;
+        isIt?: boolean;
+        refused?: string;
+      }
     | { op: 'closed' }
     | ({ op: 'control' } & Control)
     /** A banner's I'm Done; with `allow`, Allow Once or Deny in the app's question. */
