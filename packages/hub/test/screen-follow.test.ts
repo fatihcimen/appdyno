@@ -138,6 +138,33 @@ describe('a screen followed beside a window', () => {
     expect(reads).toHaveLength(3);
   });
 
+  it("reads again as soon as a person's hand leaves, however long its last read took", async () => {
+    const { follow, reads } = setup();
+    follow.want(true);
+    await passes(0);
+    // a swipe while a read slowed by the device's agent as it started is under way: that read is of the screen before it
+    await passes(5_000);
+    follow.touched(down);
+    follow.touched(up);
+    await passes(2_000);
+    must(reads[0], 'a read').end(screen('top'));
+    await passes(0);
+    expect(reads).toHaveLength(2);
+    // and a swipe while it rests after a slow read
+    await passes(5_000);
+    must(reads[1], 'a read').end(screen('scrolled'));
+    await passes(1_000);
+    follow.touched(down);
+    follow.touched(up);
+    await passes(200);
+    expect(reads).toHaveLength(3);
+    must(reads[2], 'a read').end(screen('further'));
+    await passes(0);
+    // the tap after them aims at what they reached, where it was given the screen before the first
+    follow.touched(down);
+    expect(await follow.seen()).toEqual(screen('further'));
+  });
+
   it('holds its reads while it may not: a read wakes a dark screen', async () => {
     let live = false;
     const { follow, reads } = setup(() => live);

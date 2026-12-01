@@ -44,8 +44,8 @@ export function followScreen(o: FollowPort) {
     );
     await reading;
     reading = undefined;
-    // a slow device reads at most half of the time, but what the window itself changed is read again at once
-    if (changedAt > began) return;
+    // a slow device reads at most half of the time, but what the window itself or a person changed is read again at once
+    if (Math.max(changedAt, lastInput) > began) return;
     await new Promise<void>((done) => {
       const rest = setTimeout(done, Math.max(GAP_MS, Date.now() - began));
       wake = () => {
@@ -77,10 +77,11 @@ export function followScreen(o: FollowPort) {
       wake();
     },
 
-    /** Input came: the next read waits for the hand to leave. */
+    /** Input came: the next read waits for the hand to leave, and no longer, as the next touch aims at what it moved. */
     touched(e: InputEvent) {
       fingerDown = e.kind === 'touch' && e.p !== 2;
       lastInput = Date.now();
+      wake();
     },
 
     /**
