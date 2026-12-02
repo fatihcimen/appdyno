@@ -42,6 +42,13 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)showState;
 @end
 
+/// A device's bar, kept by the room it leaves for the next device with the same controls.
+@interface MVToolbar ()
+@property(nonatomic, readonly) NSArray<NSArray<NSString *> *> *groups;
+/// Its clicks go to `target` now, and what was said or painted on it for the device before is as the bar was made.
+- (void)serve:(id)target;
+@end
+
 @interface MVRootView ()
 /// A package dropped on it, by its path: whether it is taken.
 @property(nonatomic, copy, nullable) BOOL (^onDrop)(NSString *path);

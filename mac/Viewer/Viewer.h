@@ -257,6 +257,8 @@ void MVLayoutTurned(CALayer *layer, CGSize parent, int turns);
 @interface MVWindow (Controls)
 - (void)addControls;
 - (void)useToolbar;
+/// Its bar stays in the room it leaves, for the next device with the same controls.
+- (void)giveBackBar;
 /// What a control of the window does, by its name.
 - (void)perform:(NSString *)name;
 /// A menu item's or a bar button's action: the control it names.

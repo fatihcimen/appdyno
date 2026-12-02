@@ -114,6 +114,57 @@ static void checkFreed(MVHub *hub, NSDictionary *attach) {
   MVCheck(@"a device's window that quit is freed, with its bar and its Inspector", gone == nil, nil);
 }
 
+/// A device that leaves the room leaves its bar for the next with the same controls: a bar made anew held a choice 28 ms
+/// more, as the system laid its groups out again. The next device's clicks are its own, and nothing said for the one
+/// before stays on it.
+static void checkKeptBar(MVHub *hub, NSDictionary *attach, NSMutableArray<NSDictionary *> *said) {
+  MVStage * (^stand)(NSString *) = ^MVStage *(NSString *name) {
+    MVStage *stage = [[MVStage alloc] initNamed:name room:hub.room windowless:NO];
+    stage.behind = YES;
+    stage.onGone = ^{
+    };
+    NSMutableDictionary *told = [attach mutableCopy];
+    told[@"stage"] = name;
+    [stage handle:@"attach" message:told];
+    return stage;
+  };
+  MVStage *first = stand(@"bar-1");
+  MVWindow *was = [first valueForKey:@"_window"];
+  MVToolbar *bar = was.bar;
+  [was setRecording:YES];
+  [was showFlow:@{@"on": @YES}];
+  [[bar buttonNamed:@"home"] performClick:nil];
+  [was leave];
+  MVStage *next = stand(@"bar-2");
+  MVWindow *now = [next valueForKey:@"_window"];
+  // each button as on a bar made for it, its items made as a window's bar makes them; the state's capsule is said anew
+  MVToolbar *made = [[MVToolbar alloc] initWithGroups:[bar valueForKey:@"groups"] target:now action:@selector(control:)];
+  for (NSToolbarItemIdentifier item in [made toolbarDefaultItemIdentifiers:made.toolbar]) [made toolbar:made.toolbar itemForItemIdentifier:item willBeInsertedIntoToolbar:YES];
+  NSMutableArray<NSString *> *unlike = [NSMutableArray array];
+  for (NSString *name in [[bar valueForKey:@"_buttons"] allKeys]) {
+    if ([name isEqual:@"status"]) continue;
+    NSButton *one = [now.bar buttonNamed:name], *other = [made buttonNamed:name];
+    NSMutableString *how = [NSMutableString string];
+    if (one.target != other.target) [how appendString:@" target"];
+    if (one.enabled != other.enabled) [how appendString:@" enabled"];
+    if (one.hidden != other.hidden) [how appendString:@" hidden"];
+    if (one.state != other.state) [how appendString:@" state"];
+    if ((one.image == nil) != (other.image == nil) || !NSEqualSizes(one.image.size, other.image.size)) [how appendString:@" image"];
+    if ((one.contentTintColor == nil) != (other.contentTintColor == nil)) [how appendString:@" tint"];
+    if (![one.toolTip ?: @"" isEqual:other.toolTip ?: @""]) [how appendString:@" tip"];
+    if (![one.accessibilityLabel ?: @"" isEqual:other.accessibilityLabel ?: @""]) [how appendString:@" label"];
+    if (how.length) [unlike addObject:[name stringByAppendingString:how]];
+  }
+  [said removeAllObjects];
+  [[now.bar buttonNamed:@"home"] performClick:nil];
+  NSString *to = said.lastObject[@"stage"] ?: @"";
+  MVCheck(@"a bar kept from a device that left is the next device's: its clicks go there, and each button is as on a bar made for it",
+          now.bar == bar && hub.room.window.toolbar == bar.toolbar && [to isEqual:@"bar-2"] && !unlike.count,
+          [NSString stringWithFormat:@"kept %d, shown %d, a click to %@, unlike one made: %@", now.bar == bar, hub.room.window.toolbar == bar.toolbar, to, [unlike componentsJoinedByString:@", "]]);
+  [first handle:@"quit" message:@{}];
+  [next handle:@"quit" message:@{}];
+}
+
 /// A device chosen away from: the parent ends its stream within the pass of the choice, and what its window held goes half
 /// a second on, in a pass of its own. Freed in the choice's, a window whose Inspector had shown six panes held it 110 to
 /// 190 ms in a hub used a while.
@@ -343,6 +394,7 @@ void MVCheckStill(void) {
   [MVStage keepStillsOf:@[@{@"id": @"still-1", @"state": @"stopped"}]];
   MVCheck(@"chosen again: a device that stops keeps no picture of before", kept && ![MVStage hasStill:@"still-1"], nil);
   checkFreed(hub, attach);
+  checkKeptBar(hub, attach, said);
   checkLetGoLater(attach);
   MVTapEmits(nil);
   [hub.room.window orderOut:nil];

@@ -5,6 +5,16 @@
 // The device's own on the bar, where it has them: a watch's are its crown's.
 #define BAR_DEVICE (@[@"back", @"home", @"appSwitch", @"lock", @"crown", @"crownUp", @"crownDown"])
 
+/// The bars of the devices that left each room, one for each set of controls: a bar made anew held a choice 28 ms more,
+/// as the system laid its groups out again.
+static NSMutableArray<MVToolbar *> *keptIn(NSView *room) {
+  static NSMapTable<NSView *, NSMutableArray<MVToolbar *> *> *kept;
+  if (!kept) kept = [NSMapTable weakToStrongObjectsMapTable];
+  NSMutableArray *bars = [kept objectForKey:room];
+  if (!bars) [kept setObject:bars = [NSMutableArray array] forKey:room];
+  return bars;
+}
+
 @implementation MVWindow (Controls)
 
 /// What is always there, and the rest a click away: a window is for its device, not its controls.
@@ -14,16 +24,31 @@
     if ([_view.controls containsObject:name]) [device addObject:name];
   NSArray *groups = @[device, @[@"screenshot", @"record", @"recordFlow"], _hosted ? @[@"more"] : @[@"hud", @"more"]];
   if (_look[@"pair"]) groups = [@[@[@"both"]] arrayByAddingObjectsFromArray:groups];
-  _bar = [[MVToolbar alloc] initWithGroups:groups target:self action:@selector(control:)];
+  MVToolbar *kept;
+  for (MVToolbar *bar in _room ? keptIn(_room) : @[])
+    if ([bar.groups isEqual:groups]) kept = bar;
+  if (kept) [keptIn(_room) removeObject:kept];
+  [kept serve:self];
+  _bar = kept ?: [[MVToolbar alloc] initWithGroups:groups target:self action:@selector(control:)];
   [self useToolbar];
   // it has nothing to say until there are two windows
   [_bar buttonNamed:@"both"].enabled = NO;
 }
 
+- (void)giveBackBar {
+  if (!_room || !_bar) return;
+  NSMutableArray<MVToolbar *> *bars = keptIn(_room);
+  for (MVToolbar *bar in [bars copy])
+    if ([bar.groups isEqual:_bar.groups]) [bars removeObject:bar];
+  [bars addObject:_bar];
+  _bar = nil;
+  _toolbar = nil;
+}
+
 /// The bar is the system's, one to a window: of two devices in a room, the one last touched has it.
 - (void)useToolbar {
-  // a window that stands still, its stream not come yet, has no bar of its own to take
-  if (!_bar) return;
+  // a window that stands still, its stream not come yet, has no bar of its own to take; nor one that left its room
+  if (!_bar || (_room && !_root.superview)) return;
   if (!_toolbar) _toolbar = _bar.toolbar;
   [self holdInspector];
   if (_window.toolbar == _toolbar) return;
