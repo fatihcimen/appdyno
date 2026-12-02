@@ -26,6 +26,22 @@ export const soakFile = (
     mismatches: Array.from({ length: o.faults ?? 0 }, () => ({})),
   },
 });
+/** One MCP server's long run as it writes its file: the soak's, with its budgets and what it left behind. */
+export const mcpFile = (o: { over?: boolean; left?: string[] } = {}) => {
+  const soak = soakFile({ ran: 20.1 });
+  const budgets = [
+    { what: 'the MCP server, resident', early: 212.2, late: 215.2, passed: true },
+    { what: "the device's agent", early: 345.6, late: o.over ? 900 : 345.6, passed: !o.over },
+    { what: 'round: tap_screen, p50' },
+    { what: 'left behind', passed: !o.left?.length },
+  ];
+  return {
+    ...soak,
+    minutes: 20,
+    leftBehind: o.left ?? [],
+    summary: { ...soak.summary, passed: !o.over && !o.left?.length, budgets },
+  };
+};
 const host = { macOS: '27.1', xcode: '27.2 (18C52)', node: 'v26.1.0' };
 export const SIMULATOR = {
   kind: 'simulator',

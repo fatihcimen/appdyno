@@ -127,6 +127,7 @@ function ranOn(recordFile, serial) {
     (step) => /** @type {Report | undefined} */ (read(logs(`${step}.json`))),
     /** @type {SoakFile | undefined} */ (read(join(logs('soak'), 'soak.json'))),
     record.facts ?? factsOf(serial),
+    /** @type {SoakFile | undefined} */ (read(join(logs('soak'), 'soak-mcp.json'))),
   );
 }
 
@@ -183,8 +184,9 @@ function rerun(of, serial, commit, recordFile, gateFile) {
   }
   if (!run) return 0;
   const suite = run.suites.find((s) => s.file === of);
-  const { at, steps, soak } = run;
-  const x = { of, at, steps, ...(suite && { suite }), ...(of === 'soak' && soak && { soak }) };
+  const { at, steps, soak, mcp } = run;
+  const again = of === 'soak' && { ...(soak && { soak }), ...(mcp && { mcp }) };
+  const x = { of, at, steps, ...(suite && { suite }), ...again };
   written(withRerun(e, facts, x, gateIn(gateFile)));
   console.log(`${FOLDER}/${version}.json: ${run.device}, ${of} run again`);
   return 0;

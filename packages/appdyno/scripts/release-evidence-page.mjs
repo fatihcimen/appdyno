@@ -4,6 +4,7 @@
  * @typedef {import('./release-evidence-rules.mjs').Evidence} Evidence
  * @typedef {import('./release-evidence-rules.mjs').Run} Run
  * @typedef {import('./release-evidence-rules.mjs').Soak} Soak
+ * @typedef {import('./release-evidence-rules.mjs').Mcp} Mcp
  */
 
 /** @param {(string | number)[][]} rows */
@@ -24,6 +25,12 @@ export function page(e) {
     k
       ? `${k.ratePct} % of ${k.calls} calls, ${k.minutes} min, ${k.passed ? 'passed' : 'failed'}`
       : '–';
+  const mb = (/** @type {string} */ of, /** @type {[number, number] | undefined} */ m) =>
+    m ? `, ${of} ${m[0]} to ${m[1]} MB` : '';
+  const mcp = (/** @type {Mcp | undefined} */ k) =>
+    k
+      ? `${soak(k)}${mb('server', k.serverMb)}${mb('agent', k.agentMb)}, ${k.over} of ${k.judged} budgets over, ${k.leftBehind} left behind`
+      : '–';
   return [
     `# Release evidence: appdyno ${e.version}`,
     `Commit \`${e.commit}\`. Every suite each device takes, one file at a time, and the soak, run on a Mac by \`scripts/ci.sh --release-evidence\`.`,
@@ -39,10 +46,11 @@ export function page(e) {
         'failed',
         'skipped',
         'soak',
+        'one MCP server',
       ],
       ...e.runs.map((r) => [
         ...[r.device, r.os, r.host.xcode, r.host.macOS, r.at.slice(0, 10), r.suites.length],
-        ...[sum(r, 'passed'), sum(r, 'failed'), sum(r, 'skipped'), soak(r.soak)],
+        ...[sum(r, 'passed'), sum(r, 'failed'), sum(r, 'skipped'), soak(r.soak), mcp(r.mcp)],
       ]),
     ]),
     ...e.runs.flatMap((r) => [
