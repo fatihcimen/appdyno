@@ -27,6 +27,7 @@ Her biri sizi bir işin baştan sonuna götürür.
 | [Erişilebilirlik baseline'ı](guides/accessibility-baseline.tr.md) | ekibin kabul ettiği erişilebilirlik bulgularını depoda tutmak, CI'ı yalnızca yenilerde düşürmek     |
 | [1.2'den 1.3'e geçiş](guides/upgrade-1.3.tr.md)                   | bir istemciyi, bir betiği ya da bir programı 1.3'ün araç adlarına taşımak                           |
 | [1.3'ten 1.4'e geçiş](guides/upgrade-1.4.tr.md)                   | bir CI adımını, bir flow'u ya da bir sunucuyu 1.4'e taşımak: kapının 3 ile çıkışı, artık sorulanlar |
+| [1.4'ten 1.5'e geçiş](guides/upgrade-1.5.tr.md)                   | bir flow'un `audit` adımını ve bir bulgunun `rule` alanını okuyan kodu 1.5'e taşımak                |
 
 ## Başvuru
 

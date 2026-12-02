@@ -45,6 +45,7 @@ Where to look next:
 - [What each platform can do](#what-each-platform-can-do) is one table of Android, a simulator and an iPhone.
 - [Upgrading from 1.2](../guides/upgrade-1.3.md) maps each old tool to its new one, with the commands and permissions that changed.
 - [Upgrading from 1.3](../guides/upgrade-1.4.md) says what a 1.3 setup meets in 1.4: the gate's exit code 3, what is refused or asked now, and the bigger catalog.
+- [Upgrading from 1.4](../guides/upgrade-1.5.md) says what a 1.4 setup meets in 1.5: what a flow's `audit` step counts, and an accessibility issue's `rule`.
 
 ## How a call runs
 
@@ -342,6 +343,8 @@ An app whose main thread does not answer the system within 5 s is refused with `
 
 It asks at once the app reads take, each app the probe is held in and the app in front, and gives the views of the one on the screen: each view's class, a Swift name demangled and a type private to its file by its own name, with no hash of the file, its place in tap units, its accessibility identifier and label, its text (a label's, a field's, a button's title; never a secure field's, nor that of anything in one), how clear it is, and the view controller where it changes, headed by the framework that draws most of the screen, SwiftUI told from UIKit. SwiftUI draws its own text and shapes, so a SwiftUI screen has few views and fewer words: its hosting views, the UIKit views it is built on, as a field, a list or a navigation bar, and what the app gives as UIKit. On iOS 27.2 the views hold none of SwiftUI's own words: on the fixture's SwiftUI screens on an iOS 27.2 simulator, none of the 7 words `read_screen` has on its home screen and none of the 9 on its accessibility screen were in the views, and of the 9 on its form only the 3 its UIKit fields hold. `read_screen` without `views` gives those words and where they are.
 
+Where the device tells it, the answer says whose API the app changes each view through, on a simulator and on Android. A line `origins: 212 SwiftUI, 31 UIKit, 9 system` follows the framework, and a line whose origin differs from the line above it carries a tag: `[SwiftUI]`, `[UIKit]`, `[Compose]` or `[Android views]`. The first of a run of views SwiftUI made says `(made by SwiftUI)`, a host says `host`, and a representable is named by its own type, as `MapView (UIViewRepresentable)`. SwiftUI's modifiers and wrappers, bare drawing layers and the views Compose draws with are left out of the lines and counted in a line of their own; `raw` has them, with each view's `origin`, `part`, `from`, `clip`, `quad`, `order`, `paints` and `modifiers`. With a `selector`, a SwiftUI view answers with its modifiers and `placed by SwiftUI: no constraints`, a Compose node with `placed by Compose: no layout parameters`. A read with no origin in it answers as before.
+
 A read of an app without the probe is refused with `UNSUPPORTED`, saying what the app's bundle holds (Flutter, by `Flutter.framework`; React Native, by Hermes or `main.jsbundle`), with `launch_app restart:true probe:true` in its hint, but for a Flutter debug build, whose own widgets come all the same, as below; an app whose main thread has not answered within 2 s is refused with `TIMEOUT`, and one behind another, which iOS suspends, with `APP_NOT_RUNNING`.
 
 On an iPhone 17 simulator, iOS 26.5, a read took 2 to 26 ms on the fixture's screens and 2 to 17 ms on apps of up to 273 views.
@@ -400,6 +403,8 @@ What the rules measure:
 | `orientation-locked`                                           | 1.3.4                 | with `landscape`: the app laid out for portrait with the device turned, for a person                                                                                                                                                         |
 | `contrast-pref-ignored`, `bold-pref-ignored`, `dark-unchanged` | best practice         | with `contrast`, `bold` or `dark`: under 0.1 % of the app window's pixels changed, the system's bars left out, for a person                                                                                                                  |
 | `layout-not-mirrored`, `clipped-long-text`                     | best practice         | a flow's `audit settings=rtl` or `long`: elements that kept their side right to left; a text cut in long pseudo-text                                                                                                                         |
+
+A finding's `rule` is its rule's id, as this table has it; a finding of iOS's own audit has `apple:` and the check's type, as `apple:hitRegion`.
 
 On iOS the system's own audit runs: a target it names is judged by the same sizes from its frame, a control it names with no label of its own is a likely failure, and its other kinds are findings for a person. Its contrast finding is no second one where appdyno's own measure of the same text fails it, and a person's elsewhere; every other static text and field is measured as on Android, a switch's value not. A finding is `failed` or `cantTell`, W3C ACT's outcomes, and is `certain`, `likely` or `needs-human`, which a `cantTell` always is. A pass is never said of an element. In `scan.json` a criterion a rule ran for and found nothing against says so: no failure found by these rules; further testing is needed. No answer claims conformance, which needs every criterion evaluated over complete processes (WCAG 2.2 §5.2): the criteria no rule tested are listed each time, for a person.
 
@@ -815,6 +820,8 @@ With `verify: true`, on Android it first checks the app's App Links again. It re
 On an iPhone or iPad a link goes by `devicectl`'s launch of the selected app with the link. With no app selected, a web link opens in Safari, as on a simulator, and the answer says so; any other link is refused, as an iPhone opens it only in an app named for it. Under `--allow-apps` it goes to Safari only where the list names `com.apple.mobilesafari`.
 
 On Android a link goes to the selected app, held there; with no `--allow-apps`, a web link that app does not open goes to whatever does, a browser most often, and the answer says the app does not open it. A web link that no app holds is answered once a web page, or another app, is on the screen and the screen is no longer the one the link was sent from, as the browser comes in front a moment after the device took the link; where neither came in 3 s, the answer says so.
+
+On Android, a link equal to the one that started the app's task, sent while another of its screens is in front, only brings the task to the front: no screen of the app gets it. The answer says that Android gave it to the screen in front with no new start, and that `restart: true` sends it to a fresh start.
 
 ### When a link has opened
 
