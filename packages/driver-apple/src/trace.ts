@@ -4,27 +4,26 @@ import {
   exclusively,
   sleep,
   throwIfCancelled,
-  type TraceDigest,
   type HitchSummary,
-  must,
 } from '@appdyno/core';
 import { spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { existsSync } from 'node:fs';
-import { mkdir } from 'node:fs/promises';
+import { mkdir, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { DeviceError } from '@appdyno/protocol';
 import { Simctl, xcodeEnv } from './simctl.js';
 import { installedXcodes, olderXcodeHint, xcodeInUse } from './xcode-env.js';
-import { heldTable, hitchSummary, stallSpans, traceDigest } from './trace-parse.js';
-import { exporting, stoppedLate, traceTable } from './trace-read.js';
-import { shownTable } from './trace-show.js';
+import { heldTable, hitchSummary, stallSpans } from './trace-parse.js';
+import { stoppedLate, traceTable } from './trace-read.js';
+import { traceStart } from './trace-kept.js';
 import { childrenNamed, endLeftBehind, HUB } from './left-behind.js';
 import { startWord } from './trace-processes.js';
 import { watchKtraces } from './trace-temp.js';
 import { runnerStarted } from './runner-start.js';
 
 export { traceDetail, traceTable } from './trace-read.js';
+export { queryTraceFile, traceStart } from './trace-kept.js';
 
 /**
  * How long a recording may take to stop after its time limit before it is ended (a phone took 14 s; a signal at 60 s
@@ -52,6 +51,13 @@ export type TraceRecording = {
   attach?: () => Promise<number>;
   /** What every process cannot answer: a process the tool cannot find is looked up once more instead. */
   attachedOnly?: boolean;
+  /**
+   * `instrument`: where the tool finds no process by it at all, whether the process gives its task port, so that it is
+   * recorded beside the Leaks template, by which the tool still finds it.
+   */
+  pairable?: () => Promise<boolean>;
+  /** Recorded beside this template, the instrument `template` names added to it. */
+  beside?: string;
   /** Started by the tool itself, with this environment, in place of an attach. */
   launch?: { app: string; env?: Record<string, string> };
   seconds: number;
@@ -100,18 +106,49 @@ export function forgetTrace(device: string, tracePath: string) {
   if (newest.get(device)?.tracePath === tracePath) newest.delete(device);
 }
 
+const notFound = (e: unknown) => e instanceof Error && e.message.includes('Cannot find process');
+
+/** A process every iPhone and simulator runs, looked up by its name where the tool found none by its pid. */
+const ALWAYS_RUNS = 'SpringBoard';
+
+/**
+ * A template the tool found an app by where it found none by any other: Leaks and Allocations, which take the task port,
+ * attached on that iPhone 13 Pro Max; Power Profiler beside Leaks read a busy core 7.1 where alone, on an app it
+ * launched, it read 8.0.
+ */
+const PAIR = 'Leaks';
+
+/** Whether the tool finds no process at all, as one that always runs is not found by its name either. */
+async function findsNone(r: TraceRecording) {
+  const { template, instrument, device, dir } = r;
+  return recordOnce({ template, instrument, device, dir, seconds: 1 }, ALWAYS_RUNS).then(
+    async (probe) => (await rm(probe, { recursive: true, force: true }), false),
+    notFound,
+  );
+}
+
 async function recordInTurn(r: TraceRecording): Promise<string> {
   const givenUp = Date.now() + FIND_PROCESS_MS;
-  for (;;) {
+  for (let tries = 0; ; tries++) {
     const pid = await r.attach?.();
     try {
       return await recordOnce(r, pid);
     } catch (e) {
       // a phone's tool stops finding running processes after an attached recording, whichever way they are named
       // (the same live process not found, then found, with the tool's service restarted too)
-      if (!pid || !(e as Error).message.includes('Cannot find process')) throw e;
+      if (!pid || !notFound(e)) throw e;
       // every process is still recorded, where that has what is asked
       if (!r.attachedOnly) return recordOnce(r, undefined);
+      // one blind to every process stays so: an iPhone 13 Pro Max on iOS 27.2.1 with Xcode 27.2 found none, SpringBoard
+      // by its name neither, for hours and after a restart, by Power Profiler, Activity Monitor and Time Profiler alike
+      if (!tries && (await findsNone(r))) {
+        if (r.instrument && (await r.pairable?.())) return recordOnce({ ...r, beside: PAIR }, pid);
+        throw new DeviceError(
+          'UNSUPPORTED',
+          `the trace tool finds no process on ${r.device} to attach ${r.template} to: not ${pid}, nor ${ALWAYS_RUNS} by its name, though both run`,
+          `it is Xcode's trace tool that finds none on this phone, not the app's doing, and waiting did not change it for hours: measure with another Xcode, or once Xcode or the phone is updated. The ${PAIR} template, which takes the task port, still finds an app signed for development, which is measured beside it`,
+        );
+      }
       if (Date.now() > givenUp)
         throw new DeviceError(
           'TIMEOUT',
@@ -143,7 +180,7 @@ async function olderXcodeOf(device: string) {
     : undefined;
 }
 
-async function recordOnce(r: TraceRecording, attach: number | undefined): Promise<string> {
+async function recordOnce(r: TraceRecording, attach: number | string | undefined): Promise<string> {
   await runnerStarted(r.device);
   await mkdir(r.dir, { recursive: true });
   const tracePath = join(
@@ -161,6 +198,7 @@ async function recordOnce(r: TraceRecording, attach: number | undefined): Promis
     [
       'xctrace',
       'record',
+      ...(r.beside ? ['--template', r.beside] : []),
       r.instrument ? '--instrument' : '--template',
       r.template,
       '--device',
@@ -287,72 +325,6 @@ async function recordOnce(r: TraceRecording, attach: number | undefined): Promis
     // behind the result: what wrote the files holds them for some seconds more
     void temp.done().catch(() => undefined);
   }
-}
-
-/**
- * What a kept trace holds: one table with `table`, by Xcode 27's own readers where they read it shorter, else as exported;
- * the list of its tables without.
- */
-export async function queryTraceFile(
-  tracePath: string,
-  q: { sql?: string; table?: string; limit: number },
-): Promise<TraceDigest | undefined> {
-  if (!tracePath.endsWith('.trace')) return undefined;
-  if (q.sql)
-    throw new DeviceError(
-      'INVALID_ARGUMENT',
-      'an Instruments trace has tables, not SQL',
-      'name a table',
-    );
-  if (q.table && !/^[\w-]+$/.test(q.table))
-    throw new DeviceError('INVALID_ARGUMENT', `not a table name: ${q.table}`);
-  const refused = (e: Error) => {
-    throw new DeviceError(
-      'UNSUPPORTED',
-      `the trace tool could not read the trace: ${e.message.slice(0, 200)}`,
-    );
-  };
-  if (q.table) {
-    const shown = await shownTable(tracePath, q.table, q.limit);
-    if (shown) return shown;
-    const digest = traceDigest(
-      tracePath,
-      `xctrace export, table ${q.table}`,
-      await traceTable(tracePath, q.table).catch(refused),
-      q.limit,
-    );
-    if (!digest.columns.length)
-      throw new DeviceError(
-        'INVALID_ARGUMENT',
-        `the trace has no table ${q.table}`,
-        'leave out the table to list them',
-      );
-    return digest;
-  }
-  const { stdout } = await exporting(['--input', tracePath, '--toc'], {
-    maxBuffer: 64 * 1024 * 1024,
-    timeout: 120_000,
-  }).catch(refused);
-  const schemas = [
-    ...new Set([...stdout.matchAll(/\bschema="([^"]+)"/g)].map((m) => must(m[1], 'a schema'))),
-  ];
-  return {
-    tracePath,
-    source: 'xctrace export --toc',
-    columns: ['table'],
-    rows: schemas.slice(0, q.limit).map((s) => [s]),
-    dropped: Math.max(0, schemas.length - q.limit),
-  };
-}
-
-/** When a trace began, by its table of contents: what its rows are counted from. */
-export async function traceStart(tracePath: string) {
-  const { stdout } = await exporting(['--input', tracePath, '--toc'], {
-    maxBuffer: 64 * 1024 * 1024,
-    timeout: 120_000,
-  });
-  const date = /<start-date>([^<]+)<\/start-date>/.exec(stdout)?.[1];
-  return date ? Date.parse(date) : undefined;
 }
 
 /** The app's hitches and hangs while `during` runs, from when the trace began, for as long as `during` takes. */

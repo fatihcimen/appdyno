@@ -299,14 +299,25 @@ export class IosPhonePerf extends IosPerf implements MeasureSource {
       bundle,
       () => this.phone.ctl.pid(bundle),
       windowMs,
+      this.signed(bundle),
       during,
     );
   }
 
   async energy(bundle: string, windowMs: number) {
     await this.phone.inFront(bundle);
-    return phoneEnergy(this.phone.serial, bundle, () => this.phone.ctl.pid(bundle), windowMs);
+    return phoneEnergy(
+      this.phone.serial,
+      bundle,
+      () => this.phone.ctl.pid(bundle),
+      windowMs,
+      this.signed(bundle),
+    );
   }
+
+  /** Whether iOS gives the app's task port, as to one signed for development (get-task-allow). */
+  private signed = (bundle: string) => async () =>
+    (await this.phone.ctl.app(bundle))?.builtByDeveloper !== false;
 
   exits = (bundle: string, since?: number) => crashExits(this.phone.crashes, bundle, since);
 

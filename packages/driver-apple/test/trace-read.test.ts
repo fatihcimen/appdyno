@@ -75,7 +75,10 @@ describe('reading a trace', () => {
   it.runIf(hostCan('iOS'))(
     'refuses a process the recording tool keeps not finding, saying why and what to do',
     async () => {
-      const tries = fakeTool(`echo 'Cannot find process for provided pid: 42' >&2\nexit 1`);
+      // blind to that process alone: SpringBoard, by its name, is found
+      const tries = fakeTool(
+        `case "$*" in *SpringBoard*) exit 0;; esac\necho 'Cannot find process for provided pid: 42' >&2\nexit 1`,
+      );
       vi.useFakeTimers({ toFake: ['Date'] });
       onTestFinished(() => {
         vi.useRealTimers();
@@ -99,7 +102,64 @@ describe('reading a trace', () => {
         message: 'the trace tool did not find process 42 for 240 s, though it runs',
         hint: "a phone's trace tool does not find a process for minutes after a recording attached to it: measure again in a few minutes",
       });
-      expect(tries()).toBe(1);
+      expect(tries()).toBe(2);
+    },
+  );
+
+  it.runIf(hostCan('iOS'))(
+    'refuses at once where the recording tool finds no process at all, SpringBoard by its name neither',
+    async () => {
+      // as Xcode 27.2's did for an iPhone 13 Pro Max on iOS 27.2.1, by every template that takes no task port
+      const tries = fakeTool(
+        `case "$*" in *SpringBoard*) echo 'Cannot find process matching name: SpringBoard' >&2;; *) echo 'Cannot find process for provided pid: 42' >&2;; esac\nexit 1`,
+      );
+      const failure = await recordTrace({
+        template: 'Power Profiler',
+        instrument: true,
+        device: 'phone',
+        attach: () => Promise.resolve(42),
+        attachedOnly: true,
+        seconds: 1,
+        dir: mkdtempSync(join(tmpdir(), 'appdyno-record-')),
+      }).catch((e: unknown) => e);
+      expect(failure).toMatchObject({
+        code: 'UNSUPPORTED',
+        message:
+          'the trace tool finds no process on phone to attach Power Profiler to: not 42, nor SpringBoard by its name, though both run',
+        hint: expect.stringContaining(
+          "it is Xcode's trace tool that finds none on this phone",
+        ) as unknown,
+      });
+      // the pid's look and the name's: no wait of minutes
+      expect(tries()).toBe(2);
+    },
+  );
+
+  it.runIf(hostCan('iOS'))(
+    'records beside the Leaks template an app that gives its task port, where the tool finds no process by the instrument',
+    async () => {
+      // Leaks found the app where Power Profiler alone, and SpringBoard by its name, were not found
+      const dir = mkdtempSync(join(tmpdir(), 'appdyno-record-'));
+      const asked = join(dir, 'asked');
+      const tries = fakeTool(
+        `echo "$*" >> '${asked}'\ncase "$*" in *'--template Leaks --instrument Power Profiler'*) exit 0;; *SpringBoard*) echo 'Cannot find process matching name: SpringBoard' >&2;; *) echo 'Cannot find process for provided pid: 42' >&2;; esac\nexit 1`,
+      );
+      let pairable = 0;
+      await recordTrace({
+        template: 'Power Profiler',
+        instrument: true,
+        device: 'phone',
+        attach: () => Promise.resolve(42),
+        attachedOnly: true,
+        pairable: () => (pairable++, Promise.resolve(true)),
+        seconds: 1,
+        dir,
+      });
+      expect(tries()).toBe(3);
+      expect(pairable).toBe(1);
+      expect(readFileSync(asked, 'utf8').split('\n')[2]).toMatch(
+        /--template Leaks --instrument Power Profiler --device phone .*--attach 42$/,
+      );
     },
   );
 
