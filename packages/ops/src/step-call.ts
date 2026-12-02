@@ -143,10 +143,17 @@ async function typeText(
       undefined,
       true,
     );
+  const n = Array.from(st.text).length;
+  // keys no field reported the focus for, and no field read back: nothing says they were typed into anything
+  if (r.noFocus && r.verified !== true)
+    return {
+      r,
+      done: `sent the keys of ${n} characters${st.submit ? ' and Enter' : ''}, but no field reported the keyboard focus and none read back holds them: read the screen for where they went${started}${asIs ? `; ${asIs}` : ''}`,
+    };
   // never the text itself (it may be a phone number or a code)
   return {
     r,
-    done: `typed (${Array.from(st.text).length} characters${st.submit && r.submitted !== false ? ', submitted' : ''}${r.verified === false ? ', the field read back holds other text' : r.verified === undefined ? ', not read back' : ''}${r.submitted === false ? ', so it was not submitted' : ''}${started})${asIs ? `; ${asIs}` : ''}`,
+    done: `typed (${n} characters${st.submit && r.submitted !== false ? ', submitted' : ''}${r.verified === false ? ', the field read back holds other text' : r.verified === undefined ? ', not read back' : ''}${r.submitted === false ? ', so it was not submitted' : ''}${started})${asIs ? `; ${asIs}` : ''}`,
   };
 }
 

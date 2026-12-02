@@ -38,10 +38,12 @@ public func settleWire(settled: Bool, ms: Int, reads: Int, quietMs: Int, idleMs:
 }
 
 /// `verified`: no verdict when the field cannot be read back. `notSubmitted`: Enter was asked for and not pressed.
-public func textWire(focusMs: Int, verified: Bool?, notSubmitted: Bool = false) -> Wire {
+/// `noFocus`: the keys went with no field reporting the keyboard focus.
+public func textWire(focusMs: Int, verified: Bool?, notSubmitted: Bool = false, noFocus: Bool = false) -> Wire {
     var w: Wire = ["mode": "keys", "focusMs": focusMs]
     if let verified { w["verified"] = verified }
     if notSubmitted { w["submitted"] = false }
+    if noFocus { w["noFocus"] = true }
     return w
 }
 

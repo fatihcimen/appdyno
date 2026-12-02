@@ -130,6 +130,10 @@
     "method": "text.set",
     "result": { "mode": "keys", "focusMs": 40, "verified": false, "submitted": false }
   },
+  "text.unfocused": {
+    "method": "text.set",
+    "result": { "mode": "keys", "focusMs": 2000, "noFocus": true }
+  },
   "text.keys.sent": {
     "method": "text.keys",
     "result": { "focusMs": 40 }

@@ -18,6 +18,16 @@ public func holdsText(_ now: String, before: String, text: String, replace: Bool
     return replace ? held == typed : held == lettersAndDigits(before) + typed || held.contains(typed)
 }
 
+/// Whether keys that went with no field reporting the focus show in a field: true where one field more than before
+/// holds the text (`holdsText`), given the texts of the app's fields before and after; nil where none does, as a code
+/// entry's hidden field shows it in boxes of its own, and a field that held it before proves nothing.
+public func landedUnfocused(before: [String], after: [String], text: String, replace: Bool) -> Bool? {
+    let holding = { (texts: [String]) in
+        texts.filter { holdsText($0, before: "", text: text, replace: replace) }.count
+    }
+    return holding(after) > holding(before) ? true : nil
+}
+
 /// Whether text a field read back as other is cleared and typed once more: where what it must hold is `known` (all of
 /// it replaced, or an empty field), never a secure field's (no verdict), and never text with a line break, whose
 /// Return may have sent a form that would then go twice.

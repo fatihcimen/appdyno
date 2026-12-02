@@ -171,6 +171,32 @@ describe('act and read', () => {
     );
   });
 
+  it('says keys no field reported the focus for and none read back are not typed into anything', async () => {
+    const home = (await t.textOf('read_screen')).text;
+    const form = (await t.textOf('tap_screen', { ref: refOf(home, 'Form') })).text;
+    const typed = t.device.typeText.bind(t.device);
+    // as the runner answers where a field never reported the focus and none read back holds the text: no verdict
+    // (iOS 27's Settings search on a phone); the fake's own answer always has one, so it is set in place
+    Object.assign(t.device, {
+      typeText: async (text: string, o?: Parameters<typeof typed>[1]) => {
+        const { verified: _verified, ...r } = await typed(text, o);
+        return { ...r, noFocus: true };
+      },
+    });
+    const r = await t.textOf('type_text', { ref: refOf(form, 'Adınız'), text: 'Kapı zili' });
+    expect(r.text).toMatch(
+      /^sent the keys of 9 characters, but no field reported the keyboard focus and none read back holds them/,
+    );
+    // where a field showed them, they were typed
+    t.device.typeText = async (text, o) => ({
+      ...(await typed(text, o)),
+      noFocus: true,
+      verified: true,
+    });
+    const seen = await t.textOf('type_text', { ref: refOf(form, 'Adınız'), text: 'Kapı zili' });
+    expect(seen.text).toMatch(/^typed \(9 characters\)/);
+  });
+
   it('settles and reads the screen itself where the device answered with no settle and no screen', async () => {
     const home = (await t.textOf('read_screen')).text;
     const form = (await t.textOf('tap_screen', { ref: refOf(home, 'Form') })).text;
