@@ -199,9 +199,18 @@ static MVApp *gApp;
 }
 
 - (void)forget:(NSString *)name {
+  MVStage *gone;
   @synchronized(self) {
+    gone = _stages[name];
     [_stages removeObjectForKey:name];
   }
+  // what it held goes half a second on, in a pass of its own: the parent ends the stream chosen away from within the
+  // pass of the choice, and a window whose Inspector had shown six panes, freed there, held that pass 40 to 60 ms more
+  if (gone) dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.5 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+    MVInPasses(@[^{
+      (void)gone;
+    }]);
+  });
 }
 
 - (void)handleHub:(NSString *)op message:(NSDictionary *)m {
