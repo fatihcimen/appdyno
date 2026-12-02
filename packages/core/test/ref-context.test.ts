@@ -108,3 +108,145 @@ describe('what tells like elements apart', () => {
     expect(new Set(knobs.map((e) => e.ref)).size).toBe(3);
   });
 });
+
+describe('a control whose own row hides its words', () => {
+  const contexts = (els: UiElement[], label: string) =>
+    screenElements(withStableRefs(els, android), android)
+      .filter((e) => e.role === 'button' && e.label === label)
+      .map((e) => [e.y, e.refContext]);
+
+  it('takes no name from the next row on Android, where a list drawn edge to edge has its first row under the status bar', () => {
+    // a Pixel 6 on API 37, the fixture's List: rows of 174 px, the first row's words not visible, its button half out
+    const rows = Array.from({ length: 4 }, (_, k) => {
+      const [top, at, under] = [k * 177, 5 + k * 4, k === 0];
+      const words = { type: 'android.widget.TextView', ...(under && { visible: false }) };
+      return [
+        node(`n${at}`, 3, [0, top, 1080, 174], { type: 'android.widget.LinearLayout' }),
+        node(`n${at + 1}`, at, [24, top + 61, 612, 51], { ...words, text: `Product ${k + 1}` }),
+        node(`n${at + 2}`, at, [636, top + 61, 189, 51], { ...words, text: 'In basket: 0' }),
+        node(`n${at + 3}`, at, [825, top + 24, 231, 126], {
+          type: 'android.widget.Button',
+          text: 'ADD',
+          identifier: 'dev.appdyno.fixture:id/add_button',
+          clickable: true,
+        }),
+      ];
+    }).flat();
+    const els = [
+      node('n0', undefined, [0, 0, 1080, 2400]),
+      node('n1', 0, [0, 0, 1080, 2400], { type: 'android.widget.LinearLayout' }),
+      node('n2', 1, [0, 0, 1080, 2400], { identifier: 'android:id/content' }),
+      node('n3', 2, [0, 0, 1080, 2400], { type: 'android.widget.ListView' }),
+      node('n4', 3, [0, 0, 0, 0]),
+      ...rows,
+    ];
+    const adds = contexts(els, 'ADD');
+    // the first row's button has no row to name it, and the second row's alone is Product 2's
+    expect(adds).toEqual([
+      [87, undefined],
+      [264, 'Product 2'],
+      [441, 'Product 3'],
+      [618, 'Product 4'],
+    ]);
+    const refs = screenElements(withStableRefs(els, android), android)
+      .filter((e) => e.label === 'ADD')
+      .map((e) => e.ref);
+    expect(new Set(refs).size).toBe(4);
+    expect(refs.every((r) => /^@\w+$/.test(r))).toBe(true);
+  });
+
+  it('takes none on iOS, where a cell under the navigation bar gives its button and not its words', () => {
+    // a SwiftUI list as XCTest gives it: each cell its words and its button, the first cell's words not in the tree
+    const cell = (k: number, words: boolean, at: number) => {
+      const top = 47 + k * 52;
+      return [
+        node(`c${k}`, 2, [0, top, 402, 52], { type: 'Cell' }),
+        ...(words
+          ? [
+              node(`t${k}`, at, [20, top + 16, 200, 20], {
+                type: 'StaticText',
+                label: `Product ${k + 1}`,
+              }),
+            ]
+          : []),
+        node(`b${k}`, at, [322, top + 9, 60, 34], {
+          type: 'Button',
+          label: 'Add',
+          identifier: 'add_button',
+          clickable: true,
+        }),
+      ];
+    };
+    const els = [
+      node('n0', undefined, [0, 0, 402, 874], { type: 'Application' }),
+      node('n1', 0, [0, 0, 402, 874], { type: 'Window' }),
+      node('n2', 1, [0, 0, 402, 874], { type: 'CollectionView' }),
+      ...cell(0, false, 3),
+      ...cell(1, true, 5),
+      ...cell(2, true, 8),
+    ];
+    expect(contexts(els, 'Add').map(([, said]) => said)).toEqual([
+      undefined,
+      'Product 2',
+      'Product 3',
+    ]);
+  });
+
+  it('takes none where rows hold nothing of their own, and each control the words on its own line', () => {
+    // a list whose words and buttons are all the list's own, the first line's words hidden
+    const line = (k: number) => [
+      node(`t${k}`, 1, [20, 20 + k * 100, 300, 40], {
+        type: 'StaticText',
+        label: `Product ${k + 1}`,
+        ...(k === 0 && { visible: false }),
+      }),
+      node(`b${k}`, 1, [320, 10 + k * 100, 60, 60], {
+        type: 'Button',
+        label: 'Add',
+        clickable: true,
+      }),
+    ];
+    const els = [
+      node('n0', undefined, [0, 0, 402, 874]),
+      node('n1', 0, [0, 0, 402, 874], { type: 'Table' }),
+      ...line(0),
+      ...line(1),
+      ...line(2),
+    ];
+    expect(contexts(els, 'Add').map(([, said]) => said)).toEqual([
+      undefined,
+      'Product 2',
+      'Product 3',
+    ]);
+  });
+
+  it("still takes the name of what holds it with its likes, which is on no like's line", () => {
+    // a card of two buttons alike under its title, beside another such card
+    const card = (k: number, title: string, at: number) => [
+      node(`c${k}`, 1, [0, k * 300, 402, 280]),
+      node(`h${k}`, at, [20, k * 300 + 10, 300, 30], { type: 'StaticText', label: title }),
+      node(`a${k}`, at, [20, k * 300 + 200, 150, 44], {
+        type: 'Button',
+        label: 'Open',
+        clickable: true,
+      }),
+      node(`b${k}`, at, [200, k * 300 + 200, 150, 44], {
+        type: 'Button',
+        label: 'Open',
+        clickable: true,
+      }),
+    ];
+    const els = [
+      node('n0', undefined, [0, 0, 402, 874]),
+      node('n1', 0, [0, 0, 402, 874]),
+      ...card(0, 'Fruit', 2),
+      ...card(1, 'Bread', 6),
+    ];
+    expect(contexts(els, 'Open').map(([, said]) => said)).toEqual([
+      'Fruit',
+      'Fruit',
+      'Bread',
+      'Bread',
+    ]);
+  });
+});

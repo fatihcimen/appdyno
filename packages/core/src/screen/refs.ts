@@ -23,7 +23,9 @@ const shown = (e: UiElement) =>
 /**
  * What tells element `i` apart from identical ones: the nearest ancestor's text that only it and what it holds say
  * (a product card's name for its "Ekle" button; a row may say its name twice, as itself and in a text inside), else
- * the nearest unique text on its row, else none. Never a position: a scroll moves it, the card's name stays.
+ * the nearest unique text on its row, else none. Never a position: a scroll moves it, the card's name stays. And never
+ * the words of another's row: where its own row's words are hidden, as a first row's under a status bar the app draws
+ * behind, the next row's words are the next row's control's, and it has none.
  */
 function contextOf(
   elements: UiElement[],
@@ -37,6 +39,40 @@ function contextOf(
   const below = (n: number): number[] => (children.get(n) ?? []).flatMap((c) => [c, ...below(c)]);
   // a field's placeholder, else its label: its label may be what was typed, as a search field's on iOS
   const named = at(i).editable ? (at(i).placeholder || at(i).label)?.trim() : undefined;
+  // its likes, which a text may belong to in its place: the same kind of element with the same id and words
+  const twins = elements.flatMap((e, n) =>
+    n !== i &&
+    shown(e) &&
+    e.type === at(i).type &&
+    e.identifier === at(i).identifier &&
+    ownText(e) === self
+      ? [n]
+      : [],
+  );
+  const above = (n: number) => {
+    const all = new Set<number>();
+    for (let a: number | undefined = n; a !== undefined && !all.has(a); a = at(a).parent)
+      all.add(a);
+    return all;
+  };
+  const mine = above(i);
+  const theirs = new Set(twins.flatMap((t) => [...above(t)]));
+  const onRow = (text: number, control: number) => {
+    const [t, c] = [at(text).rect, at(control).rect];
+    return (
+      !!t && !!c && Math.abs(t.y + t.height / 2 - (c.y + c.height / 2)) <= Math.max(c.height, 20)
+    );
+  };
+  /**
+   * Whether a text is a like's and not this element's: held with a like by what does not hold this element, as the
+   * words of another row, or, where what first holds them both holds its likes too, as a list whose rows hold nothing
+   * of their own, on a like's line and not on this one's.
+   */
+  const foreign = (n: number) => {
+    let a: number | undefined = n;
+    for (; a !== undefined && !mine.has(a); a = at(a).parent) if (theirs.has(a)) return true;
+    return a !== undefined && theirs.has(a) && !onRow(n, i) && twins.some((t) => onRow(n, t));
+  };
   for (let p = at(i).parent; p !== undefined; p = at(p).parent) {
     // the screen's root holds every text: no context of a card
     if (at(p).parent === undefined) break;
@@ -45,7 +81,7 @@ function contextOf(
     // what holds another field says the same of both: a field's own name tells it apart
     if (named && [...held].some((n) => n !== i && at(n).editable)) return named;
     const texts = [...held]
-      .filter((n) => !at(n).editable && shown(at(n)))
+      .filter((n) => !at(n).editable && shown(at(n)) && !foreign(n))
       .map((n) => ownText(at(n)))
       .filter((t) => t && t !== self && (said.get(t) ?? []).every((n) => held.has(n)));
     // a name rather than a price or a count: those change on the same card
@@ -56,8 +92,13 @@ function contextOf(
   if (!r) return undefined;
   const cy = r.y + r.height / 2;
   const row = elements
-    .flatMap((e) =>
-      e.rect && shown(e) && ownText(e) && ownText(e) !== self && unique.has(ownText(e))
+    .flatMap((e, n) =>
+      e.rect &&
+      shown(e) &&
+      ownText(e) &&
+      ownText(e) !== self &&
+      unique.has(ownText(e)) &&
+      !foreign(n)
         ? [{ e, rect: e.rect }]
         : [],
     )
