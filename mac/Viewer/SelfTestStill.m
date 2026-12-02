@@ -199,6 +199,24 @@ static void checkLetGoLater(NSDictionary *attach) {
   NSApp.mainMenu = menu;
 }
 
+/// An Inspector the slot holds again, a while after another took its place, stands as it was: its panes went a pass each,
+/// and the one it shows is put back.
+static void checkHeldAgain(void) {
+  MVInspectorSlot *slot = [MVInspectorSlot new];
+  MVInspector *first = [[MVInspector alloc] initWithFrame:NSMakeRect(0, 0, 320, 600) target:slot];
+  MVInspector *second = [[MVInspector alloc] initWithFrame:NSMakeRect(0, 0, 320, 600) target:slot];
+  [first showPane:MVPaneActivity];
+  [first showPane:MVPaneLogs];
+  MVPump(0.1);
+  [slot hold:first onMove:nil];
+  [slot hold:second onMove:nil];
+  MVPump(0.9);
+  BOOL out = first.superview == nil && [first madePane:MVPaneActivity].superview == nil;
+  [slot hold:first onMove:nil];
+  NSView *shows = [first madePane:MVPaneLogs];
+  MVCheck(@"inspector: held again a while after another took its place, it shows its pane as it was", out && shows.superview == first && !shows.hidden, [NSString stringWithFormat:@"taken out %d, its pane in it %d", out, shows.superview == first]);
+}
+
 void MVCheckStill(void) {
   checkPictureClock();
   MVHub *hub = [[MVHub alloc] initWithShow:MVShowBehind poses:NO];
@@ -404,6 +422,7 @@ void MVCheckStill(void) {
   checkFreed(hub, attach);
   checkKeptBar(hub, attach, said);
   checkLetGoLater(attach);
+  checkHeldAgain();
   MVTapEmits(nil);
   [hub.room.window orderOut:nil];
 }

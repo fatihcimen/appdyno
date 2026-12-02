@@ -166,6 +166,11 @@ static const struct {
   return _panes[pane];
 }
 
+- (void)placeChosen {
+  NSView *shown = _panes[_chosen];
+  if (shown && !shown.superview && shown != _unplaced) [self place:shown];
+}
+
 - (void)letGoOfPane:(NSInteger)pane {
   [_panes[pane] removeFromSuperview];
   if (_unplaced == _panes[pane]) _unplaced = nil;

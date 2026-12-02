@@ -66,7 +66,8 @@ void MVGiveWay(NSSplitViewItem *item, BOOL narrow, BOOL *gaveWay) {
   _empty.hidden = pane != nil;
   // the one held before hides now and is taken out from half a second on, its panes a pass each and then itself: an
   // Inspector that had shown six panes held the pass of a choice 19 ms more, and on its own, all at once, 57 ms. Each is
-  // held weakly: a wait holds what it holds until libdispatch lets go of the wait, later and in another pass
+  // held weakly: a wait holds what it holds until libdispatch lets go of the wait, later and in another pass. One held
+  // again puts back the pane it shows, and each other as it is shown
   if (was && was != pane) {
     was.hidden = YES;
     __weak MVInspectorSlot *weak = self;
@@ -95,6 +96,7 @@ void MVGiveWay(NSSplitViewItem *item, BOOL narrow, BOOL *gaveWay) {
       [pane.trailingAnchor constraintEqualToAnchor:view.trailingAnchor],
     ]];
   }
+  if ([pane isKindOfClass:MVInspector.class]) [(MVInspector *)pane placeChosen];
   if (before) before();
   if (onMove) onMove();
 }
