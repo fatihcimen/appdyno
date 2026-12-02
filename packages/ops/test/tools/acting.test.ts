@@ -176,7 +176,7 @@ describe('act and read', () => {
     const form = (await t.textOf('tap_screen', { ref: refOf(home, 'Form') })).text;
     const typed = t.device.typeText.bind(t.device);
     // as the runner answers where a field never reported the focus and none read back holds the text: no verdict
-    // (iOS 27's Settings search on a phone); the fake's own answer always has one, so it is set in place
+    // (Settings' search on an iPhone, until it restarted); the fake's own answer always has one, so it is set in place
     Object.assign(t.device, {
       typeText: async (text: string, o?: Parameters<typeof typed>[1]) => {
         const { verified: _verified, ...r } = await typed(text, o);

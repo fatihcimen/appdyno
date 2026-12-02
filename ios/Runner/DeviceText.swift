@@ -212,9 +212,10 @@ extension Device {
         return last.map(holds)
     }
 
-    /// No element reports the focus (a code entry's hidden field, iOS 27's Settings search on a phone): the keys go
-    /// to whatever has the keyboard, as a person's would (XCUI's own typing refuses without a focused element), and
-    /// are read back where a field shows them (`landedUnfocused`); the answer says no field reported the focus.
+    /// No element reports the focus (a code entry's hidden field; Settings' search on an iPhone with iOS 27.2.1, until
+    /// the phone restarted): the keys go to whatever has the keyboard, as a person's would (XCUI's own typing refuses
+    /// without a focused element), and are read back where a field shows them (`landedUnfocused`); the answer says no
+    /// field reported the focus.
     private func typeUnfocused(_ request: TextRequest, into app: XCUIApplication, job: Job,
                                focusMs: Int) throws -> [String: Any] {
         let orientation = Device.keysOrientation()
