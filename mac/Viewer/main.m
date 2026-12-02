@@ -16,6 +16,7 @@
 #import "Viewer.h"
 #import "Window.h"
 #import <CoreGraphics/CoreGraphics.h>
+#include <dlfcn.h>
 
 static NSLock *gOut;
 
@@ -346,6 +347,13 @@ int main(__unused int argc, __unused char **argv) {
         return 4;
       }
       CFRelease(session);
+      // the Mac's GPUs, found off the main thread as the viewer starts: the first window found them as it was made, 10 to 12
+      // ms of that pass. Metal is in the process by Core Animation's, and not linked by name
+      dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
+        CFTypeRef (*copyAll)(void) = (CFTypeRef (*)(void))dlsym(RTLD_DEFAULT, "MTLCopyAllDevices");
+        CFTypeRef all = copyAll ? copyAll() : NULL;
+        if (all) CFRelease(all);
+      });
     }
     MV_PROBE(MVProbeStart());
     MVEmit(@{@"op": @"ready"});
