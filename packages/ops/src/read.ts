@@ -141,6 +141,27 @@ const RAW_FLAGS = [
   'heading',
 ] as const;
 
+/** take_screenshot's inputs for a watch alone, or for an image alone, refused where given with the other. */
+function refuseShotMix(a: {
+  watchMs?: number;
+  strip?: boolean;
+  file?: string;
+  overwrite?: boolean;
+  inline?: boolean;
+  points?: boolean;
+  width?: number;
+}) {
+  const { watchMs, strip, file, overwrite, inline, points, width } = a;
+  if (strip && !watchMs)
+    refuseGiven({ strip }, 'an image', 'strip gives the frames of a watch, with watchMs');
+  if (watchMs)
+    refuseGiven(
+      { file, overwrite, inline, points, width },
+      'watchMs',
+      'a watch says what moved and gives no image but its strip',
+    );
+}
+
 /** An element as `read_screen raw` gives it: its words as cleaned as the list's, and no password field's text. */
 function rawNode(e: UiElement, clean: (s: string) => string) {
   return {
@@ -315,14 +336,8 @@ export function readOps(
         // an element's picture, or one with refs drawn, is never a second image of the screen
         if (asked.ref || asked.marks)
           return markedShot(s, asked, ctx.policy, wordsOf(clean), width);
-        if (strip && !watchMs)
-          refuseGiven({ strip }, 'an image', 'strip gives the frames of a watch, with watchMs');
+        refuseShotMix(asked);
         if (watchMs) {
-          refuseGiven(
-            { file, overwrite, inline, points, width },
-            'watchMs',
-            'a watch says what moved and gives no image but its strip',
-          );
           const m = await watchScreen(ctx, s, watchMs, strip === true);
           const shown = takeStrip(m);
           const text = motionText(m, must(s.device.hello, "the agent's hello").screen);
