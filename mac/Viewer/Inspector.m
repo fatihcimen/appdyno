@@ -103,12 +103,13 @@ static const struct {
     ]];
     [NSLayoutConstraint activateConstraints:rules];
     // the pane stands a pass after the Inspector: a device's room is its picture and its bar first, so that neither that
-    // pass nor this one holds the window for a hitch. One shown meanwhile stands in its place
+    // pass nor this one holds the window for a hitch. One shown meanwhile stands in its place. Asked of the main queue, it
+    // came in the same pass 3 times in 10 first opens, which held it 111 to 120 ms
     [self mark:MVPanePerf];
     __weak MVInspector *weak = self;
-    dispatch_async(dispatch_get_main_queue(), ^{
+    MVInPasses(@[^{
       [weak standChosen];
-    });
+    }]);
   }
   return self;
 }
