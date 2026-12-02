@@ -17,7 +17,7 @@ import { parseHangCauses } from './hang-cause.js';
 import { nameFramesOf } from './frame-names.js';
 import { IosPerf, lowerMedian, sampleLaunches, untilShown } from './ios-perf.js';
 import { appLaunchPhases } from './phone-launch.js';
-import { phoneLeaks } from './phone-leaks.js';
+import { LEAKS_NEED, phoneLeaks } from './phone-leaks.js';
 import { phoneEnergy, phoneNetwork } from './phone-power.js';
 import type { IosPhoneDevice } from './phone.js';
 import { assertBundle } from './simctl.js';
@@ -311,6 +311,14 @@ export class IosPhonePerf extends IosPerf implements MeasureSource {
   exits = (bundle: string, since?: number) => crashExits(this.phone.crashes, bundle, since);
 
   async heap(bundle: string, dir: string) {
+    // refused before the trace tool is asked to attach, which iOS refuses it: after such an attach to Settings on an
+    // iPhone 13 Pro Max (iOS 27.2), the trace tool found no Settings process for 240 s, and later none at all
+    if ((await this.phone.ctl.app(bundle))?.builtByDeveloper === false)
+      throw new DeviceError(
+        'UNSUPPORTED',
+        `no leaks of ${bundle}: it is not signed for development, and iOS gives its task port only to an app with get-task-allow`,
+        LEAKS_NEED,
+      );
     await this.phone.inFront(bundle);
     return phoneLeaks(this.phone.serial, bundle, () => this.phone.ctl.pid(bundle), dir);
   }
