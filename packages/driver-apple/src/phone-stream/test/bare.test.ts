@@ -158,10 +158,10 @@ describe('input to a phone with nothing installed', () => {
   });
 });
 
-describe('the keyboard lockdown keeps', () => {
-  it('is none where its international values keep none, whatever a question by its key alone answers', () => {
-    // as an iPhone 13 Pro Max on 24B156 listed them, its lists cut short: asked for Keyboard alone, it said a US one,
-    // and the phone types by Turkish Q
+describe('the keyboard lockdown names', () => {
+  it('is none where its international values name none, whatever a question by its key alone answers', () => {
+    // as an iPhone 13 Pro Max on 24B156 listed them, its lists cut short: asked for Keyboard alone, it said US QWERTY,
+    // the first of its three keyboards, and the phone typed by Turkish Q
     const kept = {
       Language: 'tr-TR',
       Locale: 'tr_TR',

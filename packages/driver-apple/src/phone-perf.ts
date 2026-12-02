@@ -311,8 +311,8 @@ export class IosPhonePerf extends IosPerf implements MeasureSource {
   exits = (bundle: string, since?: number) => crashExits(this.phone.crashes, bundle, since);
 
   async heap(bundle: string, dir: string) {
-    // refused before the trace tool is asked to attach, which iOS refuses it: after such an attach to Settings on an
-    // iPhone 13 Pro Max (iOS 27.2), the trace tool found no Settings process for 240 s, and later none at all
+    // refused before the trace tool is asked to attach, which iOS refuses it: an iPhone 13 Pro Max (iOS 27.2.1) said so
+    // of Settings after 31 s
     if ((await this.phone.ctl.app(bundle))?.builtByDeveloper === false)
       throw new DeviceError(
         'UNSUPPORTED',

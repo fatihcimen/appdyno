@@ -225,8 +225,8 @@ describe.skipIf(!udid || !fixture)('measures on an iPhone, on the signed fixture
   }, 300_000);
 
   it('network: a system app is read too, attached with no debugger', async () => {
-    // a process no recording attached to yet: an attach to the one running, refused, left the trace tool finding no
-    // process for minutes after (on iOS 27.2 with Xcode 27.2, Settings was not found for 240 s here)
+    // a process no recording attached to yet: on iOS 27.2.1 with Xcode 27.2 the trace tool found none for 240 s here, a
+    // fresh one too, with or without a leaks attach to Settings before
     await d.terminate(SETTINGS);
     await d.launch(SETTINGS);
     const n = (await d.measure.network(SETTINGS, 1_000)).value;

@@ -67,7 +67,7 @@ function measured(rows: typeof TURKISH_Q): Map<string, Stroke> {
 
 const turkishQ = measured(TURKISH_Q);
 
-/** By the keyboard lockdown keeps, as a phone set to automatic types by that keyboard's layout. */
+/** By the keyboard lockdown's values name: an iPhone 13 Pro Max typed by Turkish Q while its keyed read named it. */
 const TABLES: Record<string, { name: string; strokeOf: (c: string) => Stroke | undefined }> = {
   'tr_TR@sw=Turkish-Q;hw=Automatic': { name: 'Turkish Q', strokeOf: (c) => turkishQ.get(c) },
   // shortcut: the US table is a simulator's, not measured on a phone; measure it on one with a US keyboard
@@ -90,7 +90,7 @@ export function strokesFor(text: string, keyboard: string | undefined): Stroke[]
   if (keyboard === undefined)
     throw new DeviceError(
       'UNSUPPORTED',
-      "this phone's lockdown values keep no keyboard (not named), and with nothing installed nothing else tells its layout: no key is pressed, as the letters could come out of the wrong keys",
+      "this phone's lockdown values name no keyboard, and with nothing installed nothing else tells its layout: no key is pressed, as the letters could come out of the wrong keys",
       RUNNER_HINT,
     );
   const table = TABLES[keyboard];

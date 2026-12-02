@@ -138,9 +138,10 @@ export class Input {
 }
 
 /**
- * The keyboard of lockdown's international values, as the phone keeps them: none where it keeps none. Asked for by its
- * key alone, lockdown answers a US keyboard for a phone that keeps none, as an iPhone 13 Pro Max on 24B156 did that types
- * by Turkish Q, and its letters came out of the wrong keys.
+ * The keyboard lockdown's international values name, read as a whole: none where they name none. On an iPhone 13 Pro
+ * Max on 24B156 they named none, while a question by the key alone answered US QWERTY, the first of its keyboards, and
+ * the phone typed by Turkish Q: letters by the US table came out of the wrong keys. Which keyboard that key answers is
+ * not known.
  */
 export const keptKeyboard = (international: unknown) => {
   const kept = (international as { Keyboard?: unknown } | undefined)?.Keyboard;

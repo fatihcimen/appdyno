@@ -92,14 +92,14 @@ describe.runIf(IPHONE)('an iPhone driven with nothing installed', () => {
     expect(r.text).toContain('Enter your details');
   }, 60_000);
 
-  it('types Turkish letters true by the keys of the phone layout, read back from the field, and none where it keeps none', async () => {
+  it('types Turkish letters true by the keys of the phone layout, read back from the field, and none where lockdown names none', async () => {
     await open('turkish');
     const text = 'Iğdır ılık şiş öğütücü çiçek';
     const r = await call('type_text', { text, selector: { text: 'Yazı' } });
     if (!keyboard) {
       // nothing tells the layout: no key goes, where a US one taken for it typed "ı" for each "i"
       expect(r.error).toBe(true);
-      expect(r.text).toContain('keep no keyboard');
+      expect(r.text).toContain('name no keyboard');
       expect((await call('read_screen')).text).toContain('"Yazılan:"');
       return;
     }
