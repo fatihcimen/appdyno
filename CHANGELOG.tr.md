@@ -2,6 +2,14 @@
 
 [English](CHANGELOG.md)
 
+## Unreleased
+
+### Düzeltilenler
+
+- iOS'ta, tuşları hiçbir alanın klavye odağını bildirmediği bir yere giden `type_text`, iOS 27.2.1'deki bir iPhone 13 Pro Max'te Ayarlar'ın arama alanında olduğu gibi, metin bir alana ulaşsa da ulaşmasa da `typed (… not read back)` yanıtını veriyordu. Runner artık uygulamanın metin alanlarını, arama alanlarını ve metin görünümlerini tuşlardan önce ve sonra okur: biri daha metni tutuyorsa metin yazılmıştır; hiçbiri tutmuyorsa yanıt, tuşların gönderildiğini, geri okunan hiçbirinin onları tutmadığını ve nereye gittiklerinin ekrandan okunmasını söyler.
+- Bir iPhone'da geliştirme için imzalanmamış bir uygulamanın, Ayarlar gibi, `measure_performance` `metric: heap`'i hemen reddedilir ve iOS'un görev port'unu yalnızca get-task-allow'u olan bir uygulamaya verdiği söylenir. Önceden trace aracından iOS'un reddettiği bir bağlanma istiyordu: iOS 27.2.1'deki bir iPhone 13 Pro Max'te Ayarlar'a böyle bir bağlanmadan sonra trace aracı 240 sn boyunca Ayarlar'ın sürecini bulamadı.
+- Hiçbir şey kurulmadan sürülen bir iPhone, lockdown değerlerinin tuttuğu klavyeyle yazar. Yalnızca anahtarıyla sorulduğunda lockdown, hiç klavye tutmayan bir telefon için bir ABD klavyesi yanıtlar; iOS 27.2.1'deki, Türkçe Q ile yazan bir iPhone 13 Pro Max'te her `i` `ı` çıkıyordu. Değerler hiç klavye tutmadığında `type_text` artık hiçbir tuşa basmaz ve reddi nedenini söyler.
+
 ## 1.4.2 - 2026-11-29
 
 appdyno 1.4.2, 1.4'ü barındırılan runner'ların ve uzun taramaların zayıf bulduğu yerlerde sağlamlaştırır. iOS'ta runner bir alanın yeni metnini klavyeyi gizleyen tümünü seç olmadan yazar ve yüklü bir Mac tuşlarını tuttuğunda kendi süresi içinde yanıt verir. Kendi süreci sona eren bir emulator bu adla söylenir ve aynası tek bir akış tutar. Her araç, sunucunun yönergelerini modeline vermeyen bir istemci için ortak argümanlarının ne olduğunu kendisi söyler; bir baseline'ın aldığı bir trace de artık sonsuza dek sabitlenmiş kalmaz.

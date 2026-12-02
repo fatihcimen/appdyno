@@ -2,6 +2,14 @@
 
 [Türkçe](CHANGELOG.tr.md)
 
+## Unreleased
+
+### Fixed
+
+- On iOS, `type_text` whose keys went where no field reported the keyboard focus, as into the search field of Settings on an iPhone 13 Pro Max on iOS 27.2.1, answered `typed (… not read back)`, whether the text reached a field or not. The runner now reads the app's text fields, search fields and text views before the keys and after them: where one more holds the text, it was typed; where none does, the answer says the keys were sent and none read back holds them, and to read the screen for where they went.
+- On an iPhone, `measure_performance` `metric: heap` of an app not signed for development, as Settings, is refused at once, saying iOS gives its task port only to an app with get-task-allow. It asked the trace tool to attach, which iOS refuses: after one such attach to Settings on an iPhone 13 Pro Max on iOS 27.2.1, the trace tool found no Settings process for 240 s.
+- An iPhone driven with nothing installed types by the keyboard its lockdown values keep. Asked for the keyboard by its key alone, lockdown answers a US one for a phone that keeps none, and on an iPhone 13 Pro Max on iOS 27.2.1 that types by Turkish Q each `i` came out `ı`. Where the values keep no keyboard, `type_text` now presses no key, and its refusal says why.
+
 ## 1.4.2 - 2026-11-29
 
 appdyno 1.4.2 makes 1.4 sturdier where hosted runners and long sweeps found it weak. On iOS the runner types a field's new text without the select-all that hid the keyboard, and answers within its time where a loaded Mac held its keys. An emulator whose own process ended is named as such, and its mirror keeps one stream. Every tool says what its shared arguments are, for a client that does not hand its model the server's instructions, and a trace a baseline took no longer stays pinned for good.
