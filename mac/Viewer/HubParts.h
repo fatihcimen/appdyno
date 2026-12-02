@@ -33,6 +33,8 @@ NSArray<NSString *> *MVNamedParts(NSString *name);
 - (void)showStill;
 - (BOOL)isStill;
 - (void)putAway;
+/// What a stage forgotten held, as steps a pass each: its Inspector's panes, then its window.
+- (NSArray<dispatch_block_t> *)lettingGo;
 @end
 
 /// The process's own: a stage for each device it shows, in the hub's room where there is one.

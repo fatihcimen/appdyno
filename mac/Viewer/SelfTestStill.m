@@ -165,28 +165,36 @@ static void checkKeptBar(MVHub *hub, NSDictionary *attach, NSMutableArray<NSDict
   [next handle:@"quit" message:@{}];
 }
 
-/// A device chosen away from: the parent ends its stream within the pass of the choice, and what its window held goes half
-/// a second on, in a pass of its own. Freed in the choice's, a window whose Inspector had shown six panes held it 110 to
-/// 190 ms in a hub used a while.
+/// A device chosen away from: the parent ends its stream within the pass of the choice, and what its window held goes from
+/// half a second on, a part a pass. Freed in the choice's, a window whose Inspector had shown six panes held it 110 to 190
+/// ms in a hub used a while. Its window and panes go in their steps though the stage is held, as a wait on the main queue
+/// held it 0.2 to 0.4 s past them.
 static void checkLetGoLater(NSDictionary *attach) {
   NSMenu *menu = NSApp.mainMenu;
   MVApp *app = [[MVApp alloc] initWithWindow:YES];
   [app setBehind:YES];
   [app openHub:NO];
   __weak MVWindow *gone;
+  __weak NSView *pane;
+  MVStage *held;
   @autoreleasepool {
     NSMutableDictionary *told = [attach mutableCopy];
     told[@"op"] = @"attach";
     told[@"stage"] = @"let-go";
     [app receive:told];
     MVPump(0.2);
-    gone = [[app stageNamed:@"let-go"] valueForKey:@"_window"];
+    held = [app stageNamed:@"let-go"];
+    MVWindow *window = [held valueForKey:@"_window"];
+    [window showPane:MVPaneLogs];
+    gone = window;
+    pane = [window.inspector madePane:MVPaneLogs];
     [app receive:@{@"op": @"quit", @"stage": @"let-go"}];
   }
   MVPump(0.1);
-  BOOL outlived = gone != nil;
-  MVPump(0.8);
-  MVCheck(@"a device chosen away from: its window goes half a second on, in a pass of its own and not the choice's", outlived && gone == nil && ![app stageNamed:@"let-go"], [NSString stringWithFormat:@"outlived its quit's pass %d, freed %d", outlived, gone == nil]);
+  BOOL outlived = gone != nil && pane != nil;
+  MVPump(0.9);
+  MVCheck(@"a device chosen away from: its panes and window go from half a second on, in passes of their own and not the choice's, though its stage is held", outlived && !gone && !pane && ![app stageNamed:@"let-go"], [NSString stringWithFormat:@"outlived its quit's pass %d, window freed %d, pane freed %d", outlived, gone == nil, pane == nil]);
+  held = nil;
   [[[app valueForKey:@"_hub"] room].window orderOut:nil];
   NSApp.mainMenu = menu;
 }

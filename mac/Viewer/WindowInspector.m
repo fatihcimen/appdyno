@@ -64,15 +64,23 @@ void MVGiveWay(NSSplitViewItem *item, BOOL narrow, BOOL *gaveWay) {
   void (^before)(void) = _onMove;
   _onMove = onMove;
   _empty.hidden = pane != nil;
-  // the one held before hides now and is taken out half a second on, in a pass of its own: an Inspector that had shown
-  // six panes, taken out in the pass of a choice, held it 19 ms more
+  // the one held before hides now and is taken out from half a second on, its panes a pass each and then itself: an
+  // Inspector that had shown six panes held the pass of a choice 19 ms more, and on its own, all at once, 57 ms. Each is
+  // held weakly: a wait holds what it holds until libdispatch lets go of the wait, later and in another pass
   if (was && was != pane) {
     was.hidden = YES;
     __weak MVInspectorSlot *weak = self;
+    __weak NSView *gone = was;
+    NSMutableArray<dispatch_block_t> *steps = [NSMutableArray array];
+    for (NSInteger at = 0; [was isKindOfClass:MVInspector.class] && at < MVPanes; at++)
+      if ([(MVInspector *)was madePane:at]) [steps addObject:^{
+        if (weak.pane != gone && gone.hidden) [[(MVInspector *)gone madePane:at] removeFromSuperview];
+      }];
+    [steps addObject:^{
+      if (weak.pane != gone && gone.hidden) [gone removeFromSuperview];
+    }];
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.5 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
-      MVInPasses(@[^{
-        if (weak.pane != was && was.hidden) [was removeFromSuperview];
-      }]);
+      MVInPasses(steps);
     });
   }
   pane.hidden = NO;

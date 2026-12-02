@@ -166,6 +166,12 @@ static const struct {
   return _panes[pane];
 }
 
+- (void)letGoOfPane:(NSInteger)pane {
+  [_panes[pane] removeFromSuperview];
+  if (_unplaced == _panes[pane]) _unplaced = nil;
+  _panes[pane] = nil;
+}
+
 - (MVPerfPane *)perf {
   return (MVPerfPane *)[self paneAt:MVPanePerf];
 }

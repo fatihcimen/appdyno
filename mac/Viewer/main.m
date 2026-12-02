@@ -196,12 +196,10 @@ static MVApp *gApp;
     gone = _stages[name];
     [_stages removeObjectForKey:name];
   }
-  // what it held goes half a second on, in a pass of its own: the parent ends the stream chosen away from within the
+  // what it held goes from half a second on, a part a pass: the parent ends the stream chosen away from within the
   // pass of the choice, and a window whose Inspector had shown six panes, freed there, held that pass 40 to 60 ms more
   if (gone) dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.5 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
-    MVInPasses(@[^{
-      (void)gone;
-    }]);
+    MVInPasses([gone lettingGo]);
   });
 }
 

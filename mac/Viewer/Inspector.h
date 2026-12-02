@@ -417,6 +417,8 @@ enum { MVPanePerf,
 /// A pane by the index `showPane:` takes, where it is made: what only reads one, or puts it back, has nothing to do in one
 /// never shown.
 - (nullable NSView *)madePane:(NSInteger)pane;
+/// A pane taken out and let go of, as its window goes: each in a pass of its own.
+- (void)letGoOfPane:(NSInteger)pane;
 /// The pane an `answer` is for, by its name.
 - (id<MVAsks>)answering:(NSString *)name;
 /// Whether it shows at all, as its window says: a pane that reads the device does so only while it shows.
