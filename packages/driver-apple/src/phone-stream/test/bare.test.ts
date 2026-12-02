@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { FrontApp, Input } from '../bare.js';
+import { FrontApp, Input, keptKeyboard } from '../bare.js';
 import type { DtxClient, DtxMessage } from '../dtx.js';
 import type { PhoneHid } from '../phone-hid.js';
 
@@ -155,5 +155,21 @@ describe('input to a phone with nothing installed', () => {
     input.fresh();
     await input.send(key);
     expect(opened).toBe(3);
+  });
+});
+
+describe('the keyboard lockdown keeps', () => {
+  it('is none where its international values keep none, whatever a question by its key alone answers', () => {
+    // as an iPhone 13 Pro Max on 24B156 listed them, its lists cut short: asked for Keyboard alone, it said a US one,
+    // and the phone types by Turkish Q
+    const kept = {
+      Language: 'tr-TR',
+      Locale: 'tr_TR',
+      SupportedKeyboards: ['emoji', 'en_US', 'tr_TR'],
+    };
+    expect(keptKeyboard(kept)).toBeUndefined();
+    const turkish = 'tr_TR@sw=Turkish-Q;hw=Automatic';
+    expect(keptKeyboard({ ...kept, Keyboard: turkish })).toBe(turkish);
+    expect(keptKeyboard(undefined)).toBeUndefined();
   });
 });

@@ -1,4 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
+import { loadPhoneStream } from '../packages/driver-apple/src/mirror-phone.js';
 import { IPHONE, onIphone, type Call } from './helpers.js';
 import {
   Devicectl,
@@ -18,9 +19,22 @@ import {
 const APP = 'dev.appdyno.fixture';
 const RUNNER = 'dev.appdyno.Runner.xctrunner';
 
+/** The keyboard the phone's lockdown keeps, read by a connection of this test's own before the session holds one. */
+async function keptKeyboard(udid: string) {
+  const stream = await loadPhoneStream();
+  if (!stream) throw new Error('no phone stream to read the keyboard by');
+  const link = await stream.bare(udid);
+  try {
+    return link.keyboard;
+  } finally {
+    link.close();
+  }
+}
+
 describe.runIf(IPHONE)('an iPhone driven with nothing installed', () => {
   let call: Call;
   let runnerBefore: string;
+  let keyboard: string | undefined;
   /** The provider chose it, as it does with no runner at hand. */
   const chosen = !runnerAtHand(IPHONE);
   const runner = async () => JSON.stringify((await new Devicectl(IPHONE).app(RUNNER)) ?? null);
@@ -31,6 +45,7 @@ describe.runIf(IPHONE)('an iPhone driven with nothing installed', () => {
 
   beforeAll(async () => {
     runnerBefore = await runner();
+    keyboard = await keptKeyboard(IPHONE);
     const provider = chosen
       ? iphoneProvider()
       : { ...iphoneProvider(), open: (serial: string) => new IosBarePhone(serial) };
@@ -77,10 +92,17 @@ describe.runIf(IPHONE)('an iPhone driven with nothing installed', () => {
     expect(r.text).toContain('Enter your details');
   }, 60_000);
 
-  it('types Turkish letters true by the keys of the phone layout, read back from the field', async () => {
+  it('types Turkish letters true by the keys of the phone layout, read back from the field, and none where it keeps none', async () => {
     await open('turkish');
     const text = 'Iğdır ılık şiş öğütücü çiçek';
     const r = await call('type_text', { text, selector: { text: 'Yazı' } });
+    if (!keyboard) {
+      // nothing tells the layout: no key goes, where a US one taken for it typed "ı" for each "i"
+      expect(r.error).toBe(true);
+      expect(r.text).toContain('keep no keyboard');
+      expect((await call('read_screen')).text).toContain('"Yazılan:"');
+      return;
+    }
     expect(r.error).toBe(false);
     expect(r.text).not.toContain('holds other text');
     expect(r.text).not.toContain('not read back');

@@ -52,7 +52,8 @@ describe('typing on a phone by its keyboard layout', () => {
     expect(refusal?.code).toBe('UNSUPPORTED');
     expect(refusal?.message).toContain('de_DE@sw=QWERTZ;hw=Automatic');
     expect(refusal?.hint).toContain('runner');
-    expect(() => strokesFor('a', undefined)).toThrow('not named');
+    // a phone whose lockdown keeps none: nothing pressed, rather than letters out of a layout guessed
+    expect(() => strokesFor('a', undefined)).toThrow('keep no keyboard (not named)');
   });
 
   it("types a US keyboard's letters by a US layout's keys", () => {

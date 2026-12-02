@@ -67,7 +67,7 @@ function measured(rows: typeof TURKISH_Q): Map<string, Stroke> {
 
 const turkishQ = measured(TURKISH_Q);
 
-/** By the keyboard lockdown names, as a phone set to automatic types by its first keyboard's layout. */
+/** By the keyboard lockdown keeps, as a phone set to automatic types by that keyboard's layout. */
 const TABLES: Record<string, { name: string; strokeOf: (c: string) => Stroke | undefined }> = {
   'tr_TR@sw=Turkish-Q;hw=Automatic': { name: 'Turkish Q', strokeOf: (c) => turkishQ.get(c) },
   // shortcut: the US table is a simulator's, not measured on a phone; measure it on one with a US keyboard
@@ -87,11 +87,17 @@ export const RUNNER_HINT = 'the signed runner does it: build it with `appdyno io
  * layout no table here was measured on, or for the letters of `text` no key of its layout types.
  */
 export function strokesFor(text: string, keyboard: string | undefined): Stroke[] {
-  const table = keyboard === undefined ? undefined : TABLES[keyboard];
+  if (keyboard === undefined)
+    throw new DeviceError(
+      'UNSUPPORTED',
+      "this phone's lockdown values keep no keyboard (not named), and with nothing installed nothing else tells its layout: no key is pressed, as the letters could come out of the wrong keys",
+      RUNNER_HINT,
+    );
+  const table = TABLES[keyboard];
   if (!table)
     throw new DeviceError(
       'UNSUPPORTED',
-      `this phone's keyboard (${keyboard ?? 'not named'}) is a layout typing with nothing installed has not been measured on`,
+      `this phone's keyboard (${keyboard}) is a layout typing with nothing installed has not been measured on`,
       RUNNER_HINT,
     );
   const strokes: Stroke[] = [];

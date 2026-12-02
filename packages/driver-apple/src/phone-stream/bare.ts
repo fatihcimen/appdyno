@@ -137,24 +137,40 @@ export class Input {
   }
 }
 
+/**
+ * The keyboard of lockdown's international values, as the phone keeps them: none where it keeps none. Asked for by its
+ * key alone, lockdown answers a US keyboard for a phone that keeps none, as an iPhone 13 Pro Max on 24B156 did that types
+ * by Turkish Q, and its letters came out of the wrong keys.
+ */
+export const keptKeyboard = (international: unknown) => {
+  const kept = (international as { Keyboard?: unknown } | undefined)?.Keyboard;
+  return typeof kept === 'string' ? kept : undefined;
+};
+
 /** Lockdown's values over the tunnel: what the phone is, and what keyboard it types by. */
 async function lockdownValues(stack: IpStack, port: number | undefined) {
   if (!port) throw new Error('the phone lists no lockdown service');
   const connection = await stack.connect(port);
   try {
     await checkIn(connection);
-    const value = async (Domain: string | undefined, Key: string) =>
-      (await askShim(connection, { Request: 'GetValue', Key, ...(Domain && { Domain }) })).Value;
+    const value = async (Domain: string | undefined, Key?: string) =>
+      (
+        await askShim(connection, {
+          Request: 'GetValue',
+          ...(Key && { Key }),
+          ...(Domain && { Domain }),
+        })
+      ).Value;
     const number = async (Key: string) => Number(await value('com.apple.mobile.iTunes', Key));
     const [w, h, density] = [
       await number('ScreenWidth'),
       await number('ScreenHeight'),
       await number('ScreenScaleFactor'),
     ];
-    const keyboard = await value('com.apple.international', 'Keyboard');
+    const keyboard = keptKeyboard(await value('com.apple.international'));
     return {
       screen: { w: w / density, h: h / density, density },
-      keyboard: typeof keyboard === 'string' ? keyboard : undefined,
+      keyboard,
       osVersion: String(await value(undefined, 'ProductVersion')),
       model: String(await value(undefined, 'ProductType')),
     };
