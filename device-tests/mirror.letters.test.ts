@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { afterAll, assert, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, assert, beforeAll, describe, expect, it, vi } from 'vitest';
 import { MirrorSession, viewerBinary, ViewerProcess } from '../packages/core/src/index.js';
 import { AndroidDevice } from '../packages/driver-android/src/index.js';
 import type { IosPhoneDevice } from '../packages/driver-apple/src/index.js';
@@ -104,6 +104,7 @@ describe.runIf(udid)('letters in a window on an iPhone', () => {
   const w: Driven = {};
   const { device, field, found, holding, dots, tap, form, typed, hardOnes } = on(w);
   let runner: number | undefined;
+  const pasteboard: { mock: { calls: unknown[] } }[] = [];
   const keys = (text: string, into?: Element) =>
     // eslint-disable-next-line @typescript-eslint/dot-notation -- the runner's own call, protected, which a dot does not reach
     phone['call']('text.keys', { text, ...(into && { into }) }, 30_000);
@@ -117,6 +118,14 @@ describe.runIf(udid)('letters in a window on an iPhone', () => {
         join(packages, 'driver-apple/dist/index.js')
       )) as typeof import('../packages/driver-apple/src/index.js')),
     };
+    // a letter with no key goes by the phone's pasteboard once the runner's keys failed: no run touches a pasteboard,
+    // so that way is shut, and a case that went it fails at the end
+    for (const way of ['readPasteboard', 'writePasteboard'] as const)
+      pasteboard.push(
+        vi
+          .spyOn(built.Devicectl.prototype, way)
+          .mockRejectedValue(new Error("no test touches the phone's pasteboard")),
+      );
     phone = new built.IosPhoneDevice(udid);
     w.device = phone;
     runner = (await phone.open()).pid;
@@ -142,6 +151,7 @@ describe.runIf(udid)('letters in a window on an iPhone', () => {
     await w.device?.terminate(FIXTURE).catch(() => undefined);
     await w.device?.stopAgent().catch(() => undefined);
     w.device?.close();
+    for (const spy of pasteboard) expect(spy, "the phone's pasteboard").not.toHaveBeenCalled();
   }, 60_000);
 
   it('are the ones given, whatever layout the phone has, as are the tool’s', hardOnes, 180_000);
