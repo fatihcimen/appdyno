@@ -142,12 +142,21 @@ async function recordInTurn(r: TraceRecording): Promise<string> {
       // one blind to every process stays so: an iPhone 13 Pro Max on iOS 27.2.1 with Xcode 27.2 found none, SpringBoard
       // by its name neither, for hours and after a restart, by Power Profiler, Activity Monitor and Time Profiler alike
       if (!tries && (await findsNone(r))) {
-        if (r.instrument && (await r.pairable?.())) return recordOnce({ ...r, beside: PAIR }, pid);
-        throw new DeviceError(
-          'UNSUPPORTED',
-          `the trace tool finds no process on ${r.device} to attach ${r.template} to: not ${pid}, nor ${ALWAYS_RUNS} by its name, though both run`,
-          `it is Xcode's trace tool that finds none on this phone, not the app's doing, and waiting did not change it for hours: measure with another Xcode, or once Xcode or the phone is updated. The ${PAIR} template, which takes the task port, still finds an app signed for development, which is measured beside it`,
-        );
+        const pairs = r.instrument && r.pairable;
+        const refusal = (also = '') =>
+          new DeviceError(
+            'UNSUPPORTED',
+            `the trace tool finds no process on ${r.device} to attach ${r.template} to: not ${pid}, nor ${ALWAYS_RUNS} by its name, though both run${also}`,
+            `it is Xcode's trace tool that finds none, not the app's doing, and on an iPhone 13 Pro Max on iOS 27.2.1 with Xcode 27.2 it stayed so for hours and through a restart: measure again in a few minutes, else with another Xcode, or once Xcode or the phone is updated${pairs ? `. The ${PAIR} template, which takes the task port, still finds an app signed for development, which is measured beside it` : ''}`,
+          );
+        if (pairs && (await r.pairable?.()))
+          // a failed recording beside Leaks, as of an app that gives no task port, is this same refusal
+          return recordOnce({ ...r, beside: PAIR }, pid).catch((paired: unknown) => {
+            throw paired instanceof DeviceError && paired.code === 'UNSUPPORTED'
+              ? refusal(`, and beside the ${PAIR} template ${paired.message}`)
+              : paired;
+          });
+        throw refusal();
       }
       if (Date.now() > givenUp)
         throw new DeviceError(

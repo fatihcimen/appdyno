@@ -126,12 +126,47 @@ describe('reading a trace', () => {
         code: 'UNSUPPORTED',
         message:
           'the trace tool finds no process on phone to attach Power Profiler to: not 42, nor SpringBoard by its name, though both run',
-        hint: expect.stringContaining(
-          "it is Xcode's trace tool that finds none on this phone",
+        hint: expect.stringMatching(
+          /^it is Xcode's trace tool that finds none, not the app's doing.*measure again in a few minutes, else with another Xcode, or once Xcode or the phone is updated$/,
         ) as unknown,
       });
       // the pid's look and the name's: no wait of minutes
       expect(tries()).toBe(2);
+    },
+  );
+
+  it.runIf(hostCan('iOS'))(
+    'refuses an app that gives no task port, and one whose recording beside Leaks fails, as it refuses any other',
+    async () => {
+      const said = (e: unknown) => (e as DeviceError).message;
+      const notFound = `case "$*" in *SpringBoard*) echo 'Cannot find process matching name: SpringBoard' >&2;; *) echo 'Cannot find process for provided pid: 42' >&2;; esac\nexit 1`;
+      const r = (pairable: boolean) => ({
+        template: 'Power Profiler',
+        instrument: true,
+        device: 'phone',
+        attach: () => Promise.resolve(42),
+        attachedOnly: true,
+        pairable: () => Promise.resolve(pairable),
+        seconds: 1,
+        dir: mkdtempSync(join(tmpdir(), 'appdyno-record-')),
+      });
+      // not signed for development: no recording beside Leaks is tried
+      let tries = fakeTool(notFound);
+      const unsigned = await recordTrace(r(false)).catch((e: unknown) => e);
+      expect(unsigned).toMatchObject({ code: 'UNSUPPORTED' });
+      expect(said(unsigned)).toMatch(/though both run$/);
+      expect((unsigned as DeviceError).hint).toMatch(/measured beside it$/);
+      expect(tries()).toBe(2);
+      // said to be, and refused its task port all the same
+      tries = fakeTool(
+        `case "$*" in *'--template Leaks'*) echo '[Error] Failed to attach to target process 42: could not acquire the necessary privileges' ;; *SpringBoard*) echo 'Cannot find process matching name: SpringBoard' >&2;; *) echo 'Cannot find process for provided pid: 42' >&2;; esac\nexit 1`,
+      );
+      const refused = await recordTrace(r(true)).catch((e: unknown) => e);
+      expect(refused).toMatchObject({ code: 'UNSUPPORTED' });
+      expect(said(refused)).toMatch(
+        /though both run, and beside the Leaks template the trace tool could not record: Failed to attach to target process 42: could not acquire the necessary privileges$/,
+      );
+      expect(tries()).toBe(3);
     },
   );
 

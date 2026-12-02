@@ -49,8 +49,11 @@ describe.skipIf(!udid || !fixture)('measures on an iPhone, on the signed fixture
   const allowLocalNetwork = async (withinMs = 0) => {
     const end = Date.now() + withinMs;
     do {
-      if ((await t.call('answer_alert', {})).text.includes('appdyno fixture'))
+      const asked = (await t.call('answer_alert', {})).text;
+      if (asked.includes('appdyno fixture')) {
+        console.log('allowed:', asked.slice(0, 120));
         return t.call('answer_alert', { answer: 'allow', read: 'none' });
+      }
       await pause(500);
     } while (Date.now() < end);
   };
@@ -206,9 +209,11 @@ describe.skipIf(!udid || !fixture)('measures on an iPhone, on the signed fixture
 
   it('network: 5 MB fetched reads within 15 %, or the phone could not reach this Mac', async (ctx) => {
     const bytes = 5_000_000;
+    // the first download, before the recording, is a thousand bytes: what is read is the one recorded
+    let size = 1_000;
     const server = createServer((_, res) => {
-      res.writeHead(200, { 'Content-Length': bytes, Connection: 'close' });
-      res.end(Buffer.alloc(bytes, 7));
+      res.writeHead(200, { 'Content-Length': size, Connection: 'close' });
+      res.end(Buffer.alloc(size, 7));
     });
     await new Promise<void>((r) => server.listen(0, '0.0.0.0', r));
     const lan = Object.values(networkInterfaces())
@@ -224,6 +229,7 @@ describe.skipIf(!udid || !fixture)('measures on an iPhone, on the signed fixture
       // a first download, unmeasured, for the ask its request may bring
       await d.tap(byId(s, 'fetch'), { settle: false }).catch(() => undefined);
       await allowLocalNetwork(5_000);
+      size = bytes;
       const n = (
         await d.measure.network(APP, 3_000, async () => {
           await d.inFront(APP);
@@ -234,6 +240,7 @@ describe.skipIf(!udid || !fixture)('measures on an iPhone, on the signed fixture
       const said = shown.list.find((e) => /^(fetched|failed)/.test(e.label))?.label ?? '';
       console.log('network', JSON.stringify(n), said);
       if (!said.startsWith('fetched')) return ctx.skip();
+      expect(said).toContain(` ${bytes} `);
       within(n.rxBytes, bytes, 0.15);
       expect(n.txBytes).toBeGreaterThan(0);
     } finally {
