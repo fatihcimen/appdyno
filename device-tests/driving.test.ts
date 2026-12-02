@@ -338,8 +338,9 @@ describe.skipIf(!android)('driving on Android', () => {
     const wrong = await h.call('answer_alert', { answer: 'Definitely not a button' });
     expect(wrong.error).toBe(true);
     ok(await h.call('answer_alert', { answer: 'allow' }));
+    // the least the dialog offers, only this time, which it lists after while using
     expect(await sh(`dumpsys package ${APP}`)).toMatch(
-      /ACCESS_(COARSE|FINE)_LOCATION: granted=true/,
+      /ACCESS_(COARSE|FINE)_LOCATION: granted=true, flags=\[[^\]]*ONE_TIME/,
     );
     ok(await h.call('manage_app', { action: 'revoke', service: 'location' }));
   });
@@ -593,7 +594,11 @@ describe.skipIf(!ios)('driving on a simulator', () => {
     const read = ok(await h.call('answer_alert'));
     expect(read.text).toContain('buttons:');
     expect((await h.call('answer_alert', { answer: 'No such button' })).error).toBe(true);
-    ok(await h.call('answer_alert', { answer: 'allow' }));
+    // the least the alert offers, once, which it lists first
+    const buttons = (read.data as { alert?: { buttons: { label: string }[] } }).alert?.buttons;
+    expect(buttons?.length).toBeGreaterThanOrEqual(3);
+    const allowed = ok(await h.call('answer_alert', { answer: 'allow' }));
+    expect(allowed.data.answered).toBe(buttons?.[0]?.label);
     expect(ok(await h.call('answer_alert')).text).toContain('no system alert');
   });
 

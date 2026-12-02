@@ -201,6 +201,21 @@ export const ANY_ARGUMENTS = z.looseObject({});
 /** What to do about arguments refused, where no limit is to be told. */
 export const CHANGE_HINT = 'change that and call again: nothing was done';
 
+/**
+ * Refuses the arguments of `given` that were given, where what was asked takes none of them: `what` says what was asked
+ * and `takes` what they go with. An argument a tool lists is never dropped unsaid.
+ */
+export function refuseGiven(given: Record<string, unknown>, what: string, takes: string) {
+  const extra = Object.keys(given).filter((k) => given[k] !== undefined);
+  if (extra.length > 0)
+    throw new ToolError(
+      `${extra.join(', ')} ${extra.length > 1 ? 'do' : 'does'} not go with ${what}`,
+      'INVALID_ARGUMENT',
+      `${takes}: leave ${extra.length > 1 ? 'them' : 'it'} out, or ask for that: nothing was done`,
+      false,
+    );
+}
+
 /** What to do about arguments refused: a number past its limit is told the limit, as a client's catalog has none. */
 export const argumentsHint = (issues: z.core.$ZodIssue[], flag = '') =>
   [

@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { PROCESS_ACTIONS } from '../app-process.js';
 import type { Pieces } from '../catalog.js';
 import { mergeOp } from '../merge.js';
-import { beyond, DESTRUCTIVE } from '../tool.js';
+import { beyond, DESTRUCTIVE, refuseGiven } from '../tool.js';
 
 export const manageApp = ({
   app,
@@ -71,6 +71,8 @@ export const transferFiles = ({
     annotations: DESTRUCTIVE,
     parts: [app, setting, data],
     pick: ({ action, path, app: id, key, value }) => {
+      if (action === 'media' || action === 'pull' || action === 'push')
+        refuseGiven({ key, value }, action, 'key and value go with list, prefs and sql');
       if (action === 'media')
         return [setting, { name: 'media', value: path, app: id }, { value: 'path' }];
       if (action === 'pull' || action === 'push')

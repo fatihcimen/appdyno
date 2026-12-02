@@ -30,6 +30,9 @@ export const Selector = z
 /** What a call that names no element is to do: where the words it may name are. */
 export const NAME_AN_ELEMENT = 'read_screen lists the elements, each by its ref, role and words';
 
+/** What a call whose selector several elements match is to do. */
+export const PICK_ONE = 'give the selector an index, 0 for the first listed, or use a ref';
+
 // a selector made by hand may hold a key set to undefined
 export const showSelector = (sel: z.infer<typeof Selector>) =>
   Object.entries<unknown>(sel)

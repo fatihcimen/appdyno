@@ -78,14 +78,33 @@ describe('system alerts', () => {
     const two = promptOver(['Nicht erlauben', 'Erlauben']);
     expect(iosScreen.alertButton(two, 'allow')?.label).toBe('Erlauben');
     expect(iosScreen.alertButton(two, 'deny')?.label).toBe('Nicht erlauben');
-    // three (location, photos): once, while using, don't
+    // three (location): once, while using, don't; allow is the least of them, as in English
     const three = promptOver([
       'Einmal erlauben',
       'Beim Verwenden der App erlauben',
       'Nicht erlauben',
     ]);
-    expect(iosScreen.alertButton(three, 'allow')?.label).toBe('Beim Verwenden der App erlauben');
+    expect(iosScreen.alertButton(three, 'allow')?.label).toBe('Einmal erlauben');
     expect(iosScreen.alertButton(three, 'deny')?.label).toBe('Nicht erlauben');
+    const english = promptOver(['Allow Once', 'Allow While Using App', 'Don’t Allow']);
+    expect(iosScreen.alertButton(english, 'allow')?.label).toBe('Allow Once');
+    expect(iosScreen.alertButton(english, 'deny')?.label).toBe('Don’t Allow');
+    const turkish = promptOver([
+      'Bir Kez İzin Ver',
+      'Uygulamayı Kullanırken İzin Ver',
+      'İzin Verme',
+    ]);
+    expect(iosScreen.alertButton(turkish, 'allow')?.label).toBe('Bir Kez İzin Ver');
+    // three (photos): a picker, full access, don't; the picker grants nothing by itself, in any language
+    for (const photos of [
+      ['Limit Access…', 'Allow Full Access', 'Don’t Allow'],
+      ['Zugriff beschränken …', 'Vollen Zugriff erlauben', 'Nicht erlauben'],
+      ['Erişimi Sınırla...', 'Tam Erişime İzin Ver', 'İzin Verme'],
+    ]) {
+      const over = promptOver(photos);
+      expect(iosScreen.alertButton(over, 'allow')?.label).toBe(photos[1]);
+      expect(iosScreen.alertButton(over, 'deny')?.label).toBe(photos[2]);
+    }
     // a location prompt's precise switch comes last, and twice: seen on an iPhone in Turkish
     const precise = promptOver([
       'Bir Kez İzin Ver',
@@ -95,7 +114,7 @@ describe('system alerts', () => {
       'Tam Konum: Açık',
     ]);
     expect(iosScreen.alertButton(precise, 'deny')?.label).toBe('İzin Verme');
-    expect(iosScreen.alertButton(precise, 'allow')?.label).toBe('Uygulamayı Kullanırken İzin Ver');
+    expect(iosScreen.alertButton(precise, 'allow')?.label).toBe('Bir Kez İzin Ver');
   });
 
   it("never answers an app's own alert on iOS", () => {

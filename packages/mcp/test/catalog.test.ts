@@ -156,7 +156,7 @@ it('keeps the tool catalog within its budget', async () => {
   await client.connect(b);
   const { tools } = await client.listTools();
   expect(tools).toHaveLength(Object.keys(opsFor(ctx)).length);
-  expect(JSON.stringify({ tools }).length).toBeLessThanOrEqual(34_271);
+  expect(JSON.stringify({ tools }).length).toBeLessThanOrEqual(34_233);
   expect(JSON.stringify(tools)).not.toMatch(
     /\$schema|taskSupport|"additionalProperties":false|"(minimum|maximum)":|propertyNames/,
   );
@@ -202,10 +202,11 @@ it('keeps the tool catalog within its budget', async () => {
   assert(typeText);
   expect(typeText.description).toContain('up to 500 characters');
   for (const t of tools) expect(t.inputSchema.type).toBe('object');
-  // every tool that acts on a device takes one the session holds, and says so
+  // every tool that acts on a device takes one the session holds, and says so; manage_simulator names its own, which
+  // may be one that does not run
   expect(
     tools.filter((t) => !('device' in (t.inputSchema.properties ?? {}))).map((t) => t.name),
-  ).toEqual(['list_devices']);
+  ).toEqual(['list_devices', 'manage_simulator']);
   expect(sharedBy('device', ['use_device'])).toEqual([
     { type: 'string', description: 'serial, else the selected one' },
   ]);
@@ -324,14 +325,14 @@ it('has every tool in one group, and lists a group at the size it was measured',
   for (const set of TOOLSET_NAMES) sizes[set] = await sizeOf([set]);
   // tools, then characters as the budget above counts them; each list is 12 characters of its own
   expect(sizes).toEqual({
-    core: [13, 12_239],
-    device: [4, 4_847],
+    core: [13, 12_262],
+    device: [4, 4_787],
     apps: [4, 4_761],
     evidence: [4, 5_538],
     network: [1, 2_676],
-    perf: [2, 4_265],
+    perf: [2, 4_264],
   });
-  expect(await sizeOf(['core', 'network', 'perf'])).toEqual([16, 19_158]);
+  expect(await sizeOf(['core', 'network', 'perf'])).toEqual([16, 19_180]);
 });
 
 /** A page of the repository, as a reader is given it. */

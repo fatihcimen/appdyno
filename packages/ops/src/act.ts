@@ -199,16 +199,20 @@ function pressKeyOp(
   });
 }
 
-function assertOp(ctx: ServerContext, { summary, clean }: Answers, { checkNow }: Steps) {
+function assertOp(ctx: ServerContext, { summary, clean, header }: Answers, { checkNow }: Steps) {
   return definePart({
     name: 'assert',
-    input: z.object({ ...AssertStep.omit({ action: true }).shape }).strict(),
+    // `full`: the screen the check was made on, after its line; a check changes nothing for a diff to say
+    input: z
+      .object({ ...AssertStep.omit({ action: true }).shape, full: z.boolean().optional() })
+      .strict(),
     output: ActionOut,
     annotations: READ,
-    run: async (a) => {
+    run: async ({ full, ...a }) => {
       const s = await ctx.session();
       const { screen, done } = await checkNow(s, a);
-      return reply(clean(done), summary(clean(done), screen));
+      const said = full ? `${clean(done)}\n${header(screen)}` : clean(done);
+      return reply(said, summary(clean(done), screen));
     },
   });
 }
@@ -221,7 +225,7 @@ function alertOp(ctx: ServerContext, { act, summary, clean }: Answers) {
     name: 'answer_alert',
     title: 'System alert',
     description:
-      "Read or answer the open system alert, such as a permission prompt; an app's own dialog: tap_screen. No answer: its text and buttons, or that none is open. answer: a button's label to touch, or allow or deny, in any language (once or while using: that label). Returns the screen after; NOT_FOUND when an answer finds no alert or no button, AMBIGUOUS when several match.",
+      "Read or answer the open system alert, such as a permission prompt; an app's own dialog: tap_screen. No answer: its text and buttons, or that none is open. answer: a button's label to touch, or allow (least: once, else while using) or deny, in any language. Returns the screen after; NOT_FOUND when an answer finds no alert or no button, AMBIGUOUS when several match.",
     input: z.object({ answer: z.string().min(1).max(200).optional(), read: Read }).strict(),
     output: ActionOut,
     annotations: ACT,

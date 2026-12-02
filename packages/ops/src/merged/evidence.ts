@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import type { Pieces } from '../catalog.js';
 import { mergeOp } from '../merge.js';
-import { DESTRUCTIVE, READ, SAVES } from '../tool.js';
+import { DESTRUCTIVE, READ, refuseGiven, SAVES } from '../tool.js';
 
 export const readLogs = ({
   logs,
@@ -25,8 +25,15 @@ export const readLogs = ({
     parts: [logs, crashes, notifications],
     pick: ({ source, limit, ...a }) => {
       if (source === 'crashes') return [crashes, { ...a, limit }];
-      if (source === 'notifications')
-        return [notifications, { app: a.app, contains: a.contains, limit }];
+      if (source === 'notifications') {
+        const { app, contains, level, ...rest } = a;
+        refuseGiven(
+          { ...rest, level: level === 'info' ? undefined : level },
+          'source notifications',
+          'notifications take app, contains and limit',
+        );
+        return [notifications, { app, contains, limit }];
+      }
       return [logs, { ...a, maxLines: limit }, { maxLines: 'limit' }];
     },
   });

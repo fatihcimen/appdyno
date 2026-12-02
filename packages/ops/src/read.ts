@@ -24,7 +24,7 @@ import { NAME_AN_ELEMENT, Read, Ref, Selector, showSelector, WaitStep } from './
 import { byScale, markedShot, SHOT_PX } from './shot-marks.js';
 import { wordsOf } from './targets.js';
 import { hintWithScreen, type Steps } from './steps.js';
-import { defineOp, definePart, READ, reply, SAVES, ToolError } from './tool.js';
+import { defineOp, definePart, READ, refuseGiven, reply, SAVES, ToolError } from './tool.js';
 import { readViews } from './views.js';
 import { webLines } from './web.js';
 import { inside } from './writes.js';
@@ -315,7 +315,14 @@ export function readOps(
         // an element's picture, or one with refs drawn, is never a second image of the screen
         if (asked.ref || asked.marks)
           return markedShot(s, asked, ctx.policy, wordsOf(clean), width);
+        if (strip && !watchMs)
+          refuseGiven({ strip }, 'an image', 'strip gives the frames of a watch, with watchMs');
         if (watchMs) {
+          refuseGiven(
+            { file, overwrite, inline, points, width },
+            'watchMs',
+            'a watch says what moved and gives no image but its strip',
+          );
           const m = await watchScreen(ctx, s, watchMs, strip === true);
           const shown = takeStrip(m);
           const text = motionText(m, must(s.device.hello, "the agent's hello").screen);
