@@ -712,8 +712,8 @@ describe.skipIf(!iphone || !iphoneFixture)('driving on an iPhone', () => {
   afterAll(async () => {
     await h.ctx.end();
     h.ctx.close();
-    // a permission prompt answered, where a test failed before it was
-    await noAlertLeft(simulatorProvider(), ios);
+    // a prompt a failed test left open, denied on this phone, where a simulator was asked
+    await noAlertLeft(runnerPhones(), iphone, true);
   }, 60_000);
 
   shared(() => h, open, {

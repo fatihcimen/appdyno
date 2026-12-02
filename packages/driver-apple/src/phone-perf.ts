@@ -17,7 +17,7 @@ import { parseHangCauses } from './hang-cause.js';
 import { nameFramesOf } from './frame-names.js';
 import { IosPerf, lowerMedian, sampleLaunches, untilShown } from './ios-perf.js';
 import { appLaunchPhases } from './phone-launch.js';
-import { phoneLeaks } from './phone-leaks.js';
+import { LEAKS_NEED, phoneLeaks } from './phone-leaks.js';
 import { phoneEnergy, phoneNetwork } from './phone-power.js';
 import type { IosPhoneDevice } from './phone.js';
 import { assertBundle } from './simctl.js';
@@ -299,18 +299,37 @@ export class IosPhonePerf extends IosPerf implements MeasureSource {
       bundle,
       () => this.phone.ctl.pid(bundle),
       windowMs,
+      this.signed(bundle),
       during,
     );
   }
 
   async energy(bundle: string, windowMs: number) {
     await this.phone.inFront(bundle);
-    return phoneEnergy(this.phone.serial, bundle, () => this.phone.ctl.pid(bundle), windowMs);
+    return phoneEnergy(
+      this.phone.serial,
+      bundle,
+      () => this.phone.ctl.pid(bundle),
+      windowMs,
+      this.signed(bundle),
+    );
   }
+
+  /** Whether iOS gives the app's task port, as to one signed for development (get-task-allow). */
+  private signed = (bundle: string) => async () =>
+    (await this.phone.ctl.app(bundle))?.builtByDeveloper !== false;
 
   exits = (bundle: string, since?: number) => crashExits(this.phone.crashes, bundle, since);
 
   async heap(bundle: string, dir: string) {
+    // refused before the trace tool is asked to attach, which iOS refuses it: an iPhone 13 Pro Max (iOS 27.2.1) said so
+    // of Settings after 31 s
+    if ((await this.phone.ctl.app(bundle))?.builtByDeveloper === false)
+      throw new DeviceError(
+        'UNSUPPORTED',
+        `no leaks of ${bundle}: it is not signed for development, and iOS gives its task port only to an app with get-task-allow`,
+        LEAKS_NEED,
+      );
     await this.phone.inFront(bundle);
     return phoneLeaks(this.phone.serial, bundle, () => this.phone.ctl.pid(bundle), dir);
   }

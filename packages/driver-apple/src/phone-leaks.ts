@@ -7,6 +7,10 @@ import { recordTrace, traceDetail } from './trace.js';
 /** The instrument's first look at the heap comes 10 s in: a recording of 5 s reads none of 3 retain cycles made. */
 const LEAKS_SECONDS = 15;
 
+/** What a leaks reading takes, said where an app has it not. */
+export const LEAKS_NEED =
+  'it works on an app signed for development (get-task-allow), not on a system or App Store app';
+
 /**
  * The Leaks template attached to the running app: what it holds now that nothing reaches. It needs the app's task
  * port: an app signed for development, never a system or App Store app.
@@ -26,11 +30,7 @@ export async function phoneLeaks(
     dir,
   }).catch((e: unknown) => {
     throw e instanceof DeviceError && e.code === 'UNSUPPORTED'
-      ? new DeviceError(
-          'UNSUPPORTED',
-          `no leaks of ${bundle}: ${e.message}`,
-          'it works on an app signed for development (get-task-allow), not on a system or App Store app',
-        )
+      ? new DeviceError('UNSUPPORTED', `no leaks of ${bundle}: ${e.message}`, LEAKS_NEED)
       : e;
   });
   const raw = await traceDetail(trace, 'Leaks', 'Leaks');

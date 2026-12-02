@@ -157,8 +157,8 @@ function byPlace<V extends { rect: Rect }>(views: V[], win: Rect | undefined): (
  * The topmost words over one given before them stand on a panel: words given after a part of the tree they lie inside,
  * as a player's title after the list it is kept over, that meet words that part holds, and are no copy of them. Every one
  * given before them that reaches below their top may lie under that panel. Unsure all: whether the panel hides them, or
- * draws nothing there and is seen through, only the picture tells; under the panel's own words it shows something, and
- * they stay. A link in a paragraph that wraps meets the words before it, which hold nothing: it stands on nothing.
+ * draws nothing there and is seen through, only the picture tells, with the panel's own words left out of it
+ * (`looksOf`). A link in a paragraph that wraps meets the words before it, which hold nothing: it stands on nothing.
  */
 export function laterOver(
   elements: UiElement[],
@@ -200,6 +200,63 @@ export function laterOver(
     ),
   );
 }
+
+/** What a look at an element of `maybe` judges it by, beside its own box. */
+export type LookBoxes = {
+  /** The box of the words it holds, as a cell's text: where they show, it is seen however little of the row shows. */
+  words?: Rect;
+  /** Words of the panel drawn over it, which a look leaves out: what they draw there is the panel's. */
+  over?: Rect[];
+};
+
+/**
+ * By index, what a look at each of `maybe` takes beside its box. `words`: the box of the words it holds of its own, all
+ * of them. `over`: words of `listed`, none of `maybe`, given after a part of the tree that holds the element, that meet
+ * its box and do not hold it: a panel's words over a row it may hide. On an iPhone 13 Pro Max a panel's "Comments" lay
+ * over a row its picture showed nothing else of, and on a simulator a UIKit row whose words' top showed above a view
+ * held no more of its own than a pixel in 200 of the row.
+ */
+export function looksOf(
+  elements: UiElement[],
+  maybe: ReadonlyMap<number, number>,
+  listed: number[],
+): Map<number, LookBoxes> {
+  const part = parting(elements);
+  const { descendants } = familyOf(elements);
+  const later = (p: number, i: number) => {
+    const [a, b] = part(p, i) ?? [];
+    return a !== undefined && b !== undefined && a > b;
+  };
+  const panel = listed.filter((j) => !maybe.has(j) && shown(must(elements[j], 'a listed element')));
+  const out = new Map<number, LookBoxes>();
+  for (const i of maybe.keys()) {
+    const r = elements[i]?.rect;
+    if (!r) continue;
+    const over = panel.flatMap((j) => {
+      const box = must(elements[j]?.rect, 'a shown element');
+      const c = clipped(box, r);
+      // a box that holds the row, as a toolbar's, is around it, not words over it
+      return later(j, i) && !within(r, box) && c.width > SLACK && c.height > SLACK ? [box] : [];
+    });
+    const own = descendants(i).flatMap((d) => {
+      const e = must(elements[d], 'an element');
+      const c = (e.label || e.text) && shown(e) ? clipped(e.rect, r) : undefined;
+      return c && area(c) > 0 ? [c] : [];
+    });
+    const words = own.length ? around(own) : undefined;
+    if (over.length || words) out.set(i, { ...(words && { words }), ...(over.length && { over }) });
+  }
+  return out;
+}
+
+/** The box around all of `boxes`. */
+const around = (boxes: Rect[]): Rect => {
+  const x = Math.min(...boxes.map((b) => b.x));
+  const y = Math.min(...boxes.map((b) => b.y));
+  const right = Math.max(...boxes.map((b) => b.x + b.width));
+  const bottom = Math.max(...boxes.map((b) => b.y + b.height));
+  return { x, y, width: right - x, height: bottom - y };
+};
 
 /**
  * Into `covers`, what of `maybe` a picture showed nothing of (`blank`), with all it holds, as a row's words the list folds
@@ -306,15 +363,32 @@ const RING = 3;
  * pixel in 200 apart at most, and the band around it the same colour, a pixel in 10 apart at most. An element named
  * there draws none of its words where a person would see them, and what it lies under hides it. Words drawn there, an
  * image, a gradient, a scrim that dims it, or a swatch of one colour on another, are something shown: it is kept.
+ * What `over` covers, the words of what is drawn over it (`looksOf`), is none of its own, and is not looked at.
  */
-export function blankIn(img: Image, r: Rect, scale: number): boolean {
+export function blankIn(img: Image, r: Rect, scale: number, over: Rect[] = []): boolean {
+  const px = (b: Rect) => ({
+    x0: Math.round(b.x * scale) - 1,
+    y0: Math.round(b.y * scale) - 1,
+    x1: Math.round((b.x + b.width) * scale) + 1,
+    y1: Math.round((b.y + b.height) * scale) + 1,
+  });
+  const masks = over.map(px);
+  const masked = (x: number, y: number) =>
+    masks.some((m) => x >= m.x0 && x < m.x1 && y >= m.y0 && y < m.y1);
   const x0 = Math.max(0, Math.round(r.x * scale) + 1);
   const y0 = Math.max(0, Math.round(r.y * scale) + 1);
   const x1 = Math.min(img.width, Math.round((r.x + r.width) * scale) - 1);
   const y1 = Math.min(img.height, Math.round((r.y + r.height) * scale) - 1);
   if (x1 <= x0 || y1 <= y0) return false;
   const { data, channels: c, width, height } = img;
-  const first = (y0 * width + x0) * c;
+  // the colour of its first pixel that nothing over it covers
+  let start = -1;
+  for (let k = 0; start < 0 && k < (x1 - x0) * (y1 - y0); k++) {
+    const [x, y] = [x0 + (k % (x1 - x0)), y0 + Math.floor(k / (x1 - x0))];
+    if (!masked(x, y)) start = y * width + x;
+  }
+  if (start < 0) return false;
+  const first = start * c;
   const apart = (x: number, y: number) => {
     const p = (y * width + x) * c;
     for (let k = 0; k < 3; k++)
@@ -323,13 +397,19 @@ export function blankIn(img: Image, r: Rect, scale: number): boolean {
     return false;
   };
   let inside = 0;
-  for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) if (apart(x, y)) inside++;
-  if (inside * 200 > (x1 - x0) * (y1 - y0)) return false;
+  let seen = 0;
+  for (let y = y0; y < y1; y++)
+    for (let x = x0; x < x1; x++) {
+      if (masked(x, y)) continue;
+      seen++;
+      if (apart(x, y)) inside++;
+    }
+  if (inside * 200 > seen) return false;
   let ring = 0;
   let around = 0;
   for (let y = Math.max(0, y0 - RING); y < Math.min(height, y1 + RING); y++)
     for (let x = Math.max(0, x0 - RING); x < Math.min(width, x1 + RING); x++) {
-      if (x >= x0 && x < x1 && y >= y0 && y < y1) continue;
+      if ((x >= x0 && x < x1 && y >= y0 && y < y1) || masked(x, y)) continue;
       ring++;
       if (apart(x, y)) around++;
     }

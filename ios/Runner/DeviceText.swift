@@ -212,16 +212,28 @@ extension Device {
         return last.map(holds)
     }
 
-    /// No element reports the focus (a code entry's hidden field): the keys go to whatever has the keyboard, as a
-    /// person's would (XCUI's own typing refuses without a focused element); the text cannot be read back.
+    /// No element reports the focus (a code entry's hidden field; Settings' search on an iPhone with iOS 27.2.1, until
+    /// the phone restarted): the keys go to whatever has the keyboard, as a person's would (XCUI's own typing refuses
+    /// without a focused element), and are read back where a field shows them (`landedUnfocused`); the answer says no
+    /// field reported the focus.
     private func typeUnfocused(_ request: TextRequest, into app: XCUIApplication, job: Job,
                                focusMs: Int) throws -> [String: Any] {
         let orientation = Device.keysOrientation()
         // XCUI's typing with no element reporting the focus records a failure that ends the runner's test
         let noFocus = AgentError("NO_FOCUS", "no text field took the focus", hint: "tap the field first")
+        let before = fieldTexts(app)
         if try !EventShim.type(request.text, orientation: orientation) {
             guard app.keyboards.firstMatch.exists, focusedField(app) != nil else { throw noFocus }
             app.typeText(request.text)
+        }
+        let landed = { landedUnfocused(before: before, after: self.fieldTexts(app), text: request.text,
+                                       replace: request.replace) }
+        // half a second, as `echoed` gives a field whose whole text is known: a code entry's never shows its text
+        let end = Date().addingTimeInterval(0.5)
+        var verified = landed()
+        while verified == nil, Date() < end, !job.over {
+            Thread.sleep(forTimeInterval: 0.1)
+            verified = landed()
         }
         if request.submit {
             try job.stillWaited(before: "the Enter")
@@ -231,7 +243,19 @@ extension Device {
             }
         }
         let out = try after(request.after, job: job, actionAt: Int(Date().timeIntervalSince1970 * 1000), tapAt: nil)
-        return out.merging(textWire(focusMs: focusMs, verified: nil)) { $1 }
+        return out.merging(textWire(focusMs: focusMs, verified: verified, noFocus: true)) { $1 }
+    }
+
+    /// The texts the app's fields show, by one snapshot: a secure field's dots are none of them.
+    private func fieldTexts(_ app: XCUIApplication) -> [String] {
+        guard let root = try? app.snapshot() else { return [] }
+        var texts: [String] = []
+        var left = [root]
+        while let node = left.popLast() {
+            if [.textField, .searchField, .textView].contains(node.elementType) { texts.append(textIn(node)) }
+            left.append(contentsOf: node.children)
+        }
+        return texts
     }
 
     /// Clears what the text replaces by deletes alone (`clearText`), where ⌘a, a hardware keyboard's key, hid a hosted

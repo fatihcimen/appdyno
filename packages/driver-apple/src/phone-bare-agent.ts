@@ -12,7 +12,7 @@ import {
 } from '@appdyno/protocol';
 import type { z } from 'zod';
 import { bareTree } from './phone-bare-tree.js';
-import { RUNNER_HINT, strokesFor, type Stroke } from './phone-keys.js';
+import { layoutOf, RUNNER_HINT, strokesFor, type Stroke } from './phone-keys.js';
 import type { BarePhoneLink } from './phone-stream-port.js';
 import { HOME_SCREEN_APP } from './platform-screen.js';
 import { settle } from './simsettle.js';
@@ -243,7 +243,11 @@ export function bareAgent(
     'app.target': () => Promise.resolve({ result: {} }),
     act: async (p) => {
       await send(link, p.action);
-      return { result: await after(link, p.settle, p.read, Date.now()) };
+      const letter = p.action.kind === 'key' && p.action.key.length === 1;
+      const layout = letter ? layoutOf(link.keyboard) : undefined;
+      return {
+        result: { ...(await after(link, p.settle, p.read, Date.now())), ...(layout && { layout }) },
+      };
     },
     'text.keys': async (p) => {
       for (const s of strokesFor(p.text, link.keyboard)) await stroked(link, s);
@@ -271,6 +275,7 @@ export function bareAgent(
       const submit = p.submit && verified !== false;
       if (submit) await chord(link, RETURN, []);
       const done = Date.now();
+      const layout = layoutOf(link.keyboard);
       return {
         result: {
           ...(await after(link, p.settle, p.read, done)),
@@ -278,6 +283,9 @@ export function bareAgent(
           focusMs: p.at ? FOCUS_MS : 0,
           ...(verified !== undefined && { verified }),
           ...(p.submit && { submitted: submit }),
+          ...(layout && { layout }),
+          // what the screen shows the field holding: a secret's is never said
+          ...(verified === false && value !== undefined && !p.secret && { landed: value }),
         },
       };
     },

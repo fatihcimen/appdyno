@@ -1,5 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { assert, describe, expect, it } from 'vitest';
+import { decodePng, diffImages } from '../packages/core/src/index.js';
 import { Devicectl } from '../packages/driver-apple/src/devicectl.js';
 import { PhoneInspector } from '../packages/driver-apple/src/phone-inspector.js';
 import { PhoneMirror } from '../packages/driver-apple/src/mirror-phone.js';
@@ -10,6 +11,8 @@ import { PhoneMirror } from '../packages/driver-apple/src/mirror-phone.js';
  */
 const udid = process.env.APPDYNO_IPHONE_UDID ?? '';
 const FIXTURE = 'dev.appdyno.fixture';
+/** The status bar at its tallest, 64 pt, at 3x: its clock moves, so a visual check leaves it out, as this does. */
+const STATUS_BAND_PX = 64 * 3;
 
 const launch = (more: string[] = []) =>
   execFileSync('xcrun', [
@@ -50,8 +53,13 @@ describe.runIf(udid)('an iPhone with no runner', () => {
     await inspector().elements();
     await new Promise((r) => setTimeout(r, 1_000));
     const after = await shot();
-    assert(before);
-    expect(after?.equals(before)).toBe(true);
+    const [was, now] = [before && decodePng(before), after && decodePng(after)];
+    assert(was && now, 'two pictures');
+    // the phone's capture service's own size: 3 pixels to a point on a phone 1,000 or more wide
+    assert(was.width >= 1_000, `a picture at 3x, not ${was.width} wide`);
+    // as check_screen's visual check compares: what a channel's noise moves by is no change
+    const band = [{ x: 0, y: 0, w: was.width, h: STATUS_BAND_PX }];
+    expect(diffImages(was, now, band).differing).toBe(0);
     launch();
   }, 60_000);
 

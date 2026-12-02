@@ -37,7 +37,7 @@ describe('typing on a phone by its keyboard layout', () => {
 
   it('refuses by name what only a dead key types there, with nothing typed', () => {
     expect(() => strokesFor('a`b´', TURKISH)).toThrow(
-      'no key of this phone\'s Turkish Q keyboard types "`" "´"',
+      'no key of Turkish Q, the keyboard this phone\'s lockdown names, types "`" "´"',
     );
   });
 
@@ -52,7 +52,8 @@ describe('typing on a phone by its keyboard layout', () => {
     expect(refusal?.code).toBe('UNSUPPORTED');
     expect(refusal?.message).toContain('de_DE@sw=QWERTZ;hw=Automatic');
     expect(refusal?.hint).toContain('runner');
-    expect(() => strokesFor('a', undefined)).toThrow('not named');
+    // a phone whose lockdown values name none: nothing pressed, rather than letters out of a layout guessed
+    expect(() => strokesFor('a', undefined)).toThrow('name no keyboard');
   });
 
   it("types a US keyboard's letters by a US layout's keys", () => {

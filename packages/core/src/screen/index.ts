@@ -1,6 +1,14 @@
 import type { Traversal, Tree } from '@appdyno/protocol';
 import { must } from '../must.js';
-import { coverBlank, coveredIn, coversOf, laterOver, type Covered } from './cover.js';
+import {
+  coverBlank,
+  coveredIn,
+  coversOf,
+  laterOver,
+  looksOf,
+  type Covered,
+  type LookBoxes,
+} from './cover.js';
 import { elementsOf, type Rect, type UiElement } from './elements.js';
 import { screenElements, windowRect, type ScreenElement } from './model.js';
 import type { ScreenOptions } from './port.js';
@@ -43,7 +51,7 @@ export type Screen = {
    * What of the list that has a name only a view as wide as the screen drawn over it covers: whether it hides them only
    * the picture tells (`CoverLooks`). `key`: the element, its place and the view, as a verdict on it is kept.
    */
-  unsure?: { ref: string; rect: Rect; key: string }[];
+  unsure?: ({ ref: string; rect: Rect; key: string } & LookBoxes)[];
 };
 
 /** The on-screen keyboard as the list holds it: one element, as an agent types with type_text and taps no key. */
@@ -96,14 +104,12 @@ export function buildScreen(
   const { port } = opts;
   const first = port.inOrder && screenElements(elements, opts, false, covers);
   const indexOf = first && new Map(elements.map((e, i) => [e.ref, i] as const));
+  const listed = first ? first.flatMap((e) => (e.label ? (indexOf?.get(e.ref) ?? []) : [])) : [];
   const maybe = first
-    ? laterOver(
-        elements,
-        first.flatMap((e) => (e.label ? (indexOf?.get(e.ref) ?? []) : [])),
-        win,
-        (i) => port.inOrder?.(elements, i) === true,
-      )
+    ? laterOver(elements, listed, win, (i) => port.inOrder?.(elements, i) === true)
     : drawn;
+  // a row's own words, and a panel's words over it, which a look at the row leaves out
+  const looks = first ? looksOf(elements, maybe, listed) : undefined;
   const told = covers.size;
   if (blank) coverBlank(elements, covers, maybe, (i, by) => blank(keyOf(i, by)));
   const list = [
@@ -116,7 +122,7 @@ export function buildScreen(
   const unsure = [...maybe].flatMap(([i, by]) => {
     const { ref, rect } = at(i);
     return !covers.has(i) && ref && rect && named.has(ref)
-      ? [{ ref, rect, key: keyOf(i, by) }]
+      ? [{ ref, rect, key: keyOf(i, by), ...looks?.get(i) }]
       : [];
   });
   // the topmost active application window (a dialog activity over the app), else the topmost

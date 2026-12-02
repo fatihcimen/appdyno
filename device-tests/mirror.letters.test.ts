@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { afterAll, assert, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, assert, beforeAll, describe, expect, it, vi } from 'vitest';
 import { MirrorSession, viewerBinary, ViewerProcess } from '../packages/core/src/index.js';
 import { AndroidDevice } from '../packages/driver-android/src/index.js';
 import type { IosPhoneDevice } from '../packages/driver-apple/src/index.js';
@@ -53,6 +53,14 @@ const on = (w: Driven) => {
     assert(e, id);
     return e;
   };
+  /** What a field holds: a field with a name reads its text as its value (Android's its hint as its label). */
+  const holding = async (id: string) => {
+    const e = await found(id);
+    return e.value ?? e.label;
+  };
+  /** The dots a secure field shows, as the device has them: the read says no password's. */
+  const dots = async (id: string) =>
+    (await device().tree()).nodes.find((n) => n.id === id)?.t ?? '';
   const tap = async ({ x, y }: Element) => {
     const { window } = await device().read(FIXTURE);
     assert(window, 'its window');
@@ -76,11 +84,7 @@ const on = (w: Driven) => {
     await tap(name);
     await until('its focus', async () => !!(await found('name_input')).flags?.includes('focused'));
     const at = { x: name.x, y: name.y };
-    // Android's field reads its text as its value, its hint as its label
-    const holds = async (text: string) => {
-      const e = await found('name_input');
-      return (e.value ?? e.label) === text;
-    };
+    const holds = async (text: string) => (await holding('name_input')) === text;
     for (const ch of HARD) {
       await device().typeText('x', { at, replace: true, settle: false });
       typed(`${ch}x`);
@@ -89,7 +93,7 @@ const on = (w: Driven) => {
       await until(`${ch} by the tool`, () => holds(`y${ch}y`));
     }
   };
-  return { device, field, found, tap, form, typed, hardOnes };
+  return { device, field, found, holding, dots, tap, form, typed, hardOnes };
 };
 
 describe.runIf(udid)('letters in a window on an iPhone', () => {
@@ -98,8 +102,9 @@ describe.runIf(udid)('letters in a window on an iPhone', () => {
     typeof import('../packages/driver-apple/src/index.js');
   let phone: IosPhoneDevice;
   const w: Driven = {};
-  const { device, field, found, tap, form, typed, hardOnes } = on(w);
+  const { device, field, found, holding, dots, tap, form, typed, hardOnes } = on(w);
   let runner: number | undefined;
+  const pasteboard: { mock: { calls: unknown[] } }[] = [];
   const keys = (text: string, into?: Element) =>
     // eslint-disable-next-line @typescript-eslint/dot-notation -- the runner's own call, protected, which a dot does not reach
     phone['call']('text.keys', { text, ...(into && { into }) }, 30_000);
@@ -113,6 +118,14 @@ describe.runIf(udid)('letters in a window on an iPhone', () => {
         join(packages, 'driver-apple/dist/index.js')
       )) as typeof import('../packages/driver-apple/src/index.js')),
     };
+    // a letter with no key goes by the phone's pasteboard once the runner's keys failed: no run touches a pasteboard,
+    // so that way is shut, and a case that went it fails at the end
+    for (const way of ['readPasteboard', 'writePasteboard'] as const)
+      pasteboard.push(
+        vi
+          .spyOn(built.Devicectl.prototype, way)
+          .mockRejectedValue(new Error("no test touches the phone's pasteboard")),
+      );
     phone = new built.IosPhoneDevice(udid);
     w.device = phone;
     runner = (await phone.open()).pid;
@@ -138,6 +151,7 @@ describe.runIf(udid)('letters in a window on an iPhone', () => {
     await w.device?.terminate(FIXTURE).catch(() => undefined);
     await w.device?.stopAgent().catch(() => undefined);
     w.device?.close();
+    for (const spy of pasteboard) expect(spy, "the phone's pasteboard").not.toHaveBeenCalled();
   }, 60_000);
 
   it('are the ones given, whatever layout the phone has, as are the tool’s', hardOnes, 180_000);
@@ -148,12 +162,12 @@ describe.runIf(udid)('letters in a window on an iPhone', () => {
       await form();
       await tap(await found('name_input'));
       typed('Ada');
-      await until('the name', async () => (await found('name_input')).label === 'Ada');
+      await until('the name', async () => (await holding('name_input')) === 'Ada');
       await tap(await found('password_input'));
       await pause(gap);
       typed('s3');
-      await until('the secret', async () => (await found('password_input')).label === '••');
-      expect((await found('name_input')).label).toBe('Ada');
+      await until('the secret', async () => (await dots('password_input')) === '••');
+      expect(await holding('name_input')).toBe('Ada');
     },
     90_000,
   );
@@ -162,26 +176,24 @@ describe.runIf(udid)('letters in a window on an iPhone', () => {
     await form();
     await tap(await found('name_input'));
     typed('Ada');
-    await until('the name', async () => (await found('name_input')).label === 'Ada');
+    await until('the name', async () => (await holding('name_input')) === 'Ada');
     const from = Date.now();
     await expect(keys('s3', await field('password_input'))).rejects.toMatchObject({
       code: 'NO_FOCUS',
     });
     expect(Date.now() - from).toBeGreaterThan(5_000);
-    expect((await found('name_input')).label).toBe('Ada');
-    expect((await found('password_input')).label).not.toContain('•');
+    expect(await holding('name_input')).toBe('Ada');
+    expect(await dots('password_input')).not.toContain('•');
   }, 60_000);
 
   it('leave no word in what xcodebuild keeps', async () => {
     await form();
     await tap(await found('name_input'));
     typed(WORD);
-    await until('the word', async () => (await found('name_input')).label === WORD);
+    await until('the word', async () => (await holding('name_input')) === WORD);
     await tap(await found('password_input'));
     await device().typeText(SECRET, { settle: false });
-    await until('the secret', async () =>
-      (await found('password_input')).label.startsWith('••••••••'),
-    );
+    await until('the secret', async () => (await dots('password_input')).startsWith('••••••••'));
     const name = await found('name_input');
     await device().typeText(WORD, { at: { x: name.x, y: name.y }, replace: true, settle: false });
     await device().read(FIXTURE);

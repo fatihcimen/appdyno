@@ -16,8 +16,9 @@ beforeEach(() => {
 const FIXTURES = join(import.meta.dirname, '../../../driver-apple/test/fixtures/ios-screens');
 
 /**
- * The fixture's `covered_sheet` (SwiftUI) or `covered_uikit` screen read on an iPhone 17 simulator with iOS 27.2, as
- * its tree came, and its screenshot at the size a look at what may be covered asks for.
+ * The fixture's `covered_sheet` (SwiftUI) or `covered_uikit` screen read on an iPhone 17 simulator with iOS 27.2, or
+ * `sheet-phone` on an iPhone 13 Pro Max with iOS 27.2 (24B156), as its tree came, and its screenshot at the size a look
+ * at what may be covered asks for.
  */
 const recorded = (name: string) => ({
   tree: JSON.parse(readFileSync(join(FIXTURES, `covered-${name}.json`), 'utf8')) as Tree,
@@ -32,6 +33,7 @@ class Simulator extends FakeDevice {
   constructor(
     public fixture: Tree,
     private readonly png: Buffer,
+    screen = { w: 402, h: 874, model: 'iPhone 17' },
   ) {
     super('DC5E9228-0F8D-44E1-9657-97880485E857');
     Object.defineProperty(this, 'platform', { value: 'ios' });
@@ -40,8 +42,8 @@ class Simulator extends FakeDevice {
       ...this.hello,
       platform: 'ios',
       osVersion: '27.2',
-      model: 'iPhone 17',
-      screen: { w: 402, h: 874, density: 3, rotation: 0 },
+      model: screen.model,
+      screen: { w: screen.w, h: screen.h, density: 3, rotation: 0 },
     };
     delete this.hello.sdk;
   }
@@ -55,9 +57,9 @@ class Simulator extends FakeDevice {
   }
 }
 
-const on = async (name: string) => {
+const on = async (name: string, screen?: ConstructorParameters<typeof Simulator>[2]) => {
   const { tree, png } = recorded(name);
-  const d = new Simulator(tree, png);
+  const d = new Simulator(tree, png, screen);
   return { d, ...(await connect(d, { defaults: { app: APP } })) };
 };
 
@@ -68,9 +70,9 @@ describe('what a panel drawn over it covers, on iOS', () => {
   it('leaves out the rows of a list under a SwiftUI panel where its picture shows nothing of them', async () => {
     const { d, call } = await on('sheet');
     const r = await call('read_screen');
-    for (const under of rows('Result', 8, 12)) expect(r.text).not.toContain(`"${under}"`);
-    // beside it, and its own words; under those the picture cannot tell the row is not seen
-    for (const shown of [...rows('Result', 1, 7), 'Now playing', 'Pause', 'Comments'])
+    // Results 6 and 7 under the panel's own words too: the picture shows those words there, and nothing of the rows
+    for (const under of rows('Result', 6, 12)) expect(r.text).not.toContain(`"${under}"`);
+    for (const shown of [...rows('Result', 1, 5), 'Now playing', 'Pause', 'Comments'])
       expect(r.text).toContain(`"${shown}"`);
     // one picture showed them blank, a second agreed; a read after asks none
     expect(d.shots).toBe(2);
@@ -78,10 +80,21 @@ describe('what a panel drawn over it covers, on iOS', () => {
     expect(d.shots).toBe(2);
   });
 
+  it("leaves out the rows under a SwiftUI panel on a phone, where the panel's own words lie over them", async () => {
+    const { call } = await on('sheet-phone', { w: 428, h: 926, model: 'iPhone 13 Pro Max' });
+    const r = await call('read_screen');
+    // under "Comments" Result 8 showed nothing else, and was listed. Result 6's words show only their tops above the
+    // panel, 29 pixels in its box's 13361, and SwiftUI gives no box of its words to judge by, as a UIKit cell's text
+    for (const under of rows('Result', 6, 12)) expect(r.text).not.toContain(`"${under}"`);
+    for (const shown of [...rows('Result', 1, 5), 'Now playing', 'Pause', 'Comments'])
+      expect(r.text).toContain(`"${shown}"`);
+  });
+
   it('leaves out the rows under a UIKit view kept over a table, one whose words it hides, and keeps one seen above it', async () => {
     const { call } = await on('uikit');
     const r = await call('read_screen');
     for (const under of rows('Row', 7, 14)) expect(r.text).not.toContain(`"${under}"`);
+    // Row 6's words show their top above the view: few pixels of its cell, but of its words' own box many
     for (const shown of [...rows('Row', 1, 6), 'Now playing', 'Pause'])
       expect(r.text).toContain(`"${shown}"`);
   });

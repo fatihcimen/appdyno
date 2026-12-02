@@ -89,6 +89,17 @@ final class TextCheckTests: XCTestCase {
         XCTAssertFalse(holdsText("xabc", before: "", text: "abc", replace: true))
     }
 
+    func testKeysWithNoFocusLandedWhereOneFieldMoreHoldsTheText() {
+        // a search field that never reported the focus took them (iOS 27's Settings on an iPhone)
+        XCTAssertTrue(landedUnfocused(before: ["", "Wi-Fi"], after: ["Kapı zili", "Wi-Fi"], text: "Kapı zili",
+                                      replace: true) ?? false)
+        // none shows them, as a code entry's hidden field: no verdict, never "typed into nothing"
+        XCTAssertNil(landedUnfocused(before: [""], after: [""], text: "123456", replace: true))
+        // a field that held the text before proves nothing; one that holds more than it was asked to hold, neither
+        XCTAssertNil(landedUnfocused(before: ["abc"], after: ["abc"], text: "abc", replace: false))
+        XCTAssertNil(landedUnfocused(before: ["x"], after: ["xabc"], text: "abc", replace: true))
+    }
+
     func testEnterFollowsNoTextTheFieldReadBackAsOther() {
         XCTAssertFalse(submitsText(asked: true, verified: false))
         // read back as the text, or not readable (a secure field, a field gone): submitted as asked

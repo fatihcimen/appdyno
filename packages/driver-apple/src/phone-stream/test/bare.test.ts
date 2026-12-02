@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { FrontApp, Input } from '../bare.js';
+import { FrontApp, Input, namedKeyboard } from '../bare.js';
 import type { DtxClient, DtxMessage } from '../dtx.js';
 import type { PhoneHid } from '../phone-hid.js';
 
@@ -78,6 +78,21 @@ describe("the app in front, by the phone's own list", () => {
     expect(await front.bundle()).toBe('dev.appdyno.fixture');
   });
 
+  // as the same phone listed it with Developer's Hang Detection on, on its home screen and in any app
+  it('is none on the home screen where the hang detection’s banner is marked in front', async () => {
+    const hud: Listed = {
+      pid: 107,
+      bundleIdentifier: 'com.apple.HangHUD',
+      isApplication: true,
+      foregroundRunning: true,
+    };
+    const { front, push, now } = fakeHub([...HOME, hud]);
+    expect(await front.bundle()).toBeUndefined();
+    now([...KEYBOARD_UP, hud]);
+    push(notice(105, 'Running'));
+    expect(await front.bundle()).toBe('dev.appdyno.fixture');
+  });
+
   it('asks the list again only once a notice says an app changed', async () => {
     const { front, push, asked } = fakeHub(KEYBOARD_UP);
     await front.bundle();
@@ -140,5 +155,30 @@ describe('input to a phone with nothing installed', () => {
     input.fresh();
     await input.send(key);
     expect(opened).toBe(3);
+  });
+});
+
+describe('the keyboard lockdown names', () => {
+  // as an iPhone 13 Pro Max on 24B156 listed them, its lists cut short: asked for Keyboard alone, it said US QWERTY,
+  // the first of its three keyboards, and the phone typed by Turkish Q
+  const held = {
+    Language: 'tr-TR',
+    Locale: 'tr_TR',
+    SupportedKeyboards: ['emoji', 'en_US', 'tr_TR'],
+  };
+  const [turkish, us] = ['tr_TR@sw=Turkish-Q;hw=Automatic', 'en_US@sw=QWERTY;hw=Automatic'];
+
+  it("is the international values' own where they hold one, whatever the key alone answers", () => {
+    expect(namedKeyboard({ ...held, Keyboard: turkish }, us)).toBe(turkish);
+  });
+
+  it('is the answer to the key alone where the values hold none', () => {
+    expect(namedKeyboard(held, us)).toBe(us);
+    expect(namedKeyboard(undefined, us)).toBe(us);
+  });
+
+  it('is none where neither names one', () => {
+    expect(namedKeyboard(held, undefined)).toBeUndefined();
+    expect(namedKeyboard({ Keyboard: 3 }, { Keyboard: us })).toBeUndefined();
   });
 });

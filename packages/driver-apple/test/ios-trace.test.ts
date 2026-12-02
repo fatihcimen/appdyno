@@ -22,6 +22,7 @@ import {
   xctReading,
 } from '../src/trace-parse.js';
 import { queryTraceFile } from '../src/trace.js';
+import { bytesRead } from '../src/phone-power.js';
 import { childrenNamed, endLeftBehind } from '../src/left-behind.js';
 import { noteWatcher, startWord } from '../src/trace-processes.js';
 
@@ -298,6 +299,11 @@ describe('iOS trace export', () => {
       txBytes: 10_432,
     });
     expect(parsePowerBytes(xml, 1)).toEqual({ windowMs: 0, rxBytes: 0, txBytes: 0 });
+    // a reading has its periods; a recording with none is said, not read as 0 bytes
+    expect(bytesRead(xml, 10217, 'app', 't.trace').rxBytes).toBe(5_322_769);
+    expect(() => bytesRead(xml, 1, 'app', 't.trace')).toThrow(
+      "the Power Profiler recorded no period of app's network",
+    );
   });
 
   it('counts each leaked object, and none in an empty table', () => {

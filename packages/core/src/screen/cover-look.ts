@@ -35,8 +35,11 @@ export class CoverLooks {
     const w = screen.window?.w;
     if (!asks.length || !w) return screen;
     const picture = async () => decodePng(await shoot().catch(() => Buffer.alloc(0))) ?? undefined;
+    // blank over its box, and where its own words lie: words seen there, however few of the box, are something shown
     const blankOn = (img: Image | undefined) => (a: (typeof asks)[number]) =>
-      !!img && blankIn(img, a.rect, img.width / w);
+      !!img &&
+      blankIn(img, a.rect, img.width / w, a.over) &&
+      (!a.words || blankIn(img, a.words, img.width / w, a.over));
     let blank = asks.filter(blankOn(await picture()));
     if (blank.length) blank = blank.filter(blankOn(await picture()));
     for (const a of asks) {

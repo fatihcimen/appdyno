@@ -38,7 +38,24 @@ describe.skipIf(!udid || !fixture)('measures on an iPhone, on the signed fixture
     else await d.launch(APP);
     await d.openUrl(`appdyno-fixture://open/${screen}`, APP);
     await pause(1_000);
+    await allowLocalNetwork();
     return buildScreen(await d.tree(), { port: d.platformScreen, appId: APP });
+  };
+  /**
+   * The fixture's own ask for its local network, answered Allow, as the download from this Mac needs it: on iOS 27.2.1,
+   * once the phone had restarted, a fixture installed anew asked within seconds of the runner's first look at it, or at
+   * its first request to this Mac, and the alert took every touch after. Looked for until `withinMs` is up, else once.
+   */
+  const allowLocalNetwork = async (withinMs = 0) => {
+    const end = Date.now() + withinMs;
+    do {
+      const asked = (await t.call('answer_alert', {})).text;
+      if (asked.includes('appdyno fixture')) {
+        console.log('allowed:', asked.slice(0, 120));
+        return t.call('answer_alert', { answer: 'allow', read: 'none' });
+      }
+      await pause(500);
+    } while (Date.now() < end);
   };
   const byId = (s: Screen, id: string) => {
     const e = s.list.find((x) => x.id === id);
@@ -192,9 +209,11 @@ describe.skipIf(!udid || !fixture)('measures on an iPhone, on the signed fixture
 
   it('network: 5 MB fetched reads within 15 %, or the phone could not reach this Mac', async (ctx) => {
     const bytes = 5_000_000;
+    // the first download, before the recording, is a thousand bytes: what is read is the one recorded
+    let size = 1_000;
     const server = createServer((_, res) => {
-      res.writeHead(200, { 'Content-Length': bytes, Connection: 'close' });
-      res.end(Buffer.alloc(bytes, 7));
+      res.writeHead(200, { 'Content-Length': size, Connection: 'close' });
+      res.end(Buffer.alloc(size, 7));
     });
     await new Promise<void>((r) => server.listen(0, '0.0.0.0', r));
     const lan = Object.values(networkInterfaces())
@@ -207,6 +226,10 @@ describe.skipIf(!udid || !fixture)('measures on an iPhone, on the signed fixture
         APPDYNO_FIXTURE_FETCH_URL: `http://${lan.address}:${port}/`,
         APPDYNO_FIXTURE_NO_PROXY: '1',
       });
+      // a first download, unmeasured, for the ask its request may bring
+      await d.tap(byId(s, 'fetch'), { settle: false }).catch(() => undefined);
+      await allowLocalNetwork(5_000);
+      size = bytes;
       const n = (
         await d.measure.network(APP, 3_000, async () => {
           await d.inFront(APP);
@@ -217,6 +240,7 @@ describe.skipIf(!udid || !fixture)('measures on an iPhone, on the signed fixture
       const said = shown.list.find((e) => /^(fetched|failed)/.test(e.label))?.label ?? '';
       console.log('network', JSON.stringify(n), said);
       if (!said.startsWith('fetched')) return ctx.skip();
+      expect(said).toContain(` ${bytes} `);
       within(n.rxBytes, bytes, 0.15);
       expect(n.txBytes).toBeGreaterThan(0);
     } finally {
@@ -224,12 +248,21 @@ describe.skipIf(!udid || !fixture)('measures on an iPhone, on the signed fixture
     }
   }, 300_000);
 
-  it('network: a system app is read too, attached with no debugger', async () => {
-    // a process no recording attached to yet: the leaks case attached to the one running, and the trace tool may not
-    // find a process for minutes after (on iOS 27.2 with Xcode 27.2, Settings was not found for 240 s here)
+  it('network: a system app is read too, attached with no debugger, or refused at once where the tool finds no process', async () => {
+    // on iOS 27.2.1 with Xcode 27.2 the trace tool found no process by Power Profiler, SpringBoard by its name neither,
+    // and Settings gives no task port for Leaks to find it by: refused in seconds, where it waited 240 s
     await d.terminate(SETTINGS);
     await d.launch(SETTINGS);
-    const n = (await d.measure.network(SETTINGS, 1_000)).value;
+    const began = Date.now();
+    const read = await d.measure.network(SETTINGS, 1_000).catch((e: unknown) => e);
+    if (read instanceof DeviceError) {
+      console.log('network of Settings refused', Date.now() - began, 'ms:', read.message);
+      expect(read.code).toBe('UNSUPPORTED');
+      expect(read.message).toContain('nor SpringBoard by its name');
+      expect(Date.now() - began).toBeLessThan(60_000);
+      return;
+    }
+    const n = (read as Awaited<ReturnType<typeof d.measure.network>>).value;
     console.log('network of Settings', JSON.stringify(n));
     expect(n.rxBytes).toBeGreaterThanOrEqual(0);
     expect(n.windowMs).toBeGreaterThan(0);
@@ -245,9 +278,13 @@ describe.skipIf(!udid || !fixture)('measures on an iPhone, on the signed fixture
     // set to false below, which the compiler does not follow into the loop
     let on = true as boolean;
     await d.inFront(APP);
+    await allowLocalNetwork();
     const loop = (async () => {
       while (on) {
-        await d.tap(byId(s, 'cpu_load'), { settle: false }).catch(() => undefined);
+        await d.tap(byId(s, 'cpu_load'), { settle: false }).catch(async (e: unknown) => {
+          console.log('the load was not tapped:', String(e));
+          await allowLocalNetwork();
+        });
         await pause(3_000);
       }
     })();
@@ -259,6 +296,8 @@ describe.skipIf(!udid || !fixture)('measures on an iPhone, on the signed fixture
     on = false;
     await loop;
     console.log('energy', idle.text, '\n', busy.text);
+    // a busy core that did not run says so, rather than as an energy that did not rise
+    expect(busy.data.cpuPercent).toBeGreaterThan(50);
     expect(busy.data.energyModelled).toBe(false);
     expect(busy.text).toMatch(/power impact/);
     assert(idle.data.energyImpact !== undefined);

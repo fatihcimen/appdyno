@@ -90,12 +90,38 @@ describe('an iPhone driven with nothing installed', () => {
     us.phone.close();
   });
 
-  it('does not submit a field that reads back other text, and says it did not', async () => {
-    const { phone, sent } = fakeLink({ typedValue: () => Promise.resolve('other') });
-    const r = await phone.typeText('ab', { settle: false, submit: true });
-    expect(r).toMatchObject({ mode: 'keys', verified: false, submitted: false });
+  it('does not submit a field that reads back other text, and says what it holds and the layout the keys went by', async () => {
+    // as an iPhone 13 Pro Max whose lockdown named US QWERTY typed by Turkish Q: the "i" key put "ı"
+    const { phone, sent } = fakeLink({
+      keyboard: 'en_US@sw=QWERTY;hw=Automatic',
+      typedValue: () => Promise.resolve('Kapı'),
+    });
+    const r = await phone.typeText('Kapi', { settle: false, submit: true });
+    expect(r).toMatchObject({
+      mode: 'keys',
+      verified: false,
+      submitted: false,
+      landed: 'Kapı',
+      layout: 'US QWERTY',
+    });
     expect(keysDown(sent)).not.toContain(0x28);
     phone.close();
+  });
+
+  it("never says what a secret's field holds, and names the layout where nothing reads the field back", async () => {
+    const secret = fakeLink({ typedValue: () => Promise.resolve('other') });
+    const r = await secret.phone.typeText('ab', { settle: false, secret: true });
+    expect(r).toMatchObject({ verified: false, layout: 'Turkish Q' });
+    expect(r).not.toHaveProperty('landed');
+    secret.phone.close();
+    const unread = fakeLink();
+    const blind = await unread.phone.typeText('ab', { settle: false });
+    expect(blind).toMatchObject({ mode: 'keys', layout: 'Turkish Q' });
+    expect(blind).not.toHaveProperty('verified');
+    // a letter's key is read back by nothing either; a key by its name has no layout
+    expect(await unread.phone.key('a', { settle: false })).toMatchObject({ layout: 'Turkish Q' });
+    expect(await unread.phone.key('enter', { settle: false })).not.toHaveProperty('layout');
+    unread.phone.close();
   });
 
   it('refuses what only the runner does, naming the command that builds it', async () => {

@@ -171,6 +171,76 @@ describe('act and read', () => {
     );
   });
 
+  it('says what a field holds instead, and the layout an iPhone with nothing installed sent the keys by', async () => {
+    const home = (await t.textOf('read_screen')).text;
+    const form = (await t.textOf('tap_screen', { ref: refOf(home, 'Form') })).text;
+    const typed = t.device.typeText.bind(t.device);
+    // as an iPhone 13 Pro Max whose lockdown named US QWERTY typed by Turkish Q
+    t.device.typeText = async (text, o) => ({
+      ...(await typed(text, o)),
+      verified: false,
+      landed: 'Kapı',
+      layout: 'US QWERTY',
+    });
+    const r = await t.textOf('type_text', { ref: refOf(form, 'Adınız'), text: 'Kapi' });
+    expect(r.error).toBe(false);
+    expect(r.text).toMatch(
+      /^typed \(4 characters, the field read back holds other text: "Kapı"\); the keys went by US QWERTY, the keyboard this phone's lockdown names, and a phone typing by another layout puts other letters: switch its keyboard to US QWERTY, or build the signed runner/,
+    );
+    // read back by nothing, the layout is said all the same; read back true, nothing is
+    Object.assign(t.device, {
+      typeText: async (text: string, o?: Parameters<typeof typed>[1]) => {
+        const { verified: _verified, ...rest } = await typed(text, o);
+        return { ...rest, layout: 'US QWERTY' };
+      },
+    });
+    const unread = await t.textOf('type_text', { ref: refOf(form, 'Adınız'), text: 'Kapi' });
+    expect(unread.text).toMatch(
+      /^typed \(4 characters, not read back\); the keys went by US QWERTY/,
+    );
+    t.device.typeText = async (text, o) => ({
+      ...(await typed(text, o)),
+      verified: true,
+      layout: 'US QWERTY',
+    });
+    const seen = await t.textOf('type_text', { ref: refOf(form, 'Adınız'), text: 'Kapi' });
+    expect(seen.text).not.toContain('US QWERTY');
+  });
+
+  it("names the layout a letter's key went by where nothing read it back", async () => {
+    await t.textOf('read_screen');
+    const key = t.device.key.bind(t.device);
+    t.device.key = async (k, o, m) => ({ ...(await key(k, o, m)), layout: 'US QWERTY' });
+    const r = await t.textOf('press_key', { key: 'a' });
+    expect(r.text).toMatch(/^pressed a; the keys went by US QWERTY/);
+  });
+
+  it('says keys no field reported the focus for and none read back are not typed into anything', async () => {
+    const home = (await t.textOf('read_screen')).text;
+    const form = (await t.textOf('tap_screen', { ref: refOf(home, 'Form') })).text;
+    const typed = t.device.typeText.bind(t.device);
+    // as the runner answers where a field never reported the focus and none read back holds the text: no verdict
+    // (Settings' search on an iPhone, until it restarted); the fake's own answer always has one, so it is set in place
+    Object.assign(t.device, {
+      typeText: async (text: string, o?: Parameters<typeof typed>[1]) => {
+        const { verified: _verified, ...r } = await typed(text, o);
+        return { ...r, noFocus: true };
+      },
+    });
+    const r = await t.textOf('type_text', { ref: refOf(form, 'Adınız'), text: 'Kapı zili' });
+    expect(r.text).toMatch(
+      /^sent the keys of 9 characters, but no field reported the keyboard focus and none read back holds them/,
+    );
+    // where a field showed them, they were typed
+    t.device.typeText = async (text, o) => ({
+      ...(await typed(text, o)),
+      noFocus: true,
+      verified: true,
+    });
+    const seen = await t.textOf('type_text', { ref: refOf(form, 'Adınız'), text: 'Kapı zili' });
+    expect(seen.text).toMatch(/^typed \(9 characters\)/);
+  });
+
   it('settles and reads the screen itself where the device answered with no settle and no screen', async () => {
     const home = (await t.textOf('read_screen')).text;
     const form = (await t.textOf('tap_screen', { ref: refOf(home, 'Form') })).text;

@@ -104,8 +104,9 @@ if (NO_DIRECT) console.log(`what proves the simulator's helpers skips: ${NO_DIRE
 /**
  * Every system alert left open on the device answered, its deny where it has one: the runner answers none by itself,
  * and an alert a suite leaves up, as a failed test does before it answers, would refuse every input of the suites after.
+ * `denyOnly`: one with no deny stays, and is said, as on a phone, where its first button may be a person's, as Trust.
  */
-export async function noAlertLeft(provider: DeviceProvider, device: string) {
+export async function noAlertLeft(provider: DeviceProvider, device: string, denyOnly = false) {
   const t = opsOn(provider, device, 'dev.appdyno.fixture');
   try {
     for (let i = 0; i < 3; i++) {
@@ -113,6 +114,7 @@ export async function noAlertLeft(provider: DeviceProvider, device: string) {
       if (open.text.startsWith('no system alert')) return;
       const r = await t.call('answer_alert', { answer: 'deny', read: 'none' });
       if (r.error) {
+        assert(!denyOnly, `an alert with no deny stays open: ${open.text}`);
         const button = /buttons: "([^"]+)"/.exec(open.text)?.[1];
         assert(button, open.text);
         await t.call('answer_alert', { answer: button, read: 'none' });

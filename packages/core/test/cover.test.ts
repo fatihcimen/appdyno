@@ -252,6 +252,20 @@ describe('a picture of what may be covered', () => {
     expect(blankIn(swatch, { x: 40, y: 40, width: 20, height: 20 }, 1)).toBe(false);
   });
 
+  it("leaves out the words of what is drawn over it, as a panel's button over a row it hides", () => {
+    // the panel's "Comments" over the row's top, and over the band above it
+    const img = picture(100, 100, [[5, 48, 30, 10]]);
+    const row = { x: 0, y: 50, width: 100, height: 30 };
+    expect(blankIn(img, row, 1)).toBe(false);
+    expect(blankIn(img, row, 1, [{ x: 4, y: 47, width: 32, height: 12 }])).toBe(true);
+    // the row's own words beside them are still seen
+    const seen = picture(100, 100, [
+      [5, 48, 30, 10],
+      [50, 60, 20, 8],
+    ]);
+    expect(blankIn(seen, row, 1, [{ x: 4, y: 47, width: 32, height: 12 }])).toBe(false);
+  });
+
   /** Pictures of the drawer's screen at a tenth of its size: white but for the notes' words, or with the drawer's too. */
   const NOTES = encodePng(
     picture(108, 240, [
