@@ -1,5 +1,5 @@
 // How long what a person does keeps the hub from drawing: opening it, thirty devices in its sidebar and one of them
-// changing, the sidebar scrolled, the first device's room, each place and each pane of the Inspector chosen, the first
+// changing, the sidebar scrolled, the first device's room and one chosen after it, each place and each pane of the Inspector chosen, the first
 // time and again, and the New sheet filled with what can be downloaded. Each is timed from the act to the window drawn and committed, the main thread's whole part. The times
 // are this Mac's: they are judged where APPDYNO_SPEED_BUDGETS asks, as the release's sweep does on the Mac it is made
 // on, and never above a load of 60, where a busy Mac times itself. Anywhere else they are said, and judged nowhere. A
@@ -18,6 +18,9 @@ static const double kOftenMs = 50;
 /// each button, pop-up and checkbox sizes itself through a layout of SwiftUI's, and this pass is one, with what the
 /// process does for the first time. It is what was measured, and a tenth more.
 static const double kRoomHeldMs = 81;
+/// A device chosen after another's panes: what was measured, 29 to 38 ms, and a fifth more. Its bar made anew held it 50
+/// to 54 ms, and the panes of the one before taken out in the choice's pass 61 to 64.
+static const double kChosenMs = 45;
 /// One row of the sidebar changed, as a device starts: half a 60 Hz frame, as the rest of it is unchanged.
 static const double kRowMs = 8;
 /// A window comes up within this of being asked for.
@@ -166,7 +169,26 @@ static void checkRoom(MVHub *hub) {
     [said addObject:[NSString stringWithFormat:@"%.1f", ms]];
   }
   held(@"speed: the first device's room, its longest pass", longest, kRoomHeldMs, [@"; each pass of the main thread, ms: " stringByAppendingString:[said componentsJoinedByString:@", "]]);
-  [room leave];
+  // another device chosen after a look through the Inspector, its stream come while the choice's pass still runs, as the
+  // parent's attach can: the one before leaves, its panes taken out later, and the next stands with the bar it left
+  for (NSInteger pane = 0; pane < MVPanes; pane++) {
+    [room showPane:pane];
+    timed(window, ^{
+      ranOut();
+    });
+  }
+  __block MVWindow *next;
+  double chosen = longestPass(window, ^{
+    [room leave];
+    next = [[MVWindow alloc] initInRoom:hub.room];
+    [next configure:@{@"title": @"speed 2",
+                      @"stage": @"speed-2",
+                      @"look": @{@"controls": @[@"home"]}}];
+  });
+  MVJudgeTime(@"speed: a device chosen after another's panes, its stream come within the choice's pass, within a pass a person does not feel", chosen < kChosenMs, [NSString stringWithFormat:@"%.1f ms, its longest pass (budget %.0f ms)", chosen, kChosenMs]);
+  [next leave];
+  // the panes of the one before go half a second on: gone before what comes next is timed
+  MVPump(0.7);
 }
 
 /// The New sheet the first time: it stands at once, then fills with all Google lists for a Mac, about forty images to
