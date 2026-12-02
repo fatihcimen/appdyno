@@ -44,3 +44,27 @@ export function stats(ms: number[], failed: number): Stats {
     mean: ms.length ? Math.round(ms.reduce((a, b) => a + b, 0) / ms.length) : Number.NaN,
   };
 }
+
+/** A series' last third against its first: what a long run's memory or times came to, by `of` each third. */
+export type Drift = { early: number; late: number; by: number; pct: number };
+
+/** Under this many samples a third, one slow call or one collection is the whole answer. */
+export const DRIFT_MIN_THIRD = 5;
+
+/**
+ * The last third of a series against the first, in the order it was taken: undefined where a third holds under
+ * DRIFT_MIN_THIRD samples, which is no answer and never a pass.
+ */
+export function drift(xs: number[], of: (xs: number[]) => number = median): Drift | undefined {
+  const n = Math.floor(xs.length / 3);
+  if (n < DRIFT_MIN_THIRD) return undefined;
+  const early = of(xs.slice(0, n));
+  const late = of(xs.slice(-n));
+  // from nothing to something is past any share, as a process where there was none
+  const pct = early > 0 ? ((late - early) / early) * 100 : late > early ? Infinity : 0;
+  return { early, late, by: late - early, pct };
+}
+
+/** Whether a drift is past a budget: past both its share and its floor, as a share of a small number is noise. */
+export const pastBudget = (d: Drift, budget: { pct: number; by: number }) =>
+  d.pct > budget.pct && d.by > budget.by;

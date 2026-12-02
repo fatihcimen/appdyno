@@ -10,6 +10,7 @@ import {
   GATES,
   repoOf,
   SIMULATOR,
+  mcpFile,
   soakFile,
   stampOf,
   START,
@@ -98,6 +99,42 @@ describe('a run, as the evidence keeps it', () => {
       mismatches: 0,
       passed: true,
     });
+  });
+
+  it("keeps one MCP server's long run beside the soak: its rate, its budgets, its memory and what it left", () => {
+    const s = sweep('android');
+    const kept = (file: ReturnType<typeof mcpFile>) =>
+      runOf(s.run, (step) => s.reports[step], soakFile(), EMULATOR, file).mcp;
+    expect(kept(mcpFile())).toEqual({
+      minutes: 20.1,
+      asked: 20,
+      seed: 20261115,
+      threshold: 99,
+      ratePct: 100,
+      calls: 1312,
+      failedCalls: 0,
+      mismatches: 0,
+      passed: true,
+      // the tap's times had too few samples to be judged
+      judged: 3,
+      over: 0,
+      serverMb: [212.2, 215.2],
+      agentMb: [345.6, 345.6],
+      leftBehind: 0,
+    });
+    expect(kept(mcpFile({ over: true, left: ['adb forward tcp:1 tcp:2'] }))).toMatchObject({
+      passed: false,
+      over: 2,
+      agentMb: [345.6, 900],
+      leftBehind: 1,
+    });
+    // a sweep from before there was such a run keeps none, and its page says so
+    const before = runOf(s.run, (step) => s.reports[step], soakFile(), EMULATOR);
+    expect(before.mcp).toBeUndefined();
+    const text = page(evidence(passing('simulator'), { ...before, mcp: kept(mcpFile()) }));
+    expect(text).toContain(
+      '100 % of 1312 calls, 20.1 min, passed, server 212.2 to 215.2 MB, agent 345.6 to 345.6 MB, 0 of 3 budgets over, 0 left behind',
+    );
   });
 
   it('says a suite whose report is missing ran to no report', () => {
@@ -511,6 +548,7 @@ describe('the command, in a repository of its own', () => {
       JSON.stringify({ numPassedTests: 7, numFailedTests: 0, numPendingTests: 1, testResults: [] }),
     );
     r.write(`.ci/logs/${stamp}-soak/soak.json`, JSON.stringify(soakFile()));
+    r.write(`.ci/logs/${stamp}-soak/soak-mcp.json`, JSON.stringify(mcpFile()));
     return '.ci/runs/run.json';
   };
   const ADB =
@@ -536,6 +574,7 @@ describe('the command, in a repository of its own', () => {
           host: { macOS: '27.1', xcode: '27.2 (18C52)' },
           suites: [{ file: 'android', exit: 0, passed: 7, skipped: 1 }],
           soak: { minutes: 30.4, passed: true },
+          mcp: { minutes: 20.1, passed: true, judged: 3, serverMb: [212.2, 215.2], leftBehind: 0 },
         },
       ],
     });

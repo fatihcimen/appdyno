@@ -57,6 +57,7 @@ const OWN_GATE = [
   'react-native.test.ts',
   'settings-app.iphone.test.ts',
   'several-devices.test.ts',
+  'soak-mcp.test.ts',
   'soak.test.ts',
   'trace-temp.test.ts',
   'views-pane.test.ts',

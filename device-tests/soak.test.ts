@@ -19,6 +19,7 @@ import {
 import { childrenNamed, endLeftBehind, HUB } from '../packages/driver-apple/src/left-behind.js';
 import { refIn } from './helpers.js';
 import { takeAgentsLost } from './one-agent.js';
+import { leftBehind, leftNow, sample } from './soak-measure.js';
 import {
   markdown,
   memoryNow,
@@ -35,7 +36,9 @@ import {
  * under the session among them. Only when APPDYNO_SOAK_DEVICE names a simulator, an emulator or an Android phone with
  * the fixture installed: it runs for APPDYNO_SOAK_MINUTES (30), and a sweep of a device's suites never takes it.
  * soak.json and soak.md go to APPDYNO_SOAK_OUT, else a temporary folder; under APPDYNO_SOAK_MIN_RATE (99) % of calls,
- * or a fault put in that was not reported as it should be, fails the run.
+ * a fault put in that was not reported as it should be, memory or a tool's times that grew over the run past
+ * soak-report.ts's BUDGETS, or a process, port, forward or agent left once the session closed, fails the run. One under
+ * 20 minutes is too short for its budgets, and passes without them.
  */
 const DEVICE = process.env.APPDYNO_SOAK_DEVICE ?? '';
 const MINUTES = Number(process.env.APPDYNO_SOAK_MINUTES ?? 30);
@@ -135,6 +138,8 @@ it.skipIf(!DEVICE)(
     const out = process.env.APPDYNO_SOAK_OUT ?? mkdtempSync(join(tmpdir(), 'appdyno-soak-'));
     const say = (line: string) => process.stderr.write(`soak: ${line}\n`);
     say(`seed ${seed}, ${MINUTES} min on ${DEVICE}, the report in ${out}`);
+    // before the session: what is there already is not the session's
+    const before = await leftNow(DEVICE, process.pid);
     const started = Date.now();
     const run: SoakRun = {
       device: DEVICE,
@@ -392,9 +397,19 @@ it.skipIf(!DEVICE)(
         }
         const calls = run.calls.slice(from.calls);
         const failed = calls.filter((c) => !c.ok).length;
-        const { rssMb } = memoryNow();
+        const { rssMb, heapMb } = memoryNow();
         run.memory.maxRssMb = Math.max(run.memory.maxRssMb, rssMb);
-        run.cycles.push({ n: cycle, ms: Date.now() - from.at, order, failed, rssMb });
+        const ms = Date.now() - from.at;
+        const { rssMb: _, ...beside } = await sample(DEVICE, process.pid);
+        run.cycles.push({
+          n: cycle,
+          ms,
+          order,
+          failed,
+          rssMb,
+          heapMb,
+          ...beside,
+        });
         say(
           `cycle ${cycle}: ${Math.round((Date.now() - from.at) / 1000)} s, ${calls.length} calls, ${failed} failed, ${order.join(' ')}`,
         );
@@ -416,6 +431,11 @@ it.skipIf(!DEVICE)(
       ).catch(() => undefined);
       run.endedAt = new Date().toISOString();
       run.memory.end = memoryNow();
+      // a runner's xcodebuild and a closed socket take a moment to go
+      await until(
+        async () =>
+          (run.leftBehind = leftBehind(before, await leftNow(DEVICE, process.pid))).length === 0,
+      );
       summary = summarize(run);
       mkdirSync(out, { recursive: true });
       writeFileSync(join(out, 'soak.json'), `${JSON.stringify({ ...run, summary }, null, 2)}\n`);
@@ -427,6 +447,15 @@ it.skipIf(!DEVICE)(
       summary.mismatches.map((c) => `${c.cycle} ${c.scenario} ${c.tool}: ${c.note ?? ''}`),
       `faults put in that were not reported as they should be: ${md}`,
     ).toEqual([]);
+    expect(
+      summary.budgets.filter((b) => b.passed === false).map((b) => `${b.what}: +${b.pct ?? ''} %`),
+      `what grew over the run, or was left after it: ${md}`,
+    ).toEqual([]);
+    if (MINUTES >= 20)
+      expect(
+        summary.budgets.filter((b) => b.passed === undefined && !/, p(50|95)$/.test(b.what)),
+        `a run this long has enough cycles to judge its memory: ${md}`,
+      ).toEqual([]);
     expect(summary.ratePct, `calls that succeeded, in %: ${md}`).toBeGreaterThanOrEqual(
       run.threshold,
     );

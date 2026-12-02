@@ -38,13 +38,14 @@ export const AFTER_RUN =
  * @typedef {{ step: string; exit: number | null; seconds?: number; postponed?: boolean }} Step
  * @typedef {{ stamp: string; steps: Step[]; head?: string; clean?: boolean; facts?: Facts | null }} RunRecord
  * @typedef {{ numPassedTests: number; numFailedTests: number; numPendingTests: number; numTodoTests?: number; testResults: { assertionResults: { status: string; fullName: string }[] }[] }} Report
- * @typedef {{ minutes: number; seed: number; threshold: number; startedAt: string; endedAt: string; summary: { ratePct: number; calls: number; failedCalls: number; passed: boolean; mismatches: unknown[] } }} SoakFile
+ * @typedef {{ minutes: number; seed: number; threshold: number; startedAt: string; endedAt: string; leftBehind?: string[]; summary: { ratePct: number; calls: number; failedCalls: number; passed: boolean; mismatches: unknown[]; budgets?: { what: string; early?: number; late?: number; passed?: boolean }[] } }} SoakFile
  * @typedef {{ kind: string; device: string; os: string; host: { macOS: string; xcode: string; node: string } }} Facts
  * @typedef {{ file: string; exit: number | null; postponed?: boolean; passed: number; failed: number; skipped: number; seconds: number; failures: string[] }} Suite
  * @typedef {{ minutes: number; asked: number; seed: number; threshold: number; ratePct: number; calls: number; failedCalls: number; mismatches: number; passed: boolean }} Soak
+ * @typedef {Soak & { judged: number; over: number; serverMb?: [number, number]; agentMb?: [number, number]; leftBehind: number }} Mcp
  * @typedef {{ at: string; commit: string; clean: boolean; steps: Step[] }} Gate
- * @typedef {{ of: string; at: string; steps: Step[]; suite?: Suite; soak?: Soak }} Rerun
- * @typedef {Facts & { at: string; steps: Step[]; suites: Suite[]; soak?: Soak; gate?: Gate; reruns?: Rerun[] }} Run
+ * @typedef {{ of: string; at: string; steps: Step[]; suite?: Suite; soak?: Soak; mcp?: Mcp }} Rerun
+ * @typedef {Facts & { at: string; steps: Step[]; suites: Suite[]; soak?: Soak; mcp?: Mcp; gate?: Gate; reruns?: Rerun[] }} Run
  * @typedef {{ schema: number; version: string; commit: string; runs: Run[] }} Evidence
  */
 
@@ -52,14 +53,16 @@ export const AFTER_RUN =
 const SUITE = /^(.+)\.test$/;
 
 /**
- * One device's run as the evidence keeps it, from ci.sh's record of it, the report of each suite, and the soak's file.
+ * One device's run as the evidence keeps it, from ci.sh's record of it, the report of each suite, the soak's file, and
+ * that of its one MCP server's long run where it left one.
  * @param {RunRecord} record
  * @param {(step: string) => Report | undefined} reportOf
  * @param {SoakFile | undefined} soak
  * @param {Facts} facts
+ * @param {SoakFile} [mcp]
  * @returns {Run}
  */
-export function runOf(record, reportOf, soak, facts) {
+export function runOf(record, reportOf, soak, facts, mcp) {
   /** @type {Step[]} */
   const steps = [];
   /** @type {Suite[]} */
@@ -88,7 +91,14 @@ export function runOf(record, reportOf, soak, facts) {
     });
   }
   const at = atOf(record.stamp);
-  return { ...facts, at, steps, suites, ...(soak && { soak: soakOf(soak) }) };
+  return {
+    ...facts,
+    at,
+    steps,
+    suites,
+    ...(soak && { soak: soakOf(soak) }),
+    ...(mcp && { mcp: mcpOf(mcp) }),
+  };
 }
 
 /** ci.sh's stamp of a run as a time. */
@@ -162,6 +172,32 @@ const soakOf = (s) => ({
   mismatches: s.summary.mismatches.length,
   passed: s.summary.passed,
 });
+
+/**
+ * One MCP server's long run as the evidence keeps it: the soak's numbers, how many of its budgets had enough samples
+ * to be judged and how many were over, the server's and the device agent's memory in MB in the first third and the
+ * last, and how many things it left behind. Its pass is the `soak` step's, which runs both.
+ * @param {SoakFile} s @returns {Mcp}
+ */
+const mcpOf = (s) => {
+  const budgets = s.summary.budgets ?? [];
+  const thirds = (/** @type {RegExp} */ what) => {
+    const b = budgets.find((x) => what.test(x.what));
+    return b?.early === undefined || b.late === undefined
+      ? undefined
+      : /** @type {[number, number]} */ ([b.early, b.late]);
+  };
+  const serverMb = thirds(/^the MCP server, resident$/);
+  const agentMb = thirds(/^the device's agent$/);
+  return {
+    ...soakOf(s),
+    judged: budgets.filter((b) => b.passed !== undefined).length,
+    over: budgets.filter((b) => b.passed === false).length,
+    ...(serverMb && { serverMb }),
+    ...(agentMb && { agentMb }),
+    leftBehind: s.leftBehind?.length ?? 0,
+  };
+};
 
 /**
  * The evidence with this run in it: in place of the same device's on the same commit, and alone on another commit.

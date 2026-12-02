@@ -11,9 +11,10 @@
 #   scripts/ci.sh --all-on <serial>       + every suite that device can take, one file at a time (docs/reference/ci.md);
 #                                           for a simulator the stripped Release fixture is built first, for crashes
 #   scripts/ci.sh --release-evidence --all-on <serial>
-#                                         + a half-hour soak of it, and the run kept for this version's release in
-#                                           docs/reference/evidence: of a committed tree only. The steps before
-#                                           the devices are not run again where a run of this commit passed them
+#                                         + a half-hour soak of it and 20 minutes of one MCP server, and the run kept
+#                                           for this version's release in docs/reference/evidence: of a committed
+#                                           tree only. The steps before the devices are not run again where a run of
+#                                           this commit passed them
 #   scripts/ci.sh --release-evidence --rerun <suite> --all-on <serial>
 #                                         one suite that sweep failed, or its soak, alone and once, kept beside it
 #   scripts/ci.sh --smoke-android <emulator serial>
@@ -251,7 +252,8 @@ if [[ -n $all_on ]]; then
       APPDYNO_IOS_UDID) step soak-fixture xcrun simctl install $all_on ios/.derived/Build/Products/Debug-iphonesimulator/Fixture.app ;;
     esac
     export APPDYNO_SOAK_DEVICE=$all_on APPDYNO_SOAK_OUT=$PWD/.ci/logs/$stamp-soak
-    step soak ran soak device-tests/soak.test.ts
+    # the library's session with its faults, then one MCP server's with none: each held to its memory and its times
+    step soak ran soak device-tests/soak.test.ts device-tests/soak-mcp.test.ts
   fi
 fi
 
