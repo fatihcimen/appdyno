@@ -58,6 +58,26 @@ static void checkEarlyStatus(void) {
   [stage putAway];
 }
 
+/// A window made to say Connecting and its attach in the same pass, as the parent sends them to a viewer slow to start:
+/// the window is ordered in the pass after it was made, and the attach waits for the pass after that. Made, ordered and
+/// configured in one, they held the main thread 170 ms.
+static void checkStatusThenAttach(NSString *file) {
+  MVStage *stage = [[MVStage alloc] initNamed:@"status-attach" room:nil windowless:NO];
+  stage.behind = YES;
+  stage.onGone = ^{
+  };
+  NSDictionary *source = @{@"kind": @"pixels", @"file": file};
+  NSDictionary *attach = @{@"stage": @"status-attach", @"title": @"status-attach", @"source": source};
+  [stage handle:@"status" message:@{@"op": @"status", @"state": @"connecting"}];
+  [stage handle:@"attach" message:attach];
+  NSWindow *window = ((MVWindow *)[stage valueForKey:@"_window"]).nsWindow;
+  BOOL waited = ![stage valueForKey:@"_attach"] && !window.visible;
+  for (int i = 0; i < 40 && ![stage valueForKey:@"_attach"]; i++) MVPump(0.05);
+  MVCheck(@"stage: a window made to say Connecting is ordered in after it, and an attach come with it waits for a pass of its own", waited && [stage valueForKey:@"_attach"] && window.visible, nil);
+  [stage handle:@"detach" message:@{}];
+  [stage putAway];
+}
+
 void MVCheckPixels(void) {
   checkEarlyStatus();
   NSString *file = [NSTemporaryDirectory() stringByAppendingPathComponent:[NSUUID.UUID.UUIDString stringByAppendingString:@".rgba"]];
@@ -109,6 +129,7 @@ void MVCheckPixels(void) {
   MVCheck(@"pixels: a size past the file is refused, unread", [sink waitForLost], sink.lost);
   [source stop];
   checkFirstTick(file, w, h);
+  checkStatusThenAttach(file);
   [[NSFileManager defaultManager] removeItemAtPath:file error:NULL];
   sink = [MVTestSink new];
   source = [[MVSourcePixels alloc] initWithOptions:@{@"file": @"/no/such/file"} sink:sink];

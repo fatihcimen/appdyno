@@ -283,6 +283,26 @@ static void checkPanes(void) {
   // the two a person meets with most controls, and which held the window longest
   double network = firstOf(said, @(MVPaneNetwork).stringValue), device = firstOf(said, @(MVPaneDevice).stringValue);
   MVJudgeTime(@"speed: the Network and Device panes, the first time, within a pass a person does not feel", network < kOftenMs && device < kOftenMs, [NSString stringWithFormat:@"Network %.1f ms, Device %.1f ms, each its longest pass", network, device]);
+  // a HAR of thousands opened, as a long session's export is: each of its rows' words was folded for a filter of none
+  NSMutableArray<NSDictionary *> *many = [NSMutableArray array];
+  for (int i = 0; i < 3000; i++) [many addObject:@{@"id": @(i),
+                                                   @"method": i % 4 ? @"GET" : @"POST",
+                                                   @"url": [NSString stringWithFormat:@"https://host%d.test/v1/items/%d", i % 30, i],
+                                                   @"status": @(i % 50 ? 200 : 500),
+                                                   @"ms": @(i % 300)}];
+  [window showPane:MVPaneNetwork];
+  MVNetworkPane *pane = window.inspector.network;
+  double har = longestPass(window.nsWindow, ^{
+    [pane show:@{@"op": @"network", @"har": @"large.har", @"entries": many}];
+  });
+  // its rows are made off the main thread and come in a pass of their own, which counts as well
+  for (int i = 0; i < 2000 && pane.rows.count < many.count; i++) {
+    usleep(1000);
+    har = MAX(har, timed(window.nsWindow, ^{
+                ranOut();
+              }));
+  }
+  MVJudgeTime(@"speed: a HAR of 3,000 requests lists within a hitch", pane.rows.count == many.count && har < kStallMs, [NSString stringWithFormat:@"%.1f ms, its longest pass; %lu rows", har, (unsigned long)pane.rows.count]);
   // a device's own window closed ends the process too
   [window.nsWindow orderOut:nil];
 }

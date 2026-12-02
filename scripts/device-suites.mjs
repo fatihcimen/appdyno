@@ -47,6 +47,7 @@ export const MEASURING = [
   'journey-names',
   'journey-remeasure',
   'mac-speed',
+  'mac-use',
   'measure-wrap',
   'measures-android',
   'measures-sim',

@@ -218,7 +218,7 @@ describe.runIf(UDID || SERIAL)('the Mac app against its budgets', () => {
     // a line the self-test skipped, as on a busy Mac, judged nothing and counts for none of them
     const left = lines.find((l) => l.check?.startsWith('speed:') && l.skipped !== undefined);
     if (left) skip(`${String(left.check)} was not judged: ${String(left.skipped)}`);
-    expect(judged.length).toBe(9);
+    expect(judged.length).toBe(10);
   }, 180_000);
 
   it('shows a moving stream on the glass at its rate, and a click within its time, with no stall', async ({

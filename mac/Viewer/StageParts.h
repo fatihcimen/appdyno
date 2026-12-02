@@ -18,6 +18,8 @@
   MVWatch *_watch;
   /// Counts each attach and detach: an attach handed to a later pass is dropped where another came first.
   NSUInteger _attaching;
+  /// A window made to say Connecting waits for the pass that orders it in.
+  BOOL _raising;
   /// The newest tick that came while there was no source, for the one an attach makes; under the lock of `self`.
   NSDictionary *_earlyTick;
   /// What the parent attached with: with the latest picture, what a still is made of.

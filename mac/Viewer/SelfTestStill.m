@@ -93,6 +93,27 @@ static void checkPictureClock(void) {
           [NSString stringWithFormat:@"%g %g %g", shown, still, again]);
 }
 
+/// A device's window that quit goes, with all it held: one its bar held on to stayed, and with it every window shown, the
+/// hub growing 24 to 28 MB for each two devices chosen.
+static void checkFreed(MVHub *hub, NSDictionary *attach) {
+  __weak MVWindow *gone;
+  @autoreleasepool {
+    MVStage *stage = [[MVStage alloc] initNamed:@"freed" room:hub.room windowless:NO];
+    stage.behind = YES;
+    stage.onGone = ^{
+    };
+    NSMutableDictionary *told = [attach mutableCopy];
+    told[@"stage"] = @"freed";
+    [stage handle:@"attach" message:told];
+    MVPump(0.2);
+    gone = [stage valueForKey:@"_window"];
+    [stage handle:@"quit" message:@{}];
+  }
+  // what a pass still holds of it, as the stage's follow does for half a second
+  MVPump(0.8);
+  MVCheck(@"a device's window that quit is freed, with its bar and its Inspector", gone == nil, nil);
+}
+
 void MVCheckStill(void) {
   checkPictureClock();
   MVHub *hub = [[MVHub alloc] initWithShow:MVShowBehind poses:NO];
@@ -295,6 +316,7 @@ void MVCheckStill(void) {
   BOOL kept = [MVStage hasStill:@"still-1"];
   [MVStage keepStillsOf:@[@{@"id": @"still-1", @"state": @"stopped"}]];
   MVCheck(@"chosen again: a device that stops keeps no picture of before", kept && ![MVStage hasStill:@"still-1"], nil);
+  checkFreed(hub, attach);
   MVTapEmits(nil);
   [hub.room.window orderOut:nil];
 }
