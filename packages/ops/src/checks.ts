@@ -14,7 +14,7 @@ import type { z } from 'zod';
 import { overApp } from './between.js';
 import type { ServerContext } from './context.js';
 import type { Session } from './session.js';
-import { type Check, NAME_AN_ELEMENT, showSelector } from './step-schemas.js';
+import { type Check, NAME_AN_ELEMENT, PICK_ONE, showSelector } from './step-schemas.js';
 import { ToolError } from './tool.js';
 import { motionText, movedIn, watchScreen } from './watch.js';
 
@@ -67,7 +67,10 @@ export function checksFor({
   offer: (list: ScreenElement[], want?: string) => string;
 }) {
   /** Whether a check holds on this screen, and why or why not in words. */
-  const judge = (screen: Screen, a: Judged): { pass: boolean; why: string; none?: boolean } => {
+  const judge = (
+    screen: Screen,
+    a: Judged,
+  ): { pass: boolean; why: string; none?: boolean; many?: boolean } => {
     const sel = selectorOf(a.selector) ?? {};
     const what = a.ref ?? showSelector(sel);
     const all = a.ref ? screen.list.filter((e) => e.ref === a.ref) : selectIn(screen.list, sel);
@@ -93,6 +96,7 @@ export function checksFor({
     if (!one)
       return {
         pass: false,
+        many: true,
         why: `${hits.length} elements match ${what}: ${hits
           .slice(0, 5)
           .map((e) => line(e, hits))
@@ -167,7 +171,11 @@ export function checksFor({
     if (!screen) throw new ToolError('the screen could not be read', 'NOT_FOUND', UNREAD);
     const v = judge(screen, a);
     if (!v.pass)
-      throw new ToolError(`${v.none ? overApp(s, screen, clean) : ''}${v.why}`, 'CHECK_FAILED');
+      throw new ToolError(
+        `${v.none ? overApp(s, screen, clean) : ''}${v.why}`,
+        'CHECK_FAILED',
+        v.many ? PICK_ONE : undefined,
+      );
     if ((a.check === 'absent') === a.expect && (a.check === 'absent' || a.check === 'exists'))
       unread(s, a.ref ?? showSelector(selectorOf(a.selector) ?? {}));
     return { screen, done: `check passed: ${v.why}` };
@@ -202,7 +210,11 @@ export function checksFor({
         Math.max(0, end - Date.now()),
       );
       if (!screen)
-        throw new ToolError('the screen could not be read: nothing to look in', 'NOT_FOUND');
+        throw new ToolError(
+          'the screen could not be read: nothing to look in',
+          'NOT_FOUND',
+          UNREAD,
+        );
       if (a.gone && met) unread(s, a.ref ?? showSelector(must(sel, 'a selector')));
       if (!met || a.gone || !hold) return { screen, met, found: found(screen), seen };
       const now = await held(s, screen, (x) => !!found(x), end);

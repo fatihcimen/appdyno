@@ -51,7 +51,7 @@ export function visualOps(ctx: ServerContext) {
           name: z.string().regex(/^[\w.-]{1,100}$/, 'letters, digits, dot, dash and underscore'),
           dir: z.string().max(1_000).optional(),
           tolerance: z.number().min(0).max(100).default(DEFAULT_TOLERANCE),
-          masks: z.array(Mask).max(50).optional().describe('left out of the comparison'),
+          masks: z.array(Mask).max(50).optional().describe('not compared'),
         })
         .strict(),
       output: VisualOut,
@@ -117,6 +117,7 @@ export function visualOps(ctx: ServerContext) {
           throw new ToolError(
             `the baseline is ${baseline.width}x${baseline.height}, the screen ${image.width}x${image.height}: not the same device or orientation`,
             'CHECK_FAILED',
+            'turn the device as the baseline was taken, or check_screen visual_baseline saves one of this screen',
           );
         const diff = diffImages(baseline, image, all);
         const diffFile = inside(ctx.policy, join(folder, `${name}.diff.png`));

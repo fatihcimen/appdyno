@@ -23,14 +23,19 @@ export const checkElement = ({ wait_for: wait, assert }: Pick<Pieces, 'wait_for'
   mergeOp({
     name: 'check_element',
     title: 'Check or wait for an element',
-    description: `Assert or wait for an element, touching nothing: check exists, absent, text (equals), enabled, checked, selected, focused, moves; expect: false negates. timeoutMs (at most ${MAX_WAIT_MS}) waits till it holds. Returns one line, or CHECK_FAILED saying what it found. Whole screen: check_screen; look only: read_screen.`,
-    input: z.object({ ...assert.input.shape, read: wait.input.shape.read }).strict(),
+    description: `Assert or wait for an element, touching nothing: check exists, absent, text (equals), enabled, checked, selected, focused, moves (motion over timeoutMs); expect: false negates. timeoutMs (at most ${MAX_WAIT_MS}) waits till it holds. Returns one line, the screen too after a wait or with read: full, or CHECK_FAILED saying what it found. Whole screen: check_screen; look only: read_screen.`,
+    input: z
+      .object({ ...assert.input.omit({ full: true }).shape, read: wait.input.shape.read })
+      .strict(),
     annotations: READ,
     parts: [wait, assert],
     step: checkStep,
-    // a wait answers with the screen as it came to be, where the call asks to read it
+    // a wait answers with the screen as it came to be, where the call asks to read it; a check made at once changes
+    // nothing for a diff to say, and answers with the whole screen where `read` asks for all of it
     pick: ({ read, ...a }) => {
       const { action, ...st } = checkStep(a);
-      return action === 'wait_for' ? [wait, { ...st, read }] : [assert, st];
+      return action === 'wait_for'
+        ? [wait, { ...st, read }]
+        : [assert, { ...st, full: read === 'full' || undefined }, { full: 'read' }];
     },
   });

@@ -1,8 +1,8 @@
 import { z } from 'zod';
 import type { Pieces } from '../catalog.js';
 import { mergeOp } from '../merge.js';
-import { Scenario } from '../perf/shared.js';
-import { beyond, DESTRUCTIVE } from '../tool.js';
+import { Scenario, SCROLLER_SWIPES } from '../perf/shared.js';
+import { beyond, DESTRUCTIVE, refuseGiven } from '../tool.js';
 
 export const measurePerformance = (
   p: Pick<
@@ -22,7 +22,7 @@ export const measurePerformance = (
     name: 'measure_performance',
     title: 'Measure performance',
     description:
-      "Measure performance by metric. launch: startup time, cold, warm or hot, over repeats; trace: why. scroll: jank and frozen frames of a list (x,y or selector). heap: memory leaks, the heap to a file. frames: why frames were slow, hitches, hangs (what). cpu: top functions over seconds. snapshot: CPU, memory, frames, load and heat now (also). Returns numbers, findings, a trace's path; scenario keeps the run for compare_performance, which judges kept runs.",
+      "Measure performance by metric. launch: startup time (mode) over repeats; trace: why. scroll: jank and frozen frames of a list (x,y or selector; swipes, 5). heap: memory leaks, the heap to a file. frames: why frames were slow, hitches, hangs (what). cpu: top functions over seconds. snapshot: CPU, memory, frames, load and heat now (also). Returns numbers, findings, a trace's path; each run is kept for compare_performance, and with scenario (snapshot, launch, scroll) judged now.",
     input: z
       .object({
         metric: z.enum(['snapshot', 'launch', 'scroll', 'frames', 'cpu', 'heap']),
@@ -35,6 +35,7 @@ export const measurePerformance = (
         repeats: z.number().int().optional(),
         seconds: z.number().optional(),
         direction: z.enum(['up', 'down']).optional().describe('frames, cpu: scroll meanwhile'),
+        swipes: z.number().int().optional(),
         // the tool a measure is kept by says what that is; the others take the name it was kept under
         scenario: Scenario.describe('the name a measure is kept under'),
       })
@@ -42,10 +43,16 @@ export const measurePerformance = (
     // the worst of its metrics: a launch stops the app and starts it
     annotations: DESTRUCTIVE,
     parts: [by.snapshot, by.launch, by.scroll, by.frames, by.cpu, by.heap],
-    pick: ({ metric, direction, ...a }) =>
-      metric === 'frames' || metric === 'cpu'
-        ? [by[metric], { ...a, scroll: direction }, { scroll: 'direction' }]
-        : [by[metric], { ...a, direction }],
+    pick: ({ metric, direction, ...a }) => {
+      if (metric !== 'frames' && metric !== 'cpu') return [by[metric], { ...a, direction }];
+      const { swipes, ...rest } = a;
+      refuseGiven(
+        { swipes },
+        `metric ${metric}`,
+        `swipes is scroll's: ${metric} with direction scrolls ${SCROLLER_SWIPES} swipes while it records`,
+      );
+      return [by[metric], { ...rest, scroll: direction }, { scroll: 'direction' }];
+    },
   });
 };
 
@@ -57,7 +64,7 @@ export const comparePerformance = ({
     name: 'compare_performance',
     title: 'Performance baseline and gate',
     description:
-      "Gate measure_performance's runs on baseline and budgets in .appdyno/perf/: a performance regression gate. compare fails the last runs on a change statistically and practically significant. baseline keeps them, 3 needed; budget sets a kind's max, min. why replays a regression's flow for its cause, reference its baseline side, restarting the app. functions diffs two cpu runs (from, to). query: read-only sql on a kept trace, bounded. dashboard: a page. prune deletes traces past limitGb. Returns the verdict.",
+      "Gate measure_performance's runs on baseline, budgets in .appdyno/perf/: a performance regression gate. compare fails the last runs on a significant change. baseline adds them, 3 needed; budget sets a kind's max, min. why replays a regression's flow for its cause, reference keeps the good build's side, restarting the app. functions diffs two cpu runs (from, to). query: read-only sql (a .trace: table) on a kept trace file, bounded. dashboard: a page. prune deletes traces past limitGb. Returns the verdict.",
     input: z
       .object({
         ...gate.input.shape,

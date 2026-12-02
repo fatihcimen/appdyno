@@ -167,7 +167,12 @@ export function recordOps(ctx: ServerContext) {
           const into =
             file && r && resolve(file) !== r.file ? namedVideo(ctx, s, file, overwrite) : undefined;
           const end = await endRecording(s, into);
-          if (!end) throw new ToolError(`no recording runs on ${s.device.serial}`, 'NOT_FOUND');
+          if (!end)
+            throw new ToolError(
+              `no recording runs on ${s.device.serial}`,
+              'NOT_FOUND',
+              'record_session with kind video and action start begins one',
+            );
           return reply(end.text, end.data);
         }
         const ended = await noRecordingRuns(s);

@@ -28,7 +28,7 @@ export const NetworkIn = z
     path: z.string().max(300).optional().describe('a body value: data.items[0].id'),
     shape: z.boolean().optional().describe('keys and types, no values'),
     diff: z.number().int().min(0).optional().describe('against this id'),
-    after: z.number().int().min(0).optional().describe('only requests after this id'),
+    after: z.number().int().min(0).optional().describe('requests after this id'),
     contains: z.string().max(200).optional(),
     method: z.string().max(10).optional(),
     status: z.string().max(6).optional().describe('404, 4xx, failed'),
@@ -40,15 +40,19 @@ export const NetworkIn = z
       .max(MAX_RULES)
       .optional()
       .describe(
-        'Each "host/path* [method=] [query=] [regex=] [has=] [when=]" then "status= body= (@file) type= header=", "fail=offline|timeout|reset|dns|tls|stall|cut", "to=host" or "set=path=value|Name: value|request Name: value" (the real answer changed), and delayMs= times= hold off. Replaces; [] clears; none lists',
+        'Each "host/path* [method=] [query=] [regex=] [has=] [when=]" then "status= body= (@file) type= header=", "fail=offline|timeout|reset|dns|tls|stall|cut", "to=host", "hold" or "set=path=value|Name: value|request Name: value" (the real answer changed), and delayMs= times= off. Replaces; [] clears; none lists',
       ),
     add: z.boolean().optional(),
     rule: z.string().optional(),
-    has: z.string().max(1_000).optional().describe('in its body or a message: path=value or text'),
+    has: z
+      .string()
+      .max(1_000)
+      .optional()
+      .describe('path=value or text in a request body or message, or response: path=value'),
     edit: z
       .array(z.string())
       .optional()
-      .describe('method= path= body= status= fail= Name: value a.b=value'),
+      .describe('method= path= query= body= status= fail= Name: value a.b=value'),
     timeoutMs: z.number().int().min(0).max(60_000).optional(),
     from: z.string().max(1_000).optional().describe('rules from a request id or a .har'),
     unmatched: z.enum(['pass', 'fail']).optional().describe('a request no rule takes'),

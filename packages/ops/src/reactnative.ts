@@ -73,6 +73,7 @@ export function reactNativeOps(ctx: ServerContext) {
           ? `no target ${wanted} at ${base}`
           : `no app is connected to the Metro at ${base}: open the app with Hermes on`,
         'NOT_FOUND',
+        wanted ? 'inspect_app rn_targets lists them' : undefined,
       );
     if (!onEndpoint(base, hit.webSocketDebuggerUrl))
       throw new ToolError(

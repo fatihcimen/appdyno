@@ -1,7 +1,7 @@
 import { encodePng } from '@appdyno/core';
 import { describe, expect, it } from 'vitest';
 import { FakeDevice } from '@appdyno/testing/fake-device.js';
-import { connect } from './driving/shared.js';
+import { connect, withScreen } from './driving/shared.js';
 
 /** A call of each tool of several parts, with an argument that belongs to another of its parts. */
 const ANOTHER_PARTS = [
@@ -26,7 +26,76 @@ const ANOTHER_PARTS = [
   ['compare_performance', { action: 'budget', sql: 'SELECT 1' }, 'sql'],
 ] as const;
 
+/** A call with an argument its action does not take, which was taken and dropped: what the refusal says of it. */
+const DROPPED = [
+  ['take_screenshot', { strip: true }, 'strip does not go with an image'],
+  ['take_screenshot', { watchMs: 500, file: '/tmp/a.png' }, 'file does not go with watchMs'],
+  [
+    'take_screenshot',
+    { watchMs: 500, width: 400, inline: false },
+    'inline, width do not go with watchMs',
+  ],
+  ['transfer_files', { action: 'pull', path: '/tmp/a', key: 'k' }, 'key does not go with pull'],
+  [
+    'transfer_files',
+    { action: 'media', path: '/tmp/a.png', key: 'k', value: 1 },
+    'key, value do not go with media',
+  ],
+  [
+    'read_logs',
+    { source: 'notifications', since: '5m' },
+    'since does not go with source notifications',
+  ],
+  [
+    'read_logs',
+    { source: 'notifications', level: 'error' },
+    'level does not go with source notifications',
+  ],
+  ['measure_performance', { metric: 'frames', swipes: 5 }, 'swipes does not go with metric frames'],
+  ['measure_performance', { metric: 'cpu', swipes: 2 }, 'swipes does not go with metric cpu'],
+] as const;
+
 describe('a tool of several parts', () => {
+  it.each(DROPPED)(
+    '%s %j is refused, where its argument was dropped unsaid: %s',
+    async (tool, args, said) => {
+      const { call } = await connect(new FakeDevice());
+      const r = await call(tool, args);
+      expect(r.data.code, r.text).toBe('INVALID_ARGUMENT');
+      expect(r.text).toMatch(
+        new RegExp(`^INVALID_ARGUMENT: ${said}\\nhint: .*: nothing was done$`),
+      );
+    },
+  );
+
+  it('checks one element of several by an index or a ref, and reads the whole screen where asked', async () => {
+    withScreen('rows', [
+      { c: 'android.widget.Button', t: 'Row', b: [0, 100, 100, 200], f: 19 },
+      { c: 'android.widget.Button', t: 'Row', b: [0, 300, 100, 400], f: 19 },
+    ]);
+    const d = new FakeDevice();
+    d.screen = 'rows';
+    const { call } = await connect(d);
+    const many = await call('check_element', { selector: { text: 'row' }, check: 'enabled' });
+    expect(many.text).toMatch(
+      /^CHECK_FAILED: 2 elements match .*\nhint: give the selector an index, 0 for the first listed, or use a ref$/,
+    );
+    const one = { selector: { text: 'row', index: 1 }, check: 'enabled' };
+    const line = await call('check_element', one);
+    expect(line.error).toBeFalsy();
+    expect(line.text.split('\n')).toHaveLength(1);
+    // a check made at once changed nothing for a diff to say; the whole screen comes where it is asked for
+    const whole = await call('check_element', { ...one, read: 'full' });
+    expect(whole.text.split('\n')[0]).toBe(line.text);
+    expect(whole.text).toMatch(/\n.*button "Row"/);
+  });
+
+  it('takes no device on manage_simulator, whose name says which one', async () => {
+    const { call } = await connect(new FakeDevice());
+    const r = await call('manage_simulator', { action: 'list', device: 'emulator-5554' });
+    expect(r.data.code, r.text).toBe('INVALID_ARGUMENT');
+    expect(r.text).toContain('Unrecognized key: "device"');
+  });
   it.each(ANOTHER_PARTS)(
     "%s %j refuses %s, an argument of another of its parts, as that part's own schema does",
     async (tool, args, stray) => {

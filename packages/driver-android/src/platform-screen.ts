@@ -16,7 +16,10 @@ const SYSTEM_DIALOGS =
 const PERMISSION_PACKAGES = /^com\.(google\.)?android\.permissioncontroller$/;
 /** The share sheet from Android 14 on, an app of its own; before it the chooser is `android`'s. */
 const SHARE_SHEET = 'com.android.intentresolver';
-const ALLOW = /:id\/permission_allow(_foreground_only|_one_time)?_button$/;
+/** The buttons that grant, the least first: only this time, while using the app, allow, and all where a picker is the other. */
+const ALLOWS = ['_one_time', '_foreground_only', '', '_all'].map(
+  (grant) => new RegExp(`:id/permission_allow${grant}_button$`),
+);
 const DENY = /:id\/permission_deny(_and_dont_ask_again)?_button$/;
 const STATUS_BAND_DP = 56;
 const APP_WINDOW = 1;
@@ -87,18 +90,24 @@ export const androidScreen: PlatformScreen = {
     );
   },
 
-  /** A permission controller's allow or deny button, by id, in any language. */
+  /**
+   * A permission controller's allow or deny button, by id, in any language: of the buttons that grant, the least the
+   * dialog offers, whatever their order on it.
+   */
   // shortcut: ids of the stock permission controller; add an OEM's when a device shows another
   alertButton(elements, action) {
-    return alertButtonOf(
+    const by = (id: RegExp) =>
       elements.find((e) => {
-        const id = e.identifier ?? '';
-        const pkg = /^([\w.]+):id\//.exec(id)?.[1] ?? '';
-        return (
-          !!e.rect && PERMISSION_PACKAGES.test(pkg) && (action === 'allow' ? ALLOW : DENY).test(id)
-        );
-      }),
-    );
+        const own = e.identifier ?? '';
+        const pkg = /^([\w.]+):id\//.exec(own)?.[1] ?? '';
+        return !!e.rect && PERMISSION_PACKAGES.test(pkg) && id.test(own);
+      });
+    if (action === 'deny') return alertButtonOf(by(DENY));
+    for (const grant of ALLOWS) {
+      const hit = by(grant);
+      if (hit) return alertButtonOf(hit);
+    }
+    return undefined;
   },
 
   contrastAudits: ['contrast', 'imageContrast'],

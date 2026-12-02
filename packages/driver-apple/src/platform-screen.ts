@@ -243,9 +243,10 @@ export const iosScreen: PlatformScreen = {
     tree.nodes.some((n) => n.w === i && n.p < 0 && /(alert|sheet|keyboard)$/i.test(n.c)),
 
   /**
-   * A button of an Alert of the home screen app, by `words`, else by its place: of two buttons deny is
-   * the first and allow the last; of three or more (location, photos: once / while using / don't)
-   * allow is the second and deny the last.
+   * A button of an Alert of the home screen app, by `words`, else by its place: of two buttons deny is the first and
+   * allow the last; of three or more deny is the last, and allow the first of the others that grants by itself, which
+   * is the least the alert offers (location: once / while using / don't). One whose label ends in an ellipsis opens a
+   * picker and grants nothing yet (photos: limit access… / full access / don't), so it is passed over, in any language.
    */
   alertButton(elements, action, words = ALERT_WORDS) {
     const root = alertRoot(elements);
@@ -258,10 +259,10 @@ export const iosScreen: PlatformScreen = {
     const byWord = buttons.find((b) => re.test(fold(text(b))));
     if (byWord) return alertButtonOf(byWord);
     if (buttons.length < 2) return undefined;
-    // allow is the second button either way; deny the first of two, the last of more
-    return alertButtonOf(
-      action === 'allow' ? buttons[1] : buttons.length === 2 ? buttons[0] : buttons.at(-1),
-    );
+    if (action === 'deny') return alertButtonOf(buttons.length === 2 ? buttons[0] : buttons.at(-1));
+    if (buttons.length === 2) return alertButtonOf(buttons[1]);
+    const grants = buttons.slice(0, -1);
+    return alertButtonOf(grants.find((b) => !/(…|\.\.\.)$/.test(text(b))) ?? grants[0]);
   },
 
   contrastAudits: ['contrast'],

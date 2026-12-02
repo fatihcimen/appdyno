@@ -28,7 +28,7 @@ import { overApp } from './between.js';
 import { UNREAD } from './checks.js';
 import { ALERT_OPEN, alertInFront } from './noticed.js';
 import type { Session } from './session.js';
-import { NAME_AN_ELEMENT, showSelector } from './step-schemas.js';
+import { NAME_AN_ELEMENT, PICK_ONE, showSelector } from './step-schemas.js';
 import { STALE_HINT, ToolError } from './tool.js';
 
 export { landing } from '@appdyno/core';
@@ -100,7 +100,7 @@ export function pick(
   throw new ToolError(
     `${hits.length} elements match ${showSelector(sel)}: ${all}`,
     'AMBIGUOUS',
-    'give the selector an index, 0 for the first listed, or use a ref',
+    PICK_ONE,
     sent || undefined,
   );
 }

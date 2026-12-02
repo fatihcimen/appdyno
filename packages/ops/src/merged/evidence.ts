@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import type { Pieces } from '../catalog.js';
 import { mergeOp } from '../merge.js';
-import { DESTRUCTIVE, READ, SAVES } from '../tool.js';
+import { DESTRUCTIVE, READ, refuseGiven, SAVES } from '../tool.js';
 
 export const readLogs = ({
   logs,
@@ -12,7 +12,7 @@ export const readLogs = ({
     name: 'read_logs',
     title: 'Logs and crashes',
     description:
-      "Read the app's log, or with source crashes its crash, ANR and exit reports, or notifications those it posted (Android). The log returns the app's own lines (logcat on Android), newest last, secrets redacted; level, contains, limit (200). The crash source gives a bounded summary and each report's file; limit (5), symbols. Use it when the app misbehaves; its requests: capture_network. Returns the lines or reports.",
+      "Read the app's log, or with source crashes its crash, ANR and exit reports, or notifications those it posted (Android). The log: the app's own lines (logcat on Android), newest last, secrets redacted; level, contains, limit (200). Crashes: a bounded summary and each report's file; limit (5), symbols. Use it when the app misbehaves; its requests: capture_network. Returns the lines or reports.",
     input: z
       .object({
         source: z.enum(['app', 'crashes', 'notifications']).default('app'),
@@ -25,8 +25,15 @@ export const readLogs = ({
     parts: [logs, crashes, notifications],
     pick: ({ source, limit, ...a }) => {
       if (source === 'crashes') return [crashes, { ...a, limit }];
-      if (source === 'notifications')
-        return [notifications, { app: a.app, contains: a.contains, limit }];
+      if (source === 'notifications') {
+        const { app, contains, level, ...rest } = a;
+        refuseGiven(
+          { ...rest, level: level === 'info' ? undefined : level },
+          'source notifications',
+          'notifications take app, contains and limit',
+        );
+        return [notifications, { app, contains, limit }];
+      }
       return [logs, { ...a, maxLines: limit }, { maxLines: 'limit' }];
     },
   });
@@ -36,7 +43,7 @@ export const checkScreen = ({ audit, visual }: Pick<Pieces, 'audit' | 'visual'>)
     name: 'check_screen',
     title: 'Check the whole screen',
     description:
-      'Check the whole screen. accessibility: an accessibility audit by WCAG 2.2: findings failed or for a person, with ids, exact values, what was not tested. visual: a visual regression test against the image name in dir, failing with CHECK_FAILED and a diff image past tolerance (percent of pixels); visual_baseline saves it. Audit: standard; settings checks again under each, text at 200 %, each put back; dir keeps all. One element: check_element. Returns findings or the diff.',
+      'Check the whole screen. accessibility: an accessibility audit by WCAG 2.2: findings failed or for a person, with ids, exact values, what was not tested. visual: a visual regression test against the image name in dir, failing with CHECK_FAILED and a diff image past tolerance (percent of pixels); visual_baseline saves it. Audit: standard; settings checks again under each, text near 200 %, each put back; dir keeps all. One element: check_element. Returns findings or the diff.',
     input: z
       .object({
         check: z.enum(['accessibility', 'visual', 'visual_baseline', 'accessibility_baseline']),
@@ -83,13 +90,13 @@ export const recordSession = ({
         kind: z
           .enum(['video', 'report', 'timeline', 'flight', 'measure', 'bug'])
           .describe(
-            'bug: write, a problem report to read; nothing is sent. flight: write keeps them now',
+            'bug: write, a problem report to read; nothing is sent. flight: write keeps them now. video: to file; the rest: in dir',
           ),
         action: z.enum(['start', 'stop', 'write']),
         ...record.input.omit({ action: true }).shape,
         ...report.input.omit({ action: true }).shape,
         ...measure.input.omit({ action: true, dir: true }).shape,
-        maxSeconds: record.input.shape.maxSeconds.describe('video: it stops itself after this'),
+        maxSeconds: record.input.shape.maxSeconds.describe('video: stops itself after this'),
       })
       .strict(),
     annotations: DESTRUCTIVE,

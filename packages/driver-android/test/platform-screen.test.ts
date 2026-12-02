@@ -46,6 +46,43 @@ describe('system alerts', () => {
     });
   });
 
+  it('allows the least the dialog offers, by id, whatever the order and the language', () => {
+    const button = (id: string, text: string, y: number): UiElement => ({
+      type: 'android.widget.Button',
+      ref: `@${id}`,
+      identifier: `com.google.android.permissioncontroller:id/permission_${id}_button`,
+      text,
+      rect: { x: 100, y, width: 800, height: 100 },
+    });
+    // a location dialog lists while using first, then only this time
+    for (const [using, once, deny] of [
+      ['While using the app', 'Only this time', 'Don’t allow'],
+      ['Bei Nutzung der App', 'Nur dieses Mal', 'Nicht zulassen'],
+      ['Uygulamayı kullanırken', 'Yalnızca bu defa', 'İzin verme'],
+    ] as const) {
+      const dialog = [
+        button('allow_foreground_only', using, 1000),
+        button('allow_one_time', once, 1200),
+        button('deny', deny, 1400),
+      ];
+      expect(androidScreen.alertButton(dialog, 'allow')?.label).toBe(once);
+      expect(androidScreen.alertButton(dialog, 'deny')?.label).toBe(deny);
+      // with no only this time, while using; with neither, allow
+      expect(androidScreen.alertButton(dialog.toSpliced(1, 1), 'allow')?.label).toBe(using);
+      expect(
+        androidScreen.alertButton([button('allow', 'Allow', 1000), ...dialog.slice(2)], 'allow')
+          ?.label,
+      ).toBe('Allow');
+    }
+    // photos: a picker grants nothing by itself, and all is the one that does
+    const photos = [
+      button('allow_selected', 'Select photos and videos', 1000),
+      button('allow_all', 'Allow all', 1200),
+      button('deny', 'Don’t allow', 1400),
+    ];
+    expect(androidScreen.alertButton(photos, 'allow')?.label).toBe('Allow all');
+  });
+
   it('on Android only the permission controller, never a dialog button of the app or the system', () => {
     const win: UiElement = {
       type: 'android.widget.FrameLayout',

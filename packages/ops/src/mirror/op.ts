@@ -111,6 +111,7 @@ export async function openWindow(
   throw new ToolError(
     `no window on ${serial}: ${lastWord(serial) || 'the viewer did not say why'}`,
     ended() ? 'UNSUPPORTED' : 'TIMEOUT',
+    'show_mirror status says what stands in its way, and the fix',
   );
 }
 
@@ -191,7 +192,7 @@ export function mirrorOps(ctx: ServerContext) {
       name: 'show_mirror',
       title: 'Live window',
       description:
-        'Open a live screen mirror window on this Mac for your person, who can watch and touch it as you drive. open, close; status: what stands in its way, the fix; stats: true frame rates. It shows you nothing: see the screen by read_screen or take_screenshot, video by record_session. Returns its state.',
+        'Open a live screen mirror window on this Mac for your person, who can watch and touch it as you drive. status: what stands in its way, the fix; stats: true frame rates. It shows you nothing: see the screen by read_screen or take_screenshot, video by record_session. Returns its state.',
       input: z
         .object({
           action: z.enum(['open', 'close', 'status', 'stats']),

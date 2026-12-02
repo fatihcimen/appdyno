@@ -103,7 +103,7 @@ function swipeScreenOp(
     name: 'swipe_screen',
     title: 'Swipe, scroll, drag, pinch',
     description:
-      'Move a finger: swipe, scroll to an element, drag or pinch. direction: a swipe, from a target if given; up moves content up. until: swipes until that selector shows (maxSwipes, 10), in the list at x,y. to: drags the target there, no flick; holdMs first lifts a row. scale: pinch, > 1 zooms in. pointers: paths, one per finger, t in ms. exact: content moves distance (tap units) and stops. durationMs: how long. In place: tap_screen. Returns the screen after.',
+      'Move a finger: swipe, scroll to an element, drag or pinch. direction: a swipe, from a target if given; up moves content up. until: swipes until that selector shows (maxSwipes, 10), in the list at x,y. to: drags the target there, no flick; holdMs first lifts a row. scale: pinch, > 1 zooms in. pointers: paths, one per finger, t in ms. exact: content moves distance (tap units) and stops. In place: tap_screen. Returns the screen after.',
     input: z
       .object({
         direction: Direction.optional(),
@@ -199,16 +199,20 @@ function pressKeyOp(
   });
 }
 
-function assertOp(ctx: ServerContext, { summary, clean }: Answers, { checkNow }: Steps) {
+function assertOp(ctx: ServerContext, { summary, clean, header }: Answers, { checkNow }: Steps) {
   return definePart({
     name: 'assert',
-    input: z.object({ ...AssertStep.omit({ action: true }).shape }).strict(),
+    // `full`: the screen the check was made on, after its line; a check changes nothing for a diff to say
+    input: z
+      .object({ ...AssertStep.omit({ action: true }).shape, full: z.boolean().optional() })
+      .strict(),
     output: ActionOut,
     annotations: READ,
-    run: async (a) => {
+    run: async ({ full, ...a }) => {
       const s = await ctx.session();
       const { screen, done } = await checkNow(s, a);
-      return reply(clean(done), summary(clean(done), screen));
+      const said = full ? `${clean(done)}\n${header(screen)}` : clean(done);
+      return reply(said, summary(clean(done), screen));
     },
   });
 }
@@ -221,7 +225,7 @@ function alertOp(ctx: ServerContext, { act, summary, clean }: Answers) {
     name: 'answer_alert',
     title: 'System alert',
     description:
-      "Read or answer the open system alert, such as a permission prompt; an app's own dialog: tap_screen. With no answer it returns the alert's text and buttons, or says none is open. answer: a button's label to touch, or allow (least: once, else while using) or deny, in any language. Returns the screen after; NOT_FOUND when an answer finds no alert or no button, AMBIGUOUS when several match.",
+      "Read or answer the open system alert, such as a permission prompt; an app's own dialog: tap_screen. No answer: its text and buttons, or that none is open. answer: a button's label to touch, or allow (least: once, else while using) or deny, in any language. Returns the screen after; NOT_FOUND when an answer finds no alert or no button, AMBIGUOUS when several match.",
     input: z.object({ answer: z.string().min(1).max(200).optional(), read: Read }).strict(),
     output: ActionOut,
     annotations: ACT,

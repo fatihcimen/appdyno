@@ -24,7 +24,7 @@ import { NAME_AN_ELEMENT, Read, Ref, Selector, showSelector, WaitStep } from './
 import { byScale, markedShot, SHOT_PX } from './shot-marks.js';
 import { wordsOf } from './targets.js';
 import { hintWithScreen, type Steps } from './steps.js';
-import { defineOp, definePart, READ, reply, SAVES, ToolError } from './tool.js';
+import { defineOp, definePart, READ, refuseGiven, reply, SAVES, ToolError } from './tool.js';
 import { readViews } from './views.js';
 import { webLines } from './web.js';
 import { inside } from './writes.js';
@@ -293,7 +293,7 @@ export function readOps(
     defineOp({
       name: 'take_screenshot',
       title: 'Screenshot',
-      description: `An image of the screen, for a visual judgement only: read_screen is cheaper and gives refs. Returns it (at most ${SHOT_PX} px unless width) with its scale to tap units; points: 1 pixel is 1 unit. watchMs: no image, what moved (way, speed, jumps); strip: 8 timed frames. file: full size to a .png, .jpg or folder; inline: false hides it; overwrite. ref: crop to it; marks: refs drawn. An unchanged screen gets no second image. Visual diffs: check_screen; video: record_session.`,
+      description: `An image of the screen, for a visual judgement only: read_screen is cheaper and gives refs. Returns it (at most ${SHOT_PX} px unless width) with its scale to tap units; points: 1 pixel is 1 unit. watchMs: no image, what moved (way, speed, jumps); strip: then up to 8 timed frames. file: full size to a .png, .jpg or folder; inline: false hides it; overwrite. ref: crop to it; marks: refs drawn. An unchanged screen is refused a second image. Visual diffs: check_screen; video: record_session.`,
       input: z
         .object({
           points: z.boolean().optional(),
@@ -315,7 +315,14 @@ export function readOps(
         // an element's picture, or one with refs drawn, is never a second image of the screen
         if (asked.ref || asked.marks)
           return markedShot(s, asked, ctx.policy, wordsOf(clean), width);
+        if (strip && !watchMs)
+          refuseGiven({ strip }, 'an image', 'strip gives the frames of a watch, with watchMs');
         if (watchMs) {
+          refuseGiven(
+            { file, overwrite, inline, points, width },
+            'watchMs',
+            'a watch says what moved and gives no image but its strip',
+          );
           const m = await watchScreen(ctx, s, watchMs, strip === true);
           const shown = takeStrip(m);
           const text = motionText(m, must(s.device.hello, "the agent's hello").screen);
@@ -345,6 +352,7 @@ export function readOps(
           throw new ToolError(
             'the screen has not changed since the last image: that image still holds',
             'INVALID_ARGUMENT',
+            'act first, or read_screen for what is there; file, ref and marks give an image all the same',
           );
         const size = await s.standing();
         const { meta, data } = await s.device.screenshot({
