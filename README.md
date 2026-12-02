@@ -74,6 +74,7 @@ Ask it as well to send your app a push, to open each link your app opens, or to 
 - **An iPhone's settings, set in its Settings app.** The runner sets Web Inspector, Auto-Lock, AssistiveTouch and the phone's language as a person does, and puts each back: [What only the Settings app holds](docs/reference/tools.md#the-whole-iphones-language-and-what-else-only-its-settings-app-holds).
 - **A saved device passcode.** Saved write-only and typed on the device's own lock screen, for runs nobody watches. Nothing reads it back: [A saved device passcode](docs/reference/tools.md#a-saved-device-passcode).
 - **Inside a web view and a React Native app.** `inspect_app` `web_measure` gives an element's boxes and its computed style, and `rn_dev_menu` opens the dev menu on a simulator, an Android device and an iPhone: [Web views](docs/guides/evidence.md#web-views).
+- **A Mac app that switches at once and keeps its size.** In the hub, a return to a simulator shows its first frame in 112 ms, where it took 506 ms, and a switch from a simulator to an emulator in 154 ms, where it took 284 ms. Going between two devices, its memory stays within 2 MB, at 202 to 215 MB, where it grew from 403 to 802 MB in 15 rounds. The Device pane holds the main thread 25 ms at most, where it held it 116 to 165 ms: [The window and the hub](docs/reference/mirror.md).
 
 Two changes can break a 1.4 setup, both in a flow's `audit` step and an accessibility issue's `rule`: [Upgrading from 1.4 to 1.5](docs/guides/upgrade-1.5.md) has them. The [changelog](CHANGELOG.md) has every change.
 
