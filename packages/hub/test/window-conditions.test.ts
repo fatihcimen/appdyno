@@ -88,6 +88,27 @@ describe("a window's Device pane", () => {
     });
   });
 
+  it('reads the conditions a few at a time, each row where it stands', async () => {
+    // a simulator's read is a process: all at once kept every core of the Mac busy
+    const { device } = deviceWith({});
+    let now = 0,
+      most = 0;
+    const order: string[] = [];
+    device.settings.get = async (name) => {
+      most = Math.max(most, ++now);
+      order.push(name);
+      await new Promise((r) => setTimeout(r, 2));
+      now--;
+      return name;
+    };
+    const { said } = paneOn(device);
+    const rows = (await said('deviceList')).conditions as { name: string; value?: string }[];
+    expect(most).toBe(4);
+    const read = rows.filter((r) => r.value !== undefined);
+    expect(read.map((r) => r.name)).toEqual(order);
+    expect(read.every((r) => r.value === r.name)).toBe(true);
+  });
+
   it('reads each condition as the device does, and says why where it cannot', async () => {
     const { device } = deviceWith(
       { dark_mode: 'default (now on)', animations: 'null,1,1', reduce_motion: '0,0,0' },

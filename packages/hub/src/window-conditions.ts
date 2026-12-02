@@ -44,6 +44,11 @@ export const IN_SETTINGS_WHY =
   'On an iPhone, appdyno reads this in its Settings app, which it opens only when an agent asks.';
 /** What the pane sets is the whole device's: an app's own conditions are an agent's, which names the app. */
 const ROWS = SETTINGS.filter((n) => !APP_SETTINGS.includes(n));
+/**
+ * How many conditions are read at once: a simulator's read is a process or two each, and all of them at once kept every
+ * core of a Mac busy, the hub's window among what waited.
+ */
+const READS_AT_ONCE = 4;
 
 /**
  * A switch as it stands, where it reads as one: `default (now on)` is on, and Android's animations read as three scales,
@@ -215,10 +220,17 @@ export function conditionSends(
     }
   };
 
-  /** Every condition, read at once, then the events and a location, which have nothing to read. */
+  /** Every condition, a few at a time, then the events and a location, which have nothing to read. */
   const rows = async (names: readonly SettingName[] = ROWS, reads: Reads = {}) => {
     const s = await session();
-    return Promise.all(names.map((name) => row(s, name, reads[name])));
+    const todo = [...names.entries()];
+    const read: Awaited<ReturnType<typeof row>>[] = [];
+    const reader = async () => {
+      for (let next = todo.shift(); next; next = todo.shift())
+        read[next[0]] = await row(s, next[1], reads[next[1]]);
+    };
+    await Promise.all(Array.from({ length: READS_AT_ONCE }, reader));
+    return read;
   };
   /** What an op's answer read back, by condition: the rows it changed, which need no read of their own. */
   const readBack = (data: unknown): Reads => (data as { reads?: Reads } | undefined)?.reads ?? {};
