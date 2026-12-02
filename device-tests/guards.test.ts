@@ -14,7 +14,8 @@ import { opsOn, runnerPhones } from './helpers.js';
 /**
  * No silent success, on a device: a failed action says whether it touched anything, a locked phone refuses by name and
  * is not touched, two recordings at once refuse by name. A PIN, a lock screen a swipe opens and a screen that dims soon
- * are set only on an emulator, and taken off again; a phone keeps what it has, and a case it cannot show is skipped.
+ * are set only on an emulator, and taken off again; an iPhone's Auto-Lock is set to 30 s for the cases that need it to
+ * lock, and put back; a phone keeps what else it has, and a case it cannot show is skipped.
  * APPDYNO_ANDROID_SERIAL, APPDYNO_IOS_UDID, APPDYNO_IPHONE_UDID.
  */
 const android = process.env.APPDYNO_ANDROID_SERIAL ?? '';
@@ -189,6 +190,23 @@ describe.skipIf(!phone)('an iPhone that locked itself', () => {
   }, 120_000);
   afterAll(() => t.ctx.close());
 
+  /** Auto-Lock at 30 s while `f` runs, never on a phone that wants a passcode, put back once `f` has opened it again. */
+  const lockingSoon = async (f: () => Promise<void>) => {
+    assert(
+      !(await d.ctl.lockState()).passcodeRequired,
+      'a phone that wants a passcode is not let lock',
+    );
+    // the phone's own Auto-Lock, minutes or never, left a 90 s wait that proved nothing
+    const set = await t.call('set_device', { name: 'auto_lock', value: '30s' });
+    assert(!set.error, set.text);
+    try {
+      await f();
+    } finally {
+      const back = await t.call('set_device', { name: 'restore' });
+      expect.soft(back.error, back.text).toBe(false);
+    }
+  };
+
   it('says whether it wants a passcode, as devicectl has it', async () => {
     const r = await d.ctl.lockState();
     console.log('lock state', JSON.stringify(r));
@@ -196,26 +214,33 @@ describe.skipIf(!phone)('an iPhone that locked itself', () => {
   }, 60_000);
 
   it('a swipe after it locked reaches the app, and opens nothing of the system', async () => {
-    const key = vi.spyOn(d, 'key');
-    await pause(LOCKS_AFTER_MS);
-    const r = await t.call('swipe_screen', { direction: 'up' });
-    console.log(r.text.slice(0, 300), '\nhome presses', key.mock.calls.length);
-    expect(r.error, r.text).toBe(false);
-    // no press and it never locked, and this has proven nothing
-    expect(key).toHaveBeenCalledWith('home', expect.anything());
-    expect((await d.tree()).windows[0]?.pkg).toBe(APP);
-  }, 240_000);
+    await lockingSoon(async () => {
+      const key = vi.spyOn(d, 'key');
+      await pause(LOCKS_AFTER_MS);
+      const r = await t.call('swipe_screen', { direction: 'up' });
+      console.log(r.text.slice(0, 300), '\nhome presses', key.mock.calls.length);
+      expect(r.error, r.text).toBe(false);
+      // no press and it never locked, and this has proven nothing
+      expect(key).toHaveBeenCalledWith('home', expect.anything());
+      expect((await d.tree()).windows[0]?.pkg).toBe(APP);
+    });
+  }, 480_000);
 
   it('a read with no app chosen gets past it too', async () => {
-    await d.stopAgent();
-    const fresh = opsOn(runnerPhones(), phone, APP);
-    await pause(LOCKS_AFTER_MS);
-    const s = await fresh.ctx.session();
-    const read = await s.device.tree();
-    console.log('after the lock', read.windows[0]?.pkg);
-    expect(read.nodes.some((n) => n.id === 'lockscreen-date-view')).toBe(false);
-    fresh.ctx.close();
-  }, 240_000);
+    await lockingSoon(async () => {
+      await d.stopAgent();
+      const fresh = opsOn(runnerPhones(), phone, APP);
+      try {
+        await pause(LOCKS_AFTER_MS);
+        const s = await fresh.ctx.session();
+        const read = await s.device.tree();
+        console.log('after the lock', read.windows[0]?.pkg);
+        expect(read.nodes.some((n) => n.id === 'lockscreen-date-view')).toBe(false);
+      } finally {
+        fresh.ctx.close();
+      }
+    });
+  }, 480_000);
 
   it('reads its thermal state from what it recorded', async () => {
     const r = await t.call('measure_performance', { metric: 'snapshot', cpuWindowMs: 2_000 });
