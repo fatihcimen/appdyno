@@ -27,6 +27,7 @@ Each one takes you through a task.
 | [Accessibility baseline](guides/accessibility-baseline.md) | keep the accessibility findings a team accepts in the repo, and fail CI only on new ones |
 | [Upgrading from 1.2 to 1.3](guides/upgrade-1.3.md)         | move a client, a script or a program to the tool names of 1.3                            |
 | [Upgrading from 1.3 to 1.4](guides/upgrade-1.4.md)         | move a CI step, a flow or a server to 1.4: the gate's exit code 3, what asks now         |
+| [Upgrading from 1.4 to 1.5](guides/upgrade-1.5.md)         | move a flow's `audit` step and code that reads a finding's `rule` to 1.5                 |
 
 ## Reference
 

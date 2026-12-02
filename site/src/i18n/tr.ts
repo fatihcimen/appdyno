@@ -134,6 +134,14 @@ export const tr: Words = {
         name: 'Yapay zekâ istemcileriniz',
         text: 'appdyno’yu bu Mac’teki her MCP istemcisine ekler.',
       },
+      {
+        name: 'Uygulamanın ağı',
+        text: 'Her istek, başlıkları ve gövdesiyle. Bir yanıtı sahtesiyle değiştirin, bir isteği tutun ya da ağı yavaşlatın.',
+      },
+      {
+        name: 'WCAG’e göre erişilebilirlik',
+        text: 'Her bulgu ekranda işaretlenir; karşılamadığı ölçüt ve ölçülen değerle birlikte.',
+      },
     ],
     download: 'Mac uygulamasını indirin',
     after:
@@ -166,6 +174,14 @@ export const tr: Words = {
       {
         q: 'Çalıştırmak için ne gerekir?',
         a: 'Bir Mac ya da, yalnızca Android için, Linux; ve Node 22 ya da daha yenisi. Mac uygulaması kendi Node’unu taşır; Apple silicon üzerinde macOS 13.5 ya da daha yenisiyle çalışır. iOS için Xcode, Android için adb gerekir.',
+      },
+      {
+        q: 'Erişilebilirliği denetler mi?',
+        a: 'Evet. Bir ekranı WCAG 2.2’ye göre değerlendirir, her bulgunun ne kadar emin olduğunu ve neyin ölçüldüğünü söyler, değiştirilecek API’yi adlandırır. Depoda tutulan bir baseline, CI’ı yalnızca yeni bir bulguda başarısız kılar. Hiçbir yanıt uygunluk iddia etmez.',
+      },
+      {
+        q: 'Uygulamamın ağını okuyabilir mi?',
+        a: 'Evet. Bir uygulamanın isteklerini simulator’da, Android cihazda ve iPhone’da listeler. Kendi proxy’si ya da probe’u üzerinden bir isteği sahte bir yanıtla yanıtlar, birini tutar ve ağı yavaşlatır.',
       },
       {
         q: 'Ücretsiz mi, verilerim nereye gidiyor?',

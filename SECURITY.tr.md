@@ -139,6 +139,10 @@ Android'de `capture_network` `start` `via: probe`, uygulamanın debuggable bir b
 - **Nasıl geri alınır.** Önce SHA-256'sıyla yazılır ve yalnızca onunla geri alınır: `restore`'da, `none`'da, oturumun sonunda ya da bir sunucu öldükten sonra bir sonraki oturumun başında; bir simulator'da trustd'nin deposundaki kendi satırı, bir emulator'da kullanıcı deposundaki kendi dosyası. Cihazın önceden güvendiği bir CA'ya asla dokunulmaz.
 - **Nereye konur.** Bir simulator'a ve imajında root olan bir emulator'a, bir `google_apis` imajında olduğu gibi: o root, appdyno'nun yalnızca bunun için kullandığı, imajın kendi `su`'sudur. Bir telefona konmaz: yanıt orada bir kişinin ne yapacağını söyler, appdyno da hiçbir ekran kilidini ayarlamaz.
 
+## Kaydedilmiş cihaz parolası
+
+`set_device` `passcode` ve `appdyno passcode set` bir cihazın parolasını yalnızca yazılarak kaydeder: Mac'te oturum Anahtar Zinciri'ne, Linux'ta gizli servise; asla bir dosyaya, bir ortam değişkenine ya da bir bayrağa değil. Hiçbir şey onu geri okumaz; yanıtlar, loglar ve raporlar onun yerinde `•••` gösterir. Yalnızca o cihazın kendi kilit ekranına yazılır ve art arda üç yanlış, bir kişi cihazı açana kadar her kilit açmayı ve kaydı durdurur. `--no-passcode`, `APPDYNO_NO_PASSCODE=1` ve `--locked` onu kapatır. Bir ajana sohbette verilen bir parola, appdyno'nun değil istemcinin kendi dökümünde kalır: `appdyno passcode set` onu gizli bir istemden ya da standart girdiden okur. Neyin saklandığı, nereye yazıldığı ve yanlış bir parolanın ne yaptığı: [Kaydedilmiş cihaz parolası](docs/reference/tools.tr.md#kaydedilmiş-cihaz-parolası).
+
 ## `--http`
 
 `appdyno mcp --http 127.0.0.1:PORT` aynı araçları MCP'nin Streamable HTTP taşıması üzerinden sunar. Yalnızca bu Mac'in loopback'ine bağlanır ve başka her adresi reddeder. Her istek token ister, token sabit sürede karşılaştırılır ve sunucununkinden başka bir `Origin` taşıyan istek reddedilir; böylece bir web sayfası ona ulaşamaz. Üretilen bir token bir kez, başlangıçta yazdırılır ve hiçbir token loga yazılmaz.

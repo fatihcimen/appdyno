@@ -139,6 +139,10 @@ An iPhone's runner keeps to the phone's loopback unless the phone is paired so. 
 - **How it is taken back.** It is written down first, by its SHA-256, and taken back by that alone, at `restore`, at `none`, at the session's end, or at the next session's start after a server died: on a simulator its own row of trustd's store, on an emulator its own file in the user store. A CA the device trusted before is never touched.
 - **Where it goes.** A simulator, and an emulator whose image has root, as a `google_apis` one has: that root is the image's own `su`, which appdyno uses for this alone. A phone gets none: the answer says what a person does there, and appdyno sets no screen lock.
 
+## A saved device passcode
+
+`set_device` `passcode` and `appdyno passcode set` save a device's passcode, write-only: in the login Keychain on a Mac and the secret service on Linux, never in a file, an environment variable or a flag. Nothing reads it back, and answers, logs and reports show `•••` in its place. It is typed only on that device's own lock screen, and three wrong in a row stop every unlock and save until a person opens the device. `--no-passcode`, `APPDYNO_NO_PASSCODE=1` and `--locked` turn it off. A passcode given to an agent in chat stays in the client's own transcript, which is not appdyno's: `appdyno passcode set` reads it from a hidden prompt or standard input. [A saved device passcode](docs/reference/tools.md#a-saved-device-passcode) has what is stored, where it is typed and what a wrong one does.
+
 ## `--http`
 
 `appdyno mcp --http 127.0.0.1:PORT` serves the same tools over MCP's Streamable HTTP. It binds only to this Mac's loopback and refuses any other address. Every request needs the token, compared in constant time, and one with an `Origin` other than the server's own is refused, so a web page cannot reach it. A generated token is printed once, at the start, and no token goes in the log.
