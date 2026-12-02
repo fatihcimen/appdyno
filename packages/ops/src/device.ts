@@ -56,6 +56,10 @@ async function orientationNow(s: Session) {
     : 'orientation: portrait or upside_down: the screen is tall, and this device does not say which way';
 }
 
+/** A real phone may take a turn and keep an app that turns upright: an iPhone19,4 folded shut did, its lock off. */
+const KEPT_UPRIGHT =
+  ', or the phone keeps it upright though it took the turn, as an iPhone folded shut did on its cover screen';
+
 /** The app's window as a turn leaves it: wide in landscape, tall else, with something on it. */
 const turnedTo = (wide: boolean) => (x: Screen) =>
   !!x.window && x.window.w > x.window.h === wide && x.list.length > 0;
@@ -269,7 +273,7 @@ export function deviceOps(ctx: ServerContext, { info, changing, afterChange }: A
         const turned = await changing(s, () =>
           turning(s, (kept) => s.device.setOrientation(rotation, kept)),
         );
-        const otherwise = `the window stayed ${wide ? 'tall' : 'wide'}: the app may keep to one orientation`;
+        const otherwise = `the window stayed ${wide ? 'tall' : 'wide'}: the app may keep to one orientation${wide && !s.device.virtual ? KEPT_UPRIGHT : ''}`;
         // the turn is of what is in front, as a home screen: the app, back in front, was seen to take its own
         const front = before?.foreground;
         const by =

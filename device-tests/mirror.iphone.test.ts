@@ -64,6 +64,40 @@ describe.runIf(udid)('mirror on an iPhone', () => {
     }
     session.send({ kind: 'touch', p: 2, x: 0.5, y: 0.26 });
   };
+  /**
+   * Whether the app's window stood wide after a turn the runner read. An iPhone19,4 folded shut, its apps on its cover
+   * screen, took the turn with its Portrait Orientation Lock off, and SpringBoard kept the fixture upright there: on that
+   * model there is no turn to show. A turn the runner did not read fails, and so does a window kept tall on any other.
+   */
+  const stoodWide = async (rotation: 1 | 3) => {
+    const wide = await untilWithin(5_000)('its window wide', async () => {
+      const shown = (await read()).window;
+      return shown !== undefined && shown.w > shown.h;
+    }).then(
+      () => true,
+      () => false,
+    );
+    if (wide) return true;
+    const runner = device as unknown as {
+      call(m: 'orientation.get', p: object, ms: number): Promise<{ result: { rotation: number } }>;
+    };
+    expect(
+      (await runner.call('orientation.get', {}, 10_000)).result.rotation,
+      'the turn the runner reads',
+    ).toBe(rotation);
+    const listed = execFileSync('xcrun', ['devicectl', 'list', 'devices'], {
+      encoding: 'utf8',
+      timeout: 60_000,
+    });
+    const model = /\((iPhone\d+,\d+)\)/.exec(
+      listed.split('\n').find((l) => l.includes(udid)) ?? '',
+    )?.[1];
+    expect(model, 'a model seen to keep an app that turns upright').toBe('iPhone19,4');
+    console.log(
+      'the phone took the turn and kept the app upright, as the iPhone19,4 folded shut did on its cover screen',
+    );
+    return false;
+  };
   const firstRowMoved = async () => {
     const first = (await read()).list.find((e: { id?: string }) => e.id === 'row_name');
     return first !== undefined && first.label !== 'Product 1';
@@ -273,7 +307,7 @@ describe.runIf(udid)('mirror on an iPhone', () => {
     );
   }, 120_000);
 
-  it('a turned phone stands its picture up, and a tap lands on what it shows', async () => {
+  it('a turned phone stands its picture up, and a tap lands on what it shows', async (ctx) => {
     await device.setOrientation(0);
     show('list');
     await new Promise((r) => setTimeout(r, 2_000));
@@ -289,6 +323,7 @@ describe.runIf(udid)('mirror on an iPhone', () => {
       let count = 0;
       for (const rotation of [1, 3] as const) {
         await device.setOrientation(rotation);
+        if (!(await stoodWide(rotation))) return ctx.skip();
         await until('its side', () => status().picture?.w === h && status().picture?.h === w);
         // a tap during the turn's animation goes nowhere
         await new Promise((r) => setTimeout(r, 2_500));
@@ -317,7 +352,7 @@ describe.runIf(udid)('mirror on an iPhone', () => {
     await until('upright', () => status().picture?.w === w && status().picture?.h === h);
   }, 180_000);
 
-  it('a stream begun on a phone already on its side takes its first touch', async () => {
+  it('a stream begun on a phone already on its side takes its first touch', async (ctx) => {
     await session.stop('a test turns the phone first');
     await device.setOrientation(1);
     try {
@@ -329,6 +364,7 @@ describe.runIf(udid)('mirror on an iPhone', () => {
       await until('the list', async () =>
         (await read()).list.some((e: { id?: string }) => e.id === 'row_name'),
       );
+      if (!(await stoodWide(1))) return ctx.skip();
       await flick();
       await until('a moved list', firstRowMoved);
     } finally {

@@ -82,6 +82,34 @@ describe('a turn of the screen', () => {
     }),
   );
 
+  it(
+    'says beside the app that a phone may keep it upright, where the window stayed tall',
+    fakeTimed(async () => {
+      // an iPhone19,4 on iOS 27.2.1, folded shut, took the turn with its lock off, and kept the fixture upright
+      const phone = Object.assign(new FakeDevice(), { platform: 'ios' as const, virtual: false });
+      const r = await (
+        await connect(phone)
+      ).call('set_device', {
+        name: 'orientation',
+        value: 'landscape_left',
+        read: 'none',
+      });
+      expect(r.text).toContain(
+        'the window stayed tall: the app may keep to one orientation, or the phone keeps it upright though it took the turn, as an iPhone folded shut did on its cover screen',
+      );
+      // a simulator turns what it is told
+      const sim = Object.assign(new FakeDevice(), { platform: 'ios' as const });
+      const s = await (
+        await connect(sim)
+      ).call('set_device', {
+        name: 'orientation',
+        value: 'landscape_left',
+        read: 'none',
+      });
+      expect(s.text).not.toContain('the phone keeps it upright');
+    }),
+  );
+
   it('waits for no turn the window already has, and says nothing of one', async () => {
     const { call } = await connect(new FakeDevice());
     await call('read_screen');
