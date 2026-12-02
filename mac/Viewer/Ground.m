@@ -72,9 +72,11 @@ CGColorRef MVGrain(void) {
   dispatch_once(&once, ^{
     NSBitmapImageRep *rep = [[NSBitmapImageRep alloc] initWithBitmapDataPlanes:NULL pixelsWide:kGrain pixelsHigh:kGrain bitsPerSample:8 samplesPerPixel:4 hasAlpha:YES isPlanar:NO colorSpaceName:NSDeviceRGBColorSpace bytesPerRow:0 bitsPerPixel:0];
     uint8_t *px = rep.bitmapData;
+    // its chance drawn at once and read a pixel at a time: two draws for each pixel held a window's first pass 7 to 9 ms
+    arc4random_buf(px, (size_t)(rep.bytesPerRow * kGrain));
     for (NSInteger i = 0; i < rep.bytesPerRow * kGrain; i += 4) {
       // premultiplied: half lighter and half darker, and so no change of the ground as a whole
-      uint8_t alpha = (uint8_t)(arc4random_uniform(256) * kGrainAlpha), level = arc4random_uniform(2) ? alpha : 0;
+      uint8_t alpha = (uint8_t)(px[i] * kGrainAlpha), level = px[i + 1] & 1 ? alpha : 0;
       px[i] = px[i + 1] = px[i + 2] = level;
       px[i + 3] = alpha;
     }

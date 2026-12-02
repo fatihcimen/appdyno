@@ -64,6 +64,33 @@ static NSMutableDictionary<NSString *, NSDictionary *> *gStills;
   return _still;
 }
 
+/// Its window's Inspector's panes and then its window, each let go of in a pass: a window whose Inspector had shown six
+/// panes held the pass it went in 69 ms. The window goes in its step though the stage is held still: a wait on the main
+/// queue that held the stage let go of it 0.2 to 0.4 s after that step, as libdispatch let go of the wait, in whatever pass
+/// came then.
+- (NSArray<dispatch_block_t> *)lettingGo {
+  NSMutableArray<dispatch_block_t> *steps = [NSMutableArray array];
+  __weak MVInspector *inspector = _window.inspector;
+  for (NSInteger at = 0; at < MVPanes; at++)
+    if ([inspector madePane:at]) [steps addObject:^{
+      [inspector letGoOfPane:at];
+    }];
+  __weak MVStage *weak = self;
+  [steps addObject:^{
+    [weak letGoOfWindow];
+  }];
+  return steps;
+}
+
+- (void)letGoOfWindow {
+  // under the lock a source's thread reads it by, and freed past it
+  os_unfair_lock_lock(&_taking);
+  MVWindow *window = _window;
+  _window = nil;
+  os_unfair_lock_unlock(&_taking);
+  (void)window;
+}
+
 /// A still whose stream never came goes, and nothing is said: the parent has no stage of this name to hear of.
 - (void)putAway {
   [_window leave];

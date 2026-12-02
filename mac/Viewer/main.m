@@ -16,6 +16,7 @@
 #import "Viewer.h"
 #import "Window.h"
 #import <CoreGraphics/CoreGraphics.h>
+#include <dlfcn.h>
 
 static NSLock *gOut;
 
@@ -64,15 +65,6 @@ void MVEmit(NSDictionary *message) {
 NSDictionary<NSString *, Class> *MVSourceClasses(void) {
   return @{@"surface": MVSourceSurface.class, @"adb": MVSourceStream.class, @"pipe": MVSourceStream.class, @"pixels": MVSourcePixels.class};
 }
-
-@interface MVApp : NSObject <NSApplicationDelegate>
-- (void)setBehind:(BOOL)behind;
-- (void)setPoses:(BOOL)poses;
-- (void)openHub:(BOOL)focus;
-- (instancetype)initWithWindow:(BOOL)window;
-- (void)receive:(NSDictionary *)message;
-- (void)endRecordings;
-@end
 
 /// The one this process has: what ends it reaches its stages through here.
 static MVApp *gApp;
@@ -204,12 +196,10 @@ static MVApp *gApp;
     gone = _stages[name];
     [_stages removeObjectForKey:name];
   }
-  // what it held goes half a second on, in a pass of its own: the parent ends the stream chosen away from within the
+  // what it held goes from half a second on, a part a pass: the parent ends the stream chosen away from within the
   // pass of the choice, and a window whose Inspector had shown six panes, freed there, held that pass 40 to 60 ms more
   if (gone) dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.5 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
-    MVInPasses(@[^{
-      (void)gone;
-    }]);
+    MVInPasses([gone lettingGo]);
   });
 }
 
@@ -355,6 +345,13 @@ int main(__unused int argc, __unused char **argv) {
         return 4;
       }
       CFRelease(session);
+      // the Mac's GPUs, found off the main thread as the viewer starts: the first window found them as it was made, 10 to 12
+      // ms of that pass. Metal is in the process by Core Animation's, and not linked by name
+      dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
+        CFTypeRef (*copyAll)(void) = (CFTypeRef (*)(void))dlsym(RTLD_DEFAULT, "MTLCopyAllDevices");
+        CFTypeRef all = copyAll ? copyAll() : NULL;
+        if (all) CFRelease(all);
+      });
     }
     MV_PROBE(MVProbeStart());
     MVEmit(@{@"op": @"ready"});

@@ -114,6 +114,129 @@ static void checkFreed(MVHub *hub, NSDictionary *attach) {
   MVCheck(@"a device's window that quit is freed, with its bar and its Inspector", gone == nil, nil);
 }
 
+/// A device that leaves the room leaves its bar for the next with the same controls: a bar made anew held a choice 28 ms
+/// more, as the system laid its groups out again. The next device's clicks are its own, and nothing said for the one
+/// before stays on it.
+static void checkKeptBar(MVHub *hub, NSDictionary *attach, NSMutableArray<NSDictionary *> *said) {
+  MVStage * (^stand)(NSString *) = ^MVStage *(NSString *name) {
+    MVStage *stage = [[MVStage alloc] initNamed:name room:hub.room windowless:NO];
+    stage.behind = YES;
+    stage.onGone = ^{
+    };
+    NSMutableDictionary *told = [attach mutableCopy];
+    told[@"stage"] = name;
+    [stage handle:@"attach" message:told];
+    return stage;
+  };
+  MVStage *first = stand(@"bar-1");
+  MVWindow *was = [first valueForKey:@"_window"];
+  MVToolbar *bar = was.bar;
+  [was setRecording:YES];
+  [was showFlow:@{@"on": @YES}];
+  [[bar buttonNamed:@"home"] performClick:nil];
+  [was leave];
+  MVStage *next = stand(@"bar-2");
+  MVWindow *now = [next valueForKey:@"_window"];
+  // each button as on a bar made for it, its items made as a window's bar makes them; the state's capsule is said anew
+  MVToolbar *made = [[MVToolbar alloc] initWithGroups:[bar valueForKey:@"groups"] target:now action:@selector(control:)];
+  for (NSToolbarItemIdentifier item in [made toolbarDefaultItemIdentifiers:made.toolbar]) [made toolbar:made.toolbar itemForItemIdentifier:item willBeInsertedIntoToolbar:YES];
+  NSMutableArray<NSString *> *unlike = [NSMutableArray array];
+  for (NSString *name in [[bar valueForKey:@"_buttons"] allKeys]) {
+    if ([name isEqual:@"status"]) continue;
+    NSButton *one = [now.bar buttonNamed:name], *other = [made buttonNamed:name];
+    NSMutableString *how = [NSMutableString string];
+    if (one.target != other.target) [how appendString:@" target"];
+    if (one.enabled != other.enabled) [how appendString:@" enabled"];
+    if (one.hidden != other.hidden) [how appendString:@" hidden"];
+    if (one.state != other.state) [how appendString:@" state"];
+    if ((one.image == nil) != (other.image == nil) || !NSEqualSizes(one.image.size, other.image.size)) [how appendString:@" image"];
+    if ((one.contentTintColor == nil) != (other.contentTintColor == nil)) [how appendString:@" tint"];
+    if (![one.toolTip ?: @"" isEqual:other.toolTip ?: @""]) [how appendString:@" tip"];
+    if (![one.accessibilityLabel ?: @"" isEqual:other.accessibilityLabel ?: @""]) [how appendString:@" label"];
+    if (how.length) [unlike addObject:[name stringByAppendingString:how]];
+  }
+  [said removeAllObjects];
+  [[now.bar buttonNamed:@"home"] performClick:nil];
+  NSString *to = said.lastObject[@"stage"] ?: @"";
+  MVCheck(@"a bar kept from a device that left is the next device's: its clicks go there, and each button is as on a bar made for it",
+          now.bar == bar && hub.room.window.toolbar == bar.toolbar && [to isEqual:@"bar-2"] && !unlike.count,
+          [NSString stringWithFormat:@"kept %d, shown %d, a click to %@, unlike one made: %@", now.bar == bar, hub.room.window.toolbar == bar.toolbar, to, [unlike componentsJoinedByString:@", "]]);
+  [first handle:@"quit" message:@{}];
+  [next handle:@"quit" message:@{}];
+}
+
+/// A device chosen away from: the parent ends its stream within the pass of the choice, and what its window held goes from
+/// half a second on, a part a pass. Freed in the choice's, a window whose Inspector had shown six panes held it 110 to 190
+/// ms in a hub used a while. Its window and panes go in their steps though the stage is held, as a wait on the main queue
+/// held it 0.2 to 0.4 s past them.
+static void checkLetGoLater(NSDictionary *attach) {
+  NSMenu *menu = NSApp.mainMenu;
+  MVApp *app = [[MVApp alloc] initWithWindow:YES];
+  [app setBehind:YES];
+  [app openHub:NO];
+  __weak MVWindow *gone;
+  __weak NSView *pane;
+  MVStage *held;
+  @autoreleasepool {
+    NSMutableDictionary *told = [attach mutableCopy];
+    told[@"op"] = @"attach";
+    told[@"stage"] = @"let-go";
+    [app receive:told];
+    MVPump(0.2);
+    held = [app stageNamed:@"let-go"];
+    MVWindow *window = [held valueForKey:@"_window"];
+    [window showPane:MVPaneLogs];
+    gone = window;
+    pane = [window.inspector madePane:MVPaneLogs];
+    [app receive:@{@"op": @"quit", @"stage": @"let-go"}];
+  }
+  MVPump(0.1);
+  BOOL outlived = gone != nil && pane != nil;
+  MVPump(0.9);
+  MVCheck(@"a device chosen away from: its panes and window go from half a second on, in passes of their own and not the choice's, though its stage is held", outlived && !gone && !pane && ![app stageNamed:@"let-go"], [NSString stringWithFormat:@"outlived its quit's pass %d, window freed %d, pane freed %d", outlived, gone == nil, pane == nil]);
+  held = nil;
+  [[[app valueForKey:@"_hub"] room].window orderOut:nil];
+  NSApp.mainMenu = menu;
+}
+
+/// An Inspector the slot holds again, a while after another took its place, stands as it was: its panes went a pass each,
+/// and the one it shows is put back.
+static void checkHeldAgain(void) {
+  MVInspectorSlot *slot = [MVInspectorSlot new];
+  MVInspector *first = [[MVInspector alloc] initWithFrame:NSMakeRect(0, 0, 320, 600) target:slot];
+  MVInspector *second = [[MVInspector alloc] initWithFrame:NSMakeRect(0, 0, 320, 600) target:slot];
+  [first showPane:MVPaneActivity];
+  [first showPane:MVPaneLogs];
+  MVPump(0.1);
+  [slot hold:first onMove:nil];
+  [slot hold:second onMove:nil];
+  MVPump(0.9);
+  BOOL out = first.superview == nil && [first madePane:MVPaneActivity].superview == nil;
+  [slot hold:first onMove:nil];
+  NSView *shows = [first madePane:MVPaneLogs];
+  MVCheck(@"inspector: held again a while after another took its place, it shows its pane as it was", out && shows.superview == first && !shows.hidden, [NSString stringWithFormat:@"taken out %d, its pane in it %d", out, shows.superview == first]);
+}
+
+/// A picture of the window: only its taking is the main thread's, and it is said once its file is written.
+static void checkSnapshot(MVStage *first) {
+  NSString *snap = [NSTemporaryDirectory() stringByAppendingPathComponent:[NSString stringWithFormat:@"appdyno-snapped-%d.png", getpid()]];
+  __block NSDictionary *snapped = nil;
+  __block BOOL offMain = NO, there = NO;
+  MVTapEmits(^(NSDictionary *message) {
+    if (![message[@"op"] isEqual:@"snapped"]) return;
+    offMain = !NSThread.isMainThread;
+    there = [NSFileManager.defaultManager fileExistsAtPath:snap];
+    snapped = message;
+  });
+  double began = MVNowMs();
+  [first handle:@"snapshot" message:@{@"file": snap}];
+  double held = MVNowMs() - began;
+  for (int i = 0; i < 300 && !snapped; i++) MVPump(0.01);
+  MVCheck(@"a picture of the window is written off the main thread, and said once it is", offMain && there && [snapped[@"ok"] boolValue],
+          [NSString stringWithFormat:@"off the main thread %d, there %d, the main thread held %.1f ms", offMain, there, held]);
+  [NSFileManager.defaultManager removeItemAtPath:snap error:nil];
+}
+
 void MVCheckStill(void) {
   checkPictureClock();
   MVHub *hub = [[MVHub alloc] initWithShow:MVShowBehind poses:NO];
@@ -227,23 +350,7 @@ void MVCheckStill(void) {
   CVBufferRelease(newer);
   CVBufferRelease(picture);
   MVPump(0.2);
-  // a picture of the window: only its taking is the main thread's, and it is said once its file is written
-  NSString *snap = [NSTemporaryDirectory() stringByAppendingPathComponent:[NSString stringWithFormat:@"appdyno-snapped-%d.png", getpid()]];
-  __block NSDictionary *snapped = nil;
-  __block BOOL offMain = NO, there = NO;
-  MVTapEmits(^(NSDictionary *message) {
-    if (![message[@"op"] isEqual:@"snapped"]) return;
-    offMain = !NSThread.isMainThread;
-    there = [NSFileManager.defaultManager fileExistsAtPath:snap];
-    snapped = message;
-  });
-  double began = MVNowMs();
-  [first handle:@"snapshot" message:@{@"file": snap}];
-  double held = MVNowMs() - began;
-  for (int i = 0; i < 300 && !snapped; i++) MVPump(0.01);
-  MVCheck(@"a picture of the window is written off the main thread, and said once it is", offMain && there && [snapped[@"ok"] boolValue],
-          [NSString stringWithFormat:@"off the main thread %d, there %d, the main thread held %.1f ms", offMain, there, held]);
-  [NSFileManager.defaultManager removeItemAtPath:snap error:nil];
+  checkSnapshot(first);
   MVTapEmits(^(NSDictionary *message) {
     [said addObject:message];
   });
@@ -317,6 +424,9 @@ void MVCheckStill(void) {
   [MVStage keepStillsOf:@[@{@"id": @"still-1", @"state": @"stopped"}]];
   MVCheck(@"chosen again: a device that stops keeps no picture of before", kept && ![MVStage hasStill:@"still-1"], nil);
   checkFreed(hub, attach);
+  checkKeptBar(hub, attach, said);
+  checkLetGoLater(attach);
+  checkHeldAgain();
   MVTapEmits(nil);
   [hub.room.window orderOut:nil];
 }

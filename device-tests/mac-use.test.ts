@@ -84,7 +84,8 @@ async function table(): Promise<Row[]> {
       ppid: Number(ppid),
       rss: Number(rss) / 1024,
       cpu: clock(time),
-      comm: comm.join(' ').split('/').at(-1) ?? '',
+      // a copy of its own: a slice of ps's words held all of them, 0.27 MB each 2 s, 120 MB of this process in 15 minutes
+      comm: Buffer.from(comm.join(' ').split('/').at(-1) ?? '').toString(),
     }));
 }
 /** This process and every one under it, the count's own `ps`, `sample` and busy loops left out. */
@@ -214,7 +215,8 @@ function stepper() {
     await act();
     steps.push({ name, from, to: nowMs(), wall: [wall[0], Date.now()], probe });
     const sampler = samplers.get(name);
-    if (sampler) {
+    // one whose 30 s ran out before the step ended has gone already, and is waited for no more
+    if (sampler?.exitCode === null && sampler.signalCode === null) {
       sampler.kill('SIGINT');
       sampling.push(new Promise((r) => sampler.once('exit', r)));
     }

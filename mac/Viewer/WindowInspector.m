@@ -1,5 +1,6 @@
 // The system's Inspector: one to a window, edge to edge, holding the panes of the device that has the toolbar. A window
 // of its own opens with it closed; the hub's stands open, with a word in it while no device does.
+#import "Place.h"
 #import "WindowParts.h"
 
 void MVGiveWay(NSSplitViewItem *item, BOOL narrow, BOOL *gaveWay) {
@@ -58,12 +59,33 @@ void MVGiveWay(NSSplitViewItem *item, BOOL narrow, BOOL *gaveWay) {
 }
 
 - (void)hold:(nullable NSView *)pane onMove:(nullable void (^)(void))onMove {
-  [_pane removeFromSuperview];
+  NSView *was = _pane;
   _pane = pane;
   void (^before)(void) = _onMove;
   _onMove = onMove;
   _empty.hidden = pane != nil;
-  if (pane) {
+  // the one held before hides now and is taken out from half a second on, its panes a pass each and then itself: an
+  // Inspector that had shown six panes held the pass of a choice 19 ms more, and on its own, all at once, 57 ms. Each is
+  // held weakly: a wait holds what it holds until libdispatch lets go of the wait, later and in another pass. One held
+  // again puts back the pane it shows, and each other as it is shown
+  if (was && was != pane) {
+    was.hidden = YES;
+    __weak MVInspectorSlot *weak = self;
+    __weak NSView *gone = was;
+    NSMutableArray<dispatch_block_t> *steps = [NSMutableArray array];
+    for (NSInteger at = 0; [was isKindOfClass:MVInspector.class] && at < MVPanes; at++)
+      if ([(MVInspector *)was madePane:at]) [steps addObject:^{
+        if (weak.pane != gone && gone.hidden) [[(MVInspector *)gone madePane:at] removeFromSuperview];
+      }];
+    [steps addObject:^{
+      if (weak.pane != gone && gone.hidden) [gone removeFromSuperview];
+    }];
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.5 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+      MVInPasses(steps);
+    });
+  }
+  pane.hidden = NO;
+  if (pane && pane.superview != _holder.view) {
     NSView *view = _holder.view;
     pane.translatesAutoresizingMaskIntoConstraints = NO;
     [view addSubview:pane];
@@ -74,6 +96,7 @@ void MVGiveWay(NSSplitViewItem *item, BOOL narrow, BOOL *gaveWay) {
       [pane.trailingAnchor constraintEqualToAnchor:view.trailingAnchor],
     ]];
   }
+  if ([pane isKindOfClass:MVInspector.class]) [(MVInspector *)pane placeChosen];
   if (before) before();
   if (onMove) onMove();
 }

@@ -1,6 +1,6 @@
 // A device's controls as the system's own toolbar: window dragging, overflow and its glass come with it. Each item is a
 // button of the table, in a group by what it is for, and the window's title and subtitle say which device and how it is.
-#import "Window.h"
+#import "WindowParts.h"
 
 // a title is as wide as its words, up to the room the bar leaves before the capsule at its widest; it has 150 points
 // wherever that room is less, narrow enough that what the capsule says while a measure runs folds no control away
@@ -53,7 +53,11 @@ static const double kSymbolSize = 14, kButtonWide = 28, kTitleWidest = 150, kTit
   MVTitleLines *_lines;
   NSLayoutConstraint *_titleWide;
   id _watchWithin;
-  __weak NSToolbar *_made;
+  NSToolbar *_made;
+  /// What was painted on it since it was made, to be put back for a device that takes it over.
+  NSMutableSet<NSString *> *_painted;
+  /// What AppKit gives a button that shows only an image where none is set: a pixel of nothing.
+  NSImage *_blank;
   BOOL _switchHidden;
 }
 
@@ -64,6 +68,7 @@ static const double kSymbolSize = 14, kButtonWide = 28, kTitleWidest = 150, kTit
     _action = action;
     _buttons = [NSMutableDictionary dictionary];
     _inks = [NSMutableDictionary dictionary];
+    _painted = [NSMutableSet set];
     _capsule = [MVCapsule new];
     _capsule.target = target;
     _capsule.action = action;
@@ -73,6 +78,7 @@ static const double kSymbolSize = 14, kButtonWide = 28, kTitleWidest = 150, kTit
 }
 
 - (NSToolbar *)toolbar {
+  if (_made) return _made;
   NSToolbar *bar = [[NSToolbar alloc] initWithIdentifier:@"device"];
   bar.delegate = self;
   bar.displayMode = NSToolbarDisplayModeIconOnly;
@@ -101,6 +107,7 @@ static const double kSymbolSize = 14, kButtonWide = 28, kTitleWidest = 150, kTit
   NSButton *button = [[MVBarButton alloc] initWithFrame:NSZeroRect];
   button.title = @"";
   button.imagePosition = NSImageOnly;
+  if (!_blank) _blank = button.image;
   button.target = _target;
   button.action = _action;
   button.bezelStyle = NSBezelStyleToolbar;
@@ -218,6 +225,30 @@ static const double kSymbolSize = 14, kButtonWide = 28, kTitleWidest = 150, kTit
 
 - (void)paint:(NSString *)name symbol:(NSString *)symbol color:(NSColor *)color {
   [_inks[name] paint:symbol color:color];
+  [_painted addObject:name];
+}
+
+- (NSArray<NSArray<NSString *> *> *)groups {
+  return _groups;
+}
+
+- (void)serve:(id)target {
+  _target = target;
+  for (NSString *name in _buttons) {
+    NSButton *button = _buttons[name];
+    button.target = target;
+    if (button == _capsule) continue;
+    // as a bar is made: a recording, a flow's or the pair's said here was the device's before
+    button.enabled = YES;
+    button.state = NSControlStateValueOff;
+    button.image = _blank;
+    button.contentTintColor = nil;
+    button.toolTip = MVControlTitle(name);
+    button.accessibilityLabel = MVControlTitle(name);
+  }
+  for (NSString *name in _painted) [_inks[name] paint:MVControlSymbol(name) color:MVInkColor()];
+  [_painted removeAllObjects];
+  [self setName:@"" about:nil];
 }
 
 - (nullable NSToolbarItem *)toolbar:(NSToolbar *)toolbar itemForItemIdentifier:(NSToolbarItemIdentifier)name willBeInsertedIntoToolbar:(BOOL)flag {

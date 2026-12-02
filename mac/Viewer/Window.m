@@ -126,9 +126,11 @@ MVShow MVShowOf(BOOL focus, BOOL behind) {
 - (void)leave {
   [_root removeFromSuperview];
   [self letGoOfInspector];
-  if (_window.toolbar != _toolbar) return;
-  _window.toolbar = _room.bare;
-  _window.title = MVWord(@"Devices");
+  if (_window.toolbar == _toolbar) {
+    _window.toolbar = _room.bare;
+    _window.title = MVWord(@"Devices");
+  }
+  [self giveBackBar];
 }
 
 - (void)configure:(NSDictionary *)attach {
