@@ -138,17 +138,17 @@ export class Input {
 }
 
 /**
- * The keyboard lockdown's international values name, read as a whole: none where they name none. On an iPhone 13 Pro
- * Max on 24B156 they named none, while a question by the key alone answered US QWERTY, the first of its keyboards, and
- * the phone typed by Turkish Q: letters by the US table came out of the wrong keys. Which keyboard that key answers is
- * not known.
+ * The keyboard to type by, as lockdown names it: its international values' own where they hold one, else its answer to
+ * that key alone. Neither tells the layout in use, which a phone set to automatic takes from the keyboard chosen on it:
+ * an iPhone 13 Pro Max on 24B156 held none, answered US QWERTY, the first of its keyboards, and typed by Turkish Q. So
+ * what a field holds after the keys is read back.
  */
-export const keptKeyboard = (international: unknown) => {
-  const kept = (international as { Keyboard?: unknown } | undefined)?.Keyboard;
-  return typeof kept === 'string' ? kept : undefined;
+export const namedKeyboard = (international: unknown, keyed: unknown) => {
+  const held = (international as { Keyboard?: unknown } | undefined)?.Keyboard;
+  return typeof held === 'string' ? held : typeof keyed === 'string' ? keyed : undefined;
 };
 
-/** Lockdown's values over the tunnel: what the phone is, and what keyboard it types by. */
+/** Lockdown's values over the tunnel: what the phone is, and the keyboard they name. */
 async function lockdownValues(stack: IpStack, port: number | undefined) {
   if (!port) throw new Error('the phone lists no lockdown service');
   const connection = await stack.connect(port);
@@ -168,7 +168,10 @@ async function lockdownValues(stack: IpStack, port: number | undefined) {
       await number('ScreenHeight'),
       await number('ScreenScaleFactor'),
     ];
-    const keyboard = keptKeyboard(await value('com.apple.international'));
+    const keyboard = namedKeyboard(
+      await value('com.apple.international'),
+      await value('com.apple.international', 'Keyboard'),
+    );
     return {
       screen: { w: w / density, h: h / density, density },
       keyboard,

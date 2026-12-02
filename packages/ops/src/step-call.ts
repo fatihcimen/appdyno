@@ -13,7 +13,7 @@ import type { Session } from './session.js';
 import { ToolError } from './tool.js';
 import { backFromAlert } from './noticed.js';
 import type { Policy } from './policy.js';
-import { LEAVES_APP, NOTHING_TO_READ, readBack, SHORTCUT_LEAVES } from './keys.js';
+import { byLayout, LEAVES_APP, NOTHING_TO_READ, readBack, SHORTCUT_LEAVES } from './keys.js';
 import { mayLeave, pressOther } from './press-other.js';
 import { LONG_PRESS_MS, Step, keyPress, showSelector } from './step-schemas.js';
 import type { scrollingFor } from './scroll.js';
@@ -150,10 +150,17 @@ async function typeText(
       r,
       done: `sent the keys of ${n} characters${st.submit ? ' and Enter' : ''}, but no field reported the keyboard focus and none read back holds them: read the screen for where they went${started}${asIs ? `; ${asIs}` : ''}`,
     };
-  // never the text itself (it may be a phone number or a code)
+  // never the text asked (it may be a phone number or a code); what a field holds instead is the screen's, but a secret's
+  const other = r.landed === undefined ? '' : `: ${JSON.stringify(r.landed)}`;
+  const read =
+    r.verified === false
+      ? `, the field read back holds other text${other}`
+      : r.verified === undefined
+        ? ', not read back'
+        : '';
   return {
     r,
-    done: `typed (${n} characters${st.submit && r.submitted !== false ? ', submitted' : ''}${r.verified === false ? ', the field read back holds other text' : r.verified === undefined ? ', not read back' : ''}${r.submitted === false ? ', so it was not submitted' : ''}${started})${asIs ? `; ${asIs}` : ''}`,
+    done: `typed (${n} characters${st.submit && r.submitted !== false ? ', submitted' : ''}${read}${r.submitted === false ? ', so it was not submitted' : ''}${started})${r.verified === true ? '' : byLayout(r.layout)}${asIs ? `; ${asIs}` : ''}`,
   };
 }
 

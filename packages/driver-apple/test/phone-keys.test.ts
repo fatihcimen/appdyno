@@ -37,7 +37,7 @@ describe('typing on a phone by its keyboard layout', () => {
 
   it('refuses by name what only a dead key types there, with nothing typed', () => {
     expect(() => strokesFor('a`b´', TURKISH)).toThrow(
-      'no key of this phone\'s Turkish Q keyboard types "`" "´"',
+      'no key of Turkish Q, the keyboard this phone\'s lockdown names, types "`" "´"',
     );
   });
 

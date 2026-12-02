@@ -62,10 +62,20 @@ const APPS_OWN = keysThat('appsOwn');
 export function readBack(
   name: string,
   key: string,
-  pressed: { verified?: boolean; noFocus?: boolean }[],
+  pressed: { verified?: boolean; noFocus?: boolean; layout?: string }[],
 ) {
   const unseen = pressed.filter((p) => p.verified === false).length;
   const lost = pressed.length > 1 ? `${String(unseen)} of them` : 'it';
   const blind = pressed.some((p) => p.noFocus) && !APPS_OWN.has(key);
-  return `${unseen ? `, but the field read back does not show ${lost}` : ''}${blind ? `; no field had the keyboard focus: ${name} went to the screen, and nothing was read back` : ''}`;
+  return `${unseen ? `, but the field read back does not show ${lost}` : ''}${blind ? `; no field had the keyboard focus: ${name} went to the screen, and nothing was read back` : ''}${byLayout(pressed.find((p) => p.verified !== true)?.layout)}`;
 }
+
+/**
+ * An iPhone driven with nothing installed sends keys by the layout of the keyboard its lockdown names, which it may not
+ * type by: where nothing read back that they typed what was asked, which layout, and what to do where it types by
+ * another.
+ */
+export const byLayout = (layout: string | undefined) =>
+  layout
+    ? `; the keys went by ${layout}, the keyboard this phone's lockdown names, and a phone typing by another layout puts other letters: switch its keyboard to ${layout}, or build the signed runner, which types by the on-screen keyboard (\`appdyno ios build\`)`
+    : '';

@@ -67,12 +67,15 @@ function measured(rows: typeof TURKISH_Q): Map<string, Stroke> {
 
 const turkishQ = measured(TURKISH_Q);
 
-/** By the keyboard lockdown's values name: an iPhone 13 Pro Max typed by Turkish Q while its keyed read named it. */
+/**
+ * By the keyboard lockdown names, whose layout the phone may not type by: an iPhone 13 Pro Max named US QWERTY and typed
+ * by Turkish Q, so what a field holds after is read back.
+ */
 const TABLES: Record<string, { name: string; strokeOf: (c: string) => Stroke | undefined }> = {
   'tr_TR@sw=Turkish-Q;hw=Automatic': { name: 'Turkish Q', strokeOf: (c) => turkishQ.get(c) },
   // shortcut: the US table is a simulator's, not measured on a phone; measure it on one with a US keyboard
   'en_US@sw=QWERTY;hw=Automatic': {
-    name: 'US',
+    name: 'US QWERTY',
     strokeOf: (c) => {
       const u = usageOf(c);
       return u && { usage: u.usage, ...(u.shift && { shift: true as const }) };
@@ -81,6 +84,10 @@ const TABLES: Record<string, { name: string; strokeOf: (c: string) => Stroke | u
 };
 
 export const RUNNER_HINT = 'the signed runner does it: build it with `appdyno ios build`';
+
+/** The layout keys go by for a phone whose lockdown names `keyboard`, where a table here has it. */
+export const layoutOf = (keyboard: string | undefined) =>
+  keyboard === undefined ? undefined : TABLES[keyboard]?.name;
 
 /**
  * The strokes that type `text` on a phone whose keyboard lockdown names `keyboard`. Refused, with nothing sent, for a
@@ -110,7 +117,7 @@ export function strokesFor(text: string, keyboard: string | undefined): Stroke[]
   if (missing.size)
     throw new DeviceError(
       'UNSUPPORTED',
-      `no key of this phone's ${table.name} keyboard types ${[...missing].map((c) => JSON.stringify(c)).join(' ')}`,
+      `no key of ${table.name}, the keyboard this phone's lockdown names, types ${[...missing].map((c) => JSON.stringify(c)).join(' ')}`,
       RUNNER_HINT,
     );
   return strokes;

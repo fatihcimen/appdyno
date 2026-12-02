@@ -19,8 +19,10 @@ import {
 const APP = 'dev.appdyno.fixture';
 const RUNNER = 'dev.appdyno.Runner.xctrunner';
 
-/** The keyboard the phone's lockdown keeps, read by a connection of this test's own before the session holds one. */
-async function keptKeyboard(udid: string) {
+const TURKISH = 'tr_TR@sw=Turkish-Q;hw=Automatic';
+
+/** The keyboard the phone's lockdown names, read by a connection of this test's own before the session holds one. */
+async function namedKeyboard(udid: string) {
   const stream = await loadPhoneStream();
   if (!stream) throw new Error('no phone stream to read the keyboard by');
   const link = await stream.bare(udid);
@@ -45,7 +47,7 @@ describe.runIf(IPHONE)('an iPhone driven with nothing installed', () => {
 
   beforeAll(async () => {
     runnerBefore = await runner();
-    keyboard = await keptKeyboard(IPHONE);
+    keyboard = await namedKeyboard(IPHONE);
     const provider = chosen
       ? iphoneProvider()
       : { ...iphoneProvider(), open: (serial: string) => new IosBarePhone(serial) };
@@ -92,14 +94,18 @@ describe.runIf(IPHONE)('an iPhone driven with nothing installed', () => {
     expect(r.text).toContain('Enter your details');
   }, 60_000);
 
-  it('types Turkish letters true by the keys of the phone layout, read back from the field, and none where lockdown names none', async () => {
+  it('types Turkish letters true by the keys of the layout lockdown names, read back from the field, and none it has no key for', async () => {
     await open('turkish');
     const text = 'Iğdır ılık şiş öğütücü çiçek';
     const r = await call('type_text', { text, selector: { text: 'Yazı' } });
-    if (!keyboard) {
-      // nothing tells the layout: no key goes, where a US one taken for it typed "ı" for each "i"
+    if (keyboard !== TURKISH) {
+      // a US one, as this iPhone 13 Pro Max's lockdown answers, has no key for "ğ": no key goes
       expect(r.error).toBe(true);
-      expect(r.text).toContain('name no keyboard');
+      expect(r.text).toMatch(
+        keyboard
+          ? /no key of .*, the keyboard this phone's lockdown names, types "ğ"/
+          : /name no keyboard/,
+      );
       expect((await call('read_screen')).text).toContain('"Yazılan:"');
       return;
     }
@@ -114,6 +120,25 @@ describe.runIf(IPHONE)('an iPhone driven with nothing installed', () => {
     expect(r.error, r.text).toBe(false);
     expect((await call('read_screen')).text).toContain('Basılan: İptal');
   }, 60_000);
+
+  it('says what landed and the layout the keys went by, where the phone types by another', async () => {
+    await open('turkish');
+    // plain letters each layout has, but for the "i" key, which a Turkish Q phone types "ı"
+    const r = await call('type_text', { text: 'Kapi', selector: { text: 'Yazı' } });
+    const shown = /Yazılan: ([^"]*)"/.exec((await call('read_screen')).text)?.[1];
+    console.log('typed by', keyboard, '|', r.text.split('\n')[0], '| shown', shown);
+    expect(r.error).toBe(false);
+    if (shown === 'Kapi') {
+      expect(r.text).not.toContain('holds other text');
+      return;
+    }
+    // what the answer says landed is what the field shows
+    expect(r.text).toContain(`the field read back holds other text: ${JSON.stringify(shown)}`);
+    expect(r.text).toMatch(
+      /the keys went by (US QWERTY|Turkish Q), the keyboard this phone's lockdown names/,
+    );
+    expect(r.text).toContain('appdyno ios build');
+  }, 90_000);
 
   it('swipes a list on', async () => {
     await open('list');

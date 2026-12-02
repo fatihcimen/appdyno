@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { FrontApp, Input, keptKeyboard } from '../bare.js';
+import { FrontApp, Input, namedKeyboard } from '../bare.js';
 import type { DtxClient, DtxMessage } from '../dtx.js';
 import type { PhoneHid } from '../phone-hid.js';
 
@@ -159,17 +159,26 @@ describe('input to a phone with nothing installed', () => {
 });
 
 describe('the keyboard lockdown names', () => {
-  it('is none where its international values name none, whatever a question by its key alone answers', () => {
-    // as an iPhone 13 Pro Max on 24B156 listed them, its lists cut short: asked for Keyboard alone, it said US QWERTY,
-    // the first of its three keyboards, and the phone typed by Turkish Q
-    const kept = {
-      Language: 'tr-TR',
-      Locale: 'tr_TR',
-      SupportedKeyboards: ['emoji', 'en_US', 'tr_TR'],
-    };
-    expect(keptKeyboard(kept)).toBeUndefined();
-    const turkish = 'tr_TR@sw=Turkish-Q;hw=Automatic';
-    expect(keptKeyboard({ ...kept, Keyboard: turkish })).toBe(turkish);
-    expect(keptKeyboard(undefined)).toBeUndefined();
+  // as an iPhone 13 Pro Max on 24B156 listed them, its lists cut short: asked for Keyboard alone, it said US QWERTY,
+  // the first of its three keyboards, and the phone typed by Turkish Q
+  const held = {
+    Language: 'tr-TR',
+    Locale: 'tr_TR',
+    SupportedKeyboards: ['emoji', 'en_US', 'tr_TR'],
+  };
+  const [turkish, us] = ['tr_TR@sw=Turkish-Q;hw=Automatic', 'en_US@sw=QWERTY;hw=Automatic'];
+
+  it("is the international values' own where they hold one, whatever the key alone answers", () => {
+    expect(namedKeyboard({ ...held, Keyboard: turkish }, us)).toBe(turkish);
+  });
+
+  it('is the answer to the key alone where the values hold none', () => {
+    expect(namedKeyboard(held, us)).toBe(us);
+    expect(namedKeyboard(undefined, us)).toBe(us);
+  });
+
+  it('is none where neither names one', () => {
+    expect(namedKeyboard(held, undefined)).toBeUndefined();
+    expect(namedKeyboard({ Keyboard: 3 }, { Keyboard: us })).toBeUndefined();
   });
 });

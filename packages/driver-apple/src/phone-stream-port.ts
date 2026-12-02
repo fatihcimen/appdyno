@@ -60,7 +60,10 @@ export type PhoneProcess = { processIdentifier: number; executable?: string };
 export type BarePhoneLink = {
   /** In points, as a touch is given. */
   screen: { w: number; h: number; density: number };
-  /** The keyboard the phone types by, as lockdown names it: `tr_TR@sw=Turkish-Q;hw=Automatic`. */
+  /**
+   * The keyboard lockdown names, as `tr_TR@sw=Turkish-Q;hw=Automatic`: keys go by its layout, which the phone may not
+   * type by.
+   */
   keyboard: string | undefined;
   osVersion: string;
   /** The phone's product type, as `iPhone14,3`. */

@@ -101,6 +101,11 @@ export const ActResult = z.object({
   verified: z.boolean().optional(),
   /** iOS: a keyboard's key went with no field holding the keyboard focus, so nothing was read back. */
   noFocus: z.boolean().optional(),
+  /**
+   * An iPhone driven with nothing installed: the layout its keys went by, of the keyboard lockdown names, which the
+   * phone may not type by, as `US QWERTY`.
+   */
+  layout: z.string().optional(),
 });
 export type ActResult = z.infer<typeof ActResult>;
 
@@ -112,6 +117,8 @@ export const TextResult = ActResult.extend({
   verified: z.boolean().optional(),
   /** False where `submit` was asked and Enter was not pressed, as the field read back holds other text. */
   submitted: z.boolean().optional(),
+  /** What the field read back holds where that is other text, but for a secret's. */
+  landed: z.string().optional(),
   focusMs: z.number(),
 });
 export type TextResult = z.infer<typeof TextResult>;
