@@ -106,6 +106,33 @@ const treeOf = (rows: Row[], skip: Set<number>) => {
 };
 
 /**
+ * The simulator's runner, which a session leaves on purpose: it ends with its simulator, by the watch runner-watch.ts
+ * starts beside it. Its xcodebuild, what that started and the watch, found by a watch that names this simulator; a
+ * runner with no watch is left running all the same. The first run on a simulator with no runner up started it, and
+ * failed on it.
+ */
+async function runnerKept() {
+  const { stdout } = await run('ps', ['-axww', '-o', 'pid=,ppid=,command=']);
+  const rows = stdout
+    .trim()
+    .split('\n')
+    .map((l) => {
+      const [pid = '', ppid = '', ...command] = l.trim().split(/\s+/);
+      return { pid: Number(pid), ppid: Number(ppid), command: command.join(' ') };
+    });
+  const kept = new Set<number>();
+  for (const r of rows) {
+    const m = / appdyno-runner-watch (\d+) \d+ (\S+)/.exec(r.command);
+    if (m?.[2] === UDID) kept.add(r.pid).add(Number(m[1]));
+  }
+  for (let grew = true; grew;) {
+    grew = false;
+    for (const r of rows) if (kept.has(r.ppid) && !kept.has(r.pid)) grew = !!kept.add(r.pid);
+  }
+  return kept;
+}
+
+/**
  * Each process of the tree's CPU, % of a core, and memory every 2 s while `steps` run: what a step burned, what grew.
  */
 function watchTree(skip: Set<number>) {
@@ -561,7 +588,10 @@ describe.runIf(UDID)('the Mac app used as a person uses it, on a busy Mac', () =
           after = await hubSwitched(hub, use, skip);
         });
         await pause(3_000);
-        const afterQuit = treeOf(await table(), skip).filter((r) => r.pid !== process.pid);
+        const kept = await runnerKept();
+        const afterQuit = treeOf(await table(), skip).filter(
+          (r) => r.pid !== process.pid && !kept.has(r.pid),
+        );
         const viewersLeft = (await table()).filter(
           (r) => r.comm.startsWith('appdyno-viewer') && !viewersBefore.has(r.pid),
         );
