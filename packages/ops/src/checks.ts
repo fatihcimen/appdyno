@@ -202,7 +202,11 @@ export function checksFor({
         Math.max(0, end - Date.now()),
       );
       if (!screen)
-        throw new ToolError('the screen could not be read: nothing to look in', 'NOT_FOUND');
+        throw new ToolError(
+          'the screen could not be read: nothing to look in',
+          'NOT_FOUND',
+          UNREAD,
+        );
       if (a.gone && met) unread(s, a.ref ?? showSelector(must(sel, 'a selector')));
       if (!met || a.gone || !hold) return { screen, met, found: found(screen), seen };
       const now = await held(s, screen, (x) => !!found(x), end);

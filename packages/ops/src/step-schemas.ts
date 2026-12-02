@@ -93,7 +93,7 @@ export const isKey = (k: string) =>
   (CROWN_WORDS as readonly string[]).includes(k.toLowerCase());
 
 /** What a key is, said to a caller that gave none. */
-export const A_KEY = `a key: ${Object.keys(WIRE_KEY).join(', ')}, or a small letter or digit, held keys first: command+a`;
+export const A_KEY = `a key: ${Object.keys(WIRE_KEY).join(', ')}, or a small letter or digit, held keys first: command+a (${MODIFIERS.join(', ')})`;
 
 const KeyWords = z
   .string()

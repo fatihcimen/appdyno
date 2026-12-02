@@ -390,7 +390,7 @@ function simulatorOp(ctx: ServerContext) {
     name: 'manage_simulator',
     title: 'Simulators and emulators',
     description:
-      'Start or stop an iOS simulator or Android emulator, only on request. list: what can be started; boot (name: id or name); create (name: an iOS model, android or a system; boots and selects it); shutdown (name; none: those this tool started); systems: iOS runtimes and Android images here and to download, sizes; download (name: a system; again: progress). Connected devices: list_devices. Returns the device.',
+      'Start or stop an iOS simulator or Android emulator, only on request. list: what can be started; boot (name: id or name); create (name: an iOS model, android or a system; boots and selects it); shutdown (name; none: those this tool started); systems: iOS runtimes and Android images here and to download, sizes; download (name: a system; again: progress). Connected devices: list_devices. Returns the device or list.',
     input: z
       .object({
         action: z.enum(['list', 'boot', 'create', 'shutdown', 'systems', 'download']),

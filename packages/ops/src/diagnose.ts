@@ -30,7 +30,11 @@ const DEFAULT_LINES = 200;
 /** What an answer may hold of a log, however long its lines. */
 const MAX_LOG_CHARS = 20_000;
 const MAX_ISSUES = 50;
-const Since = z.string().max(40).optional().describe('ISO time; default: since the last action');
+const Since = z
+  .string()
+  .max(40)
+  .optional()
+  .describe('ISO time or 5m; the log: default since the last action');
 
 function appOf(s: Session, ctx: ServerContext, app?: string) {
   const pkg = checkApp(ctx.policy, app ?? s.appId ?? '');

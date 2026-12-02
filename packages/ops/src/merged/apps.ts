@@ -13,7 +13,7 @@ export const manageApp = ({
     name: 'manage_app',
     title: 'Manage apps',
     description:
-      'Install and manage apps: list (all: system apps too), state, install (path, fresh; files: an .apk with its .dm or split APKs), uninstall, clear (data), stop (background: as the system ends it, state kept), suspend, resume, signal (args), await_exit, grant, revoke, reset_permission, run_job (Android), build_and_run (path: Xcode project or Gradle folder; scheme or module; configuration or variant; args, env). Starting one: launch_app; its data: transfer_files. Returns what was done.',
+      'Install and manage apps: list (all: system apps too), state, install (path, fresh; files: an .apk with its .dm or split APKs), uninstall, clear (data), stop (background: as the system ends it, state kept), suspend, resume, signal (args), await_exit (these four: iPhone), grant, revoke, reset_permission, run_job (Android), build_and_run (path: Xcode project or Gradle folder; scheme or module; configuration or variant; args, env). Starting one: launch_app; its data: transfer_files. Returns what was done.',
     input: z
       .object({
         action: z.enum(
@@ -58,7 +58,7 @@ export const transferFiles = ({
     name: 'transfer_files',
     title: 'Transfer files',
     description:
-      "File transfer between this Mac and the device. pull: download an app's data to the folder path (app: or an App Group, group.…). push: upload the folder path as its data, replacing it (stops the app; asks). media: photos, videos, vCards at path, taken out at the end. list: files, sizes under path, value levels. prefs: preferences; key and value set one, null removes (asks), undone at the end. sql: SQLite tables; value: a SELECT on a copy. An .apk or .ipa: manage_app. Returns what moved or was read.",
+      "File transfer between this Mac and the device. pull: download an app's data to folder path (app: or an App Group, group.…). push: upload folder path as its data, replacing it (stops the app; asks). media: photos, videos, vCards (simulator) at path, Android: undone at the end. list: files, sizes under path, value levels. prefs: preferences; key, value set one, null removes (asks), undone at the end. sql: SQLite tables; value: a SELECT on a copy. An .apk, .ipa: manage_app. Returns what moved or was read.",
     input: z
       .object({
         action: z.enum(['pull', 'push', 'media', 'list', 'prefs', 'sql']),
@@ -93,7 +93,7 @@ export const inspectApp = ({
     name: 'inspect_app',
     title: 'Inside an app',
     description:
-      "Reach inside an app where read_screen cannot: a web view, React Native, or an iPhone with no runner. Web view of a debuggable app: web_pages, web_elements (the DOM, at tap coordinates), web_click (selector: CSS), web_measure (boxes, style), web_eval (runs js in the page); page: id or part of a title or URL. Metro (localhost:8081): rn_targets, rn_logs (the JS console for ms), rn_reload, rn_dev_menu. The iPhone's accessibility service: ax_list, ax_press (name). Returns the listing, or what was done.",
+      "Reach inside an app where read_screen cannot: a web view, React Native, or an iPhone with no runner. Web view (simulator, debuggable Android): web_pages, web_elements (the DOM, at tap coordinates), web_click (selector: CSS), web_measure (boxes, style), web_eval (runs js in the page); page: id or part of a title or URL. Metro: rn_targets, rn_logs (the JS console for ms), rn_reload, rn_dev_menu. The iPhone's accessibility service: ax_list, ax_press (name; asks). Returns the listing or what was done.",
     input: z
       .object({
         action: z.enum([

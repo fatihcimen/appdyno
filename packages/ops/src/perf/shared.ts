@@ -80,11 +80,7 @@ export const Probe = z
     'iOS simulator: scroll and frames put the frame probe in the app (false: not), launch with true; it restarts the app once: open the screen again and call again',
   );
 
-export const Dsym = z
-  .string()
-  .max(1_000)
-  .optional()
-  .describe("the build's .dSYM or a folder of them");
+export const Dsym = z.string().max(1_000).optional().describe('a .dSYM or folder of them');
 
 /** A dSYM's path as the driver takes it; on Android simpleperf reads what the device holds, and one would do nothing. */
 export const symbolsOf = (policy: Policy, s: Session, dsym?: string) => {

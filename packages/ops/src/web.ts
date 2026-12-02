@@ -245,6 +245,7 @@ export function webOps(ctx: ServerContext) {
               throw new ToolError(
                 `nothing on the page matches ${selector} after ${NO_MATCH_WAIT_MS} ms`,
                 'NOT_FOUND',
+                'inspect_app web_elements lists what the page holds',
               );
             return hit;
           };

@@ -71,8 +71,9 @@ export function networkSetting(
   ) => {
     if (rule !== undefined && (!rules || rules.length > 1 || (add ?? from) !== undefined))
       throw new ToolError(
-        'rule goes with rules: one line takes its place, [] takes it out',
+        'rule is the id of one rule and goes with rules: one line takes its place, [] takes it out',
         'INVALID_ARGUMENT',
+        'capture_network mock with no rules lists them, each with its id',
       );
     const made = from === undefined ? undefined : await rulesFrom(s, now, from, asked);
     const sets = action === 'mock' ? (rules ?? made?.lines) : throttle;

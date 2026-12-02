@@ -145,7 +145,11 @@ async function finishReport(
   const serial = s.device.serial;
   const open = openReports.read(serial);
   if (action === 'stop' && !open)
-    throw new ToolError(`no report is open on ${serial}`, 'NOT_FOUND');
+    throw new ToolError(
+      `no report is open on ${serial}`,
+      'NOT_FOUND',
+      'record_session with kind report and action start opens one',
+    );
   if (!open) ownFolder(dir, namedDir(ctx.policy, serial, dir));
   const timeline = action === 'stop' ? await s.timeline?.finish() : undefined;
   const r = await writeReport(ctx, s, open?.dir ?? namedDir(ctx.policy, serial, dir), open?.since);

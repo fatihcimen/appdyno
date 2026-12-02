@@ -180,6 +180,8 @@ const withoutChecks = (v: unknown): unknown => {
     Object.entries(v)
       // an object under such a name is an argument called that
       .filter(([k, x]) => !SERVER_CHECKS.has(k) || typeof x === 'object')
+      // a record's keys are strings in JSON whatever a schema says of them
+      .filter(([k, x]) => k !== 'propertyNames' || JSON.stringify(x) !== '{"type":"string"}')
       .map(([k, x]) => [k, withoutChecks(x)]),
   );
 };

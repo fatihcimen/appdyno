@@ -155,7 +155,7 @@ describe('webview', () => {
       'clicked button "Pay"',
     );
     expect((await call('inspect_app', { action: 'web_click', selector: '#none' })).text).toBe(
-      'NOT_FOUND: nothing on the page matches #none after 1500 ms',
+      'NOT_FOUND: nothing on the page matches #none after 1500 ms\nhint: inspect_app web_elements lists what the page holds',
     );
   });
 

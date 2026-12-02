@@ -159,7 +159,12 @@ async function unlockNow(device: Device) {
     };
     const stands = await type();
     // nothing was tried, and nothing counted
-    if (!stands) throw new ToolError('this device cannot type a passcode yet', 'UNSUPPORTED');
+    if (!stands)
+      throw new ToolError(
+        'this device cannot type a passcode yet',
+        'UNSUPPORTED',
+        'ask_person has a person open it',
+      );
     if (stands === 'still locked') throw store().stillLocked(key);
     // a person's own unlock lifts the count, and never the mark of a passcode that did not open it
     if (stands === 'unlocked') store().opened(key);

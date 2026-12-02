@@ -11,7 +11,7 @@ export const listDevices = ({
     name: 'list_devices',
     title: 'List devices',
     description:
-      "List connected phones, simulators and emulators. Returns each one's serial, state, model, whether this server may drive it, who holds it, what blocks it and the fix. selected: true gives only the device in use, with OS, screen, agent version and the app in front. To pick one: use_device; one not running: manage_simulator.",
+      "List connected phones, simulators and emulators. Returns each one's serial, state, model, whether this server may drive it, who holds it, what blocks it and the fix. selected: true: only the device in use, with OS, screen, agent version and the app in front. To pick one: use_device; one not running: manage_simulator.",
     input: z.object({ selected: z.boolean().optional() }).strict(),
     annotations: READ,
     parts: [all, one],
@@ -31,7 +31,7 @@ export const setDevice = ({
     name: 'set_device',
     title: 'Device conditions',
     description:
-      "Read or set a device condition: dark mode, orientation (landscape), GPS location, clipboard, Face ID, fingerprint, memory warning, shake, text size, locale, slow network, airplane mode and the rest name lists. No value reads it. App permissions: manage_app; photos: transfer_files; the device to drive: use_device. Returns the value; orientation the screen too. What it sets is put back at the session's end or by restore, except the clipboard.",
+      "Read or set a device condition: dark mode, orientation (landscape), GPS location, clipboard, Face ID, fingerprint, memory warning, shake, text size, locale, slow network, airplane mode and the rest name lists. No value reads it; restore, shake, unlock, memory_warning act. App permissions: manage_app; photos: transfer_files; the device to drive: use_device. Returns the value; orientation the screen too. What it sets is put back at the session's end or by restore, except the clipboard and one-shots.",
     input: z
       .object({
         name: z.enum([

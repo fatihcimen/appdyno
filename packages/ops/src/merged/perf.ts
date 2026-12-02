@@ -22,7 +22,7 @@ export const measurePerformance = (
     name: 'measure_performance',
     title: 'Measure performance',
     description:
-      "Measure performance by metric. launch: startup time, cold, warm or hot, over repeats; trace: why. scroll: jank and frozen frames of a list (x,y or selector). heap: memory leaks, the heap to a file. frames: why frames were slow, hitches, hangs (what). cpu: top functions over seconds. snapshot: CPU, memory, frames, load and heat now (also). Returns numbers, findings, a trace's path; scenario keeps the run for compare_performance, which judges kept runs.",
+      "Measure performance by metric. launch: startup time (mode) over repeats; trace: why. scroll: jank and frozen frames of a list (x,y or selector). heap: memory leaks, the heap to a file. frames: why frames were slow, hitches, hangs (what). cpu: top functions over seconds. snapshot: CPU, memory, frames, load and heat now (also). Returns numbers, findings, a trace's path; each run is kept for compare_performance, and with scenario (snapshot, launch, scroll) judged now.",
     input: z
       .object({
         metric: z.enum(['snapshot', 'launch', 'scroll', 'frames', 'cpu', 'heap']),
@@ -57,7 +57,7 @@ export const comparePerformance = ({
     name: 'compare_performance',
     title: 'Performance baseline and gate',
     description:
-      "Gate measure_performance's runs on baseline and budgets in .appdyno/perf/: a performance regression gate. compare fails the last runs on a change statistically and practically significant. baseline keeps them, 3 needed; budget sets a kind's max, min. why replays a regression's flow for its cause, reference its baseline side, restarting the app. functions diffs two cpu runs (from, to). query: read-only sql on a kept trace, bounded. dashboard: a page. prune deletes traces past limitGb. Returns the verdict.",
+      "Gate measure_performance's runs on baseline, budgets in .appdyno/perf/: a performance regression gate. compare fails the last runs on a significant change. baseline adds them, 3 needed; budget sets a kind's max, min. why replays a regression's flow for its cause, reference keeps the good build's side, restarting the app. functions diffs two cpu runs (from, to). query: read-only sql (a .trace: table) on a kept trace file, bounded. dashboard: a page. prune deletes traces past limitGb. Returns the verdict.",
     input: z
       .object({
         ...gate.input.shape,
