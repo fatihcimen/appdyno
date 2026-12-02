@@ -589,7 +589,13 @@ describe.runIf(UDID)('the Mac app used as a person uses it, on a busy Mac', () =
         });
         await pause(3_000);
         const kept = await runnerKept();
-        const afterQuit = treeOf(await table(), skip).filter(
+        const rows = await table();
+        // the watch's sleep of a second begun after the walk above, which reported one left running, is the watch's too
+        for (let grew = true; grew;) {
+          grew = false;
+          for (const r of rows) if (kept.has(r.ppid) && !kept.has(r.pid)) grew = !!kept.add(r.pid);
+        }
+        const afterQuit = treeOf(rows, skip).filter(
           (r) => r.pid !== process.pid && !kept.has(r.pid),
         );
         const viewersLeft = (await table()).filter(
