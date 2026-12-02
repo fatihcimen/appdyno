@@ -2,17 +2,18 @@
 
 [English](upgrade-1.5.md)
 
-1.5.0 hiçbir şeyin adını değiştirmez. 28 araç adlarını, komutlarını ve argümanlarını korur; eklediği her parametre ya da eylem verilmeyebilir. 1.4 ile kurulmuş bir düzenin karşılaşabilecekleri, erişilebilirliğin nasıl değerlendirildiğindedir: bir flow'un `audit` adımı, başka türlüsü söylenmedikçe daha az bulgu sayar ve bir erişilebilirlik sorununun `rule` alanının yeni bir kimliği vardır. Bu sayfa ikisini de anlatır.
+1.5.0 hiçbir şeyin adını değiştirmez. 28 araç adlarını, komutlarını ve argümanlarını korur; eklediği her parametre ya da eylem verilmeyebilir. 1.4 ile kurulmuş bir düzenin karşılaşabilecekleri, erişilebilirliğin nasıl değerlendirildiğindedir: bir flow'un `audit` adımı, başka türlüsü söylenmedikçe daha az bulgu sayar ve bir erişilebilirlik sorununun `rule` alanının yeni bir kimliği vardır. Bir tane daha var: sizin çalıştırdığınız bir proxy uygulaması üzerinden bir yakalama, dışa aktarılan dosyasından okunur. Bu sayfa her birini anlatır.
 
 ## Kısaca
 
-| elinizde olan                                                | yapılacak                                                                      |
-| ------------------------------------------------------------ | ------------------------------------------------------------------------------ |
-| `audit` adımı her sorunu sayması gereken bir flow            | [`gate=all` ekleyin](#bir-flowun-denetimi-kesin-başarısızlıkları-sayar)        |
-| `audit` adımı önceden başarısız olduğu yerde geçen bir flow  | [neyi saydığına bakın](#bir-flowun-denetimi-kesin-başarısızlıkları-sayar)      |
-| 1.4'te bir `audit` adımının `max=` değerini tutmuş bir kayıt | [ona bir eşik verin](#bir-flowun-denetimi-kesin-başarısızlıkları-sayar)        |
-| bir sorunun `rule` alanını okuyan kod ya da filtre           | [yeni kimliklerle eşleştirin](#bir-sorunun-kuralı-appdynonun-kendi-kimliğidir) |
-| araçların adları, `audit` adımı olmayan bir flow, cihazlar   | [hiçbir şey](#aynı-kalanlar)                                                   |
+| elinizde olan                                                     | yapılacak                                                                                         |
+| ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `audit` adımı her sorunu sayması gereken bir flow                 | [`gate=all` ekleyin](#bir-flowun-denetimi-kesin-başarısızlıkları-sayar)                           |
+| `audit` adımı önceden başarısız olduğu yerde geçen bir flow       | [neyi saydığına bakın](#bir-flowun-denetimi-kesin-başarısızlıkları-sayar)                         |
+| 1.4'te bir `audit` adımının `max=` değerini tutmuş bir kayıt      | [ona bir eşik verin](#bir-flowun-denetimi-kesin-başarısızlıkları-sayar)                           |
+| bir sorunun `rule` alanını okuyan kod ya da filtre                | [yeni kimliklerle eşleştirin](#bir-sorunun-kuralı-appdynonun-kendi-kimliğidir)                    |
+| sizin çalıştırdığınız bir proxy uygulaması üzerinden bir yakalama | [onu HAR olarak dışa aktarın](#sizin-çalıştırdığınız-bir-proxy-uygulaması-üzerinden-bir-yakalama) |
+| araçların adları, `audit` adımı olmayan bir flow, cihazlar        | [hiçbir şey](#aynı-kalanlar)                                                                      |
 
 ## Bir flow'un denetimi kesin başarısızlıkları sayar
 
@@ -53,6 +54,10 @@ Bir erişilebilirlik sorununun `check_screen` verisindeki ve kütüphanenin `aud
 iOS'ta, kontrastını appdyno'nun kendi ölçüsünün başarısız saydığı bir metin bir `text-contrast` bulgusudur ve sistemin denetiminden ikinci bir bulgu gelmez. [Erişilebilirlik standartları](../reference/tools.tr.md#erişilebilirlik-standartları) her kuralı, ölçütlerini ve neyi değerlendirdiğini listeler; yalnızca bir ayar altında çalışan kurallar da oradadır.
 
 Her bulgunun ayrıca bir `id` alanı vardır ve öğenin kendi düzeltmesinden sonra aynı kalır: bir bulguyu taramadan taramaya izleyen bir filtre `rule` alanını değil, `id` alanını okur.
+
+## Sizin çalıştırdığınız bir proxy uygulaması üzerinden bir yakalama
+
+appdyno artık, bir proxy uygulaması üzerinden yapılan bir yakalamanın oturumunu o uygulamanın komut satırı aracına sormaz. Oturumu HAR olarak dışa aktarın ve `capture_network` `read` aracına `har` olarak verin ya da Mac uygulamasının **HAR Aç…** komutuyla açın; böyle bir yakalamanın okunması bunu söyler. appdyno'nun kendi proxy'si ya da probe'u ile bir yakalama neyse odur: [Ağ](evidence.tr.md#ağ).
 
 ## Aynı kalanlar
 

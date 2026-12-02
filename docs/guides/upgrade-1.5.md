@@ -2,7 +2,7 @@
 
 [Türkçe](upgrade-1.5.tr.md)
 
-1.5.0 renames nothing. The 28 tools keep their names, their commands and their arguments, and each parameter or action it adds may be left out. What a 1.4 setup may meet is in how accessibility is judged: a flow's `audit` step counts fewer findings unless it is told otherwise, and an accessibility issue's `rule` has a new id. This page is both.
+1.5.0 renames nothing. The 28 tools keep their names, their commands and their arguments, and each parameter or action it adds may be left out. What a 1.4 setup may meet is in how accessibility is judged: a flow's `audit` step counts fewer findings unless it is told otherwise, and an accessibility issue's `rule` has a new id. One more is a capture through a proxy app you run, which is read from its export. This page is each of them.
 
 ## In short
 
@@ -12,6 +12,7 @@
 | a flow whose `audit` step passes where it failed      | [see what it counts](#a-flows-audit-counts-certain-failures) |
 | a recording that kept an `audit` step's `max=` in 1.4 | [give it a gate](#a-flows-audit-counts-certain-failures)     |
 | code or a filter that reads an issue's `rule`         | [match the new ids](#an-issues-rule-is-appdynos-own)         |
+| a capture through a proxy app you run                 | [export it as HAR](#a-capture-through-a-proxy-app-you-run)   |
 | the tools' names, a flow with no `audit`, the devices | [nothing](#what-stays-the-same)                              |
 
 ## A flow's audit counts certain failures
@@ -53,6 +54,10 @@ An accessibility issue's `rule`, in `check_screen`'s data and the library's `aud
 On iOS a text whose contrast appdyno's own measure fails is a `text-contrast` finding, with no second one from the system's audit. [Accessibility standards](../reference/tools.md#accessibility-standards) lists each rule, its criteria and what it judges, the rules that run only under a setting among them.
 
 Each finding also has an `id`, which stays the same after the element's own fix: a filter that follows one finding from scan to scan reads `id`, not `rule`.
+
+## A capture through a proxy app you run
+
+appdyno no longer asks a proxy app's command-line tool for the session of a capture through it. Export the session as HAR and give it to `capture_network` `read` as `har`, or open it with the Mac app's **Open HAR…**; a read of such a capture says so. A capture by appdyno's own proxy or probe is as it was: [Network](evidence.md#network).
 
 ## What stays the same
 
