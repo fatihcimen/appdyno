@@ -8,6 +8,8 @@ appdyno 1.5.0 judges an app's accessibility by WCAG. Each finding says how sure 
 
 ### Breaking
 
+[Upgrading from 1.4 to 1.5](docs/guides/upgrade-1.5.md) shows each with what to change.
+
 - A flow's `audit` step counts only the failed WCAG findings that are `certain`, unless `gate=` says otherwise, where 1.4 counted every issue the device's audit gave. On Android a contrast read from pixels and a target are `likely`, and on iOS the system's audit gives nothing `certain`, so a step can pass that failed before. A step that should still count every issue adds `gate=all`, as `audit gate=all max=2`.
 - An accessibility issue's `rule`, in `check_screen`'s data and the library's `audit`, is appdyno's rule id, as `target-size`, where it was the engine's, as `android.touchTarget`. Code or a filter that reads `rule` matches the new ids, which [Tools](docs/reference/tools.md#accessibility-standards) lists; `type` still names the device's check.
 

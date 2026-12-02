@@ -8,6 +8,8 @@ appdyno 1.5.0 bir uygulamanın erişilebilirliğini WCAG'e göre değerlendirir.
 
 ### Uyumluluğu bozan değişiklikler
 
+[1.4'ten 1.5'e geçiş](docs/guides/upgrade-1.5.tr.md) her birini neyin değişeceğiyle gösterir.
+
 - Bir flow'un `audit` adımı, `gate=` başka bir şey demedikçe, yalnızca `certain` olan başarısız WCAG bulgularını sayar; 1.4 cihazın denetiminin verdiği her sorunu sayıyordu. Android'de piksellerden okunan bir kontrast ve bir hedef `likely`'dir, iOS'ta sistemin denetimi `certain` hiçbir şey vermez; bu yüzden önceden başarısız olan bir adım geçebilir. Her sorunu saymayı sürdürmesi gereken bir adım, `audit gate=all max=2` gibi, `gate=all` ekler.
 - Bir erişilebilirlik sorununun `check_screen` verisindeki ve kütüphanenin `audit`'indeki `rule`'u, `target-size` gibi, appdyno'nun kural kimliğidir; önceden motorunkiydi, `android.touchTarget` gibi. `rule`'u okuyan kod ya da filtre yeni kimliklerle eşleşir, onları [Araçlar](docs/reference/tools.tr.md#erişilebilirlik-standartları) listeler; `type` hâlâ cihazın denetimini adlandırır.
 
