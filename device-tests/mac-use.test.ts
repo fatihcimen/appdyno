@@ -216,7 +216,7 @@ function stepper() {
     steps.push({ name, from, to: nowMs(), wall: [wall[0], Date.now()], probe });
     const sampler = samplers.get(name);
     // one whose 30 s ran out before the step ended has gone already, and is waited for no more
-    if (sampler && sampler.exitCode === null && sampler.signalCode === null) {
+    if (sampler?.exitCode === null && sampler.signalCode === null) {
       sampler.kill('SIGINT');
       sampling.push(new Promise((r) => sampler.once('exit', r)));
     }
