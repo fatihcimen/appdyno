@@ -132,6 +132,14 @@ export const en = {
         name: 'Your AI clients',
         text: 'It adds appdyno to each MCP client on this Mac.',
       },
+      {
+        name: 'The app’s network',
+        text: 'Each request with its headers and body. Mock an answer, hold a request or slow the network.',
+      },
+      {
+        name: 'Accessibility by WCAG',
+        text: 'Each finding marked on the screen, with the criterion it fails and what was measured.',
+      },
     ],
     download: 'Download the Mac app',
     after:
@@ -164,6 +172,14 @@ export const en = {
       {
         q: 'What do I need to run it?',
         a: 'A Mac, or Linux for Android alone, and Node 22 or newer. The Mac app carries its own Node, and runs on Apple silicon with macOS 13.5 or newer. iOS takes Xcode, and Android takes adb.',
+      },
+      {
+        q: 'Does it check accessibility?',
+        a: 'Yes. It judges a screen by WCAG 2.2, says how sure each finding is and what was measured, and names the API to change. A baseline kept in the repository fails CI only on a new finding. No answer claims conformance.',
+      },
+      {
+        q: 'Can it read my app’s network?',
+        a: 'Yes. It lists an app’s requests on a simulator, an Android device and an iPhone. Through its own proxy or probe it answers a request with a mock, holds one and slows the network.',
       },
       {
         q: 'Is it free, and where does my data go?',
