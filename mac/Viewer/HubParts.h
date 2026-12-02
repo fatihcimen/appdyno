@@ -35,6 +35,17 @@ NSArray<NSString *> *MVNamedParts(NSString *name);
 - (void)putAway;
 @end
 
+/// The process's own: a stage for each device it shows, in the hub's room where there is one.
+@interface MVApp : NSObject <NSApplicationDelegate>
+- (void)setBehind:(BOOL)behind;
+- (void)setPoses:(BOOL)poses;
+- (void)openHub:(BOOL)focus;
+- (instancetype)initWithWindow:(BOOL)window;
+- (void)receive:(NSDictionary *)message;
+- (void)endRecordings;
+- (nullable MVStage *)stageNamed:(nullable NSString *)name;
+@end
+
 /// The sheet that makes a simulator or an emulator: it stands at once, and asks the hub what can be made.
 @interface MVNewDevice : NSObject
 - (void)askIn:(NSWindow *)window kind:(NSString *)kind;

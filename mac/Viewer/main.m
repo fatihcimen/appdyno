@@ -65,15 +65,6 @@ NSDictionary<NSString *, Class> *MVSourceClasses(void) {
   return @{@"surface": MVSourceSurface.class, @"adb": MVSourceStream.class, @"pipe": MVSourceStream.class, @"pixels": MVSourcePixels.class};
 }
 
-@interface MVApp : NSObject <NSApplicationDelegate>
-- (void)setBehind:(BOOL)behind;
-- (void)setPoses:(BOOL)poses;
-- (void)openHub:(BOOL)focus;
-- (instancetype)initWithWindow:(BOOL)window;
-- (void)receive:(NSDictionary *)message;
-- (void)endRecordings;
-@end
-
 /// The one this process has: what ends it reaches its stages through here.
 static MVApp *gApp;
 

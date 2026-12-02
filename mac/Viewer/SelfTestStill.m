@@ -114,6 +114,32 @@ static void checkFreed(MVHub *hub, NSDictionary *attach) {
   MVCheck(@"a device's window that quit is freed, with its bar and its Inspector", gone == nil, nil);
 }
 
+/// A device chosen away from: the parent ends its stream within the pass of the choice, and what its window held goes half
+/// a second on, in a pass of its own. Freed in the choice's, a window whose Inspector had shown six panes held it 110 to
+/// 190 ms in a hub used a while.
+static void checkLetGoLater(NSDictionary *attach) {
+  NSMenu *menu = NSApp.mainMenu;
+  MVApp *app = [[MVApp alloc] initWithWindow:YES];
+  [app setBehind:YES];
+  [app openHub:NO];
+  __weak MVWindow *gone;
+  @autoreleasepool {
+    NSMutableDictionary *told = [attach mutableCopy];
+    told[@"op"] = @"attach";
+    told[@"stage"] = @"let-go";
+    [app receive:told];
+    MVPump(0.2);
+    gone = [[app stageNamed:@"let-go"] valueForKey:@"_window"];
+    [app receive:@{@"op": @"quit", @"stage": @"let-go"}];
+  }
+  MVPump(0.1);
+  BOOL outlived = gone != nil;
+  MVPump(0.8);
+  MVCheck(@"a device chosen away from: its window goes half a second on, in a pass of its own and not the choice's", outlived && gone == nil && ![app stageNamed:@"let-go"], [NSString stringWithFormat:@"outlived its quit's pass %d, freed %d", outlived, gone == nil]);
+  [[[app valueForKey:@"_hub"] room].window orderOut:nil];
+  NSApp.mainMenu = menu;
+}
+
 void MVCheckStill(void) {
   checkPictureClock();
   MVHub *hub = [[MVHub alloc] initWithShow:MVShowBehind poses:NO];
@@ -317,6 +343,7 @@ void MVCheckStill(void) {
   [MVStage keepStillsOf:@[@{@"id": @"still-1", @"state": @"stopped"}]];
   MVCheck(@"chosen again: a device that stops keeps no picture of before", kept && ![MVStage hasStill:@"still-1"], nil);
   checkFreed(hub, attach);
+  checkLetGoLater(attach);
   MVTapEmits(nil);
   [hub.room.window orderOut:nil];
 }
