@@ -30,7 +30,9 @@ final class MainPump: Sendable {
                 let next = locked.jobs.isEmpty ? nil : locked.jobs.removeFirst()
                 return (next, locked.stopped && locked.jobs.isEmpty)
             }
-            if let next { lastWork = Date(); next(); continue }
+            // a pool of each job's own: the test method's is drained when it returns, which is when the runner ends, and
+            // each screenshot's picture stayed until then, 14 MB of one on an iPhone 17 Pro simulator
+            if let next { lastWork = Date(); autoreleasepool { next() }; continue }
             if done { return }
             if Date().timeIntervalSince(lastWork) > idleExit {
                 NSLog("appdyno runner: no request for %.0f s, stopping", idleExit)
