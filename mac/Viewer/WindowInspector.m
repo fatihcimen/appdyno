@@ -1,5 +1,6 @@
 // The system's Inspector: one to a window, edge to edge, holding the panes of the device that has the toolbar. A window
 // of its own opens with it closed; the hub's stands open, with a word in it while no device does.
+#import "Place.h"
 #import "WindowParts.h"
 
 void MVGiveWay(NSSplitViewItem *item, BOOL narrow, BOOL *gaveWay) {
@@ -58,12 +59,24 @@ void MVGiveWay(NSSplitViewItem *item, BOOL narrow, BOOL *gaveWay) {
 }
 
 - (void)hold:(nullable NSView *)pane onMove:(nullable void (^)(void))onMove {
-  [_pane removeFromSuperview];
+  NSView *was = _pane;
   _pane = pane;
   void (^before)(void) = _onMove;
   _onMove = onMove;
   _empty.hidden = pane != nil;
-  if (pane) {
+  // the one held before hides now and is taken out half a second on, in a pass of its own: an Inspector that had shown
+  // six panes, taken out in the pass of a choice, held it 19 ms more
+  if (was && was != pane) {
+    was.hidden = YES;
+    __weak MVInspectorSlot *weak = self;
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.5 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+      MVInPasses(@[^{
+        if (weak.pane != was && was.hidden) [was removeFromSuperview];
+      }]);
+    });
+  }
+  pane.hidden = NO;
+  if (pane && pane.superview != _holder.view) {
     NSView *view = _holder.view;
     pane.translatesAutoresizingMaskIntoConstraints = NO;
     [view addSubview:pane];
