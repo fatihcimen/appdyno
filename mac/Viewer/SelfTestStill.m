@@ -217,6 +217,26 @@ static void checkHeldAgain(void) {
   MVCheck(@"inspector: held again a while after another took its place, it shows its pane as it was", out && shows.superview == first && !shows.hidden, [NSString stringWithFormat:@"taken out %d, its pane in it %d", out, shows.superview == first]);
 }
 
+/// A picture of the window: only its taking is the main thread's, and it is said once its file is written.
+static void checkSnapshot(MVStage *first) {
+  NSString *snap = [NSTemporaryDirectory() stringByAppendingPathComponent:[NSString stringWithFormat:@"appdyno-snapped-%d.png", getpid()]];
+  __block NSDictionary *snapped = nil;
+  __block BOOL offMain = NO, there = NO;
+  MVTapEmits(^(NSDictionary *message) {
+    if (![message[@"op"] isEqual:@"snapped"]) return;
+    offMain = !NSThread.isMainThread;
+    there = [NSFileManager.defaultManager fileExistsAtPath:snap];
+    snapped = message;
+  });
+  double began = MVNowMs();
+  [first handle:@"snapshot" message:@{@"file": snap}];
+  double held = MVNowMs() - began;
+  for (int i = 0; i < 300 && !snapped; i++) MVPump(0.01);
+  MVCheck(@"a picture of the window is written off the main thread, and said once it is", offMain && there && [snapped[@"ok"] boolValue],
+          [NSString stringWithFormat:@"off the main thread %d, there %d, the main thread held %.1f ms", offMain, there, held]);
+  [NSFileManager.defaultManager removeItemAtPath:snap error:nil];
+}
+
 void MVCheckStill(void) {
   checkPictureClock();
   MVHub *hub = [[MVHub alloc] initWithShow:MVShowBehind poses:NO];
@@ -330,23 +350,7 @@ void MVCheckStill(void) {
   CVBufferRelease(newer);
   CVBufferRelease(picture);
   MVPump(0.2);
-  // a picture of the window: only its taking is the main thread's, and it is said once its file is written
-  NSString *snap = [NSTemporaryDirectory() stringByAppendingPathComponent:[NSString stringWithFormat:@"appdyno-snapped-%d.png", getpid()]];
-  __block NSDictionary *snapped = nil;
-  __block BOOL offMain = NO, there = NO;
-  MVTapEmits(^(NSDictionary *message) {
-    if (![message[@"op"] isEqual:@"snapped"]) return;
-    offMain = !NSThread.isMainThread;
-    there = [NSFileManager.defaultManager fileExistsAtPath:snap];
-    snapped = message;
-  });
-  double began = MVNowMs();
-  [first handle:@"snapshot" message:@{@"file": snap}];
-  double held = MVNowMs() - began;
-  for (int i = 0; i < 300 && !snapped; i++) MVPump(0.01);
-  MVCheck(@"a picture of the window is written off the main thread, and said once it is", offMain && there && [snapped[@"ok"] boolValue],
-          [NSString stringWithFormat:@"off the main thread %d, there %d, the main thread held %.1f ms", offMain, there, held]);
-  [NSFileManager.defaultManager removeItemAtPath:snap error:nil];
+  checkSnapshot(first);
   MVTapEmits(^(NSDictionary *message) {
     [said addObject:message];
   });
