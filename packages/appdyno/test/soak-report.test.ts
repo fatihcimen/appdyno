@@ -14,14 +14,15 @@ type Call = {
 type Budget = { what: string; unit: string; passed?: boolean };
 const { budgets } = (await import(REPORT)) as { budgets: (run: unknown) => Budget[] };
 
-const SCENES = ['form', 'list', 'web'];
+const SCENES = ['form', 'list', 'web', 'dialog', 'rotate', 'read', 'banner'];
 
 /**
  * A run of 45 cycles whose order each cycle the seed deals: a tap takes 800 ms after `web` and 1650 after the rest, as
  * what the scenario before leaves sets it, a read of `web` is 5 times as slow one time in six, and a link and three
- * checks go with each, as a soak's scenarios have several calls.
+ * checks go with each, as a soak's scenarios have several calls. Seven scenarios, as the soak's, leave a place two
+ * calls a third after each.
  */
-const run = (slower: (cycle: number, k: number) => number) => {
+const run = (slower: (cycle: number, k: number, place: string) => number) => {
   let seed = 11;
   const next = () => (seed = (seed * 1103515245 + 12345) % 2 ** 31) / 2 ** 31;
   const cycles: {
@@ -55,7 +56,7 @@ const run = (slower: (cycle: number, k: number) => number) => {
           tool,
           injected: false,
           ok: true,
-          ms: ms * slower(n, k++),
+          ms: ms * slower(n, k++, `${scenario}: ${tool}`),
           atMs: 0,
         });
     });
@@ -76,20 +77,28 @@ const run = (slower: (cycle: number, k: number) => number) => {
 };
 
 const over = (b: Budget[]) =>
-  b.filter((x) => x.unit === 'ms' && x.passed === false).map((x) => x.what);
+  b
+    .filter((x) => (x.unit === 'ms' || x.what.endsWith(', stalls')) && x.passed === false)
+    .map((x) => x.what);
+/** The last third of the 42 cycles after the warm-up. */
+const LATE = 31;
 
 describe("the soak's judge", () => {
   it('holds a time set by the scenario before, and a slow read now and then, as no growth', () => {
     const b = budgets(run(() => 1));
     expect(b.find((x) => x.what === 'list: tap_screen, p50')?.passed).toBe(true);
-    expect(b.find((x) => x.what === 'every call, p95')?.passed).toBe(true);
+    expect(b.find((x) => x.what === 'read_screen, stalls')?.passed).toBe(true);
     expect(over(b)).toEqual([]);
   });
 
-  it('fails a run whose calls grow slower, and one whose stalls come more often', () => {
-    expect(over(budgets(run((n) => (n > 30 ? 1.5 : 1))))).toContain('list: tap_screen, p50');
-    expect(over(budgets(run((n, k) => (n > 30 && k % 10 === 0 ? 4 : 1))))).toContain(
-      'every call, p95',
-    );
+  it('fails a run whose calls grow slower, one place of it, and its stalls in one place', () => {
+    expect(over(budgets(run((n) => (n > LATE ? 1.5 : 1))))).toContain('list: tap_screen, p50');
+    const one = (place: string, x: number) => (n: number, _: number, p: string) =>
+      n > LATE && p === place ? x : 1;
+    expect(over(budgets(run(one('list: tap_screen', 1.6))))).toEqual(['list: tap_screen, p50']);
+    let left = 6;
+    const stalls = (n: number, _: number, p: string) =>
+      n > LATE && p === 'list: open_link' && left-- > 0 ? 5 : 1;
+    expect(over(budgets(run(stalls)))).toEqual(['open_link, stalls']);
   });
 });

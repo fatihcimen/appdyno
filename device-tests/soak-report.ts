@@ -1,5 +1,6 @@
 import {
   drift,
+  DRIFT_MIN_THIRD,
   median,
   pastBudget,
   quantile,
@@ -130,18 +131,21 @@ export const BUDGETS = {
   p50: { pct: 25, by: 50 },
   // a call's slowest times wait on the device's own animations and on this Mac's load: 25 % at most
   p95: { pct: 50, by: 100 },
+  // a tool's stalls, its calls over 3 times their place's median of the first third and 100 ms past it, more in the
+  // last third than the first by over 3 and over twice the chance spread, the root of both: a web view's read slow one
+  // time in six made the last third's read stalls 6 fewer to 6 more than the first's over 1000 orders of 2026-12-03
+  stalls: { pct: 0, by: 3 },
 };
 
 /** A call with fewer samples than this after the warm-up is not judged: a third's p95 would be its one slowest. */
 const TOOL_MIN_CALLS = 30;
 
 /**
- * The p95 is judged over every call together, with at least this many a third: a place holds one call a cycle, 14 a
- * third of a 30 minute run, whose p95 is the slowest of them, so a read slow one time in six moved one from 229 to
- * 474 ms on 2026-12-03 as it came once in the first third and three times in the last; over its tool's places, five
- * of them in one third of 84 reads still made that third's p95.
+ * A place's p95 is judged where a third holds this many of its calls: the shuffled soak's place holds one a cycle, 14 a
+ * third of 30 minutes, whose p95 is the slowest of them, so a read slow one time in six moved one from 229 to 474 ms
+ * on 2026-12-03 as it came once in the first third and three times in the last. Its stalls are counted instead.
  */
-const P95_MIN_THIRD = 20;
+const P95_MIN_THIRD = 30;
 
 const budget = (
   what: string,
@@ -191,31 +195,46 @@ const after = (run: SoakRun) => {
   };
 };
 
+type Placed = CallRecord & { place: string; before: string };
+
 /**
- * Each call's time as a share of the median of its place's calls after the same scenario: the shuffle deals each third
- * its own mix of what came before, and a place's median went from 1214 to 1618 ms with neither of its times slower.
- * A run that grows grows in every share, as a share's median is the whole run's.
+ * How much slower a place's calls are in the last third than in the first: each call of the last third against the
+ * median of the first third's after the same scenario, as the shuffle dealt each third its own mix of what came
+ * before, and `list: tap_screen`'s median went from 1214 to 1618 ms with neither of its times slower. The median of
+ * those ratios, so that a stall or two moves it no more than they move a median, times the first third's median; with
+ * one scenario a cycle, as the MCP run's, the last third's median against the first's.
  */
-const shares = (calls: (CallRecord & { place: string; before: string })[]) => {
-  const medians = new Map(
-    [...groupBy(calls, (c) => `${c.place} after ${c.before}`)].map(([k, cs]) => [
-      k,
-      median(cs.map((c) => c.ms)),
-    ]),
+const placeDrift = (calls: Placed[]): Drift | undefined => {
+  const n = Math.floor(calls.length / 3);
+  if (n < DRIFT_MIN_THIRD) return undefined;
+  const ms = (cs: Placed[]) => median(cs.map((c) => c.ms));
+  const was = new Map(
+    [...groupBy(calls.slice(0, n), (c) => c.before)].map(([k, cs]) => [k, ms(cs)]),
   );
-  return calls.map((c) => {
-    const of = medians.get(`${c.place} after ${c.before}`) ?? 0;
-    return of > 0 ? c.ms / of : 1;
+  const ratios = calls.slice(-n).flatMap((c) => {
+    const of = was.get(c.before) ?? 0;
+    return of > 0 ? [c.ms / of] : [];
   });
+  if (ratios.length < DRIFT_MIN_THIRD) return undefined;
+  const r = median(ratios);
+  const first = ms(calls.slice(0, n));
+  return { early: first, late: first * r, by: first * (r - 1), pct: (r - 1) * 100 };
 };
 
-/** A drift of shares in a call's ms: each third's share times the median of its calls. */
-const inMs = (d: Drift | undefined, ms: number): Drift | undefined =>
-  d && { early: d.early * ms, late: d.late * ms, by: d.by * ms, pct: d.pct };
+/** A place's calls in its first and last thirds that stalled: over 3 times the first third's median, and 100 ms past it. */
+const stalled = (calls: Placed[]) => {
+  const n = Math.floor(calls.length / 3);
+  const base = median(calls.slice(0, n).map((c) => c.ms));
+  const count = (cs: Placed[]) =>
+    cs.filter((c) => c.ms > 3 * base && c.ms - base > BUDGETS.p95.by).length;
+  return n < DRIFT_MIN_THIRD
+    ? undefined
+    : { early: count(calls.slice(0, n)), late: count(calls.slice(-n)) };
+};
 
 /**
- * The run's memory, each call's median in its place, and the p95 of every call together, the last third against the
- * first after the warm-up, each time held against those of its place after the same scenario.
+ * The run's memory, each call's p50 in its place against those after the same scenario, its p95 where a third holds
+ * enough of it, and each tool's stalls, the last third against the first after the warm-up.
  */
 export function budgets(run: SoakRun): Budget[] {
   const cycles = run.cycles.filter((c) => c.n > WARM_CYCLES);
@@ -230,26 +249,40 @@ export function budgets(run: SoakRun): Budget[] {
     .filter(([, , xs]) => present(xs).length > 0)
     .map(([what, unit, xs, limit]) => budget(what, unit, drift(present(xs)), limit));
   const before = after(run);
-  const plain = placed(run.calls)
+  const plain: Placed[] = placed(run.calls)
     .filter((c) => c.cycle > WARM_CYCLES && !c.injected && c.ok)
     .map((c) => ({ ...c, before: before(c) }));
-  for (const [place, calls] of [...groupBy(plain, (c) => c.place)].sort(([a], [b]) =>
-    a.localeCompare(b),
-  )) {
-    const ms = median(calls.map((c) => c.ms));
-    const d = calls.length >= TOOL_MIN_CALLS ? inMs(drift(shares(calls)), ms) : undefined;
-    out.push(budget(`${place}, p50`, 'ms', d, BUDGETS.p50));
+  const places = [...groupBy(plain, (c) => c.place)].sort(([a], [b]) => a.localeCompare(b));
+  for (const [place, calls] of places) {
+    const enough = calls.length >= TOOL_MIN_CALLS;
+    out.push(budget(`${place}, p50`, 'ms', enough ? placeDrift(calls) : undefined, BUDGETS.p50));
+    const p95 =
+      calls.length >= 3 * P95_MIN_THIRD
+        ? drift(
+            calls.map((c) => c.ms),
+            (xs) => quantile(xs, 0.95),
+          )
+        : undefined;
+    out.push(budget(`${place}, p95`, 'ms', p95, BUDGETS.p95));
   }
-  // the slowest of every call together, each as a share of its place's after the same scenario: a third of one place
-  // holds 14 calls of a 30 minute run, and of one tool too few where one place of it is slow one time in six
-  const d =
-    plain.length >= 3 * P95_MIN_THIRD
-      ? inMs(
-          drift(shares(plain), (xs) => quantile(xs, 0.95)),
-          median(plain.map((c) => c.ms)),
-        )
-      : undefined;
-  out.push(budget('every call, p95', 'ms', d, BUDGETS.p95));
+  const stalls = new Map<string, { early: number; late: number }>();
+  for (const [, calls] of places) {
+    const s = calls.length >= TOOL_MIN_CALLS ? stalled(calls) : undefined;
+    const tool = calls[0]?.tool;
+    if (!s || !tool) continue;
+    const was = stalls.get(tool) ?? { early: 0, late: 0 };
+    stalls.set(tool, { early: was.early + s.early, late: was.late + s.late });
+  }
+  for (const [tool, s] of [...stalls].sort(([a], [b]) => a.localeCompare(b))) {
+    const by = s.late - s.early;
+    const pct = s.early > 0 ? (by / s.early) * 100 : by > 0 ? Infinity : 0;
+    const row = budget(`${tool}, stalls`, '', { ...s, by, pct }, BUDGETS.stalls);
+    out.push({
+      ...row,
+      limit: `${row.limit} and over 2 √(first + last)`,
+      passed: row.passed !== false || by <= 2 * Math.sqrt(s.early + s.late),
+    });
+  }
   if (run.leftBehind)
     out.push({
       what: `left behind${run.leftBehind.length ? `: ${run.leftBehind.join('; ')}` : ''}`,
@@ -393,7 +426,7 @@ export function markdown(run: SoakRun, s: SoakSummary): string {
     '',
     '## Budgets',
     '',
-    `The last third of the run against its first, after ${WARM_CYCLES} cycles of warm-up: memory by the median of each cycle's end, a call's median by its place in its scenario and the p95 of every call together, each time against those of its place after the same scenario. A measure fails past both its share and its floor; one with too few samples is not judged.`,
+    `The last third of the run against its first, after ${WARM_CYCLES} cycles of warm-up: memory by the median of each cycle's end, a call's p50 by its place in its scenario, each time against those of the first third after the same scenario, its p95 where a third holds 30 of its calls, and each tool's stalls, calls over 3 times their place's median of the first third and 100 ms past it. A measure fails past both its share and its floor; one with too few samples is not judged.`,
     '',
     table(
       ['what', 'first third', 'last third', 'change %', 'may grow by', ''],
