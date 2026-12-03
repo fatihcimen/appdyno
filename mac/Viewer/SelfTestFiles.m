@@ -51,6 +51,8 @@ static void checkEarlyStatus(void) {
   };
   [stage handle:@"status" message:@{@"op": @"status", @"state": @"waiting", @"title": @"The screen is off", @"fix": @"Wake the device."}];
   MVPump(0.1);
+  // it is ordered in a pass after the one that made it: a CI runner's took over 100 ms, where this Mac's takes one
+  for (int i = 0; i < 60 && !((MVWindow *)[stage valueForKey:@"_window"]).nsWindow.visible; i++) MVPump(0.05);
   NSWindow *window = ((MVWindow *)[stage valueForKey:@"_window"]).nsWindow;
   [window layoutIfNeeded];
   NSString *words = [[MVWindowParts(window) valueForKey:@"text"] componentsJoinedByString:@"|"];
