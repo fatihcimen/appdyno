@@ -1,4 +1,13 @@
-import { drift, pastBudget, quantile, round1, stats, type Drift, type Stats } from './workspace.js';
+import {
+  drift,
+  median,
+  pastBudget,
+  quantile,
+  round1,
+  stats,
+  type Drift,
+  type Stats,
+} from './workspace.js';
 
 /**
  * One call of the soak. `injected`: a fault the soak itself caused (a crash, an agent ended under the session), where
@@ -126,6 +135,14 @@ export const BUDGETS = {
 /** A call with fewer samples than this after the warm-up is not judged: a third's p95 would be its one slowest. */
 const TOOL_MIN_CALLS = 30;
 
+/**
+ * The p95 is judged over every call together, with at least this many a third: a place holds one call a cycle, 14 a
+ * third of a 30 minute run, whose p95 is the slowest of them, so a read slow one time in six moved one from 229 to
+ * 474 ms on 2026-12-03 as it came once in the first third and three times in the last; over its tool's places, five
+ * of them in one third of 84 reads still made that third's p95.
+ */
+const P95_MIN_THIRD = 20;
+
 const budget = (
   what: string,
   unit: Budget['unit'],
@@ -160,7 +177,46 @@ const placed = (calls: CallRecord[]) => {
   });
 };
 
-/** The run's memory and each call's times in its place, the last third against the first after the warm-up. */
+/**
+ * The scenario before each call's own in its cycle, or the cycle before's last: what that one left, a keyboard up or a
+ * turned screen, sets how long a call takes, as `list: tap_screen` took 770 to 860 ms after one scenario and 1570 to
+ * 1720 ms after another on 2026-12-03, each the same from the run's start to its end.
+ */
+const after = (run: SoakRun) => {
+  const orders = new Map(run.cycles.map((c) => [c.n, c.order]));
+  return (c: CallRecord) => {
+    const order = orders.get(c.cycle) ?? [];
+    const at = order.indexOf(c.scenario);
+    return (at > 0 ? order[at - 1] : orders.get(c.cycle - 1)?.at(-1)) ?? 'start';
+  };
+};
+
+/**
+ * Each call's time as a share of the median of its place's calls after the same scenario: the shuffle deals each third
+ * its own mix of what came before, and a place's median went from 1214 to 1618 ms with neither of its times slower.
+ * A run that grows grows in every share, as a share's median is the whole run's.
+ */
+const shares = (calls: (CallRecord & { place: string; before: string })[]) => {
+  const medians = new Map(
+    [...groupBy(calls, (c) => `${c.place} after ${c.before}`)].map(([k, cs]) => [
+      k,
+      median(cs.map((c) => c.ms)),
+    ]),
+  );
+  return calls.map((c) => {
+    const of = medians.get(`${c.place} after ${c.before}`) ?? 0;
+    return of > 0 ? c.ms / of : 1;
+  });
+};
+
+/** A drift of shares in a call's ms: each third's share times the median of its calls. */
+const inMs = (d: Drift | undefined, ms: number): Drift | undefined =>
+  d && { early: d.early * ms, late: d.late * ms, by: d.by * ms, pct: d.pct };
+
+/**
+ * The run's memory, each call's median in its place, and the p95 of every call together, the last third against the
+ * first after the warm-up, each time held against those of its place after the same scenario.
+ */
 export function budgets(run: SoakRun): Budget[] {
   const cycles = run.cycles.filter((c) => c.n > WARM_CYCLES);
   const host = run.through === 'mcp' ? 'the MCP server' : 'the host process';
@@ -173,21 +229,27 @@ export function budgets(run: SoakRun): Budget[] {
   const out = series
     .filter(([, , xs]) => present(xs).length > 0)
     .map(([what, unit, xs, limit]) => budget(what, unit, drift(present(xs)), limit));
-  const plain = placed(run.calls).filter((c) => c.cycle > WARM_CYCLES && !c.injected && c.ok);
+  const before = after(run);
+  const plain = placed(run.calls)
+    .filter((c) => c.cycle > WARM_CYCLES && !c.injected && c.ok)
+    .map((c) => ({ ...c, before: before(c) }));
   for (const [place, calls] of [...groupBy(plain, (c) => c.place)].sort(([a], [b]) =>
     a.localeCompare(b),
   )) {
-    const ms = calls.length >= TOOL_MIN_CALLS ? calls.map((c) => c.ms) : [];
-    out.push(budget(`${place}, p50`, 'ms', drift(ms), BUDGETS.p50));
-    out.push(
-      budget(
-        `${place}, p95`,
-        'ms',
-        drift(ms, (xs) => quantile(xs, 0.95)),
-        BUDGETS.p95,
-      ),
-    );
+    const ms = median(calls.map((c) => c.ms));
+    const d = calls.length >= TOOL_MIN_CALLS ? inMs(drift(shares(calls)), ms) : undefined;
+    out.push(budget(`${place}, p50`, 'ms', d, BUDGETS.p50));
   }
+  // the slowest of every call together, each as a share of its place's after the same scenario: a third of one place
+  // holds 14 calls of a 30 minute run, and of one tool too few where one place of it is slow one time in six
+  const d =
+    plain.length >= 3 * P95_MIN_THIRD
+      ? inMs(
+          drift(shares(plain), (xs) => quantile(xs, 0.95)),
+          median(plain.map((c) => c.ms)),
+        )
+      : undefined;
+  out.push(budget('every call, p95', 'ms', d, BUDGETS.p95));
   if (run.leftBehind)
     out.push({
       what: `left behind${run.leftBehind.length ? `: ${run.leftBehind.join('; ')}` : ''}`,
@@ -331,7 +393,7 @@ export function markdown(run: SoakRun, s: SoakSummary): string {
     '',
     '## Budgets',
     '',
-    `The last third of the run against its first, after ${WARM_CYCLES} cycles of warm-up: memory by the median of each cycle's end, a call's times by its place in its scenario. A measure fails past both its share and its floor; one with too few samples is not judged.`,
+    `The last third of the run against its first, after ${WARM_CYCLES} cycles of warm-up: memory by the median of each cycle's end, a call's median by its place in its scenario and the p95 of every call together, each time against those of its place after the same scenario. A measure fails past both its share and its floor; one with too few samples is not judged.`,
     '',
     table(
       ['what', 'first third', 'last third', 'change %', 'may grow by', ''],
